@@ -156,6 +156,7 @@ const en = {
     list: {
       title: 'Conversations with Sponsors',
       intro: 'Your questions to Sponsors about the quizzes you took, and their answers.',
+      emptyTitle: 'No conversations yet',
       empty: 'No conversations yet. You can contact a Sponsor from the result of a quiz you completed.',
       new: 'New',
       unread: '{{count}} new',
@@ -858,6 +859,7 @@ const zh: typeof en = {
     list: {
       title: '与发起方的对话',
       intro: '你就参加过的测验向发起方提出的问题，以及发起方的回复。',
+      emptyTitle: '还没有对话',
       empty: '还没有对话。在完成测验后的结果页可以联系发起方。',
       new: '新',
       unread: '{{count}} 条新回复',
@@ -1559,6 +1561,7 @@ const ja: typeof en = {
     list: {
       title: '主催者とのやり取り',
       intro: '回答したクイズについて主催者に送った質問と、その返信です。',
+      emptyTitle: 'やり取りはまだありません',
       empty: 'やり取りはまだありません。回答したクイズの結果画面から主催者に連絡できます。',
       new: '新着',
       unread: '新着 {{count}} 件',

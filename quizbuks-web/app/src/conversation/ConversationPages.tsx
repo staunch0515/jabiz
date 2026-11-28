@@ -24,6 +24,9 @@ import { problemText } from '../qb/problems'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { Link, navigate } from '../qb/router'
 import { AreaHeader } from '../frame/AreaHeader'
+import { EmptyState } from '../frame/EmptyState'
+import { SubHead } from '../frame/Header'
+
 import '../frame/messages'
 import { reportConversation } from '../report/api'
 import { REPORT_NOTE_LENGTH } from '../report/ids'
@@ -55,14 +58,16 @@ export function ConversationsPage() {
   return (
     <div className="flex flex-col gap-4" data-testid="conversations">
       <AreaHeader area="messages" tab="conversations" title={t('frame.areas.messages')} />
-      <p className="text-muted-foreground text-sm">{t('conversation.list.intro')}</p>
+      <p className="text-muted-foreground text-[15px] leading-5">{t('conversation.list.intro')}</p>
       {list.isPending ? (
         <PageState kind="loading" />
       ) : list.isError ? (
         <PageState kind="error" description={problemText(list.error)}
           action={<Button variant="outline" onClick={() => void list.refetch()}>{tQb('retry')}</Button>} />
       ) : list.data.length === 0 ? (
-        <p className="text-muted-foreground text-sm" data-testid="conversations-empty">{t('conversation.list.empty')}</p>
+        <EmptyState title={t('conversation.list.emptyTitle')} description={t('conversation.list.empty')}
+          action={<Button asChild variant="outline"><Link to="/history">{t('frame.areas.history')}</Link></Button>}
+          data-testid="conversations-empty" />
       ) : (
         <ul className="border-border -mx-4 flex flex-col border-t">
           {list.data.map((conversation) => <ConversationRow key={conversation.conversationId}
@@ -125,12 +130,13 @@ function BlockedSponsors() {
   })
   if (!blocks.data || blocks.data.length === 0) return null
   return (
-    <section aria-labelledby="conversation-blocks-title" className="flex flex-col gap-2" data-testid="conversation-blocks">
-      <h2 id="conversation-blocks-title" className="text-lg font-semibold">{t('conversation.blocked.title')}</h2>
-      <ul className="flex flex-col gap-2">
+    <section aria-labelledby="conversation-blocks-title" className="-mx-4 flex flex-col" data-testid="conversation-blocks">
+      <h2 id="conversation-blocks-title" className="px-4 pt-3 pb-1 text-[20px] leading-6 font-extrabold">{t('conversation.blocked.title')}</h2>
+      <ul className="divide-border flex flex-col divide-y">
         {blocks.data.map((block) => (
-          <li key={block.blockId} className="flex items-center gap-2 rounded-lg border p-3" data-testid="conversation-block">
-            <span className="min-w-0 flex-1 truncate">{block.sponsorCompany || t('conversation.sponsor')}</span>
+          <li key={block.blockId} className="flex items-center gap-2 px-4 py-3" data-testid="conversation-block">
+            <SponsorPicture avatar={null} name={block.sponsorCompany || t('conversation.sponsor')} />
+            <span className="min-w-0 flex-1 truncate font-bold">{block.sponsorCompany || t('conversation.sponsor')}</span>
             <Button variant="outline" size="sm" disabled={unblock.isPending}
               onClick={() => unblock.mutate(block.blockId)} data-testid="conversation-unblock">
               {t('conversation.blocked.unblock')}
@@ -173,28 +179,25 @@ export function ConversationPage({ conversationId }: { conversationId: string })
   const refresh = () => queryClient.invalidateQueries({ queryKey: CONVERSATIONS_QUERY })
   return (
     <section className="flex flex-col gap-4" aria-labelledby="conversation-title" data-testid="conversation">
-      <header className="flex flex-col gap-1">
-        <Link to={CONVERSATIONS_PATH} className="text-muted-foreground text-sm">{t('conversation.list.title')}</Link>
-        <h1 id="conversation-title" className="text-xl font-semibold" data-testid="conversation-sponsor">
-          {data.sponsorCompany || t('conversation.sponsor')}
-        </h1>
-        <Link to={`/p/${data.publicationId}`} className="text-muted-foreground text-sm underline-offset-4 hover:underline">
-          {data.publicationName}
-        </Link>
-      </header>
-      <p className="text-muted-foreground text-xs">{t('conversation.notice')}</p>
+      {/* Q113 X6 (2026-11-28): x.com's head of a conversation, "← the sponsor"; the quiz it is about under it. */}
+      <SubHead title={data.sponsorCompany || t('conversation.sponsor')} id="conversation-title"
+        back={{ to: CONVERSATIONS_PATH, label: t('conversation.list.title') }} />
+      <p className="sr-only" data-testid="conversation-sponsor">{data.sponsorCompany || t('conversation.sponsor')}</p>
+      <Link to={`/p/${data.publicationId}`} className="text-primary self-start text-[15px] leading-5 underline-offset-4 hover:underline"
+        data-testid="conversation-publication">{data.publicationName}</Link>
+      <p className="text-muted-foreground text-[13px] leading-4">{t('conversation.notice')}</p>
       <ol className="flex flex-col gap-2" aria-label={t('conversation.messages')} data-testid="conversation-messages">
         {messages.data.map((message) => {
           const mine = message.sender === 'TAKER'
           return (
             <li key={message.messageId} data-testid="conversation-message" data-sender={message.sender}
-              className={cn('flex max-w-[85%] flex-col gap-1 rounded-lg border p-3',
-                mine ? 'bg-accent self-end' : 'self-start')}>
-              <span className="text-muted-foreground text-xs">
+              className={cn('flex max-w-[85%] flex-col gap-1 rounded-[16px] px-4 py-2',
+                mine ? 'bg-accent self-end' : 'bg-muted self-start')}>
+              <span className="text-muted-foreground text-[13px] leading-4">
                 {mine ? t('conversation.you') : data.sponsorCompany || t('conversation.sponsor')}
                 {' · '}{formatWhen(message.createdAt)}
               </span>
-              <span className="text-sm whitespace-pre-wrap break-words">
+              <span className="text-[15px] leading-5 whitespace-pre-wrap break-words">
                 {message.body ?? <em className="text-muted-foreground">{t('conversation.erased')}</em>}
               </span>
             </li>
@@ -204,8 +207,8 @@ export function ConversationPage({ conversationId }: { conversationId: string })
       {data.status === 'OPEN' ? (
         <Composer onSend={(body) => sendMessage(conversationId, body)} onSent={refresh} />
       ) : (
-        <div className="flex flex-col gap-2 rounded-lg border p-3" data-testid="conversation-closed">
-          <p className="text-sm">{t(`conversation.closedBy.${data.closedBy ?? 'TAKER'}`)}</p>
+        <div className="border-border -mx-4 flex flex-col gap-2 border-t px-4 pt-3" data-testid="conversation-closed">
+          <p className="text-[15px] leading-5">{t(`conversation.closedBy.${data.closedBy ?? 'TAKER'}`)}</p>
           <Composer label={t('conversation.reopen')} onSend={(body) => openConversation(data.publicationId, body)}
             onSent={refresh} />
         </div>
@@ -241,7 +244,7 @@ function Composer({ onSend, onSent, label }: { onSend: (body: string) => Promise
       <Label htmlFor={`${id}-body`}>{label ?? t('conversation.write')}</Label>
       <Textarea id={`${id}-body`} value={body} maxLength={MESSAGE_LENGTH} rows={3}
         onChange={(event) => setBody(event.target.value)} data-testid="conversation-body" />
-      <p className="text-muted-foreground text-xs">{t('conversation.plainText')}</p>
+      <p className="text-muted-foreground text-[13px] leading-4">{t('conversation.plainText')}</p>
       {send.isError && (
         <p className="text-destructive text-sm" role="alert" data-testid="conversation-error">{problemText(send.error)}</p>
       )}
@@ -398,7 +401,7 @@ export function ContactSponsor({ publicationId, company }: { publicationId: stri
             <Label htmlFor={`${id}-body`}>{t('conversation.write')}</Label>
             <Textarea id={`${id}-body`} value={body} maxLength={MESSAGE_LENGTH} rows={4}
               onChange={(event) => setBody(event.target.value)} data-testid="contact-sponsor-body" />
-            <p className="text-muted-foreground text-xs">{t('conversation.plainText')}</p>
+            <p className="text-muted-foreground text-[13px] leading-4">{t('conversation.plainText')}</p>
           </div>
           {send.isError && (
             <p className="text-destructive text-sm" role="alert" data-testid="contact-sponsor-error">
