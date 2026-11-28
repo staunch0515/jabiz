@@ -8,7 +8,6 @@ import { FileImage } from '../FileImage'
 import { pickText } from '../legal'
 import { QB } from '../messages'
 import { sponsorPagePath } from '../page'
-import { Link } from '../router'
 import { CoverPlaceholder } from '../Illustrations'
 import { formatKudos } from '../kudos'
 import type { PublicationView, Tier } from '../play'
@@ -18,6 +17,7 @@ import { QBVIEW } from './messages'
 import { VideoPlayer } from './VideoPlayer'
 import { useVideoFailed } from '../videoFailures'
 import { postAge } from './postAge'
+import { SponsorRow } from './SponsorRow'
 
 /** The time limit as people read it: minutes, with seconds when not whole. */
 export function useDuration() {
@@ -198,29 +198,11 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   const materials = p.materials.filter((m) => m.no !== lead?.material?.no)
   const extra = tabs?.extra ?? {}
 
-  // The author row: x.com's, with the Sponsor's page where x.com has "Follow" (Q113 §9.1 "详情页").
+  // The author row: x.com's, with the Sponsor's page where x.com has "Follow" (Q113 §9.1 "详情页"); the whole row leads
+  // there, the slogan under the name (2026-11-28).
   const pagePath = p.sponsorHandle && linkSponsor && !draft ? sponsorPagePath(p.sponsorHandle) : null
-  const initial = (sponsor ?? p.name).trim().charAt(0).toUpperCase()
-  const avatar = p.sponsorAvatar
-    ? <FileImage fileId={p.sponsorAvatar} variant="w128" alt="" className="size-10 rounded-full" />
-    : <span aria-hidden className="bg-accent text-accent-foreground flex size-10 items-center justify-center rounded-full text-sm font-bold">{initial}</span>
   const author = sponsor && (
-    <div className="flex items-center gap-2" data-testid="detail-author">
-      {pagePath
-        ? <Link to={pagePath} className="shrink-0 rounded-full" aria-label={t('detail.sponsorHomeOf', { name: sponsor })}>
-          {avatar}</Link>
-        : <span className="shrink-0">{avatar}</span>}
-      <span className="flex min-w-0 flex-1 flex-col text-[15px] leading-5">
-        <span className="truncate font-bold" data-testid="detail-sponsor">{sponsor}</span>
-        <span className="text-muted-foreground">{t('detail.sponsorRole')}</span>
-      </span>
-      {pagePath && (
-        <Link to={pagePath} data-testid="detail-sponsor-page" aria-label={t('detail.sponsorHomeOf', { name: sponsor })}
-          className="bg-foreground text-background focus-visible:ring-ring flex h-8 shrink-0 items-center rounded-full px-4 text-sm font-bold outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2">
-          {t('detail.sponsorHome')}
-        </Link>
-      )}
-    </div>
+    <SponsorRow sponsor={sponsor} avatar={p.sponsorAvatar} slogan={p.sponsorHeadline} pagePath={pagePath} />
   )
 
   // The line under the video: when it went up, how many answered, when it ends (x.com's line of time and counts).

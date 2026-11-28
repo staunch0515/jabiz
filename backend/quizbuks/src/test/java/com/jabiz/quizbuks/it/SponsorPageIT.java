@@ -85,6 +85,16 @@ class SponsorPageIT extends PlayItSupport {
      * The sponsor's page as both pages of a publication name it, which must agree: the share page's (anonymous) and the
      * app's (a taker's); null while the page is not published.
      */
+    /** 2026-11-28: the page's headline (the sponsor's slogan) as the app's start page shows it under the name. */
+    private Object sponsorHeadlineOf(String publicationId) {
+        Map<String, Object> params = new java.util.LinkedHashMap<>();
+        params.put("publicationId", publicationId);
+        params.put("at", clock.instant().toString());
+        params.put("country", "JP");
+        String taker = taker(newTaker(unique("t-slogan"), "JP"));
+        return items("qb.app.publication", taker, Map.of("params", params)).getFirst().get("sponsorHeadline");
+    }
+
     @SuppressWarnings("unchecked")
     private Object sponsorHandleOf(String publicationId) {
         Map<String, Object> shared = client.get().uri(b -> b.path("/api/public/queries/qb.public.publication")
@@ -192,6 +202,7 @@ class SponsorPageIT extends PlayItSupport {
             .containsExactly(publication);
         // The publication's pages name the page the sponsor's name links to (Q60a-2): its share page and the app's.
         assertThat(sponsorHandleOf(publication)).isEqualTo(handle);
+        assertThat(sponsorHeadlineOf(publication)).isEqualTo("Fresh bread daily");
 
         // Changes apply at once; a stale revision is refused.
         long revision = ((Number) stored(sponsor).get("revision")).longValue();
@@ -201,6 +212,7 @@ class SponsorPageIT extends PlayItSupport {
         assertThat(save(token, changed)).containsEntry("status", QbSponsorPages.PUBLISHED);
         assertThat(publicItems(PAGE_TEMPLATE, handle)).singleElement()
             .satisfies(row -> assertThat(row).containsEntry("headline", "Bread and cakes"));
+        assertThat(sponsorHeadlineOf(publication)).isEqualTo("Bread and cakes");
         assertThat(codes(refused(SponsorPageProcesses.SAVE, token, changed, 422)))
             .containsExactly(SponsorPageCodes.CHANGED);
         // Submitting a published page is refused.
@@ -220,6 +232,7 @@ class SponsorPageIT extends PlayItSupport {
         assertThat(publicItems(PAGE_TEMPLATE, renamed)).isEmpty();
         assertThat(publicItems(PUBLICATIONS_TEMPLATE, renamed)).isEmpty();
         assertThat(sponsorHandleOf(publication)).isNull();
+        assertThat(sponsorHeadlineOf(publication)).isNull();
         // Its cover stops being public at once, not after the remembered decision's lifetime. The logo is the avatar,
         // public as an approved sponsor's (Q65b), not as the page's.
         // After-commit steps (FileAccess.invalidate) run once the process has answered, so wait for the

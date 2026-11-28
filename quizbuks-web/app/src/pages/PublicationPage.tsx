@@ -373,7 +373,7 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
     // At the end of the reward, under the rules (Q113b-2: the tab "Reward" of before).
     reward: <ReferralPanel publication={p} />,
     // 2026-11-28 (the requester): no block for the sponsor's page under the materials: the sponsor's line at the top
-    // already leads there (the result page keeps it, `SponsorVisit`).
+    // already leads there.
     materials: productList.length > 0 ? (
       <ProductCards products={productList}
         title={tView('products.title')} testId="publication-products" onOpen={countProductClick} />) : undefined,

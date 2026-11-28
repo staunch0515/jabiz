@@ -242,7 +242,6 @@ const en = {
     resumeText: 'It takes new answers again within its time.',
     cancel: 'Cancel',
   },
-  sponsorVisit: { title: "Visit {{sponsor}}'s Sponsor page", hint: 'Their story and all their products', products: 'See their products and story' },
   intro: {
     skip: 'Skip',
     next: 'Next',
@@ -942,7 +941,6 @@ const zh: typeof en = {
     resumeText: '在发布的时间内重新接受新的答题。',
     cancel: '取消',
   },
-  sponsorVisit: { title: '访问 {{sponsor}} 的发起方主页', hint: '发起方介绍与全部商品', products: '看看这个发起方的商品与介绍' },
   intro: {
     skip: '跳过',
     next: '下一步',
@@ -1641,7 +1639,6 @@ const ja: typeof en = {
     resumeText: '公開期間内であれば、新しい回答を再び受け付けます。',
     cancel: 'キャンセル',
   },
-  sponsorVisit: { title: '{{sponsor}} の主催者ページへ', hint: '主催者の紹介とすべての商品', products: 'この主催者の商品と紹介を見る' },
   intro: {
     skip: 'スキップ',
     next: '次へ',

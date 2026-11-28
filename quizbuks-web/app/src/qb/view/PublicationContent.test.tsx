@@ -42,7 +42,10 @@ describe('PublicationContent (Q113b-2: x.com\'s post detail)', () => {
     render(<Tabbed />)
     const author = screen.getByTestId('detail-author')
     expect(within(author).getByTestId('detail-sponsor')).toHaveTextContent('Acme')
-    expect(author).toHaveTextContent('Sponsor')
+    // 2026-11-28: the sponsor's slogan under the name (their page's headline), never the word "Sponsor"; none here.
+    expect(author).not.toHaveTextContent('Sponsor')
+    expect(within(author).queryByTestId('detail-sponsor-slogan')).toBeNull()
+    expect(author.tagName).toBe('DIV')
     // No page published (and the console's preview never links): no "Page" pill.
     expect(screen.queryByTestId('detail-sponsor-page')).toBeNull()
     expect(screen.getByTestId('detail-name')).toHaveTextContent('Coffee week')
@@ -53,6 +56,14 @@ describe('PublicationContent (Q113b-2: x.com\'s post detail)', () => {
     const line = screen.getByTestId('detail-published')
     expect(within(line).getByTestId('detail-completions')).toHaveTextContent('5')
     expect(line).toHaveTextContent(/Posted Nov 1.*5 answered.*ends Nov 8/)
+  })
+
+  it('puts the sponsor\'s slogan under the name (2026-11-28), the row not a link where the page does not lead (a preview)', () => {
+    render(<Tabbed view={{ ...VIEW, sponsorHandle: 'acme', sponsorHeadline: 'Roasted this morning' } as PublicationView} draft />)
+    const author = screen.getByTestId('detail-author')
+    expect(within(author).getByTestId('detail-sponsor-slogan')).toHaveTextContent('Roasted this morning')
+    expect(author.tagName).toBe('DIV')
+    expect(within(author).queryByTestId('detail-sponsor-page')).toBeNull()
   })
 
   it('has the four facts that matter between two dividers, the reward in its colour, and no completion counts (P8)', () => {

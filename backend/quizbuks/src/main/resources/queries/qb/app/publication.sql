@@ -76,6 +76,7 @@ results:
   sponsorIntro:   { from: QbSponsor.intro }
   sponsorAvatar:  { from: QbSponsor.avatar }
   sponsorHandle:  { from: QbSponsorPage.handle }
+  sponsorHeadline: { from: QbSponsorPage.headline }
   sponsorCountry: { from: QbPublicationCard.sponsorCountry }
   completions:    { from: QbPublicationCounter.completions }
   last1h:         { from: QbPublicationStats.last1h }
@@ -153,6 +154,7 @@ SELECT
     d.sponsorIntro AS sponsorIntro,
     d.sponsorAvatar AS sponsorAvatar,
     d.sponsorHandle AS sponsorHandle,
+    d.sponsorHeadline AS sponsorHeadline,
     d.sponsorCountry AS sponsorCountry,
     d.completions AS completions,
     d.last1h AS last1h,
@@ -263,6 +265,10 @@ SELECT
     sp.{{QbSponsor.avatar}}                AS sponsorAvatar,
     -- Q60a: the sponsor's published page, which the sponsor's name links to; none while it is not published.
     sp_page.{{QbSponsorPage.handle}}       AS sponsorHandle,
+    -- 2026-11-28: the page's headline (the sponsor's slogan) under the sponsor's name, in the page's language when
+    -- the sponsor offers it (as the page itself shows it); none while the page is not published.
+    coalesce(CAST(sp_page.{{QbSponsorPage.translations}} AS jsonb) -> dl.lang -> 'headline' ->> 'text',
+             sp_page.{{QbSponsorPage.headline}}) AS sponsorHeadline,
     c.{{QbPublicationCard.sponsorCountry}} AS sponsorCountry,
     n.{{QbPublicationCounter.completions}} AS completions,
     coalesce(st.{{QbPublicationStats.last1h}}, 0)  AS last1h,

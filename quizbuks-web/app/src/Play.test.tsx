@@ -479,15 +479,21 @@ describe('the ways a reward is paid (Q22)', () => {
     await waitFor(() => expect(posted('QB_CASH_REWARD_CONFIRM')).toEqual([{ cashRewardId: 'c1' }]))
   })
 
-  it('offers the Sponsor\'s page on the result, whether passed or not (Q64)', async () => {
+  it('leads to the Sponsor\'s page from the sponsor\'s row at the top of the result, passed or not (Q64, 2026-11-28)', async () => {
     server({ result: () => json(200, { output: finished({ score: 0, passed: false, reward: 0, rewardStatus: 'NONE' }) }),
-      publicationPage: () => json(200, { items: [publication({ sponsorHandle: 'capitals' })], offset: 0, limit: 1 }) })
+      publicationPage: () => json(200, { items: [publication({ sponsorHandle: 'capitals',
+        sponsorHeadline: 'Maps of every capital' })], offset: 0, limit: 1 }) })
     window.history.replaceState(null, '', `/result/${ATTEMPT}`)
     render(<App />)
     expect(await screen.findByTestId('result-passed')).toHaveAttribute('data-passed', 'false')
-    const visit = await screen.findByTestId('sponsor-visit')
-    expect(visit).toHaveAttribute('href', '/s/capitals')
-    expect(visit).toHaveTextContent('See their products and story')
+    // The row as the start page's: the name, the slogan under it, the whole row a link; the quiz's name under it.
+    const row = await screen.findByTestId('detail-author')
+    expect(row).toHaveAttribute('href', '/s/capitals')
+    expect(within(row).getByTestId('detail-sponsor')).toHaveTextContent('Capitals Inc')
+    expect(within(row).getByTestId('detail-sponsor-slogan')).toHaveTextContent('Maps of every capital')
+    expect(within(screen.getByTestId('result-summary')).getByTestId('result-name')).toHaveTextContent('Capitals week')
+    // No block for the sponsor's page further down any more.
+    expect(screen.queryByTestId('sponsor-visit')).toBeNull()
     // Opened first (from the history's link or a mail), the header's arrow goes home.
     expect(screen.getByTestId('header-back')).toBeInTheDocument()
   })
@@ -501,7 +507,7 @@ describe('the ways a reward is paid (Q22)', () => {
       } })
     window.history.replaceState(null, '', `/result/${ATTEMPT}`)
     render(<App />)
-    expect(await screen.findByTestId('sponsor-visit')).toHaveAttribute('href', '/s/capitals')
+    expect(await screen.findByTestId('detail-author')).toHaveAttribute('href', '/s/capitals')
     expect(screen.queryByTestId('result-next-step')).toBeNull()
     expect(asked).not.toContain('/api/queries/qb.app.sponsor-tree')
   })
@@ -1083,8 +1089,10 @@ describe('a card\'s progress and its Sponsor (Q64, Q66)', () => {
     await userEvent.click(within((await screen.findAllByTestId('feed-card'))[0]).getByTestId('feed-card-link'))
     expect(await screen.findByTestId('detail-name')).toBeInTheDocument()
     expect(screen.queryByText('All quizzes')).toBeNull()
-    // 2026-11-28: no block for the Sponsor's page under the materials; the sponsor's line at the top leads there.
-    expect(screen.getByTestId('detail-sponsor-page')).toHaveAttribute('href', '/s/capitals')
+    // 2026-11-28: no block for the Sponsor's page under the materials; the sponsor's line at the top leads there,
+    // all of it (not only its "Page").
+    expect(screen.getByTestId('detail-author')).toHaveAttribute('href', '/s/capitals')
+    expect(within(screen.getByTestId('detail-author')).getByTestId('detail-sponsor-page')).toHaveTextContent('Page')
     await userEvent.click(screen.getByTestId('page-tab-materials'))
     expect(screen.queryByTestId('sponsor-visit')).toBeNull()
     await userEvent.click(screen.getByTestId('header-back'))
