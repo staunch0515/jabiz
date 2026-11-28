@@ -65,6 +65,7 @@ import { readMyProfile } from './qb/api'
 import { ConsentGate, LegalLink, newQbQueryClient } from './qb/ConsentGate'
 import { HelpPage } from './qb/HelpPage'
 import { AskPanel } from './help/AskPanel'
+import { AreaHeader } from './frame/AreaHeader'
 import { notePage } from './help/pages'
 import { LEGAL } from './qb/ids'
 import { legalKindOf } from './qb/legal'
@@ -237,6 +238,7 @@ function Header({ search = false, welcome = false }: { search?: boolean; welcome
  */
 function SignedIn({ path }: { path: string }) {
   const { t } = useTranslation(QB)
+  const { t: tApp } = useTranslation(APP)
   // The app's entry never locks for idleness (idle-timeout 0); the hook follows whatever the server says.
   useSessionLock()
   // Q57: the sound effects follow the taker's switch.
@@ -250,20 +252,29 @@ function SignedIn({ path }: { path: string }) {
       action={<Button variant="outline" onClick={() => void profile.refetch()}>{t('retry')}</Button>} />
   }
   const complete = profile.data?.countryCode ? profile.data : null
-  if (!complete && emailVerified && path !== WELCOME && !isAccountPath(path) && path !== SETTINGS_PATH) {
+  // The help, About and the texts are readable before the profile and before accepting a new version, as signed out.
+  const publicPage = isPublic(path)
+  if (!complete && emailVerified && path !== WELCOME && !isAccountPath(path) && path !== SETTINGS_PATH && !publicPage) {
     // From a share link (Q15): the short welcome step, then back to the publication.
     if (itemPage(path)?.page === 'p') rememberShareNext(path)
     return <Redirect to={WELCOME} />
   }
   if (complete && path === WELCOME) return <Redirect to={HOME} />
   // A redeem code scanned before signing in, whose page the sign-in did not return to: back to it (the page forgets it).
-  const scanned = complete ? pendingRedeem() : null
+  const scanned = complete && !publicPage ? pendingRedeem() : null
   if (scanned && itemPage(path)?.page !== 'redeem') return <Redirect to={redeemPath(scanned)} />
 
   const country = complete?.countryCode ?? null
   const item = itemPage(path)
   let page: ReactNode
+  const legalKind = legalKindOf(path)
   if (path === WELCOME) page = <WelcomePage profile={profile.data} />
+  // Q113 (2026-11-29): the help, About and the texts in the three columns, under the head of a page under the settings.
+  else if (path === HELP) page = <HelpPage audience="APP" top={<AskPanel />}
+    head={<AreaHeader area="me" id="help-title" title={t('help.title')} />} />
+  else if (path === ABOUT) page = <AboutPage head={<AreaHeader area="me" id="about-title" title={tApp('about.title', { name: t('brand') })} />} />
+  else if (legalKind) page = <LegalPage key={legalKind} kind={legalKind}
+    head={<AreaHeader area="me" id="legal-title" title={t(`legal.kinds.${legalKind}`)} />} />
   else if (path === HOME) page = <FeedPage name={complete?.displayName || displayName || ''} country={country} />
   else if (path === SEARCH_PATH) page = <SearchPage name={complete?.displayName || displayName || ''} country={country} />
   else if (path === HISTORY) page = <HistoryPage tab="answered" />
@@ -314,12 +325,13 @@ function SignedIn({ path }: { path: string }) {
         <PwaUpdatePrompt />
         <VerifyEmailBanner />
         {page}
+        {publicPage && <LegalLinks kinds={LEGAL.appKinds} className="border-t pt-4" />}
       </main>
     </AppFrame>
   )
   // Whoever completed the profile before the texts in effect accepts them first (D-Q7-5); registration's second
   // step accepts them with the profile.
-  return <ConsentGate kinds={LEGAL.appKinds} enabled={!!complete} onSignOut={() => {
+  return <ConsentGate kinds={LEGAL.appKinds} enabled={!!complete && !publicPage} onSignOut={() => {
     forgetAttempts()
     toSignIn()
   }}><FeedControlsProvider>{pages}</FeedControlsProvider></ConsentGate>
@@ -485,7 +497,8 @@ function Routes() {
       onBack={() => navigate('/login', { replace: true })} />)
   }
   if (!ready) return <PageState kind="loading" />
-  if (isPublic(path)) return <PublicPage path={path} signedIn={signedIn} />
+  // Signed in, the help, About and the texts are pages of the app's frame (rows of the settings); signed out, their own.
+  if (isPublic(path) && !signedIn) return <PublicPage path={path} signedIn={false} />
   // Q77: a certificate's verify page and a taker's public certification page, anybody's.
   const verifyKey = verifyKeyOf(path)
   if (verifyKey) {

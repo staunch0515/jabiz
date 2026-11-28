@@ -68,7 +68,9 @@ function Contact() {
  * searched in any language, folded. Readable without signing in (public template `qb.public.faq`); the contact
  * address shows to signed-in users only. F-C10c: `top` goes above the questions (the app's "Ask the AI").
  */
-export function HelpPage({ audience, top }: { audience: FaqAudience; top?: ReactNode }) {
+export function HelpPage({ audience, top, head }: { audience: FaqAudience; top?: ReactNode
+  /** In place of the page's own title: the frame's head of a page under another, its heading's id `help-title`. */
+  head?: ReactNode }) {
   const { t } = useTranslation(QB)
   const id = useId()
   const [search, setSearch] = useState('')
@@ -85,7 +87,7 @@ export function HelpPage({ audience, top }: { audience: FaqAudience; top?: React
   return (
     <section className="flex flex-col gap-6" aria-labelledby="help-title" data-testid="help">
       <div className="flex flex-col gap-1">
-        <h1 id="help-title" className="text-xl font-semibold">{t('help.title')}</h1>
+        {head ?? <h1 id="help-title" className="text-xl font-semibold">{t('help.title')}</h1>}
         <p className="text-muted-foreground text-sm">{t('help.intro')}</p>
       </div>
       {top}
