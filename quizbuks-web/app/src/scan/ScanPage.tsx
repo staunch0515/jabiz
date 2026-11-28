@@ -150,10 +150,10 @@ export function ScanPage() {
       ) : (
         <>
           <p className="text-muted-foreground text-sm">{t('scan.hint')}</p>
-          <div className="bg-muted relative aspect-square w-full overflow-hidden rounded-xl">
+          <div className="bg-muted relative aspect-square w-full overflow-hidden rounded-[16px]">
             <video ref={video} muted playsInline aria-hidden className="size-full object-cover" data-testid="scan-video" />
             {/* Where to hold the code. */}
-            <div aria-hidden className="border-primary pointer-events-none absolute inset-[15%] rounded-lg border-4" />
+            <div aria-hidden className="border-primary pointer-events-none absolute inset-[15%] rounded-[16px] border-4" />
           </div>
           <p role="status" className={foreign ? 'text-destructive text-sm' : 'text-muted-foreground text-sm'}
             data-testid="scan-status">

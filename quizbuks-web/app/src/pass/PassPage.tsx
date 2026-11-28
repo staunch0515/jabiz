@@ -1,12 +1,12 @@
 import { Button, PageState } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { EmptyState } from '../frame/EmptyState'
-import { ArrowLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { QB } from '../qb/messages'
 import { problemText } from '../qb/problems'
-import { Link, navigate } from '../qb/router'
+import { navigate } from '../qb/router'
+import { SubHead } from '../frame/Header'
 import { notStaff, readStaffOf, STAFF_PATH, STAFF_QUERY } from '../staff/api'
 import { PassPrizeCard } from './PassCounter'
 import './messages'
@@ -30,10 +30,8 @@ export function PassPage({ passKey }: { passKey: string }) {
   }
   return (
     <section className="flex flex-col gap-4" aria-labelledby="pass-page-title" data-testid="pass-page">
-      <Link to={STAFF_PATH} className="text-muted-foreground inline-flex w-fit items-center gap-1 text-sm">
-        <ArrowLeft aria-hidden className="size-4" />{t('pass.counter.toDesk')}
-      </Link>
-      <h1 id="pass-page-title" className="text-xl font-semibold">{t('pass.counter.scanned')}</h1>
+      {/* Q113 X4 (2026-11-28): the sub-page's head, back to the desk. */}
+      <SubHead title={t('pass.counter.scanned')} id="pass-page-title" back={{ to: STAFF_PATH, label: t('pass.counter.toDesk') }} />
       <PassPrizeCard read={{ scannedPass: passKey }} onNext={() => navigate(STAFF_PATH, { replace: true })} />
     </section>
   )

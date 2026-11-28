@@ -29,17 +29,18 @@ export function ProductCards({ products, title, testId = 'products', headingLeve
           <ShoppingBag aria-hidden className="size-4" />{title}
         </Heading>
       )}
-      <ul className="flex flex-col gap-2">
+      {/* Q113 X2 (2026-11-28): each product a row between dividers, its picture with 16 px corners, no box. */}
+      <ul className="border-border flex flex-col divide-y divide-border border-y">
         {products.map((product) => {
           const shop = httpsLink(product.shopUrl)
           return (
-            <li key={product.productId} className="bg-card flex gap-3 border p-3" data-testid={`${testId}-item`}>
+            <li key={product.productId} className="flex gap-3 py-3" data-testid={`${testId}-item`}>
               {product.image && (
                 <FileImage fileId={product.image} variant="w256" alt=""
-                  className="size-16 shrink-0 border object-cover" />
+                  className="border-qb-outline size-16 shrink-0 rounded-[16px] border object-cover" />
               )}
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="font-medium" lang={product.textLanguage ?? undefined}>{product.name}</span>
+                <span className="font-bold" lang={product.textLanguage ?? undefined}>{product.name}</span>
                 {product.description && (
                   <span className="text-muted-foreground text-sm whitespace-pre-line"
                     lang={product.textLanguage ?? undefined}>{product.description}</span>

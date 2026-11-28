@@ -60,7 +60,7 @@ function Timer({ left }: { left: number }) {
   return (
     <>
       <span role="timer" aria-label={t('answer.timeLeft')} data-testid="play-timer"
-        className={cn('inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-sm font-semibold tabular-nums',
+        className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-sm font-semibold tabular-nums',
           low ? 'bg-destructive text-destructive-foreground' : 'bg-muted')}>
         <Clock aria-hidden className="size-4" />
         {formatRemaining(left)}
@@ -228,7 +228,7 @@ export function Player({ started, flow }: { started: Started; flow: AnswerFlow }
       </div>
       <fieldset className="flex flex-col gap-3" aria-describedby="play-hint">
         <legend className="contents">
-          <h1 id="play-question" ref={heading} tabIndex={-1} className="text-lg font-semibold outline-none"
+          <h1 id="play-question" ref={heading} tabIndex={-1} className="text-[17px] leading-6 font-bold outline-none"
             data-testid="play-question">
             <span className="sr-only">{t('answer.progress', { n: index + 1, total })}: </span>
             {question.stem}
@@ -252,7 +252,7 @@ export function Player({ started, flow }: { started: Started; flow: AnswerFlow }
             return (
               <li key={option.no}>
                 <label htmlFor={id} data-testid="play-option" data-checked={checked || undefined}
-                  className={cn('flex cursor-pointer items-center gap-3 rounded-lg border p-3',
+                  className={cn('flex cursor-pointer items-center gap-3 rounded-[16px] border p-3',
                     checked ? 'border-primary bg-accent' : 'hover:bg-accent')}>
                   {single ? <RadioGroupItem id={id} value={String(option.no)} />
                     : <Checkbox id={id} checked={checked} onCheckedChange={(value) => toggle(option.no, value === true)} />}

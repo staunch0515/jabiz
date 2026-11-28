@@ -15,6 +15,7 @@ import { Link } from '../qb/router'
 import { useSoundOnce } from '../qb/SoundSettings'
 import { forgetRedeem } from '../redeemReturn'
 import { SCAN_PATH } from '../scan/ScanPage'
+import { SubHead } from '../frame/Header'
 
 /** How often the page asks whether the sponsor confirmed a claim from their printed code. */
 const WAIT_POLL = 4_000
@@ -99,7 +100,7 @@ export function RedeemPage({ scannedKey }: { scannedKey: string }) {
   if (claimed) {
     return (
       <section className="flex flex-col gap-4" aria-labelledby="redeem-title" data-testid="redeem-page">
-        <h1 id="redeem-title" className="text-xl font-semibold">{check.data.sponsorCompany ?? t('cash.theSponsor')}</h1>
+        <SubHead title={check.data.sponsorCompany ?? t('cash.theSponsor')} id="redeem-title" back={{ to: SCAN_PATH, label: t('scan.scanAgain') }} />
         <Claimed {...claimed} />
       </section>
     )
@@ -108,15 +109,14 @@ export function RedeemPage({ scannedKey }: { scannedKey: string }) {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="redeem-title" data-testid="redeem-page"
       data-kind={check.data.kind}>
-      <h1 id="redeem-title" className="text-xl font-semibold">
-        {t('redeemPage.title', { sponsor: check.data.sponsorCompany ?? t('cash.theSponsor') })}
-      </h1>
+      {/* Q113 X4 (2026-11-28): the sub-page's head, its way back to the scanner. */}
+      <SubHead title={t('redeemPage.title', { sponsor: check.data.sponsorCompany ?? t('cash.theSponsor') })} id="redeem-title" back={{ to: SCAN_PATH, label: t('scan.scanAgain') }} />
       {open.length === 0 ? (
         <EmptyState title={t('redeemPage.noneTitle')} description={t('redeemPage.none')}
           action={<Link to="/" className="underline underline-offset-4">{t('redeemPage.home')}</Link>} />
       ) : (
         <>
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-[15px] leading-5">
             {t(check.data.kind === 'PRINTED' ? 'redeemPage.introPrinted' : 'redeemPage.intro')}
           </p>
           {claim.isError && (
@@ -130,23 +130,24 @@ export function RedeemPage({ scannedKey }: { scannedKey: string }) {
               </AlertDescription>
             </Alert>
           )}
-          <ul className="flex flex-col gap-3">
+          {/* Q113 X2 (2026-11-28): each prize a row between dividers, no box. */}
+          <ul className="border-border -mx-4 flex flex-col border-t">
             {open.map((prize) => (
-              <li key={prize.redemptionId} className="flex flex-col gap-2 rounded-lg border p-3" data-testid="redeem-prize"
+              <li key={prize.redemptionId} className="border-border flex flex-col gap-2 border-b px-4 py-3 text-[15px] leading-5" data-testid="redeem-prize"
                 data-status={prize.status}>
                 <span className="flex items-center gap-2">
                   <Gift aria-hidden className="text-primary size-5" />
-                  <span className="font-semibold">{t('redeem.title', { amount: formatKudos(prize.amount) })}</span>
+                  <span className="font-bold">{t('redeem.title', { amount: formatKudos(prize.amount) })}</span>
                 </span>
-                {prize.publicationName && <span className="text-muted-foreground text-sm">{prize.publicationName}</span>}
+                {prize.publicationName && <span className="text-muted-foreground">{prize.publicationName}</span>}
                 <span className="whitespace-pre-line">{prize.description}</span>
-                <span className="text-muted-foreground text-xs">
+                <span className="text-muted-foreground text-[13px] leading-4">
                   {t('redeemPage.code', { code: prize.code })}
                   {prize.expiresAt ? ` · ${t('redeemPage.by', { time: formatWhen(prize.expiresAt) })}` : ''}
                 </span>
                 {/* A claim by the printed code waits for the sponsor; the rotating code hands it over at once. */}
                 {prize.status === 'CLAIMED' && check.data.kind !== 'ROTATING' ? (
-                  <span className="text-sm" data-testid="redeem-claimed">{t('redeemPage.alreadyClaimed')}</span>
+                  <span data-testid="redeem-claimed">{t('redeemPage.alreadyClaimed')}</span>
                 ) : (
                   <Button className="w-fit" disabled={claim.isPending} aria-busy={claim.isPending || undefined}
                     data-testid="redeem-collect" onClick={() => claim.mutate(prize)}>

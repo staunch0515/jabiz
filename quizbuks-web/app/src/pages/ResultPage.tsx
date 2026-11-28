@@ -177,7 +177,7 @@ export function CashReward({ cash, attemptId, outcome }: { cash: CashView | null
         {cash && (
           <span className="flex items-center gap-2">
             <span>{t('cash.code')}</span>
-            <span className="rounded bg-muted px-2 py-0.5 font-mono text-base font-semibold" data-testid="cash-code">
+            <span className="rounded-full bg-muted px-3 py-0.5 font-mono text-base font-semibold" data-testid="cash-code">
               {cash.code}
             </span>
           </span>
@@ -230,7 +230,7 @@ export function Redemption({ redeem, outcome }: { redeem: RedeemView | null; out
         {redeem && (status === 'DUE' || status === 'CLAIMED') && (
           <span className="flex items-center gap-2">
             <span>{t('cash.code')}</span>
-            <span className="rounded bg-muted px-2 py-0.5 font-mono text-base font-semibold" data-testid="redeem-code">
+            <span className="rounded-full bg-muted px-3 py-0.5 font-mono text-base font-semibold" data-testid="redeem-code">
               {redeem.code}
             </span>
           </span>
@@ -360,7 +360,7 @@ export function DigitalPrize({ digital, attemptId, outcome }: { digital: Digital
         {content !== null && (
           <span className="flex flex-col gap-2">
             <span className="text-xs">{t('digital.shown')}</span>
-            <span className="rounded bg-muted px-2 py-1 font-mono text-base font-semibold break-all select-all"
+            <span className="rounded-full bg-muted px-3 py-1 font-mono text-base font-semibold break-all select-all"
               data-testid="digital-content">
               {content}
             </span>

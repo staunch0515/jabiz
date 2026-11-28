@@ -37,14 +37,14 @@ export function MyPassesPage() {
           action={<Button asChild variant="outline"><Link to={PRIZES_PATH}>{t('pass.mine.toCollect')}</Link></Button>}
           data-testid="my-passes-empty" />
       ) : (
-        <ul className="flex flex-col gap-2" data-testid="my-passes-list">
+        <ul className="border-border -mx-4 flex flex-col border-t" data-testid="my-passes-list">
           {passes.data.map((prize) => (
-            <li key={prize.prizeId} className="flex flex-col gap-2 rounded-lg border p-3" data-testid="my-pass">
-              <p className="font-medium">{prize.description ?? prize.publicationName}</p>
-              <p className="text-muted-foreground text-sm">
+            <li key={prize.prizeId} className="border-border flex flex-col gap-2 border-b px-4 py-3 text-[15px] leading-5" data-testid="my-pass">
+              <p className="font-bold">{prize.description ?? prize.publicationName}</p>
+              <p className="text-muted-foreground">
                 {[prize.publicationName, prize.sponsorCompany].filter(Boolean).join(' · ')}
               </p>
-              <p className="text-muted-foreground text-xs">
+              <p className="text-muted-foreground text-[13px] leading-4">
                 {formatKudos(prize.amount)}
                 {prize.expiresAt ? ` · ${t('prizes.collectBy', { time: formatWhen(prize.expiresAt) })}` : ''}
               </p>
