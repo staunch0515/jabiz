@@ -120,6 +120,11 @@ export interface SignInFormProps extends AuthNavigation {
    * The ordinary form where the entry does not have it.
    */
   flow?: 'continue'
+  /**
+   * Shows the first step's title with the open look (phase 17zz33), where it is otherwise for screen readers only:
+   * "Sign in or sign up" and the line under it with `continue`, so that the page says it is both. No effect with tabs.
+   */
+  showTitle?: boolean
   /** Offers the appearance as well as the language (default true). */
   appearance?: boolean
   /** Small print under the form on every step (the admin shows the build it runs). */
@@ -432,7 +437,7 @@ export function SignInForm(props: SignInFormProps) {
   // Not the ordinary form first: what was typed there would go when "continue" replaces it.
   if (props.flow === 'continue' && !loaded && step.kind === 'password') {
     return (
-      <AuthFrame {...frame} title={t('continue.title')} below={props.below} quietTitle>
+      <AuthFrame {...frame} title={t('continue.title')} below={props.below} quietTitle={!props.showTitle}>
         <p className="text-muted-foreground text-sm" role="status" data-testid="continue-loading">{t('common.loading')}</p>
       </AuthFrame>
     )
@@ -606,7 +611,10 @@ export function SignInForm(props: SignInFormProps) {
 
   return (
     <AuthFrame {...frame} title={t(unifiedSignIn ? 'continue.title' : 'login.title')} tabs={tabs} below={props.below}
-      showOtherEntry quietTitle>
+      showOtherEntry quietTitle={!props.showTitle}>
+      {props.showTitle && unifiedSignIn && !tabs && (
+        <p className="text-muted-foreground -mt-2 text-[0.9375rem]" data-testid="continue-hint">{t('continue.hint')}</p>
+      )}
       {notice === 'idle' && step.notice !== 'enrolled' && (
         <Alert variant="warning" data-testid="idle-locked">
           <TriangleAlert aria-hidden />

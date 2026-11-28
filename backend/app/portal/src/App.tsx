@@ -224,7 +224,8 @@ function Routes() {
           }} passwordResetPath="/password-reset"
           signInPath="/login" signUpPath="/signup" tabs emailLink passkey userNameLabel="email"
           // One "continue" where the portal's entry has it (JABIZ_PORTAL_UNIFIED_SIGN_IN; decision D84), else as before.
-          flow="continue" />
+          // 17zz33: the first step says it signs in and signs up, on the open look too.
+          flow="continue" showTitle />
       </EntryPages>
     )
   }
