@@ -26,6 +26,8 @@ test('the start page and the result name the sponsor with their slogan, all of t
   const row = page.getByTestId('detail-author')
   await expect(row.getByTestId('detail-sponsor-slogan')).toHaveText('Fresh bread daily')
   await expect(row).not.toContainText('Sponsor')
+  // 2026-11-29: no "Page" button on the row; the row itself leads there.
+  await expect(row.getByTestId('detail-sponsor-page')).toHaveCount(0)
   await expectAccessible(page, 'app start page with the sponsor\'s slogan')
   // Anywhere on the row: the slogan itself leads to the mini site.
   await row.getByTestId('detail-sponsor-slogan').click()

@@ -119,14 +119,17 @@ test.describe('the heads and the tabs (Q113 §9.1)', () => {
     await signIn(page, '/taker/', me.email)
     await expect(page.getByTestId('home')).toBeVisible()
 
-    // The home: a head of 53 px, the avatar of 32 px 16 px in, the mark in the middle.
+    // The home: a head of 53 px, the avatar of 32 px 16 px in, the mark and the product's name in the middle.
     const home = (await page.getByTestId('header').boundingBox())!
     expect(home.height, 'the head is 53 px and its border').toBeCloseTo(54, 0)
     const avatar = (await page.getByTestId('head-avatar').boundingBox())!
     expect(avatar.width).toBeCloseTo(32, 0)
     expect(avatar.x, 'the avatar is 16 px in').toBeCloseTo(16, 0)
     const mark = (await page.getByTestId('head-mark').locator('svg').boundingBox())!
-    expect(Math.abs(mark.x + mark.width / 2 - 390 / 2), 'the mark is in the middle').toBeLessThanOrEqual(1)
+    const name = (await page.getByTestId('head-brand').boundingBox())!
+    expect(name.x, 'the name is beside the mark').toBeGreaterThan(mark.x + mark.width)
+    expect(Math.abs((mark.x + name.x + name.width) / 2 - 390 / 2), 'the mark and the name are in the middle')
+      .toBeLessThanOrEqual(1)
 
     // A first-level page with tabs: the head, then the tabs of 53 px with the bar as wide as the words.
     await page.goto('/taker/history')

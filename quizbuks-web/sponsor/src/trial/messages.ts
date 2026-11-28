@@ -21,8 +21,8 @@ export const trialEn = {
 
 export const trialZh = {
   trial: {
-    title: '用贵公司产品制作的 Quiz',
-    intro: `${BRAND.names.zh}能为像贵公司这样的发起方做什么：顾客回答关于贵公司产品的简短 Quiz，您奖励答得好的人。来试一试吧。`,
+    title: '用贵公司产品制作的知识问答',
+    intro: `${BRAND.names.zh}能为像贵公司这样的发起方做什么：顾客回答关于贵公司产品的简短知识问答，您奖励答得好的人。来试一试吧。`,
     madeFor: '根据 {{company}} 自己的网站为您制作。',
     question: '第 {{n}} 题，共 {{total}} 题',
     check: '查看结果',
@@ -30,8 +30,8 @@ export const trialZh = {
     right: '正确',
     wrong: '正确答案：{{answer}}',
     again: '再试一次',
-    ctaTitle: '发布这样的 Quiz',
-    cta: '注册成为发起方：可以修改这份 Quiz 或自己编写，设定奖励，准备好后发布。',
+    ctaTitle: '发布这样的知识问答',
+    cta: '注册成为发起方：可以修改这份知识问答或自己编写，设定奖励，准备好后发布。',
     signUp: '注册成为发起方',
     missing: '该试答已不可用。',
     failed: '无法读取试答，请稍后再试。',

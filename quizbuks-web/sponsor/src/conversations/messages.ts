@@ -44,7 +44,7 @@ type Texts = typeof en
 const zh: Texts = {
   conversations: {
     tab: '对话',
-    intro: '完成过你的测验的学者可以就该测验（成绩、奖品）给你留言。在这里回复，对方会在 App 中收到通知。消息只能是纯文本，平台可以查看对话以处理纠纷。',
+    intro: '完成过你的知识问答的学者可以就该知识问答（成绩、奖品）给你留言。在这里回复，对方会在 App 中收到通知。消息只能是纯文本，平台可以查看对话以处理纠纷。',
     onlyWaiting: '只看等待我回复的',
     empty: '还没有对话。',
     taker: '学者',
@@ -52,7 +52,7 @@ const zh: Texts = {
     new: '新消息',
     waiting: '待回复',
     answered: '已回复',
-    columns: { taker: '学者', publication: '测验', state: '状态', last: '最后一条消息', when: '时间' },
+    columns: { taker: '学者', publication: '知识问答', state: '状态', last: '最后一条消息', when: '时间' },
     back: '全部对话',
     messages: '消息',
     you: '我',
@@ -68,7 +68,7 @@ const zh: Texts = {
       SYSTEM: '这个对话长时间没有消息，已自动关闭。',
     },
     rewards: {
-      title: '对方在此测验获得的奖励',
+      title: '对方在此知识问答获得的奖励',
       none: '没有需要你自己结算的奖励（Kudos 由平台支付）。',
       kinds: { CASH: '现金奖励', REDEEM: '到店领取的奖品', DIGITAL: '电子奖品' },
     },

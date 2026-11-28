@@ -102,12 +102,14 @@ function History({ kind, rows, current, versionLink }: {
  * later (with its date), and every version. Only published versions exist for the public templates; a draft is never
  * shown. Which version shows is the caller's: the page's address, or the sheet's own state.
  */
-function LegalDocument({ kind, asked, versionLink, heading }: {
+function LegalDocument({ kind, asked, versionLink, heading, head }: {
   kind: LegalKind
   asked: number | null
   versionLink: VersionLink
   /** The page's own heading; none in the sheet, whose title names the text. */
   heading: boolean
+  /** In place of the page's own heading: the frame's head, its heading's id `legal-title`. */
+  head?: ReactNode
 }) {
   const { t, i18n: { language } } = useTranslation(QB)
   const [at] = useState(minuteNow)
@@ -152,7 +154,7 @@ function LegalDocument({ kind, asked, versionLink, heading }: {
   return (
     <section className="flex flex-col gap-6" aria-labelledby={heading ? 'legal-title' : undefined}
       data-testid="legal-page" data-kind={kind}>
-      {heading && <h1 id="legal-title" className="text-xl font-semibold">{t(`legal.kinds.${kind}`)}</h1>}
+      {heading && (head ?? <h1 id="legal-title" className="text-xl font-semibold">{t(`legal.kinds.${kind}`)}</h1>)}
       {upcoming && current.data?.upcomingEffectiveAt && asked !== upcoming && (
         <div className="flex items-start gap-2 rounded-md border p-3 text-sm" data-testid="legal-upcoming">
           <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
@@ -173,11 +175,11 @@ function LegalDocument({ kind, asked, versionLink, heading }: {
 /**
  * A legal text's page (U-73, P-05; `/legal/<slug>`), readable without signing in; `?v=<n>` shows one version.
  */
-export function LegalPage({ kind }: { kind: LegalKind }) {
+export function LegalPage({ kind, head }: { kind: LegalKind; head?: ReactNode }) {
   const { path, search } = useLocation()
   const asked = Number(new URLSearchParams(search).get('v')) || null
   return (
-    <LegalDocument kind={kind} asked={asked} heading
+    <LegalDocument kind={kind} asked={asked} heading head={head}
       versionLink={(versionNo, children, className) => (
         <Link to={versionNo === null ? path : `${path}?v=${versionNo}`} className={className}>{children}</Link>
       )} />

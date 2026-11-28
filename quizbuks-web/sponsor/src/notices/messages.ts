@@ -103,7 +103,7 @@ const zh: Texts = {
   notices: {
     nav: '消息中心',
     title: '消息中心',
-    intro: '给你的一个待开始或进行中的发布的学者发送简短的通知。通知只能是纯文本、不能带链接：学者通过"查看 Quiz"按钮进入你的 Quiz。',
+    intro: '给你的一个待开始或进行中的发布的学者发送简短的通知。通知只能是纯文本、不能带链接：学者通过"查看知识问答"按钮进入你的知识问答。',
     tabs: { label: '消息', mine: '我的通知', inbox: '收件箱' },
     new: '新建通知',
     empty: '你还没有写过通知。',
@@ -125,7 +125,7 @@ const zh: Texts = {
     reach: '{{count}}+',
     notCounted: '明天统计',
     countedAt: '最近统计于 {{time}}。',
-    statsHint: '为免辨认出个别学者，统计每天一次：到达人数向下取整，少于 5 的数字不显示，到达至少 50 人后才显示点击与开始答题。阅读：打开过；点击：点了"查看 Quiz"；开始答题：点击之后开始了该 Quiz。',
+    statsHint: '为免辨认出个别学者，统计每天一次：到达人数向下取整，少于 5 的数字不显示，到达至少 50 人后才显示点击与开始答题。阅读：打开过；点击：点了"查看知识问答"；开始答题：点击之后开始了该知识问答。',
     cancelled: {
       QB_BROADCAST_PUBLICATION_ENDED: '未发送：发布已不在进行中。',
       QB_ACCOUNT_SUSPENDED: '未发送：你的账户已被停用。',
@@ -175,7 +175,7 @@ const zh: Texts = {
       changed: '它已在别处被修改。请重新载入后继续。',
       reload: '重新载入',
     },
-    preview: { title: 'App 中的样子', viewQuiz: '查看 Quiz', from: '来自你的公司' },
+    preview: { title: 'App 中的样子', viewQuiz: '查看知识问答', from: '来自你的公司' },
     inbox: {
       empty: '收件箱是空的。',
       unread: '未读',

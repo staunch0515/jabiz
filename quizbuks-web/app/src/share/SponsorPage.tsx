@@ -165,8 +165,9 @@ export function SponsorPage({ handle, signedIn = false }: { handle: string; sign
               <div lang={shownIn} data-testid="sponsor-page-story"><MarkdownView text={p.story} /></div>
             </section>
           )}
+          {/* 2026-11-29 (the requester): the tab names them; no line "From the Sponsor" over them. */}
           {tab === 'products' && (
-            <ProductCards products={products.data ?? []} title={tView('products.title')} testId="sponsor-page-products"
+            <ProductCards products={products.data ?? []} label={tView('products.title')} testId="sponsor-page-products"
               onOpen={countProductClick} />
           )}
           {tab === 'quizzes' && (

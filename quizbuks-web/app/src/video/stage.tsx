@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties,
   type ReactNode } from 'react'
 import { cn } from '@jabiz/ui'
+import { Play } from 'lucide-react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
+import { APP } from '../messages'
 import { prefersStillVideo, VIMEO_PLAYER, videoKind } from '../qb/video'
 import { markVideoFailed } from '../qb/videoFailures'
 import { FullscreenButton, useFullscreen } from '../qb/view/FullscreenButton'
@@ -525,10 +528,12 @@ export function useStage(): StageState {
 
 /**
  * F-S10: the vertical mode's tap on its video: it pauses the short, or plays it on (a shorts player's way). The player's
- * own controls are never reached there (the screens take the taps), so it never stops on its controls.
+ * own controls are never reached there (the screens take the taps), so it never stops on its controls. 2026-11-29 (the
+ * requester): a video file on the start page the same, without the browser's control bar.
  */
 export function togglePlay() {
-  if (!state.player || state.slot?.mode !== 'short') return
+  if (!state.player || (state.slot?.mode !== 'short'
+    && !(state.slot?.mode === 'page' && videoKind(state.player) === 'file'))) return
   const pause = !state.pausedByViewer
   if (media && videoKind(state.player) === 'file') {
     if (pause) media.pause()
@@ -647,6 +652,7 @@ function sameClip(a: Clip | null, b: Clip | null): boolean {
  * frame stays the same element as long as the video does.
  */
 export function VideoStage() {
+  const { t } = useTranslation(APP)
   const stage = useStage()
   const [rect, setRect] = useState<Placement | null>(null)
   const slot = stage.slot
@@ -732,8 +738,8 @@ export function VideoStage() {
       {cover && <div className="absolute inset-0" data-testid="video-stage-cover" style={fade?.cover}>{cover}</div>}
       <div className="absolute inset-0" data-testid="video-stage-content" style={fade?.player}>
       {videoKind(stage.player) === 'file' ? (
-        // F-S15: a video file, started muted; its controls on the start page only (the vertical mode plays it as a
-        // short: its screen takes the taps, `togglePlay`). One element from file to file, its address changed
+        // F-S15: a video file, started muted, without the browser's controls anywhere: the start page and the vertical
+        // mode take the taps on it (`togglePlay`). One element from file to file, its address changed
         // (`mediaPlayerNow`): the sound the viewer's tap turned on stays its own.
         <video
           ref={attach}
@@ -748,8 +754,8 @@ export function VideoStage() {
           muted
           playsInline
           preload="auto"
-          controls={slot?.mode === 'page'}
-          controlsList="nofullscreen"
+          // 2026-11-29 (the requester): no control bar on the start page either; a tap pauses or plays on (below).
+          controls={false}
           onError={() => markVideoFailed(stage.player!)}
         />
       ) : (
@@ -779,8 +785,20 @@ export function VideoStage() {
       />
       )}
       {videoKind(stage.player) === 'file' && slot?.mode === 'page' && (
-        // Above the browser's own control bar, whose full-screen key `controlsList` takes away where it can.
-        <FullscreenButton target={box} video={media} className="bottom-[4.25rem]" />
+        <>
+          {/* As in the vertical mode: a tap pauses the video or plays it on; paused, the round play mark. */}
+          <button type="button" className="absolute inset-0 size-full cursor-pointer" data-testid="video-page-toggle"
+            aria-label={stage.pausedByViewer ? t('shorts.resume') : t('shorts.pause')} onClick={() => togglePlay()}>
+            {stage.pausedByViewer && (
+              <span className="absolute inset-0 flex items-center justify-center text-white" aria-hidden>
+                <span className="flex size-16 items-center justify-center rounded-full bg-black/50">
+                  <Play className="ml-1 size-8" />
+                </span>
+              </span>
+            )}
+          </button>
+          <FullscreenButton target={box} video={media} className="bottom-3" />
+        </>
       )}
       </div>
       {/* On a card nothing in the player is for touching: the whole of it opens the start page (not moved, so a tap

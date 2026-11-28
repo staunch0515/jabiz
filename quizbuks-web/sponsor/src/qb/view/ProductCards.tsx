@@ -10,8 +10,10 @@ import { QBVIEW } from './messages'
  * `onOpen` hears of each opening (Q60c: the app counts the click; a preview does not pass it). Part of the shared
  * folder `src/qb`.
  */
-export function ProductCards({ products, title, testId = 'products', headingLevel = 'h2', onOpen }: {
+export function ProductCards({ products, title, label, testId = 'products', headingLevel = 'h2', onOpen }: {
   products: PublicProduct[]
+  /** Without a heading, the block's name for assistive technology (a tab that names them already). */
+  label?: string
   /** The block's heading; none: the products alone (under a question, which names them). */
   title?: string
   testId?: string
@@ -23,7 +25,7 @@ export function ProductCards({ products, title, testId = 'products', headingLeve
   if (products.length === 0) return null
   const Heading = headingLevel
   return (
-    <section className="flex flex-col gap-2" data-testid={testId} aria-label={title ?? t('products.questionTitle')}>
+    <section className="flex flex-col gap-2" data-testid={testId} aria-label={title ?? label ?? t('products.questionTitle')}>
       {title && (
         <Heading className="flex items-center gap-2 text-base font-semibold">
           <ShoppingBag aria-hidden className="size-4" />{title}

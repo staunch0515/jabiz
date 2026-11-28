@@ -85,9 +85,9 @@ export const answerMessages = {
       timeUp: '时间到，正在提交答案…',
       busy: '现在答这道题的人很多，正在重试…',
       busyGaveUp: '现在答这道题的人很多，请稍后再试。',
-      noQuestions: '此 Quiz 没有题目。',
+      noQuestions: '此知识问答没有题目。',
       expiredTitle: '时间到',
-      expired: '此 Quiz 的答题时间已到，正在提交你已保存的答案。',
+      expired: '此知识问答的答题时间已到，正在提交你已保存的答案。',
       toResult: '查看结果',
     },
     review: {

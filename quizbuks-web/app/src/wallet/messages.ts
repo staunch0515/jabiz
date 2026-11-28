@@ -255,7 +255,7 @@ const zh: typeof en = {
     },
     ledger: {
       title: '交易明细',
-      search: '按 Quiz 搜索',
+      search: '按知识问答搜索',
       searchButton: '搜索',
       show: '显示',
       all: '全部',

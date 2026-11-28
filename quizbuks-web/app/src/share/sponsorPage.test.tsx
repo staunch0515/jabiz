@@ -1,4 +1,4 @@
-import { configureClient, session } from '@jabiz/client'
+import { configureClient, i18n, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import App from '../App'
 import '../messages'
 import { sponsorPageOf } from './SponsorPage'
+import { APP } from '../messages'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -230,6 +231,9 @@ describe("a Sponsor's page (Q60a)", () => {
     expect(within(items[1]).getByTestId('sponsor-page-products-price').textContent).toMatch(/9\.50/)
     // A link that is not https is never made one.
     expect(within(items[1]).queryByTestId('sponsor-page-products-shop')).toBeNull()
+    // 2026-11-29: the tab names them; no heading "From the Sponsor" over them, the list named for assistive technology.
+    expect(screen.queryByRole('heading', { name: 'From the Sponsor' })).toBeNull()
+    expect(screen.getByTestId('sponsor-page-products')).toHaveAccessibleName('From the Sponsor')
   })
 
   it("counts a view of the page and an opening of a product's shop, not of a page that is not there (Q60c)",
@@ -292,5 +296,16 @@ describe('the verified company mark (F-M3)', () => {
     render(<App />)
     await screen.findByTestId('sponsor-page-company')
     expect(screen.queryByTestId('sponsor-verified')).toBeNull()
+  })
+})
+
+describe('the mini site in Chinese (2026-11-29)', () => {
+  it('names the tab of the quizzes 知识问答, never "Quiz"', async () => {
+    await i18n.changeLanguage('zh')
+    try {
+      expect(i18n.t('sponsorPage.tab.quizzes', { ns: APP })).toBe('知识问答')
+    } finally {
+      await i18n.changeLanguage('en')
+    }
   })
 })

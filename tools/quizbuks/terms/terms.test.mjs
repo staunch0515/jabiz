@@ -21,7 +21,14 @@ export const STOP_WORDS = [
   { word: /加盟店/g, use: '主催者' },
   { word: /\bmerchants?\b/gi, use: 'Sponsor' },
   { word: /\bquiz[- ]takers?\b/gi, use: 'Taker' },
+  // 2026-11-29 (the requester): in Chinese a quiz is 知识问答, never "Quiz" or 测验; Chinese lines only (a line with
+  // Han characters and no kana), the brand QuizBuks and code words (quizId, QUIZ) not being the word.
+  { word: /(?<![A-Za-z0-9_.{@/-])Quiz(?![A-Za-z0-9_])/g, use: '知识问答（中文）', zhOnly: true },
+  { word: /测验/g, use: '知识问答', zhOnly: true },
 ]
+
+/** A line of Chinese text: Han characters and no kana (a Japanese line has kana, and keeps クイズ / Quiz). */
+const isChinese = (text) => /[\u4e00-\u9fff]/.test(text) && !/[\u3040-\u30ff]/.test(text)
 
 /**
  * Where people's texts are: the three front ends' messages and pages, the server's messages and the display texts in
@@ -35,7 +42,7 @@ const SCANNED = [
   { dir: 'quizbuks-web/biz/src', ext: ['.mjs', '.json', '.js'] },
   { dir: 'quizbuks-web/brands', ext: ['.json'] },
   { dir: 'backend/quizbuks/admin-extension/src', ext: ['.ts', '.tsx'] },
-  { dir: 'backend/quizbuks/src/main/resources', ext: ['.properties', '.txt', '.json', '.sql', '.html'] },
+  { dir: 'backend/quizbuks/src/main/resources', ext: ['.properties', '.txt', '.json', '.sql', '.html', '.zh.md'] },
   // The code's display texts: role names, dictionaries, legal drafts' titles. Its comments are in English.
   { dir: 'backend/quizbuks/src/main/java', ext: ['.java'], cjkOnly: true },
   { dir: 'docs/quizbuks/legal', ext: ['.md'] },
@@ -128,8 +135,9 @@ function helpTexts() {
 export function findOldTerms() {
   const problems = []
   const check = (file, lineNo, text, cjkOnly) => {
-    for (const { word, use } of STOP_WORDS) {
+    for (const { word, use, zhOnly } of STOP_WORDS) {
       if (cjkOnly && word.flags.includes('i')) continue
+      if (zhOnly && !isChinese(text)) continue
       for (const match of text.matchAll(word)) {
         if (EXCEPTIONS.some((e) => e.file === file && e.word.test(match[0]))) continue
         problems.push(`${file}:${lineNo} ${match[0]} (use ${use})`)
@@ -180,6 +188,11 @@ test('the scan finds a replaced word where it is (the test itself works)', () =>
   assert.equal([...'联系商家'.matchAll(word)].length, 1)
   assert.equal([...'Contact the merchant'.matchAll(STOP_WORDS.find((w) => w.use === 'Sponsor').word)].length, 1)
   assert.equal([...'a quiz taker'.matchAll(STOP_WORDS.find((w) => w.use === 'Taker').word)].length, 1)
+  // 2026-11-29: "Quiz" is refused in a Chinese line only; the brand and code words are not the word.
+  const quiz = STOP_WORDS.find((w) => w.use === '知识问答（中文）')
+  assert.equal([...'打开这个 Quiz'.matchAll(quiz.word)].length, 1)
+  assert.equal([...'QuizBuks 的 quizId'.matchAll(quiz.word)].length, 0)
+  assert.ok(isChinese('打开这个 Quiz') && !isChinese('クイズ Quiz を開く') && !isChinese('Open the Quiz'))
   // A scanned folder holds files: a moved folder would make the first test pass by finding nothing.
   for (const { dir, ext } of SCANNED.filter((s) => !s.dir.includes('maintenance'))) {
     assert.ok([...files(join(ROOT, dir), ext)].length > 0, `${dir} has no files to scan`)

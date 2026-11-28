@@ -46,9 +46,9 @@ public final class UsageMeters {
         new Meter(ASSETS_COUNT, Unit.COUNT, Map.of("en", "Assets", "zh", "资源数", "ja", "リソース数")),
         new Meter(ASSETS_TEXT_BYTES, Unit.BYTES, Map.of("en", "Text of the assets", "zh", "资源的文字",
             "ja", "リソースのテキスト")),
-        new Meter(CONTENT_QUIZZES, Unit.COUNT, Map.of("en", "Quizzes", "zh", "Quiz 数", "ja", "クイズ数")),
-        new Meter(CONTENT_VERSIONS, Unit.COUNT, Map.of("en", "Quiz versions", "zh", "Quiz 版本数",
-            "ja", "クイズのバージョン数")),
+        new Meter(CONTENT_QUIZZES, Unit.COUNT, Map.of("en", "Quizzes", "zh", "知识问答数", "ja", "クイズ数")),
+        new Meter(CONTENT_VERSIONS, Unit.COUNT, Map.of("en", "Quiz versions",
+            "zh", "知识问答版本数", "ja", "クイズのバージョン数")),
         new Meter(CONTENT_MATERIALS, Unit.COUNT, Map.of("en", "Materials", "zh", "资料数", "ja", "資料数")),
         new Meter(AI_TOKENS, Unit.TOKENS, Map.of("en", "AI tokens this month", "zh", "本月 AI 用量（token）",
             "ja", "今月の AI 使用量（トークン）")));

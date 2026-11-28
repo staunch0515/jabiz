@@ -243,7 +243,7 @@ const zh: typeof en = {
   wallet: {
     nav: '钱包',
     title: '钱包',
-    intro: '您的学分用于支付已发布 Quiz 的奖励。请充值以保持发布进行。',
+    intro: '您的学分用于支付已发布知识问答的奖励。请充值以保持发布进行。',
     topUp: '充值',
     summary: '余额',
     available: '可用于奖励',

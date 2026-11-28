@@ -1,6 +1,7 @@
 import { useOptionalAuth } from '@jabiz/client'
 import { formatWhen } from '../qb/when'
 import { Button, DescriptionList } from '@jabiz/ui'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { forgetAttempts } from '../play/storage'
@@ -16,13 +17,13 @@ export const APP_BUILT_AT = __QB_APP_BUILT_AT__
  * attribution, CC BY 4.0, F-S11), and signing out. Readable without signing in; the frame of the public pages links the
  * help centre and the texts below it.
  */
-export function AboutPage() {
+export function AboutPage({ head }: { head?: ReactNode } = {}) {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   const auth = useOptionalAuth()
   return (
     <section className="flex flex-col gap-6" aria-labelledby="about-title" data-testid="about">
-      <h1 id="about-title" className="text-xl font-semibold">{t('about.title', { name: tQb('brand') })}</h1>
+      {head ?? <h1 id="about-title" className="text-xl font-semibold">{t('about.title', { name: tQb('brand') })}</h1>}
       <p className="text-muted-foreground text-sm">{t('about.intro')}</p>
       <DescriptionList items={[
         { label: t('about.version'), value: <span data-testid="about-version">{APP_VERSION}</span> },

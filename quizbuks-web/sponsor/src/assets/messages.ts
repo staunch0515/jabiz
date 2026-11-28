@@ -145,7 +145,7 @@ const zh: typeof en = {
   assets: {
     nav: '资源库',
     title: '资源库',
-    intro: '你的图片、文件、链接、文章、文字与奖品卡片，在这里保存一次，复制到 Quiz 与发布中使用。之后修改资源，已复制的内容不变；用到它的地方会提示"用的是旧的内容"。',
+    intro: '你的图片、文件、链接、文章、文字与奖品卡片，在这里保存一次，复制到知识问答与发布中使用。之后修改资源，已复制的内容不变；用到它的地方会提示"用的是旧的内容"。',
     add: '新建资源',
     collect: '从我的内容收集',
     tabs: { label: '资源的种类', all: '全部', media: '素材', text: '文字', prize: '奖品', products: '商品' },
@@ -162,11 +162,11 @@ const zh: typeof en = {
     delete: '删除',
     deleteNamed: '删除 {{name}}',
     deleteTitle: '删除这个资源？',
-    deleteText: '资源从库中移除。已经复制到 Quiz 与发布中的内容不变。',
+    deleteText: '资源从库中移除。已经复制到知识问答与发布中的内容不变。',
     deleted: '资源已删除。',
     saved: '资源已保存。',
     cancel: '取消',
-    empty: '资源库还是空的。新建一个资源，或把 Quiz 与发布中已有的内容收集进来。',
+    empty: '资源库还是空的。新建一个资源，或把知识问答与发布中已有的内容收集进来。',
     emptyFiltered: '没有符合条件的资源。',
     count: '共 {{count}} 个资源',
     uses: {
@@ -177,7 +177,7 @@ const zh: typeof en = {
       none: '还没有复制到任何地方。',
       stale: '用的是旧的内容',
       current: '是最新的',
-      removedQuiz: '已移除的 Quiz',
+      removedQuiz: '已移除的知识问答',
       close: '关闭',
     },
     dialog: {
@@ -228,7 +228,7 @@ const zh: typeof en = {
     },
     collectDialog: {
       title: '从我的内容收集',
-      intro: 'Quiz 与发布中已有、库中还没有的内容，每个文件与每段文字只列一次。勾选要收进库的，其余不动。',
+      intro: '知识问答与发布中已有、库中还没有的内容，每个文件与每段文字只列一次。勾选要收进库的，其余不动。',
       none: '已经全部在库中了。',
       selectAll: '全选',
       selected: '已选 {{count}} 项',
