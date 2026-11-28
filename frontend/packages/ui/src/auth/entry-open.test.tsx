@@ -95,6 +95,57 @@ describe('the open look of the entry pages', () => {
     await expectAccessible(container)
   })
 
+  it('shows the first step\'s title with showTitle (17zz33), and with one "continue" the line under it', async () => {
+    const { container, unmount } = render(
+      <EntryLayoutProvider look="open" mark={<Mark />} brand="Study Well">
+        <SignInForm brand="Study Well" returnTo="/" auth={{ signIn: vi.fn(), verify: vi.fn() }} providers={[]} showTitle />
+      </EntryLayoutProvider>,
+    )
+    expect(await screen.findByRole('heading', { level: 2, name: 'Sign in' })).not.toHaveClass('sr-only')
+    expect(screen.queryByTestId('continue-hint')).toBeNull()
+    await expectAccessible(container)
+    unmount()
+
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input instanceof Request ? input.url : input), 'http://localhost').pathname
+      if (path.startsWith('/api/auth/entries/')) {
+        return json(200, { name: path.split('/').pop(), appPath: '/', emailLink: true, unifiedSignIn: true })
+      }
+      if (path === '/api/auth/oidc/providers') return json(200, [])
+      return json(500, {})
+    }))
+    configureClient({ entry: `open-one${entryNo}` })
+    const one = render(
+      <EntryLayoutProvider look="open" mark={<Mark />} brand="Study Well">
+        <SignInForm brand="Study Well" returnTo="/" auth={{ signIn: vi.fn(), verify: vi.fn() }} providers={[]}
+          flow="continue" emailLink showTitle />
+      </EntryLayoutProvider>,
+    )
+    expect(await screen.findByTestId('continue-hint')).toHaveTextContent('Enter your e-mail address to sign in, or to create an account.')
+    expect(screen.getByRole('heading', { level: 2, name: 'Sign in or sign up' })).not.toHaveClass('sr-only')
+    await expectAccessible(one.container)
+  })
+
+  it('keeps the title quiet without showTitle under one "continue" too', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input instanceof Request ? input.url : input), 'http://localhost').pathname
+      if (path.startsWith('/api/auth/entries/')) {
+        return json(200, { name: path.split('/').pop(), appPath: '/', emailLink: true, unifiedSignIn: true })
+      }
+      if (path === '/api/auth/oidc/providers') return json(200, [])
+      return json(500, {})
+    }))
+    render(
+      <EntryLayoutProvider look="open" mark={<Mark />} brand="Study Well">
+        <SignInForm brand="Study Well" returnTo="/" auth={{ signIn: vi.fn(), verify: vi.fn() }} providers={[]}
+          flow="continue" emailLink />
+      </EntryLayoutProvider>,
+    )
+    expect(await screen.findByTestId('continue-form')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Sign in or sign up' })).toHaveClass('sr-only')
+    expect(screen.queryByTestId('continue-hint')).toBeNull()
+  })
+
   it('moves a field\'s label up and colours it while the field has the focus', async () => {
     render(<FloatingInput label="Email" type="email" />)
     const field = screen.getByLabelText('Email')
