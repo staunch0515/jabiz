@@ -332,7 +332,7 @@ const zh: typeof en = {
       version: '版本',
       versionCurrent: '{{label}}（当前）',
       versionPast: '{{label}}（至 {{time}}）',
-      versionHint: '本发布切换过 Quiz 版本：各版本的作答分开统计，因为题目可能不同。',
+      versionHint: '本发布切换过知识问答版本：各版本的作答分开统计，因为题目可能不同。',
     },
     export: {
       label: '导出',

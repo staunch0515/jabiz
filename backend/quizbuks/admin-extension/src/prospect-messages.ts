@@ -194,7 +194,7 @@ export const prospectMessages = {
       draftHint: '仅限纯文本，不能包含链接：试答链接、发件人信息与退订链接会自动附在后面。',
       subject: '主题',
       body: '正文',
-      trial: '试答 Quiz',
+      trial: '试答知识问答',
       trialHint: '5 道题，每题 4 个选项，标出正确的一个。请对照发起方自己的网站核对每一处事实。',
       trialTitle: '标题',
       intro: '简介',

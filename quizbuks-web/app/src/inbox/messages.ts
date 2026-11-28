@@ -88,7 +88,7 @@ const zh: Texts = {
     back: '全部消息',
     itemHead: '消息',
     gone: '这条消息已不在你的收件箱中。',
-    viewQuiz: '查看 Quiz',
+    viewQuiz: '查看知识问答',
     action: { RESULT: '查看结果', WALLET: '打开我的学分', PAYOUT: '打开收款账户', CASH: '打开我的发起方', REDEEM: '打开我的发起方', DIGITAL: '打开我的发起方', HELP: '查看对话' },
     until: '至 {{time}}',
   },

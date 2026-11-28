@@ -88,7 +88,7 @@ const zh = {
       more: { sponsor: '发起方账号', staff: '店员柜台' } },
     aside: { label: '辅助栏', prizesTitle: '待领奖品', prizesNone: '没有待领的奖品', worth: '价值 {{amount}}', by: '{{date}}前', pass: '领奖码',
       open: '查看', more: '查看全部', links: '帮助与条款' },
-    search: { title: '搜索', hint: '按名称、发起方或说明中的词搜索 Quiz。' },
+    search: { title: '搜索', hint: '按名称、发起方或说明中的词搜索知识问答。' },
     tabs: { answered: '全部', prizes: '待领奖', unfinished: '未完成', rewards: '奖励', scan: '扫码', pass: '出示领奖码', inbox: '全部', conversations: '对话' },
   },
   prizes: {
@@ -104,7 +104,7 @@ const zh = {
     emptyTitle: '没有待领奖品',
     empty: '你赢得的奖品会出现在这里，直到领取或处理完毕。',
     emptyAll: '你还没有赢得奖品。',
-    findQuiz: '找一个 Quiz',
+    findQuiz: '找一个知识问答',
   },
   pass: {
     mine: {
@@ -134,8 +134,8 @@ const zh = {
     tabsLabel: '我的内容',
     tabs: { answered: '已答', kudos: '学分', certificates: '证书', maps: '知识结构图', referrals: '推荐' },
     seeAll: '查看全部',
-    noAnswers: '还没有答过 Quiz',
-    noAnswersHint: '你答过的 Quiz 会出现在这里。',
+    noAnswers: '还没有答过知识问答',
+    noAnswersHint: '你答过的知识问答会出现在这里。',
     toQuizzes: '去答题',
   },
   settings: {

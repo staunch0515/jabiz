@@ -55,7 +55,7 @@ public class BlockConfig {
     StaticDictionary qbBlockKindDictionary() {
         return StaticDictionary.define(QbBlocks.KIND_DICTIONARY, d -> d
             .item(BlockRules.PUBLICATION, "en", "Publication", "zh", "发布", "ja", "公開")
-            .item(BlockRules.QUIZ, "en", "Quiz", "zh", "Quiz", "ja", "クイズ")
+            .item(BlockRules.QUIZ, "en", "Quiz", "zh", "知识问答", "ja", "クイズ")
             .item(BlockRules.SPONSOR, "en", "Sponsor", "zh", "发起方", "ja", "主催者")
             .item(BlockRules.PROVIDER, "en", "Video provider", "zh", "视频制作方", "ja", "動画の提供者"));
     }

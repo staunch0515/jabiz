@@ -68,16 +68,16 @@ const zh: typeof en = {
     menu: '区域',
     bottomMenu: '常用区域',
     areas: {
-      home: '首页', quizzes: 'Quiz', publications: '发布', prizes: '奖品与兑换', messages: '客户与消息',
+      home: '首页', quizzes: '知识问答', publications: '发布', prizes: '奖品与兑换', messages: '客户与消息',
       benefits: '合作权益', money: '资金', assets: '资源库', hub: '发起方中心',
     },
     bottom: {
-      home: '首页', quizzes: 'Quiz', publications: '发布', prizes: '兑换', messages: '消息', benefits: '权益',
+      home: '首页', quizzes: '知识问答', publications: '发布', prizes: '兑换', messages: '消息', benefits: '权益',
       money: '资金', assets: '资源库', hub: '发起方中心',
     },
     tabs: {
       home: { home: '首页' },
-      quizzes: { quizzes: '全部 Quiz' },
+      quizzes: { quizzes: '全部知识问答' },
       publications: { publications: '全部发布', map: '知识结构图' },
       prizes: { redeem: '到店兑换', cash: '现金奖励', digital: '电子奖品' },
       messages: { conversations: '对话', notices: '通知与公告' },
@@ -88,7 +88,7 @@ const zh: typeof en = {
     },
     create: {
       label: '新建',
-      quiz: '新建 Quiz',
+      quiz: '新建知识问答',
       publication: '新建发布',
       notice: '发通知',
       importSettings: '导入发布设置',
@@ -107,7 +107,7 @@ const zh: typeof en = {
     page: { edit: '你的主页', stats: '统计', label: '公开主页' },
     account: {
       title: '平台费账户',
-      intro: '用来支付平台费用的账户：现金账户（充值到现金的部分，以及你的 Quiz 收到的入场费）。',
+      intro: '用来支付平台费用的账户：现金账户（充值到现金的部分，以及你的知识问答收到的入场费）。',
       topUp: '充值',
     },
     bills: { title: '账单', intro: '平台给你的账单与付款方式。' },

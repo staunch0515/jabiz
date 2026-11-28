@@ -62,7 +62,7 @@ const zh: typeof en = {
       digitsHint: '按顾客报出的输入，可以带空格。',
       read: '查询',
       prize: '奖品',
-      publication: '测验',
+      publication: '知识问答',
       taker: '顾客',
       value: '价值',
       handOver: '交付',

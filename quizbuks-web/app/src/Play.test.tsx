@@ -1092,7 +1092,8 @@ describe('a card\'s progress and its Sponsor (Q64, Q66)', () => {
     // 2026-11-28: no block for the Sponsor's page under the materials; the sponsor's line at the top leads there,
     // all of it (not only its "Page").
     expect(screen.getByTestId('detail-author')).toHaveAttribute('href', '/s/capitals')
-    expect(within(screen.getByTestId('detail-author')).getByTestId('detail-sponsor-page')).toHaveTextContent('Page')
+    // 2026-11-29: no "Page" button in it: the row itself is the way.
+    expect(within(screen.getByTestId('detail-author')).queryByTestId('detail-sponsor-page')).toBeNull()
     await userEvent.click(screen.getByTestId('page-tab-materials'))
     expect(screen.queryByTestId('sponsor-visit')).toBeNull()
     await userEvent.click(screen.getByTestId('header-back'))
@@ -2377,8 +2378,18 @@ describe('a video file on any https address (F-S15)', () => {
     window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     const video = await screen.findByTestId('video-stage-file') as HTMLVideoElement
-    // The start page's player has its controls.
-    expect(video.controls).toBe(true)
+    // 2026-11-29: no control bar on the start page; a tap on the video pauses it and plays it on, as in the video mode.
+    expect(video.controls).toBe(false)
+    const pause = vi.spyOn(video, 'pause').mockImplementation(() => {})
+    const play = vi.spyOn(video, 'play').mockResolvedValue(undefined)
+    const toggle = screen.getByTestId('video-page-toggle')
+    expect(toggle).toHaveAccessibleName('Pause')
+    await userEvent.click(toggle)
+    expect(pause).toHaveBeenCalled()
+    expect(toggle).toHaveAccessibleName('Play')
+    await userEvent.click(toggle)
+    expect(play).toHaveBeenCalled()
+    expect(toggle).toHaveAccessibleName('Pause')
     const start = await screen.findByTestId('detail-start')
     expect(start).toBeDisabled()
     media(video, 'durationchange', { duration: 30 })

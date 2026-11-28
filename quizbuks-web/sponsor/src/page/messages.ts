@@ -88,7 +88,7 @@ export const pageZh: typeof pageEn = {
   },
   page: {
     title: '店铺主页',
-    intro: '您在 App 中的主页：标题、封面图、网站，以及您正在进行的 Quiz。任何人都能通过链接打开，登录前也可以。首次发布需要审核；发布后，修改会立即生效。',
+    intro: '您在 App 中的主页：标题、封面图、网站，以及您正在进行的知识问答。任何人都能通过链接打开，登录前也可以。首次发布需要审核；发布后，修改会立即生效。',
     fromProfile: '主页显示基本信息中的公司名、标志与简介（作为"介绍"），修改请到',
     statusLabel: '状态',
     status: {
@@ -110,7 +110,7 @@ export const pageZh: typeof pageEn = {
     handleSuggestMove: '使用"{{handle}}"，并把网址移到"网站"一栏',
     handleMove: '把网址移到"网站"一栏',
     language: '主页的语言',
-    languageHint: '主页用一种语言撰写。阅读这种语言 Quiz 的学者最能看懂。',
+    languageHint: '主页用一种语言撰写。阅读这种语言知识问答的学者最能看懂。',
     headline: '标题',
     cover: '封面图',
     coverAlt: '主页的封面图',

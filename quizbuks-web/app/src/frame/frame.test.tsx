@@ -178,7 +178,9 @@ describe('the heads of the pages (Q113 §9.1, P4)', () => {
     const head = screen.getByRole('banner')
     expect(head.querySelector('[data-head="home"]')).not.toBeNull()
     expect(screen.getByTestId('head-avatar')).toHaveAccessibleName('Open the menu')
-    expect(screen.getByTestId('head-mark')).toHaveTextContent('QuizBuks')
+    // 2026-11-29: the product's name beside the mark, on the screen, in the page's language.
+    expect(screen.getByTestId('head-brand')).toHaveTextContent('QuizBuks')
+    expect(screen.getByTestId('head-brand')).not.toHaveClass('sr-only')
     expect(screen.getByTestId('feed-filters-open')).toBeInTheDocument()
     expect(screen.queryByTestId('search-open')).toBeNull()
   })

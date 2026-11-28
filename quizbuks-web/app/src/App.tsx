@@ -189,9 +189,11 @@ function Header({ search = false, welcome = false }: { search?: boolean; welcome
   const own = usePageHasOwnHead()
   if (own) return null
   const mark = (
-    <span className={cn('pointer-events-none absolute inset-x-0 flex justify-center', search && 'md:hidden')} data-testid="head-mark">
-      <BrandMark className="size-(--x-head-mark)" />
-      <span className="sr-only">{t('brand')}</span>
+    // 2026-11-29 (the requester): the product's name beside the mark, in the page's language (BRAND.names).
+    <span className={cn('pointer-events-none absolute inset-x-0 flex items-center justify-center gap-2', search && 'md:hidden')}
+      data-testid="head-mark">
+      <BrandMark className="size-(--x-head-mark) shrink-0" />
+      <span className="truncate text-[17px] leading-5 font-bold" data-testid="head-brand">{t('brand')}</span>
     </span>
   )
   if (path === HOME || welcome) {

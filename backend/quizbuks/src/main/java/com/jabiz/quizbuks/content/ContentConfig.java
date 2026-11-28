@@ -210,7 +210,7 @@ public class ContentConfig {
     @Bean
     StaticDictionary qbQuizKindDictionary() {
         return StaticDictionary.define(QbContent.QUIZ_KIND_DICTIONARY, d -> d
-            .item(QbContent.KIND_QUIZ, "en", "Quiz", "zh", "测验", "ja", "クイズ")
+            .item(QbContent.KIND_QUIZ, "en", "Quiz", "zh", "知识问答", "ja", "クイズ")
             .item(QbContent.KIND_SURVEY, "en", "Survey", "zh", "问卷", "ja", "アンケート"));
     }
 

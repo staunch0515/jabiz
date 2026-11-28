@@ -34,7 +34,7 @@ export const productMessages = {
   },
   zh: {
     title: '发起方商品',
-    description: '发起方在主页和 Quiz 上展示的商品，每件都链接到发起方自己的商店。商品不经审核：不应展示的请下架，只有平台能恢复。',
+    description: '发起方在主页和知识问答上展示的商品，每件都链接到发起方自己的商店。商品不经审核：不应展示的请下架，只有平台能恢复。',
     table: '发起方商品',
     sponsorTable: '该发起方的商品',
     section: '商品',
