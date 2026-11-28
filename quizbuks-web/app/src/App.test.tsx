@@ -513,6 +513,9 @@ describe('one "continue" for signing in and signing up (Q113f-2; platform D84)',
       expect(screen.queryByTestId(gone)).toBeNull()
     }
     expect(screen.getByTestId('signup-terms')).toBeInTheDocument()
+    // The page says it is both (2026-11-29, platform 17zz33): the title on the screen, the line under it.
+    expect(screen.getByRole('heading', { level: 2, name: '登录或注册' })).not.toHaveClass('sr-only')
+    expect(screen.getByTestId('continue-hint')).toHaveTextContent('输入邮箱以登录，或创建账号。')
     await expectAccessible()
 
     await userEvent.type(screen.getByTestId('continue-email'), 'mei@example.com{Enter}')
