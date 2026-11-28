@@ -62,3 +62,14 @@ html:lang(zh) *, html:lang(ja) * { letter-spacing: 0 !important; }
 [data-slot='card'].rounded-xl {
   border-radius: 16px;
 }
+
+/*
+ * Q113 P1 (2026-11-28): the platform's account blocks (sessions, passkeys, linked accounts, mail and push
+ * preferences) list their rows in a box; in the taker app they are rows between dividers, top and bottom only, as
+ * the app's own lists (the platform's classes are left as they are for its other users).
+ */
+ul.divide-y.rounded-md.border {
+  border-left-width: 0;
+  border-right-width: 0;
+  border-radius: 0;
+}
