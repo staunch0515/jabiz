@@ -5,6 +5,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Banknote, ChevronRight, Coins, Gift, Ticket, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { AreaHeader } from '../frame/AreaHeader'
 import { APP } from '../messages'
 import { RewardLine } from '../pages/HistoryPage'
 import { formatKudos } from '../qb/kudos'
@@ -49,7 +50,7 @@ function Figures({ totals, method, testId }: { totals: KudosTotals; method?: Rew
   const { t } = useTranslation(APP)
   const figure = (key: string, label: string, value: number) => (
     <div className="flex flex-col" key={key}>
-      <dt className="text-muted-foreground text-xs">{label}</dt>
+      <dt className="text-muted-foreground text-[13px] leading-4">{label}</dt>
       <dd className="font-medium tabular-nums" data-testid={`${testId}-${key}`}>{formatKudos(value)}</dd>
     </div>
   )
@@ -83,19 +84,20 @@ export function KudosOverview() {
           action={<Button variant="outline" onClick={() => void kudos.refetch()}>{tQb('retry')}</Button>} />
       ) : (
         <>
-          <div className="bg-accent/40 flex flex-col gap-2 rounded-lg border p-4" data-testid="kudos-total">
+          {/* Q113 P1 (2026-11-28): the total and each method as rows between dividers, no box. */}
+          <div className="border-border -mx-4 flex flex-col gap-2 border-y px-4 py-3" data-testid="kudos-total">
             <p className="flex items-baseline justify-between gap-2">
-              <span className="font-medium">{t('kudos.total')}</span>
-              <span className="text-muted-foreground text-xs">
+              <span className="text-[17px] leading-6 font-bold">{t('kudos.total')}</span>
+              <span className="text-muted-foreground text-[13px] leading-4">
                 {t('kudos.rewards', { count: totalOf(kudos.data).rewards })}
               </span>
             </p>
             <Figures totals={totalOf(kudos.data)} testId="kudos-total" />
           </div>
-          <ul className="flex flex-col gap-2">
+          <ul className="divide-border border-border -mx-4 -mt-4 flex flex-col divide-y border-b">
             {kudos.data.map((row) => <MethodCard key={row.method} row={row} />)}
           </ul>
-          <p className="text-muted-foreground text-xs">{t('kudos.hint')}</p>
+          <p className="text-muted-foreground text-[13px] leading-4">{t('kudos.hint')}</p>
         </>
       )}
     </div>
@@ -109,13 +111,15 @@ function MethodCard({ row }: { row: KudosRow }) {
   return (
     <li>
       <Link to={kudosPath(row.method)} data-testid={`kudos-${row.method}`} aria-label={t('kudos.open', { method: name })}
-        className="hover:bg-accent flex items-center gap-3 rounded-lg border p-3">
-        <Icon aria-hidden className="text-primary size-5 shrink-0" />
+        className="hover:bg-accent/60 flex items-center gap-2 px-4 py-3">
+        <span aria-hidden className="bg-qb-reward/15 text-qb-reward-foreground flex size-10 shrink-0 items-center justify-center rounded-full">
+          <Icon className="size-5" />
+        </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="text-sm font-medium">{name}</span>
+          <span className="text-[15px] leading-5 font-bold">{name}</span>
           <Figures totals={row} method={row.method} testId={`kudos-${row.method}`} />
         </span>
-        <ChevronRight aria-hidden className="text-muted-foreground size-4 shrink-0" />
+        <ChevronRight aria-hidden className="text-muted-foreground size-[19px] shrink-0" />
       </Link>
     </li>
   )
@@ -141,11 +145,13 @@ export function KudosMethodPage({ method }: { method: RewardMethod }) {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="kudos-method-title" data-testid="kudos-method"
       data-method={method}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 id="kudos-method-title" className="flex items-center gap-2 text-xl font-semibold">
-          <Icon aria-hidden className="text-primary size-5" />
-          {t(`methods.${method}`)}
-        </h1>
+      {/* Q113 X4 (2026-11-28): the sub-page's head, "← the method"; the period under it. */}
+      <AreaHeader area="me" id="kudos-method-title" title={t(`methods.${method}`)} />
+      <div className="flex items-center gap-2">
+        <span aria-hidden className="bg-qb-reward/15 text-qb-reward-foreground flex size-10 shrink-0 items-center justify-center rounded-full">
+          <Icon className="size-5" />
+        </span>
+        <span className="flex-1" />
         <PeriodSwitch period={period} onChange={setPeriod} />
       </div>
       {kudos.isPending ? (
@@ -154,32 +160,33 @@ export function KudosMethodPage({ method }: { method: RewardMethod }) {
         <PageState kind="error" description={problemText(kudos.error)}
           action={<Button variant="outline" onClick={() => void kudos.refetch()}>{tQb('retry')}</Button>} />
       ) : (
-        <div className="flex flex-col gap-2 rounded-lg border p-4" data-testid="kudos-method-figures">
+        <div className="border-border -mx-4 flex flex-col gap-2 border-y px-4 py-3" data-testid="kudos-method-figures">
           <Figures totals={row} method={method} testId="kudos-method" />
           {method === 'PLATFORM' && row.pendingCount > 0 && (
-            <p className="text-warning text-sm" data-testid="kudos-pending">
+            <p className="text-warning text-[15px] leading-5" data-testid="kudos-pending">
               {t('kudos.pending', { amount: formatKudos(row.pendingAmount) })}
             </p>
           )}
         </div>
       )}
       <section aria-labelledby="kudos-list-title" className="flex flex-col gap-2">
-        <h2 id="kudos-list-title" className="text-lg font-semibold">{t('kudos.list')}</h2>
-        {method === 'PLATFORM' && <p className="text-muted-foreground text-sm">{t('kudos.platformNote')}</p>}
+        <h2 id="kudos-list-title" className="text-[20px] leading-6 font-extrabold">{t('kudos.list')}</h2>
+        {method === 'PLATFORM' && <p className="text-muted-foreground text-[15px] leading-5">{t('kudos.platformNote')}</p>}
         {rewards.isPending ? (
           <PageState kind="loading" />
         ) : rewards.isError ? (
           <PageState kind="error" description={problemText(rewards.error)} />
         ) : items.length === 0 ? (
-          <p className="text-muted-foreground text-sm" data-testid="kudos-empty">{t('kudos.empty')}</p>
+          <p className="text-muted-foreground text-[15px] leading-5" data-testid="kudos-empty">{t('kudos.empty')}</p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className="border-border -mx-4 flex flex-col border-t">
             {items.map((item) => (
-              <li key={item.attemptId} className="flex flex-col gap-1 rounded-lg border p-3" data-testid="kudos-reward">
-                <p className="font-medium">{item.name}</p>
-                <p className="text-muted-foreground text-xs">{formatWhen(item.submittedAt ?? item.startedAt)}</p>
-                <p className="flex flex-wrap items-center gap-x-3 text-sm"><RewardLine row={item} /></p>
-                <Link to={`/result/${item.attemptId}`} className="text-primary w-fit text-sm underline">
+              <li key={item.attemptId} className="border-border flex flex-col gap-1 border-b px-4 py-3 text-[15px] leading-5"
+                data-testid="kudos-reward">
+                <p className="font-bold">{item.name}</p>
+                <p className="text-muted-foreground text-[13px] leading-4">{formatWhen(item.submittedAt ?? item.startedAt)}</p>
+                <p className="flex flex-wrap items-center gap-x-3"><RewardLine row={item} /></p>
+                <Link to={`/result/${item.attemptId}`} className="text-primary w-fit underline">
                   {t('kudos.seeResult')}<span className="sr-only">: {item.name}</span>
                 </Link>
               </li>

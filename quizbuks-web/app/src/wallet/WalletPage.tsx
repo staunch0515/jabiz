@@ -60,28 +60,29 @@ function Entry({ row }: { row: LedgerRow }) {
   // template's rows say so by status).
   const out = row.type === 'TRANSFER' || row.type === 'ENTRY_FEE'
   return (
-    <li className="flex flex-col gap-1 rounded-lg border p-3" data-testid="ledger-row" data-type={row.type}
-      data-status={row.status}>
+    // Q113 X2 (2026-11-28): a row across the column between dividers, no box.
+    <li className="border-border flex flex-col gap-1 border-b px-4 py-3 text-[15px] leading-5" data-testid="ledger-row"
+      data-type={row.type} data-status={row.status}>
       <div className="flex items-start gap-2">
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-muted-foreground text-xs">
+          <span className="text-muted-foreground text-[13px] leading-4">
             {row.type === 'REWARD' ? t('wallet.ledger.reward')
               : row.type === 'ENTRY_FEE' ? t('wallet.ledger.entryFee') : t('wallet.ledger.transfers')}
           </span>
-          <span className="truncate font-medium">{title}</span>
+          <span className="truncate font-bold">{title}</span>
         </span>
-        <span className="text-right font-semibold tabular-nums" data-testid="ledger-amount">
+        <span className="text-right font-bold tabular-nums" data-testid="ledger-amount">
           {out ? '−' : '+'}{formatKudos(row.amount)}
         </span>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-muted-foreground text-xs">{formatWhen(row.occurredAt)}</span>
+        <span className="text-muted-foreground text-[13px] leading-4">{formatWhen(row.occurredAt)}</span>
         <Badge variant={BADGES[row.status] ?? 'outline'} data-testid="ledger-status">
           {t(`wallet.ledger.statuses.${row.status}`)}
         </Badge>
       </div>
       {out && (row.status === 'FAILED' || row.status === 'REVERSED') && (
-        <p className="text-muted-foreground text-xs">{t('wallet.ledger.failedHint')}</p>
+        <p className="text-muted-foreground text-[13px] leading-4">{t('wallet.ledger.failedHint')}</p>
       )}
     </li>
   )
@@ -136,10 +137,11 @@ function WalletMenu() {
     <section className="flex flex-col gap-6" aria-labelledby="wallet-title" data-testid="wallet">
       <AreaHeader area="me" id="wallet-title" title={t('wallet.title')} />
       {!data ? <SummaryState query={wallet} /> : (
-        <div className="grid grid-cols-2 gap-3 rounded-lg border p-4" data-testid="wallet-summary">
+        // Q113 P1, P5 (2026-11-28): the key figures large and bold, unboxed (x.com's counts).
+        <div className="grid grid-cols-2 gap-3" data-testid="wallet-summary">
           <p className="flex flex-col">
-            <span className="text-muted-foreground text-sm">{t('wallet.available')}</span>
-            <span className="text-3xl font-semibold tabular-nums" data-testid="wallet-available">
+            <span className="text-muted-foreground text-[15px] leading-5">{t('wallet.available')}</span>
+            <span className="text-[31px] leading-9 font-extrabold tabular-nums" data-testid="wallet-available">
               {formatKudos(data.available)}
             </span>
             {/* F-F4: from the switches (neither transfers nor bank withdrawals are on yet), not written in. */}
@@ -148,8 +150,8 @@ function WalletMenu() {
             )}
           </p>
           <p className="flex flex-col">
-            <span className="text-muted-foreground text-sm">{t('wallet.totalEarned')}</span>
-            <span className="text-xl font-semibold tabular-nums" data-testid="wallet-earned">
+            <span className="text-muted-foreground text-[15px] leading-5">{t('wallet.totalEarned')}</span>
+            <span className="text-[23px] leading-9 font-bold tabular-nums" data-testid="wallet-earned">
               {formatKudos(data.totalEarned)}
             </span>
           </p>
@@ -212,7 +214,9 @@ function Balance() {
   const data: TakerWallet | undefined = wallet.data
   if (!data) return <SummaryState query={wallet} />
   return (
-    <dl className="grid grid-cols-[1fr_auto] gap-x-2 gap-y-2 rounded-lg border p-4 text-sm" data-testid="wallet-balance">
+    // Q113 P1 (2026-11-28): the figures as rows between dividers, no box.
+    <dl className="divide-border border-border -mx-4 grid grid-cols-[1fr_auto] gap-x-2 divide-y border-y text-[15px] leading-5 [&>div]:px-4 [&>div]:py-3"
+      data-testid="wallet-balance">
       <div className="col-span-2 grid grid-cols-subgrid">
         <dt className="text-muted-foreground">{t('wallet.available')}</dt>
         <dd className="text-right font-semibold tabular-nums" data-testid="wallet-balance-available">
@@ -225,7 +229,7 @@ function Balance() {
           {t('wallet.pendingValue', { amount: formatKudos(data.pendingAmount), count: data.pendingCount })}
         </dd>
         {data.pendingCount > 0 && (
-          <dd className="text-muted-foreground col-span-2 text-xs">{t('wallet.pendingHint')}</dd>
+          <dd className="text-muted-foreground col-span-2 text-[13px] leading-4">{t('wallet.pendingHint')}</dd>
         )}
       </div>
       {data.held !== null && data.held > 0 && (
@@ -240,13 +244,13 @@ function Balance() {
             <dt className="text-muted-foreground">{t('wallet.held')}</dt>
             <dd className="text-right tabular-nums" data-testid="wallet-held">{formatKudos(data.held)}</dd>
             {data.heldUntil && (
-              <dd className="text-muted-foreground col-span-2 text-xs" data-testid="wallet-held-until">
+              <dd className="text-muted-foreground col-span-2 text-[13px] leading-4" data-testid="wallet-held-until">
                 {t('wallet.heldUntil', { date: formatDate(data.heldUntil) })}
               </dd>
             )}
-            <dd className="text-muted-foreground col-span-2 text-xs">{t('wallet.heldHint')}</dd>
+            <dd className="text-muted-foreground col-span-2 text-[13px] leading-4">{t('wallet.heldHint')}</dd>
             {data.heldOpen > 0 && (
-              <dd className="text-muted-foreground col-span-2 text-xs" data-testid="wallet-held-open">
+              <dd className="text-muted-foreground col-span-2 text-[13px] leading-4" data-testid="wallet-held-open">
                 {t('wallet.heldOpen')}
               </dd>
             )}
@@ -286,8 +290,8 @@ function Ledger() {
       <form role="search" onSubmit={search} className="flex gap-2">
         <Label htmlFor={`${id}-q`} className="sr-only">{t('wallet.ledger.search')}</Label>
         <Input id={`${id}-q`} type="search" value={text} maxLength={100} placeholder={t('wallet.ledger.search')}
-          data-testid="ledger-search" onChange={(event) => setText(event.target.value)} />
-        <Button type="submit" variant="outline" size="icon" aria-label={t('wallet.ledger.searchButton')}>
+          className="rounded-full" data-testid="ledger-search" onChange={(event) => setText(event.target.value)} />
+        <Button type="submit" variant="outline" size="icon" className="rounded-full" aria-label={t('wallet.ledger.searchButton')}>
           <Search aria-hidden />
         </Button>
       </form>
@@ -307,7 +311,7 @@ function Ledger() {
           data-testid="ledger-empty" />
       ) : (
         <>
-          <ul className="flex flex-col gap-2" data-testid="ledger-list">
+          <ul className="border-border -mx-4 flex flex-col border-t" data-testid="ledger-list">
             {rows.map((row) => <Entry key={`${row.type}:${row.entryId}`} row={row} />)}
           </ul>
           {ledger.hasNextPage && (

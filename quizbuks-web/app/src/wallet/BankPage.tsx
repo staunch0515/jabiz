@@ -78,8 +78,8 @@ function MethodSection({ settings }: { settings: BankSettings }) {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: WALLET_QUERY }),
   })
   return (
-    <section aria-labelledby={`${id}-title`} className="flex flex-col gap-2 rounded-lg border p-3">
-      <h2 id={`${id}-title`} className="font-semibold">{t('bank.method.title')}</h2>
+    <section aria-labelledby={`${id}-title`} className="border-border -mx-4 flex flex-col gap-2 border-t px-4 pt-4">
+      <h2 id={`${id}-title`} className="text-[20px] leading-6 font-extrabold">{t('bank.method.title')}</h2>
       <RadioGroup value={settings.method} data-testid="bank-method" aria-labelledby={`${id}-title`}
         disabled={change.isPending} onValueChange={(value) => change.mutate(value as PayoutMethod)}>
         {METHODS.map((value) => (
@@ -88,14 +88,14 @@ function MethodSection({ settings }: { settings: BankSettings }) {
               aria-describedby={`${id}-${value}-hint`} disabled={value === 'BANK' && !settings.account} />
             <div className="flex flex-col">
               <Label htmlFor={`${id}-${value}`}>{t(`bank.method.${value}`)}</Label>
-              <span id={`${id}-${value}-hint`} className="text-muted-foreground text-xs">
+              <span id={`${id}-${value}-hint`} className="text-muted-foreground text-[13px] leading-4">
                 {t(`bank.method.${value}Hint`)}
               </span>
             </div>
           </div>
         ))}
       </RadioGroup>
-      {!settings.account && <p className="text-muted-foreground text-xs">{t('bank.method.needsAccount')}</p>}
+      {!settings.account && <p className="text-muted-foreground text-[13px] leading-4">{t('bank.method.needsAccount')}</p>}
       {change.isError && (
         <Alert variant="destructive" data-testid="bank-method-problem">
           <AlertDescription>{problemText(change.error)}</AlertDescription>
@@ -142,7 +142,7 @@ function AccountSection({ settings }: { settings: BankSettings }) {
       <Input id={`${id}-${name}`} value={form[name]} required data-testid={`bank-${name}`}
         aria-describedby={`${id}-${name}-hint`} autoComplete="off" {...props}
         onChange={(event) => setForm({ ...form, [name]: event.target.value })} />
-      <span id={`${id}-${name}-hint`} className="text-muted-foreground text-xs">{t(`bank.account.${name}Hint`)}</span>
+      <span id={`${id}-${name}-hint`} className="text-muted-foreground text-[13px] leading-4">{t(`bank.account.${name}Hint`)}</span>
     </div>
   )
   const submit = (event: FormEvent) => {
@@ -150,9 +150,9 @@ function AccountSection({ settings }: { settings: BankSettings }) {
     save.mutate(form)
   }
   return (
-    <section aria-labelledby={`${id}-title`} className="flex flex-col gap-3 rounded-lg border p-3"
+    <section aria-labelledby={`${id}-title`} className="border-border -mx-4 flex flex-col gap-3 border-t px-4 pt-4"
       data-testid="bank-account">
-      <h2 id={`${id}-title`} className="font-semibold">{t('bank.account.title')}</h2>
+      <h2 id={`${id}-title`} className="text-[20px] leading-6 font-extrabold">{t('bank.account.title')}</h2>
       {account && !editing && (
         <>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm" data-testid="bank-account-saved">
@@ -178,7 +178,7 @@ function AccountSection({ settings }: { settings: BankSettings }) {
       )}
       {editing && (
         <form className="flex flex-col gap-3" onSubmit={submit} data-testid="bank-account-form">
-          {account && <p className="text-muted-foreground text-xs">{t('bank.account.changeHint')}</p>}
+          {account && <p className="text-muted-foreground text-[13px] leading-4">{t('bank.account.changeHint')}</p>}
           {field('bankCode', { inputMode: 'numeric', maxLength: 8 })}
           {field('bankName', { maxLength: 60 })}
           {field('branchCode', { inputMode: 'numeric', maxLength: 6 })}
@@ -245,9 +245,9 @@ function WithdrawSection({ settings }: { settings: BankSettings }) {
     if (amount !== null) request.mutate(amount)
   }
   return (
-    <section aria-labelledby={`${id}-title`} className="flex flex-col gap-3 rounded-lg border p-3"
+    <section aria-labelledby={`${id}-title`} className="border-border -mx-4 flex flex-col gap-3 border-t px-4 pt-4"
       data-testid="bank-withdraw">
-      <h2 id={`${id}-title`} className="font-semibold">{t('bank.withdraw.title')}</h2>
+      <h2 id={`${id}-title`} className="text-[20px] leading-6 font-extrabold">{t('bank.withdraw.title')}</h2>
       <p className="text-muted-foreground text-sm">
         {t('bank.withdraw.limits', { min: formatKudos(smallestWithdrawal(settings)), max: formatKudos(most ?? 0),
           fee: formatKudos(settings.fee) })}
