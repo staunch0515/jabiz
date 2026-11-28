@@ -114,6 +114,9 @@ describe("a Sponsor's page (Q60a)", () => {
     // Markdown, rendered.
     expect(within(screen.getByTestId('sponsor-page')).getByText('1990').tagName).toBe('STRONG')
     expect(screen.getByTestId('sponsor-page-website')).toHaveAttribute('href', 'https://example.com/shop')
+    // The quizzes open now are a tab of their own (2026-11-28).
+    await userEvent.click(screen.getByTestId('page-tab-quizzes'))
+    expect(window.location.search).toBe('?tab=quizzes')
     const quiz = await screen.findByTestId('sponsor-page-publication')
     expect(quiz).toHaveTextContent('Bread quiz')
     expect(quiz).toHaveAttribute('href', '/p/pub1')
@@ -152,6 +155,35 @@ describe("a Sponsor's page (Q60a)", () => {
     await expectAccessible()
   })
 
+  it('has the introduction, the products and the quizzes as tabs (x.com\'s profile), none of them empty, and the website a round button by the name (2026-11-28)', async () => {
+    server({ products: [{ productId: 'p1', name: 'Rye loaf', description: null, image: null, price: '1200',
+      currency: 'JPY', shopUrl: 'https://shop.example/rye', seq: 0 }] })
+    window.history.replaceState(null, '', '/s/acme-bakery')
+    render(<App />)
+    expect(await screen.findByTestId('sponsor-page-story')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getAllByTestId(/^page-tab-/).map((tab) => tab.dataset.testid))
+      .toEqual(['page-tab-about', 'page-tab-products', 'page-tab-quizzes']))
+    expect(screen.getByTestId('page-tab-about')).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByTestId('sponsor-page-products')).toBeNull()
+    await userEvent.click(screen.getByTestId('page-tab-products'))
+    expect(await screen.findByTestId('sponsor-page-products')).toBeInTheDocument()
+    expect(screen.queryByTestId('sponsor-page-story')).toBeNull()
+    // The website: a round button in the name's row, named for the company, not a line of its own.
+    const website = screen.getByTestId('sponsor-page-website')
+    expect(website).toHaveAccessibleName("Acme's website")
+    expect(website).toHaveClass('rounded-full')
+    expect(website.closest('div')).toContainElement(screen.getByTestId('sponsor-page-company'))
+    await expectAccessible()
+    cleanup()
+    vi.restoreAllMocks()
+    // No introduction and no products: the quizzes alone.
+    server({ page: { ...PAGE, story: null }, products: [] })
+    window.history.replaceState(null, '', '/s/acme-bakery')
+    render(<App />)
+    expect(await screen.findByTestId('sponsor-page-publication')).toBeInTheDocument()
+    expect(screen.getAllByTestId(/^page-tab-/).map((tab) => tab.dataset.testid)).toEqual(['page-tab-quizzes'])
+  })
+
   it('makes no link of a website that is not https', async () => {
     server({ page: { ...PAGE, website: 'javascript:alert(1)' } })
     window.history.replaceState(null, '', '/s/acme-bakery')
@@ -162,7 +194,7 @@ describe("a Sponsor's page (Q60a)", () => {
 
   it('says when no quiz is open, and when there is no such page', async () => {
     server({ live: [] })
-    window.history.replaceState(null, '', '/s/acme-bakery')
+    window.history.replaceState(null, '', '/s/acme-bakery?tab=quizzes')
     const { unmount } = render(<App />)
     expect(await screen.findByTestId('sponsor-page-none')).toBeInTheDocument()
     unmount()
@@ -189,7 +221,7 @@ describe("a Sponsor's page (Q60a)", () => {
       { productId: 'p2', name: 'Odd', description: null, image: null, price: '9.50', currency: 'USD',
         shopUrl: 'javascript:alert(1)', seq: 1 },
     ] })
-    window.history.replaceState(null, '', '/s/acme-bakery')
+    window.history.replaceState(null, '', '/s/acme-bakery?tab=products')
     render(<App />)
     const items = await screen.findAllByTestId('sponsor-page-products-item')
     expect(items).toHaveLength(2)
@@ -206,7 +238,7 @@ describe("a Sponsor's page (Q60a)", () => {
         { productId: 'p1', name: 'Rye loaf', description: null, image: null, price: '1200', currency: 'JPY',
           shopUrl: 'https://shop.example/rye', seq: 0 },
       ] })
-      window.history.replaceState(null, '', '/s/Acme-Bakery')
+      window.history.replaceState(null, '', '/s/Acme-Bakery?tab=products')
       render(<App />)
       const shop = await screen.findByTestId('sponsor-page-products-shop')
       // By the page's handle as stored (lowercase), once.

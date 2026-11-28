@@ -1,6 +1,6 @@
-import type { APIRequestContext } from '@playwright/test'
-import { adminToken, expect, expectAccessible, prepareQuizbuks, run, signIn, test, unique } from './support'
+import { expect, expectAccessible, prepareQuizbuks, run, signIn, test, unique } from './support'
 import { fundedSponsor, taker, untilLive } from './play'
+import { livePublication, publishedPage } from './sponsor-pages'
 
 /*
  * 2026-11-28 (the requester): the sponsor's row at the top of a start page and of a result has the sponsor's slogan
@@ -10,44 +10,6 @@ import { fundedSponsor, taker, untilLive } from './play'
 test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
 })
-
-/** The sponsor's page, published through its review, with the given slogan; returns its handle. */
-async function publishedPage(request: APIRequestContext, token: string, slogan: string) {
-  const handle = `row-${unique('').toLowerCase().replace(/[^a-z0-9]/g, '').slice(-20)}`
-  await run(request, token, 'QB_SPONSOR_PAGE_SAVE', { handle, language: 'en', headline: slogan,
-    website: 'https://example.com/shop' })
-  const submitted = await run(request, token, 'QB_SPONSOR_PAGE_SUBMIT', {})
-  if (submitted.status === 'PENDING') {
-    await run(request, await adminToken(request), 'APPROVAL_DECIDE', { requestId: submitted.approvalRequestId,
-      decision: 'APPROVE' })
-  }
-  await expect.poll(async () => (await request.get(`/api/public/queries/qb.public.sponsor-page?p.handle=${handle}`))
-    .json().then((body) => (body.items ?? []).length), { message: 'the page is published', timeout: 30_000 }).toBe(1)
-  return handle
-}
-
-/** A live publication of a one-question quiz of the sponsor's. */
-async function livePublication(request: APIRequestContext, sponsor: { token: string; balance: number }, name: string) {
-  const quiz = await run(request, sponsor.token, 'QB_QUIZ_SAVE', { title: `${name} quiz`, timeLimitSec: 300 })
-  const quizId = quiz.quizId as string
-  await run(request, sponsor.token, 'QB_QUESTION_SAVE', { quizId, stem: 'Which bread?', points: 1,
-    options: [{ text: 'Rye', correct: true }, { text: 'None' }] })
-  const version = await run(request, sponsor.token, 'QB_QUIZ_PUBLISH_VERSION', { quizId })
-  const now = Date.now()
-  const saved = await run(request, sponsor.token, 'QB_PUBLICATION_SAVE', {
-    versionId: version.versionId, name, regions: ['GLOBAL'],
-    startAt: new Date(now - 60_000).toISOString(), endAt: new Date(now + 7 * 86_400_000).toISOString(),
-    timeLimitSec: 300, passScore: 1, tiers: [{ fromScore: 0, toScore: 0, reward: 0 },
-      { fromScore: 1, toScore: 1, reward: Math.floor(sponsor.balance / 4) }],
-  })
-  const publicationId = saved.publicationId as string
-  const submitted = await run(request, sponsor.token, 'QB_PUBLICATION_SUBMIT', { publicationId })
-  if (submitted.approval === 'PENDING') {
-    await run(request, await adminToken(request), 'APPROVAL_DECIDE', { requestId: submitted.approvalRequestId,
-      decision: 'APPROVE' })
-  }
-  return publicationId
-}
 
 test('the start page and the result name the sponsor with their slogan, all of the row to their page', async ({
   page, request }) => {

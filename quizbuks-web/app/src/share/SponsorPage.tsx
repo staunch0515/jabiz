@@ -2,10 +2,10 @@ import { readPageProducts } from './api'
 import { ProductCards } from '../qb/view/ProductCards'
 import { QBVIEW } from '../qb/view/messages'
 import { formatDateTime, i18n } from '@jabiz/client'
-import { MarkdownView, PageState, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@jabiz/ui'
+import { Button, MarkdownView, PageState, PageTabs, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@jabiz/ui'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { ExternalLink, Trophy } from 'lucide-react'
+import { Globe, Trophy } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { FileImage } from '../qb/FileImage'
@@ -14,7 +14,8 @@ import { formatKudos } from '../qb/kudos'
 import { QB } from '../qb/messages'
 import { VerifiedMark } from '../qb/VerifiedMark'
 import { readPagePublications, readPublicSponsorPage } from './api'
-import { Link } from '../qb/router'
+import { Link, useLocation } from '../qb/router'
+import { FrameLink } from '../frame/FrameLink'
 import { sharePath } from './share'
 import { SponsorMap } from './SponsorMap'
 import { countPageView, countProductClick } from './counting'
@@ -39,6 +40,19 @@ function httpsUrl(url: string | null): string | null {
   return url && /^https:\/\/[^\s"'<>]+$/.test(url) ? url : null
 }
 
+/** The page's tabs (2026-11-28, the requester: x.com's profile tabs), in this order. */
+export const SPONSOR_PAGE_TABS = ['about', 'products', 'quizzes'] as const
+export type SponsorPageTab = (typeof SPONSOR_PAGE_TABS)[number]
+
+/**
+ * The tab an address asks for (`?tab=`) among those the page has; else the first it has (the introduction, else the
+ * products, else the quizzes, which every page has).
+ */
+export function sponsorTabOf(search: string, has: readonly SponsorPageTab[]): SponsorPageTab {
+  const asked = new URLSearchParams(search).get('tab')
+  return has.find((tab) => tab === asked) ?? has[0] ?? 'quizzes'
+}
+
 /**
  * A sponsor's page (Q60a; docs/quizbuks/plans/Q60-sponsor-page.md), for anybody, signed in or not: the cover, the
  * logo, the company, the headline, the story (Markdown, no HTML), the website, and the sponsor's quizzes open now,
@@ -57,6 +71,7 @@ export function SponsorPage({ handle, signedIn = false }: { handle: string; sign
     queryFn: () => readPageProducts(handle, languages), enabled: !!page.data, retry: false,
     placeholderData: keepPreviousData })
   const { t: tView } = useTranslation(QBVIEW)
+  const { path, search } = useLocation()
   // F-S11: from mainland China, without what has a video that cannot be played there.
   const region = useMainlandChina()
   const publications = useQuery({ queryKey: ['qb', 'sponsor-page-publications', handle, region.mainlandChina],
@@ -78,6 +93,12 @@ export function SponsorPage({ handle, signedIn = false }: { handle: string; sign
     )
   }
   const website = httpsUrl(p.website)
+  // The tabs it has: the introduction when written, the products when listed, the quizzes always.
+  // (An address asking for the products keeps that tab while they are read, rather than showing another first.)
+  const askedProducts = new URLSearchParams(search).get('tab') === 'products'
+  const has: SponsorPageTab[] = SPONSOR_PAGE_TABS.filter((key) => key === 'quizzes' || (key === 'about' && !!p.story)
+    || (key === 'products' && ((products.data?.length ?? 0) > 0 || (products.isPending && askedProducts))))
+  const tab = sponsorTabOf(search, has)
   const offered = String(p.languages ?? p.language).split(',').filter(Boolean)
   const shownIn = p.displayLanguage ?? p.language
   return (
@@ -102,6 +123,16 @@ export function SponsorPage({ handle, signedIn = false }: { handle: string; sign
             <p className="text-muted-foreground text-sm" lang={shownIn} data-testid="sponsor-page-headline">
               {p.headline}</p>
           </div>
+          {/* 2026-11-28 (the requester): the sponsor's own website is a round button at the row's end, not a line of
+              its own. */}
+          {website && (
+            <Button asChild variant="ghost" size="icon" className="shrink-0 rounded-full">
+              <a href={website} target="_blank" rel="noopener noreferrer nofollow ugc" data-testid="sponsor-page-website"
+                aria-label={t('sponsorPage.websiteOf', { company: p.company })} title={t('sponsorPage.website')}>
+                <Globe aria-hidden />
+              </a>
+            </Button>
+          )}
           {offered.length > 1 && (
             <Select value={shownIn} onValueChange={setChosen}>
               <SelectTrigger size="sm" className="shrink-0 border-transparent bg-transparent shadow-none hover:bg-accent hover:text-accent-foreground dark:bg-transparent dark:hover:bg-accent" aria-label={t('sponsorPage.language')}
@@ -119,55 +150,61 @@ export function SponsorPage({ handle, signedIn = false }: { handle: string; sign
             </Select>
           )}
         </div>
-        {website && (
-          <a href={website} target="_blank" rel="noopener noreferrer nofollow ugc"
-            className="text-primary inline-flex items-center gap-1 self-start text-sm underline break-all"
-            data-testid="sponsor-page-website">
-            <ExternalLink aria-hidden className="size-4 shrink-0" />{t('sponsorPage.website')}
-          </a>
-        )}
       </header>
-      {p.story && (
-        <section aria-labelledby="sponsor-page-story" className="flex flex-col gap-2">
-          <h2 id="sponsor-page-story" className="text-lg font-semibold">{t('sponsorPage.story')}</h2>
-          <div lang={shownIn} data-testid="sponsor-page-story"><MarkdownView text={p.story} /></div>
-        </section>
-      )}
-      <ProductCards products={products.data ?? []} title={tView('products.title')} testId="sponsor-page-products"
-        onOpen={countProductClick} />
-      <section aria-labelledby="sponsor-page-quizzes" className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="sponsor-page-quizzes" className="text-lg font-semibold">{t('sponsorPage.quizzes')}</h2>
+      {/* 2026-11-28 (the requester): the introduction, the products and the quizzes open now are tabs (x.com's
+          profile), each in the address (`?tab=`); a tab with nothing in it is not offered. */}
+      <div className="-mx-4 flex flex-col">
+        <PageTabs label={t('sponsorPage.tabs')} current={tab} indicator="label" fill className="border-b"
+          tabs={has.map((key) => ({ key, path: `${path}?tab=${key}`, label: t(`sponsorPage.tab.${key}`) }))}
+          renderLink={(item, props) => <FrameLink to={item.path} replace {...props} />} />
+        <div className="flex flex-col gap-3 px-4 pt-4" data-testid={`sponsor-page-tab-${tab}`}>
+          {tab === 'about' && p.story && (
+            <section aria-labelledby="sponsor-page-story" className="flex flex-col gap-2">
+              <h2 id="sponsor-page-story" className="sr-only">{t('sponsorPage.story')}</h2>
+              <div lang={shownIn} data-testid="sponsor-page-story"><MarkdownView text={p.story} /></div>
+            </section>
+          )}
+          {tab === 'products' && (
+            <ProductCards products={products.data ?? []} title={tView('products.title')} testId="sponsor-page-products"
+              onOpen={countProductClick} />
+          )}
+          {tab === 'quizzes' && (
+            <>
+              <section aria-labelledby="sponsor-page-quizzes" className="flex flex-col gap-3">
+                <h2 id="sponsor-page-quizzes" className="sr-only">{t('sponsorPage.quizzes')}</h2>
+                {publications.isPending && <PageState kind="loading" />}
+                {publications.isError && <PageState kind="error" description={tQb('failed')} />}
+                {publications.isSuccess && publications.data.length === 0 && (
+                  <p className="text-muted-foreground text-sm" data-testid="sponsor-page-none">{t('sponsorPage.none')}</p>
+                )}
+                {publications.isSuccess && publications.data.length > 0 && (
+                  <ul className="flex flex-col gap-2" data-testid="sponsor-page-publications">
+                    {publications.data.map((publication) => (
+                      <li key={publication.publicationId}>
+                        <Link to={sharePath(publication.publicationId)}
+                          className="bg-card hover:bg-accent flex flex-col gap-1 border p-3"
+                          data-testid="sponsor-page-publication">
+                          <span className="font-medium">{publication.name}</span>
+                          <span className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                            <span className="inline-flex items-center gap-1">
+                              <Trophy aria-hidden className="size-3.5" />
+                              {t('sponsorPage.upTo', { amount: formatKudos(publication.maxReward) })}
+                            </span>
+                            <span>{t('sponsorPage.endsAt', { time: formatDateTime(publication.endAt) })}</span>
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+              {/* F-S3c: the Sponsor's knowledge map, with the quizzes it leads to (the signed-in Taker's states, or
+                  anybody's names and conditions). */}
+              <SponsorMap handle={p.handle} signedIn={signedIn} />
+            </>
+          )}
         </div>
-        {publications.isPending && <PageState kind="loading" />}
-        {publications.isError && <PageState kind="error" description={tQb('failed')} />}
-        {publications.isSuccess && publications.data.length === 0 && (
-          <p className="text-muted-foreground text-sm" data-testid="sponsor-page-none">{t('sponsorPage.none')}</p>
-        )}
-        {publications.isSuccess && publications.data.length > 0 && (
-          <ul className="flex flex-col gap-2" data-testid="sponsor-page-publications">
-            {publications.data.map((publication) => (
-              <li key={publication.publicationId}>
-                <Link to={sharePath(publication.publicationId)}
-                  className="bg-card hover:bg-accent flex flex-col gap-1 border p-3"
-                  data-testid="sponsor-page-publication">
-                  <span className="font-medium">{publication.name}</span>
-                  <span className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                    <span className="inline-flex items-center gap-1">
-                      <Trophy aria-hidden className="size-3.5" />
-                      {t('sponsorPage.upTo', { amount: formatKudos(publication.maxReward) })}
-                    </span>
-                    <span>{t('sponsorPage.endsAt', { time: formatDateTime(publication.endAt) })}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      {/* F-S3c: the Sponsor's knowledge map, in place of the old levels (D4, D5): the signed-in Taker's states, or
-          anybody's names and conditions. */}
-      <SponsorMap handle={p.handle} signedIn={signedIn} />
+      </div>
     </article>
   )
 }
