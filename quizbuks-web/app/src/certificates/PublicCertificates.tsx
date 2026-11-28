@@ -77,7 +77,7 @@ export function VerifyPage({ verifyKey }: { verifyKey: string }) {
     <article className="flex flex-col gap-4" aria-labelledby="verify-title" data-testid="verify-page"
       data-state={state}>
       <h1 id="verify-title" className="text-xl font-semibold">{t('certificates.verify.title')}</h1>
-      <div className="flex flex-col gap-3 rounded-lg border p-4">
+      <div className="border-border -mx-4 flex flex-col gap-3 border-y px-4 py-4">
         <div className="flex items-center gap-2">
           <Icon aria-hidden className={state === 'VALID' ? 'text-primary size-6' : 'text-muted-foreground size-6'} />
           <Badge variant={state === 'VALID' ? 'default' : state === 'REVOKED' ? 'destructive' : 'secondary'}
@@ -118,7 +118,7 @@ export function VerifyPage({ verifyKey }: { verifyKey: string }) {
               </>
             )}
             <dt className="text-muted-foreground">{t('certificates.verify.number')}</dt>
-            <dd className="break-all font-mono text-xs">{verifyKey}</dd>
+            <dd className="break-all font-mono text-[13px] leading-4">{verifyKey}</dd>
           </dl>
         )}
       </div>
@@ -149,18 +149,21 @@ export function TakerPage({ handle }: { handle: string }) {
         <h1 id="taker-page-title" className="text-xl font-semibold" data-testid="taker-page-name">{name}</h1>
         <p className="text-muted-foreground text-sm">{t('certificates.takerPage.subtitle')}</p>
       </div>
-      <ul className="flex flex-col gap-3">
+      {/* Q113 X2 (2026-11-28): rows across the column between dividers, no box. */}
+      <ul className="divide-border border-border -mx-4 flex flex-col divide-y border-y">
         {page.data.map((c) => (
           <li key={c.verifyKey}>
             <Link to={verifyPath(c.verifyKey)} data-testid={`taker-page-${c.certification ?? c.verifyKey}`}
-              className="hover:bg-accent flex items-start gap-2 rounded-lg border p-3">
-              <Award aria-hidden className="text-primary mt-0.5 size-5 shrink-0" />
+              className="hover:bg-accent/60 flex items-start gap-2 px-4 py-3 text-[15px] leading-5">
+              <span aria-hidden className="bg-qb-reward/15 text-qb-reward-foreground flex size-10 shrink-0 items-center justify-center rounded-full">
+                <Award className="size-5" />
+              </span>
               <span className="flex min-w-0 flex-col">
-                <span className="font-medium">{nameOf(c, tQb)}</span>
+                <span className="font-bold">{nameOf(c, tQb)}</span>
                 {c.issuerName && (
-                  <span className="text-muted-foreground text-sm">{tQb('certification.issuedBy', { sponsor: c.issuerName })}</span>
+                  <span className="text-muted-foreground">{tQb('certification.issuedBy', { sponsor: c.issuerName })}</span>
                 )}
-                <span className="text-muted-foreground text-sm">
+                <span className="text-muted-foreground">
                   {c.validUntil
                     ? t('certificates.period', { from: formatDate(c.heldFrom), until: formatDate(c.validUntil) })
                     : t('certificates.takerPage.litOn', { date: formatDate(c.heldFrom) })}

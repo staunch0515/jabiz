@@ -44,7 +44,7 @@ export function MapsList() {
       action={<Button variant="outline" onClick={() => void maps.refetch()}>{tQb('retry')}</Button>} />
     : maps.data.length === 0 ? <EmptyState title={t('maps.empty')} data-testid="maps-empty" />
     : (
-      <ul className="flex flex-col gap-2" data-testid="maps-list">
+      <ul className="divide-border border-border -mx-4 flex flex-col divide-y border-y" data-testid="maps-list">
         {maps.data.map((map) => <MapRow key={map.treeId} map={map} />)}
       </ul>
     )
@@ -56,14 +56,14 @@ function MapRow({ map }: { map: MapSummary }) {
   const name = pickText(map.name, i18n.language)
   return (
     <li>
-      <Link to={mapPath(map.treeId)} className="bg-card hover:bg-accent flex flex-col gap-1 rounded-lg border p-3"
+      <Link to={mapPath(map.treeId)} className="hover:bg-accent/60 flex flex-col gap-1 px-4 py-3 text-[15px] leading-5"
         data-testid="maps-item" data-tree={map.treeId}>
         <span className="flex flex-wrap items-center gap-2">
-          <span className="font-medium" lang={name.lang}>{name.text}</span>
+          <span className="font-bold" lang={name.lang}>{name.text}</span>
           <Badge variant={map.ownerKind === 'PLATFORM' ? 'default' : 'secondary'}>{tQb(`tree.kinds.${map.ownerKind}`)}</Badge>
         </span>
         {map.sponsorCompany && (
-          <span className="text-muted-foreground text-sm">{t('maps.by', { company: map.sponsorCompany })}</span>
+          <span className="text-muted-foreground">{t('maps.by', { company: map.sponsorCompany })}</span>
         )}
         <span className="text-muted-foreground text-sm" data-testid="maps-progress">
           {t('maps.progress', { lit: map.litNodes, nodes: map.nodes })}

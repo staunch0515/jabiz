@@ -1,4 +1,4 @@
-import { Button, Card, CardContent, PageState, SegmentedControl } from '@jabiz/ui'
+import { Button, PageState, SegmentedControl } from '@jabiz/ui'
 import { formatWhen } from '../qb/when'
 import { EmptyState } from '../frame/EmptyState'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
@@ -30,13 +30,12 @@ const PAGE = 20
 function Figure({ label, count, value, testId }: { label: string; count: number; value: unknown; testId: string }) {
   const { t } = useTranslation(APP)
   return (
-    <Card className="py-3" data-testid={testId}>
-      <CardContent className="flex flex-col gap-1 px-3">
-        <span className="text-muted-foreground text-xs">{label}</span>
-        <span className="text-xl font-semibold tabular-nums">{t('staff.handled.count', { count })}</span>
-        <span className="text-muted-foreground text-xs tabular-nums">{formatKudos(value)}</span>
-      </CardContent>
-    </Card>
+    // Q113 P1, P5 (2026-11-28): a figure bold and unboxed, as x.com's counts.
+    <div className="flex flex-col gap-1" data-testid={testId}>
+      <span className="text-muted-foreground text-[13px] leading-4">{label}</span>
+      <span className="text-[23px] leading-7 font-bold tabular-nums">{t('staff.handled.count', { count })}</span>
+      <span className="text-muted-foreground text-[13px] leading-4 tabular-nums">{formatKudos(value)}</span>
+    </div>
   )
 }
 
@@ -83,7 +82,7 @@ export function StaffHandledPage() {
             <Figure label={t('staff.handled.periods.MONTH')} count={totals.data.monthCount}
               value={totals.data.monthValue} testId="staff-handled-month" />
           </div>
-          <p className="text-muted-foreground text-xs">{t('staff.handled.zone', { zone: totals.data.zone })}</p>
+          <p className="text-muted-foreground text-[13px] leading-4">{t('staff.handled.zone', { zone: totals.data.zone })}</p>
         </div>
       )}
       <SegmentedControl<HandledPeriod> value={period} aria-label={t('staff.handled.period')}
@@ -96,15 +95,15 @@ export function StaffHandledPage() {
       ) : list.data && list.data.items.length === 0 ? (
         <p className="text-muted-foreground text-sm" data-testid="staff-handled-none">{t('staff.handled.none')}</p>
       ) : (
-        <ul className="flex flex-col gap-2" aria-label={t('staff.handled.listLabel')}>
+        <ul className="border-border -mx-4 flex flex-col border-t" aria-label={t('staff.handled.listLabel')}>
           {(list.data?.items ?? []).map((row) => (
-            <li key={row.redemptionId} className="flex flex-col gap-1 rounded-lg border p-3 text-sm"
+            <li key={row.redemptionId} className="border-border flex flex-col gap-1 border-b px-4 py-3 text-[15px] leading-5"
               data-testid="staff-handled-row">
               <span className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="font-medium">{row.description}</span>
                 <span className="tabular-nums">{formatKudos(row.amount)}</span>
               </span>
-              <span className="text-muted-foreground text-xs">
+              <span className="text-muted-foreground text-[13px] leading-4">
                 {[formatWhen(row.redeemedAt), row.publicationName, row.takerName, row.code]
                   .filter(Boolean).join(' · ')}
               </span>

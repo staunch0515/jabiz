@@ -73,7 +73,7 @@ export function MySponsorPage() {
               : publications.data.length === 0
                 ? <p className="text-muted-foreground text-sm" data-testid="my-sponsor-none">{t('mySponsor.noPublications')}</p>
                 : (
-                  <ul className="flex flex-col gap-3" data-testid="my-sponsor-list">
+                  <ul className="border-border -mx-4 flex flex-col border-t" data-testid="my-sponsor-list">
                     {publications.data.map((p) => <PublicationRow key={p.publicationId} p={p} />)}
                   </ul>
                 )}
@@ -114,11 +114,12 @@ function FiguresView({ query }: { query: ReturnType<typeof useQuery<Figures>> })
           <AlertDescription>{t('mySponsor.fundsShort')}: {f.fundsShort}</AlertDescription>
         </Alert>
       )}
-      <dl className="grid grid-cols-2 gap-3 rounded-lg border p-3" data-testid="my-sponsor-figures">
+      {/* Q113 P1, P5 (2026-11-28): the figures bold and unboxed, as x.com's counts. */}
+      <dl className="grid grid-cols-2 gap-3" data-testid="my-sponsor-figures">
         {cells.map(([key, label, value]) => (
           <div key={key} className="flex flex-col" data-testid={`my-sponsor-${key}`}>
-            <dt className="text-muted-foreground text-xs">{label}</dt>
-            <dd className="text-lg font-semibold tabular-nums">{value}</dd>
+            <dt className="text-muted-foreground text-[13px] leading-4">{label}</dt>
+            <dd className="text-[23px] leading-7 font-bold tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
@@ -128,7 +129,7 @@ function FiguresView({ query }: { query: ReturnType<typeof useQuery<Figures>> })
         </p>
       )}
       {f.refreshedAt && (
-        <p className="text-muted-foreground text-xs">{t('mySponsor.refreshed', { time: formatWhen(f.refreshedAt) })}</p>
+        <p className="text-muted-foreground text-[13px] leading-4">{t('mySponsor.refreshed', { time: formatWhen(f.refreshedAt) })}</p>
       )}
     </section>
   )
@@ -145,7 +146,7 @@ function PublicationRow({ p }: { p: OnPublication }) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: MY_SPONSOR_QUERY }),
   })
   return (
-    <li className="flex flex-col gap-2 rounded-lg border p-2" data-testid="my-sponsor-publication"
+    <li className="border-border flex flex-col gap-2 border-b px-4 py-3 text-[15px] leading-5" data-testid="my-sponsor-publication"
       data-status={p.status}>
       <div className="flex items-start gap-3">
         <span className="bg-muted relative aspect-video w-24 shrink-0 overflow-hidden rounded">
@@ -155,12 +156,12 @@ function PublicationRow({ p }: { p: OnPublication }) {
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h3 className="line-clamp-2 text-sm leading-snug font-medium">{p.name}</h3>
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] leading-4">
             <Badge variant={p.status === 'LIVE' ? 'success' : p.status === 'FUNDS_SHORT' ? 'warning' : 'secondary'}
               data-testid="my-sponsor-publication-status">{t(`mySponsor.statuses.${p.status}`)}</Badge>
             <span className="text-muted-foreground">{t('mySponsor.until', { time: formatWhen(p.endAt) })}</span>
           </p>
-          <p className="text-muted-foreground flex flex-wrap gap-x-2 text-xs" data-testid="my-sponsor-counts">
+          <p className="text-muted-foreground flex flex-wrap gap-x-2 text-[13px] leading-4" data-testid="my-sponsor-counts">
             <span>{t('mySponsor.completed', { count: p.completions })}</span>
             <span>{t('mySponsor.passed', { count: p.passes })}</span>
             <span>{t('mySponsor.nowAnswering', { count: p.answering })}</span>
@@ -186,7 +187,7 @@ function PublicationRow({ p }: { p: OnPublication }) {
         )}
       </div>
       {byAdmin && (
-        <p className="text-warning text-xs" data-testid="my-sponsor-admin-paused">
+        <p className="text-warning text-[13px] leading-4" data-testid="my-sponsor-admin-paused">
           {t('mySponsor.pausedByAdmin', { brand: tQb('brand') })}
         </p>
       )}
@@ -210,14 +211,14 @@ function Week({ publicationId }: { publicationId: string }) {
   return (
     <details className="group text-sm" data-testid="my-sponsor-week"
       onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}>
-      <summary className="text-primary flex cursor-pointer list-none items-center gap-1 text-xs [&::-webkit-details-marker]:hidden">
+      <summary className="text-primary flex cursor-pointer list-none items-center gap-1 text-[13px] leading-4 [&::-webkit-details-marker]:hidden">
         <ChartNoAxesColumn aria-hidden className="size-3.5" />
         {t('mySponsor.week')}
       </summary>
       {open && (week.isPending ? <PageState kind="loading" /> : week.isError
         ? <PageState kind="error" description={problemText(week.error)} />
         : (
-          <table className="mt-2 w-full text-xs tabular-nums" data-testid="my-sponsor-week-table">
+          <table className="mt-2 w-full text-[13px] leading-4 tabular-nums" data-testid="my-sponsor-week-table">
             <caption className="sr-only">{t('mySponsor.weekCaption')}</caption>
             <thead className="text-muted-foreground">
               <tr>
