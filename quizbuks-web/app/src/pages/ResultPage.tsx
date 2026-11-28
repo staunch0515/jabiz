@@ -3,7 +3,6 @@ import { PassButton } from '../pass/PassDialog'
 import { readPublicationProducts } from '../share/api'
 import { countProductClick } from '../share/counting'
 import { ProductCards } from '../qb/view/ProductCards'
-import { SponsorVisit } from './SponsorVisit'
 import { resultPublication } from './resultPublication'
 import { ApiError, formatDateTime } from '@jabiz/client'
 import {
@@ -44,7 +43,8 @@ import { problemText } from '../qb/problems'
 import { Link, Redirect } from '../qb/router'
 import { QuestionRow, SurveyRow } from '../qb/answer/QuestionReview'
 import { AreaHeader } from '../frame/AreaHeader'
-import { SponsorPicture } from '../qb/view/SponsorPicture'
+import { SponsorRow } from '../qb/view/SponsorRow'
+import { sponsorPagePath } from '../qb/page'
 
 /** How often the page asks again while the server finishes an attempt whose time ran out. */
 export const FINISHING_POLL_MS = 5_000
@@ -536,14 +536,15 @@ export function ResultPage({ attemptId }: { attemptId: string }) {
       )}
       {/* Q113d-1 (the prototype's result): who and what, then the score in large figures with passed or not. */}
       <div className="border-border -mx-4 flex flex-col border-b px-4 pb-4" data-testid="result-summary">
-        <div className="flex items-center gap-2">
-          <SponsorPicture avatar={publication.data?.sponsorAvatar}
-            name={sponsorOfResult ?? name ?? ''} />
-          <span className="flex min-w-0 flex-1 flex-col">
-            {name && <span className="truncate font-bold" data-testid="result-name">{name}</span>}
-            {sponsorOfResult && <span className="text-muted-foreground truncate" data-testid="result-sponsor">{sponsorOfResult}</span>}
-          </span>
-        </div>
+        {/* 2026-11-28 (the requester): the sponsor's row as the start page has it (the slogan under the name, the
+            whole row to their mini site), the quiz's name under it. */}
+        {sponsorOfResult && (
+          <SponsorRow sponsor={sponsorOfResult} avatar={publication.data?.sponsorAvatar ?? null}
+            slogan={publication.data?.sponsorHeadline}
+            pagePath={publication.data?.sponsorHandle ? sponsorPagePath(publication.data.sponsorHandle) : null} />
+        )}
+        {name && <p className={cn('text-[17px] leading-6 font-bold', sponsorOfResult && 'mt-3')}
+          data-testid="result-name">{name}</p>}
         {survey ? (
           <div className="mt-4 flex items-center gap-3" data-testid="result-survey"
             data-complete={outcome.passed ? 'true' : 'false'}>
@@ -603,10 +604,6 @@ export function ResultPage({ attemptId }: { attemptId: string }) {
       {/* Q82: a completed attempt may write to the sponsor about it. */}
       {publication.data && (
         <ContactSponsor publicationId={data.publicationId} company={publication.data.sponsorCompany ?? null} />
-      )}
-      {publication.data && (
-        <SponsorVisit handle={publication.data.sponsorHandle} avatar={publication.data.sponsorAvatar}
-          sponsor={publication.data.sponsorCompany ?? publication.data.sponsorName} products={false} />
       )}
       <div className="flex gap-2">
         {/* Q65: back to the quiz's own page (its introduction and materials), else to the history. */}

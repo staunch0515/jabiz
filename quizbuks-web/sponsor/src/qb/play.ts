@@ -340,6 +340,8 @@ export interface PublicationView {
   sponsorAvatar: string | null
   /** Q60a: the sponsor's published page (`/s/<handle>`), which the name links to; none while it is not published. */
   sponsorHandle?: string | null
+  /** 2026-11-28: that page's headline, the sponsor's slogan, shown under the name; none without a published page. */
+  sponsorHeadline?: string | null
   sponsorCountry: string | null
   completions: number
   last1h: number
@@ -473,6 +475,7 @@ export async function readPublication(request: PublicationRequest): Promise<Publ
     sponsorIntro: textOrNull(row.sponsorIntro),
     sponsorAvatar: textOrNull(row.sponsorAvatar),
     sponsorHandle: textOrNull(row.sponsorHandle),
+    sponsorHeadline: textOrNull(row.sponsorHeadline),
     sponsorCountry: textOrNull(row.sponsorCountry),
     completions: numberOf(row.completions),
     last1h: numberOf(row.last1h),

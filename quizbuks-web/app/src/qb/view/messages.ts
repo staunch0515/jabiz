@@ -17,7 +17,6 @@ const en = {
   },
   detail: {
     // Q113b-2: the post's detail (x.com's): the author row, the line of when and how many, the reward under the rules.
-    sponsorRole: 'Sponsor',
     sponsorHome: 'Page',
     sponsorHomeOf: "{{name}}'s page",
     publishedAgo: { minutes: 'Posted {{count}}m ago', hours: 'Posted {{count}}h ago', days: 'Posted {{count}}d ago',
@@ -144,7 +143,6 @@ const zh: typeof en = {
     shopOf: '去商店查看 {{name}}',
   },
   detail: {
-    sponsorRole: '发起方',
     sponsorHome: '主页',
     sponsorHomeOf: '{{name}}的主页',
     publishedAgo: { minutes: '{{count}}分钟前发布', hours: '{{count}}小时前发布', days: '{{count}}天前发布',
@@ -269,7 +267,6 @@ const ja: typeof en = {
     shopOf: '{{name}} をショップで見る',
   },
   detail: {
-    sponsorRole: '主催者',
     sponsorHome: 'ページ',
     sponsorHomeOf: '{{name}}のページ',
     publishedAgo: { minutes: '{{count}}分前に公開', hours: '{{count}}時間前に公開', days: '{{count}}日前に公開',
