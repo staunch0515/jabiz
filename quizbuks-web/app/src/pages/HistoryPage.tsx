@@ -1,5 +1,7 @@
-import { formatDateTime, i18n } from '@jabiz/client'
+import { i18n } from '@jabiz/client'
+import { formatWhen } from '../qb/when'
 import { AreaHeader } from '../frame/AreaHeader'
+import { EmptyState } from '../frame/EmptyState'
 import { Alert, AlertDescription, Button, cn, Input, Label, PageState, SegmentedControl, Spinner } from '@jabiz/ui'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { ChevronRight, Gift, Play, Search } from 'lucide-react'
@@ -59,7 +61,7 @@ export function HistoryItem({ row, at, onContinue, starting }: { row: HistoryRow
           {sponsor && <span aria-hidden className="text-muted-foreground">·</span>}
           <span className="text-muted-foreground shrink-0">
             <PostAgeText startAt={row.startedAt} at={at} testId="history-age"
-              title={t('history.startedAt', { time: formatDateTime(row.startedAt) })} />
+              title={t('history.startedAt', { time: formatWhen(row.startedAt) })} />
           </span>
         </p>
         <div className="mt-0.5 flex gap-3">
@@ -142,7 +144,7 @@ export function RewardLine({ row }: { row: HistoryRow }) {
       {row.rewardStatus === 'DIGITAL' && (
         <span data-testid="history-digital" data-status={row.digitalStatus ?? ''}>
           {t(`history.digital.${row.digitalStatus ?? 'DUE'}`, { amount: formatKudos(row.reward),
-            time: row.digitalSendBy ? formatDateTime(row.digitalSendBy) : '' })}
+            time: row.digitalSendBy ? formatWhen(row.digitalSendBy) : '' })}
         </span>
       )}
     </>
@@ -221,7 +223,7 @@ export function HistoryPage({ tab }: { tab: 'answered' | 'unfinished' }) {
         <PageState kind="error" description={problemText(history.error)}
           action={<Button variant="outline" onClick={() => void history.refetch()}>{tQb('retry')}</Button>} />
       ) : rows.length === 0 ? (
-        <PageState kind="empty" title={t('history.emptyTitle')}
+        <EmptyState title={t('history.emptyTitle')}
           description={q || show !== 'all' ? t('history.noMatch') : t('history.empty')}
           action={<Button asChild variant="outline"><Link to="/">{t('history.findQuiz')}</Link></Button>}
           data-testid="history-empty" />

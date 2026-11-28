@@ -1,5 +1,7 @@
-import { formatDate, formatDateTime, i18n } from '@jabiz/client'
+import { formatDate, i18n } from '@jabiz/client'
+import { formatWhen } from '../qb/when'
 import { AreaHeader } from '../frame/AreaHeader'
+import { EmptyState } from '../frame/EmptyState'
 import '../frame/messages'
 import { Badge, Button, Input, Label, PageState, SegmentedControl, Spinner } from '@jabiz/ui'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
@@ -73,7 +75,7 @@ function Entry({ row }: { row: LedgerRow }) {
         </span>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-muted-foreground text-xs">{formatDateTime(row.occurredAt)}</span>
+        <span className="text-muted-foreground text-xs">{formatWhen(row.occurredAt)}</span>
         <Badge variant={BADGES[row.status] ?? 'outline'} data-testid="ledger-status">
           {t(`wallet.ledger.statuses.${row.status}`)}
         </Badge>
@@ -301,7 +303,7 @@ function Ledger() {
         <PageState kind="error" description={problemText(ledger.error)}
           action={<Button variant="outline" onClick={() => void ledger.refetch()}>{tQb('retry')}</Button>} />
       ) : rows.length === 0 ? (
-        <PageState kind="empty" description={q || show !== 'all' ? t('wallet.ledger.noMatch') : t('wallet.ledger.empty')}
+        <EmptyState description={q || show !== 'all' ? t('wallet.ledger.noMatch') : t('wallet.ledger.empty')}
           data-testid="ledger-empty" />
       ) : (
         <>

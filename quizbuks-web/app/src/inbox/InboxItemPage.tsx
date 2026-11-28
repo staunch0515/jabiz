@@ -1,4 +1,5 @@
-import { formatDateTime, i18n } from '@jabiz/client'
+import { i18n } from '@jabiz/client'
+import { formatWhen } from '../qb/when'
 import { Button, MarkdownView, PageState } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
@@ -80,8 +81,8 @@ export function InboxItemPage({ kind, id }: { kind: ItemKind; id: string }) {
         <h1 id="inbox-item-title" className="text-xl font-semibold" lang={title.lang}>{title.text}</h1>
         <p className="text-muted-foreground flex flex-wrap gap-x-3 text-sm">
           <span data-testid="inbox-item-sender">{senderOf(found, t)}</span>
-          <span>{formatDateTime(found.at)}</span>
-          {found.expiresAt && <span>{t('inbox.until', { time: formatDateTime(found.expiresAt) })}</span>}
+          <span>{formatWhen(found.at)}</span>
+          {found.expiresAt && <span>{t('inbox.until', { time: formatWhen(found.expiresAt) })}</span>}
         </p>
       </header>
       {/* Markdown only for the platform's announcements; a message or a notice carries others' words (review H2). */}

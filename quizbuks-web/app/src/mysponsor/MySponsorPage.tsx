@@ -1,5 +1,5 @@
-import { formatDateTime } from '@jabiz/client'
 import { Alert, AlertDescription, Badge, Button, ConfirmDialog, PageState, Spinner } from '@jabiz/ui'
+import { formatWhen } from '../qb/when'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChartNoAxesColumn, ExternalLink, Pause, Play } from 'lucide-react'
 import { useState } from 'react'
@@ -128,7 +128,7 @@ function FiguresView({ query }: { query: ReturnType<typeof useQuery<Figures>> })
         </p>
       )}
       {f.refreshedAt && (
-        <p className="text-muted-foreground text-xs">{t('mySponsor.refreshed', { time: formatDateTime(f.refreshedAt) })}</p>
+        <p className="text-muted-foreground text-xs">{t('mySponsor.refreshed', { time: formatWhen(f.refreshedAt) })}</p>
       )}
     </section>
   )
@@ -158,7 +158,7 @@ function PublicationRow({ p }: { p: OnPublication }) {
           <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
             <Badge variant={p.status === 'LIVE' ? 'success' : p.status === 'FUNDS_SHORT' ? 'warning' : 'secondary'}
               data-testid="my-sponsor-publication-status">{t(`mySponsor.statuses.${p.status}`)}</Badge>
-            <span className="text-muted-foreground">{t('mySponsor.until', { time: formatDateTime(p.endAt) })}</span>
+            <span className="text-muted-foreground">{t('mySponsor.until', { time: formatWhen(p.endAt) })}</span>
           </p>
           <p className="text-muted-foreground flex flex-wrap gap-x-2 text-xs" data-testid="my-sponsor-counts">
             <span>{t('mySponsor.completed', { count: p.completions })}</span>

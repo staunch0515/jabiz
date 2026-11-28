@@ -1,5 +1,6 @@
-import { formatDateTime } from '@jabiz/client'
 import { Button, PageState } from '@jabiz/ui'
+import { formatWhen } from '../qb/when'
+import { EmptyState } from '../frame/EmptyState'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { AreaHeader } from '../frame/AreaHeader'
@@ -32,7 +33,7 @@ export function MyPassesPage() {
         <PageState kind="error" description={problemText(passes.error)}
           action={<Button variant="outline" onClick={() => void passes.refetch()}>{tQb('retry')}</Button>} />
       ) : passes.data.length === 0 ? (
-        <PageState kind="empty" title={t('pass.mine.emptyTitle')} description={t('pass.mine.empty')}
+        <EmptyState title={t('pass.mine.emptyTitle')} description={t('pass.mine.empty')}
           action={<Button asChild variant="outline"><Link to={PRIZES_PATH}>{t('pass.mine.toCollect')}</Link></Button>}
           data-testid="my-passes-empty" />
       ) : (
@@ -45,7 +46,7 @@ export function MyPassesPage() {
               </p>
               <p className="text-muted-foreground text-xs">
                 {formatKudos(prize.amount)}
-                {prize.expiresAt ? ` · ${t('prizes.collectBy', { time: formatDateTime(prize.expiresAt) })}` : ''}
+                {prize.expiresAt ? ` · ${t('prizes.collectBy', { time: formatWhen(prize.expiresAt) })}` : ''}
               </p>
               <PassButton redemptionId={prize.prizeId} collected={false} />
             </li>

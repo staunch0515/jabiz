@@ -1,10 +1,11 @@
 import { questionProducts } from '../qb/products'
+import { formatWhen } from '../qb/when'
 import { PassButton } from '../pass/PassDialog'
 import { readPublicationProducts } from '../share/api'
 import { countProductClick } from '../share/counting'
 import { ProductCards } from '../qb/view/ProductCards'
 import { resultPublication } from './resultPublication'
-import { ApiError, formatDateTime } from '@jabiz/client'
+import { ApiError } from '@jabiz/client'
 import {
   Alert,
   AlertDescription,
@@ -172,7 +173,7 @@ export function CashReward({ cash, attemptId, outcome }: { cash: CashView | null
       <AlertTitle>{t('cash.title', { amount: formatKudos(outcome.reward) })}</AlertTitle>
       <AlertDescription className="text-current flex flex-col gap-2">
         <span>{t(`cash.status.${status}`, { sponsor: cash?.sponsorCompany ?? t('cash.theSponsor'),
-          time: cash?.confirmBy ? formatDateTime(cash.confirmBy) : '' })}</span>
+          time: cash?.confirmBy ? formatWhen(cash.confirmBy) : '' })}</span>
         {cash && (
           <span className="flex items-center gap-2">
             <span>{t('cash.code')}</span>
@@ -223,7 +224,7 @@ export function Redemption({ redeem, outcome }: { redeem: RedeemView | null; out
       <AlertTitle>{t('redeem.title', { amount: formatKudos(outcome.reward) })}</AlertTitle>
       <AlertDescription className="text-current flex flex-col gap-1">
         <span>{t(`redeem.status.${status}`, { sponsor: redeem?.sponsorCompany ?? t('cash.theSponsor'),
-          time: formatDateTime(status === 'CLAIMED' ? redeem?.confirmBy ?? '' : status === 'REDEEMED'
+          time: formatWhen(status === 'CLAIMED' ? redeem?.confirmBy ?? '' : status === 'REDEEMED'
             ? redeem?.redeemedAt ?? '' : redeem?.expiresAt ?? '') })}</span>
         {redeem?.description && <span className="whitespace-pre-line font-medium" data-testid="redeem-prize">{redeem.description}</span>}
         {redeem && (status === 'DUE' || status === 'CLAIMED') && (
@@ -341,7 +342,7 @@ export function DigitalPrize({ digital, attemptId, outcome }: { digital: Digital
         )}
         {digital && status && (
           <span>{t(`digital.status.${status}`, { sponsor: digital.sponsorCompany ?? t('cash.theSponsor'),
-            time: formatDateTime(status === 'CONFIRMED' ? digital.confirmedAt ?? '' : digital.sendBy ?? '') })}</span>
+            time: formatWhen(status === 'CONFIRMED' ? digital.confirmedAt ?? '' : digital.sendBy ?? '') })}</span>
         )}
         {digital?.hint && content === null && canShow && (
           <span className="text-xs" data-testid="digital-hint">{t('digital.hint', { hint: digital.hint })}</span>

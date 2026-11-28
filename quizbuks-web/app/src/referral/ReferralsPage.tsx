@@ -1,5 +1,5 @@
-import { formatDateTime } from '@jabiz/client'
 import { Alert, AlertDescription, Badge, Button, PageState } from '@jabiz/ui'
+import { formatWhen } from '../qb/when'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
@@ -90,8 +90,8 @@ export function ReferralsContent() {
                 </span>
                 <span className="text-muted-foreground text-xs">
                   {r.status === 'REFERRED'
-                    ? t('referral.page.until', { time: formatDateTime(r.expiresAt) })
-                    : formatDateTime(r.rewardedAt ?? r.endedAt ?? r.referredAt)}
+                    ? t('referral.page.until', { time: formatWhen(r.expiresAt) })
+                    : formatWhen(r.rewardedAt ?? r.endedAt ?? r.referredAt)}
                 </span>
                 {r.status === 'REWARDED' && (
                   <Link to={`/referral/${encodeURIComponent(r.referralId)}`} className="text-primary w-fit text-sm underline">

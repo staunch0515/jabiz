@@ -1,5 +1,6 @@
 import { i18n } from '@jabiz/client'
 import { Badge, Button, PageState } from '@jabiz/ui'
+import { EmptyState } from '../frame/EmptyState'
 import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -41,7 +42,7 @@ export function MapsList() {
   return maps.isPending ? <PageState kind="loading" />
     : maps.isError ? <PageState kind="error" description={tQb('failed')}
       action={<Button variant="outline" onClick={() => void maps.refetch()}>{tQb('retry')}</Button>} />
-    : maps.data.length === 0 ? <PageState kind="empty" title={t('maps.empty')} data-testid="maps-empty" />
+    : maps.data.length === 0 ? <EmptyState title={t('maps.empty')} data-testid="maps-empty" />
     : (
       <ul className="flex flex-col gap-2" data-testid="maps-list">
         {maps.data.map((map) => <MapRow key={map.treeId} map={map} />)}

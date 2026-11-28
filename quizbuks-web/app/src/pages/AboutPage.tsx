@@ -1,4 +1,5 @@
-import { formatDateTime, useOptionalAuth } from '@jabiz/client'
+import { useOptionalAuth } from '@jabiz/client'
+import { formatWhen } from '../qb/when'
 import { Button, DescriptionList } from '@jabiz/ui'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
@@ -26,7 +27,7 @@ export function AboutPage() {
       <DescriptionList items={[
         { label: t('about.version'), value: <span data-testid="about-version">{APP_VERSION}</span> },
         { label: t('about.built'), value: <span data-testid="about-built">
-          {APP_BUILT_AT ? formatDateTime(APP_BUILT_AT) : '—'}</span> },
+          {APP_BUILT_AT ? formatWhen(APP_BUILT_AT) : '—'}</span> },
       ]} />
       <section className="flex flex-col gap-2" aria-labelledby="about-third-party" data-testid="about-third-party">
         <h2 id="about-third-party" className="text-base font-semibold">{t('about.thirdParty')}</h2>

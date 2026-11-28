@@ -1,5 +1,7 @@
-import { formatDateTime, i18n } from '@jabiz/client'
+import { i18n } from '@jabiz/client'
+import { formatWhen } from '../qb/when'
 import { AreaHeader } from '../frame/AreaHeader'
+import { EmptyState } from '../frame/EmptyState'
 import '../frame/messages'
 import {
   Button,
@@ -106,7 +108,7 @@ function Row({ item, at }: { item: InboxItem; at: string }) {
             <span className="truncate font-bold" title={senderOf(item, t)}>{from}</span>
             <span aria-hidden className="text-muted-foreground">·</span>
             <span className="text-muted-foreground shrink-0">
-              <PostAgeText startAt={item.at} at={at} testId="inbox-age" title={formatDateTime(item.at)} />
+              <PostAgeText startAt={item.at} at={at} testId="inbox-age" title={formatWhen(item.at)} />
             </span>
           </span>
           <span className={cn('mt-0.5', item.unread ? 'font-semibold' : 'font-normal')} lang={title.lang}>
@@ -312,7 +314,7 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
         <PageState kind="error" description={problemText(inbox.error)}
           action={<Button variant="outline" onClick={() => void inbox.refetch()}>{tQb('retry')}</Button>} />
       ) : items.length === 0 ? (
-        <PageState kind="empty" title={t('inbox.emptyTitle')}
+        <EmptyState title={t('inbox.emptyTitle')}
           description={filtered ? t('inbox.noMatch') : t('inbox.empty')} data-testid="inbox-empty" />
       ) : (
         <>

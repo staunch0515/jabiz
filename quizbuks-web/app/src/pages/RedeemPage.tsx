@@ -1,5 +1,7 @@
-import { ApiError, formatDateTime } from '@jabiz/client'
+import { ApiError } from '@jabiz/client'
+import { formatWhen } from '../qb/when'
 import { Alert, AlertDescription, AlertTitle, Button, PageState } from '@jabiz/ui'
+import { EmptyState } from '../frame/EmptyState'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleCheck, Gift, Hourglass } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -110,7 +112,7 @@ export function RedeemPage({ scannedKey }: { scannedKey: string }) {
         {t('redeemPage.title', { sponsor: check.data.sponsorCompany ?? t('cash.theSponsor') })}
       </h1>
       {open.length === 0 ? (
-        <PageState kind="empty" title={t('redeemPage.noneTitle')} description={t('redeemPage.none')}
+        <EmptyState title={t('redeemPage.noneTitle')} description={t('redeemPage.none')}
           action={<Link to="/" className="underline underline-offset-4">{t('redeemPage.home')}</Link>} />
       ) : (
         <>
@@ -140,7 +142,7 @@ export function RedeemPage({ scannedKey }: { scannedKey: string }) {
                 <span className="whitespace-pre-line">{prize.description}</span>
                 <span className="text-muted-foreground text-xs">
                   {t('redeemPage.code', { code: prize.code })}
-                  {prize.expiresAt ? ` · ${t('redeemPage.by', { time: formatDateTime(prize.expiresAt) })}` : ''}
+                  {prize.expiresAt ? ` · ${t('redeemPage.by', { time: formatWhen(prize.expiresAt) })}` : ''}
                 </span>
                 {/* A claim by the printed code waits for the sponsor; the rotating code hands it over at once. */}
                 {prize.status === 'CLAIMED' && check.data.kind !== 'ROTATING' ? (

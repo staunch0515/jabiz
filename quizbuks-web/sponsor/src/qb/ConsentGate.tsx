@@ -1,4 +1,5 @@
-import { ApiError, formatDateTime, useAuth } from '@jabiz/client'
+import { ApiError, useAuth } from '@jabiz/client'
+import { formatWhen } from './when'
 import { Alert, AlertDescription, Button, Checkbox, Label, MarkdownView } from '@jabiz/ui'
 import { MutationCache, QueryCache, QueryClient, useMutation, useQuery, useQueryClient }
   from '@tanstack/react-query'
@@ -141,7 +142,7 @@ function ConsentPrompt({ due, onSignOut }: { due: ConsentState[]; onSignOut: () 
                   </span>
                 </h2>
                 <p className="text-muted-foreground text-sm">
-                  {t('legal.effectiveSince', { time: formatDateTime(row.effectiveAt) })}
+                  {t('legal.effectiveSince', { time: formatWhen(row.effectiveAt) })}
                 </p>
                 {summary.text && (
                   <div className="text-sm">

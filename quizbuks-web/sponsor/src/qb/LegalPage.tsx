@@ -1,5 +1,5 @@
-import { formatDateTime } from '@jabiz/client'
 import { Badge, Button, MarkdownView, PageState, Sheet, SheetContent, SheetHeader, SheetTitle } from '@jabiz/ui'
+import { formatWhen } from './when'
 import { useQuery } from '@tanstack/react-query'
 import { Info } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -79,7 +79,7 @@ function History({ kind, rows, current, versionLink }: {
                 )}
                 <span className="text-muted-foreground">
                   {t(row.withdrawn ? 'legal.wasToTakeEffect' : announced ? 'legal.effectiveFrom'
-                    : 'legal.effectiveSince', { time: formatDateTime(row.effectiveAt) })}
+                    : 'legal.effectiveSince', { time: formatWhen(row.effectiveAt) })}
                 </span>
               </div>
               {summary.text && (
@@ -135,7 +135,7 @@ function LegalDocument({ kind, asked, versionLink, heading }: {
             {t('legal.version', { n: shown.versionNo })}
             {' · '}
             {t(withdrawn ? 'legal.wasToTakeEffect' : isAnnounced ? 'legal.effectiveFrom' : 'legal.effectiveSince',
-              { time: formatDateTime(shown.effectiveAt) })}
+              { time: formatWhen(shown.effectiveAt) })}
           </p>
           {withdrawn && (
             <p className="bg-muted rounded-md p-3 text-sm" data-testid="legal-withdrawn-note">
@@ -157,7 +157,7 @@ function LegalDocument({ kind, asked, versionLink, heading }: {
         <div className="flex items-start gap-2 rounded-md border p-3 text-sm" data-testid="legal-upcoming">
           <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
           <div className="flex flex-col items-start gap-1">
-            <span>{t('legal.upcoming', { n: upcoming, time: formatDateTime(current.data.upcomingEffectiveAt) })}</span>
+            <span>{t('legal.upcoming', { n: upcoming, time: formatWhen(current.data.upcomingEffectiveAt) })}</span>
             {versionLink(upcoming, t('legal.readUpcoming'), 'text-primary underline')}
           </div>
         </div>
