@@ -43,7 +43,7 @@ export function StaffAccount() {
       <AccountSection title={t('staff.myIdTitle')} testId="account-my-id">
         <p className="text-muted-foreground text-sm">{t('staff.myIdText')}</p>
         <div className="flex items-center gap-2">
-          <code className="bg-muted rounded px-2 py-1 font-mono text-sm break-all select-all" data-testid="my-id">
+          <code className="bg-muted rounded-full px-3 py-1 font-mono text-sm break-all select-all" data-testid="my-id">
             {userId}
           </code>
           <Button type="button" variant="outline" size="sm" data-testid="my-id-copy" onClick={() => void copy()}>

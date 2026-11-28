@@ -25,7 +25,8 @@ import { QB } from './messages'
 export function AccountSection({ title, children, testId }: { title: string; children: ReactNode; testId?: string }) {
   return (
     <section className="flex flex-col gap-3" data-testid={testId}>
-      <h2 className="text-lg font-medium">{title}</h2>
+      {/* Q113 P5 (2026-11-28): a section's heading as x.com's, 20 px extra bold. */}
+      <h2 className="text-[20px] leading-6 font-extrabold">{title}</h2>
       {children}
     </section>
   )
@@ -48,13 +49,14 @@ export function SignInHistory() {
     entry ? t(`signIns.entries.${entry}`, { defaultValue: entry }) : ''
   if (signIns.isPending) return <PageState kind="loading" />
   if (signIns.isError) return <PageState kind="error" description={t('failed')} />
-  if (signIns.data.length === 0) return <p className="text-muted-foreground text-sm">{t('signIns.empty')}</p>
+  if (signIns.data.length === 0) return <p className="text-muted-foreground text-[15px] leading-5">{t('signIns.empty')}</p>
   return (
-    <ul className="divide-border flex flex-col divide-y rounded-md border" data-testid="sign-ins">
+    // Q113 P1 (2026-11-28): rows across the column between dividers, no box.
+    <ul className="divide-border border-border -mx-4 flex flex-col divide-y border-y" data-testid="sign-ins">
       {signIns.data.map((row) => (
-        <li key={row.loginRecordId} className="flex flex-col gap-1 p-3 text-sm" data-testid="sign-in">
+        <li key={row.loginRecordId} className="flex flex-col gap-1 px-4 py-3 text-[15px] leading-5" data-testid="sign-in">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium">{formatWhen(row.attemptTime)}</span>
+            <span className="font-bold">{formatWhen(row.attemptTime)}</span>
             <Badge variant={row.outcome === 'SUCCESS' ? 'secondary' : 'outline'}>{outcomeLabel(row.outcome)}</Badge>
             <span className="text-muted-foreground">{entryLabel(row.entry)}</span>
           </div>

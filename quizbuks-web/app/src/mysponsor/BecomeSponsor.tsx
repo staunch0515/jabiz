@@ -22,16 +22,17 @@ export function BecomeSponsor() {
   const join = useMutation({ mutationFn: () => joinEntry('sponsor') })
   if (!sponsor.isSuccess || sponsor.data) return null
   return (
-    <section className="flex flex-col gap-3 rounded-lg border p-3" aria-labelledby="become-sponsor-title"
+    // Q113 P1 (2026-11-28): a part of the settings under a divider, as x.com's, not a box.
+    <section className="border-border -mx-4 flex flex-col gap-3 border-t px-4 pt-4" aria-labelledby="become-sponsor-title"
       data-testid="become-sponsor">
-      <h2 id="become-sponsor-title" className="flex items-center gap-2 font-semibold">
+      <h2 id="become-sponsor-title" className="flex items-center gap-2 text-[20px] leading-6 font-extrabold">
         <Store aria-hidden className="text-primary size-5" />
         {t('becomeSponsor.title')}
       </h2>
-      <p className="text-muted-foreground text-sm">{t('becomeSponsor.intro')}</p>
+      <p className="text-muted-foreground text-[15px] leading-5">{t('becomeSponsor.intro')}</p>
       {join.isSuccess ? (
         <div className="flex flex-col gap-2" data-testid="become-sponsor-joined">
-          <p className="text-sm">{t('becomeSponsor.joined')}</p>
+          <p className="text-[15px] leading-5">{t('becomeSponsor.joined')}</p>
           <Button asChild className="self-start">
             <a href={SPONSOR_ONBOARDING} data-testid="become-sponsor-onboarding">
               <ExternalLink aria-hidden />
@@ -41,13 +42,13 @@ export function BecomeSponsor() {
         </div>
       ) : (
         <div className="flex flex-col gap-2" data-testid="become-sponsor-needed">
-          <p className="text-sm">{t('becomeSponsor.needed')}</p>
+          <p className="text-[15px] leading-5">{t('becomeSponsor.needed')}</p>
           {join.isError && (
             <Alert variant="destructive" data-testid="become-sponsor-refused">
               <AlertDescription>{problemText(join.error)}</AlertDescription>
             </Alert>
           )}
-          <Button className="self-start" disabled={join.isPending} onClick={() => join.mutate()}
+          <Button variant="outline" className="self-start" disabled={join.isPending} onClick={() => join.mutate()}
             data-testid="become-sponsor-apply">
             {join.isPending ? <Spinner /> : <Store aria-hidden />}
             {t('becomeSponsor.apply')}

@@ -84,7 +84,7 @@ function DetailsForm({ answers }: { answers: Answer[] }) {
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-6" data-testid="profile-details">
-      <p className="text-muted-foreground text-sm">{t('details.hint')}</p>
+      <p className="text-muted-foreground text-[15px] leading-5">{t('details.hint')}</p>
       {/* One grid for every answer: on a wide screen two columns of equal width, each control filling its column, so
           the short choices and the birth year line up. Interests, a long list, take the whole row. */}
       <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
@@ -145,7 +145,7 @@ function DetailsForm({ answers }: { answers: Answer[] }) {
         })}
       </div>
       <div className="flex flex-col gap-3 border-t pt-4">
-        <p className="text-muted-foreground text-xs">{t('details.privacy')}</p>
+        <p className="text-muted-foreground text-[13px] leading-4">{t('details.privacy')}</p>
         {problem && <p className="text-destructive text-sm" role="alert" data-testid="details-error">{problem}</p>}
         <div className="flex flex-wrap items-center justify-between gap-3">
           {saved

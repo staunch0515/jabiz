@@ -32,26 +32,26 @@ export function BlockList() {
   }
   return (
     <div className="flex flex-col gap-3" data-testid="block-list">
-      <p className="text-muted-foreground text-sm">{t('blocks.hint')}</p>
+      <p className="text-muted-foreground text-[15px] leading-5">{t('blocks.hint')}</p>
       {blocks.isPending ? (
         <PageState kind="loading" />
       ) : blocks.isError ? (
         <PageState kind="error" description={problemText(blocks.error)}
           action={<Button variant="outline" onClick={() => void blocks.refetch()}>{tQb('retry')}</Button>} />
       ) : blocks.data.length === 0 ? (
-        <p className="text-muted-foreground text-sm" data-testid="block-list-empty">{t('blocks.empty')}</p>
+        <p className="text-muted-foreground text-[15px] leading-5" data-testid="block-list-empty">{t('blocks.empty')}</p>
       ) : (
-        <ul className="divide-y" aria-label={t('blocks.title')}>
+        <ul className="divide-border border-border -mx-4 flex flex-col divide-y border-y" aria-label={t('blocks.title')}>
           {blocks.data.map((row) => (
-            <li key={row.blockId} className="flex items-center justify-between gap-3 py-2"
+            <li key={row.blockId} className="flex items-center justify-between gap-3 px-4 py-3"
               data-testid="block-list-item" data-kind={row.kind} data-object={row.objectId}>
-              <span className="flex min-w-0 flex-col">
-                <span className="text-muted-foreground text-xs">{t(`blocks.kinds.${row.kind}`)}</span>
+              <span className="flex min-w-0 flex-col text-[15px] leading-5">
+                <span className="text-muted-foreground text-[13px] leading-4">{t(`blocks.kinds.${row.kind}`)}</span>
                 {row.kind === 'PUBLICATION' && row.publicationId
                   ? <Link to={`/p/${row.publicationId}`} className="truncate underline-offset-4 hover:underline"
                     data-testid="block-list-name">{name(row)}</Link>
                   : <span className="truncate" data-testid="block-list-name">{name(row)}</span>}
-                <span className="text-muted-foreground text-xs">{t('blocks.since', { date: date(row) })}</span>
+                <span className="text-muted-foreground text-[13px] leading-4">{t('blocks.since', { date: date(row) })}</span>
               </span>
               <Button size="sm" variant="outline" disabled={unblock.isPending} data-testid="block-list-unblock"
                 aria-label={t('blocks.unblockOf', { name: name(row) })} onClick={() => unblock.mutate(row.blockId)}>

@@ -45,17 +45,18 @@ export function CertificateList({ calls, queryKey, verifyLink, testId = 'certifi
   if (certificates.isPending) return <PageState kind="loading" />
   if (certificates.isError) return <PageState kind="error" description={problemText(certificates.error)} />
   if (certificates.data.length === 0) {
-    return <p className="text-muted-foreground text-sm" data-testid="certificates-none">{t('certificateList.none')}</p>
+    return <p className="text-muted-foreground text-[15px] leading-5" data-testid="certificates-none">{t('certificateList.none')}</p>
   }
   return (
     <div className="flex flex-col gap-3" data-testid={testId}>
-      <ul className="flex flex-col gap-3">
+      {/* Q113 X2 (2026-11-28): rows across the column between dividers, no box. */}
+      <ul className="border-border -mx-4 flex flex-col border-t">
         {certificates.data.map((c) => (
           <CertificateItem key={c.certificateId} certificate={c} calls={calls} queryKey={queryKey}
             link={verifyLink(c.verifyKey)} />
         ))}
       </ul>
-      <p className="text-muted-foreground text-sm">{t('certificateList.hint')}</p>
+      <p className="text-muted-foreground text-[13px] leading-4">{t('certificateList.hint')}</p>
     </div>
   )
 }
@@ -84,26 +85,28 @@ function CertificateItem({ certificate: c, calls, queryKey, link }: {
   const revoked = isRevoked(c)
   const switchId = `certificate-share-${c.certificateId}`
   return (
-    <li className="flex flex-col gap-2 rounded-lg border p-3" data-testid="certificate-item"
+    <li className="border-border flex flex-col gap-2 border-b px-4 py-3" data-testid="certificate-item"
       data-certificate={c.certificateId} data-source={c.source} data-revoked={revoked}>
       <div className="flex items-start gap-2">
-        <Award aria-hidden className="text-primary mt-0.5 size-5 shrink-0" />
-        <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-2 font-medium">
+        <span aria-hidden className="bg-qb-reward/15 text-qb-reward-foreground flex size-10 shrink-0 items-center justify-center rounded-full">
+          <Award className="size-5" />
+        </span>
+        <div className="min-w-0 text-[15px] leading-5">
+          <p className="flex flex-wrap items-center gap-2 font-bold">
             <span data-testid="certificate-name">{certificateTitle(c, i18n.language, t)}</span>
             {revoked && <Badge variant="destructive" data-testid="certificate-revoked">{t('certificateList.revoked')}</Badge>}
           </p>
           {c.issuerName && (
-            <p className="text-muted-foreground text-sm" data-testid="certificate-issuer">
+            <p className="text-muted-foreground" data-testid="certificate-issuer">
               {t('certification.issuedBy', { sponsor: c.issuerName })}
             </p>
           )}
-          <p className="text-muted-foreground text-sm" data-testid="certificate-dates">
+          <p className="text-muted-foreground" data-testid="certificate-dates">
             {node || !c.heldUntil
               ? t('certificateList.litOn', { date: formatDate(c.litAt) })
               : t('certificateList.period', { from: formatDate(c.litAt), until: formatDate(c.heldUntil) })}
           </p>
-          {revoked && <p className="text-muted-foreground text-sm">{t('certificateList.revokedHint')}</p>}
+          {revoked && <p className="text-muted-foreground">{t('certificateList.revokedHint')}</p>}
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -127,13 +130,13 @@ function CertificateItem({ certificate: c, calls, queryKey, link }: {
               aria-describedby={`${switchId}-hint`} onCheckedChange={(checked) => share.mutate(checked)} />
             <Label htmlFor={switchId}>{t('certificateList.share')}</Label>
           </div>
-          <p id={`${switchId}-hint`} className="text-muted-foreground text-xs" data-testid="certificate-share-hint">
+          <p id={`${switchId}-hint`} className="text-muted-foreground text-[13px] leading-4" data-testid="certificate-share-hint">
             {c.shared ? t('certificateList.shareOn') : t('certificateList.shareOff')}
           </p>
         </div>
       )}
       {!revoked && c.shared && (
-        <p className="text-muted-foreground text-xs break-all" data-testid="certificate-link">{link}</p>
+        <p className="text-muted-foreground text-[13px] leading-4 break-all" data-testid="certificate-link">{link}</p>
       )}
     </li>
   )
