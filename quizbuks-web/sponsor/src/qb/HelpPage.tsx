@@ -23,13 +23,14 @@ function Question({ entry }: { entry: FaqEntry }) {
   const question = pickText(entry.question, language)
   const answer = pickText(entry.answer, language)
   return (
-    <details className="group rounded-md border" data-testid="faq-entry">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-3 font-medium
-        focus-visible:ring-ring/50 rounded-md outline-none focus-visible:ring-[3px]">
+    // Q113 P1 (2026-11-28): each question a row between dividers, as x.com's help, no box.
+    <details className="group border-border -mx-4 border-b" data-testid="faq-entry">
+      <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-[15px] leading-5 font-bold
+        focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px] focus-visible:ring-inset">
         <span lang={question.lang}>{question.text}</span>
         <ChevronDown aria-hidden className="size-4 shrink-0 transition-transform group-open:rotate-180" />
       </summary>
-      <div className="border-t px-3 py-2 text-sm" data-testid="faq-answer">
+      <div className="px-4 pb-3 text-[15px] leading-5" data-testid="faq-answer">
         <MarkdownView text={answer.text} lang={answer.lang} />
       </div>
     </details>
@@ -45,9 +46,9 @@ function Contact() {
     staleTime: 5 * 60_000 })
   if (signedIn && !email.data) return null
   return (
-    <section className="flex flex-col gap-2 rounded-md border p-4" aria-labelledby="help-contact"
+    <section className="border-border -mx-4 flex flex-col gap-2 border-t px-4 pt-4" aria-labelledby="help-contact"
       data-testid="help-contact">
-      <h2 id="help-contact" className="font-semibold">{t('help.stillNeed')}</h2>
+      <h2 id="help-contact" className="text-[20px] leading-6 font-extrabold">{t('help.stillNeed')}</h2>
       {signedIn ? (
         <p className="flex items-center gap-2 text-sm">
           <Mail aria-hidden className="size-4" />
@@ -99,9 +100,9 @@ export function HelpPage({ audience, top }: { audience: FaqAudience; top?: React
         <PageState kind="empty" description={q ? t('help.empty') : t('help.none')} data-testid="help-empty" />
       )}
       {categories.map((category) => (
-        <section key={category} className="flex flex-col gap-2" aria-labelledby={`${id}-${category}`}
+        <section key={category} className="flex flex-col" aria-labelledby={`${id}-${category}`}
           data-testid={`help-category-${category}`}>
-          <h2 id={`${id}-${category}`} className="font-semibold">
+          <h2 id={`${id}-${category}`} className="border-border -mx-4 border-b px-4 pt-3 pb-2 text-[20px] leading-6 font-extrabold">
             {t(`help.categories.${category}`, { defaultValue: category })}
           </h2>
           {groups.get(category)!.map((entry) => <Question key={entry.faqId} entry={entry} />)}

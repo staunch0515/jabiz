@@ -62,13 +62,13 @@ function History({ kind, rows, current, versionLink }: {
   const { t, i18n: { language } } = useTranslation(QB)
   return (
     <section className="flex flex-col gap-3" aria-labelledby={`history-${kind}`} data-testid="legal-history">
-      <h2 id={`history-${kind}`} className="text-lg font-semibold">{t('legal.history')}</h2>
-      <ul className="flex flex-col gap-3">
+      <h2 id={`history-${kind}`} className="text-[20px] leading-6 font-extrabold">{t('legal.history')}</h2>
+      <ul className="border-border -mx-4 flex flex-col border-t">
         {rows.map((row) => {
           const summary = pickText(row.changeSummary, language)
           const announced = !row.withdrawn && (current === null || row.versionNo > current)
           return (
-            <li key={row.versionNo} className="flex flex-col gap-1 rounded-md border p-3"
+            <li key={row.versionNo} className="border-border flex flex-col gap-1 border-b px-4 py-3 text-[15px] leading-5"
               data-testid={`legal-history-${row.versionNo}`}>
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="font-medium">{t('legal.version', { n: row.versionNo })}</span>
@@ -130,7 +130,7 @@ function LegalDocument({ kind, asked, versionLink, heading }: {
       const isAnnounced = currentNo === null || shown.versionNo > currentNo
       content = (
         <article className="flex flex-col gap-3" data-testid="legal-text" data-version={shown.versionNo}>
-          <h2 className="text-lg font-semibold" lang={title.lang}>{title.text}</h2>
+          <h2 className="text-[20px] leading-6 font-extrabold" lang={title.lang}>{title.text}</h2>
           <p className="text-muted-foreground text-sm" data-testid="legal-version">
             {t('legal.version', { n: shown.versionNo })}
             {' · '}

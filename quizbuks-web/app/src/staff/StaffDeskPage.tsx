@@ -72,9 +72,9 @@ function RotatingCode() {
       action={<Button variant="outline" onClick={() => void code.refetch()}>{tQb('retry')}</Button>} />
   }
   return (
-    <section className="flex flex-col items-center gap-3 rounded-lg border p-4" aria-labelledby="staff-code-title"
+    <section className="border-border -mx-4 flex flex-col items-center gap-3 border-y px-4 py-4" aria-labelledby="staff-code-title"
       data-testid="staff-code">
-      <h2 id="staff-code-title" className="text-lg font-semibold">{t('staff.codeTitle')}</h2>
+      <h2 id="staff-code-title" className="text-[20px] leading-6 font-extrabold">{t('staff.codeTitle')}</h2>
       {image.data && link ? (
         // The image carries its own light background: it stays scannable in the dark appearance.
         <img src={image.data} alt={t('staff.codeAlt')} width={300} height={300} className="rounded-md"
@@ -84,8 +84,8 @@ function RotatingCode() {
       ) : (
         <div className="bg-muted size-[300px] animate-pulse rounded-md" aria-hidden />
       )}
-      {link && <p className="text-muted-foreground text-center text-xs break-all" data-testid="staff-code-link">{link}</p>}
-      <p className="text-muted-foreground text-xs">
+      {link && <p className="text-muted-foreground text-center text-[13px] leading-4 break-all" data-testid="staff-code-link">{link}</p>}
+      <p className="text-muted-foreground text-[13px] leading-4">
         {code.data?.expiresAt ? t('staff.codeUntil', { time: formatWhen(code.data.expiresAt) }) : ''}
       </p>
     </section>
@@ -118,13 +118,13 @@ function Claims() {
   const items = (claims.data ?? []).filter((row) => !row.confirmBy || new Date(row.confirmBy).getTime() > now)
   return (
     <section className="flex flex-col gap-2" aria-labelledby="staff-claims-title" data-testid="staff-claims">
-      <h2 id="staff-claims-title" className="text-lg font-semibold">{t('staff.claimsTitle')}</h2>
+      <h2 id="staff-claims-title" className="text-[20px] leading-6 font-extrabold">{t('staff.claimsTitle')}</h2>
       {items.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t('staff.claimsNone')}</p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="border-border -mx-4 flex flex-col border-t">
           {items.map((row) => (
-            <li key={row.redemptionId} className="flex flex-col gap-2 rounded-lg border p-3" data-testid="staff-claim"
+            <li key={row.redemptionId} className="border-border flex flex-col gap-2 border-b px-4 py-3 text-[15px] leading-5" data-testid="staff-claim"
               data-id={row.redemptionId}>
               <span className="flex flex-wrap items-center gap-2">
                 <Gift aria-hidden className="text-primary size-4" />
@@ -133,7 +133,7 @@ function Claims() {
               </span>
               <span className="whitespace-pre-line text-sm">{row.description}</span>
               {row.confirmBy && (
-                <span className="text-muted-foreground text-xs">
+                <span className="text-muted-foreground text-[13px] leading-4">
                   {t('staff.claimBy', { time: formatWhen(row.confirmBy) })}
                 </span>
               )}
@@ -166,7 +166,7 @@ function Today() {
   const items = today.data ?? []
   return (
     <section className="flex flex-col gap-2" aria-labelledby="staff-today-title" data-testid="staff-today">
-      <h2 id="staff-today-title" className="text-lg font-semibold">{t('staff.todayTitle')}</h2>
+      <h2 id="staff-today-title" className="text-[20px] leading-6 font-extrabold">{t('staff.todayTitle')}</h2>
       {items.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t('staff.todayNone')}</p>
       ) : (

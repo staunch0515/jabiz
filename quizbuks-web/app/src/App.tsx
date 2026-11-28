@@ -353,18 +353,20 @@ function PublicPage({ path, signedIn, sponsorSite = false, children }: { path: s
       <EnvironmentBadge />
       {!sponsorSite && (
         <header className="bg-background sticky top-0 z-10 border-b" data-testid="public-header">
-          <div className="mx-auto flex max-w-md items-center gap-2 px-4 py-2">
+          <div className={cn('mx-auto flex max-w-md items-center gap-2',
+            signedIn ? 'h-[53px] px-2' : 'px-4 py-2')}>
             {/* Signed in, these pages are rows of the settings (Q113d-2): the same back button as the app's pages
-                there (`upOf`), in the same place. Signed out, the way to signing in. */}
+                there (`upOf`), in the same place, in x.com's band of a page under another (53 px, a round 36 px
+                back, no brand: X4, 2026-11-28). Signed out, the brand and the way to signing in. */}
             {signedIn && (
-              <Button asChild variant="ghost" size="icon-sm" className="-ml-2">
+              <Button asChild variant="ghost" size="icon" className="size-9 rounded-full">
                 <Link to={SETTINGS_PATH} aria-label={tApp('nav.backTo', { name: tApp('me.settings') })}
                   data-testid="public-back">
                   <ArrowLeft aria-hidden />
                 </Link>
               </Button>
             )}
-            <Wordmark name={t('brand')} compact className="text-primary mr-auto" />
+            {signedIn ? <span className="mr-auto" /> : <Wordmark name={t('brand')} compact className="text-primary mr-auto" />}
             <ThemeToggle />
             {!signedIn && (
               <Link to={back} className="text-primary text-sm underline" data-testid="public-back">{backLabel}</Link>

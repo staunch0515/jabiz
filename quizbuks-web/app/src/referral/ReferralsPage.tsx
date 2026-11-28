@@ -10,6 +10,7 @@ import { Link } from '../qb/router'
 import { sharePath } from '../share/share'
 import { CashReward, DigitalPrize, Redemption, type Outcome } from '../pages/ResultPage'
 import { AreaHeader } from '../frame/AreaHeader'
+import { SubHead } from '../frame/Header'
 import '../frame/messages'
 import { LinkCard, useReferralReward } from './ReferralPanel'
 import { readMyLinks, readMyReferrals, readReferral, REFERRALS_QUERY, referralQueryKey, type ReferralStatus } from './api'
@@ -51,24 +52,24 @@ export function ReferralsContent() {
     <div className="flex flex-col gap-4" data-testid="referrals">
       <p className="text-muted-foreground text-sm">{t('referral.page.intro')}</p>
       <section aria-labelledby="referral-links-title" className="flex flex-col gap-2">
-        <h2 id="referral-links-title" className="text-lg font-semibold">{t('referral.page.links')}</h2>
+        <h2 id="referral-links-title" className="text-[20px] leading-6 font-extrabold">{t('referral.page.links')}</h2>
         {links.data.length === 0 ? (
           <p className="text-muted-foreground text-sm" data-testid="referral-links-empty">{t('referral.page.noLinks')}</p>
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="border-border -mx-4 flex flex-col border-t">
             {links.data.map((link) => (
-              <li key={link.linkKey} className="flex flex-col gap-2 rounded-lg border p-3" data-testid="referral-link-row">
+              <li key={link.linkKey} className="border-border flex flex-col gap-2 border-b px-4 py-3 text-[15px] leading-5" data-testid="referral-link-row">
                 <Link to={sharePath(link.publicationId)} className="font-medium underline-offset-4 hover:underline">
                   {link.publicationName}
                 </Link>
                 {link.referral && <span className="text-sm">{t('referral.offer', { reward: reward(link.referral),
                   days: link.referral.days })}</span>}
-                <span className="text-muted-foreground text-xs">{t('referral.page.brought', { count: link.broughtByMe })}</span>
+                <span className="text-muted-foreground text-[13px] leading-4">{t('referral.page.brought', { count: link.broughtByMe })}</span>
                 {link.status === 'LIVE' && link.placesLeft > 0 ? (
                   <LinkCard link={{ publicationId: link.publicationId, linkKey: link.linkKey,
                     quotaLeft: link.placesLeft }} publicationName={link.publicationName} />
                 ) : (
-                  <span className="text-muted-foreground text-xs">{t('referral.page.closed')}</span>
+                  <span className="text-muted-foreground text-[13px] leading-4">{t('referral.page.closed')}</span>
                 )}
               </li>
             ))}
@@ -76,19 +77,19 @@ export function ReferralsContent() {
         )}
       </section>
       <section aria-labelledby="referral-list-title" className="flex flex-col gap-2">
-        <h2 id="referral-list-title" className="text-lg font-semibold">{t('referral.page.friends')}</h2>
+        <h2 id="referral-list-title" className="text-[20px] leading-6 font-extrabold">{t('referral.page.friends')}</h2>
         {referrals.data.length === 0 ? (
           <p className="text-muted-foreground text-sm" data-testid="referrals-empty">{t('referral.page.noFriends')}</p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className="border-border -mx-4 flex flex-col border-t">
             {referrals.data.map((r) => (
-              <li key={r.referralId} className="flex flex-col gap-1 rounded-lg border p-3" data-testid="referral-row"
+              <li key={r.referralId} className="border-border flex flex-col gap-1 border-b px-4 py-3 text-[15px] leading-5" data-testid="referral-row"
                 data-status={r.status}>
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{r.publicationName}</span>
                   <Badge variant={STATUS_VARIANT[r.status]}>{t(`referral.status.${r.status}`)}</Badge>
                 </span>
-                <span className="text-muted-foreground text-xs">
+                <span className="text-muted-foreground text-[13px] leading-4">
                   {r.status === 'REFERRED'
                     ? t('referral.page.until', { time: formatWhen(r.expiresAt) })
                     : formatWhen(r.rewardedAt ?? r.endedAt ?? r.referredAt)}
@@ -126,8 +127,9 @@ export function ReferralPage({ referralId }: { referralId: string }) {
   }
   return (
     <article className="flex flex-col gap-3" data-testid="referral-page">
-      <h1 className="text-2xl font-semibold">{t('referral.page.reward')}</h1>
-      <p className="text-muted-foreground text-sm">{t('referral.page.rewardFor', { name: r.publicationName ?? '' })}</p>
+      {/* Q113 X4 (2026-11-28): the sub-page's head, back to the referrals. */}
+      <SubHead title={t('referral.page.reward')} id="referral-page-title" back={{ to: '/referrals', label: t('referral.page.title') }} />
+      <p className="text-muted-foreground text-[15px] leading-5">{t('referral.page.rewardFor', { name: r.publicationName ?? '' })}</p>
       {r.status !== 'REWARDED' ? (
         <Alert><AlertDescription>{t(`referral.status.${r.status}`)}</AlertDescription></Alert>
       ) : r.rewardMethod === 'SPONSOR_CASH' ? (
