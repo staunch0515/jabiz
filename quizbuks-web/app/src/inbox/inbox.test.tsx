@@ -348,7 +348,7 @@ describe('an item', () => {
     expect(row()).toHaveAttribute('data-unread', 'true')
     await user.click(within(row()).getByRole('link'))
     await waitFor(() => expect(processCalls('QB_MESSAGE_MARK')).toHaveLength(1))
-    await user.click(await screen.findByTestId('inbox-back'))
+    await user.click(await screen.findByTestId('header-back'))
     // The list asked for before the mark was written still has it unread ...
     await screen.findAllByTestId('inbox-row')
     expect(row()).toHaveAttribute('data-unread', 'true')

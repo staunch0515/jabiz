@@ -2,14 +2,15 @@ import { i18n } from '@jabiz/client'
 import { formatWhen } from '../qb/when'
 import { Button, MarkdownView, PageState } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { pickText } from '../qb/legal'
 import { QB } from '../qb/messages'
 import { problemText } from '../qb/problems'
-import { Link, navigate } from '../qb/router'
+import { navigate } from '../qb/router'
+import { SubHead } from '../frame/Header'
 import { INBOX_PATH, INBOX_QUERY, markItem, readInboxItem, targetOf, type ItemKind } from './api'
 import { senderOf } from './InboxPage'
 import './messages'
@@ -44,13 +45,8 @@ export function InboxItemPage({ kind, id }: { kind: ItemKind; id: string }) {
     }
   }, [found, read])
 
-  const back = (
-    <Link to={INBOX_PATH} className="text-primary inline-flex items-center gap-1 text-sm underline"
-      data-testid="inbox-back">
-      <ArrowLeft aria-hidden className="size-4" />
-      {t('inbox.back')}
-    </Link>
-  )
+  // Q113 X6 (2026-11-28): x.com's detail head, "← Message", back to the list; the message's own title under it.
+  const back = <SubHead title={t('inbox.itemHead')} id="inbox-item-head" back={{ to: INBOX_PATH, label: t('inbox.back') }} />
   if (item.isPending) return <PageState kind="loading" />
   if (item.isError) {
     return <PageState kind="error" description={problemText(item.error)}
@@ -78,8 +74,8 @@ export function InboxItemPage({ kind, id }: { kind: ItemKind; id: string }) {
       data-kind={found.itemKind}>
       {back}
       <header className="flex flex-col gap-1">
-        <h1 id="inbox-item-title" className="text-xl font-semibold" lang={title.lang}>{title.text}</h1>
-        <p className="text-muted-foreground flex flex-wrap gap-x-3 text-sm">
+        <h2 id="inbox-item-title" data-testid="inbox-item-title" className="text-[17px] leading-6 font-bold" lang={title.lang}>{title.text}</h2>
+        <p className="text-muted-foreground flex flex-wrap gap-x-3 text-[15px] leading-5">
           <span data-testid="inbox-item-sender">{senderOf(found, t)}</span>
           <span>{formatWhen(found.at)}</span>
           {found.expiresAt && <span>{t('inbox.until', { time: formatWhen(found.expiresAt) })}</span>}
@@ -95,7 +91,7 @@ export function InboxItemPage({ kind, id }: { kind: ItemKind; id: string }) {
       {/* Q68: a sponsor's own message: what to do about it is the Sponsor console's, on a computer. */}
       {found.itemKind === 'MESSAGE' && (found.action === 'CASH' || found.action === 'REDEEM'
         || found.action === 'DIGITAL') && (
-        <p className="text-muted-foreground text-sm" data-testid="inbox-item-console">{t('mySponsor.consoleHint')}</p>
+        <p className="text-muted-foreground text-[15px] leading-5" data-testid="inbox-item-console">{t('mySponsor.consoleHint')}</p>
       )}
       {target && (
         <div>

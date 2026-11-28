@@ -37,25 +37,29 @@ function Row({ prize }: { prize: Prize }) {
   const Icon = KIND_ICONS[prize.kind]
   const collectable = prize.kind === 'REDEEM' && (prize.status === 'DUE' || prize.status === 'CLAIMED')
   return (
-    <li className="flex flex-col gap-2 rounded-lg border p-3" data-testid="prize-row" data-kind={prize.kind}
+    // Q113 X2 (2026-11-28): a row across the column, as the answered ones: the kind's icon in the picture's place, then
+    // what and from whom, its state as a pill, the way to it at the end; a divider, no box.
+    <li className="border-border flex flex-col gap-2 border-b px-4 py-3" data-testid="prize-row" data-kind={prize.kind}
       data-status={prize.status}>
-      <div className="flex items-start gap-3">
-        <Icon aria-hidden className="text-primary mt-0.5 size-5 shrink-0" />
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <p className="text-muted-foreground text-xs">{t(`prizes.kinds.${prize.kind}`)}</p>
-          <p className="font-medium">{prize.description ?? prize.publicationName}</p>
-          <p className="text-muted-foreground truncate text-sm">
+      <div className="flex items-start gap-2">
+        <span aria-hidden className="bg-qb-reward/15 text-qb-reward-foreground flex size-10 shrink-0 items-center justify-center rounded-full">
+          <Icon className="size-5" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col text-[15px] leading-5">
+          <p className="text-muted-foreground text-[13px] leading-4">{t(`prizes.kinds.${prize.kind}`)}</p>
+          <p className="font-bold">{prize.description ?? prize.publicationName}</p>
+          <p className="text-muted-foreground truncate">
             {[prize.publicationName, prize.sponsorCompany].filter(Boolean).join(' · ')}
           </p>
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-            <Badge variant={prize.status === 'OVERDUE' || prize.status === 'DISPUTED' ? 'warning' : 'outline'}
-              data-testid="prize-status">{statusLine(prize, t)}</Badge>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <Badge variant={prize.status === 'OVERDUE' || prize.status === 'DISPUTED' ? 'warning' : 'secondary'}
+              className="h-6 rounded-full px-2.5 text-[13px] font-bold" data-testid="prize-status">{statusLine(prize, t)}</Badge>
             {prize.kind === 'REDEEM' && prize.expiresAt && collectable && (
               <span className="text-muted-foreground">{t('prizes.collectBy', { time: formatWhen(prize.expiresAt) })}</span>
             )}
           </p>
         </div>
-        <Button asChild size="icon" variant="ghost" className="size-9 shrink-0 rounded-full">
+        <Button asChild size="icon" variant="ghost" className="-mr-2 size-9 shrink-0 rounded-full">
           <Link to={rewardPath({ attemptId: prize.attemptId, sourceKind: prize.sourceKind ?? undefined })} data-testid="prize-open" aria-label={`${t('prizes.open')}: ${prize.publicationName}`}>
             <ChevronRight aria-hidden />
           </Link>
@@ -92,7 +96,7 @@ export function PrizesPage() {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="history-title" data-testid="prizes">
       <AreaHeader area="history" tab="prizes" id="history-title" title={t('frame.areas.history')} />
-      <p className="text-muted-foreground text-sm">{t('prizes.intro')}</p>
+      <p className="text-muted-foreground text-[15px] leading-5">{t('prizes.intro')}</p>
       <SegmentedControl value={show} onChange={setShow} aria-label={t('prizes.show')} data-testid="prizes-show"
         options={[
           { value: 'open', label: t('prizes.waiting') },
@@ -110,7 +114,7 @@ export function PrizesPage() {
           data-testid="prizes-empty" />
       ) : (
         <>
-          <ul className="flex flex-col gap-2" data-testid="prizes-list">
+          <ul className="border-border -mx-4 flex flex-col border-t" data-testid="prizes-list">
             {rows.map((prize) => <Row key={`${prize.kind}:${prize.prizeId}`} prize={prize} />)}
           </ul>
           {prizes.hasNextPage && (

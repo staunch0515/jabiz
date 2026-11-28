@@ -163,7 +163,7 @@ function Promotions() {
           aria-describedby={`${id}-hint`} onCheckedChange={(on) => save.mutate(!on)} />
         <Label htmlFor={`${id}-promo`}>{t('inbox.promotions')}</Label>
       </div>
-      <p id={`${id}-hint`} className="text-muted-foreground text-xs">{t('inbox.promotionsHint')}</p>
+      <p id={`${id}-hint`} className="text-muted-foreground text-[13px] leading-4">{t('inbox.promotionsHint')}</p>
       {save.isError && <p className="text-destructive text-sm" role="alert">{problemText(save.error)}</p>}
       {state.isError && <p className="text-destructive text-sm" role="alert">{tQb('failed')}</p>}
     </section>
@@ -285,10 +285,10 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
         <fieldset className="flex flex-col gap-2" data-testid="inbox-dates" data-active={dated || undefined}>
           <legend className="mb-1.5 text-sm font-medium">{t('inbox.dates')}</legend>
           <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2">
-            <Label htmlFor={`${id}-from`} className="text-xs">{t('inbox.from')}</Label>
+            <Label htmlFor={`${id}-from`} className="text-[13px] leading-4">{t('inbox.from')}</Label>
             <Input id={`${id}-from`} type="date" value={chosen.from ?? ''} data-testid="inbox-from"
               onChange={(event) => setFilter((current) => ({ ...current, from: event.target.value || undefined }))} />
-            <Label htmlFor={`${id}-to`} className="text-xs">{t('inbox.to')}</Label>
+            <Label htmlFor={`${id}-to`} className="text-[13px] leading-4">{t('inbox.to')}</Label>
             <Input id={`${id}-to`} type="date" value={chosen.to ?? ''} data-testid="inbox-to"
               onChange={(event) => setFilter((current) => ({ ...current, to: event.target.value || undefined }))} />
           </div>

@@ -3,7 +3,7 @@ import { signInAdmin } from './admin'
 import { contentAdmin, legalAdmin } from './legal'
 import { rewardingPublication } from './transactions'
 import { earnReward, fundedSponsor, takerInJapan } from './wallet'
-import { expect, PASSWORD, prepareQuizbuks, run, signIn, takerArea, test, unique } from './support'
+import { expect, expectAccessible, PASSWORD, prepareQuizbuks, run, signIn, takerArea, test, unique } from './support'
 
 /*
  * The inbox and the announcements (docs/quizbuks/plans/Q7-messages-legal.md, Q7c): a paid reward becomes a message
@@ -55,7 +55,11 @@ test('a paid reward is a message in the inbox; the badge counts it until it is r
   await row.getByRole('link').click()
   await expect(page.getByTestId('inbox-item')).toBeVisible()
   await expect(page.getByTestId('inbox-item-go')).toBeVisible()
-  await page.getByTestId('inbox-back').click()
+  // Q113 X6 (2026-11-28): x.com's detail head, "← Message"; the page draws no way back of its own.
+  await expect(page.getByTestId('area-header').getByRole('heading', { level: 1 })).toHaveText('Message')
+  await expect(page.getByTestId('inbox-item-title')).toHaveCSS('font-size', '17px')
+  await expectAccessible(page, 'app notification detail')
+  await page.getByTestId('header-back').click()
   await expect(row).toHaveAttribute('data-unread', 'false', { timeout: 15_000 })
   await expect(takerArea(page, 'messages')).toHaveAccessibleName('Notifications')
 })
