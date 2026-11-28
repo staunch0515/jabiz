@@ -319,8 +319,11 @@ describe('a signed-in Taker', () => {
     window.history.replaceState(null, '', '/help')
     window.dispatchEvent(new PopStateEvent('popstate'))
     expect(await screen.findByTestId('help-mail')).toHaveAttribute('href', 'mailto:help@quizbuks.example')
-    // Signed in, the help is a row of the settings (Q113d-2): the back button goes up to them.
-    expect(screen.getByTestId('public-back')).toHaveAttribute('href', '/settings')
-    expect(screen.getByTestId('public-back')).toHaveAccessibleName('Back to Settings')
+    // Signed in, the help is a row of the settings (Q113d-2), in the app's frame (2026-11-29): the frame's back button
+    // goes up to them, the app's navigation stays, and the band of the pages before signing in is not there.
+    expect(screen.getByTestId('header-back')).toHaveAttribute('href', '/settings')
+    expect(screen.getByTestId('header-back')).toHaveAccessibleName('Back to Settings')
+    expect(screen.getByRole('navigation', { name: 'App' })).toBeInTheDocument()
+    expect(screen.queryByTestId('public-header')).toBeNull()
   })
 })

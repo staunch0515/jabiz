@@ -107,7 +107,8 @@ const OLD_ROUTES: [string, TakerArea | null][] = [
   ['/wallet/kudos/PLATFORM', 'me'], ['/wallet/kudos/SPONSOR_CASH', 'me'], ['/wallet/kudos/OFFLINE_REDEEM', 'me'],
   ['/wallet/kudos/DIGITAL_PRIZE', 'me'], ['/wallet/payout', 'me'], ['/wallet/bank', 'me'],
   ['/referrals', 'me'], ['/referral/sample', 'me'], ['/my-sponsor', 'me'], ['/staff', 'me'], ['/staff/handled', 'me'],
-  ['/help', null], ['/about', null], ['/legal/terms', null], ['/legal/privacy', null], ['/legal/contest-rules', null],
+  // Q113 (2026-11-29): signed in, the help, About and the texts are rows of the settings, in the app's frame.
+  ['/help', 'me'], ['/about', 'me'], ['/legal/terms', 'me'], ['/legal/privacy', 'me'], ['/legal/contest-rules', 'me'],
   ['/verify/sample', null], ['/u/sample', null], ['/s/sample', null],
   // F-F4b's new addresses.
   ['/history/prizes', 'history'], ['/scan/pass', 'scan'], ['/account/blocks', 'me'],
@@ -133,6 +134,25 @@ test('every address the app had is still a page, in the area that marks it', asy
     else await expect(page.getByTestId('bottom-menu'), path).toHaveCount(0)
     // The session's refresh on loading a page is let finish before the next address: a public page shows at once,
     // and leaving it mid-refresh (the server rotated the token, the page never kept it) twice in a row signs out.
+    await page.waitForLoadState('networkidle')
+  }
+})
+
+test('signed in, the help, About and the texts are pages of the frame, back to the settings', async ({ page, request }) => {
+  const me = await takerInJapan(request, 'Help frame')
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await signIn(page, '/taker/', me.email)
+  await expect(page.getByTestId('home')).toBeVisible()
+  for (const [path, ready, title] of [['/help', 'help', 'Help'], ['/about', 'about-version', /^About /],
+    ['/legal/terms', 'legal-text', 'Terms of use']] as const) {
+    await page.goto(`/taker${path}`)
+    await expect(page.getByTestId(ready), path).toBeVisible()
+    // The three columns: the left menu of a wide screen, the page under its head, no band of its own.
+    await expect(page.locator('[data-slot="x-frame"]'), path).toBeVisible()
+    await expect(page.getByTestId('public-header'), path).toHaveCount(0)
+    await expect(page.getByTestId('header-back'), path).toHaveAccessibleName('Back to Settings')
+    await expect(page.locator('[data-slot="page-title"]'), path).toHaveText(title)
+    await expect(page.getByTestId('legal-links'), path).toBeVisible()
     await page.waitForLoadState('networkidle')
   }
 })

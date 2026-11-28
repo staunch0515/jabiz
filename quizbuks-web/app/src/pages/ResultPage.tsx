@@ -30,7 +30,6 @@ import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ContactSponsor } from '../conversation/ConversationPages'
 import { ResultInstallOffer } from '../install'
-import { CelebrateArt } from '../qb/Illustrations'
 import { APP } from '../messages'
 import { autoSubmitted, storedResult, storedStart } from '../play/storage'
 import { formatKudos } from '../qb/kudos'
@@ -573,7 +572,6 @@ export function ResultPage({ attemptId }: { attemptId: string }) {
                 </span>
               )}
             </p>
-            {outcome.passed && <CelebrateArt className="h-16 w-20 shrink-0" />}
           </div>
         )}
       </div>

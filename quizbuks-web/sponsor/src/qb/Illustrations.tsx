@@ -97,29 +97,6 @@ export function PrizeArt({ className, ...rest }: Art) {
   )
 }
 
-/** A passed quiz: a trophy under confetti. */
-export function CelebrateArt({ className, ...rest }: Art) {
-  return (
-    <svg viewBox="0 0 160 140" {...base(className)} {...rest}>
-      <ellipse cx="80" cy="124" rx="52" ry="9" fill="var(--qb-sky)" />
-      <path d="M50 36h60v22c0 18-13 32-30 32S50 76 50 58z" fill="var(--qb-coin)" />
-      <path d="M50 36h60v8H50z" fill="var(--qb-coin-deep)" />
-      <path d="M50 44H36c0 16 8 26 20 28M110 44h14c0 16-8 26-20 28" fill="none" stroke="var(--qb-coin-deep)" strokeWidth="4" strokeLinecap="round" />
-      <rect x="72" y="90" width="16" height="12" fill="var(--qb-coin-deep)" />
-      <rect x="58" y="102" width="44" height="12" rx="4" fill="var(--qb-ink)" opacity=".85" />
-      <path d="M72 60l5 5 11-12" fill="none" stroke="var(--qb-ink)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-      <g>
-        <rect x="18" y="14" width="8" height="8" rx="2" fill="var(--qb-leaf)" transform="rotate(20 22 18)" />
-        <rect x="132" y="20" width="8" height="8" rx="2" fill="var(--qb-coin)" transform="rotate(-25 136 24)" />
-        <circle cx="40" cy="48" r="4" fill="var(--qb-coin)" />
-        <circle cx="122" cy="52" r="4" fill="var(--qb-leaf-deep)" />
-        <rect x="70" y="8" width="6" height="10" rx="2" fill="var(--qb-leaf-deep)" transform="rotate(35 73 13)" />
-        <rect x="98" y="4" width="6" height="10" rx="2" fill="var(--qb-leaf)" transform="rotate(-30 101 9)" />
-      </g>
-    </svg>
-  )
-}
-
 /** Nothing here yet: a leaf growing in a pot. */
 export function EmptyArt({ className, ...rest }: Art) {
   return (
