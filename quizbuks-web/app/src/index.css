@@ -31,3 +31,34 @@ html:lang(ja) body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
 /* English keeps the font it always had (the pixel baselines of the e2e tests are taken in it). */
 html:lang(en) body { font-family: system-ui, sans-serif; }
 html:lang(zh) *, html:lang(ja) * { letter-spacing: 0 !important; }
+
+/*
+ * Q113 P2 (2026-11-28, replacing Q34's square corners in the taker app only; the sponsor console keeps them): one
+ * language of shapes, as x.com has it. Buttons, badges and the segments of a choice are pills; fields are rectangles
+ * of 6 px corners (x.com's text fields, §9.4; a search box is a pill by its own class); what floats (dialogs, menus,
+ * pop-overs, notices, cards) is rounded 16px. Only a component still on its own default corner class: a page's own
+ * `rounded-*` (merged in place of the default) is left as the page has it. Not in a layer, so it holds over the
+ * default utility.
+ */
+[data-slot='button'].rounded-md,
+[data-slot='badge'].rounded-md,
+[data-slot='segmented-control'].rounded-lg,
+[data-slot='segmented-control'] button.rounded-md {
+  border-radius: 9999px;
+}
+
+[data-slot='input'].rounded-md,
+[data-slot='select-trigger'].rounded-md,
+[data-slot='textarea'].rounded-md {
+  border-radius: 6px;
+}
+
+[data-slot='dialog-content'].rounded-lg,
+[data-slot='alert-dialog-content'].rounded-lg,
+[data-slot='popover-content'].rounded-md,
+[data-slot='dropdown-menu-content'].rounded-md,
+[data-slot='select-content'].rounded-md,
+[data-slot='alert'].rounded-lg,
+[data-slot='card'].rounded-xl {
+  border-radius: 16px;
+}

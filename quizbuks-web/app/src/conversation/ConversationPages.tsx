@@ -1,4 +1,4 @@
-import { formatDateTime } from '@jabiz/client'
+import { formatWhen } from '../qb/when'
 import {
   Badge,
   Button,
@@ -94,7 +94,7 @@ function ConversationRow({ conversation }: { conversation: Conversation }) {
           <span className="mt-3 flex min-w-0 items-center gap-1">
             <span className={cn('truncate font-bold')}>{company}</span>
             <span aria-hidden className="text-muted-foreground">·</span>
-            <span className="text-muted-foreground shrink-0">{formatDateTime(conversation.lastMessageAt)}</span>
+            <span className="text-muted-foreground shrink-0">{formatWhen(conversation.lastMessageAt)}</span>
             {conversation.status === 'CLOSED' && (
               <Badge variant="outline" className="ml-auto shrink-0">{t('conversation.closed')}</Badge>
             )}
@@ -192,7 +192,7 @@ export function ConversationPage({ conversationId }: { conversationId: string })
                 mine ? 'bg-accent self-end' : 'self-start')}>
               <span className="text-muted-foreground text-xs">
                 {mine ? t('conversation.you') : data.sponsorCompany || t('conversation.sponsor')}
-                {' · '}{formatDateTime(message.createdAt)}
+                {' · '}{formatWhen(message.createdAt)}
               </span>
               <span className="text-sm whitespace-pre-wrap break-words">
                 {message.body ?? <em className="text-muted-foreground">{t('conversation.erased')}</em>}

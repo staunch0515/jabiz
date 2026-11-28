@@ -1,9 +1,10 @@
 import { readPublicationProducts } from './api'
+import { formatWhen } from '../qb/when'
 import { quizProducts } from '../qb/products'
 import { countProductClick } from './counting'
 import { ProductCards } from '../qb/view/ProductCards'
 import { QBVIEW } from '../qb/view/messages'
-import { entryInfo, formatDateTime } from '@jabiz/client'
+import { entryInfo } from '@jabiz/client'
 import { DescriptionList, EmailLinkForm, PageState } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -81,7 +82,7 @@ export function SharePage({ publicationId }: { publicationId: string }) {
         { key: 'timeLimit', label: t('detail.timeLimit'), value: duration(p.timeLimitSec) },
         { key: 'maxReward', label: survey ? t('detail.surveyReward') : t('detail.maxReward'),
           value: formatKudos(p.maxReward) },
-        { key: 'endAt', label: t('detail.endAt'), value: formatDateTime(p.endAt) },
+        { key: 'endAt', label: t('detail.endAt'), value: formatWhen(p.endAt) },
       ]} />
       <ProductCards products={quizProducts(products.data)}
         title={tView('products.title')} testId="share-products" onOpen={countProductClick} />

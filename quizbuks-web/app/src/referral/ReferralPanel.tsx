@@ -1,5 +1,5 @@
-import { formatDateTime } from '@jabiz/client'
 import { Alert, AlertDescription, AlertTitle, Button, Input, notify } from '@jabiz/ui'
+import { formatWhen } from '../qb/when'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Copy, Handshake, Share2, UserRoundPlus } from 'lucide-react'
 import QRCode from 'qrcode'
@@ -102,7 +102,7 @@ export function ReferralPanel({ publication }: { publication: PublicationView })
         <Alert data-testid="referral-referred">
           <Handshake aria-hidden />
           <AlertDescription className="text-current">
-            {t('referral.referred', { time: formatDateTime(publication.myReferralExpiresAt) })}
+            {t('referral.referred', { time: formatWhen(publication.myReferralExpiresAt) })}
           </AlertDescription>
         </Alert>
       )}

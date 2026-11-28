@@ -1,5 +1,6 @@
-import { formatDateTime } from '@jabiz/client'
 import { Alert, AlertDescription, AlertTitle, Button, notify, PageState } from '@jabiz/ui'
+import { formatWhen } from '../qb/when'
+import { EmptyState } from '../frame/EmptyState'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Gift, X } from 'lucide-react'
 import QRCode from 'qrcode'
@@ -85,7 +86,7 @@ function RotatingCode() {
       )}
       {link && <p className="text-muted-foreground text-center text-xs break-all" data-testid="staff-code-link">{link}</p>}
       <p className="text-muted-foreground text-xs">
-        {code.data?.expiresAt ? t('staff.codeUntil', { time: formatDateTime(code.data.expiresAt) }) : ''}
+        {code.data?.expiresAt ? t('staff.codeUntil', { time: formatWhen(code.data.expiresAt) }) : ''}
       </p>
     </section>
   )
@@ -133,7 +134,7 @@ function Claims() {
               <span className="whitespace-pre-line text-sm">{row.description}</span>
               {row.confirmBy && (
                 <span className="text-muted-foreground text-xs">
-                  {t('staff.claimBy', { time: formatDateTime(row.confirmBy) })}
+                  {t('staff.claimBy', { time: formatWhen(row.confirmBy) })}
                 </span>
               )}
               <span className="flex gap-2">
@@ -174,7 +175,7 @@ function Today() {
             <li key={row.redemptionId} className="flex flex-wrap gap-2" data-testid="staff-today-item">
               <span className="font-mono">{row.code}</span>
               <span>{row.takerName ?? '?'}</span>
-              <span className="text-muted-foreground">{row.redeemedAt ? formatDateTime(row.redeemedAt) : ''}</span>
+              <span className="text-muted-foreground">{row.redeemedAt ? formatWhen(row.redeemedAt) : ''}</span>
             </li>
           ))}
         </ul>
@@ -198,7 +199,7 @@ export function StaffDeskPage() {
       action={<Button variant="outline" onClick={() => void place.refetch()}>{tQb('retry')}</Button>} />
   }
   if (!place.data) {
-    return <PageState kind="empty" titleAs="h1" title={t('staff.notStaffTitle')} description={t('staff.notStaff')}
+    return <EmptyState titleAs="h1" title={t('staff.notStaffTitle')} description={t('staff.notStaff')}
       action={<Link to="/account/id" className="underline underline-offset-4">{t('staff.toAccount')}</Link>} />
   }
   return (

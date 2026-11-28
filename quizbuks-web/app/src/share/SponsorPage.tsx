@@ -1,7 +1,8 @@
 import { readPageProducts } from './api'
+import { formatWhen } from '../qb/when'
 import { ProductCards } from '../qb/view/ProductCards'
 import { QBVIEW } from '../qb/view/messages'
-import { formatDateTime, i18n } from '@jabiz/client'
+import { i18n } from '@jabiz/client'
 import { Button, MarkdownView, PageState, PageTabs, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@jabiz/ui'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
@@ -190,7 +191,7 @@ export function SponsorPage({ handle, signedIn = false }: { handle: string; sign
                               <Trophy aria-hidden className="size-3.5" />
                               {t('sponsorPage.upTo', { amount: formatKudos(publication.maxReward) })}
                             </span>
-                            <span>{t('sponsorPage.endsAt', { time: formatDateTime(publication.endAt) })}</span>
+                            <span>{t('sponsorPage.endsAt', { time: formatWhen(publication.endAt) })}</span>
                           </span>
                         </Link>
                       </li>

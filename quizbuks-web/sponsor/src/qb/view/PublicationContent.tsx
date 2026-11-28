@@ -1,4 +1,4 @@
-import { formatDateTime } from '@jabiz/client'
+import { formatWhen } from '../when'
 import { MarkdownView, PageTabs, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, cn,
   type PageTab, type PageTabLinkProps } from '@jabiz/ui'
 import { CircleCheck, ChevronDown, ClipboardList, Clock, ListChecks, MailCheck, Network, Ticket, type LucideIcon } from 'lucide-react'
@@ -225,7 +225,7 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
     ...(survey ? [] : [[t('detail.passScore'), t('detail.passOf', { pass: draft ? '–' : p.passScore, full: p.fullScore })] as [string, ReactNode]]),
     [t('detail.timeLimit'), duration(p.timeLimitSec)],
     ...(p.entryFee ? [[t('detail.entryFee'), formatKudos(p.entryFee)] as [string, ReactNode]] : []),
-    [t('detail.endAt'), draft ? '–' : t('detail.until', { time: formatDateTime(p.endAt) })],
+    [t('detail.endAt'), draft ? '–' : t('detail.until', { time: formatWhen(p.endAt) })],
     ...(nodeName ? [[t('detail.node'), t(p.nodeLit ? 'detail.nodeLit' : 'detail.nodeOpen', { name: nodeName })] as [string, ReactNode]] : []),
   ]
   const rulesPart = (

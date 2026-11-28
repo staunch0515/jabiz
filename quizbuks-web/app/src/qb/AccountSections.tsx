@@ -1,4 +1,5 @@
-import { formatDateTime, listIdentities, useAuth, type IdentityLinked } from '@jabiz/client'
+import { listIdentities, useAuth, type IdentityLinked } from '@jabiz/client'
+import { formatWhen } from './when'
 import {
   AUTH_NAMESPACE,
   Badge,
@@ -53,7 +54,7 @@ export function SignInHistory() {
       {signIns.data.map((row) => (
         <li key={row.loginRecordId} className="flex flex-col gap-1 p-3 text-sm" data-testid="sign-in">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium">{formatDateTime(row.attemptTime)}</span>
+            <span className="font-medium">{formatWhen(row.attemptTime)}</span>
             <Badge variant={row.outcome === 'SUCCESS' ? 'secondary' : 'outline'}>{outcomeLabel(row.outcome)}</Badge>
             <span className="text-muted-foreground">{entryLabel(row.entry)}</span>
           </div>

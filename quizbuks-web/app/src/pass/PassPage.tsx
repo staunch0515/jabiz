@@ -1,5 +1,6 @@
 import { Button, PageState } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
+import { EmptyState } from '../frame/EmptyState'
 import { ArrowLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
@@ -24,7 +25,7 @@ export function PassPage({ passKey }: { passKey: string }) {
       action={<Button variant="outline" onClick={() => void place.refetch()}>{tQb('retry')}</Button>} />
   }
   if (!place.data) {
-    return <PageState kind="empty" titleAs="h1" title={t('pass.counter.notStaffTitle')}
+    return <EmptyState titleAs="h1" title={t('pass.counter.notStaffTitle')}
       description={t('pass.counter.notStaff')} />
   }
   return (

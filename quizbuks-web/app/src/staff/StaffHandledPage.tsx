@@ -1,5 +1,6 @@
-import { formatDateTime } from '@jabiz/client'
 import { Button, Card, CardContent, PageState, SegmentedControl } from '@jabiz/ui'
+import { formatWhen } from '../qb/when'
+import { EmptyState } from '../frame/EmptyState'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { QrCode } from 'lucide-react'
 import { useState } from 'react'
@@ -60,7 +61,7 @@ export function StaffHandledPage() {
       action={<Button variant="outline" onClick={() => void place.refetch()}>{tQb('retry')}</Button>} />
   }
   if (!place.data) {
-    return <PageState kind="empty" titleAs="h1" title={t('staff.notStaffTitle')} description={t('staff.notStaff')} />
+    return <EmptyState titleAs="h1" title={t('staff.notStaffTitle')} description={t('staff.notStaff')} />
   }
   const sponsor = place.data.sponsorCompany ?? t('staff.theSponsor')
   return (
@@ -104,7 +105,7 @@ export function StaffHandledPage() {
                 <span className="tabular-nums">{formatKudos(row.amount)}</span>
               </span>
               <span className="text-muted-foreground text-xs">
-                {[formatDateTime(row.redeemedAt), row.publicationName, row.takerName, row.code]
+                {[formatWhen(row.redeemedAt), row.publicationName, row.takerName, row.code]
                   .filter(Boolean).join(' · ')}
               </span>
             </li>

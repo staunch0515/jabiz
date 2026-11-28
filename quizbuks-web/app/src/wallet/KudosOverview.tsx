@@ -1,4 +1,5 @@
-import { formatDateTime, i18n } from '@jabiz/client'
+import { i18n } from '@jabiz/client'
+import { formatWhen } from '../qb/when'
 import { Button, PageState, SegmentedControl, Spinner } from '@jabiz/ui'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Banknote, ChevronRight, Coins, Gift, Ticket, type LucideIcon } from 'lucide-react'
@@ -176,7 +177,7 @@ export function KudosMethodPage({ method }: { method: RewardMethod }) {
             {items.map((item) => (
               <li key={item.attemptId} className="flex flex-col gap-1 rounded-lg border p-3" data-testid="kudos-reward">
                 <p className="font-medium">{item.name}</p>
-                <p className="text-muted-foreground text-xs">{formatDateTime(item.submittedAt ?? item.startedAt)}</p>
+                <p className="text-muted-foreground text-xs">{formatWhen(item.submittedAt ?? item.startedAt)}</p>
                 <p className="flex flex-wrap items-center gap-x-3 text-sm"><RewardLine row={item} /></p>
                 <Link to={`/result/${item.attemptId}`} className="text-primary w-fit text-sm underline">
                   {t('kudos.seeResult')}<span className="sr-only">: {item.name}</span>

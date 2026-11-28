@@ -1,5 +1,6 @@
-import { formatDateTime } from '@jabiz/client'
 import { Badge, Button, PageState, SegmentedControl, Spinner } from '@jabiz/ui'
+import { formatWhen } from '../qb/when'
+import { EmptyState } from '../frame/EmptyState'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Banknote, ChevronRight, Gift, Store } from 'lucide-react'
 import { useState } from 'react'
@@ -50,7 +51,7 @@ function Row({ prize }: { prize: Prize }) {
             <Badge variant={prize.status === 'OVERDUE' || prize.status === 'DISPUTED' ? 'warning' : 'outline'}
               data-testid="prize-status">{statusLine(prize, t)}</Badge>
             {prize.kind === 'REDEEM' && prize.expiresAt && collectable && (
-              <span className="text-muted-foreground">{t('prizes.collectBy', { time: formatDateTime(prize.expiresAt) })}</span>
+              <span className="text-muted-foreground">{t('prizes.collectBy', { time: formatWhen(prize.expiresAt) })}</span>
             )}
           </p>
         </div>
@@ -103,7 +104,7 @@ export function PrizesPage() {
         <PageState kind="error" description={problemText(prizes.error)}
           action={<Button variant="outline" onClick={() => void prizes.refetch()}>{tQb('retry')}</Button>} />
       ) : rows.length === 0 ? (
-        <PageState kind="empty" title={t('prizes.emptyTitle')}
+        <EmptyState title={t('prizes.emptyTitle')}
           description={show === 'open' ? t('prizes.empty') : t('prizes.emptyAll')}
           action={<Button asChild variant="outline"><Link to="/">{t('prizes.findQuiz')}</Link></Button>}
           data-testid="prizes-empty" />
