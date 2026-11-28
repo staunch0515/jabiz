@@ -413,12 +413,10 @@ test('the video mode moves on to the next video without a flicker: no blank play
 
   // A swipe up, as a finger's: the next screen scrolls in, and its video plays.
   await sampleFrames(page)
-  await current.getByTestId('shorts-name').hover()
-  // A finger's swipe (Chromium's own touch gesture): the screens travel, and snap to the next one.
-  const box = (await current.getByTestId('shorts-name').boundingBox())!
-  const cdp = await page.context().newCDPSession(page)
-  await cdp.send('Input.synthesizeScrollGesture', { x: Math.round(box.x + box.width / 2), y: Math.round(box.y),
-    yDistance: -500, speed: 1200, gestureSourceType: 'touch' })
+  // A swipe's travel: the screens scroll smoothly by one screen (every frame of the way sampled), and snap there. A
+  // smooth scroll rather than a synthesized touch, which CI's headless browser did not always carry out.
+  await viewer.getByTestId('shorts-screens').evaluate((element) => element.scrollBy({ top: element.clientHeight,
+    behavior: 'smooth' }))
   await expect(current).toHaveAttribute('data-publication', later)
   await expect(video).toHaveAttribute('src', SECOND_VIDEO_FILE)
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => !element.paused && element.currentTime > 0.5))
