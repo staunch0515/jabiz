@@ -37,7 +37,7 @@ export interface PagePublication {
   pickCount?: number | null
   maxReward: unknown
   rewardMethod: RewardMethod
-  /** The cover's file, once the public template returns it (a public cover); absent: no picture. */
+  /** Q115: the cover's public file, in the visitor's language where the card has one; null: no picture (C11). */
   cover?: string | null
 }
 
@@ -50,10 +50,12 @@ export async function readPublicSponsorPage(handle: string, languages: readonly 
 }
 
 /** The live public publications of the page with the handle, ending soonest first. */
-export function readPagePublications(handle: string, mainlandChina = false): Promise<PagePublication[]> {
+export function readPagePublications(handle: string, mainlandChina = false, language?: string):
+  Promise<PagePublication[]> {
   // F-S11: from mainland China (as the platform said), without what has a video that cannot be played there; the
-  // template answers by these parameters only (the time to the minute), so the shared cache serves it.
-  return publicQuery<PagePublication>(SPONSOR_PAGE_TEMPLATE.publications, { handle: handle.toLowerCase(),
+  // template answers by these parameters only (the time to the minute), so the shared cache serves it. Q115: the
+  // language picks each card's cover of that language, if any.
+  return publicQuery<PagePublication>(SPONSOR_PAGE_TEMPLATE.publications, { handle: handle.toLowerCase(), language,
     ...(mainlandChina ? { mainlandChina: 'true', at: minuteNow() } : {}) }, 50)
 }
 

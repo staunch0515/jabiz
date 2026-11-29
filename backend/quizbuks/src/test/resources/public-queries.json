@@ -422,6 +422,15 @@
         "list" : false,
         "required" : false
       },
+      "language" : {
+        "kind" : {
+          "maxLength" : 2,
+          "multiline" : false,
+          "type" : "text"
+        },
+        "list" : false,
+        "required" : false
+      },
       "mainlandChina" : {
         "kind" : {
           "type" : "bool"
@@ -439,6 +448,11 @@
       }
     },
     "results" : {
+      "cover" : {
+        "kindId" : "jabiz.file",
+        "policy" : "qb.content.image",
+        "type" : "custom"
+      },
       "digitalDelivery" : {
         "allowedValues" : [ "POOL", "SHARED", "SPONSOR_SENT" ],
         "dictUrn" : "urn:jabiz:dict:quizbuks:digital-delivery",
@@ -799,6 +813,15 @@
         "list" : false,
         "required" : true
       },
+      "language" : {
+        "kind" : {
+          "maxLength" : 2,
+          "multiline" : false,
+          "type" : "text"
+        },
+        "list" : false,
+        "required" : false
+      },
       "mainlandChina" : {
         "kind" : {
           "type" : "bool"
@@ -808,6 +831,11 @@
       }
     },
     "results" : {
+      "cover" : {
+        "kindId" : "jabiz.file",
+        "policy" : "qb.content.image",
+        "type" : "custom"
+      },
       "endAt" : {
         "role" : "EVENT_TIME",
         "type" : "temporal"

@@ -96,6 +96,16 @@ class CoverLanguagesIT extends PlayItSupport {
             .get("cover");
     }
 
+    /** The cover the share page's public template returns, anonymously, in the language given (or none). */
+    private Object shared(String publicationId, String language) {
+        String query = "p.publicationId=" + publicationId + (language == null ? "" : "&p.language=" + language);
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> items = (List<Map<String, Object>>) client.get()
+            .uri("/api/public/queries/qb.public.publication?" + query).exchange().expectStatus().isOk()
+            .expectBody(MAP).returnResult().getResponseBody().get("items");
+        return items.getFirst().get("cover");
+    }
+
     @Test
     void theVersionsCoverOfALanguageIsShownInIt() {
         String sponsor = newSponsor(unique("s-q98-version"));
@@ -106,17 +116,25 @@ class CoverLanguagesIT extends PlayItSupport {
         String publicationId = live(token, bilingualSave(bilingualVersion(token, cover, zhCover), "Version covers"));
 
         Map<String, Object> card = card(publicationId);
-        assertThat(card).containsEntry("cover", cover).containsEntry("cover_zh", zhCover)
+        assertThat(card).containsEntry("cover", UUID.fromString(cover)).containsEntry("cover_zh", UUID.fromString(zhCover))
             .containsEntry("cover_en", null).containsEntry("cover_ja", null);
         String taker = taker(newTaker(unique("t-q98-version"), "JP"));
         assertThat(inFeed(taker, publicationId, "zh")).isEqualTo(zhCover);
         assertThat(inFeed(taker, publicationId, "en")).isEqualTo(cover);
         assertThat(onPage(taker, publicationId, "zh")).isEqualTo(zhCover);
         assertThat(onPage(taker, publicationId, "en")).isEqualTo(cover);
+        // Q115: anybody, by the share page's public template, in the visitor's language, else the card's cover; both
+        // covers are public files while the publication is live.
+        assertThat(shared(publicationId, "zh")).isEqualTo(zhCover);
+        assertThat(shared(publicationId, "en")).isEqualTo(cover);
+        assertThat(shared(publicationId, "ja")).isEqualTo(cover);
+        assertThat(shared(publicationId, null)).isEqualTo(cover);
+        assertThat(client.get().uri("/api/public/files/" + zhCover + "/w320").exchange().expectBody(byte[].class)
+            .returnResult().getStatus().value()).isEqualTo(200);
 
         // Without a Chinese cover of its own, the version's base cover in both.
         String plain = live(token, bilingualSave(bilingualVersion(token, cover, null), "Base cover only"));
-        assertThat(card(plain)).containsEntry("cover", cover).containsEntry("cover_zh", null);
+        assertThat(card(plain)).containsEntry("cover", UUID.fromString(cover)).containsEntry("cover_zh", null);
         assertThat(inFeed(taker, plain, "zh")).isEqualTo(cover);
         assertNothingUpdated();
     }
@@ -146,7 +164,7 @@ class CoverLanguagesIT extends PlayItSupport {
         Map<String, Object> own = bilingualSave(versionId, "Own cover only");
         own.put("cover", ownCover);
         String withOwn = live(token, own);
-        assertThat(card(withOwn)).containsEntry("cover", ownCover).containsEntry("cover_zh", null);
+        assertThat(card(withOwn)).containsEntry("cover", UUID.fromString(ownCover)).containsEntry("cover_zh", null);
         assertThat(inFeed(taker, withOwn, "zh")).isEqualTo(ownCover);
 
         // Its own cover in Chinese only: the version's cover in English.

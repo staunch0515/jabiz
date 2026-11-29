@@ -99,3 +99,51 @@ test('the mini site\'s products: the whole row is the link to the shop, its pict
   await expectAccessible(page, 'app sponsor mini site, products')
   await page.screenshot({ path: test.info().outputPath('mini-site-products.png') })
 })
+
+test('the mini site and the share page show a live public quiz\'s cover to anybody (Q115)', async ({ page, request }) => {
+  test.setTimeout(180_000)
+  const sponsor = await fundedSponsor(request)
+  await run(request, sponsor.token, 'QB_SPONSOR_PROFILE_SAVE', { displayName: 'Ann', company: unique('Bakery '),
+    intro: 'Baking since 1990.', avatar: null })
+  const handle = await publishedPage(request, sponsor.token, 'Fresh bread daily')
+  const cover = await upload(request, sponsor.token, 'qb.content.image', 'cover.png', 'image/png',
+    png(640, [90, 150, 200]))
+  const pictured = unique('Covered run ')
+  const plain = unique('Plain run ')
+  const withCover = await livePublication(request, sponsor, pictured, { cover })
+  await livePublication(request, sponsor, plain)
+
+  // Nobody signed in: the row's cover is the public file, a small 16:9 picture at the right.
+  await page.setViewportSize({ width: 390, height: 844 })
+  const files: string[] = []
+  page.on('request', (r) => {
+    if (r.url().includes('/api/files/') || r.url().includes('/api/public/files/')) files.push(new URL(r.url()).pathname)
+  })
+  await page.goto(`/taker/s/${handle}?tab=quizzes`)
+  const row = page.getByTestId('sponsor-page-publication').filter({ hasText: pictured })
+  const thumbnail = row.getByTestId('sponsor-page-publication-cover')
+  await expect(thumbnail.locator('img')).toBeVisible()
+  expect(await thumbnail.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+  const box = (await thumbnail.boundingBox())!
+  expect(box.width).toBeCloseTo(64, 0)
+  expect(box.height).toBeCloseTo(36, 0)
+  const title = (await row.getByText(pictured).boundingBox())!
+  expect(box.x, 'the cover at the right of the name').toBeGreaterThan(title.x)
+  expect(files).toContain(`/api/public/files/${cover}/w320`)
+  expect(files.filter((f) => f.startsWith('/api/files/'))).toEqual([])
+  // No cover: no picture (Q114 C11).
+  await expect(page.getByTestId('sponsor-page-publication').filter({ hasText: plain })
+    .getByTestId('sponsor-page-publication-cover')).toHaveCount(0)
+  await expectAccessible(page, 'app sponsor mini site, quizzes with covers')
+
+  // The share page shows it above the title.
+  await page.goto(`/taker/p/${withCover}`)
+  const shareCover = page.getByTestId('share-cover')
+  await expect(shareCover.locator('img')).toBeVisible()
+  expect(await shareCover.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+  expect((await shareCover.boundingBox())!.y).toBeLessThan((await page.getByTestId('share').getByRole('heading',
+    { level: 1 }).boundingBox())!.y)
+  await expectAccessible(page, 'app share page with a cover')
+  await page.screenshot({ path: test.info().outputPath('mini-site-covers.png') })
+})
+

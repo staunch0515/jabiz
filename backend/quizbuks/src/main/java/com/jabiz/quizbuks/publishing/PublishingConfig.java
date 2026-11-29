@@ -148,7 +148,7 @@ public class PublishingConfig {
 
     /**
      * The cards of live publications, for a share link's page (Q15, template {@code qb.public.publication}): what the
-     * app's page shows anybody before signing in, never the regions, the budget or the tiers (the sponsor's id only to
+     * app's page shows anybody before signing in, never the regions, the budget or the tiers (Q115: with its covers; the sponsor's id only to
      * join the sponsor's company; the template does not return it). A
      * paused, ended or not yet started publication is outside the fixed scope.
      */
@@ -170,7 +170,10 @@ public class PublishingConfig {
                 // F-S11: whether mainland China may answer it (the page passes where the visitor is).
                 "foreignVideo",
                 // F-S2d: the node it is bound to, whose prerequisites keep it off the public pages.
-                "treeId", "treeNodeId"))
+                "treeId", "treeNodeId",
+                // Q115 (the requester, 2026-11-29): the covers, so that anybody sees a live public quiz's picture; a
+                // file is public exactly while a row of this scope names it through one of these.
+                "cover", "coverJa", "coverZh", "coverEn"))
             // Read anonymously through the public template only, which projects the whitelist. The dataset API, which
             // does not, is closed to everybody (no role holds the permission): an operator's session would read every
             // live card with its budget and operator (Q59c-2); headquarters reads the cards' own dataset.

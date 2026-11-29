@@ -17,6 +17,7 @@ params:
   handle: { like: QbSponsorPage.handle, required: true, description: The page's handle (lowercase) }
   mainlandChina: { kind: { type: bool }, description: "F-S11: whether the visitor's address is in mainland China, as GET /api/client/region said" }
   at: { kind: { type: temporal, role: EVENT_TIME }, description: "F-S11: the visitor's now (rounded to the minute), for the exceptions' last day" }
+  language: { kind: { type: text, maxLength: 2 }, description: "Q115: the visitor's interface language (ja, zh, en): the cover of that language when the card has one, else its own" }
 results:
   publicationId: { from: QbPublicationCard.publicationId }
   name:          { from: QbPublicationCard.name }
@@ -29,6 +30,7 @@ results:
   pickCount:     { from: QbPublicationCard.pickCount }
   maxReward:     { from: QbPublicationCard.maxReward }
   rewardMethod:  { from: QbPublicationCard.rewardMethod }
+  cover:         { from: QbPublicationCard.cover }
 list:
   key: [publicationId]
   sorts: [endAt]
@@ -47,7 +49,11 @@ SELECT
     c.{{QbPublicationCard.questionCount}} AS questionCount,
     c.{{QbPublicationCard.pickCount}}     AS pickCount,
     c.{{QbPublicationCard.maxReward}}     AS maxReward,
-    c.{{QbPublicationCard.rewardMethod}}  AS rewardMethod
+    c.{{QbPublicationCard.rewardMethod}}  AS rewardMethod,
+    -- Q115: the cover of the visitor's language, else the card's (as qb.app.feed picks it for the language shown).
+    coalesce(CASE CAST(:language AS text) WHEN 'ja' THEN c.{{QbPublicationCard.coverJa}}
+                 WHEN 'zh' THEN c.{{QbPublicationCard.coverZh}} WHEN 'en' THEN c.{{QbPublicationCard.coverEn}} END,
+             c.{{QbPublicationCard.cover}}) AS cover
 FROM {{QbPublicationCard}} c
 JOIN {{QbSponsorPage}} p ON p.{{QbSponsorPage.userId}} = c.{{QbPublicationCard.publisherId}}
 JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = p.{{QbSponsorPage.userId}}

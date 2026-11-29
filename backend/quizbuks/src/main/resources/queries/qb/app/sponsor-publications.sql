@@ -36,7 +36,7 @@ permissions: [qb.sponsor.app]
 SELECT
     p.{{QbPublication.publicationId}}  AS publicationId,
     p.{{QbPublication.name}}           AS name,
-    CAST(k.{{QbPublicationCard.cover}} AS text) AS cover,
+    k.{{QbPublicationCard.cover}}  AS cover,
     p.{{QbPublication.status}}         AS status,
     p.{{QbPublication.pausedBy}}       AS pausedBy,
     p.{{QbPublication.rewardMethod}}   AS rewardMethod,

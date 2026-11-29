@@ -36,4 +36,18 @@ describe('FileImage', () => {
     expect(await screen.findByTestId('img')).toHaveAttribute('src', 'blob:other')
     expect(container.querySelector('[data-slot="image-loading"]')).toBeNull()
   })
+
+  it('reads a public file without the session, apart from the same file read with it (Q115)', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:public')
+    URL.revokeObjectURL = vi.fn()
+    fetchFileContent.mockClear()
+    const fetched = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      new Response('x', { status: 200, headers: { 'Content-Type': 'image/png' } }))
+    render(<FileImage fileId="f9" variant="w320" alt="" publicFile data-testid="img" />)
+    expect(await screen.findByTestId('img')).toHaveAttribute('src', 'blob:public')
+    const asked = fetched.mock.calls.map(([input]) => String(input instanceof Request ? input.url : input))
+    expect(asked.some((url) => url.endsWith('/api/public/files/f9/w320'))).toBe(true)
+    expect(fetchFileContent).not.toHaveBeenCalled()
+    fetched.mockRestore()
+  })
 })

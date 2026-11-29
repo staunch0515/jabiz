@@ -64,6 +64,8 @@ class ShareLinkIT extends PlayItSupport {
                 "watchRequired", "videoDurationSec",
                 // Q60a-2: the sponsor's published page (public itself), none here.
                 "sponsorHandle",
+                // Q115: the cover, a public file (none here).
+                "cover",
                 // F-S11: asked from mainland China, whether its video cannot be played there (not asked here: false).
                 "regionBlocked");
             assertThat(row).containsEntry("publicationId", publicationId).containsEntry("name", "Shared")

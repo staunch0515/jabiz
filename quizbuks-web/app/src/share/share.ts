@@ -24,12 +24,15 @@ export interface SharedPublication {
   sponsorHandle?: string | null
   /** F-S11: asked from mainland China, it has a video that cannot be played there (and no exception). */
   regionBlocked?: boolean
+  /** Q115: the cover's public file, in the visitor's language where the card has one; null: no picture. */
+  cover?: string | null
 }
 
 /** The publication if it is live, else null (scheduled, paused, over, unknown: the page says it is not open). */
-export async function readSharedPublication(publicationId: string, mainlandChina = false):
+export async function readSharedPublication(publicationId: string, mainlandChina = false, language?: string):
   Promise<SharedPublication | null> {
-  const rows = await publicQuery<SharedPublication>(SHARE_TEMPLATE, { publicationId,
+  // Q115: the language picks the card's cover of that language, if any.
+  const rows = await publicQuery<SharedPublication>(SHARE_TEMPLATE, { publicationId, language,
     ...(mainlandChina ? { mainlandChina: 'true', at: minuteNow() } : {}) }, 1)
   return rows[0] ?? null
 }

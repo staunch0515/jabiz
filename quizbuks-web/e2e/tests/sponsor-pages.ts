@@ -22,7 +22,9 @@ export async function publishedPage(request: APIRequestContext, token: string, s
 }
 
 /** A live publication of a one-question quiz of the sponsor's. */
-export async function livePublication(request: APIRequestContext, sponsor: { token: string; balance: number }, name: string) {
+/** A live public publication of the sponsor's; `extra` adds to its save (Q115: its own `cover`). */
+export async function livePublication(request: APIRequestContext, sponsor: { token: string; balance: number }, name: string,
+  extra: Record<string, unknown> = {}) {
   const quiz = await run(request, sponsor.token, 'QB_QUIZ_SAVE', { title: `${name} quiz`, timeLimitSec: 300 })
   const quizId = quiz.quizId as string
   await run(request, sponsor.token, 'QB_QUESTION_SAVE', { quizId, stem: 'Which bread?', points: 1,
@@ -34,6 +36,7 @@ export async function livePublication(request: APIRequestContext, sponsor: { tok
     startAt: new Date(now - 60_000).toISOString(), endAt: new Date(now + 7 * 86_400_000).toISOString(),
     timeLimitSec: 300, passScore: 1, tiers: [{ fromScore: 0, toScore: 0, reward: 0 },
       { fromScore: 1, toScore: 1, reward: Math.floor(sponsor.balance / 4) }],
+    ...extra,
   })
   const publicationId = saved.publicationId as string
   const submitted = await run(request, sponsor.token, 'QB_PUBLICATION_SUBMIT', { publicationId })

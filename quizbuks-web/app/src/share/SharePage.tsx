@@ -4,7 +4,7 @@ import { quizProducts } from '../qb/products'
 import { countProductClick } from './counting'
 import { ProductCards } from '../qb/view/ProductCards'
 import { QBVIEW } from '../qb/view/messages'
-import { entryInfo } from '@jabiz/client'
+import { entryInfo, i18n } from '@jabiz/client'
 import { DescriptionList, EmailLinkForm, PageState } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -17,6 +17,7 @@ import { hrefOf, Link } from '../qb/router'
 import { InAppBrowserNotice } from '../install'
 import { readSharedPublication, sharePath } from './share'
 import { useMainlandChina } from '../qb/region'
+import { FileImage } from '../qb/FileImage'
 
 /**
  * A publication's share link before signing in (Q15; docs/quizbuks/plans/Q15-share-link.md): what the quiz is, from
@@ -29,8 +30,10 @@ export function SharePage({ publicationId }: { publicationId: string }) {
   const duration = useDuration()
   // F-S11: asked from mainland China, a quiz with a video that cannot be played there says so instead.
   const region = useMainlandChina()
-  const shared = useQuery({ queryKey: ['qb', 'share', publicationId, region.mainlandChina],
-    queryFn: () => readSharedPublication(publicationId, region.mainlandChina), enabled: !region.pending })
+  // Q115: the cover in the interface's language, where the card has one.
+  const language = i18n.language.slice(0, 2)
+  const shared = useQuery({ queryKey: ['qb', 'share', publicationId, region.mainlandChina, language],
+    queryFn: () => readSharedPublication(publicationId, region.mainlandChina, language), enabled: !region.pending })
   // Q60b: the products the sponsor shows with the quiz; quietly none when they cannot be read.
   const products = useQuery({ queryKey: ['qb', 'publication-products', publicationId],
     queryFn: () => readPublicationProducts(publicationId), enabled: !!shared.data, retry: false })
@@ -62,6 +65,13 @@ export function SharePage({ publicationId }: { publicationId: string }) {
     <article className="flex flex-col gap-6" aria-labelledby="share-title" data-testid="share">
       {/* Shared in WeChat or LINE, the link opens inside it: the way out to the phone's browser first (Q50). */}
       <InAppBrowserNotice />
+      {/* Q115: the cover, a public file while the quiz is live and public; none without one (C11). */}
+      {p.cover && (
+        <span className="bg-muted border-qb-outline relative block aspect-video w-full overflow-hidden rounded-[16px] border"
+          data-testid="share-cover">
+          <FileImage fileId={p.cover} variant="w640" alt="" publicFile className="absolute inset-0 size-full" />
+        </span>
+      )}
       <header className="flex flex-col gap-1">
         <h1 id="share-title" className="text-xl font-semibold">{p.name}</h1>
         {p.quizTitle !== p.name && <p className="text-muted-foreground text-sm">{p.quizTitle}</p>}
