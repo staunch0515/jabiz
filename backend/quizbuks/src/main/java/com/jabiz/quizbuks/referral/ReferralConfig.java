@@ -123,8 +123,8 @@ public class ReferralConfig {
     StaticDictionary qbReferrerRequirementDictionary() {
         return StaticDictionary.define(ReferralPolicy.REQUIREMENT_DICTIONARY, d -> d
             .item(ReferralPolicy.NONE, "en", "Nothing", "zh", "无要求", "ja", "条件なし")
-            .item(ReferralPolicy.ANSWERED, "en", "Answered this quiz", "zh", "答过这份答卷", "ja", "このクイズに回答済み")
-            .item(ReferralPolicy.PASSED, "en", "Passed this quiz", "zh", "这份答卷合格", "ja", "このクイズに合格"));
+            .item(ReferralPolicy.ANSWERED, "en", "Answered this quiz", "zh", "答过这个知识问答", "ja", "このクイズに回答済み")
+            .item(ReferralPolicy.PASSED, "en", "Passed this quiz", "zh", "这个知识问答合格", "ja", "このクイズに合格"));
     }
 
     @Bean

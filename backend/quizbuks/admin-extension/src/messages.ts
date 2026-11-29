@@ -492,7 +492,7 @@ export const messages = {
       maxSpend: '最多支出',
       maxWinners: '最多获奖人数',
       cover: '封面图片',
-      coverOfQuiz: '使用模版的封面',
+      coverOfQuiz: '使用知识问答的封面',
       coverIn: '封面（{{language}}）',
       tiers: '奖励档位',
       tierScores: '分数',
