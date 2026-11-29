@@ -387,6 +387,41 @@ describe('the feed', () => {
     ])
     expect(containsPattern('a\\b')).toBe('%a\\\\b%')
   })
+
+  it('offers the recent searches of this device and the Sponsors with quizzes now, before a search (Q114 C10)', async () => {
+    window.localStorage.removeItem('qb.search.recent')
+    server({ feed: [{ ...CARD, sponsorHandle: 'capitals' }, { ...CARD, publicationId: 'pub-2', sponsorHandle: 'capitals' },
+      { ...CARD, publicationId: 'pub-3', sponsorCompany: 'Rivers Ltd', sponsorHandle: 'rivers' },
+      { ...CARD, publicationId: 'pub-4', sponsorCompany: 'No Page', sponsorHandle: null }] })
+    window.history.replaceState(null, '', '/search')
+    render(<App />)
+    // Nothing searched yet on this device: no recent searches; the Sponsors with a page, with how many are open.
+    const sponsors = await screen.findAllByTestId('search-sponsor')
+    expect(screen.queryByTestId('search-recent')).toBeNull()
+    expect(sponsors).toHaveLength(2)
+    expect(sponsors[0]).toHaveTextContent('Capitals Inc')
+    expect(within(sponsors[0]).getByTestId('search-sponsor-open')).toHaveTextContent('2 quizzes open')
+    expect(sponsors[0]).toHaveAttribute('href', '/s/capitals')
+    expect(within(sponsors[1]).getByTestId('search-sponsor-open')).toHaveTextContent('1 quiz open')
+    // Two searches, the same words again moving up.
+    for (const words of ['capital', 'river', 'Capital']) {
+      await userEvent.clear(screen.getByTestId('feed-search'))
+      await userEvent.type(screen.getByTestId('feed-search'), words)
+      await userEvent.click(screen.getByTestId('feed-search-submit'))
+      await screen.findByTestId('feed-searched')
+      await userEvent.click(screen.getByTestId('feed-search-clear'))
+    }
+    const recent = await screen.findAllByTestId('search-recent-link')
+    expect(recent.map((link) => link.textContent)).toEqual(['Capital', 'river'])
+    expect(recent[1]).toHaveAttribute('href', '/search?q=river')
+    await expectAccessible()
+    // One removed, then all.
+    await userEvent.click(screen.getByRole('button', { name: 'Remove "river"' }))
+    expect(screen.getAllByTestId('search-recent-link').map((link) => link.textContent)).toEqual(['Capital'])
+    await userEvent.click(screen.getByTestId('search-recent-clear'))
+    expect(screen.queryByTestId('search-recent')).toBeNull()
+    expect(window.localStorage.getItem('qb.search.recent')).toBeNull()
+  })
 })
 
 describe('the ways a reward is paid (Q22)', () => {

@@ -21,7 +21,9 @@ const en = {
       more: { sponsor: 'Sponsor account', staff: 'Staff counter' } },
     aside: { label: 'More', prizesTitle: 'Prizes to collect', prizesNone: 'Nothing to collect', worth: 'Worth {{amount}}', by: 'by {{date}}',
       pass: 'Show pass', open: 'Open', more: 'See all', links: 'Help and terms' },
-    search: { title: 'Search', hint: 'Search quizzes by their name, their Sponsor or a word of their description.' },
+    search: { title: 'Search', hint: 'Search quizzes by their name, their Sponsor or a word of their description.',
+      recent: 'Recent searches', clearAll: 'Clear all', remove: 'Remove "{{q}}"', sponsors: 'Sponsors with quizzes now',
+      open_one: '{{count}} quiz open', open_other: '{{count}} quizzes open' },
     tabs: { answered: 'All', prizes: 'To collect', finished: 'Finished', unfinished: 'Not finished', rewards: 'Rewards', scan: 'Scan', pass: 'Show my pass', inbox: 'All', conversations: 'Conversations' },
   },
   prizes: {
@@ -88,7 +90,9 @@ const zh = {
       more: { sponsor: '发起方账号', staff: '店员柜台' } },
     aside: { label: '辅助栏', prizesTitle: '待领奖品', prizesNone: '没有待领的奖品', worth: '价值 {{amount}}', by: '{{date}}前', pass: '出示领奖码',
       open: '查看', more: '查看全部', links: '帮助与条款' },
-    search: { title: '搜索', hint: '按名称、发起方或说明中的词搜索知识问答。' },
+    search: { title: '搜索', hint: '按名称、发起方或说明中的词搜索知识问答。',
+      recent: '最近搜索', clearAll: '全部清除', remove: '删除“{{q}}”', sponsors: '正在举办知识问答的发起方',
+      open_one: '{{count}} 个知识问答进行中', open_other: '{{count}} 个知识问答进行中' },
     tabs: { answered: '全部', prizes: '待领奖', finished: '已完成', unfinished: '未完成', rewards: '奖励', scan: '扫码', pass: '出示领奖码', inbox: '全部', conversations: '对话' },
   },
   prizes: {
@@ -155,7 +159,9 @@ const ja = {
       more: { sponsor: '主催者アカウント', staff: 'スタッフカウンター' } },
     aside: { label: 'サブメニュー', prizesTitle: '受け取り待ちの景品', prizesNone: '受け取り待ちの景品はありません',
       worth: '{{amount}}相当', by: '{{date}}まで', pass: 'パスを表示', open: '開く', more: 'すべて見る', links: 'ヘルプと規約' },
-    search: { title: '検索', hint: 'クイズを名前、主催者、説明の言葉で検索します。' },
+    search: { title: '検索', hint: 'クイズを名前、主催者、説明の言葉で検索します。',
+      recent: '最近の検索', clearAll: 'すべて消去', remove: '「{{q}}」を削除', sponsors: '開催中の主催者',
+      open_one: '{{count}} 件のクイズを開催中', open_other: '{{count}} 件のクイズを開催中' },
     tabs: { answered: 'すべて', prizes: '受け取り待ち', finished: '完了', unfinished: '未完了', rewards: '報酬', scan: 'スキャン', pass: '引き換えパスを表示', inbox: 'すべて', conversations: '会話' },
   },
   prizes: {

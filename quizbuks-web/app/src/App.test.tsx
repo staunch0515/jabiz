@@ -706,6 +706,7 @@ describe('a signed-in Taker', () => {
 
   it('has no bottom menu or column on the welcome step, which signs out from its header', async () => {
     server({ profile: null })
+    window.localStorage.setItem('qb.search.recent', JSON.stringify(['tea']))
     window.history.replaceState(null, '', '/welcome')
     render(<App />)
     expect(await screen.findByTestId('profile-name')).toBeInTheDocument()
@@ -713,6 +714,8 @@ describe('a signed-in Taker', () => {
     expect(screen.queryByTestId('side-rail')).toBeNull()
     await userEvent.click(within(screen.getByRole('banner')).getByTestId('sign-out'))
     await waitFor(() => expect(window.location.pathname).toBe('/login'))
+    // Q114 C10: the searches made here are not left for the next person on the device.
+    expect(window.localStorage.getItem('qb.search.recent')).toBeNull()
   })
 
   it('signs out from the bottom of "Me", and picks the appearance in the app settings (F-F4)', async () => {
