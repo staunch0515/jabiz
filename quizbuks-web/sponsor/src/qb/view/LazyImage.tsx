@@ -16,15 +16,17 @@ export function isNear(box: DOMRect, width = window.innerWidth, height = window.
  * every card of the feed is a read with the session). Browsers without IntersectionObserver, and an image already
  * fetched, show it at once.
  */
-export function LazyImage({ fileId, variant, alt, className }: {
+export function LazyImage({ fileId, variant, alt, className, publicFile = false }: {
   fileId: string
   variant?: string
   alt: string
   className?: string
+  /** Q115: a public file, read without the session (`FileImage`). */
+  publicFile?: boolean
 }) {
   const ref = useRef<HTMLSpanElement>(null)
   // An image already here (the same cover shown a moment ago) shows at once, not first as an empty box.
-  const [near, setNear] = useState(() => typeof IntersectionObserver === 'undefined' || !!cachedImage(fileId, variant))
+  const [near, setNear] = useState(() => typeof IntersectionObserver === 'undefined' || !!cachedImage(fileId, variant, publicFile))
   useEffect(() => {
     if (near || !ref.current) return undefined
     // Already near the screen when it comes: shown at once, not left to the observer's first answer (on CI's headless
@@ -39,7 +41,7 @@ export function LazyImage({ fileId, variant, alt, className }: {
     observer.observe(ref.current)
     return () => observer.disconnect()
   }, [near])
-  if (near) return <FileImage fileId={fileId} variant={variant} alt={alt} className={className} />
+  if (near) return <FileImage fileId={fileId} variant={variant} alt={alt} className={className} publicFile={publicFile} />
   // `image-loading` (as FileImage's while it fetches): tests wait until no picture is still to come. Q114 M13: it
   // pulses, so a cover on its way reads as coming, not as an empty grey box (where motion is not turned down).
   return <span ref={ref} aria-hidden data-slot="image-loading" className={cn('bg-muted inline-block motion-safe:animate-pulse', className)} />

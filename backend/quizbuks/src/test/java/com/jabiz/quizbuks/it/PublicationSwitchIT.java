@@ -291,7 +291,7 @@ class PublicationSwitchIT extends PlayItSupport {
         switchTo(token, publicationId, first);
         String second = nextVersion(token, publicationId, "Q51 files quiz, revised", false, secondCover);
         switchTo(token, publicationId, second);
-        assertThat(card(publicationId)).containsEntry("cover", secondCover);
+        assertThat(card(publicationId)).containsEntry("cover", UUID.fromString(secondCover));
 
         run("QB_QUIZ_DELETE", token, body("quizId", quizId));
         List<Object> kept = latest("qb_version_file_version", "version_file_id", "quiz_id = '" + quizId

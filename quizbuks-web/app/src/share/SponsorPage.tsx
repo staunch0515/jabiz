@@ -77,8 +77,12 @@ export function SponsorPage({ handle, signedIn = false }: { handle: string; sign
   const { path, search } = useLocation()
   // F-S11: from mainland China, without what has a video that cannot be played there.
   const region = useMainlandChina()
-  const publications = useQuery({ queryKey: ['qb', 'sponsor-page-publications', handle, region.mainlandChina],
-    queryFn: () => readPagePublications(handle, region.mainlandChina), enabled: !!page.data && !region.pending })
+  // Q115: the covers in the language the page is read in.
+  const coverLanguage = languages[0]
+  const publications = useQuery({
+    queryKey: ['qb', 'sponsor-page-publications', handle, region.mainlandChina, coverLanguage],
+    queryFn: () => readPagePublications(handle, region.mainlandChina, coverLanguage),
+    enabled: !!page.data && !region.pending, placeholderData: keepPreviousData })
   // Q60c: a view of a page that exists (published), once per page shown; the server counts a visitor once a day.
   const shown = page.data ? page.data.handle : null
   useEffect(() => {
@@ -201,7 +205,8 @@ export function SponsorPage({ handle, signedIn = false }: { handle: string; sign
                               {publication.cover && (
                                 <span className="bg-muted border-qb-outline relative aspect-video w-16 shrink-0 self-start overflow-hidden rounded-[8px] border"
                                   data-testid="sponsor-page-publication-cover">
-                                  <LazyImage fileId={publication.cover} variant="w320" alt="" className="absolute inset-0 size-full" />
+                                  <LazyImage fileId={publication.cover} variant="w320" alt="" publicFile
+                                    className="absolute inset-0 size-full" />
                                 </span>
                               )}
                             </span>

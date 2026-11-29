@@ -415,13 +415,14 @@ public final class QbPublications {
         // Q113b-1: the beginning of its version's introduction as plain text (IntroLeads), for the home's post; in the
         // other languages offered it is in translations. Follows a version switch, like the title.
         eb.field("introLead", f -> f.physicalColumn("intro_lead").asText(IntroLeads.LENGTH));
-        // The cover's file key as text: the version's files (or, for the publication's own cover, Q64, the publication)
-        // keep the file, the card only names it. The publication's own cover when it has one, else the version's.
-        eb.field("cover", f -> f.physicalColumn("cover").asText(36));
-        // Q98b: the cover of each language where it is not cover (PublicationCovers.card), likewise as text.
-        eb.field("coverJa", f -> f.physicalColumn("cover_ja").asText(36));
-        eb.field("coverZh", f -> f.physicalColumn("cover_zh").asText(36));
-        eb.field("coverEn", f -> f.physicalColumn("cover_en").asText(36));
+        // The cover: the publication's own when it has one (Q64), else the version's. Q115: a file field (it was the
+        // file's key as text), so that the public card's whitelist makes the cover of a live public publication readable
+        // anonymously (platform D17); the version's files and the publication keep the file as before.
+        eb.field("cover", f -> f.physicalColumn("cover").kind(FileKind.of(QbContent.IMAGE_POLICY)));
+        // Q98b: the cover of each language where it is not cover (PublicationCovers.card), likewise a file field.
+        eb.field("coverJa", f -> f.physicalColumn("cover_ja").kind(FileKind.of(QbContent.IMAGE_POLICY)));
+        eb.field("coverZh", f -> f.physicalColumn("cover_zh").kind(FileKind.of(QbContent.IMAGE_POLICY)));
+        eb.field("coverEn", f -> f.physicalColumn("cover_en").kind(FileKind.of(QbContent.IMAGE_POLICY)));
         // Q19: the player of the version's video to watch (VideoEmbeds), shown on the App's home.
         // F-S15: a video file or another page plays at its own address, as long as a material's link (V86).
         eb.field("video", f -> f.physicalColumn("video").asText(ContentLimits.URL_LENGTH));

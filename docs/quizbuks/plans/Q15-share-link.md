@@ -16,7 +16,7 @@
 |---|---|
 | 入口 | App 入口开启 `email-link`（`QB_APP_EMAIL_LINK`，缺省 `true`）。新地址开户还要入口开放注册（`QB_APP_SELF_REGISTRATION`）；关掉注册时只有已有账号能收到链接 |
 | 公开视图 | `urn:jabiz:dataset:public:QbPublicationCard`：固定范围 `status = LIVE`，白名单 `publicationId`、`sponsorId`（只用于关联商家，模板不返回）、`name`、`quizTitle`、`kind`、`startAt`、`endAt`、`timeLimitSec`、`questionCount`、`fullScore`、`passScore`、`maxReward`。`urn:jabiz:dataset:public:QbSponsor`：固定范围已批准，白名单 `userId`（同上）、`company` |
-| 公开模板 `qb.public.publication` | 参数只有发布；只在它是 `LIVE` 时返回一行（服务器的状态，每分钟的任务结束它；不用访问者的时钟）：上述字段与商家公司名。地区、预算、奖励档、商家的人名与编号都不在其中。封面不显示：卡片上的封面只是文件键（文本），不是文件字段，公开时不能推导出文件 |
+| 公开模板 `qb.public.publication` | 参数只有发布；只在它是 `LIVE` 时返回一行（服务器的状态，每分钟的任务结束它；不用访问者的时钟）：上述字段与商家公司名。地区、预算、奖励档、商家的人名与编号都不在其中。封面（Q115，需求方 2026-11-29 同意）：卡片的 `cover`、`coverJa`、`coverZh`、`coverEn` 是文件字段（V137 由文本改为 `uuid`）并在白名单中，正在进行的公开发布的封面因此可匿名经 `/api/public/files/{id}[/{变体}]` 读取（平台 D17：公开与否由公开行的白名单文件字段推导）；可选参数 `language`（访问者的界面语言）选该语言的封面，否则卡片的 `cover`，同 `qb.app.feed` |
 | App `/p/<id>`（未登录） | `SharePage`：概要（题数、时限、最高奖励、截止时间、商家），`EmailLinkForm`（`to = /p/<id>`，入口关掉邮件链接时不显示，只能用密码），"改用密码登录"（`/login?next=/p/<id>`，页头的"登录"同样带 `next`）。不开放时说明"目前未开放" |
 | 邮件链接页 | `/auth/email-link`（平台的 `MailLinkPage`），点击后登录并回到 `/p/<id>`；第二因素照常 |
 | 首次进入 | 没有国家的答题人从 `/p/<id>` 进入时先到 `/welcome` 的简短一步：只有国家（与条款）；名字取注册名（是地址本身时不取：邮件链接开的账号的登录名就是地址，名字会给商家看到）、否则邮箱 @ 之前的部分，货币取国家的，之后可在账户中修改；保存后回到 `/p/<id>`（本标签页的 `sessionStorage` 记住目标） |

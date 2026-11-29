@@ -96,8 +96,9 @@ class PublicationCoverIT extends PlayItSupport {
         String plain = live(token, versionId, "Q64 quiz cover", null);
         assertThat(row(own)).containsEntry("cover", UUID.fromString(ownCover));
         assertThat(row(plain)).containsEntry("cover", null);
-        assertThat(card(own)).containsEntry("cover", ownCover);
-        assertThat(card(plain)).containsEntry("cover", quizCover);
+        // Q115: the card's covers are file fields (uuid).
+        assertThat(card(own)).containsEntry("cover", UUID.fromString(ownCover));
+        assertThat(card(plain)).containsEntry("cover", UUID.fromString(quizCover));
 
         String taker = taker(newTaker("t-q64-cover", "JP"));
         assertThat(inFeed(taker, own)).isEqualTo(ownCover);
@@ -158,7 +159,7 @@ class PublicationCoverIT extends PlayItSupport {
         assertThat(codes(refused("QB_PUBLICATION_SAVE", token, change, 422)))
             .containsExactly(PublishingCodes.NOT_DRAFT);
         decide(requestId, "APPROVE", null);
-        assertThat(card(publicationId)).containsEntry("cover", ownCover);
+        assertThat(card(publicationId)).containsEntry("cover", UUID.fromString(ownCover));
         assertThat(codes(refused("QB_PUBLICATION_SAVE", token, change, 422)))
             .containsExactly(PublishingCodes.NOT_DRAFT);
         // A copy keeps the cover, as a draft of its own.
@@ -188,9 +189,9 @@ class PublicationCoverIT extends PlayItSupport {
             run(PublicationVersions.SWITCH, token, body("publicationId", publicationId, "versionId", second));
         }
         assertThat(card(own)).containsEntry("version_id", UUID.fromString(second))
-            .containsEntry("quiz_title", "Q64 switch quiz, revised").containsEntry("cover", ownCover);
+            .containsEntry("quiz_title", "Q64 switch quiz, revised").containsEntry("cover", UUID.fromString(ownCover));
         assertThat(card(plain)).containsEntry("version_id", UUID.fromString(second))
-            .containsEntry("cover", secondCover);
+            .containsEntry("cover", UUID.fromString(secondCover));
         assertNothingUpdated();
     }
 

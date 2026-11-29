@@ -17,6 +17,7 @@ params:
   publicationId: { like: QbPublicationCard.publicationId, required: true, description: The publication }
   mainlandChina: { kind: { type: bool }, description: "F-S11: whether the visitor's address is in mainland China, as GET /api/client/region said" }
   at: { kind: { type: temporal, role: EVENT_TIME }, description: "F-S11: the visitor's now (rounded to the minute), for the exceptions' last day" }
+  language: { kind: { type: text, maxLength: 2 }, description: "Q115: the visitor's interface language (ja, zh, en): the cover of that language when the card has one, else its own" }
 results:
   publicationId:  { from: QbPublicationCard.publicationId }
   name:           { from: QbPublicationCard.name }
@@ -38,6 +39,7 @@ results:
   videoDurationSec: { from: QbPublicationCard.videoDurationSec }
   sponsorCompany: { from: QbSponsor.company }
   sponsorHandle:  { from: QbSponsorPage.handle }
+  cover:          { from: QbPublicationCard.cover }
   regionBlocked:  { kind: { type: bool } }
 list:
   key: [publicationId]
@@ -60,6 +62,10 @@ SELECT
     c.{{QbPublicationCard.passScore}}     AS passScore,
     c.{{QbPublicationCard.maxReward}}     AS maxReward,
     c.{{QbPublicationCard.rewardMethod}}  AS rewardMethod,
+    -- Q115: the cover of the visitor's language, else the card's (as qb.app.feed picks it for the language shown).
+    coalesce(CASE CAST(:language AS text) WHEN 'ja' THEN c.{{QbPublicationCard.coverJa}}
+                 WHEN 'zh' THEN c.{{QbPublicationCard.coverZh}} WHEN 'en' THEN c.{{QbPublicationCard.coverEn}} END,
+             c.{{QbPublicationCard.cover}}) AS cover,
     c.{{QbPublicationCard.redeemDescription}} AS redeemDescription,
     c.{{QbPublicationCard.digitalDelivery}} AS digitalDelivery,
     c.{{QbPublicationCard.digitalDescription}} AS digitalDescription,

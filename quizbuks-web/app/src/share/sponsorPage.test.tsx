@@ -54,6 +54,10 @@ function server(options: { page?: Record<string, unknown> | null; live?: Record<
         return json(200, { items: [options.shared], offset: 0, limit: 1 })
       case '/api/auth/me':
         return json(401, {})
+      case '/api/public/files/cover-1/w320':
+      case '/api/public/files/cover-1/w640':
+        // Q115: a live public quiz's cover, read without the session.
+        return new Response('img', { status: 200, headers: { 'Content-Type': 'image/png' } })
       default:
         return json(404, {})
     }
@@ -65,6 +69,9 @@ beforeAll(() => configureClient({ entry: 'app' }))
 beforeEach(() => {
   session.clear()
   configureClient({ entry: 'app' })
+  // jsdom has no object URLs: the images of the covers (FileImage) show through one.
+  URL.createObjectURL = vi.fn(() => 'blob:cover')
+  URL.revokeObjectURL = vi.fn()
 })
 afterEach(() => {
   vi.restoreAllMocks()
@@ -104,11 +111,19 @@ describe("a Sponsor's page (Q60a)", () => {
   })
 
   it('shows a quiz\'s cover at the right of its row where the page has one (2026-11-29)', async () => {
-    server({ live: [{ ...LIVE, cover: 'cover-1' }] })
+    const { asked } = server({ live: [{ ...LIVE, cover: 'cover-1' }] })
     window.history.replaceState(null, '', '/s/acme-bakery?tab=quizzes')
     render(<App />)
     const quiz = await screen.findByTestId('sponsor-page-publication')
-    expect(within(quiz).getByTestId('sponsor-page-publication-cover')).toHaveClass('aspect-video', 'w-16')
+    const cover = within(quiz).getByTestId('sponsor-page-publication-cover')
+    expect(cover).toHaveClass('aspect-video', 'w-16', 'rounded-[8px]')
+    // Q115: the public file, without the session, signed in or not; the covers asked in the page's language.
+    await waitFor(() => expect(cover.querySelector('img')).not.toBeNull())
+    expect(asked).toContain('/api/public/files/cover-1/w320')
+    expect(asked.some((a) => a.startsWith('/api/public/queries/qb.public.sponsor-page-publications?')
+      && a.includes('p.language=en'))).toBe(true)
+    expect(asked.some((a) => a.startsWith('/api/files/'))).toBe(false)
+    await expectAccessible()
   })
 
   it('shows the page and its live quizzes to anybody, each leading to its own page', async () => {
@@ -230,6 +245,27 @@ describe("a Sponsor's page (Q60a)", () => {
     window.history.replaceState(null, '', '/p/pub1')
     render(<App />)
     expect(await screen.findByTestId('share-sponsor-page')).toHaveAttribute('href', '/s/acme-bakery')
+  })
+
+  it("shows a share link's cover as a public file, and no picture without one (Q115)", async () => {
+    const shared = { publicationId: 'pub1', name: 'Bread quiz', quizTitle: 'Bread', kind: 'QUIZ',
+      startAt: '2026-01-01T00:00:00Z', endAt: '2099-01-01T00:00:00Z', timeLimitSec: 300, questionCount: 5,
+      fullScore: 5, passScore: 3, maxReward: '500', sponsorCompany: 'Acme', sponsorHandle: 'acme-bakery' }
+    const { asked } = server({ shared: { ...shared, cover: 'cover-1' } })
+    window.history.replaceState(null, '', '/p/pub1')
+    render(<App />)
+    const cover = await screen.findByTestId('share-cover')
+    await waitFor(() => expect(cover.querySelector('img')).not.toBeNull())
+    expect(asked).toContain('/api/public/files/cover-1/w640')
+    expect(asked.some((a) => a.startsWith('/api/public/queries/qb.public.publication?') && a.includes('p.language=en')))
+      .toBe(true)
+    await expectAccessible()
+    cleanup()
+    vi.restoreAllMocks()
+    server({ shared })
+    render(<App />)
+    expect(await screen.findByTestId('share-sponsor-page')).toBeInTheDocument()
+    expect(screen.queryByTestId('share-cover')).toBeNull()
   })
 
   it('shows the listed products with their price in its currency and a link to the shop (Q60b)', async () => {
