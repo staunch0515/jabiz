@@ -168,8 +168,10 @@ export function FeedCardView({ card, href, videoHref, playing = false, note, vid
         <div className={cn('text-muted-foreground flex h-5 min-w-0 items-center gap-1 text-[15px] leading-5 whitespace-nowrap',
           menu && 'pr-7')} data-testid="feed-card-head">
           {sponsor && (sponsorPage
+            // A target of 24 px (WCAG 2.5.8): 4 px more above the line, into the post's own padding, none below (the
+            // text's target begins there), so the line stays where it is.
             ? <Link to={sponsorPage} data-testid="feed-card-sponsor"
-              className="text-foreground min-w-0 truncate font-bold underline-offset-2 hover:underline">{sponsor}</Link>
+              className="text-foreground -mt-1 min-w-0 truncate pt-1 font-bold underline-offset-2 hover:underline">{sponsor}</Link>
             : <span className="text-foreground min-w-0 truncate font-bold" data-testid="feed-card-sponsor">{sponsor}</span>)}
           {at && card.startAt && (
             <>

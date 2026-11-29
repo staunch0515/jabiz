@@ -1075,6 +1075,8 @@ describe('a card\'s progress and its Sponsor (Q64, Q66)', () => {
     expect(within(cards[3]).getByTestId('feed-card-link')).toHaveAttribute('href', '/p/pub-4')
     // The sponsor of a published page links to it, by name and by picture; another's are not links.
     expect(within(cards[0]).getByTestId('feed-card-sponsor')).toHaveAttribute('href', '/s/capitals')
+    // A target of 24 px: 4 px more above its line of 20 (WCAG 2.5.8; axe's target-size on the home).
+    expect(within(cards[0]).getByTestId('feed-card-sponsor')).toHaveClass('pt-1', '-mt-1')
     expect(within(cards[0]).getByTestId('feed-card-avatar')).toHaveAttribute('href', '/s/capitals')
     expect(within(cards[0]).getByTestId('feed-card-avatar')).toHaveAccessibleName("Capitals Inc's page")
     expect(within(cards[1]).getByTestId('feed-card-sponsor').tagName).toBe('SPAN')
