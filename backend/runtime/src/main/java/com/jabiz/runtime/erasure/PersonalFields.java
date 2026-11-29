@@ -80,6 +80,14 @@ public class PersonalFields {
         return declared.getOrDefault(entity, Set.of());
     }
 
+    /** Every field of the entity whose values clients may not keep: declared, sensitive or masked. */
+    public Set<String> named(String entity) {
+        Set<String> names = new LinkedHashSet<>(declared(entity));
+        entities.find(entity).ifPresent(def -> def.fields.values().stream().filter(PersonalFields::secret)
+            .forEach(field -> names.add(field.name())));
+        return names;
+    }
+
     private static boolean secret(FieldDefinition field) {
         return field.sensitive() || field.isMasked();
     }

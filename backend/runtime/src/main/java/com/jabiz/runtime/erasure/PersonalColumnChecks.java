@@ -16,7 +16,8 @@ import java.util.Locale;
  * <ul>
  *   <li>{@code personal: none} on a template with a column taken {@code from} a personal, sensitive or masked field
  *       is an error: the column is personal all the same, and the header says otherwise;</li>
- *   <li>a column that is not personal but has the name of a personal field of one of the template's entities is
+ *   <li>a column that is not personal but has the name of a personal, sensitive or masked field of one of the
+ *       template's entities is
  *       warned about: it may well carry that field's values without saying {@code from}.</li>
  * </ul>
  */
@@ -46,7 +47,7 @@ public class PersonalColumnChecks implements PlatformCheck {
                     continue;
                 }
                 for (String entity : query.participatingEntities()) {
-                    java.util.Optional<String> field = personal.declared(entity).stream()
+                    java.util.Optional<String> field = personal.named(entity).stream()
                         .filter(name -> name.toLowerCase(Locale.ROOT).equals(column.name().toLowerCase(Locale.ROOT)))
                         .findFirst();
                     if (field.isPresent()) {

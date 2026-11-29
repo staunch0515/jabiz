@@ -65,6 +65,9 @@ public class ProcessChecks implements PlatformCheck {
     private static final Set<String> PLATFORM_ALTERNATIVES = Set.of(
         com.jabiz.runtime.approval.ApprovalProcesses.DECIDE);
 
+    /** Names whose message keys would mix with the shared names of inputs (decision D85). */
+    private static final Set<String> RESERVED_NAMES = Set.of("input", "hint");
+
     @Override
     public List<CheckProblem> check() {
         List<CheckProblem> problems = new ArrayList<>();
@@ -93,6 +96,10 @@ public class ProcessChecks implements PlatformCheck {
                 problems.add(CheckProblem.error(CATEGORY, process, "is " + definition.access()
                     + " (decision D41) and cannot act on " + definition.actsOn().entity()
                     + ": it is never offered as an action; remove actsOn"));
+            }
+            if (RESERVED_NAMES.contains(definition.name())) {
+                problems.add(CheckProblem.error(CATEGORY, process, "is named " + definition.name()
+                    + ", which the message keys process.input.<name> and process.hint.<name> use (decision D85)"));
             }
             if (definition.listed()) {
                 // Clients build the process form from this schema; what it cannot describe is entered as raw JSON.

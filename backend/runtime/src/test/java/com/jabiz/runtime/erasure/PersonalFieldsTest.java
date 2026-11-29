@@ -67,11 +67,11 @@ class PersonalFieldsTest {
     void columnsAreDeclaredOrComeFromAPersonalField() {
         AdvancedQueryDefinition query = query(new PersonalColumns(List.of("Label")));
         assertThat(query.resultFields()).extracting(column -> personal.personal(query, column))
-            .containsExactly(true, true, false, false);
+            .containsExactly(true, true, false, false, false);
         assertThat(personal.personal(query)).isTrue();
         AdvancedQueryDefinition plain = query(null);
         assertThat(plain.resultFields()).extracting(column -> personal.personal(plain, column))
-            .containsExactly(true, false, false, false);
+            .containsExactly(true, false, false, false, false);
     }
 
     @Test
@@ -86,6 +86,9 @@ class PersonalFieldsTest {
                     + " personal"),
                 org.assertj.core.groups.Tuple.tuple(CheckProblem.Severity.WARNING, "column NickName has the name of"
                     + " a personal field of Member but is not personal: take it from Member.nickname or list it"
+                    + " under personal (decision D85)"),
+                org.assertj.core.groups.Tuple.tuple(CheckProblem.Severity.WARNING, "column taxnumber has the name of"
+                    + " a personal field of Member but is not personal: take it from Member.taxNumber or list it"
                     + " under personal (decision D85)"));
     }
 
@@ -96,6 +99,7 @@ class PersonalFieldsTest {
             .returns(ProjectedField.from("name", new SemanticKind.Text(50, false), "Member", "nickname"))
             .returns("label", new SemanticKind.Text(50, false))
             .returns("NickName", new SemanticKind.Text(50, false))
+            .returns("taxnumber", new SemanticKind.Text(20, false))
             .returns(ProjectedField.from("level", new SemanticKind.Text(10, false), "Member", "level"))
             .personal(declared));
     }

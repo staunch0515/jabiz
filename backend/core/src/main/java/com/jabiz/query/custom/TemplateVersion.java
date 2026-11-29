@@ -41,8 +41,12 @@ public final class TemplateVersion {
             .append("public=").append(query.publicAccess()).append('\n')
             .append("cacheSeconds=").append(query.cacheSeconds()).append('\n')
             .append("timeSlice=").append(query.timeSlice()).append('\n')
-            .append("report=").append(query.report()).append('\n')
-            .append("sql=").append(query.sqlTemplate());
+            .append("report=").append(query.report()).append('\n');
+        if (query.personal() != null) {
+            // Only when declared (decision D85), so that the versions of templates without it stay as they were.
+            text.append("personal=").append(query.personal().columns()).append('\n');
+        }
+        text.append("sql=").append(query.sqlTemplate());
         return text.toString();
     }
 

@@ -112,6 +112,13 @@ class ProcessChecksTest {
         });
         ProcessDefinition<Posting, Out, ProcessContext> internal = posting.asInternal();
         assertThat(labelProblems(internal)).isEmpty();
+        ProcessDefinition<String, Out, ProcessContext> reserved = process("input", 1, pb -> pb
+            .permissions("input.run").step("Mark", MarkStep.class, NoMetadata.INSTANCE));
+        assertThat(checkAll(false, reserved).stream()
+            .filter(problem -> problem.severity() == CheckProblem.Severity.ERROR)).singleElement().satisfies(problem -> {
+            assertThat(problem.severity()).isEqualTo(CheckProblem.Severity.ERROR);
+            assertThat(problem.message()).contains("process.input.<name>");
+        });
     }
 
     @Test

@@ -161,7 +161,8 @@ LIMIT :__limit OFFSET :__offset
    | `Map`（JSON） | `jsonb` `json` | 同左 |
 
 5. 个人信息（D85，`PersonalColumnChecks`）：`personal:` 列出的都是结果列且不重复；写了 `none` 而有列取自个人字段（02 §8 的 `personal`）为错误；
-   与所列实体的个人字段同名、却不是个人信息的列为警告（可能是没有写 `from` 的同一个值）。
+   与所列实体的个人、敏感或遮蔽字段同名、却不是个人信息的列为警告（可能是没有写 `from` 的同一个值）。
+   Java 声明的模板写了 `personal` 时它计入版本（2.3 的规范描述；没写的模板版本不变）。
 6. 所有问题汇总后一次性报告，格式为 07 §2 的 `类别 | 定位 | 描述`，定位为 `文件路径:行号`（行号可得时；头部问题只有文件，
    数据库报错按其位置换算回模板行号）。例如 `SQL_TEMPLATE | queries/logistics/tokyo_port_audit.sql:32 | unknown field WaybillTracking.freigtCharge`。
 
