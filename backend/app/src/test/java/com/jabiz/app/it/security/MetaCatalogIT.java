@@ -131,4 +131,72 @@ class MetaCatalogIT extends SecurityItSupport {
             .containsEntry("CARRIER_CODE_FORMAT", "承运商代码须为 2～10 位大写字母或数字。")
             .containsKeys("REQUIRED", "TOO_LONG", "NOT_IN_DICTIONARY", "CREDIT_LIMIT_RANGE");
     }
+
+    /** Decision D85: the process, its description and its inputs are named in the language of the request. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void processesAndTheirInputsAreNamedInTheLanguageOfTheRequest() {
+        Map<String, Object> zh = only(client.get().uri("/api/meta/processes")
+            .header(HttpHeaders.AUTHORIZATION, bearer("commerce.order.place")).header("Accept-Language", "zh")
+            .exchange().expectStatus().isOk().expectBody(LIST).returnResult().getResponseBody(), "ORDER_PLACE");
+        assertThat(zh).containsEntry("label", "下单").containsEntry("description", "下销售订单并预留库存。");
+        Map<String, Object> properties = (Map<String, Object>) ((Map<String, Object>) zh.get("input"))
+            .get("properties");
+        assertThat((Map<String, Object>) properties.get("orderNo")).containsEntry("title", "订单号");
+        Map<String, Object> lines = (Map<String, Object>) properties.get("lines");
+        assertThat(lines).containsEntry("title", "明细").containsEntry("type", "array");
+        assertThat((Map<String, Object>) ((Map<String, Object>) ((Map<String, Object>) lines.get("items"))
+            .get("properties")).get("sku")).containsEntry("title", "商品代码");
+
+        Map<String, Object> ja = only(client.get().uri("/api/meta/processes")
+            .header(HttpHeaders.AUTHORIZATION, bearer("commerce.order.place")).header("Accept-Language", "ja")
+            .exchange().expectStatus().isOk().expectBody(LIST).returnResult().getResponseBody(), "ORDER_PLACE");
+        assertThat((Map<String, Object>) ((Map<String, Object>) ((Map<String, Object>) ja.get("input"))
+            .get("properties")).get("orderNo")).containsEntry("title", "注文番号");
+    }
+
+    private static Map<String, Object> only(List<Map<String, Object>> processes, String name) {
+        return byName(processes, name).orElseThrow();
+    }
+
+    /**
+     * Decision D85: whether clients may keep a value. Personal fields of the platform and of the application's erasers
+     * are personal, so are sensitive and masked ones; template columns taken from them are personal too.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void personalFieldsAndColumnsAreMarked() {
+        Map<String, Object> customer = client.get().uri("/api/meta/entities/Customer")
+            .header(HttpHeaders.AUTHORIZATION, bearer()).exchange().expectStatus().isOk().expectBody(MAP)
+            .returnResult().getResponseBody();
+        assertThat(personalFields(customer)).contains("customerName").doesNotContain("customerCode");
+
+        Map<String, Object> user = client.get().uri("/api/meta/entities/SecUser")
+            .header(HttpHeaders.AUTHORIZATION, bearer()).exchange().expectStatus().isOk().expectBody(MAP)
+            .returnResult().getResponseBody();
+        assertThat(personalFields(user)).contains("userName", "displayName", "email", "passwordHash")
+            .doesNotContain("userId", "enabled");
+
+        List<Map<String, Object>> queries = get("/api/meta/queries", bearer("security.access-review.read"))
+            .expectStatus().isOk().expectBody(LIST).returnResult().getResponseBody();
+        Map<String, Object> review = queries.stream()
+            .filter(q -> "jabiz.security.access_review".equals(q.get("id"))).findFirst().orElseThrow();
+        assertThat(review).containsEntry("personal", true);
+        Map<String, Boolean> columns = new java.util.HashMap<>();
+        ((List<Map<String, Object>>) review.get("results"))
+            .forEach(column -> columns.put((String) column.get("name"), (Boolean) column.get("personal")));
+        assertThat(columns).containsEntry("userName", true).containsEntry("displayName", true)
+            .containsEntry("roleCode", false).containsEntry("permission", false);
+
+        List<Map<String, Object>> orders = get("/api/meta/queries", bearer("commerce.order.read"))
+            .expectStatus().isOk().expectBody(LIST).returnResult().getResponseBody();
+        assertThat(orders.stream().filter(q -> "commerce.order_summary".equals(q.get("id"))).findFirst()
+            .orElseThrow()).containsEntry("personal", false);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Object> personalFields(Map<String, Object> entity) {
+        return ((List<Map<String, Object>>) entity.get("fields")).stream()
+            .filter(field -> Boolean.TRUE.equals(field.get("personal"))).map(field -> field.get("name")).toList();
+    }
 }

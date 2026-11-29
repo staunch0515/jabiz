@@ -1,5 +1,6 @@
 package com.jabiz.runtime.process;
 
+import com.jabiz.i18n.MessageCatalog;
 import com.jabiz.process.BlockingStep;
 import com.jabiz.process.ComputeStep;
 import com.jabiz.process.ProcessAccess;
@@ -20,6 +21,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -36,7 +38,9 @@ import java.util.Set;
  *   <li>every process declares permissions (a warning in the {@code dev} profile);</li>
  *   <li>a process not listed in the catalog ({@code internal()}, {@code entryOnly()}, {@code subProcessOnly()})
  *       declares no {@code actsOn}: it cannot be offered as an action (decision D41);</li>
- *   <li>the input form schema of every listed process describes all its input (a warning otherwise).</li>
+ *   <li>the input form schema of every listed process describes all its input (a warning otherwise);</li>
+ *   <li>every listed process has its name, its description and the names of its inputs in every language (a
+ *       warning otherwise, decision D85).</li>
  * </ul>
  */
 @Component
@@ -46,11 +50,14 @@ public class ProcessChecks implements PlatformCheck {
 
     private final ProcessRegistry registry;
     private final ApplicationContext beans;
+    private final MessageCatalog messages;
     private final boolean development;
 
-    public ProcessChecks(ProcessRegistry registry, ApplicationContext beans, Environment environment) {
+    public ProcessChecks(ProcessRegistry registry, ApplicationContext beans, MessageCatalog messages,
+        Environment environment) {
         this.registry = registry;
         this.beans = beans;
+        this.messages = messages;
         this.development = environment.acceptsProfiles(Profiles.of("dev"));
     }
 
@@ -89,15 +96,54 @@ public class ProcessChecks implements PlatformCheck {
             }
             if (definition.listed()) {
                 // Clients build the process form from this schema; what it cannot describe is entered as raw JSON.
-                for (String unsupported : ProcessInputSchemas.of(definition.inputType()).problems()) {
+                ProcessInputSchemas.Result schema = ProcessInputSchemas.of(definition.inputType());
+                for (String unsupported : schema.problems()) {
                     problems.add(CheckProblem.warning(CATEGORY, process,
                         "input form cannot describe " + unsupported + " (entered as raw JSON)"));
                 }
+                labels(definition, schema.schema(), process).ifPresent(problems::add);
             }
         }
         findCycle(calls).ifPresent(cycle -> problems.add(CheckProblem.error(CATEGORY, cycle.getFirst(),
             "call cycle: " + String.join(" -> ", cycle))));
         return problems;
+    }
+
+    /**
+     * Decision D85: a listed process is named and described, and so is each of its inputs, in every language;
+     * otherwise forms show input codes and the definition's English text. A warning for now.
+     */
+    private Optional<CheckProblem> labels(ProcessDefinition<?, ?, ?> definition, Map<String, Object> schema,
+        String process) {
+        String name = definition.name();
+        // In the order of the form: the process, its description, its inputs.
+        Map<String, java.util.function.Function<Locale, Optional<String>>> texts = new LinkedHashMap<>();
+        texts.put("process." + name, locale -> messages.find("process." + name, locale));
+        texts.put(ProcessInputLabels.descriptionKey(name),
+            locale -> messages.find(ProcessInputLabels.descriptionKey(name), locale));
+        for (String path : ProcessInputLabels.paths(schema)) {
+            texts.put(ProcessInputLabels.labelKey(name, path),
+                locale -> ProcessInputLabels.label(name, path, messages, locale));
+        }
+        Map<String, List<String>> missing = new LinkedHashMap<>();
+        texts.forEach((key, text) -> {
+            List<String> languages = messages.supportedLocales().stream()
+                .filter(locale -> text.apply(locale).isEmpty()).map(Locale::getLanguage).toList();
+            if (!languages.isEmpty()) {
+                missing.put(key, languages);
+            }
+        });
+        if (missing.isEmpty()) {
+            return Optional.empty();
+        }
+        int languages = messages.supportedLocales().size();
+        List<String> listed = missing.entrySet().stream()
+            .map(entry -> entry.getValue().size() == languages ? entry.getKey()
+                : entry.getKey() + " [" + String.join(", ", entry.getValue()) + "]")
+            .toList();
+        return Optional.of(CheckProblem.warning(CATEGORY, process, "has no text for " + String.join(", ", listed)
+            + " (decision D85: forms show codes and the definition's text instead; an input may be named by the"
+            + " shared process.input.<name>)"));
     }
 
     private void checkStep(ProcessDefinition<?, ?, ?> definition, StepDefinition<?, ?> step,

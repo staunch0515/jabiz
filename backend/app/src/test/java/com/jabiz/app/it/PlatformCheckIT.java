@@ -48,7 +48,12 @@ class PlatformCheckIT {
         // The customer portal's role (ROADMAP phase 16b-2) is data, which a fresh database does not have. (The tests'
         // configuration turns the portal's registration off, whose other warning, mail being off, is not raised.) The
         // body-signed provider demo-shop (decision D57) only shows receiving: nothing of the sample consumes its events.
-        assertThat(outcome.lines().stream().filter(line -> line.startsWith("WARNING")).toList()).containsExactly(
+        // The tests' own fixture processes (IT_...) have no texts (decision D85); the platform's and the demo's do.
+        java.util.function.Predicate<String> fixtureText = line -> line.startsWith("WARNING PROCESS | IT_")
+            && line.contains("(decision D85");
+        long fixtures = outcome.lines().stream().filter(fixtureText).count();
+        assertThat(outcome.lines().stream().filter(line -> line.startsWith("WARNING")).filter(fixtureText.negate())
+            .toList()).containsExactly(
             "WARNING INBOUND | jabiz.inbound-webhooks.providers.demo-shop.event-types | orders/paid is accepted and "
                 + "stored but no subscription consumes jabiz.inbound.demo-shop.orders.paid",
             "WARNING INBOUND | jabiz.inbound-webhooks.providers.demo-shop.event-types | app/uninstalled is accepted and "
@@ -56,7 +61,8 @@ class PlatformCheckIT {
             "WARNING SECURITY | jabiz.security.entries | role CUSTOMER does not exist (yet)",
             // The warehouse entry's role (ROADMAP phase 17y): the demo leaves creating it to an administrator.
             "WARNING SECURITY | jabiz.security.entries | role WAREHOUSE does not exist (yet)");
-        assertThat(outcome.lines()).last().isEqualTo("platformCheck: 0 error(s), 4 warning(s)");
+        assertThat(outcome.lines()).last()
+            .isEqualTo("platformCheck: 0 error(s), " + (4 + fixtures) + " warning(s)");
         assertThat(outcome.exitCode()).isZero();
     }
 

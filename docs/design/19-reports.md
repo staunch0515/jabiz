@@ -78,11 +78,12 @@ report:
 | `id`、`title`、`description` | 标题按请求语言，缺省为 id |
 | `version` | 模板版本（2.3） |
 | `params` | 参数的 JSON Schema（与流程输入的 schema 同一生成方式：类型、格式、枚举、必填） |
-| `results` | 结果列：名称、显示名、语义类型（02 §8 的导出形式） |
+| `results` | 结果列：名称、显示名、语义类型（02 §8 的导出形式）、`personal`（客户端只显示、不保存其值，05 §2.1【D85】） |
 | `filters`、`sorts`、`defaultSort` | 外层筛选与排序的白名单 |
 | `timeSlice` | 映射的参数；没有映射时为 null |
 | `timeTravel` | 是否接受请求中的 `asOf` / `knownAt`（有时态实体、全部允许时间旅行、未声明 `timeSlice`） |
 | `report` | 头部 `report`，未声明时为 null |
+| `personal` | 是否有个人信息列：其结果、导出与签发的报表客户端都不保存（D85） |
 
 权限判断与执行接口相同（`Permissions.requireAll`）；目录只是便利，执行时服务端照样检查。
 

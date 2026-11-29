@@ -20,6 +20,10 @@ import reactor.core.publisher.Mono;
 import java.util.List;
 import java.util.function.Consumer;
 
+import com.jabiz.i18n.MessageCatalog;
+
+import java.util.Locale;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
@@ -51,7 +55,22 @@ class ProcessChecksTest {
         });
     }
 
+    /** The texts of {@code POST_IT} (zh and en, {@code ProcessInputLabelsTest}). */
+    private static final MessageCatalog MESSAGES = new MessageCatalog(List.of("processlabels/messages"),
+        List.of(Locale.CHINESE, Locale.ENGLISH), Locale.ENGLISH, ProcessChecksTest.class.getClassLoader());
+
+    /** The problems apart from missing texts (decision D85), which {@link #labelProblems} looks at. */
     private static List<CheckProblem> check(boolean development, ProcessDefinition<?, ?, ?>... definitions) {
+        return checkAll(development, definitions).stream()
+            .filter(problem -> !problem.message().contains("decision D85")).toList();
+    }
+
+    private static List<CheckProblem> labelProblems(ProcessDefinition<?, ?, ?>... definitions) {
+        return checkAll(false, definitions).stream()
+            .filter(problem -> problem.message().contains("decision D85")).toList();
+    }
+
+    private static List<CheckProblem> checkAll(boolean development, ProcessDefinition<?, ?, ?>... definitions) {
         StaticListableBeanFactory declared = new StaticListableBeanFactory();
         for (int i = 0; i < definitions.length; i++) {
             declared.addBean("process" + i, definitions[i]);
@@ -68,7 +87,31 @@ class ProcessChecksTest {
         if (development) {
             environment.setActiveProfiles("dev");
         }
-        return new ProcessChecks(registry, beans, environment).check();
+        return new ProcessChecks(registry, beans, MESSAGES, environment).check();
+    }
+
+    record Line(String accountCode, java.math.BigDecimal amount) {}
+
+    record Posting(String reference, List<Line> entries, String note) {}
+
+    @Test
+    void aListedProcessWithoutTextsIsWarnedOfOnceWithWhatIsMissing() {
+        ProcessDefinition<Posting, Out, ProcessContext> posting = ProcessDefinition.define("POST_IT", 1,
+            Posting.class, Out.class, ProcessContext.class, pb -> pb
+                .permissions("post.run")
+                .contextFactory((start, in) -> new ProcessContext(start))
+                .outputMapper(ctx -> new Out(ctx.processSeqId()))
+                .step("Mark", MarkStep.class, NoMetadata.INSTANCE));
+        assertThat(labelProblems(posting)).singleElement().satisfies(problem -> {
+            assertThat(problem.severity()).isEqualTo(CheckProblem.Severity.WARNING);
+            assertThat(problem.location()).isEqualTo("POST_IT@1");
+            // Missing in every language: named once; missing in some: with those languages.
+            assertThat(problem.message()).startsWith("has no text for process.POST_IT.description [en], "
+                + "process.POST_IT.input.entries [en], process.POST_IT.input.entries.accountCode, "
+                + "process.POST_IT.input.entries.amount [en], process.POST_IT.input.note (decision D85");
+        });
+        ProcessDefinition<Posting, Out, ProcessContext> internal = posting.asInternal();
+        assertThat(labelProblems(internal)).isEmpty();
     }
 
     @Test

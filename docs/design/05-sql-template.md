@@ -72,6 +72,7 @@ WHERE w.{{WaybillTracking.freightCharge}} >= :minFreight
 | `cacheSeconds` | 可选，0–3600，只用于公开模板：公开响应的 `max-age`（默认 `jabiz.public.default-cache-seconds`） |
 | `timeSlice` | 可选，`{asOf: 参数, knownAt: 参数}`：由这些参数给出模板中时态实体的读取时点（19 §2.2【D25】）；公开模板不能声明 |
 | `report` | 可选，`{period: {from: 参数, to: 参数}, landscape}`：模板是报表，列在后台"报表"页面，期间用于导出的页眉（19 §3.1【D25】） |
+| `personal` | 可选，结果列名的列表，或 `none`：除取自（`from`）个人字段的列之外，还有哪些列是个人信息（客户端只显示、不保存，模板目录的 `personal`【D85】）；`none` 表示没有其他 |
 
 - 头部按 JSON Schema（runtime 资源 `jabiz/schema/sql-template-header.schema.json`，draft 2020-12）校验，未知键即报错。
 - `kind:` 的写法与元模型导出（02 §8）相同：`{type: monetary, currency: JPY, scale: 0}`、`{type: temporal, role: EVENT_TIME}` 等，
@@ -159,7 +160,9 @@ LIMIT :__limit OFFSET :__offset
    | `UUID` | `uuid` | 同左 |
    | `Map`（JSON） | `jsonb` `json` | 同左 |
 
-5. 所有问题汇总后一次性报告，格式为 07 §2 的 `类别 | 定位 | 描述`，定位为 `文件路径:行号`（行号可得时；头部问题只有文件，
+5. 个人信息（D85，`PersonalColumnChecks`）：`personal:` 列出的都是结果列且不重复；写了 `none` 而有列取自个人字段（02 §8 的 `personal`）为错误；
+   与所列实体的个人字段同名、却不是个人信息的列为警告（可能是没有写 `from` 的同一个值）。
+6. 所有问题汇总后一次性报告，格式为 07 §2 的 `类别 | 定位 | 描述`，定位为 `文件路径:行号`（行号可得时；头部问题只有文件，
    数据库报错按其位置换算回模板行号）。例如 `SQL_TEMPLATE | queries/logistics/tokyo_port_audit.sql:32 | unknown field WaybillTracking.freigtCharge`。
 
 运行时机：

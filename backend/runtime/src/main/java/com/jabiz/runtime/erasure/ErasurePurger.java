@@ -362,15 +362,8 @@ public class ErasurePurger {
 
     /** The audit records of the user's rows: the values of the personal fields become the mask. */
     private List<Target> audit(Run run) {
-        Map<String, List<String>> fields = new LinkedHashMap<>();
-        fields.put(SecurityEntities.USER, List.of("userName", "displayName", "email", "locale", "verifiedEmail",
-            "registeredEmail", "passwordHash"));
-        fields.put(SecurityEntities.USER_IDENTITY, List.of("subject", "email"));
-        fields.put(SecurityEntities.LOGIN_RECORD, List.of("userName", "clientIp", "userAgent"));
-        fields.put(SecurityEntities.USER_MFA, List.of("secret", "recoveryCodes"));
-        fields.put(ProtectedChangeEntities.CHANGE, List.of("email", "subject", "passwordHash"));
         List<Target> targets = new ArrayList<>();
-        fields.forEach((entity, names) -> auditTarget(entity, run.ids.getOrDefault(entity, List.of()), names)
+        PersonalFields.PLATFORM.forEach((entity, names) -> auditTarget(entity, run.ids.getOrDefault(entity, List.of()), names)
             .ifPresent(targets::add));
         // An application's rows, each masked with the fields of the declarations that found it (decision D62 item 8):
         // not another declaration's, which may be another person's. Rows of one set of fields share a statement, so

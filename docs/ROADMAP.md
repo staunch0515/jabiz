@@ -5799,6 +5799,25 @@ QuizBuks 的 #545、#546、#547 用了 43.5–45 分钟，#545 到点被取消�
 
 **17zz33 状态**：需求方 2026-11-29 确认；PR 待合并。
 
+### 17zz34 后台转到 OneDesk：jabiz 给出生成后台所需的元数据（2026-11-30，需求方定下最终方向）
+
+**缘由**：需求方 2026-11-30 定：jabiz 的网页后台逐步转到 OneDesk 的网页版（OneDesk 总设计第十四章），现在的后台照常运行、逐项搬迁；
+OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不留在 OneDesk。需求方 2026-11-30 确认计划：分 17zz34a（显示名与个人信息）、17zz34b（页面描述）与应用的描述三步。决策 D85。
+
+| # | 内容 |
+|---|---|
+| 17zz34a-1 | 设计：12 §2、02 §8、05 §2.1 与 §6、06 §9、19 §3.2；决策 D85 |
+| 17zz34a-2 | 流程的说明与输入的显示名：消息 `process.<流程>.description` / `.input.<路径>` / `.hint.<路径>`、共用的 `process.input.<名>`（`ProcessInputLabels`）；`GET /api/meta/processes` 按语言给出 |
+| 17zz34a-3 | 启动检查 `PROCESS`：目录中的流程缺少任何一种语言的文字即警告；平台与示范应用的流程补齐三种语言 |
+| 17zz34a-4 | 个人信息：实体导出的 `personal`（`PersonalFields`：平台的个人字段与抹除共用一处、`PersonalDataEraser`、敏感与遮蔽字段）；模板头部 `personal:`、模板目录的列与模板上的 `personal`；启动检查 `SQL_TEMPLATE`（`PersonalColumnChecks`） |
+| 17zz34a-5 | 后台：`SchemaForm` 的流程表单显示输入的名字与说明（报表与导入参数不变） |
+| 17zz34a-6 | `ProcessInputLabelsTest`、`ProcessChecksTest`、`SqlTemplateFileTest`、`PersonalFieldsTest`、`MetaCatalogIT`；Vitest 与 axe；OpenAPI 快照 |
+| 17zz34b | 页面描述（列表、详情、受控设置、直接设置）与 `GET /api/meta/console`、启动检查、示范；接口格式先经 OneDesk 一方审阅 |
+
+**验收**：`./gradlew check` 与前端全部检查绿；`platformCheck` 在示范应用上没有新的警告；现有后台除流程表单的名字与说明外不变，不删除功能。
+
+**17zz34 状态**：17zz34a PR 待合并；17zz34b 未开始。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |
