@@ -278,9 +278,9 @@ describe('the feed', () => {
     expect(screen.getByTestId('feed-list')).toHaveClass('flex-col', 'border-t')
     expect(screen.getByTestId('feed-list')).not.toHaveClass('gap-4')
     expect(cards[0]).toHaveClass('border-b', 'px-4', 'py-3', 'gap-2')
-    // No cover: a pattern chosen by the publication's id, decorative; the picture with 16 px corners and an outline.
-    expect(within(cards[0]).getByTestId('feed-card-placeholder')).toHaveAttribute('aria-hidden', 'true')
-    expect(within(cards[0]).getByTestId('feed-card-picture').firstElementChild).toHaveClass('rounded-[16px]', 'border', 'mt-3')
+    // 2026-11-30 (the requester): no cover and no video, no picture at all (no illustration in its place).
+    expect(within(cards[0]).queryByTestId('feed-card-placeholder')).toBeNull()
+    expect(within(cards[0]).queryByTestId('feed-card-picture')).toBeNull()
     // The first line: the Sponsor and the post's age (a week and more: the date).
     expect(within(cards[0]).getByTestId('feed-card-sponsor')).toHaveTextContent('Capitals Inc')
     expect(within(cards[0]).getByTestId('feed-card-age')).toHaveTextContent('Oct 1')
@@ -298,7 +298,8 @@ describe('the feed', () => {
     // §9.3: the name and the introduction go to the quiz, as one link; so does the picture, named by the name.
     expect(within(cards[0]).getByTestId('feed-card-link')).toHaveAccessibleName(/^Capitals week\s+Two capitals/)
     expect(within(cards[0]).getByTestId('feed-card-link')).toHaveAttribute('href', `/p/${PUB}`)
-    expect(within(cards[0]).getByTestId('feed-card-picture')).toHaveAccessibleName('Capitals week')
+    expect(within(cards[1]).getByTestId('feed-card-picture')).toHaveAccessibleName('Rivers')
+    expect(within(cards[1]).getByTestId('feed-card-picture').firstElementChild).toHaveClass('rounded-[16px]', 'border', 'mt-3')
     expect(within(cards[1]).getByTestId('feed-card-link')).toHaveAccessibleName('Rivers')
     expect(within(cards[0]).getByTestId('feed-card-name')).toHaveTextContent('Capitals week')
     // A cover: the image (loaded lazily), no placeholder.
@@ -1295,7 +1296,8 @@ describe('a publication\'s page', () => {
     expect(screen.queryByTestId('detail-quiz-title')).toBeNull()
     expect(screen.queryByText('World capitals')).toBeNull()
     expect(screen.getByTestId('detail-intro')).toHaveAccessibleName('About this quiz')
-    expect(screen.getByTestId('detail-hero')).toHaveClass('rounded-[16px]')
+    // 2026-11-30 (the requester): no video and no cover, no picture (no illustration in its place).
+    expect(screen.queryByTestId('detail-hero')).toBeNull()
     // The line under the picture: how many answered and when it ends (the counts by the hour are gone, P8).
     expect(screen.getByTestId('detail-published')).toHaveTextContent('2 answered')
     expect(screen.queryByTestId('detail-stats')).toBeNull()
@@ -2461,7 +2463,9 @@ describe('a video file on any https address (F-S15)', () => {
       // a `<video>` kept for its first frame (2026-11-28: an iPhone did not paint those, and they kept the playing one
       // from showing).
       expect(document.querySelector('video')).toBeNull()
-      expect(within(card).getByTestId('feed-card-placeholder')).toBeInTheDocument()
+      // No cover either: the place's own ground, no illustration (2026-11-30).
+      expect(within(card).getByTestId('feed-card-picture')).toBeInTheDocument()
+      expect(within(card).queryByTestId('feed-card-placeholder')).toBeNull()
     } finally {
       query.mockRestore()
     }
@@ -2560,10 +2564,10 @@ describe('a video file on any https address (F-S15)', () => {
     // No link to the file on the card (the start page keeps the file among the materials).
     expect(within(card).queryByTestId('feed-card-open-video')).toBeNull()
     await expectAccessible()
-    // The start page leads with the cover; the file is among the materials as a link.
+    // The start page leads with the cover (none here: no picture, 2026-11-30); the file is among the materials.
     await userEvent.click(within(card).getByTestId('feed-card-link'))
-    const hero = await screen.findByTestId('detail-hero')
-    expect(hero).not.toHaveAttribute('data-video')
+    await screen.findByTestId('detail-name')
+    expect(screen.queryByTestId('detail-hero')).toBeNull()
     await userEvent.click(screen.getByTestId('page-tab-materials'))
     expect(within(screen.getByTestId('materials')).getAllByTestId('material').length).toBeGreaterThan(0)
   })

@@ -39,7 +39,7 @@ function Tabbed({ view = VIEW, draft = false, extra }: {
 
 describe('PublicationContent (Q113b-2: x.com\'s post detail)', () => {
   it('reads as a post: the author row, the name and introduction, the picture, the line of when and how many', () => {
-    render(<Tabbed />)
+    render(<Tabbed view={{ ...VIEW, cover: 'cover-1' }} />)
     const author = screen.getByTestId('detail-author')
     expect(within(author).getByTestId('detail-sponsor')).toHaveTextContent('Acme')
     // 2026-11-28: the sponsor's slogan under the name (their page's headline), never the word "Sponsor"; none here.
@@ -56,6 +56,12 @@ describe('PublicationContent (Q113b-2: x.com\'s post detail)', () => {
     const line = screen.getByTestId('detail-published')
     expect(within(line).getByTestId('detail-completions')).toHaveTextContent('5')
     expect(line).toHaveTextContent(/Posted Nov 1.*5 answered.*ends Nov 8/)
+  })
+
+  it('has no picture without a video or a cover: no illustration in its place (2026-11-30)', () => {
+    render(<Tabbed />)
+    expect(screen.queryByTestId('detail-hero')).toBeNull()
+    expect(document.querySelector('svg[viewBox="0 0 160 100"]')).toBeNull()
   })
 
   it('puts the sponsor\'s slogan under the name (2026-11-28), the row not a link where the page does not lead (a preview)', () => {

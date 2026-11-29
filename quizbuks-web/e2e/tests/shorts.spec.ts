@@ -218,9 +218,9 @@ test('a vertical video fills the screen of the vertical mode and plays at once, 
     return !!player && [player.x - onHome.x - 1, player.y - onHome.y - 1, player.width - onHome.width + 2,
       player.height - onHome.height + 2].every((off) => Math.abs(off) <= 1)
   }, { message: 'the player on the home is the cover\'s box' }).toBe(true)
-  // No play mark; a file's place shows the sponsor's cover (here the placeholder) until the player's first frame, then
-  // the video fills the box as the cover did, so none of the cover shows beside it (never black).
-  await expect(post.getByTestId('feed-card-placeholder')).toBeAttached()
+  // No play mark; a file's place shows the sponsor's cover until the player's first frame (here none: the box's own
+  // ground, no illustration since 2026-11-30), then the video fills the box as the cover did.
+  await expect(post.getByTestId('feed-card-placeholder')).toHaveCount(0)
   expect(await post.locator('[data-testid="feed-card-playing"] video').count()).toBe(0)
   expect(await page.getByTestId('video-stage-file').evaluate((element) => getComputedStyle(element).objectFit))
     .toBe('cover')

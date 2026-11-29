@@ -1,8 +1,8 @@
 import { Button, EnvironmentBadge, ThemeToggle, cn } from '@jabiz/ui'
 import { ChevronRight } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { PrizeArt, QuizArt, RewardArt, Wordmark } from '../qb/Illustrations'
+import { Wordmark } from '../qb/Illustrations'
 import { APP } from '../messages'
 import { QB } from '../qb/messages'
 import { navigate } from '../qb/router'
@@ -27,11 +27,8 @@ export function rememberSeen() {
   }
 }
 
-const SLIDES: { key: 'answer' | 'earn' | 'collect'; art: ReactNode }[] = [
-  { key: 'answer', art: <QuizArt className="h-44 w-full" /> },
-  { key: 'earn', art: <RewardArt className="h-44 w-full" /> },
-  { key: 'collect', art: <PrizeArt className="h-44 w-full" /> },
-]
+// 2026-11-30 (the requester): no illustrations on the taker's pages; a slide is its words.
+const SLIDES: { key: 'answer' | 'earn' | 'collect' }[] = [{ key: 'answer' }, { key: 'earn' }, { key: 'collect' }]
 
 /**
  * The introduction a visitor sees once before signing in (docs/quizbuks/plans/Q32-visual-refresh.md): three slides
@@ -59,9 +56,6 @@ export function IntroPage() {
             className="text-qb-hero-foreground hover:bg-qb-hero-foreground/10 hover:text-qb-hero-foreground">
             {t('intro.skip')}
           </Button>
-        </div>
-        <div className="mx-auto max-w-md px-6 pt-2 pb-8">
-          {slide.art}
         </div>
       </div>
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-6 py-6">

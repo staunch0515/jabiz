@@ -10,7 +10,6 @@ import '../frame/messages'
 import { formatKudos } from '../qb/kudos'
 import { QB } from '../qb/messages'
 import { problemText } from '../qb/problems'
-import { CoverPlaceholder } from '../qb/Illustrations'
 import { LazyImage } from '../qb/view/LazyImage'
 import {
   MY_SPONSOR_QUERY,
@@ -149,11 +148,12 @@ function PublicationRow({ p }: { p: OnPublication }) {
     <li className="border-border flex flex-col gap-2 border-b px-4 py-3 text-[15px] leading-5" data-testid="my-sponsor-publication"
       data-status={p.status}>
       <div className="flex items-start gap-3">
-        <span className="bg-muted relative aspect-video w-24 shrink-0 overflow-hidden rounded">
-          {p.cover
-            ? <LazyImage fileId={p.cover} variant="w320" alt="" className="absolute inset-0 size-full" />
-            : <CoverPlaceholder seed={p.publicationId} className="absolute inset-0 size-full" />}
-        </span>
+        {/* 2026-11-30 (the requester): a cover only where there is one, no illustration in its place. */}
+        {p.cover && (
+          <span className="bg-muted relative aspect-video w-24 shrink-0 overflow-hidden rounded">
+            <LazyImage fileId={p.cover} variant="w320" alt="" className="absolute inset-0 size-full" />
+          </span>
+        )}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h3 className="line-clamp-2 text-sm leading-snug font-medium">{p.name}</h3>
           <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] leading-4">
