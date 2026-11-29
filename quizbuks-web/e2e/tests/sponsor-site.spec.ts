@@ -87,6 +87,11 @@ test('the mini site\'s products: the whole row is the link to the shop, its pict
   await expect(row).toContainText('Baked every morning.')
   await expect(item.getByTestId('sponsor-page-products-shop-mark')).toBeVisible()
   await expect(item).not.toContainText('View in the shop')
+  // The row in two: the price at the right edge of the right fifth.
+  const rowBox = (await row.boundingBox())!
+  const price = (await item.getByTestId('sponsor-page-products-price').boundingBox())!
+  expect(rowBox.x + rowBox.width - (price.x + price.width), 'the price at the right').toBeLessThan(2)
+  expect(price.x, 'in the right fifth').toBeGreaterThan(rowBox.x + rowBox.width * 0.75)
   // The picture 112 px.
   const picture = (await row.locator('img').first().boundingBox())!
   expect(picture.width).toBeCloseTo(112, 0)

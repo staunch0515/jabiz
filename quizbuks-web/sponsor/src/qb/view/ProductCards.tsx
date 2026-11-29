@@ -15,7 +15,8 @@ function ProductRow({ product, testId, language, link }: { product: PublicProduc
     <>
       <span className="flex min-w-0 flex-1 gap-3" data-testid={`${testId}-main`}>
         {product.image && (
-          <FileImage fileId={product.image} variant="w320" alt=""
+          // The products' policy (qb.sponsor-page-image) makes 256, 640 and 1280 px: 256 for the 112 px box.
+          <FileImage fileId={product.image} variant="w256" alt=""
             className="border-qb-outline size-28 shrink-0 rounded-[16px] border object-cover" />
         )}
         <span className="flex min-w-0 flex-1 flex-col gap-1">
