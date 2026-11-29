@@ -104,6 +104,11 @@ export function KudosOverview() {
   )
 }
 
+/** Whether a method has had nothing at all: no reward, nothing earned, settled, owed or lapsed. */
+function empty(row: KudosRow): boolean {
+  return row.rewards === 0 && row.earned === 0 && row.settled === 0 && row.balance === 0 && row.lapsed === 0
+}
+
 function MethodCard({ row }: { row: KudosRow }) {
   const { t } = useTranslation(APP)
   const Icon = ICONS[row.method]
@@ -117,7 +122,10 @@ function MethodCard({ row }: { row: KudosRow }) {
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="text-[15px] leading-5 font-bold">{name}</span>
-          <Figures totals={row} method={row.method} testId={`kudos-${row.method}`} />
+          {/* Q114 C7: a method with nothing in it is one line, not a row of noughts. */}
+          {empty(row)
+            ? <span className="text-muted-foreground text-[13px] leading-4" data-testid={`kudos-${row.method}-none`}>{t('kudos.none')}</span>
+            : <Figures totals={row} method={row.method} testId={`kudos-${row.method}`} />}
         </span>
         <ChevronRight aria-hidden className="text-muted-foreground size-[19px] shrink-0" />
       </Link>

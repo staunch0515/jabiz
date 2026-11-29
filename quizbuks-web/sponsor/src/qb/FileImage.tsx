@@ -103,6 +103,7 @@ export function FileImage({ fileId, variant, alt, className, fallback, ...rest }
   // An image already here shows from the first paint; one still coming shows once it is here.
   const url = loaded?.key === key ? loaded.url : cachedImage(fileId, variant)
   if (!url && loaded?.key === key && fallback !== undefined) return <>{fallback}</>
-  if (!url) return <span aria-hidden data-slot="image-loading" className={cn('bg-muted inline-block', className)} />
+  // Q114 M13: pulsing while it comes (`LazyImage`'s too), not a still grey box.
+  if (!url) return <span aria-hidden data-slot="image-loading" className={cn('bg-muted inline-block motion-safe:animate-pulse', className)} />
   return <img src={url} alt={alt} className={cn('object-cover', className)} {...rest} />
 }

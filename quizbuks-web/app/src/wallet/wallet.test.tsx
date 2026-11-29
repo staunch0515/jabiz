@@ -210,12 +210,12 @@ describe('the wallet', () => {
     expect(screen.queryByTestId('wallet-held')).toBeNull()
   })
 
-  it('says "Coming soon" beside the Kudos only while neither way of using them is on (F-F4)', async () => {
+  it('says transfers and payouts are coming soon under the Kudos only while neither is on (F-F4; Q114 C4)', async () => {
     server({ wallet: { available: '1250', totalEarned: '1500', pendingCount: 0, pendingAmount: '0', inTransfer: '0',
       held: '0', heldOpen: '0', heldUntil: null, usable: false } })
     window.history.replaceState(null, '', '/wallet')
     render(<App />)
-    expect(await screen.findByTestId('wallet-soon')).toHaveTextContent('Coming soon')
+    expect(await screen.findByTestId('wallet-soon')).toHaveTextContent('Transfers and payouts are coming soon')
     cleanup()
     server({ wallet: { available: '1250', totalEarned: '1500', pendingCount: 0, pendingAmount: '0', inTransfer: '0',
       held: '0', heldOpen: '0', heldUntil: null, usable: true } })

@@ -523,6 +523,12 @@ describe('the ways a reward is paid (Q22)', () => {
     expect(reward).toHaveAttribute('data-status', 'REDEEM')
     expect(within(reward).getByTestId('redeem-prize')).toHaveTextContent('A coffee at our counter, Shibuya')
     expect(reward).toHaveTextContent("Collect it at Capitals Inc's place by")
+    // Q114 C8: the code and the time in the body's colour and bold, what to do next in grey.
+    expect(within(reward).getByTestId('reward-time')).toHaveClass('text-foreground', 'font-bold')
+    expect(within(reward).getByTestId('reward-time').textContent).not.toBe('')
+    expect(within(reward).getByTestId('redeem-code')).toHaveClass('text-foreground', 'font-bold')
+    expect(within(reward).getByTestId('redeem-hint')).toHaveClass('text-muted-foreground')
+    await expectAccessible()
   })
 })
 
@@ -1270,7 +1276,7 @@ describe('a publication\'s page', () => {
     render(<App />)
     // The row of facts says how many a Taker answers; the rules say how they are drawn.
     expect(await screen.findByTestId('detail-facts')).toHaveTextContent('1 questions')
-    await userEvent.click(screen.getByTestId('page-tab-rules'))
+    // No materials: the rules stand alone (Q114 C12).
     expect(screen.getByTestId('detail-rules')).toHaveTextContent('1 of 2 questions, drawn at random')
   })
 
@@ -1661,6 +1667,9 @@ describe('answering', () => {
     expect(screen.queryByRole('navigation', { name: 'App' })).toBeNull()
     // Q114 D5: the countdown larger and bold. D8: the way back first says what leaving means; staying stays.
     expect(screen.getByTestId('play-timer')).toHaveClass('text-[17px]', 'font-bold')
+    // Q114 D4: as wide as the home's column, not the narrow one of the welcome step.
+    expect(screen.getByRole('main')).toHaveClass('max-w-(--x-column)')
+    expect(screen.getByRole('main')).not.toHaveClass('max-w-md')
     await userEvent.click(screen.getByTestId('header-back'))
     const leave = await screen.findByRole('alertdialog', { name: 'Leave the quiz?' })
     expect(leave).toHaveTextContent('The time does not stop.')
@@ -2057,23 +2066,24 @@ describe('the history', () => {
     window.history.replaceState(null, '', '/history')
     render(<App />)
     const item = await screen.findByTestId('history-row')
-    // Q65: the publication's cover beside the name (a drawn one without a cover).
-    expect(within(item).getByTestId('history-cover')).toBeInTheDocument()
-    expect(within(item).getByTestId('history-cover').querySelector('svg')).not.toBeNull()
+    // Q114 C11: no cover, no picture beside the name (the drawn one stood in for it before).
+    expect(within(item).queryByTestId('history-cover')).toBeNull()
     expect(item).toHaveTextContent('Passed')
     expect(item).toHaveTextContent('Score 5 / 5')
     expect(item).toHaveTextContent('Earned 100 Kudos')
-    // Q66: the cover and the name lead back to the start page; the round arrow at the end, to the result.
-    expect(within(item).getByTestId('history-cover')).toHaveAttribute('href', `/p/${PUB}`)
+    // Q66: the name leads back to the start page; the round arrow at the end, to the result.
     expect(within(item).getByTestId('history-name')).toHaveAttribute('href', `/p/${PUB}`)
     expect(within(item).getByTestId('history-open')).toHaveAttribute('href', `/result/${ATTEMPT}`)
     expect(within(item).getByTestId('history-open')).toHaveAccessibleName('See the result: Capitals week')
     expect(within(item).getByTestId('history-open')).toHaveTextContent('')
     await expectAccessible()
     expect(screen.getByTestId('bottom-bar-history')).toHaveAttribute('aria-current', 'page')
-    // Q113d-1: the sponsor's name beside their picture, the category as a gold pill; "Finished" still filters "All".
+    // Q113d-1: the sponsor's name beside their picture, the category as a gold pill. Q114 C15: "Finished" is a tab
+    // of its own (the switch under "All" before), at its own address.
     expect(within(item).getByTestId('history-category')).toHaveClass('text-qb-reward-foreground')
-    await userEvent.click(screen.getByRole('radio', { name: 'Finished' }))
+    expect(screen.queryByRole('radio', { name: 'Finished' })).toBeNull()
+    await userEvent.click(screen.getByTestId('page-tab-finished'))
+    expect(window.location.pathname).toBe('/history/finished')
     await waitFor(() => expect(calls.some((c) => JSON.stringify(c.body).includes('"values":["PASSED","FAILED"]')))
       .toBe(true))
     // The search opens from the header's button.
@@ -2101,10 +2111,23 @@ describe('the history', () => {
     const prize = await screen.findByTestId('history-prize')
     expect(prize).toHaveAttribute('href', `/result/${ATTEMPT}`)
     expect(prize).toHaveTextContent('A prize worth 100 Kudos to collect')
+    // Q114 M18: the box shows the short line, the whole one is read out.
+    expect(within(prize).getByTestId('history-prize-short')).toHaveTextContent('100 Kudos · collect')
+    expect(within(prize).getByTestId('history-prize-short')).toHaveAttribute('aria-hidden', 'true')
+    expect(prize).toHaveAccessibleName(/^A prize worth 100\sKudos to collect$/)
     // Q114 C5: waiting, it is the box in the reward's colour.
     expect(prize).toHaveClass('border-qb-reward', 'rounded-[16px]')
     expect(prize).not.toHaveAttribute('data-settled')
     await expectAccessible()
+  })
+
+  it('shows the cover beside the name only where the publication has one (Q114 C11)', async () => {
+    server({ history: [row({ cover: 'cover-1' })] })
+    window.history.replaceState(null, '', '/history')
+    render(<App />)
+    const item = await screen.findByTestId('history-row')
+    expect(within(item).getByTestId('history-cover')).toHaveAttribute('href', `/p/${PUB}`)
+    expect(within(item).getByTestId('history-cover').querySelector('svg')).toBeNull()
   })
 
   it('shows a prize already collected as a grey line, no box (Q114 C5)', async () => {
@@ -2180,6 +2203,8 @@ describe('single and multiple choice in a scored quiz', () => {
       // The server says which (D-Q5-2): one correct option is a single choice, and only one option holds.
       expect(await screen.findByTestId('play-choice')).toHaveAttribute('data-choice', 'single')
       expect(screen.getByTestId('play-choice')).toHaveTextContent('Single choice')
+      // Q114 D9: the kind as a label; "multiple" (below) the stronger one.
+      expect(screen.getByTestId('play-choice')).toHaveClass('rounded-full', 'bg-secondary')
       expect(screen.getByText(/Choose the correct option\./)).toBeInTheDocument()
       expect(screen.queryByRole('checkbox')).toBeNull()
       await userEvent.click(screen.getByRole('radio', { name: /Paris/ }))
@@ -2192,6 +2217,7 @@ describe('single and multiple choice in a scored quiz', () => {
       await userEvent.click(screen.getByTestId('play-next'))
       expect(screen.getByTestId('play-choice')).toHaveAttribute('data-choice', 'multiple')
       expect(screen.getByTestId('play-choice')).toHaveTextContent('Multiple choice')
+      expect(screen.getByTestId('play-choice')).toHaveClass('rounded-full', 'bg-primary')
       expect(screen.getByText(/Choose every correct option\./)).toBeInTheDocument()
       expect(screen.queryByRole('radio')).toBeNull()
       expect(screen.getAllByRole('checkbox')).toHaveLength(2)
@@ -2609,11 +2635,15 @@ describe("a publication's tabs (F-F4c)", () => {
     await expectAccessible()
   })
 
-  it('says the materials tab is empty when there is nothing for it, and keeps it', async () => {
+  it('has no materials tab when there is nothing for it: the rules stand alone (Q114 C12)', async () => {
     await open('', { materials: '[]', sponsorHandle: null, sponsorIntro: null }, { publicationProducts: [] })
-    await waitFor(() => expect(screen.getByTestId('detail-no-materials')).toBeInTheDocument())
-    expect(screen.getByTestId('page-tab-materials')).toHaveTextContent('Materials 0')
-    expect(screen.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'materials')
+    await waitFor(() => expect(screen.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'rules'))
+    expect(screen.queryByTestId('page-tab-materials')).toBeNull()
+    expect(screen.queryByTestId('page-tab-rules')).toBeNull()
+    expect(screen.queryByText('This quiz has no materials.')).toBeNull()
+    expect(screen.getByTestId('detail-rules-title')).toHaveTextContent('Rules')
+    expect(within(screen.getByTestId('detail-tab-rules')).getByTestId('detail-rules')).toBeInTheDocument()
+    await expectAccessible()
   })
 
   it('keeps the start in a bar at the foot on every tab, in the flow after the content, fading with the menu', async () => {

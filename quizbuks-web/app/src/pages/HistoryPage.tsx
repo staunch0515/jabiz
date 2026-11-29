@@ -2,7 +2,7 @@ import { i18n } from '@jabiz/client'
 import { formatWhen } from '../qb/when'
 import { AreaHeader } from '../frame/AreaHeader'
 import { EmptyState } from '../frame/EmptyState'
-import { Alert, AlertDescription, Button, cn, Input, Label, PageState, SegmentedControl, Spinner } from '@jabiz/ui'
+import { Alert, AlertDescription, Button, cn, Input, Label, PageState, Spinner } from '@jabiz/ui'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { ChevronRight, Gift, Play, Search } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
@@ -16,7 +16,6 @@ import { QB } from '../qb/messages'
 import { readHistory, type HistoryCategory, type HistoryRow } from '../qb/play'
 import { problemText } from '../qb/problems'
 import { Link } from '../qb/router'
-import { CoverPlaceholder } from '../qb/Illustrations'
 import { LazyImage } from '../qb/view/LazyImage'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { PostAgeText } from '../qb/view/FeedCard'
@@ -85,12 +84,13 @@ export function HistoryItem({ row, at, onContinue, starting }: { row: HistoryRow
           <h2 className="line-clamp-2 min-w-0 flex-1 text-[15px] leading-5 font-normal">
             <Link to={page} data-testid="history-name" className="underline-offset-2 hover:underline">{row.name}</Link>
           </h2>
-          <Link to={page} aria-label={row.name} data-testid="history-cover"
-            className="bg-muted border-qb-outline relative aspect-video w-16 shrink-0 self-start overflow-hidden rounded-[8px] border">
-            {row.cover
-              ? <LazyImage fileId={row.cover} variant="w320" alt="" className="absolute inset-0 size-full" />
-              : <CoverPlaceholder seed={row.publicationId} className="absolute inset-0 size-full" />}
-          </Link>
+          {/* Q114 C11: a cover beside the name only where the publication has one (no picture standing in for it). */}
+          {row.cover && (
+            <Link to={page} aria-label={row.name} data-testid="history-cover"
+              className="bg-muted border-qb-outline relative aspect-video w-16 shrink-0 self-start overflow-hidden rounded-[8px] border">
+              <LazyImage fileId={row.cover} variant="w320" alt="" className="absolute inset-0 size-full" />
+            </Link>
+          )}
         </div>
         <div className="mt-2 flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1">
           <span data-testid="history-category"
@@ -135,11 +135,40 @@ export function HistoryItem({ row, at, onContinue, starting }: { row: HistoryRow
             <span aria-hidden className="bg-qb-reward/15 text-qb-reward-foreground flex size-8 shrink-0 items-center justify-center rounded-full">
               <Gift className="size-[18px]" />
             </span>
-            <span className="min-w-0 flex-1 font-bold"><RewardLine row={row} /></span>
+            {/* Q114 M18: in the box, the short line ("150 Kudos · collect"); the whole one is its name. */}
+            <span className="min-w-0 flex-1 font-bold"><PrizeShort row={row} /></span>
           </Link>
         )}
       </div>
     </li>
+  )
+}
+
+/** The statuses of a prize still waiting that have a short line for the box (`history.short.<kind>.<status>`). */
+const SHORT: Record<string, ReadonlySet<string>> = {
+  CASH: new Set(['DUE', 'MARKED_PAID', 'DISPUTED', 'OVERDUE']),
+  REDEEM: new Set(['DUE', 'CLAIMED']),
+  DIGITAL: new Set(['DUE', 'DELIVERED', 'DISPUTED', 'OVERDUE']),
+}
+
+/**
+ * Q114 M18: a waiting prize in a few words, the amount first ("150 Kudos · collect"), so the box keeps to one line on
+ * a phone; the whole line (`RewardLine`) is what assistive technology reads. A status without a short line shows the
+ * whole one.
+ */
+function PrizeShort({ row }: { row: HistoryRow }) {
+  const { t } = useTranslation(APP)
+  const kind = row.rewardStatus ?? ''
+  const status = kind === 'CASH' ? row.cashStatus : kind === 'REDEEM' ? row.redeemStatus ?? 'DUE'
+    : kind === 'DIGITAL' ? row.digitalStatus ?? 'DUE' : null
+  if (!status || !SHORT[kind]?.has(status)) return <RewardLine row={row} />
+  return (
+    <>
+      <span aria-hidden data-testid="history-prize-short">
+        {t(`history.short.${kind}.${status}`, { amount: formatKudos(row.reward), code: row.cashCode ?? '' })}
+      </span>
+      <span className="sr-only"><RewardLine row={row} /></span>
+    </>
   )
 }
 
@@ -178,10 +207,11 @@ export function RewardLine({ row }: { row: HistoryRow }) {
 /**
  * The taker's attempts (U-40 – U-42; template `qb.app.history`), newest first: finished (passed or not, score and
  * reward) and unfinished ones; one in progress and in time continues (`QB_ATTEMPT_START` resumes it at the question
- * and answers saved). Q113d-1: the area's tabs "All" (with the former switch to the finished ones) and "Not finished"
- * (the former filter, at its own address); the search opens from the header's button.
+ * and answers saved). Q113d-1: the area's tabs "All" and "Not finished" (the former filter, at its own address); Q114
+ * C15: "Finished" a tab too (the switch under "All" before: one row of choices, not two); the search opens from the
+ * header's button.
  */
-export function HistoryPage({ tab }: { tab: 'answered' | 'unfinished' }) {
+export function HistoryPage({ tab }: { tab: 'answered' | 'finished' | 'unfinished' }) {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   const id = useId()
@@ -189,8 +219,7 @@ export function HistoryPage({ tab }: { tab: 'answered' | 'unfinished' }) {
   const [text, setText] = useState('')
   const [q, setQ] = useState('')
   const [searching, setSearching] = useState(false)
-  const [finishedOnly, setFinishedOnly] = useState<Show>('all')
-  const show: Show = tab === 'unfinished' ? 'unfinished' : finishedOnly
+  const show: Show = tab === 'answered' ? 'all' : tab
   const start = useStartAttempt()
   const history = useInfiniteQuery({
     queryKey: ['qb', 'history', at, q, show, i18n.language],
@@ -224,14 +253,6 @@ export function HistoryPage({ tab }: { tab: 'answered' | 'unfinished' }) {
             <Search aria-hidden />
           </Button>
         </form>
-      )}
-      {tab === 'answered' && (
-        <SegmentedControl value={finishedOnly} onChange={setFinishedOnly} aria-label={t('history.show')}
-          data-testid="history-show" className="self-start"
-          options={[
-            { value: 'all', label: t('history.all') },
-            { value: 'finished', label: t('history.finished') },
-          ]} />
       )}
       <p className="text-muted-foreground text-sm empty:hidden" role="status" data-testid="history-continue-busy">
         {start.busy ? t('play.busy') : ''}

@@ -272,13 +272,12 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   const materialsPart = (
     <>
       <Materials materials={p.materials} exclude={lead?.material?.no} />
-      {materials.length === 0 && !extra.materials && (
-        <p className="text-muted-foreground text-[15px]" data-testid="detail-no-materials">{t('detail.noMaterials')}</p>
-      )}
       {extra.materials}
     </>
   )
-  const current = tabs?.current ?? 'materials'
+  // Q114 C12: with no materials (nor products under them) there is no "Materials" tab: the rules stand alone.
+  const noMaterials = materials.length === 0 && !extra.materials
+  const current = noMaterials ? 'rules' : tabs?.current ?? 'materials'
 
   return (
     <>
@@ -344,7 +343,14 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
           {t('detail.invitedOnly')}
         </p>
       )}
-      {tabs ? (
+      {tabs && noMaterials ? (
+        <div className="-mx-4 flex flex-col border-t" data-testid="detail-tabs" data-tab="rules" data-single="true">
+          <div className="flex flex-col gap-3 px-4 pt-3" data-testid="detail-tab-rules">
+            <h2 className="text-[17px] font-bold" data-testid="detail-rules-title">{t('detail.tabs.rules')}</h2>
+            {rulesPart}
+          </div>
+        </div>
+      ) : tabs ? (
         <div className="-mx-4 flex flex-col" data-testid="detail-tabs" data-tab={current}>
           <PageTabs label={t('detail.tabs.label')} current={current} indicator="label" fill className="border-b"
             tabs={CONTENT_TABS.map((tab) => ({ key: tab, path: tabs.path(tab),

@@ -1,5 +1,5 @@
 import { i18n, useAuth } from '@jabiz/client'
-import { Badge, Button, PageState, PageTabs } from '@jabiz/ui'
+import { Button, PageState, PageTabs } from '@jabiz/ui'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { CalendarDays, MapPin } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -50,15 +50,18 @@ function tabPath(tab: MeTab): string {
   return tab === 'answered' ? ACCOUNT_PATH : `${ACCOUNT_PATH}?tab=${tab}`
 }
 
-/** One of the three numbers under the name: "100 Kudos", a link to the page that has the whole. */
-function Count({ to, name, value, note, testId }: {
-  to: string; name: string; value: string; note?: string; testId: string }) {
+/**
+ * One of the three numbers under the name: "100 Kudos", a link to the page that has the whole. Q114 M16: the three
+ * share the row in equal thirds, the number over its word, so none falls to a second line on a phone; `label` is the
+ * whole name where the word shown is short ("To collect").
+ */
+function Count({ to, name, label = name, value, testId }: {
+  to: string; name: string; label?: string; value: string; testId: string }) {
   return (
-    <Link to={to} data-testid={testId} aria-label={note ? `${name} ${value}, ${note}` : `${name} ${value}`}
-      className="text-muted-foreground inline-flex items-center gap-1 text-sm underline-offset-2 hover:underline">
-      <b className="text-foreground tabular-nums" data-testid={`${testId}-value`}>{value}</b>
-      {name}
-      {note && <Badge variant="secondary" className="ml-1" data-testid={`${testId}-note`}>{note}</Badge>}
+    <Link to={to} data-testid={testId} aria-label={`${label} ${value}`}
+      className="text-muted-foreground flex min-w-0 flex-col text-sm leading-5 underline-offset-2 hover:underline">
+      <b className="text-foreground text-[17px] leading-6 tabular-nums" data-testid={`${testId}-value`}>{value}</b>
+      <span className="truncate">{name}</span>
     </Link>
   )
 }
@@ -172,8 +175,8 @@ function TabContent({ tab }: { tab: MeTab }) {
 
 /**
  * My page (Q113d-2, the prototype's 我的主页, as an X profile): the head with the name, a banner of 3:1 with the
- * picture of 93 px over its edge, "Edit profile", the name, "Taker", where they live and since when, the three numbers
- * (Kudos with "Coming soon" while they cannot be used, prizes to collect, certificates), then tabs across: answered,
+ * picture of 93 px over its edge, "Edit profile", the name, where they live and since when, the three numbers (Kudos,
+ * prizes to collect, certificates; Q114 C4: what cannot be used yet is said on My Kudos), then tabs across: answered,
  * Kudos, certificates, knowledge maps and referrals, each showing its list here and leading to its own page. The
  * settings that "Me" listed are the settings' page (`SettingsPage`, the drawer's "Settings").
  */
@@ -205,21 +208,19 @@ export function MePage() {
             <Link to={accountPath('profile')} data-testid="me-edit-profile">{t('me.edit')}</Link>
           </Button>
         </div>
-        <p className="flex flex-col">
-          <span className="text-xl font-extrabold" data-testid="me-name">{name}</span>
-          <span className="text-muted-foreground">{t('me.taker')}</span>
-        </p>
+        {/* Q114 C3: no "Taker" under the name (it told the taker nothing). */}
+        <p className="text-xl font-extrabold" data-testid="me-name">{name}</p>
         {(place || joined) && (
           <p className="text-muted-foreground mt-3 flex flex-wrap gap-x-3 gap-y-1">
             {place && <span className="flex items-center gap-1" data-testid="me-place"><MapPin aria-hidden className="size-[18px]" />{place}</span>}
             {joined && <span className="flex items-center gap-1" data-testid="me-joined"><CalendarDays aria-hidden className="size-[18px]" />{t('me.joined', { date: joined })}</span>}
           </p>
         )}
-        <nav aria-label={t('me.numbersLabel')} className="my-3 flex flex-wrap gap-x-5 gap-y-1" data-testid="me-numbers">
+        <nav aria-label={t('me.numbersLabel')} className="my-3 grid grid-cols-3 gap-x-3" data-testid="me-numbers">
           <Count testId="me-number-kudos" to={WALLET_PATH} name={kudosName()}
-            value={wallet.data ? new Intl.NumberFormat(i18n.language).format(Number(wallet.data.available) || 0) : UNKNOWN}
-            note={wallet.data?.usable === false ? t('me.soon') : undefined} />
-          <Count testId="me-number-prizes" to={PRIZES_PATH} name={t('me.numbers.prizes', { count: prizes ?? 0 })}
+            value={wallet.data ? new Intl.NumberFormat(i18n.language).format(Number(wallet.data.available) || 0) : UNKNOWN} />
+          <Count testId="me-number-prizes" to={PRIZES_PATH} name={t('me.numbers.prizesShort', { count: prizes ?? 0 })}
+            label={t('me.numbers.prizes', { count: prizes ?? 0 })}
             value={prizes === undefined ? UNKNOWN : String(prizes)} />
           <Count testId="me-number-certificates" to={accountPath('certificates')} name={t('me.numbers.certificates', { count: certificates.data?.filter((c) => !c.revokedAt).length ?? 0 })}
             value={certificates.data ? String(certificates.data.filter((c) => !c.revokedAt).length) : UNKNOWN} />

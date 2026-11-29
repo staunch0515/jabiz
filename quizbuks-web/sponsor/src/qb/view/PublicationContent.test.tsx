@@ -102,15 +102,16 @@ describe('PublicationContent (Q113b-2: x.com\'s post detail)', () => {
     await expectAccessible()
   })
 
-  it('says so when there are no materials, and puts what a host adds after the content of its tab', async () => {
+  it('has no materials tab when there is nothing for it (Q114 C12), and puts what a host adds after its tab', async () => {
     const { unmount } = render(<Tabbed view={{ ...VIEW, materials: [] }} />)
-    expect(screen.getByTestId('page-tab-materials')).toHaveTextContent('Materials 0')
-    expect(screen.getByTestId('detail-no-materials')).toBeInTheDocument()
+    expect(screen.queryByTestId('page-tab-materials')).toBeNull()
+    expect(screen.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'rules')
+    expect(screen.getByTestId('detail-rules')).toBeInTheDocument()
     unmount()
+    // What a host adds under the materials (the products) keeps the tab.
     render(<Tabbed view={{ ...VIEW, materials: [] }} extra={{ materials: <p data-testid="host-extra">The Sponsor page</p>,
       reward: <p data-testid="host-reward">Refer a friend</p>, rules: <p data-testid="host-rules">Report</p> }} />)
     expect(screen.getByTestId('host-extra')).toBeInTheDocument()
-    expect(screen.queryByTestId('detail-no-materials')).toBeNull()
     await userEvent.click(screen.getByTestId('page-tab-rules'))
     // The referral panel at the end of the reward, the rules' own after it.
     expect(within(screen.getByTestId('detail-reward')).getByTestId('host-reward')).toBeInTheDocument()

@@ -30,6 +30,8 @@ describe('FileImage', () => {
     fetchFileContent.mockImplementationOnce(() => new Promise<Blob>((done) => { resolve = done }))
     const { container } = render(<FileImage fileId="f2" alt="" data-testid="img" />)
     expect(container.querySelector('[data-slot="image-loading"]')).not.toBeNull()
+    // Q114 M13: on its way it pulses (where motion is not turned down), not a still grey box.
+    expect(container.querySelector('[data-slot="image-loading"]')).toHaveClass('motion-safe:animate-pulse')
     resolve(new Blob(['x'], { type: 'image/png' }))
     expect(await screen.findByTestId('img')).toHaveAttribute('src', 'blob:other')
     expect(container.querySelector('[data-slot="image-loading"]')).toBeNull()

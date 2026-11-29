@@ -169,17 +169,22 @@ test('an address that changed leads to its page now', async ({ page, request }) 
   await expect(page.getByTestId('header-back')).toHaveAccessibleName('Back to Settings')
 })
 
-test('"Coming soon" beside the Kudos is the same on "Me" and on the wallet', async ({ page, request }) => {
+test('what cannot be used yet is said on the wallet, not beside the Kudos on "Me" (Q114 C4)', async ({ page, request }) => {
   const me = await takerInJapan(request, 'Soon')
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page, '/taker/', me.email)
   await openTakerArea(page, 'me')
   await expect(page.getByTestId('me-number-kudos-value')).not.toHaveText('–')
-  const onMe = await page.getByTestId('me-number-kudos-note').count()
+  await expect(page.getByTestId('me-number-kudos-note')).toHaveCount(0)
+  // Q114 M16: the three numbers in one row, none on a second line.
+  const tops = await page.getByTestId('me-numbers').locator('a').evaluateAll((links) =>
+    links.map((link) => Math.round(link.getBoundingClientRect().top)))
+  expect(new Set(tops).size).toBe(1)
   await page.getByTestId('me-number-kudos').click()
   await expect(page).toHaveURL(/\/taker\/wallet$/)
   await expect(page.getByTestId('wallet-available')).toBeVisible()
-  expect(await page.getByTestId('wallet-soon').count()).toBe(onMe)
+  const soon = page.getByTestId('wallet-soon')
+  if (await soon.count()) await expect(soon).not.toHaveText(/^\s*(Coming soon|即将开放|近日公開)\s*$/)
 })
 
 test('the old menu is gone, and each of its entries has a place', async ({ page, request }) => {

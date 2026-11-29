@@ -381,12 +381,11 @@ test('the home post at 390 px: the avatar 40 px at 16, the text 8 px after it, i
   expect(await style(page, '[data-testid="detail-facts"]', 'border-top-width')).toBe('1px')
   expect(await style(page, '[data-testid="detail-facts"]', 'border-bottom-width')).toBe('1px')
   await expect(page.getByTestId('detail-facts').locator('dt')).toHaveCount(4)
-  // The two tabs share the column, 53 px high, the current one marked by its bar.
-  const tabs = (await page.getByTestId('detail-tabs').locator('[data-slot="page-tabs"]').boundingBox())!
-  expect(tabs.width).toBeCloseTo(390, 0)
-  const materialsTab = (await page.getByTestId('page-tab-materials').boundingBox())!
-  expect(materialsTab.height, 'a tab is 53 px').toBeCloseTo(53, 0)
-  expect(materialsTab.width, 'the tabs share the row').toBeCloseTo(390 / 2, 0)
+  // Q114 C12: this quiz has no materials, so there are no tabs: the rules under their own title. (The tabs' shape,
+  // where there are materials, is the play test's.)
+  await expect(page.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'rules')
+  await expect(page.getByTestId('detail-tabs').locator('[data-slot="page-tabs"]')).toHaveCount(0)
+  await expect(page.getByTestId('detail-rules-title')).toBeVisible()
   // The start: a pill of 36 px at the right of the bar.
   const start = await detail('detail-start')
   expect(start.height, 'the start is 36 px').toBeCloseTo(36, 0)
@@ -403,9 +402,9 @@ async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page, '/taker/', me.email)
 
-  // Answered: three tabs, the row across the screen, the sponsor's picture 40 px at 16, the text 8 px after it.
+  // Answered: four tabs (Q114 C15), the row across the screen, the sponsor's picture 40 px at 16, the text 8 px after it.
   await page.goto('/taker/history')
-  await expect(page.locator('[data-slot="page-tab"]')).toHaveCount(3)
+  await expect(page.locator('[data-slot="page-tab"]')).toHaveCount(4)
   const row = page.getByTestId('history-row').filter({ hasText: name })
   await expect(row).toHaveCount(1)
   const rowBox = (await row.boundingBox())!

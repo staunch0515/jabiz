@@ -61,7 +61,8 @@ describe('the tab "To collect" (F-F4)', () => {
     await screen.findAllByTestId('prize-row')
     expect(queries('qb.app.prizes').some((call) => (call.body as { params: { open: boolean } }).params.open === true))
       .toBe(true)
-    await userEvent.click(screen.getByRole('radio', { name: 'All' }))
+    // Q114 C15: a switch, not a second row of choices under the tab.
+    await userEvent.click(screen.getByRole('switch', { name: 'Include settled prizes' }))
     await waitFor(() => expect(screen.getAllByTestId('prize-row')).toHaveLength(4))
     expect(screen.getAllByTestId('prize-row')[3]).toHaveAttribute('data-status', 'REDEEMED')
   })

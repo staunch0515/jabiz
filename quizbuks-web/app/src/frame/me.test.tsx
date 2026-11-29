@@ -31,14 +31,19 @@ describe('My page (F-F4; Q113d-2)', () => {
     await waitFor(() => expect(within(numbers).getByTestId('me-number-certificates')).toHaveAccessibleName('Certificate 1'))
   })
 
-  it('shows the three numbers as links, Kudos with "Coming soon" while they cannot be used', async () => {
+  it('shows the three numbers as links in one row of thirds, the number over a short word (Q114 M16)', async () => {
     frameServer({ wallet: WALLET, prizes: [prize(), prize({ prizeId: 'r2' })], certificates: [CERT, CERT, CERT, REVOKED] })
     window.history.replaceState(null, '', '/account')
     render(<App />)
     const numbers = await screen.findByTestId('me-numbers')
     await waitFor(() => expect(within(numbers).getByTestId('me-number-kudos-value')).toHaveTextContent('1,250'))
     expect(within(numbers).getByTestId('me-number-kudos')).toHaveAttribute('href', '/wallet')
-    expect(within(numbers).getByTestId('me-number-kudos')).toHaveAccessibleName('Kudos 1,250, Coming soon')
+    // Q114 C4: what cannot be used yet is said on My Kudos, not as a bare "Coming soon" here.
+    expect(within(numbers).getByTestId('me-number-kudos')).toHaveAccessibleName('Kudos 1,250')
+    expect(numbers).toHaveClass('grid', 'grid-cols-3')
+    // Q114 C3: no "Taker" under the name.
+    expect(screen.queryByText('Taker')).toBeNull()
+    expect(within(numbers).getByTestId('me-number-prizes')).toHaveTextContent('2To collect')
     expect(within(numbers).getByTestId('me-number-prizes')).toHaveAttribute('href', '/history/prizes')
     await waitFor(() => expect(within(numbers).getByTestId('me-number-prizes-value')).toHaveTextContent('2'))
     expect(within(numbers).getByTestId('me-number-prizes')).toHaveAccessibleName('Prizes to collect 2')

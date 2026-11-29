@@ -40,6 +40,7 @@ export function LazyImage({ fileId, variant, alt, className }: {
     return () => observer.disconnect()
   }, [near])
   if (near) return <FileImage fileId={fileId} variant={variant} alt={alt} className={className} />
-  // `image-loading` (as FileImage's while it fetches): tests wait until no picture is still to come.
-  return <span ref={ref} aria-hidden data-slot="image-loading" className={cn('bg-muted inline-block', className)} />
+  // `image-loading` (as FileImage's while it fetches): tests wait until no picture is still to come. Q114 M13: it
+  // pulses, so a cover on its way reads as coming, not as an empty grey box (where motion is not turned down).
+  return <span ref={ref} aria-hidden data-slot="image-loading" className={cn('bg-muted inline-block motion-safe:animate-pulse', className)} />
 }
