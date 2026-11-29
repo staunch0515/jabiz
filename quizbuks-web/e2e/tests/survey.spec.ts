@@ -90,9 +90,10 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByTestId('home')).toBeVisible()
     await searchHome(page, seeded.name)
     const card = page.getByTestId('feed-card').filter({ hasText: seeded.name })
-    // Q113b-1: a survey says so in the post's reward, "for answering" (and "Survey" to screen readers).
+    // Q113b-1: a survey says so in the post's reward, "Earn 50 Kudos" (2026-11-29: shorter than "50 Kudos for
+    // answering"), and "Survey" to screen readers.
     await expect(card.getByTestId('feed-card-survey')).toHaveText('Survey')
-    await expect(card.getByTestId('feed-card-reward')).toContainText('for answering')
+    await expect(card.getByTestId('feed-card-reward')).toContainText('Earn ')
     await card.getByTestId('feed-card-link').click()
     // Q113b-2: the reward's details, the survey's among them, are under the rules (Q114 C12: shown at once when the
     // survey has no materials, there being no tabs).

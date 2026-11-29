@@ -36,6 +36,9 @@ describe('the tab "To collect" (F-F4)', () => {
     expect(within(rows[0]).getByTestId('prize-status')).toHaveTextContent('A prize worth 100 Kudos to collect')
     expect(within(rows[1]).getByTestId('prize-status')).toHaveTextContent('The Sponsor paid 100 Kudos: confirm it')
     expect(within(rows[2]).getByTestId('prize-status')).toHaveTextContent('Digital prize worth 100 Kudos is ready')
+    // Q114 C17: the Sponsor's own title says what it is; the kind only where there is none (else read out only).
+    expect(within(rows[2]).getByTestId('prize-kind')).toHaveClass('sr-only')
+    expect(within(rows[1]).getByTestId('prize-kind')).not.toHaveClass('sr-only')
     expect(within(rows[0]).getByTestId('prize-open')).toHaveAttribute('href', '/result/a1')
     expect(within(rows[1]).getByTestId('prize-open')).toHaveAttribute('href', '/result/a2')
     // The pass is for the prize to collect at the Sponsor's only.

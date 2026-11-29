@@ -379,7 +379,7 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
     // already leads there.
     materials: productList.length > 0 ? (
       <ProductCards products={productList}
-        title={tView('products.title')} testId="publication-products" onOpen={countProductClick} />) : undefined,
+        title={tView('products.related')} testId="publication-products" onOpen={countProductClick} />) : undefined,
     rules: (
       // Q49a: the official rules of a quiz with a reward (Apple 5.3, Google Play's contest policy), and reporting it
       // (Apple 1.2).

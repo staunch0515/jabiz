@@ -68,6 +68,11 @@ function MapRow({ map }: { map: MapSummary }) {
         <span className="text-muted-foreground text-sm" data-testid="maps-progress">
           {t('maps.progress', { lit: map.litNodes, nodes: map.nodes })}
         </span>
+        {/* Q114 D11: the share lit as a bar too (the words above say it to assistive technology). */}
+        <span aria-hidden className="bg-muted mt-1 block h-1.5 w-full overflow-hidden rounded-full" data-testid="maps-bar">
+          <span className="bg-primary block h-full rounded-full"
+            style={{ width: `${map.nodes > 0 ? Math.min(100, (map.litNodes / map.nodes) * 100) : 0}%` }} />
+        </span>
       </Link>
     </li>
   )

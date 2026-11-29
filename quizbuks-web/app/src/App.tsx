@@ -220,6 +220,19 @@ function Header({ search = false, welcome = false }: { search?: boolean; welcome
       </StickyHead>
     )
   }
+  // 2026-11-29 (the requester): a Sponsor's page has no head bar; its cover meets the top of the screen, the way back
+  // round and see-through over it (as on the page outside the frame), staying at the top while scrolling.
+  if (sponsorPageOf(path)) {
+    return (
+      <div className="sticky top-0 z-20 h-0 w-full" data-testid="header" data-head="sponsor-page">
+        <div className="flex items-center pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))]">
+          <button type="button" onClick={goBack} aria-label={tApp('nav.back')} data-testid="header-back" className={FLOATING}>
+            <ArrowLeft aria-hidden className="size-5" />
+          </button>
+        </div>
+      </div>
+    )
+  }
   // Q64: a page opened from another (a quiz's start page, a result) goes back in the history; a page under "Me" up to
   // the page above it (`upOf`): one back button, always in this place.
   const item = itemPage(path)

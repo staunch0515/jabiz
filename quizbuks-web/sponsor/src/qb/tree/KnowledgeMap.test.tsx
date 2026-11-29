@@ -35,6 +35,10 @@ describe('the knowledge map', () => {
     const nodes = screen.getAllByTestId('knowledge-map-node')
     expect(nodes.map((n) => n.getAttribute('data-state'))).toEqual(['LIT', 'CAN_ANSWER', 'MISSING', 'LOCKED'])
     expect(screen.getByRole('button', { name: 'Basics: Lit' })).toBeInTheDocument()
+    // Q114 M9: the keys' hint with a mouse or keys, a hint to swipe on a touch screen (by the pointer, in CSS).
+    expect(screen.getByTestId('knowledge-map-keys-hint')).toHaveClass('pointer-coarse:hidden')
+    expect(screen.getByTestId('knowledge-map-swipe-hint')).toHaveClass('hidden', 'pointer-coarse:inline')
+    expect(screen.getByTestId('knowledge-map-swipe-hint')).toHaveTextContent('Swipe sideways')
     await expectAccessible()
   })
 

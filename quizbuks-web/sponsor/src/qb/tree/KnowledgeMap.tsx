@@ -172,9 +172,13 @@ function MapView({ graph, placement, states, selected, onSelect, nodeName }:
   }
   return (
     <>
-      <p className="text-muted-foreground text-xs" id={`knowledge-map-hint-${graph.treeId}`}>{t('tree.keyboardHint')}</p>
+      {/* Q114 M9: on a touch screen the hint is to swipe (no keys there); with a mouse or keys, the keys. */}
+      <p className="text-muted-foreground text-xs" id={`knowledge-map-hint-${graph.treeId}`}>
+        <span className="pointer-coarse:hidden" data-testid="knowledge-map-keys-hint">{t('tree.keyboardHint')}</span>
+        <span className="hidden pointer-coarse:inline" data-testid="knowledge-map-swipe-hint">{t('tree.swipeHint')}</span>
+      </p>
       {/* Focusable so that a keyboard can scroll a map wider than the screen (axe: scrollable-region-focusable). */}
-      <div className="overflow-auto" tabIndex={0} role="region" aria-label={t('tree.scrollLabel')}
+      <div className="overflow-auto overscroll-x-contain" tabIndex={0} role="region" aria-label={t('tree.scrollLabel')}
         data-testid="knowledge-map-scroll">
         <div className="relative" style={{ width, height }}>
           <svg aria-hidden="true" className="text-border absolute inset-0" width={width} height={height}>

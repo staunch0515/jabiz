@@ -273,6 +273,8 @@ describe('the inbox', () => {
 
     // Q113d-1: the filters are in a panel the header's button opens.
     expect(screen.queryByTestId('inbox-search')).toBeNull()
+    // Q114 M24: the home's filter icon.
+    expect(screen.getByTestId('inbox-filter-icon')).toHaveClass('lucide-x-filter')
     await user.click(screen.getByTestId('inbox-filter-open'))
     await user.type(await screen.findByTestId('inbox-search'), 'Kudos{Enter}')
     await waitFor(() => expect(queryBodies('qb.app.inbox').at(-1)).toMatchObject({ params: { q: 'Kudos' } }))

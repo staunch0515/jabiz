@@ -116,11 +116,18 @@ describe("a Sponsor's page (Q60a)", () => {
     expect(within(screen.getByTestId('sponsor-page')).getByText('1990').tagName).toBe('STRONG')
     expect(screen.getByTestId('sponsor-page-website')).toHaveAttribute('href', 'https://example.com/shop')
     // The quizzes open now are a tab of their own (2026-11-28).
+    // 2026-11-29 (the requester): the tab is "Quizzes", not "Quizzes open now".
+    expect(screen.getByTestId('page-tab-quizzes')).toHaveTextContent(/^Quizzes$/)
     await userEvent.click(screen.getByTestId('page-tab-quizzes'))
     expect(window.location.search).toBe('?tab=quizzes')
     const quiz = await screen.findByTestId('sponsor-page-publication')
     expect(quiz).toHaveTextContent('Bread quiz')
     expect(quiz).toHaveAttribute('href', '/p/pub1')
+    // 2026-11-29 (the requester): a row across the column with what the home says: the reward, the questions, the time.
+    expect(within(quiz).getByTestId('sponsor-page-publication-reward')).toHaveTextContent('Up to 500 Kudos')
+    expect(within(quiz).getByTestId('sponsor-page-publication-questions')).toHaveTextContent('5 questions')
+    expect(within(quiz).getByTestId('sponsor-page-publication-facts')).toHaveTextContent('5 min')
+    expect(quiz).not.toHaveClass('border')
     // The handle is looked up in lowercase, whatever was typed.
     expect(asked.some((a) => a.startsWith('/api/public/queries/qb.public.sponsor-page?p.handle=acme-bakery&')))
       .toBe(true)
@@ -231,6 +238,19 @@ describe("a Sponsor's page (Q60a)", () => {
     expect(within(items[1]).getByTestId('sponsor-page-products-price').textContent).toMatch(/9\.50/)
     // A link that is not https is never made one.
     expect(within(items[1]).queryByTestId('sponsor-page-products-shop')).toBeNull()
+    expect(within(items[1]).queryByTestId('sponsor-page-products-shop-mark')).toBeNull()
+    // 2026-11-29 (the requester), as on the start page: the whole row is the link, marked by the arrow at its end; no
+    // line "View in the shop" of its own.
+    const row = within(items[0]).getByTestId('sponsor-page-products-shop')
+    expect(row).toHaveTextContent('Rye loaf')
+    expect(row).toHaveTextContent('Baked daily')
+    expect(row).toHaveAttribute('target', '_blank')
+    expect(within(items[0]).getByTestId('sponsor-page-products-shop-mark')).toBeInTheDocument()
+    expect(items[0]).not.toHaveTextContent('View in the shop')
+    // No line over the first product, under the tab bar.
+    expect(screen.getByTestId('sponsor-page-products-list')).not.toHaveClass('border-y')
+    expect(screen.getByTestId('sponsor-page-products-list')).toHaveClass('border-b')
+    await expectAccessible()
     // 2026-11-29: the tab names them; no heading "From the Sponsor" over them, the list named for assistive technology.
     expect(screen.queryByRole('heading', { name: 'From the Sponsor' })).toBeNull()
     expect(screen.getByTestId('sponsor-page-products')).toHaveAccessibleName('From the Sponsor')

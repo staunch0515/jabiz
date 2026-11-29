@@ -6,7 +6,8 @@ import { i18n } from '@jabiz/client'
 import { Button, MarkdownView, PageState, PageTabs, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@jabiz/ui'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { Globe, Trophy } from 'lucide-react'
+import { CalendarClock, Clock, Globe, ListChecks } from 'lucide-react'
+import { REWARD_METHOD_ICONS } from '../qb/view/FeedCard'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { FileImage } from '../qb/FileImage'
@@ -182,23 +183,47 @@ export function SponsorPage({ handle, signedIn = false }: { handle: string; sign
                   <p className="text-muted-foreground text-sm" data-testid="sponsor-page-none">{t('sponsorPage.none')}</p>
                 )}
                 {publications.isSuccess && publications.data.length > 0 && (
-                  <ul className="flex flex-col gap-2" data-testid="sponsor-page-publications">
-                    {publications.data.map((publication) => (
-                      <li key={publication.publicationId}>
-                        <Link to={sharePath(publication.publicationId)}
-                          className="bg-card hover:bg-accent flex flex-col gap-1 border p-3"
-                          data-testid="sponsor-page-publication">
-                          <span className="font-medium">{publication.name}</span>
-                          <span className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                            <span className="inline-flex items-center gap-1">
-                              <Trophy aria-hidden className="size-3.5" />
-                              {t('sponsorPage.upTo', { amount: formatKudos(publication.maxReward) })}
+                  // 2026-11-29 (the requester): rows across the column between dividers, as the home's posts and the
+                  // answered ones (no boxes), each with what the home says of it: the reward and its kind, how many
+                  // questions, the time to answer and the day it ends.
+                  <ul className="border-border -mx-4 flex flex-col border-b" data-testid="sponsor-page-publications">
+                    {publications.data.map((publication) => {
+                      const MethodIcon = REWARD_METHOD_ICONS[publication.rewardMethod]
+                      const minutes = tView('detail.minutes', { count: Math.ceil(publication.timeLimitSec / 60) })
+                      return (
+                        <li key={publication.publicationId} className="border-border border-t first:border-t-0">
+                          <Link to={sharePath(publication.publicationId)}
+                            className="hover:bg-accent/60 flex flex-col gap-1 px-4 py-3 text-[15px] leading-5"
+                            data-testid="sponsor-page-publication">
+                            <span className="font-bold">{publication.name}</span>
+                            <span className="text-qb-reward-foreground flex items-start gap-1 text-[13px] font-bold"
+                              data-testid="sponsor-page-publication-reward">
+                              <MethodIcon aria-hidden className="size-[18px] shrink-0" />
+                              <span className="sr-only">{tView(`methods.${publication.rewardMethod}Short`)}</span>
+                              <span className="min-w-0 break-words">
+                                {publication.kind === 'SURVEY'
+                                  ? tView('feed.surveyReward', { amount: formatKudos(publication.maxReward) })
+                                  : tView('feed.upTo', { amount: formatKudos(publication.maxReward) })}
+                              </span>
                             </span>
-                            <span>{t('sponsorPage.endsAt', { time: formatWhen(publication.endAt) })}</span>
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
+                            <span className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]"
+                              data-testid="sponsor-page-publication-facts">
+                              <span className="inline-flex items-center gap-1" data-testid="sponsor-page-publication-questions">
+                                <ListChecks aria-hidden className="size-4" />
+                                {tView('detail.questionCount', { count: publication.pickCount ?? publication.questionCount })}
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                <Clock aria-hidden className="size-4" />{minutes}
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                <CalendarClock aria-hidden className="size-4" />
+                                {t('sponsorPage.endsAt', { time: formatWhen(publication.endAt) })}
+                              </span>
+                            </span>
+                          </Link>
+                        </li>
+                      )
+                    })}
                   </ul>
                 )}
               </section>

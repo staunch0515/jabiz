@@ -147,6 +147,8 @@ describe('my knowledge maps (F-S3c)', () => {
     expect(item).toHaveTextContent('Baking')
     expect(item).toHaveTextContent('By Acme')
     expect(within(item).getByTestId('maps-progress')).toHaveTextContent('1 of 2 nodes lit')
+    // Q114 D11: and as a bar, half full.
+    expect(within(item).getByTestId('maps-bar').firstElementChild).toHaveStyle({ width: '50%' })
     expect(asked.find((q) => q.path === '/api/queries/qb.app.trees')?.params).toEqual({})
     // The bottom menu keeps "Me" marked.
     // "Me" is the drawer's (Q113 §9.2): the left column of a wide screen marks it.

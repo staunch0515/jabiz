@@ -284,7 +284,9 @@ export function Player({ started, flow }: { started: Started; flow: AnswerFlow }
         </Alert>
       )}
       <nav aria-label={t('answer.navigation')} className="flex items-center gap-2">
-        <Button variant="outline" disabled={index === 0} onClick={() => go(index - 1)} data-testid="play-previous">
+        {/* Q114 D7: none on the first question, its place kept (the next stays where it is). */}
+        <Button variant="outline" disabled={index === 0} onClick={() => go(index - 1)} data-testid="play-previous"
+          className={index === 0 ? 'invisible' : undefined} aria-hidden={index === 0 || undefined}>
           <ChevronLeft aria-hidden />
           {t('answer.previous')}
         </Button>
