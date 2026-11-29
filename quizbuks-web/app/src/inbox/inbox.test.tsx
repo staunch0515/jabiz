@@ -262,6 +262,9 @@ describe('the inbox', () => {
     expect(rows[1]).toHaveTextContent('新しいクイズ')
     expect(rows[1]).toHaveTextContent('Capitals Inc')
     expect(rows[1].querySelector('[lang="ja"]')).not.toBeNull()
+    // Q114 M8: the date it holds until is on the first line, beside the age, never cut with the text.
+    expect(within(rows[1]).getByTestId('inbox-until')).toHaveTextContent('Until Oct 25')
+    expect(within(rows[0]).queryByTestId('inbox-until')).toBeNull()
     expect(within(rows[2]).queryByTestId('inbox-unread')).toBeNull()
     expect(screen.getByTestId('bottom-bar-messages')).toHaveAttribute('aria-current', 'page')
     expect(queryBodies('qb.app.inbox').at(-1)).toMatchObject({ params: { lang: 'en' } })

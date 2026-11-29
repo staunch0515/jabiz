@@ -65,7 +65,7 @@ import { readMyProfile } from './qb/api'
 import { ConsentGate, LegalLink, newQbQueryClient } from './qb/ConsentGate'
 import { HelpPage } from './qb/HelpPage'
 import { AskPanel } from './help/AskPanel'
-import { AreaHeader } from './frame/AreaHeader'
+import { AreaHeader, isFirstLevel } from './frame/AreaHeader'
 import { notePage } from './help/pages'
 import { LEGAL } from './qb/ids'
 import { legalKindOf } from './qb/legal'
@@ -322,6 +322,8 @@ function SignedIn({ path }: { path: string }) {
       {/* Under the bottom menu of a phone the page keeps clear of it (F-F4); a wide screen has none. */}
       <main className={cn('flex w-full flex-col gap-4 px-4 py-4', !nav && 'mx-auto max-w-md',
         nav && 'pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom)+1rem)] md:pb-4',
+        // Q114 M3: where the floating scan button is, the last row scrolls up clear of it too (its share, its picture).
+        nav && isFirstLevel(path) && 'pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom)+var(--x-fab-room)+1rem)]',
         (path === HOME || item?.page === 'p') && 'pt-0')}>
         <OfflineBanner />
         {/* 2026-11-28: a new version is a pill under the header (x.com's "Show new posts"), not a band. */}

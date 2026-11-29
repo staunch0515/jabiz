@@ -168,8 +168,10 @@ export function FeedCardView({ card, href, videoHref, playing = false, note, vid
         <div className={cn('text-muted-foreground flex h-5 min-w-0 items-center gap-1 text-[15px] leading-5 whitespace-nowrap',
           menu && 'pr-7')} data-testid="feed-card-head">
           {sponsor && (sponsorPage
+            // A target of 24 px (WCAG 2.5.8): 4 px more above the line, into the post's own padding, none below (the
+            // text's target begins there), so the line stays where it is.
             ? <Link to={sponsorPage} data-testid="feed-card-sponsor"
-              className="text-foreground min-w-0 truncate font-bold underline-offset-2 hover:underline">{sponsor}</Link>
+              className="text-foreground -mt-1 min-w-0 truncate pt-1 font-bold underline-offset-2 hover:underline">{sponsor}</Link>
             : <span className="text-foreground min-w-0 truncate font-bold" data-testid="feed-card-sponsor">{sponsor}</span>)}
           {at && card.startAt && (
             <>
@@ -207,19 +209,21 @@ export function FeedCardView({ card, href, videoHref, playing = false, note, vid
               aria-label={videoHref && plays ? t('feed.openVideoMode', { name: card.name }) : card.name}
               className="block rounded-[16px]">{picture}</Link>
             : picture}
-        <div className="text-muted-foreground mt-3 flex h-5 items-center justify-between gap-2 text-[13px] leading-5"
-          data-testid="feed-card-facts">
-          <span className="text-qb-reward-foreground flex min-w-0 items-center gap-1 font-bold" data-testid="feed-card-reward"
+        {/* Q114 M6: the reward is a line of its own, whole (beside the other facts it was cut short), and the row of
+            small facts follows under it. */}
+        <div className="mt-3 flex flex-col gap-1 text-[13px] leading-5" data-testid="feed-card-facts">
+          <span className="text-qb-reward-foreground flex min-w-0 items-start gap-1 font-bold" data-testid="feed-card-reward"
             data-entry-fee={card.entryFee || undefined}>
             <span className="contents" data-testid="feed-card-method" data-method={card.rewardMethod}>
               <MethodIcon aria-hidden className="size-[19px] shrink-0" />
               <span className="sr-only">{t(`methods.${card.rewardMethod}Short`)}</span>
             </span>
             {card.kind === 'SURVEY' && <span className="sr-only" data-testid="feed-card-survey">{t('feed.survey')}</span>}
-            <span className="truncate">
+            <span className="min-w-0 break-words">
               {card.entryFee ? `${reward} · ${t('feed.entryFee', { amount: formatKudos(card.entryFee) })}` : reward}
             </span>
           </span>
+          <div className="text-muted-foreground flex h-5 items-center justify-between gap-2" data-testid="feed-card-stats">
           <span className="flex shrink-0 items-center gap-1" data-testid="feed-card-completions">
             <CircleCheck aria-hidden className="size-[19px]" />
             <span aria-hidden className="tabular-nums">{card.completions.toLocaleString()}</span>
@@ -232,6 +236,7 @@ export function FeedCardView({ card, href, videoHref, playing = false, note, vid
           </span>
           {share ? <span className="-my-2 -mr-2 shrink-0" data-testid="feed-card-share">{share}</span>
             : <Share aria-hidden className="size-[19px] shrink-0 opacity-60" />}
+          </div>
         </div>
       </div>
     </li>

@@ -1,6 +1,6 @@
 import { useServiceWorkerUpdate } from '@jabiz/client'
 import { RefreshCw } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 
@@ -15,6 +15,9 @@ export function TopPill({ icon, label, onClick, testId }: {
   onClick: () => void
   testId: string
 }) {
+  // Q114 M1: over the first post it hid its Sponsor and its name and stayed there as the page scrolled on: it goes
+  // once the page is scrolled down and comes back at the top (a tap still makes it go for good, `HomeNotice`).
+  if (useScrolledDown()) return null
   return (
     <div role="status" className="pointer-events-none sticky top-[4.25rem] z-20 flex h-0 justify-center"
       data-testid={`${testId}-place`}>
@@ -25,6 +28,21 @@ export function TopPill({ icon, label, onClick, testId }: {
       </button>
     </div>
   )
+}
+
+/** How far down the page is scrolled before the pill goes: past the head's own 20 px (§9.1a), a scroll meant. */
+export const PILL_SCROLL_AWAY = 80
+
+/** Whether the document is scrolled down past {@link PILL_SCROLL_AWAY}. */
+function useScrolledDown(): boolean {
+  const [down, setDown] = useState(() => typeof window !== 'undefined' && window.scrollY > PILL_SCROLL_AWAY)
+  useEffect(() => {
+    const update = () => setDown(window.scrollY > PILL_SCROLL_AWAY)
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    return () => window.removeEventListener('scroll', update)
+  }, [])
+  return down
 }
 
 /** A new version of the app is waiting: a tap takes it (the platform's Service Worker, updated with consent). */

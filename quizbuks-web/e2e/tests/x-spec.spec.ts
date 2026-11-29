@@ -346,7 +346,11 @@ test('the home post at 390 px: the avatar 40 px at 16, the text 8 px after it, i
   expect(await post.getByTestId('feed-card-picture').locator(':scope > span').first()
     .evaluate((element) => getComputedStyle(element).borderTopLeftRadius)).toBe('16px')
   expect(facts.y - (picture.y + picture.height), 'the facts 12 px under the picture').toBeCloseTo(12, 0)
-  expect(facts.height, 'the facts are 20 px').toBeCloseTo(20, 0)
+  // Q114 M6: the reward a line of its own (20 px), whole, 4 px over the row of small facts (20 px).
+  expect(facts.height, 'the reward and the facts are two lines of 20 px, 4 px apart').toBeCloseTo(44, 0)
+  expect((await box('feed-card-stats')).height, 'the row of small facts is 20 px').toBeCloseTo(20, 0)
+  expect(await post.getByTestId('feed-card-reward').evaluate((element) => element.scrollWidth <= element.clientWidth),
+    'the reward is not cut').toBe(true)
   expect(card.y + card.height - (facts.y + facts.height), '12 px to the divider').toBeCloseTo(12 + 1, 0)
 
   // The three places to tap (§9.3): the name to the quiz.
@@ -368,9 +372,12 @@ test('the home post at 390 px: the avatar 40 px at 16, the text 8 px after it, i
   expect(hero.x).toBeCloseTo(16, 0)
   expect(hero.width).toBeCloseTo(390 - 32, 0)
   expect(await style(page, '[data-testid="detail-hero"]', 'border-top-left-radius')).toBe('16px')
-  // The four facts on a row of 48 px between two dividers.
+  // Q114 M5: on a phone the four facts are two rows of two between two dividers, none of them cut.
   const row = await detail('detail-facts')
-  expect(row.height, 'the row is 48 px').toBeCloseTo(48, 0)
+  expect(row.height, 'two rows').toBeGreaterThan(48)
+  for (const fact of await page.getByTestId('detail-facts').locator('dd > span').all()) {
+    expect(await fact.evaluate((element) => element.scrollWidth <= element.clientWidth), 'a fact is not cut').toBe(true)
+  }
   expect(await style(page, '[data-testid="detail-facts"]', 'border-top-width')).toBe('1px')
   expect(await style(page, '[data-testid="detail-facts"]', 'border-bottom-width')).toBe('1px')
   await expect(page.getByTestId('detail-facts').locator('dt')).toHaveCount(4)

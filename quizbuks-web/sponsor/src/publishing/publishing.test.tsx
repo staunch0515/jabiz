@@ -460,7 +460,8 @@ describe('the preview (Q34b)', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(within(frame).getByRole('heading', { level: 2, name: 'Coffee week' })).toBeInTheDocument()
     // The quiz page first: the taker app's own layout, from the version's snapshot and the sponsor's profile.
-    expect(within(frame).getByTestId('detail-quiz-title')).toHaveTextContent('Coffee basics')
+    // Q114 C1: as the taker sees it, without the quiz's own title.
+    expect(within(frame).queryByTestId('detail-quiz-title')).toBeNull()
     expect(within(frame).getByTestId('detail-sponsor')).toHaveTextContent('Acme')
     // Q113b-2: the App's post detail: the introduction is the post's text, then the two tabs (the materials first;
     // the rules with the reward under them).

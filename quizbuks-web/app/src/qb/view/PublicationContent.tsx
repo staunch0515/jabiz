@@ -68,7 +68,8 @@ function Fact({ icon: Icon, label, value, testId, className }: { icon: LucideIco
       <dt className="sr-only">{label}</dt>
       <dd className="flex min-w-0 items-center gap-1">
         <Icon aria-hidden className="size-[22px] shrink-0" strokeWidth={1.7} />
-        <span className="truncate">{value}</span>
+        {/* A phone wraps a long fact rather than cutting it (Q114 M5); one row from `sm` keeps its width. */}
+        <span className="min-w-0 break-words sm:truncate">{value}</span>
       </dd>
     </div>
   )
@@ -283,9 +284,7 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
       {/* The text of the post: the name in bold, then the introduction (its first lines, the rest on demand). */}
       <div className="flex flex-col text-[17px] leading-6">
         <Title id="detail-title" className="text-[17px] leading-6 font-bold" data-testid="detail-name">{p.name}</Title>
-        {p.quizTitle && p.quizTitle !== p.name && (
-          <p className="text-muted-foreground text-[15px] leading-5" data-testid="detail-quiz-title">{p.quizTitle}</p>
-        )}
+        {/* Q114 C1: the quiz's own title (the Sponsor's, "… 的副本" after a copy) is not the taker's to see. */}
         {p.intro && (
           <section aria-label={t('detail.intro')} className="mt-1 [&_.markdown-view]:text-[17px] [&_.markdown-view]:leading-6"
             data-testid="detail-intro">
@@ -304,8 +303,9 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
             : <CoverPlaceholder seed={p.publicationId} className="absolute inset-0 size-full" />}
       </div>
       {line}
-      {/* The row between the two dividers: the four facts that matter before starting (P8). */}
-      <dl className="text-muted-foreground flex h-12 items-center justify-between gap-2 border-y text-[13px]"
+      {/* The row between the two dividers: the four facts that matter before starting (P8). Q114 M5: on a phone two
+          rows of two, each whole (four in one row cut every one of them short); from `sm` on one row. */}
+      <dl className="text-muted-foreground grid grid-cols-2 gap-x-2 gap-y-2 border-y py-3 text-[13px] sm:flex sm:h-12 sm:items-center sm:justify-between sm:py-0"
         data-testid="detail-facts" aria-label={t('detail.facts')}>
         <Fact icon={MethodIcon} className="text-qb-reward-foreground font-bold" testId="detail-method-fact"
           label={survey ? t('detail.surveyReward') : p.rewardMethod === 'PLATFORM' ? t('detail.maxReward') : t('detail.prizeValue')}

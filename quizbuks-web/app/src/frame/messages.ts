@@ -48,7 +48,7 @@ const en = {
   },
   me: {
     numbersLabel: 'Your numbers',
-    numbers: { kudos: 'Kudos', prizes: 'Prizes to collect', certificates: 'Certificates' },
+    numbers: { kudos: 'Kudos', prizes: 'Prizes to collect', prizes_one: 'Prize to collect', prizes_other: 'Prizes to collect', certificates: 'Certificates', certificates_one: 'Certificate', certificates_other: 'Certificates' },
     soon: 'Coming soon',
     owned: 'What I have',
     settings: 'Settings',
@@ -117,7 +117,7 @@ const zh = {
   },
   me: {
     numbersLabel: '你的数字',
-    numbers: { kudos: '学分', prizes: '待领奖品', certificates: '证书' },
+    numbers: { kudos: '学分', prizes: '待领奖品', prizes_one: '待领奖品', prizes_other: '待领奖品', certificates: '证书', certificates_one: '证书', certificates_other: '证书' },
     soon: '即将开放',
     owned: '我拥有的',
     settings: '设置',
@@ -186,7 +186,7 @@ const ja = {
   },
   me: {
     numbersLabel: 'あなたの数字',
-    numbers: { kudos: 'クドス', prizes: '受け取り待ちの景品', certificates: '証明書' },
+    numbers: { kudos: 'クドス', prizes: '受け取り待ちの景品', prizes_one: '受け取り待ちの景品', prizes_other: '受け取り待ちの景品', certificates: '証明書', certificates_one: '証明書', certificates_other: '証明書' },
     soon: '近日公開',
     owned: '持っているもの',
     settings: '設定',

@@ -87,6 +87,8 @@ export function xspecVariables(): CSSProperties {
     '--x-note': `${XSPEC.noteSize}px`,
     '--x-title-inset': `${XSPEC.titleInset}px`,
     '--x-head-mark': `${XSPEC.headMark}px`,
+    // Q114 M3: what a phone's floating button takes over the bottom menu, its 20 px included, kept clear at a page's end.
+    '--x-fab-room': `${XSPEC.fab + XSPEC.fabInset}px`,
     '--x-header-opacity': `${XSPEC.headerOpacity * 100}%`,
     '--x-header-blur': `${XSPEC.headerBlur}px`,
     '--x-header-transition': `${XSCROLL.headerTransition}s`,

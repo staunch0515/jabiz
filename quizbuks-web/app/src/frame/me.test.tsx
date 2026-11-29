@@ -22,6 +22,15 @@ const CERT = { source: 'NODE', certificateId: 'c1', verifyKey: 'k1', names: { en
 const REVOKED = { ...CERT, certificateId: 'c2', verifyKey: 'k2', revokedAt: '2026-10-05T00:00:00Z' }
 
 describe('My page (F-F4; Q113d-2)', () => {
+  it('names one prize and one certificate in the singular (Q114 C2: "1 Prizes to collect")', async () => {
+    frameServer({ wallet: WALLET, prizes: [prize()], certificates: [CERT] })
+    window.history.replaceState(null, '', '/account')
+    render(<App />)
+    const numbers = await screen.findByTestId('me-numbers')
+    await waitFor(() => expect(within(numbers).getByTestId('me-number-prizes')).toHaveAccessibleName('Prize to collect 1'))
+    await waitFor(() => expect(within(numbers).getByTestId('me-number-certificates')).toHaveAccessibleName('Certificate 1'))
+  })
+
   it('shows the three numbers as links, Kudos with "Coming soon" while they cannot be used', async () => {
     frameServer({ wallet: WALLET, prizes: [prize(), prize({ prizeId: 'r2' })], certificates: [CERT, CERT, CERT, REVOKED] })
     window.history.replaceState(null, '', '/account')
