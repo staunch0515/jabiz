@@ -92,7 +92,9 @@ describe('the Sponsor\'s certificates (F-S5b)', () => {
     const item = await within(page).findByTestId('certificate-item')
     expect(within(item).getByTestId('certificate-name')).toHaveTextContent('Fair dealing')
     expect(within(item).getByTestId('certificate-issuer')).toHaveTextContent('Beans Platform')
-    expect(within(item).getByTestId('certificate-link')).toHaveTextContent(`/taker/verify/${KEY}`)
+    // Q114 C9: the link is copied ("Copy link"), not shown.
+    expect(within(item).queryByTestId('certificate-link')).toBeNull()
+    expect(within(item).getByTestId('certificate-copy')).toBeInTheDocument()
     await expectAccessible()
     await userEvent.click(within(item).getByTestId('certificate-download'))
     await waitFor(() => expect(clicked).toHaveLength(1))

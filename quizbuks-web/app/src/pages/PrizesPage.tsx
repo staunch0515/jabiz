@@ -46,7 +46,10 @@ function Row({ prize }: { prize: Prize }) {
           <Icon className="size-5" />
         </span>
         <div className="flex min-w-0 flex-1 flex-col text-[15px] leading-5">
-          <p className="text-muted-foreground text-[13px] leading-4">{t(`prizes.kinds.${prize.kind}`)}</p>
+          {/* Q114 C17: the Sponsor's own title says what it is; the kind ("Collect at the Sponsor's place") only where
+              there is none, else to assistive technology (the icon shows it). */}
+          <p className={prize.description ? 'sr-only' : 'text-muted-foreground text-[13px] leading-4'}
+            data-testid="prize-kind">{t(`prizes.kinds.${prize.kind}`)}</p>
           <p className="font-bold">{prize.description ?? prize.publicationName}</p>
           <p className="text-muted-foreground truncate">
             {[prize.publicationName, prize.sponsorCompany].filter(Boolean).join(' · ')}

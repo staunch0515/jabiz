@@ -11,8 +11,8 @@ export const QBVIEW = 'qbview'
 const en = {
   products: {
     title: 'From the Sponsor',
+    related: 'Related products',
     questionTitle: 'Related product',
-    shop: 'View in the shop',
     shopOf: 'View {{name}} in the shop',
   },
   detail: {
@@ -120,7 +120,7 @@ const en = {
     entryFee: 'Entry fee {{amount}}',
     sponsorPage: "{{name}}'s page",
     survey: 'Survey',
-    surveyReward: '{{amount}} for answering',
+    surveyReward: 'Earn {{amount}}',
     completions: 'Completed: {{count}}',
     // Q113b-1: the post's facts (the numbers shown, these said to screen readers) and its age (x.com's short form).
     answered: '{{count}} answered',
@@ -137,8 +137,8 @@ const en = {
 const zh: typeof en = {
   products: {
     title: '发起方的商品',
+    related: '相关商品',
     questionTitle: '相关商品',
-    shop: '去商店看看',
     shopOf: '去商店查看 {{name}}',
   },
   detail: {
@@ -260,8 +260,8 @@ const zh: typeof en = {
 const ja: typeof en = {
   products: {
     title: '主催者の商品',
+    related: '関連商品',
     questionTitle: '関連商品',
-    shop: 'ショップで見る',
     shopOf: '{{name}} をショップで見る',
   },
   detail: {

@@ -14,6 +14,7 @@ const en = {
     graphLabel: 'Knowledge map {{name}}',
     scrollLabel: 'The map (scroll to see all of it)',
     keyboardHint: 'Arrow keys move between nodes; Enter shows a node.',
+    swipeHint: 'Swipe sideways to see the whole map; tap a node to see it.',
     layer: 'Level {{n}}',
     states: {
       LIT: 'Lit', LOCKED: 'Locked', CAN_ANSWER: 'Can answer', WAITING: 'Waiting for the next one',
@@ -67,6 +68,7 @@ const zh: typeof en = {
     graphLabel: '知识结构图 {{name}}',
     scrollLabel: '整张图（可滚动查看）',
     keyboardHint: '方向键在节点之间移动，回车查看节点。',
+    swipeHint: '左右滑动查看整张图，点节点查看详情。',
     layer: '第 {{n}} 层',
     states: { LIT: '已点亮', LOCKED: '锁定', CAN_ANSWER: '可答', WAITING: '等下一场', MISSING: '差条件' },
     stateHints: {
@@ -117,6 +119,7 @@ const ja: typeof en = {
     graphLabel: '知識マップ {{name}}',
     scrollLabel: 'マップ全体（スクロールして見られます）',
     keyboardHint: '矢印キーでノード間を移動し、Enter でノードを表示します。',
+    swipeHint: '横にスワイプしてマップ全体を見られます。ノードをタップすると表示します。',
     layer: '{{n}} 段目',
     states: {
       LIT: '点灯済み', LOCKED: 'ロック中', CAN_ANSWER: '回答できます', WAITING: '次の機会を待つ', MISSING: '条件不足',

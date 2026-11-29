@@ -53,7 +53,11 @@ test('a Taker lights a node: the certificate is in the app, its PDF is issued on
     await expect(page.getByTestId('certificates-paused')).toHaveCount(0)
     await expect(item.getByTestId('certificate-issuer')).toBeVisible()
     await expect(item.getByTestId('certificate-dates')).toContainText('Lit on')
-    await expect(item.getByTestId('certificate-link')).toContainText(`/taker/verify/${key}`)
+    // Q114 C9: the link is copied, not shown.
+    await expect(item.getByTestId('certificate-link')).toHaveCount(0)
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+    await item.getByTestId('certificate-copy').click()
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain(`/taker/verify/${key}`)
     await accessibleInBoth(page, 'app certificates')
 
     // The first download issues the PDF (from the keyboard); it is a PDF.
@@ -160,7 +164,8 @@ test('a Sponsor lights an operator\'s copy on the challenges tab: the certificat
     const item = page.getByTestId('certificate-item').filter({ hasText: certificate })
     await expect(item).toBeVisible()
     await expect(item.getByTestId('certificate-issuer')).toContainText('operator')
-    await expect(item.getByTestId('certificate-link')).toContainText(`/taker/verify/${key}`)
+    await expect(item.getByTestId('certificate-link')).toHaveCount(0)
+    await expect(item.getByTestId('certificate-copy')).toBeVisible()
     await accessibleInBoth(page, 'sponsor certificates')
     const downloading = page.waitForEvent('download')
     await item.getByTestId('certificate-download').focus()

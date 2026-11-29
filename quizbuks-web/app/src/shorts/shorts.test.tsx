@@ -175,6 +175,33 @@ describe('the full-screen vertical mode (F-S10)', () => {
     expect(document.body.style.overflow).toBe('')
   })
 
+  it('leaves for the home on a swipe down on the first video, as x.com does; a short drag or a later video stays', async () => {
+    server()
+    render(<App />)
+    const { viewer } = await open('s1')
+    const screens = within(viewer).getByTestId('shorts-screens')
+    const swipe = (dy: number, dx = 0) => {
+      fireEvent.touchStart(screens, { touches: [{ clientX: 100, clientY: 100 }] })
+      fireEvent.touchEnd(screens, { changedTouches: [{ clientX: 100 + dx, clientY: 100 + dy }] })
+    }
+    // A short drag, or one more sideways than down, does nothing.
+    swipe(40)
+    swipe(100, 80)
+    expect(screen.getByTestId('shorts-viewer')).toBeInTheDocument()
+    // Not on a later video (there it is the one before).
+    await userEvent.click(within(viewer).getByTestId('shorts-next'))
+    expect(current().dataset.publication).toBe('s2')
+    screens.scrollTop = 800
+    swipe(200)
+    expect(screen.getByTestId('shorts-viewer')).toBeInTheDocument()
+    await userEvent.click(within(viewer).getByTestId('shorts-previous'))
+    screens.scrollTop = 0
+    // On the first, at its top: back to the home.
+    swipe(120)
+    await waitFor(() => expect(screen.queryByTestId('shorts-viewer')).toBeNull())
+    expect(window.location.search).toBe('')
+  })
+
   it('plays another site in its own player, whose sound is a tap on it (A3-18)', async () => {
     server()
     render(<App />)

@@ -24,7 +24,8 @@ import {
   cn,
 } from '@jabiz/ui'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, CheckCheck, Clock, Gift, ListFilter, Search, Settings, Sparkles, Store, type LucideIcon } from 'lucide-react'
+import { Bell, CheckCheck, Clock, Gift, Search, Settings, Sparkles, Store, type LucideIcon } from 'lucide-react'
+import { FilterIcon } from '../frame/icons'
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
@@ -246,7 +247,8 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
             <Button variant="ghost" size="icon" className={iconButton} onClick={() => setFiltering(true)}
               aria-label={filtered ? t('inbox.filterOn') : t('inbox.filter')} title={t('inbox.filter')}
               data-testid="inbox-filter-open" data-active={filtered || undefined}>
-              <ListFilter aria-hidden className="size-5" />
+              {/* Q114 M24: the home's filter icon, one icon for filtering. */}
+              <FilterIcon aria-hidden className="size-5" data-testid="inbox-filter-icon" />
               {filtered && <span aria-hidden className="bg-primary absolute top-1.5 right-1.5 size-2 rounded-full" />}
             </Button>
             <Button variant="ghost" size="icon" className={iconButton} onClick={() => setSetting(true)}

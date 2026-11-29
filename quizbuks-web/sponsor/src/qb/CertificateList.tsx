@@ -2,6 +2,7 @@ import { formatDate, i18n } from '@jabiz/client'
 import { Badge, Button, Label, notify, PageState, Switch } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Award, Copy, Download } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   canDownload,
@@ -17,13 +18,15 @@ import {
 import { QB } from './messages'
 import { problemText } from './problems'
 
-/** Copies a text, or says it could not (the text stays on screen to copy by hand). */
-async function copy(text: string, done: string, failed: string) {
+/** Copies a text, or says it could not; false then (the caller shows the text to copy by hand). */
+async function copy(text: string, done: string, failed: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text)
     notify.success(done)
+    return true
   } catch {
     notify.error(failed)
+    return false
   }
 }
 
@@ -81,6 +84,8 @@ function CertificateItem({ certificate: c, calls, queryKey, link }: {
     onSuccess: () => refresh(),
     onError: (error) => notify.error(problemText(error)),
   })
+  // Q114 C9: the link is copied, not shown; shown only where copying failed, to copy by hand.
+  const [showLink, setShowLink] = useState(false)
   const node = c.source === SOURCE_NODE
   const revoked = isRevoked(c)
   const switchId = `certificate-share-${c.certificateId}`
@@ -118,7 +123,8 @@ function CertificateItem({ certificate: c, calls, queryKey, link }: {
         )}
         {!revoked && c.shared && (
           <Button size="sm" variant="outline" data-testid="certificate-copy"
-            onClick={() => void copy(link, t('certificateList.copied'), t('certificateList.copyFailed'))}>
+            onClick={() => void copy(link, t('certificateList.copied'), t('certificateList.copyFailed'))
+              .then((copied) => { if (!copied) setShowLink(true) })}>
             <Copy aria-hidden />{t('certificateList.copy')}
           </Button>
         )}
@@ -135,8 +141,8 @@ function CertificateItem({ certificate: c, calls, queryKey, link }: {
           </p>
         </div>
       )}
-      {!revoked && c.shared && (
-        <p className="text-muted-foreground text-[13px] leading-4 break-all" data-testid="certificate-link">{link}</p>
+      {!revoked && c.shared && showLink && (
+        <p className="text-muted-foreground text-[13px] leading-4 break-all select-all" data-testid="certificate-link">{link}</p>
       )}
     </li>
   )

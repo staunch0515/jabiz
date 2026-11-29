@@ -121,7 +121,9 @@ function Drawer({ open, onOpenChange }: { open: boolean; onOpenChange: (open: bo
               {row.ns === 'qb' ? tQb(row.title) : t(row.title)}
             </FrameLink>
           ))}
-          <button type="button" data-testid="drawer-sign-out" className={cn(ROW, 'h-12 text-left text-[15px] font-bold')}
+          {/* Q114 M23: signing out apart from the rows above it, under a divider of its own. */}
+          <div aria-hidden className="mx-(--x-side) my-2 border-t" data-testid="drawer-sign-out-divider" />
+          <button type="button" data-testid="drawer-sign-out" className={cn(ROW, 'mb-2 h-12 text-left text-[15px] font-bold')}
             onClick={() => { onOpenChange(false); signOut() }}>
             {tQb('signOut')}
           </button>

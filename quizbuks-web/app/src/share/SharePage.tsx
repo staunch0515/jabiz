@@ -85,7 +85,7 @@ export function SharePage({ publicationId }: { publicationId: string }) {
         { key: 'endAt', label: t('detail.endAt'), value: formatWhen(p.endAt) },
       ]} />
       <ProductCards products={quizProducts(products.data)}
-        title={tView('products.title')} testId="share-products" onOpen={countProductClick} />
+        title={tView('products.related')} testId="share-products" onOpen={countProductClick} />
       <section aria-labelledby="share-start" className="flex flex-col gap-3">
         {entry.data?.emailLink ? <>
           <h2 id="share-start" className="text-lg font-semibold">{t('share.start')}</h2>

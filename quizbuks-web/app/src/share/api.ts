@@ -37,6 +37,8 @@ export interface PagePublication {
   pickCount?: number | null
   maxReward: unknown
   rewardMethod: RewardMethod
+  /** The cover's file, once the public template returns it (a public cover); absent: no picture. */
+  cover?: string | null
 }
 
 /** A published page by its handle (typed in any case); null when there is none. */

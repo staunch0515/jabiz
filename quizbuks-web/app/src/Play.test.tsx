@@ -1663,6 +1663,8 @@ describe('answering', () => {
     const options = screen.getAllByTestId('play-option')
     expect(options.map((o) => o.textContent)).toEqual(['ALyon', 'BParis'])
     expect(screen.getByTestId('play-timer')).toHaveTextContent(/^[45]:\d\d$/)
+    // Q114 D7: no "Previous" on the first question, its place kept.
+    expect(screen.getByTestId('play-previous')).toHaveClass('invisible')
     // Only the taker's bottom navigation is gone while answering.
     expect(screen.queryByRole('navigation', { name: 'App' })).toBeNull()
     // Q114 D5: the countdown larger and bold. D8: the way back first says what leaving means; staying stays.
@@ -2250,6 +2252,21 @@ describe("the Sponsor's products (Q60b)", () => {
     expect(items).toHaveLength(1)
     expect(items[0]).toHaveTextContent('Rye loaf')
     expect(within(items[0]).getByTestId('publication-products-shop')).toHaveAttribute('href', 'https://shop.example/rye')
+    // 2026-11-29 (the requester): "Related products"; the whole row is the link (an arrow at its end), no line
+    // "View in the shop" of its own.
+    expect(screen.getByRole('heading', { name: 'Related products' })).toBeInTheDocument()
+    expect(within(items[0]).getByTestId('publication-products-shop')).toHaveTextContent('Rye loaf')
+    expect(within(items[0]).getByTestId('publication-products-shop-mark')).toBeInTheDocument()
+    expect(items[0]).not.toHaveTextContent('View in the shop')
+    await expectAccessible()
+  })
+
+  it("shows the products' pictures large on the quiz's page (2026-11-29)", async () => {
+    server({ publicationProducts: [{ ...products[0], image: 'file-rye' }] })
+    window.history.replaceState(null, '', `/p/${PUB}?tab=materials`)
+    render(<App />)
+    const item = await screen.findByTestId('publication-products-item')
+    await waitFor(() => expect(item.querySelector('.size-28')).not.toBeNull())
   })
 })
 

@@ -119,7 +119,7 @@ const en = {
   /** F-S5b: the caller's certificates, in the app and in the Sponsor app. */
   certificateList: {
     none: 'You have no certificates yet. A node of a knowledge map that issues one gives it to you the moment you light it.',
-    hint: 'Anybody with a certificate\'s link can check it. You can turn the link off, and back on, at any time. A certificate has no end date; it stays valid unless the lighting it came from is revoked.',
+    hint: 'Anybody with a certificate\'s link can check it.',
     litOn: 'Lit on {{date}}',
     period: '{{from}} – {{until}}',
     revoked: 'Revoked',
@@ -129,8 +129,8 @@ const en = {
     copied: 'Link copied',
     copyFailed: 'Could not copy: select the link and copy it.',
     share: 'Share the verify link',
-    shareOn: 'The link shows who holds this certificate and what it is. A change can take up to a minute to show on the link\'s page.',
-    shareOff: 'The link is turned off: anybody who opens it is only told so. A change can take up to a minute to show on the link\'s page.',
+    shareOn: 'The link shows who holds this certificate and what it is.',
+    shareOff: 'The link is turned off: anybody who opens it is only told so.',
   },
   /** Q86: the card offered after accepting an agreement. */
   audience: {
@@ -260,7 +260,7 @@ const zh: typeof en = {
   },
   certificateList: {
     none: '你还没有证书。知识结构图中设有证书的节点，在你点亮它的那一刻就会颁发给你。',
-    hint: '任何拿到证书链接的人都能核实它。你可以随时停用链接，也可以随时恢复。证书没有有效期；除非它所依据的点亮被收回，否则一直有效。',
+    hint: '任何拿到证书链接的人都能核实它。',
     litOn: '点亮于 {{date}}',
     period: '{{from}} – {{until}}',
     revoked: '已收回',
@@ -270,8 +270,8 @@ const zh: typeof en = {
     copied: '链接已复制',
     copyFailed: '无法复制：请选中链接后手动复制。',
     share: '分享核实链接',
-    shareOn: '链接会显示这张证书的持有人和内容。改动最多要一分钟才会显示在链接的页面上。',
-    shareOff: '链接已停用：打开它的人只会看到已停用。改动最多要一分钟才会显示在链接的页面上。',
+    shareOn: '链接会显示这张证书的持有人和内容。',
+    shareOff: '链接已停用：打开它的人只会看到已停用。',
   },
   audience: {
     gender: '性别',
@@ -400,7 +400,7 @@ const ja: typeof en = {
   },
   certificateList: {
     none: '証明書はまだありません。証明書を発行する知識マップのノードは、点灯した時点であなたに発行されます。',
-    hint: '証明書のリンクを知っている人は誰でも確認できます。リンクはいつでも無効にでき、再び有効にもできます。証明書に有効期限はありません。もとになった点灯が取り消されない限り有効です。',
+    hint: '証明書のリンクを知っている人は誰でも確認できます。',
     litOn: '{{date}} に点灯',
     period: '{{from}} – {{until}}',
     revoked: '取り消し',
@@ -410,8 +410,8 @@ const ja: typeof en = {
     copied: 'リンクをコピーしました',
     copyFailed: 'コピーできませんでした。リンクを選択してコピーしてください。',
     share: '確認用リンクを共有する',
-    shareOn: 'リンクには、この証明書の保有者と内容が表示されます。変更がリンク先のページに反映されるまで、最大 1 分かかることがあります。',
-    shareOff: 'リンクは無効です。開いた人には無効であることだけが表示されます。変更がリンク先のページに反映されるまで、最大 1 分かかることがあります。',
+    shareOn: 'リンクには、この証明書の保有者と内容が表示されます。',
+    shareOff: 'リンクは無効です。開いた人には無効であることだけが表示されます。',
   },
   audience: {
     gender: '性別',

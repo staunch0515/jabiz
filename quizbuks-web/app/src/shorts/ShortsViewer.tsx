@@ -31,7 +31,8 @@ function SponsorAvatar({ card }: { card: FeedCard }) {
 
 /**
  * F-S10 (docs/quizbuks/plans/impl/F-S10.md): the full-screen vertical mode, like YouTube's Shorts. It lies over the
- * home (whose place stays where it was), one short video a screen; a swipe up is the next, down the one before (a
+ * home (whose place stays where it was), one short video a screen; a swipe up is the next, down the one before (on the
+ * first, down leaves the mode, as x.com's; a
  * vertical scroll that snaps, the screen shown is the one the screens come to rest on), and so are the buttons and the arrow
  * keys (Escape goes back). Only the screen shown has a player, and only one (Q65): YouTube's and Vimeo's are the app's
  * one player (the stage), whose watching counts towards "watch to answer" (Q75) and whose sound, once on, stays on
@@ -54,6 +55,9 @@ function SponsorAvatar({ card }: { card: FeedCard }) {
  */
 /** How long the screens are still before they are taken to rest (a browser without `scrollend`). */
 const SCROLL_REST_MS = 120
+
+/** How far a finger pulls the first video down to leave the mode (px). */
+export const PULL_TO_CLOSE_PX = 80
 
 export function ShortsViewer({ cards, startId, onClose, onDetails, menu, exposure = false, title, onNearEnd }: {
   cards: readonly FeedCard[]
@@ -210,6 +214,38 @@ export function ShortsViewer({ cards, startId, onClose, onDetails, menu, exposur
       clearInterval(fallback)
     }
   }, [commit])
+
+  // 2026-11-29 (the requester, as x.com's): on the first video a swipe down, the screens already at their top, leaves the
+  // mode for the home (a swipe up is the next, as before). Of a finger only, and only a clear one: mostly downwards and
+  // longer than PULL_TO_CLOSE_PX, so that a tap or a short drag does nothing.
+  const closeRef = useRef(onClose)
+  useEffect(() => {
+    closeRef.current = onClose
+  })
+  useEffect(() => {
+    const root = scroller.current
+    if (!root) return
+    let start: { x: number; y: number } | null = null
+    const down = (event: TouchEvent) => {
+      const touch = event.touches[0]
+      start = event.touches.length === 1 && touch && root.scrollTop <= 0 ? { x: touch.clientX, y: touch.clientY } : null
+    }
+    const up = (event: TouchEvent) => {
+      const touch = event.changedTouches[0]
+      if (start && touch && root.scrollTop <= 0) {
+        const dy = touch.clientY - start.y
+        const dx = Math.abs(touch.clientX - start.x)
+        if (dy > PULL_TO_CLOSE_PX && dy > dx * 2) closeRef.current()
+      }
+      start = null
+    }
+    root.addEventListener('touchstart', down, { passive: true })
+    root.addEventListener('touchend', up, { passive: true })
+    return () => {
+      root.removeEventListener('touchstart', down)
+      root.removeEventListener('touchend', up)
+    }
+  }, [])
 
   // The keys work wherever the focus is while the mode is open (a button that became disabled lets it go).
   const keys = (event: globalThis.KeyboardEvent) => {

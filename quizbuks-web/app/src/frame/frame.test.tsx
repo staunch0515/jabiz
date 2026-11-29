@@ -109,6 +109,12 @@ describe('a Sponsor\'s page signed in (Q114 C14)', () => {
     expect(screen.getByTestId('side-rail')).toBeInTheDocument()
     expect(screen.queryByTestId('sponsor-site-controls')).toBeNull()
     expect(screen.queryByTestId('public-header')).toBeNull()
+    // 2026-11-29 (the requester): no head bar; the cover meets the top, the way back round over it, staying there.
+    expect(screen.getByTestId('header')).toHaveAttribute('data-head', 'sponsor-page')
+    expect(screen.getByTestId('header')).toHaveClass('sticky', 'h-0')
+    expect(screen.queryByRole('banner')).toBeNull()
+    await userEvent.click(screen.getByTestId('header-back'))
+    expect(window.location.pathname).toBe('/')
   })
 })
 
@@ -171,6 +177,8 @@ describe('the navigation (Q113 §9.2)', () => {
     // Q114 M22: the rows say what My page's tabs and the area's tabs say.
     expect(screen.getByTestId('drawer-referrals')).toHaveTextContent('Referrals')
     expect(screen.getByTestId('drawer-prizes')).toHaveTextContent('Prizes to collect')
+    // Q114 M23: signing out under a divider of its own, apart from help.
+    expect(screen.getByTestId('drawer-sign-out').previousElementSibling).toBe(screen.getByTestId('drawer-sign-out-divider'))
     await expectAccessible()
     await userEvent.click(screen.getByTestId('drawer-me'))
     await screen.findByTestId('account')
