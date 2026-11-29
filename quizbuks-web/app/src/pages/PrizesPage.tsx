@@ -1,4 +1,4 @@
-import { Badge, Button, PageState, SegmentedControl, Spinner } from '@jabiz/ui'
+import { Badge, Button, Label, PageState, Spinner, Switch } from '@jabiz/ui'
 import { formatWhen } from '../qb/when'
 import { EmptyState } from '../frame/EmptyState'
 import { useInfiniteQuery } from '@tanstack/react-query'
@@ -97,11 +97,12 @@ export function PrizesPage() {
     <section className="flex flex-col gap-4" aria-labelledby="history-title" data-testid="prizes">
       <AreaHeader area="history" tab="prizes" id="history-title" title={t('frame.areas.history')} />
       <p className="text-muted-foreground text-[15px] leading-5">{t('prizes.intro')}</p>
-      <SegmentedControl value={show} onChange={setShow} aria-label={t('prizes.show')} data-testid="prizes-show"
-        options={[
-          { value: 'open', label: t('prizes.waiting') },
-          { value: 'all', label: t('prizes.all') },
-        ]} />
+      {/* Q114 C15: the tab is the waiting ones; the settled ones are added by a switch, not a second row of choices. */}
+      <div className="flex items-center gap-2">
+        <Switch id="prizes-settled" checked={show === 'all'} data-testid="prizes-show"
+          onCheckedChange={(on) => setShow(on ? 'all' : 'open')} />
+        <Label htmlFor="prizes-settled" className="text-[15px] font-normal">{t('prizes.settled')}</Label>
+      </div>
       {prizes.isPending ? (
         <PageState kind="loading" />
       ) : prizes.isError ? (

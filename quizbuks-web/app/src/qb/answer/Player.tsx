@@ -236,9 +236,12 @@ export function Player({ started, flow }: { started: Started; flow: AnswerFlow }
           </h1>
         </legend>
         <p id="play-hint" className="text-muted-foreground text-sm">
-          <span className="text-foreground font-medium" data-testid="play-choice"
-            data-choice={single ? 'single' : 'multiple'}>{t(single ? 'answer.single' : 'answer.multiple')}</span>
-          {' · '}
+          {/* Q114 D9: the kind of question as a label, "multiple" the stronger (it changes how to answer). */}
+          <span data-testid="play-choice" data-choice={single ? 'single' : 'multiple'}
+            className={cn('mr-2 inline-flex h-6 items-center rounded-full px-2.5 align-middle text-[13px] font-bold',
+              single ? 'bg-secondary text-secondary-foreground' : 'bg-primary text-primary-foreground')}>
+            {t(single ? 'answer.single' : 'answer.multiple')}
+          </span>
           <span>{survey ? t(single ? 'answer.chooseOne' : 'answer.chooseAny')
             : <>{t('answer.points', { count: question.points })} · {t(single ? 'answer.chooseCorrect' : 'answer.chooseAll')}</>}</span>
         </p>

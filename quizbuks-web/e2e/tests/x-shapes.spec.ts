@@ -27,7 +27,8 @@ test('pills for buttons and choices, plain menu rows, an empty page at the left 
     return parseFloat(getComputedStyle(element).borderTopLeftRadius) >= box.height / 2 - 0.5
   })
   expect(await pill('[data-testid="prizes-empty"] [data-slot="button"]'), 'the way on is a pill').toBe(true)
-  expect(await pill('[data-testid="prizes-show"] button'), 'the choice is pills').toBe(true)
+  // Q114 C15: the settled ones are added by a switch, not a second row of choices under the tab.
+  await expect(page.getByTestId('prizes-show')).toHaveAttribute('role', 'switch')
   const title = (await empty.locator('h2').boundingBox())!
   expect(title.x, 'at the left of the column').toBeLessThan(40)
   await expectAccessible(page, 'app prizes, none yet')

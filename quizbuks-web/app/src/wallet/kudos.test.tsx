@@ -107,6 +107,14 @@ describe('the wallet\'s Kudos by method (Q58)', () => {
     expect(within(kudos).getByTestId('kudos-SPONSOR_CASH')).toHaveTextContent('Cash from the Sponsor')
     expect(within(kudos).getByTestId('kudos-SPONSOR_CASH-settled')).toHaveTextContent('200')
     expect(within(kudos).getByTestId('kudos-SPONSOR_CASH')).toHaveTextContent('Received')
+    // Q114 C7: a method with nothing at all is one line, "None yet", not a row of noughts; it still opens.
+    expect(within(kudos).getByTestId('kudos-DIGITAL_PRIZE-none')).toHaveTextContent('None yet')
+    expect(within(kudos).queryByTestId('kudos-DIGITAL_PRIZE-earned')).toBeNull()
+    expect(within(kudos).getByTestId('kudos-DIGITAL_PRIZE')).toHaveAttribute('href', '/wallet/kudos/DIGITAL_PRIZE')
+    // A method with something lapsed only keeps its figures.
+    expect(within(kudos).getByTestId('kudos-OFFLINE_REDEEM-earned')).toHaveTextContent('100')
+    // Q114 M17: the Kudos' own settled column has a short title.
+    expect(within(kudos).getByTestId('kudos-PLATFORM')).toHaveTextContent('Spent')
     // All of time first; this month asks for its bounds.
     expect(bodies('qb.app.kudos').at(-1)).toMatchObject({ params: { from: null, to: null } })
     await userEvent.click(within(kudos).getByRole('radio', { name: 'This month' }))

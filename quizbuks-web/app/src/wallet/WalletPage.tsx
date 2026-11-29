@@ -146,7 +146,8 @@ function WalletMenu() {
             </span>
             {/* F-F4: from the switches (neither transfers nor bank withdrawals are on yet), not written in. */}
             {data.usable === false && (
-              <Badge variant="secondary" className="mt-1 w-fit" data-testid="wallet-soon">{t('me.soon')}</Badge>
+              // Q114 C4: which use is not open yet, in words (a bare "Coming soon" said nothing).
+              <span className="text-muted-foreground mt-1 text-[13px] leading-4" data-testid="wallet-soon">{t('me.soon')}</span>
             )}
           </p>
           <p className="flex flex-col">

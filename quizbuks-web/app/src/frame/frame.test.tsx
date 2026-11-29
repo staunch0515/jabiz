@@ -168,6 +168,9 @@ describe('the navigation (Q113 §9.2)', () => {
       expect(screen.getByTestId(`drawer-${row}`)).toBeInTheDocument()
     }
     expect(screen.getByTestId('drawer-sign-out')).toBeInTheDocument()
+    // Q114 M22: the rows say what My page's tabs and the area's tabs say.
+    expect(screen.getByTestId('drawer-referrals')).toHaveTextContent('Referrals')
+    expect(screen.getByTestId('drawer-prizes')).toHaveTextContent('Prizes to collect')
     await expectAccessible()
     await userEvent.click(screen.getByTestId('drawer-me'))
     await screen.findByTestId('account')

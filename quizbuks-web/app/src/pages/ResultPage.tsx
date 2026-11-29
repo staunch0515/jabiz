@@ -142,6 +142,28 @@ function DisputeDialog({ cash, onDone }: { cash: CashView; onDone: () => void })
 }
 
 /**
+ * Q114 C8: a reward's line with its time in the body's colour and bold (the rest in the box's colour), so the date
+ * stands out from the words around it. A line without the time is as it is.
+ */
+function WithTime({ text, time }: { text: string; time: string }) {
+  const at = time ? text.indexOf(time) : -1
+  if (at < 0) return <span>{text}</span>
+  return (
+    <span>
+      {text.slice(0, at)}
+      <b className="text-foreground font-bold" data-testid="reward-time">{time}</b>
+      {text.slice(at + time.length)}
+    </span>
+  )
+}
+
+/** Q114 C8: the code to show, in the body's colour and bold. */
+const CODE = 'bg-muted text-foreground rounded-full px-3 py-0.5 font-mono text-base font-bold'
+
+/** Q114 C8: what to do next, in grey under the rest. */
+const HINT = 'text-muted-foreground text-xs'
+
+/**
  * A reward the sponsor pays in cash (Q22): the code to show, where it stands, and the taker's confirm or report once
  * the sponsor marked it paid (or before, when they say nothing is coming).
  */
@@ -171,12 +193,13 @@ export function CashReward({ cash, attemptId, outcome }: { cash: CashView | null
       <Banknote aria-hidden />
       <AlertTitle>{t('cash.title', { amount: formatKudos(outcome.reward) })}</AlertTitle>
       <AlertDescription className="text-current flex flex-col gap-2">
-        <span>{t(`cash.status.${status}`, { sponsor: cash?.sponsorCompany ?? t('cash.theSponsor'),
-          time: cash?.confirmBy ? formatWhen(cash.confirmBy) : '' })}</span>
+        <WithTime time={cash?.confirmBy ? formatWhen(cash.confirmBy) : ''}
+          text={t(`cash.status.${status}`, { sponsor: cash?.sponsorCompany ?? t('cash.theSponsor'),
+            time: cash?.confirmBy ? formatWhen(cash.confirmBy) : '' })} />
         {cash && (
           <span className="flex items-center gap-2">
             <span>{t('cash.code')}</span>
-            <span className="rounded-full bg-muted px-3 py-0.5 font-mono text-base font-semibold" data-testid="cash-code">
+            <span className={CODE} data-testid="cash-code">
               {cash.code}
             </span>
           </span>
@@ -215,6 +238,8 @@ export function CashReward({ cash, attemptId, outcome }: { cash: CashView | null
 export function Redemption({ redeem, outcome }: { redeem: RedeemView | null; outcome: Outcome }) {
   const { t } = useTranslation(APP)
   const status = redeem?.status ?? 'DUE'
+  const time = formatWhen(status === 'CLAIMED' ? redeem?.confirmBy ?? '' : status === 'REDEEMED'
+    ? redeem?.redeemedAt ?? '' : redeem?.expiresAt ?? '')
   const variant = status === 'REDEEMED' ? 'success' : status === 'EXPIRED' || status === 'VOID' ? 'default'
     : status === 'CLAIMED' ? 'warning' : 'success'
   return (
@@ -222,19 +247,17 @@ export function Redemption({ redeem, outcome }: { redeem: RedeemView | null; out
       <Gift aria-hidden />
       <AlertTitle>{t('redeem.title', { amount: formatKudos(outcome.reward) })}</AlertTitle>
       <AlertDescription className="text-current flex flex-col gap-1">
-        <span>{t(`redeem.status.${status}`, { sponsor: redeem?.sponsorCompany ?? t('cash.theSponsor'),
-          time: formatWhen(status === 'CLAIMED' ? redeem?.confirmBy ?? '' : status === 'REDEEMED'
-            ? redeem?.redeemedAt ?? '' : redeem?.expiresAt ?? '') })}</span>
-        {redeem?.description && <span className="whitespace-pre-line font-medium" data-testid="redeem-prize">{redeem.description}</span>}
+        <WithTime time={time} text={t(`redeem.status.${status}`, { sponsor: redeem?.sponsorCompany ?? t('cash.theSponsor'), time })} />
+        {redeem?.description && <span className="text-foreground whitespace-pre-line font-medium" data-testid="redeem-prize">{redeem.description}</span>}
         {redeem && (status === 'DUE' || status === 'CLAIMED') && (
           <span className="flex items-center gap-2">
             <span>{t('cash.code')}</span>
-            <span className="rounded-full bg-muted px-3 py-0.5 font-mono text-base font-semibold" data-testid="redeem-code">
+            <span className={CODE} data-testid="redeem-code">
               {redeem.code}
             </span>
           </span>
         )}
-        {status === 'DUE' && <span className="text-xs">{t('redeem.scanHint')}</span>}
+        {status === 'DUE' && <span className={HINT} data-testid="redeem-hint">{t('redeem.scanHint')}</span>}
         {/* Q89c: or the other way round, the counter scans the taker's pass. */}
         {redeem && status !== 'EXPIRED' && status !== 'VOID' && (
           <PassButton redemptionId={redeem.redemptionId} collected={status === 'REDEEMED'} />
@@ -337,14 +360,15 @@ export function DigitalPrize({ digital, attemptId, outcome }: { digital: Digital
       <AlertTitle>{t('digital.title', { amount: formatKudos(outcome.reward) })}</AlertTitle>
       <AlertDescription className="text-current flex flex-col gap-2">
         {digital?.description && (
-          <span className="whitespace-pre-line font-medium" data-testid="digital-prize">{digital.description}</span>
+          <span className="text-foreground whitespace-pre-line font-medium" data-testid="digital-prize">{digital.description}</span>
         )}
         {digital && status && (
-          <span>{t(`digital.status.${status}`, { sponsor: digital.sponsorCompany ?? t('cash.theSponsor'),
-            time: formatWhen(status === 'CONFIRMED' ? digital.confirmedAt ?? '' : digital.sendBy ?? '') })}</span>
+          <WithTime time={formatWhen(status === 'CONFIRMED' ? digital.confirmedAt ?? '' : digital.sendBy ?? '')}
+            text={t(`digital.status.${status}`, { sponsor: digital.sponsorCompany ?? t('cash.theSponsor'),
+              time: formatWhen(status === 'CONFIRMED' ? digital.confirmedAt ?? '' : digital.sendBy ?? '') })} />
         )}
         {digital?.hint && content === null && canShow && (
-          <span className="text-xs" data-testid="digital-hint">{t('digital.hint', { hint: digital.hint })}</span>
+          <span className={HINT} data-testid="digital-hint">{t('digital.hint', { hint: digital.hint })}</span>
         )}
         {digital && canShow && content === null && (
           <span className="flex flex-wrap gap-2">
@@ -358,7 +382,7 @@ export function DigitalPrize({ digital, attemptId, outcome }: { digital: Digital
         {open.isError && <span className="text-destructive" role="alert">{problemText(open.error)}</span>}
         {content !== null && (
           <span className="flex flex-col gap-2">
-            <span className="text-xs">{t('digital.shown')}</span>
+            <span className={HINT}>{t('digital.shown')}</span>
             <span className="rounded-full bg-muted px-3 py-1 font-mono text-base font-semibold break-all select-all"
               data-testid="digital-content">
               {content}

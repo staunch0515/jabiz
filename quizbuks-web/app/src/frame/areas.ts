@@ -92,6 +92,9 @@ export const PRIZES_PATH = '/history/prizes'
 /** The attempts not finished yet (Q113d-1: a tab of "Answered", the former filter). */
 export const UNFINISHED_PATH = '/history/unfinished'
 
+/** Q114 C15: the finished attempts, a tab of "Answered" (the switch under "All" before). */
+export const FINISHED_PATH = '/history/finished'
+
 /** The inbox's rewards (Q113d-1: a tab of "Notifications", the kind `REWARD`). */
 export const INBOX_REWARDS_PATH = '/inbox/rewards'
 export const MY_PASSES_PATH = '/scan/pass'
@@ -135,7 +138,7 @@ export interface AreaTab {
 /** The areas that have tabs under their title (F-F4 section 2.2); the first tab is the area's own page. */
 export const AREA_TABS: Readonly<Partial<Record<AreaKey, readonly AreaTab[]>>> = {
   history: [{ key: 'answered', path: '/history' }, { key: 'prizes', path: PRIZES_PATH },
-    { key: 'unfinished', path: UNFINISHED_PATH }],
+    { key: 'finished', path: FINISHED_PATH }, { key: 'unfinished', path: UNFINISHED_PATH }],
   scan: [{ key: 'scan', path: SCAN_PATH }, { key: 'pass', path: MY_PASSES_PATH }],
   messages: [{ key: 'inbox', path: INBOX_PATH }, { key: 'rewards', path: INBOX_REWARDS_PATH },
     { key: 'conversations', path: CONVERSATIONS_PATH }],
@@ -216,7 +219,7 @@ export type PageName =
   // Search
   | 'search'
   // Answered
-  | 'history' | 'unfinished' | 'prizes' | 'play' | 'result'
+  | 'history' | 'finished' | 'unfinished' | 'prizes' | 'play' | 'result'
   // Scan
   | 'scan' | 'myPasses' | 'redeem' | 'pass'
   // Messages
@@ -244,6 +247,7 @@ const FIXED: Readonly<Record<string, Route>> = {
   [SEARCH_PATH]: route('search', 'search'),
   '/history': route('history', 'history'),
   [PRIZES_PATH]: route('prizes', 'history'),
+  [FINISHED_PATH]: route('finished', 'history'),
   [UNFINISHED_PATH]: route('unfinished', 'history'),
   [SCAN_PATH]: route('scan', 'scan'),
   [MY_PASSES_PATH]: route('myPasses', 'scan'),

@@ -55,7 +55,7 @@ import { InboxPage } from './inbox/InboxPage'
 import { forgetAttempts } from './play/storage'
 import { itemPage } from './routes'
 import { AppFrame } from './frame/AppFrame'
-import { INBOX_REWARDS_PATH, legacyTarget, MY_PASSES_PATH, PRIZES_PATH, SEARCH_PATH, UNFINISHED_PATH } from './frame/areas'
+import { INBOX_REWARDS_PATH, legacyTarget, MY_PASSES_PATH, PRIZES_PATH, SEARCH_PATH, FINISHED_PATH, UNFINISHED_PATH } from './frame/areas'
 import { useSignOut } from './frame/signOut'
 import { PrizesPage } from './pages/PrizesPage'
 import { MyPassesPage } from './pass/MyPassesPage'
@@ -297,6 +297,7 @@ function SignedIn({ path }: { path: string }) {
   else if (path === HOME) page = <FeedPage name={complete?.displayName || displayName || ''} country={country} />
   else if (path === SEARCH_PATH) page = <SearchPage name={complete?.displayName || displayName || ''} country={country} />
   else if (path === HISTORY) page = <HistoryPage tab="answered" />
+  else if (path === FINISHED_PATH) page = <HistoryPage tab="finished" />
   else if (path === UNFINISHED_PATH) page = <HistoryPage tab="unfinished" />
   else if (path === PRIZES_PATH) page = <PrizesPage />
   else if (path === MY_PASSES_PATH) page = <MyPassesPage />
@@ -337,7 +338,9 @@ function SignedIn({ path }: { path: string }) {
           the header (Q66). */}
       <VideoStage />
       {/* Under the bottom menu of a phone the page keeps clear of it (F-F4); a wide screen has none. */}
-      <main className={cn('flex w-full flex-col gap-4 px-4 py-4', !nav && 'mx-auto max-w-md',
+      {/* Q114 D4: answering is as wide as the home's column (600 px), not the welcome step's narrow one. */}
+      <main className={cn('flex w-full flex-col gap-4 px-4 py-4', !nav && 'mx-auto',
+        !nav && (item?.page === 'play' ? 'max-w-(--x-column)' : 'max-w-md'),
         nav && 'pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom)+1rem)] md:pb-4',
         // Q114 M3: where the floating scan button is, the last row scrolls up clear of it too (its share, its picture).
         nav && isFirstLevel(path) && 'pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom)+var(--x-fab-room)+1rem)]',
