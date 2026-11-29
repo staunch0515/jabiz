@@ -564,7 +564,9 @@ function Routes() {
       // Japanese and English the providers first and the mailed link behind a button. The providers as full-width
       // pills at every width, as on x.com (Q113 §9.4). Q113f-2: one "continue" where the entry has it, the mailed
       // link being its button, the texts under it; the tabs, the link's own button and the password form give way.
-      flow="continue" below={unified ? terms : undefined}
+      // 2026-11-29 (platform 17zz33): the title shows, "Sign in or sign up" and the line under it, so that the page says
+      // it is both (the requester could not tell which it was).
+      flow="continue" showTitle below={unified ? terms : undefined}
       order={(language) => signInOrder(language, !!unified)} oidcLayout="buttons" emailLink userNameLabel="email"
       passkey />)
   }
