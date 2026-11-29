@@ -297,9 +297,10 @@ export function ShortsViewer({ cards, startId, onClose, onDetails, menu, exposur
           const foot = (
             /* Over the foot of the screen (Q113c, §9.3): the Sponsor (to their page), the name, the reward in its colour,
                and the two buttons; each may be absent (ads and entertainment videos later have "Details" only). Over a
-               vertical video, on a shade that keeps the white text readable. */
+               vertical video, on a shade that keeps the white text readable: Q114 M2, darker and taller, so that a
+               video's own captions under it do not show through the name. */
             <div className={vertical
-              ? 'pointer-events-auto absolute inset-x-0 bottom-0 flex flex-col gap-2 bg-linear-to-t from-black/75 via-black/45 to-transparent px-4 pt-16 pb-4'
+              ? 'pointer-events-auto absolute inset-x-0 bottom-0 flex flex-col gap-2 bg-linear-to-t from-black/90 via-black/70 to-transparent px-4 pt-24 pb-4'
               : 'flex w-full max-w-md shrink-0 flex-col gap-2 px-4'} data-testid="shorts-foot">
               <div className="flex min-w-0 items-center gap-2 text-[15px] leading-5">
                 {sponsor && card.sponsorHandle

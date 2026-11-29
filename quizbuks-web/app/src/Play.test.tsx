@@ -1260,7 +1260,9 @@ describe('a publication\'s page', () => {
     expect(within(author).getByTestId('detail-sponsor')).toHaveTextContent('Capitals Inc')
     expect(screen.getByTestId('detail-name')).toHaveTextContent('Capitals week')
     expect(screen.getByTestId('detail-name').tagName).toBe('H1')
-    expect(screen.getByTestId('detail-quiz-title')).toHaveTextContent('World capitals')
+    // Q114 C1: the quiz's own title is the Sponsor's, never shown to the taker.
+    expect(screen.queryByTestId('detail-quiz-title')).toBeNull()
+    expect(screen.queryByText('World capitals')).toBeNull()
     expect(screen.getByTestId('detail-intro')).toHaveAccessibleName('About this quiz')
     expect(screen.getByTestId('detail-hero')).toHaveClass('rounded-[16px]')
     // The line under the picture: how many answered and when it ends (the counts by the hour are gone, P8).

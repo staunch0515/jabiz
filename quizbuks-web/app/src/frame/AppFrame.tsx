@@ -214,10 +214,11 @@ function AsidePrize({ prize }: { prize: Prize }) {
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <b className="truncate">{t('frame.aside.worth', { amount: formatKudos(prize.amount) })}</b>
-        <span className="text-muted-foreground truncate">
-          {[prize.sponsorCompany ?? prize.publicationName, by && t('frame.aside.by', { date: shortDate(by, i18n.language) })]
-            .filter(Boolean).join(' · ')}
-        </span>
+        {/* Q114 D3: the Sponsor and the date on one line cut the date off; the date is a line of its own, whole. */}
+        {(prize.sponsorCompany ?? prize.publicationName) && (
+          <span className="text-muted-foreground truncate" data-testid="aside-prize-from">{prize.sponsorCompany ?? prize.publicationName}</span>
+        )}
+        {by && <span className="text-muted-foreground" data-testid="aside-prize-by">{t('frame.aside.by', { date: shortDate(by, i18n.language) })}</span>}
       </span>
       <FrameLink to={pass ? MY_PASSES_PATH : rewardPath({ attemptId: prize.attemptId, sourceKind: prize.sourceKind ?? undefined })}
         data-testid="aside-prize-open"

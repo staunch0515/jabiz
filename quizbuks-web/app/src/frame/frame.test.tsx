@@ -1,11 +1,11 @@
 import { configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
-import { render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import '../messages'
-import { frameServer } from '../test/frameServer'
+import { frameServer, prize } from '../test/frameServer'
 
 beforeAll(() => configureClient({ entry: 'app' }))
 beforeEach(() => {
@@ -59,6 +59,31 @@ describe('the frame of the signed-in pages (F-F4)', () => {
     const main = screen.getByRole('main')
     expect(main.className).toContain('pb-[calc(var(--bottom-bar-offset)')
     expect(main.className).toContain('md:pb-4')
+  })
+
+  it('lets the last row of a page with the scan button scroll up clear of it, and no more elsewhere (Q114 M3)', async () => {
+    frameServer()
+    window.history.replaceState(null, '', '/history')
+    render(<App />)
+    await screen.findByTestId('history')
+    expect(screen.getByTestId('page-fab')).toBeInTheDocument()
+    expect(screen.getByRole('main').className).toContain('var(--x-fab-room)')
+    cleanup()
+    window.history.replaceState(null, '', '/settings')
+    render(<App />)
+    await screen.findByTestId('settings')
+    expect(screen.queryByTestId('page-fab')).toBeNull()
+    expect(screen.getByRole('main').className).not.toContain('var(--x-fab-room)')
+  })
+
+  it('writes a prize\'s date in the right column on a line of its own, whole (Q114 D3)', async () => {
+    frameServer({ prizes: [prize({ sponsorCompany: '云岭茶舍（样板） with a long name' })] })
+    window.history.replaceState(null, '', '/')
+    render(<App />)
+    const row = await screen.findByTestId('aside-prize')
+    expect(within(row).getByTestId('aside-prize-from')).toHaveClass('truncate')
+    expect(within(row).getByTestId('aside-prize-by')).toHaveTextContent('by Jan 1')
+    expect(within(row).getByTestId('aside-prize-by')).not.toHaveClass('truncate')
   })
 
   it('puts the page in the middle column of a wide screen, 600 px between two dividers (Q113 §9.1 "宽屏")', async () => {

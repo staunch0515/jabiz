@@ -110,6 +110,15 @@ function Row({ item, at }: { item: InboxItem; at: string }) {
             <span className="text-muted-foreground shrink-0">
               <PostAgeText startAt={item.at} at={at} testId="inbox-age" title={formatWhen(item.at)} />
             </span>
+            {/* Q114 M8: the text is cut at two lines (as x.com's); the date it holds until is on this line, never cut. */}
+            {item.expiresAt && (
+              <>
+                <span aria-hidden className="text-muted-foreground">·</span>
+                <span className="text-muted-foreground shrink-0" data-testid="inbox-until" title={formatWhen(item.expiresAt)}>
+                  {t('inbox.until', { time: new Date(item.expiresAt).toLocaleDateString(i18n.language, { month: 'short', day: 'numeric' }) })}
+                </span>
+              </>
+            )}
           </span>
           <span className={cn('mt-0.5', item.unread ? 'font-semibold' : 'font-normal')} lang={title.lang}>
             {title.text}

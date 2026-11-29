@@ -69,7 +69,9 @@ describe('PublicationContent (Q113b-2: x.com\'s post detail)', () => {
   it('has the four facts that matter between two dividers, the reward in its colour, and no completion counts (P8)', () => {
     render(<Tabbed />)
     const facts = screen.getByTestId('detail-facts')
-    expect(facts).toHaveClass('border-y', 'h-12')
+    // Q114 M5: two rows of two on a phone, each fact whole; one row of 48 px from `sm` on.
+    expect(facts).toHaveClass('border-y', 'grid', 'grid-cols-2', 'sm:flex', 'sm:h-12')
+    expect(within(facts).getByText('2 to pass')).toHaveClass('break-words', 'sm:truncate')
     expect(within(facts).getByTestId('detail-method-fact')).toHaveClass('text-qb-reward-foreground')
     expect(within(facts).getByTestId('detail-method')).toHaveAttribute('data-method', 'OFFLINE_REDEEM')
     expect(facts).toHaveTextContent('Up to 100 Kudos')

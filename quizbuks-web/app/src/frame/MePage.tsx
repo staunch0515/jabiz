@@ -219,9 +219,9 @@ export function MePage() {
           <Count testId="me-number-kudos" to={WALLET_PATH} name={kudosName()}
             value={wallet.data ? new Intl.NumberFormat(i18n.language).format(Number(wallet.data.available) || 0) : UNKNOWN}
             note={wallet.data?.usable === false ? t('me.soon') : undefined} />
-          <Count testId="me-number-prizes" to={PRIZES_PATH} name={t('me.numbers.prizes')}
+          <Count testId="me-number-prizes" to={PRIZES_PATH} name={t('me.numbers.prizes', { count: prizes ?? 0 })}
             value={prizes === undefined ? UNKNOWN : String(prizes)} />
-          <Count testId="me-number-certificates" to={accountPath('certificates')} name={t('me.numbers.certificates')}
+          <Count testId="me-number-certificates" to={accountPath('certificates')} name={t('me.numbers.certificates', { count: certificates.data?.filter((c) => !c.revokedAt).length ?? 0 })}
             value={certificates.data ? String(certificates.data.filter((c) => !c.revokedAt).length) : UNKNOWN} />
         </nav>
       </div>

@@ -107,7 +107,7 @@ function Drawer({ open, onOpenChange }: { open: boolean; onOpenChange: (open: bo
             )}
             {prizes !== undefined && (
               <FrameLink to={PRIZES_PATH} className="text-muted-foreground outline-none hover:underline focus-visible:underline">
-                <b className="text-foreground tabular-nums">{prizes}</b> {t('me.numbers.prizes')}
+                <b className="text-foreground tabular-nums">{prizes}</b> {t('me.numbers.prizes', { count: prizes })}
               </FrameLink>
             )}
           </div>
