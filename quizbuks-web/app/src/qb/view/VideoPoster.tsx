@@ -12,13 +12,18 @@ import { LazyImage } from './LazyImage'
  * `<video>` that never plays is not painted reliably on an iPhone, and many of them on a page kept the playing one from
  * showing too (the video server allows no cross-origin reads, so a frame cannot become a picture in the browser).
  */
-export function VideoPoster({ player, cover, seed, className }: {
+export function VideoPoster({ player, cover, seed, whole = false, className }: {
   /** The player's address (`videoPlayer`'s). */
   player: string
   /** The sponsor's cover: only where the video has no picture of its own. */
   cover?: string | null
   /** The placeholder's seed (the publication) when there is no cover either. */
   seed: string
+  /**
+   * Q114 M12: the place is not the cover's shape (a vertical video's 9:16): the Sponsor's cover is shown whole on the
+   * muted ground rather than cut (it often carries words or a product); the video's own picture still fills it.
+   */
+  whole?: boolean
   className?: string
 }) {
   const poster = videoPoster(player)
@@ -29,6 +34,6 @@ export function VideoPoster({ player, cover, seed, className }: {
       data-testid="video-poster" onError={() => setFailed(true)} />
   }
   return cover
-    ? <LazyImage fileId={cover} variant="w640" alt="" className={place} />
+    ? <LazyImage fileId={cover} variant="w640" alt="" className={cn(place, whole && 'object-contain')} />
     : <CoverPlaceholder seed={seed} className={place} data-testid="feed-card-placeholder" />
 }

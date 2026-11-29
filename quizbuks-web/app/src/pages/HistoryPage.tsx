@@ -38,6 +38,23 @@ const CATEGORIES: Record<Show, HistoryCategory[] | undefined> = {
 const PRIZES = new Set(['CASH', 'REDEEM', 'DIGITAL'])
 
 /**
+ * Q114 C5: where a prize has come to rest (collected, received, past, void): nothing is left for the taker to do. It is
+ * then a grey line, no box; a prize still waiting is the box in the reward's colour.
+ */
+const SETTLED: Record<string, ReadonlySet<string>> = {
+  CASH: new Set(['CONFIRMED', 'VOID']),
+  REDEEM: new Set(['REDEEMED', 'EXPIRED', 'VOID']),
+  DIGITAL: new Set(['CONFIRMED', 'VOID']),
+}
+
+/** Whether the row's prize is settled (`SETTLED`). */
+export function prizeSettled(row: Pick<HistoryRow, 'rewardStatus' | 'cashStatus' | 'redeemStatus' | 'digitalStatus'>): boolean {
+  const status = row.rewardStatus === 'CASH' ? row.cashStatus : row.rewardStatus === 'REDEEM' ? row.redeemStatus
+    : row.rewardStatus === 'DIGITAL' ? row.digitalStatus : null
+  return !!row.rewardStatus && !!status && (SETTLED[row.rewardStatus]?.has(status) ?? false)
+}
+
+/**
  * One attempt (Q66; Q113d-1, as a post of X's timeline): the sponsor's picture (40 px) beside the sponsor's name and
  * when it started; the publication's name leads back to its start page, its cover beside the text; then the
  * category as a pill (passed in the reward's gold), the score and a reward paid in Kudos, with the attempt to continue
@@ -105,9 +122,16 @@ export function HistoryItem({ row, at, onContinue, starting }: { row: HistoryRow
             </Button>
           )}
         </div>
-        {prize && (
+        {prize && prizeSettled(row) && (
+          <Link to={result} data-testid="history-prize" data-settled="true"
+            className="text-muted-foreground mt-2 flex items-center gap-2 underline-offset-2 hover:underline">
+            <Gift aria-hidden className="size-4 shrink-0" />
+            <span className="min-w-0 flex-1"><RewardLine row={row} /></span>
+          </Link>
+        )}
+        {prize && !prizeSettled(row) && (
           <Link to={result} data-testid="history-prize"
-            className="border-qb-outline hover:bg-accent/50 mt-3 flex items-center gap-3 rounded-[16px] border p-3">
+            className="border-qb-reward bg-qb-reward/10 hover:bg-qb-reward/20 mt-3 flex items-center gap-3 rounded-[16px] border p-3">
             <span aria-hidden className="bg-qb-reward/15 text-qb-reward-foreground flex size-8 shrink-0 items-center justify-center rounded-full">
               <Gift className="size-[18px]" />
             </span>

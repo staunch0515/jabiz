@@ -185,9 +185,12 @@ function Action({ publication, onLanguage }: { publication: PublicationView; onL
             aria-describedby={watching && !noPlayer ? 'detail-start-hint detail-watch-hint' : 'detail-start-hint'}
             data-testid="detail-start" onClick={begin}>
             <Play aria-hidden />
+            {/* Q114 C6: while the video is still to be watched the button says how long, as the video mode's does. */}
             {inProgress
               ? t('detail.continue', { count: minutesUntil(publication.myDeadline) })
-              : t('detail.start')}
+              : !watched && publication.videoDurationSec != null
+                ? t('shorts.watchLeft', { count: shortfallSec(playback, publication.videoDurationSec) })
+                : t('detail.start')}
           </Button>
         )}
         </div>
@@ -406,12 +409,12 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
             active={emailVerified && p.exposed === true && p.videoVertical !== true && player === p.video}>
             {trackable(player)
               ? <VideoSlot id={`page:${p.publicationId}`} player={player} title={title} mode="page"
-                publicationId={p.publicationId}
-                className="bg-muted relative aspect-video w-full" />
+                publicationId={p.publicationId} fit={p.videoVertical && player === p.video ? 'cover' : undefined}
+                className="bg-muted relative size-full" />
               // Q99b: another site's player is the page's own (the app cannot hand it the sound) and starts the same
               // way.
               // In the flow (not absolute): the exposure's watch around it measures this box on the screen (F-S13).
-              : <VideoPlayer player={player} title={title} autoplay className="bg-muted aspect-video w-full overflow-hidden" />}
+              : <VideoPlayer player={player} title={title} autoplay className="bg-muted size-full overflow-hidden" />}
           </StartPageExposure>
         )}
         tabs={{ current: tab, path: tabPath, extra, renderLink: (item, props) => (

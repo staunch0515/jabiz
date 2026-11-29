@@ -60,9 +60,10 @@ function Timer({ left }: { left: number }) {
   return (
     <>
       <span role="timer" aria-label={t('answer.timeLeft')} data-testid="play-timer"
-        className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-sm font-semibold tabular-nums',
+        // Q114 D5: larger and bold, beside the question number it was the same size as; red in the last minute.
+        className={cn('inline-flex h-8 items-center gap-1.5 rounded-full px-3 font-mono text-[17px] font-bold tabular-nums',
           low ? 'bg-destructive text-destructive-foreground' : 'bg-muted')}>
-        <Clock aria-hidden className="size-4" />
+        <Clock aria-hidden className="size-[18px]" />
         {formatRemaining(left)}
       </span>
       <span className="sr-only" aria-live="polite" data-testid="play-timer-announcement">

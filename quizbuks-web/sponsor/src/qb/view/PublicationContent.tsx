@@ -195,6 +195,8 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   // F-S15: a video file that failed to play does not lead the page: the cover does, the file stays in the materials.
   const leadFailed = useVideoFailed(found?.player)
   const lead = leadFailed ? null : found
+  // The card's vertical video (the flag is the card video's, F-S10), when it is the one leading the page.
+  const vertical = !!lead && p.videoVertical === true && lead.player === p.video
   const leadTitle = lead?.material?.title ?? t('feed.videoTitle', { name: p.name })
   const materials = p.materials.filter((m) => m.no !== lead?.material?.no)
   const extra = tabs?.extra ?? {}
@@ -293,11 +295,14 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
         )}
       </div>
       {/* Q63: a video to learn from before answering, started (muted) as the page opens; else the cover. */}
-      <div className="border-qb-outline bg-muted relative aspect-video w-full overflow-hidden rounded-[16px] border"
-        data-testid="detail-hero" data-video={lead ? true : undefined}>
+      {/* Q114 D1, M14: a vertical video keeps its shape, 9:16 as high as 70 % of the screen at most, in the middle (it
+          was a strip in a landscape frame with black at its sides); its player fills the box either way. */}
+      <div className={cn('border-qb-outline bg-muted relative overflow-hidden rounded-[16px] border',
+        vertical ? 'mx-auto aspect-[9/16] w-[min(100%,calc(70dvh*9/16))]' : 'aspect-video w-full')}
+        data-testid="detail-hero" data-video={lead ? true : undefined} data-vertical={vertical || undefined}>
         {lead
           ? video ? video(lead.player, leadTitle)
-            : <VideoPlayer player={lead.player} autoplay={autoplay} title={leadTitle} className="aspect-video w-full" />
+            : <VideoPlayer player={lead.player} autoplay={autoplay} title={leadTitle} className="size-full" />
           : p.cover
             ? <FileImage fileId={p.cover} variant="w640" alt="" className="absolute inset-0 size-full object-cover" />
             : <CoverPlaceholder seed={p.publicationId} className="absolute inset-0 size-full" />}

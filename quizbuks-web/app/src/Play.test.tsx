@@ -825,6 +825,29 @@ describe('the video to watch (Q19, Q63)', () => {
     expect(await screen.findByTestId('shorts-viewer')).toHaveAccessibleName('Videos')
   })
 
+  it('shows the Sponsor\'s cover whole in a vertical video\'s box, the video\'s own picture filling it (Q114 M12)', async () => {
+    server({ feed: [{ ...CARD, publicationId: 'pub-file', video: 'https://videos.staging.quizbuks.com/quizbuks-demo-30s.mp4',
+      videoVertical: true, cover: 'file-1' }, { ...CARD, video: PLAYER, videoVertical: true }] })
+    render(<App />)
+    const [file, youtube] = await screen.findAllByTestId('feed-card')
+    // A video file has no picture of its own: the cover, whole on the muted ground (it often carries words).
+    expect(within(file).getByTestId('feed-card-picture').querySelector('[data-slot="image-loading"], img'))
+      .toHaveClass('object-contain')
+    // YouTube's own picture of the video fills the box.
+    expect(within(youtube).getByTestId('video-poster')).toHaveClass('object-cover')
+    expect(within(youtube).getByTestId('video-poster')).not.toHaveClass('object-contain')
+  })
+
+  it('keeps a vertical video\'s shape on its start page, as high as 70 % of the screen at most (Q114 D1, M14)', async () => {
+    server({ publicationPage: () => json(200, { items: [publication({ video: PLAYER, videoVertical: true })], offset: 0, limit: 1 }) })
+    window.history.replaceState(null, '', `/p/${PUB}`)
+    render(<App />)
+    const hero = await screen.findByTestId('detail-hero')
+    await waitFor(() => expect(hero).toHaveAttribute('data-vertical', 'true'))
+    expect(hero).toHaveClass('aspect-[9/16]', 'mx-auto', 'w-[min(100%,calc(70dvh*9/16))]')
+    expect(hero).not.toHaveClass('aspect-video')
+  })
+
   it('shows a vertical video in its own 9:16 box, its player the cover\'s size, and maximizes it at a tap (Q113 §9.3)',
     async () => {
     const io = intersections()
@@ -1636,6 +1659,14 @@ describe('answering', () => {
     expect(screen.getByTestId('play-timer')).toHaveTextContent(/^[45]:\d\d$/)
     // Only the taker's bottom navigation is gone while answering.
     expect(screen.queryByRole('navigation', { name: 'App' })).toBeNull()
+    // Q114 D5: the countdown larger and bold. D8: the way back first says what leaving means; staying stays.
+    expect(screen.getByTestId('play-timer')).toHaveClass('text-[17px]', 'font-bold')
+    await userEvent.click(screen.getByTestId('header-back'))
+    const leave = await screen.findByRole('alertdialog', { name: 'Leave the quiz?' })
+    expect(leave).toHaveTextContent('The time does not stop.')
+    await userEvent.click(within(leave).getByRole('button', { name: 'Keep answering' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(window.location.pathname).toBe(`/play/${ATTEMPT}`)
 
     await userEvent.click(screen.getByRole('checkbox', { name: /Paris/ }))
     await waitFor(() => expect(posted('QB_ATTEMPT_SAVE')).toEqual([
@@ -2070,6 +2101,21 @@ describe('the history', () => {
     const prize = await screen.findByTestId('history-prize')
     expect(prize).toHaveAttribute('href', `/result/${ATTEMPT}`)
     expect(prize).toHaveTextContent('A prize worth 100 Kudos to collect')
+    // Q114 C5: waiting, it is the box in the reward's colour.
+    expect(prize).toHaveClass('border-qb-reward', 'rounded-[16px]')
+    expect(prize).not.toHaveAttribute('data-settled')
+    await expectAccessible()
+  })
+
+  it('shows a prize already collected as a grey line, no box (Q114 C5)', async () => {
+    server({ history: [row({ rewardStatus: 'REDEEM', rewardMethod: 'OFFLINE_REDEEM', redeemStatus: 'REDEEMED' })] })
+    window.history.replaceState(null, '', '/history')
+    render(<App />)
+    const prize = await screen.findByTestId('history-prize')
+    expect(prize).toHaveAttribute('data-settled', 'true')
+    expect(prize).toHaveTextContent('Prize worth 100 Kudos collected')
+    expect(prize).toHaveClass('text-muted-foreground')
+    expect(prize).not.toHaveClass('border')
     await expectAccessible()
   })
 
@@ -2206,6 +2252,8 @@ describe('the video to watch first (Q75)', () => {
     const start = await screen.findByTestId('detail-start')
     expect(start).toBeDisabled()
     expect(screen.getByTestId('detail-watch')).toHaveTextContent('Watch the video first: 0:00 of 1:40 watched, 90 s to go.')
+    // Q114 C6: the button itself says how long is left to watch, as the video mode's does.
+    expect(start).toHaveTextContent('90 s to watch')
     // Sixty seconds of the video over sixty seconds: counted, not yet enough.
     hear(frame, { event: 'infoDelivery', info: { playerState: 1, currentTime: 0, duration: 100 } })
     now.mockReturnValue(1_060_000)

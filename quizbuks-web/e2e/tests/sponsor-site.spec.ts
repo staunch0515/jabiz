@@ -28,6 +28,13 @@ test('the mini site: the introduction and the quizzes as tabs, the website a rou
   await page.goto(`/taker/s/${handle}`)
   const site = page.getByTestId('sponsor-page')
   await expect(site.getByTestId('sponsor-page-story')).toContainText('1990')
+  // Q114 C14: signed in, a page of the app's frame (x.com's profile): the way back in the head, the bottom menu.
+  await expect(page.getByTestId('header-back')).toBeVisible()
+  await expect(page.getByTestId('bottom-bar-messages')).toBeVisible()
+  await expect(page.getByTestId('sponsor-site-controls')).toHaveCount(0)
+  // The name on one line at 390 px, the language choice being over the cover (M10).
+  const title = (await site.getByTestId('sponsor-page-company').boundingBox())!
+  expect(title.height, 'the name on one line').toBeLessThan(32)
   // The tabs it has, in the requester's order: no products listed, so no products tab.
   await expect(site.getByTestId(/^page-tab-/)).toHaveCount(2)
   await expect(site.getByTestId('page-tab-about')).toHaveAttribute('aria-current', 'page')

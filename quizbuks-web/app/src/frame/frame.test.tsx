@@ -99,6 +99,30 @@ describe('the frame of the signed-in pages (F-F4)', () => {
   })
 })
 
+describe('a Sponsor\'s page signed in (Q114 C14)', () => {
+  it('is a page of the frame: the bottom menu, the left column, the way back in the head, no floating controls', async () => {
+    frameServer()
+    window.history.replaceState(null, '', '/s/acme-bakery')
+    render(<App />)
+    expect(await screen.findByTestId('header-back')).toHaveAccessibleName('Back')
+    expect(screen.getByTestId('x-column')).toBeInTheDocument()
+    expect(screen.getByTestId('side-rail')).toBeInTheDocument()
+    expect(screen.queryByTestId('sponsor-site-controls')).toBeNull()
+    expect(screen.queryByTestId('public-header')).toBeNull()
+  })
+})
+
+describe('the right column\'s prize (Q114 D2)', () => {
+  it('says "Show pass" with the QR code\'s mark', async () => {
+    frameServer({ prizes: [prize()] })
+    window.history.replaceState(null, '', '/')
+    render(<App />)
+    const open = await screen.findByTestId('aside-prize-open')
+    expect(open).toHaveTextContent('Show pass')
+    expect(open.querySelector('svg')).not.toBeNull()
+  })
+})
+
 describe('the navigation (Q113 §9.2)', () => {
   it('has a bottom menu of four icons, their names for screen readers, the current one marked', async () => {
     frameServer()

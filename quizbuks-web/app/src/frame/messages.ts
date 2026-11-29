@@ -10,6 +10,8 @@ const en = {
   frame: {
     areas: { home: 'Home', search: 'Search', history: 'Answered', scan: 'Scan', messages: 'Notifications', me: 'Me' },
     heads: { publication: 'Quiz', result: 'Result', avatar: 'Open the menu' },
+    // Q114 D8: leaving a quiz half answered.
+    leave: { title: 'Leave the quiz?', text: 'The time does not stop. Come back within the time to go on; when it runs out, the answers you chose are submitted and this chance is used.', stay: 'Keep answering', leave: 'Leave' },
     sideNav: 'Main menu',
     messagesUnread: 'Notifications, {{count}} unread',
     historyToCollect: 'Answered, {{count}} to collect',
@@ -18,7 +20,7 @@ const en = {
       rows: { me: 'My page', referrals: 'Refer a friend', settings: 'Settings' },
       more: { sponsor: 'Sponsor account', staff: 'Staff counter' } },
     aside: { label: 'More', prizesTitle: 'Prizes to collect', prizesNone: 'Nothing to collect', worth: 'Worth {{amount}}', by: 'by {{date}}',
-      pass: 'Pass', open: 'Open', more: 'See all', links: 'Help and terms' },
+      pass: 'Show pass', open: 'Open', more: 'See all', links: 'Help and terms' },
     search: { title: 'Search', hint: 'Search quizzes by their name, their Sponsor or a word of their description.' },
     tabs: { answered: 'All', prizes: 'To collect', unfinished: 'Not finished', rewards: 'Rewards', scan: 'Scan', pass: 'Show my pass', inbox: 'All', conversations: 'Conversations' },
   },
@@ -79,6 +81,7 @@ const zh = {
   frame: {
     areas: { home: '首页', search: '搜索', history: '已答', scan: '扫一扫', messages: '通知', me: '我的' },
     heads: { publication: '答题详情', result: '答题结果', avatar: '打开菜单' },
+    leave: { title: '要离开吗？', text: '计时不会暂停。在时限内回来可以接着答；到时间会按你已选的答案自动提交，这次机会就算用掉了。', stay: '继续答', leave: '离开' },
     sideNav: '主菜单',
     messagesUnread: '通知，{{count}} 条未读',
     historyToCollect: '已答，{{count}} 个待领奖',
@@ -86,7 +89,7 @@ const zh = {
     drawer: { title: '菜单', counts: '你的数字', account: '你的账号',
       rows: { me: '我的主页', referrals: '推荐朋友', settings: '设置' },
       more: { sponsor: '发起方账号', staff: '店员柜台' } },
-    aside: { label: '辅助栏', prizesTitle: '待领奖品', prizesNone: '没有待领的奖品', worth: '价值 {{amount}}', by: '{{date}}前', pass: '领奖码',
+    aside: { label: '辅助栏', prizesTitle: '待领奖品', prizesNone: '没有待领的奖品', worth: '价值 {{amount}}', by: '{{date}}前', pass: '出示领奖码',
       open: '查看', more: '查看全部', links: '帮助与条款' },
     search: { title: '搜索', hint: '按名称、发起方或说明中的词搜索知识问答。' },
     tabs: { answered: '全部', prizes: '待领奖', unfinished: '未完成', rewards: '奖励', scan: '扫码', pass: '出示领奖码', inbox: '全部', conversations: '对话' },
@@ -148,6 +151,7 @@ const ja = {
   frame: {
     areas: { home: 'ホーム', search: '検索', history: '回答済み', scan: 'スキャン', messages: 'お知らせ', me: 'マイページ' },
     heads: { publication: 'クイズ', result: '結果', avatar: 'メニューを開く' },
+    leave: { title: '回答をやめますか？', text: '時間は止まりません。時間内に戻れば続きから回答できます。時間になると選んだ回答で自動的に提出され、この回の挑戦は使ったことになります。', stay: '回答を続ける', leave: 'やめる' },
     sideNav: 'メインメニュー',
     messagesUnread: 'お知らせ、未読{{count}}件',
     historyToCollect: '回答済み、受け取り待ち{{count}}件',
@@ -156,7 +160,7 @@ const ja = {
       rows: { me: 'マイページ', referrals: '友だちを紹介', settings: '設定' },
       more: { sponsor: '主催者アカウント', staff: 'スタッフカウンター' } },
     aside: { label: 'サブメニュー', prizesTitle: '受け取り待ちの景品', prizesNone: '受け取り待ちの景品はありません',
-      worth: '{{amount}}相当', by: '{{date}}まで', pass: '引き換えパス', open: '開く', more: 'すべて見る', links: 'ヘルプと規約' },
+      worth: '{{amount}}相当', by: '{{date}}まで', pass: 'パスを表示', open: '開く', more: 'すべて見る', links: 'ヘルプと規約' },
     search: { title: '検索', hint: 'クイズを名前、主催者、説明の言葉で検索します。' },
     tabs: { answered: 'すべて', prizes: '受け取り待ち', unfinished: '未完了', rewards: '報酬', scan: 'スキャン', pass: '引き換えパスを表示', inbox: 'すべて', conversations: '会話' },
   },

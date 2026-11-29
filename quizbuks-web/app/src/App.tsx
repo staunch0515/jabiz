@@ -5,6 +5,7 @@ import {
   EntryLayoutProvider,
   EnvironmentBadge,
   MAIL_LINK_PAGES,
+  ConfirmDialog,
   MailLinkPage,
   MailUnsubscribe,
   OfflineBanner,
@@ -131,7 +132,7 @@ function toSignIn() {
 /** The pages the header offers a way back from (Q64): a quiz's start page and a result. */
 function backable(path: string): boolean {
   const item = itemPage(path)
-  return item?.page === 'p' || item?.page === 'result'
+  return item?.page === 'p' || item?.page === 'result' || sponsorPageOf(path) !== null
 }
 
 /** Back to the page before, within the app; home when the page was opened first (a shared link, a mail). */
@@ -187,6 +188,7 @@ function Header({ search = false, welcome = false }: { search?: boolean; welcome
   const signOut = useSignOut()
   const { path } = useLocation()
   const own = usePageHasOwnHead()
+  const [leaving, setLeaving] = useState(false)
   if (own) return null
   const mark = (
     // 2026-11-29 (the requester): the product's name beside the mark, in the page's language (BRAND.names).
@@ -227,6 +229,19 @@ function Header({ search = false, welcome = false }: { search?: boolean; welcome
     : { to: up.path, label: tApp('nav.backTo', { name: tApp(up.name) }) }
   const title = item?.page === 'p' ? tApp('frame.heads.publication')
     : item?.page === 'result' ? tApp('frame.heads.result') : undefined
+  // Q114 D8: the way out of a quiz being answered first says what leaving means (the time runs on; the answers chosen
+  // are submitted when it is up). Submitting leaves by itself, to the result.
+  if (item?.page === 'play') {
+    return (
+      <>
+        <SubHead claim={false} back={{ onClick: () => setLeaving(true), label: tApp('nav.back') }} title={title}
+          id="frame-head-title" />
+        <ConfirmDialog open={leaving} onOpenChange={setLeaving} title={tApp('frame.leave.title')}
+          description={tApp('frame.leave.text')} cancelLabel={tApp('frame.leave.stay')} confirmLabel={tApp('frame.leave.leave')}
+          onConfirm={goBack} />
+      </>
+    )
+  }
   return (
     <SubHead claim={false} back={back} title={title} id="frame-head-title" />
   )
@@ -255,7 +270,8 @@ function SignedIn({ path }: { path: string }) {
   }
   const complete = profile.data?.countryCode ? profile.data : null
   // The help, About and the texts are readable before the profile and before accepting a new version, as signed out.
-  const publicPage = isPublic(path)
+  // Q114 C14: a Sponsor's page too, signed in, is a page of the frame, readable as before the profile and the consent.
+  const publicPage = isPublic(path) || sponsorPageOf(path) !== null
   if (!complete && emailVerified && path !== WELCOME && !isAccountPath(path) && path !== SETTINGS_PATH && !publicPage) {
     // From a share link (Q15): the short welcome step, then back to the publication.
     if (itemPage(path)?.page === 'p') rememberShareNext(path)
@@ -277,6 +293,7 @@ function SignedIn({ path }: { path: string }) {
   else if (path === ABOUT) page = <AboutPage head={<AreaHeader area="me" id="about-title" title={tApp('about.title', { name: t('brand') })} />} />
   else if (legalKind) page = <LegalPage key={legalKind} kind={legalKind}
     head={<AreaHeader area="me" id="legal-title" title={t(`legal.kinds.${legalKind}`)} />} />
+  else if (sponsorPageOf(path)) page = <SponsorPage key={sponsorPageOf(path)} handle={sponsorPageOf(path)!} signedIn />
   else if (path === HOME) page = <FeedPage name={complete?.displayName || displayName || ''} country={country} />
   else if (path === SEARCH_PATH) page = <SearchPage name={complete?.displayName || displayName || ''} country={country} />
   else if (path === HISTORY) page = <HistoryPage tab="answered" />
@@ -514,8 +531,9 @@ function Routes() {
     return <PublicPage path={path} signedIn={signedIn}><TakerPage key={takerHandle} handle={takerHandle} /></PublicPage>
   }
   // A sponsor's page (Q60a): anybody's, signed in or not, from the public templates.
+  // Signed in, it is a page of the app's frame (Q114 C14, as x.com's profile): the menus, the bottom bar, the way back.
   const sponsorHandle = sponsorPageOf(path)
-  if (sponsorHandle) {
+  if (sponsorHandle && !signedIn) {
     return <PublicPage path={path} signedIn={signedIn} sponsorSite>
       <SponsorPage key={sponsorHandle} handle={sponsorHandle} signedIn={signedIn} />
     </PublicPage>
