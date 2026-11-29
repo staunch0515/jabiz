@@ -370,7 +370,7 @@ const zh: typeof en = {
       none: '填写公司信息即可申请。每一位发起方我们都会审核。',
       pending: '申请正在审核。有结果会邮件通知你。',
       rejected: '申请被退回。请看下面的原因，修改后再申请。',
-      approved: '已通过：可以发布答卷。',
+      approved: '已通过：可以发布知识问答。',
       next: { basics: '填写基本信息', page: '发布主页' },
     },
     checklist: {
@@ -384,13 +384,13 @@ const zh: typeof en = {
       basics: '基本信息',
       basicsHint: '学者看到的公司、简介和标志。',
       page: '公开主页已发布',
-      pageHint: '你在 App 中的主页，列出进行中的答卷。',
+      pageHint: '你在 App 中的主页，列出进行中的知识问答。',
       products: '上架一件商品',
-      productsHint: '在主页和答卷旁展示的商品。',
+      productsHint: '在主页和知识问答旁展示的商品。',
       staff: '添加店员',
       staffHint: '在柜台发奖的人。',
       mailServer: '邮件服务器已验证',
-      mailServerHint: '以你的名义发出答卷邀请。',
+      mailServerHint: '以你的名义发出知识问答邀请。',
     },
     preview: {
       noCompany: '你的公司',
@@ -420,9 +420,9 @@ const zh: typeof en = {
     },
     basics: {
       identity: '你是谁',
-      identityHint: '我们称呼你的名字，以及显示在答卷上的公司名。',
+      identityHint: '我们称呼你的名字，以及显示在知识问答上的公司名。',
       story: '简介',
-      storyHint: '显示在答卷上，也是主页的"关于我们"。',
+      storyHint: '显示在知识问答上，也是主页的"关于我们"。',
       logoHint: '显示在公司名旁边。',
     },
     page: {
@@ -437,7 +437,7 @@ const zh: typeof en = {
       basics: {
         title: '须知',
         review: '发布之前，我们会审核公司、简介和标志。',
-        shown: '学者在每份答卷和主页上都会看到公司名和简介。',
+        shown: '学者在每个知识问答和主页上都会看到公司名和简介。',
         logo: '正方形的标志效果最好，它会显示得很小。',
       },
       page: {

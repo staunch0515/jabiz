@@ -94,7 +94,7 @@ public class AssetConfig {
     @Bean
     StaticDictionary qbAssetTextUsageDictionary() {
         return StaticDictionary.define(QbAssets.USAGE_DICTIONARY, d -> d
-            .item(AssetRules.QUIZ_INTRO, "en", "Quiz introduction", "zh", "模版简介", "ja", "クイズの紹介")
+            .item(AssetRules.QUIZ_INTRO, "en", "Quiz introduction", "zh", "知识问答简介", "ja", "クイズの紹介")
             .item(AssetRules.REDEEM_DESCRIPTION, "en", "In-store prize description", "zh", "到店兑换说明",
                 "ja", "店頭引き換えの説明")
             .item(AssetRules.DIGITAL_DESCRIPTION, "en", "Digital prize description", "zh", "电子奖品说明",
@@ -109,8 +109,8 @@ public class AssetConfig {
             .item(QbAssets.MATERIAL, "en", "Material", "zh", "资料", "ja", "資料")
             .item(QbAssets.QUESTION_IMAGE, "en", "Question image", "zh", "题目图片", "ja", "問題の画像")
             .item(QbAssets.OPTION_IMAGE, "en", "Option image", "zh", "选项图片", "ja", "選択肢の画像")
-            .item(QbAssets.QUIZ_COVER, "en", "Quiz cover", "zh", "模版封面", "ja", "クイズのカバー")
-            .item(QbAssets.QUIZ_INTRO, "en", "Quiz introduction", "zh", "模版简介", "ja", "クイズの紹介")
+            .item(QbAssets.QUIZ_COVER, "en", "Quiz cover", "zh", "知识问答封面", "ja", "クイズのカバー")
+            .item(QbAssets.QUIZ_INTRO, "en", "Quiz introduction", "zh", "知识问答简介", "ja", "クイズの紹介")
             .item(QbAssets.PUBLICATION_COVER, "en", "Publication cover", "zh", "发布封面", "ja", "公開のカバー")
             .item(QbAssets.PUBLICATION_REDEEM, "en", "In-store prize description", "zh", "到店兑换说明",
                 "ja", "店頭引き換えの説明")

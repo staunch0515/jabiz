@@ -266,7 +266,7 @@ const zh: typeof en = {
     noTopUps: '还没有充值。',
     cash: {
       title: '现金账户',
-      intro: '你存在平台上的钱。需要时换成学分，用于答卷的奖励。',
+      intro: '你存在平台上的钱。需要时换成学分，用于知识问答的奖励。',
       balance: '现金',
       held: '因未结争议而冻结',
       entryFees: '报名费待入账',

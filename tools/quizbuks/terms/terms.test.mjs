@@ -25,6 +25,9 @@ export const STOP_WORDS = [
   // Han characters and no kana), the brand QuizBuks and code words (quizId, QUIZ) not being the word.
   { word: /(?<![A-Za-z0-9_.{@/-])Quiz(?![A-Za-z0-9_])/g, use: '知识问答（中文）', zhOnly: true },
   { word: /测验/g, use: '知识问答', zhOnly: true },
+  // The same day, later: 模版 (the sponsor's quiz) and 答卷 (the quiz a taker answers) are 知识问答 too.
+  { word: /模版/g, use: '知识问答', zhOnly: true },
+  { word: /答卷/g, use: '知识问答', zhOnly: true },
 ]
 
 /** A line of Chinese text: Han characters and no kana (a Japanese line has kana, and keeps クイズ / Quiz). */
