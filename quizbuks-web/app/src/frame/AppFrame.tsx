@@ -1,6 +1,6 @@
 import { BottomBar, cn, EnvironmentBadge, Fab, type BottomBarItem } from '@jabiz/ui'
 import { useAuth } from '@jabiz/client'
-import { Ellipsis } from 'lucide-react'
+import { Ellipsis, QrCode } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -222,7 +222,9 @@ function AsidePrize({ prize }: { prize: Prize }) {
       </span>
       <FrameLink to={pass ? MY_PASSES_PATH : rewardPath({ attemptId: prize.attemptId, sourceKind: prize.sourceKind ?? undefined })}
         data-testid="aside-prize-open"
-        className="bg-foreground text-background focus-visible:ring-ring h-8 shrink-0 rounded-full px-4 text-sm leading-8 font-bold outline-none focus-visible:ring-2 focus-visible:ring-offset-2">
+        className="bg-foreground text-background focus-visible:ring-ring inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-offset-2">
+        {/* Q114 D2: "Pass" alone did not say it shows the pass; the words say so, the QR code's mark beside them. */}
+        {pass && <QrCode aria-hidden className="size-4" />}
         {pass ? t('frame.aside.pass') : t('frame.aside.open')}
       </FrameLink>
     </li>

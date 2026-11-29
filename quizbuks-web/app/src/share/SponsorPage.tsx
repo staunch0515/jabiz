@@ -112,8 +112,26 @@ export function SponsorPage({ handle, signedIn = false }: { handle: string; sign
             ? <FileImage fileId={p.cover} variant="w640" alt="" className="absolute inset-0 size-full object-cover"
               data-testid="sponsor-page-cover" />
             : <CoverPlaceholder seed={p.handle} className="absolute inset-0 size-full" />}
+          {/* Q114 M10: the language choice floats over the cover's top right (it crowded the name onto two lines and
+              the tabs to the screen's edge), the way back being at its top left when signed out. */}
+          {offered.length > 1 && (
+            <Select value={shownIn} onValueChange={setChosen}>
+              <SelectTrigger size="sm" className="bg-background/80 text-foreground hover:bg-background dark:bg-background/80 dark:hover:bg-background absolute top-3 right-3 rounded-full shadow-md backdrop-blur" aria-label={t('sponsorPage.language')}
+                data-testid="sponsor-page-languages">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {offered.map((language) => (
+                  <SelectItem key={language} value={language} lang={language}
+                    data-testid={`sponsor-page-language-${language}`}>
+                    {tQb(`languages.${language}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </div>
-        {/* The logo, the company and the language choice share one row: the choice is one menu, at the row's end. */}
+        {/* The logo, the company and the website's button share one row. */}
         <div className="flex items-start gap-3">
           {p.logo && <FileImage fileId={p.logo} variant="w256" alt="" className="size-14 shrink-0 rounded-full border object-cover"
             data-testid="sponsor-page-logo" />}
@@ -133,22 +151,6 @@ export function SponsorPage({ handle, signedIn = false }: { handle: string; sign
                 <Globe aria-hidden />
               </a>
             </Button>
-          )}
-          {offered.length > 1 && (
-            <Select value={shownIn} onValueChange={setChosen}>
-              <SelectTrigger size="sm" className="shrink-0 border-transparent bg-transparent shadow-none hover:bg-accent hover:text-accent-foreground dark:bg-transparent dark:hover:bg-accent" aria-label={t('sponsorPage.language')}
-                data-testid="sponsor-page-languages">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {offered.map((language) => (
-                  <SelectItem key={language} value={language} lang={language}
-                    data-testid={`sponsor-page-language-${language}`}>
-                    {tQb(`languages.${language}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
           )}
         </div>
       </header>

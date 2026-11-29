@@ -99,7 +99,8 @@ export function StartPageExposure({ publicationId, video, durationSec, active, c
   const [element, setElement] = useState<HTMLDivElement | null>(null)
   if (!active) return <>{children}</>
   return (
-    <div ref={setElement} data-testid="exposure-start">
+    // Q114 D1: the size of the place it watches (the start page's box, 16:9 or 9:16), so that the player fills it.
+    <div ref={setElement} className="size-full" data-testid="exposure-start">
       {children}
       <ExposureWatch publicationId={publicationId} surface="START" video={video} durationSec={durationSec} active
         target={element} />

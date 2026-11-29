@@ -79,15 +79,15 @@ describe("a Sponsor's page (Q60a)", () => {
     window.history.replaceState(null, '', '/s/acme-bakery')
     render(<App />)
     const choice = await screen.findByTestId('sponsor-page-languages')
-    // The cover comes first and meets the top bar; the logo, the company and the one language menu share a row.
+    // The cover comes first and meets the top bar; Q114 M10: the language menu floats over its top right, round, and
+    // the row of the logo and the company has the name to itself.
     const frame = screen.getByTestId('sponsor-page-cover-frame')
     expect(screen.getByTestId('sponsor-page').querySelector('[data-testid]')).toBe(frame)
     expect(frame).toHaveClass('-mt-4')
-    expect(frame.compareDocumentPosition(choice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    // A plain button-style menu: no border, the same as the text beside it.
-    expect(choice).toHaveClass('border-transparent', 'shadow-none')
+    expect(frame).toContainElement(choice)
+    expect(choice).toHaveClass('absolute', 'top-3', 'right-3', 'rounded-full')
     const row = screen.getByTestId('sponsor-page-company').closest('.flex.items-start')
-    expect(row).toContainElement(choice)
+    expect(row).not.toContainElement(choice)
     expect(choice).toHaveTextContent('English')
     await userEvent.click(choice)
     await userEvent.click(await screen.findByRole('option', { name: '中文' }))

@@ -110,7 +110,7 @@ export function FeedCardView({ card, href, videoHref, playing = false, note, vid
   // failed, keep the cover.
   const plays = !!card.video && !failed
   const cover = plays
-    ? <VideoPoster player={card.video!} cover={card.cover} seed={card.publicationId} />
+    ? <VideoPoster player={card.video!} cover={card.cover} seed={card.publicationId} whole={card.videoVertical} />
     : card.cover
     ? <LazyImage fileId={card.cover} variant="w640" alt=""
       className="absolute inset-0 size-full transition-transform duration-300 group-hover:scale-105" />
