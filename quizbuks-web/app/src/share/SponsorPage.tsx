@@ -12,7 +12,6 @@ import { LazyImage } from '../qb/view/LazyImage'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { FileImage } from '../qb/FileImage'
-import { CoverPlaceholder } from '../qb/Illustrations'
 import { formatKudos } from '../qb/kudos'
 import { QB } from '../qb/messages'
 import { VerifiedMark } from '../qb/VerifiedMark'
@@ -112,12 +111,13 @@ export function SponsorPage({ handle, signedIn = false }: { handle: string; sign
     <article className="flex flex-col gap-6" aria-labelledby="sponsor-page-title" data-testid="sponsor-page">
       <header className="flex flex-col gap-3">
         {/* The cover meets the top bar: the page's top padding (main's py-4) is taken back. */}
-        <div className="relative -mx-4 -mt-4 aspect-video overflow-hidden sm:mx-0 sm:border sm:border-t-0"
+        {/* 2026-11-30 (the requester): no illustration; without a cover the banner is the muted ground (x.com's). */}
+        <div className="bg-muted relative -mx-4 -mt-4 aspect-video overflow-hidden sm:mx-0 sm:border sm:border-t-0"
           data-testid="sponsor-page-cover-frame">
-          {p.cover
-            ? <FileImage fileId={p.cover} variant="w640" alt="" className="absolute inset-0 size-full object-cover"
+          {p.cover && (
+            <FileImage fileId={p.cover} variant="w640" alt="" className="absolute inset-0 size-full object-cover"
               data-testid="sponsor-page-cover" />
-            : <CoverPlaceholder seed={p.handle} className="absolute inset-0 size-full" />}
+          )}
           {/* Q114 M10: the language choice floats over the cover's top right (it crowded the name onto two lines and
               the tabs to the screen's edge), the way back being at its top left when signed out. */}
           {offered.length > 1 && (

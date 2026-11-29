@@ -35,11 +35,26 @@ describe('the knowledge map', () => {
     const nodes = screen.getAllByTestId('knowledge-map-node')
     expect(nodes.map((n) => n.getAttribute('data-state'))).toEqual(['LIT', 'CAN_ANSWER', 'MISSING', 'LOCKED'])
     expect(screen.getByRole('button', { name: 'Basics: Lit' })).toBeInTheDocument()
+    // Q114 C16: a line from each node named to the node naming it (a–b, a–c, b–c, c–d), curved, with an arrow, in
+    // the muted text's colour (none of these joins two lit nodes).
+    const lines = screen.getAllByTestId('knowledge-map-line')
+    expect(lines).toHaveLength(4)
+    expect(lines[0].getAttribute('d')).toMatch(/^M[\d.]+ [\d.]+C/)
+    expect(lines[0].getAttribute('marker-end')).toBe('url(#knowledge-map-arrow-muted-t)')
+    expect(screen.getByTestId('knowledge-map-lines')).toHaveClass('text-muted-foreground')
     // Q114 M9: the keys' hint with a mouse or keys, a hint to swipe on a touch screen (by the pointer, in CSS).
     expect(screen.getByTestId('knowledge-map-keys-hint')).toHaveClass('pointer-coarse:hidden')
     expect(screen.getByTestId('knowledge-map-swipe-hint')).toHaveClass('hidden', 'pointer-coarse:inline')
     expect(screen.getByTestId('knowledge-map-swipe-hint')).toHaveTextContent('Swipe sideways')
     await expectAccessible()
+  })
+
+  it('draws a line between two lit nodes in the main colour (Q114 C16)', () => {
+    render(<KnowledgeMap graph={GRAPH} states={new Map([...STATES, ['b', 'LIT']])} />)
+    const ab = screen.getAllByTestId('knowledge-map-line').filter((line) => line.dataset.lit)
+    expect(ab).toHaveLength(1)
+    expect(ab[0]).toHaveClass('text-primary')
+    expect(ab[0].getAttribute('marker-end')).toBe('url(#knowledge-map-arrow-lit-t)')
   })
 
   it('is one tab stop whose arrow keys move between nodes, and Enter shows a node', async () => {

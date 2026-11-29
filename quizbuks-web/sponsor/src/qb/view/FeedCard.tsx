@@ -2,7 +2,6 @@ import { cn } from '@jabiz/ui'
 import { Banknote, CircleCheck, Clock, Coins, Gift, Share, Ticket, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CoverPlaceholder } from '../Illustrations'
 import { formatKudos } from '../kudos'
 import type { FeedCard, RewardMethod } from '../play'
 import { sponsorPagePath } from '../page'
@@ -110,12 +109,14 @@ export function FeedCardView({ card, href, videoHref, playing = false, note, vid
   // failed, keep the cover.
   const plays = !!card.video && !failed
   const cover = plays
-    ? <VideoPoster player={card.video!} cover={card.cover} seed={card.publicationId} whole={card.videoVertical} />
+    ? <VideoPoster player={card.video!} cover={card.cover} whole={card.videoVertical} />
     : card.cover
     ? <LazyImage fileId={card.cover} variant="w640" alt=""
       className="absolute inset-0 size-full transition-transform duration-300 group-hover:scale-105" />
-    : <CoverPlaceholder seed={card.publicationId} className="absolute inset-0 size-full"
-      data-testid="feed-card-placeholder" />
+    : null
+  // 2026-11-30 (the requester): no illustration standing in for a picture; a post with neither a video nor a cover
+  // is its words alone (as a post on x.com without media).
+  const hasPicture = cover !== null
   const length = card.video && !failed ? videoLength(card.videoDurationSec) : null
   // §9.1: media have 16 px corners. Written out: the brand's theme still squares its radius steps (Q34, which Q113 P2
   // replaces page by page).
@@ -204,6 +205,7 @@ export function FeedCardView({ card, href, videoHref, playing = false, note, vid
               </Link>
             )}
           </span>
+          : !hasPicture ? null
           : href
             ? <Link to={videoHref && plays ? videoHref : href} data-testid="feed-card-picture" onNavigate={onOpen}
               aria-label={videoHref && plays ? t('feed.openVideoMode', { name: card.name }) : card.name}

@@ -181,13 +181,33 @@ function MapView({ graph, placement, states, selected, onSelect, nodeName }:
       <div className="overflow-auto overscroll-x-contain" tabIndex={0} role="region" aria-label={t('tree.scrollLabel')}
         data-testid="knowledge-map-scroll">
         <div className="relative" style={{ width, height }}>
-          <svg aria-hidden="true" className="text-border absolute inset-0" width={width} height={height}>
+          {/* Q114 C16: the lines from what must come first to what it opens, clear to see: a curve in the muted text's
+              colour with an arrow at the node it leads to, in the main colour where both ends are lit (the way gone). */}
+          <svg aria-hidden="true" className="text-muted-foreground absolute inset-0" width={width} height={height}
+            data-testid="knowledge-map-lines">
+            {/* An arrow head of each colour (a marker takes its colour where it is defined, not from the line). */}
+            <defs>
+              {(['muted', 'lit'] as const).map((kind) => (
+                <marker key={kind} id={`knowledge-map-arrow-${kind}-${graph.treeId}`} viewBox="0 0 10 10" refX="9" refY="5"
+                  markerWidth="7" markerHeight="7" orient="auto" className={kind === 'lit' ? 'text-primary' : undefined}>
+                  <path d="M0 0L10 5L0 10z" fill="currentColor" />
+                </marker>
+              ))}
+            </defs>
             {placement.edges.map((edge) => {
               const from = position(edge.from)
               const to = position(edge.to)
+              const x1 = from.x + CARD_W / 2
+              const y1 = from.y + CARD_H
+              const x2 = to.x + CARD_W / 2
+              const y2 = to.y - 2
+              const bend = (y2 - y1) / 2
+              const lit = states?.get(edge.from) === 'LIT' && states?.get(edge.to) === 'LIT'
               return (
-                <line key={`${edge.from}-${edge.to}`} x1={from.x + CARD_W / 2} y1={from.y + CARD_H}
-                  x2={to.x + CARD_W / 2} y2={to.y} stroke="currentColor" strokeWidth={2} />
+                <path key={`${edge.from}-${edge.to}`} data-testid="knowledge-map-line" data-lit={lit || undefined}
+                  d={`M${x1} ${y1}C${x1} ${y1 + bend} ${x2} ${y2 - bend} ${x2} ${y2}`} fill="none"
+                  className={lit ? 'text-primary' : undefined} stroke="currentColor" strokeWidth={2}
+                  markerEnd={`url(#knowledge-map-arrow-${lit ? 'lit' : 'muted'}-${graph.treeId})`} />
               )
             })}
           </svg>

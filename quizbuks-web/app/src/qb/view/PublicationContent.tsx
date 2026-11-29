@@ -8,7 +8,6 @@ import { FileImage } from '../FileImage'
 import { pickText } from '../legal'
 import { QB } from '../messages'
 import { sponsorPagePath } from '../page'
-import { CoverPlaceholder } from '../Illustrations'
 import { formatKudos } from '../kudos'
 import type { PublicationView, Tier } from '../play'
 import { REWARD_METHOD_ICONS } from './FeedCard'
@@ -296,16 +295,17 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
       {/* Q63: a video to learn from before answering, started (muted) as the page opens; else the cover. */}
       {/* Q114 D1, M14: a vertical video keeps its shape, 9:16 as high as 70 % of the screen at most, in the middle (it
           was a strip in a landscape frame with black at its sides); its player fills the box either way. */}
-      <div className={cn('border-qb-outline bg-muted relative overflow-hidden rounded-[16px] border',
-        vertical ? 'mx-auto aspect-[9/16] w-[min(100%,calc(70dvh*9/16))]' : 'aspect-video w-full')}
-        data-testid="detail-hero" data-video={lead ? true : undefined} data-vertical={vertical || undefined}>
-        {lead
-          ? video ? video(lead.player, leadTitle)
-            : <VideoPlayer player={lead.player} autoplay={autoplay} title={leadTitle} className="size-full" />
-          : p.cover
-            ? <FileImage fileId={p.cover} variant="w640" alt="" className="absolute inset-0 size-full object-cover" />
-            : <CoverPlaceholder seed={p.publicationId} className="absolute inset-0 size-full" />}
-      </div>
+      {/* 2026-11-30 (the requester): no illustration standing in for a picture: without a video or a cover, none. */}
+      {(lead || p.cover) && (
+        <div className={cn('border-qb-outline bg-muted relative overflow-hidden rounded-[16px] border',
+          vertical ? 'mx-auto aspect-[9/16] w-[min(100%,calc(70dvh*9/16))]' : 'aspect-video w-full')}
+          data-testid="detail-hero" data-video={lead ? true : undefined} data-vertical={vertical || undefined}>
+          {lead
+            ? video ? video(lead.player, leadTitle)
+              : <VideoPlayer player={lead.player} autoplay={autoplay} title={leadTitle} className="size-full" />
+            : <FileImage fileId={p.cover!} variant="w640" alt="" className="absolute inset-0 size-full object-cover" />}
+        </div>
+      )}
       {line}
       {/* The row between the two dividers: the four facts that matter before starting (P8). Q114 M5: on a phone two
           rows of two, each whole (four in one row cut every one of them short); from `sm` on one row. */}

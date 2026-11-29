@@ -35,67 +35,8 @@ export function BrandMark({ className }: { className?: string }) {
   )
 }
 
-/** Answering: a card of questions with a ticked answer. */
-export function QuizArt({ className, ...rest }: Art) {
-  return (
-    <svg viewBox="0 0 240 180" {...base(className)} {...rest}>
-      <ellipse cx="120" cy="150" rx="92" ry="14" fill="var(--qb-sky)" />
-      <rect x="52" y="30" width="136" height="110" rx="14" fill="var(--card)" stroke="var(--border)" strokeWidth="2" />
-      <rect x="68" y="48" width="78" height="10" rx="5" fill="var(--qb-ink)" opacity=".85" />
-      <rect x="68" y="66" width="104" height="8" rx="4" fill="var(--muted-foreground)" opacity=".5" />
-      <rect x="68" y="88" width="104" height="16" rx="8" fill="var(--qb-sky)" stroke="var(--qb-leaf-deep)" strokeWidth="2" />
-      <path d="M76 96l5 5 9-10" fill="none" stroke="var(--qb-leaf-deep)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-      <rect x="68" y="112" width="104" height="16" rx="8" fill="none" stroke="var(--border)" strokeWidth="2" />
-      <circle cx="190" cy="42" r="22" fill="var(--qb-coin)" />
-      <circle cx="190" cy="42" r="15" fill="none" stroke="var(--qb-coin-deep)" strokeWidth="2.5" />
-      <path d="M186 36l4 12 4-12" fill="none" stroke="var(--qb-ink)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M26 118c10-18 30-18 40 0" fill="none" stroke="var(--qb-leaf)" strokeWidth="4" strokeLinecap="round" />
-      <path d="M46 118V96" stroke="var(--qb-leaf-deep)" strokeWidth="4" strokeLinecap="round" />
-    </svg>
-  )
-}
 
-/** Rewards: a stack of coins growing from a leaf. */
-export function RewardArt({ className, ...rest }: Art) {
-  return (
-    <svg viewBox="0 0 240 180" {...base(className)} {...rest}>
-      <ellipse cx="120" cy="152" rx="92" ry="14" fill="var(--qb-sky)" />
-      {[0, 1, 2, 3].map((i) => (
-        <g key={i} transform={`translate(0 ${-i * 16})`}>
-          <ellipse cx="110" cy="136" rx="46" ry="14" fill="var(--qb-coin-deep)" />
-          <ellipse cx="110" cy="130" rx="46" ry="14" fill="var(--qb-coin)" />
-        </g>
-      ))}
-      <ellipse cx="110" cy="82" rx="30" ry="8" fill="none" stroke="var(--qb-coin-deep)" strokeWidth="2" />
-      <path d="M150 90c22-26 48-30 64-28-4 22-22 42-50 44" fill="var(--qb-leaf)" />
-      <path d="M150 90c22-26 48-30 64-28-4 22-22 42-50 44" fill="none" stroke="var(--qb-leaf-deep)" strokeWidth="2" />
-      <path d="M152 104c14-14 30-26 54-36" fill="none" stroke="var(--qb-leaf-deep)" strokeWidth="2" strokeLinecap="round" />
-      <circle cx="40" cy="48" r="4" fill="var(--qb-coin)" />
-      <circle cx="200" cy="140" r="5" fill="var(--qb-leaf)" />
-      <circle cx="60" cy="110" r="3" fill="var(--qb-leaf-deep)" />
-    </svg>
-  )
-}
 
-/** Prizes: a gift at a shop counter, with a scanned code. */
-export function PrizeArt({ className, ...rest }: Art) {
-  return (
-    <svg viewBox="0 0 240 180" {...base(className)} {...rest}>
-      <ellipse cx="120" cy="152" rx="92" ry="14" fill="var(--qb-sky)" />
-      <rect x="40" y="100" width="160" height="44" rx="8" fill="var(--card)" stroke="var(--border)" strokeWidth="2" />
-      <path d="M36 100h168l-10-22H46z" fill="var(--qb-leaf-deep)" />
-      <path d="M46 78h148l-6 14H52z" fill="var(--qb-leaf)" />
-      <rect x="92" y="56" width="56" height="44" rx="6" fill="var(--qb-coin)" />
-      <rect x="92" y="56" width="56" height="12" rx="4" fill="var(--qb-coin-deep)" />
-      <rect x="116" y="56" width="8" height="44" fill="var(--qb-ink)" opacity=".7" />
-      <path d="M120 56c-10-14-24-10-18 0 4 6 12 4 18 0zm0 0c10-14 24-10 18 0-4 6-12 4-18 0z" fill="var(--qb-leaf)" stroke="var(--qb-leaf-deep)" strokeWidth="1.5" />
-      <rect x="150" y="110" width="36" height="24" rx="4" fill="var(--background)" stroke="var(--border)" strokeWidth="2" />
-      {[154, 160, 165, 171, 176, 181].map((x, i) => (
-        <rect key={x} x={x} y="114" width={i % 2 ? 2 : 3} height="16" fill="var(--qb-ink)" />
-      ))}
-    </svg>
-  )
-}
 
 /** Nothing here yet: a leaf growing in a pot. */
 export function EmptyArt({ className, ...rest }: Art) {

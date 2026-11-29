@@ -26,7 +26,6 @@ import { createContext, useCallback, useContext, useEffect, useId, useMemo, useR
 import { useTranslation } from 'react-i18next'
 import { ACCOUNT_BLOCKS_PATH } from './accountPaths'
 import { APP } from '../messages'
-import { EmptyArt } from '../qb/Illustrations'
 import { FeedCardView, REWARD_METHOD_ICONS } from '../qb/view/FeedCard'
 import { readCountries, shownLanguages } from '../qb/api'
 import { QB } from '../qb/messages'
@@ -548,8 +547,8 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
         <PageState kind="error" description={problemText(feed.error)}
           action={<Button variant="outline" onClick={() => void feed.refetch()}>{tQb('retry')}</Button>} />
       ) : cards.length === 0 ? (
+        // 2026-11-30 (the requester): no illustration over it.
         <div className="flex flex-col items-center gap-2">
-          <EmptyArt className="h-32 w-40" />
           <PageState kind="empty" title={t('home.title')} className="py-2"
             description={q || active > 0 || method !== 'ALL' ? t('feed.noMatch') : t('home.empty')}
             data-testid="home-empty" />

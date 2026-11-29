@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
-import { CoverPlaceholder } from '../qb/Illustrations'
 import { sponsorPagePath } from '../qb/page'
 import type { FeedCard } from '../qb/play'
 import { Link } from '../qb/router'
@@ -407,10 +406,10 @@ export function ShortsViewer({ cards, startId, onClose, onDetails, menu, exposur
                     <div key="poster" aria-hidden className="pointer-events-none absolute inset-0" data-testid="shorts-poster"
                       data-shown={posterShown || undefined} style={posterFade}>
                       {failed
+                        // 2026-11-30 (the requester): no illustration; without a cover the black shows.
                         ? card.cover
-                          ? <LazyImage fileId={card.cover} variant="w640" alt="" className="absolute inset-0 size-full object-cover" />
-                          : <CoverPlaceholder seed={card.publicationId} className="absolute inset-0 size-full" />
-                        : <VideoPoster player={card.video} cover={card.cover} seed={card.publicationId} />}
+                          && <LazyImage fileId={card.cover} variant="w640" alt="" className="absolute inset-0 size-full object-cover" />
+                        : <VideoPoster player={card.video} cover={card.cover} />}
                     </div>
                   )}
                   {staged
