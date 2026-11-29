@@ -103,6 +103,14 @@ describe("a Sponsor's page (Q60a)", () => {
     expect(sponsorPageOf('/s/%E0%A4%A')).toBeNull()
   })
 
+  it('shows a quiz\'s cover at the right of its row where the page has one (2026-11-29)', async () => {
+    server({ live: [{ ...LIVE, cover: 'cover-1' }] })
+    window.history.replaceState(null, '', '/s/acme-bakery?tab=quizzes')
+    render(<App />)
+    const quiz = await screen.findByTestId('sponsor-page-publication')
+    expect(within(quiz).getByTestId('sponsor-page-publication-cover')).toHaveClass('aspect-video', 'w-16')
+  })
+
   it('shows the page and its live quizzes to anybody, each leading to its own page', async () => {
     const { asked } = server()
     window.history.replaceState(null, '', '/s/Acme-Bakery')
@@ -128,6 +136,8 @@ describe("a Sponsor's page (Q60a)", () => {
     expect(within(quiz).getByTestId('sponsor-page-publication-questions')).toHaveTextContent('5 questions')
     expect(within(quiz).getByTestId('sponsor-page-publication-facts')).toHaveTextContent('5 min')
     expect(quiz).not.toHaveClass('border')
+    // No cover from the public template yet: no picture (Q114 C11).
+    expect(within(quiz).queryByTestId('sponsor-page-publication-cover')).toBeNull()
     // The handle is looked up in lowercase, whatever was typed.
     expect(asked.some((a) => a.startsWith('/api/public/queries/qb.public.sponsor-page?p.handle=acme-bakery&')))
       .toBe(true)
@@ -247,6 +257,10 @@ describe("a Sponsor's page (Q60a)", () => {
     expect(row).toHaveAttribute('target', '_blank')
     expect(within(items[0]).getByTestId('sponsor-page-products-shop-mark')).toBeInTheDocument()
     expect(items[0]).not.toHaveTextContent('View in the shop')
+    // 2026-11-29 (the requester): the row in two, the price at the right edge of the right fifth.
+    expect(within(items[0]).getByTestId('sponsor-page-products-side')).toHaveClass('w-1/5', 'text-right', 'items-end')
+    expect(within(within(items[0]).getByTestId('sponsor-page-products-side')).getByTestId('sponsor-page-products-price'))
+      .toBeInTheDocument()
     // No line over the first product, under the tab bar.
     expect(screen.getByTestId('sponsor-page-products-list')).not.toHaveClass('border-y')
     expect(screen.getByTestId('sponsor-page-products-list')).toHaveClass('border-b')

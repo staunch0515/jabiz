@@ -8,6 +8,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { CalendarClock, Clock, Globe, ListChecks } from 'lucide-react'
 import { REWARD_METHOD_ICONS } from '../qb/view/FeedCard'
+import { LazyImage } from '../qb/view/LazyImage'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { FileImage } from '../qb/FileImage'
@@ -183,9 +184,9 @@ export function SponsorPage({ handle, signedIn = false }: { handle: string; sign
                   <p className="text-muted-foreground text-sm" data-testid="sponsor-page-none">{t('sponsorPage.none')}</p>
                 )}
                 {publications.isSuccess && publications.data.length > 0 && (
-                  // 2026-11-29 (the requester): rows across the column between dividers, as the home's posts and the
-                  // answered ones (no boxes), each with what the home says of it: the reward and its kind, how many
-                  // questions, the time to answer and the day it ends.
+                  // 2026-11-29 (the requester): rows across the column between dividers, as the answered ones (no
+                  // boxes): the name with the cover beside it at the right (where there is one), then the reward and
+                  // its kind, how many questions, the time to answer and the day it ends.
                   <ul className="border-border -mx-4 flex flex-col border-b" data-testid="sponsor-page-publications">
                     {publications.data.map((publication) => {
                       const MethodIcon = REWARD_METHOD_ICONS[publication.rewardMethod]
@@ -195,7 +196,15 @@ export function SponsorPage({ handle, signedIn = false }: { handle: string; sign
                           <Link to={sharePath(publication.publicationId)}
                             className="hover:bg-accent/60 flex flex-col gap-1 px-4 py-3 text-[15px] leading-5"
                             data-testid="sponsor-page-publication">
-                            <span className="font-bold">{publication.name}</span>
+                            <span className="flex gap-3">
+                              <span className="line-clamp-2 min-w-0 flex-1 font-bold">{publication.name}</span>
+                              {publication.cover && (
+                                <span className="bg-muted border-qb-outline relative aspect-video w-16 shrink-0 self-start overflow-hidden rounded-[8px] border"
+                                  data-testid="sponsor-page-publication-cover">
+                                  <LazyImage fileId={publication.cover} variant="w320" alt="" className="absolute inset-0 size-full" />
+                                </span>
+                              )}
+                            </span>
                             <span className="text-qb-reward-foreground flex items-start gap-1 text-[13px] font-bold"
                               data-testid="sponsor-page-publication-reward">
                               <MethodIcon aria-hidden className="size-[18px] shrink-0" />
