@@ -59,8 +59,8 @@ test('a certification is written, picked for its supplier and moved on by its ro
 
   // An action with more input opens its form with the certification filled in and read-only.
   await actions.getByTestId('row-action-CERTIFICATION_REJECT').click()
-  await expect(page.getByLabel('certificationId')).not.toBeEditable()
-  await page.getByLabel('comment').fill('The certificate copy is missing.')
+  await expect(page.getByLabel('认证')).not.toBeEditable()
+  await page.getByLabel('意见').fill('The certificate copy is missing.')
   await page.getByRole('button', { name: '执行', exact: true }).click()
   await expect(page.getByTestId('process-result')).toContainText('REJECTED')
 
