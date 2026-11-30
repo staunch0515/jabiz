@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** {@link PersonalFields} and {@link PersonalColumnChecks}: values clients show and never keep (decision D85). */
+/** {@link PersonalFields} and {@link PersonalColumnChecks}: which values are personal information (decision D85). */
 class PersonalFieldsTest {
 
     static final EntityDefinition MEMBER = EntityDefinition.define("Member", eb -> {
@@ -82,7 +82,7 @@ class PersonalFieldsTest {
             .extracting(CheckProblem::severity, CheckProblem::message)
             .containsExactly(
                 org.assertj.core.groups.Tuple.tuple(CheckProblem.Severity.ERROR, "says personal: none, but column name"
-                    + " comes from Member.nickname, whose values clients may not keep (decision D85): list it under"
+                    + " comes from Member.nickname, which is personal information (decision D85): list it under"
                     + " personal"),
                 org.assertj.core.groups.Tuple.tuple(CheckProblem.Severity.WARNING, "column NickName has the name of"
                     + " a personal field of Member but is not personal: take it from Member.nickname or list it"

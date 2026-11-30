@@ -238,6 +238,54 @@ class CommerceIT extends PostgresIntegrationTest {
 
     // ---- helpers ------------------------------------------------------------------------------------------------
 
+    /**
+     * The described order pages (docs/design/12-frontend.md section 15) work as a client reads them: a tab's source
+     * lists the order, the row opens the detail whose templates run with its key, and the row action takes its input
+     * from the row.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void theDescribedOrderPagesWorkAsDescribed() {
+        String code = code();
+        String warehouse = warehouse(code);
+        String apple = product(code + "-A", 120);
+        receive(warehouse, apple, 5);
+        Map<String, Object> placed = output(process("ORDER_PLACE", order(code + "-1", warehouse, line(apple, 2)))
+            .expectStatus().isOk());
+
+        Map<String, Object> console = client.get().uri("/api/meta/console").header(HttpHeaders.AUTHORIZATION, admin())
+            .exchange().expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
+        List<Map<String, Object>> pages = (List<Map<String, Object>>) console.get("pages");
+        Map<String, Object> orders = pages.stream().filter(p -> "commerce.orders".equals(p.get("id"))).findFirst()
+            .orElseThrow();
+        Map<String, Object> placedTab = ((List<Map<String, Object>>) orders.get("tabs")).getFirst();
+        Map<String, Object> source = (Map<String, Object>) placedTab.get("source");
+        // Column names are compared without case: unquoted aliases fold to lower case (05 section 2.1).
+        Map<String, Object> row = template((String) source.get("template"), (Map<String, Object>) source.get("params"))
+            .stream().filter(r -> (code + "-1").equals(r.get("orderno"))).findFirst().orElseThrow();
+
+        Map<String, Object> opens = (Map<String, Object>) orders.get("opens");
+        Object key = row.get(((String) opens.get("column")).toLowerCase(Locale.ROOT));
+        assertThat(key).isEqualTo(placed.get("orderId"));
+        Map<String, Object> detail = pages.stream().filter(p -> opens.get("page").equals(p.get("id"))).findFirst()
+            .orElseThrow();
+        String keyName = (String) detail.get("key");
+        assertThat(template((String) ((Map<String, Object>) detail.get("summary")).get("template"),
+            Map.of(keyName, key))).singleElement().satisfies(summary -> assertThat(summary)
+                .containsEntry("status", CommerceEntities.PLACED));
+        Map<String, Object> lines = ((List<Map<String, Object>>) detail.get("sections")).getFirst();
+        assertThat(template((String) lines.get("template"), Map.of(keyName, key))).singleElement()
+            .satisfies(lineRow -> assertThat(lineRow).containsEntry("sku", apple));
+
+        Map<String, Object> ship = ((List<Map<String, Object>>) orders.get("rowActions")).stream()
+            .filter(a -> "ORDER_SHIP".equals(a.get("process"))).findFirst().orElseThrow();
+        Map<String, Object> input = new LinkedHashMap<>();
+        ((Map<String, Map<String, Object>>) ship.get("inputs")).forEach((name, from) ->
+            input.put(name, row.get(((String) from.get("column")).toLowerCase(Locale.ROOT))));
+        assertThat(output(post("/api/processes/ORDER_SHIP/" + ship.get("version"), input).expectStatus().isOk()))
+            .containsEntry("status", CommerceEntities.SHIPPED);
+    }
+
     private static String code() {
         return "C" + UUID.randomUUID().toString().substring(0, 6).toUpperCase(Locale.ROOT);
     }

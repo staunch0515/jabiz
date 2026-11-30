@@ -160,7 +160,7 @@ class MetaCatalogIT extends SecurityItSupport {
     }
 
     /**
-     * Decision D85: whether clients may keep a value. Personal fields of the platform and of the application's erasers
+     * Decision D85: which values are personal information. Personal fields of the platform and of the application's erasers
      * are personal, so are sensitive and masked ones; template columns taken from them are personal too.
      */
     @Test
