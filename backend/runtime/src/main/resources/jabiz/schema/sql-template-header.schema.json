@@ -63,6 +63,13 @@
         },
         "landscape": { "type": "boolean" }
       }
+    },
+    "personal": {
+      "description": "Result columns that are personal information (decision D85), or none.",
+      "oneOf": [
+        { "const": "none" },
+        { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/name" } }
+      ]
     }
   },
   "$defs": {

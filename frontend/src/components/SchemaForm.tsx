@@ -66,9 +66,10 @@ function FieldShell({
   const found = problems.get(path)
   const problem = found?.shownByField ? undefined : found
   const errorId = `${id}-error`
+  const hintId = `${id}-hint`
   const label = (
     <Label htmlFor={id}>
-      {node.name}
+      {node.label}
       {node.required && (
         <>
           <span aria-hidden className="text-destructive">
@@ -79,7 +80,8 @@ function FieldShell({
       )}
     </Label>
   )
-  const control = children({ id, invalid: problem !== undefined, describedBy: problem ? errorId : undefined })
+  const describedBy = [node.hint ? hintId : undefined, problem ? errorId : undefined].filter(Boolean).join(' ')
+  const control = children({ id, invalid: problem !== undefined, describedBy: describedBy || undefined })
   return (
     <div className="flex flex-col gap-1.5" data-field={path}>
       {inline ? (
@@ -92,6 +94,11 @@ function FieldShell({
           {label}
           {control}
         </>
+      )}
+      {node.hint && (
+        <p id={hintId} className="text-muted-foreground text-sm">
+          {node.hint}
+        </p>
       )}
       {problem && (
         <p id={errorId} className="text-destructive text-sm" data-rule-code={problem.ruleCode}>
@@ -112,7 +119,7 @@ function SchemaField({ node, path }: { node: InputNode; path: string }) {
   if (node.kind === 'object') {
     return (
       <fieldset className="flex flex-col gap-4 rounded-md border p-4" data-field={path}>
-        <legend className="px-1 text-sm font-medium">{node.name}</legend>
+        <legend className="px-1 text-sm font-medium">{node.label}</legend>
         {(node.children ?? []).map((child) => (
           <SchemaField key={child.name} node={child} path={`${path}.${child.name}`} />
         ))}
@@ -213,12 +220,12 @@ function SchemaList({ node, path }: { node: InputNode; path: string }) {
   const { fields, append, remove } = useFieldArray({ control, name: path as never })
   return (
     <fieldset className="flex flex-col gap-3 rounded-md border p-4" data-field={path}>
-      <legend className="px-1 text-sm font-medium">{node.name}</legend>
+      <legend className="px-1 text-sm font-medium">{node.label}</legend>
       {fields.map((item, index) => (
         <div
           key={item.id}
           role="group"
-          aria-label={`${node.name} ${t('process.item', { no: index + 1 })}`}
+          aria-label={`${node.label} ${t('process.item', { no: index + 1 })}`}
           className="bg-muted/40 flex flex-wrap items-start gap-4 rounded-md border p-3"
         >
           {(node.children ?? []).map((child) => (
@@ -230,7 +237,7 @@ function SchemaList({ node, path }: { node: InputNode; path: string }) {
             variant="ghost"
             size="icon-sm"
             className="mt-6"
-            aria-label={t('process.removeItem', { no: index + 1, list: node.name })}
+            aria-label={t('process.removeItem', { no: index + 1, list: node.label })}
             onClick={() => remove(index)}
           >
             <Trash2 aria-hidden />

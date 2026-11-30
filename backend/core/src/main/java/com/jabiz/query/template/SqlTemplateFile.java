@@ -2,6 +2,7 @@ package com.jabiz.query.template;
 
 import com.jabiz.entity.SemanticKindParser;
 import com.jabiz.query.custom.AdvancedQueryDefinition;
+import com.jabiz.query.custom.PersonalColumns;
 import com.jabiz.query.custom.ProjectedField;
 import com.jabiz.query.custom.QueryParameter;
 import com.jabiz.query.custom.ReportSpec;
@@ -118,6 +119,25 @@ public final class SqlTemplateFile {
             Map<String, Object> period = map(report.get("period"));
             builder.report(new ReportSpec(string(period.get("from")), string(period.get("to")),
                 Boolean.TRUE.equals(report.get("landscape"))));
+        }
+        Object personal = header.get("personal");
+        if ("none".equals(personal)) {
+            builder.personal(PersonalColumns.NONE);
+        } else if (personal instanceof List<?> columns) {
+            try {
+                PersonalColumns declared = new PersonalColumns(columns.stream().map(SqlTemplateFile::string).toList());
+                for (String column : declared.columns()) {
+                    if (map(header.get("results")).keySet().stream().noneMatch(column::equalsIgnoreCase)) {
+                        problems.add(TemplateProblem.header("personal: " + column + " is not a result column"));
+                    }
+                }
+                builder.personal(declared);
+            } catch (IllegalArgumentException e) {
+                problems.add(TemplateProblem.header(e.getMessage()));
+            }
+        } else if (personal != null) {
+            problems.add(TemplateProblem.header("personal must be a list of result columns or none, not "
+                + personal));
         }
         if (header.get("timeoutMs") instanceof Number ms) {
             builder.timeout(Duration.ofMillis(ms.longValue()));

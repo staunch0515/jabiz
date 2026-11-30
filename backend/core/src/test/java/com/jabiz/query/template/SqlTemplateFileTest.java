@@ -114,6 +114,39 @@ class SqlTemplateFileTest {
         assertThatThrownBy(() -> new TemplateSource("a", 0)).isInstanceOf(IllegalArgumentException.class);
     }
 
+    /** Decision D85: the columns that are personal information, or none. */
+    @Test
+    void personalColumnsComeFromTheHeader() {
+        Map<String, Object> header = new LinkedHashMap<>();
+        header.put("id", "sales.customers");
+        header.put("entities", List.of("Order"));
+        header.put("results", Map.of("buyer", Map.of("kind", Map.of("type", "text")),
+            "amount", Map.of("from", "Order.amount")));
+        SqlTemplateFile.Parts parts = new SqlTemplateFile.Parts("", 1, BODY, 3, "v1");
+
+        assertThat(SqlTemplateFile.compile("a.sql", header, parts).personal()).isNull();
+        header.put("personal", List.of("BUYER"));
+        com.jabiz.query.custom.PersonalColumns declared = SqlTemplateFile.compile("a.sql", header, parts).personal();
+        assertThat(declared.columns()).containsExactly("BUYER");
+        assertThat(declared.declares("buyer")).isTrue();
+        assertThat(declared.declares("amount")).isFalse();
+        header.put("personal", "none");
+        assertThat(SqlTemplateFile.compile("a.sql", header, parts).personal())
+            .isEqualTo(com.jabiz.query.custom.PersonalColumns.NONE);
+
+        header.put("personal", List.of("buyer", "nobody", "Buyer"));
+        assertThatThrownBy(() -> SqlTemplateFile.compile("a.sql", header, parts))
+            .isInstanceOfSatisfying(SqlTemplateException.class, e -> assertThat(e.problems())
+                .extracting(TemplateProblem::message).containsExactly("personal: column Buyer is named twice"));
+        header.put("personal", List.of("buyer", "nobody"));
+        assertThatThrownBy(() -> SqlTemplateFile.compile("a.sql", header, parts))
+            .isInstanceOfSatisfying(SqlTemplateException.class, e -> assertThat(e.problems())
+                .extracting(TemplateProblem::message).containsExactly("personal: nobody is not a result column"));
+        header.put("personal", "all");
+        assertThatThrownBy(() -> SqlTemplateFile.compile("a.sql", header, parts))
+            .hasMessageContaining("personal must be a list of result columns or none");
+    }
+
     /** docs/design/19-reports.md sections 2.2, 2.3 and 3.1. */
     @Test
     void timeSliceReportAndVersionComeFromTheFile() {

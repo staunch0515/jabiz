@@ -34,13 +34,18 @@ frontend/                   pnpm 工作区（pnpm-workspace.yaml：packages/*）
 |---|---|---|
 | `GET /api/meta/entities/{name}` | 实体导出（02 §8）+ 按请求语言的 `label`（实体与字段）与 `messages`（本实体前端可能报出的错误码 → 文案模板） | 已认证 |
 | `GET /api/meta/datasets` | 调用方**可读**的数据视图：`id`、`entity`、`label`、`isDefault`、`temporal`、`allowScheduled`、`readOnly`、`processOnlyWrites`、`allowTimeTravel`、`softDelete`、`listView`、`maxQueryBatchSize`、`canWrite` | 已认证，按视图读权限过滤 |
-| `GET /api/meta/processes` | 调用方**可执行**、且不是 `internal()` / `entryOnly()` / `subProcessOnly()` 的流程：`name`、`version`、`latest`、`deprecated`、`label`、`description`、`input`（输入的 JSON Schema）、`actsOn`（`{entity, input, when?}`，16 §3） | 已认证，按流程权限过滤 |
+| `GET /api/meta/processes` | 调用方**可执行**、且不是 `internal()` / `entryOnly()` / `subProcessOnly()` 的流程：`name`、`version`、`latest`、`deprecated`、`label`、`description`（按请求语言）、`input`（输入的 JSON Schema，属性带按请求语言的 `title` / `description`【D85】）、`actsOn`（`{entity, input, when?}`，16 §3） | 已认证，按流程权限过滤 |
 | `GET /api/meta/imports` | 调用方可运行的导入（20 §6）：字段、版式、参数 Schema、控制合计、能否保存映射 | 已认证，按导入、行流程、文件策略的权限过滤 |
 | `GET /api/auth/menus`、`/api/auth/me` | 动态菜单、当前操作人（10 §3） | 已认证 |
 | `GET /api/dictionaries/{urn}` | 字典项（按语言） | 已认证 |
 
 - 标签：消息资源键 `entity.<实体>`、`entity.<实体>.<字段>`、`dataset.<视图 id>`、`process.<流程名>`，缺失时回退为名字；
   系统字段（`effectStartTime` 等）由前端自己的文案命名。
+- 流程的说明与输入（D85）：`process.<流程>.description`（缺失时用定义中的英文）、输入的显示名 `process.<流程>.input.<路径>`（路径为组件名以点相连，
+  record 列表的元素不加一段；缺失时用共用的 `process.input.<组件名>`）、可选的说明 `process.<流程>.hint.<路径>`。目录中的流程缺少任何一种语言的这些文字，
+  启动检查 `PROCESS` 警告。`SchemaForm` 只对流程表单（`inputNodes(schema, { labelled: true })`）显示 `title` 与 `description`（说明以 `aria-describedby` 关联）；
+  报表与导入参数的 `description` 是开发者的注释，照旧不显示。
+- 客户端不保存其值的字段与模板列（D85）：实体导出的字段、模板目录的列与模板上的 `personal`；文件（上传的、生成的、单据、导出）一律不保存，公开文件除外。
 - `canWrite` = 具备写权限 ∧ 非只读 ∧ 非 `processOnlyWrites` ∧ 实体可写（有版本字段）。未声明的权限只在 `dev` 下算数（默认拒绝，10 §5）。
 - `internal()`（只由系统身份运行，如 `SEC_BOOTSTRAP_ADMIN`）、`entryOnly()`（只经平台自己的入口，如 `SPONSOR_SIGN_IN`、`ADD/UPDATE/DELETE_ENTITY`）、
   `subProcessOnly()`（只作子流程，如 `FILE_ARCHIVE`）的流程不进目录、不作行操作，经流程接口调用即 403 `PROCESS_INTERNAL`（06 §8，D41）；权限照常检查。

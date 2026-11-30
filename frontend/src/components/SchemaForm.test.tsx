@@ -50,6 +50,44 @@ describe('SchemaForm', () => {
     await expectAccessible()
   })
 
+  it('names process inputs in the language and shows their help (decision D85)', async () => {
+    const labelled = inputNodes(
+      {
+        type: 'object',
+        properties: {
+          topicId: { type: 'string', title: '主题词', description: '要修改的主题词' },
+          address: { type: 'object', title: '地址', properties: { city: { type: 'string', title: '城市' } } },
+          lines: {
+            type: 'array',
+            title: '明细',
+            items: { type: 'object', properties: { sku: { type: 'string', title: '商品代码' } } },
+          },
+          note: { type: 'string' },
+        },
+        required: ['lines'],
+      },
+      { labelled: true },
+    )
+    render(<SchemaForm nodes={labelled} submitLabel="Run" onSubmit={() => {}} />)
+    const topic = screen.getByLabelText('主题词')
+    expect(topic).toHaveAccessibleDescription('要修改的主题词')
+    expect(screen.getByRole('group', { name: '地址' })).toContainElement(screen.getByLabelText('城市'))
+    expect(within(screen.getByRole('group', { name: '明细' })).getByLabelText('商品代码')).toBeInTheDocument()
+    // An input without a name in the language keeps its component name.
+    expect(screen.getByLabelText('note')).toBeInTheDocument()
+    await expectAccessible()
+  })
+
+  it('keeps the names of inputs whose schema is not labelled (report and import parameters)', () => {
+    const plain = inputNodes({
+      type: 'object',
+      properties: { warehouseCode: { type: 'string', title: 'Warehouse', description: 'Only this warehouse' } },
+    })
+    render(<SchemaForm nodes={plain} submitLabel="Run" onSubmit={() => {}} />)
+    expect(screen.getByLabelText('warehouseCode')).not.toHaveAccessibleDescription()
+    expect(screen.queryByText('Only this warehouse')).not.toBeInTheDocument()
+  })
+
   it('gives the values in the form the request body is made from', async () => {
     const onSubmit = vi.fn()
     render(<SchemaForm nodes={nodes} submitLabel="Run" onSubmit={onSubmit} />)
