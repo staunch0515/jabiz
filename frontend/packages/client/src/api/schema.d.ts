@@ -3300,6 +3300,7 @@ export interface components {
             params?: {
                 [key: string]: unknown;
             };
+            personal?: boolean;
             report?: components["schemas"]["ReportEntry"];
             results?: components["schemas"]["ResultEntry"][];
             sorts?: string[];
@@ -3368,6 +3369,7 @@ export interface components {
             label?: string;
             name?: string;
             operators?: string[];
+            personal?: boolean;
         };
         RetentionPolicyStatus: {
             entity?: string;

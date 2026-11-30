@@ -33,7 +33,7 @@ export default function ProcessFormPage() {
   const [searchParams] = useSearchParams()
   const processes = useProcesses()
   const process = processes.data?.find((p) => p.name === name && String(p.version) === version)
-  const nodes = useMemo(() => (process ? inputNodes(process.input as JsonSchema) : []), [process])
+  const nodes = useMemo(() => (process ? inputNodes(process.input as JsonSchema, { labelled: true }) : []), [process])
   // The key of the instance an action was started on arrives as a query parameter named after its input.
   const preset = useMemo(() => {
     const values: Record<string, string> = {}

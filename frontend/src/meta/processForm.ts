@@ -5,7 +5,10 @@
 export interface JsonSchema {
   type?: string | string[]
   format?: string
+  /** The input's name in the request's language (decision D85); the component name when there is none. */
   title?: string
+  /** Help for the input in the request's language, if the process gives any. */
+  description?: string
   enum?: string[]
   properties?: Record<string, JsonSchema>
   required?: string[]
@@ -38,7 +41,12 @@ export type InputKind =
   | 'json'
 
 export interface InputNode {
+  /** The component name: the key in the request body. */
   name: string
+  /** What the form shows: the schema's `title`, or the name. */
+  label: string
+  /** Help shown under the control. */
+  hint?: string
   kind: InputKind
   required: boolean
   schema: JsonSchema
@@ -76,15 +84,21 @@ export function inputKindOf(schema: JsonSchema): InputKind {
   return 'json'
 }
 
-/** The inputs of an object schema, in declaration order. */
-export function inputNodes(schema: JsonSchema): InputNode[] {
+/**
+ * The inputs of an object schema, in declaration order. `labelled`: the schema names its inputs in the request's
+ * language (`title`, `description`: process inputs, decision D85); other schemas' texts are the developer's notes, and
+ * their inputs keep their names.
+ */
+export function inputNodes(schema: JsonSchema, { labelled = false }: { labelled?: boolean } = {}): InputNode[] {
   const required = new Set(schema.required ?? [])
   return Object.entries(schema.properties ?? {}).map(([name, property]) => {
     const kind = inputKindOf(property)
-    const node: InputNode = { name, kind, required: required.has(name), schema: property }
+    const label = (labelled && property.title) || name
+    const node: InputNode = { name, label, kind, required: required.has(name), schema: property }
+    if (labelled && property.description) node.hint = property.description
     if (kind === 'enum') node.options = property.enum
-    if (kind === 'object') node.children = inputNodes(property)
-    if (kind === 'list') node.children = inputNodes(property.items ?? {})
+    if (kind === 'object') node.children = inputNodes(property, { labelled })
+    if (kind === 'list') node.children = inputNodes(property.items ?? {}, { labelled })
     return node
   })
 }
@@ -204,16 +218,16 @@ export function checkInputs(
       continue
     }
     if (typedInvalid.has(path)) {
-      problems.push({ path, message: `${node.name}: INVALID_VALUE`, ruleCode: 'INVALID_VALUE', shownByField: true })
+      problems.push({ path, message: `${node.label}: INVALID_VALUE`, ruleCode: 'INVALID_VALUE', shownByField: true })
       continue
     }
     if (missing(node, value)) {
-      if (node.required) problems.push({ path, message: `${node.name}: REQUIRED`, ruleCode: 'REQUIRED' })
+      if (node.required) problems.push({ path, message: `${node.label}: REQUIRED`, ruleCode: 'REQUIRED' })
       continue
     }
     const pattern = compiledPattern(node.schema.pattern)
     if (pattern && typeof value === 'string' && !pattern.test(value)) {
-      problems.push({ path, message: `${node.name}: INVALID_VALUE`, ruleCode: 'INVALID_VALUE' })
+      problems.push({ path, message: `${node.label}: INVALID_VALUE`, ruleCode: 'INVALID_VALUE' })
     }
   }
   return problems

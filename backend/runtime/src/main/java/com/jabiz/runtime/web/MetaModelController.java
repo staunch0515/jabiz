@@ -12,7 +12,9 @@ import com.jabiz.runtime.EntityNotFoundException;
 import com.jabiz.runtime.context.RequestContexts;
 import com.jabiz.runtime.dataset.DatasetRegistry;
 import com.jabiz.runtime.entity.EntityDefinitionRegistry;
+import com.jabiz.runtime.erasure.PersonalFields;
 import com.jabiz.runtime.file.FilePolicyExport;
+import com.jabiz.runtime.process.ProcessInputLabels;
 import com.jabiz.runtime.process.ProcessInputSchemas;
 import com.jabiz.runtime.process.ProcessRegistry;
 import com.jabiz.runtime.security.MfaPolicy;
@@ -51,7 +53,9 @@ class MetaModelController {
         boolean writeRequiresVerifiedEmail) {}
 
     /**
-     * One process the caller may run, with the JSON Schema of its input. {@code requiresMfa}: running it needs a
+     * One process the caller may run, with the JSON Schema of its input; the description and the inputs' names
+     * ({@code title}) and help ({@code description}) are in the language of the request (decision D85).
+     * {@code requiresMfa}: running it needs a
      * recent second factor (docs/design/10-security.md section 10); {@code requiresVerifiedEmail}: a verified e-mail
      * address (section 15).
      */
@@ -74,10 +78,13 @@ class MetaModelController {
     private final FilePolicyExport fileExport;
     private final boolean development;
     private final MfaPolicy mfa;
+    private final PersonalFields personal;
 
     MetaModelController(EntityDefinitionRegistry registry, DatasetRegistry datasets, ProcessRegistry processes,
-        MessageCatalog messages, FilePolicyExport fileExport, Environment environment, MfaPolicy mfa) {
+        MessageCatalog messages, FilePolicyExport fileExport, Environment environment, MfaPolicy mfa,
+        PersonalFields personal) {
         this.mfa = mfa;
+        this.personal = personal;
         this.fileExport = fileExport;
         this.registry = registry;
         this.datasets = datasets;
@@ -93,8 +100,20 @@ class MetaModelController {
         return RequestContexts.current().map(context -> {
             Map<String, Object> exported = MetaModelExporter.export(def, messages, context.locale());
             fileExport.complete(exported);
+            markPersonal(def, exported);
             return exported;
         });
+    }
+
+    /** Decision D85: {@code personal} on every field, whether clients may keep its values. */
+    @SuppressWarnings("unchecked")
+    private void markPersonal(EntityDefinition def, Map<String, Object> exported) {
+        if (exported.get("fields") instanceof List<?> fields) {
+            for (Object field : fields) {
+                Map<String, Object> json = (Map<String, Object>) field;
+                json.put("personal", personal.personal(def.name, (String) json.get("name")));
+            }
+        }
     }
 
     /** JSON Schema (draft 2020-12) of the attributes of one instance. */
@@ -143,8 +162,11 @@ class MetaModelController {
         boolean latest = processes.findLatest(definition.name())
             .map(newest -> newest.version() == definition.version()).orElse(false);
         return new ProcessEntry(definition.name(), definition.version(), latest, definition.deprecated(),
-            label("process." + definition.name(), context).orElse(definition.name()), definition.description(),
-            ProcessInputSchemas.of(definition.inputType()).schema(), actsOn(definition.actsOn()),
+            label("process." + definition.name(), context).orElse(definition.name()),
+            ProcessInputLabels.description(definition.name(), definition.description(), messages, context.locale()),
+            ProcessInputLabels.localize(ProcessInputSchemas.of(definition.inputType()).schema(), definition.name(),
+                messages, context.locale()),
+            actsOn(definition.actsOn()),
             mfa.applies(definition.mfa()), definition.verifiedEmail());
     }
 

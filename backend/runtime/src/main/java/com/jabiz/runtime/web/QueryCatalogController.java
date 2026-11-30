@@ -10,6 +10,7 @@ import com.jabiz.query.custom.ResultListSpec;
 import com.jabiz.query.template.TemplateSchemas;
 import com.jabiz.runtime.context.RequestContexts;
 import com.jabiz.runtime.entity.EntityDefinitionRegistry;
+import com.jabiz.runtime.erasure.PersonalFields;
 import com.jabiz.runtime.query.QueryTexts;
 import com.jabiz.runtime.query.SqlTemplateRegistry;
 import com.jabiz.runtime.security.Permissions;
@@ -39,16 +40,20 @@ class QueryCatalogController {
      * @param timeTravel whether a run accepts {@code asOf} / {@code knownAt}: the template reads temporal entities
      *                   whose datasets allow time travel, and declares no {@code timeSlice}
      * @param report     the report settings, or null when the template is not a report
+     * @param personal   whether a column is personal: clients keep neither its results nor its exports
+     *                   (decision D85)
      */
     record QueryEntry(String id, String title, String description, String version, Map<String, Object> params,
         List<ResultEntry> results, List<String> filters, List<String> sorts, SortEntry defaultSort,
-        TimeSliceEntry timeSlice, boolean timeTravel, ReportEntry report) {}
+        TimeSliceEntry timeSlice, boolean timeTravel, ReportEntry report, boolean personal) {}
 
     /**
      * @param kind      the semantic kind as the metamodel export writes it
      * @param operators the filter operators its kind allows (the column must be in {@code filters} as well)
+     * @param personal  whether clients show the column's values and never keep them (decision D85)
      */
-    record ResultEntry(String name, String label, Map<String, Object> kind, List<String> operators) {}
+    record ResultEntry(String name, String label, Map<String, Object> kind, List<String> operators,
+        boolean personal) {}
 
     record SortEntry(String field, boolean asc) {}
 
@@ -61,10 +66,12 @@ class QueryCatalogController {
     private final SqlTemplateRegistry templates;
     private final EntityDefinitionRegistry entities;
     private final QueryTexts texts;
+    private final PersonalFields personal;
     private final boolean development;
 
     QueryCatalogController(SqlTemplateRegistry templates, EntityDefinitionRegistry entities, QueryTexts texts,
-        Environment environment) {
+        PersonalFields personal, Environment environment) {
+        this.personal = personal;
         this.templates = templates;
         this.entities = entities;
         this.texts = texts;
@@ -87,7 +94,8 @@ class QueryCatalogController {
         List<ResultEntry> results = query.resultFields().stream()
             .map(field -> new ResultEntry(field.name(), texts.column(query, field, context.locale()),
                 MetaModelExporter.kindToJson(field.kind()),
-                SemanticKinds.allowedOperators(field.kind()).stream().map(Enum::name).sorted().toList()))
+                SemanticKinds.allowedOperators(field.kind()).stream().map(Enum::name).sorted().toList(),
+                personal.personal(query, field)))
             .toList();
         ResultListSpec list = query.list();
         SortEntry defaultSort = list.defaultSort() == null ? null
@@ -96,7 +104,7 @@ class QueryCatalogController {
             : new TimeSliceEntry(query.timeSlice().asOf(), query.timeSlice().knownAt());
         return new QueryEntry(query.queryId(), title, query.description(), query.version(),
             TemplateSchemas.params(query), results, list.filters(), list.sorts(), defaultSort, timeSlice,
-            timeTravel(query), report(query.report()));
+            timeTravel(query), report(query.report()), results.stream().anyMatch(ResultEntry::personal));
     }
 
     /** A point in time is accepted when it would change something and every temporal entity's dataset allows it. */

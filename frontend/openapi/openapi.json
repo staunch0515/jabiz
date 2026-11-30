@@ -2779,6 +2779,9 @@
             "additionalProperties" : { },
             "type" : "object"
           },
+          "personal" : {
+            "type" : "boolean"
+          },
           "report" : {
             "$ref" : "#/components/schemas/ReportEntry"
           },
@@ -2973,6 +2976,9 @@
               "type" : "string"
             },
             "type" : "array"
+          },
+          "personal" : {
+            "type" : "boolean"
           }
         },
         "type" : "object"
