@@ -5,6 +5,8 @@ entities: [QbTopUp, QbSponsor]
 datasets:
   QbTopUp: urn:jabiz:dataset:default:QbTopUp
   QbSponsor: urn:jabiz:dataset:default:QbSponsor
+params:
+  topUpId: { like: QbTopUp.topUpId, description: "Only this top-up (the described detail page, Q116)" }
 results:
   topUpId:           { from: QbTopUp.topUpId }
   sponsorId:         { from: QbTopUp.sponsorId }
@@ -19,6 +21,8 @@ results:
   bankReference:     { from: QbTopUp.bankReference }
   recordedBy:        { from: QbTopUp.recordedBy }
   approvalRequestId: { from: QbTopUp.approvalRequestId }
+  # Q116: the approval request while it waits for a decision (REVIEW), else none: the described page's approval.
+  pendingApprovalId: { from: QbTopUp.approvalRequestId }
   paidAt:            { from: QbTopUp.paidAt }
 personal: [company, manualReason, bankReference]
 list:
@@ -44,7 +48,9 @@ SELECT
     t.{{QbTopUp.bankReference}}     AS bankReference,
     t.{{QbTopUp.recordedBy}}        AS recordedBy,
     t.{{QbTopUp.approvalRequestId}} AS approvalRequestId,
+    CASE WHEN t.{{QbTopUp.status}} = 'REVIEW' THEN t.{{QbTopUp.approvalRequestId}} END AS pendingApprovalId,
     t.{{QbTopUp.paidAt}}            AS paidAt
 FROM {{QbTopUp}} t
 LEFT JOIN {{QbSponsor}} s ON s.{{QbSponsor.userId}} = t.{{QbTopUp.sponsorId}}
 WHERE t.{{QbTopUp.method}} = 'MANUAL'
+  AND (CAST(:topUpId AS text) IS NULL OR t.{{QbTopUp.topUpId}} = CAST(:topUpId AS text))

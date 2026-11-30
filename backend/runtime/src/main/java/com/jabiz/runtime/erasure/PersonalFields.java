@@ -17,7 +17,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Which values clients show and never keep (decision D85): the personal fields of the platform's own entities and of
+ * Which values are personal information, as a fact the metadata states (decision D85; what clients do with
+ * them is theirs to decide): the personal fields of the platform's own entities and of
  * every {@link com.jabiz.security.erasure.PersonalDataEraser} entity (decision D62), and every sensitive or masked
  * field; and the result columns of a template that come {@code from} such a field or that its header lists under
  * {@code personal:}.
@@ -47,7 +48,7 @@ public class PersonalFields {
         this.declared = Map.copyOf(fields);
     }
 
-    /** Whether a client must not keep the values of {@code entity.field}. */
+    /** Whether {@code entity.field} is personal information. */
     public boolean personal(String entity, String field) {
         if (declared.getOrDefault(entity, Set.of()).contains(field)) {
             return true;
@@ -56,7 +57,7 @@ public class PersonalFields {
             .map(PersonalFields::secret).orElse(false);
     }
 
-    /** Whether a client must not keep the values of the template's column. */
+    /** Whether the template's column is personal information. */
     public boolean personal(AdvancedQueryDefinition query, ProjectedField column) {
         if (query.personal() != null && query.personal().declares(column.name())) {
             return true;
@@ -64,7 +65,7 @@ public class PersonalFields {
         return derived(column);
     }
 
-    /** Whether the column comes from a field whose values clients must not keep. */
+    /** Whether the column comes from a field that is personal information. */
     public boolean derived(ProjectedField column) {
         return column.sourceEntity() != null && column.sourceField() != null
                && personal(column.sourceEntity(), column.sourceField());
@@ -80,7 +81,7 @@ public class PersonalFields {
         return declared.getOrDefault(entity, Set.of());
     }
 
-    /** Every field of the entity whose values clients may not keep: declared, sensitive or masked. */
+    /** Every field of the entity that is personal information: declared, sensitive or masked. */
     public Set<String> named(String entity) {
         Set<String> names = new LinkedHashSet<>(declared(entity));
         entities.find(entity).ifPresent(def -> def.fields.values().stream().filter(PersonalFields::secret)

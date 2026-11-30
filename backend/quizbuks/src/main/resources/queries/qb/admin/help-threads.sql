@@ -12,6 +12,8 @@ datasets:
   QbOperator: urn:jabiz:dataset:default:QbOperator
 params:
   open: { kind: { type: bool }, description: "true: only the conversations still open" }
+  waitingFor: { like: QbHelpThread.waitingFor, description: "Only those waiting for this side (a tab of the described page, Q116)" }
+  threadId: { like: QbHelpThread.threadId, description: "Only this conversation (the described detail page, Q116)" }
 results:
   threadId:       { from: QbHelpThread.threadId }
   userId:         { from: QbHelpThread.userId }
@@ -57,3 +59,5 @@ LEFT JOIN {{QbProfile}} p ON CAST(p.{{QbProfile.userId}} AS text) = t.{{QbHelpTh
 LEFT JOIN {{QbOperator}} o ON CAST(o.{{QbOperator.operatorId}} AS text) = t.{{QbHelpThread.operatorId}}
 WHERE (CAST(:open AS boolean) IS NULL OR NOT CAST(:open AS boolean)
        OR t.{{QbHelpThread.status}} <> 'CLOSED')
+  AND (CAST(:waitingFor AS text) IS NULL OR t.{{QbHelpThread.waitingFor}} = CAST(:waitingFor AS text))
+  AND (CAST(:threadId AS text) IS NULL OR t.{{QbHelpThread.threadId}} = CAST(:threadId AS text))

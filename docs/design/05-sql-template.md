@@ -72,7 +72,7 @@ WHERE w.{{WaybillTracking.freightCharge}} >= :minFreight
 | `cacheSeconds` | 可选，0–3600，只用于公开模板：公开响应的 `max-age`（默认 `jabiz.public.default-cache-seconds`） |
 | `timeSlice` | 可选，`{asOf: 参数, knownAt: 参数}`：由这些参数给出模板中时态实体的读取时点（19 §2.2【D25】）；公开模板不能声明 |
 | `report` | 可选，`{period: {from: 参数, to: 参数}, landscape}`：模板是报表，列在后台"报表"页面，期间用于导出的页眉（19 §3.1【D25】） |
-| `personal` | 可选，结果列名的列表，或 `none`：除取自（`from`）个人字段的列之外，还有哪些列是个人信息（客户端只显示、不保存，模板目录的 `personal`【D85】）；`none` 表示没有其他 |
+| `personal` | 可选，结果列名的列表，或 `none`：除取自（`from`）个人字段的列之外，还有哪些列是个人信息（模板目录的 `personal`【D85】）；`none` 表示没有其他 |
 
 - 头部按 JSON Schema（runtime 资源 `jabiz/schema/sql-template-header.schema.json`，draft 2020-12）校验，未知键即报错。
 - `kind:` 的写法与元模型导出（02 §8）相同：`{type: monetary, currency: JPY, scale: 0}`、`{type: temporal, role: EVENT_TIME}` 等，
