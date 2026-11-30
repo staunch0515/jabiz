@@ -1,57 +1,73 @@
-import com.github.gradle.node.npm.task.NpmTask
+import org.springframework.boot.gradle.plugin.SpringBootPlugin
 
 plugins {
     java
-    id("org.springframework.boot") version "4.0.1"      // 换成 start.spring.io 上当前最新的 4.0.x
-    id("io.spring.dependency-management") version "1.1.7"
-    id("com.github.node-gradle.node") version "7.1.0"
+    // Puts the plugins of the build conventions (backend/build-logic, with their versions) on the classpath.
+    id("jabiz.boot-app") apply false
 }
 
-group = "com.example"
-version = "0.0.1-SNAPSHOT"
+// The build conventions' own tests (TestKit builds of fixture applications) run with the backend's check.
+tasks.named("check") { dependsOn(gradle.includedBuild("build-logic").task(":check")) }
 
-java {
-    toolchain { languageVersion = JavaLanguageVersion.of(21) }
-}
+// Settings shared by all modules. Dependencies are declared per module: core is pure Java and must not
+// see Spring, Reactor or R2DBC on its compile classpath (docs/design/01-core-vs-runtime.md).
+subprojects {
+    apply(plugin = "java")
+    apply(plugin = "io.spring.dependency-management")
 
-repositories { mavenCentral() }
+    group = "com.jabiz"
+    version = "0.0.1-SNAPSHOT"
 
-dependencies {
-    implementation("org.springframework.boot:spring-boot-starter-webflux")
-    implementation("org.springframework.boot:spring-boot-starter-data-r2dbc")
-    implementation("org.springframework.boot:spring-boot-starter-validation")
-    implementation("org.springframework.boot:spring-boot-starter-actuator")
-    implementation("org.springframework.boot:spring-boot-starter-flyway")
-    implementation("org.springframework:spring-jdbc")               // Flyway 需要
-    runtimeOnly("org.flywaydb:flyway-database-postgresql")
-    runtimeOnly("org.postgresql:postgresql")                        // Flyway 用 (JDBC)
-    runtimeOnly("org.postgresql:r2dbc-postgresql")                  // 业务用 (R2DBC)
+    configure<JavaPluginExtension> {
+        toolchain {
+            languageVersion.set(JavaLanguageVersion.of(21))
+        }
+    }
 
-    testImplementation("org.springframework.boot:spring-boot-starter-webflux-test")
-    testImplementation("org.springframework.boot:spring-boot-starter-data-r2dbc-test")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-}
+    repositories {
+        mavenCentral()
+    }
 
-tasks.withType<Test> { useJUnitPlatform() }
+    // The Spring Boot BOM only aligns versions; it adds no dependencies by itself.
+    configure<io.spring.gradle.dependencymanagement.dsl.DependencyManagementExtension> {
+        imports {
+            mavenBom(SpringBootPlugin.BOM_COORDINATES)
+        }
+    }
 
-// 前端：仅在打包 bootJar 时构建并并入 jar，日常 bootRun / test 不触发
-node {
-    download.set(true)
-    version.set("22.12.0")
-    nodeProjectDir.set(file("../frontend"))
-}
+    // Spring resolves @PathVariable/@RequestParam names from parameter metadata. The Boot plugin adds this
+    // flag only where it is applied (app), so it is set for every module here.
+    tasks.withType<JavaCompile> {
+        options.compilerArgs.add("-parameters")
+    }
 
-val npmBuild = tasks.register<NpmTask>("npmBuild") {
-    dependsOn(tasks.npmInstall)
-    npmCommand.set(listOf("run", "build"))
-    inputs.files(
-        fileTree("../frontend/src"), "../frontend/index.html",
-        "../frontend/package.json", "../frontend/vite.config.ts"
-    )
-    outputs.dir("../frontend/dist")
-}
+    dependencies {
+        "testImplementation"("org.junit.jupiter:junit-jupiter")
+        "testImplementation"("org.assertj:assertj-core")
+        "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
+    }
 
-tasks.bootJar {
-    dependsOn(npmBuild)
-    from("../frontend/dist") { into("BOOT-INF/classes/static") }
+    // One shard of the test classes when -Pjabiz.test.shard=<i>/<n> is given (CI's build-application, ROADMAP 17zz13).
+    val shard = com.jabiz.gradle.TestShards.parse(findProperty(com.jabiz.gradle.TestShards.PROPERTY) as String?)
+
+    tasks.withType<Test> {
+        useJUnitPlatform()
+        shard?.let { com.jabiz.gradle.TestShards.configure(this, it, file(com.jabiz.gradle.TestShards.TIMINGS)) }
+        // Integration tests connect to a local PostgreSQL when these are set, otherwise to Testcontainers.
+        listOf("JABIZ_TEST_DB_URL", "JABIZ_TEST_DB_USER", "JABIZ_TEST_DB_PASSWORD").forEach { name ->
+            System.getenv(name)?.let { environment(name, it) }
+        }
+        // Must be set before Reactor's Schedulers class loads, hence a JVM property rather than Spring config.
+        systemProperty("reactor.schedulers.defaultBoundedElasticOnVirtualThreads", "true")
+        // BlockHound instruments JDK classes; JDK 13+ requires this flag for it.
+        jvmArgs("-XX:+AllowRedefinitionToAddDeleteMethods")
+        // Every GC clears soft references: what the JDK and libraries cache softly (resource bundles) is reloaded at
+        // once instead of only under memory pressure, so a reload on an event loop fails under BlockHound every run
+        // rather than now and then.
+        jvmArgs("-XX:SoftRefLRUPolicyMSPerMB=0")
+        testLogging {
+            events("failed", "skipped")
+            exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        }
+    }
 }

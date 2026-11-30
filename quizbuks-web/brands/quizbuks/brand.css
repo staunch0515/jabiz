@@ -1,0 +1,149 @@
+/*
+ * QuizBuks's brand on the platform's theme (docs/quizbuks/plans/Q32-visual-refresh.md; platform decision D34 item 3,
+ * which lets an application override tokens after importing @jabiz/ui's theme.css). Emerald replaces the platform's
+ * blue as the primary colour in both appearances; the contrast pairs the platform checks still hold:
+ * light --primary #047857 on white 5.3:1, dark --primary #6ee7b7 on #0a0a0a and #18181b ≥ 11:1. The brand tokens
+ * (--qb-*) are the hero band and the illustrations' colours, exposed to Tailwind as qb-* colours; nothing else in the
+ * front ends names a colour. The brand profile's colours (Q54): another brand's profile has its own brand.css with
+ * the same tokens, which the SPAs import as @qb-brand/brand.css.
+ */
+:root {
+  /* Palette A of the timeline look (Q113 §9.1, light; the dark one is Q113e's, below): ink, secondary grey, the
+     dividers and the accent, the accent marking the current tab, links and the floating button. Inputs keep the
+     platform's darker border (3:1 against white, WCAG 1.4.11); the spec's outline colour is --qb-outline. The page,
+     the cards and the quiet fills are the platform's values, written here because the dark appearance sets them. */
+  --background: #ffffff;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f5;
+  --foreground: #0f1a17;
+  --card-foreground: #0f1a17;
+  --popover-foreground: #0f1a17;
+  --muted-foreground: #53625d;
+  --border: #eff3f2;
+  --sidebar-border: #eff3f2;
+  --primary: #0f6b5c;
+  --primary-foreground: #ffffff;
+  --ring: #0f6b5c;
+  --accent: #eaf3f1;
+  --accent-foreground: #0f1a17;
+  --sidebar-primary: #0f6b5c;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-ring: #0f6b5c;
+  --sidebar-accent: #eaf3f1;
+  --sidebar-accent-foreground: #0f1a17;
+  /* The outline of media and quiet buttons (Q113 §9.1 "描边"), decorative; and the reward colour (P6): the fill,
+     and the text that reads on white. */
+  --qb-outline: #cfd9d6;
+  --qb-reward: #e3b23c;
+  --qb-reward-foreground: #6e4d00;
+  /* The first chart series is the brand green; the second the coin amber, so two series stay apart (also for
+     colour-vision deficiency, where the platform's two greens would not). */
+  --chart-1: #0f6b5c;
+  --chart-2: #fbbf24;
+  /* The hero band: a gradient dark enough for white text (≥ 5.3:1 at its lightest). */
+  --qb-hero-from: #065f46;
+  --qb-hero-to: #047857;
+  --qb-hero-foreground: #ffffff;
+  --qb-hero-muted: #d1fae5;
+  /* Illustrations (decorative, aria-hidden): leaves, coins and their shadows. */
+  --qb-leaf: #34d399;
+  --qb-leaf-deep: #059669;
+  --qb-coin: #fbbf24;
+  --qb-coin-deep: #d97706;
+  --qb-sky: #ecfdf5;
+  --qb-ink: #064e3b;
+  /* The mark (Q113 §9.5): a white tick on the accent square, the same in both appearances. */
+  --qb-mark: #0f6b5c;
+  --qb-mark-foreground: #ffffff;
+  /* Q114a: the initial's backgrounds, one taken from the taker's id (avatar/colour.ts); white text on each
+     ≥ 6:1. The same in both appearances. */
+  --qb-avatar-1: #0f6b5c;
+  --qb-avatar-2: #1d4ed8;
+  --qb-avatar-3: #7e22ce;
+  --qb-avatar-4: #be185d;
+  --qb-avatar-5: #b91c1c;
+  --qb-avatar-6: #a14a07;
+  --qb-avatar-7: #4d6b0f;
+  --qb-avatar-8: #475569;
+  --qb-avatar-foreground: #ffffff;
+}
+
+.dark {
+  /* Palette A, dark (Q113e, P11; approved on the prototype 2026-11-26): a neutral near-black without the green, the
+     page and its cards alike as X has them (a popover lifted a step); text 16.5:1, secondary text 7.4:1. The accent is
+     lightened for the dark (7.5:1) and still only marks the current tab, links and the floating button, with dark
+     words on it; the main button turns near-white (`bg-foreground`). The reward's gold fill stays, its text lightens
+     (12:1). The dividers and outlines are quiet greys; inputs keep the platform's border (3:1). */
+  --background: #0a0b0b;
+  --card: #0a0b0b;
+  --popover: #141817;
+  --secondary: #1c2120;
+  --secondary-foreground: #c9d1ce;
+  --muted: #1c2120;
+  --foreground: #e7ecea;
+  --card-foreground: #e7ecea;
+  --popover-foreground: #e7ecea;
+  /* A step lighter than the prototype's #8b9893: 4.9:1 also on an outlined button's tinted fill (#303134). */
+  --muted-foreground: #95a29d;
+  --border: #22282a;
+  --sidebar-border: #22282a;
+  --qb-outline: #3a4240;
+  --qb-reward: #e3b23c;
+  --qb-reward-foreground: #f0c75e;
+  --primary: #36ad91;
+  --primary-foreground: #04201a;
+  --ring: #36ad91;
+  /* The tint of an unread row and of a hover: a step above the page. */
+  --accent: #121a18;
+  --accent-foreground: #e7ecea;
+  --sidebar-primary: #36ad91;
+  --sidebar-primary-foreground: #04201a;
+  --sidebar-ring: #36ad91;
+  --sidebar-accent: #121a18;
+  --sidebar-accent-foreground: #e7ecea;
+  /* The two chart series apart from each other (3:1) and from the page: a deeper green and a pale amber. */
+  --chart-1: #2a8f78;
+  --chart-2: #fde68a;
+  --qb-hero-from: #064e3b;
+  --qb-hero-to: #065f46;
+  --qb-hero-foreground: #ffffff;
+  --qb-hero-muted: #a7f3d0;
+  --qb-leaf: #34d399;
+  --qb-leaf-deep: #10b981;
+  --qb-coin: #fbbf24;
+  --qb-coin-deep: #f59e0b;
+  --qb-sky: #121a18;
+  --qb-ink: #d1fae5;
+  /* The mark (Q113 §9.5) is the same in both appearances. */
+  --qb-mark: #0f6b5c;
+  --qb-mark-foreground: #ffffff;
+  /* Q114a: the initial's backgrounds are the same in both appearances. */
+  --qb-avatar-1: #0f6b5c;
+  --qb-avatar-2: #1d4ed8;
+  --qb-avatar-3: #7e22ce;
+  --qb-avatar-4: #be185d;
+  --qb-avatar-5: #b91c1c;
+  --qb-avatar-6: #a14a07;
+  --qb-avatar-7: #4d6b0f;
+  --qb-avatar-8: #475569;
+  --qb-avatar-foreground: #ffffff;
+}
+
+/*
+ * Square corners (Q34): every radius step of the theme is zero, so the platform's components (cards, buttons, inputs,
+ * dialogs) and the pages' own `rounded-*` lose their corners alike; `rounded-full` (avatars, badges, switches) keeps
+ * its circle. Only the theme's steps change, so the platform's `--radius` and its other users stay as they are.
+ */
+@theme inline {
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
+}

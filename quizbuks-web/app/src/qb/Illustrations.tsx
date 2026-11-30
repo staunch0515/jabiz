@@ -1,0 +1,121 @@
+import { cn } from '@jabiz/ui'
+import type { SVGProps } from 'react'
+import mark from '@qb-brand/mark.svg?raw'
+
+/*
+ * QuizBuks's illustrations (docs/quizbuks/plans/Q32-visual-refresh.md): drawn here as inline SVG so that they ship
+ * with the app, need no licence and follow the appearance through the brand tokens (the brand profile's brand.css).
+ * All are decorative: aria-hidden, the text beside them says what the page is about. The wordmark's mark is the brand
+ * profile's mark.svg (Q54), inlined so that it takes the same tokens.
+ */
+
+type Art = SVGProps<SVGSVGElement> & { className?: string }
+
+const base = (className?: string) => ({
+  'aria-hidden': true as const,
+  focusable: 'false' as const,
+  className: cn('block', className),
+})
+
+/** The wordmark: the brand's mark, then the name. */
+export function Wordmark({ className, name, compact }: { className?: string; name: string; compact?: boolean }) {
+  return (
+    <span className={cn('inline-flex items-center gap-2', className)} data-testid="wordmark">
+      <BrandMark className={compact ? 'size-7' : 'size-9'} />
+      <span className={cn('font-semibold tracking-tight', compact ? 'text-base' : 'text-2xl')}>{name}</span>
+    </span>
+  )
+}
+
+/** The brand profile's mark (its own SVG, written at build time, never anyone's input). */
+export function BrandMark({ className }: { className?: string }) {
+  return (
+    <span aria-hidden className={cn('block [&>svg]:size-full', className)} data-testid="brand-mark"
+      dangerouslySetInnerHTML={{ __html: mark }} />
+  )
+}
+
+
+
+
+/** Nothing here yet: a leaf growing in a pot. */
+export function EmptyArt({ className, ...rest }: Art) {
+  return (
+    <svg viewBox="0 0 160 140" {...base(className)} {...rest}>
+      <ellipse cx="80" cy="126" rx="48" ry="8" fill="var(--qb-sky)" />
+      <path d="M56 84h48l-6 38H62z" fill="var(--qb-coin-deep)" />
+      <rect x="50" y="76" width="60" height="12" rx="4" fill="var(--qb-coin)" />
+      <path d="M80 78V44" stroke="var(--qb-leaf-deep)" strokeWidth="4" strokeLinecap="round" />
+      <path d="M80 60c-18-2-28-14-30-30 16 0 28 10 30 30z" fill="var(--qb-leaf)" />
+      <path d="M80 50c18-2 28-14 30-30-16 0-28 10-30 30z" fill="var(--qb-leaf-deep)" />
+    </svg>
+  )
+}
+
+const PLACEHOLDER_SHAPES = 4
+
+/** A stable number of a key, for choosing a placeholder's shape. */
+export function placeholderIndex(key: string): number {
+  let hash = 0
+  for (const char of key) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
+  return hash % PLACEHOLDER_SHAPES
+}
+
+/** The cover of a publication without one: one of a few patterns, the same for the same publication. */
+export function CoverPlaceholder({ seed, className, ...rest }: Art & { seed: string }) {
+  const shape = placeholderIndex(seed)
+  return (
+    <svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" {...base(className)} {...rest}>
+      <rect width="160" height="100" fill="var(--qb-sky)" />
+      {shape === 0 && <>
+        <circle cx="120" cy="30" r="40" fill="var(--qb-leaf)" opacity=".6" />
+        <circle cx="30" cy="90" r="36" fill="var(--qb-leaf-deep)" opacity=".5" />
+      </>}
+      {shape === 1 && <>
+        <path d="M0 70c40-30 80 30 160-10v40H0z" fill="var(--qb-leaf)" opacity=".6" />
+        <circle cx="128" cy="28" r="14" fill="var(--qb-coin)" />
+      </>}
+      {shape === 2 && <>
+        <rect x="-20" y="40" width="120" height="120" rx="24" fill="var(--qb-leaf-deep)" opacity=".45" transform="rotate(-20 40 100)" />
+        <circle cx="130" cy="34" r="22" fill="var(--qb-leaf)" opacity=".7" />
+      </>}
+      {shape === 3 && <>
+        <path d="M80 10c30 0 60 20 60 50s-30 40-60 40S20 90 20 60s30-50 60-50z" fill="var(--qb-leaf)" opacity=".5" />
+        <circle cx="48" cy="40" r="10" fill="var(--qb-coin)" />
+      </>}
+      <path d="M62 60l10 10 24-26" fill="none" stroke="var(--qb-ink)" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" opacity=".55" />
+    </svg>
+  )
+}
+
+/** Bars growing under a leaf: the sponsor's dashboard. */
+export function GrowthArt({ className, ...rest }: Art) {
+  return (
+    <svg viewBox="0 0 160 140" {...base(className)} {...rest}>
+      <ellipse cx="80" cy="126" rx="56" ry="8" fill="var(--qb-sky)" />
+      <rect x="34" y="84" width="20" height="36" rx="4" fill="var(--qb-leaf-deep)" />
+      <rect x="62" y="64" width="20" height="56" rx="4" fill="var(--qb-leaf)" />
+      <rect x="90" y="44" width="20" height="76" rx="4" fill="var(--qb-coin)" />
+      <circle cx="100" cy="30" r="12" fill="var(--qb-coin-deep)" />
+      <path d="M100 30V12" stroke="var(--qb-leaf-deep)" strokeWidth="3" strokeLinecap="round" />
+      <path d="M100 22c-10-1-16-8-17-18 10 0 16 6 17 18z" fill="var(--qb-leaf)" />
+      <path d="M100 16c10-1 16-8 17-18-10 0-16 6-17 18z" fill="var(--qb-leaf-deep)" />
+      <path d="M30 120h100" stroke="var(--qb-ink)" strokeWidth="2" strokeLinecap="round" opacity="0.3" />
+    </svg>
+  )
+}
+
+/** A clipboard with a leaf: the sponsor's profile and its review. */
+export function PlanArt({ className, ...rest }: Art) {
+  return (
+    <svg viewBox="0 0 160 140" {...base(className)} {...rest}>
+      <ellipse cx="80" cy="126" rx="48" ry="8" fill="var(--qb-sky)" />
+      <rect x="46" y="22" width="68" height="94" rx="8" fill="var(--qb-leaf-deep)" />
+      <rect x="54" y="34" width="52" height="74" rx="4" fill="var(--qb-hero-foreground)" />
+      <rect x="66" y="14" width="28" height="14" rx="5" fill="var(--qb-coin)" />
+      <path d="M62 52h36M62 66h36M62 80h24" stroke="var(--qb-ink)" strokeWidth="4" strokeLinecap="round" opacity="0.35" />
+      <circle cx="104" cy="96" r="14" fill="var(--qb-leaf)" />
+      <path d="M97 96l5 5 9-10" stroke="var(--qb-hero-foreground)" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </svg>
+  )
+}

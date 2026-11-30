@@ -1,0 +1,721 @@
+import { changeLanguage, configureClient, forgetEnvironment, forgetSignInStep, keepSignInStep, session } from '@jabiz/client'
+import { expectAccessible } from '@jabiz/ui/testing'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import App from './App'
+import './messages'
+
+function json(status: number, body: unknown) {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+}
+
+const ENTRY = { name: 'sponsor', selfRegistration: true, requireVerifiedEmail: false, appPath: '/',
+  sessionPersistence: 'tab' }
+
+interface Me {
+  /** The methods of `qb.sponsor.reward-methods` (Q28); the platform's Kudos when not given. */
+  rewardMethods?: string
+  sponsor?: Record<string, unknown> | null
+  idleTimeoutSeconds?: number
+  /** The answer to applying. */
+  applied?: { status: number; body: unknown }
+  /** The rows of `qb.me.consents` (the texts in effect and the caller's standing); none: nothing in effect. */
+  consents?: Record<string, unknown>[]
+  /** Whether the address is verified; it is when not given. */
+  emailVerified?: boolean
+}
+
+const terms = (versionNo: number, mustAccept: boolean) => ({ kind: 'TERMS_SPONSOR', versionId: `v${versionNo}`,
+  versionNo, title: { en: 'Sponsor terms', ja: '主催者利用規約' }, changeSummary: { en: 'Fees are clearer.' },
+  requiresConsent: true, effectiveAt: '2026-10-01T00:00:00Z', toAccept: versionNo, accepted: mustAccept ? 1 : versionNo,
+  mustAccept })
+const privacy = { kind: 'PRIVACY', versionId: 'p1', versionNo: 1, title: { en: 'Privacy policy' }, changeSummary: null,
+  requiresConsent: true, effectiveAt: '2026-09-01T00:00:00Z', toAccept: 1, accepted: 1, mustAccept: false }
+
+/**
+ * The server as the console sees it (built with the base / in tests): its entry, the identity providers given, and for a
+ * signed-in sponsor their identity and onboarding. Records what was asked and posted.
+ */
+/** Whether the entry takes passkeys (Q97): off unless a test turns it on. */
+let entryPasskeys = false
+/** The test system's name the entry gives (platform 16zd): none unless a test sets one. */
+let entryEnvironment: string | undefined
+
+/** The window's width: a phone (390) or a wide screen (1440); jsdom starts at 1024. */
+function atWidth(width: number) {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: width })
+}
+
+/** What the account's deletion says (Q72): off unless a test turns it on. */
+let deletionStatus: Record<string, unknown> = { available: false, pending: null, notices: [] }
+
+function server(me?: Me, providers: unknown[] = []) {
+  const asked: string[] = []
+  const posted: { path: string; body: unknown }[] = []
+  let consents = me?.consents ?? []
+  let sponsor = me?.sponsor ?? null
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
+    const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin))
+    const url = new URL(request.url, window.location.origin)
+    const path = decodeURIComponent(url.pathname)
+    asked.push(path + url.search)
+    const body = request.method === 'POST' ? await request.clone().json().catch(() => null) : null
+    if (request.method === 'POST') posted.push({ path, body })
+    switch (path) {
+      case '/api/auth/entries/sponsor':
+        return json(200, { ...ENTRY, passkeys: entryPasskeys, environment: entryEnvironment })
+      case '/api/auth/account/passkeys':
+        return json(200, [])
+      case '/api/auth/oidc/providers':
+        return json(200, providers)
+      case '/api/auth/account/deletion':
+        return json(200, deletionStatus)
+      case '/api/auth/me':
+        return me ? json(200, { userId: 'u2', displayName: 'Sara', email: 'sara@example.com', roles: ['QB_SPONSOR'],
+          permissions: ['qb.sponsor.me', 'qb.account.read'], emailVerified: me.emailVerified ?? true,
+          idleTimeoutSeconds: me.idleTimeoutSeconds ?? 1800 }) : json(401, {})
+      case '/api/auth/logout':
+        return json(204, {})
+      case '/api/datasets/urn:jabiz:dataset:sponsor:QbSponsor/query':
+        return json(200, { items: sponsor ? [{ id: 's1', version: 1, attributes: sponsor }] : [],
+          offset: 0, limit: 1 })
+      // Q65b: the sponsor profile holds the shop page too; none made yet.
+      case '/api/datasets/urn:jabiz:dataset:me:QbSponsorPage/query':
+        return json(200, { items: [], offset: 0, limit: 1 })
+      case '/api/processes/QB_SPONSOR_APPLY/latest':
+        if (me?.applied?.status === 200) {
+          // Applying records the application and the consents with it.
+          sponsor = { reviewStatus: 'PENDING', contactName: 'Sara', company: 'Acme Quiz', revision: 1 }
+          consents = consents.map((row) => ({ ...row, accepted: row.versionNo, mustAccept: false }))
+        }
+        return me?.applied ? json(me.applied.status, me.applied.body) : json(404, {})
+      case '/api/auth/mail/preferences':
+        // The console's own notifications only (decision D49): the platform filters by the token's entry.
+        return request.method === 'POST' ? new Response(null, { status: 204 }) : json(200, { templates: [
+          { template: 'qb.publication.funds-short', subscribed: true, displayName: 'Publications short of funds',
+            otherEntry: false },
+          { template: 'qb.publication.ended', subscribed: false, displayName: 'Publication ended',
+            otherEntry: false }] })
+      case '/api/auth/account/locale':
+        return request.method === 'POST' ? new Response(null, { status: 204 }) : json(200, { locale: null,
+          effective: 'en', languages: ['en', 'zh', 'ja'], defaultLocale: 'en' })
+      case '/api/auth/mail/unsubscribe':
+        return new Response(null, { status: 204 })
+      case '/api/queries/qb.me.consents':
+        return json(200, { items: consents, offset: 0, limit: 20 })
+      case '/api/queries/qb.sponsor.mail-server':
+        return json(200, { items: [], offset: 0, limit: 1 })
+      case '/api/queries/qb.sponsor.reward-methods':
+        return json(200, { items: [{ methods: me?.rewardMethods ?? 'PLATFORM', own: false, maxRewardPerAttempt: null }],
+          offset: 0, limit: 1 })
+      case '/api/processes/QB_CONSENT_ACCEPT/latest':
+        consents = consents.map((row) => ({ ...row, accepted: row.versionNo, mustAccept: false }))
+        return json(200, { output: { recorded: ['TERMS_SPONSOR'] } })
+      case '/api/public/queries/qb.public.faq':
+        return json(200, { items: [{ faqId: 'f1', category: 'BILLING', question: { en: 'How do I top up?' },
+          answer: { en: 'From the **wallet**.' }, seq: 1 }], offset: 0, limit: 100 })
+      default:
+        return json(404, {})
+    }
+  })
+  return { asked, posted }
+}
+
+beforeAll(() => configureClient({ entry: 'sponsor' }))
+beforeEach(() => {
+  entryPasskeys = false
+  entryEnvironment = undefined
+  // The environment is read once a page load: each test asks its server again.
+  forgetEnvironment()
+  atWidth(1024)
+  // The entry is read once a page load (configuring the entry forgets it): each test's server answers it again.
+  configureClient({ entry: 'sponsor' })
+  session.clear()
+  window.history.replaceState(null, '', '/')
+})
+afterEach(async () => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+  // A test that switches the interface language must not leave it to the next one.
+  await changeLanguage('en')
+})
+
+describe('a visitor', () => {
+  it('reads the help without signing in (Q7b)', async () => {
+    const { asked } = server()
+    window.history.replaceState(null, '', '/help')
+    render(<App />)
+    expect(await screen.findByTestId('faq-entry')).toHaveTextContent('How do I top up?')
+    expect(screen.getByTestId('help-contact')).toHaveTextContent('Sign in to contact us.')
+    expect(asked.some((a) => a.startsWith('/api/public/queries/qb.public.faq?p.audience=SPONSOR'))).toBe(true)
+    expect(window.location.pathname).toBe('/help')
+  })
+
+  it('goes to the console\'s own sign-in, with sign-up and password reset', async () => {
+    const { asked } = server()
+    render(<App />)
+    await waitFor(() => expect(window.location.pathname).toBe('/login'))
+    await waitFor(() => expect(document.querySelector('a[href="/signup"]')).not.toBeNull())
+    expect(document.querySelector('a[href="/password-reset"]')).not.toBeNull()
+    // The brand is the wordmark (Q32): the coin is decorative, the name is the heading.
+    expect(screen.getByTestId('wordmark')).toHaveTextContent('QuizBuks')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('QuizBuks')
+    await waitFor(() => expect(asked).toContain('/api/auth/oidc/providers?entry=sponsor'))
+    // Someone who answers quizzes learns how the same account becomes a sponsor's (Q37).
+    expect(screen.getByTestId('signin-taker-account')).toHaveTextContent('Sign up here with the same email address')
+    // Sponsors sign in with their address (Q50); the console offers no mailed link.
+    expect(screen.getByTestId('login-user-name')).toHaveAttribute('placeholder', 'E-mail address')
+    expect(screen.queryByTestId('email-link-form')).toBeNull()
+  })
+
+  it('offers passkeys at the sign-in and in the account where the entry takes them (Q97)', async () => {
+    // A browser with passkeys.
+    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {})
+    Object.defineProperty(navigator, 'credentials', { value: {}, configurable: true })
+    try {
+      entryPasskeys = true
+      server()
+      const first = render(<App />)
+      expect(await screen.findByTestId('login-passkey')).toBeInTheDocument()
+      first.unmount()
+      vi.restoreAllMocks()
+
+      configureClient({ entry: 'sponsor' })
+      server({ sponsor: null })
+      session.store('access', 'refresh')
+      window.history.replaceState(null, '', '/account')
+      const second = render(<App />)
+      expect(await screen.findByTestId('passkeys')).toBeInTheDocument()
+      second.unmount()
+      vi.restoreAllMocks()
+
+      // An entry without passkeys: neither.
+      entryPasskeys = false
+      configureClient({ entry: 'sponsor' })
+      server({ sponsor: null })
+      render(<App />)
+      expect(await screen.findByTestId('account')).toBeInTheDocument()
+      await waitFor(() => expect(screen.queryByTestId('passkeys')).toBeNull())
+    } finally {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(navigator, 'credentials')
+    }
+  })
+
+  it('opens the passkey confirmation of a mailed link as a mailed-link page (Q97)', async () => {
+    server()
+    window.history.replaceState(null, '', '/auth/passkey-confirm?entry=sponsor&token=abc')
+    render(<App />)
+    await waitFor(() => expect(window.location.search).not.toContain('token'))
+    expect(window.location.pathname).toBe('/auth/passkey-confirm')
+  })
+
+  it('signs in and signs up with Google, Facebook and LINE as a row of icons on a phone (Q37, Q40)', async () => {
+    // A phone: the sign-in's providers are a row of icons there (17zk, responsive), full-width buttons on a wide screen.
+    atWidth(390)
+    server(undefined, [{ id: 'google', kind: 'google', label: 'Google' }, { id: 'facebook', kind: 'facebook',
+      label: 'Facebook' }, { id: 'line', kind: 'line', label: 'LINE' }])
+    render(<App />)
+    const row = await screen.findByTestId('oidc-icons')
+    // Without passkeys in this browser they come first (17zk, suggestion ③): a group named "Other ways to sign in".
+    expect(row).toHaveAccessibleName('Other ways to sign in')
+    expect(within(row).getAllByRole('button').map((b) => b.getAttribute('aria-label')))
+      .toEqual(['Google', 'Facebook', 'LINE'])
+    await userEvent.click(screen.getByTestId('sign-up-link'))
+    await waitFor(() => expect(window.location.pathname).toBe('/signup'))
+    // In the sign-up card, as on the sign-in page, under the words of signing up; with the terms' note (17u).
+    const signUp = await screen.findByTestId('oidc-icons')
+    expect(screen.getByTestId('sign-up')).toContainElement(signUp)
+    expect(signUp).toHaveTextContent('Other ways to sign up')
+    expect(screen.getByTestId('sign-up')).toContainElement(screen.getByTestId('signup-terms'))
+    expect(await within(signUp).findByRole('button', { name: 'LINE' })).toHaveAttribute('data-kind', 'line')
+  })
+
+  it('opens the pages of mailed links without signing in', async () => {
+    server()
+    window.history.replaceState(null, '', '/auth/password-reset?entry=sponsor&token=abc')
+    render(<App />)
+    expect(await screen.findByTestId('password-reset')).toBeInTheDocument()
+    expect(window.location.search).not.toContain('token')
+  })
+
+  it('unsubscribes on its own page without signing in, posting the link\'s token once (D52)', async () => {
+    const { posted } = server()
+    window.history.replaceState(null, '', '/mail/unsubscribe?token=t1')
+    render(<App />)
+    await waitFor(() => expect(screen.getByTestId('unsubscribe-state').dataset.state).toBe('done'))
+    expect(posted.filter((p) => p.path === '/api/auth/mail/unsubscribe')).toEqual([
+      { path: '/api/auth/mail/unsubscribe', body: { token: 't1' } }])
+    expect(window.location.pathname).toBe('/mail/unsubscribe')
+    expect(window.location.search).not.toContain('token')
+  })
+})
+
+describe('the entry pages (platform 17zk; P4)', () => {
+  const PROVIDERS = [{ id: 'google', kind: 'google', label: 'Google' }, { id: 'line', kind: 'line', label: 'LINE' }]
+
+  it('lay out the sign-in: the brand, the column, the taker hint under the form, the links and the way to the app',
+    async () => {
+      atWidth(1440)
+      entryEnvironment = 'staging'
+      server(undefined, PROVIDERS)
+      window.history.replaceState(null, '', '/login')
+      render(<App />)
+      await screen.findByTestId('login-user-name')
+      expect(document.querySelector('[data-slot="entry-layout"]')).toHaveAttribute('data-layout', 'columns')
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('QuizBuks for Sponsors')
+      expect(document.querySelector('[data-slot="entry-intro-sentence"]'))
+        .toHaveTextContent('Get to know your customers with quizzes')
+      expect(document.querySelectorAll('[data-slot="entry-intro-points"] li')).toHaveLength(3)
+      expect(document.querySelector('[data-slot="entry-intro-illustration"] svg')).toHaveAttribute('aria-hidden', 'true')
+      // Q37: the hint for takers stays, in the page's footer (on every step of signing in).
+      expect(screen.getByTestId('auth-footer')).toContainElement(screen.getByTestId('signin-taker-account'))
+      const other = screen.getByTestId('entry-other')
+      expect(other).toHaveTextContent('Answering quizzes as a Taker?')
+      expect(within(other).getByRole('link', { name: 'Open QuizBuks' })).toHaveAttribute('href', '/taker/login')
+      expect(within(screen.getByTestId('entry-links')).getAllByRole('link').map((a) => a.getAttribute('href')))
+        .toEqual(['/help', '/legal/sponsor-terms', '/legal/privacy', '/legal/commerce'])
+      expect(await screen.findByTestId('environment-badge')).toHaveTextContent('staging')
+      await expectAccessible()
+    })
+
+  it('put passkeys first, then the providers, then the password', async () => {
+    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {})
+    Object.defineProperty(navigator, 'credentials', { value: {}, configurable: true })
+    try {
+      atWidth(1440)
+      entryPasskeys = true
+      server(undefined, PROVIDERS)
+      window.history.replaceState(null, '', '/login')
+      render(<App />)
+      const passkey = await screen.findByTestId('login-passkey')
+      const providers = await screen.findByTestId('oidc-buttons')
+      const name = screen.getByTestId('login-user-name')
+      expect(passkey.compareDocumentPosition(providers) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(providers.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      // No mailed link at this entry.
+      expect(screen.queryByTestId('login-email-link-open')).toBeNull()
+      expect(screen.queryByTestId('email-link-form')).toBeNull()
+      await expectAccessible()
+    } finally {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(navigator, 'credentials')
+    }
+  })
+
+  it('make signing in and signing up two tabs; the old sign-up address with ?src= still remembers the trial', async () => {
+    server()
+    window.history.replaceState(null, '', '/signup?src=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
+    render(<App />)
+    expect(await screen.findByTestId('sign-up')).toBeInTheDocument()
+    const signUp = await screen.findByTestId('sign-up-link')
+    expect(signUp).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('sign-in-link')).toHaveAttribute('href', '/login?src=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
+    expect(window.localStorage.getItem('qb.trial-src')).toBe('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
+    await userEvent.click(screen.getByTestId('sign-in-link'))
+    await waitFor(() => expect(window.location.pathname).toBe('/login'))
+    expect(window.location.search).toBe('?src=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
+    expect(await screen.findByTestId('sign-in-link')).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('sign-up-link')).toHaveAttribute('href', '/signup?src=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
+    await expectAccessible()
+    window.localStorage.removeItem('qb.trial-src')
+  })
+
+  it.each(['verify-email', 'join', 'password-reset', 'email-link', 'account-deletion', 'invitation', 'passkey-confirm'])(
+    'route the mailed link\'s page %s in the template (gap 3)', async (page) => {
+      server()
+      window.history.replaceState(null, '', `/auth/${page}?entry=sponsor&token=abc`)
+      render(<App />)
+      await waitFor(() => expect(window.location.search).not.toContain('token'))
+      expect(window.location.pathname).toBe(`/auth/${page}`)
+      expect(document.querySelector('[data-slot="entry-layout"]')).not.toBeNull()
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('QuizBuks for Sponsors')
+      expect(screen.queryByTestId('entry-other')).toBeNull()
+    })
+
+  it('show the identity provider\'s return in the template, with the brand (gap 4)', async () => {
+    entryEnvironment = 'staging'
+    server()
+    window.history.replaceState(null, '', '/login/oidc?error=access_denied&state=s1')
+    render(<App />)
+    expect(await screen.findByTestId('oidc-error')).toHaveTextContent('access_denied')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('QuizBuks for Sponsors')
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1)
+    expect(await screen.findByTestId('environment-badge')).toBeInTheDocument()
+    await expectAccessible()
+  })
+
+  it('show the test system\'s banner on the public pages too (gap 6)', async () => {
+    entryEnvironment = 'staging'
+    server()
+    window.history.replaceState(null, '', '/help')
+    render(<App />)
+    expect(await screen.findByTestId('faq-entry')).toBeInTheDocument()
+    expect(await screen.findByTestId('environment-badge')).toHaveTextContent('staging')
+  })
+
+  it('keep the hint for takers on the second step too, as before 17zk (Q37)', async () => {
+    server()
+    // A second step a provider's return left in this tab (resumeStep): the sign-in page opens at the code.
+    keepSignInStep({ status: 'MFA_REQUIRED', challenge: 'c1' }, '/')
+    try {
+      window.history.replaceState(null, '', '/login')
+      render(<App />)
+      await waitFor(() => expect(document.querySelector('input[autocomplete="one-time-code"]')).not.toBeNull())
+      expect(screen.queryByTestId('login-user-name')).toBeNull()
+      expect(screen.getByTestId('signin-taker-account')).toHaveTextContent('Sign up here with the same email address')
+    } finally {
+      forgetSignInStep()
+    }
+  })
+
+  it('name the browser tab after the Sponsor app in the page\'s language', async () => {
+    // (A test system's banner puts its name in front: "[TEST] ".)
+    server()
+    window.history.replaceState(null, '', '/login')
+    render(<App />)
+    await screen.findByTestId('login-user-name')
+    await waitFor(() => expect(document.title).toMatch(/^(\[[A-Z]+\] )?QuizBuks for Sponsors$/))
+    await act(() => changeLanguage('zh'))
+    await waitFor(() => expect(document.title).toMatch(/^(\[[A-Z]+\] )?好好学习吧发起方$/))
+    await act(() => changeLanguage('ja'))
+    await waitFor(() => expect(document.title).toMatch(/^(\[[A-Z]+\] )?クイズdeおトク 主催者$/))
+  })
+
+  it('name the Sponsor app as the requester decided, in every language, never as a back office', async () => {
+    server()
+    window.history.replaceState(null, '', '/login')
+    for (const [language, name, other] of [['zh', '好好学习吧发起方', '我是学者，来答题的'],
+      ['ja', 'クイズdeおトク 主催者', 'クイズに答えるテイカーの方'], ['en', 'QuizBuks for Sponsors', 'Answering quizzes as a Taker?']]) {
+      await changeLanguage(language as 'zh' | 'ja' | 'en')
+      const { unmount } = render(<App />)
+      expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(name)
+      expect(await screen.findByTestId('entry-other')).toHaveTextContent(other)
+      expect(document.body.textContent).not.toMatch(/后台|管理画面|console/i)
+      unmount()
+    }
+  })
+})
+
+describe('a signed-in Sponsor', () => {
+  beforeEach(() => session.store('access', 'refresh'))
+
+  it('signed in with an unverified address is told so above the onboarding (Q40)', async () => {
+    server({ sponsor: null, emailVerified: false })
+    render(<App />)
+    await waitFor(() => expect(window.location.pathname).toBe('/profile/basics'))
+    expect(await screen.findByTestId('verify-email-banner')).toHaveTextContent('sara@example.com')
+  })
+
+  it('who has not applied is led to the onboarding and applies with the terms accepted', async () => {
+    const { posted } = server({ sponsor: null, applied: { status: 200, body: { output: { userId: 'u2',
+      onboardingId: 'o1', reviewStatus: 'PENDING', revision: 1, approval: 'PENDING', approvalRequestId: 'r1' } } } })
+    render(<App />)
+    await waitFor(() => expect(window.location.pathname).toBe('/profile/basics'))
+    expect(await screen.findByTestId('onboarding-status')).toHaveAttribute('data-status', 'NONE')
+    expect(screen.getByTestId('onboarding-name')).toHaveValue('Sara')
+    await userEvent.type(screen.getByTestId('onboarding-company'), 'Acme Quiz')
+    await userEvent.type(screen.getByTestId('onboarding-intro'), 'We make **quizzes**.')
+    await userEvent.click(screen.getByTestId('onboarding-terms'))
+    await userEvent.click(screen.getByTestId('onboarding-submit'))
+    expect(await screen.findByTestId('onboarding-done')).toBeInTheDocument()
+    expect(posted).toContainEqual({ path: '/api/processes/QB_SPONSOR_APPLY/latest', body: {
+      displayName: 'Sara', company: 'Acme Quiz', intro: 'We make **quizzes**.', avatar: null, baseRevision: null,
+      acceptTerms: true, termsVersionNo: null, privacyVersionNo: null, trialKey: null } })
+  })
+
+  it('sends the trial that brought the Sponsor with the application, for its operator to review (Q48e-1)', async () => {
+    const key = 'ab'.repeat(24)
+    window.localStorage.setItem('qb.trial-src', key)
+    const { posted } = server({ sponsor: null, applied: { status: 200, body: { output: { userId: 'u2',
+      onboardingId: 'o1', reviewStatus: 'PENDING', revision: 1, approval: 'PENDING', approvalRequestId: 'r1' } } } })
+    render(<App />)
+    await waitFor(() => expect(window.location.pathname).toBe('/profile/basics'))
+    expect(await screen.findByTestId('onboarding-status')).toHaveAttribute('data-status', 'NONE')
+    await userEvent.type(screen.getByTestId('onboarding-company'), 'Acme Quiz')
+    await userEvent.click(screen.getByTestId('onboarding-terms'))
+    await userEvent.click(screen.getByTestId('onboarding-submit'))
+    expect(await screen.findByTestId('onboarding-done')).toBeInTheDocument()
+    expect(posted.find((p) => p.path === '/api/processes/QB_SPONSOR_APPLY/latest')?.body)
+      .toMatchObject({ trialKey: key })
+    window.localStorage.removeItem('qb.trial-src')
+  })
+
+  it('applies accepting the versions in effect, each linked to its text (Q7b)', async () => {
+    const { posted } = server({ sponsor: null, consents: [terms(2, true), privacy], applied: { status: 200,
+      body: { output: { userId: 'u2', onboardingId: 'o1', reviewStatus: 'PENDING', revision: 1, approval: 'PENDING',
+        approvalRequestId: 'r1' } } } })
+    window.history.replaceState(null, '', '/profile/basics')
+    render(<App />)
+    // Before applying there is nothing to accept again: no prompt, the form accepts with the application.
+    expect(await screen.findByTestId('legal-link-TERMS_SPONSOR')).toHaveAttribute('href', '/legal/sponsor-terms')
+    expect(screen.getByTestId('legal-link-PRIVACY')).not.toHaveAttribute('target')
+    expect(screen.queryByTestId('consent-gate')).toBeNull()
+    await userEvent.type(screen.getByTestId('onboarding-company'), 'Acme Quiz')
+    await userEvent.click(screen.getByTestId('onboarding-terms'))
+    await userEvent.click(screen.getByTestId('onboarding-submit'))
+    expect(await screen.findByTestId('onboarding-done')).toBeInTheDocument()
+    // The application is there now: no prompt for what it accepted, and the form says it was sent.
+    await waitFor(() => expect(screen.getByTestId('onboarding-status')).toHaveAttribute('data-status', 'PENDING'))
+    expect(screen.queryByTestId('consent-gate')).toBeNull()
+    expect(screen.getByTestId('onboarding-done')).toBeInTheDocument()
+    expect(posted.find((p) => p.path === '/api/processes/QB_SPONSOR_APPLY/latest')?.body).toMatchObject({
+      acceptTerms: true, termsVersionNo: 2, privacyVersionNo: 1 })
+  })
+
+  it('who applied before the new terms accepts them first, or signs out (Q7b)', async () => {
+    const { posted } = server({ sponsor: { reviewStatus: 'APPROVED', contactName: 'Sara', company: 'Acme',
+      revision: 1 }, consents: [terms(2, true), privacy] })
+    window.history.replaceState(null, '', '/dashboard')
+    render(<App />)
+    const gate = await screen.findByTestId('consent-gate')
+    expect(screen.queryByTestId('dashboard')).toBeNull()
+    expect(screen.getByTestId('consent-item-TERMS_SPONSOR')).toHaveTextContent('Fees are clearer.')
+    expect(screen.queryByTestId('consent-item-PRIVACY')).toBeNull()
+    expect(gate).toHaveTextContent('Version 2')
+    expect(screen.getByTestId('consent-accept')).toBeDisabled()
+    await userEvent.click(screen.getByTestId('consent-agree'))
+    await userEvent.click(screen.getByTestId('consent-accept'))
+    await waitFor(() => expect(screen.queryByTestId('consent-gate')).toBeNull())
+    expect(posted.find((p) => p.path === '/api/processes/QB_CONSENT_ACCEPT/latest')?.body).toEqual({
+      items: [{ kind: 'TERMS_SPONSOR', versionNo: 2 }] })
+    expect(await screen.findByTestId('legal-links')).toBeInTheDocument()
+  })
+
+  it('reads the help inside the console, with the legal links (Q7b)', async () => {
+    server({ sponsor: { reviewStatus: 'APPROVED', contactName: 'Sara', company: 'Acme', revision: 1 } })
+    window.history.replaceState(null, '', '/help')
+    render(<App />)
+    expect(await screen.findByTestId('help-category-BILLING')).toHaveTextContent('Top-ups and fees')
+    expect(screen.getByTestId('faq-entry')).toHaveTextContent('How do I top up?')
+    const links = screen.getByTestId('legal-links')
+    expect(links.querySelector('a[href="/legal/sponsor-terms"]')).not.toBeNull()
+    expect(links.querySelector('a[href="/legal/commerce"]')).not.toBeNull()
+  })
+
+  it('sees the server\'s refusal next to the field it names', async () => {
+    server({ sponsor: null, applied: { status: 422, body: { detail: 'Refused', violations: [
+      { field: 'acceptTerms', ruleCode: 'QB_SPONSOR_TERMS_REQUIRED', message: 'Accept the terms to apply.' },
+      { field: null, ruleCode: 'QB_USER_BANNED', message: 'Your account is banned.' },
+    ] } } })
+    window.history.replaceState(null, '', '/profile/basics')
+    render(<App />)
+    await userEvent.type(await screen.findByTestId('onboarding-company'), 'Acme')
+    await userEvent.click(screen.getByTestId('onboarding-submit'))
+    expect(await screen.findByText('Accept the terms to apply.')).toBeInTheDocument()
+    expect(screen.getByTestId('onboarding-error')).toHaveTextContent('Your account is banned.')
+    // Tied to its field for assistive technology.
+    expect(screen.getByTestId('onboarding-terms')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByTestId('onboarding-terms')).toHaveAccessibleDescription('Accept the terms to apply.')
+    expect(screen.getByTestId('onboarding-company')).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('sent back, sees why and applies again', async () => {
+    server({ sponsor: { contactName: 'Sara', company: 'Acme', intro: null, avatar: null, reviewStatus: 'REJECTED',
+      rejectReason: 'Add a company website.', revision: 2 } })
+    window.history.replaceState(null, '', '/profile/basics')
+    render(<App />)
+    expect(await screen.findByTestId('onboarding-reject-reason')).toHaveTextContent('Add a company website.')
+    expect(screen.getByTestId('onboarding-submit')).toHaveTextContent('Apply again')
+  })
+
+  it('approved, starts at the home and changes the profile without the terms', async () => {
+    server({ sponsor: { contactName: 'Sara', company: 'Acme', intro: null, avatar: null, reviewStatus: 'APPROVED',
+      approvedAt: '2026-10-14T00:00:00Z', revision: 3 } })
+    render(<App />)
+    await waitFor(() => expect(window.location.pathname).toBe('/home'))
+    expect(await screen.findByTestId('dashboard-status')).toHaveAttribute('data-status', 'APPROVED')
+    // The hero greets the company (Q32); the wordmark sits in the sidebar.
+    expect(screen.getByTestId('dashboard-hero')).toHaveTextContent('Hello, Acme')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Hello, Acme')
+    expect(screen.getByTestId('wordmark')).toHaveTextContent('QuizBuks')
+    // F-F3: the menu is the home and the areas (the benefits only for a holder of a benefit role); account, help
+    // and signing out are in the avatar menu.
+    const nav = screen.getByRole('navigation', { name: 'Areas' })
+    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Home', 'Quizzes',
+      'Publications', 'Prizes', 'Customers & messages', 'Money', 'Asset library', 'Sponsor hub'])
+    expect(within(nav).getByRole('link', { name: 'Prizes' })).toHaveAttribute('href', '/prizes/redeem')
+    expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('global-create')).toBeInTheDocument()
+    await userEvent.click(within(nav).getByRole('link', { name: 'Sponsor hub' }))
+    expect(window.location.pathname).toBe('/profile')
+    expect(await screen.findByTestId('profile-status')).toHaveAttribute('data-status', 'APPROVED')
+    // The mail server (Q29) and the others are the hub's tabs.
+    expect(screen.getByTestId('page-tab-mail-server')).toHaveAttribute('href', '/profile/mail-server')
+    expect(screen.getByTestId('page-tab-overview')).toHaveAttribute('aria-current', 'page')
+    await userEvent.click(screen.getByTestId('page-tab-basics'))
+    expect(await screen.findByTestId('onboarding-submit')).toHaveTextContent('Save')
+    expect(screen.queryByTestId('onboarding-terms')).toBeNull()
+  })
+
+  it('opens the account, the help and signing out from the avatar menu (F-F3)', async () => {
+    const { asked } = server({ sponsor: { contactName: 'Sara', company: 'Acme', intro: null, avatar: null,
+      reviewStatus: 'APPROVED', approvedAt: '2026-10-14T00:00:00Z', revision: 3 } })
+    render(<App />)
+    await waitFor(() => expect(window.location.pathname).toBe('/home'))
+    await userEvent.click(await screen.findByTestId('avatar-menu-open'))
+    expect(await screen.findByTestId('sponsor-user')).toBeInTheDocument()
+    await userEvent.click(screen.getByTestId('avatar-account'))
+    await waitFor(() => expect(window.location.pathname).toBe('/account'))
+    await userEvent.click(screen.getByTestId('avatar-menu-open'))
+    await userEvent.click(await screen.findByTestId('avatar-help'))
+    await waitFor(() => expect(window.location.pathname).toBe('/help'))
+    await userEvent.click(screen.getByTestId('avatar-menu-open'))
+    await userEvent.click(await screen.findByTestId('sign-out'))
+    await waitFor(() => expect(window.location.pathname).toBe('/login'))
+    expect(asked).toContain('/api/auth/logout')
+  })
+
+  it('offers the bottom menu of the parameter\'s areas and "More" on a phone, and "+ New" anywhere (F-F3)', async () => {
+    atWidth(390)
+    server({ sponsor: { contactName: 'Sara', company: 'Acme', intro: null, avatar: null, reviewStatus: 'APPROVED',
+      approvedAt: '2026-10-14T00:00:00Z', revision: 3 } })
+    render(<App />)
+    await waitFor(() => expect(window.location.pathname).toBe('/home'))
+    const bar = await screen.findByRole('navigation', { name: 'Main areas' })
+    // The parameter is not answered here: the declared value, the home, publications, redeeming and messages.
+    expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual(['Home', 'Publications',
+      'Redeem', 'Messages'])
+    expect(within(bar).getByTestId('bottom-bar-home')).toHaveAttribute('aria-current', 'page')
+    expect(within(bar).getByTestId('bottom-bar-more')).toBeInTheDocument()
+    atWidth(1024)
+  })
+
+  it('opens a new quiz from "+ New" on any page (F-F3)', async () => {
+    server({ sponsor: { contactName: 'Sara', company: 'Acme', intro: null, avatar: null, reviewStatus: 'APPROVED',
+      approvedAt: '2026-10-14T00:00:00Z', revision: 3 } })
+    render(<App />)
+    await waitFor(() => expect(window.location.pathname).toBe('/home'))
+    await userEvent.click(await screen.findByTestId('global-create'))
+    expect(await screen.findByTestId('global-create-import-settings')).toBeInTheDocument()
+    await userEvent.click(screen.getByTestId('global-create-quiz'))
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/quizzes?new=1'))
+    expect(await screen.findByTestId('new-quiz-dialog')).toBeInTheDocument()
+  })
+
+  it('leads an old address to its new place, with its query where it keeps it (F-F3)', async () => {
+    server({ sponsor: { contactName: 'Sara', company: 'Acme', intro: null, avatar: null, reviewStatus: 'APPROVED',
+      approvedAt: '2026-10-14T00:00:00Z', revision: 3 } })
+    window.history.replaceState(null, '', '/transactions?publication=p1')
+    render(<App />)
+    await waitFor(() => expect(window.location.pathname + window.location.search)
+      .toBe('/money/transactions?publication=p1'))
+  })
+
+  it('hides the Kudos wallet and its top-ups from a Sponsor who may not pay in Kudos (Q28)', async () => {
+    server({ sponsor: { contactName: 'Sara', company: 'Acme', intro: null, avatar: null, reviewStatus: 'APPROVED',
+      approvedAt: '2026-10-14T00:00:00Z', revision: 3 }, rewardMethods: 'OFFLINE_REDEEM' })
+    window.history.replaceState(null, '', '/wallet')
+    render(<App />)
+    // The old address leads to the Kudos wallet's tab, which does not show: the money area's first tab instead.
+    await waitFor(() => expect(window.location.pathname).toBe('/money/transactions'))
+    await screen.findByTestId('page-tab-transactions')
+    expect(screen.queryByTestId('page-tab-wallet')).toBeNull()
+    expect(screen.getByTestId('page-tab-account')).toBeInTheDocument()
+    expect(screen.getByTestId('page-tab-bills')).toBeInTheDocument()
+  })
+
+  it('is signed out after the entry\'s idle time and told why', async () => {
+    // Fake timers from the start (the idle timer is set once the identity is known), running on by themselves.
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    server({ sponsor: null, idleTimeoutSeconds: 60 })
+    window.history.replaceState(null, '', '/account')
+    render(<App />)
+    expect(await screen.findByTestId('account')).toBeInTheDocument()
+    await act(async () => {
+      vi.advanceTimersByTime(61_000)
+    })
+    await waitFor(() => expect(window.location.pathname).toBe('/login'))
+    expect(await screen.findByTestId('idle-locked')).toBeInTheDocument()
+  })
+
+  it('offers the deletion of the account only where the entry allows it (Q72)', async () => {
+    server({ sponsor: null })
+    window.history.replaceState(null, '', '/account')
+    const { unmount } = render(<App />)
+    expect(await screen.findByTestId('account')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByTestId('account-deletion-section')).toBeNull())
+    unmount()
+
+    deletionStatus = { available: true, pending: null, notices: [
+      { code: 'qb.publications-end', message: 'Your 2 running publication(s) will end; their records stay.' }] }
+    try {
+      render(<App />)
+      const section = await screen.findByTestId('account-deletion-section')
+      expect(section).toHaveTextContent('Delete the account')
+    } finally {
+      deletionStatus = { available: false, pending: null, notices: [] }
+    }
+  })
+
+  it('turns the console\'s notifications on and off on the account page', async () => {
+    const { posted } = server({ sponsor: { contactName: 'Sara', company: 'Acme', intro: null, avatar: null,
+      reviewStatus: 'APPROVED', revision: 3 } })
+    window.history.replaceState(null, '', '/account')
+    render(<App />)
+    const section = await screen.findByTestId('account-mail')
+    await waitFor(() => expect(within(section).getAllByTestId('mail-preference')).toHaveLength(2))
+    expect(section).toHaveTextContent('Publications short of funds')
+    expect(section).toHaveTextContent('Publication ended')
+    expect(section).toHaveTextContent('Mail about your top-ups, the reviews of your publications')
+    expect(within(section).getByTestId('mail-preference-qb.publication.ended')).not.toBeChecked()
+    await userEvent.click(within(section).getByTestId('mail-preference-qb.publication.ended'))
+    await waitFor(() => expect(posted).toContainEqual({ path: '/api/auth/mail/preferences',
+      body: { template: 'qb.publication.ended', subscribed: true } }))
+  })
+
+  it('offers the new interface language for mail, and changes nothing when declined', async () => {
+    const { asked, posted } = server({ sponsor: { contactName: 'Sara', company: 'Acme', intro: null, avatar: null,
+      reviewStatus: 'APPROVED', revision: 3 } })
+    window.history.replaceState(null, '', '/account')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('language-switch'))
+    await userEvent.click(await screen.findByRole('option', { name: '中文' }))
+    await userEvent.click(await screen.findByRole('button', { name: '暂不' }))
+    expect(asked).toContain('/api/auth/account/locale')
+    expect(posted.filter((p) => p.path === '/api/auth/account/locale')).toEqual([])
+  })
+
+  it('sends mail in the new interface language once the Sponsor accepts', async () => {
+    const { posted } = server({ sponsor: { contactName: 'Sara', company: 'Acme', intro: null, avatar: null,
+      reviewStatus: 'APPROVED', revision: 3 } })
+    window.history.replaceState(null, '', '/account')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('language-switch'))
+    await userEvent.click(await screen.findByRole('option', { name: '日本語' }))
+    // Nothing changes until the sponsor accepts (decision D49 item 3).
+    const accept = await screen.findByRole('button', { name: 'メールにも使う' })
+    expect(posted.filter((p) => p.path === '/api/auth/account/locale')).toEqual([])
+    await userEvent.click(accept)
+    await waitFor(() => expect(posted).toContainEqual({ path: '/api/auth/account/locale', body: { locale: 'ja' } }))
+  })
+
+  it('is sent home from the sign-up and password reset pages', async () => {
+    server({ sponsor: { contactName: 'Sara', company: 'Acme', intro: null, avatar: null, reviewStatus: 'APPROVED',
+      revision: 3 } })
+    window.history.replaceState(null, '', '/password-reset')
+    render(<App />)
+    await waitFor(() => expect(window.location.pathname).toBe('/home'))
+  })
+
+  it('has every field\'s refusal described on the field', async () => {
+    server({ sponsor: null, applied: { status: 400, body: { violations: [
+      { field: 'displayName', ruleCode: 'QB_PROFILE_NAME_BLANK', message: 'Enter a name.' },
+      { field: 'company', ruleCode: 'QB_SPONSOR_COMPANY_BLANK', message: 'Enter the company.' },
+      { field: 'intro', ruleCode: 'X', message: 'Too long.' },
+      { field: 'avatar', ruleCode: 'QB_FILE_NOT_OWN', message: 'Upload your own image.' },
+    ] } } })
+    window.history.replaceState(null, '', '/profile/basics')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('onboarding-submit'))
+    await screen.findByText('Enter a name.')
+    expect(screen.getByTestId('onboarding-name')).toHaveAccessibleDescription('Enter a name.')
+    expect(screen.getByTestId('onboarding-company')).toHaveAccessibleDescription('Enter the company.')
+    expect(screen.getByTestId('onboarding-intro')).toHaveAccessibleDescription(/Markdown.*Too long\./)
+    expect(screen.getByTestId('onboarding-avatar')).toHaveAccessibleDescription(/Upload your own image\./)
+    for (const id of ['onboarding-name', 'onboarding-company', 'onboarding-intro', 'onboarding-avatar']) {
+      expect(screen.getByTestId(id)).toHaveAttribute('aria-invalid', 'true')
+    }
+  })
+})

@@ -1,0 +1,39 @@
+/*
+ * The platform's theme (decision D34): Tailwind with the semantic tokens of @jabiz/ui, whose own sources it scans;
+ * Tailwind scans this project's sources itself. Colours come from the tokens only, in both appearances; the brand
+ * (Q32) overrides --primary / --ring and the others in the brand profile's brand.css (@qb-brand, Q54) after the import
+ * and passes axe in both.
+ */
+@import '@jabiz/ui/theme.css';
+@import '@qb-brand/brand.css';
+@import './qb/theme.css';
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+/* F-F3: what the browser scrolls to (Tab, scrollIntoView) stops below the frame's sticky top (WCAG 2.4.11); the
+   frame keeps the variable at that height (shell/stickyTop.ts). */
+html {
+  scroll-padding-top: var(--qb-sticky-top, 0px);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: system-ui, sans-serif;
+}
+
+/*
+ * CJK text (F-F12): the page's language (set on <html lang> by the client) picks the font stack, the Latin letters
+ * first and the language's own CJK fonts after them, system fonts only (see biz/src/assets/site.css). No negative
+ * letter spacing for Chinese and Japanese.
+ */
+html:lang(zh) body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif; }
+html:lang(ja) body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", sans-serif; }
+/* English keeps the font it always had (the pixel baselines of the e2e tests are taken in it). */
+html:lang(en) body { font-family: system-ui, sans-serif; }
+html:lang(zh) *, html:lang(ja) * { letter-spacing: 0 !important; }

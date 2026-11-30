@@ -1,0 +1,426 @@
+import { MAIL_LINK_PAGES } from '@jabiz/ui'
+import {
+  Award,
+  CircleHelp,
+  Coins,
+  FileText,
+  Gift,
+  IdCard,
+  Info,
+  Mail,
+  Network,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+  Ban,
+  UserRound,
+  UserRoundPlus,
+  type LucideIcon,
+} from 'lucide-react'
+import { verifyKeyOf, takerHandleOf } from '../certificates/PublicCertificates'
+import { conversationOf, CONVERSATIONS_PATH } from '../conversation/api'
+import { inboxItemOf, INBOX_PATH } from '../inbox/api'
+import { mapOf, MAPS_PATH } from '../maps/paths'
+import { MY_SPONSOR_PATH } from '../mysponsor/api'
+import {
+  ACCOUNT_BLOCKS_PATH,
+  ACCOUNT_DELETION_PATH,
+  ACCOUNT_DETAILS_PATH,
+  ACCOUNT_PARTS,
+  ACCOUNT_PATH,
+  SETTINGS_PATH,
+} from '../pages/accountPaths'
+import { legalKindOf, legalPath } from '../qb/legal'
+import { REFERRALS_PATH } from '../referral/api'
+import { itemPage } from '../routes'
+import { SCAN_PATH } from '../scan/path'
+import { sponsorPageOf } from '../share/SponsorPage'
+import { HANDLED_PATH, STAFF_PATH } from '../staff/api'
+import { BANK_PATH, PAYOUT_PATH, WALLET_PATH, walletPartOf } from '../wallet/api'
+import { kudosMethodOf } from '../wallet/kudos'
+import {
+  BellIcon,
+  CertificateIcon,
+  GiftIcon,
+  HistoryIcon,
+  HomeIcon,
+  KudosIcon,
+  MapIcon,
+  PersonIcon,
+  ReferIcon,
+  ScanIcon,
+  SearchIcon,
+  SettingsIcon,
+  SolidBellIcon,
+  SolidHomeIcon,
+} from './icons'
+
+/*
+ * The taker app's frame (F-F4, docs/quizbuks/plans/impl/F-F4.md; Q113 §9.2 since Q113a-2): its areas, which area each page belongs to, and
+ * the addresses that changed. The one place for all three: the bottom menu (the left column on a wide screen), the
+ * areas' title icons and the redirects read it, and new pages are added here (backend/quizbuks/CLAUDE.md section 5).
+ *
+ * F-F4a recorded the areas and the addresses; F-F4b's frame reads them: the bottom menu (the left column on a wide
+ * screen), the tabs of the areas, the rows of "Me" and the titles' icons. A new feature is a tab of an area or a row
+ * of "Me", never a sixth area (backend/quizbuks/CLAUDE.md section 5). The "knowledge maps" row exists since F-S3c at
+ * `/maps` (not `/account/map`, which the plan had reserved).
+ */
+
+/**
+ * The areas (Q113 §9.2): the four of the bottom menu and the left column (home, search, answered, notifications, whose
+ * key stays `messages`), and the two that are not in it: scanning (the floating button, the left column's main
+ * button) and "Me" (the drawer the avatar opens). A page belongs to one of them.
+ */
+export type AreaKey = 'home' | 'search' | 'history' | 'messages' | 'scan' | 'me'
+
+export interface Area {
+  key: AreaKey
+  /** The area's page. */
+  path: string
+  /** The area's icon in the bottom menu, the left column, the floating button and the drawer (the prototype's). */
+  icon: LucideIcon
+  /** The icon of the area shown, where the prototype marks it solid (home, notifications). */
+  solidIcon?: LucideIcon
+}
+
+/** The search's page (Q113 §9.2): the box, and the results under it (`/search?q=`). */
+export const SEARCH_PATH = '/search'
+
+/** The pages F-F4b added (F-F4 section 2): the prizes to collect, the passes to show, and blocks and topics. */
+export const PRIZES_PATH = '/history/prizes'
+
+/** The attempts not finished yet (Q113d-1: a tab of "Answered", the former filter). */
+export const UNFINISHED_PATH = '/history/unfinished'
+
+/** Q114 C15: the finished attempts, a tab of "Answered" (the switch under "All" before). */
+export const FINISHED_PATH = '/history/finished'
+
+/** The inbox's rewards (Q113d-1: a tab of "Notifications", the kind `REWARD`). */
+export const INBOX_REWARDS_PATH = '/inbox/rewards'
+export const MY_PASSES_PATH = '/scan/pass'
+export { ACCOUNT_BLOCKS_PATH }
+
+/**
+ * The bottom menu of a phone and the left column of a wide screen, in their order. New features become tabs, rows
+ * of the drawer or of "Me", never a fifth entry.
+ */
+export const BOTTOM_AREAS: readonly Area[] = [
+  { key: 'home', path: '/', icon: HomeIcon, solidIcon: SolidHomeIcon },
+  { key: 'search', path: SEARCH_PATH, icon: SearchIcon },
+  { key: 'history', path: '/history', icon: HistoryIcon },
+  { key: 'messages', path: INBOX_PATH, icon: BellIcon, solidIcon: SolidBellIcon },
+]
+
+/** Every area: the bottom menu's, then scanning and "Me". */
+export const AREAS: readonly Area[] = [
+  ...BOTTOM_AREAS,
+  { key: 'scan', path: SCAN_PATH, icon: ScanIcon },
+  { key: 'me', path: ACCOUNT_PATH, icon: PersonIcon },
+]
+
+/**
+ * The settings, as the drawer and the left column name them (the prototype's "设置"). Until Q113d gives them a page of
+ * their own they are the lower half of "Me", where the link leads.
+ */
+export const SETTINGS_ROW = { key: 'settings', path: SETTINGS_PATH, icon: SettingsIcon, title: 'frame.drawer.rows.settings' }
+
+/** The area of a key. */
+export function areaOf(key: AreaKey): Area {
+  return AREAS.find((area) => area.key === key)!
+}
+
+/** A tab of an area (a page of its own, with an address): the key names its text (`frame.tabs.<key>`). */
+export interface AreaTab {
+  key: string
+  path: string
+}
+
+/** The areas that have tabs under their title (F-F4 section 2.2); the first tab is the area's own page. */
+export const AREA_TABS: Readonly<Partial<Record<AreaKey, readonly AreaTab[]>>> = {
+  history: [{ key: 'answered', path: '/history' }, { key: 'prizes', path: PRIZES_PATH },
+    { key: 'finished', path: FINISHED_PATH }, { key: 'unfinished', path: UNFINISHED_PATH }],
+  scan: [{ key: 'scan', path: SCAN_PATH }, { key: 'pass', path: MY_PASSES_PATH }],
+  messages: [{ key: 'inbox', path: INBOX_PATH }, { key: 'rewards', path: INBOX_REWARDS_PATH },
+    { key: 'conversations', path: CONVERSATIONS_PATH }],
+}
+
+/**
+ * A row of "Me" (F-F4 section 2.4): where it leads, its icon, and its title and hint as message keys. `ns` is the
+ * namespace of the title (`app` or the shared `qb`); a row without `hint` shows the title only.
+ */
+export interface MeRow {
+  key: string
+  path: string
+  icon: LucideIcon
+  ns?: 'app' | 'qb'
+  title: string
+  hint?: string
+}
+
+/** "What I have". "My Sponsor account" (only for a Sponsor) and "Become a Sponsor" are placed by the page. */
+export const ME_OWNED: readonly MeRow[] = [
+  { key: 'prizes', path: PRIZES_PATH, icon: Gift, title: 'me.rows.prizes', hint: 'me.rows.prizesHint' },
+  { key: 'certificates', path: `${ACCOUNT_PATH}/certificates`, icon: Award, title: 'account.titles.certificates',
+    hint: 'account.hints.certificates' },
+  { key: 'maps', path: MAPS_PATH, icon: Network, title: 'maps.menu', hint: 'maps.menuHint' },
+  { key: 'referrals', path: REFERRALS_PATH, icon: UserRoundPlus, title: 'referral.mine' },
+  { key: 'kudos', path: WALLET_PATH, icon: Coins, title: 'me.rows.kudos', hint: 'me.rows.kudosHint' },
+]
+
+/**
+ * The drawer the avatar opens (Q113 §9.1 "侧边抽屉", §9.2; the prototype's Drawer): the taker's page, what they have,
+ * the settings, in rows of 20 px; under a divider the short rows of `DRAWER_MORE` and signing out.
+ */
+export const DRAWER_ROWS: readonly MeRow[] = [
+  { key: 'me', path: ACCOUNT_PATH, icon: PersonIcon, title: 'frame.drawer.rows.me' },
+  { key: 'kudos', path: WALLET_PATH, icon: KudosIcon, title: 'me.numbers.kudos' },
+  { key: 'prizes', path: PRIZES_PATH, icon: GiftIcon, title: 'me.rows.prizes' },
+  { key: 'certificates', path: `${ACCOUNT_PATH}/certificates`, icon: CertificateIcon, title: 'me.numbers.certificates' },
+  { key: 'maps', path: MAPS_PATH, icon: MapIcon, title: 'maps.menu' },
+  { key: 'referrals', path: REFERRALS_PATH, icon: ReferIcon, title: 'frame.drawer.rows.referrals' },
+  SETTINGS_ROW,
+]
+
+/**
+ * The drawer's short rows (15 px, no icon): the Sponsor account (a Sponsor's), the staff counter (a staff member's)
+ * and help; the drawer adds signing out.
+ */
+export const DRAWER_MORE: readonly (Omit<MeRow, 'icon'> & { only?: 'sponsor' | 'staff' })[] = [
+  { key: 'my-sponsor', path: MY_SPONSOR_PATH, title: 'frame.drawer.more.sponsor', only: 'sponsor' },
+  { key: 'staff', path: STAFF_PATH, title: 'frame.drawer.more.staff', only: 'staff' },
+  { key: 'help', path: '/help', ns: 'qb', title: 'help.title' },
+]
+
+/** "Settings": the account's parts, then help and the texts (public pages, readable without signing in too). */
+export const ME_SETTINGS: readonly MeRow[] = [
+  { key: 'profile', path: `${ACCOUNT_PATH}/profile`, icon: UserRound, title: 'profile.title', hint: 'account.hints.profile' },
+  { key: 'details', path: ACCOUNT_DETAILS_PATH, icon: Sparkles, title: 'details.title', hint: 'account.hints.details' },
+  { key: 'security', path: `${ACCOUNT_PATH}/security`, icon: ShieldCheck, title: 'account.titles.security',
+    hint: 'account.hints.security' },
+  { key: 'mail', path: `${ACCOUNT_PATH}/mail`, icon: Mail, title: 'account.titles.mail', hint: 'account.hints.mail' },
+  { key: 'blocks', path: ACCOUNT_BLOCKS_PATH, icon: Ban, title: 'account.titles.blocks', hint: 'account.hints.blocks' },
+  { key: 'preferences', path: `${ACCOUNT_PATH}/preferences`, icon: SlidersHorizontal,
+    title: 'account.titles.preferences', hint: 'account.hints.preferences' },
+  { key: 'id', path: `${ACCOUNT_PATH}/id`, icon: IdCard, title: 'account.titles.id', hint: 'account.hints.id' },
+  { key: 'help', path: '/help', icon: CircleHelp, ns: 'qb', title: 'help.title' },
+  { key: 'terms', path: legalPath('TERMS_APP'), icon: FileText, ns: 'qb', title: 'legal.kinds.TERMS_APP' },
+  { key: 'privacy', path: legalPath('PRIVACY'), icon: FileText, ns: 'qb', title: 'legal.kinds.PRIVACY' },
+  { key: 'contest', path: legalPath('CONTEST_RULES'), icon: FileText, ns: 'qb', title: 'legal.kinds.CONTEST_RULES' },
+  { key: 'about', path: '/about', icon: Info, title: 'account.about' },
+]
+
+/**
+ * The pages of the app. `entry`: the platform's entry pages (17zk) and the mailed links; `public`: readable without
+ * signing in, in their own frame; the rest are a signed-in taker's.
+ */
+export type PageName =
+  // Home
+  | 'home' | 'publication'
+  // Search
+  | 'search'
+  // Answered
+  | 'history' | 'finished' | 'unfinished' | 'prizes' | 'play' | 'result'
+  // Scan
+  | 'scan' | 'myPasses' | 'redeem' | 'pass'
+  // Messages
+  | 'inbox' | 'inboxRewards' | 'inboxItem' | 'conversations' | 'conversation'
+  // Me
+  | 'account' | 'settings' | 'accountPart' | 'accountBlocks' | 'accountDeletion' | 'wallet' | 'walletPart' | 'kudosMethod'
+  | 'payout' | 'bank' | 'referrals' | 'referral' | 'mySponsor' | 'staffDesk' | 'staffHandled' | 'maps' | 'map'
+  // Outside the areas
+  | 'welcome' | 'help' | 'legal' | 'about' | 'verify' | 'takerPage' | 'sponsorPage'
+  | 'signIn' | 'signUp' | 'passwordReset' | 'mailLink' | 'oidcCallback' | 'unsubscribe'
+
+export interface Route {
+  page: PageName
+  /** The area the page belongs to (the bottom menu marks it); null outside the areas. */
+  area: AreaKey | null
+  /** Whether the frame's navigation shows: not while answering, nor on the welcome step, nor outside the areas. */
+  nav: boolean
+}
+
+const route = (page: PageName, area: AreaKey | null, nav = area !== null): Route => ({ page, area, nav })
+
+/** The fixed addresses of the app (the ones with an id are matched in {@link routeOf}). */
+const FIXED: Readonly<Record<string, Route>> = {
+  '/': route('home', 'home'),
+  [SEARCH_PATH]: route('search', 'search'),
+  '/history': route('history', 'history'),
+  [PRIZES_PATH]: route('prizes', 'history'),
+  [FINISHED_PATH]: route('finished', 'history'),
+  [UNFINISHED_PATH]: route('unfinished', 'history'),
+  [SCAN_PATH]: route('scan', 'scan'),
+  [MY_PASSES_PATH]: route('myPasses', 'scan'),
+  [INBOX_PATH]: route('inbox', 'messages'),
+  [INBOX_REWARDS_PATH]: route('inboxRewards', 'messages'),
+  [CONVERSATIONS_PATH]: route('conversations', 'messages'),
+  [ACCOUNT_PATH]: route('account', 'me'),
+  [SETTINGS_PATH]: route('settings', 'me'),
+  [ACCOUNT_BLOCKS_PATH]: route('accountBlocks', 'me'),
+  [ACCOUNT_DELETION_PATH]: route('accountDeletion', 'me'),
+  [WALLET_PATH]: route('wallet', 'me'),
+  [PAYOUT_PATH]: route('payout', 'me'),
+  [BANK_PATH]: route('bank', 'me'),
+  [REFERRALS_PATH]: route('referrals', 'me'),
+  [MY_SPONSOR_PATH]: route('mySponsor', 'me'),
+  [STAFF_PATH]: route('staffDesk', 'me'),
+  [HANDLED_PATH]: route('staffHandled', 'me'),
+  // F-S3c: the knowledge maps, a row of "Me".
+  [MAPS_PATH]: route('maps', 'me'),
+  '/welcome': route('welcome', null),
+  '/help': route('help', null),
+  '/about': route('about', null),
+  '/login': route('signIn', null),
+  '/signup': route('signUp', null),
+  '/password-reset': route('passwordReset', null),
+  '/login/oidc': route('oidcCallback', null),
+  '/mail/unsubscribe': route('unsubscribe', null),
+}
+
+const ITEM_ROUTES: Readonly<Record<NonNullable<ReturnType<typeof itemPage>>['page'], Route>> = {
+  p: route('publication', 'home'),
+  play: route('play', 'history', false),
+  result: route('result', 'history'),
+  redeem: route('redeem', 'scan'),
+  pass: route('pass', 'scan'),
+  referral: route('referral', 'me'),
+}
+
+/**
+ * The page and area of an address (its path; `search` only for the old addresses that carry a query), or null for an
+ * address the app has no page for. An old address of {@link LEGACY_APP_PATHS} is the page it leads to.
+ */
+export function routeOf(path: string, search = ''): Route | null {
+  const legacy = legacyTarget(path, search)
+  if (legacy) {
+    const [to, query] = legacy.split('?')
+    return routeOf(to, query ? `?${query}` : '')
+  }
+  const fixed = FIXED[path]
+  if (fixed) return fixed
+  const item = itemPage(path)
+  if (item) return ITEM_ROUTES[item.page]
+  if (inboxItemOf(path)) return route('inboxItem', 'messages')
+  if (conversationOf(path)) return route('conversation', 'messages')
+  if (kudosMethodOf(path)) return route('kudosMethod', 'me')
+  if (walletPartOf(path)) return route('walletPart', 'me')
+  if (mapOf(path)) return route('map', 'me')
+  if (path.startsWith(`${ACCOUNT_PATH}/`)
+    && (ACCOUNT_PARTS as readonly string[]).includes(path.slice(ACCOUNT_PATH.length + 1))) {
+    return route('accountPart', 'me')
+  }
+  if (path.startsWith('/auth/') && (MAIL_LINK_PAGES as readonly string[]).includes(path.slice('/auth/'.length))) {
+    return route('mailLink', null)
+  }
+  if (legalKindOf(path)) return route('legal', null)
+  if (verifyKeyOf(path)) return route('verify', null)
+  if (takerHandleOf(path)) return route('takerPage', null)
+  if (sponsorPageOf(path)) return route('sponsorPage', null)
+  return null
+}
+
+/** An address that changed: `from` (a path, and the query it must carry, if any) leads to `to`. */
+export interface LegacyPath {
+  from: string
+  to: string
+  /** Why it moved, and since when. */
+  reason: string
+}
+
+/**
+ * Every address of the app that changed, with where it leads now (as Q79's `LEGACY_PROFILE_PATHS` in the Sponsor app):
+ * bookmarks, old mails, the stores' listings and an installed app's start keep working. The only list of redirects;
+ * a test checks each. F-F4 moved no page (its areas keep the addresses), so the list starts with the two redirects the
+ * app had before.
+ */
+export const LEGACY_APP_PATHS: readonly LegacyPath[] = [
+  { from: '/delete-account', to: '/auth/account-deletion',
+    reason: 'Q71: the address given to the stores for a deletion without the app (Google Play\'s policy)' },
+  { from: `${ACCOUNT_PATH}?section=details`, to: ACCOUNT_DETAILS_PATH,
+    reason: 'Q56: the details were a section of the account page before each part had its own page' },
+]
+
+/** Where an old address leads now, or null when it is not one. A `from` with a query matches when `search` has it. */
+export function legacyTarget(path: string, search = ''): string | null {
+  const query = new URLSearchParams(search)
+  for (const legacy of LEGACY_APP_PATHS) {
+    const [fromPath, fromQuery] = legacy.from.split('?')
+    if (fromPath !== path) continue
+    const wanted = new URLSearchParams(fromQuery ?? '')
+    if ([...wanted].every(([key, value]) => query.get(key) === value)) return legacy.to
+  }
+  return null
+}
+
+/**
+ * Every page the app had when F-F4 began (2026-11-09), one address each (an id is a sample: the end-to-end test opens
+ * each with ids of its own). Only grows: an address in it that stops being a page must get a {@link LEGACY_APP_PATHS}
+ * entry, and the test fails until it does.
+ */
+export const OLD_ROUTES: readonly string[] = [
+  '/',
+  '/?q=sample',
+  '/?shorts=sample',
+  '/p/sample',
+  '/history',
+  '/play/sample',
+  '/result/sample',
+  '/scan',
+  '/redeem/sample',
+  '/pass/sample',
+  '/inbox',
+  '/inbox/message/sample',
+  '/inbox/broadcast/sample',
+  '/conversations',
+  '/conversations/sample',
+  '/account',
+  '/account?section=details',
+  '/account/profile',
+  '/account/details',
+  '/account/certificates',
+  '/account/security',
+  '/account/mail',
+  '/account/preferences',
+  '/account/id',
+  '/account/delete',
+  '/wallet',
+  '/wallet/balance',
+  '/wallet/rewards',
+  '/wallet/history',
+  '/wallet/kudos/PLATFORM',
+  '/wallet/kudos/SPONSOR_CASH',
+  '/wallet/kudos/OFFLINE_REDEEM',
+  '/wallet/kudos/DIGITAL_PRIZE',
+  '/wallet/payout',
+  '/wallet/bank',
+  '/referrals',
+  '/referral/sample',
+  '/my-sponsor',
+  '/staff',
+  '/staff/handled',
+  '/welcome',
+  '/help',
+  '/about',
+  '/legal/terms',
+  '/legal/sponsor-terms',
+  '/legal/privacy',
+  '/legal/commerce',
+  '/legal/ai',
+  '/legal/contest-rules',
+  '/verify/sample',
+  '/u/sample',
+  '/s/sample',
+  '/login',
+  '/signup',
+  '/password-reset',
+  '/login/oidc',
+  '/mail/unsubscribe',
+  '/delete-account',
+  '/auth/verify-email',
+  '/auth/join',
+  '/auth/password-reset',
+  '/auth/email-link',
+  '/auth/account-deletion',
+  '/auth/invitation',
+  '/auth/passkey-confirm',
+]

@@ -11,3 +11,5 @@ frontend/dist/
 *.iml
 .vscode/
 .env
+.jqwik-database
+backend/app/portal/dist/

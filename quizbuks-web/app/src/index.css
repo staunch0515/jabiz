@@ -1,0 +1,75 @@
+/*
+ * The platform's theme (decision D34): Tailwind with the semantic tokens of @jabiz/ui, whose own sources it scans;
+ * Tailwind scans this project's sources itself. Colours come from the tokens only, in both appearances; the brand
+ * (Q32) overrides --primary / --ring and the others in the brand profile's brand.css (@qb-brand, Q54) after the import
+ * and passes axe in both.
+ */
+@import '@jabiz/ui/theme.css';
+@import '@qb-brand/brand.css';
+@import './qb/theme.css';
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: system-ui, sans-serif;
+}
+
+/*
+ * CJK text (F-F12): the page's language (set on <html lang> by the client) picks the font stack, the Latin letters
+ * first and the language's own CJK fonts after them, system fonts only (see biz/src/assets/site.css). No negative
+ * letter spacing for Chinese and Japanese.
+ */
+html:lang(zh) body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif; }
+html:lang(ja) body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", sans-serif; }
+/* English keeps the font it always had (the pixel baselines of the e2e tests are taken in it). */
+html:lang(en) body { font-family: system-ui, sans-serif; }
+html:lang(zh) *, html:lang(ja) * { letter-spacing: 0 !important; }
+
+/*
+ * Q113 P2 (2026-11-28, replacing Q34's square corners in the taker app only; the sponsor console keeps them): one
+ * language of shapes, as x.com has it. Buttons, badges and the segments of a choice are pills; fields are rectangles
+ * of 6 px corners (x.com's text fields, §9.4; a search box is a pill by its own class); what floats (dialogs, menus,
+ * pop-overs, notices, cards) is rounded 16px. Only a component still on its own default corner class: a page's own
+ * `rounded-*` (merged in place of the default) is left as the page has it. Not in a layer, so it holds over the
+ * default utility.
+ */
+[data-slot='button'].rounded-md,
+[data-slot='badge'].rounded-md,
+[data-slot='segmented-control'].rounded-lg,
+[data-slot='segmented-control'] button.rounded-md {
+  border-radius: 9999px;
+}
+
+[data-slot='input'].rounded-md,
+[data-slot='select-trigger'].rounded-md,
+[data-slot='textarea'].rounded-md {
+  border-radius: 6px;
+}
+
+[data-slot='dialog-content'].rounded-lg,
+[data-slot='alert-dialog-content'].rounded-lg,
+[data-slot='popover-content'].rounded-md,
+[data-slot='dropdown-menu-content'].rounded-md,
+[data-slot='select-content'].rounded-md,
+[data-slot='alert'].rounded-lg,
+[data-slot='card'].rounded-xl {
+  border-radius: 16px;
+}
+
+/*
+ * Q113 P1 (2026-11-28): the platform's account blocks (sessions, passkeys, linked accounts, mail and push
+ * preferences) list their rows in a box; in the taker app they are rows between dividers, top and bottom only, as
+ * the app's own lists (the platform's classes are left as they are for its other users).
+ */
+ul.divide-y.rounded-md.border {
+  border-left-width: 0;
+  border-right-width: 0;
+  border-radius: 0;
+}

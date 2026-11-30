@@ -1,0 +1,179 @@
+spring:
+  application:
+    name: app
+  r2dbc:
+    url: r2dbc:postgresql://localhost:5436/app
+    username: app
+    password: ${DB_PASSWORD:app}
+  flyway:
+    url: jdbc:postgresql://localhost:5436/app
+    user: app
+    password: ${DB_PASSWORD:app}
+
+jabiz:
+  # The key signing the integrity seals (docs/design/21-audit-retention.md section 2), from the environment only:
+  # Base64, at least 32 bytes. Startup fails without it, except in the dev profile. Keep a copy: without it the
+  # existing seals cannot be verified.
+  integrity:
+    key: ${JABIZ_INTEGRITY_KEY:}
+  security:
+    # The key encrypting the users' TOTP secrets (docs/design/10-security.md section 9), from the environment only:
+    # Base64, at least 32 bytes. Startup fails without it, except in the dev profile. Without it, enrolled users
+    # cannot pass their second factor.
+    mfa:
+      key: ${JABIZ_MFA_KEY:}
+    # The key sealing secrets the application stores (decision D56), from the environment only; none is needed until
+    # one is stored. Retired keys of a rotation (decision D78) are read from the *_PREVIOUS variables directly.
+    seal:
+      key: ${JABIZ_SEAL_KEY:}
+    # Authentication (docs/design/10-security.md). The key signing access tokens comes from the environment only:
+    # a Base64 value of at least 32 bytes (for example: openssl rand -base64 48). Startup fails without it, except in
+    # the dev profile. Lifetimes, lock rules and password rules have defaults (see SecurityConfig).
+    jwt:
+      secret: ${JABIZ_JWT_SECRET:}
+    # Passkeys (decision D71; docs/design/10-security.md section 15.16): bound to a domain (the RP ID; changing it makes
+    # every passkey useless) and usable by the pages of these origins. The defaults fit this machine (localhost:8080,
+    # and the dev server at 5173); a deployment sets its own domain and https origins.
+    passkeys:
+      rp-id: ${JABIZ_PASSKEYS_RP_ID:localhost}
+      rp-name: ${JABIZ_PASSKEYS_RP_NAME:Jabiz Shop}
+      origins: ${JABIZ_PASSKEYS_ORIGINS:http://localhost:8080,http://localhost:5173}
+    # Sign-in entries (docs/design/10-security.md section 15; decision D36). The administration (admin) accepts the
+    # back-office roles only (comma-separated JABIZ_ADMIN_ROLES; ADMIN is the first administrator's): never CUSTOMER,
+    # which anybody can get by registering (the startup check refuses "*" or a registration role here while
+    # registration is on). The customer portal (its own SPA at /portal/, backend/app/portal, decision D43) accepts the
+    # CUSTOMER role only, lets customers register themselves (they get CUSTOMER) and requires a verified address
+    # (JABIZ_PORTAL_REQUIRE_VERIFIED_EMAIL=false: the end-to-end tests, where no mail is sent); its mailed links lead to
+    # its own pages (app-path) and its sessions stay on the device, so the installed app keeps its customer signed in.
+    # Registration needs the role to exist and mail to be on (jabiz.mail.*), or nobody can verify their address;
+    # JABIZ_PORTAL_SELF_REGISTRATION=false turns it off (the end-to-end tests, whose roles are their own).
+    entries:
+      admin:
+        accepted-roles: ${JABIZ_ADMIN_ROLES:ADMIN}
+      portal:
+        accepted-roles: CUSTOMER
+        self-registration: ${JABIZ_PORTAL_SELF_REGISTRATION:true}
+        registration-roles: CUSTOMER
+        require-verified-email: ${JABIZ_PORTAL_REQUIRE_VERIFIED_EMAIL:true}
+        # Signing in by a mailed link, offered above the password on the portal's sign-in page (decision D54; phase 17m).
+        email-link: ${JABIZ_PORTAL_EMAIL_LINK:true}
+        # One "continue" for signing in and signing up (decision D84; phase 17zz32): off in the demo, where the portal's
+        # tabs and password registration are shown; JABIZ_PORTAL_UNIFIED_SIGN_IN=true shows the other way.
+        unified-sign-in: ${JABIZ_PORTAL_UNIFIED_SIGN_IN:false}
+        # Passkeys as a quicker way in for existing customers (decision D71): a button on the sign-in page and a block on
+        # the account page. Needs jabiz.security.passkeys below.
+        passkeys: ${JABIZ_PORTAL_PASSKEYS:true}
+        # Customers may ask for the deletion of their account, in the portal or from a mailed link (section 17.5;
+        # decision D62). Off by default: it needs the maintenance connection that purges personal data
+        # (JABIZ_ERASURE_DATASOURCE_*, a login of the role jabiz_maintenance), or the start fails outside dev.
+        account-deletion: ${JABIZ_PORTAL_ACCOUNT_DELETION:false}
+        app-path: /portal/
+        session:
+          persistence: device
+          refresh-token-ttl: P30D
+          idle-timeout: 0
+      # The warehouse staff (ROADMAP phase 17y, decision D64): their sessions are scoped to the warehouse their user
+      # works in (WarehouseStaff, WarehouseScope), so they see and receive that warehouse's stock only. No frontend of
+      # its own in the sample: the administration's pages, signed in at this entry.
+      warehouse:
+        accepted-roles: WAREHOUSE
+        app-path: /
+    # Signing in with Google at the portal, which may open a customer's account at the first sign-in (decision D39;
+    # docs/design/10-security.md section 12; guide app-spa.md). Off in the sample: no client is registered for it.
+    # To turn it on, register an OAuth client at Google with the portal's callback and uncomment (the secret comes from
+    # the environment only):
+    # oidc:
+    #   providers:
+    #     - id: google
+    #       kind: google
+    #       client-id: ${JABIZ_OIDC_GOOGLE_CLIENT_ID}
+    #       client-secret: ${JABIZ_OIDC_GOOGLE_CLIENT_SECRET}
+    #       redirect-uris:
+    #         portal: ${JABIZ_PUBLIC_URL:https://shop.example.com}/portal/login/oidc
+    #       labels: { en: Google, zh: Google, ja: Google }
+    #       auto-provision: true
+    # Signing in from inside another platform's administration with the short-lived token it signs (decision D59;
+    # docs/design/10-security.md section 15.12): an entry of its own, a provider with the application's key and secret
+    # there (from the environment only), and an SPA that the tenant may frame. Off in the sample: no platform is
+    # registered for it. To turn it on, add the entry and the SPA, and uncomment:
+    # external-tokens:
+    #   shop:
+    #     secrets: [ "${JABIZ_SHOP_APP_SECRET:}" ]
+    #     audience: ${JABIZ_SHOP_APP_KEY}
+    #     tenant-pattern: '[a-z0-9][a-z0-9-]*\.myshopify\.com'
+    #     issuer-format: https://{tenant}/admin
+    #     destination-format: https://{tenant}
+    #     auto-provision: true
+    #     frame-ancestors: [ https://admin.shopify.com ]
+    # entries.shop: { accepted-roles: CUSTOMER, self-registration: true, registration-roles: CUSTOMER,
+    #                 external-token: shop }
+    # web.spa[i]: { path: /shop, entry: shop, embedding: shop }
+    # The first administrator, created at startup when both are set and no user exists yet.
+    bootstrap-admin:
+      user-name: ${JABIZ_BOOTSTRAP_ADMIN_USER:}
+      password: ${JABIZ_BOOTSTRAP_ADMIN_PASSWORD:}
+  mail:
+    # The unsubscribe page of notifications declared for the portal (commerce.order-shipped), under its app-path: the
+    # portal mounts @jabiz/ui's MailUnsubscribe there, so customers never land in the administration (decision D52).
+    # Notifications for every entry keep the application's page, jabiz.mail.unsubscribe-path (/mail/unsubscribe).
+    unsubscribe-paths:
+      portal: mail/unsubscribe
+    # The default mail layout by language (decision D72; 17zh-b): every mail of the application is sent on it, the
+    # display name above and the footer under the mail. Administrators replace it through a controlled change another
+    # administrator publishes; MAIL_LAYOUT_RESET returns to these values. The footer is on every mail, the
+    # administration's too, so it links no entry's frontend here; it may use {baseUrl} and {entryUrl.<entry>}. A logo (logo-url, logo-alt) must be the application's own ({baseUrl}/... or a path).
+    layout:
+      en:
+        display-name: Jabiz demo
+        footer: "Jabiz demo application · [Help]({baseUrl}/)"
+      ja:
+        display-name: Jabiz デモ
+        footer: "Jabiz デモアプリケーション · [ヘルプ]({baseUrl}/)"
+      zh:
+        display-name: Jabiz 示范
+        footer: "Jabiz 示范应用 · [帮助]({baseUrl}/)"
+  files:
+    # Where uploaded files are kept (docs/design/14-files.md section 6). No default: startup fails without it, since the
+    # application declares file policies. A directory of this host (a volume in containers); single instance only.
+    local:
+      root: ${JABIZ_FILES_LOCAL_ROOT:}
+  public:
+    # Anonymous read access to public templates and files (docs/design/15-public-access.md). Off unless switched on;
+    # the checks of public datasets and templates run either way. Limits, caching and rate limit have defaults.
+    enabled: ${JABIZ_PUBLIC_ENABLED:false}
+  # External services blocking steps call (decision D38), declared in code (ModerateText.DEMO_AI); each environment
+  # may point them elsewhere. The demo AI service's address is an example: set yours, and its key in JABIZ_DEMO_AI_KEY
+  # (startup fails without it, except in the dev profile). Requests go to the allowed hosts only.
+  external-services:
+    demo-ai:
+      base-url: ${JABIZ_DEMO_AI_URL:https://ai.example.com/v1}
+      allowed-hosts: ${JABIZ_DEMO_AI_HOSTS:ai.example.com}
+    # The same service's images (commerce.product-image, decision D50): answers of up to 16 MiB, for that job only.
+    demo-ai-images:
+      base-url: ${JABIZ_DEMO_AI_URL:https://ai.example.com/v1}
+      allowed-hosts: ${JABIZ_DEMO_AI_HOSTS:ai.example.com}
+  process:
+    # The queue before the order lock (decision D45; ORDER_CANCEL and ORDER_SHIP declare it): the defaults are
+    # 2 per order at once, 50 waiting, 2 s. Process names as map keys in brackets keep their case.
+    admission:
+      families:
+        "[commerce.order]": { concurrency: 2, max-queue: 20, max-wait: 2s }
+    # Rate limits of the process API, per process (decision D45): a customer places at most 20 orders a minute.
+    rate-limits:
+      "[PORTAL_ORDER_PLACE]": { per-user: 20, period: 1m }
+  i18n:
+    # Language of error messages when Accept-Language names none of zh, ja, en.
+    default-locale: en
+    # Application bundles after the platform's: the app's own codes, then the geo extension's.
+    bundles: messages,jabiz/ext/geo/messages
+
+logging:
+  pattern:
+    # Every line carries the request id (docs/design/01-core-vs-runtime.md section 5); "-" outside requests.
+    level: "%5p [requestId=%X{requestId:--}]"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

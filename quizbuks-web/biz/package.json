@@ -1,0 +1,19 @@
+{
+  "name": "quizbuks-biz",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "QuizBuks business site at /biz/ (docs/quizbuks/plans/Q31-biz-site.md): static pages in three languages rendered by scripts/build.mjs, no framework.",
+  "packageManager": "pnpm@10.18.0",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --outDir dist --watch",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.3",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
+  }
+}

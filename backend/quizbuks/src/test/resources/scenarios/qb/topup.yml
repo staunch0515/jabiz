@@ -1,0 +1,745 @@
+# Top-ups (docs/quizbuks/plans/Q6-payments.md, Q6a): QB_SETUP and its proposals (the top-up limits among them),
+# the review switch on. Sponsor A publishes a quiz; the development credit pays one top reward, so U1 is paid and U2's
+# reward waits (the publication underfunded). A tops up 5,000 Kudos: the job's result (written here, without Stripe)
+# opens the checkout; Stripe's signed completion credits it once (the same event again is a duplicate), pays U2 and puts
+# the publication back on; the fee's job records Stripe's fee. A second top-up expires. The daily reconciliation finds
+# nothing; the wallets, the top-ups and October's monthly reports (Q9c) are read; October is exported to the accounting
+# system as a summary voucher and its voucher number there recorded (Q9d).
+name: Top-ups
+# The jobs run within the replay's few seconds: the cluster lock must not outlast a run.
+properties:
+  jabiz.jobs.lock-at-least-for: 0s
+  quizbuks.links.sponsor: https://sponsor.quizbuks.test/sponsor/
+clock: 2026-10-01T00:00:00Z
+actor: { id: installer, permissions: ["*"] }
+steps:
+  - process: QB_SETUP@latest
+    input: {}
+    save: { p1: "$.proposals[0]", p2: "$.proposals[1]", p3: "$.proposals[2]", p4: "$.proposals[3]",
+      p5: "$.proposals[4]", p6: "$.proposals[5]", p7: "$.proposals[6]", p8: "$.proposals[7]", p9: "$.proposals[8]",
+      p10: "$.proposals[9]", p11: "$.proposals[10]", p12: "$.proposals[11]", p13: "$.proposals[12]",
+      p14: "$.proposals[13]", p15: "$.proposals[14]", p16: "$.proposals[15]", p17: "$.proposals[16]",
+      p18: "$.proposals[17]", p19: "$.proposals[18]", p20: "$.proposals[19]", p21: "$.proposals[20]",
+      p22: "$.proposals[21]", p23: "$.proposals[22]", p24: "$.proposals[23]",
+      p25: "$.proposals[24]", p26: "$.proposals[25]", p27: "$.proposals[26]", p28: "$.proposals[27]",
+      p29: "$.proposals[28]", p30: "$.proposals[29]", p31: "$.proposals[30]",
+      p32: "$.proposals[31]", p33: "$.proposals[32]", p34: "$.proposals[33]",
+      p35: "$.proposals[34]", p36: "$.proposals[35]", p37: "$.proposals[36]", p38: "$.proposals[37]",
+      p39: "$.proposals[38]", p40: "$.proposals[39]", p41: "$.proposals[40]", p42: "$.proposals[41]",
+      p43: "$.proposals[42]", p44: "$.proposals[43]", p45: "$.proposals[44]", p46: "$.proposals[45]", p47: "$.proposals[46]",
+      p48: "$.proposals[47]", p49: "$.proposals[48]",
+      p50: "$.proposals[49]", p51: "$.proposals[50]", p52: "$.proposals[51]", p53: "$.proposals[52]", p54: "$.proposals[53]", p55: "$.proposals[54]", p56: "$.proposals[55]", p57: "$.proposals[56]", p58: "$.proposals[57]",
+      p59: "$.proposals[58]", p60: "$.proposals[59]", p61: "$.proposals[60]", p62: "$.proposals[61]", p63: "$.proposals[62]", p64: "$.proposals[63]", p65: "$.proposals[64]",
+      p66: "$.proposals[65]", p67: "$.proposals[66]", p68: "$.proposals[67]", p69: "$.proposals[68]", p70: "$.proposals[69]", p71: "$.proposals[70]", p72: "$.proposals[71]",
+      p73: "$.proposals[72]", p74: "$.proposals[73]", p75: "$.proposals[74]", p76: "$.proposals[75]", p77: "$.proposals[76]", p78: "$.proposals[77]", p79: "$.proposals[78]", p80: "$.proposals[79]", p81: "$.proposals[80]", p82: "$.proposals[81]", p83: "$.proposals[82]", p84: "$.proposals[83]", p85: "$.proposals[84]", p86: "$.proposals[85]", p87: "$.proposals[86]", p88: "$.proposals[87]", p89: "$.proposals[88]", p90: "$.proposals[89]", p91: "$.proposals[90]",
+      p92: "$.proposals[91]", p93: "$.proposals[112]", rt1: "$.proposals[113]", rt2: "$.proposals[114]", p94: "$.proposals[133]", p95: "$.proposals[134]", p96: "$.proposals[135]", p97: "$.proposals[136]", p98: "$.proposals[137]", p99: "$.proposals[138]" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p1}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p2}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p3}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p4}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p5}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p6}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p7}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p8}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p9}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p10}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p11}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p12}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p13}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p14}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p15}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p16}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p17}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p18}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p19}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p20}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p21}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p22}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p23}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p24}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p25}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p26}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p27}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p28}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p29}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p30}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p31}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p32}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p33}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p34}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p35}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p36}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p37}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p38}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p39}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p40}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p41}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p42}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p43}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p44}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p45}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p46}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p47}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p48}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p49}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p50}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p51}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p52}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p53}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p54}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p55}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p56}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p57}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p58}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p59}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p60}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p61}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p62}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p63}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p64}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p65}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p66}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p67}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p68}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p69}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p70}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p71}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p72}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p73}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p74}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p75}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p76}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p77}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p78}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p79}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p80}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p81}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p82}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p83}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p84}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p85}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p86}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p87}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p88}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p89}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p90}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p91}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p92}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p93}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${rt1}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${rt2}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p94}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p95}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p96}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p97}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p98}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p99}" }
+  - expect: { param: qb.topup.min, value: 1000 }
+  - expect: { param: qb.topup.max, value: 1000000 }
+  - note: Publications go on without a review (the controlled switch, four eyes).
+    actor: { id: super-admin, permissions: [control.propose] }
+    process: CONTROL_CHANGE_PROPOSE@latest
+    input: { targetEntity: SysParam, values: { paramKey: qb.review.publication.auto, value: "true" },
+      reason: Review switch }
+    save: { auto: $.changeId }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${auto}" }
+  - note: F-S4b, the default reward methods are empty after setup; this scenario publishes with the platform's Kudos.
+    actor: { id: super-admin, permissions: [control.propose] }
+    process: CONTROL_CHANGE_PROPOSE@latest
+    input: { targetEntity: SysParam, values: { paramKey: qb.reward.default-methods, value: PLATFORM },
+      reason: Platform Kudos }
+    save: { defaultMethods: $.changeId }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${defaultMethods}" }
+
+  - note: The people, created by an administrator.
+    process: SEC_USER_CREATE@latest
+    input: { userName: alice, displayName: Alice, email: alice@example.com }
+    save: { a: $.userId }
+  - process: SEC_USER_CREATE@latest
+    input: { userName: u1, displayName: Ume, email: u1@example.com }
+    save: { u1: $.userId }
+  - process: SEC_USER_CREATE@latest
+    input: { userName: u2, displayName: Ken, email: u2@example.com }
+    save: { u2: $.userId }
+  - actor: { id: "${u1}", permissions: [qb.me] }
+    process: QB_PROFILE_SAVE@latest
+    input: { displayName: Ume, countryCode: JP, preferredCurrency: JPY }
+  - actor: { id: "${u2}", permissions: [qb.me] }
+    process: QB_PROFILE_SAVE@latest
+    input: { displayName: Ken, countryCode: JP, preferredCurrency: JPY }
+  - note: The platform's administrator creates the default operator with its lead, its own sponsor (F-S1).
+    actor: { id: installer, permissions: ["*"], mfa: true }
+    process: SEC_USER_CREATE@latest
+    input: { userName: operator-lead, displayName: Operator lead, email: operator-lead@example.com }
+    save: { operatorLead: $.userId }
+  - verifyEmail: "${operatorLead}"
+  - actor: { id: operators-admin, permissions: [qb.admin.operators.write] }
+    process: QB_OPERATOR_SAVE@latest
+    input: { name: QuizBuks, contactName: QuizBuks, contactEmail: support@quizbuks.example,
+      leadUserId: "${operatorLead}", defaultForNew: true }
+
+  - note: Sponsor A is onboarded (Q2); a content administrator approves.
+    actor: { id: "${a}", permissions: [qb.sponsor.me] }
+    process: QB_SPONSOR_APPLY@latest
+    input: { displayName: Alice, company: Capitals Inc, acceptTerms: true }
+    save: { onboarding: $.approvalRequestId }
+  - actor: { id: content-admin, permissions: [qb.review.sponsor, approval.decide] }
+    process: APPROVAL_DECIDE@latest
+    input: { requestId: "${onboarding}", decision: APPROVE }
+  - deliverEvents: true
+
+  - note: A's quiz and publication, on at once; the development credit is enough for one top reward.
+    advanceClock: PT1H
+  - actor: { id: "${a}", permissions: [qb.content.write] }
+    process: QB_QUIZ_SAVE@latest
+    input: { title: World capitals, timeLimitSec: 300, shuffleQuestions: false }
+    save: { quiz: $.quizId }
+  - actor: { id: "${a}", permissions: [qb.content.write] }
+    process: QB_QUESTION_SAVE@latest
+    input: { quizId: "${quiz}", stem: Capital of France?, points: 2,
+      options: [{ text: Paris, correct: true }, { text: Lyon }] }
+  - actor: { id: "${a}", permissions: [qb.content.write] }
+    process: QB_QUESTION_SAVE@latest
+    input: { quizId: "${quiz}", stem: Capital of Japan?, points: 3,
+      options: [{ text: Tokyo, correct: true }, { text: Osaka }] }
+  - actor: { id: "${a}", permissions: [qb.content.write] }
+    process: QB_QUIZ_PUBLISH_VERSION@latest
+    input: { quizId: "${quiz}" }
+    save: { version: $.versionId }
+  - actor: { id: "${a}", permissions: [qb.publication.write] }
+    process: QB_PUBLICATION_SAVE@latest
+    input:
+      versionId: "${version}"
+      name: Capitals week
+      regions: [JP, ASIA]
+      startAt: 2026-10-01T01:00:00Z
+      endAt: 2026-10-08T00:00:00Z
+      passScore: 3
+      budgetCap: 20000
+      maxWinners: 100
+      tiers:
+        - { fromScore: 0, toScore: 2, reward: 0 }
+        - { fromScore: 3, toScore: 4, reward: 10 }
+        - { fromScore: 5, toScore: 5, reward: 100 }
+    save: { pub: $.publicationId }
+  - actor: { id: "${a}", permissions: [qb.publication.write] }
+    process: QB_PUBLICATION_SUBMIT@latest
+    input: { publicationId: "${pub}" }
+    expectOutput: { status: LIVE }
+  - process: QB_WALLET_DEV_CREDIT@latest
+    input: { sponsorId: "${a}", amount: 100 }
+    expectOutput: { balance: 100 }
+
+  - note: U1 and U2 start; U1's full marks are paid, U2's wait for a top-up.
+    advanceClock: PT5M
+  - actor: { id: "${u1}", permissions: [qb.play, qb.me] }
+    process: QB_ATTEMPT_START@latest
+    input: { publicationId: "${pub}" }
+    save: { t1: $.attemptId }
+  - actor: { id: "${u2}", permissions: [qb.play, qb.me] }
+    process: QB_ATTEMPT_START@latest
+    input: { publicationId: "${pub}" }
+    save: { t2: $.attemptId }
+  - actor: { id: "${u1}", permissions: [qb.play, qb.me] }
+    process: QB_ATTEMPT_SUBMIT@latest
+    input: { attemptId: "${t1}", publicationId: "${pub}", answers: [{ questionNo: 1, selected: [1] }, { questionNo: 2, selected: [2] }] }
+    expectOutput: { reward: 100, rewardStatus: PAID }
+  - actor: { id: "${u2}", permissions: [qb.play, qb.me] }
+    process: QB_ATTEMPT_SUBMIT@latest
+    input: { attemptId: "${t2}", publicationId: "${pub}", answers: [{ questionNo: 1, selected: [2] }, { questionNo: 2, selected: [2] }] }
+    expectOutput: { reward: 100, rewardStatus: PENDING }
+  - expect: { entity: QbPublication, id: "${pub}", fields: { status: FUNDS_SHORT } }
+
+  - note: A tops up 5,000 Kudos; the job creating the checkout answers (here without Stripe), and the top-up opens.
+    advanceClock: PT5M
+  - actor: { id: "${a}", permissions: [qb.topup, qb.sponsor.finance.read] }
+    process: QB_TOPUP_START@latest
+    input: { amount: 5000 }
+    expectOutput: { status: OPENING }
+    save: { topup: $.topUpId }
+  - completeExternalJob:
+      jobType: qb.stripe.checkout-create
+      reference: "${topup}"
+      result: { id: cs_test_scenario1, status: open, paymentStatus: unpaid, mode: payment, currency: jpy,
+        amountTotal: 5000, amountSubtotal: 5000, clientReferenceId: "${topup}", metadataTopUpId: "${topup}",
+        metadataSponsorId: "${a}", livemode: false, url: "https://checkout.stripe.com/c/pay/cs_test_scenario1",
+        expiresAt: 1790823600 }
+  - deliverEvents: true
+  - expect: { entity: QbTopUp, id: "${topup}", fields: { status: OPEN, checkoutSessionId: cs_test_scenario1 } }
+  - expect:
+      query: qb.admin.topups
+      rows: 1
+      values: [{ amount: 5000, status: OPEN, company: Capitals Inc }]
+
+  - advanceClock: PT2M
+  - note: Stripe's signed completion credits the top-up at the record's amount; U2 is paid and the publication is on.
+    inbound:
+      provider: stripe
+      body:
+        id: evt_scenario_paid
+        object: event
+        type: checkout.session.completed
+        livemode: false
+        data:
+          object: { id: cs_test_scenario1, object: checkout.session, status: complete, payment_status: paid,
+            mode: payment, currency: jpy, amount_total: 5000, amount_subtotal: 5000,
+            client_reference_id: "${topup}", metadata: { topUpId: "${topup}", sponsorId: "${a}" },
+            payment_intent: pi_scenario1, livemode: false }
+  - deliverEvents: true
+  - expect: { entity: QbTopUp, id: "${topup}", fields: { status: PAID, paymentIntentId: pi_scenario1 } }
+  - expect: { entity: QbAttempt, id: "${t2}", fields: { rewardStatus: PAID } }
+  - expect: { entity: QbPublication, id: "${pub}", fields: { status: LIVE } }
+  - note: The same event again is answered and kept once.
+    inbound:
+      provider: stripe
+      outcome: DUPLICATE
+      body:
+        id: evt_scenario_paid
+        object: event
+        type: checkout.session.completed
+        livemode: false
+        data:
+          object: { id: cs_test_scenario1, object: checkout.session, status: complete, payment_status: paid,
+            mode: payment, currency: jpy, amount_total: 5000, amount_subtotal: 5000,
+            client_reference_id: "${topup}", metadata: { topUpId: "${topup}", sponsorId: "${a}" },
+            payment_intent: pi_scenario1, livemode: false }
+  - deliverEvents: true
+  - note: Stripe's fee of the payment (F-04).
+    completeExternalJob:
+      jobType: qb.stripe.payment-fee
+      reference: "${topup}"
+      result: { chargeId: ch_scenario1, balanceTransactionId: txn_scenario1, amount: 5000, fee: 180, net: 4820,
+        currency: jpy }
+  - deliverEvents: true
+  - expect: { entity: QbTopUp, id: "${topup}", fields: { stripeFee: 180, netAmount: 4820, chargeId: ch_scenario1 } }
+
+  - note: A second top-up is never paid; Stripe reports its checkout expired.
+    advanceClock: PT5M
+  - actor: { id: "${a}", permissions: [qb.topup] }
+    process: QB_TOPUP_START@latest
+    input: { amount: 2000 }
+    save: { unpaid: $.topUpId }
+  - completeExternalJob:
+      jobType: qb.stripe.checkout-create
+      reference: "${unpaid}"
+      result: { id: cs_test_scenario2, status: open, paymentStatus: unpaid, mode: payment, currency: jpy,
+        amountTotal: 2000, amountSubtotal: 2000, clientReferenceId: "${unpaid}", metadataTopUpId: "${unpaid}",
+        metadataSponsorId: "${a}", livemode: false, url: "https://checkout.stripe.com/c/pay/cs_test_scenario2",
+        expiresAt: 1790823600 }
+  - deliverEvents: true
+  - advanceClock: PT1H
+  - inbound:
+      provider: stripe
+      body:
+        id: evt_scenario_expired
+        object: event
+        type: checkout.session.expired
+        livemode: false
+        data:
+          object: { id: cs_test_scenario2, object: checkout.session, status: expired, payment_status: unpaid,
+            mode: payment, currency: jpy, amount_total: 2000, amount_subtotal: 2000,
+            client_reference_id: "${unpaid}", metadata: { topUpId: "${unpaid}", sponsorId: "${a}" },
+            livemode: false }
+  - deliverEvents: true
+  - expect: { entity: QbTopUp, id: "${unpaid}", fields: { status: EXPIRED } }
+
+  - note: The daily reconciliation finds the books in order.
+    runJob: { job: qb.reconcile, at: 2026-10-01T18:37:00Z }
+  - expect:
+      query: qb.admin.recon-runs
+      rows: 1
+      values: [{ status: OK, itemCount: 0 }]
+  - note: >-
+      The wallets as the administrators read them (an expectation runs as the scenario's actor; the sponsor's and the
+      takers' own templates, scoped to the caller, are covered by TopUpIT).
+    expect:
+      query: qb.admin.wallets
+      params: { kind: SPONSOR }
+      rows: 1
+      values: [{ company: Capitals Inc, balance: 4900, pendingCount: 0, pendingAmount: 0 }]
+  - expect:
+      query: qb.admin.topups
+      rows: 2
+  - note: >-
+      October's reports (F-08, Q9c), from the ledger alone: the top-up, Stripe's fee and the two rewards by kind (the
+      development credit is of no known kind), every kind on its row; the balances with their checks.
+    expect:
+      query: qb.admin.monthly
+      params: { from: "2026-10-01T00:00:00Z", to: "2026-11-01T00:00:00Z" }
+      rows: 50
+      values:
+        - { category: TOPUP, transactionCount: 1, amount: 5000, stripeBalance: 5000, sponsorWallets: -5000 }
+        - { category: BANK_TOPUP, transactionCount: 0, amount: 0 }
+        - { category: MANUAL_TOPUP, transactionCount: 0, amount: 0 }
+        - { category: GRANT, transactionCount: 0, amount: 0, promotion: 0 }
+        - { category: REFUND, transactionCount: 0, amount: 0 }
+        - { category: DISPUTE, transactionCount: 0, amount: 0 }
+        - { category: STRIPE_FEE, transactionCount: 1, amount: 180, stripeBalance: -180, paymentFees: 180 }
+        - { category: REWARD, transactionCount: 2, amount: 200, sponsorWallets: 200, takerWallets: -200, revenue: 0 }
+        - { category: TRANSFER_SENT, transactionCount: 0 }
+        - { category: TRANSFER_SETTLED, transactionCount: 0 }
+        - { category: WITHDRAWAL_PAID, transactionCount: 0 }
+        - { category: TRANSFER_FAILED, transactionCount: 0 }
+        - { category: TRANSFER_REVERSED, transactionCount: 0 }
+        - { category: PAYOUT, transactionCount: 0 }
+        - { category: PAYOUT_FAILED, transactionCount: 0 }
+        - { category: OPERATOR_SHARE, transactionCount: 0 }
+        - { category: OPERATOR_PAID, transactionCount: 0 }
+        - { category: REFERRAL_REWARD, transactionCount: 0 }
+        - { category: CASH_TOPUP, transactionCount: 0 }
+        - { category: CASH_BANK_TOPUP, transactionCount: 0 }
+        - { category: CASH_REFUND, transactionCount: 0 }
+        - { category: CASH_DISPUTE, transactionCount: 0 }
+        - { category: KUDOS_BOUGHT, transactionCount: 0 }
+        - { category: KUDOS_SOLD, transactionCount: 0 }
+        - { category: FEE_CHARGED, transactionCount: 0 }
+        - { category: FEE_PAID, transactionCount: 0 }
+        - { category: FEE_VOIDED, transactionCount: 0 }
+        - { category: ENTRY_FEE, transactionCount: 0 }
+        - { category: ENTRY_FEE_SETTLED, transactionCount: 0 }
+        - { category: FEE_CREDIT_GRANTED, transactionCount: 0 }
+        - { category: FEE_CREDIT_VOIDED, transactionCount: 0 }
+        - { category: OPERATOR_TRANSFER_TO_DIRECT, transactionCount: 0 }
+        - { category: PREPAYMENT_FROZEN, transactionCount: 0 }
+        - { category: PREPAYMENT_USED, transactionCount: 0 }
+        - { category: PREPAYMENT_RELEASED, transactionCount: 0 }
+        - { category: DISTRIBUTION_CHARGED, transactionCount: 0 }
+        - { category: DISTRIBUTION_DEPOSIT, transactionCount: 0 }
+        - { category: DISTRIBUTION_RELEASED, transactionCount: 0 }
+        - { category: FEE_CREDIT_NOTE, transactionCount: 0 }
+        - { category: FEE_CREDIT_RECOVERED, transactionCount: 0 }
+        - { category: EXPOSURE_CHARGED, transactionCount: 0 }
+        - { category: EXPOSURE_DEPOSIT, transactionCount: 0 }
+        - { category: EXPOSURE_RELEASED, transactionCount: 0 }
+        - { category: AI_CHARGED, transactionCount: 0 }
+        - { category: AI_CREDIT_BOUGHT, transactionCount: 0 }
+        - { category: AI_CREDIT_USED, transactionCount: 0 }
+        - { category: AI_CREDIT_RETURNED, transactionCount: 0 }
+        - { category: AI_CREDIT_VOIDED, transactionCount: 0 }
+        - { category: AUDIENCE_CHARGED, transactionCount: 0 }
+        - { category: OTHER, transactionCount: 1, amount: 100, stripeBalance: 100, sponsorWallets: -100 }
+  - expect:
+      query: qb.admin.balances
+      params: { from: "2026-10-01T00:00:00Z", to: "2026-11-01T00:00:00Z" }
+      rows: 22
+      values:
+        - { rowKind: ACCOUNT, code: "1110", opening: 0, debit: 5100, credit: 180, closing: 4920 }
+        - { rowKind: ACCOUNT, code: "1120", opening: 0, debit: 0, credit: 0, closing: 0 }
+        - { rowKind: ACCOUNT, code: "1130", closing: 0 }
+        - { rowKind: ACCOUNT, code: "2110", opening: 0, debit: 200, credit: 5100, closing: -4900 }
+        - { rowKind: ACCOUNT, code: "2120", opening: 0, debit: 0, credit: 200, closing: -200 }
+        - { rowKind: ACCOUNT, code: "2130", closing: 0 }
+        - { rowKind: ACCOUNT, code: "2140", closing: 0 }
+        - { rowKind: ACCOUNT, code: "2150", closing: 0 }
+        - { rowKind: ACCOUNT, code: "2160", closing: 0 }
+        - { rowKind: ACCOUNT, code: "2170", closing: 0 }
+        - { rowKind: ACCOUNT, code: "2180", closing: 0 }
+        - { rowKind: ACCOUNT, code: "2190", closing: 0 }
+        - { rowKind: ACCOUNT, code: "4110", closing: 0 }
+        - { rowKind: ACCOUNT, code: "4120", closing: 0 }
+        - { rowKind: ACCOUNT, code: "5110", debit: 180, closing: 180 }
+        - { rowKind: ACCOUNT, code: "5120", debit: 0, closing: 0 }
+        - { rowKind: ACCOUNT, code: "5130", closing: 0 }
+        - { rowKind: ACCOUNT, code: "5140", closing: 0 }
+        - { rowKind: CHECK, code: SPONSOR_WALLETS, closing: -4900, partyTotal: -4900, matches: true }
+        - { rowKind: CHECK, code: TAKER_WALLETS, closing: -200, partyTotal: -200, matches: true }
+        - { rowKind: CHECK, code: NO_OVERDRAWN_WALLET, closing: 0, matches: true }
+        - { rowKind: CHECK, code: BALANCED, debit: 5480, credit: 5480, closing: 0, matches: true }
+  - note: >-
+      The sponsor's transactions and their totals (Q9b) are scoped to the caller, and an expectation runs as the
+      scenario's actor: the installer, with neither publications nor top-ups, sees none of A's rewards and top-ups
+      (SponsorTransactionsIT reads A's own).
+    expect:
+      query: qb.sponsor.transactions
+      rows: 0
+  - expect:
+      query: qb.sponsor.transaction-summary
+      rows: 1
+      values: [{ totalCount: 0, rewardCompletedAmount: 0, rewardProcessingAmount: 0, topUpCompletedAmount: 0,
+        topUpRefundedAmount: 0, topUpFailedCount: 0 }]
+
+  - note: >-
+      October's journal voucher (Q9d): finance maps the accounts with four eyes, the month ends (in Japan), the
+      reconciliation after it is clean, and October is exported as one summary voucher - 2110 a line per sponsor -
+      kept as CSV; the accounting system's voucher number is recorded.
+    actor: { id: super-admin, permissions: [control.propose] }
+    process: CONTROL_CHANGE_PROPOSE@latest
+    input: { targetEntity: SysParam, values: { paramKey: qb.journal.account.1110, value: "A1110" },
+      reason: Account mapping }
+    save: { map1110: $.changeId }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${map1110}" }
+  - actor: { id: super-admin, permissions: [control.propose] }
+    process: CONTROL_CHANGE_PROPOSE@latest
+    input: { targetEntity: SysParam, values: { paramKey: qb.journal.account.1120, value: "A1120" },
+      reason: Account mapping }
+    save: { map1120: $.changeId }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${map1120}" }
+  - actor: { id: super-admin, permissions: [control.propose] }
+    process: CONTROL_CHANGE_PROPOSE@latest
+    input: { targetEntity: SysParam, values: { paramKey: qb.journal.account.2110, value: "A2110" },
+      reason: Account mapping }
+    save: { map2110: $.changeId }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${map2110}" }
+  - actor: { id: super-admin, permissions: [control.propose] }
+    process: CONTROL_CHANGE_PROPOSE@latest
+    input: { targetEntity: SysParam, values: { paramKey: qb.journal.account.2120, value: "A2120" },
+      reason: Account mapping }
+    save: { map2120: $.changeId }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${map2120}" }
+  - actor: { id: super-admin, permissions: [control.propose] }
+    process: CONTROL_CHANGE_PROPOSE@latest
+    input: { targetEntity: SysParam, values: { paramKey: qb.journal.account.2130, value: "A2130" },
+      reason: Account mapping }
+    save: { map2130: $.changeId }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${map2130}" }
+  - actor: { id: super-admin, permissions: [control.propose] }
+    process: CONTROL_CHANGE_PROPOSE@latest
+    input: { targetEntity: SysParam, values: { paramKey: qb.journal.account.4110, value: "A4110" },
+      reason: Account mapping }
+    save: { map4110: $.changeId }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${map4110}" }
+  - actor: { id: super-admin, permissions: [control.propose] }
+    process: CONTROL_CHANGE_PROPOSE@latest
+    input: { targetEntity: SysParam, values: { paramKey: qb.journal.account.5110, value: "A5110" },
+      reason: Account mapping }
+    save: { map5110: $.changeId }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${map5110}" }
+  - setClock: 2026-11-01T00:00:00Z
+  - runJob: { job: qb.reconcile, at: 2026-10-31T18:37:00Z }
+  - actor: { id: finance, permissions: [qb.journal.export, qb.admin.finance.read], mfa: true }
+    process: QB_JOURNAL_EXPORT@latest
+    input: { month: 2026-10 }
+    expectOutput: { voucherNo: QBJ-2026-00001, periodFrom: 2026-10-01, periodTo: 2026-10-31, lineCount: 6,
+      transactionCount: 5, debitTotal: 5480, creditTotal: 5480 }
+    save: { export: $.exportId }
+  - actor: { id: finance, permissions: [qb.journal.confirm] }
+    process: QB_JOURNAL_EXPORT_CONFIRM@latest
+    input: { exportId: "${export}", externalVoucherNo: MF-2026-10 }
+  - expect:
+      query: qb.admin.journal-exports
+      rows: 1
+      values: [{ voucherNo: QBJ-2026-00001, lineCount: 6, debitTotal: 5480, externalVoucherNo: MF-2026-10 }]
+snapshot:
+  entities: [QbTopUp, QbWallet, QbAttempt, QbReconRun, QbReconItem, LedgerTransaction, LedgerEntry, QbJournalExport,
+    QbJournalExportPart, QbJournalExportConfirmation]
+  asOf: end

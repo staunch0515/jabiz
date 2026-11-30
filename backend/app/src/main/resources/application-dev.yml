@@ -1,0 +1,33 @@
+# Development only: lets requests name their actor through X-Jabiz-* headers (01 section 5).
+jabiz:
+  dev:
+    actor-headers: true
+  # Uploaded files of local development go under the build directory unless JABIZ_FILES_LOCAL_ROOT says otherwise.
+  files:
+    local:
+      root: ${JABIZ_FILES_LOCAL_ROOT:build/jabiz-files}
+  # The demo AI service of development is a local stub: java tools/demo/ai-stub/AiStub.java (port 8091). Its key, any
+  # value, comes from JABIZ_DEMO_AI_KEY; without it the startup warns and the moderation of product names fails.
+  external-services:
+    demo-ai:
+      base-url: http://localhost:8091/v1
+      allowed-hosts: localhost
+    demo-ai-images:
+      base-url: http://localhost:8091/v1
+      allowed-hosts: localhost
+  # The payment provider of the orders sample (decision D37; CommercePayments), for local development only:
+  # tools/demo/inbound-demo.sh signs with the same secret. Never configured in application.yml.
+  inbound-webhooks:
+    providers:
+      demo-pay:
+        scheme: stripe
+        secrets: ["${JABIZ_DEMO_PAY_WEBHOOK_SECRET:whsec_development_only_demo_pay_secret_0000}"]
+        event-types: [payment_intent.succeeded]
+      # A sender that signs the body only, as a shop platform does (decision D57): the event's id and topic, the shop
+      # and the time come in headers nobody signed. tools/demo/inbound-demo.sh shop signs with the same secret.
+      demo-shop:
+        scheme: body-hmac-sha256
+        secrets: ["${JABIZ_DEMO_SHOP_WEBHOOK_SECRET:development_only_demo_shop_secret_000000}"]
+        event-types: [orders/paid, app/uninstalled]
+        reject-status: 401
+        metadata-headers: [X-Shopify-Shop-Domain]

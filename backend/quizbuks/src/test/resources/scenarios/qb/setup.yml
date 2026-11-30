@@ -1,0 +1,446 @@
+# Setting up QuizBuks (docs/quizbuks/plans/Q1-skeleton.md): QB_SETUP creates the five roles with their permissions,
+# the seven ledger accounts, every ISO 3166-1 country and the business parameters with their first values. The
+# controlled parameters (platform decision D40) and the review rules of publications (Q4) and sponsor onboarding (Q2)
+# are proposed by setup and published by a second administrator. The drafts of the legal texts (Q7b) are created as
+# marked test placeholders and nothing is published. A second run a day later adds nothing; a parameter changed in between (with
+# four eyes) keeps its value.
+name: Setting up QuizBuks
+clock: 2026-10-01T00:00:00Z
+actor: { id: installer, permissions: ["*"] }
+steps:
+  - process: QB_SETUP@latest
+    input: {}
+    expectOutput:
+      rolesCreated: [QB_TAKER, QB_SPONSOR, QBS_SHOP, QB_ADMIN_CONTENT, QB_ADMIN_FINANCE, QB_ADMIN_SUPER, QB_OPERATOR]
+      accountsOpened: ["1110", "1120", "2110", "2120", "2130", "4110", "5110", "5120", "2140", "5130", "2160", "1130", "4120", "2150", "2170", "2190", "5140", "2180"]
+      countriesAdded: 249
+      paramsCreated: [qb.app.min-version, qb.stats.min-group, qb.support.email,
+        qb.broadcast.sponsor.max-per-publication, qb.broadcast.sponsor.min-interval-hours, qb.broadcast.expires-days,
+        qb.payout.reminder-days, qb.broadcast.stats.min-audience, qb.reward.cash.confirm-days,
+        qb.reward.cash.pay-days, qb.reward.redeem-days, qb.reward.digital.send-days, qb.referral.per-referrer-daily,
+        qb.referral.per-referrer-total, qb.conversation.daily-cap, qb.conversation.close-days,
+        qb.ai.candidates.expire-days,
+        qb.ai.price.input-per-mtok-usd, qb.ai.price.output-per-mtok-usd,
+        qb.fee.due-days, qb.assets.max-count, qb.assets.max-tags, qb.assets.tag-length,
+        qb.usage.retention-days, qb.products.max, qb.region.unknown-ip-country, qb.feed.shorts.positions, qb.feed.shorts.per-shelf,
+        qb.tree.max-nodes, qb.tree.max-conditions-per-node, qb.tree.max-depth, qb.tree.sponsor.max-trees,
+        qb.tree.review.remind-after,
+        qb.topic.max-per-quiz, qb.topic.custom-max-length, qb.content.max-questions,
+        qb.play.max-questions-per-attempt, qb.content.import.batch-size, qb.block.max-per-user, qb.block.count-min-group,
+        qb.exposure.seconds, qb.exposure.daily-cap-per-user, qb.exposure.push.every, qb.exposure.report.batch,
+        qb.exposure.report.interval-sec, qb.exposure.report.max-per-call, qb.exposure.reconcile.min-tolerance,
+        qb.exposure.reconcile.tolerance-percent, qb.exposure.reconcile.end-grace-sec, qb.video-use.remind-days,
+        qb.video-use.max-period-days, qb.package.confirm-bytes, qb.package.import-retention-days,
+        qb.help.model, qb.help.history-turns,
+        qb.help.retention-days, qb.help.manual-max-bytes, qb.help.poll-seconds, qb.help.poll-max-minutes,
+        qb.help.escalation-remind-days, qb.help.auto-close-days, qb.help.question-max-length,
+        qb.help.answer-max-length, qb.help.max-links, qb.help.global-monthly-usd-alert,
+        qb.fee-credit.expiry-notice-days, qb.sponsor.bottom-bar,
+        qb.ai.site-profile.daily, qb.ai.site-profile.max-pages, qb.ai.site-profile.questions,
+        qb.ai.site-profile.options, qb.ai.site-profile.materials-max, qb.ai.site-profile.handle-alternatives,
+        qb.exposure.low-ratio, qb.fee.auto-pay.max-invoices, qb.erasure.close.alert-days, qb.erasure.close.register-days,
+        qb.sponsor-verification.link-hours, qb.content.import.batch-bytes,
+        qb.ai.fee.absorbed-alert-yen]
+      paramsProposed: [qb.creator-fee-rate, qb.transfer.threshold, qb.transfer.review-above, qb.transfer.enabled,
+        qb.review.sponsor.auto, qb.review.publication.auto, qb.topup.min, qb.topup.max, qb.transfer.fee,
+        qb.transfer.hold-days, qb.topup.new-sponsor.days, qb.topup.new-sponsor.max-total,
+        qb.reward.default-methods, qb.reward.max-per-attempt,
+        qb.journal.account.1110, qb.journal.account.1120, qb.journal.account.2110, qb.journal.account.2120,
+        qb.journal.account.2130, qb.journal.account.4110, qb.journal.account.5110,
+        qb.journal.account.5120, qb.journal.account.2140, qb.journal.account.5130, qb.journal.account.2160, qb.journal.account.1130, qb.journal.account.4120,
+        qb.journal.account.2150, qb.journal.account.2170, qb.journal.account.2190, qb.journal.account.5140, qb.journal.account.2180, qb.issuer.name, qb.issuer.address,
+        qb.issuer.registration-no, qb.legal.max-announce-days, qb.ai.enabled, qb.ai.model, qb.ai.effort,
+        qb.ai.sponsor.daily-jobs, qb.ai.sponsor.monthly-tokens, qb.ai.global.monthly-tokens, qb.prospect.enabled,
+        qb.prospect.model, qb.prospect.effort, qb.prospect.operator-monthly-cap-usd, qb.prospect.usd-jpy,
+        qb.operator.plan.1.fee, qb.operator.plan.1.share, qb.operator.plan.2.fee, qb.operator.plan.2.share,
+        qb.operator.plan.3.fee, qb.operator.plan.3.share, qb.operator.plan.4.fee, qb.operator.plan.4.share,
+        qb.operator.plan.5.fee, qb.operator.plan.5.share, qb.operator.withdrawal.min,
+        qb.operator.withdrawal.cooldown-hours, qb.topup.bank.min,
+        qb.topup.bank.max, qb.bank.receiving.bank, qb.bank.receiving.branch, qb.bank.receiving.account-type,
+        qb.bank.receiving.account-number, qb.bank.receiving.account-holder, qb.withdrawal.bank.enabled,
+        qb.withdrawal.bank.fee, qb.withdrawal.bank.cooldown-hours, qb.audience.billing.enabled,
+        qb.audience.fee.refund-unused-days,
+        qb.topup.targets, qb.topup.default-target, qb.kudos.buy.enabled, qb.kudos.sell.enabled, qb.transfer.fee-rate, qb.fee.monthly, qb.fee.tax-rate,
+        qb.fee.default-billing-mode, qb.fee.overdue.block-submit,
+        qb.play.entry-fee.enabled, qb.usage.storage.free-bytes, qb.video.mainland-accessible-sites, qb.help.enabled,
+        qb.help.global-monthly-tokens, qb.help.cache-read-weight,
+        qb.fee-credit.grant.enabled, qb.fee-credit.grant.basic, qb.fee-credit.grant.certified, qb.fee-credit.valid-days,
+        qb.ai.site-profile.enabled, qb.ai.site-profile.monthly,
+        qb.distribution.billing.enabled, qb.distribution.rate.min, qb.distribution.rate.max, qb.distribution.unit-floor.min,
+        qb.distribution.unit-floor.max, qb.distribution.unit-ceiling.max, qb.distribution.minimum-deposit.max,
+        qb.distribution.final.end-grace-sec, qb.distribution.unsettled-after-hours, qb.distribution.final-missing-after-hours,
+        qb.exposure.billing.enabled, qb.exposure.unit.min, qb.exposure.unit.max, qb.exposure.min-purchase,
+        qb.exposure.final.end-grace-sec, qb.exposure.unsettled-after-hours, qb.exposure.final-missing-after-hours,
+        qb.exposure.top-up.max, qb.erasure.close.enabled, qb.reward.kudos.enabled, qb.prepayment.release.overdue-days,
+        qb.audience.refund.missing-after-hours, qb.help.user-daily,
+        qb.operator.share.kinds, qb.operator.share.ai-cost-in-base, qb.operator.credit-recovery.rate,
+        qb.operator.gift.treatment.onboarding, qb.operator.gift.treatment.certified-top-up,
+        qb.operator.gift.treatment.manual, qb.operator.gift.treatment.light, qb.operator.gift.recover-outside-base,
+        qb.operator.settlement.readiness-max-days, qb.operator.settlement.waiting-after-hours,
+        qb.ai.fee.enabled, qb.ai.fee.markup, qb.ai.fee.usd-jpy, qb.fee.auto-pay.enabled, qb.fee.auto-pay.missed-after-hours,
+        qb.ai.fee.unbilled-after-hours, qb.ai.credit.expired-held-after-hours, qb.avatar.photo.enabled]
+      rulesProposed: [qb.publication.review, qb.sponsor.review, qb.transfer.review, qb.topup-bank.review,
+        qb.topup-manual.review, qb.operator-settlement.review, qb.sponsor-page.review, qb.operator-plan.review, qb.operator-withdrawal.review, qb.fee-request.review,
+        qb.tree.review, qb.tree.copy.review, qb.tree.platform.review, qb.tree.lit-revoke.review, qb.shared-video.review,
+        qb.sponsor-verification.review,
+        qb.sod.control-changes, qb.sod.security-administration, qb.sod.mail-texts]
+      legalDraftsCreated: [TERMS_APP, TERMS_SPONSOR, PRIVACY, COMMERCE_NOTICE, AI_NOTICE, CONTEST_RULES]
+      helpManualsCreated: [app, sponsor]
+    save: { p1: "$.proposals[0]", p2: "$.proposals[1]", p3: "$.proposals[2]", p4: "$.proposals[3]",
+      p5: "$.proposals[4]", p6: "$.proposals[5]", p7: "$.proposals[6]", p8: "$.proposals[7]", p9: "$.proposals[8]",
+      p10: "$.proposals[9]", p11: "$.proposals[10]", p12: "$.proposals[11]", p13: "$.proposals[12]",
+      p14: "$.proposals[13]", p15: "$.proposals[14]", p16: "$.proposals[15]", p17: "$.proposals[16]",
+      p18: "$.proposals[17]", p19: "$.proposals[18]", p20: "$.proposals[19]", p21: "$.proposals[20]",
+      p22: "$.proposals[21]", p23: "$.proposals[22]", p24: "$.proposals[23]",
+      p25: "$.proposals[24]", p26: "$.proposals[25]", p27: "$.proposals[26]", p28: "$.proposals[27]",
+      p29: "$.proposals[28]", p30: "$.proposals[29]", p31: "$.proposals[30]",
+      p32: "$.proposals[31]", p33: "$.proposals[32]", p34: "$.proposals[33]",
+      p35: "$.proposals[34]", p36: "$.proposals[35]", p37: "$.proposals[36]", p38: "$.proposals[37]",
+      p39: "$.proposals[38]", p40: "$.proposals[39]", p41: "$.proposals[40]", p42: "$.proposals[41]",
+      p43: "$.proposals[42]", p44: "$.proposals[43]", p45: "$.proposals[44]", p46: "$.proposals[45]", p47: "$.proposals[46]",
+      p48: "$.proposals[47]", p49: "$.proposals[48]", p50: "$.proposals[49]", p51: "$.proposals[50]",
+      p52: "$.proposals[51]", p53: "$.proposals[52]", p54: "$.proposals[53]", p55: "$.proposals[54]",
+      p56: "$.proposals[55]", p57: "$.proposals[56]", p58: "$.proposals[57]",
+      p59: "$.proposals[58]", p60: "$.proposals[59]", p61: "$.proposals[60]", p62: "$.proposals[61]", p63: "$.proposals[62]", p64: "$.proposals[63]", p65: "$.proposals[64]",
+      p66: "$.proposals[65]", p67: "$.proposals[66]", p68: "$.proposals[67]", p69: "$.proposals[68]", p70: "$.proposals[69]", p71: "$.proposals[70]", p72: "$.proposals[71]",
+      p73: "$.proposals[72]", p74: "$.proposals[73]", p75: "$.proposals[74]", p76: "$.proposals[75]", p77: "$.proposals[76]", p78: "$.proposals[77]", p79: "$.proposals[78]", p80: "$.proposals[79]", p81: "$.proposals[80]", p82: "$.proposals[81]", p83: "$.proposals[82]", p84: "$.proposals[83]", p85: "$.proposals[84]", p86: "$.proposals[85]", p87: "$.proposals[86]", p88: "$.proposals[87]", p89: "$.proposals[88]", p90: "$.proposals[89]",
+      p91: "$.proposals[90]", p92: "$.proposals[91]", p93: "$.proposals[112]", rt1: "$.proposals[113]", rt2: "$.proposals[114]", p94: "$.proposals[133]", p95: "$.proposals[134]", p96: "$.proposals[135]", p97: "$.proposals[136]" }
+  - note: A second administrator publishes the parameters (the journal mapping and issuer empty) and the review rules.
+    process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p1}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p2}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p3}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p4}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p5}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p6}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p7}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p8}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p9}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p10}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p11}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p12}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p13}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p14}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p15}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p16}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p17}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p18}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p19}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p20}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p21}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p22}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p23}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p24}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p25}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p26}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p27}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p28}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p29}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p30}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p31}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p32}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p33}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p34}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p35}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p36}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p37}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p38}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p39}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p40}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p41}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p42}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p43}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p44}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p45}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p46}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p47}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p48}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p49}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p50}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p51}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p52}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p53}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p54}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p55}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p56}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p57}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p58}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p59}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p60}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p61}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p62}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p63}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p64}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p65}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p66}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p67}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p68}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p69}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p70}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p71}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p72}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p73}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p74}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p75}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p76}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p77}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p78}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p79}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p80}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p81}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p82}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p83}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p84}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p85}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p86}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p87}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p88}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p89}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p90}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p91}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p92}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p93}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${rt1}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${rt2}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p94}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p95}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p96}" }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${p97}" }
+  - expect: { param: qb.creator-fee-rate, value: 0 }
+  - expect: { param: qb.transfer.threshold, value: 1000 }
+  - expect: { param: qb.transfer.enabled, value: false }
+
+  - note: Nobody changes the threshold alone.
+    advanceClock: PT1H
+  - expectError:
+      process: PARAM_SET@latest
+      input: { key: qb.transfer.threshold, value: "3000" }
+      status: 422
+      ruleCode: PARAM_CONTROLLED
+  - note: The super administrator proposes a higher threshold, the second administrator publishes it.
+    process: CONTROL_CHANGE_PROPOSE@latest
+    input:
+      targetEntity: SysParam
+      values: { paramKey: qb.transfer.threshold, value: "3000" }
+      reason: Fewer, larger transfers
+    save: { raise: $.changeId }
+  - process: CONTROL_CHANGE_PUBLISH@latest
+    actor: { id: publisher, permissions: [control.publish] }
+    input: { changeId: "${raise}" }
+
+  - note: Run again the next day, setup adds nothing and leaves the changed threshold alone.
+    advanceClock: P1D
+  - process: QB_SETUP@latest
+    input: {}
+    expectOutput:
+      rolesCreated: []
+      permissionsAdded: 0
+      accountsOpened: []
+      countriesAdded: 0
+      paramsCreated: []
+      paramsProposed: []
+      rulesProposed: []
+      legalDraftsCreated: []
+      helpManualsCreated: []
+  - expect: { param: qb.transfer.threshold, value: 3000 }
+snapshot:
+  entities: [SecRole, SecRolePermission, LedgerAccount, SysParam, SysControlChange, SysApprovalRule, QbCountry,
+    QbLegalDoc]
+  asOf: end

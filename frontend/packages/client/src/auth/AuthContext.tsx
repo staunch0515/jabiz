@@ -1,0 +1,277 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { api, endSession, refreshSession as refreshTokens, unwrap, type RefreshOptions } from '../api/client'
+import { session } from '../api/session'
+import { loadSessionSettings, type EmailLinkSignUp } from './account'
+import { passkeySecondStep, passkeySignIn, type PasskeySignInOptions } from './passkey'
+
+/**
+ * How far a sign-in got (docs/design/10-security.md section 9): signed in, or a second factor (or its enrolment)
+ * comes next under the challenge.
+ */
+export type SignInStep =
+  | { status: 'SIGNED_IN' }
+  | { status: 'MFA_REQUIRED' | 'MFA_ENROLLMENT_REQUIRED'; challenge: string }
+
+export interface AuthState {
+  /** False until a stored session has been restored (or found missing). */
+  ready: boolean
+  signedIn: boolean
+  /** The sign-in entry of this frontend (decision D43): sessions, sign-in and refresh are the entry's. */
+  entry: string
+  userId: string | null
+  /** The signed-in user's display name (or user name); null for an actor that is no user. */
+  displayName: string | null
+  /** The signed-in user's e-mail address; null when none or not known yet. */
+  email: string | null
+  /**
+   * Whether the address was verified when the access token was issued (decision D36); a fresh verification counts
+   * after {@link refreshSession} with `force`. False while not known.
+   */
+  emailVerified: boolean
+  permissions: ReadonlySet<string>
+  /** After how many seconds without activity the session is locked (section 11); null until known or never. */
+  idleTimeoutSeconds: number | null
+  /** The span of business time the session's data is limited to (section 13.2); null when not limited. */
+  dataPeriod: DataPeriod | null
+  signIn(userName: string, password: string): Promise<SignInStep>
+  /** The second step of a sign-in: a TOTP or recovery code under the challenge. */
+  verify(challenge: string, code: string): Promise<void>
+  /**
+   * Signs in with one of the user's passkeys at this entry (decision D71): two factors, so no second step follows.
+   * Throws `PasskeyCancelledError` when the person closed the system's dialog.
+   */
+  signInWithPasskey(options?: PasskeySignInOptions): Promise<void>
+  /** The second step of a sign-in with one of the challenge's user's passkeys instead of a code. */
+  verifyWithPasskey(challenge: string): Promise<void>
+  /** The return from an identity provider (docs/design/10-security.md section 12): state and code. */
+  signInWithProvider(state: string, code: string, binder: string): Promise<SignInStep>
+  /**
+   * The token of a mailed sign-in link (decision D54); used once, whatever the answer. A link that opens an account at
+   * an entry with one "continue" needs its name first (`signUp` of `checkEmailLink`, decision D84): without one it is
+   * refused (422 `REQUIRED`) and stays unused.
+   */
+  signInWithEmailLink(token: string, signUp?: EmailLinkSignUp): Promise<SignInStep>
+  /**
+   * A token another platform signed for the person in front of it, such as the session token of a page embedded in a
+   * shop's administration (decision D59), at this entry; used once, whatever the answer. Ask the platform for a fresh
+   * token for every sign-in.
+   */
+  signInWithExternalToken(token: string): Promise<SignInStep>
+  /** New tokens for the session: with `force`, after the address was verified, so that the new ones say so. */
+  refreshSession(options?: RefreshOptions): Promise<boolean>
+  signOut(): Promise<void>
+  /** Whether the user holds the permission ("*" holds all). Only decides what the UI offers; the server checks. */
+  can(permission: string): boolean
+}
+
+const AuthContext = createContext<AuthState | null>(null)
+
+/** Either end may be open; the end is exclusive. */
+export interface DataPeriod {
+  from?: string
+  to?: string
+}
+
+interface Identity {
+  userId: string
+  displayName: string | null
+  email: string | null
+  emailVerified: boolean
+  permissions: string[]
+  idleTimeoutSeconds: number
+  dataPeriod: DataPeriod | null
+}
+
+const USER_NAME_KEY = 'jabiz.userName'
+
+/** The name last signed in with in this tab, to fill in again after an idle lock (not a secret). */
+export function lastUserName(): string | undefined {
+  try {
+    return window.sessionStorage.getItem(USER_NAME_KEY) ?? undefined
+  } catch {
+    return undefined
+  }
+}
+
+function rememberUserName(userName: string) {
+  try {
+    window.sessionStorage.setItem(USER_NAME_KEY, userName)
+  } catch {
+    // Only a convenience.
+  }
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient()
+  const token = useSyncExternalStore(session.subscribe, session.accessToken, () => null)
+  const [ready, setReady] = useState(false)
+
+  // A reload keeps the refresh token (stored) but not the access token: restore the session once. Where the entry
+  // keeps it is read alongside; a token found on the device is used meanwhile (only the server put it there).
+  useEffect(() => {
+    let cancelled = false
+    void loadSessionSettings()
+    const restore = session.refreshToken() && !session.accessToken() ? refreshTokens() : Promise.resolve(false)
+    void restore.finally(() => {
+      if (!cancelled) setReady(true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // Who the token belongs to: asked from the server rather than decoded, so the UI never trusts unverified claims.
+  const me = useQuery({
+    queryKey: ['auth', 'identity', token],
+    enabled: !!token,
+    staleTime: Infinity,
+    queryFn: async (): Promise<Identity | null> => {
+      const answer = await unwrap(api.GET('/api/auth/me'))
+      if (answer.entry && answer.entry !== session.entry()) {
+        // A session of another entry (decision D43 item 1) is never this frontend's: it ends here (signed out).
+        session.clear()
+        return null
+      }
+      return {
+        userId: answer.userId ?? '',
+        displayName: answer.displayName ?? null,
+        email: answer.email ?? null,
+        emailVerified: answer.emailVerified ?? false,
+        permissions: answer.permissions ?? [],
+        idleTimeoutSeconds: answer.idleTimeoutSeconds ?? 0,
+        dataPeriod:
+          answer.dataFrom || answer.dataTo ? { from: answer.dataFrom ?? undefined, to: answer.dataTo ?? undefined } : null,
+      }
+    },
+  })
+  const identity = token ? me.data ?? null : null
+
+  const signIn = useCallback(
+    async (userName: string, password: string): Promise<SignInStep> => {
+      const answer = await unwrap(api.POST('/api/auth/login', { body: { userName, password, entry: session.entry() } }))
+      rememberUserName(userName)
+      if (answer.status === 'MFA_REQUIRED' || answer.status === 'MFA_ENROLLMENT_REQUIRED') {
+        return { status: answer.status, challenge: answer.challenge! }
+      }
+      session.store(answer.accessToken!, answer.refreshToken!)
+      queryClient.clear()
+      return { status: 'SIGNED_IN' }
+    },
+    [queryClient],
+  )
+
+  const signInWithProvider = useCallback(
+    async (state: string, code: string, binder: string): Promise<SignInStep> => {
+      const answer = await unwrap(api.POST('/api/auth/oidc/callback', { body: { state, code, binder } }))
+      if (answer.status === 'MFA_REQUIRED' || answer.status === 'MFA_ENROLLMENT_REQUIRED') {
+        return { status: answer.status, challenge: answer.challenge! }
+      }
+      session.store(answer.accessToken!, answer.refreshToken!)
+      queryClient.clear()
+      return { status: 'SIGNED_IN' }
+    },
+    [queryClient],
+  )
+
+  const signInWithEmailLink = useCallback(
+    async (token: string, signUp?: EmailLinkSignUp): Promise<SignInStep> => {
+      const answer = await unwrap(api.POST('/api/auth/email-link/confirm', { body: { token,
+        displayName: signUp?.displayName, locale: signUp?.locale } }))
+      if (answer.status === 'MFA_REQUIRED' || answer.status === 'MFA_ENROLLMENT_REQUIRED') {
+        return { status: answer.status, challenge: answer.challenge! }
+      }
+      session.store(answer.accessToken!, answer.refreshToken!)
+      queryClient.clear()
+      return { status: 'SIGNED_IN' }
+    },
+    [queryClient],
+  )
+
+  const signInWithExternalToken = useCallback(
+    async (token: string): Promise<SignInStep> => {
+      const answer = await unwrap(api.POST('/api/auth/external-token', { body: { token, entry: session.entry() } }))
+      if (answer.status === 'MFA_REQUIRED' || answer.status === 'MFA_ENROLLMENT_REQUIRED') {
+        return { status: answer.status, challenge: answer.challenge! }
+      }
+      session.store(answer.accessToken!, answer.refreshToken!)
+      queryClient.clear()
+      return { status: 'SIGNED_IN' }
+    },
+    [queryClient],
+  )
+
+  const verify = useCallback(
+    async (challenge: string, code: string) => {
+      const tokens = await unwrap(api.POST('/api/auth/challenge/verify', { body: { challenge, code } }))
+      session.store(tokens.accessToken!, tokens.refreshToken!)
+      queryClient.clear()
+    },
+    [queryClient],
+  )
+
+  const signInWithPasskey = useCallback(
+    async (options?: PasskeySignInOptions) => {
+      const tokens = await passkeySignIn(options)
+      session.store(tokens.accessToken!, tokens.refreshToken!)
+      queryClient.clear()
+    },
+    [queryClient],
+  )
+
+  const verifyWithPasskey = useCallback(
+    async (challenge: string) => {
+      const tokens = await passkeySecondStep(challenge)
+      session.store(tokens.accessToken!, tokens.refreshToken!)
+      queryClient.clear()
+    },
+    [queryClient],
+  )
+
+  const signOut = useCallback(async () => {
+    const ended = endSession()
+    queryClient.clear()
+    await ended
+  }, [queryClient])
+
+  const value = useMemo<AuthState>(() => {
+    const permissions = new Set(identity?.permissions ?? [])
+    return {
+      ready,
+      signedIn: !!token,
+      entry: session.entry(),
+      userId: identity?.userId ?? null,
+      displayName: identity?.displayName ?? null,
+      email: identity?.email ?? null,
+      emailVerified: identity?.emailVerified ?? false,
+      permissions,
+      idleTimeoutSeconds: identity?.idleTimeoutSeconds || null,
+      dataPeriod: identity?.dataPeriod ?? null,
+      signIn,
+      verify,
+      signInWithPasskey,
+      verifyWithPasskey,
+      signInWithProvider,
+      signInWithEmailLink,
+      signInWithExternalToken,
+      // A new access token changes the identity query's key, so the identity is asked again.
+      refreshSession: refreshTokens,
+      signOut,
+      can: (permission: string) => permissions.has('*') || permissions.has(permission),
+    }
+  }, [ready, token, identity, signIn, verify, signInWithPasskey, verifyWithPasskey, signInWithProvider, signInWithEmailLink, signInWithExternalToken,
+    signOut])
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+export function useAuth(): AuthState {
+  const state = useContext(AuthContext)
+  if (!state) throw new Error('useAuth outside AuthProvider')
+  return state
+}
+
+/** The session when there is an {@link AuthProvider} around, else null: for components that also work without. */
+export function useOptionalAuth(): AuthState | null {
+  return useContext(AuthContext)
+}

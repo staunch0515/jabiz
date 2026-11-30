@@ -1,0 +1,1037 @@
+{
+  "queries" : [ {
+    "cacheSeconds" : 60,
+    "description" : "A certificate as its verify page (/taker/verify/<key>) shows it to anybody who has its key (Q77, D-Q77-6; F-S5a): the holder's name when issued, what the certificate is (a lit node's, with its names and issuer, or Q77's certification with its holding) and its state - the latest revocation (of the lighting a node's came from; of the certification after the holding began, Q77's); none for an unknown key. A node's certificate has no end; Q77's validity the page reads from validUntil. A certificate its holder stopped sharing shows nothing but that: every other column is empty.",
+    "id" : "qb.public.certificate",
+    "list" : {
+      "filters" : [ ],
+      "sorts" : [ ]
+    },
+    "params" : {
+      "key" : {
+        "kind" : {
+          "maxLength" : 32,
+          "multiline" : false,
+          "type" : "text"
+        },
+        "list" : false,
+        "required" : true
+      }
+    },
+    "results" : {
+      "certificateNames" : {
+        "multiline" : false,
+        "type" : "text"
+      },
+      "certification" : {
+        "maxLength" : 40,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "certificationNames" : {
+        "multiline" : false,
+        "type" : "text"
+      },
+      "certificationVersion" : {
+        "precision" : 4,
+        "scale" : 0,
+        "type" : "numeric"
+      },
+      "heldFrom" : {
+        "role" : "EVENT_TIME",
+        "type" : "temporal"
+      },
+      "holderName" : {
+        "maxLength" : 100,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "issuedAt" : {
+        "role" : "EVENT_TIME",
+        "type" : "temporal"
+      },
+      "issuerName" : {
+        "maxLength" : 200,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "revokedAt" : {
+        "role" : "EVENT_TIME",
+        "type" : "temporal"
+      },
+      "shared" : {
+        "type" : "bool"
+      },
+      "source" : {
+        "maxLength" : 16,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "validUntil" : {
+        "role" : "EVENT_TIME",
+        "type" : "temporal"
+      }
+    }
+  }, {
+    "cacheSeconds" : 300,
+    "description" : "The help centre's published questions and answers for the app or the sponsor console (U-72, P-05; Q7b D-Q7-6), in their order; searched by text in any language",
+    "id" : "qb.public.faq",
+    "list" : {
+      "defaultSort" : {
+        "asc" : true,
+        "field" : "seq"
+      },
+      "filters" : [ "category" ],
+      "sorts" : [ "seq" ]
+    },
+    "params" : {
+      "audience" : {
+        "kind" : {
+          "allowedValues" : [ "APP", "SPONSOR", "ALL", "OPERATOR" ],
+          "dictUrn" : "urn:jabiz:dict:quizbuks:faq-audience",
+          "type" : "code"
+        },
+        "list" : false,
+        "required" : true
+      },
+      "category" : {
+        "kind" : {
+          "allowedValues" : [ "ACCOUNT", "QUIZ_RULES", "REWARDS", "OTHER", "ONBOARDING", "PUBLISHING", "BILLING" ],
+          "dictUrn" : "urn:jabiz:dict:quizbuks:faq-category",
+          "type" : "code"
+        },
+        "list" : false,
+        "required" : false
+      },
+      "q" : {
+        "kind" : {
+          "maxLength" : 100,
+          "multiline" : false,
+          "type" : "text"
+        },
+        "list" : false,
+        "required" : false
+      }
+    },
+    "results" : {
+      "answer" : {
+        "format" : "markdown",
+        "kindId" : "jabiz.i18n-text",
+        "locales" : [ "zh", "ja", "en" ],
+        "maxLength" : 10000,
+        "multiline" : true,
+        "requiredLanguages" : [ "en" ],
+        "type" : "custom"
+      },
+      "category" : {
+        "allowedValues" : [ "ACCOUNT", "QUIZ_RULES", "REWARDS", "OTHER", "ONBOARDING", "PUBLISHING", "BILLING" ],
+        "dictUrn" : "urn:jabiz:dict:quizbuks:faq-category",
+        "type" : "code"
+      },
+      "faqId" : {
+        "type" : "semanticIdentity",
+        "urn" : "urn:jabiz:entity:quizbuks:faq-entry"
+      },
+      "question" : {
+        "format" : "plain",
+        "kindId" : "jabiz.i18n-text",
+        "locales" : [ "zh", "ja", "en" ],
+        "maxLength" : 300,
+        "multiline" : false,
+        "requiredLanguages" : [ "en" ],
+        "type" : "custom"
+      },
+      "seq" : {
+        "precision" : 6,
+        "scale" : 0,
+        "type" : "numeric"
+      }
+    }
+  }, {
+    "cacheSeconds" : 300,
+    "description" : "A kind of legal text as anybody reads it (U-73, P-05; Q7b D-Q7-6): the version in effect at a time, with the next version announced for later (its number and effective time), if any",
+    "id" : "qb.public.legal",
+    "list" : {
+      "filters" : [ ],
+      "sorts" : [ ]
+    },
+    "params" : {
+      "at" : {
+        "kind" : {
+          "role" : "EVENT_TIME",
+          "type" : "temporal"
+        },
+        "list" : false,
+        "required" : true
+      },
+      "kind" : {
+        "kind" : {
+          "allowedValues" : [ "TERMS_APP", "TERMS_SPONSOR", "PRIVACY", "COMMERCE_NOTICE", "AI_NOTICE", "CONTEST_RULES" ],
+          "dictUrn" : "urn:jabiz:dict:quizbuks:legal-kind",
+          "type" : "code"
+        },
+        "list" : false,
+        "required" : true
+      }
+    },
+    "results" : {
+      "body" : {
+        "format" : "markdown",
+        "kindId" : "jabiz.i18n-text",
+        "locales" : [ "zh", "ja", "en" ],
+        "maxLength" : 100000,
+        "multiline" : true,
+        "requiredLanguages" : [ "ja", "en" ],
+        "type" : "custom"
+      },
+      "changeSummary" : {
+        "format" : "markdown",
+        "kindId" : "jabiz.i18n-text",
+        "locales" : [ "zh", "ja", "en" ],
+        "maxLength" : 5000,
+        "multiline" : true,
+        "requiredLanguages" : [ ],
+        "type" : "custom"
+      },
+      "effectiveAt" : {
+        "role" : "EVENT_TIME",
+        "type" : "temporal"
+      },
+      "kind" : {
+        "allowedValues" : [ "TERMS_APP", "TERMS_SPONSOR", "PRIVACY", "COMMERCE_NOTICE", "AI_NOTICE", "CONTEST_RULES" ],
+        "dictUrn" : "urn:jabiz:dict:quizbuks:legal-kind",
+        "type" : "code"
+      },
+      "requiresConsent" : {
+        "type" : "bool"
+      },
+      "title" : {
+        "format" : "plain",
+        "kindId" : "jabiz.i18n-text",
+        "locales" : [ "zh", "ja", "en" ],
+        "maxLength" : 200,
+        "multiline" : false,
+        "requiredLanguages" : [ "ja", "en" ],
+        "type" : "custom"
+      },
+      "upcomingEffectiveAt" : {
+        "role" : "EVENT_TIME",
+        "type" : "temporal"
+      },
+      "upcomingVersionNo" : {
+        "precision" : 6,
+        "scale" : 0,
+        "type" : "numeric"
+      },
+      "versionNo" : {
+        "precision" : 6,
+        "scale" : 0,
+        "type" : "numeric"
+      }
+    }
+  }, {
+    "cacheSeconds" : 300,
+    "description" : "Every published version of a kind of legal text, newest first - its number, title, effective time, summary of changes and whether it was withdrawn before taking effect",
+    "id" : "qb.public.legal-history",
+    "list" : {
+      "defaultSort" : {
+        "asc" : false,
+        "field" : "versionNo"
+      },
+      "filters" : [ ],
+      "sorts" : [ "versionNo" ]
+    },
+    "params" : {
+      "kind" : {
+        "kind" : {
+          "allowedValues" : [ "TERMS_APP", "TERMS_SPONSOR", "PRIVACY", "COMMERCE_NOTICE", "AI_NOTICE", "CONTEST_RULES" ],
+          "dictUrn" : "urn:jabiz:dict:quizbuks:legal-kind",
+          "type" : "code"
+        },
+        "list" : false,
+        "required" : true
+      }
+    },
+    "results" : {
+      "changeSummary" : {
+        "format" : "markdown",
+        "kindId" : "jabiz.i18n-text",
+        "locales" : [ "zh", "ja", "en" ],
+        "maxLength" : 5000,
+        "multiline" : true,
+        "requiredLanguages" : [ ],
+        "type" : "custom"
+      },
+      "effectiveAt" : {
+        "role" : "EVENT_TIME",
+        "type" : "temporal"
+      },
+      "requiresConsent" : {
+        "type" : "bool"
+      },
+      "title" : {
+        "format" : "plain",
+        "kindId" : "jabiz.i18n-text",
+        "locales" : [ "zh", "ja", "en" ],
+        "maxLength" : 200,
+        "multiline" : false,
+        "requiredLanguages" : [ "ja", "en" ],
+        "type" : "custom"
+      },
+      "versionNo" : {
+        "precision" : 6,
+        "scale" : 0,
+        "type" : "numeric"
+      },
+      "withdrawn" : {
+        "type" : "bool"
+      }
+    }
+  }, {
+    "cacheSeconds" : 300,
+    "description" : "One published version of a kind of legal text, in full (the history's \"view\" and an announced version)",
+    "id" : "qb.public.legal-version",
+    "list" : {
+      "filters" : [ ],
+      "sorts" : [ ]
+    },
+    "params" : {
+      "kind" : {
+        "kind" : {
+          "allowedValues" : [ "TERMS_APP", "TERMS_SPONSOR", "PRIVACY", "COMMERCE_NOTICE", "AI_NOTICE", "CONTEST_RULES" ],
+          "dictUrn" : "urn:jabiz:dict:quizbuks:legal-kind",
+          "type" : "code"
+        },
+        "list" : false,
+        "required" : true
+      },
+      "versionNo" : {
+        "kind" : {
+          "precision" : 6,
+          "scale" : 0,
+          "type" : "numeric"
+        },
+        "list" : false,
+        "required" : true
+      }
+    },
+    "results" : {
+      "body" : {
+        "format" : "markdown",
+        "kindId" : "jabiz.i18n-text",
+        "locales" : [ "zh", "ja", "en" ],
+        "maxLength" : 100000,
+        "multiline" : true,
+        "requiredLanguages" : [ "ja", "en" ],
+        "type" : "custom"
+      },
+      "changeSummary" : {
+        "format" : "markdown",
+        "kindId" : "jabiz.i18n-text",
+        "locales" : [ "zh", "ja", "en" ],
+        "maxLength" : 5000,
+        "multiline" : true,
+        "requiredLanguages" : [ ],
+        "type" : "custom"
+      },
+      "effectiveAt" : {
+        "role" : "EVENT_TIME",
+        "type" : "temporal"
+      },
+      "kind" : {
+        "allowedValues" : [ "TERMS_APP", "TERMS_SPONSOR", "PRIVACY", "COMMERCE_NOTICE", "AI_NOTICE", "CONTEST_RULES" ],
+        "dictUrn" : "urn:jabiz:dict:quizbuks:legal-kind",
+        "type" : "code"
+      },
+      "requiresConsent" : {
+        "type" : "bool"
+      },
+      "title" : {
+        "format" : "plain",
+        "kindId" : "jabiz.i18n-text",
+        "locales" : [ "zh", "ja", "en" ],
+        "maxLength" : 200,
+        "multiline" : false,
+        "requiredLanguages" : [ "ja", "en" ],
+        "type" : "custom"
+      },
+      "versionNo" : {
+        "precision" : 6,
+        "scale" : 0,
+        "type" : "numeric"
+      },
+      "withdrawn" : {
+        "type" : "bool"
+      }
+    }
+  }, {
+    "cacheSeconds" : 60,
+    "description" : "A trial quiz a prospecting mail sent (Q48c), by the random key of its link",
+    "id" : "qb.public.prospect-trial",
+    "list" : {
+      "filters" : [ ],
+      "sorts" : [ ]
+    },
+    "params" : {
+      "key" : {
+        "kind" : {
+          "maxLength" : 64,
+          "multiline" : false,
+          "type" : "text"
+        },
+        "list" : false,
+        "required" : true
+      }
+    },
+    "results" : {
+      "company" : {
+        "maxLength" : 200,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "language" : {
+        "maxLength" : 5,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "trial" : {
+        "maxLength" : 20000,
+        "multiline" : true,
+        "type" : "text"
+      },
+      "trialKey" : {
+        "maxLength" : 64,
+        "multiline" : false,
+        "type" : "text"
+      }
+    }
+  }, {
+    "cacheSeconds" : 60,
+    "description" : "A live publication as its share link shows it to anybody before signing in (Q15): the quiz's title, the sponsor's company, the reward, the number of questions and the time limit; none when it is not live",
+    "id" : "qb.public.publication",
+    "list" : {
+      "filters" : [ ],
+      "sorts" : [ ]
+    },
+    "params" : {
+      "at" : {
+        "kind" : {
+          "role" : "EVENT_TIME",
+          "type" : "temporal"
+        },
+        "list" : false,
+        "required" : false
+      },
+      "language" : {
+        "kind" : {
+          "maxLength" : 2,
+          "multiline" : false,
+          "type" : "text"
+        },
+        "list" : false,
+        "required" : false
+      },
+      "mainlandChina" : {
+        "kind" : {
+          "type" : "bool"
+        },
+        "list" : false,
+        "required" : false
+      },
+      "publicationId" : {
+        "kind" : {
+          "targetEntity" : "QbPublication",
+          "type" : "reference"
+        },
+        "list" : false,
+        "required" : true
+      }
+    },
+    "results" : {
+      "cover" : {
+        "kindId" : "jabiz.file",
+        "policy" : "qb.content.image",
+        "type" : "custom"
+      },
+      "digitalDelivery" : {
+        "allowedValues" : [ "POOL", "SHARED", "SPONSOR_SENT" ],
+        "dictUrn" : "urn:jabiz:dict:quizbuks:digital-delivery",
+        "type" : "code"
+      },
+      "digitalDescription" : {
+        "maxLength" : 500,
+        "multiline" : true,
+        "type" : "text"
+      },
+      "endAt" : {
+        "role" : "EVENT_TIME",
+        "type" : "temporal"
+      },
+      "fullScore" : {
+        "precision" : 7,
+        "scale" : 0,
+        "type" : "numeric"
+      },
+      "kind" : {
+        "allowedValues" : [ "QUIZ", "SURVEY" ],
+        "dictUrn" : "urn:jabiz:dict:quizbuks:quiz-kind",
+        "type" : "code"
+      },
+      "maxReward" : {
+        "currency" : "JPY",
+        "scale" : 0,
+        "type" : "monetary"
+      },
+      "name" : {
+        "maxLength" : 100,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "passScore" : {
+        "precision" : 6,
+        "scale" : 0,
+        "type" : "numeric"
+      },
+      "pickCount" : {
+        "precision" : 4,
+        "scale" : 0,
+        "type" : "numeric"
+      },
+      "publicationId" : {
+        "targetEntity" : "QbPublication",
+        "type" : "reference"
+      },
+      "questionCount" : {
+        "precision" : 4,
+        "scale" : 0,
+        "type" : "numeric"
+      },
+      "quizTitle" : {
+        "maxLength" : 100,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "redeemDescription" : {
+        "maxLength" : 500,
+        "multiline" : true,
+        "type" : "text"
+      },
+      "regionBlocked" : {
+        "type" : "bool"
+      },
+      "rewardMethod" : {
+        "allowedValues" : [ "PLATFORM", "SPONSOR_CASH", "OFFLINE_REDEEM", "DIGITAL_PRIZE", "CHANNEL" ],
+        "dictUrn" : "urn:jabiz:dict:quizbuks:reward-method",
+        "type" : "code"
+      },
+      "sponsorCompany" : {
+        "maxLength" : 100,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "sponsorHandle" : {
+        "maxLength" : 30,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "startAt" : {
+        "role" : "EVENT_TIME",
+        "type" : "temporal"
+      },
+      "timeLimitSec" : {
+        "precision" : 5,
+        "scale" : 0,
+        "type" : "numeric"
+      },
+      "videoDurationSec" : {
+        "precision" : 5,
+        "scale" : 0,
+        "type" : "numeric"
+      },
+      "watchRequired" : {
+        "type" : "bool"
+      }
+    }
+  }, {
+    "cacheSeconds" : 60,
+    "description" : "The products a live publication shows (Q60b): those of its quiz (question 0) and one for some of its questions, by the question's number; only the publisher's own listed products, and only while their page is published",
+    "id" : "qb.public.publication-products",
+    "list" : {
+      "defaultSort" : {
+        "asc" : true,
+        "field" : "questionNo"
+      },
+      "filters" : [ ],
+      "sorts" : [ "questionNo", "seq" ]
+    },
+    "params" : {
+      "publicationId" : {
+        "kind" : {
+          "targetEntity" : "QbPublication",
+          "type" : "reference"
+        },
+        "list" : false,
+        "required" : true
+      }
+    },
+    "results" : {
+      "currency" : {
+        "allowedValues" : [ "USD", "EUR", "GBP", "JPY", "CNY", "INR" ],
+        "dictUrn" : "urn:jabiz:dict:quizbuks:currency",
+        "type" : "code"
+      },
+      "description" : {
+        "maxLength" : 500,
+        "multiline" : true,
+        "type" : "text"
+      },
+      "image" : {
+        "kindId" : "jabiz.file",
+        "policy" : "qb.sponsor-page-image",
+        "type" : "custom"
+      },
+      "name" : {
+        "maxLength" : 100,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "price" : {
+        "precision" : 12,
+        "scale" : 2,
+        "type" : "numeric"
+      },
+      "productId" : {
+        "type" : "semanticIdentity",
+        "urn" : "urn:jabiz:entity:quizbuks:sponsor-product"
+      },
+      "questionNo" : {
+        "precision" : 3,
+        "scale" : 0,
+        "type" : "numeric"
+      },
+      "seq" : {
+        "precision" : 2,
+        "scale" : 0,
+        "type" : "numeric"
+      },
+      "shopUrl" : {
+        "maxLength" : 300,
+        "multiline" : false,
+        "type" : "text"
+      }
+    }
+  }, {
+    "cacheSeconds" : 60,
+    "description" : "A sponsor's published page as its link (/s/<handle>) shows it to anybody (Q60a): the headline, the cover, the website and the language, with the company, the logo (avatar) and the story (introduction) of the approved onboarding (Q65b); none when it is not published",
+    "id" : "qb.public.sponsor-page",
+    "list" : {
+      "filters" : [ ],
+      "sorts" : [ ]
+    },
+    "params" : {
+      "handle" : {
+        "kind" : {
+          "maxLength" : 30,
+          "multiline" : false,
+          "type" : "text"
+        },
+        "list" : false,
+        "required" : true
+      },
+      "languages" : {
+        "kind" : {
+          "maxLength" : 20,
+          "multiline" : false,
+          "type" : "text"
+        },
+        "list" : false,
+        "required" : false
+      }
+    },
+    "results" : {
+      "company" : {
+        "maxLength" : 100,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "cover" : {
+        "kindId" : "jabiz.file",
+        "policy" : "qb.sponsor-page-image",
+        "type" : "custom"
+      },
+      "displayLanguage" : {
+        "allowedValues" : [ "ja", "zh", "en" ],
+        "dictUrn" : "urn:jabiz:dict:quizbuks:content-language",
+        "type" : "code"
+      },
+      "handle" : {
+        "maxLength" : 30,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "headline" : {
+        "maxLength" : 120,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "language" : {
+        "allowedValues" : [ "ja", "zh", "en" ],
+        "dictUrn" : "urn:jabiz:dict:quizbuks:content-language",
+        "type" : "code"
+      },
+      "languages" : {
+        "maxLength" : 20,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "logo" : {
+        "kindId" : "jabiz.file",
+        "policy" : "qb.sponsor-avatar",
+        "type" : "custom"
+      },
+      "story" : {
+        "maxLength" : 5000,
+        "multiline" : true,
+        "type" : "text"
+      },
+      "verifiedDomain" : {
+        "maxLength" : 253,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "website" : {
+        "maxLength" : 300,
+        "multiline" : false,
+        "type" : "text"
+      }
+    }
+  }, {
+    "cacheSeconds" : 60,
+    "description" : "The products a sponsor's published page shows (Q60b), in the sponsor's order: name, description, image, price with its currency and the shop's link; none when the page is not published",
+    "id" : "qb.public.sponsor-page-products",
+    "list" : {
+      "defaultSort" : {
+        "asc" : true,
+        "field" : "seq"
+      },
+      "filters" : [ ],
+      "sorts" : [ "seq" ]
+    },
+    "params" : {
+      "handle" : {
+        "kind" : {
+          "maxLength" : 30,
+          "multiline" : false,
+          "type" : "text"
+        },
+        "list" : false,
+        "required" : true
+      },
+      "languages" : {
+        "kind" : {
+          "maxLength" : 20,
+          "multiline" : false,
+          "type" : "text"
+        },
+        "list" : false,
+        "required" : false
+      }
+    },
+    "results" : {
+      "currency" : {
+        "allowedValues" : [ "USD", "EUR", "GBP", "JPY", "CNY", "INR" ],
+        "dictUrn" : "urn:jabiz:dict:quizbuks:currency",
+        "type" : "code"
+      },
+      "description" : {
+        "maxLength" : 500,
+        "multiline" : true,
+        "type" : "text"
+      },
+      "image" : {
+        "kindId" : "jabiz.file",
+        "policy" : "qb.sponsor-page-image",
+        "type" : "custom"
+      },
+      "name" : {
+        "maxLength" : 100,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "price" : {
+        "precision" : 12,
+        "scale" : 2,
+        "type" : "numeric"
+      },
+      "productId" : {
+        "type" : "semanticIdentity",
+        "urn" : "urn:jabiz:entity:quizbuks:sponsor-product"
+      },
+      "seq" : {
+        "precision" : 4,
+        "scale" : 0,
+        "type" : "numeric"
+      },
+      "shopUrl" : {
+        "maxLength" : 300,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "textLanguage" : {
+        "allowedValues" : [ "ja", "zh", "en" ],
+        "dictUrn" : "urn:jabiz:dict:quizbuks:content-language",
+        "type" : "code"
+      }
+    }
+  }, {
+    "cacheSeconds" : 60,
+    "description" : "The live public publications of the sponsor whose published page has the handle (Q60a): what the page lists, each linking to its share page; none when the page is not published",
+    "id" : "qb.public.sponsor-page-publications",
+    "list" : {
+      "defaultSort" : {
+        "asc" : true,
+        "field" : "endAt"
+      },
+      "filters" : [ ],
+      "sorts" : [ "endAt" ]
+    },
+    "params" : {
+      "at" : {
+        "kind" : {
+          "role" : "EVENT_TIME",
+          "type" : "temporal"
+        },
+        "list" : false,
+        "required" : false
+      },
+      "handle" : {
+        "kind" : {
+          "maxLength" : 30,
+          "multiline" : false,
+          "type" : "text"
+        },
+        "list" : false,
+        "required" : true
+      },
+      "language" : {
+        "kind" : {
+          "maxLength" : 2,
+          "multiline" : false,
+          "type" : "text"
+        },
+        "list" : false,
+        "required" : false
+      },
+      "mainlandChina" : {
+        "kind" : {
+          "type" : "bool"
+        },
+        "list" : false,
+        "required" : false
+      }
+    },
+    "results" : {
+      "cover" : {
+        "kindId" : "jabiz.file",
+        "policy" : "qb.content.image",
+        "type" : "custom"
+      },
+      "endAt" : {
+        "role" : "EVENT_TIME",
+        "type" : "temporal"
+      },
+      "kind" : {
+        "allowedValues" : [ "QUIZ", "SURVEY" ],
+        "dictUrn" : "urn:jabiz:dict:quizbuks:quiz-kind",
+        "type" : "code"
+      },
+      "maxReward" : {
+        "currency" : "JPY",
+        "scale" : 0,
+        "type" : "monetary"
+      },
+      "name" : {
+        "maxLength" : 100,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "pickCount" : {
+        "precision" : 4,
+        "scale" : 0,
+        "type" : "numeric"
+      },
+      "publicationId" : {
+        "targetEntity" : "QbPublication",
+        "type" : "reference"
+      },
+      "questionCount" : {
+        "precision" : 4,
+        "scale" : 0,
+        "type" : "numeric"
+      },
+      "quizTitle" : {
+        "maxLength" : 100,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "rewardMethod" : {
+        "allowedValues" : [ "PLATFORM", "SPONSOR_CASH", "OFFLINE_REDEEM", "DIGITAL_PRIZE", "CHANNEL" ],
+        "dictUrn" : "urn:jabiz:dict:quizbuks:reward-method",
+        "type" : "code"
+      },
+      "startAt" : {
+        "role" : "EVENT_TIME",
+        "type" : "temporal"
+      },
+      "timeLimitSec" : {
+        "precision" : 5,
+        "scale" : 0,
+        "type" : "numeric"
+      }
+    }
+  }, {
+    "cacheSeconds" : 60,
+    "description" : "F-S3c: the knowledge graph in effect of the Sponsor whose published page has the handle, node by node (what the page shows to anybody): the names, descriptions and conditions only, nothing of anybody's lighting; none when the page is not published or the Sponsor has no graph in effect",
+    "id" : "qb.public.sponsor-page-tree",
+    "list" : {
+      "defaultSort" : {
+        "asc" : true,
+        "field" : "seq"
+      },
+      "filters" : [ ],
+      "sorts" : [ "seq" ]
+    },
+    "params" : {
+      "handle" : {
+        "kind" : {
+          "maxLength" : 30,
+          "multiline" : false,
+          "type" : "text"
+        },
+        "list" : false,
+        "required" : true
+      }
+    },
+    "results" : {
+      "condition" : {
+        "multiline" : false,
+        "type" : "text"
+      },
+      "description" : {
+        "multiline" : false,
+        "type" : "text"
+      },
+      "name" : {
+        "multiline" : false,
+        "type" : "text"
+      },
+      "nodeId" : {
+        "maxLength" : 36,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "ownerKind" : {
+        "allowedValues" : [ "PLATFORM", "OPERATOR", "SPONSOR" ],
+        "dictUrn" : "urn:jabiz:dict:quizbuks:tree-owner",
+        "type" : "code"
+      },
+      "refs" : {
+        "multiline" : false,
+        "type" : "text"
+      },
+      "seq" : {
+        "precision" : 4,
+        "scale" : 0,
+        "type" : "numeric"
+      },
+      "treeDescription" : {
+        "multiline" : false,
+        "type" : "text"
+      },
+      "treeId" : {
+        "type" : "semanticIdentity",
+        "urn" : "urn:jabiz:entity:quizbuks:tree"
+      },
+      "treeName" : {
+        "multiline" : false,
+        "type" : "text"
+      }
+    }
+  }, {
+    "cacheSeconds" : 60,
+    "description" : "A taker's public certification page (/taker/u/<name>, Q77, D-Q77-5) as anybody sees it: the certificates of the nodes they lit that no revocation of the lighting ended and they share (F-S5a), and Q77's certificates they issued that no revocation ended, the latest of each certification, with the name on it and its key for the verify link; none when the page is off or the name unknown. The page leaves out Q77's whose validUntil passed. A Sponsor's certificates are on no public page.",
+    "id" : "qb.public.taker-page",
+    "list" : {
+      "defaultSort" : {
+        "asc" : false,
+        "field" : "heldFrom"
+      },
+      "filters" : [ ],
+      "sorts" : [ "heldFrom" ]
+    },
+    "params" : {
+      "handle" : {
+        "kind" : {
+          "maxLength" : 30,
+          "multiline" : false,
+          "type" : "text"
+        },
+        "list" : false,
+        "required" : true
+      }
+    },
+    "results" : {
+      "certificateNames" : {
+        "multiline" : false,
+        "type" : "text"
+      },
+      "certification" : {
+        "maxLength" : 40,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "certificationNames" : {
+        "multiline" : false,
+        "type" : "text"
+      },
+      "certificationVersion" : {
+        "precision" : 4,
+        "scale" : 0,
+        "type" : "numeric"
+      },
+      "handle" : {
+        "maxLength" : 30,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "heldFrom" : {
+        "role" : "EVENT_TIME",
+        "type" : "temporal"
+      },
+      "holderName" : {
+        "maxLength" : 100,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "issuerName" : {
+        "maxLength" : 200,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "source" : {
+        "maxLength" : 16,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "validUntil" : {
+        "role" : "EVENT_TIME",
+        "type" : "temporal"
+      },
+      "verifyKey" : {
+        "maxLength" : 32,
+        "multiline" : false,
+        "type" : "text"
+      }
+    }
+  } ]
+}

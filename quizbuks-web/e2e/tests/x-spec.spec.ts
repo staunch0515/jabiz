@@ -1,0 +1,477 @@
+import type { Page } from '@playwright/test'
+import { PNG, POLICY, upload } from './content'
+import { fund, taker, untilLive } from './play'
+import { approvedSponsor, livePublication } from './publishing'
+import { expect, expectAccessible, prepareQuizbuks, run, signIn, test } from './support'
+import { earnReward, takerInJapan } from './wallet'
+
+/*
+ * The taker app measured against the timeline's layout (docs/quizbuks/plans/Q113-taker-ui-tone.md section 9, as measured
+ * on x.com; the plan's section 3 items 2 and 3). Each phase of Q113 adds the rows of its own pages; Q113a-1 the heads,
+ * the tabs and the scrolling (sections 9.1 and 9.1a); Q113a-2 the navigation; Q113b-1 the home's post (9.1 "条目");
+ * Q113b-2 the quiz's page (9.1 "详情页"); Q113f the entry pages
+ * (section 9.4): no card, the brand's name and mark, a column of pills 46 px high, fields 62 px high with the label in
+ * the box, on a phone a column 38 px in from its sides and on a wide screen 384 px wide, 36 px in, the name at 64 px
+ * and the mark large beside it.
+ */
+test.beforeEach(async ({ request }) => {
+  await prepareQuizbuks(request)
+})
+
+/** A CSS value of an element, by the computed style. */
+const style = (page: Page, selector: string, property: string) =>
+  page.locator(selector).first().evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property)
+
+/** The sign-in page at a size, in English (the providers first, then the address and its "Continue", Q113f-2). */
+async function signInPage(page: Page, width: number, height: number) {
+  await page.setViewportSize({ width, height })
+  await page.goto('/taker/login')
+  await expect(page.getByTestId('continue-email')).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+}
+
+test('the entry pages on a phone: the name and the mark at the top, a column of pills 38 px in (Q113 §9.4)', async ({ page }) => {
+  await signInPage(page, 390, 844)
+  await expect(page.locator('[data-slot="entry-layout"]')).toHaveAttribute('data-look', 'open')
+  await expect(page.locator('[data-slot="card"]')).toHaveCount(0)
+
+  const column = (await page.locator('[data-slot="entry-form"]').boundingBox())!
+  expect(column.width, 'the column is at most 384 px wide').toBeLessThanOrEqual(384)
+  expect(await style(page, '[data-slot="entry-form"]', 'padding-left')).toBe('38px')
+  expect(await style(page, '[data-slot="entry-form"]', 'padding-right')).toBe('38px')
+
+  // The name at 20 px bold with the small mark beside it; the large mark is a wide screen's.
+  expect(await style(page, '[data-slot="entry-brand"]', 'font-size')).toBe('20px')
+  await expect(page.locator('[data-slot="entry-form"] [data-testid="brand-mark"]')).toBeVisible()
+  await expect(page.locator('[data-slot="entry-mark"]')).toBeHidden()
+
+  // Every full-width button is a pill 46 px high across the column's content.
+  const pills = page.locator('[data-slot="entry-form"] [data-slot="button"].w-full')
+  expect(await pills.count()).toBeGreaterThan(0)
+  for (const pill of await pills.all()) {
+    if (!(await pill.isVisible())) continue
+    const box = (await pill.boundingBox())!
+    expect(box.height, 'a pill is 46 px high').toBeCloseTo(46, 0)
+    expect(box.width, 'a pill spans the column').toBeCloseTo(column.width - 2 * 38, 0)
+    expect(await pill.evaluate((b) => b.scrollWidth <= b.clientWidth), `"${await pill.textContent()}" fits its pill`).toBe(true)
+    expect(parseFloat(await pill.evaluate((b) => getComputedStyle(b).borderTopLeftRadius)), 'round ends')
+      .toBeGreaterThanOrEqual(box.height / 2)
+  }
+  // The address: 62 px high, corners of 6 px, its label inside the box.
+  const field = page.getByTestId('continue-email')
+  expect((await field.boundingBox())!.height).toBeCloseTo(62, 0)
+  expect(await field.evaluate((input) => getComputedStyle(input).borderTopLeftRadius)).toBe('6px')
+  await expect(field).toHaveAccessibleName('E-mail address')
+  await expect(page.locator('[data-slot="floating-input"]').filter({ has: field }).locator('label')).toBeVisible()
+
+  // Nothing wider than the smallest phone the spec names.
+  await page.setViewportSize({ width: 360, height: 780 })
+  for (const pill of await pills.all()) {
+    if (await pill.isVisible()) {
+      expect(await pill.evaluate((b) => b.scrollWidth <= b.clientWidth), `"${await pill.textContent()}" fits at 360 px`).toBe(true)
+    }
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
+    .toBeLessThanOrEqual(0)
+})
+
+test('the entry pages on a wide screen: a column 384 px wide 36 px in, the name at 64 px, the mark large (Q113 §9.4)', async ({ page }) => {
+  await signInPage(page, 1280, 900)
+  const column = (await page.locator('[data-slot="entry-form"]').boundingBox())!
+  expect(column.x, 'the column is 36 px in').toBeCloseTo(36, 0)
+  expect(column.width, 'the column is 384 px wide').toBeCloseTo(384, 0)
+  expect(await style(page, '[data-slot="entry-brand"]', 'font-size')).toBe('64px')
+  expect(await style(page, '[data-slot="entry-brand"]', 'font-weight')).toBe('600')
+  // The large mark beside the column, the small one gone.
+  await expect(page.locator('[data-slot="entry-mark"]')).toBeVisible()
+  await expect(page.locator('[data-slot="entry-form"] [data-testid="brand-mark"]')).toBeHidden()
+  const mark = (await page.locator('[data-slot="entry-mark"]').boundingBox())!
+  expect(mark.x, 'the mark is to the right of the column').toBeGreaterThan(column.x + column.width)
+  for (const pill of await page.locator('[data-slot="entry-form"] [data-slot="button"].w-full').all()) {
+    if (await pill.isVisible()) expect((await pill.boundingBox())!.height).toBeCloseTo(46, 0)
+  }
+  // The footer's links in small grey type.
+  expect(await style(page, '[data-slot="entry-footer"]', 'font-size')).toBe('11px')
+})
+
+/** The translation of an element on the y axis (its computed transform's last number), once its transition ended. */
+const shiftOf = (page: Page, selector: string) =>
+  page.locator(selector).first().evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).m42)
+
+/**
+ * Makes the page long, as a full history is: 3000 px more of the page's own column, the one its head sticks in (a
+ * sticky head stays only within its column, so a longer <body> would take it away with a short column).
+ */
+const lengthen = (page: Page) => page.locator('[data-slot="x-head"]').first().evaluate((head) => {
+  const more = document.createElement('div')
+  more.style.height = '3000px'
+  head.parentElement!.append(more)
+})
+
+/** The bottom menu's opacity. */
+const barOpacity = (page: Page) =>
+  page.locator('[data-slot="bottom-bar"]').evaluate((bar) => Number(getComputedStyle(bar).opacity))
+
+test.describe('the heads and the tabs (Q113 §9.1)', () => {
+  test('a first-level page, a page under another and the home on a phone', async ({ page, request }) => {
+    const me = await takerInJapan(request, 'Heads')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await signIn(page, '/taker/', me.email)
+    await expect(page.getByTestId('home')).toBeVisible()
+
+    // The home: a head of 53 px, the avatar of 32 px 16 px in, the mark and the product's name in the middle.
+    const home = (await page.getByTestId('header').boundingBox())!
+    expect(home.height, 'the head is 53 px and its border').toBeCloseTo(54, 0)
+    const avatar = (await page.getByTestId('head-avatar').boundingBox())!
+    expect(avatar.width).toBeCloseTo(32, 0)
+    expect(avatar.x, 'the avatar is 16 px in').toBeCloseTo(16, 0)
+    const mark = (await page.getByTestId('head-mark').locator('svg').boundingBox())!
+    const name = (await page.getByTestId('head-brand').boundingBox())!
+    expect(name.x, 'the name is beside the mark').toBeGreaterThan(mark.x + mark.width)
+    expect(Math.abs((mark.x + name.x + name.width) / 2 - 390 / 2), 'the mark and the name are in the middle')
+      .toBeLessThanOrEqual(1)
+
+    // A first-level page with tabs: the head, then the tabs of 53 px with the bar as wide as the words.
+    await page.goto('/taker/history')
+    const head = page.getByTestId('area-header')
+    await expect(head.locator('[data-head="top"]')).toBeVisible()
+    expect((await head.boundingBox())!.height, 'two rows of 53 px and the border').toBeCloseTo(107, 0)
+    expect(await style(page, '[data-slot="page-title"]', 'font-size')).toBe('20px')
+    expect(await style(page, '[data-slot="page-title"]', 'font-weight')).toBe('700')
+    expect((await page.locator('[data-slot="page-title"]').boundingBox())!.x, 'the title is 72 px in').toBeCloseTo(72, 0)
+    const tab = page.locator('[data-slot="page-tab"][aria-current="page"]').first()
+    expect((await tab.boundingBox())!.height).toBeCloseTo(53, 0)
+    const bar = (await page.locator('[data-slot="page-tab-indicator"]').boundingBox())!
+    expect(bar.height, 'the bar is 4 px').toBeCloseTo(4, 0)
+    const words = (await tab.locator('[data-slot="page-tab-label"]').boundingBox())!
+    expect(bar.width, 'as wide as the words, 56 px at least').toBeCloseTo(Math.max(56, words.width), 0)
+
+    // A page under another: the way back, 36 px, 8 px in, then the title.
+    await page.goto('/taker/account/profile')
+    const back = (await page.getByTestId('header-back').boundingBox())!
+    expect(back.width).toBeCloseTo(36, 0)
+    expect(back.height).toBeCloseTo(36, 0)
+    expect(back.x, 'the way back is 8 px in').toBeCloseTo(8, 0)
+    // The title starts 72 px in, as on a first-level page (the prototype's alignment).
+    expect((await page.locator('[data-slot="page-title"]').boundingBox())!.x).toBeCloseTo(72, 0)
+    await expect(page.getByTestId('area-header').locator('[data-head="sub"]')).toBeVisible()
+    // No round badge of the area before the title any more (P4).
+    await expect(page.getByTestId('title-badge')).toHaveCount(0)
+  })
+
+  test('the heads stick on a wide screen and do not leave with the scrolling', async ({ page, request }) => {
+    const me = await takerInJapan(request, 'Wide')
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await signIn(page, '/taker/', me.email)
+    await page.goto('/taker/history')
+    await expect(page.getByTestId('area-header')).toBeVisible()
+    await lengthen(page)
+    await page.evaluate(() => window.scrollTo(0, 600))
+    await page.waitForTimeout(500)
+    expect(await shiftOf(page, '[data-slot="x-head"]')).toBe(0)
+    expect((await page.getByTestId('area-header').boundingBox())!.y).toBeCloseTo(0, 0)
+  })
+})
+
+test('scrolling on a phone: the head follows down after 20 px, only a quick swipe up brings it back (Q113 §9.1a)', async ({
+  page, request,
+}) => {
+  const me = await takerInJapan(request, 'Scroll')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, '/taker/', me.email)
+  await page.goto('/taker/history')
+  await expect(page.getByTestId('area-header')).toBeVisible()
+  // A long page: the history of a new taker is short.
+  await lengthen(page)
+  const head = '[data-slot="x-head"]'
+  const to = async (y: number) => {
+    await page.evaluate((top) => window.scrollTo(0, top), y)
+    await page.waitForTimeout(400)
+  }
+
+  await to(60)
+  await expect.poll(() => shiftOf(page, head), { message: '20 px of slack, then one to one' }).toBeCloseTo(-40, 0)
+  await expect.poll(() => barOpacity(page)).toBeCloseTo(1 - 0.7 * 40 / 106, 2)
+
+  await to(1000)
+  await expect.poll(() => shiftOf(page, head), { message: 'out: the head and its tabs' }).toBeCloseTo(-106, 0)
+  await expect.poll(() => barOpacity(page)).toBeCloseTo(0.3, 2)
+  // Faded, the bottom menu is still there to tap.
+  await expect(page.getByTestId('bottom-bar-home')).toBeVisible()
+
+  // Five slow moves up of 22 px: nothing comes back.
+  for (const y of [978, 956, 934, 912, 890]) await to(y)
+  expect(await shiftOf(page, head)).toBeCloseTo(-106, 0)
+
+  // One move up of 60 px: everything is back.
+  await to(830)
+  await expect.poll(() => shiftOf(page, head)).toBeCloseTo(0, 0)
+  await expect.poll(() => barOpacity(page)).toBeCloseTo(1, 2)
+
+  // Down again, then the top: everything is back too.
+  await to(2000)
+  await expect.poll(() => shiftOf(page, head)).toBeCloseTo(-106, 0)
+  await to(0)
+  await expect.poll(() => shiftOf(page, head)).toBeCloseTo(0, 0)
+})
+
+test.describe('the navigation (Q113 §9.1, §9.2)', () => {
+  test('a phone: the bottom menu of four icons, the floating scan button, the drawer of 280 px', async ({ page, request }) => {
+    const me = await takerInJapan(request, 'Nav')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await signIn(page, '/taker/', me.email)
+    await expect(page.getByTestId('home')).toBeVisible()
+
+    // The bar: 53 px over a divider of 1, four entries of equal width, their icons 26 px, no names shown.
+    const bar = page.locator('[data-slot="bottom-bar"]')
+    const barBox = (await bar.locator('ul').boundingBox())!
+    expect(barBox.height, 'the bar is 53 px').toBeCloseTo(53, 0)
+    const entries = bar.getByRole('link')
+    await expect(entries).toHaveCount(4)
+    const widths = await entries.evaluateAll((links) => links.map((link) => link.getBoundingClientRect().width))
+    for (const width of widths) expect(width, 'the entries share the width').toBeCloseTo(390 / 4, 0)
+    const icon = (await page.getByTestId('bottom-bar-home').locator('svg').boundingBox())!
+    expect(icon.width, 'the icon is 26 px').toBeCloseTo(26, 0)
+    await expect(page.getByTestId('bottom-bar-home').getByText('Home')).toHaveClass(/sr-only/)
+
+    // The floating button: 56 px round, 20 px from the side and from the bar.
+    const fab = (await page.getByTestId('page-fab').boundingBox())!
+    expect(fab.width).toBeCloseTo(56, 0)
+    expect(fab.height).toBeCloseTo(56, 0)
+    expect(390 - (fab.x + fab.width), '20 px from the side').toBeCloseTo(20, 0)
+    const barTop = (await bar.boundingBox())!.y
+    expect(barTop - (fab.y + fab.height), '20 px above the bar').toBeCloseTo(20, 0)
+
+    // The drawer: from the left, 280 px, its rows 20 px bold.
+    await page.getByTestId('head-avatar').click()
+    const drawer = page.getByTestId('drawer')
+    await expect(drawer).toBeVisible()
+    await page.waitForTimeout(600)
+    const box = (await drawer.boundingBox())!
+    expect(box.x, 'from the left').toBeCloseTo(0, 0)
+    expect(box.width, 'the drawer is 280 px').toBeCloseTo(280, 0)
+    expect(await style(page, '[data-testid="drawer-me"]', 'font-size')).toBe('20px')
+    expect(await style(page, '[data-testid="drawer-me"]', 'font-weight')).toBe('700')
+    await page.getByTestId('drawer-me').click()
+    await expect(page).toHaveURL(/\/taker\/account$/)
+    await expect(drawer).toBeHidden()
+  })
+
+  test('a wide screen: the left column of 275 px, the page of 600, the right one of 350 at 30', async ({ page, request }) => {
+    const me = await takerInJapan(request, 'Columns')
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await signIn(page, '/taker/', me.email)
+    await page.goto('/taker/history')
+    await expect(page.getByTestId('area-header')).toBeVisible()
+
+    const rail = (await page.getByTestId('side-rail').boundingBox())!
+    const column = (await page.getByTestId('x-column').boundingBox())!
+    const aside = (await page.getByTestId('side-aside').boundingBox())!
+    expect(rail.width, 'the left column').toBeCloseTo(275, 0)
+    expect(column.width, 'the middle column (its two dividers in)').toBeCloseTo(600, 0)
+    expect(aside.width, 'the right column').toBeCloseTo(350, 0)
+    expect(column.x, 'the page beside the left column').toBeCloseTo(rail.x + rail.width, 0)
+    expect(aside.x - (column.x + column.width), '30 px between the page and the right column').toBeCloseTo(30, 0)
+    expect(Math.abs(rail.x - (1280 - (aside.x + aside.width))), 'the three in the middle').toBeLessThanOrEqual(1)
+
+    // The rows: 58 px, a pill of 50, the icon 26, the name 20 px; the current one bold.
+    const row = (await page.getByTestId('side-rail-history').locator('..').boundingBox())!
+    expect(row.height, 'a row is 58 px').toBeCloseTo(58, 0)
+    expect((await page.getByTestId('side-rail-history').boundingBox())!.height, 'its pill 50').toBeCloseTo(50, 0)
+    expect((await page.getByTestId('side-rail-history').locator('svg').boundingBox())!.width).toBeCloseTo(26, 0)
+    expect(await style(page, '[data-testid="side-rail-history"]', 'font-weight')).toBe('700')
+    expect(await style(page, '[data-testid="side-rail-home"]', 'font-weight')).toBe('400')
+    // The main button: scanning, 233 × 52, near black, 17 px bold.
+    const scan = (await page.getByTestId('side-rail-scan').boundingBox())!
+    expect(scan.width).toBeCloseTo(233, 0)
+    expect(scan.height).toBeCloseTo(52, 0)
+    expect(await style(page, '[data-testid="side-rail-scan"]', 'font-size')).toBe('17px')
+
+    // A middle width: the left column of icons alone, no right column.
+    await page.setViewportSize({ width: 1000, height: 900 })
+    await expect(page.getByTestId('side-aside')).toBeHidden()
+    await expect(page.getByTestId('side-rail-history').getByText('Answered')).toBeHidden()
+    expect((await page.getByTestId('x-column').boundingBox())!.width).toBeCloseTo(600, 0)
+  })
+})
+
+test('the home post at 390 px: the avatar 40 px at 16, the text 8 px after it, its first line level with the avatar, '
+  + 'the picture across the text with 16 px corners, the facts 12 px under it (Q113 §9.1 "条目")', async ({ page, request }) => {
+  // A quiz of this test's own, found by a word no other test uses.
+  const sponsor = await approvedSponsor(request, 'Poster')
+  await fund(request, sponsor.token)
+  const word = `xpost${Date.now().toString(36)}`
+  const cover = await upload(request, sponsor.token, POLICY.image, 'cover.png', 'image/png', PNG)
+  const saved = await run(request, sponsor.token, 'QB_QUIZ_SAVE', { title: `Post ${word}`,
+    intro: '## Capitals\n\nName **two** capitals of the world.', cover, timeLimitSec: 300, shuffleQuestions: false })
+  const quizId = saved.quizId as string
+  await run(request, sponsor.token, 'QB_QUESTION_SAVE', { quizId, stem: 'Which one?', points: 1,
+    options: [{ text: 'This one', correct: true }, { text: 'That one', correct: false }] })
+  await run(request, sponsor.token, 'QB_QUIZ_PUBLISH_VERSION', { quizId })
+  const publicationId = await livePublication(request, sponsor.token, quizId, `Post check ${word}`, 1)
+  const me = await taker(request, 'Reader')
+  await untilLive(request, me.token, publicationId)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, '/taker/', me.email)
+  await page.goto(`/taker/?q=${word}`)
+  const post = page.getByTestId('feed-card').filter({ hasText: `Post check ${word}` })
+  await expect(post).toHaveCount(1)
+  // The beginning of the introduction, its marks gone, after the name (Q113b-1).
+  await expect(post.getByTestId('feed-card-intro')).toHaveText('Capitals Name two capitals of the world.')
+  await page.evaluate(() => document.fonts.ready)
+
+  const box = async (testId: string) => (await post.getByTestId(testId).boundingBox())!
+  const card = (await post.boundingBox())!
+  const avatar = (await post.getByTestId('feed-card-avatar').locator(':scope > *').first().boundingBox())!
+  const head = await box('feed-card-head')
+  const text = await box('feed-card-link')
+  const picture = (await post.getByTestId('feed-card-picture').locator(':scope > span').first().boundingBox())!
+  const facts = await box('feed-card-facts')
+  expect(card.width, 'the post spans the screen').toBeCloseTo(390, 0)
+  expect(avatar.width, 'the avatar is 40 px').toBeCloseTo(40, 0)
+  expect(avatar.height).toBeCloseTo(40, 0)
+  expect(avatar.x - card.x, '16 px from the side').toBeCloseTo(16, 0)
+  expect(avatar.y - card.y, '12 px from the top').toBeCloseTo(12, 0)
+  expect(head.x - (avatar.x + avatar.width), 'the text 8 px after the avatar').toBeCloseTo(8, 0)
+  expect(head.y, 'the first line level with the avatar').toBeCloseTo(avatar.y, 0)
+  expect(head.height, 'the first line is 20 px, the menu floating beside it').toBeCloseTo(20, 0)
+  expect(card.x + card.width - (head.x + head.width), '16 px from the other side').toBeCloseTo(16, 0)
+  expect(text.y, 'the text right under the first line').toBeGreaterThanOrEqual(head.y + head.height)
+  expect(picture.x, 'the picture across the text').toBeCloseTo(head.x, 0)
+  expect(picture.width).toBeCloseTo(head.width, 0)
+  // The text's box is 2 px taller each way than its lines (a target of 24 px at least), its margin giving them back.
+  expect(picture.y - (text.y + text.height - 2), 'the picture 12 px under the text').toBeCloseTo(12, 0)
+  expect(text.height, 'one line of text is a target of 24 px').toBeGreaterThanOrEqual(24)
+  expect(await post.getByTestId('feed-card-picture').locator(':scope > span').first()
+    .evaluate((element) => getComputedStyle(element).borderTopLeftRadius)).toBe('16px')
+  expect(facts.y - (picture.y + picture.height), 'the facts 12 px under the picture').toBeCloseTo(12, 0)
+  // Q114 M6: the reward a line of its own (20 px), whole, 4 px over the row of small facts (20 px).
+  expect(facts.height, 'the reward and the facts are two lines of 20 px, 4 px apart').toBeCloseTo(44, 0)
+  expect((await box('feed-card-stats')).height, 'the row of small facts is 20 px').toBeCloseTo(20, 0)
+  expect(await post.getByTestId('feed-card-reward').evaluate((element) => element.scrollWidth <= element.clientWidth),
+    'the reward is not cut').toBe(true)
+  expect(card.y + card.height - (facts.y + facts.height), '12 px to the divider').toBeCloseTo(12 + 1, 0)
+
+  // The three places to tap (§9.3): the name to the quiz.
+  await post.getByTestId('feed-card-link').click()
+  await expect(page).toHaveURL(new RegExp(`/taker/p/${publicationId}$`))
+
+  // Q113b-2: the quiz's page as x.com's post detail (§9.1 "详情页"; the prototype's 答题详情), at the same 390 px.
+  await expect(page.getByTestId('detail-author')).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  const detail = async (testId: string) => (await page.getByTestId(testId).boundingBox())!
+  const authorAvatar = (await page.getByTestId('detail-author').locator(':scope > *').first().boundingBox())!
+  expect(authorAvatar.width, 'the author\'s picture is 40 px').toBeCloseTo(40, 0)
+  expect(authorAvatar.x, '16 px from the side').toBeCloseTo(16, 0)
+  // No published page for this Sponsor: no pill; the name 17 px bold.
+  expect(await style(page, '[data-testid="detail-name"]', 'font-size')).toBe('17px')
+  expect(await style(page, '[data-testid="detail-name"]', 'font-weight')).toBe('700')
+  // The picture across the column (16 px in from each side), its corners 16 px.
+  const hero = await detail('detail-hero')
+  expect(hero.x).toBeCloseTo(16, 0)
+  expect(hero.width).toBeCloseTo(390 - 32, 0)
+  expect(await style(page, '[data-testid="detail-hero"]', 'border-top-left-radius')).toBe('16px')
+  // Q114 M5: on a phone the four facts are two rows of two between two dividers, none of them cut.
+  const row = await detail('detail-facts')
+  expect(row.height, 'two rows').toBeGreaterThan(48)
+  for (const fact of await page.getByTestId('detail-facts').locator('dd > span').all()) {
+    expect(await fact.evaluate((element) => element.scrollWidth <= element.clientWidth), 'a fact is not cut').toBe(true)
+  }
+  expect(await style(page, '[data-testid="detail-facts"]', 'border-top-width')).toBe('1px')
+  expect(await style(page, '[data-testid="detail-facts"]', 'border-bottom-width')).toBe('1px')
+  await expect(page.getByTestId('detail-facts').locator('dt')).toHaveCount(4)
+  // Q114 C12: this quiz has no materials, so there are no tabs: the rules under their own title. (The tabs' shape,
+  // where there are materials, is the play test's.)
+  await expect(page.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'rules')
+  await expect(page.getByTestId('detail-tabs').locator('[data-slot="page-tabs"]')).toHaveCount(0)
+  await expect(page.getByTestId('detail-rules-title')).toBeVisible()
+  // The start: a pill of 36 px at the right of the bar.
+  const start = await detail('detail-start')
+  expect(start.height, 'the start is 36 px').toBeCloseTo(36, 0)
+  expect(390 - (start.x + start.width), '16 px from the side').toBeCloseTo(16, 0)
+  expect(parseFloat(await style(page, '[data-testid="detail-start"]', 'border-top-left-radius'))).toBeGreaterThanOrEqual(18)
+})
+
+test('answered, notifications and the result at 390 px: rows across the screen, 12 / 16 px in, the picture 40 px (32 in '
+  + 'a notification after its icon of 40), the score 31 px and the reward in a box of 16 px corners (Q113d-1)',
+async ({ page, request }) => {
+  test.setTimeout(120_000)
+  const me = await takerInJapan(request, 'Rows')
+  const name = await earnReward(request, me.token, 10)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, '/taker/', me.email)
+
+  // Answered: four tabs (Q114 C15), the row across the screen, the sponsor's picture 40 px at 16, the text 8 px after it.
+  await page.goto('/taker/history')
+  await expect(page.locator('[data-slot="page-tab"]')).toHaveCount(4)
+  const row = page.getByTestId('history-row').filter({ hasText: name })
+  await expect(row).toHaveCount(1)
+  const rowBox = (await row.boundingBox())!
+  expect(rowBox.width, 'the row spans the screen').toBeCloseTo(390, 0)
+  const picture = (await row.locator(':scope > :first-child').boundingBox())!
+  expect(picture.width).toBeCloseTo(40, 0)
+  expect(picture.x - rowBox.x, '16 px in').toBeCloseTo(16, 0)
+  expect(picture.y - rowBox.y, '12 px down').toBeCloseTo(12, 0)
+  const text = (await row.locator(':scope > :nth-child(2)').boundingBox())!
+  expect(text.x - (picture.x + picture.width), '8 px after the picture').toBeCloseTo(8, 0)
+  await expect(row.getByTestId('history-category')).toHaveCSS('border-radius', /9999px|3\.35544e\+07px/)
+  await expect(row.getByTestId('history-category')).toHaveCSS('height', '24px')
+  await expectAccessible(page, 'app answered (Q113d-1)')
+  const result = await row.getByTestId('history-open').getAttribute('href')
+
+  // Notifications: the kind's icon in a column of 40 px, then the picture of 32 px.
+  await page.goto('/taker/inbox')
+  await expect(page.locator('[data-slot="page-tab"]')).toHaveCount(3)
+  const message = page.getByTestId('inbox-row').and(page.locator('[data-kind="MESSAGE"]')).first()
+  await expect(message).toBeVisible()
+  const link = (await message.getByRole('link').boundingBox())!
+  expect(link.width).toBeCloseTo(390, 0)
+  const icon = (await message.getByTestId('inbox-icon').boundingBox())!
+  expect(icon.x - link.x).toBeCloseTo(16, 0)
+  expect(icon.width).toBeCloseTo(40, 0)
+  const small = (await message.getByTestId('inbox-icon').locator('xpath=following-sibling::*[1]/*[1]').boundingBox())!
+  expect(small.width, 'the picture is 32 px').toBeCloseTo(32, 0)
+  expect(small.x - (icon.x + icon.width), '8 px after the icon').toBeCloseTo(8, 0)
+  await page.getByTestId('inbox-filter-open').click()
+  await expect(page.getByTestId('inbox-filters')).toBeVisible()
+  await expectAccessible(page, 'app notifications filters (Q113d-1)')
+  await page.keyboard.press('Escape')
+  await expectAccessible(page, 'app notifications (Q113d-1)')
+
+  // The result: the score in 31 px, the reward in a box of 16 px corners, the questions a list across the screen.
+  await page.goto(result!.startsWith('/taker/') ? result! : `/taker${result}`)
+  await expect(page.getByTestId('result-score')).toHaveCSS('font-size', '31px')
+  await expect(page.getByTestId('result-reward')).toHaveCSS('border-radius', '16px')
+  const question = (await page.getByTestId('result-question').first().boundingBox())!
+  expect(question.width).toBeCloseTo(390, 0)
+  await expectAccessible(page, 'app result (Q113d-1)')
+})
+
+test('My page and the settings at 390 px: a banner of 3:1, the picture of 93 px over its edge, the tabs of 53 px; the '
+  + 'settings\' search of 42 px and rows of 52 px (Q113d-2)', async ({ page, request }) => {
+  const me = await takerInJapan(request, 'Profile')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, '/taker/', me.email)
+  await page.goto('/taker/account')
+  const banner = (await page.getByTestId('me-banner').boundingBox())!
+  expect(banner.width, 'the banner spans the screen').toBeCloseTo(390, 0)
+  expect(banner.height, 'at 3:1').toBeCloseTo(130, 0)
+  const avatar = (await page.getByTestId('me-avatar').boundingBox())!
+  expect(avatar.width).toBeCloseTo(93, 0)
+  expect(avatar.x, '16 px in').toBeCloseTo(16, 0)
+  expect(banner.y + banner.height - avatar.y, 'over the banner\'s edge by 43 px').toBeCloseTo(43, 0)
+  await expect(page.getByTestId('me-joined')).toBeVisible()
+  const tab = page.locator('[data-slot="page-tab"][aria-current="page"]').first()
+  expect((await tab.boundingBox())!.height).toBeCloseTo(53, 0)
+  await expectAccessible(page, 'app my page (Q113d-2)')
+
+  await page.goto('/taker/settings')
+  expect((await page.getByTestId('settings-search').boundingBox())!.height).toBeCloseTo(42, 0)
+  // A row of plain words is 52 px; one with its line of hint under it, as tall as it needs.
+  const row = (await page.getByTestId('account-menu-help').boundingBox())!
+  expect(row.width, 'the rows span the screen').toBeCloseTo(390, 0)
+  expect(row.height).toBeCloseTo(52, 0)
+  expect((await page.getByTestId('account-menu-profile').boundingBox())!.height).toBeGreaterThanOrEqual(52)
+  await expectAccessible(page, 'app settings (Q113d-2)')
+})

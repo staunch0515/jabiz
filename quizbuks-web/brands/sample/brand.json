@@ -1,0 +1,17 @@
+{
+  "name": "Sample Quiz",
+  "names": {
+    "en": "Sample Quiz",
+    "zh": "示例答题",
+    "ja": "サンプルクイズ"
+  },
+  "description": {
+    "en": "A brand profile to copy for another brand",
+    "zh": "新品牌可复制的品牌档案",
+    "ja": "新しいブランド用の見本のブランドプロファイル"
+  },
+  "themeColor": "#4338ca",
+  "backgroundColor": "#ffffff",
+  "supportEmail": "support@example.com",
+  "siteUrl": "https://quiz.example.com"
+}

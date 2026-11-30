@@ -1,0 +1,910 @@
+name: QuizBuks
+on:
+  # Pull requests only, as the platform's ci.yml (17n): what is merged into the line branch ('1.3/quizbuks') was checked
+  # as a pull request, so a merge is not checked again; the deployment (quizbuks-deploy.yml) builds it at once.
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      stripe-test-mode:
+        description: Also run the money flow against Stripe's test mode (needs the STRIPE_TEST_SECRET_KEY secret; docs/quizbuks/stripe-test-mode.md)
+        type: boolean
+        default: false
+      home-baselines:
+        description: Only make the home page's pixel baselines (home-frame.spec.ts) on this branch and commit them to it (F-F4; a 1.3/quizbuks-* branch)
+        type: boolean
+        default: false
+
+# A new push to a pull request cancels its run in progress; manual runs all complete.
+concurrency:
+  group: quizbuks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Read-only: the jobs only check out the repository and upload reports.
+permissions:
+  contents: read
+
+# The application's own checks (docs/quizbuks/plans/Q1-skeleton.md item 9); the backend (the application modules'
+# check, with platformCheck and the SPAs' version checks spaCheck<name>) and the application-path check run in the
+# platform's ci.yml (build-application, app-paths). The jobs start together: the end-to-end tests do not wait for the
+# web checks, so the slowest job sets the time.
+jobs:
+  # What the pull request changes (tools/quizbuks/ci/scope.sh): when every changed file is under docs/, only the quick job
+  # `docs` below runs and the others are skipped (GitHub shows a skipped job as passing for a required check); one file
+  # outside docs/, the workflow itself included, or any run that is not a pull request runs everything as before.
+  # Named apart from the platform's own job `scope` (ci.yml), which decides the backend's check; both show on a pull request.
+  quizbuks-scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      full: ${{ steps.scope.outputs.full }}
+      docs_tests: ${{ steps.scope.outputs.docs_tests }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # A pull request is checked out as its merge commit: its first parent is the base, so two commits are enough
+          # to list what the pull request changes.
+          fetch-depth: 2
+      - id: scope
+        run: |
+          if [ "${{ github.event_name }}" = pull_request ] && git rev-parse -q --verify HEAD^2 >/dev/null; then
+            git diff --name-only HEAD^1 HEAD > changed.txt
+            full="$(tools/quizbuks/ci/scope.sh < changed.txt)"
+            docs_tests="$(tools/quizbuks/ci/scope.sh docs-tests < changed.txt)"
+          else
+            full=true
+            docs_tests=true
+          fi
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+          echo "docs_tests=$docs_tests" >> "$GITHUB_OUTPUT"
+          echo "full check: $full; backend tests that read the changed documents: $docs_tests"
+
+  # The checks that read documents (they also run when the pull request changes more than documents): the terms, the
+  # numbered sections of operations.md, the store listing texts and the script that decides the scope. A few seconds, so
+  # a pull request that changes only documents is checked in about a minute (the rest of the line's checks are skipped).
+  # When the pull request changes a document that a backend test reads (the help pages, the prompt documents and the
+  # daily checks' table in operations.md: the tests of backend/quizbuks that check them against the product, F-M14b),
+  # those tests run here too: the platform's
+  # ci.yml skips the backend's check for a pull request that changes only documents.
+  docs:
+    needs: quizbuks-scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: The store listing texts (docs/quizbuks/store, Q49d)
+        run: node --test tools/quizbuks/store/listing.test.mjs
+      - name: No conflict markers left by a merge
+        run: node --test tools/quizbuks/ci/conflict-markers.test.mjs && node tools/quizbuks/ci/conflict-markers.mjs
+      - name: The product's terms (F-F5)
+        run: node --test tools/quizbuks/terms/terms.test.mjs
+      - name: The numbered sections of operations.md (each number once, references to sections that exist)
+        run: node --test tools/quizbuks/ops-sections/ops-sections.test.mjs
+      - name: Which pull requests may skip the full check
+        run: tools/quizbuks/test/ci-scope.test.sh
+      - name: The launch day's read-only dry run (a fake database and site)
+        run: tools/quizbuks/test/launch-day-check.test.sh
+      - if: ${{ needs.quizbuks-scope.outputs.docs_tests == 'true' }}
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - if: ${{ needs.quizbuks-scope.outputs.docs_tests == 'true' }}
+        uses: ./.github/actions/gradle-deps
+      # The documents they read are listed in tools/quizbuks/ci/scope.sh. All plain unit tests but the first launch's
+      # replay of the sample (F-LAUNCH), which starts the application on PostgreSQL (Testcontainers on the runner).
+      - name: The backend tests that read documents
+        if: ${{ needs.quizbuks-scope.outputs.docs_tests == 'true' }}
+        working-directory: backend
+        run: >-
+          ./gradlew :quizbuks:test --console=plain
+          --tests '*ProfilePackageHelpTest' --tests '*SiteProfileHelpTest' --tests '*FeeAccountHelpTest'
+          --tests '*ProfilePackagePromptsTest' --tests '*QuizFilePromptsTest' --tests '*ReconOperationsTableTest'
+          --tests '*FirstLaunchScenarioTest'
+
+  # The QuizBuks front ends (docs/quizbuks/plans/QP-pages.md section 7): the app and the sponsor console use the
+  # platform's versions (app:check), pass their own lint, types and tests, and keep the shared folder src/qb the same.
+  web:
+    needs: quizbuks-scope
+    if: ${{ needs.quizbuks-scope.outputs.full == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v5
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            frontend/pnpm-lock.yaml
+            quizbuks-web/app/pnpm-lock.yaml
+            quizbuks-web/sponsor/pnpm-lock.yaml
+            quizbuks-web/shopify/pnpm-lock.yaml
+            quizbuks-web/storefront/pnpm-lock.yaml
+            quizbuks-web/shopify-site/pnpm-lock.yaml
+            quizbuks-web/e2e/pnpm-lock.yaml
+      # The SPAs link the platform's packages, which resolve their dependencies from the platform frontend.
+      - run: pnpm install --frozen-lockfile
+        working-directory: frontend
+      - run: |
+          pnpm app:check ../quizbuks-web/app
+          pnpm app:check ../quizbuks-web/sponsor
+          pnpm app:check ../quizbuks-web/shopify
+        working-directory: frontend
+      # The admin extension (backend/quizbuks/admin-extension, Q9a): types, lint and tests with the platform's tools.
+      - run: JABIZ_ADMIN_EXTENSION=../backend/quizbuks/admin-extension pnpm ext:check
+        working-directory: frontend
+      - name: The shared folder is the same in both SPAs
+        run: diff -r quizbuks-web/app/src/qb quizbuks-web/sponsor/src/qb
+      - name: The content tool (tools/quizbuks/content, Q36)
+        run: node --test tools/quizbuks/content/lib.test.mjs
+      - name: App
+        working-directory: quizbuks-web/app
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm lint
+          pnpm typecheck
+          pnpm test
+      - name: Sponsor console
+        working-directory: quizbuks-web/sponsor
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm lint
+          pnpm typecheck
+          pnpm test
+      # Q54: built with another brand profile, neither SPA shows QuizBuks (only the iOS shell's user agent, an id).
+      - name: Another brand profile
+        working-directory: quizbuks-web
+        run: |
+          (cd app && QB_BRAND=sample VITE_JABIZ_ENTRY=app VITE_JABIZ_PWA=on pnpm exec vite build --outDir ../.brand-check/app --emptyOutDir)
+          (cd sponsor && QB_BRAND=sample VITE_JABIZ_ENTRY=sponsor pnpm exec vite build --outDir ../.brand-check/sponsor --emptyOutDir)
+          grep -q '<title>Sample Quiz</title>' .brand-check/app/index.html
+          grep -q '<title>Sample Quiz for Sponsors</title>' .brand-check/sponsor/index.html
+          grep -q '"name": "Sample Quiz"' .brand-check/app/manifest.webmanifest
+          cmp -s brands/sample/public/icon-192.png .brand-check/sponsor/icon-192.png
+          if grep -rho '.\{0,20\}QuizBuks.\{0,20\}' .brand-check | grep -v 'QuizBuksApp/ios'; then
+            echo 'QuizBuks is still shown with another brand profile'; exit 1
+          fi
+      - name: Shopify embedded pages (S1)
+        working-directory: quizbuks-web/shopify
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm lint
+          pnpm typecheck
+          pnpm test
+          # S4b: the first load of the embedded pages against its budget (scripts/size.mjs).
+          VITE_BASE=/shopify/ pnpm build
+          VITE_BASE=/shopify/ pnpm size
+      # S2b: the storefront's block, a plain Web Component (no React, no @jabiz/ui components); the build checks its
+      # size budget, `pnpm versions` its tools against the platform's (app:check is for SPAs on @jabiz/ui).
+      - name: Shopify storefront block (S2b)
+        working-directory: quizbuks-web/storefront
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm versions
+          pnpm lint
+          pnpm typecheck
+          pnpm test
+          pnpm build
+      # The business site (/biz/): every page in every language, its words and structure; it was built and served
+      # but its tests did not run in CI.
+      - name: Business site
+        working-directory: quizbuks-web/biz
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm typecheck
+          pnpm test
+      # S4a: QuizBuks for Shopify's public pages (/shopify-app/): every page in every language, the privacy policy's
+      # required parts, no script or inline style.
+      - name: Shopify public pages (S4a)
+        working-directory: quizbuks-web/shopify-site
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm typecheck
+          pnpm test
+          pnpm build
+      # Q54b: the brand profiles (complete, readable, a mark in tokens both the apps and the sites have) and the front ends
+      # that are not the two SPAs: none names a brand of its own, and built with another profile none shows QuizBuks.
+      - name: Brand profiles and the other front ends (Q54b)
+        working-directory: quizbuks-web
+        run: |
+          node --test brands/*.test.mjs maintenance/*.test.mjs
+          (cd biz && QB_BRAND=sample node scripts/build.mjs --outDir ../.brand-check/biz --emptyOutDir)
+          (cd shopify-site && QB_BRAND=sample node scripts/build.mjs --outDir ../.brand-check/shopify-site --emptyOutDir)
+          (cd shopify && QB_BRAND=sample VITE_JABIZ_ENTRY=shopify pnpm exec vite build --outDir ../.brand-check/shopify --emptyOutDir)
+          grep -q '© 2026 Sample Quiz' .brand-check/biz/index.html
+          grep -q 'https://quiz.example.com/biz/' .brand-check/biz/index.html
+          grep -q '<title>Sample Quiz for Shopify' .brand-check/shopify-site/index.html
+          grep -q '<title>Sample Quiz for Shopify</title>' .brand-check/shopify/index.html
+          cmp -s brands/sample/public/icon-192.png .brand-check/biz/icon-192.png
+          if grep -rho '.\{0,20\}QuizBuks.\{0,20\}' .brand-check/biz .brand-check/shopify-site .brand-check/shopify; then
+            echo 'QuizBuks is still shown with another brand profile'; exit 1
+          fi
+      - name: End-to-end tests (types only; they run in the e2e job)
+        working-directory: quizbuks-web/e2e
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm typecheck
+
+  # The image's entrypoint (deploy/quizbuks/entrypoint.sh): Stripe placeholders for a plain local compose only, never
+  # over a set value or in live mode. Then the stack as a person starts it on this machine: built and started with
+  # compose and no .env, it must become healthy with the placeholders' warnings (deploy/quizbuks/README.md).
+  deploy:
+    needs: quizbuks-scope
+    if: ${{ needs.quizbuks-scope.outputs.full == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      COMPOSE: docker compose -f deploy/quizbuks/compose.dev.yaml
+      # A local demonstration: the image makes the platform's keys (compose's default is false, Q10b review L5).
+      QB_LOCAL_SECRETS: 'true'
+    steps:
+      - uses: actions/checkout@v5
+      - run: tools/quizbuks/test/entrypoint.test.sh
+      # The Stripe test-mode script's guard and arguments, offline (the run itself: the stripe-test-mode job).
+      - run: tools/quizbuks/test/stripe-test-mode.test.sh
+      # The deploy's check of the server's .env (deploy/quizbuks/server/check-env.sh), offline.
+      - run: tools/quizbuks/test/check-env.test.sh
+      # The deploy's clean-up of old images on the server (deploy/quizbuks/server/prune-images.sh, F-F13), offline.
+      - run: tools/quizbuks/test/prune-images.test.sh
+      # The maintenance login's script (deploy/quizbuks/server/create-maintenance-login.sh), offline.
+      - run: tools/quizbuks/test/create-maintenance-login.test.sh
+      # The local e2e run's script (tools/quizbuks/e2e.sh), offline: its environment is app.env's, as the e2e job reads it.
+      - run: tools/quizbuks/test/e2e.test.sh
+      # QuizBuks's alert rules beside the platform's (deploy/quizbuks/alerting), rendered by the platform's render.sh.
+      - run: tools/quizbuks/test/alerts.test.sh
+      # QuizBuks's rules for the platform's settings check (deploy/quizbuks/server/env-check.rules).
+      - run: tools/quizbuks/test/env-check-rules.test.sh
+      - run: $COMPOSE config --quiet
+      - name: No .env
+        run: test ! -e deploy/quizbuks/.env
+      - name: Build and start the stack
+        run: $COMPOSE up -d --build
+      - name: Healthy, with the placeholders' warnings and no failed platform check
+        run: |
+          healthy=false
+          for i in $(seq 1 72); do
+            if curl -sf localhost:8080/actuator/health; then healthy=true; break; fi
+            sleep 5
+          done
+          $COMPOSE logs app > quizbuks-compose.log 2>&1
+          $healthy || { echo "not healthy after 6 minutes"; exit 1; }
+          if grep -q 'Platform check failed' quizbuks-compose.log; then echo "platform check failed"; exit 1; fi
+          for name in STRIPE_API_KEY STRIPE_WEBHOOK_SECRET STRIPE_CONNECT_WEBHOOK_SECRET; do
+            grep -q "quizbuks: WARNING: $name is not set" quizbuks-compose.log || { echo "no warning for $name"; exit 1; }
+          done
+      # Known vulnerabilities of the deployed images (launch checklist "安全"): the application image just built and
+      # the database image with pgBackRest (deploy/quizbuks/backup). A report only, it never fails the job; the findings
+      # are assessed in docs/quizbuks/security/dependency-review.md.
+      - name: Image vulnerability report
+        run: |
+          docker build -q -t postgres-pgbackrest:16 -f deploy/quizbuks/backup/Dockerfile.postgres deploy/quizbuks/backup \
+            || echo "::warning::the database image did not build"
+          for image in quizbuks:local postgres-pgbackrest:16; do
+            echo "::group::$image"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.76.0 image \
+              --scanners vuln --severity HIGH,CRITICAL --exit-code 0 --no-progress "$image" \
+              || echo "::warning::the vulnerability report of $image did not run"
+            echo "::endgroup::"
+          done
+      - if: failure()
+        run: $COMPOSE logs app
+      - if: always()
+        run: $COMPOSE down -v
+
+  # The packaged application starts on an empty database, migrates, passes its startup checks, reports healthy and
+  # serves its three front ends.
+  package:
+    needs: quizbuks-scope
+    if: ${{ needs.quizbuks-scope.outputs.full == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: quizbuks_smoke
+          POSTGRES_USER: quizbuks
+          POSTGRES_PASSWORD: quizbuks
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U quizbuks -d quizbuks_smoke" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      # The Gradle dependencies the line branch's push saved (quizbuks-gradle-cache.yml); read only.
+      - uses: ./.github/actions/gradle-deps
+      - run: ./gradlew :quizbuks:bootJar
+        working-directory: backend
+      - name: Start the application and wait for health
+        working-directory: backend
+        run: |
+          # Throwaway keys for this run only.
+          export JABIZ_JWT_SECRET=$(openssl rand -base64 48)
+          export JABIZ_INTEGRITY_KEY=$(openssl rand -base64 48)
+          export JABIZ_MFA_KEY=$(openssl rand -base64 48)
+          export JABIZ_SEAL_KEY=$(openssl rand -base64 48)
+          # Stripe (Q6a): startup refuses a missing webhook secret or API key; a test-mode key passes the mode check.
+          export STRIPE_WEBHOOK_SECRET=whsec_$(openssl rand -hex 24)
+          export STRIPE_CONNECT_WEBHOOK_SECRET=whsec_$(openssl rand -hex 24)
+          export STRIPE_API_KEY=sk_test_ci_throwaway
+          # Claude (Q8a): startup refuses a missing key; AI stays off, so nothing is sent.
+          export ANTHROPIC_API_KEY=ci-throwaway-not-a-claude-key
+          # QuizBuks for Shopify (S1): startup refuses a missing app key or secret.
+          export SHOPIFY_API_KEY=ci-throwaway-shopify-key
+          export SHOPIFY_API_SECRET=ci_throwaway_shopify_$(openssl rand -hex 16)
+          nohup java -Dreactor.schedulers.defaultBoundedElasticOnVirtualThreads=true \
+            -jar quizbuks/build/libs/quizbuks-0.0.1-SNAPSHOT.jar > ../quizbuks.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:8080/actuator/health && exit 0; sleep 2; done
+          cat ../quizbuks.log; exit 1
+        env:
+          SPRING_R2DBC_URL: r2dbc:postgresql://localhost:5432/quizbuks_smoke
+          SPRING_R2DBC_USERNAME: quizbuks
+          SPRING_FLYWAY_URL: jdbc:postgresql://localhost:5432/quizbuks_smoke
+          SPRING_FLYWAY_USER: quizbuks
+          DB_PASSWORD: quizbuks
+          JABIZ_BOOTSTRAP_ADMIN_USER: admin
+          JABIZ_BOOTSTRAP_ADMIN_PASSWORD: smoke-admin-password
+          JABIZ_FILES_LOCAL_ROOT: ${{ runner.temp }}/quizbuks-files
+      - name: The front ends are served
+        run: |
+          # The app at /taker/ (docs/quizbuks/plans/QP-pages.md, Q30), the sponsor console at /sponsor/, the admin
+          # frontend at /admin/, the business site at /biz/; a client-side route of each falls back to its own page.
+          # The bare address opens the business site; the app's old addresses go on to /taker/ (platform 16zf-a).
+          curl -sf localhost:8080/taker/ | grep -q 'id="root"'
+          curl -sf localhost:8080/taker/welcome | grep -q '<title>QuizBuks</title>'
+          curl -sf localhost:8080/biz/ | grep -q 'QuizBuks'
+          curl -sf localhost:8080/shopify-app/privacy/ | grep -q 'Privacy policy'
+          # The embedded pages carry the deployment's Client ID, written in at startup (S4a, platform 17g).
+          curl -sf localhost:8080/shopify/ | grep -q 'content="ci-throwaway-shopify-key"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/)" = 302
+          curl -sI 'localhost:8080/?ref=card' | tr -d '\r' | grep -qi '^location: /biz/?ref=card$'
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/p/some-id)" = 301
+          curl -sI localhost:8080/p/some-id | tr -d '\r' | grep -qi '^location: /taker/p/some-id$'
+          curl -sf localhost:8080/sponsor/ | grep -q '<title>QuizBuks for Sponsors</title>'
+          curl -sf localhost:8080/sponsor/wallet | grep -q '<title>QuizBuks for Sponsors</title>'
+          curl -sf localhost:8080/admin/ | grep -q 'id="root"'
+          curl -sf localhost:8080/admin/datasets | grep -q 'id="root"'
+          # The app is a PWA: its manifest and the site's only Service Worker.
+          curl -sf localhost:8080/taker/manifest.webmanifest | grep -q '"start_url": "/taker/"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Service-Worker: script' localhost:8080/taker/sw.js)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Service-Worker: script' localhost:8080/sponsor/sw.js)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Service-Worker: script' localhost:8080/sw.js)" = 404
+      - name: Each front end carries the content security policy
+        run: |
+          # The platform's default policy (docs/design/17-apps-and-branches.md section 3.2) on every SPA's pages,
+          # client routes included: everything from this origin only (no inline scripts), workers too.
+          for path in /taker/ /taker/welcome /sponsor/ /admin/ /biz/; do
+            policy=$(curl -sI "localhost:8080$path" | tr -d '\r' | grep -i '^content-security-policy:')
+            echo "$path: $policy"
+            echo "$policy" | grep -q "default-src 'self'"
+            echo "$policy" | grep -q "worker-src 'self'"
+          done
+      - name: The API still needs a token
+        run: test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/api/meta/datasets)" = 401
+      # Q55b: the backend's resources packaged for another brand profile name it (the default build's are checked by
+      # the module's tests).
+      - name: Another brand profile in the backend's resources
+        run: QB_BRAND=sample ./gradlew :quizbuks:test --tests '*BrandTest'
+        working-directory: backend
+      - if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: quizbuks-package-log
+          path: quizbuks.log
+          retention-days: 7
+
+  # End to end (docs/quizbuks/plans/QP-pages.md section 7): the packaged jar against PostgreSQL, its mail caught by
+  # Mailpit, Stripe and Claude answered by the local stubs (tools/quizbuks/stripe-stub, claude-stub), driven by Playwright through the app,
+  # the sponsor console and the mailed links; axe in both appearances.
+  # In three shards, each with its own jar, database and mail servers (every test makes data of its own); the job e2e
+  # below is their result. Three, not two: the slower of two shards took ~24m41s against the 25-minute limit kept under.
+  e2e-shard:
+    name: e2e (${{ matrix.shard }}/3)
+    needs: quizbuks-scope
+    if: ${{ needs.quizbuks-scope.outputs.full == 'true' && !github.event.pull_request.draft && !inputs.home-baselines }}
+    # Pinned: ubuntu-latest became 26.04, where Playwright 1.56 has no Chromium ("does not support chromium on
+    # ubuntu26.04-x64"). Back to ubuntu-latest once Playwright is upgraded to a version that supports it.
+    runs-on: ubuntu-24.04
+    # 45: installing (bootJar, fonts, Playwright's Chromium) takes 8 to 14 minutes on the runners and a shard's tests
+    # about 27 (the launch loop's money steps run several minutes each); 35 cancelled shards that were passing.
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: quizbuks_e2e
+          POSTGRES_USER: quizbuks
+          POSTGRES_PASSWORD: quizbuks
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U quizbuks -d quizbuks_e2e" --health-interval 5s --health-timeout 5s --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.27.10
+        ports: ['1025:1025', '8025:8025']
+    env:
+      E2E_ADMIN_USER: admin
+      E2E_ADMIN_PASSWORD: e2e-admin-password
+      E2E_BASE_URL: http://localhost:8080
+      E2E_MAILPIT_URL: http://localhost:8025
+      # The sponsors' mail server of the tests (Q29): its SMTP port for the console's form, its API for the mail.
+      E2E_MERCHANT_SMTP_PORT: '1026'
+      E2E_MERCHANT_MAILPIT_URL: http://localhost:8026
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: ./.github/actions/gradle-deps
+      # Builds the three SPAs with pnpm and packages them into the boot jar.
+      - run: ./gradlew :quizbuks:bootJar
+        working-directory: backend
+      # Japanese and Chinese in the PDFs (receipts, reports; Q9d): the fonts the image installs (deploy/quizbuks/Dockerfile).
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-ipafont-gothic fonts-droid-fallback
+      # The sponsors' own mail server (Q29): a second Mailpit that offers STARTTLS (a throwaway certificate) and takes
+      # any login, as a merchant's SMTP server would; the application trusts a server on this machine only
+      # (JABIZ_MAIL_SENDERS_TRUST_ALL_FOR_TESTS, platform decision D56 item 5). A step, not a service: a service
+      # starts before the certificate can be made.
+      - name: Start the sponsors' mail server
+        run: |
+          mkdir -p "$RUNNER_TEMP/merchant-mail"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost \
+            -keyout "$RUNNER_TEMP/merchant-mail/key.pem" -out "$RUNNER_TEMP/merchant-mail/cert.pem"
+          chmod 644 "$RUNNER_TEMP/merchant-mail/key.pem" "$RUNNER_TEMP/merchant-mail/cert.pem"
+          docker run -d --name merchant-mail -p 1026:1025 -p 8026:8025 -v "$RUNNER_TEMP/merchant-mail:/certs:ro" \
+            -e MP_SMTP_TLS_CERT=/certs/cert.pem -e MP_SMTP_TLS_KEY=/certs/key.pem -e MP_SMTP_AUTH_ACCEPT_ANY=1 \
+            axllent/mailpit:v1.27.10
+          for i in $(seq 1 30); do curl -sf localhost:8026/api/v1/info && exit 0; sleep 1; done
+          docker logs merchant-mail; exit 1
+      - name: Start the Stripe stub and the application
+        working-directory: backend
+        run: |
+          # Throwaway keys and webhook secrets for this run only.
+          export JABIZ_JWT_SECRET=$(openssl rand -base64 48)
+          export JABIZ_INTEGRITY_KEY=$(openssl rand -base64 48)
+          export JABIZ_MFA_KEY=$(openssl rand -base64 48)
+          export JABIZ_SEAL_KEY=$(openssl rand -base64 48)
+          export STRIPE_WEBHOOK_SECRET=whsec_$(openssl rand -hex 24)
+          export STRIPE_CONNECT_WEBHOOK_SECRET=whsec_$(openssl rand -hex 24)
+          # The stub answers Stripe's API and signs its events with the same secrets (QP4's tests use it).
+          nohup java ../tools/quizbuks/stripe-stub/StripeStub.java 8093 http://localhost:8080/api/inbound/stripe \
+            "$STRIPE_WEBHOOK_SECRET" http://localhost:8080/api/inbound/stripe-connect "$STRIPE_CONNECT_WEBHOOK_SECRET" \
+            > ../stripe-stub.log 2>&1 &
+          # QuizBuks for Shopify (S1): the app's secret (its key is in app.env); nothing calls Shopify.
+          export SHOPIFY_API_SECRET=e2e_throwaway_shopify_$(openssl rand -hex 16)
+          nohup java ../tools/quizbuks/claude-stub/ClaudeStub.java 8094 > ../claude-stub.log 2>&1 &
+          # The application's environment (the switches, mail, the stubs' addresses, the links): the one file the
+          # local run (tools/quizbuks/e2e.sh) reads too, so the two cannot drift.
+          set -a; . ../quizbuks-web/e2e/app.env; set +a
+          export JABIZ_REPORTS_PDF_FONTS=/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf,/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf
+          nohup java -Dreactor.schedulers.defaultBoundedElasticOnVirtualThreads=true \
+            -jar quizbuks/build/libs/quizbuks-0.0.1-SNAPSHOT.jar > ../quizbuks.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:8080/actuator/health && exit 0; sleep 2; done
+          cat ../quizbuks.log; exit 1
+        env:
+          SPRING_R2DBC_URL: r2dbc:postgresql://localhost:5432/quizbuks_e2e
+          SPRING_R2DBC_USERNAME: quizbuks
+          SPRING_FLYWAY_URL: jdbc:postgresql://localhost:5432/quizbuks_e2e
+          SPRING_FLYWAY_USER: quizbuks
+          DB_PASSWORD: quizbuks
+          JABIZ_BOOTSTRAP_ADMIN_USER: ${{ env.E2E_ADMIN_USER }}
+          JABIZ_BOOTSTRAP_ADMIN_PASSWORD: ${{ env.E2E_ADMIN_PASSWORD }}
+          JABIZ_FILES_LOCAL_ROOT: ${{ runner.temp }}/quizbuks-files
+      - uses: pnpm/action-setup@v5
+        with:
+          package_json_file: quizbuks-web/e2e/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: quizbuks-web/e2e/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: quizbuks-web/e2e
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: quizbuks-web/e2e
+      - run: pnpm e2e --shard=${{ matrix.shard }}/3
+        working-directory: quizbuks-web/e2e
+      - if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: quizbuks-e2e-report-${{ matrix.shard }}
+          path: |
+            quizbuks-web/e2e/playwright-report/
+            quizbuks-web/e2e/test-results/
+            quizbuks.log
+            stripe-stub.log
+            claude-stub.log
+          retention-days: 7
+
+  # F-LAUNCH Q4: the first launch end to end (quizbuks-web/e2e/first-launch): the jar on an empty database with the
+  # sample handed to the requester (tools/quizbuks/first-launch-e2e-config.sh) and no first administrator, which the
+  # main suite needs; a Taker answers the publication it puts live, its lead accepts the mailed invitation, binds a
+  # second factor and, once granted, sees the operator. Its own job: one database, one first launch.
+  e2e-first-launch:
+    name: e2e (first launch)
+    needs: quizbuks-scope
+    if: ${{ needs.quizbuks-scope.outputs.full == 'true' && !github.event.pull_request.draft && !inputs.home-baselines }}
+    # Pinned as e2e-shard is (Playwright 1.56 has no Chromium on ubuntu 26.04).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: quizbuks_e2e
+          POSTGRES_USER: quizbuks
+          POSTGRES_PASSWORD: quizbuks
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U quizbuks -d quizbuks_e2e" --health-interval 5s --health-timeout 5s --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.27.10
+        ports: ['1025:1025', '8025:8025']
+    env:
+      E2E_BASE_URL: http://localhost:8080
+      E2E_MAILPIT_URL: http://localhost:8025
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: ./.github/actions/gradle-deps
+      - run: ./gradlew :quizbuks:bootJar
+        working-directory: backend
+      - name: Start the application with the first-launch configuration
+        working-directory: backend
+        run: |
+          export JABIZ_JWT_SECRET=$(openssl rand -base64 48)
+          export JABIZ_INTEGRITY_KEY=$(openssl rand -base64 48)
+          export JABIZ_MFA_KEY=$(openssl rand -base64 48)
+          export JABIZ_SEAL_KEY=$(openssl rand -base64 48)
+          export STRIPE_WEBHOOK_SECRET=whsec_$(openssl rand -hex 24)
+          export STRIPE_CONNECT_WEBHOOK_SECRET=whsec_$(openssl rand -hex 24)
+          export SHOPIFY_API_SECRET=e2e_throwaway_shopify_$(openssl rand -hex 16)
+          # The same environment as the main suite's, then the first launch's (the local run reads both files too).
+          set -a; . ../quizbuks-web/e2e/app.env; . ../quizbuks-web/e2e/first-launch.env; set +a
+          export JABIZ_FIRST_LAUNCH_CONFIG=$(../tools/quizbuks/first-launch-e2e-config.sh "$RUNNER_TEMP/first-launch")
+          nohup java -Dreactor.schedulers.defaultBoundedElasticOnVirtualThreads=true \
+            -jar quizbuks/build/libs/quizbuks-0.0.1-SNAPSHOT.jar > ../quizbuks.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:8080/actuator/health && exit 0; sleep 2; done
+          cat ../quizbuks.log; exit 1
+        env:
+          SPRING_R2DBC_URL: r2dbc:postgresql://localhost:5432/quizbuks_e2e
+          SPRING_R2DBC_USERNAME: quizbuks
+          SPRING_FLYWAY_URL: jdbc:postgresql://localhost:5432/quizbuks_e2e
+          SPRING_FLYWAY_USER: quizbuks
+          DB_PASSWORD: quizbuks
+          JABIZ_FILES_LOCAL_ROOT: ${{ runner.temp }}/quizbuks-files
+      - uses: pnpm/action-setup@v5
+        with:
+          package_json_file: quizbuks-web/e2e/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: quizbuks-web/e2e/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: quizbuks-web/e2e
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: quizbuks-web/e2e
+      - run: pnpm e2e:first-launch
+        working-directory: quizbuks-web/e2e
+      - if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: quizbuks-e2e-first-launch-report
+          path: |
+            quizbuks-web/e2e/playwright-report/
+            quizbuks-web/e2e/test-results/
+            quizbuks.log
+          retention-days: 7
+
+  # F-F4 (docs/quizbuks/plans/impl/F-F4.md section 15): the home page's pixel baselines are made where the e2e jobs run
+  # (the same image, services and application), never on a developer's machine whose rendering differs. Run by hand
+  # with home-baselines on a 1.3/quizbuks-* branch: it writes home-frame.spec.ts's snapshots, commits only that folder
+  # to the branch and uploads the images too, so they are looked at before the pull request goes on. The one job that
+  # may write to the repository.
+  home-baselines:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.home-baselines }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: quizbuks_e2e
+          POSTGRES_USER: quizbuks
+          POSTGRES_PASSWORD: quizbuks
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U quizbuks -d quizbuks_e2e" --health-interval 5s --health-timeout 5s --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.27.10
+        ports: ['1025:1025', '8025:8025']
+    env:
+      E2E_ADMIN_USER: admin
+      E2E_ADMIN_PASSWORD: e2e-admin-password
+      E2E_BASE_URL: http://localhost:8080
+      E2E_MAILPIT_URL: http://localhost:8025
+      # The sponsors' mail server of the tests (Q29): its SMTP port for the console's form, its API for the mail.
+      E2E_MERCHANT_SMTP_PORT: '1026'
+      E2E_MERCHANT_MAILPIT_URL: http://localhost:8026
+    steps:
+      - uses: actions/checkout@v5
+      - name: Only on a work branch of the line
+        run: |
+          case "$GITHUB_REF_NAME" in
+            1.3/quizbuks-*) ;;
+            *) echo "home-baselines runs on a 1.3/quizbuks-* branch, not on $GITHUB_REF_NAME"; exit 1 ;;
+          esac
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: ./.github/actions/gradle-deps
+      # Builds the three SPAs with pnpm and packages them into the boot jar.
+      - run: ./gradlew :quizbuks:bootJar
+        working-directory: backend
+      # Japanese and Chinese in the PDFs (receipts, reports; Q9d): the fonts the image installs (deploy/quizbuks/Dockerfile).
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-ipafont-gothic fonts-droid-fallback
+      # The sponsors' own mail server (Q29): a second Mailpit that offers STARTTLS (a throwaway certificate) and takes
+      # any login, as a merchant's SMTP server would; the application trusts a server on this machine only
+      # (JABIZ_MAIL_SENDERS_TRUST_ALL_FOR_TESTS, platform decision D56 item 5). A step, not a service: a service
+      # starts before the certificate can be made.
+      - name: Start the sponsors' mail server
+        run: |
+          mkdir -p "$RUNNER_TEMP/merchant-mail"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost \
+            -keyout "$RUNNER_TEMP/merchant-mail/key.pem" -out "$RUNNER_TEMP/merchant-mail/cert.pem"
+          chmod 644 "$RUNNER_TEMP/merchant-mail/key.pem" "$RUNNER_TEMP/merchant-mail/cert.pem"
+          docker run -d --name merchant-mail -p 1026:1025 -p 8026:8025 -v "$RUNNER_TEMP/merchant-mail:/certs:ro" \
+            -e MP_SMTP_TLS_CERT=/certs/cert.pem -e MP_SMTP_TLS_KEY=/certs/key.pem -e MP_SMTP_AUTH_ACCEPT_ANY=1 \
+            axllent/mailpit:v1.27.10
+          for i in $(seq 1 30); do curl -sf localhost:8026/api/v1/info && exit 0; sleep 1; done
+          docker logs merchant-mail; exit 1
+      - name: Start the Stripe stub and the application
+        working-directory: backend
+        run: |
+          # Throwaway keys and webhook secrets for this run only.
+          export JABIZ_JWT_SECRET=$(openssl rand -base64 48)
+          export JABIZ_INTEGRITY_KEY=$(openssl rand -base64 48)
+          export JABIZ_MFA_KEY=$(openssl rand -base64 48)
+          export JABIZ_SEAL_KEY=$(openssl rand -base64 48)
+          export STRIPE_WEBHOOK_SECRET=whsec_$(openssl rand -hex 24)
+          export STRIPE_CONNECT_WEBHOOK_SECRET=whsec_$(openssl rand -hex 24)
+          # The stub answers Stripe's API and signs its events with the same secrets (QP4's tests use it).
+          nohup java ../tools/quizbuks/stripe-stub/StripeStub.java 8093 http://localhost:8080/api/inbound/stripe \
+            "$STRIPE_WEBHOOK_SECRET" http://localhost:8080/api/inbound/stripe-connect "$STRIPE_CONNECT_WEBHOOK_SECRET" \
+            > ../stripe-stub.log 2>&1 &
+          # QuizBuks for Shopify (S1): the app's secret (its key is in app.env); nothing calls Shopify.
+          export SHOPIFY_API_SECRET=e2e_throwaway_shopify_$(openssl rand -hex 16)
+          nohup java ../tools/quizbuks/claude-stub/ClaudeStub.java 8094 > ../claude-stub.log 2>&1 &
+          # The application's environment (the switches, mail, the stubs' addresses, the links): the one file the
+          # local run (tools/quizbuks/e2e.sh) reads too, so the two cannot drift.
+          set -a; . ../quizbuks-web/e2e/app.env; set +a
+          export JABIZ_REPORTS_PDF_FONTS=/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf,/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf
+          nohup java -Dreactor.schedulers.defaultBoundedElasticOnVirtualThreads=true \
+            -jar quizbuks/build/libs/quizbuks-0.0.1-SNAPSHOT.jar > ../quizbuks.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:8080/actuator/health && exit 0; sleep 2; done
+          cat ../quizbuks.log; exit 1
+        env:
+          SPRING_R2DBC_URL: r2dbc:postgresql://localhost:5432/quizbuks_e2e
+          SPRING_R2DBC_USERNAME: quizbuks
+          SPRING_FLYWAY_URL: jdbc:postgresql://localhost:5432/quizbuks_e2e
+          SPRING_FLYWAY_USER: quizbuks
+          DB_PASSWORD: quizbuks
+          JABIZ_BOOTSTRAP_ADMIN_USER: ${{ env.E2E_ADMIN_USER }}
+          JABIZ_BOOTSTRAP_ADMIN_PASSWORD: ${{ env.E2E_ADMIN_PASSWORD }}
+          JABIZ_FILES_LOCAL_ROOT: ${{ runner.temp }}/quizbuks-files
+      - uses: pnpm/action-setup@v5
+        with:
+          package_json_file: quizbuks-web/e2e/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: quizbuks-web/e2e/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: quizbuks-web/e2e
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: quizbuks-web/e2e
+      - run: pnpm exec playwright test tests/home-frame.spec.ts --update-snapshots
+        working-directory: quizbuks-web/e2e
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: quizbuks-home-baselines
+          path: |
+            quizbuks-web/e2e/tests/home-frame.spec.ts-snapshots/
+            quizbuks.log
+          retention-days: 30
+      - name: Commit the baselines to the branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add quizbuks-web/e2e/tests/home-frame.spec.ts-snapshots/
+          if git diff --cached --quiet; then echo "The baselines are unchanged."; exit 0; fi
+          git commit -m "e2e: the home page's pixel baselines, made by CI (home-baselines, run $GITHUB_RUN_ID)" \
+            -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+          Claude-Session: https://claude.ai/code/session_018NvzH3THYKftYPvrKcn1cv"
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
+
+  # The shards' result under the job's former name, so that a required check "e2e" keeps working.
+  e2e:
+    needs: [quizbuks-scope, e2e-shard, e2e-first-launch]
+    if: ${{ !cancelled() && needs.quizbuks-scope.outputs.full == 'true' && !github.event.pull_request.draft && !inputs.home-baselines }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "$SHARDS" = success && test "$FIRST_LAUNCH" = success
+        env:
+          SHARDS: ${{ needs.e2e-shard.result }}
+          FIRST_LAUNCH: ${{ needs.e2e-first-launch.result }}
+
+  # tools/quizbuks/local-demo.sh as a person runs it: start with the demo data on a fresh database, then stop.
+  local-demo:
+    needs: quizbuks-scope
+    if: ${{ needs.quizbuks-scope.outputs.full == 'true' && !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: quizbuks
+          POSTGRES_USER: quizbuks
+          POSTGRES_PASSWORD: quizbuks
+        ports: ['5440:5432']
+        options: >-
+          --health-cmd "pg_isready -U quizbuks -d quizbuks" --health-interval 5s --health-timeout 5s --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.27.10
+        ports: ['1025:1025', '8025:8025']
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: ./.github/actions/gradle-deps
+      - name: Start with demo data
+        run: tools/quizbuks/local-demo.sh start --seed
+      - name: The taker sees the demo quiz
+        run: |
+          token=$(curl -sf -X POST localhost:8080/api/auth/login -H 'Content-Type: application/json' \
+            -d '{"userName":"taker@quizbuks.local","password":"quizbuks-demo-1","entry":"app"}' \
+            | python3 -c 'import sys,json; print(json.load(sys.stdin)["accessToken"])')
+          curl -sf -X POST localhost:8080/api/queries/qb.app.feed -H "Authorization: Bearer $token" \
+            -H 'Content-Type: application/json' -d "{\"params\":{\"at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"country\":\"JP\"},\"limit\":10}" \
+            | grep -q 'World capitals'
+      - name: A second start is safe, then stop
+        run: |
+          tools/quizbuks/local-demo.sh start --seed
+          tools/quizbuks/local-demo.sh stop
+      - if: failure()
+        run: cat deploy/quizbuks/.local-demo/app.log
+
+  # Q10c (docs/quizbuks/stripe-test-mode.md section 6): the money flow against Stripe's TEST mode with the repository's
+  # test key: top-up, reward, Express onboarding, transfer, refund, dispute and payout, each verified through the API.
+  # Only when started by hand with the input stripe-test-mode, and only when the secret STRIPE_TEST_SECRET_KEY exists
+  # (sk_test_ of a test account kept for this job; the script refuses anything else); otherwise every step after the
+  # first is skipped. Stripe's events reach the application through the Stripe CLI (stripe listen), Stripe's pages are
+  # driven by browser.mjs (best effort: Stripe's pages are not an API).
+  stripe-test-mode:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.stripe-test-mode }}
+    # Pinned: ubuntu-latest became 26.04, where Playwright 1.56 has no Chromium ("does not support chromium on
+    # ubuntu26.04-x64"). Back to ubuntu-latest once Playwright is upgraded to a version that supports it.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    # One run at a time: the runs share one Stripe test account (its balance, payouts and events).
+    concurrency:
+      group: quizbuks-stripe-test-mode
+      cancel-in-progress: false
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: quizbuks_stripe_test
+          POSTGRES_USER: quizbuks
+          POSTGRES_PASSWORD: quizbuks
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U quizbuks -d quizbuks_stripe_test" --health-interval 5s --health-timeout 5s --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.27.10
+        ports: ['1025:1025', '8025:8025']
+    # The test key is given only to the steps that use it, not to the build, the tests or the third-party actions.
+    env:
+      STRIPE_TM_DB_PORT: '5432'
+      STRIPE_TM_STATE: ${{ github.workspace }}/stripe-test-mode-state
+    steps:
+      - name: Skip without the test key
+        id: key
+        env:
+          STRIPE_TEST_SECRET_KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
+        run: |
+          if [ -z "$STRIPE_TEST_SECRET_KEY" ]; then
+            echo "::notice::No STRIPE_TEST_SECRET_KEY secret: the Stripe test-mode run is skipped (docs/quizbuks/stripe-test-mode.md section 6)"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.key.outputs.ready == 'true'
+        uses: actions/checkout@v5
+      - if: steps.key.outputs.ready == 'true'
+        run: tools/quizbuks/test/stripe-test-mode.test.sh
+      - if: steps.key.outputs.ready == 'true'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - if: steps.key.outputs.ready == 'true'
+        uses: ./.github/actions/gradle-deps
+      - if: steps.key.outputs.ready == 'true'
+        run: ./gradlew :quizbuks:bootJar
+        working-directory: backend
+      - name: Stripe CLI (Stripe's apt repository, https://docs.stripe.com/stripe-cli)
+        if: steps.key.outputs.ready == 'true'
+        run: |
+          curl -fsSL https://packages.stripe.dev/api/security/keypair/stripe-cli-gpg/public \
+            | gpg --dearmor | sudo tee /usr/share/keyrings/stripe.gpg > /dev/null
+          echo "deb [signed-by=/usr/share/keyrings/stripe.gpg] https://packages.stripe.dev/stripe-cli-debian-local stable main" \
+            | sudo tee /etc/apt/sources.list.d/stripe.list > /dev/null
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends stripe
+          stripe version
+      # Playwright for browser.mjs, from the end-to-end tests' lockfile.
+      - if: steps.key.outputs.ready == 'true'
+        uses: pnpm/action-setup@v5
+        with:
+          package_json_file: quizbuks-web/e2e/package.json
+      - if: steps.key.outputs.ready == 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: quizbuks-web/e2e/pnpm-lock.yaml
+      - if: steps.key.outputs.ready == 'true'
+        working-directory: quizbuks-web/e2e
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+      - name: Start QuizBuks with the test key and stripe listen
+        if: steps.key.outputs.ready == 'true'
+        env:
+          STRIPE_TEST_SECRET_KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
+        run: tools/quizbuks/stripe-test-mode/run.sh serve
+      - name: The money flow
+        if: steps.key.outputs.ready == 'true'
+        env:
+          STRIPE_TEST_SECRET_KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
+        run: tools/quizbuks/stripe-test-mode/run.sh run --fund-balance --browser "node tools/quizbuks/stripe-test-mode/browser.mjs"
+      - if: always() && steps.key.outputs.ready == 'true'
+        run: tools/quizbuks/stripe-test-mode/run.sh stop
+      # The logs, results and screenshots; never the state's secrets (env, run.env) or stripe listen's log, which
+      # holds its signing secret.
+      - if: failure() && steps.key.outputs.ready == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: quizbuks-stripe-test-mode
+          path: |
+            stripe-test-mode-state/app.log
+            stripe-test-mode-state/results-*.json
+            stripe-test-mode-state/browser-*.png
+          retention-days: 7

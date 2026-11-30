@@ -1,0 +1,17 @@
+{
+  "name": "QuizBuks",
+  "names": {
+    "en": "QuizBuks",
+    "zh": "好好学习吧",
+    "ja": "クイズdeおトク"
+  },
+  "description": {
+    "en": "Answer quizzes, earn Kudos",
+    "zh": "好好学习吧",
+    "ja": "クイズに答えてクドスを獲得"
+  },
+  "themeColor": "#047857",
+  "backgroundColor": "#ffffff",
+  "supportEmail": "quizbuks@gmail.com",
+  "siteUrl": "https://quizbuks.com"
+}

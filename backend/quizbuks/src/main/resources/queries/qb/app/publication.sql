@@ -1,0 +1,402 @@
+/*---
+id: qb.app.publication
+description: One publication's page for a taker (U-20 – U-23) with the caller's own attempt; none when they cannot see it (F-S8 blocked; F-S2d, a node's prerequisites not lit)
+entities: [QbRegionException, QbBlock, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbPublicationStats, QbStatsRun, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbQuizVersion, QbAttempt, QbPublicationOwner, QbInvitation, QbProfileAttribute, QbPublicationCriterion, QbReferral, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbTree, QbTreeNodeDef]
+datasets:
+  QbRegionException: urn:jabiz:dataset:public:QbRegionException
+  QbBlock: urn:jabiz:dataset:me:QbBlock
+  QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
+  QbPublicationCounter: urn:jabiz:dataset:default:QbPublicationCounter
+  QbPublicationStartCounter: urn:jabiz:dataset:default:QbPublicationStartCounter
+  QbPublicationStats: urn:jabiz:dataset:default:QbPublicationStats
+  QbStatsRun: urn:jabiz:dataset:default:QbStatsRun
+  QbWallet: urn:jabiz:dataset:default:QbWallet
+  QbCountry: urn:jabiz:dataset:default:QbCountry
+  QbSponsor: urn:jabiz:dataset:default:QbSponsor
+  QbSponsorPage: urn:jabiz:dataset:public:QbSponsorPage
+  QbQuizVersion: urn:jabiz:dataset:default:QbQuizVersion
+  QbAttempt: urn:jabiz:dataset:taker:QbAttempt
+  QbProfileAttribute: urn:jabiz:dataset:me:QbProfileAttribute
+  QbPublicationCriterion: urn:jabiz:dataset:default:QbPublicationCriterion
+  QbTreeNode: urn:jabiz:dataset:default:QbTreeNode
+  QbTreeLit: urn:jabiz:dataset:me:QbTreeLit
+  QbTreeLitRevocation: urn:jabiz:dataset:me:QbTreeLitRevocation
+  QbTree: urn:jabiz:dataset:default:QbTree
+  QbTreeNodeDef: urn:jabiz:dataset:default:QbTreeNodeDef
+  QbReferral: urn:jabiz:dataset:referee:QbReferral
+  QbPublicationOwner: urn:jabiz:dataset:me:QbPublicationOwner
+  QbInvitation: urn:jabiz:dataset:me:QbInvitation
+params:
+  publicationId: { like: QbPublicationCard.publicationId, required: true, description: The publication }
+  at:            { kind: { type: temporal, role: EVENT_TIME }, required: true, description: The time the page is for (the client's now) }
+  country:       { kind: { type: text, maxLength: 2 }, description: "The taker's country (QbCountry.code)" }
+  mainlandChina: { kind: { type: bool }, description: "F-S11: whether the caller's address is in mainland China, as GET /api/client/region said; publications with a foreign video and no exception are then not for them" }
+  languages:     { kind: { type: text, maxLength: 20 }, description: "Q73b: the languages to show it in, in the taker's order (a link's first); the first one it offers is shown, else its main one; an attempt shows its own" }
+results:
+  publicationId:  { from: QbPublicationCard.publicationId }
+  name:           { from: QbPublicationCard.name }
+  quizTitle:      { from: QbPublicationCard.quizTitle }
+  cover:          { from: QbPublicationCard.cover }
+  watchRequired:  { from: QbPublicationCard.watchRequired }
+  videoDurationSec: { from: QbPublicationCard.videoDurationSec }
+  video:          { from: QbPublicationCard.video }
+  quizId:         { from: QbPublicationCard.quizId }
+  videoProviderId: { from: QbPublicationCard.videoProviderId }
+  videoProviderName: { from: QbSponsor.company }
+  exposed:        { kind: { type: bool } }
+  videoVertical:  { from: QbPublicationCard.videoVertical }
+  blocks:         { kind: { type: text } }
+  blocked:        { kind: { type: bool } }
+  kind:           { from: QbPublicationCard.kind }
+  language:       { from: QbPublicationCard.language }
+  languages:      { from: QbPublicationCard.languages }
+  displayLanguage: { kind: { type: text, maxLength: 2 } }
+  referralDescription: { kind: { type: text, maxLength: 500 } }
+  intro:          { kind: { type: text, maxLength: 5000 } }
+  materials:      { kind: { type: text } }
+  status:         { from: QbPublicationCard.status }
+  startAt:        { from: QbPublicationCard.startAt }
+  endAt:          { from: QbPublicationCard.endAt }
+  timeLimitSec:   { from: QbPublicationCard.timeLimitSec }
+  questionCount:  { from: QbPublicationCard.questionCount }
+  pickCount:      { from: QbPublicationCard.pickCount }
+  entryFee:       { from: QbPublicationCard.entryFee }
+  fullScore:      { from: QbPublicationCard.fullScore }
+  passScore:      { from: QbPublicationCard.passScore }
+  maxReward:      { from: QbPublicationCard.maxReward }
+  rewardMethod:   { from: QbPublicationCard.rewardMethod }
+  redeemDescription: { from: QbPublicationCard.redeemDescription }
+  digitalDelivery: { from: QbPublicationCard.digitalDelivery }
+  digitalDescription: { from: QbPublicationCard.digitalDescription }
+  audience:       { from: QbPublicationCard.audience }
+  invited:        { kind: { type: bool } }
+  sponsorName:    { from: QbSponsor.contactName }
+  sponsorCompany: { from: QbSponsor.company }
+  fulfillerCompany: { from: QbSponsor.company }
+  sponsorIntro:   { from: QbSponsor.intro }
+  sponsorAvatar:  { from: QbSponsor.avatar }
+  sponsorHandle:  { from: QbSponsorPage.handle }
+  sponsorHeadline: { from: QbSponsorPage.headline }
+  sponsorCountry: { from: QbPublicationCard.sponsorCountry }
+  completions:    { from: QbPublicationCounter.completions }
+  last1h:         { from: QbPublicationStats.last1h }
+  last24h:        { from: QbPublicationStats.last24h }
+  last7d:         { from: QbPublicationStats.last7d }
+  last30d:        { from: QbPublicationStats.last30d }
+  statsAt:        { from: QbStatsRun.refreshedAt }
+  canStart:       { kind: { type: bool } }
+  regionBlocked:  { kind: { type: bool } }
+  matched:        { kind: { type: bool } }
+  treeId:         { from: QbPublicationCard.treeId }
+  treeNodeId:     { from: QbPublicationCard.treeNodeId }
+  nodeUnlocked:   { kind: { type: bool } }
+  nodeName:       { from: QbTreeNodeDef.name }
+  nodeLit:        { kind: { type: bool } }
+  referral:       { from: QbPublicationCard.referral }
+  myReferralStatus:    { from: QbReferral.status }
+  myReferralExpiresAt: { from: QbReferral.expiresAt }
+  myAttemptId:    { from: QbAttempt.attemptId }
+  myStatus:       { from: QbAttempt.status }
+  myDeadline:     { from: QbAttempt.deadline }
+list:
+  key: [publicationId]
+permissions: [qb.play]
+---*/
+-- Shown (the conditions QB_VIEW checks too): live, within its time and aimed at a region of the taker's country (for
+-- an invited publication, Q25: the caller's account holds an invitation of it, claimed by QB_VIEW or the start), or
+-- the caller has an attempt of it (to look at what they answered). canStart adds the feed's other conditions (winners
+-- and budget not used up, a sponsor who can pay), no attempt yet, not the caller's own publication, (Q47) matched: the caller's
+-- profile meets the conditions (a shared link still shows the page, so the App can ask for the profile). The
+-- introduction and the materials come from the version's snapshot, never its questions (design section 9). The
+-- windows' counts and their time are the statistics job's (every ten minutes); the total is the counter's, live.
+-- The counters' two sides (Q10a4: starts s, completions n) are read in this one statement, as in qb.app.feed.
+SELECT
+    d.publicationId AS publicationId,
+    d.name AS name,
+    d.quizTitle AS quizTitle,
+    d.cover AS cover,
+    d.watchRequired AS watchRequired,
+    d.videoDurationSec AS videoDurationSec,
+    d.video AS video,
+    d.quizId AS quizId,
+    d.videoProviderId AS videoProviderId,
+    d.videoProviderName AS videoProviderName,
+    d.exposed AS exposed,
+    d.videoVertical AS videoVertical,
+    d.blocks AS blocks,
+    (d.blocks IS NOT NULL) AS blocked,
+    d.kind AS kind,
+    d.language AS language,
+    d.languages AS languages,
+    d.displayLanguage AS displayLanguage,
+    d.referralDescription AS referralDescription,
+    d.intro AS intro,
+    d.materials AS materials,
+    d.status AS status,
+    d.startAt AS startAt,
+    d.endAt AS endAt,
+    d.timeLimitSec AS timeLimitSec,
+    d.questionCount AS questionCount,
+    d.pickCount AS pickCount,
+    d.entryFee AS entryFee,
+    d.fullScore AS fullScore,
+    d.passScore AS passScore,
+    d.maxReward AS maxReward,
+    d.rewardMethod AS rewardMethod,
+    d.redeemDescription AS redeemDescription,
+    d.digitalDelivery AS digitalDelivery,
+    d.digitalDescription AS digitalDescription,
+    d.audience AS audience,
+    d.invited AS invited,
+    d.sponsorName AS sponsorName,
+    d.sponsorCompany AS sponsorCompany,
+    d.fulfillerCompany AS fulfillerCompany,
+    d.sponsorIntro AS sponsorIntro,
+    d.sponsorAvatar AS sponsorAvatar,
+    d.sponsorHandle AS sponsorHandle,
+    d.sponsorHeadline AS sponsorHeadline,
+    d.sponsorCountry AS sponsorCountry,
+    d.completions AS completions,
+    d.last1h AS last1h,
+    d.last24h AS last24h,
+    d.last7d AS last7d,
+    d.last30d AS last30d,
+    d.statsAt AS statsAt,
+    (d.shown AND d.startable AND d.matched AND d.nodeUnlocked
+     AND d.myAttemptId IS NULL AND NOT d.regionBlocked AND d.blocks IS NULL) AS canStart,
+    d.regionBlocked AS regionBlocked,
+    d.matched AS matched,
+    d.treeId AS treeId,
+    d.treeNodeId AS treeNodeId,
+    d.nodeUnlocked AS nodeUnlocked,
+    d.nodeName AS nodeName,
+    d.nodeLit AS nodeLit,
+    d.referral AS referral,
+    d.myReferralStatus AS myReferralStatus,
+    d.myReferralExpiresAt AS myReferralExpiresAt,
+    d.myAttemptId AS myAttemptId,
+    d.myStatus AS myStatus,
+    d.myDeadline AS myDeadline
+FROM (
+SELECT
+    c.{{QbPublicationCard.publicationId}}  AS publicationId,
+    -- Q73b: the texts in the language shown (the card's translations; the version's for its introduction and
+    -- materials, a language without a material of its own showing the base's, which says it is the base's), else
+    -- the card's own and the version's base.
+    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'name',
+             c.{{QbPublicationCard.name}}) AS name,
+    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'quizTitle',
+             c.{{QbPublicationCard.quizTitle}}) AS quizTitle,
+    -- Q98b: the cover of the language shown, else the card's.
+    coalesce(CASE dl.lang WHEN 'ja' THEN c.{{QbPublicationCard.coverJa}} WHEN 'zh' THEN c.{{QbPublicationCard.coverZh}}
+        WHEN 'en' THEN c.{{QbPublicationCard.coverEn}} END, c.{{QbPublicationCard.cover}}) AS cover,
+    -- Q75: whether the card's video must be watched before starting (the App disables the start until then), and
+    -- how long it is as the sponsor gave it.
+    c.{{QbPublicationCard.watchRequired}}  AS watchRequired,
+    c.{{QbPublicationCard.videoDurationSec}} AS videoDurationSec,
+    -- F-S12: the card's video, which leads the start page when it is the shared video the publication picked (no
+    -- material of the version): the page plays what the home's card played.
+    c.{{QbPublicationCard.video}}          AS video,
+    -- F-S8: what of the card a taker can block, and the caller's blocks covering it (the view holds their own only), as
+    -- a JSON array of {blockId, kind}, none when not blocked: the page then says "you blocked this" with a way to
+    -- unblock each, and the start is not offered. The condition of qb.app.feed (block.BlockRules.blocks; BlockIT).
+    c.{{QbPublicationCard.quizId}}         AS quizId,
+    c.{{QbPublicationCard.videoProviderId}} AS videoProviderId,
+    (SELECT vp.{{QbSponsor.company}} FROM {{QbSponsor}} vp
+     WHERE vp.{{QbSponsor.userId}} = c.{{QbPublicationCard.videoProviderId}}) AS videoProviderName,
+    -- F-S13: whether its video is another's shared video: a horizontal one's exposure counts on this page
+    -- (exposure.ExposureRules.othersVideo; qb.app.feed the same).
+    (c.{{QbPublicationCard.sharedVideoId}} IS NOT NULL AND c.{{QbPublicationCard.videoProviderId}} IS NOT NULL
+     AND c.{{QbPublicationCard.videoProviderId}} <> c.{{QbPublicationCard.publisherId}}) AS exposed,
+    c.{{QbPublicationCard.videoVertical}}  AS videoVertical,
+    (SELECT CAST(jsonb_agg(jsonb_build_object('blockId', bl.{{QbBlock.blockId}}, 'kind', bl.{{QbBlock.kind}})
+                           ORDER BY array_position(ARRAY['PUBLICATION', 'QUIZ', 'SPONSOR', 'PROVIDER'],
+                                                   CAST(bl.{{QbBlock.kind}} AS text))) AS text)
+     FROM {{QbBlock}} bl
+     WHERE ((bl.{{QbBlock.kind}} = 'PUBLICATION'
+             AND bl.{{QbBlock.objectId}} = CAST(c.{{QbPublicationCard.publicationId}} AS text))
+         OR (bl.{{QbBlock.kind}} = 'QUIZ' AND bl.{{QbBlock.objectId}} = c.{{QbPublicationCard.quizId}})
+         OR (bl.{{QbBlock.kind}} = 'SPONSOR' AND bl.{{QbBlock.objectId}} = c.{{QbPublicationCard.publisherId}})
+         OR (bl.{{QbBlock.kind}} = 'PROVIDER'
+             AND bl.{{QbBlock.objectId}} = c.{{QbPublicationCard.videoProviderId}}))) AS blocks,
+    c.{{QbPublicationCard.kind}}           AS kind,
+    c.{{QbPublicationCard.language}}       AS language,
+    coalesce(c.{{QbPublicationCard.languages}}, c.{{QbPublicationCard.language}}) AS languages,
+    dl.lang                                AS displayLanguage,
+    CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'referralDescription' AS referralDescription,
+    coalesce(CAST(v.{{QbQuizVersion.content}} AS jsonb) -> 'translations' -> dl.lang -> 'texts' ->> 'intro',
+             CAST(v.{{QbQuizVersion.content}} AS jsonb) ->> 'intro') AS intro,
+    (SELECT CAST(coalesce(jsonb_agg(coalesce(
+                (SELECT own || jsonb_build_object('language', dl.lang) || CASE WHEN bm ? 'watchToAnswer'
+                     THEN jsonb_build_object('watchToAnswer', bm -> 'watchToAnswer') ELSE '{}'::jsonb END
+                     -- Q75: the duration is the base's too.
+                     || CASE WHEN bm ? 'durationSec' THEN jsonb_build_object('durationSec', bm -> 'durationSec')
+                        ELSE '{}'::jsonb END
+                 FROM jsonb_array_elements(CAST(v.{{QbQuizVersion.content}} AS jsonb) -> 'translations' -> dl.lang
+                                           -> 'materials') own
+                 WHERE own -> 'no' = bm -> 'no'), bm) ORDER BY CAST(bm ->> 'no' AS integer)), '[]'::jsonb) AS text)
+     FROM jsonb_array_elements(CAST(v.{{QbQuizVersion.content}} AS jsonb) -> 'materials') bm) AS materials,
+    c.{{QbPublicationCard.status}}         AS status,
+    c.{{QbPublicationCard.startAt}}        AS startAt,
+    c.{{QbPublicationCard.endAt}}          AS endAt,
+    c.{{QbPublicationCard.timeLimitSec}}   AS timeLimitSec,
+    c.{{QbPublicationCard.questionCount}}  AS questionCount,
+    c.{{QbPublicationCard.pickCount}}      AS pickCount,
+    c.{{QbPublicationCard.entryFee}}       AS entryFee,
+    c.{{QbPublicationCard.fullScore}}      AS fullScore,
+    c.{{QbPublicationCard.passScore}}      AS passScore,
+    c.{{QbPublicationCard.maxReward}}      AS maxReward,
+    c.{{QbPublicationCard.rewardMethod}}   AS rewardMethod,
+    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'redeemDescription',
+             c.{{QbPublicationCard.redeemDescription}}) AS redeemDescription,
+    c.{{QbPublicationCard.digitalDelivery}} AS digitalDelivery,
+    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'digitalDescription',
+             c.{{QbPublicationCard.digitalDescription}}) AS digitalDescription,
+    c.{{QbPublicationCard.audience}}       AS audience,
+    (inv.{{QbInvitation.invitationId}} IS NOT NULL) AS invited,
+    sp.{{QbSponsor.contactName}}           AS sponsorName,
+    sp.{{QbSponsor.company}}               AS sponsorCompany,
+    -- Q89b-1: another sponsor's benefit is collected at its provider's place.
+    (SELECT fs.{{QbSponsor.company}} FROM {{QbSponsor}} fs
+     WHERE fs.{{QbSponsor.userId}} = c.{{QbPublicationCard.fulfillerId}}) AS fulfillerCompany,
+    -- Q73c: the sponsor's introduction in the page's language when translated.
+    coalesce(CAST(sp.{{QbSponsor.introTranslations}} AS jsonb) -> dl.lang -> 'intro' ->> 'text',
+             sp.{{QbSponsor.intro}})       AS sponsorIntro,
+    sp.{{QbSponsor.avatar}}                AS sponsorAvatar,
+    -- Q60a: the sponsor's published page, which the sponsor's name links to; none while it is not published.
+    sp_page.{{QbSponsorPage.handle}}       AS sponsorHandle,
+    -- 2026-11-28: the page's headline (the sponsor's slogan) under the sponsor's name, in the page's language when
+    -- the sponsor offers it (as the page itself shows it); none while the page is not published.
+    coalesce(CAST(sp_page.{{QbSponsorPage.translations}} AS jsonb) -> dl.lang -> 'headline' ->> 'text',
+             sp_page.{{QbSponsorPage.headline}}) AS sponsorHeadline,
+    c.{{QbPublicationCard.sponsorCountry}} AS sponsorCountry,
+    n.{{QbPublicationCounter.completions}} AS completions,
+    coalesce(st.{{QbPublicationStats.last1h}}, 0)  AS last1h,
+    coalesce(st.{{QbPublicationStats.last24h}}, 0) AS last24h,
+    coalesce(st.{{QbPublicationStats.last7d}}, 0)  AS last7d,
+    coalesce(st.{{QbPublicationStats.last30d}}, 0) AS last30d,
+    sr.{{QbStatsRun.refreshedAt}}          AS statsAt,
+    (c.{{QbPublicationCard.status}} = 'LIVE'
+     AND c.{{QbPublicationCard.startAt}} <= :at AND :at < c.{{QbPublicationCard.endAt}}
+     AND CASE WHEN c.{{QbPublicationCard.audience}} = 'INVITED' THEN inv.{{QbInvitation.invitationId}} IS NOT NULL
+         ELSE string_to_array(c.{{QbPublicationCard.regions}}, ',') && string_to_array(coalesce(
+         (SELECT co.{{QbCountry.regions}} FROM {{QbCountry}} co WHERE co.{{QbCountry.code}} = CAST(:country AS text)),
+         'GLOBAL'), ',') END) AS shown,
+    (c.{{QbPublicationCard.budgetCap}} IS NULL
+     OR n.{{QbPublicationCounter.spent}} + s.{{QbPublicationStartCounter.reservedTotal}}
+        - n.{{QbPublicationCounter.released}} + c.{{QbPublicationCard.maxReward}} <= c.{{QbPublicationCard.budgetCap}})
+    AND (c.{{QbPublicationCard.maxWinners}} IS NULL
+         OR n.{{QbPublicationCounter.winners}} + s.{{QbPublicationStartCounter.starts}}
+            - n.{{QbPublicationCounter.completions}} < c.{{QbPublicationCard.maxWinners}})
+    AND (c.{{QbPublicationCard.rewardMethod}} <> 'PLATFORM'
+         OR (coalesce(w.{{QbWallet.pendingCount}}, 0) = 0
+             AND coalesce(w.{{QbWallet.balance}} - w.{{QbWallet.held}}, 0) >= c.{{QbPublicationCard.maxReward}}))
+    AND own.{{QbPublicationOwner.publicationId}} IS NULL AS startable,
+    -- Q47: an invited publication takes its list; a public one the caller's profile meeting its conditions.
+    (c.{{QbPublicationCard.audience}} = 'INVITED' OR NOT EXISTS (
+         SELECT 1 FROM {{QbPublicationCriterion}} pc
+         WHERE pc.{{QbPublicationCriterion.publicationId}} = c.{{QbPublicationCard.publicationId}}
+         GROUP BY pc.{{QbPublicationCriterion.criterionKey}}
+         HAVING NOT bool_or(EXISTS (
+             SELECT 1 FROM {{QbProfileAttribute}} pa
+             WHERE pa.{{QbProfileAttribute.criterionKey}} = pc.{{QbPublicationCriterion.criterionKey}}
+               AND (pa.{{QbProfileAttribute.valueCode}} = pc.{{QbPublicationCriterion.valueCode}}
+                    OR (pc.{{QbPublicationCriterion.minValue}} IS NOT NULL
+                        AND CASE pc.{{QbPublicationCriterion.measure}}
+                                WHEN 'YEARS_SINCE' THEN EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC')
+                                    - pa.{{QbProfileAttribute.valueNumber}}
+                                ELSE pa.{{QbProfileAttribute.valueNumber}} END
+                            BETWEEN pc.{{QbPublicationCriterion.minValue}} AND pc.{{QbPublicationCriterion.maxValue}})))))) AS matched,
+    -- F-S2b1: bound to a knowledge graph's node, the caller has lit now every node it wants lit before answering, and
+    -- the node is in effect (tree.TreeLights and play.TreeGate are the definition; qb.app.feed and
+    -- qb.system.audience-count write the same; TreeLightsIT compares). The view holds the caller's own records only.
+    c.{{QbPublicationCard.treeId}} AS treeId,
+    c.{{QbPublicationCard.treeNodeId}} AS treeNodeId,
+    (c.{{QbPublicationCard.treeNodeId}} IS NULL OR EXISTS (
+         SELECT 1 FROM {{QbTreeNode}} tn
+         WHERE tn.{{QbTreeNode.treeId}} = c.{{QbPublicationCard.treeId}}
+           AND tn.{{QbTreeNode.nodeId}} = c.{{QbPublicationCard.treeNodeId}}
+           AND tn.{{QbTreeNode.active}}
+           AND NOT EXISTS (
+               SELECT 1 FROM jsonb_array_elements_text(CAST(coalesce(tn.{{QbTreeNode.beforeAnswer}}, '[]') AS jsonb)) AS ba(node)
+               WHERE NOT EXISTS (
+                   SELECT 1 FROM {{QbTreeLit}} tl
+                   WHERE tl.{{QbTreeLit.treeId}} = split_part(ba.node, '/', 1) AND tl.{{QbTreeLit.nodeId}} = split_part(ba.node, '/', 2)
+                     AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} tr
+                                     WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text)))))) AS nodeUnlocked,
+    -- F-S2d: a publication bound to a node whose prerequisites (the nodes to be lit before answering) the caller has
+    -- not all lit is as if it did not exist, unless they have an attempt of it (tree.TreeLights#visible; qb.app.feed,
+    -- qb.app.publication-tiers and qb.app.inbox write the same; TreeLightsIT compares). In effect or not.
+    (c.{{QbPublicationCard.treeNodeId}} IS NULL OR m.{{QbAttempt.attemptId}} IS NOT NULL OR NOT EXISTS (
+         SELECT 1 FROM {{QbTreeNode}} tn
+         WHERE tn.{{QbTreeNode.treeId}} = c.{{QbPublicationCard.treeId}}
+           AND tn.{{QbTreeNode.nodeId}} = c.{{QbPublicationCard.treeNodeId}}
+           AND EXISTS (
+               SELECT 1 FROM jsonb_array_elements_text(CAST(coalesce(tn.{{QbTreeNode.beforeAnswer}}, '[]') AS jsonb)) AS ba(node)
+               WHERE NOT EXISTS (
+                   SELECT 1 FROM {{QbTreeLit}} tl
+                   WHERE tl.{{QbTreeLit.treeId}} = split_part(ba.node, '/', 1) AND tl.{{QbTreeLit.nodeId}} = split_part(ba.node, '/', 2)
+                     AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} tr
+                                     WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text)))))) AS visible,
+    -- F-S2d: the node's name in the version in effect, and whether the caller has lit it (one of the three states the
+    -- page shows: a publication they see has its prerequisites lit, so the node is lit or open to be lit).
+    (SELECT nd.{{QbTreeNodeDef.name}} FROM {{QbTree}} t
+     JOIN {{QbTreeNodeDef}} nd ON nd.{{QbTreeNodeDef.versionId}} = t.{{QbTree.currentVersionId}}
+     WHERE CAST(t.{{QbTree.treeId}} AS text) = c.{{QbPublicationCard.treeId}}
+       AND nd.{{QbTreeNodeDef.nodeId}} = c.{{QbPublicationCard.treeNodeId}}) AS nodeName,
+    (c.{{QbPublicationCard.treeNodeId}} IS NOT NULL AND EXISTS (
+         SELECT 1 FROM {{QbTreeLit}} tl
+         WHERE tl.{{QbTreeLit.treeId}} = c.{{QbPublicationCard.treeId}} AND tl.{{QbTreeLit.nodeId}} = c.{{QbPublicationCard.treeNodeId}}
+           AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} tr
+                           WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text)))) AS nodeLit,
+    -- Q70: "referrals welcome" as frozen on the card, and the caller's own referral to it, if a friend referred them
+    -- (the view holds the caller's as referee only; the places left come with the referrer's link).
+    c.{{QbPublicationCard.referral}}       AS referral,
+    mr.{{QbReferral.status}}               AS myReferralStatus,
+    mr.{{QbReferral.expiresAt}}            AS myReferralExpiresAt,
+    m.{{QbAttempt.attemptId}}              AS myAttemptId,
+    m.{{QbAttempt.status}}                 AS myStatus,
+    m.{{QbAttempt.deadline}}               AS myDeadline,
+    -- F-S11: from mainland China (the page passes what the platform's clientRegion() said; the start checks the address
+    -- itself), a publication whose card has a foreign video, or none recorded yet, is not for the caller unless an exception
+    -- of headquarters is in force (the public dataset holds those not revoked; region.RegionRules is the one definition).
+    (CAST(:mainlandChina AS boolean) IS TRUE AND coalesce(c.{{QbPublicationCard.foreignVideo}}, true)
+         AND NOT EXISTS (
+             SELECT 1 FROM {{QbRegionException}} rx
+             WHERE (rx.{{QbRegionException.expiresOn}} IS NULL
+                    OR rx.{{QbRegionException.expiresOn}} >= CAST(CAST(:at AS timestamptz) AT TIME ZONE 'UTC' AS date))
+               AND ((rx.{{QbRegionException.kind}} = 'PUBLICATION'
+                     AND rx.{{QbRegionException.publicationId}} = CAST(c.{{QbPublicationCard.publicationId}} AS text))
+                    OR (rx.{{QbRegionException.kind}} = 'SPONSOR'
+                        AND rx.{{QbRegionException.sponsorId}} = c.{{QbPublicationCard.publisherId}})))) AS regionBlocked
+FROM {{QbPublicationCard}} c
+JOIN {{QbPublicationCounter}} n ON n.{{QbPublicationCounter.publicationId}} = c.{{QbPublicationCard.publicationId}}
+JOIN {{QbPublicationStartCounter}} s
+    ON s.{{QbPublicationStartCounter.publicationId}} = c.{{QbPublicationCard.publicationId}}
+JOIN {{QbQuizVersion}} v ON v.{{QbQuizVersion.versionId}} = c.{{QbPublicationCard.versionId}}
+LEFT JOIN {{QbPublicationStats}} st ON st.{{QbPublicationStats.publicationId}} = c.{{QbPublicationCard.publicationId}}
+LEFT JOIN {{QbStatsRun}} sr ON sr.{{QbStatsRun.job}} = 'qb.publication-stats'
+LEFT JOIN {{QbWallet}} w ON w.{{QbWallet.ownerId}} = c.{{QbPublicationCard.publisherId}}
+    AND w.{{QbWallet.kind}} = 'SPONSOR'
+LEFT JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = c.{{QbPublicationCard.publisherId}}
+    AND sp.{{QbSponsor.reviewStatus}} = 'APPROVED'
+LEFT JOIN {{QbSponsorPage}} sp_page ON sp_page.{{QbSponsorPage.userId}} = sp.{{QbSponsor.userId}}
+LEFT JOIN {{QbAttempt}} m ON m.{{QbAttempt.publicationId}} = c.{{QbPublicationCard.publicationId}}
+-- Q73b: the language shown: the caller's attempt's, else the first of the asked ones the card offers, else its main.
+CROSS JOIN LATERAL (
+    SELECT coalesce(m.{{QbAttempt.language}},
+        (SELECT u.l FROM unnest(string_to_array(CAST(:languages AS text), ',')) WITH ORDINALITY AS u(l, i)
+         WHERE u.l = ANY(string_to_array(coalesce(c.{{QbPublicationCard.languages}},
+                                                  c.{{QbPublicationCard.language}}), ','))
+         ORDER BY u.i LIMIT 1), c.{{QbPublicationCard.language}}) AS lang) dl
+LEFT JOIN {{QbReferral}} mr ON mr.{{QbReferral.publicationId}} = CAST(c.{{QbPublicationCard.publicationId}} AS text)
+LEFT JOIN {{QbPublicationOwner}} own
+    ON own.{{QbPublicationOwner.publicationId}} = c.{{QbPublicationCard.publicationId}}
+LEFT JOIN {{QbInvitation}} inv ON inv.{{QbInvitation.publicationId}} = c.{{QbPublicationCard.publicationId}}
+WHERE c.{{QbPublicationCard.publicationId}} = :publicationId
+  -- S0 (D-S0-4): a shop's publication (S2) is not a page of the App.
+  AND c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
+  -- F-S4a: a challenge is answered by the operator's Sponsors in the Sponsor app, never by Takers.
+  AND NOT c.{{QbPublicationCard.forSponsors}}
+) d
+WHERE (d.shown OR d.myAttemptId IS NOT NULL) AND d.visible
