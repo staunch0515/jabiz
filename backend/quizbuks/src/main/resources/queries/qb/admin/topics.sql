@@ -24,6 +24,8 @@ results:
   minGroup:         { kind: { type: numeric, precision: 9, scale: 0 } }
   createdAt:        { from: QbTopic.createdAt }
   changedAt:        { from: QbTopic.changedAt }
+  # Q116: MERGED, ACTIVE or INACTIVE in one column, which the described page's actions are offered by.
+  state:            { kind: { type: text, maxLength: 10 } }
 personal: none
 list:
   filters: [active]
@@ -76,7 +78,9 @@ SELECT
         AS numeric(12, 0)) AS strictBy,
     CAST(params.k AS numeric(9, 0))  AS minGroup,
     t.{{QbTopic.createdAt}}          AS createdAt,
-    t.{{QbTopic.changedAt}}          AS changedAt
+    t.{{QbTopic.changedAt}}          AS changedAt,
+    CASE WHEN t.{{QbTopic.mergedInto}} IS NOT NULL THEN 'MERGED'
+         WHEN t.{{QbTopic.active}} THEN 'ACTIVE' ELSE 'INACTIVE' END AS state
 FROM {{QbTopic}} t
 CROSS JOIN params
 LEFT JOIN cards ON cards.target = t.{{QbTopic.topicId}}
