@@ -14,6 +14,7 @@ results:
   company:   { from: QbSponsor.company }
   blockers:  { kind: { type: numeric, precision: 12, scale: 0 } }
   minGroup:  { kind: { type: numeric, precision: 9, scale: 0 } }
+personal: [company]
 list:
   sorts: [blockers]
   defaultSort: { field: blockers, asc: false }

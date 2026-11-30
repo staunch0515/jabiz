@@ -16,6 +16,7 @@ results:
   reason:         { from: QbDistributionPrice.reason }
   updatedAt:      { from: QbDistributionPrice.updatedAt }
   updatedBy:      { from: QbDistributionPrice.updatedBy }
+personal: none
 list:
   sorts: [operatorName]
   defaultSort: { field: operatorName, asc: true }

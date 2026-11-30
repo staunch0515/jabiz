@@ -13,6 +13,7 @@ results:
   reason:       { from: QbExposurePrice.reason }
   updatedAt:    { from: QbExposurePrice.updatedAt }
   updatedBy:    { from: QbExposurePrice.updatedBy }
+personal: none
 list:
   sorts: [operatorName]
   defaultSort: { field: operatorName, asc: true }

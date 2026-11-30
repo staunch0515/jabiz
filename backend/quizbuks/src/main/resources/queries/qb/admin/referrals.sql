@@ -24,6 +24,7 @@ results:
   rewardedAt:      { from: QbReferral.rewardedAt }
   fundsShort:      { from: QbReferral.fundsShort }
   voidReason:      { from: QbReferral.voidReason }
+personal: none
 list:
   filters: [status, publisherId, referrerId, publicationId, referredAt]
   sorts:   [referredAt, status, amount]

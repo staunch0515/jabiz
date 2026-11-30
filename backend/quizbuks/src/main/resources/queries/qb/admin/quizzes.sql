@@ -25,6 +25,7 @@ results:
   clonedFrom:          { from: QbQuiz.clonedFrom }
   editedAt:            { from: QbQuiz.editedAt }
   publicationCount:    { kind: { type: numeric, precision: 9, scale: 0 } }
+personal: none
 list:
   filters: [quizId, ownerId, kind, status, removed, editedAt]
   sorts:   [editedAt, title, questionCount, status]

@@ -20,6 +20,7 @@ results:
   endAt:         { from: QbPublicationCard.endAt }
   endReason:     { from: QbPublication.endReason }
   endedAt:       { from: QbPublication.endedAt }
+personal: none
 list:
   filters: [status, endReason, publisherId]
   sorts:   [startAt, endedAt]
