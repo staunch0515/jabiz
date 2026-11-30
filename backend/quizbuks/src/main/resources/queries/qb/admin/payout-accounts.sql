@@ -14,6 +14,7 @@ results:
   requirementsDue:   { from: QbPayoutAccount.requirementsDue }
   stripeUpdatedAt:   { from: QbPayoutAccount.stripeUpdatedAt }
   createdAt:         { from: QbPayoutAccount.createdAt }
+personal: [externalAccountId]
 list:
   filters: [userId, status, createdAt]
   sorts:   [createdAt, stripeUpdatedAt]

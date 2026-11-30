@@ -62,9 +62,9 @@ test('a user sets up two-step verification, steps up for a price change and sign
 
   // The session was opened with the password only: a price change asks for a code first.
   await page.goto('/processes/PRICE_ADJUST/1')
-  await page.getByLabel('priceId').fill(String(price.id))
-  await page.getByLabel('version').fill(String(price.version))
-  await page.getByLabel('percent').fill('10')
+  await page.getByLabel('价格').fill(String(price.id))
+  await page.getByLabel('版本').fill(String(price.version))
+  await page.getByLabel('百分比').fill('10')
   await page.getByRole('button', { name: '执行', exact: true }).click()
   // The code of the next step (within the allowed drift): the confirming code does not work twice.
   await page.getByTestId('step-up-code').fill(totp(secret, Date.now() + 30_000))

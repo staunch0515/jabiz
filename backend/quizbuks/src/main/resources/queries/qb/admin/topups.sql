@@ -42,6 +42,7 @@ results:
   recordedBy:           { from: QbTopUp.recordedBy }
   recordedAt:           { from: QbTopUp.recordedAt }
   approvalRequestId:    { from: QbTopUp.approvalRequestId }
+personal: [company, payerName, bankReference]
 list:
   filters: [topUpId, sponsorId, status, createdAt, paidAt, amount, checkReason, disputeStatus, paymentIntentId,
     method, transferCode]

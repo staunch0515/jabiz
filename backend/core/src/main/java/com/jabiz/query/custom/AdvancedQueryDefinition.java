@@ -35,6 +35,8 @@ import java.util.function.Consumer;
  *                        (docs/design/19-reports.md section 2.2)
  * @param report          how the query shows as a report, or null when it is not one (19 section 3.1)
  * @param version         SHA-256 of the template file, or of the definition for Java-declared queries (19 section 2.3)
+ * @param personal        the result columns declared as personal information (header {@code personal:}, decision
+ *                        D85), or null when the template does not say
  */
 public record AdvancedQueryDefinition(
         String queryId,
@@ -52,8 +54,19 @@ public record AdvancedQueryDefinition(
         Integer cacheSeconds,
         TemplateTimeSlice timeSlice,
         ReportSpec report,
-        String version
+        String version,
+        PersonalColumns personal
 ) {
+    /** A query that does not say which of its columns are personal information. */
+    public AdvancedQueryDefinition(String queryId, String description, List<String> participatingEntities,
+        List<QueryParameter> parameters, List<ProjectedField> resultFields, String sqlTemplate,
+        Duration timeoutOverride, Map<String, String> datasets, ResultListSpec list, List<String> permissions,
+        TemplateSource source, boolean publicAccess, Integer cacheSeconds, TemplateTimeSlice timeSlice,
+        ReportSpec report, String version) {
+        this(queryId, description, participatingEntities, parameters, resultFields, sqlTemplate, timeoutOverride,
+            datasets, list, permissions, source, publicAccess, cacheSeconds, timeSlice, report, version, null);
+    }
+
     public AdvancedQueryDefinition {
         participatingEntities = List.copyOf(participatingEntities);
         parameters = List.copyOf(parameters);
@@ -73,7 +86,7 @@ public record AdvancedQueryDefinition(
     public AdvancedQueryDefinition withFields(List<QueryParameter> newParameters, List<ProjectedField> newResults) {
         return new AdvancedQueryDefinition(queryId, description, participatingEntities, newParameters, newResults,
             sqlTemplate, timeoutOverride, datasets, list, permissions, source, publicAccess, cacheSeconds, timeSlice, report,
-            version);
+            version, personal);
     }
 
     /** The same query reading {@code entity} through another dataset. */
@@ -82,7 +95,7 @@ public record AdvancedQueryDefinition(
         merged.put(entity, datasetId);
         return new AdvancedQueryDefinition(queryId, description, participatingEntities, parameters, resultFields,
             sqlTemplate, timeoutOverride, merged, list, permissions, source, publicAccess, cacheSeconds, timeSlice, report,
-            version);
+            version, personal);
     }
 
     /** The result column of that name, compared case-insensitively. */
@@ -107,6 +120,7 @@ public record AdvancedQueryDefinition(
         private TemplateTimeSlice timeSlice;
         private ReportSpec report;
         private String version;
+        private PersonalColumns personal;
 
         public Builder(String queryId) { this.queryId = queryId; }
 
@@ -208,6 +222,12 @@ public record AdvancedQueryDefinition(
         }
 
         /** The version, when the query comes from a file; otherwise it is computed from the definition. */
+        /** The result columns that are personal information (decision D85); {@link PersonalColumns#NONE} for none. */
+        public Builder personal(PersonalColumns columns) {
+            this.personal = columns;
+            return this;
+        }
+
         public Builder version(String version) {
             this.version = version;
             return this;
@@ -241,12 +261,12 @@ public record AdvancedQueryDefinition(
             TemplateSource where = source != null ? source : new TemplateSource("query " + queryId, 1);
             AdvancedQueryDefinition query = new AdvancedQueryDefinition(
                 queryId, description, entities, parameters, resultFields, sqlTemplate, timeout, datasets, list,
-                permissions, where, publicAccess, cacheSeconds, timeSlice, report, version
+                permissions, where, publicAccess, cacheSeconds, timeSlice, report, version, personal
             );
             return version != null ? query : new AdvancedQueryDefinition(queryId, query.description(),
                 query.participatingEntities(), query.parameters(), query.resultFields(), sqlTemplate, timeout,
                 query.datasets(), query.list(), query.permissions(), where, publicAccess, cacheSeconds, timeSlice,
-                report, TemplateVersion.of(query));
+                report, TemplateVersion.of(query), personal);
         }
     }
 }

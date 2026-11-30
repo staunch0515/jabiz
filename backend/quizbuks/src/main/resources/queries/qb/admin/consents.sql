@@ -15,6 +15,7 @@ results:
   entry:       { from: QbConsent.entry }
   source:      { from: QbConsent.source }
   effectiveAt: { from: QbLegalVersion.effectiveAt }
+personal: none
 list:
   filters: [kind, source, acceptedAt]
   sorts:   [acceptedAt, kind]

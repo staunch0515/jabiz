@@ -20,6 +20,7 @@ results:
   recordedBy:        { from: QbTopUp.recordedBy }
   approvalRequestId: { from: QbTopUp.approvalRequestId }
   paidAt:            { from: QbTopUp.paidAt }
+personal: [company, manualReason, bankReference]
 list:
   filters: [topUpId, sponsorId, status, manualKind, transferCode, createdAt]
   sorts:   [createdAt, paidAt, amount, status]

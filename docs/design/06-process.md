@@ -345,6 +345,7 @@ ProcessDefinition<In, Out, Ctx> p = ProcessDefinition.single("ORDER_CANCEL", 1, 
   不是 `internal()` 的流程（普通、`entryOnly()`、`subProcessOnly()`）不能调用 `internal()` 流程——静态不知道普通流程的根是否以系统身份运行，只认 `internal()` 的调用方【D41】。
   事件消费者与定时任务的流程、导入的目标流程的声明分别由 `EVENT` / `JOB`（11）与 `IMPORT`（20 §6）检查。
 - 进目录的流程的输入能被表单 Schema 完整描述（否则警告：该部分以原始 JSON 输入）。
+- 进目录的流程在每种语言中都有名字、说明与输入的显示名（否则警告，列出缺少的键与语言；12 §2【D85】）。
 - 准入与限流（D45，`ProcessAdmissionChecks`，同为类别 `PROCESS`）：族名合法；`subProcessOnly()` 流程不能声明准入；配置了而没有流程声明的族告警；
   `concurrency` 1–16、`max-queue` 0–10 000、`max-wait` 大于 0 且不超过 `jabiz.process.lock-timeout`、`retry-after` 0–30 秒、`max-active` 0 或 1 到池大小 − 1、`max-keys` 与 `max-waiting` 为正；
   `jabiz.process.rate-limits` 中的流程须已注册且进目录（或是 `appProxy()` 流程）、数值为正、至少一种桶；`per-tenant` / `per-visitor` 只用于 `appProxy()` 流程。

@@ -25,6 +25,7 @@ results:
   held:              { kind: { type: bool } }
   releasedAt:        { from: QbTransfer.releasedAt }
   releasedBy:        { from: QbTransfer.releasedBy }
+personal: [externalAccountId]
 list:
   filters: [transferId, userId, method, status, createdAt, sentAt, amount, failureCode, stale, held]
   sorts:   [createdAt, sentAt, amount, status]

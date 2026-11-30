@@ -36,6 +36,7 @@ results:
   # F-S1b: the sponsor's operator now (every sponsor has one), for the platform's filter by operator.
   operatorId:   { from: QbSponsorOperator.operatorId }
   operatorName: { from: QbOperator.name }
+personal: [company, headline, story, translations, website]
 list:
   filters: [status, language, handle, company, operatorId]
   sorts:   [editedAt, submittedAt, publishedAt, handle, company]

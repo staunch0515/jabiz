@@ -26,6 +26,7 @@ results:
   escalatedAt:    { from: QbHelpThread.escalatedAt }
   closeReason:    { from: QbHelpThread.closeReason }
   lastActivityAt: { from: QbHelpThread.lastActivityAt }
+personal: [name]
 list:
   filters: [status, entry, waitingFor, operatorId, threadId]
   sorts:   [waitingSince, escalatedAt, lastActivityAt]

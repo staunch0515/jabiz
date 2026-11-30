@@ -21,6 +21,7 @@ results:
   rewardMethods:     { from: QbSponsorRewardMethods.methods }
   operatorId:        { from: QbSponsorOperator.operatorId }
   operatorName:      { from: QbOperator.name }
+personal: [company, contactName, email]
 list:
   filters: [reviewStatus, submittedAt, operatorId]
   sorts:   [submittedAt, approvedAt, company]

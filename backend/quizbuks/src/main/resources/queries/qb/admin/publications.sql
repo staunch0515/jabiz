@@ -46,6 +46,7 @@ results:
   # F-S1b: the sponsor's operator now (every sponsor has one), for the platform's filter by operator.
   operatorId:   { from: QbSponsorOperator.operatorId }
   operatorName: { from: QbOperator.name }
+personal: none
 list:
   filters: [publicationId, publisherKind, publisherId, quizId, status, startAt, submittedAt, operatorId]
   sorts:   [editedAt, submittedAt, pendingSince, waitingSince, startAt, name, status]

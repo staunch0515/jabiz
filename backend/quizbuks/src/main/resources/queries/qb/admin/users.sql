@@ -26,6 +26,7 @@ results:
   sponsorStatus:     { from: QbSponsor.reviewStatus }
   company:           { from: QbSponsor.company }
   banned:            { kind: { type: bool } }
+personal: [userName, email, displayName, city, company]
 list:
   filters: [countryCode, registeredAt, sponsorStatus, banned, emailVerified, enabled]
   sorts:   [userName, registeredAt, displayName]
