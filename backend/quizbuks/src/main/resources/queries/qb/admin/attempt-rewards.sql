@@ -5,6 +5,8 @@ entities: [QbAttempt, QbPublicationCard]
 datasets:
   QbAttempt: urn:jabiz:dataset:default:QbAttempt
   QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
+params:
+  userId: { like: QbAttempt.userId, description: "Only this user (the described user page, Q116)" }
 results:
   attemptId:           { from: QbAttempt.attemptId }
   userId:              { from: QbAttempt.userId }
@@ -44,3 +46,4 @@ SELECT
 FROM {{QbAttempt}} m
 JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = m.{{QbAttempt.publicationId}}
 WHERE m.{{QbAttempt.submittedAt}} IS NOT NULL
+  AND (CAST(:userId AS text) IS NULL OR m.{{QbAttempt.userId}} = CAST(:userId AS text))

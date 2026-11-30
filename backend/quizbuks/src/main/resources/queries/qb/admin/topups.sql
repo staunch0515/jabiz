@@ -5,6 +5,8 @@ entities: [QbTopUp, QbSponsor]
 datasets:
   QbTopUp: urn:jabiz:dataset:default:QbTopUp
   QbSponsor: urn:jabiz:dataset:default:QbSponsor
+params:
+  userId: { like: QbTopUp.sponsorId, description: "Only this sponsor's top-ups (the described user page, Q116)" }
 results:
   topUpId:              { from: QbTopUp.topUpId }
   sponsorId:            { from: QbTopUp.sponsorId }
@@ -90,3 +92,4 @@ SELECT
     t.{{QbTopUp.approvalRequestId}}    AS approvalRequestId
 FROM {{QbTopUp}} t
 LEFT JOIN {{QbSponsor}} s ON s.{{QbSponsor.userId}} = t.{{QbTopUp.sponsorId}}
+WHERE (CAST(:userId AS text) IS NULL OR t.{{QbTopUp.sponsorId}} = CAST(:userId AS text))

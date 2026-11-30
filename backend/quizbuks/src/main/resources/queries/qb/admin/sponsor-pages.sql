@@ -12,6 +12,7 @@ datasets:
   QbOperator: urn:jabiz:dataset:default:QbOperator
 params:
   userId: { like: QbSponsorPage.userId, description: One sponsor's page }
+  status: { like: QbSponsorPage.status, description: "Only pages of this status (the described review queue, Q116)" }
 results:
   userId:            { from: QbSponsorPage.userId }
   handle:            { from: QbSponsorPage.handle }
@@ -25,6 +26,8 @@ results:
   website:           { from: QbSponsorPage.website }
   status:            { from: QbSponsorPage.status }
   approvalRequestId: { from: QbSponsorPage.approvalRequestId }
+  # Q116: the approval request while the page waits for a decision, else none.
+  pendingApprovalId: { from: QbSponsorPage.approvalRequestId }
   submittedAt:       { from: QbSponsorPage.submittedAt }
   publishedAt:       { from: QbSponsorPage.publishedAt }
   rejectReason:      { from: QbSponsorPage.rejectReason }
@@ -60,6 +63,7 @@ SELECT
     p.{{QbSponsorPage.website}}           AS website,
     p.{{QbSponsorPage.status}}            AS status,
     p.{{QbSponsorPage.approvalRequestId}} AS approvalRequestId,
+    CASE WHEN p.{{QbSponsorPage.status}} = 'PENDING' THEN p.{{QbSponsorPage.approvalRequestId}} END AS pendingApprovalId,
     p.{{QbSponsorPage.submittedAt}}       AS submittedAt,
     p.{{QbSponsorPage.publishedAt}}       AS publishedAt,
     p.{{QbSponsorPage.rejectReason}}      AS rejectReason,
@@ -75,3 +79,4 @@ LEFT JOIN {{QbSponsor}} s ON s.{{QbSponsor.userId}} = p.{{QbSponsorPage.userId}}
 LEFT JOIN {{QbSponsorOperator}} qso ON qso.{{QbSponsorOperator.userId}} = p.{{QbSponsorPage.userId}}
 LEFT JOIN {{QbOperator}} qop ON qop.{{QbOperator.operatorId}} = qso.{{QbSponsorOperator.operatorId}}
 WHERE (CAST(:userId AS text) IS NULL OR p.{{QbSponsorPage.userId}} = CAST(:userId AS text))
+  AND (CAST(:status AS text) IS NULL OR p.{{QbSponsorPage.status}} = CAST(:status AS text))

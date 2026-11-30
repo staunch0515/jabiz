@@ -229,4 +229,96 @@ class ConsoleIT extends HelpItSupport {
         assertThat(pages(finance)).extracting(p -> p.get("id")).contains("qb.bank-topups", "qb.bank-topup",
             "qb.manual-credits", "qb.manual-credit", "qb.bank-withdrawals").doesNotContain("qb.topics", "qb.help");
     }
+
+    // ---- users and reviews (Q116c) ----------------------------------------------------------------------------
+
+    /**
+     * Every template of every page each headquarters role sees runs as described: sources with their parameters,
+     * details with their key. (An operator's pages need an operator's session, which these are not.)
+     */
+    @Test
+    void everyDescribedTemplateRunsAsDescribed() {
+        java.util.Set<Object> seen = new java.util.HashSet<>();
+        for (String token : List.of(tokenOf(user("console-all-super"), QbRoles.ADMIN_SUPER),
+            tokenOf(user("console-all-finance"), QbRoles.ADMIN_FINANCE),
+            tokenOf(user("console-all-content"), QbRoles.ADMIN_CONTENT), sponsorReviewer(), hqHelp())) {
+            seen.addAll(runEveryPage(token));
+        }
+        assertThat(seen).contains("qb.topics", "qb.bank-topups", "qb.help", "qb.users", "qb.user",
+            "qb.publication-reviews", "qb.publication-review", "qb.sponsor-reviews", "qb.sponsor-review",
+            "qb.sponsor-page-reviews", "qb.sponsor-page-review");
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Object> runEveryPage(String all) {
+        Map<String, Object> console = console(all);
+        for (Map<String, Object> page : pages(console)) {
+            if ("list".equals(page.get("kind"))) {
+                List<Map<String, Object>> sources = page.get("source") != null
+                    ? List.of((Map<String, Object>) page.get("source"))
+                    : ((List<Map<String, Object>>) page.get("tabs")).stream()
+                        .map(tab -> (Map<String, Object>) tab.get("source")).toList();
+                sources.forEach(source -> rows(all, source, Map.of()));
+            } else if ("detail".equals(page.get("kind"))) {
+                // No such object: every template answers, with no row.
+                Map<String, Object> key = Map.of((String) page.get("key"), UUID.randomUUID().toString());
+                assertThat(rows(all, (Map<String, Object>) page.get("summary"), key)).as(page.get("id") + "").isEmpty();
+                for (Map<String, Object> section : (List<Map<String, Object>>) page.get("sections")) {
+                    if (section.get("template") != null) {
+                        rows(all, Map.of("template", section.get("template"), "params", Map.of()), key);
+                    }
+                }
+            }
+        }
+        return pages(console).stream().map(page -> page.get("id")).toList();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aUserIsOpenedFromTheListWithEverySection() {
+        String name = "t-console-user-" + UUID.randomUUID();
+        String taker = newTaker(name, "JP");
+        String admin = tokenOf(user("console-super"), QbRoles.ADMIN_SUPER);
+        Map<String, Object> console = console(admin);
+        Map<String, Object> list = page(console, "qb.users");
+        Map<String, Object> row = rows(admin, source(list, null), Map.of("q", name)).stream()
+            .filter(r -> taker.equals(String.valueOf(r.get("userid")))).findFirst().orElseThrow();
+        assertThat(opened(admin, console, list, row)).containsEntry("countrycode", "JP");
+        Map<String, Object> detail = page(console, "qb.user");
+        List<Map<String, Object>> sections = (List<Map<String, Object>>) detail.get("sections");
+        assertThat(sections).extracting(section -> section.get("id")).containsExactly("attempts", "consents",
+            "certificates", "rewards", "transfers", "payout-accounts", "topups", "payouts");
+        assertThat(sections.getLast()).containsEntry("legacy", "/admin/qb/users/{userId}");
+    }
+
+    @Test
+    void aSponsorApplicationIsReviewedFromTheQueueAndApprovedOnItsDetail() {
+        String applicant = userWithRole(unique("console-applicant"), QbRoles.SPONSOR);
+        run("QB_SPONSOR_APPLY", tokenOf(applicant, QbRoles.SPONSOR), body("displayName", "Q116",
+            "company", "Q116 Co " + applicant, "acceptTerms", true));
+        // Who reviews sponsors (qb.review.sponsor) sees the approval and decides it.
+        String admin = sponsorReviewer();
+
+        Map<String, Object> console = console(admin);
+        Map<String, Object> queue = page(console, "qb.sponsor-reviews");
+        Map<String, Object> row = rows(admin, source(queue, null), Map.of()).stream()
+            .filter(r -> applicant.equals(r.get("userid"))).findFirst().orElseThrow();
+        Map<String, Object> summary = opened(admin, console, queue, row);
+        Object pending = summary.get("pendingapprovalid");
+        assertThat(pending).isNotNull();
+        run("APPROVAL_DECIDE", admin, body("requestId", pending, "decision", "APPROVE"));
+        deliverEvents();
+        assertThat(opened(admin, console, queue, row)).containsEntry("reviewstatus", "APPROVED")
+            .containsEntry("pendingapprovalid", null);
+        // Out of the queue once decided.
+        assertThat(rows(admin, source(queue, null), Map.of())).noneMatch(r -> applicant.equals(r.get("userid")));
+    }
+
+    @Test
+    void thePublicationReviewNamesTheOldPageAndOffersNoApproval() {
+        Map<String, Object> review = page(console(tokenOf(user("console-publications"), QbRoles.ADMIN_CONTENT)),
+            "qb.publication-review");
+        assertThat(review).containsEntry("approval", null)
+            .containsEntry("legacy", "/admin/qb/reviews/publications/{publicationId}");
+    }
 }

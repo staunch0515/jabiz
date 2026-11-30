@@ -11,6 +11,7 @@ params:
   status:    { kind: { type: text, maxLength: 16 }, description: Only this status }
   sponsorId: { kind: { type: text, maxLength: 128 }, description: Only this Sponsor's }
   domain:    { kind: { type: text, maxLength: 253 }, description: Only this domain }
+  userId: { like: QbSponsorVerification.sponsorId, description: "The same as sponsorId: the key of the described sponsor review, Q116" }
 results:
   verificationId:    { from: QbSponsorVerification.verificationId }
   sponsorId:         { from: QbSponsorVerification.sponsorId }
@@ -59,3 +60,4 @@ FROM {{QbSponsorVerification}} v
 WHERE (CAST(:status AS text) IS NULL OR v.{{QbSponsorVerification.status}} = :status)
   AND (CAST(:sponsorId AS text) IS NULL OR v.{{QbSponsorVerification.sponsorId}} = :sponsorId)
   AND (CAST(:domain AS text) IS NULL OR v.{{QbSponsorVerification.domain}} = lower(:domain))
+  AND (CAST(:userId AS text) IS NULL OR v.{{QbSponsorVerification.sponsorId}} = CAST(:userId AS text))

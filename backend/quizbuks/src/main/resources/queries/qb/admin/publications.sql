@@ -12,6 +12,7 @@ datasets:
 params:
   q: { kind: { type: text, maxLength: 100 }, description: Only publications whose name contains this text }
   inReview: { kind: { type: bool }, description: "Only those waiting for a review, of the publication or of a switch of its version (Q51)" }
+  publicationId: { like: QbPublication.publicationId, description: "Only this publication (the described review page, Q116)" }
 results:
   publicationId:     { from: QbPublication.publicationId }
   publisherKind:     { from: QbPublication.publisherKind }
@@ -101,3 +102,4 @@ LEFT JOIN {{QbOperator}} qop ON qop.{{QbOperator.operatorId}} = qso.{{QbSponsorO
 WHERE (CAST(:q AS text) IS NULL OR strpos(lower(p.{{QbPublication.name}}), lower(CAST(:q AS text))) > 0)
   AND (CAST(:inReview AS boolean) IS NOT TRUE OR p.{{QbPublication.status}} = 'PENDING_REVIEW'
        OR p.{{QbPublication.pendingRequestId}} IS NOT NULL)
+  AND (CAST(:publicationId AS uuid) IS NULL OR p.{{QbPublication.publicationId}} = CAST(:publicationId AS uuid))
