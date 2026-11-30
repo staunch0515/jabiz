@@ -251,7 +251,10 @@ class ConsoleIT extends HelpItSupport {
             "qb.quizzes", "qb.publications", "qb.sponsor-pages", "qb.sponsor-products", "qb.shared-videos",
             "qb.shared-video", "qb.sponsor-verifications", "qb.sponsor-verification", "qb.blocks", "qb.exposure",
             "qb.cash-rewards", "qb.redemptions", "qb.digital-prizes", "qb.referrals", "qb.operators",
-            "qb.operator-reviews", "qb.distribution-prices", "qb.exposure-prices");
+            "qb.operator-reviews", "qb.distribution-prices", "qb.exposure-prices",
+            // Q117b
+            "qb.topups", "qb.operator-withdrawals", "qb.distribution-settlements", "qb.exposure-settlements",
+            "qb.fee-request", "qb.journal-mapping", "qb.journal-accounts");
     }
 
     @SuppressWarnings("unchecked")
@@ -433,5 +436,48 @@ class ConsoleIT extends HelpItSupport {
         run("QB_DISTRIBUTION_PRICE_SET", fees, input);
         assertThat(new java.math.BigDecimal(String.valueOf(rowOf(fees, source(list, null), "operatorId", operatorId)
             .get("unitceiling")))).isEqualByComparingTo("30");
+    }
+
+    // ---- finance (Q117b) ---------------------------------------------------------------------------------------
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aFeeRequestIsOpenedByItsKeyAndApprovedOnItsDetail() {
+        String sponsor = newSponsor(unique("s-console-fee"));
+        String finance = tokenOf(user("console-fee-finance"), QbRoles.ADMIN_FINANCE);
+        String requestId = (String) run(com.jabiz.quizbuks.fee.FeeRequests.RECORD, finance, body("kind", "MANUAL",
+            "sponsorId", sponsor, "amount", 1_000, "reason", "Q117 by hand")).get("requestId");
+
+        Map<String, Object> console = console(finance);
+        Map<String, Object> detail = page(console, "qb.fee-request");
+        assertThat(detail).containsEntry("approval", Map.of("column", "approvalRequestId"))
+            .containsEntry("legacy", "/admin/qb/finance/fees/requests/{requestId}");
+        Map<String, Object> key = Map.of((String) detail.get("key"), requestId);
+        List<Map<String, Object>> summary = rows(finance, (Map<String, Object>) detail.get("summary"), key);
+        assertThat(summary).singleElement().satisfies(r -> assertThat(r).containsEntry("kind", "MANUAL")
+            .containsEntry("sponsorid", sponsor));
+        // A fee by hand is about no invoice: the section is empty.
+        Map<String, Object> invoice = ((List<Map<String, Object>>) detail.get("sections")).getFirst();
+        assertThat(rows(finance, Map.of("template", invoice.get("template"), "params", Map.of()), key)).isEmpty();
+
+        run("APPROVAL_DECIDE", tokenOf(user("console-fee-content"), QbRoles.ADMIN_CONTENT), body("requestId",
+            summary.getFirst().get("approvalrequestid"), "decision", "APPROVE"));
+        deliverEvents();
+        assertThat(rows(finance, (Map<String, Object>) detail.get("summary"), key)).singleElement()
+            .satisfies(r -> assertThat(r.get("status")).isNotEqualTo(summary.getFirst().get("status")));
+    }
+
+    @Test
+    void financeSeesTheWithdrawalsActionsAndTheAccountCodesAsControlledSettings() {
+        Map<String, Object> console = console(tokenOf(user("console-finance-q117b"), QbRoles.ADMIN_FINANCE));
+        Map<String, Object> withdrawals = page(console, "qb.operator-withdrawals");
+        assertThat(processes(actions(withdrawals, "rowActions"))).containsExactly("QB_OPERATOR_WITHDRAWAL_PAY",
+            "QB_OPERATOR_WITHDRAWAL_REJECT");
+        assertThat(actions(withdrawals, "rowActions")).allSatisfy(action -> assertThat(action)
+            .containsEntry("when", Map.of("column", "status", "values", List.of("REQUESTED"))));
+        Map<String, Object> accounts = page(console, "qb.journal-accounts");
+        assertThat(accounts).containsEntry("kind", "controlled")
+            .containsEntry("params", QbParams.JOURNAL_ACCOUNTS)
+            .containsEntry("legacy", "/admin/qb/finance/journal/mapping");
     }
 }

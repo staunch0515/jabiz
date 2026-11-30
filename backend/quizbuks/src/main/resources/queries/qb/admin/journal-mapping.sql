@@ -11,6 +11,7 @@ results:
   paramKey:     { kind: { type: text, maxLength: 200 } }
   externalCode: { kind: { type: text, maxLength: 20 } }
   paramExists:  { kind: { type: bool } }
+personal: none
 list:
   sorts:   [accountCode]
   defaultSort: { field: accountCode, asc: true }

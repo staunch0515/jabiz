@@ -5,6 +5,8 @@ entities: [QbFeeRequest, QbSponsor]
 datasets:
   QbFeeRequest: urn:jabiz:dataset:default:QbFeeRequest
   QbSponsor: urn:jabiz:dataset:default:QbSponsor
+params:
+  requestId: { like: QbFeeRequest.requestId, description: "Only this request: the key of the described request page, Q117" }
 results:
   requestId:         { from: QbFeeRequest.requestId }
   kind:              { from: QbFeeRequest.kind }
@@ -21,6 +23,7 @@ results:
   chargeId:          { from: QbFeeRequest.chargeId }
   validDays:         { from: QbFeeRequest.validDays }
   grantId:           { from: QbFeeRequest.grantId }
+personal: [company, reason]
 list:
   filters: [kind, sponsorId, status, requestedAt]
   sorts:   [requestedAt, status]
@@ -48,3 +51,4 @@ SELECT
     r.{{QbFeeRequest.grantId}}           AS grantId
 FROM {{QbFeeRequest}} r
 LEFT JOIN {{QbSponsor}} s ON s.{{QbSponsor.userId}} = r.{{QbFeeRequest.sponsorId}}
+WHERE (CAST(:requestId AS text) IS NULL OR CAST(r.{{QbFeeRequest.requestId}} AS text) = CAST(:requestId AS text))

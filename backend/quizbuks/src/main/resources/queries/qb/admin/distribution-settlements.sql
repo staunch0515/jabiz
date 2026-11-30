@@ -28,6 +28,7 @@ results:
   final:         { from: QbDistributionSettlement.final }
   chargeId:      { from: QbDistributionSettlement.chargeId }
   settledAt:     { from: QbDistributionSettlement.settledAt }
+personal: none
 list:
   sorts: [settledAt, period]
   defaultSort: { field: settledAt, asc: false }

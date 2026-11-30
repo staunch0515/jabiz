@@ -25,6 +25,7 @@ results:
   final:         { from: QbExposureSettlement.final }
   chargeId:      { from: QbExposureSettlement.chargeId }
   settledAt:     { from: QbExposureSettlement.settledAt }
+personal: none
 list:
   sorts: [settledAt, period]
   defaultSort: { field: settledAt, asc: false }

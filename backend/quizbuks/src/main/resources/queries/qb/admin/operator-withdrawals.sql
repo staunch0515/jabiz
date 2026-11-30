@@ -31,6 +31,7 @@ results:
   paidAt:            { from: QbOperatorWithdrawal.paidAt }
   rejectReason:      { from: QbOperatorWithdrawal.rejectReason }
   revision:          { from: QbOperatorWithdrawal.revision }
+personal: [bankCode, bankName, branchCode, branchName, accountType, accountNumber, accountHolder, bankReference, rejectReason]
 list:
   filters: [status, operatorId]
   sorts:   [requestedAt, amount, status]
