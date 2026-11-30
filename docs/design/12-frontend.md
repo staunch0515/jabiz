@@ -492,3 +492,69 @@ jabizApp {
 - **测试**：`entry.test.tsx`（槽位、手机与宽屏的类、提示的收起、提供者的设置、标签与查询参数、按语言的顺序、方式不丢、429 的倒计时与停用（登录、注册、邮件链接、
   找回密码、第三方）、第二步的返回地址与刷新、回调页在模板中、确认通行密钥的登录链接、内置浏览器提示分开计数），每例 `expectAccessible`（亮暗）；
   `problem.test.ts`（`Retry-After`）、`signInStep.test.ts`；原有的 `blocks.test.tsx` 等照旧通过；门户 `App.test.tsx`（模板、标签、条款说明、已登录转走）；后台的回调页与确认通行密钥。
+
+## 15. 后台描述：供外部客户端生成后台（17zz34b，D85 第 6 条）
+
+> **草案**：接口格式待 OneDesk 一方审阅（交接文件 `docs/handoff/jabiz-console-api.md`，在 OneDesk 仓库），定稿后去掉本行并补入 D85。
+
+后台逐步转到 OneDesk（D85）。OneDesk 的通用连接器按 jabiz 的描述画出页面，不为应用手写插件。描述只说**有哪些页面、每页由哪些模板与流程组成**；
+模板的列、筛选、排序、个人信息与显示名照旧来自模板目录（`GET /api/meta/queries`，19 §3.2），流程的表单来自流程目录（`GET /api/meta/processes`，§2）。
+同一内容不在两处描述。现在的后台不读描述（应用的手写页照旧）。
+
+### 15.1 声明
+
+应用以 `ConsoleView` Bean 声明页面（core `com.jabiz.console`，纯 Java、同步）。三种页面：
+
+| 种类 | 是什么 | 声明 |
+|---|---|---|
+| `list` 列表 | 一张表，每行可有操作 | 数据来源 `source`（一个 SQL 模板，可带固定参数）；或几个并列的标签页 `tab`（各有来源）；点一行打开的详情页 `opens(页, 列)`；行操作 `rowAction`；页面操作 `pageAction` |
+| `detail` 详情 | 一个对象：摘要、几节表格、对象上的操作、审批 | 对象编号的参数名 `key`；摘要模板 `summary`（一行）；各节 `section(名, 模板)`（都以 `key` 为参数）；操作 `action`（输入取自摘要的列）；待审批请求的列 `approval(列)`；留在旧后台的一节 `legacy(名, 路径)` |
+| `controlled` 受控设置 | 一组受控的业务参数（D40），经 `CONTROL_CHANGE_PROPOSE` / `PUBLISH` 修改（四眼） | 参数键 `params(…)`（须在某个 `ControlledParams` 中） |
+
+- 原计划的"直接设置"（一张表 + 一个保存的流程）就是 `list`：行操作的输入以 `prefill(输入, 列)` 预填、可修改；`input(输入, 列)` 是取自该行、不可修改的输入（如编号、版本）。
+- 操作的显示条件 `when(列, 值…)` 只是提示（同 `actsOn` 的 `when`，16 §3），流程照样检查。
+- 每个页面属于一个组 `group(名)`，组内按 `order` 排列；组与页的顺序只是建议。
+- 显示名只在消息资源：`console.<页>`、`console.<页>.<标签页或节>`、`console.group.<组>`、`console.<页>.action.<流程>`（缺省为流程的显示名）；三种语言（应用只选部分语言时只写所选的）。
+
+### 15.2 接口 `GET /api/meta/console`
+
+已认证。按调用者的权限与入口过滤、按请求语言命名；只读。
+
+```json
+{
+  "format": 1,
+  "groups": [{ "id": "content", "label": "内容", "pages": ["qb.topics", "qb.topic"] }],
+  "pages": [
+    { "id": "qb.topics", "kind": "list", "label": "主题词", "group": "content",
+      "source": { "template": "qb.admin.topics", "params": {} },
+      "tabs": [],
+      "opens": { "page": "qb.topic", "column": "topicId" },
+      "rowActions": [
+        { "process": "QB_TOPIC_RENAME", "version": 1, "label": "改名",
+          "inputs": { "topicId": { "column": "topicId", "fixed": true }, "name": { "column": "name", "fixed": false } },
+          "when": { "column": "status", "values": ["ACTIVE"] } } ],
+      "pageActions": [{ "process": "QB_TOPIC_CREATE", "version": 1, "label": "新建主题词", "inputs": {} }] },
+    { "id": "qb.topic", "kind": "detail", "label": "主题词", "group": "content", "key": "topicId",
+      "summary": { "template": "qb.admin.topic_summary" },
+      "sections": [{ "id": "versions", "label": "版本", "template": "qb.admin.topic_versions" },
+                   { "id": "preview", "label": "预览", "legacy": "/topics/{topicId}/preview" }],
+      "actions": [], "approval": { "column": "approvalRequestId" } },
+    { "id": "qb.fees", "kind": "controlled", "label": "平台费", "group": "finance", "params": ["qb.fee.rate"] }
+  ]
+}
+```
+
+- `format`：描述格式的版本；不兼容的变化才加一。
+- **过滤**（缺省拒绝）：列表页的来源模板（各标签页各自）、详情页的摘要模板，调用者都须能运行（模板目录的权限）；没有一个可见的来源即不列出该页；
+  调用者无权的节、操作（流程权限，`internal()` 等不进目录的流程从不出现）不列出；`opens` 指向不可见的详情页即为 null。受控设置页须持有 `CONTROL_CHANGE_PROPOSE` 或 `PUBLISH` 的权限。
+  组只列有可见页的。描述只是怎么画：模板、流程与范围（D64）照样在服务端检查。
+- 详情页的模板以 `key` 为参数名运行（`POST /api/queries/{id}`，参数 `{key: 值}`）；`approval` 的列给出待审批请求的编号（为空即无），客户端以审批接口显示与决定（18 §3）。
+- `legacy` 的节由客户端在旧后台打开（`{参数}` 以对象编号替换）。
+- **列名不区分大小写**：描述与模板目录照模板头部写列名（`orderId`），模板接口返回的行以数据库折叠后的小写为键（`orderid`，05 §2.1）；客户端按不区分大小写对照。
+- 示范：`app` 的 `CommerceConsole`（销售订单的三个标签页、订单详情与其明细、运费设置），`CommerceIT` 按描述读取、打开详情并执行行操作。
+
+### 15.3 启动检查（`CONSOLE`，`ConsoleChecks`）
+
+一次报告全部问题：页面名唯一、组名合法；模板存在且不是公开模板；**用到的模板都写了 `personal:`**（05 §2.1，缺省拒绝）；流程存在、进目录且为最新版本；
+`input` / `prefill` 的输入是流程输入的顶层组件，列是来源（行操作）或摘要（详情操作）模板的结果列，`when` 的列存在；`opens` 指向详情页，其列存在于来源模板；
+详情页的 `key` 是摘要与各节模板的参数，`approval` 的列在摘要中；受控设置的键已在 `ControlledParams` 中；显示名的消息在每种语言中都有。

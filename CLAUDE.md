@@ -189,6 +189,7 @@ jabiz 是一个**元数据驱动的业务应用平台**：开发者声明实体�
   手写页面与扩展中的用户编号（准备人、审批人等）以 `UserName`（`@jabiz/admin`，10 §14）显示为名字，不显示编号。
   实体与字段的显示名写在消息资源（`entity.<实体>`、`entity.<实体>.<字段>`，三种语言；应用以 `jabizApp { languages(…) }` 只选部分语言时只写所选的，12 §10）。
   流程的说明与输入的显示名同样写在消息资源（`process.<流程>.description`、`process.<流程>.input.<路径>` 或共用的 `process.input.<名>`，12 §2、决策 D85；目录中的流程缺少即启动警告），不写在流程定义中。
+  供外部客户端（OneDesk）生成后台的页面只以 `ConsoleView` Bean 描述（`list` / `detail` / `controlled`，只引用模板与流程，`GET /api/meta/console`，12 §15），描述用到的模板须写 `personal:`。
   客户端不保存其值的字段与模板列由元数据的 `personal` 标出（个人字段只在 `PersonalDataEraser` 中声明，模板中由表达式算出的个人信息列写进头部 `personal:`，D85）。改动 Web 接口后更新 OpenAPI 快照并 `pnpm gen:api`。
 - **可观测性**（见 13 与决策 D16）：平台新的工作单元用 `PlatformObservations` 包装；观测标签只放名称与结果（流程、视图、模板、任务名），
   绝不放主键、操作人、字段值。遥测默认不外发，只经 OTLP 推送，不开放匿名的指标端点。

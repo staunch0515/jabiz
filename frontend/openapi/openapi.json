@@ -1,6 +1,33 @@
 {
   "components" : {
     "schemas" : {
+      "ActionEntry" : {
+        "properties" : {
+          "inputs" : {
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/InputEntry"
+            },
+            "type" : "object"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "process" : {
+            "type" : "string"
+          },
+          "requiresMfa" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "when" : {
+            "$ref" : "#/components/schemas/WhenEntry"
+          }
+        },
+        "type" : "object"
+      },
       "ActsOnEntry" : {
         "properties" : {
           "entity" : {
@@ -21,6 +48,14 @@
             "type" : "string"
           },
           "passkeyToken" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApprovalEntry" : {
+        "properties" : {
+          "column" : {
             "type" : "string"
           }
         },
@@ -115,6 +150,27 @@
           },
           "state" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Catalog" : {
+        "properties" : {
+          "format" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "groups" : {
+            "items" : {
+              "$ref" : "#/components/schemas/GroupEntry"
+            },
+            "type" : "array"
+          },
+          "pages" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PageEntry"
+            },
+            "type" : "array"
           }
         },
         "type" : "object"
@@ -1117,6 +1173,23 @@
         },
         "type" : "object"
       },
+      "GroupEntry" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "pages" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "IdentityView" : {
         "properties" : {
           "email" : {
@@ -1626,6 +1699,17 @@
       "InboundReceipt" : {
         "properties" : {
           "received" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "InputEntry" : {
+        "properties" : {
+          "column" : {
+            "type" : "string"
+          },
+          "fixed" : {
             "type" : "boolean"
           }
         },
@@ -2464,6 +2548,17 @@
         },
         "type" : "object"
       },
+      "OpensEntry" : {
+        "properties" : {
+          "column" : {
+            "type" : "string"
+          },
+          "page" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Options" : {
         "properties" : {
           "charset" : {
@@ -2485,6 +2580,78 @@
           "skipLines" : {
             "format" : "int32",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageEntry" : {
+        "properties" : {
+          "actions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ActionEntry"
+            },
+            "type" : "array"
+          },
+          "approval" : {
+            "$ref" : "#/components/schemas/ApprovalEntry"
+          },
+          "group" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "opens" : {
+            "$ref" : "#/components/schemas/OpensEntry"
+          },
+          "order" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "pageActions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ActionEntry"
+            },
+            "type" : "array"
+          },
+          "params" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "rowActions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ActionEntry"
+            },
+            "type" : "array"
+          },
+          "sections" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SectionEntry"
+            },
+            "type" : "array"
+          },
+          "source" : {
+            "$ref" : "#/components/schemas/SourceEntry"
+          },
+          "summary" : {
+            "$ref" : "#/components/schemas/SourceEntry"
+          },
+          "tabs" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TabEntry"
+            },
+            "type" : "array"
           }
         },
         "type" : "object"
@@ -3351,6 +3518,23 @@
         },
         "type" : "object"
       },
+      "SectionEntry" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "legacy" : {
+            "type" : "string"
+          },
+          "template" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "SessionList" : {
         "properties" : {
           "effectiveWithinSeconds" : {
@@ -3443,6 +3627,18 @@
         },
         "type" : "object"
       },
+      "SourceEntry" : {
+        "properties" : {
+          "params" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
+          "template" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "StartRequest" : {
         "properties" : {
           "currentPassword" : {
@@ -3477,6 +3673,20 @@
           "mfaAt" : {
             "format" : "date-time",
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "TabEntry" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "source" : {
+            "$ref" : "#/components/schemas/SourceEntry"
           }
         },
         "type" : "object"
@@ -7324,6 +7534,24 @@
           }
         },
         "tags" : [ "mail-text-controller" ]
+      }
+    },
+    "/api/meta/console" : {
+      "get" : {
+        "operationId" : "console",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Catalog"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "console-controller" ]
       }
     },
     "/api/meta/datasets" : {
