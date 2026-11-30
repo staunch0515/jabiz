@@ -15,6 +15,7 @@ results:
   publications: { kind: { type: numeric, precision: 12, scale: 0 } }
   lastCappedOn: { from: QbExposure.lastCappedOn }
   successes:    { kind: { type: numeric, precision: 12, scale: 0 } }
+personal: none
 list:
   filters: [userId]
   sorts:   [hits, lastCappedOn, successes]

@@ -24,6 +24,7 @@ results:
   directSponsorId: { from: QbOperator.directSponsorId }
   members:      { kind: { type: numeric, precision: 9, scale: 0 } }
   sponsors:     { kind: { type: numeric, precision: 9, scale: 0 } }
+personal: none
 list:
   filters: [status, language, createdAt, name, defaultForNew]
   sorts:   [name, createdAt, status]

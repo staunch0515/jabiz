@@ -13,6 +13,7 @@ datasets:
   QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
 params:
   q: { kind: { type: text, maxLength: 100 }, description: "Only videos whose title (any language) or provider contains this text" }
+  sharedVideoId: { like: QbSharedVideo.sharedVideoId, description: "Only this video: the key of the described video page, Q117" }
 results:
   sharedVideoId:      { from: QbSharedVideo.sharedVideoId }
   providerId:         { from: QbSharedVideo.providerId }
@@ -34,6 +35,7 @@ results:
   takedownReason:     { from: QbSharedVideo.takedownReason }
   takedownOperatorId: { from: QbSharedVideo.takedownOperatorId }
   usesRunning:        { kind: { type: numeric, precision: 9, scale: 0 } }
+personal: [title]
 list:
   filters: [sharedVideoId, providerId, status, vertical, operatorId]
   sorts:   [sharedAt, approvedAt]
@@ -72,5 +74,6 @@ SELECT * FROM (
     LEFT JOIN {{QbSponsorOperator}} qso ON qso.{{QbSponsorOperator.userId}} = v.{{QbSharedVideo.providerId}}
     LEFT JOIN {{QbOperator}} qop ON qop.{{QbOperator.operatorId}} = qso.{{QbSponsorOperator.operatorId}}
 ) x
-WHERE (CAST(:q AS text) IS NULL OR strpos(lower(x.title), lower(CAST(:q AS text))) > 0
-       OR strpos(lower(coalesce(x.company, '')), lower(CAST(:q AS text))) > 0)
+WHERE ((CAST(:q AS text) IS NULL OR strpos(lower(x.title), lower(CAST(:q AS text))) > 0
+       OR strpos(lower(coalesce(x.company, '')), lower(CAST(:q AS text))) > 0))
+  AND (CAST(:sharedVideoId AS text) IS NULL OR x.sharedVideoId = CAST(:sharedVideoId AS text))

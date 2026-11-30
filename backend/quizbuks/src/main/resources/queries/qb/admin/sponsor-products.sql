@@ -33,6 +33,7 @@ results:
   # F-S1b: the sponsor's operator now (every sponsor has one), for the platform's filter by operator.
   operatorId:   { from: QbSponsorOperator.operatorId }
   operatorName: { from: QbOperator.name }
+personal: [name, description, image, shopUrl, company, handle]
 list:
   filters: [status, name, company, currency, operatorId]
   sorts:   [editedAt, name, company, seq]

@@ -246,7 +246,12 @@ class ConsoleIT extends HelpItSupport {
         }
         assertThat(seen).contains("qb.topics", "qb.bank-topups", "qb.help", "qb.users", "qb.user",
             "qb.publication-reviews", "qb.publication-review", "qb.sponsor-reviews", "qb.sponsor-review",
-            "qb.sponsor-page-reviews", "qb.sponsor-page-review");
+            "qb.sponsor-page-reviews", "qb.sponsor-page-review",
+            // Q117a
+            "qb.quizzes", "qb.publications", "qb.sponsor-pages", "qb.sponsor-products", "qb.shared-videos",
+            "qb.shared-video", "qb.sponsor-verifications", "qb.sponsor-verification", "qb.blocks", "qb.exposure",
+            "qb.cash-rewards", "qb.redemptions", "qb.digital-prizes", "qb.referrals", "qb.operators",
+            "qb.operator-reviews", "qb.distribution-prices", "qb.exposure-prices");
     }
 
     @SuppressWarnings("unchecked")
@@ -320,5 +325,113 @@ class ConsoleIT extends HelpItSupport {
             "qb.publication-review");
         assertThat(review).containsEntry("approval", null)
             .containsEntry("legacy", "/admin/qb/reviews/publications/{publicationId}");
+    }
+
+    // ---- content, rewards and the operators (Q117a) -------------------------------------------------------------
+
+    private Map<String, Object> rowOf(String token, Map<String, Object> source, String column, Object value) {
+        return rows(token, source, Map.of()).stream().filter(r -> value.equals(column(r, column))).findFirst()
+            .orElseThrow(() -> new AssertionError("no row with " + column + " " + value));
+    }
+
+    private static List<Object> processes(List<Map<String, Object>> actions) {
+        return actions.stream().map(action -> action.get("process")).toList();
+    }
+
+    @Test
+    void aSponsorProductIsTakenDownAndPutBackFromItsRow() {
+        String sponsor = newSponsor(unique("s-console-product"));
+        String productId = (String) run(com.jabiz.quizbuks.page.SponsorProductProcesses.SAVE, sponsorToken(sponsor),
+            body("name", "Q117 tea", "description", "Good tea", "price", "100", "currency", "JPY",
+                "shopUrl", "https://shop.example/q117-tea", "listed", true)).get("productId");
+        String admin = TestTokens.bearer(tokens, "console-products", QbPermissions.ADMIN_PUBLICATION_READ,
+            QbPermissions.ADMIN_CONTENT_WRITE);
+
+        Map<String, Object> list = page(console(admin), "qb.sponsor-products");
+        List<Map<String, Object>> rowActions = actions(list, "rowActions");
+        // Headquarters is offered its own takedown, not an operator's.
+        assertThat(processes(rowActions)).containsExactly("QB_PRODUCT_TAKEDOWN", "QB_PRODUCT_RESTORE");
+        Map<String, Object> row = rowOf(admin, source(list, null), "productId", productId);
+        assertThat(processes(offered(rowActions, row))).containsExactly("QB_PRODUCT_TAKEDOWN");
+        run("QB_PRODUCT_TAKEDOWN", admin, input(action(rowActions, "QB_PRODUCT_TAKEDOWN"), row, "reason", "Fake"));
+
+        Map<String, Object> down = rowOf(admin, source(list, null), "productId", productId);
+        assertThat(down).containsEntry("status", "TAKEN_DOWN");
+        assertThat(processes(offered(rowActions, down))).containsExactly("QB_PRODUCT_RESTORE");
+        run("QB_PRODUCT_RESTORE", admin, input(action(rowActions, "QB_PRODUCT_RESTORE"), down));
+        assertThat(rowOf(admin, source(list, null), "productId", productId)).containsEntry("status", "UNLISTED");
+    }
+
+    /** Gives the user a verified address (a new version of the platform's user, as {@code SponsorVerificationIT}). */
+    private void verifiedAddress(String userId, String address) {
+        List<String> columns = query("SELECT column_name FROM information_schema.columns WHERE table_schema = "
+            + "current_schema() AND table_name = 'sec_user_version' AND column_name NOT IN ('row_id', 'version_no', "
+            + "'verified_email', 'email') ORDER BY ordinal_position").stream().map(r -> (String) r.get("column_name"))
+            .toList();
+        String list = String.join(", ", columns);
+        execute("INSERT INTO sec_user_version (" + list + ", version_no, email, verified_email) SELECT " + list
+            + ", version_no + 1, ?, ? FROM sec_user_version WHERE user_id = ?::uuid ORDER BY version_no DESC LIMIT 1",
+            address, address, userId);
+    }
+
+    @Test
+    void aCompanyVerificationIsOpenedFromTheListApprovedAndWithdrawnOnItsDetail() {
+        NewOperator operator = newOperatorWithLead(operatorsAdmin(), unique("Q117 Verify"), null);
+        String member = verifiedUser(unique("console-verify-member"));
+        run(com.jabiz.quizbuks.operator.OperatorProcesses.MEMBER_ADD, operatorsAdmin(), body("operatorId",
+            operator.operatorId(), "userId", member, "lead", false));
+        String sponsor = newSponsor(unique("s-console-verify"));
+        run(com.jabiz.quizbuks.operator.OperatorProcesses.ASSIGN, operatorsAdmin(), body("userId", sponsor,
+            "operatorId", operator.operatorId(), "reason", "Q117"));
+        String domain = "q117-" + UUID.randomUUID().toString().substring(0, 8) + ".example";
+        verifiedAddress(sponsor, "owner@" + domain);
+        Map<String, Object> submit = new LinkedHashMap<>();
+        submit.put("companyName", "Q117 K.K.");
+        submit.put("domain", domain);
+        submit.put("confirmAddress", null);
+        String verificationId = (String) run(com.jabiz.quizbuks.verification.VerificationProcesses.SUBMIT,
+            sponsorToken(sponsor), submit).get("verificationId");
+        String hq = TestTokens.bearer(tokens, "console-verifications", QbPermissions.ADMIN_VERIFICATION_READ,
+            QbPermissions.VERIFICATION_REVOKE);
+
+        Map<String, Object> console = console(hq);
+        Map<String, Object> list = page(console, "qb.sponsor-verifications");
+        Map<String, Object> row = rowOf(hq, source(list, null), "verificationId", verificationId);
+        Map<String, Object> detail = page(console, "qb.sponsor-verification");
+        assertThat(detail).containsEntry("approval", Map.of("column", "approvalRequestId"))
+            .containsEntry("legacy", "/admin/qb/sponsor-verifications/{verificationId}");
+        Map<String, Object> summary = opened(hq, console, list, row);
+        assertThat(summary).containsEntry("status", "REVIEW");
+        assertThat(offered(actions(detail, "actions"), summary)).isEmpty();
+        // The sponsor's operator decides it.
+        run("APPROVAL_DECIDE", memberSession(member, operator.operatorId()), body("requestId",
+            summary.get("approvalrequestid"), "decision", "APPROVE"));
+        deliverEvents();
+
+        Map<String, Object> approved = opened(hq, console, list, row);
+        assertThat(approved).containsEntry("status", "APPROVED");
+        Map<String, Object> revoke = action(offered(actions(detail, "actions"), approved),
+            "QB_SPONSOR_VERIFICATION_REVOKE");
+        run("QB_SPONSOR_VERIFICATION_REVOKE", hq, input(revoke, approved, "reason", "Checked again"));
+        assertThat(opened(hq, console, list, row)).containsEntry("status", "REVOKED");
+    }
+
+    @Test
+    void anOperatorsDistributionPriceIsChangedFromItsRowStartingFromThePriceInForce() {
+        String operatorId = newOperator(operatorsAdmin(), unique("Q117 Price"));
+        String fees = TestTokens.bearer(tokens, "console-prices", QbPermissions.FEE_MANAGE);
+        run("QB_DISTRIBUTION_PRICE_SET", fees, body("operatorId", operatorId, "rate", "0.05", "unitFloor", "1",
+            "unitCeiling", "20", "minimumDeposit", 500, "reason", "Q117"));
+
+        Map<String, Object> list = page(console(fees), "qb.distribution-prices");
+        Map<String, Object> row = rowOf(fees, source(list, null), "operatorId", operatorId);
+        Map<String, Object> set = action(actions(list, "rowActions"), "QB_DISTRIBUTION_PRICE_SET");
+        // The form starts from the price in force; the user changes the ceiling and gives a reason.
+        Map<String, Object> input = input(set, row, "unitCeiling", "30", "reason", "Higher ceiling");
+        assertThat(new java.math.BigDecimal(String.valueOf(input.get("rate")))).isEqualByComparingTo("0.05");
+        assertThat(new java.math.BigDecimal(String.valueOf(input.get("minimumDeposit")))).isEqualByComparingTo("500");
+        run("QB_DISTRIBUTION_PRICE_SET", fees, input);
+        assertThat(new java.math.BigDecimal(String.valueOf(rowOf(fees, source(list, null), "operatorId", operatorId)
+            .get("unitceiling")))).isEqualByComparingTo("30");
     }
 }

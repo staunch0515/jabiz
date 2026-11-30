@@ -42,6 +42,7 @@ results:
   # F-S1b: the sponsor's operator now (every sponsor has one), for the platform's filter by operator.
   operatorId:   { from: QbSponsorOperator.operatorId }
   operatorName: { from: QbOperator.name }
+personal: [sponsorCompany, takerName, disputeNote, resolveNote]
 list:
   filters: [status, delivery, publisherKind, publisherId, userId, publicationId, dueAt, amount, operatorId]
   sorts:   [dueAt, deliveredAt, amount, status]

@@ -11,6 +11,7 @@ results:
   blocks:      { kind: { type: numeric, precision: 12, scale: 0 } }
   blockers:    { kind: { type: numeric, precision: 12, scale: 0 } }
   allBlockers: { kind: { type: numeric, precision: 12, scale: 0 } }
+personal: none
 list:
   key: [kind]
 permissions: [qb.admin.block.read]

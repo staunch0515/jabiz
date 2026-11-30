@@ -29,6 +29,7 @@ results:
   checkNote:    { from: QbReviewSpotCheck.note }
   checkedAt:    { from: QbReviewSpotCheck.checkedAt }
   checkedBy:    { from: QbReviewSpotCheck.checkedBy }
+personal: [title]
 list:
   filters: [decision, subject, operatorId, checkResult, decidedAt]
   sorts:   [decidedAt, decision]
