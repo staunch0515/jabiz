@@ -257,11 +257,11 @@ eb.listView("default", lv -> lv
 ## 8. 导出
 
 `GET /api/meta/entities/{name}` 返回（另按请求语言附 `label` 与错误文案模板 `messages`【D15】，12 §2）：实体名、主键、显示字段（`display`）、默认语言（`defaultLocale`，多语言文本的回退）、是否发布变更事件（`publishesChanges`）、是否时态（`temporal`；时态实体另有 `allowScheduled` 与 `writeOnce`（只写一次的实体，页面不提供修改、删除与撤销，04 §5.4），系统字段标记为系统维护）、字段（逻辑名、
-语义类型及参数、必填、不可变、系统维护、只经流程写入（`processOnly`）、客户端不得保存其值（`personal`【D85】）、允许的运算符、可导出规则）、引用、状态机、守卫（仅 code/from/to）、唯一约束、
+语义类型及参数、必填、不可变、系统维护、只经流程写入（`processOnly`）、个人信息（`personal`【D85】）、允许的运算符、可导出规则）、引用、状态机、守卫（仅 code/from/to）、唯一约束、
 列表视图、字典引用（`dictionaries`）。
 
 `personal` 为真的字段：平台实体的个人字段（与抹除覆盖的相同，21 §2.5）、各 `PersonalDataEraser` 声明的 `fields`（10 §17【D62】）、敏感字段与遮蔽字段（§6.2.2）。
-外部客户端（OneDesk 等）只显示这些值，不存入本地（D85）；用户编号本身不在其中。
+这是事实的标明：外部客户端（OneDesk 等）怎样对待这些值由客户端自己决定，接口不作规定（D85）；用户编号本身不在其中。
 
 另提供 `GET /api/meta/schema/{name}` 返回实例属性的 JSON Schema（draft 2020-12，`JsonSchemaExporter`）：
 系统维护、生成与只经流程写入的字段 `readOnly`；必填（非生成、非系统）字段列入 `required`；非必填字段允许 null；

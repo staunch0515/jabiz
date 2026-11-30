@@ -4,6 +4,8 @@ description: Every taker's payout account - its state at Stripe and what Stripe 
 entities: [QbPayoutAccount]
 datasets:
   QbPayoutAccount: urn:jabiz:dataset:default:QbPayoutAccount
+params:
+  userId: { like: QbPayoutAccount.userId, description: "Only this user (the described user page, Q116)" }
 results:
   payoutAccountId:   { from: QbPayoutAccount.payoutAccountId }
   userId:            { from: QbPayoutAccount.userId }
@@ -33,3 +35,4 @@ SELECT
     a.{{QbPayoutAccount.stripeUpdatedAt}}   AS stripeUpdatedAt,
     a.{{QbPayoutAccount.createdAt}}         AS createdAt
 FROM {{QbPayoutAccount}} a
+WHERE (CAST(:userId AS text) IS NULL OR a.{{QbPayoutAccount.userId}} = CAST(:userId AS text))

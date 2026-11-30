@@ -5812,11 +5812,14 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 | 17zz34a-4 | 个人信息：实体导出的 `personal`（`PersonalFields`：平台的个人字段与抹除共用一处、`PersonalDataEraser`、敏感与遮蔽字段）；模板头部 `personal:`、模板目录的列与模板上的 `personal`；启动检查 `SQL_TEMPLATE`（`PersonalColumnChecks`） |
 | 17zz34a-5 | 后台：`SchemaForm` 的流程表单显示输入的名字与说明（报表与导入参数不变） |
 | 17zz34a-6 | `ProcessInputLabelsTest`、`ProcessChecksTest`、`SqlTemplateFileTest`、`PersonalFieldsTest`、`MetaCatalogIT`；Vitest 与 axe；OpenAPI 快照 |
-| 17zz34b | 页面描述（列表、详情、受控设置、直接设置）与 `GET /api/meta/console`、启动检查、示范；接口格式先经 OneDesk 一方审阅 |
+| 17zz34b-1 | 设计：12 §15、D85 第 6 条；交接 OneDesk `docs/handoff/jabiz-console-api.md`，其答复（2026-11-30）已采纳：每页的 `legacy`、`formerIds`、三个目录的 `ETag` |
+| 17zz34b-2 | core `com.jabiz.console`：`ConsoleView`（`list` / `detail` / `controlled`）、`ConsoleSource`、`ConsoleAction`（`input` / `prefill` / `when`）；"直接设置"即带 `prefill` 的列表 |
+| 17zz34b-3 | `GET /api/meta/console`（按模板与流程权限过滤、按语言命名、`format`）；启动检查 `CONSOLE`（`ConsoleChecks`：引用、输入、列、参数、`personal:`、消息） |
+| 17zz34b-4 | 示范 `CommerceConsole`（三个新模板）；`ConsoleViewTest`、`ConsoleChecksTest`、`ConsoleIT`、`CommerceIT` 按描述运行；OpenAPI 快照 |
 
 **验收**：`./gradlew check` 与前端全部检查绿；`platformCheck` 在示范应用上没有新的警告；现有后台除流程表单的名字与说明外不变，不删除功能。
 
-**17zz34 状态**：17zz34a PR 待合并；17zz34b 未开始。
+**17zz34 状态**：17zz34a 已合并（#812）；17zz34b 格式已定稿，PR 待合并。
 
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 

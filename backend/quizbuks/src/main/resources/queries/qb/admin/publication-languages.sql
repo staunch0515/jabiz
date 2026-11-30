@@ -22,6 +22,7 @@ results:
   averageScore:   { kind: { type: numeric, precision: 9, scale: 2 } }
   suppressed:     { kind: { type: bool } }
   minGroup:       { kind: { type: numeric, precision: 9, scale: 0 } }
+personal: none
 list:
   sorts: [seq]
   defaultSort: { field: seq, asc: true }

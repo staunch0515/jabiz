@@ -6,6 +6,7 @@ datasets:
   QbTransfer: urn:jabiz:dataset:default:QbTransfer
 params:
   staleBefore: { like: QbTransfer.createdAt, description: "A transfer still sending that was created before this time is in doubt (stale; the finance pages: an hour ago)" }
+  userId: { like: QbTransfer.userId, description: "Only this user (the described user page, Q116)" }
 results:
   transferId:        { from: QbTransfer.transferId }
   userId:            { from: QbTransfer.userId }
@@ -59,3 +60,4 @@ SELECT
     t.{{QbTransfer.releasedAt}}        AS releasedAt,
     t.{{QbTransfer.releasedBy}}        AS releasedBy
 FROM {{QbTransfer}} t
+WHERE (CAST(:userId AS text) IS NULL OR t.{{QbTransfer.userId}} = CAST(:userId AS text))

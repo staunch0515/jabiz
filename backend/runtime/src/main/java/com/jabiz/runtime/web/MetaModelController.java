@@ -21,10 +21,12 @@ import com.jabiz.runtime.security.MfaPolicy;
 import com.jabiz.runtime.security.Permissions;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 import java.util.Comparator;
@@ -79,10 +81,12 @@ class MetaModelController {
     private final boolean development;
     private final MfaPolicy mfa;
     private final PersonalFields personal;
+    private final CatalogVersions versions;
 
     MetaModelController(EntityDefinitionRegistry registry, DatasetRegistry datasets, ProcessRegistry processes,
         MessageCatalog messages, FilePolicyExport fileExport, Environment environment, MfaPolicy mfa,
-        PersonalFields personal) {
+        PersonalFields personal, CatalogVersions versions) {
+        this.versions = versions;
         this.mfa = mfa;
         this.personal = personal;
         this.fileExport = fileExport;
@@ -105,7 +109,7 @@ class MetaModelController {
         });
     }
 
-    /** Decision D85: {@code personal} on every field, whether clients may keep its values. */
+    /** Decision D85: {@code personal} on every field: whether it is personal information. */
     @SuppressWarnings("unchecked")
     private void markPersonal(EntityDefinition def, Map<String, Object> exported) {
         if (exported.get("fields") instanceof List<?> fields) {
@@ -133,16 +137,19 @@ class MetaModelController {
             .toList());
     }
 
-    /** Processes the caller may run through the process API, except internal ones, ordered by label and version. */
+    /**
+     * Processes the caller may run through the process API, except internal ones, ordered by label and version; with
+     * a version mark ({@link CatalogVersions}).
+     */
     @GetMapping("/processes")
-    Mono<List<ProcessEntry>> processes() {
-        return RequestContexts.current().map(context -> processes.all().stream()
+    Mono<ResponseEntity<List<ProcessEntry>>> processes(ServerWebExchange exchange) {
+        return RequestContexts.current().map(context -> versions.answer(processes.all().stream()
             .filter(ProcessDefinition::listed)
             .filter(definition -> Permissions.allowsAll(context, definition.permissionsFor(context::hasPermission),
                 development))
             .map(definition -> entry(definition, context))
             .sorted(Comparator.comparing(ProcessEntry::label).thenComparing(ProcessEntry::version))
-            .toList());
+            .toList(), exchange));
     }
 
     private DatasetEntry entry(DatasetDefinition dataset, EntityDefinition def, RequestContext context) {

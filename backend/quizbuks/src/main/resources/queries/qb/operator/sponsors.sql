@@ -13,6 +13,7 @@ datasets:
 params:
   q:      { kind: { type: text, maxLength: 100 }, description: "Only sponsors whose company, contact name or address contains this text" }
   userId: { like: QbSponsor.userId, description: Only this sponsor (the operator's page of one sponsor) }
+  reviewStatus: { like: QbSponsor.reviewStatus, description: "Only sponsors of this review status (the described review queue, Q116)" }
 results:
   onboardingId:      { from: QbSponsor.onboardingId }
   userId:            { from: QbSponsor.userId }
@@ -31,6 +32,8 @@ results:
   approvedAt:        { from: QbSponsor.approvedAt }
   rejectReason:      { from: QbSponsor.rejectReason }
   approvalRequestId: { from: QbSponsor.approvalRequestId }
+  # Q116: the approval request while the application waits for a decision, else none.
+  pendingApprovalId: { from: QbSponsor.approvalRequestId }
   operatorId:        { from: QbSponsorOperator.operatorId }
   operatorName:      { from: QbOperator.name }
   mine:              { kind: { type: bool } }
@@ -70,6 +73,7 @@ SELECT
     s.{{QbSponsor.approvedAt}}        AS approvedAt,
     s.{{QbSponsor.rejectReason}}      AS rejectReason,
     s.{{QbSponsor.approvalRequestId}} AS approvalRequestId,
+    CASE WHEN s.{{QbSponsor.reviewStatus}} = 'PENDING' THEN s.{{QbSponsor.approvalRequestId}} END AS pendingApprovalId,
     a.{{QbSponsorOperator.operatorId}} AS operatorId,
     o.{{QbOperator.name}}             AS operatorName,
     coalesce(a.{{QbSponsorOperator.operatorId}} = me.{{QbOperatorMember.operatorId}}, false) AS mine,
@@ -97,3 +101,4 @@ WHERE (CAST(:q AS text) IS NULL
        OR strpos(lower(s.{{QbSponsor.contactName}}), lower(CAST(:q AS text))) > 0
        OR strpos(lower(coalesce(u.{{SecUser.email}}, '')), lower(CAST(:q AS text))) > 0)
   AND (CAST(:userId AS text) IS NULL OR s.{{QbSponsor.userId}} = CAST(:userId AS text))
+  AND (CAST(:reviewStatus AS text) IS NULL OR s.{{QbSponsor.reviewStatus}} = CAST(:reviewStatus AS text))
