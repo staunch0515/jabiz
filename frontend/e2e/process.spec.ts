@@ -16,5 +16,5 @@ test('a process runs from its generated form', async ({ page }) => {
   // A missing required value is refused before sending.
   await page.reload()
   await page.getByRole('button', { name: '执行', exact: true }).click()
-  await expect(page.getByText('accountCode: REQUIRED')).toBeVisible()
+  await expect(page.getByText('科目代码: REQUIRED')).toBeVisible()
 })
