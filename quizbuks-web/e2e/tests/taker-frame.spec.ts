@@ -7,6 +7,10 @@ import { takerInJapan } from './wallet'
  * a wide screen, every area without a sideways scroll at 360 px, every address the app had still a page of the right
  * area, and the redirects of `LEGACY_APP_PATHS`.
  */
+// No service worker here (the app's install is install.spec's): its fetch of the shell is a request Playwright does not
+// always see end, and then `networkidle` never comes (PR #819's run 46361219340 waited 7 minutes on the home).
+test.use({ serviceWorkers: 'block' })
+
 test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
 })
