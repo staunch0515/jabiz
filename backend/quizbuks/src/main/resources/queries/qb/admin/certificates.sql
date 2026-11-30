@@ -30,6 +30,7 @@ results:
   language:             { from: QbCertificate.language }
   issuedAt:             { from: QbCertificate.issuedAt }
   revokedAt:            { from: QbTreeLitRevocation.revokedAt }
+personal: [certificateNames, holderName]
 list:
   filters: [userId, source, subjectKind, certification, treeId, nodeId, litId, verifyKey, issuedAt]
   sorts:   [issuedAt, validUntil]

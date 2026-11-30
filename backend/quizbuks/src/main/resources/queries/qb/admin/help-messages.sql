@@ -18,6 +18,7 @@ results:
   jobStatus: { from: QbHelpMessage.jobStatus }
   rating:    { from: QbHelpMessage.rating }
   createdAt: { from: QbHelpMessage.createdAt }
+personal: [body]
 list:
   sorts: [createdAt]
   defaultSort: { field: createdAt, asc: true }

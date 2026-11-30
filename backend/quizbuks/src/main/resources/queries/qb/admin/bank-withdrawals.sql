@@ -26,6 +26,7 @@ results:
   failureCode:       { from: QbTransfer.failureCode }
   failureMessage:    { from: QbTransfer.failureMessage }
   failedAt:          { from: QbTransfer.failedAt }
+personal: [bankCode, bankName, branchCode, branchName, accountType, accountHolder, paidReference, failureMessage]
 list:
   filters: [transferId, userId, status, createdAt]
   sorts:   [createdAt, sentAt, amount, status]

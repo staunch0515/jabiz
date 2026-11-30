@@ -10,6 +10,7 @@ results:
   feeCreditBalance: { kind: { type: monetary, currency: JPY, scale: 0 } }
   cashBalance:      { kind: { type: monetary, currency: JPY, scale: 0 } }
   cashHeld:         { kind: { type: monetary, currency: JPY, scale: 0 } }
+personal: none
 permissions: [qb.admin.finance.read]
 ---*/
 -- The wallets' caches (the daily reconciliation compares them with 2190 and 2160 and with the lots); 0 without a row.

@@ -25,6 +25,7 @@ results:
   videoEnded:          { from: QbAttempt.videoEnded }
   playbackStatus:      { from: QbAttempt.playbackStatus }
   onBehalfOf:          { from: QbAttempt.onBehalfOf }
+personal: none
 list:
   filters: [userId, publicationId, publisherKind, publisherId, status, rewardStatus, startedAt, submittedAt, onBehalfOf]
   sorts:   [startedAt, submittedAt, status, score]

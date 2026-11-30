@@ -24,6 +24,7 @@ results:
   minGroup:         { kind: { type: numeric, precision: 9, scale: 0 } }
   createdAt:        { from: QbTopic.createdAt }
   changedAt:        { from: QbTopic.changedAt }
+personal: none
 list:
   filters: [active]
   sorts:   [topicId, publications, livePublications, likedBy, createdAt]

@@ -18,6 +18,7 @@ results:
   rewardStatus:        { from: QbAttempt.rewardStatus }
   rewardPaidAt:        { from: QbAttempt.rewardPaidAt }
   ledgerTransactionId: { from: QbAttempt.ledgerTransactionId }
+personal: none
 list:
   filters: [attemptId, userId, publicationId, publisherKind, publisherId, rewardStatus, submittedAt]
   sorts:   [submittedAt, reward]

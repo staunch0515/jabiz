@@ -21,6 +21,7 @@ results:
   source:        { kind: { type: text, maxLength: 20 } }
   amount:        { from: QbFeePayment.amount }
   transactionId: { from: QbFeePayment.transactionId }
+personal: none
 list:
   filters: [subAccount, targetEntity, paidAt]
   sorts:   [paidAt]

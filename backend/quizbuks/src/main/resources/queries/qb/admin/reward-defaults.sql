@@ -12,6 +12,7 @@ results:
   value:       { from: SysParam.value }
   paramExists: { kind: { type: bool } }
   seq:         { kind: { type: numeric, precision: 3, scale: 0 } }
+personal: none
 list:
   sorts:   [seq]
   defaultSort: { field: seq, asc: true }

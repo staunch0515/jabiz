@@ -29,6 +29,7 @@ results:
   endedAt:           { from: QbSponsorVerification.endedAt }
   revokeReason:      { from: QbSponsorVerification.revokeReason }
   revokedOperatorId: { from: QbSponsorVerification.revokedOperatorId }
+personal: [companyName, domain, confirmAddress]
 list:
   sorts: [submittedAt, verifiedAt, companyName, domain]
   defaultSort: { field: submittedAt, asc: false }

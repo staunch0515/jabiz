@@ -16,6 +16,7 @@ results:
   arrivedAt:  { from: QbCashLot.arrivedAt }
   expiresAt:  { from: QbFeeCreditGrant.expiresAt }
   seq:        { kind: { type: numeric, precision: 9, scale: 0 } }
+personal: none
 list:
   filters: [subAccount]
   sorts:   [seq]

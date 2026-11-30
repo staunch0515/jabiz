@@ -38,6 +38,7 @@ results:
   bannedByOperator:  { kind: { type: bool } }
   bannedAt:          { from: QbUserBan.bannedAt }
   runningPublications: { kind: { type: numeric, precision: 9, scale: 0 } }
+personal: [company, contactName, intro, introTranslations, email]
 list:
   filters: [reviewStatus, mine, banned, submittedAt]
   sorts:   [submittedAt, approvedAt, company]
