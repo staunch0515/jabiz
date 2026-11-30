@@ -21,7 +21,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Languages } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { formProblem, ProblemList, useEditing } from '../content/editing'
+import { formProblem, ProblemList, useEditing, useEditingIfAny } from '../content/editing'
 import { AiCreditRefusal, AiQuoteNote, useAiQuote } from '../aicredit/AiQuote'
 import { AI_CREDIT_PROCESS } from '../aicredit/api'
 import { SPONSOR } from '../messages'
@@ -83,7 +83,13 @@ export function TranslateDialog({ language, onOpenChange, send, sent, quote: quo
   const { t } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const queryClient = useQueryClient()
-  const editing = useEditing()
+  // The publish page asks for a publication's texts (`quote` and `send`) and has no quiz editor around it: the editor is
+  // needed only for the quiz's own texts (2026-11-30: asking for it there turned the page white).
+  const editing = useEditingIfAny()
+  const quizId = () => {
+    if (!editing) throw new Error('TranslateDialog: the quiz\'s texts outside the quiz editor')
+    return editing.quizId
+  }
   const id = useId()
   const [scope, setScope] = useState<'pending' | 'all'>('pending')
   const [agreed, setAgreed] = useState(false)
@@ -92,14 +98,14 @@ export function TranslateDialog({ language, onOpenChange, send, sent, quote: quo
   const name = tQb(`languages.${language}`)
 
   const asked = quoteOf ? quoteOf(scope === 'all') : { process: AI_CREDIT_PROCESS.translateQuote,
-    input: { quizId: editing.quizId, language, all: scope === 'all' } }
+    input: { quizId: quizId(), language, all: scope === 'all' } }
   const quote = useAiQuote(asked.process, asked.input)
 
   const request = useMutation({
     mutationFn: () => {
       const version = notice.data?.mustAccept ? notice.data.versionNo : null
       return send ? send(scope === 'all', version) : requestAiTranslation({
-        quizId: editing.quizId, language, all: scope === 'all', aiNoticeVersionNo: version })
+        quizId: quizId(), language, all: scope === 'all', aiNoticeVersionNo: version })
     },
     onSuccess: async () => {
       onOpenChange(false)

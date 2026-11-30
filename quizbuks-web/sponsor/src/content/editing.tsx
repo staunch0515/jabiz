@@ -36,6 +36,11 @@ export function useEditing(): Editing {
   return editing
 }
 
+/** The quiz editor when there is one: for parts also used outside it (the publish page's AI translation). */
+export function useEditingIfAny(): Editing | null {
+  return useContext(EditingContext)
+}
+
 /**
  * A form's problem that is not about one of its fields; nothing for an out-of-date page, which the editor's banner
  * explains once.

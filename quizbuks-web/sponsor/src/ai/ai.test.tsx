@@ -422,4 +422,17 @@ describe('the cost of an AI request (F-M9 b1)', () => {
     await waitFor(() => expect(calls.of('/api/processes/QB_AI_PUBLICATION_TRANSLATE_QUOTE/latest')[0])
       .toEqual({ quizId: 'q1', publicationId: 'p1', language: 'ja', all: false }))
   })
+
+  it('opens a publication\'s translation outside the quiz editor, as the publish page does', async () => {
+    // 2026-11-30: the publish page has no quiz editor around it; the dialog asked for the editor and the page went white.
+    const calls = server({ quote: SHORT })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}>
+      <TranslateDialog language="ja" onOpenChange={() => {}} send={async () => {}} quote={(all) => ({
+        process: 'QB_AI_PUBLICATION_TRANSLATE_QUOTE', input: { quizId: 'q1', publicationId: 'p1', language: 'ja', all } })} />
+    </QueryClientProvider>)
+    expect(await screen.findByTestId('ai-translate-dialog')).toBeInTheDocument()
+    await waitFor(() => expect(calls.of('/api/processes/QB_AI_PUBLICATION_TRANSLATE_QUOTE/latest')[0])
+      .toEqual({ quizId: 'q1', publicationId: 'p1', language: 'ja', all: false }))
+  })
 })
