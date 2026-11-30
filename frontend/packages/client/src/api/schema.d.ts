@@ -3244,11 +3244,13 @@ export interface components {
         PageEntry: {
             actions?: components["schemas"]["ActionEntry"][];
             approval?: components["schemas"]["ApprovalEntry"];
+            formerIds?: string[];
             group?: string;
             id?: string;
             key?: string;
             kind?: string;
             label?: string;
+            legacy?: string;
             opens?: components["schemas"]["OpensEntry"];
             /** Format: int32 */
             order?: number;

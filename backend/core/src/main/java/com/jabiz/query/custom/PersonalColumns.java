@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The result columns a template declares as personal information (header {@code personal:}, decision D85): clients
- * show their values and never keep them. Columns taken {@code from} a personal, sensitive or masked field are
+ * The result columns a template declares as personal information (header {@code personal:}, decision D85); what
+ * clients do with them is theirs to decide. Columns taken {@code from} a personal, sensitive or masked field are
  * personal as well, declared or not; {@link #NONE} ({@code personal: none}) says the template has no other.
  *
  * @param columns the declared columns, as written in {@code results}

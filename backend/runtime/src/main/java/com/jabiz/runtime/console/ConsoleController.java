@@ -17,8 +17,11 @@ import com.jabiz.runtime.query.SqlTemplateRegistry;
 import com.jabiz.runtime.security.Permissions;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
+import com.jabiz.runtime.web.CatalogVersions;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
@@ -51,8 +54,12 @@ class ConsoleController {
      * @param key         a detail page's key parameter
      * @param approval    the summary column holding a detail's pending approval request, or null
      * @param params      a controlled page's parameter keys
+     * @param legacy      the page on the old administration that shows the same ({@code {key}} for a detail's
+     *                    id), for clients that cannot draw this one; or null
+     * @param formerIds   names the page had before
      */
-    record PageEntry(String id, String kind, String label, String group, int order, SourceEntry source,
+    record PageEntry(String id, String kind, String label, String group, int order, String legacy,
+        List<String> formerIds, SourceEntry source,
         List<TabEntry> tabs, OpensEntry opens, List<ActionEntry> rowActions, List<ActionEntry> pageActions,
         String key, SourceEntry summary, List<SectionEntry> sections, List<ActionEntry> actions,
         ApprovalEntry approval, List<String> params) {}
@@ -84,10 +91,13 @@ class ConsoleController {
     private final ProcessRegistry processes;
     private final MessageCatalog messages;
     private final com.jabiz.runtime.security.MfaPolicy mfa;
+    private final CatalogVersions versions;
     private final boolean development;
 
     ConsoleController(ConsoleViews views, SqlTemplateRegistry templates, ProcessRegistry processes,
-        MessageCatalog messages, com.jabiz.runtime.security.MfaPolicy mfa, Environment environment) {
+        MessageCatalog messages, com.jabiz.runtime.security.MfaPolicy mfa, CatalogVersions versions,
+        Environment environment) {
+        this.versions = versions;
         this.views = views;
         this.templates = templates;
         this.processes = processes;
@@ -96,9 +106,10 @@ class ConsoleController {
         this.development = environment.acceptsProfiles(Profiles.of("dev"));
     }
 
+    /** The pages, with a version mark ({@link CatalogVersions}). */
     @GetMapping("/api/meta/console")
-    Mono<Catalog> console() {
-        return RequestContexts.current().map(this::catalog);
+    Mono<ResponseEntity<Catalog>> console(ServerWebExchange exchange) {
+        return RequestContexts.current().map(context -> versions.answer(catalog(context), exchange));
     }
 
     private Catalog catalog(RequestContext context) {
@@ -150,7 +161,8 @@ class ConsoleController {
             }
         }
         OpensEntry opens = list.opens() == null ? null : new OpensEntry(list.opens().page(), list.opens().column());
-        return Optional.of(new PageEntry(list.id(), "list", label, list.group(), list.order(), source,
+        return Optional.of(new PageEntry(list.id(), "list", label, list.group(), list.order(), list.legacy(),
+            list.formerIds(), source,
             List.copyOf(tabs), opens, actions(list.id(), list.rowActions(), context),
             actions(list.id(), list.pageActions(), context), null, null, List.of(), List.of(), null, List.of()));
     }
@@ -169,7 +181,8 @@ class ConsoleController {
             }
         }
         ApprovalEntry approval = detail.approvalColumn() == null ? null : new ApprovalEntry(detail.approvalColumn());
-        return Optional.of(new PageEntry(detail.id(), "detail", label, detail.group(), detail.order(), null,
+        return Optional.of(new PageEntry(detail.id(), "detail", label, detail.group(), detail.order(),
+            detail.legacy(), detail.formerIds(), null,
             List.of(), null, List.of(), List.of(), detail.key(), new SourceEntry(detail.summary(), Map.of()),
             List.copyOf(sections), actions(detail.id(), detail.actions(), context), approval, List.of()));
     }
@@ -178,7 +191,8 @@ class ConsoleController {
     private Optional<PageEntry> controlled(ConsoleControlled page, String label, RequestContext context) {
         boolean may = runnable(ControlChanges.PROPOSE, context).isPresent()
                       || runnable(ControlChanges.PUBLISH, context).isPresent();
-        return may ? Optional.of(new PageEntry(page.id(), "controlled", label, page.group(), page.order(), null,
+        return may ? Optional.of(new PageEntry(page.id(), "controlled", label, page.group(), page.order(),
+            page.legacy(), page.formerIds(), null,
             List.of(), null, List.of(), List.of(), null, null, List.of(), List.of(), null, page.params()))
             : Optional.empty();
     }
@@ -224,7 +238,8 @@ class ConsoleController {
     }
 
     private static PageEntry withoutOpens(PageEntry page) {
-        return new PageEntry(page.id(), page.kind(), page.label(), page.group(), page.order(), page.source(),
+        return new PageEntry(page.id(), page.kind(), page.label(), page.group(), page.order(), page.legacy(),
+            page.formerIds(), page.source(),
             page.tabs(), null, page.rowActions(), page.pageActions(), page.key(), page.summary(), page.sections(),
             page.actions(), page.approval(), page.params());
     }

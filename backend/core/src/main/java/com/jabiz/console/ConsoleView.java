@@ -1,5 +1,6 @@
 package com.jabiz.console;
 
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
@@ -25,6 +26,15 @@ public sealed interface ConsoleView permits ConsoleList, ConsoleDetail, ConsoleC
     /** Its place in the group, lower first; a suggestion to clients. */
     int order();
 
+    /**
+     * The page on the old administration that shows the same, for clients that cannot draw this one; a detail
+     * page's path has {@code {key}} for the object's id. Null when there is none.
+     */
+    String legacy();
+
+    /** Names the page had before (clients keep page names): a renamed page is still found by them. */
+    List<String> formerIds();
+
     /** A list: a table of a template's rows, or tabs of several, with actions on each row. */
     static ConsoleList list(String id, Consumer<ConsoleList.Builder> spec) {
         ConsoleList.Builder builder = new ConsoleList.Builder(id);
@@ -44,6 +54,28 @@ public sealed interface ConsoleView permits ConsoleList, ConsoleDetail, ConsoleC
         ConsoleControlled.Builder builder = new ConsoleControlled.Builder(id);
         spec.accept(builder);
         return builder.build();
+    }
+
+    /** A path on the old administration: it starts with {@code /}. */
+    static String requirePath(String path, String what) {
+        if (path != null && (!path.startsWith("/") || path.startsWith("//"))) {
+            throw new IllegalArgumentException(what + ": the legacy path " + path + " starts with a single /");
+        }
+        return path;
+    }
+
+    static List<String> requireFormer(String id, List<String> former) {
+        List<String> names = List.copyOf(former);
+        for (String name : names) {
+            requireName(name, "former name of " + id);
+            if (name.equals(id)) {
+                throw new IllegalArgumentException(id + ": a former name is its own name");
+            }
+        }
+        if (names.stream().distinct().count() != names.size()) {
+            throw new IllegalArgumentException(id + ": a former name is given twice");
+        }
+        return names;
     }
 
     static String requireName(String name, String what) {

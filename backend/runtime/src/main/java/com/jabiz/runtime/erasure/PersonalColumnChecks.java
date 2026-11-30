@@ -42,7 +42,7 @@ public class PersonalColumnChecks implements PlatformCheck {
                         problems.add(CheckProblem.error(SqlTemplateRegistry.CATEGORY, query.queryId(),
                             "says personal: none, but column " + column.name() + " comes from "
                             + column.sourceEntity() + "." + column.sourceField()
-                            + ", whose values clients may not keep (decision D85): list it under personal"));
+                            + ", which is personal information (decision D85): list it under personal"));
                     }
                     continue;
                 }

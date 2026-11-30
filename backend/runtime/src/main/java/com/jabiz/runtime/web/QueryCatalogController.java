@@ -16,9 +16,11 @@ import com.jabiz.runtime.query.SqlTemplateRegistry;
 import com.jabiz.runtime.security.Permissions;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 import java.util.Comparator;
@@ -40,7 +42,7 @@ class QueryCatalogController {
      * @param timeTravel whether a run accepts {@code asOf} / {@code knownAt}: the template reads temporal entities
      *                   whose datasets allow time travel, and declares no {@code timeSlice}
      * @param report     the report settings, or null when the template is not a report
-     * @param personal   whether a column is personal: clients keep neither its results nor its exports
+     * @param personal   whether any column is personal information
      *                   (decision D85)
      */
     record QueryEntry(String id, String title, String description, String version, Map<String, Object> params,
@@ -50,7 +52,7 @@ class QueryCatalogController {
     /**
      * @param kind      the semantic kind as the metamodel export writes it
      * @param operators the filter operators its kind allows (the column must be in {@code filters} as well)
-     * @param personal  whether clients show the column's values and never keep them (decision D85)
+     * @param personal  whether the column is personal information (decision D85)
      */
     record ResultEntry(String name, String label, Map<String, Object> kind, List<String> operators,
         boolean personal) {}
@@ -67,10 +69,12 @@ class QueryCatalogController {
     private final EntityDefinitionRegistry entities;
     private final QueryTexts texts;
     private final PersonalFields personal;
+    private final CatalogVersions versions;
     private final boolean development;
 
     QueryCatalogController(SqlTemplateRegistry templates, EntityDefinitionRegistry entities, QueryTexts texts,
-        PersonalFields personal, Environment environment) {
+        PersonalFields personal, CatalogVersions versions, Environment environment) {
+        this.versions = versions;
         this.personal = personal;
         this.templates = templates;
         this.entities = entities;
@@ -78,15 +82,15 @@ class QueryCatalogController {
         this.development = environment.acceptsProfiles(Profiles.of("dev"));
     }
 
-    /** Templates the caller may run, ordered by id. */
+    /** Templates the caller may run, ordered by id; with a version mark ({@link CatalogVersions}). */
     @GetMapping("/queries")
-    Mono<List<QueryEntry>> queries() {
-        return RequestContexts.current().map(context -> templates.all().stream()
+    Mono<ResponseEntity<List<QueryEntry>>> queries(ServerWebExchange exchange) {
+        return RequestContexts.current().map(context -> versions.answer(templates.all().stream()
             .filter(query -> !query.publicAccess())
             .filter(query -> Permissions.allowsAll(context, query.permissions(), development))
             .sorted(Comparator.comparing(AdvancedQueryDefinition::queryId))
             .map(query -> entry(query, context))
-            .toList());
+            .toList(), exchange));
     }
 
     private QueryEntry entry(AdvancedQueryDefinition query, RequestContext context) {

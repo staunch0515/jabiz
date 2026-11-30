@@ -9,11 +9,14 @@ import java.util.List;
  *
  * @param params the parameter keys, each declared in a {@link com.jabiz.param.ControlledParams}
  */
-public record ConsoleControlled(String id, String group, int order, List<String> params) implements ConsoleView {
+public record ConsoleControlled(String id, String group, int order, String legacy, List<String> formerIds,
+    List<String> params) implements ConsoleView {
 
     public ConsoleControlled {
         ConsoleView.requireName(id, "page");
         ConsoleView.requireName(group, "group of " + id);
+        ConsoleView.requirePath(legacy, id);
+        formerIds = ConsoleView.requireFormer(id, formerIds);
         params = List.copyOf(params);
         if (params.isEmpty()) {
             throw new IllegalArgumentException(id + ": a controlled page names at least one parameter");
@@ -28,6 +31,8 @@ public record ConsoleControlled(String id, String group, int order, List<String>
         private final String id;
         private String group;
         private int order;
+        private String legacy;
+        private final List<String> formerIds = new ArrayList<>();
         private final List<String> params = new ArrayList<>();
 
         Builder(String id) {
@@ -44,13 +49,24 @@ public record ConsoleControlled(String id, String group, int order, List<String>
             return this;
         }
 
+        /** The page on the old administration that shows the same settings. */
+        public Builder legacy(String path) {
+            this.legacy = path;
+            return this;
+        }
+
+        public Builder formerIds(String... names) {
+            formerIds.addAll(List.of(names));
+            return this;
+        }
+
         public Builder params(String... keys) {
             params.addAll(List.of(keys));
             return this;
         }
 
         ConsoleControlled build() {
-            return new ConsoleControlled(id, group, order, params);
+            return new ConsoleControlled(id, group, order, legacy, formerIds, params);
         }
     }
 }

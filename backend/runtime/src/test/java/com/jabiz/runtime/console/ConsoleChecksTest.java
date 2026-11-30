@@ -82,12 +82,13 @@ class ConsoleChecksTest {
     @Test
     void aWellFormedDescriptionPasses() {
         assertThat(check(
-            ConsoleView.list("shop.orders", page -> page.group("shop")
+            ConsoleView.list("shop.orders", page -> page.group("shop").legacy("/orders").formerIds("shop.old-orders")
                 .source(ConsoleSource.template("shop.orders").param("status", "OPEN"))
                 .opens("shop.order", "orderId")
                 .rowAction("SHIP", action -> action.input("orderId", "orderId").when("status", "OPEN"))
                 .pageAction("SHIP")),
-            ConsoleView.detail("shop.order", page -> page.group("shop").key("orderId").summary("shop.order")
+            ConsoleView.detail("shop.order", page -> page.group("shop").legacy("/orders/{orderId}")
+                .key("orderId").summary("shop.order")
                 .section("lines", "shop.order")
                 .action("SHIP", action -> action.input("orderId", "orderId").prefill("note", "status"))
                 .approval("status")))).isEmpty();
@@ -96,7 +97,8 @@ class ConsoleChecksTest {
     @Test
     void everyBrokenReferenceIsReported() {
         List<CheckProblem> problems = check(
-            ConsoleView.list("shop.orders", page -> page.group("shop")
+            ConsoleView.list("shop.orders", page -> page.group("shop").legacy("/orders/{orderId}")
+                .formerIds("shop.order")
                 .tab("a", ConsoleSource.template("shop.orders").param("region", "EU"))
                 .tab("b", ConsoleSource.template("shop.missing"))
                 .opens("shop.orders", "nope")
@@ -104,15 +106,20 @@ class ConsoleChecksTest {
                 .rowAction("HAND_OFF", action -> {})
                 .rowAction("GONE", action -> {})
                 .pageAction("SHIP", action -> action.input("orderId", "orderId"))),
-            ConsoleView.detail("shop.order", page -> page.group("shop").key("orderId").summary("shop.orders")
+            ConsoleView.detail("shop.order", page -> page.group("shop").legacy("/orders/{id}").key("orderId")
+                .summary("shop.orders")
                 .section("notes", "shop.unsaid").approval("pending")),
-            ConsoleView.controlled("shop.settings", page -> page.group("shop").params("shop.fee", "shop.limit")),
-            ConsoleView.controlled("shop.settings", page -> page.group("shop").params("shop.fee")));
+            ConsoleView.controlled("shop.settings", page -> page.group("shop").formerIds("shop.fees")
+                .params("shop.fee", "shop.limit")),
+            ConsoleView.controlled("shop.settings", page -> page.group("shop").params("shop.fee")),
+            ConsoleView.controlled("shop.limits", page -> page.group("shop").legacy("/settings")
+                .formerIds("shop.fees").params("shop.fee")));
 
-        assertThat(problems).allSatisfy(problem -> {
-            assertThat(problem.category()).isEqualTo("CONSOLE");
-            assertThat(problem.severity()).isEqualTo(CheckProblem.Severity.ERROR);
-        });
+        assertThat(problems).allSatisfy(problem -> assertThat(problem.category()).isEqualTo("CONSOLE"));
+        assertThat(problems).filteredOn(problem -> problem.severity() == CheckProblem.Severity.WARNING)
+            .extracting(CheckProblem::location, CheckProblem::message).containsExactly(
+                org.assertj.core.groups.Tuple.tuple("shop.settings", "names no page on the old administration"
+                    + " (legacy): a client that cannot draw it has nothing to open"));
         assertThat(problems).extracting(CheckProblem::location, CheckProblem::message).contains(
             org.assertj.core.groups.Tuple.tuple("shop.orders", "template shop.orders has no parameter region"),
             org.assertj.core.groups.Tuple.tuple("shop.orders", "shows template shop.missing, which does not exist"),
@@ -141,6 +148,13 @@ class ConsoleChecksTest {
             org.assertj.core.groups.Tuple.tuple("shop.order", "has no text for console.shop.order.notes [en]"),
             org.assertj.core.groups.Tuple.tuple("shop.settings", "parameter shop.limit is not declared in a"
                 + " ControlledParams"),
-            org.assertj.core.groups.Tuple.tuple("shop.settings", "is declared twice"));
+            org.assertj.core.groups.Tuple.tuple("shop.settings", "is declared twice"),
+            org.assertj.core.groups.Tuple.tuple("shop.orders", "was named shop.order, which is the name of another"
+                + " page"),
+            org.assertj.core.groups.Tuple.tuple("shop.orders", "its legacy page has {orderId} in /orders/{orderId},"
+                + " but the page has no key"),
+            org.assertj.core.groups.Tuple.tuple("shop.order", "its legacy page has {id} in /orders/{id}, but the key"
+                + " is {orderId}"),
+            org.assertj.core.groups.Tuple.tuple("shop.limits", "was named shop.fees, as shop.settings says it was"));
     }
 }

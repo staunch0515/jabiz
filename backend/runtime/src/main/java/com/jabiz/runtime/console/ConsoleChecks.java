@@ -55,11 +55,34 @@ public class ConsoleChecks implements PlatformCheck {
     public List<CheckProblem> check() {
         List<CheckProblem> problems = new ArrayList<>();
         Set<String> seen = new HashSet<>();
+        Set<String> current = new HashSet<>();
+        views.all().forEach(view -> current.add(view.id()));
+        java.util.Map<String, String> former = new java.util.HashMap<>();
         for (ConsoleView view : views.all()) {
             Problems at = new Problems(problems, view.id());
             if (!seen.add(view.id())) {
                 at.error("is declared twice");
                 continue;
+            }
+            for (String name : view.formerIds()) {
+                String other = former.putIfAbsent(name, view.id());
+                if (current.contains(name)) {
+                    at.error("was named " + name + ", which is the name of another page");
+                } else if (other != null) {
+                    at.error("was named " + name + ", as " + other + " says it was");
+                }
+            }
+            String pageKey = view instanceof ConsoleDetail detail ? detail.key() : null;
+            if (view.legacy() == null) {
+                // Clients open the old page when they cannot draw this one (decision D85).
+                problems.add(CheckProblem.warning(CATEGORY, view.id(), "names no page on the old administration"
+                    + " (legacy): a client that cannot draw it has nothing to open"));
+            } else {
+                placeholders(view.legacy(), pageKey, "its legacy page", at);
+            }
+            if (view instanceof ConsoleDetail detail) {
+                detail.sections().stream().filter(section -> section.legacyPath() != null).forEach(section ->
+                    placeholders(section.legacyPath(), pageKey, "section " + section.id(), at));
             }
             switch (view) {
                 case ConsoleList list -> checkList(list, at);
@@ -176,6 +199,17 @@ public class ConsoleChecks implements PlatformCheck {
                 + " (a list of columns, or none) in its header (decision D85)");
         }
         return found;
+    }
+
+    /** A legacy path has no placeholder but the detail's key. */
+    private static void placeholders(String path, String key, String what, Problems at) {
+        java.util.regex.Matcher found = java.util.regex.Pattern.compile("\\{([^}]*)}").matcher(path);
+        while (found.find()) {
+            if (!found.group(1).equals(key)) {
+                at.error(what + " has {" + found.group(1) + "} in " + path + (key == null ? ", but the page has no key"
+                    : ", but the key is {" + key + "}"));
+            }
+        }
     }
 
     private static boolean hasParameter(AdvancedQueryDefinition query, String name) {

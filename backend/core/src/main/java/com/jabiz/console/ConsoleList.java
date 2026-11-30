@@ -17,8 +17,9 @@ import java.util.function.Consumer;
  * @param rowActions  actions on one row, their inputs taken from its columns
  * @param pageActions actions on the page (creating something)
  */
-public record ConsoleList(String id, String group, int order, ConsoleSource source, List<Tab> tabs, Opens opens,
-    List<ConsoleAction> rowActions, List<ConsoleAction> pageActions) implements ConsoleView {
+public record ConsoleList(String id, String group, int order, String legacy, List<String> formerIds,
+    ConsoleSource source, List<Tab> tabs, Opens opens, List<ConsoleAction> rowActions,
+    List<ConsoleAction> pageActions) implements ConsoleView {
 
     /** One tab: its name ({@code console.<page>.<tab>}) and its rows. */
     public record Tab(String id, ConsoleSource source) {
@@ -39,6 +40,8 @@ public record ConsoleList(String id, String group, int order, ConsoleSource sour
     public ConsoleList {
         ConsoleView.requireName(id, "page");
         ConsoleView.requireName(group, "group of " + id);
+        ConsoleView.requirePath(legacy, id);
+        formerIds = ConsoleView.requireFormer(id, formerIds);
         tabs = List.copyOf(tabs);
         rowActions = List.copyOf(rowActions);
         pageActions = List.copyOf(pageActions);
@@ -63,6 +66,8 @@ public record ConsoleList(String id, String group, int order, ConsoleSource sour
         private final String id;
         private String group;
         private int order;
+        private String legacy;
+        private final List<String> formerIds = new ArrayList<>();
         private ConsoleSource source;
         private final List<Tab> tabs = new ArrayList<>();
         private Opens opens;
@@ -80,6 +85,17 @@ public record ConsoleList(String id, String group, int order, ConsoleSource sour
 
         public Builder order(int order) {
             this.order = order;
+            return this;
+        }
+
+        /** The page on the old administration that shows the same list. */
+        public Builder legacy(String path) {
+            this.legacy = path;
+            return this;
+        }
+
+        public Builder formerIds(String... names) {
+            formerIds.addAll(List.of(names));
             return this;
         }
 
@@ -118,7 +134,7 @@ public record ConsoleList(String id, String group, int order, ConsoleSource sour
         }
 
         ConsoleList build() {
-            return new ConsoleList(id, group, order, source, tabs, opens, rowActions, pageActions);
+            return new ConsoleList(id, group, order, legacy, formerIds, source, tabs, opens, rowActions, pageActions);
         }
     }
 }

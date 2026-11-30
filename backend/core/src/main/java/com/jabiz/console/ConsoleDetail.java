@@ -16,8 +16,8 @@ import java.util.function.Consumer;
  * @param actions        actions on the object, their inputs taken from the summary's columns
  * @param approvalColumn the summary's column giving the object's pending approval request, or null
  */
-public record ConsoleDetail(String id, String group, int order, String key, String summary, List<Section> sections,
-    List<ConsoleAction> actions, String approvalColumn) implements ConsoleView {
+public record ConsoleDetail(String id, String group, int order, String legacy, List<String> formerIds, String key,
+    String summary, List<Section> sections, List<ConsoleAction> actions, String approvalColumn) implements ConsoleView {
 
     /**
      * One section ({@code console.<page>.<section>}): a template run with the key, or a part left on the old
@@ -29,15 +29,15 @@ public record ConsoleDetail(String id, String group, int order, String key, Stri
             if ((template == null) == (legacyPath == null)) {
                 throw new IllegalArgumentException("section " + id + " has either a template or a legacy path");
             }
-            if (legacyPath != null && !legacyPath.startsWith("/")) {
-                throw new IllegalArgumentException("section " + id + ": the legacy path starts with /");
-            }
+            ConsoleView.requirePath(legacyPath, "section " + id);
         }
     }
 
     public ConsoleDetail {
         ConsoleView.requireName(id, "page");
         ConsoleView.requireName(group, "group of " + id);
+        ConsoleView.requirePath(legacy, id);
+        formerIds = ConsoleView.requireFormer(id, formerIds);
         Objects.requireNonNull(key, id + ": key must not be null");
         Objects.requireNonNull(summary, id + ": summary must not be null");
         sections = List.copyOf(sections);
@@ -63,6 +63,8 @@ public record ConsoleDetail(String id, String group, int order, String key, Stri
         private final String id;
         private String group;
         private int order;
+        private String legacy;
+        private final List<String> formerIds = new ArrayList<>();
         private String key;
         private String summary;
         private final List<Section> sections = new ArrayList<>();
@@ -83,6 +85,17 @@ public record ConsoleDetail(String id, String group, int order, String key, Stri
             return this;
         }
 
+        /** The page on the old administration that shows the same object; {@code {key}} stands for its id. */
+        public Builder legacy(String path) {
+            this.legacy = path;
+            return this;
+        }
+
+        public Builder formerIds(String... names) {
+            formerIds.addAll(List.of(names));
+            return this;
+        }
+
         /** The parameter that names the object in every template of the page. */
         public Builder key(String parameter) {
             this.key = parameter;
@@ -100,7 +113,7 @@ public record ConsoleDetail(String id, String group, int order, String key, Stri
         }
 
         /** A part still on the old administration page; {@code path} has {@code {key}} for the object's id. */
-        public Builder legacy(String section, String path) {
+        public Builder legacySection(String section, String path) {
             sections.add(new Section(section, null, path));
             return this;
         }
@@ -117,7 +130,8 @@ public record ConsoleDetail(String id, String group, int order, String key, Stri
         }
 
         ConsoleDetail build() {
-            return new ConsoleDetail(id, group, order, key, summary, sections, actions, approvalColumn);
+            return new ConsoleDetail(id, group, order, legacy, formerIds, key, summary, sections, actions,
+                approvalColumn);
         }
     }
 }

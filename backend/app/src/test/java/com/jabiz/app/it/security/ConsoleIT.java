@@ -101,4 +101,37 @@ class ConsoleIT extends SecurityItSupport {
 
         assertThat(page(console(admin(), "ja"), "commerce.orders")).containsEntry("label", "販売注文");
     }
+
+    /**
+     * The OneDesk side keeps the catalogs (decision D85): each has a version mark, and asking again with it answers 304
+     * while nothing changed. The mark depends on the caller's permissions and language.
+     */
+    @Test
+    void theCatalogsHaveVersionMarks() {
+        String admin = admin();
+        for (String path : List.of("/api/meta/console", "/api/meta/queries", "/api/meta/processes")) {
+            String etag = client.get().uri(path).header(HttpHeaders.AUTHORIZATION, admin).exchange()
+                .expectStatus().isOk()
+                .expectHeader().valueMatches(HttpHeaders.CACHE_CONTROL, ".*no-cache.*")
+                .expectHeader().valueMatches(HttpHeaders.VARY, ".*Authorization.*")
+                .returnResult(String.class).getResponseHeaders().getETag();
+            assertThat(etag).as(path).matches("\"[0-9a-f]{32}\"");
+            client.get().uri(path).header(HttpHeaders.AUTHORIZATION, admin).header(HttpHeaders.IF_NONE_MATCH, etag)
+                .exchange().expectStatus().isNotModified().expectBody().isEmpty();
+            // Another language, another answer.
+            client.get().uri(path).header(HttpHeaders.AUTHORIZATION, admin).header("Accept-Language", "ja")
+                .header(HttpHeaders.IF_NONE_MATCH, etag).exchange().expectStatus().isOk();
+        }
+    }
+
+    @Test
+    void everyPageNamesItsOldPage() {
+        Map<String, Object> console = console(admin(), "en");
+        assertThat(page(console, "commerce.orders")).containsEntry("legacy",
+            "/data/urn:jabiz:dataset:default:SalesOrder").containsEntry("formerIds", List.of());
+        assertThat(page(console, "commerce.order")).containsEntry("legacy",
+            "/data/urn:jabiz:dataset:default:SalesOrder/{orderId}/history");
+        assertThat(page(console, "logistics.freight-settings")).containsEntry("legacy",
+            "/data/urn:jabiz:dataset:platform:SysParam");
+    }
 }

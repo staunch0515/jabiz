@@ -45,7 +45,7 @@ frontend/                   pnpm 工作区（pnpm-workspace.yaml：packages/*）
   record 列表的元素不加一段；缺失时用共用的 `process.input.<组件名>`）、可选的说明 `process.<流程>.hint.<路径>`。目录中的流程缺少任何一种语言的这些文字，
   启动检查 `PROCESS` 警告。`SchemaForm` 只对流程表单（`inputNodes(schema, { labelled: true })`）显示 `title` 与 `description`（说明以 `aria-describedby` 关联）；
   报表与导入参数的 `description` 是开发者的注释，照旧不显示。
-- 客户端不保存其值的字段与模板列（D85）：实体导出的字段、模板目录的列与模板上的 `personal`；文件（上传的、生成的、单据、导出）一律不保存，公开文件除外。
+- 个人信息的标明（D85）：实体导出的字段、模板目录的列与模板上的 `personal`。这是事实，客户端怎样对待（保存与否）由客户端自己决定，接口不作规定。
 - `canWrite` = 具备写权限 ∧ 非只读 ∧ 非 `processOnlyWrites` ∧ 实体可写（有版本字段）。未声明的权限只在 `dev` 下算数（默认拒绝，10 §5）。
 - `internal()`（只由系统身份运行，如 `SEC_BOOTSTRAP_ADMIN`）、`entryOnly()`（只经平台自己的入口，如 `SPONSOR_SIGN_IN`、`ADD/UPDATE/DELETE_ENTITY`）、
   `subProcessOnly()`（只作子流程，如 `FILE_ARCHIVE`）的流程不进目录、不作行操作，经流程接口调用即 403 `PROCESS_INTERNAL`（06 §8，D41）；权限照常检查。
@@ -495,7 +495,7 @@ jabizApp {
 
 ## 15. 后台描述：供外部客户端生成后台（17zz34b，D85 第 6 条）
 
-> **草案**：接口格式待 OneDesk 一方审阅（交接文件 `docs/handoff/jabiz-console-api.md`，在 OneDesk 仓库），定稿后去掉本行并补入 D85。
+> 格式经 OneDesk 一方审阅（OneDesk 仓库 `docs/handoff/jabiz-console-api.md` §5，2026-11-30，需求方同意）后定稿。
 
 后台逐步转到 OneDesk（D85）。OneDesk 的通用连接器按 jabiz 的描述画出页面，不为应用手写插件。描述只说**有哪些页面、每页由哪些模板与流程组成**；
 模板的列、筛选、排序、个人信息与显示名照旧来自模板目录（`GET /api/meta/queries`，19 §3.2），流程的表单来自流程目录（`GET /api/meta/processes`，§2）。
@@ -508,12 +508,14 @@ jabizApp {
 | 种类 | 是什么 | 声明 |
 |---|---|---|
 | `list` 列表 | 一张表，每行可有操作 | 数据来源 `source`（一个 SQL 模板，可带固定参数）；或几个并列的标签页 `tab`（各有来源）；点一行打开的详情页 `opens(页, 列)`；行操作 `rowAction`；页面操作 `pageAction` |
-| `detail` 详情 | 一个对象：摘要、几节表格、对象上的操作、审批 | 对象编号的参数名 `key`；摘要模板 `summary`（一行）；各节 `section(名, 模板)`（都以 `key` 为参数）；操作 `action`（输入取自摘要的列）；待审批请求的列 `approval(列)`；留在旧后台的一节 `legacy(名, 路径)` |
+| `detail` 详情 | 一个对象：摘要、几节表格、对象上的操作、审批 | 对象编号的参数名 `key`；摘要模板 `summary`（一行）；各节 `section(名, 模板)`（都以 `key` 为参数）；操作 `action`（输入取自摘要的列）；待审批请求的列 `approval(列)`；留在旧后台的一节 `legacySection(名, 路径)` |
 | `controlled` 受控设置 | 一组受控的业务参数（D40），经 `CONTROL_CHANGE_PROPOSE` / `PUBLISH` 修改（四眼） | 参数键 `params(…)`（须在某个 `ControlledParams` 中） |
 
 - 原计划的"直接设置"（一张表 + 一个保存的流程）就是 `list`：行操作的输入以 `prefill(输入, 列)` 预填、可修改；`input(输入, 列)` 是取自该行、不可修改的输入（如编号、版本）。
 - 操作的显示条件 `when(列, 值…)` 只是提示（同 `actsOn` 的 `when`，16 §3），流程照样检查。
-- 每个页面属于一个组 `group(名)`，组内按 `order` 排列；组与页的顺序只是建议。
+- 每个页面属于一个组 `group(名)`，组内按 `order` 排列；组与页的顺序只是建议（OneDesk 把组画成连接下的文件夹，用户可以自己调）。
+- **每一页都写旧后台的同一页** `legacy(路径)`（详情页的路径以 `{key}` 代对象编号）：客户端画不出某页（不认识的 `format`）时打开它；缺少即启动警告。
+- **页面名稳定**：客户端会保存页面名（标签页、引用）。真要改名，新页以 `formerIds(旧名…)` 写下旧名，旧引用仍能找到；旧名不能是别的页面的名字，也不能被两页同时声明。
 - 显示名只在消息资源：`console.<页>`、`console.<页>.<标签页或节>`、`console.group.<组>`、`console.<页>.action.<流程>`（缺省为流程的显示名）；三种语言（应用只选部分语言时只写所选的）。
 
 ### 15.2 接口 `GET /api/meta/console`
@@ -525,36 +527,46 @@ jabizApp {
   "format": 1,
   "groups": [{ "id": "content", "label": "内容", "pages": ["qb.topics", "qb.topic"] }],
   "pages": [
-    { "id": "qb.topics", "kind": "list", "label": "主题词", "group": "content",
+    { "id": "qb.topics", "kind": "list", "label": "主题词", "group": "content", "order": 10,
+      "legacy": "/topics", "formerIds": [],
       "source": { "template": "qb.admin.topics", "params": {} },
       "tabs": [],
       "opens": { "page": "qb.topic", "column": "topicId" },
       "rowActions": [
         { "process": "QB_TOPIC_RENAME", "version": 1, "label": "改名",
           "inputs": { "topicId": { "column": "topicId", "fixed": true }, "name": { "column": "name", "fixed": false } },
-          "when": { "column": "status", "values": ["ACTIVE"] } } ],
-      "pageActions": [{ "process": "QB_TOPIC_CREATE", "version": 1, "label": "新建主题词", "inputs": {} }] },
-    { "id": "qb.topic", "kind": "detail", "label": "主题词", "group": "content", "key": "topicId",
+          "when": { "column": "status", "values": ["ACTIVE"] }, "requiresMfa": false } ],
+      "pageActions": [{ "process": "QB_TOPIC_CREATE", "version": 1, "label": "新建主题词", "inputs": {},
+                        "when": null, "requiresMfa": false }] },
+    { "id": "qb.topic", "kind": "detail", "label": "主题词", "group": "content", "order": 20,
+      "legacy": "/topics/{topicId}", "formerIds": [], "key": "topicId",
       "summary": { "template": "qb.admin.topic_summary" },
       "sections": [{ "id": "versions", "label": "版本", "template": "qb.admin.topic_versions" },
                    { "id": "preview", "label": "预览", "legacy": "/topics/{topicId}/preview" }],
       "actions": [], "approval": { "column": "approvalRequestId" } },
-    { "id": "qb.fees", "kind": "controlled", "label": "平台费", "group": "finance", "params": ["qb.fee.rate"] }
+    { "id": "qb.fees", "kind": "controlled", "label": "平台费", "group": "finance", "order": 10,
+      "legacy": "/settings/fees", "formerIds": [], "params": ["qb.fee.rate"] }
   ]
 }
 ```
 
-- `format`：描述格式的版本；不兼容的变化才加一。
+- `format`：描述格式的版本；不兼容的变化才加一。新增字段、新的页面种类 `kind` 不算不兼容：客户端跳过不认识的字段与项；
+  不认识的 `format` 时客户端不画，改为打开各页的 `legacy`（OneDesk 一方的处理）。
+- 每页按其种类只填相应的字段，其余为 null 或空表。
+- **版本标记**：`/api/meta/console`、`/api/meta/queries`、`/api/meta/processes` 带 `ETag`（答复内容的哈希，按调用者与语言而不同，
+  `Cache-Control: private, no-cache`、`Vary: Authorization, Accept-Language`，`CatalogVersions`）；带 `If-None-Match` 再取，内容未变即 304。
 - **过滤**（缺省拒绝）：列表页的来源模板（各标签页各自）、详情页的摘要模板，调用者都须能运行（模板目录的权限）；没有一个可见的来源即不列出该页；
   调用者无权的节、操作（流程权限，`internal()` 等不进目录的流程从不出现）不列出；`opens` 指向不可见的详情页即为 null。受控设置页须持有 `CONTROL_CHANGE_PROPOSE` 或 `PUBLISH` 的权限。
   组只列有可见页的。描述只是怎么画：模板、流程与范围（D64）照样在服务端检查。
 - 详情页的模板以 `key` 为参数名运行（`POST /api/queries/{id}`，参数 `{key: 值}`）；`approval` 的列给出待审批请求的编号（为空即无），客户端以审批接口显示与决定（18 §3）。
 - `legacy` 的节由客户端在旧后台打开（`{参数}` 以对象编号替换）。
 - **列名不区分大小写**：描述与模板目录照模板头部写列名（`orderId`），模板接口返回的行以数据库折叠后的小写为键（`orderid`，05 §2.1）；客户端按不区分大小写对照。
+  （OneDesk 一方建议行也用头部的写法；现有后台与应用页按小写读取，改了会坏，故不改。）
+- 待办与审批不在描述中：客户端用已有的待办接口（18 §5）。
 - 示范：`app` 的 `CommerceConsole`（销售订单的三个标签页、订单详情与其明细、运费设置），`CommerceIT` 按描述读取、打开详情并执行行操作。
 
 ### 15.3 启动检查（`CONSOLE`，`ConsoleChecks`）
 
-一次报告全部问题：页面名唯一、组名合法；模板存在且不是公开模板；**用到的模板都写了 `personal:`**（05 §2.1，缺省拒绝）；流程存在、进目录且为最新版本；
+一次报告全部问题：页面名唯一、组名合法；旧名不与别的页面重名、不被两页声明；`legacy` 中只有详情页的 `{key}`（缺少 `legacy` 为警告）；模板存在且不是公开模板；**用到的模板都写了 `personal:`**（05 §2.1，缺省拒绝）；流程存在、进目录且为最新版本；
 `input` / `prefill` 的输入是流程输入的顶层组件，列是来源（行操作）或摘要（详情操作）模板的结果列，`when` 的列存在；`opens` 指向详情页，其列存在于来源模板；
 详情页的 `key` 是摘要与各节模板的参数，`approval` 的列在摘要中；受控设置的键已在 `ControlledParams` 中；显示名的消息在每种语言中都有。

@@ -22,6 +22,7 @@ class CommerceConsole {
     ConsoleView consoleOrders() {
         return ConsoleView.list(ORDERS, page -> page
             .group("commerce").order(10)
+            .legacy("/data/" + CommerceEntities.ORDER_DATASET)
             .tab("placed", ConsoleSource.template(ORDERS_TEMPLATE).param("status", CommerceEntities.PLACED))
             .tab("shipped", ConsoleSource.template(ORDERS_TEMPLATE).param("status", CommerceEntities.SHIPPED))
             .tab("all", ConsoleSource.template(ORDERS_TEMPLATE))
@@ -37,10 +38,11 @@ class CommerceConsole {
     ConsoleView consoleOrder() {
         return ConsoleView.detail(ORDER, page -> page
             .group("commerce").order(20)
+            .legacy("/data/" + CommerceEntities.ORDER_DATASET + "/{orderId}/history")
             .key("orderId")
             .summary("commerce.console.order")
             .section("lines", "commerce.console.order_lines")
-            .legacy("audit", "/audit?entityType=" + CommerceEntities.ORDER + "&entityId={orderId}")
+            .legacySection("audit", "/audit?entityType=" + CommerceEntities.ORDER + "&entityId={orderId}")
             .action(CommerceProcesses.ORDER_SHIP, action -> action.input("orderId", "orderId")
                 .when("status", CommerceEntities.PLACED)));
     }
@@ -49,6 +51,7 @@ class CommerceConsole {
     ConsoleView consoleFreightSettings() {
         return ConsoleView.controlled("logistics.freight-settings", page -> page
             .group("logistics").order(10)
+            .legacy("/data/" + com.jabiz.runtime.param.ParamEntities.DATASET)
             .params(FreightBilling.SURCHARGE_RATE));
     }
 }

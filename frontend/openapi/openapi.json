@@ -2595,6 +2595,12 @@
           "approval" : {
             "$ref" : "#/components/schemas/ApprovalEntry"
           },
+          "formerIds" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "group" : {
             "type" : "string"
           },
@@ -2608,6 +2614,9 @@
             "type" : "string"
           },
           "label" : {
+            "type" : "string"
+          },
+          "legacy" : {
             "type" : "string"
           },
           "opens" : {

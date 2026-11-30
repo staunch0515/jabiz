@@ -39,13 +39,16 @@ class ConsoleViewTest {
         ConsoleDetail detail = ConsoleView.detail("shop.order", page -> page
             .group("shop").key("orderId").summary("shop.order")
             .section("lines", "shop.order_lines")
-            .legacy("audit", "/audit?entityId={orderId}")
+            .legacy("/orders/{orderId}").formerIds("shop.sales-order")
+            .legacySection("audit", "/audit?entityId={orderId}")
             .approval("approvalRequestId"));
 
         assertThat(detail.templates()).containsExactly("shop.order", "shop.order_lines");
         assertThat(detail.sections()).extracting(ConsoleDetail.Section::legacyPath)
             .containsExactly(null, "/audit?entityId={orderId}");
         assertThat(detail.approvalColumn()).isEqualTo("approvalRequestId");
+        assertThat(detail.legacy()).isEqualTo("/orders/{orderId}");
+        assertThat(detail.formerIds()).containsExactly("shop.sales-order");
     }
 
     @Test
@@ -71,8 +74,17 @@ class ConsoleViewTest {
         assertThatThrownBy(() -> ConsoleView.detail("shop.order", page -> page.group("shop").key("id")))
             .hasMessageContaining("summary must not be null");
         assertThatThrownBy(() -> ConsoleView.detail("shop.order", page -> page.group("shop").key("id")
-            .summary("s").legacy("audit", "audit")))
-            .hasMessageContaining("starts with /");
+            .summary("s").legacySection("audit", "audit")))
+            .hasMessageContaining("starts with a single /");
+        assertThatThrownBy(() -> ConsoleView.list("shop.orders", page -> page.group("shop").source("t")
+            .legacy("//evil.example")))
+            .hasMessageContaining("starts with a single /");
+        assertThatThrownBy(() -> ConsoleView.list("shop.orders", page -> page.group("shop").source("t")
+            .formerIds("shop.orders")))
+            .hasMessageContaining("a former name is its own name");
+        assertThatThrownBy(() -> ConsoleView.list("shop.orders", page -> page.group("shop").source("t")
+            .formerIds("shop.old", "shop.old")))
+            .hasMessageContaining("given twice");
         assertThatThrownBy(() -> ConsoleView.detail("shop.order", page -> page.group("shop").key("id")
             .summary("s").section("a", "t").section("a", "u")))
             .hasMessageContaining("section a is declared twice");
