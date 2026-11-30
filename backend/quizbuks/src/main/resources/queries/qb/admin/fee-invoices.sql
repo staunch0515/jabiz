@@ -1,10 +1,13 @@
 /*---
 id: qb.admin.fee-invoices
 description: The platform fee invoices (Q87), newest first, with the sponsor - for finance
-entities: [QbFeeInvoice, QbSponsor]
+entities: [QbFeeInvoice, QbSponsor, QbFeeRequest]
 datasets:
   QbFeeInvoice: urn:jabiz:dataset:default:QbFeeInvoice
   QbSponsor: urn:jabiz:dataset:default:QbSponsor
+  QbFeeRequest: urn:jabiz:dataset:default:QbFeeRequest
+params:
+  requestId: { like: QbFeeRequest.requestId, description: "Only the invoice this fee request is about: a section of the described request page, Q117" }
 results:
   invoiceId:     { from: QbFeeInvoice.invoiceId }
   invoiceNo:     { from: QbFeeInvoice.invoiceNo }
@@ -25,6 +28,7 @@ results:
   remindersSent: { from: QbFeeInvoice.remindersSent }
   voidedAt:      { from: QbFeeInvoice.voidedAt }
   voidReason:    { from: QbFeeInvoice.voidReason }
+personal: [company, voidReason]
 list:
   filters: [sponsorId, operatorId, status, period, issuedAt, dueOn, invoiceNo]
   sorts:   [issuedAt, dueOn, total, status]
@@ -54,3 +58,6 @@ SELECT
     i.{{QbFeeInvoice.voidReason}}    AS voidReason
 FROM {{QbFeeInvoice}} i
 LEFT JOIN {{QbSponsor}} s ON s.{{QbSponsor.userId}} = i.{{QbFeeInvoice.sponsorId}}
+WHERE (CAST(:requestId AS text) IS NULL OR i.{{QbFeeInvoice.invoiceId}} IN (
+    SELECT r.{{QbFeeRequest.invoiceId}} FROM {{QbFeeRequest}} r
+     WHERE CAST(r.{{QbFeeRequest.requestId}} AS text) = CAST(:requestId AS text)))
