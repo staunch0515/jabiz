@@ -26,6 +26,11 @@ public class ConsoleViews {
         return views;
     }
 
+    /** One view per name: the first declaration of each (the startup check reports a second). */
+    public List<ConsoleView> unique() {
+        return List.copyOf(byId.values());
+    }
+
     public Optional<ConsoleView> find(String id) {
         return Optional.ofNullable(byId.get(id));
     }

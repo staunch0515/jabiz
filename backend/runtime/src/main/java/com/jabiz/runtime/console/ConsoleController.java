@@ -103,7 +103,7 @@ class ConsoleController {
 
     private Catalog catalog(RequestContext context) {
         List<PageEntry> pages = new ArrayList<>();
-        for (ConsoleView view : views.all()) {
+        for (ConsoleView view : views.unique()) {
             page(view, context).ifPresent(pages::add);
         }
         // A list opens only a detail page the caller sees.

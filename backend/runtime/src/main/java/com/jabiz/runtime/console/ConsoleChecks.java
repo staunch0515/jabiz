@@ -76,9 +76,16 @@ public class ConsoleChecks implements PlatformCheck {
 
     private void checkList(ConsoleList list, Problems at) {
         List<AdvancedQueryDefinition> sources = new ArrayList<>();
+        java.util.Map<String, Optional<AdvancedQueryDefinition>> found = new java.util.HashMap<>();
         for (ConsoleSource source : list.sources()) {
-            template(source.template(), at).ifPresent(query -> {
-                sources.add(query);
+            // Tabs often share one template: its own problems are reported once.
+            boolean first = !found.containsKey(source.template());
+            Optional<AdvancedQueryDefinition> declared = found.computeIfAbsent(source.template(),
+                id -> template(id, at));
+            declared.ifPresent(query -> {
+                if (first) {
+                    sources.add(query);
+                }
                 source.params().keySet().stream().filter(name -> !hasParameter(query, name))
                     .forEach(name -> at.error("template " + query.queryId() + " has no parameter " + name));
             });
