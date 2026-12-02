@@ -519,17 +519,62 @@ describe('the preview (Q34b)', () => {
     expect(within(frame).getByTestId('preview-start')).toBeDisabled()
     await expectAccessible()
     // The home's card leads nowhere here.
-    await userEvent.click(screen.getByRole('radio', { name: 'Home card' }))
+    await userEvent.click(screen.getByTestId('preview-screen-home'))
     const card = within(screen.getByTestId('preview-frame')).getByTestId('feed-card')
     expect(card.querySelector('a')).toBeNull()
     expect(card).toHaveTextContent('Coffee week')
     // The questions: the options, never which is right.
-    await userEvent.click(screen.getByRole('radio', { name: 'Questions' }))
+    await userEvent.click(screen.getByTestId('preview-screen-questions'))
     const question = within(screen.getByTestId('preview-frame')).getByTestId('preview-question')
     expect(question).toHaveTextContent('Which bean is sweeter?')
     expect(within(question).getAllByTestId('preview-option').map((o) => o.textContent)).toEqual(['AArabica', 'BRobusta'])
-    expect(question).not.toHaveTextContent(/correct/i)
+    expect(question).not.toHaveTextContent(/right/i)
   })
+
+  it('lists the screens with what Takers will meet, marks the right answers on request and shows each result (Q119c)',
+    async () => {
+      server({ publication: { ...DRAFT, status: 'LIVE' } })
+      window.history.replaceState(null, '', '/publications/p1/preview')
+      render(<App />)
+      await screen.findByTestId('preview-frame')
+      const outline = screen.getByRole('navigation', { name: 'Screen' })
+      expect(within(outline).getAllByRole('button').map((b) => b.dataset.testid)).toEqual(['preview-screen-home',
+        'preview-screen-page', 'preview-screen-questions', 'preview-screen-result'])
+      expect(screen.getByTestId('preview-screen-page')).toHaveAttribute('aria-current', 'page')
+      // The one question has no explanation: the result screen says so, and so does the list of what Takers meet.
+      expect(within(screen.getByTestId('preview-screen-result')).getByTestId('preview-screen-mark'))
+        .toHaveTextContent('1 without an explanation')
+      const gaps = screen.getByTestId('preview-gaps')
+      expect(gaps).toHaveAttribute('data-count', '1')
+      expect(within(gaps).getByTestId('preview-gap')).toHaveTextContent('Question 1 has no explanation')
+      // Where the texts come from: each line goes where it is changed.
+      expect(within(screen.getByTestId('preview-sources')).getByRole('link', { name: /Reward and prizes/ }))
+        .toHaveAttribute('href', '/publications/p1?section=reward')
+
+      // The questions, the right answers marked only when asked.
+      await userEvent.click(screen.getByTestId('preview-screen-questions'))
+      const options = () => within(screen.getByTestId('preview-frame')).getAllByTestId('preview-option')
+      expect(options()[0]).not.toHaveAttribute('data-correct')
+      await userEvent.click(screen.getByTestId('preview-mark-correct'))
+      expect(options().map((o) => o.dataset.correct)).toEqual(['true', 'false'])
+      expect(options()[0]).toHaveTextContent('Right')
+      expect(within(screen.getByTestId('preview-sources')).getByRole('link', { name: /Questions and options/ }))
+        .toHaveAttribute('href', '/quizzes/q1?section=questions')
+      await expectAccessible()
+
+      // The result, by the gap's line: passed first, then not passed and a full score.
+      await userEvent.click(within(gaps).getByTestId('preview-gap'))
+      const result = within(screen.getByTestId('preview-frame')).getByTestId('preview-result')
+      expect(result).toHaveAttribute('data-outcome', 'pass')
+      expect(within(result).getByTestId('preview-passed')).toHaveTextContent('Passed')
+      expect(within(result).getByTestId('preview-score')).toHaveTextContent('Score 2 / 2')
+      await userEvent.click(within(screen.getByTestId('preview-outcome')).getByRole('radio', { name: 'Not passed' }))
+      const failed = within(screen.getByTestId('preview-frame')).getByTestId('preview-result')
+      expect(within(failed).getByTestId('preview-score')).toHaveTextContent('Score 0 / 2')
+      expect(within(failed).getByTestId('result-correct')).toHaveTextContent('A. Arabica')
+      expect(within(failed).getByTestId('result-mine')).toHaveTextContent('B. Robusta')
+      await expectAccessible()
+    })
 })
 
 describe('the publication wizard', () => {

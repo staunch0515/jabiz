@@ -105,7 +105,8 @@ function CopyDialog({ quiz, open, onOpenChange }: { quiz: Quiz; open: boolean; o
 }
 
 /** The editor's sections (Q119b, S9), in the page's order; their buttons keep the tabs' test ids (`tab-<key>`). */
-type SectionKey = 'quiz' | 'materials' | 'questions' | 'products' | 'topics' | 'versions'
+const EDITOR_SECTIONS = ['quiz', 'materials', 'questions', 'products', 'topics', 'versions'] as const
+type SectionKey = (typeof EDITOR_SECTIONS)[number]
 
 /**
  * One quiz's editor (M-21 – M-24, M-27, M-28): its heading, questions and materials, saved part by part, and its
@@ -120,7 +121,11 @@ export function QuizEditorPage({ quizId }: { quizId: string }) {
   const statusLabel = useQuizStatusLabel()
   const draft = useQuery({ queryKey: draftQuery(quizId), queryFn: () => readDraft(quizId) })
   // One section open at a time (Q119b): the heading first.
-  const [open, setOpen] = useState<SectionKey | null>('quiz')
+  // Q119c (S14): the preview's "edit" links open the section they name (`?section=questions`).
+  const [open, setOpen] = useState<SectionKey | null>(() => {
+    const asked = new URLSearchParams(window.location.search).get('section')
+    return EDITOR_SECTIONS.includes(asked as SectionKey) ? asked as SectionKey : 'quiz'
+  })
   const revealQuestions = useCallback(() => setOpen('questions'), [])
   const [stale, setStale] = useState(false)
   // Forms start from the quiz as read; a reload starts them again.

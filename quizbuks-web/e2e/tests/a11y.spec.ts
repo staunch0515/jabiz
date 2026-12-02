@@ -420,6 +420,16 @@ for (const appearance of ['light', 'dark'] as const) {
       if (section === 'share') await expect(page.getByTestId('publication-qr-image')).toBeVisible()
       await expectAccessible(page, at(`sponsor live publication ${section} tab`))
     }
+    // Q119c (S14): the preview, each screen once, the right answers marked and the result.
+    await page.goto(`/sponsor/publications/${live}/preview`)
+    for (const screen of ['home', 'page', 'questions', 'result']) {
+      await page.getByTestId(`preview-screen-${screen}`).click()
+      await expect(page.getByTestId('preview-frame')).toHaveAttribute('data-screen', screen)
+      if (screen === 'questions') await page.getByTestId('preview-mark-correct').click()
+      await expectAccessible(page, at(`sponsor preview ${screen}`))
+    }
+    await page.goto(`/sponsor/publications/${live}`)
+    await expect(page.getByTestId('publication-view')).toHaveAttribute('data-status', 'LIVE')
     await page.getByTestId('publication-pause').click()
     await expect(page.getByRole('alertdialog')).toBeVisible()
     await expectAccessible(page, at('sponsor publication pause'))
