@@ -209,6 +209,8 @@ for (const appearance of ['light', 'dark'] as const) {
     await expectAccessible(page, at('sponsor quizzes library'))
     // The money area's accounts (the Kudos wallet only with Kudos; a new Sponsor has none) and its other tabs.
     await openArea(page, 'money')
+    // The Kudos wallet first when the Sponsor may pay in Kudos; the platform fee account either way.
+    await page.getByTestId('page-view-account').click()
     await expect(page.getByTestId('page-view-account')).toHaveAttribute('aria-current', 'page')
     await expectAccessible(page, at('sponsor money account'))
     await page.getByTestId('page-view-ai').click()
@@ -351,8 +353,9 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByTestId('dashboard-status')).toBeVisible()
 
     await page.goto('/sponsor/publications')
-    await expect(page.getByTestId('publication-row').first()).toBeVisible()
-    await expect(page.getByTestId('publication-status').first()).toContainText('Live')
+    // Q119a: the running one under "Running", one row each.
+    await expect(page.getByTestId('publication-group-live').getByTestId('publication-row').first())
+      .toHaveAttribute('data-status', 'LIVE')
     await expectAccessible(page, at('sponsor publications'))
 
     // The wizard's four steps, the quiz chooser open, and the problems of an incomplete draft.

@@ -295,7 +295,7 @@ test('a provider shares a video, its operator reviews it once, another Sponsor u
     await expect(notice).toContainText(reason)
     await expectAccessible(page, 'console inbox shared video taken down')
     await notice.getByTestId('announcement-action').click()
-    await expect(page).toHaveURL(/\/sponsor\/assets/)
+    await expect(page).toHaveURL(/\/sponsor\/quizzes\/library/)
     await expect(row.getByTestId('shared-video-status')).toHaveAttribute('data-status', 'TAKEN_DOWN')
 
     await setAppearance(page, 'dark')
