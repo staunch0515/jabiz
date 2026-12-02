@@ -327,6 +327,27 @@ describe('the publication list', () => {
     expect(within(ended).getByTestId('publication-when')).toHaveTextContent(/^Ended /)
   })
 
+  it('shows a group past its first rows page by page, from a button', async () => {
+    const { posted } = server({ publications: Array.from({ length: 3 }, (_, i) => ({ ...ROW, publicationId: `d${i}`,
+      name: `Draft ${i}`, status: 'DRAFT' })) })
+    // The server says there are more than it gave: the group offers the whole of it.
+    const fetchMock = vi.mocked(globalThis.fetch)
+    const answer = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (input, init) => {
+      const response = await answer(input, init)
+      if (!String(input instanceof Request ? input.url : input).includes('qb.sponsor.publications')) return response
+      const page = await response.clone().json() as { items: unknown[]; total: number }
+      return json(200, { ...page, total: page.items.length > 0 ? 80 : 0 })
+    })
+    window.history.replaceState(null, '', '/publications')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('publication-group-draft-all'))
+    expect(screen.getByTestId('publication-filter-draft')).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() => expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.publications'
+      && p.body.limit === 20 && JSON.stringify(p.body.filters) === JSON.stringify([{ field: 'status', op: 'in',
+        values: ['DRAFT'] }]))).toBe(true))
+  })
+
   it('opens filtered to the publications running low on exposures from the home\'s to-do link, and can be switched off (F-M8e)', async () => {
     const { posted } = server()
     window.history.replaceState(null, '', '/publications?exposureLow=1')

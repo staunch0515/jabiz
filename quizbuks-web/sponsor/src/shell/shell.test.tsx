@@ -90,13 +90,15 @@ describe('the areas (F-F3, Q119a)', () => {
     expect(shownTabs(COMPANY_AREA, ALL).map((tab) => tab.key)).toContain('benefits')
   })
 
-  it('lead a hidden view to its tab\'s first view, and keep a hidden tab\'s addresses', () => {
+  it('lead a hidden view to its tab\'s first view, and keep a hidden tab\'s and a top-up\'s addresses', () => {
     const wallet = pageOf('/money/wallet', '', NONE) as ReactElement<{ to: string }>
     expect(wallet.props.to).toBe('/money/account')
-    const topUp = pageOf('/money/wallet/topups/t1', '', NONE) as ReactElement<{ to: string }>
-    expect(topUp.props.to).toBe('/money/account')
     expect((pageOf('/benefits', '', NONE) as ReactElement).type).not.toBe((wallet as ReactElement).type)
     expect((pageOf('/scholars', '', ALL) as ReactElement<{ to: string }>).props.to).toBe('/scholars/prizes')
+    // A top-up's own page stays without Kudos: Stripe returns a cash top-up there.
+    expect((pageOf('/money/wallet/topups/t1', '?checkout=paid', NONE) as ReactElement).type)
+      .not.toBe((wallet as ReactElement).type)
+    expect((pageOf('/money/wallet/bank/t1', '', NONE) as ReactElement).type).not.toBe((wallet as ReactElement).type)
   })
 
   it('never take a tab of the publications or the quizzes for a key', () => {

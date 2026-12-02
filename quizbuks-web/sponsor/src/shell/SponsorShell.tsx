@@ -175,8 +175,8 @@ function AreaLink({ label, path, testId, current, badge, onFollow }: {
   onFollow?: () => void
 }) {
   return (
-    <span data-testid={testId} className="contents">
-      {spaLink(path, {
+    spaLink(path, {
+        'data-testid': testId,
         children: (
           <>
             {label}
@@ -191,8 +191,7 @@ function AreaLink({ label, path, testId, current, badge, onFollow }: {
         className: cn('flex h-10 items-center gap-1.5 rounded-lg px-3.5 text-[0.9375rem] whitespace-nowrap',
           'hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
           current ? 'bg-secondary text-secondary-foreground font-semibold' : 'text-foreground'),
-      }, onFollow)}
-    </span>
+      }, onFollow)
   )
 }
 

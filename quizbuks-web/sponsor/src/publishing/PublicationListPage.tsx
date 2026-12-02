@@ -35,36 +35,41 @@ const groupOf = (status: PublicationStatus): PublicationGroup =>
   (Object.keys(PUBLICATION_GROUPS) as PublicationGroup[])
     .find((group) => (PUBLICATION_GROUPS[group] as readonly string[]).includes(status))!
 
-/** The running ones by their end, the soonest first (one without an end last); the others as the server sorted them. */
-function byEnd<T extends { endAt: string | null }>(rows: T[]): T[] {
-  const end = (row: T) => (row.endAt ? Date.parse(row.endAt) : Number.POSITIVE_INFINITY)
-  return [...rows].sort((a, b) => end(a) - end(b))
-}
-
-/** One group of the list: its heading, a line about it, and its rows; nothing when it has none. */
-function Group({ group, q, now }: { group: Exclude<PublicationGroup, 'ended'>; q: string; now: Date }) {
+/**
+ * One group of the list: its heading, a line about it, and its rows (the running ones by their end, the soonest
+ * first; the others the last changed first); nothing when it has none. Past {@link GROUP_SIZE} rows, a button shows
+ * the whole group page by page.
+ */
+function Group({ group, q, now, onAll }: { group: Exclude<PublicationGroup, 'ended'>; q: string; now: Date;
+  onAll: () => void }) {
   const { t } = useTranslation(SPONSOR)
   const rows = useQuery({
     queryKey: [...PUBLICATIONS_QUERY, 'group', group, q],
     queryFn: () => searchPublications({ q, statuses: PUBLICATION_GROUPS[group], offset: 0, limit: GROUP_SIZE,
-      sorts: [{ field: 'editedAt', asc: false }] }),
+      sorts: [group === 'live' ? { field: 'endAt', asc: true } : { field: 'editedAt', asc: false }] }),
   })
   const label = t(`rows.publications.${group}`)
   if (rows.isPending) return <RowsLoading rows={2} label={label} />
   if (rows.isError || rows.data.items.length === 0) return null
-  const items = group === 'live' ? byEnd(rows.data.items) : rows.data.items
+  const items = rows.data.items
+  const total = rows.data.total ?? items.length
   const headingId = `publications-group-${group}`
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2" data-testid={`publication-group-${group}`}>
       <div className="flex flex-wrap items-baseline gap-x-3">
         <h2 id={headingId} className="text-lg font-semibold">{label}</h2>
         <span className="text-muted-foreground text-sm">
-          {t(`rows.publications.groupNotes.${group}`, { count: rows.data.total ?? items.length })}
+          {t(`rows.publications.groupNotes.${group}`, { count: total })}
         </span>
       </div>
       <RowList label={label}>
         {items.map((row) => <PublicationRowItem key={row.publicationId} publication={row} now={now} />)}
       </RowList>
+      {total > items.length && (
+        <Button variant="outline" className="self-start" data-testid={`publication-group-${group}-all`} onClick={onAll}>
+          {t('rows.publications.showAll', { count: total })}
+        </Button>
+      )}
     </section>
   )
 }
@@ -168,9 +173,9 @@ export function PublicationListPage() {
           ? <div className="py-6 text-center"><EmptyState testId="publications-empty">{t('publishing.list.none')}</EmptyState></div>
           : (
             <div className="flex flex-col gap-6" data-testid="publication-groups">
-              <Group group="live" q={q} now={now} />
-              <Group group="scheduled" q={q} now={now} />
-              <Group group="draft" q={q} now={now} />
+              <Group group="live" q={q} now={now} onAll={() => choose('live')} />
+              <Group group="scheduled" q={q} now={now} onAll={() => choose('scheduled')} />
+              <Group group="draft" q={q} now={now} onAll={() => choose('draft')} />
               {(ended.data?.total ?? 0) > 0 && (
                 <Button variant="outline" className="self-start" data-testid="publication-show-ended"
                   onClick={() => choose('ended')}>

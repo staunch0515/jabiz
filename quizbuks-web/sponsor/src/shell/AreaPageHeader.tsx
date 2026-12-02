@@ -21,9 +21,10 @@ export function AreaPageHeader(props: Omit<PageHeaderProps, 'icon' | 'tabs'>) {
   if (!place) return <PageHeader {...props} />
   const tabs = shownTabs(place.area, state)
   const area = place.area.key
+  const withViews = place.view !== undefined && shownViews(place.tab, state).length > 1
   return (
     <PageHeader {...props}
-      tabs={(tabs.length > 1 || place.view) && (
+      tabs={(tabs.length > 1 || withViews) && (
         <div className="flex flex-col gap-3">
           {tabs.length > 1 && (
             <PageTabs label={t(`shell.areas.${area}`)} current={place.tab.key}
@@ -31,7 +32,7 @@ export function AreaPageHeader(props: Omit<PageHeaderProps, 'icon' | 'tabs'>) {
                 path: tabRoot(tab, state) }))}
               renderLink={(tab, linkProps) => spaLink(tab.path, { ...linkProps })} />
           )}
-          {place.view && <ViewRow place={place} />}
+          {withViews && <ViewRow place={place} />}
         </div>
       )} />
   )

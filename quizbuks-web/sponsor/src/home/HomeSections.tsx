@@ -26,11 +26,11 @@ export function LivePublications({ now }: { now: Date }) {
   const live = useQuery({
     queryKey: [...PUBLICATIONS_QUERY, 'home-live'],
     queryFn: () => searchPublications({ statuses: ['LIVE', 'PAUSED', 'FUNDS_SHORT'], offset: 0, limit: LIVE_ON_HOME,
-      sorts: [{ field: 'startAt', asc: true }] }),
+      // The soonest end first, on the server: a page sorted by hand could leave out one ending today.
+      sorts: [{ field: 'endAt', asc: true }] }),
   })
   const title = t('rows.home.live')
-  const rows = [...(live.data?.items ?? [])]
-    .sort((a, b) => (a.endAt ? Date.parse(a.endAt) : Infinity) - (b.endAt ? Date.parse(b.endAt) : Infinity))
+  const rows = live.data?.items ?? []
   return (
     <section aria-labelledby="home-live-title" className="flex flex-col gap-2" data-testid="home-live">
       <div className="flex flex-wrap items-baseline gap-x-3">
@@ -71,6 +71,8 @@ export function WeekCard() {
   const { t, i18n } = useTranslation(SPONSOR)
   const trend = useTrend('DAYS_7', null)
   const totals = trend.data?.totals
+  // Not read (no permission, an error): no card rather than placeholders that never fill.
+  if (trend.isError) return null
   return (
     <Card className="flex-[1_1_28rem] rounded-2xl" data-testid="home-week">
       <CardContent className="flex flex-col gap-4">
@@ -97,6 +99,8 @@ export function MoneyCard() {
   const { kudos } = useShellState()
   const wallet = useQuery({ queryKey: [...WALLET_QUERY, 'summary'], queryFn: readWallet })
   const w = wallet.data
+  // The wallet is the finance permission's: not read, no card rather than placeholders that never fill.
+  if (wallet.isError) return null
   const line = (label: string, value: string | undefined, testId: string) => (
     <div className="flex items-baseline gap-2" data-testid={testId}>
       <span className="flex-1">{label}</span>

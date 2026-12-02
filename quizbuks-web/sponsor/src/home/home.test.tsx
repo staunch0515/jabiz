@@ -35,7 +35,7 @@ interface Options {
   /** Q119a: the running publications, the week's totals and the wallet the home shows (none: nothing). */
   live?: Record<string, unknown>[]
   totals?: Record<string, unknown>
-  wallet?: Record<string, unknown>
+  wallet?: Record<string, unknown> | 'fail'
 }
 
 /** The server of an approved (or not) sponsor; what is not named answers "not found". Records the todo asks. */
@@ -74,7 +74,7 @@ function server({ status = 'APPROVED', counts = NO_TODO, unread = 0, complete = 
       case '/api/queries/qb.sponsor.analytics.trend-totals':
         return page(totals ? [totals] : [])
       case '/api/queries/qb.sponsor.wallet':
-        return page(wallet ? [wallet] : [])
+        return wallet === 'fail' ? json(403, { title: 'Forbidden' }) : page(wallet ? [wallet] : [])
       case '/api/datasets/urn:jabiz:dataset:me:QbSponsorPage/query':
         return json(200, { items: complete ? [{ id: 'p', version: 1, attributes: { status: 'PUBLISHED',
           handle: 'acme' } }] : [] })
@@ -313,6 +313,14 @@ describe('the home of an approved Sponsor (Q119a, S7)', () => {
     expect(screen.getByTestId('home-money-invoices')).toHaveTextContent('No unpaid invoices.')
     expect(screen.getByTestId('home-money-open')).toHaveAttribute('href', '/money')
     await expectAccessible()
+  })
+
+  it('leaves out the money card when the wallet cannot be read, rather than loading forever', async () => {
+    server({ wallet: 'fail' })
+    window.history.replaceState(null, '', '/home')
+    render(<App />)
+    await screen.findByTestId('home-week')
+    await waitFor(() => expect(screen.queryByTestId('home-money')).toBeNull())
   })
 
   it('says when nothing runs, and leads to the unpaid invoices', async () => {

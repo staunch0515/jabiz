@@ -262,7 +262,8 @@ describe('the quiz list', () => {
     // The chips ask the server: the drafts changed since their version, then those never published.
     await userEvent.click(screen.getByTestId('quiz-filter-changed'))
     await waitFor(() => expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.quizzes'
-      && JSON.stringify(p.body.filters) === JSON.stringify([{ field: 'changedSinceVersion', op: 'eq', value: true }])))
+      && JSON.stringify(p.body.filters) === JSON.stringify([{ field: 'changedSinceVersion', op: 'eq', value: true },
+        { field: 'latestVersionNo', op: 'gt', value: 0 }])))
       .toBe(true))
     expect(screen.getByTestId('quiz-filter-changed')).toHaveAttribute('aria-pressed', 'true')
     await userEvent.click(screen.getByTestId('quiz-filter-unpublished'))

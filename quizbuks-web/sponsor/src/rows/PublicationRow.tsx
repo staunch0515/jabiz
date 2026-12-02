@@ -76,11 +76,12 @@ export function PublicationRowItem({ publication: p, now }: { publication: Publi
         sub={(
           <>
             {quiz}
-            {p.rewardMethod !== 'PLATFORM' || started ? (
-              <span data-testid="publication-method-badge" data-method={p.rewardMethod}>
-                {' · '}{methodLabel(p.rewardMethod)}
-              </span>
-            ) : null}
+            {' · '}
+            {/* The test id only on a method other than the platform's, as the list's badge was (Q34b). */}
+            <span data-testid={p.rewardMethod === 'PLATFORM' ? undefined : 'publication-method-badge'}
+              data-method={p.rewardMethod}>
+              {methodLabel(p.rewardMethod)}
+            </span>
           </>
         )} />
       {started

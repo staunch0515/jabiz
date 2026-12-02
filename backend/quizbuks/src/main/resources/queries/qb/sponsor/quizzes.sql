@@ -31,7 +31,7 @@ results:
   livePublications:    { kind: { type: numeric, precision: 9, scale: 0 } }
   answered:            { kind: { type: numeric, precision: 12, scale: 0 } }
 list:
-  filters: [status, aiGenerated, editedAt, published, changedSinceVersion]
+  filters: [status, aiGenerated, editedAt, published, changedSinceVersion, latestVersionNo]
   sorts:   [editedAt, title, questionCount]
   defaultSort: { field: editedAt, asc: false }
   key: [quizId]

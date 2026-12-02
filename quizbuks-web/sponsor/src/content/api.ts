@@ -608,7 +608,9 @@ export interface QuizSearch {
 export async function searchQuizzes({ q, changed, published, sorts, offset, limit }: QuizSearch) {
   const text = q?.trim()
   const filters = [
-    ...(changed === undefined ? [] : [{ field: 'changedSinceVersion', op: 'eq', value: changed }]),
+    // A new quiz starts "changed" with no version: the drafts changed since a version have one (Q119a).
+    ...(changed === undefined ? [] : [{ field: 'changedSinceVersion', op: 'eq', value: changed },
+      { field: 'latestVersionNo', op: 'gt', value: 0 }]),
     ...(published === undefined ? [] : [{ field: 'published', op: 'eq', value: published }]),
   ]
   const page = await runQuery<Row>(CONTENT_TEMPLATE.quizzes, {

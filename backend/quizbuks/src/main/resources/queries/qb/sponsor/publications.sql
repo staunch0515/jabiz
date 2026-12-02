@@ -44,7 +44,7 @@ results:
   editedAt:      { from: QbPublication.editedAt }
 list:
   filters: [status, startAt, fundsShort, publicationId]
-  sorts:   [editedAt, startAt, name]
+  sorts:   [editedAt, startAt, endAt, name]
   defaultSort: { field: editedAt, asc: false }
   key: [publicationId]
 permissions: [qb.publication.write]

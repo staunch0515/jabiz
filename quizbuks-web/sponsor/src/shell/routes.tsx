@@ -96,7 +96,9 @@ export function pageOf(path: string, search: string, state: ShellState): ReactNo
     return <Redirect to={rootOf(area, state)} />
   }
   const place = placeOf(path)
-  if (place?.view && !shownViews(place.tab, state).includes(place.view)) {
+  // A top-up's own page stays: Stripe returns a cash top-up there whether or not the Kudos wallet shows.
+  const topUp = topUpIdOf(path) !== null || bankTopUpIdOf(path) !== null
+  if (place?.view && !topUp && !shownViews(place.tab, state).includes(place.view)) {
     const to = tabRoot(place.tab, state)
     return <Redirect to={to === place.view.path ? rootOf(place.area, state) : to} />
   }
