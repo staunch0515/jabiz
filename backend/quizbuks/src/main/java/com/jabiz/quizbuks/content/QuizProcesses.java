@@ -824,6 +824,8 @@ public final class QuizProcesses {
             q.put("selection", question.selection());
             // F-S7: and its difficulty.
             q.put("difficulty", question.difficulty());
+            // Q119b: and its explanation.
+            q.put("explanation", question.explanation());
             q.putAll(more.apply(question));
             Object questionId = ctx.changes().insert(QbContent.QUESTION, q);
             for (QuizSnapshot.Option option : question.options()) {
@@ -852,6 +854,10 @@ public final class QuizProcesses {
         Map<String, String> sources = new LinkedHashMap<>();
         for (QuizSnapshot.Question q : questions) {
             sources.put(QuizSnapshot.stemKey(q.no()), q.stem());
+            // Q119b: its explanation's translation is stale as the stem's is.
+            if (q.explanation() != null) {
+                sources.put(QuizSnapshot.explanationKey(q.no()), q.explanation());
+            }
             q.options().forEach(o -> sources.put(QuizSnapshot.optionTextKey(q.no(), o.no()), o.text()));
         }
         Map<String, Object[]> rows = new LinkedHashMap<>();
@@ -912,7 +918,7 @@ public final class QuizProcesses {
     }
 
     private static final java.util.regex.Pattern SNAPSHOT_KEY =
-        java.util.regex.Pattern.compile("q(\\d+)(?:\\.o(\\d+))?\\.(stem|text|image)");
+        java.util.regex.Pattern.compile("q(\\d+)(?:\\.o(\\d+))?\\.(stem|text|image|explanation)");
 
     /** Writes one other language of a new draft: its translations by the new items' keys, and its materials. */
     private static void insertLanguage(ProcessContext ctx, Object quizId, String owner, String language,
@@ -923,6 +929,10 @@ public final class QuizProcesses {
         sources.put(QuizSnapshot.INTRO_KEY, content.intro());
         for (QuizSnapshot.Question q : content.questions()) {
             sources.put(QuizSnapshot.stemKey(q.no()), q.stem());
+            // Q119b: its explanation's translation is stale as the stem's is.
+            if (q.explanation() != null) {
+                sources.put(QuizSnapshot.explanationKey(q.no()), q.explanation());
+            }
             q.options().forEach(o -> sources.put(QuizSnapshot.optionTextKey(q.no(), o.no()), o.text()));
         }
         Map<String, Object[]> rows = new LinkedHashMap<>();
@@ -972,10 +982,12 @@ public final class QuizProcesses {
         if (m.group(2) == null) {
             Object id = questionIds.get(question);
             return id == null || "text".equals(m.group(3)) ? null
-                : "stem".equals(m.group(3)) ? ContentLanguages.stem(id) : ContentLanguages.questionImage(id);
+                : "stem".equals(m.group(3)) ? ContentLanguages.stem(id)
+                : "explanation".equals(m.group(3)) ? ContentLanguages.explanation(id)
+                : ContentLanguages.questionImage(id);
         }
         Object id = optionIds.get(QuizSnapshot.optionTextKey(question, Integer.parseInt(m.group(2))));
-        return id == null || "stem".equals(m.group(3)) ? null
+        return id == null || "stem".equals(m.group(3)) || "explanation".equals(m.group(3)) ? null
             : "text".equals(m.group(3)) ? ContentLanguages.optionText(id) : ContentLanguages.optionImage(id);
     }
 

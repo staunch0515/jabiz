@@ -25,6 +25,7 @@ How to use the app as a Taker. Paths are pages of the app (they start with /take
 - Your answers are saved as you go. Submit when you are done; when the time is up, your saved answers are submitted.
 - A survey has no right answers: answer every question to get its reward.
 - The result shows your score, the pass mark, whether you passed, your reward and each question.
+- Once you finish, a question on the result page may also show the Sponsor's "Explanation": why the right answer is right. It is never shown while you answer.
 - The help cannot help with the questions or answers of a quiz.
 
 ## Rewards

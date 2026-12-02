@@ -22,7 +22,7 @@ class QuizFileTest {
     static Map<String, Object> document() {
         Map<String, Object> document = new LinkedHashMap<>();
         document.put("format", "quizbuks.quiz");
-        document.put("formatVersion", 3);
+        document.put("formatVersion", 4);
         document.put("quiz", map("kind", "QUIZ", "title", "Capitals", "intro", "Two **easy** ones.",
             "timeLimitSec", 300, "cover", "f1"));
         document.put("materials", List.of(
@@ -52,8 +52,8 @@ class QuizFileTest {
     void aCurrentFileIsReadByItsOwnVersion() {
         QuizFileFormat.Reading reading = QuizFileFormat.read(document());
         assertThat(reading.status()).isEqualTo(QuizFileFormat.Status.SUPPORTED);
-        assertThat(reading.version()).isEqualTo(3);
-        assertThat(reading.readers()).containsExactly(3);
+        assertThat(reading.version()).isEqualTo(4);
+        assertThat(reading.readers()).containsExactly(4);
         QuizFile file = reading.file();
         assertThat(file.title()).isEqualTo("Capitals");
         assertThat(file.cover()).isEqualTo("f1");
@@ -70,7 +70,7 @@ class QuizFileTest {
     @Test
     void aFileOfAnotherVersionOrFormatIsRefusedWithItsReason() {
         Map<String, Object> newer = document();
-        newer.put("formatVersion", 4);
+        newer.put("formatVersion", 5);
         assertThat(QuizFileFormat.read(newer).status()).isEqualTo(QuizFileFormat.Status.TOO_NEW);
         Map<String, Object> older = document();
         older.put("formatVersion", 0);
@@ -95,7 +95,7 @@ class QuizFileTest {
         v1.put("formatVersion", 1);
         QuizFileFormat.Reading reading = QuizFileFormat.read(v1);
         assertThat(reading.status()).isEqualTo(QuizFileFormat.Status.SUPPORTED);
-        assertThat(reading.readers()).containsExactly(1, 2, 3);
+        assertThat(reading.readers()).containsExactly(1, 2, 3, 4);
         assertThat(reading.file().language()).isNull();
         assertThat(reading.file().translations()).isEmpty();
     }
@@ -209,6 +209,29 @@ class QuizFileTest {
         v2.put("formatVersion", 2);
         assertThat(QuizFileFormat.read(v2, 3, 1, Map.of(1, oneToTwo, 2, twoToThree)).readers()).containsExactly(2, 3);
         assertThat(applied).containsExactly(2);
+    }
+
+    @Test
+    void anExplanationIsReadFromVersionFourAndNoneFromOlderFiles() {
+        // Q119b: version 4 carries each question's explanation and its translations; version 3 had none.
+        Map<String, Object> current = document();
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> questions = (List<Map<String, Object>>) current.get("questions");
+        Map<String, Object> first = new LinkedHashMap<>(questions.get(0));
+        first.put("explanation", "Paris is the **capital**.");
+        List<Map<String, Object>> changed = new java.util.ArrayList<>(questions);
+        changed.set(0, first);
+        current.put("questions", changed);
+        QuizFileFormat.Reading reading = QuizFileFormat.read(current);
+        assertThat(reading.supported()).isTrue();
+        assertThat(reading.file().questions().get(0).explanation()).isEqualTo("Paris is the **capital**.");
+        assertThat(reading.file().questions().get(1).explanation()).isNull();
+
+        Map<String, Object> older = document();
+        older.put("formatVersion", 3);
+        QuizFileFormat.Reading three = QuizFileFormat.read(older);
+        assertThat(three.readers()).containsExactly(3, 4);
+        assertThat(three.file().questions()).allSatisfy(question -> assertThat(question.explanation()).isNull());
     }
 
     @Test

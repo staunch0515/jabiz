@@ -43,6 +43,7 @@ import {
   incompleteMaterials,
   questionImageKey,
   sourceTexts,
+  explanationKey,
   stemKey,
   textState,
   translationsIn,
@@ -55,7 +56,8 @@ import { LIMITS, TRANSLATION_PAGE } from './limits'
 import { MaterialDialog, useKindLabel } from './MaterialsPanel'
 import { QUIZZES_QUERY } from './paths'
 
-const TEXT_LIMITS = { title: LIMITS.title, intro: LIMITS.intro, stem: LIMITS.stem, option: LIMITS.option }
+const TEXT_LIMITS = { title: LIMITS.title, intro: LIMITS.intro, stem: LIMITS.stem, option: LIMITS.option,
+  explanation: LIMITS.explanation }
 
 const STATE_VARIANT: Record<Exclude<TextState, 'none'>, 'default' | 'secondary' | 'outline'> = {
   done: 'secondary', missing: 'outline', stale: 'default',
@@ -143,6 +145,7 @@ function useSourceLabel() {
   const { t } = useTranslation(SPONSOR)
   return (source: SourceText) => source.question === null
     ? t(source.markdown ? 'translations.intro' : 'translations.title')
+    : source.explanation ? t('translations.explanation', { n: source.question })
     : source.option === null ? t('translations.question', { n: source.question })
       : t('translations.option', { n: source.question, m: source.option })
 }
@@ -419,6 +422,12 @@ function pageTexts(rows: TranslationRow[]): FormText[] {
         maxLength: LIMITS.option },
       saved: o.translation === null ? undefined : { text: o.translation, translatedBy: o.translatedBy },
       state: o.state })),
+    // Q119b: the explanation after the options, as the Taker reads it.
+    ...(row.explanation && row.explanation.trim() !== '' ? [{
+      source: { key: explanationKey(row.questionId), text: row.explanation, question: row.no, option: null,
+        markdown: true, maxLength: LIMITS.explanation, explanation: true },
+      saved: row.explanationText === null ? undefined : { text: row.explanationText, translatedBy: row.explanationBy },
+      state: row.explanationState }] : []),
   ])
 }
 

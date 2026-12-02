@@ -24,19 +24,21 @@ public final class QuizFileFormat {
     /**
      * The version the export writes and {@link #readCurrent} reads. Version 2 (Q73a) adds the base language
      * ({@code quiz.language}) and the other languages ({@code translations}), both optional; version 3 (Q100e) the
-     * sponsor's products the quiz shows ({@code products}), optional.
+     * sponsor's products the quiz shows ({@code products}), optional; version 4 (Q119b) each question's explanation
+     * ({@code questions[].explanation}, and its translations {@code q<n>.explanation}), optional.
      */
-    public static final int CURRENT = 3;
+    public static final int CURRENT = 4;
     /** The oldest version still read. */
     public static final int OLDEST = 1;
 
     /**
      * The upgrade from each version to the next, by the version it starts from. Version 1 to 2 changes nothing: a
      * file of version 1 is a quiz of its base language only, without saying which; nor 2 to 3: a file of version 2
-     * shows no products.
+     * shows no products; nor 3 to 4: a file of version 3 has no explanations. A version 3 reader refuses a version 4
+     * file rather than drop its explanations unsaid (D-Q119b-2).
      */
     static final Map<Integer, UnaryOperator<Map<String, Object>>> UPGRADES = Map.of(1, document -> document,
-        2, document -> document);
+        2, document -> document, 3, document -> document);
 
     /** Whether a file can be imported, and why not. */
     public enum Status { SUPPORTED, NOT_A_QUIZ_FILE, TOO_NEW, TOO_OLD, INVALID }
@@ -132,7 +134,8 @@ public final class QuizFileFormat {
             questions.add(new QuizFile.Question(text(question.get("stem"), at + ".stem"),
                 text(question.get("image"), at + ".image"), whole(question.get("points"), at + ".points"),
                 text(question.get("selection"), at + ".selection"), options,
-                text(question.get("difficulty"), at + ".difficulty")));
+                text(question.get("difficulty"), at + ".difficulty"),
+                text(question.get("explanation"), at + ".explanation")));
         }
         Map<String, QuizFile.FileEntry> files = new LinkedHashMap<>();
         Object listed = document.get("files");

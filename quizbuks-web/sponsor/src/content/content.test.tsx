@@ -472,7 +472,7 @@ describe('the quiz editor', () => {
     await userEvent.click(within(dialog).getByTestId('question-save'))
     await waitFor(() => expect(screen.queryByTestId('question-dialog')).toBeNull())
     expect(processCalls('QB_QUESTION_SAVE')).toEqual([{ quizId: 'q1', questionId: null, stem: 'Which is a bean?',
-      image: null, points: 1, baseRevision: 7, difficulty: '', options: [
+      image: null, points: 1, baseRevision: 7, difficulty: '', explanation: '', options: [
         { optionId: null, text: 'Rock', image: null, correct: false },
         { optionId: null, text: 'Cocoa', image: null, correct: false },
         { optionId: null, text: 'Coffee', image: null, correct: true },
@@ -506,6 +506,8 @@ describe('the quiz editor', () => {
     expect(screen.queryByTestId('ai-panel')).toBeNull()
     await userEvent.click(await screen.findByTestId('question-add'))
     const dialog = await screen.findByTestId('question-dialog')
+    // Q119b: a survey has no right answer to explain.
+    expect(within(dialog).queryByTestId('question-explanation')).toBeNull()
     expect(within(dialog).queryByTestId('question-points')).toBeNull()
     expect(within(dialog).queryByTestId('option-correct')).toBeNull()
     await userEvent.type(within(dialog).getByTestId('question-stem'), 'Which do you drink?')
@@ -1334,6 +1336,34 @@ describe('the question bank (F-S6b)', () => {
     // F-S7: nor difficulty: a survey is never drawn by it.
     expect(screen.queryByTestId('bank-difficulty')).toBeNull()
     expect(screen.queryByTestId('questions-difficulty-filter')).toBeNull()
+  })
+
+  it('writes a scored question\'s explanation, and marks the questions without one (Q119b)', async () => {
+    const bank = [
+      { questionId: 'e1', questionNo: 1, stem: 'Explained?', image: null, points: 1, selection: null, difficulty: null,
+        optionCount: 2, translated: 0, correctCount: 1, optionImages: false, explained: true },
+      { questionId: 'e2', questionNo: 2, stem: 'Not yet?', image: null, points: 1, selection: null, difficulty: null,
+        optionCount: 2, translated: 0, correctCount: 1, optionImages: false, explained: false },
+    ]
+    const { processCalls } = server({ bank, processes: { QB_QUESTION_SAVE: [edit(8, { itemId: 'k3' })] } })
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('tab-questions'))
+    const rows = await screen.findAllByTestId('question')
+    expect(within(rows[0]).queryByTestId('question-unexplained')).toBeNull()
+    expect(within(rows[1]).getByTestId('question-unexplained')).toHaveTextContent('No explanation')
+    await userEvent.click(screen.getByTestId('question-add'))
+    const dialog = await screen.findByTestId('question-dialog')
+    await userEvent.type(within(dialog).getByTestId('question-stem'), 'Which is a bean?')
+    const texts = within(dialog).getAllByTestId('option-text')
+    await userEvent.type(texts[0], 'Rock')
+    await userEvent.type(texts[1], 'Coffee')
+    await userEvent.click(within(dialog).getAllByTestId('option-correct')[1])
+    expect(within(dialog).getByTestId('question-explanation')).toHaveAttribute('maxlength', '2000')
+    await userEvent.type(within(dialog).getByTestId('question-explanation'), 'Coffee **is** a bean.')
+    await expectAccessible()
+    await userEvent.click(within(dialog).getByTestId('question-save'))
+    await waitFor(() => expect(processCalls('QB_QUESTION_SAVE')).toHaveLength(1))
+    expect(processCalls('QB_QUESTION_SAVE')[0]).toMatchObject({ explanation: 'Coffee **is** a bean.' })
   })
 
   it('sets the selected questions\' difficulty, shows it on the rows and filters the list by it (F-S7)', async () => {

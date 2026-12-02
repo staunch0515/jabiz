@@ -134,6 +134,35 @@ class QuizSnapshotsTest {
     }
 
     /**
+     * Q119b: a question's explanation is written only when it has one, so every snapshot written before keeps its text
+     * and hash; one is read back, translated by its key ({@code q<n>.explanation}) and kept by a subset.
+     */
+    @Test
+    void anExplanationIsWrittenOnlyWhenSetAndTranslated() {
+        QuizSnapshot plain = Drafts.complete();
+        assertThat(QuizSnapshots.toJson(plain)).doesNotContain("explanation");
+
+        QuizSnapshot.Question first = plain.questions().getFirst();
+        List<QuizSnapshot.Question> explained = new java.util.ArrayList<>(plain.questions());
+        explained.set(0, new QuizSnapshot.Question(first.no(), first.stem(), first.image(), first.points(),
+            first.options(), first.selection(), first.difficulty(), "Because **Paris** is."));
+        QuizSnapshot withIt = new QuizSnapshot(plain.title(), plain.intro(), plain.cover(), plain.timeLimitSec(),
+            plain.aiGenerated(), plain.materials(), explained, false,
+            Map.of("ja", new QuizSnapshot.Language(Map.of(QuizSnapshot.explanationKey(first.no()), "パリだから。"),
+                Map.of(), List.of())), false);
+        String text = QuizSnapshots.toJson(withIt);
+        assertThat(text.split("\"explanation\"", -1)).hasSize(2);
+        assertThat(QuizSnapshots.fromJson(text)).isEqualTo(withIt);
+        assertThat(QuizSnapshots.hash(withIt)).isNotEqualTo(QuizSnapshots.hash(plain));
+        assertThat(QuizSnapshots.in(withIt, "ja").questions().getFirst().explanation()).isEqualTo("パリだから。");
+        // A question without one has none in any language, and a language without its translation shows the base's.
+        assertThat(QuizSnapshots.in(withIt, "ja").questions().get(1).explanation()).isNull();
+        assertThat(QuizSnapshots.in(withIt, "en").questions().getFirst().explanation()).isEqualTo("Because **Paris** is.");
+        assertThat(withIt.subset(List.of(first.no())).questions().getFirst().explanation())
+            .isEqualTo("Because **Paris** is.");
+    }
+
+    /**
      * F-S7: the fixed order and a question's difficulty are written only when set, so a snapshot of neither has the text
      * and hash it had (the exact text above stands); one without the order is shuffled, as every older one (A2-14).
      */
