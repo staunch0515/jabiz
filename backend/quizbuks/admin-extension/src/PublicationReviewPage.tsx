@@ -440,8 +440,9 @@ function TranslationCheckSection({ publicationId, language, content, publication
     if (k === 'title') return t('publication.check.items.title')
     if (k === 'intro') return t('publication.check.items.intro')
     if (k.startsWith('publication.')) return t(`publication.textFields.${k.slice('publication.'.length)}`)
-    const m = /^q(\d+)\.(?:stem|o(\d+)\.text)$/.exec(k)
-    return !m ? k : m[2] ? t('publication.check.items.option', { n: m[1], m: m[2] })
+    const m = /^q(\d+)\.(?:stem|(explanation)|o(\d+)\.text)$/.exec(k)
+    return !m ? k : m[3] ? t('publication.check.items.option', { n: m[1], m: m[3] })
+      : m[2] ? t('publication.check.items.explanation', { n: m[1] })
       : t('publication.check.items.question', { n: m[1] })
   }
   const pair = (k: string): [string, string] => {
@@ -451,10 +452,10 @@ function TranslationCheckSection({ publicationId, language, content, publication
     }
     if (k === 'title') return [content.title ?? '', texts[k] ?? '']
     if (k === 'intro') return [content.intro ?? '', texts[k] ?? '']
-    const m = /^q(\d+)\.(?:stem|o(\d+)\.text)$/.exec(k)
+    const m = /^q(\d+)\.(?:stem|(explanation)|o(\d+)\.text)$/.exec(k)
     const question = m ? content.questions.find((q) => q.no === Number(m[1])) : undefined
-    const source = !question ? '' : m![2] ? question.options.find((o) => o.no === Number(m![2]))?.text ?? ''
-      : question.stem
+    const source = !question ? '' : m![3] ? question.options.find((o) => o.no === Number(m![3]))?.text ?? ''
+      : m![2] ? question.explanation : question.stem
     return [source ?? '', texts[k] ?? '']
   }
   const data = check.data

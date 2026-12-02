@@ -122,7 +122,7 @@ describe('writing a sponsor package', () => {
     } as unknown as VersionDetail
     const read = vi.fn(async (id: string) => new Blob([id], { type: 'image/png' }))
     const file = await exportVersion(version, undefined, read)
-    expect(file).toMatchObject({ format: 'quizbuks.quiz', formatVersion: 3,
+    expect(file).toMatchObject({ format: 'quizbuks.quiz', formatVersion: 4,
       quiz: { kind: 'QUIZ', title: 'Tea', cover: 'f1', language: 'en', timeLimitSec: 60 } })
     expect(file.materials[0]).toMatchObject({ kind: 'VIDEO_LINK', watchToAnswer: true, durationSec: 30 })
     expect(file.questions[0].options.map((o) => o.text)).toEqual(['Yes', 'No'])

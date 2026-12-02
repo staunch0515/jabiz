@@ -1,4 +1,4 @@
-import { cn } from '@jabiz/ui'
+import { cn, MarkdownView } from '@jabiz/ui'
 import { CircleCheck, CircleX } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -81,6 +81,13 @@ export function QuestionRow({ result, question, index, extra }: { result: Questi
               </>
             )}
           </dl>
+        )}
+        {/* Q119b: the Sponsor's explanation, Markdown rendered here (never raw HTML). */}
+        {result.explanation && (
+          <div className="bg-muted/60 mt-1 flex flex-col gap-1 rounded-lg px-3 py-2" data-testid="result-explanation">
+            <p className="text-muted-foreground text-xs font-semibold">{t('review.explanation')}</p>
+            <MarkdownView text={result.explanation} />
+          </div>
         )}
         {/* Q60b: what the app shows after the answer (the Taker app: the Sponsor's product for this question). */}
         {extra}

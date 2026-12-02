@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { assembleDraft } from './api'
 import { hashesOf, sourceHash, sourceTexts, statusOf, stemKey } from './languages'
 
-const LIMITS = { title: 100, intro: 5000, stem: 1000, option: 300 }
+const LIMITS = { title: 100, intro: 5000, stem: 1000, option: 300, explanation: 2000 }
 
 describe('a quiz\'s other languages (Q73a)', () => {
   it('hashes the NFC form of a base text as the server does', async () => {

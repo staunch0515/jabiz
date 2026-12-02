@@ -1,0 +1,91 @@
+import { cn } from '@jabiz/ui'
+import { CircleAlert, CircleCheck, Circle } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { SPONSOR } from '../messages'
+import './messages'
+
+/**
+ * The editor page's sections (Q119b, docs/quizbuks/plans/Q119-sponsor-pages.md section 2.2, S9): a list of them on
+ * the left, each marked complete (✓), needing the Sponsor (!) or neither; in the middle each a heading with that mark
+ * and a line of what it holds, the one open to change it (one at a time: opening one closes the other). The heading's button
+ * keeps the test id the tabs had (`tab-<key>`).
+ */
+export type SectionMark = 'done' | 'todo' | 'none'
+
+export interface EditorSection {
+  key: string
+  title: string
+  mark: SectionMark
+  /** One line of what it holds, shown while it is closed. */
+  summary?: ReactNode
+}
+
+function Mark({ mark, className }: { mark: SectionMark; className?: string }) {
+  const { t } = useTranslation(SPONSOR)
+  if (mark === 'done') {
+    return <CircleCheck role="img" aria-label={t('editorPage.done')} className={cn('text-success size-4 shrink-0', className)} />
+  }
+  if (mark === 'todo') {
+    return <CircleAlert role="img" aria-label={t('editorPage.todo')} className={cn('text-warning size-4 shrink-0', className)} />
+  }
+  return <Circle aria-hidden className={cn('text-muted-foreground/50 size-4 shrink-0', className)} />
+}
+
+/** The list of the sections on the left: each opens and scrolls to its section. */
+export function SectionOutline({ sections, open, onOpen }: { sections: readonly EditorSection[]; open: string | null
+  onOpen: (key: string) => void }) {
+  const { t } = useTranslation(SPONSOR)
+  return (
+    <nav aria-label={t('editorPage.outline')} data-testid="editor-outline" className="flex flex-col gap-0.5">
+      {sections.map((section) => (
+        <a key={section.key} href={`#section-${section.key}`} data-testid={`outline-${section.key}`}
+          aria-current={open === section.key ? 'step' : undefined}
+          className={cn('hover:bg-accent flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm outline-none',
+            'focus-visible:ring-ring focus-visible:ring-2', open === section.key && 'bg-secondary font-semibold')}
+          onClick={(event) => {
+            event.preventDefault()
+            onOpen(section.key)
+            requestAnimationFrame(() => document.getElementById(`section-${section.key}`)
+              ?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+          }}>
+          <Mark mark={section.mark} />
+          <span className="min-w-0 flex-1 truncate">{section.title}</span>
+        </a>
+      ))}
+    </nav>
+  )
+}
+
+/**
+ * One section: its heading is the button that opens or closes it (the accordion's pattern: the mark, the title, the
+ * line of what it holds while closed, and "Change" / "Done"), then its body.
+ */
+export function SectionCard({ section, open, onToggle, children }: { section: EditorSection; open: boolean
+  onToggle: () => void; children: ReactNode }) {
+  const { t } = useTranslation(SPONSOR)
+  const id = `section-${section.key}`
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} data-testid={`editor-section-${section.key}`}
+      data-open={open ? 'true' : 'false'} className="bg-card scroll-mt-24 rounded-2xl border">
+      <h2 id={`${id}-title`} className="text-base">
+        <button type="button" aria-expanded={open} aria-controls={`${id}-body`} data-testid={`tab-${section.key}`}
+          onClick={onToggle}
+          className={cn('hover:bg-accent/40 flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl px-5 py-4 text-left',
+            'focus-visible:ring-ring outline-none focus-visible:ring-2 focus-visible:ring-inset')}>
+          <Mark mark={section.mark} className="size-5" />
+          <span className="font-semibold">{section.title}</span>
+          {!open && section.summary && (
+            <span className="text-muted-foreground min-w-0 flex-[1_1_16rem] truncate text-sm font-normal">
+              {section.summary}
+            </span>
+          )}
+          <span aria-hidden className="ms-auto inline-flex h-8 items-center rounded-full border px-3 text-sm font-medium">
+            {open ? t('editorPage.close') : t('editorPage.edit')}
+          </span>
+        </button>
+      </h2>
+      {open && <div id={`${id}-body`} className="flex flex-col gap-6 border-t px-5 py-5">{children}</div>}
+    </section>
+  )
+}

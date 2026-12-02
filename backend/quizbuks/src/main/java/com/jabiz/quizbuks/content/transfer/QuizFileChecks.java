@@ -153,7 +153,8 @@ public final class QuizFileChecks {
         return List.copyOf(problems);
     }
 
-    private static final Pattern TEXT_KEY = Pattern.compile("q(\\d{1,4})(?:\\.o(\\d{1,2}))?\\.(stem|text|image)");
+    private static final Pattern TEXT_KEY =
+        Pattern.compile("q(\\d{1,4})(?:\\.o(\\d{1,2}))?\\.(stem|text|image|explanation)");
     private static final Pattern HASH = Pattern.compile("[0-9a-f]{16}");
 
     /**
@@ -239,7 +240,8 @@ public final class QuizFileChecks {
             return null;
         }
         if (m.group(2) == null) {
-            return "stem".equals(m.group(3)) ? question.stem() : null;
+            return "stem".equals(m.group(3)) ? question.stem()
+                : "explanation".equals(m.group(3)) ? question.explanation() : null;
         }
         int option = Integer.parseInt(m.group(2));
         return "text".equals(m.group(3)) && option >= 1 && option <= question.options().size()
@@ -250,7 +252,8 @@ public final class QuizFileChecks {
         return switch (key) {
             case "title" -> ContentLimits.TITLE_LENGTH;
             case "intro" -> ContentLimits.INTRO_LENGTH;
-            default -> key.endsWith(".stem") ? ContentLimits.STEM_LENGTH : ContentLimits.OPTION_LENGTH;
+            default -> key.endsWith(".stem") ? ContentLimits.STEM_LENGTH
+                : key.endsWith(".explanation") ? ContentLimits.EXPLANATION_LENGTH : ContentLimits.OPTION_LENGTH;
         };
     }
 
@@ -323,6 +326,7 @@ public final class QuizFileChecks {
 
     private static void question(List<Violation> problems, String at, QuizFile.Question question, boolean survey) {
         length(problems, at + ".stem", question.stem(), ContentLimits.STEM_LENGTH);
+        length(problems, at + ".explanation", question.explanation(), ContentLimits.EXPLANATION_LENGTH);
         Integer points = question.points();
         // A survey's question is worth 1 whatever the file says, as editing makes it (D-Q12-1).
         if (!survey && (points == null || points < ContentLimits.MIN_POINTS || points > ContentLimits.MAX_POINTS)) {

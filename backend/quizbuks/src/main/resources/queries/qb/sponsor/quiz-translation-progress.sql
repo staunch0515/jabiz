@@ -57,6 +57,11 @@ FROM (SELECT
           FROM {{QbQuestion}} q
           WHERE q.{{QbQuestion.quizId}} = l.quizId
           UNION ALL
+          -- Q119b: an explanation is a text to translate; none (blank) is nothing to translate.
+          SELECT 'question:' || CAST(q.{{QbQuestion.questionId}} AS text) || '.explanation', q.{{QbQuestion.explanation}}
+          FROM {{QbQuestion}} q
+          WHERE q.{{QbQuestion.quizId}} = l.quizId
+          UNION ALL
           SELECT 'option:' || CAST(o.{{QbOption.optionId}} AS text) || '.text', o.{{QbOption.text}}
           FROM {{QbOption}} o
           WHERE o.{{QbOption.quizId}} = l.quizId) e

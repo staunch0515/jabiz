@@ -109,7 +109,9 @@ test('a Sponsor translates a large bank a page at a time (F-S6c)', async ({ page
   await signIn(page, '/sponsor/', email)
   await expect(page).not.toHaveURL(/\/login/)
   await page.goto(`/sponsor/quizzes/${quizId}`)
-  await page.getByTestId('tab-languages').click()
+  // Q119b: Japanese chosen at the top of the page, then the questions' section in it.
+  await page.getByTestId('editor-language-ja').click()
+  await page.getByTestId('tab-questions').click()
   const questions = page.getByTestId('translation-questions')
   await expect(questions.getByTestId('translations-page')).toHaveText('Page 1 of 2')
   // Each question with its two options.

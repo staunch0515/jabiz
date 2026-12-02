@@ -47,7 +47,14 @@ class ContentLanguagesTest {
         assertThat(ContentLanguages.parseList("zh, en,zh")).containsExactly("zh", "en");
         assertThat(ContentLanguages.joinList(List.of())).isNull();
         assertThat(ContentLanguages.joinList(List.of("ja", "zh"))).isEqualTo("ja,zh");
+        // Q119b: a question's explanation goes with it.
         assertThat(ContentLanguages.keysOf(ID, List.of())).containsExactly(ContentLanguages.stem(ID),
-            ContentLanguages.questionImage(ID));
+            ContentLanguages.questionImage(ID), ContentLanguages.explanation(ID));
+        assertThat(ContentLanguages.parse(ContentLanguages.explanation(ID))).hasValueSatisfying(element -> {
+            assertThat(element.part()).isEqualTo(ContentLanguages.Part.EXPLANATION);
+            assertThat(element.text()).isTrue();
+            assertThat(element.maxLength()).isEqualTo(ContentLimits.EXPLANATION_LENGTH);
+        });
+        assertThat(ContentLanguages.parse("option:" + ID + ".explanation")).isEmpty();
     }
 }

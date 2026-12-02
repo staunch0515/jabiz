@@ -102,6 +102,8 @@ test('headquarters add topics, a sponsor uses them, and strict mode keeps only t
   await signIn(page, '/sponsor/', sponsor.email)
   await expect(page.getByTestId('dashboard-status')).toBeVisible()
   await page.goto(`/sponsor/quizzes/${quiz.quizId}`)
+  // Q119b: the topics are a section of the editor of their own.
+  await page.getByTestId('tab-topics').click()
   const quizTopics = page.getByTestId('quiz-topics')
   await expect(quizTopics).toBeVisible()
   await pickWord(page, 'quiz-topics-add', first.english)

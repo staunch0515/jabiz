@@ -11,6 +11,7 @@ export const LIMITS = {
   title: 100,
   intro: 5_000,
   stem: 1_000,
+  explanation: 2_000,
   option: 300,
   materialTitle: 100,
   materialDescription: 500,

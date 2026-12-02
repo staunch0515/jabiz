@@ -160,7 +160,7 @@ describe('the quiz file helpers', () => {
     const progress: number[][] = []
     const document = await exportDraft(DRAFT, (done, total) => progress.push([done, total]), read)
     expect(document.format).toBe(QUIZ_FILE_FORMAT)
-    expect(document.formatVersion).toBe(3)
+    expect(document.formatVersion).toBe(4)
     // No products asked for, none written.
     expect(document.products).toBeUndefined()
     expect(document.quiz).toEqual({ kind: 'QUIZ', title: 'Coffee basics', intro: 'About coffee.',
@@ -296,7 +296,7 @@ describe('the quiz list', () => {
     await waitFor(() => expect(click).toHaveBeenCalled())
     // The list's cover thumbnail makes an object URL too: the download is the JSON one.
     const document = JSON.parse(await created.find((blob) => blob.type === 'application/json')!.text())
-    expect(document).toMatchObject({ format: QUIZ_FILE_FORMAT, formatVersion: 3, quiz: { title: 'Coffee basics',
+    expect(document).toMatchObject({ format: QUIZ_FILE_FORMAT, formatVersion: 4, quiz: { title: 'Coffee basics',
       cover: 'f1' }, questions: [{ stem: 'First?', points: 2 }] })
     expect(document.products).toEqual({ quiz: [{ code: 'TEA-1' }], questions: [{ no: 1, product: { productId: 'pr2' } }] })
     expect(document.files.f1).toMatchObject({ type: 'image/png', size: 3, data: btoa('\x01\x02\x03') })

@@ -81,7 +81,7 @@ interface OptionDraft {
 
 const blankOption = (): OptionDraft => ({ key: newKey(), optionId: null, text: '', image: null, correct: false })
 
-const FIELDS = ['stem', 'image', 'points', 'options', 'selection'] as const
+const FIELDS = ['stem', 'image', 'points', 'options', 'selection', 'explanation'] as const
 
 /**
  * One question with all its options (M-24), saved at once with `QB_QUESTION_SAVE` (the options are the whole list in
@@ -110,6 +110,8 @@ function QuestionDialog({ question, number, survey, open, onOpenChange, onSaved,
   const [selection, setSelection] = useState<Selection>(question?.selection ?? 'SINGLE')
   // F-S7: a scored question's difficulty (a survey's questions are never drawn by it).
   const [difficulty, setDifficulty] = useState<Difficulty | null>(question?.difficulty ?? null)
+  // Q119b: why the right answer is right, for Takers once they finished (a scored question's; optional).
+  const [explanation, setExplanation] = useState(question?.explanation ?? '')
   const [options, setOptions] = useState<OptionDraft[]>(() => question
     ? question.options.map((o) => ({ key: o.optionId, optionId: o.optionId, text: o.text ?? '', image: o.image,
       correct: o.correct }))
@@ -140,7 +142,7 @@ function QuestionDialog({ question, number, survey, open, onOpenChange, onSaved,
         ...withAssets({ imageAssetId: copiedAssetId(optionCopies[o.key] ?? null, o.image) }) })),
       ...withAssets({ imageAssetId: imageCopy.idFor(image) }),
       baseRevision: editing.revision(),
-      ...(survey ? { selection } : { difficulty: difficulty ?? '' }),
+      ...(survey ? { selection } : { difficulty: difficulty ?? '', explanation: explanation.trim() }),
     }),
     onSuccess: async (output) => {
       onOpenChange(false)
@@ -297,6 +299,20 @@ function QuestionDialog({ question, number, survey, open, onOpenChange, onSaved,
               {t('questions.addOption')}
             </Button>
           </fieldset>
+          {!survey && (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={`${id}-explanation`}>{t('questions.explanation')}</Label>
+              <p id={`${id}-explanation-hint`} className="text-muted-foreground text-sm">{t('questions.explanationHint')}</p>
+              <Textarea id={`${id}-explanation`} value={explanation} rows={4} maxLength={LIMITS.explanation}
+                aria-invalid={problem('explanation') ? true : undefined}
+                aria-describedby={problem('explanation') ? `${id}-explanation-hint ${id}-explanation-error`
+                  : `${id}-explanation-hint`}
+                data-testid="question-explanation" onChange={(event) => setExplanation(event.target.value)} />
+              {problem('explanation') && (
+                <p id={`${id}-explanation-error`} className="text-destructive text-sm">{problem('explanation')}</p>
+              )}
+            </div>
+          )}
           <ProblemList problems={formProblem(save.error, FIELDS)} testId="question-error" />
           <DialogFooter>
             <Button type="button" variant="outline" disabled={save.isPending} onClick={() => onOpenChange(false)}>
@@ -806,6 +822,10 @@ export function QuestionsPanel({ survey = false, language, count: quizCount }: {
                               </span>
                               {!survey && correct === 0 && row.optionCount > 0 && (
                                 <Badge variant="destructive" data-testid="question-unmarked">{t('questions.unmarked')}</Badge>
+                              )}
+                              {/* Q119b: optional, but marked so that none is left out by mistake. */}
+                              {!survey && !row.explained && (
+                                <Badge variant="outline" data-testid="question-unexplained">{t('questions.unexplained')}</Badge>
                               )}
                               {(row.image || row.optionImages) && (
                                 <ImageIcon aria-label={t('questions.hasImage')} className="text-muted-foreground size-4" />

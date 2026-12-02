@@ -3,7 +3,8 @@ id: qb.sponsor.quiz-translations
 description: >-
   F-S6c: the questions of one of the sponsor's own quizzes in one of its other languages, a page at a time
   (docs/quizbuks/plans/impl/F-S6.md §3.1, §3.5a) - each with its number, its base text and image, the translation
-  of its text and its own image in the language, and its options (a JSON list) the same way; each text's state is
+  of its text and its own image in the language, its explanation's (Q119b) and its options (a JSON list) the same
+  way; each text's state is
   none, missing, stale or done, by the rule of content.QuizLanguages; searched by the base text (ignoring case), or
   only the questions with a text missing or out of date
 entities: [QbQuiz, QbQuestion, QbOption, QbContentTranslation]
@@ -26,6 +27,10 @@ results:
   stemState:   { kind: { type: text, maxLength: 8 } }
   stemBy:      { from: QbContentTranslation.translatedBy }
   ownImage:    { from: QbContentTranslation.image }
+  explanation:      { from: QbQuestion.explanation }
+  explanationText:  { from: QbContentTranslation.text }
+  explanationState: { kind: { type: text, maxLength: 8 } }
+  explanationBy:    { from: QbContentTranslation.translatedBy }
   options:     { kind: { type: text } }
   pending:     { kind: { type: numeric, precision: 4, scale: 0 } }
 list:
@@ -41,7 +46,8 @@ permissions: [qb.content.write]
 -- A text's state is QuizLanguages's: none when the base has no text (blank); missing when the language has no text
 -- for it; stale when the translation was made from another base text, that is when its sourceHash is not the hash
 -- of the present one (ContentLanguages.sourceHash: the first 16 hexadecimal characters of the SHA-256 of the NFC
--- form in UTF-8); else done. "pending" counts the question's texts (its own and its options') missing or stale.
+-- form in UTF-8); else done. "pending" counts the question's texts (its own, its explanation's and its options')
+-- missing or stale.
 -- The search takes the text literally (strpos), in the question's text or any of its options'.
 SELECT
     s.questionId AS questionId,
@@ -52,6 +58,10 @@ SELECT
     s.stemState  AS stemState,
     s.stemBy     AS stemBy,
     s.ownImage   AS ownImage,
+    s.explanation      AS explanation,
+    s.explanationText  AS explanationText,
+    s.explanationState AS explanationState,
+    s.explanationBy    AS explanationBy,
     s.options    AS options,
     CAST(s.pending AS numeric(4, 0)) AS pending
 FROM (SELECT
@@ -62,6 +72,15 @@ FROM (SELECT
           st.{{QbContentTranslation.text}}         AS stemText,
           st.{{QbContentTranslation.translatedBy}} AS stemBy,
           qi.{{QbContentTranslation.image}}        AS ownImage,
+          n.explanation,
+          et.{{QbContentTranslation.text}}         AS explanationText,
+          et.{{QbContentTranslation.translatedBy}} AS explanationBy,
+          CAST(CASE
+              WHEN coalesce(n.explanation ~ '[^[:space:]]', false) IS NOT TRUE THEN 'none'
+              WHEN coalesce(et.{{QbContentTranslation.text}} ~ '[^[:space:]]', false) IS NOT TRUE THEN 'missing'
+              WHEN et.{{QbContentTranslation.sourceHash}} IS DISTINCT FROM
+                   substr(encode(sha256(convert_to(normalize(n.explanation, NFC), 'UTF8')), 'hex'), 1, 16) THEN 'stale'
+              ELSE 'done' END AS varchar(8)) AS explanationState,
           CAST(CASE
               WHEN coalesce(n.stem ~ '[^[:space:]]', false) IS NOT TRUE THEN 'none'
               WHEN coalesce(st.{{QbContentTranslation.text}} ~ '[^[:space:]]', false) IS NOT TRUE THEN 'missing'
@@ -75,12 +94,18 @@ FROM (SELECT
               WHEN coalesce(st.{{QbContentTranslation.text}} ~ '[^[:space:]]', false) IS NOT TRUE THEN 1
               WHEN st.{{QbContentTranslation.sourceHash}} IS DISTINCT FROM
                    substr(encode(sha256(convert_to(normalize(n.stem, NFC), 'UTF8')), 'hex'), 1, 16) THEN 1
+              ELSE 0 END + CASE
+              WHEN coalesce(n.explanation ~ '[^[:space:]]', false) IS NOT TRUE THEN 0
+              WHEN coalesce(et.{{QbContentTranslation.text}} ~ '[^[:space:]]', false) IS NOT TRUE THEN 1
+              WHEN et.{{QbContentTranslation.sourceHash}} IS DISTINCT FROM
+                   substr(encode(sha256(convert_to(normalize(n.explanation, NFC), 'UTF8')), 'hex'), 1, 16) THEN 1
               ELSE 0 END AS pending
       FROM (SELECT
                 q.{{QbQuestion.questionId}} AS questionId,
                 q.{{QbQuestion.quizId}}     AS quizId,
                 q.{{QbQuestion.stem}}       AS stem,
                 q.{{QbQuestion.image}}      AS image,
+                q.{{QbQuestion.explanation}} AS explanation,
                 CAST(row_number() OVER (ORDER BY q.{{QbQuestion.seq}}, CAST(q.{{QbQuestion.questionId}} AS text))
                      AS numeric(4, 0))      AS questionNo
             FROM {{QbQuestion}} q
@@ -90,6 +115,10 @@ FROM (SELECT
              ON st.{{QbContentTranslation.quizId}} = n.quizId
             AND st.{{QbContentTranslation.language}} = :language
             AND st.{{QbContentTranslation.elementKey}} = 'question:' || CAST(n.questionId AS text) || '.stem'
+      LEFT JOIN {{QbContentTranslation}} et
+             ON et.{{QbContentTranslation.quizId}} = n.quizId
+            AND et.{{QbContentTranslation.language}} = :language
+            AND et.{{QbContentTranslation.elementKey}} = 'question:' || CAST(n.questionId AS text) || '.explanation'
       LEFT JOIN {{QbContentTranslation}} qi
              ON qi.{{QbContentTranslation.quizId}} = n.quizId
             AND qi.{{QbContentTranslation.language}} = :language
