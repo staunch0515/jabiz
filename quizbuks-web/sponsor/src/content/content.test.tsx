@@ -254,7 +254,22 @@ describe('the quiz list', () => {
     render(<App />)
     const row = await screen.findByTestId('quiz-row')
     expect(within(row).getByRole('link', { name: 'Coffee basics' })).toHaveAttribute('href', '/quizzes/q1')
-    expect(row).toHaveTextContent('Draft')
+    // Q119a: one row, the version in words, its size, where it is used and how many answered.
+    expect(within(row).getByTestId('quiz-state')).toHaveTextContent('No version saved yet')
+    expect(within(row).getByTestId('quiz-used')).toHaveTextContent('Never published')
+    expect(within(row).getByTestId('quiz-answered')).toHaveTextContent('Nobody answered yet')
+    expect(within(row).getByTestId('quiz-export')).toBeInTheDocument()
+    // The chips ask the server: the drafts changed since their version, then those never published.
+    await userEvent.click(screen.getByTestId('quiz-filter-changed'))
+    await waitFor(() => expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.quizzes'
+      && JSON.stringify(p.body.filters) === JSON.stringify([{ field: 'changedSinceVersion', op: 'eq', value: true }])))
+      .toBe(true))
+    expect(screen.getByTestId('quiz-filter-changed')).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(screen.getByTestId('quiz-filter-unpublished'))
+    await waitFor(() => expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.quizzes'
+      && JSON.stringify(p.body.filters) === JSON.stringify([{ field: 'published', op: 'eq', value: false }])))
+      .toBe(true))
+    await userEvent.click(screen.getByTestId('quiz-filter-all'))
     await userEvent.type(screen.getByTestId('quiz-search'), 'cof')
     await waitFor(() => expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.quizzes'
       && (p.body.params as Record<string, unknown>)?.q === 'cof')).toBe(true))

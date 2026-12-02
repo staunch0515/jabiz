@@ -139,13 +139,13 @@ test('a Sponsor publishes a quiz version through review and runs the publication
   await page.getByRole('alertdialog').getByRole('button', { name: 'Resume' }).click()
   await expect(page.getByTestId('publication-view')).toHaveAttribute('data-status', 'LIVE')
 
-  // The list: live, nobody has taken it yet, nothing paid of the budget.
+  // The list (Q119a: under "Running"): nobody has answered yet, every prize left.
   await page.getByRole('link', { name: 'Publications' }).first().click()
-  const live = page.getByTestId('publication-row').filter({ hasText: name })
+  const live = page.getByTestId('publication-group-live').getByTestId('publication-row').filter({ hasText: name })
   await expect(live).toHaveAttribute('data-status', 'LIVE')
   await expect(live).toContainText(quiz.title)
-  await expect(live).toContainText('0 of 10')
-  await expect(live).toContainText('0 Kudos of 1,000 Kudos')
+  await expect(live.getByTestId('publication-answered')).toContainText('0 answered')
+  await expect(live.getByTestId('publication-left')).toContainText('10 of 10 prizes left')
 
   // A copy is a new draft with the same policy; deleting it (asked first) leaves the original.
   await live.getByTestId('publication-link').click()

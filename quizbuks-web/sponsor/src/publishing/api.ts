@@ -190,6 +190,8 @@ export interface PublicationRow {
   regions: string[]
   starts: number
   completions: number
+  /** Q119a: the completions that passed (the rows show answered and passed). */
+  passes: number
   winners: number
   maxWinners: number | null
   spent: string
@@ -511,6 +513,8 @@ async function readTierRows(publicationId: string): Promise<Row[]> {
 export interface PublicationSearch {
   q?: string
   status?: PublicationStatus | null
+  /** Q119a: only these states (a group of the list: running, scheduled and in review, …); with `status`, both apply. */
+  statuses?: readonly PublicationStatus[]
   /** Only the running publications whose exposures bought are running low (the home's to-do item). */
   exposureLow?: boolean
   sorts?: Sort[]
@@ -519,9 +523,10 @@ export interface PublicationSearch {
 }
 
 /** The sponsor's publications, one page, counted. */
-export async function searchPublications({ q, status, exposureLow, sorts, offset, limit }: PublicationSearch) {
+export async function searchPublications({ q, status, statuses, exposureLow, sorts, offset, limit }: PublicationSearch) {
   const text = q?.trim()
   const filters: Filter[] = status ? [{ field: 'status', op: 'eq', value: status }] : []
+  if (statuses) filters.push({ field: 'status', op: 'in', values: [...statuses] })
   const page = await runQuery<Row>(PUBLISHING_TEMPLATE.publications, {
     params: { ...(text ? { q: text } : {}), ...(exposureLow ? { exposureLow: true } : {}) },
     filters,
@@ -544,6 +549,7 @@ export async function searchPublications({ q, status, exposureLow, sorts, offset
       regions: regionsOf(row.regions),
       starts: num(row.starts),
       completions: num(row.completions),
+      passes: num(row.passes),
       winners: num(row.winners),
       maxWinners: numOrNull(row.maxWinners),
       spent: String(row.spent ?? '0'),

@@ -61,6 +61,9 @@ export interface QuizRow {
   editedAt: string
   publicationCount: number
   published: boolean
+  /** Q119a: its publications running now, and the completions of all its publications. */
+  livePublications: number
+  answered: number
 }
 
 /** The quiz's own row (`QbQuiz`, the sponsor's dataset). */
@@ -593,16 +596,24 @@ async function readQuizRow(quizId: string): Promise<Row | null> {
 
 export interface QuizSearch {
   q?: string
+  /** Q119a: only those whose draft changed since their version (true), or only those never published (false). */
+  changed?: boolean
+  published?: boolean
   sorts?: Sort[]
   offset: number
   limit: number
 }
 
 /** The sponsor's quizzes (not removed), one page, counted. */
-export async function searchQuizzes({ q, sorts, offset, limit }: QuizSearch) {
+export async function searchQuizzes({ q, changed, published, sorts, offset, limit }: QuizSearch) {
   const text = q?.trim()
+  const filters = [
+    ...(changed === undefined ? [] : [{ field: 'changedSinceVersion', op: 'eq', value: changed }]),
+    ...(published === undefined ? [] : [{ field: 'published', op: 'eq', value: published }]),
+  ]
   const page = await runQuery<Row>(CONTENT_TEMPLATE.quizzes, {
     params: text ? { q: text } : {},
+    ...(filters.length > 0 ? { filters } : {}),
     sorts,
     offset,
     limit,
@@ -626,6 +637,8 @@ export async function searchQuizzes({ q, sorts, offset, limit }: QuizSearch) {
       editedAt: String(row.editedAt ?? ''),
       publicationCount: num(row.publicationCount),
       published: bool(row.published),
+      livePublications: num(row.livePublications),
+      answered: num(row.answered),
     })),
   }
 }
