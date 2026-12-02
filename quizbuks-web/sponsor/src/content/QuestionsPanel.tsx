@@ -98,7 +98,7 @@ function QuestionDialog({ question, number, survey, open, onOpenChange, onSaved,
   onOpenChange: (open: boolean) => void
   /** The saved question's id (a new one's from the output), to show it open. */
   onSaved?: (questionId: string | null) => void
-  /** The quiz's language: an image saved to the asset library is in it (F-C1). */
+  /** The quiz's language: an image saved to Media & texts is in it (F-C1). */
   language?: ContentLanguage
 }) {
   const { t } = useTranslation(SPONSOR)
@@ -117,7 +117,7 @@ function QuestionDialog({ question, number, survey, open, onOpenChange, onSaved,
   const [local, setLocal] = useState<string | null>(null)
   const optionsRef = useRef<HTMLOListElement>(null)
   // F-C1: the question's image and each option's (by the option's key, which stays while the dialog is open, a new
-  // option's too) chosen from the asset library name their asset with the save while unchanged. The dialog closes on
+  // option's too) chosen from Media & texts name their asset with the save while unchanged. The dialog closes on
   // saving, so the copies are recorded once.
   const imageCopy = useAssetCopy<string | null>()
   const [optionCopies, setOptionCopies] = useState<Record<string, AssetCopy<string | null>>>({})
@@ -508,7 +508,7 @@ function QuestionDetail({ row }: { row: QuestionRow }) {
  */
 export function QuestionsPanel({ survey = false, language, count: quizCount }: {
   survey?: boolean
-  /** The quiz's language (an image saved to the asset library is in it, F-C1). */
+  /** The quiz's language (an image saved to Media & texts is in it, F-C1). */
   language?: ContentLanguage
   /** The quiz's questions as its row counts them, until the summary is read. */
   count: number }) {

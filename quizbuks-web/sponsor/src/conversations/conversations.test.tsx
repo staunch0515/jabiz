@@ -99,14 +99,14 @@ describe('the Takers\' conversations (Q82)', () => {
 
   it('list those waiting for a reply first, with the menu\'s badge', async () => {
     server()
-    window.history.replaceState(null, '', '/messages/conversations')
+    window.history.replaceState(null, '', '/scholars/conversations')
     render(<App />)
     const rows = await screen.findAllByTestId('conversation-row')
     expect(rows.map((row) => row.getAttribute('data-id'))).toEqual([ID, 'c2'])
     expect(rows[0]).toHaveTextContent('Mei')
     expect(within(rows[0]).getByTestId('conversation-waiting')).toHaveTextContent('New')
     // The area's entry in the menu counts them (F-F3).
-    await waitFor(() => expect(screen.getByTestId('menu-messages')).toHaveTextContent('1'))
+    await waitFor(() => expect(screen.getByTestId('menu-scholars')).toHaveTextContent('1'))
     await expectAccessible()
   })
 

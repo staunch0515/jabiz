@@ -335,7 +335,7 @@ export function PublicationWizard({ detail, initialStep, onStale, stale, header 
     ? allowed[0] : form.rewardMethod
   const showMethods = methodChoices.length > 1 || !methodChoices.includes(rewardMethod)
 
-  // F-C1: the parts chosen from the asset library (or saved to it) name their asset with the next save while unchanged.
+  // F-C1: the parts chosen from Media & texts (or saved to it) name their asset with the next save while unchanged.
   const coverCopy = useAssetCopy<string | null>()
   const redeemCopy = useAssetCopy<string>()
   const digitalCopy = useAssetCopy<string>()

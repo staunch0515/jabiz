@@ -82,13 +82,14 @@ describe('the Sponsor\'s certificates (F-S5b)', () => {
     expect(certificateVerifyLink(KEY, 'https://quiz.example')).toBe(`https://quiz.example/taker/verify/${KEY}`)
   })
 
-  it('is a tab of the hub, lists the certificates and issues the PDF on the first download', async () => {
+  it('is a view of the challenges under the name, lists the certificates and issues the PDF on the first download', async () => {
     const { calls } = server()
-    window.history.replaceState(null, '', '/profile/certificates')
+    window.history.replaceState(null, '', '/company/certificates')
     render(<App />)
     const page = await screen.findByTestId('sponsor-certificates')
-    expect(screen.getByTestId('page-tab-certificates')).toHaveAttribute('href', '/profile/certificates')
-    expect(screen.getByTestId('page-tab-certificates')).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('page-view-certificates')).toHaveAttribute('href', '/company/certificates')
+    expect(screen.getByTestId('page-view-certificates')).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('page-tab-challenges')).toHaveAttribute('aria-current', 'page')
     const item = await within(page).findByTestId('certificate-item')
     expect(within(item).getByTestId('certificate-name')).toHaveTextContent('Fair dealing')
     expect(within(item).getByTestId('certificate-issuer')).toHaveTextContent('Beans Platform')
@@ -103,7 +104,7 @@ describe('the Sponsor\'s certificates (F-S5b)', () => {
 
   it('turns the sharing of a certificate off and back on', async () => {
     const { calls } = server()
-    window.history.replaceState(null, '', '/profile/certificates')
+    window.history.replaceState(null, '', '/company/certificates')
     render(<App />)
     await userEvent.click(await screen.findByTestId('certificate-share'))
     await waitFor(() => expect(calls('QB_SPONSOR_CERTIFICATE_SHARE_SET')).toEqual([{ certificateId: 'c1', shared: false }]))
@@ -115,7 +116,7 @@ describe('the Sponsor\'s certificates (F-S5b)', () => {
 
   it('marks a revoked certificate and says when there is none', async () => {
     server([{ ...NODE, revokedAt: '2026-11-01T00:00:00Z' }])
-    window.history.replaceState(null, '', '/profile/certificates')
+    window.history.replaceState(null, '', '/company/certificates')
     render(<App />)
     expect(await screen.findByTestId('certificate-revoked')).toHaveTextContent('Revoked')
     expect(screen.queryByTestId('certificate-share')).toBeNull()

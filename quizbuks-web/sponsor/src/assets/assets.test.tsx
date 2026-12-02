@@ -104,7 +104,8 @@ export function assetServer(options: { assets?: Record<string, unknown>[]; uses?
 }
 
 function openLibrary(path = '') {
-  window.history.replaceState(null, '', `/assets${path}`)
+  // Q119a: the library is "Media & texts" under the quizzes; the products a tab of the quizzes.
+  window.history.replaceState(null, '', path === '/products' ? '/quizzes/products' : `/quizzes/library${path}`)
   render(<App />)
 }
 
@@ -133,22 +134,23 @@ describe('the asset library (F-C1)', () => {
     for (const lng of LANGUAGES) expect(JSON.stringify(assetsMessages[lng])).not.toMatch(/后台|back office|管理画面/)
   })
 
-  it('is an area of the menu and lists the assets in tabs, searched and filtered by tag', async () => {
+  it('is a tab of the quizzes and lists the assets in views, searched and filtered by tag', async () => {
     assetServer({ assets: [LOGO, INTRO, REDEEM, PRIZE] })
     openLibrary()
-    expect(await screen.findByRole('link', { name: 'Asset library' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByTestId('page-tab-all')).toHaveAttribute('aria-current', 'page')
+    expect(await screen.findByRole('link', { name: 'Quizzes' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('page-tab-library')).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('page-view-all')).toHaveAttribute('aria-current', 'page')
     await waitFor(() => expect(screen.getAllByTestId('asset-row')).toHaveLength(4))
     expect(screen.getByTestId('assets-count')).toHaveTextContent('4 assets')
     // The texts tab.
-    await userEvent.click(screen.getByTestId('page-tab-text'))
+    await userEvent.click(screen.getByTestId('page-view-text'))
     await waitFor(() => expect(shownNames()).toEqual(['Welcome text', 'Coffee at the counter']))
-    expect(window.location.pathname).toBe('/assets/text')
+    expect(window.location.pathname).toBe('/quizzes/library/text')
     // The prizes tab.
-    await userEvent.click(screen.getByTestId('page-tab-prize'))
+    await userEvent.click(screen.getByTestId('page-view-prize'))
     await waitFor(() => expect(shownNames()).toEqual(['Gift card']))
     // All again: a tag found by the search, then the tag filter.
-    await userEvent.click(screen.getByTestId('page-tab-all'))
+    await userEvent.click(screen.getByTestId('page-view-all'))
     await userEvent.type(screen.getByTestId('assets-search'), 'LOGO')
     await waitFor(() => expect(shownNames()).toEqual(['Shop logo']))
     await userEvent.clear(screen.getByTestId('assets-search'))
@@ -164,7 +166,7 @@ describe('the asset library (F-C1)', () => {
     assetServer({ assets: [] })
     openLibrary('/prizes')
     expect(await screen.findByTestId('assets-empty')).toBeInTheDocument()
-    expect(screen.getByTestId('page-tab-prize')).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('page-view-prize')).toHaveAttribute('aria-current', 'page')
     await expectAccessible()
   })
 
@@ -263,7 +265,7 @@ describe('the asset library (F-C1)', () => {
     await expectAccessible()
     await userEvent.click(within(dialog).getByTestId('asset-collect-run'))
     expect(await within(dialog).findByTestId('asset-collect-done'))
-      .toHaveTextContent('1 added to the library; 1 skipped as already there.')
+      .toHaveTextContent('1 added to Media & texts; 1 skipped as already there.')
     expect(calls('QB_ASSET_COLLECT')).toEqual([{ items: [
       { kind: 'IMAGE', name: 'Coffee quiz', description: null, language: 'en', tags: [], image: 'f9' },
       // Without a name of its own, the candidate is named by its place.
@@ -428,7 +430,7 @@ describe('the usage on the asset library (F-C2)', () => {
     expect(banner).toHaveTextContent('Your files use 600.0 MB, above the free 500.0 MB. Uploads keep working')
     await expectAccessible()
     await userEvent.click(within(banner).getByTestId('usage-show-unused'))
-    await waitFor(() => expect(window.location.pathname).toBe('/assets'))
+    await waitFor(() => expect(window.location.pathname).toBe('/quizzes/library'))
     await waitFor(() => expect(shownNames()).toEqual(['Shop tour', 'Poster']))
     expect(screen.getByTestId('assets-unused')).toHaveAttribute('data-state', 'checked')
   })

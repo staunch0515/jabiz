@@ -40,7 +40,7 @@ export function HeadingForm({ quiz }: { quiz: Quiz }) {
   const survey = quiz.kind === 'SURVEY'
   const [local, setLocal] = useState<string | null>(null)
   const [done, setDone] = useState(false)
-  // F-C1: the cover and the introduction chosen from the asset library (or saved to it) name their asset with the
+  // F-C1: the cover and the introduction chosen from Media & texts (or saved to it) name their asset with the
   // next save while unchanged.
   const coverCopy = useAssetCopy<string | null>()
   const introCopy = useAssetCopy<string>()

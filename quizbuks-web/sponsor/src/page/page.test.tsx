@@ -25,9 +25,8 @@ const SPONSOR_ROW = { contactName: 'Sara', company: 'Acme Bakery', intro: 'Since
   reviewStatus: 'APPROVED', approvedAt: '2026-10-14T00:00:00Z', revision: 2 }
 
 /** The sponsor hub (Q79): the basic profile and the shop page are two of its sections; the old addresses lead there. */
-const HUB_PATH = '/profile'
-const BASICS_PATH = '/profile/basics'
-const PAGE_PATH = '/profile/page'
+const BASICS_PATH = '/company/basics'
+const PAGE_PATH = '/company/page'
 const OLD_PAGE_PATH = '/page'
 
 /** The server as the page editor sees it, for an approved sponsor. Records what the page sent. */
@@ -104,20 +103,23 @@ describe("the Sponsor's page editor (Q60a), a section of the Sponsor profile (Q6
     }
   })
 
-  it('is a section of the Sponsor hub, reached from the one menu entry; the old address leads to it (Q79)', async () => {
+  it('is a tab under the Sponsor\'s name, with the basics and statistics as its views; the old address leads to it (Q79, Q119a)', async () => {
     server(DRAFT)
-    // The old address of "My page" leads to the hub's shop page.
+    // The old address of "My page" leads to the shop page under the name.
     window.history.replaceState(null, '', OLD_PAGE_PATH)
     render(<App />)
     await waitFor(() => expect(window.location.pathname).toBe(PAGE_PATH))
     const nav = screen.getByRole('navigation', { name: 'Areas' })
-    expect(within(nav).getByRole('link', { name: 'Sponsor hub' })).toHaveAttribute('href', HUB_PATH)
     expect(within(nav).queryByRole('link', { name: 'My page' })).toBeNull()
+    expect(within(nav).queryByRole('link', { name: 'Public page' })).toBeNull()
+    expect(screen.getByTestId('avatar-menu-open')).toHaveClass('bg-secondary')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Shop page')
-    // F-F3: the hub's sections are the area's tabs; the page has its two parts, editing and statistics.
-    const sections = screen.getByRole('navigation', { name: 'Sponsor hub' })
+    // Q119a: the name's pages are the tabs; the public page's views are the page, the basics and the statistics.
+    const sections = screen.getByRole('navigation', { name: 'Your Sponsor pages' })
     expect(within(sections).getByTestId('page-tab-page')).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByTestId('page-part-stats')).toHaveAttribute('href', '/profile/page/stats')
+    const views = screen.getByTestId('page-views')
+    expect(within(views).getByTestId('page-view-page')).toHaveAttribute('aria-current', 'page')
+    expect(within(views).getByTestId('page-view-stats')).toHaveAttribute('href', '/company/page/stats')
     expect(await screen.findByRole('heading', { level: 2, name: 'Shop page' })).toBeInTheDocument()
     // The page's logo and "About us" are the basic profile's: the shop page has no fields of its own for them.
     expect(screen.getByTestId('sponsor-page-from-profile')).toHaveTextContent('from the basic profile')
@@ -130,7 +132,7 @@ describe("the Sponsor's page editor (Q60a), a section of the Sponsor profile (Q6
     expect(screen.getByTestId('profile-page-preview-headline')).toHaveTextContent('Fresh bread')
     await expectAccessible()
     // The basics: the introduction takes up to 5,000 characters (the page's "About us").
-    await userEvent.click(within(sections).getByTestId('page-tab-basics'))
+    await userEvent.click(within(views).getByTestId('page-view-basics'))
     expect(window.location.pathname).toBe(BASICS_PATH)
     expect(await screen.findByTestId('onboarding-intro')).toHaveAttribute('maxlength', '5000')
     expect(screen.getByText('Up to 5,000 characters. Markdown is allowed (no HTML).')).toBeInTheDocument()

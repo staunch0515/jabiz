@@ -297,7 +297,7 @@ function Announcements() {
 }
 
 /**
- * The area "Customers & messages" (F-F3): the takers' conversations (Q82) on one tab; on the other, the sponsor's
+ * Two tabs of the Takers' area (F-F3, Q119a): the takers' conversations (Q82) on one; on the other, the sponsor's
  * notices to the takers of their publications (M-60, M-61; Q7c), with their state and statistics, written in an
  * editor that shows how they look in the app, and QuizBuks's announcements to sponsors.
  */

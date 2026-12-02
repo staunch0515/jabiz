@@ -106,7 +106,7 @@ test.describe.serial('the first launch\'s loop', () => {
     // Sora's page shows the whole map.
     await signIn(page, '/sponsor/', sora.email)
     await expect(page.getByTestId('dashboard-status')).toBeVisible()
-    await openArea(page, 'publications', 'map')
+    await openArea(page, 'skills')
     const map = page.getByTestId('tree-map').getByTestId('knowledge-map')
     await expect(map).toBeVisible()
     await expect(map.locator('[data-testid="knowledge-map-node"]')).toHaveCount(2)
@@ -341,7 +341,7 @@ test.describe.serial('the first launch\'s loop', () => {
         // Sora makes Kai her staff member (his ID is the one "Me" shows him).
         await signIn(page, '/sponsor/', sora.email)
         await expect(page.getByTestId('dashboard-status')).toBeVisible()
-        await openArea(page, 'hub', 'staff')
+        await openArea(page, 'company', 'staff')
         await page.getByTestId('staff-id').fill(kai.userId)
         await page.getByTestId('staff-find').click()
         await expect(page.getByTestId('staff-candidate')).toContainText('Kai')
@@ -378,7 +378,7 @@ test.describe.serial('the first launch\'s loop', () => {
         }, { message: 'the prize is handed over', timeout: 30_000 }).toBe('REDEEMED')
         const code = ((await run(request, rin.token, 'QB_ATTEMPT_RESULT', { attemptId: advanced!.attemptId }))
           .redeem as { code: string }).code
-        await page.goto('/sponsor/prizes/redeem')
+        await page.goto('/sponsor/scholars/prizes')
         const row = page.getByTestId('redemption-row').filter({ hasText: code })
         await expect(row).toHaveAttribute('data-status', 'REDEEMED')
         await expect(row.getByTestId('redemption-staff')).toContainText('Kai')
@@ -507,7 +507,7 @@ test.describe.serial('the first launch\'s loop', () => {
         // Chika answers it on the challenges tab, from the keyboard, and passes.
         await signIn(page, '/sponsor/', chika.email)
         await expect(page.getByTestId('dashboard-status')).toBeVisible()
-        await page.goto('/sponsor/profile/challenges')
+        await page.goto('/sponsor/company/challenges')
         const map = page.locator(`[data-testid="challenge-map"][data-tree="${copy.treeId}"]`)
         await expect(map).toBeVisible()
         await map.locator(`[data-testid="knowledge-map-node"][data-node-id="${template.node}"]`).click()
@@ -543,7 +543,7 @@ test.describe.serial('the first launch\'s loop', () => {
         await signOut(page)
         await signIn(page, '/sponsor/', kei.email)
         await expect(page.getByTestId('dashboard-status')).toBeVisible()
-        await page.goto(`/sponsor/profile/challenges/results/${started.attemptId}`)
+        await page.goto(`/sponsor/company/challenges/results/${started.attemptId}`)
         await expect(page.getByTestId('challenge-result')).toHaveAttribute('data-passed', 'false')
         await expect(page.getByTestId('challenge-next')).toBeVisible()
       } finally {

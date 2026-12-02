@@ -169,7 +169,7 @@ describe('the wallet', () => {
     window.localStorage.clear()
     // F-F3: the Kudos wallet is a tab of the money area.
     expect(screen.getByRole('link', { name: 'Money' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByTestId('page-tab-wallet')).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('page-view-wallet')).toHaveAttribute('aria-current', 'page')
   })
 
   it('says the range of a top-up and what a new Sponsor may still top up (Q10b)', async () => {
@@ -314,7 +314,7 @@ describe('the cash account (Q87a)', () => {
     expect(within(rows[2]).getByTestId('topup-row-cash')).toHaveTextContent('Cash account')
     // F-F3: the cash account is the money area's platform fee account.
     expect(screen.queryByTestId('wallet-cash')).toBeNull()
-    await userEvent.click(screen.getByTestId('page-tab-account'))
+    await userEvent.click(screen.getByTestId('page-view-account'))
     const cash = await screen.findByTestId('wallet-cash')
     expect(within(cash).getByTestId('wallet-cash-balance')).toHaveTextContent('3,000 Kudos')
     expect(screen.queryByTestId('cash-sell')).toBeNull()

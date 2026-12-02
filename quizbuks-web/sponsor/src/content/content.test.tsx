@@ -1070,7 +1070,7 @@ describe('the asset library in the quiz editor (F-C1)', () => {
       await userEvent.click(images[0])
       await userEvent.click(await within(dialog).findByTestId('question-image-remove'))
       // Option 2's image with the keyboard: its own button (named by the option), the arrows, Enter.
-      const pick = within(dialog).getByRole('button', { name: 'Choose from the library: Image of option 2' })
+      const pick = within(dialog).getByRole('button', { name: 'Choose from Media & texts: Image of option 2' })
       pick.focus()
       await userEvent.keyboard('{Enter}')
       const picker = await screen.findByTestId('asset-picker')
@@ -1106,7 +1106,7 @@ describe('the asset library in the quiz editor (F-C1)', () => {
     await userEvent.click(within(dialog).getAllByTestId('option-image-library-pick')[0])
     await userEvent.click((await screen.findAllByTestId('asset-picker-item'))[0])
     await waitFor(() => expect(screen.queryByTestId('asset-picker')).toBeNull())
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save to the library: Image of option 1' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save to Media & texts: Image of option 1' }))
     const store = await screen.findByTestId('asset-store-dialog')
     await expectAccessible()
     await userEvent.click(within(store).getByTestId('asset-store-save'))

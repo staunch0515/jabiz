@@ -1,5 +1,5 @@
 import { runProcess, runQuery } from '@jabiz/client'
-import { CONVERSATIONS_PATH, MESSAGES_PATH } from '../shell/paths'
+import { CONVERSATIONS_PATH } from '../shell/paths'
 import { CONVERSATION_PROCESS, CONVERSATION_TEMPLATE } from './ids'
 
 /*
@@ -9,18 +9,18 @@ import { CONVERSATION_PROCESS, CONVERSATION_TEMPLATE } from './ids'
  */
 
 export const CONVERSATIONS_QUERY = ['qb', 'sponsor-conversations'] as const
-/** The conversations' tab of the area "Customers & messages" (F-F3). */
+/** The conversations' tab of the area "Takers" (F-F3, Q119a). */
 export { CONVERSATIONS_PATH }
 
 export type ConversationStatus = 'OPEN' | 'CLOSED'
 export type Side = 'TAKER' | 'SPONSOR'
 
 export const conversationPath = (conversationId: string) =>
-  `${MESSAGES_PATH}/conversations/${encodeURIComponent(conversationId)}`
+  `${CONVERSATIONS_PATH}/${encodeURIComponent(conversationId)}`
 
-/** The conversation of a path such as `/messages/conversations/<id>`, or null for any other path. */
+/** The conversation of a path such as `/scholars/conversations/<id>`, or null for any other path. */
 export function conversationOf(path: string): string | null {
-  const match = /^\/messages\/conversations\/([^/]+)$/.exec(path)
+  const match = /^\/scholars\/conversations\/([^/]+)$/.exec(path)
   if (!match) return null
   try {
     return decodeURIComponent(match[1])

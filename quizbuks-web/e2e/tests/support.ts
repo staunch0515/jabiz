@@ -458,17 +458,28 @@ export async function fillSignIn(page: Page, email: string) {
 }
 
 /**
- * Opens an area of the Sponsor app from its menu (F-F3: the home and eight areas, `sponsor/src/shell/areas.ts`), and
- * then one of its tabs (`page-tab-<tab>`). On a phone the menu is behind the bottom menu's "More".
+ * Opens an area of the Sponsor app (F-F3; Q119a: the six areas of the top row, `company` the pages under the Sponsor's
+ * name, `sponsor/src/shell/areas.ts`), then one of its tabs (`page-tab-<tab>`) and one of the tab's views
+ * (`page-view-<view>`). On a phone the areas are in the drawer at the top left.
  */
-export async function openArea(page: Page, area: string, tab?: string) {
-  const entry = page.getByTestId(`menu-${area}`).getByRole('link').first()
-  const more = page.getByTestId('bottom-bar-more')
-  // Signed in just now, the frame may not be drawn yet: wait for the menu (or, on a phone, "More").
-  await expect(entry.or(more).first()).toBeVisible()
-  if (!(await entry.isVisible())) await more.click()
-  await page.getByTestId(`menu-${area}`).getByRole('link').first().click()
-  if (tab) await page.getByTestId(`page-tab-${tab}`).click()
+export async function openArea(page: Page, area: string, tab?: string, view?: string) {
+  const avatar = page.getByTestId('avatar-menu-open')
+  // Signed in just now, the frame may not be drawn yet: wait for the name's menu, there at every width.
+  await expect(avatar).toBeVisible()
+  if (area === 'company') {
+    await avatar.click()
+    await page.getByTestId(`name-menu-${tab ?? 'profile'}`).click()
+  } else {
+    const entry = page.getByTestId(`menu-${area}`).getByRole('link')
+    if (await entry.isVisible()) {
+      await entry.click()
+    } else {
+      await page.getByTestId('shell-drawer-open').click()
+      await page.getByTestId('shell-drawer').getByTestId(`drawer-${area}`).getByRole('link').click()
+    }
+    if (tab) await page.getByTestId(`page-tab-${tab}`).click()
+  }
+  if (view) await page.getByTestId(`page-view-${view}`).click()
 }
 
 /** The five areas of the taker app (F-F4). */

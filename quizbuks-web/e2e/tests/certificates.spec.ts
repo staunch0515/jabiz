@@ -157,7 +157,7 @@ test('a Sponsor lights an operator\'s copy on the challenges tab: the certificat
     // The certificates tab of the Sponsor hub.
     await signIn(page, '/sponsor/', sponsor.email)
     await expect(page.getByTestId('dashboard-status')).toBeVisible()
-    await page.goto('/sponsor/profile')
+    await page.goto('/sponsor/company')
     await page.getByTestId('page-tab-certificates').focus()
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(/\/profile\/certificates$/)

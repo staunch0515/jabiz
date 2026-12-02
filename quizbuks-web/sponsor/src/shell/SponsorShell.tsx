@@ -1,94 +1,244 @@
-import { AppShell, BottomBar, GlobalCreate, PageContent, ShellNav, type CreateItem, type ShellMenuItem } from '@jabiz/ui'
+import {
+  BottomBar,
+  Button,
+  cn,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  EnvironmentBadge,
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  useIsMobile,
+} from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
-import { FileQuestion, FileUp, Library, Megaphone, Send } from 'lucide-react'
-import { useRef, type ReactNode } from 'react'
+import { CircleHelp, FileQuestion, FileUp, Library, Megaphone, Menu, Plus, Send, type LucideIcon } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { QUIZZES_PATH } from '../content/paths'
 import { SPONSOR } from '../messages'
-import { ACCOUNT_PATH } from '../pages/AccountPage'
 import { ImportSettingsButton } from '../publishing/PublicationTransfer'
 import { NEW_PUBLICATION, publicationPath } from '../publishing/paths'
 import { Wordmark } from '../qb/Illustrations'
-import { AREAS, areaShown, bottomBarAreas, placeOf, rootOf, type AreaKey, type ShellState } from './areas'
-import { AvatarMenu } from './AvatarMenu'
+import { navigate } from '../qb/router'
+import { bottomBarAreas, COMPANY_AREA, placeOf, rootOf, shownTabs, tabRoot, TOP_AREAS, type AreaKey,
+  type ShellState } from './areas'
+import { SponsorMenu } from './SponsorMenu'
 import { ShellContext } from './context'
 import { DEFAULT_BOTTOM_BAR, LAYOUT_QUERY, readLayout } from './layout'
 import { spaLink } from './links'
-import { useStickyTop } from './stickyTop'
-import { ASSETS_PATH, NEW_PARAM, NOTICES_PATH } from './paths'
+import { STICKY_TOP_SLOT, useStickyTop } from './stickyTop'
+import { ASSETS_PATH, HOME_PATH, NEW_PARAM, NOTICES_PATH } from './paths'
 import './messages'
 
+interface CreateEntry {
+  key: string
+  icon: LucideIcon
+  /** Where it leads; none for importing settings, which opens the file box in the same click. */
+  path?: string
+}
+
+/** The width of the frame's row and of the page (Q119a: the prototype's 1360 px). */
+const FRAME_WIDTH = 'mx-auto w-full max-w-[1360px] px-4 md:px-7'
+
 /**
- * The frame of a signed-in Sponsor (F-F3; Q108 sections 2 and 3, the platform's 17zj): the menu of the home and the
- * eight areas (a strip of icons when collapsed, kept on this device by the platform), "+ New" at its top, the avatar
- * menu at the top right, and on a phone the bottom menu of the areas the parameter `qb.sponsor.bottom-bar` names, with
- * "More" opening the whole menu. The focus moves to the page's title when the route changes.
+ * The frame of a signed-in Sponsor (F-F3; Q119a, docs/quizbuks/plans/Q119-sponsor-pages.md section 2.1), drawn by the
+ * app from the platform's blocks (no `AppShell` sidebar, as the Takers' `AppFrame`): one row at the top with the
+ * brand, the six areas, "+ New", the help and the menu under the Sponsor's name. On a phone the areas are in a drawer
+ * at the top left and the parameter `qb.sponsor.bottom-bar` names the bottom menu's. The focus moves to the page's
+ * title when the route changes.
  */
-export function SponsorShell({ path, state, badges, displayName, helpPath, onSignOut, tools, children }: {
+export function SponsorShell({ path, state, badges, sponsorName, displayName, helpPath, onSignOut, tools, children }: {
   path: string
   state: ShellState
-  /** Counts after the areas' names (the conversations waiting, Q82). */
+  /** Counts after the areas' names (the Takers' area: claims to confirm and conversations waiting). */
   badges: Partial<Record<AreaKey, number>>
+  /** The Sponsor's name, on the menu at the top right (the account's name until it is known). */
+  sponsorName: string | null | undefined
   displayName: string | null | undefined
   helpPath: string
   onSignOut: () => void
-  /** What the header shows before the avatar menu (the AI help of F-C10c, over any page). */
+  /** What the header shows before the help (the AI help of F-C10c, over any page). */
   tools?: ReactNode
   children: ReactNode
 }) {
   const { t } = useTranslation(SPONSOR)
+  const mobile = useIsMobile()
   const importSettings = useRef<{ open: () => void }>(null)
+  const content = useRef<HTMLDivElement>(null)
+  const shownRoute = useRef(path)
   useStickyTop()
+  useEffect(() => {
+    if (path === shownRoute.current) return
+    shownRoute.current = path
+    content.current?.querySelector<HTMLElement>('[data-slot="page-title"]')?.focus()
+  }, [path])
   const layout = useQuery({ queryKey: LAYOUT_QUERY, queryFn: readLayout, staleTime: Infinity, retry: false })
   const current = placeOf(path)?.area.key
-  const shown = AREAS.filter((area) => areaShown(area, state))
-  // The menu's entries are the areas: an entry is current for any page of its area.
-  const isActive = (entry: string) => placeOf(entry)?.area.key === current
-  const items: ShellMenuItem[] = shown.map((area) => ({
-    key: area.key, label: t(`shell.areas.${area.key}`), path: rootOf(area, state), icon: area.icon,
-    badge: badges[area.key],
-  }))
-  const nav = (
-    <ShellNav label={t('shell.menu')} items={items} isActive={isActive}
-      renderLink={(item, props) => spaLink(item.path, { children: props.children }, props.onClick)} />
-  )
+  // A bottom-menu entry is current for any page of its area.
+  const isActive = (entry: string) => current !== undefined && placeOf(entry)?.area.key === current
   const bottom = bottomBarAreas(layout.data?.bottomBar ?? DEFAULT_BOTTOM_BAR)
-    .map((key) => shown.find((area) => area.key === key))
-    .filter((area) => area !== undefined)
-  const create: CreateItem[] = [
-    { key: 'quiz', label: t('shell.create.quiz'), icon: FileQuestion, path: `${QUIZZES_PATH}?${NEW_PARAM}=1` },
-    { key: 'publication', label: t('shell.create.publication'), icon: Megaphone,
-      path: publicationPath(NEW_PUBLICATION) },
-    { key: 'notice', label: t('shell.create.notice'), icon: Send, path: `${NOTICES_PATH}?${NEW_PARAM}=1` },
-    { key: 'import-settings', label: t('shell.create.importSettings'), icon: FileUp,
-      onSelect: () => importSettings.current?.open() },
-    { key: 'asset', label: t('shell.create.asset'), icon: Library, path: `${ASSETS_PATH}?${NEW_PARAM}=1` },
+    .map((key) => TOP_AREAS.find((area) => area.key === key)!)
+  const name = sponsorName || displayName
+
+  const create: CreateEntry[] = [
+    { key: 'quiz', icon: FileQuestion, path: `${QUIZZES_PATH}?${NEW_PARAM}=1` },
+    { key: 'publication', icon: Megaphone, path: publicationPath(NEW_PUBLICATION) },
+    { key: 'notice', icon: Send, path: `${NOTICES_PATH}?${NEW_PARAM}=1` },
+    { key: 'import-settings', icon: FileUp },
+    { key: 'asset', icon: Library, path: `${ASSETS_PATH}?${NEW_PARAM}=1` },
   ]
+  const createMenu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button className="rounded-full" size={mobile ? 'icon' : 'default'} data-testid="global-create"
+          aria-label={mobile ? t('shell.create.label') : undefined}>
+          <Plus aria-hidden />
+          {!mobile && t('shell.create.label')}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-56">
+        {create.map((item) => (
+          <DropdownMenuItem key={item.key} data-testid={`global-create-${item.key}`}
+            onSelect={() => (item.path ? navigate(item.path) : importSettings.current?.open())}>
+            <item.icon aria-hidden />
+            {t(`shell.create.${item.key === 'import-settings' ? 'importSettings' : item.key}`)}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+
   return (
     <ShellContext.Provider value={state}>
-      <AppShell
-        brand={<Wordmark name={t('brand')} compact className="px-2 py-1" />}
-        collapsible="icon"
-        routeKey={path}
-        create={<GlobalCreate label={t('shell.create.label')} items={create}
-          renderLink={(item, props) => spaLink(item.path, { ...props })} />}
-        navigation={nav}
-        bottomBar={bottom.length > 0 ? (
-          <BottomBar label={t('shell.bottomMenu')} isActive={isActive} more={nav}
+      <div className={cn('bg-background text-foreground flex min-h-svh flex-col',
+        mobile && '[--bottom-bar-offset:var(--bottom-bar-height)]')}>
+        <EnvironmentBadge />
+        <header data-slot={STICKY_TOP_SLOT} className="bg-card sticky top-0 z-30 border-b">
+          <div className={cn(FRAME_WIDTH, 'flex min-h-16 items-center gap-x-6 gap-y-2 py-2')}>
+            {mobile && <Drawer path={path} state={state} badges={badges} />}
+            {spaLink(HOME_PATH, {
+              children: <Wordmark name={t('brand')} compact />,
+              className: 'shrink-0 rounded-md',
+              'data-testid': 'shell-brand',
+            })}
+            {!mobile && (
+              <nav aria-label={t('shell.menu')} className="flex min-w-0 flex-1 flex-wrap gap-0.5">
+                {TOP_AREAS.map((area) => (
+                  <AreaLink key={area.key} label={t(`shell.areas.${area.key}`)} path={rootOf(area, state)}
+                    testId={`menu-${area.key}`} current={current === area.key} badge={badges[area.key]} />
+                ))}
+              </nav>
+            )}
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              {createMenu}
+              {tools}
+              <Button asChild variant="outline" size="icon" className="rounded-full">
+                {spaLink(helpPath, {
+                  children: <CircleHelp aria-hidden />,
+                  'aria-label': t('shell.help'),
+                  'data-testid': 'shell-help',
+                })}
+              </Button>
+              <SponsorMenu name={name} userName={displayName} state={state} compact={mobile}
+                current={current === 'company'} onSignOut={onSignOut} />
+            </div>
+          </div>
+        </header>
+        <main ref={content} data-slot="sponsor-content"
+          className={cn(FRAME_WIDTH, 'flex-1 pt-6 pb-10 md:pt-7',
+            mobile && 'pb-[calc(var(--bottom-bar-height)+env(safe-area-inset-bottom)+1.5rem)]')}>
+          {children}
+          <ImportSettingsButton opener={importSettings} />
+        </main>
+        {mobile && bottom.length > 0 && (
+          <BottomBar label={t('shell.bottomMenu')} isActive={isActive}
             items={bottom.map((area) => ({ key: area.key, label: t(`shell.bottom.${area.key}`), icon: area.icon,
               path: rootOf(area, state), badge: badges[area.key] }))}
             renderLink={(item, props) => spaLink(item.path, { ...props })} />
-        ) : undefined}
-        header={
-          <div className="ml-auto flex items-center gap-2">
-            {tools}
-            <AvatarMenu name={displayName} accountPath={ACCOUNT_PATH} helpPath={helpPath} onSignOut={onSignOut} />
-          </div>
-        }
-      >
-        <PageContent>{children}</PageContent>
-        <ImportSettingsButton opener={importSettings} />
-      </AppShell>
+        )}
+      </div>
     </ShellContext.Provider>
+  )
+}
+
+/** An area of the top row: its name and count; the current one is marked and `aria-current="page"`. */
+function AreaLink({ label, path, testId, current, badge, onFollow }: {
+  label: string
+  path: string
+  testId: string
+  current: boolean
+  badge?: number
+  onFollow?: () => void
+}) {
+  return (
+    <span data-testid={testId} className="contents">
+      {spaLink(path, {
+        children: (
+          <>
+            {label}
+            {badge !== undefined && badge > 0 && (
+              <span className="bg-destructive text-destructive-foreground min-w-5 rounded-full px-1.5 text-center text-xs leading-5 font-semibold">
+                {badge > 99 ? '99+' : badge}
+              </span>
+            )}
+          </>
+        ),
+        'aria-current': current ? 'page' : undefined,
+        className: cn('flex h-10 items-center gap-1.5 rounded-lg px-3.5 text-[0.9375rem] whitespace-nowrap',
+          'hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
+          current ? 'bg-secondary text-secondary-foreground font-semibold' : 'text-foreground'),
+      }, onFollow)}
+    </span>
+  )
+}
+
+/**
+ * The phone's drawer at the top left: every area with its tabs, then the pages under the Sponsor's name (the name's
+ * menu stays at the top right as well). Following a link closes it.
+ */
+function Drawer({ path, state, badges }: { path: string; state: ShellState; badges: Partial<Record<AreaKey, number>> }) {
+  const { t } = useTranslation(SPONSOR)
+  const [open, setOpen] = useState(false)
+  const current = placeOf(path)
+  const close = () => setOpen(false)
+  const groups = [...TOP_AREAS, COMPANY_AREA]
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button variant="ghost" size="icon" className="-ml-2" aria-label={t('shell.drawer')} data-testid="shell-drawer-open">
+          <Menu aria-hidden />
+        </Button>
+      </SheetTrigger>
+      <SheetContent side="left" className="w-80 max-w-[85vw] overflow-y-auto" data-testid="shell-drawer">
+        <SheetHeader>
+          <SheetTitle>{t('shell.drawerTitle')}</SheetTitle>
+        </SheetHeader>
+        <nav aria-label={t('shell.menu')} className="flex flex-col gap-4 px-4 pb-6">
+          {groups.map((area) => {
+            const tabs = shownTabs(area, state)
+            if (tabs.length === 0) return null
+            return (
+              <div key={area.key} className="flex flex-col gap-0.5">
+                {area.place === 'top'
+                  ? <AreaLink label={t(`shell.areas.${area.key}`)} path={rootOf(area, state)} testId={`drawer-${area.key}`}
+                    current={current?.area.key === area.key && tabs.length === 1} badge={badges[area.key]} onFollow={close} />
+                  : <span className="text-muted-foreground px-3.5 pt-2 text-xs font-semibold">{t(`shell.areas.${area.key}`)}</span>}
+                {(tabs.length > 1 || area.place === 'name') && tabs.map((tab) => (
+                  <span key={tab.key} className="ps-3">
+                    <AreaLink label={t(`shell.tabs.${area.key}.${tab.key}`)} path={tabRoot(tab, state)}
+                      testId={`drawer-${area.key}-${tab.key}`}
+                      current={current?.area.key === area.key && current.tab.key === tab.key} onFollow={close} />
+                  </span>
+                ))}
+              </div>
+            )
+          })}
+        </nav>
+      </SheetContent>
+    </Sheet>
   )
 }

@@ -1,8 +1,10 @@
+import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
 import { SPONSOR } from '../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
+import { quizIdOf } from '../content/paths'
 import { publicationIdOf } from '../publishing/paths'
-import { AREA_KEYS, AREAS, bottomBarAreas, placeOf, rootOf, shownTabs } from './areas'
+import { areaOf, AREA_KEYS, AREAS, bottomBarAreas, COMPANY_AREA, placeOf, rootOf, shownTabs, shownViews, TOP_AREAS } from './areas'
 import defaults from './bottom-bar.default.json'
 import { legacyTarget, LEGACY_RULES } from './legacy'
 import { shellMessages } from './messages'
@@ -11,72 +13,116 @@ import { pageOf } from './routes'
 const ALL = { kudos: true, benefits: true }
 const NONE = { kudos: false, benefits: false }
 
-describe('the areas (F-F3)', () => {
-  it('are the home and eight areas, each with an icon, its tabs unique and every tab a page', () => {
-    expect(AREA_KEYS).toEqual(['home', 'quizzes', 'publications', 'prizes', 'messages', 'benefits', 'money', 'assets',
-      'hub'])
+describe('the areas (F-F3, Q119a)', () => {
+  it('are six areas in the top row and the pages under the name, each with an icon, its tabs and views unique and every one a page', () => {
+    expect(AREA_KEYS).toEqual(['home', 'quizzes', 'publications', 'skills', 'scholars', 'money', 'company'])
+    expect(TOP_AREAS.map((area) => area.key)).toEqual(['home', 'quizzes', 'publications', 'skills', 'scholars', 'money'])
+    expect(COMPANY_AREA.place).toBe('name')
     for (const area of AREAS) {
       expect(area.icon, area.key).toBeDefined()
       expect(new Set(area.tabs.map((tab) => tab.key)).size, area.key).toBe(area.tabs.length)
       for (const tab of area.tabs) {
-        expect(pageOf(tab.path, '', ALL), tab.path).not.toBeNull()
-        expect(placeOf(tab.path), tab.path).toEqual({ area, tab })
+        if (tab.views) {
+          expect(tab.path, tab.key).toBe(tab.views[0].path)
+          expect(new Set(tab.views.map((v) => v.key)).size, tab.key).toBe(tab.views.length)
+          for (const v of tab.views) {
+            expect(pageOf(v.path, '', ALL), v.path).not.toBeNull()
+            expect(placeOf(v.path), v.path).toEqual({ area, tab, view: v })
+          }
+        } else {
+          expect(pageOf(tab.path, '', ALL), tab.path).not.toBeNull()
+          expect(placeOf(tab.path), tab.path).toEqual({ area, tab })
+        }
       }
     }
   })
 
-  it('name every area and tab in every language', () => {
+  it('name every area, tab and view in every language', () => {
     const english = keyPaths(shellMessages.en)
     for (const lng of LANGUAGES) {
       expect(keyPaths(shellMessages[lng]), lng).toEqual(english)
       expect(keyPaths(bundle(SPONSOR, lng)), lng).toEqual(expect.arrayContaining(english))
       expect(emptyTexts(SPONSOR, lng), lng).toEqual([])
-      // Never the retired names of the Sponsor's pages (F-F5b).
-      expect(JSON.stringify(shellMessages[lng])).not.toMatch(/后台|管理画面|コンソール|console|back office/i)
+      // Never the retired names of the Sponsor's pages (F-F5b), nor "customer" (the Takers are Takers).
+      expect(JSON.stringify(shellMessages[lng])).not.toMatch(/后台|管理画面|コンソール|console|back office|顾客|客户|お客様|customer/i)
     }
+    const en = shellMessages.en.shell
     for (const area of AREAS) {
-      expect(shellMessages.en.shell.areas[area.key], area.key).toBeTruthy()
-      expect(shellMessages.en.shell.bottom[area.key], area.key).toBeTruthy()
-      const tabs = shellMessages.en.shell.tabs[area.key] as Record<string, string>
-      for (const tab of area.tabs) expect(tabs[tab.key], `${area.key}.${tab.key}`).toBeTruthy()
+      expect(en.areas[area.key], area.key).toBeTruthy()
+      if (area.place === 'top') expect(en.bottom[area.key as keyof typeof en.bottom], area.key).toBeTruthy()
+      const tabs = en.tabs[area.key] as Record<string, string>
+      for (const tab of area.tabs) {
+        expect(tabs[tab.key], `${area.key}.${tab.key}`).toBeTruthy()
+        if (area.key === 'company') expect((en.avatar.hints as Record<string, string>)[tab.key], tab.key).toBeTruthy()
+        const views = ((en.views as Record<string, Record<string, Record<string, string>>>)[area.key] ?? {})[tab.key]
+        for (const v of tab.views ?? []) expect(views?.[v.key], `${area.key}.${tab.key}.${v.key}`).toBeTruthy()
+      }
     }
   })
 
-  it('place a page under the longest tab it is under; nothing outside the areas', () => {
-    expect(placeOf('/benefits/offers')?.tab.key).toBe('offers')
-    expect(placeOf('/benefits/purchases/p1')?.tab.key).toBe('purchases')
+  it('place a page under the longest address it is under; nothing outside the areas', () => {
+    expect(placeOf('/benefits/offers')?.view?.key).toBe('offers')
+    expect(placeOf('/benefits/purchases/p1')?.view?.key).toBe('purchases')
     expect(placeOf('/publications/abc')?.tab.key).toBe('publications')
-    expect(placeOf('/publications/map')?.tab.key).toBe('map')
-    expect(placeOf('/money/wallet/topups/t1')?.tab.key).toBe('wallet')
-    expect(placeOf('/profile/page/stats')?.tab.key).toBe('page')
+    expect(placeOf('/skills')?.area.key).toBe('skills')
+    expect(placeOf('/money/wallet/topups/t1')?.view?.key).toBe('wallet')
+    expect(placeOf('/company/page/stats')?.view?.key).toBe('stats')
+    expect(placeOf('/company/staff')?.tab.key).toBe('staff')
+    expect(placeOf('/company')?.view?.key).toBe('overview')
+    expect(placeOf('/quizzes/library/media')?.view?.key).toBe('media')
+    expect(placeOf('/quizzes/products')?.tab.key).toBe('products')
+    expect(placeOf('/quizzes/q1')?.tab.key).toBe('quizzes')
+    expect(placeOf('/scholars/conversations/c1')?.tab.key).toBe('conversations')
+    expect(placeOf('/scholars/prizes/cash')?.view?.key).toBe('cash')
     expect(placeOf('/account')).toBeNull()
     expect(placeOf('/help')).toBeNull()
   })
 
   it('hide the Kudos wallet without Kudos and the benefits without a benefit role', () => {
-    const money = AREAS.find((area) => area.key === 'money')!
-    expect(shownTabs(money, ALL).map((tab) => tab.key)).toEqual(['transactions', 'wallet', 'account', 'ai', 'bills'])
-    expect(shownTabs(money, NONE).map((tab) => tab.key)).toEqual(['transactions', 'account', 'ai', 'bills'])
-    expect(rootOf(money, NONE)).toBe('/money/transactions')
-    expect(AREAS.find((area) => area.key === 'benefits')!.when!(NONE)).toBe(false)
+    const money = areaOf('money')!
+    const accounts = money.tabs.find((tab) => tab.key === 'accounts')!
+    expect(shownViews(accounts, ALL).map((v) => v.key)).toEqual(['wallet', 'account', 'ai'])
+    expect(shownViews(accounts, NONE).map((v) => v.key)).toEqual(['account', 'ai'])
+    expect(rootOf(money, ALL)).toBe('/money/wallet')
+    expect(rootOf(money, NONE)).toBe('/money/account')
+    expect(shownTabs(COMPANY_AREA, NONE).map((tab) => tab.key)).toEqual(['page', 'profile', 'staff', 'challenges',
+      'mail-server'])
+    expect(shownTabs(COMPANY_AREA, ALL).map((tab) => tab.key)).toContain('benefits')
   })
 
-  it('never take a tab of the publications for a publication\'s key', () => {
+  it('lead a hidden view to its tab\'s first view, and keep a hidden tab\'s addresses', () => {
+    const wallet = pageOf('/money/wallet', '', NONE) as ReactElement<{ to: string }>
+    expect(wallet.props.to).toBe('/money/account')
+    const topUp = pageOf('/money/wallet/topups/t1', '', NONE) as ReactElement<{ to: string }>
+    expect(topUp.props.to).toBe('/money/account')
+    expect((pageOf('/benefits', '', NONE) as ReactElement).type).not.toBe((wallet as ReactElement).type)
+    expect((pageOf('/scholars', '', ALL) as ReactElement<{ to: string }>).props.to).toBe('/scholars/prizes')
+  })
+
+  it('never take a tab of the publications or the quizzes for a key', () => {
     expect(publicationIdOf('/publications/map')).toBeNull()
     expect(publicationIdOf('/publications/new')).toBe('new')
     expect(publicationIdOf('/publications/0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b')).toBe(
       '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b')
+    expect(quizIdOf('/quizzes/library')).toBeNull()
+    expect(quizIdOf('/quizzes/products')).toBeNull()
+    expect(quizIdOf('/quizzes/q1')).toBe('q1')
   })
 })
 
-describe('the bottom menu (F-F3)', () => {
-  it('starts from the parameter\'s declared value, the home, publications, redeeming and messages', () => {
-    expect(bottomBarAreas(defaults.bottomBar)).toEqual(['home', 'publications', 'prizes', 'messages'])
+describe('the bottom menu (F-F3, Q119a)', () => {
+  it('starts from the parameter\'s declared value, the home, publications, Takers and money', () => {
+    expect(bottomBarAreas(defaults.bottomBar)).toEqual(['home', 'publications', 'scholars', 'money'])
   })
 
-  it('leaves out unknown keys and repeats, in the parameter\'s order', () => {
-    expect(bottomBarAreas(' money, home,nothing,money ,assets')).toEqual(['money', 'home', 'assets'])
+  it('leaves out unknown keys, the name\'s pages and repeats, in the parameter\'s order', () => {
+    expect(bottomBarAreas(' money, home,nothing,money ,company,skills')).toEqual(['money', 'home', 'skills'])
     expect(bottomBarAreas('')).toEqual([])
+  })
+
+  it('reads the keys before Q119a as today\'s, so a stored value needs no change', () => {
+    expect(bottomBarAreas('home,publications,prizes,messages')).toEqual(['home', 'publications', 'scholars'])
+    expect(bottomBarAreas('assets,hub,benefits')).toEqual(['quizzes'])
   })
 })
 
@@ -91,17 +137,14 @@ describe('the old addresses (F-F3)', () => {
       const url = new URL(rule.expect, 'https://quizbuks.test')
       expect(legacyTarget(url.pathname, url.search), rule.expect).toBeNull()
       expect(pageOf(url.pathname, url.search, ALL), rule.expect).not.toBeNull()
-      // Only the library's ?tab= forms share an address with a page of today.
-      if (rule.tab === undefined || rule.from !== '/assets') {
-        expect(pageOf(rule.from.replace(/\/$/, ''), '', ALL), rule.from).toBeNull()
-      }
+      expect(pageOf(rule.from.replace(/\/$/, ''), '', ALL), rule.from).toBeNull()
     }
   })
 
   it('leave the addresses of today alone', () => {
-    for (const path of ['/home', '/quizzes', '/publications', '/assets', '/profile', '/money/wallet', '/account']) {
+    for (const path of ['/home', '/quizzes', '/quizzes/library', '/quizzes/products', '/publications', '/skills',
+      '/scholars/prizes', '/scholars/notices', '/company', '/company/page', '/benefits', '/money/wallet', '/account']) {
       expect(legacyTarget(path, ''), path).toBeNull()
     }
-    expect(legacyTarget('/assets', '?tab=unknown')).toBeNull()
   })
 })

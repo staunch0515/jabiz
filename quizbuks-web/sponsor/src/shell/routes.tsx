@@ -41,7 +41,7 @@ import { VerificationPage } from '../verification/VerificationPage'
 import { VERIFICATION_CONFIRM_PATH } from '../verification/api'
 import { OverviewPage } from '../profile/OverviewPage'
 import { profileSectionOf } from '../profile/paths'
-import { ProfileLayout, PublicPageParts } from '../profile/ProfileLayout'
+import { ProfileLayout } from '../profile/ProfileLayout'
 import { CashRewardsPage } from '../publishing/CashRewardsPage'
 import { DigitalPrizesPage } from '../publishing/DigitalPrizesPage'
 import { MailServerPage } from '../publishing/MailServerPage'
@@ -59,7 +59,7 @@ import { bankTopUpIdOf, topUpIdOf } from '../wallet/api'
 import { TopUpPage } from '../wallet/TopUpPage'
 import { AiCreditPage } from '../aicredit/AiCreditPage'
 import { BillsPage, FeeAccountPage, WalletPage } from '../wallet/WalletPage'
-import { areaShown, placeOf, rootOf, shownTabs, AREAS, type ShellState } from './areas'
+import { placeOf, rootOf, shownViews, tabRoot, AREAS, type ShellState } from './areas'
 import {
   AI_CREDIT_PATH,
   BILLS_PATH,
@@ -77,13 +77,13 @@ import {
   WALLET_PATH,
 } from './paths'
 
-/** The areas' own addresses that are no tab (`/prizes`, `/money`): they open the area's first tab that shows. */
-const ROOTS: Readonly<Record<string, string>> = { '/prizes': 'prizes', '/money': 'money' }
+/** The areas' own addresses that are no page (`/scholars`, `/money`): they open the area's first tab that shows. */
+const ROOTS: Readonly<Record<string, string>> = { '/scholars': 'scholars', '/money': 'money' }
 
 /**
  * The page of a signed-in Sponsor's path (F-F3: the one route table; a new page adds one line here and, when it is a
- * tab, one in `areas.ts`). Old addresses are led on before this (`legacyTarget`). An area's tab that does not show
- * (the Kudos wallet without Kudos) and the pages under it lead to the area's first tab that does; an area that does not
+ * tab or a view, one in `areas.ts`). Old addresses are led on before this (`legacyTarget`). A view that does not show
+ * (the Kudos wallet without Kudos) and the pages under it lead to the tab's first view that does; a tab that does not
  * show (the benefits without a benefit role) keeps its addresses: the server decides what may be done there.
  * Null: no such page.
  */
@@ -96,8 +96,9 @@ export function pageOf(path: string, search: string, state: ShellState): ReactNo
     return <Redirect to={rootOf(area, state)} />
   }
   const place = placeOf(path)
-  if (place && areaShown(place.area, state) && !shownTabs(place.area, state).includes(place.tab)) {
-    return <Redirect to={rootOf(place.area, state)} />
+  if (place?.view && !shownViews(place.tab, state).includes(place.view)) {
+    const to = tabRoot(place.tab, state)
+    return <Redirect to={to === place.view.path ? rootOf(place.area, state) : to} />
   }
 
   const preview = previewOf(path)
@@ -157,9 +158,9 @@ export function pageOf(path: string, search: string, state: ShellState): ReactNo
   if (path === AI_CREDIT_PATH) return <AiCreditPage />
   if (path === BILLS_PATH) return <BillsPage />
 
-  // Q79: the sponsor hub and its sections; the public page's statistics under its page (F-F3).
+  // Q79: the sponsor hub and its sections (Q119a: under the Sponsor's name); the public page's statistics a view of it.
   if (path === STATS_PATH) {
-    return <ProfileLayout section="page"><PublicPageParts current="stats" /><StatsPage /></ProfileLayout>
+    return <ProfileLayout section="page"><StatsPage /></ProfileLayout>
   }
   // F-S4c: a challenge answered, and an answered one's result, under the hub's challenges.
   const challenge = challengeRouteOf(path)
@@ -180,7 +181,7 @@ export function pageOf(path: string, search: string, state: ShellState): ReactNo
       <ProfileLayout section={section}>
         {section === 'overview' ? <OverviewPage />
           : section === 'basics' ? <BasicsPage />
-            : section === 'page' ? <><PublicPageParts current="edit" /><SponsorPagePage /></>
+            : section === 'page' ? <SponsorPagePage />
               : section === 'staff' ? <StaffPage />
                 : section === 'challenges' ? <ChallengesPage />
                   : section === 'certificates' ? <CertificatesPage />

@@ -1,19 +1,22 @@
 /**
- * The addresses of the Sponsor app's areas and their tabs (F-F3, docs/quizbuks/plans/impl/F-F3.md section 2). The
- * pages' modules re-export the ones they had; the old addresses lead here through `legacy-paths.json`.
+ * The addresses of the Sponsor app's areas, their tabs and the tabs' views (F-F3; Q119a, docs/quizbuks/plans/
+ * Q119-sponsor-pages.md section 2.1). The pages' modules re-export the ones they had; the old addresses lead here
+ * through `legacy-paths.json`.
  */
 export const HOME_PATH = '/home'
 
-export const MAP_PATH = '/publications/map'
+/** Skills & achievements: the knowledge (skill) maps, out of the publications (Q119a). */
+export const SKILLS_PATH = '/skills'
+export const MAP_PATH = SKILLS_PATH
 
-export const PRIZES_PATH = '/prizes'
-export const REDEEM_PATH = '/prizes/redeem'
-export const CASH_REWARDS_PATH = '/prizes/cash'
-export const DIGITAL_PRIZES_PATH = '/prizes/digital'
-
-export const MESSAGES_PATH = '/messages'
-export const CONVERSATIONS_PATH = '/messages/conversations'
-export const NOTICES_PATH = '/messages/notices'
+/** Takers: the prize claims (in store, cash, digital), the conversations and the notices (Q119a). */
+export const SCHOLARS_PATH = '/scholars'
+export const PRIZES_PATH = '/scholars/prizes'
+export const REDEEM_PATH = PRIZES_PATH
+export const CASH_REWARDS_PATH = '/scholars/prizes/cash'
+export const DIGITAL_PRIZES_PATH = '/scholars/prizes/digital'
+export const CONVERSATIONS_PATH = '/scholars/conversations'
+export const NOTICES_PATH = '/scholars/notices'
 
 export const MONEY_PATH = '/money'
 export const TRANSACTIONS_PATH = '/money/transactions'
@@ -22,10 +25,16 @@ export const FEE_ACCOUNT_PATH = '/money/account'
 export const AI_CREDIT_PATH = '/money/ai'
 export const BILLS_PATH = '/money/bills'
 
-export const ASSETS_PATH = '/assets'
+/** Media & texts, the asset library under the quizzes (Q119a). */
+export const ASSETS_PATH = '/quizzes/library'
+/** The products, a tab of the quizzes (Q119a). */
+export const PRODUCTS_PATH = '/quizzes/products'
 
-/** The public page's statistics (the visits and the products' clicks), under the hub's public page. */
-export const STATS_PATH = '/profile/page/stats'
+/** The Sponsor's own pages, under their name at the top right (Q119a: the hub of Q79). */
+export const COMPANY_PATH = '/company'
+
+/** The public page's statistics (the visits and the products' clicks), a view of the public page. */
+export const STATS_PATH = '/company/page/stats'
 
 /** Opens a page's "new" dialog (the global "+ New" leads there). */
 export const NEW_PARAM = 'new'

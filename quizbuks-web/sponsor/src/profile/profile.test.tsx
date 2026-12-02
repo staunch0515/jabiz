@@ -90,12 +90,12 @@ afterEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
-describe('the Sponsor hub (Q79)', () => {
+describe('the pages under the Sponsor\'s name (Q79, Q119a)', () => {
   it('shows the status, the checklist, the page card with its link and the reward methods', async () => {
     server({ products: [PRODUCT], mailServer: { host: 'smtp.example.com', port: 587, tls: 'STARTTLS',
       username: 'u', fromAddress: 'mail@acme.example', fromName: null, verifiedAt: '2026-10-20T00:00:00Z',
       testedAt: '2026-10-20T00:00:00Z', lastError: null } })
-    window.history.replaceState(null, '', '/profile')
+    window.history.replaceState(null, '', '/company')
     render(<App />)
     const status = await screen.findByTestId('profile-status')
     expect(status).toHaveAttribute('data-status', 'APPROVED')
@@ -106,13 +106,13 @@ describe('the Sponsor hub (Q79)', () => {
     expect(within(checklist).getByTestId('profile-check-basics')).toHaveAttribute('data-done', 'true')
     expect(within(checklist).getByTestId('profile-check-page')).toHaveAttribute('data-done', 'true')
     expect(within(checklist).getByTestId('profile-check-products')).toHaveAttribute('data-done', 'true')
-    // F-C1c: the listed products are still counted here; their page is the asset library's tab.
+    // F-C1c: the listed products are still counted here; their page is the quizzes' products tab (Q119a).
     expect(within(within(checklist).getByTestId('profile-check-products')).getByRole('link'))
-      .toHaveAttribute('href', '/assets/products')
+      .toHaveAttribute('href', '/quizzes/products')
     expect(within(checklist).getByTestId('profile-check-staff')).toHaveAttribute('data-done', 'false')
     expect(within(checklist).getByTestId('profile-check-staff')).toHaveTextContent('optional')
     expect(within(within(checklist).getByTestId('profile-check-staff')).getByRole('link', { name: 'Go' }))
-      .toHaveAttribute('href', '/profile/staff')
+      .toHaveAttribute('href', '/company/staff')
     expect(within(checklist).getByTestId('profile-check-mailServer')).toHaveAttribute('data-done', 'true')
     // The page card and its link.
     const preview = screen.getByTestId('profile-preview')
@@ -126,15 +126,17 @@ describe('the Sponsor hub (Q79)', () => {
     await waitFor(() => expect(within(methods).getAllByTestId('profile-method')).toHaveLength(2))
     expect(methods).toHaveTextContent('Kudos paid by QuizBuks')
     expect(methods).toHaveTextContent('500 Kudos')
-    // The hub's tabs (F-F3): eight sections (F-C1c: the products moved to the asset library; F-S4c: the challenges;
-    // F-M3: the company verification; F-S5b: the certificates), the overview current.
-    const nav = screen.getByRole('navigation', { name: 'Sponsor hub' })
-    expect(within(nav).getAllByRole('link')).toHaveLength(8)
-    expect(within(nav).getByTestId('page-tab-challenges')).toBeInTheDocument()
-    expect(within(nav).getByTestId('page-tab-certificates')).toBeInTheDocument()
+    // Q119a: the pages under the name are six tabs (the benefits only with a role), the profile's views the overview
+    // and the company verification; the challenges hold the certificates.
+    const nav = screen.getByRole('navigation', { name: 'Your Sponsor pages' })
+    expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('data-testid'))).toEqual(['page-tab-page',
+      'page-tab-profile', 'page-tab-staff', 'page-tab-challenges', 'page-tab-mail-server'])
+    expect(within(nav).getByTestId('page-tab-challenges')).toHaveAttribute('href', '/company/challenges')
     expect(within(nav).queryByTestId('page-tab-products')).toBeNull()
-    expect(within(nav).getByTestId('page-tab-overview')).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByTestId('page-tab-profile')).toHaveAttribute('aria-current', 'page')
     expect(within(nav).getByTestId('page-tab-staff')).not.toHaveAttribute('aria-current')
+    expect(screen.getByTestId('page-view-overview')).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('page-view-verification')).toHaveAttribute('href', '/company/verification')
     // F-S1b: the operator that looks after the Sponsor, with how to reach it.
     const operator = screen.getByTestId('profile-operator')
     expect(await within(operator).findByTestId('profile-operator-name')).toHaveTextContent('Kanto Partners')
@@ -153,32 +155,33 @@ describe('the Sponsor hub (Q79)', () => {
     server({ sponsor: null, page: null })
     window.history.replaceState(null, '', '/')
     render(<App />)
-    await waitFor(() => expect(window.location.pathname).toBe('/profile/basics'))
+    await waitFor(() => expect(window.location.pathname).toBe('/company/basics'))
     expect(await screen.findByTestId('onboarding-status')).toHaveAttribute('data-status', 'NONE')
-    expect(screen.getByTestId('page-tab-basics')).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('page-tab-page')).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('page-view-basics')).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId('profile-basics-aside')).toBeInTheDocument()
     await expectAccessible()
     // The overview of a sponsor who has not applied: next is the basics; nothing is done.
-    await userEvent.click(screen.getByTestId('page-tab-overview'))
+    await userEvent.click(screen.getByTestId('page-tab-profile'))
     expect(await screen.findByTestId('profile-status')).toHaveAttribute('data-status', 'NONE')
-    expect(screen.getByTestId('profile-next')).toHaveAttribute('href', '/profile/basics')
+    expect(screen.getByTestId('profile-next')).toHaveAttribute('href', '/company/basics')
     await waitFor(() => expect(screen.getByTestId('profile-checklist')).toHaveTextContent('0 of 5 done'))
     expect(screen.getByTestId('profile-preview')).toHaveAttribute('data-status', 'NONE')
     expect(screen.queryByTestId('profile-links')).toBeNull()
   })
 
-  it.each([['/onboarding', '/profile/basics'], ['/page', '/profile/page'],
-    ['/staff', '/profile/staff'], ['/mail-server', '/profile/mail-server']])('leads %s to %s', async (from, to) => {
+  it.each([['/onboarding', '/company/basics'], ['/page', '/company/page'],
+    ['/staff', '/company/staff'], ['/mail-server', '/company/mail-server']])('leads %s to %s', async (from, to) => {
     server()
     window.history.replaceState(null, '', from)
     render(<App />)
     await waitFor(() => expect(window.location.pathname).toBe(to))
-    expect(await screen.findByTestId('profile')).toHaveAttribute('data-section', to.slice('/profile/'.length))
+    expect(await screen.findByTestId('profile')).toHaveAttribute('data-section', to.slice('/company/'.length))
   })
 
   it('says when the Sponsor leads their own operator, and when none looks after them yet (F-S1b)', async () => {
     server({ operator: { ...OPERATOR, own: true } })
-    window.history.replaceState(null, '', '/profile')
+    window.history.replaceState(null, '', '/company')
     render(<App />)
     expect(await screen.findByTestId('profile-operator-own')).toHaveTextContent('you lead it')
     await expectAccessible()
@@ -190,9 +193,9 @@ describe('the Sponsor hub (Q79)', () => {
 
   it('tells an approved Sponsor without a page to publish it next', async () => {
     server({ page: { ...PUBLISHED, status: 'DRAFT', publishedAt: null } })
-    window.history.replaceState(null, '', '/profile')
+    window.history.replaceState(null, '', '/company')
     render(<App />)
-    expect(await screen.findByTestId('profile-next')).toHaveAttribute('href', '/profile/page')
+    expect(await screen.findByTestId('profile-next')).toHaveAttribute('href', '/company/page')
     expect(screen.getByTestId('profile-preview')).toHaveAttribute('data-status', 'DRAFT')
     await waitFor(() => expect(screen.getByTestId('profile-check-page')).toHaveAttribute('data-done', 'false'))
   })

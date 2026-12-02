@@ -48,7 +48,7 @@ for (const appearance of ['light', 'dark'] as const) {
     const sponsor = await approvedSponsor(request)
     await signIn(page, '/sponsor/', sponsor.email)
     await expect(page).toHaveURL(/\/sponsor\/home$/)
-    await openArea(page, 'money', 'wallet')
+    await openArea(page, 'money', 'accounts', 'wallet')
     await expect(page).toHaveURL(/\/sponsor\/money\/wallet$/)
     await expect(page.getByTestId('wallet-available')).toContainText('0 Kudos')
     await expect(page.getByTestId('topup-row')).toHaveCount(0)
@@ -96,7 +96,7 @@ test('the browser\'s return credits nothing; a cancelled checkout expires', asyn
   const sponsor = await approvedSponsor(request)
   await signIn(page, '/sponsor/', sponsor.email)
   await expect(page).toHaveURL(/\/sponsor\/home$/)
-  await openArea(page, 'money', 'wallet')
+  await openArea(page, 'money', 'accounts', 'wallet')
 
   // An amount outside the range: the server's own words, next to the field.
   await page.getByTestId('topup-open').click()

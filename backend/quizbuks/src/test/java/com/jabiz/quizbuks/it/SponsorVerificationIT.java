@@ -54,7 +54,7 @@ class SponsorVerificationIT extends TreeItSupport {
         ServerSetup.PROTOCOL_SMTP));
 
     static final Pattern LINK = Pattern.compile(
-        "https://quizbuks\\.example\\.com/sponsor/profile/verification/confirm\\?token=([A-Za-z0-9_-]+)");
+        "https://quizbuks\\.example\\.com/sponsor/company/verification/confirm\\?token=([A-Za-z0-9_-]+)");
 
     @Autowired
     @Qualifier("qbFeeCreditCertifiedDueJob")

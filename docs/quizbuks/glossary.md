@@ -62,23 +62,33 @@ F-F5（`docs/quizbuks/first-launch-spec.md`）固定的用词。界面、邮件�
 | 我的：两组 | 我拥有的 / 设置 | 持っているもの / 設定 | What I have / Settings | |
 | 设置中的新条目 | 屏蔽与主题 / 店员柜台 | ブロックとトピック / スタッフカウンター | Blocks and topics / Staff counter | |
 
-## 发起方页面的区域（F-F3，总控 2026-11-09）
+## 发起方页面的区域（F-F3；Q119a 改为顶部导航，需求方 2026-12-02）
 
-发起方页面的菜单是"首页 + 8 个区域"（`quizbuks-web/sponsor/src/shell/areas.ts`，文字在 `shell/messages.ts`）。下表是现在的叫法，需求方可以改（改时同时改 `shell/messages.ts` 与帮助）。底部菜单的短名在括号中。
+发起方页面顶部一行是 6 个区域，右上是发起方名菜单（`quizbuks-web/sponsor/src/shell/areas.ts`，文字在 `shell/messages.ts`）。下表是现在的叫法，需求方可以改（改时同时改 `shell/messages.ts` 与帮助）。
 
 | 区域 | 中文 | 日文 | 英文 |
 |---|---|---|---|
 | `home` | 首页 | ホーム | Home |
 | `quizzes` | 知识问答 | クイズ | Quizzes |
 | `publications` | 发布 | 公開 | Publications |
-| `prizes` | 奖品与兑换（兑换） | 景品と引き換え（引き換え） | Prizes (Redeem) |
-| `messages` | 客户与消息（消息） | お客様とメッセージ（メッセージ） | Customers & messages (Messages) |
-| `benefits` | 合作权益 | 協賛特典 | Sponsored benefits |
+| `skills` | 技能与成就 | スキルと実績 | Skills & achievements |
+| `scholars` | 学者 | テイカー | Takers |
 | `money` | 资金 | 資金 | Money |
-| `assets` | 资源库 | リソースライブラリ | Asset library |
-| `hub` | 发起方中心 | 主催者センター | Sponsor hub |
+| `company`（发起方名菜单） | 发起方自己的名字 | 主催者の名前 | the Sponsor's name |
 
-资金区域的标签：交易 / 学分钱包 / 平台费账户 / AI 额度 / 账单（取引 / クドスウォレット / プラットフォーム利用料アカウント / AI クレジット / 請求書；Transactions / Kudos wallet / Platform fee account / AI credit / Invoices）。
+各区域的标签：
+
+| 区域 | 中文 | 日文 | 英文 |
+|---|---|---|---|
+| 知识问答 | 全部知识问答 / 素材与文字 / 商品 | すべてのクイズ / 素材とテキスト / 商品 | All quizzes / Media & texts / Products |
+| 发布 | 全部发布 | すべての公開 | All publications |
+| 技能与成就 | 技能图 | スキルマップ | Skill maps |
+| 学者 | 领奖 / 对话 / 通知与公告 | 景品の受け取り / やり取り / お知らせ | Prize claims / Conversations / Notices & announcements |
+| 资金 | 账户 / 交易 / 账单 | アカウント / 取引 / 請求書 | Accounts / Transactions / Invoices |
+| 发起方名菜单 | 公开主页 / 发起方资料 / 店员 / 挑战与成就 / 合作权益 / 邮件服务器 | 公開ページ / 主催者情報 / スタッフ / チャレンジと実績 / 協賛特典 / メールサーバー | Public page / Sponsor profile / Staff / Challenges & achievements / Sponsored benefits / Mail server |
+
+资金的"账户"下的视图：学分钱包 / 平台费账户 / AI 额度（クドスウォレット / プラットフォーム利用料アカウント / AI クレジット；Kudos wallet / Platform fee account / AI credit）。
+学者的"领奖"下的视图：到店 / 现金 / 电子（店頭 / 現金 / デジタル；In store / Cash / Digital）。
 
 ## 写法
 

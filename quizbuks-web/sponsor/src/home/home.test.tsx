@@ -137,9 +137,9 @@ describe('the home\'s to-do list (F-F3b)', () => {
     const todo = await screen.findByTestId('todo')
     await waitFor(() => expect(within(todo).getAllByRole('link').length).toBe(TODO_ORDER.length - 1))
     const expected: [string, string, string][] = [
-      ['claimsToConfirm', '2', '/prizes/redeem'],
-      ['digitalToSend', '3', '/prizes/digital'],
-      ['unreadConversations', '6', '/messages/conversations'],
+      ['claimsToConfirm', '2', '/scholars/prizes'],
+      ['digitalToSend', '3', '/scholars/prizes/digital'],
+      ['unreadConversations', '6', '/scholars/conversations'],
       ['fundsShort', '1', '/publications?status=FUNDS_SHORT'],
       ['rewardsWaiting', '4', '/money/wallet'],
       ['invoicesOverdue', '1', '/money/bills'],
@@ -148,10 +148,10 @@ describe('the home\'s to-do list (F-F3b)', () => {
       ['aiCreditLow', '1', '/money/ai'],
       ['exposureLow', '2', '/publications?exposureLow=1'],
       ['publicationsInReview', '2', '/publications?status=PENDING_REVIEW'],
-      ['pageInReview', '1', '/profile/page'],
-      ['sharedVideosInReview', '1', '/assets/media'],
-      ['videoUsesToConfirm', '5', '/assets/media'],
-      ['profileMissing', '1', '/profile'],
+      ['pageInReview', '1', '/company/page'],
+      ['sharedVideosInReview', '1', '/quizzes/library/media'],
+      ['videoUsesToConfirm', '5', '/quizzes/library/media'],
+      ['profileMissing', '1', '/company'],
     ]
     expect(within(todo).getAllByRole('link').map((link) => link.getAttribute('data-testid')))
       .toEqual(expected.map(([key]) => `todo-${key}`))
@@ -164,8 +164,8 @@ describe('the home\'s to-do list (F-F3b)', () => {
     expect(within(todo).getByTestId('todo-claimsToConfirm')).toHaveTextContent('Prize claims waiting for you to confirm')
     // The server is asked the time of the client's minute (the credit's notice runs from it).
     expect(asked[0]).toEqual({ at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\.000Z$/) })
-    // The area of the prizes counts the claims and the digital prizes in its entry.
-    await waitFor(() => expect(screen.getByTestId('menu-prizes')).toHaveTextContent('5'))
+    // Q119a: the Takers' area counts the claims, the digital prizes (5) and the conversations waiting (6).
+    await waitFor(() => expect(screen.getByTestId('menu-scholars')).toHaveTextContent('Takers11'))
     await expectAccessible()
   })
 
@@ -228,7 +228,7 @@ describe('the home\'s to-do list (F-F3b)', () => {
     window.history.replaceState(null, '', '/home')
     render(<App />)
     await userEvent.click(await screen.findByTestId('todo-claimsToConfirm'))
-    await waitFor(() => expect(window.location.pathname).toBe('/prizes/redeem'))
+    await waitFor(() => expect(window.location.pathname).toBe('/scholars/prizes'))
   })
 
   it('shows nothing for a count of zero, and says all is done when nothing is left', async () => {
@@ -240,8 +240,8 @@ describe('the home\'s to-do list (F-F3b)', () => {
     expect(within(todo).getByTestId('todo-invoicesOverdue')).toHaveAttribute('href', expect.stringContaining('/money/bills'))
     expect(within(todo).queryByTestId('todo-claimsToConfirm')).toBeNull()
     expect(within(todo).queryByTestId('todo-empty')).toBeNull()
-    // The menu has no badge on the prizes when there is nothing for them.
-    expect(screen.getByTestId('menu-prizes')).not.toHaveTextContent(/\d/)
+    // The Takers' area has no badge when there is nothing for them.
+    expect(screen.getByTestId('menu-scholars')).not.toHaveTextContent(/\d/)
   })
 
   it('says all is done once everything is read and nothing is left', async () => {

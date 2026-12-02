@@ -2,7 +2,7 @@ import { runQuery } from '@jabiz/client'
 import { ASSET_TEMPLATE } from './ids'
 
 /*
- * The usage shown on the asset library (F-C2, docs/quizbuks/plans/impl/F-C2.md): the latest daily snapshot of what the
+ * The usage shown on Media & texts (F-C2, docs/quizbuks/plans/impl/F-C2.md): the latest daily snapshot of what the
  * sponsor occupies (`qb.sponsor.usage`), and each asset's size and places (`qb.sponsor.asset-stats`). Only shown and
  * noticed: nothing is refused or charged in the first launch.
  */

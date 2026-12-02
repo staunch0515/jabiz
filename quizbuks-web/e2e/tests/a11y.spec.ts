@@ -184,7 +184,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.getByTestId('onboarding-submit').click()
     await expect(page.locator('form .text-destructive').first()).toBeVisible()
     await expectAccessible(page, at('sponsor onboarding refused'))
-    // F-F3: the home and every area of the menu, each with its first tab, then the hub's sections and the avatar menu.
+    // F-F3, Q119a: the home and every area of the top row, each with its first tab, then the pages under the name.
     await openArea(page, 'home')
     await expect(page.getByTestId('dashboard-status')).toBeVisible()
     // F-F3b: the list of what needs the Sponsor (a new Sponsor has the profile's parts to fill in) is part of the page.
@@ -194,23 +194,33 @@ for (const appearance of ['light', 'dark'] as const) {
     // Q60a-2: the sponsor's page editor, a section of the hub since Q65b (no "My page" in the menu).
     await expect(page.getByRole('link', { name: 'My page' })).toHaveCount(0)
     for (const [area, ready] of [['quizzes', 'quiz-list'], ['publications', 'publication-list'],
-      ['prizes', 'redeem-page'], ['messages', 'messages-page'], ['money', 'transactions'],
-      ['assets', 'assets-page']] as const) {
+      ['skills', 'tree-page'], ['scholars', 'redeem-page']] as const) {
       await openArea(page, area)
       await expect(page.getByTestId('page-title')).toBeVisible()
       await expect(page.getByTestId(ready)).toBeVisible()
       await expectAccessible(page, at(`sponsor area ${area}`))
     }
-    // The money area's other tabs (the Kudos wallet only with Kudos; a new Sponsor has none), from the money area.
+    // Q119a: the Takers' other tabs, the quizzes' media and texts.
+    await openArea(page, 'scholars', 'notices')
+    await expect(page.getByTestId('messages-page')).toBeVisible()
+    await expectAccessible(page, at('sponsor scholars notices'))
+    await openArea(page, 'quizzes', 'library')
+    await expect(page.getByTestId('assets-page')).toBeVisible()
+    await expectAccessible(page, at('sponsor quizzes library'))
+    // The money area's accounts (the Kudos wallet only with Kudos; a new Sponsor has none) and its other tabs.
     await openArea(page, 'money')
-    await expect(page.getByTestId('transactions')).toBeVisible()
-    for (const tab of ['account', 'ai', 'bills']) {
+    await expect(page.getByTestId('page-view-account')).toHaveAttribute('aria-current', 'page')
+    await expectAccessible(page, at('sponsor money account'))
+    await page.getByTestId('page-view-ai').click()
+    await expect(page.getByTestId('page-view-ai')).toHaveAttribute('aria-current', 'page')
+    await expectAccessible(page, at('sponsor money ai'))
+    for (const tab of ['transactions', 'bills']) {
       await page.getByTestId(`page-tab-${tab}`).click()
       await expect(page.getByTestId('page-tab-' + tab)).toHaveAttribute('aria-current', 'page')
       await expectAccessible(page, at(`sponsor money ${tab}`))
     }
     // Q79: the sponsor hub: the overview, then its sections.
-    await openArea(page, 'hub')
+    await openArea(page, 'company', 'profile')
     await expect(page.getByTestId('profile-status')).toBeVisible()
     await expectAccessible(page, at('sponsor profile overview'))
     // F-C5: the prompt for another AI tool, with the parameters filled in.
@@ -226,17 +236,17 @@ for (const appearance of ['light', 'dark'] as const) {
     await expectAccessible(page, at('sponsor profile prompt'))
     await page.keyboard.press('Escape')
     await expect(prompt).toBeHidden()
-    await page.getByTestId('page-tab-basics').click()
-    await expect(page.getByTestId('onboarding-basic')).toBeVisible()
-    await expectAccessible(page, at('sponsor basics'))
     await page.getByTestId('page-tab-page').click()
     await expect(page.getByTestId('sponsor-page-form')).toBeVisible()
     await expectAccessible(page, at('sponsor page editor'))
-    await page.getByTestId('page-part-stats').click()
+    await page.getByTestId('page-view-basics').click()
+    await expect(page.getByTestId('onboarding-basic')).toBeVisible()
+    await expectAccessible(page, at('sponsor basics'))
+    await page.getByTestId('page-view-stats').click()
     await expect(page.getByTestId('stats-page')).toBeVisible()
     await expectAccessible(page, at('sponsor page statistics'))
     // Q60b-2: the sponsor's products, a tab of the asset library since F-C1c.
-    await openArea(page, 'assets', 'products')
+    await openArea(page, 'quizzes', 'products')
     await expect(page.getByTestId('product-add')).toBeVisible()
     await expectAccessible(page, at('sponsor products'))
     // The sponsored benefits are no menu entry without a benefit role; their address still opens.
@@ -734,7 +744,7 @@ for (const appearance of ['light', 'dark'] as const) {
 
     await signIn(page, '/sponsor/', sponsor.email)
     await expect(page.getByTestId('dashboard-status')).toBeVisible()
-    await page.goto('/sponsor/messages/notices')
+    await page.goto('/sponsor/scholars/notices')
     await expect(page.getByTestId('notice-row')).toHaveCount(1)
     await page.waitForLoadState('networkidle')
     await expectAccessible(page, at('sponsor message centre'))
