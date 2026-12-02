@@ -1517,43 +1517,45 @@ describe('the tabs of a submitted publication (F-F3c)', () => {
     return screen.findByTestId('publication-view')
   }
 
-  it('has the seven tabs, each with its own address, the current one marked', async () => {
+  it('is one page of sections, the live figures first, each old tab address opening its section (Q119c)', async () => {
     const view = await open('/publications/p1')
-    const tabs = within(screen.getByRole('navigation', { name: 'Parts of the publication' }))
-    const expected: Record<string, string> = { overview: '/publications/p1', questions: '/publications/p1/questions',
-      audience: '/publications/p1/audience', rewards: '/publications/p1/rewards', fees: '/publications/p1/fees',
-      analytics: '/publications/p1/analytics', share: '/publications/p1/share' }
-    for (const [key, path] of Object.entries(expected)) {
-      expect(tabs.getByTestId(`page-tab-${key}`)).toHaveAttribute('href', path)
-    }
-    expect(tabs.getByTestId('page-tab-overview')).toHaveAttribute('aria-current', 'page')
-    expect(tabs.getByTestId('page-tab-questions')).not.toHaveAttribute('aria-current')
-    // The overview: status in the aside, the entry fee's income, the dates; the other parts are not on it.
-    expect(view).toHaveAttribute('data-tab', 'overview')
-    expect(screen.getByTestId('publication-status')).toBeInTheDocument()
-    expect(screen.getByTestId('summary-entry-fee')).toHaveTextContent('30 Kudos')
-    expect(screen.getByTestId('publication-entry-fees')).toBeInTheDocument()
+    const outline = within(screen.getByTestId('editor-outline'))
+    expect(outline.getAllByRole('link').map((link) => link.getAttribute('data-testid'))).toEqual(['outline-live',
+      'outline-overview', 'outline-questions', 'outline-rewards', 'outline-audience', 'outline-share', 'outline-fees'])
+    // Live first: answered, passed, prizes given of the most, the time; the other parts are closed.
+    expect(view).toHaveAttribute('data-tab', 'live')
+    expect(await screen.findByTestId('publication-live')).toBeInTheDocument()
+    expect(screen.getByTestId('live-prizes')).toBeInTheDocument()
     expect(screen.queryByTestId('summary-audience')).toBeNull()
-    expect(screen.queryByTestId('summary-max-spend')).toBeNull()
+    expect(screen.getByTestId('publication-status')).toBeInTheDocument()
     expect(screen.getByTestId('publication-pause')).toBeInTheDocument()
     expect(screen.getByTestId('publication-analytics-link')).toBeInTheDocument()
     await expectAccessible()
+    // The overview: the entry fee's income, the dates.
+    await userEvent.click(screen.getByTestId('tab-overview'))
+    expect(screen.getByTestId('summary-entry-fee')).toHaveTextContent('30 Kudos')
+    expect(screen.getByTestId('publication-entry-fees')).toBeInTheDocument()
+    expect(screen.queryByTestId('publication-live')).toBeNull()
+    cleanup()
+    // An old tab's address opens its section.
+    const audience = await open('/publications/p1/audience')
+    expect(audience).toHaveAttribute('data-tab', 'audience')
+    expect(await screen.findByTestId('summary-audience')).toHaveTextContent('Invited e-mail addresses only')
   })
 
-  it('moves between the tabs without leaving the page, each showing its blocks', async () => {
+  it('opens one section at a time, each showing its blocks', async () => {
     await open('/publications/p1')
-    await userEvent.click(screen.getByTestId('page-tab-questions'))
-    expect(window.location.pathname).toBe('/publications/p1/questions')
+    await userEvent.click(screen.getByTestId('tab-questions'))
     expect(await screen.findByTestId('publication-version')).toBeInTheDocument()
-    expect(screen.getByTestId('page-tab-questions')).toHaveAttribute('aria-current', 'page')
-    await userEvent.click(screen.getByTestId('page-tab-audience'))
+    await userEvent.click(screen.getByTestId('tab-audience'))
     expect(await screen.findByTestId('summary-audience')).toHaveTextContent('Invited e-mail addresses only')
     expect(await screen.findByTestId('invitations')).toBeInTheDocument()
-    await userEvent.click(screen.getByTestId('page-tab-rewards'))
+    expect(screen.queryByTestId('publication-version')).toBeNull()
+    await userEvent.click(screen.getByTestId('tab-rewards'))
     expect(await screen.findByTestId('summary-reward-method')).toBeInTheDocument()
     expect(screen.getByTestId('summary-max-spend')).toHaveTextContent('1,000 Kudos')
     expect(screen.queryByTestId('invitations')).toBeNull()
-    await userEvent.click(screen.getByTestId('page-tab-fees'))
+    await userEvent.click(screen.getByTestId('tab-fees'))
     expect(await screen.findByTestId('publication-fees-hint')).toBeInTheDocument()
     expect(screen.queryByTestId('summary-max-spend')).toBeNull()
     await expectAccessible()
@@ -1650,7 +1652,7 @@ describe('the tabs of a submitted publication (F-F3c)', () => {
     expect(await screen.findByTestId('publication-qr-image')).toBeInTheDocument()
     expect(screen.getByTestId('publication-qr-poster')).toBeEnabled()
     expect(screen.queryByTestId('publication-qr-dialog')).toBeNull()
-    expect(screen.getByTestId('page-tab-share')).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('tab-share')).toHaveAttribute('aria-expanded', 'true')
     await expectAccessible()
   })
 
@@ -1675,7 +1677,7 @@ describe('a submitted publication', () => {
     const view = await screen.findByTestId('publication-view')
     expect(view).toHaveTextContent('Coffee week')
     // F-F3c: the money is under the rewards tab.
-    await userEvent.click(screen.getByTestId('page-tab-rewards'))
+    await userEvent.click(screen.getByTestId('tab-rewards'))
     expect(await screen.findByTestId('summary-max-spend')).toHaveTextContent('1,000 Kudos')
     expect(screen.queryByTestId('publication-wizard')).toBeNull()
     expect(screen.queryByTestId('publication-delete')).toBeNull()
@@ -1799,6 +1801,27 @@ describe('customer matching (Q47)', () => {
   const audienceSaved = (revision: number) => ({ status: 200, body: { output: { publicationId: 'p1', status: 'DRAFT',
     revision, approval: null, approvalRequestId: null } } })
 
+  it('lists the conditions as rows, the regions first, and adds or removes one (Q119c)', async () => {
+    server({ conditions: [{ publicationId: 'p1', criterionKey: 'age', minValue: 20, maxValue: 39 }] })
+    window.history.replaceState(null, '', '/publications/p1?section=audience')
+    render(<App />)
+    const rows = await screen.findByRole('list', { name: 'Conditions' })
+    await within(rows).findByTestId('audience-age')
+    const items = within(rows).getAllByRole('listitem')
+    expect(within(items[0]).getByTestId('publication-regions')).toBeInTheDocument()
+    expect(items[1]).toHaveTextContent(/Age.*Taker's profile.*between/)
+    // What is not used yet is offered under where it comes from.
+    const offered = screen.getByRole('group', { name: "From the Taker's profile" })
+    expect(within(offered).getAllByRole('button').map((b) => b.textContent))
+      .toEqual(['Gender', 'Occupation', 'Interests'])
+    await userEvent.click(screen.getByTestId('audience-gender-on'))
+    expect(within(rows).getByTestId('audience-gender')).toHaveTextContent('is one of')
+    await userEvent.click(screen.getByRole('button', { name: 'Remove the condition on Age' }))
+    expect(within(rows).queryByTestId('audience-age')).toBeNull()
+    expect(within(offered).getByTestId('audience-age-on')).toBeEnabled()
+    await expectAccessible()
+  })
+
   it('shows the stored conditions, saves them with the draft, and counts the Takers rounded', async () => {
     const { processCalls } = server({
       conditions: [{ publicationId: 'p1', criterionKey: 'age', minValue: 20, maxValue: 39 }],
@@ -1830,7 +1853,7 @@ describe('customer matching (Q47)', () => {
     expect(processCalls('QB_AUDIENCE_COUNT')).toEqual([{ publicationId: 'p1' }])
 
     // A change clears the count; the next save carries the revision the conditions' save answered.
-    await userEvent.click(screen.getByTestId('audience-age-on'))
+    await userEvent.click(screen.getByTestId('audience-age-off'))
     expect(screen.getByTestId('audience-count-result')).toBeEmptyDOMElement()
     await userEvent.click(screen.getByTestId('audience-count-button'))
     await waitFor(() => expect(screen.getByTestId('audience-count-result')).toHaveTextContent('About 120 Takers'))

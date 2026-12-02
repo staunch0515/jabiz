@@ -21,7 +21,8 @@ import { DigitalPoolSection } from './DigitalPool'
 import { InvitationsSection } from './Invitations'
 import { PublicationActions, usePublicationLanguage } from './PublicationActions'
 import { PublicationQrPanel } from './PublicationQrDialog'
-import { PublicationTabs } from './PublicationTabs'
+import { LiveFigures } from './LiveFigures'
+import { SectionCard, SectionOutline, type EditorSection } from '../editor/EditorSections'
 import { DRAFT_SECTIONS, PublicationWizard, SECTION_OF_STEP, StaleBanner, type DraftSection } from './PublicationWizard'
 import { CreditNotesSection, DistributionSection, PrepaymentsSection } from './FundsPanel'
 import { ReferralsSection } from './ReferralsSection'
@@ -104,6 +105,12 @@ const pooled = (publication: Publication) =>
 /** Q89b-2: a pool of another sponsor's digital product is its provider's to load; the publisher follows it. */
 const poolMode = (publication: Publication) => (publication.benefitPurchaseId ? 'watch' : 'own')
 
+/** Q119c: the sections of a submitted publication; the old tabs' keys, so that their addresses open them. */
+const VIEW_SECTIONS = ['live', 'overview', 'questions', 'rewards', 'audience', 'share', 'fees'] as const
+type ViewSection = (typeof VIEW_SECTIONS)[number]
+const SECTION_TITLE: Record<ViewSection, string> = { live: 'live', overview: 'overview', questions: 'quiz',
+  rewards: 'reward', audience: 'audience', share: 'share', fees: 'fees' }
+
 /** A submitted publication: frozen (D-Q4-2), shown as it is with what can still be done in its state. */
 function PublicationView({ detail, stale, onStale, tab }: {
   detail: PublicationDetail
@@ -130,17 +137,25 @@ function PublicationView({ detail, stale, onStale, tab }: {
     conditions: conditions.data,
   }
   const id = publication.publicationId
+  const [now] = useState(() => new Date())
+  // Q119c (S12): the sections of a submitted publication, read only; the live figures first once it went out.
+  const live = publication.status !== 'PENDING_REVIEW'
+  const sections: (EditorSection & { key: ViewSection })[] = VIEW_SECTIONS
+    .filter((key) => key !== 'live' || live)
+    .map((key) => ({ key, title: t(`publishing.sections.${SECTION_TITLE[key]}`), mark: 'none' as const }))
+  const [open, setOpen] = useState<ViewSection | null>(() => (tab === 'overview' ? (live ? 'live' : 'overview') : tab))
   return (
-    <div data-testid="publication-view" data-status={publication.status} data-tab={tab}>
+    <div data-testid="publication-view" data-status={publication.status} data-tab={open ?? ''}>
       <DetailPage breadcrumb={<Breadcrumb />} title={<span data-testid="publication-title">{publication.name}</span>}
         description={
           <span className="text-muted-foreground text-sm">
             {t('publishing.detail.edited', { time: formatDateTime(publication.editedAt) })}
           </span>
         }
-        tabs={<PublicationTabs publicationId={id} current={tab} />}
         asideLabel={t('publishing.tabs.aside')}
         aside={<>
+          {/* Q119c: the page's sections, the live figures first (S12). */}
+          <SectionOutline sections={sections} open={open} onOpen={(key) => setOpen(key as ViewSection)} />
           <h2 className="text-sm font-medium">{t('publishing.tabs.status')}</h2>
           <StatusBadge status={publication.status} startAt={publication.startAt} endAt={publication.endAt} />
           <p className="text-muted-foreground text-sm">
@@ -168,15 +183,24 @@ function PublicationView({ detail, stale, onStale, tab }: {
             </nav>
           )}
         </>}>
-        {tab === 'overview' && <OverviewTab publication={publication} values={values} />}
-        {tab === 'questions' && (
-          <>
+        {/* What needs saying whichever section is open: an administrator's pause or end, a wallet too low. */}
+        {publication.status === 'FUNDS_SHORT' && (
+          <Alert variant="warning"><AlertDescription>{t('publishing.detail.fundsShort')}</AlertDescription></Alert>
+        )}
+        <AdminNotice publication={publication} />
+        {sections.map((section) => (
+          <SectionCard key={section.key} section={section} open={open === section.key}
+            onToggle={() => setOpen(open === section.key ? null : section.key)}>
+            {section.key === 'live' && <LiveFigures publication={publication} now={now} />}
+            {section.key === 'overview' && <OverviewTab publication={publication} values={values} />}
+            {section.key === 'questions' && (
+              <>
             <SummaryBlock values={values} part="quiz" />
             <VersionNotice publication={publication} disabled={stale} onStale={onStale} />
-          </>
-        )}
-        {tab === 'audience' && (
-          <>
+              </>
+            )}
+            {section.key === 'audience' && (
+              <>
             {reaches && version?.foreignVideo && <MainlandNotice testId="publication-mainland" />}
             {reaches && !version?.foreignVideo && pendingVersion?.foreignVideo && (
               <MainlandNotice testId="publication-mainland-pending" pending />
@@ -185,18 +209,18 @@ function PublicationView({ detail, stale, onStale, tab }: {
             {publication.audience === 'INVITED' && (
               <InvitationsSection publicationId={id} status={publication.status} />
             )}
-          </>
-        )}
-        {tab === 'rewards' && (
-          <>
+              </>
+            )}
+            {section.key === 'rewards' && (
+              <>
             <SummaryBlock values={values} part="rewards" />
             {publication.referral && <ReferralsSection publicationId={id} />}
             {pooled(publication) && <DigitalPoolSection publicationId={id} status={publication.status}
               mode={poolMode(publication)} />}
-          </>
-        )}
-        {tab === 'fees' && (
-          <>
+              </>
+            )}
+            {section.key === 'fees' && (
+              <>
             <p className="text-muted-foreground text-sm" data-testid="publication-fees-hint">
               {t('publishing.tabs.feesHint')}
             </p>
@@ -209,9 +233,11 @@ function PublicationView({ detail, stale, onStale, tab }: {
             {/* F-M7: the credit notes of its audience fee (nothing while there are none). */}
             <CreditNotesSection publicationId={id} />
             <DistributionSection publicationId={id} />
-          </>
-        )}
-        {tab === 'share' && <ShareTab publication={publication} />}
+              </>
+            )}
+            {section.key === 'share' && <ShareTab publication={publication} />}
+          </SectionCard>
+        ))}
       </DetailPage>
     </div>
   )
@@ -229,10 +255,6 @@ function OverviewTab({ publication, values }: { publication: Publication; values
   ].filter((d) => d.value)
   return (
     <>
-      {publication.status === 'FUNDS_SHORT' && (
-        <Alert variant="warning"><AlertDescription>{t('publishing.detail.fundsShort')}</AlertDescription></Alert>
-      )}
-      <AdminNotice publication={publication} />
       <SummaryBlock values={values} part="overview" />
       {publication.entryFee > 0 && (
         <EntryFeesCollected publicationId={publication.publicationId} fee={publication.entryFee} />

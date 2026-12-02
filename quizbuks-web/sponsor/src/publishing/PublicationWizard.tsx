@@ -553,6 +553,30 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   }
 
   /** Q119c: the draft's nine sections (S11), each the fields one decision needs. */
+  // Q119c (S11): the regions are stored on the publication; the page shows them as the first condition.
+  const regionsRow = (
+      <fieldset className="flex flex-col gap-2" aria-describedby={[`${id}-regions-hint`,
+        problemOf('regions') ? `${id}-regions-error` : undefined].filter(Boolean).join(' ')} data-testid="publication-regions">
+        <legend className="text-sm font-medium">{t('publishing.field.regions')}</legend>
+        <p id={`${id}-regions-hint`} className="text-muted-foreground text-sm">{t('publishing.field.regionsHint')}</p>
+        <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+          {REGIONS.map((region) => (
+            <div key={region} className="flex items-center gap-2">
+              <Checkbox id={`${id}-region-${region}`} checked={form.regions.includes(region)} disabled={locked}
+                data-testid="publication-region" data-region={region}
+                onCheckedChange={(checked) => set('regions', checked === true
+                  ? [...form.regions.filter((r) => r !== region), region]
+                  : form.regions.filter((r) => r !== region))} />
+              <Label htmlFor={`${id}-region-${region}`} className="font-normal">{regionLabel(region)}</Label>
+            </div>
+          ))}
+        </div>
+        {problemOf('regions') && (
+          <p id={`${id}-regions-error`} className="text-destructive text-sm">{problemOf('regions')}</p>
+        )}
+      </fieldset>
+  )
+
   const sectionBodies: Record<DraftSection, ReactNode> = {
     quiz: (
       <div className="flex flex-col gap-4">
@@ -917,28 +941,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
           <p id={`${id}-audience-error`} className="text-destructive text-sm">{problemOf('audience')}</p>
         )}
       </fieldset>}
-      {form.audience === 'PUBLIC' && (
-      <fieldset className="flex flex-col gap-2" aria-describedby={[`${id}-regions-hint`,
-        problemOf('regions') ? `${id}-regions-error` : undefined].filter(Boolean).join(' ')} data-testid="publication-regions">
-        <legend className="text-sm font-medium">{t('publishing.field.regions')}</legend>
-        <p id={`${id}-regions-hint`} className="text-muted-foreground text-sm">{t('publishing.field.regionsHint')}</p>
-        <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
-          {REGIONS.map((region) => (
-            <div key={region} className="flex items-center gap-2">
-              <Checkbox id={`${id}-region-${region}`} checked={form.regions.includes(region)} disabled={locked}
-                data-testid="publication-region" data-region={region}
-                onCheckedChange={(checked) => set('regions', checked === true
-                  ? [...form.regions.filter((r) => r !== region), region]
-                  : form.regions.filter((r) => r !== region))} />
-              <Label htmlFor={`${id}-region-${region}`} className="font-normal">{regionLabel(region)}</Label>
-            </div>
-          ))}
-        </div>
-        {problemOf('regions') && (
-          <p id={`${id}-regions-error`} className="text-destructive text-sm">{problemOf('regions')}</p>
-        )}
-      </fieldset>
-      )}
+      {form.audience === 'PUBLIC' && challenge && regionsRow}
       {form.audience === 'PUBLIC' && !challenge && (
         <div className="flex flex-col gap-3" data-testid="publication-conditions">
           <div className="flex flex-col gap-1">
@@ -947,7 +950,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
           </div>
           {publicationId && savedConditions.isPending
             ? <p className="text-muted-foreground text-sm">{t('publishing.audience.loading')}</p>
-            : <AudienceConditions value={conditions} disabled={locked} rules={feeQuote.data?.rules}
+            : <AudienceConditions value={conditions} disabled={locked} rules={feeQuote.data?.rules} lead={regionsRow}
               charged={feeQuote.data?.quote.enabled ?? false} onChange={(next) => {
               setEditedConditions(next)
               setDirty(true)
