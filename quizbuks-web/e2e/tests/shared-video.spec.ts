@@ -171,9 +171,9 @@ test('a provider shares a video, its operator reviews it once, another Sponsor u
       tiers: [{ fromScore: 0, toScore: 0, reward: 0 }, { fromScore: 1, toScore: 2, reward: 20 }] })
     const publicationId = String(draft.publicationId)
     await consoleAs(page, user.email)
-    await page.goto(`/sponsor/publications/${publicationId}`)
+    await page.goto(`/sponsor/publications/${publicationId}?section=share`)
     const wizard = page.getByTestId('publication-wizard')
-    await expect(wizard).toHaveAttribute('data-step', '0')
+    await expect(wizard).toHaveAttribute('data-section', 'share')
     const field = page.getByTestId('publication-shared-video')
     await expect(field.getByTestId('publication-shared-video-none')).toBeVisible()
     await field.getByTestId('publication-shared-video-choose').click()
@@ -188,11 +188,9 @@ test('a provider shares a video, its operator reviews it once, another Sponsor u
     await expect(picker).toHaveCount(0)
     await expect(field.getByTestId('publication-shared-video-picked')).toHaveAttribute('data-id', sharedVideoId)
     await expectAccessible(page, 'console publication with a shared video')
-    // Saved with the draft on the way through the steps.
-    for (const step of ['1', '2', '3']) {
-      await page.getByTestId('publication-next').click()
-      await expect(wizard).toHaveAttribute('data-step', step)
-    }
+    // Saved with the draft by the section's next.
+    await page.getByTestId('publication-next').click()
+    await expect(wizard).toHaveAttribute('data-section', 'fees')
     await expect.poll(async () => (await publicationOf(request, user.token, publicationId)).sharedVideoId,
       { message: 'the draft keeps the pick' }).toBe(sharedVideoId)
 
@@ -209,11 +207,9 @@ test('a provider shares a video, its operator reviews it once, another Sponsor u
     await expectAccessible(page, 'console preview with a shared video')
 
     // Submitted, reviewed as a publication (the video itself is not reviewed again) and live.
-    await page.goto(`/sponsor/publications/${publicationId}`)
-    for (const step of ['1', '2', '3']) {
-      await page.getByTestId('publication-next').click()
-      await expect(wizard).toHaveAttribute('data-step', step)
-    }
+    await page.goto(`/sponsor/publications/${publicationId}?section=fees`)
+    await page.getByTestId('publication-next').click()
+    await expect(wizard).toHaveAttribute('data-section', 'check')
     await expect(page.getByTestId('publication-ready')).toBeVisible()
     await page.getByTestId('publication-submit').click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Submit' }).click()

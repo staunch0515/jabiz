@@ -22,7 +22,7 @@ import { InvitationsSection } from './Invitations'
 import { PublicationActions, usePublicationLanguage } from './PublicationActions'
 import { PublicationQrPanel } from './PublicationQrDialog'
 import { PublicationTabs } from './PublicationTabs'
-import { StaleBanner, PublicationWizard } from './PublicationWizard'
+import { DRAFT_SECTIONS, PublicationWizard, SECTION_OF_STEP, StaleBanner, type DraftSection } from './PublicationWizard'
 import { CreditNotesSection, DistributionSection, PrepaymentsSection } from './FundsPanel'
 import { ReferralsSection } from './ReferralsSection'
 import { ExposureSection } from '../exposure/ExposureCounts'
@@ -281,7 +281,14 @@ export function PublicationPage({ publicationId, tab = 'overview' }: {
   const queryClient = useQueryClient()
   const { search } = useLocation()
   // The step to open at: given once, by the address a new draft was opened at after its first save.
-  const [initialStep] = useState(() => Number(new URLSearchParams(search).get('step') ?? 0) || 0)
+  // Q119c: the section to open, by `?section=`, or by the old wizard's `?step=N` (links and bookmarks before it).
+  const [initialSection] = useState<DraftSection>(() => {
+    const params = new URLSearchParams(search)
+    const named = params.get('section')
+    if (named && (DRAFT_SECTIONS as readonly string[]).includes(named)) return named as DraftSection
+    const step = Number(params.get('step') ?? 0) || 0
+    return SECTION_OF_STEP[Math.min(Math.max(step, 0), SECTION_OF_STEP.length - 1)]
+  })
   const [stale, setStale] = useState(false)
   // A reload starts the wizard again from the publication as read.
   const [generation, setGeneration] = useState(0)
@@ -322,7 +329,7 @@ export function PublicationPage({ publicationId, tab = 'overview' }: {
   )
 
   if (isNew) {
-    return <PublicationWizard detail={null} initialStep={0} stale={false} onStale={() => setStale(true)}
+    return <PublicationWizard detail={null} initialSection="quiz" stale={false} onStale={() => setStale(true)}
       header={draftHeader(null)} />
   }
   if (found.isPending) return <PageState kind="loading" />
@@ -344,7 +351,7 @@ export function PublicationPage({ publicationId, tab = 'overview' }: {
     // readiness check wants the pool to cover the winners before it is submitted.
     return (
       <div className="flex flex-col gap-8">
-        <PublicationWizard key={generation} detail={detail} initialStep={initialStep} stale={stale}
+        <PublicationWizard key={generation} detail={detail} initialSection={initialSection} stale={stale}
           onStale={() => setStale(true)} header={draftHeader(detail)} />
         {pooled(detail.publication) && (
           <DigitalPoolSection publicationId={detail.publication.publicationId} status={detail.publication.status}

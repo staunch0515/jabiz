@@ -165,7 +165,7 @@ function useOpenPlaced() {
     notify.success(done)
     if (placed.rescaled) notify.info(t('publishing.transfer.rescaled', placed.rescaled))
     await queryClient.invalidateQueries({ queryKey: PUBLICATIONS_QUERY })
-    navigate(`${publicationPath(placed.output.publicationId)}?step=3`)
+    navigate(`${publicationPath(placed.output.publicationId)}?section=check`)
   }
 }
 

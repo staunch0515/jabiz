@@ -265,6 +265,9 @@ const saved = (revision: number, extra: Record<string, unknown> = {}) =>
   ({ status: 200, body: { output: { publicationId: 'p1', status: 'DRAFT', revision, editedAt: '2026-10-14T02:00:00Z',
     fullScore: 2, maxReward: '100', maxSpend: null, tierIds: [], problems: [], ...extra } } })
 
+/** Q119c: opens a section of the draft by its heading (what was typed in the open one is saved quietly first). */
+const openSection = async (key: string) => userEvent.click(await screen.findByTestId(`tab-${key}`))
+
 beforeAll(() => configureClient({ entry: 'sponsor' }))
 beforeEach(() => {
   session.clear()
@@ -384,19 +387,21 @@ describe('mainland China cannot see a quiz with a foreign video (F-S11)', () => 
   it('says so in the audience step and where the publication is checked, and still lets it be submitted', async () => {
     server({ versions: [{ ...VERSIONS[0], videoLinks: YOUTUBE, mainlandSites: 'bilibili,youku,tencent' }],
       processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
-    window.history.replaceState(null, '', '/publications/p1?step=2')
+    window.history.replaceState(null, '', '/publications/p1?section=audience')
     render(<App />)
     expect(await screen.findByTestId('publication-mainland-audience')).toHaveTextContent(
       'Takers in mainland China cannot see or answer this publication')
     await expectAccessible()
     await userEvent.click(screen.getByTestId('publication-next'))
+    await screen.findByTestId('publication-referral')
+    await openSection('check')
     expect(await screen.findByTestId('publication-mainland-check')).toHaveTextContent('you can still submit')
     expect(screen.getByTestId('publication-submit')).toBeEnabled()
   })
 
   it('says nothing for a video mainland China plays, or for regions that do not reach it', async () => {
     server({ versions: [{ ...VERSIONS[0], videoLinks: BILIBILI, mainlandSites: null }] })
-    window.history.replaceState(null, '', '/publications/p1?step=2')
+    window.history.replaceState(null, '', '/publications/p1?section=audience')
     render(<App />)
     await screen.findByTestId('publication-regions')
     expect(screen.queryByTestId('publication-mainland-audience')).toBeNull()
@@ -528,31 +533,32 @@ describe('the preview (Q34b)', () => {
 })
 
 describe('the publication wizard', () => {
-  it('creates a draft by its first save and opens it at the next step', async () => {
+  it('creates a draft by its first save and opens it at the next section', async () => {
     const { processCalls } = server({ processes: { QB_PUBLICATION_SAVE: [saved(1, { publicationId: 'p9' })] } })
     window.history.replaceState(null, '', '/publications/new')
     render(<App />)
+    await openSection('name')
     await userEvent.type(await screen.findByTestId('publication-name'), 'Tea week')
     await userEvent.click(screen.getByTestId('publication-next'))
     await waitFor(() => expect(window.location.pathname).toBe('/publications/p9'))
-    expect(window.location.search).toBe('?step=1')
+    expect(window.location.search).toBe('?section=time')
     expect(processCalls('QB_PUBLICATION_SAVE')).toEqual([{ publicationId: null, versionId: null, name: 'Tea week',
       cover: null, regions: [], startAt: null, endAt: null, timeLimitSec: null, passScore: null, pickCount: null, entryFee: 0, budgetCap: null,
       maxWinners: null, exposureRequested: null, tiers: [], baseRevision: null, rewardMethod: 'PLATFORM', redeemDescription: null, audience: 'PUBLIC', referral: null,
       treeId: null, treeNodeId: null }])
   })
 
-  it('binds the publication to a node of the Sponsor\'s map as its first choice, and can unbind it (F-S3d)', async () => {
+  it('binds the publication to a node of the Sponsor\'s map in what passing gains, and can unbind it (F-S3d)', async () => {
     const { processCalls } = server({
       bindable: [{ treeId: 't1', ownerKind: 'SPONSOR', treeName: JSON.stringify({ en: 'Baking' }), nodeId: 'n1',
         name: JSON.stringify({ en: 'Bread' }), description: null, seq: 1 }],
       processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
     window.history.replaceState(null, '', '/publications/p1')
     render(<App />)
+    await openSection('gain')
     const field = await screen.findByTestId('publication-node-field')
-    // The first field of the first step.
-    expect(field.compareDocumentPosition(screen.getByTestId('publication-name')) & Node.DOCUMENT_POSITION_FOLLOWING)
-      .toBeTruthy()
+    // Q119c (S11): the field of the section "what passing gains".
+    expect(within(screen.getByTestId('editor-section-gain')).getByTestId('publication-node-field')).toBe(field)
     await userEvent.click(within(field).getByTestId('publication-node'))
     await userEvent.click(await screen.findByRole('option', { name: 'Bread · Baking' }))
     await userEvent.click(screen.getByTestId('publication-next'))
@@ -566,7 +572,7 @@ describe('the publication wizard', () => {
       bindable: [{ treeId: 'c1', ownerKind: 'SPONSOR', subjectKind: 'SPONSOR', treeName: JSON.stringify({ en: 'Skills' }),
         nodeId: 'n1', name: JSON.stringify({ en: 'Getting started' }), description: null, seq: 1 }],
       processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
-    window.history.replaceState(null, '', '/publications/p1')
+    window.history.replaceState(null, '', '/publications/p1?section=gain')
     render(<App />)
     const field = await screen.findByTestId('publication-node-field')
     await userEvent.click(within(field).getByTestId('publication-node'))
@@ -578,6 +584,8 @@ describe('the publication wizard', () => {
     expect(sent).toMatchObject({ treeId: 'c1', treeNodeId: 'n1', entryFee: 0, referral: null, audience: 'PUBLIC' })
     expect(sent.tiers).toHaveLength(1)
     expect(sent.tiers[0]).toMatchObject({ fromScore: 0, reward: 0 })
+    await waitFor(() => expect(screen.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'audience'))
+    await openSection('reward')
     expect(await screen.findByTestId('publication-challenge-note')).toBeInTheDocument()
     expect(screen.queryByTestId('publication-method')).toBeNull()
     expect(screen.queryByTestId('publication-budget')).toBeNull()
@@ -589,6 +597,7 @@ describe('the publication wizard', () => {
     server()
     window.history.replaceState(null, '', '/publications/new')
     render(<App />)
+    await openSection('gain')
     const field = await screen.findByTestId('publication-node-field')
     await waitFor(() => expect(field).toHaveTextContent('No node to choose yet'))
   })
@@ -596,7 +605,7 @@ describe('the publication wizard', () => {
   it('offers the version\'s other languages with the publication\'s texts in them (Q73b)', async () => {
     const { processCalls } = server({ versions: [{ ...VERSIONS[0], language: 'en', languages: 'en,zh,ja' }],
       processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
-    window.history.replaceState(null, '', '/publications/p1?step=1')
+    window.history.replaceState(null, '', '/publications/p1?section=name')
     render(<App />)
     const section = await screen.findByTestId('publication-languages')
     // Nothing chosen: the base only, no texts asked.
@@ -618,7 +627,7 @@ describe('the publication wizard', () => {
       publication: { ...DRAFT, languages: 'en,zh', translations: JSON.stringify({ zh: { name: { text: '咖啡周' } } }),
         coverZh: 'f-zh' },
       processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
-    window.history.replaceState(null, '', '/publications/p1?step=1')
+    window.history.replaceState(null, '', '/publications/p1?section=name')
     render(<App />)
     const texts = await screen.findByTestId('publication-texts-zh')
     expect(within(texts).getByTestId('publication-cover-zh')).toBeInTheDocument()
@@ -638,7 +647,7 @@ describe('the publication wizard', () => {
           { no: 1, key: 'publication.name', sourceHash: 'h', text: '咖啡周（AI）' }] }) },
       processes: { QB_AI_PUBLICATION_TEXTS_ACCEPT: [{ status: 200, body: { output: { aiJobId: 'j7',
         status: 'ACCEPTED' } } }], QB_PUBLICATION_SAVE: [saved(4)] } })
-    window.history.replaceState(null, '', '/publications/p1?step=1')
+    window.history.replaceState(null, '', '/publications/p1?section=name')
     render(<App />)
     const texts = await screen.findByTestId('publication-texts-zh')
     expect(await within(texts).findByTestId('publication-ai-suggestion')).toHaveTextContent('咖啡周（AI）')
@@ -656,7 +665,7 @@ describe('the publication wizard', () => {
       publication: { ...DRAFT, languages: 'en,zh',
         translations: JSON.stringify({ zh: { name: { text: '咖啡周', hash: '0000000000000000' } } }) },
       processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
-    window.history.replaceState(null, '', '/publications/p1?step=1')
+    window.history.replaceState(null, '', '/publications/p1?section=name')
     render(<App />)
     const texts = await screen.findByTestId('publication-texts-zh')
     expect(await within(texts).findByTestId('publication-text-stale')).toHaveTextContent('Out of date')
@@ -669,7 +678,7 @@ describe('the publication wizard', () => {
 
   it('uploads the publication\'s own cover and sends it with the save (Q64)', async () => {
     const { processCalls, uploads } = server({ processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
-    window.history.replaceState(null, '', '/publications/p1')
+    window.history.replaceState(null, '', '/publications/p1?section=name')
     render(<App />)
     const field = await screen.findByTestId('publication-cover')
     expect(screen.getByTestId('publication-cover-hint'))
@@ -688,7 +697,7 @@ describe('the publication wizard', () => {
   it('removes the publication\'s own cover: the save sends none, the quiz\'s is shown (Q64)', async () => {
     const { processCalls } = server({ publication: { ...DRAFT, cover: 'own-1' },
       processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
-    window.history.replaceState(null, '', '/publications/p1')
+    window.history.replaceState(null, '', '/publications/p1?section=name')
     render(<App />)
     const field = await screen.findByTestId('publication-cover')
     await userEvent.click(await within(field).findByTestId('publication-cover-remove'))
@@ -702,14 +711,14 @@ describe('the publication wizard', () => {
     const { processCalls } = server({ processes: { QB_PUBLICATION_SAVE: [saved(1, { publicationId: 'p9' })] } })
     window.history.replaceState(null, '', '/publications/new')
     render(<App />)
-    await userEvent.type(await screen.findByTestId('publication-name'), 'Tea week')
-    await userEvent.click(screen.getByTestId('publication-quiz'))
+    // Q119c: the quiz is the first section; the name is another, and leaving this one saves the new draft.
+    await userEvent.click(await screen.findByTestId('publication-quiz'))
     await userEvent.click(await screen.findByRole('option', { name: /Coffee basics/ }))
     await waitFor(() => expect(screen.getByTestId('publication-version'))
       .toHaveTextContent('v1.0: 2 questions, full score 2'))
     await userEvent.click(screen.getByTestId('publication-next'))
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
-    expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ versionId: 'v1', name: 'Tea week' })
+    expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ publicationId: null, versionId: 'v1' })
   })
 
   it('keeps the quizzes shown while a search is on its way: the open list never holds anything else', async () => {
@@ -736,7 +745,7 @@ describe('the publication wizard', () => {
       { field: null, code: 'QB_SPONSOR_NOT_APPROVED', message: 'Your Sponsor account is not approved yet.' },
     ]
     const { processCalls } = server({ processes: { QB_PUBLICATION_SAVE: [saved(4, { tierIds: ['t9'], problems })] } })
-    window.history.replaceState(null, '', '/publications/p1?step=1')
+    window.history.replaceState(null, '', '/publications/p1?section=reward')
     render(<App />)
     await userEvent.click(await screen.findByTestId('tier-add'))
     const tier = screen.getByTestId('tier')
@@ -744,10 +753,14 @@ describe('the publication wizard', () => {
     expect(within(tier).getByTestId('tier-to')).toHaveValue('2')
     await userEvent.type(within(tier).getByTestId('tier-reward'), '100')
     await userEvent.click(screen.getByTestId('publication-next'))
-    // Q47: who it is for is a step of its own.
+    await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
+    // Q47: who it is for is a section of its own.
+    await openSection('audience')
     const regions = await screen.findByTestId('publication-regions')
     await userEvent.click(await within(regions).findByRole('checkbox', { name: 'Japan' }))
     await userEvent.click(screen.getByTestId('publication-next'))
+    await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(2))
+    await openSection('check')
 
     const listed = await screen.findByTestId('publication-problems')
     expect(within(listed).getAllByTestId('problem').map((li) => li.textContent)).toEqual([
@@ -756,7 +769,6 @@ describe('the publication wizard', () => {
       'Your Sponsor account is not approved yet.',
     ])
     expect(screen.getByTestId('publication-submit')).toBeDisabled()
-    expect(document.activeElement).toBe(screen.getByTestId('publication-step-title'))
     expect(processCalls('QB_PUBLICATION_SAVE').at(-1)).toEqual({ publicationId: 'p1', versionId: 'v1', name: 'Coffee week',
       cover: null, regions: ['GLOBAL', 'JP'], startAt: '2026-11-01T00:00:00Z', endAt: '2026-11-08T00:00:00Z', timeLimitSec: 300,
       passScore: 2, pickCount: null, entryFee: 0, budgetCap: null, maxWinners: null, exposureRequested: null, baseRevision: 4, rewardMethod: 'PLATFORM', redeemDescription: null, audience: 'PUBLIC', referral: null,
@@ -765,10 +777,20 @@ describe('the publication wizard', () => {
     expect(processCalls('QB_PUBLICATION_AUDIENCE_SAVE')).toEqual([])
   })
 
+  it('moves the focus to the heading of the section the next button opened', async () => {
+    server({ processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
+    window.history.replaceState(null, '', '/publications/p1?section=audience')
+    render(<App />)
+    await screen.findByTestId('publication-regions')
+    await userEvent.click(screen.getByTestId('publication-next'))
+    await waitFor(() => expect(screen.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'share'))
+    expect(document.activeElement).toBe(screen.getByTestId('tab-share'))
+  })
+
   it('sends the questions drawn per Taker and anticipates the full score they give (Q81)', async () => {
     const { processCalls } = server({ versions: [{ ...VERSIONS[0], questionCount: 4, fullScore: 4 }],
       processes: { QB_PUBLICATION_SAVE: [saved(4, { fullScore: 3 }), saved(5, { fullScore: 3 })] } })
-    window.history.replaceState(null, '', '/publications/p1?step=1')
+    window.history.replaceState(null, '', '/publications/p1?section=quiz')
     render(<App />)
     const pick = await screen.findByTestId('publication-pick-count')
     await waitFor(() => expect(pick).toHaveAccessibleDescription(/4 questions/))
@@ -778,7 +800,7 @@ describe('the publication wizard', () => {
     await userEvent.click(screen.getByTestId('publication-next'))
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ pickCount: 3, passScore: 2 })
-    await userEvent.click(await screen.findByTestId('publication-next'))
+    await openSection('check')
     const summary = await screen.findByTestId('publication-summary')
     expect(within(summary).getByTestId('summary-pick')).toHaveTextContent('3 of 4 at random')
   })
@@ -787,7 +809,7 @@ describe('the publication wizard', () => {
     const { processCalls } = server({ versions: [{ ...VERSIONS[0], questionCount: 6, fullScore: 6, shuffled: true,
       easyCount: 2, mediumCount: 2, hardCount: 1 }],
       processes: { QB_PUBLICATION_SAVE: [saved(4, { fullScore: 3 }), saved(5, { fullScore: 3 })] } })
-    window.history.replaceState(null, '', '/publications/p1?step=1')
+    window.history.replaceState(null, '', '/publications/p1?section=quiz')
     render(<App />)
     await screen.findByTestId('publication-pick-count')
     await userEvent.click(screen.getByRole('switch', { name: 'Draw by difficulty' }))
@@ -804,7 +826,7 @@ describe('the publication wizard', () => {
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ pickCount: null,
       pickByDifficulty: { EASY: 2, HARD: 1 } })
-    await userEvent.click(await screen.findByTestId('publication-next'))
+    await openSection('check')
     const summary = await screen.findByTestId('publication-summary')
     expect(within(summary).getByTestId('summary-by-difficulty')).toHaveTextContent('Easy 2 · Hard 1')
     expect(within(summary).getByTestId('summary-question-order')).toHaveTextContent('Shuffled for each Taker')
@@ -812,16 +834,16 @@ describe('the publication wizard', () => {
 
   it('offers the entry fee only while it is offered, sends it and shows it in the summary (Q88b)', async () => {
     server({ processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
-    window.history.replaceState(null, '', '/publications/p1?step=1')
+    window.history.replaceState(null, '', '/publications/p1?section=reward')
     const { unmount } = render(<App />)
-    await screen.findByTestId('publication-pick-count')
+    await screen.findByTestId('tier-add')
     expect(screen.queryByTestId('publication-entry-fee')).not.toBeInTheDocument()
     unmount()
     vi.restoreAllMocks()
 
     const { processCalls } = server({ entryFees: true,
       processes: { QB_PUBLICATION_SAVE: [saved(4), saved(5)] } })
-    window.history.replaceState(null, '', '/publications/p1?step=1')
+    window.history.replaceState(null, '', '/publications/p1?section=reward')
     render(<App />)
     const fee = await screen.findByTestId('publication-entry-fee')
     expect(fee).toHaveAccessibleDescription(/not refunded/)
@@ -829,7 +851,7 @@ describe('the publication wizard', () => {
     await userEvent.click(screen.getByTestId('publication-next'))
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ entryFee: 30 })
-    await userEvent.click(await screen.findByTestId('publication-next'))
+    await openSection('check')
     const summary = await screen.findByTestId('publication-summary')
     expect(within(summary).getByTestId('summary-entry-fee')).toHaveTextContent('30 Kudos')
     await expectAccessible()
@@ -838,21 +860,23 @@ describe('the publication wizard', () => {
   it('asks a survey for its one reward and sends the pass mark and tiers it stands for (Q12)', async () => {
     const { processCalls } = server({ versions: [{ ...VERSIONS[0], kind: 'SURVEY' }],
       processes: { QB_PUBLICATION_SAVE: [saved(4, { tierIds: ['t1', 't2'] })] } })
-    window.history.replaceState(null, '', '/publications/p1?step=1')
+    window.history.replaceState(null, '', '/publications/p1?section=reward')
     render(<App />)
     const reward = await screen.findByTestId('publication-survey-reward')
-    expect(screen.queryByTestId('publication-pass-score')).toBeNull()
     expect(screen.queryByTestId('tier-add')).toBeNull()
     await userEvent.type(reward, '50')
     await userEvent.click(screen.getByTestId('publication-next'))
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ passScore: 2, tiers: [
       { tierId: null, fromScore: 0, toScore: 1, reward: 0 }, { tierId: null, fromScore: 2, toScore: 2, reward: 50 }] })
+    await openSection('quiz')
+    await screen.findByTestId('publication-quiz')
+    expect(screen.queryByTestId('publication-pass-score')).toBeNull()
   })
 
   it('refuses a tier value that is not a whole number before asking the server', async () => {
     const { processCalls } = server()
-    window.history.replaceState(null, '', '/publications/p1?step=1')
+    window.history.replaceState(null, '', '/publications/p1?section=reward')
     render(<App />)
     await userEvent.click(await screen.findByTestId('tier-add'))
     const from = screen.getByTestId('tier-from')
@@ -870,7 +894,7 @@ describe('the publication wizard', () => {
     const tiers = [{ tierId: 't1', publicationId: 'p1', seq: 1, fromScore: 0, toScore: 2, reward: '100' }]
     const { processCalls, publication } = server({ tiers, processes: {
       QB_PUBLICATION_SAVE: [saved(4, { tierIds: ['t1'], maxSpend: null })], QB_PUBLICATION_SUBMIT: [pending] } })
-    window.history.replaceState(null, '', '/publications/p1?step=2')
+    window.history.replaceState(null, '', '/publications/p1?section=fees')
     render(<App />)
     await userEvent.click(await screen.findByTestId('publication-next'))
     expect(await screen.findByTestId('publication-ready')).toBeInTheDocument()
@@ -893,9 +917,8 @@ describe('the publication wizard', () => {
         { purpose: 'DISTRIBUTION', amount: 550, chargeAmount: 0, unit: 0.4, atFloor: false }], total: 1650,
       available: 5000, shortfall: 0,
       billingMode: 'PREPAID', enough: true } })
-    window.history.replaceState(null, '', '/publications/p1?step=2')
+    window.history.replaceState(null, '', '/publications/p1?section=fees')
     render(<App />)
-    await userEvent.click(await screen.findByTestId('publication-next'))
     const funds = await screen.findByTestId('publication-funds')
     const items = within(funds).getAllByTestId('publication-funds-item')
     expect(items).toHaveLength(2)
@@ -915,9 +938,8 @@ describe('the publication wizard', () => {
     server({ processes: { QB_PUBLICATION_SAVE: [saved(4)] },
       funds: { items: [{ purpose: 'EXPOSURE', amount: 3000, chargeAmount: 3000 }], total: 3000, available: 1000,
         shortfall: 2000, billingMode: 'PREPAID', enough: false } })
-    window.history.replaceState(null, '', '/publications/p1?step=2')
+    window.history.replaceState(null, '', '/publications/p1?section=fees')
     render(<App />)
-    await userEvent.click(await screen.findByTestId('publication-next'))
     const short = await screen.findByTestId('publication-funds-short')
     expect(short).toHaveTextContent('Short by 2,000 Kudos.')
     expect(within(short).getByTestId('publication-funds-topup')).toHaveAttribute('href', '/money/account')
@@ -926,9 +948,8 @@ describe('the publication wizard', () => {
 
   it('says nothing is set aside when the total is 0 (F-M5)', async () => {
     server({ processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
-    window.history.replaceState(null, '', '/publications/p1?step=2')
+    window.history.replaceState(null, '', '/publications/p1?section=fees')
     render(<App />)
-    await userEvent.click(await screen.findByTestId('publication-next'))
     expect(await screen.findByTestId('publication-funds-none')).toBeInTheDocument()
     expect(screen.queryByTestId('publication-funds-item')).toBeNull()
     expect(screen.queryByTestId('publication-funds-topup')).toBeNull()
@@ -938,13 +959,16 @@ describe('the publication wizard', () => {
     const refused = { status: 422, body: { detail: 'Refused', violations: [
       { field: null, ruleCode: 'QB_PUBLICATION_FUNDS', message: 'Not enough is available: 1,000 Kudos short.' }] } }
     const { processCalls } = server({ processes: { QB_PUBLICATION_SAVE: [saved(4)], QB_PUBLICATION_SUBMIT: [refused] } })
-    window.history.replaceState(null, '', '/publications/p1?step=2')
+    window.history.replaceState(null, '', '/publications/p1?section=fees')
     render(<App />)
     await userEvent.click(await screen.findByTestId('publication-next'))
+    const read = processCalls('QB_PUBLICATION_FUNDS_CHECK').length
     await userEvent.click(await screen.findByTestId('publication-submit'))
     await userEvent.click(await screen.findByRole('button', { name: 'Submit' }))
     expect(await screen.findByTestId('publication-submit-problems')).toHaveTextContent('Not enough is available')
-    await waitFor(() => expect(processCalls('QB_PUBLICATION_FUNDS_CHECK').length).toBeGreaterThan(1))
+    // The funds are shown in their own section: read again there.
+    await openSection('fees')
+    await waitFor(() => expect(processCalls('QB_PUBLICATION_FUNDS_CHECK').length).toBeGreaterThan(read))
   })
 
   it('lists every reason a submission was refused', async () => {
@@ -953,7 +977,7 @@ describe('the publication wizard', () => {
       { field: null, ruleCode: 'QB_REVIEW_NOT_CONFIGURED', message: 'Publications cannot be reviewed yet.' },
     ] } }
     server({ processes: { QB_PUBLICATION_SAVE: [saved(4)], QB_PUBLICATION_SUBMIT: [refused] } })
-    window.history.replaceState(null, '', '/publications/p1?step=2')
+    window.history.replaceState(null, '', '/publications/p1?section=fees')
     render(<App />)
     await userEvent.click(await screen.findByTestId('publication-next'))
     await userEvent.click(await screen.findByTestId('publication-submit'))
@@ -976,6 +1000,7 @@ describe('the publication wizard', () => {
 
     publication.current = { ...DRAFT, name: 'Renamed elsewhere', revision: 8 }
     await userEvent.click(within(stale).getByTestId('publication-reload'))
+    await openSection('name')
     await waitFor(() => expect(screen.getByTestId('publication-name')).toHaveValue('Renamed elsewhere'))
     await userEvent.click(screen.getByTestId('publication-save'))
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(2))
@@ -1011,7 +1036,7 @@ describe('the publication wizard', () => {
 describe('referrals welcome (Q70)', () => {
   it('sends the referral policy as set, "not a regular" ticked by default, and shows it in the summary', async () => {
     const { processCalls } = server({ processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
-    window.history.replaceState(null, '', '/publications/p1?step=1')
+    window.history.replaceState(null, '', '/publications/p1?section=share')
     render(<App />)
     const section = await screen.findByTestId('publication-referral')
     expect(within(section).queryByTestId('publication-referral-quota')).toBeNull()
@@ -1027,13 +1052,13 @@ describe('referrals welcome (Q70)', () => {
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ referral: { quota: 20, method: 'PLATFORM',
       amount: 300, description: null, referrerRequires: 'ANSWERED', refereeRules: ['NOT_REGULAR', 'NEW_TO_PLATFORM'],
       days: 7 } })
-    await userEvent.click(await screen.findByTestId('publication-conditions').then(() => screen.getByTestId('publication-next')))
+    await openSection('check')
     await waitFor(() => expect(screen.getByTestId('summary-referral')).toHaveTextContent('20 places'))
   })
 
   it('sends none while switched off', async () => {
     const { processCalls } = server({ processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
-    window.history.replaceState(null, '', '/publications/p1?step=1')
+    window.history.replaceState(null, '', '/publications/p1?section=share')
     render(<App />)
     await screen.findByTestId('publication-referral')
     await userEvent.click(screen.getByTestId('publication-next'))
@@ -1045,9 +1070,9 @@ describe('referrals welcome (Q70)', () => {
 describe('the reward method (Q22)', () => {
   it('offers no choice while only the platform pays, and sends the platform\'s method', async () => {
     const { processCalls } = server({ processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
-    window.history.replaceState(null, '', '/publications/p1?step=1')
+    window.history.replaceState(null, '', '/publications/p1?section=reward')
     render(<App />)
-    await screen.findByTestId('publication-start')
+    await screen.findByTestId('tier-add')
     expect(screen.queryByTestId('publication-method')).toBeNull()
     await userEvent.click(screen.getByTestId('publication-next'))
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
@@ -1057,7 +1082,7 @@ describe('the reward method (Q22)', () => {
   it('offers the allowed methods, asks a prize for its description, and shows both in the summary', async () => {
     const { processCalls } = server({ methods: 'PLATFORM,SPONSOR_CASH,OFFLINE_REDEEM',
       processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
-    window.history.replaceState(null, '', '/publications/p1?step=1')
+    window.history.replaceState(null, '', '/publications/p1?section=reward')
     render(<App />)
     const choice = await screen.findByTestId('publication-method')
     expect(within(choice).getAllByRole('radio')).toHaveLength(3)
@@ -1068,14 +1093,14 @@ describe('the reward method (Q22)', () => {
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ rewardMethod: 'OFFLINE_REDEEM',
       redeemDescription: 'A coffee at our counter' })
-    await userEvent.click(await screen.findByTestId('publication-conditions').then(() => screen.getByTestId('publication-next')))
+    await openSection('check')
     await waitFor(() => expect(screen.getByTestId('summary-reward-method')).toHaveTextContent("Prize at the Sponsor's place"))
     expect(screen.getByTestId('summary-redeem')).toHaveTextContent('A coffee at our counter')
   })
 
   it('shows the highest reward one attempt may win when the platform caps it (Q28)', async () => {
     server({ methods: 'PLATFORM', maxReward: 500, processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
-    window.history.replaceState(null, '', '/publications/p1?step=1')
+    window.history.replaceState(null, '', '/publications/p1?section=reward')
     render(<App />)
     expect(await screen.findByTestId('publication-reward-cap')).toHaveTextContent('The highest reward one attempt may win is 500 Kudos.')
     expect(screen.queryByTestId('publication-method')).toBeNull()
@@ -1085,7 +1110,7 @@ describe('the reward method (Q22)', () => {
     const { processCalls } = server({ methods: 'SPONSOR_CASH', processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
     window.history.replaceState(null, '', '/publications/new')
     render(<App />)
-    await screen.findByTestId('publication-name')
+    await openSection('name')
     await userEvent.type(screen.getByTestId('publication-name'), 'Cash week')
     await userEvent.click(screen.getByTestId('publication-next'))
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
@@ -1096,7 +1121,7 @@ describe('the reward method (Q22)', () => {
     // A draft saved while the platform's Kudos was allowed; the method is chosen on the policy step, which the first
     // page's save never reaches, so the save must not send the method the sponsor may no longer use.
     const { processCalls } = server({ methods: 'SPONSOR_CASH,OFFLINE_REDEEM', processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
-    window.history.replaceState(null, '', '/publications/p1?step=0')
+    window.history.replaceState(null, '', '/publications/p1?section=quiz')
     render(<App />)
     await screen.findByTestId('publication-wizard')
     await userEvent.click(screen.getByTestId('publication-next'))
@@ -1150,7 +1175,7 @@ describe('the reward method (Q22)', () => {
 describe('digital prizes (Q33)', () => {
   it('asks a digital prize for its delivery and description, sends the shared content once typed, and sums it up', async () => {
     const { processCalls } = server({ methods: 'PLATFORM,DIGITAL_PRIZE', processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
-    window.history.replaceState(null, '', '/publications/p1?step=1')
+    window.history.replaceState(null, '', '/publications/p1?section=reward')
     render(<App />)
     const choice = await screen.findByTestId('publication-method')
     expect(screen.queryByTestId('publication-digital-delivery')).toBeNull()
@@ -1174,7 +1199,7 @@ describe('digital prizes (Q33)', () => {
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ rewardMethod: 'DIGITAL_PRIZE', digitalDelivery: 'SHARED',
       digitalDescription: 'A month of streaming', digitalContent: 'STREAM-2026', digitalSendDays: null })
-    await userEvent.click(await screen.findByTestId('publication-conditions').then(() => screen.getByTestId('publication-next')))
+    await openSection('check')
     await waitFor(() => expect(screen.getByTestId('summary-reward-method')).toHaveTextContent('Digital prize'))
     expect(screen.getByTestId('summary-digital-delivery')).toHaveTextContent('One code for everyone')
     expect(screen.getByTestId('summary-digital')).toHaveTextContent('A month of streaming')
@@ -1184,7 +1209,7 @@ describe('digital prizes (Q33)', () => {
   it('leaves the sealed content alone when nothing is typed, and asks the days of a prize the Sponsor sends', async () => {
     const { processCalls } = server({ methods: 'DIGITAL_PRIZE', processes: { QB_PUBLICATION_SAVE: [saved(4), saved(5)] },
       publication: { ...DRAFT, rewardMethod: 'DIGITAL_PRIZE', digitalDelivery: 'SHARED', digitalDescription: 'A month' } })
-    window.history.replaceState(null, '', '/publications/p1?step=1')
+    window.history.replaceState(null, '', '/publications/p1?section=reward')
     render(<App />)
     const content = await screen.findByTestId('publication-digital-content')
     expect(content).toHaveValue('')
@@ -1199,7 +1224,7 @@ describe('digital prizes (Q33)', () => {
     await userEvent.click(screen.getByTestId('publication-next'))
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(2))
     expect(processCalls('QB_PUBLICATION_SAVE')[1]).toMatchObject({ digitalDelivery: 'SPONSOR_SENT', digitalSendDays: 7 })
-    await userEvent.click(await screen.findByTestId('publication-conditions').then(() => screen.getByTestId('publication-next')))
+    await openSection('check')
     expect(await screen.findByTestId('summary-digital-send-days')).toHaveTextContent('7 days')
   })
 
@@ -1261,7 +1286,7 @@ describe('digital prizes (Q33)', () => {
   it('shows the pool below a draft\'s wizard with the way to take codes back', async () => {
     server({ methods: 'DIGITAL_PRIZE', publication: { ...DRAFT, rewardMethod: 'DIGITAL_PRIZE', digitalDelivery: 'POOL',
       digitalDescription: 'A coffee voucher' }, digitalPool: { available: 2, issued: 0, revoked: 0 } })
-    window.history.replaceState(null, '', '/publications/p1?step=1')
+    window.history.replaceState(null, '', '/publications/p1?section=reward')
     render(<App />)
     expect(await screen.findByTestId('publication-wizard')).toBeInTheDocument()
     const pool = await screen.findByTestId('digital-pool')
@@ -1784,7 +1809,7 @@ describe('customer matching (Q47)', () => {
           { status: 200, body: { output: { count: 120, fewerThan: null } } }],
       },
     })
-    window.history.replaceState(null, '', '/publications/p1?step=2')
+    window.history.replaceState(null, '', '/publications/p1?section=audience')
     render(<App />)
     const age = await screen.findByTestId('audience-age')
     expect(await within(age).findByTestId('audience-age-min')).toHaveValue('20')
@@ -1814,6 +1839,8 @@ describe('customer matching (Q47)', () => {
       { key: 'gender', options: ['FEMALE', 'NO_ANSWER'] }] })
 
     await userEvent.click(screen.getByTestId('publication-next'))
+    await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(3))
+    await openSection('check')
     expect(await screen.findByTestId('summary-conditions')).toHaveTextContent('Gender: Female, Prefer not to say')
   })
 
@@ -1822,7 +1849,7 @@ describe('customer matching (Q47)', () => {
       ruleCode: 'QB_AUDIENCE_OPTION', message: 'Not an option of this criterion.' }] } }
     const { processCalls } = server({ processes: { QB_PUBLICATION_SAVE: [saved(4), saved(6)],
       QB_PUBLICATION_AUDIENCE_SAVE: [refused, audienceSaved(7)] } })
-    window.history.replaceState(null, '', '/publications/p1?step=2')
+    window.history.replaceState(null, '', '/publications/p1?section=audience')
     render(<App />)
     await userEvent.click(await screen.findByTestId('audience-interest-on'))
     await userEvent.click(screen.getByTestId('publication-save'))
@@ -1861,7 +1888,7 @@ describe('condition fees (Q47c)', () => {
           quote({ items: [{ ruleKey: 'gender', dailyPrice: 100 }], subtotal: 700, minimumFee: 1000, fee: 1000 })],
       },
     })
-    window.history.replaceState(null, '', '/publications/p1?step=2')
+    window.history.replaceState(null, '', '/publications/p1?section=audience')
     render(<App />)
     expect(await screen.findByTestId('audience-gender-price')).toHaveTextContent('100')
     // Not charged for: no price.
@@ -1886,7 +1913,7 @@ describe('condition fees (Q47c)', () => {
     server({ processes: { QB_AUDIENCE_FEE_QUOTE: [{ status: 200, body: { output: {
       quote: { enabled: false, owner: 'direct', days: 7, items: [], subtotal: 0, minimumFee: 0, fee: 0 },
       rules: rules(100) } } }] } })
-    window.history.replaceState(null, '', '/publications/p1?step=2')
+    window.history.replaceState(null, '', '/publications/p1?section=audience')
     render(<App />)
     expect(await screen.findByTestId('audience-gender')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByTestId('audience-interest-closed')).toBeInTheDocument())
@@ -1898,11 +1925,13 @@ describe('condition fees (Q47c)', () => {
 describe('invitation-only publications (Q25)', () => {
   it('asks for the list instead of the regions and saves the audience', async () => {
     const { processCalls } = server({ processes: { QB_PUBLICATION_SAVE: [saved(4, { tierIds: ['t1'] })] } })
-    window.history.replaceState(null, '', '/publications/p1?step=1')
+    window.history.replaceState(null, '', '/publications/p1?section=reward')
     render(<App />)
     await userEvent.click(await screen.findByTestId('tier-add'))
     await userEvent.type(within(screen.getByTestId('tier')).getByTestId('tier-reward'), '100')
     await userEvent.click(screen.getByTestId('publication-next'))
+    await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
+    await openSection('audience')
     expect(await screen.findByTestId('publication-regions')).toBeInTheDocument()
     expect(screen.getByTestId('publication-conditions')).toBeInTheDocument()
     await userEvent.click(screen.getByTestId('publication-audience-INVITED'))
@@ -1911,6 +1940,7 @@ describe('invitation-only publications (Q25)', () => {
     await userEvent.click(screen.getByTestId('publication-next'))
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(2))
     expect(processCalls('QB_PUBLICATION_SAVE')[1]).toMatchObject({ audience: 'INVITED', regions: [] })
+    await openSection('check')
     expect(await screen.findByTestId('summary-audience')).toHaveTextContent('Invited e-mail addresses only')
   })
 
@@ -2085,7 +2115,7 @@ describe('copying a publication and moving its settings (Q102)', () => {
     expect(Date.parse(call.startAt!)).toBeGreaterThan(Date.now())
     // Same full score: nothing saved again.
     expect(processCalls('QB_PUBLICATION_SAVE')).toEqual([])
-    await waitFor(() => expect(window.location.search).toBe('?step=3'))
+    await waitFor(() => expect(window.location.search).toBe('?section=check'))
   })
 
   it('rescales the pass mark and tiers when the copy\'s version has another full score', async () => {
@@ -2181,7 +2211,7 @@ describe('the asset library in the wizard (F-C1)', () => {
 
   it('copies a cover from the library and names it with the save', async () => {
     const { processCalls } = server({ assets: ASSETS, processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
-    window.history.replaceState(null, '', '/publications/p1')
+    window.history.replaceState(null, '', '/publications/p1?section=name')
     render(<App />)
     await userEvent.click(await screen.findByTestId('publication-cover-library-pick'))
     const items = await screen.findAllByTestId('asset-picker-item')
@@ -2198,7 +2228,7 @@ describe('the asset library in the wizard (F-C1)', () => {
   it('fills the prize from a prize card of an allowed method, and its description from a text', async () => {
     const { processCalls } = server({ assets: ASSETS, methods: 'PLATFORM,SPONSOR_CASH,OFFLINE_REDEEM',
       processes: { QB_PUBLICATION_SAVE: [saved(4), saved(5)] } })
-    window.history.replaceState(null, '', '/publications/p1?step=1')
+    window.history.replaceState(null, '', '/publications/p1?section=reward')
     render(<App />)
     await screen.findByTestId('publication-method')
     await userEvent.click(screen.getByTestId('publication-prize-library-pick'))
@@ -2232,7 +2262,7 @@ describe('the asset library in the wizard (F-C1)', () => {
       usage: 'REFERRAL_DESCRIPTION' })
     const { processCalls } = server({ assets: [...ASSETS, referral], methods: 'PLATFORM,OFFLINE_REDEEM',
       processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
-    window.history.replaceState(null, '', '/publications/p1?step=1')
+    window.history.replaceState(null, '', '/publications/p1?section=share')
     render(<App />)
     const section = await screen.findByTestId('publication-referral')
     await userEvent.click(within(section).getByTestId('publication-referral-on'))

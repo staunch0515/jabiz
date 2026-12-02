@@ -57,7 +57,7 @@ test('headquarters manage the rules and their prices; the wizard stays free whil
   await expect(page.getByText('The prices are saved.')).toBeVisible()
   await expect(page.getByTestId('price-list-last-change')).toBeVisible()
 
-  // The sponsor: the matching step lists every rule without prices, and no fee.
+  // The sponsor: the matching section lists every rule without prices, and no fee.
   const sponsor = await fundedSponsor(request)
   const quiz = await run(request, sponsor.token, 'QB_QUIZ_SAVE', { title: 'Priced rules', intro: null,
     timeLimitSec: 300 })
@@ -73,7 +73,7 @@ test('headquarters manage the rules and their prices; the wizard stays free whil
   expect(quote.quote).toMatchObject({ enabled: false, fee: 0, days: 7 })
   await signIn(page, '/sponsor/', sponsor.email)
   await expect(page).not.toHaveURL(/\/login/)
-  await page.goto(`/sponsor/publications/${saved.publicationId}?step=2`)
+  await page.goto(`/sponsor/publications/${saved.publicationId}?section=audience`)
   await expect(page.getByTestId('audience-gender')).toBeVisible()
   await expect(page.getByTestId('audience-gender-price')).toHaveCount(0)
   await expect(page.getByTestId('audience-fee')).toHaveCount(0)
