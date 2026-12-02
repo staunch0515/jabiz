@@ -28,7 +28,8 @@ import java.util.Set;
 /**
  * {@code QB_PROFILE_ATTRIBUTES_SAVE}: what a taker tells of themself for matching (docs/quizbuks/plans/Q47-audience.md,
  * D-Q47-1, D-Q47-9). The caller is the taker; the answers given are the whole of it: a criterion not given is cleared,
- * so an empty list clears everything. Every answer is optional. Like every QuizBuks write it needs a verified address
+ * so an empty list clears everything (Q119d: of the built-in criteria; the answers to Sponsors' custom items stay).
+ * Every answer is optional. Like every QuizBuks write it needs a verified address
  * and refuses a banned account; under the account's lock, as the profile.
  */
 public final class ProfileAttributeProcesses {
@@ -72,8 +73,12 @@ public final class ProfileAttributeProcesses {
                     .step("Lock the account", HoldLock.<ProcessContext>exclusive(
                         ctx -> QbAccounts.lockName(ctx.request().actorId())));
                 CallerChecks.refuseBanned(pb);
+                // Q119d: the built-in criteria only; the answers to Sponsors' custom items are theirs to change.
                 pb.step("Load what the caller told", QueryEntities.<ProcessContext>of(QbAudience.ATTRIBUTE_DATASET,
-                        ctx -> EntityQuery.builder().where(new QueryPredicate.Eq("userId", ctx.request().actorId()))
+                        ctx -> EntityQuery.builder().where(new QueryPredicate.And(List.of(
+                                new QueryPredicate.Eq("userId", ctx.request().actorId()),
+                                new QueryPredicate.In("criterionKey", List.copyOf(AudienceCriteria.ALL.stream()
+                                    .map(AudienceCriterion::key).toList())))))
                             .limit(QbAudience.MAX_ROWS).build(), MINE))
                     .compute("Save the answers", (metadata, ctx) -> save(ctx));
             });

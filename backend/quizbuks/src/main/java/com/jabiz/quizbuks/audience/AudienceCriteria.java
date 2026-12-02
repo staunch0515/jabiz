@@ -58,6 +58,23 @@ public final class AudienceCriteria {
         return Optional.ofNullable(key == null ? null : BY_KEY.get(key));
     }
 
+    /** Q119d: the key every custom item is managed and charged as (criterion.QbSponsorCriteria.RULE_KEY). */
+    public static final String CUSTOM_RULE = "custom";
+
+    /** The rules headquarters manage and price (Q47c): each built-in criterion, and the custom items as one. */
+    public static final List<String> RULE_KEYS = java.util.stream.Stream.concat(ALL.stream().map(AudienceCriterion::key),
+        java.util.stream.Stream.of(CUSTOM_RULE)).toList();
+
+    /** Whether a key is a rule's (a built-in criterion's, or the custom items'). */
+    public static boolean isRule(String key) {
+        return key != null && RULE_KEYS.contains(key);
+    }
+
+    /** The rule a criterion's key is managed and charged by: a custom item's (c-…) is the custom items' one. */
+    public static String ruleOf(String criterionKey) {
+        return criterionKey != null && criterionKey.startsWith("c-") ? CUSTOM_RULE : criterionKey;
+    }
+
     /**
      * A publication's condition as the processes take it: options of a {@link AudienceCriterion.Kind#SET} criterion,
      * or the bounds of a {@link AudienceCriterion.Kind#RANGE} one.
@@ -78,6 +95,15 @@ public final class AudienceCriteria {
 
     /** Every problem of a publication's conditions at once, with the paths the page knows ({@code criteria[0].min}). */
     public static List<Violation> conditionProblems(List<ConditionInput> conditions) {
+        return conditionProblems(conditions, Map.of());
+    }
+
+    /**
+     * The same, with the publisher's custom items (Q119d) as further criteria by their keys (only those they may
+     * choose: their own, active).
+     */
+    public static List<Violation> conditionProblems(List<ConditionInput> conditions,
+        Map<String, AudienceCriterion> custom) {
         List<Violation> problems = new ArrayList<>();
         if (conditions == null) {
             return problems;
@@ -87,10 +113,12 @@ public final class AudienceCriteria {
         for (int i = 0; i < conditions.size(); i++) {
             ConditionInput condition = conditions.get(i);
             String path = "criteria[" + i + "]";
-            Optional<AudienceCriterion> criterion = find(condition == null ? null : condition.key());
+            String key = condition == null ? null : condition.key();
+            Optional<AudienceCriterion> criterion = find(key).or(() -> Optional.ofNullable(
+                key == null ? null : custom.get(key)));
             if (criterion.isEmpty()) {
                 problems.add(violation(path + ".key", AudienceCodes.UNKNOWN, "No criterion of this name",
-                    Map.of("key", String.valueOf(condition == null ? null : condition.key()))));
+                    Map.of("key", String.valueOf(key))));
                 continue;
             }
             if (!seen.add(criterion.get().key())) {

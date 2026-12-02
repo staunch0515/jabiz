@@ -1738,6 +1738,17 @@ FROM per_attempt WHERE calls > 0;
 - **页面**：发起方页面的条件编辑器只列本图的节点；原有的跨图引用照旧显示名称（"…（平台的图 …）"）并可删除。
 - **成就目录**（Q118a2-1）：每个发起方的成就在普通表 `qb_achievement`，只经 `QB_ACHIEVEMENT_SAVE` / `QB_ACHIEVEMENT_RETIRE`（发起方本人）写入，数量上限是普通参数 `qb.achievement.sponsor.max`（缺省 100，`QB_SETUP` 新建；已有的安装执行一次 `QB_SETUP` 即补上）。停用的成就不再能被新版本选用，已点亮的照旧有效。发起方图的节点选了成就，证书名称就是成就的名称；只有证书名称、没有成就的旧节点照旧签发证书。客服按发起方查目录读默认数据视图 `QbAchievement`（`qb.admin.trees.read`）。
 
+### 7.63 发起方的自定义项目（Q119d）
+
+`docs/quizbuks/plans/impl/Q119d.md`。
+
+- **部署**：迁移 `V140` 建普通表 `qb_sponsor_criterion`（项目）与 `qb_sponsor_criterion_stat`（每日人数），并把 `qb_profile_attribute`、`qb_publication_criterion` 的 `criterion_key` 放宽到 40 字符（只放宽 varchar，不重写表与索引）。部署后执行一次 `QB_SETUP`：新建普通参数 `qb.criterion.custom.max`（每个发起方的项目数，缺省 10）。没有新的环境变量与权限。
+- **是什么**：发起方自己写的问题（单选、多选或填一个数），学者在资料里给这个发起方答一次，只用于"谁能看、谁能答"。每个项目有自己的键（`c-` 加 32 位十六进制），学者的回答与发布的条件仍是 `qb_profile_attribute` / `qb_publication_criterion` 的普通行，匹配的定义不变（`AudienceMatch` 与三处模板）。
+- **改动的限制**：有人答过的项目只能加选项、改文字，不能删选项（422 `QB_CRITERION_OPTION_IN_USE`）；数字题的上下限在新建时定下。停用（`QB_SPONSOR_CRITERION_DISABLE`）后不能选入新发布、学者不能再答；已提交的发布照冻结的条件判断，学者的答案保留。发起方问"怎么改问题的意思"：新建一个项目。
+- **人数**：发起方看不到谁答了什么。分布来自每日任务 `qb.criterion-stats`（UTC 18:41，逐项，每个发起方一项 `QB_CRITERION_STATS_REFRESH`，只取 `qb.criteria:<发起方>` 锁），少于 5 的格子为空；按条件的人数（`QB_AUDIENCE_COUNT` 的 `steps`）与总数一样取整到 10、不足 20 不给数。任务失败由平台的任务告警覆盖；补跑用 `JOB_RUN_REQUEST`。
+- **计费**：所有自定义项目共用受众规则 `custom`（平台管理系统「受众规则」中多出一行；开关与是否计费照其他规则，日价在运营商的价目表里设，没设即 0）。一个发布用几个都只算一次。
+- **学者的回答**：每人所有发起方合计至多 900 行（`QB_CRITERION_ANSWERS_TOO_MANY`），以保证开始答题时一次读到全部。删除学者账号时随资料删除；删除发起方账号时删除其项目与人数（学者的回答随学者自己的账号）。
+
 ## 8. 升级到线 1.3（S0 的迁移 V29、V30）
 
 S0（`shopify/S0-publisher.md`）给发布、档位、卡片、会话、分析、现金 / 兑换 / 电子奖品与码池、邀请加上 `publisher_kind`（已有的行全部为 `SPONSOR`），并把普通表的 `sponsor_id` 列改名为 `publisher_id`。

@@ -11,6 +11,10 @@ import com.jabiz.quizbuks.audience.AudienceCount;
 import com.jabiz.quizbuks.audience.AudienceCriteria;
 import com.jabiz.quizbuks.audience.AudienceCriterion;
 import com.jabiz.quizbuks.audience.QbAudience;
+import com.jabiz.quizbuks.criterion.CriterionCodes;
+import com.jabiz.quizbuks.criterion.CriterionProcesses;
+import com.jabiz.quizbuks.criterion.CriterionRules;
+import com.jabiz.quizbuks.criterion.QbSponsorCriteria;
 import com.jabiz.quizbuks.identity.CallerChecks;
 import com.jabiz.runtime.EntityInstance;
 import com.jabiz.runtime.process.steps.LoadEntity;
@@ -50,6 +54,8 @@ public final class PublicationAudience {
     static final String CRITERIA = "criteria";
     static final String COUNTED = "counted";
     static final String RULES = "audienceRules";
+    /** Q119d: the publisher's custom items, which their conditions may name by key. */
+    static final String ITEMS = "audienceItems";
 
     /**
      * @param criteria     the whole of the draft's conditions: those not given are removed, none means everybody
@@ -58,7 +64,11 @@ public final class PublicationAudience {
     public record AudienceInput(@NotNull UUID publicationId, Long baseRevision,
         @NotNull @Size(max = 20) List<AudienceCriteria.@Valid @NotNull ConditionInput> criteria) {}
 
-    public record CountInput(@NotNull UUID publicationId) {}
+    /**
+     * @param order Q119d: the conditions' keys in the order the page shows them, for the count after each ("N
+     *              left"); none: the total only
+     */
+    public record CountInput(@NotNull UUID publicationId, @Size(max = 20) List<@Size(max = 40) String> order) {}
 
     public static ProcessDefinition<AudienceInput, PublicationOutput, ProcessContext> save() {
         return ProcessDefinition.define(SAVE, 1, AudienceInput.class, PublicationOutput.class, ProcessContext.class,
@@ -71,9 +81,13 @@ public final class PublicationAudience {
                     .outputMapper(ctx -> ctx.get(OUTPUT, PublicationOutput.class));
                 PublicationEditing.lockAndLoad(pb);
                 loadCriteria(pb);
-                // Q47c: the rules headquarters closed cannot be chosen.
+                // Q47c: the rules headquarters closed cannot be chosen. Q119d: nor custom items but the publisher's
+                // own, active ones.
                 pb.step("Load the rules", QueryEntities.<ProcessContext>all(
-                        com.jabiz.quizbuks.audience.AudiencePricingProcesses.loadRules(RULES)))
+                        com.jabiz.quizbuks.audience.AudiencePricingProcesses.loadRules(RULES),
+                        QueryEntities.query(QbSponsorCriteria.ITEM_DATASET, ctx -> EntityQuery.builder()
+                            .where(new QueryPredicate.In("ownerId", publisherOf(ctx))).limit(Integer.MAX_VALUE)
+                            .build(), ITEMS)))
                     .compute("Save the conditions", (metadata, ctx) -> save(ctx));
             });
     }
@@ -100,6 +114,7 @@ public final class PublicationAudience {
                     params.put("treeId", publication == null ? null : publication.get("treeId"));
                     params.put("treeNodeId", publication == null ? null : publication.get("treeNodeId"));
                     params.put("at", ctx.opTime());
+                    params.put("order", orderOf(ctx));
                     return params;
                 }, COUNTED))
                 .compute("Round the count", (metadata, ctx) -> rounded(ctx)));
@@ -124,15 +139,31 @@ public final class PublicationAudience {
                 + "conditions", Map.of()));
             return;
         }
-        AudienceCriteria.conditionProblems(input.criteria()).forEach(ctx::reject);
+        Map<String, AudienceCriterion> custom = new HashMap<>();
+        Set<String> disabled = new HashSet<>();
+        for (EntityInstance row : PublicationEditing.list(ctx, ITEMS)) {
+            CriterionRules.Item item = CriterionProcesses.item(row);
+            if (item.active()) {
+                custom.put(item.key(), CriterionRules.criterion(item));
+            } else {
+                disabled.add(item.key());
+            }
+        }
+        for (int i = 0; i < input.criteria().size(); i++) {
+            if (disabled.contains(input.criteria().get(i).key())) {
+                ctx.reject(new Violation("criteria[" + i + "].key", CriterionCodes.DISABLED,
+                    "The item is disabled", Map.of()));
+            }
+        }
+        AudienceCriteria.conditionProblems(input.criteria(), custom).forEach(ctx::reject);
         if (ctx.hasViolations()) {
             return;
         }
         java.util.Set<String> closed = new java.util.HashSet<>(com.jabiz.quizbuks.audience.AudienceBilling.closed(
-            input.criteria().stream().map(AudienceCriteria.ConditionInput::key).toList(),
+            input.criteria().stream().map(c -> AudienceCriteria.ruleOf(c.key())).toList(),
             com.jabiz.quizbuks.audience.AudiencePricingProcesses.rules(rows(ctx))));
         for (int i = 0; i < input.criteria().size(); i++) {
-            if (closed.contains(input.criteria().get(i).key())) {
+            if (closed.contains(AudienceCriteria.ruleOf(input.criteria().get(i).key()))) {
                 ctx.reject(new Violation("criteria[" + i + "].key", AudienceCodes.RULE_CLOSED,
                     "The rule " + input.criteria().get(i).key() + " is closed", Map.of()));
             }
@@ -140,8 +171,18 @@ public final class PublicationAudience {
         if (ctx.hasViolations()) {
             return;
         }
-        replace(ctx, publication, rowsOf(input.criteria()));
+        replace(ctx, publication, rowsOf(input.criteria(), custom));
         PublicationEditing.write(ctx, publication, Map.of());
+    }
+
+    /** The publication's publisher (none before it is read: no item then). */
+    private static List<Object> publisherOf(ProcessContext ctx) {
+        EntityInstance publication = ctx.contains(PUBLICATION) ? ctx.get(PUBLICATION, EntityInstance.class) : null;
+        if (publication == null) {
+            return List.of();
+        }
+        String publisher = publication.get(PublisherKind.ID_FIELD);
+        return List.of(publisher);
     }
 
     @SuppressWarnings("unchecked")
@@ -151,10 +192,12 @@ public final class PublicationAudience {
     }
 
     /** The rows the conditions make, by the table's key (an option, or the criterion's one range). */
-    static Map<String, Map<String, Object>> rowsOf(List<AudienceCriteria.ConditionInput> criteria) {
+    static Map<String, Map<String, Object>> rowsOf(List<AudienceCriteria.ConditionInput> criteria,
+        Map<String, AudienceCriterion> custom) {
         Map<String, Map<String, Object>> rows = new LinkedHashMap<>();
         for (AudienceCriteria.ConditionInput condition : criteria) {
-            AudienceCriterion criterion = AudienceCriteria.find(condition.key()).orElseThrow();
+            AudienceCriterion criterion = AudienceCriteria.find(condition.key())
+                .orElseGet(() -> custom.get(condition.key()));
             if (criterion.kind() == AudienceCriterion.Kind.SET) {
                 for (String option : new HashSet<>(condition.options())) {
                     rows.put(condition.key() + "|" + option, row(condition.key(), option, null, null, null));
@@ -215,6 +258,18 @@ public final class PublicationAudience {
         return value instanceof BigDecimal d ? d.intValueExact() : value instanceof Number n ? n.intValue() : null;
     }
 
+    /** The order the page gave, without blanks and repeats. */
+    private static List<String> keysOf(ProcessContext ctx) {
+        Object input = ctx.get(INPUT);
+        List<String> order = input instanceof CountInput count && count.order() != null ? count.order() : List.of();
+        return order.stream().filter(k -> k != null && !k.isBlank() && !k.contains(",")).distinct().toList();
+    }
+
+    private static String orderOf(ProcessContext ctx) {
+        List<String> keys = keysOf(ctx);
+        return keys.isEmpty() ? null : String.join(",", keys);
+    }
+
     static void rounded(ProcessContext ctx) {
         EntityInstance publication = ctx.get(PUBLICATION, EntityInstance.class);
         if (Audience.INVITED.equals(publication.get("audience"))) {
@@ -226,7 +281,10 @@ public final class PublicationAudience {
         List<Map<String, Object>> rows = (List<Map<String, Object>>) ctx.get(COUNTED);
         Object takers = rows == null || rows.isEmpty() ? null : rows.getFirst().get("takers");
         long exact = takers instanceof Number n ? n.longValue() : 0L;
-        ctx.put(OUTPUT, AudienceCount.of(exact));
+        Object steps = rows == null || rows.isEmpty() ? null : rows.getFirst().get("steps");
+        List<Long> counts = steps == null || String.valueOf(steps).isBlank() ? List.of()
+            : java.util.Arrays.stream(String.valueOf(steps).split(",")).map(Long::valueOf).toList();
+        ctx.put(OUTPUT, AudienceCount.of(exact, keysOf(ctx), counts));
     }
 
     private PublicationAudience() {}

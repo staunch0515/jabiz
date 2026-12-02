@@ -143,7 +143,7 @@ public final class AudiencePricingProcesses {
                 .step("Take the rules' turn", HoldLock.<ProcessContext>exclusive(ctx -> QbAudiencePricing.RULES_LOCK))
                 .step("Load the rules", QueryEntities.<ProcessContext>of(
                     QbAudiencePricing.defaultDataset(QbAudiencePricing.RULE),
-                    ctx -> EntityQuery.builder().limit(AudienceCriteria.ALL.size() + 1).build(), RULES))
+                    ctx -> EntityQuery.builder().limit(AudienceCriteria.RULE_KEYS.size() + 1).build(), RULES))
                 .compute("Save them", (metadata, ctx) -> saveRules(ctx));
         });
     }
@@ -154,7 +154,7 @@ public final class AudiencePricingProcesses {
         Set<String> seen = new HashSet<>();
         for (int i = 0; i < input.rules().size(); i++) {
             RuleInput rule = input.rules().get(i);
-            if (AudienceCriteria.find(rule.ruleKey()).isEmpty()) {
+            if (!AudienceCriteria.isRule(rule.ruleKey())) {
                 ctx.reject(new Violation("rules[" + i + "].ruleKey", AudienceCodes.UNKNOWN,
                     "No such rule " + rule.ruleKey(), Map.of()));
             } else if (!seen.add(rule.ruleKey())) {
@@ -190,8 +190,8 @@ public final class AudiencePricingProcesses {
     /** Every kind of rule as managed, a kind without a record at its default and its place in the code's list. */
     static List<RuleState> states(Map<String, AudienceBilling.Rule> rules, Map<String, Integer> order) {
         List<RuleState> states = new ArrayList<>();
-        for (int i = 0; i < AudienceCriteria.ALL.size(); i++) {
-            String key = AudienceCriteria.ALL.get(i).key();
+        for (int i = 0; i < AudienceCriteria.RULE_KEYS.size(); i++) {
+            String key = AudienceCriteria.RULE_KEYS.get(i);
             AudienceBilling.Rule rule = rules.getOrDefault(key, AudienceBilling.Rule.DEFAULT);
             states.add(new RuleState(key, rule.enabled(), rule.billable(), order.getOrDefault(key, (i + 1) * 10)));
         }
@@ -221,7 +221,7 @@ public final class AudiencePricingProcesses {
     /** The query of every managed rule (at most one per kind). */
     public static QueryEntities.Metadata<ProcessContext> loadRules(String key) {
         return QueryEntities.query(QbAudiencePricing.defaultDataset(QbAudiencePricing.RULE),
-            ctx -> EntityQuery.builder().limit(AudienceCriteria.ALL.size() + 1).build(), key);
+            ctx -> EntityQuery.builder().limit(AudienceCriteria.RULE_KEYS.size() + 1).build(), key);
     }
 
     // ---- the price lists ---------------------------------------------------------------------------------------------
@@ -287,7 +287,7 @@ public final class AudiencePricingProcesses {
         Set<String> seen = new HashSet<>();
         for (int i = 0; i < input.prices().size(); i++) {
             String key = input.prices().get(i).ruleKey();
-            if (AudienceCriteria.find(key).isEmpty()) {
+            if (!AudienceCriteria.isRule(key)) {
                 ctx.reject(new Violation("prices[" + i + "].ruleKey", AudienceCodes.UNKNOWN, "No such rule " + key,
                     Map.of()));
             } else if (!seen.add(key)) {
@@ -408,8 +408,9 @@ public final class AudiencePricingProcesses {
         ParamValues params = ctx.get(PARAMS, ParamValues.class);
         boolean enabled = params.find(QbParams.AUDIENCE_BILLING_ENABLED, Boolean.class).orElse(false);
         AudienceBilling.PriceList list = applicableList(ctx);
-        List<String> used = list(ctx, CRITERIA).stream().map(row -> String.valueOf((Object) row.get("criterionKey")))
-            .toList();
+        // Q119d: every custom item is the one rule of the custom items, counted once.
+        List<String> used = list(ctx, CRITERIA).stream()
+            .map(row -> AudienceCriteria.ruleOf(String.valueOf((Object) row.get("criterionKey")))).toList();
         return AudienceBilling.quote(enabled, used, rules(list(ctx, RULES)), list, instant(publication.get("startAt")),
             instant(publication.get("endAt")));
     }

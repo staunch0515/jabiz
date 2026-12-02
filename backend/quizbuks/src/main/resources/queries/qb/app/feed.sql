@@ -33,6 +33,7 @@ params:
   shorts:  { kind: { type: bool }, description: "F-S10: if true, only the publications whose video is vertical (QbPublicationCard.videoVertical), for the home's shelf of shorts and its full-screen vertical mode; the same conditions as the feed otherwise" }
   push:    { kind: { type: bool }, description: "F-S13: if true, only the pushes of the vertical mode: publications whose vertical video is another's shared video (its provider is not its publisher) that the caller never opened; the same conditions as the feed otherwise (blocks, strict mode, region)" }
   tree:    { kind: { type: text, maxLength: 36 }, description: "F-S3: only publications bound to a node of this knowledge graph (QbPublicationCard.treeId): what the caller can start now to light its nodes, under every other condition of the feed" }
+  prompts: { kind: { type: bool }, description: "Q119d: if true, instead the publications the caller misses only for not having answered a Sponsor's custom items (every condition they do not meet is such an item), under every other condition of the feed; promptKeys names those items (the home's line 'Answer N questions of …')" }
   languages: { kind: { type: text, maxLength: 20 }, description: "Only publications offering one of these languages (Q59a, Q73b), comma-separated in the taker's order (ja, zh, en): their switches, or their interface language; each shown in the first of them it offers; all when not given" }
 results:
   publicationId:  { from: QbPublicationCard.publicationId }
@@ -58,6 +59,7 @@ results:
   displayLanguage: { kind: { type: text, maxLength: 2 } }
   referralDescription: { kind: { type: text, maxLength: 500 } }
   maxReward:      { from: QbPublicationCard.maxReward }
+  promptKeys:     { kind: { type: text } }
   rewardMethod:   { from: QbPublicationCard.rewardMethod }
   digitalDelivery: { from: QbPublicationCard.digitalDelivery }
   digitalDescription: { from: QbPublicationCard.digitalDescription }
@@ -151,6 +153,15 @@ SELECT
     dl.lang                                AS displayLanguage,
     CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'referralDescription' AS referralDescription,
     c.{{QbPublicationCard.maxReward}}      AS maxReward,
+    -- Q119d: with prompts, the custom items of the publication's conditions the caller has not answered.
+    CASE WHEN CAST(:prompts AS boolean) IS TRUE
+         THEN (SELECT string_agg(DISTINCT pc.{{QbPublicationCriterion.criterionKey}}, ',')
+               FROM {{QbPublicationCriterion}} pc
+               WHERE pc.{{QbPublicationCriterion.publicationId}} = c.{{QbPublicationCard.publicationId}}
+                 AND pc.{{QbPublicationCriterion.criterionKey}} LIKE 'c-%'
+                 AND NOT EXISTS (SELECT 1 FROM {{QbProfileAttribute}} pa
+                                 WHERE pa.{{QbProfileAttribute.criterionKey}} = pc.{{QbPublicationCriterion.criterionKey}}))
+         END AS promptKeys,
     c.{{QbPublicationCard.rewardMethod}}   AS rewardMethod,
     c.{{QbPublicationCard.digitalDelivery}} AS digitalDelivery,
     coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'digitalDescription',
@@ -248,12 +259,14 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
                       WHERE a.{{QbAttempt.publicationId}} = c.{{QbPublicationCard.publicationId}}
                         AND (a.{{QbAttempt.status}} <> 'IN_PROGRESS' OR a.{{QbAttempt.deadline}} <= :at)))
   -- Q47: the caller's profile meets every condition of the publication (qb.system.audience-count, the same; the
-  -- view holds the caller's own attributes only).
-  AND NOT EXISTS (
-      SELECT 1 FROM {{QbPublicationCriterion}} pc
-      WHERE pc.{{QbPublicationCriterion.publicationId}} = c.{{QbPublicationCard.publicationId}}
-      GROUP BY pc.{{QbPublicationCriterion.criterionKey}}
-      HAVING NOT bool_or(EXISTS (
+  -- view holds the caller's own attributes only). Q119d: with prompts, instead at least one is not met and every one
+  -- not met is a custom item the caller has not answered at all.
+  AND (CASE WHEN CAST(:prompts AS boolean) IS TRUE
+       THEN EXISTS (
+          SELECT 1 FROM {{QbPublicationCriterion}} pc
+          WHERE pc.{{QbPublicationCriterion.publicationId}} = c.{{QbPublicationCard.publicationId}}
+          GROUP BY pc.{{QbPublicationCriterion.criterionKey}}
+          HAVING NOT bool_or(EXISTS (
           SELECT 1 FROM {{QbProfileAttribute}} pa
           WHERE pa.{{QbProfileAttribute.criterionKey}} = pc.{{QbPublicationCriterion.criterionKey}}
             AND (pa.{{QbProfileAttribute.valueCode}} = pc.{{QbPublicationCriterion.valueCode}}
@@ -263,6 +276,39 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
                                  - pa.{{QbProfileAttribute.valueNumber}}
                              ELSE pa.{{QbProfileAttribute.valueNumber}} END
                          BETWEEN pc.{{QbPublicationCriterion.minValue}} AND pc.{{QbPublicationCriterion.maxValue}})))))
+        AND NOT EXISTS (
+          SELECT 1 FROM {{QbPublicationCriterion}} pc
+          WHERE pc.{{QbPublicationCriterion.publicationId}} = c.{{QbPublicationCard.publicationId}}
+          GROUP BY pc.{{QbPublicationCriterion.criterionKey}}
+          HAVING NOT bool_or(EXISTS (
+          SELECT 1 FROM {{QbProfileAttribute}} pa
+          WHERE pa.{{QbProfileAttribute.criterionKey}} = pc.{{QbPublicationCriterion.criterionKey}}
+            AND (pa.{{QbProfileAttribute.valueCode}} = pc.{{QbPublicationCriterion.valueCode}}
+                 OR (pc.{{QbPublicationCriterion.minValue}} IS NOT NULL
+                     AND CASE pc.{{QbPublicationCriterion.measure}}
+                             WHEN 'YEARS_SINCE' THEN EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC')
+                                 - pa.{{QbProfileAttribute.valueNumber}}
+                             ELSE pa.{{QbProfileAttribute.valueNumber}} END
+                         BETWEEN pc.{{QbPublicationCriterion.minValue}} AND pc.{{QbPublicationCriterion.maxValue}}))))
+                 AND NOT (pc.{{QbPublicationCriterion.criterionKey}} LIKE 'c-%'
+                          AND NOT EXISTS (SELECT 1 FROM {{QbProfileAttribute}} pa
+                                          WHERE pa.{{QbProfileAttribute.criterionKey}}
+                                                = pc.{{QbPublicationCriterion.criterionKey}})))
+       ELSE NOT EXISTS (
+          SELECT 1 FROM {{QbPublicationCriterion}} pc
+          WHERE pc.{{QbPublicationCriterion.publicationId}} = c.{{QbPublicationCard.publicationId}}
+          GROUP BY pc.{{QbPublicationCriterion.criterionKey}}
+          HAVING NOT bool_or(EXISTS (
+          SELECT 1 FROM {{QbProfileAttribute}} pa
+          WHERE pa.{{QbProfileAttribute.criterionKey}} = pc.{{QbPublicationCriterion.criterionKey}}
+            AND (pa.{{QbProfileAttribute.valueCode}} = pc.{{QbPublicationCriterion.valueCode}}
+                 OR (pc.{{QbPublicationCriterion.minValue}} IS NOT NULL
+                     AND CASE pc.{{QbPublicationCriterion.measure}}
+                             WHEN 'YEARS_SINCE' THEN EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC')
+                                 - pa.{{QbProfileAttribute.valueNumber}}
+                             ELSE pa.{{QbProfileAttribute.valueNumber}} END
+                         BETWEEN pc.{{QbPublicationCriterion.minValue}} AND pc.{{QbPublicationCriterion.maxValue}})))))
+       END)
   -- F-S2b1: a publication bound to a knowledge graph's node is for whoever has lit, now, every node it wants lit before
   -- answering, while the node is in effect (tree.TreeLights and play.TreeGate are the definition; TreeLightsIT compares).
   AND (c.{{QbPublicationCard.treeNodeId}} IS NULL OR EXISTS (

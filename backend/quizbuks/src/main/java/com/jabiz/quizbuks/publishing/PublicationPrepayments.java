@@ -122,7 +122,7 @@ public final class PublicationPrepayments {
                         FeeGate.ids(reads.test(ctx) ? publication.apply(ctx).id() : null)))
                     .limit(QbAudience.MAX_ROWS).build(), CRITERIA),
                 QueryEntities.query(QbAudiencePricing.defaultDataset(QbAudiencePricing.RULE), ctx -> reads.test(ctx)
-                    ? EntityQuery.builder().limit(com.jabiz.quizbuks.audience.AudienceCriteria.ALL.size() + 1).build()
+                    ? EntityQuery.builder().limit(com.jabiz.quizbuks.audience.AudienceCriteria.RULE_KEYS.size() + 1).build()
                     : EntityQuery.builder().where(new QueryPredicate.In("ruleKey", List.of())).limit(1).build(),
                     RULES),
                 QueryEntities.query(QbOperators.defaultDataset(QbOperators.ASSIGNMENT), ctx -> EntityQuery.builder()
@@ -289,8 +289,9 @@ public final class PublicationPrepayments {
         String operator = operatorOf(ctx);
         Map<String, AudienceBilling.PriceList> lists = AudiencePricingProcesses.priceLists(FeeGate.list(ctx, LISTS),
             FeeGate.list(ctx, PRICES));
-        List<String> used = FeeGate.list(ctx, CRITERIA).stream()
-            .map(row -> String.valueOf((Object) row.get("criterionKey"))).toList();
+        // Q119d: every custom item is the one rule of the custom items, counted once.
+        List<String> used = FeeGate.list(ctx, CRITERIA).stream().map(row -> com.jabiz.quizbuks.audience.AudienceCriteria
+            .ruleOf(String.valueOf((Object) row.get("criterionKey")))).toList();
         AudienceBilling.Quote quote = AudienceBilling.quote(enabled, used,
             AudiencePricingProcesses.rules(FeeGate.list(ctx, RULES)),
             AudienceBilling.applicable(operator, operator == null ? null : lists.get(operator)),
