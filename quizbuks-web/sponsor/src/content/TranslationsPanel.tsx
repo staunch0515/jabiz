@@ -6,7 +6,6 @@ import {
   Input,
   Label,
   notify,
-  SegmentedControl,
   Textarea,
 } from '@jabiz/ui'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -638,63 +637,84 @@ function MaterialsSection({ draft, language }: { draft: Draft; language: Content
 }
 
 /**
- * The quiz's other languages (Q73a): which ones it has; for each, the texts side by side with the base's (missing
- * and out-of-date ones marked), the questions' and options' own images, and its own materials. The quiz's own texts
- * come from the draft; its questions a page at a time (F-S6c). The count of what a language still needs is the
- * draft's. Questions, options,
- * correct answers and points are the base's: there is nothing to change about them here.
+ * Q119b: what each of the quiz's other languages still lacks, for the editor's language switch: its texts missing or
+ * out of date (counted by the server over the whole quiz, F-S6c) and its materials not complete (from the draft);
+ * absent while not counted.
  */
-export function TranslationsPanel({ draft, generation }: { draft: Draft; generation: number }) {
-  const { t } = useTranslation(SPONSOR)
-  const { t: tQb } = useTranslation(QB)
+export function useLanguagesLeft(draft: Draft): Partial<Record<ContentLanguage, number>> {
   const languages = draft.quiz.translationLanguages
-  const [chosen, setChosen] = useState<ContentLanguage | null>(languages[0] ?? null)
-  const language = chosen && languages.includes(chosen) ? chosen : languages[0] ?? null
-  // The quiz's own texts (the questions' come a page at a time, with their states).
-  const texts = useMemo(() => sourceTexts(draft, TEXT_LIMITS).filter((s) => s.question === null), [draft])
-  const hashes = useHashes(texts)
-  // F-S6c: what each language still needs of the texts, counted by the server over the whole quiz; the materials
-  // from the draft.
   const progress = useQuery({ queryKey: [...QUIZZES_QUERY, 'translation-progress', draft.quiz.quizId],
     queryFn: () => readTranslationProgress(draft.quiz.quizId), enabled: languages.length > 0 })
-  const aiJob = useAiTranslationJob(draft.quiz.quizId).data ?? null
-  const ready = aiJob?.status === 'READY' && aiJob.language === language ? aiJob : null
-  const [onlyPending, setOnlyPending] = useState(false)
-  // A page of questions with changes not saved yet holds the filter (it would read another page).
-  const [held, setHeld] = useState(false)
-  const id = useId()
+  return useMemo(() => {
+    const left: Partial<Record<ContentLanguage, number>> = {}
+    if (!progress.data) return left
+    for (const language of languages) {
+      const counted = progress.data.find((p) => p.language === language)
+      left[language] = (counted ? counted.missing + counted.stale : 0) + incompleteMaterials(draft, language).length
+    }
+    return left
+  }, [progress.data, languages, draft])
+}
+
+/** The AI's translation of the quiz into the language shown, when one is ready to use (Q73d-1). */
+function useReadyJob(quizId: string, language: ContentLanguage): AiJob | null {
+  const job = useAiTranslationJob(quizId).data ?? null
+  return job?.status === 'READY' && job.language === language ? job : null
+}
+
+/** Q119b: asking the AI for a language's translation, over the sections while that language is shown. */
+export function AiTranslationStrip({ draft, language }: { draft: Draft; language: ContentLanguage }) {
+  const job = useAiTranslationJob(draft.quiz.quizId).data ?? null
+  return <AiTranslatePanel language={language} job={job} />
+}
+
+/**
+ * Q119b: the quiz's title, introduction and cover in another language (the heading's section while that language is
+ * shown), each beside the base's.
+ */
+export function HeadingInLanguage({ draft, language, generation }: { draft: Draft; language: ContentLanguage
+  generation: number }) {
+  const texts = useMemo(() => sourceTexts(draft, TEXT_LIMITS).filter((s) => s.question === null), [draft])
+  const hashes = useHashes(texts)
+  const ready = useReadyJob(draft.quiz.quizId, language)
   return (
     <div className="flex flex-col gap-6" data-testid="translations">
-      <LanguagesForm draft={draft} />
-      {language === null ? (
-        <p className="text-muted-foreground text-sm" data-testid="translations-none">{t('translations.none')}</p>
-      ) : (
-        <>
-          <SegmentedControl<ContentLanguage> value={language} onChange={setChosen}
-            aria-label={t('translations.choose')} data-testid="translation-language"
-            options={languages.map((l) => {
-              const counted = progress.data?.find((p) => p.language === l)
-              const left = progress.data ? (counted ? counted.missing + counted.stale : 0)
-                + incompleteMaterials(draft, l).length : null
-              return { value: l, label: left === null ? tQb(`languages.${l}`)
-                : left === 0 ? t('translations.languageDone', { language: tQb(`languages.${l}`) })
-                  : t('translations.languagePending', { language: tQb(`languages.${l}`), count: left }) }
-            })} />
-          <AiTranslatePanel language={language} job={aiJob} />
-          <MaterialsSection draft={draft} language={language} />
-          <div className="flex items-center gap-2">
-            <Checkbox id={`${id}-pending`} checked={onlyPending} disabled={held}
-              data-testid="translation-only-pending" onCheckedChange={(checked) => setOnlyPending(checked === true)} />
-            <Label htmlFor={`${id}-pending`} className="font-normal">{t('translations.onlyPending')}</Label>
-          </div>
-          {/* A save or a reload starts the texts again from what the server has. */}
-          <QuizTextsSection key={`${language}-${generation}-${draft.quiz.revision}-${ready?.aiJobId ?? ''}`}
-            draft={draft} language={language} texts={texts} hashes={hashes} ai={ready} onlyPending={onlyPending} />
-          <QuestionsSection key={`${language}-${generation}`} language={language} ai={ready}
-            onlyPending={onlyPending} onHeld={setHeld} />
-          <CoverSection draft={draft} language={language} />
-        </>
-      )}
+      {/* A save or a reload starts the texts again from what the server has. */}
+      <QuizTextsSection key={`${language}-${generation}-${draft.quiz.revision}-${ready?.aiJobId ?? ''}`}
+        draft={draft} language={language} texts={texts} hashes={hashes} ai={ready} onlyPending={false} />
+      <CoverSection draft={draft} language={language} />
     </div>
   )
 }
+
+/** Q119b: the materials in another language (the materials' section while that language is shown). */
+export function MaterialsInLanguage({ draft, language }: { draft: Draft; language: ContentLanguage }) {
+  return <MaterialsSection draft={draft} language={language} />
+}
+
+/**
+ * Q119b: the questions, their options' texts and explanations in another language, a page at a time (the questions'
+ * section while that language is shown); only those with a text missing or out of date when asked.
+ */
+export function QuestionsInLanguage({ draft, language, generation }: { draft: Draft; language: ContentLanguage
+  generation: number }) {
+  const { t } = useTranslation(SPONSOR)
+  const id = useId()
+  const ready = useReadyJob(draft.quiz.quizId, language)
+  const [onlyPending, setOnlyPending] = useState(false)
+  // A page of questions with changes not saved yet holds the filter (it would read another page).
+  const [held, setHeld] = useState(false)
+  return (
+    <div className="flex flex-col gap-4" data-testid="translations-questions">
+      <div className="flex items-center gap-2">
+        <Checkbox id={`${id}-pending`} checked={onlyPending} disabled={held}
+          data-testid="translation-only-pending" onCheckedChange={(checked) => setOnlyPending(checked === true)} />
+        <Label htmlFor={`${id}-pending`} className="font-normal">{t('translations.onlyPending')}</Label>
+      </div>
+      <QuestionsSection key={`${language}-${generation}`} language={language} ai={ready}
+        onlyPending={onlyPending} onHeld={setHeld} />
+    </div>
+  )
+}
+
+export { LanguagesForm }

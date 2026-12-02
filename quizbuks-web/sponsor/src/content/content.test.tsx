@@ -13,6 +13,12 @@ function json(status: number, body: unknown) {
 const ENTRY = { name: 'sponsor', selfRegistration: true, requireVerifiedEmail: true, appPath: '/',
   sessionPersistence: 'tab' }
 
+/**
+ * The tests that draw a page of a large bank's rows (F-S6b, F-S6c, F-S6d): longer than the default 15 s when the whole suite runs in
+ * parallel on a busy machine (each passes in a few seconds alone).
+ */
+const HEAVY_TIMEOUT = 30_000
+
 const QUIZ = {
   quizId: 'q1', ownerId: 'u2', title: 'Coffee basics', language: 'zh', intro: 'About **coffee**.', cover: null, timeLimitSec: 300,
   status: 'DRAFT', removed: false, aiGenerated: false, latestVersionNo: 0, versionLabel: null, revision: 7,
@@ -324,6 +330,29 @@ describe('the quiz list', () => {
 
 describe('the quiz editor', () => {
   beforeEach(() => window.history.replaceState(null, '', '/quizzes/q1'))
+
+  it('is one page of sections, one open at a time, the list of them on the left and the Taker\'s card on the right (Q119b)', async () => {
+    server()
+    render(<App />)
+    const outline = await screen.findByTestId('editor-outline')
+    expect(within(outline).getAllByRole('link').map((link) => link.getAttribute('data-testid'))).toEqual([
+      'outline-quiz', 'outline-materials', 'outline-questions', 'outline-products', 'outline-topics', 'outline-versions'])
+    // The heading open first; no version yet: the versions need the Sponsor.
+    expect(screen.getByTestId('editor-section-quiz')).toHaveAttribute('data-open', 'true')
+    expect(within(screen.getByTestId('editor-section-versions')).getByRole('img', { name: 'Needs you' }))
+      .toBeInTheDocument()
+    expect(screen.getByTestId('taker-sees-title')).toHaveTextContent('Coffee basics')
+    // Opening another closes the heading; the outline opens a section too.
+    await userEvent.click(screen.getByTestId('tab-questions'))
+    expect(screen.getByTestId('editor-section-quiz')).toHaveAttribute('data-open', 'false')
+    expect(screen.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
+    await userEvent.click(within(outline).getByTestId('outline-versions'))
+    expect(screen.getByTestId('editor-section-versions')).toHaveAttribute('data-open', 'true')
+    expect(within(outline).getByTestId('outline-versions')).toHaveAttribute('aria-current', 'step')
+    // A quiz of one language has no language switch.
+    expect(screen.queryByTestId('editor-language')).toBeNull()
+    await expectAccessible()
+  })
 
   it('saves the heading with the revision it read', async () => {
     const { processCalls } = server({ processes: { QB_QUIZ_SAVE: [edit(8)] } })
@@ -774,6 +803,12 @@ describe('the quiz\'s other languages (Q73a)', () => {
   // The hash of "First?" (NFC, SHA-256, 16 hexadecimal characters), as languages.test.ts checks.
   const FIRST_HASH = '4a3c3009935c1351'
 
+  /** Q119b: a language is chosen at the top of the page, then a section shows its texts in it. */
+  async function inLanguage(language: string, section: 'quiz' | 'materials' | 'questions') {
+    await userEvent.click(await screen.findByTestId(`editor-language-${language}`))
+    if (section !== 'quiz') await userEvent.click(screen.getByTestId(`tab-${section}`))
+  }
+
   it('adds a language, shows the texts side by side and saves the changed ones', async () => {
     const { processCalls, posted } = server({
       quiz: { ...QUIZ, translationLanguages: 'en' },
@@ -786,38 +821,52 @@ describe('the quiz\'s other languages (Q73a)', () => {
       processes: { QB_TRANSLATION_SAVE: [edit(8)], QB_QUIZ_LANGUAGES_SET: [edit(8)] },
     })
     render(<App />)
-    await userEvent.click(await screen.findByTestId('tab-languages'))
-    const panel = await screen.findByTestId('translations')
-    expect(screen.getByTestId('tab-languages')).toHaveTextContent('(2)')
+    // Q119b: one switch at the top: the main language and English with how many texts it lacks.
+    const switcher = await screen.findByTestId('editor-language')
+    expect(within(switcher).getAllByRole('button').map((b) => b.getAttribute('data-testid')))
+      .toEqual(['editor-language-zh', 'editor-language-en'])
+    expect(within(switcher).getByTestId('editor-language-zh')).toHaveAttribute('aria-pressed', 'true')
     // F-S6c: the draft reads only the quiz's own translations, by key; the counts are the server's.
     const translationQueries = posted.filter((p) => p.path.endsWith(':QbContentTranslation/query'))
     expect(translationQueries.length).toBeGreaterThan(0)
     expect(translationQueries.every((p) => JSON.stringify(p.body.filters).includes(
       '{"field":"elementKey","op":"in","values":["quiz.title","quiz.intro","quiz.cover"]}'))).toBe(true)
     // English lacks: the title and introduction, question 2's text (out of date), and both options.
-    await waitFor(() => expect(within(panel).getByTestId('translation-language')).toHaveTextContent('English (5)'))
+    await waitFor(() => expect(screen.getByTestId('editor-language-en')).toHaveTextContent('English · 5 to do'))
     expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.quiz-translation-progress'
       && JSON.stringify(p.body.params) === '{"quizId":"q1"}')).toBe(true)
-    // Done, out of date and missing, by the base's hashes.
-    await waitFor(() => expect(within(panel).getAllByTestId('translation-text')
-      .find((row) => row.dataset.key === 'question:k1.stem')).toHaveAttribute('data-state', 'done'))
-    const rows = within(panel).getAllByTestId('translation-text')
-    expect(rows.find((row) => row.dataset.key === 'question:k2.stem')).toHaveAttribute('data-state', 'stale')
-    expect(rows.find((row) => row.dataset.key === 'option:o1.text')).toHaveAttribute('data-state', 'missing')
-    // The materials: the base's shown in its place.
-    expect(within(panel).getByTestId('translation-material')).toHaveAttribute('data-own', 'no')
-    // Q98b: the cover can be the language's own, first among the images.
+    await inLanguage('en', 'quiz')
+    expect(screen.getByTestId('editor-sections')).toHaveAttribute('data-language', 'en')
+    const panel = await screen.findByTestId('translations')
+    // Q98b: the cover can be the language's own, first among the heading's images.
     expect(within(panel).getAllByTestId('translation-image')[0]).toHaveAttribute('data-key', 'quiz.cover')
+    const title = within(panel).getAllByTestId('translation-text').find((row) => row.dataset.key === 'quiz.title')!
     await expectAccessible()
-
-    const title = rows.find((row) => row.dataset.key === 'quiz.title')!
     await userEvent.type(within(title).getByTestId('translation-input'), 'Coffee basics, in English')
     await userEvent.click(within(panel).getByTestId('translation-save'))
     await waitFor(() => expect(processCalls('QB_TRANSLATION_SAVE')).toEqual([{ quizId: 'q1', language: 'en',
       entries: [{ key: 'quiz.title', text: 'Coffee basics, in English' }], baseRevision: 7 }]))
 
-    // Another language.
-    await userEvent.click(within(panel).getByTestId('translation-language-ja'))
+    // The questions in English: done, out of date and missing, by the base's hashes.
+    await userEvent.click(screen.getByTestId('tab-questions'))
+    const questions = await screen.findByTestId('translation-questions')
+    await waitFor(() => expect(within(questions).getAllByTestId('translation-text')
+      .find((row) => row.dataset.key === 'question:k1.stem')).toHaveAttribute('data-state', 'done'))
+    const rows = within(questions).getAllByTestId('translation-text')
+    expect(rows.find((row) => row.dataset.key === 'question:k2.stem')).toHaveAttribute('data-state', 'stale')
+    expect(rows.find((row) => row.dataset.key === 'option:o1.text')).toHaveAttribute('data-state', 'missing')
+    // Pressing the language again goes to the first text it lacks.
+    await userEvent.click(screen.getByTestId('editor-language-en'))
+    expect(document.activeElement?.closest('[data-testid="translation-text"]')?.getAttribute('data-state'))
+      .toMatch(/^(missing|stale)$/)
+    // The materials: the base's shown in its place.
+    await userEvent.click(screen.getByTestId('tab-materials'))
+    expect(await screen.findByTestId('translation-material')).toHaveAttribute('data-own', 'no')
+
+    // Another language, from the heading in the main language.
+    await userEvent.click(screen.getByTestId('editor-language-zh'))
+    await userEvent.click(screen.getByTestId('tab-quiz'))
+    await userEvent.click(await screen.findByTestId('translation-language-ja'))
     await waitFor(() => expect(processCalls('QB_QUIZ_LANGUAGES_SET')).toEqual([{ quizId: 'q1',
       languages: ['en', 'ja'], baseRevision: 8 }]))
   })
@@ -834,20 +883,12 @@ describe('the quiz\'s other languages (Q73a)', () => {
       processes: { QB_AI_TRANSLATION_ACCEPT: [edit(8), edit(9)], QB_TRANSLATION_SAVE: [edit(10)] },
     })
     render(<App />)
-    await userEvent.click(await screen.findByTestId('tab-languages'))
+    await inLanguage('en', 'quiz')
+    expect(await screen.findByTestId('ai-translate-ready')).toHaveTextContent('2 AI translations')
     const panel = await screen.findByTestId('translations')
-    expect(await within(panel).findByTestId('ai-translate-ready')).toHaveTextContent('2 AI translations')
     const texts = within(panel).getByTestId('translation-texts')
     const title = within(texts).getAllByTestId('translation-text').find((row) => row.dataset.key === 'quiz.title')!
     expect(within(title).getByTestId('ai-suggestion')).toHaveTextContent('Coffee basics (AI)')
-    // F-S6c: the questions' suggestions are shown on their page.
-    const questions = within(panel).getByTestId('translation-questions')
-    await waitFor(() => expect(within(questions).getAllByTestId('translation-text').length).toBeGreaterThan(0))
-    const option = within(questions).getAllByTestId('translation-text')
-      .find((row) => row.dataset.key === 'option:o1.text')!
-    expect(within(option).getByTestId('ai-suggestion')).toHaveTextContent('Coffee (AI)')
-    await expectAccessible()
-
     // Every suggestion of the quiz's texts used at once; each must be checked before the save.
     await userEvent.click(within(texts).getByTestId('ai-translate-use-all'))
     expect(within(title).getByTestId('translation-input')).toHaveValue('Coffee basics (AI)')
@@ -858,6 +899,15 @@ describe('the quiz\'s other languages (Q73a)', () => {
     await userEvent.click(within(title).getByTestId('ai-suggestion-reviewed'))
     await userEvent.click(within(texts).getByTestId('translation-save'))
     await waitFor(() => expect(processCalls('QB_AI_TRANSLATION_ACCEPT')).toHaveLength(1))
+
+    // F-S6c: the questions' suggestions are shown on their page.
+    await userEvent.click(screen.getByTestId('tab-questions'))
+    const questions = await screen.findByTestId('translation-questions')
+    await waitFor(() => expect(within(questions).getAllByTestId('translation-text').length).toBeGreaterThan(0))
+    const option = within(questions).getAllByTestId('translation-text')
+      .find((row) => row.dataset.key === 'option:o1.text')!
+    expect(within(option).getByTestId('ai-suggestion')).toHaveTextContent('Coffee (AI)')
+    await expectAccessible()
 
     // On the page: every suggestion of the page used, the option changed, then checked; the question translated by
     // hand; saved together.
@@ -885,7 +935,7 @@ describe('the quiz\'s other languages (Q73a)', () => {
       processes: { QB_AI_TRANSLATE_REQUEST: [{ status: 200, body: { output: { aiJobId: 'j2', externalJobId: 'x2',
         status: 'QUEUED', estimatedTokens: 1000 } } }] } })
     render(<App />)
-    await userEvent.click(await screen.findByTestId('tab-languages'))
+    await inLanguage('en', 'quiz')
     await userEvent.click(await screen.findByTestId('ai-translate-generate'))
     const dialog = await screen.findByTestId('ai-translate-dialog')
     expect(within(dialog).getByTestId('ai-translate-sent')).toHaveTextContent('Never which answers are correct')
@@ -898,7 +948,7 @@ describe('the quiz\'s other languages (Q73a)', () => {
     const { processCalls } = server({ quiz: { ...QUIZ, translationLanguages: 'en' },
       processes: { QB_MATERIAL_SAVE: [edit(8, { itemId: 'm9' })] } })
     render(<App />)
-    await userEvent.click(await screen.findByTestId('tab-languages'))
+    await inLanguage('en', 'materials')
     await userEvent.click(await screen.findByTestId('translation-material-edit'))
     const dialog = await screen.findByTestId('material-dialog')
     expect(within(dialog).queryByTestId('material-kind')).not.toBeInTheDocument()
@@ -927,7 +977,7 @@ describe('the quiz\'s other languages (Q73a)', () => {
     const { posted, processCalls } = server({ quiz: { ...QUIZ, translationLanguages: 'en', questionCount: 120 },
       translationBank: TRANSLATION_BANK, processes: { QB_TRANSLATION_SAVE: [edit(8)] } })
     render(<App />)
-    await userEvent.click(await screen.findByTestId('tab-languages'))
+    await inLanguage('en', 'questions')
     const questions = await screen.findByTestId('translation-questions')
     await waitFor(() => expect(within(questions).getAllByTestId('translation-text')).toHaveLength(150))
     expect(translationCalls(posted)[0]).toEqual({ params: { quizId: 'q1', language: 'en' }, offset: 0, limit: 50,
@@ -957,13 +1007,13 @@ describe('the quiz\'s other languages (Q73a)', () => {
     await userEvent.click(within(questions).getByTestId('translation-page-save'))
     await waitFor(() => expect(processCalls('QB_TRANSLATION_SAVE')).toEqual([{ quizId: 'q1', language: 'en',
       entries: [{ key: 'question:b51.stem', text: 'Frage 51?' }], baseRevision: 7 }]))
-  })
+  }, HEAVY_TIMEOUT)
 
   it('searches the questions and shows only what needs doing (F-S6c)', async () => {
     const { posted } = server({ quiz: { ...QUIZ, translationLanguages: 'en', questionCount: 120 },
       translationBank: TRANSLATION_BANK })
     render(<App />)
-    await userEvent.click(await screen.findByTestId('tab-languages'))
+    await inLanguage('en', 'questions')
     const questions = await screen.findByTestId('translation-questions')
     await waitFor(() => expect(within(questions).getAllByTestId('translation-text')).toHaveLength(150))
     await userEvent.click(within(questions).getByTestId('translations-next'))
@@ -990,7 +1040,7 @@ describe('the quiz\'s other languages (Q73a)', () => {
     await userEvent.type(within(questions).getByTestId('translations-search'), 'nothing like it')
     await userEvent.click(within(questions).getByTestId('translations-search-submit'))
     expect(await within(questions).findByTestId('translations-no-questions')).toHaveTextContent('No question matches')
-  })
+  }, HEAVY_TIMEOUT)
 
   it('reads every translation only for the preview, when it opens (F-S6c)', async () => {
     const { posted } = server({ quiz: { ...QUIZ, translationLanguages: 'en' }, translations: [
@@ -1202,7 +1252,7 @@ describe('the question bank (F-S6b)', () => {
       && JSON.stringify(p.body.filters).includes('"b7"'))).toBe(true)
     await userEvent.click(screen.getByTestId('questions-search-clear'))
     await waitFor(() => expect(screen.getAllByTestId('question')).toHaveLength(50))
-  })
+  }, HEAVY_TIMEOUT)
 
   it('opens with the same requests whatever the size of the bank, the summary counted by the server (F-S6d)',
     async () => {
@@ -1248,7 +1298,7 @@ describe('the question bank (F-S6b)', () => {
     expect(within(row).getByTestId('question-row-toggle')).toHaveAttribute('aria-expanded', 'true')
     expect(within(row).getByTestId('question-unmarked')).toBeInTheDocument()
     await expectAccessible()
-  })
+  }, HEAVY_TIMEOUT)
 
   it('moves a question up or down with QB_QUESTION_MOVE and keeps the keyboard on it', async () => {
     const { processCalls } = server({ processes: { QB_QUESTION_MOVE: [edit(8), edit(9)] } })
