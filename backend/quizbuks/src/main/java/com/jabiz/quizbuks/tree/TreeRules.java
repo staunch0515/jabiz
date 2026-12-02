@@ -55,12 +55,16 @@ public final class TreeRules {
      * A Sponsor's graphs are joined only by achievements; the references the version in effect has stay as they are.
      */
     public static final String OTHER_GRAPH = "QB_TREE_OTHER_GRAPH";
+    /** Q118a2: a node grants an achievement that is not one of the owner's in use. */
+    public static final String ACHIEVEMENT_UNKNOWN = "QB_TREE_ACHIEVEMENT_UNKNOWN";
+    /** Q118a2: only a Sponsor's own graph grants achievements. */
+    public static final String ACHIEVEMENT_NOT_ALLOWED = "QB_TREE_ACHIEVEMENT_NOT_ALLOWED";
 
     /** Every code, for the messages' test. */
     public static final List<String> CODES = List.of(TOO_MANY_NODES, TOO_MANY_CONDITIONS, EMPTY_GROUP, AT_LEAST_RANGE,
         BEFORE_ANSWER_NESTED, PASSED_TWICE, PASSED_BEFORE_ANSWER, UNKNOWN_NODE, SPONSOR_NODE_IN_PLATFORM, OTHER_SUBJECT,
         CYCLE, TOO_DEEP, AMBIGUOUS_NODE, GRANT_NOT_ALLOWED, GRANT_TOO_LARGE, GRANT_INVALID, GRANT_COPY,
-        CERTIFICATE_INVALID, CERTIFICATE_COPY, OTHER_GRAPH);
+        CERTIFICATE_INVALID, CERTIFICATE_COPY, OTHER_GRAPH, ACHIEVEMENT_UNKNOWN, ACHIEVEMENT_NOT_ALLOWED);
 
     private TreeRules() {}
 
@@ -233,6 +237,23 @@ public final class TreeRules {
                 }
             }
         }
+        return List.copyOf(problems);
+    }
+
+    /**
+     * Q118a2: everything wrong with the achievements a draft's nodes grant ({@code granted}: by node, only those that
+     * grant one): only a Sponsor's own graph grants them, each one of the owner's in use ({@code usable}).
+     */
+    public static List<Problem> achievementProblems(boolean sponsorGraph, Map<String, String> granted,
+        Set<String> usable) {
+        List<Problem> problems = new ArrayList<>();
+        granted.forEach((nodeId, achievementId) -> {
+            if (!sponsorGraph) {
+                problems.add(new Problem(nodeId, ACHIEVEMENT_NOT_ALLOWED, Map.of()));
+            } else if (!usable.contains(achievementId)) {
+                problems.add(new Problem(nodeId, ACHIEVEMENT_UNKNOWN, Map.of("achievement", achievementId)));
+            }
+        });
         return List.copyOf(problems);
     }
 

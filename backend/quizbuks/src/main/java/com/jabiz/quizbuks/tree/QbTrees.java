@@ -203,6 +203,8 @@ public final class QbTrees {
         // F-S5a: the version in effect's certificate lighting the node issues (its name by language); none for none.
         eb.field("certificateNames", f -> f.physicalColumn("certificate_names").processOnly()
             .apply(I18nText.of(NAME_LENGTH)));
+        // Q118a2: the version in effect's achievement lighting the node grants (a Sponsor's graph's); none for none.
+        eb.field("achievementId", f -> f.physicalColumn("achievement_id").processOnly().asText(ID_LENGTH));
         // F-S2b1: the version in effect's condition (TreeCondition#toMap as JSON), which lighting evaluates.
         eb.field("condition", f -> f.physicalColumn("condition").processOnly().asText(null, true));
         eb.field("version", f -> f.physicalColumn("version").asVersion());
@@ -255,6 +257,9 @@ public final class QbTrees {
         // F-S5a: the name of the certificate lighting the node issues, by language (a platform template's or a Sponsor's
         // own graph's; a copy keeps its template's); none for no certificate.
         eb.field("certificateNames", f -> f.physicalColumn("certificate_names").apply(I18nText.of(NAME_LENGTH)));
+        // Q118a2: the achievement lighting the node grants, from the Sponsor's catalog (a Sponsor's own graph only); its
+        // name is then the certificate's (certificateNames, written from it); none for none.
+        eb.field("achievementId", f -> f.physicalColumn("achievement_id").asText(ID_LENGTH));
         eb.field("version", f -> f.physicalColumn("version").asVersion());
         eb.unique("uk_qb_tree_node_def", "versionId", "nodeId");
         eb.listView("default", lv -> lv
@@ -308,6 +313,8 @@ public final class QbTrees {
         // none for no certificate.
         eb.field("certificateNames", f -> f.physicalColumn("certificate_names").immutable(true)
             .apply(I18nText.of(NAME_LENGTH)));
+        // Q118a2: the achievement the lighting earns, frozen when lit (the node row's); none for none.
+        eb.field("achievementId", f -> f.physicalColumn("achievement_id").immutable(true).asText(ID_LENGTH));
         eb.temporal(t -> t.allowScheduled(false).writeOnce());
         eb.listView("default", lv -> lv
             .columns("subjectKind", "subjectId", "treeId", "nodeId", "litAt")

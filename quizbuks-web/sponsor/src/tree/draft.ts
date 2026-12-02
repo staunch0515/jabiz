@@ -25,6 +25,8 @@ export interface DraftNode {
    * save sends it back as it is (a save that left it out would drop the certificate), whatever the editor changed.
    */
   certificateNames?: I18nText | null
+  /** Q118a2: the achievement lighting it grants (null: none), as read; a save sends it back as it is. */
+  achievementId?: string | null
 }
 
 export interface Draft {
@@ -183,7 +185,7 @@ export interface SaveInput {
   name: I18nText
   description: I18nText | null
   nodes: { nodeId: string | null; key: string | null; name: I18nText; description: I18nText | null;
-    condition: Condition; certificateNames: I18nText | null }[]
+    condition: Condition; certificateNames: I18nText | null; achievementId: string | null }[]
 }
 
 export function saveInputOf(draft: Draft): SaveInput {
@@ -193,7 +195,8 @@ export function saveInputOf(draft: Draft): SaveInput {
     name: draft.name,
     description: draft.description,
     nodes: draft.nodes.map((node) => ({ nodeId: node.nodeId, key: node.nodeId ? null : node.key, name: node.name,
-      description: node.description, condition: node.condition, certificateNames: node.certificateNames ?? null })),
+      description: node.description, condition: node.condition, certificateNames: node.certificateNames ?? null,
+      achievementId: node.achievementId ?? null })),
   }
 }
 

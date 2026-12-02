@@ -117,16 +117,21 @@ public final class TreeProcesses {
      */
     public record NodeInput(String nodeId, String key, @NotNull Map<String, String> name,
         Map<String, String> description, @NotNull Map<String, Object> condition, BigDecimal grantAmount,
-        Map<String, String> certificateNames) {
+        Map<String, String> certificateNames, @Size(max = QbTrees.ID_LENGTH) String achievementId) {
 
         public NodeInput(String nodeId, String key, Map<String, String> name, Map<String, String> description,
             Map<String, Object> condition) {
-            this(nodeId, key, name, description, condition, null, null);
+            this(nodeId, key, name, description, condition, null, null, null);
         }
 
         public NodeInput(String nodeId, String key, Map<String, String> name, Map<String, String> description,
             Map<String, Object> condition, BigDecimal grantAmount) {
-            this(nodeId, key, name, description, condition, grantAmount, null);
+            this(nodeId, key, name, description, condition, grantAmount, null, null);
+        }
+
+        public NodeInput(String nodeId, String key, Map<String, String> name, Map<String, String> description,
+            Map<String, Object> condition, BigDecimal grantAmount, Map<String, String> certificateNames) {
+            this(nodeId, key, name, description, condition, grantAmount, certificateNames, null);
         }
     }
 
@@ -344,7 +349,7 @@ public final class TreeProcesses {
         for (EntityInstance def : list(ctx, TEMPLATE_DEFS)) {
             insertDef(ctx, versionId, def.get("nodeId"), i18n(def.get("name")), i18n(def.get("description")),
                 String.valueOf((Object) def.get("condition")), AccountEditing.number(def.get("seq")),
-                grantOf(def), certificateOf(def));
+                grantOf(def), certificateOf(def), null);
         }
         ctx.put(OUTPUT, new TreeOutput(String.valueOf(treeId), String.valueOf(versionId), 1, QbTrees.DRAFT, 1,
             Map.of(), List.of(), null, null));
@@ -364,7 +369,7 @@ public final class TreeProcesses {
 
     private static void insertDef(ProcessContext ctx, Object versionId, Object nodeId, Map<String, String> name,
         Map<String, String> description, String condition, long seq, BigDecimal grantAmount,
-        Map<String, String> certificateNames) {
+        Map<String, String> certificateNames, String achievementId) {
         Map<String, Object> def = new LinkedHashMap<>();
         def.put("versionId", String.valueOf(versionId));
         def.put("nodeId", String.valueOf(nodeId));
@@ -374,6 +379,7 @@ public final class TreeProcesses {
         def.put("seq", BigDecimal.valueOf(seq));
         def.put("grantAmount", grantAmount);
         def.put("certificateNames", certificateNames);
+        def.put("achievementId", achievementId);
         ctx.changes().insert(QbTrees.NODE_DEF, def);
     }
 
@@ -631,7 +637,28 @@ public final class TreeProcesses {
                 ctx -> EntityQuery.builder().where(new QueryPredicate.In("versionId", otherGraphs(ctx).stream()
                         .map(graph -> graph.get("currentVersionId")).filter(java.util.Objects::nonNull)
                         .map(String::valueOf).map(Object.class::cast).toList()))
-                    .limit(Integer.MAX_VALUE).build(), GRAPH_DEFS));
+                    .limit(Integer.MAX_VALUE).build(), GRAPH_DEFS))
+            // Q118a2: the owner's achievements in use, which a Sponsor's nodes may grant (none for other graphs).
+            .step("Load the owner's achievements", QueryEntities.<ProcessContext>of(
+                com.jabiz.quizbuks.achievement.QbAchievements.DEFAULT_DATASET, ctx -> {
+                    EntityInstance tree = first(ctx, TREE);
+                    boolean sponsor = tree != null && QbTrees.SPONSOR.equals(tree.get("ownerKind"));
+                    return EntityQuery.builder().where(new QueryPredicate.And(List.of(
+                        new QueryPredicate.In("ownerId", sponsor ? List.of((Object) tree.get("ownerId")) : List.of()),
+                        new QueryPredicate.In("status", List.of(com.jabiz.quizbuks.achievement.QbAchievements.ACTIVE)))))
+                        .limit(Integer.MAX_VALUE).build();
+                }, ACHIEVEMENTS));
+    }
+
+    static final String ACHIEVEMENTS = "achievements";
+
+    /** Q118a2: the owner's achievements in use, by id, with their names (what a node's certificate is then called). */
+    private static Map<String, Map<String, String>> usableAchievements(ProcessContext ctx) {
+        Map<String, Map<String, String>> usable = new LinkedHashMap<>();
+        for (EntityInstance row : list(ctx, ACHIEVEMENTS)) {
+            usable.put(String.valueOf(row.id()), i18n(row.get("name")));
+        }
+        return usable;
     }
 
     /** The other graphs {@link #loadRules} found (never the draft's own: its draft replaces it). */
@@ -718,6 +745,18 @@ public final class TreeProcesses {
         }
         problems.addAll(ctx.contains(ADOPTING) ? List.of() : certificateProblems(tree, certificates,
             keptCertificates));
+        // Q118a2: the achievements a Sponsor's nodes grant, from their catalog; the certificate is then the
+        // achievement's name (its content), whatever names were given.
+        Map<String, String> achievementIds = new LinkedHashMap<>();
+        for (int i = 0; i < input.nodes().size(); i++) {
+            String given = input.nodes().get(i).achievementId();
+            if (given != null && !given.isBlank()) {
+                achievementIds.put(order.get(i), given.strip());
+            }
+        }
+        Map<String, Map<String, String>> catalog = usableAchievements(ctx);
+        problems.addAll(TreeRules.achievementProblems(QbTrees.SPONSOR.equals(tree.get("ownerKind")), achievementIds,
+            catalog.keySet()));
 
         // The draft: the open one (a version in review goes back to its draft), or a new one after the version in
         // effect.
@@ -754,7 +793,11 @@ public final class TreeProcesses {
             insertDef(ctx, versionId, order.get(i), node.name(), node.description(),
                 json(conditions.get(order.get(i)).toMap()), i,
                 copy ? kept.get(order.get(i)) : node.grantAmount(),
-                copy ? keptCertificates.get(order.get(i)) : storable(node.certificateNames()));
+                copy ? keptCertificates.get(order.get(i))
+                    : catalog.containsKey(achievementIds.get(order.get(i)))
+                    ? TreeRules.certificateNames(catalog.get(achievementIds.get(order.get(i))))
+                    : storable(node.certificateNames()),
+                catalog.containsKey(achievementIds.get(order.get(i))) ? achievementIds.get(order.get(i)) : null);
         }
         @SuppressWarnings("unchecked")
         Map<String, Object> more = ctx.contains(TOUCH) ? (Map<String, Object>) ctx.get(TOUCH) : Map.of();
@@ -927,6 +970,7 @@ public final class TreeProcesses {
         fields.put("condition", def.get("condition"));
         fields.put("grantAmount", def.get("grantAmount"));
         fields.put("certificateNames", def.get("certificateNames"));
+        fields.put("achievementId", def.get("achievementId"));
         return fields;
     }
 
@@ -970,6 +1014,15 @@ public final class TreeProcesses {
         List<Problem> problems = new ArrayList<>(TreeRules.check(graph(tree, conditionsOf(defs)), graphs(ctx),
             limits(ctx)));
         problems.addAll(newReferencesToOtherGraphs(ctx, tree, conditionsOf(defs)));
+        // Q118a2: an achievement retired since the draft was saved is no longer granted.
+        Map<String, String> granted = new LinkedHashMap<>();
+        defs.forEach(def -> {
+            if (def.get("achievementId") != null) {
+                granted.put(String.valueOf((Object) def.get("nodeId")), String.valueOf((Object) def.get("achievementId")));
+            }
+        });
+        problems.addAll(TreeRules.achievementProblems(QbTrees.SPONSOR.equals(tree.get("ownerKind")), granted,
+            usableAchievements(ctx).keySet()));
         // F-S4b: a template's grants within the limit now (a copy's are its template's, taken over).
         if (!QbTrees.OPERATOR.equals(tree.get("ownerKind"))) {
             Map<String, BigDecimal> grants = new LinkedHashMap<>();
@@ -1072,6 +1125,13 @@ public final class TreeProcesses {
         Map<String, Map<String, String>> certificates = new HashMap<>();
         defsOf(ctx, version).forEach(def -> certificates.put(String.valueOf((Object) def.get("nodeId")),
             certificateOf(def)));
+        Map<String, String> achievements = new HashMap<>();
+        defsOf(ctx, version).forEach(def -> {
+            if (def.get("achievementId") != null) {
+                achievements.put(String.valueOf((Object) def.get("nodeId")), String.valueOf((Object) def.get(
+                    "achievementId")));
+            }
+        });
         // F-S2d: each node a condition names, as the node of one graph (unresolved: kept bare, reported daily).
         Map<String, String> graphOf = TreeRules.resolve(graph(tree, conditions), graphs(ctx));
         Map<String, EntityInstance> rows = new HashMap<>();
@@ -1089,6 +1149,8 @@ public final class TreeProcesses {
             row.put("grantAmount", grants.get(node.getKey()));
             // F-S5a: the certificate lighting the node issues now (a lit record freezes it).
             row.put("certificateNames", certificates.get(node.getKey()));
+            // Q118a2: the achievement lighting the node grants now (a lit record freezes it).
+            row.put("achievementId", achievements.get(node.getKey()));
             EntityInstance existing = rows.remove(node.getKey());
             if (existing == null) {
                 row.put("treeId", String.valueOf(tree.id()));

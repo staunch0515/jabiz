@@ -53,7 +53,8 @@ export function TreeEditor({ map, onClose }: { map: SponsorMap; onClose: () => v
   const nodes: DraftNode[] = (version.data?.graph.nodes ?? []).map((node) => ({ nodeId: node.nodeId, key: node.nodeId,
     name: node.name, description: node.description, condition: node.condition,
     runningBound: version.data?.runningBound.get(node.nodeId) ?? 0,
-    certificateNames: version.data?.certificateNames.get(node.nodeId) ?? null }))
+    certificateNames: version.data?.certificateNames.get(node.nodeId) ?? null,
+    achievementId: version.data?.achievementIds.get(node.nodeId) ?? null }))
   const draft: Draft = { treeId: map.treeId, revision: map.revision, name: map.name, description: map.description,
     nodes }
   return <EditorForm key={`${map.treeId}:${map.revision}`} initial={draft} map={map} onClose={onClose} t={t} />
