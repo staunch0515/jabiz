@@ -398,7 +398,10 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     if (!quizId) return
     // The newest version is the usual choice: chosen until the sponsor picks another.
     const found = await queryClient.fetchQuery({ queryKey: versionsQuery(quizId), queryFn: () => readVersions(quizId) })
-    setForm((f) => (f.quizId === quizId && !f.versionId ? { ...f, versionId: found[0]?.versionId ?? null } : f))
+    // Q119c: the name is a later section, and a draft is only made with one: an empty name takes the quiz's title.
+    setForm((f) => (f.quizId === quizId && !f.versionId ? { ...f, versionId: found[0]?.versionId ?? null,
+      name: f.name.trim() === '' ? (found[0]?.title ?? '').slice(0, PUBLISHING_LIMITS.name) : f.name } : f))
+    setDirty(true)
   }
 
   const save = useMutation({

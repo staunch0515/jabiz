@@ -769,7 +769,7 @@ describe('the publication wizard', () => {
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ publicationId: 'p1', cover: null })
   })
 
-  it('chooses the newest version with the quiz', async () => {
+  it('chooses the newest version with the quiz, and names the draft after it while it has no name', async () => {
     const { processCalls } = server({ processes: { QB_PUBLICATION_SAVE: [saved(1, { publicationId: 'p9' })] } })
     window.history.replaceState(null, '', '/publications/new')
     render(<App />)
@@ -780,7 +780,9 @@ describe('the publication wizard', () => {
       .toHaveTextContent('v1.0: 2 questions, full score 2'))
     await userEvent.click(screen.getByTestId('publication-next'))
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
-    expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ publicationId: null, versionId: 'v1' })
+    // The server makes a draft only with a name, which is a later section (Q119c).
+    expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ publicationId: null, versionId: 'v1',
+      name: 'Coffee basics' })
   })
 
   it('keeps the quizzes shown while a search is on its way: the open list never holds anything else', async () => {
