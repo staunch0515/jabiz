@@ -548,8 +548,10 @@ describe('the preview (Q34b)', () => {
       expect(gaps).toHaveAttribute('data-count', '1')
       expect(within(gaps).getByTestId('preview-gap')).toHaveTextContent('Question 1 has no explanation')
       // Where the texts come from: each line goes where it is changed.
-      expect(within(screen.getByTestId('preview-sources')).getByRole('link', { name: /Reward and prizes/ }))
-        .toHaveAttribute('href', '/publications/p1?section=reward')
+      // Submitted, its content is frozen: the line leads to where it is read.
+      const reward = within(screen.getByTestId('preview-sources')).getByRole('link', { name: /Reward and prizes/ })
+      expect(reward).toHaveAttribute('href', '/publications/p1/rewards')
+      expect(reward).toHaveTextContent('View')
 
       // The questions, the right answers marked only when asked.
       await userEvent.click(screen.getByTestId('preview-screen-questions'))
@@ -578,6 +580,21 @@ describe('the preview (Q34b)', () => {
 })
 
 describe('the publication wizard', () => {
+  it('marks no section before a save, and keeps a section open while what is typed in it cannot be sent (Q119c)',
+    async () => {
+      const { processCalls } = server({})
+      window.history.replaceState(null, '', '/publications/p1?section=time')
+      render(<App />)
+      const outline = await screen.findByTestId('editor-outline')
+      // The marks come from a save's problems: a draft just opened is not said to be complete.
+      expect(within(outline).queryAllByRole('img')).toHaveLength(0)
+      await userEvent.type(await screen.findByTestId('publication-time-limit'), 'x')
+      await openSection('reward')
+      expect(screen.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'time')
+      expect(screen.getByTestId('publication-time-limit')).toBeVisible()
+      expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(0)
+    })
+
   it('creates a draft by its first save and opens it at the next section', async () => {
     const { processCalls } = server({ processes: { QB_PUBLICATION_SAVE: [saved(1, { publicationId: 'p9' })] } })
     window.history.replaceState(null, '', '/publications/new')

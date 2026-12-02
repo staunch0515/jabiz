@@ -1,5 +1,6 @@
 import { Skeleton } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ANALYTICS_QUERY, percent, readOverview, readQuestions } from '../analytics/api'
 import { useTrend } from '../analytics/hooks'
@@ -29,7 +30,13 @@ function Figure({ value, label, sub, testId }: { value: string | undefined; labe
  * the prizes given of the most, and when it ends; the Takers answering each of the last seven days; and the three
  * questions answered right the least (only those over the minimum group, as the analytics show them).
  */
-export function LiveFigures({ publication, now }: { publication: Publication; now: Date }) {
+export function LiveFigures({ publication, now: opened }: { publication: Publication; now: Date }) {
+  // The time left follows the clock, read again as often as the figures are.
+  const [now, setNow] = useState(opened)
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), LIVE_REFRESH_MS)
+    return () => clearInterval(timer)
+  }, [])
   const { t, i18n } = useTranslation(SPONSOR)
   const whenLabel = useWhenLabel()
   const lang = i18n.language

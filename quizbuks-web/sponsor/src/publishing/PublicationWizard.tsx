@@ -483,8 +483,8 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     onSuccess: setCount,
   })
 
-  /** Saves the whole draft when what is typed can be sent; marks what cannot. */
-  const run = (then: 'stay' | 'next' | 'count', { quiet = false }: { quiet?: boolean } = {}) => {
+  /** Saves the whole draft when what is typed can be sent; marks what cannot (and says false). */
+  const run = (then: 'stay' | 'next' | 'count', { quiet = false }: { quiet?: boolean } = {}): boolean => {
     const chosen = rewardMethod === form.rewardMethod ? form : { ...form, rewardMethod }
     const shaped = challenge && fullScore !== null ? asChallenge(chosen, fullScore)
       : survey && fullScore !== null ? asSurvey(chosen, fullScore, surveyReward(chosen)) : chosen
@@ -493,13 +493,13 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     setTyped(built.errors ?? {})
     if (built.errors || badTimes.startAt || badTimes.endAt) {
       notify.error(t('publishing.wizard.fixTyping'))
-      return
+      return false
     }
     // Q47: a criterion switched on needs an option or both bounds (the server would refuse it as well).
     if (shaped.audience === 'PUBLIC' && editedConditions?.some((condition) => condition.options
       ? condition.options.length === 0 : condition.min == null || condition.max == null)) {
       notify.error(t('publishing.audience.incomplete'))
-      return
+      return false
     }
     const assets = {
       coverAssetId: coverCopy.idFor(shaped.cover),
@@ -514,6 +514,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     save.mutate({ input, keys: shaped.tiers.map((tier) => tier.key), then, quiet,
       criteria: editedConditions ?? (shaped.audience === 'INVITED' && conditions.length > 0 ? [] : null),
       topics: editedTopics, shared: editedShared })
+    return true
   }
 
   const submit = () => {
@@ -1085,11 +1086,12 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
 
   const titleOf = (key: DraftSection) => t(`publishing.sections.${key}`)
   // Each section's mark from the last save's problems (the server's, the same as submitting checks): one of its
-  // fields refused is "needs you"; saved without one, complete; never saved, nothing yet.
+  // fields refused is "needs you"; saved without one, complete; not saved on this visit, nothing yet (the problems
+  // come only from a save, so a draft just opened is not marked complete).
   const problemSections = new Set(problems.map((problem) => sectionOfField(problem.field)))
   const markOf = (key: DraftSection): SectionMark => key === 'check'
     ? (output && problems.length === 0 ? 'done' : 'none')
-    : problemSections.has(key) ? 'todo' : output || detail ? 'done' : 'none'
+    : problemSections.has(key) ? 'todo' : output ? 'done' : 'none'
   const sections: (EditorSection & { key: DraftSection })[] = DRAFT_SECTIONS
     .filter((key) => !(challenge && (key === 'share' || key === 'fees')))
     .map((key) => ({ key, title: titleOf(key), mark: markOf(key) }))
@@ -1097,7 +1099,8 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   const nextOf = (key: DraftSection) => sections[sections.findIndex((section) => section.key === key) + 1]?.key ?? null
   /** Opens a section; what was typed in the one left is saved first (Q119c: saved when a section closes). */
   const openSection = (key: DraftSection | null) => {
-    if (dirty && !locked) run('stay', { quiet: true })
+    // What cannot be sent stays open with its marks, rather than closing on them.
+    if (dirty && !locked && !run('stay', { quiet: true })) return
     setOpen(key)
   }
 
@@ -1109,7 +1112,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
           <SectionOutline sections={sections} open={open} onOpen={(key) => openSection(key as DraftSection)} />
           {todo.length > 0 && (
             <p className="text-warning text-sm" data-testid="publication-todo">
-              {t('publishing.sections.todo', { count: todo.length, sections: todo.map((s) => s.title).join('、') })}
+              {t('publishing.sections.todo', { count: todo.length, sections: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(todo.map((s) => s.title)) })}
             </p>
           )}
           <p className="text-muted-foreground text-xs" role="status" data-testid="publication-saved-at">

@@ -33,6 +33,8 @@ export interface Preview {
   draft: boolean
   /** F-S7: each taker gets the questions in an order of their own (the preview keeps the quiz's order). */
   shuffled: boolean
+  /** How many questions each Taker is given when the publication draws some (F-S7); null: all of them. */
+  pick: number | null
 }
 
 type SnapshotMaterial = Snapshot['materials'][number]
@@ -114,6 +116,7 @@ export function publicationPreview(p: Publication, tiers: SponsorTier[], snapsho
   const video = videoOf(snapshot?.materials ?? [], p.sharedVideoId ? shared : null)
   return {
     draft: false,
+    pick: p.pickCount !== null && p.pickCount < questions.length ? p.pickCount : null,
     // F-S7: a survey is never shuffled; a version says "fixed" when its questions keep their order.
     shuffled: !!snapshot && snapshot.kind !== 'SURVEY' && snapshot.questionOrder !== 'fixed',
     video: video.player,
@@ -162,6 +165,7 @@ export function draftPreview(draft: Draft, sponsor: Sponsor | null, now: Date = 
   const video = videoOf(draft.materials)
   return {
     draft: true,
+    pick: null,
     shuffled: q.kind !== 'SURVEY' && q.shuffleQuestions !== false,
     video: video.player,
     videoVertical: video.vertical,
@@ -353,7 +357,9 @@ export function outcomeAnswers(questions: PreviewQuestion[], outcome: Outcome, p
     const correct = q.options.filter((o) => o.correct).map((o) => o.no)
     const wrong = q.options.find((o) => !o.correct)
     const ok = right.has(q.no)
+    // A survey's question has no right option: answered, it shows its first one chosen.
+    const answered = correct.length > 0 ? correct : q.options.slice(0, 1).map((o) => o.no)
     return { no: q.no, correct, points: q.points, earned: ok ? q.points : 0, explanation: q.explanation,
-      selected: ok ? correct : wrong ? [wrong.no] : [] }
+      selected: ok ? answered : wrong ? [wrong.no] : [] }
   })
 }

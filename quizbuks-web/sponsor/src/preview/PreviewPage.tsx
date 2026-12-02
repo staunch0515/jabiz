@@ -18,7 +18,8 @@ import { readDraft, readVersion } from '../content/api'
 import { draftQuery, quizPath } from '../content/paths'
 import { SPONSOR } from '../messages'
 import { readPublication } from '../publishing/api'
-import { publicationPath, publicationQuery } from '../publishing/paths'
+import { PUBLICATIONS_PATH, publicationPath, publicationQuery, publicationTabPath, type PublicationTab }
+  from '../publishing/paths'
 import { SPONSOR_QUERY } from '../profile/api'
 import { readMySponsor } from '../qb/api'
 import { FileImage } from '../qb/FileImage'
@@ -90,8 +91,11 @@ function QuestionScreen({ questions, markCorrect }: { questions: PreviewQuestion
 function ResultScreen({ preview, outcome }: { preview: Preview; outcome: Outcome }) {
   const { t } = useTranslation(SPONSOR)
   const survey = preview.view.kind === 'SURVEY'
-  const rows = outcomeAnswers(preview.questions, survey ? 'full' : outcome, preview.view.passScore)
+  // F-S7: a Taker of a drawn publication answers only so many of them: the result shows the first ones.
+  const drawn = preview.pick !== null ? preview.questions.slice(0, preview.pick) : preview.questions
+  const rows = outcomeAnswers(drawn, survey ? 'full' : outcome, preview.view.passScore)
   const score = rows.reduce((sum, row) => sum + row.earned, 0)
+  const full = drawn.reduce((sum, q) => sum + q.points, 0)
   const passed = score >= preview.view.passScore
   const views = new Map(preview.questions.map((q) => [q.no, { no: q.no, stem: q.stem, image: q.image, points: q.points,
     selection: q.choice, options: q.options.map((o) => ({ no: o.no, text: o.text, image: o.image })) }]))
@@ -108,7 +112,12 @@ function ResultScreen({ preview, outcome }: { preview: Preview; outcome: Outcome
         )}
       </div>
       {!survey && (
-        <p data-testid="preview-score">{t('preview.score', { score, full: preview.view.fullScore })}</p>
+        <p data-testid="preview-score">{t('preview.score', { score, full })}</p>
+      )}
+      {preview.pick !== null && (
+        <p className="text-muted-foreground text-xs" data-testid="preview-drawn">
+          {t('preview.drawnNote', { count: preview.pick, total: preview.questions.length })}
+        </p>
       )}
       <ol className="border-border -mx-4 flex flex-col border-t" aria-label={t('preview.questions')}>
         {rows.map((row, i) => survey
@@ -156,12 +165,17 @@ function ScreenOutline({ screen, onScreen, gaps }: { screen: Screen; onScreen: (
   )
 }
 
-/** Where a screen's texts come from, each with the page where it is changed. */
+/** Where a screen's texts come from, each with the page where it is changed (or, once submitted, read). */
 interface Source { key: string; to: string }
 
-function sourcesOf(screen: Screen, target: PreviewTarget, quizId: string | null): Source[] {
-  const publication = target.kind === 'publication'
-    ? (section: string) => `${publicationPath(target.id)}?section=${section}` : null
+/** A submitted publication's tab holding what a draft's section changes (its content is frozen once submitted). */
+const TAB_OF_SECTION: Record<string, PublicationTab> = { name: 'overview', time: 'overview', reward: 'rewards',
+  quiz: 'questions' }
+
+function sourcesOf(screen: Screen, target: PreviewTarget, quizId: string | null, draft: boolean): Source[] {
+  const publication = target.kind !== 'publication' ? null
+    : draft ? (section: string) => `${publicationPath(target.id)}?section=${section}`
+      : (section: string) => publicationTabPath(target.id, TAB_OF_SECTION[section] ?? 'overview')
   const quiz = quizId ? (section: string) => `${quizPath(quizId)}?section=${section}` : null
   const list: (Source | null)[] = (() => {
     switch (screen) {
@@ -212,7 +226,7 @@ function usePreview(target: PreviewTarget, chosen: ContentLanguage | null) {
     const language = chosen && languages.includes(chosen) ? chosen : languages[0]
     return { state: 'ready' as const, preview: draftPreview(draftIn(draft.data, language), sponsor.data ?? null),
       title: draft.data.quiz.title, back: quizPath(target.id), languages, language,
-      gaps: draftGaps(draft.data, language), quizId: target.id }
+      gaps: draftGaps(draft.data, language), quizId: target.id, editable: true }
   }
   if (publication.isPending || sponsor.isPending || (versionId && version.isPending)
     || (sharedVideoId && shared.isPending)) return { state: 'loading' as const }
@@ -232,7 +246,7 @@ function usePreview(target: PreviewTarget, chosen: ContentLanguage | null) {
   return { state: 'ready' as const,
     preview: publicationPreview(p, tiers, content && language ? snapshotIn(content, language) : content,
       sponsor.data ?? null, undefined, shared.data ?? null),
-    title: p.name, back: publicationPath(target.id), languages, language,
+    title: p.name, back: publicationPath(target.id), languages, language, editable: p.status === 'DRAFT',
     gaps: content ? snapshotGaps(content, language, base ?? null) : [], quizId: p.quizId }
 }
 
@@ -276,7 +290,7 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
   const outcomes: Outcome[] = survey ? [] : [
     ...(pass > 0 && pass <= full ? ['pass' as const, 'fail' as const] : []), 'full']
   const shownOutcome = outcomes.includes(outcome) ? outcome : 'full'
-  const sources = sourcesOf(screen, target, result.quizId)
+  const sources = sourcesOf(screen, target, result.quizId, result.editable)
   return (
     <section className="flex flex-col gap-4" data-testid="preview">
       <PageHeader title={t('preview.title', { name: result.title })}
@@ -345,7 +359,9 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
                     {/* The whole line goes where it is changed (no loose text links). */}
                     <Link to={source.to} className="hover:bg-accent -mx-2 flex items-center gap-2 rounded-md px-2 py-2 text-sm">
                       <span className="min-w-0 flex-1">{t(`preview.source.${source.key}`)}</span>
-                      <span className="text-muted-foreground shrink-0 text-xs">{t('preview.edit')}</span>
+                      <span className="text-muted-foreground shrink-0 text-xs">
+                        {result.editable || !source.to.startsWith(PUBLICATIONS_PATH) ? t('preview.edit') : t('preview.see')}
+                      </span>
                       <ChevronRight aria-hidden className="text-muted-foreground size-4 shrink-0" />
                     </Link>
                   </li>

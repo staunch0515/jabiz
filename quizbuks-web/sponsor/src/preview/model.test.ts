@@ -178,4 +178,9 @@ describe('what Takers will meet, and the results (Q119c, S14)', () => {
     expect(pass[2]).toMatchObject({ selected: [2], correct: [1], earned: 0 })
     expect(outcomeAnswers(QUESTIONS, 'fail', 2).map((row) => row.selected)).toEqual([[2], [2], [2]])
   })
+
+  it('answers a survey\'s question with its first option (none is right)', () => {
+    const survey = QUESTIONS.map((q) => ({ ...q, options: q.options.map((o) => ({ ...o, correct: false })) }))
+    expect(outcomeAnswers(survey, 'full', 0).map((row) => row.selected)).toEqual([[1], [1], [1]])
+  })
 })
