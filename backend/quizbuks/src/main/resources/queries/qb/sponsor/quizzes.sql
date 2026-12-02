@@ -1,12 +1,14 @@
 /*---
 id: qb.sponsor.quizzes
 description: >-
-  The sponsor's own quizzes, not removed (M-20), and whether published; searched by title, by the names (in any
-  language) of their topics of the word list and by their custom words, ignoring case (F-S6)
-entities: [QbQuiz, QbPublication, QbTopic]
+  The sponsor's own quizzes, not removed (M-20), and whether published, with how many of their publications run and
+  how many Takers completed them (Q119a); searched by title, by the names (in any language) of their topics of the word
+  list and by their custom words, ignoring case (F-S6)
+entities: [QbQuiz, QbPublication, QbPublicationCounter, QbTopic]
 datasets:
   QbQuiz: urn:jabiz:dataset:sponsor:QbQuiz
   QbPublication: urn:jabiz:dataset:sponsor:QbPublication
+  QbPublicationCounter: urn:jabiz:dataset:default:QbPublicationCounter
   QbTopic: urn:jabiz:dataset:default:QbTopic
 params:
   q: { kind: { type: text, maxLength: 100 }, description: "Only quizzes whose title, a topic name or a custom word contains this text" }
@@ -26,8 +28,10 @@ results:
   editedAt:            { from: QbQuiz.editedAt }
   publicationCount:    { kind: { type: numeric, precision: 9, scale: 0 } }
   published:           { kind: { type: bool } }
+  livePublications:    { kind: { type: numeric, precision: 9, scale: 0 } }
+  answered:            { kind: { type: numeric, precision: 12, scale: 0 } }
 list:
-  filters: [status, aiGenerated, editedAt, published]
+  filters: [status, aiGenerated, editedAt, published, changedSinceVersion, latestVersionNo]
   sorts:   [editedAt, title, questionCount]
   defaultSort: { field: editedAt, asc: false }
   key: [quizId]
@@ -36,7 +40,8 @@ permissions: [qb.content.write]
 -- The text is found as written: strpos takes it literally, so % _ and \ match themselves. F-S6: also in the names of
 -- the quiz's topics (a word list's word, by its code in the comma-separated column; any of its languages) and in its
 -- custom words (a JSON array). A quiz is published once a
--- publication of it was submitted (any state but a draft; Q4, M-20).
+-- publication of it was submitted (any state but a draft; Q4, M-20). Q119a: its running publications and the completions
+-- of all its publications (the counters the publications' list shows, summed; a draft has none).
 SELECT
     z.{{QbQuiz.quizId}}              AS quizId,
     z.{{QbQuiz.title}}               AS title,
@@ -52,10 +57,17 @@ SELECT
     z.{{QbQuiz.timeLimitSec}}        AS timeLimitSec,
     z.{{QbQuiz.editedAt}}            AS editedAt,
     CAST(coalesce(n.submitted, 0) AS numeric(9, 0)) AS publicationCount,
-    coalesce(n.submitted, 0) > 0     AS published
+    coalesce(n.submitted, 0) > 0     AS published,
+    CAST(coalesce(n.live, 0) AS numeric(9, 0)) AS livePublications,
+    CAST(coalesce(n.answered, 0) AS numeric(12, 0)) AS answered
 FROM {{QbQuiz}} z
-LEFT JOIN (SELECT p.{{QbPublication.quizId}} AS of_quiz, count(*) AS submitted
+LEFT JOIN (SELECT p.{{QbPublication.quizId}} AS of_quiz,
+                  count(*) AS submitted,
+                  count(*) FILTER (WHERE p.{{QbPublication.status}} = 'LIVE') AS live,
+                  sum(coalesce(c.{{QbPublicationCounter.completions}}, 0)) AS answered
            FROM {{QbPublication}} p
+           LEFT JOIN {{QbPublicationCounter}} c
+                  ON c.{{QbPublicationCounter.publicationId}} = p.{{QbPublication.publicationId}}
            WHERE p.{{QbPublication.status}} <> 'DRAFT'
            GROUP BY p.{{QbPublication.quizId}}) n ON n.of_quiz = z.{{QbQuiz.quizId}}
 WHERE (CAST(:q AS text) IS NULL

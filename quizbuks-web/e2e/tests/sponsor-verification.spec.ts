@@ -25,7 +25,7 @@ test('a Sponsor verifies their company through a link to its domain, and their o
     await signIn(page, '/sponsor/', sponsor.email)
     // Signed in once the home is drawn (the session is kept only then).
     await expect(page.getByTestId('dashboard-status')).toBeVisible()
-    await page.goto('/sponsor/profile/verification')
+    await page.goto('/sponsor/company/verification')
     const form = page.getByTestId('verification-form')
     await expect(form).toBeVisible()
     await expectAccessible(page, 'sponsor company verification')
@@ -45,7 +45,7 @@ test('a Sponsor verifies their company through a link to its domain, and their o
 
     // The link in the mail to the company's address, opened in the Sponsor's session.
     const mail = await mailTo(request, address, /Confirm that/)
-    const link = linkIn(mail.text, '/profile/verification/confirm')
+    const link = linkIn(mail.text, '/company/verification/confirm')
     await page.goto(link.pathname + link.search)
     await expect(page.getByTestId('verification-confirmed')).toBeVisible()
 
@@ -57,7 +57,7 @@ test('a Sponsor verifies their company through a link to its domain, and their o
     await expect.poll(async () => (await query(request, reviewer, 'qb.admin.sponsor-verifications', { domain }))[0]
       ?.status, { message: 'the verification is approved', timeout: 30_000 }).toBe('APPROVED')
 
-    await page.goto('/sponsor/profile/verification')
+    await page.goto('/sponsor/company/verification')
     await expect(page.getByTestId('verification-status')).toHaveAttribute('data-status', 'APPROVED')
     await expect(page.getByTestId('verification-status')).toContainText(domain)
     await expectAccessible(page, 'sponsor company verified')

@@ -43,7 +43,7 @@ test('a Sponsor reads, filters and exports their transactions', async ({ page, r
 
   await signIn(page, '/sponsor/', sponsor.email)
   await expect(page).toHaveURL(/\/sponsor\/home$/)
-  await openArea(page, 'money', 'wallet')
+  await openArea(page, 'money', 'accounts', 'wallet')
   await page.getByTestId('wallet-transactions').click()
   await expect(page).toHaveURL(/\/sponsor\/money\/transactions$/)
   const rows = page.getByTestId('transaction-row')

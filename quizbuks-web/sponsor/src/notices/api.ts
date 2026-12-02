@@ -2,7 +2,6 @@ import { runProcess, runQuery } from '@jabiz/client'
 import { readDictionary, type DictionaryItem } from '../qb/api'
 import type { I18nText } from '../qb/legal'
 import { NOTICE_DICTIONARY, NOTICE_PROCESS, NOTICE_TEMPLATE } from './ids'
-import { MESSAGES_PATH } from '../shell/paths'
 
 /*
  * The message centre's calls, typed by hand after the Java records and templates of backend/quizbuks `messaging`
@@ -106,7 +105,7 @@ export interface Announcement {
   body: I18nText
   markdown: boolean
   /**
-   * Where a message leads: the cash rewards or the redeem page (Q22), the asset library (F-C2), the AI help's
+   * Where a message leads: the cash rewards or the redeem page (Q22), Media & texts (F-C2), the AI help's
    * conversation (F-C10c, `actionId`); null for an announcement.
    */
   action: 'CASH' | 'REDEEM' | 'ASSETS' | 'VERIFICATION' | 'HELP' | null
@@ -117,7 +116,6 @@ export interface Announcement {
   unread: boolean
 }
 
-export { MESSAGES_PATH }
 export const NOTICES_QUERY = ['qb', 'notices'] as const
 export const ANNOUNCEMENTS_QUERY = ['qb', 'announcements'] as const
 

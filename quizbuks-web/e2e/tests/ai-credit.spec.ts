@@ -28,7 +28,7 @@ for (const appearance of ['light', 'dark'] as const) {
       await signIn(page, '/sponsor/', sponsor.email)
       // Signed in once the home is drawn (a navigation before that would land on the sign-in page).
       await expect(page.getByTestId('dashboard-status')).toBeVisible()
-      await openArea(page, 'money', 'ai')
+      await openArea(page, 'money', 'accounts', 'ai')
 
       const glance = page.getByTestId('ai-credit-glance')
       await expect(glance).toBeVisible()

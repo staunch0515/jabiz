@@ -66,14 +66,18 @@ import { ASSET_LIMITS } from './ids'
 import './messages'
 import { UsageCard } from './UsageCard'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
+import { PRODUCTS_PATH } from '../shell/paths'
 import { mainAction, type HostedAdd } from '../shell/mainAction'
 import { ASSET_STATS_QUERY, formatBytes, readAssetStats, sizeOf, USAGE_QUERY } from './usage'
 
 const ALL = '*'
 
-/** The tab's address (F-F3: tabs of the area, `/assets/<tab>`; the prizes' tab is `/assets/prizes`). */
+/**
+ * The tab's address (Q119a: the views of "Media & texts", `/quizzes/library/<view>`, the prizes' is
+ * `/quizzes/library/prizes`; the products are a tab of the quizzes of their own, `/quizzes/products`).
+ */
 export const assetTabPath = (tab: AssetTab) => tab === 'all' ? ASSETS_PATH
-  : `${ASSETS_PATH}/${tab === 'prize' ? 'prizes' : tab}`
+  : tab === 'products' ? PRODUCTS_PATH : `${ASSETS_PATH}/${tab === 'prize' ? 'prizes' : tab}`
 
 /** The tab of a path of the library; null for a path that is no tab of it. */
 export function tabOf(path: string): AssetTab | null {
@@ -81,7 +85,7 @@ export function tabOf(path: string): AssetTab | null {
 }
 
 /**
- * The sponsor's asset library (F-C1, docs/quizbuks/plans/impl/F-C1.md F-C1c): every asset of theirs in tabs by what
+ * The sponsor's Media & texts (F-C1, docs/quizbuks/plans/impl/F-C1.md F-C1c): every asset of theirs in tabs by what
  * it is (all, media, texts, prizes), searched by name, description or tag and filtered by kind and tag on the page
  * (the library is bounded by `qb.assets.max-count`; tags are stored as JSON text, which the server cannot filter).
  * Each asset is edited, deleted (after confirming) or looked up where it was copied to ("older content" marked);

@@ -57,7 +57,7 @@ test('a sponsor package is exported, imported into a new account and its drafts 
   await signIn(page, '/sponsor/', source.email)
   // Signed in before leaving the page: a navigation now would cut the sign-in request off.
   await expect(page.getByTestId('dashboard-status')).toBeVisible()
-  await page.goto('/sponsor/profile')
+  await page.goto('/sponsor/company')
   // F-F3d: the packages are in the head's "Import and export" menu.
   await page.getByTestId('profile-transfer').click()
   const downloaded = page.waitForEvent('download')
@@ -81,8 +81,8 @@ test('a sponsor package is exported, imported into a new account and its drafts 
   // A new Sponsor (not applied yet) imports it.
   const target = await sponsor(request, 'Nova')
   await signIn(page, '/sponsor/', target.email)
-  await expect(page).toHaveURL(/\/sponsor\/profile\/basics$/)
-  await page.goto('/sponsor/profile')
+  await expect(page).toHaveURL(/\/sponsor\/company\/basics$/)
+  await page.goto('/sponsor/company')
   await page.getByTestId('sponsor-package-file').setInputFiles(path)
   const dialog = page.getByTestId('sponsor-package-dialog')
   const plan = dialog.getByTestId('sponsor-package-plan')
@@ -193,7 +193,7 @@ async function withLeastBytes(request: import('@playwright/test').APIRequestCont
 }
 
 async function chooseFile(page: import('@playwright/test').Page, name: string, file: Buffer) {
-  await page.goto('/sponsor/profile')
+  await page.goto('/sponsor/company')
   await page.getByTestId('sponsor-package-file').setInputFiles({ name: `${name}.quizbuks-sponsor.json`,
     mimeType: 'application/json', buffer: file })
   return page.getByTestId('sponsor-package-dialog')
@@ -226,7 +226,7 @@ test('a replaced content is cleared in steps and every request, the first too, i
   await withLeastBytes(request, target.token, async () => {
     await signIn(page, '/sponsor/', target.email)
     // Not applied yet: the sign-in ends on the application form.
-    await expect(page).toHaveURL(/\/sponsor\/profile\/basics$/)
+    await expect(page).toHaveURL(/\/sponsor\/company\/basics$/)
     const sent = await stepsSent(page)
     const dialog = await chooseFile(page, 'cut', file)
     await expect(dialog.getByTestId('sponsor-package-plan')).toHaveAttribute('data-mode', 'FULL')
@@ -262,7 +262,7 @@ test('a question bank the bytes cannot take is pointed out and not started', asy
   await withLeastBytes(request, target.token, async () => {
     await signIn(page, '/sponsor/', target.email)
     // Not applied yet: the sign-in ends on the application form.
-    await expect(page).toHaveURL(/\/sponsor\/profile\/basics$/)
+    await expect(page).toHaveURL(/\/sponsor\/company\/basics$/)
     const dialog = await chooseFile(page, 'oversized', file)
     await expect(dialog.getByTestId('sponsor-package-oversized')).toContainText(title)
     await expect(dialog.getByTestId('sponsor-package-confirm')).toBeDisabled()
@@ -282,7 +282,7 @@ test('an import stopped after clearing goes on with what it began with and does 
   await withLeastBytes(request, target.token, async (admin) => {
     await signIn(page, '/sponsor/', target.email)
     // Not applied yet: the sign-in ends on the application form.
-    await expect(page).toHaveURL(/\/sponsor\/profile\/basics$/)
+    await expect(page).toHaveURL(/\/sponsor\/company\/basics$/)
     // The step that brings the second version fails once, after its clearing steps are done.
     let failed = false
     await page.route(`**${STEP}`, async (route) => {
@@ -310,7 +310,7 @@ test('an import stopped after clearing goes on with what it began with and does 
     // The limit changes before the import goes on: it keeps the cut it began with.
     await run(request, admin, 'PARAM_SET', { key: BATCH_BYTES, value: String(LEAST_BYTES * 4) })
     await page.unroute(`**${STEP}`)
-    await page.goto('/sponsor/profile')
+    await page.goto('/sponsor/company')
     await expect(page.getByTestId('sponsor-package-open')).toBeVisible()
     const sent = await stepsSent(page)
     const again = await chooseFile(page, 'stopped', file)
@@ -383,7 +383,7 @@ test.describe.serial('a sample Sponsor', () => {
       // The Sponsor imports the package on its page; the bank is cut into more than one batch.
       await signIn(page, '/sponsor/', sample.email)
       await expect(page.getByTestId('dashboard-status')).toBeVisible()
-      await page.goto('/sponsor/profile')
+      await page.goto('/sponsor/company')
       await page.getByTestId('sponsor-package-file').setInputFiles({ name: 'sample.quizbuks-sponsor.json',
         mimeType: 'application/json', buffer: file })
       const dialog = page.getByTestId('sponsor-package-dialog')

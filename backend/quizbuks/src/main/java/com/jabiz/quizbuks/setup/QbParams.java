@@ -677,8 +677,9 @@ public final class QbParams {
         HELP_POLL_MAX_MINUTES, HELP_ESCALATION_REMIND_DAYS, HELP_AUTO_CLOSE_DAYS, HELP_QUESTION_MAX_LENGTH,
         HELP_ANSWER_MAX_LENGTH, HELP_MAX_LINKS, HELP_CACHE_READ_WEIGHT, HELP_GLOBAL_MONTHLY_USD_ALERT);
     /**
-     * F-F3: the areas of the Sponsor app's bottom menu on a phone, comma-separated area keys (home, quizzes,
-     * publications, prizes, messages, benefits, money, assets, hub; "More" follows them); not controlled. The Sponsor app
+     * F-F3: the areas of the Sponsor app's bottom menu on a phone, comma-separated keys of the top row's areas (Q119a:
+     * home, quizzes, publications, skills, scholars, money; the keys before it are read as today's, so a stored value
+     * needs no change); not controlled. The Sponsor app
      * reads it through {@code qb.sponsor.layout}, leaves out unknown keys and repeats, and starts from the same list as
      * the declared value ({@code quizbuks-web/sponsor/src/shell/bottom-bar.default.json}, {@code
      * SponsorLayoutParamsTest}). Changing it means changing the help's sentence about the bottom menu.
@@ -1105,7 +1106,7 @@ public final class QbParams {
         new Param(FEE_CREDIT_VALID_DAYS, DAYS, "90",
             "How many days a lot of platform fee Kudos is valid for from when it is granted (1 to 999)"),
         // F-F3: the Sponsor app's bottom menu (ordinary; last).
-        new Param(SPONSOR_BOTTOM_BAR, Map.of("type", "text", "maxLength", 200), "home,publications,prizes,messages",
+        new Param(SPONSOR_BOTTOM_BAR, Map.of("type", "text", "maxLength", 200), "home,publications,scholars,money",
             "The areas of the Sponsor app's bottom menu on a phone, comma-separated (home, quizzes, publications, "
                 + "prizes, messages, benefits, money, assets, hub; at most four, \"More\" follows; empty: this "
                 + "default)"),

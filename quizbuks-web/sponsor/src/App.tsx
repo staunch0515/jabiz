@@ -99,7 +99,7 @@ function toSignIn() {
 }
 
 /**
- * The pages of a signed-in sponsor in the Sponsor app's frame (F-F3: the home and eight areas, `shell/`): old
+ * The pages of a signed-in sponsor in the Sponsor app's frame (F-F3, Q119a: six areas and the name's menu, `shell/`): old
  * addresses lead to their new ones first (`shell/legacy-paths.json`), then the route table (`shell/routes.tsx`).
  * The home page leads to the onboarding until the sponsor is approved.
  */
@@ -119,9 +119,8 @@ function SignedIn({ path }: { path: string }) {
     enabled: !!userId })
   const benefits = access.data?.some((row) => row.open) ?? false
   const { search } = useLocation()
-  // Q82: the menu's badge of the takers' conversations.
+  // Q82, Q119a: the Takers' area's badge, the conversations waiting and (F-F3b) the claims and digital prizes.
   const unreadConversations = useUnreadConversations(!!userId)
-  // F-F3b: the prizes area's badge, the claims and digital prizes waiting for the Sponsor (`qb.sponsor.todo`).
   const todo = useTodoCounts(!!userId && sponsor.data?.reviewStatus === 'APPROVED')
   // The pages start from who is signed in (the sign-up name prefills the onboarding): wait until the server said so.
   if (!userId) return <PageState kind="loading" />
@@ -140,7 +139,8 @@ function SignedIn({ path }: { path: string }) {
     ?? <PageState kind="notFound" titleAs="h1" description={tQb('notFound')} />
 
   const shell = (
-    <SponsorShell path={path} state={state} badges={{ messages: unreadConversations, prizes: prizesBadge(todo) }} displayName={displayName}
+    <SponsorShell path={path} state={state} badges={{ scholars: unreadConversations + prizesBadge(todo) }}
+      sponsorName={sponsor.data?.company} displayName={displayName}
       helpPath={HELP} onSignOut={() => void signOut().then(toSignIn)}
       tools={<HelpPanel path={path} search={search} />}>
       <div className="flex flex-col gap-4">

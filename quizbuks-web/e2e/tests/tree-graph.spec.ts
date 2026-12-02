@@ -34,7 +34,7 @@ test('a Sponsor builds a map, its operator approves it, and a Taker lights a nod
 
   // 1. The Sponsor creates the map and writes its two nodes in the editor.
   await signIn(page, '/sponsor/', sponsor.email)
-  await openArea(page, 'publications', 'map')
+  await openArea(page, 'skills')
   await page.getByTestId('tree-create').click()
   await page.getByTestId('tree-edit').click()
   const editor = page.getByTestId('tree-editor')

@@ -225,7 +225,10 @@ function server(options: Server = {}) {
       case '/api/dictionaries/urn:jabiz:dict:quizbuks:publication-end-reason':
         return json(200, [{ code: 'EXPIRED', label: 'End time reached' }])
       case '/api/queries/qb.sponsor.publications': {
-        const items = options.publications ?? [ROW]
+        // Q119a: the list asks by a group of states (`in`); the rows of those states answer.
+        const states = ((body as { filters?: { op: string; values?: string[] }[] } | null)?.filters ?? [])
+          .find((filter) => filter.op === 'in')?.values
+        const items = (options.publications ?? [ROW]).filter((row) => !states || states.includes(String(row.status)))
         return json(200, { items, offset: 0, limit: 20, total: items.length })
       }
       case '/api/queries/qb.sponsor.quizzes':
@@ -270,23 +273,79 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('the publication list', () => {
-  it('shows each publication with its state, counts and Kudos, searched and filtered on the server', async () => {
+  it('shows each publication as a row with its quiz, answers, what is left and its time, searched on the server', async () => {
     const { posted } = server()
     window.history.replaceState(null, '', '/publications')
     render(<App />)
-    const row = await screen.findByTestId('publication-row')
+    // Q119a: unfiltered, grouped by state; the running one under "Running".
+    const group = await screen.findByTestId('publication-group-live')
+    const row = await within(group).findByTestId('publication-row')
     expect(within(row).getByRole('link', { name: 'Coffee week' })).toHaveAttribute('href', '/publications/p1')
-    expect(row).toHaveTextContent('Coffee basics (v1.0)')
-    await waitFor(() => expect(row).toHaveTextContent('Live'))
-    await waitFor(() => expect(row).toHaveTextContent('Global, Japan'))
-    expect(row).toHaveTextContent('5 of 50')
-    expect(row).toHaveTextContent('500 Kudos of 1,000 Kudos')
+    expect(row).toHaveTextContent('Coffee basics v1.0')
+    expect(within(row).getByTestId('publication-answered')).toHaveTextContent('10 answered6 passed')
+    expect(within(row).getByTestId('publication-left')).toHaveTextContent('45 of 50 prizes left')
     expect(within(row).getByTestId('publication-funds-short')).toBeInTheDocument()
     expect(row).not.toHaveTextContent('JPY')
+    expect(screen.queryByTestId('publication-group-draft')).toBeNull()
+    expect(screen.queryByTestId('publication-show-ended')).toBeNull()
+    await expectAccessible()
 
+    // A chip shows one group as a list of pages.
+    await userEvent.click(screen.getByTestId('publication-filter-live'))
+    await waitFor(() => expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.publications'
+      && JSON.stringify(p.body.filters) === JSON.stringify([{ field: 'status', op: 'in',
+        values: ['LIVE', 'PAUSED', 'FUNDS_SHORT'] }]) && p.body.limit === 20)).toBe(true))
+    expect(await screen.findByTestId('publication-rows')).toBeInTheDocument()
     await userEvent.type(screen.getByTestId('publication-search'), 'cof')
     await waitFor(() => expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.publications'
       && (p.body.params as Record<string, unknown>)?.q === 'cof')).toBe(true))
+  })
+
+  it('groups the running, scheduled and draft ones, each saying its time, with the ended a press away', async () => {
+    server({ publications: [
+      { ...ROW, fundsShort: false },
+      { ...ROW, publicationId: 'p2', name: 'Autumn', status: 'SCHEDULED', completions: 0, passes: 0, winners: 0,
+        startAt: '2099-02-01T01:00:00Z' },
+      { ...ROW, publicationId: 'p3', name: 'Winter', status: 'DRAFT', versionLabel: null, quizTitle: null,
+        rejectReason: 'Fix the title' },
+      { ...ROW, publicationId: 'p4', name: 'Spring', status: 'ENDED', endAt: '2026-04-01T00:00:00Z' },
+    ] })
+    window.history.replaceState(null, '', '/publications')
+    render(<App />)
+    const scheduled = await screen.findByTestId('publication-group-scheduled')
+    expect(within(scheduled).getByTestId('publication-answered')).toHaveTextContent('Not started yet')
+    expect(within(scheduled).getByTestId('publication-when')).toHaveTextContent(/^Starts /)
+    const draft = await screen.findByTestId('publication-group-draft')
+    expect(within(draft).getByTestId('publication-sent-back')).toBeInTheDocument()
+    expect(within(draft).getByTestId('publication-row')).toHaveTextContent('No quiz chosen')
+    expect(within(draft).getByTestId('publication-when')).toHaveTextContent(/^Last changed /)
+    expect(screen.queryByText('Spring')).toBeNull()
+    await userEvent.click(await screen.findByTestId('publication-show-ended'))
+    expect(screen.getByTestId('publication-filter-ended')).toHaveAttribute('aria-pressed', 'true')
+    const ended = await screen.findByTestId('publication-rows')
+    expect(within(ended).getByRole('link', { name: 'Spring' })).toBeInTheDocument()
+    expect(within(ended).getByTestId('publication-when')).toHaveTextContent(/^Ended /)
+  })
+
+  it('shows a group past its first rows page by page, from a button', async () => {
+    const { posted } = server({ publications: Array.from({ length: 3 }, (_, i) => ({ ...ROW, publicationId: `d${i}`,
+      name: `Draft ${i}`, status: 'DRAFT' })) })
+    // The server says there are more than it gave: the group offers the whole of it.
+    const fetchMock = vi.mocked(globalThis.fetch)
+    const answer = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (input, init) => {
+      const response = await answer(input, init)
+      if (!String(input instanceof Request ? input.url : input).includes('qb.sponsor.publications')) return response
+      const page = await response.clone().json() as { items: unknown[]; total: number }
+      return json(200, { ...page, total: page.items.length > 0 ? 80 : 0 })
+    })
+    window.history.replaceState(null, '', '/publications')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('publication-group-draft-all'))
+    expect(screen.getByTestId('publication-filter-draft')).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() => expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.publications'
+      && p.body.limit === 20 && JSON.stringify(p.body.filters) === JSON.stringify([{ field: 'status', op: 'in',
+        values: ['DRAFT'] }]))).toBe(true))
   })
 
   it('opens filtered to the publications running low on exposures from the home\'s to-do link, and can be switched off (F-M8e)', async () => {
@@ -297,30 +356,9 @@ describe('the publication list', () => {
     const asked = () => posted.filter((p) => p.path === '/api/queries/qb.sponsor.publications')
       .map((p) => (p.body.params as Record<string, unknown>) ?? {})
     expect(asked().some((params) => params.exposureLow === true)).toBe(true)
-    await userEvent.click(screen.getByTestId('publication-exposure-filter'))
-    await userEvent.click(await screen.findByRole('option', { name: 'All' }))
+    await userEvent.click(screen.getByTestId('publication-exposure-clear'))
+    await waitFor(() => expect(screen.queryByTestId('publication-exposure-low')).toBeNull())
     await waitFor(() => expect(asked().at(-1)?.exposureLow).toBeUndefined())
-  })
-})
-
-describe('the list views (Q34b)', () => {
-  it('shows the publications as cards with their quiz\'s cover, and as the table when asked, remembered', async () => {
-    window.localStorage.removeItem('qb.sponsor.view.publications')
-    server()
-    window.history.replaceState(null, '', '/publications')
-    const { unmount } = render(<App />)
-    const cards = await screen.findByTestId('publication-cards')
-    const card = within(cards).getByTestId('publication-row')
-    // The whole card leads to the publication through its name.
-    expect(within(card).getByRole('link', { name: 'Coffee week' })).toHaveAttribute('href', '/publications/p1')
-    expect(screen.queryByRole('table')).toBeNull()
-    await userEvent.click(screen.getByRole('radio', { name: 'Table' }))
-    expect(await screen.findByRole('table')).toBeInTheDocument()
-    expect(window.localStorage.getItem('qb.sponsor.view.publications')).toBe('table')
-    unmount()
-    render(<App />)
-    expect(await screen.findByRole('table')).toBeInTheDocument()
-    window.localStorage.removeItem('qb.sponsor.view.publications')
   })
 })
 
@@ -2019,7 +2057,7 @@ describe('the mail server (Q29)', () => {
     expect(await within(section).findByTestId('invitations-needs-server')).toHaveTextContent('own mail server')
     expect(within(section).getByTestId('invitations-send')).toBeDisabled()
     await userEvent.click(within(section).getByRole('link', { name: 'Set up the mail server' }))
-    expect(window.location.pathname).toBe('/profile/mail-server')
+    expect(window.location.pathname).toBe('/company/mail-server')
   })
 })
 

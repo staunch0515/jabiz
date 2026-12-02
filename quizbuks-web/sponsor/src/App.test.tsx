@@ -404,7 +404,7 @@ describe('a signed-in Sponsor', () => {
   it('signed in with an unverified address is told so above the onboarding (Q40)', async () => {
     server({ sponsor: null, emailVerified: false })
     render(<App />)
-    await waitFor(() => expect(window.location.pathname).toBe('/profile/basics'))
+    await waitFor(() => expect(window.location.pathname).toBe('/company/basics'))
     expect(await screen.findByTestId('verify-email-banner')).toHaveTextContent('sara@example.com')
   })
 
@@ -412,7 +412,7 @@ describe('a signed-in Sponsor', () => {
     const { posted } = server({ sponsor: null, applied: { status: 200, body: { output: { userId: 'u2',
       onboardingId: 'o1', reviewStatus: 'PENDING', revision: 1, approval: 'PENDING', approvalRequestId: 'r1' } } } })
     render(<App />)
-    await waitFor(() => expect(window.location.pathname).toBe('/profile/basics'))
+    await waitFor(() => expect(window.location.pathname).toBe('/company/basics'))
     expect(await screen.findByTestId('onboarding-status')).toHaveAttribute('data-status', 'NONE')
     expect(screen.getByTestId('onboarding-name')).toHaveValue('Sara')
     await userEvent.type(screen.getByTestId('onboarding-company'), 'Acme Quiz')
@@ -431,7 +431,7 @@ describe('a signed-in Sponsor', () => {
     const { posted } = server({ sponsor: null, applied: { status: 200, body: { output: { userId: 'u2',
       onboardingId: 'o1', reviewStatus: 'PENDING', revision: 1, approval: 'PENDING', approvalRequestId: 'r1' } } } })
     render(<App />)
-    await waitFor(() => expect(window.location.pathname).toBe('/profile/basics'))
+    await waitFor(() => expect(window.location.pathname).toBe('/company/basics'))
     expect(await screen.findByTestId('onboarding-status')).toHaveAttribute('data-status', 'NONE')
     await userEvent.type(screen.getByTestId('onboarding-company'), 'Acme Quiz')
     await userEvent.click(screen.getByTestId('onboarding-terms'))
@@ -446,7 +446,7 @@ describe('a signed-in Sponsor', () => {
     const { posted } = server({ sponsor: null, consents: [terms(2, true), privacy], applied: { status: 200,
       body: { output: { userId: 'u2', onboardingId: 'o1', reviewStatus: 'PENDING', revision: 1, approval: 'PENDING',
         approvalRequestId: 'r1' } } } })
-    window.history.replaceState(null, '', '/profile/basics')
+    window.history.replaceState(null, '', '/company/basics')
     render(<App />)
     // Before applying there is nothing to accept again: no prompt, the form accepts with the application.
     expect(await screen.findByTestId('legal-link-TERMS_SPONSOR')).toHaveAttribute('href', '/legal/sponsor-terms')
@@ -499,7 +499,7 @@ describe('a signed-in Sponsor', () => {
       { field: 'acceptTerms', ruleCode: 'QB_SPONSOR_TERMS_REQUIRED', message: 'Accept the terms to apply.' },
       { field: null, ruleCode: 'QB_USER_BANNED', message: 'Your account is banned.' },
     ] } } })
-    window.history.replaceState(null, '', '/profile/basics')
+    window.history.replaceState(null, '', '/company/basics')
     render(<App />)
     await userEvent.type(await screen.findByTestId('onboarding-company'), 'Acme')
     await userEvent.click(screen.getByTestId('onboarding-submit'))
@@ -514,7 +514,7 @@ describe('a signed-in Sponsor', () => {
   it('sent back, sees why and applies again', async () => {
     server({ sponsor: { contactName: 'Sara', company: 'Acme', intro: null, avatar: null, reviewStatus: 'REJECTED',
       rejectReason: 'Add a company website.', revision: 2 } })
-    window.history.replaceState(null, '', '/profile/basics')
+    window.history.replaceState(null, '', '/company/basics')
     render(<App />)
     expect(await screen.findByTestId('onboarding-reject-reason')).toHaveTextContent('Add a company website.')
     expect(screen.getByTestId('onboarding-submit')).toHaveTextContent('Apply again')
@@ -526,40 +526,46 @@ describe('a signed-in Sponsor', () => {
     render(<App />)
     await waitFor(() => expect(window.location.pathname).toBe('/home'))
     expect(await screen.findByTestId('dashboard-status')).toHaveAttribute('data-status', 'APPROVED')
-    // The hero greets the company (Q32); the wordmark sits in the sidebar.
+    // The hero greets the company (Q32); the wordmark sits at the start of the top row.
     expect(screen.getByTestId('dashboard-hero')).toHaveTextContent('Hello, Acme')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Hello, Acme')
     expect(screen.getByTestId('wordmark')).toHaveTextContent('QuizBuks')
-    // F-F3: the menu is the home and the areas (the benefits only for a holder of a benefit role); account, help
-    // and signing out are in the avatar menu.
+    // Q119a: the top row is the six areas; the Sponsor's own pages, the account and signing out are under the
+    // Sponsor's name, the help is the "?".
     const nav = screen.getByRole('navigation', { name: 'Areas' })
     expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Home', 'Quizzes',
-      'Publications', 'Prizes', 'Customers & messages', 'Money', 'Asset library', 'Sponsor hub'])
-    expect(within(nav).getByRole('link', { name: 'Prizes' })).toHaveAttribute('href', '/prizes/redeem')
+      'Publications', 'Skills & achievements', 'Takers', 'Money'])
+    expect(within(nav).getByRole('link', { name: 'Takers' })).toHaveAttribute('href', '/scholars/prizes')
     expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId('global-create')).toBeInTheDocument()
-    await userEvent.click(within(nav).getByRole('link', { name: 'Sponsor hub' }))
-    expect(window.location.pathname).toBe('/profile')
+    expect(screen.getByTestId('avatar-menu-open')).toHaveAccessibleName('Acme: public page, Sponsor profile, account')
+    await userEvent.click(screen.getByTestId('avatar-menu-open'))
+    await userEvent.click(await screen.findByTestId('name-menu-profile'))
+    await waitFor(() => expect(window.location.pathname).toBe('/company'))
     expect(await screen.findByTestId('profile-status')).toHaveAttribute('data-status', 'APPROVED')
-    // The mail server (Q29) and the others are the hub's tabs.
-    expect(screen.getByTestId('page-tab-mail-server')).toHaveAttribute('href', '/profile/mail-server')
-    expect(screen.getByTestId('page-tab-overview')).toHaveAttribute('aria-current', 'page')
-    await userEvent.click(screen.getByTestId('page-tab-basics'))
+    // The mail server (Q29) and the others are the tabs under the name; the overview a view of the profile.
+    expect(screen.getByTestId('page-tab-mail-server')).toHaveAttribute('href', '/company/mail-server')
+    expect(screen.getByTestId('page-tab-profile')).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('page-view-overview')).toHaveAttribute('aria-current', 'page')
+    await userEvent.click(screen.getByTestId('page-tab-page'))
+    await userEvent.click(await screen.findByTestId('page-view-basics'))
     expect(await screen.findByTestId('onboarding-submit')).toHaveTextContent('Save')
     expect(screen.queryByTestId('onboarding-terms')).toBeNull()
   })
 
-  it('opens the account, the help and signing out from the avatar menu (F-F3)', async () => {
+  it('opens the account and signing out under the name, the help from "?" (F-F3, Q119a)', async () => {
     const { asked } = server({ sponsor: { contactName: 'Sara', company: 'Acme', intro: null, avatar: null,
       reviewStatus: 'APPROVED', approvedAt: '2026-10-14T00:00:00Z', revision: 3 } })
     render(<App />)
     await waitFor(() => expect(window.location.pathname).toBe('/home'))
     await userEvent.click(await screen.findByTestId('avatar-menu-open'))
-    expect(await screen.findByTestId('sponsor-user')).toBeInTheDocument()
+    expect(await screen.findByTestId('sponsor-name')).toHaveTextContent('Acme')
+    expect(screen.getByTestId('sponsor-user')).toBeInTheDocument()
+    // Without a benefit role, no benefits under the name.
+    expect(screen.queryByTestId('name-menu-benefits')).toBeNull()
     await userEvent.click(screen.getByTestId('avatar-account'))
     await waitFor(() => expect(window.location.pathname).toBe('/account'))
-    await userEvent.click(screen.getByTestId('avatar-menu-open'))
-    await userEvent.click(await screen.findByTestId('avatar-help'))
+    await userEvent.click(screen.getByTestId('shell-help'))
     await waitFor(() => expect(window.location.pathname).toBe('/help'))
     await userEvent.click(screen.getByTestId('avatar-menu-open'))
     await userEvent.click(await screen.findByTestId('sign-out'))
@@ -567,18 +573,24 @@ describe('a signed-in Sponsor', () => {
     expect(asked).toContain('/api/auth/logout')
   })
 
-  it('offers the bottom menu of the parameter\'s areas and "More" on a phone, and "+ New" anywhere (F-F3)', async () => {
+  it('offers the bottom menu of the parameter\'s areas and every area in the drawer on a phone (F-F3, Q119a)', async () => {
     atWidth(390)
     server({ sponsor: { contactName: 'Sara', company: 'Acme', intro: null, avatar: null, reviewStatus: 'APPROVED',
       approvedAt: '2026-10-14T00:00:00Z', revision: 3 } })
     render(<App />)
     await waitFor(() => expect(window.location.pathname).toBe('/home'))
     const bar = await screen.findByRole('navigation', { name: 'Main areas' })
-    // The parameter is not answered here: the declared value, the home, publications, redeeming and messages.
+    // The parameter is not answered here: the declared value, the home, publications, Takers and money.
     expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual(['Home', 'Publications',
-      'Redeem', 'Messages'])
+      'Takers', 'Money'])
     expect(within(bar).getByTestId('bottom-bar-home')).toHaveAttribute('aria-current', 'page')
-    expect(within(bar).getByTestId('bottom-bar-more')).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Areas' })).toBeNull()
+    await userEvent.click(screen.getByTestId('shell-drawer-open'))
+    const drawer = await screen.findByTestId('shell-drawer')
+    expect(within(drawer).getByTestId('drawer-skills')).toBeInTheDocument()
+    await userEvent.click(within(drawer).getByTestId('drawer-quizzes-library'))
+    await waitFor(() => expect(window.location.pathname).toBe('/quizzes/library'))
+    await waitFor(() => expect(screen.queryByTestId('shell-drawer')).toBeNull())
     atWidth(1024)
   })
 
@@ -608,11 +620,13 @@ describe('a signed-in Sponsor', () => {
       approvedAt: '2026-10-14T00:00:00Z', revision: 3 }, rewardMethods: 'OFFLINE_REDEEM' })
     window.history.replaceState(null, '', '/wallet')
     render(<App />)
-    // The old address leads to the Kudos wallet's tab, which does not show: the money area's first tab instead.
-    await waitFor(() => expect(window.location.pathname).toBe('/money/transactions'))
-    await screen.findByTestId('page-tab-transactions')
-    expect(screen.queryByTestId('page-tab-wallet')).toBeNull()
-    expect(screen.getByTestId('page-tab-account')).toBeInTheDocument()
+    // The old address leads to the Kudos wallet's view, which does not show: the accounts' first view instead.
+    await waitFor(() => expect(window.location.pathname).toBe('/money/account'))
+    await screen.findByTestId('page-tab-accounts')
+    expect(screen.queryByTestId('page-view-wallet')).toBeNull()
+    expect(screen.getByTestId('page-view-account')).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('page-view-ai')).toBeInTheDocument()
+    expect(screen.getByTestId('page-tab-transactions')).toBeInTheDocument()
     expect(screen.getByTestId('page-tab-bills')).toBeInTheDocument()
   })
 
@@ -706,7 +720,7 @@ describe('a signed-in Sponsor', () => {
       { field: 'intro', ruleCode: 'X', message: 'Too long.' },
       { field: 'avatar', ruleCode: 'QB_FILE_NOT_OWN', message: 'Upload your own image.' },
     ] } } })
-    window.history.replaceState(null, '', '/profile/basics')
+    window.history.replaceState(null, '', '/company/basics')
     render(<App />)
     await userEvent.click(await screen.findByTestId('onboarding-submit'))
     await screen.findByText('Enter a name.')

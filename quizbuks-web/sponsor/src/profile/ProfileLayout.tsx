@@ -1,13 +1,10 @@
-import { PageTabs } from '@jabiz/ui'
 import { UserPlus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
-import { spaLink } from '../shell/links'
 import { mainAction } from '../shell/mainAction'
-import { STATS_PATH } from '../shell/paths'
-import { profilePath, type ProfileSection } from './paths'
+import type { ProfileSection } from './paths'
 import { TransferMenu, TransferTools } from './TransferMenu'
 
 /** The staff page's main button takes the sponsor to the field that names a new staff member (Q39). */
@@ -21,8 +18,8 @@ function focusStaffId() {
 export const sectionKey = (section: ProfileSection) => section === 'mail-server' ? 'mailServer' : section
 
 /**
- * The sponsor hub's frame (Q79; F-F3: the area "Sponsor hub", its sections the area's tabs under the title): the
- * section's name with the hub's icon, the line about it, the hub's tabs, and the section's page.
+ * The sponsor hub's frame (Q79; Q119a: the pages under the Sponsor's name, its sections the tabs and views under the
+ * title): the section's name, the line about it, the tabs and views, and the section's page.
  */
 export function ProfileLayout({ section, children }: { section: ProfileSection; children: ReactNode }) {
   const { t } = useTranslation(SPONSOR)
@@ -38,22 +35,6 @@ export function ProfileLayout({ section, children }: { section: ProfileSection; 
   )
   // F-F3d: the overview's head has "Import and export" (the profile package, the sponsor package).
   return section === 'overview' ? <TransferTools>{frame}</TransferTools> : frame
-}
-
-/**
- * The public page's two parts (F-F3, the controller 2026-11-09): editing the page, and its statistics (the visits and
- * the products' clicks, formerly the settings' "statistics"), each with an address of its own.
- */
-export function PublicPageParts({ current }: { current: 'edit' | 'stats' }) {
-  const { t } = useTranslation(SPONSOR)
-  return (
-    <PageTabs label={t('shell.page.label')} current={current} className="-mt-2"
-      tabs={[
-        { key: 'edit', label: t('shell.page.edit'), path: profilePath('page') },
-        { key: 'stats', label: t('shell.page.stats'), path: STATS_PATH },
-      ]}
-      renderLink={(tab, props) => spaLink(tab.path, { ...props, 'data-testid': `page-part-${tab.key}` })} />
-  )
 }
 
 /**

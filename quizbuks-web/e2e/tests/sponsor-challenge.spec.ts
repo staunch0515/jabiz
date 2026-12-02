@@ -100,7 +100,7 @@ test('a Sponsor passes a challenge: the node is lit, digital prizes open, the gr
     await signIn(page, '/sponsor/', sponsor.email)
     // Signed in once the home is drawn (the session is kept only then).
     await expect(page.getByTestId('dashboard-status')).toBeVisible()
-    await page.goto('/sponsor/profile/challenges')
+    await page.goto('/sponsor/company/challenges')
     const map = page.locator(`[data-testid="challenge-map"][data-tree="${copy.treeId}"]`)
     await expect(map).toBeVisible()
     await map.locator(`[data-testid="knowledge-map-node"][data-node-id="${made.node}"]`).click()
@@ -138,7 +138,7 @@ test('a Sponsor passes a challenge: the node is lit, digital prizes open, the gr
     await signOut(page)
     await signIn(page, '/sponsor/', other.email)
     await expect(page.getByTestId('dashboard-status')).toBeVisible()
-    await page.goto(`/sponsor/profile/challenges/results/${started.attemptId}`)
+    await page.goto(`/sponsor/company/challenges/results/${started.attemptId}`)
     await expect(page.getByTestId('challenge-result')).toHaveAttribute('data-passed', 'false')
     await expect(page.getByTestId('challenge-next')).toBeVisible()
   })

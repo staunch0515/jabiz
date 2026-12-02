@@ -3,10 +3,11 @@ import { expect, expectAccessible, openArea, prepareQuizbuks, signIn, signOutSpo
 import { approvedSponsor } from './wallet'
 
 /*
- * F-F3 (docs/quizbuks/plans/impl/F-F3.md): the Sponsor app's home and eight areas. Every old address of the one list
+ * F-F3 (docs/quizbuks/plans/impl/F-F3.md; Q119a, docs/quizbuks/plans/Q119-sponsor-pages.md section 2.1): the Sponsor
+ * app's six areas in the top row and the pages under the Sponsor's name. Every old address of the one list
  * (`sponsor/src/shell/legacy-paths.json`, the same list the unit test reads) leads to its new place, with its query
- * where the entry keeps it; the phone's bottom menu, "+ New" and the avatar menu work; the sponsored benefits are no
- * menu entry without a benefit role.
+ * where the entry keeps it; the phone's bottom menu and drawer, "+ New" and the name's menu work; the sponsored
+ * benefits are not under the name without a benefit role.
  */
 
 interface LegacyRule {
@@ -34,21 +35,33 @@ test('every old address of the Sponsor app leads to its new place', async ({ pag
   }
 })
 
-test('the menu of areas, the bottom menu on a phone, "+ New" and the avatar menu', async ({ page, request }) => {
+test('the top row of areas, the name\'s menu, the bottom menu and drawer on a phone, and "+ New"', async ({ page, request }) => {
   test.setTimeout(120_000)
   const sponsor = await approvedSponsor(request)
   await page.setViewportSize({ width: 1280, height: 900 })
   await signIn(page, '/sponsor/', sponsor.email)
   await expect(page).toHaveURL(/\/sponsor\/home$/)
-  // The home and the areas; the sponsored benefits only for a holder of a benefit role.
-  for (const area of ['home', 'quizzes', 'publications', 'prizes', 'messages', 'money', 'assets', 'hub']) {
+  // The six areas of the top row.
+  for (const area of ['home', 'quizzes', 'publications', 'skills', 'scholars', 'money']) {
     await expect(page.getByTestId(`menu-${area}`), area).toBeVisible()
   }
-  await expect(page.getByTestId('menu-benefits')).toHaveCount(0)
-  // A tab is an address of its own: opening it marks it current, and the main button sits beside the title.
+  await expectAccessible(page, 'sponsor top row')
+  // A tab is an address of its own: opening it marks it current; a tab of several pages has its views.
   await openArea(page, 'money', 'bills')
   await expect(page).toHaveURL(/\/sponsor\/money\/bills$/)
   await expect(page.getByTestId('page-tab-bills')).toHaveAttribute('aria-current', 'page')
+  await openArea(page, 'quizzes', 'library', 'text')
+  await expect(page).toHaveURL(/\/sponsor\/quizzes\/library\/text$/)
+  await expect(page.getByTestId('page-view-text')).toHaveAttribute('aria-current', 'page')
+
+  // The name's menu: the Sponsor's own pages (no benefits without a role), then "Me".
+  await page.getByTestId('avatar-menu-open').click()
+  await expect(page.getByTestId('name-menu-page')).toBeVisible()
+  await expect(page.getByTestId('name-menu-benefits')).toHaveCount(0)
+  await expectAccessible(page, 'sponsor name menu')
+  await page.getByTestId('name-menu-staff').click()
+  await expect(page).toHaveURL(/\/sponsor\/company\/staff$/)
+  await expect(page.getByTestId('avatar-menu-open')).toHaveClass(/bg-secondary/)
 
   // "+ New" from any page: a new quiz opens the quiz list's dialog.
   await page.getByTestId('global-create').click()
@@ -62,23 +75,23 @@ test('the menu of areas, the bottom menu on a phone, "+ New" and the avatar menu
   await page.getByTestId('global-create-import-settings').click()
   await chooser
 
-  // A phone: the bottom menu of the parameter's areas (the declared value) and "More" with the whole menu.
+  // A phone: the bottom menu of the parameter's areas (the declared value) and the drawer with every area.
   await page.setViewportSize({ width: 360, height: 780 })
-  for (const area of ['home', 'publications', 'prizes', 'messages']) {
+  for (const area of ['home', 'publications', 'scholars', 'money']) {
     await expect(page.getByTestId(`bottom-bar-${area}`), area).toBeVisible()
   }
-  await page.getByTestId('bottom-bar-prizes').click()
-  await expect(page).toHaveURL(/\/sponsor\/prizes\/redeem$/)
-  await expect(page.getByTestId('bottom-bar-prizes')).toHaveAttribute('aria-current', 'page')
-  await page.getByTestId('bottom-bar-more').click()
-  await expect(page.getByTestId('bottom-bar-sheet').getByTestId('menu-hub')).toBeVisible()
-  await expectAccessible(page, 'sponsor bottom menu more')
-  await page.getByTestId('bottom-bar-sheet').getByTestId('menu-hub').getByRole('link').click()
-  await expect(page).toHaveURL(/\/sponsor\/profile$/)
+  await page.getByTestId('bottom-bar-scholars').click()
+  await expect(page).toHaveURL(/\/sponsor\/scholars\/prizes$/)
+  await expect(page.getByTestId('bottom-bar-scholars')).toHaveAttribute('aria-current', 'page')
+  await page.getByTestId('shell-drawer-open').click()
+  await expect(page.getByTestId('shell-drawer').getByTestId('drawer-skills')).toBeVisible()
+  await expectAccessible(page, 'sponsor drawer')
+  await page.getByTestId('shell-drawer').getByTestId('drawer-company-profile').click()
+  await expect(page).toHaveURL(/\/sponsor\/company$/)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
     .toBeLessThanOrEqual(0)
 
-  // The avatar menu: the account, then signing out.
+  // The name's menu: the account, then signing out.
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.getByTestId('avatar-menu-open').click()
   await page.getByTestId('avatar-account').click()
@@ -100,7 +113,7 @@ test('the home lists what needs the Sponsor and each item leads to the page that
   const missing = todo.getByTestId('todo-profileMissing')
   await expect(missing).toHaveAttribute('data-count', '1')
   await missing.click()
-  await expect(page).toHaveURL(/\/sponsor\/profile$/)
-  // The prizes' entry has no badge while no claim or digital prize waits.
-  await expect(page.getByTestId('menu-prizes')).not.toContainText(/\d/)
+  await expect(page).toHaveURL(/\/sponsor\/company$/)
+  // The Takers' entry has no badge while no claim, digital prize or conversation waits.
+  await expect(page.getByTestId('menu-scholars')).not.toContainText(/\d/)
 })

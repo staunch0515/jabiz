@@ -32,7 +32,7 @@ for (const appearance of ['light', 'dark'] as const) {
 
     await signIn(page, '/sponsor/', email)
     // Signed in: the menu is there before the page is left (a click on submit alone does not wait for it).
-    await openArea(page, 'hub')
+    await openArea(page, 'company', 'profile')
     await expect(page.getByTestId('profile-transfer')).toBeVisible()
     await page.getByTestId('profile-import-file').setInputFiles({ name: 'lena.quizbuks-profile.json',
       mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(document)) })

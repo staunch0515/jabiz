@@ -32,10 +32,15 @@ interface Options {
   low?: boolean | 'fail'
   /** The template's `aiCreditCheck` (the fee is on and a low amount is set): the credit is read only when 1. */
   check?: 0 | 1
+  /** Q119a: the running publications, the week's totals and the wallet the home shows (none: nothing). */
+  live?: Record<string, unknown>[]
+  totals?: Record<string, unknown>
+  wallet?: Record<string, unknown> | 'fail'
 }
 
 /** The server of an approved (or not) sponsor; what is not named answers "not found". Records the todo asks. */
-function server({ status = 'APPROVED', counts = NO_TODO, unread = 0, complete = true, low = false, check = 1 }: Options = {}) {
+function server({ status = 'APPROVED', counts = NO_TODO, unread = 0, complete = true, low = false, check = 1, live = [],
+  totals, wallet }: Options = {}) {
   const asked: Record<string, unknown>[] = []
   const standing: Record<string, unknown>[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -64,6 +69,12 @@ function server({ status = 'APPROVED', counts = NO_TODO, unread = 0, complete = 
           reserved: 0, unbilledWithTax: 0, available: 100, returnable: 100, minPurchase: 1000, lowAmount: 500, low } })
       case '/api/queries/qb.sponsor.conversations-unread':
         return page([{ unread }])
+      case '/api/queries/qb.sponsor.publications':
+        return json(200, { items: live, offset: 0, limit: 10, total: live.length })
+      case '/api/queries/qb.sponsor.analytics.trend-totals':
+        return page(totals ? [totals] : [])
+      case '/api/queries/qb.sponsor.wallet':
+        return wallet === 'fail' ? json(403, { title: 'Forbidden' }) : page(wallet ? [wallet] : [])
       case '/api/datasets/urn:jabiz:dataset:me:QbSponsorPage/query':
         return json(200, { items: complete ? [{ id: 'p', version: 1, attributes: { status: 'PUBLISHED',
           handle: 'acme' } }] : [] })
@@ -137,9 +148,9 @@ describe('the home\'s to-do list (F-F3b)', () => {
     const todo = await screen.findByTestId('todo')
     await waitFor(() => expect(within(todo).getAllByRole('link').length).toBe(TODO_ORDER.length - 1))
     const expected: [string, string, string][] = [
-      ['claimsToConfirm', '2', '/prizes/redeem'],
-      ['digitalToSend', '3', '/prizes/digital'],
-      ['unreadConversations', '6', '/messages/conversations'],
+      ['claimsToConfirm', '2', '/scholars/prizes'],
+      ['digitalToSend', '3', '/scholars/prizes/digital'],
+      ['unreadConversations', '6', '/scholars/conversations'],
       ['fundsShort', '1', '/publications?status=FUNDS_SHORT'],
       ['rewardsWaiting', '4', '/money/wallet'],
       ['invoicesOverdue', '1', '/money/bills'],
@@ -148,10 +159,10 @@ describe('the home\'s to-do list (F-F3b)', () => {
       ['aiCreditLow', '1', '/money/ai'],
       ['exposureLow', '2', '/publications?exposureLow=1'],
       ['publicationsInReview', '2', '/publications?status=PENDING_REVIEW'],
-      ['pageInReview', '1', '/profile/page'],
-      ['sharedVideosInReview', '1', '/assets/media'],
-      ['videoUsesToConfirm', '5', '/assets/media'],
-      ['profileMissing', '1', '/profile'],
+      ['pageInReview', '1', '/company/page'],
+      ['sharedVideosInReview', '1', '/quizzes/library/media'],
+      ['videoUsesToConfirm', '5', '/quizzes/library/media'],
+      ['profileMissing', '1', '/company'],
     ]
     expect(within(todo).getAllByRole('link').map((link) => link.getAttribute('data-testid')))
       .toEqual(expected.map(([key]) => `todo-${key}`))
@@ -164,8 +175,8 @@ describe('the home\'s to-do list (F-F3b)', () => {
     expect(within(todo).getByTestId('todo-claimsToConfirm')).toHaveTextContent('Prize claims waiting for you to confirm')
     // The server is asked the time of the client's minute (the credit's notice runs from it).
     expect(asked[0]).toEqual({ at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\.000Z$/) })
-    // The area of the prizes counts the claims and the digital prizes in its entry.
-    await waitFor(() => expect(screen.getByTestId('menu-prizes')).toHaveTextContent('5'))
+    // Q119a: the Takers' area counts the claims, the digital prizes (5) and the conversations waiting (6).
+    await waitFor(() => expect(screen.getByTestId('menu-scholars')).toHaveTextContent('Takers11'))
     await expectAccessible()
   })
 
@@ -228,7 +239,7 @@ describe('the home\'s to-do list (F-F3b)', () => {
     window.history.replaceState(null, '', '/home')
     render(<App />)
     await userEvent.click(await screen.findByTestId('todo-claimsToConfirm'))
-    await waitFor(() => expect(window.location.pathname).toBe('/prizes/redeem'))
+    await waitFor(() => expect(window.location.pathname).toBe('/scholars/prizes'))
   })
 
   it('shows nothing for a count of zero, and says all is done when nothing is left', async () => {
@@ -240,8 +251,8 @@ describe('the home\'s to-do list (F-F3b)', () => {
     expect(within(todo).getByTestId('todo-invoicesOverdue')).toHaveAttribute('href', expect.stringContaining('/money/bills'))
     expect(within(todo).queryByTestId('todo-claimsToConfirm')).toBeNull()
     expect(within(todo).queryByTestId('todo-empty')).toBeNull()
-    // The menu has no badge on the prizes when there is nothing for them.
-    expect(screen.getByTestId('menu-prizes')).not.toHaveTextContent(/\d/)
+    // The Takers' area has no badge when there is nothing for them.
+    expect(screen.getByTestId('menu-scholars')).not.toHaveTextContent(/\d/)
   })
 
   it('says all is done once everything is read and nothing is left', async () => {
@@ -274,3 +285,50 @@ describe('the home\'s to-do list (F-F3b)', () => {
   })
 })
 
+
+describe('the home of an approved Sponsor (Q119a, S7)', () => {
+  const LIVE = { publicationId: 'p1', name: 'One leaf, one mountain', quizTitle: 'Tea hills', versionLabel: 'v3',
+    status: 'LIVE', rewardMethod: 'OFFLINE_REDEEM', regions: 'JP', starts: 50, completions: 41, passes: 12, winners: 12,
+    maxWinners: 50, spent: '0', fundsShort: false, budgetCap: null, maxSpend: null, startAt: '2026-11-01T00:00:00Z',
+    endAt: '2099-01-01T00:00:00Z', rejectReason: null, rejectCode: null, editedAt: '2026-11-01T00:00:00Z' }
+
+  it('lists the running publications, the last seven days and the money, each leading on', async () => {
+    server({ live: [LIVE], totals: { views: 0, starts: 60, completions: 55, passes: 21, winners: 21, spent: '420',
+      zone: 'Asia/Tokyo' }, wallet: { balance: 4000, held: 0, cashBalance: 96000, unpaidCount: 0, unpaidTotal: 0 } })
+    window.history.replaceState(null, '', '/home')
+    render(<App />)
+    expect(await screen.findByTestId('dashboard-date')).toBeInTheDocument()
+    const live = await screen.findByTestId('home-live')
+    const row = await within(live).findByTestId('publication-row')
+    expect(within(row).getByRole('link', { name: 'One leaf, one mountain' })).toHaveAttribute('href', '/publications/p1')
+    expect(within(row).getByTestId('publication-answered')).toHaveTextContent('41 answered12 passed')
+    expect(within(row).getByTestId('publication-left')).toHaveTextContent('38 of 50 prizes left')
+    expect(within(live).getByTestId('home-live-all')).toHaveAttribute('href', '/publications')
+    await waitFor(() => expect(screen.getByTestId('home-week-answered')).toHaveTextContent('55'))
+    expect(screen.getByTestId('home-week-passed')).toHaveTextContent('21')
+    expect(screen.getByTestId('home-week-paid')).toHaveTextContent('420 Kudos')
+    await waitFor(() => expect(screen.getByTestId('home-money-fee')).toHaveTextContent('96,000 Kudos'))
+    // This Sponsor may not pay in Kudos (no reward methods read): no Kudos wallet line (Q28).
+    expect(screen.queryByTestId('home-money-wallet')).toBeNull()
+    expect(screen.getByTestId('home-money-invoices')).toHaveTextContent('No unpaid invoices.')
+    expect(screen.getByTestId('home-money-open')).toHaveAttribute('href', '/money')
+    await expectAccessible()
+  })
+
+  it('leaves out the money card when the wallet cannot be read, rather than loading forever', async () => {
+    server({ wallet: 'fail' })
+    window.history.replaceState(null, '', '/home')
+    render(<App />)
+    await screen.findByTestId('home-week')
+    await waitFor(() => expect(screen.queryByTestId('home-money')).toBeNull())
+  })
+
+  it('says when nothing runs, and leads to the unpaid invoices', async () => {
+    server({ wallet: { balance: 0, held: 0, cashBalance: 0, unpaidCount: 2, unpaidTotal: 3000 } })
+    window.history.replaceState(null, '', '/home')
+    render(<App />)
+    expect(await screen.findByTestId('home-live-none')).toHaveTextContent('Nothing is running now.')
+    expect(await screen.findByTestId('home-money-invoices')).toHaveTextContent('2 unpaid invoices: 3,000 Kudos')
+    expect(screen.getByTestId('home-money-invoices')).toHaveAttribute('href', '/money/bills')
+  })
+})

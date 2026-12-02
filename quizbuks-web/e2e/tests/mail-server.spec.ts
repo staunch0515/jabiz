@@ -16,7 +16,7 @@ test('a Sponsor sets up the mail server: the test mail arrives, a wrong port is 
   await signIn(page, '/sponsor/', sponsor.email)
   await expect(page.getByTestId('dashboard-status')).toBeVisible()
   // Q79: a section of the sponsor hub.
-  await openArea(page, 'hub', 'mail-server')
+  await openArea(page, 'company', 'mail-server')
   await expect(page.getByTestId('mail-server-status')).toHaveAttribute('data-status', 'NONE')
   await expectAccessible(page, 'mail server, empty')
 

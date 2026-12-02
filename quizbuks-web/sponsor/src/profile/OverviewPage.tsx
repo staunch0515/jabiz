@@ -25,7 +25,7 @@ import { PreviewCard } from './PreviewCard'
 import { OpenImportNotice } from './SponsorPackage'
 import { useAbandonImport } from './TransferMenu'
 
-/** Where each item of the checklist is set up; the products are in the asset library since F-C1c. */
+/** Where each item of the checklist is set up; the products are a tab of the quizzes since Q119a. */
 const PATH_OF: Record<ChecklistKey, string> = {
   basics: profilePath('basics'), page: profilePath('page'), products: PRODUCTS_TAB_PATH, staff: profilePath('staff'),
   mailServer: profilePath('mail-server'),

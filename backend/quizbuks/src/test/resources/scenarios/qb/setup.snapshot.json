@@ -3022,7 +3022,7 @@
         "maxLength" : 200,
         "type" : "text"
       },
-      "value" : "home,publications,prizes,messages",
+      "value" : "home,publications,scholars,money",
       "description" : "The areas of the Sponsor app's bottom menu on a phone, comma-separated (home, quizzes, publications, prizes, messages, benefits, money, assets, hub; at most four, \"More\" follows; empty: this default)",
       "versionNo" : 1,
       "effectStartTime" : "2026-10-01T00:00:00Z",

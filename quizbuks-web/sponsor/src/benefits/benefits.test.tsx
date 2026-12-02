@@ -227,13 +227,13 @@ describe('sponsored benefits (Q89a)', () => {
   })
 })
 
-describe('the way to the sponsored benefits (F-F3)', () => {
-  it('without a benefit role: no area in the menu, but the hub\'s overview leads to the catalog and its card', async () => {
+describe('the way to the sponsored benefits (F-F3, Q119a)', () => {
+  it('without a benefit role: no tab under the name, but the profile\'s overview leads to the catalog and its card', async () => {
     server({ held: false })
-    window.history.replaceState(null, '', '/profile')
+    window.history.replaceState(null, '', '/company')
     render(<App />)
     const entry = await screen.findByTestId('profile-benefits-entry')
-    expect(screen.queryByTestId('menu-benefits')).toBeNull()
+    expect(screen.queryByTestId('page-tab-benefits')).toBeNull()
     expect(within(entry).getByTestId('profile-benefits-link')).toHaveAttribute('href', '/benefits')
     await userEvent.click(within(entry).getByTestId('profile-benefits-link'))
     await waitFor(() => expect(window.location.pathname).toBe('/benefits'))
@@ -241,11 +241,11 @@ describe('the way to the sponsored benefits (F-F3)', () => {
     expect(await screen.findByTestId('benefit-access')).toBeInTheDocument()
   })
 
-  it('with a benefit role: the area is in the menu, and the overview needs no way there', async () => {
+  it('with a benefit role: the tab is under the name, and the overview needs no way there', async () => {
     server({ held: true })
-    window.history.replaceState(null, '', '/profile')
+    window.history.replaceState(null, '', '/company')
     render(<App />)
-    expect(await screen.findByTestId('menu-benefits')).toBeInTheDocument()
+    expect(await screen.findByTestId('page-tab-benefits')).toHaveAttribute('href', '/benefits')
     await screen.findByTestId('profile-aside')
     expect(screen.queryByTestId('profile-benefits-entry')).toBeNull()
   })

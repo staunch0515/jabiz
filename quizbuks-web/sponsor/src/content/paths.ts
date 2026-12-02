@@ -2,10 +2,13 @@
 export const QUIZZES_PATH = '/quizzes'
 export const quizPath = (quizId: string) => `${QUIZZES_PATH}/${quizId}`
 
+/** The quizzes' tabs under their address (Q119a): never a quiz's id. */
+const RESERVED: readonly string[] = ['library', 'products']
+
 /** The quiz of an editor's path (`/quizzes/<id>`), or null. */
 export function quizIdOf(path: string): string | null {
   const match = /^\/quizzes\/([^/]+)\/?$/.exec(path)
-  return match ? decodeURIComponent(match[1]) : null
+  return match && !RESERVED.includes(match[1]) ? decodeURIComponent(match[1]) : null
 }
 
 export const QUIZZES_QUERY = ['qb', 'quizzes'] as const

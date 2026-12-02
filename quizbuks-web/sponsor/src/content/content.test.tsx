@@ -254,7 +254,23 @@ describe('the quiz list', () => {
     render(<App />)
     const row = await screen.findByTestId('quiz-row')
     expect(within(row).getByRole('link', { name: 'Coffee basics' })).toHaveAttribute('href', '/quizzes/q1')
-    expect(row).toHaveTextContent('Draft')
+    // Q119a: one row, the version in words, its size, where it is used and how many answered.
+    expect(within(row).getByTestId('quiz-state')).toHaveTextContent('No version saved yet')
+    expect(within(row).getByTestId('quiz-used')).toHaveTextContent('Never published')
+    expect(within(row).getByTestId('quiz-answered')).toHaveTextContent('Nobody answered yet')
+    expect(within(row).getByTestId('quiz-export')).toBeInTheDocument()
+    // The chips ask the server: the drafts changed since their version, then those never published.
+    await userEvent.click(screen.getByTestId('quiz-filter-changed'))
+    await waitFor(() => expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.quizzes'
+      && JSON.stringify(p.body.filters) === JSON.stringify([{ field: 'changedSinceVersion', op: 'eq', value: true },
+        { field: 'latestVersionNo', op: 'gt', value: 0 }])))
+      .toBe(true))
+    expect(screen.getByTestId('quiz-filter-changed')).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(screen.getByTestId('quiz-filter-unpublished'))
+    await waitFor(() => expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.quizzes'
+      && JSON.stringify(p.body.filters) === JSON.stringify([{ field: 'published', op: 'eq', value: false }])))
+      .toBe(true))
+    await userEvent.click(screen.getByTestId('quiz-filter-all'))
     await userEvent.type(screen.getByTestId('quiz-search'), 'cof')
     await waitFor(() => expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.quizzes'
       && (p.body.params as Record<string, unknown>)?.q === 'cof')).toBe(true))
@@ -1070,7 +1086,7 @@ describe('the asset library in the quiz editor (F-C1)', () => {
       await userEvent.click(images[0])
       await userEvent.click(await within(dialog).findByTestId('question-image-remove'))
       // Option 2's image with the keyboard: its own button (named by the option), the arrows, Enter.
-      const pick = within(dialog).getByRole('button', { name: 'Choose from the library: Image of option 2' })
+      const pick = within(dialog).getByRole('button', { name: 'Choose from Media & texts: Image of option 2' })
       pick.focus()
       await userEvent.keyboard('{Enter}')
       const picker = await screen.findByTestId('asset-picker')
@@ -1106,7 +1122,7 @@ describe('the asset library in the quiz editor (F-C1)', () => {
     await userEvent.click(within(dialog).getAllByTestId('option-image-library-pick')[0])
     await userEvent.click((await screen.findAllByTestId('asset-picker-item'))[0])
     await waitFor(() => expect(screen.queryByTestId('asset-picker')).toBeNull())
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save to the library: Image of option 1' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save to Media & texts: Image of option 1' }))
     const store = await screen.findByTestId('asset-store-dialog')
     await expectAccessible()
     await userEvent.click(within(store).getByTestId('asset-store-save'))

@@ -119,7 +119,7 @@ test('a Sponsor downloads the receipt of a paid top-up', async ({ page, request 
   const sponsor = await fundedSponsor(request, 1200)
   await signIn(page, '/sponsor/', sponsor.email)
   await expect(page).toHaveURL(/\/sponsor\/home$/)
-  await openArea(page, 'money', 'wallet')
+  await openArea(page, 'money', 'accounts', 'wallet')
   const row = page.getByTestId('topup-row').first()
   await expect(row.getByTestId('topup-row-status')).toHaveAttribute('data-status', 'PAID')
   const topUpId = await row.getAttribute('data-topup')

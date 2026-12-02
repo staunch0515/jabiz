@@ -139,7 +139,7 @@ test('a Sponsor hands a question to a person, the operator replies, and the Spon
     await operator.close()
 
     // The Sponsor's inbox has the reply (delivered by the event), which opens the conversation in the panel.
-    await page.goto('/sponsor/messages')
+    await page.goto('/sponsor/scholars/notices')
     await page.getByTestId('messages-tab-inbox').click()
     const reply = page.getByTestId('announcement').filter({ hasText: 'The help desk replied' })
     await expect.poll(async () => {

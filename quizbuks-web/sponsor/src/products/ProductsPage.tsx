@@ -55,7 +55,7 @@ import {
   type ProductInput,
 } from './api'
 
-/** F-C1c: the products are a tab of the asset library. */
+/** F-C1c: the products' page (Q119a: a tab of the quizzes). */
 export const PRODUCTS_PATH = PRODUCTS_TAB_PATH
 export const PRODUCTS_QUERY = ['qb', 'my-products'] as const
 /** F-C11: the products' limit (`qb.products.max`), read from the server. */
@@ -93,7 +93,7 @@ function inputOf(product: MyProduct | null): ProductInput {
  * `QB_PRODUCT_DELETE`). A product taken down shows why and stays hidden whatever is saved.
  */
 export function ProductsPage({ onAdd }: {
-  /** Hosted under a page head (the asset library): "Add" is that head's main button, not one of this section's. */
+  /** Hosted under a page head (the quizzes' tab): "Add" is that head's main button, not one of this section's. */
   onAdd?: (add: HostedAdd | null) => void
 } = {}) {
   const { t, i18n } = useTranslation(SPONSOR)

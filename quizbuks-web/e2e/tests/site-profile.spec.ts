@@ -41,7 +41,7 @@ for (const appearance of ['light', 'dark'] as const) {
       await aiCredit(request, token)
       const label = unique('site').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 24)
       await signIn(page, '/sponsor/', email)
-      await openArea(page, 'hub')
+      await openArea(page, 'company', 'profile')
       await page.getByTestId('profile-transfer').click()
       await page.getByTestId('profile-site').click()
       const dialog = page.getByTestId('site-dialog')
@@ -106,7 +106,7 @@ for (const appearance of ['light', 'dark'] as const) {
       await expectAccessible(page, at('sponsor site quiz, a question added'))
 
       // One quiz a draft.
-      await openArea(page, 'hub')
+      await openArea(page, 'company', 'profile')
       await page.getByTestId('profile-transfer').click()
       await page.getByTestId('profile-site').click()
       await page.getByTestId('site-dialog').getByTestId('site-review').click()
@@ -121,7 +121,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await aiCredit(request, token)
     const label = unique('site').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 24)
     await signIn(page, '/sponsor/', email)
-    await openArea(page, 'hub')
+    await openArea(page, 'company', 'profile')
     await page.getByTestId('profile-transfer').click()
     await page.getByTestId('profile-site').click()
     const dialog = page.getByTestId('site-dialog')

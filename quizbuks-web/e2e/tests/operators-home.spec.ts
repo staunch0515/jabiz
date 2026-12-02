@@ -28,7 +28,7 @@ test('the platform lands on the operators’ home; a Sponsor sees their operator
   await signIn(page, '/sponsor/', sponsor.email)
   // Signed in (the dashboard) before going to another page, as the other Sponsor tests do.
   await expect(page.getByTestId('dashboard-status')).toBeVisible()
-  await page.goto('/sponsor/profile')
+  await page.goto('/sponsor/company')
   const card = page.getByTestId('profile-operator')
   await expect(card.getByTestId('profile-operator-name')).toHaveText(String(operator.name))
   await expect(card.getByTestId('profile-operator-email')).toHaveAttribute('href', `mailto:${operator.contactEmail}`)

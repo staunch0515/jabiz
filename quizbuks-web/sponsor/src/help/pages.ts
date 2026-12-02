@@ -12,7 +12,7 @@ export const SPONSOR_PAGE_NAMES = ['dashboard', 'quizzes', 'quiz-edit', 'publica
 
 export type SponsorPageName = (typeof SPONSOR_PAGE_NAMES)[number]
 
-/** The name of a page (`/quizzes/<id>` → `quiz-edit`, the asset library's products tab → `products`); null if none. */
+/** The name of a page (`/quizzes/<id>` → `quiz-edit`, the quizzes' products tab → `products`); null if none. */
 export function sponsorPageName(path: string, search = ''): SponsorPageName | null {
   const [head, second, third] = path.split('?')[0].split('/').filter(Boolean)
   const tab = new URLSearchParams(search).get('tab')

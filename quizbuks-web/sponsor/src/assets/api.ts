@@ -7,8 +7,8 @@ import { ASSET_DATASET, ASSET_DICTIONARY, ASSET_LIMITS, ASSET_PROCESS, ASSET_TEM
 import { ASSETS_PATH } from '../shell/paths'
 
 /*
- * The sponsor's asset library (F-C1), typed by hand after `asset.AssetProcesses`'s records, the `me:QbAsset` dataset
- * and the two templates. The end-to-end test `assets.spec.ts` runs these against the server.
+ * The sponsor's assets, Media & texts (F-C1), typed by hand after `asset.AssetProcesses`'s records, the
+ * `me:QbAsset` dataset and the two templates. The end-to-end test `assets.spec.ts` runs these against the server.
  */
 
 export { ASSETS_PATH }
