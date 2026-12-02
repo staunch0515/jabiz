@@ -436,6 +436,8 @@ public final class QbParams {
     public static final String TREE_MAX_DEPTH = "qb.tree.max-depth";
     /** F-S2: how many graphs of their own one Sponsor has (not controlled). */
     public static final String TREE_SPONSOR_MAX_TREES = "qb.tree.sponsor.max-trees";
+    /** Q118a2: how many achievements one Sponsor's catalog has (ordinary). */
+    public static final String ACHIEVEMENT_SPONSOR_MAX = "qb.achievement.sponsor.max";
     /** F-S2: after how many days a version waiting for review is reminded to its reviewers once (not controlled). */
     public static final String TREE_REVIEW_REMIND_AFTER = "qb.tree.review.remind-after";
     /**
@@ -1283,7 +1285,10 @@ public final class QbParams {
         // Q114b: the takers' avatar photos (controlled; the last of CONTROLLED).
         new Param(AVATAR_PHOTO_ENABLED, BOOL, false,
             "Whether takers may use a photo of their own as their avatar (turn on once the privacy policy that "
-                + "mentions the photo is in effect; off: existing photos still show, none can be newly chosen)"));
+                + "mentions the photo is in effect; off: existing photos still show, none can be newly chosen)"),
+        // Q118a2: a Sponsor's catalog of achievements (ordinary; last, so that the setup's earlier keys stay).
+        new Param(ACHIEVEMENT_SPONSOR_MAX, Map.of("type", "numeric", "precision", 4, "scale", 0), "100",
+            "How many achievements one Sponsor's catalog has"));
 
     /** The declared value of a parameter: what {@code QB_SETUP} writes. */
     public static String defaultOf(String key) {

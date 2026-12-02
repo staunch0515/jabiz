@@ -633,6 +633,7 @@ class SetupIT extends QbItSupport {
             QbParams.ERASURE_CLOSE_REGISTER_DAYS, "30"));
         // Q114b: the takers' avatar photos (off, controlled; turned on once the privacy policy mentions them).
         expected.put(QbParams.AVATAR_PHOTO_ENABLED, "false");
+        expected.put(QbParams.ACHIEVEMENT_SPONSOR_MAX, "100");
         assertThat(values).containsExactlyInAnyOrderEntriesOf(expected);
     }
 

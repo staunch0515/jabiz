@@ -20,6 +20,7 @@ results:
   description:  { kind: { type: text } }
   condition:    { kind: { type: text } }
   certificateNames: { kind: { type: text } }
+  achievementId:    { from: QbTreeNodeDef.achievementId }
   seq:          { from: QbTreeNodeDef.seq }
   inEffect:     { kind: { type: bool } }
   litCount:     { kind: { type: numeric, precision: 9, scale: 0 } }
@@ -68,6 +69,7 @@ SELECT d.{{QbTreeNodeDef.nodeId}} AS nodeId,
        CAST(d.{{QbTreeNodeDef.name}} AS text) AS name, CAST(d.{{QbTreeNodeDef.description}} AS text) AS description,
        d.{{QbTreeNodeDef.condition}} AS condition, d.{{QbTreeNodeDef.seq}} AS seq,
        CAST(d.{{QbTreeNodeDef.certificateNames}} AS text) AS certificateNames,
+       d.{{QbTreeNodeDef.achievementId}} AS achievementId,
        coalesce(n.{{QbTreeNode.active}}, FALSE) AS inEffect,
        CASE WHEN coalesce(n.{{QbTreeNode.active}}, FALSE) AND coalesce(lit.n, 0) >= k.k THEN lit.n END AS litCount,
        coalesce(running.n, 0) AS runningBound,
