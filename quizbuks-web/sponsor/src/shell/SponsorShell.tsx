@@ -22,7 +22,7 @@ import { QUIZZES_PATH } from '../content/paths'
 import { SPONSOR } from '../messages'
 import { ImportSettingsButton } from '../publishing/PublicationTransfer'
 import { NEW_PUBLICATION, publicationPath } from '../publishing/paths'
-import { Wordmark } from '../qb/Illustrations'
+import { BrandMark, Wordmark } from '../qb/Illustrations'
 import { navigate } from '../qb/router'
 import { bottomBarAreas, COMPANY_AREA, placeOf, rootOf, shownTabs, tabRoot, TOP_AREAS, type AreaKey,
   type ShellState } from './areas'
@@ -118,11 +118,13 @@ export function SponsorShell({ path, state, badges, sponsorName, displayName, he
         mobile && '[--bottom-bar-offset:var(--bottom-bar-height)]')}>
         <EnvironmentBadge />
         <header data-slot={STICKY_TOP_SLOT} className="bg-card sticky top-0 z-30 border-b">
-          <div className={cn(FRAME_WIDTH, 'flex min-h-16 items-center gap-x-6 gap-y-2 py-2')}>
+          <div className={cn(FRAME_WIDTH, 'flex min-h-16 items-center gap-y-2 py-2', mobile ? 'gap-x-2' : 'gap-x-6')}>
             {mobile && <Drawer path={path} state={state} badges={badges} />}
+            {/* On a phone the mark alone: the brand's name would push the row past a 360 px screen. */}
             {spaLink(HOME_PATH, {
-              children: <Wordmark name={t('brand')} compact />,
+              children: mobile ? <BrandMark className="size-8" /> : <Wordmark name={t('brand')} compact />,
               className: 'shrink-0 rounded-md',
+              'aria-label': mobile ? t('brand') : undefined,
               'data-testid': 'shell-brand',
             })}
             {!mobile && (
@@ -133,7 +135,7 @@ export function SponsorShell({ path, state, badges, sponsorName, displayName, he
                 ))}
               </nav>
             )}
-            <div className="ml-auto flex shrink-0 items-center gap-2">
+            <div className={cn('ml-auto flex shrink-0 items-center', mobile ? 'gap-1' : 'gap-2')}>
               {createMenu}
               {tools}
               <Button asChild variant="outline" size="icon" className="rounded-full">
