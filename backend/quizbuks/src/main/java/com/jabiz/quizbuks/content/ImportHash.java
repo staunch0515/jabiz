@@ -12,7 +12,8 @@ import java.util.List;
  * F-S6 (docs/quizbuks/plans/impl/F-S6.md §3.4): what an import batch added of a question - its text, image, points,
  * selection and its options in order (text, image, right or not) - as a hash, computed the same way from the batch
  * and from the question as it is now. Equal means the question was not changed since (a move or a translation does
- * not count), so undoing the batch may remove it.
+ * not count), so undoing the batch may remove it. Q119b: an explanation counts too, written in only when there is one,
+ * so the hashes of the batches imported before stay as they were.
  */
 public final class ImportHash {
 
@@ -20,6 +21,7 @@ public final class ImportHash {
     public static String of(QuizSnapshot.Question question) {
         StringBuilder text = head(question.stem(), question.image(), question.points(), question.selection());
         question.options().forEach(o -> option(text, o.text(), o.image(), o.correct()));
+        explanation(text, question.explanation());
         return sha256(text);
     }
 
@@ -29,7 +31,15 @@ public final class ImportHash {
             (int) QuizEditing.number(question.get("points")), question.get("selection"));
         QuizEditing.ordered(options).forEach(o -> option(text, o.get("text"), o.get("image"),
             Boolean.TRUE.equals(o.get("correct"))));
+        explanation(text, QuizEditing.text(question.get("explanation")));
         return sha256(text);
+    }
+
+    private static void explanation(StringBuilder text, String explanation) {
+        if (explanation != null && !explanation.isBlank()) {
+            text.append("|explanation:");
+            field(text, explanation);
+        }
     }
 
     private static StringBuilder head(Object stem, Object image, int points, Object selection) {

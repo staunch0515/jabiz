@@ -1,4 +1,4 @@
-import { decideReview, publicationOf } from './publishing'
+import { decideReview, publicationOf, saveAndCheck } from './publishing'
 import { fundedSponsor, taker } from './play'
 import { expect, expectAccessible, prepareQuizbuks, run, signIn, test, unique } from './support'
 
@@ -28,11 +28,11 @@ test('a Sponsor aims a quiz at a profile; a Taker who matches it can start it', 
     tiers: [{ fromScore: 0, toScore: 0, reward: 0 }, { fromScore: 1, toScore: 1, reward: 10 }] })
   const publicationId = saved.publicationId as string
 
-  // The sponsor: the step "Customer matching", a condition, its count, and the summary.
+  // The sponsor: the section "Customer matching", a condition, its count, and the summary.
   await signIn(page, '/sponsor/', sponsor.email)
   await expect(page).not.toHaveURL(/\/login/)
-  await page.goto(`/sponsor/publications/${publicationId}?step=2`)
-  await expect(page.getByTestId('publication-step-title')).toHaveText('Customer matching')
+  await page.goto(`/sponsor/publications/${publicationId}?section=audience`)
+  await expect(page.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'audience')
   await expect(page.getByTestId('publication-regions')).toBeVisible()
   await page.getByTestId('audience-interest-on').click()
   await page.getByTestId('audience-interest-PETS').click()
@@ -41,7 +41,7 @@ test('a Sponsor aims a quiz at a profile; a Taker who matches it can start it', 
   // Rounded, never a small exact number: other runs may have added takers who like pets.
   await expect(page.getByTestId('audience-count-result')).toHaveText(/Fewer than 20 Takers|About \d[\d,]* Takers/,
     { timeout: 30_000 })
-  await page.getByTestId('publication-next').click()
+  await saveAndCheck(page)
   await expect(page.getByTestId('summary-conditions')).toHaveText('Interests: Pets')
   await expect(page.getByTestId('publication-ready')).toBeVisible()
 

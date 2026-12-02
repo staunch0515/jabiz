@@ -24,6 +24,7 @@ results:
   points:      { from: QbQuestion.points }
   selection:   { from: QbQuestion.selection }
   difficulty:  { from: QbQuestion.difficulty }
+  explained:   { kind: { type: bool } }
   optionCount: { kind: { type: numeric, precision: 4, scale: 0 } }
   translated:  { kind: { type: numeric, precision: 4, scale: 0 } }
   correctCount: { kind: { type: numeric, precision: 4, scale: 0 } }
@@ -37,7 +38,8 @@ permissions: [qb.content.write]
 -- Only a quiz of the caller's own (its datasets hold only theirs). The number is the place in the quiz's order (by
 -- place, then key, as the editor and a version number them), counted before the search, so a question found keeps
 -- its number. The text is found as written: strpos takes it literally. "translated" counts the languages with a
--- translation of the question's text (its options are counted by the translation page).
+-- translation of the question's text (its options are counted by the translation page). Q119b: "explained" says
+-- whether it has an explanation (the editor marks the ones without).
 SELECT
     n.questionId  AS questionId,
     n.questionNo  AS questionNo,
@@ -46,6 +48,7 @@ SELECT
     n.points      AS points,
     n.selection   AS selection,
     n.difficulty  AS difficulty,
+    coalesce(n.explanation ~ '[^[:space:]]', false) AS explained,
     CAST((SELECT count(*) FROM {{QbOption}} o
           WHERE o.{{QbOption.questionId}} = n.questionId) AS numeric(4, 0)) AS optionCount,
     CAST((SELECT count(*) FROM {{QbOption}} o
@@ -64,6 +67,7 @@ FROM (SELECT
           q.{{QbQuestion.points}}     AS points,
           q.{{QbQuestion.selection}}  AS selection,
           q.{{QbQuestion.difficulty}} AS difficulty,
+          q.{{QbQuestion.explanation}} AS explanation,
           CAST(row_number() OVER (ORDER BY q.{{QbQuestion.seq}}, CAST(q.{{QbQuestion.questionId}} AS text))
                AS numeric(4, 0))      AS questionNo
       FROM {{QbQuestion}} q

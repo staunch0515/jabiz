@@ -112,6 +112,8 @@ export interface Question {
   selection: Selection | null
   /** F-S7: its difficulty; null when not set. */
   difficulty?: Difficulty | null
+  /** Q119b: why the right answer is right (Markdown), shown to Takers once they finished; null when not written. */
+  explanation?: string | null
 }
 
 export interface MaterialImage {
@@ -220,6 +222,8 @@ export interface QuestionInput {
   selection?: Selection | null
   /** F-S7: its difficulty; an empty one clears it, none leaves it as it is. */
   difficulty?: Difficulty | ''
+  /** Q119b: its explanation; an empty one clears it, none leaves it as it is. */
+  explanation?: string
 }
 
 /** `MaterialProcesses.MaterialInput`: only the content field of the kind is given. */
@@ -370,6 +374,8 @@ export interface Snapshot {
     selection?: Selection
     /** F-S7: only a question with a difficulty. */
     difficulty?: Difficulty
+    /** Q119b: only a question with an explanation. */
+    explanation?: string
   }[]
   /** F-S7: only a quiz whose questions keep their order says so; without it they are shuffled. */
   questionOrder?: 'fixed'
@@ -480,6 +486,7 @@ export function assembleDraft(quiz: Row, questions: Row[], options: Row[], mater
       options: optionsOf.get(String(q.questionId)) ?? [],
       selection: selectionOf(q.selection),
       difficulty: difficultyOf(q.difficulty),
+      explanation: str(q.explanation),
     })),
     materials: [...materials].filter((m) => m.variantOf == null).sort(bySeq).map(toMaterial),
     variants: materials.filter((m) => m.variantOf != null).map(toMaterial),
@@ -808,6 +815,8 @@ export interface QuestionRow {
   correctCount: number
   /** F-S6d: whether any of its options has an image. */
   optionImages: boolean
+  /** Q119b: whether it has an explanation (the list marks the ones without). */
+  explained: boolean
 }
 
 function toQuestionRow(row: Row): QuestionRow {
@@ -823,6 +832,7 @@ function toQuestionRow(row: Row): QuestionRow {
     translated: num(row.translated),
     correctCount: num(row.correctCount),
     optionImages: bool(row.optionImages),
+    explained: bool(row.explained),
   }
 }
 
@@ -888,7 +898,12 @@ export interface TranslationRow {
   stemBy: string | null
   ownImage: string | null
   options: TranslatedOption[]
-  /** How many of its texts (its own and its options') are missing or out of date. */
+  /** Q119b: its explanation, and the explanation's translation and state as the stem's. */
+  explanation: string | null
+  explanationText: string | null
+  explanationState: TranslationState
+  explanationBy: string | null
+  /** How many of its texts (its own, its explanation's and its options') are missing or out of date. */
   pending: number
 }
 
@@ -935,6 +950,10 @@ export async function searchTranslations({ quizId, language, search = '', untran
     stemBy: str(row.stemBy),
     ownImage: str(row.ownImage),
     options: translatedOptions(row.options),
+    explanation: str(row.explanation),
+    explanationText: str(row.explanationText),
+    explanationState: stateOf(row.explanationState),
+    explanationBy: str(row.explanationBy),
     pending: num(row.pending),
   }))
   return { items, total: page.total ?? items.length }
@@ -981,6 +1000,7 @@ export async function readQuestion(questionId: string): Promise<Question | null>
       correct: bool(o.correct) })),
     selection: selectionOf(row.selection),
     difficulty: difficultyOf(row.difficulty),
+    explanation: str(row.explanation),
   }
 }
 

@@ -286,7 +286,8 @@ public final class TranslationProcesses {
 
     /**
      * Every element of the draft that can be translated, by its key, with its base text (an image's is null): the
-     * quiz's title, introduction and cover (Q98b), and each question's and option's text and image.
+     * quiz's title, introduction and cover (Q98b), each question's and option's text and image, and each question's
+     * explanation (Q119b).
      */
     public static Map<String, String> sources(EntityInstance quiz, List<EntityInstance> questions,
         List<EntityInstance> options) {
@@ -297,6 +298,7 @@ public final class TranslationProcesses {
         for (EntityInstance question : questions) {
             sources.put(ContentLanguages.stem(question.id()), question.get("stem"));
             sources.put(ContentLanguages.questionImage(question.id()), null);
+            sources.put(ContentLanguages.explanation(question.id()), question.get("explanation"));
         }
         for (EntityInstance option : options) {
             sources.put(ContentLanguages.optionText(option.id()), option.get("text"));

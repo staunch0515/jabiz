@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test'
 import { completeQuiz } from './content'
-import { approvedSponsor, decideReview, publicationIdIn, publicationOf, typeTime } from './publishing'
+import { approvedSponsor, decideReview, openSection, publicationIdIn, publicationOf, saveAndCheck, typeTime } from './publishing'
 import { expect, openArea, prepareQuizbuks, signIn, test, unique } from './support'
 
 /**
  * Publishing in the sponsor console (docs/quizbuks/plans/QP-pages.md, QP3b): an approved sponsor's quiz version through
- * the three-step wizard, every problem listed before submitting, the review sent back with a reason and submitted
+ * the draft's sections, every problem listed before submitting, the review sent back with a reason and submitted
  * again, withdrawn and submitted again, approved by the administrator and live; then paused, resumed, copied and the
  * copy deleted. Amounts are Kudos throughout.
  */
@@ -23,18 +23,7 @@ async function untilStatus(page: Page, status: string) {
   }, { message: `the publication is ${status}`, timeout: 30_000 }).toBe(status)
 }
 
-/** From a draft's first step to its last: saving each step. */
-async function toLastStep(page: Page) {
-  await expect(page.getByTestId('publication-wizard')).toHaveAttribute('data-step', '0')
-  await page.getByTestId('publication-next').click()
-  await expect(page.getByTestId('publication-wizard')).toHaveAttribute('data-step', '1')
-  await page.getByTestId('publication-next').click()
-  await expect(page.getByTestId('publication-wizard')).toHaveAttribute('data-step', '2')
-  await page.getByTestId('publication-next').click()
-  await expect(page.getByTestId('publication-wizard')).toHaveAttribute('data-step', '3')
-}
-
-/** Submits the draft on the wizard's last step, confirming. */
+/** Submits the draft from its check, confirming. */
 async function submit(page: Page) {
   await expect(page.getByTestId('publication-ready')).toBeVisible()
   await page.getByTestId('publication-submit').click()
@@ -53,24 +42,28 @@ test('a Sponsor publishes a quiz version through review and runs the publication
   await expect(page.getByTestId('publication-list')).toBeVisible()
   await page.getByTestId('new-publication').click()
 
-  // 1. The quiz version: the newest is chosen with the quiz.
-  await expect(page.getByTestId('publication-step-title')).toHaveText('Quiz')
-  await page.getByTestId('publication-name').fill(name)
+  // 1. The quiz version: the newest is chosen with the quiz; a pass mark of 2.
+  await expect(page.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'quiz')
   await page.getByTestId('publication-quiz').click()
   await page.getByPlaceholder('Search your quizzes').fill(quiz.title)
   await page.getByRole('option', { name: new RegExp(quiz.title) }).click()
   await expect(page.getByTestId('publication-version')).toContainText(`${quiz.label}: 2 questions, full score 2`)
+  await page.getByTestId('publication-pass-score').fill('2')
   await page.getByTestId('publication-next').click()
 
-  // The first save created the draft and opened it at its own address, on the second step.
-  await expect(page).toHaveURL(/\/sponsor\/publications\/[^/]+\?step=1$/)
+  // The first save created the draft and opened it at its own address, on the next section.
+  await expect(page).toHaveURL(/\/sponsor\/publications\/[^/]+\?section=name$/)
   const publicationId = publicationIdIn(page)
-  await expect(page.getByTestId('publication-step-title')).toHaveText('Time and rewards')
+  await expect(page.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'name')
+  await page.getByTestId('publication-name').fill(name)
 
-  // 2. From a minute ago for a week, a pass mark of 2, and tiers with a gap at score 1.
+  // 2. From a minute ago for a week.
+  await openSection(page, 'time')
   await typeTime(page, 'publication-start', new Date(Date.now() - 60_000))
   await typeTime(page, 'publication-end', new Date(Date.now() + 7 * 86_400_000))
-  await page.getByTestId('publication-pass-score').fill('2')
+
+  // 3. Tiers with a gap at score 1.
+  await openSection(page, 'reward')
   await page.getByTestId('tier-add').click()
   const tiers = page.getByTestId('tier')
   await tiers.nth(0).getByTestId('tier-to').fill('0')
@@ -81,22 +74,18 @@ test('a Sponsor publishes a quiz version through review and runs the publication
   await tiers.nth(1).getByTestId('tier-reward').fill('50')
   await page.getByTestId('publication-budget').fill('1000')
   await page.getByTestId('publication-max-winners').fill('10')
-  await page.getByTestId('publication-next').click()
 
-  // 3. Everyone, with no matching conditions (Q47).
-  await expect(page.getByTestId('publication-step-title')).toHaveText('Customer matching')
+  // 4. Everyone, with no matching conditions (Q47).
+  await openSection(page, 'audience')
   await page.getByTestId('publication-regions').getByRole('checkbox', { name: 'Global' }).click()
-  await page.getByTestId('publication-next').click()
 
-  // 4. Every problem at once (here: the gap), and no submitting until it is gone.
-  await expect(page.getByTestId('publication-step-title')).toHaveText('Check and submit')
+  // 5. Every problem at once (here: the gap), and no submitting until it is gone.
+  await saveAndCheck(page)
   await expect(page.getByTestId('publication-problems')).toContainText('No tier covers the scores 1 to 1')
   await expect(page.getByTestId('publication-submit')).toBeDisabled()
-  await page.getByTestId('publication-back').click()
-  await page.getByTestId('publication-back').click()
+  await openSection(page, 'reward')
   await tiers.nth(0).getByTestId('tier-to').fill('1')
-  await page.getByTestId('publication-next').click()
-  await page.getByTestId('publication-next').click()
+  await saveAndCheck(page)
   await expect(page.getByTestId('publication-ready')).toBeVisible()
   const summary = page.getByTestId('publication-summary')
   // At most 10 winners of 50 Kudos, within the budget of 1,000.
@@ -114,15 +103,16 @@ test('a Sponsor publishes a quiz version through review and runs the publication
   const row = page.getByTestId('publication-row').filter({ hasText: name })
   await expect(row.getByTestId('publication-sent-back')).toBeVisible()
   await row.getByTestId('publication-link').click()
+  await openSection(page, 'name')
   await page.getByTestId('publication-name').fill(`${name} by Penny Co`)
-  await toLastStep(page)
+  await saveAndCheck(page)
   await submit(page)
 
   // Withdrawn from review (asked first): a draft again, then submitted once more.
   await page.getByTestId('publication-withdraw').click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Withdraw' }).click()
   await expect(page.getByTestId('publication-wizard')).toBeVisible()
-  await toLastStep(page)
+  await saveAndCheck(page)
   await submit(page)
 
   // Approved by the administrator: it started a minute ago, so it is live.
@@ -149,7 +139,7 @@ test('a Sponsor publishes a quiz version through review and runs the publication
 
   // A copy is a new draft with the same policy; deleting it (asked first) leaves the original.
   await live.getByTestId('publication-link').click()
-  // Q102: it opens on the last step, from the next hour for as many days as the original.
+  // Q102: it opens on its check, from the next hour for as many days as the original.
   await page.getByTestId('publication-copy').click()
   await expect(page.getByTestId('transfer-version')).toContainText(quiz.label)
   await page.getByTestId('transfer-name').fill(`${name} again`)

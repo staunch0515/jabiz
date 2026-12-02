@@ -84,6 +84,35 @@ export function publicationIdIn(page: Page): string {
   return decodeURIComponent(match![1])
 }
 
+/** The sections of a draft (Q119c, S11), in order; a challenge has no `share` or `fees`. */
+export type DraftSection = 'quiz' | 'name' | 'time' | 'reward' | 'gain' | 'audience' | 'share' | 'fees' | 'check'
+
+/**
+ * Opens a closed section of the draft by its heading (what was typed in the open one is saved quietly first) and
+ * waits until it is the open one.
+ */
+export async function openSection(page: Page, section: DraftSection) {
+  const wizard = page.getByTestId('publication-wizard')
+  await expect(wizard).toBeVisible()
+  if (await wizard.getAttribute('data-section') !== section) await page.getByTestId(`tab-${section}`).click()
+  await expect(wizard).toHaveAttribute('data-section', section)
+}
+
+/**
+ * Saves the draft as it stands and opens its check: the open section's next saves first and moves on only once the
+ * save is through, so the check shows what the server found.
+ */
+export async function saveAndCheck(page: Page) {
+  const wizard = page.getByTestId('publication-wizard')
+  await expect(wizard).toBeVisible()
+  const open = await wizard.getAttribute('data-section')
+  if (!open || open === 'check') await openSection(page, 'quiz')
+  const from = await wizard.getAttribute('data-section')
+  await page.getByTestId('publication-next').click()
+  await expect(wizard).not.toHaveAttribute('data-section', from ?? '')
+  await openSection(page, 'check')
+}
+
 /** A point in time as the date and time fields take it typed: `YYYY-MM-DD HH:mm:ss` in the browser's time zone. */
 export function typedTime(at: Date, timeZone = 'Asia/Tokyo'): string {
   return new Intl.DateTimeFormat('sv-SE', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit',

@@ -77,6 +77,9 @@ public final class QuizLanguages {
             keys.put(ContentLanguages.stem(question.id()), QuizSnapshot.stemKey(no));
             sources.put(ContentLanguages.stem(question.id()), question.get("stem"));
             keys.put(ContentLanguages.questionImage(question.id()), QuizSnapshot.questionImageKey(no));
+            // Q119b: an explanation is translated as the stem is; a question without one has nothing to translate.
+            keys.put(ContentLanguages.explanation(question.id()), QuizSnapshot.explanationKey(no));
+            sources.put(ContentLanguages.explanation(question.id()), question.get("explanation"));
             List<EntityInstance> its = QuizEditing.ordered(optionsOf.getOrDefault(QuizEditing.key(question.id()),
                 List.of()));
             for (int o = 0; o < its.size(); o++) {

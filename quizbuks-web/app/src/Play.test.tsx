@@ -2053,6 +2053,19 @@ describe('a result read later', () => {
       expect(rawKeysIn(document.body.textContent ?? '')).toEqual([])
     })
 
+  it('shows the Sponsor\'s explanation under a question once finished, as Markdown (Q119b)', async () => {
+    server({ result: () => json(200, { output: finished({ result: SUBMITTED.questions.map((q, i) => ({ ...q,
+      explanation: i === 0 ? 'Paris has been the **capital** since 987.' : null })) }) }) })
+    window.history.replaceState(null, '', `/result/${ATTEMPT}`)
+    render(<App />)
+    const questions = await screen.findAllByTestId('result-question')
+    const explanation = within(questions[0]).getByTestId('result-explanation')
+    expect(explanation).toHaveTextContent('Explanation')
+    expect(explanation.querySelector('strong')).toHaveTextContent('capital')
+    expect(within(questions[1]).queryByTestId('result-explanation')).toBeNull()
+    await expectAccessible()
+  })
+
   it('waits while the server finishes an attempt whose time ran out', async () => {
     server({ result: () => json(200, { output: finished({ status: 'IN_PROGRESS', deadline: '2026-10-01T00:05:00Z',
       score: null, fullScore: null, passScore: null, passed: null, reward: null, rewardStatus: null, questions: [],

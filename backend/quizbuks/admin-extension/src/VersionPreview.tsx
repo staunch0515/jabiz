@@ -176,6 +176,13 @@ export function VersionPreview({ content: version }: { content: Snapshot }) {
                           </li>
                         ))}
                       </ol>
+                      {/* Q119b: the explanation the Taker reads once finished (reviewed like the rest). */}
+                      {question.explanation && (
+                        <div className="bg-muted/60 flex flex-col gap-1 rounded-md px-3 py-2" data-testid="preview-explanation">
+                          <span className="text-muted-foreground text-xs font-medium">{t('preview.explanation')}</span>
+                          <MarkdownView text={question.explanation} />
+                        </div>
+                      )}
                     </div>
                   </details>
                 </li>

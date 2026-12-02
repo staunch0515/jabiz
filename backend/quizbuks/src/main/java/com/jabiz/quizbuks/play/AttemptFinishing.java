@@ -119,8 +119,20 @@ public final class AttemptFinishing {
      */
     public record ExpireInput(@NotBlank @Size(max = 36) String attemptId, UUID publicationId) {}
 
-    /** One question of the result page: the options chosen and the correct ones, its points and what it earned. */
-    public record QuestionOutput(int no, List<Integer> selected, List<Integer> correct, int points, int earned) {}
+    /**
+     * One question of the result page: the options chosen and the correct ones, its points and what it earned, and
+     * (Q119b) its explanation in the attempt's language, given only by the finished attempt's result
+     * ({@code QB_ATTEMPT_RESULT}); left out when it has none, and from a submission's answer (the rows read as before).
+     */
+    public record QuestionOutput(int no, List<Integer> selected, List<Integer> correct, int points, int earned,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        String explanation) {
+
+        /** Without an explanation (a submission's answer). */
+        public QuestionOutput(int no, List<Integer> selected, List<Integer> correct, int points, int earned) {
+            this(no, selected, correct, points, earned, null);
+        }
+    }
 
     /**
      * The result (U-33, U-34).

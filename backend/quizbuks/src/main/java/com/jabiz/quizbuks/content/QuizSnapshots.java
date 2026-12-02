@@ -69,6 +69,10 @@ public final class QuizSnapshots {
             if (question.difficulty() != null) {
                 q.put("difficulty", question.difficulty());
             }
+            // Q119b: only a question with an explanation says so; every snapshot written before keeps its hash.
+            if (question.explanation() != null) {
+                q.put("explanation", question.explanation());
+            }
             List<Object> options = new ArrayList<>();
             for (QuizSnapshot.Option option : question.options()) {
                 Map<String, Object> o = new LinkedHashMap<>();
@@ -177,7 +181,7 @@ public final class QuizSnapshots {
             }
             questions.add(new QuizSnapshot.Question(number(q.get("no")), string(q.get("stem")), uuid(q.get("image")),
                 number(q.get("points")), options, survey ? string(q.get("selection")) : null,
-                string(q.get("difficulty"))));
+                string(q.get("difficulty")), string(q.get("explanation"))));
         }
         Map<String, QuizSnapshot.Language> translations = new LinkedHashMap<>();
         if (map.get("translations") instanceof Map<?, ?> given) {
@@ -238,7 +242,8 @@ public final class QuizSnapshots {
             questions.add(new QuizSnapshot.Question(q.no(),
                 t.texts().getOrDefault(QuizSnapshot.stemKey(q.no()), q.stem()),
                 t.images().getOrDefault(QuizSnapshot.questionImageKey(q.no()), q.image()), q.points(), options,
-                q.selection(), q.difficulty()));
+                q.selection(), q.difficulty(), q.explanation() == null ? null
+                    : t.texts().getOrDefault(QuizSnapshot.explanationKey(q.no()), q.explanation())));
         }
         return new QuizSnapshot(t.texts().getOrDefault(QuizSnapshot.TITLE_KEY, snapshot.title()),
             t.texts().getOrDefault(QuizSnapshot.INTRO_KEY, snapshot.intro()),

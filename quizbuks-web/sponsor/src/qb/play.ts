@@ -636,6 +636,8 @@ export interface QuestionResult {
   correct: number[]
   points: number
   earned: number
+  /** Q119b: why the right answer is right (Markdown), in the attempt's language; only in a finished result. */
+  explanation?: string | null
 }
 
 /**

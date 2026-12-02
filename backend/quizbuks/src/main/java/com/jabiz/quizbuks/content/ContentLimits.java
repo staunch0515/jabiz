@@ -43,6 +43,8 @@ public final class ContentLimits {
     public static final int TITLE_LENGTH = 100;
     public static final int INTRO_LENGTH = 5_000;
     public static final int STEM_LENGTH = 1_000;
+    /** Q119b: a question's explanation (Markdown), shown once the attempt is finished. */
+    public static final int EXPLANATION_LENGTH = 2_000;
     public static final int OPTION_LENGTH = 300;
     public static final int MATERIAL_TITLE_LENGTH = 100;
     public static final int MATERIAL_DESCRIPTION_LENGTH = 500;

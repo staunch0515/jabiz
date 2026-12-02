@@ -409,8 +409,8 @@ test.describe.serial('a sample Sponsor', () => {
       // test need not wait for the hour.
       for (const draft of [bound, prize]) {
         const id = String(draft.publicationId)
-        await page.goto(`/sponsor/publications/${id}?step=1`)
-        await expect(page.getByTestId('publication-step-title')).toHaveText('Time and rewards')
+        await page.goto(`/sponsor/publications/${id}?section=time`)
+        await expect(page.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'time')
         await typeTime(page, 'publication-start', new Date(Date.now() - 60_000))
         await page.getByTestId('publication-next').click()
         await expect.poll(async () => Date.parse(String((await publicationOf(request, sample.token, id)).startAt)),

@@ -3,7 +3,7 @@ import { signInAdmin, submittedPublication } from './admin'
 import { bookingMonthOf, expectOverviewAccounts } from './finance'
 import { completeQuiz, sponsor } from './content'
 import { operatorWithLead, signInOperatorDesk, sponsorOfOperator } from './operators'
-import { approvedSponsor, livePublication } from './publishing'
+import { approvedSponsor, livePublication, openSection, saveAndCheck } from './publishing'
 import { rewardingPublication, startAttempt, submitRight } from './transactions'
 import { fundedSponsor, takerInJapan } from './wallet'
 import { contentAdmin, legalAdmin, publishVersion } from './legal'
@@ -358,11 +358,10 @@ for (const appearance of ['light', 'dark'] as const) {
       .toHaveAttribute('data-status', 'LIVE')
     await expectAccessible(page, at('sponsor publications'))
 
-    // The wizard's four steps, the quiz chooser open, and the problems of an incomplete draft.
+    // The draft's sections, the quiz chooser open, and the problems of an incomplete draft.
     await page.getByTestId('new-publication').click()
-    await expect(page.getByTestId('publication-name')).toBeVisible()
+    await expect(page.getByTestId('publication-quiz')).toBeVisible()
     await expectAccessible(page, at('sponsor new publication'))
-    await page.getByTestId('publication-name').fill('Access draft')
     await page.getByTestId('publication-quiz').click()
     // Checked once the search typed is answered (the choices before it stay until then): the first choices are
     // shown, so the next answer of the quizzes' template is the search's (the request's body is a stream, which
@@ -375,12 +374,6 @@ for (const appearance of ['light', 'dark'] as const) {
     await expectAccessible(page, at('sponsor publication quiz chooser'))
     await page.getByRole('option', { name: new RegExp(quiz.title) }).click()
     await expect(page.getByTestId('publication-version')).toContainText(quiz.label)
-    await page.getByTestId('publication-next').click()
-    await expect(page.getByTestId('publication-step-title')).toHaveText('Time and rewards')
-    await page.getByTestId('tier-add').click()
-    await page.getByTestId('tier-reward').fill('10')
-    await whereTheStepOpens(page)
-    await expectAccessible(page, at('sponsor publication audience and rewards'))
     // Typed wrong: the field is marked and says why.
     await page.getByTestId('publication-pass-score').fill('1.5')
     await page.getByTestId('publication-next').click()
@@ -389,12 +382,21 @@ for (const appearance of ['light', 'dark'] as const) {
     await expectAccessible(page, at('sponsor publication typed wrong'))
     await page.getByTestId('publication-pass-score').fill('')
     await page.getByTestId('publication-next').click()
+    // The first save made the draft and opened its next section.
+    await expect(page.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'name')
+    await page.getByTestId('publication-name').fill('Access draft')
+    await openSection(page, 'reward')
+    await page.getByTestId('tier-add').click()
+    await page.getByTestId('tier-reward').fill('10')
+    await whereTheStepOpens(page)
+    await expectAccessible(page, at('sponsor publication audience and rewards'))
     // Q47: who it is for, with a condition switched on.
-    await expect(page.getByTestId('publication-step-title')).toHaveText('Customer matching')
+    await openSection(page, 'audience')
     await page.getByTestId('audience-gender-on').click()
+    await whereTheStepOpens(page)
     await expectAccessible(page, at('sponsor publication customer matching'))
-    await page.getByTestId('audience-gender-on').click()
-    await page.getByTestId('publication-next').click()
+    await page.getByTestId('audience-gender-off').click()
+    await saveAndCheck(page)
     await expect(page.getByTestId('publication-problems')).toBeVisible()
     await expectAccessible(page, at('sponsor publication problems'))
     await page.setViewportSize({ width: 390, height: 844 })
@@ -410,16 +412,24 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.goto(`/sponsor/publications/${live}`)
     await expect(page.getByTestId('publication-view')).toHaveAttribute('data-status', 'LIVE')
     await expectAccessible(page, at('sponsor live publication'))
-    // F-F3c: each tab of the page once (the analytics have their own test below).
-    for (const tab of ['questions', 'audience', 'rewards', 'fees', 'share']) {
-      await page.getByTestId(`page-tab-${tab}`).click()
-      await expect(page.getByTestId(`page-tab-${tab}`)).toHaveAttribute('aria-current', 'page')
-      await expect(page).toHaveURL(new RegExp(`/sponsor/publications/${live}/${tab}$`))
-      if (tab === 'share') await expect(page.getByTestId('publication-qr-image')).toBeVisible()
-      await expectAccessible(page, at(`sponsor live publication ${tab} tab`))
+    // Q119c: the live figures open first, then each section of the page once (the analytics have their own test).
+    await expect(page.getByTestId('publication-live')).toBeVisible()
+    for (const section of ['overview', 'questions', 'audience', 'rewards', 'fees', 'share']) {
+      await page.getByTestId(`tab-${section}`).click()
+      await expect(page.getByTestId(`tab-${section}`)).toHaveAttribute('aria-expanded', 'true')
+      if (section === 'share') await expect(page.getByTestId('publication-qr-image')).toBeVisible()
+      await expectAccessible(page, at(`sponsor live publication ${section} tab`))
     }
-    await page.getByTestId('page-tab-overview').click()
-    await expect(page).toHaveURL(new RegExp(`/sponsor/publications/${live}$`))
+    // Q119c (S14): the preview, each screen once, the right answers marked and the result.
+    await page.goto(`/sponsor/publications/${live}/preview`)
+    for (const screen of ['home', 'page', 'questions', 'result']) {
+      await page.getByTestId(`preview-screen-${screen}`).click()
+      await expect(page.getByTestId('preview-frame')).toHaveAttribute('data-screen', screen)
+      if (screen === 'questions') await page.getByTestId('preview-mark-correct').click()
+      await expectAccessible(page, at(`sponsor preview ${screen}`))
+    }
+    await page.goto(`/sponsor/publications/${live}`)
+    await expect(page.getByTestId('publication-view')).toHaveAttribute('data-status', 'LIVE')
     await page.getByTestId('publication-pause').click()
     await expect(page.getByRole('alertdialog')).toBeVisible()
     await expectAccessible(page, at('sponsor publication pause'))
@@ -778,10 +788,10 @@ for (const appearance of ['light', 'dark'] as const) {
 }
 
 /**
- * The page put back where a step of the wizard opens (its top) before axe looks. With a sticky header, a control is
+ * The page put back where a section of the draft opens (its top) before axe looks. With a sticky header, a control is
  * left partly under it at some scroll positions, and axe's target-size counts a partly covered target against it (a
  * wholly covered one is not checked): the result depends on where the test's last action stopped the scroll, not on
- * the step's layout (CI, F-F3a: the dates' calendar buttons at y 54-90 under the header at 32-80 after filling a
+ * the section's layout (CI, F-F3a: the dates' calendar buttons at y 54-90 under the header at 32-80 after filling a
  * reward, scrollY 454). The rule is unchanged and every target is checked; the page's scroll-padding-top keeps what
  * the browser scrolls to below the header (shell/stickyTop.ts).
  */

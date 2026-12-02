@@ -62,6 +62,8 @@ public final class AiTranslations {
             options.stream().filter(option -> id.equals(String.valueOf((Object) option.get("questionId"))))
                 .sorted(Comparator.comparingLong(option -> QuizEditing.number(option.get("seq"))))
                 .forEach(option -> add(sources, ContentLanguages.optionText(option.id()), option.get("text"), false));
+            // Q119b: the explanation after the options, as the Taker reads it (Markdown).
+            add(sources, ContentLanguages.explanation(question.id()), question.get("explanation"), true);
         }
         return sources;
     }
@@ -162,6 +164,8 @@ public final class AiTranslations {
                     pair(pairs, com.jabiz.quizbuks.content.QuizSnapshot.optionTextKey(question.no(), option.no()),
                         option.text(), texts);
                 }
+                pair(pairs, com.jabiz.quizbuks.content.QuizSnapshot.explanationKey(question.no()),
+                    question.explanation(), texts);
             }
         }
         var stored = com.jabiz.quizbuks.publishing.PublicationLanguages.parse(publication.get("translations"))

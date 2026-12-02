@@ -19,13 +19,12 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Steps,
   Switch,
   Textarea,
 } from '@jabiz/ui'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, CircleCheck, FileText, RefreshCw, Save, Send, SlidersHorizontal, UsersRound,
-  type LucideIcon } from 'lucide-react'
+import { ArrowRight, CircleCheck, RefreshCw, Save, Send } from 'lucide-react'
+import { SectionCard, SectionOutline, type EditorSection, type SectionMark } from '../editor/EditorSections'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DIFFICULTIES, readVersions, searchQuizzes, type Difficulty } from '../content/api'
@@ -125,7 +124,27 @@ function prizeOf(asset: Asset): Pick<PublicationForm, 'rewardMethod' | 'redeemDe
   }
 }
 
-export const STEP_COUNT = 4
+/** Q119c (S11): the draft's sections, in the page's order. */
+export const DRAFT_SECTIONS = ['quiz', 'name', 'time', 'reward', 'gain', 'audience', 'share', 'fees', 'check'] as const
+export type DraftSection = (typeof DRAFT_SECTIONS)[number]
+
+/** The section the old wizard's step opened at (`?step=N` in links and bookmarks before Q119c). */
+export const SECTION_OF_STEP: readonly DraftSection[] = ['quiz', 'reward', 'audience', 'check']
+
+/** The section a refused field belongs to (the save's problems name fields); the rest is the check's. */
+export function sectionOfField(field: string | null | undefined): DraftSection {
+  const f = field ?? ''
+  const head = f.split(/[.[]/)[0]
+  if (['versionId', 'passScore', 'pickCount', 'pickByDifficulty', 'quizId'].includes(head)) return 'quiz'
+  if (['name', 'cover', 'covers', 'languages', 'translations', 'topics'].includes(head)) return 'name'
+  if (['startAt', 'endAt', 'timeLimitSec'].includes(head)) return 'time'
+  if (['rewardMethod', 'tiers', 'budgetCap', 'maxWinners', 'entryFee', 'redeemDescription', 'digitalDelivery',
+    'digitalDescription', 'digitalContent', 'digitalSendDays', 'benefitPurchaseId'].includes(head)) return 'reward'
+  if (['treeNodeId', 'treeId'].includes(head)) return 'gain'
+  if (['audience', 'regions', 'criteria'].includes(head)) return 'audience'
+  if (head.startsWith('referral') || ['exposureRequested', 'sharedVideoId'].includes(head)) return 'share'
+  return 'check'
+}
 
 /** A field with its label, hint and problem, the problem tied to it by `aria-describedby`. */
 /**
@@ -229,10 +248,11 @@ function refusalProblems(error: unknown): Pick<Problem, 'field' | 'message'>[] {
  * page last saw); a draft may be incomplete. A new publication is created by its first save and opened at its address.
  * A survey's (Q12) asks for its one reward instead of a pass mark and tiers.
  */
-export function PublicationWizard({ detail, initialStep, onStale, stale, header }: {
+export function PublicationWizard({ detail, initialSection, onStale, stale, header }: {
   /** The draft as read; null for a new publication. */
   detail: PublicationDetail | null
-  initialStep: number
+  /** The section open first (the quiz's for a new one). */
+  initialSection: DraftSection
   /** The publication changed elsewhere: the page holds edits until reloaded. */
   onStale: () => void
   stale: boolean
@@ -246,15 +266,23 @@ export function PublicationWizard({ detail, initialStep, onStale, stale, header 
   const audienceLabel = useAudienceLabel()
   const publicationId = detail?.publication.publicationId ?? null
   const [form, setForm] = useState<PublicationForm>(() => formOf(detail))
-  const [step, setStep] = useState(Math.min(Math.max(initialStep, 0), STEP_COUNT - 1))
+  // Q119c: one section open at a time; what was typed is saved when it closes.
+  const [open, setOpen] = useState<DraftSection | null>(initialSection)
+  const [dirty, setDirty] = useState(false)
+  const [savedAt, setSavedAt] = useState<Date | null>(null)
+  // After "save and go on", the focus moves to the heading of the section opened (the button pressed is gone).
+  const focusOpened = useRef(false)
+  useEffect(() => {
+    if (!focusOpened.current || !open) return
+    focusOpened.current = false
+    document.querySelector<HTMLElement>(`[data-testid="tab-${open}"]`)?.focus()
+  }, [open])
   const [typed, setTyped] = useState<FormErrors>({})
   const [badTimes, setBadTimes] = useState({ startAt: false, endAt: false })
   const [output, setOutput] = useState<SaveOutput | null>(null)
   const [submitError, setSubmitError] = useState<unknown>(null)
   // The revision the page knows: the one read, then each of its own saves'.
   const [revision, setRevision] = useState<number | null>(detail?.publication.revision ?? null)
-  const headingRef = useRef<HTMLHeadingElement>(null)
-  const moved = useRef(false)
   // Q47: the matching conditions, saved with each save of the draft once changed (their own process).
   const savedConditions = useQuery({
     queryKey: conditionsQuery(publicationId),
@@ -281,14 +309,6 @@ export function PublicationWizard({ detail, initialStep, onStale, stale, header 
   const sharedVideoId = editedShared !== undefined ? editedShared : savedShared
   const sharedVideo = useSharedVideo(sharedVideoId)
 
-  // After moving between steps, focus goes to the new step's heading (its content replaced what had focus).
-  useEffect(() => {
-    if (moved.current) headingRef.current?.focus()
-  }, [step])
-  const goTo = (next: number) => {
-    moved.current = true
-    setStep(next)
-  }
 
   const [quizSearch, setQuizSearch] = useState('')
   const q = useDebounced(quizSearch, 300)
@@ -369,6 +389,7 @@ export function PublicationWizard({ detail, initialStep, onStale, stale, header 
   const set = <K extends keyof PublicationForm>(field: K, value: PublicationForm[K]) => {
     // Q47: a count was of the regions and the audience it was made for.
     if (field === 'regions' || field === 'audience') setCount(null)
+    setDirty(true)
     setForm((f) => ({ ...f, [field]: value }))
   }
 
@@ -377,12 +398,15 @@ export function PublicationWizard({ detail, initialStep, onStale, stale, header 
     if (!quizId) return
     // The newest version is the usual choice: chosen until the sponsor picks another.
     const found = await queryClient.fetchQuery({ queryKey: versionsQuery(quizId), queryFn: () => readVersions(quizId) })
-    setForm((f) => (f.quizId === quizId && !f.versionId ? { ...f, versionId: found[0]?.versionId ?? null } : f))
+    // Q119c: the name is a later section, and a draft is only made with one: an empty name takes the quiz's title.
+    setForm((f) => (f.quizId === quizId && !f.versionId ? { ...f, versionId: found[0]?.versionId ?? null,
+      name: f.name.trim() === '' ? (found[0]?.title ?? '').slice(0, PUBLISHING_LIMITS.name) : f.name } : f))
+    setDirty(true)
   }
 
   const save = useMutation({
     mutationFn: async ({ input, criteria, topics, shared }: { input: SaveInput; keys: string[];
-      then: 'stay' | 'next' | 'count'; criteria: Condition[] | null; topics: TopicChanges | null;
+      then: 'stay' | 'next' | 'count'; quiet?: boolean; criteria: Condition[] | null; topics: TopicChanges | null;
       shared: string | null | undefined }) => {
       const saved = await savePublication(input)
       // The draft is saved whatever happens to its conditions next: the page knows its new revision.
@@ -407,7 +431,9 @@ export function PublicationWizard({ detail, initialStep, onStale, stale, header 
       return { saved: { ...saved, revision }, counted: null }
     },
     onMutate: () => setSubmitError(null),
-    onSuccess: async ({ saved }, { input, keys, then, criteria, topics, shared }) => {
+    onSuccess: async ({ saved }, { input, keys, then, quiet, criteria, topics, shared }) => {
+      setDirty(false)
+      setSavedAt(new Date())
       if (topics !== null && input.versionId) {
         setSavedTopics(topics)
         setEditedTopics(null)
@@ -432,18 +458,21 @@ export function PublicationWizard({ detail, initialStep, onStale, stale, header 
       const ids = new Map(keys.map((key, i) => [key, saved.tierIds[i]]))
       setForm((f) => ({ ...f, tiers: f.tiers.map((tier) => ({ ...tier, tierId: ids.get(tier.key) ?? tier.tierId })) }))
       await queryClient.invalidateQueries({ queryKey: PUBLICATIONS_QUERY })
-      const nextStep = then === 'next' ? step + 1 : step
+      const next = then === 'next' && open ? nextSection(open) : open
       if (then === 'count') {
         counter.mutate(saved.publicationId)
         return
       }
       if (!publicationId) {
         notify.success(t('publishing.wizard.created'))
-        navigate(`${publicationPath(saved.publicationId)}?step=${nextStep}`, { replace: true })
+        navigate(`${publicationPath(saved.publicationId)}?section=${next ?? 'quiz'}`, { replace: true })
         return
       }
-      if (then === 'next') goTo(nextStep)
-      else notify.success(t('publishing.wizard.saved'))
+      if (then === 'next') {
+        focusOpened.current = true
+        setOpen(next)
+      }
+      else if (!quiet) notify.success(t('publishing.wizard.saved'))
     },
     onError: (error) => {
       if (isStale(error)) onStale()
@@ -457,8 +486,8 @@ export function PublicationWizard({ detail, initialStep, onStale, stale, header 
     onSuccess: setCount,
   })
 
-  /** Saves the whole draft when what is typed can be sent; marks what cannot. */
-  const run = (then: 'stay' | 'next' | 'count') => {
+  /** Saves the whole draft when what is typed can be sent; marks what cannot (and says false). */
+  const run = (then: 'stay' | 'next' | 'count', { quiet = false }: { quiet?: boolean } = {}): boolean => {
     const chosen = rewardMethod === form.rewardMethod ? form : { ...form, rewardMethod }
     const shaped = challenge && fullScore !== null ? asChallenge(chosen, fullScore)
       : survey && fullScore !== null ? asSurvey(chosen, fullScore, surveyReward(chosen)) : chosen
@@ -467,13 +496,13 @@ export function PublicationWizard({ detail, initialStep, onStale, stale, header 
     setTyped(built.errors ?? {})
     if (built.errors || badTimes.startAt || badTimes.endAt) {
       notify.error(t('publishing.wizard.fixTyping'))
-      return
+      return false
     }
     // Q47: a criterion switched on needs an option or both bounds (the server would refuse it as well).
     if (shaped.audience === 'PUBLIC' && editedConditions?.some((condition) => condition.options
       ? condition.options.length === 0 : condition.min == null || condition.max == null)) {
       notify.error(t('publishing.audience.incomplete'))
-      return
+      return false
     }
     const assets = {
       coverAssetId: coverCopy.idFor(shaped.cover),
@@ -485,9 +514,10 @@ export function PublicationWizard({ detail, initialStep, onStale, stale, header 
     }
     // Only a save with a copy says so: the others send what they always did.
     const input = Object.values(assets).some((assetId) => assetId !== null) ? { ...built.input, assets } : built.input
-    save.mutate({ input, keys: shaped.tiers.map((tier) => tier.key), then,
+    save.mutate({ input, keys: shaped.tiers.map((tier) => tier.key), then, quiet,
       criteria: editedConditions ?? (shaped.audience === 'INVITED' && conditions.length > 0 ? [] : null),
       topics: editedTopics, shared: editedShared })
+    return true
   }
 
   const submit = () => {
@@ -520,42 +550,40 @@ export function PublicationWizard({ detail, initialStep, onStale, stale, header 
   const locked = stale || save.isPending
   const saveProblems = refusalProblems(save.error)
   const problems = output?.problems ?? []
-  const stepTitles = [t('publishing.steps.content'), t('publishing.steps.policy'), t('publishing.steps.audience'),
-    t('publishing.steps.confirm')]
-  /** A step's name with a picture of it (Q32); the picture is decorative. */
-  const stepTitle = (Icon: LucideIcon, title: string) => (
-    <span className="inline-flex items-center gap-1.5"><Icon aria-hidden className="size-4" />{title}</span>
+  /** The section after one, skipping those a challenge has not. */
+  const nextSection = (key: DraftSection): DraftSection | null => {
+    const shown = DRAFT_SECTIONS.filter((k) => !(challenge && (k === 'share' || k === 'fees')))
+    return shown[shown.indexOf(key) + 1] ?? null
+  }
+
+  /** Q119c: the draft's nine sections (S11), each the fields one decision needs. */
+  // Q119c (S11): the regions are stored on the publication; the page shows them as the first condition.
+  const regionsRow = (
+      <fieldset className="flex flex-col gap-2" aria-describedby={[`${id}-regions-hint`,
+        problemOf('regions') ? `${id}-regions-error` : undefined].filter(Boolean).join(' ')} data-testid="publication-regions">
+        <legend className="text-sm font-medium">{t('publishing.field.regions')}</legend>
+        <p id={`${id}-regions-hint`} className="text-muted-foreground text-sm">{t('publishing.field.regionsHint')}</p>
+        <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+          {REGIONS.map((region) => (
+            <div key={region} className="flex items-center gap-2">
+              <Checkbox id={`${id}-region-${region}`} checked={form.regions.includes(region)} disabled={locked}
+                data-testid="publication-region" data-region={region}
+                onCheckedChange={(checked) => set('regions', checked === true
+                  ? [...form.regions.filter((r) => r !== region), region]
+                  : form.regions.filter((r) => r !== region))} />
+              <Label htmlFor={`${id}-region-${region}`} className="font-normal">{regionLabel(region)}</Label>
+            </div>
+          ))}
+        </div>
+        {problemOf('regions') && (
+          <p id={`${id}-regions-error`} className="text-destructive text-sm">{problemOf('regions')}</p>
+        )}
+      </fieldset>
   )
 
-  const steps: ReactNode[] = [
-    // 1. The knowledge map node it lights (F-S3d: the first choice), the quiz version and the name.
-    <div key="content" className="flex flex-col gap-4">
-      <NodeField id={`${id}-node`} value={form.treeNode ?? null} onChange={(node) => set('treeNode', node)}
-        disabled={locked} problem={problemOf('treeNodeId') ?? problemOf('treeId')} />
-      <Field id={`${id}-name`} label={t('publishing.field.name')} problem={problemOf('name')} shown="publicationName"
-        hint={t('publishing.field.nameHint', { max: PUBLISHING_LIMITS.name })}>
-        {(aria) => (
-          <Input {...aria} value={form.name} maxLength={PUBLISHING_LIMITS.name} autoComplete="off" required
-            disabled={locked} data-testid="publication-name" onChange={(event) => set('name', event.target.value)} />
-        )}
-      </Field>
-      {/* Q64: the publication's own cover, the same upload as the quiz's; empty, the quiz's is shown. */}
-      <div className="flex flex-col gap-1.5">
-        <FileField kind="image" label={t('publishing.field.cover')}
-          uploadLabel={form.cover ? t('publishing.field.replaceCover') : t('publishing.field.uploadCover')}
-          value={form.cover} onChange={(cover) => set('cover', cover)} error={problemOf('cover')} disabled={locked}
-          testId="publication-cover" />
-        <LibraryActions target="PUBLICATION_COVER" disabled={locked} testId="publication-cover-library"
-          onPick={(asset) => {
-            set('cover', asset.image)
-            coverCopy.chose(asset.assetId, asset.image)
-          }}
-          store={form.cover ? { kind: 'IMAGE', name: form.name.trim() || t('publishing.field.cover'),
-            language: baseLanguage, content: { image: form.cover } } : null}
-          onStored={(assetId) => coverCopy.chose(assetId, form.cover)} />
-        <p className="text-muted-foreground text-sm" data-testid="publication-cover-hint">{t('publishing.field.coverHint')}</p>
-        <ShownAt field="cover" />
-      </div>
+  const sectionBodies: Record<DraftSection, ReactNode> = {
+    quiz: (
+      <div className="flex flex-col gap-4">
       <Field id={`${id}-quiz`} label={t('publishing.field.quiz')} hint={t('publishing.field.quizHint')}>
         {(aria) => (
           <Combobox {...aria} value={form.quizId} selectedLabel={quizTitle ?? undefined}
@@ -595,31 +623,109 @@ export function PublicationWizard({ detail, initialStep, onStale, stale, header 
           )}
         </Field>
       )}
+        <div className="grid gap-4 md:grid-cols-2">
+          {!survey && (
+          <Field id={`${id}-pass`} label={t('publishing.field.passScore')} problem={problemOf('passScore')}
+            hint={fullScore === null ? t('publishing.field.passScoreHintNone')
+              : t('publishing.field.passScoreHint', { fullScore })}>
+            {(aria) => (
+              <Input {...aria} inputMode="numeric" value={form.passScore} autoComplete="off" disabled={locked}
+                data-testid="publication-pass-score" onChange={(event) => set('passScore', event.target.value)} />
+            )}
+          </Field>
+          )}
+        {!survey && !form.byDifficulty && (
+          <Field id={`${id}-pick`} label={t('publishing.field.pickCount')} problem={problemOf('pickCount')}
+            hint={version && points !== null
+              ? t('publishing.field.pickCountHint', { questionCount: version.questionCount, points })
+              : t('publishing.field.pickCountHintNone')}>
+            {(aria) => (
+              <Input {...aria} inputMode="numeric" value={form.pickCount} autoComplete="off" disabled={locked}
+                data-testid="publication-pick-count" onChange={(event) => set('pickCount', event.target.value)} />
+            )}
+          </Field>
+        )}
+        {!survey && (
+          <DifficultyDraw form={form} counts={version?.difficultyCounts ?? null}
+            questionCount={version?.questionCount ?? null} total={quotaTotal} disabled={locked} problemOf={problemOf}
+            onMode={(on) => set('byDifficulty', on)}
+            onQuota={(level, value) => set('quotas', { ...form.quotas, [level]: value })} />
+        )}
+        </div>
+      </div>
+    ),
+    name: (
+      <div className="flex flex-col gap-4">
+      <Field id={`${id}-name`} label={t('publishing.field.name')} problem={problemOf('name')} shown="publicationName"
+        hint={t('publishing.field.nameHint', { max: PUBLISHING_LIMITS.name })}>
+        {(aria) => (
+          <Input {...aria} value={form.name} maxLength={PUBLISHING_LIMITS.name} autoComplete="off" required
+            disabled={locked} data-testid="publication-name" onChange={(event) => set('name', event.target.value)} />
+        )}
+      </Field>
+      {/* Q64: the publication's own cover, the same upload as the quiz's; empty, the quiz's is shown. */}
+      <div className="flex flex-col gap-1.5">
+        <FileField kind="image" label={t('publishing.field.cover')}
+          uploadLabel={form.cover ? t('publishing.field.replaceCover') : t('publishing.field.uploadCover')}
+          value={form.cover} onChange={(cover) => set('cover', cover)} error={problemOf('cover')} disabled={locked}
+          testId="publication-cover" />
+        <LibraryActions target="PUBLICATION_COVER" disabled={locked} testId="publication-cover-library"
+          onPick={(asset) => {
+            set('cover', asset.image)
+            coverCopy.chose(asset.assetId, asset.image)
+          }}
+          store={form.cover ? { kind: 'IMAGE', name: form.name.trim() || t('publishing.field.cover'),
+            language: baseLanguage, content: { image: form.cover } } : null}
+          onStored={(assetId) => coverCopy.chose(assetId, form.cover)} />
+        <p className="text-muted-foreground text-sm" data-testid="publication-cover-hint">{t('publishing.field.coverHint')}</p>
+        <ShownAt field="cover" />
+      </div>
       {/* F-S9: the version's topics, some left out and others added. */}
       {form.versionId ? (
-        <PublicationTopicsField version={version} changes={topicChanges} onChange={setEditedTopics} disabled={locked} />
+        <PublicationTopicsField version={version} changes={topicChanges} disabled={locked}
+          onChange={(changes) => { setEditedTopics(changes); setDirty(true) }} />
       ) : (
         <p className="text-muted-foreground text-sm" data-testid="publication-topics-version-first">
           {t('topics.chooseVersion')}</p>
       )}
-      {/* F-S12: a video another Sponsor shares, shown by this publication. */}
-      {!challenge && <SharedVideoField value={sharedVideoId} onChange={setEditedShared} disabled={locked} />}
-      {/* F-M8: with another Sponsor's video the platform may charge for exposures: how many to buy (the server checks the least). */}
-      {!challenge && sharedVideoId !== null && (
-        <Field id={`${id}-exposure`} label={t('publishing.field.exposureRequested')}
-          problem={problemOf('exposureRequested')} hint={t('publishing.field.exposureRequestedHint')}>
+      {/* Q73b: the languages offered and the publication's texts in them. */}
+      <LanguagesFields id={id} form={form} set={set} version={version} method={rewardMethod} locked={locked}
+        problemOf={problemOf} publicationId={publicationId} />
+      </div>
+    ),
+    time: (
+      <div className="flex flex-col gap-4">
+      <div className="grid gap-4 md:grid-cols-2">
+        <Field id={`${id}-start`} label={t('publishing.field.startAt')} problem={problemOf('startAt')}
+          hint={t('publishing.field.periodHint')}>
           {(aria) => (
-            <Input {...aria} inputMode="numeric" value={form.exposureRequested} autoComplete="off" disabled={locked}
-              data-testid="publication-exposure-requested"
-              onChange={(event) => set('exposureRequested', event.target.value)} />
+            <DateTimePicker {...aria} value={form.startAt} clearable disabled={locked} data-testid="publication-start"
+              onInvalidChange={(invalid) => setBadTimes((b) => ({ ...b, startAt: invalid }))}
+              onChange={(value) => set('startAt', value)} />
           )}
         </Field>
-      )}
-    </div>,
-
-
-    // 2. Who sees it and when, the marks, the rewards and the money.
-    <div key="policy" className="flex flex-col gap-6">
+        <Field id={`${id}-end`} label={t('publishing.field.endAt')} problem={problemOf('endAt')}>
+          {(aria) => (
+            <DateTimePicker {...aria} value={form.endAt} clearable disabled={locked} data-testid="publication-end"
+              onInvalidChange={(invalid) => setBadTimes((b) => ({ ...b, endAt: invalid }))}
+              onChange={(value) => set('endAt', value)} />
+          )}
+        </Field>
+      </div>
+        <div className="grid gap-4 md:grid-cols-2">
+        <Field id={`${id}-time-limit`} label={t('publishing.field.timeLimitSec')} problem={problemOf('timeLimitSec')}
+          hint={t('publishing.field.timeLimitHint', { min: PUBLISHING_LIMITS.minTimeLimitSec,
+            max: PUBLISHING_LIMITS.maxTimeLimitSec.toLocaleString() })}>
+          {(aria) => (
+            <Input {...aria} inputMode="numeric" value={form.timeLimitSec} autoComplete="off" disabled={locked}
+              data-testid="publication-time-limit" onChange={(event) => set('timeLimitSec', event.target.value)} />
+          )}
+        </Field>
+        </div>
+      </div>
+    ),
+    reward: (
+      <div className="flex flex-col gap-6">
       {/* F-S4c: a challenge pays nothing and has none of the extras: its reward fields are not offered. */}
       {challenge && (
         <p className="text-muted-foreground text-sm" data-testid="publication-challenge-note">{t('publishing.challenge.note')}</p>
@@ -761,48 +867,9 @@ export function PublicationWizard({ detail, initialStep, onStale, stale, header 
           )}
         </div>
       )}
-      {/* Q70: "referrals welcome": the sponsor's offer to referrers, frozen with the rest at submission. */}
-      <ReferralFields id={id} form={form} set={set} locked={locked} problemOf={problemOf} methods={methodChoices}
-        library={<LibraryActions target="PUBLICATION_REFERRAL" disabled={locked} testId="publication-referral-library"
-          onPick={(asset) => {
-            set('referralDescription', asset.body ?? '')
-            referralCopy.chose(asset.assetId, asset.body ?? '')
-          }}
-          store={form.referralDescription.trim() ? { kind: 'TEXT', name: form.name.trim()
-            || t('publishing.referral.description'), language: baseLanguage,
-          content: { body: form.referralDescription, usage: 'REFERRAL_DESCRIPTION' } } : null}
-          onStored={(assetId) => referralCopy.chose(assetId, form.referralDescription)} />} />
       </>)}
-      {/* Q73b: the languages offered and the publication's texts in them. */}
-      <LanguagesFields id={id} form={form} set={set} version={version} method={rewardMethod} locked={locked}
-        problemOf={problemOf} publicationId={publicationId} />
-      <div className="grid gap-4 md:grid-cols-2">
-        <Field id={`${id}-start`} label={t('publishing.field.startAt')} problem={problemOf('startAt')}
-          hint={t('publishing.field.periodHint')}>
-          {(aria) => (
-            <DateTimePicker {...aria} value={form.startAt} clearable disabled={locked} data-testid="publication-start"
-              onInvalidChange={(invalid) => setBadTimes((b) => ({ ...b, startAt: invalid }))}
-              onChange={(value) => set('startAt', value)} />
-          )}
-        </Field>
-        <Field id={`${id}-end`} label={t('publishing.field.endAt')} problem={problemOf('endAt')}>
-          {(aria) => (
-            <DateTimePicker {...aria} value={form.endAt} clearable disabled={locked} data-testid="publication-end"
-              onInvalidChange={(invalid) => setBadTimes((b) => ({ ...b, endAt: invalid }))}
-              onChange={(value) => set('endAt', value)} />
-          )}
-        </Field>
-      </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        <Field id={`${id}-time-limit`} label={t('publishing.field.timeLimitSec')} problem={problemOf('timeLimitSec')}
-          hint={t('publishing.field.timeLimitHint', { min: PUBLISHING_LIMITS.minTimeLimitSec,
-            max: PUBLISHING_LIMITS.maxTimeLimitSec.toLocaleString() })}>
-          {(aria) => (
-            <Input {...aria} inputMode="numeric" value={form.timeLimitSec} autoComplete="off" disabled={locked}
-              data-testid="publication-time-limit" onChange={(event) => set('timeLimitSec', event.target.value)} />
-          )}
-        </Field>
-        {survey ? (
+        <div className="grid gap-4 md:grid-cols-2">
+        {survey && (
           <Field id={`${id}-survey-reward`} label={t('publishing.field.surveyReward')}
             problem={problemOf(`tiers[1].reward`) ?? problemOf('tiers')} hint={t('publishing.field.surveyRewardHint')}>
             {(aria) => (
@@ -811,32 +878,6 @@ export function PublicationWizard({ detail, initialStep, onStale, stale, header 
                 onChange={(value) => fullScore !== null && setForm((f) => asSurvey(f, fullScore, value))} />
             )}
           </Field>
-        ) : (
-          <Field id={`${id}-pass`} label={t('publishing.field.passScore')} problem={problemOf('passScore')}
-            hint={fullScore === null ? t('publishing.field.passScoreHintNone')
-              : t('publishing.field.passScoreHint', { fullScore })}>
-            {(aria) => (
-              <Input {...aria} inputMode="numeric" value={form.passScore} autoComplete="off" disabled={locked}
-                data-testid="publication-pass-score" onChange={(event) => set('passScore', event.target.value)} />
-            )}
-          </Field>
-        )}
-        {!survey && !form.byDifficulty && (
-          <Field id={`${id}-pick`} label={t('publishing.field.pickCount')} problem={problemOf('pickCount')}
-            hint={version && points !== null
-              ? t('publishing.field.pickCountHint', { questionCount: version.questionCount, points })
-              : t('publishing.field.pickCountHintNone')}>
-            {(aria) => (
-              <Input {...aria} inputMode="numeric" value={form.pickCount} autoComplete="off" disabled={locked}
-                data-testid="publication-pick-count" onChange={(event) => set('pickCount', event.target.value)} />
-            )}
-          </Field>
-        )}
-        {!survey && (
-          <DifficultyDraw form={form} counts={version?.difficultyCounts ?? null}
-            questionCount={version?.questionCount ?? null} total={quotaTotal} disabled={locked} problemOf={problemOf}
-            onMode={(on) => set('byDifficulty', on)}
-            onQuota={(level, value) => set('quotas', { ...form.quotas, [level]: value })} />
         )}
         {/* Q88b (D-Q88-14, D-Q88-16): a quiz may charge an entry fee while the switch is on; one set before stays
             visible (the server refuses a new one while it is off). */}
@@ -849,7 +890,7 @@ export function PublicationWizard({ detail, initialStep, onStale, stale, header 
             )}
           </Field>
         )}
-      </div>
+        </div>
       {!survey && !challenge && (
         <TiersEditor tiers={form.tiers} onChange={(tiers) => set('tiers', tiers)} fullScore={fullScore}
           problemOf={problemOf} disabled={locked} />
@@ -871,10 +912,16 @@ export function PublicationWizard({ detail, initialStep, onStale, stale, header 
           )}
         </Field>
       </div>}
-    </div>,
-
-    // 3. Who it is for (Q47): public in regions, or invited; and the takers' profiles it is aimed at.
-    <div key="audience" className="flex flex-col gap-6">
+      </div>
+    ),
+    gain: (
+      <div className="flex flex-col gap-4">
+      <NodeField id={`${id}-node`} value={form.treeNode ?? null} onChange={(node) => set('treeNode', node)}
+        disabled={locked} problem={problemOf('treeNodeId') ?? problemOf('treeId')} />
+      </div>
+    ),
+    audience: (
+      <div className="flex flex-col gap-6">
       {!challenge && <fieldset className="flex flex-col gap-2" data-testid="publication-audience"
         aria-describedby={[`${id}-audience-hint`, problemOf('audience') ? `${id}-audience-error` : undefined]
           .filter(Boolean).join(' ')}>
@@ -898,28 +945,7 @@ export function PublicationWizard({ detail, initialStep, onStale, stale, header 
           <p id={`${id}-audience-error`} className="text-destructive text-sm">{problemOf('audience')}</p>
         )}
       </fieldset>}
-      {form.audience === 'PUBLIC' && (
-      <fieldset className="flex flex-col gap-2" aria-describedby={[`${id}-regions-hint`,
-        problemOf('regions') ? `${id}-regions-error` : undefined].filter(Boolean).join(' ')} data-testid="publication-regions">
-        <legend className="text-sm font-medium">{t('publishing.field.regions')}</legend>
-        <p id={`${id}-regions-hint`} className="text-muted-foreground text-sm">{t('publishing.field.regionsHint')}</p>
-        <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
-          {REGIONS.map((region) => (
-            <div key={region} className="flex items-center gap-2">
-              <Checkbox id={`${id}-region-${region}`} checked={form.regions.includes(region)} disabled={locked}
-                data-testid="publication-region" data-region={region}
-                onCheckedChange={(checked) => set('regions', checked === true
-                  ? [...form.regions.filter((r) => r !== region), region]
-                  : form.regions.filter((r) => r !== region))} />
-              <Label htmlFor={`${id}-region-${region}`} className="font-normal">{regionLabel(region)}</Label>
-            </div>
-          ))}
-        </div>
-        {problemOf('regions') && (
-          <p id={`${id}-regions-error`} className="text-destructive text-sm">{problemOf('regions')}</p>
-        )}
-      </fieldset>
-      )}
+      {form.audience === 'PUBLIC' && challenge && regionsRow}
       {form.audience === 'PUBLIC' && !challenge && (
         <div className="flex flex-col gap-3" data-testid="publication-conditions">
           <div className="flex flex-col gap-1">
@@ -928,9 +954,10 @@ export function PublicationWizard({ detail, initialStep, onStale, stale, header 
           </div>
           {publicationId && savedConditions.isPending
             ? <p className="text-muted-foreground text-sm">{t('publishing.audience.loading')}</p>
-            : <AudienceConditions value={conditions} disabled={locked} rules={feeQuote.data?.rules}
+            : <AudienceConditions value={conditions} disabled={locked} rules={feeQuote.data?.rules} lead={regionsRow}
               charged={feeQuote.data?.quote.enabled ?? false} onChange={(next) => {
               setEditedConditions(next)
+              setDirty(true)
               setCount(null)
             }} />}
           <AudienceCountPanel count={count} pending={counter.isPending || (save.isPending
@@ -943,10 +970,53 @@ export function PublicationWizard({ detail, initialStep, onStale, stale, header 
       {foreignVideo && reachesMainland(form.audience, form.regions) && (
         <MainlandNotice testId="publication-mainland-audience" />
       )}
-    </div>,
-
-    // 4. Everything at once, every problem, and submitting.
-    <div key="confirm" className="flex flex-col gap-4">
+      </div>
+    ),
+    share: (
+      <div className="flex flex-col gap-6">
+      {/* F-S12: a video another Sponsor shares, shown by this publication. */}
+      {!challenge && <SharedVideoField value={sharedVideoId} disabled={locked}
+        onChange={(video) => { setEditedShared(video); setDirty(true) }} />}
+      {/* F-M8: with another Sponsor's video the platform may charge for exposures: how many to buy (the server checks the least). */}
+      {!challenge && sharedVideoId !== null && (
+        <Field id={`${id}-exposure`} label={t('publishing.field.exposureRequested')}
+          problem={problemOf('exposureRequested')} hint={t('publishing.field.exposureRequestedHint')}>
+          {(aria) => (
+            <Input {...aria} inputMode="numeric" value={form.exposureRequested} autoComplete="off" disabled={locked}
+              data-testid="publication-exposure-requested"
+              onChange={(event) => set('exposureRequested', event.target.value)} />
+          )}
+        </Field>
+      )}
+        {!challenge && (
+          <>
+      {/* Q70: "referrals welcome": the sponsor's offer to referrers, frozen with the rest at submission. */}
+      <ReferralFields id={id} form={form} set={set} locked={locked} problemOf={problemOf} methods={methodChoices}
+        library={<LibraryActions target="PUBLICATION_REFERRAL" disabled={locked} testId="publication-referral-library"
+          onPick={(asset) => {
+            set('referralDescription', asset.body ?? '')
+            referralCopy.chose(asset.assetId, asset.body ?? '')
+          }}
+          store={form.referralDescription.trim() ? { kind: 'TEXT', name: form.name.trim()
+            || t('publishing.referral.description'), language: baseLanguage,
+          content: { body: form.referralDescription, usage: 'REFERRAL_DESCRIPTION' } } : null}
+          onStored={(assetId) => referralCopy.chose(assetId, form.referralDescription)} />} />
+          </>
+        )}
+      </div>
+    ),
+    fees: (
+      <div className="flex flex-col gap-4">
+      {form.audience === 'PUBLIC' && (
+        <AudienceFeePanel quote={feeQuote.data?.quote ?? null} pending={feeQuote.isFetching && !feeQuote.data} />
+      )}
+      {/* F-M5: what submitting sets aside from the fee account, read again after each save. */}
+      {publicationId && <FundsPanel publicationId={publicationId} revision={revision} />}
+        {!publicationId && <p className="text-muted-foreground text-sm" data-testid="publication-fees-after-save">{t('publishing.sections.feesAfterSave')}</p>}
+      </div>
+    ),
+    check: (
+      <div className="flex flex-col gap-4">
       {problems.length > 0
         ? (
           <div className="flex flex-col gap-2">
@@ -972,11 +1042,6 @@ export function PublicationWizard({ detail, initialStep, onStale, stale, header 
           )}
         </div>
       )}
-      {form.audience === 'PUBLIC' && (
-        <AudienceFeePanel quote={feeQuote.data?.quote ?? null} pending={feeQuote.isFetching && !feeQuote.data} />
-      )}
-      {/* F-M5: what submitting sets aside from the fee account, read again after each save. */}
-      {publicationId && <FundsPanel publicationId={publicationId} revision={revision} />}
       {/* F-S11: said again where the publication is checked before submitting (a notice only). */}
       {foreignVideo && reachesMainland(form.audience, form.regions) && (
         <MainlandNotice testId="publication-mainland-check" />
@@ -1018,68 +1083,93 @@ export function PublicationWizard({ detail, initialStep, onStale, stale, header 
           referrerRequires: form.referrerRequires, refereeRules: form.refereeRules,
           days: Number(form.referralDays || 7) } : null,
       }} />
-    </div>,
-  ]
+      </div>
+    ),
+  }
+
+  const titleOf = (key: DraftSection) => t(`publishing.sections.${key}`)
+  // Each section's mark from the last save's problems (the server's, the same as submitting checks): one of its
+  // fields refused is "needs you"; saved without one, complete; not saved on this visit, nothing yet (the problems
+  // come only from a save, so a draft just opened is not marked complete).
+  const problemSections = new Set(problems.map((problem) => sectionOfField(problem.field)))
+  const markOf = (key: DraftSection): SectionMark => key === 'check'
+    ? (output && problems.length === 0 ? 'done' : 'none')
+    : problemSections.has(key) ? 'todo' : output ? 'done' : 'none'
+  const sections: (EditorSection & { key: DraftSection })[] = DRAFT_SECTIONS
+    .filter((key) => !(challenge && (key === 'share' || key === 'fees')))
+    .map((key) => ({ key, title: titleOf(key), mark: markOf(key) }))
+  const todo = sections.filter((section) => section.mark === 'todo')
+  const nextOf = (key: DraftSection) => sections[sections.findIndex((section) => section.key === key) + 1]?.key ?? null
+  /** Opens a section; what was typed in the one left is saved first (Q119c: saved when a section closes). */
+  const openSection = (key: DraftSection | null) => {
+    // What cannot be sent stays open with its marks, rather than closing on them.
+    if (dirty && !locked && !run('stay', { quiet: true })) return
+    setOpen(key)
+  }
 
   return (
-    <section className="flex flex-col gap-4" data-testid="publication-wizard" data-step={step}>
+    <section className="flex flex-col gap-4" data-testid="publication-wizard" data-section={open ?? ''}>
       {header(revision ?? 0)}
-      <Steps current={step} aria-label={t('publishing.steps.label')} data-testid="publication-steps" items={[
-        { key: 'content', title: stepTitle(FileText, stepTitles[0]), description: t('publishing.steps.contentHint') },
-        { key: 'policy', title: stepTitle(SlidersHorizontal, stepTitles[1]), description: t('publishing.steps.policyHint') },
-        { key: 'audience', title: stepTitle(UsersRound, stepTitles[2]), description: t('publishing.steps.audienceHint') },
-        { key: 'confirm', title: stepTitle(CircleCheck, stepTitles[3]), description: t('publishing.steps.confirmHint') },
-      ]} />
-      <form noValidate className="flex flex-col gap-6" aria-labelledby={`${id}-step`} onSubmit={(event) => {
-        event.preventDefault()
-        if (step < STEP_COUNT - 1) run('next')
-      }}>
-        <h2 id={`${id}-step`} ref={headingRef} tabIndex={-1} className="text-lg font-semibold outline-none"
-          data-testid="publication-step-title">
-          {stepTitles[step]}
-        </h2>
-        {steps[step]}
-        {saveProblems.length > 0 && (
-          <div className="flex flex-col gap-2" role="alert">
-            <p className="text-sm font-medium">{t('publishing.wizard.refused')}</p>
-            <LabelledProblems problems={saveProblems} testId="publication-save-problems" />
-          </div>
-        )}
-        <div className="flex flex-wrap gap-2 border-t pt-4">
-          {step > 0 && (
-            <Button type="button" variant="outline" disabled={save.isPending} data-testid="publication-back"
-              onClick={() => goTo(step - 1)}>
-              <ArrowLeft aria-hidden />
-              {t('publishing.wizard.back')}
-            </Button>
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start">
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-[calc(var(--qb-sticky-top,4rem)+1rem)]">
+          <SectionOutline sections={sections} open={open} onOpen={(key) => openSection(key as DraftSection)} />
+          {todo.length > 0 && (
+            <p className="text-warning text-sm" data-testid="publication-todo">
+              {t('publishing.sections.todo', { count: todo.length, sections: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(todo.map((s) => s.title)) })}
+            </p>
           )}
-          {step < STEP_COUNT - 1 && (
-            <>
-              <Button type="button" variant="outline" disabled={locked} aria-busy={save.isPending || undefined}
-                data-testid="publication-save" onClick={() => run('stay')}>
-                <Save aria-hidden />
-                {t('publishing.wizard.saveDraft')}
-              </Button>
-              <Button type="submit" disabled={locked} aria-busy={save.isPending || undefined}
-                data-testid="publication-next">
-                {t('publishing.wizard.next')}
-                <ArrowRight aria-hidden />
-              </Button>
-            </>
-          )}
-          {step === STEP_COUNT - 1 && publicationId && (
-            <ConfirmDialog title={t('publishing.wizard.submitTitle')} description={t('publishing.wizard.submitText')}
-              confirmLabel={t('publishing.wizard.submit')} cancelLabel={t('common.cancel')} onConfirm={submit}
-              trigger={
-                <Button type="button" disabled={stale || !output || problems.length > 0}
-                  data-testid="publication-submit">
-                  <Send aria-hidden />
-                  {t('publishing.wizard.submit')}
-                </Button>
-              } />
-          )}
-        </div>
-      </form>
+          <p className="text-muted-foreground text-xs" role="status" data-testid="publication-saved-at">
+            {save.isPending ? t('publishing.sections.saving')
+              : savedAt ? t('publishing.sections.savedAt', { time: savedAt.toLocaleTimeString(i18n.language,
+                { hour: '2-digit', minute: '2-digit', hour12: false }) }) : null}
+          </p>
+        </aside>
+        <form noValidate className="flex min-w-0 flex-col gap-3" onSubmit={(event) => {
+          event.preventDefault()
+          if (open && open !== 'check') run('next')
+        }}>
+          {sections.map((section) => (
+            <SectionCard key={section.key} section={section} open={open === section.key}
+              onToggle={() => openSection(open === section.key ? null : section.key)}>
+              {sectionBodies[section.key]}
+              {saveProblems.length > 0 && (
+                <div className="flex flex-col gap-2" role="alert">
+                  <p className="text-sm font-medium">{t('publishing.wizard.refused')}</p>
+                  <LabelledProblems problems={saveProblems} testId="publication-save-problems" />
+                </div>
+              )}
+              <div className="flex flex-wrap gap-2 border-t pt-4">
+                {section.key !== 'check' ? (
+                  <>
+                    <Button type="button" variant="outline" disabled={locked} aria-busy={save.isPending || undefined}
+                      data-testid="publication-save" onClick={() => run('stay')}>
+                      <Save aria-hidden />
+                      {t('publishing.wizard.saveDraft')}
+                    </Button>
+                    {nextOf(section.key) && (
+                      <Button type="submit" disabled={locked} aria-busy={save.isPending || undefined}
+                        data-testid="publication-next">
+                        {t('publishing.sections.next', { section: titleOf(nextOf(section.key)!) })}
+                        <ArrowRight aria-hidden />
+                      </Button>
+                    )}
+                  </>
+                ) : publicationId && (
+                  <ConfirmDialog title={t('publishing.wizard.submitTitle')} description={t('publishing.wizard.submitText')}
+                    confirmLabel={t('publishing.wizard.submit')} cancelLabel={t('common.cancel')} onConfirm={submit}
+                    trigger={
+                      <Button type="button" disabled={stale || !output || problems.length > 0}
+                        data-testid="publication-submit">
+                        <Send aria-hidden />
+                        {t('publishing.wizard.submit')}
+                      </Button>
+                    } />
+                )}
+              </div>
+            </SectionCard>
+          ))}
+        </form>
+      </div>
     </section>
   )
 }

@@ -142,8 +142,10 @@ public final class AttemptResults {
         List<AttemptFinishing.QuestionOutput> result = new java.util.ArrayList<>();
         for (int i = 0; i < rows.size(); i++) {
             Scoring.QuestionResult question = rows.get(i);
+            // Q119b: the explanation only here, once finished (never in the questions the attempt is answered with).
+            String explanation = i < snapshot.questions().size() ? snapshot.questions().get(i).explanation() : null;
             result.add(new AttemptFinishing.QuestionOutput(i + 1, question.selected(), question.correct(),
-                question.points(), question.earned()));
+                question.points(), question.earned(), explanation));
         }
         Object passed = attempt.get("passed");
         ctx.put(OUTPUT, new ResultOutput(String.valueOf(attempt.id()), PlaySteps.uuid(attempt.get("publicationId")),
