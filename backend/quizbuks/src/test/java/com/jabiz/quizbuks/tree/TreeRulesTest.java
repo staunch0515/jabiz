@@ -76,6 +76,29 @@ class TreeRulesTest {
     }
 
     @Test
+    void aSponsorDraftKeepsItsReferencesToOtherGraphsButAddsNone() {
+        // Q118: "gate" is a node of a platform graph the version in effect of node "b" names; "other" is new.
+        Graph draft = new Graph("s", false, Subject.TAKER, nodes(
+            "a", PASSED,
+            "b", all(before("gate"), node("a"), PASSED),
+            "c", all(before("other"), before("gate"), PASSED)));
+        Map<String, TreeCondition> inEffect = nodes("b", all(before("gate"), PASSED));
+        List<Problem> problems = TreeRules.newReferencesToOtherGraphs(draft, inEffect);
+        // b keeps gate; c is a new node, so both of its references to other graphs are new.
+        assertThat(problems).extracting(Problem::nodeId, Problem::code, p -> p.params().get("node"))
+            .containsExactly(
+                org.assertj.core.groups.Tuple.tuple("c", TreeRules.OTHER_GRAPH, "other"),
+                org.assertj.core.groups.Tuple.tuple("c", TreeRules.OTHER_GRAPH, "gate"));
+        // A first version keeps none; the platform's graphs are not held to it.
+        assertThat(codes(TreeRules.newReferencesToOtherGraphs(draft, Map.of())))
+            .containsExactly(TreeRules.OTHER_GRAPH, TreeRules.OTHER_GRAPH, TreeRules.OTHER_GRAPH);
+        assertThat(TreeRules.newReferencesToOtherGraphs(graph("p", true, draft.nodes()), Map.of())).isEmpty();
+        // Naming only its own nodes is fine.
+        assertThat(TreeRules.newReferencesToOtherGraphs(new Graph("s", false, Subject.TAKER,
+            nodes("a", PASSED, "b", all(before("a"), PASSED))), Map.of())).isEmpty();
+    }
+
+    @Test
     void beforeAnsweringOnlyInTheOutermostAll() {
         Graph net = graph("g", true, nodes(
             "a", PASSED,

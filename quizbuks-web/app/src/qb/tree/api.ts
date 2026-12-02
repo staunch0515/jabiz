@@ -78,9 +78,17 @@ export async function readStartable(request: { treeId: string; at: string; count
   return byNode
 }
 
-/** The map of a published Sponsor's page as anybody reads it (no lighting); null for none. */
-export async function readPublicPageMap(handle: string): Promise<Graph | null> {
-  return graphOf(await publicQuery<Row>(TREE.publicPageTree, { handle: handle.toLowerCase() }, 500))
+/**
+ * The maps of a published Sponsor's page as anybody reads them (no lighting), each on its own (Q118: a Sponsor has up
+ * to ten), in the order the rows first name them; none when there is none.
+ */
+export async function readPublicPageMaps(handle: string): Promise<Graph[]> {
+  const byTree = new Map<string, Row[]>()
+  for (const row of await publicQuery<Row>(TREE.publicPageTree, { handle: handle.toLowerCase() }, 500)) {
+    const treeId = String(row.treeId)
+    byTree.set(treeId, [...(byTree.get(treeId) ?? []), row])
+  }
+  return [...byTree.values()].map(graphOf).filter((graph): graph is Graph => graph !== null)
 }
 
 // ---- the Sponsor's own (qb.sponsor.trees / tree-versions / tree) -------------------------------------------------
@@ -136,6 +144,8 @@ export interface SponsorVersion {
   runningBound: Map<string, number>
   /** F-S5b: each node's certificate names as the version has them (null: none); the editor sends them back as read. */
   certificateNames: Map<string, I18nText | null>
+  /** Q118a2: the achievement each node grants (null: none); the editor sends it back as read. */
+  achievementIds: Map<string, string | null>
 }
 
 export async function readSponsorVersion(map: Pick<SponsorMap, 'treeId' | 'name' | 'description'>,
@@ -151,6 +161,7 @@ export async function readSponsorVersion(map: Pick<SponsorMap, 'treeId' | 'name'
       { count: row.answeredUnlit == null ? null : num(row.answeredUnlit), countedOn: String(row.countedOn) }])),
     runningBound: new Map(rows.map((row) => [String(row.nodeId), num(row.runningBound)])),
     certificateNames: new Map(rows.map((row) => [String(row.nodeId), json<I18nText | null>(row.certificateNames, null)])),
+    achievementIds: new Map(rows.map((row) => [String(row.nodeId), str(row.achievementId)])),
   }
 }
 

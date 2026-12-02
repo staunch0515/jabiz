@@ -35,8 +35,12 @@ class KnowledgeMapIT extends TreeItSupport {
         Map<String, Object> tree = run(TreeProcesses.CREATE, token, body("ownerKind", "SPONSOR", "name",
             name("Coffee")));
         assertThat(tree).containsEntry("status", "DRAFT").containsEntry("versionNo", 1);
-        // One map of their own (qb.tree.sponsor.max-trees).
-        assertThat(codes(refused(TreeProcesses.CREATE, token, body("ownerKind", "SPONSOR", "name", name("Tea")),
+        // Q118: up to ten maps of their own (qb.tree.sponsor.max-trees), then no more.
+        for (int i = 2; i <= 10; i++) {
+            assertThat(run(TreeProcesses.CREATE, token, body("ownerKind", "SPONSOR", "name", name("Tea " + i))))
+                .containsEntry("status", "DRAFT");
+        }
+        assertThat(codes(refused(TreeProcesses.CREATE, token, body("ownerKind", "SPONSOR", "name", name("Tea 11")),
             422))).containsExactly("QB_TREE_LIMIT");
 
         // A draft with a cycle is saved, with its problems.

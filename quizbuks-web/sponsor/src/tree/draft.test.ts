@@ -54,6 +54,14 @@ describe('the certificate names (F-S5b)', () => {
   })
 })
 
+describe('the achievement a node grants (Q118a2)', () => {
+  it('goes back as the version read had it, none as null', () => {
+    const granting: Draft = { ...draft(), nodes: [{ ...draft().nodes[0], achievementId: 'a1' }, draft().nodes[1]] }
+    expect(saveInputOf(withNewNode(granting, { en: 'Rye' })).nodes.map((n) => n.achievementId))
+      .toEqual(['a1', null, null])
+  })
+})
+
 describe('the draft', () => {
   it('adds a node with a key of its own and a pass as its condition', () => {
     const added = withNewNode(withNewNode(draft(), { en: 'Rye' }), { en: 'Spelt' })

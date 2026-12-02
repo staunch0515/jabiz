@@ -352,6 +352,8 @@ public final class TreeLighting {
             // template's, taken over with its nodes).
             Object certificate = node.get("certificateNames");
             values.put("certificateNames", certificate);
+            // Q118a2: the achievement it earns, frozen as lit (the node row's).
+            values.put("achievementId", node.get("achievementId"));
             if (certificate != null) {
                 ctx.put(CERTIFIED, true);
             }

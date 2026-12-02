@@ -12,7 +12,7 @@ import { TREE } from '../qb/ids'
 import {
   readReferenceableNodes, readSponsorVersion, saveMapDraft, submitMap, withdrawMap, type SponsorMap, type TreeProblem,
 } from '../qb/tree/api'
-import { ConditionEditor, type ForeignNode } from './ConditionEditor'
+import { ConditionEditor } from './ConditionEditor'
 import {
   afterSave, referrers, saveInputOf, withMoved, withNewNode, withNode, withoutNode, type Draft, type DraftNode,
 } from './draft'
@@ -53,7 +53,8 @@ export function TreeEditor({ map, onClose }: { map: SponsorMap; onClose: () => v
   const nodes: DraftNode[] = (version.data?.graph.nodes ?? []).map((node) => ({ nodeId: node.nodeId, key: node.nodeId,
     name: node.name, description: node.description, condition: node.condition,
     runningBound: version.data?.runningBound.get(node.nodeId) ?? 0,
-    certificateNames: version.data?.certificateNames.get(node.nodeId) ?? null }))
+    certificateNames: version.data?.certificateNames.get(node.nodeId) ?? null,
+    achievementId: version.data?.achievementIds.get(node.nodeId) ?? null }))
   const draft: Draft = { treeId: map.treeId, revision: map.revision, name: map.name, description: map.description,
     nodes }
   return <EditorForm key={`${map.treeId}:${map.revision}`} initial={draft} map={map} onClose={onClose} t={t} />
@@ -69,10 +70,11 @@ function EditorForm({ initial, map, onClose, t }: { initial: Draft; map: Sponsor
   const [inReview, setInReview] = useState(map.openStatus === 'REVIEW')
   const [stale, setStale] = useState(false)
   const [dirty, setDirty] = useState(false)
-  // F-S3e: the platform's nodes Takers light that the map may name (the draft's rules accept the same).
+  // F-S3e: the platform's nodes Takers light, read for the names of the references a version in effect has to them;
+  // Q118: no new one is offered (the conditions name only this map's nodes).
   const referenceable = useQuery({ queryKey: ['qb', 'sponsor-map-referenceable'], queryFn: readReferenceableNodes,
     staleTime: 60_000 })
-  const foreign: ForeignNode[] = (referenceable.data ?? []).map((node) => ({ key: node.nodeId,
+  const foreign = (referenceable.data ?? []).map((node) => ({ key: node.nodeId,
     name: pickText(node.name, i18n.language).text || t('tree.edit.unnamed'),
     mapName: pickText(node.treeName, i18n.language).text || t('tree.edit.unnamed') }))
   const nameOf = (node: string) => {
@@ -231,7 +233,7 @@ function EditorForm({ initial, map, onClose, t }: { initial: Draft; map: Sponsor
                     {t('tree.edit.certificateHint')}
                   </p>
                 </div>
-                <ConditionEditor condition={node.condition} others={others} foreign={foreign} nameOf={nameOf}
+                <ConditionEditor condition={node.condition} others={others} nameOf={nameOf}
                   disabled={locked}
                   onChange={(condition) => edit(withNode(draft, node.key, (n) => ({ ...n, condition })))} />
                 {nodeProblems.length > 0 && (
