@@ -86,7 +86,7 @@ test('the top row of areas, the name\'s menu, the bottom menu and drawer on a ph
   await page.getByTestId('shell-drawer-open').click()
   await expect(page.getByTestId('shell-drawer').getByTestId('drawer-skills')).toBeVisible()
   await expectAccessible(page, 'sponsor drawer')
-  await page.getByTestId('shell-drawer').getByTestId('drawer-company-profile').getByRole('link').click()
+  await page.getByTestId('shell-drawer').getByTestId('drawer-company-profile').click()
   await expect(page).toHaveURL(/\/sponsor\/company$/)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
     .toBeLessThanOrEqual(0)
