@@ -692,6 +692,7 @@ public final class TreeProcesses {
         }
         List<Problem> problems = new ArrayList<>(TreeRules.check(graph(tree, conditions), graphs(ctx),
             limits(ctx)));
+        problems.addAll(newReferencesToOtherGraphs(ctx, tree, conditions));
         // F-S4b: the grants. A copy keeps what its draft (or version in effect) has, whatever is given, except while
         // taking its template's nodes; a problem says a different one was given.
         Map<String, BigDecimal> kept = new HashMap<>();
@@ -795,6 +796,19 @@ public final class TreeProcesses {
     private static Graph graph(EntityInstance tree, Map<String, TreeCondition> nodes) {
         return new Graph(String.valueOf(tree.id()), !QbTrees.SPONSOR.equals(tree.get("ownerKind")),
             Subject.valueOf(String.valueOf((Object) tree.get("subjectKind"))), nodes);
+    }
+
+    /**
+     * Q118: a Sponsor's draft may keep the references to other graphs its version in effect has, never add one
+     * ({@link TreeRules#newReferencesToOtherGraphs}); other graphs' rules are unchanged.
+     */
+    private static List<Problem> newReferencesToOtherGraphs(ProcessContext ctx, EntityInstance tree,
+        Map<String, TreeCondition> conditions) {
+        if (!QbTrees.SPONSOR.equals(tree.get("ownerKind"))) {
+            return List.of();
+        }
+        return TreeRules.newReferencesToOtherGraphs(graph(tree, conditions),
+            conditionsOf(defsOf(ctx, version(ctx, QbTrees.IN_EFFECT))));
     }
 
     /** The other graphs in effect {@link #loadRules} read, as the rules see them. */
@@ -955,6 +969,7 @@ public final class TreeProcesses {
         List<EntityInstance> defs = defsOf(ctx, draft);
         List<Problem> problems = new ArrayList<>(TreeRules.check(graph(tree, conditionsOf(defs)), graphs(ctx),
             limits(ctx)));
+        problems.addAll(newReferencesToOtherGraphs(ctx, tree, conditionsOf(defs)));
         // F-S4b: a template's grants within the limit now (a copy's are its template's, taken over).
         if (!QbTrees.OPERATOR.equals(tree.get("ownerKind"))) {
             Map<String, BigDecimal> grants = new LinkedHashMap<>();

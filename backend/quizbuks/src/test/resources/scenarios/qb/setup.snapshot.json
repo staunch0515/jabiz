@@ -2533,7 +2533,7 @@
         "scale" : 0,
         "type" : "numeric"
       },
-      "value" : "1",
+      "value" : "10",
       "description" : "How many knowledge graphs of their own one Sponsor has",
       "versionNo" : 1,
       "effectStartTime" : "2026-10-01T00:00:00Z",

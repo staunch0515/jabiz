@@ -985,7 +985,7 @@ public final class QbParams {
             "The most items one node's condition names"),
         new Param(TREE_MAX_DEPTH, Map.of("type", "numeric", "precision", 3, "scale", 0), "20",
             "The longest chain of nodes that name nodes"),
-        new Param(TREE_SPONSOR_MAX_TREES, Map.of("type", "numeric", "precision", 3, "scale", 0), "1",
+        new Param(TREE_SPONSOR_MAX_TREES, Map.of("type", "numeric", "precision", 3, "scale", 0), "10",
             "How many knowledge graphs of their own one Sponsor has"),
         new Param(TREE_REVIEW_REMIND_AFTER, Map.of("type", "numeric", "precision", 3, "scale", 0), "3",
             "After how many days a knowledge graph's version waiting for review is reminded to its reviewers"),

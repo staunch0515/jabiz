@@ -35,7 +35,7 @@ SELECT
     (SELECT count(*) FROM {{QbTree}} t WHERE t.{{QbTree.status}} = 'ACTIVE') AS activeTrees,
     coalesce((SELECT CAST(max(v.{{SysParam.value}}) AS numeric) FROM {{SysParam}} v
               WHERE v.{{SysParam.paramKey}} = 'qb.tree.sponsor.max-trees' AND v.{{SysParam.value}} ~ '^[0-9]{1,9}$'),
-             1) AS maxTrees,
+             10) AS maxTrees,
     coalesce((SELECT CAST(max(v.{{SysParam.value}}) AS numeric) FROM {{SysParam}} v
               WHERE v.{{SysParam.paramKey}} = 'qb.package.confirm-bytes' AND v.{{SysParam.value}} ~ '^[0-9]{1,15}$'),
              104857600) AS confirmBytes

@@ -78,9 +78,17 @@ export async function readStartable(request: { treeId: string; at: string; count
   return byNode
 }
 
-/** The map of a published Sponsor's page as anybody reads it (no lighting); null for none. */
-export async function readPublicPageMap(handle: string): Promise<Graph | null> {
-  return graphOf(await publicQuery<Row>(TREE.publicPageTree, { handle: handle.toLowerCase() }, 500))
+/**
+ * The maps of a published Sponsor's page as anybody reads them (no lighting), each on its own (Q118: a Sponsor has up
+ * to ten), in the order the rows first name them; none when there is none.
+ */
+export async function readPublicPageMaps(handle: string): Promise<Graph[]> {
+  const byTree = new Map<string, Row[]>()
+  for (const row of await publicQuery<Row>(TREE.publicPageTree, { handle: handle.toLowerCase() }, 500)) {
+    const treeId = String(row.treeId)
+    byTree.set(treeId, [...(byTree.get(treeId) ?? []), row])
+  }
+  return [...byTree.values()].map(graphOf).filter((graph): graph is Graph => graph !== null)
 }
 
 // ---- the Sponsor's own (qb.sponsor.trees / tree-versions / tree) -------------------------------------------------

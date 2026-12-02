@@ -527,7 +527,7 @@ class SetupIT extends QbItSupport {
         expected.put(QbParams.TREE_MAX_NODES, "200");
         expected.put(QbParams.TREE_MAX_CONDITIONS, "20");
         expected.put(QbParams.TREE_MAX_DEPTH, "20");
-        expected.put(QbParams.TREE_SPONSOR_MAX_TREES, "1");
+        expected.put(QbParams.TREE_SPONSOR_MAX_TREES, "10");
         expected.put(QbParams.TREE_REVIEW_REMIND_AFTER, "3");
         // Q13a: bank top-ups' range, and the receiving account empty until finance sets it with four eyes.
         expected.put(QbParams.TOPUP_BANK_MIN, "1000");

@@ -6,6 +6,7 @@ import com.jabiz.quizbuks.page.QbSponsorPages;
 import com.jabiz.quizbuks.page.SponsorPageProcesses;
 import com.jabiz.quizbuks.tree.TreeNodeStates;
 import com.jabiz.quizbuks.tree.TreeProcesses;
+import com.jabiz.quizbuks.tree.TreeRules;
 import com.jabiz.quizbuks.tree.TreeSupport;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -185,24 +186,49 @@ class TreeStatesIT extends TreeItSupport {
     }
 
     @Test
-    void anySponsorsEditorOffersThePlatformsNodesTheRulesAccept() {
+    @SuppressWarnings("unchecked")
+    void aSponsorsDraftKeepsTheReferencesToThePlatformsNodesItHasButAddsNone() {
         Gate gate = gate();
         String sponsor = newSponsor(unique("s-fs3e-ref"));
         String token = sponsorToken(sponsor);
         Map3 own = map(sponsor);
         List<Map<String, Object>> offered = items("qb.sponsor.tree-referenceable-nodes", token, Map.of("limit", 500));
-        // The platform's graph Takers light, in effect, for any Sponsor (no operator needed); never a Sponsor's graph.
+        // The platform's graph Takers light, in effect, for any Sponsor: the editor reads it for the names of the
+        // references a version in effect has (Q118: it no longer offers them); never a Sponsor's graph.
         assertThat(offered).filteredOn(row -> gate.treeId().equals(row.get("treeId"))).singleElement()
             .satisfies(row -> assertThat(row).containsEntry("nodeId", gate.nodeId()));
         assertThat(offered).noneMatch(row -> own.treeId().equals(row.get("treeId")));
-        // What it offers the draft's rules accept: a draft naming the node saves without problems.
-        String other = sponsorToken(newSponsor(unique("s-fs3e-ref-draft")));
-        Map<String, Object> tree = run(TreeProcesses.CREATE, other, body("ownerKind", "SPONSOR", "name", name("Ref")));
-        assertThat(items("qb.sponsor.tree-referenceable-nodes", other, Map.of("limit", 500)))
-            .extracting(row -> row.get("nodeId")).contains(gate.nodeId());
-        Map<String, Object> saved = save(other, tree, List.of(node(null, "after", "After the gate",
+
+        // Q118: a new reference to another graph's node is a problem; the draft cannot be submitted with it.
+        Map<String, Object> tree = run(TreeProcesses.CREATE, token, body("ownerKind", "SPONSOR", "name", name("Ref")));
+        Map<String, Object> saved = save(token, tree, List.of(node(null, "after", "After the gate",
             all(lit(gate.nodeId(), true), passed()))));
-        assertThat((List<?>) saved.get("problems")).isEmpty();
+        assertThat((List<?>) saved.get("problems")).singleElement().satisfies(problem -> assertThat(
+            (Map<String, Object>) problem).containsEntry("code", TreeRules.OTHER_GRAPH).containsEntry("params",
+            Map.of("node", gate.nodeId())));
+        assertThat(codes(refused(TreeProcesses.SUBMIT, token, body("treeId", tree.get("treeId"), "baseRevision",
+            saved.get("revision")), 422))).contains(TreeRules.OTHER_GRAPH);
+
+        // A version in effect that names it (made before Q118) keeps it: the same condition saves and submits.
+        execute("UPDATE qb_tree_node_def SET condition = ? WHERE version_id::text = (SELECT current_version_id::text "
+            + "FROM qb_tree WHERE tree_id::text = ?) AND node_id::text = ?", "{\"op\":\"ALL\",\"items\":[{\"node\":\""
+            + gate.nodeId() + "\",\"beforeAnswer\":true},{\"passed\":true}]}", own.treeId(), own.basics());
+        Map<String, Object> ownTree = body("treeId", own.treeId(), "revision", query("SELECT revision FROM qb_tree "
+            + "WHERE tree_id::text = ?", own.treeId()).getFirst().get("revision"));
+        Map<String, Object> kept = save(token, ownTree, List.of(
+            node(own.basics(), null, "Basics", all(lit(gate.nodeId(), true), passed())),
+            node(own.advanced(), null, "Advanced", all(lit(own.basics(), true), passed())),
+            node(own.expert(), null, "Expert", all(lit(own.basics(), false), lit(own.advanced(), false)))));
+        assertThat((List<?>) kept.get("problems")).isEmpty();
+        // Naming it from another node is new.
+        Map<String, Object> added = save(token, body("treeId", own.treeId(), "revision", kept.get("revision")),
+            List.of(node(own.basics(), null, "Basics", all(lit(gate.nodeId(), true), passed())),
+                node(own.advanced(), null, "Advanced", all(lit(own.basics(), true), lit(gate.nodeId(), true),
+                    passed())),
+                node(own.expert(), null, "Expert", all(lit(own.basics(), false), lit(own.advanced(), false)))));
+        assertThat((List<?>) added.get("problems")).singleElement().satisfies(problem -> assertThat(
+            (Map<String, Object>) problem).containsEntry("nodeId", own.advanced())
+            .containsEntry("code", TreeRules.OTHER_GRAPH));
     }
 
     @Test
