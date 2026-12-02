@@ -1,4 +1,4 @@
-import { Button, cn } from '@jabiz/ui'
+import { cn } from '@jabiz/ui'
 import { CircleAlert, CircleCheck, Circle } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -57,7 +57,10 @@ export function SectionOutline({ sections, open, onOpen }: { sections: readonly 
   )
 }
 
-/** One section: its heading (mark, title, the line of what it holds, the button that opens or closes it), then its body. */
+/**
+ * One section: its heading is the button that opens or closes it (the accordion's pattern: the mark, the title, the
+ * line of what it holds while closed, and "Change" / "Done"), then its body.
+ */
 export function SectionCard({ section, open, onToggle, children }: { section: EditorSection; open: boolean
   onToggle: () => void; children: ReactNode }) {
   const { t } = useTranslation(SPONSOR)
@@ -65,17 +68,23 @@ export function SectionCard({ section, open, onToggle, children }: { section: Ed
   return (
     <section id={id} aria-labelledby={`${id}-title`} data-testid={`editor-section-${section.key}`}
       data-open={open ? 'true' : 'false'} className="bg-card scroll-mt-24 rounded-2xl border">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-4">
-        <Mark mark={section.mark} className="size-5" />
-        <h2 id={`${id}-title`} className="text-base font-semibold">{section.title}</h2>
-        {!open && section.summary && (
-          <span className="text-muted-foreground min-w-0 flex-[1_1_16rem] truncate text-sm">{section.summary}</span>
-        )}
-        <Button type="button" variant="outline" size="sm" className="ms-auto rounded-full" aria-expanded={open}
-          aria-controls={`${id}-body`} data-testid={`tab-${section.key}`} onClick={onToggle}>
-          {open ? t('editorPage.close') : t('editorPage.edit')}
-        </Button>
-      </div>
+      <h2 id={`${id}-title`} className="text-base">
+        <button type="button" aria-expanded={open} aria-controls={`${id}-body`} data-testid={`tab-${section.key}`}
+          onClick={onToggle}
+          className={cn('hover:bg-accent/40 flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl px-5 py-4 text-left',
+            'focus-visible:ring-ring outline-none focus-visible:ring-2 focus-visible:ring-inset')}>
+          <Mark mark={section.mark} className="size-5" />
+          <span className="font-semibold">{section.title}</span>
+          {!open && section.summary && (
+            <span className="text-muted-foreground min-w-0 flex-[1_1_16rem] truncate text-sm font-normal">
+              {section.summary}
+            </span>
+          )}
+          <span aria-hidden className="ms-auto inline-flex h-8 items-center rounded-full border px-3 text-sm font-medium">
+            {open ? t('editorPage.close') : t('editorPage.edit')}
+          </span>
+        </button>
+      </h2>
       {open && <div id={`${id}-body`} className="flex flex-col gap-6 border-t px-5 py-5">{children}</div>}
     </section>
   )

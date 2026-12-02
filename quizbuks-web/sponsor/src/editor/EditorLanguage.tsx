@@ -21,6 +21,8 @@ export interface EditorLanguageValue {
   setCurrent: (language: ContentLanguage) => void
   /** How many texts each other language still lacks; absent while not known. */
   left: Partial<Record<ContentLanguage, number>>
+  /** Opens the part of the page where the texts to do are, when none is on screen (a closed section). */
+  revealPending?: () => void
 }
 
 const EditorLanguageContext = createContext<EditorLanguageValue | null>(null)
@@ -36,17 +38,19 @@ export function useEditingBase(): boolean {
   return !value || value.current === value.base
 }
 
-export function EditorLanguageProvider({ base, others, left, children }: {
+export function EditorLanguageProvider({ base, others, left, revealPending, children }: {
   base: ContentLanguage
   others: readonly ContentLanguage[]
   left: Partial<Record<ContentLanguage, number>>
+  revealPending?: () => void
   children: ReactNode
 }) {
   const [chosen, setCurrent] = useState<ContentLanguage>(base)
   const languages = useMemo(() => [base, ...others.filter((l) => l !== base)], [base, others])
   // A language taken away (or a base changed) falls back to the base.
   const current = languages.includes(chosen) ? chosen : base
-  const value = useMemo(() => ({ base, languages, current, setCurrent, left }), [base, languages, current, left])
+  const value = useMemo(() => ({ base, languages, current, setCurrent, left, revealPending }),
+    [base, languages, current, left, revealPending])
   return <EditorLanguageContext.Provider value={value}>{children}</EditorLanguageContext.Provider>
 }
 
@@ -61,6 +65,20 @@ export function goToFirstPending(root: ParentNode = document): boolean {
 }
 
 /**
+ * Goes to the first text to do; when none is on screen, has the editor open where they are and looks again while
+ * that part reads its texts (a few seconds at most).
+ */
+function findPending(reveal: (() => void) | undefined) {
+  if (goToFirstPending() || !reveal) return
+  reveal()
+  let tries = 0
+  const timer = setInterval(() => {
+    tries += 1
+    if (goToFirstPending() || tries >= 30) clearInterval(timer)
+  }, 100)
+}
+
+/**
  * The switch at the top of an editor: each language, the base marked, another one with how many texts it lacks.
  * Nothing for an editor of one language.
  */
@@ -69,7 +87,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
   const { t: tQb } = useTranslation(QB)
   const value = useEditorLanguage()
   if (!value || value.languages.length < 2) return null
-  const { base, languages, current, setCurrent, left } = value
+  const { base, languages, current, setCurrent, left, revealPending } = value
   return (
     <div role="group" aria-label={t('editorLanguage.label')} data-testid="editor-language"
       className={cn('bg-muted flex flex-wrap items-center gap-1 rounded-full p-1', className)}>
@@ -83,7 +101,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
             className={cn('h-8 rounded-full px-3', pressed ? 'bg-background font-semibold shadow-xs' : 'font-normal',
               count ? 'text-warning' : undefined)}
             onClick={() => {
-              if (pressed && count) goToFirstPending()
+              if (pressed && count) findPending(revealPending)
               else setCurrent(language)
             }}>
             {language === base ? t('editorLanguage.base', { language: name })

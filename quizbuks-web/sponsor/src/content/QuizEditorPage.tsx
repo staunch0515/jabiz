@@ -121,6 +121,7 @@ export function QuizEditorPage({ quizId }: { quizId: string }) {
   const draft = useQuery({ queryKey: draftQuery(quizId), queryFn: () => readDraft(quizId) })
   // One section open at a time (Q119b): the heading first.
   const [open, setOpen] = useState<SectionKey | null>('quiz')
+  const revealQuestions = useCallback(() => setOpen('questions'), [])
   const [stale, setStale] = useState(false)
   // Forms start from the quiz as read; a reload starts them again.
   const [generation, setGeneration] = useState(0)
@@ -216,7 +217,8 @@ export function QuizEditorPage({ quizId }: { quizId: string }) {
 
   return (
     <EditingProvider value={editing}>
-      <LanguagesProvider draft={draft.data}>
+      {/* Q119b: the texts to do are mostly the questions': their section opens when none is on screen. */}
+      <LanguagesProvider draft={draft.data} reveal={revealQuestions}>
       <section className="flex flex-col gap-4" data-testid="quiz-editor" data-revision={quiz.revision}>
         <PageHeader
           breadcrumb={
@@ -333,10 +335,11 @@ export function QuizEditorPage({ quizId }: { quizId: string }) {
 }
 
 /** Q119b: the quiz's languages for the page's switch, what each still lacks counted. */
-function LanguagesProvider({ draft, children }: { draft: Draft; children: ReactNode }) {
+function LanguagesProvider({ draft, reveal, children }: { draft: Draft; reveal: () => void; children: ReactNode }) {
   const left = useLanguagesLeft(draft)
   return (
-    <EditorLanguageProvider base={draft.quiz.language} others={draft.quiz.translationLanguages} left={left}>
+    <EditorLanguageProvider base={draft.quiz.language} others={draft.quiz.translationLanguages} left={left}
+      revealPending={reveal}>
       {children}
     </EditorLanguageProvider>
   )

@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expectAccessible } from '@jabiz/ui/testing'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { SPONSOR } from '../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { EditorLanguageProvider, LanguageSwitch, useEditingBase, useEditorLanguage } from './EditorLanguage'
@@ -43,6 +43,18 @@ describe('the editor\'s language switch (Q119b)', () => {
     expect(screen.getByTestId('editor-language-en')).toHaveAttribute('aria-pressed', 'true')
     await userEvent.click(screen.getByTestId('editor-language-en'))
     expect(document.activeElement).toHaveAccessibleName('stale one')
+  })
+
+  it('asks the editor to open where the texts to do are when none is on screen', async () => {
+    const reveal = vi.fn()
+    render(
+      <EditorLanguageProvider base="zh" others={['en']} left={{ en: 3 }} revealPending={reveal}>
+        <LanguageSwitch />
+      </EditorLanguageProvider>)
+    await userEvent.click(screen.getByTestId('editor-language-en'))
+    expect(reveal).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByTestId('editor-language-en'))
+    expect(reveal).toHaveBeenCalledOnce()
   })
 
   it('shows nothing for one language, and the main language without a provider', () => {
