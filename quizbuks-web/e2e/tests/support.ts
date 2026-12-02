@@ -470,12 +470,12 @@ export async function openArea(page: Page, area: string, tab?: string, view?: st
     await avatar.click()
     await page.getByTestId(`name-menu-${tab ?? 'profile'}`).click()
   } else {
-    const entry = page.getByTestId(`menu-${area}`).getByRole('link')
+    const entry = page.getByTestId(`menu-${area}`)
     if (await entry.isVisible()) {
       await entry.click()
     } else {
       await page.getByTestId('shell-drawer-open').click()
-      await page.getByTestId('shell-drawer').getByTestId(`drawer-${area}`).getByRole('link').click()
+      await page.getByTestId('shell-drawer').getByTestId(`drawer-${area}`).click()
     }
     if (tab) await page.getByTestId(`page-tab-${tab}`).click()
   }

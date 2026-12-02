@@ -588,7 +588,7 @@ describe('a signed-in Sponsor', () => {
     await userEvent.click(screen.getByTestId('shell-drawer-open'))
     const drawer = await screen.findByTestId('shell-drawer')
     expect(within(drawer).getByTestId('drawer-skills')).toBeInTheDocument()
-    await userEvent.click(within(drawer).getByTestId('drawer-quizzes-library').querySelector('a')!)
+    await userEvent.click(within(drawer).getByTestId('drawer-quizzes-library'))
     await waitFor(() => expect(window.location.pathname).toBe('/quizzes/library'))
     await waitFor(() => expect(screen.queryByTestId('shell-drawer')).toBeNull())
     atWidth(1024)
