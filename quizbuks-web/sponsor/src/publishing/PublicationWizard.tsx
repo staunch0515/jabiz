@@ -38,7 +38,8 @@ import { fieldProblem, problemText } from '../qb/problems'
 import { Link, navigate } from '../qb/router'
 import { WALLET_PATH } from '../wallet/api'
 import type { Condition } from '../qb/audience'
-import { AudienceConditions, AudienceCountPanel, AudienceFeePanel } from './AudienceConditions'
+import { AudienceConditions, AudienceCountPanel, AudienceFeePanel, conditionOrder } from './AudienceConditions'
+import { useCustomItems } from '../criteria/api'
 import { FundsPanel } from './FundsPanel'
 import { PUBLISHING_CODE } from './ids'
 import { LanguagesFields } from './LanguagesFields'
@@ -291,6 +292,8 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   })
   const [editedConditions, setEditedConditions] = useState<Condition[] | null>(null)
   const conditions = editedConditions ?? savedConditions.data ?? []
+  // Q119d: the Sponsor's custom items, which the conditions may use.
+  const customItems = useCustomItems()
   const [count, setCount] = useState<AudienceCount | null>(null)
   // Q47c: the rules' states and prices, and the fee of what is saved (read again after each save).
   const feeQuote = useQuery({
@@ -480,8 +483,9 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   })
 
   // Counts what was just saved: the regions and the conditions as stored.
+  // Q119d: in the order shown, so that each row gets the takers left after it ("N left").
   const counter = useMutation({
-    mutationFn: countAudience,
+    mutationFn: (id: string) => countAudience(id, conditionOrder(feeQuote.data?.rules, customItems.data, conditions)),
     onMutate: () => setCount(null),
     onSuccess: setCount,
   })
@@ -955,6 +959,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
           {publicationId && savedConditions.isPending
             ? <p className="text-muted-foreground text-sm">{t('publishing.audience.loading')}</p>
             : <AudienceConditions value={conditions} disabled={locked} rules={feeQuote.data?.rules} lead={regionsRow}
+              items={customItems.data} steps={count?.steps}
               charged={feeQuote.data?.quote.enabled ?? false} onChange={(next) => {
               setEditedConditions(next)
               setDirty(true)

@@ -45,6 +45,8 @@ type Answer = { status: number; body: unknown }
 
 interface Server {
   processes?: Record<string, Answer[]>
+  /** Q119d: the Sponsor's custom items (`qb.sponsor.criteria` rows). */
+  customItems?: Record<string, unknown>[]
   /** Q73d-2: the latest AI job of the publication's texts. */
   aiTexts?: Record<string, unknown>
   publication?: Record<string, unknown> | null
@@ -212,6 +214,8 @@ function server(options: Server = {}) {
         return json(200, { items: options.distribution ? [options.distribution] : [], offset: 0, limit: 1 })
       case '/api/queries/qb.sponsor.publication-distribution-settlements':
         return json(200, { items: options.distributionSettlements ?? [], offset: 0, limit: 120 })
+      case '/api/queries/qb.sponsor.criteria':
+        return json(200, { items: options.customItems ?? [], offset: 0, limit: 100 })
       case '/api/queries/qb.sponsor.staff':
         return json(200, { items: options.staff ?? [], offset: 0, limit: 100 })
       case '/api/queries/qb.sponsor.cash-rewards':
@@ -1886,6 +1890,44 @@ describe('customer matching (Q47)', () => {
     await expectAccessible()
   })
 
+  it('offers the Sponsor\'s custom items as conditions, with a number compared and the takers left (Q119d)', async () => {
+    const cups = { itemId: 'i1', criterionKey: 'c-cups', answerKind: 'NUMBER', question: JSON.stringify({ en: 'Cups a week?' }),
+      unit: JSON.stringify({ en: 'cups' }), options: '[]', minValue: 0, maxValue: 50, breaks: null, status: 'ACTIVE',
+      sortOrder: 10, revision: 1, figures: null, countedAt: null, usedBy: null }
+    const teas = { ...cups, itemId: 'i2', criterionKey: 'c-teas', answerKind: 'MULTI',
+      question: JSON.stringify({ en: 'Which teas?' }), unit: null, minValue: null, maxValue: null, sortOrder: 20,
+      options: JSON.stringify([{ code: 'o1', name: { en: 'Green' } }, { code: 'o2', name: { en: 'Black' } }]) }
+    const { processCalls } = server({
+      customItems: [cups, teas],
+      processes: {
+        QB_PUBLICATION_SAVE: [saved(4)],
+        QB_PUBLICATION_AUDIENCE_SAVE: [audienceSaved(5)],
+        QB_AUDIENCE_COUNT: [{ status: 200, body: { output: { count: 120, fewerThan: null, steps: [
+          { key: 'c-cups', count: 300, fewerThan: null }, { key: 'c-teas', count: null, fewerThan: 20 }] } } }],
+      },
+    })
+    window.history.replaceState(null, '', '/publications/p1?section=audience')
+    render(<App />)
+    const custom = await screen.findByTestId('audience-add-custom')
+    expect(within(custom).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cups a week?', 'Which teas?'])
+    expect(within(custom).getByTestId('audience-new-item')).toHaveAttribute('href', '/scholars/custom-items')
+    await userEvent.click(screen.getByTestId('audience-c-cups-on'))
+    // A number: at least, its upper bound the item's own.
+    await userEvent.clear(screen.getByTestId('audience-c-cups-min'))
+    await userEvent.type(screen.getByTestId('audience-c-cups-min'), '3')
+    expect(screen.queryByTestId('audience-c-cups-max')).toBeNull()
+    await userEvent.click(screen.getByTestId('audience-c-teas-on'))
+    await userEvent.click(screen.getByTestId('audience-c-teas-o2'))
+    expect(screen.getByTestId('audience-prompt-note')).toBeInTheDocument()
+    await expectAccessible()
+    await userEvent.click(screen.getByTestId('audience-count-button'))
+    expect(await screen.findByTestId('audience-c-cups-left')).toHaveTextContent('300 left')
+    expect(screen.getByTestId('audience-c-teas-left')).toHaveTextContent('Fewer than 20 left')
+    expect(processCalls('QB_PUBLICATION_AUDIENCE_SAVE')[0]).toMatchObject({ criteria: [
+      { key: 'c-cups', min: 3, max: 50 }, { key: 'c-teas', options: ['o2'] }] })
+    expect(processCalls('QB_AUDIENCE_COUNT')).toEqual([{ publicationId: 'p1', order: ['c-cups', 'c-teas'] }])
+  })
+
   it('shows the stored conditions, saves them with the draft, and counts the Takers rounded', async () => {
     const { processCalls } = server({
       conditions: [{ publicationId: 'p1', criterionKey: 'age', minValue: 20, maxValue: 39 }],
@@ -1914,7 +1956,8 @@ describe('customer matching (Q47)', () => {
     expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1)
     expect(processCalls('QB_PUBLICATION_AUDIENCE_SAVE')).toEqual([{ publicationId: 'p1', baseRevision: 4, criteria: [
       { key: 'gender', options: ['FEMALE', 'NO_ANSWER'] }, { key: 'age', min: 20, max: 39 }] }])
-    expect(processCalls('QB_AUDIENCE_COUNT')).toEqual([{ publicationId: 'p1' }])
+    // Q119d: in the order shown, for the takers left after each condition.
+    expect(processCalls('QB_AUDIENCE_COUNT')).toEqual([{ publicationId: 'p1', order: ['gender', 'age'] }])
 
     // A change clears the count; the next save carries the revision the conditions' save answered.
     await userEvent.click(screen.getByTestId('audience-age-off'))

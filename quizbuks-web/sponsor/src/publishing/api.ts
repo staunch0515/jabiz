@@ -1633,6 +1633,14 @@ export interface AudienceCount {
   /** The count rounded down to tens; null when fewer than `fewerThan`. */
   count: number | null
   fewerThan: number | null
+  /** Q119d: with the order given, the takers meeting each condition and those before it, rounded the same way. */
+  steps?: AudienceStep[]
+}
+
+export interface AudienceStep {
+  key: string
+  count: number | null
+  fewerThan: number | null
 }
 
 /** The query of a publication's conditions: apart from the publications' (a draft's save sets it from what it sent). */
@@ -1660,13 +1668,17 @@ export function conditionsOf(rows: readonly Row[]): Condition[] {
     }
     byKey.set(key, condition)
   }
-  return CRITERIA.flatMap((criterion) => {
+  const builtIn = CRITERIA.flatMap((criterion) => {
     const condition = byKey.get(criterion.key)
     if (!condition) return []
     return [condition.options
       ? { ...condition, options: criterion.options.filter((option) => condition.options!.includes(option)) }
       : condition]
   })
+  // Q119d: the Sponsor's custom items' conditions (c-…), after the built-in ones; their options as stored.
+  const custom = [...byKey.values()].filter((condition) => condition.key.startsWith('c-'))
+    .map((condition) => (condition.options ? { ...condition, options: [...condition.options].sort() } : condition))
+  return [...builtIn, ...custom]
 }
 
 /** Replaces a draft's conditions with these (none: everybody in its regions). */
@@ -1674,8 +1686,8 @@ export const saveConditions = (publicationId: string, baseRevision: number | nul
   runProcess<PublicationOutput>(AUDIENCE.conditionsSave, { publicationId, baseRevision, criteria })
 
 /** How many takers the saved regions and conditions reach now, rounded. */
-export const countAudience = (publicationId: string) =>
-  runProcess<AudienceCount>(AUDIENCE.count, { publicationId })
+export const countAudience = (publicationId: string, order: readonly string[] = []) =>
+  runProcess<AudienceCount>(AUDIENCE.count, { publicationId, order: [...order] })
 
 // ---- Q47c: rule fees ----------------------------------------------------------------------------------------------
 

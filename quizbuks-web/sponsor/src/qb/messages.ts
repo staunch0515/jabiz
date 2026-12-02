@@ -139,6 +139,7 @@ const en = {
     birthYear: 'Year of birth',
     occupation: 'Occupation',
     interest: 'Interests',
+    custom: 'Custom items',
     genderOptions: { FEMALE: 'Female', MALE: 'Male', OTHER: 'Other', NO_ANSWER: 'Prefer not to say' },
     occupationOptions: {
       STUDENT: 'Student', EMPLOYEE: 'Company employee', CIVIL_SERVANT: 'Public servant',
@@ -279,6 +280,7 @@ const zh: typeof en = {
     birthYear: '出生年份',
     occupation: '职业',
     interest: '兴趣',
+    custom: '自定义项目',
     genderOptions: { FEMALE: '女', MALE: '男', OTHER: '其他', NO_ANSWER: '不回答' },
     occupationOptions: {
       STUDENT: '学生', EMPLOYEE: '公司职员', CIVIL_SERVANT: '公务员', SELF_EMPLOYED: '自营业者',
@@ -419,6 +421,7 @@ const ja: typeof en = {
     birthYear: '生まれ年',
     occupation: '職業',
     interest: '興味・関心',
+    custom: 'カスタム項目',
     genderOptions: { FEMALE: '女性', MALE: '男性', OTHER: 'その他', NO_ANSWER: '回答しない' },
     occupationOptions: {
       STUDENT: '学生', EMPLOYEE: '会社員', CIVIL_SERVANT: '公務員', SELF_EMPLOYED: '自営業',
