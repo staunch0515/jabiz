@@ -152,6 +152,21 @@ describe('the Sponsor\'s knowledge map (F-S3c)', () => {
     await vi.waitFor(() => expect(sent).toEqual([{ name: 'QB_TREE_CREATE',
       input: { ownerKind: 'SPONSOR', name: { en: 'My knowledge map' } } }]))
   })
+
+  it('creates another map for a Sponsor with maps, and says when they have as many as they may (Q118)', async () => {
+    let creates = 0
+    const { sent } = server([MAP], { QB_TREE_CREATE: () => ++creates === 1 ? output({ status: 'DRAFT' })
+      : json(422, { title: 'Unprocessable', status: 422, code: 'QB_TREE_LIMIT',
+        violations: [{ field: null, code: 'QB_TREE_LIMIT', message: 'You have as many maps as you may.' }] }) })
+    window.history.replaceState(null, '', '/tree')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('tree-create-another'))
+    await vi.waitFor(() => expect(sent).toEqual([{ name: 'QB_TREE_CREATE',
+      input: { ownerKind: 'SPONSOR', name: { en: 'My knowledge map' } } }]))
+    await userEvent.click(screen.getByTestId('tree-create-another'))
+    expect(await screen.findByTestId('tree-create-problem')).toBeInTheDocument()
+    await expectAccessible()
+  })
 })
 
 describe('the Sponsor\'s map editor (F-S3d)', () => {
@@ -223,7 +238,7 @@ describe('the Sponsor\'s map editor (F-S3d)', () => {
     expect(within(group).queryByTestId('condition-add-group')).toBeNull()
   })
 
-  it('names a node of a platform map by its map, and keeps it when saving (F-S3e)', async () => {
+  it('names a node of a platform map by its map, and keeps it when saving (F-S3e; Q118: never offered again)', async () => {
     const withGate = [NODES[0], { ...NODES[1], condition: JSON.stringify({ op: 'ALL', items: [
       { node: GATE, beforeAnswer: true }, { node: BASICS }, { passed: true }] }) }]
     const { sent, asked } = server([MAP], { QB_TREE_DRAFT_SAVE: () => output({}) }, withGate)

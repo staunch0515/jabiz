@@ -63,6 +63,11 @@ public final class TreeApprovals {
             if (certificate != null) {
                 node.put("certificateNames", new java.util.TreeMap<>(certificate).toString());
             }
+            // Q118a2: the achievement it grants, likewise (written only when set: a version without one hashes as
+            // before).
+            if (def.get("achievementId") != null) {
+                node.put("achievementId", String.valueOf((Object) def.get("achievementId")));
+            }
             nodes.add(node);
         });
         content.put("nodes", nodes);

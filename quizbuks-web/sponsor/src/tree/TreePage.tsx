@@ -21,7 +21,7 @@ import { AreaPageHeader } from '../shell/AreaPageHeader'
  * The Sponsor's knowledge map (F-S3c, docs/quizbuks/plans/impl/F-S3.md §4; Q85's tree page before, at the same
  * address): each own map's version in effect drawn by the shared component with how many Takers lit each node (under
  * the minimum group, none: `qb.sponsor.tree`), the open version's state with the reviewer's reason, the versions,
- * and (F-S3d) the editor; a Sponsor without a map creates one.
+ * and (F-S3d) the editor; a Sponsor without a map creates one, and (Q118) one with maps creates another.
  */
 export function TreePage() {
   const { t } = useTranslation(SPONSOR)
@@ -49,7 +49,20 @@ export function TreePage() {
                 {t('tree.toPublications')}</Link>
             </div>} />
         )
-        : maps.data.map((map) => <OwnMap key={map.treeId} map={map} />)}
+        : (
+          <>
+            {maps.data.map((map) => <OwnMap key={map.treeId} map={map} />)}
+            {/* Q118: up to qb.tree.sponsor.max-trees maps; past it the server says so (QB_TREE_LIMIT). */}
+            <div className="flex flex-col gap-2">
+              <Button type="button" variant="outline" className="self-start" disabled={create.isPending}
+                data-testid="tree-create-another" onClick={() => create.mutate()}>
+                {t('tree.createAnother')}
+              </Button>
+              {create.isError && <p className="text-destructive text-sm" role="alert"
+                data-testid="tree-create-problem">{problemText(create.error)}</p>}
+            </div>
+          </>
+        )}
     </div>
   )
 }
