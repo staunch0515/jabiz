@@ -598,7 +598,7 @@ SCHEDULED / LIVE / PAUSED / FUNDS_SHORT ──到结束时间（Q4）、名额�
 - 正确答案只在提交后返回：答题人的数据视图与模板都不含 `correct`；结果页由提交流程的输出给出。
 - 选项按会话打乱（`optionOrder`），题目顺序不打乱。打乱的种子是服务端密钥下的 HMAC-SHA256（用户 | 发布 | 题号；密钥 = HMAC(`JABIZ_INTEGRITY_KEY`, `qb.option-shuffle`)，Q10b 评审 M-a），答题人无法自行算出。答题人看到、保存、提交与结果中的选项编号都是本次显示的位置 1..k（Q10b，评审 M1），只在评分时经 `optionOrder` 换回版本的编号；`optionOrder` 是敏感字段，任何读接口（含答题人本人的数据视图）都不返回。
 - 一人一次：`QbAttempt (userId, publicationId)` 唯一。
-- **看完视频才能开始**（Q75，`plans/Q75-video-playback.md`）：卡片冻结 `watchRequired` 与 `videoDurationSec`（商户填的时长）；要求看完的发布，新的开始须带 App 从播放器接口读到的报告（播完，或已看 ≥ 时长的 90%），否则 422 `QB_ATTEMPT_WATCH_REQUIRED`；读不到播放器的报告 `UNKNOWN` 放行并记在会话上。规则只在 `play.WatchRules`（App 的 `video/playback.ts` 同一规则）。**服务器不能验证报告的真伪**：它保证的是诚实的客户端不看完不能开始，并把报告记下来供分析与防刷使用；伪造报告的脚本由最短作答时间等后续手段对付。继续进行中的会话不查；答题路径不多一条语句。
+- **看完视频才能开始**（Q75，`plans/Q75-video-playback.md`；**2026-12 取消检查**（Q121b）：开始不再要求看完，服务器不再拒绝，播放报告照旧记在会话上、只作记录，下文是原来的规则）：卡片冻结 `watchRequired` 与 `videoDurationSec`（商户填的时长）；要求看完的发布，新的开始须带 App 从播放器接口读到的报告（播完，或已看 ≥ 时长的 90%），否则 422 `QB_ATTEMPT_WATCH_REQUIRED`；读不到播放器的报告 `UNKNOWN` 放行并记在会话上。规则只在 `play.WatchRules`（App 的 `video/playback.ts` 同一规则）。**服务器不能验证报告的真伪**：它保证的是诚实的客户端不看完不能开始，并把报告记下来供分析与防刷使用；伪造报告的脚本由最短作答时间等后续手段对付。继续进行中的会话不查；答题路径不多一条语句。
 - **开始前的规则**，都在锁外、模板写同一段 SQL：客户匹配（Q47，`AudienceMatch`，422 `QB_AUDIENCE_NOT_MATCHED`）；~~持有该轮的认证（Q70a）~~由 F-S2c1 去掉（D2），
   ~~前置条件（Q76、Q86）~~由 F-S2c2 去掉（D4），节点的"答前须点亮"（F-S2b1，`play.TreeGate`）代替。首页只列出都满足的；发布页照样显示并说明缺什么。
 - **管理员下架之后**（Q10b，评审 M-d）："被下架"= 管理员结束的，或管理员暂停（含封禁的暂停）而没有被管理员恢复的，此后因时间或名额结束的也算（`pausedBy = ADMIN` 保留，只有管理员恢复清除它；核查修正）。被下架的发布不能复制（422 `QB_PUBLICATION_TAKEN_DOWN`）；同一 Quiz 以后的任何发布都要人工审核：

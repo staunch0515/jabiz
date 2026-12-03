@@ -40,6 +40,12 @@ class ReferralIT extends TreeItSupport {
         return userId;
     }
 
+    /** Q121b: what the share card reads about the caller and the publication (qb.app.referrer-gate). */
+    private Map<String, Object> gate(String taker, String publicationId) {
+        return items("qb.app.referrer-gate", taker(taker), Map.of("params", Map.of("publicationId", publicationId)))
+            .getFirst();
+    }
+
     private static Map<String, Object> referral(String method, int amount, int quota, String requires,
         List<String> rules, String description) {
         Map<String, Object> referral = new LinkedHashMap<>();
@@ -114,7 +120,12 @@ class ReferralIT extends TreeItSupport {
         // The publication asks its referrers to have answered it first.
         assertThat(codes(refused(ReferralProcesses.LINK, taker(wang), body("publicationId", pub), 422)))
             .containsExactly(ReferralCodes.REQUIREMENT);
+        // Q121b: the share card knows why: the gate is open, the publication not answered yet.
+        assertThat(gate(wang, pub)).containsEntry("gateOpen", true).containsEntry("answered", false)
+            .containsEntry("passed", false);
         play(wang, pub, true, true);
+        assertThat(gate(wang, pub)).containsEntry("gateOpen", true).containsEntry("answered", true)
+            .containsEntry("passed", true);
         String key = link(wang, pub);
         assertThat(key).hasSize(32);
         // Asking again gives the same link.
@@ -124,6 +135,12 @@ class ReferralIT extends TreeItSupport {
         play(plain, pub, true, true);
         assertThat(codes(refused(ReferralProcesses.LINK, taker(plain), body("publicationId", pub), 422)))
             .containsExactly(ReferralCodes.NOT_REFERRER);
+        // Q121b: their share card names the node to light (its map's and its own names).
+        assertThat(gate(plain, pub)).containsEntry("gateOpen", false).containsEntry("passed", true)
+            .satisfies(row -> {
+                assertThat(row.get("treeName")).isNotNull();
+                assertThat(String.valueOf(row.get("nodeName"))).contains("Fair dealing");
+            });
         // Nor does the sponsor for their own.
         assertThat(codes(refused(ReferralProcesses.LINK, taker(sponsor), body("publicationId", pub), 422)))
             .containsExactly(ReferralCodes.OWN);

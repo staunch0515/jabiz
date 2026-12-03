@@ -595,9 +595,10 @@ describe('the ways a reward is paid (Q22)', () => {
     window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     await screen.findByTestId('detail')
-    // The server's answer is the platform's: no note.
-    expect(screen.getByTestId('detail-method')).toHaveAttribute('data-method', 'PLATFORM')
-    expect(screen.queryByTestId('detail-method-note')).toBeNull()
+    // Q121b (board ②): no row of facts; the outcome says the Kudos and the bands how they are paid.
+    expect(screen.queryByTestId('detail-method')).toBeNull()
+    expect(screen.getByTestId('detail-outcome-prize-first')).toHaveTextContent('100 Kudos')
+    expect(screen.getByTestId('detail-how')).toBeInTheDocument()
   })
 
   it('shows a cash reward with its code, confirms it, and reports a problem with a note', async () => {
@@ -891,14 +892,13 @@ describe('a digital prize (Q33)', () => {
   it('says how a quiz with a digital prize pays on its page, with what the prize is', async () => {
     server({ publicationPage: () => json(200, { items: [publication({ rewardMethod: 'DIGITAL_PRIZE',
       digitalDelivery: 'SHARED', digitalDescription: '10% off at our online shop' })], offset: 0, limit: 1 }) })
-    window.history.replaceState(null, '', `/p/${PUB}?tab=reward`)
+    window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     await screen.findByTestId('detail')
-    expect(screen.getByTestId('detail-method')).toHaveAttribute('data-method', 'DIGITAL_PRIZE')
-    const note = screen.getByTestId('detail-method-note')
-    expect(note).toHaveAttribute('data-method', 'DIGITAL_PRIZE')
-    expect(within(note).getByTestId('detail-prize')).toHaveTextContent('10% off at our online shop')
-    expect(screen.getByTestId('detail-facts')).toHaveTextContent('Value of the prize')
+    // Q121b (board ②): the prize named by its description, what it is worth, and how it comes.
+    expect(screen.getByTestId('detail-outcome-prize-first')).toHaveTextContent('10% off at our online s… · worth 100 Kudos')
+    expect(screen.getByTestId('detail-outcome-prize-second')).toHaveTextContent('opened in the app')
+    expect(screen.getByTestId('detail-how')).toHaveTextContent('Open the code, voucher or link right here in the app.')
   })
 
   it('says where a digital prize stands in the history', async () => {
@@ -1107,7 +1107,6 @@ describe('the video to watch (Q19, Q63)', () => {
     await waitFor(() => expect(within(hero).getByTestId('video-slot')).toHaveAttribute('data-mode', 'page'))
     // The card's player carries on (not a new one); the version's own video plays further down, in its own player.
     expect(screen.getByTestId('video-stage').querySelector('iframe')).toBe(frame)
-    await userEvent.click(screen.getByTestId('page-tab-materials'))
     const materials = screen.getByTestId('materials')
     expect(within(materials).getByText('Background')).toBeInTheDocument()
     expect(materials.querySelector('iframe')).toHaveAttribute('src', 'https://player.vimeo.com/video/76979871')
@@ -1263,7 +1262,7 @@ describe('a card\'s progress and its Sponsor (Q64, Q66)', () => {
     await expectAccessible()
   })
 
-  it('goes back from the start page with the header\'s arrow; the Sponsor\'s page is the line at the top only', async () => {
+  it('shows no header on the start page (Q121b: back is the gesture); the Sponsor\'s page is the line at the top only', async () => {
     server({ publicationPage: () => json(200, { items: [publication({ sponsorHandle: 'capitals' })], offset: 0,
       limit: 1 }) })
     render(<App />)
@@ -1275,21 +1274,17 @@ describe('a card\'s progress and its Sponsor (Q64, Q66)', () => {
     expect(screen.getByTestId('detail-author')).toHaveAttribute('href', '/s/capitals')
     // 2026-11-29: no "Page" button in it: the row itself is the way.
     expect(within(screen.getByTestId('detail-author')).queryByTestId('detail-sponsor-page')).toBeNull()
-    await userEvent.click(screen.getByTestId('page-tab-materials'))
     expect(screen.queryByTestId('sponsor-visit')).toBeNull()
-    await userEvent.click(screen.getByTestId('header-back'))
-    await waitFor(() => expect(window.location.pathname).toBe('/'))
     expect(screen.queryByTestId('header-back')).toBeNull()
   })
 
-  it('goes home from a start page opened first, and shows no Sponsor page while there is none', async () => {
+  it('shows no Sponsor page on a start page opened first while there is none, and no back bar (Q121b)', async () => {
     server()
     window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     expect(await screen.findByTestId('detail-name')).toBeInTheDocument()
     expect(screen.queryByTestId('sponsor-visit')).toBeNull()
-    await userEvent.click(screen.getByTestId('header-back'))
-    await waitFor(() => expect(window.location.pathname).toBe('/'))
+    expect(screen.queryByTestId('header-back')).toBeNull()
   })
 })
 
@@ -1428,9 +1423,8 @@ describe('a publication\'s page', () => {
     window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     expect(await screen.findByTestId('detail-name')).toHaveTextContent('Capitals week')
-    // Q113b-2: the materials are the first tab (no tab in the address), the tiers under the rules.
-    expect(await screen.findByTestId('detail-tab-materials')).toBeInTheDocument()
-    expect(window.location.search).toBe('')
+    // Q121b (board ②): one page, no tabs.
+    expect(screen.queryByRole('tablist')).toBeNull()
     const materials = screen.getByTestId('materials')
     // Q34: a row per material with its title and its description on one line; the article opens on a sheet.
     // Q63: the video the app plays leads the page, playing muted as it opens; it is not among the materials again.
@@ -1441,8 +1435,10 @@ describe('a publication\'s page', () => {
     expect(within(hero).getByTestId('video-slot')).toHaveAttribute('data-mode', 'page')
     expect(screen.getByTestId('detail-name')).toHaveTextContent('Capitals week')
     expect(screen.getByTestId('detail-name').tagName).toBe('H1')
+    // One material shown, "1 more material" for the rest (board ②).
     const rows = within(materials).getAllByTestId('material')
-    expect(rows.map((row) => row.getAttribute('data-kind'))).toEqual(['ARTICLE', 'VIDEO_LINK'])
+    expect(rows.map((row) => row.getAttribute('data-kind'))).toEqual(['ARTICLE'])
+    expect(within(materials).getByTestId('materials-more')).toHaveTextContent('1 more material')
     expect(within(rows[0]).getByTestId('material-title')).toHaveTextContent('Read first')
     expect(within(rows[0]).getByTestId('material-description')).toHaveTextContent('Two lines on France')
     expect(within(materials).queryByText('the capital')).toBeNull()
@@ -1454,47 +1450,61 @@ describe('a publication\'s page', () => {
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByTestId('material-sheet')).toBeNull())
     // A video the app cannot play (F-S15: not https) is a row that goes to its site in a new tab.
-    const link = within(materials).getByTestId('material-link')
+    await userEvent.click(within(materials).getByTestId('materials-more'))
+    expect(within(screen.getByTestId('materials')).getAllByTestId('material').map((row) => row.dataset.kind))
+      .toEqual(['ARTICLE', 'VIDEO_LINK'])
+    const link = within(screen.getByTestId('materials')).getByTestId('material-link')
     expect(link).toHaveAttribute('href', 'http://video.example.com/tour')
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-    expect(within(materials).queryByTitle('On YouTube')).toBeNull()
-    await userEvent.click(screen.getByTestId('page-tab-rules'))
+    expect(within(screen.getByTestId('materials')).queryByTitle('On YouTube')).toBeNull()
     expect(await screen.findByTestId('detail-tiers')).toHaveTextContent('100 Kudos')
     await waitFor(() => expect(posted('QB_VIEW')).toEqual([{ publicationId: PUB }]))
   })
 
-  it('links the official rules of a quiz with a reward, and reports the quiz with a reason and a note (Q49a)',
+  it('links the official rules of a quiz with a reward, and reports its Sponsor from the menu (Q49a, Q121b board ㉓)',
     async () => {
       let refuse = true
       const { posted } = server({ report: () => refuse
         ? json(422, { status: 422, code: 'QB_REPORT_ALREADY_REPORTED',
-          detail: 'You reported this quiz already; we are looking into it.' })
+          detail: 'You reported this Sponsor already; we are looking into it.' })
         : json(200, { output: { reportId: 'r1' } }) })
-      window.history.replaceState(null, '', `/p/${PUB}?tab=rules`)
+      window.history.replaceState(null, '', `/p/${PUB}`)
       render(<App />)
-      const footer = await screen.findByTestId('detail-footer')
-      expect(await within(footer).findByTestId('detail-contest-rules')).toHaveAttribute('href', '/legal/contest-rules')
-      expect(within(footer).getByTestId('detail-contest-rules')).toHaveTextContent('Official rules of reward campaigns')
+      const rules = await screen.findByTestId('detail-rules-section')
+      expect(await within(rules).findByTestId('detail-contest-rules')).toHaveAttribute('href', '/legal/contest-rules')
+      expect(within(rules).getByTestId('detail-contest-rules')).toHaveTextContent('Official rules of reward campaigns')
 
-      await userEvent.click(within(footer).getByTestId('report-open'))
-      const dialog = await screen.findByTestId('report-dialog')
-      expect(within(dialog).getByTestId('report-send')).toBeDisabled()
-      await userEvent.click(within(dialog).getByTestId('report-reason-INAPPROPRIATE'))
-      await userEvent.type(within(dialog).getByTestId('report-note'), '  Rude words  ')
+      // The "···" at the end of the author row: the three rows of board ㉓ and a cancel.
+      await userEvent.click(within(screen.getByTestId('detail-author-row')).getByTestId('detail-more'))
+      const menu = await screen.findByTestId('detail-menu')
+      expect(within(menu).getAllByRole('button').map((b) => b.textContent)).toEqual(
+        ['Not interested in this quiz', 'Block Capitals Inc', 'Report', 'Cancel'])
+      expect(within(menu).getByTestId('detail-menu-report')).toHaveClass('text-destructive')
+      await userEvent.click(within(menu).getByTestId('detail-menu-report'))
+      const sheet = await screen.findByTestId('report-sheet')
+      expect(within(sheet).getByRole('heading')).toHaveTextContent('Report Capitals Inc')
+      expect(sheet).toHaveTextContent('The Sponsor is not told who reported it.')
+      expect(within(sheet).getAllByRole('radio').map((r) => r.textContent)).toEqual([
+        'False or misleading information', 'The prize was not given', 'Inappropriate questions or content',
+        'Impersonating someone', 'Something else'])
+      expect(within(sheet).getByTestId('report-send')).toBeDisabled()
+      await userEvent.click(within(sheet).getByTestId('report-reason-INAPPROPRIATE'))
+      expect(within(sheet).getByTestId('report-reason-INAPPROPRIATE')).toHaveAttribute('aria-checked', 'true')
       await expectAccessible()
-      await userEvent.click(within(dialog).getByTestId('report-send'))
-      expect(await within(dialog).findByTestId('report-error')).toHaveTextContent('reported this quiz already')
+      await userEvent.click(within(sheet).getByTestId('report-send'))
+      expect(await within(sheet).findByTestId('report-error')).toHaveTextContent('reported this Sponsor already')
       refuse = false
-      await userEvent.click(within(dialog).getByTestId('report-send'))
-      await waitFor(() => expect(screen.queryByTestId('report-dialog')).toBeNull())
+      await userEvent.click(within(sheet).getByTestId('report-send'))
+      await waitFor(() => expect(screen.queryByTestId('report-sheet')).toBeNull())
       expect(posted('QB_REPORT_SUBMIT')).toEqual([
-        { publicationId: PUB, reason: 'INAPPROPRIATE', note: 'Rude words' },
-        { publicationId: PUB, reason: 'INAPPROPRIATE', note: 'Rude words' }])
+        { publicationId: PUB, reason: 'INAPPROPRIATE', subject: 'SPONSOR' },
+        { publicationId: PUB, reason: 'INAPPROPRIATE', subject: 'SPONSOR' }])
     })
 
-  it('opens a long introduction in place, and a link with a description on the sheet (Q34)', async () => {
-    // jsdom lays nothing out: the introduction's content says it is taller than three lines.
+  it('shows the whole introduction, and a link with a description on the sheet (Q34, Q121b)', async () => {
+    // jsdom lays nothing out: the introduction's content says it is taller than three lines; it is shown whole all
+    // the same (board ②: no "show more").
     const height = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(400)
     try {
       server({ publicationPage: () => json(200, { items: [publication({ materials: JSON.stringify([
@@ -1502,17 +1512,9 @@ describe('a publication\'s page', () => {
           url: 'https://example.com/origins', pdf: null, audio: null, images: [] }]) })], offset: 0, limit: 1 }) })
       window.history.replaceState(null, '', `/p/${PUB}`)
       render(<App />)
-      const toggle = await screen.findByTestId('detail-intro-text-toggle')
-      expect(toggle).toHaveAttribute('aria-expanded', 'false')
-      expect(toggle).toHaveAttribute('aria-controls')
-      await userEvent.click(toggle)
-      expect(toggle).toHaveAttribute('aria-expanded', 'true')
-      expect(toggle).toHaveTextContent('Show less')
-      await userEvent.click(toggle)
-      // Still more to show after closing it again.
-      expect(toggle).toHaveTextContent('Show more')
+      expect(await screen.findByTestId('detail-intro')).toHaveTextContent('Two easy questions.')
+      expect(screen.queryByTestId('detail-intro-text-toggle')).toBeNull()
       // The link has a description: its row opens the sheet with the description in full and the link.
-      await userEvent.click(screen.getByTestId('page-tab-materials'))
       await userEvent.click(screen.getByTestId('material-open'))
       const sheet = await screen.findByTestId('material-sheet')
       expect(within(sheet).getByText(/And who grows them/)).toBeInTheDocument()
@@ -1527,13 +1529,11 @@ describe('a publication\'s page', () => {
       offset: 0, limit: 1 }) })
     window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
-    // The row of facts says how many a Taker answers; the rules say how they are drawn.
-    expect(await screen.findByTestId('detail-facts')).toHaveTextContent('1 questions')
-    // No materials: the rules stand alone (Q114 C12).
-    expect(screen.getByTestId('detail-rules')).toHaveTextContent('1 of 2 questions, drawn at random')
+    // Q121b: the rules say how many a Taker answers and that they are drawn.
+    expect(await screen.findByTestId('detail-rule-questions')).toHaveTextContent('1 of 2 questions, drawn at random')
   })
 
-  it('lays the page out as x.com\'s post detail: the author, the text, the picture, the line, the facts (Q113b-2)', async () => {
+  it('lays the page out as board ② does: the author, the text, the line, the reward, the rules (Q121b)', async () => {
     // Without the embedded video: axe cannot look into a frame in jsdom.
     server({ publicationPage: () => json(200, { items: [publication({ quizTitle: 'World capitals',
       sponsorIntro: 'A shop by the river.', materials: JSON.stringify(JSON.parse(MATERIALS).slice(0, 2)) })],
@@ -1550,20 +1550,14 @@ describe('a publication\'s page', () => {
     expect(screen.getByTestId('detail-intro')).toHaveAccessibleName('About this quiz')
     // 2026-11-30 (the requester): no video and no cover, no picture (no illustration in its place).
     expect(screen.queryByTestId('detail-hero')).toBeNull()
-    // The line under the picture: how many answered and when it ends (the counts by the hour are gone, P8).
-    expect(screen.getByTestId('detail-published')).toHaveTextContent('2 answered')
+    // The time line: how many answered and when it ends (the counts by the hour are gone, P8).
+    expect(screen.getByTestId('detail-time')).toHaveTextContent('2 answered')
     expect(screen.queryByTestId('detail-stats')).toBeNull()
-    // The four facts between two dividers, each saying what it is (the term for assistive technology).
-    const facts = screen.getByTestId('detail-facts')
-    expect(facts.querySelectorAll('dt')).toHaveLength(4)
-    expect(facts).toHaveTextContent('Up to 100 Kudos')
-    expect(facts).toHaveTextContent('2 questions')
-    expect(facts).toHaveTextContent('3 to pass')
-    // The reward is under the rules.
-    expect(screen.queryByTestId('detail-reward')).toBeNull()
-    await userEvent.click(screen.getByTestId('page-tab-rules'))
-    expect(screen.getByTestId('detail-reward-line')).toHaveTextContent('Your reward: Kudos')
-    expect(screen.getByTestId('detail-reward')).toHaveTextContent('Kudos paid by QuizBuks')
+    // Q121b (board ②): no row of facts; the reward card, the bands and how to collect, then the rules.
+    expect(screen.queryByTestId('detail-facts')).toBeNull()
+    expect(screen.getByTestId('detail-outcome-prize-first')).toHaveTextContent('100 Kudos')
+    expect(screen.getByTestId('detail-how')).toHaveTextContent('Your Kudos arrive as soon as you pass.')
+    expect(screen.getByTestId('detail-rule-pass')).toHaveTextContent('3 points (out of 5)')
     // The sponsor's introduction is on their own page, not on the start page.
     expect(screen.queryByTestId('detail-sponsor-intro')).toBeNull()
     expect(screen.queryByText('A shop by the river.')).toBeNull()
@@ -1583,7 +1577,7 @@ describe('a publication\'s page', () => {
     await waitFor(() => expect(posted('QB_VIEW')).toHaveLength(1))
     expect(screen.queryByTestId('detail-not-found')).toBeNull()
     claim(json(200, { output: { publicationId: PUB, firstView: true } }))
-    expect(await screen.findByTestId('detail-invited')).toHaveTextContent('By invitation')
+    expect(await screen.findByTestId('detail-invited')).toHaveTextContent('by invitation only')
     expect(screen.getByTestId('detail-start')).toBeInTheDocument()
     expect(posted('QB_VIEW')).toEqual([{ publicationId: PUB }])
     expect(reads).toBe(2)
@@ -1682,7 +1676,8 @@ describe('referrals (Q70)', () => {
     window.history.replaceState(null, '', `/p/${PUB}?tab=reward`)
     render(<App />)
     expect(await screen.findByTestId('referral-offer')).toHaveTextContent('you get 300 Kudos')
-    await userEvent.click(screen.getByTestId('referral-make'))
+    // The gate unread (no answer here): the button, and the link's process says why not if it must.
+    await userEvent.click(await screen.findByTestId('referral-make'))
     expect(await screen.findByTestId('referral-url')).toHaveValue(`http://localhost:3000/p/${PUB}?ref=${KEY}`)
     expect(screen.getByTestId('referral-link')).toHaveTextContent('Referral places left: 19')
     expect(posted('QB_REFERRAL_LINK')).toEqual([{ publicationId: PUB }])
@@ -1758,6 +1753,88 @@ describe('referrals (Q70)', () => {
     await userEvent.click(screen.getByTestId('cash-confirm'))
     await waitFor(() => expect(screen.getByTestId('referral-page')).toBeInTheDocument())
   })
+
+  // Q121b (board ②): the share card's grey line while the caller cannot share yet, and no button.
+  const GATE = '/api/queries/qb.app.referrer-gate'
+  const REDEEM = { ...POLICY, method: 'OFFLINE_REDEEM', amount: '100', description: 'A tasting pack', referrerRequires: 'PASSED' }
+  const gate = (row: Record<string, unknown>) => (path: string) => path === GATE
+    ? json(200, { items: [{ treeName: JSON.stringify({ en: 'Study Well', zh: '好好学习吧' }),
+      nodeName: { en: 'Share with friends', zh: '分享给朋友' }, answered: false, passed: false, ...row }], offset: 0,
+    limit: 1 }) : undefined
+
+  it('says what to do first while the caller cannot share yet, as board ② draws it, with no button (Q121b)', async () => {
+    server({ publicationPage: () => json(200, { items: [publication({ referral: JSON.stringify(REDEEM) })], offset: 0,
+      limit: 1 }), extra: gate({ gateOpen: false }) })
+    window.history.replaceState(null, '', `/p/${PUB}`)
+    render(<App />)
+    expect(await screen.findByTestId('referral-offer')).toHaveTextContent(
+      'When a friend comes through your link and passes within 7 days, you get A tasting pack · worth 100 Kudos too, collected at the shop.')
+    expect(await screen.findByTestId('referral-locked')).toHaveTextContent(
+      'Pass this quiz yourself and light "Share with friends" on the Study Well skill map first, then you can share.')
+    expect(screen.queryByTestId('referral-make')).toBeNull()
+    await expectAccessible()
+  })
+
+  it('names only what is missing: the node once passed, the pass once the node is lit; the button once both (Q121b)',
+    async () => {
+      server({ publicationPage: () => json(200, { items: [publication({ referral: JSON.stringify(REDEEM) })],
+        offset: 0, limit: 1 }), extra: gate({ gateOpen: false, answered: true, passed: true }) })
+      window.history.replaceState(null, '', `/p/${PUB}`)
+      const first = render(<App />)
+      expect(await screen.findByTestId('referral-locked')).toHaveTextContent(
+        'Light "Share with friends" on the Study Well skill map first, then you can share.')
+      first.unmount()
+      server({ publicationPage: () => json(200, { items: [publication({ referral: JSON.stringify(REDEEM) })],
+        offset: 0, limit: 1 }), extra: gate({ gateOpen: true }) })
+      const second = render(<App />)
+      expect(await screen.findByTestId('referral-locked')).toHaveTextContent('Pass this quiz yourself first, then you can share.')
+      second.unmount()
+      server({ publicationPage: () => json(200, { items: [publication({ referral: JSON.stringify(REDEEM) })],
+        offset: 0, limit: 1 }), extra: gate({ gateOpen: true, answered: true, passed: true }) })
+      render(<App />)
+      expect(await screen.findByTestId('referral-make')).toHaveTextContent('Make my share link')
+      expect(screen.queryByTestId('referral-locked')).toBeNull()
+    })
+
+  it('writes the share card in the board\'s Chinese words (Q121b)', async () => {
+    await changeLanguage('zh')
+    try {
+      server({ publicationPage: () => json(200, { items: [publication({ referral: JSON.stringify({ ...REDEEM,
+        description: '古树普洱试饮装 1 份' }) })], offset: 0, limit: 1 }), extra: gate({ gateOpen: false }) })
+      window.history.replaceState(null, '', `/p/${PUB}`)
+      render(<App />)
+      expect(await screen.findByTestId('referral-offer'))
+        .toHaveTextContent('朋友经你的链接来，7 天内答题合格，你也得到古树普洱试饮装 1 份 · 值 100 学分，到店领取。')
+      expect(await screen.findByTestId('referral-locked'))
+        .toHaveTextContent('先自己合格，并点亮好好学习吧技能图上的「分享给朋友」，才能分享。')
+    } finally {
+      await changeLanguage('en')
+    }
+  })
+
+  it('names a cash referral reward as a cash reward worth its Kudos, never in yen, in each language (Q121b)', async () => {
+    const cash = { ...REDEEM, method: 'SPONSOR_CASH', amount: '500', description: null }
+    const words = {
+      en: 'When a friend comes through your link and passes within 7 days, you get Cash reward · worth 500 Kudos too.',
+      zh: '朋友经你的链接来，7 天内答题合格，你也得到现金奖励 · 值 500 学分。',
+      ja: '友だちがあなたのリンクから来て 7 日以内に合格すると、あなたも現金の報酬 · 500 クドス相当を受け取れます。',
+    }
+    try {
+      for (const [language, text] of Object.entries(words)) {
+        await changeLanguage(language as 'en' | 'zh' | 'ja')
+        server({ publicationPage: () => json(200, { items: [publication({ referral: JSON.stringify(cash) })],
+          offset: 0, limit: 1 }), extra: gate({ gateOpen: false }) })
+        window.history.replaceState(null, '', `/p/${PUB}`)
+        const view = render(<App />)
+        const offer = await screen.findByTestId('referral-offer')
+        expect(offer).toHaveTextContent(text)
+        expect(offer.textContent).not.toMatch(/[¥￥]|JPY/)
+        view.unmount()
+      }
+    } finally {
+      await changeLanguage('en')
+    }
+  })
 })
 
 describe('customer matching (Q47)', () => {
@@ -1803,22 +1880,14 @@ describe('customer matching (Q47)', () => {
 })
 
 describe('answering', () => {
-  it('reads a publication in several languages in the one chosen and starts it in that one (Q73b)', async () => {
-    const { posted } = server({ publicationPage: (body) => {
-      const languages = String((body as { params: { languages?: string } }).params.languages ?? '')
-      const zh = languages.startsWith('zh')
-      return json(200, { items: [publication({ name: zh ? '首都' : 'Capitals', languages: 'en,zh',
-        displayLanguage: zh ? 'zh' : 'en' })], offset: 0, limit: 1 })
-    } })
+  it('offers no language to choose and starts in the language the page reads in (Q121b)', async () => {
+    const { posted } = server({ publicationPage: () => json(200, { items: [publication({ name: 'Capitals',
+      languages: 'en,zh', displayLanguage: 'en' })], offset: 0, limit: 1 }) })
     window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
-    const choice = await screen.findByTestId('detail-languages')
-    expect(within(choice).getByTestId('detail-language-en')).toHaveAttribute('aria-pressed', 'true')
-    await userEvent.click(within(choice).getByTestId('detail-language-zh'))
-    await waitFor(() => expect(screen.getByTestId('detail-language-zh')).toHaveAttribute('aria-pressed', 'true'))
-    expect(screen.getByTestId('detail')).toHaveTextContent('首都')
-    await userEvent.click(screen.getByTestId('detail-start'))
-    await waitFor(() => expect(posted('QB_ATTEMPT_START')).toEqual([{ publicationId: PUB, language: 'zh' }]))
+    await userEvent.click(await screen.findByTestId('detail-start'))
+    expect(screen.queryByTestId('detail-languages')).toBeNull()
+    await waitFor(() => expect(posted('QB_ATTEMPT_START')).toEqual([{ publicationId: PUB, language: 'en' }]))
   })
 
   it('opens a start page at its top, however far the page it was reached from was scrolled', async () => {
@@ -1831,36 +1900,36 @@ describe('answering', () => {
     scrollTo.mockRestore()
   })
 
-  it('names the knowledge map node a publication is bound to, open to be lit or lit (F-S2d)', async () => {
-    const node = { treeId: 'tree-1', treeNodeId: 'node-1',
-      nodeName: { en: 'Latte art', zh: '拉花', ja: 'ラテアート' } }
+  it('says the skill point a publication lights while its node is not lit, and nothing once it is (Q121b, board ②)',
+    async () => {
+    const node = { treeId: 'tree-1', treeNodeId: 'node-1', treeName: { en: 'Coffee', zh: '咖啡', ja: 'コーヒー' },
+      nodeName: { en: 'Latte art', zh: '拉花', ja: 'ラテアート' }, litInTree: 2, nodesInTree: 9 }
     server({ publicationPage: () => json(200, { items: [publication({ ...node, nodeLit: false })], offset: 0,
       limit: 1 }) })
-    window.history.replaceState(null, '', `/p/${PUB}?tab=rules`)
+    window.history.replaceState(null, '', `/p/${PUB}`)
     const { unmount } = render(<App />)
-    // Q113b-2: on a line under the row of facts, whichever tab is open.
-    const open = await screen.findByTestId('detail-node-state')
-    expect(open).toHaveAttribute('data-lit', 'false')
-    expect(open).toHaveTextContent('Latte art · lit it by passing')
+    const row = await screen.findByTestId('detail-outcome-skills')
+    expect(row).toHaveTextContent('Coffee: Latte art')
+    expect(row).toHaveTextContent('2/9')
+    expect(row.closest('a') ?? row.querySelector('a')).toHaveAttribute('href', '/maps/tree-1')
     unmount()
     vi.restoreAllMocks()
 
     server({ publicationPage: () => json(200, { items: [publication({ ...node, nodeLit: true })], offset: 0,
       limit: 1 }) })
-    window.history.replaceState(null, '', `/p/${PUB}?tab=rules`)
+    window.history.replaceState(null, '', `/p/${PUB}`)
     const { unmount: again } = render(<App />)
-    const lit = await screen.findByTestId('detail-node-state')
-    expect(lit).toHaveAttribute('data-lit', 'true')
-    expect(lit).toHaveTextContent('Latte art · lit')
+    expect(await screen.findByTestId('detail-name')).toBeInTheDocument()
+    expect(screen.queryByTestId('detail-outcome-skills')).toBeNull()
     again()
     vi.restoreAllMocks()
 
-    // Bound to no node: no such line.
+    // Bound to no node: no such row.
     server({ publicationPage: () => json(200, { items: [publication()], offset: 0, limit: 1 }) })
-    window.history.replaceState(null, '', `/p/${PUB}?tab=rules`)
+    window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     expect(await screen.findByTestId('detail-name')).toBeInTheDocument()
-    expect(screen.queryByTestId('detail-node')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('detail-outcome-skills')).toBeNull()
   })
 
   it('says how much is missing for an entry fee, and asks before paying one (Q88b)', async () => {
@@ -1870,7 +1939,7 @@ describe('answering', () => {
         inTransfer: '0', held, heldOpen: '0', heldUntil: null }], offset: 0, limit: 1 }) : undefined
     // Rewards just won are held back: 20 can be spent, 10 more are needed.
     server({ publicationPage: page, extra: wallet('80') })
-    window.history.replaceState(null, '', `/p/${PUB}?tab=rules`)
+    window.history.replaceState(null, '', `/p/${PUB}`)
     const { unmount } = render(<App />)
     expect(await screen.findByTestId('detail-entry-fee')).toHaveTextContent('30 Kudos')
     const short = await screen.findByTestId('detail-entry-fee-short')
@@ -1881,11 +1950,11 @@ describe('answering', () => {
     vi.restoreAllMocks()
 
     const { posted } = server({ publicationPage: page, extra: wallet('0') })
-    window.history.replaceState(null, '', `/p/${PUB}?tab=rules`)
+    window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     const start = await screen.findByTestId('detail-start')
     await waitFor(() => expect(start).toBeEnabled())
-    expect(start).toHaveTextContent('Pay 30 Kudos and start')
+    expect(start).toHaveTextContent('Start the challenge · entry fee 30 Kudos')
     await userEvent.click(start)
     const dialog = await screen.findByRole('alertdialog')
     expect(dialog).toHaveTextContent('100 Kudos now')
@@ -2704,7 +2773,7 @@ describe("the Sponsor's products (Q60b)", () => {
 
   it("shows the quiz's products on its page", async () => {
     server({ publicationProducts: products })
-    window.history.replaceState(null, '', `/p/${PUB}?tab=materials`)
+    window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     const items = await screen.findAllByTestId('publication-products-item')
     expect(items).toHaveLength(1)
@@ -2714,21 +2783,23 @@ describe("the Sponsor's products (Q60b)", () => {
     // "View in the shop" of its own.
     expect(screen.getByRole('heading', { name: 'Related products' })).toBeInTheDocument()
     expect(within(items[0]).getByTestId('publication-products-shop')).toHaveTextContent('Rye loaf')
-    expect(within(items[0]).getByTestId('publication-products-shop-mark')).toBeInTheDocument()
+    // Q121b (board ②): a compact row, the price under the name.
+    expect(screen.getByTestId('publication-products-list')).toHaveAttribute('data-compact', 'true')
+    expect(within(items[0]).getByTestId('publication-products-price')).toBeInTheDocument()
     expect(items[0]).not.toHaveTextContent('View in the shop')
     await expectAccessible()
   })
 
-  it("shows the products' pictures large on the quiz's page (2026-11-29)", async () => {
+  it("shows the products' pictures at 72 px on the quiz's page (Q121b, board ②)", async () => {
     server({ publicationProducts: [{ ...products[0], image: 'file-rye' }] })
-    window.history.replaceState(null, '', `/p/${PUB}?tab=materials`)
+    window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     const item = await screen.findByTestId('publication-products-item')
-    await waitFor(() => expect(item.querySelector('.size-28')).not.toBeNull())
+    await waitFor(() => expect(item.querySelector('.size-\\[72px\\]')).not.toBeNull())
   })
 })
 
-describe('the video to watch first (Q75)', () => {
+describe('how much of the video was played, recorded only (Q75; Q121b: nothing waits for it)', () => {
   const PLAYER = 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'
   const WATCH = JSON.stringify([{ no: 1, kind: 'VIDEO_LINK', title: 'Watch first', description: null, body: null,
     url: 'https://youtu.be/dQw4w9WgXcQ', pdf: null, audio: null, images: [], watchToAnswer: true, durationSec: 100 }])
@@ -2744,32 +2815,26 @@ describe('the video to watch first (Q75)', () => {
 
   afterEach(() => forgetPlayback())
 
-  it('waits for the video to be watched before the start and reports the watching (D-Q75-2, D-Q75-4)', async () => {
+  it('lets the start through at once and reports the watching (D-Q75-4; Q121b)', async () => {
     const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
     const { posted } = server({ publicationPage: required })
     window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     const frame = await screen.findByTitle('Watch first') as HTMLIFrameElement
     const start = await screen.findByTestId('detail-start')
-    expect(start).toBeDisabled()
-    expect(screen.getByTestId('detail-watch')).toHaveTextContent('Watch the video first: 0:00 of 1:40 watched, 90 s to go.')
-    // Q114 C6: the button itself says how long is left to watch, as the video mode's does.
-    expect(start).toHaveTextContent('90 s to watch')
+    expect(start).toBeEnabled()
+    expect(screen.queryByTestId('detail-watch')).toBeNull()
+    expect(start).toHaveTextContent('Start the challenge')
     // Sixty seconds of the video over sixty seconds: counted, not yet enough.
     hear(frame, { event: 'infoDelivery', info: { playerState: 1, currentTime: 0, duration: 100 } })
     now.mockReturnValue(1_060_000)
     hear(frame, { event: 'infoDelivery', info: { currentTime: 60 } })
-    expect(screen.getByTestId('detail-watch')).toHaveTextContent('1:00 of 1:40 watched, 30 s to go')
-    expect(start).toBeDisabled()
     // A jump back is not watching: counting goes on from there.
     now.mockReturnValue(1_061_000)
     hear(frame, { event: 'infoDelivery', info: { currentTime: 20 } })
-    expect(screen.getByTestId('detail-watch')).toHaveTextContent('1:00 of 1:40')
     // Thirty more seconds at pace: nine tenths, enough.
     now.mockReturnValue(1_091_000)
     hear(frame, { event: 'infoDelivery', info: { currentTime: 50 } })
-    expect(screen.getByTestId('detail-watch')).toHaveTextContent('Video watched: you can start.')
-    expect(start).toBeEnabled()
     // (No axe here: it cannot look into the player's frame in jsdom; the start page is checked without one above.)
     await userEvent.click(start)
     await waitFor(() => expect(posted('QB_ATTEMPT_START')).toHaveLength(1))
@@ -2782,9 +2847,8 @@ describe('the video to watch first (Q75)', () => {
     window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     const frame = await screen.findByTitle('Watch first') as HTMLIFrameElement
-    expect(await screen.findByTestId('detail-start')).toBeDisabled()
+    expect(await screen.findByTestId('detail-start')).toBeEnabled()
     hear(frame, { event: 'onStateChange', info: 0 })
-    expect(screen.getByTestId('detail-start')).toBeEnabled()
     await userEvent.click(screen.getByTestId('detail-start'))
     await waitFor(() => expect(posted('QB_ATTEMPT_START')).toHaveLength(1))
     expect(posted('QB_ATTEMPT_START')[0]).toMatchObject({ playback: { status: 'REPORTED', watchedSec: 0, ended: true } })
@@ -2793,7 +2857,8 @@ describe('the video to watch first (Q75)', () => {
   it("does not count the home card's muted playback; the start page's counts (D-Q75-3)", async () => {
     const io = intersections()
     const now = vi.spyOn(Date, 'now').mockReturnValue(2_000_000)
-    server({ feed: [{ ...CARD, video: PLAYER, watchRequired: true, videoDurationSec: 100 }], publicationPage: required })
+    const { posted } = server({ feed: [{ ...CARD, video: PLAYER, watchRequired: true, videoDurationSec: 100 }],
+      publicationPage: required })
     render(<App />)
     const card = await screen.findByTestId('feed-card')
     // The card does not say the video must be watched (no line about it on the home).
@@ -2811,36 +2876,19 @@ describe('the video to watch first (Q75)', () => {
     // Q113c: the tap opens the video mode; its "Details" goes on to the start page, the player with it.
     await detailsFromVideoMode()
     await waitFor(() => expect(window.location.pathname).toBe(`/p/${PUB}`))
-    expect(await screen.findByTestId('detail-watch')).toHaveTextContent('0:00 of 1:40 watched')
+    expect(await screen.findByTestId('detail-start')).toBeEnabled()
     // From here it counts: fifty more seconds, then forty, make ninety.
     now.mockReturnValue(2_051_000)
     hear(frame, { event: 'infoDelivery', info: { currentTime: 51 } })
     now.mockReturnValue(2_141_000)
     hear(frame, { event: 'infoDelivery', info: { currentTime: 141 } })
-    expect(screen.getByTestId('detail-watch')).toHaveTextContent('Video watched')
-    expect(screen.getByTestId('detail-start')).toBeEnabled()
-  })
-
-  it('lets the start through, marked, when the player is never heard from (D-Q75-6)', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    try {
-      const { posted } = server({ publicationPage: required })
-      window.history.replaceState(null, '', `/p/${PUB}`)
-      render(<App />)
-      await screen.findByTitle('Watch first')
-      expect(await screen.findByTestId('detail-start')).toBeDisabled()
-      await act(async () => {
-        vi.advanceTimersByTime(8_500)
-      })
-      expect(screen.getByTestId('detail-watch')).toHaveTextContent("Your browser does not report the video's progress")
-      expect(screen.getByTestId('detail-start')).toBeEnabled()
-      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-      await user.click(screen.getByTestId('detail-start'))
-      await waitFor(() => expect(posted('QB_ATTEMPT_START')).toHaveLength(1))
-      expect(posted('QB_ATTEMPT_START')[0]).toMatchObject({ playback: { status: 'UNKNOWN' } })
-    } finally {
-      vi.useRealTimers()
-    }
+    await userEvent.click(screen.getByTestId('detail-start'))
+    await waitFor(() => expect(posted('QB_ATTEMPT_START')).toHaveLength(1))
+    const sent = posted('QB_ATTEMPT_START')[0] as { playback: { status: string; watchedSec: number } }
+    expect(sent.playback.status).toBe('REPORTED')
+    expect(sent.playback.watchedSec).toBeGreaterThanOrEqual(90)
+    // The fifty seconds played muted on the card are not in it.
+    expect(sent.playback.watchedSec).toBeLessThan(100)
   })
 
   it('asks nothing of a publication whose video is not the one to watch, nor of an attempt in progress', async () => {
@@ -2850,7 +2898,6 @@ describe('the video to watch first (Q75)', () => {
     render(<App />)
     const start = await screen.findByTestId('detail-start')
     expect(start).toBeEnabled()
-    expect(screen.queryByTestId('detail-watch')).toBeNull()
     await userEvent.click(start)
     await waitFor(() => expect(posted('QB_ATTEMPT_START')).toHaveLength(1))
     expect(posted('QB_ATTEMPT_START')[0]).not.toHaveProperty('playback')
@@ -2946,13 +2993,12 @@ describe('a video file on any https address (F-S15)', () => {
     expect(play).toHaveBeenCalled()
     expect(toggle).toHaveAccessibleName('Pause')
     const start = await screen.findByTestId('detail-start')
-    expect(start).toBeDisabled()
+    expect(start).toBeEnabled()
     media(video, 'durationchange', { duration: 30 })
     media(video, 'play', { paused: false })
     media(video, 'timeupdate', { currentTime: 0, paused: false })
     now.mockReturnValue(1_028_000)
     media(video, 'timeupdate', { currentTime: 28 })
-    expect(screen.getByTestId('detail-watch')).toHaveTextContent('Video watched: you can start.')
     await userEvent.click(start)
     await waitFor(() => expect(posted('QB_ATTEMPT_START')).toHaveLength(1))
     expect(posted('QB_ATTEMPT_START')[0]).toMatchObject({ publicationId: PUB,
@@ -3024,126 +3070,70 @@ describe('a video file on any https address (F-S15)', () => {
     await userEvent.click(within(card).getByTestId('feed-card-link'))
     await screen.findByTestId('detail-name')
     expect(screen.queryByTestId('detail-hero')).toBeNull()
-    await userEvent.click(screen.getByTestId('page-tab-materials'))
     expect(within(screen.getByTestId('materials')).getAllByTestId('material').length).toBeGreaterThan(0)
   })
 })
 
-describe("a publication's tabs (F-F4c)", () => {
+describe("the start page as board ② draws it (Q121b)", () => {
   const PRODUCTS = [{ questionNo: 0, seq: 0, productId: 'p1', name: 'Rye loaf', description: null, image: null,
     price: '1200', currency: 'JPY', shopUrl: 'https://shop.example/rye' }]
-  const open = async (search = '', over: Record<string, unknown> = {}, extra: { publicationProducts?: Record<string, unknown>[] } = {}) => {
-    server({ publicationPage: () => json(200, { items: [publication({ sponsorHandle: 'capitals',
+  const open = async (search = '', over: Record<string, unknown> = {}, extra: Partial<Options> = {}) => {
+    const api = server({ publicationPage: () => json(200, { items: [publication({ sponsorHandle: 'capitals',
       referral: JSON.stringify({ reward: 300, quota: 20, maxPerFriend: 1, days: 30, enabled: true }), ...over })],
     offset: 0, limit: 1 }), publicationProducts: PRODUCTS, ...extra })
     window.history.replaceState(null, '', `/p/${PUB}${search}`)
     render(<App />)
     await screen.findByTestId('detail-name')
+    return api
   }
 
-  it('opens on the materials without a tab in the address, with the two tabs as links that keep the page (Q113b-2)', async () => {
-    await open()
-    expect(screen.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'materials')
-    // The introduction is the post's text, above the tabs; the counts by the hour are gone (P8).
-    expect(screen.getByTestId('detail-intro')).toBeInTheDocument()
-    expect(screen.queryByTestId('detail-stats')).toBeNull()
-    expect(screen.getByTestId('page-tab-materials')).toHaveAttribute('href', `/p/${PUB}`)
-    expect(screen.getByTestId('page-tab-rules')).toHaveAttribute('href', `/p/${PUB}?tab=rules`)
-    for (const id of ['page-tab-about', 'page-tab-reward', 'detail-footer', 'detail-reward']) {
-      expect(screen.queryByTestId(id)).toBeNull()
-    }
-    // The picture stays above whichever tab.
-    expect(screen.getByTestId('detail-hero')).toBeInTheDocument()
-    await expectAccessible()
-  })
-
-  it('switches by replacing the history entry, so back leaves the page and not the last tab', async () => {
-    await open()
-    const length = window.history.length
-    await userEvent.click(screen.getByTestId('page-tab-rules'))
-    expect(window.location.pathname).toBe(`/p/${PUB}`)
-    expect(window.location.search).toBe('?tab=rules')
-    expect(window.history.length).toBe(length)
-    expect(screen.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'rules')
-    await userEvent.click(screen.getByTestId('page-tab-materials'))
-    expect(window.location.search).toBe('')
-    expect(screen.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'materials')
-  })
-
-  it('treats an unknown tab as the materials, and the tabs of before as where their content is now', async () => {
-    await open('?tab=nonsense')
-    expect(screen.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'materials')
-    cleanup()
-    // F-F4c's "about" (the introduction) is above the tabs now; its "reward" is under the rules.
-    await open('?tab=about')
-    expect(screen.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'materials')
-    cleanup()
-    await open('?tab=reward')
-    expect(screen.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'rules')
-    expect(screen.getByTestId('detail-reward')).toBeInTheDocument()
-  })
-
-  it('has the reward, the tiers and the referral under the rules (the tab "Reward" of before)', async () => {
-    await open('?tab=rules')
-    const tab = screen.getByTestId('detail-tab-rules')
-    expect(within(tab).getByTestId('detail-reward')).toHaveTextContent('Kudos paid by QuizBuks')
-    expect(await within(tab).findByTestId('detail-tiers')).toBeInTheDocument()
-    expect(await within(within(tab).getByTestId('detail-reward')).findByTestId('referral-offer')).toBeInTheDocument()
-    await expectAccessible()
-  })
-
-  it('has the materials and the products under the materials tab, not the sponsor visit (the line at the top has it)', async () => {
-    await open('?tab=materials')
-    const tab = screen.getByTestId('detail-tab-materials')
-    expect(within(tab).getByTestId('materials')).toBeInTheDocument()
-    expect((await within(tab).findAllByTestId('publication-products-item'))).toHaveLength(1)
-    expect(within(tab).queryByTestId('sponsor-visit')).toBeNull()
-    await expectAccessible()
-  })
-
-  it('has the rules, the contest rules, the report and the block menu under the rules tab', async () => {
-    await open('?tab=rules')
-    const tab = screen.getByTestId('detail-tab-rules')
-    expect(within(tab).getByTestId('detail-rules')).toHaveTextContent('Pass')
-    const footer = within(tab).getByTestId('detail-footer')
-    expect(await within(footer).findByTestId('detail-contest-rules')).toBeInTheDocument()
-    expect(within(footer).getByTestId('report-open')).toBeInTheDocument()
-    expect(within(footer).getByTestId('block-menu')).toBeInTheDocument()
-    await expectAccessible()
-  })
-
-  it('has no materials tab when there is nothing for it: the rules stand alone (Q114 C12)', async () => {
-    await open('', { materials: '[]', sponsorHandle: null, sponsorIntro: null }, { publicationProducts: [] })
-    await waitFor(() => expect(screen.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'rules'))
-    expect(screen.queryByTestId('page-tab-materials')).toBeNull()
-    expect(screen.queryByTestId('page-tab-rules')).toBeNull()
-    expect(screen.queryByText('This quiz has no materials.')).toBeNull()
-    expect(screen.getByTestId('detail-rules-title')).toHaveTextContent('Rules')
-    expect(within(screen.getByTestId('detail-tab-rules')).getByTestId('detail-rules')).toBeInTheDocument()
-    await expectAccessible()
-  })
-
-  it('keeps the start in a bar at the foot on every tab, in the flow after the content, fading with the menu', async () => {
-    await open()
-    for (const tab of ['materials', 'rules']) {
-      await userEvent.click(screen.getByTestId(`page-tab-${tab}`))
-      const bar = screen.getByTestId('detail-start-bar')
-      expect(within(bar).getByTestId('detail-start')).toBeInTheDocument()
-      // The prototype's button: a near-black pill at the right of the bar, the hint at its left.
-      expect(within(bar).getByTestId('detail-start')).toHaveClass('rounded-full', 'bg-foreground')
-      expect(bar).toHaveClass('sticky', 'opacity-(--start-bar-dim)')
-      expect(bar.style.getPropertyValue('--start-bar-dim')).toBe('1')
-      expect(bar.className).toContain('var(--bottom-bar-height)')
-      // After the tab's content, so that the last line is never behind it.
-      expect(screen.getByTestId('detail-tabs').compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING)
-        .toBeTruthy()
+  it('has no tabs: one page, whatever the address asked for', async () => {
+    for (const search of ['', '?tab=rules', '?tab=materials', '?tab=reward']) {
+      await open(search)
+      expect(screen.queryByTestId('detail-tabs')).toBeNull()
+      expect(screen.queryByRole('tablist')).toBeNull()
+      expect(screen.getByTestId('detail-rules-section')).toBeInTheDocument()
+      cleanup()
+      vi.restoreAllMocks()
     }
   })
 
-  it('keeps the focus clear of the bar by the page\'s scroll padding, and gives it back on leaving', async () => {
+  it('shows the parts in the board\'s order, the start in the flow after the rules, no bar at the foot', async () => {
     await open()
-    expect(document.documentElement.style.scrollPaddingBottom).toContain('var(--bottom-bar-height')
-    cleanup()
-    expect(document.documentElement.style.scrollPaddingBottom).toBe('')
+    await screen.findAllByTestId('publication-products-item')
+    const order = ['detail-author-row', 'detail-name', 'detail-intro', 'detail-time', 'detail-outcome',
+      'detail-rules-section', 'detail-action']
+    const nodes = order.map((id) => screen.getByTestId(id))
+    for (let i = 1; i < nodes.length; i++) {
+      expect(nodes[i - 1].compareDocumentPosition(nodes[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+    expect(within(screen.getByTestId('detail-action')).getByTestId('detail-start')).toHaveTextContent('Start the challenge')
+    expect(screen.queryByTestId('detail-start-bar')).toBeNull()
+    // No header of the frame's: the page has its own row at the top (and back is the gesture).
+    expect(screen.queryByTestId('header-back')).toBeNull()
+    expect(await screen.findByTestId('detail-contest-rules')).toBeInTheDocument()
+    expect(await screen.findByTestId('referral-offer')).toBeInTheDocument()
+    await expectAccessible()
+  })
+
+  it('has the menu ··· with not interested, block the Sponsor and report (board ㉓)', async () => {
+    const { posted } = await open('', {}, { extra: (path: string) => path === '/api/processes/QB_BLOCK_ADD/latest'
+      ? json(200, { output: { blockId: 'b-1', created: true } }) : undefined })
+    await userEvent.click(screen.getByTestId('detail-more'))
+    const menu = await screen.findByTestId('detail-menu')
+    expect(within(menu).getAllByRole('button').map((b) => b.textContent))
+      .toEqual(['Not interested in this quiz', 'Block Capitals Inc', 'Report', 'Cancel'])
+    await userEvent.click(within(menu).getByTestId('detail-menu-not-interested'))
+    await waitFor(() => expect(posted('QB_BLOCK_ADD')).toEqual([{ publicationId: PUB, kind: 'PUBLICATION' }]))
+  })
+
+  it('shows grey placeholders and a start that cannot be pressed while the page loads (board ②b)', async () => {
+    server({ publicationPage: () => new Promise<Response>(() => {}) })
+    window.history.replaceState(null, '', `/p/${PUB}`)
+    render(<App />)
+    const loading = await screen.findByTestId('detail-loading')
+    expect(within(loading).queryByRole('progressbar')).toBeNull()
+    expect(await screen.findByTestId('detail-loading-start')).toBeDisabled()
+    expect(screen.queryByTestId('detail-start')).toBeNull()
   })
 })

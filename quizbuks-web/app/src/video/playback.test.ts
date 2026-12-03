@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { clock, EMPTY, forgetPlayback, needed, playbackOf, recordPlayback, reduce, satisfied, shortfallSec, toInput,
-  type PlaybackRecord } from './playback'
+import { EMPTY, forgetPlayback, playbackOf, recordPlayback, reduce, toInput, type PlaybackRecord } from './playback'
 
 /** The record after these reports, each `[currentTime, playing, at]`, starting to play at `start`. */
 function watched(reports: [number, boolean, number][], start: PlaybackRecord = reduce(EMPTY, { type: 'state', playing: true, at: 0 })) {
@@ -50,41 +49,14 @@ describe('the seconds watched (Q75, D-Q75-2)', () => {
   })
 })
 
-describe('the start\'s rule (Q75, D-Q75-4, D-Q75-6; WatchRulesTest has the same cases)', () => {
+describe('the report sent with a start (Q75; recorded only, Q121b)', () => {
   const reported = (watchedSec: number, ended = false): PlaybackRecord => ({ ...EMPTY, status: 'REPORTED', watchedSec, ended })
-
-  it('needs nine tenths of the duration, rounded up', () => {
-    expect(needed(100)).toBe(90)
-    expect(needed(95)).toBe(86)
-    expect(needed(1)).toBe(1)
-    expect(needed(null)).toBeNull()
-  })
-
-  it('is satisfied by enough watched or the end, let through when the player could not be read', () => {
-    expect(satisfied(reported(90), 100)).toBe(true)
-    expect(satisfied(reported(89.9), 100)).toBe(false)
-    expect(satisfied(reported(0, true), 100)).toBe(true)
-    expect(satisfied(EMPTY, 100)).toBe(false)
-    expect(satisfied({ ...EMPTY, status: 'UNKNOWN' }, 100)).toBe(true)
-    // Without a duration only the end counts.
-    expect(satisfied(reported(3600), null)).toBe(false)
-    expect(satisfied(reported(3600, true), null)).toBe(true)
-  })
-
-  it('says how much is still to watch', () => {
-    expect(shortfallSec(reported(30), 100)).toBe(60)
-    expect(shortfallSec(EMPTY, 100)).toBe(90)
-    expect(shortfallSec(reported(90), 100)).toBe(0)
-    expect(shortfallSec(reported(30), null)).toBe(0)
-  })
 
   it('reports whole seconds, the end and the player\'s duration; nothing before the player was heard', () => {
     expect(toInput(EMPTY)).toBeNull()
     expect(toInput({ ...EMPTY, status: 'UNKNOWN' })).toEqual({ status: 'UNKNOWN' })
     expect(toInput({ ...reported(95.7, true), durationSec: 100.4 }))
       .toEqual({ status: 'REPORTED', watchedSec: 95, ended: true, reportedDurationSec: 100 })
-    expect(clock(95)).toBe('1:35')
-    expect(clock(5)).toBe('0:05')
   })
 })
 
