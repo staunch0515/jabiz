@@ -180,7 +180,8 @@ describe('blocking (F-S8)', () => {
     const { container } = render(<App />)
     const section = await screen.findByTestId('account-blocks')
     expect(section).toHaveTextContent('Blocked')
-    const items = await within(section).findAllByTestId('block-list-item')
+    const list = screen.getByTestId('block-list')
+    const items = await within(list).findAllByTestId('block-list-item')
     expect(items.map((item) => item.dataset.kind)).toEqual(['SPONSOR', 'PUBLICATION', 'QUIZ'])
     expect(items[0]).toHaveTextContent('Neko Co')
     expect(within(items[1]).getByTestId('block-list-name')).toHaveAttribute('href', expect.stringContaining('/p/p-2'))
@@ -188,14 +189,14 @@ describe('blocking (F-S8)', () => {
     await expectAccessible(container)
     await userEvent.click(within(items[1]).getByRole('button', { name: 'Unblock Dogs' }))
     await waitFor(() => expect(calls('QB_BLOCK_REMOVE')).toEqual([{ blockId: 'b-2' }]))
-    await waitFor(() => expect(within(section).getAllByTestId('block-list-item')).toHaveLength(2))
+    await waitFor(() => expect(within(list).getAllByTestId('block-list-item')).toHaveLength(2))
   })
 
   it('says when nothing is blocked', async () => {
     server()
     window.history.replaceState(null, '', '/account/blocks')
     render(<App />)
-    expect(await screen.findByTestId('block-list-empty')).toHaveTextContent('You have not blocked anything.')
+    expect(await screen.findByTestId('block-list-empty')).toHaveTextContent('Nothing blocked.')
   })
 })
 

@@ -124,12 +124,12 @@ describe('the settings (Q113d-2)', () => {
       .toEqual(['settings-group-account', 'settings-group-use', 'settings-group-about'])
   })
 
-  it('is where the drawer\'s "Settings" leads', async () => {
+  it('opens its parts with their title row and no bar back (Q120a: back is the system\'s gesture)', async () => {
     frameServer({ wallet: WALLET })
     window.history.replaceState(null, '', '/account/profile')
     render(<App />)
-    expect(await screen.findByTestId('header-back')).toHaveAccessibleName('Back to Settings')
-    expect(screen.getByTestId('header-back')).toHaveAttribute('href', '/settings')
+    expect(await screen.findByTestId('page-lead')).toHaveTextContent('Profile')
+    expect(screen.queryByTestId('header-back')).toBeNull()
   })
 
   it('adds the way to the Sponsor\'s own page for a Taker who is a Sponsor too', async () => {

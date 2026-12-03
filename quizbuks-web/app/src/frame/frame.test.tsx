@@ -154,7 +154,7 @@ describe('the navigation (Q113 §9.2)', () => {
     expect(fab).toHaveAttribute('data-variant', 'timeline')
     expect(fab).toHaveClass('md:hidden')
     unmount()
-    window.history.replaceState(null, '', '/account/profile')
+    window.history.replaceState(null, '', '/account/id')
     render(<App />)
     await screen.findByTestId('header-back')
     expect(screen.queryByTestId('page-fab')).toBeNull()
@@ -242,7 +242,8 @@ describe('the heads of the pages (Q113 §9.1, P4)', () => {
 
   it('heads a page under another with the way back to the page above it', async () => {
     frameServer()
-    window.history.replaceState(null, '', '/account/profile')
+    // The staff counter still has the bar (Q121f leaves it as it was); the parts of ㉖ start with their title row.
+    window.history.replaceState(null, '', '/account/id')
     render(<App />)
     const back = await screen.findByTestId('header-back')
     expect(back.closest('[data-head="sub"]')).not.toBeNull()

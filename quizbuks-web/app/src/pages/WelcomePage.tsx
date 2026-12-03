@@ -1,9 +1,12 @@
-import { Hand } from 'lucide-react'
+import { Button } from '@jabiz/ui'
+import { Hand, LogOut } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TitleLead } from '../frame/PageLead'
+import { useSignOut } from '../frame/signOut'
 import { APP } from '../messages'
 import type { Profile } from '../qb/api'
+import { QB } from '../qb/messages'
 import { navigate } from '../qb/router'
 import { forgetShareNext, shareNext } from '../share/share'
 import './account/messages'
@@ -18,10 +21,18 @@ import { ProfileForm } from './ProfileForm'
  */
 export function WelcomePage({ profile }: { profile: Profile | null }) {
   const { t } = useTranslation(APP)
+  const { t: tQb } = useTranslation(QB)
   const [next] = useState(shareNext)
+  const signOut = useSignOut()
   return (
     <section className="flex flex-col" aria-labelledby="welcome-title" data-testid="welcome">
-      <TitleLead icon={Hand} id="welcome-title" title={t('set.welcome.title')} />
+      <TitleLead icon={Hand} id="welcome-title" title={t('set.welcome.title')} actions={(
+        // The welcome step has no "Me" (F-F4): signing out is here, at the end of its first row.
+        <Button variant="ghost" size="sm" onClick={signOut} data-testid="sign-out">
+          <LogOut aria-hidden />
+          {tQb('signOut')}
+        </Button>
+      )} />
       <p className="text-muted-foreground text-[15px] leading-relaxed" data-testid="welcome-intro">{t('set.welcome.intro')}</p>
       <ProfileForm profile={profile} mode="welcome" onSaved={() => {
         forgetShareNext()
