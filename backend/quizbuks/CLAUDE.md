@@ -434,7 +434,9 @@
   发起方中心（Q79，`sponsor/src/profile/`）的各节是发起方名菜单（`company`，地址 `/company/**`）的标签与视图（公开主页（含基本信息与统计 `/company/page/stats`）、发起方资料（概况、企业认证）、店员、挑战与成就（含证书）、邮件服务器；商品是知识问答的标签 `/quizzes/products`），由 `ProfileLayout` 给出页头，节内只用 h2；概况的完成度清单是纯函数 `profile/checklist.ts`，只读各节已有的读取。
 - **学者 App 的框架**（F-F4，`quizbuks-web/app/src/frame/`，`docs/quizbuks/plans/impl/F-F4.md`；Q113 照 X 的布局改版，`docs/quizbuks/plans/Q113-taker-ui-tone.md` §9 与 `impl/Q113.md`）：
   规格的数值只在 `frame/xspec.ts`（lint 拒绝在 `frame/` 中写这些数），滚动规则只在 `frame/scrollChrome.ts`：手机上头部随向下滚动一比一移出、底部栏与悬浮按钮淡到 0.3，快速上划才恢复（§9.1a）；
-  页面的头部只有三种（`frame/Header.tsx`：一级页、子页、沉浸页，品牌只在首页与导航中），区域里的页面用 `AreaHeader`，标签为平台 `PageTabs` 的 `indicator="label"`。
+  页面的头部只有三种（`frame/Header.tsx`：一级页、子页、沉浸页），区域里的页面用 `AreaHeader`，标签为平台 `PageTabs` 的 `indicator="label"`；
+  Q120a 起一级页的头部与首页相同（`HomeHead`：头像、居中的标志与品牌名、各页自己的图标，页名在手机上只给读屏），子页没有返回栏、第一行在内容里（`frame/PageLead.tsx` 的 `TitleLead` / `EntityLead`，不放 ‹，只有画板画了 ‹ 的页给 `back`；各页包接入后删 `SubHead`）。
+  加载只用 `frame/Placeholder.tsx`（`Loading` 包 `@jabiz/ui` 的 `Skeleton`：0.3 秒内不画、10 秒后提示，⑦d），不用 `PageState kind="loading"` 的转圈；空状态只用 `frame/EmptyState.tsx`（居中、最多一个整行按钮，⑦c）；长列表的末尾只用 `frame/LoadMore.tsx`（往下滑自动加载，不放"显示更多"）。
   导航（Q113a-2，§9.2）：手机底部 4 项，只有图标（首页 / 搜索 / 已答 / 通知；平台 `BottomBar` 的 `variant="icons"`，名称只给读屏）；扫一扫是一级页右下的悬浮按钮（平台 `Fab` 的 `variant="timeline"`，随底部栏变淡）；
   左上头像打开侧边抽屉（平台 `Sheet`，左侧），抽屉里是"我的"的条目与退出登录；宽屏（≥ 平台断点 `md`）为三栏：左列导航（`md` 起只有图标，`xl` 起图标加文字、品牌与主按钮"扫一扫"）、中栏 600px、`xl` 起右栏（搜索与待领奖品）。
   都在 `AppFrame` 中由 App 自己画，不用 `AppShell`：同一棵树以 CSS 在几种宽度间切换，转屏不重挂页面与播放器。

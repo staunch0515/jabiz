@@ -42,7 +42,8 @@ test('a phone has the bottom menu of four icons, scanning floating, "Me" in the 
     await expect(page.getByTestId(`bottom-bar-${area}`)).toBeVisible()
     await page.getByTestId(`bottom-bar-${area}`).click()
     await expect(page.getByTestId(`bottom-bar-${area}`)).toHaveAttribute('aria-current', 'page')
-    if (area !== 'home' && area !== 'search') await expect(page.locator('[data-slot="page-title"]').first()).toBeVisible()
+    // Q120a: a first-level page's name is its heading, for assistive technology on a phone (the home's head, ⑦).
+    if (area !== 'home' && area !== 'search') await expect(page.locator('[data-slot="page-title"]').first()).toBeAttached()
     await page.waitForLoadState('networkidle')
     expect(await overflow(page), `${area} fits 360 px`).toBeLessThanOrEqual(0)
   }

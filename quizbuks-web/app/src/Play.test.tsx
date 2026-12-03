@@ -1109,7 +1109,8 @@ describe('the pages of the bottom bar (Q67)', () => {
       const heading = await screen.findByRole('heading', { level: 1 })
       expect(heading).toHaveAttribute('id', title)
       const head = heading.closest('[data-slot="x-head"]')!
-      expect(head.querySelector('[data-head="top"]')).not.toBeNull()
+      // Q120a: answered and notifications take the home's head; the search's head is its box.
+      expect(head.querySelector(area === 'search' ? '[data-head="top"]' : '[data-head="top-home"]')).not.toBeNull()
       // The avatar opens the drawer (Q113 §9.2), with the taker's initial.
       expect(within(head as HTMLElement).getByRole('button', { name: 'Open the menu' })).toHaveTextContent('M')
       expect(screen.queryByTestId('title-badge')).toBeNull()

@@ -2,6 +2,8 @@ import { i18n } from '@jabiz/client'
 import { formatWhen } from '../qb/when'
 import { AreaHeader } from '../frame/AreaHeader'
 import { EmptyState } from '../frame/EmptyState'
+import { LoadMore } from '../frame/LoadMore'
+import { Loading, RowPlaceholder } from '../frame/Placeholder'
 import '../frame/messages'
 import {
   Button,
@@ -19,7 +21,6 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
-  Spinner,
   Switch,
   cn,
 } from '@jabiz/ui'
@@ -244,16 +245,17 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
               data-testid="inbox-read-all">
               <CheckCheck aria-hidden className="size-5" />
             </Button>
+            {/* Q120a (⑪): the board's two first, read all and the settings; the filter, kept by the requester, after them. */}
+            <Button variant="ghost" size="icon" className={iconButton} onClick={() => setSetting(true)}
+              aria-label={t('inbox.settingsOpen')} title={t('inbox.settingsOpen')} data-testid="inbox-settings-open">
+              <Settings aria-hidden className="size-5" />
+            </Button>
             <Button variant="ghost" size="icon" className={iconButton} onClick={() => setFiltering(true)}
               aria-label={filtered ? t('inbox.filterOn') : t('inbox.filter')} title={t('inbox.filter')}
               data-testid="inbox-filter-open" data-active={filtered || undefined}>
               {/* Q114 M24: the home's filter icon, one icon for filtering. */}
               <FilterIcon aria-hidden className="size-5" data-testid="inbox-filter-icon" />
               {filtered && <span aria-hidden className="bg-primary absolute top-1.5 right-1.5 size-2 rounded-full" />}
-            </Button>
-            <Button variant="ghost" size="icon" className={iconButton} onClick={() => setSetting(true)}
-              aria-label={t('inbox.settingsOpen')} title={t('inbox.settingsOpen')} data-testid="inbox-settings-open">
-              <Settings aria-hidden className="size-5" />
             </Button>
           </span>
         )} />
@@ -320,8 +322,9 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
           data-testid="inbox-mail-settings">{t('account.titles.mail')}</Link>
       </Panel>
       {inbox.isPending ? (
-        <PageState kind="loading" />
-      ) : inbox.isError ? (
+        // Q120a (⑦d): grey rows of the list's shape, not a spinner in the middle.
+        <Loading><RowPlaceholder /></Loading>
+      ) : inbox.isError && !inbox.isFetchNextPageError ? (
         <PageState kind="error" description={problemText(inbox.error)}
           action={<Button variant="outline" onClick={() => void inbox.refetch()}>{tQb('retry')}</Button>} />
       ) : items.length === 0 ? (
@@ -333,11 +336,9 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
           <ul className="border-border -mx-4 flex flex-col border-t" data-testid="inbox-list">
             {items.map((item) => <Row key={`${item.itemKind}:${item.itemId}`} item={item} at={now} />)}
           </ul>
-          {inbox.hasNextPage && (
-            <Button variant="outline" disabled={inbox.isFetchingNextPage} onClick={() => void inbox.fetchNextPage()}>
-              {inbox.isFetchingNextPage ? <Spinner label={t('inbox.more')} /> : t('inbox.more')}
-            </Button>
-          )}
+          {/* Q120a (⑦): the list loads on as it is scrolled. */}
+          <LoadMore hasMore={inbox.hasNextPage} loading={inbox.isFetchingNextPage} error={inbox.isFetchNextPageError}
+            onMore={() => void inbox.fetchNextPage()} />
         </>
       )}
     </section>
