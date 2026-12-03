@@ -1,7 +1,6 @@
 import { ApiError } from '@jabiz/client'
 import { Button, PageState, Skeleton, cn } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronLeft } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useClaimHead } from '../frame/Header'
@@ -34,7 +33,7 @@ function backToResult(attemptId: string) {
 
 /**
  * A finished attempt's answers explained (Q120c, boards ③c ③d ③e, docs/quizbuks/plans/impl/Q120c.md): the first row
- * is the way back to the result with the Sponsor and the quiz, then the title and the score; two tabs, every question
+ * is the Sponsor and the quiz, then the title and the score; two tabs, every question
  * or only those answered wrong or not at all (one tab when none was), with the counts beside them; each question with
  * every option marked as chosen and correct and the Sponsor's explanation; at the end who wrote the explanations and
  * the way back. It reads the result the result page reads (the same query, so coming from it costs nothing).
@@ -104,20 +103,17 @@ export function ReviewView({ attempt, sponsor, avatar, quizName, onlyWrong }: {
   )
   return (
     <section className="-mx-4 -mt-4 flex flex-col" aria-labelledby="review-title" data-testid="review">
-      <div className="flex flex-col gap-1.5 pt-2.5 pr-3.5 pb-3 pl-1" data-testid="review-head">
+      {/* No ‹ in the first row (the requester's decision of 12-03, prototype v209): back is the gesture, or the
+          button at the end. */}
+      <div className="flex flex-col gap-1.5 px-3.5 pt-2.5 pb-3" data-testid="review-head">
         <div className="flex items-center gap-1">
-          <button type="button" onClick={() => backToResult(attempt.attemptId)} aria-label={t('review.back')}
-            data-testid="review-back"
-            className="hover:bg-accent focus-visible:ring-ring flex size-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2">
-            <ChevronLeft aria-hidden className="size-5" strokeWidth={2.2} />
-          </button>
           {sponsor && <SponsorAvatar avatar={avatar} name={sponsor} />}
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             {sponsor && <span className="truncate text-[19px] leading-6 font-extrabold" data-testid="review-sponsor-name">{sponsor}</span>}
             {quizName && <span className="text-muted-foreground truncate text-sm" data-testid="review-quiz-name">{quizName}</span>}
           </div>
         </div>
-        <div className="flex items-baseline gap-2 pl-2.5">
+        <div className="flex items-baseline gap-2">
           <h1 id="review-title" data-slot="page-title" tabIndex={-1}
             className="text-[21px] leading-7 font-extrabold outline-none">{t('review.title')}</h1>
           <span className="text-muted-foreground text-sm" data-testid="review-score">
@@ -145,7 +141,7 @@ export function ReviewView({ attempt, sponsor, avatar, quizName, onlyWrong }: {
             {t('review.author', { sponsor })}
           </span>
         )}
-        {/* As the ‹: back to the result (the browser's back when that is the page before). */}
+        {/* Back to the result (the browser's back when that is the page before). */}
         <a href={hrefOf(resultPath(attempt.attemptId))} data-testid="review-to-result"
           onClick={(event) => {
             if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -177,7 +173,7 @@ function ReviewLoading() {
   return (
     <section className="-mx-4 -mt-4 flex flex-col gap-4 px-3.5 pt-3" aria-busy="true" aria-label={t('review.loading')}
       data-testid="review-loading">
-      <div className="flex items-center gap-3 pl-11">
+      <div className="flex items-center gap-3">
         <Skeleton className="size-13 rounded-full" />
         <div className="flex flex-1 flex-col gap-2">
           <Skeleton className="h-5 w-2/5" />
