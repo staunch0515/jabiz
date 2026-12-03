@@ -104,6 +104,17 @@ export interface FeedCard {
   /** Q33: how a digital prize is delivered and what it is; null for the other methods. */
   digitalDelivery: DigitalDelivery | null
   digitalDescription: string | null
+  /**
+   * Q121a (①): what an offline prize is, in the language shown (null for the other methods); the card names the prize
+   * by its first sentence.
+   */
+  redeemDescription?: string | null
+  /**
+   * Q121a (①): what passing lights: the bound node when the caller has not lit it (1, else null), and the achievement
+   * it grants (its certificate's name).
+   */
+  gainNodes?: number | null
+  gainAchievement?: string | null
   completions: number
   sponsorName: string | null
   sponsorCompany: string | null
@@ -172,10 +183,17 @@ export interface FeedRequest {
   prompts?: boolean
   /** Q119d: also each card's `customKeys` (the page of a Sponsor's questions counts what its answers decide). */
   customKeys?: boolean
+  /**
+   * Q121c: only the other publications of the Sponsor of this one (the result page's "… still has N going"); the
+   * Sponsor's id never reaches the page.
+   */
+  sameSponsorAs?: string
   sort?: FeedSort
   filters?: Filter[]
   offset?: number
   limit?: number
+  /** Q121c: also the number of all rows (`QueryPage.total`). */
+  count?: boolean
 }
 
 /** A card of a row of the feed's template. */
@@ -203,6 +221,9 @@ export function feedCard(row: Record<string, unknown>): FeedCard {
     rewardMethod: methodOf(row.rewardMethod),
     digitalDelivery: digitalDeliveryOf(row.digitalDelivery),
     digitalDescription: textOrNull(row.digitalDescription),
+    redeemDescription: textOrNull(row.redeemDescription),
+    gainNodes: row.gainNodes == null ? null : numberOf(row.gainNodes),
+    gainAchievement: textOrNull(row.gainAchievement),
     completions: numberOf(row.completions),
     sponsorName: textOrNull(row.sponsorName),
     sponsorCompany: textOrNull(row.sponsorCompany),
@@ -245,11 +266,13 @@ export async function readFeed(request: FeedRequest): Promise<QueryPage<FeedCard
       languages: request.languages && request.languages.length > 0 ? request.languages.join(',') : null,
       mainlandChina: request.mainlandChina ?? false, ...(request.shorts ? { shorts: true } : {}),
       ...(request.push ? { push: true } : {}), ...(request.prompts ? { prompts: true } : {}),
-      ...(request.customKeys ? { customKeys: true } : {}) },
+      ...(request.customKeys ? { customKeys: true } : {}),
+      ...(request.sameSponsorAs ? { sameSponsorAs: request.sameSponsorAs } : {}) },
     filters: request.filters,
     sorts: request.sort ? [FEED_SORTS[request.sort]] : undefined,
     offset: request.offset,
     limit: request.limit,
+    ...(request.count ? { count: true } : {}),
   })
   return { ...page, items: page.items.map(feedCard) }
 }
@@ -406,6 +429,39 @@ export interface PublicationView {
    */
   nodeName?: I18nText | null
   nodeLit?: boolean
+  /**
+   * Q121b (board ②, the reward card): the bound node's map (its name in the version in effect), how many of its nodes
+   * there are and how many the caller has lit; the node's achievement, its name and its awarder; how many won and how
+   * many may; the points every question is worth (null when they differ); whether the questions are shuffled.
+   */
+  treeId?: string | null
+  treeName?: I18nText | null
+  nodesInTree?: number | null
+  litInTree?: number | null
+  achievementId?: string | null
+  achievementName?: I18nText | null
+  achievementIssuer?: string | null
+  winners?: number | null
+  maxWinners?: number | null
+  pointsEach?: number | null
+  shuffleQuestions?: boolean | null
+}
+
+/** A text of the template that is an I18n JSON object (as text or parsed), or a plain text for every language. */
+export function i18nTextOf(value: unknown): I18nText | null {
+  if (value && typeof value === 'object') return value as I18nText
+  if (typeof value !== 'string' || value.trim() === '') return null
+  try {
+    const parsed: unknown = JSON.parse(value)
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed as I18nText
+  } catch {
+    // Not JSON: the same text in every language.
+  }
+  return { en: value, zh: value, ja: value }
+}
+
+function numberOrNull(value: unknown): number | null {
+  return value == null || value === '' ? null : numberOf(value)
 }
 
 export interface Tier {
@@ -520,7 +576,25 @@ export async function readPublication(request: PublicationRequest): Promise<Publ
     displayLanguage: textOrNull(row.displayLanguage),
     nodeName: row.nodeName && typeof row.nodeName === 'object' ? (row.nodeName as I18nText) : null,
     nodeLit: row.nodeLit === true || row.nodeLit === 'true',
+    treeId: textOrNull(row.treeId),
+    treeName: i18nTextOf(row.treeName),
+    nodesInTree: numberOrNull(row.nodesInTree),
+    litInTree: numberOrNull(row.litInTree),
+    achievementId: textOrNull(row.achievementId),
+    achievementName: i18nTextOf(row.achievementName),
+    achievementIssuer: textOrNull(row.achievementIssuer),
+    winners: numberOrNull(row.winners),
+    maxWinners: numberOrNull(row.maxWinners),
+    pointsEach: numberOrNull(row.pointsEach),
+    shuffleQuestions: row.shuffleQuestions == null ? null : row.shuffleQuestions === true || row.shuffleQuestions === 'true',
   }
+}
+
+/** Q121b: how many hold an achievement (anybody's lit records of it that are not revoked); null when unread. */
+export async function readAchievementHolders(achievementId: string): Promise<number | null> {
+  const page = await runQuery<Record<string, unknown>>(PLAY.achievementHolders, { params: { achievementId }, limit: 1 })
+  const row = page.items[0]
+  return row ? numberOrNull(row.holders) : null
 }
 
 /** Q73b: the referral offer with its description in the page's language, when the publication has it. */
@@ -617,8 +691,8 @@ export function unanswered(questions: readonly QuestionView[], answers: Readonly
  * new attempt answers in `language` (one the publication offers; its main one when none); one in progress keeps its own.
  */
 /**
- * `WatchRules.Playback` (Q75): what the App read from the video's player, sent with a start; the server refuses a new
- * start of a publication whose video must be watched without enough of it (`QB_ATTEMPT_WATCH_REQUIRED`).
+ * `WatchRules.Playback` (Q75): what the App read from the video's player, sent with a start and recorded on the attempt
+ * (Q121b, the requirement change of 2026-12: watching is no longer required before starting).
  */
 export interface Playback {
   status: 'REPORTED' | 'UNKNOWN'
@@ -729,6 +803,31 @@ export interface AttemptResult {
   redeem: RedeemView | null
   /** Q33: the digital prize's record when there is one. */
   digital: DigitalView | null
+  /** Q121c: when the attempt started and was submitted (null before it is). */
+  startedAt: string | null
+  submittedAt: string | null
+  /** Q121c: what the pass lit (the bound node only); NONE for anything else. */
+  lighting: LightingView
+}
+
+/**
+ * `AttemptResults.LightingView` (Q121c, plan §2a): a pass of a publication bound to a node that was not lit lights it
+ * after the commit, so the result says PENDING until then and DONE with the node and its achievement after; NONE for
+ * every other attempt (failed, not bound, the node lit before, or its condition does not hold).
+ */
+export interface LightingView {
+  state: 'NONE' | 'PENDING' | 'DONE'
+  treeId: string | null
+  nodeId: string | null
+  /** The node's name, an I18n JSON text. */
+  nodeName: unknown
+  achievementId: string | null
+  /** The achievement's name, an I18n JSON text. */
+  achievementName: unknown
+}
+
+export const NO_LIGHTING: LightingView = {
+  state: 'NONE', treeId: null, nodeId: null, nodeName: null, achievementId: null, achievementName: null,
 }
 
 /** `reward.CashRewardStatus` (dictionary `cash-reward-status`). */
@@ -965,6 +1064,15 @@ export interface HistoryRow {
   digitalPrizeId: string | null
   digitalStatus: DigitalStatus | null
   digitalSendBy: string | null
+  /** Q121d: the prize's own description (to collect, digital); while answering, what passing offers. */
+  redeemDescription?: string | null
+  digitalDescription?: string | null
+  maxReward?: number | null
+  offerRedeem?: string | null
+  offerDigital?: string | null
+  /** Q121d: how many questions have an answer, out of how many the attempt has. */
+  answeredCount?: number
+  questionTotal?: number
   startedAt: string
   submittedAt: string | null
   deadline: string
@@ -1035,6 +1143,13 @@ export async function readHistory(request: HistoryRequest): Promise<QueryPage<Hi
       digitalPrizeId: textOrNull(row.digitalPrizeId),
       digitalStatus: textOrNull(row.digitalStatus) as DigitalStatus | null,
       digitalSendBy: textOrNull(row.digitalSendBy),
+      redeemDescription: textOrNull(row.redeemDescription),
+      digitalDescription: textOrNull(row.digitalDescription),
+      maxReward: row.maxReward === null || row.maxReward === undefined ? null : numberOf(row.maxReward),
+      offerRedeem: textOrNull(row.offerRedeem),
+      offerDigital: textOrNull(row.offerDigital),
+      answeredCount: numberOf(row.answeredCount ?? 0),
+      questionTotal: numberOf(row.questionTotal ?? 0),
       startedAt: String(row.startedAt ?? ''),
       submittedAt: textOrNull(row.submittedAt),
       deadline: String(row.deadline ?? ''),

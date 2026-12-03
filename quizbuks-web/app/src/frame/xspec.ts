@@ -69,6 +69,11 @@ export const XSPEC = {
   boneTitle: 14,
   boneBarRadius: 6,
   boneMediaRadius: 16,
+  /** Q121d (⑥): the answered row's cover, 136 × 77 with corners of 12; ⑪e: the mark's square corners in the first row. */
+  answeredCoverWidth: 136,
+  answeredCoverHeight: 77,
+  answeredCoverRadius: 12,
+  leadMarkRadius: 13,
   emptyTop: 56,
 } as const
 
@@ -139,6 +144,10 @@ export function xspecVariables(): CSSProperties {
     '--x-bone-title': `${XSPEC.boneTitle}px`,
     '--x-bone-bar-radius': `${XSPEC.boneBarRadius}px`,
     '--x-bone-media-radius': `${XSPEC.boneMediaRadius}px`,
+    '--x-answered-cover-width': `${XSPEC.answeredCoverWidth}px`,
+    '--x-answered-cover-height': `${XSPEC.answeredCoverHeight}px`,
+    '--x-answered-cover-radius': `${XSPEC.answeredCoverRadius}px`,
+    '--x-lead-mark-radius': `${XSPEC.leadMarkRadius}px`,
     '--x-empty-top': `${XSPEC.emptyTop}px`,
   } as CSSProperties
 }

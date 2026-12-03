@@ -21,7 +21,7 @@ import { LazyImage } from '../qb/view/LazyImage'
 import { QBVIEW } from '../qb/view/messages'
 import { VideoPlayer } from '../qb/view/VideoPlayer'
 import { VideoPoster } from '../qb/view/VideoPoster'
-import { ReportDialog } from '../report/ReportButton'
+import { ReportSheet } from '../report/ReportSheet'
 import { SharePostButton } from '../share/SharePostButton'
 import { crossFade, openWithSound, stagePlayer, useStage, useStageTime, VideoSlot } from '../video/stage'
 import { Controls } from './Controls'
@@ -613,7 +613,8 @@ export function ShortsViewer({ cards, startId, onClose, onDetails, onBlocked, ex
           onReport={() => setReportOpen(true)} />
       )}
       {menuCard && (
-        <ReportDialog publicationId={menuCard.publicationId} name={menuCard.name} open={reportOpen} onOpenChange={setReportOpen} />
+        <ReportSheet publicationId={menuCard.publicationId} sponsor={menuCard.sponsorCompany ?? menuCard.sponsorName ?? ''}
+          open={reportOpen} onOpenChange={setReportOpen} />
       )}
     </>,
     document.body,

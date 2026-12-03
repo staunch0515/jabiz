@@ -89,8 +89,8 @@ async function choose(page: Page, text: string) {
   await saved
 }
 
-/** Q113b-2: the publication's page in two tabs (`?tab=`), the start fixed above the bottom menu and clear of the content. */
-test('a publication opens as a post with its materials, has the rules and reward under the other tab, and keeps the start in view', async ({
+/** Q121b (board ②): the start page is one page, no tabs; the start is in the flow after the rules, above the bottom menu. */
+test('a publication opens as one page: the materials, what passing brings, the rules, then the start', async ({
   page,
   request,
 }) => {
@@ -102,26 +102,18 @@ test('a publication opens as a post with its materials, has the rules and reward
   await signIn(page, '/taker/', me.email)
   await expect(page.getByTestId('home')).toBeVisible()
   await openFromFeed(page, seeded.name)
-  // Q113b-2: the materials first (no tab in the address), the rules with the reward under them.
-  await expect(page.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'materials')
-  const start = page.getByTestId('detail-start')
-  const bar = page.getByTestId('bottom-bar-home')
-  for (const tab of ['rules', 'materials']) {
-    await page.getByTestId(`page-tab-${tab}`).click()
-    await expect(page.getByTestId('detail-tabs')).toHaveAttribute('data-tab', tab)
-    await expect(page).toHaveURL(tab === 'materials' ? /\/p\/[^?]+$/ : new RegExp(`\\?tab=${tab}$`))
-    // The start stays on the screen, above the bottom menu.
-    await expect(start).toBeInViewport()
-    const startBox = (await start.boundingBox())!
-    const barBox = (await bar.boundingBox())!
-    expect(startBox.y + startBox.height, `${tab}: the start is above the bottom menu`).toBeLessThanOrEqual(barBox.y + 1)
-  }
-  // At the end of the page the last line of the rules is above the start, not under it.
-  await page.getByTestId('page-tab-rules').click()
+  await expect(page.getByTestId('detail-tabs')).toHaveCount(0)
+  await expect(page.getByTestId('detail-start-bar')).toHaveCount(0)
+  // At the end of the page the start follows the rules and is clear of the bottom menu.
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-  const last = (await page.getByTestId('detail-footer').boundingBox())!
-  expect(last.y + last.height).toBeLessThanOrEqual((await start.boundingBox())!.y + 1)
-  // Back leaves the page, not the last tab: to the search's results it was opened from (Q113a-2).
+  const start = page.getByTestId('detail-start')
+  await expect(start).toBeInViewport()
+  const rules = (await page.getByTestId('detail-rules-section').boundingBox())!
+  const startBox = (await start.boundingBox())!
+  expect(rules.y + rules.height).toBeLessThanOrEqual(startBox.y + 1)
+  const bar = await page.getByTestId('bottom-bar-home').boundingBox()
+  if (bar) expect(startBox.y + startBox.height, 'the start is above the bottom menu').toBeLessThanOrEqual(bar.y + 1)
+  // Back leaves the page: to the search's results it was opened from (Q113a-2).
   await page.goBack()
   await expect(page.getByTestId('search-results')).toBeVisible()
 })
@@ -145,17 +137,16 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByTestId('home')).toBeVisible()
     await openFromFeed(page, seeded.name)
     await expectAccessible(page, at('app feed'))
-    // Q113b-2: the page opens on its materials (a row each): the article opens on a sheet as Markdown, a link in a
-    // new tab; the tiers in Kudos are under the rules.
-    await expect(page.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'materials')
+    // Q121b (board ②): the materials (a row each, the first and "N more"): the article opens on a sheet as Markdown,
+    // a link in a new tab; the tiers in Kudos further down.
     await page.getByTestId('materials').locator('[data-kind="ARTICLE"]').getByTestId('material-open').click()
     const sheet = page.getByTestId('material-sheet')
     await expect(sheet.locator('strong')).toHaveText('the capital')
     await expectAccessible(page, at('app material'))
     await page.keyboard.press('Escape')
     await expect(sheet).toHaveCount(0)
+    if (await page.getByTestId('materials-more').count()) await page.getByTestId('materials-more').click()
     await expect(page.getByTestId('material-link')).toHaveAttribute('target', '_blank')
-    await page.getByTestId('page-tab-rules').click()
     await expect(page.getByTestId('detail-tiers')).toContainText(`${seeded.reward.toLocaleString('en-US')} Kudos`)
     await expect(page.getByTestId('detail-tiers')).not.toContainText('JPY')
     await expectAccessible(page, at('app publication'))
@@ -202,20 +193,22 @@ for (const appearance of ['light', 'dark'] as const) {
     await expectAccessible(page, at('app submit confirmation'))
     await dialog.getByRole('button', { name: 'Submit answers' }).click()
     await expect(page).toHaveURL(/\/result\/[^/]+$/)
-    await expect(page.getByTestId('result-score')).toHaveText('2 / 2')
-    await expect(page.getByTestId('result-passed')).toHaveText('Passed')
+    // Q121c (board ③): the score with right answers and the pass mark; the questions are on the review page.
+    await expect(page.getByTestId('result-score')).toHaveText('2 / 2 points · passed')
+    await expect(page.getByTestId('result-score')).toHaveAttribute('data-passed', 'true')
+    await expect(page.getByTestId('result-score-line')).toContainText('2 right')
     await expect(page.getByTestId('result-reward')).toHaveAttribute('data-status', 'PENDING')
     await expect(page.getByTestId('result-reward')).toContainText(`${seeded.reward.toLocaleString('en-US')} Kudos`)
-    await expect(page.getByTestId('result-question')).toHaveCount(2)
-    // Q65: both answers right: each shown once, without a second "correct answer" line.
-    await expect(page.getByTestId('result-mine').first()).toContainText('Paris')
-    await expect(page.getByTestId('result-correct')).toHaveCount(0)
+    await expect(page.getByTestId('result-question')).toHaveCount(0)
+    await expect(page.getByTestId('result-feed')).toHaveText('More quizzes')
     await expectAccessible(page, at('app result'))
     // Q120c ③c: the answers explained, a page of their own, and back to the result.
     await page.getByTestId('result-review').click()
     await expect(page).toHaveURL(/\/result\/[^/]+\/review$/)
     await expect(page.getByTestId('review-score')).toHaveText('2 / 2 points · Passed')
     await expect(page.getByTestId('review-question')).toHaveCount(2)
+    // Q65: both answers right: each shown once, marked as the taker's and right.
+    await expect(page.getByTestId('review-question').first()).toContainText('Paris')
     await expect(page.getByTestId('review-tab-wrong')).toHaveCount(0)
     await expectAccessible(page, at('app answers explained'))
     await page.getByTestId('review-to-result').click()
@@ -227,15 +220,16 @@ for (const appearance of ['light', 'dark'] as const) {
     await takerArea(page, 'history').click()
     const row = page.getByTestId('history-row').filter({ hasText: seeded.name })
     await expect(row).toHaveAttribute('data-category', 'PASSED')
-    await expect(row).toContainText('Pending')
+    await expect(row.getByTestId('history-state')).toContainText('to be paid')
     await expectAccessible(page, at('app history'))
-    // Q20: the result read later shows the questions and the answers, from the server (this tab kept nothing).
+    // Q20: the result read later shows the score, and its review the answers, from the server (this tab kept nothing).
     await page.evaluate(() => window.sessionStorage.clear())
     await row.locator('a[href^="/taker/result/"]').first().click()
     await expect(page).toHaveURL(/\/result\/[^/]+$/)
-    await expect(page.getByTestId('result-question')).toHaveCount(2)
-    await expect(page.getByTestId('result-mine').first()).toContainText('Paris')
-    await expect(page.getByTestId('result-correct')).toHaveCount(0)
+    await expect(page.getByTestId('result-score')).toHaveText('2 / 2 points · passed')
+    await page.getByTestId('result-review').click()
+    await expect(page.getByTestId('review-question')).toHaveCount(2)
+    await expect(page.getByTestId('review-question').first()).toContainText('Paris')
     await page.goto(`/taker/p/${seeded.publicationId}`)
     await expect(page.getByTestId('detail-answered')).toBeVisible()
     await expect(page.getByTestId('detail-start')).toHaveCount(0)
@@ -264,14 +258,16 @@ test('the time runs out: the answers are submitted by themselves, after continui
   await page.goto('/taker/history')
   const row = page.getByTestId('history-row').filter({ hasText: seeded.name })
   await expect(row).toHaveAttribute('data-category', 'IN_PROGRESS')
-  await row.getByTestId('history-continue').click()
+  await row.getByTestId('history-line').click()
   await expect(page).toHaveURL(/\/play\/[^/]+$/)
   await expect(page.getByRole('radio', { name: 'Lyon' })).toBeChecked()
 
   // Nothing else is done: at 0:00 the page submits what was saved and says the time ran out.
   await expect(page).toHaveURL(/\/result\/[^/]+$/, { timeout: 45_000 })
   await expect(page.getByTestId('result-automatic')).toBeVisible()
-  await expect(page.getByTestId('result-score')).toHaveText('0 / 2')
-  await expect(page.getByTestId('result-reward')).toHaveAttribute('data-status', 'NONE')
+  await expect(page.getByTestId('result-score')).toHaveText('0 / 2 points · not passed')
+  // Q121c (board ③b): not passed, no reward and nothing lit.
+  await expect(page.getByTestId('result-none')).toBeVisible()
+  await expect(page.getByTestId('result-reward')).toHaveCount(0)
   await expectAccessible(page, 'app result after the time ran out')
 })

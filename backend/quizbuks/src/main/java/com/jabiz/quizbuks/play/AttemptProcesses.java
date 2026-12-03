@@ -75,8 +75,8 @@ public final class AttemptProcesses {
      *                 {@code QB_ATTEMPT_LANGUAGE} otherwise); its main language when not given. A view and a continued
      *                 attempt take none (an attempt keeps the language it started in).
      * @param playback Q75: what the App read from the video's player (seconds watched, whether it ended, or that it
-     *                 could not read it); a card whose video must be watched refuses a new start without enough of
-     *                 it ({@link WatchRules}, 422 {@code QB_ATTEMPT_WATCH_REQUIRED}). Recorded on the attempt.
+     *                 could not read it), recorded on the attempt ({@link WatchRules}). Q121b: no longer required
+     *                 before starting.
      */
     public record PublicationRef(@NotNull UUID publicationId, @jakarta.validation.constraints.Pattern(
         regexp = "ja|zh|en") String language, @Valid WatchRules.Playback playback) {
@@ -315,10 +315,8 @@ public final class AttemptProcesses {
                     AttemptProcesses::starting))
                 .compute("Refuse a foreign video in mainland China", (metadata, ctx) -> com.jabiz.quizbuks.region
                     .RegionStart.refuse(ctx, first(ctx, CARD_BEFORE), ctx.get(PUB_KEY), starting(ctx), refusals))
-                // Q75 (D-Q75-4): a card whose video must be watched refuses a new start without the App's report of
-                // enough watching; the card read outside the lock says so and how long the video is. A continued
-                // attempt is not asked again. No read: nothing changes in the statement budget (D-Q75-7).
-                .compute("Refuse an unwatched video", (metadata, ctx) -> refuseUnwatched(ctx))
+                // Q121b (requirement change of 2026-12): watching the video is no longer required before starting; the
+                // App's report of the playback is still recorded on the attempt.
                 // F-S2b1: a publication bound to a knowledge graph's node reads the node's row with the caller's lit
                 // records and revocations, one statement more before the lock (an ordinary publication's queries are
                 // empty and send nothing); the nodes to be lit before answering must be.
@@ -438,23 +436,6 @@ public final class AttemptProcesses {
         if (card != null && Boolean.TRUE.equals(card.get("forSponsors"))) {
             ctx.reject(new com.jabiz.entity.Violation("publicationId", PlayCodes.FOR_SPONSORS, "This challenge is "
                 + "answered by Sponsors in the Sponsor app", Map.of()));
-        }
-    }
-
-    static void refuseUnwatched(ProcessContext ctx) {
-        if (!starting(ctx)) {
-            return;
-        }
-        EntityInstance card = first(ctx, CARD_BEFORE);
-        if (!WatchRules.required(card)) {
-            return;
-        }
-        Integer duration = WatchRules.duration(card);
-        WatchRules.Playback playback = playback(ctx);
-        if (!WatchRules.satisfied(duration, playback)) {
-            ctx.reject(new com.jabiz.entity.Violation("playback", PlayCodes.WATCH_REQUIRED, "The video must be "
-                + "watched before answering", Map.of("shortfallSec", WatchRules.shortfallSec(duration, playback),
-                "durationSec", duration == null ? 0 : duration)));
         }
     }
 

@@ -140,7 +140,7 @@ test('an invited address answers through its mailed link; nobody else sees the p
   await page.getByRole('radio', { name: 'Paris' }).click()
   await page.getByTestId('play-submit').click()
   await page.getByTestId('play-confirm').getByRole('button', { name: 'Submit answers' }).click()
-  await expect(page.getByTestId('result-score')).toHaveText('1 / 1')
+  await expect(page.getByTestId('result-score')).toHaveText('1 / 1 points · passed')
 
   // The sponsor sees the answer on the list.
   await expect.poll(async () => {

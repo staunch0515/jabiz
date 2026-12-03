@@ -41,6 +41,11 @@ public class PasswordHasher {
         this.dummyHash = encoder.encode("jabiz-no-such-user");
     }
 
+    /** The fewest characters a new password has ({@code jabiz.security.password.min-length}); not a secret. */
+    public int minLength() {
+        return minLength;
+    }
+
     /** What is wrong with a new password (empty when it is acceptable); {@code field} names it in violations. */
     public List<Violation> check(String field, String password) {
         if (password == null || password.codePointCount(0, password.length()) < minLength) {

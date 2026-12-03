@@ -758,7 +758,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByTestId('inbox-item')).toBeVisible()
     await expectAccessible(page, at('app inbox item'))
     await page.setViewportSize({ width: 1280, height: 844 })
-    await page.getByTestId('header-back').click()
+    await page.goBack()
     await expect(page.getByTestId('inbox-row')).toHaveCount(2)
     await page.waitForLoadState('networkidle')
     await expectAccessible(page, at('app inbox 1280px'))

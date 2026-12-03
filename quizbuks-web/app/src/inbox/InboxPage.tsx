@@ -25,7 +25,7 @@ import {
   cn,
 } from '@jabiz/ui'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, CheckCheck, Clock, Gift, Search, Settings, Sparkles, Store, type LucideIcon } from 'lucide-react'
+import { CheckCheck, Search, Settings } from 'lucide-react'
 import { FilterIcon } from '../frame/icons'
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -54,7 +54,8 @@ import './messages'
 import { useMySponsor } from '../mysponsor/api'
 import { accountPath } from '../pages/accountPaths'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
-import { PostAgeText } from '../qb/view/FeedCard'
+import { BrandMark } from '../qb/Illustrations'
+import { dayText, daysLeft } from '../frame/days'
 
 /** Items per page of the inbox. */
 export const INBOX_PAGE = 20
@@ -69,64 +70,94 @@ export function senderOf(item: InboxItem, t: (key: string, options?: Record<stri
   return item.sponsorName ? t('inbox.fromSponsor', { name: item.sponsorName }) : t('inbox.fromSponsorUnknown')
 }
 
-/** The kind's icon in the row's first column (Q113d-1, the prototype's): rewards in the reward's gold. */
-const ICONS: Record<Category, { icon: LucideIcon; tone: string }> = {
-  REWARD: { icon: Gift, tone: 'text-qb-reward-foreground' },
-  PROMO: { icon: Sparkles, tone: 'text-primary' },
-  SYSTEM: { icon: Bell, tone: 'text-muted-foreground' },
-  REMINDER: { icon: Clock, tone: 'text-muted-foreground' },
-  SPONSOR: { icon: Store, tone: 'text-muted-foreground' },
-}
-
-/** The name a row is from: the sponsor's company for a notice, the product's for the rest. */
+/** The name a row is from: a sponsor's company (their notice, their prize, their reply), else the product's. */
 function senderName(item: InboxItem, t: (key: string) => string): string {
-  if (item.sender === 'SPONSOR') return item.sponsorName ?? t('inbox.fromSponsorUnknown')
+  if (item.sponsorName) return item.sponsorName
+  if (item.sender === 'SPONSOR') return t('inbox.fromSponsorUnknown')
   return BRAND.names[i18n.language as 'en' | 'zh' | 'ja'] ?? BRAND.names.en
 }
 
+/** When a row came (⑪): the time today, "yesterday", else the month and day (the year too when not this one). */
+export function inboxWhen(time: string, at: string, language: string, yesterday: string): string {
+  const day = new Date(time)
+  const now = new Date(at)
+  if (Number.isNaN(day.getTime())) return ''
+  if (day.toDateString() === now.toDateString()) {
+    return new Intl.DateTimeFormat(language, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(day)
+  }
+  const before = new Date(now)
+  before.setDate(now.getDate() - 1)
+  if (day.toDateString() === before.toDateString()) return yesterday
+  return dayText(time, at, language, yesterday)
+}
+
+/** The note under a row's text (⑪ ⑪c): where a won prize stands, or until when a notice holds; its colour. */
+export function inboxNote(item: InboxItem, at: string, language: string,
+  t: (key: string, options?: Record<string, unknown>) => string): { text: string; tone: 'reward' | 'warning' | 'muted' } | null {
+  const date = (time: string) => dayText(time, at, language, t('history.row.today'))
+  if (item.prizeKind && item.prizeStatus) {
+    const kind = item.prizeKind
+    const status = item.prizeStatus
+    if (kind === 'REDEEM' && status === 'DUE' && item.prizeExpiresAt) {
+      const days = daysLeft(item.prizeExpiresAt, at)
+      return { text: t('inbox.note.collect', { count: days, date: date(item.prizeExpiresAt) }), tone: 'reward' }
+    }
+    // Settled prizes say nothing more; the rest say where they stand.
+    if (['REDEEMED', 'EXPIRED', 'VOID', 'CONFIRMED'].includes(status)) return null
+    const tone = status === 'DISPUTED' || status === 'CLAIMED' ? 'muted' : status === 'DELIVERED' ? 'reward' : 'warning'
+    return { text: t(`prizes.row.status.${kind}.${status}`), tone }
+  }
+  if (item.itemKind === 'BROADCAST' && item.expiresAt) {
+    return { text: t('inbox.note.validUntil', { date: date(item.expiresAt) }), tone: 'muted' }
+  }
+  return null
+}
+
+const NOTE_TONE = { reward: 'text-qb-reward-foreground', warning: 'text-warning', muted: 'text-muted-foreground' }
+
 /**
- * One notification (Q113d-1, as x.com's): the kind's icon in a column of its own (40 px), then the sender's picture
- * (32 px), "sender · time", the title and the beginning of the text; an unread one on the accent's tint, with its
- * word for screen readers.
+ * One notification (⑪, Q121d): who it is from (40 px: a Sponsor's picture, else the product's mark), "sender · when"
+ * with a green dot at the end while unread, the text, and a note in colour where a prize waits or a notice holds until
+ * a day; an unread one on a faint tint.
  */
 function Row({ item, at }: { item: InboxItem; at: string }) {
-  const { t } = useTranslation(APP)
-  const title = pickText(item.title, i18n.language)
+  const { t, i18n: { language } } = useTranslation(APP)
   const body = pickText(item.body, i18n.language)
-  const { icon: Icon, tone } = ICONS[item.category] ?? ICONS.SYSTEM
+  const title = pickText(item.title, i18n.language)
   const from = senderName(item, t)
+  const note = inboxNote(item, at, language, t)
+  const sponsor = !!item.sponsorName || item.sender === 'SPONSOR'
   return (
     <li data-testid="inbox-row" data-kind={item.itemKind} data-id={item.itemId} data-unread={item.unread}
       className="border-border border-b">
       <Link to={itemPath(item.itemKind, item.itemId)}
-        className={cn('hover:bg-accent/60 focus-visible:ring-ring/50 flex gap-2 px-4 py-3 outline-none focus-visible:ring-[3px] focus-visible:ring-inset',
+        className={cn('hover:bg-accent/60 focus-visible:ring-ring/50 flex gap-2.5 px-3.5 py-3 outline-none focus-visible:ring-[3px] focus-visible:ring-inset',
           item.unread && 'bg-accent/40')}>
-        <span className="flex w-10 shrink-0 justify-end" data-testid="inbox-icon" data-category={item.category}>
-          <Icon aria-hidden className={cn('size-[30px]', tone)} strokeWidth={1.6} />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <SponsorPicture avatar={item.sponsorAvatar} name={from} size={32} />
-          <span className="mt-3 flex min-w-0 gap-1">
-            <span className="truncate font-bold" title={senderOf(item, t)}>{from}</span>
-            <span aria-hidden className="text-muted-foreground">·</span>
-            <span className="text-muted-foreground shrink-0">
-              <PostAgeText startAt={item.at} at={at} testId="inbox-age" title={formatWhen(item.at)} />
+        {sponsor
+          ? <SponsorPicture avatar={item.sponsorAvatar} name={from} />
+          : (
+            <span className="bg-primary text-primary-foreground flex size-10 shrink-0 items-center justify-center rounded-full"
+              data-testid="inbox-brand">
+              <BrandMark className="size-6" />
             </span>
-            {/* Q114 M8: the text is cut at two lines (as x.com's); the date it holds until is on this line, never cut. */}
-            {item.expiresAt && (
-              <>
-                <span aria-hidden className="text-muted-foreground">·</span>
-                <span className="text-muted-foreground shrink-0" data-testid="inbox-until" title={formatWhen(item.expiresAt)}>
-                  {t('inbox.until', { time: new Date(item.expiresAt).toLocaleDateString(i18n.language, { month: 'short', day: 'numeric' }) })}
-                </span>
-              </>
+          )}
+        <span className="flex min-w-0 flex-1 flex-col gap-[3px] text-[15px]">
+          <span className="flex min-w-0 items-center gap-1 whitespace-nowrap">
+            <span className="truncate font-bold" title={senderOf(item, t)} data-testid="inbox-sender">{from}</span>
+            <time dateTime={item.at} title={formatWhen(item.at)} className="text-muted-foreground shrink-0"
+              data-testid="inbox-age">· {inboxWhen(item.at, at, language, t('inbox.yesterday'))}</time>
+            {item.unread && (
+              <span className="bg-primary ml-auto size-2 shrink-0 rounded-full" role="img" aria-label={t('inbox.unread')}
+                data-testid="inbox-unread" />
             )}
           </span>
-          <span className={cn('mt-0.5', item.unread ? 'font-semibold' : 'font-normal')} lang={title.lang}>
-            {title.text}
-          </span>
-          <span className="text-muted-foreground line-clamp-2" lang={body.lang}>{body.text}</span>
-          {item.unread && <span className="sr-only" data-testid="inbox-unread">{t('inbox.unread')}</span>}
+          {/* Q121d (Q2): the body alone says what happened; the title is for screen readers. */}
+          <span className="sr-only" lang={title.lang}>{title.text}</span>
+          <span className="leading-[1.45]" lang={body.lang} data-testid="inbox-text">{body.text}</span>
+          {note && (
+            <span className={cn('text-[13px] font-semibold', NOTE_TONE[note.tone])} data-testid="inbox-note"
+              data-tone={note.tone}>{note.text}</span>
+          )}
         </span>
       </Link>
     </li>
@@ -182,6 +213,54 @@ function Promotions() {
 }
 
 /**
+ * The head's buttons of the notifications area that ⑪ and ⑪d share (Q121d review): "mark all as read" and the
+ * settings (in a panel), each doing the same on both; and the line that says it was done or why not, for under the
+ * head. ⑪ adds its filter after them (⑪ only: the requester kept it, QP2-packages decision 10 of 2026-12-03).
+ */
+export function useInboxTools(extra?: ReactNode): { buttons: ReactNode; status: ReactNode } {
+  const { t } = useTranslation(APP)
+  const queryClient = useQueryClient()
+  const [done, setDone] = useState(false)
+  const [setting, setSetting] = useState(false)
+  const all = useMutation({
+    mutationFn: readAll,
+    onSuccess: () => {
+      setDone(true)
+      void queryClient.invalidateQueries({ queryKey: INBOX_QUERY })
+    },
+  })
+  const iconButton = 'relative size-9 rounded-full'
+  const buttons = (
+    <span className="flex" data-testid="inbox-tools">
+      <Button variant="ghost" size="icon" className={iconButton} disabled={all.isPending}
+        onClick={() => all.mutate()} aria-label={t('inbox.readAll')} title={t('inbox.readAll')}
+        data-testid="inbox-read-all">
+        <CheckCheck aria-hidden className="size-5" />
+      </Button>
+      <Button variant="ghost" size="icon" className={iconButton} onClick={() => setSetting(true)}
+        aria-label={t('inbox.settingsOpen')} title={t('inbox.settingsOpen')} data-testid="inbox-settings-open">
+        <Settings aria-hidden className="size-5" />
+      </Button>
+      {extra}
+      <Panel open={setting} onOpenChange={setSetting} title={t('inbox.settingsOpen')} testId="inbox-settings-panel">
+        <Promotions />
+        <Link to={accountPath('mail')} className="text-primary font-medium underline-offset-2 hover:underline"
+          data-testid="inbox-mail-settings">{t('account.titles.mail')}</Link>
+      </Panel>
+    </span>
+  )
+  const status = (
+    <>
+      <p role="status" className="text-muted-foreground text-sm empty:hidden" data-testid="inbox-read-all-done">
+        {done ? t('inbox.readAllDone') : ''}
+      </p>
+      {all.isError && <p className="text-destructive text-sm" role="alert">{problemText(all.error)}</p>}
+    </>
+  )
+  return { buttons, status }
+}
+
+/**
  * The taker's inbox (U-60 – U-63; template `qb.app.inbox`): their messages and the announcements that match them,
  * newest first, filtered by kind, unread, text and dates; "mark all as read" and the promotions switch. Opening an
  * item reads it (its page marks it). Entering the page refreshes the navigation's badge. Q113d-1 (the prototype's
@@ -200,9 +279,7 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
   const now = new Date(at).toISOString()
   const [text, setText] = useState('')
   const [chosen, setFilter] = useState<InboxFilter>({})
-  const [done, setDone] = useState(false)
   const [filtering, setFiltering] = useState(false)
-  const [setting, setSetting] = useState(false)
   // The rewards' tab is the kind REWARD, whatever was chosen in "All".
   const filter: InboxFilter = tab === 'rewards' ? { ...chosen, category: 'REWARD' } : chosen
   useEffect(() => {
@@ -218,13 +295,6 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
     initialPageParam: 0,
     getNextPageParam: (last) => (last.items.length < INBOX_PAGE ? undefined : last.offset + INBOX_PAGE),
   })
-  const all = useMutation({
-    mutationFn: readAll,
-    onSuccess: () => {
-      setDone(true)
-      void queryClient.invalidateQueries({ queryKey: INBOX_QUERY })
-    },
-  })
   const items = inbox.data?.pages.flatMap((page) => page.items) ?? []
   const search = (event: FormEvent) => {
     event.preventDefault()
@@ -234,35 +304,22 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
   // What the taker chose (the rewards' tab's own kind is not a choice).
   const filtered = !!(chosen.q || (tab === 'inbox' && chosen.category) || chosen.unread || chosen.from || chosen.to)
   const iconButton = 'relative size-9 rounded-full'
+  // Q120a (⑪): the board's two first, read all and the settings; the filter, kept by the requester, after them.
+  const tools = useInboxTools(
+    <Button variant="ghost" size="icon" className={iconButton} onClick={() => setFiltering(true)}
+      aria-label={filtered ? t('inbox.filterOn') : t('inbox.filter')} title={t('inbox.filter')}
+      data-testid="inbox-filter-open" data-active={filtered || undefined}>
+      {/* Q114 M24: the home's filter icon, one icon for filtering. */}
+      <FilterIcon aria-hidden className="size-5" data-testid="inbox-filter-icon" />
+      {filtered && <span aria-hidden className="bg-primary absolute top-1.5 right-1.5 size-2 rounded-full" />}
+    </Button>
+  )
   return (
     <section className="flex flex-col gap-4" aria-labelledby="inbox-title" data-testid="inbox">
       {/* Q82: the conversations with sponsors are the other tab (F-F4). */}
       <AreaHeader area="messages" tab={tab} id="inbox-title" title={t('frame.areas.messages')}
-        actions={(
-          <span className="flex" data-testid="inbox-tools">
-            <Button variant="ghost" size="icon" className={iconButton} disabled={all.isPending}
-              onClick={() => all.mutate()} aria-label={t('inbox.readAll')} title={t('inbox.readAll')}
-              data-testid="inbox-read-all">
-              <CheckCheck aria-hidden className="size-5" />
-            </Button>
-            {/* Q120a (⑪): the board's two first, read all and the settings; the filter, kept by the requester, after them. */}
-            <Button variant="ghost" size="icon" className={iconButton} onClick={() => setSetting(true)}
-              aria-label={t('inbox.settingsOpen')} title={t('inbox.settingsOpen')} data-testid="inbox-settings-open">
-              <Settings aria-hidden className="size-5" />
-            </Button>
-            <Button variant="ghost" size="icon" className={iconButton} onClick={() => setFiltering(true)}
-              aria-label={filtered ? t('inbox.filterOn') : t('inbox.filter')} title={t('inbox.filter')}
-              data-testid="inbox-filter-open" data-active={filtered || undefined}>
-              {/* Q114 M24: the home's filter icon, one icon for filtering. */}
-              <FilterIcon aria-hidden className="size-5" data-testid="inbox-filter-icon" />
-              {filtered && <span aria-hidden className="bg-primary absolute top-1.5 right-1.5 size-2 rounded-full" />}
-            </Button>
-          </span>
-        )} />
-      <p role="status" className="text-muted-foreground text-sm empty:hidden" data-testid="inbox-read-all-done">
-        {done ? t('inbox.readAllDone') : ''}
-      </p>
-      {all.isError && <p className="text-destructive text-sm" role="alert">{problemText(all.error)}</p>}
+        actions={tools.buttons} />
+      {tools.status}
       <Panel open={filtering} onOpenChange={setFiltering} title={t('inbox.filterTitle')} testId="inbox-filters">
         <form role="search" onSubmit={search} className="relative flex min-w-0">
           <Label htmlFor={`${id}-q`} className="sr-only">{t('inbox.search')}</Label>
@@ -316,11 +373,6 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
           {t('inbox.filtersDone')}
         </Button>
       </Panel>
-      <Panel open={setting} onOpenChange={setSetting} title={t('inbox.settingsOpen')} testId="inbox-settings-panel">
-        <Promotions />
-        <Link to={accountPath('mail')} className="text-primary font-medium underline-offset-2 hover:underline"
-          data-testid="inbox-mail-settings">{t('account.titles.mail')}</Link>
-      </Panel>
       {inbox.isPending ? (
         // Q120a (⑦d): grey rows of the list's shape, not a spinner in the middle.
         <Loading><RowPlaceholder /></Loading>
@@ -328,12 +380,15 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
         <PageState kind="error" description={problemText(inbox.error)}
           action={<Button variant="outline" onClick={() => void inbox.refetch()}>{tQb('retry')}</Button>} />
       ) : items.length === 0 ? (
-        <EmptyState title={t('inbox.emptyTitle')}
-          description={filtered ? t('inbox.noMatch') : t('inbox.empty')} data-testid="inbox-empty" />
+        // ⑪b; the rewards' tab with none as ⑪b, a title and a sentence (Q121d review, 画板未画).
+        filtered ? <EmptyState title={t('inbox.noMatch')} data-testid="inbox-empty" />
+          : tab === 'rewards' ? <EmptyState title={t('inbox.emptyRewards')} description={t('inbox.emptyRewardsHint')}
+            data-testid="inbox-empty" />
+            : <EmptyState title={t('inbox.emptyTitle')} description={t('inbox.empty')} data-testid="inbox-empty" />
       ) : (
         <>
           {/* Q113d-1: rows across the column, a divider between them, as the home's posts. */}
-          <ul className="border-border -mx-4 flex flex-col border-t" data-testid="inbox-list">
+          <ul className="-mx-4 -mt-4 flex flex-col" data-testid="inbox-list">
             {items.map((item) => <Row key={`${item.itemKind}:${item.itemId}`} item={item} at={now} />)}
           </ul>
           {/* Q120a (⑦): the list loads on as it is scrolled. */}
