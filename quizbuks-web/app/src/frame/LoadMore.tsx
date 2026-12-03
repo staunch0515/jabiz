@@ -7,11 +7,11 @@ import './messages'
 /**
  * What a long list shows at its end (Q120a; ⑦ "长列表往下滑就接着加载，不分页", ⑦d 4 and 9): no "show more" button.
  * When the end comes near (a screen ahead) the next page is asked for, once; while it comes the last row says
- * "正在加载" with a small spinner; when it fails, the rows shown stay and the last row offers to retry. What the end
- * of the list says is still to be decided between ⑦ ("没有更多了") and ⑦d (nothing): `end` chooses, nothing by default.
+ * "正在加载" with a small spinner; when it fails, the rows shown stay and the last row offers to retry. The end of
+ * the list says "没有更多了" (⑦; the requester chose it over ⑦d's nothing, 2026-12-03); `end="none"` leaves it out.
  * Where the browser cannot tell when the end is in view, a button across the row loads the next page instead.
  */
-export function LoadMore({ hasMore, loading, error = false, onMore, onRetry, end = 'none' }: {
+export function LoadMore({ hasMore, loading, error = false, onMore, onRetry, end = 'text' }: {
   hasMore: boolean
   /** The next page is on the way. */
   loading: boolean
@@ -20,7 +20,7 @@ export function LoadMore({ hasMore, loading, error = false, onMore, onRetry, end
   onMore: () => void
   /** Asks again after a failure; `onMore` when not given. */
   onRetry?: () => void
-  /** What the end of the list says: nothing, or "没有更多了". */
+  /** What the end of the list says: "没有更多了" (default), or nothing. */
   end?: 'none' | 'text'
 }) {
   const { t } = useTranslation(APP)

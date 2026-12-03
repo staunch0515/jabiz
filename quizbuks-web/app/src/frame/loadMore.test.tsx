@@ -37,15 +37,15 @@ describe('a list that loads on as it is scrolled (Q120a; ⑦, ⑦d 4 and 9)', ()
     expect(screen.getByTestId('load-more-loading')).toHaveTextContent('Loading')
   })
 
-  it('says nothing at the end by default, and "No more" when asked to', () => {
+  it('says "No more" at the end by default (⑦, the requester 2026-12-03), and nothing when asked not to', () => {
     const more = vi.fn()
     const { rerender } = render(<LoadMore hasMore={false} loading={false} onMore={more} />)
     inView()
     expect(more).not.toHaveBeenCalled()
-    expect(screen.queryByTestId('list-end')).toBeNull()
-    expect(screen.getByTestId('load-more')).toHaveAttribute('data-state', 'end')
-    rerender(<LoadMore hasMore={false} loading={false} onMore={more} end="text" />)
     expect(screen.getByTestId('list-end')).toHaveTextContent('No more')
+    expect(screen.getByTestId('load-more')).toHaveAttribute('data-state', 'end')
+    rerender(<LoadMore hasMore={false} loading={false} onMore={more} end="none" />)
+    expect(screen.queryByTestId('list-end')).toBeNull()
   })
 
   it('offers to retry when the next page failed, and does not ask by itself meanwhile', async () => {
