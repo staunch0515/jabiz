@@ -1,4 +1,6 @@
-import { addMessages, ApiError, configureClient, i18n, runProcess, sessionFetch, session } from '@jabiz/client'
+import { addMessages, ApiError, AuthProvider, configureClient, i18n, keepResetAddress, runProcess, sessionFetch, session,
+  takeResetAddress } from '@jabiz/client'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,6 +11,7 @@ import {
   AuthFrame,
   ChangePasswordForm,
   MailLinkPage,
+  PasswordResetRequest,
   OfflineBanner,
   OidcButtons,
   OidcCallback,
@@ -71,6 +74,7 @@ afterEach(() => {
   configureClient({ entry: 'admin' })
   window.history.replaceState(null, '', '/')
   window.sessionStorage.removeItem('jabiz.session.portal.oidcPurpose')
+  entryOffers = {}
   vi.unstubAllGlobals()
 })
 
@@ -405,20 +409,24 @@ describe('MailLinkPage', () => {
     window.history.replaceState(null, '', '/portal/auth/password-reset?entry=portal')
     const posts = server({ '/api/auth/password-reset/request': { status: 202 } })
     render(<MailLinkPage brand="Portal" />)
-    await waitFor(() => expect(screen.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute('href', '/portal/'))
+    await waitFor(() => expect(screen.getByRole('link', { name: 'I remember it, back to sign in' }))
+      .toHaveAttribute('href', '/portal/'))
+    expect(screen.getByTestId('reset-below')).toHaveTextContent('Set your first one here too.')
     await expectAccessible()
     await user().type(screen.getByRole('textbox', { name: 'E-mail address' }), 'bob@example.com{Enter}')
-    await waitFor(() => expect(screen.getByTestId('reset-state')).toHaveTextContent('If the address'))
+    await waitFor(() => expect(screen.getByTestId('reset-address')).toHaveTextContent('bob@example.com'))
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Open the reset link in your mail')
+    expect(screen.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute('href', '/portal/')
     expect(posts[0].body).toEqual({ email: 'bob@example.com', entry: 'portal' })
+    await expectAccessible()
   })
 
   it('leads from a link that is no good to asking for a new one on the same page', async () => {
     window.history.replaceState(null, '', '/portal/auth/password-reset?entry=portal&token=old')
-    server({ '/api/auth/password-reset/confirm': problem(422, 'TOKEN_INVALID') })
+    server({ '/api/auth/password-reset/check': problem(422, 'TOKEN_INVALID') })
     render(<MailLinkPage brand="Portal" />)
-    await user().type(screen.getByLabelText('New password'), 'brand new horse')
-    await user().type(screen.getByLabelText('Repeat the new password'), 'brand new horse{Enter}')
     await waitFor(() => expect(screen.getByTestId('reset-state')).toHaveTextContent('invalid'))
+    expect(screen.queryByLabelText('New password')).toBeNull()
     expect(screen.getByRole('link', { name: 'Send the link' })).toHaveAttribute('href', '/portal/auth/password-reset?entry=portal')
   })
 
@@ -507,23 +515,53 @@ describe('OidcCallback', () => {
     expect(signInWithProvider).toHaveBeenCalledExactlyOnceWith('s1', 'c1', 'b1')
   })
 
-  it('shows what the provider refused, and goes back', async () => {
-    window.history.replaceState(null, '', '/portal/login/oidc?error=access_denied')
+  it("names the provider, says it may have been cancelled there, and tries it again (decision D86)", async () => {
+    window.history.replaceState(null, '', '/portal/login/oidc?error=access_denied&error_description=Nope')
     const onBack = vi.fn()
-    render(<OidcCallback fallbackPath="/portal/" auth={{ signInWithProvider: vi.fn() }} onSignedIn={vi.fn()} onSecondStep={vi.fn()} onBack={onBack} />)
-    expect(screen.getByTestId('oidc-error')).toHaveTextContent('access_denied')
+    const start = vi.fn(async () => undefined)
+    render(<OidcCallback fallbackPath="/portal/" auth={{ signInWithProvider: vi.fn() }} onSignedIn={vi.fn()}
+      onSecondStep={vi.fn()} onBack={onBack} pendingProvider={() => 'google'} start={start}
+      providers={[{ id: 'google', label: 'Google', kind: 'google' }]} />)
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Could not sign in with Google')
+    // The fixed reason, never the provider's own words.
+    expect(screen.getByTestId('oidc-error')).toHaveTextContent('You may have cancelled at Google, or it took too long.')
+    expect(screen.getByTestId('oidc-error')).not.toHaveTextContent('Nope')
     await expectAccessible()
-    await user().click(screen.getByRole('button', { name: 'Back to sign in' }))
+    await user().click(screen.getByTestId('oidc-retry'))
+    expect(start).toHaveBeenCalledWith('google', '/portal/')
+    await user().click(screen.getByRole('button', { name: 'Sign in with e-mail' }))
     expect(onBack).toHaveBeenCalled()
   })
 
-  it('goes straight back when the person cancelled at Apple', async () => {
+  it('says the same when the person cancelled at Apple, instead of going back silently', async () => {
     window.history.replaceState(null, '', '/portal/login/oidc?state=s&error=user_cancelled_authorize')
     const onBack = vi.fn()
     render(<OidcCallback fallbackPath="/portal/" auth={{ signInWithProvider: vi.fn() }} onSignedIn={vi.fn()}
-      onSecondStep={vi.fn()} onBack={onBack} />)
-    expect(onBack).toHaveBeenCalled()
-    expect(screen.queryByTestId('oidc-error')).toBeNull()
+      onSecondStep={vi.fn()} onBack={onBack} pendingProvider={() => 'apple'}
+      providers={[{ id: 'apple', label: 'Apple', kind: 'apple' }]} />)
+    expect(screen.getByTestId('oidc-error')).toHaveTextContent('You may have cancelled at Apple')
+    expect(screen.getByTestId('oidc-retry')).toBeInTheDocument()
+    expect(onBack).not.toHaveBeenCalled()
+  })
+
+  it('offers no retry when this server refused, only the way back', async () => {
+    window.history.replaceState(null, '', '/portal/login/oidc?state=s4&code=c4')
+    const signInWithProvider = vi.fn(async () => {
+      throw new ApiError(403, { status: 403, violations: [{ field: null, ruleCode: 'SIGN_IN_REFUSED', message: 'Blocked.' }] })
+    })
+    render(<OidcCallback fallbackPath="/portal/" auth={{ signInWithProvider }} onSignedIn={vi.fn()} onSecondStep={vi.fn()}
+      onBack={vi.fn()} pendingProvider={() => 'google'} providers={[{ id: 'google', label: 'Google', kind: 'google' }]} />)
+    expect(await screen.findByTestId('oidc-error')).toHaveTextContent('Blocked.')
+    expect(screen.queryByTestId('oidc-retry')).toBeNull()
+    expect(screen.getByTestId('oidc-back')).toBeInTheDocument()
+  })
+
+  it('offers no retry when it does not know the provider', async () => {
+    window.history.replaceState(null, '', '/portal/login/oidc?error=access_denied')
+    render(<OidcCallback fallbackPath="/portal/" auth={{ signInWithProvider: vi.fn() }} onSignedIn={vi.fn()}
+      onSecondStep={vi.fn()} onBack={vi.fn()} pendingProvider={() => null} providers={[]} />)
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Could not sign in with the identity provider')
+    expect(screen.queryByTestId('oidc-retry')).toBeNull()
   })
 
   it('finishes a link instead when the round trip was started to link an account', async () => {
@@ -546,12 +584,37 @@ describe('OidcCallback', () => {
   it('says how to go on when the address belongs to an account already', async () => {
     window.history.replaceState(null, '', '/portal/login/oidc?state=s3&code=c3')
     window.sessionStorage.setItem('jabiz.session.portal.oidcPurpose', 'SIGN_IN')
+    window.sessionStorage.setItem('jabiz.session.portal.oidcReturnTo', '/portal/p/7')
+    const signInWithProvider = vi.fn(async () => {
+      throw new ApiError(403, { status: 403, email: 'ann@example.com',
+        violations: [{ field: null, ruleCode: 'OIDC_ACCOUNT_EXISTS', message: 'x' }] })
+    })
+    const requestLink = vi.fn(async () => undefined)
+    const onBack = vi.fn()
+    render(<OidcCallback fallbackPath="/portal/" auth={{ signInWithProvider }} onSignedIn={vi.fn()} onSecondStep={vi.fn()}
+      onBack={onBack} pendingProvider={() => 'google'} providers={[{ id: 'google', label: 'Google', kind: 'google' }]}
+      requestLink={requestLink} />)
+    expect(await screen.findByTestId('oidc-address')).toHaveTextContent('ann@example.com')
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('This address already has an account')
+    expect(screen.getByTestId('oidc-error')).toHaveTextContent('Google is not linked to that account by itself.')
+    await expectAccessible()
+    await user().click(screen.getByRole('button', { name: 'Mail a sign-in link to ann@example.com' }))
+    expect(requestLink).toHaveBeenCalledWith('ann@example.com', '/portal/p/7')
+    expect(await screen.findByTestId('oidc-address')).toHaveTextContent('ann@example.com')
+    await expectAccessible()
+    await user().click(screen.getByTestId('oidc-back'))
+    expect(onBack).toHaveBeenCalled()
+  })
+
+  it('says only that the address has an account when the server did not tell it', async () => {
+    window.history.replaceState(null, '', '/portal/login/oidc?state=s3&code=c3')
     const signInWithProvider = vi.fn(async () => {
       throw new ApiError(403, { status: 403, violations: [{ field: null, ruleCode: 'OIDC_ACCOUNT_EXISTS', message: 'x' }] })
     })
-    render(<OidcCallback fallbackPath="/portal/" auth={{ signInWithProvider }} onSignedIn={vi.fn()} onSecondStep={vi.fn()} onBack={vi.fn()} />)
+    render(<OidcCallback fallbackPath="/portal/" auth={{ signInWithProvider }} onSignedIn={vi.fn()} onSecondStep={vi.fn()}
+      onBack={vi.fn()} providers={[]} />)
     expect(await screen.findByTestId('oidc-error')).toHaveTextContent('Sign in the way you did before')
-    await expectAccessible()
+    expect(screen.queryByTestId('oidc-send-link')).toBeNull()
   })
 })
 
@@ -624,6 +687,112 @@ describe('ChangePasswordForm', () => {
     await waitFor(() => expect(screen.getByTestId('change-password-state')).toHaveTextContent('has been changed'))
     expect(change).toHaveBeenLastCalledWith('right', 'brand new horse')
     expect(screen.getByLabelText('Current password')).toHaveValue('')
+    await expectAccessible()
+  })
+})
+
+describe('a password never set (phase 17zz36, ㉙b)', () => {
+  const signedIn = (ui: React.ReactNode) => {
+    session.store('access', 'refresh')
+    server({ '/api/auth/me': { status: 200, body: { userId: 'u1', email: 'ann@example.com', passwordSet: false,
+      permissions: [] } }, '/api/auth/password-reset/request': { status: 202 } })
+    return render(<QueryClientProvider client={new QueryClient()}><AuthProvider>{ui}</AuthProvider></QueryClientProvider>)
+  }
+
+  it('offers to set one instead of asking for the current one, handing the own address to the page', async () => {
+    const onNavigate = vi.fn()
+    signedIn(<ChangePasswordForm setPasswordPath="/auth/password-reset" onNavigate={onNavigate} />)
+    const row = await screen.findByTestId('set-first-password')
+    expect(row).toHaveTextContent('Not set yet')
+    expect(row).toHaveTextContent('Set a password')
+    expect(screen.queryByLabelText('Current password')).toBeNull()
+    await expectAccessible()
+    await user().click(row)
+    expect(onNavigate).toHaveBeenCalledWith('/auth/password-reset')
+    expect(takeResetAddress()).toBe('ann@example.com')
+  })
+
+  it('is one plain line of an account list with layout="row" (㉙b)', async () => {
+    const onNavigate = vi.fn()
+    signedIn(<ChangePasswordForm layout="row" setPasswordPath="/auth/password-reset" onNavigate={onNavigate} />)
+    const row = await screen.findByTestId('set-first-password')
+    expect(row).toHaveTextContent('PasswordNot set yet · Set a password')
+    expect(screen.getByTestId('change-password')).toHaveAttribute('data-layout', 'row')
+    // No line under it.
+    expect(screen.queryByText(/no current one is needed/)).toBeNull()
+    await expectAccessible()
+    await user().click(row)
+    expect(onNavigate).toHaveBeenCalledWith('/auth/password-reset')
+    expect(takeResetAddress()).toBe('ann@example.com')
+  })
+
+  it('mails the link itself when no page is given', async () => {
+    signedIn(<ChangePasswordForm />)
+    await user().click(await screen.findByTestId('set-first-password'))
+    expect(await screen.findByTestId('change-password-state')).toHaveTextContent('If ann@example.com has an account')
+    await expectAccessible()
+  })
+
+  it('keeps the form when the server does not say (unknown counts as set)', async () => {
+    session.store('access', 'refresh')
+    server({ '/api/auth/me': { status: 200, body: { userId: 'u1', email: 'ann@example.com', permissions: [] } } })
+    render(<QueryClientProvider client={new QueryClient()}><AuthProvider><ChangePasswordForm /></AuthProvider>
+    </QueryClientProvider>)
+    expect(await screen.findByLabelText('Current password')).toBeInTheDocument()
+    expect(screen.queryByTestId('set-first-password')).toBeNull()
+  })
+
+  it('keeps the form for one who has a password', async () => {
+    render(<ChangePasswordForm passwordSet />)
+    expect(screen.getByLabelText('Current password')).toBeInTheDocument()
+    expect(screen.queryByTestId('set-first-password')).toBeNull()
+  })
+})
+
+describe('the address handed to the reset page (phase 17zz36, ㉞c → ㉞e)', () => {
+  it('is read once, in this tab only, and never in the address bar', () => {
+    configureClient({ entry: 'portal' })
+    keepResetAddress(' ann@example.com ')
+    expect(window.location.search).not.toContain('ann')
+    expect(takeResetAddress()).toBe('ann@example.com')
+    expect(takeResetAddress()).toBeNull()
+    keepResetAddress('ann@example.com', 'admin')
+    expect(takeResetAddress('portal')).toBeNull()
+    expect(takeResetAddress('admin')).toBe('ann@example.com')
+  })
+
+  it('fills the reset page, unless the caller gives an address', async () => {
+    server()
+    keepResetAddress('ann@example.com', 'portal')
+    const { unmount } = render(<PasswordResetRequest brand="Portal" entry="portal" />)
+    expect(screen.getByTestId('reset-email')).toHaveValue('ann@example.com')
+    unmount()
+    keepResetAddress('ann@example.com', 'portal')
+    render(<PasswordResetRequest brand="Portal" entry="portal" initialEmail="bob@example.com" below={null} />)
+    expect(screen.getByTestId('reset-email')).toHaveValue('bob@example.com')
+    expect(screen.queryByTestId('reset-below')).toBeNull()
+  })
+
+  it('is handed over by "forgot your password" on the sign-in page', async () => {
+    server()
+    render(<SignInForm brand="Portal" returnTo="/portal/" auth={{ signIn: vi.fn(), verify: vi.fn() }} providers={[]}
+      passwordResetPath="/portal/auth/password-reset" onNavigate={vi.fn()} />)
+    await user().type(screen.getByLabelText('User name'), 'ann@example.com')
+    await user().click(screen.getByRole('link', { name: 'Forgot your password?' }))
+    expect(takeResetAddress()).toBe('ann@example.com')
+  })
+})
+
+describe('the new password page (phase 17zz36, ㉟m)', () => {
+  it('says whose password it sets, how long it must be, and that other devices sign out', async () => {
+    window.history.replaceState(null, '', '/portal/auth/password-reset?entry=portal&token=r1')
+    entryOffers = { passwordMinLength: 12 }
+    server({ '/api/auth/password-reset/check': { status: 200, body: { email: 'bob@example.com' } } })
+    render(<MailLinkPage brand="Portal" />)
+    expect(await screen.findByTestId('reset-address')).toHaveTextContent('bob@example.com')
+    await waitFor(() => expect(screen.getByLabelText('New password')).toHaveAccessibleDescription('At least 12 characters'))
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Choose a new password')
+    expect(screen.getByTestId('reset-signs-out')).toBeInTheDocument()
     await expectAccessible()
   })
 })

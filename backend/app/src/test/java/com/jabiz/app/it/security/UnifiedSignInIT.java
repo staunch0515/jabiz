@@ -108,8 +108,9 @@ class UnifiedSignInIT extends SignUpItSupport {
         String token = token(LINK, email);
 
         // Asked as often as the page likes: nothing changes, the link stays good.
+        // The link's address, to its holder (decision D86).
         assertThat(checked(token)).containsEntry("signUp", true).containsEntry("join", false)
-            .containsEntry("email", null);
+            .containsEntry("email", email);
         assertThat(signUp(token)).isTrue();
         assertThat(userOf(email)).isNull();
 
@@ -132,21 +133,27 @@ class UnifiedSignInIT extends SignUpItSupport {
             LIMIT 1""", user.get("user_id")).getFirst()).containsEntry("display_name", "Sora")
             .containsEntry("locale", "ja");
         assertThat(rolesOf((String) user.get("user_id"))).containsExactly(MEMBER);
+        // Opened by a link: no password yet, which the account page says (17zz36).
+        assertThat(get("/api/auth/me", bearerOf(session)).expectStatus().isOk().expectBody(MAP).returnResult()
+            .getResponseBody()).containsEntry("passwordSet", false);
         // Asked on every check too, so that a refusal shows before the name is asked for.
         assertThat(seen(email)).hasSize(4).allSatisfy(attempt -> {
             assertThat(attempt.path()).isEqualTo(SignUpAttempt.Path.EMAIL_LINK);
             assertThat(attempt.userId()).isNull();
         });
 
-        // Used: the check and the link are no good any more.
-        assertThat(refusal(check(token), 422)).isEqualTo("TOKEN_INVALID");
+        // Used: the check and the link are no good any more. The check also says the address (decision D86).
+        Map<String, Object> used = check(token).expectStatus().isEqualTo(422).expectBody(MAP).returnResult()
+            .getResponseBody();
+        assertThat(ruleCode(used)).isEqualTo("TOKEN_INVALID");
+        assertThat(used).containsEntry("email", email);
         assertThat(refusal(confirm(token, "Sora", null), 422)).isEqualTo("TOKEN_INVALID");
 
         // Next time the address is an account's: a sign-in link, no name asked.
         ask(ONE, email);
         String again = token(LINK, email);
         assertThat(checked(again)).containsEntry("signUp", false).containsEntry("join", false)
-            .containsEntry("email", null);
+            .containsEntry("email", email);
         assertThat(confirm(again, null, null).expectStatus().isOk().expectBody(MAP).returnResult()
             .getResponseBody()).containsEntry("status", "SIGNED_IN");
     }
@@ -212,10 +219,38 @@ class UnifiedSignInIT extends SignUpItSupport {
     }
 
     @Test
+    void aLinkThatCannotBeUsedTellsItsAddressAndNothingMore() {
+        String email = address("stale");
+        ask(ONE, email);
+        String first = token(LINK, email);
+        ask(ONE, email);
+        String second = token(LINK, email);
+        assertThat(second).isNotEqualTo(first);
+        // Both hold until one is used (D53); once the second is, the first cannot be: the same 422, with the address
+        // to send a new one to (decision D86).
+        confirm(second, "Ann", null).expectStatus().isOk();
+        Map<String, Object> superseded = check(first).expectStatus().isEqualTo(422).expectBody(MAP).returnResult()
+            .getResponseBody();
+        assertThat(ruleCode(superseded)).isEqualTo("TOKEN_INVALID");
+        assertThat(superseded).containsEntry("email", email);
+        // A token nobody issued, or of another purpose: no address.
+        Map<String, Object> unknown = check("not-a-token-anybody-issued").expectStatus().isEqualTo(422).expectBody(MAP)
+            .returnResult().getResponseBody();
+        assertThat(ruleCode(unknown)).isEqualTo("TOKEN_INVALID");
+        assertThat(unknown).doesNotContainKey("email");
+        // The address is told only in the answer: no record of opening links holds it.
+        assertThat(query("SELECT count(*) AS n FROM op_process o WHERE o.process_name = ? AND row_to_json(o)::text"
+            + " LIKE ?", "SPONSOR_EMAIL_LINK_OPEN", "%" + email + "%").getFirst().get("n")).isEqualTo(0L);
+    }
+
+    @Test
     void theEntryTakesNoPasswordRegistrationAndTellsTheFrontEnd() {
         assertThat(refusal(register(ONE, address("pw"), PASSWORD), 422)).isEqualTo("SIGN_UP_DISABLED");
         assertThat(client.get().uri("/api/auth/entries/one").exchange().expectStatus().isOk().expectBody(MAP)
-            .returnResult().getResponseBody()).containsEntry("unifiedSignIn", true);
+            .returnResult().getResponseBody()).containsEntry("unifiedSignIn", true)
+            // What the pages say of links and passwords (17zz36): the settings, not text of their own.
+            .containsEntry("emailLinkTtlSeconds", 900).containsEntry("passwordResetTtlSeconds", 3600)
+            .containsEntry("passwordMinLength", 10);
         assertThat(client.get().uri("/api/auth/entries/portal").exchange().expectStatus().isOk().expectBody(MAP)
             .returnResult().getResponseBody()).containsEntry("unifiedSignIn", false);
     }

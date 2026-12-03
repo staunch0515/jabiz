@@ -223,16 +223,15 @@ function Header({ search = false, welcome = false }: { search?: boolean; welcome
   }
   // Q64: a page opened from another (a quiz's start page, a result) goes back in the history; a page under "Me" up to
   // the page above it (`upOf`): one back button, always in this place.
-  const item = itemPage(path)
   const up = upOf(path)
   const back = backable(path) || !up
     ? { onClick: goBack, label: tApp('nav.back') }
     : { to: up.path, label: tApp('nav.backTo', { name: tApp(up.name) }) }
-  // Q121b: the start page (`p`) has no head of the frame's (board ②; it claims the head).
-  const title = item?.page === 'result' ? tApp('frame.heads.result') : undefined
+  // Neither the start page (`p`, board ②, Q121b) nor the result (boards ③ ③b, Q121c) takes a title from the frame:
+  // each draws its own first row.
   // The answering page draws its own first row (board ⑧, Q120b; PlayPage claims the head) and asks before leaving.
   return (
-    <SubHead claim={false} back={back} title={title} id="frame-head-title" />
+    <SubHead claim={false} back={back} id="frame-head-title" />
   )
 }
 
@@ -315,7 +314,7 @@ function SignedIn({ path }: { path: string }) {
   }
   else if (item?.page === 'p') page = <PublicationPage key={item.id} publicationId={item.id} country={country} />
   else if (item?.page === 'play') page = <PlayPage key={item.id} attemptId={item.id} />
-  else if (item?.page === 'result') page = <ResultPage key={item.id} attemptId={item.id} />
+  else if (item?.page === 'result') page = <ResultPage key={item.id} attemptId={item.id} country={country} />
   // Q120c ③c: a finished attempt's answers explained.
   else if (reviewOf(path)) page = <ReviewPage key={path} attemptId={reviewOf(path)!} />
   else if (item?.page === 'referral') page = <ReferralPage key={item.id} referralId={item.id} />

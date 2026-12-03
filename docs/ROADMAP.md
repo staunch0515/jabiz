@@ -5899,6 +5899,23 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 
 **17zz35 状态**：已实现；PR 待合并（#830）。
 
+### 17zz36 找回密码、设新密码、邮件链接与外部账号的页面按学者画板（2026-12-03，QuizBuks Q121g）
+
+**缘由**：需求方 2026-12-03 "开始第 2 批"：原型 `1JTTSLyfTm81D6mgTVG5V1` v209 的 ㉞e 找回密码、㉞f 已寄出、㉟m 设新密码、㉟e 正在登录、㉟f 链接用不了、
+㉟k 已有账号、㉟l 没能登录，以及 ㉙b 所需的数据（差异见 QuizBuks 分支 `docs/quizbuks/plans/impl/QP2-board-gaps.md` G4 的 P2–P4）。
+遵守 QP2 第 12 条（打开邮件链接不自动登录，保留再点一下）；第 14 条（设好即登录）与第 15 条（本人换邮箱）以后再做。新决策 D86。
+
+| # | 内容 |
+|---|---|
+| 17zz36-1 | 设计：D86（取代 D84 第 4 条 17zz35 细化中的"登录与开户链接不答地址"与 D67 的取消静默回登录页）；10 §12、§15、§15.19；12"找回与链接的页面" |
+| 17zz36-2 | runtime：`SPONSOR_PASSWORD_RESET_CHECK` 与 `POST /api/auth/password-reset/check`；`email-link/check` 三种链接都答地址，认得而用不了的登录链接 422 带 `email`（`MailTokens.addressOf`、`LinkInvalidException`）；`OIDC_ACCOUNT_EXISTS` 带 `email`（`ReturnedEmail`，`GlobalExceptionHandler`）；入口信息加 `emailLinkTtlSeconds`、`passwordResetTtlSeconds`、`passwordMinLength`；`Me.passwordSet` |
+| 17zz36-3 | `@jabiz/client`：`checkPasswordReset`、`keepResetAddress` / `takeResetAddress`、`problemEmail`、`pendingProvider`、`passwordSet`；`@jabiz/ui`：`PasswordResetRequest`、`PasswordResetConfirm`、`EmailLinkPanel`、`OidcCallback`、`ChangePasswordForm`、`MailSent`、`AuthField` 的 `hint`、`SignInForm` 的 `above` 与 `fieldHint`（主会话 2026-12-03 追加，供 Q122b 的 ㉞ ㉞b；示范门户用 `fieldHint`）；新键三种语言（中文用"你"） |
+| 17zz36-4 | 测试：`PasswordResetIT`（check 答地址且不用掉、记录中没有、`passwordSet`）、`UnifiedSignInIT`（三种链接答地址、用不了的登录链接带地址而不认得的不带、记录中没有、入口的三个值）、`OidcProvisionIT`（problem 带地址、`detail` 不带）、`OpenApiSnapshotIT`；Vitest（各画板的文字与按钮、交接读一次、`initialEmail` 优先、预填、提供方名与再试一次、取消不再静默、"还没设过"，新页面亮暗两种过 axe） |
+
+**与计划的不同**：邮件链接的 `check` 仍只在统一入口上问（未改为各入口都问），地址因此只在统一入口的"正在登录"页显示；QuizBuks 的学者入口是统一入口。
+
+**17zz36 状态**：已实现；PR 待合并。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |

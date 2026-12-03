@@ -118,6 +118,10 @@ class AchievementIT extends NodeCertificateItSupport {
             assertThat(row).containsKeys("maxWinners", "pointsEach", "shuffleQuestions", "achievementIssuer");
         });
         assertThat(holders(taker, achievement)).isZero();
+        // Q121a (①): the home's card says what passing lights: the node, and the achievement it grants.
+        assertThat(feed(taker(taker), "JP", Map.of())).filteredOn(row -> publication.equals(row.get("publicationId")))
+            .singleElement().satisfies(row -> assertThat(row).containsEntry("gainNodes", 1)
+                .containsEntry("gainAchievement", "Old-tree explorer"));
         assertThat(play(taker, publication, true, true)).containsEntry("passed", true);
         deliverEvents();
         assertThat(page(taker, publication)).satisfies(row -> {
@@ -125,6 +129,10 @@ class AchievementIT extends NodeCertificateItSupport {
             assertThat(((Number) row.get("litInTree")).intValue()).isEqualTo(1);
         });
         assertThat(holders(newTaker(unique("t-q118-other"), "JP"), achievement)).isEqualTo(1);
+        // Lit: passing it again would light nothing, so the card says nothing of it.
+        assertThat(feed(taker(taker), "JP", Map.of("includeAnswered", true)))
+            .filteredOn(row -> publication.equals(row.get("publicationId"))).singleElement()
+            .satisfies(row -> assertThat(row.get("gainNodes")).isNull());
         assertThat(query("SELECT achievement_id FROM qb_tree_lit_version WHERE subject_id = ? AND node_id = ?", taker,
             nodeId).getFirst()).containsEntry("achievement_id", achievement);
         assertThat(String.valueOf(only(certificateRows(taker)).get("certificate_names"))).contains("Old-tree explorer");

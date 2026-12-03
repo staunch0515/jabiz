@@ -53,9 +53,11 @@ export function TitleLead({ icon: Icon, title, id = 'page-title', note, actions,
  * The first row as the one the page is about (⑩): their picture of 52 px, the name of 19 px, a grey line under it; the
  * whole of it leads to their page when `to` is given (the buttons at the right stay apart from it).
  */
-export function EntityLead({ avatar, name, id = 'page-title', note, to, actions, tabs }: {
+export function EntityLead({ avatar, name, id = 'page-title', note, to, actions, tabs, square = false }: {
   /** The picture, drawn to fill a circle of 52 px. */
   avatar: ReactNode
+  /** Q121d (⑪e): a mark rather than a picture, in a square of rounded corners instead of the circle. */
+  square?: boolean
   name: string
   id?: string
   note?: ReactNode
@@ -66,7 +68,8 @@ export function EntityLead({ avatar, name, id = 'page-title', note, to, actions,
   useClaimHead()
   const body = (
     <>
-      <span className="flex size-(--x-lead-avatar) shrink-0 overflow-hidden rounded-full" data-testid="lead-avatar">{avatar}</span>
+      <span className={cn('flex size-(--x-lead-avatar) shrink-0 overflow-hidden', square ? 'rounded-(--x-lead-mark-radius)' : 'rounded-full')}
+        data-testid="lead-avatar">{avatar}</span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <h1 id={id} data-slot="page-title" tabIndex={-1}
           className="truncate text-(length:--x-lead-name) leading-tight font-extrabold outline-none">{name}</h1>

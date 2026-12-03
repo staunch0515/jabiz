@@ -32,6 +32,8 @@ export interface Prize {
   dueAt: string | null
   expiresAt: string | null
   confirmBy: string | null
+  /** Q121d: while a digital prize is due, when the Sponsor must have sent it. */
+  sendBy: string | null
 }
 
 type Row = Record<string, unknown>
@@ -54,6 +56,7 @@ function prize(row: Row): Prize {
     dueAt: text(row.dueAt),
     expiresAt: text(row.expiresAt),
     confirmBy: text(row.confirmBy),
+    sendBy: text(row.sendBy),
   }
 }
 
