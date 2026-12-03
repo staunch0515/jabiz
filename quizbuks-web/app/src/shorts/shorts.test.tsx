@@ -372,7 +372,7 @@ describe('the foot of a page and its controls (board ⑤)', () => {
   it('says, from the top: the Sponsor and how long is left, the name, the intro, the reward, share and the start', async () => {
     // A browser with full screen ("watch it across" is not offered where there is none, as on an iPhone).
     Object.defineProperty(document, 'fullscreenEnabled', { value: true, configurable: true })
-    onTestFinished(() => Reflect.deleteProperty(document, 'fullscreenEnabled'))
+    onTestFinished(() => { Reflect.deleteProperty(document, 'fullscreenEnabled') })
     const soon = new Date(Date.now() + 6 * 3600_000 + 60_000).toISOString()
     const { viewer } = await openVideos('v1', [
       card('v1', { video: LANDSCAPE, introLead: 'Ten questions on capitals.', endAt: soon, watchRequired: true,
