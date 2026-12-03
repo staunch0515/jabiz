@@ -38,3 +38,13 @@ aside {
 [data-testid="environment-badge"] {
   visibility: hidden !important;
 }
+
+/*
+ * Q121a (⑦c): a search that finds nothing names the words searched in its title: kept out as the head's are, at one
+ * width, so the title's lines stay where they are.
+ */
+[data-testid="home-empty-searched"] {
+  display: inline-block !important;
+  visibility: hidden !important;
+  width: 12rem !important;
+}

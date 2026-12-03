@@ -344,6 +344,16 @@ function FeedError({ cause, retrying, onRetry }: { cause: unknown; retrying: boo
 }
 
 /**
+ * ⑦c's title of a search that found nothing, the words searched in a span of their own (home-frame.css keeps them,
+ * as the head's, out of the pixel comparison: they carry the run's token).
+ */
+function SearchedTitle({ q }: { q: string }) {
+  const { t } = useTranslation(APP)
+  const [before, after = ''] = t('feed.noMatchSearchTitle', { q: '\u0000' }).split('\u0000')
+  return <>{before}<span data-testid="home-empty-searched">{q}</span>{after}</>
+}
+
+/**
  * The taker's own progress on a card (Q64, Q66; ① draws it as a tag after the name): nothing before answering, else in
  * progress or answered. The start page it opens leads on: to start, to continue, or to the result.
  */
@@ -619,7 +629,7 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
           // own "清除"). The answered ones stay on offer under it (Q34): a search for one answered finds it there.
           <div className="flex flex-col">
             <EmptyState data-testid="home-empty"
-              title={q ? t('feed.noMatchSearchTitle', { q }) : t('feed.noMatchTitle')}
+              title={q ? <SearchedTitle q={q} /> : t('feed.noMatchTitle')}
               description={q ? t('feed.noMatchSearch') : undefined}
               action={filtered ? { label: t('feed.clearFilters'), testId: 'home-clear-filters', onClick: () => {
                 setFilters((current) => ({ ...NO_FILTERS, sort: current.sort, includeAnswered: current.includeAnswered }))
