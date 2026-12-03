@@ -12,13 +12,17 @@ import { pickText } from '../qb/legal'
 import { problemText } from '../qb/problems'
 import { REFERRALS_QUERY, readReferrerGate, referralLink, referralUrl, type ReferralLink, type ReferrerGate } from './api'
 
-/** What a referral earns, in words: Kudos, or the sponsor's cash or prize with what it is. */
+/**
+ * What a referral earns, in words: Kudos, or the Sponsor's cash or prize and what it is worth in Kudos (board ②:
+ * "古树普洱试饮装 1 份 · 值 100 学分"; cash as "现金奖励 · 值 N 学分", never in yen: the decision of 2026-12-03).
+ */
 export function useReferralReward() {
   const { t } = useTranslation(APP)
   return (policy: Pick<ReferralPolicy, 'method' | 'amount' | 'description'>) => {
     if (policy.method === 'PLATFORM') return formatKudos(policy.amount)
-    if (policy.method === 'SPONSOR_CASH') return t('referral.reward.cash', { amount: formatKudos(policy.amount) })
-    return policy.description ?? t(`referral.reward.${policy.method}`)
+    const prize = policy.method === 'SPONSOR_CASH' ? t('referral.reward.cash')
+      : policy.description ?? t(`referral.reward.${policy.method}`)
+    return policy.amount > 0 ? t('referral.reward.worth', { prize, amount: formatKudos(policy.amount) }) : prize
   }
 }
 

@@ -1546,7 +1546,7 @@ describe('referrals (Q70)', () => {
 
   // Q121b (board ②): the share card's grey line while the caller cannot share yet, and no button.
   const GATE = '/api/queries/qb.app.referrer-gate'
-  const REDEEM = { ...POLICY, method: 'OFFLINE_REDEEM', amount: '0', description: 'A tasting pack', referrerRequires: 'PASSED' }
+  const REDEEM = { ...POLICY, method: 'OFFLINE_REDEEM', amount: '100', description: 'A tasting pack', referrerRequires: 'PASSED' }
   const gate = (row: Record<string, unknown>) => (path: string) => path === GATE
     ? json(200, { items: [{ treeName: JSON.stringify({ en: 'Study Well', zh: '好好学习吧' }),
       nodeName: { en: 'Share with friends', zh: '分享给朋友' }, answered: false, passed: false, ...row }], offset: 0,
@@ -1558,7 +1558,7 @@ describe('referrals (Q70)', () => {
     window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     expect(await screen.findByTestId('referral-offer')).toHaveTextContent(
-      'When a friend comes through your link and passes within 7 days, you get A tasting pack too, collected at the shop.')
+      'When a friend comes through your link and passes within 7 days, you get A tasting pack · worth 100 Kudos too, collected at the shop.')
     expect(await screen.findByTestId('referral-locked')).toHaveTextContent(
       'Pass this quiz yourself and light "Share with friends" on the Study Well skill map first, then you can share.')
     expect(screen.queryByTestId('referral-make')).toBeNull()
@@ -1594,9 +1594,33 @@ describe('referrals (Q70)', () => {
       window.history.replaceState(null, '', `/p/${PUB}`)
       render(<App />)
       expect(await screen.findByTestId('referral-offer'))
-        .toHaveTextContent('朋友经你的链接来，7 天内答题合格，你也得到古树普洱试饮装 1 份，到店领取。')
+        .toHaveTextContent('朋友经你的链接来，7 天内答题合格，你也得到古树普洱试饮装 1 份 · 值 100 学分，到店领取。')
       expect(await screen.findByTestId('referral-locked'))
         .toHaveTextContent('先自己合格，并点亮好好学习吧技能图上的「分享给朋友」，才能分享。')
+    } finally {
+      await changeLanguage('en')
+    }
+  })
+
+  it('names a cash referral reward as a cash reward worth its Kudos, never in yen, in each language (Q121b)', async () => {
+    const cash = { ...REDEEM, method: 'SPONSOR_CASH', amount: '500', description: null }
+    const words = {
+      en: 'When a friend comes through your link and passes within 7 days, you get Cash reward · worth 500 Kudos too.',
+      zh: '朋友经你的链接来，7 天内答题合格，你也得到现金奖励 · 值 500 学分。',
+      ja: '友だちがあなたのリンクから来て 7 日以内に合格すると、あなたも現金の報酬 · 500 クドス相当を受け取れます。',
+    }
+    try {
+      for (const [language, text] of Object.entries(words)) {
+        await changeLanguage(language as 'en' | 'zh' | 'ja')
+        server({ publicationPage: () => json(200, { items: [publication({ referral: JSON.stringify(cash) })],
+          offset: 0, limit: 1 }), extra: gate({ gateOpen: false }) })
+        window.history.replaceState(null, '', `/p/${PUB}`)
+        const view = render(<App />)
+        const offer = await screen.findByTestId('referral-offer')
+        expect(offer).toHaveTextContent(text)
+        expect(offer.textContent).not.toMatch(/[¥￥]|JPY/)
+        view.unmount()
+      }
     } finally {
       await changeLanguage('en')
     }

@@ -79,7 +79,7 @@ const BOARD_ROW = {
   achievementId: '0190f0f0-0000-7000-8000-000000000122',
   achievementName: { zh: '古树茶寻访者', ja: '古樹茶を訪ねる人', en: 'Ancient tea seeker' },
   achievementIssuer: '云岭茶舍（样板）',
-  referral: JSON.stringify({ quota: 50, method: 'OFFLINE_REDEEM', amount: 0, description: '古树普洱试饮装 1 份',
+  referral: JSON.stringify({ quota: 50, method: 'OFFLINE_REDEEM', amount: 100, description: '古树普洱试饮装 1 份',
     referrerRequires: 'PASSED', refereeRules: [], days: 7 }),
 }
 
@@ -133,6 +133,8 @@ test.describe('the start page boards at 390 px, in Chinese (screenshots for the 
     await expect(page.getByTestId('detail-outcome-achievement')).toContainText('古树茶寻访者')
     await expect(page.getByTestId('publication-products')).toContainText('古树普洱生茶')
     await expect(page.getByTestId('detail-start')).toHaveText('开始挑战')
+    await expect(page.getByTestId('referral-offer'))
+      .toHaveText('朋友经你的链接来，7 天内答题合格，你也得到古树普洱试饮装 1 份 · 值 100 学分，到店领取。')
     await expect(page.getByTestId('referral-locked'))
       .toHaveText('先自己合格，并点亮好好学习吧技能图上的「分享给朋友」，才能分享。')
     // The products' pictures, then the first screen and the whole page.

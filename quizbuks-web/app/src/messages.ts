@@ -176,7 +176,8 @@ const en = {
     title: 'Share with friends',
     offer: 'When a friend comes through your link and passes within {{days}} days, you get {{reward}} too.',
     offerRedeem: 'When a friend comes through your link and passes within {{days}} days, you get {{reward}} too, collected at the shop.',
-    reward: { cash: '{{amount}} in cash from the Sponsor', OFFLINE_REDEEM: 'a prize at the Sponsor\'s', DIGITAL_PRIZE: 'a digital prize' },
+    reward: { cash: 'Cash reward', OFFLINE_REDEEM: 'a prize at the Sponsor\'s', DIGITAL_PRIZE: 'a digital prize',
+      worth: '{{prize}} · worth {{amount}}' },
     locked: {
       PassedNode: 'Pass this quiz yourself and light "{{node}}" on the {{map}} skill map first, then you can share.',
       AnsweredNode: 'Answer this quiz yourself and light "{{node}}" on the {{map}} skill map first, then you can share.',
@@ -917,7 +918,8 @@ const zh: typeof en = {
     title: '分享给朋友',
     offer: '朋友经你的链接来，{{days}} 天内答题合格，你也得到{{reward}}。',
     offerRedeem: '朋友经你的链接来，{{days}} 天内答题合格，你也得到{{reward}}，到店领取。',
-    reward: { cash: '发起方现金 {{amount}}', OFFLINE_REDEEM: '到店领取的奖品', DIGITAL_PRIZE: '电子奖品' },
+    reward: { cash: '现金奖励', OFFLINE_REDEEM: '到店领取的奖品', DIGITAL_PRIZE: '电子奖品',
+      worth: '{{prize}} · 值 {{amount}}' },
     locked: {
       PassedNode: '先自己合格，并点亮{{map}}技能图上的「{{node}}」，才能分享。',
       AnsweredNode: '先自己答完，并点亮{{map}}技能图上的「{{node}}」，才能分享。',
@@ -1655,7 +1657,8 @@ const ja: typeof en = {
     title: '友だちにシェア',
     offer: '友だちがあなたのリンクから来て {{days}} 日以内に合格すると、あなたも{{reward}}を受け取れます。',
     offerRedeem: '友だちがあなたのリンクから来て {{days}} 日以内に合格すると、あなたも{{reward}}を受け取れます（店頭で受け取り）。',
-    reward: { cash: '主催者からの現金 {{amount}}', OFFLINE_REDEEM: '店頭で受け取る賞品', DIGITAL_PRIZE: 'デジタル賞品' },
+    reward: { cash: '現金の報酬', OFFLINE_REDEEM: '店頭で受け取る賞品', DIGITAL_PRIZE: 'デジタル賞品',
+      worth: '{{prize}} · {{amount}}相当' },
     locked: {
       PassedNode: '先にご自身で合格し、{{map}}のスキルマップの「{{node}}」を点灯すると、シェアできます。',
       AnsweredNode: '先にご自身で回答し、{{map}}のスキルマップの「{{node}}」を点灯すると、シェアできます。',
