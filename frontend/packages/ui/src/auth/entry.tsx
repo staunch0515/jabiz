@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
 import { useIsMobile } from '../hooks/use-mobile'
 import { cn } from '../lib/utils'
-import { EntryLookContext, type EntryLook } from './look'
+import { EntryFieldLabelsContext, EntryLookContext, type EntryFieldLabels, type EntryLook } from './look'
 import { AUTH_NAMESPACE } from './messages'
 
 /**
@@ -78,6 +78,11 @@ export interface EntryLayoutSettings {
    * buttons and fields labelled inside. `card` (the default) is the look of before.
    */
   look?: EntryLook
+  /**
+   * With the `open` look, where the fields have their label (phase 17zz35): `inside` the box (the default) or `above`
+   * it, the box then 48 px high.
+   */
+  fieldLabels?: EntryFieldLabels
   /** The application's mark (its logo, decorative): beside the name on a phone, large beside the column on a wide screen (`open`). */
   mark?: ReactNode
 }
@@ -142,6 +147,7 @@ export function EntryLayout(props: EntryLayoutProps) {
   const expanded = phone ? notices.find((n) => n.active !== false)?.key : undefined
   const anyActive = notices.some((n) => n.active !== false)
   const look = props.look ?? shared.look ?? 'card'
+  const fieldLabels = props.fieldLabels ?? shared.fieldLabels ?? 'inside'
   const mark = props.mark ?? shared.mark
 
   const noticesStrip = (
@@ -180,6 +186,7 @@ export function EntryLayout(props: EntryLayoutProps) {
     // Q113 §9.4 as measured on x.com: no card; pills 46 px, the main one near black; the column 384 px wide, 36 px in.
     return (
       <EntryLookContext.Provider value="open">
+        <EntryFieldLabelsContext.Provider value={fieldLabels}>
         <div data-slot="entry-layout" data-look="open" data-layout={intro ? 'columns' : 'single'}
           className="bg-background text-foreground flex min-h-screen flex-col">
           <EnvironmentBadge />
@@ -234,6 +241,7 @@ export function EntryLayout(props: EntryLayoutProps) {
             </footer>
           )}
         </div>
+        </EntryFieldLabelsContext.Provider>
       </EntryLookContext.Provider>
     )
   }

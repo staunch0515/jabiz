@@ -442,6 +442,17 @@ jabizApp {
   登录第一步的标题缺省只给读屏（品牌标题已经说明是哪里）；`SignInForm` 的 `showTitle` 让它显示出来（31px、字重 800，在品牌标题之下），
   `flow="continue"` 时标题为"登录或注册"，下面再加一行说明（"输入邮箱以登录，或创建账号"，次要色），让人看得出这一页既是登录也是注册（17zz33）。
   有页内标签（`tabs`）时标签已经说明，`showTitle` 不起作用。
+  `fieldLabels: 'above'`（`EntryLayoutSettings`，只对 `look="open"`；缺省 `inside`）：入口页的字段（`AuthField`）把标签画在框上方（14px、字重 700），框高 48px，不用框内标签（17zz35）。
+- **"继续"的第二步**（`SignInForm` 的 `flow="continue"`，17zz35）：
+  寄出一步是 `continue.sentLead`、粗体的地址独占一行、`continue.sentNext` 三段，按钮依次（都占满一行）"打开邮箱"（`mailbox`：缺省 `mailboxUrl` 按域名给出常见网页邮箱的收件箱，
+  不认识的域名不显示；`false` 关掉；函数由应用给出；新标签页打开，地址只在本机拼出）、"改用密码登录"、"重新发送"（每次寄出后本机倒数 `resendAfter` 秒，缺省 60，0 即不倒数；
+  与 429 的 `Retry-After` 取较长者）、"换一个邮箱"，最下方一行 `continue.checkSpam`（覆盖为空即不显示）。
+  密码一步：地址与"换一个邮箱"在一个细边框的行里（标题下、密码框上）；"登录"、"忘记密码"、"改用邮件链接登录"都占满一行；401 `LOGIN_FAILED` 作为密码框的错误显示在框下、
+  "登录"上方（`continue.passwordWrong`，各种原因同一句），其他失败照旧在上方。
+  `below` 可以是函数 `(step: 'start' | 'sent' | 'password') => ReactNode`，按步给出不同的说明（给节点时各步相同）。
+- **邮件链接页**（17zz35）：统一入口的加入链接（`check` 答 `join`）在 `email-link` 页显示 `emailLink.joinTitle`、`emailLink.joinHint`、`emailLink.joinNote`、"继续"与"用别的邮箱"
+  （到 `signInPath`，没有则到入口的 `app-path`）；`JoinPanel` 同样有"用别的邮箱"。`PasskeyConfirmPanel` 在可添加时另有次要的第二段 `passkeys.confirmPageDetail`、
+  一整行"以后在……里管理"（`MailLinkPageBase.passkeysPath`，不给即没有）与页底 `passkeys.confirmPageNotYou`。
 - **`FloatingInput`**（`@jabiz/ui`）：上述的框内标签输入框；`<label>` 包住输入框，名称即标签文字，错误时 `aria-invalid` 与说明照旧。
 - **测试**：`bottom-bar.test.tsx`（只有图标、名称、实心当前项、`dim` 的不透明度与仍可点按、"更多"）、`page-action.test.tsx`（`Fab` 的 20px、`dim`、缺省不变）、
   `app-frame.test.tsx`（`AppShell` 按菜单的版式设置留给它的高度）、门户 e2e（`?look=open` 的手机：菜单 53px、按钮距右边与菜单各 20px、页面末尾的留白）、`page-tabs.test.tsx`（指示条与文字同宽、至少 56px、等分、键盘）、
