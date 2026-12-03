@@ -496,9 +496,10 @@ describe('the ways a reward is paid (Q22)', () => {
     window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     await screen.findByTestId('detail')
-    // The server's answer is the platform's: no note.
-    expect(screen.getByTestId('detail-method')).toHaveAttribute('data-method', 'PLATFORM')
-    expect(screen.queryByTestId('detail-method-note')).toBeNull()
+    // Q121b (board ②): no row of facts; the outcome says the Kudos and the bands how they are paid.
+    expect(screen.queryByTestId('detail-method')).toBeNull()
+    expect(screen.getByTestId('detail-outcome-prize-first')).toHaveTextContent('100 Kudos')
+    expect(screen.getByTestId('detail-how')).toBeInTheDocument()
   })
 
   it('shows a cash reward with its code, confirms it, and reports a problem with a note', async () => {
@@ -788,7 +789,7 @@ describe('a digital prize (Q33)', () => {
     render(<App />)
     await screen.findByTestId('detail')
     // Q121b (board ②): the prize named by its description, what it is worth, and how it comes.
-    expect(screen.getByTestId('detail-outcome-prize-first')).toHaveTextContent('10% off at our online shop · worth 100 Kudos')
+    expect(screen.getByTestId('detail-outcome-prize-first')).toHaveTextContent('10% off at our online s… · worth 100 Kudos')
     expect(screen.getByTestId('detail-outcome-prize-second')).toHaveTextContent('opened in the app')
     expect(screen.getByTestId('detail-how')).toHaveTextContent('Open the code, voucher or link right here in the app.')
   })
@@ -1169,14 +1170,13 @@ describe('a card\'s progress and its Sponsor (Q64, Q66)', () => {
     expect(screen.queryByTestId('header-back')).toBeNull()
   })
 
-  it('goes home from a start page opened first, and shows no Sponsor page while there is none', async () => {
+  it('shows no Sponsor page on a start page opened first while there is none, and no back bar (Q121b)', async () => {
     server()
     window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     expect(await screen.findByTestId('detail-name')).toBeInTheDocument()
     expect(screen.queryByTestId('sponsor-visit')).toBeNull()
-    await userEvent.click(screen.getByTestId('header-back'))
-    await waitFor(() => expect(window.location.pathname).toBe('/'))
+    expect(screen.queryByTestId('header-back')).toBeNull()
   })
 })
 
@@ -2853,7 +2853,7 @@ describe("the start page as board ② draws it (Q121b)", () => {
     render(<App />)
     const loading = await screen.findByTestId('detail-loading')
     expect(within(loading).queryByRole('progressbar')).toBeNull()
-    expect(screen.getByTestId('detail-loading-start')).toBeDisabled()
+    expect(await screen.findByTestId('detail-loading-start')).toBeDisabled()
     expect(screen.queryByTestId('detail-start')).toBeNull()
   })
 })

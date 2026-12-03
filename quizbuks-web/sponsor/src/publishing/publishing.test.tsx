@@ -497,7 +497,8 @@ describe('switching the version of a publication that runs (Q51)', () => {
 
 describe('the preview (Q34b)', () => {
   it('draws the card, the quiz page and the questions as Takers see them, without the right answers', async () => {
-    server({ publication: { ...DRAFT, status: 'LIVE', rewardMethod: 'OFFLINE_REDEEM', redeemDescription: 'A free espresso' } })
+    server({ publication: { ...DRAFT, status: 'LIVE', rewardMethod: 'OFFLINE_REDEEM', redeemDescription: 'A free espresso',
+      maxReward: 100 } })
     window.history.replaceState(null, '', '/publications/p1')
     render(<App />)
     await userEvent.click(await screen.findByTestId('preview-open'))
@@ -515,7 +516,7 @@ describe('the preview (Q34b)', () => {
     expect(within(frame).getByText('easy').tagName).toBe('STRONG')
     expect(within(frame).queryByTestId('page-tab-materials')).toBeNull()
     expect(within(frame).getByTestId('material-title')).toHaveTextContent('Bean guide')
-    expect(within(frame).getByTestId('detail-rules')).toHaveTextContent('Time limit')
+    expect(within(frame).getByTestId('detail-rules')).toHaveTextContent('5 min, the timer starts when you start')
     expect(within(frame).getByTestId('detail-outcome-prize')).toHaveTextContent('A free espresso')
     expect(within(frame).getByTestId('detail-intro')).toBeInTheDocument()
     expect(within(frame).getByTestId('preview-start')).toBeDisabled()

@@ -1,6 +1,6 @@
 import { MarkdownView, cn } from '@jabiz/ui'
 import { Award, ChevronRight, Gift, Network } from 'lucide-react'
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FileImage } from '../FileImage'
 import { pickText } from '../legal'
@@ -69,7 +69,7 @@ function OutcomeRow({ icon, first, second, to, testId }: { icon: ReactNode; firs
   )
   const row = 'flex items-center gap-3 py-2'
   return to
-    ? <Link to={to} className={cn(row, 'focus-visible:ring-ring -mx-2 rounded-xl px-2 outline-none hover:bg-black/5 focus-visible:ring-2')}
+    ? <Link to={to} className={cn(row, 'focus-visible:ring-ring -mx-2 rounded-xl px-2 outline-none hover:bg-foreground/5 focus-visible:ring-2')}
       data-testid={testId}>{inner}</Link>
     : <div className={row} data-testid={testId}>{inner}</div>
 }
@@ -153,7 +153,9 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   )
 
   // The time line: "还剩 6小时 · 12月2日 20:00 截止 · 41 人已答" (the time left in the warning colour under a day).
-  const left = draft ? null : timeLeft(p.endAt, now ?? Date.now())
+  // The time is read once when the page opens (a render must not read the clock).
+  const [openedAt] = useState(() => Date.now())
+  const left = draft ? null : timeLeft(p.endAt, now ?? openedAt)
   const line = (
     <p className="text-muted-foreground text-[14px] leading-5" data-testid="detail-time">
       {left && (
@@ -198,7 +200,7 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
         {survey ? t('start.outcome.titleSurvey') : t('start.outcome.title')}</h2>
       {positive(p.maxReward) && (
         <OutcomeRow testId="detail-outcome-prize" first={prizeFirst} second={prizeSecond.join(' · ')}
-          icon={<span aria-hidden className="bg-qb-reward flex size-10 shrink-0 items-center justify-center rounded-full text-white">
+          icon={<span aria-hidden className="bg-qb-reward flex size-10 shrink-0 items-center justify-center rounded-full text-background">
             <Gift className="size-5" /></span>} />
       )}
       {lights && (

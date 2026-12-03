@@ -109,7 +109,8 @@ class AchievementIT extends NodeCertificateItSupport {
         // who issues it and how many hold it.
         assertThat(page(taker, publication)).satisfies(row -> {
             assertThat(row).containsEntry("nodeLit", false).containsEntry("achievementId", achievement);
-            assertThat(String.valueOf(row.get("treeName"))).contains("Tea mountain");
+            // TreeItSupport.save names the graph "Coffee" on every save.
+            assertThat(String.valueOf(row.get("treeName"))).contains("Coffee");
             assertThat(String.valueOf(row.get("achievementName"))).contains("Old-tree explorer");
             assertThat(((Number) row.get("nodesInTree")).intValue()).isEqualTo(1);
             assertThat(((Number) row.get("litInTree")).intValue()).isZero();

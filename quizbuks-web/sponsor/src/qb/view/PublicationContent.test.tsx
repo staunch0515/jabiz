@@ -127,8 +127,8 @@ describe('the start page (Q121b, board ②)', () => {
     page()
     const rows = within(screen.getByTestId('detail-tiers')).getAllByRole('term').map((term) => term.parentElement!)
     expect(rows.map((row) => row.textContent)).toEqual([
-      '100 分店内任选一杯茶饮（值 300 学分）',
-      '60 – 80 分店内任选一杯茶饮（值 100 学分）',
+      '100 分店内任选一杯茶饮（值 300\u00a0学分）',
+      '60 – 80 分店内任选一杯茶饮（值 100\u00a0学分）',
       '0 – 40 分没有奖励',
       '怎么领到店扫柜台二维码，或出示领奖码',
     ])
