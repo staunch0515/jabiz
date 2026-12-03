@@ -1,6 +1,6 @@
 import {
   ApiError, PasskeyCancelledError, api, enrolPasskey, entryInfo, forgetSignInStep, isProblem, languages, lastSignInMethod,
-  lastUserName, passkeyAutofill, passkeySupport, pendingSignInStep, rememberSignInMethod, requestEmailLink, sitePath, unwrap,
+  keepResetAddress, lastUserName, passkeyAutofill, passkeySupport, pendingSignInStep, rememberSignInMethod, requestEmailLink, sitePath, unwrap,
   useOptionalAuth, type AuthState, type SignInStep,
 } from '@jabiz/client'
 import { CircleCheck, Fingerprint, Info, LockKeyhole, Mail, TriangleAlert, User } from 'lucide-react'
@@ -12,13 +12,16 @@ import { Button } from '../components/ui/button'
 import { Separator } from '../components/ui/separator'
 import { EmailLinkForm } from './EmailLink'
 import { EntryTabs, useRetryWait } from './entry'
-import { AUTH_LINK_CLASS, AuthError, AuthField, AuthFrame, AuthLink, AuthSubmit, navigateTo, Outcome, type AuthNavigation } from './frame'
+import {
+  AUTH_LINK_CLASS, AuthError, AuthField, AuthFrame, AuthLink, AuthSubmit, navigateTo, type AuthNavigation,
+} from './frame'
 import { ResendVerification } from './MailLinkPage'
 import { AUTH_NAMESPACE } from './messages'
 import { MfaCodeStep } from './MfaCodeStep'
 import { MfaEnrollment } from './MfaEnrollment'
 import { OidcButtons, useOidcProviders, type OidcProvider } from './OidcButtons'
 import { passkeyDeviceName } from './Passkeys'
+import { MailSent } from './MailSent'
 import { failure, refusal } from './problems'
 
 const missing = () => Promise.reject(new Error('SignInForm needs an AuthProvider around it, or the auth property'))
@@ -36,6 +39,9 @@ function stopAutofill() {
   pendingAutofill?.abort()
   pendingAutofill = null
 }
+
+/** A step of the sign-in form for `below` (phase 17zz35): the first, or after "continue" the link sent or the password. */
+export type SignInFormStep = 'start' | 'sent' | 'password'
 
 /** A way of signing in, for the order of the sign-in form (phase 17zk). */
 export type SignInMethod = 'emailLink' | 'emailLinkButton' | 'passkey' | 'providers' | 'password'
@@ -83,8 +89,32 @@ export interface SignInFormProps extends AuthNavigation {
   tabs?: boolean
   /** This page's path, for its tab. */
   signInPath?: string
-  /** Under the form, inside its card: a hint about signing in here (phase 17zk). */
-  below?: ReactNode
+  /**
+   * Under the form, inside its card: a hint about signing in here (phase 17zk); given as a function, one per step
+   * (phase 17zz35): the first step, and after "continue" the link sent or the password.
+   */
+  below?: ReactNode | ((step: SignInFormStep) => ReactNode)
+  /**
+   * Above the form of the first step, under the title (phase 17zz36): the application's own content, such as a
+   * slogan or a card of what the person came from. Nothing by default.
+   */
+  above?: ReactNode
+  /**
+   * With `continue`, a line between the address and "continue" (phase 17zz36): what happens next, such as "we mail
+   * a sign-in link to this address". Nothing by default.
+   */
+  fieldHint?: ReactNode
+  /**
+   * With `continue`, the "open your mailbox" button once the link is sent (phase 17zz35): where it leads for the
+   * address, `null` for no button. By default the inbox of the address's mail service on the web where it is a known
+   * one (`mailboxUrl`); `false` offers none.
+   */
+  mailbox?: false | ((email: string) => string | null)
+  /**
+   * With `continue`, how many seconds "send again" waits after each link sent (phase 17zz35); 60 by default, 0 for
+   * no wait. A longer wait the server asks for (429) wins.
+   */
+  resendAfter?: number
   /**
    * Continues the second step kept in this tab by the identity provider's return (`keepSignInStep`, phase 17zk gap
    * 2), with the page to return to it kept, also after a reload; off by default (a frontend opts in). `initialStep`
@@ -166,6 +196,10 @@ export function SignInForm(props: SignInFormProps) {
   const continueForm = useForm<{ email: string; password: string }>({ defaultValues: { email: '', password: '' } })
   // Too many attempts (429 with Retry-After, gap 5): the buttons wait as long as the server asks.
   const { seconds: wait, hold, message: waitMessage } = useRetryWait(t('common.error'))
+  // "Send again" waits after each link sent (phase 17zz35), and as long as the server asks.
+  const [cooldown, startCooldown] = useCountdown()
+  const resendWait = Math.max(wait, cooldown)
+  const belowOf = (at: SignInFormStep) => (typeof props.below === 'function' ? props.below(at) : props.below)
   // A refusal, else what the server said with "too many requests" while the wait lasts (it goes with the wait).
   const shownError = error ?? waitMessage
   const form = useForm<{ userName: string; password: string }>({
@@ -328,6 +362,7 @@ export function SignInForm(props: SignInFormProps) {
       const locale = (languages as readonly string[]).includes(i18n.language) ? i18n.language : undefined
       await requestEmailLink(email, { to: hrefOf ? hrefOf(returnTo) : returnTo, locale })
       setContinued({ email, mode: 'sent' })
+      startCooldown(props.resendAfter ?? 60)
     } catch (e) {
       setError(hold(e) ? null : failure(e, t('account.failed')))
     }
@@ -335,20 +370,14 @@ export function SignInForm(props: SignInFormProps) {
 
   if (unifiedSignIn && continued) {
     const { email, mode } = continued
-    const other = (
-      <Button variant="link" data-testid="continue-other-address" onClick={() => {
-        setError(null)
-        setUnverified(false)
-        continueForm.reset({ email, password: '' })
-        setContinued(null)
-      }}>
-        {t('continue.otherAddress')}
-      </Button>
-    )
-    return (
-      <AuthFrame {...frame} title={t(mode === 'sent' ? 'continue.sentTitle' : 'continue.passwordTitle')}
-        testId={`continue-${mode}-step`} below={props.below}>
-        <p className="text-sm font-medium break-all" data-testid="continue-address">{email}</p>
+    const otherAddress = () => {
+      setError(null)
+      setUnverified(false)
+      continueForm.reset({ email, password: '' })
+      setContinued(null)
+    }
+    const notices = (
+      <>
         {shownError && <AuthError message={shownError} testId="login-error" />}
         {unverified && (
           <>
@@ -359,9 +388,26 @@ export function SignInForm(props: SignInFormProps) {
             <ResendVerification initialEmail={email} />
           </>
         )}
-        {mode === 'sent' ? (
-          <>
-            <Outcome ok testId="continue-link-sent">{t('continue.sent', { email })}</Outcome>
+      </>
+    )
+    if (mode === 'sent') {
+      return (
+        <AuthFrame {...frame} title={t('continue.sentTitle')} testId="continue-sent-step" below={belowOf('sent')}>
+          <MailSent
+            email={email}
+            mailbox={props.mailbox}
+            notices={notices}
+            testIdPrefix="continue"
+            statusTestId="continue-link-sent"
+            message={
+              <>
+                {t('continue.sentLead')}
+                <br />
+                <b className="break-all" data-testid="continue-address">{email}</b>
+              </>
+            }
+            next={t('continue.sentNext')}
+          >
             <Button size="lg" variant="outline" className="w-full" data-testid="continue-use-password" onClick={() => {
               setError(null)
               setContinued({ email, mode: 'password' })
@@ -369,67 +415,89 @@ export function SignInForm(props: SignInFormProps) {
               <LockKeyhole aria-hidden />
               {t('continue.usePassword')}
             </Button>
-            <Button variant="link" data-testid="continue-send-again" disabled={wait > 0}
+            <Button size="lg" variant="outline" className="w-full" data-testid="continue-send-again"
+              disabled={resendWait > 0} data-waiting={resendWait > 0 ? resendWait : undefined}
               onClick={() => void sendLink(email)}>
-              {t('continue.sendAgain')}
+              {resendWait > 0 ? t('continue.sendAgainIn', { seconds: resendWait }) : t('continue.sendAgain')}
             </Button>
-          </>
-        ) : (
-          <>
-            <form
-              noValidate
-              className="flex flex-col gap-4"
-              onSubmit={continueForm.handleSubmit(async ({ password }) => {
-                setError(null)
-                setUnverified(false)
-                try {
-                  const next = await auth.signIn(email, password)
-                  if (next.status === 'SIGNED_IN') {
-                    rememberSignInMethod('password')
-                    signedIn()
-                  } else {
-                    // Remembered once the second step is done too (`signedIn`).
-                    setByContinuedPassword(true)
-                    setStep(next.status === 'MFA_REQUIRED'
-                      ? { kind: 'code', challenge: next.challenge }
-                      : { kind: 'enroll', challenge: next.challenge })
-                  }
-                } catch (e) {
-                  failed(e)
-                }
-              })}
-            >
-              {/* The address for the browser's password manager, which pairs it with the password. */}
-              <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
-              <AuthField
-                icon={LockKeyhole}
-                type="password"
-                placeholder={t('login.password')}
-                autoComplete="current-password"
-                data-testid="continue-password"
-                error={continueForm.formState.errors.password?.message}
-                {...continueForm.register('password', { validate: (v) => v !== '' || t('login.passwordRequired') })}
-              />
-              <AuthSubmit busy={continueForm.formState.isSubmitting} wait={wait}>{t('login.submit')}</AuthSubmit>
-            </form>
-            {props.passwordResetPath && (
-              <Button variant="link" asChild className="self-center">
-                <AuthLink to={props.passwordResetPath} onNavigate={onNavigate} hrefOf={hrefOf} data-testid="forgot-password">
-                  {t('login.forgotPassword')}
-                </AuthLink>
-              </Button>
-            )}
-            <Button size="lg" variant="outline" className="w-full" data-testid="continue-use-link" disabled={wait > 0}
-              onClick={() => {
-                rememberSignInMethod('link')
-                void sendLink(email)
-              }}>
-              <Mail aria-hidden />
-              {t('continue.useLink')}
+            <Button size="lg" variant="outline" className="w-full" data-testid="continue-other-address" onClick={otherAddress}>
+              {t('continue.otherAddress')}
             </Button>
-          </>
-        )}
-        {other}
+          </MailSent>
+        </AuthFrame>
+      )
+    }
+    return (
+      <AuthFrame {...frame} title={t('continue.passwordTitle')} testId="continue-password-step" below={belowOf('password')}>
+        <div className="border-border flex items-center gap-2.5 rounded-xl border py-2 pr-2 pl-3.5">
+          <span className="min-w-0 flex-1 font-bold break-all" data-testid="continue-address">{email}</span>
+          <Button variant="link" className="h-auto shrink-0 px-1.5 font-bold" data-testid="continue-other-address"
+            onClick={otherAddress}>
+            {t('continue.otherAddress')}
+          </Button>
+        </div>
+        {notices}
+        <form
+          noValidate
+          className="flex flex-col gap-4"
+          onSubmit={continueForm.handleSubmit(async ({ password }) => {
+            setError(null)
+            setUnverified(false)
+            try {
+              const next = await auth.signIn(email, password)
+              if (next.status === 'SIGNED_IN') {
+                rememberSignInMethod('password')
+                signedIn()
+              } else {
+                // Remembered once the second step is done too (`signedIn`).
+                setByContinuedPassword(true)
+                setStep(next.status === 'MFA_REQUIRED'
+                  ? { kind: 'code', challenge: next.challenge }
+                  : { kind: 'enroll', challenge: next.challenge })
+              }
+            } catch (e) {
+              // A wrong password, an address without an account or without a password: one sentence, under the field
+              // (decision D84 item 1); any other refusal above, as before.
+              if (isProblem(e, 'LOGIN_FAILED')) {
+                continueForm.setError('password', { message: t('continue.passwordWrong') }, { shouldFocus: true })
+              } else {
+                failed(e)
+              }
+            }
+          })}
+        >
+          {/* The address for the browser's password manager, which pairs it with the password. */}
+          <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
+          <AuthField
+            icon={LockKeyhole}
+            type="password"
+            placeholder={t('login.password')}
+            autoComplete="current-password"
+            data-testid="continue-password"
+            error={continueForm.formState.errors.password?.message}
+            {...continueForm.register('password', { validate: (v) => v !== '' || t('login.passwordRequired') })}
+          />
+          <AuthSubmit busy={continueForm.formState.isSubmitting} wait={wait}>{t('login.submit')}</AuthSubmit>
+        </form>
+        <div className="flex flex-col gap-2.5">
+          {props.passwordResetPath && (
+            <Button asChild size="lg" variant="outline" className="w-full">
+              <AuthLink to={props.passwordResetPath} onNavigate={onNavigate} hrefOf={hrefOf} data-testid="forgot-password"
+                // The address goes along in this tab only, never in the address bar (17zz36).
+                onClick={() => keepResetAddress(email)}>
+                {t('continue.forgotPassword')}
+              </AuthLink>
+            </Button>
+          )}
+          <Button size="lg" variant="outline" className="w-full" data-testid="continue-use-link" disabled={wait > 0}
+            onClick={() => {
+              rememberSignInMethod('link')
+              void sendLink(email)
+            }}>
+            <Mail aria-hidden />
+            {t('continue.useLink')}
+          </Button>
+        </div>
       </AuthFrame>
     )
   }
@@ -437,7 +505,7 @@ export function SignInForm(props: SignInFormProps) {
   // Not the ordinary form first: what was typed there would go when "continue" replaces it.
   if (props.flow === 'continue' && !loaded && step.kind === 'password') {
     return (
-      <AuthFrame {...frame} title={t('continue.title')} below={props.below} quietTitle={!props.showTitle}>
+      <AuthFrame {...frame} title={t('continue.title')} below={belowOf('start')} quietTitle={!props.showTitle}>
         <p className="text-muted-foreground text-sm" role="status" data-testid="continue-loading">{t('common.loading')}</p>
       </AuthFrame>
     )
@@ -542,6 +610,11 @@ export function SignInForm(props: SignInFormProps) {
             error={continueForm.formState.errors.email?.message}
             {...continueForm.register('email', { validate: (v) => v.trim() !== '' || t('account.emailRequired') })}
           />
+          {props.fieldHint && (
+            <p className="text-muted-foreground text-sm leading-relaxed" data-testid="continue-field-hint">
+              {props.fieldHint}
+            </p>
+          )}
           <AuthSubmit busy={continueForm.formState.isSubmitting} wait={wait}>{t('continue.submit')}</AuthSubmit>
         </form>,
       )
@@ -610,8 +683,9 @@ export function SignInForm(props: SignInFormProps) {
   })
 
   return (
-    <AuthFrame {...frame} title={t(unifiedSignIn ? 'continue.title' : 'login.title')} tabs={tabs} below={props.below}
+    <AuthFrame {...frame} title={t(unifiedSignIn ? 'continue.title' : 'login.title')} tabs={tabs} below={belowOf('start')}
       showOtherEntry quietTitle={!props.showTitle}>
+      {props.above && <div className="flex flex-col gap-3" data-testid="sign-in-above">{props.above}</div>}
       {props.showTitle && unifiedSignIn && !tabs && (
         <p className="text-muted-foreground -mt-2 text-[0.9375rem]" data-testid="continue-hint">{t('continue.hint')}</p>
       )}
@@ -697,4 +771,29 @@ export function useEntryOffers(signUp: boolean, emailLink: boolean, passkeys: bo
     unifiedSignIn: unified && offered.unifiedSignIn,
     loaded: !wanted || loaded,
   }
+}
+
+/**
+ * A wait this device keeps itself (phase 17zz35): the seconds left, and a way to start it anew. Counted from the clock,
+ * so that a tab in the background shows the right number when it is back.
+ */
+function useCountdown(): [number, (seconds: number) => void] {
+  const [until, setUntil] = useState<number | null>(null)
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (until === null) return undefined
+    const timer = window.setInterval(() => {
+      const current = Date.now()
+      setNow(current)
+      if (current >= until) setUntil(null)
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [until])
+  const start = (seconds: number) => {
+    if (seconds <= 0) return
+    const current = Date.now()
+    setNow(current)
+    setUntil(current + seconds * 1000)
+  }
+  return [until === null ? 0 : Math.max(0, Math.ceil((until - now) / 1000)), start]
 }

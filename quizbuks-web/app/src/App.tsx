@@ -228,8 +228,8 @@ function Header({ search = false, welcome = false }: { search?: boolean; welcome
   const back = backable(path) || !up
     ? { onClick: goBack, label: tApp('nav.back') }
     : { to: up.path, label: tApp('nav.backTo', { name: tApp(up.name) }) }
-  const title = item?.page === 'p' ? tApp('frame.heads.publication')
-    : item?.page === 'result' ? tApp('frame.heads.result') : undefined
+  // The result draws its own first row (boards ③ ③b, Q121c).
+  const title = item?.page === 'p' ? tApp('frame.heads.publication') : undefined
   // The answering page draws its own first row (board ⑧, Q120b; PlayPage claims the head) and asks before leaving.
   return (
     <SubHead claim={false} back={back} title={title} id="frame-head-title" />
@@ -315,7 +315,7 @@ function SignedIn({ path }: { path: string }) {
   }
   else if (item?.page === 'p') page = <PublicationPage key={item.id} publicationId={item.id} country={country} />
   else if (item?.page === 'play') page = <PlayPage key={item.id} attemptId={item.id} />
-  else if (item?.page === 'result') page = <ResultPage key={item.id} attemptId={item.id} />
+  else if (item?.page === 'result') page = <ResultPage key={item.id} attemptId={item.id} country={country} />
   // Q120c ③c: a finished attempt's answers explained.
   else if (reviewOf(path)) page = <ReviewPage key={path} attemptId={reviewOf(path)!} />
   else if (item?.page === 'referral') page = <ReferralPage key={item.id} referralId={item.id} />

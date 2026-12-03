@@ -301,7 +301,7 @@ test.describe('the navigation (Q113 §9.1, §9.2)', () => {
 })
 
 test('the home post at 390 px: the avatar 40 px at 16, the text 8 px after it, its first line level with the avatar, '
-  + 'the picture across the text with 16 px corners, the facts 12 px under it (Q113 §9.1 "条目")', async ({ page, request }) => {
+  + 'the picture across the text with 16 px corners, the reward row under it (Q113 §9.1 "条目", Q121a ①)', async ({ page, request }) => {
   // A quiz of this test's own, found by a word no other test uses.
   const sponsor = await approvedSponsor(request, 'Poster')
   await fund(request, sponsor.token)
@@ -350,13 +350,15 @@ test('the home post at 390 px: the avatar 40 px at 16, the text 8 px after it, i
   expect(text.height, 'one line of text is a target of 24 px').toBeGreaterThanOrEqual(24)
   expect(await post.getByTestId('feed-card-picture').locator(':scope > span').first()
     .evaluate((element) => getComputedStyle(element).borderTopLeftRadius)).toBe('16px')
-  expect(facts.y - (picture.y + picture.height), 'the facts 12 px under the picture').toBeCloseTo(12, 0)
-  // Q114 M6: the reward a line of its own (20 px), whole, 4 px over the row of small facts (20 px).
-  expect(facts.height, 'the reward and the facts are two lines of 20 px, 4 px apart').toBeCloseTo(44, 0)
-  expect((await box('feed-card-stats')).height, 'the row of small facts is 20 px').toBeCloseTo(20, 0)
-  expect(await post.getByTestId('feed-card-reward').evaluate((element) => element.scrollWidth <= element.clientWidth),
+  // Q121a (①): one row of 44 px right under the picture (its 20 px lines 12 px under it): the reward, who answered,
+  // the time limit, sharing; 4 px to the divider when nothing is lit by passing.
+  expect(facts.y - (picture.y + picture.height), 'the row right under the picture').toBeCloseTo(0, 0)
+  expect(facts.height, 'the row is 44 px').toBeCloseTo(44, 0)
+  expect((await box('feed-card-reward')).y + (await box('feed-card-reward')).height / 2, 'its parts centred in it')
+    .toBeCloseTo(facts.y + 22, 0)
+  expect(await post.getByTestId('feed-card-reward-text').evaluate((element) => element.scrollWidth <= element.clientWidth),
     'the reward is not cut').toBe(true)
-  expect(card.y + card.height - (facts.y + facts.height), '12 px to the divider').toBeCloseTo(12 + 1, 0)
+  expect(card.y + card.height - (facts.y + facts.height), '4 px to the divider').toBeCloseTo(4 + 1, 0)
 
   // The three places to tap (§9.3): the name to the quiz.
   await post.getByTestId('feed-card-link').click()
@@ -407,49 +409,49 @@ async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page, '/taker/', me.email)
 
-  // Answered: four tabs (Q114 C15), the row across the screen, the sponsor's picture 40 px at 16, the text 8 px after it.
+  // Answered (⑥, Q121d): four tabs (Q114 C15), the row across the screen, the cover 136 × 77 at 14, the text 12 px after it.
   await page.goto('/taker/history')
   await expect(page.locator('[data-slot="page-tab"]')).toHaveCount(4)
   const row = page.getByTestId('history-row').filter({ hasText: name })
   await expect(row).toHaveCount(1)
   const rowBox = (await row.boundingBox())!
   expect(rowBox.width, 'the row spans the screen').toBeCloseTo(390, 0)
-  const picture = (await row.locator(':scope > :first-child').boundingBox())!
-  expect(picture.width).toBeCloseTo(40, 0)
-  expect(picture.x - rowBox.x, '16 px in').toBeCloseTo(16, 0)
-  expect(picture.y - rowBox.y, '12 px down').toBeCloseTo(12, 0)
-  const text = (await row.locator(':scope > :nth-child(2)').boundingBox())!
-  expect(text.x - (picture.x + picture.width), '8 px after the picture').toBeCloseTo(8, 0)
-  await expect(row.getByTestId('history-category')).toHaveCSS('border-radius', /9999px|3\.35544e\+07px/)
-  await expect(row.getByTestId('history-category')).toHaveCSS('height', '24px')
+  const picture = (await row.getByTestId('history-cover').boundingBox())!
+  expect(picture.width).toBeCloseTo(136, 0)
+  expect(picture.height).toBeCloseTo(77, 0)
+  expect(picture.x - rowBox.x, '14 px in').toBeCloseTo(14, 0)
+  expect(picture.y - rowBox.y, '14 px down').toBeCloseTo(14, 0)
+  const text = (await row.getByTestId('history-name').boundingBox())!
+  expect(text.x - (picture.x + picture.width), '12 px after the cover').toBeCloseTo(12, 0)
+  await expect(row.getByTestId('history-badge')).toHaveCSS('border-radius', /9999px|3\.35544e\+07px/)
   await expectAccessible(page, 'app answered (Q113d-1)')
   const result = await row.getByTestId('history-open').getAttribute('href')
 
-  // Notifications: the kind's icon in a column of 40 px, then the picture of 32 px.
+  // Notifications (⑪, Q121d): no column of icons; the picture of 40 px at 14, the text 10 px after it.
   await page.goto('/taker/inbox')
   await expect(page.locator('[data-slot="page-tab"]')).toHaveCount(3)
   const message = page.getByTestId('inbox-row').and(page.locator('[data-kind="MESSAGE"]')).first()
   await expect(message).toBeVisible()
   const link = (await message.getByRole('link').boundingBox())!
   expect(link.width).toBeCloseTo(390, 0)
-  const icon = (await message.getByTestId('inbox-icon').boundingBox())!
-  expect(icon.x - link.x).toBeCloseTo(16, 0)
-  expect(icon.width).toBeCloseTo(40, 0)
-  const small = (await message.getByTestId('inbox-icon').locator('xpath=following-sibling::*[1]/*[1]').boundingBox())!
-  expect(small.width, 'the picture is 32 px').toBeCloseTo(32, 0)
-  expect(small.x - (icon.x + icon.width), '8 px after the icon').toBeCloseTo(8, 0)
+  const icon = (await message.getByRole('link').locator(':scope > :first-child').boundingBox())!
+  expect(icon.x - link.x).toBeCloseTo(14, 0)
+  expect(icon.width, 'the picture is 40 px').toBeCloseTo(40, 0)
+  const from = (await message.getByTestId('inbox-sender').boundingBox())!
+  expect(from.x - (icon.x + icon.width), '10 px after the picture').toBeCloseTo(10, 0)
   await page.getByTestId('inbox-filter-open').click()
   await expect(page.getByTestId('inbox-filters')).toBeVisible()
   await expectAccessible(page, 'app notifications filters (Q113d-1)')
   await page.keyboard.press('Escape')
   await expectAccessible(page, 'app notifications (Q113d-1)')
 
-  // The result: the score in 31 px, the reward in a box of 16 px corners, the questions a list across the screen.
+  // The result (Q121c, board ③): the score's number in 30 px, the reward in a box of 16 px corners, the actions in a
+  // bar across the screen (the questions are on the review page).
   await page.goto(result!.startsWith('/taker/') ? result! : `/taker${result}`)
-  await expect(page.getByTestId('result-score')).toHaveCSS('font-size', '31px')
-  await expect(page.getByTestId('result-reward')).toHaveCSS('border-radius', '16px')
-  const question = (await page.getByTestId('result-question').first().boundingBox())!
-  expect(question.width).toBeCloseTo(390, 0)
+  await expect(page.getByTestId('result-score')).toHaveCSS('font-size', '30px')
+  await expect(page.getByTestId('result-reward-card')).toHaveCSS('border-radius', '16px')
+  const actions = (await page.getByTestId('result-actions').boundingBox())!
+  expect(actions.width).toBeCloseTo(390, 0)
   await expectAccessible(page, 'app result (Q113d-1)')
 })
 

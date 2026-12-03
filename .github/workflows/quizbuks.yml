@@ -518,6 +518,14 @@ jobs:
         working-directory: quizbuks-web/e2e
       - run: pnpm e2e --shard=${{ matrix.shard }}/3
         working-directory: quizbuks-web/e2e
+      # The boards' 390 px screenshots the specs keep for the pull request's table (`*-390.png`), passing or not.
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: quizbuks-e2e-boards-${{ matrix.shard }}
+          path: quizbuks-web/e2e/test-results/**/*-390.png
+          if-no-files-found: ignore
+          retention-days: 14
       - if: failure()
         uses: actions/upload-artifact@v6
         with:

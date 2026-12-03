@@ -269,11 +269,11 @@ describe('Passkeys', () => {
 })
 
 describe('the confirmation link (passkey-confirm)', () => {
-  function page() {
+  function page(passkeysPath?: string) {
     return render(
       <QueryClientProvider client={new QueryClient()}>
         <AuthProvider>
-          <MailLinkPage brand="Portal" page="passkey-confirm" search="?entry=portal&token=t1" />
+          <MailLinkPage brand="Portal" page="passkey-confirm" search="?entry=portal&token=t1" passkeysPath={passkeysPath} />
         </AuthProvider>
       </QueryClientProvider>,
     )
@@ -292,6 +292,29 @@ describe('the confirmation link (passkey-confirm)', () => {
     expect(await screen.findByTestId('passkey-confirm-state')).toHaveTextContent('is added')
     expect(sent.find((s) => s.path === '/api/auth/account/passkeys/options')?.body).toEqual({ passkeyToken: 't1' })
     await expectAccessible()
+  })
+
+  it('says where the passkey stays, where to manage passkeys and what to do if it was not asked for (17zz35)', async () => {
+    session.store('access', 'refresh')
+    server({ 'GET /api/auth/me': { status: 200, body: { userId: 'u1', permissions: [] } } })
+    webAuthn()
+    const { unmount } = page('/portal/account/passkeys')
+    expect(await screen.findByTestId('passkey-confirm-detail')).toHaveTextContent('stays on your device')
+    const manage = screen.getByTestId('passkey-confirm-manage')
+    expect(manage).toHaveAttribute('href', '/portal/account/passkeys')
+    expect(manage).toHaveTextContent('Manage your passkeys later')
+    // The line comes after the button.
+    expect(screen.getByTestId('passkey-confirm-start').compareDocumentPosition(manage))
+      .toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(screen.getByTestId('passkey-confirm-not-you')).toHaveTextContent('Ignore the mail')
+    await expectAccessible()
+    unmount()
+
+    // No path of the frontend's own: no such line.
+    server({ 'GET /api/auth/me': { status: 200, body: { userId: 'u1', permissions: [] } } })
+    page()
+    expect(await screen.findByTestId('passkey-confirm-detail')).toBeInTheDocument()
+    expect(screen.queryByTestId('passkey-confirm-manage')).toBeNull()
   })
 
   it('asks to sign in first, and says when the link is used up', async () => {

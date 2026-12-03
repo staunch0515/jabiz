@@ -527,6 +527,10 @@ describe('the preview (Q34b)', () => {
     const card = within(screen.getByTestId('preview-frame')).getByTestId('feed-card')
     expect(card.querySelector('a')).toBeNull()
     expect(card).toHaveTextContent('Coffee week')
+    // Q121a (①): the prize by its name and what it is worth; no time left (a preview has no now).
+    expect(within(card).getByTestId('feed-card-reward-text')).toHaveTextContent('A free espresso')
+    expect(within(card).getByTestId('feed-card-prize-value')).toHaveTextContent(/^· worth /)
+    expect(within(card).queryByTestId('feed-card-left')).toBeNull()
     // The questions: the options, never which is right.
     await userEvent.click(screen.getByTestId('preview-screen-questions'))
     const question = within(screen.getByTestId('preview-frame')).getByTestId('preview-question')

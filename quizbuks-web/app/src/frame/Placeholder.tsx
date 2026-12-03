@@ -96,3 +96,17 @@ export function RowPlaceholder({ count = 3 }: { count?: number }) {
     </div>
   ))
 }
+
+/** A row of the answered list (⑥, Q121d): the cover's 136 × 77 frame and three lines beside it. */
+export function AnsweredPlaceholder({ count = 3 }: { count?: number }) {
+  return Array.from({ length: count }, (_, i) => (
+    <div key={i} className="border-border -mx-4 flex gap-3 border-b px-3.5 py-3.5" data-testid="answered-placeholder">
+      <Skeleton data-bone="media" className={cn(BONE, 'h-(--x-answered-cover-height) w-(--x-answered-cover-width) shrink-0 rounded-(--x-answered-cover-radius)')} />
+      <div className="flex flex-1 flex-col gap-2 pt-1">
+        <Bar width={85} title />
+        <Bar width={55} />
+        <Bar width={40} />
+      </div>
+    </div>
+  ))
+}

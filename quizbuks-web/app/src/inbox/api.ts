@@ -44,6 +44,11 @@ export interface InboxItem {
   readAt: string | null
   clickedAt: string | null
   unread: boolean
+  /** Q121d: a reward message's prize as it stands now (to collect, cash, digital); none for the rest. */
+  prizeKind?: 'REDEEM' | 'CASH' | 'DIGITAL' | null
+  prizeStatus?: string | null
+  prizeExpiresAt?: string | null
+  prizeSendBy?: string | null
 }
 
 export interface InboxFilter {
@@ -158,6 +163,10 @@ function item(row: Row): InboxItem {
     readAt: str(row.readAt),
     clickedAt: str(row.clickedAt),
     unread: row.unread === true,
+    prizeKind: str(row.prizeKind) as InboxItem['prizeKind'],
+    prizeStatus: str(row.prizeStatus),
+    prizeExpiresAt: str(row.prizeExpiresAt),
+    prizeSendBy: str(row.prizeSendBy),
   }
 }
 

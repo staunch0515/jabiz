@@ -339,7 +339,7 @@ describe('the entry pages (platform 17zk; P4)', () => {
     server()
     window.history.replaceState(null, '', '/login/oidc?error=access_denied&state=s1')
     render(<App />)
-    expect(await screen.findByTestId('oidc-error')).toHaveTextContent('access_denied')
+    expect(await screen.findByTestId('oidc-error')).toHaveTextContent('You may have cancelled at the identity provider, or it took too long.')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('QuizBuks for Sponsors')
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1)
     expect(await screen.findByTestId('environment-badge')).toBeInTheDocument()

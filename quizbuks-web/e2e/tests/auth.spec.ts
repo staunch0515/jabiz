@@ -120,8 +120,9 @@ test('a Taker who forgot the password gets a link to the app\'s own page and sig
   expect(link.pathname).toBe('/taker/auth/password-reset')
   await page.goto(link.pathname + link.search)
   const fresh = `${PASSWORD}-new`
-  await page.getByLabel('New password', { exact: true }).fill(fresh)
-  await page.getByLabel('Repeat the new password', { exact: true }).fill(fresh)
+  // The reset page names its second field "Type it again" (17zz36): the test ids stay.
+  await page.getByTestId('new-password').fill(fresh)
+  await page.getByTestId('new-password-confirm').fill(fresh)
   await page.getByRole('button', { name: /password/i }).click()
   await expect(page.getByTestId('auth-continue')).toBeVisible()
 
