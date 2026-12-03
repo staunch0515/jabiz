@@ -144,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         displayName: answer.displayName ?? null,
         email: answer.email ?? null,
         emailVerified: answer.emailVerified ?? false,
-        passwordSet: answer.passwordSet ?? false,
+        passwordSet: answer.passwordSet ?? true,
         permissions: answer.permissions ?? [],
         idleTimeoutSeconds: answer.idleTimeoutSeconds ?? 0,
         dataPeriod:
@@ -251,7 +251,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       displayName: identity?.displayName ?? null,
       email: identity?.email ?? null,
       emailVerified: identity?.emailVerified ?? false,
-      passwordSet: identity?.passwordSet ?? false,
+      passwordSet: identity?.passwordSet ?? true,
       permissions,
       idleTimeoutSeconds: identity?.idleTimeoutSeconds || null,
       dataPeriod: identity?.dataPeriod ?? null,

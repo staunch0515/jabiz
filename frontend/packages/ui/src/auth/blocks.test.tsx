@@ -544,6 +544,18 @@ describe('OidcCallback', () => {
     expect(onBack).not.toHaveBeenCalled()
   })
 
+  it('offers no retry when this server refused, only the way back', async () => {
+    window.history.replaceState(null, '', '/portal/login/oidc?state=s4&code=c4')
+    const signInWithProvider = vi.fn(async () => {
+      throw new ApiError(403, { status: 403, violations: [{ field: null, ruleCode: 'SIGN_IN_REFUSED', message: 'Blocked.' }] })
+    })
+    render(<OidcCallback fallbackPath="/portal/" auth={{ signInWithProvider }} onSignedIn={vi.fn()} onSecondStep={vi.fn()}
+      onBack={vi.fn()} pendingProvider={() => 'google'} providers={[{ id: 'google', label: 'Google', kind: 'google' }]} />)
+    expect(await screen.findByTestId('oidc-error')).toHaveTextContent('Blocked.')
+    expect(screen.queryByTestId('oidc-retry')).toBeNull()
+    expect(screen.getByTestId('oidc-back')).toBeInTheDocument()
+  })
+
   it('offers no retry when it does not know the provider', async () => {
     window.history.replaceState(null, '', '/portal/login/oidc?error=access_denied')
     render(<OidcCallback fallbackPath="/portal/" auth={{ signInWithProvider: vi.fn() }} onSignedIn={vi.fn()}
@@ -705,6 +717,15 @@ describe('a password never set (phase 17zz36, ㉙b)', () => {
     await user().click(await screen.findByTestId('set-first-password'))
     expect(await screen.findByTestId('change-password-state')).toHaveTextContent('If ann@example.com has an account')
     await expectAccessible()
+  })
+
+  it('keeps the form when the server does not say (unknown counts as set)', async () => {
+    session.store('access', 'refresh')
+    server({ '/api/auth/me': { status: 200, body: { userId: 'u1', email: 'ann@example.com', permissions: [] } } })
+    render(<QueryClientProvider client={new QueryClient()}><AuthProvider><ChangePasswordForm /></AuthProvider>
+    </QueryClientProvider>)
+    expect(await screen.findByLabelText('Current password')).toBeInTheDocument()
+    expect(screen.queryByTestId('set-first-password')).toBeNull()
   })
 
   it('keeps the form for one who has a password', async () => {

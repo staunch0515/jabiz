@@ -305,7 +305,8 @@ export function OidcCallback({
         {failure.kind === 'refused' ? failure.message : t('oidc.failedReason', { provider: providerName })}
       </p>
       <div className="flex flex-col gap-2.5">
-        {providerId && (
+        {/* Another round trip helps only where the provider failed, not where this server refused. */}
+        {providerId && failure.kind === 'provider' && (
           <Button size="lg" className={mainButton} disabled={retrying} aria-busy={retrying || undefined}
             data-testid="oidc-retry" onClick={() => void retry()}>
             {t('oidc.retry')}

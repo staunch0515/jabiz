@@ -276,7 +276,8 @@ class AuthController {
             String sessionId = current.getT2().map(UUID::toString).orElse(null);
             return userNames.self(context.actorId())
             // A name is a convenience: the identity is still answered when it cannot be read.
-            .onErrorReturn(new UserNames.Self("", null, false))
+            // Unknown counts as set: only a known "never set" replaces the change-password form (17zz36).
+            .onErrorReturn(new UserNames.Self("", null, true))
             .map(self -> new Me(context.actorId(), self.name().isEmpty() ? null : self.name(), context.tenantId(),
                 context.roles().stream().sorted().toList(), context.permissions().stream().sorted().toList(),
                 // The idle timeout of the session's entry (decision D43 item 2); 0: the client does not lock.
