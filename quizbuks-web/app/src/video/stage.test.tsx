@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '../qb/view/messages'
-import { cornerOf, coverBox, openWithSound, soundOn, UNASKED_SOUND_MS, useStage, VERTICAL_ASPECT, VideoSlot, VideoStage } from './stage'
+import { chosenCaptions, chosenRate, cornerOf, coverBox, forgetChoices, openWithSound, seek, setCaptions, setRate, soundOff, soundOn,
+  UNASKED_SOUND_MS, useStage, useStageTime, VERTICAL_ASPECT, VideoSlot, VideoStage } from './stage'
 
 const FILE = 'https://cdn.example.com/first-frame.mp4'
 const YOUTUBE = 'https://www.youtube-nocookie.com/embed/firstFrame01'
@@ -250,5 +251,116 @@ describe('the stage has the corners of its place (2026-11-28)', () => {
     document.body.append(square)
     expect(cornerOf(square)).toBe(0)
     square.remove()
+  })
+})
+
+describe('the video mode\'s controls drive the stage\'s player (Q120d)', () => {
+  const VIMEO = 'https://player.vimeo.com/video/120120120'
+  function Short({ player }: { player: string }) {
+    const time = useStageTime()
+    return (
+      <>
+        <VideoSlot id={`short:${player}`} player={player} title="Short" mode="short" fit="cover" />
+        <VideoStage />
+        <span data-testid="time">{`${time.currentTime}/${time.duration}/${time.rate}/${time.rateRefused}/${time.captionsRefused}/${time.endedCount}`}</span>
+      </>
+    )
+  }
+  afterEach(() => forgetChoices())
+
+  async function youtube(player: string) {
+    const frame = await screen.findByTitle('Short') as HTMLIFrameElement
+    const posted: { func?: string; args?: unknown[] }[] = []
+    vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation((message: unknown) => {
+      posted.push(JSON.parse(String(message)))
+    })
+    const hear = (data: unknown) => fireEvent(window, new MessageEvent('message', { source: frame.contentWindow,
+      data: JSON.stringify(data) }))
+    return { posted, hear, player }
+  }
+
+  it('reads a YouTube player\'s time, length and speed, and counts its ends', async () => {
+    const player = 'https://www.youtube-nocookie.com/embed/timeTime001'
+    render(<Short player={player} />)
+    const { hear } = await youtube(player)
+    const ends = () => Number(screen.getByTestId('time').textContent!.split('/').at(-1))
+    hear({ event: 'infoDelivery', info: { currentTime: 12.5, duration: 75, playbackRate: 1.5 } })
+    expect(screen.getByTestId('time').textContent).toMatch(/^12\.5\/75\/1\.5\/false\/false\/\d+$/)
+    const before = ends()
+    hear({ event: 'onStateChange', info: 0 })
+    expect(ends()).toBe(before + 1)
+  })
+
+  it('seeks, sets the speed and the captions by YouTube\'s commands, and keeps the speed for the next short', async () => {
+    const player = 'https://www.youtube-nocookie.com/embed/commands001'
+    const { rerender } = render(<Short player={player} />)
+    const { posted, hear } = await youtube(player)
+    hear({ event: 'infoDelivery', info: { duration: 60 } })
+    seek(90)
+    expect(posted.at(-1)).toMatchObject({ func: 'seekTo', args: [60, true] })
+    setRate(1.25)
+    expect(posted.at(-1)).toMatchObject({ func: 'setPlaybackRate', args: [1.25] })
+    expect(chosenRate()).toBe(1.25)
+    setCaptions(true)
+    expect(posted.at(-1)).toMatchObject({ func: 'loadModule', args: ['captions'] })
+    expect(chosenCaptions()).toBe(true)
+    soundOff()
+    expect(posted.at(-1)).toMatchObject({ func: 'mute' })
+    // The next short takes the speed and the captions chosen once its player plays.
+    const next = 'https://www.youtube-nocookie.com/embed/commands002'
+    rerender(<Short player={next} />)
+    const second = await youtube(next)
+    second.hear({ event: 'infoDelivery', info: { playerState: 1 } })
+    expect(second.posted.map((m) => m.func)).toEqual(expect.arrayContaining(['setPlaybackRate', 'loadModule']))
+  })
+
+  it('goes on with a short left for another from where it was when it comes back', async () => {
+    const first = 'https://www.youtube-nocookie.com/embed/resumeAt001'
+    const other = 'https://www.youtube-nocookie.com/embed/resumeAt002'
+    const { rerender } = render(<Short player={first} />)
+    const a = await youtube(first)
+    a.hear({ event: 'infoDelivery', info: { currentTime: 33, duration: 80 } })
+    rerender(<Short player={other} />)
+    await youtube(other)
+    rerender(<Short player={first} />)
+    const back = await youtube(first)
+    back.hear({ event: 'infoDelivery', info: { playerState: 1 } })
+    expect(back.posted).toContainEqual(expect.objectContaining({ func: 'seekTo', args: [33, true] }))
+  })
+
+  it('says when Vimeo refuses a speed or has no captions, and goes back to 1x', async () => {
+    render(<Short player={VIMEO} />)
+    const frame = await screen.findByTitle('Short') as HTMLIFrameElement
+    const posted: Record<string, unknown>[] = []
+    vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation((message: unknown) => {
+      posted.push(typeof message === 'string' ? JSON.parse(message) : message as Record<string, unknown>)
+    })
+    const hear = (data: unknown) => fireEvent(window, new MessageEvent('message', { source: frame.contentWindow,
+      data: JSON.stringify(data) }))
+    setRate(2)
+    expect(posted.at(-1)).toMatchObject({ method: 'setPlaybackRate', value: 2 })
+    hear({ event: 'error', data: { method: 'setPlaybackRate', name: 'Error' } })
+    expect(chosenRate()).toBe(1)
+    expect(screen.getByTestId('time').textContent).toContain('/1/true/')
+    setCaptions(true, 'ja-JP')
+    expect(posted.at(-1)).toMatchObject({ method: 'getTextTracks' })
+    hear({ method: 'getTextTracks', value: [{ language: 'en' }, { language: 'ja' }] })
+    expect(posted.at(-1)).toMatchObject({ method: 'enableTextTrack', value: { language: 'ja' } })
+    hear({ method: 'getTextTracks', value: [] })
+    expect(screen.getByTestId('time').textContent).toMatch(/\/true\/\d+$/)
+  })
+
+  it('has no captions for a video file, and sets its speed and time on the element', async () => {
+    render(<Short player={FILE} />)
+    const video = await screen.findByTestId('video-stage-file') as HTMLVideoElement
+    const ends = () => Number(screen.getByTestId('time').textContent!.split('/').at(-1))
+    expect(screen.getByTestId('time').textContent).toMatch(/\/true\/\d+$/)
+    const before = ends()
+    setRate(0.5)
+    expect(video.playbackRate).toBe(0.5)
+    seek(4)
+    expect(video.currentTime).toBe(4)
+    fireEvent(video, new Event('ended'))
+    expect(ends()).toBe(before + 1)
   })
 })

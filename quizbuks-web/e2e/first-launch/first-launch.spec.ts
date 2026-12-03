@@ -80,7 +80,7 @@ test('a first launch from the sample: a Taker answers, the lead accepts the invi
   await page.getByTestId('detail-start').click()
   await expect(page).toHaveURL(/\/play\/[^/]+$/)
   for (let i = 1; i <= 3; i++) {
-    await expect(page.getByTestId('play-progress')).toHaveText(`Question ${i} of 3`)
+    await expect(page.getByTestId('play-progress')).toContainText(`Question ${i} of 3 ·`)
     const stem = (await page.getByTestId('play-question').innerText()).trim()
     const answer = Object.entries(ANSWERS).find(([question]) => stem.includes(question))?.[1]
     expect(answer, `a question of the sample: ${stem}`).toBeDefined()
@@ -90,7 +90,7 @@ test('a first launch from the sample: a Taker answers, the lead accepts the invi
     if (i < 3) await page.getByTestId('play-next').click()
   }
   await page.getByTestId('play-submit').click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Submit answers' }).click()
+  await page.getByTestId('play-confirm').getByRole('button', { name: 'Submit answers' }).click()
   await expect(page).toHaveURL(/\/result\/[^/]+$/)
   await expect(page.getByTestId('result-score')).toHaveText('3 / 3')
   await expect(page.getByTestId('result-passed')).toHaveText('Passed')

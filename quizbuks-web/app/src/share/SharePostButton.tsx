@@ -1,4 +1,4 @@
-import { Button, notify } from '@jabiz/ui'
+import { Button, cn, notify } from '@jabiz/ui'
 import { Share } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { hrefOf } from '../qb/router'
@@ -15,7 +15,13 @@ export function postUrl(publicationId: string, origin: string = window.location.
  * the device's own sheet where it has one, else the link copied (as the referral link's buttons do). Cancelling the
  * sheet is no failure.
  */
-export function SharePostButton({ publicationId, name }: { publicationId: string; name: string }) {
+export function SharePostButton({ publicationId, name, className, testId = 'feed-card-share-button' }: {
+  publicationId: string
+  name: string
+  /** Q120d: another look (the video mode's round key on black). */
+  className?: string
+  testId?: string
+}) {
   const { t } = useTranslation(QBVIEW)
   const share = async () => {
     const url = postUrl(publicationId)
@@ -35,8 +41,9 @@ export function SharePostButton({ publicationId, name }: { publicationId: string
     }
   }
   return (
-    <Button type="button" variant="ghost" size="icon" className="text-muted-foreground hover:text-primary size-[34px] rounded-full"
-      aria-label={t('feed.share')} data-testid="feed-card-share-button" onClick={() => void share()}>
+    <Button type="button" variant="ghost" size="icon"
+      className={cn('text-muted-foreground hover:text-primary size-[34px] rounded-full', className)}
+      aria-label={t('feed.share')} data-testid={testId} onClick={() => void share()}>
       <Share aria-hidden className="size-[19px]" />
     </Button>
   )

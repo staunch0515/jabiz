@@ -113,7 +113,7 @@ test('a Sponsor passes a challenge: the node is lit, digital prizes open, the gr
     await page.getByTestId('play-option').filter({ hasText: 'Paris' }).click()
     await page.getByTestId('play-submit').focus()
     await page.keyboard.press('Enter')
-    await page.getByRole('button', { name: 'Submit answers' }).last().click()
+    await page.getByTestId('play-confirm').getByRole('button', { name: 'Submit answers' }).click()
 
     // Passed: the node is lit (after the answer), the digital prizes and the granted credit are said.
     const result = page.getByTestId('challenge-result')

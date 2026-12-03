@@ -5,7 +5,6 @@ import {
   EntryLayoutProvider,
   EnvironmentBadge,
   MAIL_LINK_PAGES,
-  ConfirmDialog,
   MailLinkPage,
   MailUnsubscribe,
   OfflineBanner,
@@ -43,7 +42,7 @@ import { WelcomePage } from './pages/WelcomePage'
 import { AboutPage } from './pages/AboutPage'
 import { IntroPage, introSeen, rememberSeen } from './pages/IntroPage'
 import { BrandMark, Wordmark } from './qb/Illustrations'
-import { StickyHead, SubHead, TakerAvatar, usePageHasOwnHead } from './frame/Header'
+import { HomeHead, SubHead, usePageHasOwnHead } from './frame/Header'
 import { inboxItemOf, INBOX_PATH } from './inbox/api'
 import { MY_SPONSOR_PATH, MY_SPONSOR_QUERY, readFigures, useMySponsor } from './mysponsor/api'
 import { MySponsorPage, SPONSOR_CONSOLE } from './mysponsor/MySponsorPage'
@@ -191,36 +190,22 @@ function Header({ search = false, welcome = false }: { search?: boolean; welcome
   const signOut = useSignOut()
   const { path } = useLocation()
   const own = usePageHasOwnHead()
-  const [leaving, setLeaving] = useState(false)
   if (own) return null
-  const mark = (
-    // 2026-11-29 (the requester): the product's name beside the mark, in the page's language (BRAND.names).
-    <span className={cn('pointer-events-none absolute inset-x-0 flex items-center justify-center gap-2', search && 'md:hidden')}
-      data-testid="head-mark">
-      <BrandMark className="size-(--x-head-mark) shrink-0" />
-      <span className="truncate text-[17px] leading-5 font-bold" data-testid="head-brand">{t('brand')}</span>
-    </span>
-  )
   if (path === HOME || welcome) {
     return (
-      <StickyHead testId="header">
-        <div className="relative flex w-full items-center gap-1 pr-(--x-back-inset) pl-(--x-side)" data-head="home">
-          {search && <TakerAvatar />}
-          {mark}
-          <span className="mr-auto" />
-          {/* Q64: on the home, its filters (the way a reward is paid and the others) beside the search. */}
-          {search && <FeedFiltersButton />}
-          {/* Q68: a sponsor's own account, for a sponsor only; a dot when something needs them. */}
-          {search && <SponsorEntry current={false} />}
-          {/* F-F4: the welcome step has no bottom menu and so no "Me": signing out is here. */}
-          {welcome && (
-            <Button variant="ghost" size="sm" onClick={signOut} data-testid="sign-out">
-              <LogOut aria-hidden />
-              {t('signOut')}
-            </Button>
-          )}
-        </div>
-      </StickyHead>
+      <HomeHead claim={false} avatar={search} markOnWide={!search} actions={<>
+        {/* Q64: on the home, its filters (the way a reward is paid and the others) beside the search. */}
+        {search && <FeedFiltersButton />}
+        {/* Q68: a sponsor's own account, for a sponsor only; a dot when something needs them. */}
+        {search && <SponsorEntry current={false} />}
+        {/* F-F4: the welcome step has no bottom menu and so no "Me": signing out is here. */}
+        {welcome && (
+          <Button variant="ghost" size="sm" onClick={signOut} data-testid="sign-out">
+            <LogOut aria-hidden />
+            {t('signOut')}
+          </Button>
+        )}
+      </>} />
     )
   }
   // 2026-11-29 (the requester): a Sponsor's page has no head bar; its cover meets the top of the screen, the way back
@@ -245,19 +230,7 @@ function Header({ search = false, welcome = false }: { search?: boolean; welcome
     : { to: up.path, label: tApp('nav.backTo', { name: tApp(up.name) }) }
   const title = item?.page === 'p' ? tApp('frame.heads.publication')
     : item?.page === 'result' ? tApp('frame.heads.result') : undefined
-  // Q114 D8: the way out of a quiz being answered first says what leaving means (the time runs on; the answers chosen
-  // are submitted when it is up). Submitting leaves by itself, to the result.
-  if (item?.page === 'play') {
-    return (
-      <>
-        <SubHead claim={false} back={{ onClick: () => setLeaving(true), label: tApp('nav.back') }} title={title}
-          id="frame-head-title" />
-        <ConfirmDialog open={leaving} onOpenChange={setLeaving} title={tApp('frame.leave.title')}
-          description={tApp('frame.leave.text')} cancelLabel={tApp('frame.leave.stay')} confirmLabel={tApp('frame.leave.leave')}
-          onConfirm={goBack} />
-      </>
-    )
-  }
+  // The answering page draws its own first row (board ⑧, Q120b; PlayPage claims the head) and asks before leaving.
   return (
     <SubHead claim={false} back={back} title={title} id="frame-head-title" />
   )
@@ -364,7 +337,7 @@ function SignedIn({ path }: { path: string }) {
         nav && 'pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom)+1rem)] md:pb-4',
         // Q114 M3: where the floating scan button is, the last row scrolls up clear of it too (its share, its picture).
         nav && isFirstLevel(path) && 'pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom)+var(--x-fab-room)+1rem)]',
-        (path === HOME || item?.page === 'p') && 'pt-0')}>
+        (path === HOME || item?.page === 'p') && 'pt-0', item?.page === 'play' && 'py-0')}>
         <OfflineBanner />
         {/* 2026-11-28: a new version is a pill under the header (x.com's "Show new posts"), not a band. */}
         <UpdatePill />

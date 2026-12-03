@@ -469,7 +469,7 @@ test.describe.serial('a sample Sponsor', () => {
       await expect(page.getByTestId('home')).toBeVisible()
       await page.goto(`/taker/p/${prize.publicationId}`)
       await page.getByTestId('detail-start').click()
-      await expect(page.getByTestId('play-progress')).toHaveText(`Question 1 of ${SAMPLE_PICK}`)
+      await expect(page.getByTestId('play-progress')).toHaveText(`Question 1 of ${SAMPLE_PICK} · 0 answered`)
     } finally {
       await desk.close()
       await restore()

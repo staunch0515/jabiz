@@ -589,7 +589,7 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
               title={t('shorts.videoTitle')}
               onDetails={(card) => navigate(`/p/${card.publicationId}`)}
               onNearEnd={() => { if (feed.hasNextPage && !feed.isFetchingNextPage) void feed.fetchNextPage() }}
-              menu={(card) => <BlockMenu item={card} onBlocked={(kind) => blockedInVideos(card, kind)} />} />
+              onBlocked={(card, kind) => blockedInVideos(card, kind)} />
           )}
           {feed.hasNextPage && (
             <Button variant="outline" disabled={feed.isFetchingNextPage} data-testid="feed-more"
