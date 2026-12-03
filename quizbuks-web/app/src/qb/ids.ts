@@ -67,6 +67,8 @@ export const PLAY = {
   digitalConfirm: 'QB_DIGITAL_PRIZE_CONFIRM',
   digitalDispute: 'QB_DIGITAL_PRIZE_DISPUTE',
   feed: 'qb.app.feed',
+  /** Q122a: the search's tab "Sponsors" (board ⑫). */
+  searchSponsors: 'qb.app.search-sponsors',
   publication: 'qb.app.publication',
   publicationTiers: 'qb.app.publication-tiers',
   history: 'qb.app.history',

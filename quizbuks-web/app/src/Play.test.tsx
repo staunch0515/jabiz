@@ -11,6 +11,7 @@ import { placeholderIndex } from './qb/Illustrations'
 import './messages'
 import { stagedPlayer } from './video/stage'
 import { activeFilterCount, containsPattern, feedFilters, NO_FILTERS } from './pages/FeedPage'
+import { navigate } from './qb/router'
 import { forgetAttempts, storeResult, storeStart } from './play/storage'
 import { forgetPlayback } from './video/playback'
 import { resetVideoFailures } from './qb/videoFailures'
@@ -102,6 +103,8 @@ interface Options {
   history?: Record<string, unknown>[]
   emailVerified?: boolean
   feed?: Record<string, unknown>[]
+  /** Q122a: the search's Sponsors (`qb.app.search-sponsors`). */
+  sponsorHits?: Record<string, unknown>[]
   /** Q63: the feed's page at an offset (10 a page), in place of `feed`. */
   feedPage?: (offset: number) => Record<string, unknown>[]
   /** The taker's open cash rewards (Q22). */
@@ -183,7 +186,12 @@ function server(options: Options = {}) {
         return json(200, { output: { answered: (body as { profileAnswers: unknown[] }).profileAnswers.length } })
       case '/api/queries/qb.app.feed': {
         const offset = (body as { offset?: number } | null)?.offset ?? 0
-        return json(200, { items: options.feedPage ? options.feedPage(offset) : options.feed ?? [CARD], offset, limit: 10 })
+        const items = options.feedPage ? options.feedPage(offset) : options.feed ?? [CARD]
+        return json(200, { items, offset, limit: 10, ...((body as { count?: boolean } | null)?.count ? { total: items.length } : {}) })
+      }
+      case '/api/queries/qb.app.search-sponsors': {
+        const items = options.sponsorHits ?? []
+        return json(200, { items, offset: 0, limit: 20, ...((body as { count?: boolean } | null)?.count ? { total: items.length } : {}) })
       }
       case '/api/queries/qb.app.publication':
         return options.publicationPage ? options.publicationPage(body) : json(200, { items: [publication()], offset: 0, limit: 1 })
@@ -368,21 +376,23 @@ describe('the feed', () => {
     await screen.findByTestId('feed-card')
     // Q63, Q113 §9.2: the search is the bottom menu's second entry, a page whose head is the box.
     await userEvent.click(screen.getByTestId('bottom-bar-search'))
-    await userEvent.type(await screen.findByTestId('feed-search'), 'capital')
-    await userEvent.click(screen.getByTestId('feed-search-submit'))
-    await waitFor(() => expect(calls.some((c) =>
-      (c.body as { params?: { q?: string } } | null)?.params?.q === 'capital')).toBe(true))
+    await userEvent.type(await screen.findByTestId('feed-search'), 'capital{Enter}')
+    await waitFor(() => expect(calls.some((c) => c.path === '/api/queries/qb.app.feed'
+      && (c.body as { params?: { q?: string } } | null)?.params?.q === 'capital'
+      && (c.body as { count?: boolean }).count === true)).toBe(true))
     expect(window.location.pathname + window.location.search).toBe('/search?q=capital')
-    expect(await screen.findByTestId('feed-searched')).toHaveTextContent('Results for “capital”')
-    // The box keeps the words searched.
+    // Q122a (⑫): the rows of the quizzes found, and both tabs.
+    expect(await screen.findAllByTestId('search-row')).toHaveLength(1)
+    expect(calls.some((c) => c.path === '/api/queries/qb.app.search-sponsors'
+      && (c.body as { params: { q: string } }).params.q === 'capital')).toBe(true)
+    // The box keeps the words searched; its ✕ empties it and leaves the results.
     expect(screen.getByTestId('feed-search')).toHaveValue('capital')
     await expectAccessible()
-    // Cleared, the search's page is empty again.
-    await userEvent.click(screen.getByTestId('feed-search-clear'))
-    expect(window.location.pathname + window.location.search).toBe('/search')
-    await waitFor(() => expect(screen.queryByTestId('feed-searched')).toBeNull())
-    expect(screen.getByTestId('search-hint')).toBeInTheDocument()
+    await userEvent.click(screen.getByTestId('feed-search-erase'))
     expect(screen.getByTestId('feed-search')).toHaveValue('')
+    expect(screen.getByTestId('feed-search')).toHaveFocus()
+    expect(window.location.pathname + window.location.search).toBe('/search?q=capital')
+    expect(screen.queryByTestId('feed-search-erase')).toBeNull()
     expect(feedFilters({ ...NO_FILTERS, sponsor: ' 50%_off ', rewardMin: '10', rewardMax: 'x', minCompletions: '3',
       sponsorCountry: 'FR' })).toEqual([
       { field: 'sponsorCompany', op: 'like', value: '%50\\%\\_off%' },
@@ -411,10 +421,10 @@ describe('the feed', () => {
     // Two searches, the same words again moving up.
     for (const words of ['capital', 'river', 'Capital']) {
       await userEvent.clear(screen.getByTestId('feed-search'))
-      await userEvent.type(screen.getByTestId('feed-search'), words)
-      await userEvent.click(screen.getByTestId('feed-search-submit'))
-      await screen.findByTestId('feed-searched')
-      await userEvent.click(screen.getByTestId('feed-search-clear'))
+      await userEvent.type(screen.getByTestId('feed-search'), `${words}{Enter}`)
+      await screen.findByTestId('search-results')
+      act(() => navigate('/search'))
+      await screen.findByTestId('search-hint')
     }
     const recent = await screen.findAllByTestId('search-recent-link')
     expect(recent.map((link) => link.textContent)).toEqual(['Capital', 'river'])

@@ -4,7 +4,8 @@ How to use the app as a Taker. Paths are pages of the app (they start with /take
 
 - Signing in and signing up are one page (/taker/login): enter your e-mail address and press "Continue". We send a link to that address; open it on the same device. A new address gives its name there to finish signing up. On the same step you can "Use your password instead" ("Forgot your password?" sets one), and the page also offers Google, LINE, Facebook and "Sign in with a passkey". On a device where you last signed in with your password, "Continue" asks for it straight away.
 - Complete your profile (/taker/welcome): your name and your country or region. Quizzes are offered by country and region.
-- The bottom of the app has four icons: Home (/taker/), Search (/taker/search), Answered (/taker/history) and Notifications (/taker/inbox). The round button at the bottom right is Scan (/taker/scan). Your picture at the top left opens the side menu: Me (/taker/account), your Kudos, prizes, certificates, knowledge maps, referrals, settings, help and signing out.
+- The bottom of the app has four icons: Home (/taker/), Search (/taker/search), Answered (/taker/history) and Notifications (/taker/inbox). The round button at the bottom right is Scan (/taker/scan). Your picture at the top left opens the side menu: at the top your name, the month you joined, and how many Kudos, prizes to collect and achievements you have; then Profile (/taker/account), Kudos, Prizes, Skills, Achievements, Share and Settings; then the Sponsor account (with how many of its quizzes are live) or Become a Sponsor, Help, and Sign out at the bottom.
+- Search (/taker/search): type in the box and press Enter. The results have two tabs, Quizzes and Sponsors, each with how many were found; the ✕ at the right of the box empties it, and the filter button narrows the quizzes. When nothing is found, try other words or clear the filters.
 
 ## Finding a quiz (Home, /taker/)
 

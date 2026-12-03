@@ -22,6 +22,7 @@ import { conversationOf, CONVERSATIONS_PATH } from '../conversation/api'
 import { inboxItemOf, INBOX_PATH } from '../inbox/api'
 import { mapOf, MAPS_PATH } from '../maps/paths'
 import { MY_SPONSOR_PATH } from '../mysponsor/api'
+import { BECOME_SPONSOR_ANCHOR } from '../mysponsor/BecomeSponsor'
 import {
   ACCOUNT_BLOCKS_PATH,
   ACCOUNT_DELETION_PATH,
@@ -51,6 +52,7 @@ import {
   ScanIcon,
   SearchIcon,
   SettingsIcon,
+  ShareIcon,
   SolidBellIcon,
   SolidHomeIcon,
 } from './icons'
@@ -191,25 +193,31 @@ export const ME_OWNED: readonly MeRow[] = [
 ]
 
 /**
- * The drawer the avatar opens (Q113 §9.1 "侧边抽屉", §9.2; the prototype's Drawer): the taker's page, what they have,
- * the settings, in rows of 20 px; under a divider the short rows of `DRAWER_MORE` and signing out.
+ * The drawer the avatar opens (Q113 §9.1 "侧边抽屉", §9.2; board ⑭ Drawer, Q122a): the taker's profile, what they have,
+ * the settings, named as the glossary ⑦b's "我的" menu (no "my", 页名同菜单名); under a divider the short rows of
+ * `DRAWER_MORE` and signing out. The titles are the drawer's own keys (`frame.drawer.items.*`): My page uses `me.*`.
  */
 export const DRAWER_ROWS: readonly MeRow[] = [
-  { key: 'me', path: ACCOUNT_PATH, icon: PersonIcon, title: 'frame.drawer.rows.me' },
-  { key: 'kudos', path: WALLET_PATH, icon: KudosIcon, title: 'me.numbers.kudos' },
-  { key: 'prizes', path: PRIZES_PATH, icon: GiftIcon, title: 'me.rows.prizes' },
-  { key: 'certificates', path: `${ACCOUNT_PATH}/certificates`, icon: CertificateIcon, title: 'me.numbers.certificates' },
-  { key: 'maps', path: MAPS_PATH, icon: MapIcon, title: 'maps.menu' },
-  { key: 'referrals', path: REFERRALS_PATH, icon: ReferIcon, title: 'frame.drawer.rows.referrals' },
-  SETTINGS_ROW,
+  { key: 'me', path: ACCOUNT_PATH, icon: PersonIcon, title: 'frame.drawer.items.home' },
+  { key: 'kudos', path: WALLET_PATH, icon: KudosIcon, title: 'frame.drawer.items.kudos' },
+  { key: 'prizes', path: PRIZES_PATH, icon: GiftIcon, title: 'frame.drawer.items.prizes' },
+  { key: 'skills', path: MAPS_PATH, icon: MapIcon, title: 'frame.drawer.items.skills' },
+  { key: 'achievements', path: `${ACCOUNT_PATH}/certificates`, icon: CertificateIcon, title: 'frame.drawer.items.achievements' },
+  { key: 'share', path: REFERRALS_PATH, icon: ShareIcon, title: 'frame.drawer.items.share' },
+  { ...SETTINGS_ROW, title: 'frame.drawer.items.settings' },
 ]
 
+/** Where the drawer's "Become a Sponsor" leads until its own pages (㊸) are made: the part of the settings (Q122a §4.8). */
+export const BECOME_SPONSOR_PATH = `${SETTINGS_PATH}#${BECOME_SPONSOR_ANCHOR}`
+
 /**
- * The drawer's short rows (15 px, no icon): the Sponsor account (a Sponsor's), the staff counter (a staff member's)
- * and help; the drawer adds signing out.
+ * The drawer's short rows (15 px, no icon): the Sponsor account (a Sponsor's, with how many of their publications are
+ * live), "Become a Sponsor" (everybody else's), the staff counter (a staff member's; kept by decision 10 though ⑭ does
+ * not draw it) and help; the drawer adds signing out at its foot.
  */
-export const DRAWER_MORE: readonly (Omit<MeRow, 'icon'> & { only?: 'sponsor' | 'staff' })[] = [
+export const DRAWER_MORE: readonly (Omit<MeRow, 'icon'> & { only?: 'sponsor' | 'notSponsor' | 'staff' })[] = [
   { key: 'my-sponsor', path: MY_SPONSOR_PATH, title: 'frame.drawer.more.sponsor', only: 'sponsor' },
+  { key: 'become-sponsor', path: BECOME_SPONSOR_PATH, title: 'frame.drawer.more.becomeSponsor', only: 'notSponsor' },
   { key: 'staff', path: STAFF_PATH, title: 'frame.drawer.more.staff', only: 'staff' },
   { key: 'help', path: '/help', ns: 'qb', title: 'help.title' },
 ]

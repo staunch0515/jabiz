@@ -31,9 +31,19 @@ export const XSPEC = {
   /** §9.1 "悬浮按钮": 56 px round, 20 px from the side and from the bottom menu (the platform's `Fab` `timeline`). */
   fab: 56,
   fabInset: 20,
-  /** §9.1 "侧边抽屉": from the left, about 280 px wide; its rows' text 20 px bold. */
-  drawer: 280,
-  drawerText: 20,
+  /**
+   * §9.1 "侧边抽屉", board ⑭ (Q122a): from the left, 300 px wide, 18 px from its sides and 16 from its top; the avatar
+   * 48 and the name 18 px; its rows 54 px high, the icon 22 and the text 19 px bold, 18 apart.
+   */
+  drawer: 300,
+  drawerSide: 18,
+  drawerTop: 16,
+  drawerAvatar: 48,
+  drawerName: 18,
+  drawerRow: 54,
+  drawerIcon: 22,
+  drawerText: 19,
+  drawerGap: 18,
   /** §9.1 "宽屏": the left column, the middle column, the right one and the gap between the two. */
   rail: 275,
   column: 600,
@@ -112,6 +122,13 @@ export function xspecVariables(): CSSProperties {
     '--x-header-transition': `${XSCROLL.headerTransition}s`,
     '--x-drawer': `${XSPEC.drawer}px`,
     '--x-drawer-text': `${XSPEC.drawerText}px`,
+    '--x-drawer-side': `${XSPEC.drawerSide}px`,
+    '--x-drawer-top': `${XSPEC.drawerTop}px`,
+    '--x-drawer-avatar': `${XSPEC.drawerAvatar}px`,
+    '--x-drawer-name': `${XSPEC.drawerName}px`,
+    '--x-drawer-row': `${XSPEC.drawerRow}px`,
+    '--x-drawer-icon': `${XSPEC.drawerIcon}px`,
+    '--x-drawer-gap': `${XSPEC.drawerGap}px`,
     '--x-rail': `${XSPEC.rail}px`,
     '--x-rail-compact': `${XSPEC.railCompact}px`,
     '--x-column': `${XSPEC.column}px`,
