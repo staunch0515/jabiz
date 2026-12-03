@@ -525,11 +525,13 @@ describe('the foot of a page and its controls (board ⑤)', () => {
     expect(screen.getByTestId('shorts-viewer')).toBeInTheDocument()
   })
 
-  it('opens the report from the menu', async () => {
+  it('opens the report of the Sponsor from the menu (board ㉓, Q121b)', async () => {
     const { user } = await openVideos('t1', [card('t1', { video: YOUTUBE, videoVertical: true })])
     await user.click(within(shown()).getByTestId('shorts-more'))
     await user.click(await screen.findByTestId('shorts-menu-report'))
-    expect(await screen.findByTestId('report-dialog')).toBeInTheDocument()
+    const sheet = await screen.findByTestId('report-sheet')
+    expect(within(sheet).getAllByRole('radio')).toHaveLength(5)
+    expect(within(sheet).getByTestId('report-send')).toBeDisabled()
   })
 
   it('says under another site\'s player where it comes from, and in the menu what it cannot do (boards ⑤d, ⑤f)', async () => {

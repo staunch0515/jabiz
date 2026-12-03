@@ -369,33 +369,24 @@ test('the home post at 390 px: the avatar 40 px at 16, the text 8 px after it, i
   const authorAvatar = (await page.getByTestId('detail-author').locator(':scope > *').first().boundingBox())!
   expect(authorAvatar.width, 'the author\'s picture is 40 px').toBeCloseTo(40, 0)
   expect(authorAvatar.x, '16 px from the side').toBeCloseTo(16, 0)
-  // No published page for this Sponsor: no pill; the name 17 px bold.
-  expect(await style(page, '[data-testid="detail-name"]', 'font-size')).toBe('17px')
+  // Q121b (board ②): the quiz's name 21 px bold.
+  expect(await style(page, '[data-testid="detail-name"]', 'font-size')).toBe('21px')
   expect(await style(page, '[data-testid="detail-name"]', 'font-weight')).toBe('700')
   // The picture across the column (16 px in from each side), its corners 16 px.
   const hero = await detail('detail-hero')
   expect(hero.x).toBeCloseTo(16, 0)
   expect(hero.width).toBeCloseTo(390 - 32, 0)
   expect(await style(page, '[data-testid="detail-hero"]', 'border-top-left-radius')).toBe('16px')
-  // Q114 M5: on a phone the four facts are two rows of two between two dividers, none of them cut.
-  const row = await detail('detail-facts')
-  expect(row.height, 'two rows').toBeGreaterThan(48)
-  for (const fact of await page.getByTestId('detail-facts').locator('dd > span').all()) {
-    expect(await fact.evaluate((element) => element.scrollWidth <= element.clientWidth), 'a fact is not cut').toBe(true)
-  }
-  expect(await style(page, '[data-testid="detail-facts"]', 'border-top-width')).toBe('1px')
-  expect(await style(page, '[data-testid="detail-facts"]', 'border-bottom-width')).toBe('1px')
-  await expect(page.getByTestId('detail-facts').locator('dt')).toHaveCount(4)
-  // Q114 C12: this quiz has no materials, so there are no tabs: the rules under their own title. (The tabs' shape,
-  // where there are materials, is the play test's.)
-  await expect(page.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'rules')
-  await expect(page.getByTestId('detail-tabs').locator('[data-slot="page-tabs"]')).toHaveCount(0)
-  await expect(page.getByTestId('detail-rules-title')).toBeVisible()
-  // The start: a pill of 36 px at the right of the bar.
+  // No row of facts and no tabs (board ②): one page, the rules in full rows.
+  await expect(page.getByTestId('detail-facts')).toHaveCount(0)
+  await expect(page.getByTestId('detail-tabs')).toHaveCount(0)
+  await expect(page.getByTestId('detail-rules')).toBeVisible()
+  // The start: a pill of 52 px across the column, in the flow after the rules.
   const start = await detail('detail-start')
-  expect(start.height, 'the start is 36 px').toBeCloseTo(36, 0)
-  expect(390 - (start.x + start.width), '16 px from the side').toBeCloseTo(16, 0)
-  expect(parseFloat(await style(page, '[data-testid="detail-start"]', 'border-top-left-radius'))).toBeGreaterThanOrEqual(18)
+  expect(start.height, 'the start is 52 px').toBeCloseTo(52, 0)
+  expect(start.x, '16 px from the side').toBeCloseTo(16, 0)
+  expect(start.width).toBeCloseTo(390 - 32, 0)
+  expect(parseFloat(await style(page, '[data-testid="detail-start"]', 'border-top-left-radius'))).toBeGreaterThanOrEqual(26)
 })
 
 test('answered, notifications and the result at 390 px: rows across the screen, 12 / 16 px in, the picture 40 px (32 in '

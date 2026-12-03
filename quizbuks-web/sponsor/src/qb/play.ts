@@ -406,6 +406,39 @@ export interface PublicationView {
    */
   nodeName?: I18nText | null
   nodeLit?: boolean
+  /**
+   * Q121b (board ②, the reward card): the bound node's map (its name in the version in effect), how many of its nodes
+   * there are and how many the caller has lit; the node's achievement, its name and its awarder; how many won and how
+   * many may; the points every question is worth (null when they differ); whether the questions are shuffled.
+   */
+  treeId?: string | null
+  treeName?: I18nText | null
+  nodesInTree?: number | null
+  litInTree?: number | null
+  achievementId?: string | null
+  achievementName?: I18nText | null
+  achievementIssuer?: string | null
+  winners?: number | null
+  maxWinners?: number | null
+  pointsEach?: number | null
+  shuffleQuestions?: boolean | null
+}
+
+/** A text of the template that is an I18n JSON object (as text or parsed), or a plain text for every language. */
+export function i18nTextOf(value: unknown): I18nText | null {
+  if (value && typeof value === 'object') return value as I18nText
+  if (typeof value !== 'string' || value.trim() === '') return null
+  try {
+    const parsed: unknown = JSON.parse(value)
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed as I18nText
+  } catch {
+    // Not JSON: the same text in every language.
+  }
+  return { en: value, zh: value, ja: value }
+}
+
+function numberOrNull(value: unknown): number | null {
+  return value == null || value === '' ? null : numberOf(value)
 }
 
 export interface Tier {
@@ -520,7 +553,25 @@ export async function readPublication(request: PublicationRequest): Promise<Publ
     displayLanguage: textOrNull(row.displayLanguage),
     nodeName: row.nodeName && typeof row.nodeName === 'object' ? (row.nodeName as I18nText) : null,
     nodeLit: row.nodeLit === true || row.nodeLit === 'true',
+    treeId: textOrNull(row.treeId),
+    treeName: i18nTextOf(row.treeName),
+    nodesInTree: numberOrNull(row.nodesInTree),
+    litInTree: numberOrNull(row.litInTree),
+    achievementId: textOrNull(row.achievementId),
+    achievementName: i18nTextOf(row.achievementName),
+    achievementIssuer: textOrNull(row.achievementIssuer),
+    winners: numberOrNull(row.winners),
+    maxWinners: numberOrNull(row.maxWinners),
+    pointsEach: numberOrNull(row.pointsEach),
+    shuffleQuestions: row.shuffleQuestions == null ? null : row.shuffleQuestions === true || row.shuffleQuestions === 'true',
   }
+}
+
+/** Q121b: how many hold an achievement (anybody's lit records of it that are not revoked); null when unread. */
+export async function readAchievementHolders(achievementId: string): Promise<number | null> {
+  const page = await runQuery<Record<string, unknown>>(PLAY.achievementHolders, { params: { achievementId }, limit: 1 })
+  const row = page.items[0]
+  return row ? numberOrNull(row.holders) : null
 }
 
 /** Q73b: the referral offer with its description in the page's language, when the publication has it. */
@@ -617,8 +668,8 @@ export function unanswered(questions: readonly QuestionView[], answers: Readonly
  * new attempt answers in `language` (one the publication offers; its main one when none); one in progress keeps its own.
  */
 /**
- * `WatchRules.Playback` (Q75): what the App read from the video's player, sent with a start; the server refuses a new
- * start of a publication whose video must be watched without enough of it (`QB_ATTEMPT_WATCH_REQUIRED`).
+ * `WatchRules.Playback` (Q75): what the App read from the video's player, sent with a start and recorded on the attempt
+ * (Q121b, the requirement change of 2026-12: watching is no longer required before starting).
  */
 export interface Playback {
   status: 'REPORTED' | 'UNKNOWN'

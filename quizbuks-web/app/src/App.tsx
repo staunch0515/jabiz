@@ -228,8 +228,8 @@ function Header({ search = false, welcome = false }: { search?: boolean; welcome
   const back = backable(path) || !up
     ? { onClick: goBack, label: tApp('nav.back') }
     : { to: up.path, label: tApp('nav.backTo', { name: tApp(up.name) }) }
-  const title = item?.page === 'p' ? tApp('frame.heads.publication')
-    : item?.page === 'result' ? tApp('frame.heads.result') : undefined
+  // Q121b: the start page (`p`) has no head of the frame's (board ②; it claims the head).
+  const title = item?.page === 'result' ? tApp('frame.heads.result') : undefined
   // The answering page draws its own first row (board ⑧, Q120b; PlayPage claims the head) and asks before leaving.
   return (
     <SubHead claim={false} back={back} title={title} id="frame-head-title" />

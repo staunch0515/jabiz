@@ -510,15 +510,13 @@ describe('the preview (Q34b)', () => {
     // Q114 C1: as the taker sees it, without the quiz's own title.
     expect(within(frame).queryByTestId('detail-quiz-title')).toBeNull()
     expect(within(frame).getByTestId('detail-sponsor')).toHaveTextContent('Acme')
-    // Q113b-2: the App's post detail: the introduction is the post's text, then the two tabs (the materials first;
-    // the rules with the reward under them).
+    // Q121b (board ②): the App's start page, one page without tabs: the introduction, the materials, what passing
+    // brings, the rules.
     expect(within(frame).getByText('easy').tagName).toBe('STRONG')
-    expect(within(frame).getByTestId('page-tab-materials')).toHaveAttribute('aria-current', 'page')
+    expect(within(frame).queryByTestId('page-tab-materials')).toBeNull()
     expect(within(frame).getByTestId('material-title')).toHaveTextContent('Bean guide')
-    await userEvent.click(within(frame).getByTestId('page-tab-rules'))
-    expect(within(frame).getByTestId('page-tab-rules')).toHaveAttribute('aria-current', 'page')
     expect(within(frame).getByTestId('detail-rules')).toHaveTextContent('Time limit')
-    expect(within(frame).getByTestId('detail-prize')).toHaveTextContent('A free espresso')
+    expect(within(frame).getByTestId('detail-outcome-prize')).toHaveTextContent('A free espresso')
     expect(within(frame).getByTestId('detail-intro')).toBeInTheDocument()
     expect(within(frame).getByTestId('preview-start')).toBeDisabled()
     await expectAccessible()

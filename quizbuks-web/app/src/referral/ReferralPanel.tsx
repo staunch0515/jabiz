@@ -1,4 +1,4 @@
-import { Alert, AlertDescription, AlertTitle, Button, Input, notify } from '@jabiz/ui'
+import { Alert, AlertDescription, Button, Input, notify } from '@jabiz/ui'
 import { formatWhen } from '../qb/when'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Copy, Handshake, Share2, UserRoundPlus } from 'lucide-react'
@@ -9,8 +9,7 @@ import { APP } from '../messages'
 import { formatKudos } from '../qb/kudos'
 import type { PublicationView, ReferralPolicy } from '../qb/play'
 import { problemText } from '../qb/problems'
-import { Link } from '../qb/router'
-import { REFERRALS_PATH, REFERRALS_QUERY, referralLink, referralUrl, type ReferralLink } from './api'
+import { REFERRALS_QUERY, referralLink, referralUrl, type ReferralLink } from './api'
 
 /** What a referral earns, in words: Kudos, or the sponsor's cash or prize with what it is. */
 export function useReferralReward() {
@@ -106,28 +105,30 @@ export function ReferralPanel({ publication }: { publication: PublicationView })
           </AlertDescription>
         </Alert>
       )}
+      {/* Q121b (decision 5 of 2026-12-03; not drawn on board ②): an outlined card under the reward, its link made on a
+          full-width row; "我的推荐" is reached from the drawer, not from here. */}
       {policy && (
-        <Alert>
-          <UserRoundPlus aria-hidden />
-          <AlertTitle id="referral-title">{t('referral.title')}</AlertTitle>
-          <AlertDescription className="text-current flex flex-col gap-2">
-            <span data-testid="referral-offer">{t('referral.offer', { reward: reward(policy), days: policy.days })}</span>
-            {policy.referrerRequires !== 'NONE' && (
-              <span className="text-xs">{t(`referral.requires.${policy.referrerRequires}`)}</span>
-            )}
-            {make.data ? (
-              <LinkCard link={make.data} publicationName={publication.name} />
-            ) : (
-              <Button variant="outline" className="w-fit" disabled={make.isPending} aria-busy={make.isPending || undefined}
-                onClick={() => make.mutate()} data-testid="referral-make">
-                {t('referral.make')}
-              </Button>
-            )}
-            {make.isError && <span className="text-destructive" role="alert" data-testid="referral-error">
-              {problemText(make.error)}</span>}
-            <Link to={REFERRALS_PATH} className="text-primary w-fit text-sm underline">{t('referral.mine')}</Link>
-          </AlertDescription>
-        </Alert>
+        <div className="border-qb-outline flex flex-col gap-2 rounded-2xl border p-4">
+          <h3 id="referral-title" className="flex items-center gap-2 text-[16px] font-bold">
+            <UserRoundPlus aria-hidden className="size-5" />
+            {t('referral.title')}
+          </h3>
+          <p className="text-[15px]" data-testid="referral-offer">{t('referral.offer', { reward: reward(policy), days: policy.days })}</p>
+          {policy.referrerRequires !== 'NONE' && (
+            <p className="text-muted-foreground text-[13px]" data-testid="referral-requires">
+              {t(`referral.requires.${policy.referrerRequires}`)}</p>
+          )}
+          {make.data ? (
+            <LinkCard link={make.data} publicationName={publication.name} />
+          ) : (
+            <Button variant="outline" className="h-11 w-full rounded-full text-[15px] font-bold" disabled={make.isPending}
+              aria-busy={make.isPending || undefined} onClick={() => make.mutate()} data-testid="referral-make">
+              {t('referral.make')}
+            </Button>
+          )}
+          {make.isError && <p className="text-destructive text-sm" role="alert" data-testid="referral-error">
+            {problemText(make.error)}</p>}
+        </div>
       )}
     </section>
   )
