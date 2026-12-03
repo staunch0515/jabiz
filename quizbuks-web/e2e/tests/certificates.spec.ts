@@ -91,7 +91,7 @@ test('a Taker lights a node: the certificate is in the app, its PDF is issued on
     await expect.poll(() => stateOfVerifyPage(browser, baseURL, key), { message: 'the page says it is turned off',
       timeout: 90_000 }).toBe('DISABLED')
     const off = await verifyPage(browser, baseURL, key)
-    await expect(off.visitor.getByTestId('verify-state')).toHaveText('Link turned off')
+    await expect(off.visitor.getByTestId('verify-state')).toHaveText('Link closed')
     await expect(off.visitor.getByTestId('verify-disabled')).toBeVisible()
     await expect(off.visitor.getByTestId('verify-holder')).toHaveCount(0)
     await expect(off.visitor.getByText(certificate)).toHaveCount(0)

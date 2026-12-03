@@ -471,11 +471,11 @@ describe('a signed-in Sponsor', () => {
     render(<App />)
     const gate = await screen.findByTestId('consent-gate')
     expect(screen.queryByTestId('dashboard')).toBeNull()
-    expect(screen.getByTestId('consent-item-TERMS_SPONSOR')).toHaveTextContent('Fees are clearer.')
+    expect(screen.getByTestId('consent-changes')).toHaveTextContent('Fees are clearer.')
     expect(screen.queryByTestId('consent-item-PRIVACY')).toBeNull()
-    expect(gate).toHaveTextContent('Version 2')
-    expect(screen.getByTestId('consent-accept')).toBeDisabled()
-    await userEvent.click(screen.getByTestId('consent-agree'))
+    expect(gate).toHaveTextContent('Sponsor terms · version 2')
+    // ㊺c (Q122c): no box to tick, the button is the agreement.
+    expect(screen.queryByTestId('consent-agree')).toBeNull()
     await userEvent.click(screen.getByTestId('consent-accept'))
     await waitFor(() => expect(screen.queryByTestId('consent-gate')).toBeNull())
     expect(posted.find((p) => p.path === '/api/processes/QB_CONSENT_ACCEPT/latest')?.body).toEqual({
