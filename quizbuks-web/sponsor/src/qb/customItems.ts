@@ -56,6 +56,11 @@ export interface AskedItem {
   options: { code: string; name: Texts }[]
   min: number
   max: number
+  /**
+   * Whether it is asked now; a disabled item comes only when the caller answered it (shown read-only: the answer still
+   * decides the publications that froze it, and can be cleared).
+   */
+  active: boolean
   /** The caller's own answer: the options' codes, or the number. */
   myOptions: string[]
   myNumber: number | null
@@ -97,12 +102,29 @@ export function askedItemOf(row: Row): AskedItem {
     options: json<{ code: string; name: Texts }[]>(row.options, []),
     min: numberOrNull(row.minValue) ?? 0,
     max: numberOrNull(row.maxValue) ?? 999_999,
+    active: row.status !== 'DISABLED',
     myOptions: row.myOptions ? String(row.myOptions).split(',').filter(Boolean) : [],
     myNumber: numberOrNull(row.myNumber),
   }
 }
 
-/** A Sponsor's active items with the caller's answers; the Sponsor's name from the first row (none: no items). */
+/** Whether the caller has an answer to the item. */
+export const hasAnswer = (item: AskedItem) => item.myOptions.length > 0 || item.myNumber != null
+
+/** The caller's answer to an item as text: the options' names, or the number with its unit. */
+export function answerText(item: AskedItem, language: string): string {
+  if (item.kind === 'NUMBER') {
+    const unit = textIn(item.unit, language)
+    return item.myNumber == null ? '' : `${item.myNumber}${unit ? ` ${unit}` : ''}`
+  }
+  return item.myOptions.map((code) => textIn(item.options.find((o) => o.code === code)?.name, language) || code)
+    .join(', ')
+}
+
+/**
+ * A Sponsor's active items with the caller's answers, and the disabled ones the caller answered; the Sponsor's name
+ * from the first row (none: no items).
+ */
 export async function readAskingSponsor(ref: SponsorRef): Promise<AskingSponsor> {
   const page = await runQuery<Row>(CUSTOM_ITEM_IDS.items, { params: { ...ref }, limit: 50 })
   const first = page.items[0]

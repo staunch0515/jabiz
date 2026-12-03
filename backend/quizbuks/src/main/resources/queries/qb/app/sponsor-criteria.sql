@@ -1,6 +1,6 @@
 /*---
 id: qb.app.sponsor-criteria
-description: "Q119d: a Sponsor's custom items the caller may answer (the active ones), named by the Sponsor's page or one of their publications, with the caller's own answers (what the page 'Answer the Sponsor's questions' shows); never the Sponsor's id"
+description: "Q119d: a Sponsor's custom items the caller may answer (the active ones) or has answered (a disabled one too, shown read-only so the answer can be cleared), named by the Sponsor's page or one of their publications, with the caller's own answers (what the page 'Answer the Sponsor's questions' shows); never the Sponsor's id"
 entities: [QbSponsorPage, QbPublicationCard, QbSponsor, QbSponsorCriterion, QbProfileAttribute]
 datasets:
   QbSponsorPage: urn:jabiz:dataset:public:QbSponsorPage
@@ -23,6 +23,7 @@ results:
   minValue:       { from: QbSponsorCriterion.minValue }
   maxValue:       { from: QbSponsorCriterion.maxValue }
   sortOrder:      { from: QbSponsorCriterion.sortOrder }
+  status:         { from: QbSponsorCriterion.status }
   myOptions:      { kind: { type: text } }
   myNumber:       { kind: { type: numeric, precision: 6, scale: 0 } }
 list:
@@ -53,6 +54,7 @@ SELECT sp.{{QbSponsor.company}} AS sponsorCompany,
        i.{{QbSponsorCriterion.minValue}} AS minValue,
        i.{{QbSponsorCriterion.maxValue}} AS maxValue,
        i.{{QbSponsorCriterion.sortOrder}} AS sortOrder,
+       i.{{QbSponsorCriterion.status}} AS status,
        (SELECT string_agg(pa.{{QbProfileAttribute.valueCode}}, ',' ORDER BY pa.{{QbProfileAttribute.valueCode}})
         FROM {{QbProfileAttribute}} pa
         WHERE pa.{{QbProfileAttribute.criterionKey}} = i.{{QbSponsorCriterion.criterionKey}}
@@ -64,3 +66,5 @@ FROM owner o
 JOIN {{QbSponsorCriterion}} i ON i.{{QbSponsorCriterion.ownerId}} = o.id
 LEFT JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = o.id AND sp.{{QbSponsor.reviewStatus}} = 'APPROVED'
 WHERE i.{{QbSponsorCriterion.status}} = 'ACTIVE'
+   OR EXISTS (SELECT 1 FROM {{QbProfileAttribute}} pa
+              WHERE pa.{{QbProfileAttribute.criterionKey}} = i.{{QbSponsorCriterion.criterionKey}})

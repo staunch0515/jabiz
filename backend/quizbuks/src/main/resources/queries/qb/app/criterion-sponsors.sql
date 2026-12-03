@@ -1,6 +1,6 @@
 /*---
 id: qb.app.criterion-sponsors
-description: "Q119d: the Sponsors whose custom items the caller has answered (the profile's 'Answers for Sponsors'): each with how many of their active items are answered, and the way to their page of questions (their page's handle, else one of their publications); never the Sponsor's id"
+description: "Q119d: the Sponsors whose custom items the caller has answered (the profile's 'Answers for Sponsors'): each with how many of their active items are answered (a Sponsor whose answered items are all disabled is listed too, with none), and the way to their page of questions (their page's handle, else one of their publications); never the Sponsor's id"
 entities: [QbProfileAttribute, QbSponsorCriterion, QbSponsor, QbSponsorPage, QbPublicationCard]
 datasets:
   QbProfileAttribute: urn:jabiz:dataset:me:QbProfileAttribute
@@ -18,17 +18,18 @@ results:
 list:
   sorts: [sponsorCompany]
   defaultSort: { field: sponsorCompany, asc: true }
-  key: [sponsorHandle, publicationId]
+  key: [sponsorCompany, sponsorHandle, publicationId]
 permissions: [qb.me]
 ---*/
--- The caller's answers (the view holds their own rows only) by the item's owner. A Sponsor without a published page
--- is reached through their latest publication's card; with neither, no way (the row still says what was answered).
+-- The caller's answers (the view holds their own rows only) by the item's owner, a disabled item's too (they still
+-- decide the publications that froze it, and can be cleared). A Sponsor without a published page is reached through
+-- their latest publication's card; with neither, no way (the row still says what was answered).
 WITH mine AS (
     SELECT i.{{QbSponsorCriterion.ownerId}} AS owner_id,
-           count(DISTINCT pa.{{QbProfileAttribute.criterionKey}}) AS answered
+           count(DISTINCT CASE WHEN i.{{QbSponsorCriterion.status}} = 'ACTIVE'
+                               THEN pa.{{QbProfileAttribute.criterionKey}} END) AS answered
     FROM {{QbProfileAttribute}} pa
     JOIN {{QbSponsorCriterion}} i ON i.{{QbSponsorCriterion.criterionKey}} = pa.{{QbProfileAttribute.criterionKey}}
-    WHERE i.{{QbSponsorCriterion.status}} = 'ACTIVE'
     GROUP BY i.{{QbSponsorCriterion.ownerId}})
 SELECT sp.{{QbSponsor.company}} AS sponsorCompany,
        sp.{{QbSponsor.avatar}} AS sponsorAvatar,

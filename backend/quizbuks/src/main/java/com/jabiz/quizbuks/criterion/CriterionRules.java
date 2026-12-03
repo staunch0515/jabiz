@@ -36,7 +36,10 @@ public final class CriterionRules {
      */
     public static final int MAX_ANSWER_ROWS = 900;
     public static final int MAX_CALLER_ROWS = 1000;
-    /** The billing key of every custom item (the rule {@value QbSponsorCriteria#RULE_KEY}). */
+    /**
+     * The billing key on a custom item's criterion. The fee does not go by it: each item is a line of its own, managed
+     * and priced as the rule {@value QbSponsorCriteria#RULE_KEY} ({@code AudienceBilling.quote}, Q119d §9).
+     */
     public static final String BILLING_KEY = "audience." + QbSponsorCriteria.RULE_KEY;
 
     private static final JsonMapper JSON = JsonMapper.builder().build();

@@ -34,6 +34,10 @@ const en = {
     answeredEmpty: 'You have not answered any Sponsor\'s questions.',
     answeredCount: '{{answered}} of {{active}} answered',
     unreachable: 'Their page is not available now.',
+    keptTitle: 'Questions no longer asked',
+    keptHint: '{{company}} stopped asking these. Your answers still decide the quizzes that were already set up with them; clear them below if you like.',
+    answeredKept: 'Only answers to questions no longer asked',
+    verifyFirst: 'Verify your email address first to save or clear your answers.',
   },
 }
 
@@ -69,6 +73,10 @@ const zh: typeof en = {
     answeredEmpty: '你还没有回答过发起方的问题。',
     answeredCount: '答了 {{answered}} 个，共 {{active}} 个',
     unreachable: '它的页面现在打不开。',
+    keptTitle: '已不再问的问题',
+    keptHint: '{{company}}已停用这些问题。你的回答仍用于以前就用它设好条件的知识问答；不想保留可以在下面清掉。',
+    answeredKept: '只有已不再问的问题的回答',
+    verifyFirst: '先验证邮箱，才能保存或清掉回答。',
   },
 }
 
@@ -104,6 +112,10 @@ const ja: typeof en = {
     answeredEmpty: 'まだ主催者の質問に答えていません。',
     answeredCount: '{{active}} 個中 {{answered}} 個に回答',
     unreachable: 'この主催者のページは今開けません。',
+    keptTitle: 'もう聞かれていない質問',
+    keptHint: '{{company}}はこれらの質問を停止しました。答えは、以前からこの質問を条件にしているクイズにはまだ使われます。残したくなければ下で削除できます。',
+    answeredKept: 'もう聞かれていない質問への答えだけです',
+    verifyFirst: '答えを保存・削除するには、先にメールアドレスを確認してください。',
   },
 }
 

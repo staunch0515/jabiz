@@ -1,7 +1,7 @@
 /*---
 id: qb.app.feed
 description: The publications a taker can answer now (U-10 – U-14), newest first; searched by name and title
-entities: [SysParam, QbRegionException, QbUserSettings, QbTopic, QbBlock, QbExposure, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbPublicationOwner, QbAttempt, QbProfileAttribute, QbPublicationCriterion, QbTreeNode, QbTreeLit, QbTreeLitRevocation]
+entities: [SysParam, QbRegionException, QbUserSettings, QbTopic, QbBlock, QbExposure, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbPublicationOwner, QbAttempt, QbProfileAttribute, QbPublicationCriterion, QbSponsorCriterion, QbTreeNode, QbTreeLit, QbTreeLitRevocation]
 datasets:
   SysParam: urn:jabiz:dataset:now:SysParam
   QbRegionException: urn:jabiz:dataset:public:QbRegionException
@@ -20,6 +20,7 @@ datasets:
   QbAttempt: urn:jabiz:dataset:taker:QbAttempt
   QbProfileAttribute: urn:jabiz:dataset:me:QbProfileAttribute
   QbPublicationCriterion: urn:jabiz:dataset:default:QbPublicationCriterion
+  QbSponsorCriterion: urn:jabiz:dataset:default:QbSponsorCriterion
   QbTreeNode: urn:jabiz:dataset:default:QbTreeNode
   QbTreeLit: urn:jabiz:dataset:me:QbTreeLit
   QbTreeLitRevocation: urn:jabiz:dataset:me:QbTreeLitRevocation
@@ -160,7 +161,10 @@ SELECT
                WHERE pc.{{QbPublicationCriterion.publicationId}} = c.{{QbPublicationCard.publicationId}}
                  AND pc.{{QbPublicationCriterion.criterionKey}} LIKE 'c-%'
                  AND NOT EXISTS (SELECT 1 FROM {{QbProfileAttribute}} pa
-                                 WHERE pa.{{QbProfileAttribute.criterionKey}} = pc.{{QbPublicationCriterion.criterionKey}}))
+                                 WHERE pa.{{QbProfileAttribute.criterionKey}} = pc.{{QbPublicationCriterion.criterionKey}})
+                 AND EXISTS (SELECT 1 FROM {{QbSponsorCriterion}} si
+                             WHERE si.{{QbSponsorCriterion.criterionKey}} = pc.{{QbPublicationCriterion.criterionKey}}
+                               AND si.{{QbSponsorCriterion.status}} = 'ACTIVE'))
          END AS promptKeys,
     c.{{QbPublicationCard.rewardMethod}}   AS rewardMethod,
     c.{{QbPublicationCard.digitalDelivery}} AS digitalDelivery,
@@ -293,7 +297,12 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
                  AND NOT (pc.{{QbPublicationCriterion.criterionKey}} LIKE 'c-%'
                           AND NOT EXISTS (SELECT 1 FROM {{QbProfileAttribute}} pa
                                           WHERE pa.{{QbProfileAttribute.criterionKey}}
-                                                = pc.{{QbPublicationCriterion.criterionKey}})))
+                                                = pc.{{QbPublicationCriterion.criterionKey}})
+                          -- Only an item the caller can still answer (a disabled one cannot be, Q119d §3.1).
+                          AND EXISTS (SELECT 1 FROM {{QbSponsorCriterion}} si
+                                      WHERE si.{{QbSponsorCriterion.criterionKey}}
+                                            = pc.{{QbPublicationCriterion.criterionKey}}
+                                        AND si.{{QbSponsorCriterion.status}} = 'ACTIVE')))
        ELSE NOT EXISTS (
           SELECT 1 FROM {{QbPublicationCriterion}} pc
           WHERE pc.{{QbPublicationCriterion.publicationId}} = c.{{QbPublicationCard.publicationId}}

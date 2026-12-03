@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import {
   CUSTOM_QUERIES,
+  hasAnswer,
   questionsPath,
   readAnsweredSponsors,
   readAskingSponsor,
@@ -39,12 +40,17 @@ export function HomePrompt({ country }: { country: string | null }) {
   const { t } = useTranslation(APP)
   const cards = usePromptCards(country)
   const prompt = cards.data ? promptOf(cards.data) : null
-  if (!prompt) return null
+  // The number is that of the page it opens: the Sponsor's questions asked now and not answered yet.
+  const asking = useQuery({ queryKey: prompt ? CUSTOM_QUERIES.sponsor(prompt.ref) : CUSTOM_QUERIES.all,
+    queryFn: () => readAskingSponsor(prompt!.ref), enabled: !!prompt, retry: false })
+  if (!prompt || !asking.data) return null
+  const open = asking.data.items.filter((item) => item.active && !hasAnswer(item)).length
+  if (open === 0) return null
   const company = prompt.company || t('questions.someSponsor')
   return (
     <EntryRow to={questionsPath(prompt.ref)} testId="home-prompt"
       icon={<MessageCircleQuestion aria-hidden className="size-6" />}
-      title={t('questions.prompt', { count: prompt.keys.length, company })} hint={t('questions.promptHint')} />
+      title={t('questions.prompt', { count: open, company })} hint={t('questions.promptHint')} />
   )
 }
 
@@ -53,9 +59,9 @@ export function SponsorQuestionsRow({ handle }: { handle: string }) {
   const { t } = useTranslation(APP)
   const ref = { handle }
   const asking = useQuery({ queryKey: CUSTOM_QUERIES.sponsor(ref), queryFn: () => readAskingSponsor(ref), retry: false })
-  const items = asking.data?.items ?? []
+  const items = (asking.data?.items ?? []).filter((item) => item.active)
   if (items.length === 0) return null
-  const open = items.filter((item) => item.myOptions.length === 0 && item.myNumber == null).length
+  const open = items.filter((item) => !hasAnswer(item)).length
   return (
     <EntryRow to={questionsPath(ref)} testId="sponsor-questions"
       icon={<MessageCircleQuestion aria-hidden className="size-6" />}
@@ -89,8 +95,9 @@ export function AnsweredSponsors() {
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate text-[15px] leading-5 font-semibold">{sponsor.company}</span>
                       <span className="text-muted-foreground text-[13px] leading-4">
-                        {sponsor.ref ? t('questions.answeredCount', { answered: sponsor.answered, active: sponsor.active })
-                          : t('questions.unreachable')}
+                        {!sponsor.ref ? t('questions.unreachable')
+                          : sponsor.active === 0 || sponsor.answered === 0 ? t('questions.answeredKept')
+                          : t('questions.answeredCount', { answered: sponsor.answered, active: sponsor.active })}
                       </span>
                     </span>
                   </>

@@ -378,7 +378,7 @@ function PreviewQuestion({ draft, language }: { draft: Draft; language: string }
       name: option.name[language] ? option.name : { [language]: '—' } })),
     min: Number(draft.min) || 0,
     max: draft.max === '' ? ITEM_LIMITS.maxNumber : Number(draft.max) || 0,
-    myOptions: [], myNumber: null,
+    active: true, myOptions: [], myNumber: null,
   }
   const [answer, setAnswer] = useState<CustomAnswer>({ key: 'preview', options: [], number: null })
   return <CustomItemQuestion item={item} value={answer} onChange={setAnswer} language={language} />

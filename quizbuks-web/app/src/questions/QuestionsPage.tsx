@@ -10,10 +10,13 @@ import { CustomItemQuestion } from '../qb/CustomItemQuestion'
 import {
   answered,
   answersOf,
+  answerText,
   clearCustomAnswers,
   CUSTOM_QUERIES,
+  hasAnswer,
   readAskingSponsor,
   saveCustomAnswers,
+  textIn,
   type AskingSponsor,
   type CustomAnswer,
   type SponsorRef,
@@ -61,13 +64,16 @@ function QuestionsForm({ sponsor, asking, company, country, done, setDone }: { s
   const prompts = usePromptCards(country)
   // Saving needs a verified address, as the profile's details do (the processes say `requiresVerifiedEmail`).
   const { emailVerified } = useAuth()
-  const hadAnswers = asking.items.some((item) => item.myOptions.length > 0 || item.myNumber != null)
+  const hadAnswers = asking.items.some(hasAnswer)
+  // Asked now; a disabled item comes only when answered, shown read-only so that its answer can still be cleared.
+  const asked = asking.items.filter((item) => item.active)
+  const kept = asking.items.filter((item) => !item.active)
 
   // What the answers decide follows them: the home, its prompts, the publications' pages and the profile's lists.
   const refresh = () => Promise.all([['qb', 'feed'], PROMPTS_QUERY, ['qb', 'publication'], CUSTOM_QUERIES.all,
     ANSWERS_QUERY].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
   const save = useMutation({
-    mutationFn: () => saveCustomAnswers(sponsor, asking.items.map((item) => values[item.key])),
+    mutationFn: () => saveCustomAnswers(sponsor, asked.map((item) => values[item.key])),
     onSuccess: async () => {
       setDone('saved')
       await refresh()
@@ -80,7 +86,7 @@ function QuestionsForm({ sponsor, asking, company, country, done, setDone }: { s
       await refresh()
     },
   })
-  const missing = asking.items.filter((item) => !answered(values[item.key])).length
+  const missing = asked.filter((item) => !answered(values[item.key])).length
   const problem = save.error ?? clear.error
 
   return (
@@ -88,7 +94,7 @@ function QuestionsForm({ sponsor, asking, company, country, done, setDone }: { s
       <p className="text-muted-foreground text-[15px] leading-5">{t('questions.intro', { company })}</p>
       {/* The questions run across the column, as the quiz's options do. */}
       <div className="-mx-4 flex flex-col gap-8">
-        {asking.items.map((item) => {
+        {asked.map((item) => {
           const opens = prompts.data ? opensOf(prompts.data, item.key) : 0
           return (
             <CustomItemQuestion key={item.key} item={item} value={values[item.key]} language={language}
@@ -104,7 +110,24 @@ function QuestionsForm({ sponsor, asking, company, country, done, setDone }: { s
           )
         })}
       </div>
+      {kept.length > 0 && (
+        <section aria-labelledby="questions-kept-title" className="flex flex-col gap-2" data-testid="questions-kept">
+          <h2 id="questions-kept-title" className="text-[15px] leading-5 font-semibold">{t('questions.keptTitle')}</h2>
+          <p className="text-muted-foreground text-[13px] leading-4">{t('questions.keptHint', { company })}</p>
+          <ul className="-mx-4 flex flex-col divide-y border-y">
+            {kept.map((item) => (
+              <li key={item.key} className="flex flex-col gap-1 px-4 py-3" data-testid="questions-kept-item">
+                <span className="text-[15px] leading-5">{textIn(item.question, language)}</span>
+                <span className="text-muted-foreground text-[13px] leading-4">{answerText(item, language)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="flex flex-col gap-3 border-t pt-4">
+        {!emailVerified && (
+          <p className="text-muted-foreground text-sm" data-testid="questions-verify">{t('questions.verifyFirst')}</p>
+        )}
         {problem && (
           <Alert variant="destructive" data-testid="questions-error">
             <AlertDescription>{problemText(problem)}</AlertDescription>
@@ -121,10 +144,10 @@ function QuestionsForm({ sponsor, asking, company, country, done, setDone }: { s
             ? <Button type="button" variant="outline" disabled={clear.isPending || !emailVerified} onClick={() => setClearing(true)}
               data-testid="questions-clear">{t('questions.clear')}</Button>
             : <span />}
-          <Button type="button" disabled={save.isPending || !emailVerified || missing === asking.items.length}
+          {asked.length > 0 ? <Button type="button" disabled={save.isPending || !emailVerified || missing === asked.length}
             onClick={() => { setDone(null); save.mutate() }} data-testid="questions-save">
             {t('questions.save')}
-          </Button>
+          </Button> : <span />}
         </div>
       </div>
       <ConfirmDialog open={clearing} onOpenChange={setClearing} title={t('questions.clearTitle', { company })}

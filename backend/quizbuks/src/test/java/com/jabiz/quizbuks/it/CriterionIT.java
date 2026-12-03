@@ -136,6 +136,41 @@ class CriterionIT extends PlayItSupport {
     }
 
     @Test
+    void aDisabledItemIsNoLongerPromptedButItsAnswersStayVisibleAndClearable() {
+        String sponsor = newSponsor("s-crit-off");
+        credit(sponsor, 1_000);
+        String token = sponsorToken(sponsor);
+        Map<String, Object> teas = run("QB_SPONSOR_CRITERION_SAVE", token, item("MULTI", "Which teas?",
+            List.of(option(null, "Green"), option(null, "Black")), null, null));
+        String teasKey = (String) teas.get("criterionKey");
+        String cupsKey = (String) run("QB_SPONSOR_CRITERION_SAVE", token, item("NUMBER", "Cups a week?", List.of(),
+            0, 50)).get("criterionKey");
+        String publicationId = liveWith(sponsor, "Green only", condition(teasKey, List.of("o1"), null, null));
+        String taker = taker(newTaker("t-crit-off-" + UUID.randomUUID(), "JP"));
+        run("QB_CRITERION_ANSWERS_SAVE", taker, customAnswers(publicationId, answer(cupsKey, null, 4)));
+        assertThat(feed(taker, "JP", Map.of("prompts", true)))
+            .anyMatch(row -> publicationId.equals(String.valueOf(row.get("publicationId"))));
+        // Both disabled: the publication that froze "teas" is not prompted (it can no longer be answered)...
+        run("QB_SPONSOR_CRITERION_DISABLE", token, body("itemId", teas.get("itemId"), "baseRevision", 1));
+        Map<String, Object> cups = items("qb.sponsor.criteria", token, Map.of()).stream()
+            .filter(row -> cupsKey.equals(row.get("criterionKey"))).findFirst().orElseThrow();
+        run("QB_SPONSOR_CRITERION_DISABLE", token, body("itemId", cups.get("itemId"), "baseRevision",
+            cups.get("revision")));
+        assertThat(feed(taker, "JP", Map.of("prompts", true)))
+            .noneMatch(row -> publicationId.equals(String.valueOf(row.get("publicationId"))));
+        // ...but the answered one still shows, disabled, on the questions page and in the profile, and clears.
+        assertThat(items("qb.app.sponsor-criteria", taker, Map.of("params", Map.of("publicationId", publicationId))))
+            .singleElement().satisfies(row -> {
+                assertThat(row.get("criterionKey")).isEqualTo(cupsKey);
+                assertThat(row.get("status")).isEqualTo("DISABLED");
+            });
+        assertThat(items("qb.app.criterion-sponsors", taker, Map.of())).singleElement()
+            .satisfies(row -> assertThat(((Number) row.get("active")).intValue()).isZero());
+        run("QB_CRITERION_ANSWERS_CLEAR", taker, body("publicationId", publicationId));
+        assertThat(items("qb.app.criterion-sponsors", taker, Map.of())).isEmpty();
+    }
+
+    @Test
     void theCountGivesEachConditionsRunningTotalAndAgreesWithTheJavaMatch() {
         String sponsor = newSponsor("s-crit-count");
         credit(sponsor, 1_000);

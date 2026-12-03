@@ -67,7 +67,9 @@ function server({ items = [TEAS, CUPS] as Record<string, unknown>[], prompted = 
       case '/api/queries/qb.app.criterion-sponsors':
         return json(200, { items: [{ sponsorCompany: 'Cha Co', sponsorAvatar: null, sponsorHandle: 'cha',
           publicationId: 'p-1', answered: 1, active: 2 }, { sponsorCompany: 'Gone Ltd', sponsorAvatar: null,
-          sponsorHandle: null, publicationId: null, answered: 1, active: 1 }], offset: 0, limit: 100 })
+          sponsorHandle: null, publicationId: null, answered: 1, active: 1 }, { sponsorCompany: 'Quiet Inc',
+          sponsorAvatar: null, sponsorHandle: 'quiet', publicationId: null, answered: 0, active: 0 }], offset: 0,
+          limit: 100 })
       case '/api/processes/QB_CRITERION_ANSWERS_SAVE/latest':
         return json(200, { output: { answered: 2 } })
       case '/api/processes/QB_CRITERION_ANSWERS_CLEAR/latest':
@@ -99,7 +101,8 @@ describe('a Sponsor\'s questions (Q119d)', () => {
     const { calls } = server()
     const { container } = render(<App />)
     const prompt = await screen.findByTestId('home-prompt')
-    expect(prompt).toHaveTextContent('Answer 1 question from Cha Co')
+    // The number is the page's: Cha Co's two questions not answered yet (one of them needed now).
+    expect(prompt).toHaveTextContent('Answer 2 questions from Cha Co')
     expect(prompt).toHaveTextContent('to see more of their quizzes')
     await userEvent.click(prompt)
     expect(window.location.pathname).toBe('/questions/s/cha')
@@ -119,6 +122,23 @@ describe('a Sponsor\'s questions (Q119d)', () => {
     await waitFor(() => expect(calls('QB_CRITERION_ANSWERS_SAVE')).toEqual([{ handle: 'cha', customAnswers: [
       { key: 'c-teas', options: ['o2'], number: null }, { key: 'c-cups', options: null, number: 1 }] }]))
     expect(await screen.findByTestId('questions-state')).toHaveTextContent('Saved.')
+  })
+
+  it('shows an answered disabled item read-only, saves only the asked ones, and clears them all', async () => {
+    const { calls } = server({ items: [{ ...TEAS, myOptions: 'o1' }, { ...CUPS, status: 'DISABLED', myNumber: 7 }],
+      prompted: false })
+    window.history.replaceState(null, '', '/questions/s/cha')
+    const { container } = render(<App />)
+    expect(await screen.findAllByTestId('custom-question')).toHaveLength(1)
+    const kept = screen.getByTestId('questions-kept')
+    expect(within(kept).getByTestId('questions-kept-item')).toHaveTextContent('Cups a week?7 cups')
+    await expectAccessible(container.ownerDocument.body)
+    await userEvent.click(screen.getByTestId('questions-save'))
+    await waitFor(() => expect(calls('QB_CRITERION_ANSWERS_SAVE')).toEqual([{ handle: 'cha', customAnswers: [
+      { key: 'c-teas', options: ['o1'], number: null }] }]))
+    await userEvent.click(screen.getByTestId('questions-clear'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Clear' }))
+    await waitFor(() => expect(calls('QB_CRITERION_ANSWERS_CLEAR')).toEqual([{ handle: 'cha' }]))
   })
 
   it('keeps a number within the item\'s bounds and clears every answer after asking', async () => {
@@ -142,6 +162,7 @@ describe('a Sponsor\'s questions (Q119d)', () => {
     expect(rows[0]).toHaveTextContent('Cha Co1 of 2 answered')
     expect(rows[0]).toHaveAttribute('href', '/questions/s/cha')
     expect(rows[1]).toHaveTextContent('Their page is not available now.')
+    expect(rows[2]).toHaveTextContent('Only answers to questions no longer asked')
     expect(rows[1].tagName).not.toBe('A')
     await expectAccessible(container.ownerDocument.body)
   })
