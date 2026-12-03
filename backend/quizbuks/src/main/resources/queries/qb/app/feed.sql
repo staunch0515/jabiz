@@ -87,6 +87,7 @@ results:
   myDeadline:     { from: QbAttempt.deadline }
   myScore:        { from: QbAttempt.score }
   myPassed:       { from: QbAttempt.passed }
+  myReward:       { from: QbAttempt.reward }
 list:
   filters: [sponsorCountry, sponsorName, sponsorCompany, maxReward, rewardMethod, completions, startAt]
   sorts:   [startAt, maxReward, completions, pushTurn, pushRank]
@@ -201,10 +202,11 @@ SELECT
     m.{{QbAttempt.attemptId}}              AS myAttemptId,
     m.{{QbAttempt.status}}                 AS myStatus,
     m.{{QbAttempt.deadline}}               AS myDeadline,
-    -- Q120d: the video mode's "Passed 45/50" on an answered card: the score and the verdict once answered, never
-    -- while in progress.
+    -- Q120d: the video mode's "Passed 45/50" and "You got 45 Kudos" on an answered card: the score, the verdict and
+    -- the reward once answered, never while in progress.
     CASE WHEN m.{{QbAttempt.status}} <> 'IN_PROGRESS' THEN m.{{QbAttempt.score}} END  AS myScore,
-    CASE WHEN m.{{QbAttempt.status}} <> 'IN_PROGRESS' THEN m.{{QbAttempt.passed}} END AS myPassed
+    CASE WHEN m.{{QbAttempt.status}} <> 'IN_PROGRESS' THEN m.{{QbAttempt.passed}} END AS myPassed,
+    CASE WHEN m.{{QbAttempt.status}} <> 'IN_PROGRESS' THEN m.{{QbAttempt.reward}} END AS myReward
 FROM {{QbPublicationCard}} c
 -- Q73b: the language the card is shown in: the first of the taker's it offers, else its main one.
 CROSS JOIN LATERAL (

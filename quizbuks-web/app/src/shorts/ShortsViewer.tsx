@@ -15,6 +15,7 @@ import { cardProgress, type FeedCard } from '../qb/play'
 import { Link, navigate } from '../qb/router'
 import { prefersStillVideo, trackable, videoKind } from '../qb/video'
 import { useVideoFailed, videoFailed } from '../qb/videoFailures'
+import { formatKudos } from '../qb/kudos'
 import { RewardText } from '../qb/view/FeedCard'
 import { LazyImage } from '../qb/view/LazyImage'
 import { QBVIEW } from '../qb/view/messages'
@@ -549,10 +550,16 @@ export function ShortsViewer({ cards, startId, onClose, onDetails, onBlocked, ex
                         {/* The reward is never cut: where its words and the keys do not fit on one line (a longer
                             language), the keys go under it, at the end. */}
                         <div className="flex flex-wrap items-center gap-2 pt-1">
-                          <span className="bg-qb-reward/20 text-qb-reward flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold"
+                          <span className="bg-qb-reward/20 text-qb-reward flex h-10 max-w-full min-w-0 flex-[1_1_auto] items-center gap-1.5 rounded-full px-3 text-sm font-bold"
                             data-testid="shorts-reward">
                             <Gift aria-hidden className="size-4 shrink-0" />
-                            <RewardText card={card} className="text-qb-reward truncate font-bold" />
+                            {/* Board ⑤: an answered one says what it earned ("你得到 45 学分"); paid by the platform only,
+                                a Sponsor's cash or prize being no amount of Kudos. */}
+                            {progress === 'done' && card.myReward != null && card.rewardMethod === 'PLATFORM'
+                              ? <span className="text-qb-reward font-bold" data-testid="shorts-earned">
+                                {t('shorts.earned', { amount: formatKudos(card.myReward) })}
+                              </span>
+                              : <RewardText card={card} className="text-qb-reward font-bold" />}
                           </span>
                           <span className="ml-auto flex items-center gap-2">
                           <SharePostButton publicationId={card.publicationId} name={card.name} testId="shorts-share"

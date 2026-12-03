@@ -14,27 +14,48 @@ test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
 })
 
+/** What a board's publication says (its texts, its end, its questions), where the boards' screenshots need it. */
+interface BoardData {
+  /** The quiz's title (the search finds it) when the name shown is the board's. */
+  title?: string
+  intro?: string
+  language?: 'en' | 'zh' | 'ja'
+  /** How long it stays open, from now. */
+  openForMs?: number
+  /** The questions: each with its points; the first option of each is the right one. */
+  questions?: { stem: string; points: number }[]
+  passScore?: number
+  /** The reward of a pass (the default: a quarter of the balance). */
+  reward?: number
+}
+
 /**
- * A live publication of the sponsor's, of a quiz whose video is `video` (a YouTube Shorts link; none: no video),
- * marked vertical by the sponsor when `vertical`.
+ * A live publication of the sponsor's, of a quiz whose video is `video` (none: no video), marked vertical by the
+ * sponsor when `vertical`.
  */
 async function shortsPublication(request: APIRequestContext, sponsor: { token: string; balance: number }, name: string,
-  video: string | null, vertical?: boolean) {
-  const quiz = await run(request, sponsor.token, 'QB_QUIZ_SAVE', { title: `${name} quiz`, timeLimitSec: 300 })
+  video: string | null, vertical?: boolean, board: BoardData = {}) {
+  const quiz = await run(request, sponsor.token, 'QB_QUIZ_SAVE', { title: board.title ?? `${name} quiz`, timeLimitSec: 300,
+    ...(board.intro ? { intro: board.intro } : {}), ...(board.language ? { language: board.language } : {}) })
   const quizId = quiz.quizId as string
   if (video) {
     await run(request, sponsor.token, 'QB_MATERIAL_SAVE', { quizId, kind: 'VIDEO_LINK', title: 'Short', url: video,
       ...(vertical ? { vertical: true } : {}) })
   }
-  await run(request, sponsor.token, 'QB_QUESTION_SAVE', { quizId, stem: 'What did the short show?', points: 1,
-    options: [{ text: 'A song', correct: true }, { text: 'A map' }] })
+  const questions = board.questions ?? [{ stem: 'What did the short show?', points: 1 }]
+  for (const question of questions) {
+    await run(request, sponsor.token, 'QB_QUESTION_SAVE', { quizId, stem: question.stem, points: question.points,
+      options: [{ text: 'A song', correct: true }, { text: 'A map' }] })
+  }
+  const full = questions.reduce((sum, question) => sum + question.points, 0)
+  const passScore = board.passScore ?? full
   const version = await run(request, sponsor.token, 'QB_QUIZ_PUBLISH_VERSION', { quizId })
   const now = Date.now()
   const saved = await run(request, sponsor.token, 'QB_PUBLICATION_SAVE', {
     versionId: version.versionId, name, regions: ['GLOBAL'],
-    startAt: new Date(now - 60_000).toISOString(), endAt: new Date(now + 7 * 86_400_000).toISOString(),
-    timeLimitSec: 300, passScore: 1, tiers: [{ fromScore: 0, toScore: 0, reward: 0 },
-      { fromScore: 1, toScore: 1, reward: Math.floor(sponsor.balance / 4) }],
+    startAt: new Date(now - 60_000).toISOString(), endAt: new Date(now + (board.openForMs ?? 7 * 86_400_000)).toISOString(),
+    timeLimitSec: 300, passScore, tiers: [{ fromScore: 0, toScore: passScore - 1, reward: 0 },
+      { fromScore: passScore, toScore: full, reward: board.reward ?? Math.floor(sponsor.balance / 4) }],
   })
   const publicationId = saved.publicationId as string
   const submitted = await run(request, sponsor.token, 'QB_PUBLICATION_SUBMIT', { publicationId })
@@ -401,77 +422,14 @@ test('the "more" menu: speed, the next one when it ends, the publication, not in
   await expect(page).toHaveURL(new RegExp(`/taker/p/${first}$`))
 })
 
-test('the boards at 390 px: ⑤ the keys shown and hidden, the menu, an answered page; ⑤b half way (screenshots)',
-  async ({ page, request }) => {
-  test.setTimeout(180_000)
-  await page.route('https://www.youtube-nocookie.com/**', (route) => route.fulfill({ contentType: 'text/html',
-    body: '<!doctype html><html lang="en"><title>Player</title></html>' }))
-  const sponsor = await fundedSponsor(request)
-  const base = unique('Boards run ')
-  const answered = await shortsPublication(request, sponsor, `${base} answered`, 'https://www.youtube.com/shorts/cccccccccc2')
-  // Newest first: "fresh", then "next" (⑤b pulls it in).
-  const next = await shortsPublication(request, sponsor, `${base} next`, 'https://www.youtube.com/shorts/cccccccccc4')
-  const fresh = await shortsPublication(request, sponsor, `${base} fresh`, 'https://www.youtube.com/shorts/cccccccccc3')
-  const me = await taker(request, 'Board')
-  await untilLive(request, me.token, answered)
-  await untilLive(request, me.token, next)
-  await untilLive(request, me.token, fresh)
-  // The taker passed the one-question quiz.
-  const started = await run(request, me.token, 'QB_ATTEMPT_START', { publicationId: answered })
-  const questions = started.questions as { no: number; options: { no: number; text: string }[] }[]
-  await run(request, me.token, 'QB_ATTEMPT_SUBMIT', { attemptId: started.attemptId, publicationId: answered,
-    answers: questions.map((q) => ({ questionNo: q.no, selected: q.options.filter((o) => o.text === 'A song').map((o) => o.no) })) })
-
-  await page.setViewportSize({ width: 390, height: 844 })
-  await signIn(page, '/taker/', me.email)
-  await expect(page.getByTestId('home')).toBeVisible()
-  await page.goto(`/taker/?q=${encodeURIComponent(base)}&video=${fresh}`)
-  const viewer = page.getByTestId('shorts-viewer')
-  const current = viewer.locator('[data-current]')
-  await expect(current).toHaveAttribute('data-publication', fresh)
-  // Attached to the report, and kept as files in the test's output folder (for the pull request's table).
-  let shots = 0
-  const shot = async (name: string) => {
-    shots += 1
-    const path = test.info().outputPath(`board-${shots}.png`)
-    await page.screenshot({ path })
-    await test.info().attach(name, { path, contentType: 'image/png' })
-  }
-  await shot('⑤ Shorts')
-  await page.mouse.click(195, 300)
-  await expect(current.getByTestId('shorts-keys')).toHaveCSS('opacity', '0')
-  await shot('⑤ Shorts, the keys hidden')
-  await page.mouse.click(195, 300)
-  await current.getByTestId('shorts-more').click()
-  await expect(page.getByTestId('shorts-menu')).toBeVisible()
-  await page.waitForTimeout(600)
-  await shot('⑤ the more menu')
-  await page.keyboard.press('Escape')
-  await expect(page.getByTestId('shorts-menu')).toHaveCount(0)
-  // The reward is said whole (not cut), whatever the language's length.
-  expect(await current.getByTestId('feed-card-reward').evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
-  // ⑤b: pulled up half way (380 px), held.
-  await page.mouse.move(195, 700)
-  await page.mouse.down()
-  await page.mouse.move(195, 320, { steps: 10 })
-  await shot('⑤b ShortsMid')
-  await page.mouse.move(195, 700, { steps: 4 })
-  await page.mouse.up()
-  // The answered one, the home asked to show it: "Passed 1/1", no start.
-  await page.keyboard.press('Escape')
-  await expect(viewer).toHaveCount(0)
-  await searchHome(page, `${base} answered`)
-  await page.getByTestId('home-show-answered').click()
-  const post = page.getByTestId('feed-card').filter({ hasText: `${base} answered` })
-  await post.evaluate((element) => element.scrollIntoView({ block: 'center' }))
-  await page.getByTestId('video-open').click()
-  await expect(current).toHaveAttribute('data-publication', answered)
-  await expect(current.getByTestId('shorts-score')).toHaveText(/^Passed \d+\/\d+$/)
-  await shot('⑤ an answered page')
-})
+/** A stand-in for YouTube's player: a plain picture that says it plays, at 0:32 of 1:35 (board ⑤'s "-1:03"). */
+const TIMED_YOUTUBE = `<!doctype html><html lang="zh"><title>Player</title><body style="margin:0;background:#3a3f3d"><script>
+setInterval(() => parent.postMessage(JSON.stringify({ event: 'infoDelivery',
+  info: { playerState: 1, currentTime: 32, duration: 95 } }), '*'), 400)
+</script></body></html>`
 
 /** A stand-in for Vimeo's player: it says it is ready, refuses every speed and has no captions (board ⑤e). */
-const LIMITED_VIMEO = `<!doctype html><html lang="en"><title>Player</title><script>
+const LIMITED_VIMEO = `<!doctype html><html lang="zh"><title>Player</title><body style="margin:0;background:#3a3f3d"><script>
 const say = (data) => parent.postMessage(JSON.stringify(data), '*')
 say({ event: 'ready' })
 addEventListener('message', (event) => {
@@ -480,70 +438,176 @@ addEventListener('message', (event) => {
   if (data && data.method === 'setPlaybackRate') say({ event: 'error', data: { method: 'setPlaybackRate', name: 'Error' } })
   if (data && data.method === 'getTextTracks') say({ method: 'getTextTracks', value: [] })
 })
-</script></html>`
+</script></body></html>`
 
-test('the boards at 390 px: ⑤d another site\'s video, ⑤f its menu, ⑤e the menu of a player that cannot do more (screenshots)',
-  async ({ page, request }) => {
-  test.setTimeout(180_000)
-  await page.route('https://player.bilibili.com/**', (route) => route.fulfill({ contentType: 'text/html',
-    body: '<!doctype html><html lang="en"><title>Player</title></html>' }))
-  await page.route('https://player.vimeo.com/**', (route) => route.fulfill({ contentType: 'text/html', body: LIMITED_VIMEO }))
-  const sponsor = await fundedSponsor(request)
-  const base = unique('Other boards ')
-  const limited = await shortsPublication(request, sponsor, `${base} limited`, 'https://vimeo.com/120120120')
-  const other = await shortsPublication(request, sponsor, `${base} other`, 'https://www.bilibili.com/video/BV1GJ411x7h7')
-  const me = await taker(request, 'Other')
-  await untilLive(request, me.token, limited)
-  await untilLive(request, me.token, other)
+/** The boards' texts (⑤: 云岭茶舍's tea, 山野书屋's book), in Chinese as the boards are. */
+const LEAF = { name: '一片叶子背后的山', intro: '西双版纳的气候、古树茶与台地茶、遮阴树与生物多样性。' }
+const TEA = { name: '一杯好茶的水温与时间', intro: '同一泡茶，85 度和 100 度冲出来差在哪里。' }
+const BOOK = { name: '一本书怎么读三遍', intro: '第一遍看结构，第二遍做笔记，第三遍讲给别人听。' }
+const HOUR = 3_600_000
 
-  await page.setViewportSize({ width: 390, height: 844 })
-  await signIn(page, '/taker/', me.email)
-  await expect(page.getByTestId('home')).toBeVisible()
-  await page.goto(`/taker/?q=${encodeURIComponent(base)}&video=${other}`)
-  const viewer = page.getByTestId('shorts-viewer')
-  const current = viewer.locator('[data-current]')
-  await expect(current).toHaveAttribute('data-publication', other)
-  const shot = async (name: string, file: string) => {
+test.describe('the boards at 390 px, in Chinese (screenshots for the pull request)', () => {
+  test.use({ locale: 'zh-CN', viewport: { width: 390, height: 844 } })
+
+  /** A screenshot kept in the test's output folder under the name of the pull request's table, and attached. */
+  async function shot(page: Page, name: string, file: string) {
     const path = test.info().outputPath(file)
     await page.screenshot({ path })
     await test.info().attach(name, { path, contentType: 'image/png' })
   }
-  const menu = page.getByTestId('shorts-menu')
-  // ⑤d: Bilibili's own player, where it comes from under it; no progress bar or controls; the keys stay.
-  await expect(current.locator('iframe[src*="player.bilibili.com"]')).toBeVisible()
-  await expect(current.getByTestId('shorts-from')).toHaveText('From Bilibili · play and pause on the picture')
-  await expect(current.getByTestId('shorts-progress')).toHaveCount(0)
-  await expect(current.getByTestId('shorts-controls')).toHaveCount(0)
-  await page.mouse.click(195, 760)
-  await expect(current.getByTestId('shorts-keys')).not.toHaveAttribute('data-hidden')
-  await expectAccessible(page, 'app video mode, another site')
-  await shot('⑤d ShortsOther', 'ShortsOther-390.png')
-  // ⑤f: its menu: no speeds, no captions, the next one not by itself.
-  await current.getByTestId('shorts-more').click()
-  await expect(menu).toBeVisible()
-  await expect(menu.getByTestId('shorts-menu-speed-refused')).toBeVisible()
-  await expect(menu.getByTestId('shorts-menu-captions')).toBeDisabled()
-  await expect(menu.getByTestId('shorts-menu-other-site-next')).toBeVisible()
-  await page.waitForTimeout(600)
-  await shot('⑤f ShortsOtherMenu', 'ShortsOtherMenu-390.png')
-  await page.keyboard.press('Escape')
-  await expect(menu).toHaveCount(0)
-  // ⑤e: Vimeo refusing a speed (the speed key goes) and having no captions.
-  await page.keyboard.press('ArrowDown')
-  await expect(current).toHaveAttribute('data-publication', limited)
-  await current.getByTestId('shorts-speed').click()
-  await expect(current.getByTestId('shorts-speed')).toHaveCount(0)
-  await expect(current.getByTestId('shorts-mute')).toBeVisible()
-  await current.getByTestId('shorts-more').click()
-  await expect(menu).toBeVisible()
-  await expect(menu.getByTestId('shorts-menu-speed-refused')).toBeVisible()
-  await menu.getByTestId('shorts-menu-captions').click()
-  await expect(menu.getByTestId('shorts-menu-captions')).toBeDisabled()
-  await expect(menu.getByTestId('shorts-menu-no-captions')).toBeVisible()
-  await expect(menu.getByTestId('shorts-menu-other-site-next')).toHaveCount(0)
-  await expectAccessible(page, 'app video mode, the menu of a limited player')
-  await page.waitForTimeout(600)
-  await shot('⑤e ShortsMenuLimited', 'ShortsMenuLimited-390.png')
+
+  test('⑤ the keys shown, paused and hidden, the menu, an answered page; ⑤b half way', async ({ page, request }) => {
+    test.setTimeout(240_000)
+    await page.route('https://www.youtube-nocookie.com/**', (route) => route.fulfill({ contentType: 'text/html', body: TIMED_YOUTUBE }))
+    const sponsor = await fundedSponsor(request, '云岭茶舍（样板）')
+    const base = unique('Boards ')
+    const answered = await shortsPublication(request, sponsor, BOOK.name, 'https://www.youtube.com/shorts/cccccccccc2', true,
+      { title: `${base} book`, intro: BOOK.intro, language: 'zh', passScore: 40, reward: 45,
+        questions: [{ stem: '第一遍看什么？', points: 45 }, { stem: '第三遍做什么？', points: 5 }] })
+    // Newest first: the leaf, then the tea (⑤b pulls it in).
+    const tea = await shortsPublication(request, sponsor, TEA.name, 'https://www.youtube.com/watch?v=cccccccccc4', false,
+      { title: `${base} tea`, intro: TEA.intro, language: 'zh', openForMs: 12 * 24 * HOUR + HOUR, reward: 200 })
+    const leaf = await shortsPublication(request, sponsor, LEAF.name, 'https://www.youtube.com/watch?v=cccccccccc3', false,
+      { title: `${base} leaf`, intro: LEAF.intro, language: 'zh', openForMs: 6 * HOUR + 30 * 60_000, reward: 100 })
+    const me = await taker(request, 'Board')
+    await untilLive(request, me.token, answered)
+    await untilLive(request, me.token, tea)
+    await untilLive(request, me.token, leaf)
+    // The taker got the first question (45 points) and missed the second (5): 45 of 50, a pass.
+    const started = await run(request, me.token, 'QB_ATTEMPT_START', { publicationId: answered })
+    const questions = started.questions as { no: number; stem: string; options: { no: number; text: string }[] }[]
+    await run(request, me.token, 'QB_ATTEMPT_SUBMIT', { attemptId: started.attemptId, publicationId: answered,
+      answers: questions.map((q) => ({ questionNo: q.no,
+        selected: q.options.filter((o) => o.text === (q.stem === '第一遍看什么？' ? 'A song' : 'A map')).map((o) => o.no) })) })
+
+    await signIn(page, '/taker/', me.email)
+    await expect(page.getByTestId('home')).toBeVisible()
+    await page.goto(`/taker/?q=${encodeURIComponent(base)}&video=${leaf}`)
+    const viewer = page.getByTestId('shorts-viewer')
+    const current = viewer.locator('[data-current]')
+    await expect(current).toHaveAttribute('data-publication', leaf)
+    // ⑤: across, a little above the middle; the foot as the board's, the time left of the video and "watch it across".
+    await expect(current.getByTestId('shorts-stage')).toHaveAttribute('data-orientation', 'landscape')
+    await expect(current.getByTestId('shorts-intro')).toHaveText(LEAF.intro)
+    await expect(current.getByTestId('shorts-left')).toHaveText(/^还剩 6 ?小时$/)
+    await expect(current.getByTestId('shorts-reward')).toHaveText('最高 100 学分')
+    await expect(current.getByTestId('shorts-remaining')).toHaveText('-1:03')
+    await expect(current.getByTestId('shorts-landscape')).toBeVisible()
+    const box = (await current.getByTestId('shorts-video-box').boundingBox())!
+    expect(Math.round(box.y), 'the video across, above the middle (board: 250)').toBeGreaterThan(200)
+    expect(Math.round(box.y + box.height), 'board: 470').toBeLessThan(520)
+    // The reward is said whole (not cut).
+    expect(await current.getByTestId('shorts-reward').evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+    await expectAccessible(page, 'app video mode, the board ⑤')
+    await shot(page, '⑤ 视频流', 'Shorts-390.png')
+    // Paused: the round play mark in the middle.
+    await current.getByTestId('shorts-play-toggle').click()
+    await expect(current.getByTestId('shorts-paused')).toBeVisible()
+    await shot(page, '⑤ 暂停', 'Shorts-paused-390.png')
+    await current.getByTestId('shorts-play-toggle').click()
+    await expect(current.getByTestId('shorts-paused')).toHaveCount(0)
+    // A tap on the picture hides the keys.
+    await page.mouse.click(195, 160)
+    await expect(current.getByTestId('shorts-keys')).toHaveCSS('opacity', '0')
+    await shot(page, '⑤ 控件隐藏', 'Shorts-keys-hidden-390.png')
+    await page.mouse.click(195, 160)
+    // The menu: no title, no ×, each row with its icon.
+    await current.getByTestId('shorts-more').click()
+    const menu = page.getByTestId('shorts-menu')
+    await expect(menu).toBeVisible()
+    await expect(menu.getByRole('heading')).toHaveClass(/sr-only/)
+    await expect(menu.getByRole('button', { name: /关闭|Close/ })).toHaveCount(0)
+    await expect(menu.getByTestId('shorts-menu-publication').locator('svg')).toHaveCount(1)
+    await page.waitForTimeout(600)
+    await shot(page, '⑤ 更多', 'Shorts-menu-390.png')
+    // A swipe down on the card closes it.
+    const card = (await menu.boundingBox())!
+    await page.mouse.move(195, card.y + 40)
+    await page.mouse.down()
+    await page.mouse.move(195, card.y + 160, { steps: 6 })
+    await page.mouse.up()
+    await expect(menu).toHaveCount(0)
+    // ⑤b: pulled up half way (380 px), held.
+    await page.mouse.move(195, 700)
+    await page.mouse.down()
+    await page.mouse.move(195, 320, { steps: 10 })
+    await shot(page, '⑤b 划到一半', 'ShortsMid-390.png')
+    await page.mouse.move(195, 700, { steps: 4 })
+    await page.mouse.up()
+    // The answered one, the home asked to show it: "合格 45/50", what it earned, no start.
+    await page.keyboard.press('Escape')
+    await expect(viewer).toHaveCount(0)
+    await searchHome(page, `${base} book`)
+    await page.getByTestId('home-show-answered').click()
+    const post = page.getByTestId('feed-card').filter({ hasText: BOOK.name })
+    await post.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await page.getByTestId('video-open').click()
+    await expect(current).toHaveAttribute('data-publication', answered)
+    await expect(current.getByTestId('shorts-score')).toHaveText('合格 45/50')
+    await expect(current.getByTestId('shorts-earned')).toHaveText('你得到 45 学分')
+    await expect(current.getByTestId('shorts-start')).toHaveCount(0)
+    await shot(page, '⑤ 答过的', 'Shorts-answered-390.png')
+  })
+
+  test('⑤d another site\'s video, ⑤f its menu, ⑤e the menu of a player that cannot do more', async ({ page, request }) => {
+    test.setTimeout(180_000)
+    await page.route('https://player.bilibili.com/**', (route) => route.fulfill({ contentType: 'text/html',
+      body: '<!doctype html><html lang="zh"><title>Player</title><body style="margin:0;background:#3a3f3d"></body></html>' }))
+    await page.route('https://player.vimeo.com/**', (route) => route.fulfill({ contentType: 'text/html', body: LIMITED_VIMEO }))
+    const sponsor = await fundedSponsor(request, '云岭茶舍（样板）')
+    const base = unique('Other boards ')
+    const limited = await shortsPublication(request, sponsor, LEAF.name, 'https://vimeo.com/120120120', false,
+      { title: `${base} limited`, intro: LEAF.intro, language: 'zh', openForMs: 6 * HOUR + 30 * 60_000, reward: 100 })
+    const other = await shortsPublication(request, sponsor, LEAF.name, 'https://www.bilibili.com/video/BV1GJ411x7h7', false,
+      { title: `${base} other`, intro: LEAF.intro, language: 'zh', openForMs: 6 * HOUR + 30 * 60_000, reward: 100 })
+    const me = await taker(request, 'Other')
+    await untilLive(request, me.token, limited)
+    await untilLive(request, me.token, other)
+
+    await signIn(page, '/taker/', me.email)
+    await expect(page.getByTestId('home')).toBeVisible()
+    await page.goto(`/taker/?q=${encodeURIComponent(base)}&video=${other}`)
+    const viewer = page.getByTestId('shorts-viewer')
+    const current = viewer.locator('[data-current]')
+    await expect(current).toHaveAttribute('data-publication', other)
+    const menu = page.getByTestId('shorts-menu')
+    // ⑤d: Bilibili's own player, where it comes from under it; no progress bar or controls; the keys stay.
+    await expect(current.locator('iframe[src*="player.bilibili.com"]')).toBeVisible()
+    await expect(current.getByTestId('shorts-from')).toHaveText('来自哔哩哔哩 · 在画面上播放和暂停')
+    await expect(current.getByTestId('shorts-intro')).toHaveText(LEAF.intro)
+    await expect(current.getByTestId('shorts-progress')).toHaveCount(0)
+    await expect(current.getByTestId('shorts-controls')).toHaveCount(0)
+    await page.mouse.click(195, 160)
+    await expect(current.getByTestId('shorts-keys')).not.toHaveAttribute('data-hidden')
+    await expectAccessible(page, 'app video mode, another site')
+    await shot(page, '⑤d 其他网站的视频', 'ShortsOther-390.png')
+    // ⑤f: its menu: no speeds, no captions, the next one not by itself.
+    await current.getByTestId('shorts-more').click()
+    await expect(menu).toBeVisible()
+    await expect(menu.getByTestId('shorts-menu-speed-refused')).toHaveText('这个视频不能调播放速度')
+    await expect(menu.getByTestId('shorts-menu-captions')).toBeDisabled()
+    await expect(menu.getByTestId('shorts-menu-other-site-next')).toHaveText('其他网站的视频播完不会自动换，要自己往上划')
+    await page.waitForTimeout(600)
+    await shot(page, '⑤f 其他网站的视频的菜单', 'ShortsOtherMenu-390.png')
+    await page.keyboard.press('Escape')
+    await expect(menu).toHaveCount(0)
+    // ⑤e: Vimeo refusing a speed (the speed key goes) and having no captions.
+    await page.keyboard.press('ArrowDown')
+    await expect(current).toHaveAttribute('data-publication', limited)
+    await current.getByTestId('shorts-speed').click()
+    await expect(current.getByTestId('shorts-speed')).toHaveCount(0)
+    await expect(current.getByTestId('shorts-mute')).toBeVisible()
+    await current.getByTestId('shorts-more').click()
+    await expect(menu).toBeVisible()
+    await expect(menu.getByTestId('shorts-menu-speed-refused')).toBeVisible()
+    await menu.getByTestId('shorts-menu-captions').click()
+    await expect(menu.getByTestId('shorts-menu-captions')).toBeDisabled()
+    await expect(menu.getByTestId('shorts-menu-no-captions')).toHaveText('这个视频没有字幕')
+    await expect(menu.getByTestId('shorts-menu-other-site-next')).toHaveCount(0)
+    await expectAccessible(page, 'app video mode, the menu of a limited player')
+    await page.waitForTimeout(600)
+    await shot(page, '⑤e 不能调倍速、没有字幕', 'ShortsMenuLimited-390.png')
+  })
 })
 
 /**

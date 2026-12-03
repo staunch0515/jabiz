@@ -304,6 +304,9 @@ class FeedIT extends PlayItSupport {
         // Q120d: the score and the verdict once answered (the video mode's "Passed 45/50"), never while in progress.
         assertThat(cards.get(done)).containsEntry("myPassed", true);
         assertThat(((Number) cards.get(done).get("myScore")).intValue()).isPositive();
+        assertThat(cards.get(done).get("myReward")).isNotNull();
+        assertThat(cards.get(open)).containsEntry("myReward", null);
+        assertThat(cards.get(fresh)).containsEntry("myReward", null);
         assertThat(cards.get(failed)).containsEntry("myPassed", false);
         assertThat(cards.get(open)).containsEntry("myScore", null).containsEntry("myPassed", null);
         assertThat(cards.get(fresh)).containsEntry("myScore", null).containsEntry("myPassed", null);

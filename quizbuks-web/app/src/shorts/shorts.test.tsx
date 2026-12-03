@@ -419,13 +419,17 @@ describe('the foot of a page and its controls (board ⑤)', () => {
     const deadline = new Date(Date.now() + 120_000).toISOString()
     await openVideos('v2', [
       card('v1', { video: LANDSCAPE, myAttemptId: 'a9', myStatus: 'IN_PROGRESS', myDeadline: deadline }),
-      card('v2', { video: YOUTUBE, myAttemptId: 'a8', myStatus: 'SUBMITTED', myScore: 4, myPassed: true }),
-      card('v3', { video: YOUTUBE, myAttemptId: 'a7', myStatus: 'SUBMITTED', myScore: 1, myPassed: false }),
+      card('v2', { video: YOUTUBE, myAttemptId: 'a8', myStatus: 'SUBMITTED', myScore: 4, myPassed: true, myReward: 45 }),
+      card('v3', { video: YOUTUBE, myAttemptId: 'a7', myStatus: 'SUBMITTED', myScore: 1, myPassed: false, myReward: 0,
+        rewardMethod: 'DIGITAL_PRIZE' }),
       card('v4', { video: YOUTUBE, myAttemptId: 'a6', myStatus: 'EXPIRED' })])
     const [v1, v2, v3, v4] = screen.getAllByTestId('shorts-screen')
     expect(within(v1).getByTestId('shorts-continue')).toHaveTextContent('Continue the challenge')
     expect(within(v2).getByTestId('shorts-score')).toHaveTextContent('Passed 4/5')
     expect(within(v2).queryByTestId('shorts-start')).toBeNull()
+    // Board ⑤: what it earned in place of what it pays at most (Kudos only: a prize is no amount).
+    expect(within(v2).getByTestId('shorts-earned')).toHaveTextContent(/^You got 45 Kudos$/)
+    expect(within(v3).queryByTestId('shorts-earned')).toBeNull()
     expect(within(v3).getByTestId('shorts-score')).toHaveTextContent('Not passed 1/5')
     expect(within(v4).getByTestId('shorts-score')).toHaveTextContent('Answered')
     await userEvent.keyboard('{ArrowUp}')
@@ -488,12 +492,28 @@ describe('the foot of a page and its controls (board ⑤)', () => {
     expect(within(menu).getByTestId('shorts-menu-report')).toHaveClass('text-destructive')
     await user.click(within(menu).getByTestId('shorts-menu-auto-next'))
     expect(within(menu).getByTestId('shorts-menu-auto-next')).toHaveAttribute('aria-checked', 'true')
+    // Board ⑤: no title shown and no ×.
+    expect(within(menu).getByRole('heading')).toHaveClass('sr-only')
+    expect(within(menu).queryByRole('button', { name: 'Close' })).toBeNull()
     await expectAccessible(menu)
     // Not interested: the publication blocked, and the mode moves on.
     await user.click(within(menu).getByTestId('shorts-menu-not-interested'))
     await waitFor(() => expect(api.calls.some((c) => c.path === '/api/processes/QB_BLOCK_ADD/latest'
       && (c.body as { kind: string; publicationId: string }).kind === 'PUBLICATION'
       && (c.body as { publicationId: string }).publicationId === 't1')).toBe(true))
+  })
+
+  it('closes the menu on a swipe down on it, not on a short move', async () => {
+    const { user } = await openVideos('t1', [card('t1', { video: YOUTUBE, videoVertical: true })])
+    await user.click(within(shown()).getByTestId('shorts-more'))
+    const menu = await screen.findByTestId('shorts-menu')
+    fireEvent.pointerDown(menu, { clientY: 500 })
+    fireEvent.pointerUp(menu, { clientY: 530 })
+    expect(screen.getByTestId('shorts-menu')).toBeInTheDocument()
+    fireEvent.pointerDown(menu, { clientY: 500 })
+    fireEvent.pointerUp(menu, { clientY: 600 })
+    await waitFor(() => expect(screen.queryByTestId('shorts-menu')).toBeNull())
+    expect(screen.getByTestId('shorts-viewer')).toBeInTheDocument()
   })
 
   it('closes only the menu on Escape, not the mode', async () => {

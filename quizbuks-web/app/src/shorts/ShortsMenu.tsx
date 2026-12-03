@@ -1,6 +1,7 @@
 import { useAuth } from '@jabiz/client'
-import { Button, cn, Label, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Switch } from '@jabiz/ui'
-import { useId, useState } from 'react'
+import { Button, cn, Label, Sheet, SheetContent, SheetDescription, SheetTitle, Switch } from '@jabiz/ui'
+import { Ban, Captions as CaptionsIcon, CirclePlay, EyeOff, Flag, Newspaper } from 'lucide-react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import type { FeedCard } from '../qb/play'
@@ -8,11 +9,16 @@ import { chosenCaptions, setCaptions, setRate, SPEEDS, useStageTime } from '../v
 import { speedLabel } from './Controls'
 import { otherSite } from './site'
 
-/** A row of the menu that does something (a full-width key, its text at the start). */
-const ROW = 'h-12 w-full justify-start rounded-none px-4 text-[15px] font-normal'
+/** A row of the menu that does something (board ⑤: 54 px, its icon and text at the start). */
+const ROW = 'h-[54px] w-full justify-start gap-4 rounded-none px-5 has-[>svg]:px-5 text-base font-normal [&_svg]:size-[22px]'
+/** A row with a switch at the end. */
+const LINE = 'flex min-h-[54px] items-center gap-4 px-5 py-1.5'
+/** How far down a swipe on the card closes it. */
+const SWIPE_CLOSE = 60
 
 /**
- * Q120d (board ⑤): the video mode's "···" menu, a panel from the bottom on the theme's dark colours: the speed (the
+ * Q120d (board ⑤): the video mode's "···" menu, a card from the bottom on the theme's dark colours (no title, no ×),
+ * each row with its icon: the speed (the
  * same as the controls row's "1x"), the captions, playing the next one when a video ends, the publication's page
  * (②), not wanting this quiz (blocks the publication, and moves on), blocking its Sponsor, and reporting it. Blocking
  * and reporting are writes, which need a verified address (D-Q40-4): not shown without one. What a player cannot do
@@ -48,45 +54,52 @@ export function ShortsMenu({ card, player, open, onOpenChange, autoNext, onAutoN
     onOpenChange(false)
     then()
   }
+  // Board ⑤: no title and no ×: a swipe down on the card, a tap outside or Escape closes it.
+  const swipeFrom = useRef<number | null>(null)
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="dark bg-background text-foreground mx-auto w-full max-w-[600px] gap-0 rounded-t-2xl pb-[max(env(safe-area-inset-bottom),1rem)]"
+      <SheetContent side="bottom" showCloseButton={false}
+        className="dark bg-popover text-popover-foreground inset-x-2 bottom-[max(env(safe-area-inset-bottom),0.5rem)] mx-auto max-w-[584px] gap-0 rounded-3xl border-0 border-t-0 pt-[18px] pb-2.5"
+        onPointerDown={(event) => { swipeFrom.current = event.clientY }}
+        onPointerUp={(event) => {
+          const from = swipeFrom.current
+          swipeFrom.current = null
+          if (from !== null && event.clientY - from > SWIPE_CLOSE) onOpenChange(false)
+        }}
+        onPointerCancel={() => { swipeFrom.current = null }}
         data-testid="shorts-menu">
-        <SheetHeader className="pb-2">
-          <SheetTitle className="truncate pr-8">{card.name}</SheetTitle>
-          <SheetDescription className="sr-only">{t('shorts.more')}</SheetDescription>
-        </SheetHeader>
+        <SheetTitle className="sr-only">{t('shorts.more')}</SheetTitle>
+        <SheetDescription className="sr-only">{card.name}</SheetDescription>
         {speedOff ? (
-          <p className="bg-muted text-muted-foreground mx-4 mb-2 flex h-[42px] items-center justify-center rounded-xl px-3 text-center text-sm"
+          <p className="bg-muted text-muted-foreground mx-[18px] mb-2 flex h-[42px] items-center justify-center rounded-xl px-3 text-center text-sm"
             data-testid="shorts-menu-speed-refused">{t('shorts.menu.speedRefused')}</p>
         ) : (
-        <div className="flex flex-col gap-2 px-4 py-2">
-          <span id={`${id}-speeds`} className="text-muted-foreground text-[13px]">{t('shorts.menu.speeds')}</span>
-          <div role="radiogroup" aria-labelledby={`${id}-speeds`} className="bg-muted flex rounded-full p-1">
+          <div role="radiogroup" aria-label={t('shorts.menu.speeds')}
+            className="bg-muted mx-[18px] mb-2 grid grid-cols-5 rounded-xl p-[3px]">
             {SPEEDS.map((speed) => {
               const checked = Math.abs(rate - speed) < 1e-6
               return (
                 <button key={speed} type="button" role="radio" aria-checked={checked}
-                  className={cn('h-8 flex-1 rounded-full text-[13px] font-bold',
-                    checked ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground')}
+                  className={cn('h-9 rounded-[9px] text-[15px]', checked ? 'bg-foreground/25 font-bold' : 'text-foreground')}
                   onClick={() => setRate(speed)} data-testid={`shorts-menu-speed-${speed}`}>
                   {speedLabel(speed)}
                 </button>
               )
             })}
           </div>
-        </div>
         )}
-        <div className="flex min-h-12 items-center gap-3 px-4">
-          <Label htmlFor={`${id}-captions`} className="flex-1 flex-col items-start gap-0.5 text-[15px] font-normal">
+        <div className={cn(LINE, captionsOff && 'text-muted-foreground')}>
+          <CaptionsIcon aria-hidden className="size-[22px] shrink-0" />
+          <Label htmlFor={`${id}-captions`} className="flex-1 flex-col items-start gap-0.5 text-base font-normal">
             {t('shorts.menu.captions')}
             {captionsOff && <span className="text-muted-foreground text-[13px]" data-testid="shorts-menu-no-captions">{t('shorts.menu.noCaptions')}</span>}
           </Label>
           <Switch id={`${id}-captions`} checked={captionsOn} disabled={captionsOff}
             onCheckedChange={(on) => { setCaptions(on, i18n.language); switched((n) => n + 1) }} data-testid="shorts-menu-captions" />
         </div>
-        <div className="flex min-h-12 items-center gap-3 px-4">
-          <Label htmlFor={`${id}-auto-next`} className="flex-1 flex-col items-start gap-0.5 text-[15px] font-normal">
+        <div className={LINE}>
+          <CirclePlay aria-hidden className="size-[22px] shrink-0" />
+          <Label htmlFor={`${id}-auto-next`} className="flex-1 flex-col items-start gap-0.5 text-base font-normal">
             {t('shorts.menu.autoNext')}
             {otherSite(card.video) && (
               <span className="text-muted-foreground text-[13px]" data-testid="shorts-menu-other-site-next">{t('shorts.menu.otherSiteNext')}</span>
@@ -94,29 +107,31 @@ export function ShortsMenu({ card, player, open, onOpenChange, autoNext, onAutoN
           </Label>
           <Switch id={`${id}-auto-next`} checked={autoNext} onCheckedChange={onAutoNext} data-testid="shorts-menu-auto-next" />
         </div>
-        <div className="border-border mt-2 flex flex-col border-t pt-2">
-          <Button type="button" variant="ghost" className={ROW} onClick={act(onPublication)} data-testid="shorts-menu-publication">
-            {t('shorts.menu.publication')}
-          </Button>
-          {emailVerified && (
-            <>
-              <Button type="button" variant="ghost" className={ROW} onClick={act(() => onBlock('PUBLICATION'))}
-                data-testid="shorts-menu-not-interested">
-                {t('shorts.menu.notInterested')}
+        <Button type="button" variant="ghost" className={ROW} onClick={act(onPublication)} data-testid="shorts-menu-publication">
+          <Newspaper aria-hidden className="size-[22px]" />
+          {t('shorts.menu.publication')}
+        </Button>
+        {emailVerified && (
+          <>
+            <Button type="button" variant="ghost" className={ROW} onClick={act(() => onBlock('PUBLICATION'))}
+              data-testid="shorts-menu-not-interested">
+              <EyeOff aria-hidden className="size-[22px]" />
+              {t('shorts.menu.notInterested')}
+            </Button>
+            {sponsor && (
+              <Button type="button" variant="ghost" className={ROW} onClick={act(() => onBlock('SPONSOR'))}
+                data-testid="shorts-menu-block-sponsor">
+                <Ban aria-hidden className="size-[22px]" />
+                <span className="truncate">{t('shorts.menu.block', { name: sponsor })}</span>
               </Button>
-              {sponsor && (
-                <Button type="button" variant="ghost" className={ROW} onClick={act(() => onBlock('SPONSOR'))}
-                  data-testid="shorts-menu-block-sponsor">
-                  <span className="truncate">{t('shorts.menu.block', { name: sponsor })}</span>
-                </Button>
-              )}
-              <Button type="button" variant="ghost" className={cn(ROW, 'text-destructive hover:text-destructive')}
-                onClick={act(onReport)} data-testid="shorts-menu-report">
-                {t('shorts.menu.report')}
-              </Button>
-            </>
-          )}
-        </div>
+            )}
+            <Button type="button" variant="ghost" className={cn(ROW, 'text-destructive hover:text-destructive')}
+              onClick={act(onReport)} data-testid="shorts-menu-report">
+              <Flag aria-hidden className="size-[22px]" />
+              {t('shorts.menu.report')}
+            </Button>
+          </>
+        )}
       </SheetContent>
     </Sheet>
   )
