@@ -153,7 +153,7 @@ export function Materials({ materials: all, exclude }: { materials: Material[]
     <div className="flex flex-col gap-3" data-testid="materials">
       {videos.map((m) => (
         <div key={m.no} className="flex flex-col gap-2" data-testid="material" data-kind={m.kind}>
-          <div className="border-qb-outline overflow-hidden rounded-2xl border [&_iframe]:rounded-2xl">
+          <div className="border-qb-outline overflow-hidden rounded-[16px] border [&_iframe]:rounded-[16px]">
             <MaterialContent material={m} title={titleOf(m)} />
           </div>
           <p className="text-[15px] leading-5 font-semibold" data-testid="material-title">{titleOf(m)}</p>

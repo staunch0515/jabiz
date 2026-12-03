@@ -320,7 +320,7 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
             {screen === 'result' && <ResultScreen preview={preview} outcome={shownOutcome} />}
           </div>
         </div>
-        <aside className="bg-card flex flex-col gap-5 rounded-2xl border p-4 lg:sticky lg:top-[calc(var(--qb-sticky-top,4rem)+1rem)]"
+        <aside className="bg-card flex flex-col gap-5 rounded-[16px] border p-4 lg:sticky lg:top-[calc(var(--qb-sticky-top,4rem)+1rem)]"
           data-testid="preview-panel">
           <div className="flex flex-col gap-2">
             <h2 className="text-sm font-semibold">{t('preview.viewAs')}</h2>

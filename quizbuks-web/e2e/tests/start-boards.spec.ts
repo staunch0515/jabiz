@@ -38,8 +38,9 @@ async function boardPublication(request: APIRequestContext, sponsorToken: string
   const image = await upload(request, sponsorToken, 'qb.sponsor-page-image', 'tea.png', 'image/png',
     png(256, [120, 150, 90]))
   const products: string[] = []
-  const names = ['古树普洱生茶 357g 饼', '布朗山晒红 100g', '手工竹编茶则', '粗陶侧把壶', '白瓷盖碗三件套', '茶山明信片一套',
-    '老班章熟茶 200g', '冰岛古树散茶 50g', '公道杯', '茶巾两条', '旅行茶具', '茶山徒步路线图']
+  // A quiz shows at most three of the Sponsor's products (QB_QUIZ_PRODUCTS); the board's "还有 9 件商品" has no
+  // quiz behind it, so the page shows the three without that row.
+  const names = ['古树普洱生茶 357g 饼', '布朗山晒红 100g', '手工竹编茶则']
   for (const [i, name] of names.entries()) {
     const saved = await run(request, sponsorToken, 'QB_PRODUCT_SAVE', { name, description: null, image,
       price: 3800 + i * 400, currency: 'JPY', shopUrl: `https://example.com/shop/${i + 1}`, listed: true })

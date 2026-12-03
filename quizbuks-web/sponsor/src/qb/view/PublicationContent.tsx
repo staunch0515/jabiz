@@ -145,7 +145,7 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
     <div className="flex items-center gap-2" data-testid="detail-author-row">
       {who && (pagePath
         ? <Link to={pagePath} data-testid="detail-author"
-          className="focus-visible:ring-ring -mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-2xl px-2 py-1 outline-none hover:bg-accent/60 focus-visible:ring-2">
+          className="focus-visible:ring-ring -mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-[16px] px-2 py-1 outline-none hover:bg-accent/60 focus-visible:ring-2">
           {who}</Link>
         : <div data-testid="detail-author" className="flex min-w-0 flex-1 items-center gap-2">{who}</div>)}
       {more}
@@ -194,7 +194,7 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   const achievementName = p.achievementName ? pickText(p.achievementName, language).text : ''
   const achievement = !!achievementName && !p.nodeLit
   const outcome = (positive(p.maxReward) || lights || achievement) && (
-    <section className="bg-qb-reward/15 flex flex-col gap-1 rounded-2xl px-4 py-3" aria-labelledby="detail-outcome-title"
+    <section className="bg-qb-reward/15 flex flex-col gap-1 rounded-[16px] px-4 py-3" aria-labelledby="detail-outcome-title"
       data-testid="detail-outcome">
       <h2 id="detail-outcome-title" className="text-[15px] leading-5 font-extrabold">
         {survey ? t('start.outcome.titleSurvey') : t('start.outcome.title')}</h2>
@@ -280,7 +280,7 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
         <h2 id="materials-title" className="sr-only">{t('detail.materials')}</h2>
         {(lead || p.cover) && (
           <div className="flex flex-col gap-2">
-            <div className={cn('border-qb-outline bg-muted relative overflow-hidden rounded-2xl border',
+            <div className={cn('border-qb-outline bg-muted relative overflow-hidden rounded-[16px] border',
               vertical ? 'mx-auto aspect-[9/16] w-[min(100%,calc(70dvh*9/16))]' : 'aspect-video w-full')}
               data-testid="detail-hero" data-video={lead ? true : undefined} data-vertical={vertical || undefined}>
               {lead

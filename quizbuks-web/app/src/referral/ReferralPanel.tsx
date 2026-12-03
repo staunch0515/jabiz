@@ -140,7 +140,7 @@ export function ReferralPanel({ publication }: { publication: PublicationView })
           do first (as the board draws it). Once they can, a full-width row makes the link (decision 5 of 2026-12-03,
           not drawn on the board); "我的推荐" is reached from the drawer, not from here. */}
       {policy && (
-        <div className="border-qb-outline flex flex-col gap-2 rounded-2xl border p-4">
+        <div className="border-qb-outline flex flex-col gap-2 rounded-[16px] border p-4">
           <h3 id="referral-title" className="flex items-center gap-2 text-[16px] font-bold">
             <UserRoundPlus aria-hidden className="size-5" />
             {t('referral.title')}

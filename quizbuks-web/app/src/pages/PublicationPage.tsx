@@ -273,8 +273,8 @@ function StartPlaceholder() {
       <Bone.Bar width={70} title />
       <Bone.Bar width={95} />
       <Bone.Bar width={60} />
-      <Bone.Media className="rounded-2xl" />
-      <Skeleton className="h-[68px] w-full rounded-2xl motion-reduce:animate-none" />
+      <Bone.Media className="rounded-[16px]" />
+      <Skeleton className="h-[68px] w-full rounded-[16px] motion-reduce:animate-none" />
       <Skeleton className="h-10 w-full rounded-xl motion-reduce:animate-none" />
       <Skeleton className="h-10 w-full rounded-xl motion-reduce:animate-none" />
       <div className="bg-background sticky bottom-[calc(var(--bottom-bar-height,0px)+env(safe-area-inset-bottom))] -mx-4 border-t px-4 py-3 md:bottom-0">
