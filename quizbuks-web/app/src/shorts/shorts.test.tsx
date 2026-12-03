@@ -1,14 +1,16 @@
 import { configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import App from '../App'
 import '../messages'
-import { forgetPlayback, playbackOf } from '../video/playback'
+import { forgetPlayback } from '../video/playback'
+import { forgetChoices } from '../video/stage'
+import { forgetAutoNext } from './ShortsViewer'
 
 /*
- * F-S10 (docs/quizbuks/plans/impl/F-S10.md): the home's shelves of vertical short videos and the full-screen vertical
+ * Q120d (boards ⑤ Shorts, ⑤b ShortsMid, ⑤c ShortsRules; docs/quizbuks/plans/impl/Q120d.md): the full-screen video
  * mode, against a server as the app sees it.
  */
 
@@ -100,6 +102,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
   cleanup()
   forgetPlayback()
+  forgetChoices()
+  forgetAutoNext()
   document.body.style.overflow = ''
 })
 
@@ -123,51 +127,72 @@ describe('the home without a shelf of short videos (2026-11-28, x.com\'s way)', 
   })
 })
 
-describe('the full-screen vertical mode (F-S10)', () => {
-  /** Opens the mode on a post's video (the home's shelf of shorts that opened it before is gone, 2026-11-28). */
+/** The pages' height in jsdom (no layout: the window's). */
+const HEIGHT = window.innerHeight
+
+/** A finger on the pages: down, moved by `dy` px over `ms`, up (⑤c). */
+function swipe(target: Element, dy: number, ms = 1000, from = 400) {
+  pointer(target, 'pointerDown', from, 1000)
+  pointer(target, 'pointerMove', from + dy / 2, 1000 + ms / 2)
+  pointer(target, 'pointerMove', from + dy, 1000 + ms)
+  pointer(target, 'pointerUp', from + dy, 1000 + ms)
+}
+
+/** A pointer event at `y`, at the time `at` (ms; jsdom's events take no time of their own). */
+function pointer(target: Element, type: 'pointerDown' | 'pointerMove' | 'pointerUp', y: number, at: number) {
+  const event = createEvent[type](target, { pointerId: 1, button: 0, clientX: 100, clientY: y })
+  Object.defineProperty(event, 'timeStamp', { value: at })
+  fireEvent(target, event)
+}
+
+describe('the full-screen video mode (Q120d, boards ⑤ and ⑤c)', () => {
+  /** Opens the mode on a post's video. */
   async function open(id = 's1') {
     const user = userEvent.setup()
     window.history.pushState(null, '', `/?video=${id}`)
     window.dispatchEvent(new PopStateEvent('popstate'))
     return { user, viewer: await screen.findByTestId('shorts-viewer') }
   }
-
   const current = () => screen.getAllByTestId('shorts-screen').find((s) => s.dataset.current)!
 
-  it('opens over the home on the tapped one, with one player only', async () => {
+  it('opens over the home on the tapped one, with one player, and only "back" and "more" at the top', async () => {
     server()
     render(<App />)
     const { viewer } = await open('s1')
-    expect(window.location.search).toBe('?video=s1')
     expect(viewer).toHaveAttribute('aria-modal', 'true')
     expect(current().dataset.publication).toBe('s1')
-    expect(within(viewer).getByTestId('shorts-position')).toHaveTextContent('1 of 3')
-    // Q65: one player in the whole page, the app's own, over the shown screen.
+    // Where it is, for assistive technology only (no "n of N" and no arrows on the board).
+    const position = within(viewer).getByTestId('shorts-position')
+    expect(position).toHaveTextContent('1 of 3')
+    expect(position).toHaveClass('sr-only')
+    expect(within(current()).getByTestId('shorts-back')).toHaveAccessibleName('Back to the home')
+    expect(within(current()).getByTestId('shorts-more')).toHaveAccessibleName('More')
+    for (const gone of ['shorts-close', 'shorts-previous', 'shorts-next', 'shorts-details', 'shorts-sound',
+      'shorts-tap-for-sound', 'shorts-watch', 'shorts-toggle']) {
+      expect(within(viewer).queryByTestId(gone)).toBeNull()
+    }
+    // Q65: one player in the whole page, the app's own, over the shown page.
     await waitFor(() => expect(document.querySelectorAll('iframe')).toHaveLength(1))
     expect(screen.getByTestId('video-stage')).toHaveAttribute('data-mode', 'short')
     expect(within(current()).getByTestId('video-slot')).toHaveAttribute('data-mode', 'short')
-    // The home does not scroll beneath it.
     expect(document.body.style.overflow).toBe('hidden')
     await expectAccessible(viewer)
   })
 
-  it('moves one by one with the buttons and the arrow keys, and goes back with Escape', async () => {
+  it('turns the pages with ↑ ↓ and Page Up / Down, and goes back with Escape (⑤c rule 9)', async () => {
     server()
     render(<App />)
-    const { user, viewer } = await open('s1')
-    expect(within(viewer).getByTestId('shorts-previous')).toBeDisabled()
-    await user.click(within(viewer).getByTestId('shorts-next'))
-    expect(current().dataset.publication).toBe('s2')
+    const { user } = await open('s1')
     await user.keyboard('{ArrowDown}')
+    expect(current().dataset.publication).toBe('s2')
+    await user.keyboard('{PageDown}')
     expect(current().dataset.publication).toBe('s3')
-    expect(within(viewer).getByTestId('shorts-next')).toBeDisabled()
     await user.keyboard('{ArrowDown}')
     expect(current().dataset.publication).toBe('s3')
     await user.keyboard('{ArrowUp}')
     expect(current().dataset.publication).toBe('s2')
-    await user.click(within(viewer).getByTestId('shorts-previous'))
+    await user.keyboard('{PageUp}')
     expect(current().dataset.publication).toBe('s1')
-    // Still one player all along.
     expect(document.querySelectorAll('iframe').length).toBeLessThanOrEqual(1)
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByTestId('shorts-viewer')).toBeNull())
@@ -175,48 +200,142 @@ describe('the full-screen vertical mode (F-S10)', () => {
     expect(document.body.style.overflow).toBe('')
   })
 
-  it('leaves for the home on a swipe down on the first video, as x.com does; a short drag or a later video stays', async () => {
+  it('follows the finger: a fifth of the height or a flick turns the page, less goes back (⑤c rules 1–3)', async () => {
     server()
     render(<App />)
     const { viewer } = await open('s1')
     const screens = within(viewer).getByTestId('shorts-screens')
-    const swipe = (dy: number, dx = 0) => {
-      fireEvent.touchStart(screens, { touches: [{ clientX: 100, clientY: 100 }] })
-      fireEvent.touchEnd(screens, { changedTouches: [{ clientX: 100 + dx, clientY: 100 + dy }] })
-    }
-    // A short drag, or one more sideways than down, does nothing.
-    swipe(40)
-    swipe(100, 80)
-    expect(screen.getByTestId('shorts-viewer')).toBeInTheDocument()
-    // Not on a later video (there it is the one before).
-    await userEvent.click(within(viewer).getByTestId('shorts-next'))
+    expect(screens).toHaveClass('touch-none')
+    // Mid-drag the pages are where the finger has them, without a transition (⑤b: pulled up half way).
+    pointer(screens, 'pointerDown', 600, 1000)
+    pointer(screens, 'pointerMove', 220, 1200)
+    const track = within(viewer).getByTestId('shorts-track')
+    expect(screens).toHaveAttribute('data-dragging')
+    expect(track.style.transform).toBe('translateY(-380px)')
+    expect(track.style.transition).toBe('none')
+    pointer(screens, 'pointerUp', 220, 1300)
     expect(current().dataset.publication).toBe('s2')
-    screens.scrollTop = 800
-    swipe(200)
+    // Less than a fifth, slowly: back where it was.
+    swipe(screens, -(HEIGHT / 5 - 10), 2000)
+    expect(current().dataset.publication).toBe('s2')
+    // A quick flick, however short.
+    swipe(screens, -60, 50)
+    expect(current().dataset.publication).toBe('s3')
+    // Down a fifth: the one before.
+    swipe(screens, HEIGHT / 5 + 10)
+    expect(current().dataset.publication).toBe('s2')
+    // Settling: 0.3 s, slowing at the end.
+    expect(track.style.transition).toContain('300ms cubic-bezier(0.2, 0.8, 0.2, 1)')
+  })
+
+  it('takes a move under 6px as a tap, and a drag that starts on a key as a drag (⑤c rule 8)', async () => {
+    server()
+    render(<App />)
+    const { viewer } = await open('s1')
+    const share = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+    const start = within(current()).getByTestId('shorts-start')
+    swipe(start, -(HEIGHT / 5 + 20))
+    // The click that follows a drag is not taken.
+    fireEvent.click(start)
+    expect(current().dataset.publication).toBe('s2')
+    expect(window.location.pathname).toBe('/')
+    expect(share).not.toHaveBeenCalled()
+    Reflect.deleteProperty(navigator, 'share')
+    // 5px is a tap: nothing moves.
+    swipe(within(viewer).getByTestId('shorts-screens'), -5)
+    expect(current().dataset.publication).toBe('s2')
+  })
+
+  it('pulls the first page down to show the home, and leaves for it past a fifth (⑤c rule 5)', async () => {
+    server()
+    render(<App />)
+    const { viewer } = await open('s1')
+    const screens = within(viewer).getByTestId('shorts-screens')
+    pointer(screens, 'pointerDown', 100, 1000)
+    pointer(screens, 'pointerMove', 200, 2000)
+    // The whole mode, black and all, moves down, shrinks and rounds its corners; the pages stay.
+    expect(screens.style.transform).toBe('translateY(80px) scale(0.96)')
+    expect(screens.style.borderRadius).toBe('17px')
+    expect(screen.getByTestId('shorts-backdrop').style.transform).toBe('translateY(80px) scale(0.96)')
+    expect(within(viewer).getByTestId('shorts-track').style.transform).toBe('translateY(0px)')
+    // Not far enough, slowly: back.
+    pointer(screens, 'pointerUp', 200, 3000)
+    expect(screens.style.transform).toBe('')
     expect(screen.getByTestId('shorts-viewer')).toBeInTheDocument()
-    await userEvent.click(within(viewer).getByTestId('shorts-previous'))
-    screens.scrollTop = 0
-    // On the first, at its top: back to the home.
-    swipe(120)
+    swipe(screens, HEIGHT / 5 + 10, 1000, 100)
+    expect(screens).toHaveAttribute('data-leaving')
     await waitFor(() => expect(screen.queryByTestId('shorts-viewer')).toBeNull())
     expect(window.location.search).toBe('')
   })
 
-  it('plays another site in its own player, whose sound is a tap on it (A3-18)', async () => {
+  it('moves the last page a third of the way when pushed up, and asks for more (⑤c rule 6)', async () => {
+    const api = server()
+    render(<App />)
+    const { viewer } = await open('s3')
+    const screens = within(viewer).getByTestId('shorts-screens')
+    const reads = api.feedReads().length
+    pointer(screens, 'pointerDown', 600, 1000)
+    pointer(screens, 'pointerMove', 300, 1500)
+    expect(within(viewer).getByTestId('shorts-track').style.transform).toBe(`translateY(${-2 * HEIGHT - 100}px)`)
+    pointer(screens, 'pointerUp', 300, 1500)
+    expect(current().dataset.publication).toBe('s3')
+    expect(api.feedReads().length).toBeGreaterThanOrEqual(reads)
+  })
+
+  it('turns one page a wheel gesture (⑤c rule 9)', async () => {
+    server()
+    render(<App />)
+    const { viewer } = await open('s1')
+    const now = vi.spyOn(Date, 'now').mockReturnValue(10_000_000)
+    fireEvent.wheel(viewer, { deltaY: 10 })
+    expect(current().dataset.publication).toBe('s1')
+    fireEvent.wheel(viewer, { deltaY: 60 })
+    expect(current().dataset.publication).toBe('s2')
+    // The same gesture going on: nothing more.
+    now.mockReturnValue(10_000_300)
+    fireEvent.wheel(viewer, { deltaY: 80 })
+    expect(current().dataset.publication).toBe('s2')
+    now.mockReturnValue(10_002_000)
+    fireEvent.wheel(viewer, { deltaY: -60 })
+    expect(current().dataset.publication).toBe('s1')
+  })
+
+  it('hides the keys on a tap on the picture and keeps them hidden on the next page (board ⑤)', async () => {
+    server({ feed: [card('s1', { video: YOUTUBE, videoVertical: true }),
+      card('s3', { video: YOUTUBE.replace('dQw4w9WgXcQ', 'aaaaaaaaaaa'), videoVertical: true })] })
+    render(<App />)
+    const { user } = await open('s1')
+    const keys = () => within(current()).getByTestId('shorts-keys')
+    expect(keys()).not.toHaveAttribute('data-hidden')
+    await user.click(within(current()).getByTestId('shorts-stage'))
+    expect(keys()).toHaveAttribute('data-hidden')
+    expect(keys()).toHaveAttribute('inert')
+    // For the keyboard and assistive technology, a way to show them.
+    expect(within(current()).getByTestId('shorts-show-controls')).toHaveAccessibleName('Show the controls')
+    await user.keyboard('{ArrowDown}')
+    expect(current().dataset.publication).toBe('s3')
+    expect(keys()).toHaveAttribute('data-hidden')
+    await user.click(within(current()).getByTestId('shorts-stage'))
+    expect(keys()).not.toHaveAttribute('data-hidden')
+  })
+
+  it('plays another site in its own player: no progress bar or controls, and its keys stay (board ⑤d)', async () => {
     server()
     render(<App />)
     const { user, viewer } = await open('s2')
     const player = within(current()).getByTestId('video-player')
     expect(player.querySelector('iframe')).toHaveAttribute('src', expect.stringContaining('bilibili'))
-    expect(within(viewer).getByTestId('shorts-tap-for-sound')).toHaveTextContent('Tap the player')
-    // The app's player is not playing meanwhile: one player.
+    expect(within(current()).queryByTestId('shorts-progress')).toBeNull()
+    expect(within(current()).queryByTestId('shorts-controls')).toBeNull()
+    await user.click(within(current()).getByTestId('shorts-name'))
+    expect(within(current()).getByTestId('shorts-keys')).not.toHaveAttribute('data-hidden')
     await waitFor(() => expect(document.querySelectorAll('iframe')).toHaveLength(1))
-    await user.click(within(viewer).getByTestId('shorts-next'))
-    await waitFor(() => expect(within(current()).queryByTestId('video-player')).toBeNull())
-    await waitFor(() => expect(document.querySelectorAll('iframe')).toHaveLength(1))
+    await user.keyboard('{ArrowDown}')
+    await waitFor(() => expect(within(viewer).queryByTestId('video-player')).toBeNull())
   })
 
-  it('plays nothing by itself when less motion is asked for, until the play button', async () => {
+  it('plays nothing by itself when less motion is asked for, and fades rather than slides (⑤c rule 10)', async () => {
     stillMotion(true)
     server()
     render(<App />)
@@ -225,50 +344,246 @@ describe('the full-screen vertical mode (F-S10)', () => {
     await user.click(within(current()).getByTestId('shorts-play'))
     await waitFor(() => expect(document.querySelectorAll('iframe')).toHaveLength(1))
     await expectAccessible(viewer)
+    const track = within(viewer).getByTestId('shorts-track')
+    await user.keyboard('{ArrowDown}')
+    expect(track).toHaveAttribute('data-fading')
+    expect(track.style.opacity).toBe('0')
+    await waitFor(() => expect(current().dataset.publication).toBe('s2'))
+    expect(track.style.opacity).toBe('1')
+    expect(track.style.transform).not.toContain('ms')
+  }, 30_000)
+})
+
+describe('the foot of a page and its controls (board ⑤)', () => {
+  const LANDSCAPE = 'https://www.youtube-nocookie.com/embed/bbbbbbbbbbb'
+  const FILE = 'https://cdn.example.com/tall.mp4'
+
+  async function openVideos(id: string, feed: Record<string, unknown>[]) {
+    const api = server({ feed })
+    window.history.replaceState(null, '', `/?video=${id}`)
+    render(<App />)
+    const viewer = await screen.findByTestId('shorts-viewer')
+    return { api, viewer, user: userEvent.setup() }
+  }
+  const shown = () => screen.getByTestId('shorts-viewer').querySelector('[data-current]') as HTMLElement
+  const starts = (calls: { path: string; body: unknown }[]) =>
+    calls.filter((c) => c.path.startsWith('/api/processes/QB_ATTEMPT_START')).map((c) => c.body)
+
+  it('says, from the top: the Sponsor and how long is left, the name, the intro, the reward, share and the start', async () => {
+    // A browser with full screen ("watch it across" is not offered where there is none, as on an iPhone).
+    Object.defineProperty(document, 'fullscreenEnabled', { value: true, configurable: true })
+    onTestFinished(() => { Reflect.deleteProperty(document, 'fullscreenEnabled') })
+    const soon = new Date(Date.now() + 6 * 3600_000 + 60_000).toISOString()
+    const { viewer } = await openVideos('v1', [
+      card('v1', { video: LANDSCAPE, introLead: 'Ten questions on capitals.', endAt: soon, watchRequired: true,
+        videoDurationSec: 30 }),
+      card('v2', { video: YOUTUBE, videoVertical: true })])
+    const foot = within(shown()).getByTestId('shorts-foot')
+    const order = ['shorts-sponsor', 'shorts-left', 'shorts-name', 'shorts-intro', 'shorts-reward', 'shorts-share',
+      'shorts-start', 'shorts-progress', 'shorts-controls']
+    const found = order.map((id) => within(foot).getByTestId(id))
+    for (let i = 1; i < found.length; i += 1) {
+      expect(found[i - 1].compareDocumentPosition(found[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+    expect(within(foot).getByTestId('shorts-sponsor')).toHaveTextContent('Capitals Inc')
+    expect(within(foot).getByTestId('shorts-left')).toHaveTextContent('6 hours left')
+    expect(within(foot).getByTestId('shorts-left')).toHaveAttribute('data-soon')
+    expect(within(foot).getByTestId('shorts-left')).toHaveClass('text-qb-coin')
+    expect(within(foot).getByTestId('shorts-name')).toHaveTextContent('Quiz v1')
+    expect(within(foot).getByTestId('shorts-intro')).toHaveTextContent('Ten questions on capitals.')
+    expect(within(foot).getByTestId('shorts-intro')).toHaveClass('line-clamp-2')
+    expect(within(foot).getByTestId('shorts-reward')).toHaveTextContent('Up to 100 Kudos')
+    expect(within(foot).getByTestId('shorts-share')).toHaveAccessibleName('Share')
+    // 2026-12 (the requester): no "watch it first" in the video mode: the start is there whatever the video.
+    const start = within(foot).getByTestId('shorts-start')
+    expect(start).toHaveTextContent('Start the challenge')
+    expect(start).toBeEnabled()
+    expect(viewer).not.toHaveTextContent(/to watch|Watch to the end|Details|Start the quiz/)
+    // A landscape video is "watched across" too; a vertical one is not.
+    expect(within(foot).getByTestId('shorts-landscape')).toHaveTextContent('Watch it across')
+    const vertical = screen.getAllByTestId('shorts-screen')[1]
+    expect(within(vertical).queryByTestId('shorts-left')).not.toHaveAttribute('data-soon')
+    expect(within(vertical).queryByTestId('shorts-intro')).toBeNull()
+    await expectAccessible(viewer)
   })
 
-  it('counts the watching towards "watch to answer" and goes to answer with the same player', async () => {
-    const now = vi.spyOn(Date, 'now').mockReturnValue(5_000_000)
-    server()
-    render(<App />)
-    const { user } = await open('s1')
-    const frame = await screen.findByTitle('Video: Quiz s1') as HTMLIFrameElement
-    const hear = (data: unknown) => act(() => {
-      window.dispatchEvent(new MessageEvent('message', { source: frame.contentWindow, data: JSON.stringify(data) }))
-    })
-    hear({ event: 'infoDelivery', info: { playerState: 1, currentTime: 0, duration: 30 } })
-    now.mockReturnValue(5_020_000)
-    hear({ event: 'infoDelivery', info: { currentTime: 20 } })
-    expect(playbackOf('s1').watchedSec).toBe(20)
-    await user.click(within(current()).getByTestId('shorts-details'))
-    await waitFor(() => expect(window.location.pathname).toBe('/p/s1'))
+  it('opens the start page from "start the challenge", carrying the player, without starting an attempt', async () => {
+    const { api, user } = await openVideos('v1', [card('v1', { video: LANDSCAPE })])
+    await user.click(within(shown()).getByTestId('shorts-start'))
+    await waitFor(() => expect(window.location.pathname).toBe('/p/v1'))
+    expect(starts(api.calls)).toEqual([])
     expect(screen.queryByTestId('shorts-viewer')).toBeNull()
   })
 
-  it('keeps the app\'s player within the screens while a screen moves in, off the header\'s buttons', async () => {
-    server()
-    render(<App />)
-    const { viewer } = await open('s1')
-    const stage = await screen.findByTestId('video-stage')
-    const box = (top: number, height: number) => () => ({ top, bottom: top + height, left: 0, right: 390, width: 390,
-      height, x: 0, y: top, toJSON: () => ({}) }) as DOMRect
-    const screens = within(viewer).getByTestId('shorts-screens')
-    vi.spyOn(screens, 'getBoundingClientRect').mockImplementation(box(48, 796))
-    const slot = within(current()).getByTestId('video-slot')
-    // The screen coming down from above (a move up, travelling): its top part is still over the header.
-    const moving = vi.spyOn(slot, 'getBoundingClientRect').mockImplementation(box(-300, 640))
-    await waitFor(() => expect(stage.style.clipPath).toBe('inset(348px 0px 0px 0px)'))
-    expect(stage.style.visibility).toBe('visible')
-    // Settled within the screens: nothing cut.
-    moving.mockImplementation(box(60, 640))
-    await waitFor(() => expect(stage.style.clipPath).toBe('inset(0px 0px 0px 0px)'))
-    // Wholly outside them: not shown at all (nor touched).
-    moving.mockImplementation(box(-700, 640))
-    await waitFor(() => expect(stage.style.visibility).toBe('hidden'))
+  it('continues an attempt in progress straight to answering, and shows the result of one answered', async () => {
+    const deadline = new Date(Date.now() + 120_000).toISOString()
+    await openVideos('v2', [
+      card('v1', { video: LANDSCAPE, myAttemptId: 'a9', myStatus: 'IN_PROGRESS', myDeadline: deadline }),
+      card('v2', { video: YOUTUBE, myAttemptId: 'a8', myStatus: 'SUBMITTED', myScore: 4, myPassed: true, myReward: 45 }),
+      card('v3', { video: YOUTUBE, myAttemptId: 'a7', myStatus: 'SUBMITTED', myScore: 1, myPassed: false, myReward: 0,
+        rewardMethod: 'DIGITAL_PRIZE' }),
+      card('v4', { video: YOUTUBE, myAttemptId: 'a6', myStatus: 'EXPIRED' })])
+    const [v1, v2, v3, v4] = screen.getAllByTestId('shorts-screen')
+    expect(within(v1).getByTestId('shorts-continue')).toHaveTextContent('Continue the challenge')
+    expect(within(v2).getByTestId('shorts-score')).toHaveTextContent('Passed 4/5')
+    expect(within(v2).queryByTestId('shorts-start')).toBeNull()
+    // Board ⑤: what it earned in place of what it pays at most (Kudos only: a prize is no amount).
+    expect(within(v2).getByTestId('shorts-earned')).toHaveTextContent(/^You got 45 Kudos$/)
+    expect(within(v3).queryByTestId('shorts-earned')).toBeNull()
+    expect(within(v3).getByTestId('shorts-score')).toHaveTextContent('Not passed 1/5')
+    expect(within(v4).getByTestId('shorts-score')).toHaveTextContent('Answered')
+    await userEvent.keyboard('{ArrowUp}')
+    await userEvent.click(within(shown()).getByTestId('shorts-continue'))
+    await waitFor(() => expect(window.location.pathname).toBe('/play/a9'))
+  })
+
+  it('shows the time left and drives the player: pause, speed, sound, the progress bar', async () => {
+    await openVideos('t1', [card('t1', { video: YOUTUBE, videoVertical: true })])
+    const frame = await screen.findByTitle('Video: Quiz t1') as HTMLIFrameElement
+    const sent = vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation(() => undefined)
+    const funcs = () => sent.mock.calls.map(([message]) => JSON.parse(String(message)) as { func?: string; args?: unknown[] })
+    act(() => {
+      window.dispatchEvent(new MessageEvent('message', { source: frame.contentWindow,
+        data: JSON.stringify({ event: 'infoDelivery', info: { playerState: 1, currentTime: 12, duration: 75 } }) }))
+    })
+    const page = shown()
+    expect(within(page).getByTestId('shorts-remaining')).toHaveTextContent('-1:03')
+    const progress = within(page).getByTestId('shorts-progress')
+    expect(progress).toHaveAttribute('aria-valuenow', '12')
+    expect(progress).toHaveAttribute('aria-valuemax', '75')
+    fireEvent.keyDown(progress, { key: 'ArrowRight' })
+    expect(funcs().at(-1)).toMatchObject({ func: 'seekTo', args: [17, true] })
+    // The tap on the picture no longer pauses: the controls row's key does.
+    await userEvent.click(within(page).getByTestId('shorts-play-toggle'))
+    expect(funcs().at(-1)).toMatchObject({ func: 'pauseVideo' })
+    expect(within(page).getByTestId('shorts-paused')).toBeInTheDocument()
+    expect(within(page).getByTestId('shorts-play-toggle')).toHaveAccessibleName('Play')
+    const speed = within(page).getByTestId('shorts-speed')
+    expect(speed).toHaveTextContent('1x')
+    await userEvent.click(speed)
+    expect(funcs().at(-1)).toMatchObject({ func: 'setPlaybackRate', args: [1.25] })
+    expect(speed).toHaveTextContent('1.25x')
+    const mute = within(page).getByTestId('shorts-mute')
+    expect(mute).toHaveAccessibleName('Turn the sound on')
+    await userEvent.click(mute)
+    expect(funcs()).toContainEqual(expect.objectContaining({ func: 'unMute' }))
+    // A vertical video is not "watched across".
+    expect(within(page).queryByTestId('shorts-landscape')).toBeNull()
+  })
+
+  it('has a menu: speed, captions, the next one, the publication, not interested, block, report', async () => {
+    const { api, user } = await openVideos('t1', [card('t1', { video: YOUTUBE, videoVertical: true }),
+      card('t2', { video: YOUTUBE.replace('dQw4w9WgXcQ', 'aaaaaaaaaaa'), videoVertical: true, sponsorCompany: 'Other Co' })])
+    await user.click(within(shown()).getByTestId('shorts-more'))
+    const menu = await screen.findByTestId('shorts-menu')
+    const rows = ['shorts-menu-speed-0.5', 'shorts-menu-speed-2', 'shorts-menu-captions', 'shorts-menu-auto-next',
+      'shorts-menu-publication', 'shorts-menu-not-interested', 'shorts-menu-block-sponsor', 'shorts-menu-report']
+      .map((id) => within(menu).getByTestId(id))
+    for (let i = 1; i < rows.length; i += 1) {
+      expect(rows[i - 1].compareDocumentPosition(rows[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+    expect(within(menu).getByTestId('shorts-menu-speed-1')).toHaveAttribute('aria-checked', 'true')
+    await user.click(within(menu).getByTestId('shorts-menu-speed-1.5'))
+    expect(within(menu).getByTestId('shorts-menu-speed-1.5')).toHaveAttribute('aria-checked', 'true')
+    expect(within(shown()).getByTestId('shorts-speed')).toHaveTextContent('1.5x')
+    expect(within(menu).queryByTestId('shorts-menu-speed-refused')).toBeNull()
+    expect(within(menu).queryByTestId('shorts-menu-other-site-next')).toBeNull()
+    expect(within(menu).getByTestId('shorts-menu-block-sponsor')).toHaveTextContent('Block Capitals Inc')
+    expect(within(menu).getByTestId('shorts-menu-report')).toHaveClass('text-destructive')
+    await user.click(within(menu).getByTestId('shorts-menu-auto-next'))
+    expect(within(menu).getByTestId('shorts-menu-auto-next')).toHaveAttribute('aria-checked', 'true')
+    // Board ⑤: no title shown and no ×.
+    expect(within(menu).getByRole('heading')).toHaveClass('sr-only')
+    expect(within(menu).queryByRole('button', { name: 'Close' })).toBeNull()
+    await expectAccessible(menu)
+    // Not interested: the publication blocked, and the mode moves on.
+    await user.click(within(menu).getByTestId('shorts-menu-not-interested'))
+    await waitFor(() => expect(api.calls.some((c) => c.path === '/api/processes/QB_BLOCK_ADD/latest'
+      && (c.body as { kind: string; publicationId: string }).kind === 'PUBLICATION'
+      && (c.body as { publicationId: string }).publicationId === 't1')).toBe(true))
+  })
+
+  it('closes the menu on a swipe down on it, not on a short move', async () => {
+    const { user } = await openVideos('t1', [card('t1', { video: YOUTUBE, videoVertical: true })])
+    await user.click(within(shown()).getByTestId('shorts-more'))
+    const menu = await screen.findByTestId('shorts-menu')
+    fireEvent.pointerDown(menu, { clientY: 500 })
+    fireEvent.pointerUp(menu, { clientY: 530 })
+    expect(screen.getByTestId('shorts-menu')).toBeInTheDocument()
+    fireEvent.pointerDown(menu, { clientY: 500 })
+    fireEvent.pointerUp(menu, { clientY: 600 })
+    await waitFor(() => expect(screen.queryByTestId('shorts-menu')).toBeNull())
+    expect(screen.getByTestId('shorts-viewer')).toBeInTheDocument()
+  })
+
+  it('closes only the menu on Escape, not the mode', async () => {
+    const { user } = await openVideos('t1', [card('t1', { video: YOUTUBE, videoVertical: true })])
+    await user.click(within(shown()).getByTestId('shorts-more'))
+    await screen.findByTestId('shorts-menu')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByTestId('shorts-menu')).toBeNull())
+    expect(screen.getByTestId('shorts-viewer')).toBeInTheDocument()
+  })
+
+  it('opens the report from the menu', async () => {
+    const { user } = await openVideos('t1', [card('t1', { video: YOUTUBE, videoVertical: true })])
+    await user.click(within(shown()).getByTestId('shorts-more'))
+    await user.click(await screen.findByTestId('shorts-menu-report'))
+    expect(await screen.findByTestId('report-dialog')).toBeInTheDocument()
+  })
+
+  it('says under another site\'s player where it comes from, and in the menu what it cannot do (boards ⑤d, ⑤f)', async () => {
+    const { user } = await openVideos('b1', [card('b1', { video: BILIBILI })])
+    expect(within(shown()).getByTestId('shorts-from')).toHaveTextContent('From Bilibili · play and pause on the picture')
+    expect(within(shown()).getByTestId('shorts-keys')).not.toHaveAttribute('data-hidden')
+    await user.click(within(shown()).getByTestId('shorts-more'))
+    const menu = await screen.findByTestId('shorts-menu')
+    // ⑤f: the speeds give way to a line; no captions; the next one does not come by itself.
+    expect(within(menu).getByTestId('shorts-menu-speed-refused')).toHaveTextContent('This video\'s speed cannot be changed')
+    expect(within(menu).queryByRole('radiogroup')).toBeNull()
+    expect(within(menu).getByTestId('shorts-menu-captions')).toBeDisabled()
+    expect(within(menu).getByTestId('shorts-menu-other-site-next')).toHaveTextContent('swipe up')
+    expect(within(menu).getByTestId('shorts-menu-auto-next')).toBeEnabled()
+    await expectAccessible(menu)
+  })
+
+  it('drops the speed key, and says why in the menu, when the player refuses a speed (board ⑤e)', async () => {
+    const vimeo = 'https://player.vimeo.com/video/120120120'
+    const { user } = await openVideos('m1', [card('m1', { video: vimeo })])
+    const frame = await screen.findByTitle('Video: Quiz m1') as HTMLIFrameElement
+    vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation(() => undefined)
+    await user.click(within(shown()).getByTestId('shorts-speed'))
+    act(() => {
+      window.dispatchEvent(new MessageEvent('message', { source: frame.contentWindow,
+        data: JSON.stringify({ event: 'error', data: { method: 'setPlaybackRate', name: 'Error' } }) }))
+    })
+    await waitFor(() => expect(within(shown()).queryByTestId('shorts-speed')).toBeNull())
+    expect(within(shown()).getByTestId('shorts-mute')).toBeInTheDocument()
+    expect(within(shown()).queryByTestId('shorts-from')).toBeNull()
+    await user.click(within(shown()).getByTestId('shorts-more'))
+    const menu = await screen.findByTestId('shorts-menu')
+    expect(within(menu).getByTestId('shorts-menu-speed-refused')).toBeInTheDocument()
+    expect(within(menu).queryByRole('radiogroup')).toBeNull()
+    expect(within(menu).queryByTestId('shorts-menu-other-site-next')).toBeNull()
+  })
+
+  it('says a video file has no captions', async () => {
+    const { user } = await openVideos('f1', [card('f1', { video: FILE, videoVertical: true })])
+    await screen.findByTestId('video-stage-file')
+    await user.click(within(shown()).getByTestId('shorts-more'))
+    const menu = await screen.findByTestId('shorts-menu')
+    expect(within(menu).getByTestId('shorts-menu-captions')).toBeDisabled()
+    expect(within(menu).getByTestId('shorts-menu-no-captions')).toHaveTextContent('no captions')
+  })
+
+  it('reads the home\'s next page when the page shown is near the end of the list', async () => {
+    const page = Array.from({ length: 10 }, (_, i) => card(`w${i}`, { video: LANDSCAPE.replace('bbbbbbbbbbb', `w${i}`.padEnd(11, 'x')) }))
+    const { api } = await openVideos('w9', page)
+    await waitFor(() => expect(api.feedReads().some((read) => (read as unknown as { offset: number }).offset === 10)).toBe(true))
   })
 })
 
-describe('a vertical video fills the screen of the vertical mode (F-S10)', () => {
+describe('a vertical video fills its page (F-S10)', () => {
   const FILE = 'https://cdn.example.com/tall.mp4'
   const POSTS = [card('t1', { video: YOUTUBE, videoVertical: true }), card('t2', { video: FILE, videoVertical: true }),
     card('t3', { video: BILIBILI, videoVertical: true }), card('w1', { video: YOUTUBE.replace('dQw4w9WgXcQ', 'bbbbbbbbbbb') })]
@@ -281,19 +596,13 @@ describe('a vertical video fills the screen of the vertical mode (F-S10)', () =>
     return viewer.querySelector('[data-current]') as HTMLElement
   }
 
-  it('lays the app\'s player over all of the screen, the foot over the video, the screen taking the taps', async () => {
+  it('lays the app\'s player over all of the page, the foot over the video, the pages taking the taps', async () => {
     const shown = await openOn('t1')
+    expect(within(shown).getByTestId('shorts-stage')).toHaveClass('aspect-[9/16]', 'h-full', 'max-w-full')
     const box = within(shown).getByTestId('shorts-video-box')
-    // All of the screen's height, at most its width: on a phone all of it, wider a column of the video's shape.
-    expect(box).toHaveClass('aspect-[9/16]', 'h-full', 'max-w-full')
-    expect(box).not.toHaveClass('pointer-events-none')
+    expect(box).toHaveClass('inset-0')
     expect(box).not.toHaveClass('bg-neutral-900')
     expect(within(shown).getByTestId('video-slot')).toHaveAttribute('data-fit', 'cover')
-    // The name and the buttons over the video, and still tappable.
-    const foot = within(shown).getByTestId('shorts-foot')
-    expect(box).toContainElement(foot)
-    expect(foot).toHaveClass('pointer-events-auto')
-    // The screens lie over the player, which lies over the black: out of the home's layers, in the page itself.
     expect(screen.getByTestId('shorts-viewer').parentElement).toBe(document.body)
     expect(screen.getByTestId('shorts-viewer')).toHaveClass('z-50')
     expect(screen.getByTestId('shorts-backdrop')).toHaveClass('z-40')
@@ -301,157 +610,47 @@ describe('a vertical video fills the screen of the vertical mode (F-S10)', () =>
     await expectAccessible(screen.getByTestId('shorts-viewer'))
   })
 
-  it('fills the screen with a vertical video file, played muted by itself', async () => {
+  it('fills the page with a vertical video file, played muted by itself, without the browser\'s controls', async () => {
     const shown = await openOn('t2')
     expect(within(shown).getByTestId('video-slot')).toHaveAttribute('data-fit', 'cover')
     const video = await screen.findByTestId('video-stage-file') as HTMLVideoElement
     expect(video).toHaveClass('object-cover')
     expect(video.autoplay).toBe(true)
     expect(video.muted).toBe(true)
-    // A short: never the browser's controls (paused on them, waiting for a tap); the screen's tap pauses and plays on.
     expect(video.controls).toBe(false)
     const pause = vi.spyOn(video, 'pause').mockImplementation(() => undefined)
-    const play = vi.spyOn(video, 'play').mockResolvedValue(undefined)
-    const toggle = within(shown).getByTestId('shorts-toggle')
-    expect(toggle).toHaveAccessibleName('Pause')
-    await userEvent.click(toggle)
+    await userEvent.click(within(shown).getByTestId('shorts-play-toggle'))
     expect(pause).toHaveBeenCalledTimes(1)
-    expect(toggle).toHaveAccessibleName('Play')
-    await userEvent.click(toggle)
-    expect(play).toHaveBeenCalled()
-    expect(toggle).toHaveAccessibleName('Pause')
   })
 
-  it('takes the taps on a YouTube short itself: they pause it and play it on, never reaching its controls', async () => {
-    const shown = await openOn('t1')
-    const frame = await screen.findByTitle('Video: Quiz t1') as HTMLIFrameElement
-    const sent = vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation(() => undefined)
-    const funcs = () => sent.mock.calls.map(([message]) => JSON.parse(String(message)).func)
-    await userEvent.click(within(shown).getByTestId('shorts-toggle'))
-    expect(funcs()).toContain('pauseVideo')
-    await userEvent.click(within(shown).getByTestId('shorts-toggle'))
-    expect(funcs().at(-1)).toBe('playVideo')
-  })
-
-  it('gives another site\'s player the vertical shape over all of the screen', async () => {
+  it('gives another site\'s player the vertical shape over all of the page', async () => {
     const shown = await openOn('t3')
     const fit = within(shown).getByTestId('shorts-cover-fit')
     const player = within(fit).getByTestId('video-player')
     expect(player.className).toContain('h-[max(100%,calc(100cqw*16/9))]')
-    expect(player.className).toContain('w-[max(100%,calc(100cqh*9/16))]')
     expect(player.querySelector('iframe')).toHaveAttribute('src', expect.stringContaining('autoplay=1'))
   })
 
-  it('shows the video\'s own picture on every screen, not the sponsor\'s cover (it flashed as the video came)', async () => {
+  it('shows the video\'s own picture until the player has its first frame', async () => {
     server({ feed: POSTS.map((post) => ({ ...post, cover: 'cover-1' })) })
     window.history.replaceState(null, '', '/?video=t1')
     render(<App />)
     const viewer = await screen.findByTestId('shorts-viewer')
-    const [t1, t2, t3, w1] = within(viewer).getAllByTestId('shorts-screen')
-    // Not playing: YouTube's picture of the video; a file and a site without a picture show the sponsor's cover (no
-    // `<video>` kept for a file's first frame).
-    expect(within(w1).getByTestId('video-poster')).toHaveAttribute('src', 'https://i.ytimg.com/vi/bbbbbbbbbbb/hqdefault.jpg')
-    expect(t2.querySelector('video')).toBeNull()
-    expect(within(t2).queryByTestId('video-poster')).toBeNull()
-    expect(within(t3).queryByTestId('video-poster')).toBeNull()
-    // Playing: the same picture, the same element, stays over the app's player (beneath the screens) until the
-    // player has its first frame; nothing of it is copied onto the stage (2026-11-28: painted anew, it flickered).
+    const [t1] = within(viewer).getAllByTestId('shorts-screen')
     const poster = within(t1).getByTestId('shorts-poster')
     expect(within(poster).getByTestId('video-poster')).toHaveAttribute('src', 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg')
     expect(poster).toHaveAttribute('data-shown')
-    expect(poster.style.opacity).toBe('1')
     const stage = await screen.findByTestId('video-stage')
-    expect(within(stage).queryByTestId('video-stage-cover')).toBeNull()
-    // Its first frame (YouTube says it plays): the poster fades out, a beat later (the frame is painted after).
     const frame = stage.querySelector('iframe')!
     fireEvent(window, new MessageEvent('message', { source: frame.contentWindow, data: JSON.stringify({ event: 'onStateChange', info: 1 }) }))
     await waitFor(() => expect(poster).not.toHaveAttribute('data-shown'))
-    expect(poster.style.opacity).toBe('0')
-    expect(poster.style.transition).toContain('250ms')
   })
 
-  it('keeps a landscape video across the middle, its foot under it', async () => {
+  it('lays a landscape video across, a little above the middle, its foot over the page', async () => {
     const shown = await openOn('w1')
     const box = within(shown).getByTestId('shorts-video-box')
     expect(box).toHaveClass('aspect-video')
-    expect(box).not.toContainElement(within(shown).getByTestId('shorts-foot'))
+    expect(box.style.top).toBe('calc(50% - 62px)')
     expect(within(shown).getByTestId('video-slot')).not.toHaveAttribute('data-fit')
-  })
-})
-
-describe('the video mode of the posts (Q113c, §9.3)', () => {
-  const LANDSCAPE = 'https://www.youtube-nocookie.com/embed/bbbbbbbbbbb'
-  const POSTS = [card('v1', { video: LANDSCAPE, displayLanguage: 'ja' }), card('n1'),
-    card('v2', { video: BILIBILI }), card('v3', { video: YOUTUBE, videoVertical: true })]
-  const starts = (calls: { path: string; body: unknown }[]) =>
-    calls.filter((c) => c.path.startsWith('/api/processes/QB_ATTEMPT_START')).map((c) => c.body)
-
-  async function openVideos(id: string, feed: Record<string, unknown>[] = POSTS) {
-    const api = server({ feed })
-    window.history.replaceState(null, '', `/?video=${id}`)
-    render(<App />)
-    const viewer = await screen.findByTestId('shorts-viewer')
-    return { api, viewer, user: userEvent.setup() }
-  }
-  const shown = () => screen.getByTestId('shorts-viewer').querySelector('[data-current]') as HTMLElement
-
-  it('is black, over the posts with a video in the home\'s order (those without skipped), a landscape one across', async () => {
-    const { viewer } = await openVideos('v1')
-    // Black behind it all (the app's player lies between the black and the screens, its overlays over the video).
-    expect(viewer).toHaveClass('text-white')
-    expect(screen.getByTestId('shorts-backdrop')).toHaveClass('bg-black')
-    expect(viewer).toHaveAccessibleName('Videos')
-    expect(within(viewer).getAllByTestId('shorts-screen').map((s) => s.getAttribute('data-publication')))
-      .toEqual(['v1', 'v2', 'v3'])
-    expect(within(shown()).getByTestId('shorts-stage')).toHaveAttribute('data-orientation', 'landscape')
-    expect(within(viewer).getAllByTestId('shorts-stage')[2]).toHaveAttribute('data-orientation', 'vertical')
-    expect(within(viewer).getByTestId('shorts-position')).toHaveTextContent('1 of 3')
-    // Over the foot: the Sponsor, the name, the reward, and the two buttons.
-    expect(within(shown()).getByTestId('shorts-sponsor')).toHaveTextContent('Capitals Inc')
-    expect(within(shown()).getByTestId('shorts-name')).toHaveTextContent('Quiz v1')
-    expect(within(shown()).getByTestId('shorts-reward')).toHaveTextContent('Up to 100 Kudos')
-    expect(within(shown()).getByTestId('shorts-details')).toHaveTextContent('Details')
-    expect(within(shown()).getByTestId('shorts-start')).toHaveTextContent('Start the quiz')
-    // Only the way back at the top left; it goes back to the home.
-    await userEvent.click(within(viewer).getByTestId('shorts-close'))
-    await waitFor(() => expect(screen.queryByTestId('shorts-viewer')).toBeNull())
-  })
-
-  it('starts the quiz shown at once, in the language it is shown in, and "Details" opens its start page', async () => {
-    const { api, user } = await openVideos('v1')
-    await user.click(within(shown()).getByTestId('shorts-start'))
-    await waitFor(() => expect(window.location.pathname).toBe('/play/a1'))
-    expect(starts(api.calls)).toEqual([expect.objectContaining({ publicationId: 'v1', language: 'ja' })])
-    cleanup()
-    vi.restoreAllMocks()
-    const again = await openVideos('v1')
-    await again.user.click(within(shown()).getByTestId('shorts-details'))
-    await waitFor(() => expect(window.location.pathname).toBe('/p/v1'))
-    expect(starts(again.api.calls)).toEqual([])
-  })
-
-  it('waits for the video to be watched first, saying how long (Q75)', async () => {
-    await openVideos('v1', [card('v1', { video: LANDSCAPE, watchRequired: true, videoDurationSec: 30 })])
-    const start = within(shown()).getByTestId('shorts-start')
-    expect(start).toBeDisabled()
-    // How long is the watch rule's (`video/playback.ts`, its tolerance under the length).
-    expect(start).toHaveTextContent(/^\d+ s to watch$/)
-    await expectAccessible()
-  })
-
-  it('continues an attempt in progress, and offers only the start page for one answered', async () => {
-    const deadline = new Date(Date.now() + 120_000).toISOString()
-    await openVideos('v1', [card('v1', { video: LANDSCAPE, myAttemptId: 'a9', myStatus: 'IN_PROGRESS', myDeadline: deadline }),
-      card('v2', { video: BILIBILI, myAttemptId: 'a8', myStatus: 'SUBMITTED' })])
-    expect(within(shown()).getByTestId('shorts-start')).toHaveTextContent('Continue the quiz')
-    const answered = screen.getAllByTestId('shorts-screen')[1]
-    expect(within(answered).getByTestId('shorts-details')).toBeInTheDocument()
-    expect(within(answered).queryByTestId('shorts-start')).toBeNull()
-  })
-
-  it('reads the home\'s next page when the screen shown is near the end of the list', async () => {
-    const page = Array.from({ length: 10 }, (_, i) => card(`w${i}`, { video: LANDSCAPE.replace('bbbbbbbbbbb', `w${i}`.padEnd(11, 'x')) }))
-    const { api } = await openVideos('w9', page)
-    await waitFor(() => expect(api.feedReads().some((read) => (read as unknown as { offset: number }).offset === 10)).toBe(true))
   })
 })

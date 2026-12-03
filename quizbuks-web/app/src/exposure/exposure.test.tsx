@@ -128,16 +128,17 @@ describe('the vertical mode (F-S13)', () => {
   it('reports another\'s video opened, once in the tab', async () => {
     const { reports } = server()
     render(<App />)
-    const { user, viewer } = await open('s1')
-    expect(order()).toEqual(['s1', 's2', 'x', 's3'])
-    await user.click(within(viewer).getByTestId('shorts-next'))
+    const { user } = await open('s1')
+    // The page shown and two on either side are laid out (Q120d).
+    expect(order()).toEqual(['s1', 's2', 'x'])
+    await user.keyboard('{ArrowDown}')
     expect(reports()).toEqual([])
-    await user.click(within(viewer).getByTestId('shorts-next'))
+    await user.keyboard('{ArrowDown}')
     expect(current().dataset.publication).toBe('x')
     await waitFor(() => expect(reports()).toContainEqual({ publicationId: 'x', kind: 'OPEN', surface: 'VERTICAL' }))
     // Not twice in the same tab.
-    await user.click(within(viewer).getByTestId('shorts-previous'))
-    await user.click(within(viewer).getByTestId('shorts-next'))
+    await user.keyboard('{ArrowUp}')
+    await user.keyboard('{ArrowDown}')
     expect(reports().filter((r) => r.kind === 'OPEN')).toHaveLength(1)
   })
 
@@ -167,7 +168,7 @@ describe('the vertical mode (F-S13)', () => {
     now.mockReturnValue(5_030_000)
     hear({ event: 'infoDelivery', info: { currentTime: 30 } })
     expect(reports().filter((r) => r.kind === 'EXPOSURE')).toHaveLength(1)
-    await user.click(within(current()).getByTestId('shorts-details'))
+    await user.click(within(current()).getByTestId('shorts-start'))
     await waitFor(() => expect(reports()).toContainEqual({ publicationId: 'x', kind: 'GO', surface: 'VERTICAL' }))
   })
 
@@ -195,9 +196,9 @@ describe('the vertical mode (F-S13)', () => {
     const { reports } = server({ emailVerified: false, feed: [card('h', { video: BILIBILI, exposed: true })],
       seconds: '1' })
     render(<App />)
-    const { user, viewer } = await open('s1')
-    await user.click(within(viewer).getByTestId('shorts-next'))
-    await user.click(within(viewer).getByTestId('shorts-next'))
+    const { user } = await open('s1')
+    await user.keyboard('{ArrowDown}')
+    await user.keyboard('{ArrowDown}')
     expect(current().dataset.publication).toBe('x')
     await new Promise((resolve) => setTimeout(resolve, 1500))
     expect(reports()).toEqual([])

@@ -40,11 +40,11 @@ const MATERIALS = JSON.stringify([
     url: 'https://youtu.be/dQw4w9WgXcQ', pdf: null, audio: null, images: [] },
 ])
 
-/** Q113c: from the video mode a tap on the playing video opened, "Details" of the screen shown: the start page. */
+/** Q113c: from the video mode a tap on the playing video opened, "Start the challenge" of the page shown (Q120d): the start page. */
 async function detailsFromVideoMode() {
   const viewer = await screen.findByTestId('shorts-viewer')
   const shown = viewer.querySelector('[data-current]') as HTMLElement
-  await userEvent.click(within(shown).getByTestId('shorts-details'))
+  await userEvent.click(within(shown).getByTestId('shorts-start'))
 }
 
 function publication(mine: Record<string, unknown> = {}) {
