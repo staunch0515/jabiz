@@ -118,6 +118,11 @@ function server(me?: Me, providers: unknown[] = []) {
           preferredCurrency: 'JPY', revision: 1 }
         return json(200, { output: { userId: 'u1', profileId: 'p1', revision: 1, editedAt: '2026-10-14T00:00:00Z',
           created: true } })
+      case '/api/public/queries/qb.public.publication':
+        return url.searchParams.get('p.publicationId') === 'abc'
+          ? json(200, { items: [{ publicationId: 'abc', name: '一片叶子背后的山', quizTitle: '一片叶子背后的山',
+            sponsorCompany: '云岭茶舍（样板）', cover: null }], offset: 0, limit: 1 })
+          : json(200, { items: [], offset: 0, limit: 1 })
       default:
         return json(404, {})
     }
@@ -243,7 +248,7 @@ describe('a visitor', () => {
       // The mailed link, then the providers (17zk, suggestion ③ by language), then the password.
       expect(mailed.compareDocumentPosition(buttons) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(buttons.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      expect(name).toHaveAccessibleName('电子邮箱')
+      expect(name).toHaveAccessibleName('邮箱')
       expect(screen.getByTestId('login-or-password')).toHaveTextContent('或用密码登录')
       // The buttons stay.
       expect(within(buttons).getAllByRole('button').map((b) => b.getAttribute('data-kind'))).toEqual(['google', 'line'])
@@ -512,16 +517,49 @@ describe('one "continue" for signing in and signing up (Q113f-2; platform D84)',
     for (const gone of ['login-email-link', 'login-email-link-open', 'login-user-name', 'sign-up-link', 'sign-in-link']) {
       expect(screen.queryByTestId(gone)).toBeNull()
     }
-    expect(screen.getByTestId('signup-terms')).toBeInTheDocument()
-    // The page says it is both (2026-11-29, platform 17zz33): the title on the screen, the line under it.
-    expect(screen.getByRole('heading', { level: 2, name: '登录或注册' })).not.toHaveClass('sr-only')
-    expect(screen.getByTestId('continue-hint')).toHaveTextContent('输入邮箱以登录，或创建账号。')
+    // Board ㉞b (Q122b): sent from a quiz, why and where back to, above the form; no slogan, no visible title.
+    const from = await screen.findByTestId('signin-from')
+    expect(from).toHaveTextContent('登录后就能参加')
+    expect(screen.getByTestId('signin-from-title')).toHaveTextContent('一片叶子背后的山')
+    expect(screen.getByTestId('signin-from-sponsor')).toHaveTextContent('云岭茶舍（样板）')
+    expect(from).toHaveTextContent('登录完回到这个知识问答。')
+    expect(screen.queryByTestId('signin-slogan')).toBeNull()
+    expect(screen.queryByTestId('continue-hint')).toBeNull()
+    // The terms' sentence is gone (accepted on the welcome step, linked in the footer).
+    expect(screen.queryByTestId('signup-terms')).toBeNull()
+    // The address named above its field, what "continue" does between it and the button.
+    expect(screen.getByLabelText('邮箱')).toBe(screen.getByTestId('continue-email'))
+    expect(screen.getByTestId('continue-field-hint'))
+      .toHaveTextContent('我们会给这个邮箱发一个登录链接。还没有账号的，点了链接就建好。')
     await expectAccessible()
 
     await userEvent.type(screen.getByTestId('continue-email'), 'mei@example.com{Enter}')
     expect(await screen.findByTestId('continue-link-sent')).toHaveTextContent('mei@example.com')
     expect(posted.filter((p) => p.path === '/api/auth/email-link')).toEqual([{ path: '/api/auth/email-link',
       body: { email: 'mei@example.com', entry: 'app', to: '/p/abc', locale: 'zh' } }])
+     // Board ㉟ in the Taker's words, then ㉞c by "改用密码登录".
+    expect(screen.getByRole('heading', { name: '去邮箱点链接' })).toBeInTheDocument()
+    expect(screen.getByTestId('continue-link-sent')).toHaveTextContent('我们发了一封邮件到')
+    expect(screen.getByText('点邮件里的"登录"就回到这里。链接 15 分钟内有效，只能用一次。')).toBeInTheDocument()
+    expect(screen.getByTestId('continue-other-address')).toHaveTextContent('换一个邮箱')
+    await userEvent.click(screen.getByTestId('continue-use-password'))
+    expect(await screen.findByTestId('continue-password-step')).toHaveTextContent('还没有账号的，用邮件链接登录，点了链接就建好。')
+    expect(screen.getByTestId('continue-use-link')).toHaveTextContent('改用邮件链接登录')
+  })
+
+  it('shows the slogan above the form when nobody sent the person here (board ㉞)', async () => {
+    window.localStorage.setItem('qb.intro.seen', '1')
+    entryUnified = true
+    server(undefined, PROVIDERS)
+    await changeLanguage('zh')
+    configureClient({ entry: 'app' })
+    for (const at of ['/login', '/login?next=%2Fp%2Fgone']) {
+      window.history.replaceState(null, '', at)
+      const { unmount } = render(<App />)
+      expect(await screen.findByTestId('signin-slogan'), at).toHaveTextContent('知识｜答题｜成就')
+      expect(screen.queryByTestId('signin-from')).toBeNull()
+      unmount()
+    }
   })
 
   it('sends the old sign-up address to the sign-in, query and all', async () => {

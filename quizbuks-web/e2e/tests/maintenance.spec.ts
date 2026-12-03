@@ -110,6 +110,11 @@ test.describe('board ㊴', () => {
     await expect(panel.locator('.lead')).toHaveText('你的答题进度和奖品都不会丢。')
     await expect(panel.getByRole('button')).toHaveText('再试一次')
     await expectAccessible(page, 'maintenance page with the time')
+    // For the pull request's table (Q122b): the 390 px phone.
+    await page.setViewportSize({ width: 390, height: 844 })
+    const path = test.info().outputPath('Maintenance-390.png')
+    await page.screenshot({ path })
+    await test.info().attach('㊴ Maintenance', { path, contentType: 'image/png' })
   })
 
   test('says no time for a lock file without one, or one already past', async ({ page }) => {

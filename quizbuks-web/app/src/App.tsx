@@ -63,6 +63,7 @@ import { PrizesPage } from './pages/PrizesPage'
 import { MyPassesPage } from './pass/MyPassesPage'
 import { pendingRedeem, redeemPath, rememberRedeem } from './redeemReturn'
 import { signInOrder, useUnifiedSignIn } from './signin'
+import { SignInAbove } from './signin/FromCard'
 import { InAppBrowserNotice, useInAppNotice } from './install'
 import { readMyProfile } from './qb/api'
 import { ConsentGate, LegalLink, newQbQueryClient } from './qb/ConsentGate'
@@ -462,6 +463,8 @@ function EntryPages({ children }: { children: ReactNode }) {
   return (
     <EntryLayoutProvider
       look="open"
+      // Q122b (boards ㉞ ㉞c ㉞e): the fields' names above them, as on every entry page.
+      fieldLabels="above"
       mark={<BrandMark className="size-full" />}
       brand={t('brand')}
       notices={notices}
@@ -507,7 +510,9 @@ function Routes() {
   if (MAIL_PAGES.has(path)) {
     // A new address's link finishes signing up there (Q113f-2): its name, and where the texts are.
     return frame(<MailLinkPage {...navigation} page={path.slice('/auth/'.length)} brand={brand}
-      signInPath="/login" passwordResetPath="/password-reset" signUpNote={terms} />)
+      signInPath="/login" passwordResetPath="/password-reset" signUpNote={terms}
+      // ㉟j: where the passkeys are managed, the row under "Add a passkey".
+      passkeysPath={ACCOUNT_SECURITY_PATH} />)
   }
   if (path === '/login/oidc') {
     return frame(<OidcCallback brand={brand} fallbackPath={HOME}
@@ -596,7 +601,11 @@ function Routes() {
       // link being its button, the texts under it; the tabs, the link's own button and the password form give way.
       // 2026-11-29 (platform 17zz33): the title shows, "Sign in or sign up" and the line under it, so that the page says
       // it is both (the requester could not tell which it was).
-      flow="continue" showTitle below={unified ? terms : undefined}
+      // Q122b (boards ㉞ ㉞b ㉞c, v144 and v197): no visible title, the slogan or the quiz the person came from above
+      // the form, what "continue" does between the address and the button, and on the password step how to get an
+      // account; the texts are accepted on the welcome step, linked in the footer (the sentence above them is gone).
+      flow="continue" above={<SignInAbove next={next} />} fieldHint={unified ? tApp('entry.fieldHint') : undefined}
+      below={unified ? (step) => (step === 'password' ? tApp('entry.passwordHint') : null) : undefined}
       order={(language) => signInOrder(language, !!unified)} oidcLayout="buttons" emailLink userNameLabel="email"
       passkey />)
   }

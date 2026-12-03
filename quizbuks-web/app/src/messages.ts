@@ -15,6 +15,12 @@ const en = {
   },
   /** The entry pages' column about the app (phase 17zk; P4), the way to the Sponsor app and the in-app note's line. */
   entry: {
+    // Q122b ㉞ ㉞b ㉞c: around the sign-in form.
+    slogan: 'Learn | Answer | Achieve',
+    fromLead: 'Sign in to take part',
+    fromBack: 'You come back to this quiz after signing in.',
+    fieldHint: 'We mail a sign-in link to this address. No account yet? The link creates it.',
+    passwordHint: 'No account yet? Sign in with a mailed link: the link creates it.',
     toSponsor: 'Publishing quizzes as a Sponsor?',
     toSponsorLink: 'Go to the Sponsor app',
     inAppSummary: 'Open this page in your browser',
@@ -879,6 +885,12 @@ const zh: typeof en = {
     signUpTerms: '注册后完善资料时，你将同意以下文本：',
   },
   entry: {
+    // Q122b ㉞ ㉞b ㉞c: around the sign-in form.
+    slogan: '知识｜答题｜成就',
+    fromLead: '登录后就能参加',
+    fromBack: '登录完回到这个知识问答。',
+    fieldHint: '我们会给这个邮箱发一个登录链接。还没有账号的，点了链接就建好。',
+    passwordHint: '还没有账号的，用邮件链接登录，点了链接就建好。',
     toSponsor: '我是发起方，要发布知识问答',
     toSponsorLink: '去发起方页面',
     inAppSummary: '请在浏览器中打开本页',
@@ -1739,6 +1751,12 @@ const ja: typeof en = {
     signUpTerms: '登録後、プロフィールの入力時に以下へ同意していただきます：',
   },
   entry: {
+    // Q122b ㉞ ㉞b ㉞c: around the sign-in form.
+    slogan: '知識｜回答｜達成',
+    fromLead: 'ログインすると参加できます',
+    fromBack: 'ログインすると、このクイズに戻ります。',
+    fieldHint: 'このアドレスにログイン用のリンクを送ります。アカウントがなければ、リンクを開くと作られます。',
+    passwordHint: 'アカウントがない場合は、メールのリンクでログインしてください。リンクを開くとアカウントが作られます。',
     toSponsor: 'クイズを出す主催者の方',
     toSponsorLink: '主催者ページへ',
     inAppSummary: 'このページをブラウザで開いてください',
