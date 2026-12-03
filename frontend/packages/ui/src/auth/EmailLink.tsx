@@ -20,7 +20,7 @@ import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription } from '../components/ui/alert'
 import { Button } from '../components/ui/button'
 import { CompleteSignUp } from './CompleteSignUp'
-import { AuthField, AuthFrame, AuthSubmit, navigateTo, OtherAddressButton, Outcome } from './frame'
+import { AuthField, AuthFrame, AuthSubmit, navigateTo, OtherAddressButton, Outcome, useMainButtonClass } from './frame'
 import type { MailLinkInfo, MailLinkPageBase } from './MailLinkPage'
 import { MfaCodeStep } from './MfaCodeStep'
 import { MfaEnrollment } from './MfaEnrollment'
@@ -154,6 +154,7 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
   const path = withinFrontEnd(to, appPath)
   const returnTo = path ?? appPath
   const [state, setState] = useState<PanelState>(token ? { kind: 'ready' } : { kind: 'invalid' })
+  const mainButton = useMainButtonClass()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -260,7 +261,7 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
             <p className="text-muted-foreground text-sm leading-relaxed">{t('emailLink.joinNote')}</p>
           </div>
           <div className="flex flex-col gap-2.5">
-            <Button size="lg" className="w-full" disabled={busy} aria-busy={busy || undefined}
+            <Button size="lg" className={mainButton} disabled={busy} aria-busy={busy || undefined}
               data-testid="email-link-start" onClick={() => void start()}>
               {t('account.continue')}
             </Button>

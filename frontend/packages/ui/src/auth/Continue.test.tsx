@@ -392,6 +392,20 @@ describe('EmailLinkPanel at an entry with one "continue"', () => {
     expect(screen.getByTestId('email-link-join')).toHaveTextContent('You already have an account with this address')
   })
 
+  it('draws the main button near black in the open look, as the submit buttons are (17zz35)', async () => {
+    const entry = entryNamed('one')
+    configureClient({ entry })
+    server(() => json(200, { signUp: false, join: true }))
+    render(
+      <EntryLayoutProvider look="open" brand="Shop">
+        <EmailLinkPanel brand="Shop" link={{ entry, token: 'm', appPath: '/app/' }}
+          auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />
+      </EntryLayoutProvider>,
+    )
+    await screen.findByTestId('email-link-join')
+    expect(screen.getByTestId('email-link-start')).toHaveClass('bg-foreground', 'w-full')
+  })
+
   it('offers another address on the join page of other entries too (17zz35)', async () => {
     server()
     render(<JoinPanel brand="Shop" link={{ entry: 'portal', token: 't', appPath: '/portal/' }} signInPath="/portal/login" />)

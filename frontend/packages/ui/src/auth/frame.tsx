@@ -7,7 +7,7 @@ import { Alert, AlertDescription } from '../components/ui/alert'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { FloatingInput, type FloatingInputFieldProps } from '../components/floating-input'
-import { EntryLayout, type EntryLayoutProps } from './entry'
+import { EntryLayout, useEntryLayout, type EntryLayoutProps } from './entry'
 import { useEntryFieldLabels, useEntryLook } from './look'
 import { AUTH_NAMESPACE } from './messages'
 import { PasswordInput } from './PasswordInput'
@@ -142,15 +142,27 @@ export function AuthSubmit({ busy, children, wait = 0 }: { busy: boolean; childr
   const { t } = useTranslation(AUTH_NAMESPACE)
   const waiting = wait > 0
   const open = useEntryLook() === 'open'
+  const main = useMainButtonClass()
   return (
-    <Button type="submit" size="lg"
-      className={open ? 'bg-foreground text-background hover:bg-foreground/90 w-full text-[1.0625rem]' : 'w-full'}
+    <Button type="submit" size="lg" className={open ? `${main} text-[1.0625rem]` : main}
       disabled={busy || waiting} aria-busy={busy || undefined}
       data-waiting={waiting ? wait : undefined}>
       {busy && <Spinner className="text-current" />}
       {waiting ? t('common.retryIn', { seconds: wait }) : children}
     </Button>
   )
+}
+
+/**
+ * The classes of a page's main button (phase 17zz35): near black with the `open` look, as the submit buttons are
+ * (12 §13.1); the theme's primary otherwise. Always full width. Read inside the page's frame, or around it from
+ * the shared settings (`EntryLayoutProvider`), as a panel decides its buttons before its frame.
+ */
+export function useMainButtonClass(): string {
+  const look = useEntryLook()
+  const shared = useEntryLayout()
+  const open = look === 'open' || shared.look === 'open'
+  return open ? 'bg-foreground text-background hover:bg-foreground/90 w-full' : 'w-full'
 }
 
 /** A refusal shown above a form. */

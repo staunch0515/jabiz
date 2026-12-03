@@ -12,7 +12,9 @@ import { Button } from '../components/ui/button'
 import { Separator } from '../components/ui/separator'
 import { EmailLinkForm } from './EmailLink'
 import { EntryTabs, useRetryWait } from './entry'
-import { AUTH_LINK_CLASS, AuthError, AuthField, AuthFrame, AuthLink, AuthSubmit, navigateTo, type AuthNavigation } from './frame'
+import {
+  AUTH_LINK_CLASS, AuthError, AuthField, AuthFrame, AuthLink, AuthSubmit, navigateTo, useMainButtonClass, type AuthNavigation,
+} from './frame'
 import { ResendVerification } from './MailLinkPage'
 import { AUTH_NAMESPACE } from './messages'
 import { MfaCodeStep } from './MfaCodeStep'
@@ -187,6 +189,7 @@ export function SignInForm(props: SignInFormProps) {
   // "Send again" waits after each link sent (phase 17zz35), and as long as the server asks.
   const [cooldown, startCooldown] = useCountdown()
   const resendWait = Math.max(wait, cooldown)
+  const mainButton = useMainButtonClass()
   const belowOf = (at: SignInFormStep) => (typeof props.below === 'function' ? props.below(at) : props.below)
   // A refusal, else what the server said with "too many requests" while the wait lasts (it goes with the wait).
   const shownError = error ?? waitMessage
@@ -394,7 +397,7 @@ export function SignInForm(props: SignInFormProps) {
           {notices}
           <div className="flex flex-col gap-2.5">
             {mailbox && (
-              <Button asChild size="lg" className="w-full">
+              <Button asChild size="lg" className={mainButton}>
                 <a href={mailbox} target="_blank" rel="noopener noreferrer" data-testid="continue-open-mailbox">
                   <MailOpen aria-hidden />
                   {t('continue.openMailbox')}

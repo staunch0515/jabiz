@@ -25,7 +25,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '../components/ui/input'
 import { Label } from '../components/ui/label'
 import { cn } from '../lib/utils'
-import { AuthError, AuthFrame, AuthLink, ContinueTo, Outcome } from './frame'
+import { AuthError, AuthFrame, AuthLink, ContinueTo, Outcome, useMainButtonClass } from './frame'
 import type { MailLinkInfo, MailLinkPageBase } from './MailLinkPage'
 import { AUTH_NAMESPACE } from './messages'
 import { PasswordInput } from './PasswordInput'
@@ -377,6 +377,7 @@ export function PasskeyConfirmPanel({ link, brand, appearance, signInPath, passk
   // Optional lines (phase 17zz35): an application that has them in its words; none when emptied.
   const detail = t('passkeys.confirmPageDetail')
   const notYou = t('passkeys.confirmPageNotYou')
+  const mainButton = useMainButtonClass()
 
   const confirm = async () => {
     setBusy(true)
@@ -433,7 +434,7 @@ export function PasskeyConfirmPanel({ link, brand, appearance, signInPath, passk
             </p>
             {detail && <p className="text-muted-foreground text-sm leading-relaxed" data-testid="passkey-confirm-detail">{detail}</p>}
           </div>
-          <Button size="lg" className="w-full" disabled={busy} aria-busy={busy || undefined}
+          <Button size="lg" className={mainButton} disabled={busy} aria-busy={busy || undefined}
             data-testid="passkey-confirm-start" onClick={() => void confirm()}>
             <Fingerprint aria-hidden />
             {t('passkeys.add')}
