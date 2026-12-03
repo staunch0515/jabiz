@@ -66,6 +66,9 @@ results:
   rewardMethod:   { from: QbPublicationCard.rewardMethod }
   digitalDelivery: { from: QbPublicationCard.digitalDelivery }
   digitalDescription: { from: QbPublicationCard.digitalDescription }
+  redeemDescription: { from: QbPublicationCard.redeemDescription }
+  gainNodes:      { kind: { type: numeric, precision: 3, scale: 0 } }
+  gainAchievement: { kind: { type: text, maxLength: 200 } }
   referral:       { from: QbPublicationCard.referral }
   completions:    { from: QbPublicationCounter.completions }
   sponsorName:    { from: QbSponsor.contactName }
@@ -182,6 +185,15 @@ SELECT
     c.{{QbPublicationCard.digitalDelivery}} AS digitalDelivery,
     coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'digitalDescription',
              c.{{QbPublicationCard.digitalDescription}}) AS digitalDescription,
+    -- Q121a (①): a prize to collect, in the language shown; the card names it by its first sentence.
+    CASE WHEN c.{{QbPublicationCard.rewardMethod}} = 'OFFLINE_REDEEM'
+         THEN coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'redeemDescription',
+                       c.{{QbPublicationCard.redeemDescription}}) END AS redeemDescription,
+    -- Q121a (①, the requester 2026-12-03): what passing lights: the node the publication is bound to, while the caller
+    -- has not lit it (the lighting that follows on its own is the graph's to say, ⑱), and the achievement or certificate
+    -- lighting it gives, in the language shown.
+    gn.nodes                               AS gainNodes,
+    gn.achievement                         AS gainAchievement,
     c.{{QbPublicationCard.referral}}       AS referral,
     n.{{QbPublicationCounter.completions}} AS completions,
     sp.{{QbSponsor.contactName}}           AS sponsorName,
@@ -231,6 +243,22 @@ LEFT JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = c.{{QbPublicationCard.pu
 LEFT JOIN {{QbSponsorPage}} sp_page ON sp_page.{{QbSponsorPage.userId}} = sp.{{QbSponsor.userId}}
 LEFT JOIN {{QbSponsor}} vp ON vp.{{QbSponsor.userId}} = c.{{QbPublicationCard.videoProviderId}}
 LEFT JOIN {{QbAttempt}} m ON m.{{QbAttempt.publicationId}} = c.{{QbPublicationCard.publicationId}}
+LEFT JOIN LATERAL (
+    -- The node row's certificate is what lighting freezes: a Sponsor's map's names it after the achievement granted.
+    SELECT 1 AS nodes,
+           coalesce(CAST(g.{{QbTreeNode.certificateNames}} AS jsonb) ->> dl.lang,
+                    CAST(g.{{QbTreeNode.certificateNames}} AS jsonb) ->> 'en',
+                    CAST(g.{{QbTreeNode.certificateNames}} AS jsonb) ->> 'ja',
+                    CAST(g.{{QbTreeNode.certificateNames}} AS jsonb) ->> 'zh') AS achievement
+    FROM {{QbTreeNode}} g
+    WHERE g.{{QbTreeNode.treeId}} = c.{{QbPublicationCard.treeId}}
+      AND g.{{QbTreeNode.nodeId}} = c.{{QbPublicationCard.treeNodeId}}
+      AND g.{{QbTreeNode.active}}
+      AND NOT EXISTS (
+          SELECT 1 FROM {{QbTreeLit}} gl
+          WHERE gl.{{QbTreeLit.treeId}} = g.{{QbTreeNode.treeId}} AND gl.{{QbTreeLit.nodeId}} = g.{{QbTreeNode.nodeId}}
+            AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} gr
+                            WHERE gr.{{QbTreeLitRevocation.litId}} = CAST(gl.{{QbTreeLit.litId}} AS text)))) gn ON true
 WHERE c.{{QbPublicationCard.status}} = 'LIVE'
   -- S0 (D-S0-4): the App lists the sponsors' publications; a shop's (S2) are answered in its storefront.
   AND c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'

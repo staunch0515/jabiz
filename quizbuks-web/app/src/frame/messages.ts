@@ -12,6 +12,7 @@ const en = {
     heads: { publication: 'Quiz', result: 'Result', avatar: 'Open the menu' },
     // Q120a (⑦d): loading, and a list that loads on as it is scrolled.
     loading: { label: 'Loading', slow: 'The network is slow; still loading.' },
+    pull: { refreshing: 'Refreshing' },
     list: { loading: 'Loading', more: 'Load more', retry: 'Retry', end: 'No more',
       reason: { offline: 'The network seems to be down', server: 'The server had a problem' },
       notice: 'Could not load more: {{reason}}' },
@@ -107,6 +108,7 @@ const zh = {
     areas: { home: '首页', search: '搜索', history: '已答', scan: '扫一扫', messages: '通知', me: '我的' },
     heads: { publication: '答题详情', result: '答题结果', avatar: '打开菜单' },
     loading: { label: '正在加载', slow: '网络有点慢，还在加载' },
+    pull: { refreshing: '正在刷新' },
     list: { loading: '正在加载', more: '加载更多', retry: '重试', end: '没有更多了',
       reason: { offline: '网络好像断了', server: '服务器出错了' }, notice: '没能加载更多：{{reason}}' },
     leave: { title: '要离开吗？', text: '计时不会暂停。在时限内回来可以接着答；到时间会按你已选的答案自动提交，这次机会就算用掉了。', stay: '继续答', leave: '离开' },
@@ -200,6 +202,7 @@ const ja = {
     areas: { home: 'ホーム', search: '検索', history: '回答済み', scan: 'スキャン', messages: 'お知らせ', me: 'マイページ' },
     heads: { publication: 'クイズ', result: '結果', avatar: 'メニューを開く' },
     loading: { label: '読み込み中', slow: 'ネットワークが遅いようです。読み込みを続けています' },
+    pull: { refreshing: '更新中' },
     list: { loading: '読み込み中', more: 'さらに読み込む', retry: '再試行', end: 'これ以上ありません',
       reason: { offline: 'ネットワークにつながっていないようです', server: 'サーバーでエラーが起きました' },
       notice: 'これ以上読み込めませんでした：{{reason}}' },

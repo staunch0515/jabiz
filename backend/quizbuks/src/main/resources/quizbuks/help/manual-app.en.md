@@ -8,7 +8,8 @@ How to use the app as a Taker. Paths are pages of the app (they start with /take
 
 ## Finding a quiz (Home, /taker/)
 
-- Each quiz on Home is a post: the Sponsor's picture and name and how long ago it went up, then the quiz's name and the beginning of its introduction, its picture or video, and a line with the reward, how many answered, the time limit and a share button. Tap the Sponsor's picture or name for their page; tap the name, the text or the picture to open the quiz.
+- Each quiz on Home is a post: the Sponsor's picture and name and how long it is still open (in orange when less than a day is left), then the quiz's name (with an "In progress" tag when you have started it), the beginning of its introduction, its picture or video, then a line with the reward (a prize by its name and what it is worth in Kudos), how many answered, the time limit and a share button; when passing lights nodes or gives an achievement, a last line in green says so. Tap the Sponsor's picture or name for their page; tap the name, the text or the picture to open the quiz.
+- Scroll down and more quizzes load; "No more" marks the end. Pull down at the top of the page to refresh. When no quiz is open, you can show the ones you answered or go to Search.
 - Home lists the quizzes you can answer. Use Search, Sort (newest, reward, most completed…) and Filters (Sponsor, the Sponsor's country or region, reward, how many completed it).
 - Quizzes you have answered are hidden; turn on "Show quizzes I answered" to see them.
 - The full-screen video mode: tap a post's video on Home, or one in the "Shorts" row, to watch in full screen (black, swipe up and down for the other videos; quizzes without a video are skipped). Under the video are "Details" (the start page) and "Start the quiz" (straight away; a video to watch first shows the seconds left).

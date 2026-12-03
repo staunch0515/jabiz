@@ -1,6 +1,6 @@
 import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -104,6 +104,8 @@ interface Options {
   feed?: Record<string, unknown>[]
   /** Q63: the feed's page at an offset (10 a page), in place of `feed`. */
   feedPage?: (offset: number) => Record<string, unknown>[]
+  /** Q121a: the answer to the feed's page at an offset in place of the rows (an error, none yet, or a throw for no network). */
+  feedAnswer?: (offset: number) => Response | Promise<Response> | undefined
   /** The taker's open cash rewards (Q22). */
   cashRewards?: Record<string, unknown>[]
   cash?: () => Response
@@ -155,7 +157,8 @@ function intersections() {
   }
 }
 const MIDDLE = '-40% 0px -40% 0px'
-const NEAR_END = '0px 0px 600px 0px'
+/** The frame's `LoadMore` asks a screen ahead. */
+const NEAR_END = '0px 0px 100% 0px'
 
 function server(options: Options = {}) {
   const calls: { path: string; body: unknown; key: string | null }[] = []
@@ -183,6 +186,9 @@ function server(options: Options = {}) {
         return json(200, { output: { answered: (body as { profileAnswers: unknown[] }).profileAnswers.length } })
       case '/api/queries/qb.app.feed': {
         const offset = (body as { offset?: number } | null)?.offset ?? 0
+        const answer = (body as { params?: { prompts?: boolean } } | null)?.params?.prompts ? undefined
+          : options.feedAnswer?.(offset)
+        if (answer) return answer
         return json(200, { items: options.feedPage ? options.feedPage(offset) : options.feed ?? [CARD], offset, limit: 10 })
       }
       case '/api/queries/qb.app.publication':
@@ -273,33 +279,42 @@ describe('the feed', () => {
     expect(screen.getByTestId('bottom-bar-history')).toBeInTheDocument()
   })
 
-  it('shows each one as a post: the Sponsor, its age, the name and introduction, the picture, the facts (Q113b-1)', async () => {
+  it('shows each one as a post: the Sponsor, the time left, the name and introduction, the picture, the facts (Q121a ①)', async () => {
     window.sessionStorage.clear()
-    server({ feed: [{ ...CARD, introLead: 'Two capitals of the world.' },
-      { ...CARD, publicationId: 'pub-2', name: 'Rivers', cover: 'file-1', sponsorAvatar: null }] })
+    const fromNow = (ms: number) => new Date(Date.now() + ms).toISOString()
+    server({ feed: [{ ...CARD, introLead: 'Two capitals of the world.', endAt: fromNow((2 * 24 + 5) * 3_600_000 + 600_000) },
+      { ...CARD, publicationId: 'pub-2', name: 'Rivers', cover: 'file-1', sponsorAvatar: null, endAt: fromNow(6.5 * 3_600_000),
+        rewardMethod: 'OFFLINE_REDEEM', redeemDescription: 'A tasting pack. Collect it at our counter.', gainNodes: 1,
+        gainAchievement: 'Old-tree explorer' }] })
     render(<App />)
     const cards = await screen.findAllByTestId('feed-card')
     // Q113 §9.1: one post a row across the column, a divider between them, no gap and no card.
     expect(screen.getByTestId('feed-list')).toHaveClass('flex-col', 'border-t')
     expect(screen.getByTestId('feed-list')).not.toHaveClass('gap-4')
-    expect(cards[0]).toHaveClass('border-b', 'px-4', 'py-3', 'gap-2')
+    expect(cards[0]).toHaveClass('border-b', 'px-4', 'pt-3', 'gap-2')
     // 2026-11-30 (the requester): no cover and no video, no picture at all (no illustration in its place).
     expect(within(cards[0]).queryByTestId('feed-card-placeholder')).toBeNull()
     expect(within(cards[0]).queryByTestId('feed-card-picture')).toBeNull()
-    // The first line: the Sponsor and the post's age (a week and more: the date).
+    // The first line: the Sponsor and how long it is still open (under a day in the warning colour), not its age.
     expect(within(cards[0]).getByTestId('feed-card-sponsor')).toHaveTextContent('Capitals Inc')
-    expect(within(cards[0]).getByTestId('feed-card-age')).toHaveTextContent('Oct 1')
-    expect(within(cards[0]).getByTestId('feed-card-age')).toHaveAttribute('dateTime', CARD.startAt)
+    expect(within(cards[0]).getByTestId('feed-card-left')).toHaveTextContent('2d 5h left')
+    expect(within(cards[1]).getByTestId('feed-card-left')).toHaveTextContent('6h left')
+    expect(within(cards[1]).getByTestId('feed-card-left')).toHaveAttribute('data-soon', 'true')
+    expect(within(cards[0]).queryByTestId('feed-card-age')).toBeNull()
     // The name in bold, the introduction after it; one without an introduction has the name only.
     expect(within(cards[0]).getByTestId('feed-card-intro')).toHaveTextContent('Two capitals of the world.')
     expect(within(cards[1]).queryByTestId('feed-card-intro')).toBeNull()
-    // The facts: the reward in its colour with how it is paid, how many answered, the time limit, sharing.
+    // One row: the reward in its colour with how it is paid, how many answered, the time limit, sharing.
     expect(within(cards[0]).getByTestId('feed-card-reward')).toHaveTextContent('Up to 100 Kudos')
     expect(within(cards[0]).getByTestId('feed-card-reward')).toHaveClass('text-qb-reward-foreground')
     expect(within(cards[0]).getByTestId('feed-card-method')).toHaveAttribute('data-method', 'PLATFORM')
-    expect(within(cards[0]).getByTestId('feed-card-completions')).toHaveTextContent('2 answered')
-    expect(within(cards[0]).getByTestId('feed-card-time-limit')).toHaveTextContent('Time limit 5 min')
+    expect(within(cards[0]).getByTestId('feed-card-completions')).toHaveAccessibleName('2 answered')
+    expect(within(cards[0]).getByTestId('feed-card-time-limit')).toHaveAccessibleName('Time limit 5 min')
     expect(within(cards[0]).getByTestId('feed-card-share-button')).toHaveAccessibleName('Share')
+    // A prize by its name and what it is worth; what passing lights under the row.
+    expect(within(cards[1]).getByTestId('feed-card-reward')).toHaveTextContent('A tasting pack· worth 100 Kudos')
+    expect(within(cards[1]).getByTestId('feed-card-gains')).toHaveTextContent('Lights 1 node · Achievement “Old-tree explorer”')
+    expect(within(cards[0]).queryByTestId('feed-card-gains')).toBeNull()
     // §9.3: the name and the introduction go to the quiz, as one link; so does the picture, named by the name.
     expect(within(cards[0]).getByTestId('feed-card-link')).toHaveAccessibleName(/^Capitals week\s+Two capitals/)
     expect(within(cards[0]).getByTestId('feed-card-link')).toHaveAttribute('href', `/p/${PUB}`)
@@ -348,18 +363,92 @@ describe('the feed', () => {
     expect(activeFilterCount({ ...NO_FILTERS, sort: 'popular', includeAnswered: true, minCompletions: '3' })).toBe(3)
   })
 
-  it('shows the empty state with its illustration when nothing matches', async () => {
+  it('says nothing is open now, that the answered ones are not here, and offers them and the search (①b)', async () => {
+    await changeLanguage('zh')
+    try {
+      const { calls } = server({ feed: [] })
+      render(<App />)
+      const empty = await screen.findByTestId('home-empty')
+      expect(screen.queryByTestId('feed-list')).not.toBeInTheDocument()
+      expect(within(empty).getByRole('heading', { level: 1 })).toHaveTextContent('现在没有进行中的知识问答')
+      expect(empty).toHaveTextContent('适合你的知识问答会显示在这里。发起方发布新的，会出现在最上面。')
+      // Q34: the answered ones are hidden; the empty home says so and offers them, then the search.
+      const rest = screen.getByTestId('home-answered-hidden')
+      expect(rest).toHaveTextContent(/^答过的知识问答不在这里显示。显示答过的知识问答搜索知识问答或发起方$/)
+      expect(screen.getByTestId('home-show-answered')).toHaveClass('h-11', 'w-full', 'rounded-full')
+      expect(screen.getByTestId('home-search')).toHaveAttribute('href', '/search')
+      expect(screen.queryByTestId('list-end')).toBeNull()
+      await expectAccessible()
+      await userEvent.click(screen.getByTestId('home-show-answered'))
+      await waitFor(() => expect(calls.some((c) => c.path === '/api/queries/qb.app.feed'
+        && (c.body as { params: { includeAnswered?: boolean } }).params.includeAnswered === true)).toBe(true))
+      await waitFor(() => expect(screen.queryByTestId('home-show-answered')).toBeNull())
+      expect(screen.getByTestId('home-search')).toBeInTheDocument()
+    } finally {
+      await changeLanguage('en')
+    }
+  })
+
+  it('says what a search found nothing for and to try other words; no "清除筛选" without filters (⑦c)', async () => {
+    await changeLanguage('zh')
+    try {
+      server({ feed: [] })
+      window.history.replaceState(null, '', '/search?q=nothing')
+      render(<App />)
+      const empty = await screen.findByTestId('home-empty')
+      expect(within(empty).getByRole('heading')).toHaveTextContent('没有找到“nothing”的知识问答或发起方')
+      expect(empty).toHaveTextContent('换个说法试试。')
+      expect(empty).not.toHaveTextContent('没有符合的知识问答')
+      // The words are cleared by the bar's own "清除"; with no filter set there is nothing for "清除筛选" to clear.
+      expect(screen.queryByTestId('home-clear-filters')).toBeNull()
+      expect(screen.getByTestId('feed-searched')).toBeInTheDocument()
+      // The answered ones stay on offer under it (Q34).
+      expect(screen.getByTestId('home-show-answered')).toBeInTheDocument()
+    } finally {
+      await changeLanguage('en')
+    }
+  })
+
+  it('keeps the search when "清除筛选" clears the filters of a search that found nothing (⑦c)', async () => {
+    await changeLanguage('zh')
+    try {
+      server({ feed: [] })
+      window.history.replaceState(null, '', '/search?q=nothing')
+      render(<App />)
+      await screen.findByTestId('home-empty')
+      await userEvent.click(screen.getByTestId('feed-filters-open'))
+      await userEvent.click(await screen.findByTestId('feed-method-PLATFORM'))
+      await userEvent.click(screen.getByTestId('feed-filters-apply'))
+      const clear = await screen.findByTestId('home-clear-filters')
+      expect(clear).toHaveTextContent('清除筛选')
+      expect(clear).toHaveClass('h-11', 'w-full', 'rounded-full')
+      expect(within(screen.getByTestId('home-empty')).getByRole('heading'))
+        .toHaveTextContent('没有找到“nothing”的知识问答或发起方')
+      await userEvent.click(clear)
+      await waitFor(() => expect(screen.queryByTestId('home-clear-filters')).toBeNull())
+      expect(window.location.pathname + window.location.search).toBe('/search?q=nothing')
+    } finally {
+      await changeLanguage('en')
+    }
+  })
+
+  it('says nothing matches the filters, and clears them in one tap (⑦c)', async () => {
     const { calls } = server({ feed: [] })
     render(<App />)
-    const empty = await screen.findByTestId('home-empty')
-    expect(empty).toBeInTheDocument()
-    expect(screen.queryByTestId('feed-list')).not.toBeInTheDocument()
-    // Q34: the answered ones are hidden; the empty home says so and offers them.
-    expect(screen.getByTestId('home-answered-hidden')).toHaveTextContent('Quizzes you have answered are not shown here.')
-    await userEvent.click(screen.getByTestId('home-show-answered'))
-    await waitFor(() => expect(calls.some((c) => c.path === '/api/queries/qb.app.feed'
-      && (c.body as { params: { includeAnswered?: boolean } }).params.includeAnswered === true)).toBe(true))
-    expect(screen.queryByTestId('home-answered-hidden')).toBeNull()
+    await screen.findByTestId('home-empty')
+    await userEvent.click(screen.getByTestId('feed-filters-open'))
+    await userEvent.click(await screen.findByTestId('feed-method-PLATFORM'))
+    await userEvent.click(screen.getByTestId('feed-filters-apply'))
+    const empty = await screen.findByText('No quizzes match')
+    expect(empty.closest('[data-testid="home-empty"]')).not.toBeNull()
+    // The answered ones stay on offer under it (Q34); the search is ①b's only.
+    expect(screen.getByTestId('home-show-answered')).toBeInTheDocument()
+    expect(screen.queryByTestId('home-search')).toBeNull()
+    await userEvent.click(screen.getByTestId('home-clear-filters'))
+    expect(await screen.findByTestId('home-search')).toBeInTheDocument()
+    expect(screen.queryByTestId('feed-filters-dot')).toBeNull()
+    expect(calls.some((c) => c.path === '/api/queries/qb.app.feed'
+      && (c.body as { params: { method?: string | null } }).params.method === 'PLATFORM')).toBe(true)
   })
 
   it('searches by text and turns the filters into the template\'s conditions', async () => {
@@ -677,6 +766,13 @@ describe('collecting a prize by the Sponsor\'s code (Q22b)', () => {
     render(<App />)
     const notice = await screen.findByTestId('home-redeem')
     expect(notice).toHaveTextContent('A prize is waiting for you')
+    // Q121a (①): the board writes the number, "有 1 份…", not "有一份…".
+    await changeLanguage('zh')
+    try {
+      await waitFor(() => expect(notice).toHaveTextContent('有 1 份奖品等你领取'))
+    } finally {
+      await changeLanguage('en')
+    }
     cleanup()
     server({ result: () => json(200, { output: finished({ score: 5, passed: true, reward: 100, rewardStatus: 'REDEEM',
       rewardMethod: 'OFFLINE_REDEEM', cash: null, redeem: { redemptionId: 'r1', status: 'CLAIMED', code: 'C-ABCD1234',
@@ -1186,8 +1282,107 @@ describe('a card\'s progress and its Sponsor (Q64, Q66)', () => {
   })
 })
 
+describe('the home loading, failing and refreshed (Q121a ①c ①d)', () => {
+  // The device offline (as the browser says): no answer comes, and the platform does not take the service for down
+  // (`noteNetworkFailure`), so no maintenance page covers the home.
+  const offline = () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    throw new TypeError('Failed to fetch')
+  }
+  const online = () => vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+  const pull = (target: HTMLElement) => {
+    fireEvent.touchStart(target, { touches: [{ clientY: 10 }] })
+    fireEvent.touchMove(target, { touches: [{ clientY: 210 }] })
+    fireEvent.touchEnd(target, { touches: [] })
+  }
+
+  it('shows two posts in grey while the first page comes, no spinner (①c)', async () => {
+    server({ feedAnswer: () => new Promise<Response>(() => {}) })
+    render(<App />)
+    const loading = await screen.findByTestId('feed-loading')
+    expect(loading).toHaveAttribute('role', 'status')
+    await waitFor(() => expect(within(loading).getAllByTestId('post-placeholder')).toHaveLength(2))
+    expect(screen.queryByTestId('home-empty')).toBeNull()
+  })
+
+  it('says why the first page did not come, and tries again (①d)', async () => {
+    await changeLanguage('zh')
+    try {
+      let fail: (() => Response) | null = offline
+      server({ feedAnswer: () => fail?.() })
+      render(<App />)
+      const error = await screen.findByTestId('home-error', undefined, { timeout: 10_000 })
+      expect(error).toHaveAttribute('data-reason', 'offline')
+      expect(within(error).getByRole('heading', { level: 2 })).toHaveTextContent('没能加载')
+      expect(error).toHaveTextContent('网络好像断了。连上之后点"重试"，或者往下拉刷新。')
+      expect(screen.getByTestId('home-retry')).toHaveTextContent('重试')
+      expect(screen.getByTestId('home-retry')).toHaveClass('h-11', 'w-full', 'rounded-full')
+      await expectAccessible()
+      // The server's error says so (⑦d 9; the board draws the network's only).
+      online()
+      fail = () => json(500, { title: 'Internal' })
+      await userEvent.click(screen.getByTestId('home-retry'))
+      await waitFor(() => expect(screen.getByTestId('home-error')).toHaveAttribute('data-reason', 'server'), { timeout: 10_000 })
+      expect(screen.getByTestId('home-error')).toHaveTextContent('服务器出错了。稍后点"重试"。')
+      fail = null
+      await userEvent.click(screen.getByTestId('home-retry'))
+      expect(await screen.findByTestId('feed-card', undefined, { timeout: 10_000 })).toBeInTheDocument()
+      expect(screen.queryByTestId('home-error')).toBeNull()
+    } finally {
+      await changeLanguage('en')
+    }
+  })
+
+  it('keeps the posts when the next page fails, and retries from the last row (⑦d 9)', { timeout: 60_000 }, async () => {
+    const io = intersections()
+    let fail = true
+    server({ feedPage: (offset) => (offset >= 20 ? [] : Array.from({ length: 10 }, (_, i) => ({ ...CARD,
+      publicationId: `pub-${offset + i}`, name: `Quiz ${offset + i}` }))),
+    feedAnswer: (offset) => (offset === 10 && fail ? offline() : undefined) })
+    render(<App />)
+    await waitFor(() => expect(screen.getAllByTestId('feed-card')).toHaveLength(10), { timeout: 10_000 })
+    io.fire(screen.getByTestId('load-more').firstElementChild!, true, NEAR_END)
+    expect(await screen.findByTestId('load-more-error', undefined, { timeout: 10_000 })).toHaveAttribute('data-reason', 'offline')
+    expect(screen.getAllByTestId('feed-card')).toHaveLength(10)
+    fail = false
+    online()
+    await userEvent.click(screen.getByTestId('load-more-retry'))
+    await waitFor(() => expect(screen.getAllByTestId('feed-card')).toHaveLength(20), { timeout: 10_000 })
+  })
+
+  it('reads the feed of now when pulled at the top, the posts shown staying until it comes (⑦d 5)', async () => {
+    let round = 0
+    const { calls } = server({ feedPage: () => [{ ...CARD, publicationId: `pub-r${round}`, name: `Round ${round}` }],
+      feedAnswer: () => (round === 2 ? offline() : undefined) })
+    render(<App />)
+    expect(await screen.findByText('Round 0')).toBeInTheDocument()
+    const ats = () => calls.filter((c) => c.path === '/api/queries/qb.app.feed'
+      && !(c.body as { params: { prompts?: boolean } }).params.prompts)
+      .map((c) => (c.body as { params: { at: string } }).params.at)
+    const first = ats()[0]
+    round = 1
+    // A pull in the middle of the page scrolls, as ever.
+    window.scrollY = 300
+    pull(screen.getByTestId('home-pull'))
+    expect(screen.getByTestId('home-pull')).toHaveAttribute('data-state', 'idle')
+    window.scrollY = 0
+    pull(screen.getByTestId('home-pull'))
+    expect(await screen.findByText('Round 1')).toBeInTheDocument()
+    expect(screen.queryByText('Round 0')).toBeNull()
+    expect(new Set(ats()).size).toBe(2)
+    expect(ats().at(-1)! > first).toBe(true)
+    // A refresh that fails keeps what is shown, and says why.
+    round = 2
+    pull(screen.getByTestId('home-pull'))
+    expect(await screen.findByText("Couldn't refresh: The network seems to be down", undefined, { timeout: 10_000 }))
+      .toBeInTheDocument()
+    expect(screen.getByText('Round 1')).toBeInTheDocument()
+    expect(screen.queryByTestId('home-error')).toBeNull()
+  })
+})
+
 describe('the feed as the screen scrolls (Q63)', () => {
-  it('reads ten at first and the next ten as the end of the list comes near, until there are no more', async () => {
+  it('reads ten at first and the next ten as the end of the list comes near, until "No more" (①, decision 4)', async () => {
     const io = intersections()
     const page = (offset: number) => (offset >= 20 ? [] : Array.from({ length: 10 }, (_, i) => ({ ...CARD,
       publicationId: `pub-${offset + i}`, name: `Quiz ${offset + i}` })))
@@ -1202,13 +1397,16 @@ describe('the feed as the screen scrolls (Q63)', () => {
       && !(c.body as { params: { prompts?: boolean } }).params.prompts).map((c) =>
       (c.body as { offset: number; limit: number }))
     expect(reads()).toEqual([expect.objectContaining({ offset: 0, limit: 10 })])
-    io.fire(screen.getByTestId('feed-end'), true, NEAR_END)
+    // No "show more" button: the end of the list asks (the frame's `LoadMore`).
+    expect(screen.queryByTestId('feed-more')).toBeNull()
+    const end = () => screen.getByTestId('load-more').firstElementChild!
+    io.fire(end(), true, NEAR_END)
     await waitFor(() => expect(screen.getAllByTestId('feed-card')).toHaveLength(20))
     expect(reads().at(-1)).toMatchObject({ offset: 10, limit: 10 })
-    io.fire(screen.getByTestId('feed-end'), true, NEAR_END)
+    io.fire(end(), true, NEAR_END)
     await waitFor(() => expect(reads().at(-1)).toMatchObject({ offset: 20 }))
-    await waitFor(() => expect(screen.queryByTestId('feed-more')).toBeNull())
-    io.fire(screen.getByTestId('feed-end'), true, NEAR_END)
+    expect(await screen.findByTestId('list-end')).toHaveTextContent('No more')
+    io.fire(end(), true, NEAR_END)
     expect(reads()).toHaveLength(3)
   })
 })
