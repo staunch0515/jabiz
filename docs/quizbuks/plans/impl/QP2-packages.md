@@ -39,7 +39,16 @@
 | Q121f 设置一组 | ㉖ ㉖b ㉖c ㉖d ㉗ ㉗b ㉙ ㉙b（等平台包） ㉚ ㉚b ㉛ ㉜ ㉟b ㉟c ㉟d（决定 10、13） | `frame/SettingsPage.tsx`、`pages/AccountPage.tsx` 及拆出的各部分、`ProfileForm.tsx` `ProfileDetails.tsx` `WelcomePage.tsx` `LikedTopics.tsx` `QuizLanguages.tsx`、`qb/AccountSections.tsx`、`accountPaths.ts` | `staff/StaffAccount.tsx`（㉝ 归 Q121e） |
 | Q121g 平台：找回密码、邮件链接、第三方登录回来、有没有密码 | ㉞e ㉞f ㉟m ㉟e ㉟f ㉟k ㉟l，㉙b 所需的"是否设过密码"（决定 12、14） | `frontend/packages/ui/src/auth/*`、client、runtime（1.3/platform；由 Q120e 的会话接着做） | 自动登录、设好即登录、本人换邮箱 |
 
-第 2 批之后（第 3 波）：⑫ ⑭ 搜索与抽屉；㉞ ㉞b 的应用部分、应用文字的"你"、㊲ ㊳ ㊴；㊺ 一族、㊻ 一族；⑱ 技能图一族；㉕ ㊸ ㊹ 成为学者 / 发起方（在 ① ② ③ 之后）。
+## 第 3 波（需求方 2026-12-03"开始下一波"，与第 2 批同时进行）
+
+| 包 | 画板 | 主要文件 | 不碰 |
+|---|---|---|---|
+| Q122a 搜索与抽屉 | ⑫ ⑭（决定 10：保留抽屉的"店员柜台"） | `pages/SearchPage.tsx`、新的结果行组件、`frame/Drawer.tsx`、`frame/areas.ts` 的 `DRAWER_*` 段、`frame/xspec.ts`、按名字搜发起方的模板 | 首页卡片 `FeedCard`（Q121a，只复用） |
+| Q122b 登录页（应用）、"你"、帮助与关于、维护页 | ㉞ ㉞b 的应用部分、应用文字的"你"、㊲ ㊳ ㊴（决定 11、16） | `App.tsx` 的 `/login` 分支、`signin.ts`、新的 `authTexts.ts`、`qb/HelpPage.tsx`、`help/*`、`pages/AboutPage.tsx`、`deploy/quizbuks/server/maintenance.html`、`wallet/messages.ts` 与 `qb/messages.ts` 中的"您" | 平台文件（Q121g）、设置页（Q121f） |
+| Q122c 条款与证书核实 | ㊺ ㊺b ㊺c ㊺d（v208）、㊻ ㊻b ㊻c ㊻d | `qb/LegalPage.tsx` `ConsentGate.tsx` `TermsAgreement.tsx` `LegalLinks.tsx`、`qb/legal.ts`、证书核实页 `/verify/:key` 与所需公开模板 | 设置页、证书列表 ⑲ |
+| Q122d 技能图 | ⑱ ⑱b ⑱c ⑱c2 ⑱c3 ⑱d ⑱d2 ⑱e ⑱f ⑱g ⑱h（决定 9） | `maps/**`、`qb/tree/*` 的新组件（保留发起方在用的 `KnowledgeMap`）、`qb/tree/messages.ts`、所需模板 | `share/SponsorMap.tsx` 之外的发起方页面 |
+
+之后：㉕ ㊸ ㊹ 成为学者 / 发起方（在 ① ② ③ 合并之后）；⑲ ⑳ 成就与推荐（在 Q121b 合并之后，⑲ 依赖成就颁发 Q118d）；㉚ 通知表格与退订页（平台包 + 应用包）；"奖品名"字段；连锁点亮的个数。
 等需求方决定的：⑮ 一族（D-Q77-5）、⑯ ⑰（汇率与上限）、㉑ 的贡献数字、㉒ ㉓（D-Q82-3）、㉔ 暂停。①+ ㉑+（向发起方提问）另定。
 
 共用文件：`App.tsx`、`messages.ts`、`frame/messages.ts`、`frame/areas.ts`、`qb/play.ts` 各包只加自己的键、路由与字段，不改别人的；推送前合并最新的 `origin/1.3/quizbuks`（不变基），`qb/` 两份保持相同。
