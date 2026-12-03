@@ -330,7 +330,7 @@ export function Player({ started, flow, head }: { started: Started; flow: Answer
             {t(single ? 'answer.kindSingle' : 'answer.kindMultiple')} · {hint}
           </span>
           <h1 id="play-question" ref={heading} tabIndex={-1}
-            className="mt-3.5 text-[19px] leading-[1.45] font-bold outline-none" data-testid="play-question">
+            className="text-[19px] leading-[1.45] font-bold outline-none" data-testid="play-question">
             <span className="sr-only">{t('answer.at', { n: index + 1 })} {t('answer.ofTotal', { total, done })}: </span>
             {question.stem}
           </h1>
@@ -451,7 +451,7 @@ export function Player({ started, flow, head }: { started: Started; flow: Answer
                     setGridOpen(false)
                     if (i !== index) go(i)
                   }}
-                  className={cn('h-11 rounded-xl border text-[15px] font-bold',
+                  className={cn('h-11 rounded-[12px] border text-[15px] font-bold',
                     answered ? 'border-primary bg-accent text-primary' : 'text-muted-foreground',
                     current && 'border-foreground border-2')}>
                   {i + 1}
