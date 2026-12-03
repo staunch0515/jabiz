@@ -21,7 +21,11 @@ export interface ReportedPublication {
   spam: number
   /** Q82: reports of what a sponsor wrote in a conversation. */
   message: number
+  /** Q121b: someone impersonating another (reported of a Sponsor). */
+  impersonation: number
   other: number
+  /** Q121b: how many report the publication's Sponsor rather than the publication. */
+  ofSponsor: number
   lastReportedAt: string | null
   /** F-S1b: the Sponsor's operator now (the platform's lists). */
   operatorId?: string | null
@@ -84,7 +88,9 @@ export async function readReportedPublications(offset: number, limit: number, so
       rewardNotGiven: num(row.rewardNotGiven),
       spam: num(row.spam),
       message: num(row.message),
+      impersonation: num(row.impersonation),
       other: num(row.other),
+      ofSponsor: num(row.ofSponsor),
       lastReportedAt: str(row.lastReportedAt),
     })),
     total: answer.total,

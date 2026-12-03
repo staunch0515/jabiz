@@ -95,13 +95,11 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(card.getByTestId('feed-card-survey')).toHaveText('Survey')
     await expect(card.getByTestId('feed-card-reward')).toContainText('Earn ')
     await card.getByTestId('feed-card-link').click()
-    // Q113b-2: the reward's details, the survey's among them, are under the rules (Q114 C12: shown at once when the
-    // survey has no materials, there being no tabs).
-    await expect(page.getByTestId('detail-tabs')).toBeVisible()
-    if (await page.getByTestId('page-tab-rules').count()) await page.getByTestId('page-tab-rules').click()
-    await expect(page.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'rules')
+    // Q121b (board ②): one page without tabs; a survey has no score bands, only how its reward is collected.
+    await expect(page.getByTestId('detail-tabs')).toHaveCount(0)
     await expect(page.getByTestId('detail-survey')).toBeVisible()
-    await expect(page.getByTestId('detail-tiers')).toHaveCount(0)
+    await expect(page.getByTestId('detail-tier')).toHaveCount(0)
+    await expect(page.getByTestId('detail-how')).toBeVisible()
     await expectAccessible(page, at('app survey'))
 
     await page.getByTestId('detail-start').click()

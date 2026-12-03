@@ -253,7 +253,8 @@ test.describe.serial('the first launch\'s loop', () => {
         await basicsNode.click()
         await page.getByTestId('map-publication').filter({ hasText: basics!.name }).click()
         await expect(page.getByTestId('detail-name')).toHaveText(basics!.name)
-        await expect(page.getByTestId('detail-node-state')).toHaveAttribute('data-lit', 'false')
+        // Q121b (board ②): the skill point it lights, while the node is not lit.
+        await expect(page.getByTestId('detail-outcome-skills')).toBeVisible()
         await page.getByTestId('detail-start').click()
         await expect(page).toHaveURL(/\/play\/[^/]+$/)
         await expect(page.getByTestId('play-progress')).toHaveText('Question 1 of 3 · 0 answered')

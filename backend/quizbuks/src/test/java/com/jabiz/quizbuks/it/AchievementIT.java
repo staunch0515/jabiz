@@ -27,6 +27,16 @@ class AchievementIT extends NodeCertificateItSupport {
         return ((List<?>) saved.get("problems")).stream().map(p -> (Object) ((Map<?, ?>) p).get("code")).toList();
     }
 
+    private Map<String, Object> page(String taker, String publicationId) {
+        return items("qb.app.publication", taker(taker), Map.of("params", Map.of("publicationId", publicationId,
+            "at", clock.instant().toString(), "country", "JP"))).getFirst();
+    }
+
+    private int holders(String taker, String achievementId) {
+        return ((Number) items("qb.app.achievement-holders", taker(taker), Map.of("params",
+            Map.of("achievementId", achievementId))).getFirst().get("holders")).intValue();
+    }
+
     @Test
     void aSponsorKeepsTheirOwnCatalog() {
         String owner = newSponsor(unique("s-q118-catalog"));
@@ -95,12 +105,30 @@ class AchievementIT extends NodeCertificateItSupport {
         String publication = liveBound(owner, unique("Explore"), String.valueOf(tree.get("treeId")), nodeId,
             Map.of("tiers", List.of(body("fromScore", 0, "toScore", 5, "reward", 0))));
         String taker = newTaker(unique("t-q118-grant"), "JP");
+        // Q121b (board ②): the start page names the graph, how many of its nodes the caller has lit, the achievement,
+        // who issues it and how many hold it.
+        assertThat(page(taker, publication)).satisfies(row -> {
+            assertThat(row).containsEntry("nodeLit", false).containsEntry("achievementId", achievement);
+            // TreeItSupport.save names the graph "Coffee" on every save.
+            assertThat(String.valueOf(row.get("treeName"))).contains("Coffee");
+            assertThat(String.valueOf(row.get("achievementName"))).contains("Old-tree explorer");
+            assertThat(((Number) row.get("nodesInTree")).intValue()).isEqualTo(1);
+            assertThat(((Number) row.get("litInTree")).intValue()).isZero();
+            assertThat(((Number) row.get("winners")).intValue()).isZero();
+            assertThat(row).containsKeys("maxWinners", "pointsEach", "shuffleQuestions", "achievementIssuer");
+        });
+        assertThat(holders(taker, achievement)).isZero();
         // Q121a (①): the home's card says what passing lights: the node, and the achievement it grants.
         assertThat(feed(taker(taker), "JP", Map.of())).filteredOn(row -> publication.equals(row.get("publicationId")))
             .singleElement().satisfies(row -> assertThat(row).containsEntry("gainNodes", 1)
                 .containsEntry("gainAchievement", "Old-tree explorer"));
         assertThat(play(taker, publication, true, true)).containsEntry("passed", true);
         deliverEvents();
+        assertThat(page(taker, publication)).satisfies(row -> {
+            assertThat(row).containsEntry("nodeLit", true);
+            assertThat(((Number) row.get("litInTree")).intValue()).isEqualTo(1);
+        });
+        assertThat(holders(newTaker(unique("t-q118-other"), "JP"), achievement)).isEqualTo(1);
         // Lit: passing it again would light nothing, so the card says nothing of it.
         assertThat(feed(taker(taker), "JP", Map.of("includeAnswered", true)))
             .filteredOn(row -> publication.equals(row.get("publicationId"))).singleElement()

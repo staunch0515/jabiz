@@ -223,16 +223,15 @@ function Header({ search = false, welcome = false }: { search?: boolean; welcome
   }
   // Q64: a page opened from another (a quiz's start page, a result) goes back in the history; a page under "Me" up to
   // the page above it (`upOf`): one back button, always in this place.
-  const item = itemPage(path)
   const up = upOf(path)
   const back = backable(path) || !up
     ? { onClick: goBack, label: tApp('nav.back') }
     : { to: up.path, label: tApp('nav.backTo', { name: tApp(up.name) }) }
-  // The result draws its own first row (boards ③ ③b, Q121c).
-  const title = item?.page === 'p' ? tApp('frame.heads.publication') : undefined
+  // Neither the start page (`p`, board ②, Q121b) nor the result (boards ③ ③b, Q121c) takes a title from the frame:
+  // each draws its own first row.
   // The answering page draws its own first row (board ⑧, Q120b; PlayPage claims the head) and asks before leaving.
   return (
-    <SubHead claim={false} back={back} title={title} id="frame-head-title" />
+    <SubHead claim={false} back={back} id="frame-head-title" />
   )
 }
 
