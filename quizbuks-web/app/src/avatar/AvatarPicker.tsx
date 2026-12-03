@@ -12,7 +12,7 @@ import {
   DialogTrigger,
 } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, ImageUp } from 'lucide-react'
+import { Camera, Check, ImageUp } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
@@ -41,9 +41,10 @@ interface Pending {
  * "学者头像原型 · Q114-0"): the avatar at 93 px and "Change avatar", which opens the choices (the initial first, then
  * the presets, four to a row) and, while photos are on (`qb.avatar.photo.enabled`), "Upload a photo". A choice is
  * saved at once; a photo is shown first and saved with "Use this photo". It stays in place and shows why when the
- * save fails. "Remove photo" (asked first) is there whenever the avatar is a photo.
+ * save fails. "Remove photo" (asked first) is there whenever the avatar is a photo. `cover` (board ㉗, Q121f): the avatar
+ * of 80 px over the profile's banner is itself the button, with a camera at its corner.
  */
-export function AvatarPicker() {
+export function AvatarPicker({ cover = false }: { cover?: boolean } = {}) {
   const { t } = useTranslation(APP)
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
@@ -90,14 +91,24 @@ export function AvatarPicker() {
   }
 
   return (
-    <div className="flex flex-col items-center gap-3" data-testid="avatar-picker">
-      <Avatar className="size-[93px] text-[34px]" data-testid="avatar-current" />
+    <div className={cn('flex flex-col gap-3', !cover && 'items-center')} data-testid="avatar-picker">
+      {!cover && <Avatar className="size-[93px] text-[34px]" data-testid="avatar-current" />}
       <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) reset() }}>
         <DialogTrigger asChild>
-          <Button type="button" variant="outline" className="border-qb-outline h-9 rounded-full px-4 font-bold"
-            data-testid="avatar-change">
-            {t('avatar.change')}
-          </Button>
+          {cover ? (
+            <button type="button" aria-label={t('avatar.change')} data-testid="avatar-change"
+              className="focus-visible:ring-ring border-background relative size-20 rounded-full border-4 outline-none focus-visible:ring-2">
+              <Avatar className="size-full text-[30px]" data-testid="avatar-current" />
+              <span aria-hidden className="bg-foreground text-background absolute -right-0.5 -bottom-0.5 flex size-7 items-center justify-center rounded-full">
+                <Camera className="size-3.5" strokeWidth={2.4} />
+              </span>
+            </button>
+          ) : (
+            <Button type="button" variant="outline" className="border-qb-outline h-9 rounded-full px-4 font-bold"
+              data-testid="avatar-change">
+              {t('avatar.change')}
+            </Button>
+          )}
         </DialogTrigger>
         <DialogContent data-testid="avatar-dialog">
           <DialogHeader>

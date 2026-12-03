@@ -107,7 +107,7 @@ describe('My page (F-F4; Q113d-2)', () => {
 })
 
 describe('the settings (Q113d-2)', () => {
-  it('has every entry the menu of "Me" had, searched by their words, and signing out', async () => {
+  it('has every entry the menu of "Me" had, in groups, and signing out (board ㉖)', async () => {
     frameServer({ wallet: WALLET })
     window.history.replaceState(null, '', '/settings')
     render(<App />)
@@ -120,11 +120,8 @@ describe('the settings (Q113d-2)', () => {
     expect(screen.getByTestId('sign-out')).toBeInTheDocument()
     expect(screen.queryByTestId('account-menu-my-sponsor')).toBeNull()
     await expectAccessible()
-    await userEvent.type(screen.getByTestId('settings-search'), 'blocks')
-    expect(within(rows).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/account/blocks'])
-    await userEvent.clear(screen.getByTestId('settings-search'))
-    await userEvent.type(screen.getByTestId('settings-search'), 'zzzz')
-    expect(screen.getByTestId('settings-none')).toHaveTextContent('No setting matches.')
+    expect(within(rows).getAllByRole('group').map((group) => group.getAttribute('data-testid')))
+      .toEqual(['settings-group-account', 'settings-group-use', 'settings-group-about'])
   })
 
   it('is where the drawer\'s "Settings" leads', async () => {

@@ -21,6 +21,8 @@ export interface FrameServer {
   wallet?: Record<string, unknown>
   certificates?: unknown[]
   sponsor?: boolean
+  /** Answers a call the cases here do not (Q121f's settings pages); undefined to fall through to them. */
+  extra?: (path: string, body: Record<string, unknown> | null) => Response | undefined
 }
 
 export const OPEN_STATUSES: Record<string, string[]> = {
@@ -42,6 +44,8 @@ export function frameServer(options: FrameServer = {}) {
     const path = decodeURIComponent(new URL(request.url, window.location.origin).pathname)
     const body = request.method === 'POST' ? await request.clone().json().catch(() => null) : null
     if (request.method === 'POST') posted.push({ path, body })
+    const answer = options.extra?.(path, body)
+    if (answer) return answer
     switch (path) {
       case '/api/auth/entries/app':
         return json(200, ENTRY)

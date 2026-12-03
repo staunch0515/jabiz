@@ -1,0 +1,274 @@
+import { addMessages } from '@jabiz/client'
+import { APP } from '../../messages'
+
+/**
+ * The texts of the settings and the account's pages as the boards of Q121f draw them (㉖ ㉖b ㉖c ㉗ ㉗b ㉙ ㉙b ㉚ ㉛ ㉜ ㉟b
+ * ㉟c ㉟d; prototype v209), in the app's namespace under `set`. The Chinese is the boards' own words.
+ */
+const en = {
+  set: {
+    title: 'Settings',
+    groups: { account: 'Account', use: 'Using the app', about: 'About' },
+    rows: {
+      profile: 'Profile', profileHint: 'Picture, name, gender, year of birth, occupation, where you live, interests',
+      security: 'Sign-in and security', securityHint: 'Password, two-step verification, signed-in devices',
+      mail: 'Notifications', mailHint: 'Mail and push',
+      blocks: 'Blocks and topics', blocksHint: 'Sponsors you do not want to see, topics you like',
+      preferences: 'App settings', preferencesHint: 'Language, currency, appearance, sound',
+      id: 'Staff counter', idHint: 'For handing out prizes at a Sponsor\'s shop',
+      help: 'Help', terms: 'Terms of use', privacy: 'Privacy policy', contest: 'Prize contest rules', about: 'About this app',
+      delete: 'Delete account', mySponsor: 'Sponsor account',
+    },
+    profile: {
+      title: 'Profile', cover: 'Banner', changeAvatar: 'Change picture',
+      name: 'Name', nameHint: 'Your picture and name show on your page',
+      place: 'Where you live', country: 'Country or region of residence', countryChange: 'Country or region of residence: {{name}}, tap to change',
+      chooseCountry: 'Choose', city: 'City', otherCity: 'Other city…', placeHint: 'The country or region is required: some quizzes are open to some countries or regions only. The city is optional.',
+      optional: 'Everything below is optional. Filling it in shows you more quizzes that suit you; nobody, Sponsors included, sees what you fill in: Sponsors only learn about how many people match.',
+      gender: 'Gender', birthYear: 'Year of birth', birthYearPlaceholder: 'e.g. 1990', occupation: 'Occupation', interest: 'Interests (choose any)',
+      answersHint: 'The questions Sponsors wrote themselves that you answered are all here. Your answers only decide which of their quizzes you can see; Sponsors never see them.',
+      save: 'Save', saved: 'Saved', partial: 'Your name and where you live were saved; the rest was not. Try again.',
+    },
+    welcome: {
+      title: 'Welcome', intro: 'Check your name and where you live, and you can start the challenges.',
+      nameHint: 'Shows on your page; you can change it later in "Profile"',
+      agree: 'I agree to the', and: 'and', start: 'Start',
+    },
+    country: {
+      title: 'Country or region of residence', search: 'Search, in Chinese or English', guess: 'Guessed from your language and time zone',
+      common: 'Common', none: 'No country or region matches.', note: 'Some quizzes are open to some countries or regions only.',
+      letters: 'Jump by letter',
+    },
+    city: {
+      title: 'Choose a city · {{country}}', search: 'Search cities', current: 'Now', none: 'No city', noneHint: 'Country only',
+      hot: 'Popular', use: 'Use "{{name}}"', note: 'The city is only used to suggest quizzes of Sponsors near you; nobody else sees it.',
+    },
+    security: {
+      title: 'Sign-in and security', email: 'Email', password: 'Password', passwordChange: 'Change password',
+      passwordNone: 'Never set · set a password', mfa: 'Two-step verification', mfaOn: 'On · {{count}} recovery codes left',
+      mfaOff: 'Off', passkeys: 'Passkeys', passkeysNone: 'None yet', passkeysCount_one: '{{count}} · {{name}}',
+      passkeysCount_other: '{{count}} · {{name}}', identities: 'Sign in with other accounts',
+      identitiesNone: 'Not linked · can link {{names}}', identitiesNoneNoProvider: 'Not linked',
+      sessions: 'Signed-in devices', sessionsCount_one: '{{count}} · this one is {{device}}', sessionsCount_other: '{{count}} · this one is {{device}}',
+      latest: 'Latest sign-ins', all: 'All sign-ins', loading: 'Loading', thisDevice: 'this device',
+      emailHint: 'The address you sign in with and get mail at.',
+      what: {
+        SUCCESS: 'Signed in', MFA_PENDING: 'Password entered, waiting for two-step verification', FAILURE: 'Could not sign in',
+        EMAIL_LINK: 'Signed in with a mailed link', OIDC: 'Signed in with another account', PASSKEY: 'Signed in with a passkey',
+      },
+    },
+    mail: {
+      title: 'Notifications', language: 'Mail language', languageValue: '{{language}} (as the app)',
+      languageOther: '{{language}}',
+      footnote: 'Mail about your account, such as verifying your address, resetting your password and transfers, is always sent. Push notifications come only once the app is installed or the site added to the home screen.',
+    },
+    blocks: {
+      title: 'Blocks and topics', liked: 'Topics you like', strict: 'Home shows only topics you like',
+      strictHint: 'Invitations and conversations from Sponsors still reach you', blocked: 'Blocked',
+      blockedHint: 'Not shown on the home, in videos, in search or in notifications until you unblock them',
+      unblock: 'Unblock', empty: 'Nothing blocked.',
+    },
+    prefs: {
+      title: 'App settings', language: 'Language', languageHint: '{{language}} · quizzes are also shown in this language where they can be',
+      currency: 'Currency', currencyHint: '{{currency}} · follows the country where you live; cash rewards and transfers are shown in it',
+      others: 'Also show quizzes with no {{language}} version', othersHint: 'Then you also see those only in other languages, marked "Original · Japanese"',
+      appearance: 'Appearance', sound: 'Sound effects', soundHint: 'Short sounds when you hand in and when you win',
+      install: 'Install the app', installHint: 'Push notifications need the app installed',
+    },
+    deletion: {
+      title: 'Delete account', lead: 'The account is deleted <b>14 days</b> after you ask. Meanwhile it works as usual, and you can withdraw the request any time after signing in.',
+      erased: 'Deleted', erasedItems: ['Your name, picture, email, where you live, your answers in your profile', 'Your answers to Sponsors, your bank account', 'Your signed-in devices and passkeys'],
+      kept: 'Kept (without your name)', keptItems: ['The quizzes you answered and your results, which Sponsors\' statistics still use', 'Records the law requires us to keep, such as Kudos and transfers'],
+      wallet: 'Transfer Kudos first',
+      pendingTitle: 'Account deleted on {{date}}', pendingNote: 'Withdrawing changes nothing. We mailed you too; the mail can withdraw it as well.',
+    },
+  },
+}
+
+const zh: typeof en = {
+  set: {
+    title: '设置',
+    groups: { account: '账号', use: '使用', about: '关于' },
+    rows: {
+      profile: '资料', profileHint: '头像、名字、性别、出生年份、职业、所在地、兴趣',
+      security: '登录与安全', securityHint: '密码、两步验证、登录的设备',
+      mail: '通知', mailHint: '邮件与推送',
+      blocks: '屏蔽与主题', blocksHint: '不想看的发起方、喜欢的主题',
+      preferences: 'App 设置', preferencesHint: '语言、币种、外观、音效',
+      id: '店员柜台', idHint: '在发起方店里帮忙发奖品时用',
+      help: '帮助', terms: '用户条款', privacy: '隐私政策', contest: '有奖活动规则', about: '关于本 App',
+      delete: '删除账号', mySponsor: '发起方账户',
+    },
+    profile: {
+      title: '资料', cover: '封面', changeAvatar: '更换头像',
+      name: '名字', nameHint: '头像和名字会显示在你的主页上',
+      place: '所在地', country: '居住的国家或地区', countryChange: '居住的国家或地区：{{name}}，点开更换',
+      chooseCountry: '选择', city: '城市', otherCity: '其他城市…', placeHint: '居住的国家或地区必填：有的知识问答只对某些国家或地区开放。城市可以不填。',
+      optional: '下面的都可以不填。填了能看到更多适合你的知识问答；别人和发起方都看不到你填的内容，发起方只知道大约有多少人符合条件。',
+      gender: '性别', birthYear: '出生年份', birthYearPlaceholder: '例如 1990', occupation: '职业', interest: '兴趣（可多选）',
+      answersHint: '发起方自己写的问题，你答过的都在这里。回答只用来决定你能看到它们的哪些知识问答，发起方看不到你的回答。',
+      save: '保存', saved: '已保存', partial: '名字和所在地已保存，其他的没保存，再试一次。',
+    },
+    welcome: {
+      title: '欢迎', intro: '确认一下名字和所在地，就可以开始挑战了。',
+      nameHint: '会显示在你的主页上，以后可以在"资料"里改',
+      agree: '我同意', and: '和', start: '开始',
+    },
+    country: {
+      title: '居住的国家或地区', search: '搜索，中文、英文都可以', guess: '按你的语言和时区猜的',
+      common: '常用', none: '没有找到这个国家或地区。', note: '有的知识问答只对某些国家或地区开放。',
+      letters: '按字母跳转',
+    },
+    city: {
+      title: '选择城市 · {{country}}', search: '搜索城市', current: '现在', none: '不填城市', noneHint: '只用国家',
+      hot: '热门', use: '就填「{{name}}」', note: '城市只用来推荐附近发起方的知识问答，别人看不到。',
+    },
+    security: {
+      title: '登录与安全', email: '邮箱', password: '密码', passwordChange: '修改密码',
+      passwordNone: '还没设过 · 设一个密码', mfa: '两步验证', mfaOn: '已开启 · 还有 {{count}} 个恢复码',
+      mfaOff: '未开启', passkeys: '通行密钥', passkeysNone: '还没有', passkeysCount_one: '{{count}} 个 · {{name}}',
+      passkeysCount_other: '{{count}} 个 · {{name}}', identities: '用其他账号登录',
+      identitiesNone: '未关联 · 可关联 {{names}}', identitiesNoneNoProvider: '未关联',
+      sessions: '登录的设备', sessionsCount_one: '{{count}} 台 · 本机是 {{device}}', sessionsCount_other: '{{count}} 台 · 本机是 {{device}}',
+      latest: '最近的登录', all: '全部登录记录', loading: '正在读取', thisDevice: '这台设备',
+      emailHint: '登录和收邮件用的地址。',
+      what: {
+        SUCCESS: '登录成功', MFA_PENDING: '已输入密码，等待两步验证', FAILURE: '没能登录',
+        EMAIL_LINK: '用邮件链接登录', OIDC: '用其他账号登录', PASSKEY: '用通行密钥登录',
+      },
+    },
+    mail: {
+      title: '通知', language: '邮件语言', languageValue: '{{language}}（和界面一样）',
+      languageOther: '{{language}}',
+      footnote: '验证邮箱、重设密码、转账这类和账号有关的邮件总会发送。推送只在装了 App 或把网页加到主屏幕后才有。',
+    },
+    blocks: {
+      title: '屏蔽与主题', liked: '喜欢的主题', strict: '首页只看喜欢的主题',
+      strictHint: '发起方给你的邀请和对话照常收到', blocked: '屏蔽的',
+      blockedHint: '不会出现在首页、视频、搜索和通知里，解除后才会再看到',
+      unblock: '解除', empty: '没有屏蔽的。',
+    },
+    prefs: {
+      title: 'App 设置', language: '语言', languageHint: '{{language}} · 知识问答的内容也尽量用这种语言',
+      currency: '币种', currencyHint: '{{currency}} · 跟着所在国家，现金奖励和转出金额用它显示',
+      others: '也显示没有{{language}}版的知识问答', othersHint: '打开后会看到只有日语、英语的，标"原文 · 日语"',
+      appearance: '外观', sound: '音效', soundHint: '交卷、获奖时的短提示音',
+      install: '安装 App', installHint: '装了才能收到推送',
+    },
+    deletion: {
+      title: '删除账号', lead: '申请后 <b>14 天</b>删除。这 14 天里账号照常能用，登录后随时可以撤回。',
+      erased: '会删掉', erasedItems: ['名字、头像、邮箱、所在地、资料里的回答', '给发起方的回答、银行账户', '登录的设备和通行密钥'],
+      kept: '会留下（不带名字）', keptItems: ['答过的题和成绩，发起方的统计还要用', '法律要求保存的记录，比如学分和转出的记录'],
+      wallet: '先去转出学分',
+      pendingTitle: '账号将在 {{date}} 删除', pendingNote: '撤回后什么都不会变。我们也发了邮件，邮件里同样可以撤回。',
+    },
+  },
+}
+
+const ja: typeof en = {
+  set: {
+    title: '設定',
+    groups: { account: 'アカウント', use: '使い方', about: 'このアプリについて' },
+    rows: {
+      profile: 'プロフィール', profileHint: 'アイコン、名前、性別、生まれた年、職業、住んでいる場所、興味',
+      security: 'ログインとセキュリティ', securityHint: 'パスワード、2 段階認証、ログイン中の端末',
+      mail: '通知', mailHint: 'メールとプッシュ',
+      blocks: 'ブロックとテーマ', blocksHint: '見たくないスポンサー、好きなテーマ',
+      preferences: 'アプリの設定', preferencesHint: '言語、通貨、外観、効果音',
+      id: 'スタッフ受付', idHint: 'スポンサーのお店で景品を渡すときに使います',
+      help: 'ヘルプ', terms: '利用規約', privacy: 'プライバシーポリシー', contest: '懸賞のルール', about: 'このアプリについて',
+      delete: 'アカウントを削除', mySponsor: 'スポンサーアカウント',
+    },
+    profile: {
+      title: 'プロフィール', cover: 'カバー', changeAvatar: 'アイコンを変える',
+      name: '名前', nameHint: 'アイコンと名前はあなたのページに表示されます',
+      place: '住んでいる場所', country: '住んでいる国・地域', countryChange: '住んでいる国・地域：{{name}}（タップして変更）',
+      chooseCountry: '選ぶ', city: '都市', otherCity: 'ほかの都市…', placeHint: '国・地域は必須です：一部の国・地域だけで受けられるクイズがあります。都市は空欄でもかまいません。',
+      optional: '以下はすべて任意です。入力すると、あなたに合うクイズが増えます。入力した内容はほかの人にもスポンサーにも見えません。スポンサーにわかるのは、条件に合う人のおおよその数だけです。',
+      gender: '性別', birthYear: '生まれた年', birthYearPlaceholder: '例：1990', occupation: '職業', interest: '興味（複数選べます）',
+      answersHint: 'スポンサーが自分で書いた質問のうち、あなたが答えたものはすべてここにあります。回答は、そのスポンサーのどのクイズが見られるかを決めるためだけに使い、スポンサーには見えません。',
+      save: '保存', saved: '保存しました', partial: '名前と住んでいる場所は保存しました。ほかは保存できませんでした。もう一度お試しください。',
+    },
+    welcome: {
+      title: 'ようこそ', intro: '名前と住んでいる場所を確かめれば、チャレンジを始められます。',
+      nameHint: 'あなたのページに表示されます。あとで「プロフィール」で変えられます',
+      agree: '同意する：', and: 'と', start: '始める',
+    },
+    country: {
+      title: '住んでいる国・地域', search: '検索（日本語・英語）', guess: '言語とタイムゾーンからの推測',
+      common: 'よく使う', none: '該当する国・地域がありません。', note: '一部の国・地域だけで受けられるクイズがあります。',
+      letters: '頭文字で移動',
+    },
+    city: {
+      title: '都市を選ぶ · {{country}}', search: '都市を検索', current: '現在', none: '都市を入れない', noneHint: '国だけ',
+      hot: '人気', use: '「{{name}}」にする', note: '都市は近くのスポンサーのクイズをおすすめするためだけに使います。ほかの人には見えません。',
+    },
+    security: {
+      title: 'ログインとセキュリティ', email: 'メールアドレス', password: 'パスワード', passwordChange: 'パスワードを変える',
+      passwordNone: '未設定 · パスワードを設定', mfa: '2 段階認証', mfaOn: 'オン · リカバリーコード残り {{count}} 個',
+      mfaOff: 'オフ', passkeys: 'パスキー', passkeysNone: 'まだありません', passkeysCount_one: '{{count}} 個 · {{name}}',
+      passkeysCount_other: '{{count}} 個 · {{name}}', identities: 'ほかのアカウントでログイン',
+      identitiesNone: '未連携 · {{names}} と連携できます', identitiesNoneNoProvider: '未連携',
+      sessions: 'ログイン中の端末', sessionsCount_one: '{{count}} 台 · この端末は {{device}}', sessionsCount_other: '{{count}} 台 · この端末は {{device}}',
+      latest: '最近のログイン', all: 'すべてのログイン記録', loading: '読み込み中', thisDevice: 'この端末',
+      emailHint: 'ログインとメールの受け取りに使うアドレスです。',
+      what: {
+        SUCCESS: 'ログインしました', MFA_PENDING: 'パスワードを入力、2 段階認証待ち', FAILURE: 'ログインできませんでした',
+        EMAIL_LINK: 'メールのリンクでログイン', OIDC: 'ほかのアカウントでログイン', PASSKEY: 'パスキーでログイン',
+      },
+    },
+    mail: {
+      title: '通知', language: 'メールの言語', languageValue: '{{language}}（アプリと同じ）',
+      languageOther: '{{language}}',
+      footnote: 'メールアドレスの確認、パスワードの再設定、送金などアカウントに関するメールは必ず送ります。プッシュ通知は、アプリを入れるかホーム画面に追加したときだけ届きます。',
+    },
+    blocks: {
+      title: 'ブロックとテーマ', liked: '好きなテーマ', strict: 'ホームは好きなテーマだけ',
+      strictHint: 'スポンサーからの招待と会話はこれまでどおり届きます', blocked: 'ブロック中',
+      blockedHint: '解除するまで、ホーム、動画、検索、通知に表示されません',
+      unblock: '解除', empty: 'ブロックしているものはありません。',
+    },
+    prefs: {
+      title: 'アプリの設定', language: '言語', languageHint: '{{language}} · クイズもできるだけこの言語で表示します',
+      currency: '通貨', currencyHint: '{{currency}} · 住んでいる国に合わせます。現金の報酬と出金額はこの通貨で表示します',
+      others: '{{language}}版のないクイズも表示', othersHint: 'オンにすると、英語・中国語だけのものも「原文 · 英語」の印付きで表示します',
+      appearance: '外観', sound: '効果音', soundHint: '提出と当選のときの短い音',
+      install: 'アプリを入れる', installHint: 'プッシュ通知はアプリを入れると届きます',
+    },
+    deletion: {
+      title: 'アカウントを削除', lead: '申請から <b>14 日後</b>に削除します。その間もアカウントはふだんどおり使え、ログインすればいつでも取り消せます。',
+      erased: '削除するもの', erasedItems: ['名前、アイコン、メールアドレス、住んでいる場所、プロフィールの回答', 'スポンサーへの回答、銀行口座', 'ログイン中の端末とパスキー'],
+      kept: '残るもの（名前なし）', keptItems: ['回答したクイズと成績（スポンサーの統計に使われます）', '法律で保存が必要な記録（クドスや出金の記録など）'],
+      wallet: '先にクドスを出金する',
+      pendingTitle: '{{date}} にアカウントを削除します', pendingNote: '取り消しても何も変わりません。メールもお送りしました。メールからも取り消せます。',
+    },
+  },
+}
+
+addMessages(APP, { en, zh, ja })
+
+// What the pages say beyond the boards' fixed texts: the device of a session or sign-in, "today" and "yesterday", and
+// the titles of the sheets the rows open.
+addMessages(APP, {
+  en: {
+    set: {
+      security: { device: '{{browser}} on {{os}}', unknownDevice: 'Unknown device', none: 'No sign-ins yet.' },
+      when: { today: 'Today {{time}}', yesterday: 'Yesterday {{time}}' },
+      prefs: { languageTitle: 'Language', currencyTitle: 'Currency', installTitle: 'Install the app' },
+    },
+  },
+  zh: {
+    set: {
+      security: { device: '{{os}} 上的 {{browser}}', unknownDevice: '不明设备', none: '还没有登录记录。' },
+      when: { today: '今天 {{time}}', yesterday: '昨天 {{time}}' },
+      prefs: { languageTitle: '语言', currencyTitle: '币种', installTitle: '安装 App' },
+    },
+  },
+  ja: {
+    set: {
+      security: { device: '{{os}} の {{browser}}', unknownDevice: '不明な端末', none: 'ログインの記録はまだありません。' },
+      when: { today: '今日 {{time}}', yesterday: '昨日 {{time}}' },
+      prefs: { languageTitle: '言語', currencyTitle: '通貨', installTitle: 'アプリを入れる' },
+    },
+  },
+})

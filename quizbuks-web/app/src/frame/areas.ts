@@ -11,7 +11,6 @@ import {
   Network,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
   Ban,
   UserRound,
   UserRoundPlus,
@@ -29,6 +28,7 @@ import {
   ACCOUNT_PARTS,
   ACCOUNT_PATH,
   SETTINGS_PATH,
+  securityRowOf,
 } from '../pages/accountPaths'
 import { legalKindOf, legalPath } from '../qb/legal'
 import { REFERRALS_PATH } from '../referral/api'
@@ -214,23 +214,42 @@ export const DRAWER_MORE: readonly (Omit<MeRow, 'icon'> & { only?: 'sponsor' | '
   { key: 'help', path: '/help', ns: 'qb', title: 'help.title' },
 ]
 
-/** "Settings": the account's parts, then help and the texts (public pages, readable without signing in too). */
-export const ME_SETTINGS: readonly MeRow[] = [
-  { key: 'profile', path: `${ACCOUNT_PATH}/profile`, icon: UserRound, title: 'profile.title', hint: 'account.hints.profile' },
-  { key: 'details', path: ACCOUNT_DETAILS_PATH, icon: Sparkles, title: 'details.title', hint: 'account.hints.details' },
-  { key: 'security', path: `${ACCOUNT_PATH}/security`, icon: ShieldCheck, title: 'account.titles.security',
-    hint: 'account.hints.security' },
-  { key: 'mail', path: `${ACCOUNT_PATH}/mail`, icon: Mail, title: 'account.titles.mail', hint: 'account.hints.mail' },
-  { key: 'blocks', path: ACCOUNT_BLOCKS_PATH, icon: Ban, title: 'account.titles.blocks', hint: 'account.hints.blocks' },
-  { key: 'preferences', path: `${ACCOUNT_PATH}/preferences`, icon: SlidersHorizontal,
-    title: 'account.titles.preferences', hint: 'account.hints.preferences' },
-  { key: 'id', path: `${ACCOUNT_PATH}/id`, icon: IdCard, title: 'account.titles.id', hint: 'account.hints.id' },
-  { key: 'help', path: '/help', icon: CircleHelp, ns: 'qb', title: 'help.title' },
-  { key: 'terms', path: legalPath('TERMS_APP'), icon: FileText, ns: 'qb', title: 'legal.kinds.TERMS_APP' },
-  { key: 'privacy', path: legalPath('PRIVACY'), icon: FileText, ns: 'qb', title: 'legal.kinds.PRIVACY' },
-  { key: 'contest', path: legalPath('CONTEST_RULES'), icon: FileText, ns: 'qb', title: 'legal.kinds.CONTEST_RULES' },
-  { key: 'about', path: '/about', icon: Info, title: 'account.about' },
+/** A group of the settings (㉖): its name (`set.groups.<key>`) and its rows. */
+export interface SettingsGroup {
+  key: 'account' | 'use' | 'about'
+  rows: readonly MeRow[]
+}
+
+/**
+ * "Settings" as board ㉖ (Q121f) groups them: the account (the profile, which took in "About me", signing in and
+ * security, the notifications), using the app (blocks and topics, the app's settings, the staff counter) and about
+ * (help and the texts, public pages, readable without signing in too). The page adds the Sponsor account, becoming a
+ * Sponsor, signing out and deleting the account (the requester's decision 10, 2026-12-03).
+ */
+export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
+  { key: 'account', rows: [
+    { key: 'profile', path: `${ACCOUNT_PATH}/profile`, icon: UserRound, title: 'set.rows.profile', hint: 'set.rows.profileHint' },
+    { key: 'security', path: `${ACCOUNT_PATH}/security`, icon: ShieldCheck, title: 'set.rows.security',
+      hint: 'set.rows.securityHint' },
+    { key: 'mail', path: `${ACCOUNT_PATH}/mail`, icon: Mail, title: 'set.rows.mail', hint: 'set.rows.mailHint' },
+  ] },
+  { key: 'use', rows: [
+    { key: 'blocks', path: ACCOUNT_BLOCKS_PATH, icon: Ban, title: 'set.rows.blocks', hint: 'set.rows.blocksHint' },
+    { key: 'preferences', path: `${ACCOUNT_PATH}/preferences`, icon: SlidersHorizontal, title: 'set.rows.preferences',
+      hint: 'set.rows.preferencesHint' },
+    { key: 'id', path: `${ACCOUNT_PATH}/id`, icon: IdCard, title: 'set.rows.id', hint: 'set.rows.idHint' },
+  ] },
+  { key: 'about', rows: [
+    { key: 'help', path: '/help', icon: CircleHelp, title: 'set.rows.help' },
+    { key: 'terms', path: legalPath('TERMS_APP'), icon: FileText, title: 'set.rows.terms' },
+    { key: 'privacy', path: legalPath('PRIVACY'), icon: FileText, title: 'set.rows.privacy' },
+    { key: 'contest', path: legalPath('CONTEST_RULES'), icon: FileText, title: 'set.rows.contest' },
+    { key: 'about', path: '/about', icon: Info, title: 'set.rows.about' },
+  ] },
 ]
+
+/** Every row of the settings, in the order of their groups. */
+export const ME_SETTINGS: readonly MeRow[] = SETTINGS_GROUPS.flatMap((group) => group.rows)
 
 /**
  * The pages of the app. `entry`: the platform's entry pages (17zk) and the mailed links; `public`: readable without
@@ -333,6 +352,7 @@ export function routeOf(path: string, search = ''): Route | null {
     && (ACCOUNT_PARTS as readonly string[]).includes(path.slice(ACCOUNT_PATH.length + 1))) {
     return route('accountPart', 'me')
   }
+  if (securityRowOf(path)) return route('accountPart', 'me')
   if (path.startsWith('/auth/') && (MAIL_LINK_PAGES as readonly string[]).includes(path.slice('/auth/'.length))) {
     return route('mailLink', null)
   }
@@ -362,6 +382,8 @@ export const LEGACY_APP_PATHS: readonly LegacyPath[] = [
     reason: 'Q71: the address given to the stores for a deletion without the app (Google Play\'s policy)' },
   { from: `${ACCOUNT_PATH}?section=details`, to: ACCOUNT_DETAILS_PATH,
     reason: 'Q56: the details were a section of the account page before each part had its own page' },
+  { from: `${ACCOUNT_PATH}/details`, to: ACCOUNT_DETAILS_PATH,
+    reason: 'Q121f (board ㉗): "About me" is part of the profile now, one page with one "Save"' },
 ]
 
 /** Where an old address leads now, or null when it is not one. A `from` with a query matches when `search` has it. */
