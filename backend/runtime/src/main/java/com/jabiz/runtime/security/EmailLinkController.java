@@ -71,8 +71,9 @@ class EmailLinkController {
      * What a link would do, told to whoever holds it (decision D84 item 4).
      *
      * @param signUp whether using it first needs the new account's name ({@code displayName} of the confirmation)
+     * @param join   whether it adds this entry to an account of another entry (D84 item 3), which the page says first
      */
-    record EmailLinkCheck(boolean signUp) {}
+    record EmailLinkCheck(boolean signUp, boolean join) {}
 
     private final ProcessExecutor processes;
     private final SignInEntries entries;
@@ -190,8 +191,10 @@ class EmailLinkController {
                 : request.token(), null, null, true);
             return processes.run(open, input, ExecutionOptions.DRY_RUN.atEntryOf(open))
                 .map(ProcessResult::output)
-                .map(opened -> new EmailLinkCheck(opened.created() && entries.find(opened.entry())
-                    .filter(SignInEntries.Entry::unifiedSignIn).isPresent()));
+                .map(opened -> {
+                    boolean unified = entries.find(opened.entry()).filter(SignInEntries.Entry::unifiedSignIn).isPresent();
+                    return new EmailLinkCheck(opened.created() && unified, opened.joined() && unified);
+                });
         });
     }
 

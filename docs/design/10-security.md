@@ -1188,7 +1188,8 @@ jabiz:
 - **完成注册**：`POST /api/auth/email-link/check {token}` 是试运行（不使用令牌、不改变任何东西），答 `{signUp}`：为真时页面先请用户填显示名（必填，规则同注册）并显示应用的条款说明，
   再以 `POST /api/auth/email-link/confirm {token, displayName, locale?}` 开户并登录（已验证、没有密码、入口的注册角色；邮件语言取 `locale`，没有则不设，同注册）。
   开户链接缺显示名即 422 `REQUIRED`（`field: displayName`），**令牌不消费**；登录与加入链接不需要也不使用这两个值。
-  `check` 只回答令牌的持有人（能读该邮箱的人），与 §15.7 的 `verify-email/check` 相同；限流计 `LINK`。应用邮件中的登录链接（D55）打开到这样的入口时同样先完成注册。
+  `check` 只回答令牌的持有人（能读该邮箱的人），与 §15.7 的 `verify-email/check` 相同；限流计 `LINK`。
+  `check` 同时答 `join`：为真时这是加入链接（已有账号、还没有该入口的注册角色），页面先说"这个邮箱已经有账号"再继续（17zz35）。应用邮件中的登录链接（D55）打开到这样的入口时同样先完成注册。
 - **不透露**："继续"、改用密码与重寄的答复与耗时同 §15.11 与 §15.2；地址是新是旧只在链接处（邮件的收件人）才看得出。
 - **限流**：不新增种类。"继续"计 `EMAIL_LINK`（按地址与邮箱，§15.7），密码一步同登录（§4.1，口令哈希的上限 §4.2），`check` 与 `confirm` 计 `LINK`。
 - **前端**（12"登录与账户的积木"）：`SignInForm` 的 `flow="continue"`（入口 `unifiedSignIn` 时才可用）；`MailLinkPage` 的 `email-link` 页在 `signUp` 时显示 `CompleteSignUp`

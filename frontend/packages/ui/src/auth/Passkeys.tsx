@@ -13,7 +13,7 @@ import {
   type Passkey,
   type PasskeyProof,
 } from '@jabiz/client'
-import { CircleAlert, Fingerprint, Info, TriangleAlert } from 'lucide-react'
+import { ChevronRight, CircleAlert, Fingerprint, Info, TriangleAlert } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConfirmDialog } from '../components/confirm-dialog'
@@ -365,7 +365,7 @@ type ConfirmState = 'ready' | 'done' | 'invalid' | 'failed'
  * user's signed-in session on this device, a click adds a passkey of this device with the mail's token (the system's
  * dialog needs the click). Signed out, it says to sign in first; the link stays good until used.
  */
-export function PasskeyConfirmPanel({ link, brand, appearance, signInPath, onNavigate, hrefOf }:
+export function PasskeyConfirmPanel({ link, brand, appearance, signInPath, passkeysPath, onNavigate, hrefOf }:
   MailLinkPageBase & { link: MailLinkInfo }) {
   const { t } = useTranslation(AUTH_NAMESPACE)
   const auth = useOptionalAuth()
@@ -374,6 +374,9 @@ export function PasskeyConfirmPanel({ link, brand, appearance, signInPath, onNav
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [name, setName] = useState('')
+  // Optional lines (phase 17zz35): an application that has them in its words; none when emptied.
+  const detail = t('passkeys.confirmPageDetail')
+  const notYou = t('passkeys.confirmPageNotYou')
 
   const confirm = async () => {
     setBusy(true)
@@ -399,7 +402,8 @@ export function PasskeyConfirmPanel({ link, brand, appearance, signInPath, onNav
   }
 
   return (
-    <AuthFrame brand={brand} appearance={appearance} title={t('passkeys.confirmPageTitle')} testId="passkey-confirm">
+    <AuthFrame brand={brand} appearance={appearance} title={t('passkeys.confirmPageTitle')} testId="passkey-confirm"
+      below={notYou && state === 'ready' ? <span data-testid="passkey-confirm-not-you">{notYou}</span> : undefined}>
       {state === 'ready' && support !== 'available' && (
         <Alert variant="warning" data-testid="passkey-confirm-state" data-state="unavailable">
           <TriangleAlert aria-hidden />
@@ -423,14 +427,28 @@ export function PasskeyConfirmPanel({ link, brand, appearance, signInPath, onNav
       )}
       {state === 'ready' && support === 'available' && auth?.ready && auth.signedIn && (
         <>
-          <p className="text-sm" data-testid="passkey-confirm-state" data-state="ready">
-            {t('passkeys.confirmPageHint')}
-          </p>
+          <div className="flex flex-col gap-2.5">
+            <p className="text-base leading-relaxed" data-testid="passkey-confirm-state" data-state="ready">
+              {t('passkeys.confirmPageHint')}
+            </p>
+            {detail && <p className="text-muted-foreground text-sm leading-relaxed" data-testid="passkey-confirm-detail">{detail}</p>}
+          </div>
           <Button size="lg" className="w-full" disabled={busy} aria-busy={busy || undefined}
             data-testid="passkey-confirm-start" onClick={() => void confirm()}>
             <Fingerprint aria-hidden />
             {t('passkeys.add')}
           </Button>
+          {passkeysPath && (
+            // The whole line leads there (phase 17zz35): where the passkeys added are kept and removed.
+            <AuthLink to={passkeysPath} onNavigate={onNavigate} hrefOf={hrefOf} data-testid="passkey-confirm-manage"
+              className="text-foreground hover:bg-muted/50 border-border flex items-center gap-3 border-y py-3.5">
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="text-[0.9375rem] font-bold">{t('passkeys.manageRow')}</span>
+                <span className="text-muted-foreground text-[0.8125rem]">{t('passkeys.manageRowHint')}</span>
+              </span>
+              <ChevronRight aria-hidden className="text-muted-foreground size-[18px] shrink-0" />
+            </AuthLink>
+          )}
         </>
       )}
       {state === 'done' && (

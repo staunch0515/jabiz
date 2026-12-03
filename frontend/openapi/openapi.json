@@ -806,6 +806,9 @@
       },
       "EmailLinkCheck" : {
         "properties" : {
+          "join" : {
+            "type" : "boolean"
+          },
           "signUp" : {
             "type" : "boolean"
           }

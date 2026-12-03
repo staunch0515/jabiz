@@ -154,12 +154,13 @@ export interface EmailLinkSignUp {
 
 /**
  * What a mailed sign-in link would do, without using it (decision D84): `signUp` when it opens an account that first
- * needs its name (`signInWithEmailLink(token, { displayName })`). A link that is no good throws `TOKEN_INVALID`; a
- * sign-up guard's refusal throws `SIGN_UP_REFUSED`, as using it would.
+ * needs its name (`signInWithEmailLink(token, { displayName })`); `join` when it adds the entry to an account of
+ * another entry (phase 17zz35). A link that is no good throws `TOKEN_INVALID`; a sign-up guard's refusal throws
+ * `SIGN_UP_REFUSED`, as using it would.
  */
-export async function checkEmailLink(token: string): Promise<{ signUp: boolean }> {
+export async function checkEmailLink(token: string): Promise<{ signUp: boolean; join: boolean }> {
   const check = await unwrap(api.POST('/api/auth/email-link/check', { body: { token } }))
-  return { signUp: check.signUp ?? false }
+  return { signUp: check.signUp ?? false, join: check.join ?? false }
 }
 
 /** How the person signed in last at an entry with one "continue": only the way, never the address (decision D84). */

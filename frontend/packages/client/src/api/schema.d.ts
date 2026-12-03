@@ -2565,6 +2565,7 @@ export interface components {
             ruleCode?: string;
         };
         EmailLinkCheck: {
+            join?: boolean;
             signUp?: boolean;
         };
         EmailLinkConfirm: {
