@@ -55,8 +55,9 @@ test('boards ③ Result and ③b ResultFail at 390 px (Q121c)', async ({ page, r
   const bound = await boundPublicationOf(request, sponsor.token, map.treeId, map.trees, '古树普洱入门', { questions: 2,
     reward: 100, endInMs: 29 * 86_400_000 + 3_600_000,
     prize: { method: 'OFFLINE_REDEEM', description: '古树普洱试饮装 1 份。到店出示即可，每人限领一次。' } })
-  const other = await livePublication(request, sponsor, '饮茶习惯与选茶指南')
-  const failing = await livePublication(request, sponsor, '一杯好茶的水温与时间')
+  // In Chinese: the feed lists only the languages the taker reads (zh here, Q59a), as the boards' Sponsor's are.
+  const other = await livePublication(request, sponsor, '饮茶习惯与选茶指南', {}, { language: 'zh' })
+  const failing = await livePublication(request, sponsor, '一杯好茶的水温与时间', {}, { language: 'zh' })
   const me = await taker(request, '林')
   await untilLive(request, me.token, other)
   await untilLive(request, me.token, failing)
