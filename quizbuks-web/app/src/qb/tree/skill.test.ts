@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest'
+import { afterLighting, chainFrom, conditionItems, defaultCenter, groupLabel, leadsNote, skillMap, summary } from './skill'
+import { graphOf, holds, statesOf } from './states'
+import { TEA_ROWS, TEA_ROWS_NEW, TEA_STARTABLE, TEA_STARTABLE_NEW } from './teaMountain.fixture'
+
+function mapOf(rows: Record<string, unknown>[], startable: Record<string, string>) {
+  const graph = graphOf(rows)!
+  return skillMap(graph, statesOf(graph, new Set(Object.keys(startable))))
+}
+
+const tea = () => mapOf(TEA_ROWS, TEA_STARTABLE)
+
+describe('the skill map (Q122d)', () => {
+  it('gives each skill its state, layer, what it needs and where it leads', () => {
+    const map = tea()
+    expect(Object.fromEntries([...map.nodes].map(([id, skill]) => [id, skill.state]))).toEqual({
+      gt: 'LIT', tr: 'LIT', nt: 'LIT', gw: 'WAITING', yb: 'MISSING', hb: 'LIT', cz: 'LIT', zy: 'WAITING',
+      td: 'CAN_ANSWER', sc: 'CAN_ANSWER', gn: 'LOCKED', bz: 'MISSING' })
+    expect(map.layers).toBe(4)
+    expect(map.order).toEqual(['gt', 'tr', 'nt', 'gw', 'yb', 'hb', 'cz', 'zy', 'td', 'sc', 'gn', 'bz'])
+    const sc = map.nodes.get('sc')!
+    expect(sc.layer).toBe(3)
+    expect(sc.before).toEqual(['cz', 'gt', 'tr', 'nt'])
+    expect(sc.after).toEqual(['gn', 'bz'])
+    expect(map.nodes.get('hb')).toMatchObject({ auto: true, start: false })
+    expect(map.nodes.get('gt')).toMatchObject({ auto: false, start: true })
+    // A medal is a condition: not a start.
+    expect(map.nodes.get('yb')).toMatchObject({ start: false, missing: 1 })
+    expect(map.nodes.get('bz')!.missing).toBe(2)
+  })
+
+  it('says a row as ⑱ does, by state', () => {
+    const map = tea()
+    const line = (id: string, publication: string | null = null) => summary(map.nodes.get(id)!, map.nodes, publication)
+    expect(line('sc', TEA_STARTABLE.sc).map((piece) => piece.key))
+      .toEqual(['row.beforeMet', 'row.atLeastMet', 'row.passOne'])
+    expect(line('td').map((piece) => piece.key)).toEqual(['row.beforeMet', 'row.pass'])
+    expect(line('yb')).toEqual([{ key: 'row.missing', params: { count: 1 } },
+      { key: 'row.needAchievementFrom', params: { name: { zh: '茶叶加工安全' }, issuer: '好好学习吧' } }])
+    expect(line('bz').map((piece) => piece.key)).toEqual(['row.missing', 'row.needNode', 'row.needNode'])
+    expect(line('gn')).toEqual([{ key: 'row.locked', params: { names: [{ zh: '山头与产区' }] } }])
+    expect(line('zy')).toEqual([{ key: 'row.waitingMet' }])
+    expect(line('gw')).toEqual([{ key: 'row.waiting' }])
+    expect(line('gt')).toEqual([{ key: 'row.litOn', params: { at: '2026-09-18T03:00:00Z' } }])
+  })
+
+  it('lists the conditions item by item, a group of at least N as one', () => {
+    const map = tea()
+    const items = conditionItems(map.nodes.get('sc')!, map.nodes)
+    expect(items.map((item) => [item.kind, item.met])).toEqual([['node', true], ['group', true], ['pass', false]])
+    expect(items[1]).toMatchObject({ op: 'AT_LEAST', n: 2, litCount: 3 })
+    expect(groupLabel(map.nodes.get('sc')!, 'gt')).toEqual({ key: 'edge.atLeast', params: { n: 2 } })
+    expect(groupLabel(map.nodes.get('sc')!, 'cz')).toBeNull()
+  })
+
+  it('says what lighting does: unlocks, nearer an achievement (⑱c ⑱c3)', () => {
+    const map = tea()
+    const after = afterLighting('sc', map)
+    expect(after.map((item) => item.kind)).toEqual(['unlock', 'closer'])
+    expect(after[1]).toMatchObject({ name: { zh: '茶园半熟人' }, have: 2, total: 4 })
+    expect(afterLighting('gt', map)).toEqual([])
+  })
+
+  it('follows the chain lighting a start sets off (⑱c2)', () => {
+    const map = mapOf(TEA_ROWS_NEW, TEA_STARTABLE_NEW)
+    expect(chainFrom('gt', map).map((skill) => skill.node.nodeId)).toEqual(['hb', 'cz'])
+    const after = afterLighting('gt', map)
+    expect(after.map((item) => item.kind)).toEqual(['chain', 'achievement', 'closer'])
+    expect(after[0]).toMatchObject({ count: 3 })
+    expect(leadsNote(map.nodes.get('hb')!, 'gt', new Set(['hb', 'cz']))).toEqual({ key: 'center.followsAuto' })
+    expect(leadsNote(map.nodes.get('sc')!, 'gt', new Set(['hb', 'cz'])))
+      .toEqual({ key: 'center.oneOfAtLeast', params: { n: 2 } })
+    expect(leadsNote(map.nodes.get('gn')!, 'sc', new Set())).toEqual({ key: 'center.needsCenter' })
+  })
+
+  it('starts the centre view where the boards say', () => {
+    expect(defaultCenter(mapOf(TEA_ROWS_NEW, TEA_STARTABLE_NEW), null, null)).toBe('gt')
+    expect(defaultCenter(tea(), null, null)).toBe('td')
+    expect(defaultCenter(tea(), null, 'sc')).toBe('sc')
+    expect(defaultCenter(tea(), 'gn', 'sc')).toBe('gn')
+    expect(defaultCenter(tea(), 'gone', null)).toBe('td')
+  })
+
+  it('holds a medal only when it is held (Q118a2-2)', () => {
+    const condition = { op: 'ALL' as const, items: [{ achievement: 'a' }] }
+    expect(holds(condition, new Set(), false)).toBe(false)
+    expect(holds(condition, new Set(), false, new Set(['a']))).toBe(true)
+  })
+})

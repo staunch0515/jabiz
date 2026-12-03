@@ -1,40 +1,252 @@
 import { i18n } from '@jabiz/client'
-import { Badge, Button, PageState } from '@jabiz/ui'
-import { EmptyState } from '../frame/EmptyState'
+import { Badge, Button, cn, PageState, Sheet, SheetContent, SheetDescription, SheetTitle } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import { ChevronDown, Network } from 'lucide-react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { EmptyState } from '../frame/EmptyState'
+import { TitleLead } from '../frame/PageLead'
+import { Bone, Loading, RowPlaceholder } from '../frame/Placeholder'
 import { APP } from '../messages'
+import { BRAND } from '../qb/brand'
 import { pickText } from '../qb/legal'
 import { QB } from '../qb/messages'
+import { appPublicationPath, sponsorPagePath } from '../qb/page'
+import { problemText } from '../qb/problems'
 import { useMainlandChina } from '../qb/region'
-import { Link } from '../qb/router'
-import { readMap, readMyMaps, readStartable, type MapSummary } from '../qb/tree/api'
+import { Link, navigate, useLocation } from '../qb/router'
+import { readLitCounts, readMap, readMyMaps, readStartable, readStartableCards, type MapSummary } from '../qb/tree/api'
+import { CenterView } from '../qb/tree/CenterView'
 import { KnowledgeMap, type Startable } from '../qb/tree/KnowledgeMap'
+import { NodeList } from '../qb/tree/NodeList'
+import { defaultCenter, skillMap } from '../qb/tree/skill'
 import { statesOf } from '../qb/tree/states'
-import { appPublicationPath } from '../qb/page'
+import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { mapPath } from './paths'
-import { AreaHeader } from '../frame/AreaHeader'
 import '../frame/messages'
 
-/**
- * "My maps" (F-S3c, docs/quizbuks/plans/impl/F-S3.md §4): the knowledge maps the Taker sees (`qb.app.trees`: the
- * platform's, and a Sponsor's once they answered or lit something in it), each with how many nodes they lit.
+/*
+ * Q122d (boards ⑱ ⑱b ⑱c ⑱c2 ⑱c3, docs/quizbuks/plans/impl/Q122d.md): "技能", the Taker's skill maps. A row of the maps
+ * (each with lit / all) and "全部 N" for all of them; who drew the chosen one and how far the Taker is; then the map as
+ * a list grouped by state (the default) or as a tree centred on one skill. The map, the view and the centre are
+ * remembered on the device; the centre is also the address's `?node=`, so the back gesture returns to the last one.
  */
-export function MapsPage() {
+
+const TREE_KEY = 'qb.maps.tree'
+const VIEW_KEY = 'qb.maps.view'
+const centerKey = (treeId: string) => `qb.maps.center.${treeId}`
+
+type View = 'tree' | 'list'
+
+function stored(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function store(key: string, value: string) {
+  try {
+    window.localStorage.setItem(key, value)
+  } catch {
+    // A private window without storage: the page still works, it only forgets.
+  }
+}
+
+/** The skills page: `/maps` (the map last chosen, else the first) and `/maps/<map>`. */
+export function MapsPage({ treeId = null, country }: { treeId?: string | null; country: string | null }) {
   const { t } = useTranslation(APP)
+  const maps = useQuery({ queryKey: ['qb', 'maps'], queryFn: readMyMaps })
+  // An address naming a map that is not one of the Taker's says so rather than showing another.
+  const chosen = maps.data && (treeId ? maps.data.find((map) => map.treeId === treeId)
+    : maps.data.find((map) => map.treeId === stored(TREE_KEY)) ?? maps.data[0])
+  const unknown = !!treeId && !!maps.data && !chosen
   return (
-    <section className="flex flex-col gap-4" aria-labelledby="maps-title" data-testid="maps">
-      <div className="flex flex-col gap-1">
-        <AreaHeader area="me" id="maps-title" title={t('maps.title')} />
-        <p className="text-muted-foreground text-sm">{t('maps.intro')}</p>
-      </div>
-      <MapsList />
+    <section className="flex flex-col" aria-labelledby="page-title" data-testid="maps">
+      <TitleLead icon={Network} title={t('maps.title')} />
+      {maps.isPending ? (
+        <Loading>
+          <div className="flex gap-2 py-3" data-testid="maps-placeholder">
+            <Bone.Bar width={22} title /><Bone.Bar width={22} title /><Bone.Bar width={22} title />
+          </div>
+          <RowPlaceholder count={4} />
+        </Loading>
+      ) : maps.isError ? (
+        <PageState kind="error" description={problemText(maps.error)} data-testid="maps-error"
+          action={<Button variant="outline" onClick={() => void maps.refetch()}>{t('maps.retry')}</Button>} />
+      ) : unknown ? (
+        <PageState kind="notFound" description={t('maps.notFound')} data-testid="maps-not-found" />
+      ) : !chosen ? (
+        <EmptyState title={t('maps.emptyTitle')} description={t('maps.emptyText')} data-testid="maps-empty"
+          action={{ label: t('maps.findQuiz'), to: '/', testId: 'maps-empty-home' }} />
+      ) : (
+        <>
+          <MapTabs maps={maps.data} chosen={chosen.treeId} />
+          <MapOwner map={chosen} />
+          <MapView key={chosen.treeId} map={chosen} country={country} />
+        </>
+      )}
     </section>
   )
 }
 
-/** The maps' list (Q113d-2: also a tab of "My page"). */
+const choose = (treeId: string) => {
+  store(TREE_KEY, treeId)
+  navigate(mapPath(treeId))
+}
+
+function mapLabel(map: MapSummary): string {
+  return `${pickText(map.name, i18n.language).text} ${map.litNodes}/${map.nodes}`
+}
+
+/** ⑱: the maps as a row of pills (the chosen one dark), and "全部 N" opening all of them from the bottom. */
+function MapTabs({ maps, chosen }: { maps: MapSummary[]; chosen: string }) {
+  const { t } = useTranslation(APP)
+  const [all, setAll] = useState(false)
+  return (
+    <div className="-mx-4 flex items-center gap-2 ps-3.5 pt-1 pb-3">
+      <div role="tablist" aria-label={t('maps.title')} data-testid="map-tabs"
+        className="flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none] [mask-image:linear-gradient(to_right,#000_80%,transparent)]">
+        {maps.map((map) => (
+          <button key={map.treeId} type="button" role="tab" aria-selected={map.treeId === chosen}
+            onClick={() => choose(map.treeId)} data-testid="map-tab" data-tree={map.treeId}
+            className={cn('h-[34px] shrink-0 rounded-full border px-3.5 text-sm whitespace-nowrap',
+              map.treeId === chosen ? 'bg-foreground text-background border-foreground'
+                : 'bg-background text-foreground border-input')}>
+            {mapLabel(map)}
+          </button>
+        ))}
+      </div>
+      <button type="button" onClick={() => setAll(true)} data-testid="map-all" aria-haspopup="dialog"
+        className="border-input bg-background me-3.5 flex h-[34px] shrink-0 items-center gap-0.5 rounded-full border ps-3 pe-2.5 text-sm font-bold">
+        {t('maps.all', { count: maps.length })}
+        <ChevronDown aria-hidden className="size-4" />
+      </button>
+      <Sheet open={all} onOpenChange={setAll}>
+        <SheetContent side="bottom" className="max-h-[80dvh] gap-0 overflow-y-auto rounded-t-2xl pb-6"
+          data-testid="map-all-sheet">
+          <SheetTitle className="px-4 pt-4 pb-2 text-lg font-extrabold">{t('maps.allTitle')}</SheetTitle>
+          <SheetDescription className="sr-only">{t('maps.allHint')}</SheetDescription>
+          <ul className="border-border flex flex-col border-t">
+            {maps.map((map) => (
+              <li key={map.treeId}>
+                <button type="button" onClick={() => { setAll(false); choose(map.treeId) }}
+                  aria-current={map.treeId === chosen ? 'true' : undefined} data-testid="map-all-item"
+                  data-tree={map.treeId}
+                  className="border-border hover:bg-accent/60 flex min-h-14 w-full items-center gap-3 border-b px-4 py-2 text-left">
+                  <SponsorPicture avatar={map.sponsorAvatar} name={ownerName(map)} />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="text-[15px] font-bold">{pickText(map.name, i18n.language).text}</span>
+                    <span className="text-muted-foreground text-[13px]">{ownerName(map)}</span>
+                  </span>
+                  <span className="text-muted-foreground text-sm">{map.litNodes}/{map.nodes}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </SheetContent>
+      </Sheet>
+    </div>
+  )
+}
+
+function ownerName(map: MapSummary): string {
+  if (map.ownerKind === 'PLATFORM') return BRAND.names[(i18n.language.split('-')[0] as 'en' | 'zh' | 'ja')] ?? BRAND.name
+  return map.sponsorCompany ?? ''
+}
+
+/** ⑱: who drew the map, how far the Taker is ("点亮 18 个，还差 14 个") and the bar; a Sponsor's row leads to their page. */
+function MapOwner({ map }: { map: MapSummary }) {
+  const { t } = useTranslation(APP)
+  const name = ownerName(map)
+  const progress = map.litNodes === 0 ? t('maps.notYet', { count: map.nodes })
+    : t('maps.lit', { lit: map.litNodes, left: Math.max(0, map.nodes - map.litNodes) })
+  const body = (
+    <>
+      <SponsorPicture avatar={map.sponsorAvatar} name={name} />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-[15px] font-bold">{name}</span>
+        <span className="text-muted-foreground text-[13px]" data-testid="map-progress">{progress}</span>
+      </span>
+    </>
+  )
+  return (
+    <section className="flex flex-col gap-1.5 pt-1 pb-2.5" data-testid="map-owner">
+      {map.sponsorHandle
+        ? <Link to={sponsorPagePath(map.sponsorHandle)} className="flex items-center gap-3"
+          data-testid="map-owner-link">{body}</Link>
+        : <div className="flex items-center gap-3">{body}</div>}
+      <div aria-hidden className="bg-muted h-1.5 overflow-hidden rounded-full" data-testid="map-bar">
+        <div className="bg-primary h-1.5" style={{ width: `${map.nodes > 0 ? Math.min(100, (map.litNodes / map.nodes) * 100) : 0}%` }} />
+      </div>
+    </section>
+  )
+}
+
+/** The chosen map: the "树 / 列表" switch, then the list or the centre view. */
+function MapView({ map, country }: { map: MapSummary; country: string | null }) {
+  const { t } = useTranslation(APP)
+  const { search } = useLocation()
+  const asked = new URLSearchParams(search).get('node')
+  const [view, setView] = useState<View>(() => (asked ? 'tree' : stored(VIEW_KEY) === 'tree' ? 'tree' : 'list'))
+  const [at] = useState(() => new Date().toISOString())
+  const region = useMainlandChina()
+  const graph = useQuery({ queryKey: ['qb', 'map', map.treeId], queryFn: () => readMap(map.treeId) })
+  const cards = useQuery({ queryKey: ['qb', 'map-cards', map.treeId, at, country, region.mainlandChina],
+    queryFn: () => readStartableCards({ treeId: map.treeId, at, country, mainlandChina: region.mainlandChina }),
+    enabled: !region.pending })
+  const counts = useQuery({ queryKey: ['qb', 'map-lit-counts', map.treeId], queryFn: () => readLitCounts(map.treeId),
+    enabled: view === 'tree' })
+  const skills = useMemo(() => graph.data
+    ? skillMap(graph.data, statesOf(graph.data, new Set(cards.data?.keys() ?? []))) : null, [graph.data, cards.data])
+  const pickView = (next: View) => {
+    setView(next)
+    store(VIEW_KEY, next)
+  }
+  const open = (nodeId: string) => {
+    store(centerKey(map.treeId), nodeId)
+    pickView('tree')
+    navigate(`${mapPath(map.treeId)}?node=${encodeURIComponent(nodeId)}`)
+  }
+  const switcher = (
+    <div role="radiogroup" aria-label={t('maps.view')} data-testid="map-view"
+      className="bg-muted grid grid-cols-2 rounded-xl p-[3px]">
+      {(['tree', 'list'] as const).map((option) => (
+        <button key={option} type="button" role="radio" aria-checked={view === option} onClick={() => pickView(option)}
+          data-testid={`map-view-${option}`}
+          className={cn('h-[30px] rounded-[9px] text-sm', view === option && 'bg-background font-bold')}>
+          {t(`maps.views.${option}`)}
+        </button>
+      ))}
+    </div>
+  )
+  let body: ReactNode
+  if (graph.isPending || cards.isPending) body = <Loading><RowPlaceholder count={4} /></Loading>
+  else if (graph.isError || cards.isError) {
+    body = <PageState kind="error" description={problemText(graph.error ?? cards.error)} data-testid="maps-error"
+      action={<Button variant="outline" onClick={() => { void graph.refetch(); void cards.refetch() }}>
+        {t('maps.retry')}</Button>} />
+  } else if (!skills) body = <PageState kind="notFound" description={t('maps.notFound')} />
+  else if (view === 'list') body = <NodeList map={skills} cards={cards.data} onOpen={open} />
+  else {
+    const center = defaultCenter(skills, asked, stored(centerKey(map.treeId)))
+    body = center
+      ? <CenterView map={skills} center={center} cards={cards.data} litCounts={counts.data ?? new Map()}
+        now={Date.parse(at)} onPick={open} />
+      : null
+  }
+  return (
+    <div className="flex flex-col" data-testid="map-view-body" data-view={view}>
+      {switcher}
+      {body}
+    </div>
+  )
+}
+
+// ---- kept for "Me" (⑮, not in this package) and the Sponsor's page ----------------------------------------------
+
+/** The maps' list (Q113d-2: a tab of "My page"). */
 export function MapsList() {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
@@ -68,7 +280,6 @@ function MapRow({ map }: { map: MapSummary }) {
         <span className="text-muted-foreground text-sm" data-testid="maps-progress">
           {t('maps.progress', { lit: map.litNodes, nodes: map.nodes })}
         </span>
-        {/* Q114 D11: the share lit as a bar too (the words above say it to assistive technology). */}
         <span aria-hidden className="bg-muted mt-1 block h-1.5 w-full overflow-hidden rounded-full" data-testid="maps-bar">
           <span className="bg-primary block h-full rounded-full"
             style={{ width: `${map.nodes > 0 ? Math.min(100, (map.litNodes / map.nodes) * 100) : 0}%` }} />
@@ -78,22 +289,9 @@ function MapRow({ map }: { map: MapSummary }) {
   )
 }
 
-/** One map as the Taker sees it: the five states, and the publications they can start from a node. */
-export function MapPage({ treeId, country }: { treeId: string; country: string | null }) {
-  const { t } = useTranslation(APP)
-  const { t: tQb } = useTranslation(QB)
-  return (
-    <section className="flex flex-col gap-4" data-testid="map-page">
-      <PersonalMap treeId={treeId} country={country}
-        missing={<PageState kind="notFound" titleAs="h1" description={t('maps.notFound')} />}
-        failed={<PageState kind="error" description={tQb('failed')} />} />
-    </section>
-  )
-}
-
 /**
  * A map with the signed-in Taker's states (`qb.app.tree`) and what they can start now (`qb.app.feed` with `tree`);
- * also the Sponsor's page's, signed in.
+ * the Sponsor's page's, signed in.
  */
 export function PersonalMap({ treeId, country, missing, failed, heading = 'h1' }: {
   treeId: string

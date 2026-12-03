@@ -100,6 +100,12 @@ class AchievementIT extends NodeCertificateItSupport {
         assertThat(query("SELECT achievement_id FROM qb_tree_lit_version WHERE subject_id = ? AND node_id = ?", taker,
             nodeId).getFirst()).containsEntry("achievement_id", achievement);
         assertThat(String.valueOf(only(certificateRows(taker)).get("certificate_names"))).contains("Old-tree explorer");
+        // Q122d: the maps' page reads the node's achievement and its name.
+        assertThat(items("qb.app.tree", taker(taker), Map.of("params", Map.of("treeId", tree.get("treeId")),
+            "limit", 500))).singleElement().satisfies(row -> {
+                assertThat(row).containsEntry("achievementId", achievement);
+                assertThat(String.valueOf(row.get("achievementName"))).contains("Old-tree explorer");
+            });
     }
 
     @Test

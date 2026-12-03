@@ -1,0 +1,263 @@
+import { changeLanguage, configureClient, session } from '@jabiz/client'
+import { expectAccessible } from '@jabiz/ui/testing'
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import App from '../App'
+import { TEA, TEA_ROWS, TEA_ROWS_NEW, TEA_STARTABLE, TEA_STARTABLE_NEW } from '../qb/tree/teaMountain.fixture'
+import '../messages'
+
+/*
+ * Q122d: the skills page as the boards ⑱ ⑱b ⑱c ⑱c2 ⑱c3 (v188, v124) write it, in Chinese, on the map "茶山" of
+ * 云岭茶舍 (qb/tree/teaMountain.fixture.ts).
+ */
+
+function json(status: number, body: unknown) {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+}
+
+const ENTRY = { name: 'app', selfRegistration: true, requireVerifiedEmail: false, appPath: '/',
+  sessionPersistence: 'device', emailLink: true }
+const DAY = 24 * 3_600_000
+
+const MAPS = [
+  { treeId: TEA, ownerKind: 'SPONSOR', ownerId: 's1', sponsorCompany: '云岭茶舍（样板）', sponsorAvatar: null,
+    sponsorHandle: 'yunling', name: JSON.stringify({ zh: '茶山' }), description: null, nodes: 12, litNodes: 5 },
+  { treeId: 'tiers', ownerKind: 'SPONSOR', ownerId: 's1', sponsorCompany: '云岭茶舍（样板）', sponsorAvatar: null,
+    sponsorHandle: 'yunling', name: JSON.stringify({ zh: '茶客层级' }), description: null, nodes: 3, litNodes: 2 },
+]
+
+function card(node: string, name: string) {
+  return { publicationId: `p-${node}`, name, quizTitle: name, kind: 'QUIZ', startAt: '2026-11-01T00:00:00Z',
+    endAt: new Date(Date.now() + 20.5 * DAY).toISOString(), timeLimitSec: 300, questionCount: 10, maxReward: '60',
+    rewardMethod: 'PLATFORM', treeId: TEA, treeNodeId: node, cover: null, completions: 3 }
+}
+
+function server(options: { rows?: Record<string, unknown>[]; startable?: Record<string, string>;
+  maps?: unknown[] } = {}) {
+  const rows = options.rows ?? TEA_ROWS
+  const startable = options.startable ?? TEA_STARTABLE
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
+    const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin))
+    const url = new URL(request.url, window.location.origin)
+    const path = decodeURIComponent(url.pathname)
+    const body = request.method === 'POST' ? await request.clone().json().catch(() => null) : null
+    const params = (body?.params ?? {}) as Record<string, unknown>
+    switch (path) {
+      case '/api/auth/entries/app':
+        return json(200, ENTRY)
+      case '/api/auth/oidc/providers':
+        return json(200, [])
+      case '/api/auth/me':
+        return json(200, { userId: 'u1', displayName: '小林', email: 'lin@example.com', roles: ['QB_TAKER'],
+          permissions: ['qb.me'], emailVerified: true, idleTimeoutSeconds: 0 })
+      case '/api/datasets/urn:jabiz:dataset:me:QbProfile/query':
+        return json(200, { items: [{ id: 'p1', version: 1, attributes: { displayName: '小林', countryCode: 'CN',
+          city: null, preferredCurrency: 'CNY', revision: 1 } }], offset: 0, limit: 1 })
+      case '/api/datasets/urn:jabiz:dataset:me:QbUserSettings/query':
+        return json(200, { items: [], offset: 0, limit: 1 })
+      case '/api/queries/qb.app.inbox-unread':
+        return json(200, { items: [{ messages: 0, broadcasts: 0 }], offset: 0, limit: 1 })
+      case '/api/queries/qb.app.conversations-unread':
+        return json(200, { items: [{ unread: 0 }], offset: 0, limit: 1 })
+      case '/api/queries/qb.me.consents':
+        return json(200, { items: [], offset: 0, limit: 20 })
+      case '/api/queries/qb.app.trees':
+        return json(200, { items: options.maps ?? MAPS, offset: 0, limit: 100 })
+      case '/api/queries/qb.app.tree':
+        return json(200, { items: params.treeId === TEA ? rows : [], offset: 0, limit: 500 })
+      case '/api/queries/qb.app.tree-lit-counts':
+        return json(200, { items: [{ nodeId: 'sc', litCount: 37 }, { nodeId: 'gt', litCount: 412 }], offset: 0,
+          limit: 500 })
+      case '/api/queries/qb.app.feed':
+        return json(200, { items: params.tree === TEA
+          ? Object.entries(startable).map(([node, name]) => card(node, name)) : [], offset: 0, limit: 200 })
+      default:
+        return json(404, {})
+    }
+  })
+}
+
+beforeAll(() => configureClient({ entry: 'app' }))
+beforeEach(async () => {
+  session.clear()
+  session.store('access', 'refresh')
+  window.localStorage.clear()
+  await changeLanguage('zh')
+})
+afterEach(async () => {
+  vi.restoreAllMocks()
+  cleanup()
+  window.history.replaceState(null, '', '/')
+  await changeLanguage('en')
+})
+
+const texts = (elements: HTMLElement[]) => elements.map((element) => element.textContent)
+
+describe('技能 ⑱: the maps and the list', () => {
+  it('shows the maps, who drew the chosen one and its skills grouped by state', async () => {
+    server()
+    window.history.replaceState(null, '', '/maps')
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: '技能' })).toBeInTheDocument()
+    expect(texts(await screen.findAllByTestId('map-tab'))).toEqual(['茶山 5/12', '茶客层级 2/3'])
+    expect(screen.getAllByTestId('map-tab')[0]).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByTestId('map-all')).toHaveTextContent('全部 2')
+    const owner = screen.getByTestId('map-owner')
+    expect(owner).toHaveTextContent('云岭茶舍（样板）')
+    expect(within(owner).getByTestId('map-progress')).toHaveTextContent('点亮 5 个，还差 7 个')
+    expect(within(owner).getByTestId('map-owner-link')).toHaveAttribute('href', expect.stringContaining('/s/yunling'))
+    // The list is the default.
+    expect(screen.getByTestId('map-view-list')).toHaveAttribute('aria-checked', 'true')
+    const groups = await screen.findAllByTestId('node-group')
+    expect(groups.map((group) => group.querySelector('h2')?.textContent ?? group.textContent))
+      .toEqual(['可挑战 · 2', '差条件 · 2', '锁定 · 1', '等下一场 · 2', '已点亮 5 个'])
+    const rows = screen.getAllByTestId('node-row')
+    expect(rows.map((row) => within(row).getByTestId('node-row-name').textContent)).toEqual([
+      '台地茶 · 第 3 层', '山头与产区 · 第 3 层', '压饼 · 第 1 层', '茶园半熟人 · 第 4 层', '古树茶的年份 · 第 4 层',
+      '盖碗 · 第 1 层', '遮阴树与生物多样性 · 第 2 层'])
+    expect(rows.map((row) => within(row).queryByTestId('node-row-summary')?.textContent)).toEqual([
+      '答之前先点亮「海拔与气候」✓ · 答「饮茶习惯与选茶指南」合格',
+      '答之前先点亮「采摘季节」✓ · 至少点亮 2 个 ✓ · 答「台地茶和古树茶，喝得出来吗」合格',
+      '还差 1 条：有成就「茶叶加工安全」（好好学习吧颁发）',
+      '还差 2 条：点亮「山头与产区」、点亮「台地茶」',
+      '答之前要先点亮「山头与产区」，现在看不到它的知识问答',
+      '还没有开放的知识问答',
+      '条件都满足了，还没有开放的知识问答'])
+    const challenges = screen.getAllByTestId('node-challenge')
+    expect(texts(challenges)).toEqual(['挑战', '挑战'])
+    expect(challenges[1]).toHaveAttribute('href', expect.stringContaining('/p/p-sc'))
+    // 已点亮 folds; opening it lists them with their day.
+    await userEvent.click(screen.getByTestId('node-lit-toggle'))
+    expect(screen.getAllByTestId('node-row')).toHaveLength(12)
+    expect(screen.getAllByTestId('node-row')[7]).toHaveTextContent('9月18日点亮')
+    await expectAccessible()
+  })
+
+  it('shows three of 等下一场 and "还有 N 个等下一场" for the rest', async () => {
+    server({ startable: {} })
+    window.history.replaceState(null, '', '/maps')
+    render(<App />)
+    const waiting = (await screen.findAllByTestId('node-group')).find((group) => group.dataset.state === 'WAITING')!
+    expect(within(waiting).getByRole('heading')).toHaveTextContent('等下一场 · 4')
+    expect(within(waiting).getAllByTestId('node-row')).toHaveLength(3)
+    await userEvent.click(within(waiting).getByTestId('node-more-waiting'))
+    expect(within(waiting).getAllByTestId('node-row')).toHaveLength(4)
+  })
+
+  it('chooses another map from all of them', async () => {
+    server()
+    window.history.replaceState(null, '', '/maps')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('map-all'))
+    const sheet = await screen.findByTestId('map-all-sheet')
+    expect(within(sheet).getByText('全部的图')).toBeInTheDocument()
+    expect(texts(within(sheet).getAllByTestId('map-all-item')).map((text) => text?.replace(/\s+/g, '')))
+      .toEqual(['云茶山云岭茶舍（样板）5/12', '云茶客层级云岭茶舍（样板）2/3'])
+    await userEvent.click(within(sheet).getAllByTestId('map-all-item')[1])
+    expect(window.location.pathname).toBe('/maps/tiers')
+    expect(window.localStorage.getItem('qb.maps.tree')).toBe('tiers')
+  })
+})
+
+describe('技能 ⑱b: none yet', () => {
+  it('says there are no skills and leads to the home', async () => {
+    server({ maps: [] })
+    window.history.replaceState(null, '', '/maps')
+    render(<App />)
+    const empty = await screen.findByTestId('maps-empty')
+    expect(within(empty).getByRole('heading')).toHaveTextContent('还没有技能')
+    expect(empty).toHaveTextContent('答了发起方的知识问答，它的技能会出现在这里；合格就点亮技能点。')
+    expect(within(empty).getByRole('link', { name: '去首页找知识问答' })).toHaveAttribute('href', '/')
+    await expectAccessible()
+  })
+})
+
+describe('技能 ⑱c ⑱c2 ⑱c3: the centre view', () => {
+  it('⑱c: a skill that can be challenged, what it needs and where it leads', async () => {
+    server()
+    window.history.replaceState(null, '', '/maps')
+    render(<App />)
+    const rows = await screen.findAllByTestId('node-row')
+    await userEvent.click(within(rows[1]).getByRole('button', { name: '看山头与产区' }))
+    expect(window.location.search).toBe('?node=sc')
+    expect(screen.getByTestId('map-view-tree')).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByTestId('center-title')).toHaveTextContent('以山头与产区为中心')
+    expect(screen.getByTestId('center-view')).toHaveTextContent('可挑战 2 个点一个，放到中间')
+    expect(texts(screen.getAllByTestId('center-startable-item'))).toEqual(['台地茶', '山头与产区'])
+    expect(screen.getByTestId('center-path')).toHaveTextContent('茶山 · 第 3 层，共 4 层')
+    const graph = screen.getByTestId('center-graph')
+    expect(graph).toHaveTextContent('需要先有')
+    expect(graph).toHaveTextContent('点亮后通往')
+    const placed = (role: string) => within(graph).getAllByTestId('center-node')
+      .filter((node) => node.dataset.role === role).map((node) => node.dataset.node)
+    expect(placed('before')).toEqual(['cz', 'gt', 'tr', 'nt'])
+    expect(placed('after')).toEqual(['gn', 'bz'])
+    expect(texts(within(graph).getAllByTestId('center-edge-label'))).toEqual(['至少2'])
+    expect(texts(within(graph).getAllByTestId('center-note'))).toEqual(['要先点亮中间'])
+    expect(within(graph).getAllByTestId('center-lock')).toHaveLength(2)
+    expect(screen.getByTestId('state-legend')).toHaveTextContent('已点亮可挑战等下一场1差条件锁定')
+
+    const detail = screen.getByTestId('node-detail')
+    expect(within(detail).getByTestId('node-detail-meta')).toHaveTextContent('第 3 层 · 可挑战')
+    expect(texts(within(detail).getAllByTestId('condition-item'))).toEqual([
+      '答之前先点亮：采摘季节已点亮，所以这里的知识问答对你开放',
+      '至少点亮 2 个（你已点亮 3 个）古茶树土壤茶农的一天',
+      expect.stringMatching(/^答这里的一个知识问答并合格现在开放 1 个台地茶和古树茶，喝得出来吗进行中 · 还剩 20 天 · 最高 60/),
+    ])
+    expect(within(detail).getByTestId('node-start')).toHaveTextContent('开始挑战')
+    expect(within(detail).getByTestId('node-publication')).toHaveAttribute('href', expect.stringContaining('/p/p-sc'))
+    expect(texts(within(detail).getAllByTestId('node-after-item'))).toEqual([
+      '解锁「古树茶的年份」：它的知识问答对你开放', '离成就「茶园半熟人」更近一步（你已 2 个，共 4 个）'])
+    expect(await within(detail).findByTestId('node-lit-count')).toHaveTextContent('已有 37 人点亮')
+    await expectAccessible()
+
+    // A tap on a skill puts it in the middle.
+    await userEvent.click(within(graph).getByRole('button', { name: '古树茶的年份：锁定' }))
+    expect(screen.getByTestId('center-title')).toHaveTextContent('以古树茶的年份为中心')
+    expect(window.localStorage.getItem('qb.maps.center.tea')).toBe('gn')
+  })
+
+  it('⑱c2: the first look starts at the first start that can be challenged', async () => {
+    server({ rows: TEA_ROWS_NEW, startable: TEA_STARTABLE_NEW })
+    window.localStorage.setItem('qb.maps.view', 'tree')
+    window.history.replaceState(null, '', '/maps')
+    render(<App />)
+    expect(await screen.findByTestId('center-title')).toHaveTextContent('以古茶树为中心')
+    expect(screen.getByTestId('center-path')).toHaveTextContent('茶山 · 第 1 层，共 4 层')
+    const graph = screen.getByTestId('center-graph')
+    expect(within(graph).getByTestId('center-start')).toHaveTextContent('起点')
+    expect(texts(within(graph).getAllByTestId('center-note'))).toEqual(['跟着自动点亮', '跟着自动点亮', '「至少 2」之一'])
+    const detail = screen.getByTestId('node-detail')
+    expect(within(detail).getAllByTestId('condition-item')[0]).toHaveTextContent('这是起点不需要先点亮别的技能')
+    expect(texts(within(detail).getAllByTestId('node-after-item'))).toEqual([
+      '「海拔与气候」「采摘季节」跟着自动点亮，一次点亮 3 个', '得到成就「古树茶寻访者」',
+      '离成就「茶园半熟人」更近一步（你已 0 个，共 4 个）'])
+    expect(await within(detail).findByTestId('node-lit-count')).toHaveTextContent('已有 412 人点亮')
+    await expectAccessible()
+  })
+
+  it('⑱c3: a locked skill in the middle points to the quiz that opens it', async () => {
+    server()
+    window.history.replaceState(null, '', '/maps/tea?node=gn')
+    render(<App />)
+    expect(await screen.findByTestId('center-title')).toHaveTextContent('以古树茶的年份为中心')
+    expect(screen.getByTestId('center-path')).toHaveTextContent('茶山 · 第 4 层，共 4 层')
+    expect(within(screen.getByTestId('center-graph')).getByTestId('center-top')).toHaveTextContent('最高的一层')
+    const detail = screen.getByTestId('node-detail')
+    expect(within(detail).getByTestId('node-detail-meta')).toHaveTextContent('第 4 层 · 锁定')
+    const items = within(detail).getAllByTestId('condition-item')
+    expect(items[0]).toHaveTextContent(/^答之前先点亮：山头与产区它现在可挑战，合格以后这里就解锁台地茶和古树茶，喝得出来吗点亮「山头与产区」 · 还剩 20 天开始挑战，先点亮山头与产区$/)
+    expect(within(items[0]).getByTestId('node-publication')).toHaveAttribute('href', expect.stringContaining('/p/p-sc'))
+    expect(items[1]).toHaveTextContent('答这里的一个知识问答并合格解锁以后才看得到这里的知识问答')
+    expect(within(detail).queryAllByTestId('node-after-item')).toEqual([])
+    await expectAccessible()
+  })
+
+  it('says a map the Taker may not see is not there', async () => {
+    server()
+    window.history.replaceState(null, '', '/maps/other')
+    render(<App />)
+    expect(await screen.findByTestId('maps-not-found')).toHaveTextContent('你看不到这张图。')
+  })
+})

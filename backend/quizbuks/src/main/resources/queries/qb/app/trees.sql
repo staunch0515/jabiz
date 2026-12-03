@@ -19,6 +19,8 @@ results:
   ownerKind:   { from: QbTree.ownerKind }
   ownerId:     { from: QbTree.ownerId }
   sponsorCompany: { from: QbSponsor.company }
+  sponsorAvatar: { from: QbSponsor.avatar }
+  sponsorHandle: { from: QbSponsorPage.handle }
   name:        { kind: { type: text } }
   description: { kind: { type: text } }
   nodes:       { kind: { type: numeric, precision: 9, scale: 0 } }
@@ -32,7 +34,8 @@ permissions: [qb.play]
 -- Graphs in effect that Takers light: the platform's (every Taker sees them) and a Sponsor's that the caller has a lit
 -- record in or an attempt of a publication bound to (the views hold the caller's own records only). Lit: a lit record
 -- with no revocation, by graph and node (tree.TreeLights); only the nodes in effect count. The Sponsor's name is an
--- approved onboarding's only, as the feed's.
+-- approved onboarding's only, as the feed's; so are its avatar and its published page's handle (Q122d: the maps' page
+-- shows who drew the map and leads to their page).
 WITH mine AS (
     SELECT l.{{QbTreeLit.treeId}} AS treeId FROM {{QbTreeLit}} l
     UNION
@@ -49,6 +52,10 @@ lit AS (
 SELECT CAST(t.{{QbTree.treeId}} AS text) AS treeId, t.{{QbTree.ownerKind}} AS ownerKind, t.{{QbTree.ownerId}} AS ownerId,
        (SELECT s.{{QbSponsor.company}} FROM {{QbSponsor}} s
         WHERE s.{{QbSponsor.userId}} = t.{{QbTree.ownerId}} AND s.{{QbSponsor.reviewStatus}} = 'APPROVED') AS sponsorCompany,
+       (SELECT s.{{QbSponsor.avatar}} FROM {{QbSponsor}} s
+        WHERE s.{{QbSponsor.userId}} = t.{{QbTree.ownerId}} AND s.{{QbSponsor.reviewStatus}} = 'APPROVED') AS sponsorAvatar,
+       (SELECT pg.{{QbSponsorPage.handle}} FROM {{QbSponsorPage}} pg
+        WHERE pg.{{QbSponsorPage.userId}} = t.{{QbTree.ownerId}}) AS sponsorHandle,
        CAST(v.{{QbTreeVersion.name}} AS text) AS name, CAST(v.{{QbTreeVersion.description}} AS text) AS description,
        (SELECT count(*) FROM {{QbTreeNode}} n
         WHERE n.{{QbTreeNode.treeId}} = CAST(t.{{QbTree.treeId}} AS text) AND n.{{QbTreeNode.active}}) AS nodes,

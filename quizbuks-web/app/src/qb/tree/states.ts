@@ -13,6 +13,11 @@ export type Condition =
   | { op: 'AT_LEAST'; n: number; items: Condition[] }
   | { node: string; beforeAnswer?: boolean }
   | { passed: true; beforeAnswer?: boolean }
+  /**
+   * Q118a2-2: having an achievement (the map's medal). The format is the one `Q118-multiple-trees.md` §2.3 gives
+   * (`TreeCondition.Achievement`); the pages show it already, the server reads it once Q118a2-2 is in.
+   */
+  | { achievement: string; beforeAnswer?: boolean }
 
 export const STATES = ['LIT', 'LOCKED', 'CAN_ANSWER', 'WAITING', 'MISSING'] as const
 export type NodeState = (typeof STATES)[number]
@@ -27,17 +32,24 @@ export interface Facts {
   condition: Condition
   /** The nodes the condition names that are lit now, by node id. */
   litRefs: ReadonlySet<string> | string[]
+  /** Q118a2-2: the achievements the condition names that the person has. */
+  heldAchievements?: ReadonlySet<string> | string[]
 }
 
-/** Whether the condition holds with these nodes lit and (or not) a pass on the node. */
-export function holds(condition: Condition, lit: ReadonlySet<string>, passed: boolean): boolean {
+/**
+ * Whether the condition holds with these nodes lit and (or not) a pass on the node, and (Q118a2-2) these achievements
+ * held.
+ */
+export function holds(condition: Condition, lit: ReadonlySet<string>, passed: boolean,
+  achievements: ReadonlySet<string> = new Set()): boolean {
   if ('op' in condition) {
-    const met = condition.items.filter((item) => holds(item, lit, passed)).length
+    const met = condition.items.filter((item) => holds(item, lit, passed, achievements)).length
     if (condition.op === 'ALL') return met === condition.items.length
     if (condition.op === 'ANY') return met >= 1
     return met >= (condition.op === 'AT_LEAST' ? condition.n : 0)
   }
   if ('node' in condition) return lit.has(condition.node)
+  if ('achievement' in condition) return achievements.has(condition.achievement)
   return passed
 }
 
@@ -47,7 +59,8 @@ export function stateOf(facts: Facts): NodeState {
   if (facts.unmet.length > 0) return 'LOCKED'
   const lit = facts.litRefs instanceof Set ? facts.litRefs : new Set(facts.litRefs)
   // A pass lights it only if everything else holds (a pass made but not yet evaluated counts the same).
-  if (!holds(facts.condition, lit, true)) return 'MISSING'
+  const held = facts.heldAchievements instanceof Set ? facts.heldAchievements : new Set(facts.heldAchievements ?? [])
+  if (!holds(facts.condition, lit, true, held)) return 'MISSING'
   return facts.startable ? 'CAN_ANSWER' : 'WAITING'
 }
 
@@ -57,6 +70,22 @@ export interface NodeRef {
   tree: string | null
   name: I18nText | null
   lit: boolean
+}
+
+/**
+ * Q118a2-2: an achievement the condition names, with its name, who grants it (the owner's company; null: the platform)
+ * and whether the person has it. Read from the same `refs` once the server gives them.
+ */
+export interface AchievementRef {
+  achievement: string
+  name: I18nText | null
+  issuer: string | null
+  held: boolean
+}
+
+/** Whether a reference names an achievement rather than a node. */
+export function isAchievementRef(ref: NodeRef | AchievementRef): ref is AchievementRef {
+  return 'achievement' in ref
 }
 
 /** One node of a graph for the component: the facts, read from a row of `qb.app.tree`. */
@@ -69,8 +98,15 @@ export interface GraphNode {
   lit: boolean
   unmet: string[]
   refs: NodeRef[]
+  /** Q118a2-2: the achievements the condition names. */
+  achievementRefs?: AchievementRef[]
   /** The `qb.tree.gate.*` parameters that name the node: the platform features lighting it opens. */
   gates: string[]
+  /** Q122d: the achievement lighting the node grants (Q118a2), and its name. */
+  achievementId?: string | null
+  achievementName?: I18nText | null
+  /** Q122d: when the person lit it (null: not lit). */
+  litAt?: string | null
 }
 
 /** A graph and its nodes. */
@@ -103,7 +139,9 @@ export function graphOf(rows: Record<string, unknown>[]): Graph | null {
     ownerId: first.ownerId == null ? null : String(first.ownerId),
     name: json<I18nText>(first.treeName, {}),
     description: json<I18nText | null>(first.treeDescription, null),
-    nodes: rows.map((row) => ({
+    nodes: rows.map((row) => {
+      const refs = json<(NodeRef | AchievementRef)[]>(row.refs, [])
+      return {
       nodeId: String(row.nodeId),
       name: json<I18nText>(row.name, {}),
       description: json<I18nText | null>(row.description, null),
@@ -111,9 +149,13 @@ export function graphOf(rows: Record<string, unknown>[]): Graph | null {
       seq: Number(row.seq ?? 0),
       lit: row.lit === true,
       unmet: json<string[]>(row.unmet, []),
-      refs: json<NodeRef[]>(row.refs, []),
+      refs: refs.filter((ref): ref is NodeRef => !isAchievementRef(ref)),
+      achievementRefs: refs.filter(isAchievementRef),
       gates: typeof row.gates === 'string' && row.gates ? row.gates.split(',') : [],
-    })).sort((a, b) => a.seq - b.seq),
+      achievementId: row.achievementId == null ? null : String(row.achievementId),
+      achievementName: json<I18nText | null>(row.achievementName, null),
+      litAt: row.litAt == null ? null : String(row.litAt),
+    }}).sort((a, b) => a.seq - b.seq),
   }
 }
 
@@ -125,5 +167,6 @@ export function statesOf(graph: Graph, startable: ReadonlySet<string>): Map<stri
     startable: startable.has(node.nodeId),
     condition: node.condition,
     litRefs: new Set(node.refs.filter((ref) => ref.lit).map((ref) => ref.node)),
+    heldAchievements: new Set((node.achievementRefs ?? []).filter((ref) => ref.held).map((ref) => ref.achievement)),
   })]))
 }

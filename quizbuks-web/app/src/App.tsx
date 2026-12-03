@@ -92,7 +92,7 @@ import { StaffHandledPage } from './staff/StaffHandledPage'
 import { PayoutPage } from './wallet/PayoutPage'
 import { WalletPage } from './wallet/WalletPage'
 import { MaintenanceRedirect } from './maintenance'
-import { MapPage, MapsPage } from './maps/MapsPage'
+import { MapsPage } from './maps/MapsPage'
 import { questionsOf } from './qb/customItems'
 import { QuestionsPage } from './questions/QuestionsPage'
 import { upOf } from './frame/up'
@@ -301,8 +301,8 @@ function SignedIn({ path }: { path: string }) {
   else if (path === STAFF_PATH) page = <StaffDeskPage />
   else if (path === HANDLED_PATH) page = <StaffHandledPage />
   else if (path === MY_SPONSOR_PATH) page = <MySponsorPage />
-  else if (path === MAPS_PATH) page = <MapsPage />
-  else if (mapOf(path)) page = <MapPage key={path} treeId={mapOf(path)!} country={country} />
+  else if (path === MAPS_PATH) page = <MapsPage country={country} />
+  else if (mapOf(path)) page = <MapsPage treeId={mapOf(path)!} country={country} />
   // Q119d ㉑+: a Sponsor's own questions.
   else if (questionsOf(path)) page = <QuestionsPage key={path} sponsor={questionsOf(path)!} country={country} />
   else if (path === REFERRALS_PATH) page = <ReferralsPage />

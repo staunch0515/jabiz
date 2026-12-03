@@ -1,9 +1,10 @@
 /*---
 id: qb.app.tree
 description: "F-S3: one knowledge graph in effect as the caller sees it, node by node with the facts its state needs (tree.TreeNodeStates): lit, the prerequisites not lit, the condition and which of the nodes it names are lit, and the platform features it opens. Whether the caller can start a publication bound to a node comes from qb.app.feed with its tree parameter. Only graphs Takers light (the platform's and the Sponsors'), in effect; none for another graph."
-entities: [SysParam, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeNodeRef, QbTreeLit, QbTreeLitRevocation]
+entities: [SysParam, QbAchievement, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeNodeRef, QbTreeLit, QbTreeLitRevocation]
 datasets:
   SysParam: urn:jabiz:dataset:now:SysParam
+  QbAchievement: urn:jabiz:dataset:default:QbAchievement
   QbTree: urn:jabiz:dataset:default:QbTree
   QbTreeVersion: urn:jabiz:dataset:default:QbTreeVersion
   QbTreeNode: urn:jabiz:dataset:default:QbTreeNode
@@ -30,6 +31,8 @@ results:
   unmet:       { kind: { type: text } }
   refs:        { kind: { type: text } }
   gates:       { kind: { type: text, maxLength: 400 } }
+  achievementId: { from: QbTreeNode.achievementId }
+  achievementName: { kind: { type: text } }
 list:
   sorts: [seq]
   defaultSort: { field: seq, asc: true }
@@ -41,7 +44,9 @@ permissions: [qb.play]
 -- entries (<graph>/<node>) not lit, the same SQL as qb.app.publication's nodeUnlocked; refs are the nodes the condition
 -- names as the version in effect resolved them (QbTreeNodeRef), each {node, tree, name, lit}; a reference resolved to
 -- no graph is never lit. gates are the keys of the qb.tree.gate.* parameters that name the node (tree.TreeGates): the
--- page says what lighting it opens.
+-- page says what lighting it opens. achievementId is the achievement the node in effect grants (Q118a2) and
+-- achievementName its names by language (Q122d: the map's gold ring, "得到成就「…」", and how close a joining node's
+-- achievement is).
 WITH g AS (
     SELECT t.{{QbTree.treeId}} AS treeId, t.{{QbTree.ownerKind}} AS ownerKind, t.{{QbTree.ownerId}} AS ownerId,
            t.{{QbTree.currentVersionId}} AS versionId
@@ -95,7 +100,10 @@ SELECT CAST(g.treeId AS text) AS treeId, g.ownerKind AS ownerKind, g.ownerId AS 
              FROM {{QbTreeNodeRef}} r
              WHERE r.{{QbTreeNodeRef.treeId}} = CAST(g.treeId AS text)
                AND r.{{QbTreeNodeRef.nodeId}} = d.{{QbTreeNodeDef.nodeId}}) AS text) AS refs,
-       gate.gates AS gates
+       gate.gates AS gates,
+       n.{{QbTreeNode.achievementId}} AS achievementId,
+       (SELECT CAST(a.{{QbAchievement.name}} AS text) FROM {{QbAchievement}} a
+        WHERE CAST(a.{{QbAchievement.achievementId}} AS text) = n.{{QbTreeNode.achievementId}}) AS achievementName
 FROM g
 JOIN {{QbTreeVersion}} v ON v.{{QbTreeVersion.versionId}} = g.versionId
 JOIN {{QbTreeNodeDef}} d ON d.{{QbTreeNodeDef.versionId}} = g.versionId

@@ -264,6 +264,46 @@ class TreeStatesIT extends TreeItSupport {
     }
 
     @Test
+    void theMapsPageReadsHowManyHaveLitEachNodeFromTheMinimumGroupUp() {
+        String sponsor = newSponsor(unique("s-q122d-count"));
+        credit(sponsor, 10_000);
+        Map3 map = map(sponsor);
+        String basics = liveBound(sponsor, "Count basics", map.treeId(), map.basics());
+        List<String> takers = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            String userId = newTaker(unique("t-q122d-count-" + i), "JP");
+            assertThat(play(userId, basics, true, true)).containsEntry("passed", true);
+            takers.add(userId);
+        }
+        deliverEvents();
+        String mine = taker(takers.getFirst());
+        // Under the minimum group (5): no count at all.
+        assertThat(litCounts(mine, map.treeId())).isEmpty();
+        setParam(com.jabiz.quizbuks.setup.QbParams.STATS_MIN_GROUP, "3");
+        try {
+            // From it up: the lit node only, by person.
+            assertThat(litCounts(mine, map.treeId())).singleElement().satisfies(row -> {
+                assertThat(row).containsEntry("nodeId", map.basics());
+                assertThat(((Number) row.get("litCount")).intValue()).isEqualTo(3);
+            });
+            // A graph that is not one Takers see in effect has none.
+            assertThat(litCounts(mine, UUID.randomUUID().toString())).isEmpty();
+        } finally {
+            setParam(com.jabiz.quizbuks.setup.QbParams.STATS_MIN_GROUP, "5");
+        }
+        // The node rows carry the achievement columns (none granted here) and the map row the Sponsor's page handle.
+        assertThat(graph(mine, map.treeId())).allSatisfy(row -> assertThat(row)
+            .containsKeys("achievementId", "achievementName").containsEntry("achievementId", null));
+        assertThat(items("qb.app.trees", mine, Map.of("limit", 500)))
+            .filteredOn(row -> map.treeId().equals(row.get("treeId"))).singleElement()
+            .satisfies(row -> assertThat(row).containsKeys("sponsorAvatar", "sponsorHandle"));
+    }
+
+    private List<Map<String, Object>> litCounts(String token, String treeId) {
+        return items("qb.app.tree-lit-counts", token, Map.of("params", Map.of("treeId", treeId), "limit", 500));
+    }
+
+    @Test
     void theSponsorsPageListsItsGraphsToAnyoneSignedInOncePublished() {
         String sponsor = newSponsor(unique("s-fs3-page"));
         Map3 map = map(sponsor);
