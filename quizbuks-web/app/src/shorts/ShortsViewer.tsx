@@ -320,7 +320,9 @@ export function ShortsViewer({ cards, startId, onClose, onDetails, onBlocked, ex
 
   // The keys work wherever the focus is while the mode is open (not while its menu or the report is).
   const keys = (event: globalThis.KeyboardEvent) => {
-    if (menuOpen || reportOpen) return
+    // A key in the menu or the report (another dialog over this one) is theirs: Escape closes only them.
+    const within = (event.target as Element | null)?.closest?.('[role="dialog"], [role="alertdialog"]')
+    if (menuOpen || reportOpen || (within && within !== dialog.current)) return
     if (event.key === 'ArrowDown' || event.key === 'PageDown') {
       event.preventDefault()
       go(latestIndex.current + 1)

@@ -494,6 +494,15 @@ describe('the foot of a page and its controls (board ⑤)', () => {
       && (c.body as { publicationId: string }).publicationId === 't1')).toBe(true))
   })
 
+  it('closes only the menu on Escape, not the mode', async () => {
+    const { user } = await openVideos('t1', [card('t1', { video: YOUTUBE, videoVertical: true })])
+    await user.click(within(shown()).getByTestId('shorts-more'))
+    await screen.findByTestId('shorts-menu')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByTestId('shorts-menu')).toBeNull())
+    expect(screen.getByTestId('shorts-viewer')).toBeInTheDocument()
+  })
+
   it('opens the report from the menu', async () => {
     const { user } = await openVideos('t1', [card('t1', { video: YOUTUBE, videoVertical: true })])
     await user.click(within(shown()).getByTestId('shorts-more'))
