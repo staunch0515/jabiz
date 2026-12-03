@@ -4,6 +4,7 @@ import com.jabiz.quizbuks.content.QuizSnapshot;
 import com.jabiz.quizbuks.content.QuizSnapshots;
 import com.jabiz.quizbuks.play.AttemptFinishing;
 import com.jabiz.quizbuks.play.AttemptResults;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -50,7 +51,10 @@ class AttemptResultIT extends PlayItSupport {
         Map<String, Object> after = result(token, attemptId);
         assertThat(after).containsOnlyKeys("attemptId", "publicationId", "name", "status", "kind", "deadline",
             "serverTime", "score", "fullScore", "passScore", "passed", "reward", "rewardStatus", "questions", "result",
-            "rewardMethod", "cash", "redeem", "digital");
+            "rewardMethod", "cash", "redeem", "digital", "startedAt", "submittedAt", "lighting");
+        // Q121c: when it was started and handed in (the fixed clock), and nothing lit (no tree bound).
+        assertThat(after).containsEntry("startedAt", "2026-01-31T10:06:00Z").containsEntry("submittedAt", "2026-01-31T10:06:00Z");
+        assertThat(after.get("lighting")).asInstanceOf(InstanceOfAssertFactories.MAP).containsEntry("state", "NONE");
         assertThat(after).containsEntry("attemptId", attemptId).containsEntry("publicationId", publicationId)
             .containsEntry("name", "Result")
             .containsEntry("status", "SUBMITTED").containsEntry("kind", "QUIZ").containsEntry("score", 2)
