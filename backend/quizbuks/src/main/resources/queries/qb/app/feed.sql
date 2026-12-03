@@ -85,6 +85,8 @@ results:
   myAttemptId:    { from: QbAttempt.attemptId }
   myStatus:       { from: QbAttempt.status }
   myDeadline:     { from: QbAttempt.deadline }
+  myScore:        { from: QbAttempt.score }
+  myPassed:       { from: QbAttempt.passed }
 list:
   filters: [sponsorCountry, sponsorName, sponsorCompany, maxReward, rewardMethod, completions, startAt]
   sorts:   [startAt, maxReward, completions, pushTurn, pushRank]
@@ -198,7 +200,11 @@ SELECT
     -- whether it starts, resumes or shows the result.
     m.{{QbAttempt.attemptId}}              AS myAttemptId,
     m.{{QbAttempt.status}}                 AS myStatus,
-    m.{{QbAttempt.deadline}}               AS myDeadline
+    m.{{QbAttempt.deadline}}               AS myDeadline,
+    -- Q120d: the video mode's "Passed 45/50" on an answered card: the score and the verdict once answered, never
+    -- while in progress.
+    CASE WHEN m.{{QbAttempt.status}} <> 'IN_PROGRESS' THEN m.{{QbAttempt.score}} END  AS myScore,
+    CASE WHEN m.{{QbAttempt.status}} <> 'IN_PROGRESS' THEN m.{{QbAttempt.passed}} END AS myPassed
 FROM {{QbPublicationCard}} c
 -- Q73b: the language the card is shown in: the first of the taker's it offers, else its main one.
 CROSS JOIN LATERAL (

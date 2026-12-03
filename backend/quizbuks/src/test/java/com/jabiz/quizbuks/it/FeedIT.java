@@ -301,6 +301,12 @@ class FeedIT extends PlayItSupport {
         assertThat(cards.get(done).get("myAttemptId")).isNotNull();
         assertThat(cards.get(open)).containsEntry("myStatus", "IN_PROGRESS");
         assertThat(cards.get(open).get("myDeadline")).isNotNull();
+        // Q120d: the score and the verdict once answered (the video mode's "Passed 45/50"), never while in progress.
+        assertThat(cards.get(done)).containsEntry("myPassed", true);
+        assertThat(((Number) cards.get(done).get("myScore")).intValue()).isPositive();
+        assertThat(cards.get(failed)).containsEntry("myPassed", false);
+        assertThat(cards.get(open)).containsEntry("myScore", null).containsEntry("myPassed", null);
+        assertThat(cards.get(fresh)).containsEntry("myScore", null).containsEntry("myPassed", null);
         assertThat(cards.get(fresh)).containsEntry("myAttemptId", null).containsEntry("myStatus", null);
         assertThat(feed(taker(u2()), "US", Map.of())).filteredOn(row -> mine.contains(row.get("publicationId")))
             .allSatisfy(row -> assertThat(row).containsEntry("myAttemptId", null));

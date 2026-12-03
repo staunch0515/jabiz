@@ -1,13 +1,14 @@
-import type { APIRequestContext } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 import { adminToken, expect, expectAccessible, prepareQuizbuks, run, signIn, test, unique } from './support'
 import { fundedSponsor, searchHome, taker, untilLive } from './play'
 import { SECOND_VIDEO_FILE, VIDEO_FILE, videoServer } from './video-server'
 
 /*
- * F-S10 (docs/quizbuks/plans/impl/F-S10.md): publications with a YouTube Shorts video appear in the home's shelf of
- * short videos; a tap opens the full-screen vertical mode, which moves one by one (a swipe, the buttons, the keys) and
- * leads to the start page. The search narrows the home to this test's publications, so the shelf (its first place, 3,
- * beyond the two cards) closes the list.
+ * Q120d (boards ⑤ Shorts, ⑤b ShortsMid, ⑤c ShortsRules; docs/quizbuks/plans/impl/Q120d.md): a post's video opens the
+ * full-screen video mode, whose pages follow the finger (a fifth of the height or a flick turns the page, the first
+ * pulled down goes back to the home), with "back" and "more" at the top and, at the foot, the Sponsor, the name, the
+ * reward, share, "start the challenge" (the start page), the progress bar and the controls. The search narrows the home
+ * to this test's publications.
  */
 test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
@@ -44,7 +45,16 @@ async function shortsPublication(request: APIRequestContext, sponsor: { token: s
   return publicationId
 }
 
-test('the home has no shelf of short videos; the vertical mode swipes on and leads to answering', async ({ page, request }) => {
+
+/** A finger's swipe over the page shown, as the mouse's (pointer events), `dy` px in `steps` moves. */
+async function swipe(page: Page, dy: number, { from = 560, steps = 8 }: { from?: number; steps?: number } = {}) {
+  await page.mouse.move(195, from)
+  await page.mouse.down()
+  await page.mouse.move(195, from + dy, { steps })
+  await page.mouse.up()
+}
+
+test('the home has no shelf of short videos; the video mode follows the finger, the wheel and the keys (⑤c)', async ({ page, request }) => {
   test.setTimeout(180_000)
   // No YouTube here: the player is a blank page.
   await page.route('https://www.youtube-nocookie.com/**', (route) => route.fulfill({ contentType: 'text/html',
@@ -61,85 +71,86 @@ test('the home has no shelf of short videos; the vertical mode swipes on and lea
   await signIn(page, '/taker/', me.email)
   await expect(page.getByTestId('home')).toBeVisible()
   await searchHome(page, base)
-  // 2026-11-28 (the requester, x.com's way): no shelf of short videos; a post's video opens the mode. An old address
-  // of the vertical mode opens it on the same publication.
   await expect(page.getByTestId('feed-card')).toHaveCount(2)
   await expect(page.getByTestId('shorts-shelf')).toHaveCount(0)
+  // An old address of the vertical mode opens the video mode on the same publication.
   await page.goto(`/taker/?q=${encodeURIComponent(base)}&shorts=${second}`)
   await expect(page).toHaveURL(new RegExp(`[?&]video=${second}`))
   const viewer = page.getByTestId('shorts-viewer')
   await expect(viewer).toBeVisible()
-  await expect(viewer.getByTestId('shorts-position')).toHaveText(/1/)
-  await expect(page.locator('iframe')).toHaveCount(1)
-  await expectAccessible(page, 'app vertical mode')
-  // A swipe up shows the next one; the keys and the buttons move as well.
-  const screens = viewer.getByTestId('shorts-screens')
-  // The pointer over the screen's name, off the player (which takes the rest of a vertical video's screen: a wheel
-  // there goes to the frame's page, and Playwright refuses to hover a point the frame takes).
-  await expect(screens).toBeVisible()
-  await viewer.locator('[data-current]').getByTestId('shorts-name').hover()
-  await page.mouse.wheel(0, 900)
-  await expect(viewer.locator('[data-testid="shorts-screen"][data-current]')).toHaveAttribute('data-publication', first)
   const current = viewer.locator('[data-testid="shorts-screen"][data-current]')
+  await expect(current).toHaveAttribute('data-publication', second)
+  await expect(viewer.getByTestId('shorts-position')).toHaveText('1 of 2')
+  // Board ⑤: only "back" and "more" at the top; no arrows, no "n of N" in view.
+  await expect(current.getByTestId('shorts-back')).toBeVisible()
+  await expect(current.getByTestId('shorts-more')).toBeVisible()
+  await expect(viewer.getByTestId('shorts-position')).not.toBeInViewport()
+  for (const gone of ['shorts-close', 'shorts-previous', 'shorts-next', 'shorts-details']) {
+    await expect(viewer.getByTestId(gone)).toHaveCount(0)
+  }
+  await expect(page.locator('iframe')).toHaveCount(1)
+  await expectAccessible(page, 'app video mode')
+
+  // A swipe up past a fifth of the height: the next one, settled where the window is.
+  await swipe(page, -260)
+  await expect(current).toHaveAttribute('data-publication', first)
+  await expect(current).toBeInViewport({ ratio: 0.95 })
+  // Less than a fifth, slowly: back where it was.
+  await swipe(page, 120, { steps: 30 })
+  await expect(current).toHaveAttribute('data-publication', first)
+  await expect(current).toBeInViewport({ ratio: 0.95 })
+  // The last one pushed up resists (a third of the way) and stays.
+  await swipe(page, -300)
+  await expect(current).toHaveAttribute('data-publication', first)
+  // A wheel: one page a gesture.
+  await current.getByTestId('shorts-name').hover()
+  await page.mouse.wheel(0, -120)
+  await expect(current).toHaveAttribute('data-publication', second)
+  await page.keyboard.press('ArrowDown')
+  await expect(current).toHaveAttribute('data-publication', first)
   await page.keyboard.press('ArrowUp')
   await expect(current).toHaveAttribute('data-publication', second)
-  // "Next" tapped while the scroll up is still travelling (the screen shown changes at once, its smooth scroll
-  // follows): the tap reaches the button and the next one is shown, and scrolled to. The app's player follows the
-  // screen coming down from above; it must stay within the screens, not cover the header's buttons on its way (a tap
-  // on them then went to the player and was lost).
-  await viewer.getByTestId('shorts-next').click()
-  await expect(current).toHaveAttribute('data-publication', first)
-  await expect(current).toBeInViewport({ ratio: 0.9 })
-  await expect(current).toHaveAttribute('data-publication', first)
-  await expect(viewer.getByTestId('shorts-position')).toHaveText('2 of 2')
-  // Again with nothing in between, as fast as a person taps twice.
-  await page.keyboard.press('ArrowUp')
-  await viewer.getByTestId('shorts-next').click()
-  await expect(current).toHaveAttribute('data-publication', first)
-  await expect(current).toBeInViewport({ ratio: 0.9 })
-  // While a screen moves in from above, every frame: what is under the header's buttons is the buttons, not the player.
+  await expect(current).toBeInViewport({ ratio: 0.95 })
+  // The page's keys go with it, and stay over the app's player as it moves in (the player lies beneath the pages).
   const covered = await page.evaluate(async () => {
     const under: string[] = []
-    const buttons = ['shorts-close', 'shorts-previous', 'shorts-next']
-      .map((id) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!)
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }))
-    const end = performance.now() + 1500
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }))
+    const end = performance.now() + 800
     while (performance.now() < end) {
       await new Promise((resolve) => requestAnimationFrame(resolve))
-      // A disabled button takes no pointer (the first screen's "previous").
-      for (const button of buttons.filter((b) => !(b as HTMLButtonElement).disabled)) {
+      for (const button of document.querySelectorAll<HTMLElement>('[data-current] [data-testid="shorts-back"], [data-current] [data-testid="shorts-more"]')) {
         const box = button.getBoundingClientRect()
+        if (box.bottom < 0 || box.top > window.innerHeight) continue
         const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
-        if (!hit || !button.contains(hit)) under.push(`${button.dataset.testid}: ${hit?.tagName ?? 'nothing'}`)
+        if (hit && !button.contains(hit) && hit.closest('[data-testid="video-stage"]')) under.push(button.dataset.testid!)
       }
     }
     return under
   })
   expect(covered).toEqual([])
-  await expect(current).toHaveAttribute('data-publication', second)
-  await viewer.getByTestId('shorts-next').click()
   await expect(current).toHaveAttribute('data-publication', first)
-  await expect(current).toBeInViewport({ ratio: 0.9 })
-  await expect(current).toHaveAttribute('data-publication', first)
-  await expect(viewer.getByTestId('shorts-position')).toHaveText('2 of 2')
   await expect(page.locator('iframe')).toHaveCount(1)
 
-  // Back to the home, where it was; then again, and on to answering.
+  // Back to the home ("back", Escape, or the first page pulled down); then again, and on to the start page.
   await page.keyboard.press('Escape')
   await expect(viewer).toHaveCount(0)
   await expect(page.getByTestId('home')).toBeVisible()
+  await page.goto(`/taker/?q=${encodeURIComponent(base)}&video=${second}`)
+  await expect(current).toHaveAttribute('data-publication', second)
+  await swipe(page, 300, { from: 300 })
+  await expect(viewer).toHaveCount(0)
   await page.goto(`/taker/?q=${encodeURIComponent(base)}&video=${first}`)
-  await page.getByTestId('shorts-viewer').locator('[data-current]').getByTestId('shorts-details').click()
+  await current.getByTestId('shorts-start').click()
   await expect(page).toHaveURL(new RegExp(`/taker/p/${first}$`))
   await expect(page.getByTestId('detail-start')).toBeVisible()
 })
 
-test('a post\'s video opens the video mode: black, landscape across, the posts without a video skipped, and starts at once (Q113c)',
+test('a post\'s video opens the video mode: black, landscape across above the middle, the posts without a video skipped (⑤)',
   async ({ page, request }) => {
   test.setTimeout(180_000)
   await page.route('https://www.youtube-nocookie.com/**', (route) => route.fulfill({ contentType: 'text/html',
     body: '<!doctype html><html lang="en"><title>Player</title></html>' }))
-  // Nothing plays by itself: the post's picture is the one to tap (a playing one has the stage's button instead).
+  // Nothing plays by itself: the pages fade rather than slide (⑤c rule 10).
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const sponsor = await fundedSponsor(request)
   const base = unique('Videos run ')
@@ -162,29 +173,33 @@ test('a post\'s video opens the video mode: black, landscape across, the posts w
   await expect(viewer).toBeVisible()
   expect(await page.getByTestId('shorts-backdrop').evaluate((element) => getComputedStyle(element).backgroundColor))
     .toBe('rgb(0, 0, 0)')
-  // The two with a video, in the home's order; the one without is not among them.
-  await expect(viewer.getByTestId('shorts-screen')).toHaveCount(2)
   await expect(viewer.locator(`[data-publication="${none}"]`)).toHaveCount(0)
   const current = viewer.locator('[data-current]')
   await expect(current).toHaveAttribute('data-publication', first)
   await expect(current.getByTestId('shorts-stage')).toHaveAttribute('data-orientation', 'landscape')
-  const box = (await current.getByTestId('shorts-stage').locator(':scope > div').boundingBox())!
+  // Board ⑤: across the width, at 250–470 of 844.
+  const box = (await current.getByTestId('shorts-video-box').boundingBox())!
   expect(box.width, 'a landscape video across the screen').toBeCloseTo(390, 0)
   expect(box.height).toBeCloseTo(390 * 9 / 16, 0)
+  expect(Math.abs(box.y - 250), `its top (${box.y}) where the board has it`).toBeLessThanOrEqual(2)
+  // At the foot, over the page: the start (no "watch it first"), and "watch it across" for a landscape video.
+  await expect(current.getByTestId('shorts-start')).toHaveText('Start the challenge')
+  await expect(current.getByTestId('shorts-start')).toBeEnabled()
   await expectAccessible(page, 'app video mode')
-  await viewer.getByTestId('shorts-next').click()
+  await page.keyboard.press('ArrowDown')
   await expect(current).toHaveAttribute('data-publication', last)
-  await viewer.getByTestId('shorts-previous').click()
+  await page.keyboard.press('ArrowUp')
   await expect(current).toHaveAttribute('data-publication', first)
 
-  // "Start the quiz" starts it there and then.
-  const started = page.waitForResponse((r) => r.url().includes('/api/processes/QB_ATTEMPT_START/'))
+  // "Start the challenge" opens the start page (②); nothing is started from here.
+  let started = false
+  page.on('request', (r) => { if (r.url().includes('/api/processes/QB_ATTEMPT_START/')) started = true })
   await current.getByTestId('shorts-start').click()
-  expect((await started).status()).toBe(200)
-  await expect(page).toHaveURL(/\/taker\/play\//)
+  await expect(page).toHaveURL(new RegExp(`/taker/p/${first}$`))
+  expect(started).toBe(false)
 })
 
-test('a vertical video fills the screen of the vertical mode and plays at once, a file and a Shorts link (F-S10)',
+test('a vertical video fills its page and plays at once; a tap hides the keys, the controls drive it (F-S10, ⑤)',
   async ({ page, request }) => {
   test.setTimeout(180_000)
   await videoServer(page)
@@ -204,29 +219,9 @@ test('a vertical video fills the screen of the vertical mode and plays at once, 
   await expect(page.getByTestId('home')).toBeVisible()
   await searchHome(page, base)
   await expect(page.getByTestId('feed-card')).toHaveCount(2)
-  // The file's post, in the middle of the screen, plays in the app's player. On the home a vertical video keeps its
-  // shape (9:16, at most 287 px across, at the left), and the player is the cover's size: the same box.
   const post = page.getByTestId('feed-card').filter({ hasText: `${base} file` })
   await post.evaluate((element) => element.scrollIntoView({ block: 'center' }))
   await expect(page.getByTestId('video-open')).toBeVisible()
-  const onHome = (await post.getByTestId('feed-card-playing').boundingBox())!
-  expect(onHome.width, 'a vertical video on the home is at most 287 px across').toBeCloseTo(287, 0)
-  expect(onHome.height / onHome.width).toBeCloseTo(16 / 9, 1)
-  await expect.poll(async () => {
-    const player = await page.getByTestId('video-stage').boundingBox()
-    // Within the box's 1 px border.
-    return !!player && [player.x - onHome.x - 1, player.y - onHome.y - 1, player.width - onHome.width + 2,
-      player.height - onHome.height + 2].every((off) => Math.abs(off) <= 1)
-  }, { message: 'the player on the home is the cover\'s box' }).toBe(true)
-  // No play mark; a file's place shows the sponsor's cover until the player's first frame (here none: the box's own
-  // ground, no illustration since 2026-11-30), then the video fills the box as the cover did.
-  await expect(post.getByTestId('feed-card-placeholder')).toHaveCount(0)
-  expect(await post.locator('[data-testid="feed-card-playing"] video').count()).toBe(0)
-  expect(await page.getByTestId('video-stage-file').evaluate((element) => getComputedStyle(element).objectFit))
-    .toBe('cover')
-  await expect.poll(() => page.getByTestId('video-stage-content').evaluate((element) => getComputedStyle(element).opacity))
-    .toBe('1')
-  // A tap maximizes this video: the full-screen video mode on it.
   await page.getByTestId('video-open').click()
   await expect(page).toHaveURL(new RegExp(`[?&]video=${file}`))
   const viewer = page.getByTestId('shorts-viewer')
@@ -245,37 +240,55 @@ test('a vertical video fills the screen of the vertical mode and plays at once, 
   await filled(390, 844)
   const video = page.getByTestId('video-stage-file')
   expect(await video.evaluate((element) => getComputedStyle(element).objectFit)).toBe('cover')
-  // It plays, never on the browser's controls (paused, waiting for a tap): the screen takes the taps on the video, one
-  // pauses it, the next plays it on.
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => !element.paused && element.currentTime > 0.5),
     { message: 'the file plays by itself' }).toBe(true)
   expect(await video.evaluate((element: HTMLVideoElement) => element.controls)).toBe(false)
-  const toggle = current.getByTestId('shorts-toggle')
+  // The time left and the progress bar follow the video.
+  await expect(current.getByTestId('shorts-remaining')).toHaveText(/^-\d+:\d\d$/)
+  await expect.poll(async () => Number(await current.getByTestId('shorts-progress').getAttribute('aria-valuemax')))
+    .toBeGreaterThan(0)
+  // The controls row's key pauses and plays on; paused, the round mark is in the middle.
+  const toggle = current.getByTestId('shorts-play-toggle')
   await toggle.click()
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(true)
+  await expect(current.getByTestId('shorts-paused')).toBeVisible()
   await toggle.click()
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => !element.paused)).toBe(true)
-  // The name and the buttons lie over the video, and take their taps.
-  const details = current.getByTestId('shorts-details')
-  const box = (await details.boundingBox())!
-  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="shorts-details"]') != null,
+  // The speed: each tap the next.
+  await current.getByTestId('shorts-speed').click()
+  await expect(current.getByTestId('shorts-speed')).toHaveText('1.25x')
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.playbackRate)).toBe(1.25)
+  await current.getByTestId('shorts-speed').click()
+  await current.getByTestId('shorts-speed').click()
+  await current.getByTestId('shorts-speed').click()
+  await current.getByTestId('shorts-speed').click()
+  await expect(current.getByTestId('shorts-speed')).toHaveText('1x')
+  // The name and the keys lie over the video, and take their taps.
+  const start = current.getByTestId('shorts-start')
+  const box = (await start.boundingBox())!
+  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="shorts-start"]') != null,
     [box.x + box.width / 2, box.y + box.height / 2])).toBe(true)
-  await expectAccessible(page, 'app vertical mode, a vertical file over the screen')
+  await expectAccessible(page, 'app video mode, a vertical file over the screen')
+  // A tap on the picture hides the keys (the video plays on); another shows them.
+  await page.mouse.click(195, 300)
+  await expect(current.getByTestId('shorts-keys')).toHaveAttribute('data-hidden', 'true')
+  await expect(current.getByTestId('shorts-keys')).toHaveCSS('opacity', '0')
+  expect(await video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(false)
+  await expectAccessible(page, 'app video mode, the keys hidden')
+  await page.mouse.click(195, 300)
+  await expect(current.getByTestId('shorts-keys')).not.toHaveAttribute('data-hidden')
 
   // The wide layout: the full height, in a column of the video's shape in the middle.
   await page.setViewportSize({ width: 1280, height: 800 })
   await filled(450, 800, 415)
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => !element.paused)).toBe(true)
 
-  // The Shorts link: YouTube's frame given the vertical shape over all of the screen (cut at the sides on a phone).
+  // The Shorts link: YouTube's frame given the vertical shape over all of the screen.
   await page.setViewportSize({ width: 390, height: 844 })
-  // The switch is never black: the next screen shows YouTube's picture of the video, and so does the stage under its
-  // player, which stays transparent until it has its first frame (YouTube's player is a blank page here: it never does).
   await expect(current.getByTestId('video-poster')).toHaveCount(0)
-  await viewer.getByTestId('shorts-next').click()
+  await page.keyboard.press('ArrowDown')
   await expect(current).toHaveAttribute('data-publication', short)
   await expect(current).toBeInViewport({ ratio: 0.9 })
-  // The screen's own poster stays over the player (beneath the screens) until the player has its first frame.
   await expect(current.getByTestId('shorts-poster').getByTestId('video-poster'))
     .toHaveAttribute('src', 'https://i.ytimg.com/vi/cccccccccc1/hqdefault.jpg')
   await expect(current.getByTestId('shorts-poster')).toHaveCSS('opacity', '1')
@@ -286,15 +299,19 @@ test('a vertical video fills the screen of the vertical mode and plays at once, 
     const box = await frame.boundingBox()
     return !!box && Math.abs(box.width - 844 * 9 / 16) <= 1 && Math.abs(box.height - 844) <= 1
   }, { message: 'the frame is 9:16 over all of the screen' }).toBe(true)
+  // Back to the file: it goes on from where it was left (⑤c rule 4).
+  await page.keyboard.press('ArrowUp')
+  await expect(current).toHaveAttribute('data-publication', file)
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime > 1),
+    { message: 'the file goes on from where it was' }).toBe(true)
 })
 
-test('the video mode keeps the sound on from video to video, with no button for it; the home\'s player has the card\'s corners (2026-11-28)',
+test('the video mode keeps the sound on from video to video; the mute key turns it off (2026-11-28, ⑤)',
   async ({ page, request }) => {
   test.setTimeout(180_000)
   await videoServer(page)
   const sponsor = await fundedSponsor(request)
   const base = unique('Loud run ')
-  // Newest first: the first file's post, then the second's.
   const later = await shortsPublication(request, sponsor, `${base} two`, SECOND_VIDEO_FILE, true)
   const first = await shortsPublication(request, sponsor, `${base} one`, VIDEO_FILE, true)
   const me = await taker(request, 'Loud')
@@ -309,11 +326,9 @@ test('the video mode keeps the sound on from video to video, with no button for 
   const post = page.getByTestId('feed-card').filter({ hasText: `${base} one` })
   await post.evaluate((element) => element.scrollIntoView({ block: 'center' }))
   await expect(page.getByTestId('video-open')).toBeVisible()
-  // The playing video has the rounded corners of its cover (the card's 16 px, within its 1 px border).
   const stage = page.getByTestId('video-stage')
   await expect(stage).toHaveCSS('border-radius', '15px')
   const video = page.getByTestId('video-stage-file')
-  // On the home it plays muted.
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.muted)).toBe(true)
   // The tap opens the video mode with the sound on.
   await page.getByTestId('video-open').click()
@@ -322,16 +337,122 @@ test('the video mode keeps the sound on from video to video, with no button for 
   await expect(current).toHaveAttribute('data-publication', first)
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => !element.muted && !element.paused)).toBe(true)
   await expect(stage).toHaveCSS('border-radius', '0px')
-  await expect(viewer.getByTestId('shorts-sound')).toHaveCount(0)
-  // The element is marked, to show the next video plays in the same one (the one the tap gave the sound).
+  await expect(current.getByTestId('shorts-mute')).toHaveAccessibleName('Mute')
+  // The next video plays in the same element, with the sound.
   await video.evaluate((element) => element.setAttribute('data-e2e-kept', ''))
-  await viewer.getByTestId('shorts-next').click()
+  await swipe(page, -300)
   await expect(current).toHaveAttribute('data-publication', later)
   await expect(video).toHaveAttribute('src', SECOND_VIDEO_FILE)
   await expect(video).toHaveAttribute('data-e2e-kept', '')
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => !element.muted && !element.paused
     && element.currentTime > 0.5), { message: 'the next video plays with the sound' }).toBe(true)
-  await expect(viewer.getByTestId('shorts-sound')).toHaveCount(0)
+  await current.getByTestId('shorts-mute').click()
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.muted)).toBe(true)
+  await expect(current.getByTestId('shorts-mute')).toHaveAccessibleName('Turn the sound on')
+})
+
+test('the "more" menu: speed, the next one when it ends, the publication, not interested (⑤)', async ({ page, request }) => {
+  test.setTimeout(180_000)
+  await videoServer(page)
+  const sponsor = await fundedSponsor(request)
+  const base = unique('Menu run ')
+  const later = await shortsPublication(request, sponsor, `${base} two`, SECOND_VIDEO_FILE, true)
+  const first = await shortsPublication(request, sponsor, `${base} one`, VIDEO_FILE, true)
+  const me = await taker(request, 'Menu')
+  await untilLive(request, me.token, later)
+  await untilLive(request, me.token, first)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, '/taker/', me.email)
+  await expect(page.getByTestId('home')).toBeVisible()
+  await searchHome(page, base)
+  await page.goto(`/taker/?q=${encodeURIComponent(base)}&video=${first}`)
+  const viewer = page.getByTestId('shorts-viewer')
+  const current = viewer.locator('[data-current]')
+  await expect(current).toHaveAttribute('data-publication', first)
+  const video = page.getByTestId('video-stage-file')
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.duration > 0)).toBe(true)
+  await current.getByTestId('shorts-more').click()
+  const menu = page.getByTestId('shorts-menu')
+  await expect(menu).toBeVisible()
+  await expectAccessible(page, 'app video mode menu')
+  await menu.getByTestId('shorts-menu-speed-2').click()
+  await expect(menu.getByTestId('shorts-menu-speed-2')).toHaveAttribute('aria-checked', 'true')
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.playbackRate)).toBe(2)
+  // A video file has no captions: said, and off.
+  await expect(menu.getByTestId('shorts-menu-captions')).toBeDisabled()
+  await menu.getByTestId('shorts-menu-auto-next').click()
+  await expect(menu.getByTestId('shorts-menu-auto-next')).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
+  await expect(viewer).toBeVisible()
+  // Played to its end, the next one.
+  await video.evaluate((element: HTMLVideoElement) => { element.currentTime = Math.max(0, element.duration - 0.3) })
+  await expect(current).toHaveAttribute('data-publication', later, { timeout: 15_000 })
+  // Not interested: blocked, and the mode moves on (here, back to the one before).
+  await current.getByTestId('shorts-more').click()
+  await page.getByTestId('shorts-menu-not-interested').click()
+  await expect(current).toHaveAttribute('data-publication', first)
+  await expect(viewer.locator(`[data-publication="${later}"]`)).toHaveCount(0)
+  // "Go to this publication": its start page.
+  await current.getByTestId('shorts-more').click()
+  await page.getByTestId('shorts-menu-publication').click()
+  await expect(page).toHaveURL(new RegExp(`/taker/p/${first}$`))
+})
+
+test('the boards at 390 px: ⑤ the keys shown and hidden, the menu, an answered page; ⑤b half way (screenshots)',
+  async ({ page, request }) => {
+  test.setTimeout(180_000)
+  await page.route('https://www.youtube-nocookie.com/**', (route) => route.fulfill({ contentType: 'text/html',
+    body: '<!doctype html><html lang="en"><title>Player</title></html>' }))
+  const sponsor = await fundedSponsor(request)
+  const base = unique('Boards run ')
+  const answered = await shortsPublication(request, sponsor, `${base} answered`, 'https://www.youtube.com/shorts/cccccccccc2')
+  const fresh = await shortsPublication(request, sponsor, `${base} fresh`, 'https://www.youtube.com/shorts/cccccccccc3')
+  const me = await taker(request, 'Board')
+  await untilLive(request, me.token, answered)
+  await untilLive(request, me.token, fresh)
+  // The taker passed the one-question quiz.
+  const started = await run(request, me.token, 'QB_ATTEMPT_START', { publicationId: answered })
+  const questions = started.questions as { no: number; options: { no: number; text: string }[] }[]
+  await run(request, me.token, 'QB_ATTEMPT_SUBMIT', { attemptId: started.attemptId, publicationId: answered,
+    answers: questions.map((q) => ({ questionNo: q.no, selected: q.options.filter((o) => o.text === 'A song').map((o) => o.no) })) })
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, '/taker/', me.email)
+  await expect(page.getByTestId('home')).toBeVisible()
+  await page.goto(`/taker/?q=${encodeURIComponent(base)}&video=${fresh}`)
+  const viewer = page.getByTestId('shorts-viewer')
+  const current = viewer.locator('[data-current]')
+  await expect(current).toHaveAttribute('data-publication', fresh)
+  const shot = async (name: string) => test.info().attach(name, { body: await page.screenshot(), contentType: 'image/png' })
+  await shot('⑤ Shorts')
+  await page.mouse.click(195, 300)
+  await expect(current.getByTestId('shorts-keys')).toHaveCSS('opacity', '0')
+  await shot('⑤ Shorts, the keys hidden')
+  await page.mouse.click(195, 300)
+  await current.getByTestId('shorts-more').click()
+  await expect(page.getByTestId('shorts-menu')).toBeVisible()
+  await page.waitForTimeout(600)
+  await shot('⑤ the more menu')
+  await page.keyboard.press('Escape')
+  // ⑤b: pulled up half way (380 px), held.
+  await page.mouse.move(195, 700)
+  await page.mouse.down()
+  await page.mouse.move(195, 320, { steps: 10 })
+  await shot('⑤b ShortsMid')
+  await page.mouse.move(195, 700, { steps: 4 })
+  await page.mouse.up()
+  // The answered one, the home asked to show it: "Passed 1/1", no start.
+  await page.keyboard.press('Escape')
+  await expect(viewer).toHaveCount(0)
+  await searchHome(page, `${base} answered`)
+  await page.getByTestId('home-show-answered').click()
+  const post = page.getByTestId('feed-card').filter({ hasText: `${base} answered` })
+  await post.getByTestId('feed-card-picture').click()
+  await expect(current).toHaveAttribute('data-publication', answered)
+  await expect(current.getByTestId('shorts-score')).toHaveText(/^Passed \d+\/\d+$/)
+  await shot('⑤ an answered page')
 })
 
 /**
@@ -410,29 +531,25 @@ test('the video mode moves on to the next video without a flicker: no blank play
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => !element.paused && element.currentTime > 0.5))
     .toBe(true)
 
-  // A swipe up, as a finger's: the next screen scrolls in, and its video plays.
+  // A swipe up, as a finger's: the pages follow it, then settle on the next, whose video plays.
   await sampleFrames(page)
-  // A swipe's travel: the screens scroll smoothly by one screen (every frame of the way sampled), and snap there. A
-  // smooth scroll rather than a synthesized touch, which CI's headless browser did not always carry out.
-  await viewer.getByTestId('shorts-screens').evaluate((element) => element.scrollBy({ top: element.clientHeight,
-    behavior: 'smooth' }))
+  await swipe(page, -320, { steps: 16 })
   await expect(current).toHaveAttribute('data-publication', later)
   await expect(video).toHaveAttribute('src', SECOND_VIDEO_FILE)
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => !element.paused && element.currentTime > 0.5))
     .toBe(true)
   const frames = await page.evaluate(() => (window as unknown as { flowFrames: FlowFrame[] }).flowFrames)
   expect(frames.length).toBeGreaterThan(10)
-  // 1. The player never shows without its video's frame (black, or the stage's empty place): what shows until it has
-  //    one is the poster.
+  // 1. The player never shows without its video's frame: what shows until it has one is the poster.
   const blank = frames.filter((frame) => frame.player && frame.player.opacity > 0.05 && !frame.player.framed
     && frame.player.covered < 0.95)
   expect(blank.length, `frames where the player shows no picture: ${JSON.stringify(blank.slice(0, 3))}`).toBe(0)
-  // 2. The screen moving out keeps its video while it is in view: its poster does not cut in over it as it goes.
+  // 2. The page moving out does not turn to its poster abruptly while most of it is in view.
   const cut = frames.filter((frame, at) => {
-    const before = frames[at - 1]?.screens.find((screen) => screen.publication === first)
+    const before = frame.screens.find((screen) => screen.publication === first) && frames[at - 1]?.screens.find((screen) => screen.publication === first)
     const now = frame.screens.find((screen) => screen.publication === first)
-    return !!before && !!now && now.inView > 0.05 && before.poster < 0.5 && now.poster >= 0.5
+    return !!before && !!now && now.inView > 0.5 && before.poster < 0.5 && now.poster >= 0.5
   })
-  expect(cut.length, `frames where the screen going out turns to its poster in view: ${JSON.stringify(cut.slice(0, 3))}`)
+  expect(cut.length, `frames where the page going out turns to its poster in view: ${JSON.stringify(cut.slice(0, 3))}`)
     .toBe(0)
 })

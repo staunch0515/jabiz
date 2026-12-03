@@ -124,6 +124,9 @@ export interface FeedCard {
   myAttemptId?: string | null
   myStatus?: string | null
   myDeadline?: string | null
+  /** Q120d: once answered (not while in progress), the caller's score and whether it passed (the video mode's "Passed 45/50"). */
+  myScore?: number | null
+  myPassed?: boolean | null
   /** Q119d: with `prompts`, the Sponsor's custom items the taker has not answered that the publication asks for. */
   promptKeys?: string[]
   /** Q119d: with `customKeys`, every custom item among the publication's conditions. */
@@ -214,6 +217,8 @@ export function feedCard(row: Record<string, unknown>): FeedCard {
     myAttemptId: textOrNull(row.myAttemptId),
     myStatus: textOrNull(row.myStatus),
     myDeadline: textOrNull(row.myDeadline),
+    myScore: row.myScore == null ? null : numberOf(row.myScore),
+    myPassed: row.myPassed == null ? null : row.myPassed === true || row.myPassed === 'true',
     promptKeys: row.promptKeys ? String(row.promptKeys).split(',').filter(Boolean) : [],
     customKeys: row.customKeys ? String(row.customKeys).split(',').filter(Boolean) : [],
   }

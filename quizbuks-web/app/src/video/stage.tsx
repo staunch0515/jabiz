@@ -76,6 +76,8 @@ const listeners = new Set<() => void>()
 let frame: HTMLIFrameElement | null = null
 /** F-S15: the stage's `<video>` while the player is a video file. */
 let media: HTMLVideoElement | null = null
+/** Q120d: the stage's own box (full screen across). */
+let stageBox: HTMLDivElement | null = null
 let release: ReturnType<typeof setTimeout> | null = null
 /** Until when a card's tap hands the player to the start page it opens (which may first load its data). */
 let handoffUntil = 0
@@ -103,6 +105,57 @@ export const UNASKED_SOUND_MS = 3_000
 let youtubePlayerState: number | null = null
 
 /**
+ * Q120d (boards ⑤ ⑤c): where the stage's player is, how long it is and at what speed it plays, for the video mode's
+ * progress bar, remaining time and speed; apart from `StageState` so that the half-second time does not re-render
+ * everything that reads the stage. Only the players the stage speaks to (YouTube, Vimeo, a file) say any of it.
+ */
+export interface StageTime {
+  /** The player whose time this is (null: none). */
+  player: string | null
+  currentTime: number
+  /** Seconds; null until the player said. */
+  duration: number | null
+  /** The speed the player says it plays at. */
+  rate: number
+  /** Vimeo refused a speed (a free account's video plays at 1x only). */
+  rateRefused: boolean
+  /** Vimeo said the video has no captions (no text track), or the player is a file (no captions at all). */
+  captionsRefused: boolean
+  /** Counts the ends the player reported: the video mode's "next when it ends" watches it. */
+  endedCount: number
+}
+
+let time: StageTime = { player: null, currentTime: 0, duration: null, rate: 1, rateRefused: false,
+  captionsRefused: false, endedCount: 0 }
+const timeListeners = new Set<() => void>()
+
+function setTime(next: Partial<StageTime>) {
+  time = { ...time, ...next }
+  timeListeners.forEach((listener) => listener())
+}
+
+/** The stage player's time (`StageTime`), re-rendering as it changes. */
+export function useStageTime(): StageTime {
+  return useSyncExternalStore((listener) => {
+    timeListeners.add(listener)
+    return () => { timeListeners.delete(listener) }
+  }, () => time, () => time)
+}
+
+/**
+ * Q120d: what the viewer chose in the video mode (speed, captions), kept while the app is open (the main session
+ * 2026-12-03: not on the device) and given to each new player of the mode as it comes.
+ */
+const choice = { rate: 1, captions: false }
+
+/** Q120d (⑤c "who plays"): where a short was left, by player: coming back to it goes on from there. */
+const leftAt = new Map<string, number>()
+/** Where a short is taken back to, once its new player has its first frame. */
+let resumeAt: number | null = null
+/** The UI language captions are asked for in first (Vimeo's text tracks are by language). */
+let captionLanguage = 'en'
+
+/**
  * The player's first frame is there: the stage shows it. Until then the stage is transparent, so what lies under its
  * place (a card's cover) stays in view, rather than the player's black before its first frame. A player's own sound
  * and counting do not wait for it.
@@ -112,7 +165,20 @@ function framedNow() {
     clearTimeout(frameTimer)
     frameTimer = null
   }
-  if (state.player && !state.framed) set({ framed: true })
+  if (state.player && !state.framed) {
+    set({ framed: true })
+    if (state.slot?.mode === 'short') applyChoices()
+  }
+}
+
+/** Q120d: a short's new player takes the speed and captions chosen, and goes on from where it was left. */
+function applyChoices() {
+  if (choice.rate !== 1) setRate(choice.rate)
+  if (choice.captions) setCaptions(true)
+  if (resumeAt !== null) {
+    seek(resumeAt)
+    resumeAt = null
+  }
 }
 
 /** How long a switch between a cover and its player takes (one fades out while the other fades in). */
@@ -316,7 +382,23 @@ function listen(event: MessageEvent) {
       heard = true
       report({ type: 'time', currentTime: info.currentTime, playing: playerPlaying, at })
     }
+    playerTime(info.currentTime, info.duration)
+    if (typeof info.playbackRate === 'number' && info.playbackRate > 0) setTime({ rate: info.playbackRate })
   }
+  if (data?.event === 'playbackratechange' && vimeoData(data) && typeof vimeoData(data)!.playbackRate === 'number') {
+    setTime({ rate: vimeoData(data)!.playbackRate as number, rateRefused: false })
+  }
+  // Vimeo answers a call it cannot do with an error naming the call: a speed its owner's account does not allow, a
+  // language it has no captions in.
+  if (data?.event === 'error' && vimeoData(data)) {
+    const failed = vimeoData(data)!.method
+    if (failed === 'setPlaybackRate') {
+      choice.rate = 1
+      setTime({ rate: 1, rateRefused: true })
+    }
+    if (failed === 'enableTextTrack') setTime({ captionsRefused: true })
+  }
+  if (data?.method === 'getTextTracks' && Array.isArray(data.value)) captionTracks(data.value)
   if (data?.event === 'onStateChange' && typeof data.info === 'number') youtubeState(data.info, at)
   if (data?.event === 'timeupdate' && vimeo && typeof vimeo.seconds === 'number') {
     heard = true
@@ -325,6 +407,7 @@ function listen(event: MessageEvent) {
     // Vimeo reports the time only while playing (a `play` before the stage listened would not have been heard).
     playerPlaying = true
     report({ type: 'time', currentTime: vimeo.seconds, playing: true, at })
+    playerTime(vimeo.seconds, vimeo.duration)
   }
   if (data?.event === 'play' || data?.event === 'pause') {
     heard = true
@@ -337,11 +420,45 @@ function listen(event: MessageEvent) {
     heard = true
     playerPlaying = false
     report({ type: 'ended' })
+    ended()
   }
   if (data?.method === 'getDuration' && typeof data.value === 'number' && data.value > 0) {
     heard = true
     always({ type: 'duration', durationSec: data.value })
+    playerTime(undefined, data.value)
   }
+}
+
+/** Vimeo's event data (its `data`), when there is any. */
+function vimeoData(data: Record<string, unknown>): Record<string, unknown> | undefined {
+  const value = data.data
+  return value && typeof value === 'object' ? value as Record<string, unknown> : undefined
+}
+
+/** Q120d: the time a player said (either part may be missing). */
+function playerTime(currentTime: unknown, duration: unknown) {
+  const next: Partial<StageTime> = { player: state.player }
+  if (typeof currentTime === 'number' && Number.isFinite(currentTime)) next.currentTime = currentTime
+  if (typeof duration === 'number' && Number.isFinite(duration) && duration > 0) next.duration = duration
+  setTime(next)
+}
+
+/** Q120d: the player said its video ended. */
+function ended() {
+  setTime({ endedCount: time.endedCount + 1 })
+}
+
+/** Vimeo's text tracks: the UI language's captions first, else the first there is; none: there are no captions. */
+function captionTracks(tracks: unknown[]) {
+  if (!choice.captions) return
+  const languages = tracks.map((track) => (track as { language?: unknown }).language)
+    .filter((language): language is string => typeof language === 'string')
+  const pick = languages.find((language) => language.split('-')[0] === captionLanguage) ?? languages[0]
+  if (!pick) {
+    setTime({ captionsRefused: true })
+    return
+  }
+  post({ method: 'enableTextTrack', value: { language: pick } })
 }
 
 /** F-S15: what the stage's `<video>` says, as the frames' messages say it. */
@@ -359,11 +476,16 @@ function mediaEvent(event: Event) {
       if (Number.isFinite(element.duration) && element.duration > 0) {
         heard = true
         always({ type: 'duration', durationSec: element.duration })
+        playerTime(undefined, element.duration)
       }
       return
     case 'timeupdate':
       heard = true
       report({ type: 'time', currentTime: element.currentTime, playing: !element.paused, at })
+      playerTime(element.currentTime, element.duration)
+      return
+    case 'ratechange':
+      setTime({ rate: element.playbackRate })
       return
     case 'play':
     case 'pause':
@@ -376,6 +498,7 @@ function mediaEvent(event: Event) {
       heard = true
       playerPlaying = false
       report({ type: 'ended' })
+      ended()
       return
     case 'volumechange': {
       const on = !element.muted && element.volume > 0
@@ -393,7 +516,7 @@ function mediaEvent(event: Event) {
 const HAVE_CURRENT_DATA = 2
 
 const MEDIA_EVENTS = ['loadeddata', 'playing', 'durationchange', 'loadedmetadata', 'timeupdate', 'play', 'pause', 'ended',
-  'volumechange']
+  'volumechange', 'ratechange']
 
 /** F-S15: the stage's `<video>` comes or goes: its events listened to, and its file taken as a new player. */
 function attachMedia(element: HTMLVideoElement | null) {
@@ -443,6 +566,7 @@ function youtubeState(playerState: number, at: number) {
   if (playerState === 0) {
     playerPlaying = false
     report({ type: 'ended' })
+    ended()
     return
   }
   const playing = playerState === 1
@@ -469,7 +593,9 @@ export function openWithSound(player: string) {
 function greet() {
   if (!state.player) return
   if (state.player.startsWith(VIMEO_PLAYER)) {
-    for (const value of ['volumechange', 'timeupdate', 'play', 'pause', 'ended']) post({ method: 'addEventListener', value })
+    for (const value of ['volumechange', 'timeupdate', 'play', 'pause', 'ended', 'playbackratechange']) {
+      post({ method: 'addEventListener', value })
+    }
     post({ method: 'getDuration' })
   } else {
     post({ event: 'listening', id: 'qb-stage', channel: 'widget' })
@@ -485,14 +611,29 @@ function claim(slot: Slot) {
   const same = state.player === slot.player
   const asked = !!wanted && wanted.player === slot.player && wanted.until >= Date.now()
   wanted = null
+  if (!same) {
+    if (state.slot) keepPlace(state.slot)
+    resumeAt = slot.mode === 'short' ? leftAt.get(slot.player) ?? null : null
+    if (slot.mode === 'short') leftAt.delete(slot.player)
+    setTime({ player: slot.player, currentTime: 0, duration: null, rate: 1, rateRefused: false,
+      captionsRefused: videoKind(slot.player) === 'file', endedCount: time.endedCount })
+  }
   set({ slot, player: slot.player, returning: null,
     ...(same ? {} : { soundAsked: asked, soundOn: false, framed: false, pausedByViewer: false }) })
   // Q75: a slot that counts (the start page's) starts the counting afresh.
   startCounting()
 }
 
+/** Q120d: a short left for another is gone on with from where it was when it comes back. */
+function keepPlace(slot: Slot) {
+  if (slot.mode === 'short' && state.player && time.player === state.player && time.currentTime > 1) {
+    leftAt.set(state.player, time.currentTime)
+  }
+}
+
 function leave(slot: Slot) {
   if (state.slot?.element !== slot.element) return
+  keepPlace(slot)
   // The next page's slot claims it within this tick when it shows the same video; else the player goes. A card's tap
   // waits longer: the start page it opens shows its slot only once its data has come.
   const wait = Math.max(0, handoffUntil - Date.now())
@@ -544,6 +685,80 @@ export function togglePlay() {
     post({ event: 'command', func: pause ? 'pauseVideo' : 'playVideo', args: [] })
   }
   set({ pausedByViewer: pause })
+}
+
+/** Q120d: the sound off at the viewer's word (the video mode's mute key); `soundOn` turns it back on. */
+export function soundOff() {
+  if (!state.player) return
+  if (media && videoKind(state.player) === 'file') media.muted = true
+  else if (state.player.startsWith(VIMEO_PLAYER)) post({ method: 'setMuted', value: true })
+  else post({ event: 'command', func: 'mute', args: [] })
+  set({ soundAsked: false, soundOn: false })
+}
+
+/** Q120d: the stage's player to the given second. */
+export function seek(seconds: number) {
+  if (!state.player || !Number.isFinite(seconds)) return
+  const to = Math.max(0, time.duration != null ? Math.min(seconds, time.duration) : seconds)
+  if (media && videoKind(state.player) === 'file') media.currentTime = to
+  else if (state.player.startsWith(VIMEO_PLAYER)) post({ method: 'setCurrentTime', value: to })
+  else post({ event: 'command', func: 'seekTo', args: [to, true] })
+  setTime({ currentTime: to })
+}
+
+/** The speeds the video mode offers (board ⑤'s menu). */
+export const SPEEDS = [0.5, 1, 1.25, 1.5, 2] as const
+
+/** Q120d: the speed chosen, for this player and the shorts after it (kept while the app is open). */
+export function setRate(rate: number) {
+  choice.rate = rate
+  if (!state.player) return
+  if (media && videoKind(state.player) === 'file') media.playbackRate = rate
+  else if (state.player.startsWith(VIMEO_PLAYER)) post({ method: 'setPlaybackRate', value: rate })
+  else post({ event: 'command', func: 'setPlaybackRate', args: [rate] })
+  setTime({ rate, rateRefused: false })
+}
+
+/** The speed chosen in the video mode. */
+export function chosenRate(): number {
+  return choice.rate
+}
+
+/**
+ * Q120d: captions on or off, for this player and the shorts after it. YouTube's by its captions module (a command its
+ * player takes, though not in its documentation: nothing happens for a video without captions); Vimeo's by a text
+ * track in the UI language, else the first; a file has none.
+ */
+export function setCaptions(on: boolean, language?: string) {
+  choice.captions = on
+  if (language) captionLanguage = language.split('-')[0]
+  if (!state.player) return
+  if (videoKind(state.player) === 'file') {
+    setTime({ captionsRefused: true })
+  } else if (state.player.startsWith(VIMEO_PLAYER)) {
+    if (on) post({ method: 'getTextTracks' })
+    else post({ method: 'disableTextTrack' })
+  } else {
+    post({ event: 'command', func: on ? 'loadModule' : 'unloadModule', args: ['captions'] })
+  }
+}
+
+/** Whether captions were chosen in the video mode. */
+export function chosenCaptions(): boolean {
+  return choice.captions
+}
+
+/** For tests: the choices and the positions forgotten. */
+export function forgetChoices() {
+  choice.rate = 1
+  choice.captions = false
+  leftAt.clear()
+  resumeAt = null
+}
+
+/** Q120d: the element the stage's player shows in (for "watch it across": full screen). */
+export function stageElement(): HTMLElement | null {
+  return stageBox
 }
 
 /** The stage's player now (Q65), and whether its sound is on: the vertical mode carries the sound to the next video. */
@@ -715,7 +930,10 @@ export function VideoStage() {
   const fill = slot?.fit === 'cover' || slot?.fit === 'fill'
   const framePlace = slot?.fit === 'cover' && rect ? coverBox(rect.width, rect.height, VERTICAL_ASPECT) : null
   return createPortal(
-    <div ref={box} data-testid="video-stage" data-mode={slot?.mode}
+    <div ref={(element) => {
+      box.current = element
+      stageBox = element
+    }} data-testid="video-stage" data-mode={slot?.mode}
       style={{ position: 'absolute', top: rect?.top ?? 0, left: rect?.left ?? 0, width: rect?.width ?? 0,
         height: rect?.height ?? 0, visibility: visible ? 'visible' : 'hidden',
         // Nothing of the stage is for touching once its card has let go of it.
@@ -755,7 +973,8 @@ export function VideoStage() {
           playsInline
           preload="auto"
           // 2026-11-29 (the requester): no control bar on the start page either; a tap pauses or plays on (below).
-          controls={false}
+          // Q120d: across in full screen (the video mode's key) nothing of the app lies over it: the browser's own.
+          controls={fullscreen}
           onError={() => markVideoFailed(stage.player!)}
         />
       ) : (
