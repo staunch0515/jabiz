@@ -301,7 +301,7 @@ test.describe('the navigation (Q113 §9.1, §9.2)', () => {
 })
 
 test('the home post at 390 px: the avatar 40 px at 16, the text 8 px after it, its first line level with the avatar, '
-  + 'the picture across the text with 16 px corners, the facts 12 px under it (Q113 §9.1 "条目")', async ({ page, request }) => {
+  + 'the picture across the text with 16 px corners, the reward row under it (Q113 §9.1 "条目", Q121a ①)', async ({ page, request }) => {
   // A quiz of this test's own, found by a word no other test uses.
   const sponsor = await approvedSponsor(request, 'Poster')
   await fund(request, sponsor.token)
@@ -350,13 +350,15 @@ test('the home post at 390 px: the avatar 40 px at 16, the text 8 px after it, i
   expect(text.height, 'one line of text is a target of 24 px').toBeGreaterThanOrEqual(24)
   expect(await post.getByTestId('feed-card-picture').locator(':scope > span').first()
     .evaluate((element) => getComputedStyle(element).borderTopLeftRadius)).toBe('16px')
-  expect(facts.y - (picture.y + picture.height), 'the facts 12 px under the picture').toBeCloseTo(12, 0)
-  // Q114 M6: the reward a line of its own (20 px), whole, 4 px over the row of small facts (20 px).
-  expect(facts.height, 'the reward and the facts are two lines of 20 px, 4 px apart').toBeCloseTo(44, 0)
-  expect((await box('feed-card-stats')).height, 'the row of small facts is 20 px').toBeCloseTo(20, 0)
-  expect(await post.getByTestId('feed-card-reward').evaluate((element) => element.scrollWidth <= element.clientWidth),
+  // Q121a (①): one row of 44 px right under the picture (its 20 px lines 12 px under it): the reward, who answered,
+  // the time limit, sharing; 4 px to the divider when nothing is lit by passing.
+  expect(facts.y - (picture.y + picture.height), 'the row right under the picture').toBeCloseTo(0, 0)
+  expect(facts.height, 'the row is 44 px').toBeCloseTo(44, 0)
+  expect((await box('feed-card-reward')).y + (await box('feed-card-reward')).height / 2, 'its parts centred in it')
+    .toBeCloseTo(facts.y + 22, 0)
+  expect(await post.getByTestId('feed-card-reward-text').evaluate((element) => element.scrollWidth <= element.clientWidth),
     'the reward is not cut').toBe(true)
-  expect(card.y + card.height - (facts.y + facts.height), '12 px to the divider').toBeCloseTo(12 + 1, 0)
+  expect(card.y + card.height - (facts.y + facts.height), '4 px to the divider').toBeCloseTo(4 + 1, 0)
 
   // The three places to tap (§9.3): the name to the quiz.
   await post.getByTestId('feed-card-link').click()

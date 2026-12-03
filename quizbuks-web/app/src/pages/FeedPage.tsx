@@ -1,10 +1,11 @@
 import { i18n, useAuth, type Filter } from '@jabiz/client'
 import {
   Button,
+  cn,
   Combobox,
   Input,
   Label,
-  PageState,
+  notify,
   Select,
   SelectContent,
   SelectItem,
@@ -19,19 +20,23 @@ import {
   Spinner,
   Switch,
 } from '@jabiz/ui'
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { LayoutGrid, X, type LucideIcon } from 'lucide-react'
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
+import { CircleAlert, LayoutGrid, Search, WifiOff, X, type LucideIcon } from 'lucide-react'
 import { FilterIcon } from '../frame/icons'
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { EmptyState } from '../frame/EmptyState'
+import { FrameLink } from '../frame/FrameLink'
+import { LoadMore, loadFailure } from '../frame/LoadMore'
+import { Loading, PostPlaceholder } from '../frame/Placeholder'
+import { PullRefresh } from '../frame/PullRefresh'
+import { SEARCH_PATH } from '../frame/areas'
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ACCOUNT_BLOCKS_PATH } from './accountPaths'
 import { APP } from '../messages'
 import { FeedCardView, REWARD_METHOD_ICONS } from '../qb/view/FeedCard'
 import { readCountries, shownLanguages } from '../qb/api'
-import { QB } from '../qb/messages'
 import { cardProgress, FEED_SORTS, readFeed, readOpenCashRewards, readOpenRedemptions, type BlockKind, type FeedCard, type FeedSort, type RewardMethod }
   from '../qb/play'
-import { problemText } from '../qb/problems'
 import { canGoBack, Link, navigate, useLocation } from '../qb/router'
 import { prefersStillVideo, trackable } from '../qb/video'
 import { videoFailed } from '../qb/videoFailures'
@@ -265,22 +270,6 @@ function useCentredVideo(list: HTMLElement | null, count: number): string | null
   return centred
 }
 
-/** Asks for the next page as the end of the list comes near the screen (Q63), as the "more" button does. */
-function useMoreNearTheEnd(sentinel: HTMLElement | null, more: () => void) {
-  const latest = useRef(more)
-  useEffect(() => {
-    latest.current = more
-  })
-  useEffect(() => {
-    if (!sentinel || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) latest.current()
-    }, { rootMargin: '0px 0px 600px 0px' })
-    observer.observe(sentinel)
-    return () => observer.disconnect()
-  }, [sentinel])
-}
-
 /**
  * The playing card's video (Q65): the app's one player, which nothing on the card touches; a tap on it opens the
  * start page with the sound on, the same player playing on.
@@ -305,18 +294,41 @@ function CardVideo({ card, player, cover, to }: { card: FeedCard; player: string
     title={t('feed.videoTitle', { name: card.name })} />
 }
 
+/** ①b's buttons, as `EmptyState`'s one (⑨b): across the row, 44 px high, a pill, 15 px bold. */
+const WIDE = 'h-11 w-full rounded-full text-[15px] font-bold'
+
 /**
- * The taker's own progress on a card (Q64, Q66), in its line of facts: nothing before answering, else in progress or
- * answered. The start page it opens leads on: to start, to continue, or to the result.
+ * ①d: the first load of the feed failed (nothing shown yet): the reason (⑦d 9; the board draws the network's, the
+ * server's sentence is ⑦d's), and "重试" across the row. A pull at the top tries again too (`PullRefresh`).
  */
-function CardProgressNote({ card, at }: { card: FeedCard; at: string }) {
+function FeedError({ cause, retrying, onRetry }: { cause: unknown; retrying: boolean; onRetry: () => void }) {
   const { t } = useTranslation(APP)
-  const progress = cardProgress(card, new Date(at))
-  if (progress === 'start') return null
+  const failure = loadFailure(cause)
+  const Icon = failure === 'offline' ? WifiOff : CircleAlert
   return (
-    <span className={progress === 'resume' ? 'text-primary font-medium' : undefined}
-      data-testid="feed-card-progress" data-progress={progress}>{t(`feed.progress.${progress}`)}</span>
+    <section className="flex flex-col items-center gap-2 px-2 pt-(--x-empty-top) text-center" data-testid="home-error"
+      data-reason={failure}>
+      <Icon aria-hidden className="text-muted-foreground mb-1 size-10" />
+      <h2 className="text-xl leading-7 font-extrabold">{t('home.error.title')}</h2>
+      <p className="text-muted-foreground text-[15px] leading-relaxed">{t(`home.error.${failure}`)}</p>
+      <Button variant="outline" className={cn(WIDE, 'mt-2.5')} disabled={retrying} onClick={onRetry} data-testid="home-retry">
+        {retrying ? <Spinner label={t('home.error.retry')} /> : t('home.error.retry')}
+      </Button>
+    </section>
   )
+}
+
+/**
+ * The taker's own progress on a card (Q64, Q66; ① draws it as a tag after the name): nothing before answering, else in
+ * progress or answered. The start page it opens leads on: to start, to continue, or to the result.
+ */
+function useCardProgress(at: string): (card: FeedCard) => ReactNode {
+  const { t } = useTranslation(APP)
+  return (card) => {
+    const progress = cardProgress(card, new Date(at))
+    return progress === 'start' ? undefined
+      : <span data-testid="feed-card-progress" data-progress={progress}>{t(`feed.progress.${progress}`)}</span>
+  }
 }
 
 /** The advanced filters' form; it starts from the filters applied each time the sheet opens. */
@@ -437,9 +449,8 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
   // On the search's page the feed is the results alone: no greeting, no offers or notices of the home.
   const results = base !== HOME_PATH
   const { t } = useTranslation(APP)
-  const { t: tQb } = useTranslation(QB)
   // The feed is for the moment the page opened; a search or a new sort asks again for that moment.
-  const [at] = useState(() => new Date().toISOString())
+  const [at, setAt] = useState(() => new Date().toISOString())
   // Q63: searched from the header (`/?q=`).
   const search = useLocation().search
   const q = searchOf(search)
@@ -449,7 +460,8 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
   // Q64: chosen from the header's filter button (Q22: one way of paying the reward, remembered on this device).
   const { method, chooseMethod, filters, setFilters, open: filtersOpen, setOpen: setFiltersOpen } = useFeedControls()
   const filterList = feedFilters(filters)
-  const active = activeFilterCount(filters)
+  // What narrows the feed besides a search: the filters (the sort and the answered ones aside) or a way of paying.
+  const filtered = filterList.length > 0 || method !== 'ALL'
   // The cash rewards still waiting for the taker or the sponsor, and the prizes to collect: the pill at the top.
   const cash = useQuery({ queryKey: ['qb', 'cash-rewards', 'open'], queryFn: readOpenCashRewards })
   const openCash = cash.data ?? []
@@ -465,18 +477,43 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
   // F-S9: strict mode is the server's (it reads the taker's settings); a change of it asks again.
   const strictTopics = settings.data?.strictTopics === true
   const likedKey = (settings.data?.likedTopics ?? []).join(',')
-  const feed = useInfiniteQuery({
-    queryKey: ['qb', 'feed', at, country, q, filters.sort, filters.includeAnswered, method, filterList, i18n.language,
+  // The feed of a moment: the one shown, or (Q121a: a pull to refresh) the next one, read before it is shown.
+  const feedOf = (moment: string) => ({
+    queryKey: ['qb', 'feed', moment, country, q, filters.sort, filters.includeAnswered, method, filterList, i18n.language,
       languages, mainlandChina, strictTopics, likedKey],
-    queryFn: ({ pageParam }) => readFeed({ at, country, q, sort: filters.sort, method: method === 'ALL' ? null : method,
-      includeAnswered: filters.includeAnswered, languages, mainlandChina, filters: filterList, offset: pageParam,
-      limit: FEED_PAGE }),
+    queryFn: ({ pageParam }: { pageParam: number }) => readFeed({ at: moment, country, q, sort: filters.sort,
+      method: method === 'ALL' ? null : method, includeAnswered: filters.includeAnswered, languages, mainlandChina,
+      filters: filterList, offset: pageParam, limit: FEED_PAGE }),
+    initialPageParam: 0,
+    getNextPageParam: (last: { items: unknown[]; offset: number }) =>
+      (last.items.length < FEED_PAGE ? undefined : last.offset + FEED_PAGE),
+  })
+  const feed = useInfiniteQuery({
+    ...feedOf(at),
     // The settings and the region first: a feed of the wrong languages, or of quizzes that cannot be played here, would
     // show for a moment otherwise.
     enabled: !settings.isPending && !region.pending,
-    initialPageParam: 0,
-    getNextPageParam: (last) => (last.items.length < FEED_PAGE ? undefined : last.offset + FEED_PAGE),
+    // A refreshed feed was read just before it is shown: not again at once.
+    staleTime: 10_000,
   })
+  // Q121a (⑦d 5): a pull at the top reads the feed of now; the posts shown stay until it has come, and stay when it
+  // fails (the reason in a notice). With nothing shown, it is the retry.
+  const queryClient = useQueryClient()
+  const [refreshing, setRefreshing] = useState(false)
+  const refresh = () => {
+    const now = new Date().toISOString()
+    if (feed.data === undefined) {
+      setAt(now)
+      return
+    }
+    setRefreshing(true)
+    queryClient.fetchInfiniteQuery(feedOf(now))
+      .then(() => setAt(now))
+      .catch((error: unknown) => {
+        notify.error(t('home.refreshFailed', { reason: t(`frame.list.reason.${loadFailure(error)}`) }))
+      })
+      .finally(() => setRefreshing(false))
+  }
   const cards = useMemo(() => feed.data?.pages.flatMap((page) => page.items) ?? [], [feed.data])
   const { emailVerified } = useAuth()
   // F-S13: the reports' parameters read with the home, so that the video mode's first report goes as they say.
@@ -502,13 +539,10 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
     else closeVideos()
   }
   const [list, setList] = useState<HTMLUListElement | null>(null)
-  const [end, setEnd] = useState<HTMLDivElement | null>(null)
+  const progressOf = useCardProgress(at)
   const centred = useCentredVideo(list, cards.length)
   // Q65: one player: none of the home's while a video mode is open over it.
   const playing = viewingVideos ? null : centred
-  useMoreNearTheEnd(end, () => {
-    if (feed.hasNextPage && !feed.isFetchingNextPage) void feed.fetchNextPage()
-  })
 
   return (
     <section className="flex flex-col" aria-labelledby={results ? 'search-title' : 'home-title'}
@@ -544,28 +578,46 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
 
         method={method} onMethod={chooseMethod} />
       </div>
+      {/* Q121a (⑦d 5): a pull at the top refreshes, whatever is shown. */}
+      <PullRefresh onRefresh={refresh} refreshing={refreshing} data-testid="home-pull">
       {feed.isPending ? (
-        <PageState kind="loading" />
-      ) : feed.isError ? (
-        <PageState kind="error" description={problemText(feed.error)}
-          action={<Button variant="outline" onClick={() => void feed.refetch()}>{tQb('retry')}</Button>} />
+        // ①c: the posts' grey shapes, not a spinner (⑦d).
+        <Loading data-testid="feed-loading"><PostPlaceholder count={2} /></Loading>
+      ) : feed.isError && cards.length === 0 ? (
+        // ①d: the first load failed: why, and the way on.
+        <FeedError cause={feed.error} retrying={feed.isFetching} onRetry={() => void feed.refetch()} />
       ) : cards.length === 0 ? (
-        // 2026-11-30 (the requester): no illustration over it.
-        <div className="flex flex-col items-center gap-2">
-          <PageState kind="empty" title={t('home.title')} className="py-2"
-            description={q || active > 0 || method !== 'ALL' ? t('feed.noMatch') : t('home.empty')}
-            data-testid="home-empty" />
-          {/* Q34: the answered ones are left out by default; say so where nothing is left, and offer them. */}
-          {!filters.includeAnswered && (
-            <div className="flex flex-col items-center gap-2 text-center" data-testid="home-answered-hidden">
-              <p className="text-muted-foreground text-sm">{t('feed.answeredHidden')}</p>
-              <Button variant="outline" size="sm" data-testid="home-show-answered"
-                onClick={() => setFilters((current) => ({ ...current, includeAnswered: true }))}>
-                {t('feed.includeAnswered')}
+        q || filtered ? (
+          // ⑦c "筛选后为空": nothing matches; the filters, when there are any, cleared in one tap.
+          <EmptyState title={t('feed.noMatchTitle')} description={filtered ? undefined : t('feed.noMatch')}
+            data-testid="home-empty" action={filtered ? { label: t('feed.clearFilters'), testId: 'home-clear-filters',
+              onClick: () => {
+                setFilters((current) => ({ ...NO_FILTERS, sort: current.sort, includeAnswered: current.includeAnswered }))
+                chooseMethod('ALL')
+              } } : undefined} />
+        ) : (
+          // ①b: nothing open now (2026-11-30, the requester: no illustration over it).
+          <div className="flex flex-col">
+            <EmptyState titleAs={results ? 'h2' : 'h1'} title={t('home.emptyTitle')} description={t('home.empty')}
+              data-testid="home-empty" />
+            <div aria-hidden className="bg-border mt-7 h-px" />
+            <div className="flex flex-col gap-2.5 pt-5" data-testid="home-answered-hidden">
+              {/* Q34: the answered ones are left out by default; say so where nothing is left, and offer them. */}
+              {!filters.includeAnswered && (
+                <>
+                  <p className="text-muted-foreground text-center text-sm leading-relaxed">{t('feed.answeredHidden')}</p>
+                  <Button variant="outline" className={WIDE} data-testid="home-show-answered"
+                    onClick={() => setFilters((current) => ({ ...current, includeAnswered: true }))}>
+                    {t('feed.includeAnswered')}
+                  </Button>
+                </>
+              )}
+              <Button asChild variant="outline" className={WIDE}>
+                <FrameLink to={SEARCH_PATH} data-testid="home-search"><Search aria-hidden />{t('home.search')}</FrameLink>
               </Button>
             </div>
-          )}
-        </div>
+          </div>
+        )
       ) : (
         <>
           {/* Q113b-1: posts across the column, a divider between them (Q63: the one with a video in the middle of the screen plays). */}
@@ -574,7 +626,7 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
             {cards.map((card) => (
                   <FeedCardView key={card.publicationId} card={card} href={`/p/${card.publicationId}`}
                     videoHref={videoPath(q, card.publicationId, base)}
-                    playing={playing === card.publicationId} note={<CardProgressNote card={card} at={at} />}
+                    playing={playing === card.publicationId} badge={progressOf(card)}
                     menu={<BlockMenu item={card} className="text-muted-foreground hover:text-primary rounded-full" />} at={at}
                     share={<SharePostButton publicationId={card.publicationId} name={card.name} />}
                     video={trackable(card.video) ? (cover) => <CardVideo card={card} player={card.video!} cover={cover}
@@ -583,7 +635,6 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
                     onOpen={trackable(card.video) ? () => openWithSound(card.video!) : undefined} />
             ))}
           </ul>
-          <div ref={setEnd} aria-hidden data-testid="feed-end" />
           {viewingVideos && (
             <ShortsViewer cards={videoCards} startId={videoOpen!} onClose={closeVideos} exposure={emailVerified}
               title={t('shorts.videoTitle')}
@@ -591,14 +642,12 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
               onNearEnd={() => { if (feed.hasNextPage && !feed.isFetchingNextPage) void feed.fetchNextPage() }}
               onBlocked={(card, kind) => blockedInVideos(card, kind)} />
           )}
-          {feed.hasNextPage && (
-            <Button variant="outline" disabled={feed.isFetchingNextPage} data-testid="feed-more"
-              onClick={() => void feed.fetchNextPage()}>
-              {feed.isFetchingNextPage ? <Spinner label={t('feed.more')} /> : t('feed.more')}
-            </Button>
-          )}
+          {/* ①, decision 4: more as the end comes near, "没有更多了" at the end (⑦d 4, 9). */}
+          <LoadMore hasMore={!!feed.hasNextPage} loading={feed.isFetchingNextPage} error={feed.isFetchNextPageError}
+            cause={feed.error} onMore={() => void feed.fetchNextPage()} />
         </>
       )}
+      </PullRefresh>
     </section>
   )
 }

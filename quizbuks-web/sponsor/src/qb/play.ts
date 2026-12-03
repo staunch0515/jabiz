@@ -104,6 +104,17 @@ export interface FeedCard {
   /** Q33: how a digital prize is delivered and what it is; null for the other methods. */
   digitalDelivery: DigitalDelivery | null
   digitalDescription: string | null
+  /**
+   * Q121a (①): what an offline prize is, in the language shown (null for the other methods); the card names the prize
+   * by its first sentence.
+   */
+  redeemDescription?: string | null
+  /**
+   * Q121a (①): what passing lights: the bound node when the caller has not lit it (1, else null), and the achievement
+   * it grants (its certificate's name).
+   */
+  gainNodes?: number | null
+  gainAchievement?: string | null
   completions: number
   sponsorName: string | null
   sponsorCompany: string | null
@@ -203,6 +214,9 @@ export function feedCard(row: Record<string, unknown>): FeedCard {
     rewardMethod: methodOf(row.rewardMethod),
     digitalDelivery: digitalDeliveryOf(row.digitalDelivery),
     digitalDescription: textOrNull(row.digitalDescription),
+    redeemDescription: textOrNull(row.redeemDescription),
+    gainNodes: row.gainNodes == null ? null : numberOf(row.gainNodes),
+    gainAchievement: textOrNull(row.gainAchievement),
     completions: numberOf(row.completions),
     sponsorName: textOrNull(row.sponsorName),
     sponsorCompany: textOrNull(row.sponsorCompany),

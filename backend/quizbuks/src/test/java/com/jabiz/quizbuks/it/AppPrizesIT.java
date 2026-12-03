@@ -55,6 +55,24 @@ class AppPrizesIT extends PayoutItSupport {
     }
 
     @Test
+    void theHomesCardsNameThePrizeToCollect() {
+        // Q121a (①): a prize to collect gives its description, the card names it by its first sentence; the other
+        // ways give none (a digital prize keeps its own description).
+        String sponsor = newSponsor("s-q121a-prize");
+        run(RewardMethodProcesses.SET, methodsAdmin(), body("userId", sponsor, "methods", List.of(RewardMethod.PLATFORM,
+            RewardMethod.OFFLINE_REDEEM, RewardMethod.SPONSOR_CASH), "note", "Q121a test"));
+        String coffee = publication(sponsor, "Q121a coffee", RewardMethod.OFFLINE_REDEEM,
+            Map.of("redeemDescription", "A tasting pack. Collect it at our counter."));
+        String cash = publication(sponsor, "Q121a cash", RewardMethod.SPONSOR_CASH, Map.of());
+        List<Map<String, Object>> rows = feed(taker(newTaker("t-q121a-prize", "JP")), "JP", Map.of());
+        assertThat(rows).filteredOn(row -> coffee.equals(row.get("publicationId"))).singleElement()
+            .satisfies(row -> assertThat(row).containsEntry("redeemDescription",
+                "A tasting pack. Collect it at our counter."));
+        assertThat(rows).filteredOn(row -> cash.equals(row.get("publicationId"))).singleElement()
+            .satisfies(row -> assertThat(row.get("redeemDescription")).isNull());
+    }
+
+    @Test
     void thePrizesOfAllThreeKindsAreOpenUntilTheyAreCollectedConfirmedOrSettled() {
         String sponsor = newSponsor("s-ff4-prizes");
         run(RewardMethodProcesses.SET, methodsAdmin(), body("userId", sponsor, "methods", List.of(RewardMethod.PLATFORM,

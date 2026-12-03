@@ -95,8 +95,16 @@ class AchievementIT extends NodeCertificateItSupport {
         String publication = liveBound(owner, unique("Explore"), String.valueOf(tree.get("treeId")), nodeId,
             Map.of("tiers", List.of(body("fromScore", 0, "toScore", 5, "reward", 0))));
         String taker = newTaker(unique("t-q118-grant"), "JP");
+        // Q121a (①): the home's card says what passing lights: the node, and the achievement it grants.
+        assertThat(feed(taker(taker), "JP", Map.of())).filteredOn(row -> publication.equals(row.get("publicationId")))
+            .singleElement().satisfies(row -> assertThat(row).containsEntry("gainNodes", 1)
+                .containsEntry("gainAchievement", "Old-tree explorer"));
         assertThat(play(taker, publication, true, true)).containsEntry("passed", true);
         deliverEvents();
+        // Lit: passing it again would light nothing, so the card says nothing of it.
+        assertThat(feed(taker(taker), "JP", Map.of("includeAnswered", true)))
+            .filteredOn(row -> publication.equals(row.get("publicationId"))).singleElement()
+            .satisfies(row -> assertThat(row.get("gainNodes")).isNull());
         assertThat(query("SELECT achievement_id FROM qb_tree_lit_version WHERE subject_id = ? AND node_id = ?", taker,
             nodeId).getFirst()).containsEntry("achievement_id", achievement);
         assertThat(String.valueOf(only(certificateRows(taker)).get("certificate_names"))).contains("Old-tree explorer");
