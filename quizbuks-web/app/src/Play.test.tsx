@@ -389,18 +389,44 @@ describe('the feed', () => {
     }
   })
 
-  it('says nothing matches a search with the same row, and clears it in one tap (⑦c)', async () => {
+  it('says what a search found nothing for and to try other words; no "清除筛选" without filters (⑦c)', async () => {
     await changeLanguage('zh')
     try {
       server({ feed: [] })
       window.history.replaceState(null, '', '/search?q=nothing')
       render(<App />)
       const empty = await screen.findByTestId('home-empty')
-      expect(within(empty).getByRole('heading')).toHaveTextContent('没有符合的知识问答')
-      expect(screen.getByTestId('home-clear-filters')).toHaveTextContent('清除筛选')
-      expect(screen.getByTestId('home-clear-filters')).toHaveClass('h-11', 'w-full', 'rounded-full')
-      await userEvent.click(screen.getByTestId('home-clear-filters'))
-      await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/search'))
+      expect(within(empty).getByRole('heading')).toHaveTextContent('没有找到“nothing”的知识问答或发起方')
+      expect(empty).toHaveTextContent('换个说法试试。')
+      expect(empty).not.toHaveTextContent('没有符合的知识问答')
+      // The words are cleared by the bar's own "清除"; with no filter set there is nothing for "清除筛选" to clear.
+      expect(screen.queryByTestId('home-clear-filters')).toBeNull()
+      expect(screen.getByTestId('feed-searched')).toBeInTheDocument()
+      // The answered ones stay on offer under it (Q34).
+      expect(screen.getByTestId('home-show-answered')).toBeInTheDocument()
+    } finally {
+      await changeLanguage('en')
+    }
+  })
+
+  it('keeps the search when "清除筛选" clears the filters of a search that found nothing (⑦c)', async () => {
+    await changeLanguage('zh')
+    try {
+      server({ feed: [] })
+      window.history.replaceState(null, '', '/search?q=nothing')
+      render(<App />)
+      await screen.findByTestId('home-empty')
+      await userEvent.click(screen.getByTestId('feed-filters-open'))
+      await userEvent.click(await screen.findByTestId('feed-method-PLATFORM'))
+      await userEvent.click(screen.getByTestId('feed-filters-apply'))
+      const clear = await screen.findByTestId('home-clear-filters')
+      expect(clear).toHaveTextContent('清除筛选')
+      expect(clear).toHaveClass('h-11', 'w-full', 'rounded-full')
+      expect(within(screen.getByTestId('home-empty')).getByRole('heading'))
+        .toHaveTextContent('没有找到“nothing”的知识问答或发起方')
+      await userEvent.click(clear)
+      await waitFor(() => expect(screen.queryByTestId('home-clear-filters')).toBeNull())
+      expect(window.location.pathname + window.location.search).toBe('/search?q=nothing')
     } finally {
       await changeLanguage('en')
     }
@@ -740,6 +766,13 @@ describe('collecting a prize by the Sponsor\'s code (Q22b)', () => {
     render(<App />)
     const notice = await screen.findByTestId('home-redeem')
     expect(notice).toHaveTextContent('A prize is waiting for you')
+    // Q121a (①): the board writes the number, "有 1 份…", not "有一份…".
+    await changeLanguage('zh')
+    try {
+      await waitFor(() => expect(notice).toHaveTextContent('有 1 份奖品等你领取'))
+    } finally {
+      await changeLanguage('en')
+    }
     cleanup()
     server({ result: () => json(200, { output: finished({ score: 5, passed: true, reward: 100, rewardStatus: 'REDEEM',
       rewardMethod: 'OFFLINE_REDEEM', cash: null, redeem: { redemptionId: 'r1', status: 'CLAIMED', code: 'C-ABCD1234',

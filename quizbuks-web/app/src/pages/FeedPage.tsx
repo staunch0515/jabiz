@@ -614,16 +614,17 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
         <FeedError cause={feed.error} retrying={feed.isFetching} onRetry={() => void feed.refetch()} />
       ) : cards.length === 0 ? (
         q || filtered ? (
-          // ⑦c "筛选后为空" (the ① row): nothing matches; one tap clears what narrowed it (the filters and the way
-          // of paying, and the words searched). The answered ones stay on offer under it (Q34): a search for one
-          // answered finds it there.
+          // ⑦c: a search that finds nothing says what was searched and to try other words; "清除筛选" only when
+          // filters narrowed it (it clears them and the way of paying; the words searched are cleared by the bar's
+          // own "清除"). The answered ones stay on offer under it (Q34): a search for one answered finds it there.
           <div className="flex flex-col">
-            <EmptyState title={t('feed.noMatchTitle')} data-testid="home-empty"
-              action={{ label: t('feed.clearFilters'), testId: 'home-clear-filters', onClick: () => {
+            <EmptyState data-testid="home-empty"
+              title={q ? t('feed.noMatchSearchTitle', { q }) : t('feed.noMatchTitle')}
+              description={q ? t('feed.noMatchSearch') : undefined}
+              action={filtered ? { label: t('feed.clearFilters'), testId: 'home-clear-filters', onClick: () => {
                 setFilters((current) => ({ ...NO_FILTERS, sort: current.sort, includeAnswered: current.includeAnswered }))
                 chooseMethod('ALL')
-                if (q) navigate(base)
-              } }} />
+              } } : undefined} />
             {!filters.includeAnswered && <AnsweredHidden onShow={showAnswered} />}
           </div>
         ) : (

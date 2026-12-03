@@ -1,7 +1,10 @@
 import type { APIRequestContext, Page, Route } from '@playwright/test'
-import { adminToken, expect, prepareQuizbuks, run, signIn, test, unique } from './support'
+import { expect, prepareQuizbuks, run, signIn, test, unique } from './support'
+import { png, POLICY, upload } from './content'
+import { reviewerFor } from './operators'
 import { fundedSponsor, taker, untilLive } from './play'
-import { allowRewardMethods } from './publishing'
+import { allowRewardMethods, decideReview } from './publishing'
+import { operatorTree } from './tree'
 
 /*
  * Q121a (boards ① Feed, ①b FeedEmpty, ①c FeedLoading, ①d FeedError, ⑦c's filtered row and ⑦d's pull to refresh):
@@ -18,9 +21,14 @@ const HOUR = 3_600_000
 async function boardPublication(request: APIRequestContext, sponsorToken: string, board: {
   title: string; name: string; intro: string; openForMs: number; timeLimitSec: number; reward: number; questions: number
   redeem?: string
+  /** A cover of the quiz's (an uploaded picture), and the node of the Sponsor's map it is bound to. */
+  cover?: boolean
+  node?: { treeId: string; nodeId: string }
 }) {
+  const cover = board.cover ? await upload(request, sponsorToken, POLICY.image, 'cover.png', 'image/png',
+    png(480, [46, 125, 90])) : null
   const quiz = await run(request, sponsorToken, 'QB_QUIZ_SAVE', { title: board.title, intro: board.intro, language: 'zh',
-    timeLimitSec: board.timeLimitSec, shuffleQuestions: false })
+    cover, timeLimitSec: board.timeLimitSec, shuffleQuestions: false })
   const quizId = quiz.quizId as string
   for (let no = 1; no <= board.questions; no++) {
     await run(request, sponsorToken, 'QB_QUESTION_SAVE', { quizId, stem: `第 ${no} 题`, points: 1,
@@ -32,6 +40,7 @@ async function boardPublication(request: APIRequestContext, sponsorToken: string
     versionId: version.versionId, name: board.name, regions: ['GLOBAL'],
     startAt: new Date(now - 60_000).toISOString(), endAt: new Date(now + board.openForMs).toISOString(),
     timeLimitSec: board.timeLimitSec, passScore: board.questions,
+    ...(board.node ? { treeId: board.node.treeId, treeNodeId: board.node.nodeId } : {}),
     ...(board.redeem ? { rewardMethod: 'OFFLINE_REDEEM', redeemDescription: board.redeem, maxWinners: 5 } : {}),
     tiers: [{ fromScore: 0, toScore: board.questions - 1, reward: 0 },
       { fromScore: board.questions, toScore: board.questions, reward: board.reward }],
@@ -39,11 +48,28 @@ async function boardPublication(request: APIRequestContext, sponsorToken: string
   expect(saved.problems).toEqual([])
   const publicationId = saved.publicationId as string
   const submitted = await run(request, sponsorToken, 'QB_PUBLICATION_SUBMIT', { publicationId })
-  if (submitted.approval === 'PENDING') {
-    await run(request, await adminToken(request), 'APPROVAL_DECIDE', { requestId: submitted.approvalRequestId,
-      decision: 'APPROVE' })
-  }
+  if (submitted.approval === 'PENDING') await decideReview(request, sponsorToken, publicationId, 'APPROVE')
   return publicationId
+}
+
+/**
+ * The Sponsor's map in effect with one node, whose pass lights it and grants the achievement (board ①'s green line:
+ * "点亮 1 个技能点 · 成就「古树茶寻访者」"; decision 2: only the node the publication is bound to counts).
+ */
+async function mapWithAchievement(request: APIRequestContext, token: string) {
+  const achievement = await run(request, token, 'QB_ACHIEVEMENT_SAVE', { name: { zh: '古树茶寻访者' },
+    description: { zh: '走过一座茶山' } })
+  const tree = await run(request, token, 'QB_TREE_CREATE', { ownerKind: 'SPONSOR', name: { zh: '茶山' } })
+  const saved = await run(request, token, 'QB_TREE_DRAFT_SAVE', { treeId: tree.treeId, baseRevision: tree.revision,
+    name: { zh: '茶山' }, nodes: [{ key: 'leaf', name: { zh: '一片叶子' }, achievementId: achievement.achievementId,
+      condition: { op: 'ALL', items: [{ passed: true }] } }] })
+  expect(saved.problems).toEqual([])
+  const submitted = await run(request, token, 'QB_TREE_SUBMIT', { treeId: tree.treeId, baseRevision: saved.revision })
+  const reviewer = await reviewerFor(request, token)
+  await run(request, reviewer, 'APPROVAL_DECIDE', { requestId: submitted.approvalRequestId, decision: 'APPROVE' })
+  await expect.poll(async () => (await operatorTree(request, reviewer, String(tree.treeId)))?.currentVersionId ?? null,
+    { message: 'the map is in effect', timeout: 30_000 }).not.toBeNull()
+  return { treeId: String(tree.treeId), nodeId: (saved.nodeIds as Record<string, string>).leaf }
 }
 
 /** A screenshot kept in the test's output folder under the name of the pull request's table, and attached. */
@@ -78,16 +104,19 @@ test.describe('the home boards at 390 px, in Chinese (screenshots for the pull r
     const platform = await fundedSponsor(request, '风尚家电（样板）')
     const tea = await fundedSponsor(request, '云岭茶舍（样板）')
     await allowRewardMethods(request, tea.token, ['PLATFORM', 'OFFLINE_REDEEM'])
+    const node = await mapWithAchievement(request, tea.token)
     const base = unique('Home boards ')
     const dryer = await boardPublication(request, platform.token, { title: `${base} dryer`, name: '体验豪华大力吹风机',
       intro: '"3层"丝柔科技，一吹即干、不伤发。', openForMs: 2 * 24 * HOUR + 5 * HOUR + 30 * 60_000, timeLimitSec: 600,
       reward: 300, questions: 5 })
     const leaf = await boardPublication(request, tea.token, { title: `${base} leaf`, name: '一片叶子背后的山',
       intro: '西双版纳的气候、古树茶与台地茶、遮阴树与生物多样性。', openForMs: 6 * HOUR + 30 * 60_000, timeLimitSec: 300,
-      reward: 100, questions: 3, redeem: '试饮装。到柜台出示领取。\n每人一份。' })
+      reward: 100, questions: 3, redeem: '试饮装。到柜台出示领取。\n每人一份。', cover: true, node })
     const me = await taker(request, 'Board')
     await untilLive(request, me.token, dryer)
     await untilLive(request, me.token, leaf)
+    // Started, not finished: the card's "答题中" tag after the name.
+    await run(request, me.token, 'QB_ATTEMPT_START', { publicationId: leaf })
 
     // Only the board's two in the feed's answer (the other tests' publications would push them around); the rest of
     // the answer as the server gave it. `mode` makes a later answer hang (①c, the pull's spinner) or fail (①d).
@@ -116,7 +145,10 @@ test.describe('the home boards at 390 px, in Chinese (screenshots for the pull r
     const cards = home.getByTestId('feed-card')
     await expect(cards).toHaveCount(2)
     // ①: newest first, the prize then the platform's Kudos; the time left is drawn.
-    await expect(cards.nth(0).getByTestId('feed-card-name')).toHaveText('一片叶子背后的山')
+    await expect(cards.nth(0).getByTestId('feed-card-name')).toContainText('一片叶子背后的山')
+    await expect(cards.nth(0).getByTestId('feed-card-badge')).toHaveText('答题中')
+    await expect(cards.nth(0).getByTestId('feed-card-gains')).toHaveText(/点亮\s*1\s*个技能点\s*·\s*成就「古树茶寻访者」/)
+    await expect(cards.nth(0).getByTestId('feed-card-picture')).toBeVisible()
     await expect(cards.nth(0).getByTestId('feed-card-left')).toHaveText(/还剩\s*6\s*小时$/)
     await expect(cards.nth(0).getByTestId('feed-card-reward-text')).toHaveText('试饮装')
     await expect(cards.nth(0).getByTestId('feed-card-prize-value')).toHaveText(/值\s*100\s*学分/)
@@ -141,8 +173,9 @@ test.describe('the home boards at 390 px, in Chinese (screenshots for the pull r
 
     // ①b with a search: ⑦c's row, "显示答过的" kept under it.
     await page.goto('/taker/search?q=%E6%B2%A1%E6%9C%89%E8%BF%99%E7%A7%8D%E9%97%AE%E7%AD%94')
-    await expect(page.getByTestId('home-empty')).toContainText('没有符合的知识问答')
-    await expect(page.getByTestId('home-clear-filters')).toContainText('清除筛选')
+    await expect(page.getByTestId('home-empty')).toContainText('没有找到“没有这种问答”的知识问答或发起方')
+    await expect(page.getByTestId('home-empty')).toContainText('换个说法试试。')
+    await expect(page.getByTestId('home-clear-filters')).toHaveCount(0)
     await shot(page, '①b 搜索无结果（⑦c）', 'FeedEmpty-search-390.png')
 
     // ①b with a filter: the same row; "清除筛选" brings the cards back.
@@ -151,7 +184,9 @@ test.describe('the home boards at 390 px, in Chinese (screenshots for the pull r
     await page.getByTestId('feed-filters-open').click()
     await page.getByTestId('feed-filter-sponsor').fill('没有这个发起方')
     await page.getByTestId('feed-filters-apply').click()
+    await expect(page.getByTestId('feed-filters')).toBeHidden()
     await expect(page.getByTestId('home-empty')).toContainText('没有符合的知识问答')
+    await expect(page.getByTestId('home-clear-filters')).toContainText('清除筛选')
     await shot(page, '①b 筛选后为空（⑦c）', 'FeedEmpty-filter-390.png')
     await page.getByTestId('home-clear-filters').click()
     await expect(cards).toHaveCount(2)
