@@ -58,12 +58,14 @@ export function Controls({ player, vertical }: { player: string; vertical: boole
         {left !== null ? `-${clockOf(left)}` : ''}
       </span>
       <span className="flex-1" />
-      <Button type="button" variant="ghost" size="sm" className={cn('rounded-full px-2 text-[13px] font-bold', ON_VIDEO)}
-        disabled={refused} title={refused ? t('shorts.menu.speedRefused') : undefined}
-        aria-label={t('shorts.speed', { rate: Number(rate.toFixed(2)) })} onClick={() => setRate(nextSpeed(rate))}
-        data-testid="shorts-speed">
-        {speedLabel(rate)}
-      </Button>
+      {/* Board ⑤e: a player that cannot change its speed has no speed key (the menu says why). */}
+      {!refused && (
+        <Button type="button" variant="ghost" size="sm" className={cn('rounded-full px-2 text-[13px] font-bold', ON_VIDEO)}
+          aria-label={t('shorts.speed', { rate: Number(rate.toFixed(2)) })} onClick={() => setRate(nextSpeed(rate))}
+          data-testid="shorts-speed">
+          {speedLabel(rate)}
+        </Button>
+      )}
       <Button type="button" variant="ghost" size="icon" className={cn('rounded-full', ON_VIDEO)}
         aria-label={stage.soundOn ? t('shorts.mute') : t('shorts.unmute')} aria-pressed={!stage.soundOn}
         onClick={() => (stage.soundOn ? soundOff() : soundOn())} data-testid="shorts-mute">

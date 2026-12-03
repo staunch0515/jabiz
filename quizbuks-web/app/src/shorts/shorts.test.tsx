@@ -527,6 +527,26 @@ describe('the foot of a page and its controls (board ⑤)', () => {
     await expectAccessible(menu)
   })
 
+  it('drops the speed key, and says why in the menu, when the player refuses a speed (board ⑤e)', async () => {
+    const vimeo = 'https://player.vimeo.com/video/120120120'
+    const { user } = await openVideos('m1', [card('m1', { video: vimeo })])
+    const frame = await screen.findByTitle('Video: Quiz m1') as HTMLIFrameElement
+    vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation(() => undefined)
+    await user.click(within(shown()).getByTestId('shorts-speed'))
+    act(() => {
+      window.dispatchEvent(new MessageEvent('message', { source: frame.contentWindow,
+        data: JSON.stringify({ event: 'error', data: { method: 'setPlaybackRate', name: 'Error' } }) }))
+    })
+    await waitFor(() => expect(within(shown()).queryByTestId('shorts-speed')).toBeNull())
+    expect(within(shown()).getByTestId('shorts-mute')).toBeInTheDocument()
+    expect(within(shown()).queryByTestId('shorts-from')).toBeNull()
+    await user.click(within(shown()).getByTestId('shorts-more'))
+    const menu = await screen.findByTestId('shorts-menu')
+    expect(within(menu).getByTestId('shorts-menu-speed-refused')).toBeInTheDocument()
+    expect(within(menu).queryByRole('radiogroup')).toBeNull()
+    expect(within(menu).queryByTestId('shorts-menu-other-site-next')).toBeNull()
+  })
+
   it('says a video file has no captions', async () => {
     const { user } = await openVideos('f1', [card('f1', { video: FILE, videoVertical: true })])
     await screen.findByTestId('video-stage-file')
