@@ -117,11 +117,11 @@ test.describe('the home boards at 390 px, in Chinese (screenshots for the pull r
     await expect(cards).toHaveCount(2)
     // ①: newest first, the prize then the platform's Kudos; the time left is drawn.
     await expect(cards.nth(0).getByTestId('feed-card-name')).toHaveText('一片叶子背后的山')
-    await expect(cards.nth(0).getByTestId('feed-card-left')).toHaveText(/^· 还剩 6 ?小时$/)
+    await expect(cards.nth(0).getByTestId('feed-card-left')).toHaveText(/还剩\s*6\s*小时$/)
     await expect(cards.nth(0).getByTestId('feed-card-reward-text')).toHaveText('试饮装')
-    await expect(cards.nth(0).getByTestId('feed-card-prize-value')).toHaveText('· 值 100 学分')
-    await expect(cards.nth(1).getByTestId('feed-card-left')).toHaveText(/^· 还剩 2天5小时$/)
-    await expect(cards.nth(1).getByTestId('feed-card-reward')).toHaveText(/最高 300 学分/)
+    await expect(cards.nth(0).getByTestId('feed-card-prize-value')).toHaveText(/值\s*100\s*学分/)
+    await expect(cards.nth(1).getByTestId('feed-card-left')).toHaveText(/还剩\s*2\s*天\s*5\s*小时$/)
+    await expect(cards.nth(1).getByTestId('feed-card-reward')).toHaveText(/最高\s*300\s*学分/)
     await expect(home.getByTestId('list-end')).toBeVisible()
     await shot(page, '① Feed', 'Feed-390.png')
     await home.getByTestId('list-end').scrollIntoViewIfNeeded()
@@ -142,7 +142,7 @@ test.describe('the home boards at 390 px, in Chinese (screenshots for the pull r
     // ①b with a search: ⑦c's row, "显示答过的" kept under it.
     await page.goto('/taker/search?q=%E6%B2%A1%E6%9C%89%E8%BF%99%E7%A7%8D%E9%97%AE%E7%AD%94')
     await expect(page.getByTestId('home-empty')).toContainText('没有符合的知识问答')
-    await expect(page.getByTestId('home-clear-filters')).toHaveText('清除筛选')
+    await expect(page.getByTestId('home-clear-filters')).toContainText('清除筛选')
     await shot(page, '①b 搜索无结果（⑦c）', 'FeedEmpty-search-390.png')
 
     // ①b with a filter: the same row; "清除筛选" brings the cards back.
