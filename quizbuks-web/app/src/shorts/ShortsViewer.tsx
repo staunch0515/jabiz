@@ -531,13 +531,15 @@ export function ShortsViewer({ cards, startId, onClose, onDetails, onBlocked, ex
                         {card.introLead && (
                           <p className="line-clamp-2 text-sm leading-5 text-white/85" data-testid="shorts-intro">{card.introLead}</p>
                         )}
-                        <div className="flex items-center gap-2 pt-1">
-                          <span className="bg-qb-reward/20 text-qb-reward flex h-8 min-w-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold"
+                        {/* The reward is never cut: where its words and the keys do not fit on one line (a longer
+                            language), the keys go under it, at the end. */}
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <span className="bg-qb-reward/20 text-qb-reward flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold"
                             data-testid="shorts-reward">
                             <Gift aria-hidden className="size-4 shrink-0" />
                             <RewardText card={card} className="text-qb-reward truncate font-bold" />
                           </span>
-                          <span className="flex-1" />
+                          <span className="ml-auto flex items-center gap-2">
                           <SharePostButton publicationId={card.publicationId} name={card.name} testId="shorts-share"
                             className="size-10 bg-white/15 text-white hover:bg-white/25 hover:text-white" />
                           {progress === 'start' && (
@@ -560,6 +562,7 @@ export function ShortsViewer({ cards, startId, onClose, onDetails, onBlocked, ex
                                 : t('shorts.answered')}
                             </Button>
                           )}
+                          </span>
                         </div>
                         {staged && (
                           <>

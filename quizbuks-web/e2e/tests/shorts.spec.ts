@@ -409,9 +409,12 @@ test('the boards at 390 px: ⑤ the keys shown and hidden, the menu, an answered
   const sponsor = await fundedSponsor(request)
   const base = unique('Boards run ')
   const answered = await shortsPublication(request, sponsor, `${base} answered`, 'https://www.youtube.com/shorts/cccccccccc2')
+  // Newest first: "fresh", then "next" (⑤b pulls it in).
+  const next = await shortsPublication(request, sponsor, `${base} next`, 'https://www.youtube.com/shorts/cccccccccc4')
   const fresh = await shortsPublication(request, sponsor, `${base} fresh`, 'https://www.youtube.com/shorts/cccccccccc3')
   const me = await taker(request, 'Board')
   await untilLive(request, me.token, answered)
+  await untilLive(request, me.token, next)
   await untilLive(request, me.token, fresh)
   // The taker passed the one-question quiz.
   const started = await run(request, me.token, 'QB_ATTEMPT_START', { publicationId: answered })
@@ -426,7 +429,14 @@ test('the boards at 390 px: ⑤ the keys shown and hidden, the menu, an answered
   const viewer = page.getByTestId('shorts-viewer')
   const current = viewer.locator('[data-current]')
   await expect(current).toHaveAttribute('data-publication', fresh)
-  const shot = async (name: string) => test.info().attach(name, { body: await page.screenshot(), contentType: 'image/png' })
+  // Attached to the report, and kept as files in the test's output folder (for the pull request's table).
+  let shots = 0
+  const shot = async (name: string) => {
+    shots += 1
+    const path = test.info().outputPath(`board-${shots}.png`)
+    await page.screenshot({ path })
+    await test.info().attach(name, { path, contentType: 'image/png' })
+  }
   await shot('⑤ Shorts')
   await page.mouse.click(195, 300)
   await expect(current.getByTestId('shorts-keys')).toHaveCSS('opacity', '0')
@@ -437,6 +447,9 @@ test('the boards at 390 px: ⑤ the keys shown and hidden, the menu, an answered
   await page.waitForTimeout(600)
   await shot('⑤ the more menu')
   await page.keyboard.press('Escape')
+  await expect(page.getByTestId('shorts-menu')).toHaveCount(0)
+  // The reward is said whole (not cut), whatever the language's length.
+  expect(await current.getByTestId('feed-card-reward').evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
   // ⑤b: pulled up half way (380 px), held.
   await page.mouse.move(195, 700)
   await page.mouse.down()
