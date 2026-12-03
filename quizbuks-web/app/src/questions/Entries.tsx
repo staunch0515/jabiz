@@ -1,4 +1,4 @@
-import { PageState } from '@jabiz/ui'
+import { cn, PageState } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, MessageCircleQuestion } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -22,7 +22,7 @@ function EntryRow({ to, icon, title, hint, testId }: { to: string; icon: React.R
   return (
     <Link to={to} data-testid={testId}
       className="hover:bg-accent/60 -mx-4 flex min-h-14 items-center gap-3 border-y px-4 py-3">
-      <span className="text-primary shrink-0">{icon}</span>
+      <span className="text-primary flex shrink-0">{icon}</span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-[15px] leading-5 font-semibold">{title}</span>
         <span className="text-muted-foreground text-[13px] leading-4">{hint}</span>
@@ -30,6 +30,13 @@ function EntryRow({ to, icon, title, hint, testId }: { to: string; icon: React.R
       <ChevronRight aria-hidden className="text-muted-foreground size-5 shrink-0" />
     </Link>
   )
+}
+
+/** A Sponsor's avatar in a row (40 px, the prototype's rows of Sponsors), a muted circle without one. */
+function SponsorAvatar({ avatar }: { avatar: string | null }) {
+  return avatar
+    ? <FileImage fileId={avatar} variant="w128" alt="" className="size-10 rounded-full object-cover" />
+    : <span aria-hidden className="bg-muted size-10 rounded-full" />
 }
 
 /**
@@ -46,10 +53,10 @@ export function HomePrompt({ country }: { country: string | null }) {
   if (!prompt || !asking.data) return null
   const open = asking.data.items.filter((item) => item.active && !hasAnswer(item)).length
   if (open === 0) return null
-  const company = prompt.company || t('questions.someSponsor')
+  const company = asking.data.company || prompt.company || t('questions.someSponsor')
   return (
     <EntryRow to={questionsPath(prompt.ref)} testId="home-prompt"
-      icon={<MessageCircleQuestion aria-hidden className="size-6" />}
+      icon={<SponsorAvatar avatar={asking.data.avatar} />}
       title={t('questions.prompt', { count: open, company })} hint={t('questions.promptHint')} />
   )
 }
@@ -86,18 +93,20 @@ export function AnsweredSponsors() {
           : (
             <ul className="-mx-4 flex flex-col divide-y border-y">
               {sponsors.data.map((sponsor, i) => {
-                const avatar = sponsor.avatar
-                  ? <FileImage fileId={sponsor.avatar} variant="w128" alt="" className="size-10 rounded-full object-cover" />
-                  : <span aria-hidden className="bg-muted size-10 rounded-full" />
+                // Only those still asked count; a row with answers to stopped questions only says so.
+                const left = sponsor.ref && sponsor.answered > 0 ? Math.max(0, sponsor.active - sponsor.answered) : 0
                 const body = (
                   <>
-                    {avatar}
+                    <SponsorAvatar avatar={sponsor.avatar} />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate text-[15px] leading-5 font-semibold">{sponsor.company}</span>
-                      <span className="text-muted-foreground text-[13px] leading-4">
+                      {/* Grey when nothing is left to answer, orange while some of their questions are not. */}
+                      <span className={cn('text-[13px] leading-4', left > 0 ? 'text-warning' : 'text-muted-foreground')}
+                        data-testid="answered-sponsor-state">
                         {!sponsor.ref ? t('questions.unreachable')
                           : sponsor.active === 0 || sponsor.answered === 0 ? t('questions.answeredKept')
-                          : t('questions.answeredCount', { answered: sponsor.answered, active: sponsor.active })}
+                          : left > 0 ? t('questions.answeredSome', { answered: sponsor.answered, count: left })
+                          : t('questions.answeredAll', { count: sponsor.answered })}
                       </span>
                     </span>
                   </>

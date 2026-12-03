@@ -64,3 +64,45 @@ export function promptOf(cards: readonly FeedCard[]): Prompt | null {
 export function opensOf(cards: readonly FeedCard[], key: string): number {
   return cards.filter((card) => card.promptKeys?.includes(key)).length
 }
+
+/** At most this many of a Sponsor's publications open now are read to count what their answers decide. */
+const SPONSOR_LIMIT = 100
+
+/** Who a Sponsor's cards are: their company (the feed's filter) and, when they have a page, its handle. */
+export interface SponsorCards {
+  company: string
+  handle: string | null
+}
+
+/**
+ * The publications of a Sponsor the taker can see and take on now, each with the custom items among its conditions
+ * (`qb.app.feed` with `customKeys`, filtered to the Sponsor's company; the handle tells two of the same name apart).
+ */
+export async function readSponsorCards(sponsor: SponsorCards, country: string | null, languages: readonly string[],
+  mainlandChina: boolean): Promise<FeedCard[]> {
+  const page = await readFeed({ at: new Date().toISOString(), country, languages, mainlandChina, customKeys: true,
+    sort: 'newest', limit: SPONSOR_LIMIT,
+    filters: [{ field: 'sponsorCompany', op: 'eq', value: sponsor.company }] })
+  return page.items.filter((card) => !sponsor.handle || card.sponsorHandle === sponsor.handle)
+}
+
+export const SPONSOR_CARDS_QUERY = ['qb', 'feed', 'sponsor-cards'] as const
+
+/** The cards a Sponsor's answers decide, read with what the page needs to read them again after a save. */
+export function useSponsorCards(sponsor: SponsorCards | null, country: string | null) {
+  const settings = useSoundSetting()
+  const languages = shownLanguages(settings.data, i18n.language)
+  const region = useMainlandChina()
+  const read = () => readSponsorCards(sponsor!, country, languages, region.mainlandChina)
+  const query = useQuery({
+    queryKey: [...SPONSOR_CARDS_QUERY, sponsor?.company, sponsor?.handle, country, languages, region.mainlandChina],
+    queryFn: read,
+    enabled: !!sponsor && !settings.isPending && !region.pending,
+  })
+  return { ...query, read }
+}
+
+/** The publications among the cards that ask for one of the items (their conditions name it). */
+export function needing(cards: readonly FeedCard[], keys: readonly string[]): string[] {
+  return cards.filter((card) => card.customKeys?.some((key) => keys.includes(key))).map((card) => card.publicationId)
+}

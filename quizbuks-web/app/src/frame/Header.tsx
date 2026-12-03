@@ -83,8 +83,11 @@ export function usePageHasOwnHead(): boolean {
   return useContext(OwnHead).own
 }
 
-/** A page's head says so before it is painted, so the frame's head never shows above it. */
-function useClaimHead() {
+/**
+ * A page's head says so before it is painted, so the frame's head never shows above it. A page whose first row is its
+ * head (a Sponsor's questions, Q119d) calls it itself.
+ */
+export function useClaimHead() {
   const { claim } = useContext(OwnHead)
   useLayoutEffect(() => claim(), [claim])
 }
