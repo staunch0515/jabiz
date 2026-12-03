@@ -215,7 +215,7 @@ function Promotions() {
 /**
  * The head's buttons of the notifications area that ⑪ and ⑪d share (Q121d review): "mark all as read" and the
  * settings (in a panel), each doing the same on both; and the line that says it was done or why not, for under the
- * head. ⑪ adds its filter after them (kept by the requester, ⑪ only).
+ * head. ⑪ adds its filter after them (⑪ only: the requester kept it, QP2-packages decision 10 of 2026-12-03).
  */
 export function useInboxTools(extra?: ReactNode): { buttons: ReactNode; status: ReactNode } {
   const { t } = useTranslation(APP)

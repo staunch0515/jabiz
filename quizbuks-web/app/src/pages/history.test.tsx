@@ -176,7 +176,7 @@ describe('已答 ⑥ (Q121d)', () => {
     window.history.replaceState(null, '', '/history/unfinished')
     render(<App />)
     const empty = await screen.findByTestId('history-empty', {}, { timeout: 10_000 })
-    expect(within(empty).getByRole('heading', { name: '没有没答完的知识问答' })).toBeInTheDocument()
+    expect(within(empty).getByRole('heading', { name: '没有进行中的知识问答' })).toBeInTheDocument()
     expect(within(empty).getByRole('link', { name: '去首页找知识问答' })).toBeInTheDocument()
   })
 })
