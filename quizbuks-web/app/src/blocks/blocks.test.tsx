@@ -120,15 +120,19 @@ describe('blocking (F-S8)', () => {
     expect(await screen.findByTestId('feed-card')).toBeInTheDocument()
   })
 
-  it('offers the same menu in the vertical mode, which moves on (here: closes) after a block', async () => {
+  it('offers not interested and the Sponsor in the video mode\'s menu (Q120d), which moves on (here: closes) after a block', async () => {
     const vertical = { ...CARD, video: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', videoVertical: true }
     const { calls } = server({ card: vertical })
     window.history.replaceState(null, '', '/?shorts=p-1')
     render(<App />)
     const viewer = await screen.findByTestId('shorts-viewer')
-    await userEvent.click(within(viewer).getByTestId('block-menu'))
-    await userEvent.click(await screen.findByTestId('block-PROVIDER'))
-    await waitFor(() => expect(calls('QB_BLOCK_ADD')).toEqual([{ publicationId: 'p-1', kind: 'PROVIDER' }]))
+    await userEvent.click(within(viewer).getByTestId('shorts-more'))
+    const menu = await screen.findByTestId('shorts-menu')
+    expect(within(menu).getByTestId('shorts-menu-block-sponsor')).toHaveTextContent('Block Neko Co')
+    // Board ⑤ has these two; the quiz's rounds and the video provider stay on the card's and the start page's menu.
+    expect(within(menu).queryByTestId('block-PROVIDER')).toBeNull()
+    await userEvent.click(within(menu).getByTestId('shorts-menu-not-interested'))
+    await waitFor(() => expect(calls('QB_BLOCK_ADD')).toEqual([{ publicationId: 'p-1', kind: 'PUBLICATION' }]))
     await waitFor(() => expect(screen.queryByTestId('shorts-viewer')).toBeNull())
     document.body.style.overflow = ''
   })

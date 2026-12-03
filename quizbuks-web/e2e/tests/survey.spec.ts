@@ -118,7 +118,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.getByRole('checkbox', { name: 'Herbal' }).click()
     await expect(page.getByTestId('play-submit')).not.toHaveAttribute('aria-disabled')
     await page.getByTestId('play-submit').click()
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Submit answers' }).click()
+    await page.getByTestId('play-confirm').getByRole('button', { name: 'Submit answers' }).click()
 
     await expect(page).toHaveURL(/\/result\/[^/]+$/)
     await expect(page.getByTestId('result-survey')).toHaveAttribute('data-complete', 'true')

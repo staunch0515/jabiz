@@ -28,15 +28,32 @@ import { REPORT_NOTE_LENGTH, REPORT_REASONS, type ReportReason } from './ids'
  */
 export function ReportButton({ publicationId, name }: { publicationId: string; name: string }) {
   const { t } = useTranslation(APP)
-  const id = useId()
   const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button type="button" variant="ghost" size="sm" className="text-muted-foreground self-start"
+        onClick={() => setOpen(true)} data-testid="report-open">
+        <Flag aria-hidden className="size-4" />
+        {t('report.open')}
+      </Button>
+      <ReportDialog publicationId={publicationId} name={name} open={open} onOpenChange={setOpen} />
+    </>
+  )
+}
+
+/** Q120d: the report's dialog on its own, opened by its owner (the video mode's menu opens it). */
+export function ReportDialog({ publicationId, name, open, onOpenChange }: { publicationId: string; name: string
+  open: boolean
+  onOpenChange: (open: boolean) => void }) {
+  const { t } = useTranslation(APP)
+  const id = useId()
   const [reason, setReason] = useState<ReportReason | ''>('')
   const [note, setNote] = useState('')
   const send = useMutation({
     mutationFn: () => reportQuiz(publicationId, reason as ReportReason, note),
     onSuccess: () => {
       notify.success(t('report.sent'))
-      setOpen(false)
+      onOpenChange(false)
       setReason('')
       setNote('')
     },
@@ -46,12 +63,7 @@ export function ReportButton({ publicationId, name }: { publicationId: string; n
     if (reason) send.mutate()
   }
   return (
-    <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) send.reset() }}>
-      <Button type="button" variant="ghost" size="sm" className="text-muted-foreground self-start"
-        onClick={() => setOpen(true)} data-testid="report-open">
-        <Flag aria-hidden className="size-4" />
-        {t('report.open')}
-      </Button>
+    <Dialog open={open} onOpenChange={(next) => { onOpenChange(next); if (!next) send.reset() }}>
       <DialogContent data-testid="report-dialog">
         <form className="flex flex-col gap-4" onSubmit={submit}>
           <DialogHeader>
@@ -77,7 +89,7 @@ export function ReportButton({ publicationId, name }: { publicationId: string; n
               {problemText(send.error)}</p>
           )}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>{t('report.cancel')}</Button>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{t('report.cancel')}</Button>
             <Button type="submit" disabled={!reason || send.isPending} data-testid="report-send">
               {t('report.send')}</Button>
           </DialogFooter>

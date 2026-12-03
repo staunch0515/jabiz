@@ -180,7 +180,7 @@ test.describe.serial('mainland China', () => {
         await page.goto(`/taker/p/${withVideo.excepted.publicationId}`)
         await expect(page.getByTestId('detail-region-unavailable')).toHaveCount(0)
         await page.getByTestId('detail-start').click()
-        await expect(page.getByTestId('play-progress')).toHaveText('Question 1 of 1')
+        await expect(page.getByTestId('play-progress')).toContainText('Question 1 of 1 ·')
       } finally {
         await run(request, admin, 'PARAM_SET', { key: REGION_UNKNOWN_IP_COUNTRY, value: 'JP' })
       }

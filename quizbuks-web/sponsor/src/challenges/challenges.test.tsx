@@ -159,10 +159,16 @@ describe('the Sponsor\'s challenges (F-S4c)', () => {
     window.history.replaceState(null, '', challengePath(PUB))
     render(<App />)
     expect(await screen.findByTestId('play-question')).toHaveTextContent('What lights a node?')
+    // Q120b: the Sponsor's page has its own head; the player's first row keeps the countdown alone.
+    expect(within(screen.getByTestId('play-head')).getByTestId('play-timer')).toBeInTheDocument()
+    expect(screen.queryByTestId('play-sponsor-name')).toBeNull()
+    expect(screen.getByTestId('play-progress')).toHaveTextContent('Question 1 of 1 · 0 answered')
     await userEvent.click(screen.getAllByTestId('play-option')[0])
     lit = true
     await userEvent.click(screen.getByTestId('play-submit'))
-    await userEvent.click(await screen.findByRole('button', { name: 'Submit answers' }))
+    const confirm = await screen.findByTestId('play-confirm')
+    expect(within(confirm).getByTestId('play-confirm-text')).toHaveTextContent('You cannot change them afterwards.')
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Submit answers' }))
     const result = await screen.findByTestId('challenge-result')
     expect(result).toHaveAttribute('data-passed', 'true')
     expect(await within(result).findByTestId('challenge-grant')).toHaveTextContent('200')

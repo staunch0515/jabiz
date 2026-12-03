@@ -5,6 +5,8 @@ import { readPublicationProducts } from '../share/api'
 import { countProductClick } from '../share/counting'
 import { ProductCards } from '../qb/view/ProductCards'
 import { resultPublication } from './resultPublication'
+import { openReviewFromResult } from './ReviewPage'
+import { reviewPath } from '../frame/areas'
 import { ApiError } from '@jabiz/client'
 import {
   Alert,
@@ -610,6 +612,13 @@ export function ResultPage({ attemptId }: { attemptId: string }) {
           <h2 id="result-questions-title" className="text-xl font-extrabold">
             {survey ? t('result.surveyAnswers') : t('result.questions')}
           </h2>
+          {/* Q120c: the answers explained (③c), a page of their own; the list below stays until the result's own boards. */}
+          {!survey && (
+            <Button asChild className="mt-3 h-12 rounded-full text-base font-bold">
+              <Link to={reviewPath(attemptId)} onNavigate={() => openReviewFromResult(attemptId)}
+                data-testid="result-review">{tQb('review.open')}</Link>
+            </Button>
+          )}
           {/* Q113d-1: the questions as a list across the column. */}
           <ol className="border-border -mx-4 mt-3 flex flex-col border-t">
             {outcome.questions.map((result, i) => {

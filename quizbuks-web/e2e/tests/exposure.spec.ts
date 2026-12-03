@@ -166,10 +166,10 @@ test('the home does not count; the video mode and the start page do; used up end
     const current = viewer.locator('[data-testid="shorts-screen"][data-current]')
     await expect(current).toHaveAttribute('data-publication', unlimited)
     await expectAccessible(page, 'app video mode on another\'s video')
-    await viewer.getByTestId('shorts-next').click()
+    await page.keyboard.press('ArrowDown')
     await expect(current).toHaveAttribute('data-publication', limited)
     await page.waitForTimeout(times.watchMs)
-    await viewer.getByTestId('shorts-next').click()
+    await page.keyboard.press('ArrowDown')
     await expect(current).toHaveAttribute('data-publication', own)
     // The reports go within the interval, or as soon as the page goes.
     await expect.poll(async () => (await figures(request, sponsor.token, limited)).successes,
