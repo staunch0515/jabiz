@@ -470,6 +470,82 @@ test('the boards at 390 px: ⑤ the keys shown and hidden, the menu, an answered
   await shot('⑤ an answered page')
 })
 
+/** A stand-in for Vimeo's player: it says it is ready, refuses every speed and has no captions (board ⑤e). */
+const LIMITED_VIMEO = `<!doctype html><html lang="en"><title>Player</title><script>
+const say = (data) => parent.postMessage(JSON.stringify(data), '*')
+say({ event: 'ready' })
+addEventListener('message', (event) => {
+  let data = event.data
+  try { data = typeof data === 'string' ? JSON.parse(data) : data } catch { return }
+  if (data && data.method === 'setPlaybackRate') say({ event: 'error', data: { method: 'setPlaybackRate', name: 'Error' } })
+  if (data && data.method === 'getTextTracks') say({ method: 'getTextTracks', value: [] })
+})
+</script></html>`
+
+test('the boards at 390 px: ⑤d another site\'s video, ⑤f its menu, ⑤e the menu of a player that cannot do more (screenshots)',
+  async ({ page, request }) => {
+  test.setTimeout(180_000)
+  await page.route('https://player.bilibili.com/**', (route) => route.fulfill({ contentType: 'text/html',
+    body: '<!doctype html><html lang="en"><title>Player</title></html>' }))
+  await page.route('https://player.vimeo.com/**', (route) => route.fulfill({ contentType: 'text/html', body: LIMITED_VIMEO }))
+  const sponsor = await fundedSponsor(request)
+  const base = unique('Other boards ')
+  const limited = await shortsPublication(request, sponsor, `${base} limited`, 'https://vimeo.com/120120120')
+  const other = await shortsPublication(request, sponsor, `${base} other`, 'https://www.bilibili.com/video/BV1GJ411x7h7')
+  const me = await taker(request, 'Other')
+  await untilLive(request, me.token, limited)
+  await untilLive(request, me.token, other)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, '/taker/', me.email)
+  await expect(page.getByTestId('home')).toBeVisible()
+  await page.goto(`/taker/?q=${encodeURIComponent(base)}&video=${other}`)
+  const viewer = page.getByTestId('shorts-viewer')
+  const current = viewer.locator('[data-current]')
+  await expect(current).toHaveAttribute('data-publication', other)
+  const shot = async (name: string, file: string) => {
+    const path = test.info().outputPath(file)
+    await page.screenshot({ path })
+    await test.info().attach(name, { path, contentType: 'image/png' })
+  }
+  const menu = page.getByTestId('shorts-menu')
+  // ⑤d: Bilibili's own player, where it comes from under it; no progress bar or controls; the keys stay.
+  await expect(current.locator('iframe[src*="player.bilibili.com"]')).toBeVisible()
+  await expect(current.getByTestId('shorts-from')).toHaveText('From Bilibili · play and pause on the picture')
+  await expect(current.getByTestId('shorts-progress')).toHaveCount(0)
+  await expect(current.getByTestId('shorts-controls')).toHaveCount(0)
+  await page.mouse.click(195, 760)
+  await expect(current.getByTestId('shorts-keys')).not.toHaveAttribute('data-hidden')
+  await expectAccessible(page, 'app video mode, another site')
+  await shot('⑤d ShortsOther', 'ShortsOther-390.png')
+  // ⑤f: its menu: no speeds, no captions, the next one not by itself.
+  await current.getByTestId('shorts-more').click()
+  await expect(menu).toBeVisible()
+  await expect(menu.getByTestId('shorts-menu-speed-refused')).toBeVisible()
+  await expect(menu.getByTestId('shorts-menu-captions')).toBeDisabled()
+  await expect(menu.getByTestId('shorts-menu-other-site-next')).toBeVisible()
+  await page.waitForTimeout(600)
+  await shot('⑤f ShortsOtherMenu', 'ShortsOtherMenu-390.png')
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
+  // ⑤e: Vimeo refusing a speed (the speed key goes) and having no captions.
+  await page.keyboard.press('ArrowDown')
+  await expect(current).toHaveAttribute('data-publication', limited)
+  await current.getByTestId('shorts-speed').click()
+  await expect(current.getByTestId('shorts-speed')).toHaveCount(0)
+  await expect(current.getByTestId('shorts-mute')).toBeVisible()
+  await current.getByTestId('shorts-more').click()
+  await expect(menu).toBeVisible()
+  await expect(menu.getByTestId('shorts-menu-speed-refused')).toBeVisible()
+  await menu.getByTestId('shorts-menu-captions').click()
+  await expect(menu.getByTestId('shorts-menu-captions')).toBeDisabled()
+  await expect(menu.getByTestId('shorts-menu-no-captions')).toBeVisible()
+  await expect(menu.getByTestId('shorts-menu-other-site-next')).toHaveCount(0)
+  await expectAccessible(page, 'app video mode, the menu of a limited player')
+  await page.waitForTimeout(600)
+  await shot('⑤e ShortsMenuLimited', 'ShortsMenuLimited-390.png')
+})
+
 /**
  * What each frame of the page shows while the video mode moves on (2026-11-28, the requester: two flickers before the
  * next video shows), sampled at every animation frame: per screen, how much of it is in view and how much of its
