@@ -36,7 +36,8 @@ SELECT
     r.{{QbRedemption.redemptionId}}  AS redemptionId,
     r.{{QbRedemption.code}}          AS code,
     c.{{QbPublicationCard.name}}     AS publicationName,
-    p.{{QbProfile.displayName}}      AS takerName,
+    -- Q121e (the requester 2026-12-03): a staff member sees the taker's name as its first character and "**".
+    left(p.{{QbProfile.displayName}}, 1) || '**' AS takerName,
     r.{{QbRedemption.description}}   AS description,
     r.{{QbRedemption.status}}        AS status,
     r.{{QbRedemption.claimedAt}}     AS claimedAt,

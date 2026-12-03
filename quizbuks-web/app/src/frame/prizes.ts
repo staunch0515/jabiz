@@ -26,12 +26,17 @@ export interface Prize {
   publicationId: string
   publicationName: string
   sponsorCompany: string | null
+  /** Q121e: the sponsor's picture and published page (㊵ ㊶). */
+  sponsorAvatar: string | null
+  sponsorHandle: string | null
   amount: unknown
   description: string | null
   status: string
   dueAt: string | null
   expiresAt: string | null
   confirmBy: string | null
+  /** Q121e: when a prize to collect was handed over (㊶'s done state). */
+  redeemedAt: string | null
 }
 
 type Row = Record<string, unknown>
@@ -48,12 +53,15 @@ function prize(row: Row): Prize {
     publicationId: String(row.publicationId),
     publicationName: String(row.publicationName ?? ''),
     sponsorCompany: text(row.sponsorCompany),
+    sponsorAvatar: text(row.sponsorAvatar),
+    sponsorHandle: text(row.sponsorHandle),
     amount: row.amount,
     description: text(row.description),
     status: String(row.status),
     dueAt: text(row.dueAt),
     expiresAt: text(row.expiresAt),
     confirmBy: text(row.confirmBy),
+    redeemedAt: text(row.redeemedAt),
   }
 }
 
