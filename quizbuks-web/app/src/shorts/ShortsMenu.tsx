@@ -6,6 +6,7 @@ import { APP } from '../messages'
 import type { FeedCard } from '../qb/play'
 import { chosenCaptions, setCaptions, setRate, SPEEDS, useStageTime } from '../video/stage'
 import { speedLabel } from './Controls'
+import { otherSite } from './site'
 
 /** A row of the menu that does something (a full-width key, its text at the start). */
 const ROW = 'h-12 w-full justify-start rounded-none px-4 text-[15px] font-normal'
@@ -15,7 +16,9 @@ const ROW = 'h-12 w-full justify-start rounded-none px-4 text-[15px] font-normal
  * same as the controls row's "1x"), the captions, playing the next one when a video ends, the publication's page
  * (②), not wanting this quiz (blocks the publication, and moves on), blocking its Sponsor, and reporting it. Blocking
  * and reporting are writes, which need a verified address (D-Q40-4): not shown without one. What a player cannot do
- * (a speed its owner's account does not allow, no captions) is said, and its row is off.
+ * (a speed its owner's account does not allow, no captions) is said, and its row is off: the speeds give way to a
+ * line saying so (boards ⑤e, ⑤f); another site's video does not end into the next one, which the auto-next row says
+ * (⑤f).
  */
 export function ShortsMenu({ card, player, open, onOpenChange, autoNext, onAutoNext, onPublication, onBlock, onReport }: {
   card: FeedCard
@@ -53,14 +56,18 @@ export function ShortsMenu({ card, player, open, onOpenChange, autoNext, onAutoN
           <SheetTitle className="truncate pr-8">{card.name}</SheetTitle>
           <SheetDescription className="sr-only">{t('shorts.more')}</SheetDescription>
         </SheetHeader>
+        {speedOff ? (
+          <p className="bg-muted text-muted-foreground mx-4 mb-2 flex h-[42px] items-center justify-center rounded-xl px-3 text-center text-sm"
+            data-testid="shorts-menu-speed-refused">{t('shorts.menu.speedRefused')}</p>
+        ) : (
         <div className="flex flex-col gap-2 px-4 py-2">
           <span id={`${id}-speeds`} className="text-muted-foreground text-[13px]">{t('shorts.menu.speeds')}</span>
           <div role="radiogroup" aria-labelledby={`${id}-speeds`} className="bg-muted flex rounded-full p-1">
             {SPEEDS.map((speed) => {
               const checked = Math.abs(rate - speed) < 1e-6
               return (
-                <button key={speed} type="button" role="radio" aria-checked={checked} disabled={speedOff}
-                  className={cn('h-8 flex-1 rounded-full text-[13px] font-bold disabled:opacity-50',
+                <button key={speed} type="button" role="radio" aria-checked={checked}
+                  className={cn('h-8 flex-1 rounded-full text-[13px] font-bold',
                     checked ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground')}
                   onClick={() => setRate(speed)} data-testid={`shorts-menu-speed-${speed}`}>
                   {speedLabel(speed)}
@@ -68,10 +75,8 @@ export function ShortsMenu({ card, player, open, onOpenChange, autoNext, onAutoN
               )
             })}
           </div>
-          {mine && time.rateRefused && (
-            <p className="text-muted-foreground text-[13px]" data-testid="shorts-menu-speed-refused">{t('shorts.menu.speedRefused')}</p>
-          )}
         </div>
+        )}
         <div className="flex min-h-12 items-center gap-3 px-4">
           <Label htmlFor={`${id}-captions`} className="flex-1 flex-col items-start gap-0.5 text-[15px] font-normal">
             {t('shorts.menu.captions')}
@@ -81,7 +86,12 @@ export function ShortsMenu({ card, player, open, onOpenChange, autoNext, onAutoN
             onCheckedChange={(on) => { setCaptions(on, i18n.language); switched((n) => n + 1) }} data-testid="shorts-menu-captions" />
         </div>
         <div className="flex min-h-12 items-center gap-3 px-4">
-          <Label htmlFor={`${id}-auto-next`} className="flex-1 text-[15px] font-normal">{t('shorts.menu.autoNext')}</Label>
+          <Label htmlFor={`${id}-auto-next`} className="flex-1 flex-col items-start gap-0.5 text-[15px] font-normal">
+            {t('shorts.menu.autoNext')}
+            {otherSite(card.video) && (
+              <span className="text-muted-foreground text-[13px]" data-testid="shorts-menu-other-site-next">{t('shorts.menu.otherSiteNext')}</span>
+            )}
+          </Label>
           <Switch id={`${id}-auto-next`} checked={autoNext} onCheckedChange={onAutoNext} data-testid="shorts-menu-auto-next" />
         </div>
         <div className="border-border mt-2 flex flex-col border-t pt-2">

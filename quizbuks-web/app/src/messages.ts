@@ -410,6 +410,10 @@ const en = {
     mute: 'Mute',
     unmute: 'Turn the sound on',
     landscape: 'Watch it across',
+    from: 'From {{site}} · play and pause on the picture',
+    site: {
+      bilibili: 'Bilibili', niconico: 'Niconico', dailymotion: 'Dailymotion', youku: 'Youku', tencent: 'Tencent Video',
+    },
     menu: {
       speeds: 'Playback speed',
       captions: 'Captions',
@@ -418,8 +422,9 @@ const en = {
       notInterested: 'Not interested in this quiz',
       block: 'Block {{name}}',
       report: 'Report',
-      speedRefused: 'This video plays at 1x only.',
-      noCaptions: 'This video has no captions.',
+      speedRefused: 'This video\'s speed cannot be changed',
+      noCaptions: 'This video has no captions',
+      otherSiteNext: 'Another site\'s video does not move on by itself: swipe up',
     },
   },
   feed: {
@@ -1142,6 +1147,10 @@ const zh: typeof en = {
     mute: '静音',
     unmute: '打开声音',
     landscape: '横过来看',
+    from: '来自{{site}} · 在画面上播放和暂停',
+    site: {
+      bilibili: '哔哩哔哩', niconico: 'niconico', dailymotion: 'Dailymotion', youku: '优酷', tencent: '腾讯视频',
+    },
     menu: {
       speeds: '播放速度',
       captions: '字幕',
@@ -1150,8 +1159,9 @@ const zh: typeof en = {
       notInterested: '不想看这个知识问答',
       block: '屏蔽{{name}}',
       report: '举报',
-      speedRefused: '这个视频只能以 1x 播放。',
-      noCaptions: '这个视频没有字幕。',
+      speedRefused: '这个视频不能调播放速度',
+      noCaptions: '这个视频没有字幕',
+      otherSiteNext: '其他网站的视频播完不会自动换，要自己往上划',
     },
   },
   feed: {
@@ -1874,6 +1884,10 @@ const ja: typeof en = {
     mute: 'ミュート',
     unmute: '音声をオンにする',
     landscape: '横向きで見る',
+    from: '{{site}}の動画 · 画面で再生・一時停止',
+    site: {
+      bilibili: 'ビリビリ', niconico: 'ニコニコ動画', dailymotion: 'Dailymotion', youku: 'Youku', tencent: 'Tencent Video',
+    },
     menu: {
       speeds: '再生速度',
       captions: '字幕',
@@ -1882,8 +1896,9 @@ const ja: typeof en = {
       notInterested: 'このクイズに興味がない',
       block: '{{name}}をブロック',
       report: '報告する',
-      speedRefused: 'この動画は 1x でのみ再生できます。',
-      noCaptions: 'この動画には字幕がありません。',
+      speedRefused: 'この動画は再生速度を変えられません',
+      noCaptions: 'この動画には字幕がありません',
+      otherSiteNext: '他のサイトの動画は終わっても自動で切り替わりません。上にスワイプしてください',
     },
   },
   feed: {

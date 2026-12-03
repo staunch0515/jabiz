@@ -320,7 +320,7 @@ describe('the full-screen video mode (Q120d, boards ⑤ and ⑤c)', () => {
     expect(keys()).not.toHaveAttribute('data-hidden')
   })
 
-  it('plays another site in its own player: no progress bar or controls, and its keys stay (fallback 1)', async () => {
+  it('plays another site in its own player: no progress bar or controls, and its keys stay (board ⑤d)', async () => {
     server()
     render(<App />)
     const { user, viewer } = await open('s2')
@@ -482,6 +482,8 @@ describe('the foot of a page and its controls (board ⑤)', () => {
     await user.click(within(menu).getByTestId('shorts-menu-speed-1.5'))
     expect(within(menu).getByTestId('shorts-menu-speed-1.5')).toHaveAttribute('aria-checked', 'true')
     expect(within(shown()).getByTestId('shorts-speed')).toHaveTextContent('1.5x')
+    expect(within(menu).queryByTestId('shorts-menu-speed-refused')).toBeNull()
+    expect(within(menu).queryByTestId('shorts-menu-other-site-next')).toBeNull()
     expect(within(menu).getByTestId('shorts-menu-block-sponsor')).toHaveTextContent('Block Capitals Inc')
     expect(within(menu).getByTestId('shorts-menu-report')).toHaveClass('text-destructive')
     await user.click(within(menu).getByTestId('shorts-menu-auto-next'))
@@ -508,6 +510,21 @@ describe('the foot of a page and its controls (board ⑤)', () => {
     await user.click(within(shown()).getByTestId('shorts-more'))
     await user.click(await screen.findByTestId('shorts-menu-report'))
     expect(await screen.findByTestId('report-dialog')).toBeInTheDocument()
+  })
+
+  it('says under another site\'s player where it comes from, and in the menu what it cannot do (boards ⑤d, ⑤f)', async () => {
+    const { user } = await openVideos('b1', [card('b1', { video: BILIBILI })])
+    expect(within(shown()).getByTestId('shorts-from')).toHaveTextContent('From Bilibili · play and pause on the picture')
+    expect(within(shown()).getByTestId('shorts-keys')).not.toHaveAttribute('data-hidden')
+    await user.click(within(shown()).getByTestId('shorts-more'))
+    const menu = await screen.findByTestId('shorts-menu')
+    // ⑤f: the speeds give way to a line; no captions; the next one does not come by itself.
+    expect(within(menu).getByTestId('shorts-menu-speed-refused')).toHaveTextContent('This video\'s speed cannot be changed')
+    expect(within(menu).queryByRole('radiogroup')).toBeNull()
+    expect(within(menu).getByTestId('shorts-menu-captions')).toBeDisabled()
+    expect(within(menu).getByTestId('shorts-menu-other-site-next')).toHaveTextContent('swipe up')
+    expect(within(menu).getByTestId('shorts-menu-auto-next')).toBeEnabled()
+    await expectAccessible(menu)
   })
 
   it('says a video file has no captions', async () => {

@@ -29,6 +29,7 @@ import { dragOffset, FADE_MS, isDrag, LEAVING, pullStyle, releaseOf, SETTLE_EASE
 import { Progress } from './Progress'
 import { remaining } from './remaining'
 import { ShortsMenu } from './ShortsMenu'
+import { otherSite, siteOf } from './site'
 
 /** What the video mode blocks from its menu (board ⑤): the publication ("not interested"), or its Sponsor. */
 export type ShortsBlockKind = 'PUBLICATION' | 'SPONSOR'
@@ -115,6 +116,10 @@ export function ShortsViewer({ cards, startId, onClose, onDetails, onBlocked, ex
 }) {
   const { t } = useTranslation(APP)
   const { t: tView } = useTranslation(QBVIEW)
+  const siteName = (player: string) => {
+    const site = siteOf(player)
+    return 'key' in site ? t(site.key) : site.host
+  }
   const [index, setIndex] = useState(() => Math.max(0, cards.findIndex((card) => card.publicationId === startId)))
   const [still] = useState(prefersStillVideo)
   // With less motion asked for: the pages whose play key was pressed.
@@ -482,6 +487,16 @@ export function ShortsViewer({ cards, startId, onClose, onDetails, onBlocked, ex
                             </span>
                           )}
                     </div>
+                    {/* Board ⑤d: under another site's player (across), where the video comes from and that its own
+                        player plays and pauses it. */}
+                    {plays && !vertical && otherSite(card.video) && (
+                      <div className="pointer-events-none absolute inset-x-0 aspect-video -translate-y-1/2"
+                        style={{ top: 'calc(50% - 62px)' }}>
+                        <p className="absolute inset-x-3 top-full mt-2 text-center text-[13px] text-white/80" data-testid="shorts-from">
+                          {t('shorts.from', { site: siteName(card.video!) })}
+                        </p>
+                      </div>
+                    )}
                     {/* Paused: the round play mark in the middle, the keys shown or not. */}
                     {pausedHere && (
                       <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center"
