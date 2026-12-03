@@ -14,7 +14,8 @@ function inView() {
 beforeEach(() => {
   observed = []
   vi.stubGlobal('IntersectionObserver', class {
-    constructor(private readonly callback: Callback) {}
+    private readonly callback: Callback
+    constructor(callback: Callback) { this.callback = callback }
     observe() { observed.push(this.callback) }
     disconnect() { observed = observed.filter((c) => c !== this.callback) }
   })
