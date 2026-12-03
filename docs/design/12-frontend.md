@@ -506,6 +506,8 @@ jabizApp {
     新属性 `pendingProvider`、`providers`、`start`、`requestLink`、`mailbox`（测试与应用替换用）。
   - `SignInForm` 的 `above`（第一步表单上方、标题之下的应用内容：口号、从别处带来的卡片）与 `fieldHint`（`continue` 中地址框与"继续"之间的说明句）；缺省都没有（QuizBuks ㉞ ㉞b）。
   - `ChangePasswordForm`：会话的 `passwordSet` 为假时（`useAuth().passwordSet`，或属性 `passwordSet`）不问当前密码，改为一行"还没设过 · 设一个密码"：有 `setPasswordPath` 时带上本人地址去那一页，否则就地寄链接。
+    `layout="row"` 时是账户列表中普通的一行（左"密码"、右"还没设过 · 设一个密码"与 ›，无框、无说明，QuizBuks ㉙b）；应用也可以只读 `useAuth().passwordSet` 自己画行，链接到自己的找回页前以 `keepResetAddress(本人地址)` 交出地址。
+  - `EmailLinkPanel` 就绪时显示了地址，就不再显示"以此邮箱所有者的身份继续登录"（没有地址时照旧）。
 - **邮件链接页**：`MAIL_LINK_PAGES` 列出 `MailLinkPage` 的全部页面供前端挂载（缺口 3）；"确认通行密钥"未登录时给出登录链接（`signInPath`，否则入口的前端；缺口 10）。
 - **内置浏览器提示**（缺口 11）：`PwaInstallBanner` 在其他 App 的浏览器中（`in-app`）的关闭另记在 `rememberAs` + `.in-app`，不用掉安装提示的次数；
   新键还没有记录时从原来合记的记录照搬一次（`keepInstallDismissals`），已永久关掉的提示不再出现。

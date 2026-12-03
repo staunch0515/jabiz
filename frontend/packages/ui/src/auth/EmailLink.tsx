@@ -309,7 +309,8 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
         <>
           <div className="flex flex-col gap-1.5">
             {state.email && <p className="font-bold break-all" data-testid="email-link-address">{state.email}</p>}
-            <p className="text-sm">{t('emailLink.signInHint')}</p>
+            {/* With the address shown, the line about its owner says nothing more (17zz36, ㉟e). */}
+            {!state.email && <p className="text-sm">{t('emailLink.signInHint')}</p>}
           </div>
           <Button size="lg" className={mainButton} disabled={busy} aria-busy={busy || undefined}
             data-testid="email-link-start" onClick={() => void start()}>

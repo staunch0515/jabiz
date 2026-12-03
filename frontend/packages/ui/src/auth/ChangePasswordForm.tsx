@@ -23,6 +23,12 @@ export interface ChangePasswordFormProps extends AuthNavigation {
    * there with the user's own address. Absent: the block mails the link itself.
    */
   setPasswordPath?: string
+  /**
+   * How "not set yet" looks (phase 17zz36): `block` (default) a framed row with a line under it; `row` one plain line
+   * of an account list — "Password" on the left, "Not set yet · Set a password" and › on the right, no frame, no
+   * line under it (QuizBuks ㉙b). Only for the user who never set a password: the form is the same either way.
+   */
+  layout?: 'block' | 'row'
   /** Changes it; `changePassword` of `@jabiz/client` by default. */
   change?: (currentPassword: string, newPassword: string) => Promise<void>
   /** Called once changed. */
@@ -49,12 +55,57 @@ export function ChangePasswordForm({ change = changePassword, onChanged, classNa
  * No password yet (phase 17zz36, QuizBuks ㉙b): the row says so and leads to the page that mails the link to set one
  * (no current password needed), with the user's own address; or mails it here when the caller gave no such page.
  */
-function SetFirstPassword({ setPasswordPath, onNavigate, hrefOf, email, className }:
+function SetFirstPassword({ setPasswordPath, onNavigate, hrefOf, email, className, layout = 'block' }:
   Omit<ChangePasswordFormProps, 'change' | 'onChanged'> & { email: string | null }) {
   const { t } = useTranslation(AUTH_NAMESPACE)
   const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const mail = async () => {
+    if (!email) return
+    setBusy(true)
+    setError(null)
+    try {
+      await requestPasswordReset(email)
+      setSent(true)
+    } catch (e) {
+      setError(failure(e, t('account.failed')))
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (layout === 'row') {
+    const line = (
+      <>
+        <span className="flex-1 text-base">{t('password.label')}</span>
+        <span className="text-primary text-sm font-bold">{t('reset.notSet')} · {t('reset.setOne')}</span>
+        <ChevronRight aria-hidden className="text-muted-foreground size-4" />
+      </>
+    )
+    const lineClass = 'flex min-h-12 w-full items-center gap-3 px-0 py-3 text-left'
+    return (
+      <div className={cn('flex flex-col', className)} data-testid="change-password" data-password-set="false"
+        data-layout="row">
+        {setPasswordPath ? (
+          <AuthLink to={setPasswordPath} onNavigate={onNavigate} hrefOf={hrefOf} className={lineClass}
+            data-testid="set-first-password" onClick={() => email && keepResetAddress(email)}>
+            {line}
+          </AuthLink>
+        ) : (
+          <Button variant="ghost" className={cn(lineClass, 'h-auto rounded-none hover:bg-transparent')}
+            disabled={busy || !email || sent} data-testid="set-first-password" onClick={() => void mail()}>
+            {line}
+          </Button>
+        )}
+        {sent && email && (
+          <Outcome ok testId="change-password-state">
+            {t('reset.sentBefore')}<b className="break-all">{email}</b>{t('reset.sentAfter')}
+          </Outcome>
+        )}
+        {error && <AuthError message={error} testId="change-password-error" />}
+      </div>
+    )
+  }
   const row = (
     <>
       <span className="flex min-w-0 flex-1 flex-col">
@@ -74,19 +125,7 @@ function SetFirstPassword({ setPasswordPath, onNavigate, hrefOf, email, classNam
         </AuthLink>
       ) : (
         <Button variant="ghost" className={cn(rowClass, 'h-auto')} disabled={busy || !email || sent}
-          data-testid="set-first-password" onClick={async () => {
-            if (!email) return
-            setBusy(true)
-            setError(null)
-            try {
-              await requestPasswordReset(email)
-              setSent(true)
-            } catch (e) {
-              setError(failure(e, t('account.failed')))
-            } finally {
-              setBusy(false)
-            }
-          }}>
+          data-testid="set-first-password" onClick={() => void mail()}>
           {row}
         </Button>
       )}

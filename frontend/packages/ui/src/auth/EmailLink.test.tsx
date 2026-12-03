@@ -165,6 +165,8 @@ describe('EmailLinkPanel', () => {
       auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
     expect(await screen.findByTestId('email-link-address')).toHaveTextContent('ann@example.com')
     expect(screen.getByTestId('email-link-start')).toBeInTheDocument()
+    // The address says whose it is: no line about the mailbox's owner (㉟e).
+    expect(screen.queryByText('Continue to sign in as the owner of this mailbox.')).toBeNull()
     await expectAccessible()
   })
 

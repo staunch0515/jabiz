@@ -712,6 +712,20 @@ describe('a password never set (phase 17zz36, ㉙b)', () => {
     expect(takeResetAddress()).toBe('ann@example.com')
   })
 
+  it('is one plain line of an account list with layout="row" (㉙b)', async () => {
+    const onNavigate = vi.fn()
+    signedIn(<ChangePasswordForm layout="row" setPasswordPath="/auth/password-reset" onNavigate={onNavigate} />)
+    const row = await screen.findByTestId('set-first-password')
+    expect(row).toHaveTextContent('PasswordNot set yet · Set a password')
+    expect(screen.getByTestId('change-password')).toHaveAttribute('data-layout', 'row')
+    // No line under it.
+    expect(screen.queryByText(/no current one is needed/)).toBeNull()
+    await expectAccessible()
+    await user().click(row)
+    expect(onNavigate).toHaveBeenCalledWith('/auth/password-reset')
+    expect(takeResetAddress()).toBe('ann@example.com')
+  })
+
   it('mails the link itself when no page is given', async () => {
     signedIn(<ChangePasswordForm />)
     await user().click(await screen.findByTestId('set-first-password'))

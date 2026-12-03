@@ -121,6 +121,7 @@ const en = {
     withApple: 'Sign up with Apple',
   },
   password: {
+    label: 'Password',
     changeTitle: 'Change your password',
     current: 'Current password',
     currentRequired: 'Enter your current password.',
@@ -562,6 +563,7 @@ const zh: Messages = {
     withApple: '通过 Apple 注册',
   },
   password: {
+    label: '密码',
     changeTitle: '修改密码',
     current: '当前密码',
     currentRequired: '请输入当前密码。',
@@ -1001,6 +1003,7 @@ const ja: Messages = {
     withApple: 'Appleでサインアップ',
   },
   password: {
+    label: 'パスワード',
     changeTitle: 'パスワードの変更',
     current: '現在のパスワード',
     currentRequired: '現在のパスワードを入力してください。',
