@@ -285,7 +285,7 @@ export function HistoryPage({ tab }: { tab: 'answered' | 'finished' | 'unfinishe
             ))}
           </ul>
           {/* Q120a (⑦): the list loads on as it is scrolled. */}
-          <LoadMore hasMore={history.hasNextPage} loading={history.isFetchingNextPage} error={history.isFetchNextPageError}
+          <LoadMore hasMore={history.hasNextPage} loading={history.isFetchingNextPage} error={history.isFetchNextPageError} cause={history.error}
             onMore={() => void history.fetchNextPage()} />
         </>
       )}
