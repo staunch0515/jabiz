@@ -168,14 +168,14 @@ for (const appearance of ['light', 'dark'] as const) {
     expect(startBody).not.toContain('"correct"')
     await expect(page).toHaveURL(/\/play\/[^/]+$/)
     const attemptUrl = page.url()
-    await expect(page.getByTestId('play-progress')).toHaveText('Question 1 of 2')
+    await expect(page.getByTestId('play-progress')).toContainText('Question 1 of 2 ·')
     await expect(page.getByTestId('play-timer')).toHaveText(/^[45]:\d\d$/)
     await choose(page, 'Paris')
     await expectAccessible(page, at('app play'))
 
     // A reload continues at the same question with the answer saved.
     await page.reload()
-    await expect(page.getByTestId('play-progress')).toHaveText('Question 1 of 2')
+    await expect(page.getByTestId('play-progress')).toContainText('Question 1 of 2 ·')
     await expect(page.getByRole('radio', { name: 'Paris' })).toBeChecked()
     const moved = page.waitForResponse((r) => r.url().includes('/api/processes/QB_ATTEMPT_SAVE/') && r.ok())
     await page.getByTestId('play-next').click()
@@ -184,7 +184,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByTestId('play-question')).toBeFocused()
     await choose(page, 'Tokyo')
     await page.reload()
-    await expect(page.getByTestId('play-progress')).toHaveText('Question 2 of 2')
+    await expect(page.getByTestId('play-progress')).toContainText('Question 2 of 2 ·')
     await expect(page.getByRole('radio', { name: 'Tokyo' })).toBeChecked()
 
     // Meanwhile another taker earns the whole budget: this taker's reward cannot be paid yet.
@@ -197,7 +197,7 @@ for (const appearance of ['light', 'dark'] as const) {
     expect(paid.rewardStatus).toBe('PAID')
 
     await page.getByTestId('play-submit').click()
-    const dialog = page.getByRole('alertdialog')
+    const dialog = page.getByTestId('play-confirm')
     await expect(dialog).toContainText('Submit your answers?')
     await expectAccessible(page, at('app submit confirmation'))
     await dialog.getByRole('button', { name: 'Submit answers' }).click()
@@ -248,7 +248,7 @@ test('the time runs out: the answers are submitted by themselves, after continui
   await expect(page.getByTestId('home')).toBeVisible()
   await openFromFeed(page, seeded.name)
   await page.getByTestId('detail-start').click()
-  await expect(page.getByTestId('play-progress')).toHaveText('Question 1 of 2')
+  await expect(page.getByTestId('play-progress')).toContainText('Question 1 of 2 ·')
   await choose(page, 'Lyon')
 
   // The history continues it at the question and answer saved.

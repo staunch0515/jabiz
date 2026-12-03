@@ -256,7 +256,7 @@ test.describe.serial('the first launch\'s loop', () => {
         await expect(page.getByTestId('detail-node-state')).toHaveAttribute('data-lit', 'false')
         await page.getByTestId('detail-start').click()
         await expect(page).toHaveURL(/\/play\/[^/]+$/)
-        await expect(page.getByTestId('play-progress')).toHaveText('Question 1 of 3')
+        await expect(page.getByTestId('play-progress')).toHaveText('Question 1 of 3 · 0 answered')
         await accessibleInBoth(page, 'app play, first question')
         const first = await answerQuiz(page, 3)
         basics!.attemptId = first.attemptId
