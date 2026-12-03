@@ -245,16 +245,17 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
               data-testid="inbox-read-all">
               <CheckCheck aria-hidden className="size-5" />
             </Button>
+            {/* Q120a (⑪): the board's two first, read all and the settings; the filter, kept by the requester, after them. */}
+            <Button variant="ghost" size="icon" className={iconButton} onClick={() => setSetting(true)}
+              aria-label={t('inbox.settingsOpen')} title={t('inbox.settingsOpen')} data-testid="inbox-settings-open">
+              <Settings aria-hidden className="size-5" />
+            </Button>
             <Button variant="ghost" size="icon" className={iconButton} onClick={() => setFiltering(true)}
               aria-label={filtered ? t('inbox.filterOn') : t('inbox.filter')} title={t('inbox.filter')}
               data-testid="inbox-filter-open" data-active={filtered || undefined}>
               {/* Q114 M24: the home's filter icon, one icon for filtering. */}
               <FilterIcon aria-hidden className="size-5" data-testid="inbox-filter-icon" />
               {filtered && <span aria-hidden className="bg-primary absolute top-1.5 right-1.5 size-2 rounded-full" />}
-            </Button>
-            <Button variant="ghost" size="icon" className={iconButton} onClick={() => setSetting(true)}
-              aria-label={t('inbox.settingsOpen')} title={t('inbox.settingsOpen')} data-testid="inbox-settings-open">
-              <Settings aria-hidden className="size-5" />
             </Button>
           </span>
         )} />

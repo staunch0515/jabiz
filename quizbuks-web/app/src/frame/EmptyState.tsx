@@ -28,19 +28,23 @@ export function EmptyState({ title, description, action, titleAs = 'h2', classNa
   'data-testid'?: string
 }) {
   const Title = titleAs
+  // ⑨b: 24 px from the screen's sides, the page's own 16 and 8 more; the button 342 px wide on a phone of 390.
   return (
-    <section className={cn('flex flex-col items-center gap-2 px-6 pt-(--x-empty-top) text-center', className)}
+    <section className={cn('flex flex-col items-center gap-2 px-2 pt-(--x-empty-top) text-center', className)}
       data-slot="empty-state" data-testid={testId}>
       {title && <Title className="text-xl leading-7 font-extrabold">{title}</Title>}
       {description && <p className="text-muted-foreground text-[15px] leading-relaxed">{description}</p>}
       {action != null && action !== false && (
-        <div className="mt-2.5 flex self-stretch [&>*]:w-full" data-testid="empty-action-row">
+        <div className={cn('mt-2.5 flex self-stretch [&>*]:w-full', !isAction(action) && LEGACY)} data-testid="empty-action-row">
           {isAction(action) ? <ActionButton action={action} /> : action}
         </div>
       )}
     </section>
   )
 }
+
+/** A button a page still gives itself takes the same look: 44 px high, a pill, 15 px bold (⑨b). */
+const LEGACY = '[&>*]:h-11 [&>*]:rounded-full [&>*]:text-[15px] [&>*]:font-bold'
 
 function isAction(action: EmptyAction | ReactNode): action is EmptyAction {
   return typeof action === 'object' && action !== null && !isValidElement(action) && 'label' in action

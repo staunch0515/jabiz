@@ -10,7 +10,8 @@ describe('an empty page as ⑦c draws one (Q120a; the look of ⑨b)', () => {
     render(<EmptyState title="没有待领的奖品" description="你赢得的奖品会显示在这里，直到领取或处理完。" titleAs="h1"
       action={{ label: '去首页找知识问答', to: '/' }} data-testid="empty" />)
     const empty = screen.getByTestId('empty')
-    expect(empty).toHaveClass('items-center', 'text-center', 'pt-(--x-empty-top)')
+    // ⑨b: 24 px from the screen's sides (the page's 16 and 8 more).
+    expect(empty).toHaveClass('items-center', 'text-center', 'pt-(--x-empty-top)', 'px-2')
     const title = screen.getByRole('heading', { level: 1, name: '没有待领的奖品' })
     expect(title).toHaveClass('text-xl', 'font-extrabold')
     expect(empty).toHaveTextContent('你赢得的奖品会显示在这里，直到领取或处理完。')
@@ -32,7 +33,9 @@ describe('an empty page as ⑦c draws one (Q120a; the look of ⑨b)', () => {
 
   it('stretches across the row a button the page still gives itself', () => {
     render(<EmptyState title="Nothing yet" action={<a href="/">Find a quiz</a>} />)
-    expect(screen.getByTestId('empty-action-row')).toHaveClass('self-stretch', '[&>*]:w-full')
+    // ⑨b's look for it too: 44 px high, a pill, 15 px bold.
+    expect(screen.getByTestId('empty-action-row')).toHaveClass('self-stretch', '[&>*]:w-full', '[&>*]:h-11',
+      '[&>*]:rounded-full', '[&>*]:text-[15px]', '[&>*]:font-bold')
     expect(screen.getByRole('link', { name: 'Find a quiz' })).toBeInTheDocument()
   })
 

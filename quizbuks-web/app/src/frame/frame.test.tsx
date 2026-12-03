@@ -227,7 +227,7 @@ describe('the heads of the pages (Q113 §9.1, P4)', () => {
     await expectAccessible()
   })
 
-  it('heads the notifications as the home too, with the page\'s own buttons at the right (⑪)', async () => {
+  it('heads the notifications as the home too, its buttons at the right in ⑪\'s order', async () => {
     frameServer()
     window.history.replaceState(null, '', '/inbox')
     render(<App />)
@@ -235,9 +235,9 @@ describe('the heads of the pages (Q113 §9.1, P4)', () => {
     const head = title.closest('[data-slot="x-head"]') as HTMLElement
     expect(head.querySelector('[data-head="top-home"]')).not.toBeNull()
     expect(within(head).getByTestId('head-mark')).toBeInTheDocument()
-    // The buttons are the page's (its package changes them to ⑪'s); the head only places them after the mark.
-    const row = head.querySelector('[data-head="top-home"]')!
-    expect(row.lastElementChild).not.toBe(within(head).getByTestId('head-mark'))
+    // ⑪'s order: read all, the settings; the filter the requester kept comes after them.
+    const tools = [...within(head).getByTestId('inbox-tools').querySelectorAll('button')].map((b) => b.dataset.testid)
+    expect(tools).toEqual(['inbox-read-all', 'inbox-settings-open', 'inbox-filter-open'])
   })
 
   it('heads a page under another with the way back to the page above it', async () => {
