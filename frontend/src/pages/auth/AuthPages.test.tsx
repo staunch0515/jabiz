@@ -321,7 +321,7 @@ describe('account pages', () => {
       server({})
       await i18n.changeLanguage('zh')
       page('/auth/invitation?entry=portal&token=i3')
-      expect(screen.getByTestId('invitation-hint').textContent).toContain('管理员为您建立了账号')
+      expect(screen.getByTestId('invitation-hint').textContent).toContain('管理员为你建立了账号')
     })
   })
 })

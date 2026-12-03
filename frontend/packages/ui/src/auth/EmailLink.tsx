@@ -20,7 +20,7 @@ import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription } from '../components/ui/alert'
 import { Button } from '../components/ui/button'
 import { CompleteSignUp } from './CompleteSignUp'
-import { AuthField, AuthFrame, AuthSubmit, navigateTo, Outcome } from './frame'
+import { AuthField, AuthFrame, AuthSubmit, navigateTo, OtherAddressButton, Outcome, useMainButtonClass } from './frame'
 import type { MailLinkInfo, MailLinkPageBase } from './MailLinkPage'
 import { MfaCodeStep } from './MfaCodeStep'
 import { MfaEnrollment } from './MfaEnrollment'
@@ -113,6 +113,8 @@ type PanelState =
   | { kind: 'ready' }
   /** The link opens an account that needs its name first (decision D84). */
   | { kind: 'signUp' }
+  /** The link adds this entry to an account of another entry (decision D84 item 3): said before the click (17zz35). */
+  | { kind: 'join'; email?: string }
   | { kind: 'code'; challenge: string }
   | { kind: 'enroll'; challenge: string }
   | { kind: 'enrolled' }
@@ -152,6 +154,7 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
   const path = withinFrontEnd(to, appPath)
   const returnTo = path ?? appPath
   const [state, setState] = useState<PanelState>(token ? { kind: 'ready' } : { kind: 'invalid' })
+  const mainButton = useMainButtonClass()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -164,8 +167,10 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
         if (!info.unifiedSignIn || !live) return
         // Only while nothing was clicked: the click's own answer wins over the check's.
         setState((now) => (now.kind === 'ready' ? { kind: 'checking' } : now))
-        const { signUp } = await checkEmailLink(token)
-        if (live) setState((now) => (now.kind === 'checking' ? { kind: signUp ? 'signUp' : 'ready' } : now))
+        const { signUp, join, email } = await checkEmailLink(token)
+        if (live) {
+          setState((now) => (now.kind === 'checking' ? (signUp ? { kind: 'signUp' } : join ? { kind: 'join', email } : { kind: 'ready' }) : now))
+        }
       })
       .catch((e: unknown) => {
         if (!live) return
@@ -230,7 +235,8 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
   const again = <EmailLinkForm entry={entry} to={path ?? undefined} />
   const title = state.kind === 'code' ? t('login.codeTitle')
     : state.kind === 'enroll' ? t('login.enrollTitle')
-      : state.kind === 'signUp' ? t('continue.finishTitle') : t('emailLink.title')
+      : state.kind === 'signUp' ? t('continue.finishTitle')
+        : state.kind === 'join' ? t('emailLink.joinTitle') : t('emailLink.title')
 
   return (
     <AuthFrame brand={brand} appearance={appearance} title={title} testId="email-link">
@@ -239,6 +245,30 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
       )}
       {state.kind === 'signUp' && (
         <CompleteSignUp onSubmit={finish} note={signUpNote} extra={signUpExtra} error={error} />
+      )}
+      {state.kind === 'join' && (
+        <>
+          <div className="flex flex-col gap-2.5" data-testid="email-link-join">
+            <p className="text-base leading-relaxed">
+              {state.email ? (
+                // The address first, then the words (17zz35): no markup inside the messages.
+                <>
+                  <b className="break-all" data-testid="email-link-address">{state.email}</b>
+                  {t('emailLink.joinHintAfter')}
+                </>
+              ) : t('emailLink.joinHint')}
+            </p>
+            <p className="text-muted-foreground text-sm leading-relaxed">{t('emailLink.joinNote')}</p>
+          </div>
+          <div className="flex flex-col gap-2.5">
+            <Button size="lg" className={mainButton} disabled={busy} aria-busy={busy || undefined}
+              data-testid="email-link-start" onClick={() => void start()}>
+              {t('account.continue')}
+            </Button>
+            <OtherAddressButton signInPath={props.signInPath} appPath={appPath} onNavigate={onNavigate} hrefOf={hrefOf}
+              testId="email-link-other-address" />
+          </div>
+        </>
       )}
       {state.kind === 'ready' && (
         <>
