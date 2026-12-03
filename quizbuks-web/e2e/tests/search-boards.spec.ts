@@ -58,15 +58,16 @@ test.describe('the search and the drawer at 390 px, in Chinese (screenshots for 
     const whiteHandle = await publishedPage(request, white.token, '白茶')
     const cover = await upload(request, tea.token, POLICY.image, 'cover.png', 'image/png', png(480, [46, 125, 90]))
     const now = Date.now()
+    // The feed is newest first: the year's first, so that the leaf leads as on the board.
+    const year = await livePublication(request, white, '白茶的年份怎么看', {
+      endAt: new Date(now + 3 * 24 * HOUR + 5 * HOUR + 30 * 60_000).toISOString(),
+      tiers: [{ fromScore: 0, toScore: 0, reward: 0 }, { fromScore: 1, toScore: 1, reward: 50 }],
+    }, { language: 'zh' })
     const leaf = await livePublication(request, tea, '古树普洱的三种冲泡', {
       endAt: new Date(now + 6 * HOUR + 30 * 60_000).toISOString(), rewardMethod: 'OFFLINE_REDEEM',
       redeemDescription: '古树普洱试饮装。到柜台出示领取。', maxWinners: 5, treeId: node.treeId, treeNodeId: node.nodeId,
       tiers: [{ fromScore: 0, toScore: 0, reward: 0 }, { fromScore: 1, toScore: 1, reward: 100 }],
     }, { language: 'zh', cover })
-    const year = await livePublication(request, white, '白茶的年份怎么看', {
-      endAt: new Date(now + 3 * 24 * HOUR + 5 * HOUR + 30 * 60_000).toISOString(),
-      tiers: [{ fromScore: 0, toScore: 0, reward: 0 }, { fromScore: 1, toScore: 1, reward: 50 }],
-    }, { language: 'zh' })
     const me = await taker(request, 'Search board')
     await untilLive(request, me.token, leaf)
     await untilLive(request, me.token, year)
