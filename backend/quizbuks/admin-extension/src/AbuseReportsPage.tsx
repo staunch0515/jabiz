@@ -37,6 +37,7 @@ const REASONS = [
   ['REWARD_NOT_GIVEN', 'rewardNotGiven'],
   ['SPAM', 'spam'],
   ['MESSAGE', 'message'],
+  ['IMPERSONATION', 'impersonation'],
   ['OTHER', 'other'],
 ] as const
 
@@ -129,6 +130,9 @@ export default function AbuseReportsPage() {
             {REASONS.filter(([, field]) => row.original[field] > 0).map(([code, field]) => (
               <span key={code}>{t('abuseReports.reason', { label: reason(code), count: row.original[field] })}</span>
             ))}
+            {row.original.ofSponsor > 0 && (
+              <span data-testid="report-of-sponsor">{t('abuseReports.ofSponsor', { count: row.original.ofSponsor })}</span>
+            )}
           </span>
         ),
       },

@@ -1,5 +1,5 @@
 import { cn } from '@jabiz/ui'
-import { Banknote, CircleCheck, Clock, Coins, Gift, Share, Ticket, type LucideIcon } from 'lucide-react'
+import { Banknote, Coins, Gift, Share, Ticket, Timer, Users, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatKudos } from '../kudos'
@@ -12,6 +12,7 @@ import { VideoPlayer } from './VideoPlayer'
 import { VideoPoster } from './VideoPoster'
 import { useVideoFailed } from '../videoFailures'
 import { postAge } from './postAge'
+import { prizeName, timeLeft } from './timeLeft'
 
 /** The icon of each way a reward is paid (Q34): on the cards, the quiz's page and the home's reward menu. */
 export const REWARD_METHOD_ICONS: Record<RewardMethod, LucideIcon> = {
@@ -66,19 +67,46 @@ export function PostAgeText({ startAt, at, testId = 'feed-card-age', title }: { 
 }
 
 /**
- * One post of the home (Q113b-1; Q113 §9.1 "条目" and §9.3, as x.com's timeline): the sponsor's picture (40 px) at
- * the left, 8 px from the rest; the first line, 20 px high and level with the picture's top, the sponsor's name, the
- * post's age and `note` (the taker's own progress), with `menu` (F-S8: blocking) floating at its right end; then the
- * name in bold and the beginning of the introduction; the picture 12 px under it at 16:9 with 16 px corners, its
- * video's length in a corner (a video's place has no cover nor play mark, and its player while `playing`: the home
- * plays the post in the middle of the screen, Q65); last a line of facts 12 px under it: what passing earns in the reward's
- * colour with the way it is paid, how many answered, the time limit and `share`. Three places to tap (§9.3): the
- * sponsor's picture and name to their page; the name, the introduction and the picture to the quiz (`href`; the
- * picture goes to the video mode once Q113c makes it). `onOpen` is told of a tap that opens it. A preview (`href`
- * null) leads nowhere. The numbers are Tailwind's steps: this is the shared folder, which the frame's `xspec.ts` is
- * not in; the geometry test measures them.
+ * Q121a (①): how long the quiz is still open, after the sponsor's name; under a day in the warning colour and bold
+ * (`data-soon`). Nothing without its end or the home's now (a preview), or once it has ended.
  */
-export function FeedCardView({ card, href, videoHref, playing = false, note, video, onOpen, menu, at, share }: {
+export function TimeLeftText({ endAt, at }: { endAt: string | null | undefined; at: string | undefined }) {
+  const { t } = useTranslation(QBVIEW)
+  const left = timeLeft(endAt, at)
+  if (!left) return null
+  const text = left.unit === 'daysHours' ? t('feed.left.daysHours', { days: left.days, hours: left.hours })
+    : t(`feed.left.${left.unit}`, { count: left.count })
+  return (
+    <span className={cn('shrink-0', left.soon && 'text-warning font-semibold')} data-testid="feed-card-left"
+      data-soon={left.soon || undefined}>
+      <span aria-hidden>· </span>{text}
+    </span>
+  )
+}
+
+/** The board's mark of what passing lights (①): a burst of eight rays. */
+function GainMark() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"
+      className="size-3.5 shrink-0">
+      <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6" />
+    </svg>
+  )
+}
+
+/**
+ * One post of the home (Q113b-1, laid out by board ① in Q121a): the sponsor's picture (40 px) at the left, 8 px from
+ * the rest; the first line, the sponsor's name and how long the quiz is still open (`TimeLeftText`), with `menu` (F-S8:
+ * blocking) at its right end; the name in bold, whole, with `badge` (the taker's own progress) after it; the
+ * introduction in two lines at most; the picture 12 px under it at 16:9 with 16 px corners, its video's length in a
+ * corner (a video's place has no cover nor play mark, and its player while `playing`: the home plays the post in the
+ * middle of the screen, Q65); then one row 44 px high: the way the reward is paid, what passing earns (a prize by its
+ * name and what it is worth), how many answered, the time limit and `share` at its end; last, in the brand's colour,
+ * what passing lights (a node not yet lit, and the achievement it grants). Three places to tap (§9.3): the sponsor's
+ * picture and name to their page; the name, the introduction and the picture to the quiz (`href`; the picture goes to
+ * the video mode once Q113c makes it). `onOpen` is told of a tap that opens it. A preview (`href` null) leads nowhere.
+ */
+export function FeedCardView({ card, href, videoHref, playing = false, badge, video, onOpen, menu, at, share }: {
   card: FeedCard
   href: string | null
   /**
@@ -87,16 +115,18 @@ export function FeedCardView({ card, href, videoHref, playing = false, note, vid
    * `href`, as without a video.
    */
   videoHref?: string
-  playing?: boolean; note?: ReactNode
+  playing?: boolean
+  /** Q121a (①): the taker's progress ("答题中"), a small tag after the name; none when there is nothing to say. */
+  badge?: ReactNode
   /** Q65: the app's own place for the playing video (its one player, given the cover it comes in beside); a plain
       player otherwise. */
   video?: (cover: ReactNode) => ReactNode
   onOpen?: () => void
   /** F-S8: the app's menu of the card (blocking), at the end of its first line; none in a preview. */
   menu?: ReactNode
-  /** The home's now, for the post's age; none in a preview. */
+  /** The home's now, for how long it is still open; none in a preview. */
   at?: string
-  /** The app's way to share the post, at the end of its facts; none in a preview. */
+  /** The app's way to share the post, at the end of its reward row; none in a preview. */
   share?: ReactNode }) {
   const { t } = useTranslation(QBVIEW)
   const sponsor = card.sponsorCompany ?? card.sponsorName
@@ -143,29 +173,45 @@ export function FeedCardView({ card, href, videoHref, playing = false, note, vid
     : <span aria-hidden className="bg-accent text-accent-foreground flex size-10 items-center justify-center rounded-full text-sm font-bold">
       {initial}
     </span>
-  // The name and the introduction read as one paragraph, as a post's text; the name bold.
+  // ①: the name whole on a line of its own, the progress tag after it; the introduction under it, two lines at most.
   const text = (
     <>
-      <span className="font-bold" data-testid="feed-card-name">{card.name}</span>
-      {/* An ordinary space between them, which a screen reader keeps (a wide one at the start of the span it drops). */}
-      {card.introLead && <>{' '}<span data-testid="feed-card-intro">{card.introLead}</span></>}
+      <span className="block font-bold" data-testid="feed-card-name">
+        {card.name}
+        {badge && <>{' '}<span className="bg-warning/10 text-warning ml-0.5 inline-block rounded-full px-2 align-[2px] text-[12px] leading-[18px] font-bold"
+          data-testid="feed-card-badge">{badge}</span></>}
+      </span>
+      {/* An ordinary space between them, which a screen reader keeps (the lines are blocks, the name is read apart). */}
+      {card.introLead && <>{' '}<span className="line-clamp-2" data-testid="feed-card-intro">{card.introLead}</span></>}
     </>
   )
   // The text is a target of its own (§9.3): 2 px above and below make even one line 24 px tall (WCAG 2.5.8), and the
-  // margin under it gives the 2 px back, so the post is laid out as with 20 px lines.
-  const textClass = 'line-clamp-3 -mb-0.5 block py-0.5 text-[15px] leading-5 break-words'
-  // Q99b: every site's video plays on the home the same way; YouTube's and Vimeo's in the app's one player (`video`),
-  // the others in their own (their sound is their own button).
+  // margin under it gives the 2 px back.
+  const textClass = 'mt-0.5 -mb-0.5 block py-0.5 text-[15px] leading-[21px] break-words'
+  // What passing earns: a prize by its name (the first sentence of what the sponsor wrote of it, decision 1 of
+  // 2026-12-03) and what it is worth; the Kudos otherwise; a survey what answering earns. An entry fee after it (Q88b).
+  const prize = card.rewardMethod === 'OFFLINE_REDEEM' ? prizeName(card.redeemDescription)
+    : card.rewardMethod === 'DIGITAL_PRIZE' ? prizeName(card.digitalDescription) : null
   const reward = card.kind === 'SURVEY' ? t('feed.surveyReward', { amount: formatKudos(card.maxReward) })
-    : t('feed.upTo', { amount: formatKudos(card.maxReward) })
+    : prize ?? t('feed.upTo', { amount: formatKudos(card.maxReward) })
+  const after = [
+    prize ? t('feed.prizeValue', { amount: formatKudos(card.maxReward) }) : null,
+    card.entryFee ? t('feed.entryFee', { amount: formatKudos(card.entryFee) }) : null,
+  ].filter(Boolean)
+  const minutes = Math.ceil(card.timeLimitSec / 60)
+  // ① (decision 2 of 2026-12-03): the node the quiz is bound to while not yet lit, and the achievement it grants.
+  const gains = [
+    card.gainNodes ? t('feed.gains.nodes', { count: card.gainNodes }) : null,
+    card.gainNodes && card.gainAchievement ? t('feed.gains.achievement', { name: card.gainAchievement }) : null,
+  ].filter(Boolean)
   return (
-    <li className="border-border flex gap-2 border-b px-4 py-3" data-testid="feed-card" data-publication={card.publicationId}
+    <li className="border-border flex gap-2 border-b px-4 pt-3" data-testid="feed-card" data-publication={card.publicationId}
       data-video={plays || undefined} data-playing={(plays && playing) || undefined}>
       {sponsorPage
         ? <Link to={sponsorPage} className="h-fit shrink-0 rounded-full" data-testid="feed-card-avatar"
           aria-label={t('feed.sponsorPage', { name: sponsor ?? '' })}>{avatar}</Link>
         : <span className="shrink-0" data-testid="feed-card-avatar">{avatar}</span>}
-      <div className="relative min-w-0 flex-1">
+      <div className={cn('relative min-w-0 flex-1', gains.length === 0 && 'pb-1')}>
         <div className={cn('text-muted-foreground flex h-5 min-w-0 items-center gap-1 text-[15px] leading-5 whitespace-nowrap',
           menu && 'pr-7')} data-testid="feed-card-head">
           {sponsor && (sponsorPage
@@ -174,14 +220,7 @@ export function FeedCardView({ card, href, videoHref, playing = false, note, vid
             ? <Link to={sponsorPage} data-testid="feed-card-sponsor"
               className="text-foreground -mt-1 min-w-0 truncate pt-1 font-bold underline-offset-2 hover:underline">{sponsor}</Link>
             : <span className="text-foreground min-w-0 truncate font-bold" data-testid="feed-card-sponsor">{sponsor}</span>)}
-          {at && card.startAt && (
-            <>
-              <span aria-hidden>·</span>
-              <PostAgeText startAt={card.startAt} at={at} />
-            </>
-          )}
-          {/* The taker's progress, when the note says any: its dot comes with it (a note of nothing leaves no dot). */}
-          {note && <span className="min-w-0 truncate before:mr-1 before:content-['·'] empty:hidden">{note}</span>}
+          <TimeLeftText endAt={card.endAt} at={at} />
         </div>
         {menu && <div className="absolute -top-2 -right-2" data-testid="feed-card-menu">{menu}</div>}
         {href
@@ -211,35 +250,42 @@ export function FeedCardView({ card, href, videoHref, playing = false, note, vid
               aria-label={videoHref && plays ? t('feed.openVideoMode', { name: card.name }) : card.name}
               className="block rounded-[16px]">{picture}</Link>
             : picture}
-        {/* Q114 M6: the reward is a line of its own, whole (beside the other facts it was cut short), and the row of
-            small facts follows under it. */}
-        <div className="mt-3 flex flex-col gap-1 text-[13px] leading-5" data-testid="feed-card-facts">
-          <span className="text-qb-reward-foreground flex min-w-0 items-start gap-1 font-bold" data-testid="feed-card-reward"
+        {/* ①: one row 44 px high; the reward is cut short when long, the counts never. */}
+        <div className="flex h-11 min-w-0 items-center gap-1.5 text-[14px] leading-5" data-testid="feed-card-facts">
+          <span className="text-qb-reward-foreground flex min-w-0 items-center gap-1.5" data-testid="feed-card-reward"
             data-entry-fee={card.entryFee || undefined}>
             <span className="contents" data-testid="feed-card-method" data-method={card.rewardMethod}>
-              <MethodIcon aria-hidden className="size-[19px] shrink-0" />
+              <MethodIcon aria-hidden className="size-[18px] shrink-0" />
               <span className="sr-only">{t(`methods.${card.rewardMethod}Short`)}</span>
             </span>
             {card.kind === 'SURVEY' && <span className="sr-only" data-testid="feed-card-survey">{t('feed.survey')}</span>}
-            <span className="min-w-0 break-words">
-              {card.entryFee ? `${reward} · ${t('feed.entryFee', { amount: formatKudos(card.entryFee) })}` : reward}
+            <span className={cn('truncate font-bold', after.length === 0 && 'min-w-0')} data-testid="feed-card-reward-text">
+              {reward}
             </span>
+            {after.length > 0 && (
+              <span className="min-w-0 truncate" data-testid="feed-card-prize-value">· {after.join(' · ')}</span>
+            )}
           </span>
-          <div className="text-muted-foreground flex h-5 items-center justify-between gap-2" data-testid="feed-card-stats">
-          <span className="flex shrink-0 items-center gap-1" data-testid="feed-card-completions">
-            <CircleCheck aria-hidden className="size-[19px]" />
-            <span aria-hidden className="tabular-nums">{card.completions.toLocaleString()}</span>
-            <span className="sr-only">{t('feed.answered', { count: card.completions })}</span>
+          <span className="text-muted-foreground ml-1.5 flex shrink-0 items-center gap-0.5" data-testid="feed-card-completions"
+            role="img" aria-label={t('feed.answeredBy', { count: card.completions })}>
+            <Users aria-hidden className="size-3.5" />
+            <span className="tabular-nums">{card.completions.toLocaleString()}</span>
           </span>
-          <span className="flex shrink-0 items-center gap-1" data-testid="feed-card-time-limit">
-            <Clock aria-hidden className="size-[19px]" />
-            <span aria-hidden>{t('detail.minutes', { count: Math.ceil(card.timeLimitSec / 60) })}</span>
-            <span className="sr-only">{t('feed.timeLimit', { time: t('detail.minutes', { count: Math.ceil(card.timeLimitSec / 60) }) })}</span>
+          <span className="text-muted-foreground ml-1 flex shrink-0 items-center gap-0.5" data-testid="feed-card-time-limit"
+            role="img" aria-label={t('feed.timeLimitMinutes', { count: minutes })}>
+            <Timer aria-hidden className="size-3.5" />
+            <span>{t('feed.timeLimitShort', { count: minutes })}</span>
           </span>
-          {share ? <span className="-my-2 -mr-2 shrink-0" data-testid="feed-card-share">{share}</span>
-            : <Share aria-hidden className="size-[19px] shrink-0 opacity-60" />}
-          </div>
+          {share ? <span className="text-muted-foreground -mr-2 ml-auto shrink-0" data-testid="feed-card-share">{share}</span>
+            : <Share aria-hidden className="text-muted-foreground ml-auto size-[18px] shrink-0 opacity-60" />}
         </div>
+        {gains.length > 0 && (
+          <p className="text-primary -mt-1.5 mb-2.5 flex items-center gap-1 text-[13px] leading-[18px] font-semibold"
+            data-testid="feed-card-gains">
+            <GainMark />
+            <span className="min-w-0">{gains.join(' · ')}</span>
+          </p>
+        )}
       </div>
     </li>
   )

@@ -65,7 +65,7 @@ test('a publication is invisible until its prerequisites are lit, then open, the
   expect(refused.status()).toBe(404)
   // The basics (no prerequisite) is there, open to be lit.
   await page.goto(`/taker/p/${basics}`)
-  await expect(page.getByTestId('detail-node-state')).toHaveAttribute('data-lit', 'false')
+  await expect(page.getByTestId('detail-outcome-skills')).toBeVisible()
 
   // 2. The basics passed and lit (the lighting follows the answering): the advanced publication appears.
   await pass(request, me.token, basics)
@@ -76,17 +76,18 @@ test('a publication is invisible until its prerequisites are lit, then open, the
   await expect(page.getByTestId('feed-card').filter({ hasText: advancedName })).toHaveCount(1)
   await page.goto(`/taker/p/${advanced}`)
   await expect(page.getByTestId('detail-name')).toHaveText(advancedName)
-  await expect(page.getByTestId('detail-node-state')).toHaveAttribute('data-lit', 'false')
-  await expect(page.getByTestId('detail-node-state')).toContainText('Latte art')
+  // Q121b (board ②): the skill point it lights, named by its tree and node.
+  await expect(page.getByTestId('detail-outcome-skills')).toContainText('Latte art')
   await expect(page.getByTestId('detail-start')).toBeVisible()
   await expectAccessible(page, 'app publication bound to a node open to be lit')
 
   // 3. The advanced one passed: its page says the node is lit.
   await pass(request, me.token, advanced)
+  // Q121b (board ②): once lit, no skill point to light is offered.
   await expect.poll(async () => {
     await page.goto(`/taker/p/${advanced}`)
-    return page.getByTestId('detail-node-state').getAttribute('data-lit')
-  }, { message: 'the node is lit', timeout: 30_000 }).toBe('true')
-  await expect(page.getByTestId('detail-node-state')).toContainText('lit')
+    await expect(page.getByTestId('detail-name')).toHaveText(advancedName)
+    return page.getByTestId('detail-outcome-skills').count()
+  }, { message: 'the node is lit', timeout: 30_000 }).toBe(0)
   await expectAccessible(page, 'app publication bound to a node lit')
 })

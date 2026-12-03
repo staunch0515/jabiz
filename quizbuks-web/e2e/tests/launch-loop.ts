@@ -118,7 +118,8 @@ async function choose(page: Page, text: string) {
 export async function answerQuiz(page: Page, count: number): Promise<{ attemptId: string; order: string[] }> {
   const order: string[] = []
   for (let n = 1; n <= count; n++) {
-    await expect(page.getByTestId('play-progress')).toContainText(`Question ${n} of ${count} ·`)
+    // In English or Chinese (result-boards answers in zh-CN for the boards' screenshots).
+    await expect(page.getByTestId('play-progress')).toContainText(new RegExp(`Question ${n} of ${count} ·|第 ${n} 题 / 共 ${count} 题`))
     const shown = (await page.getByTestId('play-question').textContent()) ?? ''
     const question = CAPITALS.find((candidate) => shown.includes(candidate.stem))
     expect(question, `a known question in "${shown}"`).toBeDefined()
@@ -131,9 +132,9 @@ export async function answerQuiz(page: Page, count: number): Promise<{ attemptId
     }
   }
   await page.getByTestId('play-submit').click()
-  await page.getByTestId('play-confirm').getByRole('button', { name: 'Submit answers' }).click()
+  await page.getByTestId('play-confirm').getByRole('button', { name: /^(Submit answers|提交答案)$/ }).click()
   await expect(page).toHaveURL(/\/result\/[^/]+$/)
-  await expect(page.getByTestId('result-passed')).toHaveText('Passed')
+  await expect(page.getByTestId('result-score')).toHaveAttribute('data-passed', 'true')
   return { attemptId: attemptIn(page), order }
 }
 

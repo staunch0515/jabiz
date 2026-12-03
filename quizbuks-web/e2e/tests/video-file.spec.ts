@@ -95,23 +95,20 @@ test('a video file plays muted on the home and is the video to watch before the 
   await expectAccessible(page, 'app home video file')
   // It really plays: its time goes on.
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime)).toBeGreaterThan(0.5)
-  // A tap opens the start page with the same player (its sound on); the start waits for the watching it reports.
+  // A tap opens the start page with the same player (its sound on); the start does not wait for it (Q121b).
   await page.getByTestId('video-open').click()
   // Q113c: the tap opens the video mode; its "Start the challenge" (Q120d) goes on to the start page, the same player with it.
   await page.getByTestId('shorts-viewer').locator('[data-current]').getByTestId('shorts-start').click()
   await expect(page).toHaveURL(/\/p\/[^/]+$/)
   await expect(page.getByTestId('detail-hero').getByTestId('video-slot')).toHaveAttribute('data-mode', 'page')
-  await expect(page.getByTestId('detail-watch')).toBeVisible()
+  await expect(page.getByTestId('detail-watch')).toHaveCount(0)
   // 2026-11-29: no control bar on the start page; a tap pauses the video and plays it on, as in the video mode.
   expect(await video.evaluate((element: HTMLVideoElement) => element.controls)).toBe(false)
   await page.getByTestId('video-page-toggle').click()
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(true)
   await page.getByTestId('video-page-toggle').click()
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(false)
-  // The home's muted playing did not count: the taker watches it from the start.
-  await video.evaluate((element: HTMLVideoElement) => { element.currentTime = 0; void element.play() })
-  await expect(page.getByTestId('detail-start')).toBeEnabled({ timeout: 30_000 })
-  await expect(page.getByTestId('detail-watch')).toHaveText('Video watched: you can start.')
+  await expect(page.getByTestId('detail-start')).toBeEnabled()
   await expectAccessible(page, 'app start page with its video file')
   await page.getByTestId('detail-start').click()
   await expect(page).toHaveURL(/\/play\/[^/]+$/)

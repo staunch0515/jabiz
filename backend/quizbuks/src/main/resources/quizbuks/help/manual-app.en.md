@@ -8,10 +8,11 @@ How to use the app as a Taker. Paths are pages of the app (they start with /take
 
 ## Finding a quiz (Home, /taker/)
 
-- Each quiz on Home is a post: the Sponsor's picture and name and how long ago it went up, then the quiz's name and the beginning of its introduction, its picture or video, and a line with the reward, how many answered, the time limit and a share button. Tap the Sponsor's picture or name for their page; tap the name, the text or the picture to open the quiz.
+- Each quiz on Home is a post: the Sponsor's picture and name and how long it is still open (in orange when less than a day is left), then the quiz's name (with an "In progress" tag when you have started it), the beginning of its introduction, its picture or video, then a line with the reward (a prize by its name and what it is worth in Kudos), how many answered, the time limit and a share button; when passing lights nodes or gives an achievement, a last line in green says so. Tap the Sponsor's picture or name for their page; tap the name, the text or the picture to open the quiz.
+- Scroll down and more quizzes load; "No more" marks the end. Pull down at the top of the page to refresh. When no quiz is open, you can show the ones you answered or go to Search.
 - Home lists the quizzes you can answer. Use Search, Sort (newest, reward, most completed…) and Filters (Sponsor, the Sponsor's country or region, reward, how many completed it).
 - Quizzes you have answered are hidden; turn on "Show quizzes I answered" to see them.
-- The full-screen video mode: tap a post's video on Home, or one in the "Shorts" row, to watch in full screen (black, swipe up and down for the other videos; quizzes without a video are skipped). Under the video are "Details" (the start page) and "Start the quiz" (straight away; a video to watch first shows the seconds left).
+- The full-screen video mode: tap a post's video on Home, or one in the "Shorts" row, to watch in full screen (black, swipe up and down for the other videos; quizzes without a video are skipped). Under the video are "Details" (the start page) and "Start the challenge" (straight away).
 - Topics you like: in Settings → About me (/taker/account/details) choose topics, and turn on "Show only the topics I like" to limit Home and the shorts to them.
 - Languages of the quizzes: Settings → App settings (/taker/account/preferences). Unless you choose, they follow the app's language.
 - Blocking: the "…" menu of a quiz offers "Not interested" and blocking every round of the quiz, the Sponsor or the video provider. What you blocked never shows and cannot be answered. Unblock it in Settings → App settings.
@@ -21,8 +22,8 @@ How to use the app as a Taker. Paths are pages of the app (they start with /take
 
 ## Answering (/taker/p/…)
 
-- A quiz's page shows the Sponsor ("Page" opens theirs), the name and introduction, the video or cover, how many answered and when it ends, and a row with the highest reward, the number of questions, the time limit and the pass mark. Two tabs follow: Materials, and Rules with the reward under them. "Start the quiz" starts the timer. Each person has one try.
-- Some quizzes ask you to watch a video first. At the first launch there are no entry fees; once they open, some quizzes have an entry fee, paid from your Kudos that can be transferred, and not refunded whatever the result.
+- A quiz's page is one page: the Sponsor (tap their row to open their page; "···" at its end), the name and the whole introduction, the time left and how many answered, the video or cover and the materials, "What you get for passing" (the prize, the skill point it lights and the achievement), the score bands and how to collect, the rules, related products and sharing with friends. "Start the challenge" at the end of the page starts the timer; the quiz is answered in the language the page is shown in. Each person has one try.
+- At the first launch there are no entry fees; once they open, some quizzes have an entry fee, paid from your Kudos that can be transferred, and not refunded whatever the result.
 - Your answers are saved as you go. Submit when you are done; when the time is up, your saved answers are submitted.
 - A survey has no right answers: answer every question to get its reward.
 - The result shows your score, the pass mark, whether you passed, your reward and each question.
@@ -49,7 +50,7 @@ Each quiz says how its reward is paid. At the first launch, Kudos are shown but 
 
 - Notifications (/taker/inbox): messages from the platform and announcements from Sponsors. The tab "Rewards" (/taker/inbox/rewards) lists only the reward messages. The buttons at the top right mark everything as read, filter (text, kind, unread only, dates) and open the notification settings (whether to show promotions).
 - Conversations with Sponsors (/taker/conversations): from the result of a quiz you completed, "Contact the Sponsor" asks about the quiz or your prize. Messages are plain text; do not share contact details. You can close a conversation, block the Sponsor or report the conversation.
-- "Report this quiz" on a quiz's page tells us what is wrong with it; the Sponsor is not told who reported it.
+- The "···" on a quiz's page (and in the video mode): "Not interested in this quiz", block the Sponsor, or report the Sponsor (choose the closest reason); the Sponsor is not told who reported it.
 - Refer a friend (/taker/referrals): some quizzes offer a referral link once you have answered or passed them yourself. If your friend passes in time, you get the referral reward.
 
 ## My page (/taker/account) and Settings (/taker/settings)

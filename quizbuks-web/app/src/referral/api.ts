@@ -1,5 +1,6 @@
 import { runProcess, runQuery } from '@jabiz/client'
-import { referralPolicy, type CashView, type DigitalView, type RedeemView, type ReferralMethod, type ReferralPolicy }
+import type { I18nText } from '../qb/legal'
+import { i18nTextOf, referralPolicy, type CashView, type DigitalView, type RedeemView, type ReferralMethod, type ReferralPolicy }
   from '../qb/play'
 import { hrefOf } from '../qb/router'
 import { sharePath } from '../share/share'
@@ -25,6 +26,28 @@ export interface ReferralLink {
 /** The caller's link to a publication: made now, or the one made before. */
 export const referralLink = (publicationId: string) =>
   runProcess<ReferralLink>(REFERRAL_PROCESS.link, { publicationId })
+
+/**
+ * Q121b (board ②): what the share card needs to know before offering a link: whether the node that unlocks referring
+ * is lit (and its map's and its own names; none when no such node is set), and whether the caller has answered and
+ * passed the publication. The link's process decides with the same rules.
+ */
+export interface ReferrerGate {
+  gateOpen: boolean
+  treeName: I18nText | null
+  nodeName: I18nText | null
+  answered: boolean
+  passed: boolean
+}
+
+const yes = (value: unknown) => value === true || value === 'true'
+
+export async function readReferrerGate(publicationId: string): Promise<ReferrerGate> {
+  const page = await runQuery<Record<string, unknown>>(REFERRAL_TEMPLATE.gate, { params: { publicationId }, limit: 1 })
+  const row = page.items[0] ?? {}
+  return { gateOpen: yes(row.gateOpen), treeName: i18nTextOf(row.treeName), nodeName: i18nTextOf(row.nodeName),
+    answered: yes(row.answered), passed: yes(row.passed) }
+}
 
 /** The address a link opens: the publication's page with the referral's key. */
 export function referralUrl(publicationId: string, linkKey: string, origin: string = window.location.origin): string {
