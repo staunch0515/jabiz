@@ -1,5 +1,7 @@
-import { Badge, Button, Label, PageState, Spinner, Switch } from '@jabiz/ui'
-import { formatWhen } from '../qb/when'
+import { Button, Label, PageState, Switch } from '@jabiz/ui'
+import { LoadMore } from '../frame/LoadMore'
+import { Loading, RowPlaceholder } from '../frame/Placeholder'
+import { dayText } from '../frame/days'
 import { EmptyState } from '../frame/EmptyState'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Banknote, ChevronRight, Gift, Store } from 'lucide-react'
@@ -23,54 +25,76 @@ type Show = 'open' | 'all'
 
 const KIND_ICONS: Record<PrizeKind, typeof Gift> = { REDEEM: Store, CASH: Banknote, DIGITAL: Gift }
 
-/** What became of a prize, in the words the history already uses for each kind and status. */
-function statusLine(prize: Prize, t: (key: string, options?: Record<string, unknown>) => string): string {
-  const amount = formatKudos(prize.amount)
-  if (prize.kind === 'REDEEM') return t(`history.redeem.${prize.status}`, { amount })
-  if (prize.kind === 'CASH') return t(`history.cash.${prize.status}`, { amount, code: prize.code ?? '' })
-  if (prize.status === 'DUE') return t('prizes.digitalDue', { amount })
-  return t(`history.digital.${prize.status}`, { amount, time: '' })
+/** Q121d (⑨): the day a prize is due by, as the answered list says it. */
+function day(time: string, language: string, today: string): string {
+  return dayText(time, new Date().toISOString(), language, today)
 }
 
+/**
+ * What a prize's row says (⑨, Q121d): its name, the status pill ("待领取 · 值 100 学分", with the cash reward's code)
+ * and the sentence beside it (when, or what to do). Kept apart from the markup for the tests.
+ */
+export function prizeRow(prize: Prize, t: (key: string, options?: Record<string, unknown>) => string, language: string) {
+  const amount = formatKudos(prize.amount)
+  const status = t(`prizes.row.status.${prize.kind}.${prize.status}`)
+  const worth = t('prizes.row.worth', { status, amount })
+  const pill = prize.kind === 'CASH' && prize.code && !['CONFIRMED', 'VOID'].includes(prize.status)
+    ? `${worth} · ${t('prizes.row.code', { code: prize.code })}` : worth
+  let when: string
+  if (prize.kind === 'REDEEM') {
+    when = prize.status === 'DUE' && prize.expiresAt ? t('prizes.row.when.collectBy', { date: day(prize.expiresAt, language, t('history.row.today')) })
+      : prize.status === 'CLAIMED' ? t('prizes.row.when.claimed') : ''
+  } else if (prize.kind === 'CASH') {
+    when = prize.status === 'DUE' || prize.status === 'MARKED_PAID' ? t('prizes.row.when.cashConfirm')
+      : prize.status === 'OVERDUE' ? t('prizes.row.when.cashOverdue')
+        : prize.status === 'DISPUTED' ? t('prizes.row.when.disputed') : ''
+  } else {
+    when = prize.status === 'DUE' && prize.sendBy ? t('prizes.row.when.sendBy', { date: day(prize.sendBy, language, t('history.row.today')) })
+      : prize.status === 'DELIVERED' ? t('prizes.row.when.delivered')
+        : prize.status === 'OVERDUE' ? t('prizes.row.when.late')
+          : prize.status === 'DISPUTED' ? t('prizes.row.when.disputed') : ''
+  }
+  const name = prize.kind === 'CASH' ? t('prizes.row.cashName') : prize.description ?? prize.publicationName
+  return { name, pill, when }
+}
+
+/**
+ * One prize (⑨): the whole row one link to where it is handled (the result, or the referrals): the kind's icon in a
+ * gold circle, the prize's name in bold, the quiz and its Sponsor, the status pill and a sentence beside it, › at the
+ * end. A prize to collect has the pass under it, a near-black row 50 px in from the left.
+ */
 function Row({ prize }: { prize: Prize }) {
-  const { t } = useTranslation(APP)
+  const { t, i18n: { language } } = useTranslation(APP)
   const Icon = KIND_ICONS[prize.kind]
-  const collectable = prize.kind === 'REDEEM' && (prize.status === 'DUE' || prize.status === 'CLAIMED')
+  const view = prizeRow(prize, t, language)
   return (
-    // Q113 X2 (2026-11-28): a row across the column, as the answered ones: the kind's icon in the picture's place, then
-    // what and from whom, its state as a pill, the way to it at the end; a divider, no box.
-    <li className="border-border flex flex-col gap-2 border-b px-4 py-3" data-testid="prize-row" data-kind={prize.kind}
+    <li className="border-border flex flex-col gap-2.5 border-b px-3.5 py-3" data-testid="prize-row" data-kind={prize.kind}
       data-status={prize.status}>
-      <div className="flex items-start gap-2">
+      <Link to={rewardPath({ attemptId: prize.attemptId, sourceKind: prize.sourceKind ?? undefined })} data-testid="prize-open"
+        className="flex items-start gap-2.5">
         <span aria-hidden className="bg-qb-reward/15 text-qb-reward-foreground flex size-10 shrink-0 items-center justify-center rounded-full">
           <Icon className="size-5" />
         </span>
-        <div className="flex min-w-0 flex-1 flex-col text-[15px] leading-5">
-          {/* Q114 C17: the Sponsor's own title says what it is; the kind ("Collect at the Sponsor's place") only where
-              there is none, else to assistive technology (the icon shows it). */}
-          <p className={prize.description ? 'sr-only' : 'text-muted-foreground text-[13px] leading-4'}
-            data-testid="prize-kind">{t(`prizes.kinds.${prize.kind}`)}</p>
-          <p className="font-bold">{prize.description ?? prize.publicationName}</p>
-          <p className="text-muted-foreground truncate">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-[15px]">
+          <span className="sr-only" data-testid="prize-kind">{t(`prizes.kinds.${prize.kind}`)}</span>
+          <span className="font-bold" data-testid="prize-name">{view.name}</span>
+          <span className="text-muted-foreground leading-[1.4]">
             {[prize.publicationName, prize.sponsorCompany].filter(Boolean).join(' · ')}
-          </p>
-          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <Badge variant={prize.status === 'OVERDUE' || prize.status === 'DISPUTED' ? 'warning' : 'secondary'}
-              className="h-6 rounded-full px-2.5 text-[13px] font-bold" data-testid="prize-status">{statusLine(prize, t)}</Badge>
-            {prize.kind === 'REDEEM' && prize.expiresAt && collectable && (
-              <span className="text-muted-foreground">{t('prizes.collectBy', { time: formatWhen(prize.expiresAt) })}</span>
-            )}
-          </p>
-        </div>
-        <Button asChild size="icon" variant="ghost" className="-mr-2 size-9 shrink-0 rounded-full">
-          <Link to={rewardPath({ attemptId: prize.attemptId, sourceKind: prize.sourceKind ?? undefined })} data-testid="prize-open" aria-label={`${t('prizes.open')}: ${prize.publicationName}`}>
-            <ChevronRight aria-hidden />
-          </Link>
-        </Button>
-      </div>
-      {/* At the counter (Q89c): the pass, from here too. Digital prizes and cash are opened and confirmed on the result. */}
+          </span>
+          <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span data-testid="prize-status"
+              className="bg-secondary text-secondary-foreground inline-flex h-6 items-center rounded-full px-2.5 text-[13px] font-bold">
+              {view.pill}
+            </span>
+            {view.when && <span className="text-muted-foreground text-[13px]" data-testid="prize-when">{view.when}</span>}
+          </span>
+        </span>
+        <ChevronRight aria-hidden className="text-muted-foreground mt-2.5 size-5 shrink-0" />
+      </Link>
+      {/* At the counter (Q89c): the pass, from here too (Q121e's entry; only its look is given here). */}
       {prize.kind === 'REDEEM' && prize.status === 'DUE' && (
-        <PassButton redemptionId={prize.prizeId} collected={false} />
+        <PassButton redemptionId={prize.prizeId} collected={false} label={t('prizes.row.pass')}
+          className="bg-foreground text-background hover:bg-foreground/90 ml-[50px] h-10 w-auto rounded-full text-[15px] font-bold" />
       )}
     </li>
   )
@@ -99,33 +123,33 @@ export function PrizesPage() {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="history-title" data-testid="prizes">
       <AreaHeader area="history" tab="prizes" id="history-title" title={t('frame.areas.history')} />
-      <p className="text-muted-foreground text-[15px] leading-5">{t('prizes.intro')}</p>
+      <p className="text-muted-foreground -mt-1 text-sm leading-relaxed" data-testid="prizes-intro">{t('prizes.intro')}</p>
       {/* Q114 C15: the tab is the waiting ones; the settled ones are added by a switch, not a second row of choices. */}
-      <div className="flex items-center gap-2">
+      <div className="border-border -mx-4 -mt-1.5 flex items-center gap-2.5 border-b px-3.5 pb-3">
         <Switch id="prizes-settled" checked={show === 'all'} data-testid="prizes-show"
           onCheckedChange={(on) => setShow(on ? 'all' : 'open')} />
         <Label htmlFor="prizes-settled" className="text-[15px] font-normal">{t('prizes.settled')}</Label>
       </div>
       {prizes.isPending ? (
-        <PageState kind="loading" />
-      ) : prizes.isError ? (
+        // ⑦d: grey rows of the list's shape, not a spinner in the middle.
+        <Loading><RowPlaceholder /></Loading>
+      ) : prizes.isError && !prizes.isFetchNextPageError ? (
         <PageState kind="error" description={problemText(prizes.error)}
           action={<Button variant="outline" onClick={() => void prizes.refetch()}>{tQb('retry')}</Button>} />
       ) : rows.length === 0 ? (
-        <EmptyState title={t('prizes.emptyTitle')}
-          description={show === 'open' ? t('prizes.empty') : t('prizes.emptyAll')}
-          action={<Button asChild variant="outline"><Link to="/">{t('prizes.findQuiz')}</Link></Button>}
-          data-testid="prizes-empty" />
+        // ⑨b; with the settled ones too, ⑦c's sentence (Q121d, Q7).
+        <EmptyState data-testid="prizes-empty"
+          title={show === 'open' ? t('prizes.emptyTitle') : t('prizes.emptyAll')}
+          description={show === 'open' ? t('prizes.empty') : undefined}
+          action={{ label: t('prizes.findQuiz'), to: '/', testId: 'empty-action' }} />
       ) : (
         <>
-          <ul className="border-border -mx-4 flex flex-col border-t" data-testid="prizes-list">
+          <ul className="-mx-4 -mt-4 flex flex-col" data-testid="prizes-list">
             {rows.map((prize) => <Row key={`${prize.kind}:${prize.prizeId}`} prize={prize} />)}
           </ul>
-          {prizes.hasNextPage && (
-            <Button variant="outline" disabled={prizes.isFetchingNextPage} onClick={() => void prizes.fetchNextPage()}>
-              {prizes.isFetchingNextPage ? <Spinner label={t('feed.more')} /> : t('feed.more')}
-            </Button>
-          )}
+          {/* ⑦: the list loads on as it is scrolled; "没有更多了" at its end. */}
+          <LoadMore hasMore={prizes.hasNextPage} loading={prizes.isFetchingNextPage} error={prizes.isFetchNextPageError}
+            cause={prizes.error} onMore={() => void prizes.fetchNextPage()} />
         </>
       )}
     </section>

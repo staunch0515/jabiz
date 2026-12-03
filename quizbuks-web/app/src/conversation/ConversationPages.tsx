@@ -1,6 +1,5 @@
 import { formatWhen } from '../qb/when'
 import {
-  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -15,7 +14,7 @@ import {
   notify,
 } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Flag, MessageCircle, MessagesSquare } from 'lucide-react'
+import { Flag, MessagesSquare } from 'lucide-react'
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
@@ -26,6 +25,8 @@ import { Link, navigate } from '../qb/router'
 import { AreaHeader } from '../frame/AreaHeader'
 import { EmptyState } from '../frame/EmptyState'
 import { SubHead } from '../frame/Header'
+import { Loading, RowPlaceholder } from '../frame/Placeholder'
+import { inboxWhen } from '../inbox/InboxPage'
 
 import '../frame/messages'
 import { reportConversation } from '../report/api'
@@ -48,30 +49,32 @@ import {
 import { MESSAGE_LENGTH } from './ids'
 
 /**
- * The taker's conversations with sponsors (Q82): each about one quiz, newest first, with the sponsor's company and
- * whether they wrote since; and the sponsors the taker blocked, to unblock.
+ * The taker's conversations with sponsors (Q82; ⑪d, Q121d): each about one quiz, newest first, with the sponsor's
+ * company and whether they wrote since; and the sponsors the taker blocked, to unblock.
  */
 export function ConversationsPage() {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
+  const [at] = useState(() => new Date().toISOString())
   const list = useQuery({ queryKey: [...CONVERSATIONS_QUERY, 'list'], queryFn: () => readConversations() })
   return (
     <div className="flex flex-col gap-4" data-testid="conversations">
       <AreaHeader area="messages" tab="conversations" title={t('frame.areas.messages')} />
-      <p className="text-muted-foreground text-[15px] leading-5">{t('conversation.list.intro')}</p>
+      <p className="text-muted-foreground -mt-1 text-sm leading-normal" data-testid="conversations-intro">{t('conversation.list.intro')}</p>
       {list.isPending ? (
-        <PageState kind="loading" />
+        // ⑦d: grey rows of the list's shape, not a spinner in the middle.
+        <Loading><RowPlaceholder /></Loading>
       ) : list.isError ? (
         <PageState kind="error" description={problemText(list.error)}
           action={<Button variant="outline" onClick={() => void list.refetch()}>{tQb('retry')}</Button>} />
       ) : list.data.length === 0 ? (
-        <EmptyState title={t('conversation.list.emptyTitle')} description={t('conversation.list.empty')}
-          action={<Button asChild variant="outline"><Link to="/history">{t('frame.areas.history')}</Link></Button>}
+        // Not drawn (Q121d, Q7): ⑦c's sentence, no button.
+        <EmptyState title={t('conversation.list.emptyTitle')} description={t('conversation.list.emptyHint')}
           data-testid="conversations-empty" />
       ) : (
-        <ul className="border-border -mx-4 flex flex-col border-t">
+        <ul className="border-border -mx-4 -mt-1.5 flex flex-col border-t">
           {list.data.map((conversation) => <ConversationRow key={conversation.conversationId}
-            conversation={conversation} />)}
+            conversation={conversation} at={at} />)}
         </ul>
       )}
       <BlockedSponsors />
@@ -80,35 +83,37 @@ export function ConversationsPage() {
 }
 
 /**
- * One conversation (Q113d-1, as a notification): the conversation's icon in a column of its own, the sponsor's
- * picture (32 px), "sponsor · time", the quiz and the last message; a new one on the accent's tint.
+ * One conversation (⑪d): the sponsor's picture (40 px), "sponsor · when" with a green dot at the end for a new reply
+ * or "ended" in a small box, the quiz it is about, and the last message (bold when new); a new one on a faint tint.
  */
-function ConversationRow({ conversation }: { conversation: Conversation }) {
-  const { t } = useTranslation(APP)
+function ConversationRow({ conversation, at }: { conversation: Conversation; at: string }) {
+  const { t, i18n: { language } } = useTranslation(APP)
   const company = conversation.sponsorCompany || t('conversation.sponsor')
   return (
     <li className="border-border border-b">
       <Link to={conversationPath(conversation.conversationId)} data-testid="conversation-row"
         data-unread={conversation.unread ? 'true' : 'false'}
-        className={cn('hover:bg-accent/60 flex gap-2 px-4 py-3', conversation.unread && 'bg-accent/40')}>
-        <span className="flex w-10 shrink-0 justify-end">
-          <MessageCircle aria-hidden className="text-primary size-[30px]" strokeWidth={1.6} />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <SponsorPicture avatar={null} name={company} size={32} />
-          <span className="mt-3 flex min-w-0 items-center gap-1">
-            <span className={cn('truncate font-bold')}>{company}</span>
-            <span aria-hidden className="text-muted-foreground">·</span>
-            <span className="text-muted-foreground shrink-0">{formatWhen(conversation.lastMessageAt)}</span>
-            {conversation.status === 'CLOSED' && (
-              <Badge variant="outline" className="ml-auto shrink-0">{t('conversation.closed')}</Badge>
+        className={cn('hover:bg-accent/60 flex gap-2.5 px-3.5 py-3', conversation.unread && 'bg-accent/40')}>
+        <SponsorPicture avatar={null} name={company} />
+        <span className="flex min-w-0 flex-1 flex-col gap-[3px] text-[15px]">
+          <span className="flex min-w-0 items-center gap-1 whitespace-nowrap">
+            <span className="truncate font-bold">{company}</span>
+            <time dateTime={conversation.lastMessageAt} title={formatWhen(conversation.lastMessageAt)}
+              className="text-muted-foreground shrink-0">· {inboxWhen(conversation.lastMessageAt, at, language, t('inbox.yesterday'))}</time>
+            {conversation.unread ? (
+              <span className="bg-primary ml-auto size-2 shrink-0 rounded-full" role="img"
+                aria-label={t('conversation.list.new')} data-testid="conversation-unread" />
+            ) : conversation.status === 'CLOSED' && (
+              <span className="border-border text-muted-foreground ml-auto shrink-0 rounded-full border px-2 text-xs leading-[18px]"
+                data-testid="conversation-ended">{t('conversation.list.closed')}</span>
             )}
           </span>
-          <span className="text-muted-foreground truncate">{conversation.publicationName}</span>
+          <span className="text-muted-foreground truncate text-[13px]">
+            {t('conversation.list.about', { name: conversation.publicationName })}
+          </span>
           {conversation.lastBody && (
-            <span className={cn('line-clamp-2', conversation.unread && 'font-semibold')}>{conversation.lastBody}</span>
+            <span className={cn('line-clamp-2 leading-[1.45]', conversation.unread && 'font-bold')}>{conversation.lastBody}</span>
           )}
-          {conversation.unread && <span className="sr-only" data-testid="conversation-unread">{t('conversation.list.new')}</span>}
         </span>
       </Link>
     </li>
@@ -131,13 +136,15 @@ function BlockedSponsors() {
   if (!blocks.data || blocks.data.length === 0) return null
   return (
     <section aria-labelledby="conversation-blocks-title" className="-mx-4 flex flex-col" data-testid="conversation-blocks">
-      <h2 id="conversation-blocks-title" className="px-4 pt-3 pb-1 text-[20px] leading-6 font-extrabold">{t('conversation.blocked.title')}</h2>
-      <ul className="divide-border flex flex-col divide-y">
+      <h2 id="conversation-blocks-title" className="text-muted-foreground px-3.5 pt-1.5 pb-1.5 text-[13px] font-bold">
+        {t('conversation.blocked.title')}
+      </h2>
+      <ul className="divide-border border-border flex flex-col divide-y border-y">
         {blocks.data.map((block) => (
-          <li key={block.blockId} className="flex items-center gap-2 px-4 py-3" data-testid="conversation-block">
+          <li key={block.blockId} className="flex items-center gap-2.5 px-3.5 py-2.5" data-testid="conversation-block">
             <SponsorPicture avatar={null} name={block.sponsorCompany || t('conversation.sponsor')} />
-            <span className="min-w-0 flex-1 truncate font-bold">{block.sponsorCompany || t('conversation.sponsor')}</span>
-            <Button variant="outline" size="sm" disabled={unblock.isPending}
+            <span className="min-w-0 flex-1 truncate text-[15px] font-bold">{block.sponsorCompany || t('conversation.sponsor')}</span>
+            <Button variant="outline" disabled={unblock.isPending} className="h-[34px] rounded-full px-3.5 text-sm font-bold"
               onClick={() => unblock.mutate(block.blockId)} data-testid="conversation-unblock">
               {t('conversation.blocked.unblock')}
             </Button>

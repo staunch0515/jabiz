@@ -117,8 +117,10 @@ test('the Sponsor marks a cash reward paid and the Taker confirms it', async ({ 
 
   // The history and the home agree.
   await takerArea(page, 'history').click()
-  await expect(page.getByTestId('history-row').filter({ hasText: owed.name }).getByTestId('history-cash'))
-    .toHaveAttribute('data-status', 'CONFIRMED')
+  // Q121d (⑥): received, so the state line says the prize is in hand, and nothing is left to do.
+  const owedRow = page.getByTestId('history-row').filter({ hasText: owed.name })
+  await expect(owedRow.getByTestId('history-state')).toHaveText('Passed · prize received')
+  await expect(owedRow.getByTestId('history-line')).toHaveCount(0)
 })
 
 test('a Taker collects a prize by scanning the code on the Sponsor\'s screen', async ({ page, request }) => {

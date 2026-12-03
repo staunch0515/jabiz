@@ -3,9 +3,12 @@ id: qb.app.inbox
 description: >-
   The taker's inbox (U-60 - U-63; Q7c D-Q7-9), newest first - their own messages and the announcements and sponsors'
   notices that match them now, with what they read; filtered by kind, unread, text and time, or one item
-entities: [QbMessage, QbBroadcastFeed, QbBroadcastTarget, QbBroadcastReceipt, QbInboxState, QbProfile, QbCountry, QbSponsor, QbPublicationCard, QbPublicationOwner, QbBlock, QbAttempt, QbTreeNode, QbTreeLit, QbTreeLitRevocation]
+entities: [QbRedemption, QbCashReward, QbDigitalPrize, QbMessage, QbBroadcastFeed, QbBroadcastTarget, QbBroadcastReceipt, QbInboxState, QbProfile, QbCountry, QbSponsor, QbPublicationCard, QbPublicationOwner, QbBlock, QbAttempt, QbTreeNode, QbTreeLit, QbTreeLitRevocation]
 datasets:
   QbMessage: urn:jabiz:dataset:me:QbMessage
+  QbRedemption: urn:jabiz:dataset:taker:QbRedemption
+  QbCashReward: urn:jabiz:dataset:taker:QbCashReward
+  QbDigitalPrize: urn:jabiz:dataset:taker:QbDigitalPrize
   QbBroadcastFeed: urn:jabiz:dataset:default:QbBroadcastFeed
   QbBroadcastTarget: urn:jabiz:dataset:me:QbBroadcastTarget
   QbBroadcastReceipt: urn:jabiz:dataset:me:QbBroadcastReceipt
@@ -51,6 +54,10 @@ results:
   readAt:        { kind: { type: temporal, role: EVENT_TIME } }
   clickedAt:     { kind: { type: temporal, role: EVENT_TIME } }
   unread:        { kind: { type: bool } }
+  prizeKind:     { kind: { type: text, maxLength: 10 } }
+  prizeStatus:   { kind: { type: text, maxLength: 20 } }
+  prizeExpiresAt: { from: QbRedemption.expiresAt }
+  prizeSendBy:   { from: QbDigitalPrize.sendBy }
 list:
   sorts: [at]
   defaultSort: { field: at, asc: false }
@@ -191,8 +198,16 @@ SELECT
     i.category       AS category,
     i.kind           AS kind,
     i.sender         AS sender,
-    i.sponsor_name   AS sponsorName,
-    i.sponsor_avatar AS sponsorAvatar,
+    -- Q121d (⑪): a message about a Sponsor's prize or a Sponsor's reply comes from that Sponsor, as the board draws it
+    -- (the publication's Sponsor, whom the quiz already shows: nobody else's data).
+    CASE WHEN i.item_kind = 'MESSAGE' AND msp.{{QbSponsor.userId}} IS NOT NULL
+              AND (i.action = 'CONVERSATION' OR rd.{{QbRedemption.redemptionId}} IS NOT NULL
+                   OR cr.{{QbCashReward.cashRewardId}} IS NOT NULL OR dg.{{QbDigitalPrize.digitalPrizeId}} IS NOT NULL)
+         THEN msp.{{QbSponsor.company}} ELSE i.sponsor_name END AS sponsorName,
+    CASE WHEN i.item_kind = 'MESSAGE' AND msp.{{QbSponsor.userId}} IS NOT NULL
+              AND (i.action = 'CONVERSATION' OR rd.{{QbRedemption.redemptionId}} IS NOT NULL
+                   OR cr.{{QbCashReward.cashRewardId}} IS NOT NULL OR dg.{{QbDigitalPrize.digitalPrizeId}} IS NOT NULL)
+         THEN msp.{{QbSponsor.avatar}} ELSE i.sponsor_avatar END AS sponsorAvatar,
     i.title          AS title,
     i.body           AS body,
     i.markdown       AS markdown,
@@ -203,8 +218,26 @@ SELECT
     i.expires_time     AS expiresAt,
     i.read_time        AS readAt,
     i.clicked_time     AS clickedAt,
-    i.unread         AS unread
+    i.unread         AS unread,
+    -- Q121d (⑪ ⑪c): a reward message's prize as it stands now (to collect, in cash, digital), for the row's note
+    -- ("还剩 29 天", "待收"); the taker's own prizes only (the taker datasets), one each at most per attempt (or, for a
+    -- prize a referral earned, per referral: its id is the message's actionId, as the prize's attemptId).
+    CAST(CASE WHEN rd.{{QbRedemption.redemptionId}} IS NOT NULL THEN 'REDEEM'
+              WHEN cr.{{QbCashReward.cashRewardId}} IS NOT NULL THEN 'CASH'
+              WHEN dg.{{QbDigitalPrize.digitalPrizeId}} IS NOT NULL THEN 'DIGITAL' END AS varchar(10)) AS prizeKind,
+    CAST(coalesce(CAST(rd.{{QbRedemption.status}} AS text), CAST(cr.{{QbCashReward.status}} AS text),
+        CAST(dg.{{QbDigitalPrize.status}} AS text)) AS varchar(20)) AS prizeStatus,
+    rd.{{QbRedemption.expiresAt}}   AS prizeExpiresAt,
+    dg.{{QbDigitalPrize.sendBy}}    AS prizeSendBy
 FROM items i
+LEFT JOIN {{QbRedemption}} rd ON i.item_kind = 'MESSAGE' AND i.type = 'REWARD'
+    AND i.action IN ('RESULT', 'REFERRALS') AND rd.{{QbRedemption.attemptId}} = i.act_id
+LEFT JOIN {{QbCashReward}} cr ON i.item_kind = 'MESSAGE' AND i.type = 'REWARD'
+    AND i.action IN ('RESULT', 'REFERRALS') AND cr.{{QbCashReward.attemptId}} = i.act_id
+LEFT JOIN {{QbDigitalPrize}} dg ON i.item_kind = 'MESSAGE' AND i.type = 'REWARD'
+    AND i.action IN ('RESULT', 'REFERRALS') AND dg.{{QbDigitalPrize.attemptId}} = i.act_id
+LEFT JOIN {{QbPublicationCard}} mc ON i.item_kind = 'MESSAGE' AND mc.{{QbPublicationCard.publicationId}} = i.pub_id
+LEFT JOIN {{QbSponsor}} msp ON msp.{{QbSponsor.userId}} = mc.{{QbPublicationCard.publisherId}}
 WHERE coalesce(CAST(:enabled AS boolean), true)
   AND (CAST(:category AS text) IS NULL OR i.category = CAST(:category AS text))
   AND (CAST(:unread AS boolean) IS NULL OR NOT CAST(:unread AS boolean) OR i.unread)

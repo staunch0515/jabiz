@@ -1,30 +1,107 @@
 import { i18n } from '@jabiz/client'
-import { formatWhen } from '../qb/when'
 import { Button, MarkdownView, PageState } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { BellOff } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { dayText } from '../frame/days'
+import { useClaimHead } from '../frame/Header'
+import { EntityLead } from '../frame/PageLead'
+import { Bone, Loading } from '../frame/Placeholder'
 import { APP } from '../messages'
+import { BRAND } from '../qb/brand'
+import { BrandMark, CoverPlaceholder } from '../qb/Illustrations'
+import { formatKudos } from '../qb/kudos'
 import { pickText } from '../qb/legal'
 import { QB } from '../qb/messages'
+import { sponsorPagePath } from '../qb/page'
+import { readPublication, type PublicationView } from '../qb/play'
 import { problemText } from '../qb/problems'
-import { navigate } from '../qb/router'
-import { SubHead } from '../frame/Header'
-import { INBOX_PATH, INBOX_QUERY, markItem, readInboxItem, targetOf, type ItemKind } from './api'
-import { senderOf } from './InboxPage'
+import { Link, navigate } from '../qb/router'
+import { LazyImage } from '../qb/view/LazyImage'
+import { SponsorPicture } from '../qb/view/SponsorPicture'
+import { INBOX_PATH, INBOX_QUERY, markItem, readInboxItem, targetOf, type InboxItem, type ItemKind } from './api'
 import './messages'
 
+/** The near-black button across the page (⑪e ⑪f ⑪g). */
+const GO = 'bg-foreground text-background hover:bg-foreground/90 h-12 w-full rounded-full text-base font-bold'
+
+/** ⑪f: what passing the notice's quiz offers and how long it is open ("门票 1 张 · 值 300 学分 · 还剩 28 天"). */
+export function offerLine(publication: Pick<PublicationView, 'maxReward' | 'redeemDescription' | 'digitalDescription'
+  | 'rewardMethod' | 'endAt'>, at: string, t: (key: string, options?: Record<string, unknown>) => string): string {
+  const amount = publication.maxReward ? formatKudos(publication.maxReward) : ''
+  const offer = publication.rewardMethod === 'OFFLINE_REDEEM' ? publication.redeemDescription
+    : publication.rewardMethod === 'DIGITAL_PRIZE' ? publication.digitalDescription : null
+  const worth = offer && amount ? t('history.row.worth', { name: offer, amount })
+    : amount ? t('history.row.upTo', { amount }) : ''
+  const days = Math.max(0, Math.ceil((Date.parse(publication.endAt) - Date.parse(at)) / 86_400_000))
+  const left = Number.isFinite(days) ? t('history.row.daysLeft', { count: days }) : ''
+  return [worth, left].filter(Boolean).join(' · ')
+}
+
+/** ⑪f: the notice's quiz as a small card (its cover 96 × 54, its name, what it offers), leading to its start page. */
+function PublicationCard({ publicationId, at }: { publicationId: string; at: string }) {
+  const { t } = useTranslation(APP)
+  const publication = useQuery({ queryKey: ['qb', 'inbox-publication', publicationId],
+    queryFn: () => readPublication({ publicationId, at, country: null }), retry: false })
+  const found = publication.data
+  if (!found) return null
+  return (
+    <Link to={`/p/${encodeURIComponent(publicationId)}`} data-testid="inbox-item-publication"
+      className="border-border text-foreground flex gap-3 rounded-[14px] border p-2.5">
+      <span className="bg-muted relative h-[54px] w-24 shrink-0 overflow-hidden rounded-[8px]">
+        {found.cover
+          ? <LazyImage fileId={found.cover} variant="w320" alt="" className="absolute inset-0 size-full" />
+          : <CoverPlaceholder seed={publicationId} className="absolute inset-0 size-full" />}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+        <span className="truncate text-[15px] font-bold">{found.name}</span>
+        <span className="text-muted-foreground text-[13px]">{offerLine(found, at, t)}</span>
+      </span>
+    </Link>
+  )
+}
+
+/** The first row: who it is from (the product's mark, or the Sponsor's picture), and when. */
+function Lead({ item, at }: { item: InboxItem; at: string }) {
+  const { t, i18n: { language } } = useTranslation(APP)
+  const sponsor = !!item.sponsorName || item.sender === 'SPONSOR'
+  const day = dayText(item.at, at, language, t('history.row.today'))
+  const until = item.expiresAt ? t('inbox.note.validUntil', { date: dayText(item.expiresAt, at, language, t('history.row.today')) }) : null
+  const publication = useQuery({ queryKey: ['qb', 'inbox-publication', item.publicationId],
+    queryFn: () => readPublication({ publicationId: item.publicationId!, at, country: null }),
+    enabled: sponsor && !!item.publicationId, retry: false })
+  const handle = publication.data?.sponsorHandle
+  if (!sponsor) {
+    const brand = BRAND.names[i18n.language as 'en' | 'zh' | 'ja'] ?? BRAND.names.en
+    return (
+      <EntityLead square name={brand} to="/about" id="inbox-item-head"
+        avatar={<span className="bg-primary text-primary-foreground flex size-full items-center justify-center"><BrandMark className="size-8" /></span>}
+        note={[t('inbox.official'), day].join(' · ')} />
+    )
+  }
+  const name = item.sponsorName ?? t('inbox.fromSponsorUnknown')
+  return (
+    <EntityLead name={name} to={handle ? sponsorPagePath(handle) : undefined} id="inbox-item-head"
+      avatar={<SponsorPicture avatar={item.sponsorAvatar} name={name} className="size-full text-xl" />}
+      note={[day, until].filter(Boolean).join(' · ')} />
+  )
+}
+
 /**
- * One item of the inbox (U-62, U-63): read when opened (the server records the first reading, Q7-14). QuizBuks's texts
- * are Markdown (`MarkdownView`, no raw HTML); a sponsor's notice is plain text, never rendered, and its only way out
- * is its quiz ("View quiz", which records the click before going there). Only an item still in the taker's inbox is
- * found: a withdrawn or expired one is gone.
+ * One item of the inbox (U-62, U-63; ⑪e ⑪f ⑪g, Q121d): read when opened (the server records the first reading,
+ * Q7-14). No bar above it: the first row is who it is from and when; the title, the text, and the way on as a
+ * near-black button across the page. QuizBuks's texts are Markdown (`MarkdownView`, no raw HTML); a sponsor's notice
+ * is plain text, never rendered, with its quiz as a card and "Challenge" (which records the click before going there).
+ * Only an item still in the taker's inbox is found: a withdrawn or expired one is gone (⑪g).
  */
 export function InboxItemPage({ kind, id }: { kind: ItemKind; id: string }) {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   const queryClient = useQueryClient()
+  // ⑪e ⑪f ⑪g: no bar above the page, whatever state it is in (the first row claims it too).
+  useClaimHead()
+  const [at] = useState(() => new Date().toISOString())
   const item = useQuery({ queryKey: [...INBOX_QUERY, 'item', kind, id], queryFn: () => readInboxItem(kind, id) })
   const marked = useRef(false)
   const read = useMutation({
@@ -45,61 +122,67 @@ export function InboxItemPage({ kind, id }: { kind: ItemKind; id: string }) {
     }
   }, [found, read])
 
-  // Q113 X6 (2026-11-28): x.com's detail head, "← Message", back to the list; the message's own title under it.
-  const back = <SubHead title={t('inbox.itemHead')} id="inbox-item-head" back={{ to: INBOX_PATH, label: t('inbox.back') }} />
-  if (item.isPending) return <PageState kind="loading" />
+  if (item.isPending) {
+    // ⑦d: the first row's and the text's shapes, not a spinner.
+    return (
+      <Loading>
+        <div className="flex items-center gap-2">
+          <Bone.Circle className="size-[52px]" />
+          <div className="flex flex-1 flex-col gap-2"><Bone.Bar width={50} title /><Bone.Bar width={35} /></div>
+        </div>
+        <div className="mt-5 flex flex-col gap-2"><Bone.Bar width={80} title /><Bone.Bar /><Bone.Bar width={90} /></div>
+      </Loading>
+    )
+  }
   if (item.isError) {
     return <PageState kind="error" description={problemText(item.error)}
       action={<Button variant="outline" onClick={() => void item.refetch()}>{tQb('retry')}</Button>} />
   }
   if (!found) {
     return (
-      <section className="flex flex-col gap-4" data-testid="inbox-item-gone">
-        {back}
-        <PageState kind="notFound" titleAs="h1" description={t('inbox.gone')} />
+      <section className="flex flex-col items-center gap-2.5 px-2 pt-[120px] text-center" data-testid="inbox-item-gone">
+        <BellOff aria-hidden className="text-muted-foreground size-10" strokeWidth={1.6} />
+        <h1 className="text-xl font-extrabold" tabIndex={-1} data-slot="page-title">{t('inbox.goneTitle')}</h1>
+        <p className="text-muted-foreground text-[15px] leading-relaxed">{t('inbox.goneHint')}</p>
+        <Button asChild className={`${GO} mt-[18px]`}>
+          <Link to={INBOX_PATH} data-testid="inbox-item-back">{t('inbox.backToInbox')}</Link>
+        </Button>
       </section>
     )
   }
   const title = pickText(found.title, i18n.language)
   const body = pickText(found.body, i18n.language)
   const target = targetOf(found)
-  const label = found.itemKind === 'MESSAGE' && found.action ? t(`inbox.action.${found.action}`) : t('inbox.viewQuiz')
+  const notice = found.itemKind === 'BROADCAST' && found.sender === 'SPONSOR'
+  const label = notice ? t('inbox.challenge')
+    : found.itemKind === 'MESSAGE' && found.action ? t(`inbox.action.${found.action}`) : t('inbox.viewQuiz')
   const go = () => {
     if (!target) return
     // The click is recorded first (Q7-14: a conversion is a start after it); a failure does not keep the taker.
     click.mutate(undefined, { onSettled: () => navigate(target) })
   }
   return (
-    <article className="flex flex-col gap-4" aria-labelledby="inbox-item-title" data-testid="inbox-item"
-      data-kind={found.itemKind}>
-      {back}
-      <header className="flex flex-col gap-1">
-        <h2 id="inbox-item-title" data-testid="inbox-item-title" className="text-[17px] leading-6 font-bold" lang={title.lang}>{title.text}</h2>
-        <p className="text-muted-foreground flex flex-wrap gap-x-3 text-[15px] leading-5">
-          <span data-testid="inbox-item-sender">{senderOf(found, t)}</span>
-          <span>{formatWhen(found.at)}</span>
-          {found.expiresAt && <span>{t('inbox.until', { time: formatWhen(found.expiresAt) })}</span>}
-        </p>
-      </header>
+    <article className="flex flex-col" aria-labelledby="inbox-item-head" data-testid="inbox-item" data-kind={found.itemKind}>
+      <Lead item={found} at={at} />
+      <h2 id="inbox-item-title" data-testid="inbox-item-title" className="pt-5 text-[22px] leading-[1.35] font-extrabold"
+        lang={title.lang}>{title.text}</h2>
       {/* Markdown only for the platform's announcements; a message or a notice carries others' words (review H2). */}
-      {found.markdown && found.itemKind === 'BROADCAST' && found.sender === 'PLATFORM' ? (
-        <MarkdownView text={body.text} lang={body.lang} />
-      ) : (
-        // A sponsor's text, or a message with a sponsor's publication name, exactly as written: never a link (Q7-10).
-        <p className="whitespace-pre-wrap break-words" lang={body.lang} data-testid="inbox-item-plain">{body.text}</p>
-      )}
+      <div className="pt-3 text-base leading-[1.7]">
+        {found.markdown && found.itemKind === 'BROADCAST' && found.sender === 'PLATFORM' ? (
+          <MarkdownView text={body.text} lang={body.lang} />
+        ) : (
+          // A sponsor's text, or a message with a sponsor's publication name, exactly as written: never a link (Q7-10).
+          <p className="whitespace-pre-wrap break-words" lang={body.lang} data-testid="inbox-item-plain">{body.text}</p>
+        )}
+      </div>
       {/* Q68: a sponsor's own message: what to do about it is the Sponsor console's, on a computer. */}
       {found.itemKind === 'MESSAGE' && (found.action === 'CASH' || found.action === 'REDEEM'
         || found.action === 'DIGITAL') && (
-        <p className="text-muted-foreground text-[15px] leading-5" data-testid="inbox-item-console">{t('mySponsor.consoleHint')}</p>
+        <p className="text-muted-foreground pt-3 text-[15px] leading-5" data-testid="inbox-item-console">{t('mySponsor.consoleHint')}</p>
       )}
+      {notice && found.publicationId && <div className="pt-5"><PublicationCard publicationId={found.publicationId} at={at} /></div>}
       {target && (
-        <div>
-          <Button onClick={go} disabled={click.isPending} data-testid="inbox-item-go">
-            <ArrowRight aria-hidden />
-            {label}
-          </Button>
-        </div>
+        <Button className={`${GO} mt-6`} onClick={go} disabled={click.isPending} data-testid="inbox-item-go">{label}</Button>
       )}
     </article>
   )

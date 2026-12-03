@@ -126,8 +126,11 @@ describe('conversations (Q82)', () => {
     render(<App />)
     const row = await screen.findByTestId('conversation-row')
     expect(row).toHaveTextContent('Acme Tea')
-    expect(row).toHaveTextContent('Capitals')
+    // ⑪d (Q121d): what it is about, under the Sponsor; a green dot for a new reply.
+    expect(row).toHaveTextContent('About "Capitals')
     expect(row).toHaveAttribute('data-unread', 'true')
+    expect(within(row).getByTestId('conversation-unread')).toHaveAccessibleName('New reply')
+    expect(screen.getByTestId('conversations-intro')).toHaveTextContent('You can ask Sponsors about quizzes you answered')
     await expectAccessible()
   })
 

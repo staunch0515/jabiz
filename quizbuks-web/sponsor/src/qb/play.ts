@@ -965,6 +965,15 @@ export interface HistoryRow {
   digitalPrizeId: string | null
   digitalStatus: DigitalStatus | null
   digitalSendBy: string | null
+  /** Q121d: the prize's own description (to collect, digital); while answering, what passing offers. */
+  redeemDescription?: string | null
+  digitalDescription?: string | null
+  maxReward?: number | null
+  offerRedeem?: string | null
+  offerDigital?: string | null
+  /** Q121d: how many questions have an answer, out of how many the attempt has. */
+  answeredCount?: number
+  questionTotal?: number
   startedAt: string
   submittedAt: string | null
   deadline: string
@@ -1035,6 +1044,13 @@ export async function readHistory(request: HistoryRequest): Promise<QueryPage<Hi
       digitalPrizeId: textOrNull(row.digitalPrizeId),
       digitalStatus: textOrNull(row.digitalStatus) as DigitalStatus | null,
       digitalSendBy: textOrNull(row.digitalSendBy),
+      redeemDescription: textOrNull(row.redeemDescription),
+      digitalDescription: textOrNull(row.digitalDescription),
+      maxReward: row.maxReward === null || row.maxReward === undefined ? null : numberOf(row.maxReward),
+      offerRedeem: textOrNull(row.offerRedeem),
+      offerDigital: textOrNull(row.offerDigital),
+      answeredCount: numberOf(row.answeredCount ?? 0),
+      questionTotal: numberOf(row.questionTotal ?? 0),
       startedAt: String(row.startedAt ?? ''),
       submittedAt: textOrNull(row.submittedAt),
       deadline: String(row.deadline ?? ''),

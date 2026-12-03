@@ -3,10 +3,11 @@ import { formatWhen } from '../qb/when'
 import { AreaHeader } from '../frame/AreaHeader'
 import { EmptyState } from '../frame/EmptyState'
 import { LoadMore } from '../frame/LoadMore'
-import { Loading, RowPlaceholder } from '../frame/Placeholder'
+import { AnsweredPlaceholder, Loading } from '../frame/Placeholder'
 import { Alert, AlertDescription, Button, cn, Input, Label, PageState } from '@jabiz/ui'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { ChevronRight, Gift, Play, Search } from 'lucide-react'
+import { Gift, Search } from 'lucide-react'
+import { dayText } from '../frame/days'
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import '../frame/messages'
@@ -19,8 +20,7 @@ import { readHistory, type HistoryCategory, type HistoryRow } from '../qb/play'
 import { problemText } from '../qb/problems'
 import { Link } from '../qb/router'
 import { LazyImage } from '../qb/view/LazyImage'
-import { SponsorPicture } from '../qb/view/SponsorPicture'
-import { PostAgeText } from '../qb/view/FeedCard'
+import { CoverPlaceholder } from '../qb/Illustrations'
 import { minutesUntil } from './PublicationPage'
 
 /** Rows per page of the history. */
@@ -34,9 +34,6 @@ const CATEGORIES: Record<Show, HistoryCategory[] | undefined> = {
   finished: ['PASSED', 'FAILED'],
   unfinished: ['IN_PROGRESS', 'TIMED_OUT'],
 }
-
-/** The reward kinds that leave the taker something to see through (Q22): shown in the row's quote box. */
-const PRIZES = new Set(['CASH', 'REDEEM', 'DIGITAL'])
 
 /**
  * Q114 C5: where a prize has come to rest (collected, received, past, void): nothing is left for the taker to do. It is
@@ -55,122 +52,147 @@ export function prizeSettled(row: Pick<HistoryRow, 'rewardStatus' | 'cashStatus'
   return !!row.rewardStatus && !!status && (SETTLED[row.rewardStatus]?.has(status) ?? false)
 }
 
+/** Whole days from `at` to `time`, at least 0. */
+function daysUntil(time: string | null, at: string): number {
+  const end = time ? Date.parse(time) : NaN
+  return Number.isFinite(end) ? Math.max(0, Math.ceil((end - Date.parse(at)) / 86_400_000)) : 0
+}
+
+/** The colour of a row's state line (⑥): passed in the main colour, in progress in the warning's, the rest grey. */
+type Tone = 'primary' | 'warning' | 'muted'
+const TONE: Record<Tone, string> = { primary: 'text-primary', warning: 'text-warning', muted: 'text-muted-foreground' }
+
+/** The line under a row (⑥): what is left to do, in the reward's colour for a prize, with its pill. */
+interface RowLine {
+  text: string
+  reward: boolean
+  action: string
+  /** A page to go to; else the button continues the attempt. */
+  to?: string
+}
+
+/** The prize's status of a passed row, when its reward is a prize. */
+function prizeStatus(row: HistoryRow): string | null {
+  return row.rewardStatus === 'CASH' ? row.cashStatus : row.rewardStatus === 'REDEEM' ? row.redeemStatus ?? 'DUE'
+    : row.rewardStatus === 'DIGITAL' ? row.digitalStatus ?? 'DUE' : null
+}
+
 /**
- * One attempt (Q66; Q113d-1, as a post of X's timeline): the sponsor's picture (40 px) beside the sponsor's name and
- * when it started; the publication's name leads back to its start page, its cover beside the text; then the
- * category as a pill (passed in the reward's gold), the score and a reward paid in Kudos, with the attempt to continue
- * or the result at the line's end. A prize (cash, to collect, digital) is a quote box under it, which opens the result
- * where it is handled.
+ * What a row of the answered list says (⑥, the table in docs/quizbuks/plans/impl/Q121d.md): the badge on the cover,
+ * the state line and its colour, and the line under it with its pill. Kept apart from the markup for the tests.
+ */
+export function answeredRow(row: HistoryRow, at: string, t: (key: string, options?: Record<string, unknown>) => string,
+  language: string) {
+  const amount = formatKudos(row.reward)
+  const survey = row.kind === 'SURVEY'
+  const left = minutesUntil(row.deadline, Date.parse(at))
+  const open = row.category === 'IN_PROGRESS' && left > 0
+  const unfinished = row.category === 'IN_PROGRESS' || row.category === 'TIMED_OUT'
+  const result = `/result/${row.attemptId}`
+  const badge = survey ? t('history.row.survey')
+    : unfinished ? t('history.row.questions', { answered: row.answeredCount ?? 0, total: row.questionTotal ?? 0 })
+      : `${row.score ?? 0}/${row.fullScore}`
+  let state: string
+  let tone: Tone = 'muted'
+  let line: RowLine | null = null
+  if (open) {
+    state = t('history.row.inProgress', { count: left })
+    tone = 'warning'
+    const worth = row.maxReward ? formatKudos(row.maxReward) : ''
+    const offer = row.offerRedeem ?? row.offerDigital
+    const text = offer && worth ? t('history.row.worth', { name: offer, amount: worth })
+      : worth ? t('history.row.upTo', { amount: worth }) : ''
+    line = { text, reward: false, action: t('history.row.actions.continue') }
+  } else if (unfinished) {
+    state = t('history.row.timedOut')
+  } else if (row.category === 'FAILED') {
+    state = survey ? t('history.surveyCategories.FAILED') : t('history.row.failed')
+  } else if (survey) {
+    tone = 'primary'
+    state = row.rewardStatus === 'PAID' ? t('history.row.submittedPaid', { amount })
+      : row.rewardStatus === 'PENDING' ? t('history.row.submittedPending', { amount }) : t('history.row.submitted')
+  } else {
+    tone = 'primary'
+    const status = prizeStatus(row)
+    state = t('history.row.passed')
+    if (row.rewardStatus === 'PAID') state = t('history.row.passedPaid', { amount })
+    else if (row.rewardStatus === 'PENDING') {
+      state = t('history.row.passedPending', { amount })
+      tone = 'warning'
+    } else if (status && prizeSettled(row)) {
+      state = status === 'EXPIRED' ? t('history.row.prizeExpired') : status === 'VOID' ? t('history.row.prizeVoid')
+        : t('history.row.prizeTaken')
+    } else if (status && row.rewardStatus === 'CASH') {
+      line = { text: t('history.row.cash', { amount, code: row.cashCode ?? '' }), reward: true, to: result,
+        action: status === 'DISPUTED' ? t('history.row.actions.view') : t('history.row.actions.confirm') }
+    } else if (status && row.rewardStatus === 'REDEEM') {
+      const worth = t('history.row.worth', { name: row.redeemDescription ?? t('history.row.prize'), amount })
+      line = status === 'CLAIMED'
+        ? { text: `${worth} · ${t('history.row.withSponsor')}`, reward: true, to: result, action: t('history.row.actions.view') }
+        : { text: `${worth} · ${t('history.row.daysLeft', { count: daysUntil(row.redeemExpiresAt, at) })}`, reward: true,
+          to: result, action: t('history.row.actions.collect') }
+    } else if (status && row.rewardStatus === 'DIGITAL') {
+      const worth = t('history.row.worth', { name: row.digitalDescription ?? t('history.row.digitalPrize'), amount })
+      const when = status === 'DUE' && row.digitalSendBy
+        ? t('history.row.sendBy', { date: dayText(row.digitalSendBy, at, language, t('history.row.today')) })
+        : status === 'DELIVERED' ? t('history.row.delivered') : status === 'DISPUTED' ? t('history.row.disputed')
+          : status === 'OVERDUE' ? t('history.row.overdue') : ''
+      line = { text: when ? `${worth} · ${when}` : worth, reward: true, to: result, action: t('history.row.actions.view') }
+    }
+  }
+  return { badge, state, tone, line, open, to: unfinished ? `/p/${row.publicationId}` : result }
+}
+
+/**
+ * One attempt (⑥, Q121d): the cover (136 × 77) at the left with a badge in its corner (the score, how many answered,
+ * or "survey"); at its right the name in bold, the sponsor and the day, and the state in its colour; all of it one
+ * link, to the result (to the start page while unfinished). Under it, when something is left to do, a line in the
+ * reward's colour (grey while answering) with a near-black pill: continue answering, collect, confirm, view.
  */
 export function HistoryItem({ row, at, onContinue, starting }: { row: HistoryRow; at: string; onContinue: () => void; starting: boolean }) {
-  const { t } = useTranslation(APP)
-  const finished = row.category === 'PASSED' || row.category === 'FAILED'
-  const left = minutesUntil(row.deadline)
-  const page = `/p/${row.publicationId}`
+  const { t, i18n: { language } } = useTranslation(APP)
   const sponsor = row.sponsorCompany ?? row.sponsorName ?? null
-  const prize = finished && row.rewardStatus && PRIZES.has(row.rewardStatus)
-  const result = `/result/${row.attemptId}`
-  return (
-    <li className="border-border flex gap-2 border-b px-4 py-3" data-testid="history-row" data-category={row.category}>
-      <SponsorPicture avatar={row.sponsorAvatar} name={sponsor ?? row.name} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <p className="flex h-5 min-w-0 items-center gap-1 whitespace-nowrap">
-          {sponsor && <span className="truncate font-bold" data-testid="history-sponsor">{sponsor}</span>}
-          {sponsor && <span aria-hidden className="text-muted-foreground">·</span>}
-          <span className="text-muted-foreground shrink-0">
-            <PostAgeText startAt={row.startedAt} at={at} testId="history-age"
-              title={t('history.startedAt', { time: formatWhen(row.startedAt) })} />
-          </span>
-        </p>
-        <div className="mt-0.5 flex gap-3">
-          <h2 className="line-clamp-2 min-w-0 flex-1 text-[15px] leading-5 font-normal">
-            <Link to={page} data-testid="history-name" className="underline-offset-2 hover:underline">{row.name}</Link>
-          </h2>
-          {/* Q114 C11: a cover beside the name only where the publication has one (no picture standing in for it). */}
-          {row.cover && (
-            <Link to={page} aria-label={row.name} data-testid="history-cover"
-              className="bg-muted border-qb-outline relative aspect-video w-16 shrink-0 self-start overflow-hidden rounded-[8px] border">
-              <LazyImage fileId={row.cover} variant="w320" alt="" className="absolute inset-0 size-full" />
-            </Link>
-          )}
-        </div>
-        <div className="mt-2 flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1">
-          <span data-testid="history-category"
-            className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-[13px] font-bold',
-              row.category === 'PASSED' ? 'bg-qb-reward/15 text-qb-reward-foreground' : 'bg-secondary text-secondary-foreground')}>
-            {/* A survey (Q12) is completed or not, never passed. */}
-            {row.kind === 'SURVEY' && finished ? t(`history.surveyCategories.${row.category}`)
-              : t(`history.categories.${row.category}`)}
-          </span>
-          {finished && row.kind !== 'SURVEY' && (
-            <span className="text-muted-foreground" data-testid="history-score">
-              {t('history.score', { score: row.score ?? 0, full: row.fullScore })}
-            </span>
-          )}
-          {finished && !prize && <span className="text-muted-foreground"><RewardLine row={row} /></span>}
-          {row.category === 'TIMED_OUT' && <span className="text-muted-foreground">{t('history.timedOut')}</span>}
-          <span className="flex-1" />
-          {row.category === 'IN_PROGRESS' && left > 0 ? (
-            <Button size="sm" className="h-8 rounded-full px-3.5 font-bold" disabled={starting} onClick={onContinue}
-              aria-label={`${t('detail.continue', { count: left })}: ${row.name}`} data-testid="history-continue">
-              <Play aria-hidden />
-              {t('history.continueShort')}
-            </Button>
-          ) : (finished || row.category === 'TIMED_OUT') && (
-            <Button asChild size="icon" variant="ghost" className="-my-1.5 -mr-2 size-9 shrink-0 rounded-full">
-              <Link to={result} data-testid="history-open" aria-label={`${t('history.seeResult')}: ${row.name}`}>
-                <ChevronRight aria-hidden />
-              </Link>
-            </Button>
-          )}
-        </div>
-        {prize && prizeSettled(row) && (
-          <Link to={result} data-testid="history-prize" data-settled="true"
-            className="text-muted-foreground mt-2 flex items-center gap-2 underline-offset-2 hover:underline">
-            <Gift aria-hidden className="size-4 shrink-0" />
-            <span className="min-w-0 flex-1"><RewardLine row={row} /></span>
-          </Link>
-        )}
-        {prize && !prizeSettled(row) && (
-          <Link to={result} data-testid="history-prize"
-            className="border-qb-reward bg-qb-reward/10 hover:bg-qb-reward/20 mt-3 flex items-center gap-3 rounded-[16px] border p-3">
-            <span aria-hidden className="bg-qb-reward/15 text-qb-reward-foreground flex size-8 shrink-0 items-center justify-center rounded-full">
-              <Gift className="size-[18px]" />
-            </span>
-            {/* Q114 M18: in the box, the short line ("150 Kudos · collect"); the whole one is its name. */}
-            <span className="min-w-0 flex-1 font-bold"><PrizeShort row={row} /></span>
-          </Link>
-        )}
-      </div>
-    </li>
-  )
-}
-
-/** The statuses of a prize still waiting that have a short line for the box (`history.short.<kind>.<status>`). */
-const SHORT: Record<string, ReadonlySet<string>> = {
-  CASH: new Set(['DUE', 'MARKED_PAID', 'DISPUTED', 'OVERDUE']),
-  REDEEM: new Set(['DUE', 'CLAIMED']),
-  DIGITAL: new Set(['DUE', 'DELIVERED', 'DISPUTED', 'OVERDUE']),
-}
-
-/**
- * Q114 M18: a waiting prize in a few words, the amount first ("150 Kudos · collect"), so the box keeps to one line on
- * a phone; the whole line (`RewardLine`) is what assistive technology reads. A status without a short line shows the
- * whole one.
- */
-function PrizeShort({ row }: { row: HistoryRow }) {
-  const { t } = useTranslation(APP)
-  const kind = row.rewardStatus ?? ''
-  const status = kind === 'CASH' ? row.cashStatus : kind === 'REDEEM' ? row.redeemStatus ?? 'DUE'
-    : kind === 'DIGITAL' ? row.digitalStatus ?? 'DUE' : null
-  if (!status || !SHORT[kind]?.has(status)) return <RewardLine row={row} />
-  return (
+  const view = answeredRow(row, at, t, language)
+  const line = view.line
+  const day = dayText(row.submittedAt ?? row.startedAt, at, language, t('history.row.today'))
+  const lineInside = line && (
     <>
-      <span aria-hidden data-testid="history-prize-short">
-        {t(`history.short.${kind}.${status}`, { amount: formatKudos(row.reward), code: row.cashCode ?? '' })}
-      </span>
-      <span className="sr-only"><RewardLine row={row} /></span>
+      <Gift aria-hidden className="size-[18px] shrink-0" />
+      <span className="min-w-0 flex-1 truncate font-semibold" data-testid="history-line-text">{line.text}</span>
+      <span className="bg-foreground text-background flex h-8 shrink-0 items-center rounded-full px-3.5 text-sm font-bold"
+        data-testid="history-action">{line.action}</span>
     </>
+  )
+  const lineClass = cn('flex items-center gap-2 text-left text-sm',
+    line?.reward ? 'text-qb-reward-foreground' : 'text-muted-foreground')
+  return (
+    <li className="border-border flex flex-col gap-2.5 border-b px-3.5 py-3.5" data-testid="history-row"
+      data-category={row.category}>
+      <Link to={view.to} className="flex gap-3" data-testid="history-open">
+        <span className="bg-muted border-qb-outline relative h-(--x-answered-cover-height) w-(--x-answered-cover-width) shrink-0 overflow-hidden rounded-(--x-answered-cover-radius) border"
+          data-testid="history-cover">
+          {row.cover
+            ? <LazyImage fileId={row.cover} variant="w320" alt="" className="absolute inset-0 size-full" />
+            : <CoverPlaceholder seed={row.publicationId} className="absolute inset-0 size-full" />}
+          <span className="absolute right-1.5 bottom-1.5 rounded-full bg-black/70 px-2 py-0.5 text-xs font-bold text-white"
+            data-testid="history-badge">{view.badge}</span>
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+          <span className="line-clamp-2 text-[15px] leading-[1.4] font-bold" data-testid="history-name">{row.name}</span>
+          <span className="text-muted-foreground truncate text-[13px]" data-testid="history-meta">
+            {sponsor ? `${sponsor} · ${day}` : day}
+          </span>
+          <span className={cn('text-[13px] font-semibold', TONE[view.tone])} data-testid="history-state"
+            data-tone={view.tone}>{view.state}</span>
+        </span>
+      </Link>
+      {line && (line.to
+        ? <Link to={line.to} className={lineClass} data-testid="history-line">{lineInside}</Link>
+        : (
+          <button type="button" className={lineClass} disabled={starting} onClick={onContinue} data-testid="history-line"
+            aria-label={`${line.action}: ${row.name}`}>{lineInside}</button>
+        ))}
+    </li>
   )
 }
 
@@ -266,19 +288,24 @@ export function HistoryPage({ tab }: { tab: 'answered' | 'finished' | 'unfinishe
       )}
       {history.isPending ? (
         // Q120a (⑦d): grey rows of the list's shape, not a spinner in the middle.
-        <Loading><RowPlaceholder /></Loading>
+        <Loading><AnsweredPlaceholder /></Loading>
       ) : history.isError && !history.isFetchNextPageError ? (
         <PageState kind="error" description={problemText(history.error)}
           action={<Button variant="outline" onClick={() => void history.refetch()}>{tQb('retry')}</Button>} />
       ) : rows.length === 0 ? (
-        <EmptyState title={t('history.emptyTitle')}
-          description={q || show !== 'all' ? t('history.noMatch') : t('history.empty')}
-          action={<Button asChild variant="outline"><Link to="/">{t('history.findQuiz')}</Link></Button>}
-          data-testid="history-empty" />
+        // ⑥b; a search or a tab with nothing as ⑦c (Q121d, Q7): the sentence alone, the way on where there is one.
+        q ? <EmptyState title={t('history.row.noResult', { q })} data-testid="history-empty" />
+          : (
+            <EmptyState data-testid="history-empty"
+              title={show === 'finished' ? t('history.row.emptyDone') : show === 'unfinished' ? t('history.row.emptyOpen')
+                : t('history.emptyTitle')}
+              description={show === 'all' ? t('history.empty') : undefined}
+              action={{ label: t('history.findQuiz'), to: '/', testId: 'empty-action' }} />
+          )
       ) : (
         <>
-          {/* Q113d-1: rows across the column, a divider between them, as the home's posts. */}
-          <ul className="border-border -mx-4 flex flex-col border-t" data-testid="history-list">
+          {/* ⑥: rows across the column, a divider under each. */}
+          <ul className="-mx-4 -mt-4 flex flex-col" data-testid="history-list">
             {rows.map((row) => (
               <HistoryItem key={row.attemptId} row={row} at={at} starting={start.isPending}
                 onContinue={() => start.mutate(row.publicationId)} />
