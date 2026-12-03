@@ -103,6 +103,20 @@ class SearchSponsorsIT extends PlayItSupport {
             .containsExactlyInAnyOrder(busyHandle, quietHandle);
     }
 
+    /** Q122a (decision 5): the tab "Quizzes" finds a Sponsor's publications by its company too (`qb.app.feed`'s `q`). */
+    @Test
+    void theQuizzesAreFoundByTheirSponsorsCompany() {
+        String word = word();
+        String sponsor = newSponsor(unique("s-q122-feed"));
+        publishedPage(sponsor, "Leaf " + word.toUpperCase(), "Hello");
+        credit(sponsor, 20_000);
+        String publication = livePublication(sponsor, "Plain name");
+        String taker = taker(newTaker(unique("t-q122-feed"), "JP"));
+        assertThat(feed(taker, "JP", Map.of("q", word))).extracting(row -> row.get("publicationId"))
+            .containsExactly(publication);
+        assertThat(feed(taker, "JP", Map.of("q", "%" + word))).isEmpty();
+    }
+
     @Test
     void takesTheWordsLiterally() {
         String word = word();

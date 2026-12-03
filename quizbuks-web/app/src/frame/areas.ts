@@ -48,7 +48,6 @@ import {
   KudosIcon,
   MapIcon,
   PersonIcon,
-  ReferIcon,
   ScanIcon,
   SearchIcon,
   SettingsIcon,

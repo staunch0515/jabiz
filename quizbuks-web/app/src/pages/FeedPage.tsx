@@ -195,7 +195,7 @@ export function FeedControlsProvider({ children }: { children: ReactNode }) {
   return <FeedControlsContext.Provider value={value}>{children}</FeedControlsContext.Provider>
 }
 
-function useFeedControls(): FeedControls {
+export function useFeedControls(): FeedControls {
   const controls = useContext(FeedControlsContext)
   if (!controls) throw new Error('useFeedControls needs a <FeedControlsProvider> around it')
   return controls
@@ -448,7 +448,7 @@ function FiltersForm({ value, onApply }: { value: FeedFilters; onApply: (filters
 }
 
 /** The advanced filters in a sheet from the bottom; applied together. */
-function FiltersSheet({ open, onOpenChange, value, onApply, method, onMethod }: {
+export function FiltersSheet({ open, onOpenChange, value, onApply, method, onMethod }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   value: FeedFilters

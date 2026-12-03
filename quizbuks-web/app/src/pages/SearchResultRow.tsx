@@ -1,10 +1,15 @@
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { Bone, Loading } from '../frame/Placeholder'
 import { APP } from '../messages'
+import { formatKudos } from '../qb/kudos'
 import { sponsorPagePath } from '../qb/page'
 import type { FeedCard, SponsorHit } from '../qb/play'
 import { Link } from '../qb/router'
+import { TimeLeftText } from '../qb/view/FeedCard'
+import { QBVIEW } from '../qb/view/messages'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
+import { prizeName } from '../qb/view/timeLeft'
 import '../frame/messages'
 
 /** A video's length as the board ⑫ writes it on the cover: "1:35", "12:04", "1:02:10". */
@@ -17,11 +22,34 @@ export function lengthText(seconds: number): string {
 }
 
 /**
- * A quiz found by the search (Q122a, board ⑫): a compact row, the whole of it a link to the quiz's page as the home's
- * post is. The cover 136×77 with the video's length at its bottom left, the title in two lines at most, the Sponsor.
+ * What passing earns, as the home's post says it (Q121a, ①): a prize by its name and what it is worth, the Kudos
+ * otherwise, a survey what answering earns; an entry fee after it.
  */
-export function SearchResultRow({ card }: { card: FeedCard }) {
+export function rewardLine(card: FeedCard, t: TFunction): string {
+  const prize = card.rewardMethod === 'OFFLINE_REDEEM' ? prizeName(card.redeemDescription)
+    : card.rewardMethod === 'DIGITAL_PRIZE' ? prizeName(card.digitalDescription) : null
+  const reward = card.kind === 'SURVEY' ? t('feed.surveyReward', { amount: formatKudos(card.maxReward) })
+    : prize ?? t('feed.upTo', { amount: formatKudos(card.maxReward) })
+  return [
+    reward,
+    prize ? t('feed.prizeValue', { amount: formatKudos(card.maxReward) }) : null,
+    card.entryFee ? t('feed.entryFee', { amount: formatKudos(card.entryFee) }) : null,
+  ].filter(Boolean).join(' · ')
+}
+
+/**
+ * A quiz found by the search (Q122a, board ⑫): a compact row, the whole of it a link to the quiz's page as the home's
+ * post is. The cover 136×77 with the video's length at its bottom left; beside it the title in two lines at most, the
+ * Sponsor and how long it is still open (under a day in the warning colour), what passing earns in the reward's colour,
+ * and in the brand's colour what passing lights (none when it lights nothing): the home's post's own facts and words.
+ */
+export function SearchResultRow({ card, at }: { card: FeedCard; at: string }) {
+  const { t } = useTranslation(QBVIEW)
   const sponsor = card.sponsorCompany ?? card.sponsorName
+  const gains = [
+    card.gainNodes ? t('feed.gains.nodes', { count: card.gainNodes }) : null,
+    card.gainNodes && card.gainAchievement ? t('feed.gains.achievement', { name: card.gainAchievement }) : null,
+  ].filter(Boolean)
   return (
     <li className="border-border border-b">
       <Link to={`/p/${card.publicationId}`} data-testid="search-row"
@@ -37,7 +65,18 @@ export function SearchResultRow({ card }: { card: FeedCard }) {
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="line-clamp-2 text-[15px] leading-5 font-bold" data-testid="search-row-title">{card.name}</span>
           {sponsor && (
-            <span className="text-muted-foreground truncate text-[13px] leading-4" data-testid="search-row-sponsor">{sponsor}</span>
+            <span className="text-muted-foreground flex min-w-0 gap-1 text-[13px] leading-4 whitespace-nowrap"
+              data-testid="search-row-sponsor">
+              <span className="min-w-0 truncate">{sponsor}</span>
+              <span className="contents" data-testid="search-row-left"><TimeLeftText endAt={card.endAt} at={at} /></span>
+            </span>
+          )}
+          <span className="text-qb-reward-foreground truncate text-[13px] leading-4 font-semibold"
+            data-testid="search-row-reward">{rewardLine(card, t)}</span>
+          {gains.length > 0 && (
+            <span className="text-primary truncate text-[13px] leading-4 font-semibold" data-testid="search-row-gains">
+              {gains.join(' · ')}
+            </span>
           )}
         </span>
       </Link>

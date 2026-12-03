@@ -10,14 +10,16 @@ import { FrameLink } from '../frame/FrameLink'
 import { TopHead } from '../frame/Header'
 import { LoadMore } from '../frame/LoadMore'
 import { Loading, RowPlaceholder } from '../frame/Placeholder'
-import { APP, QB } from '../messages'
+import { APP } from '../messages'
+import { QB } from '../qb/messages'
 import { shownLanguages } from '../qb/api'
 import { readFeed, searchSponsors } from '../qb/play'
 import { problemText } from '../qb/problems'
 import { useMainlandChina } from '../qb/region'
 import { Link, navigate, useLocation } from '../qb/router'
 import { useSoundSetting } from '../qb/SoundSettings'
-import { FEED_PAGE, FeedFiltersButton, feedFilters, NO_FILTERS, searchOf, searchPath, type FeedFilters, type MethodChoice } from './FeedPage'
+import { activeFilterCount, FEED_PAGE, FeedFiltersButton, feedFilters, FiltersSheet, NO_FILTERS, searchOf, searchPath, useFeedControls,
+  type FeedFilters, type MethodChoice } from './FeedPage'
 import { SearchResultRow, SearchRowsPlaceholder, SearchSponsorRow } from './SearchResultRow'
 import '../frame/messages'
 import { forgetSearch, forgetSearches, recentSearches, rememberSearch } from './recentSearches'
@@ -95,7 +97,10 @@ export function SearchPage({ country }: { name: string; country: string | null }
       <TopHead title={t('frame.search.title')} id="search-title" bleed actions={q ? <FeedFiltersButton /> : undefined}
         field={<SearchForm key={q} initial={q} autoFocus={!q} />} />
       {q ? (
-        <SearchResults q={q} tab={searchTabOf(location)} country={country} />
+        <>
+          <SearchResults q={q} tab={searchTabOf(location)} country={country} />
+          <SearchFiltersSheet />
+        </>
       ) : (
         <>
           <p className="text-muted-foreground pt-4 pb-2 text-[15px] leading-5" data-testid="search-hint">{t('frame.search.hint')}</p>
@@ -108,11 +113,29 @@ export function SearchPage({ country }: { name: string; country: string | null }
 }
 
 /**
- * The filters the quizzes are searched with (the head's filter button). TODO(Q122a): the home's choices, once
- * `FeedPage` lets the search read them and open their panel (asked of the main session); none until then.
+ * The filters the quizzes are searched with: the home's own choices (the head's filter button opens their panel), so
+ * that a filter chosen on either page narrows both, and clearing them here clears them there too.
  */
-function useSearchFilters(): { method: MethodChoice; filters: FeedFilters; active: number; clear: () => void } {
-  return { method: 'ALL', filters: NO_FILTERS, active: 0, clear: () => {} }
+function useSearchFilters(): { method: MethodChoice; filters: FeedFilters; active: number; clear: () => void
+  showAnswered: () => void } {
+  const { method, chooseMethod, filters, setFilters } = useFeedControls()
+  return {
+    method,
+    filters,
+    showAnswered: () => setFilters((current) => ({ ...current, includeAnswered: true })),
+    active: activeFilterCount(filters) + (method === 'ALL' ? 0 : 1),
+    clear: () => {
+      setFilters(NO_FILTERS)
+      chooseMethod('ALL')
+    },
+  }
+}
+
+/** The filters' panel of the search's page (the home draws its own while it is shown). */
+function SearchFiltersSheet() {
+  const { method, chooseMethod, filters, setFilters, open, setOpen } = useFeedControls()
+  return <FiltersSheet open={open} onOpenChange={setOpen} value={filters} onApply={setFilters} method={method}
+    onMethod={chooseMethod} />
 }
 
 /** The results of a search: both tabs' first pages are read at once, for their numbers and the empty state. */
@@ -125,7 +148,7 @@ function SearchResults({ q, tab, country }: { q: string; tab: SearchTab; country
   const region = useMainlandChina()
   const mainlandChina = region.mainlandChina
   const ready = !settings.isPending && !region.pending
-  const { method, filters, active, clear } = useSearchFilters()
+  const { method, filters, active, clear, showAnswered } = useSearchFilters()
   const filterList = feedFilters(filters)
   const quizzes = useInfiniteQuery({
     queryKey: ['qb', 'search', 'quizzes', at, country, q, filters.sort, filters.includeAnswered, method, filterList,
@@ -167,17 +190,31 @@ function SearchResults({ q, tab, country }: { q: string; tab: SearchTab; country
           <PageState kind="error" description={problemText(current.error)}
             action={<Button variant="outline" onClick={() => void current.refetch()}>{tQb('retry')}</Button>} />
         ) : currentRows.length === 0 ? (
+          <>
           <EmptyState data-testid="search-empty"
             title={noneAtAll ? t('frame.search.noneTitle', { q })
               : t(tab === 'quizzes' ? 'frame.search.noneQuizzes' : 'frame.search.noneSponsors', { q })}
             description={noneAtAll ? t('frame.search.noneHint') : undefined}
             action={noneAtAll && active > 0
               ? { label: t('frame.search.clearFilters'), onClick: clear, testId: 'search-clear-filters' } : undefined} />
+            {/* Q34, as the home under ⑦c: the answered quizzes are left out by default; said so, with the way to
+                show them (once shown, the filters' panel hides them again). */}
+            {tab === 'quizzes' && !filters.includeAnswered && (
+              <>
+                <div aria-hidden className="bg-border mt-7 h-px" />
+                <div className="flex flex-col gap-2.5 pt-5" data-testid="search-answered-hidden">
+                  <p className="text-muted-foreground text-center text-sm leading-relaxed">{t('feed.answeredHidden')}</p>
+                  <Button variant="outline" className="h-11 w-full rounded-full text-[15px] font-bold"
+                    data-testid="search-show-answered" onClick={showAnswered}>{t('feed.includeAnswered')}</Button>
+                </div>
+              </>
+            )}
+          </>
         ) : (
           <>
             <ul className="-mx-4 flex flex-col" data-testid={`search-${tab}-list`}>
               {tab === 'quizzes'
-                ? quizRows.map((card) => <SearchResultRow key={card.publicationId} card={card} />)
+                ? quizRows.map((card) => <SearchResultRow key={card.publicationId} card={card} at={at} />)
                 : sponsorRows.map((sponsor) => <SearchSponsorRow key={sponsor.handle} sponsor={sponsor} />)}
             </ul>
             <LoadMore hasMore={current.hasNextPage} loading={current.isFetchingNextPage} error={current.isFetchNextPageError}

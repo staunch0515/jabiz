@@ -1,6 +1,6 @@
 import { configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18next from 'i18next'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -20,9 +20,14 @@ const card = (over: Record<string, unknown>) => ({ publicationId: 'p1', name: '�
   sponsorAvatar: null, sponsorCountry: 'CN', sponsorHandle: 'yunling', startAt: '2026-11-25T00:00:00Z',
   endAt: '2099-01-01T00:00:00Z', timeLimitSec: 300, questionCount: 5, fullScore: 10, ...over })
 
+// The first ends in six and a half hours (under a day: the warning colour), pays a prize and lights three nodes; the
+// second pays Kudos and lights nothing.
+const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString()
 const QUIZZES = [
-  card({}),
-  card({ publicationId: 'p2', name: '白茶的年份怎么看', videoDurationSec: 724, sponsorCompany: '福鼎白茶坊' }),
+  card({ endAt: inHours(6.5), rewardMethod: 'OFFLINE_REDEEM', redeemDescription: '古树普洱试饮装。到店出示领奖码。',
+    gainNodes: 3, gainAchievement: '普洱入门' }),
+  card({ publicationId: 'p2', name: '白茶的年份怎么看', videoDurationSec: 724, sponsorCompany: '福鼎白茶坊',
+    rewardMethod: 'PLATFORM', maxReward: 50, endAt: inHours(24 * 3 + 5.5) }),
 ]
 const SPONSORS = [{ handle: 'yunling', company: '云岭茶舍', avatar: null, open: 2 }]
 
@@ -71,7 +76,16 @@ describe('the search (⑫)', () => {
       .toEqual(['古树普洱的三种冲泡', '白茶的年份怎么看'])
     expect(within(rows[0]).getByTestId('search-row-length')).toHaveTextContent('1:35')
     expect(within(rows[1]).getByTestId('search-row-length')).toHaveTextContent('12:04')
-    expect(within(rows[0]).getByTestId('search-row-sponsor')).toHaveTextContent('云岭茶舍')
+    expect(within(rows[0]).getByTestId('search-row-sponsor')).toHaveTextContent(/^云岭茶舍·\s*还剩 6小时$/)
+    expect(within(rows[0]).getByTestId('feed-card-left')).toHaveAttribute('data-soon', 'true')
+    expect(within(rows[1]).getByTestId('search-row-sponsor')).toHaveTextContent(/^福鼎白茶坊·\s*还剩 3天5小时$/)
+    expect(within(rows[1]).getByTestId('feed-card-left')).not.toHaveAttribute('data-soon')
+    // What passing earns: a prize by its name and what it is worth, the Kudos otherwise.
+    expect(within(rows[0]).getByTestId('search-row-reward')).toHaveTextContent('古树普洱试饮装 · 值 100 学分')
+    expect(within(rows[1]).getByTestId('search-row-reward')).toHaveTextContent('最高 50 学分')
+    // What passing lights; nothing when it lights nothing.
+    expect(within(rows[0]).getByTestId('search-row-gains')).toHaveTextContent('点亮 3 个技能点 · 成就「普洱入门」')
+    expect(within(rows[1]).queryByTestId('search-row-gains')).toBeNull()
     expect(rows[0]).toHaveAttribute('href', '/p/p1')
     // The numbers are counted with the first page.
     expect(posted.find((p) => p.path === '/api/queries/qb.app.feed')?.body).toMatchObject({ count: true,
@@ -101,18 +115,42 @@ describe('the search (⑫)', () => {
   })
 
   it('says nothing was found of either kind, and to try other words (⑦c)', async () => {
-    frameServer({ feed: [], sponsorHits: [] })
+    const { posted } = frameServer({ feed: [], sponsorHits: [] })
     window.history.replaceState(null, '', '/search?q=茶')
     render(<App />)
     const empty = await screen.findByTestId('search-empty')
     expect(within(empty).getByRole('heading')).toHaveTextContent('没有找到“茶”的知识问答或发起方')
-    expect(empty).toHaveTextContent('换个说法试试')
+    expect(empty).toHaveTextContent('换个说法试试。')
     // No filters: no button.
     expect(screen.queryByTestId('search-clear-filters')).toBeNull()
     // A number of none is not written.
     expect(tab('quizzes')).toHaveTextContent(/^知识问答$/)
     expect(tab('sponsors')).toHaveTextContent(/^发起方$/)
     await expectAccessible()
+    // Q34 (as the home): the answered ones are left out, said so with the way to show them.
+    expect(screen.getByTestId('search-answered-hidden')).toHaveTextContent('答过的知识问答不在这里显示。')
+    await userEvent.click(screen.getByTestId('search-show-answered'))
+    await waitFor(() => expect(posted.filter((p) => p.path === '/api/queries/qb.app.feed').at(-1)?.body)
+      .toMatchObject({ params: { includeAnswered: true } }))
+    expect(screen.queryByTestId('search-show-answered')).toBeNull()
+  })
+
+  it('offers to clear the filters when they found nothing, and clearing them searches again (⑦c)', async () => {
+    window.localStorage.setItem('qb.feed.method', 'OFFLINE_REDEEM')
+    const { posted } = frameServer({ feed: [], sponsorHits: [] })
+    window.history.replaceState(null, '', '/search?q=茶')
+    render(<App />)
+    const clear = await screen.findByTestId('search-clear-filters')
+    expect(clear).toHaveTextContent('清除筛选')
+    expect(posted.find((p) => p.path === '/api/queries/qb.app.feed')?.body).toMatchObject({
+      params: { method: 'OFFLINE_REDEEM' } })
+    await userEvent.click(clear)
+    expect(window.localStorage.getItem('qb.feed.method')).toBe('ALL')
+    await screen.findByTestId('search-empty')
+    expect(screen.queryByTestId('search-clear-filters')).toBeNull()
+    expect(posted.filter((p) => p.path === '/api/queries/qb.app.feed').at(-1)?.body).toMatchObject({
+      params: { method: null } })
+    window.localStorage.removeItem('qb.feed.method')
   })
 
   it('names only the kind of its tab when the other has some (not drawn: decided)', async () => {

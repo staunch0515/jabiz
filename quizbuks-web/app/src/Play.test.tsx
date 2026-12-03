@@ -403,15 +403,15 @@ describe('the feed', () => {
       server({ feed: [] })
       window.history.replaceState(null, '', '/search?q=nothing')
       render(<App />)
-      const empty = await screen.findByTestId('home-empty')
+      const empty = await screen.findByTestId('search-empty')
       expect(within(empty).getByRole('heading')).toHaveTextContent('没有找到“nothing”的知识问答或发起方')
       expect(empty).toHaveTextContent('换个说法试试。')
       expect(empty).not.toHaveTextContent('没有符合的知识问答')
-      // The words are cleared by the bar's own "清除"; with no filter set there is nothing for "清除筛选" to clear.
-      expect(screen.queryByTestId('home-clear-filters')).toBeNull()
-      expect(screen.getByTestId('feed-searched')).toBeInTheDocument()
+      // The words are cleared by the box's own ✕; with no filter set there is nothing for "清除筛选" to clear.
+      expect(screen.queryByTestId('search-clear-filters')).toBeNull()
+      expect(screen.getByTestId('search-results')).toBeInTheDocument()
       // The answered ones stay on offer under it (Q34).
-      expect(screen.getByTestId('home-show-answered')).toBeInTheDocument()
+      expect(screen.getByTestId('search-show-answered')).toBeInTheDocument()
     } finally {
       await changeLanguage('en')
     }
@@ -423,17 +423,17 @@ describe('the feed', () => {
       server({ feed: [] })
       window.history.replaceState(null, '', '/search?q=nothing')
       render(<App />)
-      await screen.findByTestId('home-empty')
+      await screen.findByTestId('search-empty')
       await userEvent.click(screen.getByTestId('feed-filters-open'))
       await userEvent.click(await screen.findByTestId('feed-method-PLATFORM'))
       await userEvent.click(screen.getByTestId('feed-filters-apply'))
-      const clear = await screen.findByTestId('home-clear-filters')
+      const clear = await screen.findByTestId('search-clear-filters')
       expect(clear).toHaveTextContent('清除筛选')
       expect(clear).toHaveClass('h-11', 'w-full', 'rounded-full')
-      expect(within(screen.getByTestId('home-empty')).getByRole('heading'))
+      expect(within(screen.getByTestId('search-empty')).getByRole('heading'))
         .toHaveTextContent('没有找到“nothing”的知识问答或发起方')
       await userEvent.click(clear)
-      await waitFor(() => expect(screen.queryByTestId('home-clear-filters')).toBeNull())
+      await waitFor(() => expect(screen.queryByTestId('search-clear-filters')).toBeNull())
       expect(window.location.pathname + window.location.search).toBe('/search?q=nothing')
     } finally {
       await changeLanguage('en')
