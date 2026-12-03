@@ -19,9 +19,9 @@ export function loadFailure(cause: unknown): LoadFailure {
 /**
  * What a long list shows at its end (Q120a; ⑦ "长列表往下滑就接着加载，不分页", ⑦d 4 and 9): no "show more" button.
  * When the end comes near (a screen ahead) the next page is asked for, once; while it comes the last row says
- * "正在加载" with a small spinner. When it fails (⑦d 9; the requester, 2026-12-03) the rows shown stay, the last row says
- * why (the network, the server) with a "重试", and a notice floats at the top in the look of the home's pill
- * (`TopPill`), saying the same; a tap on it retries too. It goes when the next try starts. The end of
+ * "正在加载" with a small spinner. When it fails (⑦d 9, "只在顶部出一条提示"; the requester, 2026-12-03) the rows shown
+ * stay and the last row has only a "重试"; the reason (the network, the server) is said once, in a notice that floats
+ * at the top in the look of the home's pill (`TopPill`); a tap on it retries too. It goes when the next try starts. The end of
  * the list says "没有更多了" (⑦; the requester chose it over ⑦d's nothing, 2026-12-03); `end="none"` leaves it out.
  * Where the browser cannot tell when the end is in view, a button across the row loads the next page instead.
  */
@@ -69,16 +69,12 @@ export function LoadMore({ hasMore, loading, error = false, cause, onMore, onRet
     const retry = onRetry ?? onMore
     content = (
       <>
-        <div className={row} role="alert" data-testid="load-more-error" data-reason={failure}>
-          <span className="flex min-w-0 flex-col items-start text-left">
-            <span className="text-foreground font-bold">{t('frame.list.error')}</span>
-            <span data-testid="load-more-reason">{reason}</span>
-          </span>
-          <Button variant="outline" size="sm" className="shrink-0 rounded-full" onClick={retry} data-testid="load-more-retry">
+        <div className={row} data-testid="load-more-error" data-reason={failure}>
+          <Button variant="outline" size="sm" className="rounded-full" onClick={retry} data-testid="load-more-retry">
             {t('frame.list.retry')}
           </Button>
         </div>
-        <div className="pointer-events-none fixed inset-x-0 top-[4.25rem] z-30 flex justify-center" data-testid="load-more-notice-place">
+        <div role="alert" className="pointer-events-none fixed inset-x-0 top-[4.25rem] z-30 flex justify-center" data-testid="load-more-notice-place">
           <button type="button" className={PILL} onClick={retry} data-testid="load-more-notice">
             {failure === 'offline' ? <WifiOff aria-hidden /> : <CircleAlert aria-hidden />}
             <span className="truncate">{t('frame.list.notice', { reason })}</span>

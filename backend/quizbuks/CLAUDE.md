@@ -435,7 +435,7 @@
 - **学者 App 的框架**（F-F4，`quizbuks-web/app/src/frame/`，`docs/quizbuks/plans/impl/F-F4.md`；Q113 照 X 的布局改版，`docs/quizbuks/plans/Q113-taker-ui-tone.md` §9 与 `impl/Q113.md`）：
   规格的数值只在 `frame/xspec.ts`（lint 拒绝在 `frame/` 中写这些数），滚动规则只在 `frame/scrollChrome.ts`：手机上头部随向下滚动一比一移出、底部栏与悬浮按钮淡到 0.3，快速上划才恢复（§9.1a）；
   页面的头部只有三种（`frame/Header.tsx`：一级页、子页、沉浸页），区域里的页面用 `AreaHeader`，标签为平台 `PageTabs` 的 `indicator="label"`；
-  Q120a 起一级页的头部与首页相同（`HomeHead`：头像、居中的标志与品牌名、各页自己的图标，页名在手机上只给读屏），子页没有返回栏、第一行在内容里（`frame/PageLead.tsx` 的 `TitleLead` / `EntityLead`，一律不放 ‹（需求方 2026-12-03，③c ③d ③e ㊹f ㉕f 也去掉，原型 v209），没有 `back` 参数；各页包接入后删 `SubHead`）。往下滑加载更多失败时 `LoadMore` 在最后一行写原因（网络 / 服务器，传 `cause`）与"重试"，并在顶部浮出同样的提示（`TopPill` 的样子，点了也重试，⑦d 9）。
+  Q120a 起一级页的头部与首页相同（`HomeHead`：头像、居中的标志与品牌名、各页自己的图标，页名在手机上只给读屏），子页没有返回栏、第一行在内容里（`frame/PageLead.tsx` 的 `TitleLead` / `EntityLead`，一律不放 ‹（需求方 2026-12-03，③c ③d ③e ㊹f ㉕f 也去掉，原型 v209），没有 `back` 参数；各页包接入后删 `SubHead`）。往下滑加载更多失败时 `LoadMore` 只在顶部浮出一条提示写原因（网络 / 服务器，传 `cause`；`TopPill` 的样子，点了也重试），列表最后一行只有"重试"，已显示的不清空（⑦d 9）。
   加载只用 `frame/Placeholder.tsx`（`Loading` 包 `@jabiz/ui` 的 `Skeleton`：0.3 秒内不画、10 秒后提示，⑦d），不用 `PageState kind="loading"` 的转圈；空状态只用 `frame/EmptyState.tsx`（居中、最多一个整行按钮，⑦c）；长列表的末尾只用 `frame/LoadMore.tsx`（往下滑自动加载，不放"显示更多"）。
   导航（Q113a-2，§9.2）：手机底部 4 项，只有图标（首页 / 搜索 / 已答 / 通知；平台 `BottomBar` 的 `variant="icons"`，名称只给读屏）；扫一扫是一级页右下的悬浮按钮（平台 `Fab` 的 `variant="timeline"`，随底部栏变淡）；
   左上头像打开侧边抽屉（平台 `Sheet`，左侧），抽屉里是"我的"的条目与退出登录；宽屏（≥ 平台断点 `md`）为三栏：左列导航（`md` 起只有图标，`xl` 起图标加文字、品牌与主按钮"扫一扫"）、中栏 600px、`xl` 起右栏（搜索与待领奖品）。

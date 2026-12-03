@@ -50,19 +50,20 @@ describe('a list that loads on as it is scrolled (Q120a; ⑦, ⑦d 4 and 9)', ()
     expect(screen.queryByTestId('list-end')).toBeNull()
   })
 
-  it('says why the next page failed, at the end and in a notice at the top, and both retry (⑦d 9)', async () => {
+  it('says why the next page failed once, in a notice at the top; the last row only retries (⑦d 9)', async () => {
     const more = vi.fn()
     const retry = vi.fn()
     render(<LoadMore hasMore loading={false} error cause={new TypeError('Failed to fetch')} onMore={more} onRetry={retry} />)
     inView()
     expect(more).not.toHaveBeenCalled()
-    const row = screen.getByRole('alert')
-    expect(row).toHaveTextContent('Could not load more')
-    expect(screen.getByTestId('load-more-reason')).toHaveTextContent('The network seems to be down')
-    expect(row).toHaveAttribute('data-reason', 'offline')
     const notice = screen.getByTestId('load-more-notice')
+    expect(screen.getByRole('alert')).toContainElement(notice)
     expect(notice).toHaveTextContent('Could not load more: The network seems to be down')
     expect(screen.getByTestId('load-more-notice-place')).toHaveClass('fixed', 'top-[4.25rem]')
+    const row = screen.getByTestId('load-more-error')
+    expect(row).toHaveAttribute('data-reason', 'offline')
+    expect(row).toHaveTextContent(/^Retry$/)
+    expect(screen.getAllByText(/network/)).toHaveLength(1)
     await userEvent.click(screen.getByTestId('load-more-retry'))
     await userEvent.click(notice)
     expect(retry).toHaveBeenCalledTimes(2)
@@ -71,8 +72,8 @@ describe('a list that loads on as it is scrolled (Q120a; ⑦, ⑦d 4 and 9)', ()
 
   it('names the server when it answered with an error', () => {
     render(<LoadMore hasMore loading={false} error cause={new ApiError(500, { title: 'Internal' })} onMore={vi.fn()} />)
-    expect(screen.getByTestId('load-more-reason')).toHaveTextContent('The server had a problem')
-    expect(screen.getByTestId('load-more-notice')).toHaveTextContent('The server had a problem')
+    expect(screen.getByTestId('load-more-notice')).toHaveTextContent('Could not load more: The server had a problem')
+    expect(screen.getByTestId('load-more-error')).toHaveTextContent(/^Retry$/)
   })
 
   it('shows the retry under way as loading, and the notice goes (the query keeps its error meanwhile)', () => {
