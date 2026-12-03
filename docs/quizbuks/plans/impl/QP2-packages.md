@@ -20,14 +20,29 @@
 | Q120d 视频流 | ⑤ ⑤b ⑤c，连同删除"须先看完视频"在视频流中的部分 | `shorts/*`、`video/stage.tsx` | `PublicationPage.tsx` |
 | Q120e 平台：继续与邮件链接页 | ㉞c ㉞d ㉟ 的版式与文字、㉟i ㉟j；"你"（平台中文） | `frontend/packages/ui/src/auth/*`（1.3/platform） | 自动登录、设好即登录、本人换邮箱（待决定） |
 
-## 第 2 批（等需求方决定或第 1 批合并后）
+## 第 1 批：已合并（2026-12-03）
 
-- ①首页卡片与 ①b–①d、② 开始答题页（含删除"选答题语言"与"须先看完视频"）、③ ③b 答完页（后端要补答完时刻、用时、点亮的技能点）。
-- ⑥ 已答与 ⑥c ⑥d（第 2 轮）、⑨ 奖品、⑪ 通知与 ⑪c–⑪g（第 2 轮）、⑫ 搜索、⑭ 头像菜单。
-- 领奖码与柜台：⑩ ㊵ ㊶ ㊷ ㊱。
-- 学分与转出：⑯ ⑯b ⑰ 与 ⑯c–⑰e（第 3 轮），要先定汇率与上限。
-- 设置一组：㉖ ㉗ ㉙ ㉚ ㉛ ㉜ ㉝ ㉟b ㉟c ㉟d ㊲ ㊳ ㊴，㉖b–㉖d ㉚b（第 4–5 轮）；㉞ ㉞b 的应用部分；应用文字的"你"。
-- 主页与公开页 ⑮ 一族、成就与分享 ⑲ ⑳ ⑳b ⑳c、技能图 ⑱ 一族、发起方主页 ㉑b–㉑g、对话与菜单 ㉒ ㉓、成为学者 / 发起方 ㉔ ㉕ ㊸ ㊹（多处要后端与决策）。
+#830（平台，17zz35）、#831 #837（框架）、#832（答题）、#833 #836（答案解析）、#834（视频流）。
+
+## 第 2 批（需求方 2026-12-03"开始第 2 批"）
+
+画板以 `prototypes.md` 登记的版本为准（原型 artifact `1JTTSLyfTm81D6mgTVG5V1`，当前 v209）。第 1 批做好的框架（`frame/PageLead`、`Placeholder`、`EmptyState`、`LoadMore`、`TopPill`）一律复用，不另写。
+要补后端数据的照 CLAUDE.md 做（模板、流程、迁移、OpenAPI 快照与 `pnpm gen:api`），后端改动写进本包的实施计划。
+
+| 包 | 画板 | 主要文件 | 不碰 |
+|---|---|---|---|
+| Q121a 首页 | ① ①b ①c ①d（决定 1、4） | `pages/FeedPage.tsx`、`qb/view/FeedCard.tsx`（两份 `qb/`）、`qb/view/messages.ts` 的首页段、`feed.sql` | `HomeNotice` 之外的首页提示（㊹d 以后随成为学者做） |
+| Q121b 开始答题页 | ② ②b（决定 3；删去"选答题语言"与"须先看完视频"） | `pages/PublicationPage.tsx`、`qb/view/PublicationContent.tsx` `Materials.tsx` `ProductCards.tsx`、`referral/ReferralPanel.tsx`、`publication.sql`、`App.tsx` 的 `/p` 页头分支 | ④（决定 17，网页照旧） |
+| Q121c 答完页 | ③ ③b | `pages/ResultPage.tsx`、`App.tsx` 的 `/result` 页头分支、答完的后端输出（答完时刻、用时、答对几题、点亮的技能点） | 解析页（已合并） |
+| Q121d 已答、奖品、通知 | ⑥ ⑥b ⑥c ⑥d、⑨ ⑨b、⑪ ⑪b–⑪g（决定 2、10） | `pages/HistoryPage.tsx`、`pages/PrizesPage.tsx`、`frame/prizes.ts`、`inbox/*`、对应模板 | 出示领奖码（调用 Q121f 的入口） |
+| Q121e 领奖码与柜台 | ⑩ ⑬ ㊵ ㊶ ㊱ ㊱b ㊼ ㊼b ㊼c ㉝（决定 5、6、7；㊷ 不单独做） | `pass/*`、`staff/*`、`scan/*`、`pages/RedeemPage.tsx`、对应模板与流程 | — |
+| Q121f 设置一组 | ㉖ ㉖b ㉖c ㉖d ㉗ ㉗b ㉙ ㉙b（等平台包） ㉚ ㉚b ㉛ ㉜ ㉟b ㉟c ㉟d（决定 10、13） | `frame/SettingsPage.tsx`、`pages/AccountPage.tsx` 及拆出的各部分、`ProfileForm.tsx` `ProfileDetails.tsx` `WelcomePage.tsx` `LikedTopics.tsx` `QuizLanguages.tsx`、`qb/AccountSections.tsx`、`accountPaths.ts` | `staff/StaffAccount.tsx`（㉝ 归 Q121e） |
+| Q121g 平台：找回密码、邮件链接、第三方登录回来、有没有密码 | ㉞e ㉞f ㉟m ㉟e ㉟f ㉟k ㉟l，㉙b 所需的"是否设过密码"（决定 12、14） | `frontend/packages/ui/src/auth/*`、client、runtime（1.3/platform；由 Q120e 的会话接着做） | 自动登录、设好即登录、本人换邮箱 |
+
+第 2 批之后（第 3 波）：⑫ ⑭ 搜索与抽屉；㉞ ㉞b 的应用部分、应用文字的"你"、㊲ ㊳ ㊴；㊺ 一族、㊻ 一族；⑱ 技能图一族；㉕ ㊸ ㊹ 成为学者 / 发起方（在 ① ② ③ 之后）。
+等需求方决定的：⑮ 一族（D-Q77-5）、⑯ ⑰（汇率与上限）、㉑ 的贡献数字、㉒ ㉓（D-Q82-3）、㉔ 暂停。①+ ㉑+（向发起方提问）另定。
+
+共用文件：`App.tsx`、`messages.ts`、`frame/messages.ts`、`frame/areas.ts`、`qb/play.ts` 各包只加自己的键、路由与字段，不改别人的；推送前合并最新的 `origin/1.3/quizbuks`（不变基），`qb/` 两份保持相同。
 
 ## 需求方的决定（2026-12-03，"照建议"）
 
