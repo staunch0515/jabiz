@@ -14,7 +14,7 @@
 
 | 包 | 画板 | 主要文件 | 不碰 |
 |---|---|---|---|
-| Q120a 框架 | 一级页首页式页头（⑥⑨⑪ 等）、子页"‹ 在第一行内容里"的页头变体、灰色占位（`@jabiz/ui` 的 `Skeleton` 包成应用内组件，0.3 秒不闪、10 秒提示）、居中的空状态（最多一个整行按钮）、往下滑自动加载的列表组件 | `frame/*`（不含 `Drawer.tsx`、`SettingsPage.tsx`）、`App.tsx` 的页头分支、新的共用组件 | 各页的内容 |
+| Q120a 框架 | 一级页首页式页头（⑥⑨⑪ 等）、子页的第一行（没有返回栏；内容里也不放 ‹，返回靠手势，只有画板自己画了 ‹ 的页照画板）、灰色占位（`@jabiz/ui` 的 `Skeleton` 包成应用内组件，0.3 秒不闪、10 秒提示）、居中的空状态（最多一个整行按钮）、往下滑自动加载的列表组件 | `frame/*`（不含 `Drawer.tsx`、`SettingsPage.tsx`）、`App.tsx` 的页头分支、新的共用组件 | 各页的内容 |
 | Q120b 答题 | ⑧ ⑧b ⑧c | `qb/answer/Player.tsx`、`qb/answer/messages.ts`、`pages/PlayPage.tsx`、`Play.test.tsx`（发起方 `ChallengePlayPage` 回归） | `QuestionReview.tsx` |
 | Q120c 答案解析 | ③c ③d ③e（新页，解析字段已有） | 新的解析页、`qb/answer/QuestionReview.tsx`、`App.tsx` 加一条路由、`frame/areas.ts` 加地址 | `ResultPage.tsx`（第 2 批） |
 | Q120d 视频流 | ⑤ ⑤b ⑤c，连同删除"须先看完视频"在视频流中的部分 | `shorts/*`、`video/stage.tsx` | `PublicationPage.tsx` |
