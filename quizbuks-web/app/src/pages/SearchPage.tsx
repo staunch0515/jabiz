@@ -116,13 +116,11 @@ export function SearchPage({ country }: { name: string; country: string | null }
  * The filters the quizzes are searched with: the home's own choices (the head's filter button opens their panel), so
  * that a filter chosen on either page narrows both, and clearing them here clears them there too.
  */
-function useSearchFilters(): { method: MethodChoice; filters: FeedFilters; active: number; clear: () => void
-  showAnswered: () => void } {
+function useSearchFilters(): { method: MethodChoice; filters: FeedFilters; active: number; clear: () => void } {
   const { method, chooseMethod, filters, setFilters } = useFeedControls()
   return {
     method,
     filters,
-    showAnswered: () => setFilters((current) => ({ ...current, includeAnswered: true })),
     active: activeFilterCount(filters) + (method === 'ALL' ? 0 : 1),
     clear: () => {
       setFilters(NO_FILTERS)
@@ -148,7 +146,7 @@ function SearchResults({ q, tab, country }: { q: string; tab: SearchTab; country
   const region = useMainlandChina()
   const mainlandChina = region.mainlandChina
   const ready = !settings.isPending && !region.pending
-  const { method, filters, active, clear, showAnswered } = useSearchFilters()
+  const { method, filters, active, clear } = useSearchFilters()
   const filterList = feedFilters(filters)
   const quizzes = useInfiniteQuery({
     queryKey: ['qb', 'search', 'quizzes', at, country, q, filters.sort, filters.includeAnswered, method, filterList,
@@ -190,26 +188,12 @@ function SearchResults({ q, tab, country }: { q: string; tab: SearchTab; country
           <PageState kind="error" description={problemText(current.error)}
             action={<Button variant="outline" onClick={() => void current.refetch()}>{tQb('retry')}</Button>} />
         ) : currentRows.length === 0 ? (
-          <>
           <EmptyState data-testid="search-empty"
             title={noneAtAll ? t('frame.search.noneTitle', { q })
               : t(tab === 'quizzes' ? 'frame.search.noneQuizzes' : 'frame.search.noneSponsors', { q })}
             description={noneAtAll ? t('frame.search.noneHint') : undefined}
             action={noneAtAll && active > 0
               ? { label: t('frame.search.clearFilters'), onClick: clear, testId: 'search-clear-filters' } : undefined} />
-            {/* Q34, as the home under ⑦c: the answered quizzes are left out by default; said so, with the way to
-                show them (once shown, the filters' panel hides them again). */}
-            {tab === 'quizzes' && !filters.includeAnswered && (
-              <>
-                <div aria-hidden className="bg-border mt-7 h-px" />
-                <div className="flex flex-col gap-2.5 pt-5" data-testid="search-answered-hidden">
-                  <p className="text-muted-foreground text-center text-sm leading-relaxed">{t('feed.answeredHidden')}</p>
-                  <Button variant="outline" className="h-11 w-full rounded-full text-[15px] font-bold"
-                    data-testid="search-show-answered" onClick={showAnswered}>{t('feed.includeAnswered')}</Button>
-                </div>
-              </>
-            )}
-          </>
         ) : (
           <>
             <ul className="-mx-4 flex flex-col" data-testid={`search-${tab}-list`}>

@@ -410,8 +410,8 @@ describe('the feed', () => {
       // The words are cleared by the box's own ✕; with no filter set there is nothing for "清除筛选" to clear.
       expect(screen.queryByTestId('search-clear-filters')).toBeNull()
       expect(screen.getByTestId('search-results')).toBeInTheDocument()
-      // The answered ones stay on offer under it (Q34).
-      expect(screen.getByTestId('search-show-answered')).toBeInTheDocument()
+      // As board ⑫ (the requester, 2026-12-04): no "显示答过的" under it.
+      expect(screen.queryByTestId('search-show-answered')).toBeNull()
     } finally {
       await changeLanguage('en')
     }

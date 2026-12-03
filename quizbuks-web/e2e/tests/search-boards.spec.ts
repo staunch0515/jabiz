@@ -118,13 +118,13 @@ test.describe('the search and the drawer at 390 px, in Chinese (screenshots for 
       .toHaveText('1 个知识问答进行中')
     await shot(page, '⑫ 发起方标签', 'Search-sponsors-390.png')
 
-    // ⑦c: nothing of either kind; no filter, no button; the answered ones on offer under it.
+    // ⑦c: nothing of either kind; no filter, no button (as the board: nothing under it).
     await page.goto(`/taker/search?q=${encodeURIComponent('没有这种问答')}`)
     const empty = page.getByTestId('search-empty')
     await expect(empty).toContainText('没有找到“没有这种问答”的知识问答或发起方')
     await expect(empty).toContainText('换个说法试试。')
     await expect(page.getByTestId('search-clear-filters')).toHaveCount(0)
-    await expect(page.getByTestId('search-show-answered')).toBeVisible()
+    await expect(page.getByTestId('search-show-answered')).toHaveCount(0)
     await shot(page, '⑫ 没有结果（⑦c）', 'SearchEmpty-390.png')
 
     // ⑦c with a filter: "清除筛选" across the row, and it brings the search back without it. (No Sponsor found

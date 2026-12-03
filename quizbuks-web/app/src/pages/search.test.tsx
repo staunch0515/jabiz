@@ -1,6 +1,6 @@
 import { configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18next from 'i18next'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -115,7 +115,7 @@ describe('the search (⑫)', () => {
   })
 
   it('says nothing was found of either kind, and to try other words (⑦c)', async () => {
-    const { posted } = frameServer({ feed: [], sponsorHits: [] })
+    frameServer({ feed: [], sponsorHits: [] })
     window.history.replaceState(null, '', '/search?q=茶')
     render(<App />)
     const empty = await screen.findByTestId('search-empty')
@@ -127,12 +127,9 @@ describe('the search (⑫)', () => {
     expect(tab('quizzes')).toHaveTextContent(/^知识问答$/)
     expect(tab('sponsors')).toHaveTextContent(/^发起方$/)
     await expectAccessible()
-    // Q34 (as the home): the answered ones are left out, said so with the way to show them.
-    expect(screen.getByTestId('search-answered-hidden')).toHaveTextContent('答过的知识问答不在这里显示。')
-    await userEvent.click(screen.getByTestId('search-show-answered'))
-    await waitFor(() => expect(posted.filter((p) => p.path === '/api/queries/qb.app.feed').at(-1)?.body)
-      .toMatchObject({ params: { includeAnswered: true } }))
+    // The requester (2026-12-04): as the board, no "显示答过的" under it (the answered ones are searched from ⑥'s head).
     expect(screen.queryByTestId('search-show-answered')).toBeNull()
+    expect(screen.queryByText('答过的知识问答不在这里显示。')).toBeNull()
   })
 
   it('offers to clear the filters when they found nothing, and clearing them searches again (⑦c)', async () => {
