@@ -389,6 +389,23 @@ describe('the feed', () => {
     }
   })
 
+  it('says nothing matches a search with the same row, and clears it in one tap (⑦c)', async () => {
+    await changeLanguage('zh')
+    try {
+      server({ feed: [] })
+      window.history.replaceState(null, '', '/search?q=nothing')
+      render(<App />)
+      const empty = await screen.findByTestId('home-empty')
+      expect(within(empty).getByRole('heading')).toHaveTextContent('没有符合的知识问答')
+      expect(screen.getByTestId('home-clear-filters')).toHaveTextContent('清除筛选')
+      expect(screen.getByTestId('home-clear-filters')).toHaveClass('h-11', 'w-full', 'rounded-full')
+      await userEvent.click(screen.getByTestId('home-clear-filters'))
+      await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/search'))
+    } finally {
+      await changeLanguage('en')
+    }
+  })
+
   it('says nothing matches the filters, and clears them in one tap (⑦c)', async () => {
     const { calls } = server({ feed: [] })
     render(<App />)
@@ -398,9 +415,11 @@ describe('the feed', () => {
     await userEvent.click(screen.getByTestId('feed-filters-apply'))
     const empty = await screen.findByText('No quizzes match')
     expect(empty.closest('[data-testid="home-empty"]')).not.toBeNull()
-    expect(screen.queryByTestId('home-show-answered')).toBeNull()
+    // The answered ones stay on offer under it (Q34); the search is ①b's only.
+    expect(screen.getByTestId('home-show-answered')).toBeInTheDocument()
+    expect(screen.queryByTestId('home-search')).toBeNull()
     await userEvent.click(screen.getByTestId('home-clear-filters'))
-    expect(await screen.findByTestId('home-show-answered')).toBeInTheDocument()
+    expect(await screen.findByTestId('home-search')).toBeInTheDocument()
     expect(screen.queryByTestId('feed-filters-dot')).toBeNull()
     expect(calls.some((c) => c.path === '/api/queries/qb.app.feed'
       && (c.body as { params: { method?: string | null } }).params.method === 'PLATFORM')).toBe(true)
@@ -1230,7 +1249,13 @@ describe('a card\'s progress and its Sponsor (Q64, Q66)', () => {
 })
 
 describe('the home loading, failing and refreshed (Q121a ①c ①d)', () => {
-  const offline = () => { throw new TypeError('Failed to fetch') }
+  // The device offline (as the browser says): no answer comes, and the platform does not take the service for down
+  // (`noteNetworkFailure`), so no maintenance page covers the home.
+  const offline = () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    throw new TypeError('Failed to fetch')
+  }
+  const online = () => vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
   const pull = (target: HTMLElement) => {
     fireEvent.touchStart(target, { touches: [{ clientY: 10 }] })
     fireEvent.touchMove(target, { touches: [{ clientY: 210 }] })
@@ -1260,10 +1285,11 @@ describe('the home loading, failing and refreshed (Q121a ①c ①d)', () => {
       expect(screen.getByTestId('home-retry')).toHaveClass('h-11', 'w-full', 'rounded-full')
       await expectAccessible()
       // The server's error says so (⑦d 9; the board draws the network's only).
+      online()
       fail = () => json(500, { title: 'Internal' })
       await userEvent.click(screen.getByTestId('home-retry'))
       await waitFor(() => expect(screen.getByTestId('home-error')).toHaveAttribute('data-reason', 'server'), { timeout: 10_000 })
-      expect(screen.getByTestId('home-error')).toHaveTextContent('服务器出了点问题。稍后点"重试"。')
+      expect(screen.getByTestId('home-error')).toHaveTextContent('服务器出错了。稍后点"重试"。')
       fail = null
       await userEvent.click(screen.getByTestId('home-retry'))
       expect(await screen.findByTestId('feed-card', undefined, { timeout: 10_000 })).toBeInTheDocument()
@@ -1285,6 +1311,7 @@ describe('the home loading, failing and refreshed (Q121a ①c ①d)', () => {
     expect(await screen.findByTestId('load-more-error', undefined, { timeout: 10_000 })).toHaveAttribute('data-reason', 'offline')
     expect(screen.getAllByTestId('feed-card')).toHaveLength(10)
     fail = false
+    online()
     await userEvent.click(screen.getByTestId('load-more-retry'))
     await waitFor(() => expect(screen.getAllByTestId('feed-card')).toHaveLength(20), { timeout: 10_000 })
   })

@@ -298,6 +298,31 @@ function CardVideo({ card, player, cover, to }: { card: FeedCard; player: string
 const WIDE = 'h-11 w-full rounded-full text-[15px] font-bold'
 
 /**
+ * Under an empty home (①b) or search (⑦c): the answered ones are left out by default (Q34), said so with the way to
+ * show them (`onShow`; none when they are shown already), then what the page adds (①b: the search).
+ */
+function AnsweredHidden({ onShow, children }: { onShow?: () => void; children?: ReactNode }) {
+  const { t } = useTranslation(APP)
+  if (!onShow && !children) return null
+  return (
+    <>
+      <div aria-hidden className="bg-border mt-7 h-px" />
+      <div className="flex flex-col gap-2.5 pt-5" data-testid="home-answered-hidden">
+        {onShow && (
+          <>
+            <p className="text-muted-foreground text-center text-sm leading-relaxed">{t('feed.answeredHidden')}</p>
+            <Button variant="outline" className={WIDE} data-testid="home-show-answered" onClick={onShow}>
+              {t('feed.includeAnswered')}
+            </Button>
+          </>
+        )}
+        {children}
+      </div>
+    </>
+  )
+}
+
+/**
  * ①d: the first load of the feed failed (nothing shown yet): the reason (⑦d 9; the board draws the network's, the
  * server's sentence is ⑦d's), and "重试" across the row. A pull at the top tries again too (`PullRefresh`).
  */
@@ -540,6 +565,7 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
   }
   const [list, setList] = useState<HTMLUListElement | null>(null)
   const progressOf = useCardProgress(at)
+  const showAnswered = () => setFilters((current) => ({ ...current, includeAnswered: true }))
   const centred = useCentredVideo(list, cards.length)
   // Q65: one player: none of the home's while a video mode is open over it.
   const playing = viewingVideos ? null : centred
@@ -588,34 +614,28 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
         <FeedError cause={feed.error} retrying={feed.isFetching} onRetry={() => void feed.refetch()} />
       ) : cards.length === 0 ? (
         q || filtered ? (
-          // ⑦c "筛选后为空": nothing matches; the filters, when there are any, cleared in one tap.
-          <EmptyState title={t('feed.noMatchTitle')} description={filtered ? undefined : t('feed.noMatch')}
-            data-testid="home-empty" action={filtered ? { label: t('feed.clearFilters'), testId: 'home-clear-filters',
-              onClick: () => {
+          // ⑦c "筛选后为空" (the ① row): nothing matches; one tap clears what narrowed it (the filters and the way
+          // of paying, and the words searched). The answered ones stay on offer under it (Q34): a search for one
+          // answered finds it there.
+          <div className="flex flex-col">
+            <EmptyState title={t('feed.noMatchTitle')} data-testid="home-empty"
+              action={{ label: t('feed.clearFilters'), testId: 'home-clear-filters', onClick: () => {
                 setFilters((current) => ({ ...NO_FILTERS, sort: current.sort, includeAnswered: current.includeAnswered }))
                 chooseMethod('ALL')
-              } } : undefined} />
+                if (q) navigate(base)
+              } }} />
+            {!filters.includeAnswered && <AnsweredHidden onShow={showAnswered} />}
+          </div>
         ) : (
           // ①b: nothing open now (2026-11-30, the requester: no illustration over it).
           <div className="flex flex-col">
             <EmptyState titleAs={results ? 'h2' : 'h1'} title={t('home.emptyTitle')} description={t('home.empty')}
               data-testid="home-empty" />
-            <div aria-hidden className="bg-border mt-7 h-px" />
-            <div className="flex flex-col gap-2.5 pt-5" data-testid="home-answered-hidden">
-              {/* Q34: the answered ones are left out by default; say so where nothing is left, and offer them. */}
-              {!filters.includeAnswered && (
-                <>
-                  <p className="text-muted-foreground text-center text-sm leading-relaxed">{t('feed.answeredHidden')}</p>
-                  <Button variant="outline" className={WIDE} data-testid="home-show-answered"
-                    onClick={() => setFilters((current) => ({ ...current, includeAnswered: true }))}>
-                    {t('feed.includeAnswered')}
-                  </Button>
-                </>
-              )}
+            <AnsweredHidden onShow={filters.includeAnswered ? undefined : showAnswered}>
               <Button asChild variant="outline" className={WIDE}>
                 <FrameLink to={SEARCH_PATH} data-testid="home-search"><Search aria-hidden />{t('home.search')}</FrameLink>
               </Button>
-            </div>
+            </AnsweredHidden>
           </div>
         )
       ) : (
