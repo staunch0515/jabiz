@@ -394,6 +394,7 @@ test('the "more" menu: speed, the next one when it ends, the publication, not in
   await page.getByTestId('shorts-menu-not-interested').click()
   await expect(current).toHaveAttribute('data-publication', first)
   await expect(viewer.locator(`[data-publication="${later}"]`)).toHaveCount(0)
+  await expect(page.getByTestId('shorts-menu')).toHaveCount(0)
   // "Go to this publication": its start page.
   await current.getByTestId('shorts-more').click()
   await page.getByTestId('shorts-menu-publication').click()

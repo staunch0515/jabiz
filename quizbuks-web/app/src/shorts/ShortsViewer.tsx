@@ -576,8 +576,9 @@ export function ShortsViewer({ cards, startId, onClose, onDetails, onBlocked, ex
           </div>
         </div>
       </div>
+      {/* One menu a page: a block moves the mode on while the menu closes, and the next page's opens anew. */}
       {menuCard && (
-        <ShortsMenu card={menuCard} player={menuPlayer} open={menuOpen} onOpenChange={setMenuOpen}
+        <ShortsMenu key={menuCard.publicationId} card={menuCard} player={menuPlayer} open={menuOpen} onOpenChange={setMenuOpen}
           autoNext={autoNext} onAutoNext={(on) => { setAutoNext(on); rememberAutoNext(on) }}
           onPublication={() => challenge(menuCard)}
           onBlock={(kind) => {
