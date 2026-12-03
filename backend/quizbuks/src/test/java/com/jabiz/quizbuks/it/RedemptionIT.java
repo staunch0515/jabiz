@@ -124,6 +124,17 @@ class RedemptionIT extends PlayItSupport {
             .containsEntry("status", "DUE").containsEntry("description", "A coffee at our counter")
             .containsEntry("publicationName", "Coffee week").containsEntry("amount", 100)
             .containsEntry("attemptId", mei.attemptId()));
+        // Q121d: the answered list names the prize; the inbox's reward message says where it stands.
+        assertThat(rows("qb.app.history", mei.token(), Map.of("at", clock.instant().toString()))).anySatisfy(row ->
+            assertThat(row).containsEntry("attemptId", mei.attemptId())
+                .containsEntry("redeemDescription", "A coffee at our counter")
+                .containsEntry("offerRedeem", "A coffee at our counter").containsEntry("redeemStatus", "DUE"));
+        assertThat(items("qb.app.inbox", mei.token(), Map.of("limit", 50))).filteredOn(item ->
+            "REDEEM_DUE".equals(item.get("kind"))).singleElement().satisfies(item -> assertThat(item)
+            .containsEntry("prizeKind", "REDEEM").containsEntry("prizeStatus", "DUE")
+            .containsEntry("prizeSendBy", null).satisfies(row -> assertThat(row.get("prizeExpiresAt")).isNotNull())
+            // From the quiz's Sponsor, as ⑪ draws it.
+            .satisfies(row -> assertThat(row.get("sponsorName")).isEqualTo(checked.get("sponsorCompany"))));
         String redemptionId = (String) prizes.getFirst().get("redemptionId");
         assertThat((List<Object>) run(RedemptionProcesses.CHECK, otherTaker, body("scannedKey", token)).get("prizes"))
             .isEmpty();

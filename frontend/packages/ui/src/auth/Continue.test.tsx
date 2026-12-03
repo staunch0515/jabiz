@@ -3,7 +3,7 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { expectAccessible } from '@jabiz/ui/testing'
-import { EmailLinkPanel, SignInForm } from './index'
+import { EmailLinkPanel, EntryLayoutProvider, JoinPanel, SignInForm, authMessages } from './index'
 
 /*
  * One "continue" for signing in and signing up (docs/design/10-security.md section 15.19; decision D84): the address,
@@ -71,6 +71,8 @@ describe('SignInForm with flow="continue"', () => {
     await user().type(await screen.findByTestId('continue-email'), ' ann@example.com {Enter}')
     expect(screen.queryByTestId('login-user-name')).toBeNull()
     expect(await screen.findByTestId('continue-link-sent')).toHaveTextContent('ann@example.com')
+    // A link just went out: sending again waits (17zz35).
+    expect(screen.getByTestId('continue-send-again')).toBeDisabled()
     expect(posts).toEqual([{ path: '/api/auth/email-link',
       body: { email: 'ann@example.com', entry, to: '/app/p/1', locale: 'en' } }])
     expect(screen.getByRole('heading', { name: 'Check your mail' })).toBeInTheDocument()
@@ -92,14 +94,14 @@ describe('SignInForm with flow="continue"', () => {
     expect(await screen.findByTestId('continue-password')).toBeInTheDocument()
     expect(posts).toHaveLength(1)
     await user().click(screen.getByTestId('continue-use-link'))
-    expect(await screen.findByTestId('continue-link-sent')).toBeInTheDocument()
+    await screen.findByTestId('continue-link-sent')
     expect(posts).toHaveLength(2)
     expect(lastSignInMethod(entry)).toBe('link')
     await user().click(screen.getByTestId('continue-other-address'))
     expect(screen.getByTestId('continue-email')).toHaveValue('ann@example.com')
   })
 
-  it('says the same for a wrong password whatever the address', async () => {
+  it('says the same for a wrong password whatever the address, under the field (17zz35)', async () => {
     const entry = entryNamed('one')
     configureClient({ entry })
     server()
@@ -111,7 +113,179 @@ describe('SignInForm with flow="continue"', () => {
     render(<SignInForm brand="Shop" returnTo="/app/" flow="continue" auth={{ signIn, verify: vi.fn() }} />)
     await user().type(await screen.findByTestId('continue-email'), 'nobody@example.com{Enter}')
     await user().type(await screen.findByTestId('continue-password'), 'x{Enter}')
-    expect(await screen.findByTestId('login-error')).toHaveTextContent('Wrong user name or password')
+    const said = await screen.findByText('Wrong e-mail address or password.')
+    const field = screen.getByTestId('continue-password')
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(field).toHaveAccessibleDescription('Wrong e-mail address or password.')
+    // Under the field, above the button; nothing in the box above the form.
+    expect(field.compareDocumentPosition(said)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(said.compareDocumentPosition(screen.getByRole('button', { name: 'Sign in' })))
+      .toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(screen.queryByTestId('login-error')).toBeNull()
+    await expectAccessible()
+  })
+
+  it('keeps any other refusal of the password above the form', async () => {
+    const entry = entryNamed('one')
+    configureClient({ entry })
+    server()
+    localStorage.setItem(`jabiz.signInMethod.${entry}`, 'password')
+    const signIn = vi.fn(async () => {
+      throw new ApiError(403, { status: 403, violations: [{ field: null, ruleCode: 'SIGN_IN_REFUSED', message: 'No' }] })
+    })
+    render(<SignInForm brand="Shop" returnTo="/app/" flow="continue" auth={{ signIn, verify: vi.fn() }} />)
+    await user().type(await screen.findByTestId('continue-email'), 'ann@example.com{Enter}')
+    await user().type(await screen.findByTestId('continue-password'), 'x{Enter}')
+    expect(await screen.findByTestId('login-error')).toBeInTheDocument()
+    expect(screen.getByTestId('continue-password')).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('lays out the link sent: the address, the mailbox, the other ways and the spam folder (17zz35)', async () => {
+    const entry = entryNamed('one')
+    configureClient({ entry })
+    const posts = server()
+    const view = render(<SignInForm brand="Shop" returnTo="/app/" flow="continue" resendAfter={1}
+      auth={{ signIn: vi.fn(), verify: vi.fn() }} />)
+    await user().type(await screen.findByTestId('continue-email'), 'ann@gmail.com{Enter}')
+    const sent = await screen.findByTestId('continue-link-sent')
+    expect(sent).toHaveTextContent('we sent a link to')
+    expect(screen.getByTestId('continue-address').tagName).toBe('B')
+    const mailbox = screen.getByTestId('continue-open-mailbox')
+    expect(mailbox).toHaveAttribute('href', 'https://mail.google.com/mail/')
+    expect(mailbox).toHaveAttribute('target', '_blank')
+    expect(mailbox).toHaveAttribute('rel', 'noopener noreferrer')
+    // In the order of the board: mailbox, password, send again, another address; the spam folder last.
+    const order = ['continue-open-mailbox', 'continue-use-password', 'continue-send-again', 'continue-other-address',
+      'continue-check-spam'].map((id) => screen.getByTestId(id))
+    order.slice(1).forEach((element, i) =>
+      expect(order[i]!.compareDocumentPosition(element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING))
+    expect(screen.getByTestId('continue-send-again')).toHaveTextContent('Send again (in 1 s)')
+    expect(screen.getByTestId('continue-check-spam')).toHaveTextContent('spam folder')
+    await expectAccessible()
+
+    // The wait over, a new link; then the wait again.
+    await waitFor(() => expect(screen.getByTestId('continue-send-again')).toBeEnabled(), { timeout: 3000 })
+    expect(screen.getByTestId('continue-send-again')).toHaveTextContent('Send the link again')
+    await user().click(screen.getByTestId('continue-send-again'))
+    await waitFor(() => expect(posts).toHaveLength(2))
+    await waitFor(() => expect(screen.getByTestId('continue-send-again')).toBeDisabled())
+    view.unmount()
+
+    // A domain nobody knows: no mailbox button; none at all when turned off; the application's own when given.
+    render(<SignInForm brand="Shop" returnTo="/app/" flow="continue" resendAfter={0}
+      auth={{ signIn: vi.fn(), verify: vi.fn() }} />)
+    await user().type(await screen.findByTestId('continue-email'), 'ann@example.com{Enter}')
+    await screen.findByTestId('continue-link-sent')
+    expect(screen.queryByTestId('continue-open-mailbox')).toBeNull()
+    expect(screen.getByTestId('continue-send-again')).toBeEnabled()
+  }, 10000)
+
+  it('takes the application\'s mailbox, or none, and drops an emptied spam line', async () => {
+    const entry = entryNamed('one')
+    configureClient({ entry })
+    server()
+    i18n.addResource('en', 'auth', 'continue.checkSpam', '')
+    try {
+      const view = render(<SignInForm brand="Shop" returnTo="/app/" flow="continue" mailbox={false}
+        auth={{ signIn: vi.fn(), verify: vi.fn() }} />)
+      await user().type(await screen.findByTestId('continue-email'), 'ann@gmail.com{Enter}')
+      await screen.findByTestId('continue-link-sent')
+      expect(screen.queryByTestId('continue-open-mailbox')).toBeNull()
+      expect(screen.queryByTestId('continue-check-spam')).toBeNull()
+      view.unmount()
+      render(<SignInForm brand="Shop" returnTo="/app/" flow="continue" mailbox={() => 'message://'}
+        auth={{ signIn: vi.fn(), verify: vi.fn() }} />)
+      await user().type(await screen.findByTestId('continue-email'), 'ann@example.com{Enter}')
+      expect(await screen.findByTestId('continue-open-mailbox')).toHaveAttribute('href', 'message://')
+    } finally {
+      i18n.addResource('en', 'auth', 'continue.checkSpam', authMessages.en.continue.checkSpam)
+    }
+  })
+
+  it('puts the address and "another address" in one line above the password, with full-width buttons (17zz35)', async () => {
+    const entry = entryNamed('one')
+    configureClient({ entry })
+    server()
+    localStorage.setItem(`jabiz.signInMethod.${entry}`, 'password')
+    render(<SignInForm brand="Shop" returnTo="/app/" flow="continue" passwordResetPath="/app/forgot"
+      auth={{ signIn: vi.fn(), verify: vi.fn() }} />)
+    await user().type(await screen.findByTestId('continue-email'), 'ann@example.com{Enter}')
+    const password = await screen.findByTestId('continue-password')
+    const address = screen.getByTestId('continue-address')
+    const other = screen.getByTestId('continue-other-address')
+    expect(address.parentElement).toBe(other.parentElement)
+    expect(other.compareDocumentPosition(password)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    const forgot = screen.getByTestId('forgot-password')
+    expect(forgot).toHaveTextContent(/^Forgot password$/)
+    expect(forgot.compareDocumentPosition(screen.getByTestId('continue-use-link'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    await expectAccessible()
+    await user().click(other)
+    expect(screen.getByTestId('continue-email')).toHaveValue('ann@example.com')
+  })
+
+  it('shows the hint of each step where `below` is a function (17zz35)', async () => {
+    const entry = entryNamed('one')
+    configureClient({ entry })
+    server()
+    const below = (step: string) => (step === 'sent' ? undefined : <span data-testid="hint">{step}</span>)
+    render(<SignInForm brand="Shop" returnTo="/app/" flow="continue" below={below}
+      auth={{ signIn: vi.fn(), verify: vi.fn() }} />)
+    // The first step's hint shows already while the entry is read: wait for the field, then look.
+    const email = await screen.findByTestId('continue-email')
+    expect(screen.getByTestId('hint')).toHaveTextContent('start')
+    await user().type(email, 'ann@example.com{Enter}')
+    await screen.findByTestId('continue-link-sent')
+    expect(screen.queryByTestId('hint')).toBeNull()
+    await user().click(screen.getByTestId('continue-use-password'))
+    expect(screen.getByTestId('hint')).toHaveTextContent('password')
+  })
+
+  it('puts the application\'s content above the form and a line between the address and "continue" (17zz36)', async () => {
+    const entry = entryNamed('one')
+    configureClient({ entry })
+    server()
+    render(<SignInForm brand="Shop" returnTo="/app/" flow="continue" above={<p>Learn well</p>}
+      fieldHint="We mail a sign-in link to this address." auth={{ signIn: vi.fn(), verify: vi.fn() }} />)
+    const email = await screen.findByTestId('continue-email')
+    const above = screen.getByTestId('sign-in-above')
+    const hint = screen.getByTestId('continue-field-hint')
+    const submit = screen.getByRole('button', { name: 'Continue' })
+    expect(above).toHaveTextContent('Learn well')
+    // In the order of the board: above, the address, the line, "continue".
+    expect(above.compareDocumentPosition(email) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(email.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(hint.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(hint).toHaveTextContent('We mail a sign-in link to this address.')
+    await expectAccessible()
+  })
+
+  it('has neither by default (17zz36)', async () => {
+    const entry = entryNamed('one')
+    configureClient({ entry })
+    server()
+    render(<SignInForm brand="Shop" returnTo="/app/" flow="continue" auth={{ signIn: vi.fn(), verify: vi.fn() }} />)
+    await screen.findByTestId('continue-email')
+    expect(screen.queryByTestId('sign-in-above')).toBeNull()
+    expect(screen.queryByTestId('continue-field-hint')).toBeNull()
+  })
+
+  it('labels the fields above their box where the entry pages ask for it (17zz35)', async () => {
+    const entry = entryNamed('one')
+    configureClient({ entry })
+    server()
+    localStorage.setItem(`jabiz.signInMethod.${entry}`, 'password')
+    render(
+      <EntryLayoutProvider look="open" fieldLabels="above" brand="Study Well">
+        <SignInForm brand="Study Well" returnTo="/app/" flow="continue" auth={{ signIn: vi.fn(), verify: vi.fn() }} />
+      </EntryLayoutProvider>,
+    )
+    const email = await screen.findByTestId('continue-email')
+    expect(email).toBe(screen.getByLabelText('E-mail address'))
+    expect(email.closest('[data-slot="entry-field"]')).toHaveAttribute('data-labels', 'above')
+    expect(document.querySelector('[data-slot="floating-input"]')).toBeNull()
+    await user().type(email, 'ann@example.com{Enter}')
+    expect(await screen.findByLabelText('Password')).toBe(screen.getByTestId('continue-password'))
+    await expectAccessible()
   })
 
   it('remembers the password only once the second step is done', async () => {
@@ -217,6 +391,57 @@ describe('EmailLinkPanel at an entry with one "continue"', () => {
     expect(screen.queryByTestId('email-link-state')).toBeNull()
   })
 
+  it('says first that the address has an account elsewhere, with a way to another address (17zz35)', async () => {
+    const entry = entryNamed('one')
+    configureClient({ entry })
+    server(() => json(200, { signUp: false, join: true, email: 'ann@example.com' }))
+    const signInWithEmailLink = vi.fn(async () => ({ status: 'SIGNED_IN' as const }))
+    const onSignedIn = vi.fn()
+    const view = render(<EmailLinkPanel brand="Shop" link={{ entry, token: 'j', appPath: '/app/' }} signInPath="/app/login"
+      auth={{ signInWithEmailLink, verify: vi.fn() }} onSignedIn={onSignedIn} />)
+    expect(await screen.findByRole('heading', { name: 'This address already has an account' })).toBeInTheDocument()
+    expect(screen.getByTestId('email-link-join')).toHaveTextContent('Nothing changes where you use it already.')
+    expect(screen.getByTestId('email-link-address')).toHaveTextContent('ann@example.com')
+    expect(screen.getByTestId('email-link-join')).toHaveTextContent('ann@example.com already has an account elsewhere.')
+    expect(screen.getByTestId('email-link-other-address')).toHaveAttribute('href', '/app/login')
+    expect(signInWithEmailLink).not.toHaveBeenCalled()
+    await expectAccessible()
+    await user().click(screen.getByRole('button', { name: 'Continue' }))
+    await waitFor(() => expect(onSignedIn).toHaveBeenCalledWith('/app/'))
+    expect(signInWithEmailLink).toHaveBeenCalledWith('j')
+    view.unmount()
+
+    // Without a sign-in page of its own: the entry's frontend.
+    server(() => json(200, { signUp: false, join: true }))
+    render(<EmailLinkPanel brand="Shop" link={{ entry, token: 'k', appPath: '/app/' }}
+      auth={{ signInWithEmailLink, verify: vi.fn() }} />)
+    expect(await screen.findByTestId('email-link-other-address')).toHaveAttribute('href', '/app/')
+    // No address given: the words without it.
+    expect(screen.queryByTestId('email-link-address')).toBeNull()
+    expect(screen.getByTestId('email-link-join')).toHaveTextContent('You already have an account with this address')
+  })
+
+  it('draws the main button near black in the open look, as the submit buttons are (17zz35)', async () => {
+    const entry = entryNamed('one')
+    configureClient({ entry })
+    server(() => json(200, { signUp: false, join: true }))
+    render(
+      <EntryLayoutProvider look="open" brand="Shop">
+        <EmailLinkPanel brand="Shop" link={{ entry, token: 'm', appPath: '/app/' }}
+          auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />
+      </EntryLayoutProvider>,
+    )
+    await screen.findByTestId('email-link-join')
+    expect(screen.getByTestId('email-link-start')).toHaveClass('bg-foreground', 'w-full')
+  })
+
+  it('offers another address on the join page of other entries too (17zz35)', async () => {
+    server()
+    render(<JoinPanel brand="Shop" link={{ entry: 'portal', token: 't', appPath: '/portal/' }} signInPath="/portal/login" />)
+    expect(screen.getByTestId('join-other-address')).toHaveAttribute('href', '/portal/login')
+    await expectAccessible()
+  })
+
   it('asks nothing before the click where the entry has no "continue"', async () => {
     const entry = entryNamed('plain')
     configureClient({ entry })
@@ -225,5 +450,11 @@ describe('EmailLinkPanel at an entry with one "continue"', () => {
       auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
     expect(await screen.findByTestId('email-link-start')).toBeInTheDocument()
     expect(posts).toEqual([])
+  })
+})
+
+describe('the platform\'s Chinese (17zz35)', () => {
+  it('says 你, never 您', () => {
+    expect(JSON.stringify(authMessages.zh)).not.toContain('您')
   })
 })

@@ -227,7 +227,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await takerArea(page, 'history').click()
     const row = page.getByTestId('history-row').filter({ hasText: seeded.name })
     await expect(row).toHaveAttribute('data-category', 'PASSED')
-    await expect(row).toContainText('Pending')
+    await expect(row.getByTestId('history-state')).toContainText('to be paid')
     await expectAccessible(page, at('app history'))
     // Q20: the result read later shows the questions and the answers, from the server (this tab kept nothing).
     await page.evaluate(() => window.sessionStorage.clear())
@@ -264,7 +264,7 @@ test('the time runs out: the answers are submitted by themselves, after continui
   await page.goto('/taker/history')
   const row = page.getByTestId('history-row').filter({ hasText: seeded.name })
   await expect(row).toHaveAttribute('data-category', 'IN_PROGRESS')
-  await row.getByTestId('history-continue').click()
+  await row.getByTestId('history-line').click()
   await expect(page).toHaveURL(/\/play\/[^/]+$/)
   await expect(page.getByRole('radio', { name: 'Lyon' })).toBeChecked()
 

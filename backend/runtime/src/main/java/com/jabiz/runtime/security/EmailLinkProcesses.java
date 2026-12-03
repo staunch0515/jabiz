@@ -131,8 +131,18 @@ public class EmailLinkProcesses {
      * @param userId  the user the link stands for
      * @param entry   the entry the link was mailed for
      * @param created whether the link opened the account
+     * @param joined  whether the link added the entry's registration roles to an account of another entry (D84 item 3)
+     * @param email   the link's address, for its holder only (decision D86)
      */
-    public record OpenOutput(String userId, String entry, boolean created) {}
+    public record OpenOutput(String userId, String entry, boolean created, boolean joined,
+        @Sensitive(returned = true) String email) {
+
+        @Override
+        public String toString() {
+            return "OpenOutput[userId=" + userId + ", entry=" + entry + ", created=" + created + ", joined=" + joined
+                + ", email=***]";
+        }
+    }
 
     /** The link: one token, valid {@code jabiz.security.email-link.ttl} (15 minutes); the entry and the path. */
     static MailTemplate template(Duration validity) {
@@ -349,7 +359,8 @@ public class EmailLinkProcesses {
             if (joining != null) {
                 SignUpProcesses.addRoles(ctx, user, joining);
             }
-            ctx.put(OPENED, new OpenOutput(String.valueOf(user.id()), entry.name(), false));
+            ctx.put(OPENED, new OpenOutput(String.valueOf(user.id()), entry.name(), false, joining != null,
+                consumed.address()));
             return;
         }
         if (toUser || !entry.selfRegistration() || !ctx.list(SignUpProcesses.USERS).isEmpty()) {
@@ -385,7 +396,7 @@ public class EmailLinkProcesses {
         for (EntityInstance role : roles.values()) {
             ctx.changes().insert(SecurityEntities.USER_ROLE, Map.of("userId", userId, "roleId", role.id()));
         }
-        ctx.put(OPENED, new OpenOutput(String.valueOf(userId), entry.name(), true));
+        ctx.put(OPENED, new OpenOutput(String.valueOf(userId), entry.name(), true, false, consumed.address()));
     }
 
     private static void invalid(AccountContext ctx, String why) {

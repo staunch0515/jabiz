@@ -61,16 +61,19 @@ public class UserNames {
         }).orElse(""));
     }
 
-    /** How the signed-in user is shown to themselves, and their own e-mail address (null if none). */
-    public record Self(String name, String email) {}
+    /**
+     * How the signed-in user is shown to themselves, their own e-mail address (null if none), and whether they ever
+     * set a password (17zz36: an account opened by a link or a provider has none until its user sets one by mail).
+     */
+    public record Self(String name, String email, boolean passwordSet) {}
 
     /** {@link #own} with the user's own e-mail address (docs/design/10-security.md section 15); empty for non-users. */
     public Mono<Self> self(String actorId) {
         return users(List.of(actorId), null).map(users -> users.stream().findFirst().map(user -> {
             String display = user.get("displayName");
             return new Self(display == null || display.isBlank() ? user.<String>get("userName") : display,
-                user.<String>get("email"));
-        }).orElse(new Self("", null)));
+                user.<String>get("email"), user.get("passwordHash") != null);
+        }).orElse(new Self("", null, false)));
     }
 
     private Mono<List<EntityInstance>> users(Collection<String> ids, String tenantId) {
