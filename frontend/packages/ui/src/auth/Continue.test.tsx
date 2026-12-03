@@ -363,13 +363,15 @@ describe('EmailLinkPanel at an entry with one "continue"', () => {
   it('says first that the address has an account elsewhere, with a way to another address (17zz35)', async () => {
     const entry = entryNamed('one')
     configureClient({ entry })
-    server(() => json(200, { signUp: false, join: true }))
+    server(() => json(200, { signUp: false, join: true, email: 'ann@example.com' }))
     const signInWithEmailLink = vi.fn(async () => ({ status: 'SIGNED_IN' as const }))
     const onSignedIn = vi.fn()
     const view = render(<EmailLinkPanel brand="Shop" link={{ entry, token: 'j', appPath: '/app/' }} signInPath="/app/login"
       auth={{ signInWithEmailLink, verify: vi.fn() }} onSignedIn={onSignedIn} />)
     expect(await screen.findByRole('heading', { name: 'This address already has an account' })).toBeInTheDocument()
     expect(screen.getByTestId('email-link-join')).toHaveTextContent('Nothing changes where you use it already.')
+    expect(screen.getByTestId('email-link-address')).toHaveTextContent('ann@example.com')
+    expect(screen.getByTestId('email-link-join')).toHaveTextContent('ann@example.com already has an account elsewhere.')
     expect(screen.getByTestId('email-link-other-address')).toHaveAttribute('href', '/app/login')
     expect(signInWithEmailLink).not.toHaveBeenCalled()
     await expectAccessible()
@@ -383,6 +385,9 @@ describe('EmailLinkPanel at an entry with one "continue"', () => {
     render(<EmailLinkPanel brand="Shop" link={{ entry, token: 'k', appPath: '/app/' }}
       auth={{ signInWithEmailLink, verify: vi.fn() }} />)
     expect(await screen.findByTestId('email-link-other-address')).toHaveAttribute('href', '/app/')
+    // No address given: the words without it.
+    expect(screen.queryByTestId('email-link-address')).toBeNull()
+    expect(screen.getByTestId('email-link-join')).toHaveTextContent('You already have an account with this address')
   })
 
   it('offers another address on the join page of other entries too (17zz35)', async () => {

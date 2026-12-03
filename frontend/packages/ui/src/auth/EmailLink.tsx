@@ -114,7 +114,7 @@ type PanelState =
   /** The link opens an account that needs its name first (decision D84). */
   | { kind: 'signUp' }
   /** The link adds this entry to an account of another entry (decision D84 item 3): said before the click (17zz35). */
-  | { kind: 'join' }
+  | { kind: 'join'; email?: string }
   | { kind: 'code'; challenge: string }
   | { kind: 'enroll'; challenge: string }
   | { kind: 'enrolled' }
@@ -166,9 +166,9 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
         if (!info.unifiedSignIn || !live) return
         // Only while nothing was clicked: the click's own answer wins over the check's.
         setState((now) => (now.kind === 'ready' ? { kind: 'checking' } : now))
-        const { signUp, join } = await checkEmailLink(token)
+        const { signUp, join, email } = await checkEmailLink(token)
         if (live) {
-          setState((now) => (now.kind === 'checking' ? { kind: signUp ? 'signUp' : join ? 'join' : 'ready' } : now))
+          setState((now) => (now.kind === 'checking' ? (signUp ? { kind: 'signUp' } : join ? { kind: 'join', email } : { kind: 'ready' }) : now))
         }
       })
       .catch((e: unknown) => {
@@ -248,7 +248,15 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
       {state.kind === 'join' && (
         <>
           <div className="flex flex-col gap-2.5" data-testid="email-link-join">
-            <p className="text-base leading-relaxed">{t('emailLink.joinHint')}</p>
+            <p className="text-base leading-relaxed">
+              {state.email ? (
+                // The address first, then the words (17zz35): no markup inside the messages.
+                <>
+                  <b className="break-all" data-testid="email-link-address">{state.email}</b>
+                  {t('emailLink.joinHintAfter')}
+                </>
+              ) : t('emailLink.joinHint')}
+            </p>
             <p className="text-muted-foreground text-sm leading-relaxed">{t('emailLink.joinNote')}</p>
           </div>
           <div className="flex flex-col gap-2.5">

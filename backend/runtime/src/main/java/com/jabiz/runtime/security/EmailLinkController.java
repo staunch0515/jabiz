@@ -72,8 +72,15 @@ class EmailLinkController {
      *
      * @param signUp whether using it first needs the new account's name ({@code displayName} of the confirmation)
      * @param join   whether it adds this entry to an account of another entry (D84 item 3), which the page says first
+     * @param email  the link's address, only with {@code join} (17zz35): its holder reads that mailbox already
      */
-    record EmailLinkCheck(boolean signUp, boolean join) {}
+    record EmailLinkCheck(boolean signUp, boolean join, @Sensitive(returned = true) String email) {
+
+        @Override
+        public String toString() {
+            return "EmailLinkCheck[signUp=" + signUp + ", join=" + join + ", email=***]";
+        }
+    }
 
     private final ProcessExecutor processes;
     private final SignInEntries entries;
@@ -193,7 +200,8 @@ class EmailLinkController {
                 .map(ProcessResult::output)
                 .map(opened -> {
                     boolean unified = entries.find(opened.entry()).filter(SignInEntries.Entry::unifiedSignIn).isPresent();
-                    return new EmailLinkCheck(opened.created() && unified, opened.joined() && unified);
+                    boolean join = opened.joined() && unified;
+                    return new EmailLinkCheck(opened.created() && unified, join, join ? opened.email() : null);
                 });
         });
     }
