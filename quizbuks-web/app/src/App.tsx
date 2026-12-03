@@ -40,6 +40,8 @@ import { ReviewPage } from './pages/ReviewPage'
 import { RedeemPage } from './pages/RedeemPage'
 import { WelcomePage } from './pages/WelcomePage'
 import { AboutPage } from './pages/AboutPage'
+import { OssLicensePage, OssLicensesPage } from './pages/OssLicensesPage'
+import { OSS_LICENSES_PATH, ossLicenseOf } from './pages/ossPaths'
 import { IntroPage, introSeen, rememberSeen } from './pages/IntroPage'
 import { BrandMark, Wordmark } from './qb/Illustrations'
 import { HomeHead, SubHead, usePageHasOwnHead } from './frame/Header'
@@ -64,10 +66,10 @@ import { signInOrder, useUnifiedSignIn } from './signin'
 import { InAppBrowserNotice, useInAppNotice } from './install'
 import { readMyProfile } from './qb/api'
 import { ConsentGate, LegalLink, newQbQueryClient } from './qb/ConsentGate'
-import { HelpPage } from './qb/HelpPage'
-import { AskPanel } from './help/AskPanel'
+import { HELP_THREAD_PARAM } from './qb/help'
+import { FaqAnswerPage, HelpAskPage, TakerHelpPage } from './help/TakerHelpPage'
 import { AreaHeader, isFirstLevel } from './frame/AreaHeader'
-import { notePage } from './help/pages'
+import { faqOf, HELP_ASK_PATH, helpThreadPath, notePage } from './help/pages'
 import { LEGAL } from './qb/ids'
 import { legalKindOf } from './qb/legal'
 import { EntryLegalLinks, LegalLinks } from './qb/LegalLinks'
@@ -244,7 +246,6 @@ function Header({ search = false, welcome = false }: { search?: boolean; welcome
  */
 function SignedIn({ path }: { path: string }) {
   const { t } = useTranslation(QB)
-  const { t: tApp } = useTranslation(APP)
   // The app's entry never locks for idleness (idle-timeout 0); the hook follows whatever the server says.
   useSessionLock()
   // Q57: the sound effects follow the taker's switch.
@@ -277,9 +278,13 @@ function SignedIn({ path }: { path: string }) {
   const legalKind = legalKindOf(path)
   if (path === WELCOME) page = <WelcomePage profile={profile.data} />
   // Q113 (2026-11-29): the help, About and the texts in the three columns, under the head of a page under the settings.
-  else if (path === HELP) page = <HelpPage audience="APP" top={<AskPanel />}
-    head={<AreaHeader area="me" id="help-title" title={t('help.title')} />} />
-  else if (path === ABOUT) page = <AboutPage head={<AreaHeader area="me" id="about-title" title={tApp('about.title', { name: t('brand') })} />} />
+  // Q122b ㊲: the help, its questions and "Ask the AI" start with their own first row (no bar with a way back).
+  else if (path === HELP) page = <TakerHelpPage />
+  else if (path === HELP_ASK_PATH) page = <HelpAskPage />
+  else if (faqOf(path)) page = <FaqAnswerPage key={path} faqId={faqOf(path)!} />
+  else if (path === ABOUT) page = <AboutPage />
+  else if (path === OSS_LICENSES_PATH) page = <OssLicensesPage />
+  else if (ossLicenseOf(path)) page = <OssLicensePage key={path} id={ossLicenseOf(path)!} />
   else if (legalKind) page = <LegalPage key={legalKind} kind={legalKind}
     head={<AreaHeader area="me" id="legal-title" title={t(`legal.kinds.${legalKind}`)} />} />
   else if (sponsorPageOf(path)) page = <SponsorPage key={sponsorPageOf(path)} handle={sponsorPageOf(path)!} signedIn />
@@ -370,8 +375,12 @@ function PublicPage({ path, signedIn, sponsorSite = false, children }: { path: s
   const { t } = useTranslation(QB)
   const { t: tApp } = useTranslation(APP)
   const kind = legalKindOf(path)
-  const page = children ? children : path === HELP ? <HelpPage audience="APP" top={<AskPanel />} />
+  const faqId = faqOf(path)
+  const page = children ? children : path === HELP ? <TakerHelpPage />
+    : faqId ? <FaqAnswerPage key={faqId} faqId={faqId} />
     : path === ABOUT ? <AboutPage />
+    : path === OSS_LICENSES_PATH ? <OssLicensesPage />
+    : ossLicenseOf(path) ? <OssLicensePage key={path} id={ossLicenseOf(path)!} />
     : kind ? <LegalPage key={kind} kind={kind} />
     : null
   const back = signedIn ? HOME : itemPage(path) || sponsorPageOf(path) ? `/login?next=${encodeURIComponent(path)}`
@@ -428,7 +437,8 @@ function PublicPage({ path, signedIn, sponsorSite = false, children }: { path: s
 
 /** Whether a path is one of the pages anybody may read. */
 function isPublic(path: string): boolean {
-  return path === HELP || path === ABOUT || legalKindOf(path) !== null
+  return path === HELP || path === ABOUT || path === OSS_LICENSES_PATH || ossLicenseOf(path) !== null
+    || faqOf(path) !== null || legalKindOf(path) !== null
 }
 
 /**
@@ -515,6 +525,11 @@ function Routes() {
       onBack={() => navigate('/login', { replace: true })} />)
   }
   if (!ready) return <PageState kind="loading" />
+  // Q122b: the AI help moved to a page of its own; the inbox's older links (`/help?thread=`) open the conversation there.
+  const helpThread = path === HELP ? new URLSearchParams(search).get(HELP_THREAD_PARAM) : null
+  if (helpThread) return <Redirect to={helpThreadPath(helpThread)} />
+  // Signed out, "Ask the AI" asks to sign in first and comes back.
+  if (path === HELP_ASK_PATH && !signedIn) return <Redirect to={`/login?next=${encodeURIComponent(path + search)}`} />
   // Signed in, the help, About and the texts are pages of the app's frame (rows of the settings); signed out, their own.
   if (isPublic(path) && !signedIn) return <PublicPage path={path} signedIn={false} />
   // Q77: a certificate's verify page and a taker's public certification page, anybody's.

@@ -17,10 +17,17 @@ let server: Server
 let base = ''
 let down = true
 let probes = 0
+/** What the lock file holds (Caddy gives it at /.maintenance/until while the lock exists); null: an empty lock. */
+let until: string | null = null
 
 test.beforeAll(async () => {
   const page = maintenancePage()
   server = createServer((request, response) => {
+    if (down && request.url === '/.maintenance/until' && until !== null) {
+      response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })
+      response.end(`${until}\n`)
+      return
+    }
     if (down) {
       probes++
       response.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8', 'Retry-After': '60', 'Cache-Control': 'no-store' })
@@ -39,6 +46,7 @@ test.afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())
 test.beforeEach(async ({ page }) => {
   down = true
   probes = 0
+  until = null
   // A second instead of ten, so that the test does not wait.
   await page.addInitScript(() => {
     (window as unknown as { __qbMaintenanceRetryMs: number }).__qbMaintenanceRetryMs = 1000
@@ -58,7 +66,6 @@ test.describe('in Japan', () => {
   test('shows Japanese only, by the time zone, and passes axe', async ({ page }) => {
     await page.goto(`${base}/taker/`)
     expect(await shown(page)).toEqual(['ja'])
-    await expect(page.locator('header [data-l]:visible')).toHaveText(NAMES.ja)
     await expect(page.locator('html')).toHaveAttribute('lang', 'ja')
     await expect(page).toHaveTitle(`${NAMES.ja} — メンテナンス中`)
     // The switch is folded into one button with the current language; open, its menu passes axe too.
@@ -91,6 +98,28 @@ test.describe('in China', () => {
   })
 })
 
+test.describe('board ㊴', () => {
+  test.use({ timezoneId: 'Asia/Shanghai', locale: 'zh-CN' })
+
+  test('says when the app is expected back when the lock file holds a time, and nothing is lost', async ({ page }) => {
+    until = new Date(Date.now() + 2 * 3600_000).toISOString()
+    await page.goto(`${base}/taker/`)
+    const panel = page.locator('[data-l="zh"]')
+    await expect(panel.getByRole('heading', { level: 1 })).toHaveText('正在维护')
+    await expect(panel.locator('.eta')).toHaveText(/^预计 (今天|明天) \d\d:\d\d 恢复$/)
+    await expect(panel.locator('.lead')).toHaveText('你的答题进度和奖品都不会丢。')
+    await expect(panel.getByRole('button')).toHaveText('再试一次')
+    await expectAccessible(page, 'maintenance page with the time')
+  })
+
+  test('says no time for a lock file without one, or one already past', async ({ page }) => {
+    until = '2020-01-01T00:00:00Z'
+    await page.goto(`${base}/taker/`)
+    await expect(page.locator('[data-l="zh"] h1')).toHaveText('正在维护')
+    await expect(page.locator('[data-l="zh"] .eta')).toBeHidden()
+  })
+})
+
 test.describe('in the dark appearance', () => {
   test.use({ timezoneId: 'Asia/Shanghai', locale: 'zh-CN', colorScheme: 'dark' })
 
@@ -117,7 +146,8 @@ test.describe('in another time zone and language', () => {
     expect(await shown(page)).toEqual(['en'])
     // It keeps asking while the application is down.
     await expect.poll(() => probes, { timeout: 10_000 }).toBeGreaterThanOrEqual(3)
-    await expect(page.locator('[data-l="en"] [data-status]')).toContainText(/Checking again in \d s|Checking…/)
+    // Quietly (board ㊴: no countdown on the page); without a time in the lock file, no time is said.
+    await expect(page.locator('[data-l="en"] .eta')).toBeHidden()
     down = false
     await expect(page.getByTestId('app')).toHaveText('/taker/p/abc?ref=card', { timeout: 10_000 })
     expect(page.url()).toBe(`${base}/taker/p/abc?ref=card`)

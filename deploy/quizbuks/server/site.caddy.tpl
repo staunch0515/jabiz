@@ -54,6 +54,23 @@ __DOMAIN__ {
 	# directory every request gets the static page maintenance/maintenance.html with 503, the application is not
 	# reached. The file is looked up on each request, so creating or removing it needs no reload. The root is given
 	# explicitly: a bare absolute path would be taken relative to Caddy's working directory.
+	# The time the maintenance is expected to end, for the maintenance page (Q122b, board ㊴): what the lock file holds
+	# (DEPLOY.md "维护模式"), as text, only while it exists; without the lock the address goes to the application (404).
+	@maintenanceUntil {
+		path /.maintenance/until
+		file {
+			root __APP_DIR__/maintenance
+			try_files /maintenance.lock
+		}
+	}
+	handle @maintenanceUntil {
+		header Content-Type "text/plain; charset=utf-8"
+		header Cache-Control no-store
+		root * __APP_DIR__/maintenance
+		rewrite * /maintenance.lock
+		file_server
+	}
+
 	@maintenance file {
 		root __APP_DIR__/maintenance
 		try_files /maintenance.lock

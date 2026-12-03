@@ -19,6 +19,8 @@ import {
 } from 'lucide-react'
 import { verifyKeyOf, takerHandleOf } from '../certificates/PublicCertificates'
 import { conversationOf, CONVERSATIONS_PATH } from '../conversation/api'
+import { faqOf, HELP_ASK_PATH } from '../help/pages'
+import { OSS_LICENSES_PATH, ossLicenseOf } from '../pages/ossPaths'
 import { inboxItemOf, INBOX_PATH } from '../inbox/api'
 import { mapOf, MAPS_PATH } from '../maps/paths'
 import { MY_SPONSOR_PATH } from '../mysponsor/api'
@@ -251,7 +253,7 @@ export type PageName =
   | 'account' | 'settings' | 'accountPart' | 'accountBlocks' | 'accountDeletion' | 'wallet' | 'walletPart' | 'kudosMethod'
   | 'payout' | 'bank' | 'referrals' | 'referral' | 'mySponsor' | 'staffDesk' | 'staffHandled' | 'maps' | 'map'
   // Outside the areas
-  | 'welcome' | 'help' | 'legal' | 'about' | 'verify' | 'takerPage' | 'sponsorPage'
+  | 'welcome' | 'help' | 'helpAsk' | 'faq' | 'ossLicenses' | 'ossLicense' | 'legal' | 'about' | 'verify' | 'takerPage' | 'sponsorPage'
   | 'signIn' | 'signUp' | 'passwordReset' | 'mailLink' | 'oidcCallback' | 'unsubscribe'
 
 export interface Route {
@@ -292,7 +294,11 @@ const FIXED: Readonly<Record<string, Route>> = {
   [MAPS_PATH]: route('maps', 'me'),
   '/welcome': route('welcome', null),
   '/help': route('help', null),
+  // Q122b: board ㊲'s "Ask the AI" row and a question's answer, pages of their own.
+  [HELP_ASK_PATH]: route('helpAsk', null),
   '/about': route('about', null),
+  // Q122b: boards ㊳b and ㊳c.
+  [OSS_LICENSES_PATH]: route('ossLicenses', null),
   '/login': route('signIn', null),
   '/signup': route('signUp', null),
   '/password-reset': route('passwordReset', null),
@@ -336,6 +342,8 @@ export function routeOf(path: string, search = ''): Route | null {
   if (path.startsWith('/auth/') && (MAIL_LINK_PAGES as readonly string[]).includes(path.slice('/auth/'.length))) {
     return route('mailLink', null)
   }
+  if (faqOf(path)) return route('faq', null)
+  if (ossLicenseOf(path)) return route('ossLicense', null)
   if (legalKindOf(path)) return route('legal', null)
   if (verifyKeyOf(path)) return route('verify', null)
   if (takerHandleOf(path)) return route('takerPage', null)

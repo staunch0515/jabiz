@@ -55,7 +55,29 @@ export function forgetPage() {
   previous = null
 }
 
-/** The help page's address with a conversation open (an inbox message's link, F-C10c). */
+/** "Ask the AI" on its own page (board ㊲'s row; Q122b). */
+export const HELP_ASK_PATH = '/help/ask'
+
+/** The help's conversation with the AI, one conversation open (an inbox message's link, F-C10c). */
 export function helpThreadPath(threadId: string): string {
-  return `/help?${HELP_THREAD_PARAM}=${encodeURIComponent(threadId)}`
+  return `${HELP_ASK_PATH}?${HELP_THREAD_PARAM}=${encodeURIComponent(threadId)}`
+}
+
+const FAQ_PAGE = /^\/help\/q\/([^/]+)$/
+
+/** A published question's own page (Q122b). */
+export function faqPath(faqId: string): string {
+  return `/help/q/${encodeURIComponent(faqId)}`
+}
+
+/** The question whose page a path is, or null for any other path. */
+export function faqOf(path: string): string | null {
+  const match = FAQ_PAGE.exec(path)
+  if (!match) return null
+  try {
+    return decodeURIComponent(match[1])
+  } catch {
+    // A malformed escape: no such page.
+    return null
+  }
 }

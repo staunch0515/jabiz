@@ -595,12 +595,20 @@ describe('the in-app browser\'s note among the entry pages\' notices (17zk; P4 r
 describe('a signed-in Taker', () => {
   beforeEach(() => session.store('access', 'refresh'))
 
-  it('asks the AI at the top of the help page (F-C10c), never on the answering pages', async () => {
+  it('asks the AI from the help page\'s row, on a page of its own (board ㊲), never on the answering pages', async () => {
     server({ profile: { displayName: 'Mei', countryCode: 'JP', city: null, preferredCurrency: 'JPY', revision: 3 } })
     window.history.replaceState(null, '', '/help')
     render(<App />)
     const help = await screen.findByTestId('help')
-    expect(within(help).getByTestId('help-ask')).toBeVisible()
+    expect(within(help).getByTestId('help-ask-row')).toHaveAttribute('href', '/help/ask')
+    await userEvent.click(within(help).getByTestId('help-ask-row'))
+    expect(await screen.findByTestId('help-ask')).toBeVisible()
+    expect(window.location.pathname).toBe('/help/ask')
+    cleanup()
+    // The inbox's older links open the conversation on its new page.
+    window.history.replaceState(null, '', '/help?thread=t1')
+    render(<App />)
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/help/ask?thread=t1'))
     cleanup()
     for (const path of ['/play/a1', '/result/a1']) {
       window.history.replaceState(null, '', path)
