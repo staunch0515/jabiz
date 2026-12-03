@@ -1,22 +1,38 @@
+import { ApiError } from '@jabiz/client'
 import { Button, Spinner } from '@jabiz/ui'
+import { CircleAlert, WifiOff } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import './messages'
+import { PILL } from './TopPill'
+
+/** Why the next page did not come (⑦d 9): the server answered with an error, or no answer came (the network). */
+export type LoadFailure = 'offline' | 'server'
+
+/** The reason of a failed request: an answer of the server is its error; no answer, or the device offline, the network's. */
+export function loadFailure(cause: unknown): LoadFailure {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'offline'
+  return cause instanceof ApiError ? 'server' : 'offline'
+}
 
 /**
  * What a long list shows at its end (Q120a; ⑦ "长列表往下滑就接着加载，不分页", ⑦d 4 and 9): no "show more" button.
  * When the end comes near (a screen ahead) the next page is asked for, once; while it comes the last row says
- * "正在加载" with a small spinner; when it fails, the rows shown stay and the last row offers to retry. The end of
+ * "正在加载" with a small spinner. When it fails (⑦d 9, "只在顶部出一条提示"; the requester, 2026-12-03) the rows shown
+ * stay and the last row has only a "重试"; the reason (the network, the server) is said once, in a notice that floats
+ * at the top in the look of the home's pill (`TopPill`); a tap on it retries too. It goes when the next try starts. The end of
  * the list says "没有更多了" (⑦; the requester chose it over ⑦d's nothing, 2026-12-03); `end="none"` leaves it out.
  * Where the browser cannot tell when the end is in view, a button across the row loads the next page instead.
  */
-export function LoadMore({ hasMore, loading, error = false, onMore, onRetry, end = 'text' }: {
+export function LoadMore({ hasMore, loading, error = false, cause, onMore, onRetry, end = 'text' }: {
   hasMore: boolean
   /** The next page is on the way. */
   loading: boolean
   /** The last request for the next page failed. */
   error?: boolean
+  /** What failed (the query's `error`), for the reason shown; without it the reason is the network's. */
+  cause?: unknown
   onMore: () => void
   /** Asks again after a failure; `onMore` when not given. */
   onRetry?: () => void
@@ -46,14 +62,25 @@ export function LoadMore({ hasMore, loading, error = false, onMore, onRetry, end
 
   const row = 'text-muted-foreground flex min-h-12 items-center justify-center gap-2 text-sm'
   let content = null
-  if (error) {
+  // A retry is under way while the query still holds its error: it shows as loading, and the notice goes.
+  if (error && !loading) {
+    const failure = loadFailure(cause)
+    const reason = t(`frame.list.reason.${failure}`)
+    const retry = onRetry ?? onMore
     content = (
-      <div className={row} role="alert">
-        <span>{t('frame.list.error')}</span>
-        <Button variant="outline" size="sm" className="rounded-full" onClick={onRetry ?? onMore} data-testid="load-more-retry">
-          {t('frame.list.retry')}
-        </Button>
-      </div>
+      <>
+        <div className={row} data-testid="load-more-error" data-reason={failure}>
+          <Button variant="outline" size="sm" className="rounded-full" onClick={retry} data-testid="load-more-retry">
+            {t('frame.list.retry')}
+          </Button>
+        </div>
+        <div role="alert" className="pointer-events-none fixed inset-x-0 top-[4.25rem] z-30 flex justify-center" data-testid="load-more-notice-place">
+          <button type="button" className={PILL} onClick={retry} data-testid="load-more-notice">
+            {failure === 'offline' ? <WifiOff aria-hidden /> : <CircleAlert aria-hidden />}
+            <span className="truncate">{t('frame.list.notice', { reason })}</span>
+          </button>
+        </div>
+      </>
     )
   } else if (loading) {
     content = <div className={row} data-testid="load-more-loading"><Spinner label={t('frame.list.loading')} showLabel /></div>
@@ -67,7 +94,7 @@ export function LoadMore({ hasMore, loading, error = false, onMore, onRetry, end
     content = <div className={row} data-testid="list-end">{t('frame.list.end')}</div>
   }
   return (
-    <div data-testid="load-more" data-state={error ? 'error' : loading ? 'loading' : hasMore ? 'more' : 'end'}>
+    <div data-testid="load-more" data-state={loading ? 'loading' : error ? 'error' : hasMore ? 'more' : 'end'}>
       <div ref={sentinel} aria-hidden className="h-px" />
       {content}
     </div>

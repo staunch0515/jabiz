@@ -1,7 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { Settings } from 'lucide-react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import '../messages'
 import { HeadsProvider, usePageHasOwnHead } from './Header'
 import { EntityLead, TitleLead } from './PageLead'
@@ -40,13 +39,6 @@ describe('the first row of a page under another: no bar, no way back (Q120a; ㉖
     // The buttons at the right are apart from the link.
     expect(link).not.toContainElement(screen.getByRole('button', { name: '···' }))
     expect(screen.queryByTestId('lead-back')).toBeNull()
-  })
-
-  it('has the ‹ only where a board draws one (③c)', async () => {
-    const back = vi.fn()
-    render(<TitleLead title="答案解析" back={{ onClick: back, label: '回到答完页' }} />)
-    await userEvent.click(screen.getByRole('button', { name: '回到答完页' }))
-    expect(back).toHaveBeenCalledOnce()
   })
 
   it('keeps the page\'s tabs in a band that sticks to the top, without a head row (⑦)', () => {

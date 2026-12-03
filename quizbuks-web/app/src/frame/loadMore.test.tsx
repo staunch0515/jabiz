@@ -1,8 +1,9 @@
+import { ApiError } from '@jabiz/client'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../messages'
-import { LoadMore } from './LoadMore'
+import { LoadMore, loadFailure } from './LoadMore'
 
 type Callback = (entries: { isIntersecting: boolean }[]) => void
 let observed: Callback[] = []
@@ -49,15 +50,46 @@ describe('a list that loads on as it is scrolled (Q120a; ⑦, ⑦d 4 and 9)', ()
     expect(screen.queryByTestId('list-end')).toBeNull()
   })
 
-  it('offers to retry when the next page failed, and does not ask by itself meanwhile', async () => {
+  it('says why the next page failed once, in a notice at the top; the last row only retries (⑦d 9)', async () => {
     const more = vi.fn()
     const retry = vi.fn()
-    render(<LoadMore hasMore loading={false} error onMore={more} onRetry={retry} />)
+    render(<LoadMore hasMore loading={false} error cause={new TypeError('Failed to fetch')} onMore={more} onRetry={retry} />)
     inView()
     expect(more).not.toHaveBeenCalled()
-    expect(screen.getByRole('alert')).toHaveTextContent('Could not load more.')
+    const notice = screen.getByTestId('load-more-notice')
+    expect(screen.getByRole('alert')).toContainElement(notice)
+    expect(notice).toHaveTextContent('Could not load more: The network seems to be down')
+    expect(screen.getByTestId('load-more-notice-place')).toHaveClass('fixed', 'top-[4.25rem]')
+    const row = screen.getByTestId('load-more-error')
+    expect(row).toHaveAttribute('data-reason', 'offline')
+    expect(row).toHaveTextContent(/^Retry$/)
+    expect(screen.getAllByText(/network/)).toHaveLength(1)
     await userEvent.click(screen.getByTestId('load-more-retry'))
-    expect(retry).toHaveBeenCalledOnce()
+    await userEvent.click(notice)
+    expect(retry).toHaveBeenCalledTimes(2)
+    expect(more).not.toHaveBeenCalled()
+  })
+
+  it('names the server when it answered with an error', () => {
+    render(<LoadMore hasMore loading={false} error cause={new ApiError(500, { title: 'Internal' })} onMore={vi.fn()} />)
+    expect(screen.getByTestId('load-more-notice')).toHaveTextContent('Could not load more: The server had a problem')
+    expect(screen.getByTestId('load-more-error')).toHaveTextContent(/^Retry$/)
+  })
+
+  it('shows the retry under way as loading, and the notice goes (the query keeps its error meanwhile)', () => {
+    render(<LoadMore hasMore loading error onMore={vi.fn()} />)
+    expect(screen.getByTestId('load-more-loading')).toBeInTheDocument()
+    expect(screen.queryByTestId('load-more-notice')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByTestId('load-more')).toHaveAttribute('data-state', 'loading')
+  })
+
+  it('takes the network for the reason when the device is offline, whatever failed', () => {
+    vi.stubGlobal('navigator', { ...navigator, onLine: false })
+    expect(loadFailure(new ApiError(503, undefined))).toBe('offline')
+    vi.stubGlobal('navigator', { ...navigator, onLine: true })
+    expect(loadFailure(new ApiError(503, undefined))).toBe('server')
+    expect(loadFailure(undefined)).toBe('offline')
   })
 
   it('falls back to a button across the row where the browser cannot tell the end is in view', async () => {

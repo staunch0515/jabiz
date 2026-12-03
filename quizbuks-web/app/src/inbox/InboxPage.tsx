@@ -337,7 +337,7 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
             {items.map((item) => <Row key={`${item.itemKind}:${item.itemId}`} item={item} at={now} />)}
           </ul>
           {/* Q120a (⑦): the list loads on as it is scrolled. */}
-          <LoadMore hasMore={inbox.hasNextPage} loading={inbox.isFetchingNextPage} error={inbox.isFetchNextPageError}
+          <LoadMore hasMore={inbox.hasNextPage} loading={inbox.isFetchingNextPage} error={inbox.isFetchNextPageError} cause={inbox.error}
             onMore={() => void inbox.fetchNextPage()} />
         </>
       )}
