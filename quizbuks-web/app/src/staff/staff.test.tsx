@@ -1,4 +1,4 @@
-import { configureClient, session } from '@jabiz/client'
+import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -6,222 +6,195 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import App from '../App'
 import '../messages'
 import { APP } from '../messages'
+import { passMessages } from '../pass/messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { redeemLink } from './api'
 import { staffMessages } from './messages'
+import { counterPrize, handledPrize, ISSUED, PLACE, staffServer } from './staffServer'
 
 // jsdom has no canvas: the QR code is drawn as text.
 vi.mock('qrcode', () => ({ default: { toString: vi.fn(async (text: string) => `<svg>${text}</svg>`) } }))
 
-function json(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
-}
-
-const ENTRY = { name: 'app', selfRegistration: true, requireVerifiedEmail: false, appPath: '/',
-  sessionPersistence: 'device' }
-const USER = '01a0f4fe-4660-7000-8000-0000000000aa'
-
-const prize = (over: Record<string, unknown>) => ({ redemptionId: 'r1', code: 'C-ABCD1234',
-  publicationName: 'Coffee week', takerName: 'Mei', description: 'A coffee at our counter', status: 'CLAIMED',
-  claimedAt: '2026-10-20T01:00:00Z', confirmBy: '2099-01-01T00:10:00Z', redeemedAt: null, ...over })
-
-interface Server {
-  /** The sponsor whose staff the taker is on; none by default. */
-  staffOf?: Record<string, unknown> | null
-  /** The counter's prizes, answered by their status filter. */
-  counter?: Record<string, unknown>[]
-  processes?: Record<string, { status: number; body: unknown }>
-  /** Q74: what the staff member handed over, and its totals. */
-  handled?: Record<string, unknown>[]
-  totals?: Record<string, unknown> | null
-}
-
-/** The server as the app sees it, for a verified taker in Japan. Records what was posted. */
-function server(options: Server = {}) {
-  const posted: { path: string; body: Record<string, unknown> }[] = []
-  let staffOf = options.staffOf ?? null
-  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
-    const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin))
-    const url = new URL(request.url, window.location.origin)
-    const path = decodeURIComponent(url.pathname)
-    const body = request.method === 'POST' ? await request.clone().json().catch(() => null) : null
-    if (request.method === 'POST') posted.push({ path, body })
-    const process = /^\/api\/processes\/([A-Z_]+)\/latest$/.exec(path)
-    if (process) {
-      if (process[1] === 'QB_STAFF_LEAVE') staffOf = null
-      const answer = options.processes?.[process[1]] ?? { status: 404, body: {} }
-      return json(answer.status, answer.body)
-    }
-    switch (path) {
-      case '/api/auth/entries/app':
-        return json(200, ENTRY)
-      case '/api/auth/oidc/providers':
-        return json(200, [])
-      case '/api/auth/me':
-        return json(200, { userId: USER, displayName: 'Kai', email: 'kai@example.com', roles: ['QB_TAKER'],
-          permissions: ['qb.me', 'qb.account.read'], emailVerified: true, idleTimeoutSeconds: 0 })
-      case '/api/datasets/urn:jabiz:dataset:me:QbProfile/query':
-        return json(200, { items: [{ id: 'p1', version: 1, attributes: { displayName: 'Kai', countryCode: 'JP',
-          city: null, preferredCurrency: 'JPY', revision: 1 } }], offset: 0, limit: 1 })
-      case '/api/queries/qb.app.inbox-unread':
-        return json(200, { items: [{ messages: 0, broadcasts: 0 }], offset: 0, limit: 1 })
-      case '/api/queries/qb.me.consents':
-        return json(200, { items: [], offset: 0, limit: 20 })
-      case '/api/queries/qb.app.staff-of':
-        return json(200, { items: staffOf ? [staffOf] : [], offset: 0, limit: 1 })
-      case '/api/queries/qb.app.staff-redemptions': {
-        const filter = (body as { filters?: { field: string; value: string }[] } | null)?.filters
-          ?.find((f) => f.field === 'status')
-        const items = (options.counter ?? []).filter((row) => !filter || row.status === filter.value)
-        return json(200, { items, offset: 0, limit: 50 })
-      }
-      case '/api/queries/qb.app.staff-handled': {
-        const items = options.handled ?? []
-        const limit = Number((body as { limit?: number } | null)?.limit ?? 20)
-        return json(200, { items: items.slice(0, limit), offset: 0, limit, total: items.length })
-      }
-      case '/api/queries/qb.app.staff-handled-totals':
-        return json(200, { items: options.totals ? [options.totals] : [], offset: 0, limit: 1 })
-      default:
-        return json(404, {})
-    }
-  })
-  const processCalls = (name: string) =>
-    posted.filter((p) => p.path === `/api/processes/${name}/latest`).map((p) => p.body)
-  return { posted, processCalls, setStaffOf: (place: Record<string, unknown> | null) => { staffOf = place } }
-}
-
-const PLACE = { sponsorId: 's1', sponsorCompany: 'Capitals Inc', addedAt: '2026-10-20T00:00:00Z' }
-const ISSUED = { status: 200, body: { output: { redeemKey: 'staff-key-1', kind: 'ROTATING',
-  issuedAt: '2026-10-20T01:00:00Z', expiresAt: '2026-10-20T01:02:00Z' } } }
-
 beforeAll(() => configureClient({ entry: 'app' }))
-beforeEach(() => {
+beforeEach(async () => {
   session.clear()
   session.store('access', 'refresh')
+  await changeLanguage('zh')
 })
-afterEach(() => vi.restoreAllMocks())
+afterEach(async () => {
+  vi.restoreAllMocks()
+  await changeLanguage('en')
+})
+
+/** Every text of the staff pages and the counter's pass, in every language. */
+function allTexts(): string[] {
+  const out: string[] = []
+  const walk = (value: unknown) => {
+    if (typeof value === 'string') out.push(value)
+    else if (value && typeof value === 'object') Object.values(value).forEach(walk)
+  }
+  for (const lng of LANGUAGES) {
+    walk(staffMessages[lng])
+    walk(passMessages[lng].pass.counter)
+  }
+  return out
+}
 
 describe('the staff texts', () => {
-  it('are in every language', () => {
+  it('are in every language, and never call a Taker a customer', () => {
     const english = keyPaths(staffMessages.en)
     for (const lng of LANGUAGES) {
       expect(keyPaths(staffMessages[lng]), lng).toEqual(english)
       expect(keyPaths(bundle(APP, lng)), lng).toEqual(expect.arrayContaining(english))
       expect(emptyTexts(APP, lng), lng).toEqual([])
     }
+    // The requester (no-customer-word): a Taker is 学者 / テイカー / Taker, on the staff's pages too.
+    expect(allTexts().filter((text) => /顾客|お客様|customer/i.test(text))).toEqual([])
     expect(redeemLink('a b', 'https://quizbuks.com')).toBe('https://quizbuks.com/redeem/a%20b')
   })
 })
 
-describe('the account page (Q39)', () => {
-  it('shows the Taker\'s ID to copy, and no staff section for a Taker on no staff', async () => {
-    const writeText = vi.fn(async () => undefined)
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
-    server()
-    window.history.replaceState(null, '', '/account/id')
-    render(<App />)
-    expect(await screen.findByTestId('my-id')).toHaveTextContent(USER)
-    await userEvent.click(screen.getByTestId('my-id-copy'))
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith(USER))
-    expect(screen.queryByTestId('account-staff')).toBeNull()
-  })
-
-  it('shows whose staff the Taker is on, leads to the counter and lets them leave', async () => {
-    const { processCalls } = server({ staffOf: PLACE,
-      processes: { QB_STAFF_LEAVE: { status: 200, body: { output: { userId: USER, changed: true } } } } })
-    window.history.replaceState(null, '', '/account/id')
-    render(<App />)
-    const place = await screen.findByTestId('account-staff')
-    expect(place).toHaveTextContent('You are on the staff of Capitals Inc')
-    expect(within(place).getByTestId('staff-desk-link')).toHaveAttribute('href', '/staff')
-    expect(within(place).getByTestId('staff-handled-link')).toHaveAttribute('href', '/staff/handled')
-    await userEvent.click(within(place).getByTestId('staff-leave'))
-    await userEvent.click(await screen.findByRole('button', { name: 'Leave' }))
-    await waitFor(() => expect(processCalls('QB_STAFF_LEAVE')).toEqual([{}]))
-    await waitFor(() => expect(screen.queryByTestId('account-staff')).toBeNull())
-  })
-})
-
-describe('the counter (Q39)', () => {
-  it('shows the Sponsor\'s code in the staff member\'s name, the claims to answer and the day\'s prizes', async () => {
-    const { processCalls } = server({ staffOf: PLACE, counter: [prize({}),
-      prize({ redemptionId: 'r2', code: 'C-00000002', takerName: 'Aki', status: 'REDEEMED',
-        redeemedAt: new Date().toISOString() })],
-    processes: { QB_STAFF_REDEEM_CODE_ISSUE: ISSUED,
-      QB_STAFF_REDEMPTION_CONFIRM: { status: 200, body: { output: { redemptionId: 'r1', status: 'REDEEMED',
-        revision: 2 } } } } })
+describe('the counter (board ㊱)', () => {
+  it('starts with the Sponsor and four tabs, at the counter code', async () => {
+    const { processCalls } = staffServer({ staffOf: PLACE, counter: [counterPrize({}),
+      counterPrize({ redemptionId: 'r2' })], processes: { QB_STAFF_REDEEM_CODE_ISSUE: ISSUED } })
     window.history.replaceState(null, '', '/staff')
     render(<App />)
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Counter of Capitals Inc')
-    expect(await screen.findByTestId('staff-code-link')).toHaveTextContent(`${window.location.origin}/redeem/staff-key-1`)
-    await screen.findByTestId('staff-code-image')
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('云岭茶舍（样板）')
+    expect(screen.getByTestId('lead-note')).toHaveTextContent('柜台 · 店员')
+    expect(screen.getByTestId('lead-link')).toHaveAttribute('href', '/s/yunling')
+    // The four tabs, in the board's order; "待确认" with its count.
+    await waitFor(() => expect(screen.getByTestId('staff-tab-pending')).toHaveTextContent('待确认 2'))
+    expect(['code', 'look', 'pending', 'today'].map((key) => screen.getByTestId(`staff-tab-${key}`).textContent))
+      .toEqual(['柜台码', '查领奖码', '待确认 2', '今天'])
+    expect(screen.getByTestId('staff-tab-code')).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('staff-tab-look')).toHaveAttribute('href', '/staff?tab=look')
+    // The code: the image, the ask and the two lines; no link text, no time it works until.
+    const code = await screen.findByTestId('staff-code')
+    const image = await within(code).findByTestId('staff-code-image')
+    expect(image).toHaveAttribute('data-link', `${window.location.origin}/redeem/staff-key-1`)
+    expect(image).toHaveAttribute('width', '280')
+    expect(code).toHaveTextContent('请学者用"扫码"扫这个码扫了就直接领取，不用你再点确认。码每分钟自动更新，截图无效。')
+    expect(code).not.toHaveTextContent('/redeem/')
     expect(processCalls('QB_STAFF_REDEEM_CODE_ISSUE')).toEqual([{}])
-    const claim = await screen.findByTestId('staff-claim')
-    expect(claim).toHaveTextContent('C-ABCD1234')
-    expect(claim).toHaveTextContent('Mei')
-    expect(await screen.findByTestId('staff-today-item')).toHaveTextContent('C-00000002')
     // The counter belongs to "Me" in the navigation.
-    // "Me" is the drawer's (Q113 §9.2): the left column of a wide screen marks it.
     expect(screen.getByTestId('side-rail-me')).toHaveAttribute('aria-current', 'page')
+    expect(document.body.textContent).not.toMatch(/顾客/)
+    await expectAccessible()
+  })
+
+  it('writes no count on "待确认" when nothing waits, and says so in the tab', async () => {
+    staffServer({ staffOf: PLACE, counter: [] })
+    window.history.replaceState(null, '', '/staff?tab=pending')
+    render(<App />)
+    const claims = await screen.findByTestId('staff-claims')
+    expect(screen.getByTestId('staff-tab-pending')).toHaveTextContent(/^待确认$/)
+    expect(screen.getByTestId('staff-tab-pending')).toHaveAttribute('aria-current', 'page')
+    expect(claims).toHaveTextContent('扫了店里打印的码的学者，要你看一眼再确认')
+    expect(within(claims).getByTestId('staff-claims-none')).toHaveTextContent('没有要确认的领取')
+  })
+
+  it('lists the claims to confirm with the Taker, the time and the minutes left, and answers them', async () => {
+    const { processCalls } = staffServer({ staffOf: PLACE, counter: [counterPrize({})],
+      processes: { QB_STAFF_REDEMPTION_CONFIRM: { status: 200, body: { output: { redemptionId: 'r1',
+        status: 'REDEEMED', revision: 2 } } } } })
+    window.history.replaceState(null, '', '/staff?tab=pending')
+    render(<App />)
+    const claim = await screen.findByTestId('staff-claim')
+    expect(within(claim).getByTestId('staff-claim-prize')).toHaveTextContent('古树普洱试饮装 1 份')
+    expect(within(claim).getByTestId('staff-claim-taker')).toHaveTextContent('学者 张** · 15:40 扫码')
+    expect(within(claim).getByTestId('staff-claim-left')).toHaveTextContent('4 分钟内')
+    // "不给" first (one share), then "已交给学者" (two).
+    expect(within(claim).getAllByRole('button').map((b) => b.textContent)).toEqual(['不给', '已交给学者'])
+    expect(processCalls('QB_STAFF_REDEEM_CODE_ISSUE')).toEqual([])
     await expectAccessible()
     await userEvent.click(within(claim).getByTestId('staff-claim-confirm'))
     await waitFor(() => expect(processCalls('QB_STAFF_REDEMPTION_CONFIRM')).toEqual([{ redemptionId: 'r1' }]))
-    // Answering a claim reads the lists again, never a new code.
-    expect(processCalls('QB_STAFF_REDEEM_CODE_ISSUE')).toEqual([{}])
+  })
+
+  it('shows today\'s prizes by the deployment\'s day, and the way to the whole record', async () => {
+    const { queries } = staffServer({ staffOf: PLACE, handled: [handledPrize(1), handledPrize(2,
+      { description: '茶点一份', redeemedAt: '2026-12-02T04:05:00Z' })] })
+    window.history.replaceState(null, '', '/staff?tab=today')
+    render(<App />)
+    expect(await screen.findByTestId('staff-today-title')).toHaveTextContent('今天已交付 2 份')
+    await waitFor(() => expect(screen.getAllByTestId('staff-today-item').map((row) => row.textContent))
+      .toEqual(['古树普洱试饮装 1 份14:12', '茶点一份13:05']))
+    expect(screen.getByTestId('staff-handled-link')).toHaveTextContent('看全部交付记录')
+    expect(screen.getByTestId('staff-handled-link')).toHaveAttribute('href', '/staff/handled')
+    expect(queries('qb.app.staff-handled').map((b) => (b.params as { period: string }).period)).toContain('TODAY')
+  })
+
+  it('says so when nothing was handed over today', async () => {
+    staffServer({ staffOf: PLACE, handled: [] })
+    window.history.replaceState(null, '', '/staff?tab=today')
+    render(<App />)
+    expect(await screen.findByTestId('staff-today-title')).toHaveTextContent('今天已交付 0 份')
+    expect(screen.getByTestId('staff-today-none')).toHaveTextContent('这段期间没有交付')
   })
 
   it('says so when the staff member is removed while the counter is open', async () => {
-    const removed = { status: 422, body: { title: 'Rejected', status: 422, detail: 'You are not on a Sponsor\'s staff.',
-      violations: [{ field: null, ruleCode: 'QB_NOT_STAFF', message: 'You are not on a Sponsor\'s staff.' }] } }
-    const { setStaffOf } = server({ staffOf: PLACE, counter: [prize({})],
-      processes: { QB_STAFF_REDEEM_CODE_ISSUE: ISSUED, QB_STAFF_REDEMPTION_CONFIRM: removed } })
-    window.history.replaceState(null, '', '/staff')
+    const removed = { status: 422, body: { title: 'Rejected', status: 422, detail: '你不是发起方的店员。',
+      violations: [{ field: null, ruleCode: 'QB_NOT_STAFF', message: '你不是发起方的店员。' }] } }
+    const { setStaffOf } = staffServer({ staffOf: PLACE, counter: [counterPrize({})],
+      processes: { QB_STAFF_REDEMPTION_CONFIRM: removed } })
+    window.history.replaceState(null, '', '/staff?tab=pending')
     render(<App />)
     const claim = await screen.findByTestId('staff-claim')
     setStaffOf(null)
     await userEvent.click(within(claim).getByTestId('staff-claim-confirm'))
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1 }))
-      .toHaveTextContent('You are not on a Sponsor\'s staff'))
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('你不是发起方的店员'))
   })
 
-  it('tells a Taker on no staff so, and asks for no code', async () => {
-    const { processCalls } = server()
+  it('tells a Taker on no staff so with one way on, and asks for no code', async () => {
+    const { processCalls } = staffServer()
     window.history.replaceState(null, '', '/staff')
     render(<App />)
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('You are not on a Sponsor\'s staff')
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('你不是发起方的店员')
+    expect(screen.getByTestId('staff-to-account')).toHaveAttribute('href', '/account/id')
+    expect(screen.getByTestId('staff-to-account')).toHaveTextContent('前往账户')
     expect(processCalls('QB_STAFF_REDEEM_CODE_ISSUE')).toEqual([])
   })
 })
 
-describe('what the staff member handed over (Q74)', () => {
-  const handled = (n: number) => ({ redemptionId: `h${n}`, code: `C-0000000${n}`, publicationName: 'Coffee week',
-    takerName: 'Mei', description: 'A coffee at our counter', amount: 300, redeemedAt: '2026-10-20T01:00:00Z' })
+describe('the prize pass at the counter (board ㊱b)', () => {
+  const PASS = { passId: 'pass-1', redemptionId: 'r1', publicationName: '一片叶子背后的山',
+    description: '古树普洱试饮装 1 份', amount: 100, takerName: '张**', status: 'DUE',
+    passExpiresAt: '2099-01-01T00:01:00Z', score: 45 }
 
-  it('shows the totals and the prizes of a period, a tap from the code', async () => {
-    const { posted } = server({ staffOf: PLACE, totals: { todayCount: 2, todayValue: 600, weekCount: 5,
-      weekValue: 1500, monthCount: 30, monthValue: 9000, zone: 'Asia/Tokyo' },
-    handled: Array.from({ length: 25 }, (_, i) => handled(i + 1)) })
-    window.history.replaceState(null, '', '/staff/handled')
+  it('reads the digits, shows the prize on its card, goes back with "不是这个", and hands it over', async () => {
+    const { processCalls } = staffServer({ staffOf: PLACE, pass: PASS,
+      processes: { QB_STAFF_REDEMPTION_PASS_REDEEM: { status: 200, body: { output: { redemptionId: 'r1',
+        status: 'REDEEMED', revision: 2 } } } } })
+    window.history.replaceState(null, '', '/staff?tab=look')
     render(<App />)
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('What I handed over')
-    expect(await screen.findByTestId('staff-handled-today')).toHaveTextContent('2 prizes')
-    expect(screen.getByTestId('staff-handled-month')).toHaveTextContent('30 prizes')
-    expect(screen.getByTestId('staff-handled-totals').parentElement).toHaveTextContent('Asia/Tokyo')
-    expect(screen.getByTestId('staff-handled-code')).toHaveAttribute('href', '/staff')
-    await waitFor(() => expect(screen.getAllByTestId('staff-handled-row')).toHaveLength(20))
-    await userEvent.click(screen.getByTestId('staff-handled-more'))
-    await waitFor(() => expect(screen.getAllByTestId('staff-handled-row')).toHaveLength(25))
-    await userEvent.click(within(screen.getByTestId('staff-handled-period')).getByRole('radio', { name: 'This month' }))
-    await waitFor(() => expect(posted.some((p) => p.path === '/api/queries/qb.app.staff-handled'
-      && (p.body.params as Record<string, unknown>).period === 'MONTH')).toBe(true))
+    const look = await screen.findByTestId('staff-customer-pass')
+    expect(within(look).getByTestId('staff-scan-taker')).toHaveTextContent('扫学者的码')
+    expect(within(look).getByTestId('staff-scan-taker')).toHaveAttribute('href', '/scan')
+    expect(within(look).getByTestId('staff-pass-or')).toHaveTextContent('或输入学者报的 6 位数字')
+    expect(within(look).getByLabelText('6 位数字')).toBe(within(look).getByTestId('staff-pass-digits'))
+    expect(within(look).getByTestId('staff-pass-read')).toHaveTextContent('查询')
+    expect(within(look).getByTestId('staff-pass-read')).toBeDisabled()
+    await userEvent.type(within(look).getByTestId('staff-pass-digits'), '482 913')
+    await userEvent.click(within(look).getByTestId('staff-pass-read'))
+    const card = await screen.findByTestId('pass-prize')
+    expect(within(card).getByTestId('pass-prize-description')).toHaveTextContent('古树普洱试饮装 1 份')
+    expect(card).toHaveTextContent('学者张**来自一片叶子背后的山 · 45 分价值100 学分')
+    expect(within(card).getAllByRole('button').map((b) => b.textContent)).toEqual(['交给学者', '不是这个'])
+    expect(processCalls('QB_STAFF_REDEMPTION_PASS_CHECK')).toEqual([{ typedDigits: '482913' }])
     await expectAccessible()
-  })
-
-  it('says so to a Taker on no staff', async () => {
-    server()
-    window.history.replaceState(null, '', '/staff/handled')
-    render(<App />)
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('You are not on a Sponsor\'s staff')
+    // "不是这个": back to the input, nothing handed over.
+    await userEvent.click(within(card).getByTestId('pass-not-this'))
+    expect(await screen.findByTestId('staff-pass-digits')).toHaveValue('')
+    expect(processCalls('QB_STAFF_REDEMPTION_PASS_REDEEM')).toEqual([])
+    await userEvent.type(screen.getByTestId('staff-pass-digits'), '482913')
+    await userEvent.click(screen.getByTestId('staff-pass-read'))
+    await userEvent.click(await screen.findByTestId('pass-hand-over'))
+    await waitFor(() => expect(processCalls('QB_STAFF_REDEMPTION_PASS_REDEEM')).toEqual([{ passId: 'pass-1' }]))
+    const handed = await screen.findByTestId('pass-handed')
+    expect(handed).toHaveTextContent('已交付古树普洱试饮装 1 份 · 学者的手机上也显示了"已领取"下一位学者')
+    await userEvent.click(within(handed).getByTestId('pass-next'))
+    expect(await screen.findByTestId('staff-pass-digits')).toHaveValue('')
+    expect(document.body.textContent).not.toMatch(/顾客/)
   })
 })

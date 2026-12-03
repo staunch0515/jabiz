@@ -275,7 +275,7 @@ public class RewardConfig {
         return DatasetDefinition.define(QbRewards.defaultDataset(StaffCodes.ENTITY), d -> d
             .targetEntityType(StaffCodes.ENTITY)
             .asDefault()
-            .permissions(QbPermissions.SPONSOR_SYSTEM)
+            .permissions(QbPermissions.SPONSOR_SYSTEM, QbPermissions.SPONSOR_VIEW_WRITE)
             .policy(p -> p.processOnlyWrites().maxWriteBatchSize(1))
             .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));
     }

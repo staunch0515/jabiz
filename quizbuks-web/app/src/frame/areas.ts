@@ -121,6 +121,17 @@ export const FINISHED_PATH = '/history/finished'
 /** The inbox's rewards (Q113d-1: a tab of "Notifications", the kind `REWARD`). */
 export const INBOX_REWARDS_PATH = '/inbox/rewards'
 export const MY_PASSES_PATH = '/scan/pass'
+
+/** Q121e (board ㊶): a prize's pass shown at the counter, `/scan/pass/<redemptionId>`. */
+export function passShowPath(redemptionId: string): string {
+  return `${MY_PASSES_PATH}/${encodeURIComponent(redemptionId)}`
+}
+
+/** The prize whose pass an address shows (㊶), or null. */
+export function passShowOf(path: string): string | null {
+  const match = /^\/scan\/pass\/([^/]+)$/.exec(path)
+  return match ? decodeURIComponent(match[1]) : null
+}
 export { ACCOUNT_BLOCKS_PATH }
 
 /**
@@ -244,7 +255,7 @@ export type PageName =
   // Answered
   | 'history' | 'finished' | 'unfinished' | 'prizes' | 'play' | 'result' | 'review'
   // Scan
-  | 'scan' | 'myPasses' | 'redeem' | 'pass'
+  | 'scan' | 'myPasses' | 'passShow' | 'redeem' | 'pass'
   // Messages
   | 'inbox' | 'inboxRewards' | 'inboxItem' | 'conversations' | 'conversation'
   // Me
@@ -324,6 +335,7 @@ export function routeOf(path: string, search = ''): Route | null {
   const item = itemPage(path)
   if (item) return ITEM_ROUTES[item.page]
   if (reviewOf(path)) return route('review', 'history')
+  if (passShowOf(path)) return route('passShow', 'scan')
   if (inboxItemOf(path)) return route('inboxItem', 'messages')
   if (conversationOf(path)) return route('conversation', 'messages')
   if (kudosMethodOf(path)) return route('kudosMethod', 'me')

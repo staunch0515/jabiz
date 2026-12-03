@@ -102,3 +102,13 @@ export function useOpenPrizes(enabled = true): number | undefined {
   const count = useQuery({ queryKey: OPEN_COUNT_QUERY, queryFn: readOpenCount, enabled, staleTime: 60_000 })
   return count.data
 }
+
+/** Q121e ㊶: one of the caller's prizes by its id, whatever its state (collected ones too); null when not theirs. */
+export async function readPrize(prizeId: string): Promise<Prize | null> {
+  const page = await runQuery<Row>(PRIZES_TEMPLATE, {
+    params: { open: false },
+    filters: [{ field: 'kind', op: 'eq', value: 'REDEEM' }, { field: 'prizeId', op: 'eq', value: prizeId }],
+    limit: 1,
+  })
+  return page.items[0] ? prize(page.items[0]) : null
+}

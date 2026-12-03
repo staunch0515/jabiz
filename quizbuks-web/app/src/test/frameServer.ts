@@ -21,6 +21,8 @@ export interface FrameServer {
   wallet?: Record<string, unknown>
   certificates?: unknown[]
   sponsor?: boolean
+  /** When an issued pass runs out (Q121e ㊶): far ahead unless given. */
+  passExpiresAt?: () => string
 }
 
 export const OPEN_STATUSES: Record<string, string[]> = {
@@ -84,7 +86,7 @@ export function frameServer(options: FrameServer = {}) {
           offset: 0, limit: 1 })
       case '/api/processes/QB_REDEMPTION_PASS_ISSUE/latest':
         return json(200, { output: { redemptionId: 'r1', passKey: 'pass-key-1', passDigits: '123456',
-          expiresAt: '2099-01-01T00:01:00Z' } })
+          expiresAt: options.passExpiresAt?.() ?? '2099-01-01T00:01:00Z' } })
       default:
         return json(404, {})
     }

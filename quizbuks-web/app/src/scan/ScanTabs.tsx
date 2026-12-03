@@ -1,0 +1,53 @@
+import { cn } from '@jabiz/ui'
+import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { MY_PASSES_PATH } from '../frame/areas'
+import { DUE_PASSES_QUERY, readDuePasses } from '../frame/prizes'
+import '../frame/messages'
+import { APP } from '../messages'
+import { Link } from '../qb/router'
+import { SCAN_PATH } from './path'
+
+/**
+ * The two tabs of scanning (Q121e boards ⑬ ㊵): "扫码 | 出示领奖码 N", N the passes that can be shown now (none: no
+ * number). On the camera's black (⑬) a pill pair in the middle; on the list (㊵) two columns underlined.
+ */
+export function ScanTabs({ current, variant }: { current: 'scan' | 'pass'; variant: 'pill' | 'underline' }) {
+  const { t } = useTranslation(APP)
+  const passes = useQuery({ queryKey: DUE_PASSES_QUERY, queryFn: readDuePasses, staleTime: 0 })
+  const count = passes.data?.length ?? 0
+  const tabs = [
+    { key: 'scan' as const, to: SCAN_PATH, label: t('frame.tabs.scan') },
+    { key: 'pass' as const, to: MY_PASSES_PATH, label: count > 0 ? `${t('frame.tabs.pass')} ${count}` : t('frame.tabs.pass') },
+  ]
+  if (variant === 'pill') {
+    return (
+      <nav aria-label={t('frame.areas.scan')} className="flex justify-center" data-testid="scan-tabs">
+        <span className="flex rounded-full bg-white/15 p-1">
+          {tabs.map((tab) => (
+            <Link key={tab.key} to={tab.to} current={tab.key === current}
+              data-testid={`scan-tab-${tab.key}`}
+              className={cn('rounded-full px-4 py-2 text-[15px] font-bold no-underline',
+                tab.key === current ? 'bg-white text-black' : 'text-white')}>
+              {tab.label}
+            </Link>
+          ))}
+        </span>
+      </nav>
+    )
+  }
+  return (
+    <nav aria-label={t('frame.areas.scan')} className="border-border -mx-4 -mt-4 grid grid-cols-2 border-b"
+      data-testid="scan-tabs">
+      {tabs.map((tab) => (
+        <Link key={tab.key} to={tab.to} current={tab.key === current}
+          data-testid={`scan-tab-${tab.key}`}
+          className={cn('relative flex h-13 items-center justify-center text-[15px] no-underline',
+            tab.key === current ? 'text-foreground font-bold' : 'text-muted-foreground font-medium')}>
+          {tab.label}
+          {tab.key === current && <span aria-hidden className="bg-primary absolute bottom-0 h-1 w-21 rounded-full" />}
+        </Link>
+      ))}
+    </nav>
+  )
+}
