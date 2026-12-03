@@ -211,6 +211,15 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByTestId('result-mine').first()).toContainText('Paris')
     await expect(page.getByTestId('result-correct')).toHaveCount(0)
     await expectAccessible(page, at('app result'))
+    // Q120c ③c: the answers explained, a page of their own, and back to the result.
+    await page.getByTestId('result-review').click()
+    await expect(page).toHaveURL(/\/result\/[^/]+\/review$/)
+    await expect(page.getByTestId('review-score')).toHaveText('2 / 2 points · Passed')
+    await expect(page.getByTestId('review-question')).toHaveCount(2)
+    await expect(page.getByTestId('review-tab-wrong')).toHaveCount(0)
+    await expectAccessible(page, at('app answers explained'))
+    await page.getByTestId('review-to-result').click()
+    await expect(page).toHaveURL(/\/result\/[^/]+$/)
 
     // The attempt is over: its play page leads to the result, and the publication offers no second try.
     await page.goto(attemptUrl)

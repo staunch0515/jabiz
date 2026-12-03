@@ -83,6 +83,29 @@ export interface Area {
   solidIcon?: LucideIcon
 }
 
+/**
+ * The answer review of a finished attempt (Q120c, boards ③c ③d ③e): `/result/<attempt>/review`, with `?show=wrong`
+ * for its second tab (only the questions answered wrong or not at all).
+ */
+const REVIEW_PAGE = /^\/result\/([^/]+)\/review$/
+
+/** The address of an attempt's answer review; `wrong` opens it on the wrong and unanswered questions. */
+export function reviewPath(attemptId: string, wrong = false): string {
+  return `/result/${encodeURIComponent(attemptId)}/review${wrong ? '?show=wrong' : ''}`
+}
+
+/** The attempt whose answer review a path is, or null for any other path. */
+export function reviewOf(path: string): string | null {
+  const match = REVIEW_PAGE.exec(path)
+  if (!match) return null
+  try {
+    return decodeURIComponent(match[1])
+  } catch {
+    // A malformed escape: no such page.
+    return null
+  }
+}
+
 /** The search's page (Q113 §9.2): the box, and the results under it (`/search?q=`). */
 export const SEARCH_PATH = '/search'
 
@@ -219,7 +242,7 @@ export type PageName =
   // Search
   | 'search'
   // Answered
-  | 'history' | 'finished' | 'unfinished' | 'prizes' | 'play' | 'result'
+  | 'history' | 'finished' | 'unfinished' | 'prizes' | 'play' | 'result' | 'review'
   // Scan
   | 'scan' | 'myPasses' | 'redeem' | 'pass'
   // Messages
@@ -300,6 +323,7 @@ export function routeOf(path: string, search = ''): Route | null {
   if (fixed) return fixed
   const item = itemPage(path)
   if (item) return ITEM_ROUTES[item.page]
+  if (reviewOf(path)) return route('review', 'history')
   if (inboxItemOf(path)) return route('inboxItem', 'messages')
   if (conversationOf(path)) return route('conversation', 'messages')
   if (kudosMethodOf(path)) return route('kudosMethod', 'me')
