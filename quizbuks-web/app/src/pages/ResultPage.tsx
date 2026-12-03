@@ -480,27 +480,16 @@ function RedeemCard({ redeem, outcome, sponsor, lit, now }: { redeem: RedeemView
             {t('result.deadline', { count: left, date: monthDay(redeem?.expiresAt, i18n.language) })}
           </span>
         )}
-        {redeem && (status === 'DUE' || status === 'CLAIMED') && (
-          <span className="text-muted-foreground flex items-center gap-2 text-xs">
-            <span>{t('cash.code')}</span>
-            <span className="text-foreground font-mono font-bold" data-testid="redeem-code">{redeem.code}</span>
-          </span>
-        )}
         {outcome.message && !redeem && <span>{outcome.message}</span>}
       </div>
       {lit}
-      {redeem && status !== 'EXPIRED' && status !== 'VOID' && (
-        <div className="flex flex-wrap gap-2">
-          {status === 'DUE' && (
-            <Link to={SCAN_PATH} data-testid="reward-scan"
-              className="bg-foreground text-background flex h-10 flex-1 items-center justify-center rounded-full text-[15px] font-bold no-underline">
-              {t('result.scan')}
-            </Link>
-          )}
-          {/* Q89c: or the other way round, the counter scans the taker's pass. */}
-          <PassButton redemptionId={redeem.redemptionId} collected={status === 'REDEEMED'}
-            className="h-10 rounded-full" />
-        </div>
+      {/* Board ③: only "scan in store"; no code and no pass to show (the requester, 2026-12-04): the counter's flow is
+          ⑩ ⑬, the prize stays in the list of prizes to collect (⑨). */}
+      {redeem && status === 'DUE' && (
+        <Link to={SCAN_PATH} data-testid="reward-scan"
+          className="bg-foreground text-background flex h-10 items-center justify-center rounded-full text-[15px] font-bold no-underline">
+          {t('result.scan')}
+        </Link>
       )}
     </div>
   )

@@ -565,8 +565,9 @@ describe('the ways a reward is paid (Q22)', () => {
     expect(within(reward).getByTestId('reward-state')).toHaveTextContent('To collect')
     expect(within(reward).getByTestId('reward-how')).toHaveTextContent('At Capitals Inc, use "Scan"')
     expect(within(reward).getByTestId('reward-deadline')).toHaveTextContent(/days left · until Nov 20/)
-    // Kept from Q114 C8 (not on the board): the code in the body's colour and bold.
-    expect(within(reward).getByTestId('redeem-code')).toHaveClass('text-foreground', 'font-bold')
+    // Board ③ (the requester, 2026-12-04): no code and no pass on the result; only "scan in store".
+    expect(within(reward).queryByTestId('redeem-code')).toBeNull()
+    expect(within(reward).queryByTestId('pass-show')).toBeNull()
     expect(within(reward).getByTestId('reward-scan')).toHaveTextContent('Scan in store to collect')
     await expectAccessible()
   })
@@ -686,7 +687,8 @@ describe('collecting a prize by the Sponsor\'s code (Q22b)', () => {
     const reward = await screen.findByTestId('result-reward')
     expect(reward).toHaveAttribute('data-redeem-status', 'CLAIMED')
     expect(reward).toHaveTextContent("You scanned Capitals Inc's printed code")
-    expect(within(reward).getByTestId('redeem-code')).toHaveTextContent('C-ABCD1234')
+    expect(within(reward).queryByTestId('redeem-code')).toBeNull()
+    expect(within(reward).queryByTestId('reward-scan')).toBeNull()
   })
 })
 
