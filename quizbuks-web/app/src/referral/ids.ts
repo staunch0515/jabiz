@@ -15,6 +15,8 @@ export const REFERRAL_PROCESS = {
 export const REFERRAL_TEMPLATE = {
   referrals: 'qb.app.referrals',
   links: 'qb.app.referral-links',
+  /** Q121b: whether the caller may make a link to a publication, and why not (the share card's grey line). */
+  gate: 'qb.app.referrer-gate',
 } as const
 
 /** The certification a referrer holds (Q70, D-Q70-8). */

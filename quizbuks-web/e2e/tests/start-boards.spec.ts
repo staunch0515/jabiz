@@ -9,8 +9,8 @@ import { PDF, POLICY, png, upload } from './content'
  * Q121b (boards ② Main, ②b MainLoading and ㉓'s "···" menu and report sheet): the start page at 390 px in Chinese, for
  * the pull request's table. The sponsor, its page's slogan, the quiz, its materials and products and the publication
  * are made through the API; what takes an operator-approved map, an achievement, a referral offer and other Takers
- * (the map's and the achievement's rows, "已有 12 人获得", "41 人已答", the share card) is added to the publication's
- * answer, the rest of it as the server gave it.
+ * (the map's and the achievement's rows, "已有 12 人获得", "41 人已答", the share card and its grey line) is added to the
+ * answers of the publication's templates, the rest of them as the server gave them.
  */
 test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
@@ -117,6 +117,11 @@ test.describe('the start page boards at 390 px, in Chinese (screenshots for the 
     })
     await page.route('**/api/queries/qb.app.achievement-holders', (route) => route.fulfill({
       json: { items: [{ achievementId: BOARD_ROW.achievementId, holders: 12 }], total: 1 } }))
+    // The share card as the board draws it: not passed yet, the platform map's node that unlocks sharing not lit.
+    await page.route('**/api/queries/qb.app.referrer-gate', (route) => route.fulfill({
+      json: { items: [{ gateOpen: false, treeName: JSON.stringify({ zh: '好好学习吧', ja: '好好学习吧', en: 'Study Well' }),
+        nodeName: { zh: '分享给朋友', ja: '友だちにシェア', en: 'Share with friends' }, answered: false, passed: false }],
+      total: 1 } }))
 
     await signIn(page, '/taker/', me.email)
     await page.goto(`/taker/p/${publicationId}`)
@@ -127,6 +132,8 @@ test.describe('the start page boards at 390 px, in Chinese (screenshots for the 
     await expect(page.getByTestId('detail-outcome-achievement')).toContainText('古树茶寻访者')
     await expect(page.getByTestId('publication-products')).toContainText('古树普洱生茶')
     await expect(page.getByTestId('detail-start')).toHaveText('开始挑战')
+    await expect(page.getByTestId('referral-locked'))
+      .toHaveText('先自己合格，并点亮好好学习吧技能图上的「分享给朋友」，才能分享。')
     // The products' pictures, then the first screen and the whole page.
     await expect.poll(() => page.locator('[data-testid="publication-products"] img').evaluateAll((images) =>
       images.every((image) => (image as HTMLImageElement).complete))).toBe(true)

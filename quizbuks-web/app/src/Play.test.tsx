@@ -1466,7 +1466,8 @@ describe('referrals (Q70)', () => {
     window.history.replaceState(null, '', `/p/${PUB}?tab=reward`)
     render(<App />)
     expect(await screen.findByTestId('referral-offer')).toHaveTextContent('you get 300 Kudos')
-    await userEvent.click(screen.getByTestId('referral-make'))
+    // The gate unread (no answer here): the button, and the link's process says why not if it must.
+    await userEvent.click(await screen.findByTestId('referral-make'))
     expect(await screen.findByTestId('referral-url')).toHaveValue(`http://localhost:3000/p/${PUB}?ref=${KEY}`)
     expect(screen.getByTestId('referral-link')).toHaveTextContent('Referral places left: 19')
     expect(posted('QB_REFERRAL_LINK')).toEqual([{ publicationId: PUB }])
@@ -1541,6 +1542,64 @@ describe('referrals (Q70)', () => {
     expect(await screen.findByTestId('cash-code')).toHaveTextContent('C-ABCD1234')
     await userEvent.click(screen.getByTestId('cash-confirm'))
     await waitFor(() => expect(screen.getByTestId('referral-page')).toBeInTheDocument())
+  })
+
+  // Q121b (board ②): the share card's grey line while the caller cannot share yet, and no button.
+  const GATE = '/api/queries/qb.app.referrer-gate'
+  const REDEEM = { ...POLICY, method: 'OFFLINE_REDEEM', amount: '0', description: 'A tasting pack', referrerRequires: 'PASSED' }
+  const gate = (row: Record<string, unknown>) => (path: string) => path === GATE
+    ? json(200, { items: [{ treeName: JSON.stringify({ en: 'Study Well', zh: '好好学习吧' }),
+      nodeName: { en: 'Share with friends', zh: '分享给朋友' }, answered: false, passed: false, ...row }], offset: 0,
+    limit: 1 }) : undefined
+
+  it('says what to do first while the caller cannot share yet, as board ② draws it, with no button (Q121b)', async () => {
+    server({ publicationPage: () => json(200, { items: [publication({ referral: JSON.stringify(REDEEM) })], offset: 0,
+      limit: 1 }), extra: gate({ gateOpen: false }) })
+    window.history.replaceState(null, '', `/p/${PUB}`)
+    render(<App />)
+    expect(await screen.findByTestId('referral-offer')).toHaveTextContent(
+      'When a friend comes through your link and passes within 7 days, you get A tasting pack too, collected at the shop.')
+    expect(await screen.findByTestId('referral-locked')).toHaveTextContent(
+      'Pass this quiz yourself and light "Share with friends" on the Study Well skill map first, then you can share.')
+    expect(screen.queryByTestId('referral-make')).toBeNull()
+    await expectAccessible()
+  })
+
+  it('names only what is missing: the node once passed, the pass once the node is lit; the button once both (Q121b)',
+    async () => {
+      server({ publicationPage: () => json(200, { items: [publication({ referral: JSON.stringify(REDEEM) })],
+        offset: 0, limit: 1 }), extra: gate({ gateOpen: false, answered: true, passed: true }) })
+      window.history.replaceState(null, '', `/p/${PUB}`)
+      const first = render(<App />)
+      expect(await screen.findByTestId('referral-locked')).toHaveTextContent(
+        'Light "Share with friends" on the Study Well skill map first, then you can share.')
+      first.unmount()
+      server({ publicationPage: () => json(200, { items: [publication({ referral: JSON.stringify(REDEEM) })],
+        offset: 0, limit: 1 }), extra: gate({ gateOpen: true }) })
+      const second = render(<App />)
+      expect(await screen.findByTestId('referral-locked')).toHaveTextContent('Pass this quiz yourself first, then you can share.')
+      second.unmount()
+      server({ publicationPage: () => json(200, { items: [publication({ referral: JSON.stringify(REDEEM) })],
+        offset: 0, limit: 1 }), extra: gate({ gateOpen: true, answered: true, passed: true }) })
+      render(<App />)
+      expect(await screen.findByTestId('referral-make')).toHaveTextContent('Make my share link')
+      expect(screen.queryByTestId('referral-locked')).toBeNull()
+    })
+
+  it('writes the share card in the board\'s Chinese words (Q121b)', async () => {
+    await changeLanguage('zh')
+    try {
+      server({ publicationPage: () => json(200, { items: [publication({ referral: JSON.stringify({ ...REDEEM,
+        description: '古树普洱试饮装 1 份' }) })], offset: 0, limit: 1 }), extra: gate({ gateOpen: false }) })
+      window.history.replaceState(null, '', `/p/${PUB}`)
+      render(<App />)
+      expect(await screen.findByTestId('referral-offer'))
+        .toHaveTextContent('朋友经你的链接来，7 天内答题合格，你也得到古树普洱试饮装 1 份，到店领取。')
+      expect(await screen.findByTestId('referral-locked'))
+        .toHaveTextContent('先自己合格，并点亮好好学习吧技能图上的「分享给朋友」，才能分享。')
+    } finally {
+      await changeLanguage('en')
+    }
   })
 })
 
