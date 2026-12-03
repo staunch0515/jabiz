@@ -29,6 +29,7 @@ import { ConversationPage } from '../conversations/ConversationsPages'
 import { MessagesPage } from '../notices/MessagesPage'
 import { SponsorPagePage } from '../page/SponsorPageEditor'
 import { PreviewPage } from '../preview/PreviewPage'
+import { CustomItemsPage } from '../criteria/CustomItemsPage'
 import { previewOf } from '../preview/paths'
 import { BasicsPage } from '../profile/BasicsPage'
 import { CertificatesPage } from '../certificates/CertificatesPage'
@@ -65,6 +66,7 @@ import {
   BILLS_PATH,
   CASH_REWARDS_PATH,
   CONVERSATIONS_PATH,
+  CUSTOM_ITEMS_PATH,
   DIGITAL_PRIZES_PATH,
   FEE_ACCOUNT_PATH,
   HOME_PATH,
@@ -131,6 +133,7 @@ export function pageOf(path: string, search: string, state: ShellState): ReactNo
 
   if (path === CONVERSATIONS_PATH) return <MessagesPage key="conversations" tab="conversations" />
   if (path === NOTICES_PATH) return <MessagesPage key={`notices${search}`} tab="notices" adding={adding} />
+  if (path === CUSTOM_ITEMS_PATH) return <CustomItemsPage />
   const conversationId = conversationOf(path)
   if (conversationId) return <ConversationPage key={path} conversationId={conversationId} />
 

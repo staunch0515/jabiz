@@ -881,7 +881,8 @@ export const SPONSOR_KIND = 'SPONSOR'
  * as a product line and their prices. The kinds are the code's (`audience.AudienceCriteria.ALL`, in its order; the
  * sponsor console's `qb/audience.ts`): a kind without a record is open and charged for.
  */
-export const AUDIENCE_RULE_KEYS = ['gender', 'age', 'occupation', 'interest'] as const
+/** The rules (`AudienceCriteria.RULE_KEYS`); `custom` manages and prices every Sponsor's custom items, each one a line (Q119d §9). */
+export const AUDIENCE_RULE_KEYS = ['gender', 'age', 'occupation', 'interest', 'custom'] as const
 
 export const AUDIENCE_PRICING = {
   rulesSet: 'QB_AUDIENCE_RULES_SET',

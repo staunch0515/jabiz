@@ -14,8 +14,10 @@ import java.util.Set;
  * What a publication's audience rules cost (Q47c, D-Q47c-2 / D-Q47c-3), pure Java: the price list that applies (the
  * sponsor's operator's; none: free, F-M5 — the requester removed headquarters' {@code direct} list and its fallback
  * on 2026-11-09), the days of the publication's run rounded up, and the fee
- * = max(least fee, Σ the daily prices of the charged rules it uses × days). A rule counts once however many of its
- * options are chosen; the regions are free; a publication using no charged rule pays nothing (not even the least fee).
+ * = max(least fee, Σ the daily prices of the charged criteria it uses × days). A criterion counts once however many
+ * of its options are chosen; each of a Sponsor's custom items is a criterion of its own (Q119d §9: one line each),
+ * managed and priced as the rule {@code custom}, the price list's daily price of one custom item. The regions are free;
+ * a publication using no charged criterion pays nothing (not even the least fee).
  * The quote the wizard shows and the charge on submit (Q47c-2) both come from here.
  */
 public final class AudienceBilling {
@@ -42,10 +44,11 @@ public final class AudienceBilling {
     }
 
     /**
-     * @param owner  whose price list was used ({@code null} when none applies: free)
-     * @param ruleKey a charged rule the publication uses
+     * @param ruleKey      the rule the criterion is managed and priced as ({@link AudienceCriteria#ruleOf})
+     * @param criterionKey a charged criterion the publication uses (a custom item's own key; the rule's for the others)
+     * @param dailyPrice   the rule's daily price
      */
-    public record Item(String ruleKey, BigDecimal dailyPrice) {}
+    public record Item(String ruleKey, String criterionKey, BigDecimal dailyPrice) {}
 
     /**
      * @param enabled   whether rules are charged for at all (`qb.audience.billing.enabled`)
@@ -84,7 +87,8 @@ public final class AudienceBilling {
 
     /**
      * The quote of a publication using {@code usedKeys} (its criteria's keys, repeats allowed) from {@code start} to
-     * {@code end}, under the managed {@code rules} (a key without one: {@link Rule#DEFAULT}).
+     * {@code end}, under the managed {@code rules} by rule key (a rule without one: {@link Rule#DEFAULT}): one item per
+     * criterion, priced by its rule.
      */
     public static Quote quote(boolean enabled, Collection<String> usedKeys, Map<String, Rule> rules, PriceList list,
         Instant start, Instant end) {
@@ -94,12 +98,13 @@ public final class AudienceBilling {
         List<Item> items = new ArrayList<>();
         BigDecimal perDay = BigDecimal.ZERO;
         for (String key : used) {
-            Rule rule = rules.getOrDefault(key, Rule.DEFAULT);
+            String ruleKey = AudienceCriteria.ruleOf(key);
+            Rule rule = rules.getOrDefault(ruleKey, Rule.DEFAULT);
             if (!rule.billable()) {
                 continue;
             }
-            BigDecimal price = list == null ? BigDecimal.ZERO : list.priceOf(key);
-            items.add(new Item(key, price));
+            BigDecimal price = list == null ? BigDecimal.ZERO : list.priceOf(ruleKey);
+            items.add(new Item(ruleKey, key, price));
             perDay = perDay.add(price);
         }
         BigDecimal subtotal = perDay.multiply(BigDecimal.valueOf(days));
@@ -107,9 +112,9 @@ public final class AudienceBilling {
         return new Quote(enabled, list == null ? null : list.owner(), days, items, subtotal, minimum, fee);
     }
 
-    /** The keys of a publication's criteria that refer to a closed rule (the save refuses them). */
+    /** The keys of a publication's criteria whose rule is closed (the save refuses them). */
     public static List<String> closed(Collection<String> usedKeys, Map<String, Rule> rules) {
         return new LinkedHashSet<>(usedKeys).stream()
-            .filter(key -> !rules.getOrDefault(key, Rule.DEFAULT).enabled()).toList();
+            .filter(key -> !rules.getOrDefault(AudienceCriteria.ruleOf(key), Rule.DEFAULT).enabled()).toList();
     }
 }

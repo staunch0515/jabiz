@@ -43,6 +43,7 @@ import { SharePostButton } from '../share/SharePostButton'
 import { useMainlandChina } from '../qb/region'
 import { ShortsViewer } from '../shorts/ShortsViewer'
 import { HomeNotice } from './HomeNotice'
+import { HomePrompt } from '../questions/Entries'
 import { countShortsOpen } from '../shorts/api'
 import { useExposureSettings } from '../exposure/ExposureWatch'
 import { BlockMenu } from '../blocks/BlockMenu'
@@ -520,6 +521,8 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
       {/* Q66: no greeting band; the page's heading is for assistive technology only. */}
       {!results && <h1 id="home-title" className="sr-only">{t('home.greeting', { name })}</h1>}
       {!results && <HomeInstallOffer />}
+      {/* Q119d ①+: a Sponsor's questions, while a quiz open now is missed only for want of the answers. */}
+      {!results && !q && <HomePrompt country={country} />}
       {q && (
         <div className="flex items-center gap-2 text-sm" data-testid="feed-searched">
           <span className="min-w-0 truncate">{t('feed.searchedFor', { q })}</span>

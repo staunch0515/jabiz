@@ -263,7 +263,8 @@ describe('the feed', () => {
     expect(card).toHaveTextContent('Capitals Inc')
     expect(card).toHaveTextContent('100 Kudos')
     expect(card).not.toHaveTextContent('JPY')
-    const feed = calls.find((c) => c.path === '/api/queries/qb.app.feed')!.body as { params: Record<string, unknown> }
+    const feed = calls.find((c) => c.path === '/api/queries/qb.app.feed'
+      && !(c.body as { params: { prompts?: boolean } }).params.prompts)!.body as { params: Record<string, unknown> }
     expect(feed.params).toMatchObject({ country: 'JP', q: null })
     expect(screen.getByTestId('bottom-bar-history')).toBeInTheDocument()
   })
@@ -1188,10 +1189,11 @@ describe('the feed as the screen scrolls (Q63)', () => {
     render(<App />)
     await waitFor(() => expect(screen.getAllByTestId('feed-card')).toHaveLength(10))
     // F-S10: the shelf of short videos asks the same template once with `shorts`, F-S13 the vertical mode's pushes
-    // once with `push`; the pages are the others.
+    // once with `push`, Q119d the home's line once with `prompts`; the pages are the others.
     const reads = () => calls.filter((c) => c.path === '/api/queries/qb.app.feed'
       && !(c.body as { params: { shorts?: boolean; push?: boolean } }).params.shorts
-      && !(c.body as { params: { push?: boolean } }).params.push).map((c) =>
+      && !(c.body as { params: { push?: boolean } }).params.push
+      && !(c.body as { params: { prompts?: boolean } }).params.prompts).map((c) =>
       (c.body as { offset: number; limit: number }))
     expect(reads()).toEqual([expect.objectContaining({ offset: 0, limit: 10 })])
     io.fire(screen.getByTestId('feed-end'), true, NEAR_END)
@@ -1417,7 +1419,8 @@ describe('foreign videos and mainland China (F-S11)', () => {
     const { calls } = server({ extra: mainland })
     render(<App />)
     await screen.findByTestId('feed-card')
-    const feed = calls.find((c) => c.path === '/api/queries/qb.app.feed')!.body as { params: Record<string, unknown> }
+    const feed = calls.find((c) => c.path === '/api/queries/qb.app.feed'
+      && !(c.body as { params: { prompts?: boolean } }).params.prompts)!.body as { params: Record<string, unknown> }
     expect(feed.params).toMatchObject({ mainlandChina: true })
     // The region is asked before the feed, so a card that cannot be played there never shows for a moment.
     const region = calls.findIndex((c) => c.path === '/api/client/region')
@@ -1429,7 +1432,8 @@ describe('foreign videos and mainland China (F-S11)', () => {
     const { calls } = server()
     render(<App />)
     await screen.findByTestId('feed-card')
-    const feed = calls.find((c) => c.path === '/api/queries/qb.app.feed')!.body as { params: Record<string, unknown> }
+    const feed = calls.find((c) => c.path === '/api/queries/qb.app.feed'
+      && !(c.body as { params: { prompts?: boolean } }).params.prompts)!.body as { params: Record<string, unknown> }
     expect(feed.params).toMatchObject({ mainlandChina: false })
   })
 

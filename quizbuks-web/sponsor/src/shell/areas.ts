@@ -23,6 +23,7 @@ import {
   HOME_PATH,
   MAP_PATH,
   NOTICES_PATH,
+  CUSTOM_ITEMS_PATH,
   PRODUCTS_PATH,
   REDEEM_PATH,
   STATS_PATH,
@@ -103,6 +104,7 @@ export const AREAS: readonly Area[] = [
     ]),
     { key: 'conversations', path: CONVERSATIONS_PATH },
     { key: 'notices', path: NOTICES_PATH },
+    { key: 'custom-items', path: CUSTOM_ITEMS_PATH },
   ] },
   { key: 'money', icon: Wallet, place: 'top', tabs: [
     viewsTab('accounts', [

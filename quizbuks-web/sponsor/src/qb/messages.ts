@@ -139,6 +139,7 @@ const en = {
     birthYear: 'Year of birth',
     occupation: 'Occupation',
     interest: 'Interests',
+    custom: 'Custom items',
     genderOptions: { FEMALE: 'Female', MALE: 'Male', OTHER: 'Other', NO_ANSWER: 'Prefer not to say' },
     occupationOptions: {
       STUDENT: 'Student', EMPLOYEE: 'Company employee', CIVIL_SERVANT: 'Public servant',
@@ -151,6 +152,12 @@ const en = {
       MUSIC: 'Music', BOOKS: 'Books', OUTDOORS: 'Outdoors', PETS: 'Pets',
     },
     years: '{{min}}–{{max}} years',
+  },
+  customAnswer: {
+    several: 'Choose all that apply.',
+    less: 'Less',
+    more: 'More',
+    range: 'From {{min}} to {{max}}',
   },
 }
 
@@ -279,6 +286,7 @@ const zh: typeof en = {
     birthYear: '出生年份',
     occupation: '职业',
     interest: '兴趣',
+    custom: '自定义项目',
     genderOptions: { FEMALE: '女', MALE: '男', OTHER: '其他', NO_ANSWER: '不回答' },
     occupationOptions: {
       STUDENT: '学生', EMPLOYEE: '公司职员', CIVIL_SERVANT: '公务员', SELF_EMPLOYED: '自营业者',
@@ -290,6 +298,12 @@ const zh: typeof en = {
       OUTDOORS: '户外', PETS: '宠物',
     },
     years: '{{min}}–{{max}} 岁',
+  },
+  customAnswer: {
+    several: '可以选多个。',
+    less: '减一',
+    more: '加一',
+    range: '从 {{min}} 到 {{max}}',
   },
 }
 
@@ -419,6 +433,7 @@ const ja: typeof en = {
     birthYear: '生まれ年',
     occupation: '職業',
     interest: '興味・関心',
+    custom: 'カスタム項目',
     genderOptions: { FEMALE: '女性', MALE: '男性', OTHER: 'その他', NO_ANSWER: '回答しない' },
     occupationOptions: {
       STUDENT: '学生', EMPLOYEE: '会社員', CIVIL_SERVANT: '公務員', SELF_EMPLOYED: '自営業',
@@ -430,6 +445,12 @@ const ja: typeof en = {
       MUSIC: '音楽', BOOKS: '読書', OUTDOORS: 'アウトドア', PETS: 'ペット',
     },
     years: '{{min}}～{{max}} 歳',
+  },
+  customAnswer: {
+    several: '当てはまるものをすべて選んでください。',
+    less: '1 減らす',
+    more: '1 増やす',
+    range: '{{min}}～{{max}}',
   },
 }
 

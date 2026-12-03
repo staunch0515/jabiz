@@ -164,6 +164,7 @@ class ProcessAccessIT extends QbItSupport {
         // F-S6: the daily content check (job qb.content-check).
         Map.entry("QB_CONTENT_CHECK_RUN", ProcessAccess.INTERNAL),
         Map.entry("QB_CONVERSATION_EXPIRE", ProcessAccess.INTERNAL),
+        Map.entry("QB_CRITERION_STATS_REFRESH", ProcessAccess.INTERNAL),
         Map.entry("QB_CASH_REWARD_REMIND", ProcessAccess.INTERNAL),
         Map.entry("QB_REDEMPTION_EXPIRE", ProcessAccess.INTERNAL),
         Map.entry("QB_REDEMPTION_SUSPEND_VOID", ProcessAccess.INTERNAL),

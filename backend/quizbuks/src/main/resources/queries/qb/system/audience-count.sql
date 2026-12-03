@@ -18,30 +18,28 @@ params:
   treeId:        { like: QbTreeNode.treeId, description: "F-S2b1: the knowledge graph of the node the publication is bound to (with treeNodeId)" }
   treeNodeId:    { like: QbTreeNode.nodeId, description: "F-S2b1: the node the publication is bound to; none: no node" }
   at:            { kind: { type: temporal, role: EVENT_TIME }, required: true, description: "The time counted for (an age is the years since the birth year in UTC)" }
+  order:         { kind: { type: text, maxLength: 2000 }, description: "Q119d: the conditions' keys in the order the page shows them, comma separated: steps then counts the takers meeting the first one, the first two, and so on" }
 results:
   takers: { kind: { type: numeric, precision: 9, scale: 0 } }
+  steps:  { kind: { type: text } }
 permissions: [qb.audience.system]
 ---*/
 -- The takers who can answer (an enabled account with a verified address, as every QuizBuks write needs) with a
 -- complete profile (a country) in a region aimed at, not banned, whose attributes meet every
 -- criterion the publication has a condition on: within one criterion any option or range is enough, a criterion
 -- the taker did not answer is not met (audience.AudienceMatch, the one definition; qb.app.feed, qb.app.publication
--- and AttemptProcesses apply the same; AudienceSqlIT compares them). Never given to a sponsor as is.
-SELECT count(*) AS takers
-FROM {{QbProfile}} p
-JOIN {{QbCountry}} co ON co.{{QbCountry.code}} = p.{{QbProfile.countryCode}}
-JOIN {{SecUser}} u ON CAST(u.{{SecUser.userId}} AS text) = p.{{QbProfile.userId}}
-    AND u.{{SecUser.enabled}}
-    AND lower(u.{{SecUser.verifiedEmail}}) = lower(u.{{SecUser.email}})
-WHERE string_to_array(coalesce(CAST(:regions AS text), 'GLOBAL'), ',') && string_to_array(co.{{QbCountry.regions}}, ',')
-  AND (CAST(:publisherId AS text) IS NULL OR p.{{QbProfile.userId}} <> CAST(:publisherId AS text))
-  AND NOT EXISTS (SELECT 1 FROM {{QbUserBan}} b
-                  WHERE CAST(b.{{QbUserBan.userId}} AS text) = p.{{QbProfile.userId}} AND b.{{QbUserBan.banned}})
-  AND NOT EXISTS (
-      SELECT 1 FROM {{QbPublicationCriterion}} pc
-      WHERE pc.{{QbPublicationCriterion.publicationId}} = CAST(:publicationId AS uuid)
-      GROUP BY pc.{{QbPublicationCriterion.criterionKey}}
-      HAVING NOT bool_or(EXISTS (
+-- and AttemptProcesses apply the same; AudienceIT compares them). Never given to a sponsor as is.
+-- Q119d: each taker's first condition not met, by its place in :order (a condition the order does not name comes after
+-- every named one; none when every condition is met): the total is those with none, and step i those whose first unmet
+-- condition comes after the i-th, so that each step adds one condition to the ones before it.
+WITH ord AS (
+    SELECT u.k AS k, u.i AS i
+    FROM unnest(string_to_array(coalesce(CAST(:order AS text), ''), ',')) WITH ORDINALITY AS u(k, i)
+    WHERE u.k <> ''),
+reach AS (
+SELECT (SELECT min(coalesce(o.i, 100000))
+        FROM (SELECT pc.{{QbPublicationCriterion.criterionKey}} AS k,
+                     bool_or(EXISTS (
           SELECT 1 FROM {{QbProfileAttribute}} pa
           WHERE pa.{{QbProfileAttribute.userId}} = p.{{QbProfile.userId}}
             AND pa.{{QbProfileAttribute.criterionKey}} = pc.{{QbPublicationCriterion.criterionKey}}
@@ -51,7 +49,21 @@ WHERE string_to_array(coalesce(CAST(:regions AS text), 'GLOBAL'), ',') && string
                              WHEN 'YEARS_SINCE' THEN EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC')
                                  - pa.{{QbProfileAttribute.valueNumber}}
                              ELSE pa.{{QbProfileAttribute.valueNumber}} END
-                         BETWEEN pc.{{QbPublicationCriterion.minValue}} AND pc.{{QbPublicationCriterion.maxValue}})))))
+                         BETWEEN pc.{{QbPublicationCriterion.minValue}} AND pc.{{QbPublicationCriterion.maxValue}})))) AS met
+              FROM {{QbPublicationCriterion}} pc
+              WHERE pc.{{QbPublicationCriterion.publicationId}} = CAST(:publicationId AS uuid)
+              GROUP BY pc.{{QbPublicationCriterion.criterionKey}}) g
+        LEFT JOIN ord o ON o.k = g.k
+        WHERE NOT g.met) AS ff
+FROM {{QbProfile}} p
+JOIN {{QbCountry}} co ON co.{{QbCountry.code}} = p.{{QbProfile.countryCode}}
+JOIN {{SecUser}} u ON CAST(u.{{SecUser.userId}} AS text) = p.{{QbProfile.userId}}
+    AND u.{{SecUser.enabled}}
+    AND lower(u.{{SecUser.verifiedEmail}}) = lower(u.{{SecUser.email}})
+WHERE string_to_array(coalesce(CAST(:regions AS text), 'GLOBAL'), ',') && string_to_array(co.{{QbCountry.regions}}, ',')
+  AND (CAST(:publisherId AS text) IS NULL OR p.{{QbProfile.userId}} <> CAST(:publisherId AS text))
+  AND NOT EXISTS (SELECT 1 FROM {{QbUserBan}} b
+                  WHERE CAST(b.{{QbUserBan.userId}} AS text) = p.{{QbProfile.userId}} AND b.{{QbUserBan.banned}})
   -- F-S2b1: a publication bound to a knowledge graph's node is for whoever has lit, now, every node it wants lit before
   -- answering, while the node is in effect (tree.TreeLights and play.TreeGate are the definition; TreeLightsIT compares).
   AND (CAST(:treeNodeId AS text) IS NULL OR EXISTS (
@@ -65,4 +77,9 @@ WHERE string_to_array(coalesce(CAST(:regions AS text), 'GLOBAL'), ',') && string
                 WHERE tl.{{QbTreeLit.treeId}} = split_part(ba.node, '/', 1) AND tl.{{QbTreeLit.nodeId}} = split_part(ba.node, '/', 2)
                   AND tl.{{QbTreeLit.subjectKind}} = 'USER' AND tl.{{QbTreeLit.subjectId}} = p.{{QbProfile.userId}}
                   AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} tr
-                                  WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text))))))
+                                  WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text)))))))
+SELECT count(*) FILTER (WHERE r.ff IS NULL) AS takers,
+       (SELECT string_agg(CAST((SELECT count(*) FROM reach r2 WHERE r2.ff IS NULL OR r2.ff > o.i) AS text), ','
+                          ORDER BY o.i)
+        FROM ord o) AS steps
+FROM reach r

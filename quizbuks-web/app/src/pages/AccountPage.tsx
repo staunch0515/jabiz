@@ -19,6 +19,7 @@ import { LikedTopics } from './LikedTopics'
 import { AvatarPicker } from '../avatar/AvatarPicker'
 import { BlockList } from '../blocks/BlockList'
 import { ProfileDetails } from './ProfileDetails'
+import { AnsweredSponsors } from '../questions/Entries'
 import { QuizLanguages } from './QuizLanguages'
 import { PROFILE_QUERY, ProfileForm } from './ProfileForm'
 import { StaffAccount } from '../staff/StaffAccount'
@@ -134,11 +135,16 @@ function PartContent({ part }: { part: AccountPart }) {
   }
 }
 
-/** "About me": the details for matching (Q47). The topics liked moved to "Blocks and topics" (F-F4). */
+/**
+ * "About me": the details for matching (Q47) and the answers to Sponsors' own questions (Q119d). The topics liked
+ * moved to "Blocks and topics" (F-F4).
+ */
 function DetailsPart() {
   return (
     <div className="flex flex-col gap-8">
       <div data-testid="account-details"><ProfileDetails /></div>
+      {/* Q119d: the Sponsors whose own questions were answered, each to their questions. */}
+      <AnsweredSponsors />
     </div>
   )
 }

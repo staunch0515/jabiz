@@ -23,6 +23,7 @@ import { SponsorMap } from './SponsorMap'
 import { countPageView, countProductClick } from './counting'
 import { linkLanguageOf } from '../linkLanguage'
 import { useMainlandChina } from '../qb/region'
+import { SponsorQuestionsRow } from '../questions/Entries'
 
 const SPONSOR_PAGE = /^\/s\/([^/]+)$/
 
@@ -180,6 +181,8 @@ export function SponsorPage({ handle, signedIn = false }: { handle: string; sign
           )}
           {tab === 'quizzes' && (
             <>
+              {/* Q119d: the Sponsor's own questions, for a signed-in Taker while they have any. */}
+              {signedIn && <SponsorQuestionsRow handle={p.handle} />}
               <section aria-labelledby="sponsor-page-quizzes" className="flex flex-col gap-3">
                 <h2 id="sponsor-page-quizzes" className="sr-only">{t('sponsorPage.quizzes')}</h2>
                 {publications.isPending && <PageState kind="loading" />}

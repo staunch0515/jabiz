@@ -28,10 +28,14 @@ public final class AudienceRows {
         }, targetKey);
     }
 
-    /** The caller's own attributes (the {@code me:} dataset holds nothing else). */
+    /**
+     * The caller's own attributes (the {@code me:} dataset holds nothing else), the answers to custom items (Q119d)
+     * too: at most {@code CriterionRules.MAX_CALLER_ROWS}, which the answers' cap keeps them under.
+     */
     public static <C extends ProcessContext> QueryEntities.Metadata<C> callers(String targetKey) {
         return QueryEntities.query(QbAudience.MY_ATTRIBUTE_DATASET,
-            ctx -> EntityQuery.builder().limit(QbAudience.MAX_ROWS).build(), targetKey);
+            ctx -> EntityQuery.builder().limit(com.jabiz.quizbuks.criterion.CriterionRules.MAX_CALLER_ROWS).build(),
+            targetKey);
     }
 
     /** Whether the attributes meet the conditions at {@code at} (years in UTC, as the templates). */

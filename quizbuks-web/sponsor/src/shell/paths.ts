@@ -17,6 +17,8 @@ export const CASH_REWARDS_PATH = '/scholars/prizes/cash'
 export const DIGITAL_PRIZES_PATH = '/scholars/prizes/digital'
 export const CONVERSATIONS_PATH = '/scholars/conversations'
 export const NOTICES_PATH = '/scholars/notices'
+/** Q119d: the Sponsor's custom items (questions of their own for matching). */
+export const CUSTOM_ITEMS_PATH = '/scholars/custom-items'
 
 export const MONEY_PATH = '/money'
 export const TRANSACTIONS_PATH = '/money/transactions'

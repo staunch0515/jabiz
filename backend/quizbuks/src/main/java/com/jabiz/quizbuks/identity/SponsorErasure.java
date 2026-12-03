@@ -152,6 +152,11 @@ public class SponsorErasure {
                         "translations", "tags", "image", "pdf", "audio", "url", "body", "prizeDescription"),
                     // F-C2: the daily usage snapshots (numbers only).
                     ErasedEntity.delete(com.jabiz.quizbuks.usage.QbUsage.DAY, "sponsorId"),
+                    // Q119d: their custom items (the questions they wrote) and the items' daily figures. The takers'
+                    // answers to them are the takers' own rows and go with the takers' accounts (TakerErasure).
+                    ErasedEntity.delete(com.jabiz.quizbuks.criterion.QbSponsorCriteria.ITEM, "ownerId", "question",
+                        "unit", "options"),
+                    ErasedEntity.delete(com.jabiz.quizbuks.criterion.QbSponsorCriteria.STAT, "ownerId"),
                     // F-C4: the records of their sponsor packages' imports.
                     ErasedEntity.delete(com.jabiz.quizbuks.sponsorpackage.QbPackageImports.IMPORT, "sponsorId"),
                     // F-M3: their company verifications (the address the link went to masked in the audit records);
