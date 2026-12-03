@@ -372,7 +372,7 @@ BCrypt 有意很慢（每次数十到数百毫秒 CPU）。登录洪峰时若不
 2. **答复以表单回传给服务器**：要姓名或邮箱时 Apple 只能 `response_mode=form_post`，单页应用收不到 POST。授权请求的 `redirect_uri` 因此是 `apple.form-post-uri`（换令牌时同样以它为准），
    `POST /api/auth/oidc/{id}/form-post`（公开，按客户端地址限流 `OIDC_FORM_POST`）以 state 找到尚未使用、未过期、属于该提供方的一轮（不消费它），
    以 303 把浏览器送到**该轮所记入口的回调**（`redirect-uris.<入口>`），查询中带 `state` 与 `code`（同其他提供方回到回调的样子）；之后照常由页面以 binder 调回调或关联的回调。
-   只转到配置中的回调，请求中的任何地址都不算；Apple 的拒绝（`error`，如用户取消）带 `error` 转过去、不带 `code`（不是 RFC 6749 形式的错误码一律为 `access_denied`；`OidcCallback` 遇到 Apple 的取消 `user_cancelled_authorize` 直接回到登录页，不显示失败）；
+   只转到配置中的回调，请求中的任何地址都不算；Apple 的拒绝（`error`，如用户取消）带 `error` 转过去、不带 `code`（不是 RFC 6749 形式的错误码一律为 `access_denied`；`OidcCallback` 遇到 Apple 的取消 `user_cancelled_authorize` 与其他取消一样显示"没能用 Apple 登录"与"再试一次"，D86 第 5 条取代原来的直接回到登录页）；
    state 未知、过期、用过或属于别的提供方即 401 `LOGIN_FAILED`。响应带 `Cache-Control: no-store` 与 `Referrer-Policy: no-referrer`。
 3. **姓名只在首次授权的表单中**（`user` 字段的 `name.firstName` / `lastName`，不在 ID 令牌中）：记在该轮名下的 `sec_oidc_state_name`（只记第一次、只记在属于该提供方的一轮上；回调用掉该轮时即删除，没用完的随过期的一轮在下一次发起或回传时删除；另建一表，使 `sec_oidc_state` 照旧只插入；不与用户关联、用完即删，不在抹除的清除范围中），
    回调时 ID 令牌没有 `name` 即以它作显示名（开户时，清理与截断同令牌的 `name`）。名与姓之间空一格；任一含汉字、假名或谚文时姓在前、不空格。`user` 中的邮箱不用（以签名的 ID 令牌为准）。
@@ -422,7 +422,7 @@ Apple 的邮箱由 Apple 验证（`email_verified` 为 `true` 或文本 `"true"`
   `locale` 取请求的语言（平台语言之一，否则不写）；授予入口的注册角色（缺少或停用即不开户）；建 `SecUserIdentity`（带邮箱）。之后照常运行 `SPONSOR_OIDC_SIGN_IN`：
   写登录记录，受入口、`SignInGuard`、锁定与二次验证规则约束（角色要求二次验证即 `MFA_ENROLLMENT_REQUIRED`）。邮箱受担保时开户不发邮件（用户刚刚亲自登录）。
 - **邮箱已被使用**（任何用户，含可预占的账号与禁用的账号）：不开户、不关联，403 `OIDC_ACCOUNT_EXISTS`（"请用原来的方式登录，再在账户设置中关联"）。提供方刚向请求者证明了邮箱，
-  只对他区分这种情况（同 D36 实现说明第 2 条）；可预占账号的主人照常经找回密码接管。其他不满足的情况一律 401 `LOGIN_FAILED`，不建用户、不写记录，原因只记日志。
+  只对他区分这种情况（同 D36 实现说明第 2 条），problem 另带属性 `email`（该地址，页面据此给出"给它发登录链接"；不进 `detail`、日志与记录，D86 第 3 条）；可预占账号的主人照常经找回密码接管。其他不满足的情况一律 401 `LOGIN_FAILED`，不建用户、不写记录，原因只记日志。
 - **限流**：开户按客户端地址（`SignUpRateLimits` 的 `OIDC_SIGN_UP`，沿用 `jabiz.security.sign-up.rate-limit.per-address`，缺省每小时 20 次），超限 429，不建用户。
 - **并发**：同一 subject 或同一邮箱同时开户时，`(provider, subject)` 与邮箱的唯一约束保证只建一个用户；输的一方再问一次（这时得到已关联或邮箱已被使用）。
   同一用户两个登录同时写登录记录时，后者再登录一次（OIDC 登录不猜密码，重试不影响锁定计数）。
@@ -532,6 +532,7 @@ eb.field("bankAccount", f -> f.physicalColumn("bank_account").asText(34)
 
 数据只存操作人的用户编号（准备人、审批人、操作记录、审计、历史）；手写的页面与应用扩展显示其显示名，不显示编号。
 
+- `GET /api/auth/me` 返回 `passwordSet`（17zz36，D86 第 6 条）：本人是否设过密码（只凭邮件链接、OIDC 或外部令牌开户的为假）；不回任何哈希信息。
 - `GET /api/auth/me` 返回本人的 `displayName`（没有显示名时为本人的用户名；开发用请求头的操作人不是用户，为空）；页头显示它。
 - `GET /api/users/names?ids=…&ids=…` → `{names: {编号: 显示名}}`，只要求已认证（与 `/api/auth/me`、`/api/tasks/mine` 同类）：任何登录用户都可以查任何编号
   （编号是 UUIDv7，不能枚举），得到的只有显示名。**不返回别人的登录名**（它是登录凭据的一半，知道它就能故意输错密码锁定对方，§5），没有显示名的用户因此显示编号；
@@ -675,8 +676,9 @@ class PortalSignInGuard implements SignInGuard {
 | `POST /api/auth/verify-email/resend {email, entry}`（匿名） | `SPONSOR_EMAIL_VERIFY_SEND` | 202，对任何邮箱相同；只给启用、可预占的账号发信 |
 | `POST /api/auth/account/verify-email`（已登录） | 同上（本人、会话的入口） | 202；给启用、邮箱未验证的本人发信 |
 | `POST /api/auth/password-reset/request {email, entry?}`（匿名） | `SPONSOR_PASSWORD_RESET_REQUEST` | 202，对任何邮箱相同；只给启用、邮箱可信的用户发信 |
+| `POST /api/auth/password-reset/check {token}`（匿名，17zz36） | `SPONSOR_PASSWORD_RESET_CHECK`（试运行，不使用令牌，限流计 `LINK`） | `{email}`：链接的地址，`@Sensitive(returned = true)`（D86）；链接无效 422 `TOKEN_INVALID`，不带地址 |
 | `POST /api/auth/password-reset/confirm {token, password}`（匿名） | `SPONSOR_PASSWORD_RESET_CONFIRM` | 204，不自动登录；链接无效 422 `TOKEN_INVALID` |
-| `GET /api/auth/entries/{name}`（匿名） | — | `{name, selfRegistration, requireVerifiedEmail, appPath, sessionPersistence, emailLink, environment}`（`tab` / `device`，§15.1；`environment` 为 `production` 或测试系统的名字，17 §3.2）；未知 404 |
+| `GET /api/auth/entries/{name}`（匿名） | — | `{name, selfRegistration, requireVerifiedEmail, appPath, sessionPersistence, emailLink, environment, emailLinkTtlSeconds, passwordResetTtlSeconds, passwordMinLength}`（`tab` / `device`，§15.1；`environment` 为 `production` 或测试系统的名字，17 §3.2；后三项是公开的配置值，页面上的有效期与密码长度取自它们，17zz36）；未知 404 |
 
 `SIGN_UP_DISABLED` 一律是 422（入口的配置不是秘密）：入口不存在或不允许注册，或注册角色不存在、已停用；被拒的加入不消费令牌。
 
@@ -1190,7 +1192,8 @@ jabiz:
   开户链接缺显示名即 422 `REQUIRED`（`field: displayName`），**令牌不消费**；登录与加入链接不需要也不使用这两个值。
   `check` 只回答令牌的持有人（能读该邮箱的人），与 §15.7 的 `verify-email/check` 相同；限流计 `LINK`。
   `check` 同时答 `join`：为真时这是加入链接（已有账号、还没有该入口的注册角色），页面先说"这个邮箱已经有账号"再继续（17zz35）；这时还答 `email`（令牌的地址，只给持有令牌即能读该邮箱的人，邮件本身就写着它；
-  登录与开户链接不给），页面显示它。应用邮件中的登录链接（D55）打开到这样的入口时同样先完成注册。
+  登录与开户链接不给），页面显示它。**D86（17zz36）**：登录与开户链接同样答 `email`，页面（"正在登录"）显示它；认得、只是用不了的登录链接（过期、用过、作废）的
+  422 `TOKEN_INVALID` 带 problem 属性 `email`（不带原因），页面以它预填"重新发送登录链接"；不认得的令牌不带。应用邮件中的登录链接（D55）打开到这样的入口时同样先完成注册。
 - **不透露**："继续"、改用密码与重寄的答复与耗时同 §15.11 与 §15.2；地址是新是旧只在链接处（邮件的收件人）才看得出。
 - **限流**：不新增种类。"继续"计 `EMAIL_LINK`（按地址与邮箱，§15.7），密码一步同登录（§4.1，口令哈希的上限 §4.2），`check` 与 `confirm` 计 `LINK`。
 - **前端**（12"登录与账户的积木"）：`SignInForm` 的 `flow="continue"`（入口 `unifiedSignIn` 时才可用）；`MailLinkPage` 的 `email-link` 页在 `signUp` 时显示 `CompleteSignUp`

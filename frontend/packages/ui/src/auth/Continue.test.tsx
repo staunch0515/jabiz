@@ -240,6 +240,35 @@ describe('SignInForm with flow="continue"', () => {
     expect(screen.getByTestId('hint')).toHaveTextContent('password')
   })
 
+  it('puts the application\'s content above the form and a line between the address and "continue" (17zz36)', async () => {
+    const entry = entryNamed('one')
+    configureClient({ entry })
+    server()
+    render(<SignInForm brand="Shop" returnTo="/app/" flow="continue" above={<p>Learn well</p>}
+      fieldHint="We mail a sign-in link to this address." auth={{ signIn: vi.fn(), verify: vi.fn() }} />)
+    const email = await screen.findByTestId('continue-email')
+    const above = screen.getByTestId('sign-in-above')
+    const hint = screen.getByTestId('continue-field-hint')
+    const submit = screen.getByRole('button', { name: 'Continue' })
+    expect(above).toHaveTextContent('Learn well')
+    // In the order of the board: above, the address, the line, "continue".
+    expect(above.compareDocumentPosition(email) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(email.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(hint.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(hint).toHaveTextContent('We mail a sign-in link to this address.')
+    await expectAccessible()
+  })
+
+  it('has neither by default (17zz36)', async () => {
+    const entry = entryNamed('one')
+    configureClient({ entry })
+    server()
+    render(<SignInForm brand="Shop" returnTo="/app/" flow="continue" auth={{ signIn: vi.fn(), verify: vi.fn() }} />)
+    await screen.findByTestId('continue-email')
+    expect(screen.queryByTestId('sign-in-above')).toBeNull()
+    expect(screen.queryByTestId('continue-field-hint')).toBeNull()
+  })
+
   it('labels the fields above their box where the entry pages ask for it (17zz35)', async () => {
     const entry = entryNamed('one')
     configureClient({ entry })
