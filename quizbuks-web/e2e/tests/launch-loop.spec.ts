@@ -256,7 +256,7 @@ test.describe.serial('the first launch\'s loop', () => {
         await expect(page.getByTestId('detail-node-state')).toHaveAttribute('data-lit', 'false')
         await page.getByTestId('detail-start').click()
         await expect(page).toHaveURL(/\/play\/[^/]+$/)
-        await expect(page.getByTestId('play-progress')).toHaveText('Question 1 of 3')
+        await expect(page.getByTestId('play-progress')).toHaveText('Question 1 of 3 · 0 answered')
         await accessibleInBoth(page, 'app play, first question')
         const first = await answerQuiz(page, 3)
         basics!.attemptId = first.attemptId
@@ -518,7 +518,7 @@ test.describe.serial('the first launch\'s loop', () => {
         await page.getByTestId('play-option').filter({ hasText: 'Paris' }).click()
         await page.getByTestId('play-submit').focus()
         await page.keyboard.press('Enter')
-        await page.getByRole('button', { name: 'Submit answers' }).last().click()
+        await page.getByTestId('play-confirm').getByRole('button', { name: 'Submit answers' }).click()
         const result = page.getByTestId('challenge-result')
         await expect(result).toHaveAttribute('data-passed', 'true')
         await expect(result.getByTestId('challenge-grant')).toBeVisible({ timeout: 60_000 })

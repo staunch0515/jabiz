@@ -1,4 +1,4 @@
-import { configureClient, session } from '@jabiz/client'
+import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -94,6 +94,8 @@ interface Options {
   /** Answers each read of the publication's page (Q25: none until the view claimed the invitation). */
   publicationPage?: (body: unknown) => Response | Promise<Response>
   start?: () => Response
+  /** Answers QB_ATTEMPT_SAVE instead of the echo, when it returns one. */
+  save?: () => Response | undefined
   submit?: () => Response
   /** The answer of QB_ATTEMPT_RESULT; the finished quiz by default. */
   result?: () => Response
@@ -219,6 +221,8 @@ function server(options: Options = {}) {
       case '/api/processes/QB_ATTEMPT_START/latest':
         return options.start ? options.start() : json(200, { output: started() })
       case '/api/processes/QB_ATTEMPT_SAVE/latest': {
+        const refused = options.save?.()
+        if (refused) return refused
         const input = body as { currentIndex: number | null; answers: unknown[] }
         return json(200, { output: { attemptId: ATTEMPT, currentIndex: input.currentIndex ?? 0, answers: input.answers,
           deadline: started().deadline, serverTime: new Date().toISOString() } })
@@ -1700,7 +1704,7 @@ describe('answering', () => {
     expect(posted('QB_ATTEMPT_START')).toEqual([{ publicationId: PUB }])
 
     // One question per page, its options in the attempt's order, without any sign of the correct ones.
-    expect(await screen.findByTestId('play-progress')).toHaveTextContent('Question 1 of 2')
+    expect(await screen.findByTestId('play-progress')).toHaveTextContent('Question 1 of 2 · 0 answered')
     expect(screen.getByTestId('play-question')).toHaveTextContent('Capital of France?')
     const options = screen.getAllByTestId('play-option')
     expect(options.map((o) => o.textContent)).toEqual(['ALyon', 'BParis'])
@@ -1709,17 +1713,29 @@ describe('answering', () => {
     expect(screen.getByTestId('play-previous')).toHaveClass('invisible')
     // Only the taker's bottom navigation is gone while answering.
     expect(screen.queryByRole('navigation', { name: 'App' })).toBeNull()
-    // Q114 D5: the countdown larger and bold. D8: the way back first says what leaving means; staying stays.
-    expect(screen.getByTestId('play-timer')).toHaveClass('text-[17px]', 'font-bold')
+    // Board ⑧: the first row is the Sponsor and the quiz, then the countdown; no head bar, no way back on screen.
+    expect(await screen.findByTestId('play-sponsor-name')).toHaveTextContent('Alice')
+    expect(screen.getByTestId('play-title')).toHaveTextContent('Capitals week')
+    expect(screen.queryByTestId('header')).toBeNull()
+    expect(screen.queryByTestId('header-back')).toBeNull()
+    expect(within(screen.getByTestId('play-head')).queryByRole('button')).toBeNull()
+    expect(screen.getByTestId('play-timer')).toHaveClass('text-[15px]', 'font-bold')
     // Q114 D4: as wide as the home's column, not the narrow one of the welcome step.
     expect(screen.getByRole('main')).toHaveClass('max-w-(--x-column)')
     expect(screen.getByRole('main')).not.toHaveClass('max-w-md')
-    await userEvent.click(screen.getByTestId('header-back'))
+    // Q114 D8: going back (the gesture, the browser's back) first says what leaving means; staying stays.
+    act(() => window.history.back())
     const leave = await screen.findByRole('alertdialog', { name: 'Leave the quiz?' })
     expect(leave).toHaveTextContent('The time does not stop.')
     await userEvent.click(within(leave).getByRole('button', { name: 'Keep answering' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     expect(window.location.pathname).toBe(`/play/${ATTEMPT}`)
+    expect(screen.getByTestId('play-question')).toHaveTextContent('Capital of France?')
+    // Asked again on the next back.
+    act(() => window.history.back())
+    expect(await screen.findByRole('alertdialog', { name: 'Leave the quiz?' })).toBeInTheDocument()
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Keep answering' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
 
     await userEvent.click(screen.getByRole('checkbox', { name: /Paris/ }))
     await waitFor(() => expect(posted('QB_ATTEMPT_SAVE')).toEqual([
@@ -1734,8 +1750,10 @@ describe('answering', () => {
 
     await userEvent.click(screen.getByRole('checkbox', { name: /Osaka/ }))
     await userEvent.click(screen.getByTestId('play-submit'))
-    expect(await screen.findByRole('alertdialog')).toHaveTextContent('Submit your answers?')
-    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Submit answers' }))
+    const confirm = await screen.findByTestId('play-confirm')
+    expect(confirm).toHaveTextContent('Submit your answers?')
+    expect(screen.getByTestId('play-confirm-text')).toHaveTextContent('You cannot change them afterwards.')
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Submit answers' }))
 
     await waitFor(() => expect(window.location.pathname).toBe(`/result/${ATTEMPT}`))
     expect(posted('QB_ATTEMPT_SUBMIT')).toEqual([{ attemptId: ATTEMPT, publicationId: PUB, currentIndex: 1,
@@ -1771,7 +1789,7 @@ describe('answering', () => {
     await userEvent.click(screen.getByTestId('play-next'))
     const submitOnce = async () => {
       await userEvent.click(screen.getByTestId('play-submit'))
-      await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Submit answers' }))
+      await userEvent.click(within(await screen.findByTestId('play-confirm')).getByRole('button', { name: 'Submit answers' }))
     }
     await submitOnce()
     expect(await screen.findByTestId('play-submit-error')).toBeInTheDocument()
@@ -1805,7 +1823,7 @@ describe('answering', () => {
     await screen.findByTestId('play-progress')
     await userEvent.click(screen.getByTestId('play-next'))
     await userEvent.click(screen.getByTestId('play-submit'))
-    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Submit answers' }))
+    await userEvent.click(within(await screen.findByTestId('play-confirm')).getByRole('button', { name: 'Submit answers' }))
     await waitFor(() => expect(screen.getByTestId('play-submitting')).toHaveAttribute('data-busy', 'true'))
     expect(screen.getByTestId('play-submitting')).toHaveTextContent('trying again')
     await waitFor(() => expect(window.location.pathname).toBe(`/result/${ATTEMPT}`), { timeout: 4000 })
@@ -1832,7 +1850,7 @@ describe('answering', () => {
       await screen.findByTestId('play-progress')
       await userEvent.click(screen.getByTestId('play-next'))
       await userEvent.click(screen.getByTestId('play-submit'))
-      await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button',
+      await userEvent.click(within(await screen.findByTestId('play-confirm')).getByRole('button',
         { name: 'Submit answers' }))
       for (let i = 0; i < 6 && !screen.queryByTestId('play-submit-error'); i++) {
         await act(async () => {
@@ -1842,7 +1860,7 @@ describe('answering', () => {
       expect(await screen.findByTestId('play-submit-error')).toHaveTextContent('Please try again in a moment')
       expect(keys('QB_ATTEMPT_SUBMIT')).toHaveLength(6)
       await userEvent.click(screen.getByTestId('play-submit'))
-      await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button',
+      await userEvent.click(within(await screen.findByTestId('play-confirm')).getByRole('button',
         { name: 'Submit answers' }))
       await waitFor(() => expect(window.location.pathname).toBe(`/result/${ATTEMPT}`))
       expect(new Set(keys('QB_ATTEMPT_SUBMIT')).size).toBe(1)
@@ -1964,6 +1982,195 @@ describe('answering', () => {
   })
 })
 
+describe('answering as the boards draw it (⑧ ⑧b ⑧c, Q120b)', () => {
+  afterEach(async () => {
+    await changeLanguage('en')
+  })
+
+  const busy = () => json(503, { status: 503, title: 'Busy', reason: 'QUEUE_FULL', retryAfter: 1,
+    violations: [{ field: null, ruleCode: 'PROCESS_BUSY', message: 'Busy' }] })
+
+  it('⑧: the first row, the progress, the kind above the question, the option rows and the bottom bar', async () => {
+    await changeLanguage('zh')
+    const { posted } = server()
+    storeStart(started())
+    window.history.replaceState(null, '', `/play/${ATTEMPT}`)
+    render(<App />)
+    // The first row in the board's order: the Sponsor, the quiz's title, the countdown; nothing to go back with.
+    await screen.findByTestId('play-question')
+    const head = screen.getByTestId('play-head')
+    expect(await within(head).findByTestId('play-sponsor-name')).toHaveTextContent('Alice')
+    expect(within(head).getByTestId('play-title')).toHaveTextContent('Capitals week')
+    const order = [...head.querySelectorAll('[data-testid]')].map((e) => e.getAttribute('data-testid'))
+    expect(order.indexOf('play-sponsor-name')).toBeLessThan(order.indexOf('play-title'))
+    expect(order.indexOf('play-title')).toBeLessThan(order.indexOf('play-timer'))
+    expect(within(head).queryByRole('button')).toBeNull()
+    expect(screen.queryByTestId('header')).toBeNull()
+
+    // The progress row: the number, the count and how many are answered, "题号" opening the numbers.
+    expect(screen.getByTestId('play-progress')).toHaveTextContent('第 1 题 / 共 2 题 · 已答 0')
+    const grid = screen.getByTestId('play-grid-open')
+    expect(grid).toHaveTextContent('题号')
+    expect(grid).toHaveAccessibleName('题目列表：第 1 题，共 2 题，已答 0 题')
+    expect(screen.getByTestId('play-progress-bar')).toHaveAttribute('data-done', '0')
+
+    // The kind, the points and what to choose, before the question.
+    const choice = screen.getByTestId('play-choice')
+    expect(choice).toHaveTextContent('多选 · 2 分 · 选出所有正确的选项')
+    expect(choice.compareDocumentPosition(screen.getByTestId('play-question')) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .toBeTruthy()
+
+    // Options are full-width rows, not framed cards; chosen, the whole row is marked.
+    const rows = screen.getAllByTestId('play-option')
+    rows.forEach((row) => {
+      expect(row).toHaveAttribute('data-row')
+      expect(row.className).not.toMatch(/rounded-\[16px\]/)
+    })
+    await userEvent.click(screen.getByRole('checkbox', { name: /Paris/ }))
+    expect(screen.getAllByTestId('play-option')[1]).toHaveAttribute('data-checked', 'true')
+    expect(screen.getAllByTestId('play-option')[1]).toHaveClass('bg-accent', 'font-bold')
+    expect(screen.getByTestId('play-progress')).toHaveTextContent('已答 1')
+    expect(screen.getByTestId('play-progress-bar')).toHaveAttribute('data-done', '50')
+
+    // The bottom bar: saved automatically; no previous on the first question; next, then submit on the last.
+    await waitFor(() => expect(posted('QB_ATTEMPT_SAVE')).toHaveLength(1), { timeout: 3000 })
+    await waitFor(() => expect(screen.getByTestId('play-save-state')).toHaveTextContent('答案已自动保存'))
+    expect(screen.getByTestId('play-previous')).toHaveClass('invisible')
+    expect(screen.getByTestId('play-next')).toHaveTextContent('下一题')
+    await userEvent.click(screen.getByTestId('play-next'))
+    expect(screen.getByTestId('play-previous')).not.toHaveClass('invisible')
+    expect(screen.getByTestId('play-previous')).toHaveTextContent('上一题')
+    expect(screen.getByTestId('play-submit')).toHaveTextContent('提交答案')
+    expect(screen.queryByTestId('play-next')).toBeNull()
+    expect(screen.getByTestId('play-choice')).toHaveTextContent('多选 · 3 分 · 选出所有正确的选项')
+  })
+
+  it('⑧: says when saving fails and when it is saving', async () => {
+    await changeLanguage('zh')
+    let fail = true
+    server({ save: () => (fail ? json(500, { title: 'Internal Server Error', status: 500 }) : undefined) })
+    storeStart(started())
+    window.history.replaceState(null, '', `/play/${ATTEMPT}`)
+    render(<App />)
+    expect(await screen.findByTestId('play-save-state')).toHaveTextContent('答案已自动保存')
+    await userEvent.click(screen.getByRole('checkbox', { name: /Paris/ }))
+    await waitFor(() => expect(screen.getByTestId('play-save-state')).toHaveAttribute('data-state', 'failed'),
+      { timeout: 4000 })
+    expect(screen.getByTestId('play-save-state')).toHaveTextContent('尚未保存')
+    fail = false
+  })
+
+  it('⑧b: the numbers, five to a row, answered and current marked; a tap goes to the question', async () => {
+    await changeLanguage('zh')
+    server()
+    storeStart(started())
+    window.history.replaceState(null, '', `/play/${ATTEMPT}`)
+    render(<App />)
+    await userEvent.click(await screen.findByRole('checkbox', { name: /Paris/ }))
+    await userEvent.click(screen.getByTestId('play-grid-open'))
+    const sheet = await screen.findByTestId('play-grid')
+    expect(sheet).toHaveAccessibleName('共 2 题')
+    expect(within(sheet).getByTestId('play-grid-legend')).toHaveTextContent('共 2 题已答 1没答 1')
+    const cells = within(sheet).getAllByTestId('play-grid-cell')
+    expect(cells.map((c) => c.textContent)).toEqual(['1', '2'])
+    expect(cells[0]).toHaveAttribute('data-current', 'true')
+    expect(cells[0]).toHaveAttribute('data-answered', 'true')
+    expect(cells[0]).toHaveAccessibleName('第 1 题，已答')
+    expect(cells[1]).not.toHaveAttribute('data-answered')
+    expect(cells[1]).toHaveAccessibleName('第 2 题，未答')
+    expect(sheet.querySelector('.grid-cols-5')).not.toBeNull()
+    await userEvent.click(cells[1])
+    await waitFor(() => expect(screen.queryByTestId('play-grid')).toBeNull())
+    expect(screen.getByTestId('play-question')).toHaveTextContent('Capital of Japan?')
+    expect(screen.getByTestId('play-progress')).toHaveTextContent('第 2 题 / 共 2 题 · 已答 1')
+  })
+
+  it('⑧c: before submitting, names the questions not answered; keep answering, or submit', async () => {
+    await changeLanguage('zh')
+    const { posted } = server()
+    window.history.replaceState(null, '', `/p/${PUB}`)
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('detail-start'))
+    await waitFor(() => expect(window.location.pathname).toBe(`/play/${ATTEMPT}`))
+    await screen.findByTestId('play-question')
+    await userEvent.click(screen.getByTestId('play-next'))
+    await userEvent.click(screen.getByTestId('play-submit'))
+    const confirm = await screen.findByTestId('play-confirm')
+    expect(confirm).toHaveAccessibleName('提交答案吗？')
+    expect(within(confirm).getByTestId('play-confirm-text'))
+      .toHaveTextContent('还有 2 题没答：第 1 题、第 2 题。没答的不得分，提交后不能再修改。')
+    const buttons = within(confirm).getAllByRole('button').map((b) => b.textContent)
+    expect(buttons).toEqual(['继续答题', '提交答案'])
+    await userEvent.click(within(confirm).getByTestId('play-confirm-cancel'))
+    await waitFor(() => expect(screen.queryByTestId('play-confirm')).toBeNull())
+    expect(posted('QB_ATTEMPT_SUBMIT')).toEqual([])
+
+    // One answered: the other one named alone, by its number on the page.
+    await userEvent.click(screen.getByRole('checkbox', { name: /Tokyo/ }))
+    await userEvent.click(screen.getByTestId('play-submit'))
+    expect(await screen.findByTestId('play-confirm-text'))
+      .toHaveTextContent('还有 1 题没答：第 1 题。没答的不得分，提交后不能再修改。')
+    await userEvent.click(screen.getByTestId('play-confirm-submit'))
+    await waitFor(() => expect(window.location.pathname).toBe(`/result/${ATTEMPT}`))
+    expect(posted('QB_ATTEMPT_SUBMIT')).toHaveLength(1)
+    // The entry that asked before leaving is gone: back from the result goes to the quiz's page, not the answering.
+    act(() => window.history.back())
+    await waitFor(() => expect(window.location.pathname).toBe(`/p/${PUB}`))
+  })
+
+  it('⑧: leaving by back asks first; leaving goes back to the page before', async () => {
+    server()
+    window.history.replaceState(null, '', `/p/${PUB}`)
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('detail-start'))
+    await screen.findByTestId('play-question')
+    act(() => window.history.back())
+    const leave = await screen.findByRole('alertdialog', { name: 'Leave the quiz?' })
+    expect(window.location.pathname).toBe(`/play/${ATTEMPT}`)
+    await userEvent.click(within(leave).getByRole('button', { name: 'Leave' }))
+    await waitFor(() => expect(window.location.pathname).toBe(`/p/${PUB}`))
+  })
+
+  it('⑦d: grey placeholders while the attempt is read, with the busy note; no spinner', async () => {
+    let startBusy = 1
+    server({ start: () => (startBusy-- > 0 ? busy() : json(200, { output: started() })) })
+    storeStart(started())
+    window.history.replaceState(null, '', `/play/${ATTEMPT}`)
+    render(<App />)
+    const loading = await screen.findByTestId('play-loading')
+    expect(loading.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(4)
+    expect(loading.querySelector('svg.animate-spin')).toBeNull()
+    await waitFor(() => expect(screen.getByTestId('play-loading')).toHaveTextContent('Many people'))
+    expect(await screen.findByTestId('play-question', {}, { timeout: 4000 })).toBeInTheDocument()
+  })
+
+  it('⑧: the first row keeps the countdown alone when the publication cannot be read', async () => {
+    server({ publicationPage: () => json(404, { title: 'Not Found', status: 404 }) })
+    storeStart(started())
+    window.history.replaceState(null, '', `/play/${ATTEMPT}`)
+    render(<App />)
+    expect(await screen.findByTestId('play-head-loading')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByTestId('play-head-loading')).toBeNull())
+    expect(screen.queryByTestId('play-sponsor-name')).toBeNull()
+    expect(within(screen.getByTestId('play-head')).getByTestId('play-timer')).toBeInTheDocument()
+  })
+
+  it('is accessible while answering, with the numbers and the confirmation open', async () => {
+    server()
+    storeStart(started())
+    window.history.replaceState(null, '', `/play/${ATTEMPT}`)
+    render(<App />)
+    await screen.findByTestId('play-sponsor-name')
+    await expectAccessible()
+    await userEvent.click(screen.getByTestId('play-grid-open'))
+    await expectAccessible(await screen.findByTestId('play-grid'))
+    await userEvent.click(screen.getAllByTestId('play-grid-cell')[1])
+    await waitFor(() => expect(screen.queryByTestId('play-grid')).toBeNull())
+    await userEvent.click(screen.getByTestId('play-submit'))
+    await expectAccessible(await screen.findByTestId('play-confirm'))
+  }, 60_000)
+})
+
 describe('a survey', () => {
   /** A survey's start (Q12): a single choice and a multiple choice, a point each, nothing correct. */
   const survey = (): StartOutput => started({ kind: 'SURVEY', questions: [
@@ -1988,8 +2195,8 @@ describe('a survey', () => {
       render(<App />)
       await userEvent.click(await screen.findByTestId('detail-start'))
       expect(await screen.findByTestId('play-question')).toHaveTextContent('How often?')
-      expect(screen.getByText('Choose one answer.')).toBeInTheDocument()
-      expect(screen.queryByText(/Points/)).toBeNull()
+      expect(screen.getByTestId('play-choice')).toHaveTextContent('Single choice · Choose one')
+      expect(screen.queryByText(/points/)).toBeNull()
       await userEvent.click(screen.getByRole('radio', { name: /Daily/ }))
       await userEvent.click(screen.getByRole('radio', { name: /Weekly/ }))
       // One option holds: the second replaces the first.
@@ -1997,7 +2204,7 @@ describe('a survey', () => {
       expect(screen.getByRole('radio', { name: /Daily/ })).not.toBeChecked()
 
       await userEvent.click(screen.getByTestId('play-next'))
-      expect(screen.getByText('Choose one or more answers.')).toBeInTheDocument()
+      expect(screen.getByTestId('play-choice')).toHaveTextContent('Multiple choice · Choose one or more')
       expect(screen.getByTestId('play-submit')).toHaveAttribute('aria-disabled', 'true')
       expect(screen.getByTestId('play-incomplete')).toHaveTextContent('1 still open')
       await userEvent.click(screen.getByRole('checkbox', { name: /Tea/ }))
@@ -2005,7 +2212,7 @@ describe('a survey', () => {
       expect(screen.getByTestId('play-submit')).not.toHaveAttribute('aria-disabled')
       expect(screen.queryByTestId('play-incomplete')).toBeNull()
       await userEvent.click(screen.getByTestId('play-submit'))
-      await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button',
+      await userEvent.click(within(await screen.findByTestId('play-confirm')).getByRole('button',
         { name: 'Submit answers' }))
 
       await waitFor(() => expect(window.location.pathname).toBe(`/result/${ATTEMPT}`))
@@ -2261,8 +2468,8 @@ describe('single and multiple choice in a scored quiz', () => {
       expect(await screen.findByTestId('play-choice')).toHaveAttribute('data-choice', 'single')
       expect(screen.getByTestId('play-choice')).toHaveTextContent('Single choice')
       // Q114 D9: the kind as a label; "multiple" (below) the stronger one.
-      expect(screen.getByTestId('play-choice')).toHaveClass('rounded-full', 'bg-secondary')
-      expect(screen.getByText(/Choose the correct option\./)).toBeInTheDocument()
+      // Board ⑧: one line above the question, the kind, the points and what to choose (no label pill).
+      expect(screen.getByTestId('play-choice')).toHaveTextContent(/^Single choice · \d+ points · Choose the correct option$/)
       expect(screen.queryByRole('checkbox')).toBeNull()
       await userEvent.click(screen.getByRole('radio', { name: /Paris/ }))
       await userEvent.click(screen.getByRole('radio', { name: /Lyon/ }))
@@ -2274,8 +2481,7 @@ describe('single and multiple choice in a scored quiz', () => {
       await userEvent.click(screen.getByTestId('play-next'))
       expect(screen.getByTestId('play-choice')).toHaveAttribute('data-choice', 'multiple')
       expect(screen.getByTestId('play-choice')).toHaveTextContent('Multiple choice')
-      expect(screen.getByTestId('play-choice')).toHaveClass('rounded-full', 'bg-primary')
-      expect(screen.getByText(/Choose every correct option\./)).toBeInTheDocument()
+      expect(screen.getByTestId('play-choice')).toHaveTextContent(/^Multiple choice · \d+ points · Choose every correct option$/)
       expect(screen.queryByRole('radio')).toBeNull()
       expect(screen.getAllByRole('checkbox')).toHaveLength(2)
     })

@@ -5,7 +5,6 @@ import {
   EntryLayoutProvider,
   EnvironmentBadge,
   MAIL_LINK_PAGES,
-  ConfirmDialog,
   MailLinkPage,
   MailUnsubscribe,
   OfflineBanner,
@@ -190,7 +189,6 @@ function Header({ search = false, welcome = false }: { search?: boolean; welcome
   const signOut = useSignOut()
   const { path } = useLocation()
   const own = usePageHasOwnHead()
-  const [leaving, setLeaving] = useState(false)
   if (own) return null
   if (path === HOME || welcome) {
     return (
@@ -231,19 +229,7 @@ function Header({ search = false, welcome = false }: { search?: boolean; welcome
     : { to: up.path, label: tApp('nav.backTo', { name: tApp(up.name) }) }
   const title = item?.page === 'p' ? tApp('frame.heads.publication')
     : item?.page === 'result' ? tApp('frame.heads.result') : undefined
-  // Q114 D8: the way out of a quiz being answered first says what leaving means (the time runs on; the answers chosen
-  // are submitted when it is up). Submitting leaves by itself, to the result.
-  if (item?.page === 'play') {
-    return (
-      <>
-        <SubHead claim={false} back={{ onClick: () => setLeaving(true), label: tApp('nav.back') }} title={title}
-          id="frame-head-title" />
-        <ConfirmDialog open={leaving} onOpenChange={setLeaving} title={tApp('frame.leave.title')}
-          description={tApp('frame.leave.text')} cancelLabel={tApp('frame.leave.stay')} confirmLabel={tApp('frame.leave.leave')}
-          onConfirm={goBack} />
-      </>
-    )
-  }
+  // The answering page draws its own first row (board ⑧, Q120b; PlayPage claims the head) and asks before leaving.
   return (
     <SubHead claim={false} back={back} title={title} id="frame-head-title" />
   )
@@ -348,7 +334,7 @@ function SignedIn({ path }: { path: string }) {
         nav && 'pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom)+1rem)] md:pb-4',
         // Q114 M3: where the floating scan button is, the last row scrolls up clear of it too (its share, its picture).
         nav && isFirstLevel(path) && 'pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom)+var(--x-fab-room)+1rem)]',
-        (path === HOME || item?.page === 'p') && 'pt-0')}>
+        (path === HOME || item?.page === 'p') && 'pt-0', item?.page === 'play' && 'py-0')}>
         <OfflineBanner />
         {/* 2026-11-28: a new version is a pill under the header (x.com's "Show new posts"), not a band. */}
         <UpdatePill />

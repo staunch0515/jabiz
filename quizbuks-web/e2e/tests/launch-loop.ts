@@ -118,7 +118,7 @@ async function choose(page: Page, text: string) {
 export async function answerQuiz(page: Page, count: number): Promise<{ attemptId: string; order: string[] }> {
   const order: string[] = []
   for (let n = 1; n <= count; n++) {
-    await expect(page.getByTestId('play-progress')).toHaveText(`Question ${n} of ${count}`)
+    await expect(page.getByTestId('play-progress')).toContainText(`Question ${n} of ${count} ·`)
     const shown = (await page.getByTestId('play-question').textContent()) ?? ''
     const question = CAPITALS.find((candidate) => shown.includes(candidate.stem))
     expect(question, `a known question in "${shown}"`).toBeDefined()
@@ -131,7 +131,7 @@ export async function answerQuiz(page: Page, count: number): Promise<{ attemptId
     }
   }
   await page.getByTestId('play-submit').click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Submit answers' }).click()
+  await page.getByTestId('play-confirm').getByRole('button', { name: 'Submit answers' }).click()
   await expect(page).toHaveURL(/\/result\/[^/]+$/)
   await expect(page.getByTestId('result-passed')).toHaveText('Passed')
   return { attemptId: attemptIn(page), order }

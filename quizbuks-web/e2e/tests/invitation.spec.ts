@@ -136,10 +136,10 @@ test('an invited address answers through its mailed link; nobody else sees the p
   await expect(page.getByTestId('detail-invited')).toBeVisible()
   await expectAccessible(page, 'invited publication')
   await page.getByTestId('detail-start').click()
-  await expect(page.getByTestId('play-progress')).toHaveText('Question 1 of 1')
+  await expect(page.getByTestId('play-progress')).toContainText('Question 1 of 1 ·')
   await page.getByRole('radio', { name: 'Paris' }).click()
   await page.getByTestId('play-submit').click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Submit' }).click()
+  await page.getByTestId('play-confirm').getByRole('button', { name: 'Submit answers' }).click()
   await expect(page.getByTestId('result-score')).toHaveText('1 / 1')
 
   // The sponsor sees the answer on the list.
