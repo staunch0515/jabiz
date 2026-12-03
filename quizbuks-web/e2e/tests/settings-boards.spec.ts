@@ -1,0 +1,118 @@
+import type { Page } from '@playwright/test'
+import { expect, prepareQuizbuks, signIn, test, verifiedUser } from './support'
+import { taker } from './play'
+
+/*
+ * Q121f (boards ㉖ ㉖b ㉖c ㉖d ㉗ ㉗b ㉙ ㉚ ㉚b ㉛ ㉜ ㉟b ㉟c ㉟d): the settings group at 390 px in Chinese, for the pull
+ * request's table. The Taker, their profile and their sign-ins are real. The account's deletion is off in this
+ * environment (it needs the maintenance connection, `QB_APP_ACCOUNT_DELETION`): its status is answered here as an
+ * entry that allows it would answer, open and then pending. The blocks list is answered with the board's two rows, and
+ * the unsubscribe link's answer is a success; the rest is the server's own.
+ */
+test.beforeEach(async ({ request }) => {
+  await prepareQuizbuks(request)
+})
+
+/** A screenshot kept in the test's output folder under the name of the pull request's table, and attached. */
+async function shot(page: Page, name: string, file: string, fullPage = false) {
+  // The grey placeholders gone and the transitions over before the picture.
+  await expect(page.locator('[data-testid$="-loading"]')).toHaveCount(0)
+  await page.waitForTimeout(400)
+  const path = test.info().outputPath(file)
+  await page.screenshot({ path, fullPage })
+  await test.info().attach(name, { path, contentType: 'image/png' })
+}
+
+const DAY = 86_400_000
+
+test.describe('the settings boards at 390 px, in Chinese (screenshots for the pull request)', () => {
+  test.use({ locale: 'zh-CN', viewport: { width: 390, height: 844 }, hasTouch: true })
+
+  test('㉖ ㉗ ㉗b ㉙ ㉚ ㉛ ㉜ ㉖b ㉖c', async ({ page, request }) => {
+    test.setTimeout(300_000)
+    const me = await taker(request, '林小满')
+    let pending = false
+    await page.route('**/api/auth/account/deletion', async (route) => {
+      if (route.request().method() !== 'GET') return route.fulfill({ status: 204 })
+      const now = Date.now()
+      return route.fulfill({ json: { available: true, notices: [], pending: pending
+        ? { requestedAt: new Date(now).toISOString(), dueTime: new Date(now + 14 * DAY).toISOString() } : null } })
+    })
+    await page.route('**/api/queries/qb.app.blocks', (route) => route.fulfill({ json: { items: [
+      { blockId: 'b1', kind: 'SPONSOR', objectId: 's1', name: '华擎重工集团', publicationId: null,
+        createdAt: new Date().toISOString() },
+      { blockId: 'b2', kind: 'QUIZ', objectId: 'q1', name: '重型机械安全常识', publicationId: null,
+        createdAt: new Date().toISOString() },
+    ], offset: 0, limit: 100 } }))
+    await signIn(page, '/taker/', me.email)
+
+    await page.goto('/taker/settings')
+    await expect(page.getByTestId('me-settings')).toBeVisible()
+    await expect(page.getByTestId('account-menu-delete')).toBeVisible()
+    await shot(page, '㉖ Settings', '26-settings-390.png')
+    await shot(page, '㉖ Settings（整页）', '26-settings-full-390.png', true)
+
+    await page.goto('/taker/account/profile')
+    await expect(page.getByTestId('profile-name')).toBeVisible()
+    await shot(page, '㉗ SetProfile', '27-profile-390.png')
+    await shot(page, '㉗b SetProfileSponsors（整页）', '27b-profile-full-390.png', true)
+
+    await page.goto('/taker/account/security')
+    await expect(page.getByTestId('sign-in').first()).toBeVisible()
+    await shot(page, '㉙ SetSecurity', '29-security-390.png')
+
+    await page.goto('/taker/account/mail')
+    await expect(page.getByTestId('mail-footnote')).toBeVisible()
+    await shot(page, '㉚ SetNotify', '30-notify-390.png')
+    await shot(page, '㉚ SetNotify（整页）', '30-notify-full-390.png', true)
+
+    await page.goto('/taker/account/blocks')
+    await expect(page.getByTestId('block-list-item').first()).toBeVisible()
+    await shot(page, '㉛ SetBlocks', '31-blocks-390.png')
+
+    await page.goto('/taker/account/preferences')
+    await expect(page.getByTestId('prefs-currency')).toBeVisible()
+    await shot(page, '㉜ SetApp', '32-app-390.png')
+
+    await page.goto('/taker/account/delete')
+    await expect(page.getByTestId('deletion-lead')).toBeVisible()
+    await shot(page, '㉖b DeleteAccount', '26b-delete-390.png')
+    await shot(page, '㉖b DeleteAccount（整页）', '26b-delete-full-390.png', true)
+
+    pending = true
+    await page.reload()
+    await expect(page.getByTestId('account-deletion-pending')).toBeVisible()
+    await shot(page, '㉖c DeletePending', '26c-pending-390.png')
+  })
+
+  test('㉟b ㉟c ㉟d: the welcome step, the country and the city', async ({ page, request }) => {
+    test.setTimeout(180_000)
+    const email = await verifiedUser(request, 'app', '林小满')
+    await signIn(page, '/taker/', email)
+    await page.goto('/taker/welcome')
+    await expect(page.getByTestId('welcome')).toBeVisible()
+    await expect(page.getByTestId('profile-name')).toBeVisible()
+    await shot(page, '㉟b Welcome', '35b-welcome-390.png')
+
+    await page.getByTestId('profile-country').click()
+    await expect(page.getByTestId('country-sheet')).toBeVisible()
+    await shot(page, '㉟c CountryPick', '35c-country-390.png')
+    await page.getByTestId('country-sheet').getByTestId('country-JP').first().click()
+    await expect(page.getByTestId('country-sheet')).toHaveCount(0)
+
+    await page.getByTestId('profile-city-other').click()
+    await expect(page.getByTestId('city-sheet')).toBeVisible()
+    await shot(page, '㉟d CityPick', '35d-city-390.png')
+  })
+
+  test('㉖d ㉚b: the pages of the mailed links', async ({ page }) => {
+    await page.route('**/api/auth/mail/unsubscribe', (route) => route.fulfill({ status: 204 }))
+    await page.goto('/taker/mail/unsubscribe?token=board-unsubscribe-token')
+    await expect(page.getByTestId('mail-unsubscribe')).toBeVisible()
+    await shot(page, '㉚b Unsubscribe', '30b-unsubscribe-390.png')
+
+    await page.goto('/taker/auth/account-deletion')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await shot(page, '㉖d DeleteByMail', '26d-delete-by-mail-390.png')
+  })
+})
