@@ -25,6 +25,7 @@ results:
   dueAt:           { from: QbRedemption.dueAt }
   expiresAt:       { from: QbRedemption.expiresAt }
   confirmBy:       { from: QbRedemption.confirmBy }
+  sendBy:          { from: QbDigitalPrize.sendBy }
 list:
   filters: [kind, status, dueAt]
   sorts:   [dueAt, amount, status]
@@ -44,27 +45,28 @@ WITH prizes AS (
            r.{{QbRedemption.publisherId}} AS publisherId, r.{{QbRedemption.amount}} AS amount,
            r.{{QbRedemption.description}} AS description, CAST(r.{{QbRedemption.status}} AS text) AS status,
            r.{{QbRedemption.dueAt}} AS dueAt, r.{{QbRedemption.expiresAt}} AS expiresAt,
-           r.{{QbRedemption.confirmBy}} AS confirmBy,
+           r.{{QbRedemption.confirmBy}} AS confirmBy, CAST(NULL AS timestamptz) AS sendBy,
            r.{{QbRedemption.status}} IN ('DUE', 'CLAIMED') AS isOpen
     FROM {{QbRedemption}} r
     UNION ALL
     SELECT 'CASH', c.{{QbCashReward.cashRewardId}}, c.{{QbCashReward.attemptId}}, c.{{QbCashReward.sourceKind}},
            c.{{QbCashReward.code}}, c.{{QbCashReward.publicationId}}, c.{{QbCashReward.publisherId}}, c.{{QbCashReward.amount}},
            CAST(NULL AS text), CAST(c.{{QbCashReward.status}} AS text), c.{{QbCashReward.dueAt}},
-           CAST(NULL AS timestamptz), c.{{QbCashReward.confirmBy}},
+           CAST(NULL AS timestamptz), c.{{QbCashReward.confirmBy}}, CAST(NULL AS timestamptz),
            c.{{QbCashReward.status}} IN ('DUE', 'MARKED_PAID', 'OVERDUE', 'DISPUTED')
     FROM {{QbCashReward}} c
     UNION ALL
     SELECT 'DIGITAL', d.{{QbDigitalPrize.digitalPrizeId}}, d.{{QbDigitalPrize.attemptId}}, d.{{QbDigitalPrize.sourceKind}},
            CAST(NULL AS text), d.{{QbDigitalPrize.publicationId}}, d.{{QbDigitalPrize.publisherId}}, d.{{QbDigitalPrize.amount}},
            d.{{QbDigitalPrize.description}}, CAST(d.{{QbDigitalPrize.status}} AS text), d.{{QbDigitalPrize.dueAt}},
-           CAST(NULL AS timestamptz), d.{{QbDigitalPrize.confirmBy}},
+           CAST(NULL AS timestamptz), d.{{QbDigitalPrize.confirmBy}}, d.{{QbDigitalPrize.sendBy}},
            d.{{QbDigitalPrize.status}} IN ('DUE', 'DELIVERED', 'OVERDUE', 'DISPUTED')
     FROM {{QbDigitalPrize}} d)
 SELECT p.kind AS kind, p.prizeId AS prizeId, p.attemptId AS attemptId, p.sourceKind AS sourceKind, p.code AS code,
        p.publicationId AS publicationId, c.{{QbPublicationCard.name}} AS publicationName,
        sp.{{QbSponsor.company}} AS sponsorCompany, p.amount AS amount, p.description AS description,
-       p.status AS status, p.dueAt AS dueAt, p.expiresAt AS expiresAt, p.confirmBy AS confirmBy
+       p.status AS status, p.dueAt AS dueAt, p.expiresAt AS expiresAt, p.confirmBy AS confirmBy,
+       p.sendBy AS sendBy
 FROM prizes p
 JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = p.publicationId
 LEFT JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = p.publisherId

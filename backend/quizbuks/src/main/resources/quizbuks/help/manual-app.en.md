@@ -37,7 +37,7 @@ Each quiz says how its reward is paid. At the first launch, Kudos are shown but 
 - Cash from the Sponsor: after passing you get a code. Show it when the Sponsor pays you, then confirm in the app that you received it, or report a problem. Until you confirm or report it in time, you cannot start new quizzes.
 - Prize at the Sponsor's place: at their place, tap the round "Scan" button at the bottom right (/taker/scan), scan the code on their screen or poster and tap the prize you are collecting. Collect it before its deadline.
 - Digital prize: a code, voucher or link appears in the app. Tap "Show prize", then confirm it works or report a problem.
-- Answered (/taker/history) lists every quiz you answered with its result and reward; a prize still to collect or confirm shows in a box under its row. The tab "To collect" (/taker/history/prizes) lists the prizes waiting for you, and "Not finished" (/taker/history/unfinished) the quizzes you have not finished.
+- Answered (/taker/history) lists every quiz you answered with its result and reward; each row shows the number of questions, the state and the prize; a prize still to collect or confirm is on the row's last line with "Collect" or "Confirm receipt" beside it, and an unfinished quiz has "Continue". The tab "To collect" (/taker/history/prizes) lists the prizes waiting for you, and "Not finished" (/taker/history/unfinished) the quizzes you have not finished.
 
 ## My Kudos (/taker/wallet)
 

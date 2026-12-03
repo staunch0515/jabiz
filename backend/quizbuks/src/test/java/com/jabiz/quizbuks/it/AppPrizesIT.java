@@ -91,7 +91,10 @@ class AppPrizesIT extends PayoutItSupport {
             .containsEntry("expiresAt", null);
         assertThat((String) only(open, "CASH").get("code")).startsWith("C-");
         assertThat(only(open, "DIGITAL")).containsEntry("status", "DELIVERED").containsEntry("code", null)
-            .containsEntry("description", "A month of Premium");
+            .containsEntry("description", "A month of Premium").containsKey("sendBy");
+        // Q121d: only a digital prize has a date it must be sent by.
+        assertThat(only(open, "REDEEM")).containsEntry("sendBy", null);
+        assertThat(only(open, "CASH")).containsEntry("sendBy", null);
         // Only the caller's own.
         assertThat(prizes(ren, Map.of())).isEmpty();
         // The list's own filters.

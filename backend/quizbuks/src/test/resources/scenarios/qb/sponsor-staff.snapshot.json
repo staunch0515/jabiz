@@ -69,9 +69,9 @@
         "zh" : "你赢得了奖品"
       },
       "body" : {
-        "en" : "Collect your prize for \"Coffee week\" (worth 300 Kudos) at the Sponsor's place by 2026-10-31: A coffee at our counter",
-        "ja" : "「Coffee week」の賞品（300 クドス相当）を 2026-10-31 までに主催者の店舗で受け取ってください：A coffee at our counter",
-        "zh" : "请在 2026-10-31 前到发起方处领取\"Coffee week\"的奖品（价值 300 学分）：A coffee at our counter"
+        "en" : "You passed \"Coffee week\": your prize, A coffee at our counter, is waiting for you to collect.",
+        "ja" : "「Coffee week」に合格しました。賞品「A coffee at our counter」を受け取れます。",
+        "zh" : "你在「Coffee week」合格了，奖品A coffee at our counter待领取。"
       },
       "publicationId" : "#uuid:3",
       "action" : "RESULT",
@@ -115,9 +115,9 @@
         "zh" : "你赢得了奖品"
       },
       "body" : {
-        "en" : "Collect your prize for \"Coffee week\" (worth 300 Kudos) at the Sponsor's place by 2026-10-31: A coffee at our counter",
-        "ja" : "「Coffee week」の賞品（300 クドス相当）を 2026-10-31 までに主催者の店舗で受け取ってください：A coffee at our counter",
-        "zh" : "请在 2026-10-31 前到发起方处领取\"Coffee week\"的奖品（价值 300 学分）：A coffee at our counter"
+        "en" : "You passed \"Coffee week\": your prize, A coffee at our counter, is waiting for you to collect.",
+        "ja" : "「Coffee week」に合格しました。賞品「A coffee at our counter」を受け取れます。",
+        "zh" : "你在「Coffee week」合格了，奖品A coffee at our counter待领取。"
       },
       "publicationId" : "#uuid:3",
       "action" : "RESULT",

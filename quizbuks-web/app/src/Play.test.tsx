@@ -802,9 +802,10 @@ describe('a digital prize (Q33)', () => {
       deadline: '2026-10-01T01:10:00Z' }] })
     window.history.replaceState(null, '', '/history')
     render(<App />)
-    const item = await screen.findByTestId('history-digital')
-    expect(item).toHaveAttribute('data-status', 'DELIVERED')
-    expect(item).toHaveTextContent('Digital prize worth 100 Kudos is ready: show it')
+    // Q121d (⑥): the line under the row says it was sent, with the way to see it.
+    const item = await screen.findByTestId('history-line-text')
+    expect(item).toHaveTextContent('Digital prize · worth 100 Kudos · sent')
+    expect(screen.getByTestId('history-action')).toHaveTextContent('View')
     await expectAccessible()
   })
 })
@@ -2330,25 +2331,20 @@ describe('the history', () => {
     window.history.replaceState(null, '', '/history')
     render(<App />)
     const item = await screen.findByTestId('history-row')
-    // Q114 C11: no cover, no picture beside the name (the drawn one stood in for it before).
-    expect(within(item).queryByTestId('history-cover')).toBeNull()
-    expect(item).toHaveTextContent('Passed')
-    expect(item).toHaveTextContent('Score 5 / 5')
-    expect(item).toHaveTextContent('Earned 100 Kudos')
-    // Q66: the name leads back to the start page; the round arrow at the end, to the result.
-    expect(within(item).getByTestId('history-name')).toHaveAttribute('href', `/p/${PUB}`)
+    // Q121d (⑥): the score on the cover, the state in the main colour with the reward paid.
+    expect(within(item).getByTestId('history-badge')).toHaveTextContent('5/5')
+    expect(within(item).getByTestId('history-state')).toHaveTextContent('Passed · 100 Kudos received')
+    expect(within(item).getByTestId('history-state')).toHaveClass('text-primary')
+    // The row is one link, to the result.
     expect(within(item).getByTestId('history-open')).toHaveAttribute('href', `/result/${ATTEMPT}`)
-    expect(within(item).getByTestId('history-open')).toHaveAccessibleName('See the result: Capitals week')
-    expect(within(item).getByTestId('history-open')).toHaveTextContent('')
+    expect(within(item).queryByTestId('history-line')).toBeNull()
     await expectAccessible()
     expect(screen.getByTestId('bottom-bar-history')).toHaveAttribute('aria-current', 'page')
-    // Q113d-1: the sponsor's name beside their picture, the category as a gold pill. Q114 C15: "Finished" is a tab
-    // of its own (the switch under "All" before), at its own address.
-    expect(within(item).getByTestId('history-category')).toHaveClass('text-qb-reward-foreground')
+    // Q114 C15: "Finished" is a tab of its own, at its own address.
     expect(screen.queryByRole('radio', { name: 'Finished' })).toBeNull()
     await userEvent.click(screen.getByTestId('page-tab-finished'))
     expect(window.location.pathname).toBe('/history/finished')
-    await waitFor(() => expect(calls.some((c) => JSON.stringify(c.body).includes('"values":["PASSED","FAILED"]')))
+    await waitFor(() => expect(calls.some((c) => JSON.stringify(c.body).includes('"values":["PASSED","FAILED","TIMED_OUT"]')))
       .toBe(true))
     // The search opens from the header's button.
     expect(screen.queryByTestId('history-search')).toBeNull()
@@ -2361,48 +2357,47 @@ describe('the history', () => {
     window.history.replaceState(null, '', '/history/unfinished')
     render(<App />)
     const item = await screen.findByTestId('history-row')
-    expect(within(item).getByTestId('history-sponsor')).toHaveTextContent('Capitals Inc')
+    expect(within(item).getByTestId('history-meta')).toHaveTextContent(/^Capitals Inc · /)
     expect(screen.getByTestId('page-tab-unfinished')).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByTestId('history-show')).toBeNull()
-    expect(calls.some((c) => JSON.stringify(c.body).includes('"values":["IN_PROGRESS","TIMED_OUT"]'))).toBe(true)
+    expect(calls.some((c) => JSON.stringify(c.body).includes('"values":["IN_PROGRESS"]'))).toBe(true)
     await expectAccessible()
   })
 
-  it('shows a prize to collect as a box under its row, leading to the result (Q113d-1)', async () => {
-    server({ history: [row({ rewardStatus: 'REDEEM', rewardMethod: 'OFFLINE_REDEEM', redeemStatus: 'DUE' })] })
+  it('shows a prize to collect as a line under its row, leading to the result (⑥)', async () => {
+    server({ history: [row({ rewardStatus: 'REDEEM', rewardMethod: 'OFFLINE_REDEEM', redeemStatus: 'DUE',
+      redeemDescription: 'A bowl of noodles', redeemExpiresAt: (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 3, 12).toISOString() })() })] })
     window.history.replaceState(null, '', '/history')
     render(<App />)
-    const prize = await screen.findByTestId('history-prize')
-    expect(prize).toHaveAttribute('href', `/result/${ATTEMPT}`)
-    expect(prize).toHaveTextContent('A prize worth 100 Kudos to collect')
-    // Q114 M18: the box shows the short line, the whole one is read out.
-    expect(within(prize).getByTestId('history-prize-short')).toHaveTextContent('100 Kudos · collect')
-    expect(within(prize).getByTestId('history-prize-short')).toHaveAttribute('aria-hidden', 'true')
-    expect(prize).toHaveAccessibleName(/^A prize worth 100\sKudos to collect$/)
-    // Q114 C5: waiting, it is the box in the reward's colour.
-    expect(prize).toHaveClass('border-qb-reward', 'rounded-[16px]')
-    expect(prize).not.toHaveAttribute('data-settled')
+    const line = await screen.findByTestId('history-line')
+    expect(line).toHaveAttribute('href', `/result/${ATTEMPT}`)
+    expect(within(line).getByTestId('history-line-text')).toHaveTextContent('A bowl of noodles · worth 100 Kudos · 3 days left')
+    expect(within(line).getByTestId('history-action')).toHaveTextContent('Collect')
+    // In the reward's colour, the pill near-black.
+    expect(line).toHaveClass('text-qb-reward-foreground')
+    expect(within(line).getByTestId('history-action')).toHaveClass('bg-foreground', 'h-8', 'rounded-full')
+    expect(screen.getByTestId('history-state')).toHaveTextContent(/^Passed$/)
     await expectAccessible()
   })
 
-  it('shows the cover beside the name only where the publication has one (Q114 C11)', async () => {
-    server({ history: [row({ cover: 'cover-1' })] })
+  it('shows the cover on the left, and a drawn one where the publication has none (⑥)', async () => {
+    server({ history: [row({ cover: 'cover-1' }), row({ attemptId: 'other', cover: null })] })
     window.history.replaceState(null, '', '/history')
     render(<App />)
-    const item = await screen.findByTestId('history-row')
-    expect(within(item).getByTestId('history-cover')).toHaveAttribute('href', `/p/${PUB}`)
-    expect(within(item).getByTestId('history-cover').querySelector('svg')).toBeNull()
+    const [first, second] = await screen.findAllByTestId('history-row')
+    expect(within(first).getByTestId('history-cover').querySelector('svg')).toBeNull()
+    expect(within(second).getByTestId('history-cover').querySelector('svg')).not.toBeNull()
+    // The cover comes first in the row, before the name.
+    const open = within(first).getByTestId('history-open')
+    expect(open.firstElementChild).toBe(within(first).getByTestId('history-cover'))
   })
 
-  it('shows a prize already collected as a grey line, no box (Q114 C5)', async () => {
+  it('says a prize already collected in the state line, with no line under it (⑥)', async () => {
     server({ history: [row({ rewardStatus: 'REDEEM', rewardMethod: 'OFFLINE_REDEEM', redeemStatus: 'REDEEMED' })] })
     window.history.replaceState(null, '', '/history')
     render(<App />)
-    const prize = await screen.findByTestId('history-prize')
-    expect(prize).toHaveAttribute('data-settled', 'true')
-    expect(prize).toHaveTextContent('Prize worth 100 Kudos collected')
-    expect(prize).toHaveClass('text-muted-foreground')
-    expect(prize).not.toHaveClass('border')
+    expect(await screen.findByTestId('history-state')).toHaveTextContent('Passed · prize received')
+    expect(screen.queryByTestId('history-line')).toBeNull()
     await expectAccessible()
   })
 
@@ -2411,7 +2406,8 @@ describe('the history', () => {
       cashStatus: 'MARKED_PAID', cashCode: 'C-ABCD1234' })] })
     window.history.replaceState(null, '', '/history')
     render(<App />)
-    expect(await screen.findByTestId('history-cash')).toHaveTextContent('The Sponsor paid 100 Kudos: confirm it')
+    expect(await screen.findByTestId('history-line-text')).toHaveTextContent('Cash reward · worth 100 Kudos · code C-ABCD1234')
+    expect(screen.getByTestId('history-action')).toHaveTextContent('Confirm receipt')
   })
 
   it('continues an attempt in progress where it was left', async () => {
@@ -2421,10 +2417,11 @@ describe('the history', () => {
     start: () => json(200, { output: started({ resumed: true, currentIndex: 1 }) }) })
     window.history.replaceState(null, '', '/history')
     render(<App />)
-    const button = await screen.findByTestId('history-continue')
-    // Q66: a round button at the row's end, named for assistive technology.
-    expect(button).toHaveAccessibleName(expect.stringContaining('minutes left: 2'))
-    expect(screen.queryByTestId('history-open')).toBeNull()
+    const button = await screen.findByTestId('history-line')
+    // Q121d (⑥): the line under the row continues answering; the row itself leads to the start page (Q5).
+    expect(button).toHaveAccessibleName('Continue: Capitals week')
+    expect(screen.getByTestId('history-state')).toHaveTextContent('In progress · 2 min left')
+    expect(screen.getByTestId('history-open')).toHaveAttribute('href', `/p/${PUB}`)
     await act(async () => userEvent.click(button))
     await waitFor(() => expect(window.location.pathname).toBe(`/play/${ATTEMPT}`))
     expect(await screen.findByTestId('play-progress')).toHaveTextContent('Question 2 of 2')
@@ -2440,7 +2437,7 @@ describe('the history', () => {
       violations: [{ field: null, ruleCode: 'PROCESS_BUSY', message: 'Busy' }] }) })
     window.history.replaceState(null, '', '/history')
     render(<App />)
-    await act(async () => userEvent.click(await screen.findByTestId('history-continue')))
+    await act(async () => userEvent.click(await screen.findByTestId('history-line')))
     expect(await screen.findByTestId('history-continue-busy')).toHaveTextContent('Many people are answering')
     // Away to the home page: no more tries, and no late start takes the user back to the quiz.
     await userEvent.click(screen.getByTestId('bottom-bar-home'))
