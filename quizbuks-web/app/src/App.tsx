@@ -36,6 +36,7 @@ import { PlayPage } from './pages/PlayPage'
 import { PublicationPage } from './pages/PublicationPage'
 import { PROFILE_QUERY } from './pages/ProfileForm'
 import { ResultPage } from './pages/ResultPage'
+import { ReviewPage } from './pages/ReviewPage'
 import { RedeemPage } from './pages/RedeemPage'
 import { WelcomePage } from './pages/WelcomePage'
 import { AboutPage } from './pages/AboutPage'
@@ -54,7 +55,7 @@ import { InboxPage } from './inbox/InboxPage'
 import { forgetAttempts } from './play/storage'
 import { itemPage } from './routes'
 import { AppFrame } from './frame/AppFrame'
-import { INBOX_REWARDS_PATH, legacyTarget, MY_PASSES_PATH, PRIZES_PATH, SEARCH_PATH, FINISHED_PATH, UNFINISHED_PATH } from './frame/areas'
+import { INBOX_REWARDS_PATH, legacyTarget, MY_PASSES_PATH, PRIZES_PATH, SEARCH_PATH, FINISHED_PATH, UNFINISHED_PATH, reviewOf } from './frame/areas'
 import { useSignOut } from './frame/signOut'
 import { PrizesPage } from './pages/PrizesPage'
 import { MyPassesPage } from './pass/MyPassesPage'
@@ -315,6 +316,8 @@ function SignedIn({ path }: { path: string }) {
   else if (item?.page === 'p') page = <PublicationPage key={item.id} publicationId={item.id} country={country} />
   else if (item?.page === 'play') page = <PlayPage key={item.id} attemptId={item.id} />
   else if (item?.page === 'result') page = <ResultPage key={item.id} attemptId={item.id} />
+  // Q120c ③c: a finished attempt's answers explained.
+  else if (reviewOf(path)) page = <ReviewPage key={path} attemptId={reviewOf(path)!} />
   else if (item?.page === 'referral') page = <ReferralPage key={item.id} referralId={item.id} />
   else if (item?.page === 'redeem') page = <RedeemPage key={item.id} scannedKey={item.id} />
   else if (item?.page === 'pass') page = <PassPage key={item.id} passKey={item.id} />
