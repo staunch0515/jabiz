@@ -22,7 +22,7 @@ jabiz:
           redirect-uris:
             app: ${QB_OIDC_REDIRECT_APP}
             sponsor: ${QB_OIDC_REDIRECT_SPONSOR}
-          labels: { en: Google, zh: Google, ja: Google }
+          labels: { en: Continue with Google, zh: 用 Google 继续, ja: Googleで続ける }
           auto-provision: true
         # Meta for Developers: a Facebook Login app with "openid" and "email"; both callbacks as valid OAuth redirect URIs.
         - id: facebook
@@ -33,7 +33,7 @@ jabiz:
           redirect-uris:
             app: ${QB_OIDC_REDIRECT_APP}
             sponsor: ${QB_OIDC_REDIRECT_SPONSOR}
-          labels: { en: Facebook, zh: Facebook, ja: Facebook }
+          labels: { en: Continue with Facebook, zh: 用 Facebook 继续, ja: Facebookで続ける }
           auto-provision: true
           sign-up-unverified-email: true
         # LINE Developers: a LINE Login channel (web app), its e-mail permission applied for and granted; the channel
@@ -46,6 +46,6 @@ jabiz:
           redirect-uris:
             app: ${QB_OIDC_REDIRECT_APP}
             sponsor: ${QB_OIDC_REDIRECT_SPONSOR}
-          labels: { en: LINE, zh: LINE, ja: LINE }
+          labels: { en: Continue with LINE, zh: 用 LINE 继续, ja: LINEで続ける }
           auto-provision: true
           sign-up-unverified-email: true

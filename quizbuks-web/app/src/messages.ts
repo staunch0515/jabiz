@@ -753,7 +753,7 @@ const zh: typeof en = {
   public: {
     back: '返回 App',
     signIn: '登录',
-    signUpTerms: '注册后完善资料时，您将同意以下文本：',
+    signUpTerms: '注册后完善资料时，你将同意以下文本：',
   },
   entry: {
     toSponsor: '我是发起方，要发布知识问答',
@@ -1288,9 +1288,9 @@ const zh: typeof en = {
     passScore: '合格分：{{score}}',
     passed: '合格',
     failed: '不合格',
-    surveyDone: '谢谢：您的回答已提交。',
+    surveyDone: '谢谢：你的回答已提交。',
     surveyIncomplete: '没有回答全部题目，因此没有奖励。',
-    surveyAnswers: '您的回答',
+    surveyAnswers: '你的回答',
     paid: '已获得 {{amount}}',
     paidHint: '已存入“我的学分”。',
     pendingTitle: '奖励 {{amount}} 待支付',
