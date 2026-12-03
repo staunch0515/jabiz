@@ -55,7 +55,7 @@ import { useMySponsor } from '../mysponsor/api'
 import { accountPath } from '../pages/accountPaths'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { BrandMark } from '../qb/Illustrations'
-import { dayText } from '../frame/days'
+import { dayText, daysLeft } from '../frame/days'
 
 /** Items per page of the inbox. */
 export const INBOX_PAGE = 20
@@ -99,7 +99,7 @@ export function inboxNote(item: InboxItem, at: string, language: string,
     const kind = item.prizeKind
     const status = item.prizeStatus
     if (kind === 'REDEEM' && status === 'DUE' && item.prizeExpiresAt) {
-      const days = Math.max(0, Math.ceil((Date.parse(item.prizeExpiresAt) - Date.parse(at)) / 86_400_000))
+      const days = daysLeft(item.prizeExpiresAt, at)
       return { text: t('inbox.note.collect', { count: days, date: date(item.prizeExpiresAt) }), tone: 'reward' }
     }
     // Settled prizes say nothing more; the rest say where they stand.
@@ -213,6 +213,54 @@ function Promotions() {
 }
 
 /**
+ * The head's buttons of the notifications area that ⑪ and ⑪d share (Q121d review): "mark all as read" and the
+ * settings (in a panel), each doing the same on both; and the line that says it was done or why not, for under the
+ * head. ⑪ adds its filter after them (kept by the requester, ⑪ only).
+ */
+export function useInboxTools(extra?: ReactNode): { buttons: ReactNode; status: ReactNode } {
+  const { t } = useTranslation(APP)
+  const queryClient = useQueryClient()
+  const [done, setDone] = useState(false)
+  const [setting, setSetting] = useState(false)
+  const all = useMutation({
+    mutationFn: readAll,
+    onSuccess: () => {
+      setDone(true)
+      void queryClient.invalidateQueries({ queryKey: INBOX_QUERY })
+    },
+  })
+  const iconButton = 'relative size-9 rounded-full'
+  const buttons = (
+    <span className="flex" data-testid="inbox-tools">
+      <Button variant="ghost" size="icon" className={iconButton} disabled={all.isPending}
+        onClick={() => all.mutate()} aria-label={t('inbox.readAll')} title={t('inbox.readAll')}
+        data-testid="inbox-read-all">
+        <CheckCheck aria-hidden className="size-5" />
+      </Button>
+      <Button variant="ghost" size="icon" className={iconButton} onClick={() => setSetting(true)}
+        aria-label={t('inbox.settingsOpen')} title={t('inbox.settingsOpen')} data-testid="inbox-settings-open">
+        <Settings aria-hidden className="size-5" />
+      </Button>
+      {extra}
+      <Panel open={setting} onOpenChange={setSetting} title={t('inbox.settingsOpen')} testId="inbox-settings-panel">
+        <Promotions />
+        <Link to={accountPath('mail')} className="text-primary font-medium underline-offset-2 hover:underline"
+          data-testid="inbox-mail-settings">{t('account.titles.mail')}</Link>
+      </Panel>
+    </span>
+  )
+  const status = (
+    <>
+      <p role="status" className="text-muted-foreground text-sm empty:hidden" data-testid="inbox-read-all-done">
+        {done ? t('inbox.readAllDone') : ''}
+      </p>
+      {all.isError && <p className="text-destructive text-sm" role="alert">{problemText(all.error)}</p>}
+    </>
+  )
+  return { buttons, status }
+}
+
+/**
  * The taker's inbox (U-60 – U-63; template `qb.app.inbox`): their messages and the announcements that match them,
  * newest first, filtered by kind, unread, text and dates; "mark all as read" and the promotions switch. Opening an
  * item reads it (its page marks it). Entering the page refreshes the navigation's badge. Q113d-1 (the prototype's
@@ -231,9 +279,7 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
   const now = new Date(at).toISOString()
   const [text, setText] = useState('')
   const [chosen, setFilter] = useState<InboxFilter>({})
-  const [done, setDone] = useState(false)
   const [filtering, setFiltering] = useState(false)
-  const [setting, setSetting] = useState(false)
   // The rewards' tab is the kind REWARD, whatever was chosen in "All".
   const filter: InboxFilter = tab === 'rewards' ? { ...chosen, category: 'REWARD' } : chosen
   useEffect(() => {
@@ -249,13 +295,6 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
     initialPageParam: 0,
     getNextPageParam: (last) => (last.items.length < INBOX_PAGE ? undefined : last.offset + INBOX_PAGE),
   })
-  const all = useMutation({
-    mutationFn: readAll,
-    onSuccess: () => {
-      setDone(true)
-      void queryClient.invalidateQueries({ queryKey: INBOX_QUERY })
-    },
-  })
   const items = inbox.data?.pages.flatMap((page) => page.items) ?? []
   const search = (event: FormEvent) => {
     event.preventDefault()
@@ -265,35 +304,22 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
   // What the taker chose (the rewards' tab's own kind is not a choice).
   const filtered = !!(chosen.q || (tab === 'inbox' && chosen.category) || chosen.unread || chosen.from || chosen.to)
   const iconButton = 'relative size-9 rounded-full'
+  // Q120a (⑪): the board's two first, read all and the settings; the filter, kept by the requester, after them.
+  const tools = useInboxTools(
+    <Button variant="ghost" size="icon" className={iconButton} onClick={() => setFiltering(true)}
+      aria-label={filtered ? t('inbox.filterOn') : t('inbox.filter')} title={t('inbox.filter')}
+      data-testid="inbox-filter-open" data-active={filtered || undefined}>
+      {/* Q114 M24: the home's filter icon, one icon for filtering. */}
+      <FilterIcon aria-hidden className="size-5" data-testid="inbox-filter-icon" />
+      {filtered && <span aria-hidden className="bg-primary absolute top-1.5 right-1.5 size-2 rounded-full" />}
+    </Button>
+  )
   return (
     <section className="flex flex-col gap-4" aria-labelledby="inbox-title" data-testid="inbox">
       {/* Q82: the conversations with sponsors are the other tab (F-F4). */}
       <AreaHeader area="messages" tab={tab} id="inbox-title" title={t('frame.areas.messages')}
-        actions={(
-          <span className="flex" data-testid="inbox-tools">
-            <Button variant="ghost" size="icon" className={iconButton} disabled={all.isPending}
-              onClick={() => all.mutate()} aria-label={t('inbox.readAll')} title={t('inbox.readAll')}
-              data-testid="inbox-read-all">
-              <CheckCheck aria-hidden className="size-5" />
-            </Button>
-            {/* Q120a (⑪): the board's two first, read all and the settings; the filter, kept by the requester, after them. */}
-            <Button variant="ghost" size="icon" className={iconButton} onClick={() => setSetting(true)}
-              aria-label={t('inbox.settingsOpen')} title={t('inbox.settingsOpen')} data-testid="inbox-settings-open">
-              <Settings aria-hidden className="size-5" />
-            </Button>
-            <Button variant="ghost" size="icon" className={iconButton} onClick={() => setFiltering(true)}
-              aria-label={filtered ? t('inbox.filterOn') : t('inbox.filter')} title={t('inbox.filter')}
-              data-testid="inbox-filter-open" data-active={filtered || undefined}>
-              {/* Q114 M24: the home's filter icon, one icon for filtering. */}
-              <FilterIcon aria-hidden className="size-5" data-testid="inbox-filter-icon" />
-              {filtered && <span aria-hidden className="bg-primary absolute top-1.5 right-1.5 size-2 rounded-full" />}
-            </Button>
-          </span>
-        )} />
-      <p role="status" className="text-muted-foreground text-sm empty:hidden" data-testid="inbox-read-all-done">
-        {done ? t('inbox.readAllDone') : ''}
-      </p>
-      {all.isError && <p className="text-destructive text-sm" role="alert">{problemText(all.error)}</p>}
+        actions={tools.buttons} />
+      {tools.status}
       <Panel open={filtering} onOpenChange={setFiltering} title={t('inbox.filterTitle')} testId="inbox-filters">
         <form role="search" onSubmit={search} className="relative flex min-w-0">
           <Label htmlFor={`${id}-q`} className="sr-only">{t('inbox.search')}</Label>
@@ -347,11 +373,6 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
           {t('inbox.filtersDone')}
         </Button>
       </Panel>
-      <Panel open={setting} onOpenChange={setSetting} title={t('inbox.settingsOpen')} testId="inbox-settings-panel">
-        <Promotions />
-        <Link to={accountPath('mail')} className="text-primary font-medium underline-offset-2 hover:underline"
-          data-testid="inbox-mail-settings">{t('account.titles.mail')}</Link>
-      </Panel>
       {inbox.isPending ? (
         // Q120a (⑦d): grey rows of the list's shape, not a spinner in the middle.
         <Loading><RowPlaceholder /></Loading>
@@ -359,9 +380,10 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
         <PageState kind="error" description={problemText(inbox.error)}
           action={<Button variant="outline" onClick={() => void inbox.refetch()}>{tQb('retry')}</Button>} />
       ) : items.length === 0 ? (
-        // ⑪b; the rewards' tab with none (Q121d, Q7: ⑦c's sentence alone).
+        // ⑪b; the rewards' tab with none as ⑪b, a title and a sentence (Q121d review, 画板未画).
         filtered ? <EmptyState title={t('inbox.noMatch')} data-testid="inbox-empty" />
-          : tab === 'rewards' ? <EmptyState title={t('inbox.emptyRewards')} data-testid="inbox-empty" />
+          : tab === 'rewards' ? <EmptyState title={t('inbox.emptyRewards')} description={t('inbox.emptyRewardsHint')}
+            data-testid="inbox-empty" />
             : <EmptyState title={t('inbox.emptyTitle')} description={t('inbox.empty')} data-testid="inbox-empty" />
       ) : (
         <>

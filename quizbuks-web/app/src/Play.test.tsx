@@ -2344,7 +2344,7 @@ describe('the history', () => {
     expect(screen.queryByRole('radio', { name: 'Finished' })).toBeNull()
     await userEvent.click(screen.getByTestId('page-tab-finished'))
     expect(window.location.pathname).toBe('/history/finished')
-    await waitFor(() => expect(calls.some((c) => JSON.stringify(c.body).includes('"values":["PASSED","FAILED"]')))
+    await waitFor(() => expect(calls.some((c) => JSON.stringify(c.body).includes('"values":["PASSED","FAILED","TIMED_OUT"]')))
       .toBe(true))
     // The search opens from the header's button.
     expect(screen.queryByTestId('history-search')).toBeNull()
@@ -2360,13 +2360,13 @@ describe('the history', () => {
     expect(within(item).getByTestId('history-meta')).toHaveTextContent(/^Capitals Inc · /)
     expect(screen.getByTestId('page-tab-unfinished')).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByTestId('history-show')).toBeNull()
-    expect(calls.some((c) => JSON.stringify(c.body).includes('"values":["IN_PROGRESS","TIMED_OUT"]'))).toBe(true)
+    expect(calls.some((c) => JSON.stringify(c.body).includes('"values":["IN_PROGRESS"]'))).toBe(true)
     await expectAccessible()
   })
 
   it('shows a prize to collect as a line under its row, leading to the result (⑥)', async () => {
     server({ history: [row({ rewardStatus: 'REDEEM', rewardMethod: 'OFFLINE_REDEEM', redeemStatus: 'DUE',
-      redeemDescription: 'A bowl of noodles', redeemExpiresAt: new Date(Date.now() + 2.5 * 86_400_000).toISOString() })] })
+      redeemDescription: 'A bowl of noodles', redeemExpiresAt: (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 3, 12).toISOString() })() })] })
     window.history.replaceState(null, '', '/history')
     render(<App />)
     const line = await screen.findByTestId('history-line')

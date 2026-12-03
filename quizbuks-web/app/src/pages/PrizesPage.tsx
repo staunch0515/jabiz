@@ -8,6 +8,7 @@ import { Banknote, ChevronRight, Gift, Store } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AreaHeader } from '../frame/AreaHeader'
+import { AnsweredTools } from './AnsweredTools'
 import { PRIZES_QUERY, readPrizes, type Prize, type PrizeKind } from '../frame/prizes'
 import '../frame/messages'
 import { APP } from '../messages'
@@ -122,7 +123,8 @@ export function PrizesPage() {
   const rows = prizes.data?.pages.flatMap((page) => page.items) ?? []
   return (
     <section className="flex flex-col gap-4" aria-labelledby="history-title" data-testid="prizes">
-      <AreaHeader area="history" tab="prizes" id="history-title" title={t('frame.areas.history')} />
+      <AreaHeader area="history" tab="prizes" id="history-title" title={t('frame.areas.history')}
+        actions={<AnsweredTools />} />
       <p className="text-muted-foreground -mt-1 text-sm leading-relaxed" data-testid="prizes-intro">{t('prizes.intro')}</p>
       {/* Q114 C15: the tab is the waiting ones; the settled ones are added by a switch, not a second row of choices. */}
       <div className="border-border -mx-4 -mt-1.5 flex items-center gap-2.5 border-b px-3.5 pb-3">

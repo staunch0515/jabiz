@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BellOff } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { dayText } from '../frame/days'
+import { dayText, daysLeft } from '../frame/days'
 import { useClaimHead } from '../frame/Header'
 import { EntityLead } from '../frame/PageLead'
 import { Bone, Loading } from '../frame/Placeholder'
@@ -34,8 +34,8 @@ export function offerLine(publication: Pick<PublicationView, 'maxReward' | 'rede
     : publication.rewardMethod === 'DIGITAL_PRIZE' ? publication.digitalDescription : null
   const worth = offer && amount ? t('history.row.worth', { name: offer, amount })
     : amount ? t('history.row.upTo', { amount }) : ''
-  const days = Math.max(0, Math.ceil((Date.parse(publication.endAt) - Date.parse(at)) / 86_400_000))
-  const left = Number.isFinite(days) ? t('history.row.daysLeft', { count: days }) : ''
+  const left = Number.isFinite(Date.parse(publication.endAt))
+    ? t('history.row.daysLeft', { count: daysLeft(publication.endAt, at) }) : ''
   return [worth, left].filter(Boolean).join(' · ')
 }
 

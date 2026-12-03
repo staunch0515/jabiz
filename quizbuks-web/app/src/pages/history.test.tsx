@@ -19,13 +19,14 @@ afterEach(async () => {
 
 const NOW = Date.now()
 const iso = (ms: number) => new Date(ms).toISOString()
-const DAY = 86_400_000
+/** Noon of the device's day `n` days from today: "还剩 n 天" however late it is now. */
+const inDays = (n: number) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12).toISOString() }
 
 function attempt(over: Record<string, unknown> = {}): Record<string, unknown> {
   return { attemptId: 'a1', publicationId: 'p1', name: '一片叶子背后的山', quizTitle: '', cover: null, kind: 'SCORED',
     sponsorName: null, sponsorCompany: '云岭茶舍（样板）', sponsorAvatar: null, status: 'SUBMITTED', category: 'PASSED',
     passed: true, score: 45, fullScore: 50, reward: 100, rewardStatus: 'REDEEM', rewardMethod: 'OFFLINE_REDEEM',
-    cashRewardId: null, cashStatus: null, cashCode: null, redeemStatus: 'DUE', redeemExpiresAt: iso(NOW + 28.5 * DAY),
+    cashRewardId: null, cashStatus: null, cashCode: null, redeemStatus: 'DUE', redeemExpiresAt: inDays(28),
     digitalPrizeId: null, digitalStatus: null, digitalSendBy: null, redeemDescription: '试饮装', digitalDescription: null,
     maxReward: 100, offerRedeem: null, offerDigital: null, answeredCount: 10, questionTotal: 10,
     startedAt: iso(NOW - 60_000), submittedAt: iso(NOW - 30_000), deadline: iso(NOW - 10_000), ...over }
@@ -65,7 +66,7 @@ describe('已答 ⑥ (Q121d)', () => {
       '合格 · 100 学分已到账'])
     expect(rows.map((row) => within(row).getByTestId('history-state').dataset.tone))
       .toEqual(['primary', 'warning', 'primary', 'muted', 'primary'])
-    expect(texts(rows, 'history-line-text')).toEqual(['试饮装 · 值 100 学分 · 还剩 29 天', '最高 300 学分', null, null, null])
+    expect(texts(rows, 'history-line-text')).toEqual(['试饮装 · 值 100 学分 · 还剩 28 天', '最高 300 学分', null, null, null])
     expect(texts(rows, 'history-action')).toEqual(['领取', '继续答题', null, null, null])
     // The prize's line in the reward's gold, the attempt's in grey.
     expect(within(rows[0]).getByTestId('history-line')).toHaveClass('text-qb-reward-foreground')
@@ -106,14 +107,57 @@ describe('已答 ⑥ (Q121d)', () => {
     expect(texts(rows, 'history-action')).toEqual([null, null, null, '确认收到', '查看', '继续答题'])
   })
 
-  it('lists only the finished ones under 已完成, the unfinished under 未完成 (⑥c ⑥d)', async () => {
-    const { queries } = frameServer({ history: BOARD })
+  it('lists the finished ones and those whose time is up under 已完成, only those in progress under 未完成 (⑥c ⑥d)', async () => {
+    const timedOut = attempt({ attemptId: 'a6', publicationId: 'p6', name: '冬天去雪乡要注意什么', category: 'TIMED_OUT',
+      status: 'IN_PROGRESS', passed: null, score: null, rewardStatus: null, redeemStatus: null, answeredCount: 4,
+      submittedAt: null })
+    const { queries } = frameServer({ history: [...BOARD, timedOut] })
     window.history.replaceState(null, '', '/history/finished')
+    const { unmount } = render(<App />)
+    await waitFor(() => expect(screen.getAllByTestId('history-row').map((row) => row.dataset.category))
+      .toEqual(['PASSED', 'PASSED', 'FAILED', 'PASSED', 'TIMED_OUT']), { timeout: 10_000 })
+    const rows = screen.getAllByTestId('history-row')
+    expect(within(rows[4]).getByTestId('history-state')).toHaveTextContent('时间到了 · 已按保存的答案交卷')
+    expect(queries('qb.app.history').some((call) => JSON.stringify(call.body)
+      .includes('"values":["PASSED","FAILED","TIMED_OUT"]'))).toBe(true)
+    unmount()
+
+    window.history.replaceState(null, '', '/history/unfinished')
     render(<App />)
     await waitFor(() => expect(screen.getAllByTestId('history-row').map((row) => row.dataset.category))
-      .toEqual(['PASSED', 'PASSED', 'FAILED', 'PASSED']), { timeout: 10_000 })
-    expect(queries('qb.app.history').some((call) => JSON.stringify(call.body).includes('"values":["PASSED","FAILED"]')))
-      .toBe(true)
+      .toEqual(['IN_PROGRESS']), { timeout: 10_000 })
+    expect(texts(screen.getAllByTestId('history-row'), 'history-action')).toEqual(['继续答题'])
+  })
+
+  it('has the board\'s two buttons in the head: search the answered, and the Sponsor account for a Sponsor (⑥ ⑨)', async () => {
+    frameServer({ history: BOARD, sponsor: true })
+    window.history.replaceState(null, '', '/history')
+    const { unmount } = render(<App />)
+    const tools = await screen.findByTestId('history-tools', {}, { timeout: 10_000 })
+    expect(within(tools).getByRole('button', { name: '搜索已答' })).toHaveAttribute('aria-expanded', 'false')
+    expect(await within(tools).findByRole('link', { name: '发起方账号' }, { timeout: 10_000 }))
+      .toHaveAttribute('href', '/my-sponsor')
+    unmount()
+
+    // ⑨: the same two; the search leads to the answered list with its search open.
+    window.history.replaceState(null, '', '/history/prizes')
+    const prizes = render(<App />)
+    const prizeTools = await screen.findByTestId('history-tools', {}, { timeout: 10_000 })
+    expect(within(prizeTools).getByRole('link', { name: '搜索已答' })).toHaveAttribute('href', '/history?search=1')
+    expect(await within(prizeTools).findByRole('link', { name: '发起方账号' }, { timeout: 10_000 })).toBeInTheDocument()
+    prizes.unmount()
+
+    window.history.replaceState(null, '', '/history?search=1')
+    render(<App />)
+    expect(await screen.findByTestId('history-search', {}, { timeout: 10_000 })).toBeInTheDocument()
+  })
+
+  it('has no Sponsor account button for a taker who is no Sponsor', async () => {
+    frameServer({ history: BOARD })
+    window.history.replaceState(null, '', '/history')
+    render(<App />)
+    await screen.findAllByTestId('history-row', {}, { timeout: 10_000 })
+    expect(screen.queryByTestId('history-sponsor')).toBeNull()
   })
 
   it('says there is nothing yet, with the way to the home (⑥b)', async () => {

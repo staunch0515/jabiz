@@ -439,7 +439,7 @@ describe('通知 ⑪ ⑪b ⑪c (Q121d), in the board\'s words', () => {
   const REDEEM = { ...MESSAGE, itemId: 'm2', kind: 'REDEEM_DUE', sponsorName: '云岭茶舍（样板）',
     body: { zh: '你在「一片叶子背后的山」合格了，奖品古树普洱试饮装 1 份待领取。' }, title: { zh: '你赢得了奖品' },
     at: new Date(now - 60_000).toISOString(), prizeKind: 'REDEEM', prizeStatus: 'DUE',
-    prizeExpiresAt: new Date(now + 28.5 * 86_400_000).toISOString() }
+    prizeExpiresAt: (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 28, 12).toISOString() })() }
   const CASH = { ...MESSAGE, itemId: 'm3', kind: 'CASH_DUE', sponsorName: '老街面馆（样板）', unread: false,
     readAt: '2026-11-29T02:00:00Z', body: { zh: '「一碗面的讲究」合格：发起方将付你现金奖励（值 500 学分），编码 7K2F，收到后请确认。' },
     title: { zh: '现金奖励' }, at: '2026-11-29T01:00:00Z', prizeKind: 'CASH', prizeStatus: 'DUE' }
@@ -456,7 +456,7 @@ describe('通知 ⑪ ⑪b ⑪c (Q121d), in the board\'s words', () => {
     expect(text('inbox-sender')).toEqual(['云岭茶舍（样板）', '老街面馆（样板）', BRAND.names.zh])
     expect(text('inbox-age').slice(1)).toEqual(['· 11月29日', '· 11月28日'])
     expect(text('inbox-text')).toEqual([REDEEM.body.zh, CASH.body.zh, PAID.body.zh])
-    expect(text('inbox-note')[0]).toMatch(/^还剩 29 天 · (\d+年)?\d+月\d+日截止$/)
+    expect(text('inbox-note')[0]).toMatch(/^还剩 28 天 · (\d+年)?\d+月\d+日截止$/)
     expect(text('inbox-note').slice(1)).toEqual(['待收', null])
     expect(rows.map((row) => within(row).queryByTestId('inbox-note')?.dataset.tone ?? null))
       .toEqual(['reward', 'warning', null])
@@ -477,5 +477,6 @@ describe('通知 ⑪ ⑪b ⑪c (Q121d), in the board\'s words', () => {
     window.history.replaceState(null, '', '/inbox/rewards')
     render(<App />)
     expect(await screen.findByRole('heading', { name: '还没有奖励' }, { timeout: 10_000 })).toBeInTheDocument()
+    expect(screen.getByTestId('inbox-empty')).toHaveTextContent('合格、到账和现金待收的消息会显示在这里。')
   })
 })

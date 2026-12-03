@@ -26,7 +26,7 @@ import { AreaHeader } from '../frame/AreaHeader'
 import { EmptyState } from '../frame/EmptyState'
 import { SubHead } from '../frame/Header'
 import { Loading, RowPlaceholder } from '../frame/Placeholder'
-import { inboxWhen } from '../inbox/InboxPage'
+import { inboxWhen, useInboxTools } from '../inbox/InboxPage'
 
 import '../frame/messages'
 import { reportConversation } from '../report/api'
@@ -57,9 +57,12 @@ export function ConversationsPage() {
   const { t: tQb } = useTranslation(QB)
   const [at] = useState(() => new Date().toISOString())
   const list = useQuery({ queryKey: [...CONVERSATIONS_QUERY, 'list'], queryFn: () => readConversations() })
+  // ⑪d (Q121d review): the board's two buttons, as ⑪'s: read all the notifications, and their settings.
+  const tools = useInboxTools()
   return (
     <div className="flex flex-col gap-4" data-testid="conversations">
-      <AreaHeader area="messages" tab="conversations" title={t('frame.areas.messages')} />
+      <AreaHeader area="messages" tab="conversations" title={t('frame.areas.messages')} actions={tools.buttons} />
+      {tools.status}
       <p className="text-muted-foreground -mt-1 text-sm leading-normal" data-testid="conversations-intro">{t('conversation.list.intro')}</p>
       {list.isPending ? (
         // ⑦d: grey rows of the list's shape, not a spinner in the middle.

@@ -1,13 +1,14 @@
 import { i18n } from '@jabiz/client'
 import { formatWhen } from '../qb/when'
 import { AreaHeader } from '../frame/AreaHeader'
+import { AnsweredTools } from './AnsweredTools'
 import { EmptyState } from '../frame/EmptyState'
 import { LoadMore } from '../frame/LoadMore'
 import { AnsweredPlaceholder, Loading } from '../frame/Placeholder'
 import { Alert, AlertDescription, Button, cn, Input, Label, PageState } from '@jabiz/ui'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Gift, Search } from 'lucide-react'
-import { dayText } from '../frame/days'
+import { dayText, daysLeft } from '../frame/days'
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import '../frame/messages'
@@ -31,8 +32,9 @@ type Show = 'all' | 'finished' | 'unfinished'
 
 const CATEGORIES: Record<Show, HistoryCategory[] | undefined> = {
   all: undefined,
-  finished: ['PASSED', 'FAILED'],
-  unfinished: ['IN_PROGRESS', 'TIMED_OUT'],
+  // ⑥c ⑥d (Q121d review): an attempt whose time is up is handed in with its saved answers: it is finished, not open.
+  finished: ['PASSED', 'FAILED', 'TIMED_OUT'],
+  unfinished: ['IN_PROGRESS'],
 }
 
 /**
@@ -52,11 +54,6 @@ export function prizeSettled(row: Pick<HistoryRow, 'rewardStatus' | 'cashStatus'
   return !!row.rewardStatus && !!status && (SETTLED[row.rewardStatus]?.has(status) ?? false)
 }
 
-/** Whole days from `at` to `time`, at least 0. */
-function daysUntil(time: string | null, at: string): number {
-  const end = time ? Date.parse(time) : NaN
-  return Number.isFinite(end) ? Math.max(0, Math.ceil((end - Date.parse(at)) / 86_400_000)) : 0
-}
 
 /** The colour of a row's state line (⑥): passed in the main colour, in progress in the warning's, the rest grey. */
 type Tone = 'primary' | 'warning' | 'muted'
@@ -129,7 +126,7 @@ export function answeredRow(row: HistoryRow, at: string, t: (key: string, option
       const worth = t('history.row.worth', { name: row.redeemDescription ?? t('history.row.prize'), amount })
       line = status === 'CLAIMED'
         ? { text: `${worth} · ${t('history.row.withSponsor')}`, reward: true, to: result, action: t('history.row.actions.view') }
-        : { text: `${worth} · ${t('history.row.daysLeft', { count: daysUntil(row.redeemExpiresAt, at) })}`, reward: true,
+        : { text: `${worth} · ${t('history.row.daysLeft', { count: daysLeft(row.redeemExpiresAt, at) })}`, reward: true,
           to: result, action: t('history.row.actions.collect') }
     } else if (status && row.rewardStatus === 'DIGITAL') {
       const worth = t('history.row.worth', { name: row.digitalDescription ?? t('history.row.digitalPrize'), amount })
@@ -158,7 +155,8 @@ export function HistoryItem({ row, at, onContinue, starting }: { row: HistoryRow
   const lineInside = line && (
     <>
       <Gift aria-hidden className="size-[18px] shrink-0" />
-      <span className="min-w-0 flex-1 truncate font-semibold" data-testid="history-line-text">{line.text}</span>
+      {/* Q121d review: a long prize ("雪乡电子门票 1 张 · 值 120 学分 · 已发来") wraps, never cut off. */}
+      <span className="min-w-0 flex-1 font-semibold break-words" data-testid="history-line-text">{line.text}</span>
       <span className="bg-foreground text-background flex h-8 shrink-0 items-center rounded-full px-3.5 text-sm font-bold"
         data-testid="history-action">{line.action}</span>
     </>
@@ -242,7 +240,8 @@ export function HistoryPage({ tab }: { tab: 'answered' | 'finished' | 'unfinishe
   const [at] = useState(() => new Date().toISOString())
   const [text, setText] = useState('')
   const [q, setQ] = useState('')
-  const [searching, setSearching] = useState(false)
+  // ⑨'s search button opens the answered list with its search open (`?search=1`).
+  const [searching, setSearching] = useState(() => new URLSearchParams(window.location.search).has('search'))
   const show: Show = tab === 'answered' ? 'all' : tab
   const start = useStartAttempt()
   const history = useInfiniteQuery({
@@ -261,13 +260,7 @@ export function HistoryPage({ tab }: { tab: 'answered' | 'finished' | 'unfinishe
   return (
     <section className="flex flex-col gap-4" aria-labelledby="history-title" data-testid="history">
       <AreaHeader area="history" tab={tab} id="history-title" title={t('frame.areas.history')}
-        actions={(
-          <Button type="button" variant="ghost" size="icon" className="size-9 rounded-full"
-            aria-label={t('history.search')} aria-expanded={searchOpen} data-testid="history-search-open"
-            onClick={() => setSearching(!searchOpen)}>
-            <Search aria-hidden className="size-5" />
-          </Button>
-        )} />
+        actions={<AnsweredTools searchOpen={searchOpen} onSearch={() => setSearching(!searchOpen)} />} />
       {searchOpen && (
         <form role="search" onSubmit={search} className="flex gap-2">
           <Label htmlFor={`${id}-q`} className="sr-only">{t('history.search')}</Label>
