@@ -1691,9 +1691,14 @@ export const countAudience = (publicationId: string, order: readonly string[] = 
 
 // ---- Q47c: rule fees ----------------------------------------------------------------------------------------------
 
-/** `AudienceBilling.Item`: a charged rule the draft uses, at the daily price that applies to the sponsor. */
+/**
+ * `AudienceBilling.Item`: a charged criterion the draft uses, at its rule's daily price for the sponsor. Each custom
+ * item is a line of its own (Q119d §9), priced as the rule `custom`.
+ */
 export interface FeeItem {
   ruleKey: string
+  /** Absent in a quote made before Q119d §9 (a rule's line). */
+  criterionKey?: string
   dailyPrice: number
 }
 

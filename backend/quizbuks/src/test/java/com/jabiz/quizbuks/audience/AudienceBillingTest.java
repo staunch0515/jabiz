@@ -61,6 +61,24 @@ class AudienceBillingTest {
     }
 
     @Test
+    void eachCustomItemIsALineOfItsOwnPricedAsTheCustomRule() {
+        // Q119d §9 (Q47c D-Q47c-3): one line per item, at the list's price of one custom item; a repeat counts once.
+        AudienceBilling.PriceList list = list("north", 0, Map.of("gender", 100L, "custom", 30L));
+        AudienceBilling.Quote quote = AudienceBilling.quote(true, List.of("gender", "c-cups", "c-teas", "c-teas"),
+            Map.of(), list, START, START.plus(Duration.ofDays(7)));
+        assertThat(quote.items()).extracting(AudienceBilling.Item::criterionKey)
+            .containsExactly("gender", "c-cups", "c-teas");
+        assertThat(quote.items()).extracting(AudienceBilling.Item::ruleKey).containsExactly("gender", "custom", "custom");
+        assertThat(quote.subtotal()).isEqualByComparingTo("1120");
+        // The rule `custom` manages them all: not charged for, no custom line; closed, every custom item is refused.
+        assertThat(AudienceBilling.quote(true, List.of("c-cups", "c-teas"),
+            Map.of("custom", new AudienceBilling.Rule(true, false)), list, START, START.plusSeconds(60)).items())
+            .isEmpty();
+        assertThat(AudienceBilling.closed(List.of("gender", "c-cups", "c-teas"),
+            Map.of("custom", new AudienceBilling.Rule(false, true)))).containsExactly("c-cups", "c-teas");
+    }
+
+    @Test
     void onlyTheOperatorsListApplies() {
         // F-M5: no headquarters' list and no fallback to it (the requester, 2026-11-09).
         AudienceBilling.PriceList north = list("north", 0, Map.of());

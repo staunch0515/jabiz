@@ -160,10 +160,10 @@ public final class PublicationAudience {
             return;
         }
         java.util.Set<String> closed = new java.util.HashSet<>(com.jabiz.quizbuks.audience.AudienceBilling.closed(
-            input.criteria().stream().map(c -> AudienceCriteria.ruleOf(c.key())).toList(),
+            input.criteria().stream().map(c -> c.key()).toList(),
             com.jabiz.quizbuks.audience.AudiencePricingProcesses.rules(rows(ctx))));
         for (int i = 0; i < input.criteria().size(); i++) {
-            if (closed.contains(AudienceCriteria.ruleOf(input.criteria().get(i).key()))) {
+            if (closed.contains(input.criteria().get(i).key())) {
                 ctx.reject(new Violation("criteria[" + i + "].key", AudienceCodes.RULE_CLOSED,
                     "The rule " + input.criteria().get(i).key() + " is closed", Map.of()));
             }

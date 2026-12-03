@@ -1,0 +1,114 @@
+import { PageState } from '@jabiz/ui'
+import { useQuery } from '@tanstack/react-query'
+import { ChevronRight, MessageCircleQuestion } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { APP } from '../messages'
+import {
+  CUSTOM_QUERIES,
+  questionsPath,
+  readAnsweredSponsors,
+  readAskingSponsor,
+} from '../qb/customItems'
+import { FileImage } from '../qb/FileImage'
+import { QB } from '../qb/messages'
+import { Link } from '../qb/router'
+import './messages'
+import { promptOf, usePromptCards } from './prompts'
+
+/** A row across the column that is one link: an icon, two lines, the chevron (no loose text links). */
+function EntryRow({ to, icon, title, hint, testId }: { to: string; icon: React.ReactNode; title: string; hint: string;
+  testId: string }) {
+  return (
+    <Link to={to} data-testid={testId}
+      className="hover:bg-accent/60 -mx-4 flex min-h-14 items-center gap-3 border-y px-4 py-3">
+      <span className="text-primary shrink-0">{icon}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[15px] leading-5 font-semibold">{title}</span>
+        <span className="text-muted-foreground text-[13px] leading-4">{hint}</span>
+      </span>
+      <ChevronRight aria-hidden className="text-muted-foreground size-5 shrink-0" />
+    </Link>
+  )
+}
+
+/**
+ * The home's line (①+): only while a publication open now is missed for want of answers to its Sponsor's custom
+ * items, the one ending first; it leads to their questions.
+ */
+export function HomePrompt({ country }: { country: string | null }) {
+  const { t } = useTranslation(APP)
+  const cards = usePromptCards(country)
+  const prompt = cards.data ? promptOf(cards.data) : null
+  if (!prompt) return null
+  const company = prompt.company || t('questions.someSponsor')
+  return (
+    <EntryRow to={questionsPath(prompt.ref)} testId="home-prompt"
+      icon={<MessageCircleQuestion aria-hidden className="size-6" />}
+      title={t('questions.prompt', { count: prompt.keys.length, company })} hint={t('questions.promptHint')} />
+  )
+}
+
+/** The Sponsor's page's row (signed in, while they have active items): answer them, or see the answers given. */
+export function SponsorQuestionsRow({ handle }: { handle: string }) {
+  const { t } = useTranslation(APP)
+  const ref = { handle }
+  const asking = useQuery({ queryKey: CUSTOM_QUERIES.sponsor(ref), queryFn: () => readAskingSponsor(ref), retry: false })
+  const items = asking.data?.items ?? []
+  if (items.length === 0) return null
+  const open = items.filter((item) => item.myOptions.length === 0 && item.myNumber == null).length
+  return (
+    <EntryRow to={questionsPath(ref)} testId="sponsor-questions"
+      icon={<MessageCircleQuestion aria-hidden className="size-6" />}
+      title={open > 0 ? t('questions.sponsorRow', { count: open }) : t('questions.sponsorRowAnswered')}
+      hint={t('questions.sponsorRowHint')} />
+  )
+}
+
+/** The profile's "Answers for Sponsors": each Sponsor answered, a row to their questions. */
+export function AnsweredSponsors() {
+  const { t } = useTranslation(APP)
+  const { t: tQb } = useTranslation(QB)
+  const sponsors = useQuery({ queryKey: CUSTOM_QUERIES.sponsors, queryFn: readAnsweredSponsors })
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="answered-sponsors-title" data-testid="answered-sponsors">
+      <h2 id="answered-sponsors-title" className="text-[20px] leading-6 font-extrabold">{t('questions.answeredTitle')}</h2>
+      <p className="text-muted-foreground text-[15px] leading-5">{t('questions.answeredHint')}</p>
+      {sponsors.isPending ? <PageState kind="loading" />
+        : sponsors.isError ? <PageState kind="error" description={tQb('failed')} />
+        : sponsors.data.length === 0
+          ? <p className="text-muted-foreground text-sm" data-testid="answered-sponsors-empty">{t('questions.answeredEmpty')}</p>
+          : (
+            <ul className="-mx-4 flex flex-col divide-y border-y">
+              {sponsors.data.map((sponsor, i) => {
+                const avatar = sponsor.avatar
+                  ? <FileImage fileId={sponsor.avatar} variant="w128" alt="" className="size-10 rounded-full object-cover" />
+                  : <span aria-hidden className="bg-muted size-10 rounded-full" />
+                const body = (
+                  <>
+                    {avatar}
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-[15px] leading-5 font-semibold">{sponsor.company}</span>
+                      <span className="text-muted-foreground text-[13px] leading-4">
+                        {sponsor.ref ? t('questions.answeredCount', { answered: sponsor.answered, active: sponsor.active })
+                          : t('questions.unreachable')}
+                      </span>
+                    </span>
+                  </>
+                )
+                return (
+                  <li key={i}>
+                    {sponsor.ref ? (
+                      <Link to={questionsPath(sponsor.ref)} data-testid="answered-sponsor"
+                        className="hover:bg-accent/60 flex min-h-14 items-center gap-3 px-4 py-3">
+                        {body}
+                        <ChevronRight aria-hidden className="text-muted-foreground size-5 shrink-0" />
+                      </Link>
+                    ) : <div className="flex min-h-14 items-center gap-3 px-4 py-3" data-testid="answered-sponsor">{body}</div>}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+    </section>
+  )
+}

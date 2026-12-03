@@ -124,6 +124,8 @@ export interface FeedCard {
   myAttemptId?: string | null
   myStatus?: string | null
   myDeadline?: string | null
+  /** Q119d: with `prompts`, the Sponsor's custom items the taker has not answered that the publication asks for. */
+  promptKeys?: string[]
 }
 
 /** The sorts the feed offers (U-14), each a column of the template and a direction. */
@@ -156,6 +158,11 @@ export interface FeedRequest {
   shorts?: boolean
   /** F-S13: only the vertical mode's pushes (another's vertical shared video, never opened). */
   push?: boolean
+  /**
+   * Q119d: instead the publications the taker misses only for not having answered a Sponsor's custom items (the
+   * home's line "Answer N questions of …"); each card's `promptKeys` names those items.
+   */
+  prompts?: boolean
   sort?: FeedSort
   filters?: Filter[]
   offset?: number
@@ -203,6 +210,7 @@ export function feedCard(row: Record<string, unknown>): FeedCard {
     myAttemptId: textOrNull(row.myAttemptId),
     myStatus: textOrNull(row.myStatus),
     myDeadline: textOrNull(row.myDeadline),
+    promptKeys: row.promptKeys ? String(row.promptKeys).split(',').filter(Boolean) : [],
   }
 }
 
@@ -223,7 +231,7 @@ export async function readFeed(request: FeedRequest): Promise<QueryPage<FeedCard
       method: request.method ?? null, includeAnswered: request.includeAnswered ?? false,
       languages: request.languages && request.languages.length > 0 ? request.languages.join(',') : null,
       mainlandChina: request.mainlandChina ?? false, ...(request.shorts ? { shorts: true } : {}),
-      ...(request.push ? { push: true } : {}) },
+      ...(request.push ? { push: true } : {}), ...(request.prompts ? { prompts: true } : {}) },
     filters: request.filters,
     sorts: request.sort ? [FEED_SORTS[request.sort]] : undefined,
     offset: request.offset,

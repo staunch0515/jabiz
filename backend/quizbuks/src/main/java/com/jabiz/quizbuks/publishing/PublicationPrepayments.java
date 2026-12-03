@@ -289,9 +289,9 @@ public final class PublicationPrepayments {
         String operator = operatorOf(ctx);
         Map<String, AudienceBilling.PriceList> lists = AudiencePricingProcesses.priceLists(FeeGate.list(ctx, LISTS),
             FeeGate.list(ctx, PRICES));
-        // Q119d: every custom item is the one rule of the custom items, counted once.
-        List<String> used = FeeGate.list(ctx, CRITERIA).stream().map(row -> com.jabiz.quizbuks.audience.AudienceCriteria
-            .ruleOf(String.valueOf((Object) row.get("criterionKey")))).toList();
+        // Q119d §9: each criterion a line of its own, a custom item priced as the rule `custom`.
+        List<String> used = FeeGate.list(ctx, CRITERIA).stream()
+            .map(row -> String.valueOf((Object) row.get("criterionKey"))).toList();
         AudienceBilling.Quote quote = AudienceBilling.quote(enabled, used,
             AudiencePricingProcesses.rules(FeeGate.list(ctx, RULES)),
             AudienceBilling.applicable(operator, operator == null ? null : lists.get(operator)),
@@ -346,6 +346,7 @@ public final class PublicationPrepayments {
         for (int i = 0; i < quote.items().size(); i++) {
             AudienceBilling.Item item = quote.items().get(i);
             json.append(i == 0 ? "" : ",").append("{\"ruleKey\":\"").append(item.ruleKey())
+                .append("\",\"criterionKey\":\"").append(item.criterionKey())
                 .append("\",\"dailyPrice\":").append(item.dailyPrice().toPlainString()).append('}');
         }
         return json.append("],\"subtotal\":").append(quote.subtotal().toPlainString())

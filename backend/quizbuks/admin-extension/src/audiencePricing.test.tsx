@@ -63,7 +63,7 @@ describe('the audience rules page (Q47c)', () => {
     const { container } = renderPage(<AudienceRulesPage />)
     const rows = await screen.findAllByTestId('audience-rule-row')
     // The managed order: interest (5) first, then the code's order at its defaults.
-    expect(rows.map((row) => row.dataset.rule)).toEqual(['interest', 'gender', 'age', 'occupation'])
+    expect(rows.map((row) => row.dataset.rule)).toEqual(['interest', 'gender', 'age', 'occupation', 'custom'])
     expect(within(rows[0]).getByTestId('audience-rule-enabled')).not.toBeChecked()
     expect(rows[1]).toHaveTextContent('As shipped')
     await expectAccessible(container)
@@ -73,7 +73,8 @@ describe('the audience rules page (Q47c)', () => {
       { ruleKey: 'interest', enabled: false, billable: true, sortOrder: 5 },
       { ruleKey: 'gender', enabled: true, billable: false, sortOrder: 10 },
       { ruleKey: 'age', enabled: true, billable: true, sortOrder: 20 },
-      { ruleKey: 'occupation', enabled: true, billable: true, sortOrder: 30 }] }))
+      { ruleKey: 'occupation', enabled: true, billable: true, sortOrder: 30 },
+      { ruleKey: 'custom', enabled: true, billable: true, sortOrder: 50 }] }))
   })
 })
 
@@ -106,7 +107,7 @@ describe('the audience prices pages (Q47c)', () => {
     await waitFor(() => expect(server.runProcess).toHaveBeenCalledWith(AUDIENCE_PRICING.pricesSet, { owner: NORTH,
       minimumFee: 800, reason: 'New season', prices: [{ ruleKey: 'gender', dailyPrice: 50 },
         { ruleKey: 'age', dailyPrice: 0 }, { ruleKey: 'occupation', dailyPrice: 0 },
-        { ruleKey: 'interest', dailyPrice: 0 }] }))
+        { ruleKey: 'interest', dailyPrice: 0 }, { ruleKey: 'custom', dailyPrice: 0 }] }))
   })
 
   it('lets an operator save its own and shows the server\'s refusal of a member who is not the lead', async () => {

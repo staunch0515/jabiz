@@ -309,9 +309,18 @@ export function AudienceCountPanel({ count, pending, disabled, onCount }: {
  * Q47c: what the saved conditions cost over the saved run, as the server quotes it; nothing while conditions are not
  * charged for. The page shows the quote only: it never works the fee out itself.
  */
-export function AudienceFeePanel({ quote, pending }: { quote: FeeQuote | null; pending: boolean }) {
-  const { t } = useTranslation(SPONSOR)
+export function AudienceFeePanel({ quote, pending, items }: { quote: FeeQuote | null; pending: boolean;
+  /** The Sponsor's custom items: a custom item's line is named by its question. */
+  items?: readonly CustomItem[] }) {
+  const { t, i18n } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
+  const lineName = (item: FeeQuote['items'][number]) => {
+    const key = item.criterionKey ?? item.ruleKey
+    if (!isCustomKey(key)) return tQb(`audience.${key}`)
+    const custom = items?.find((i) => i.criterionKey === key)
+    const question = custom ? textIn(custom.question, i18n.language) : ''
+    return question ? `${tQb('audience.custom')} · ${question}` : tQb('audience.custom')
+  }
   if (!pending && !quote?.enabled) return null
   return (
     <div className="flex flex-col gap-2 rounded-md border p-3" data-testid="audience-fee">
@@ -327,8 +336,8 @@ export function AudienceFeePanel({ quote, pending }: { quote: FeeQuote | null; p
               <>
                 <ul className="flex flex-col gap-1 text-sm">
                   {quote.items.map((item) => (
-                    <li key={item.ruleKey} data-testid="audience-fee-line">
-                      {t('publishing.audience.fee.line', { rule: tQb(`audience.${item.ruleKey}`),
+                    <li key={item.criterionKey ?? item.ruleKey} data-testid="audience-fee-line">
+                      {t('publishing.audience.fee.line', { rule: lineName(item),
                         price: formatKudos(item.dailyPrice), days: quote.days })}
                     </li>
                   ))}

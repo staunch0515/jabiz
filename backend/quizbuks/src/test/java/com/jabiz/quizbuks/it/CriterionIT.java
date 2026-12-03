@@ -110,6 +110,13 @@ class CriterionIT extends PlayItSupport {
         assertThat(feedIds(taker)).contains(publicationId);
         assertThat(items("qb.app.sponsor-criteria", taker, Map.of("params", Map.of("publicationId", publicationId)))
             .getFirst().get("myNumber")).satisfies(n -> assertThat(((Number) n).intValue()).isEqualTo(4));
+        // The profile lists the Sponsor answered, reached by their publication (no page yet), never by their id.
+        assertThat(items("qb.app.criterion-sponsors", taker, Map.of())).singleElement().satisfies(row -> {
+            assertThat(String.valueOf(row.get("publicationId"))).isEqualTo(publicationId);
+            assertThat(((Number) row.get("answered")).intValue()).isEqualTo(1);
+            assertThat(((Number) row.get("active")).intValue()).isEqualTo(1);
+            assertThat(row).doesNotContainKey("ownerId");
+        });
         // The profile's own save keeps the answers to custom items.
         run("QB_PROFILE_ATTRIBUTES_SAVE", taker, body("profileAnswers", List.of(answer("gender", List.of("FEMALE"),
             null))));
@@ -120,6 +127,7 @@ class CriterionIT extends PlayItSupport {
         run("QB_CRITERION_ANSWERS_CLEAR", taker, body("publicationId", publicationId));
         assertThat(rows(QbAudience.MY_ATTRIBUTE_DATASET, taker)).extracting(row -> row.get("criterionKey"))
             .containsExactly("gender");
+        assertThat(items("qb.app.criterion-sponsors", taker, Map.of())).isEmpty();
         assertThat(query("SELECT CAST(input_summary AS text) AS s FROM op_process WHERE process_name = ? "
             + "AND actor_id = ?", "QB_CRITERION_ANSWERS_SAVE", takerId)).isNotEmpty()
             .allSatisfy(row -> assertThat(String.valueOf(row.get("s"))).doesNotContain(key));

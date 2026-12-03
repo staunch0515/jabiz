@@ -408,9 +408,9 @@ public final class AudiencePricingProcesses {
         ParamValues params = ctx.get(PARAMS, ParamValues.class);
         boolean enabled = params.find(QbParams.AUDIENCE_BILLING_ENABLED, Boolean.class).orElse(false);
         AudienceBilling.PriceList list = applicableList(ctx);
-        // Q119d: every custom item is the one rule of the custom items, counted once.
+        // Q119d §9: each criterion a line of its own, a custom item priced as the rule `custom`.
         List<String> used = list(ctx, CRITERIA).stream()
-            .map(row -> AudienceCriteria.ruleOf(String.valueOf((Object) row.get("criterionKey")))).toList();
+            .map(row -> String.valueOf((Object) row.get("criterionKey"))).toList();
         return AudienceBilling.quote(enabled, used, rules(list(ctx, RULES)), list, instant(publication.get("startAt")),
             instant(publication.get("endAt")));
     }

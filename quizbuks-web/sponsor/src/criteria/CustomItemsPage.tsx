@@ -18,6 +18,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Plus, X } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CustomItemQuestion } from '../qb/CustomItemQuestion'
+import type { AskedItem, CustomAnswer } from '../qb/customItems'
 import { EditorLanguageProvider, LanguageSwitch, useEditorLanguage } from '../editor/EditorLanguage'
 import { SPONSOR } from '../messages'
 import { useMySponsor } from '../profile/api'
@@ -340,20 +342,10 @@ function ItemForm({ draft, setDraft, item, onDone }: { draft: Draft; setDraft: (
       )}
       <div className="bg-muted/50 flex flex-col gap-2 rounded-xl p-3" data-testid="custom-item-preview">
         <p className="text-muted-foreground text-xs font-semibold">{t('customItems.preview')}</p>
-        <p className="font-semibold" lang={current}>{textOf(draft.question) || '—'}</p>
-        {number ? (
-          <p className="text-sm" lang={current}>{draft.min || '0'} – {draft.max || '…'} {textOf(draft.unit)}</p>
-        ) : (
-          <ul className="divide-border flex flex-col divide-y border-y text-sm">
-            {draft.options.map((option, i) => (
-              <li key={i} className="flex items-center gap-2 py-1.5" lang={current}>
-                <span aria-hidden className={cn('border-muted-foreground size-4 shrink-0 border-2',
-                  draft.kind === 'MULTI' ? 'rounded' : 'rounded-full')} />
-                {textOf(option.name) || '—'}
-              </li>
-            ))}
-          </ul>
-        )}
+        {/* The very control Takers answer with (qb/CustomItemQuestion), tried here without saving anything. */}
+        <div className="bg-background -mx-3 py-3" lang={current}>
+          <PreviewQuestion draft={draft} language={current} />
+        </div>
         <p className="text-muted-foreground text-xs">{t('customItems.previewNote', { company: company || '…' })}</p>
       </div>
       {error && !['question', 'options', 'min', 'breaks'].some((field) => fieldProblem(error, field)) && (
@@ -374,4 +366,20 @@ function ItemForm({ draft, setDraft, item, onDone }: { draft: Draft; setDraft: (
       </div>
     </aside>
   )
+}
+
+/** The draft as the item a Taker is asked, answered in the preview only (options without a code yet get one there). */
+function PreviewQuestion({ draft, language }: { draft: Draft; language: string }) {
+  const item: AskedItem = {
+    key: 'preview', kind: draft.kind,
+    question: draft.question[language] ? draft.question : { [language]: '—' },
+    unit: draft.unit,
+    options: draft.options.map((option, i) => ({ code: option.code ?? `new${i}`,
+      name: option.name[language] ? option.name : { [language]: '—' } })),
+    min: Number(draft.min) || 0,
+    max: draft.max === '' ? ITEM_LIMITS.maxNumber : Number(draft.max) || 0,
+    myOptions: [], myNumber: null,
+  }
+  const [answer, setAnswer] = useState<CustomAnswer>({ key: 'preview', options: [], number: null })
+  return <CustomItemQuestion item={item} value={answer} onChange={setAnswer} language={language} />
 }

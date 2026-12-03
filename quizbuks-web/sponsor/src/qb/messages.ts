@@ -153,6 +153,12 @@ const en = {
     },
     years: '{{min}}–{{max}} years',
   },
+  customAnswer: {
+    several: 'Choose all that apply.',
+    less: 'Less',
+    more: 'More',
+    range: 'From {{min}} to {{max}}',
+  },
 }
 
 const zh: typeof en = {
@@ -292,6 +298,12 @@ const zh: typeof en = {
       OUTDOORS: '户外', PETS: '宠物',
     },
     years: '{{min}}–{{max}} 岁',
+  },
+  customAnswer: {
+    several: '可以选多个。',
+    less: '减一',
+    more: '加一',
+    range: '从 {{min}} 到 {{max}}',
   },
 }
 
@@ -433,6 +445,12 @@ const ja: typeof en = {
       MUSIC: '音楽', BOOKS: '読書', OUTDOORS: 'アウトドア', PETS: 'ペット',
     },
     years: '{{min}}～{{max}} 歳',
+  },
+  customAnswer: {
+    several: '当てはまるものをすべて選んでください。',
+    less: '1 減らす',
+    more: '1 増やす',
+    range: '{{min}}～{{max}}',
   },
 }
 

@@ -10,7 +10,7 @@ export const audiencePricingMenu = {
 
 export const audiencePricingMessages = {
   en: {
-    names: { gender: 'Gender', age: 'Age', occupation: 'Occupation', interest: 'Interests' },
+    names: { gender: 'Gender', age: 'Age', occupation: 'Occupation', interest: 'Interests', custom: 'Custom item (each)' },
     rulesTitle: 'Audience rules',
     rulesDescription: 'The rules Sponsors may aim a publication by. A closed rule cannot be chosen any more (submitted publications keep theirs); a rule not charged for costs nothing in any price list. New kinds of rule are developed.',
     rule: 'Rule',
@@ -42,7 +42,7 @@ export const audiencePricingMessages = {
     loading: 'Loading…',
   },
   zh: {
-    names: { gender: '性别', age: '年龄', occupation: '职业', interest: '兴趣' },
+    names: { gender: '性别', age: '年龄', occupation: '职业', interest: '兴趣', custom: '自定义项目（每条）' },
     rulesTitle: '受众规则',
     rulesDescription: '发起方可以用来定向发布的规则。关闭的规则不能再被选择（已提交的发布保持不变）；不计费的规则在任何价目表中都不收费。新的规则种类需要开发。',
     rule: '规则',
@@ -74,7 +74,7 @@ export const audiencePricingMessages = {
     loading: '正在读取…',
   },
   ja: {
-    names: { gender: '性別', age: '年齢', occupation: '職業', interest: '興味・関心' },
+    names: { gender: '性別', age: '年齢', occupation: '職業', interest: '興味・関心', custom: 'カスタム項目（1件ごと）' },
     rulesTitle: 'オーディエンスの条件',
     rulesDescription: '主催者が公開の対象を絞り込める条件です。提供を止めた条件は選べなくなります（提出済みの公開はそのまま）。課金しない条件はどの価格表でも無料です。新しい種類の条件は開発が必要です。',
     rule: '条件',

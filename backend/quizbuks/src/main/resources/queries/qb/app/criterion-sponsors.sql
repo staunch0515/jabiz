@@ -1,0 +1,44 @@
+/*---
+id: qb.app.criterion-sponsors
+description: "Q119d: the Sponsors whose custom items the caller has answered (the profile's 'Answers for Sponsors'): each with how many of their active items are answered, and the way to their page of questions (their page's handle, else one of their publications); never the Sponsor's id"
+entities: [QbProfileAttribute, QbSponsorCriterion, QbSponsor, QbSponsorPage, QbPublicationCard]
+datasets:
+  QbProfileAttribute: urn:jabiz:dataset:me:QbProfileAttribute
+  QbSponsorCriterion: urn:jabiz:dataset:default:QbSponsorCriterion
+  QbSponsor: urn:jabiz:dataset:default:QbSponsor
+  QbSponsorPage: urn:jabiz:dataset:public:QbSponsorPage
+  QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
+results:
+  sponsorCompany: { from: QbSponsor.company }
+  sponsorAvatar:  { from: QbSponsor.avatar }
+  sponsorHandle:  { from: QbSponsorPage.handle }
+  publicationId:  { from: QbPublicationCard.publicationId }
+  answered:       { kind: { type: numeric, precision: 4, scale: 0 } }
+  active:         { kind: { type: numeric, precision: 4, scale: 0 } }
+list:
+  sorts: [sponsorCompany]
+  defaultSort: { field: sponsorCompany, asc: true }
+  key: [sponsorHandle, publicationId]
+permissions: [qb.me]
+---*/
+-- The caller's answers (the view holds their own rows only) by the item's owner. A Sponsor without a published page
+-- is reached through their latest publication's card; with neither, no way (the row still says what was answered).
+WITH mine AS (
+    SELECT i.{{QbSponsorCriterion.ownerId}} AS owner_id,
+           count(DISTINCT pa.{{QbProfileAttribute.criterionKey}}) AS answered
+    FROM {{QbProfileAttribute}} pa
+    JOIN {{QbSponsorCriterion}} i ON i.{{QbSponsorCriterion.criterionKey}} = pa.{{QbProfileAttribute.criterionKey}}
+    WHERE i.{{QbSponsorCriterion.status}} = 'ACTIVE'
+    GROUP BY i.{{QbSponsorCriterion.ownerId}})
+SELECT sp.{{QbSponsor.company}} AS sponsorCompany,
+       sp.{{QbSponsor.avatar}} AS sponsorAvatar,
+       (SELECT pg.{{QbSponsorPage.handle}} FROM {{QbSponsorPage}} pg WHERE pg.{{QbSponsorPage.userId}} = m.owner_id)
+           AS sponsorHandle,
+       (SELECT c.{{QbPublicationCard.publicationId}} FROM {{QbPublicationCard}} c
+        WHERE c.{{QbPublicationCard.publisherId}} = m.owner_id AND c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
+        ORDER BY c.{{QbPublicationCard.startAt}} DESC, c.{{QbPublicationCard.publicationId}} LIMIT 1) AS publicationId,
+       m.answered AS answered,
+       (SELECT count(*) FROM {{QbSponsorCriterion}} a
+        WHERE a.{{QbSponsorCriterion.ownerId}} = m.owner_id AND a.{{QbSponsorCriterion.status}} = 'ACTIVE') AS active
+FROM mine m
+JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = m.owner_id AND sp.{{QbSponsor.reviewStatus}} = 'APPROVED'
