@@ -5,6 +5,7 @@ import {
   entryInfo,
   isProblem,
   languages,
+  problemEmail,
   rememberSignInMethod,
   requestEmailLink,
   sitePath,
@@ -20,12 +21,15 @@ import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription } from '../components/ui/alert'
 import { Button } from '../components/ui/button'
 import { CompleteSignUp } from './CompleteSignUp'
-import { AuthField, AuthFrame, AuthSubmit, navigateTo, OtherAddressButton, Outcome, useMainButtonClass } from './frame'
+import { AuthField, AuthFrame, AuthLink, AuthSubmit, navigateTo, OtherAddressButton, Outcome, useMainButtonClass } from './frame'
 import type { MailLinkInfo, MailLinkPageBase } from './MailLinkPage'
+import { MailSent, useDuration } from './MailSent'
 import { MfaCodeStep } from './MfaCodeStep'
 import { MfaEnrollment } from './MfaEnrollment'
 import { useRetryWait } from './entry'
 import { AUTH_NAMESPACE } from './messages'
+import { useEntryValues } from './PasswordResetRequest'
+import { Skeleton } from '../components/ui/skeleton'
 import { failure, invalidLink, refusal } from './problems'
 
 export interface EmailLinkFormProps {
@@ -37,6 +41,8 @@ export interface EmailLinkFormProps {
   initialEmail?: string
   /** The text of the button; "Send me a link" when absent. */
   submitLabel?: ReactNode
+  /** The line above the field; "Enter your e-mail address…" when absent, `null` for none (phase 17zz36). */
+  hint?: ReactNode
   /** The request was sent (the answer is the same for every address). */
   onSent?(email: string): void
 }
@@ -46,7 +52,7 @@ export interface EmailLinkFormProps {
  * no password. A part of a page, not a page: the application puts it where signing in starts (a page to share, its own
  * sign-in page). The answer is the same for every address, and so is what it says.
  */
-export function EmailLinkForm({ entry, to, initialEmail = '', submitLabel, onSent }: EmailLinkFormProps) {
+export function EmailLinkForm({ entry, to, initialEmail = '', submitLabel, hint, onSent }: EmailLinkFormProps) {
   const { t, i18n } = useTranslation(AUTH_NAMESPACE)
   const [sent, setSent] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -82,7 +88,7 @@ export function EmailLinkForm({ entry, to, initialEmail = '', submitLabel, onSen
         }
       })}
     >
-      <p className="text-muted-foreground text-sm">{t('emailLink.hint')}</p>
+      {hint !== null && <p className="text-muted-foreground text-sm">{hint ?? t('emailLink.hint')}</p>}
       <AuthField
         icon={Mail}
         type="email"
@@ -110,7 +116,8 @@ export interface EmailLinkPanelProps extends MailLinkPageBase {
 type PanelState =
   /** Asking the entry (and, where it has one "continue", the link) what the click will do. */
   | { kind: 'checking' }
-  | { kind: 'ready' }
+  /** The click signs in; the link's address, when the check told it (decision D86). */
+  | { kind: 'ready'; email?: string }
   /** The link opens an account that needs its name first (decision D84). */
   | { kind: 'signUp' }
   /** The link adds this entry to an account of another entry (decision D84 item 3): said before the click (17zz35). */
@@ -121,7 +128,10 @@ type PanelState =
   /** Back from the second step: asking for a new link (this one is used). */
   | { kind: 'request' }
   | { kind: 'refused'; message: string }
-  | { kind: 'invalid' }
+  /** No good: a new one, to the link's address when the server knows the link (decision D86). */
+  | { kind: 'invalid'; email?: string }
+  /** A new link was sent from the page of one that was no good (phase 17zz36). */
+  | { kind: 'resent'; email: string }
   | { kind: 'failed' }
 
 const NO_AUTH: Pick<AuthState, 'signInWithEmailLink' | 'verify'> = {
@@ -155,6 +165,8 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
   const returnTo = path ?? appPath
   const [state, setState] = useState<PanelState>(token ? { kind: 'ready' } : { kind: 'invalid' })
   const mainButton = useMainButtonClass()
+  const info = useEntryValues(entry)
+  const duration = useDuration()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -169,14 +181,15 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
         setState((now) => (now.kind === 'ready' ? { kind: 'checking' } : now))
         const { signUp, join, email } = await checkEmailLink(token)
         if (live) {
-          setState((now) => (now.kind === 'checking' ? (signUp ? { kind: 'signUp' } : join ? { kind: 'join', email } : { kind: 'ready' }) : now))
+          setState((now) => (now.kind === 'checking'
+            ? (signUp ? { kind: 'signUp' } : join ? { kind: 'join', email } : { kind: 'ready', email }) : now))
         }
       })
       .catch((e: unknown) => {
         if (!live) return
         setState((now) => {
           if (now.kind !== 'ready' && now.kind !== 'checking') return now
-          if (invalidLink(e)) return { kind: 'invalid' }
+          if (invalidLink(e)) return { kind: 'invalid', email: problemEmail(e) }
           // A sign-up guard's refusal (SIGN_UP_REFUSED), in the server's words.
           if (e instanceof ApiError && e.status === 403) return { kind: 'refused', message: refusal(e, t('common.error')) }
           // The entry could not be read: the click answers for itself.
@@ -210,7 +223,7 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
     } catch (e) {
       // Clicked before the check answered: the link opens an account that needs its name first, and is still unused.
       if (isProblem(e, 'REQUIRED')) setState({ kind: 'signUp' })
-      else if (invalidLink(e)) setState({ kind: 'invalid' })
+      else if (invalidLink(e)) setState((now) => ({ kind: 'invalid', email: 'email' in now ? now.email : undefined }))
       else if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
         setState({ kind: 'refused', message: refused(e) })
       } else setState({ kind: 'failed' })
@@ -236,12 +249,34 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
   const title = state.kind === 'code' ? t('login.codeTitle')
     : state.kind === 'enroll' ? t('login.enrollTitle')
       : state.kind === 'signUp' ? t('continue.finishTitle')
-        : state.kind === 'join' ? t('emailLink.joinTitle') : t('emailLink.title')
+        : state.kind === 'join' ? t('emailLink.joinTitle')
+          : state.kind === 'invalid' ? t('emailLink.invalidTitle')
+            : state.kind === 'resent' ? t('continue.sentTitle') : t('emailLink.title')
+  // Signing in another way: the entry's sign-in page (a whole button, as the boards draw it).
+  const otherWays = (
+    <Button asChild size="lg" variant="outline" className="w-full">
+      {props.signInPath ? (
+        <AuthLink to={props.signInPath} onNavigate={onNavigate} hrefOf={hrefOf} data-testid="email-link-other-ways">
+          {t('emailLink.otherWays')}
+        </AuthLink>
+      ) : (
+        <a href={appPath} data-testid="email-link-other-ways">{t('emailLink.otherWays')}</a>
+      )}
+    </Button>
+  )
+  const below = state.kind === 'invalid'
+    ? <span data-testid="email-link-other-device">{t('emailLink.otherDevice')}</span> : undefined
 
   return (
-    <AuthFrame brand={brand} appearance={appearance} title={title} testId="email-link">
+    <AuthFrame brand={brand} appearance={appearance} title={title} testId="email-link" below={below}>
       {state.kind === 'checking' && (
-        <p className="text-muted-foreground text-sm" role="status" data-testid="email-link-checking">{t('common.loading')}</p>
+        // Grey lines where the page will be, no spinner (phase 17zz36); the words for screen readers only.
+        <div className="flex flex-col gap-3" role="status" data-testid="email-link-checking">
+          <span className="sr-only">{t('common.loading')}</span>
+          <Skeleton className="h-5 w-3/5" />
+          <Skeleton className="h-4 w-4/5" />
+          <Skeleton className="h-11 w-full rounded-full" />
+        </div>
       )}
       {state.kind === 'signUp' && (
         <CompleteSignUp onSubmit={finish} note={signUpNote} extra={signUpExtra} error={error} />
@@ -272,8 +307,11 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
       )}
       {state.kind === 'ready' && (
         <>
-          <p className="text-sm">{t('emailLink.signInHint')}</p>
-          <Button size="lg" className="w-full" disabled={busy} aria-busy={busy || undefined}
+          <div className="flex flex-col gap-1.5">
+            {state.email && <p className="font-bold break-all" data-testid="email-link-address">{state.email}</p>}
+            <p className="text-sm">{t('emailLink.signInHint')}</p>
+          </div>
+          <Button size="lg" className={mainButton} disabled={busy} aria-busy={busy || undefined}
             data-testid="email-link-start" onClick={() => void start()}>
             {t('emailLink.signIn')}
           </Button>
@@ -352,12 +390,32 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
       )}
       {state.kind === 'invalid' && (
         <>
-          <Outcome ok={false} testId="email-link-state">
-            <span data-state="invalid">{t('account.invalidLink')}</span>
-          </Outcome>
-          <p className="text-muted-foreground text-sm">{t('emailLink.invalidHint')}</p>
-          {again}
+          <p className="text-base leading-relaxed" data-testid="email-link-state" data-state="invalid">
+            {t('emailLink.invalidBody', { duration: duration(info?.emailLinkTtlSeconds ?? 900) })}
+          </p>
+          <div className="flex flex-col gap-2.5">
+            <EmailLinkForm entry={entry} to={path ?? undefined} initialEmail={state.email} hint={null}
+              submitLabel={t('emailLink.resend')} onSent={(email) => setState({ kind: 'resent', email })} />
+            {otherWays}
+          </div>
         </>
+      )}
+      {state.kind === 'resent' && (
+        <MailSent
+          email={state.email}
+          testIdPrefix="email-link"
+          statusTestId="email-link-resent"
+          message={
+            <>
+              {t('continue.sentLead')}
+              <br />
+              <b className="break-all" data-testid="email-link-address">{state.email}</b>
+            </>
+          }
+          next={t('continue.sentNext')}
+        >
+          {otherWays}
+        </MailSent>
       )}
     </AuthFrame>
   )

@@ -81,7 +81,7 @@ public class SecurityConfig {
         // nothing about which addresses have accounts. Asking for one's own verification mail needs a session.
         ServerWebExchangeMatchers.pathMatchers(HttpMethod.POST, SignUpController.REGISTER, SignUpController.JOIN,
             SignUpController.VERIFY, SignUpController.VERIFY_CHECK, SignUpController.VERIFY_RESEND, SignUpController.RESET_REQUEST,
-            SignUpController.RESET_CONFIRM),
+            SignUpController.RESET_CONFIRM, SignUpController.RESET_CHECK),
         ServerWebExchangeMatchers.pathMatchers(HttpMethod.GET, SignUpController.ENTRIES + "/*"),
         // Accepting an administrator's invitation (decision D63): rate limited; the link's token is the credential.
         ServerWebExchangeMatchers.pathMatchers(HttpMethod.POST, InvitationController.CONFIRM),

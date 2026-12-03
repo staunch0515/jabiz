@@ -29,6 +29,11 @@ export interface AuthState {
    * after {@link refreshSession} with `force`. False while not known.
    */
   emailVerified: boolean
+  /**
+   * Whether the user ever set a password (phase 17zz36): one who signed up by a mailed link or an identity provider
+   * sets their first through the password reset mail, without a current one. False while not known.
+   */
+  passwordSet: boolean
   permissions: ReadonlySet<string>
   /** After how many seconds without activity the session is locked (section 11); null until known or never. */
   idleTimeoutSeconds: number | null
@@ -78,6 +83,7 @@ interface Identity {
   displayName: string | null
   email: string | null
   emailVerified: boolean
+  passwordSet: boolean
   permissions: string[]
   idleTimeoutSeconds: number
   dataPeriod: DataPeriod | null
@@ -138,6 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         displayName: answer.displayName ?? null,
         email: answer.email ?? null,
         emailVerified: answer.emailVerified ?? false,
+        passwordSet: answer.passwordSet ?? false,
         permissions: answer.permissions ?? [],
         idleTimeoutSeconds: answer.idleTimeoutSeconds ?? 0,
         dataPeriod:
@@ -244,6 +251,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       displayName: identity?.displayName ?? null,
       email: identity?.email ?? null,
       emailVerified: identity?.emailVerified ?? false,
+      passwordSet: identity?.passwordSet ?? false,
       permissions,
       idleTimeoutSeconds: identity?.idleTimeoutSeconds || null,
       dataPeriod: identity?.dataPeriod ?? null,

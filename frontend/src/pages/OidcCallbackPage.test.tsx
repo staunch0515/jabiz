@@ -51,9 +51,11 @@ describe('OidcCallbackPage', () => {
     expect((await screen.findByTestId('login')).textContent).toContain('"challenge":"ch"')
   })
 
-  it('shows what the provider or the server refused', async () => {
+  it('says in its own words that the provider sent no code, never the provider\'s (17zz36)', async () => {
     page('?error=access_denied&error_description=The+user+cancelled')
-    expect((await screen.findByTestId('oidc-error')).textContent).toBe('The user cancelled')
+    expect((await screen.findByTestId('oidc-error')).textContent)
+      .toBe('You may have cancelled at the identity provider, or it took too long.')
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Could not sign in with the identity provider')
     expect(signInWithProvider).not.toHaveBeenCalled()
   })
 
@@ -63,14 +65,15 @@ describe('OidcCallbackPage', () => {
     await waitFor(() => expect(screen.getByTestId('oidc-error').textContent).toBe('No.'))
     // In the entry pages' template (phase 17zk): the brand is the page's heading, the failure the card's title.
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('jabiz')
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Signing in through the identity provider')
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Could not sign in with the identity provider')
     await expectAccessible()
   })
 
   it('says it is busy while the server checks the sign-in', async () => {
     signInWithProvider.mockReturnValue(new Promise(() => {}))
     page('?state=s1&code=c1')
-    expect(screen.getByRole('status')).toHaveTextContent('Loading…')
+    // Grey lines, no spinner (17zz36).
+    expect(screen.getByRole('status')).toHaveTextContent('Signing in…')
     await expectAccessible()
   })
 })

@@ -15,6 +15,7 @@ import com.jabiz.runtime.process.ProcessResult;
 import com.jabiz.runtime.web.ClientAddresses;
 import com.jabiz.runtime.web.JabizWebProperties;
 import com.jabiz.security.Sensitive;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.server.reactive.ServerHttpRequest;
@@ -26,6 +27,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Mono;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -57,6 +59,7 @@ class SignUpController {
     static final String ACCOUNT_VERIFY_CONFIRM = "/api/auth/account/verify-email/confirm";
     static final String RESET_REQUEST = "/api/auth/password-reset/request";
     static final String RESET_CONFIRM = "/api/auth/password-reset/confirm";
+    static final String RESET_CHECK = "/api/auth/password-reset/check";
     static final String ENTRIES = "/api/auth/entries";
     /** A signed-in user joining another entry (decision D66). */
     static final String ACCOUNT_JOIN = "/api/auth/account/entries/{entry}/join";
@@ -117,6 +120,13 @@ class SignUpController {
      */
     record EmailRequest(String email, String entry) {}
 
+    record ResetCheckRequest(@Sensitive String token) {
+        @Override
+        public String toString() {
+            return "ResetCheckRequest[***]";
+        }
+    }
+
     record ResetConfirmRequest(@Sensitive String token, @Sensitive String password) {
         @Override
         public String toString() {
@@ -133,10 +143,14 @@ class SignUpController {
      *                           {@code production}, or a test system's name, which every page shows
      * @param passkeys           whether users sign in here with passkeys (decision D71)
      * @param unifiedSignIn      whether signing in and signing up are one "continue" here (decision D84)
+     * @param emailLinkTtlSeconds     how long a mailed sign-in link holds ({@code jabiz.security.email-link.ttl}),
+     *                                which its pages say (17zz36)
+     * @param passwordResetTtlSeconds how long a password reset link holds ({@code jabiz.security.password-reset.ttl})
+     * @param passwordMinLength       the fewest characters of a new password ({@code jabiz.security.password.min-length})
      */
     record EntryInfo(String name, boolean selfRegistration, boolean requireVerifiedEmail, String appPath,
         SignInEntries.Persistence sessionPersistence, boolean emailLink, String environment, boolean passkeys,
-        boolean unifiedSignIn) {}
+        boolean unifiedSignIn, long emailLinkTtlSeconds, long passwordResetTtlSeconds, int passwordMinLength) {}
 
     private final ProcessExecutor processes;
     private final SignInEntries entries;
@@ -154,6 +168,10 @@ class SignUpController {
         resetRequest;
     private final ProcessDefinition<SignUpProcesses.ResetConfirmInput, SignUpProcesses.Done, AccountContext>
         resetConfirm;
+    private final ProcessDefinition<SignUpProcesses.ResetCheckInput, SignUpProcesses.ResetCheck, AccountContext>
+        resetCheck;
+    private final Duration emailLinkTtl;
+    private final Duration passwordResetTtl;
     private final ProcessDefinition<SignUpProcesses.AccountJoinInput, SignUpProcesses.Done, AccountContext>
         accountJoin;
 
@@ -166,7 +184,10 @@ class SignUpController {
         ProcessDefinition<SignUpProcesses.VerifySendInput, SignUpProcesses.Done, AccountContext> verifySend,
         ProcessDefinition<SignUpProcesses.ResetRequestInput, SignUpProcesses.Done, AccountContext> resetRequest,
         ProcessDefinition<SignUpProcesses.ResetConfirmInput, SignUpProcesses.Done, AccountContext> resetConfirm,
-        ProcessDefinition<SignUpProcesses.AccountJoinInput, SignUpProcesses.Done, AccountContext> accountJoin) {
+        ProcessDefinition<SignUpProcesses.AccountJoinInput, SignUpProcesses.Done, AccountContext> accountJoin,
+        ProcessDefinition<SignUpProcesses.ResetCheckInput, SignUpProcesses.ResetCheck, AccountContext> resetCheck,
+        @Value("${jabiz.security.email-link.ttl:PT15M}") Duration emailLinkTtl,
+        @Value("${jabiz.security.password-reset.ttl:PT1H}") Duration passwordResetTtl) {
         this.processes = processes;
         this.entries = entries;
         this.limits = limits;
@@ -181,6 +202,9 @@ class SignUpController {
         this.resetRequest = resetRequest;
         this.resetConfirm = resetConfirm;
         this.accountJoin = accountJoin;
+        this.resetCheck = resetCheck;
+        this.emailLinkTtl = emailLinkTtl;
+        this.passwordResetTtl = passwordResetTtl;
     }
 
     /**
@@ -358,6 +382,21 @@ class SignUpController {
         });
     }
 
+    /**
+     * The address of a reset link, without using it (a dry run; decision D86): its page shows whose password is set.
+     * 422 {@code TOKEN_INVALID} for any link that would not set one, saying nothing more.
+     */
+    @PostMapping(RESET_CHECK)
+    Mono<SignUpProcesses.ResetCheck> resetCheck(@RequestBody(required = false) ResetCheckRequest request,
+        ServerHttpRequest http) {
+        return Mono.defer(() -> {
+            limits.client(SignUpRateLimits.Kind.LINK, clients.clientOf(http));
+            return processes.run(resetCheck, new SignUpProcesses.ResetCheckInput(request == null ? null
+                    : request.token()), ExecutionOptions.DRY_RUN.atEntryOf(resetCheck))
+                .map(ProcessResult::output);
+        });
+    }
+
     /** 204; the user signs in with the new password afterwards (no session is opened here). */
     @PostMapping(RESET_CONFIRM)
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -381,7 +420,8 @@ class SignUpController {
         return Mono.fromCallable(() -> entries.find(name)
             .map(entry -> new EntryInfo(entry.name(), entry.selfRegistration(), entry.requireVerifiedEmail(),
                 entry.appPath(), entry.session().persistence(), entry.emailLink(), web.environment(),
-                entry.passkeys(), entry.unifiedSignIn()))
+                entry.passkeys(), entry.unifiedSignIn(), emailLinkTtl.toSeconds(), passwordResetTtl.toSeconds(),
+                hasher.minLength()))
             .orElseThrow(() -> new ResourceNotFoundException("No sign-in entry " + name)));
     }
 

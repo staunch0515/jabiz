@@ -107,10 +107,12 @@ class AuthController {
      * @param email              the user's own e-mail address, or null
      * @param emailVerified      whether it was verified when the session's access token was issued
      * @param sessionId          the session the access token belongs to (section 15.9), or null when it names none
+     * @param passwordSet        whether the user ever set a password (17zz36): one opened by a mailed link or an
+     *                           identity provider sets its first by the password reset mail; nothing of the hash
      */
     record Me(String userId, String displayName, String tenantId, List<String> roles, List<String> permissions,
         Instant mfaAt, long idleTimeoutSeconds, Instant dataFrom, Instant dataTo, String entry, String email,
-        boolean emailVerified, String sessionId) {}
+        boolean emailVerified, String sessionId, boolean passwordSet) {}
 
     private final ProcessExecutor processes;
     private final JwtService tokens;
@@ -274,14 +276,14 @@ class AuthController {
             String sessionId = current.getT2().map(UUID::toString).orElse(null);
             return userNames.self(context.actorId())
             // A name is a convenience: the identity is still answered when it cannot be read.
-            .onErrorReturn(new UserNames.Self("", null))
+            .onErrorReturn(new UserNames.Self("", null, false))
             .map(self -> new Me(context.actorId(), self.name().isEmpty() ? null : self.name(), context.tenantId(),
                 context.roles().stream().sorted().toList(), context.permissions().stream().sorted().toList(),
                 // The idle timeout of the session's entry (decision D43 item 2); 0: the client does not lock.
                 context.mfaAt(), entries.session(context.entry()).idleTimeout().toSeconds(),
                 context.dataPeriod() == null ? null : context.dataPeriod().from(),
                 context.dataPeriod() == null ? null : context.dataPeriod().to(),
-                context.entry(), self.email(), context.emailVerified(), sessionId));
+                context.entry(), self.email(), context.emailVerified(), sessionId, self.passwordSet()));
         });
     }
 
