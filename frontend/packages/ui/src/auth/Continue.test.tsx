@@ -230,8 +230,10 @@ describe('SignInForm with flow="continue"', () => {
     const below = (step: string) => (step === 'sent' ? undefined : <span data-testid="hint">{step}</span>)
     render(<SignInForm brand="Shop" returnTo="/app/" flow="continue" below={below}
       auth={{ signIn: vi.fn(), verify: vi.fn() }} />)
-    expect(await screen.findByTestId('hint')).toHaveTextContent('start')
-    await user().type(screen.getByTestId('continue-email'), 'ann@example.com{Enter}')
+    // The first step's hint shows already while the entry is read: wait for the field, then look.
+    const email = await screen.findByTestId('continue-email')
+    expect(screen.getByTestId('hint')).toHaveTextContent('start')
+    await user().type(email, 'ann@example.com{Enter}')
     await screen.findByTestId('continue-link-sent')
     expect(screen.queryByTestId('hint')).toBeNull()
     await user().click(screen.getByTestId('continue-use-password'))
