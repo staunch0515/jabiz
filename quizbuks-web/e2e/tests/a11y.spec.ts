@@ -151,7 +151,8 @@ for (const appearance of ['light', 'dark'] as const) {
         ['/taker/account/preferences', 'app settings'],
       ]) {
         await page.goto(path)
-        await expect(page.locator('[data-slot="page-title"]').first()).toBeVisible()
+        // Q120a: a first-level page's name is for assistive technology only on a phone.
+        await expect(page.locator('[data-slot="page-title"]').first()).toBeAttached()
         await page.waitForLoadState('networkidle')
         await expectAccessible(page, at(`${name} ${width}px`))
       }

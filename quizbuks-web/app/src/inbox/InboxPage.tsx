@@ -2,6 +2,8 @@ import { i18n } from '@jabiz/client'
 import { formatWhen } from '../qb/when'
 import { AreaHeader } from '../frame/AreaHeader'
 import { EmptyState } from '../frame/EmptyState'
+import { LoadMore } from '../frame/LoadMore'
+import { Loading, RowPlaceholder } from '../frame/Placeholder'
 import '../frame/messages'
 import {
   Button,
@@ -19,7 +21,6 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
-  Spinner,
   Switch,
   cn,
 } from '@jabiz/ui'
@@ -320,8 +321,9 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
           data-testid="inbox-mail-settings">{t('account.titles.mail')}</Link>
       </Panel>
       {inbox.isPending ? (
-        <PageState kind="loading" />
-      ) : inbox.isError ? (
+        // Q120a (⑦d): grey rows of the list's shape, not a spinner in the middle.
+        <Loading><RowPlaceholder /></Loading>
+      ) : inbox.isError && !inbox.isFetchNextPageError ? (
         <PageState kind="error" description={problemText(inbox.error)}
           action={<Button variant="outline" onClick={() => void inbox.refetch()}>{tQb('retry')}</Button>} />
       ) : items.length === 0 ? (
@@ -333,11 +335,9 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
           <ul className="border-border -mx-4 flex flex-col border-t" data-testid="inbox-list">
             {items.map((item) => <Row key={`${item.itemKind}:${item.itemId}`} item={item} at={now} />)}
           </ul>
-          {inbox.hasNextPage && (
-            <Button variant="outline" disabled={inbox.isFetchingNextPage} onClick={() => void inbox.fetchNextPage()}>
-              {inbox.isFetchingNextPage ? <Spinner label={t('inbox.more')} /> : t('inbox.more')}
-            </Button>
-          )}
+          {/* Q120a (⑦): the list loads on as it is scrolled. */}
+          <LoadMore hasMore={inbox.hasNextPage} loading={inbox.isFetchingNextPage} error={inbox.isFetchNextPageError}
+            onMore={() => void inbox.fetchNextPage()} />
         </>
       )}
     </section>

@@ -204,19 +204,40 @@ describe('the navigation (Q113 §9.2)', () => {
 })
 
 describe('the heads of the pages (Q113 §9.1, P4)', () => {
-  it('heads a first-level page with the avatar and the title, its tabs in the same sticky band', async () => {
+  it('heads a first-level page as the home: the avatar, the mark in the middle, its tabs in the same sticky band (Q120a, ⑥ ⑪)', async () => {
     frameServer()
     window.history.replaceState(null, '', '/history')
     render(<App />)
     const title = await screen.findByRole('heading', { level: 1, name: 'Answered' })
     const head = title.closest('[data-slot="x-head"]') as HTMLElement
     expect(head.tagName).toBe('HEADER')
-    expect(head.querySelector('[data-head="top"]')).not.toBeNull()
+    expect(head).toHaveAttribute('data-testid', 'area-header')
+    expect(head.querySelector('[data-head="top-home"]')).not.toBeNull()
+    expect(within(head).getByTestId('head-avatar')).toHaveAccessibleName('Open the menu')
+    expect(within(head).getByTestId('head-mark')).toHaveClass('md:hidden')
+    expect(within(head).getByTestId('head-brand')).toHaveTextContent('QuizBuks')
+    // ⑦: the page's name is not on a phone's head (the board's), but stays the heading for assistive technology.
+    expect(title).toHaveClass('sr-only', 'md:not-sr-only')
+    expect(title).toHaveAttribute('data-slot', 'page-title')
+    expect(within(head).queryByTestId('header-back')).toBeNull()
     expect(head.querySelector('[data-slot="page-tabs"]')).toHaveAttribute('data-indicator', 'label')
     expect(head).toHaveClass('sticky', 'top-0')
     // The frame's own head stands back: one head on the page.
     expect(document.querySelectorAll('[data-slot="x-head"]')).toHaveLength(1)
     await expectAccessible()
+  })
+
+  it('heads the notifications as the home too, with the page\'s own buttons at the right (⑪)', async () => {
+    frameServer()
+    window.history.replaceState(null, '', '/inbox')
+    render(<App />)
+    const title = await screen.findByRole('heading', { level: 1, name: 'Notifications' })
+    const head = title.closest('[data-slot="x-head"]') as HTMLElement
+    expect(head.querySelector('[data-head="top-home"]')).not.toBeNull()
+    expect(within(head).getByTestId('head-mark')).toBeInTheDocument()
+    // The buttons are the page's (its package changes them to ⑪'s); the head only places them after the mark.
+    const row = head.querySelector('[data-head="top-home"]')!
+    expect(row.lastElementChild).not.toBe(within(head).getByTestId('head-mark'))
   })
 
   it('heads a page under another with the way back to the page above it', async () => {

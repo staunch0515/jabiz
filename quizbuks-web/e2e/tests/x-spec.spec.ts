@@ -131,14 +131,19 @@ test.describe('the heads and the tabs (Q113 §9.1)', () => {
     expect(Math.abs((mark.x + name.x + name.width) / 2 - 390 / 2), 'the mark and the name are in the middle')
       .toBeLessThanOrEqual(1)
 
-    // A first-level page with tabs: the head, then the tabs of 53 px with the bar as wide as the words.
+    // A first-level page with tabs (Q120a, ⑥ and ⑦ "'已答'等页面的顶部与首页相同"): the home's head, the same avatar
+    // and the mark in the same place, the page's name for assistive technology only; then the tabs of 53 px.
     await page.goto('/taker/history')
     const head = page.getByTestId('area-header')
-    await expect(head.locator('[data-head="top"]')).toBeVisible()
+    await expect(head.locator('[data-head="top-home"]')).toBeVisible()
     expect((await head.boundingBox())!.height, 'two rows of 53 px and the border').toBeCloseTo(107, 0)
-    expect(await style(page, '[data-slot="page-title"]', 'font-size')).toBe('20px')
-    expect(await style(page, '[data-slot="page-title"]', 'font-weight')).toBe('700')
-    expect((await page.locator('[data-slot="page-title"]').boundingBox())!.x, 'the title is 72 px in').toBeCloseTo(72, 0)
+    const topAvatar = (await head.getByTestId('head-avatar').boundingBox())!
+    expect(topAvatar.width).toBeCloseTo(avatar.width, 0)
+    expect(topAvatar.x, 'the avatar where the home has it').toBeCloseTo(avatar.x, 0)
+    const topMark = (await head.getByTestId('head-mark').locator('svg').boundingBox())!
+    expect(topMark.x, 'the mark where the home has it').toBeCloseTo(mark.x, 0)
+    expect(topMark.y).toBeCloseTo(mark.y, 0)
+    await expect(head.locator('[data-slot="page-title"]')).toHaveClass(/sr-only/)
     const tab = page.locator('[data-slot="page-tab"][aria-current="page"]').first()
     expect((await tab.boundingBox())!.height).toBeCloseTo(53, 0)
     const bar = (await page.locator('[data-slot="page-tab-indicator"]').boundingBox())!

@@ -2,7 +2,9 @@ import { i18n } from '@jabiz/client'
 import { formatWhen } from '../qb/when'
 import { AreaHeader } from '../frame/AreaHeader'
 import { EmptyState } from '../frame/EmptyState'
-import { Alert, AlertDescription, Button, cn, Input, Label, PageState, Spinner } from '@jabiz/ui'
+import { LoadMore } from '../frame/LoadMore'
+import { Loading, RowPlaceholder } from '../frame/Placeholder'
+import { Alert, AlertDescription, Button, cn, Input, Label, PageState } from '@jabiz/ui'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { ChevronRight, Gift, Play, Search } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
@@ -263,8 +265,9 @@ export function HistoryPage({ tab }: { tab: 'answered' | 'finished' | 'unfinishe
         </Alert>
       )}
       {history.isPending ? (
-        <PageState kind="loading" />
-      ) : history.isError ? (
+        // Q120a (⑦d): grey rows of the list's shape, not a spinner in the middle.
+        <Loading><RowPlaceholder /></Loading>
+      ) : history.isError && !history.isFetchNextPageError ? (
         <PageState kind="error" description={problemText(history.error)}
           action={<Button variant="outline" onClick={() => void history.refetch()}>{tQb('retry')}</Button>} />
       ) : rows.length === 0 ? (
@@ -281,11 +284,9 @@ export function HistoryPage({ tab }: { tab: 'answered' | 'finished' | 'unfinishe
                 onContinue={() => start.mutate(row.publicationId)} />
             ))}
           </ul>
-          {history.hasNextPage && (
-            <Button variant="outline" disabled={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>
-              {history.isFetchingNextPage ? <Spinner label={t('feed.more')} /> : t('feed.more')}
-            </Button>
-          )}
+          {/* Q120a (⑦): the list loads on as it is scrolled. */}
+          <LoadMore hasMore={history.hasNextPage} loading={history.isFetchingNextPage} error={history.isFetchNextPageError}
+            onMore={() => void history.fetchNextPage()} />
         </>
       )}
     </section>

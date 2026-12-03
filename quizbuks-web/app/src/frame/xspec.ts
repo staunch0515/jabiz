@@ -52,6 +52,24 @@ export const XSPEC = {
   railButtonWidth: 233,
   railButtonHeight: 52,
   railButtonText: 17,
+  /**
+   * Q120a: the first row of a page under another, in the page and not a bar (boards ㉖ ㉗: a 26 px icon and a title of
+   * 26 px, 20 px from the top and 16 from the sides; ⑩: a picture of 52 px and a name of 19 px, the line under it 14 px).
+   */
+  leadTop: 20,
+  leadIcon: 26,
+  leadTitle: 26,
+  leadNote: 13,
+  leadAvatar: 52,
+  leadName: 19,
+  leadEntityNote: 14,
+  /** Q120a (⑦d, ⑨b): a placeholder's picture, its bars' heights and corners, a video's frame's corners; an empty page's top. */
+  boneAvatar: 40,
+  boneBar: 12,
+  boneTitle: 14,
+  boneBarRadius: 6,
+  boneMediaRadius: 16,
+  emptyTop: 56,
 } as const
 
 /** §9.1a: how the header and the bottom menu answer the page's scrolling on a phone (`scrollChrome.ts`). */
@@ -109,5 +127,18 @@ export function xspecVariables(): CSSProperties {
     '--x-rail-button-width': `${XSPEC.railButtonWidth}px`,
     '--x-rail-button-height': `${XSPEC.railButtonHeight}px`,
     '--x-rail-button-text': `${XSPEC.railButtonText}px`,
+    '--x-lead-top': `${XSPEC.leadTop}px`,
+    '--x-lead-icon': `${XSPEC.leadIcon}px`,
+    '--x-lead-title': `${XSPEC.leadTitle}px`,
+    '--x-lead-note': `${XSPEC.leadNote}px`,
+    '--x-lead-avatar': `${XSPEC.leadAvatar}px`,
+    '--x-lead-name': `${XSPEC.leadName}px`,
+    '--x-lead-entity-note': `${XSPEC.leadEntityNote}px`,
+    '--x-bone-avatar': `${XSPEC.boneAvatar}px`,
+    '--x-bone-bar': `${XSPEC.boneBar}px`,
+    '--x-bone-title': `${XSPEC.boneTitle}px`,
+    '--x-bone-bar-radius': `${XSPEC.boneBarRadius}px`,
+    '--x-bone-media-radius': `${XSPEC.boneMediaRadius}px`,
+    '--x-empty-top': `${XSPEC.emptyTop}px`,
   } as CSSProperties
 }
