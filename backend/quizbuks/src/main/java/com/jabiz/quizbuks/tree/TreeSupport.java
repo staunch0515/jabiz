@@ -125,9 +125,11 @@ public final class TreeSupport {
         List<TreeLights.Lit> lits = new ArrayList<>();
         for (EntityInstance lit : list(ctx, LITS)) {
             lits.add(new TreeLights.Lit(String.valueOf(lit.id()), String.valueOf((Object) lit.get("treeId")),
-                String.valueOf((Object) lit.get("nodeId"))));
+                String.valueOf((Object) lit.get("nodeId")), lit.get("achievementId") == null ? null
+                : String.valueOf((Object) lit.get("achievementId"))));
         }
         Set<TreeLights.NodeRef> litNow = TreeLights.litNow(lits, revocations.keySet());
+        Set<String> held = TreeLights.held(lits, revocations.keySet());
         Map<String, Object> names = new LinkedHashMap<>();
         Map<String, Integer> order = new LinkedHashMap<>();
         for (EntityInstance def : list(ctx, DEFS)) {
@@ -145,7 +147,8 @@ public final class TreeSupport {
                 continue;
             }
             List<String> beforeAnswer = TreeProcesses.nodeIds(node.get("beforeAnswer"));
-            TreeLights.State state = TreeLights.state(new TreeLights.NodeRef(treeId, nodeId), beforeAnswer, litNow);
+            TreeLights.State state = TreeLights.state(new TreeLights.NodeRef(treeId, nodeId), beforeAnswer, litNow,
+                held);
             List<LitView> records = new ArrayList<>();
             for (EntityInstance lit : list(ctx, LITS)) {
                 if (treeId.equals(String.valueOf((Object) lit.get("treeId")))
@@ -157,7 +160,7 @@ public final class TreeSupport {
                 }
             }
             nodes.add(new NodeView(nodeId, names.get(nodeId), state.name(),
-                TreeLights.unmet(beforeAnswer, litNow), List.copyOf(records)));
+                TreeLights.unmet(beforeAnswer, litNow, held), List.copyOf(records)));
         }
         nodes.sort(Comparator.comparing(n -> order.getOrDefault(n.nodeId(), Integer.MAX_VALUE)));
         return new Output(treeId, String.valueOf((Object) tree.get("ownerKind")),

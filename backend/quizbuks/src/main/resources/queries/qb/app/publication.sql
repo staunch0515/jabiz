@@ -321,7 +321,8 @@ SELECT
                SELECT 1 FROM jsonb_array_elements_text(CAST(coalesce(tn.{{QbTreeNode.beforeAnswer}}, '[]') AS jsonb)) AS ba(node)
                WHERE NOT EXISTS (
                    SELECT 1 FROM {{QbTreeLit}} tl
-                   WHERE tl.{{QbTreeLit.treeId}} = split_part(ba.node, '/', 1) AND tl.{{QbTreeLit.nodeId}} = split_part(ba.node, '/', 2)
+                   WHERE (tl.{{QbTreeLit.treeId}} = split_part(ba.node, '/', 1) AND tl.{{QbTreeLit.nodeId}} = split_part(ba.node, '/', 2)
+                          OR left(ba.node, 2) = 'a:' AND tl.{{QbTreeLit.achievementId}} = substr(ba.node, 3))
                      AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} tr
                                      WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text)))))) AS nodeUnlocked,
     -- F-S2d: a publication bound to a node whose prerequisites (the nodes to be lit before answering) the caller has
@@ -335,7 +336,8 @@ SELECT
                SELECT 1 FROM jsonb_array_elements_text(CAST(coalesce(tn.{{QbTreeNode.beforeAnswer}}, '[]') AS jsonb)) AS ba(node)
                WHERE NOT EXISTS (
                    SELECT 1 FROM {{QbTreeLit}} tl
-                   WHERE tl.{{QbTreeLit.treeId}} = split_part(ba.node, '/', 1) AND tl.{{QbTreeLit.nodeId}} = split_part(ba.node, '/', 2)
+                   WHERE (tl.{{QbTreeLit.treeId}} = split_part(ba.node, '/', 1) AND tl.{{QbTreeLit.nodeId}} = split_part(ba.node, '/', 2)
+                          OR left(ba.node, 2) = 'a:' AND tl.{{QbTreeLit.achievementId}} = substr(ba.node, 3))
                      AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} tr
                                      WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text)))))) AS visible,
     -- F-S2d: the node's name in the version in effect, and whether the caller has lit it (one of the three states the

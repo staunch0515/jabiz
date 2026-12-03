@@ -107,6 +107,16 @@ public class TreeConfig {
     }
 
     @Bean
+    EntityDefinition qbTreeAchievementRefEntity() {
+        return QbTrees.ACHIEVEMENT_REF_ENTITY;
+    }
+
+    @Bean
+    DatasetDefinition qbTreeAchievementRefDataset() {
+        return defaultDataset(QbTrees.ACHIEVEMENT_REF);
+    }
+
+    @Bean
     EntityDefinition qbTreeLitEntity() {
         return QbTrees.LIT_ENTITY;
     }
@@ -174,6 +184,23 @@ public class TreeConfig {
     DatasetDefinition qbPublicTreeNodeRefDataset() {
         return publicDataset(QbTrees.PUBLIC_NODE_REFS, QbTrees.NODE_REF, d -> d
             .publicRead(p -> p.allRows().fields("treeId", "nodeId", "refNodeId", "refTreeId")));
+    }
+
+    /** Q118a2-2: the achievements a condition in effect names. */
+    @Bean
+    DatasetDefinition qbPublicTreeAchievementRefDataset() {
+        return publicDataset(QbTrees.PUBLIC_ACHIEVEMENT_REFS, QbTrees.ACHIEVEMENT_REF, d -> d
+            .publicRead(p -> p.allRows().fields("treeId", "nodeId", "achievementId")));
+    }
+
+    /**
+     * Q118a2-2: the achievements' names (decision E: the Sponsor's page names the achievements its conditions ask for;
+     * a name is what a certificate shows anyway).
+     */
+    @Bean
+    DatasetDefinition qbPublicAchievementDataset() {
+        return publicDataset(QbTrees.PUBLIC_ACHIEVEMENTS, com.jabiz.quizbuks.achievement.QbAchievements.ACHIEVEMENT,
+            d -> d.publicRead(p -> p.allRows().fields("achievementId", "ownerId", "name", "status")));
     }
 
     /** A public view: read through the public templates only (the dataset API is closed to everybody). */
@@ -276,6 +303,13 @@ public class TreeConfig {
             .item(QbTrees.IN_EFFECT, "en", "In effect", "zh", "生效", "ja", "有効")
             .item(QbTrees.SUPERSEDED, "en", "Superseded", "zh", "已被取代", "ja", "旧版")
             .item(QbTrees.REJECTED, "en", "Sent back", "zh", "已驳回", "ja", "差し戻し"));
+    }
+
+    @Bean
+    StaticDictionary qbTreeKindDictionary() {
+        return StaticDictionary.define(QbTrees.KIND_DICTIONARY, d -> d
+            .item(TreeRules.KIND_KNOWLEDGE, "en", "Knowledge graph", "zh", "知识图", "ja", "知識マップ")
+            .item(TreeRules.KIND_TIERS, "en", "Tier graph", "zh", "层级图", "ja", "レベルマップ"));
     }
 
     @Bean

@@ -469,6 +469,14 @@ public final class QbParams {
      * {@link #FEE_CREDIT_MANUAL_MAX}).
      */
     public static final String TREE_GRANT_MAX_PER_NODE = "qb.tree.grant.max-per-node";
+    /**
+     * Q118a2-2: the user id of the official Sponsor, whose achievements every graph may name as a condition (platform
+     * templates and copies name only these). As {@link #TREE_GATES}: controlled, not created by {@code QB_SETUP}, read as
+     * optional; absent = there are no official achievements.
+     */
+    public static final String ACHIEVEMENT_OFFICIAL_OWNER = "qb.achievement.official-owner";
+    /** The kind the controlled change that creates {@link #ACHIEVEMENT_OFFICIAL_OWNER} gives: one UUID. */
+    public static final Map<String, Object> ACHIEVEMENT_OFFICIAL_OWNER_KIND = Map.of("type", "text", "maxLength", 36);
     /** The kind the controlled change that creates a gate parameter gives: two UUIDs and a slash. */
     public static final Map<String, Object> TREE_GATE_KIND = Map.of("type", "text", "maxLength", 73);
     /** The oldest version of the app that may still be used. */

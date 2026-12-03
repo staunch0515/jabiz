@@ -136,8 +136,19 @@ public final class TreeProcesses {
     }
 
     /** @param nodes the draft's every node, in order (given is complete: a node left out is no longer in it) */
+    /**
+     * @param kind (Q118a2-2) {@code KNOWLEDGE} or {@code TIERS} ({@link TreeRules#KINDS}; only a Sponsor's own graph may
+     *             be a tier graph); none keeps the draft's
+     */
     public record SaveInput(@NotBlank String treeId, Long baseRevision, @NotNull Map<String, String> name,
-        Map<String, String> description, @NotNull @Size(max = 1000) List<NodeInput> nodes) {}
+        Map<String, String> description, @NotNull @Size(max = 1000) List<NodeInput> nodes,
+        @Size(max = 16) String kind) {
+
+        public SaveInput(String treeId, Long baseRevision, Map<String, String> name, Map<String, String> description,
+            List<NodeInput> nodes) {
+            this(treeId, baseRevision, name, description, nodes, null);
+        }
+    }
 
     /** @param nodeIds the template's nodes to take: as the template has them in effect, or gone when it has not */
     public record AdoptInput(@NotBlank String treeId, Long baseRevision, @NotNull List<String> nodeIds) {}
@@ -166,6 +177,9 @@ public final class TreeProcesses {
     static final String VERSIONS = "versions";
     static final String NODES = "nodes";
     static final String REFS = "nodeRefs";
+    static final String ACHIEVEMENT_REFS = "achievementRefs";
+    /** Q118a2-2: the official Sponsor parameter (optional). */
+    static final String OFFICIAL_PARAMS = "officialParams";
     /** F-S2b2: the running publications bound to the graph's nodes (their cards). */
     static final String BOUND = "boundCards";
 
@@ -271,7 +285,13 @@ public final class TreeProcesses {
 
     private static Object insertVersion(ProcessContext ctx, Object treeId, long versionNo, Map<String, String> name,
         Map<String, String> description) {
+        return insertVersion(ctx, treeId, versionNo, name, description, TreeRules.KIND_KNOWLEDGE);
+    }
+
+    private static Object insertVersion(ProcessContext ctx, Object treeId, long versionNo, Map<String, String> name,
+        Map<String, String> description, String kind) {
         Map<String, Object> version = new LinkedHashMap<>();
+        version.put("kind", kind);
         version.put("treeId", String.valueOf(treeId));
         version.put("versionNo", BigDecimal.valueOf(versionNo));
         version.put("name", name);
@@ -412,7 +432,11 @@ public final class TreeProcesses {
                 // F-S2b1: which nodes the conditions in effect name (rewritten when a version goes into effect).
                 QueryEntities.query(QbTrees.defaultDataset(QbTrees.NODE_REF), ctx -> EntityQuery.builder()
                     .where(new QueryPredicate.In("treeId", ids(treeId(ctx)))).limit(Integer.MAX_VALUE).build(),
-                    REFS)));
+                    REFS),
+                // Q118a2-2: which achievements the conditions in effect name (rewritten likewise).
+                QueryEntities.query(QbTrees.defaultDataset(QbTrees.ACHIEVEMENT_REF), ctx -> EntityQuery.builder()
+                    .where(new QueryPredicate.In("treeId", ids(treeId(ctx)))).limit(Integer.MAX_VALUE).build(),
+                    ACHIEVEMENT_REFS)));
     }
 
     /** Whether the caller may edit the graph: its Sponsor, a member of its operator, or the platform's editor. */
@@ -607,7 +631,9 @@ public final class TreeProcesses {
      * them, and a version going into effect resolves its references with them (F-S2d). Nothing without a graph.
      */
     private static <I, O> void loadGraphsInEffect(ProcessDefinitionBuilder<I, O, ProcessContext> pb) {
-        pb.step("Load the graphs in effect the draft may use", QueryEntities.<ProcessContext>of(
+        pb.step("Load the official Sponsor", LoadParams.<ProcessContext>optional(ProcessContext::opTime,
+                OFFICIAL_PARAMS, QbParams.ACHIEVEMENT_OFFICIAL_OWNER))
+            .step("Load the graphs in effect the draft may use", QueryEntities.<ProcessContext>of(
                 QbTrees.defaultDataset(QbTrees.TREE), ctx -> {
                     EntityInstance tree = first(ctx, TREE);
                     List<QueryPredicate> where = new ArrayList<>();
@@ -615,6 +641,12 @@ public final class TreeProcesses {
                         return EntityQuery.builder().where(new QueryPredicate.In("treeId", List.of())).limit(1)
                             .build();
                     }
+                    // Q118a2-2: with them, the graphs granting the achievements its conditions may name (they are
+                    // reached through the achievements only, for the cycles and the depth).
+                    QueryPredicate reachable = new QueryPredicate.And(List.of(
+                        new QueryPredicate.In("status", List.of(QbTrees.ACTIVE)),
+                        new QueryPredicate.In("ownerKind", List.of(QbTrees.SPONSOR)),
+                        new QueryPredicate.In("ownerId", new ArrayList<Object>(achievementOwners(ctx)))));
                     where.add(new QueryPredicate.In("status", List.of(QbTrees.ACTIVE)));
                     switch (String.valueOf((Object) tree.get("ownerKind"))) {
                         case QbTrees.SPONSOR -> {
@@ -630,24 +662,58 @@ public final class TreeProcesses {
                             where.add(new QueryPredicate.In("ownerId", List.of((Object) tree.get("ownerId"))));
                         }
                     }
-                    return EntityQuery.builder().where(new QueryPredicate.And(where)).limit(Integer.MAX_VALUE)
-                        .build();
+                    return EntityQuery.builder().where(new QueryPredicate.Or(List.of(new QueryPredicate.And(where),
+                        reachable))).limit(Integer.MAX_VALUE).build();
                 }, GRAPHS))
             .step("Load their nodes", QueryEntities.<ProcessContext>of(QbTrees.defaultDataset(QbTrees.NODE_DEF),
-                ctx -> EntityQuery.builder().where(new QueryPredicate.In("versionId", otherGraphs(ctx).stream()
+                ctx -> EntityQuery.builder().where(new QueryPredicate.In("versionId", loadedGraphs(ctx).stream()
                         .map(graph -> graph.get("currentVersionId")).filter(java.util.Objects::nonNull)
                         .map(String::valueOf).map(Object.class::cast).toList()))
                     .limit(Integer.MAX_VALUE).build(), GRAPH_DEFS))
-            // Q118a2: the owner's achievements in use, which a Sponsor's nodes may grant (none for other graphs).
-            .step("Load the owner's achievements", QueryEntities.<ProcessContext>of(
-                com.jabiz.quizbuks.achievement.QbAchievements.DEFAULT_DATASET, ctx -> {
-                    EntityInstance tree = first(ctx, TREE);
-                    boolean sponsor = tree != null && QbTrees.SPONSOR.equals(tree.get("ownerKind"));
-                    return EntityQuery.builder().where(new QueryPredicate.And(List.of(
-                        new QueryPredicate.In("ownerId", sponsor ? List.of((Object) tree.get("ownerId")) : List.of()),
-                        new QueryPredicate.In("status", List.of(com.jabiz.quizbuks.achievement.QbAchievements.ACTIVE)))))
-                        .limit(Integer.MAX_VALUE).build();
-                }, ACHIEVEMENTS));
+            // Q118a2: the owner's achievements, which a Sponsor's nodes may grant; Q118a2-2: with the official
+            // Sponsor's, which conditions may name (retired ones too: a condition keeps one it had).
+            .step("Load the achievements", QueryEntities.<ProcessContext>of(
+                com.jabiz.quizbuks.achievement.QbAchievements.DEFAULT_DATASET, ctx -> EntityQuery.builder()
+                    .where(new QueryPredicate.In("ownerId", new ArrayList<Object>(achievementOwners(ctx))))
+                    .limit(Integer.MAX_VALUE).build(), ACHIEVEMENTS));
+    }
+
+    /** Q118a2-2: the official Sponsor's user id, from {@link #OFFICIAL_PARAMS}; none while the parameter is unset. */
+    static String officialOwner(ProcessContext ctx) {
+        ParamValues params = ctx.contains(OFFICIAL_PARAMS) ? ctx.get(OFFICIAL_PARAMS, ParamValues.class) : null;
+        Object value = params == null ? null : params.find(QbParams.ACHIEVEMENT_OFFICIAL_OWNER, Object.class)
+            .orElse(null);
+        return value == null || value.toString().isBlank() ? null : value.toString().strip();
+    }
+
+    /**
+     * Q118a2-2: whose achievements the graph's conditions may name: a Sponsor's graph its owner's and the official
+     * Sponsor's, any other graph the official Sponsor's only.
+     */
+    private static Set<String> achievementOwners(ProcessContext ctx) {
+        EntityInstance tree = first(ctx, TREE);
+        Set<String> owners = new LinkedHashSet<>();
+        if (tree == null) {
+            return owners;
+        }
+        if (QbTrees.SPONSOR.equals(tree.get("ownerKind")) && tree.get("ownerId") != null) {
+            owners.add(String.valueOf((Object) tree.get("ownerId")));
+        }
+        String official = officialOwner(ctx);
+        if (official != null) {
+            owners.add(official);
+        }
+        return owners;
+    }
+
+    /** Q118a2-2: the achievements the graph's conditions may name, by id: whether each is in use. */
+    private static Map<String, Boolean> conditionAchievements(ProcessContext ctx) {
+        Map<String, Boolean> usable = new LinkedHashMap<>();
+        for (EntityInstance row : list(ctx, ACHIEVEMENTS)) {
+            usable.put(String.valueOf(row.id()), com.jabiz.quizbuks.achievement.QbAchievements.ACTIVE.equals(
+                row.get("status")));
+        }
+        return usable;
     }
 
     static final String ACHIEVEMENTS = "achievements";
@@ -655,19 +721,48 @@ public final class TreeProcesses {
     /** Q118a2: the owner's achievements in use, by id, with their names (what a node's certificate is then called). */
     private static Map<String, Map<String, String>> usableAchievements(ProcessContext ctx) {
         Map<String, Map<String, String>> usable = new LinkedHashMap<>();
+        EntityInstance tree = first(ctx, TREE);
+        if (tree == null || !QbTrees.SPONSOR.equals(tree.get("ownerKind"))) {
+            return usable;
+        }
+        String owner = String.valueOf((Object) tree.get("ownerId"));
         for (EntityInstance row : list(ctx, ACHIEVEMENTS)) {
-            usable.put(String.valueOf(row.id()), i18n(row.get("name")));
+            if (owner.equals(String.valueOf((Object) row.get("ownerId")))
+                && com.jabiz.quizbuks.achievement.QbAchievements.ACTIVE.equals(row.get("status"))) {
+                usable.put(String.valueOf(row.id()), i18n(row.get("name")));
+            }
         }
         return usable;
     }
 
-    /** The other graphs {@link #loadRules} found (never the draft's own: its draft replaces it). */
+    /**
+     * The other graphs {@link #loadRules} found whose nodes the draft may name (never the draft's own: its draft
+     * replaces it).
+     */
     private static List<EntityInstance> otherGraphs(ProcessContext ctx) {
+        EntityInstance tree = first(ctx, TREE);
+        return loadedGraphs(ctx).stream().filter(graph -> nameable(tree, graph)).toList();
+    }
+
+    /** Every other graph {@link #loadRules} found: those named and (Q118a2-2) those reached through achievements. */
+    private static List<EntityInstance> loadedGraphs(ProcessContext ctx) {
         if (first(ctx, TREE) == null) {
             return List.of();
         }
         String own = String.valueOf(first(ctx, TREE).id());
         return list(ctx, GRAPHS).stream().filter(graph -> !own.equals(String.valueOf(graph.id()))).toList();
+    }
+
+    /** Whether the draft of {@code tree} may name the nodes of {@code graph} (the first half of the query above). */
+    private static boolean nameable(EntityInstance tree, EntityInstance graph) {
+        Object ownerKind = graph.get("ownerKind");
+        return switch (String.valueOf((Object) tree.get("ownerKind"))) {
+            case QbTrees.SPONSOR -> QbTrees.PLATFORM.equals(ownerKind) && QbTrees.TAKER.equals(graph.get("subjectKind"));
+            case QbTrees.PLATFORM -> QbTrees.PLATFORM.equals(ownerKind)
+                && java.util.Objects.equals(tree.get("subjectKind"), graph.get("subjectKind"));
+            default -> QbTrees.OPERATOR.equals(ownerKind)
+                && java.util.Objects.equals(tree.get("ownerId"), graph.get("ownerId"));
+        };
     }
 
     static void saved(ProcessContext ctx) {
@@ -717,9 +812,29 @@ public final class TreeProcesses {
             }
             conditions.put(order.get(i), condition);
         }
-        List<Problem> problems = new ArrayList<>(TreeRules.check(graph(tree, conditions), graphs(ctx),
+        // Q118a2-2: the achievements the nodes grant join the graph, for the cycles through achievements (the same
+        // that are written below: only one from the catalog).
+        Map<String, String> grantedHere = new LinkedHashMap<>();
+        Map<String, Map<String, String>> grantable = usableAchievements(ctx);
+        for (int i = 0; i < input.nodes().size(); i++) {
+            String given = input.nodes().get(i).achievementId();
+            if (given != null && grantable.containsKey(given.strip())) {
+                grantedHere.put(order.get(i), given.strip());
+            }
+        }
+        Graph draftGraph = graph(tree, conditions, grantedHere);
+        List<Problem> problems = new ArrayList<>(TreeRules.check(draftGraph, graphs(ctx), reachable(ctx),
             limits(ctx)));
         problems.addAll(newReferencesToOtherGraphs(ctx, tree, conditions));
+        problems.addAll(TreeRules.conditionAchievementProblems(draftGraph, conditionAchievements(ctx),
+            conditionsOf(defsOf(ctx, version(ctx, QbTrees.IN_EFFECT)))));
+        String kind = input.kind() != null ? input.kind().strip()
+            : kindOf(open(ctx) != null ? open(ctx) : version(ctx, QbTrees.IN_EFFECT));
+        if (!TreeRules.KINDS.contains(kind)) {
+            throw rule("kind", TreeCodes.CONDITION_INVALID, "A graph is a knowledge or a tier graph",
+                Map.of("kind", kind));
+        }
+        problems.addAll(kindProblems(tree, kind));
         // F-S4b: the grants. A copy keeps what its draft (or version in effect) has, whatever is given, except while
         // taking its template's nodes; a problem says a different one was given.
         Map<String, BigDecimal> kept = new HashMap<>();
@@ -766,7 +881,7 @@ public final class TreeProcesses {
         if (open == null) {
             EntityInstance active = version(ctx, QbTrees.IN_EFFECT);
             versionNo = active == null ? 1 : AccountEditing.number(active.get("versionNo")) + 1;
-            versionId = insertVersion(ctx, tree.id(), versionNo, input.name(), input.description());
+            versionId = insertVersion(ctx, tree.id(), versionNo, input.name(), input.description(), kind);
         } else {
             versionId = open.id();
             versionNo = AccountEditing.number(open.get("versionNo"));
@@ -775,6 +890,7 @@ public final class TreeProcesses {
             values.put("description", input.description() == null || input.description().isEmpty() ? null
                 : input.description());
             values.put("editedAt", ctx.opTime());
+            values.put("kind", kind);
             if (QbTrees.REJECTED.equals(open.get("status"))) {
                 values.put("status", QbTrees.DRAFT);
             } else if (QbTrees.REVIEW.equals(open.get("status"))) {
@@ -837,8 +953,12 @@ public final class TreeProcesses {
     }
 
     private static Graph graph(EntityInstance tree, Map<String, TreeCondition> nodes) {
+        return graph(tree, nodes, Map.of());
+    }
+
+    private static Graph graph(EntityInstance tree, Map<String, TreeCondition> nodes, Map<String, String> grants) {
         return new Graph(String.valueOf(tree.id()), !QbTrees.SPONSOR.equals(tree.get("ownerKind")),
-            Subject.valueOf(String.valueOf((Object) tree.get("subjectKind"))), nodes);
+            Subject.valueOf(String.valueOf((Object) tree.get("subjectKind"))), nodes, grants);
     }
 
     /**
@@ -854,21 +974,55 @@ public final class TreeProcesses {
             conditionsOf(defsOf(ctx, version(ctx, QbTrees.IN_EFFECT))));
     }
 
-    /** The other graphs in effect {@link #loadRules} read, as the rules see them. */
+    /** The other graphs in effect {@link #loadRules} read whose nodes the draft may name, as the rules see them. */
     private static List<Graph> graphs(ProcessContext ctx) {
+        return asGraphs(ctx, otherGraphs(ctx));
+    }
+
+    /** Q118a2-2: every other graph in effect {@link #loadRules} read, for the cycles and the depth. */
+    private static List<Graph> reachable(ProcessContext ctx) {
+        return asGraphs(ctx, loadedGraphs(ctx));
+    }
+
+    private static List<Graph> asGraphs(ProcessContext ctx, List<EntityInstance> rows) {
         Map<String, List<EntityInstance>> defs = new HashMap<>();
         for (EntityInstance def : list(ctx, GRAPH_DEFS)) {
             defs.computeIfAbsent(String.valueOf((Object) def.get("versionId")), id -> new ArrayList<>()).add(def);
         }
         List<Graph> graphs = new ArrayList<>();
-        for (EntityInstance graph : otherGraphs(ctx)) {
+        for (EntityInstance graph : rows) {
             List<EntityInstance> nodes = defs.getOrDefault(String.valueOf((Object) graph.get("currentVersionId")),
                 List.of());
             if (!nodes.isEmpty()) {
-                graphs.add(graph(graph, conditionsOf(nodes)));
+                graphs.add(graph(graph, conditionsOf(nodes), grantsOf(nodes)));
             }
         }
         return graphs;
+    }
+
+    /** Q118a2-2: the achievement each node of a version grants. */
+    private static Map<String, String> grantsOf(List<EntityInstance> defs) {
+        Map<String, String> grants = new LinkedHashMap<>();
+        defs.forEach(def -> {
+            if (def.get("achievementId") != null) {
+                grants.put(String.valueOf((Object) def.get("nodeId")), String.valueOf((Object) def.get("achievementId")));
+            }
+        });
+        return grants;
+    }
+
+    /**
+     * Q118a2-2: the problems of the draft's kind: one of {@link TreeRules#KINDS}, a tier graph only a Sponsor's own.
+     */
+    private static List<Problem> kindProblems(EntityInstance tree, String kind) {
+        return TreeRules.KIND_TIERS.equals(kind) && !QbTrees.SPONSOR.equals(tree.get("ownerKind"))
+            ? List.of(new Problem(null, TreeRules.KIND_NOT_ALLOWED, Map.of())) : List.of();
+    }
+
+    /** Q118a2-2: a version's kind ({@code KNOWLEDGE} when none is stored). */
+    static String kindOf(EntityInstance version) {
+        Object kind = version == null ? null : version.get("kind");
+        return kind == null ? TreeRules.KIND_KNOWLEDGE : String.valueOf(kind);
     }
 
     private static Limits limits(ProcessContext ctx) {
@@ -1011,9 +1165,15 @@ public final class TreeProcesses {
         }
         EntityInstance tree = first(ctx, TREE);
         List<EntityInstance> defs = defsOf(ctx, draft);
-        List<Problem> problems = new ArrayList<>(TreeRules.check(graph(tree, conditionsOf(defs)), graphs(ctx),
+        Graph draftGraph = graph(tree, conditionsOf(defs), grantsOf(defs));
+        List<Problem> problems = new ArrayList<>(TreeRules.check(draftGraph, graphs(ctx), reachable(ctx),
             limits(ctx)));
         problems.addAll(newReferencesToOtherGraphs(ctx, tree, conditionsOf(defs)));
+        // Q118a2-2: an achievement the conditions name that is unknown, or retired since (and not kept from the
+        // version in effect); the kind.
+        problems.addAll(TreeRules.conditionAchievementProblems(draftGraph, conditionAchievements(ctx),
+            conditionsOf(defsOf(ctx, version(ctx, QbTrees.IN_EFFECT)))));
+        problems.addAll(kindProblems(tree, kindOf(draft)));
         // Q118a2: an achievement retired since the draft was saved is no longer granted.
         Map<String, String> granted = new LinkedHashMap<>();
         defs.forEach(def -> {
@@ -1169,6 +1329,7 @@ public final class TreeProcesses {
             }
         }
         writeRefs(ctx, String.valueOf(tree.id()), conditions, graphOf);
+        writeAchievementRefs(ctx, String.valueOf(tree.id()), conditions);
         long revision = touch(ctx, Map.of("currentVersionId", String.valueOf(version.id())));
         ctx.put(OUTPUT, output(ctx, version, QbTrees.IN_EFFECT, revision, ApprovalOutcome.Status.APPROVED.name(),
             requestId));
@@ -1199,6 +1360,30 @@ public final class TreeProcesses {
             values.put("refNodeId", key.get(1));
             values.put("refTreeId", key.get(2).isEmpty() ? null : key.get(2));
             ctx.changes().insert(QbTrees.NODE_REF, values);
+        }
+    }
+
+    /**
+     * Q118a2-2: the achievements the conditions in effect name, rewritten to match them (one row for each node and
+     * achievement): earning an achievement evaluates the nodes whose condition names it.
+     */
+    static void writeAchievementRefs(ProcessContext ctx, String treeId, Map<String, TreeCondition> conditions) {
+        Set<List<String>> wanted = new LinkedHashSet<>();
+        conditions.forEach((node, condition) -> TreeRules.achievements(condition).forEach(achievement ->
+            wanted.add(List.of(node, achievement))));
+        for (EntityInstance row : list(ctx, ACHIEVEMENT_REFS)) {
+            List<String> key = List.of(String.valueOf((Object) row.get("nodeId")),
+                String.valueOf((Object) row.get("achievementId")));
+            if (!wanted.remove(key)) {
+                ctx.changes().delete(QbTrees.ACHIEVEMENT_REF, row.id(), row.version());
+            }
+        }
+        for (List<String> key : wanted) {
+            Map<String, Object> values = new LinkedHashMap<>();
+            values.put("treeId", treeId);
+            values.put("nodeId", key.get(0));
+            values.put("achievementId", key.get(1));
+            ctx.changes().insert(QbTrees.ACHIEVEMENT_REF, values);
         }
     }
 
@@ -1341,6 +1526,9 @@ public final class TreeProcesses {
                         QueryEntities.query(QbTrees.defaultDataset(QbTrees.NODE_REF), ctx -> EntityQuery.builder()
                             .where(new QueryPredicate.In("treeId", ids(ctx.contains(TREE_ID) ? ctx.get(TREE_ID)
                                 : null))).limit(Integer.MAX_VALUE).build(), REFS),
+                        QueryEntities.query(QbTrees.defaultDataset(QbTrees.ACHIEVEMENT_REF), ctx -> EntityQuery
+                            .builder().where(new QueryPredicate.In("treeId", ids(ctx.contains(TREE_ID)
+                                ? ctx.get(TREE_ID) : null))).limit(Integer.MAX_VALUE).build(), ACHIEVEMENT_REFS),
                         QueryEntities.query(ApprovalEntities.REQUEST_DATASET, ctx -> EntityQuery.builder()
                             .where(new QueryPredicate.In("requestId", ownRequest(ctx)
                                 ? AccountEditing.uuids(result(ctx).requestId()) : new ArrayList<>()))

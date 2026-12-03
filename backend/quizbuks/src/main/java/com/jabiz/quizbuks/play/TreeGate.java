@@ -24,7 +24,7 @@ import java.util.function.Function;
  * only by whoever has lit, now, the nodes its node's condition wants lit before answering (or has an attempt of it),
  * and started only while the node is in effect ({@link TreeLights}). The node's row (with what
  * it wants lit before answering, written when its version went into effect) and the caller's lit records and
- * revocations are read in one statement before the lock, only for a bound card: an ordinary publication's queries are
+ * revocations are read in one statement (the achievements held, Q118a2-2, come from the same lit records) before the lock, only for a bound card: an ordinary publication's queries are
  * empty and send nothing, so its statement budget is unchanged.
  */
 public final class TreeGate {
@@ -74,7 +74,8 @@ public final class TreeGate {
                 + "is bound to is no longer in effect", Map.of()));
             return;
         }
-        List<String> unmet = TreeLights.unmet(TreeProcesses.nodeIds(node.get("beforeAnswer")), litNow(ctx));
+        List<String> unmet = TreeLights.unmet(TreeProcesses.nodeIds(node.get("beforeAnswer")), litNow(ctx),
+            held(ctx));
         if (!unmet.isEmpty()) {
             Map<String, Object> params = new LinkedHashMap<>();
             params.put("nodes", unmet);
@@ -94,15 +95,27 @@ public final class TreeGate {
         }
         EntityInstance node = PlaySteps.first(ctx, NODE);
         return node == null || TreeLights.visible(TreeProcesses.nodeIds(node.get("beforeAnswer")), litNow(ctx),
-            attempted);
+            held(ctx), attempted);
     }
 
     /** The nodes the caller has lit now, from what was read. */
     static Set<TreeLights.NodeRef> litNow(ProcessContext ctx) {
-        return TreeLights.litNow(PlaySteps.list(ctx, LITS).stream().map(row -> new TreeLights.Lit(
-                String.valueOf(row.id()), String.valueOf((Object) row.get("treeId")),
-                String.valueOf((Object) row.get("nodeId")))).toList(),
-            PlaySteps.list(ctx, REVOCATIONS).stream().map(row -> String.valueOf((Object) row.get("litId"))).toList());
+        return TreeLights.litNow(lits(ctx), revoked(ctx));
+    }
+
+    /** Q118a2-2: the achievements the caller holds now, from the same rows (no statement more). */
+    static Set<String> held(ProcessContext ctx) {
+        return TreeLights.held(lits(ctx), revoked(ctx));
+    }
+
+    private static List<TreeLights.Lit> lits(ProcessContext ctx) {
+        return PlaySteps.list(ctx, LITS).stream().map(row -> new TreeLights.Lit(String.valueOf(row.id()),
+            String.valueOf((Object) row.get("treeId")), String.valueOf((Object) row.get("nodeId")),
+            row.get("achievementId") == null ? null : String.valueOf((Object) row.get("achievementId")))).toList();
+    }
+
+    private static List<String> revoked(ProcessContext ctx) {
+        return PlaySteps.list(ctx, REVOCATIONS).stream().map(row -> String.valueOf((Object) row.get("litId"))).toList();
     }
 
     private static EntityInstance bound(EntityInstance card) {
