@@ -126,6 +126,8 @@ export interface FeedCard {
   myDeadline?: string | null
   /** Q119d: with `prompts`, the Sponsor's custom items the taker has not answered that the publication asks for. */
   promptKeys?: string[]
+  /** Q119d: with `customKeys`, every custom item among the publication's conditions. */
+  customKeys?: string[]
 }
 
 /** The sorts the feed offers (U-14), each a column of the template and a direction. */
@@ -163,6 +165,8 @@ export interface FeedRequest {
    * home's line "Answer N questions of …"); each card's `promptKeys` names those items.
    */
   prompts?: boolean
+  /** Q119d: also each card's `customKeys` (the page of a Sponsor's questions counts what its answers decide). */
+  customKeys?: boolean
   sort?: FeedSort
   filters?: Filter[]
   offset?: number
@@ -211,6 +215,7 @@ export function feedCard(row: Record<string, unknown>): FeedCard {
     myStatus: textOrNull(row.myStatus),
     myDeadline: textOrNull(row.myDeadline),
     promptKeys: row.promptKeys ? String(row.promptKeys).split(',').filter(Boolean) : [],
+    customKeys: row.customKeys ? String(row.customKeys).split(',').filter(Boolean) : [],
   }
 }
 
@@ -231,7 +236,8 @@ export async function readFeed(request: FeedRequest): Promise<QueryPage<FeedCard
       method: request.method ?? null, includeAnswered: request.includeAnswered ?? false,
       languages: request.languages && request.languages.length > 0 ? request.languages.join(',') : null,
       mainlandChina: request.mainlandChina ?? false, ...(request.shorts ? { shorts: true } : {}),
-      ...(request.push ? { push: true } : {}), ...(request.prompts ? { prompts: true } : {}) },
+      ...(request.push ? { push: true } : {}), ...(request.prompts ? { prompts: true } : {}),
+      ...(request.customKeys ? { customKeys: true } : {}) },
     filters: request.filters,
     sorts: request.sort ? [FEED_SORTS[request.sort]] : undefined,
     offset: request.offset,

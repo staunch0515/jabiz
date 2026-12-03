@@ -138,7 +138,9 @@ test('a Sponsor aims a quiz at a custom item; a Taker answers it and can start t
   await expectAccessible(page, 'app sponsor questions')
   await question.getByText('Green').click()
   await page.getByTestId('questions-save').click()
-  await expect(page.getByTestId('questions-state')).toContainText('Saved.')
+  // The save says the quiz it opened, and leads home to take it on.
+  await expect(page.getByTestId('questions-state')).toContainText('Saved · 1 more quiz you can take on')
+  await expect(page.getByTestId('questions-home')).toBeVisible()
 
   // Answered: listed in the profile, and the quiz starts.
   await page.goto('/taker/account/details')

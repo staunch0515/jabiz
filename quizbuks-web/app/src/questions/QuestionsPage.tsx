@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AreaHeader } from '../frame/AreaHeader'
 import { APP } from '../messages'
 import { CustomItemQuestion } from '../qb/CustomItemQuestion'
 import {
@@ -21,10 +20,13 @@ import {
   type CustomAnswer,
   type SponsorRef,
 } from '../qb/customItems'
+import { useClaimHead } from '../frame/Header'
+import { FileImage } from '../qb/FileImage'
+import { Link } from '../qb/router'
 import { ANSWERS_QUERY } from '../pages/ProfileDetails'
 import { problemText } from '../qb/problems'
 import './messages'
-import { opensOf, PROMPTS_QUERY, usePromptCards } from './prompts'
+import { needing, opensOf, PROMPTS_QUERY, usePromptCards, useSponsorCards } from './prompts'
 
 /**
  * A Sponsor's questions (Q119d ㉑+, docs/quizbuks/plans/impl/Q119d.md §3.3): their custom items, answered once and
@@ -34,25 +36,59 @@ import { opensOf, PROMPTS_QUERY, usePromptCards } from './prompts'
  */
 export function QuestionsPage({ sponsor, country }: { sponsor: SponsorRef; country: string | null }) {
   const { t } = useTranslation(APP)
+  // The Sponsor's row is the page's head (the prototype): no bar of the frame's, no ‹, above it.
+  useClaimHead()
   const asking = useQuery({ queryKey: CUSTOM_QUERIES.sponsor(sponsor), queryFn: () => readAskingSponsor(sponsor) })
   const company = asking.data?.company || t('questions.someSponsor')
   // Kept here: a save or a clear reads the questions again, which starts the form again.
   const [done, setDone] = useState<Done>(null)
   return (
     <section className="flex flex-col gap-4" aria-labelledby="questions-title" data-testid="questions-page">
-      <AreaHeader area="home" id="questions-title" title={t('questions.title', { company })} />
       {asking.isPending ? <PageState kind="loading" description={t('questions.loading')} />
         : asking.isError ? <PageState kind="error" description={t('questions.failed')} />
         : asking.data.items.length === 0 ? <PageState kind="empty" description={t('questions.none')}
           data-testid="questions-none" />
-        // A new read (after clearing) starts the form again from what the server holds.
-        : <QuestionsForm key={asking.dataUpdatedAt} sponsor={sponsor} asking={asking.data} company={company}
-          country={country} done={done} setDone={setDone} />}
+        : (
+          <>
+            <AskingHead asking={asking.data} company={company} />
+            {/* A new read (after clearing) starts the form again from what the server holds. */}
+            <QuestionsForm key={asking.dataUpdatedAt} sponsor={sponsor} asking={asking.data} company={company}
+              country={country} done={done} setDone={setDone} />
+          </>
+        )}
     </section>
   )
 }
 
-type Done = 'saved' | 'cleared' | null
+/**
+ * The page's head (㉑+, the prototype of 2026-12-03): the Sponsor as the header of their own pages has them (52 px
+ * avatar, the full name in 19 px) and how many things they would like to know; the whole block leads to their page
+ * when they have one. No ‹ on this page (the prototype).
+ */
+function AskingHead({ asking, company }: { asking: AskingSponsor; company: string }) {
+  const { t } = useTranslation(APP)
+  const count = asking.items.filter((item) => item.active).length
+  const body = (
+    <>
+      {asking.avatar
+        ? <FileImage fileId={asking.avatar} variant="w128" alt="" className="size-13 shrink-0 rounded-full object-cover" />
+        : <span aria-hidden className="bg-muted size-13 shrink-0 rounded-full" />}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <h1 id="questions-title" data-slot="page-title" tabIndex={-1}
+          className="truncate text-[19px] leading-6 font-bold outline-none">{company}</h1>
+        <span className="text-muted-foreground text-[15px] leading-5" data-testid="questions-asking">
+          {t('questions.asking', { count })}</span>
+      </span>
+    </>
+  )
+  return asking.handle
+    ? <Link to={`/s/${encodeURIComponent(asking.handle)}`} data-testid="questions-sponsor"
+      className="hover:bg-accent/60 -mx-4 flex items-center gap-3 px-4 py-2">{body}</Link>
+    : <div className="flex items-center gap-3 py-2" data-testid="questions-sponsor">{body}</div>
+}
+
+/** What the last save or clear did: a save says how many more quizzes it opened. */
+type Done = { saved: number } | 'cleared' | null
 
 function QuestionsForm({ sponsor, asking, company, country, done, setDone }: { sponsor: SponsorRef;
   asking: AskingSponsor; company: string; country: string | null; done: Done; setDone: (done: Done) => void }) {
@@ -62,6 +98,8 @@ function QuestionsForm({ sponsor, asking, company, country, done, setDone }: { s
   const [values, setValues] = useState<Record<string, CustomAnswer>>(() => answersOf(asking.items))
   const [clearing, setClearing] = useState(false)
   const prompts = usePromptCards(country)
+  // The quizzes shown now that ask for this Sponsor's items: what a save adds to, and what a clear would hide.
+  const cards = useSponsorCards(asking.company ? { company: asking.company, handle: asking.handle } : null, country)
   // Saving needs a verified address, as the profile's details do (the processes say `requiresVerifiedEmail`).
   const { emailVerified } = useAuth()
   const hadAnswers = asking.items.some(hasAnswer)
@@ -72,10 +110,17 @@ function QuestionsForm({ sponsor, asking, company, country, done, setDone }: { s
   // What the answers decide follows them: the home, its prompts, the publications' pages and the profile's lists.
   const refresh = () => Promise.all([['qb', 'feed'], PROMPTS_QUERY, ['qb', 'publication'], CUSTOM_QUERIES.all,
     ANSWERS_QUERY].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
+  const keys = asking.items.map((item) => item.key)
   const save = useMutation({
-    mutationFn: () => saveCustomAnswers(sponsor, asked.map((item) => values[item.key])),
-    onSuccess: async () => {
-      setDone('saved')
+    mutationFn: async () => {
+      // The quizzes the answers open are those shown after the save and not before (read just around it).
+      const before = asking.company ? new Set(needing(await cards.read(), keys)) : null
+      await saveCustomAnswers(sponsor, asked.map((item) => values[item.key]))
+      if (!before) return 0
+      return needing(await cards.read(), keys).filter((id) => !before.has(id)).length
+    },
+    onSuccess: async (saved) => {
+      setDone({ saved })
       await refresh()
     },
   })
@@ -87,6 +132,8 @@ function QuestionsForm({ sponsor, asking, company, country, done, setDone }: { s
     },
   })
   const missing = asked.filter((item) => !answered(values[item.key])).length
+  // What clearing would hide now: the quizzes shown that ask for one of the items answered.
+  const hidden = cards.data ? needing(cards.data, asking.items.filter(hasAnswer).map((item) => item.key)).length : null
   const problem = save.error ?? clear.error
 
   return (
@@ -134,24 +181,30 @@ function QuestionsForm({ sponsor, asking, company, country, done, setDone }: { s
           </Alert>
         )}
         <p className="text-sm" role="status" data-testid="questions-state">
-          {done ? <span className="flex items-center gap-2"><CircleCheck aria-hidden className="size-4" />
-            {t(done === 'saved' ? 'questions.saved' : 'questions.cleared')}</span>
+          {done ? <span className="flex items-center gap-2"><CircleCheck aria-hidden className="size-4 shrink-0" />
+            {done === 'cleared' ? t('questions.cleared')
+              : done.saved > 0 ? t('questions.savedOpened', { count: done.saved }) : t('questions.saved')}</span>
             : missing > 0 ? <span className="text-muted-foreground">{t('questions.unanswered', { count: missing })}</span>
             : null}
         </p>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {hadAnswers
-            ? <Button type="button" variant="outline" disabled={clear.isPending || !emailVerified} onClick={() => setClearing(true)}
-              data-testid="questions-clear">{t('questions.clear')}</Button>
-            : <span />}
-          {asked.length > 0 ? <Button type="button" disabled={save.isPending || !emailVerified || missing === asked.length}
+        {/* One under another (the prototype): the main button across the column, clearing under it. */}
+        {done && done !== 'cleared'
+          ? <Button asChild size="lg" className="w-full">
+            <Link to="/" data-testid="questions-home">{t('questions.goHome')}</Link>
+          </Button>
+          : asked.length > 0 && <Button type="button" size="lg" className="w-full"
+            disabled={save.isPending || !emailVerified || missing === asked.length}
             onClick={() => { setDone(null); save.mutate() }} data-testid="questions-save">
             {t('questions.save')}
-          </Button> : <span />}
-        </div>
+          </Button>}
+        {hadAnswers && (
+          <Button type="button" variant="outline" size="lg" className="w-full" disabled={clear.isPending || !emailVerified}
+            onClick={() => setClearing(true)} data-testid="questions-clear">{t('questions.clear')}</Button>
+        )}
       </div>
       <ConfirmDialog open={clearing} onOpenChange={setClearing} title={t('questions.clearTitle', { company })}
-        description={t('questions.clearText')} cancelLabel={t('questions.keep')} confirmLabel={t('questions.clearConfirm')}
+        description={hidden == null ? t('questions.clearText') : t('questions.clearTextCount', { count: hidden })}
+        destructive cancelLabel={t('questions.keep')} confirmLabel={t('questions.clearConfirm')}
         onConfirm={() => { setDone(null); clear.mutate() }} />
     </div>
   )

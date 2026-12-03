@@ -35,8 +35,10 @@ const CUPS = { ...TEAS, criterionKey: 'c-cups', answerKind: 'NUMBER', question: 
   unit: JSON.stringify({ en: 'cups' }), options: '[]', minValue: 0, maxValue: 50, sortOrder: 20 }
 
 /** A verified taker; the home misses one quiz of Cha Co's for want of the answer to "c-cups". */
-function server({ items = [TEAS, CUPS] as Record<string, unknown>[], prompted = true } = {}) {
+function server({ items = [TEAS, CUPS] as Record<string, unknown>[], prompted = true, shown = false } = {}) {
   const posted: { path: string; body: Record<string, unknown> }[] = []
+  // Cha Co's quiz asking for both items is shown once they are answered (or from the start, `shown`).
+  let saved = shown
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
     const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin))
     const path = decodeURIComponent(new URL(request.url, window.location.origin).pathname)
@@ -58,8 +60,11 @@ function server({ items = [TEAS, CUPS] as Record<string, unknown>[], prompted = 
       case '/api/queries/qb.app.inbox-unread':
         return json(200, { items: [{ messages: 0, broadcasts: 0 }], offset: 0, limit: 1 })
       case '/api/queries/qb.app.feed': {
-        const prompts = (body as { params?: { prompts?: boolean } } | null)?.params?.prompts === true
-        if (!prompts) return json(200, { items: [], offset: 0, limit: 10 })
+        const params = (body as { params?: { prompts?: boolean; customKeys?: boolean } } | null)?.params
+        if (params?.customKeys) {
+          return json(200, { items: saved ? [{ ...CARD, customKeys: 'c-teas,c-cups' }] : [], offset: 0, limit: 100 })
+        }
+        if (params?.prompts !== true) return json(200, { items: [], offset: 0, limit: 10 })
         return json(200, { items: prompted ? [{ ...CARD, promptKeys: 'c-cups' }] : [], offset: 0, limit: 50 })
       }
       case '/api/queries/qb.app.sponsor-criteria':
@@ -71,6 +76,7 @@ function server({ items = [TEAS, CUPS] as Record<string, unknown>[], prompted = 
           sponsorAvatar: null, sponsorHandle: 'quiet', publicationId: null, answered: 0, active: 0 }], offset: 0,
           limit: 100 })
       case '/api/processes/QB_CRITERION_ANSWERS_SAVE/latest':
+        saved = true
         return json(200, { output: { answered: 2 } })
       case '/api/processes/QB_CRITERION_ANSWERS_CLEAR/latest':
         return json(200, { output: { answered: 0 } })
@@ -106,12 +112,17 @@ describe('a Sponsor\'s questions (Q119d)', () => {
     expect(prompt).toHaveTextContent('to see more of their quizzes')
     await userEvent.click(prompt)
     expect(window.location.pathname).toBe('/questions/s/cha')
-    expect(await screen.findByRole('heading', { name: 'Cha Co would like to know' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Cha Co' })).toBeInTheDocument()
+    // The Sponsor's row is the head: how many things they ask, a link to their page, and no way back above it.
+    expect(screen.getByTestId('questions-asking')).toHaveTextContent('Would like to know 2 things about you')
+    expect(screen.getByTestId('questions-sponsor')).toHaveAttribute('href', '/s/cha')
+    expect(screen.queryByTestId('header-back')).toBeNull()
     const [teas, cups] = await screen.findAllByTestId('custom-question')
     // The item the missed quiz needs says so; the other does not.
     expect(within(cups).getByTestId('questions-opens')).toHaveTextContent('Needed for 1 quiz you could take on now')
     expect(within(teas).queryByTestId('questions-opens')).toBeNull()
-    expect(screen.getByTestId('questions-state')).toHaveTextContent('2 questions not answered yet')
+    expect(screen.getByTestId('questions-state')).toHaveTextContent(
+      '2 questions not answered yet · you can save without them')
     await userEvent.click(within(teas).getByText('Black'))
     expect(within(teas).getAllByTestId('custom-question-option')[1]).toHaveAttribute('data-checked', 'true')
     await userEvent.click(within(cups).getByTestId('custom-question-more'))
@@ -121,12 +132,15 @@ describe('a Sponsor\'s questions (Q119d)', () => {
     await userEvent.click(screen.getByTestId('questions-save'))
     await waitFor(() => expect(calls('QB_CRITERION_ANSWERS_SAVE')).toEqual([{ handle: 'cha', customAnswers: [
       { key: 'c-teas', options: ['o2'], number: null }, { key: 'c-cups', options: null, number: 1 }] }]))
-    expect(await screen.findByTestId('questions-state')).toHaveTextContent('Saved.')
+    // The quiz the answers open is one shown after the save and not before.
+    expect(await screen.findByTestId('questions-state')).toHaveTextContent('Saved · 1 more quiz you can take on')
+    expect(screen.getByTestId('questions-home')).toHaveAttribute('href', '/')
+    expect(screen.queryByTestId('questions-save')).toBeNull()
   })
 
   it('shows an answered disabled item read-only, saves only the asked ones, and clears them all', async () => {
     const { calls } = server({ items: [{ ...TEAS, myOptions: 'o1' }, { ...CUPS, status: 'DISABLED', myNumber: 7 }],
-      prompted: false })
+      prompted: false, shown: true })
     window.history.replaceState(null, '', '/questions/s/cha')
     const { container } = render(<App />)
     expect(await screen.findAllByTestId('custom-question')).toHaveLength(1)
@@ -137,6 +151,9 @@ describe('a Sponsor\'s questions (Q119d)', () => {
     await waitFor(() => expect(calls('QB_CRITERION_ANSWERS_SAVE')).toEqual([{ handle: 'cha', customAnswers: [
       { key: 'c-teas', options: ['o1'], number: null }] }]))
     await userEvent.click(screen.getByTestId('questions-clear'))
+    // The confirmation says how many quizzes shown now need the answers.
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('Clear your answers to Cha Co?')
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('no longer be shown to you: 1 now')
     await userEvent.click(await screen.findByRole('button', { name: 'Clear' }))
     await waitFor(() => expect(calls('QB_CRITERION_ANSWERS_CLEAR')).toEqual([{ handle: 'cha' }]))
   })
@@ -159,7 +176,8 @@ describe('a Sponsor\'s questions (Q119d)', () => {
     window.history.replaceState(null, '', '/account/details')
     const { container } = render(<App />)
     const rows = await screen.findAllByTestId('answered-sponsor')
-    expect(rows[0]).toHaveTextContent('Cha Co1 of 2 answered')
+    expect(rows[0]).toHaveTextContent('Cha Co1 answered, 1 not yet')
+    expect(within(rows[0]).getByTestId('answered-sponsor-state')).toHaveClass('text-warning')
     expect(rows[0]).toHaveAttribute('href', '/questions/s/cha')
     expect(rows[1]).toHaveTextContent('Their page is not available now.')
     expect(rows[2]).toHaveTextContent('Only answers to questions no longer asked')

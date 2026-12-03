@@ -35,6 +35,7 @@ params:
   push:    { kind: { type: bool }, description: "F-S13: if true, only the pushes of the vertical mode: publications whose vertical video is another's shared video (its provider is not its publisher) that the caller never opened; the same conditions as the feed otherwise (blocks, strict mode, region)" }
   tree:    { kind: { type: text, maxLength: 36 }, description: "F-S3: only publications bound to a node of this knowledge graph (QbPublicationCard.treeId): what the caller can start now to light its nodes, under every other condition of the feed" }
   prompts: { kind: { type: bool }, description: "Q119d: if true, instead the publications the caller misses only for not having answered a Sponsor's custom items (every condition they do not meet is such an item), under every other condition of the feed; promptKeys names those items (the home's line 'Answer N questions of …')" }
+  customKeys: { kind: { type: bool }, description: "Q119d: if true, customKeys names the Sponsors' custom items among each publication's conditions (the page of a Sponsor's questions counts the quizzes its answers open, and those clearing them would hide)" }
   languages: { kind: { type: text, maxLength: 20 }, description: "Only publications offering one of these languages (Q59a, Q73b), comma-separated in the taker's order (ja, zh, en): their switches, or their interface language; each shown in the first of them it offers; all when not given" }
 results:
   publicationId:  { from: QbPublicationCard.publicationId }
@@ -61,6 +62,7 @@ results:
   referralDescription: { kind: { type: text, maxLength: 500 } }
   maxReward:      { from: QbPublicationCard.maxReward }
   promptKeys:     { kind: { type: text } }
+  customKeys:     { kind: { type: text } }
   rewardMethod:   { from: QbPublicationCard.rewardMethod }
   digitalDelivery: { from: QbPublicationCard.digitalDelivery }
   digitalDescription: { from: QbPublicationCard.digitalDescription }
@@ -166,6 +168,13 @@ SELECT
                              WHERE si.{{QbSponsorCriterion.criterionKey}} = pc.{{QbPublicationCriterion.criterionKey}}
                                AND si.{{QbSponsorCriterion.status}} = 'ACTIVE'))
          END AS promptKeys,
+    -- Q119d: with customKeys, every custom item among the publication's conditions (answered or not).
+    CASE WHEN CAST(:customKeys AS boolean) IS TRUE
+         THEN (SELECT string_agg(DISTINCT pc.{{QbPublicationCriterion.criterionKey}}, ',')
+               FROM {{QbPublicationCriterion}} pc
+               WHERE pc.{{QbPublicationCriterion.publicationId}} = c.{{QbPublicationCard.publicationId}}
+                 AND pc.{{QbPublicationCriterion.criterionKey}} LIKE 'c-%')
+         END AS customKeys,
     c.{{QbPublicationCard.rewardMethod}}   AS rewardMethod,
     c.{{QbPublicationCard.digitalDelivery}} AS digitalDelivery,
     coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'digitalDescription',

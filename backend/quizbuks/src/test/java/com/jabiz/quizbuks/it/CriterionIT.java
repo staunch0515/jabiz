@@ -108,6 +108,14 @@ class CriterionIT extends PlayItSupport {
             answer(key, null, 51)), 422))).containsExactly(CriterionCodes.ANSWER);
         run("QB_CRITERION_ANSWERS_SAVE", taker, customAnswers(publicationId, answer(key, null, 4)));
         assertThat(feedIds(taker)).contains(publicationId);
+        // With customKeys, each card names its custom items (the page of questions counts what clearing would hide);
+        // without, none.
+        assertThat(feed(taker, "JP", Map.of("customKeys", true)))
+            .filteredOn(row -> publicationId.equals(String.valueOf(row.get("publicationId"))))
+            .singleElement().satisfies(row -> assertThat(row.get("customKeys")).isEqualTo(key));
+        assertThat(feed(taker, "JP", Map.of()))
+            .filteredOn(row -> publicationId.equals(String.valueOf(row.get("publicationId"))))
+            .singleElement().satisfies(row -> assertThat(row.get("customKeys")).isNull());
         assertThat(items("qb.app.sponsor-criteria", taker, Map.of("params", Map.of("publicationId", publicationId)))
             .getFirst().get("myNumber")).satisfies(n -> assertThat(((Number) n).intValue()).isEqualTo(4));
         // The profile lists the Sponsor answered, reached by their publication (no page yet), never by their id.
