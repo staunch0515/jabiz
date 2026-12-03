@@ -63,16 +63,22 @@ export function AuthFrame(props: AuthFrameProps) {
 
 /**
  * A text field of these forms: an icon, the placeholder as its name, and its error under it. A password field
- * (`type="password"`) has a button at its end that shows what was typed (`PasswordInput`, phase 17p).
+ * (`type="password"`) has a button at its end that shows what was typed (`PasswordInput`, phase 17p). A `hint` (phase
+ * 17zz36: "at least 10 characters") stays under the field, before any error.
  */
 export function AuthField({
   icon: Icon,
   error,
+  hint,
   type,
   ...input
-}: { icon: LucideIcon; error?: string } & ComponentProps<'input'>) {
+}: { icon: LucideIcon; error?: string; hint?: string } & ComponentProps<'input'>) {
   const errorId = useId()
+  const hintId = useId()
   const inputId = useId()
+  const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ') || undefined
+  const hintLine = hint ? <p id={hintId} className="text-muted-foreground text-sm" data-slot="entry-field-hint">{hint}</p>
+    : null
   const look = useEntryLook()
   const labels = useEntryFieldLabels()
   if (look === 'open' && labels === 'above') {
@@ -82,13 +88,14 @@ export function AuthField({
       ...rest,
       id: id ?? inputId,
       'aria-invalid': error ? true : undefined,
-      'aria-describedby': error ? errorId : undefined,
+      'aria-describedby': describedBy,
       className: 'h-12 rounded-[6px] px-3.5 text-base md:text-base shadow-none',
     }
     return (
       <div className="flex flex-col gap-1.5" data-slot="entry-field" data-labels="above">
         <label htmlFor={field.id} className="text-sm font-bold">{placeholder}</label>
         {type === 'password' ? <PasswordInput {...field} /> : <Input {...field} type={type} />}
+        {hintLine}
         {error && (
           <p id={errorId} className="text-destructive text-sm">
             {error}
@@ -100,16 +107,17 @@ export function AuthField({
   if (look === 'open') {
     // Phase 17zz30: the label inside the box, no icon (12 §13.1).
     const { placeholder, ...rest } = input
-    return (
-      <FloatingInput {...rest} label={placeholder ?? ''} error={error} type={type}
-        renderInput={type === 'password' ? passwordField : undefined} />
+    const floating = (
+      <FloatingInput {...rest} aria-describedby={hint ? hintId : undefined} label={placeholder ?? ''} error={error}
+        type={type} renderInput={type === 'password' ? passwordField : undefined} />
     )
+    return hint ? <div className="flex flex-col gap-1.5">{floating}{hintLine}</div> : floating
   }
   const field = {
     ...input,
     'aria-label': input.placeholder,
     'aria-invalid': error ? true : undefined,
-    'aria-describedby': error ? errorId : undefined,
+    'aria-describedby': describedBy,
     className: 'h-10 pl-9',
   }
   return (
@@ -118,6 +126,7 @@ export function AuthField({
         <Icon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
         {type === 'password' ? <PasswordInput {...field} /> : <Input {...field} type={type} />}
       </div>
+      {hintLine}
       {error && (
         <p id={errorId} className="text-destructive text-sm">
           {error}

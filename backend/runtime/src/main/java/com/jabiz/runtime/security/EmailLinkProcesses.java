@@ -132,7 +132,7 @@ public class EmailLinkProcesses {
      * @param entry   the entry the link was mailed for
      * @param created whether the link opened the account
      * @param joined  whether the link added the entry's registration roles to an account of another entry (D84 item 3)
-     * @param email   the address of a joining link, for its holder only (17zz35); null otherwise
+     * @param email   the link's address, for its holder only (decision D86)
      */
     public record OpenOutput(String userId, String entry, boolean created, boolean joined,
         @Sensitive(returned = true) String email) {
@@ -360,7 +360,7 @@ public class EmailLinkProcesses {
                 SignUpProcesses.addRoles(ctx, user, joining);
             }
             ctx.put(OPENED, new OpenOutput(String.valueOf(user.id()), entry.name(), false, joining != null,
-                joining != null ? consumed.address() : null));
+                consumed.address()));
             return;
         }
         if (toUser || !entry.selfRegistration() || !ctx.list(SignUpProcesses.USERS).isEmpty()) {
@@ -396,7 +396,7 @@ public class EmailLinkProcesses {
         for (EntityInstance role : roles.values()) {
             ctx.changes().insert(SecurityEntities.USER_ROLE, Map.of("userId", userId, "roleId", role.id()));
         }
-        ctx.put(OPENED, new OpenOutput(String.valueOf(userId), entry.name(), true, false, null));
+        ctx.put(OPENED, new OpenOutput(String.valueOf(userId), entry.name(), true, false, consumed.address()));
     }
 
     private static void invalid(AccountContext ctx, String why) {

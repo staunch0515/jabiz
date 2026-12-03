@@ -1,9 +1,9 @@
 import {
   ApiError, PasskeyCancelledError, api, enrolPasskey, entryInfo, forgetSignInStep, isProblem, languages, lastSignInMethod,
-  lastUserName, passkeyAutofill, passkeySupport, pendingSignInStep, rememberSignInMethod, requestEmailLink, sitePath, unwrap,
+  keepResetAddress, lastUserName, passkeyAutofill, passkeySupport, pendingSignInStep, rememberSignInMethod, requestEmailLink, sitePath, unwrap,
   useOptionalAuth, type AuthState, type SignInStep,
 } from '@jabiz/client'
-import { CircleCheck, Fingerprint, Info, LockKeyhole, Mail, MailOpen, TriangleAlert, User } from 'lucide-react'
+import { CircleCheck, Fingerprint, Info, LockKeyhole, Mail, TriangleAlert, User } from 'lucide-react'
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -13,7 +13,7 @@ import { Separator } from '../components/ui/separator'
 import { EmailLinkForm } from './EmailLink'
 import { EntryTabs, useRetryWait } from './entry'
 import {
-  AUTH_LINK_CLASS, AuthError, AuthField, AuthFrame, AuthLink, AuthSubmit, navigateTo, useMainButtonClass, type AuthNavigation,
+  AUTH_LINK_CLASS, AuthError, AuthField, AuthFrame, AuthLink, AuthSubmit, navigateTo, type AuthNavigation,
 } from './frame'
 import { ResendVerification } from './MailLinkPage'
 import { AUTH_NAMESPACE } from './messages'
@@ -21,7 +21,7 @@ import { MfaCodeStep } from './MfaCodeStep'
 import { MfaEnrollment } from './MfaEnrollment'
 import { OidcButtons, useOidcProviders, type OidcProvider } from './OidcButtons'
 import { passkeyDeviceName } from './Passkeys'
-import { mailboxUrl } from './mailbox'
+import { MailSent } from './MailSent'
 import { failure, refusal } from './problems'
 
 const missing = () => Promise.reject(new Error('SignInForm needs an AuthProvider around it, or the auth property'))
@@ -94,6 +94,16 @@ export interface SignInFormProps extends AuthNavigation {
    * (phase 17zz35): the first step, and after "continue" the link sent or the password.
    */
   below?: ReactNode | ((step: SignInFormStep) => ReactNode)
+  /**
+   * Above the form of the first step, under the title (phase 17zz36): the application's own content, such as a
+   * slogan or a card of what the person came from. Nothing by default.
+   */
+  above?: ReactNode
+  /**
+   * With `continue`, a line between the address and "continue" (phase 17zz36): what happens next, such as "we mail
+   * a sign-in link to this address". Nothing by default.
+   */
+  fieldHint?: ReactNode
   /**
    * With `continue`, the "open your mailbox" button once the link is sent (phase 17zz35): where it leads for the
    * address, `null` for no button. By default the inbox of the address's mail service on the web where it is a known
@@ -189,7 +199,6 @@ export function SignInForm(props: SignInFormProps) {
   // "Send again" waits after each link sent (phase 17zz35), and as long as the server asks.
   const [cooldown, startCooldown] = useCountdown()
   const resendWait = Math.max(wait, cooldown)
-  const mainButton = useMainButtonClass()
   const belowOf = (at: SignInFormStep) => (typeof props.below === 'function' ? props.below(at) : props.below)
   // A refusal, else what the server said with "too many requests" while the wait lasts (it goes with the wait).
   const shownError = error ?? waitMessage
@@ -367,7 +376,6 @@ export function SignInForm(props: SignInFormProps) {
       continueForm.reset({ email, password: '' })
       setContinued(null)
     }
-    const mailbox = mode === 'sent' && props.mailbox !== false ? (props.mailbox ?? mailboxUrl)(email) : null
     const notices = (
       <>
         {shownError && <AuthError message={shownError} testId="login-error" />}
@@ -383,27 +391,23 @@ export function SignInForm(props: SignInFormProps) {
       </>
     )
     if (mode === 'sent') {
-      const spam = t('continue.checkSpam')
       return (
         <AuthFrame {...frame} title={t('continue.sentTitle')} testId="continue-sent-step" below={belowOf('sent')}>
-          <div className="flex flex-col gap-2" data-testid="continue-link-sent" role="status">
-            <p className="text-base leading-relaxed">
-              {t('continue.sentLead')}
-              <br />
-              <b className="break-all" data-testid="continue-address">{email}</b>
-            </p>
-            <p className="text-muted-foreground text-[0.9375rem] leading-relaxed">{t('continue.sentNext')}</p>
-          </div>
-          {notices}
-          <div className="flex flex-col gap-2.5">
-            {mailbox && (
-              <Button asChild size="lg" className={mainButton}>
-                <a href={mailbox} target="_blank" rel="noopener noreferrer" data-testid="continue-open-mailbox">
-                  <MailOpen aria-hidden />
-                  {t('continue.openMailbox')}
-                </a>
-              </Button>
-            )}
+          <MailSent
+            email={email}
+            mailbox={props.mailbox}
+            notices={notices}
+            testIdPrefix="continue"
+            statusTestId="continue-link-sent"
+            message={
+              <>
+                {t('continue.sentLead')}
+                <br />
+                <b className="break-all" data-testid="continue-address">{email}</b>
+              </>
+            }
+            next={t('continue.sentNext')}
+          >
             <Button size="lg" variant="outline" className="w-full" data-testid="continue-use-password" onClick={() => {
               setError(null)
               setContinued({ email, mode: 'password' })
@@ -419,8 +423,7 @@ export function SignInForm(props: SignInFormProps) {
             <Button size="lg" variant="outline" className="w-full" data-testid="continue-other-address" onClick={otherAddress}>
               {t('continue.otherAddress')}
             </Button>
-          </div>
-          {spam && <p className="text-muted-foreground text-[0.8125rem] leading-relaxed" data-testid="continue-check-spam">{spam}</p>}
+          </MailSent>
         </AuthFrame>
       )
     }
@@ -479,7 +482,9 @@ export function SignInForm(props: SignInFormProps) {
         <div className="flex flex-col gap-2.5">
           {props.passwordResetPath && (
             <Button asChild size="lg" variant="outline" className="w-full">
-              <AuthLink to={props.passwordResetPath} onNavigate={onNavigate} hrefOf={hrefOf} data-testid="forgot-password">
+              <AuthLink to={props.passwordResetPath} onNavigate={onNavigate} hrefOf={hrefOf} data-testid="forgot-password"
+                // The address goes along in this tab only, never in the address bar (17zz36).
+                onClick={() => keepResetAddress(email)}>
                 {t('continue.forgotPassword')}
               </AuthLink>
             </Button>
@@ -605,6 +610,11 @@ export function SignInForm(props: SignInFormProps) {
             error={continueForm.formState.errors.email?.message}
             {...continueForm.register('email', { validate: (v) => v.trim() !== '' || t('account.emailRequired') })}
           />
+          {props.fieldHint && (
+            <p className="text-muted-foreground text-sm leading-relaxed" data-testid="continue-field-hint">
+              {props.fieldHint}
+            </p>
+          )}
           <AuthSubmit busy={continueForm.formState.isSubmitting} wait={wait}>{t('continue.submit')}</AuthSubmit>
         </form>,
       )
@@ -675,6 +685,7 @@ export function SignInForm(props: SignInFormProps) {
   return (
     <AuthFrame {...frame} title={t(unifiedSignIn ? 'continue.title' : 'login.title')} tabs={tabs} below={belowOf('start')}
       showOtherEntry quietTitle={!props.showTitle}>
+      {props.above && <div className="flex flex-col gap-3" data-testid="sign-in-above">{props.above}</div>}
       {props.showTitle && unifiedSignIn && !tabs && (
         <p className="text-muted-foreground -mt-2 text-[0.9375rem]" data-testid="continue-hint">{t('continue.hint')}</p>
       )}

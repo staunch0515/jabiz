@@ -82,7 +82,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessRuleViolationException.class)
     ProblemDetail handleBusinessRule(BusinessRuleViolationException ex, ServerWebExchange exchange) {
-        return withViolations(statusOf(ex), ex.getMessage(), ex.violations(), exchange);
+        return withEmail(withViolations(statusOf(ex), ex.getMessage(), ex.violations(), exchange), ex);
     }
 
     /** A dataset scope needs a value the caller's context lacks: access is refused, not widened. */
@@ -177,7 +177,15 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(PermissionDeniedException.class)
     ProblemDetail handlePermissionDenied(PermissionDeniedException ex, ServerWebExchange exchange) {
-        return withViolations(statusOf(ex), ex.getMessage(), ProblemStatuses.violations(ex), exchange);
+        return withEmail(withViolations(statusOf(ex), ex.getMessage(), ProblemStatuses.violations(ex), exchange), ex);
+    }
+
+    /** The address a refusal tells its caller (decision D86), as {@code email}; none for any other. */
+    private static ProblemDetail withEmail(ProblemDetail problem, RuntimeException ex) {
+        if (ex instanceof ReturnedEmail returned && returned.returnedEmail() != null) {
+            problem.setProperty("email", returned.returnedEmail());
+        }
+        return problem;
     }
 
     /**
