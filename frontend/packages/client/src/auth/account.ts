@@ -69,6 +69,52 @@ export async function requestPasswordReset(email: string, entry: string = sessio
   await unwrap(api.POST('/api/auth/password-reset/request', { body: { email: email.trim(), entry } }))
 }
 
+/**
+ * The address of a password reset link, without using it (decision D86): its page says whose password is set. A link
+ * that would not set one throws `TOKEN_INVALID`.
+ */
+export async function checkPasswordReset(token: string): Promise<{ email?: string }> {
+  const check = await unwrap(api.POST('/api/auth/password-reset/check', { body: { token } }))
+  return check.email ? { email: check.email } : {}
+}
+
+const RESET_ADDRESS_KEY = 'jabiz.resetAddress.'
+
+/**
+ * Hands the address typed on the sign-in page to the page that asks for a password reset link (phase 17zz36): kept in
+ * this tab only, until {@link takeResetAddress} reads it once; never in the address bar, never on the device.
+ */
+export function keepResetAddress(email: string, entry: string = session.entry()): void {
+  try {
+    if (email.trim()) sessionStorage.setItem(RESET_ADDRESS_KEY + entry, email.trim())
+    else sessionStorage.removeItem(RESET_ADDRESS_KEY + entry)
+  } catch {
+    // Storage refused: the page starts empty.
+  }
+}
+
+/** The address {@link keepResetAddress} handed over, once; null when none. */
+export function takeResetAddress(entry: string = session.entry()): string | null {
+  try {
+    const value = sessionStorage.getItem(RESET_ADDRESS_KEY + entry)
+    sessionStorage.removeItem(RESET_ADDRESS_KEY + entry)
+    return value
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The address a refusal tells its caller (decision D86): that of a sign-in link that can no longer be used
+ * (`TOKEN_INVALID` of {@link checkEmailLink}), or the one an identity provider vouched for (`OIDC_ACCOUNT_EXISTS`).
+ * Undefined for any other error.
+ */
+export function problemEmail(error: unknown): string | undefined {
+  if (!(error instanceof ApiError)) return undefined
+  const email = error.problem.email
+  return typeof email === 'string' && email ? email : undefined
+}
+
 /** Sets a new password with the token of the mailed link; ends the account's sessions (no session is opened). */
 export async function confirmPasswordReset(token: string, password: string): Promise<void> {
   await unwrap(api.POST('/api/auth/password-reset/confirm', { body: { token, password } }))
@@ -155,8 +201,9 @@ export interface EmailLinkSignUp {
 /**
  * What a mailed sign-in link would do, without using it (decision D84): `signUp` when it opens an account that first
  * needs its name (`signInWithEmailLink(token, { displayName })`); `join` when it adds the entry to an account of
- * another entry (phase 17zz35), with its `email` then. A link that is no good throws `TOKEN_INVALID`; a sign-up guard's refusal throws
- * `SIGN_UP_REFUSED`, as using it would.
+ * another entry (phase 17zz35); `email`, the link's address (decision D86). A link that is no good throws
+ * `TOKEN_INVALID`, with the address when the server knows the link ({@link problemEmail}); a sign-up guard's refusal
+ * throws `SIGN_UP_REFUSED`, as using it would.
  */
 export async function checkEmailLink(token: string): Promise<{ signUp: boolean; join: boolean; email?: string }> {
   const check = await unwrap(api.POST('/api/auth/email-link/check', { body: { token } }))

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { configureSession } from '../api/session'
 import { configureClient } from '../configure'
-import { pendingPurpose, startIdentityLink, startProviderSignIn, takeBinder, takeReturnPath } from './oidc'
+import { pendingProvider, pendingPurpose, startIdentityLink, startProviderSignIn, takeBinder, takeReturnPath } from './oidc'
 
 afterEach(() => {
   window.sessionStorage.clear()
@@ -55,6 +55,11 @@ describe('startProviderSignIn', () => {
     expect(url.searchParams.get('entry')).toBe('portal')
     expect(window.sessionStorage.getItem('jabiz.session.portal.oidcBinder')).toBe('bind-1')
     expect(window.sessionStorage.getItem('jabiz.session.portal.oidcReturnTo')).toBe('/portal/orders')
+    // Phase 17zz36: which provider, for the callback page to name it and try it again; the round trip of the entry.
+    expect(pendingProvider()).toBe('corp')
+    configureSession('admin')
+    expect(pendingProvider()).toBeNull()
+    configureSession('portal')
 
     // Only a path of this site is kept for the way back.
     await startProviderSignIn('corp', '/\t/evil.com')
