@@ -403,6 +403,13 @@
 
 ## 5. 前端（`quizbuks-web/`，`docs/quizbuks/plans/QP-pages.md`）
 
+- **已确认的原型是约定**（需求方 2026-12-03）：学者 App 与发起方页面的页面原型（Design 类 artifact 的画板）一经需求方确认，地位同设计文档；代码与它不一致即缺陷。
+  1. **先确认、后开发**：画板没有确认的页面不开工；实施计划（`docs/quizbuks/plans/impl/<项目>.md`）写明所依据的原型及版本号，并逐个画板列出对应的组件、文件与 testid。
+  2. **PR 逐画板对照**：改页面的 PR 描述有一张表：画板 → 实现的页面在手机宽度（390px，必要时加 1280px）的截图 → "一致"或"不同之处与理由"。有不同之处的，须需求方确认后才合并，否则改代码照原型。
+  3. **把原型写进测试**：画板上的文字、顺序与状态（空、未答完、已保存、已清掉、出错等）写成单元测试的断言；以后偏离原型的改动因此测试失败。
+  4. **原型会话核对**：合并前由负责原型的会话（或另一位审阅者）对照画板看 PR 的截图并列出差异，不由写代码的一方自己判断"已一致"。
+  5. **改原型先于改代码**：开发中发现原型行不通或要改，先改原型、请需求方重新确认，再改代码；不在代码里悄悄偏离原型（同"先改设计文档再改代码"）。
+
 - **两个 SPA，各是独立的 pnpm 工程**（自己的 `package.json` 与 `pnpm-lock.yaml`，经 `link:../../frontend/packages/{client,ui}` 用平台的包；不用 pnpm 工作区）：
   `app`（答题 App，`/`，入口 `app`，PWA）与 `sponsor`（发起方页面，`/sponsor/`，入口 `sponsor`）；`build.gradle.kts` 的 `spa(...)` 构建它们。`application.yml` 写出完整的 `jabiz.web.spa`（Q19、Q99、F-S15：App 与发起方页面自己的内容安全策略 `frame-src https:`、`media-src 'self' https:`），三个前端的路径、入口与 PWA 须与 `build.gradle.kts` 一致（启动检查 `WEB` 告警）。
   共享依赖的版本必须与平台前端相同（`pnpm app:check`，Gradle 中 `spaCheckRoot` / `spaCheckSponsor`，在 `check` 中）。指南：平台 `docs/guide/app-spa.md`。
