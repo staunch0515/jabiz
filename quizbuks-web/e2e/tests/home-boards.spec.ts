@@ -117,10 +117,10 @@ test.describe('the home boards at 390 px, in Chinese (screenshots for the pull r
     await expect(cards).toHaveCount(2)
     // ①: newest first, the prize then the platform's Kudos; the time left is drawn.
     await expect(cards.nth(0).getByTestId('feed-card-name')).toHaveText('一片叶子背后的山')
-    await expect(cards.nth(0).getByTestId('feed-card-left')).toHaveText(/^还剩 6 ?小时$/)
+    await expect(cards.nth(0).getByTestId('feed-card-left')).toHaveText(/^· 还剩 6 ?小时$/)
     await expect(cards.nth(0).getByTestId('feed-card-reward-text')).toHaveText('试饮装')
     await expect(cards.nth(0).getByTestId('feed-card-prize-value')).toHaveText('· 值 100 学分')
-    await expect(cards.nth(1).getByTestId('feed-card-left')).toHaveText(/^还剩 2天5小时$/)
+    await expect(cards.nth(1).getByTestId('feed-card-left')).toHaveText(/^· 还剩 2天5小时$/)
     await expect(cards.nth(1).getByTestId('feed-card-reward')).toHaveText(/最高 300 学分/)
     await expect(home.getByTestId('list-end')).toBeVisible()
     await shot(page, '① Feed', 'Feed-390.png')
