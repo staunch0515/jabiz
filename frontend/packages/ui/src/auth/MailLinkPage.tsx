@@ -13,6 +13,7 @@ import {
   AuthLink,
   AuthSubmit,
   ContinueTo,
+  OtherAddressButton,
   Outcome,
   type AuthNavigation,
 } from './frame'
@@ -48,6 +49,11 @@ export interface MailLinkPageBase extends AuthNavigation {
   signInPath?: string
   /** The page to ask for a new password, as a path of this frontend; this page's path when absent. */
   passwordResetPath?: string
+  /**
+   * Where this frontend manages the account's passkeys, as a path of it: the passkey mail's page links there
+   * (phase 17zz35); no such line when absent.
+   */
+  passkeysPath?: string
   /**
    * Signed in with a mailed sign-in link (`email-link`, decision D54): goes to `path`, the link's own path of this
    * frontend; the frontend's navigation (`onNavigate`) or a page load when absent.
@@ -339,7 +345,7 @@ type JoinState = 'ready' | 'password' | 'done' | 'invalid'
  * must get a new password at the same time (the server answers 422 REQUIRED for `password`). Only problems of the
  * password go under its field; any other goes to the alert above the form.
  */
-export function JoinPanel({ link, brand, appearance }: PanelProps) {
+export function JoinPanel({ link, brand, appearance, signInPath, onNavigate, hrefOf }: PanelProps) {
   const { t } = useTranslation(AUTH_NAMESPACE)
   const { token, appPath } = link
   const [state, setState] = useState<JoinState>(token ? 'ready' : 'invalid')
@@ -390,6 +396,8 @@ export function JoinPanel({ link, brand, appearance }: PanelProps) {
           >
             {t('account.continue')}
           </Button>
+          <OtherAddressButton signInPath={signInPath} appPath={appPath} onNavigate={onNavigate} hrefOf={hrefOf}
+            testId="join-other-address" />
         </>
       )}
       {state === 'password' && (
