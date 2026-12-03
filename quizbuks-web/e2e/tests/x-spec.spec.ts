@@ -444,12 +444,13 @@ async ({ page, request }) => {
   await page.keyboard.press('Escape')
   await expectAccessible(page, 'app notifications (Q113d-1)')
 
-  // The result: the score in 31 px, the reward in a box of 16 px corners, the questions a list across the screen.
+  // The result (Q121c, board ③): the score's number in 30 px, the reward in a box of 16 px corners, the actions in a
+  // bar across the screen (the questions are on the review page).
   await page.goto(result!.startsWith('/taker/') ? result! : `/taker${result}`)
-  await expect(page.getByTestId('result-score')).toHaveCSS('font-size', '31px')
-  await expect(page.getByTestId('result-reward')).toHaveCSS('border-radius', '16px')
-  const question = (await page.getByTestId('result-question').first().boundingBox())!
-  expect(question.width).toBeCloseTo(390, 0)
+  await expect(page.getByTestId('result-score')).toHaveCSS('font-size', '30px')
+  await expect(page.getByTestId('result-reward-card')).toHaveCSS('border-radius', '16px')
+  const actions = (await page.getByTestId('result-actions').boundingBox())!
+  expect(actions.width).toBeCloseTo(390, 0)
   await expectAccessible(page, 'app result (Q113d-1)')
 })
 

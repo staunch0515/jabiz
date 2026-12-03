@@ -133,7 +133,7 @@ export async function answerQuiz(page: Page, count: number): Promise<{ attemptId
   await page.getByTestId('play-submit').click()
   await page.getByTestId('play-confirm').getByRole('button', { name: 'Submit answers' }).click()
   await expect(page).toHaveURL(/\/result\/[^/]+$/)
-  await expect(page.getByTestId('result-passed')).toHaveText('Passed')
+  await expect(page.getByTestId('result-score')).toHaveAttribute('data-passed', 'true')
   return { attemptId: attemptIn(page), order }
 }
 

@@ -172,10 +172,17 @@ export interface FeedRequest {
   prompts?: boolean
   /** Q119d: also each card's `customKeys` (the page of a Sponsor's questions counts what its answers decide). */
   customKeys?: boolean
+  /**
+   * Q121c: only the other publications of the Sponsor of this one (the result page's "… still has N going"); the
+   * Sponsor's id never reaches the page.
+   */
+  sameSponsorAs?: string
   sort?: FeedSort
   filters?: Filter[]
   offset?: number
   limit?: number
+  /** Q121c: also the number of all rows (`QueryPage.total`). */
+  count?: boolean
 }
 
 /** A card of a row of the feed's template. */
@@ -245,11 +252,13 @@ export async function readFeed(request: FeedRequest): Promise<QueryPage<FeedCard
       languages: request.languages && request.languages.length > 0 ? request.languages.join(',') : null,
       mainlandChina: request.mainlandChina ?? false, ...(request.shorts ? { shorts: true } : {}),
       ...(request.push ? { push: true } : {}), ...(request.prompts ? { prompts: true } : {}),
-      ...(request.customKeys ? { customKeys: true } : {}) },
+      ...(request.customKeys ? { customKeys: true } : {}),
+      ...(request.sameSponsorAs ? { sameSponsorAs: request.sameSponsorAs } : {}) },
     filters: request.filters,
     sorts: request.sort ? [FEED_SORTS[request.sort]] : undefined,
     offset: request.offset,
     limit: request.limit,
+    ...(request.count ? { count: true } : {}),
   })
   return { ...page, items: page.items.map(feedCard) }
 }
@@ -729,6 +738,31 @@ export interface AttemptResult {
   redeem: RedeemView | null
   /** Q33: the digital prize's record when there is one. */
   digital: DigitalView | null
+  /** Q121c: when the attempt started and was submitted (null before it is). */
+  startedAt: string | null
+  submittedAt: string | null
+  /** Q121c: what the pass lit (the bound node only); NONE for anything else. */
+  lighting: LightingView
+}
+
+/**
+ * `AttemptResults.LightingView` (Q121c, plan §2a): a pass of a publication bound to a node that was not lit lights it
+ * after the commit, so the result says PENDING until then and DONE with the node and its achievement after; NONE for
+ * every other attempt (failed, not bound, the node lit before, or its condition does not hold).
+ */
+export interface LightingView {
+  state: 'NONE' | 'PENDING' | 'DONE'
+  treeId: string | null
+  nodeId: string | null
+  /** The node's name, an I18n JSON text. */
+  nodeName: unknown
+  achievementId: string | null
+  /** The achievement's name, an I18n JSON text. */
+  achievementName: unknown
+}
+
+export const NO_LIGHTING: LightingView = {
+  state: 'NONE', treeId: null, nodeId: null, nodeName: null, achievementId: null, achievementName: null,
 }
 
 /** `reward.CashRewardStatus` (dictionary `cash-reward-status`). */
