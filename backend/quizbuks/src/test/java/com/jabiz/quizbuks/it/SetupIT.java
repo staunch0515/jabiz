@@ -634,6 +634,8 @@ class SetupIT extends QbItSupport {
         // Q114b: the takers' avatar photos (off, controlled; turned on once the privacy policy mentions them).
         expected.put(QbParams.AVATAR_PHOTO_ENABLED, "false");
         expected.put(QbParams.ACHIEVEMENT_SPONSOR_MAX, "100");
+        // Q119d: how many custom items a Sponsor may have (ordinary).
+        expected.put(QbParams.CRITERION_CUSTOM_MAX, "10");
         assertThat(values).containsExactlyInAnyOrderEntriesOf(expected);
     }
 
