@@ -72,7 +72,7 @@ describe('account functions (decision D43)', () => {
 
   it('check a mailed link without using it, and remember only the way of signing in (decision D84)', async () => {
     const posts = server(() => json(200, { signUp: true }))
-    expect(await checkEmailLink('t0k')).toEqual({ signUp: true })
+    expect(await checkEmailLink('t0k')).toEqual({ signUp: true, join: false })
     expect(posts.map((p) => [p.path, p.body])).toEqual([['/api/auth/email-link/check', { token: 't0k' }]])
     localStorage.clear()
     expect(lastSignInMethod('one')).toBeNull()

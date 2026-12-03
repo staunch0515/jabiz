@@ -5821,6 +5821,84 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 
 **17zz34 状态**：17zz34a 已合并（#812）；17zz34b 格式已定稿，PR 待合并。
 
+### 17zz35 "继续"的寄出页、密码一步、加入与通行密钥的邮件页按学者画板；中文用"你"（2026-12-03，QuizBuks Q120e）
+
+**缘由**：需求方 2026-12-03 确认了学者 App 的登录画板（原型 `1JTTSLyfTm81D6mgTVG5V1` v197：㉟ MailSent、㉞c PasswordStep、㉞d PasswordWrong、㉟i JoinEntry、㉟j PasskeyAdd；
+差异见 QuizBuks 分支 `docs/quizbuks/plans/impl/QP2-board-gaps.md` G4 的 P1、P5 与第 0 节）。文字由应用以 `addMessages(AUTH_NAMESPACE, …)` 覆盖；平台只补应用覆盖不了的结构：
+寄出页的正文结构、"打开邮箱"、重寄的倒数、垃圾邮件提示，密码一步的地址行、框外标签、本步专用的说明、密码错误的位置，加入链接显示地址与"用别的邮箱"，通行密钥邮件页多出的两行。
+另把平台 `auth/messages.ts` 的中文从"您"改为"你"（49 行）。
+**不在本阶段**（等需求方定）：打开邮件链接自动登录（㉟e）、设好新密码即登录（㉟m）、本人换邮箱（㉟g ㉟h）、找回密码的预填与重设页（㉞e ㉞f ㉟m，第 2 批）。
+
+**逐个画板怎么做**
+
+1. **㉟ 寄出页**（`SignInForm` `flow="continue"` 的 `sent` 一步）
+   - 正文改为三段：`continue.sentLead`（"我们发了一封邮件到"一类，缺省仍是不透露的说法："如果这个邮箱可以在这里登录或注册，我们已寄出链接到"）、粗体的地址独占一行、
+     `continue.sentNext`（"点邮件里的链接回到这里"一类；有效期的分钟数由应用写进文字，平台不读服务器的 `ttl`）。去掉现在的绿色 `Outcome` 框；旧键 `continue.sent` 删除。
+   - 按钮依次（都占满一行）："打开邮箱"（主按钮，有网址时才有）→"改用密码登录"（`continue.usePassword`）→"重新发送"（倒数中为 `continue.sendAgainIn` "重新发送（{{seconds}} 秒后）"，禁用）
+     →"换一个邮箱"（`continue.otherAddress`）。现在后两个是文字链接，改成描边按钮。
+   - **打开邮箱**：新导出 `mailboxUrl(email)`（`@jabiz/ui`，同步、无网络）：按地址的域名给出常见网页邮箱的收件箱地址（gmail/googlemail、outlook/hotmail/live/msn、yahoo、icloud/me/mac、
+     qq/foxmail、163/126/yeah、sina、sohu、aliyun、naver、yahoo.co.jp），不认识的域名不显示按钮。`SignInForm` 新属性 `mailbox?: false | ((email) => string | null)`：
+     缺省用 `mailboxUrl`，`false` 关掉，函数由应用自己给（如在原生外壳中打开邮件 App）。新标签页打开，`rel="noopener noreferrer"`，地址只在本机拼出、不发给服务器。
+   - **重寄倒数**：新属性 `resendAfter?: number`（秒，缺省 60；0 为现在的行为）：每次寄出后本机计时，与 429 的 `Retry-After` 取较长者（`useRetryWait` 加一个本地起点）。
+     不改服务器的限流（按邮箱每小时 3 次，D47）。
+   - **没收到？**：`continue.checkSpam` 一行，在本步最下方（次要色）；应用把它覆盖为空字符串即不显示。
+2. **㉞c 密码一步**
+   - 地址行：地址与"换一个邮箱"（`continue.otherAddress`，文字按钮）放在一个细边框的行里，位于标题下、密码框上；去掉现在页底的"使用其他邮箱"。
+   - **框外标签**：`EntryLayoutSettings` 新增 `fieldLabels?: 'inside' | 'above'`（只对 `look="open"`，缺省 `inside` 即 17zz30 的框内标签）：`above` 时 `AuthField` 在框上方画 `<label>`、
+     框高 48px、不用占位字。设在 `EntryLayoutProvider` 上，所有入口页的字段（登录、注册、找回、设新密码、完成注册）一起变，与 ㉞ ㉟m 的画板一致。
+   - "忘记密码"在 `continue` 中改为占满一行的描边按钮，位于"登录"与"改用邮件链接登录"之间（顺序同画板，现在是居中的文字链接）。
+   - **本步专用的说明**：`below` 可以是函数 `(step: 'start' | 'sent' | 'password') => ReactNode`（仍可给节点，各步都显示，同现在）；应用在 `password` 一步给"还没有账号的，用邮件链接登录……"，
+     在第一步给条款句，`sent` 一步不给。
+3. **㉞d 密码不对**：`continue` 的密码一步收到 401 `LOGIN_FAILED` 时，不再在上方弹红框，而是作为密码框的错误显示在框下、"登录"按钮上方（`aria-invalid`、红框），
+   文字为新键 `continue.passwordWrong`（中文缺省"邮箱或密码不对。"）。不存在的地址、没有密码与密码错误仍是同一句（D84 第 1 条）。其他失败（429、`SIGN_IN_REFUSED`、邮箱未验证）照旧在上方。
+   普通登录表单不变（仍显示服务器的 `LOGIN_FAILED`）。
+4. **㉟i 加入**（统一入口上，加入链接打开的是 `email-link` 页，D84 第 3 条）
+   - **服务器**：`POST /api/auth/email-link/check` 的答复由 `{signUp}` 扩为 `{signUp, join, email?}`：`join` 为真表示这是加入链接（已有账号、还没有该入口的注册角色）；
+     `email` **只在 `join` 时**给出（令牌对应的地址，持有令牌即能读该邮箱的人，邮件本身就写着它）。仍是试运行、不消费令牌、限流计 `LINK`。
+     `EmailLinkProcesses.OpenOutput` 增加 `joining`；地址经 `@Sensitive(returned = true)` 只给调用者，不进 `op_process` 的记录（试运行本也不写）。`@jabiz/client` 的 `checkEmailLink` 随之返回三项。
+   - **页面**：`EmailLinkPanel` 在 `join` 时：标题 `emailLink.joinTitle`、正文 `emailLink.joinHint`（以 `<b>{{email}}</b>` 加粗地址，`Trans`）、次要的 `emailLink.joinNote`、
+     主按钮"继续"（`account.continue`，即现在的登录点击）、描边按钮"用别的邮箱"（`emailLink.joinOtherAddress`，到 `signInPath`，没有则到入口的 `app-path`）。
+     登录链接与开户链接的页面不变。
+   - 非统一入口的 `/auth/join`（`JoinPanel`）只加"用别的邮箱"按钮；它的令牌没有试运行，显示地址要新接口，不在本阶段。
+5. **㉟j 通行密钥邮件页**（`PasskeyConfirmPanel` 的可添加状态）：说明下加次要色的第二段 `passkeys.confirmPageDetail`；按钮下加一整行可点的
+   "以后在……里管理"（`passkeys.manageRow` 与小字 `passkeys.manageRowHint`，右侧 ›），到 `MailLinkPageBase` 新属性 `passkeysPath`（不给即不显示这一行）；
+   页底 `passkeys.confirmPageNotYou`（"不是你要加的？不用理会这封邮件……"）。
+6. **"你"**：`auth/messages.ts` 的中文 49 行全部改为"你"（含 banner、install、sessions、unsubscribe、account deletion 等），其余语言不变。
+
+**对其他应用与示范的影响**
+
+- 所有用 `@jabiz/ui` 登录积木的前端（通用后台、示范门户、QuizBuks 学者与发起方 App、其他应用分支）的中文从"您"变"你"。通用后台自己的文字（`frontend/src/i18n/resources.ts`）、
+  示范门户的文字、服务器的消息（`core/.../messages_zh.properties` 46 行，如 `LOGIN_FAILED`）与平台邮件模板仍用"您"：同一页上会两种并存。建议另起一个平台小阶段统一，本阶段不改（见下"请确认"）。
+- 只影响开启了 `unified-sign-in` 的入口（示范门户 `JABIZ_PORTAL_UNIFIED_SIGN_IN`、QuizBuks 学者入口）：寄出页的结构、按钮样式、60 秒重寄倒数、"打开邮箱"、密码错误的位置。普通登录表单不变。
+- `fieldLabels` 缺省不变；`below` 给节点时不变；`mailbox` 与 `resendAfter` 有缺省值。删除的键：`continue.sent`（覆盖过它的应用要改用新键；QuizBuks 当前只覆盖了 `entry.emailLink`）。
+- `check` 的答复只增加字段，旧客户端不受影响；OpenAPI 快照与 `pnpm gen:api` 一起提交。
+- 示范门户：开启 `fieldLabels: 'above'` 不做（保持框内），只在测试中覆盖；门户的统一入口自动得到新结构。
+
+| # | 内容 |
+|---|---|
+| 17zz35-1 | 设计：10 §15.19（`check` 答 `join` 与 `email`）、12"登录与账户的积木"（寄出页、密码一步、`fieldLabels`、`below` 的函数、`mailbox`、`resendAfter`、`passkeysPath`）；D84 第 4 条补一句"细化：`check` 也答是否加入及加入时的地址" |
+| 17zz35-2 | runtime：`EmailLinkProcesses.OpenOutput.joining`、`EmailLinkController.EmailLinkCheck(signUp, join, email)`；`EmailLinkIT` 三种链接的 `check` 答复（加入时有地址，登录与开户时没有，`check` 后令牌仍可用） |
+| 17zz35-3 | `@jabiz/client`：`checkEmailLink` 的类型；`@jabiz/ui`：`SignInForm`（寄出页、密码一步、`passwordWrong`、`mailbox`、`resendAfter`、`below` 的函数）、`mailboxUrl`、`AuthField` 与 `EntryLayout` 的 `fieldLabels`、`EmailLinkPanel` 的加入、`JoinPanel` 的"用别的邮箱"、`PasskeyConfirmPanel` 的两行与 `passkeysPath` |
+| 17zz35-4 | `auth/messages.ts`：新键三种语言；中文"您"→"你"；`AuthPages.test.tsx` 随之改 |
+| 17zz35-5 | 测试（Vitest，每例亮暗两种外观过 axe）：`Continue.test.tsx`（寄出页的三段与按钮顺序、打开邮箱有无、倒数与 429 取长者、垃圾邮件提示可关、地址行与"换一个邮箱"、"忘记密码"按钮、`LOGIN_FAILED` 在密码框下而其他失败在上方、`below` 按步）；`mailboxUrl` 单元测试；`entry-open.test.tsx`（`fieldLabels: 'above'`）；`EmailLink.test.tsx`（加入页的地址与"用别的邮箱"，登录与开户不变）；`Passkeys.test.tsx`（两行、无 `passkeysPath` 时没有管理行）；一条测试断言中文消息里没有"您" |
+| 17zz35-6 | OpenAPI 快照与 `pnpm gen:api`；`frontend/` 的 `pnpm lint && pnpm typecheck && pnpm test`、`pnpm check:api`；`./gradlew :runtime:test --tests '*EmailLinkIT'` 与 `:app:test --tests '*OpenApiSnapshotIT'` |
+
+**风险**：`check` 给出地址是新的暴露面（只给加入链接的持有人；链接被转发时对方能看到地址，与邮件本身相同）；`fieldLabels: 'above'` 只在开放式外观中实现，卡片外观忽略；
+"打开邮箱"的网址表要维护，不认识的域名不显示；改中文语气后，同一页上平台积木与应用、服务器文字的语气可能暂时不一致。
+
+**请确认**（主会话转需求方或代批）：
+1. "打开邮箱"按域名给出网页邮箱的地址，不认识的不显示按钮——可以吗？（另一种是始终显示、用 `mailto:`，但那会打开写信而不是收件箱。）
+2. 重寄倒数缺省 60 秒（画板为"42 秒后"，是倒数中的样子）。
+3. ㉞c 的框外标签作为入口页的外观选项（`fieldLabels: 'above'`），影响该应用所有入口页的字段，与 17zz30 的框内标签并存。
+4. 加入链接的 `check` 答复给出地址（只在加入时）：需要一句对 D84 第 4 条的细化。
+5. "你"只改 `auth/messages.ts`；服务器消息、平台邮件与通用后台的"您"另起阶段，还是本阶段一并改？
+6. 阶段号用 17zz35（与 Q120 其他工作包若也开平台阶段请主会话协调编号）。
+
+**确认**（2026-12-03，主会话代需求方）：第 1、2、3、5、6 条照建议；第 4 条（`check` 给出加入链接的地址）是对 D84 的细化，需求方 2026-12-03 同意（"Yes, show it"）：
+地址（runtime、09 D84 第 4 条与 10 §15.19 的细化、页面上的地址）在单独的提交中，保留。服务器消息、平台邮件与通用后台的"您"另起阶段。
+
+**17zz35 状态**：已实现；PR 待合并（#830）。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |

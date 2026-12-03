@@ -78,8 +78,11 @@ class UnifiedSignInIT extends SignUpItSupport {
     }
 
     private boolean signUp(String token) {
-        return Boolean.TRUE.equals(check(token).expectStatus().isOk().expectBody(MAP).returnResult()
-            .getResponseBody().get("signUp"));
+        return Boolean.TRUE.equals(checked(token).get("signUp"));
+    }
+
+    private Map<String, Object> checked(String token) {
+        return check(token).expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
     }
 
     private WebTestClient.ResponseSpec confirm(String token, String displayName, String locale) {
@@ -105,7 +108,8 @@ class UnifiedSignInIT extends SignUpItSupport {
         String token = token(LINK, email);
 
         // Asked as often as the page likes: nothing changes, the link stays good.
-        assertThat(signUp(token)).isTrue();
+        assertThat(checked(token)).containsEntry("signUp", true).containsEntry("join", false)
+            .containsEntry("email", null);
         assertThat(signUp(token)).isTrue();
         assertThat(userOf(email)).isNull();
 
@@ -141,7 +145,8 @@ class UnifiedSignInIT extends SignUpItSupport {
         // Next time the address is an account's: a sign-in link, no name asked.
         ask(ONE, email);
         String again = token(LINK, email);
-        assertThat(signUp(again)).isFalse();
+        assertThat(checked(again)).containsEntry("signUp", false).containsEntry("join", false)
+            .containsEntry("email", null);
         assertThat(confirm(again, null, null).expectStatus().isOk().expectBody(MAP).returnResult()
             .getResponseBody()).containsEntry("status", "SIGNED_IN");
     }
@@ -155,7 +160,9 @@ class UnifiedSignInIT extends SignUpItSupport {
 
         ask(ONE, email);
         String token = token(LINK, email);
-        assertThat(signUp(token)).isFalse();
+        // A join, said before anything changes (17zz35).
+        assertThat(checked(token)).containsEntry("signUp", false).containsEntry("join", true)
+            .containsEntry("email", email);
         // The check is a dry run: no role yet.
         assertThat(rolesOf(userId)).containsExactly(CUSTOMER);
 
