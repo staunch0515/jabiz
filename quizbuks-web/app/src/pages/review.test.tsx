@@ -100,7 +100,9 @@ describe('the review outcome', () => {
 describe('③c Review: every question', () => {
   it('has the first row, the title and the score, the tabs and the counts', async () => {
     const { container } = draw(attempt(PASSED_CHOICES))
-    expect(screen.getByTestId('review-back')).toHaveAccessibleName('回到答完页')
+    // No ‹ in the first row (the requester's decision of 12-03, prototype v209).
+    expect(screen.queryByTestId('review-back')).toBeNull()
+    expect(within(screen.getByTestId('review-head')).queryAllByRole('button')).toHaveLength(0)
     expect(screen.getByTestId('review-sponsor-name')).toHaveTextContent(SPONSOR)
     expect(screen.getByTestId('review-quiz-name')).toHaveTextContent('一片叶子背后的山')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('答案解析')
@@ -149,7 +151,7 @@ describe('③c Review: every question', () => {
     window.history.replaceState({ qbDepth: 1 }, '', '/result/a-1/review')
     const back = vi.spyOn(window.history, 'back').mockImplementation(() => {})
     openReviewFromResult('a-1')
-    await userEvent.click(screen.getByTestId('review-back'))
+    await userEvent.click(screen.getByTestId('review-to-result'))
     expect(back).toHaveBeenCalled()
   })
 })
@@ -216,7 +218,7 @@ describe('the other states', () => {
     draw(attempt(PASSED_CHOICES), { sponsor: null })
     expect(screen.queryByTestId('review-sponsor-name')).toBeNull()
     expect(screen.queryByTestId('review-author')).toBeNull()
-    expect(screen.getByTestId('review-back')).toBeInTheDocument()
+    expect(screen.getByTestId('review-quiz-name')).toHaveTextContent('一片叶子背后的山')
   })
 })
 
