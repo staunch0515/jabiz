@@ -154,16 +154,16 @@ test('a Taker collects a prize by scanning the code on the Sponsor\'s screen', a
   await expect(redeem).toHaveAttribute('data-kind', 'ROTATING')
   const prize = page.getByTestId('redeem-prize')
   await expect(prize).toContainText('A coffee at our counter')
-  await expect(prize).toContainText(owed.code)
+  // Q121e ⑩: the card names the prize, its worth and quiz; no code.
   await expectAccessible(page, 'app redeem page')
-  await prize.getByTestId('redeem-collect').click()
+  await page.getByTestId('redeem-collect').click()
   const done = page.getByTestId('redeem-done')
   await expect(done).toHaveAttribute('data-status', 'REDEEMED')
-  await expect(done.getByTestId('redeem-code')).toHaveText(owed.code)
+  await expect(done).toContainText('A coffee at our counter')
   await expectAccessible(page, 'app redeem page: collected')
 
   // The result and the history say so; the sponsor's page lists it among today's.
-  await done.getByTestId('redeem-result-link').click()
+  await page.goto(`/taker/result/${owed.attemptId}`)
   await expect(page.getByTestId('result-reward')).toHaveAttribute('data-redeem-status', 'REDEEMED')
   await page.context().clearCookies()
   await page.evaluate(() => {
@@ -241,8 +241,8 @@ test('a Taker collects a prize by scanning the Sponsor\'s screen with the app\'s
     await expect(page).toHaveURL(/\/taker\/redeem\/[A-Za-z0-9_-]{30,}$/)
     await expect(redeem).toHaveAttribute('data-kind', 'ROTATING')
     const prize = page.getByTestId('redeem-prize')
-    await expect(prize).toContainText(owed.code)
-    await prize.getByTestId('redeem-collect').click()
+    await expect(prize).toContainText('A coffee at our counter')
+    await page.getByTestId('redeem-collect').click()
     await expect(page.getByTestId('redeem-done')).toHaveAttribute('data-status', 'REDEEMED')
   })
 
@@ -343,7 +343,8 @@ test('a Sponsor names a Taker to the staff by their ID, who hands out a prize at
     expect(claimed.status).toBe('REDEEMED')
     // The counter's "今天" tab (㊱) lists what Kai handed over today.
     await page.getByTestId('staff-tab-today').click()
-    await expect(page.getByTestId('staff-today-item').filter({ hasText: owed.code })).toBeVisible()
+    // ㊱'s "今天" lists the prize by its name and time, not its code.
+    await expect(page.getByTestId('staff-today-item').filter({ hasText: 'A coffee at our counter' }).first()).toBeVisible()
     await signOut()
     await signIn(page, '/sponsor/', owed.sponsor.email)
     await expect(page.getByTestId('dashboard-status')).toBeVisible()

@@ -48,13 +48,18 @@ test('a phone has the bottom menu of four icons, scanning floating, "Me" in the 
     expect(await overflow(page), `${area} fits 360 px`).toBeLessThanOrEqual(0)
   }
   // Scanning from the floating button; "Me" from the drawer: pages under another, no entry of the menu marked.
-  for (const area of ['scan', 'me'] as const) {
-    await openTakerArea(page, area)
-    await expect(page.getByTestId('header-back')).toBeVisible()
-    await expect(bar.locator('[aria-current="page"]')).toHaveCount(0)
-    await page.waitForLoadState('networkidle')
-    expect(await overflow(page), `${area} fits 360 px`).toBeLessThanOrEqual(0)
-  }
+  // Q121e ⑬: scanning is the whole screen, without the menu or a way back (back by the gesture).
+  await openTakerArea(page, 'scan')
+  await expect(page.getByTestId('scan-page')).toBeVisible()
+  await expect(page.getByTestId('bottom-menu')).toHaveCount(0)
+  await expect(page.getByTestId('header-back')).toHaveCount(0)
+  expect(await overflow(page), 'scan fits 360 px').toBeLessThanOrEqual(0)
+  await page.goBack()
+  await openTakerArea(page, 'me')
+  await expect(page.getByTestId('header-back')).toBeVisible()
+  await expect(bar.locator('[aria-current="page"]')).toHaveCount(0)
+  await page.waitForLoadState('networkidle')
+  expect(await overflow(page), 'me fits 360 px').toBeLessThanOrEqual(0)
   // The pages of "Me" and the tabs too.
   for (const path of ['/taker/history/prizes', '/taker/scan/pass', '/taker/conversations', '/taker/account/blocks',
     '/taker/account/preferences', '/taker/account/id', '/taker/wallet']) {
@@ -130,7 +135,11 @@ test('every address the app had is still a page, in the area that marks it', asy
   for (const [path, area] of OLD_ROUTES) {
     await page.goto(`/taker${path}`)
     await expect(page, path).toHaveURL(new RegExp(`/taker${path.replace(/[?/]/g, (c) => `\\${c}`)}$`))
-    if (area === 'scan' || area === 'me') {
+    if (path === '/scan') {
+      // Q121e ⑬: the scanner is the whole screen, no menu.
+      await expect(page.getByTestId('scan-page'), path).toBeVisible()
+      await expect(page.getByTestId('bottom-menu'), path).toHaveCount(0)
+    } else if (area === 'scan' || area === 'me') {
       // Reached from the floating button and the drawer: the bottom menu is there (the bar: its wrapper has no size of
       // its own), no entry of it marked.
       await expect(page.locator('[data-slot="bottom-bar"]'), path).toBeVisible()

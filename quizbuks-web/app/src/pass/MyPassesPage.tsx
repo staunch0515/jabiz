@@ -66,7 +66,9 @@ export function MyPassesPage() {
   const passes = useQuery({ queryKey: DUE_PASSES_QUERY, queryFn: readDuePasses, staleTime: 0 })
   const now = serverNow()
   return (
-    <section className="flex flex-col gap-4" aria-label={t('frame.tabs.pass')} data-testid="my-passes">
+    <section className="flex flex-col gap-4" aria-labelledby="my-passes-title" data-testid="my-passes">
+      {/* The page's name for assistive technology, where focus goes on a change of page; the tabs show it. */}
+      <h1 id="my-passes-title" data-slot="page-title" tabIndex={-1} className="sr-only">{t('frame.tabs.pass')}</h1>
       <ScanTabs current="pass" variant="underline" />
       <p className="text-muted-foreground text-[14px]" data-testid="my-passes-intro">{t('pass.mine.intro')}</p>
       {passes.isPending ? (

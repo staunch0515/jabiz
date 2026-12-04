@@ -118,6 +118,13 @@ class AppPrizesIT extends PayoutItSupport {
         // The list's own filters.
         assertThat(items("qb.app.prizes", meiToken, Map.of("filters", List.of(Map.of("field", "kind", "op", "eq", "value", "CASH")), "limit", 50)))
             .singleElement().satisfies(row -> assertThat(row).containsEntry("kind", "CASH"));
+        // Q121e ㊶: one prize to collect read by its id, as the pass's page does (with all, not only the open ones).
+        String passPrizeId = (String) only(open, "REDEEM").get("prizeId");
+        assertThat(items("qb.app.prizes", meiToken, Map.of("params", Map.of("open", false), "filters", List.of(
+                Map.of("field", "kind", "op", "eq", "value", "REDEEM"),
+                Map.of("field", "prizeId", "op", "eq", "value", passPrizeId)), "limit", 1)))
+            .singleElement().satisfies(row -> assertThat(row).containsEntry("prizeId", passPrizeId)
+                .containsEntry("description", "A coffee at our counter").containsKey("redeemedAt"));
 
         // The digital prize confirmed: settled, no longer open, still in the list of all.
         String digitalPrizeId = (String) only(open, "DIGITAL").get("prizeId");

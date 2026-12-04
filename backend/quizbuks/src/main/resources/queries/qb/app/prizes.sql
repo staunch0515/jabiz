@@ -31,7 +31,7 @@ results:
   redeemedAt:      { from: QbRedemption.redeemedAt }
   sendBy:          { from: QbDigitalPrize.sendBy }
 list:
-  filters: [kind, status, dueAt]
+  filters: [kind, prizeId, status, dueAt]
   sorts:   [dueAt, amount, status]
   defaultSort: { field: dueAt, asc: false }
   key: [kind, prizeId]
