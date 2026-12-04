@@ -92,6 +92,9 @@ describe('the search (⑫)', () => {
     // What passing lights; nothing when it lights nothing.
     expect(within(rows[0]).getByTestId('search-row-gains')).toHaveTextContent('点亮 3 个技能点 · 成就「普洱入门」')
     expect(within(rows[0]).getByTestId('search-row-gains').querySelector('svg')).toHaveClass('size-3.5')
+    // Q122a3: the line wraps as the board's, never cut with an ellipsis.
+    expect(within(rows[0]).getByTestId('search-row-gains-text')).not.toHaveClass('truncate')
+    expect(within(rows[0]).getByTestId('search-row-gains-text')).toHaveClass('break-words')
     expect(within(rows[1]).queryByTestId('search-row-gains')).toBeNull()
     expect(rows[0]).toHaveAttribute('href', '/p/p1')
     // The numbers are counted with the first page.
