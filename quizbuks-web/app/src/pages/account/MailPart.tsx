@@ -17,7 +17,8 @@ export function MailPart() {
     <section className="flex flex-col gap-6" aria-labelledby="account-part-title" data-testid="account-mail-page">
       <TitleLead icon={Bell} id="account-part-title" title={t('set.mail.title')} />
       <div data-testid="account-mail"><MailPreferences /></div>
-      <div data-testid="account-push"><PushPreferences /></div>
+      {/* ㉚: no push section where push cannot be had here (platform 17zz37). */}
+      <div data-testid="account-push"><PushPreferences whenUnavailable="hide" /></div>
       <p className="text-muted-foreground text-[13px] leading-relaxed" data-testid="mail-footnote">{t('set.mail.footnote')}</p>
     </section>
   )

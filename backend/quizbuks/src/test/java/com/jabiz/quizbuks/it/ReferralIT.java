@@ -168,6 +168,14 @@ class ReferralIT extends TreeItSupport {
         assertThat(items("qb.app.referral-links", taker(wang), Map.of())).singleElement().satisfies(r ->
             assertThat(List.of(r.get("linkKey"), ((Number) r.get("broughtByMe")).intValue(),
                 ((Number) r.get("placesLeft")).intValue())).containsExactly(key, 1, 1));
+        // Q123b (board ⑳): nobody passed yet, nothing earned; the Sponsor is named.
+        assertThat(items("qb.app.referral-links", taker(wang), Map.of("params", Map.of("languages", "ja,en"))))
+            .singleElement().satisfies(r -> {
+                assertThat(((Number) r.get("passedByMe")).intValue()).isZero();
+                assertThat(((Number) r.get("rewardWorth")).intValue()).isZero();
+                assertThat(r.get("sponsorName")).isNotNull();
+                assertThat(r).containsKey("cover");
+            });
         assertThat(items("qb.sponsor.referrals", sponsorToken(sponsor), Map.of())).singleElement()
             .satisfies(r -> assertThat(r).containsEntry("publicationId", pub).doesNotContainKeys("refereeId"));
 
@@ -185,6 +193,11 @@ class ReferralIT extends TreeItSupport {
             .containsEntry("source_id", referralId);
         // Once only.
         assertThat(reward(referralId)).containsEntry("changed", false);
+        // Q123b: the friend passed, and what it earned the referrer is counted on the link.
+        assertThat(items("qb.app.referral-links", taker(wang), Map.of())).singleElement().satisfies(r -> {
+            assertThat(((Number) r.get("passedByMe")).intValue()).isEqualTo(1);
+            assertThat(((Number) r.get("rewardWorth")).intValue()).isEqualTo(300);
+        });
         assertThat(ledger("2120", wang).subtract(before)).isEqualByComparingTo("300");
         assertBooksBalance();
 
@@ -330,6 +343,9 @@ class ReferralIT extends TreeItSupport {
             // The referrer reads it as a result's reward; nobody else does.
             Map<String, Object> view = run(ReferralProcesses.VIEW, taker(wang), body("referralId", referralId));
             assertThat(view).containsEntry("status", QbReferrals.REWARDED).containsEntry("rewardMethod", method);
+            // Q123b (⑳b/⑳c): the page names the Sponsor and shows the card's cover.
+            assertThat(view.get("sponsorName")).as(method).isNotNull();
+            assertThat(view).containsKey("cover");
             String part = Map.of(RewardMethod.SPONSOR_CASH, "cash", RewardMethod.OFFLINE_REDEEM, "redeem",
                 RewardMethod.DIGITAL_PRIZE, "digital").get(method);
             assertThat(view.get(part)).as(method).isNotNull();

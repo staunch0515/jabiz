@@ -79,11 +79,15 @@ function server(options: { signedIn?: boolean; twoMaps?: boolean } = {}) {
       case '/api/public/queries/qb.public.sponsor-page-tree':
         return json(200, { items: pageNodes.map((node) => Object.fromEntries(
           Object.entries(node).filter(([key]) => key !== 'lit' && key !== 'unmet'))), offset: 0, limit: 500 })
-      case '/api/queries/qb.app.trees':
-        return json(200, { items: [{ treeId: TREE, ownerKind: 'SPONSOR', ownerId: 's1', sponsorCompany: 'Acme',
-          name: NAME, description: null, nodes: 2, litNodes: 1 }, ...(options.twoMaps ? [{ treeId: LEVELS,
-          ownerKind: 'SPONSOR', ownerId: 's1', sponsorCompany: 'Acme', name: JSON.stringify({ en: 'Tea levels' }),
-          description: null, nodes: 1, litNodes: 0 }] : [])], offset: 0, limit: 10 })
+      case '/api/queries/qb.app.trees': {
+        const maps = [{ treeId: TREE, ownerKind: 'SPONSOR', ownerId: 's1', sponsorCompany: 'Acme',
+          name: NAME, description: null, nodes: 2, litNodes: 1 }, { treeId: LEVELS, ownerKind: 'SPONSOR',
+          ownerId: 's1', sponsorCompany: 'Acme', name: JSON.stringify({ en: 'Tea levels' }), description: null,
+          nodes: 1, litNodes: 0 }]
+        // Q122d: one map by its id (the skills page opened from a link), touched or not; else the Taker's.
+        return json(200, { items: params.treeId ? maps.filter((map) => map.treeId === params.treeId)
+          : options.twoMaps ? maps : maps.slice(0, 1), offset: 0, limit: 10 })
+      }
       case '/api/queries/qb.app.tree':
         return json(200, { items: params.treeId === TREE ? NODES : params.treeId === LEVELS ? LEVEL_NODES : [],
           offset: 0, limit: 500 })
@@ -189,12 +193,13 @@ describe('my knowledge maps (F-S3c)', () => {
     expect(screen.getByTestId('side-rail-me')).toHaveAttribute('aria-current', 'page')
     await expectAccessible()
     await userEvent.click(item)
-    expect(await screen.findByTestId('map-title')).toHaveTextContent('Baking')
+    // Q122d ⑱: the skills page, the map's tab chosen and its skills as a list.
+    expect(await screen.findByRole('tab', { selected: true })).toHaveTextContent('Baking 1/2')
     expect(window.location.pathname).toBe('/maps/t1')
-    // The feed's tree parameter says what can be started: the sourdough quiz from its node.
+    // The feed's tree parameter says what can be started: the sourdough quiz from its skill.
+    const sourdough = await screen.findByTestId('node-challenge')
     expect(asked.find((q) => q.path === '/api/queries/qb.app.feed')?.params).toMatchObject({ tree: TREE })
-    await userEvent.click(screen.getAllByTestId('knowledge-map-node')[1])
-    expect(screen.getByTestId('map-publication')).toHaveAttribute('href', expect.stringContaining('/p/pub2'))
+    expect(sourdough).toHaveAttribute('href', expect.stringContaining('/p/pub2'))
     await expectAccessible()
   })
 
@@ -202,7 +207,19 @@ describe('my knowledge maps (F-S3c)', () => {
     server()
     window.history.replaceState(null, '', '/maps/other')
     render(<App />)
-    expect(await screen.findByText('This is not a map you can see.')).toBeInTheDocument()
-    expect(screen.getByTestId('header-back')).toHaveAttribute('href', expect.stringContaining('/maps'))
+    expect(await screen.findByTestId('maps-not-found')).toBeInTheDocument()
+    expect(screen.queryByTestId('map-tabs')).toBeNull()
+  })
+
+  it('opens a map the Taker has not touched yet, from a link (Q122d)', async () => {
+    const { asked } = server()
+    window.history.replaceState(null, '', '/maps/t2')
+    render(<App />)
+    expect(await screen.findByRole('tab', { selected: true })).toHaveTextContent('Tea levels 0/1')
+    expect(await screen.findByTestId('node-row')).toHaveAttribute('data-node', 'l1')
+    expect(asked.filter((q) => q.path === '/api/queries/qb.app.trees').map((q) => q.params))
+      .toEqual([{}, { treeId: 't2' }])
+    // The Taker's own maps follow it.
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Tea levels 0/1', 'Baking 1/2'])
   })
 })

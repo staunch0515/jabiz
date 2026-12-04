@@ -1,7 +1,7 @@
 import type { MailLayouts, MailTexts } from '../api/mail'
 
 /** The answers of the mail endpoints the mail pages' tests share. */
-export const SHIPPED_BODY_ZH = '您的订单 {orderNo} 已发货。\n\n[退订]({unsubscribeUrl})'
+export const SHIPPED_BODY_ZH = '你的订单 {orderNo} 已发货。\n\n[退订]({unsubscribeUrl})'
 
 export const MAIL_TEXTS: MailTexts = {
   maxSubjectLength: 300,

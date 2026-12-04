@@ -66,7 +66,7 @@ describe('the knowledge map', () => {
     await user.tab()
     expect(screen.getByRole('button', { name: 'Basics: Lit' })).toHaveFocus()
     await user.keyboard('{ArrowDown}')
-    expect(screen.getByRole('button', { name: 'Advanced: Can answer' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Advanced: Can challenge' })).toHaveFocus()
     await user.keyboard('{ArrowDown}')
     expect(screen.getByRole('button', { name: 'Expert: Conditions missing' })).toHaveFocus()
     await user.keyboard('{ArrowUp}{ArrowUp}{Enter}')
@@ -81,7 +81,7 @@ describe('the knowledge map', () => {
     render(<KnowledgeMap graph={GRAPH} states={STATES}
       startable={new Map([['b', [{ publicationId: 'p1', name: 'Advanced quiz' }]]])}
       publicationLink={(p) => <a href={`/p/${p.publicationId}`}>{p.name}</a>} />)
-    await user.click(screen.getByRole('button', { name: 'Advanced: Can answer' }))
+    await user.click(screen.getByRole('button', { name: 'Advanced: Can challenge' }))
     expect(within(screen.getByTestId('knowledge-map-startable')).getByRole('link', { name: 'Advanced quiz' }))
       .toHaveAttribute('href', '/p/p1')
     await user.click(screen.getByRole('button', { name: 'Roasting: Locked' }))

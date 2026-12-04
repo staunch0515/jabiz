@@ -86,6 +86,13 @@ class TreeStatesIT extends TreeItSupport {
             });
         // "My graphs" lists a Sponsor's graph once the person has answered or lit something in it.
         assertThat(myTrees(mine)).doesNotContain(map.treeId());
+        // Q122d: asked by its id (the skills page opened at it from a link), the graph is answered all the same,
+        // nothing lit yet; an id that is no graph Takers light answers nothing.
+        assertThat(items("qb.app.trees", mine, Map.of("params", Map.of("treeId", map.treeId()), "limit", 10)))
+            .singleElement().satisfies(row -> assertThat(row).containsEntry("treeId", map.treeId())
+                .containsEntry("nodes", 3).containsEntry("litNodes", 0));
+        assertThat(items("qb.app.trees", mine, Map.of("params", Map.of("treeId", UUID.randomUUID().toString()),
+            "limit", 10))).isEmpty();
         // The feed's tree parameter lists only the graph's publications the person can start.
         assertThat(feed(mine, "JP", Map.of("tree", map.treeId()))).extracting(row -> row.get("publicationId"))
             .containsExactly(basics);
@@ -275,6 +282,46 @@ class TreeStatesIT extends TreeItSupport {
             "treeId", map.treeId()), 404);
         refused(TreeSupport.PROCESS, taker(newTaker(unique("t-fs3-nosy"), "JP")), body("userId", userId,
             "treeId", map.treeId()), 403);
+    }
+
+    @Test
+    void theMapsPageReadsHowManyHaveLitEachNodeFromTheMinimumGroupUp() {
+        String sponsor = newSponsor(unique("s-q122d-count"));
+        credit(sponsor, 10_000);
+        Map3 map = map(sponsor);
+        String basics = liveBound(sponsor, "Count basics", map.treeId(), map.basics());
+        List<String> takers = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            String userId = newTaker(unique("t-q122d-count-" + i), "JP");
+            assertThat(play(userId, basics, true, true)).containsEntry("passed", true);
+            takers.add(userId);
+        }
+        deliverEvents();
+        String mine = taker(takers.getFirst());
+        // Under the minimum group (5): no count at all.
+        assertThat(litCounts(mine, map.treeId())).isEmpty();
+        setParam(com.jabiz.quizbuks.setup.QbParams.STATS_MIN_GROUP, "3");
+        try {
+            // From it up: the lit node only, by person.
+            assertThat(litCounts(mine, map.treeId())).singleElement().satisfies(row -> {
+                assertThat(row).containsEntry("nodeId", map.basics());
+                assertThat(((Number) row.get("litCount")).intValue()).isEqualTo(3);
+            });
+            // A graph that is not one Takers see in effect has none.
+            assertThat(litCounts(mine, UUID.randomUUID().toString())).isEmpty();
+        } finally {
+            setParam(com.jabiz.quizbuks.setup.QbParams.STATS_MIN_GROUP, "5");
+        }
+        // The node rows carry the achievement columns (none granted here) and the map row the Sponsor's page handle.
+        assertThat(graph(mine, map.treeId())).allSatisfy(row -> assertThat(row)
+            .containsKeys("achievementId", "achievementName").containsEntry("achievementId", null));
+        assertThat(items("qb.app.trees", mine, Map.of("limit", 500)))
+            .filteredOn(row -> map.treeId().equals(row.get("treeId"))).singleElement()
+            .satisfies(row -> assertThat(row).containsKeys("sponsorAvatar", "sponsorHandle"));
+    }
+
+    private List<Map<String, Object>> litCounts(String token, String treeId) {
+        return items("qb.app.tree-lit-counts", token, Map.of("params", Map.of("treeId", treeId), "limit", 500));
     }
 
     @Test

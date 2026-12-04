@@ -127,8 +127,8 @@ test('boards ㊹ ㊹b–㊹f and ㉕ ㉕b–㉕f at 390 px (Q123a)', async ({ pa
   await expect(page.getByTestId('become-sponsor-condition-3')).toBeVisible()
   await boardShot(page, '㉕ BecomeSponsor', 'BecomeSponsor-390.png', { fullPage: true })
 
-  // ㉕e: the platform map (as ⑱ draws it; not centred on the node, see the pull request).
-  await page.goto(`/taker/maps/${map.treeId}`)
+  // ㉕e: the platform map centred on 成为发起方 (Q122d's `?node=`).
+  await page.goto(`/taker/maps/${map.treeId}?node=${map.sponsor}`)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await boardShot(page, '㉕e MapsPlatform', 'MapsPlatform-390.png')
 

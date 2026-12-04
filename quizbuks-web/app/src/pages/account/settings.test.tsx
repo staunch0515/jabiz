@@ -4,6 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 import '../../messages'
+import { BRAND } from '../../qb/brand'
 import { frameServer, json } from '../../test/frameServer'
 
 /*
@@ -107,6 +108,53 @@ describe('㉙ Sign-in and security', () => {
   })
 })
 
+describe('㉙b Sign-in and security, no password yet', () => {
+  const NO_PASSWORD = {
+    '/api/auth/me': () => json(200, { userId: 'u1', displayName: 'Kai', email: 'kai@example.com', roles: ['QB_TAKER'],
+      permissions: ['qb.me', 'qb.account.read'], emailVerified: true, idleTimeoutSeconds: 0, passwordSet: false }),
+    '/api/auth/mfa': () => json(200, { enrolled: false, pending: false, recoveryCodesLeft: 0, passkeys: 0 }),
+    '/api/auth/account/identities': () => json(200, []),
+    '/api/auth/account/sessions': () => json(200, { sessions: [] }),
+    '/api/queries/qb.me.sign-ins': () => json(200, { items: [], offset: 0, limit: 3 }),
+  }
+
+  it('says so in the main colour and leads to the page that mails the link, the address filled in', async () => {
+    serve(NO_PASSWORD)
+    window.history.replaceState(null, '', '/account/security')
+    render(<App />)
+    const row = await screen.findByTestId('security-password')
+    await waitFor(() => expect(row).toHaveAttribute('data-state', 'none'))
+    expect(row).toHaveTextContent('密码还没设过 · 设一个密码')
+    expect(row.querySelector('[data-slot="row-hint"]')).toHaveClass('text-primary')
+    expect(row).toHaveAttribute('href', '/password-reset')
+    row.click()
+    // ㉞e, open while signed in, with the account's address.
+    expect(await screen.findByDisplayValue('kai@example.com')).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/password-reset')
+    await expectAccessible()
+  })
+
+  it('shows the platform\'s line for it on the password\'s own page', async () => {
+    serve(NO_PASSWORD)
+    window.history.replaceState(null, '', '/account/security/password')
+    render(<App />)
+    const block = await screen.findByTestId('change-password')
+    expect(block).toHaveAttribute('data-layout', 'row')
+    expect(screen.getByTestId('set-first-password')).toHaveAttribute('href', '/password-reset')
+  })
+
+  it('keeps "Change password" for an account that has one', async () => {
+    serve({ ...NO_PASSWORD, '/api/auth/me': () => json(200, { userId: 'u1', displayName: 'Kai', email: 'kai@example.com',
+      roles: ['QB_TAKER'], permissions: ['qb.me'], emailVerified: true, idleTimeoutSeconds: 0, passwordSet: true }) })
+    window.history.replaceState(null, '', '/account/security')
+    render(<App />)
+    const row = await screen.findByTestId('security-password')
+    await waitFor(() => expect(row).toHaveAttribute('data-state', 'set'))
+    expect(row).toHaveTextContent('密码修改密码')
+    expect(row).toHaveAttribute('href', '/account/security/password')
+  })
+})
+
 describe('㉚ Notifications', () => {
   it('has the platform\'s mail and push blocks and the board\'s footnote', async () => {
     serve({ '/api/auth/mail/preferences': () => json(200, { templates: [] }) })
@@ -138,7 +186,10 @@ describe('㉛ Blocks and topics', () => {
     expect(screen.getByTestId('strict-topics')).toHaveTextContent('首页只看喜欢的主题')
     expect(screen.getByTestId('account-blocks')).toHaveTextContent('不会出现在首页、视频、搜索和通知里，解除后才会再看到')
     const items = await screen.findAllByTestId('block-list-item')
-    expect(texts(items.map((item) => within(item).getByTestId('block-list-name')))).toEqual(['华擎重工集团', '重型机械安全常识'])
+    expect(texts(items.map((item) => within(item).getByTestId('block-list-name'))))
+      .toEqual(['华擎重工集团', '重型机械安全常识（全部期）'])
+    expect(texts(items.map((item) => within(item).getByTestId('block-list-kind')))).toEqual(['发起方', '知识问答'])
+    expect(within(items[1]!).getByTestId('block-list-initial')).toHaveTextContent('重')
     expect(within(items[0]!).getByTestId('block-list-initial')).toHaveTextContent('华')
     expect(within(items[0]!).getByTestId('block-list-initial')).toHaveClass('rounded-full')
     expect(within(items[1]!).getByTestId('block-list-initial')).not.toHaveClass('rounded-full')
@@ -146,6 +197,18 @@ describe('㉛ Blocks and topics', () => {
     // No date on a row (the board has none).
     expect(items[0]).not.toHaveTextContent('屏蔽于')
     await expectAccessible()
+  })
+})
+
+describe('㉖d Deleting by mail', () => {
+  it('has the board\'s title, explanation and button', async () => {
+    serve()
+    window.history.replaceState(null, '', '/auth/account-deletion')
+    render(<App />)
+    const page = await screen.findByTestId('account-deletion-request')
+    expect(within(page).getByRole('heading', { name: `删除${BRAND.names.zh}的账号` })).toBeInTheDocument()
+    expect(page).toHaveTextContent('填上账号的邮箱，我们寄一封确认邮件。点邮件里的链接，就申请删除；14 天后删除，之前登录可以撤回。')
+    expect(within(page).getByRole('button', { name: '寄确认邮件' })).toBeInTheDocument()
   })
 })
 
@@ -188,6 +251,8 @@ describe('㉖b ㉖c Deleting the account', () => {
     expect(await screen.findByTestId('account-deletion-start')).toHaveTextContent('申请删除账号')
     expect(screen.getByTestId('deletion-wallet')).toHaveTextContent('先去转出学分')
     expect(screen.getByTestId('deletion-wallet')).toHaveAttribute('href', '/wallet')
+    // Said once, at the top: the block's own line under it is not there.
+    expect(screen.getByTestId('account-delete-page')).not.toHaveTextContent('申请后，账号在等待期结束时删除')
     await expectAccessible()
   })
 

@@ -31,14 +31,18 @@ function Text({ title, hint, hintTone = 'muted', id }: RowText & { id?: string }
  * A row that leads to a page: ㉖'s rows (46 px, 58 with a hint, no line between), or the rows of a page under it (60 px,
  * a line under each: `ruled`). `danger`: ㉖'s "Delete account", in red.
  */
-export function LinkRow({ to, testId, ruled = false, danger = false, ...text }: RowText & {
+export function LinkRow({ to, testId, ruled = false, danger = false, onNavigate, state, ...text }: RowText & {
   to: string
   testId: string
   ruled?: boolean
   danger?: boolean
+  /** Told within the tap, just before the app goes to `to`. */
+  onNavigate?: () => void
+  /** The row's state for tests and styles (`data-state`; ㉙b's password row: `none`). */
+  state?: string
 }) {
   return (
-    <Link to={to} data-testid={testId}
+    <Link to={to} data-testid={testId} data-state={state} onNavigate={onNavigate}
       className={cn('hover:bg-accent/60 -mx-4 flex items-center gap-3 px-4',
         ruled ? 'border-border min-h-[60px] border-b' : text.hint ? 'min-h-[58px]' : 'min-h-[46px]',
         danger && 'text-destructive')}>

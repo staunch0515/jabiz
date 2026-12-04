@@ -34,6 +34,8 @@ results:
   unmet:       { kind: { type: text } }
   refs:        { kind: { type: text } }
   gates:       { kind: { type: text, maxLength: 400 } }
+  achievementId: { from: QbTreeNode.achievementId }
+  achievementName: { kind: { type: text } }
   achievements: { kind: { type: text } }
 list:
   sorts: [seq]
@@ -46,7 +48,9 @@ permissions: [qb.play]
 -- entries (<graph>/<node>) not lit, the same SQL as qb.app.publication's nodeUnlocked; refs are the nodes the condition
 -- names as the version in effect resolved them (QbTreeNodeRef), each {node, tree, name, lit}; a reference resolved to
 -- no graph is never lit. gates are the keys of the qb.tree.gate.* parameters that name the node (tree.TreeGates): the
--- page says what lighting it opens.
+-- page says what lighting it opens. achievementId is the achievement the node in effect grants (Q118a2) and
+-- achievementName its names by language (Q122d: the map's gold ring, "得到成就「…」", and how close a joining node's
+-- achievement is).
 -- Q118a2-2: a beforeAnswer entry a:<achievement> is met when the caller holds the achievement: a lit record that froze
 -- it with no revocation (tree.TreeLights#held, the one definition). achievements are those the node's condition names
 -- (QbTreeAchievementRef), each {achievement, name, issuerId, issuerName, held, heldAt, beforeAnswer, grantedBy}, where
@@ -116,6 +120,9 @@ SELECT CAST(g.treeId AS text) AS treeId, g.ownerKind AS ownerKind, g.ownerId AS 
              WHERE r.{{QbTreeNodeRef.treeId}} = CAST(g.treeId AS text)
                AND r.{{QbTreeNodeRef.nodeId}} = d.{{QbTreeNodeDef.nodeId}}) AS text) AS refs,
        gate.gates AS gates,
+       n.{{QbTreeNode.achievementId}} AS achievementId,
+       (SELECT CAST(a.{{QbAchievement.name}} AS text) FROM {{QbAchievement}} a
+        WHERE CAST(a.{{QbAchievement.achievementId}} AS text) = n.{{QbTreeNode.achievementId}}) AS achievementName,
        CAST((SELECT coalesce(jsonb_agg(jsonb_build_object(
                      'achievement', ar.{{QbTreeAchievementRef.achievementId}},
                      'name', CAST(a.{{QbAchievement.name}} AS jsonb),

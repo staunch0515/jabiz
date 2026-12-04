@@ -101,7 +101,7 @@ import { MaintenanceRedirect } from './maintenance'
 import { BecomeSponsorPage } from './become/BecomeSponsorPage'
 import { BECOME_SCHOLAR_PATH, BECOME_SPONSOR_PATH } from './become/paths'
 import { ScholarIntro } from './become/ScholarIntro'
-import { MapPage, MapsPage } from './maps/MapsPage'
+import { MapsPage } from './maps/MapsPage'
 import { questionsOf } from './qb/customItems'
 import { QuestionsPage } from './questions/QuestionsPage'
 import { upOf } from './frame/up'
@@ -317,8 +317,8 @@ function SignedIn({ path }: { path: string }) {
   else if (path === MY_SPONSOR_PATH) page = <MySponsorPage />
   else if (path === BECOME_SPONSOR_PATH) page = <BecomeSponsorPage country={country} />
   else if (path === BECOME_SCHOLAR_PATH) page = <ScholarIntro country={country} />
-  else if (path === MAPS_PATH) page = <MapsPage />
-  else if (mapOf(path)) page = <MapPage key={path} treeId={mapOf(path)!} country={country} />
+  else if (path === MAPS_PATH) page = <MapsPage country={country} />
+  else if (mapOf(path)) page = <MapsPage treeId={mapOf(path)!} country={country} />
   // Q119d ㉑+: a Sponsor's own questions.
   else if (questionsOf(path)) page = <QuestionsPage key={path} sponsor={questionsOf(path)!} country={country} />
   else if (path === REFERRALS_PATH) page = <ReferralsPage />
@@ -537,7 +537,12 @@ function Routes() {
     return frame(<MailLinkPage {...navigation} page={path.slice('/auth/'.length)} brand={brand}
       signInPath="/login" passwordResetPath="/password-reset" signUpNote={terms}
       // ㉟j: where the passkeys are managed, the row under "Add a passkey".
-      passkeysPath={ACCOUNT_SECURITY_PATH} />)
+      passkeysPath={ACCOUNT_SECURITY_PATH}
+      // ㉖d: the board's words, and no way back to signing in (whoever has no app has nothing to sign in to here).
+      accountDeletionRequest={{
+        title: tApp('set.deletionRequest.title'), hint: tApp('set.deletionRequest.hint'),
+        submitLabel: tApp('set.deletionRequest.send'), below: tApp('set.deletionRequest.below'), back: false,
+      }} />)
   }
   if (path === '/login/oidc') {
     return frame(<OidcCallback brand={brand} fallbackPath={HOME}
@@ -591,8 +596,9 @@ function Routes() {
   // Where signing in leads: a page of the app the person came from (a share link's), else home.
   const next = new URLSearchParams(search).get('next')
   const afterSignIn = next && next.startsWith('/') && !next.startsWith('//') ? next : HOME
-  // Signed in, the pages of signing up and asking for a new password lead home.
-  if (signedIn && (path === '/signup' || path === '/password-reset')) return <Redirect to={HOME} />
+  // Signed in, the page of signing up leads home. Asking for a password link stays open: an account that never set a
+  // password sets its first one there (board ㉙b leads to ㉞e).
+  if (signedIn && path === '/signup') return <Redirect to={HOME} />
   if (path === '/password-reset') {
     return frame(<PasswordResetRequest {...navigation} brand={brand} signInPath="/login" />)
   }

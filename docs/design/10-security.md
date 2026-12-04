@@ -1484,6 +1484,8 @@ class CustomerPersonalData implements PersonalDataEraser {
   应用 `loads()` 的数据视图或字段不存在、同名加载含义不同也报告。
 - **前端**：`@jabiz/ui` 的 `AccountDeletion`（账户页：状态、提示、确认身份、申请与撤回）、`AccountDeletionRequest`（不装 App 的网页：填邮箱）与
   `MailLinkPage` 的 `account-deletion` 页（用链接，必要时先确认提示）；示范门户挂在账户页与 `/portal/auth/account-deletion`。
+  删除的日期与今天同一年时不写年（"12月18日"），别的年份带年（17zz37）。`AccountDeletionRequest` 的标题、说明、按钮文字与页下的说明（`title`、`hint`、`submitLabel`、`below`）
+  由应用给出（缺省为平台的文字；确认页的标题不受影响），经 `MailLinkPage` 时为 `accountDeletionRequest`；"返回登录"是整行的按钮，`back={false}` 不显示（17zz37）。
 
 
 ## 18. 按客户端地址的国家【决策 D74，阶段 17zl】
