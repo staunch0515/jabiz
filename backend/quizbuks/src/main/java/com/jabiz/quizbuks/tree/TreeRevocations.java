@@ -8,6 +8,7 @@ import com.jabiz.process.ProcessDefinition;
 import com.jabiz.query.EntityQuery;
 import com.jabiz.query.QueryPredicate;
 import com.jabiz.quizbuks.QbPermissions;
+import com.jabiz.quizbuks.achievement.QbAchievements;
 import com.jabiz.quizbuks.identity.CallerChecks;
 import com.jabiz.quizbuks.operator.OperatorChecks;
 import com.jabiz.quizbuks.operator.QbOperators;
@@ -64,6 +65,13 @@ public final class TreeRevocations {
     static final String FOUND = "revoke.found";
     static final String REQUEST = "revoke.request";
     static final String DECIDED = "revoke.decided";
+    /** Q118d: the subject's awards, their revocations and lit records, to revoke the award a lighting gave. */
+    static final String AWARDS = "revoke.awards";
+    static final String AWARD_REVOCATIONS = "revoke.awardRevocations";
+    static final String SUBJECT_LITS = "revoke.subjectLits";
+    static final String SUBJECT_REVOCATIONS = "revoke.subjectRevocations";
+    /** Q118d: the owner whose rules are evaluated again, an award having been revoked with no other lighting for it. */
+    static final String RECHECK = "revoke.recheck";
 
     private TreeRevocations() {}
 
@@ -260,14 +268,26 @@ public final class TreeRevocations {
                     QueryEntities.query(QbTrees.defaultDataset(QbTrees.REVOCATION), ctx -> byId("litId",
                         first(ctx, FOUND) == null ? null : first(ctx, FOUND).get("litId")), REVOKED),
                     QueryEntities.query(ApprovalEntities.REQUEST_DATASET, ctx -> EntityQuery.builder()
-                        .where(new QueryPredicate.In("requestId", foundRequest(ctx))).limit(1).build(), REQUEST)))
+                        .where(new QueryPredicate.In("requestId", foundRequest(ctx))).limit(1).build(), REQUEST),
+                    QueryEntities.query(QbAchievements.defaultDataset(QbAchievements.AWARD),
+                        TreeRevocations::foundSubject, AWARDS),
+                    QueryEntities.query(QbAchievements.defaultDataset(QbAchievements.AWARD_REVOCATION),
+                        TreeRevocations::foundSubject, AWARD_REVOCATIONS),
+                    QueryEntities.query(QbTrees.defaultDataset(QbTrees.LIT), TreeRevocations::foundSubject,
+                        SUBJECT_LITS),
+                    QueryEntities.query(QbTrees.defaultDataset(QbTrees.REVOCATION), TreeRevocations::foundSubject,
+                        SUBJECT_REVOCATIONS)))
                 .step("Check the approval", RequireApproval.<ProcessContext>when(
                     ctx -> ownRequest(ctx) && ApprovalEntities.APPROVED.equals(result(ctx).status()), SUBJECT,
                     ctx -> approvalCase(first(ctx, ROW)).preparedBy(result(ctx).preparerId()), APPROVAL))
                 .compute("Decide", (metadata, ctx) -> decided(ctx))
                 .step("Tell the person", PublishEvent.<ProcessContext>when(
                     ctx -> QbTrees.REVOKE_DONE.equals(ctx.contains(DECIDED) ? ctx.get(DECIDED) : null),
-                    REVOKED_EVENT, TreeRevocations::revokedPayload)));
+                    REVOKED_EVENT, TreeRevocations::revokedPayload))
+                .step("Evaluate the owner's rules again", PublishEvent.<ProcessContext>when(
+                    ctx -> ctx.contains(RECHECK), com.jabiz.quizbuks.achievement.AchievementRecords.RECHECK_EVENT,
+                    ctx -> Map.of("subjectKind", QbTrees.USER, "subjectId", first(ctx, ROW).get("subjectId"),
+                        "ownerId", ctx.get(RECHECK)))));
     }
 
     private static TreeProcesses.ApprovalResultInput result(ProcessContext ctx) {
@@ -314,6 +334,7 @@ public final class TreeRevocations {
                 revocation.put("approvalRequestId", input.requestId());
                 revocation.put("revokedAt", ctx.opTime());
                 ctx.changes().insert(QbTrees.REVOCATION, revocation);
+                revokeAward(ctx, row);
             }
             status = QbTrees.REVOKE_DONE;
         } else if (ApprovalEntities.REJECTED.equals(input.status())) {
@@ -327,6 +348,61 @@ public final class TreeRevocations {
         ctx.put(DECIDED, status);
         ctx.put(OUTPUT, new RevokeOutput(String.valueOf(row.id()), (String) row.get("litId"), status,
             input.requestId()));
+    }
+
+    /** Q118d: the lit records, awards and revocations of the request's subject (none before it is found). */
+    private static EntityQuery foundSubject(ProcessContext ctx) {
+        EntityInstance found = first(ctx, FOUND);
+        return EntityQuery.builder().where(new QueryPredicate.And(List.of(
+            new QueryPredicate.In("subjectId", found == null ? List.of() : List.of(found.get("subjectId"))),
+            new QueryPredicate.Eq("subjectKind", found == null ? QbTrees.USER : found.get("subjectKind")))))
+            .limit(TreeLighting.MAX_ROWS).build();
+    }
+
+    /**
+     * Q118d (Q118 §2.1): the award the lighting gave is revoked with it. Another lit record of the subject, not revoked,
+     * that froze the same achievement gives it again at once (one award); with none, the owner's rules on the answers are
+     * evaluated again (QB_ACHIEVEMENT_EVALUATE, for a Taker), which give it again if they are met.
+     */
+    static void revokeAward(ProcessContext ctx, EntityInstance request) {
+        String litId = String.valueOf((Object) request.get("litId"));
+        java.util.Set<String> revokedAwards = new java.util.HashSet<>();
+        list(ctx, AWARD_REVOCATIONS).forEach(r -> revokedAwards.add(String.valueOf((Object) r.get("awardId"))));
+        EntityInstance award = list(ctx, AWARDS).stream()
+            .filter(a -> litId.equals(String.valueOf((Object) a.get("litId")))
+                && !revokedAwards.contains(String.valueOf(a.id()))).findFirst().orElse(null);
+        if (award == null) {
+            return;
+        }
+        Map<String, Object> revocation = new LinkedHashMap<>();
+        revocation.put("awardId", String.valueOf(award.id()));
+        revocation.put("subjectKind", award.get("subjectKind"));
+        revocation.put("subjectId", award.get("subjectId"));
+        revocation.put("litId", litId);
+        revocation.put("reason", request.get("reason"));
+        revocation.put("revokedAt", ctx.opTime());
+        ctx.changes().insert(QbAchievements.AWARD_REVOCATION, revocation);
+        String achievementId = String.valueOf((Object) award.get("achievementId"));
+        java.util.Set<String> revokedLits = new java.util.HashSet<>();
+        list(ctx, SUBJECT_REVOCATIONS).forEach(r -> revokedLits.add(String.valueOf((Object) r.get("litId"))));
+        revokedLits.add(litId);
+        EntityInstance other = list(ctx, SUBJECT_LITS).stream()
+            .filter(l -> achievementId.equals(String.valueOf((Object) l.get("achievementId")))
+                && !revokedLits.contains(String.valueOf(l.id())))
+            .min(java.util.Comparator.comparing(l -> String.valueOf((Object) l.get("litAt")))).orElse(null);
+        if (other != null) {
+            Map<String, Object> again = new LinkedHashMap<>();
+            again.put("subjectKind", award.get("subjectKind"));
+            again.put("subjectId", award.get("subjectId"));
+            again.put("achievementId", achievementId);
+            again.put("ownerId", award.get("ownerId"));
+            again.put("awardedAt", ctx.opTime());
+            again.put("source", QbAchievements.NODE);
+            again.put("litId", String.valueOf(other.id()));
+            ctx.changes().insert(QbAchievements.AWARD, again);
+        } else if (QbTrees.USER.equals(award.get("subjectKind"))) {
+            ctx.put(RECHECK, String.valueOf((Object) award.get("ownerId")));
+        }
     }
 
     private static Map<String, Object> revokedPayload(ProcessContext ctx) {
@@ -367,5 +443,11 @@ public final class TreeRevocations {
     private static EntityInstance first(ProcessContext ctx, String key) {
         List<EntityInstance> found = ctx.contains(key) ? (List<EntityInstance>) ctx.get(key) : null;
         return found == null || found.isEmpty() ? null : found.get(0);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<EntityInstance> list(ProcessContext ctx, String key) {
+        List<EntityInstance> found = ctx.contains(key) ? (List<EntityInstance>) ctx.get(key) : null;
+        return found == null ? List.of() : found;
     }
 }

@@ -41,6 +41,8 @@ public final class TreeSupport {
     static final String DEFS = "support.defs";
     static final String LITS = "support.lits";
     static final String REVOKED = "support.revoked";
+    static final String AWARDS = "support.awards";
+    static final String AWARDS_REVOKED = "support.awardsRevoked";
     static final String OUTPUT = "support.output";
 
     private TreeSupport() {}
@@ -99,7 +101,13 @@ public final class TreeSupport {
                     QueryEntities.query(QbTrees.defaultDataset(QbTrees.LIT), ctx -> subject(input(ctx).userId()),
                         LITS),
                     QueryEntities.query(QbTrees.defaultDataset(QbTrees.REVOCATION),
-                        ctx -> subject(input(ctx).userId()), REVOKED)))
+                        ctx -> subject(input(ctx).userId()), REVOKED),
+                    QueryEntities.query(com.jabiz.quizbuks.achievement.QbAchievements.defaultDataset(
+                        com.jabiz.quizbuks.achievement.QbAchievements.AWARD), ctx -> subject(input(ctx).userId()),
+                        AWARDS),
+                    QueryEntities.query(com.jabiz.quizbuks.achievement.QbAchievements.defaultDataset(
+                        com.jabiz.quizbuks.achievement.QbAchievements.AWARD_REVOCATION),
+                        ctx -> subject(input(ctx).userId()), AWARDS_REVOKED)))
                 .compute("Show the person's lighting", (metadata, ctx) -> ctx.put(OUTPUT, show(ctx)));
         });
     }
@@ -129,7 +137,9 @@ public final class TreeSupport {
                 : String.valueOf((Object) lit.get("achievementId"))));
         }
         Set<TreeLights.NodeRef> litNow = TreeLights.litNow(lits, revocations.keySet());
-        Set<String> held = TreeLights.held(lits, revocations.keySet());
+        Set<String> held = TreeLights.held(list(ctx, AWARDS).stream().map(row -> new TreeLights.Award(
+            String.valueOf(row.id()), String.valueOf((Object) row.get("achievementId")))).toList(),
+            list(ctx, AWARDS_REVOKED).stream().map(row -> String.valueOf((Object) row.get("awardId"))).toList());
         Map<String, Object> names = new LinkedHashMap<>();
         Map<String, Integer> order = new LinkedHashMap<>();
         for (EntityInstance def : list(ctx, DEFS)) {
