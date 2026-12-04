@@ -53,7 +53,7 @@ public final class StaffProcesses {
     public static final String CONFIRM = "QB_STAFF_REDEMPTION_CONFIRM";
     public static final String DECLINE = "QB_STAFF_REDEMPTION_DECLINE";
 
-    /** The ID the taker gave the sponsor: their user id. */
+    /** The ID the taker gave the sponsor: their user id, or (Q121e) their staff code {@code ST-XXXX-XX}. */
     public record StaffRef(@NotBlank @Size(max = 128) String userId) {}
 
     /** Who the ID is: their name in the App, and whether they are on the sponsor's staff already. */
@@ -67,6 +67,7 @@ public final class StaffProcesses {
 
     static final String INPUT = RedemptionProcesses.INPUT;
     static final String TARGET = "target";
+    static final String CODE = "staffCode";
     static final String SPONSOR_ID = "staffSponsorId";
     static final String PROFILE = "profile";
     static final String SPONSOR_ACCOUNT = "sponsorAccount";
@@ -85,6 +86,17 @@ public final class StaffProcesses {
                 .steps(CallerChecks::refuseBanned)
                 .contextFactory(StaffProcesses::sponsorStart)
                 .outputMapper(ctx -> ctx.get(OUTPUT, Candidate.class));
+            // Q121e: the short staff code the taker's App shows (ST-8K2F-4Q) names them as well as their id does; ADD and
+            // REMOVE then take the id this returns.
+            pb.step("Find the staff code", QueryEntities.<ProcessContext>of(QbRewards.defaultDataset(StaffCodes.ENTITY),
+                    ctx -> EntityQuery.builder().where(new QueryPredicate.In("code", List.of(codeOf(ctx)))).limit(1)
+                        .build(), CODE))
+                .compute("Who the code names", (metadata, ctx) -> {
+                    String userId = StaffCodes.userOf(RedemptionProcesses.list(ctx, CODE));
+                    if (userId != null) {
+                        ctx.put(TARGET, userId);
+                    }
+                });
             loadCandidate(pb);
             pb.compute("Describe them", (metadata, ctx) -> {
                 EntityInstance place = candidate(ctx);
@@ -276,6 +288,12 @@ public final class StaffProcesses {
         } catch (IllegalArgumentException e) {
             return id.strip();
         }
+    }
+
+    /** The code's characters in what the Sponsor typed; a string no code has when it is not one (a user id). */
+    private static String codeOf(ProcessContext ctx) {
+        String code = StaffCodes.parse(ctx.get(INPUT, StaffRef.class).userId());
+        return code == null ? "-" : code;
     }
 
     static String target(ProcessContext ctx) {

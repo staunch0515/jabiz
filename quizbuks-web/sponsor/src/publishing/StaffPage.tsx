@@ -23,7 +23,10 @@ import { addStaff, findStaff, readStaff, removeStaff, type StaffCandidate, type 
 
 export const STAFF_PATH = profilePath('staff')
 export const STAFF_QUERY = ['qb', 'staff'] as const
-/** A user id: 36 characters; the form takes a little more so a pasted one with spaces still fits. */
+/**
+ * A staff code (`ST-XXXX-XX`, Q121e: 10 characters) or a user id (36); the form takes a little more so a pasted one
+ * with spaces still fits. The server tells which it is.
+ */
 const ID_LENGTH = 64
 
 /**

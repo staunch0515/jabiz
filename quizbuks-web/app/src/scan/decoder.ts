@@ -116,3 +116,41 @@ async function scriptDecoder(): Promise<Decoder> {
     },
   }
 }
+
+/**
+ * Q121e (board ⑬, "从相册选图"): the text of a QR code in a picture the person chose, or null when there is none. The
+ * picture is read on the phone and never sent: the browser's detector where it reads QR codes, else jsQR on the whole
+ * picture scaled down to {@link SCRIPT_EDGE} and on its middle at full size.
+ */
+export async function decodeImage(file: Blob): Promise<string | null> {
+  const bitmap = await createImageBitmap(file)
+  try {
+    const Detector = (globalThis as { BarcodeDetector?: BarcodeDetectorClass }).BarcodeDetector
+    if (Detector) {
+      try {
+        if ((await Detector.getSupportedFormats()).includes('qr_code')) {
+          const found = await new Detector({ formats: ['qr_code'] }).detect(bitmap)
+          if (found[0]?.rawValue) return found[0].rawValue
+        }
+      } catch {
+        // No detection service on this phone: the script reads it.
+      }
+    }
+    const { default: jsQR } = await import('jsqr')
+    const canvas = document.createElement('canvas')
+    const context = canvas.getContext('2d', { willReadFrequently: true })
+    if (!context) return null
+    for (const middle of [false, true]) {
+      const { sx, sy, sw, sh, dw, dh } = region(bitmap.width, bitmap.height, middle)
+      canvas.width = dw
+      canvas.height = dh
+      context.drawImage(bitmap, sx, sy, sw, sh, 0, 0, dw, dh)
+      const image = context.getImageData(0, 0, dw, dh)
+      const text = jsQR(image.data, image.width, image.height, { inversionAttempts: 'attemptBoth' })?.data
+      if (text) return text
+    }
+    return null
+  } finally {
+    bitmap.close()
+  }
+}

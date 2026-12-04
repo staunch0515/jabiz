@@ -7,7 +7,6 @@ const en = {
   scan: {
     open: 'Scan',
     title: 'Scan a code',
-    hint: 'Point the camera at the QR code on the Sponsor\'s screen or on a poster in the shop.',
     starting: 'Starting the camera…',
     scanning: 'Looking for a code…',
     foreign: `This is not a ${BRAND.names.en} code. Point the camera at the code on the Sponsor's screen or poster.`,
@@ -18,7 +17,13 @@ const en = {
     again: 'Try again',
     cancel: 'Close',
     scanAgain: 'Scan again',
-    privacy: 'The picture stays on your phone: only the code\'s link is used.',
+    aim: 'Point at the QR code',
+    aimCounter: 'A code at the counter: collect a prize',
+    aimPoster: 'A code on a poster or a package: open a quiz',
+    fromPhoto: 'Choose a photo',
+    noCodeInPhoto: 'No code was found in this photo. Try another, or scan with the camera.',
+    torchOn: 'Turn the torch on',
+    torchOff: 'Turn the torch off',
   },
 }
 
@@ -26,7 +31,6 @@ const zh: typeof en = {
   scan: {
     open: '扫一扫',
     title: '扫码',
-    hint: '把相机对准发起方屏幕上或店内海报上的二维码。',
     starting: '正在打开相机…',
     scanning: '正在寻找二维码…',
     foreign: `这不是${BRAND.names.zh}的码。请对准发起方屏幕或海报上的码。`,
@@ -37,7 +41,13 @@ const zh: typeof en = {
     again: '重试',
     cancel: '关闭',
     scanAgain: '再扫一次',
-    privacy: '画面只留在你的手机上，只使用码中的链接。',
+    aim: '对准二维码',
+    aimCounter: '柜台上的码：领奖品',
+    aimPoster: '海报、包装上的码：打开知识问答',
+    fromPhoto: '从相册选图',
+    noCodeInPhoto: '这张图里没有找到二维码。换一张，或者用相机扫。',
+    torchOn: '打开手电筒',
+    torchOff: '关闭手电筒',
   },
 }
 
@@ -45,7 +55,6 @@ const ja: typeof en = {
   scan: {
     open: 'スキャン',
     title: 'コードを読み取る',
-    hint: '主催者の画面か店内ポスターの QR コードにカメラを向けてください。',
     starting: 'カメラを起動しています…',
     scanning: 'コードを探しています…',
     foreign: `${BRAND.names.ja}のコードではありません。主催者の画面かポスターのコードにカメラを向けてください。`,
@@ -56,7 +65,13 @@ const ja: typeof en = {
     again: 'もう一度',
     cancel: '閉じる',
     scanAgain: 'もう一度読み取る',
-    privacy: '映像は端末の中だけで使われ、コードのリンクだけを使います。',
+    aim: 'QR コードに合わせてください',
+    aimCounter: 'カウンターのコード：賞品を受け取る',
+    aimPoster: 'ポスターやパッケージのコード：クイズを開く',
+    fromPhoto: '写真から選ぶ',
+    noCodeInPhoto: 'この写真にはコードが見つかりません。別の写真を選ぶか、カメラで読み取ってください。',
+    torchOn: 'ライトをつける',
+    torchOff: 'ライトを消す',
   },
 }
 

@@ -7,6 +7,7 @@ import com.jabiz.process.ProcessDefinitionBuilder;
 import com.jabiz.query.EntityQuery;
 import com.jabiz.query.QueryPredicate;
 import com.jabiz.quizbuks.QbPermissions;
+import com.jabiz.quizbuks.page.QbSponsorPages;
 import com.jabiz.quizbuks.publishing.PublisherKind;
 import com.jabiz.quizbuks.identity.CallerChecks;
 import com.jabiz.quizbuks.identity.QbAccounts;
@@ -118,8 +119,13 @@ public final class RedemptionProcesses {
     public record Prize(UUID redemptionId, String attemptId, String code, BigDecimal amount, String description,
         String publicationName, String status, Instant expiresAt, String sourceKind) {}
 
-    /** @param kind the code's kind: a rotating one redeems at once, a printed one makes a claim to confirm */
-    public record CheckOutput(String sponsorCompany, String kind, List<Prize> prizes) {}
+    /**
+     * @param kind the code's kind: a rotating one redeems at once, a printed one makes a claim to confirm
+     * @param sponsorAvatar the sponsor's picture (Q121e, board ⑩), if any
+     * @param sponsorHandle the sponsor's published page (Q121e: "看它的发布"), if it has one
+     */
+    public record CheckOutput(String sponsorCompany, String kind, List<Prize> prizes, UUID sponsorAvatar,
+        String sponsorHandle) {}
 
     public record ClaimInput(@Sensitive @NotBlank @Size(max = QbRewards.TOKEN_LENGTH) String scannedKey,
         @NotNull UUID redemptionId) {
@@ -146,6 +152,7 @@ public final class RedemptionProcesses {
     static final String CARDS = "cards";
     static final String SPONSOR_ID = "sponsorId";
     static final String SPONSOR = "sponsor";
+    static final String SPONSOR_PAGE = "sponsorPage";
     static final String OUTPUT = "output";
     static final String CHANGED = "changed";
 
@@ -289,7 +296,11 @@ public final class RedemptionProcesses {
                         .limit(50).build(), PRIZES),
                     QueryEntities.query(QbAccounts.defaultDataset(QbAccounts.SPONSOR), ctx -> EntityQuery.builder()
                         .where(new QueryPredicate.In("userId", List.of(ctx.get(SPONSOR_ID)))).limit(1).build(),
-                        SPONSOR)))
+                        SPONSOR),
+                    // Q121e: where "看它的发布" leads, when the sponsor has a published page.
+                    QueryEntities.query(QbSponsorPages.PUBLIC_DATASET, ctx -> EntityQuery.builder()
+                        .where(new QueryPredicate.In("userId", List.of(ctx.get(SPONSOR_ID)))).limit(1).build(),
+                        SPONSOR_PAGE)))
                 .step("Load their publications", QueryEntities.<ProcessContext>of(
                     QbPublications.defaultDataset(QbPublications.CARD), ctx -> EntityQuery.builder()
                         .where(new QueryPredicate.In("publicationId", list(ctx, PRIZES).stream()
@@ -318,8 +329,11 @@ public final class RedemptionProcesses {
                             RewardSources.referral(redemption.get("sourceKind")) ? RewardSources.REFERRAL
                                 : RewardSources.ATTEMPT));
                     }
+                    EntityInstance page = first(ctx, SPONSOR_PAGE);
+                    Object avatar = sponsor == null ? null : sponsor.get("avatar");
                     ctx.put(OUTPUT, new CheckOutput(sponsor == null ? null : sponsor.get("company"),
-                        token.get("kind"), List.copyOf(prizes)));
+                        token.get("kind"), List.copyOf(prizes), avatar == null ? null : uuid(avatar),
+                        page == null ? null : page.get("handle")));
                 });
         });
     }

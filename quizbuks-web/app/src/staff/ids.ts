@@ -14,6 +14,8 @@ export const STAFF_PROCESS = {
   /** Q89c: a taker's pass, read by its QR or its digits, and the prize handed over by it. */
   passCheck: 'QB_STAFF_REDEMPTION_PASS_CHECK',
   passRedeem: 'QB_STAFF_REDEMPTION_PASS_REDEEM',
+  /** Q121e: the caller's own staff code (`reward.StaffCodes`). */
+  code: 'QB_STAFF_CODE_GET',
 } as const
 
 /** Q89c: the taker's own pass for a prize (`reward.PassProcesses`). */

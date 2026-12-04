@@ -58,7 +58,7 @@ import { InboxPage } from './inbox/InboxPage'
 import { forgetAttempts } from './play/storage'
 import { itemPage } from './routes'
 import { AppFrame } from './frame/AppFrame'
-import { INBOX_REWARDS_PATH, legacyTarget, MY_PASSES_PATH, PRIZES_PATH, SEARCH_PATH, FINISHED_PATH, UNFINISHED_PATH, reviewOf } from './frame/areas'
+import { INBOX_REWARDS_PATH, legacyTarget, MY_PASSES_PATH, passShowOf, PRIZES_PATH, SEARCH_PATH, FINISHED_PATH, UNFINISHED_PATH, reviewOf } from './frame/areas'
 import { useSignOut } from './frame/signOut'
 import { PrizesPage } from './pages/PrizesPage'
 import { MyPassesPage } from './pass/MyPassesPage'
@@ -93,6 +93,7 @@ import { HANDLED_PATH, STAFF_PATH } from './staff/api'
 import { SCAN_PATH, ScanPage } from './scan/ScanPage'
 import { StaffDeskPage } from './staff/StaffDeskPage'
 import { PassPage } from './pass/PassPage'
+import { PassShowPage } from './pass/PassShowPage'
 import { StaffHandledPage } from './staff/StaffHandledPage'
 import { PayoutPage } from './wallet/PayoutPage'
 import { WalletPage } from './wallet/WalletPage'
@@ -298,6 +299,8 @@ function SignedIn({ path }: { path: string }) {
   else if (path === UNFINISHED_PATH) page = <HistoryPage tab="unfinished" />
   else if (path === PRIZES_PATH) page = <PrizesPage />
   else if (path === MY_PASSES_PATH) page = <MyPassesPage />
+  // Q121e ㊶: a prize's pass, a page of its own.
+  else if (passShowOf(path)) page = <PassShowPage key={path} redemptionId={passShowOf(path)!} />
   else if (path === PAYOUT_PATH) page = <PayoutPage />
   else if (path === BANK_PATH) page = <BankPage />
   else if (kudosMethodOf(path)) page = <KudosMethodPage key={path} method={kudosMethodOf(path)!} />
@@ -331,7 +334,7 @@ function SignedIn({ path }: { path: string }) {
   else if (item?.page === 'pass') page = <PassPage key={item.id} passKey={item.id} />
   else page = <PageState kind="notFound" titleAs="h1" description={t('notFound')} />
   // The navigation is the app's; the welcome step stands alone, and answering keeps the screen to the question.
-  const nav = path !== WELCOME && item?.page !== 'play'
+  const nav = path !== WELCOME && path !== SCAN_PATH && item?.page !== 'play'
   const pages = (
     <AppFrame nav={nav}>
       <Header search={nav} welcome={path === WELCOME} />
