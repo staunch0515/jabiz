@@ -227,7 +227,7 @@ describe('a visitor', () => {
     expect(screen.getByTestId('legal-upcoming')).toHaveTextContent('version 2')
     expect(screen.getByTestId('legal-history-2')).toHaveTextContent('Announced')
     expect(screen.getByTestId('legal-history-1')).toHaveTextContent('In effect')
-    // The texts keep the row of links at the bottom; the help and About have none (Q122b2).
+    // Signed out, the texts keep the row of links at the bottom; the help and About have none (Q122b2).
     expect(screen.getByTestId('legal-links')).toBeInTheDocument()
     await userEvent.click(within(screen.getByTestId('legal-upcoming')).getByRole('link'))
     await waitFor(() => expect(screen.getByTestId('legal-text')).toHaveAttribute('data-version', '2'))
@@ -414,6 +414,14 @@ describe('a signed-in Taker', () => {
     expect(screen.getByRole('navigation', { name: 'App' })).toBeInTheDocument()
     expect(posted.find((p) => p.path === '/api/processes/QB_CONSENT_ACCEPT/latest')?.body).toEqual({
       items: [{ kind: 'TERMS_APP', versionNo: 3 }] })
+  })
+
+  it('reads a text without the row of text links at the bottom (Q122e: none on a signed-in page)', async () => {
+    server({ profile: { displayName: 'Mei', countryCode: 'JP', city: null, preferredCurrency: 'JPY', revision: 1 } })
+    window.history.replaceState(null, '', '/legal/terms')
+    render(<App />)
+    expect(await screen.findByTestId('legal-text')).toBeInTheDocument()
+    expect(screen.queryByTestId('legal-links')).toBeNull()
   })
 
   it('reads the very version the prompt names (review L6)', async () => {
