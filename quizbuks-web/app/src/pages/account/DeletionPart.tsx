@@ -41,7 +41,7 @@ export function DeletionPart() {
           {list('kept')}
         </>
       )}
-      <AccountDeletion className="pt-5"
+      <AccountDeletion className="pt-5 [&_p:empty]:hidden"
         onRequested={() => void queryClient.invalidateQueries({ queryKey: DELETION_QUERY })} />
       {pending ? (
         <p className="text-muted-foreground pt-2.5 text-[13px] leading-relaxed" data-testid="deletion-pending-note">

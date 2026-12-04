@@ -24,6 +24,8 @@ async function shot(page: Page, name: string, file: string, fullPage = false) {
 }
 
 const DAY = 86_400_000
+/** The identity providers as an entry offering Google answers them (boards ㉙ ㉙b). */
+const GOOGLE = [{ id: 'google', kind: 'google', label: 'Google' }]
 
 test.describe('the settings boards at 390 px, in Chinese (screenshots for the pull request)', () => {
   test.use({ locale: 'zh-CN', viewport: { width: 390, height: 844 }, hasTouch: true })
@@ -61,9 +63,13 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
     await page.mouse.wheel(0, 2000)
     await shot(page, '㉗b SetProfileSponsors', '27b-profile-390.png')
 
+    // The test system has no identity provider: answered as one offering Google would (the board's row).
+    await page.route('**/api/auth/oidc/providers**', (route) => route.fulfill({ json: GOOGLE }))
     await page.goto('/taker/account/security')
     await expect(page.getByTestId('sign-in').first()).toBeVisible()
+    await expect(page.getByTestId('security-identities')).toContainText('Google')
     await shot(page, '㉙ SetSecurity', '29-security-390.png')
+    await page.unroute('**/api/auth/oidc/providers**')
 
     await page.goto('/taker/account/mail')
     await expect(page.getByTestId('mail-footnote')).toBeVisible()
@@ -128,7 +134,9 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
     await page.getByTestId('profile-save').click()
     await expect(page.getByTestId('home')).toBeVisible()
 
+    await page.route('**/api/auth/oidc/providers**', (route) => route.fulfill({ json: GOOGLE }))
     await page.goto('/taker/account/security')
+    await expect(page.getByTestId('security-identities')).toContainText('Google')
     const row = page.getByTestId('security-password')
     await expect(row).toHaveAttribute('data-state', 'none')
     await expect(row).toContainText('还没设过 · 设一个密码')
