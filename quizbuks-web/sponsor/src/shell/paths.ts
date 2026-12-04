@@ -27,10 +27,12 @@ export const FEE_ACCOUNT_PATH = '/money/account'
 export const AI_CREDIT_PATH = '/money/ai'
 export const BILLS_PATH = '/money/bills'
 
-/** Media & texts, the asset library under the quizzes (Q119a). */
-export const ASSETS_PATH = '/quizzes/library'
-/** The products, a tab of the quizzes (Q119a). */
-export const PRODUCTS_PATH = '/quizzes/products'
+/** The asset library, under the Sponsor's name (S1, board D0; was under the quizzes, Q119a). */
+export const ASSETS_PATH = '/company/library'
+/** The products, under the Sponsor's name (S1, board D0; were a tab of the quizzes, Q119a). */
+export const PRODUCTS_PATH = '/company/products'
+/** The platform's messages to the Sponsor, first under the Sponsor's name (S1, board D0). */
+export const INBOX_PATH = '/company/inbox'
 
 /** The Sponsor's own pages, under their name at the top right (Q119a: the hub of Q79). */
 export const COMPANY_PATH = '/company'

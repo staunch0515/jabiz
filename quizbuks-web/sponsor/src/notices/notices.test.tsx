@@ -263,7 +263,7 @@ describe('the message centre', () => {
     // F-C2: the usage notice leads to the asset library.
     const usage = items[2]
     await user.click(within(usage).getByTestId('announcement-open'))
-    expect(within(usage).getByTestId('announcement-action')).toHaveAttribute('href', '/quizzes/library')
+    expect(within(usage).getByTestId('announcement-action')).toHaveAttribute('href', '/company/library')
     expect(within(usage).getByTestId('announcement-action')).toHaveTextContent('Open Media & texts')
     // F-C10c: a person's reply in the AI help opens the help's panel on its conversation.
     const reply = items[3]

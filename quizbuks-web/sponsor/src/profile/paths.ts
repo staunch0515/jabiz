@@ -29,7 +29,7 @@ export function profileSectionOf(path: string): ProfileSection | null {
 }
 
 /**
- * The products' tab (F-C1c; Q119a: a tab of the quizzes). The addresses the hub's pages had before (Q79) and those of
+ * The products' tab (F-C1c; S1: under the Sponsor's name). The addresses the hub's pages had before (Q79) and those of
  * the pages that moved out of it are in the one list of old addresses (`shell/legacy-paths.json`, F-F3).
  */
 export const PRODUCTS_TAB_PATH = PRODUCTS_PATH

@@ -5,6 +5,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
   EnvironmentBadge,
   Sheet,
@@ -15,12 +16,12 @@ import {
   useIsMobile,
 } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
-import { CircleHelp, FileQuestion, FileUp, Library, Megaphone, Menu, Plus, Send, type LucideIcon } from 'lucide-react'
+import { Menu, Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { QUIZZES_PATH } from '../content/paths'
 import { SPONSOR } from '../messages'
-import { ImportSettingsButton } from '../publishing/PublicationTransfer'
+import { ImportQuizButton } from '../content/QuizTransfer'
 import { NEW_PUBLICATION, publicationPath } from '../publishing/paths'
 import { BrandMark, Wordmark } from '../qb/Illustrations'
 import { navigate } from '../qb/router'
@@ -31,27 +32,27 @@ import { ShellContext } from './context'
 import { DEFAULT_BOTTOM_BAR, LAYOUT_QUERY, readLayout } from './layout'
 import { spaLink } from './links'
 import { STICKY_TOP_SLOT, useStickyTop } from './stickyTop'
-import { ASSETS_PATH, HOME_PATH, NEW_PARAM, NOTICES_PATH } from './paths'
+import { HOME_PATH, NEW_PARAM, NOTICES_PATH } from './paths'
 import './messages'
 
-interface CreateEntry {
-  key: string
-  icon: LucideIcon
-  /** Where it leads; none for importing settings, which opens the file box in the same click. */
-  path?: string
-}
+/** "+ New"'s entries with a page to open (S1, board D0), each with a line of what it is for. */
+const CREATE = (): readonly { key: 'quiz' | 'publication' | 'notice'; path: string }[] => [
+  { key: 'quiz', path: `${QUIZZES_PATH}?${NEW_PARAM}=1` },
+  { key: 'publication', path: publicationPath(NEW_PUBLICATION) },
+  { key: 'notice', path: `${NOTICES_PATH}?${NEW_PARAM}=1` },
+]
 
 /** The width of the frame's row and of the page (Q119a: the prototype's 1360 px). */
 const FRAME_WIDTH = 'mx-auto w-full max-w-[1360px] px-4 md:px-7'
 
 /**
- * The frame of a signed-in Sponsor (F-F3; Q119a, docs/quizbuks/plans/Q119-sponsor-pages.md section 2.1), drawn by the
- * app from the platform's blocks (no `AppShell` sidebar, as the Takers' `AppFrame`): one row at the top with the
- * brand, the six areas, "+ New", the help and the menu under the Sponsor's name. On a phone the areas are in a drawer
- * at the top left and the parameter `qb.sponsor.bottom-bar` names the bottom menu's. The focus moves to the page's
- * title when the route changes.
+ * The frame of a signed-in Sponsor (S1, board D0 of the Sponsor pages' prototype; F-F3, Q119a), drawn by the app from
+ * the platform's blocks (no `AppShell` sidebar, as the Takers' `AppFrame`): one row at the top with the brand, the six
+ * areas (the current one underlined), "+ New", the one "?" (`tools`: the help's window) and the menu under the
+ * Sponsor's name. On a phone the areas are in a drawer at the top left and the parameter `qb.sponsor.bottom-bar` names
+ * the bottom menu's. The focus moves to the page's title when the route changes.
  */
-export function SponsorShell({ path, state, badges, sponsorName, displayName, helpPath, onSignOut, tools, children }: {
+export function SponsorShell({ path, state, badges, sponsorName, displayName, unread, onSignOut, tools, children }: {
   path: string
   state: ShellState
   /** Counts after the areas' names (the Takers' area: claims to confirm and conversations waiting). */
@@ -59,15 +60,16 @@ export function SponsorShell({ path, state, badges, sponsorName, displayName, he
   /** The Sponsor's name, on the menu at the top right (the account's name until it is known). */
   sponsorName: string | null | undefined
   displayName: string | null | undefined
-  helpPath: string
+  /** The platform's unread messages, on "Platform messages" under the name. */
+  unread: number
   onSignOut: () => void
-  /** What the header shows before the help (the AI help of F-C10c, over any page). */
+  /** The help's "?" after "+ New" (S1: one window to ask the AI or open the help centre). */
   tools?: ReactNode
   children: ReactNode
 }) {
   const { t } = useTranslation(SPONSOR)
   const mobile = useIsMobile()
-  const importSettings = useRef<{ open: () => void }>(null)
+  const importQuiz = useRef<{ open: () => void }>(null)
   const content = useRef<HTMLDivElement>(null)
   const shownRoute = useRef(path)
   useStickyTop()
@@ -84,30 +86,29 @@ export function SponsorShell({ path, state, badges, sponsorName, displayName, he
     .map((key) => TOP_AREAS.find((area) => area.key === key)!)
   const name = sponsorName || displayName
 
-  const create: CreateEntry[] = [
-    { key: 'quiz', icon: FileQuestion, path: `${QUIZZES_PATH}?${NEW_PARAM}=1` },
-    { key: 'publication', icon: Megaphone, path: publicationPath(NEW_PUBLICATION) },
-    { key: 'notice', icon: Send, path: `${NOTICES_PATH}?${NEW_PARAM}=1` },
-    { key: 'import-settings', icon: FileUp },
-    { key: 'asset', icon: Library, path: `${ASSETS_PATH}?${NEW_PARAM}=1` },
-  ]
   const createMenu = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button className="rounded-full" size={mobile ? 'icon' : 'default'} data-testid="global-create"
+        <Button className="h-9 rounded-lg" size={mobile ? 'icon' : 'default'} data-testid="global-create"
           aria-label={mobile ? t('shell.create.label') : undefined}>
           <Plus aria-hidden />
           {!mobile && t('shell.create.label')}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-56">
-        {create.map((item) => (
+      <DropdownMenuContent align="end" className="w-64 p-1.5">
+        {CREATE().map((item) => (
           <DropdownMenuItem key={item.key} data-testid={`global-create-${item.key}`}
-            onSelect={() => (item.path ? navigate(item.path) : importSettings.current?.open())}>
-            <item.icon aria-hidden />
-            {t(`shell.create.${item.key === 'import-settings' ? 'importSettings' : item.key}`)}
+            className="flex-col items-start gap-0.5 px-3 py-2.5" onSelect={() => navigate(item.path)}>
+            <span className="text-[0.9375rem] font-semibold">{t(`shell.create.${item.key}`)}</span>
+            <span className="text-muted-foreground text-[13px]">{t(`shell.create.hints.${item.key}`)}</span>
           </DropdownMenuItem>
         ))}
+        <DropdownMenuSeparator />
+        {/* Opens the file box in the same click (a browser opens it only from a person's action). */}
+        <DropdownMenuItem data-testid="global-create-import-quiz" className="px-3 py-2.5 text-[0.9375rem]"
+          onSelect={() => importQuiz.current?.open()}>
+          {t('shell.create.import-quiz')}
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -117,8 +118,8 @@ export function SponsorShell({ path, state, badges, sponsorName, displayName, he
       <div className={cn('bg-background text-foreground flex min-h-svh flex-col',
         mobile && '[--bottom-bar-offset:var(--bottom-bar-height)]')}>
         <EnvironmentBadge />
-        <header data-slot={STICKY_TOP_SLOT} className="bg-card sticky top-0 z-30 border-b">
-          <div className={cn(FRAME_WIDTH, 'flex min-h-16 items-center gap-y-2 py-2', mobile ? 'gap-x-2' : 'gap-x-6')}>
+        <header data-slot={STICKY_TOP_SLOT} className="bg-background sticky top-0 z-30 border-b">
+          <div className={cn(FRAME_WIDTH, 'flex min-h-16 items-center gap-y-2', mobile ? 'gap-x-2 py-2' : 'gap-x-7')}>
             {mobile && <Drawer path={path} state={state} badges={badges} />}
             {/* On a phone the mark alone: the brand's name would push the row past a 360 px screen. */}
             {spaLink(HOME_PATH, {
@@ -128,25 +129,18 @@ export function SponsorShell({ path, state, badges, sponsorName, displayName, he
               'data-testid': 'shell-brand',
             })}
             {!mobile && (
-              <nav aria-label={t('shell.menu')} className="flex min-w-0 flex-1 flex-wrap gap-0.5">
+              <nav aria-label={t('shell.menu')} className="flex min-w-0 flex-1 flex-wrap gap-x-[22px]">
                 {TOP_AREAS.map((area) => (
                   <AreaLink key={area.key} label={t(`shell.areas.${area.key}`)} path={rootOf(area, state)}
-                    testId={`menu-${area.key}`} current={current === area.key} badge={badges[area.key]} />
+                    testId={`menu-${area.key}`} current={current === area.key} badge={badges[area.key]} underline />
                 ))}
               </nav>
             )}
-            <div className={cn('ml-auto flex shrink-0 items-center', mobile ? 'gap-1' : 'gap-2')}>
+            <div className={cn('ml-auto flex shrink-0 items-center', mobile ? 'gap-1' : 'gap-7')}>
               {createMenu}
               {tools}
-              <Button asChild variant="outline" size="icon" className="rounded-full">
-                {spaLink(helpPath, {
-                  children: <CircleHelp aria-hidden />,
-                  'aria-label': t('shell.help'),
-                  'data-testid': 'shell-help',
-                })}
-              </Button>
-              <SponsorMenu name={name} userName={displayName} state={state} compact={mobile}
-                current={current === 'company'} onSignOut={onSignOut} />
+              <SponsorMenu name={name} state={state} compact={mobile} current={current === 'company'} unread={unread}
+                onSignOut={onSignOut} />
             </div>
           </div>
         </header>
@@ -154,7 +148,7 @@ export function SponsorShell({ path, state, badges, sponsorName, displayName, he
           className={cn(FRAME_WIDTH, 'flex-1 pt-6 pb-10 md:pt-7',
             mobile && 'pb-[calc(var(--bottom-bar-height)+env(safe-area-inset-bottom)+1.5rem)]')}>
           {children}
-          <ImportSettingsButton opener={importSettings} />
+          <ImportQuizButton opener={importQuiz} />
         </main>
         {mobile && bottom.length > 0 && (
           <BottomBar label={t('shell.bottomMenu')} isActive={isActive}
@@ -168,13 +162,15 @@ export function SponsorShell({ path, state, badges, sponsorName, displayName, he
 }
 
 /** An area of the top row: its name and count; the current one is marked and `aria-current="page"`. */
-function AreaLink({ label, path, testId, current, badge, onFollow }: {
+function AreaLink({ label, path, testId, current, badge, onFollow, underline = false }: {
   label: string
   path: string
   testId: string
   current: boolean
   badge?: number
   onFollow?: () => void
+  /** The top row's (S1, board D0): the current one underlined, the others quieter; the drawer's are rows. */
+  underline?: boolean
 }) {
   return (
     spaLink(path, {
@@ -190,9 +186,13 @@ function AreaLink({ label, path, testId, current, badge, onFollow }: {
           </>
         ),
         'aria-current': current ? 'page' : undefined,
-        className: cn('flex h-10 items-center gap-1.5 rounded-lg px-3.5 text-[0.9375rem] whitespace-nowrap',
-          'hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
-          current ? 'bg-secondary text-secondary-foreground font-semibold' : 'text-foreground'),
+        className: underline
+          ? cn('flex h-16 items-center gap-1.5 border-b-2 pt-0.5 text-[0.9375rem] whitespace-nowrap outline-none',
+            'hover:text-foreground focus-visible:ring-ring/50 focus-visible:ring-[3px]',
+            current ? 'border-primary text-foreground font-semibold' : 'text-muted-foreground border-transparent')
+          : cn('flex h-10 items-center gap-1.5 rounded-lg px-3.5 text-[0.9375rem] whitespace-nowrap',
+            'hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
+            current ? 'bg-secondary text-secondary-foreground font-semibold' : 'text-foreground'),
       }, onFollow)
   )
 }

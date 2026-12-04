@@ -470,7 +470,7 @@ describe('a signed-in Sponsor', () => {
     window.history.replaceState(null, '', '/dashboard')
     render(<App />)
     const gate = await screen.findByTestId('consent-gate')
-    expect(screen.queryByTestId('dashboard')).toBeNull()
+    expect(screen.queryByTestId('today')).toBeNull()
     expect(screen.getByTestId('consent-changes')).toHaveTextContent('Fees are clearer.')
     expect(screen.queryByTestId('consent-item-PRIVACY')).toBeNull()
     expect(gate).toHaveTextContent('Sponsor terms · version 2')
@@ -520,23 +520,22 @@ describe('a signed-in Sponsor', () => {
     expect(screen.getByTestId('onboarding-submit')).toHaveTextContent('Apply again')
   })
 
-  it('approved, starts at the home and changes the profile without the terms', async () => {
+  it('approved, starts at "Today" and changes the profile without the terms', async () => {
     server({ sponsor: { contactName: 'Sara', company: 'Acme', intro: null, avatar: null, reviewStatus: 'APPROVED',
       approvedAt: '2026-10-14T00:00:00Z', revision: 3 } })
     render(<App />)
     await waitFor(() => expect(window.location.pathname).toBe('/home'))
-    expect(await screen.findByTestId('dashboard-status')).toHaveAttribute('data-status', 'APPROVED')
-    // The hero greets the company (Q32); the wordmark sits at the start of the top row.
-    expect(screen.getByTestId('dashboard-hero')).toHaveTextContent('Hello, Acme')
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Hello, Acme')
+    // S1: "Today" is headed by the company; the wordmark sits at the start of the top row.
+    const today = await screen.findByTestId('today')
+    expect(within(today).getByRole('heading', { level: 1 })).toHaveTextContent('Acme')
     expect(screen.getByTestId('wordmark')).toHaveTextContent('QuizBuks')
-    // Q119a: the top row is the six areas; the Sponsor's own pages, the account and signing out are under the
-    // Sponsor's name, the help is the "?".
+    // S1, board D0: the top row is the six areas; the Sponsor's own pages, the account and signing out are under
+    // the Sponsor's name, the help is the "?".
     const nav = screen.getByRole('navigation', { name: 'Areas' })
-    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Home', 'Quizzes',
-      'Publications', 'Skills & achievements', 'Takers', 'Money'])
+    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Today', 'Quizzes',
+      'Publications', 'Takers', 'Skills', 'Money'])
     expect(within(nav).getByRole('link', { name: 'Takers' })).toHaveAttribute('href', '/scholars/prizes')
-    expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId('global-create')).toBeInTheDocument()
     expect(screen.getByTestId('avatar-menu-open')).toHaveAccessibleName('Acme: public page, Sponsor profile, account')
     await userEvent.click(screen.getByTestId('avatar-menu-open'))
@@ -559,13 +558,24 @@ describe('a signed-in Sponsor', () => {
     render(<App />)
     await waitFor(() => expect(window.location.pathname).toBe('/home'))
     await userEvent.click(await screen.findByTestId('avatar-menu-open'))
-    expect(await screen.findByTestId('sponsor-name')).toHaveTextContent('Acme')
+    const menu = await screen.findByTestId('avatar-menu')
+    // S1, board D0: the name's pages, the platform's messages first, then who is signed in and the account's items.
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.getAttribute('data-testid'))).toEqual([
+      'name-menu-inbox', 'name-menu-page', 'name-menu-products', 'name-menu-library', 'name-menu-staff',
+      'name-menu-challenges', 'name-menu-profile', 'name-menu-mail-server', 'avatar-account', 'avatar-appearance',
+      'sign-out'])
     expect(screen.getByTestId('sponsor-user')).toBeInTheDocument()
     // Without a benefit role, no benefits under the name.
     expect(screen.queryByTestId('name-menu-benefits')).toBeNull()
     await userEvent.click(screen.getByTestId('avatar-account'))
     await waitFor(() => expect(window.location.pathname).toBe('/account'))
+    await userEvent.click(screen.getByTestId('avatar-menu-open'))
+    await userEvent.click(await screen.findByTestId('avatar-appearance'))
+    await waitFor(() => expect(window.location.hash).toBe('#appearance'))
+    expect(await screen.findByTestId('account-appearance')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByTestId('avatar-menu')).toBeNull())
     await userEvent.click(screen.getByTestId('shell-help'))
+    await userEvent.click(await screen.findByTestId('help-center'))
     await waitFor(() => expect(window.location.pathname).toBe('/help'))
     await userEvent.click(screen.getByTestId('avatar-menu-open'))
     await userEvent.click(await screen.findByTestId('sign-out'))
@@ -581,15 +591,15 @@ describe('a signed-in Sponsor', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/home'))
     const bar = await screen.findByRole('navigation', { name: 'Main areas' })
     // The parameter is not answered here: the declared value, the home, publications, Takers and money.
-    expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual(['Home', 'Publications',
+    expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual(['Today', 'Publications',
       'Takers', 'Money'])
     expect(within(bar).getByTestId('bottom-bar-home')).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByRole('navigation', { name: 'Areas' })).toBeNull()
     await userEvent.click(screen.getByTestId('shell-drawer-open'))
     const drawer = await screen.findByTestId('shell-drawer')
     expect(within(drawer).getByTestId('drawer-skills')).toBeInTheDocument()
-    await userEvent.click(within(drawer).getByTestId('drawer-quizzes-library'))
-    await waitFor(() => expect(window.location.pathname).toBe('/quizzes/library'))
+    await userEvent.click(within(drawer).getByTestId('drawer-company-library'))
+    await waitFor(() => expect(window.location.pathname).toBe('/company/library'))
     await waitFor(() => expect(screen.queryByTestId('shell-drawer')).toBeNull())
     atWidth(1024)
   })
@@ -600,7 +610,12 @@ describe('a signed-in Sponsor', () => {
     render(<App />)
     await waitFor(() => expect(window.location.pathname).toBe('/home'))
     await userEvent.click(await screen.findByTestId('global-create'))
-    expect(await screen.findByTestId('global-create-import-settings')).toBeInTheDocument()
+    // S1, board D0: three things to make, each with a line, then importing a quiz.
+    const create = await screen.findByRole('menu')
+    expect(within(create).getAllByRole('menuitem').map((item) => item.getAttribute('data-testid'))).toEqual([
+      'global-create-quiz', 'global-create-publication', 'global-create-notice', 'global-create-import-quiz'])
+    expect(screen.queryByTestId('global-create-import-settings')).toBeNull()
+    expect(screen.queryByTestId('global-create-asset')).toBeNull()
     await userEvent.click(screen.getByTestId('global-create-quiz'))
     await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/quizzes?new=1'))
     expect(await screen.findByTestId('new-quiz-dialog')).toBeInTheDocument()

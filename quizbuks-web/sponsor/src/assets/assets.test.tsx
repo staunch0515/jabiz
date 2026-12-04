@@ -104,8 +104,8 @@ export function assetServer(options: { assets?: Record<string, unknown>[]; uses?
 }
 
 function openLibrary(path = '') {
-  // Q119a: the library is "Media & texts" under the quizzes; the products a tab of the quizzes.
-  window.history.replaceState(null, '', path === '/products' ? '/quizzes/products' : `/quizzes/library${path}`)
+  // S1: the library and the products are under the Sponsor's name.
+  window.history.replaceState(null, '', path === '/products' ? '/company/products' : `/company/library${path}`)
   render(<App />)
 }
 
@@ -134,10 +134,10 @@ describe('the asset library (F-C1)', () => {
     for (const lng of LANGUAGES) expect(JSON.stringify(assetsMessages[lng])).not.toMatch(/后台|back office|管理画面/)
   })
 
-  it('is a tab of the quizzes and lists the assets in views, searched and filtered by tag', async () => {
+  it('is a page under the Sponsor\'s name and lists the assets in views, searched and filtered by tag', async () => {
     assetServer({ assets: [LOGO, INTRO, REDEEM, PRIZE] })
     openLibrary()
-    expect(await screen.findByRole('link', { name: 'Quizzes' })).toHaveAttribute('aria-current', 'page')
+    expect(await screen.findByTestId('avatar-menu-open')).toHaveClass('text-primary')
     expect(screen.getByTestId('page-tab-library')).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId('page-view-all')).toHaveAttribute('aria-current', 'page')
     await waitFor(() => expect(screen.getAllByTestId('asset-row')).toHaveLength(4))
@@ -145,7 +145,7 @@ describe('the asset library (F-C1)', () => {
     // The texts tab.
     await userEvent.click(screen.getByTestId('page-view-text'))
     await waitFor(() => expect(shownNames()).toEqual(['Welcome text', 'Coffee at the counter']))
-    expect(window.location.pathname).toBe('/quizzes/library/text')
+    expect(window.location.pathname).toBe('/company/library/text')
     // The prizes tab.
     await userEvent.click(screen.getByTestId('page-view-prize'))
     await waitFor(() => expect(shownNames()).toEqual(['Gift card']))
@@ -430,7 +430,7 @@ describe('the usage on the asset library (F-C2)', () => {
     expect(banner).toHaveTextContent('Your files use 600.0 MB, above the free 500.0 MB. Uploads keep working')
     await expectAccessible()
     await userEvent.click(within(banner).getByTestId('usage-show-unused'))
-    await waitFor(() => expect(window.location.pathname).toBe('/quizzes/library'))
+    await waitFor(() => expect(window.location.pathname).toBe('/company/library'))
     await waitFor(() => expect(shownNames()).toEqual(['Shop tour', 'Poster']))
     expect(screen.getByTestId('assets-unused')).toHaveAttribute('data-state', 'checked')
   })

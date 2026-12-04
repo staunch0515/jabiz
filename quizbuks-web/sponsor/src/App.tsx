@@ -31,8 +31,8 @@ import TrialPage, { trialKeyOf } from './trial/TrialPage'
 import { useMySponsor } from './profile/api'
 import { profilePath } from './profile/paths'
 import { useUnreadConversations } from './conversations/ConversationsPages'
-import { prizesBadge } from './home/todo'
-import { useTodoCounts } from './home/useTodo'
+import { prizesBadge } from './today/todo'
+import { useTodoCounts, useUnreadInbox } from './today/useTodo'
 import { ConsentGate, LegalLink, newQbQueryClient } from './qb/ConsentGate'
 import { GrowthArt, Wordmark } from './qb/Illustrations'
 import { HelpPage } from './qb/HelpPage'
@@ -122,6 +122,8 @@ function SignedIn({ path }: { path: string }) {
   // Q82, Q119a: the Takers' area's badge, the conversations waiting and (F-F3b) the claims and digital prizes.
   const unreadConversations = useUnreadConversations(!!userId)
   const todo = useTodoCounts(!!userId && sponsor.data?.reviewStatus === 'APPROVED')
+  // S1: the platform's unread messages, on "Platform messages" under the name.
+  const unreadInbox = useUnreadInbox(!!userId).length
   // The pages start from who is signed in (the sign-up name prefills the onboarding): wait until the server said so.
   if (!userId) return <PageState kind="loading" />
 
@@ -140,9 +142,9 @@ function SignedIn({ path }: { path: string }) {
 
   const shell = (
     <SponsorShell path={path} state={state} badges={{ scholars: unreadConversations + prizesBadge(todo) }}
-      sponsorName={sponsor.data?.company} displayName={displayName}
-      helpPath={HELP} onSignOut={() => void signOut().then(toSignIn)}
-      tools={<HelpPanel path={path} search={search} />}>
+      sponsorName={sponsor.data?.company} displayName={displayName} unread={unreadInbox}
+      onSignOut={() => void signOut().then(toSignIn)}
+      tools={<HelpPanel path={path} search={search} helpPath={HELP} />}>
       <div className="flex flex-col gap-4">
         <OfflineBanner />
         {/* Signed in unverified (Q40): every write waits for the address, so say so and offer the mail again. */}

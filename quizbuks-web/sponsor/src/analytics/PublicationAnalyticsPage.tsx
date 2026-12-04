@@ -50,7 +50,7 @@ import {
   type TrendRange,
 } from './api'
 import { ScrollRegion, TrendCharts } from './charts'
-import { UpdatedNote } from './DashboardCharts'
+import { UpdatedNote } from './UpdatedNote'
 import { ExportButtons } from './ExportButtons'
 import { Funnel } from './Funnel'
 import { useTrend } from './hooks'
