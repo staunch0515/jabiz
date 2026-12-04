@@ -3,8 +3,9 @@
 # achievement with a rule on the answers (two answers finished, one with full marks). U1 answers once with full marks:
 # the minute's job counts it (the tally) and awards nothing yet. U1 answers A's second publication: the job awards the
 # achievement (source RECORD) and, by event, issues one RECORD certificate named after it. The job again, and the daily
-# job, award nothing new: one award, one certificate (the snapshot: the achievement and its rule, the tally, the award and
-# the certificate; the App's list of them is AchievementRecordsIT's, the scenario's queries being the installer's).
+# job, award nothing new: one award, one certificate (the snapshot: the achievement and its rule, the tally and the award;
+# the certificate by qb.admin.certificates, its verify key being drawn at random; the App's list of them is
+# AchievementRecordsIT's, the scenario's queries being the installer's).
 name: Achievements from the answers
 properties:
   jabiz.jobs.lock-at-least-for: 0s
@@ -487,12 +488,22 @@ steps:
   - advanceClock: PT1M
   - runJob: { job: qb.achievement-records, items: { succeeded: 1 } }
   - deliverEvents: true
+  - expect:
+      query: qb.admin.certificates
+      params: { userId: "${u1}" }
+      rows: 1
+      values: [{ source: RECORD, holderName: Ume, issuerName: Capitals Inc }]
 
   - note: Again, the minute's job and the daily one; nothing new is awarded or issued.
     advanceClock: PT1M
   - runJob: { job: qb.achievement-records, items: { succeeded: 1 } }
   - runJob: { job: qb.achievement-records-daily }
   - deliverEvents: true
+  - expect:
+      query: qb.admin.certificates
+      params: { userId: "${u1}" }
+      rows: 1
+      values: [{ source: RECORD, holderName: Ume, issuerName: Capitals Inc }]
 snapshot:
-  entities: [QbAchievement, QbAchievementAward, QbAchievementAwardRevocation, QbAchievementTally, QbCertificate]
+  entities: [QbAchievement, QbAchievementAward, QbAchievementAwardRevocation, QbAchievementTally]
   asOf: end
