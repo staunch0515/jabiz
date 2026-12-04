@@ -18,7 +18,7 @@ import { checkRedeemCode, claimRedemption, readAttemptResult, type RedeemPrize, 
 import { problemText } from '../qb/problems'
 import { Link } from '../qb/router'
 import { useSoundOnce } from '../qb/SoundSettings'
-import { formatWhen } from '../qb/when'
+import { dayAndTime } from '../staff/format'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { forgetRedeem } from '../redeemReturn'
 import { SCAN_PATH } from '../scan/path'
@@ -41,7 +41,7 @@ function StateMark({ done }: { done: boolean }) {
  * code's claim, polled until they do).
  */
 function Claimed({ prize, status }: { prize: RedeemPrize; status: RedemptionStatus }) {
-  const { t } = useTranslation(APP)
+  const { t, i18n } = useTranslation(APP)
   const result = useQuery({
     queryKey: ['qb', 'redeem-wait', prize.redemptionId],
     queryFn: () => readAttemptResult(prize.attemptId),
@@ -59,7 +59,7 @@ function Claimed({ prize, status }: { prize: RedeemPrize; status: RedemptionStat
       <span className="text-xl font-extrabold">{t(collected ? 'redeemPage.collected' : 'redeemPage.waiting')}</span>
       {collected ? (
         <span className="text-muted-foreground text-[15px]" data-testid="redeem-done-text">
-          {redeemedAt ? `${prize.description} · ${formatWhen(redeemedAt)}` : prize.description}
+          {redeemedAt ? `${prize.description} · ${dayAndTime(redeemedAt, i18n.language)}` : prize.description}
         </span>
       ) : (
         <span className="text-muted-foreground flex flex-col text-[15px] leading-normal" data-testid="redeem-done-text">

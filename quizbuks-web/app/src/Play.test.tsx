@@ -1230,9 +1230,9 @@ describe('the pages of the bottom bar (Q67)', () => {
       expect(within(head as HTMLElement).getByRole('button', { name: 'Open the menu' })).toHaveTextContent('M')
       expect(screen.queryByTestId('title-badge')).toBeNull()
     }
-    // Scanning is reached from the floating button: full screen on the camera's black (Q121e ⑬), closed by "关闭".
+    // Scanning is reached from the floating button: full screen on the camera's black (Q121e ⑬), back by the gesture.
     await userEvent.click(screen.getByTestId('page-fab'))
-    expect(await screen.findByTestId('scan-close')).toBeInTheDocument()
+    expect(await screen.findByTestId('scan-page')).toBeInTheDocument()
     expect(screen.queryByTestId('bottom-menu')).toBeNull()
   })
 })

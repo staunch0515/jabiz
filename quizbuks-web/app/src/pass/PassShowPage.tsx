@@ -18,7 +18,7 @@ import { problemText } from '../qb/problems'
 import { Link } from '../qb/router'
 import { useSoundOnce } from '../qb/SoundSettings'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
-import { formatWhen } from '../qb/when'
+import { dayAndTime } from '../staff/format'
 import { issuePass, passLink } from '../staff/api'
 import './messages'
 
@@ -106,7 +106,7 @@ function LivePass({ prize }: { prize: Prize }) {
 
 /** ㊶ done: the counter handed it over. */
 function Collected({ prize }: { prize: Prize }) {
-  const { t } = useTranslation(APP)
+  const { t, i18n } = useTranslation(APP)
   useSoundOnce('reward')
   return (
     <div role="status" className="flex flex-col items-center gap-2.5 pt-6 text-center" data-testid="pass-collected">
@@ -115,7 +115,9 @@ function Collected({ prize }: { prize: Prize }) {
       </span>
       <span className="text-xl font-extrabold">{t('pass.page.done')}</span>
       {prize.redeemedAt && (
-        <span className="text-muted-foreground text-[15px]" data-testid="pass-collected-at">{formatWhen(prize.redeemedAt)}</span>
+        <span className="text-muted-foreground text-[15px]" data-testid="pass-collected-at">
+          {dayAndTime(prize.redeemedAt, i18n.language)}
+        </span>
       )}
     </div>
   )

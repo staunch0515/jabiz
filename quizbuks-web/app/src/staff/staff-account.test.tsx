@@ -56,13 +56,20 @@ describe('the staff part of the account page (board ㉝)', () => {
     await expectAccessible()
   })
 
-  it('has no shop section for a Taker on no staff', async () => {
+  it('says a Taker on no staff helps at no shop yet, and shows the staff code below as usual (㉝, ⑦c)', async () => {
     staffServer()
     window.history.replaceState(null, '', '/account/id')
     render(<App />)
     expect(await screen.findByTestId('my-id')).toHaveTextContent('ST-8K2F-4Q')
-    expect(screen.queryByTestId('account-staff')).toBeNull()
-    expect(screen.queryByTestId('staff-divider')).toBeNull()
+    const shops = await screen.findByTestId('account-staff')
+    expect(shops).toHaveTextContent('我在帮忙的店')
+    expect(screen.getByTestId('staff-shop-none')).toHaveTextContent('你还不是任何店的店员')
+    expect(screen.queryByTestId('staff-desk-link')).toBeNull()
+    expect(screen.queryByTestId('staff-leave')).toBeNull()
+    const divider = screen.getByTestId('staff-divider')
+    expect(shops.compareDocumentPosition(divider) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(divider.compareDocumentPosition(screen.getByTestId('my-id')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await expectAccessible()
   })
 
   it('lets the Taker stop helping the shop, after a confirmation', async () => {
@@ -75,6 +82,6 @@ describe('the staff part of the account page (board ㉝)', () => {
     expect(dialog).toHaveTextContent('不再帮 云岭茶舍（样板）？')
     await userEvent.click(within(dialog).getByRole('button', { name: '不再帮忙' }))
     await waitFor(() => expect(processCalls('QB_STAFF_LEAVE')).toEqual([{}]))
-    await waitFor(() => expect(screen.queryByTestId('account-staff')).toBeNull())
+    expect(await screen.findByTestId('staff-shop-none')).toBeInTheDocument()
   })
 })

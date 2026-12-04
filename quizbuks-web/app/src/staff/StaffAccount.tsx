@@ -36,8 +36,17 @@ function MyShop() {
     },
     onError: (error) => notify.error(problemText(error)),
   })
-  // On no staff, the section is not there at all.
-  if (!place.data) return null
+  if (place.isPending) {
+    return <Loading><Bone.Bar width={40} title /><Bone.Bar width={70} /></Loading>
+  }
+  // On no staff the section stays, saying so (board ㉝, its empty line as ⑦c draws it).
+  if (!place.data) {
+    return (
+      <AccountSection title={t('staff.shops.title')} testId="account-staff">
+        <p className="text-muted-foreground -mt-2 text-sm" data-testid="staff-shop-none">{t('staff.shops.none')}</p>
+      </AccountSection>
+    )
+  }
   const sponsor = place.data.sponsorCompany ?? t('staff.theSponsor')
   return (
     <AccountSection title={t('staff.shops.title')} testId="account-staff">
@@ -118,15 +127,15 @@ function MyStaffCode() {
 }
 
 /**
- * The account page's staff sections (Q39; board ㉝ SetStaff): the shop the taker helps at, when they do, then a
- * divider and their staff code, which a Sponsor names them to their staff by.
+ * The account page's staff sections (Q39; board ㉝ SetStaff): the shop the taker helps at (or that they help at none),
+ * then a divider and their staff code, which a Sponsor names them to their staff by.
  */
 export function StaffAccount() {
   const place = useQuery({ queryKey: STAFF_QUERY, queryFn: readStaffOf })
   return (
     <>
       <MyShop />
-      {place.data && <hr className="border-border -mx-4" data-testid="staff-divider" />}
+      {!place.isPending && <hr className="border-border -mx-4" data-testid="staff-divider" />}
       <MyStaffCode />
     </>
   )

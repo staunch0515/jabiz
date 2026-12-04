@@ -56,6 +56,8 @@ describe('the tab "Show my pass" (F-F4)', () => {
     expect(passes).toHaveLength(2)
     // ㊵: the prize and its worth, the Sponsor, how long it is good for, and "出示".
     expect(within(passes[0]).getByTestId('my-pass-prize')).toHaveTextContent('A bowl of noodles · worth 100 Kudos')
+    // The worth stays on one line however the name wraps.
+    expect(within(passes[0]).getByTestId('my-pass-worth')).toHaveClass('whitespace-nowrap')
     expect(within(passes[0]).getByTestId('my-pass-sponsor')).toHaveTextContent('Ramen B')
     expect(within(passes[0]).getByTestId('my-pass-left')).toHaveTextContent(/days left$/)
     expect(within(passes[1]).getByTestId('pass-show')).toHaveAttribute('href', '/scan/pass/r2')

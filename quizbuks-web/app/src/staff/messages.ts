@@ -52,6 +52,7 @@ const en = {
       listLabel: 'Prizes handed over',
     },
     shops: {
+      none: 'You are not on any shop\'s staff yet',
       title: 'Shops I help at',
       text: 'At these shops you can scan Takers\' prize passes and hand out prizes',
       today_one: '{{count}} handed over today',
@@ -126,6 +127,7 @@ const zh: typeof en = {
       listLabel: '交付的奖品',
     },
     shops: {
+      none: '你还不是任何店的店员',
       title: '我在帮忙的店',
       text: '在这些店里，你可以扫学者的领奖码、交付奖品',
       today_one: '今天交付 {{count}} 份',
@@ -200,6 +202,7 @@ const ja: typeof en = {
       listLabel: '渡した賞品',
     },
     shops: {
+      none: 'まだどのお店のスタッフでもありません',
       title: '手伝っているお店',
       text: 'これらのお店では、テイカーの引き換えパスを読み取り、賞品を渡せます',
       today_one: '今日 {{count}} 件渡した',

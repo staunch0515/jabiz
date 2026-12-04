@@ -76,7 +76,7 @@ const en = {
   pass: {
     mine: {
       intro: 'Show it to the staff at the counter: they scan it or type the 6 digits.',
-      prize: '{{prize}} · worth {{amount}}',
+      worth: 'worth {{amount}}',
       show: 'Show',
       emptyTitle: 'No prize pass to show',
       empty: 'Win a prize to collect at a counter, and its pass appears here.',
@@ -177,7 +177,7 @@ const zh = {
   pass: {
     mine: {
       intro: '给柜台的店员看，店员扫一下或输入 6 位数字。',
-      prize: '{{prize}} · 值 {{amount}}',
+      worth: '值 {{amount}}',
       show: '出示',
       emptyTitle: '没有可出示的领奖码',
       empty: '赢得到店领取的奖品后，领奖码会在这里',
@@ -279,7 +279,7 @@ const ja = {
   pass: {
     mine: {
       intro: 'カウンターのスタッフに見せてください。スタッフが読み取るか 6 桁の数字を入力します。',
-      prize: '{{prize}} · {{amount}} 相当',
+      worth: '{{amount}} 相当',
       show: '見せる',
       emptyTitle: '表示できる引き換えパスはありません',
       empty: '店頭で受け取る賞品を獲得すると、引き換えパスがここに表示されます',

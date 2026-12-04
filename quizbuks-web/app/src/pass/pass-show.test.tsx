@@ -62,7 +62,8 @@ describe('a prize\'s pass (Q121e board ㊶)', () => {
     Object.assign(row, { status: 'REDEEMED', redeemedAt: '2026-12-02T07:20:00Z' })
     const done = await screen.findByTestId('pass-collected', {}, { timeout: 5_000 })
     expect(done).toHaveTextContent('已领取，请享用！')
-    expect(screen.getByTestId('pass-collected-at')).not.toBeEmptyDOMElement()
+    // "12月2日 16:20", in the device's zone: no year, no dashes.
+    expect(screen.getByTestId('pass-collected-at')).toHaveTextContent(/^12月2日 \d{2}:20$/)
     expect(screen.queryByTestId('pass-digits')).toBeNull()
     await expectAccessible()
   })

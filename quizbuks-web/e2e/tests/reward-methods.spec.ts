@@ -302,7 +302,7 @@ test('a Sponsor names a Taker to the staff by their ID, who hands out a prize at
     // Q121e ㉝: a short staff code in place of the user id.
     const kaiId = (await page.getByTestId('my-id').textContent())!.trim()
     expect(kaiId).toMatch(/^ST-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{2}$/)
-    await expect(page.getByTestId('account-staff')).toHaveCount(0)
+    await expect(page.getByTestId('staff-shop-none')).toBeVisible()
     await expectAccessible(page, 'app account page: my ID')
 
     // The sponsor looks the ID up, sees Kai's name and adds them.

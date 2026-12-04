@@ -165,15 +165,15 @@ describe('the scanner (Q52)', () => {
     await waitFor(() => expect(getUserMedia).toHaveBeenCalledTimes(2))
   })
 
-  it('says so where the browser has no camera access, and closes back home', async () => {
+  it('says so where the browser has no camera access, and leads to the passes, which need none', async () => {
     server()
     vi.mocked(createDecoder).mockReset()
     window.history.replaceState(null, '', '/scan')
     render(<App />)
     expect(await screen.findByTestId('scan-unavailable')).toHaveTextContent('camera app')
     expect(screen.queryByTestId('scan-again')).toBeNull()
-    await userEvent.click(screen.getByTestId('scan-close'))
-    await waitFor(() => expect(window.location.pathname).toBe('/'))
+    await userEvent.click(screen.getByTestId('scan-tab-pass'))
+    await waitFor(() => expect(window.location.pathname).toBe('/scan/pass'))
   })
 
   it('stops the camera when the person leaves the scanner', async () => {
@@ -183,11 +183,11 @@ describe('the scanner (Q52)', () => {
     render(<App />)
     await screen.findByTestId('scan-page')
     await waitFor(() => expect(createDecoder).toHaveBeenCalled())
-    await userEvent.click(screen.getByTestId('scan-close'))
+    await userEvent.click(screen.getByTestId('scan-tab-pass'))
     await waitFor(() => expect(stopTrack).toHaveBeenCalled())
   })
 
-  it('is the whole screen as board ⑬ draws it: "关闭", the two tabs, what to aim at and "从相册选图"', async () => {
+  it('is the whole screen as board ⑬ draws it: the two tabs, what to aim at and "从相册选图"', async () => {
     server()
     camera([])
     await i18next.changeLanguage('zh')
@@ -197,8 +197,13 @@ describe('the scanner (Q52)', () => {
       const page = await screen.findByTestId('scan-page')
       // No bottom menu, no header: the camera is the screen.
       expect(document.querySelector('[data-slot="bottom-bar"]')).toBeNull()
-      expect(screen.getByTestId('scan-close')).toHaveTextContent('关闭')
-      expect(screen.getByTestId('scan-close')).not.toHaveTextContent('×')
+      // Board ⑬ v117: nothing at the top left, no "关闭", no × or ‹ (back by the gesture).
+      expect(screen.queryByTestId('scan-close')).toBeNull()
+      expect(page).not.toHaveTextContent('关闭')
+      expect(page.textContent).not.toMatch(/[×‹]/)
+      // The frame: 24px corners, everything around it dimmed.
+      expect(screen.getByTestId('scan-frame').className).toMatch(/rounded-\[24px\]/)
+      expect(screen.getByTestId('scan-frame').className).toMatch(/shadow-\[0_0_0_100vmax/)
       expect(screen.getByTestId('scan-tab-scan')).toHaveTextContent('扫码')
       expect(screen.getByTestId('scan-tab-scan')).toHaveAttribute('aria-current', 'page')
       // No pass to show: no number on the tab.

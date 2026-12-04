@@ -158,14 +158,12 @@ export function ScanPage() {
       data-testid="scan-page">
       <video ref={video} muted playsInline aria-hidden className="absolute inset-0 size-full object-cover"
         data-testid="scan-video" />
-      {/* Dimmed around the frame: the frame's own shadow covers the rest of the screen. */}
+      {/* A 24px-rounded frame, dimmed around: the frame's own shadow covers the rest of the screen. */}
       <div aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 size-65 -translate-x-1/2 -translate-y-[60%]
-        rounded-3xl border-3 border-white shadow-[0_0_0_100vmax_rgb(0_0_0/0.55)]" data-testid="scan-frame" />
+        rounded-[24px] border-3 border-white shadow-[0_0_0_100vmax_rgb(0_0_0/0.55)]" data-testid="scan-frame" />
       <div className="relative flex items-center justify-between gap-2 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
-        <button type="button" onClick={() => navigate('/')} data-testid="scan-close"
-          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-[13px] font-bold text-white">
-          {t('scan.cancel')}
-        </button>
+        {/* Board ⑬ v117: nothing at the top left (back by the gesture); a spacer keeps the tabs in the middle. */}
+        <span aria-hidden className="size-11 shrink-0" />
         <ScanTabs current="scan" variant="pill" />
         {torch === null ? <span aria-hidden className="size-11 shrink-0" /> : (
           <button type="button" onClick={switchTorch} aria-pressed={torch} data-testid="scan-torch"
