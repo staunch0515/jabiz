@@ -15,7 +15,7 @@ import { appPublicationPath, sponsorPagePath } from '../qb/page'
 import { problemText } from '../qb/problems'
 import { useMainlandChina } from '../qb/region'
 import { Link, navigate, useLocation } from '../qb/router'
-import { readLitCounts, readMap, readMyMaps, readStartable, readStartableCards, type MapSummary } from '../qb/tree/api'
+import { readLitCounts, readMap, readMapSummary, readMyMaps, readStartable, readStartableCards, type MapSummary } from '../qb/tree/api'
 import { CenterView } from '../qb/tree/CenterView'
 import { KnowledgeMap, type Startable } from '../qb/tree/KnowledgeMap'
 import { NodeList } from '../qb/tree/NodeList'
@@ -58,23 +58,30 @@ function store(key: string, value: string) {
 export function MapsPage({ treeId = null, country }: { treeId?: string | null; country: string | null }) {
   const { t } = useTranslation(APP)
   const maps = useQuery({ queryKey: ['qb', 'maps'], queryFn: readMyMaps })
-  // An address naming a map that is not one of the Taker's says so rather than showing another.
-  const chosen = maps.data && (treeId ? maps.data.find((map) => map.treeId === treeId)
-    : maps.data.find((map) => map.treeId === stored(TREE_KEY)) ?? maps.data[0])
-  const unknown = !!treeId && !!maps.data && !chosen
+  // An address naming a map not (yet) among the Taker's, opened from a link: that map, read on its own, before the
+  // Taker's; one they may not see says so rather than showing another.
+  const listed = !treeId || !maps.data ? null : maps.data.find((map) => map.treeId === treeId) ?? null
+  const other = useQuery({ queryKey: ['qb', 'map-summary', treeId], queryFn: () => readMapSummary(treeId!),
+    enabled: !!treeId && !!maps.data && !listed })
+  const all = maps.data && other.data ? [other.data, ...maps.data] : maps.data
+  const chosen = all && (treeId ? all.find((map) => map.treeId === treeId)
+    : all.find((map) => map.treeId === stored(TREE_KEY)) ?? all[0])
+  const pending = maps.isPending || (!!treeId && !!maps.data && !listed && other.isPending)
+  const unknown = !!treeId && !pending && !chosen
   return (
     <section className="flex flex-col" aria-labelledby="page-title" data-testid="maps">
       <TitleLead icon={Network} title={t('maps.title')} />
-      {maps.isPending ? (
+      {pending ? (
         <Loading>
           <div className="flex gap-2 py-3" data-testid="maps-placeholder">
             <Bone.Bar width={22} title /><Bone.Bar width={22} title /><Bone.Bar width={22} title />
           </div>
           <RowPlaceholder count={4} />
         </Loading>
-      ) : maps.isError ? (
-        <PageState kind="error" description={problemText(maps.error)} data-testid="maps-error"
-          action={<Button variant="outline" onClick={() => void maps.refetch()}>{t('maps.retry')}</Button>} />
+      ) : maps.isError || other.isError ? (
+        <PageState kind="error" description={problemText(maps.error ?? other.error)} data-testid="maps-error"
+          action={<Button variant="outline" onClick={() => { void maps.refetch(); void other.refetch() }}>
+            {t('maps.retry')}</Button>} />
       ) : unknown ? (
         <PageState kind="notFound" description={t('maps.notFound')} data-testid="maps-not-found" />
       ) : !chosen ? (
@@ -82,7 +89,7 @@ export function MapsPage({ treeId = null, country }: { treeId?: string | null; c
           action={{ label: t('maps.findQuiz'), to: '/', testId: 'maps-empty-home' }} />
       ) : (
         <>
-          <MapTabs maps={maps.data} chosen={chosen.treeId} />
+          <MapTabs maps={all!} chosen={chosen.treeId} />
           <MapOwner map={chosen} />
           <MapView key={chosen.treeId} map={chosen} country={country} />
         </>

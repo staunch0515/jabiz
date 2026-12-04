@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { afterLighting, chainFrom, conditionItems, defaultCenter, groupLabel, leadsNote, skillMap, summary } from './skill'
+import { afterLighting, chainFrom, conditionItems, defaultCenter, groupLabel, leadsNote, rewardPiece, skillMap, summary }
+  from './skill'
 import { graphOf, holds, statesOf } from './states'
 import { TEA_ROWS, TEA_ROWS_NEW, TEA_STARTABLE, TEA_STARTABLE_NEW } from './teaMountain.fixture'
 
@@ -36,7 +37,7 @@ describe('the skill map (Q122d)', () => {
       .toEqual(['row.beforeMet', 'row.atLeastMet', 'row.passOne'])
     expect(line('td').map((piece) => piece.key)).toEqual(['row.beforeMet', 'row.pass'])
     expect(line('yb')).toEqual([{ key: 'row.missing', params: { count: 1 } },
-      { key: 'row.needAchievementFrom', params: { name: { zh: '茶叶加工安全' }, issuer: '好好学习吧' } }])
+      { key: 'row.needAchievementFrom', params: { name: { zh: '茶叶加工安全' }, issuer: '茶研社' } }])
     expect(line('bz').map((piece) => piece.key)).toEqual(['row.missing', 'row.needNode', 'row.needNode'])
     expect(line('gn')).toEqual([{ key: 'row.locked', params: { names: [{ zh: '山头与产区' }] } }])
     expect(line('zy')).toEqual([{ key: 'row.waitingMet' }])
@@ -99,7 +100,7 @@ describe('the skill map (Q122d)', () => {
   })
 
   it('reads who grants a medal (Q118a2-2)', () => {
-    expect(tea().nodes.get('yb')!.node.achievementRefs![0]).toMatchObject({ issuer: '好好学习吧', held: false,
+    expect(tea().nodes.get('yb')!.node.achievementRefs![0]).toMatchObject({ issuer: '茶研社', held: false,
       grantedBy: [{ tree: 'safe', node: 'jg', lit: false }] })
   })
 
@@ -107,5 +108,17 @@ describe('the skill map (Q122d)', () => {
     const condition = { op: 'ALL' as const, items: [{ achievement: 'a' }] }
     expect(holds(condition, new Set(), false)).toBe(false)
     expect(holds(condition, new Set(), false, new Set(['a']))).toBe(true)
+  })
+
+  it('says what a quiz card pays, never "最高 0" (⑱c ⑱c2)', () => {
+    expect(rewardPiece({ rewardMethod: 'PLATFORM', maxReward: '60' })).toEqual({ key: 'reward.upTo', params: { amount: 60 } })
+    expect(rewardPiece({ rewardMethod: 'PLATFORM', maxReward: '0' })).toBeNull()
+    expect(rewardPiece({ rewardMethod: 'PLATFORM', maxReward: null })).toBeNull()
+    expect(rewardPiece({ rewardMethod: 'OFFLINE_REDEEM', redeemDescription: '古树普洱试饮装 1 份\n到柜台领取。',
+      maxReward: '100' })).toEqual({ key: 'reward.prizeWorth', params: { prize: '古树普洱试饮装 1 份', amount: 100 } })
+    expect(rewardPiece({ rewardMethod: 'DIGITAL_PRIZE', digitalDescription: '咖啡券', maxReward: 0 }))
+      .toEqual({ key: 'reward.prize', params: { prize: '咖啡券' } })
+    expect(rewardPiece({ kind: 'SURVEY', rewardMethod: 'PLATFORM', maxReward: 10 }))
+      .toEqual({ key: 'reward.survey', params: { amount: 10 } })
   })
 })

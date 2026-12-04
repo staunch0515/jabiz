@@ -27,10 +27,15 @@ const MAPS = [
     sponsorHandle: 'yunling', name: JSON.stringify({ zh: '茶客层级' }), description: null, nodes: 3, litNodes: 2 },
 ]
 
+/** ⑱c2: 古树茶's quiz gives a prize at the counter; the others the platform's credits (⑱c "最高 60 学分"). */
+const PRIZES: Record<string, Record<string, unknown>> = {
+  gt: { rewardMethod: 'OFFLINE_REDEEM', redeemDescription: '古树普洱试饮装 1 份\n到柜台出示领取。', maxReward: '100' },
+}
+
 function card(node: string, name: string) {
   return { publicationId: `p-${node}`, name, quizTitle: name, kind: 'QUIZ', startAt: '2026-11-01T00:00:00Z',
     endAt: new Date(Date.now() + 20.5 * DAY).toISOString(), timeLimitSec: 300, questionCount: 10, maxReward: '60',
-    rewardMethod: 'PLATFORM', treeId: TEA, treeNodeId: node, cover: null, completions: 3 }
+    rewardMethod: 'PLATFORM', treeId: TEA, treeNodeId: node, cover: null, completions: 3, ...PRIZES[node] }
 }
 
 function server(options: { rows?: Record<string, unknown>[]; startable?: Record<string, string>;
@@ -119,7 +124,7 @@ describe('技能 ⑱: the maps and the list', () => {
     expect(rows.map((row) => within(row).queryByTestId('node-row-summary')?.textContent)).toEqual([
       '答之前先点亮「海拔与气候」✓ · 答「饮茶习惯与选茶指南」合格',
       '答之前先点亮「采摘季节」✓ · 至少点亮 2 个 ✓ · 答「台地茶和古树茶，喝得出来吗」合格',
-      '还差 1 条：有成就「茶叶加工安全」（好好学习吧颁发）',
+      '还差 1 条：有成就「茶叶加工安全」（茶研社颁发）',
       '还差 2 条：点亮「山头与产区」、点亮「台地茶」',
       '答之前要先点亮「山头与产区」，现在看不到它的知识问答',
       '还没有开放的知识问答',
@@ -234,6 +239,7 @@ describe('技能 ⑱c ⑱c2 ⑱c3: the centre view', () => {
       '「海拔与气候」「采摘季节」跟着自动点亮，一次点亮 3 个', '得到成就「古树茶寻访者」',
       '离成就「茶园半熟人」更近一步（你已 0 个，共 4 个）'])
     expect(await within(detail).findByTestId('node-lit-count')).toHaveTextContent('已有 412 人点亮')
+    expect(within(detail).getByTestId('node-publication-reward')).toHaveTextContent(/^古树普洱试饮装 1 份（值 100 学分）$/)
     await expectAccessible()
   })
 

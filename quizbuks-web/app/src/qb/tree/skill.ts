@@ -1,3 +1,4 @@
+import { prizeName } from '../view/timeLeft'
 import { layout } from './layout'
 import { holds, isAchievementEntry, type Condition, type Graph, type GraphNode, type NodeState } from './states'
 
@@ -336,4 +337,30 @@ export function leadsNote(child: SkillNode, center: string, chained: ReadonlySet
   if (label?.key === 'edge.atLeast') return { key: 'center.oneOfAtLeast', params: label.params }
   if (label?.key === 'edge.any') return { key: 'center.oneOfAny' }
   return null
+}
+
+// ---- what a quiz card pays ---------------------------------------------------------------------------------------
+
+/** The reward fields of a quiz card that `rewardPiece` reads (a `FeedCard`'s). */
+export interface CardReward {
+  kind?: string
+  rewardMethod: string
+  redeemDescription?: string | null
+  digitalDescription?: string | null
+  maxReward: unknown
+}
+
+/**
+ * What passing the card's quiz pays, as the centre view's card says it: a prize by its name and what it is worth
+ * (⑱c2 "古树普洱试饮装 1 份（值 100 学分）"), else the most it pays (⑱c "最高 60 学分"); nothing for a quiz that pays
+ * nothing, never "最高 0 学分". `amount` is the number; the page formats it.
+ */
+export function rewardPiece(card: CardReward): Piece | null {
+  const amount = Number(card.maxReward ?? 0)
+  const worth = Number.isFinite(amount) && amount > 0
+  const prize = card.rewardMethod === 'OFFLINE_REDEEM' ? prizeName(card.redeemDescription)
+    : card.rewardMethod === 'DIGITAL_PRIZE' ? prizeName(card.digitalDescription) : null
+  if (prize) return worth ? { key: 'reward.prizeWorth', params: { prize, amount } } : { key: 'reward.prize', params: { prize } }
+  if (!worth) return null
+  return { key: card.kind === 'SURVEY' ? 'reward.survey' : 'reward.upTo', params: { amount } }
 }

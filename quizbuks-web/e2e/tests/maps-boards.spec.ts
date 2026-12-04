@@ -1,7 +1,9 @@
 import type { APIRequestContext, Page } from '@playwright/test'
+import { animationsSettled } from '@jabiz/ui/testing/playwright'
 import { reviewerFor } from './operators'
 import { fundedSponsor, taker } from './play'
-import { boundPublicationOf, operatorTree, pass } from './tree'
+import { allowRewardMethods } from './publishing'
+import { boundPublicationOf, operatorTree, pass, type BoundOptions } from './tree'
 import { expect, prepareQuizbuks, run, signIn, test } from './support'
 
 /*
@@ -53,6 +55,8 @@ async function teaMountain(request: APIRequestContext, token: string) {
 
 /** A screenshot kept in the test's output folder under the name of the pull request's table, and attached. */
 async function shot(page: Page, name: string, file: string) {
+  // Nothing caught half-way (the "已点亮" arrow turning, a sheet sliding in).
+  await animationsSettled(page)
   const path = test.info().outputPath(file)
   await page.screenshot({ path })
   await test.info().attach(name, { path, contentType: 'image/png' })
@@ -66,14 +70,17 @@ test.describe('the skills boards at 390 px, in Chinese (screenshots for the pull
   test('⑱ the list, ⑱c the centre view, ⑱c3 a locked one, ⑱c2 the first look, ⑱b none yet', async ({ page, browser, request }) => {
     test.setTimeout(420_000)
     const tea = await fundedSponsor(request, '云岭茶舍（样板）')
+    await allowRewardMethods(request, tea.token, ['PLATFORM', 'OFFLINE_REDEEM'])
     const { treeId, ids } = await teaMountain(request, tea.token)
-    const live = async (key: string, name: string) =>
-      (await boundPublicationOf(request, tea.token, treeId, ids[key], name)).publicationId
-    const gt = await live('gt', '一片叶子背后的山')
+    const live = async (key: string, name: string, options: BoundOptions = {}) =>
+      (await boundPublicationOf(request, tea.token, treeId, ids[key], name, options)).publicationId
+    // What passing pays, as the boards: 古树茶 a prize at the counter worth 100 (⑱c2), 山头与产区 up to 60 (⑱c).
+    const gt = await live('gt', '一片叶子背后的山', { reward: 100,
+      prize: { method: 'OFFLINE_REDEEM', description: '古树普洱试饮装 1 份\n到柜台出示领取。' } })
     const tr = await live('tr', '茶园的土')
     const nt = await live('nt', '茶农的一天')
-    await live('td', '饮茶习惯与选茶指南')
-    await live('sc', '台地茶和古树茶，喝得出来吗')
+    await live('td', '饮茶习惯与选茶指南', { reward: 60 })
+    await live('sc', '台地茶和古树茶，喝得出来吗', { reward: 60 })
 
     // Only the boards' map in the maps' answer.
     await page.route(TREES, async (route) => {
@@ -113,6 +120,7 @@ test.describe('the skills boards at 390 px, in Chinese (screenshots for the pull
     await expect(page.getByTestId('center-view')).toHaveAttribute('data-center', ids.sc)
     await expect(page.getByTestId('center-path')).toHaveText('茶山 · 第 3 层，共 4 层')
     await shot(page, '⑱c SkillCenter', 'SkillCenter-390.png')
+    await expect(page.getByTestId('node-publication-reward')).toHaveText(/^最高\s*60\s*学分$/)
     await page.getByTestId('node-detail').scrollIntoViewIfNeeded()
     await shot(page, '⑱c 条件与点亮后', 'SkillCenter-detail-390.png')
 
@@ -144,6 +152,7 @@ test.describe('the skills boards at 390 px, in Chinese (screenshots for the pull
       await fresh.getByTestId('map-view-tree').click()
       await expect(fresh.getByTestId('center-view')).toHaveAttribute('data-center', ids.gt)
       await expect(fresh.getByTestId('map-progress')).toHaveText('还没有点亮，共 12 个')
+      await expect(fresh.getByTestId('node-publication-reward')).toHaveText(/^古树普洱试饮装 1 份（值\s*100\s*学分）$/)
       await shot(fresh, '⑱c2 SkillCenterFirst', 'SkillCenterFirst-390.png')
       await fresh.getByTestId('node-detail').scrollIntoViewIfNeeded()
       await shot(fresh, '⑱c2 点亮后', 'SkillCenterFirst-detail-390.png')

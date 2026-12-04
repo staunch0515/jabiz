@@ -106,6 +106,12 @@ const en = {
       },
       edge: { any: 'Any', atLeast: 'At least {{n}}' },
       legend: 'States',
+      reward: {
+        prizeWorth: '{{prize}} (worth {{amount}})',
+        prize: '{{prize}}',
+        upTo: 'Up to {{amount}}',
+        survey: 'Earn {{amount}}',
+      },
       detail: {
         label: 'The conditions of {{name}}',
         meta: 'Level {{layer}} · {{state}}',
@@ -247,6 +253,12 @@ const zh: typeof en = {
       },
       edge: { any: '任一', atLeast: '至少{{n}}' },
       legend: '状态',
+      reward: {
+        prizeWorth: '{{prize}}（值 {{amount}}）',
+        prize: '{{prize}}',
+        upTo: '最高 {{amount}}',
+        survey: '作答得 {{amount}}',
+      },
       detail: {
         label: '{{name}}的条件',
         meta: '第 {{layer}} 层 · {{state}}',
@@ -390,6 +402,12 @@ const ja: typeof en = {
       },
       edge: { any: 'いずれか', atLeast: '{{n}}個以上' },
       legend: '状態',
+      reward: {
+        prizeWorth: '{{prize}}（{{amount}} 相当）',
+        prize: '{{prize}}',
+        upTo: '最高 {{amount}}',
+        survey: '回答で {{amount}}',
+      },
       detail: {
         label: '{{name}}の条件',
         meta: '{{layer}} 段目 · {{state}}',

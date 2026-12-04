@@ -32,7 +32,7 @@ const DEFS: Def[] = [
   { id: 'nt', name: NAMES.nt, condition: all(pass) },
   { id: 'gw', name: NAMES.gw, condition: all(pass) },
   { id: 'yb', name: NAMES.yb, condition: all({ achievement: 'a-safe' }, pass),
-    achievements: [{ achievement: 'a-safe', name: zh('茶叶加工安全'), issuerId: 's2', issuerName: '好好学习吧', held: false,
+    achievements: [{ achievement: 'a-safe', name: zh('茶叶加工安全'), issuerId: 's2', issuerName: '茶研社', held: false,
       heldAt: null, beforeAnswer: false, grantedBy: [{ tree: 'safe', treeName: zh('茶叶加工'), node: 'jg',
         nodeName: zh('加工车间安全'), lit: false }] }] },
   { id: 'hb', name: NAMES.hb, condition: all(node('gt')) },

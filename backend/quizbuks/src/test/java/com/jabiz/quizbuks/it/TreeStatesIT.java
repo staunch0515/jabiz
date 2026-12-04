@@ -72,6 +72,13 @@ class TreeStatesIT extends TreeItSupport {
             });
         // "My graphs" lists a Sponsor's graph once the person has answered or lit something in it.
         assertThat(myTrees(mine)).doesNotContain(map.treeId());
+        // Q122d: asked by its id (the skills page opened at it from a link), the graph is answered all the same,
+        // nothing lit yet; an id that is no graph Takers light answers nothing.
+        assertThat(items("qb.app.trees", mine, Map.of("params", Map.of("treeId", map.treeId()), "limit", 10)))
+            .singleElement().satisfies(row -> assertThat(row).containsEntry("treeId", map.treeId())
+                .containsEntry("nodes", 3).containsEntry("litNodes", 0));
+        assertThat(items("qb.app.trees", mine, Map.of("params", Map.of("treeId", UUID.randomUUID().toString()),
+            "limit", 10))).isEmpty();
         // The feed's tree parameter lists only the graph's publications the person can start.
         assertThat(feed(mine, "JP", Map.of("tree", map.treeId()))).extracting(row -> row.get("publicationId"))
             .containsExactly(basics);

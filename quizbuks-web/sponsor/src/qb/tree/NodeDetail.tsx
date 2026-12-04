@@ -4,9 +4,9 @@ import { appPublicationPath } from '../page'
 import type { FeedCard } from '../play'
 import { Link } from '../router'
 import { LazyImage } from '../view/LazyImage'
-import { RewardText } from '../view/FeedCard'
+import { formatKudos } from '../kudos'
 import { useSay } from './say'
-import { afterLighting, conditionItems, lockedBy, type ConditionItem, type SkillMap, type SkillNode } from './skill'
+import { afterLighting, conditionItems, lockedBy, rewardPiece, type ConditionItem, type SkillMap, type SkillNode } from './skill'
 
 /*
  * Q122d ⑱c ⑱c2 ⑱c3: the skill in the middle, under the graph: its name, level and state; "点亮条件" item by item, ticked
@@ -49,6 +49,13 @@ export function NodeDetail({ map, skill, cards, litCount, now }: {
     ? lockedBy(skill, map.nodes).find((needed) => (cards.get(needed.node.nodeId) ?? []).length > 0) ?? null
     : null
 
+  // What passing pays: the prize and its worth, or the most it pays; nothing when it pays nothing.
+  const reward = (publication: FeedCard) => {
+    const piece = rewardPiece(publication)
+    if (!piece) return null
+    const amount = piece.params?.amount
+    return say(amount == null ? piece : { ...piece, params: { ...piece.params, amount: formatKudos(amount) } })
+  }
   const card = (publication: FeedCard, lightFirst: SkillNode | null) => {
     const left = timeLeft(publication.endAt, now)
     const firstName = lightFirst ? text(lightFirst.node.name) : null
@@ -65,7 +72,8 @@ export function NodeDetail({ map, skill, cards, litCount, now }: {
               {[firstName ? say({ key: 'detail.lightFirst', params: { name: firstName } }) : say({ key: 'detail.running' }),
                 left ? say({ key: `detail.left.${left.unit}`, params: { count: left.count } }) : null]
                 .filter(Boolean).join(' · ')}
-              {!firstName && <>{' · '}<RewardText card={publication} className="text-primary-foreground/80 font-normal" /></>}
+              {!firstName && reward(publication) && <>{' · '}<span data-testid="node-publication-reward">
+                {reward(publication)}</span></>}
             </span>
           </span>
         </span>

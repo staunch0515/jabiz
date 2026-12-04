@@ -59,6 +59,15 @@ export async function readMyMaps(): Promise<MapSummary[]> {
   return (await runQuery<Row>(TREE.myTrees, { params: {}, limit: 100 })).items.map(summaryOf)
 }
 
+/**
+ * Q122d: one map Takers light, in effect, by its id, whether or not the caller has touched it (the skills page opened
+ * at a map from a link); null when there is none the caller may see.
+ */
+export async function readMapSummary(treeId: string): Promise<MapSummary | null> {
+  const [row] = (await runQuery<Row>(TREE.myTrees, { params: { treeId }, limit: 1 })).items
+  return row ? summaryOf(row) : null
+}
+
 /** The maps in effect of the Sponsor whose published page has the handle (for the signed-in caller). */
 export async function readPageMaps(handle: string): Promise<MapSummary[]> {
   return (await runQuery<Row>(TREE.myTrees, { params: { handle: handle.toLowerCase() }, limit: 10 })).items

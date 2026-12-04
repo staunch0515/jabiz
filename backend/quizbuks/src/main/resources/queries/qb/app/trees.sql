@@ -13,6 +13,7 @@ datasets:
   QbSponsor: urn:jabiz:dataset:default:QbSponsor
   QbSponsorPage: urn:jabiz:dataset:public:QbSponsorPage
 params:
+  treeId: { like: QbTree.treeId, description: "Q122d: instead, the one graph Takers light with this id, in effect, whether or not the caller has touched it (the skills page opened at a map from a link)" }
   handle: { like: QbSponsorPage.handle, description: "F-S3c: instead, the graphs in effect of the Sponsor whose published page has this handle (the Sponsor's page shows them to everyone signed in)" }
 results:
   treeId:      { from: QbTree.treeId }
@@ -65,7 +66,11 @@ SELECT CAST(t.{{QbTree.treeId}} AS text) AS treeId, t.{{QbTree.ownerKind}} AS ow
 FROM {{QbTree}} t
 JOIN {{QbTreeVersion}} v ON v.{{QbTreeVersion.versionId}} = t.{{QbTree.currentVersionId}}
 WHERE t.{{QbTree.status}} = 'ACTIVE' AND t.{{QbTree.subjectKind}} = 'TAKER'
-  AND (CASE WHEN CAST(:handle AS text) IS NOT NULL
+  AND (CASE WHEN CAST(:treeId AS text) IS NOT NULL
+            -- Q122d: one graph by its id (a graph Takers light is everybody's to see, as on a Sponsor's page).
+            THEN CAST(t.{{QbTree.treeId}} AS text) = CAST(:treeId AS text)
+              AND t.{{QbTree.ownerKind}} IN ('PLATFORM', 'SPONSOR')
+            WHEN CAST(:handle AS text) IS NOT NULL
             -- F-S3c: the Sponsor's page asks for that Sponsor's graphs (a graph Takers light is everybody's to see).
             THEN t.{{QbTree.ownerKind}} = 'SPONSOR' AND t.{{QbTree.ownerId}} IN (
                      SELECT pg.{{QbSponsorPage.userId}} FROM {{QbSponsorPage}} pg
