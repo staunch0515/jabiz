@@ -579,6 +579,9 @@ describe('a signed-in Sponsor', () => {
     await waitFor(() => expect(window.location.hash).toBe('#appearance'))
     expect(await screen.findByTestId('account-appearance')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByTestId('avatar-menu')).toBeNull())
+    // The section's heading takes the focus in the next frame: wait for it, or on a slow machine it lands after "?"
+    // opened and closes the help's window.
+    await waitFor(() => expect(document.getElementById('appearance')).toHaveFocus())
     await userEvent.click(screen.getByTestId('shell-help'))
     await userEvent.click(await screen.findByTestId('help-center'))
     await waitFor(() => expect(window.location.pathname).toBe('/help'))
