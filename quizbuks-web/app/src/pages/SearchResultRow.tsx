@@ -6,10 +6,13 @@ import { formatKudos } from '../qb/kudos'
 import { sponsorPagePath } from '../qb/page'
 import type { FeedCard, SponsorHit } from '../qb/play'
 import { Link } from '../qb/router'
-import { TimeLeftText } from '../qb/view/FeedCard'
+import { GainMark, TimeLeftText } from '../qb/view/FeedCard'
+import { LazyImage } from '../qb/view/LazyImage'
 import { QBVIEW } from '../qb/view/messages'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { prizeName } from '../qb/view/timeLeft'
+import { VideoPoster } from '../qb/view/VideoPoster'
+import { useVideoFailed } from '../qb/videoFailures'
 import '../frame/messages'
 
 /** A video's length as the board ⑫ writes it on the cover: "1:35", "12:04", "1:02:10". */
@@ -41,7 +44,10 @@ export function rewardLine(card: FeedCard, t: TFunction): string {
  * A quiz found by the search (Q122a, board ⑫): a compact row, the whole of it a link to the quiz's page as the home's
  * post is. The cover 136×77 with the video's length at its bottom left; beside it the title in two lines at most, the
  * Sponsor and how long it is still open (under a day in the warning colour), what passing earns in the reward's colour,
- * and in the brand's colour what passing lights (none when it lights nothing): the home's post's own facts and words.
+ * and in the brand's colour after the board's ✦ what passing lights (none when it lights nothing): the home's post's own
+ * facts and words. The picture is the home's too: a video's own picture (the cover where it has none), else the
+ * cover, a file read with the session (`LazyImage`); one that cannot be read leaves the grey ground, never the browser's
+ * broken image (Q122a2). The length only on a video that plays.
  */
 export function SearchResultRow({ card, at }: { card: FeedCard; at: string }) {
   const { t } = useTranslation(QBVIEW)
@@ -50,14 +56,18 @@ export function SearchResultRow({ card, at }: { card: FeedCard; at: string }) {
     card.gainNodes ? t('feed.gains.nodes', { count: card.gainNodes }) : null,
     card.gainNodes && card.gainAchievement ? t('feed.gains.achievement', { name: card.gainAchievement }) : null,
   ].filter(Boolean)
+  const failed = useVideoFailed(card.video)
+  const plays = !!card.video && !failed
+  const place = 'absolute inset-0 size-full object-cover'
   return (
     <li className="border-border border-b">
       <Link to={`/p/${card.publicationId}`} data-testid="search-row"
         className="hover:bg-accent/60 flex gap-3 px-4 py-3">
         <span className="bg-muted border-border relative h-[77px] w-[136px] shrink-0 overflow-hidden rounded-xl border"
           data-testid="search-row-cover">
-          {card.cover && <img src={card.cover} alt="" className="size-full object-cover" />}
-          {card.videoDurationSec != null && card.videoDurationSec > 0 && (
+          {plays ? <VideoPoster player={card.video!} cover={card.cover} />
+            : card.cover ? <LazyImage fileId={card.cover} variant="w640" alt="" className={place} /> : null}
+          {plays && card.videoDurationSec != null && card.videoDurationSec > 0 && (
             <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1 text-xs leading-4 font-semibold text-white"
               data-testid="search-row-length">{lengthText(card.videoDurationSec)}</span>
           )}
@@ -74,8 +84,10 @@ export function SearchResultRow({ card, at }: { card: FeedCard; at: string }) {
           <span className="text-qb-reward-foreground truncate text-[13px] leading-4 font-semibold"
             data-testid="search-row-reward">{rewardLine(card, t)}</span>
           {gains.length > 0 && (
-            <span className="text-primary truncate text-[13px] leading-4 font-semibold" data-testid="search-row-gains">
-              {gains.join(' · ')}
+            <span className="text-primary flex min-w-0 items-center gap-1 text-[13px] leading-4 font-semibold"
+              data-testid="search-row-gains">
+              <GainMark />
+              <span className="min-w-0 truncate">{gains.join(' · ')}</span>
             </span>
           )}
         </span>
