@@ -22,10 +22,11 @@ export function useSoundSetting() {
   return settings
 }
 
-/** The switch of the sound effects, saved to the account at once (Q57; on by default). */
-export function SoundSwitch() {
-  const { t } = useTranslation(QB)
-  const id = useId()
+/**
+ * The sound effects on or off, saved to the account at once (Q57; on by default): what a switch of it needs, for
+ * {@link SoundSwitch} and the taker's app settings (board ㉜), which draw it each their way.
+ */
+export function useSoundToggle(): { on: boolean; disabled: boolean; toggle: (on: boolean) => void } {
   const queryClient = useQueryClient()
   const settings = useSoundSetting()
   const save = useMutation({
@@ -45,13 +46,24 @@ export function SoundSwitch() {
       notify.error(problemText(error))
     },
   })
-  const on = settings.data?.soundOn ?? soundEnabled()
+  return {
+    on: settings.data?.soundOn ?? soundEnabled(),
+    disabled: settings.isPending || save.isPending,
+    toggle: (on) => save.mutate(on),
+  }
+}
+
+/** The switch of the sound effects, saved to the account at once (Q57; on by default). */
+export function SoundSwitch() {
+  const { t } = useTranslation(QB)
+  const id = useId()
+  const sound = useSoundToggle()
   return (
     <div className="flex flex-col gap-1" data-testid="sound-setting">
       <div className="flex items-center justify-between gap-3">
         <Label htmlFor={id}>{t('sound.label')}</Label>
-        <Switch id={id} checked={on} disabled={settings.isPending || save.isPending} data-testid="sound-switch"
-          aria-describedby={`${id}-hint`} onCheckedChange={(checked) => save.mutate(checked)} />
+        <Switch id={id} checked={sound.on} disabled={sound.disabled} data-testid="sound-switch"
+          aria-describedby={`${id}-hint`} onCheckedChange={sound.toggle} />
       </div>
       <p id={`${id}-hint`} className="text-muted-foreground text-sm">{t('sound.hint')}</p>
     </div>

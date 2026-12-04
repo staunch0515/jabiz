@@ -105,7 +105,7 @@ const OLD_ROUTES: [string, TakerArea | null][] = [
   ['/scan', 'scan'], ['/redeem/sample', 'scan'], ['/pass/sample', 'scan'],
   ['/inbox', 'messages'], ['/inbox/message/sample', 'messages'], ['/inbox/broadcast/sample', 'messages'],
   ['/conversations', 'messages'], ['/conversations/sample', 'messages'],
-  ['/account', 'me'], ['/account/profile', 'me'], ['/account/details', 'me'], ['/account/certificates', 'me'],
+  ['/account', 'me'], ['/account/profile', 'me'], ['/account/certificates', 'me'],
   ['/account/security', 'me'], ['/account/mail', 'me'], ['/account/preferences', 'me'], ['/account/id', 'me'],
   ['/account/delete', 'me'],
   ['/wallet', 'me'], ['/wallet/balance', 'me'], ['/wallet/rewards', 'me'], ['/wallet/history', 'me'],
@@ -187,9 +187,14 @@ test('an address that changed leads to its page now', async ({ page, request }) 
   // LEGACY_APP_PATHS: the stores' address of a deletion without the app, and the account's old section.
   await page.goto('/taker/delete-account')
   await expect(page).toHaveURL(/\/taker\/auth\/account-deletion$/)
-  await page.goto('/taker/account?section=details')
-  await expect(page).toHaveURL(/\/taker\/account\/details$/)
-  await expect(page.getByTestId('header-back')).toHaveAccessibleName('Back to Settings')
+  // The details for matching are part of the profile now (Q121f, board ㉗b): both their old addresses lead to it, a page
+  // with its title row and no bar back (Q120a).
+  for (const old of ['/taker/account?section=details', '/taker/account/details']) {
+    await page.goto(old)
+    await expect(page, old).toHaveURL(/\/taker\/account\/profile$/)
+    await expect(page.getByTestId('profile-details'), old).toBeVisible()
+    await expect(page.getByTestId('header-back'), old).toHaveCount(0)
+  }
 })
 
 test('what cannot be used yet is said on the wallet, not beside the Kudos on "Me" (Q114 C4)', async ({ page, request }) => {
@@ -225,7 +230,7 @@ test('the old menu is gone, and each of its entries has a place', async ({ page,
   await openTakerSettings(page)
   await page.getByTestId('account-menu-preferences').click()
   await page.getByTestId('appearance-dark').click()
-  await expect(page.getByTestId('appearance-dark')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('appearance-dark')).toHaveAttribute('aria-checked', 'true')
   await page.getByTestId('appearance-light').click()
   await openTakerSettings(page)
   await page.getByTestId('sign-out').click()
