@@ -14,7 +14,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * QuizBuks speaks to everybody as "你", never "您" (Q123d; the requester, 2026-12; the platform did so in 17zz37): the
  * Chinese messages of the application and its Shopify module, mail texts' defaults included (MailText keeps an edited
  * text as it was written), the Chinese first drafts of the help manuals and the help pages' drafts under
- * {@code docs/quizbuks/help} (the requester, 2026-12-05; the legal texts are not here: a change is a new version).
+ * {@code docs/quizbuks/help} (the requester, 2026-12-05; the legal texts are not here: a change is a new version). The
+ * folder is written with its slash so that tools/quizbuks/ci/scope.sh's list ({@code docs/quizbuks/help/*}) matches it:
+ * the job docs runs this test when only a draft changes.
  */
 class ChineseVoiceTest {
 
@@ -26,7 +28,7 @@ class ChineseVoiceTest {
                 Path.of("src/main/resources/quizbuks/help/manual-sponsor.zh.md"))) {
             assertNoNin(source);
         }
-        try (var drafts = Files.list(Path.of("../../docs/quizbuks/help"))) {
+        try (var drafts = Files.list(Path.of("../../docs/quizbuks/help/"))) {
             List<Path> markdown = drafts.filter(path -> path.toString().endsWith(".md")).sorted().toList();
             assertThat(markdown).isNotEmpty();
             for (Path source : markdown) {

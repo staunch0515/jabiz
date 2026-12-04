@@ -103,7 +103,7 @@ jobs:
           ./gradlew :quizbuks:test --console=plain
           --tests '*ProfilePackageHelpTest' --tests '*SiteProfileHelpTest' --tests '*FeeAccountHelpTest'
           --tests '*ProfilePackagePromptsTest' --tests '*QuizFilePromptsTest' --tests '*ReconOperationsTableTest'
-          --tests '*FirstLaunchScenarioTest'
+          --tests '*FirstLaunchScenarioTest' --tests '*ChineseVoiceTest'
 
   # The QuizBuks front ends (docs/quizbuks/plans/QP-pages.md section 7): the app and the sponsor console use the
   # platform's versions (app:check), pass their own lint, types and tests, and keep the shared folder src/qb the same.
