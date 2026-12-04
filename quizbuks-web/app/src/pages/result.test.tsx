@@ -68,7 +68,7 @@ const PUBLICATION = {
 /** 茶山: 32 nodes, 18 lit with 古茶树; 古茶树 opens 山头与产区 and 台地茶. */
 function teaMountain(): Graph {
   const node = (nodeId: string, zh: string, lit: boolean, refs: string[] = []): GraphNode => ({
-    nodeId, name: { zh }, description: null, seq: 0, lit, unmet: [], gates: [],
+    nodeId, name: { zh }, description: null, seq: 0, lit, unmet: [], gates: [], achievements: [],
     condition: refs.length ? { op: 'ALL', items: [...refs.map((n) => ({ node: n })), { passed: true }] } : { passed: true },
     refs: refs.map((n) => ({ node: n, tree: 't-1', name: null, lit: n === 'n1' || n.startsWith('lit') })),
   })
@@ -81,7 +81,7 @@ function teaMountain(): Graph {
     node('x1', '还差一个', false, ['n1', 'x2']),
     ...Array.from({ length: 11 }, (_, i) => node(i === 0 ? 'x2' : `dark${i}`, `未点亮 ${i}`, false)),
   ]
-  return { treeId: 't-1', ownerKind: 'SPONSOR', ownerId: null, name: { zh: '茶山' }, description: null, nodes }
+  return { treeId: 't-1', kind: 'KNOWLEDGE', ownerKind: 'SPONSOR', ownerId: null, name: { zh: '茶山' }, description: null, nodes }
 }
 
 function draw(data: AttemptResult, { publication = PUBLICATION as PublicationView | null, slow = false, automatic = false } = {}) {

@@ -69,6 +69,9 @@ function server(maps: unknown[] = [MAP], processes: Record<string, (input: Recor
         return json(200, { items: maps, offset: 0, limit: 50 })
       case '/api/queries/qb.sponsor.tree':
         return json(200, { items: nodes, offset: 0, limit: 500 })
+      case '/api/queries/qb.sponsor.condition-achievements':
+        return json(200, { items: [{ achievementId: 'ach-1', ownerId: 'u1', name: JSON.stringify({ en: 'Tea friend' }),
+          official: false }] })
       case '/api/queries/qb.sponsor.tree-referenceable-nodes':
         return json(200, { items: [{ treeId: 'pt', treeName: JSON.stringify({ en: 'Gates' }), nodeId: GATE,
           name: JSON.stringify({ en: 'Fair dealing' }), seq: 1 }], offset: 0, limit: 1000 })
@@ -251,6 +254,29 @@ describe('the Sponsor\'s map editor (F-S3d)', () => {
     const saved = sent[0].input as { nodes: { condition: unknown }[] }
     expect(saved.nodes[1].condition).toEqual({ op: 'ALL', items: [{ node: GATE, beforeAnswer: true },
       { node: BASICS }, { passed: true }] })
+    await expectAccessible()
+  })
+
+  it('shows an achievement a condition asks for, keeps it when saving and removes it (Q118a2-2)', async () => {
+    const asking = [NODES[0], { ...NODES[1], condition: JSON.stringify({ op: 'ALL', items: [
+      { achievement: 'ach-1', beforeAnswer: true }, { achievement: 'gone' }, { passed: true }] }) }]
+    const { sent, asked } = server([MAP], { QB_TREE_DRAFT_SAVE: () => output({}) }, asking)
+    const editor = await open()
+    const sourdough = within(editor).getAllByTestId('tree-editor-node')[1]
+    expect(await within(sourdough).findByText('Has the achievement “Tea friend”')).toBeInTheDocument()
+    expect(within(sourdough).getByText('Has the achievement “an achievement no longer offered”')).toBeInTheDocument()
+    expect(asked).toContain('/api/queries/qb.sponsor.condition-achievements')
+    await userEvent.click(within(editor).getByTestId('tree-editor-save'))
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    expect((sent[0].input as { nodes: { condition: unknown }[] }).nodes[1].condition).toEqual({ op: 'ALL', items: [
+      { achievement: 'ach-1', beforeAnswer: true }, { achievement: 'gone' }, { passed: true }] })
+    // Removing the retired one.
+    await userEvent.click(within(sourdough).getAllByTestId('condition-remove')[1])
+    expect(within(sourdough).getAllByTestId('condition-achievement')).toHaveLength(1)
+    await userEvent.click(within(editor).getByTestId('tree-editor-save'))
+    await vi.waitFor(() => expect(sent).toHaveLength(2))
+    expect((sent[1].input as { nodes: { condition: unknown }[] }).nodes[1].condition).toEqual({ op: 'ALL', items: [
+      { achievement: 'ach-1', beforeAnswer: true }, { passed: true }] })
     await expectAccessible()
   })
 
