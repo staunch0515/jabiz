@@ -350,8 +350,8 @@ const zh: typeof en = {
     groups: { overview: '概览', content: '内容', rewards: '奖励', money: '资金', settings: '设置' } },
   public: {
     signIn: '登录',
-    signUpTerms: '申请入驻时，您将同意以下文本：',
-    takerAccount: `已经在${BRAND.names.zh}答题？请在这里用同一个邮箱注册，并打开我们寄出的邮件中的链接：您的账号随即也成为发起方账号，之后可以像在 App 中一样用密码或 Google 登录这里。`,
+    signUpTerms: '申请入驻时，你将同意以下文本：',
+    takerAccount: `已经在${BRAND.names.zh}答题？请在这里用同一个邮箱注册，并打开我们寄出的邮件中的链接：你的账号随即也成为发起方账号，之后可以像在 App 中一样用密码或 Google 登录这里。`,
   },
   entry: {
     sentence: '用知识问答认识你的客户',
@@ -361,7 +361,7 @@ const zh: typeof en = {
     toTaker: '我是学者，来答题的',
     toTakerLink: `打开${BRAND.names.zh}`,
   },
-  deletion: { title: '删除账户', hint: '您的主页、商品与资料会被删除。知识问答与发布结束，只作为记录保留；付款与收据按法律要求保存。' },
+  deletion: { title: '删除账户', hint: '你的主页、商品与资料会被删除。知识问答与发布结束，只作为记录保留；付款与收据按法律要求保存。' },
   mail: { hint: '关于充值、发布的审核结果以及被管理员停止的发布的邮件总会发送。其他邮件可以在这里选择是否接收。' },
   dashboard: {
     title: '概览',
@@ -389,11 +389,11 @@ const zh: typeof en = {
       import: '导入', importTitle: '导入发起方资料包',
       importHint: '以下是导入会做的改动。商品整体替换：文件里没有的商品会被删除。',
       notJson: '这个文件不是发起方资料包。', checking: '正在检查文件…',
-      basics: { SAVE: '基本信息：保存', APPLY_FORM: '基本信息：不直接保存，会填进入驻申请表，由您自己提交。',
+      basics: { SAVE: '基本信息：保存', APPLY_FORM: '基本信息：不直接保存，会填进入驻申请表，由你自己提交。',
         PENDING: '基本信息：入驻审核中，不保存', NONE: '基本信息：文件里没有' },
       page: { SAVE: '公开主页：保存', NOT_APPROVED: '公开主页：入驻通过之前不保存',
         PENDING: '公开主页：审核中，不保存', NONE: '公开主页：文件里没有' },
-      mail: { SAVE: '邮件服务器：保存，并给您发一封测试邮件', PASSWORD: '邮件服务器：请在下面输入密码',
+      mail: { SAVE: '邮件服务器：保存，并给你发一封测试邮件', PASSWORD: '邮件服务器：请在下面输入密码',
         NONE: '邮件服务器：文件里没有' },
       products: '商品：新增 {{added}} 个，修改 {{changed}} 个，删除 {{deleted}} 个',
       added: '新增', changed: '修改', deleted: '删除',

@@ -245,7 +245,7 @@ const zh: typeof en = {
       link: '分析',
       title: '分析：{{name}}',
       breadcrumb: '发布',
-      notFound: '此发布不存在，或不是您的发布。',
+      notFound: '此发布不存在，或不是你的发布。',
       overview: '概览',
       views: '浏览',
       viewsHint: '打开过详情的人数',
