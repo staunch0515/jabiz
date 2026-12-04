@@ -720,7 +720,6 @@ for (const appearance of ['light', 'dark'] as const) {
     await signIn(page, '/taker/', email)
     await expect(page.getByTestId('consent-gate')).toBeVisible()
     await expectAccessible(page, at('app consent prompt'))
-    await page.getByTestId('consent-agree').click()
     await page.getByTestId('consent-accept').click()
     await expect(page.getByTestId('home')).toBeVisible()
   })

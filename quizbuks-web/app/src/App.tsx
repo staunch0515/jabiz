@@ -21,7 +21,7 @@ import {
   useEntryNotices,
 } from '@jabiz/ui'
 import { QueryClientProvider, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, LogIn, LogOut, Store } from 'lucide-react'
+import { ArrowLeft, FileText, LogIn, LogOut, Store } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from './messages'
@@ -69,7 +69,8 @@ import { readMyProfile } from './qb/api'
 import { ConsentGate, LegalLink, newQbQueryClient } from './qb/ConsentGate'
 import { HELP_THREAD_PARAM } from './qb/help'
 import { FaqAnswerPage, HelpAskPage, TakerHelpPage } from './help/TakerHelpPage'
-import { AreaHeader, isFirstLevel } from './frame/AreaHeader'
+import { isFirstLevel } from './frame/AreaHeader'
+import { TitleLead } from './frame/PageLead'
 import { faqOf, HELP_ASK_PATH, helpThreadPath, notePage } from './help/pages'
 import { LEGAL } from './qb/ids'
 import { legalKindOf } from './qb/legal'
@@ -285,8 +286,9 @@ function SignedIn({ path }: { path: string }) {
   else if (path === ABOUT) page = <AboutPage />
   else if (path === OSS_LICENSES_PATH) page = <OssLicensesPage />
   else if (ossLicenseOf(path)) page = <OssLicensePage key={path} id={ossLicenseOf(path)!} />
+  // Q122c (㊺): the first row in the page (no bar), the version line under the title.
   else if (legalKind) page = <LegalPage key={legalKind} kind={legalKind}
-    head={<AreaHeader area="me" id="legal-title" title={t(`legal.kinds.${legalKind}`)} />} />
+    lead={({ title, note }) => <TitleLead icon={FileText} id="legal-title" title={title} note={note} />} />
   else if (sponsorPageOf(path)) page = <SponsorPage key={sponsorPageOf(path)} handle={sponsorPageOf(path)!} signedIn />
   else if (path === HOME) page = <FeedPage name={complete?.displayName || displayName || ''} country={country} />
   else if (path === SEARCH_PATH) page = <SearchPage name={complete?.displayName || displayName || ''} country={country} />
@@ -552,9 +554,8 @@ function Routes() {
   if (isPublic(path) && !signedIn) return <PublicPage path={path} signedIn={false} />
   // Q77: a certificate's verify page and a taker's public certification page, anybody's.
   const verifyKey = verifyKeyOf(path)
-  if (verifyKey) {
-    return <PublicPage path={path} signedIn={signedIn}><VerifyPage key={verifyKey} verifyKey={verifyKey} /></PublicPage>
-  }
+  // Q122c (㊻): a page of its own, signed in or not: the brand at the top, no bar, no way back but the gesture.
+  if (verifyKey) return <VerifyPage key={verifyKey} verifyKey={verifyKey} />
   const takerHandle = takerHandleOf(path)
   if (takerHandle) {
     return <PublicPage path={path} signedIn={signedIn}><TakerPage key={takerHandle} handle={takerHandle} /></PublicPage>

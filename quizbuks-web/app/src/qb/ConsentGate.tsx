@@ -1,13 +1,12 @@
 import { ApiError, useAuth } from '@jabiz/client'
-import { formatWhen } from './when'
-import { Alert, AlertDescription, Button, Checkbox, Label, MarkdownView } from '@jabiz/ui'
+import { Alert, AlertDescription, Button } from '@jabiz/ui'
 import { MutationCache, QueryCache, QueryClient, useMutation, useQuery, useQueryClient }
   from '@tanstack/react-query'
-import { MailWarning } from 'lucide-react'
+import { ChevronRight, FileText, MailWarning, Shield } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CODE } from './ids'
-import { acceptConsents, legalPath, pickText, readMyConsents, type ConsentState,
+import { acceptConsents, formatDay, legalPath, pickText, readMyConsents, type ConsentState,
   type LegalKind } from './legal'
 import { QB } from './messages'
 import { consentRequired, problemText } from './problems'
@@ -52,10 +51,12 @@ export function useMyConsents(kinds: readonly LegalKind[], enabled = true) {
  * a new window) still opens the text's page; with a version, that version (the one the user is asked to accept, review
  * L6), else the one in effect.
  */
-export function LegalLink({ kind, versionNo, children, testId }: {
+export function LegalLink({ kind, versionNo, children, className = 'text-primary underline', testId }: {
   kind: LegalKind
   versionNo?: number
   children?: ReactNode
+  /** The link's look: a whole row in the consent prompt (㊺c), else underlined text. */
+  className?: string
   testId?: string
 }) {
   const { t } = useTranslation(QB)
@@ -63,7 +64,7 @@ export function LegalLink({ kind, versionNo, children, testId }: {
   const href = hrefOf(legalPath(kind)) + (versionNo ? `?v=${versionNo}` : '')
   return (
     <>
-      <a href={href} className="text-primary underline" aria-haspopup="dialog"
+      <a href={href} className={className} aria-haspopup="dialog"
         data-testid={testId ?? `legal-link-${kind}`}
         onClick={(event) => {
           if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -114,63 +115,75 @@ function ConsentPrompt({ due, onSignOut }: { due: ConsentState[]; onSignOut: () 
   const { signOut } = useAuth()
   const queryClient = useQueryClient()
   const id = useId()
-  // What the user agreed to are these versions: when the server names newer ones (one took effect meanwhile, and the
-  // acceptance was refused as outdated), they agree again, to what the prompt shows now (review M2).
-  const shown = due.map((row) => `${row.kind}:${row.versionNo}`).join(',')
-  const [agreed, setAgreed] = useState<string | null>(null)
+  // The button is the agreement (㊺c, v204: no box to tick): it accepts the versions the prompt shows at the click.
+  // When the server names newer ones (one took effect meanwhile), the prompt shows them and says so, and the user
+  // agrees again with another click (review M2).
   const accept = useMutation({
-    mutationFn: () => acceptConsents(due.map((row) => ({ kind: row.kind, versionNo: row.versionNo }))),
+    mutationFn: (items: { kind: LegalKind; versionNo: number }[]) => acceptConsents(items),
     onSettled: () => queryClient.invalidateQueries({ queryKey: CONSENTS_QUERY }),
   })
   const outdated = accept.error instanceof ApiError
     && accept.error.violations.some((v) => v.ruleCode === CODE.termsOutdated)
+  const latest = due.reduce((at, row) => (row.effectiveAt > at ? row.effectiveAt : at), due[0].effectiveAt)
+  const changes = due.map((row) => ({ row, summary: pickText(row.changeSummary, language) }))
+    .filter(({ summary }) => summary.text)
   return (
-    <main className="bg-background min-h-screen" aria-labelledby={`${id}-title`} data-testid="consent-gate">
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-8">
-        <h1 id={`${id}-title`} className="text-xl font-semibold">{t('consent.title')}</h1>
-        <p className="text-muted-foreground text-sm">{t('consent.intro')}</p>
-        <ul className="flex flex-col gap-4">
-          {due.map((row) => {
-            const summary = pickText(row.changeSummary, language)
-            return (
-              <li key={row.kind} className="flex flex-col gap-2 rounded-md border p-4"
-                data-testid={`consent-item-${row.kind}`}>
-                <h2 className="font-semibold">
-                  {t(`legal.kinds.${row.kind}`)}
-                  <span className="text-muted-foreground ml-2 text-sm font-normal">
-                    {t('legal.version', { n: row.versionNo })}
+    <main className="bg-background min-h-dvh" aria-labelledby={`${id}-title`} data-testid="consent-gate">
+      <div className={'mx-auto flex w-full max-w-xl flex-col px-4 pt-5 '
+        + 'pb-[calc(152px+env(safe-area-inset-bottom))]'}>
+        <h1 id={`${id}-title`} className="flex items-center gap-2.5 text-[26px] leading-tight font-extrabold">
+          <Shield aria-hidden className="text-primary size-[26px] shrink-0" />
+          {t('consent.title')}
+        </h1>
+        <p className="pt-2 text-base leading-relaxed" data-testid="consent-intro">
+          {t('consent.intro', { date: formatDay(latest, language, { shortWhenAhead: true }) })}
+        </p>
+        {changes.length > 0 && (
+          <div className="bg-muted mt-4 flex flex-col gap-1.5 rounded-xl p-3.5" data-testid="consent-changes">
+            <span className="text-muted-foreground text-[13px] font-bold">{t('consent.changes')}</span>
+            <ul className="list-disc pl-5 text-[15px] leading-relaxed">
+              {changes.map(({ row, summary }) => (
+                <li key={row.kind} lang={summary.lang}>
+                  {t('consent.change', { name: t(`legal.kinds.${row.kind}`), summary: summary.text })}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <ul className="border-border mt-4 flex flex-col border-t">
+          {due.map((row) => (
+            <li key={row.kind} className="border-border border-b" data-testid={`consent-item-${row.kind}`}>
+              <LegalLink kind={row.kind} versionNo={row.versionNo} className="flex items-center gap-3 py-3.5">
+                <FileText aria-hidden className="text-muted-foreground size-5 shrink-0" />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-[15px] font-bold">
+                    {t('consent.row', { name: t(`legal.kinds.${row.kind}`), n: row.versionNo })}
                   </span>
-                </h2>
-                <p className="text-muted-foreground text-sm">
-                  {t('legal.effectiveSince', { time: formatWhen(row.effectiveAt) })}
-                </p>
-                {summary.text && (
-                  <div className="text-sm">
-                    <p className="font-medium">{t('legal.changes')}</p>
-                    <MarkdownView text={summary.text} lang={summary.lang} />
-                  </div>
-                )}
-                <LegalLink kind={row.kind} versionNo={row.versionNo}>{t('consent.readFull')}</LegalLink>
-              </li>
-            )
-          })}
+                  <span className="text-muted-foreground text-[13px]">
+                    {t('legal.effectiveSince', { date: formatDay(row.effectiveAt, language, { shortWhenAhead: true }) })}
+                  </span>
+                </span>
+                <ChevronRight aria-hidden className="text-muted-foreground size-[18px] shrink-0" />
+              </LegalLink>
+            </li>
+          ))}
         </ul>
-        <div className="flex items-start gap-2">
-          <Checkbox id={`${id}-agree`} checked={agreed === shown} data-testid="consent-agree"
-            onCheckedChange={(checked) => setAgreed(checked === true ? shown : null)} />
-          <Label htmlFor={`${id}-agree`} className="leading-snug">{t('consent.agree')}</Label>
-        </div>
         {accept.isError && (
-          <Alert variant="destructive" data-testid="consent-error">
+          <Alert variant="destructive" className="mt-4" data-testid="consent-error">
             <AlertDescription>{outdated ? t('consent.outdated') : problemText(accept.error)}</AlertDescription>
           </Alert>
         )}
-        <div className="flex flex-wrap gap-2">
-          <Button disabled={agreed !== shown || accept.isPending} aria-busy={accept.isPending || undefined}
-            data-testid="consent-accept" onClick={() => accept.mutate()}>
+      </div>
+      <div className="bg-background fixed inset-x-0 bottom-0">
+        <div className={'mx-auto flex w-full max-w-xl flex-col gap-2.5 px-4 pt-2 '
+          + 'pb-[max(22px,env(safe-area-inset-bottom))]'}>
+          <Button disabled={accept.isPending} aria-busy={accept.isPending || undefined} data-testid="consent-accept"
+            className="bg-foreground text-background hover:bg-foreground/90 h-[52px] rounded-full text-[17px] font-bold"
+            onClick={() => accept.mutate(due.map((row) => ({ kind: row.kind, versionNo: row.versionNo })))}>
             {t('consent.accept')}
           </Button>
           <Button variant="outline" data-testid="consent-sign-out"
+            className="border-qb-outline h-12 rounded-full text-[15px] font-bold"
             onClick={() => void signOut().then(onSignOut)}>
             {t('signOut')}
           </Button>
