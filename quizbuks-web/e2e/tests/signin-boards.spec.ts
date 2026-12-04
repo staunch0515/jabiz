@@ -14,6 +14,8 @@ test.beforeEach(async ({ request }) => {
 /** A screenshot kept in the test's output folder under the name of the pull request's table, and attached. */
 async function shot(page: Page, name: string, file: string) {
   const path = test.info().outputPath(file)
+  // The pointer off the page's buttons: a click leaves it over whatever took the clicked button's place (hovered).
+  await page.mouse.move(0, 0)
   await page.screenshot({ path })
   await test.info().attach(name, { path, contentType: 'image/png' })
 }
@@ -38,32 +40,45 @@ test.describe('the sign-in, help and About boards at 390 px, in Chinese (screens
     await page.goto('/taker/login')
     await expect(page.getByTestId('signin-slogan')).toHaveText('知识｜答题｜成就')
     await expect(page.getByTestId('continue-field-hint')).toBeVisible()
+    // The line between the providers and the address says only "或" (Q122b2).
+    await expect(page.getByText('或', { exact: true }).first()).toBeVisible()
+    await expect(page.getByText('或通过以下方式登录')).toHaveCount(0)
     await shot(page, '㉞ SignIn', 'SignIn-390.png')
 
     await page.goto('/taker/login?next=%2Fp%2Fboard')
     await expect(page.getByTestId('signin-from-title')).toHaveText('一片叶子背后的山')
     await shot(page, '㉞b SignInFrom', 'SignInFrom-390.png')
 
-    const email = address('board-sent')
+    // ㉟ with an address of a known mail service, so that "打开邮箱" shows (Q122b2); the link's request is answered
+    // here, so no mail is written for it.
+    const email = address('board-sent').replace(/@example\.com$/, '@gmail.com')
+    await page.route('**/api/auth/email-link', (route) => route.request().method() === 'POST'
+      ? route.fulfill({ status: 204 }) : route.fallback())
     await page.getByTestId('continue-email').fill(email)
     await page.getByTestId('continue-form').locator('button[type="submit"]').click()
     await expect(page.getByTestId('continue-link-sent')).toContainText(email)
     await expect(page.getByRole('heading', { name: '去邮箱点链接' })).toBeVisible()
+    await expect(page.getByTestId('continue-open-mailbox')).toHaveText('打开邮箱')
+    await expect(page.getByTestId('continue-open-mailbox')).toHaveAttribute('href', 'https://mail.google.com/mail/')
     await shot(page, '㉟ MailSent', 'MailSent-390.png')
 
     await page.getByTestId('continue-use-password').click()
     await expect(page.getByTestId('continue-password')).toBeVisible()
+    await expect(page.getByTestId('signin-password-hint')).toBeVisible()
     await shot(page, '㉞c PasswordStep', 'PasswordStep-390.png')
 
     await page.getByTestId('continue-password').fill('not-the-password-1')
     await page.getByTestId('continue-password-step').locator('form button[type="submit"]').click()
     await expect(page.getByText('邮箱或密码不对。')).toBeVisible()
+    // ㉞d draws no "还没有账号的…" (Q122b2, the requester: as the board).
+    await expect(page.getByTestId('signin-password-hint')).toBeHidden()
     await shot(page, '㉞d PasswordWrong', 'PasswordWrong-390.png')
 
-    await page.goto('/taker/password-reset')
+    // ㉞e from ㉞c's "忘记密码": the address comes along (Q122b2).
+    await page.getByTestId('forgot-password').click()
     await expect(page.getByText('用邮件链接或 Google / Facebook / LINE 注册、从没设过密码的，也在这里设第一个密码。'))
       .toBeVisible()
-    await expect(page.getByLabel('邮箱', { exact: true })).toBeVisible()
+    await expect(page.getByLabel('邮箱', { exact: true })).toHaveValue(email)
     await shot(page, '㉞e ForgotPassword', 'ForgotPassword-390.png')
   })
 
@@ -86,10 +101,12 @@ test.describe('the sign-in, help and About boards at 390 px, in Chinese (screens
     await page.goto('/taker/help')
     await expect(page.getByTestId('help-ask-row')).toBeVisible()
     await expect(page.locator('[data-state="loading"]')).toHaveCount(0)
+    await expect(page.getByTestId('legal-links')).toHaveCount(0)
     await shot(page, '㊲ Help', 'Help-390.png')
 
     await page.goto('/taker/about')
     await expect(page.getByTestId('about-version')).toBeVisible()
+    await expect(page.getByTestId('legal-links')).toHaveCount(0)
     await shot(page, '㊳ About', 'About-390.png')
 
     await page.getByTestId('about-row-licenses').click()

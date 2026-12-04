@@ -158,6 +158,8 @@ describe('a visitor', () => {
       expect(nodes[i - 1].compareDocumentPosition(nodes[i]) & Node.DOCUMENT_POSITION_FOLLOWING, order[i]).toBeTruthy()
     }
     expect(screen.getByTestId('help-search')).toHaveAttribute('placeholder', 'Search the help')
+    // No row of text links at the bottom (Q122b2): the board draws none.
+    expect(screen.queryByTestId('legal-links')).toBeNull()
     expect(screen.getByTestId('help-ask-row')).toHaveTextContent('Ask the AI')
     expect(screen.getByTestId('help-ask-row')).toHaveAttribute('href', '/login?next=%2Fhelp%2Fask')
     expect(screen.getByTestId('help-faq-title')).toHaveTextContent('Frequently asked questions')
@@ -225,6 +227,8 @@ describe('a visitor', () => {
     expect(screen.getByTestId('legal-upcoming')).toHaveTextContent('version 2')
     expect(screen.getByTestId('legal-history-2')).toHaveTextContent('Announced')
     expect(screen.getByTestId('legal-history-1')).toHaveTextContent('In effect')
+    // The texts keep the row of links at the bottom; the help and About have none (Q122b2).
+    expect(screen.getByTestId('legal-links')).toBeInTheDocument()
     await userEvent.click(within(screen.getByTestId('legal-upcoming')).getByRole('link'))
     await waitFor(() => expect(screen.getByTestId('legal-text')).toHaveAttribute('data-version', '2'))
     expect(window.location.search).toBe('?v=2')
@@ -289,6 +293,8 @@ describe('a visitor', () => {
     expect(note).toHaveTextContent('按网络地址判断地区使用 DB-IP 的数据（CC BY 4.0）。')
     expect(note.querySelector('a')).toBeNull()
     expect(screen.queryByTestId('about-sign-out')).toBeNull()
+    // No row of text links at the bottom (Q122b2): the texts are rows of the page.
+    expect(screen.queryByTestId('legal-links')).toBeNull()
     await expectAccessible()
     // The licences' row opens ㊳b.
     await userEvent.click(rows[3])
