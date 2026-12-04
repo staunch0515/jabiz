@@ -1,5 +1,6 @@
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { APIRequestContext } from '@playwright/test'
 import { answerQuiz } from './launch-loop'
+import { boardShot } from './boards'
 import { reviewerFor } from './operators'
 import { fundedSponsor, taker, untilLive } from './play'
 import { allowRewardMethods } from './publishing'
@@ -19,21 +20,19 @@ test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
 })
 
-/** The screenshot of what the page shows now, kept and attached under the board's name. */
-async function shot(page: Page, name: string, file: string) {
-  const path = test.info().outputPath(file)
-  await page.screenshot({ path, fullPage: true })
-  await test.info().attach(name, { path, contentType: 'image/png' })
-}
-
-/** The Sponsor's map 茶山 in effect: 古茶树 (a pass) opens 山头与产区 and 台地茶 (古茶树 lit before answering, a pass). */
+/**
+ * The Sponsor's map 茶山 in effect: 古茶树 (a pass, granting the achievement 古树茶寻访者) opens 山头与产区 and 台地茶
+ * (古茶树 lit before answering, a pass).
+ */
 async function teaHills(request: APIRequestContext, token: string) {
   const name = { zh: '茶山', en: 'Tea hills' }
+  const achievement = await run(request, token, 'QB_ACHIEVEMENT_SAVE', { name: { zh: '古树茶寻访者' },
+    description: { zh: '走过一座茶山' } })
   const tree = await run(request, token, 'QB_TREE_CREATE', { ownerKind: 'SPONSOR', name })
   const after = { op: 'ALL', items: [{ node: 'trees', beforeAnswer: true }, { passed: true }] }
   const saved = await run(request, token, 'QB_TREE_DRAFT_SAVE', { treeId: tree.treeId, baseRevision: tree.revision,
     name, nodes: [
-      { key: 'trees', name: { zh: '古茶树', en: 'Old tea trees' }, condition: { op: 'ALL', items: [{ passed: true }] } },
+      { key: 'trees', name: { zh: '古茶树', en: 'Old tea trees' }, achievementId: achievement.achievementId, condition: { op: 'ALL', items: [{ passed: true }] } },
       { key: 'hills', name: { zh: '山头与产区', en: 'Hills and regions' }, condition: after },
       { key: 'terrace', name: { zh: '台地茶', en: 'Terrace tea' }, condition: after },
     ] })
@@ -62,6 +61,18 @@ test('boards ③ Result and ③b ResultFail at 390 px (Q121c)', async ({ page, r
   await untilLive(request, me.token, other)
   await untilLive(request, me.token, failing)
 
+  // The share card as board ③ draws it: the publication's referral offer, laid over its row (as start-boards does:
+  // a referral offer is not what this test is about, and its setting up takes a budget of its own).
+  await page.route('**/api/queries/qb.app.publication', async (route) => {
+    const response = await route.fetch()
+    const body = await response.json() as { items?: Record<string, unknown>[] }
+    body.items = (body.items ?? []).map((row) => row.publicationId === bound.publicationId
+      ? { ...row, referral: JSON.stringify({ quota: 50, method: 'OFFLINE_REDEEM', amount: 100,
+        description: '古树普洱试饮装 1 份', referrerRequires: 'PASSED', refereeRules: [], days: 7 }) }
+      : row)
+    await route.fulfill({ response, json: body })
+  })
+
   // ③: passed, a prize to collect at the Sponsor's place, 古茶树 lit (once the event is delivered) and what it opened.
   await signIn(page, '/taker/', me.email)
   await page.goto(`/taker/p/${bound.publicationId}`)
@@ -70,8 +81,10 @@ test('boards ③ Result and ③b ResultFail at 390 px (Q121c)', async ({ page, r
   await expect(page.getByTestId('result-reward')).toHaveAttribute('data-status', 'REDEEM')
   await expect(page.getByTestId('result-lit')).toHaveAttribute('data-state', 'DONE', { timeout: 60_000 })
   await expect(page.getByTestId('result-lit-opened')).toHaveCount(2)
+  await expect(page.getByTestId('result-achievement')).toContainText('古树茶寻访者')
+  await expect(page.getByTestId('result-referral-line')).toHaveText('朋友 7 天内合格，你也得到古树普洱试饮装 1 份 · 值 100 学分')
   await expect(page.getByTestId('result-more-row').first()).toBeVisible()
-  await shot(page, '③ Result', 'Result-390.png')
+  await boardShot(page, '③ Result', 'Result-390.png', { fullPage: true })
 
   // ③b: not passed: no reward, nothing lit.
   const started = await run(request, me.token, 'QB_ATTEMPT_START', { publicationId: failing })
@@ -79,5 +92,9 @@ test('boards ③ Result and ③b ResultFail at 390 px (Q121c)', async ({ page, r
   await page.goto(`/taker/result/${started.attemptId}`)
   await expect(page.getByTestId('result-none')).toBeVisible()
   await expect(page.getByTestId('result-more-row').first()).toBeVisible()
-  await shot(page, '③b ResultFail', 'ResultFail-390.png')
+  // The board: a short page keeps its two buttons at the bottom of the screen, right above the bottom menu.
+  const actions = await page.getByTestId('result-actions').boundingBox()
+  const menu = await page.getByRole('navigation', { name: 'App' }).boundingBox()
+  expect(actions && menu && Math.abs(actions.y + actions.height - menu.y)).toBeLessThanOrEqual(1)
+  await boardShot(page, '③b ResultFail', 'ResultFail-390.png', { fullPage: true })
 })

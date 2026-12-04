@@ -1,7 +1,8 @@
-import type { APIRequestContext, Page, Route } from '@playwright/test'
+import type { APIRequestContext, Route } from '@playwright/test'
 import { adminToken, expect, prepareQuizbuks, run, signIn, test } from './support'
 import { fundedSponsor, taker, untilLive } from './play'
 import { allowRewardMethods } from './publishing'
+import { boardShot } from './boards'
 import { publishedPage } from './sponsor-pages'
 import { PDF, POLICY, png, upload } from './content'
 
@@ -83,13 +84,6 @@ const BOARD_ROW = {
     referrerRequires: 'PASSED', refereeRules: [], days: 7 }),
 }
 
-/** A screenshot kept in the test's output folder under the name of the pull request's table, and attached. */
-async function shot(page: Page, name: string, file: string, fullPage = false) {
-  const path = test.info().outputPath(file)
-  await page.screenshot({ path, fullPage })
-  await test.info().attach(name, { path, contentType: 'image/png' })
-}
-
 test.describe('the start page boards at 390 px, in Chinese (screenshots for the pull request)', () => {
   test.use({ locale: 'zh-CN', viewport: { width: 390, height: 844 }, hasTouch: true })
 
@@ -140,8 +134,8 @@ test.describe('the start page boards at 390 px, in Chinese (screenshots for the 
     // The products' pictures, then the first screen and the whole page.
     await expect.poll(() => page.locator('[data-testid="publication-products"] img').evaluateAll((images) =>
       images.every((image) => (image as HTMLImageElement).complete))).toBe(true)
-    await shot(page, '② Main（第一屏）', 'Main-390.png')
-    await shot(page, '② Main（整页）', 'Main-full-390.png', true)
+    await boardShot(page, '② Main（第一屏）', 'Main-390.png')
+    await boardShot(page, '② Main（整页）', 'Main-full-390.png', { fullPage: true })
 
     // ㉓: the "···" menu, then the report sheet.
     await page.getByTestId('detail-more').click()
@@ -149,11 +143,11 @@ test.describe('the start page boards at 390 px, in Chinese (screenshots for the 
     await expect(menu).toBeVisible()
     await expect(menu.getByTestId('detail-menu-report')).toBeVisible()
     await page.waitForTimeout(400)
-    await shot(page, '㉓ "···"菜单', 'Menu-390.png')
+    await boardShot(page, '㉓ "···"菜单', 'Menu-390.png')
     await menu.getByTestId('detail-menu-report').click()
     await expect(page.getByTestId('report-sheet')).toBeVisible()
     await page.waitForTimeout(400)
-    await shot(page, '㉓ 举报', 'Report-390.png')
+    await boardShot(page, '㉓ 举报', 'Report-390.png')
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('report-sheet')).toHaveCount(0)
 
@@ -163,7 +157,7 @@ test.describe('the start page boards at 390 px, in Chinese (screenshots for the 
     await expect(page.getByTestId('detail-loading')).toBeVisible()
     await expect(page.getByTestId('detail-loading-start')).toBeDisabled()
     await page.waitForTimeout(600)
-    await shot(page, '②b MainLoading', 'MainLoading-390.png')
+    await boardShot(page, '②b MainLoading', 'MainLoading-390.png')
     hang = false
     for (const route of held.splice(0)) await route.abort()
   })
