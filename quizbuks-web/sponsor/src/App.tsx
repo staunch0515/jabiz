@@ -144,13 +144,13 @@ function SignedIn({ path }: { path: string }) {
     <SponsorShell path={path} state={state} badges={{ scholars: unreadConversations + prizesBadge(todo) }}
       sponsorName={sponsor.data?.company} displayName={displayName} unread={unreadInbox}
       onSignOut={() => void signOut().then(toSignIn)}
-      tools={<HelpPanel path={path} search={search} helpPath={HELP} />}>
+      tools={<HelpPanel path={path} search={search} helpPath={HELP} legal={LINKED} />}>
       <div className="flex flex-col gap-4">
         <OfflineBanner />
         {/* Signed in unverified (Q40): every write waits for the address, so say so and offer the mail again. */}
         <VerifyEmailBanner />
         {page}
-        <LegalLinks kinds={LINKED} className="mt-8 border-t pt-4" />
+        {/* S1, board D0: no footer; the help centre and the texts are rows under "?". */}
       </div>
     </SponsorShell>
   )

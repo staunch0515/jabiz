@@ -480,18 +480,23 @@ describe('a signed-in Sponsor', () => {
     await waitFor(() => expect(screen.queryByTestId('consent-gate')).toBeNull())
     expect(posted.find((p) => p.path === '/api/processes/QB_CONSENT_ACCEPT/latest')?.body).toEqual({
       items: [{ kind: 'TERMS_SPONSOR', versionNo: 2 }] })
-    expect(await screen.findByTestId('legal-links')).toBeInTheDocument()
+    expect(await screen.findByTestId('shell-help')).toBeInTheDocument()
   })
 
-  it('reads the help inside the console, with the legal links (Q7b)', async () => {
+  it('reads the help inside the console, the texts as rows under "?" and no footer (Q7b; S1, board D0)', async () => {
     server({ sponsor: { reviewStatus: 'APPROVED', contactName: 'Sara', company: 'Acme', revision: 1 } })
     window.history.replaceState(null, '', '/help')
     render(<App />)
     expect(await screen.findByTestId('help-category-BILLING')).toHaveTextContent('Top-ups and fees')
     expect(screen.getByTestId('faq-entry')).toHaveTextContent('How do I top up?')
-    const links = screen.getByTestId('legal-links')
-    expect(links.querySelector('a[href="/legal/sponsor-terms"]')).not.toBeNull()
-    expect(links.querySelector('a[href="/legal/commerce"]')).not.toBeNull()
+    expect(screen.queryByTestId('legal-links')).toBeNull()
+    await userEvent.click(screen.getByTestId('shell-help'))
+    const legal = await screen.findByTestId('help-legal')
+    expect(within(legal).getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Sponsor terms', '/legal/sponsor-terms'], ['Privacy policy', '/legal/privacy'],
+      ['Notice under the Act on Specified Commercial Transactions', '/legal/commerce']])
+    await userEvent.click(within(legal).getByTestId('help-legal-COMMERCE_NOTICE'))
+    await waitFor(() => expect(window.location.pathname).toBe('/legal/commerce'))
   })
 
   it('sees the server\'s refusal next to the field it names', async () => {

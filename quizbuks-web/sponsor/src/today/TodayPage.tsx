@@ -45,7 +45,7 @@ function Block({ title, testId, loading, failed, onRetry, failedText, placeholde
   const { t } = useTranslation(SPONSOR)
   return (
     <section aria-labelledby={`${testId}-title`} className="flex flex-col gap-2.5" data-testid={testId}>
-      <h2 id={`${testId}-title`} className="text-[22px] leading-7 font-bold">{title}</h2>
+      <h2 id={`${testId}-title`} className="font-desk-serif text-[22px] leading-7 font-bold">{title}</h2>
       {failed ? (
         <div role="status" className="bg-card flex items-center gap-3.5 rounded-xl border px-[18px] py-3.5"
           data-testid={`${testId}-error`}>
@@ -160,12 +160,12 @@ function TodayHead({ now, fresh }: { now: Date; fresh: boolean }) {
   return (
     <div className="flex items-center gap-3.5" data-testid="today-head">
       <Avatar className="size-[52px]">
-        <AvatarFallback aria-hidden className="bg-secondary text-secondary-foreground text-xl font-bold">
+        <AvatarFallback aria-hidden className="bg-qb-desk-avatar text-qb-desk-avatar-foreground font-desk-serif text-xl font-bold">
           {initialOf(name)}
         </AvatarFallback>
       </Avatar>
       <div className="flex min-w-0 flex-col gap-0.5">
-        <h1 className="truncate text-[19px] leading-7 font-extrabold outline-none" data-slot="page-title" tabIndex={-1}>
+        <h1 className="truncate text-[22px] leading-7 font-bold outline-none" data-slot="page-title" tabIndex={-1}>
           {name}
         </h1>
         <span className="text-muted-foreground text-sm" data-testid="today-head-line">{line}</span>
@@ -370,7 +370,7 @@ function FirstSteps({ feeCredit }: { feeCredit: number }) {
   )
   return (
     <section aria-labelledby="today-first-title" className="flex flex-col gap-2.5" data-testid="today-first">
-      <h2 id="today-first-title" className="text-[22px] leading-7 font-bold">{t('today.first.title')}</h2>
+      <h2 id="today-first-title" className="font-desk-serif text-[22px] leading-7 font-bold">{t('today.first.title')}</h2>
       <Card>
         <RowLink to={`${QUIZZES_PATH}?${NEW_PARAM}=1`} className={cn(ROW, 'gap-4 py-4')} data-testid="today-first-1">
           {step(1, true)}
@@ -399,7 +399,7 @@ function IntroRow() {
   const { t } = useTranslation(SPONSOR)
   return (
     <section aria-labelledby="today-intro-title" className="flex flex-col gap-2.5" data-testid="today-intro">
-      <h2 id="today-intro-title" className="text-[22px] leading-7 font-bold">{t('today.intro.title')}</h2>
+      <h2 id="today-intro-title" className="font-desk-serif text-[22px] leading-7 font-bold">{t('today.intro.title')}</h2>
       <RowLink to={profilePath('basics')} className={cn(ROW, 'bg-card rounded-xl border py-4')} data-testid="today-intro-row">
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="font-semibold">{t('today.intro.row')}</span>

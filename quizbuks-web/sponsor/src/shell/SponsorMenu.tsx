@@ -54,7 +54,7 @@ export function SponsorMenu({ name, state, compact, current, unread, onSignOut }
           className={cn('h-10 gap-2.5 rounded-full p-0 hover:bg-transparent', !compact && 'pe-1',
             current && 'text-primary')}>
           <Avatar className="size-10">
-            <AvatarFallback aria-hidden className="bg-secondary text-secondary-foreground font-bold">
+            <AvatarFallback aria-hidden className="bg-qb-desk-avatar text-qb-desk-avatar-foreground font-desk-serif font-bold">
               {initialOf(name)}
             </AvatarFallback>
           </Avatar>

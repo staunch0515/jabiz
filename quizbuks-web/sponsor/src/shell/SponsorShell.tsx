@@ -23,7 +23,6 @@ import { QUIZZES_PATH } from '../content/paths'
 import { SPONSOR } from '../messages'
 import { ImportQuizButton } from '../content/QuizTransfer'
 import { NEW_PUBLICATION, publicationPath } from '../publishing/paths'
-import { BrandMark, Wordmark } from '../qb/Illustrations'
 import { navigate } from '../qb/router'
 import { bottomBarAreas, COMPANY_AREA, placeOf, rootOf, shownTabs, tabRoot, TOP_AREAS, type AreaKey,
   type ShellState } from './areas'
@@ -89,7 +88,8 @@ export function SponsorShell({ path, state, badges, sponsorName, displayName, un
   const createMenu = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button className="h-9 rounded-lg" size={mobile ? 'icon' : 'default'} data-testid="global-create"
+        <Button className="bg-foreground text-background hover:bg-foreground/90 h-9 rounded-lg"
+          size={mobile ? 'icon' : 'default'} data-testid="global-create"
           aria-label={mobile ? t('shell.create.label') : undefined}>
           <Plus aria-hidden />
           {!mobile && t('shell.create.label')}
@@ -121,18 +121,22 @@ export function SponsorShell({ path, state, badges, sponsorName, displayName, un
         <header data-slot={STICKY_TOP_SLOT} className="bg-background sticky top-0 z-30 border-b">
           <div className={cn(FRAME_WIDTH, 'flex min-h-16 items-center gap-y-2', mobile ? 'gap-x-2 py-2' : 'gap-x-7')}>
             {mobile && <Drawer path={path} state={state} badges={badges} />}
-            {/* On a phone the mark alone: the brand's name would push the row past a 360 px screen. */}
+            {/* S1, board D0 (the requester: "标志也换成衬线字"): the name in a serif, no mark; smaller on a phone. */}
             {spaLink(HOME_PATH, {
-              children: mobile ? <BrandMark className="size-8" /> : <Wordmark name={t('brand')} compact />,
-              className: 'shrink-0 rounded-md',
-              'aria-label': mobile ? t('brand') : undefined,
+              children: (
+                <span data-testid="wordmark" className={cn('font-desk-serif block truncate font-bold',
+                  mobile ? 'text-base' : 'text-[1.1875rem]')}>
+                  {t('brand')}
+                </span>
+              ),
+              className: 'min-w-0 shrink rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
               'data-testid': 'shell-brand',
             })}
             {!mobile && (
               <nav aria-label={t('shell.menu')} className="flex min-w-0 flex-1 flex-wrap gap-x-[22px]">
                 {TOP_AREAS.map((area) => (
                   <AreaLink key={area.key} label={t(`shell.areas.${area.key}`)} path={rootOf(area, state)}
-                    testId={`menu-${area.key}`} current={current === area.key} badge={badges[area.key]} underline />
+                    testId={`menu-${area.key}`} current={current === area.key} underline />
                 ))}
               </nav>
             )}

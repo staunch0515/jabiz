@@ -13,10 +13,11 @@ import {
   SheetTitle,
 } from '@jabiz/ui'
 import { ChevronRight } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { HelpChat } from '../qb/HelpChat'
 import { HELP } from '../qb/ids'
+import { legalPath, type LegalKind } from '../qb/legal'
 import { QB } from '../qb/messages'
 import { SPONSOR } from '../messages'
 import { spaLink } from '../shell/links'
@@ -37,7 +38,13 @@ export function openHelp(threadId: string | null = null) {
  * articles when it cannot — and the way to the help centre. Without the AI help (`HELP.use`) only the help centre.
  * The conversation stays while the panel is closed and opened again; a link of an answer to another page closes it.
  */
-export function HelpPanel({ path, search, helpPath }: { path: string; search: string; helpPath: string }) {
+export function HelpPanel({ path, search, helpPath, legal = [] }: {
+  path: string
+  search: string
+  helpPath: string
+  /** The texts under the help centre, each a row (S1, board D0: the frame has no footer). */
+  legal?: readonly LegalKind[]
+}) {
   const { t } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const { permissions } = useAuth()
@@ -99,6 +106,17 @@ export function HelpPanel({ path, search, helpPath }: { path: string; search: st
               + 'outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
             'data-testid': 'help-center',
           }, () => setMenu(false))}
+          {legal.length > 0 && (
+            <nav aria-label={tQb('legal.links')} className="-mx-1 flex flex-col border-t pt-1.5" data-testid="help-legal">
+              {legal.map((kind) => <Fragment key={kind}>{spaLink(legalPath(kind), {
+                children: <><span>{tQb(`legal.kinds.${kind}`)}</span>
+                  <ChevronRight aria-hidden className="text-muted-foreground size-4" /></>,
+                className: 'hover:bg-accent flex items-center justify-between rounded-lg px-3 py-2 text-sm '
+                  + 'outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                'data-testid': `help-legal-${kind}`,
+              }, () => setMenu(false))}</Fragment>)}
+            </nav>
+          )}
         </PopoverContent>
       </Popover>
       {canAsk && (

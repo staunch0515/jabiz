@@ -78,7 +78,8 @@ afterEach(() => {
 function renderPanel(path = '/quizzes/q1', search = '') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(<QueryClientProvider client={client}>
-    <HelpPanel path={path} search={search} helpPath="/help" /></QueryClientProvider>)
+    <HelpPanel path={path} search={search} helpPath="/help"
+      legal={['TERMS_SPONSOR', 'PRIVACY', 'COMMERCE_NOTICE']} /></QueryClientProvider>)
 }
 
 /** Opens "?" and asks there: the panel opens and the AI is asked straight away. */
@@ -100,6 +101,9 @@ describe('the header\'s help panel', () => {
     expect(within(menu).getByTestId('help-ask')).toHaveAttribute('placeholder',
       'For example: how do Takers claim a prize in store?')
     expect(within(menu).getByTestId('help-center')).toHaveAttribute('href', '/help')
+    // S1, board D0: the texts are full-width rows under the help centre (the frame has no footer).
+    expect(within(within(menu).getByTestId('help-legal')).getAllByRole('link').map((link) => link.getAttribute('href')))
+      .toEqual(['/legal/sponsor-terms', '/legal/privacy', '/legal/commerce'])
     await expectAccessible()
   })
 
