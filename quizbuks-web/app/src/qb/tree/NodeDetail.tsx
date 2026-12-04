@@ -68,7 +68,7 @@ export function NodeDetail({ map, skill, cards, litCount, now }: {
             : <span aria-hidden className="bg-primary-foreground/20 h-10 w-16 shrink-0 rounded-lg" />}
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="text-[14.5px] font-extrabold">{publication.name}</span>
-            <span className="text-primary-foreground/80 text-[12.5px]" data-testid="node-publication-meta">
+            <span className="text-primary-foreground text-[12.5px]" data-testid="node-publication-meta">
               {[firstName ? say({ key: 'detail.lightFirst', params: { name: firstName } }) : say({ key: 'detail.running' }),
                 left ? say({ key: `detail.left.${left.unit}`, params: { count: left.count } }) : null]
                 .filter(Boolean).join(' · ')}

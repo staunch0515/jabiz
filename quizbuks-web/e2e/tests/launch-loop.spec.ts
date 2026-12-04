@@ -275,6 +275,8 @@ test.describe.serial('the first launch\'s loop', () => {
           return (await tab.textContent({ timeout: 5_000 }).catch(() => '')) ?? ''
         }, { message: 'one node lit', timeout: 30_000 }).toMatch(/1\/2$/)
         await tab.click()
+        // The page remembers the centre view opened above: back to the list.
+        await page.getByTestId('map-view-list').click()
         await expect(rowOf(map!.advanced)).toHaveAttribute('data-state', 'CAN_ANSWER')
         await page.getByTestId('node-lit-toggle').click()
         await expect(rowOf(map!.basics)).toHaveAttribute('data-state', 'LIT')
