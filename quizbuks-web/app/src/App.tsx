@@ -348,7 +348,7 @@ function SignedIn({ path }: { path: string }) {
         <UpdatePill />
         <VerifyEmailBanner />
         {page}
-        {publicPage && <LegalLinks kinds={LEGAL.appKinds} className="border-t pt-4" />}
+        {publicPage && hasLegalLinks(path) && <LegalLinks kinds={LEGAL.appKinds} className="border-t pt-4" />}
       </main>
     </AppFrame>
   )
@@ -429,10 +429,20 @@ function PublicPage({ path, signedIn, sponsorSite = false, children }: { path: s
       <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-4">
         <OfflineBanner />
         {page}
-        <LegalLinks kinds={LEGAL.appKinds} className="border-t pt-4" />
+        {hasLegalLinks(path) && <LegalLinks kinds={LEGAL.appKinds} className="border-t pt-4" />}
       </main>
     </div>
   )
+}
+
+/**
+ * Whether a public page ends with the row of text links to the help and the texts: the help and About and the pages
+ * under them have none (boards ㊲ ㊳ ㊳b ㊳c, Q122b2: About has the texts as rows of its own, and loose text links are
+ * not wanted); the texts themselves and a Sponsor's pages keep it.
+ */
+function hasLegalLinks(path: string): boolean {
+  return !(path === HELP || faqOf(path) !== null || path === ABOUT || path === OSS_LICENSES_PATH
+    || ossLicenseOf(path) !== null)
 }
 
 /** Whether a path is one of the pages anybody may read. */
@@ -605,7 +615,10 @@ function Routes() {
       // the form, what "continue" does between the address and the button, and on the password step how to get an
       // account; the texts are accepted on the welcome step, linked in the footer (the sentence above them is gone).
       flow="continue" above={<SignInAbove next={next} />} fieldHint={unified ? tApp('entry.fieldHint') : undefined}
-      below={unified ? (step) => (step === 'password' ? tApp('entry.passwordHint') : null) : undefined}
+      below={unified ? (step) => (step === 'password'
+        // ㉞c only: once the password is refused (㉞d) the sentence goes (index.css, Q122b2).
+        ? <span data-qb="password-hint" data-testid="signin-password-hint">{tApp('entry.passwordHint')}</span>
+        : null) : undefined}
       order={(language) => signInOrder(language, !!unified)} oidcLayout="buttons" emailLink userNameLabel="email"
       passkey />)
   }

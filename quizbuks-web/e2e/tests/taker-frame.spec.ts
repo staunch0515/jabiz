@@ -159,7 +159,8 @@ test('signed in, the help, About and the texts are pages of the frame, back to t
     if (path === '/legal/terms') await expect(page.getByTestId('header-back'), path).toHaveAccessibleName('Back to Settings')
     else await expect(page.getByTestId('header-back'), path).toHaveCount(0)
     await expect(page.locator('[data-slot="page-title"]'), path).toHaveText(title)
-    await expect(page.getByTestId('legal-links'), path).toBeVisible()
+    // The texts end with the row of links; the help and About have none (boards ㊲ ㊳, Q122b2).
+    await expect(page.getByTestId('legal-links'), path).toHaveCount(path === '/legal/terms' ? 1 : 0)
     await page.waitForLoadState('networkidle')
   }
 })
