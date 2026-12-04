@@ -37,7 +37,6 @@ const en = {
     country: {
       title: 'Country or region of residence', search: 'Search, in Chinese or English', guess: 'Guessed from your language and time zone',
       common: 'Common', none: 'No country or region matches.', note: 'Some quizzes are open to some countries or regions only.',
-      letters: 'Jump by letter',
     },
     city: {
       title: 'Choose a city · {{country}}', search: 'Search cities', current: 'Now', none: 'No city', noneHint: 'Country only',
@@ -117,7 +116,6 @@ const zh: typeof en = {
     country: {
       title: '居住的国家或地区', search: '搜索，中文、英文都可以', guess: '按你的语言和时区猜的',
       common: '常用', none: '没有找到这个国家或地区。', note: '有的知识问答只对某些国家或地区开放。',
-      letters: '按字母跳转',
     },
     city: {
       title: '选择城市 · {{country}}', search: '搜索城市', current: '现在', none: '不填城市', noneHint: '只用国家',
@@ -197,7 +195,6 @@ const ja: typeof en = {
     country: {
       title: '住んでいる国・地域', search: '検索（日本語・英語）', guess: '言語とタイムゾーンからの推測',
       common: 'よく使う', none: '該当する国・地域がありません。', note: '一部の国・地域だけで受けられるクイズがあります。',
-      letters: '頭文字で移動',
     },
     city: {
       title: '都市を選ぶ · {{country}}', search: '都市を検索', current: '現在', none: '都市を入れない', noneHint: '国だけ',

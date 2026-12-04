@@ -1,8 +1,6 @@
 import { Sheet, SheetContent, SheetDescription, SheetTitle, cn } from '@jabiz/ui'
 import { Check, Search, type LucideIcon } from 'lucide-react'
 import { useId, useRef, type ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
-import { APP } from '../../messages'
 import type { LetterGroup } from './letters'
 
 /*
@@ -55,12 +53,15 @@ export function PickSheet({ open, onOpenChange, icon: Icon, title, search, onSea
   testId: string
   children: ReactNode
 }) {
-  const { t } = useTranslation(APP)
   const id = useId()
   const list = useRef<HTMLDivElement>(null)
   const jump = (letter: string) => {
     const target = list.current?.querySelector<HTMLElement>(`[data-letter="${letter}"]`)
     if (target && list.current) list.current.scrollTop = target.offsetTop - list.current.offsetTop
+  }
+  const jumpAt = (x: number, y: number) => {
+    const letter = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-jump]')?.dataset.jump
+    if (letter) jump(letter)
   }
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -86,16 +87,24 @@ export function PickSheet({ open, onOpenChange, icon: Icon, title, search, onSea
             {children}
           </div>
           {letters.length > 0 && (
-            <nav aria-label={t('set.country.letters')} className="absolute top-2 right-1 flex flex-col items-center"
-              data-testid={`${testId}-letters`}>
+            // A strip to touch or drag along, as on a phone's contacts (not a row of buttons of 15 px, too small to
+            // aim at): the letter under the finger is the one jumped to. Keyboards and screen readers have the
+            // search above, which finds any entry, so the strip is not announced.
+            <div aria-hidden className="absolute top-2 right-0 flex w-7 touch-none flex-col items-center select-none"
+              data-testid={`${testId}-letters`}
+              onPointerDown={(event) => {
+                event.currentTarget.setPointerCapture?.(event.pointerId)
+                jumpAt(event.clientX, event.clientY)
+              }}
+              onPointerMove={(event) => { if (event.buttons) jumpAt(event.clientX, event.clientY) }}>
               {letters.map((group) => (
-                <button key={group.letter} type="button" onClick={() => jump(group.letter)}
-                  className="text-primary w-5 text-center text-[11px] leading-[15px] font-semibold"
+                <span key={group.letter} data-jump={group.letter}
+                  className="text-primary w-full text-center text-[11px] leading-[15px] font-semibold"
                   data-testid={`${testId}-jump-${group.letter}`}>
                   {group.letter}
-                </button>
+                </span>
               ))}
-            </nav>
+            </div>
           )}
         </div>
         <p className="text-muted-foreground border-border shrink-0 border-t px-4 pt-2.5 pb-[max(22px,env(safe-area-inset-bottom))] text-xs">

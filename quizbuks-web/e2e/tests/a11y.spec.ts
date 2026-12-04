@@ -181,6 +181,8 @@ for (const appearance of ['light', 'dark'] as const) {
     const email = await verifiedUser(request, 'sponsor', 'Sam')
     await signIn(page, '/sponsor/', email)
     await expect(page.getByTestId('onboarding-form')).toBeVisible()
+    // Disabled until the terms in effect are read: checked once it has faded in, not half-way (contrast).
+    await expect(page.getByTestId('onboarding-submit')).toBeEnabled()
     await expectAccessible(page, at('sponsor onboarding'))
     // The refusal of a form without the terms, next to its fields.
     await page.getByTestId('onboarding-company').fill('Access Co')

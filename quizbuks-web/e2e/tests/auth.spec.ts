@@ -50,10 +50,11 @@ test('a Taker continues with the address, finishes signing up at the mailed link
   await expect(page).toHaveURL(/\/welcome$/)
   await expect(page.getByTestId('profile-name')).toHaveValue('Mei')
   await expect(page.getByTestId('profile-country')).toContainText('United States')
-  // The city from its sheet (Q121f, board ㉟d): a country without a list keeps what is typed.
+  // The city from its sheet (Q121f, board ㉟d), found by its name in the country's list.
   await page.getByTestId('profile-city-other').click()
   await page.getByTestId('city-sheet-search').fill('Seattle')
-  await page.getByTestId('city-typed').click()
+  await expect(page.getByTestId('city-typed')).toHaveCount(0)
+  await page.getByTestId('city-Seattle').click()
   await expect(page.getByTestId('profile-city-current')).toHaveText('Seattle')
   // The terms and the privacy policy in effect are accepted here (Q7b), each linked to its text.
   await expect(page.getByTestId('profile-save')).toBeDisabled()
