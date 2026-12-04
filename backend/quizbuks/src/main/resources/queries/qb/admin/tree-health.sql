@@ -1,7 +1,7 @@
 /*---
 id: qb.admin.tree-health
-description: "F-S2b2: what is wrong with the knowledge maps' lighting and review, one row a kind of problem: passes of bound publications that lit nothing (the daily recheck evaluates them), lit records naming no node, versions waiting for review past the reminder, gate parameters naming no node to light (F-S2c), nodes in effect naming a node no single graph has (F-S2d), lit records whose certificate was not written (F-S5a), nodes in effect naming an achievement no catalog has (Q118a2-2); empty when all is well"
-entities: [QbAttempt, QbPublicationCard, QbTree, QbTreeNode, QbTreeNodeRef, QbTreeAchievementRef, QbAchievement, QbTreeLit, QbTreeLitRevocation, QbTreeVersion, QbCertificate, Erasure, SysParam]
+description: "F-S2b2: what is wrong with the knowledge maps' lighting and review, one row a kind of problem: passes of bound publications that lit nothing (the daily recheck evaluates them), lit records naming no node, versions waiting for review past the reminder, gate parameters naming no node to light (F-S2c), nodes in effect naming a node no single graph has (F-S2d), lit records whose certificate was not written (F-S5a), nodes in effect naming an achievement no catalog has (Q118a2-2), lit records of a node's achievement with no award held for it (Q118d); empty when all is well"
+entities: [QbAttempt, QbPublicationCard, QbTree, QbTreeNode, QbTreeNodeRef, QbTreeAchievementRef, QbAchievement, QbTreeLit, QbTreeLitRevocation, QbTreeVersion, QbCertificate, QbAchievementAward, QbAchievementAwardRevocation, Erasure, SysParam]
 datasets:
   QbAttempt: urn:jabiz:dataset:default:QbAttempt
   QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
@@ -14,6 +14,8 @@ datasets:
   QbTreeLitRevocation: urn:jabiz:dataset:default:QbTreeLitRevocation
   QbTreeVersion: urn:jabiz:dataset:default:QbTreeVersion
   QbCertificate: urn:jabiz:dataset:default:QbCertificate
+  QbAchievementAward: urn:jabiz:dataset:default:QbAchievementAward
+  QbAchievementAwardRevocation: urn:jabiz:dataset:default:QbAchievementAwardRevocation
   Erasure: urn:jabiz:dataset:platform:Erasure
   SysParam: urn:jabiz:dataset:now:SysParam
 params:
@@ -137,4 +139,20 @@ SELECT CAST('CERTIFICATE_OF_ERASED' AS varchar(30)), CAST(count(*) AS numeric)
 FROM {{QbCertificate}} c
 WHERE c.{{QbCertificate.source}} = 'NODE'
   AND EXISTS (SELECT 1 FROM {{Erasure}} e WHERE CAST(e.{{Erasure.userId}} AS text) = c.{{QbCertificate.userId}})
+HAVING count(*) > 0
+UNION ALL
+-- AWARD_MISSING: a lit record not revoked whose node gave an achievement, with no award of it to its subject that is not
+-- revoked (Q118d): QB_ACHIEVEMENT_EVALUATE writes it within minutes (the jobs qb.achievement-records and its daily run);
+-- one found here the jobs have not written.
+SELECT CAST('AWARD_MISSING' AS varchar(30)), CAST(count(*) AS numeric)
+FROM {{QbTreeLit}} l
+WHERE l.{{QbTreeLit.achievementId}} IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} r WHERE r.{{QbTreeLitRevocation.litId}} = CAST(l.{{QbTreeLit.litId}} AS text))
+  AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAward}} w
+                  WHERE w.{{QbAchievementAward.subjectKind}} = l.{{QbTreeLit.subjectKind}}
+                    AND w.{{QbAchievementAward.subjectId}} = l.{{QbTreeLit.subjectId}}
+                    AND w.{{QbAchievementAward.achievementId}} = l.{{QbTreeLit.achievementId}}
+                    AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} v
+                                    WHERE v.{{QbAchievementAwardRevocation.awardId}} = CAST(w.{{QbAchievementAward.awardId}} AS text)))
+  AND NOT EXISTS (SELECT 1 FROM {{Erasure}} e WHERE CAST(e.{{Erasure.userId}} AS text) = l.{{QbTreeLit.subjectId}})
 HAVING count(*) > 0

@@ -1,7 +1,7 @@
 /*---
 id: qb.app.feed
 description: The publications a taker can answer now (U-10 – U-14), newest first; searched by name and title
-entities: [SysParam, QbRegionException, QbUserSettings, QbTopic, QbBlock, QbExposure, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbPublicationOwner, QbAttempt, QbProfileAttribute, QbPublicationCriterion, QbSponsorCriterion, QbTreeNode, QbTreeLit, QbTreeLitRevocation]
+entities: [SysParam, QbRegionException, QbUserSettings, QbTopic, QbBlock, QbExposure, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbPublicationOwner, QbAttempt, QbProfileAttribute, QbPublicationCriterion, QbSponsorCriterion, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation]
 datasets:
   SysParam: urn:jabiz:dataset:now:SysParam
   QbRegionException: urn:jabiz:dataset:public:QbRegionException
@@ -23,6 +23,8 @@ datasets:
   QbSponsorCriterion: urn:jabiz:dataset:default:QbSponsorCriterion
   QbTreeNode: urn:jabiz:dataset:default:QbTreeNode
   QbTreeLit: urn:jabiz:dataset:me:QbTreeLit
+  QbAchievementAward: urn:jabiz:dataset:me:QbAchievementAward
+  QbAchievementAwardRevocation: urn:jabiz:dataset:me:QbAchievementAwardRevocation
   QbTreeLitRevocation: urn:jabiz:dataset:me:QbTreeLitRevocation
 params:
   at:      { kind: { type: temporal, role: EVENT_TIME }, required: true, description: The time the feed is for (the client's now) }
@@ -381,10 +383,15 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
             SELECT 1 FROM jsonb_array_elements_text(CAST(coalesce(tn.{{QbTreeNode.beforeAnswer}}, '[]') AS jsonb)) AS ba(node)
             WHERE NOT EXISTS (
                 SELECT 1 FROM {{QbTreeLit}} tl
-                WHERE (tl.{{QbTreeLit.treeId}} = split_part(ba.node, '/', 1) AND tl.{{QbTreeLit.nodeId}} = split_part(ba.node, '/', 2)
-                       OR left(ba.node, 2) = 'a:' AND tl.{{QbTreeLit.achievementId}} = substr(ba.node, 3))
+                WHERE tl.{{QbTreeLit.treeId}} = split_part(ba.node, '/', 1) AND tl.{{QbTreeLit.nodeId}} = split_part(ba.node, '/', 2)
                   AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} tr
-                                  WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text))))))
+                                  WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text))
+                UNION ALL
+                -- Q118d: an achievement is held through its award (tree.TreeLights#held).
+                SELECT 1 FROM {{QbAchievementAward}} aw
+                WHERE left(ba.node, 2) = 'a:' AND aw.{{QbAchievementAward.achievementId}} = substr(ba.node, 3)
+                  AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} ar
+                                  WHERE ar.{{QbAchievementAwardRevocation.awardId}} = CAST(aw.{{QbAchievementAward.awardId}} AS text))))))
   -- F-S11: from mainland China (the page passes what the platform's clientRegion() said; the start checks the address
   -- itself), a publication whose card has a foreign video, or none recorded yet, is not for the caller unless an exception
   -- of headquarters is in force (the public dataset holds those not revoked; region.RegionRules is the one definition).

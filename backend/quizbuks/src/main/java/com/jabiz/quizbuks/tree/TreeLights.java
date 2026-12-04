@@ -122,15 +122,19 @@ public final class TreeLights {
         return Set.copyOf(lit);
     }
 
+    /** Q118d: an award as the rule sees it: the achievement got (by a node lit or by the answers). */
+    public record Award(String awardId, String achievementId) {}
+
     /**
-     * Q118a2-2, the one definition of "holds an achievement": the achievements frozen on lit records with no revocation.
+     * The one definition of "holds an achievement" (Q118a2-2; Q118d: awards, whatever way they were got): the
+     * achievements of the awards with no revocation (revocations name awards). The templates write the same rule.
      */
-    public static Set<String> held(Collection<Lit> lits, Collection<String> revokedLitIds) {
-        Set<String> revoked = Set.copyOf(revokedLitIds);
+    public static Set<String> held(Collection<Award> awards, Collection<String> revokedAwardIds) {
+        Set<String> revoked = Set.copyOf(revokedAwardIds);
         Set<String> held = new LinkedHashSet<>();
-        for (Lit record : lits) {
-            if (record.achievementId() != null && !revoked.contains(record.litId())) {
-                held.add(record.achievementId());
+        for (Award award : awards) {
+            if (award.achievementId() != null && !revoked.contains(award.awardId())) {
+                held.add(award.achievementId());
             }
         }
         return Set.copyOf(held);

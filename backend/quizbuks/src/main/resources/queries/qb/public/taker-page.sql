@@ -53,7 +53,7 @@ SELECT
     n.{{QbCertificate.verifyKey}}            AS verifyKey
 FROM {{QbUserSettings}} s
 JOIN {{QbCertificate}} n ON n.{{QbCertificate.userId}} = s.{{QbUserSettings.userId}}
-    AND n.{{QbCertificate.source}} = 'NODE' AND n.{{QbCertificate.subjectKind}} = 'USER'
+    AND n.{{QbCertificate.source}} IN ('NODE', 'RECORD') AND n.{{QbCertificate.subjectKind}} = 'USER'
     AND n.{{QbCertificate.shared}}
     AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} v
                     WHERE v.{{QbTreeLitRevocation.litId}} = n.{{QbCertificate.litId}})

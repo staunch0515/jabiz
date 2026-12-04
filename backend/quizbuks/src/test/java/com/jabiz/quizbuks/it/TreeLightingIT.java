@@ -227,7 +227,8 @@ class TreeLightingIT extends TreeItSupport {
         List<String> revoked = query("SELECT lit_id FROM qb_tree_lit_revocation_version WHERE subject_kind = 'USER' "
             + "AND subject_id = ?", userId).stream().map(row -> (String) row.get("lit_id")).toList();
         return TreeLights.unmet(TreeProcesses.nodeIds(nodes.getFirst().get("before_answer")),
-            TreeLights.litNow(lits, revoked), TreeLights.held(lits, revoked)).isEmpty();
+            TreeLights.litNow(lits, revoked), TreeLights.held(awards("USER", userId), revokedAwards("USER", userId)))
+            .isEmpty();
     }
 
     /** A taker in Japan whose address is verified: a new version of the platform's user, as the verification writes. */

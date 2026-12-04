@@ -204,6 +204,39 @@ class TakerErasureIT extends PayoutItSupport {
         assertThat(query("SELECT 1 FROM sys_file WHERE file_id = ?", UUID.fromString(photos.get(eve)))).hasSize(1);
     }
 
+    /** Q118d: an erased taker's awards stay as records of their id only; what the rules counted of them goes. */
+    @Test
+    void anErasedTakersAwardsKeepTheirIdOnlyAndTheirTalliesGo() {
+        String sponsor = newSponsor("s-q118d-" + UUID.randomUUID().toString().substring(0, 8));
+        credit(sponsor, 1_000);
+        Map<String, Object> rule = new HashMap<>();
+        rule.put("name", Map.of("en", "First answer"));
+        rule.put("recordRule", Map.of("finished", 1));
+        String achievement = (String) run(com.jabiz.quizbuks.achievement.AchievementProcesses.SAVE,
+            sponsorToken(sponsor), rule).get("achievementId");
+        String publication = livePublication(sponsor, "Q118d erase");
+        String dee = payee("t-q118d-dee-" + UUID.randomUUID().toString().substring(0, 8));
+        String eve = payee("t-q118d-eve-" + UUID.randomUUID().toString().substring(0, 8));
+        for (String id : List.of(dee, eve)) {
+            play(id, publication, true, false);
+            systemRun(com.jabiz.quizbuks.achievement.AchievementRecords.EVALUATE, Map.of("subjectKind", "USER",
+                "subjectId", id));
+        }
+        assertThat(query("SELECT basis FROM qb_achievement_award_version WHERE subject_id = ?", dee))
+            .singleElement().satisfies(row -> assertThat(row.get("basis")).isNotNull());
+
+        runAsSystem("ACCOUNT_ERASE", Map.of("userId", dee, "requestedBy", "it-support"));
+        deliverEvents();
+
+        assertThat(query("SELECT 1 FROM qb_achievement_tally WHERE user_id = ?", dee)).isEmpty();
+        assertThat(query("SELECT achievement_id, basis FROM qb_achievement_award_version WHERE subject_id = ?", dee))
+            .singleElement().satisfies(row -> assertThat(row).containsEntry("achievement_id", achievement)
+                .containsEntry("basis", null));
+        assertThat(query("SELECT 1 FROM qb_achievement_tally WHERE user_id = ?", eve)).hasSize(1);
+        assertThat(query("SELECT basis FROM qb_achievement_award_version WHERE subject_id = ?", eve))
+            .singleElement().satisfies(row -> assertThat(row.get("basis")).isNotNull());
+    }
+
     /** F-S8: what a taker blocked goes with the account; another taker's blocks of the same stay. */
     @Test
     void anErasedTakersBlocksGo() {

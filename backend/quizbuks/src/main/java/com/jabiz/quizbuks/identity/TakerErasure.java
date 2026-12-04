@@ -94,7 +94,14 @@ public class TakerErasure {
                     // F-S2b1: the nodes they lit stay as records holding their id only (the nodes' counts rest on
                     // them); what lit them and why a lighting was revoked go.
                     ErasedEntity.keep(com.jabiz.quizbuks.tree.QbTrees.LIT, "subjectId", "basis"),
-                    ErasedEntity.keep(com.jabiz.quizbuks.tree.QbTrees.REVOCATION, "subjectId", "reason"));
+                    ErasedEntity.keep(com.jabiz.quizbuks.tree.QbTrees.REVOCATION, "subjectId", "reason"),
+                    // Q118d: the achievements they got stay as records holding their id only (holders are counted on
+                    // them), as the lit records do; what was counted, and why an award was revoked, go. What the
+                    // rules last counted of their answers goes with them.
+                    ErasedEntity.keep(com.jabiz.quizbuks.achievement.QbAchievements.AWARD, "subjectId", "basis"),
+                    ErasedEntity.keep(com.jabiz.quizbuks.achievement.QbAchievements.AWARD_REVOCATION,
+                        "subjectId", "reason"),
+                    ErasedEntity.delete(com.jabiz.quizbuks.achievement.QbAchievements.TALLY, "subjectId"));
             }
 
             @Override

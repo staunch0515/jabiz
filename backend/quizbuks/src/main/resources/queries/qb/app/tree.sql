@@ -1,7 +1,7 @@
 /*---
 id: qb.app.tree
 description: "F-S3: one knowledge graph in effect as the caller sees it, node by node with the facts its state needs (tree.TreeNodeStates): lit, the prerequisites not lit, the condition and which of the nodes it names are lit, and the platform features it opens. Whether the caller can start a publication bound to a node comes from qb.app.feed with its tree parameter. Only graphs Takers light (the platform's and the Sponsors'), in effect; none for another graph."
-entities: [SysParam, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeNodeRef, QbTreeAchievementRef, QbAchievement, QbSponsor, QbTreeLit, QbTreeLitRevocation]
+entities: [SysParam, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeNodeRef, QbTreeAchievementRef, QbAchievement, QbSponsor, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation]
 datasets:
   SysParam: urn:jabiz:dataset:now:SysParam
   QbTree: urn:jabiz:dataset:default:QbTree
@@ -14,6 +14,8 @@ datasets:
   QbSponsor: urn:jabiz:dataset:default:QbSponsor
   QbTreeLit: urn:jabiz:dataset:me:QbTreeLit
   QbTreeLitRevocation: urn:jabiz:dataset:me:QbTreeLitRevocation
+  QbAchievementAward: urn:jabiz:dataset:me:QbAchievementAward
+  QbAchievementAwardRevocation: urn:jabiz:dataset:me:QbAchievementAwardRevocation
 params:
   treeId: { like: QbTree.treeId, required: true, description: The graph }
 results:
@@ -51,8 +53,8 @@ permissions: [qb.play]
 -- page says what lighting it opens. achievementId is the achievement the node in effect grants (Q118a2) and
 -- achievementName its names by language (Q122d: the map's gold ring, "得到成就「…」", and how close a joining node's
 -- achievement is).
--- Q118a2-2: a beforeAnswer entry a:<achievement> is met when the caller holds the achievement: a lit record that froze
--- it with no revocation (tree.TreeLights#held, the one definition). achievements are those the node's condition names
+-- Q118a2-2: a beforeAnswer entry a:<achievement> is met when the caller holds the achievement: Q118d: an award of it
+-- with no revocation (tree.TreeLights#held, the one definition). achievements are those the node's condition names
 -- (QbTreeAchievementRef), each {achievement, name, issuerId, issuerName, held, heldAt, beforeAnswer, grantedBy}, where
 -- grantedBy are the nodes in effect that grant it, each {tree, treeName, node, nodeName, lit}.
 WITH g AS (
@@ -71,12 +73,11 @@ lit AS (
     GROUP BY l.{{QbTreeLit.treeId}}, l.{{QbTreeLit.nodeId}}
 ),
 held AS (
-    SELECT l.{{QbTreeLit.achievementId}} AS achievementId, min(l.{{QbTreeLit.litAt}}) AS heldAt
-    FROM {{QbTreeLit}} l
-    WHERE l.{{QbTreeLit.achievementId}} IS NOT NULL
-      AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} r
-                      WHERE r.{{QbTreeLitRevocation.litId}} = CAST(l.{{QbTreeLit.litId}} AS text))
-    GROUP BY l.{{QbTreeLit.achievementId}}
+    SELECT w.{{QbAchievementAward.achievementId}} AS achievementId, min(w.{{QbAchievementAward.awardedAt}}) AS heldAt
+    FROM {{QbAchievementAward}} w
+    WHERE NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} r
+                      WHERE r.{{QbAchievementAwardRevocation.awardId}} = CAST(w.{{QbAchievementAward.awardId}} AS text))
+    GROUP BY w.{{QbAchievementAward.achievementId}}
 ),
 gate AS (
     SELECT CAST(p.{{SysParam.value}} AS text) AS target,

@@ -7,6 +7,7 @@ import com.jabiz.process.ProcessDefinition;
 import com.jabiz.query.EntityQuery;
 import com.jabiz.query.QueryPredicate;
 import com.jabiz.quizbuks.QbPermissions;
+import com.jabiz.quizbuks.achievement.QbAchievements;
 import com.jabiz.quizbuks.play.AttemptStatus;
 import com.jabiz.quizbuks.play.QbPlay;
 import com.jabiz.quizbuks.publishing.QbPublications;
@@ -50,6 +51,9 @@ public final class TreeLighting {
     static final String OUTPUT = "lighting.output";
     static final String LITS = "lighting.lits";
     static final String REVOCATIONS = "lighting.revocations";
+    /** Q118d: the subject's awards and their revocations (what they hold). */
+    static final String AWARDS = "lighting.awards";
+    static final String AWARD_REVOCATIONS = "lighting.awardRevocations";
     static final String REFS = "lighting.refs";
     /** Q118a2-2: the references to the achievements just earned. */
     static final String ACHIEVEMENT_REFS = "lighting.achievementRefs";
@@ -122,6 +126,9 @@ public final class TreeLighting {
                 .step("Load the subject's lit nodes and the nodes depending on these", QueryEntities.<ProcessContext>all(
                     QueryEntities.query(QbTrees.defaultDataset(QbTrees.LIT), ctx -> mine(ctx), LITS),
                     QueryEntities.query(QbTrees.defaultDataset(QbTrees.REVOCATION), ctx -> mine(ctx), REVOCATIONS),
+                    QueryEntities.query(QbAchievements.defaultDataset(QbAchievements.AWARD), ctx -> mine(ctx), AWARDS),
+                    QueryEntities.query(QbAchievements.defaultDataset(QbAchievements.AWARD_REVOCATION),
+                        ctx -> mine(ctx), AWARD_REVOCATIONS),
                     QueryEntities.query(QbTrees.defaultDataset(QbTrees.NODE_REF), ctx -> EntityQuery.builder()
                         .where(new QueryPredicate.In("refNodeId", person(ctx) != null && input(ctx).dependants()
                             ? new ArrayList<Object>(litIds(input(ctx).nodeIds())) : List.of()))
@@ -142,11 +149,11 @@ public final class TreeLighting {
                         .where(new QueryPredicate.In("nodeId", candidateNodes(ctx))).limit(MAX_ROWS).build(),
                         CANDIDATE_REFS),
                     // F-S4b: a Sponsor's candidates' maps, for the template whose node grants (the node rows above,
-                    // read by node id, hold the template's row too: a copy keeps its template's node ids).
+                    // read by node id, hold the template's row too: a copy keeps its template's node ids). Q118d: and
+                    // the owner of a map whose node grants an achievement (the achievement's owner, frozen on the award).
                     QueryEntities.query(QbTrees.defaultDataset(QbTrees.TREE), ctx -> EntityQuery.builder()
-                        .where(new QueryPredicate.In("treeId", QbTrees.SPONSOR.equals(subject(ctx))
-                            ? candidateList(ctx).stream().map(c -> (Object) c.treeId()).distinct().toList()
-                            : List.of())).limit(MAX_ROWS).build(), TREES)))
+                        .where(new QueryPredicate.In("treeId", candidateList(ctx).stream()
+                            .map(c -> (Object) c.treeId()).distinct().toList())).limit(MAX_ROWS).build(), TREES)))
                 .step("Load the person's passes of them", QueryEntities.<ProcessContext>of(
                     QbPlay.defaultDataset(QbPlay.ATTEMPT), ctx -> {
                         List<Object> publications = new ArrayList<>();
@@ -181,8 +188,10 @@ public final class TreeLighting {
      */
     private static String person(ProcessContext ctx) {
         EvaluateInput input = input(ctx);
+        // Q118d: an achievement got from the answers evaluates its dependants with no node lit.
         return QbTrees.LIT_SUBJECTS.contains(input.subjectKind()) && input.subjectId() != null
-            && !input.subjectId().isBlank() && !input.nodeIds().isEmpty() ? input.subjectId() : null;
+            && !input.subjectId().isBlank() && (!input.nodeIds().isEmpty()
+                || input.dependants() && !input.achievementIds().isEmpty()) ? input.subjectId() : null;
     }
 
     /** The kind of the subject evaluated ({@link #person} says whether there is one). */
@@ -281,8 +290,10 @@ public final class TreeLighting {
         List<String> revokedLits = list(ctx, REVOCATIONS).stream()
             .map(row -> String.valueOf((Object) row.get("litId"))).toList();
         Set<TreeLights.NodeRef> litNow = new LinkedHashSet<>(TreeLights.litNow(lits, revokedLits));
-        // Q118a2-2: the achievements held now (TreeLights.held, the one definition), grown as nodes are lit here.
-        Set<String> held = new LinkedHashSet<>(TreeLights.held(lits, revokedLits));
+        // Q118d: the achievements held now (TreeLights.held, the one definition: the awards), grown as nodes are lit here.
+        Set<String> held = new LinkedHashSet<>(TreeLights.held(list(ctx, AWARDS).stream()
+            .map(row -> new TreeLights.Award(String.valueOf(row.id()), text(row.get("achievementId")))).toList(),
+            list(ctx, AWARD_REVOCATIONS).stream().map(row -> String.valueOf((Object) row.get("awardId"))).toList()));
         Map<Candidate, EntityInstance> nodes = new LinkedHashMap<>();
         for (EntityInstance node : list(ctx, NODES)) {
             Candidate key = new Candidate(String.valueOf((Object) node.get("treeId")),
@@ -387,14 +398,24 @@ public final class TreeLighting {
             if (certificate != null) {
                 ctx.put(CERTIFIED, true);
             }
-            ctx.changes().insert(QbTrees.LIT, values);
+            Object litId = ctx.changes().insert(QbTrees.LIT, values);
             // A node lit here counts for the next candidates of the same level.
             TreeLights.NodeRef done = new TreeLights.NodeRef(candidate.treeId(), candidate.nodeId());
             litNow.add(done);
             lit.add(candidate.nodeId());
             litKeys.add(done.key());
+            // Q118d: the achievement got now, unless held already (by another node, or by the answers): one award.
             if (achievement != null && held.add(String.valueOf(achievement))) {
                 earned.add(String.valueOf(achievement));
+                Map<String, Object> award = new LinkedHashMap<>();
+                award.put("subjectKind", subject(ctx));
+                award.put("subjectId", person(ctx));
+                award.put("achievementId", String.valueOf(achievement));
+                award.put("ownerId", ownerOf(ctx, candidate.treeId()));
+                award.put("awardedAt", ctx.opTime());
+                award.put("source", QbAchievements.NODE);
+                award.put("litId", String.valueOf(litId));
+                ctx.changes().insert(QbAchievements.AWARD, award);
             }
         }
         ctx.put(LIT_NOW, List.copyOf(litKeys));
@@ -423,6 +444,12 @@ public final class TreeLighting {
         }
         java.math.BigDecimal amount = new java.math.BigDecimal(row.get("grantAmount").toString());
         return amount.signum() > 0 ? amount : null;
+    }
+
+    /** The owner of a map read (a Sponsor's own map grants their achievements only, Q118a2). */
+    private static String ownerOf(ProcessContext ctx, String treeId) {
+        return list(ctx, TREES).stream().filter(row -> treeId.equals(String.valueOf(row.id())))
+            .map(row -> text(row.get("ownerId"))).findFirst().orElse("");
     }
 
     @SuppressWarnings("unchecked")
