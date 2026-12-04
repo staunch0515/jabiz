@@ -51,7 +51,7 @@ list:
 permissions: [qb.play]
 ---*/
 -- The me views hold the caller's own records only (as a Taker). Names are by language (JSON text).
--- Held ones: the awards not revoked (one row an award: the evaluation writes at most one standing award an achievement),
+-- Held ones: one row an achievement held (key the achievement id), from its earliest award not revoked,
 -- and the lit records of nodes that issue a certificate by their names only (no achievement). The names of the graph
 -- and the node are those of the version in effect, else of the latest version that still had the node. The issuer is the
 -- one frozen on the certificate when there is one, else the achievement owner's company.
@@ -62,12 +62,14 @@ permissions: [qb.play]
 -- Close ones by the answers: the counts are those of the rule's scope (RecordRule#scopeKey: '' for all, 'tree:<map>' and
 -- 'since:<time>' joined by '|') as QB_ACHIEVEMENT_EVALUATE last wrote them (at most a minute behind the answers).
 WITH awards AS (
-    SELECT CAST(w.{{QbAchievementAward.awardId}} AS text) AS awardId, w.{{QbAchievementAward.achievementId}} AS achievementId,
+    SELECT DISTINCT ON (w.{{QbAchievementAward.achievementId}})
+           CAST(w.{{QbAchievementAward.awardId}} AS text) AS awardId, w.{{QbAchievementAward.achievementId}} AS achievementId,
            w.{{QbAchievementAward.awardedAt}} AS heldAt, w.{{QbAchievementAward.source}} AS source,
            w.{{QbAchievementAward.litId}} AS litId, w.{{QbAchievementAward.basis}} AS basis
     FROM {{QbAchievementAward}} w
     WHERE NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} r
                       WHERE r.{{QbAchievementAwardRevocation.awardId}} = CAST(w.{{QbAchievementAward.awardId}} AS text))
+    ORDER BY w.{{QbAchievementAward.achievementId}}, w.{{QbAchievementAward.awardedAt}}, w.{{QbAchievementAward.awardId}}
 ),
 lit AS (
     SELECT CAST(l.{{QbTreeLit.litId}} AS text) AS litId, l.{{QbTreeLit.treeId}} AS treeId, l.{{QbTreeLit.nodeId}} AS nodeId,
@@ -78,7 +80,7 @@ lit AS (
                       WHERE r.{{QbTreeLitRevocation.litId}} = CAST(l.{{QbTreeLit.litId}} AS text))
 ),
 held AS (
-    SELECT w.awardId AS key, w.achievementId, w.heldAt, w.source, w.basis AS awardBasis, w.awardId, w.litId,
+    SELECT CAST(w.achievementId AS text) AS key, w.achievementId, w.heldAt, w.source, w.basis AS awardBasis, w.awardId, w.litId,
            l.treeId, l.nodeId, l.basis AS litBasis, CAST(NULL AS text) AS certificateNames
     FROM awards w
     LEFT JOIN lit l ON l.litId = w.litId
