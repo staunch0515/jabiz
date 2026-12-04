@@ -17,8 +17,10 @@ list:
   sorts: [achievementId]
   defaultSort: { field: achievementId, asc: true }
   key: [achievementId]
-permissions: [qb.tree.edit]
+permissions: [qb.tree.edit, qb.sponsor.me]
 ---*/
+-- Sponsors only (qb.sponsor.me): the official Sponsor's achievements are read from the public view, whole, which
+-- the operators' entry scope (D64) does not limit; an operator's graphs are never a Sponsor's, so they need none of it.
 -- The sponsor: view holds the caller's own graphs only, so a graph of someone else gives no rows. The owners are the
 -- graph's (its owner: the caller) and the official Sponsor named by the parameter, the same as TreeProcesses'
 -- achievementOwners for a Sponsor's graph; only achievements in use are offered (a condition keeps a retired one it
