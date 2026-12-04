@@ -55,7 +55,11 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
     await page.goto('/taker/account/profile')
     await expect(page.getByTestId('profile-name')).toBeVisible()
     await shot(page, '㉗ SetProfile', '27-profile-390.png')
-    await shot(page, '㉗b SetProfileSponsors（整页）', '27b-profile-full-390.png', true)
+    // ㉗b is the page's lower half: scrolled there (a full-page picture would draw the fixed "Save" bar and the bottom
+    // menu in its middle).
+    await page.getByTestId('answered-sponsors').scrollIntoViewIfNeeded()
+    await page.mouse.wheel(0, 2000)
+    await shot(page, '㉗b SetProfileSponsors', '27b-profile-390.png')
 
     await page.goto('/taker/account/security')
     await expect(page.getByTestId('sign-in').first()).toBeVisible()
