@@ -91,7 +91,7 @@ class StaffHandledIT extends PlayItSupport {
         // Kai's own: the two, in every period that has today, none in a day ten days on but still in all.
         Object now = clock.instant();
         assertThat(rows("qb.app.staff-handled", kai, at(now))).hasSize(2).allSatisfy(row -> assertThat(row)
-            .containsEntry("publicationName", "Handled coffee").containsEntry("takerName", "Taker JP")
+            .containsEntry("publicationName", "Handled coffee").containsEntry("takerName", "T**")
             .containsKey("amount"));
         assertThat(rows("qb.app.staff-handled", kai, at(now, "period", "TODAY"))).hasSize(2);
         Object later = clock.instant().plus(Duration.ofDays(10));

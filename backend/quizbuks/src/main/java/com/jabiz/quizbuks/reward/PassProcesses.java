@@ -9,6 +9,7 @@ import com.jabiz.query.QueryPredicate;
 import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.identity.CallerChecks;
 import com.jabiz.quizbuks.identity.QbAccounts;
+import com.jabiz.quizbuks.play.QbPlay;
 import com.jabiz.quizbuks.publishing.PublisherKind;
 import com.jabiz.quizbuks.publishing.QbPublications;
 import com.jabiz.runtime.BusinessRuleViolationException;
@@ -93,9 +94,15 @@ public final class PassProcesses {
         }
     }
 
-    /** What the counter sees before handing the prize over. */
+    /**
+     * What the counter sees before handing the prize over.
+     *
+     * @param takerName the taker's name in the App; a staff member sees only its first character and "**" (Q121e,
+     *     the requester 2026-12-03), the sponsor all of it
+     * @param score the score of the answering that won the prize (Q121e, board ㊱b), none for a referral's
+     */
     public record CheckOutput(UUID passId, UUID redemptionId, String publicationName, String description,
-        BigDecimal amount, String takerName, String status, Instant passExpiresAt) {}
+        BigDecimal amount, String takerName, String status, Instant passExpiresAt, BigDecimal score) {}
 
     public record RedeemInput(@NotNull UUID passId) {}
 
@@ -110,6 +117,7 @@ public final class PassProcesses {
     static final String HANDLER = "handlerId";
     static final String CARDS = "cards";
     static final String PROFILE = "profile";
+    static final String ATTEMPTS = "attempts";
     static final String OUTPUT = RedemptionProcesses.OUTPUT;
 
     // ---- the taker's pass --------------------------------------------------------------------------------------------
@@ -243,14 +251,19 @@ public final class PassProcesses {
                 })
                 .step("Load the prize", LoadEntity.by(QbRewards.defaultDataset(QbRewards.REDEMPTION), ID,
                     RedemptionProcesses.REDEMPTION))
-                // Its publication's name and the taker's name in the App: one statement.
+                // Its publication's name, the taker's name in the App and the score: one statement.
                 .step("Load what it is", QueryEntities.<ProcessContext>all(
                     QueryEntities.query(QbPublications.defaultDataset(QbPublications.CARD), ctx -> EntityQuery.builder()
                         .where(new QueryPredicate.In("publicationId", List.of(RedemptionProcesses.uuid(
                             RedemptionProcesses.redemption(ctx).get("publicationId"))))).limit(1).build(), CARDS),
                     QueryEntities.query(QbAccounts.defaultDataset(QbAccounts.PROFILE), ctx -> EntityQuery.builder()
                         .where(new QueryPredicate.In("userId", List.of(String.valueOf((Object)
-                            RedemptionProcesses.redemption(ctx).get("userId"))))).limit(1).build(), PROFILE)))
+                            RedemptionProcesses.redemption(ctx).get("userId"))))).limit(1).build(), PROFILE),
+                    // Q121e: the score the counter shows; a referral's prize has none (its attemptId is the
+                    // referral's id, which no answering has).
+                    QueryEntities.query(QbPlay.defaultDataset(QbPlay.ATTEMPT), ctx -> EntityQuery.builder()
+                        .where(new QueryPredicate.In("attemptId", List.of(String.valueOf((Object)
+                            RedemptionProcesses.redemption(ctx).get("attemptId"))))).limit(1).build(), ATTEMPTS)))
                 .compute("Describe it", (metadata, ctx) -> {
                     EntityInstance redemption = RedemptionProcesses.redemption(ctx);
                     refuseNotHere(ctx, redemption, staff);
@@ -265,10 +278,30 @@ public final class PassProcesses {
                         RedemptionProcesses.uuid(redemption.id()), card == null ? null : card.get("name"),
                         redemption.get("description"),
                         new BigDecimal(String.valueOf((Object) redemption.get("amount"))),
-                        profile == null ? null : profile.get("displayName"), status,
-                        RedemptionProcesses.instant(pass.get("expiresAt"))));
+                        takerName(profile == null ? null : profile.get("displayName"), staff), status,
+                        RedemptionProcesses.instant(pass.get("expiresAt")), score(ctx, redemption)));
                 });
         });
+    }
+
+    /**
+     * The taker's name as the counter sees it: a staff member only its first character and "**" (Q121e, the
+     * requester 2026-12-03; the templates {@code qb.app.staff-*} write the same), the sponsor all of it.
+     */
+    static String takerName(String name, boolean staff) {
+        if (name == null || !staff) {
+            return name;
+        }
+        return name.isEmpty() ? "**" : name.substring(0, name.offsetByCodePoints(0, 1)) + "**";
+    }
+
+    private static BigDecimal score(ProcessContext ctx, EntityInstance redemption) {
+        if (RewardSources.referral(redemption.get("sourceKind"))) {
+            return null;
+        }
+        EntityInstance attempt = RedemptionProcesses.first(ctx, ATTEMPTS);
+        Object score = attempt == null ? null : attempt.get("score");
+        return score == null ? null : new BigDecimal(String.valueOf(score));
     }
 
     /** The scanned key or the typed digits (spaces dropped), exactly one of them; otherwise 422. */

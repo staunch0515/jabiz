@@ -6,6 +6,7 @@ import com.jabiz.quizbuks.publishing.RewardMethodProcesses;
 import com.jabiz.quizbuks.reward.QbRewards;
 import com.jabiz.quizbuks.reward.RedemptionProcesses;
 import com.jabiz.quizbuks.reward.RewardCodes;
+import com.jabiz.quizbuks.reward.StaffCodes;
 import com.jabiz.quizbuks.reward.StaffProcesses;
 import com.jabiz.runtime.test.TestTokens;
 import org.junit.jupiter.api.Test;
@@ -63,6 +64,33 @@ class SponsorStaffIT extends PlayItSupport {
 
     private List<Map<String, Object>> rows(String template, String token, Map<String, Object> params) {
         return items(template, token, Map.of("params", params, "limit", 200));
+    }
+
+    @Test
+    void theSponsorNamesATakerByTheirStaffCode() {
+        String sponsor = newSponsor(unique("s-q121e-code"));
+        String sponsorToken = sponsorToken(sponsor);
+        String kai = newTaker(unique("t-q121e-kai"), "JP");
+
+        // Q121e (board ㉝): the code is made the first time it is asked for, and stays the same.
+        String code = (String) run(StaffCodes.GET, taker(kai), body()).get("code");
+        assertThat(code).matches("ST-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{2}");
+        assertThat(run(StaffCodes.GET, taker(kai), body())).containsEntry("code", code);
+        assertThat(query("SELECT code FROM qb_staff_code WHERE user_id = ?", kai)).singleElement()
+            .satisfies(row -> assertThat(row).containsEntry("code", code.replace("ST-", "").replace("-", "")));
+
+        // The sponsor finds them by it, typed in any case, with or without the dashes and the prefix, and names
+        // them by the id the finding gives.
+        for (String typed : List.of(code, code.toLowerCase(), " " + code.replace("-", " ") + " ",
+            code.substring(3).replace("-", ""))) {
+            assertThat(run(StaffProcesses.FIND, sponsorToken, body("userId", typed)))
+                .containsEntry("userId", kai).containsEntry("displayName", "Taker JP");
+        }
+        assertThat(run(StaffProcesses.ADD, sponsorToken, body("userId", kai))).containsEntry("changed", true);
+
+        // A code nobody has names nobody.
+        assertThat(codes(refused(StaffProcesses.FIND, sponsorToken, body("userId", "ST-2222-22"), 422)))
+            .containsExactly(RewardCodes.STAFF_NOT_A_TAKER);
     }
 
     @Test
@@ -150,7 +178,7 @@ class SponsorStaffIT extends PlayItSupport {
             assertThat(row).containsEntry("status", "REDEEMED").containsEntry("redeemedByName", "Taker JP"));
         assertThat(rows("qb.app.staff-redemptions", kai, Map.of("since", clock.instant().toString())))
             .singleElement().satisfies(row -> assertThat(row).containsEntry("status", "REDEEMED")
-                .containsEntry("takerName", "Taker JP").doesNotContainKey("redeemedByName"));
+                .containsEntry("takerName", "T**").doesNotContainKey("redeemedByName"));
         // A taker on no staff reads nothing of anyone's counter.
         assertThat(rows("qb.app.staff-redemptions", mei.token(), Map.of())).isEmpty();
 

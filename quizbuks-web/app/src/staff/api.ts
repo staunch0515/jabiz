@@ -26,6 +26,9 @@ export function redeemLink(redeemKey: string, origin: string = window.location.o
 export interface StaffOf {
   sponsorId: string
   sponsorCompany: string | null
+  /** Q121e (㉝): the sponsor's picture and published page. */
+  sponsorAvatar: string | null
+  sponsorHandle: string | null
   addedAt: string
 }
 
@@ -36,6 +39,7 @@ const text = (value: unknown) => (value == null ? null : String(value))
 export async function readStaffOf(): Promise<StaffOf | null> {
   const row = (await runQuery<Row>(STAFF_TEMPLATE.staffOf, { limit: 1 })).items[0]
   return row ? { sponsorId: String(row.sponsorId), sponsorCompany: text(row.sponsorCompany),
+    sponsorAvatar: text(row.sponsorAvatar), sponsorHandle: text(row.sponsorHandle),
     addedAt: String(row.addedAt) } : null
 }
 
@@ -182,9 +186,12 @@ export interface PassPrize {
   publicationName: string | null
   description: string | null
   amount: unknown
+  /** A staff member sees only its first character and "**" (Q121e). */
   takerName: string | null
   status: CounterStatus
   passExpiresAt: string
+  /** The score of the answering that won it (㊱b); none for a referral's prize. */
+  score: unknown
 }
 
 export const checkPass = (read: PassRead) => runProcess<PassPrize>(STAFF_PROCESS.passCheck, read)
@@ -196,3 +203,7 @@ export function digitsOf(text: string): string | null {
   const digits = text.replace(/[\s-]/g, '')
   return /^\d{6}$/.test(digits) ? digits : null
 }
+
+/** Q121e (㉝): the caller's staff code, `ST-XXXX-XX`, which a sponsor names them to their staff by; made the first time. */
+export const STAFF_CODE_QUERY = ['qb', 'staff-own-code'] as const
+export const readStaffCode = () => runProcess<{ code: string }>(STAFF_PROCESS.code, {}).then((out) => out.code)

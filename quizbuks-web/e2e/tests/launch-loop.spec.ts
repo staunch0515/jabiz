@@ -343,11 +343,13 @@ test.describe.serial('the first launch\'s loop', () => {
         await signIn(page, '/sponsor/', sora.email)
         await expect(page.getByTestId('dashboard-status')).toBeVisible()
         await openArea(page, 'company', 'staff')
-        await page.getByTestId('staff-id').fill(kai.userId)
+        // Q121e ㉝: by his short staff code, the one "Me" shows him.
+        const kaiCode = (await run(request, kai.token, 'QB_STAFF_CODE_GET', {})).code as string
+        await page.getByTestId('staff-id').fill(kaiCode)
         await page.getByTestId('staff-find').click()
         await expect(page.getByTestId('staff-candidate')).toContainText('Kai')
         await page.getByTestId('staff-add-confirm').click()
-        await expect(page.getByTestId('staff-row').filter({ hasText: kai.userId })).toBeVisible()
+        await expect(page.getByTestId('staff-row').filter({ hasText: 'Kai' })).toBeVisible()
 
         // Kai at the counter; Rin shows her pass, and Kai types the digits read out.
         await signIn(staff.page, '/taker/', kai.email)
@@ -356,23 +358,27 @@ test.describe.serial('the first launch\'s loop', () => {
         await expect(staff.page.getByTestId('staff-desk')).toBeVisible()
         await accessibleInBoth(staff.page, 'app staff counter')
         await openTakerArea(taker.page, 'scan')
+        await taker.page.getByTestId('scan-tab-pass').click()
         await taker.page.getByTestId('pass-show').click()
-        await expect(taker.page.getByTestId('pass-dialog')).toBeVisible()
-        const digits = (await taker.page.getByTestId('pass-digits').textContent())!.trim()
-        expect(digits).toMatch(/^\d{3} \d{3}$/)
+        await expect(taker.page.getByTestId('pass-page')).toBeVisible()
+        await expect(taker.page.getByTestId('pass-digits')).toHaveText(/\d{3} \d{3}$/)
+        const digits = (await taker.page.getByTestId('pass-digits').textContent())!.match(/\d{3} \d{3}/)![0]
         await accessibleInBoth(taker.page, 'app pass')
+        // ㊱b: the counter's "看领奖码" tab takes the digits read out.
+        await staff.page.getByTestId('staff-tab-look').click()
         await staff.page.getByTestId('staff-pass-digits').fill(digits)
         await staff.page.getByTestId('staff-pass-read').click()
         const prize = staff.page.getByTestId('pass-prize')
         await expect(prize).toContainText('A latte at our counter')
-        await expect(prize.getByTestId('pass-prize-taker')).toHaveText('Rin')
+        // A staff member sees only the name's first character (Q121e).
+        await expect(prize.getByTestId('pass-prize-taker')).toHaveText('R**')
         await accessibleInBoth(staff.page, 'app counter, prize read')
         await staff.page.getByTestId('pass-hand-over').click()
         await expect(staff.page.getByTestId('pass-next')).toBeVisible()
         await expect(staff.page.getByTestId('pass-hand-over')).toHaveCount(0)
 
-        // Handed over: Rin's result and Sora's list agree, and the list has Kai's name.
-        await taker.page.keyboard.press('Escape')
+        // Handed over: Rin's pass page says so (㊶), her result and Sora's list agree, and the list has Kai's name.
+        await expect(taker.page.getByTestId('pass-collected')).toBeVisible({ timeout: 15_000 })
         await expect.poll(async () => {
           await taker.page.goto(`/taker/result/${advanced!.attemptId}`)
           return taker.page.getByTestId('result-reward').getAttribute('data-redeem-status')
