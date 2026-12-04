@@ -5,10 +5,10 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TitleLead } from '../../frame/PageLead'
 import { APP } from '../../messages'
-import { navigate } from '../../qb/router'
+import { navigate, navigation } from '../../qb/router'
 import { securityPath, type SecurityRow } from '../accountPaths'
 import './messages'
-import { AllSignIns } from './SecurityPart'
+import { AllSignIns, PASSWORD_RESET } from './SecurityPart'
 
 let justLinked: IdentityLinked | null = null
 
@@ -53,7 +53,8 @@ function RowContent({ row }: { row: SecurityRow }) {
           <p className="text-muted-foreground text-sm">{t('set.security.emailHint')}</p>
         </div>
       )
-    case 'password': return <ChangePasswordForm />
+    // Reached by its address only when there is no password yet (㉙b's row leads to ㉞e): the platform's line for it.
+    case 'password': return <ChangePasswordForm layout="row" setPasswordPath={PASSWORD_RESET} {...navigation} />
     case 'mfa': return <MfaSettings />
     case 'passkeys': return <Passkeys offered />
     case 'identities':

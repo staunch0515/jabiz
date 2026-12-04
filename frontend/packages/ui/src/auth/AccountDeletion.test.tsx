@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { expectAccessible } from '@jabiz/ui/testing'
+import { formatDueDate } from './AccountDeletion'
 import { AccountDeletion, MailLinkPage } from './index'
 
 const DUE = '2026-11-11T09:00:00Z'
@@ -60,11 +61,15 @@ function server(answers: Record<string, Answer | Answer[]> = {}) {
 const user = () => userEvent.setup()
 
 beforeEach(async () => {
+  // Only the date is fixed ("today" is in the due date's year), so that the year is left out (phase 17zz37).
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-10-28T10:00:00Z'))
   configureClient({ entry: 'portal' })
   await act(() => i18n.changeLanguage('en'))
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   session.clear()
   configureClient({ entry: 'admin' })
   window.history.replaceState(null, '', '/')
@@ -77,7 +82,7 @@ describe('AccountDeletion', () => {
     const cancel = vi.fn().mockResolvedValueOnce({ requestId: 'r1' })
     render(<AccountDeletion load={load} cancel={cancel} />)
     expect(await screen.findByTestId('account-deletion-pending'))
-      .toHaveTextContent('Your account will be deleted on November 11, 2026.')
+      .toHaveTextContent('Your account will be deleted on November 11.')
     await expectAccessible()
     await user().click(screen.getByRole('button', { name: 'Withdraw the request' }))
     expect(cancel).toHaveBeenCalledTimes(1)
@@ -124,7 +129,7 @@ describe('AccountDeletion', () => {
       await user().click(within(dialog).getByTestId('account-deletion-confirm'))
       await waitFor(() => expect(request).toHaveBeenNthCalledWith(3,
         { currentPassword: 'right', acknowledgedNotices: ['orders', 'points'] }))
-      expect(await screen.findByTestId('account-deletion-pending')).toHaveTextContent('November 11, 2026')
+      expect(await screen.findByTestId('account-deletion-pending')).toHaveTextContent('November 11')
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
       expect(onRequested).toHaveBeenCalledWith({ requestId: 'r1', dueTime: DUE })
     })
@@ -194,10 +199,31 @@ describe('AccountDeletion', () => {
   it('speaks every platform language', async () => {
     await act(() => i18n.changeLanguage('zh'))
     render(<AccountDeletion load={async () => pending} />)
-    expect(await screen.findByTestId('account-deletion-pending')).toHaveTextContent('2026年11月11日')
+    expect(await screen.findByTestId('account-deletion-pending')).toHaveTextContent('11月11日')
+    expect(screen.getByTestId('account-deletion-pending')).not.toHaveTextContent('2026年')
     expect(screen.getByRole('button', { name: '撤回申请' })).toBeInTheDocument()
     await act(() => i18n.changeLanguage('ja'))
     expect(await screen.findByRole('button', { name: '申請を取り下げる' })).toBeInTheDocument()
+  })
+})
+
+describe('formatDueDate', () => {
+  const now = new Date('2026-12-05T10:00:00Z')
+
+  it('leaves out the year of a day in the current year, and writes it for another', () => {
+    expect(formatDueDate('2026-12-18T09:00:00Z', 'zh', now)).toBe('12月18日')
+    expect(formatDueDate('2026-12-18T09:00:00Z', 'ja', now)).toBe('12月18日')
+    expect(formatDueDate('2026-12-18T09:00:00Z', 'en', now)).toBe('December 18')
+    expect(formatDueDate('2027-01-08T09:00:00Z', 'zh', now)).toBe('2027年1月8日')
+    expect(formatDueDate('2027-01-08T09:00:00Z', 'en', now)).toBe('January 8, 2027')
+    expect(formatDueDate(undefined, 'en', now)).toBe('')
+    expect(formatDueDate('not a date', 'en', now)).toBe('not a date')
+  })
+
+  it('writes the year on the page when the account goes in another year', async () => {
+    vi.setSystemTime(new Date('2025-12-20T10:00:00Z'))
+    render(<AccountDeletion load={async () => pending} />)
+    expect(await screen.findByTestId('account-deletion-pending')).toHaveTextContent('November 11, 2026')
   })
 })
 
@@ -206,12 +232,45 @@ describe('MailLinkPage account-deletion', () => {
     window.history.replaceState(null, '', '/portal/auth/account-deletion?entry=portal')
     const posts = server({ '/api/auth/account-deletion': { status: 202 } })
     render(<MailLinkPage brand="Portal" />)
-    await waitFor(() => expect(screen.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute('href', '/portal/'))
+    const back = await screen.findByTestId('account-deletion-request-back')
+    await waitFor(() => expect(back).toHaveAttribute('href', '/portal/'))
+    expect(back).toHaveAccessibleName('Back to sign in')
+    expect(back).toHaveAttribute('data-slot', 'button')
     await expectAccessible()
     await user().type(screen.getByRole('textbox', { name: 'E-mail address' }), 'bob@example.com{Enter}')
     expect(await screen.findByTestId('account-deletion-request-state'))
       .toHaveTextContent('If an account with this address can be deleted here')
     expect(posts).toEqual([{ path: '/api/auth/account-deletion', body: { email: 'bob@example.com', entry: 'portal' } }])
+  })
+
+  it('takes the application words, a note under the page, and no button back (board ㉖d)', async () => {
+    window.history.replaceState(null, '', '/portal/auth/account-deletion?entry=portal')
+    await act(() => i18n.changeLanguage('zh'))
+    const posts = server({ '/api/auth/account-deletion': { status: 202 } })
+    render(<MailLinkPage brand="好好学习吧" accountDeletionRequest={{
+      title: '删除好好学习吧的账号',
+      hint: '填上账号的邮箱，我们寄一封确认邮件。点邮件里的链接，就申请删除；14 天后删除，之前登录可以撤回。',
+      submitLabel: '寄确认邮件',
+      below: '能登录 App 的，也可以在「设置」里删除。',
+      back: false,
+    }} />)
+    expect(screen.getByRole('heading', { name: '删除好好学习吧的账号' })).toBeInTheDocument()
+    expect(screen.getByText(/填上账号的邮箱，我们寄一封确认邮件/)).toBeInTheDocument()
+    expect(screen.getByTestId('account-deletion-request-below')).toHaveTextContent('能登录 App 的，也可以在「设置」里删除。')
+    expect(screen.queryByTestId('account-deletion-request-back')).toBeNull()
+    expect(screen.queryByRole('link')).toBeNull()
+    await expectAccessible()
+    await user().type(screen.getByRole('textbox'), 'bob@example.com')
+    await user().click(screen.getByRole('button', { name: '寄确认邮件' }))
+    expect(await screen.findByTestId('account-deletion-request-state')).toBeInTheDocument()
+    expect(posts).toEqual([{ path: '/api/auth/account-deletion', body: { email: 'bob@example.com', entry: 'portal' } }])
+  })
+
+  it('keeps the platform heading on the page that confirms', async () => {
+    window.history.replaceState(null, '', '/portal/auth/account-deletion?entry=portal&token=t1')
+    server()
+    render(<MailLinkPage brand="Portal" accountDeletionRequest={{ title: 'Delete your Portal account' }} />)
+    expect(screen.getByRole('heading', { name: 'Delete an account' })).toBeInTheDocument()
   })
 
   it('says so where the entry does not let accounts be deleted', async () => {
@@ -244,7 +303,7 @@ describe('MailLinkPage account-deletion', () => {
     expect(screen.getByTestId('account-deletion-notices-error')).toBeInTheDocument()
     for (const n of notices) await user().click(screen.getByRole('checkbox', { name: n.message }))
     await user().click(screen.getByTestId('account-deletion-start'))
-    expect(await screen.findByTestId('account-deletion-state')).toHaveTextContent('will be deleted on November 11, 2026')
+    expect(await screen.findByTestId('account-deletion-state')).toHaveTextContent('will be deleted on November 11.')
     expect(posts.map((p) => p.body)).toEqual([
       { token: 't1', acknowledgedNotices: [] },
       { token: 't1', acknowledgedNotices: ['orders', 'points'] },

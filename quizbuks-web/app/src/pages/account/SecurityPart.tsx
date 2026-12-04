@@ -1,4 +1,4 @@
-import { listIdentities, listPasskeys, listSessions, useAuth } from '@jabiz/client'
+import { keepResetAddress, listIdentities, listPasskeys, listSessions, useAuth } from '@jabiz/client'
 import { Button, cn, useEntryPasskeys, useOidcProviders } from '@jabiz/ui'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ShieldCheck } from 'lucide-react'
@@ -18,6 +18,9 @@ import { LinkRow } from './SettingsRow'
 
 /** The query of the latest sign-ins, by how many. */
 export const SIGN_INS_QUERY = ['qb', 'sign-ins'] as const
+
+/** The page that mails the link to set (or reset) the password (㉞e); open to a signed-in taker too. */
+export const PASSWORD_RESET = '/password-reset'
 
 const DOT = { done: 'bg-primary', waiting: 'bg-warning', refused: 'bg-destructive' } as const
 
@@ -41,11 +44,13 @@ export function SignInLine({ row }: { row: SignInRow }) {
 /**
  * Sign-in and security (board ㉙; Q121f): a row per thing, each showing where it stands and leading to its own page
  * (`SecurityRowPage`), then the latest three sign-ins and the way to all of them. Passkeys only where the entry takes
- * them (D71); the other accounts only where the entry offers a provider or one is linked.
+ * them (D71); the other accounts only where the entry offers a provider or one is linked. An account that never set a
+ * password (signed up by a mailed link or another account) has none to change: its row says so in the main colour and
+ * leads straight to the page that mails the link to set one (board ㉙b, ㉞e), the address already filled in.
  */
 export function SecurityPart() {
   const { t } = useTranslation(APP)
-  const { email } = useAuth()
+  const { email, passwordSet } = useAuth()
   const passkeysOffered = useEntryPasskeys()
   const providers = useOidcProviders()
   const mfa = useQuery({ queryKey: ['qb', 'mfa'], queryFn: readMfaStatus })
@@ -78,8 +83,14 @@ export function SecurityPart() {
       <TitleLead icon={ShieldCheck} id="account-part-title" title={t('set.security.title')} />
       <nav aria-labelledby="account-part-title" className="flex flex-col" data-testid="security-rows">
         <LinkRow ruled to={securityPath('email')} testId="security-email" title={t('set.security.email')} hint={email} />
-        <LinkRow ruled to={securityPath('password')} testId="security-password" title={t('set.security.password')}
-          hint={t('set.security.passwordChange')} />
+        {passwordSet ? (
+          <LinkRow ruled to={securityPath('password')} testId="security-password" title={t('set.security.password')}
+            hint={t('set.security.passwordChange')} state="set" />
+        ) : (
+          <LinkRow ruled to={PASSWORD_RESET} testId="security-password" title={t('set.security.password')}
+            hint={t('set.security.passwordNone')} hintTone="primary" state="none"
+            onNavigate={() => { if (email) keepResetAddress(email) }} />
+        )}
         <LinkRow ruled to={securityPath('mfa')} testId="security-mfa" title={t('set.security.mfa')} hint={mfaHint}
           hintTone={mfa.data?.enrolled ? 'primary' : 'muted'} />
         {passkeysOffered && (

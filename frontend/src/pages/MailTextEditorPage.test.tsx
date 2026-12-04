@@ -235,7 +235,7 @@ describe('MailTextEditorPage', () => {
     expect(within(compare).getByTestId('mail-diff-subject')).toHaveTextContent('No difference.')
     const bodyDiff = within(compare).getByTestId('mail-diff-body')
     expect(bodyDiff.querySelector('[data-kind="removed"]')).toHaveTextContent('订单 {orderNo} 今天发货。')
-    expect(bodyDiff.querySelector('[data-kind="added"]')).toHaveTextContent('您的订单 {orderNo} 已发货。')
+    expect(bodyDiff.querySelector('[data-kind="added"]')).toHaveTextContent('你的订单 {orderNo} 已发货。')
     await expectAccessible()
 
     await user.click(within(compare).getByTestId('mail-version-use'))

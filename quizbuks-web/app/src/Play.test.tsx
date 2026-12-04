@@ -1728,12 +1728,12 @@ describe('referrals (Q70)', () => {
     expect(await screen.findByTestId('referral-referred')).toHaveTextContent('A friend referred you')
   })
 
-  it('lists the referrer\'s links and friends without names, and a rewarded one\'s cash reward', async () => {
+  it('lists the referrer\'s links by quiz without names (⑳), and a rewarded one\'s cash reward (⑳b)', async () => {
     server({ extra: (path) => {
       if (path === '/api/queries/qb.app.referral-links') {
         return json(200, { items: [{ linkId: 'l1', linkKey: KEY, publicationId: PUB, publicationName: 'Capitals week',
           referral: JSON.stringify(POLICY), status: 'LIVE', endAt: '2026-11-20T00:00:00Z', createdAt:
-          '2026-10-20T00:00:00Z', placesLeft: 18, broughtByMe: 2 }], offset: 0, limit: 100 })
+          '2026-10-20T00:00:00Z', placesLeft: 18, broughtByMe: 2, passedByMe: 1, rewardWorth: 300 }], offset: 0, limit: 100 })
       }
       if (path === '/api/queries/qb.app.referrals') {
         return json(200, { items: [
@@ -1750,17 +1750,21 @@ describe('referrals (Q70)', () => {
           rewardMethod: 'SPONSOR_CASH', amount: 300, rewardedAt: '2026-10-22T00:00:00Z', endedAt: null,
           cash: { cashRewardId: 'c1', status: 'MARKED_PAID', code: 'C-ABCD1234', amount: 300,
             markedPaidAt: '2026-10-23T00:00:00Z', confirmBy: '2026-10-30T00:00:00Z', sponsorCompany: 'Capitals Inc' },
-          redeem: null, digital: null } })
+          redeem: null, digital: null, sponsorName: 'Capitals Inc', cover: null } })
       }
       return undefined
     } })
     window.history.replaceState(null, '', '/referrals')
     render(<App />)
-    expect(await screen.findByTestId('referral-link-row')).toHaveTextContent('Friends who came: 2')
-    const rows = await screen.findAllByTestId('referral-row')
-    expect(rows.map((r) => r.dataset.status)).toEqual(['REWARDED', 'REFERRED'])
+    const row = await screen.findByTestId('referral-link-row')
+    expect(row).toHaveTextContent('2 came · 1 passed')
+    // Q123b: no list of friends one by one, no link to a reward from here (the row leads nowhere).
+    expect(screen.queryByTestId('referral-row')).toBeNull()
+    expect(within(row).queryByRole('link')).toBeNull()
     await expectAccessible()
-    await userEvent.click(within(rows[0]).getByRole('link'))
+    cleanup()
+    window.history.replaceState(null, '', '/referral/r1')
+    render(<App />)
     expect(await screen.findByTestId('cash-code')).toHaveTextContent('C-ABCD1234')
     await userEvent.click(screen.getByTestId('cash-confirm'))
     await waitFor(() => expect(screen.getByTestId('referral-page')).toBeInTheDocument())

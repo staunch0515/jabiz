@@ -845,6 +845,11 @@ describe('a signed-in Taker', () => {
     render(<App />)
     await waitFor(() => expect(window.location.pathname).toBe('/auth/account-deletion'))
     expect(await screen.findByTestId('account-deletion-request')).toBeInTheDocument()
+    // ㉖d (platform 17zz37): the board's words, the note under the page, and no way back to signing in.
+    expect(screen.getByRole('button', { name: 'Send the confirmation mail' })).toBeInTheDocument()
+    expect(screen.getByText(/14 days later/)).toBeInTheDocument()
+    expect(screen.getByTestId('account-deletion-request-below')).toHaveTextContent('delete the account in Settings')
+    expect(screen.queryByTestId('account-deletion-request-back')).toBeNull()
   })
 
   it('keeps the old links to the details, now on the profile, and sends a part there is not to My page', async () => {
@@ -917,10 +922,13 @@ describe('a signed-in Taker', () => {
     await userEvent.click(within(section).getByTestId('mail-preference-qb.welcome'))
     await waitFor(() => expect(posted).toContainEqual({ path: '/api/auth/mail/preferences',
       body: { template: 'qb.welcome', subscribed: false } }))
-    // Push notifications on the same page (platform 17k); this test browser has no Push API, so it says so.
+    // Push notifications on the same page (platform 17k); this test browser has no Push API, so the section is left
+    // out (㉚, platform 17zz37: whenUnavailable="hide").
     expect(screen.getByRole('heading', { level: 1, name: 'Notifications' })).toBeInTheDocument()
     const push = screen.getByTestId('account-push')
-    expect(await within(push).findByTestId('push-preferences-unavailable')).toHaveTextContent('cannot receive')
+    await waitFor(() => expect(within(push).queryByTestId('push-preferences')).toBeNull())
+    expect(push).toBeEmptyDOMElement()
+    expect(screen.queryByTestId('push-preferences-unavailable')).toBeNull()
   })
 
   it('turns the sound effects off and on from the app\'s settings, saved to the account (Q57)', async () => {

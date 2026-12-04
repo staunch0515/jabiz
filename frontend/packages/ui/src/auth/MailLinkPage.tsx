@@ -17,7 +17,7 @@ import {
   Outcome,
   type AuthNavigation,
 } from './frame'
-import { AccountDeletionConfirm, AccountDeletionRequest } from './AccountDeletionLink'
+import { AccountDeletionConfirm, AccountDeletionRequest, type AccountDeletionRequestWords } from './AccountDeletionLink'
 import { EmailLinkPanel } from './EmailLink'
 import { AUTH_NAMESPACE } from './messages'
 import { PasskeyConfirmPanel } from './Passkeys'
@@ -75,6 +75,11 @@ export interface MailLinkPageProps extends MailLinkPageBase {
   page?: string
   /** The query of the address, when a router keeps its own location; the address bar's when absent. */
   search?: string
+  /**
+   * The application's words on the page asking for a deletion link without a token (`account-deletion`, phase
+   * 17zz37): heading, hint, button, what is under the page, and whether there is a button back to signing in.
+   */
+  accountDeletionRequest?: AccountDeletionRequestWords
 }
 
 /**
@@ -85,7 +90,7 @@ export interface MailLinkPageProps extends MailLinkPageBase {
  * by mail (decision D71). The token is taken out of the address bar at once and the page sends no referrer while open;
  * nothing is sent before the person clicks, so that a mail scanner opening the link changes nothing.
  */
-export function MailLinkPage({ page, search, ...base }: MailLinkPageProps) {
+export function MailLinkPage({ page, search, accountDeletionRequest, ...base }: MailLinkPageProps) {
   const { t } = useTranslation(AUTH_NAMESPACE)
   const link = useMailLink(search)
   const which = page ?? link.page
@@ -104,7 +109,7 @@ export function MailLinkPage({ page, search, ...base }: MailLinkPageProps) {
   if (which === 'account-deletion') {
     return link.token
       ? <AccountDeletionConfirm {...base} link={link} />
-      : <AccountDeletionRequest {...base} entry={link.entry} />
+      : <AccountDeletionRequest {...base} {...accountDeletionRequest} entry={link.entry} />
   }
   return (
     <AuthFrame brand={base.brand} appearance={base.appearance} title={t('account.continue')}>

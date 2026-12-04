@@ -1,10 +1,11 @@
-import { i18n } from '@jabiz/client'
+import { i18n, runQuery } from '@jabiz/client'
 import type { TFunction } from 'i18next'
 import { certificationName, certificationNamesOf } from '../qb/certifications'
 import { SOURCE_NODE } from '../qb/certificates'
 import { pickText, publicQuery, serverNow, type I18nText } from '../qb/legal'
 import { hrefOf } from '../qb/router'
-import { CERTIFICATE_TEMPLATE } from './ids'
+import { i18nTextOf } from '../qb/play'
+import { ACHIEVEMENT_TEMPLATE, CERTIFICATE_TEMPLATE } from './ids'
 
 /*
  * The public certificate pages' calls (Q77, F-S5b), typed by hand after the public templates; the end-to-end test
@@ -103,4 +104,100 @@ export function stateOf(certificate: VerifiedCertificate, now: number = serverNo
 /** The full address of an app page (for copying), below the app's root. */
 export function appUrl(path: string, origin: string = window.location.origin): string {
   return `${origin}${hrefOf(path)}`
+}
+
+/**
+ * Q123b (boards ⑲, ⑲c): an achievement the caller holds now (`qb.app.achievements` with `held`, in Q118d's shape):
+ * how it was earned (the map and the node lit, and the quiz whose pass lit it), who issues it, since when, and its
+ * certificate (written after the lighting, so missing for a moment). A node of before achievements that issues a
+ * certificate by its names only has no `achievementId`.
+ */
+export interface HeldAchievement {
+  key: string
+  achievementId: string | null
+  name: I18nText | null
+  description: I18nText | null
+  issuerId: string | null
+  issuerName: string | null
+  /** The issuer's published page (`/s/<handle>`); none while it is not published. */
+  issuerHandle: string | null
+  heldAt: string
+  treeId: string
+  treeName: I18nText | null
+  nodeId: string
+  nodeName: I18nText | null
+  publicationName: string | null
+  certificateId: string | null
+}
+
+const textOrNull = (value: unknown) => (value === null || value === undefined || value === '' ? null : String(value))
+
+/** The first item's progress of a row (`[{done, need}]`): for a node's condition, its outermost items. */
+function progressOf(value: unknown): { done: number; need: number } {
+  try {
+    const items = JSON.parse(String(value ?? '[]')) as { done?: number; need?: number }[]
+    return { done: Number(items[0]?.done ?? 0), need: Number(items[0]?.need ?? 0) }
+  } catch {
+    return { done: 0, need: 0 }
+  }
+}
+
+/** The caller's achievements, newest first (at most 200: the page shows them all). */
+export async function readHeldAchievements(): Promise<HeldAchievement[]> {
+  const page = await runQuery<Record<string, unknown>>(ACHIEVEMENT_TEMPLATE,
+    { params: { held: true }, limit: 200 })
+  return page.items.map((row) => ({
+    key: String(row.key),
+    achievementId: textOrNull(row.achievementId),
+    name: i18nTextOf(row.name),
+    description: i18nTextOf(row.description),
+    issuerId: textOrNull(row.issuerId),
+    issuerName: textOrNull(row.issuerName),
+    issuerHandle: textOrNull(row.issuerHandle),
+    heldAt: String(row.heldAt ?? ''),
+    treeId: String(row.litTreeId ?? ''),
+    treeName: i18nTextOf(row.litTreeName),
+    nodeId: String(row.litNodeId ?? ''),
+    nodeName: i18nTextOf(row.litNodeName),
+    publicationName: textOrNull(row.litPublicationName),
+    certificateId: textOrNull(row.certificateId),
+  }))
+}
+
+/**
+ * Q123b (board ⑲ "快得到的"): an achievement the caller is close to (`qb.app.achievements` without `held`): the node
+ * that grants it, and how many of the outermost items of its condition hold (`done`) of how many it needs (`needed`).
+ */
+export interface NearAchievement {
+  achievementId: string
+  name: I18nText | null
+  description: I18nText | null
+  issuerName: string | null
+  treeId: string
+  treeName: I18nText | null
+  nodeId: string
+  nodeName: I18nText | null
+  done: number
+  needed: number
+}
+
+/** The three the caller is closest to (by how much is done). */
+export async function readNearAchievements(): Promise<NearAchievement[]> {
+  const page = await runQuery<Record<string, unknown>>(ACHIEVEMENT_TEMPLATE,
+    { params: { held: false }, limit: 3, sorts: [{ field: 'ratio', asc: false }] })
+  return page.items.map((row) => {
+    const { done, need } = progressOf(row.progress)
+    return {
+      achievementId: String(row.achievementId),
+      name: i18nTextOf(row.name),
+      description: i18nTextOf(row.description),
+      issuerName: textOrNull(row.issuerName),
+      treeId: String(row.litTreeId ?? ''),
+      treeName: i18nTextOf(row.litTreeName),
+      nodeId: String(row.litNodeId ?? ''),
+      nodeName: i18nTextOf(row.litNodeName),
+      done,
+      needed: need,
+    }
+  })
 }
