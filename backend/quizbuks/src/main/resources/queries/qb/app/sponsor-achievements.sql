@@ -37,7 +37,7 @@ permissions: [qb.play]
 -- The caller is the one row of their own profile (me: view). The awards are read through the default dataset for the
 -- count of holders (a count only, never who; qb.app.achievement-holders, the same rule: people counted once) and the
 -- caller's own among them. grantedBy and conditionOf are JSON arrays of {tree, treeName, node, nodeName} of the maps in
--- effect. progress is the fragment of qb.app.achievement-progress (change both), none for a rule the caller has not
+-- effect. progress is the fragment of qb.app.achievements's close rows by the answers (change both), none for a rule the caller has not
 -- started on.
 WITH me AS (
     SELECT p.{{QbProfile.userId}} AS userId FROM {{QbProfile}} p

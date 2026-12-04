@@ -353,8 +353,10 @@ public final class TreeRevocations {
     /** Q118d: the lit records, awards and revocations of the request's subject (none before it is found). */
     private static EntityQuery foundSubject(ProcessContext ctx) {
         EntityInstance found = first(ctx, FOUND);
+        // Typed, so that List.of takes the one value rather than its varargs form.
+        List<Object> subject = found == null ? List.of() : List.of((Object) found.get("subjectId"));
         return EntityQuery.builder().where(new QueryPredicate.And(List.of(
-            new QueryPredicate.In("subjectId", found == null ? List.of() : List.of(found.get("subjectId"))),
+            new QueryPredicate.In("subjectId", subject),
             new QueryPredicate.Eq("subjectKind", found == null ? QbTrees.USER : found.get("subjectKind")))))
             .limit(TreeLighting.MAX_ROWS).build();
     }

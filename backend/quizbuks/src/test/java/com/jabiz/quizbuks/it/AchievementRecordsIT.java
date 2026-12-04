@@ -80,8 +80,9 @@ class AchievementRecordsIT extends NodeCertificateItSupport {
         assertThat(tally.get("scope_key")).isEqualTo("");
 
         // Halfway: the App's progress row says what is done of what is needed, as the Java rule does.
-        Map<String, Object> near = items("qb.app.achievement-progress", taker(taker), Map.of("limit", 100))
-            .stream().filter(row -> regular.equals(row.get("achievementId"))).findFirst().orElseThrow();
+        Map<String, Object> near = items("qb.app.achievements", taker(taker), Map.of("params", Map.of("held", false),
+            "limit", 100)).stream().filter(row -> regular.equals(row.get("achievementId"))).findFirst().orElseThrow();
+        assertThat(near).containsEntry("source", "RECORD").containsEntry("held", false);
         List<Map<String, Object>> progress = json(near.get("progress"));
         assertThat(progress).extracting(item -> item.get("item"), item -> ((Number) item.get("done")).longValue(),
             item -> ((Number) item.get("need")).longValue()).containsExactly(
@@ -108,10 +109,11 @@ class AchievementRecordsIT extends NodeCertificateItSupport {
 
         // Held: the Java rule, the App's list and the progress agree; a run again gets nothing more.
         assertThat(TreeLights.held(awards("USER", taker), revokedAwards("USER", taker))).contains(regular);
-        assertThat(items("qb.app.achievements", taker(taker), Map.of("limit", 100)))
-            .anySatisfy(row -> assertThat(row).containsEntry("achievementId", regular)
-                .containsEntry("source", "RECORD"));
-        assertThat(items("qb.app.achievement-progress", taker(taker), Map.of("limit", 100)))
+        assertThat(items("qb.app.achievements", taker(taker), Map.of("params", Map.of("held", true), "limit", 100)))
+            .anySatisfy(row -> assertThat(row).containsEntry("achievementId", regular).containsEntry("held", true)
+                .containsEntry("source", "RECORD").containsEntry("certificateId",
+                    String.valueOf(certificate.get("certificate_id"))));
+        assertThat(items("qb.app.achievements", taker(taker), Map.of("params", Map.of("held", false), "limit", 100)))
             .noneSatisfy(row -> assertThat(row).containsEntry("achievementId", regular));
         assertThat(items("qb.app.sponsor-achievements", taker(taker), Map.of("params", Map.of("sponsorId", owner),
             "limit", 100))).anySatisfy(row -> assertThat(row).containsEntry("achievementId", regular)
@@ -120,6 +122,52 @@ class AchievementRecordsIT extends NodeCertificateItSupport {
         deliverEvents();
         assertThat(awardRows(taker, regular)).hasSize(1);
         assertThat(query("SELECT 1 FROM qb_certificate WHERE user_id = ? AND source = 'RECORD'", taker)).hasSize(1);
+        // The award tables are only inserted into.
+        for (String table : List.of("qb_achievement_award_version", "qb_achievement_award_revocation_version")) {
+            assertThat(query("SELECT coalesce(n_tup_upd, 0) + coalesce(n_tup_del, 0) AS changed "
+                + "FROM pg_stat_user_tables WHERE schemaname = current_schema() AND relname = ?", table))
+                .as(table).singleElement()
+                .satisfies(row -> assertThat(((Number) row.get("changed")).longValue()).as(table).isZero());
+        }
+    }
+
+    @Test
+    void aRuleFromATimeCountsTheAnswersSinceThenOnly() {
+        String owner = newSponsor(unique("s-q118d-since"));
+        credit(owner, 10_000);
+        String token = sponsorToken(owner);
+        String later = ruled(token, "From tomorrow", Map.of("finished", 1,
+            "since", clock.instant().plus(java.time.Duration.ofDays(1)).toString()));
+        String now = ruled(token, "From now", Map.of("finished", 1, "since", clock.instant().toString()));
+        String taker = newTaker(unique("t-q118d-since"), "JP");
+        play(taker, livePublication(owner, unique("Q118d since")), true, true);
+        assertThat(evaluate(taker).recordAwards()).containsExactly(now);
+        assertThat(awardRows(taker, later)).isEmpty();
+        // The two rules count apart: each scope its own tally.
+        assertThat(tallies(taker, owner)).hasSize(2);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void gettingItLightsTheNodesThatAskForIt() {
+        String owner = newSponsor(unique("s-q118d-cascade"));
+        credit(owner, 10_000);
+        String token = sponsorToken(owner);
+        String regular = ruled(token, "Regular", Map.of("finished", 1));
+        Map<String, Object> tree = run(com.jabiz.quizbuks.tree.TreeProcesses.CREATE, token, body("ownerKind",
+            "SPONSOR", "name", name("Regulars")));
+        Map<String, Object> saved = save(token, tree, List.of(node(null, "tier", "Regulars' tier",
+            all(Map.of("achievement", regular)))));
+        assertThat((List<?>) saved.get("problems")).isEmpty();
+        decide(platformOperatorMember(), submit(token, saved).get("approvalRequestId"), "APPROVE", null);
+        String tierId = ((Map<String, String>) saved.get("nodeIds")).get("tier");
+        String taker = newTaker(unique("t-q118d-cascade"), "JP");
+
+        play(taker, livePublication(owner, unique("Q118d cascade")), true, false);
+        assertThat(evaluate(taker).recordAwards()).containsExactly(regular);
+        deliverEvents();
+        deliverEvents();
+        assertThat(lits(taker, "USER")).extracting(row -> row.get("node_id")).contains(tierId);
     }
 
     @Test
