@@ -553,8 +553,8 @@ function ShareCard({ publication }: { publication: PublicationView }) {
   const make = useMutation({ mutationFn: () => referralLink(publication.publicationId) })
   const policy = publication.referral
   if (!policy) return null
-  const worth = policy.method === 'PLATFORM' ? '' : t('result.worth', { amount: formatKudos(policy.amount) })
-  const line = `${t('result.shareLine', { days: policy.days, reward: reward(policy) })}${worth}`
+  // The reward already ends in "· 值 N 学分" for a prize (useReferralReward): not again here.
+  const line = t('result.shareLine', { days: policy.days, reward: reward(policy) })
   return (
     <>
       <button type="button" data-testid="result-referral" aria-label={`${t('result.shareTitle')}: ${line}`}
@@ -779,7 +779,7 @@ export function ResultView({ data, submitted, publication, country, slow, automa
   const line = survey ? '' : scoreLine(t, data, outcome)
 
   return (
-    <section className="flex flex-col" aria-labelledby="result-title" data-testid="result">
+    <section className="flex flex-1 flex-col" aria-labelledby="result-title" data-testid="result">
       <SoundOnce cue={cue} />
       <EntityLead id="result-title" avatar={<LeadAvatar avatar={publication?.sponsorAvatar ?? null}
         name={sponsor ?? name ?? '?'} />} name={sponsor ?? name ?? t('result.title')}
@@ -852,14 +852,15 @@ export function ResultView({ data, submitted, publication, country, slow, automa
         <SponsorMore publicationId={data.publicationId} now={now} sponsor={sponsor} handle={publication.sponsorHandle ?? null}
           country={country} />
       )}
-      <div className="flex flex-col gap-3 pt-4">
+      <div className="flex flex-col gap-3 pt-4 pb-4">
         <ResultInstallOffer />
         {/* Q82: a completed attempt may write to the Sponsor about it. */}
         {publication && <ContactSponsor publicationId={data.publicationId} company={publication.sponsorCompany ?? null} />}
       </div>
-      {/* The foot (decision 5): above the bottom menu, as the review page's. */}
+      {/* The foot (decision 5): above the bottom menu, as the review page's; on a short page (③b) at the bottom of the
+          screen all the same (`mt-auto` in a page as tall as the screen), not right under the content. */}
       <div data-testid="result-actions"
-        className="bg-background border-border sticky bottom-[calc(var(--bottom-bar-height)+env(safe-area-inset-bottom))] z-10 -mx-4 mt-4 flex gap-2.5 border-t px-3.5 pt-3 pb-3 md:bottom-0">
+        className="bg-background border-border sticky bottom-[calc(var(--bottom-bar-height)+env(safe-area-inset-bottom))] z-10 -mx-4 mt-auto flex gap-2.5 border-t px-3.5 pt-3 pb-3 md:bottom-0">
         {!survey && (
           <Link to={reviewPath(attemptId)} onNavigate={() => openReviewFromResult(attemptId)} data-testid="result-review"
             className="border-qb-outline bg-background text-foreground flex h-12 flex-1 items-center justify-center rounded-full border text-base font-bold no-underline">

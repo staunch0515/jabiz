@@ -185,7 +185,8 @@ describe('③ Result: passed, a prize to collect, a node lit', () => {
     draw(attempt({ right: 9, score: 45, passed: true, lighting: DONE }))
     const share = screen.getByTestId('result-referral')
     expect(share).toHaveTextContent('分享给朋友')
-    expect(screen.getByTestId('result-referral-line')).toHaveTextContent('朋友 7 天内合格，你也得到试饮装 1 份 · 值 100 学分')
+    // The whole line: "值 N 学分" once (the referral's reward already says it).
+    expect(screen.getByTestId('result-referral-line')).toHaveTextContent(/^朋友 7 天内合格，你也得到试饮装 1 份 · 值 100 学分$/)
     const more = await screen.findByTestId('result-more')
     expect(within(more).getByRole('heading')).toHaveTextContent(`${SPONSOR}还有 8 个进行中`)
     const rows = within(more).getAllByTestId('result-more-row')

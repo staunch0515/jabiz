@@ -229,7 +229,7 @@ describe('the wallet', () => {
     window.history.replaceState(null, '', '/wallet')
     const user = userEvent.setup()
     render(<App />)
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('My Kudos')
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(/^Kudos$/)
     expect(await screen.findByTestId('wallet-available')).toHaveTextContent('1,250 Kudos')
     expect(screen.getByTestId('wallet-earned')).toHaveTextContent('1,500 Kudos')
     // The rest is on pages of their own.
@@ -295,7 +295,7 @@ describe('the wallet', () => {
     expect(within(rows[0]).getByTestId('ledger-amount')).toHaveTextContent('+1,350 Kudos')
     expect(within(rows[1]).getByTestId('ledger-status')).toHaveTextContent('Processing')
     expect(rows[2]).toHaveTextContent('Payout to your bank account')
-    expect(rows[2]).toHaveTextContent('back in My Kudos')
+    expect(rows[2]).toHaveTextContent('back in Kudos')
     expect(document.body).not.toHaveTextContent('JPY')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Transactions')
     // "Me" is the drawer's (Q113 §9.2): the left column of a wide screen marks it.
