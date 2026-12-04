@@ -354,7 +354,6 @@ function SignedIn({ path }: { path: string }) {
         <UpdatePill />
         <VerifyEmailBanner />
         {page}
-        {publicPage && hasLegalLinks(path) && <LegalLinks kinds={LEGAL.appKinds} className="border-t pt-4" />}
       </main>
     </AppFrame>
   )
@@ -435,16 +434,17 @@ function PublicPage({ path, signedIn, sponsorSite = false, children }: { path: s
       <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-4">
         <OfflineBanner />
         {page}
-        {hasLegalLinks(path) && <LegalLinks kinds={LEGAL.appKinds} className="border-t pt-4" />}
+        {/* Signed in, no page ends with the row of text links (Q122e): they are rows of Settings and About. */}
+        {!signedIn && hasLegalLinks(path) && <LegalLinks kinds={LEGAL.appKinds} className="border-t pt-4" />}
       </main>
     </div>
   )
 }
 
 /**
- * Whether a public page ends with the row of text links to the help and the texts: the help and About and the pages
- * under them have none (boards ㊲ ㊳ ㊳b ㊳c, Q122b2: About has the texts as rows of its own, and loose text links are
- * not wanted); the texts themselves and a Sponsor's pages keep it.
+ * Whether a public page read signed out ends with the row of text links to the help and the texts: the help and About
+ * and the pages under them have none (boards ㊲ ㊳ ㊳b ㊳c, Q122b2: About has the texts as rows of its own, and loose
+ * text links are not wanted); the texts themselves and a Sponsor's pages keep it. Signed in, no page has it (Q122e).
  */
 function hasLegalLinks(path: string): boolean {
   return !(path === HELP || faqOf(path) !== null || path === ABOUT || path === OSS_LICENSES_PATH

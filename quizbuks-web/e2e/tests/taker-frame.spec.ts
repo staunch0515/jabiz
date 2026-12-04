@@ -158,8 +158,8 @@ test('signed in, the help, About and the texts are pages of the frame, each with
     // The help, About and the texts start with their own first row (boards ㊲ ㊳ Q122b, ㊺ Q122c): no bar with a way back.
     await expect(page.getByTestId('header-back'), path).toHaveCount(0)
     await expect(page.locator('[data-slot="page-title"]'), path).toHaveText(title)
-    // The texts end with the row of links; the help and About have none (boards ㊲ ㊳, Q122b2).
-    await expect(page.getByTestId('legal-links'), path).toHaveCount(path === '/legal/terms' ? 1 : 0)
+    // Signed in, no page ends with the row of text links (boards ㊲ ㊳ ㊺, Q122b2 and Q122e).
+    await expect(page.getByTestId('legal-links'), path).toHaveCount(0)
     await page.waitForLoadState('networkidle')
   }
 })
