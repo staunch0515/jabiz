@@ -479,14 +479,15 @@ describe('the legal texts as the boards ㊺ draw them', () => {
   const title = { en: 'Terms of Use', ja: '利用規約' }
   const V = (versionNo: number, effectiveAt: string, summary: string | null) => ({ kind: 'TERMS_APP', versionNo, title,
     body, changeSummary: summary ? { zh: summary } : null, requiresConsent: true, effectiveAt, withdrawn: false })
-  const versions = [V(4, '2026-12-15T00:00:00+09:00', '加了有奖活动中奖品退换的说明。'),
-    V(3, '2026-10-01T00:00:00+09:00', '学分转出改为只限日本的银行账户。'), V(2, '2026-06-01T00:00:00+09:00', null),
-    V(1, '2026-03-01T00:00:00+09:00', null)]
+  // Noon in Japan: the same day where the tests run (CI in UTC, here in JST); dates are shown in the viewer's zone.
+  const versions = [V(4, '2026-12-15T12:00:00+09:00', '加了有奖活动中奖品退换的说明。'),
+    V(3, '2026-10-01T12:00:00+09:00', '学分转出改为只限日本的银行账户。'), V(2, '2026-06-01T12:00:00+09:00', null),
+    V(1, '2026-03-01T12:00:00+09:00', null)]
   const due = [
     { kind: 'TERMS_APP', versionId: 't4', versionNo: 4, title, changeSummary: { zh: '加了有奖活动中奖品退换的说明。' },
-      requiresConsent: true, effectiveAt: '2026-12-15T00:00:00+09:00', toAccept: 4, accepted: 3, mustAccept: true },
+      requiresConsent: true, effectiveAt: '2026-12-15T12:00:00+09:00', toAccept: 4, accepted: 3, mustAccept: true },
     { kind: 'PRIVACY', versionId: 'p3', versionNo: 3, title, changeSummary: { zh: '写明转出学分时银行信息交给谁。' },
-      requiresConsent: true, effectiveAt: '2026-12-15T00:00:00+09:00', toAccept: 3, accepted: 2, mustAccept: true }]
+      requiresConsent: true, effectiveAt: '2026-12-15T12:00:00+09:00', toAccept: 3, accepted: 2, mustAccept: true }]
 
   function boardServer(consents: Record<string, unknown>[] = []) {
     let rows = consents
