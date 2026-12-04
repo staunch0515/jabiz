@@ -1,7 +1,9 @@
 import { CertificatesPart } from '../certificates/CertificatesPart'
-import { AreaHeader } from '../frame/AreaHeader'
+import { IdCard, type LucideIcon } from 'lucide-react'
+import { CertificateIcon } from '../frame/icons'
 import { MePage } from '../frame/MePage'
 import '../frame/messages'
+import { TitleLead } from '../frame/PageLead'
 import { Redirect } from '../qb/router'
 import { StaffAccount } from '../staff/StaffAccount'
 import { useTranslation } from 'react-i18next'
@@ -67,17 +69,26 @@ export function AccountPage({ path }: { path: string }) {
     case 'mail': return <MailPart />
     case 'blocks': return <BlocksPart />
     case 'preferences': return <PreferencesPart />
-    case 'certificates': return <OldPart part={part} title="account.titles.certificates"><CertificatesPart /></OldPart>
-    case 'id': return <OldPart part={part} title="account.titles.id"><div className="flex flex-col gap-8"><StaffAccount /></div></OldPart>
+    case 'certificates': return (
+      <LeadPart part={part} icon={CertificateIcon} title="frame.drawer.items.achievements"><CertificatesPart /></LeadPart>
+    )
+    case 'id': return (
+      <LeadPart part={part} icon={IdCard} title="set.rows.id"><div className="flex flex-col gap-8"><StaffAccount /></div></LeadPart>
+    )
   }
 }
 
-/** A part not drawn by Q121f's boards: as before, under the area's header. */
-function OldPart({ part, title, children }: { part: AccountPart; title: string; children: React.ReactNode }) {
+/**
+ * A part whose first row is its title (Q122e2, as ㊼ "交付记录"): no frame's row with ←, the taker's pages having no way
+ * back but the gesture. Named as the row that leads here (页名同菜单名): "成就" from the drawer, "店员柜台" (㉝) from
+ * the settings, with the same icons.
+ */
+function LeadPart({ part, icon, title, children }: { part: AccountPart; icon: LucideIcon; title: string;
+  children: React.ReactNode }) {
   const { t } = useTranslation(APP)
   return (
     <section className="flex flex-col gap-6" aria-labelledby="account-part-title" data-testid={`account-${part}-page`}>
-      <AreaHeader area="me" id="account-part-title" title={t(title)} />
+      <TitleLead icon={icon} id="account-part-title" title={t(title)} />
       {children}
     </section>
   )
