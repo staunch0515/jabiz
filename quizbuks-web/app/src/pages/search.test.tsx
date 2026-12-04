@@ -9,6 +9,10 @@ import '../messages'
 import { frameServer } from '../test/frameServer'
 import { lengthText } from './SearchResultRow'
 import { searchTabOf, searchTabPath } from './SearchPage'
+import { fixDay } from '../test/fixedDay'
+
+// The dates these rows show hold on one day, not on the day the tests run (Q123d).
+fixDay()
 
 /*
  * Q122a: the board ⑫ Search (artifact 1JTTSLyfTm81D6mgTVG5V1, version 149) and its lines of ⑦c as assertions: the

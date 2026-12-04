@@ -47,6 +47,9 @@ import { LazyImage } from '../qb/view/LazyImage'
 import { formatWhen } from '../qb/when'
 import { SCAN_PATH } from '../scan/path'
 import { LitGains } from './result/LitGains'
+import { gateOfParam } from '../become/api'
+import '../become/messages'
+import { BECOME_SPONSOR_PATH } from '../become/paths'
 import { correctCount, daysLeft, durationSec, monthDay, prizeName } from './result/model'
 import { SponsorMore } from './result/SponsorMore'
 import { resultPublication } from './resultPublication'
@@ -499,8 +502,10 @@ function RedeemCard({ redeem, outcome, sponsor, lit, now }: { redeem: RedeemView
  * Every other reward in the same gold card (plan §1, kept from before): Kudos paid or pending, the Sponsor's cash
  * (Q22) and a digital prize (Q33), each with its words and buttons as they were; the lighting under them.
  */
-function OtherReward({ outcome, survey, attemptId, lit }: { outcome: Outcome; survey: boolean; attemptId: string;
-  lit: ReactNode }) {
+function OtherReward({ outcome, survey, attemptId, lit, official = false }: { outcome: Outcome; survey: boolean
+  attemptId: string; lit: ReactNode
+  /** Q123a: the platform's own quiz, which says under the card that it has no reward (㊹c ㉕c). */
+  official?: boolean }) {
   const { t } = useTranslation(APP)
   // The record's own box inside the card: no edge or fill of its own, the card is the box.
   const inner = '[&>[data-slot=alert]]:border-0 [&>[data-slot=alert]]:bg-transparent [&>[data-slot=alert]]:p-0 [&_[data-slot=button]]:rounded-full'
@@ -537,9 +542,9 @@ function OtherReward({ outcome, survey, attemptId, lit }: { outcome: Outcome; su
   }
   return (
     <div className={cn(CARD, inner)} data-testid="result-reward-card">
-      {body ?? (
+      {body ?? (official ? null : (
         <p className="text-sm font-bold" data-testid="result-reward" data-status="NONE">{t('result.nonePassed')}</p>
-      )}
+      ))}
       {lit}
     </div>
   )
@@ -770,7 +775,13 @@ export function ResultView({ data, submitted, publication, country, slow, automa
   const survey = data.kind === 'SURVEY'
   const byNo = new Map(data.questions.map((q) => [q.no, q]))
   const lighting = data.lighting ?? NO_LIGHTING
-  const lit = lighting.state === 'NONE' ? null : <LitGains lighting={lighting} slow={slow} />
+  // Q123a (㊹c ㉕c): what the platform's own quiz opened, and the way on from it.
+  const official = publication?.treeOwnerKind === 'PLATFORM'
+  const gates = official && lighting.state === 'DONE'
+    ? (publication?.nodeGates ?? []).map(gateOfParam).filter((gate) => gate !== null) : []
+  const gateRows = gates.map((gate) => ({ title: t('become.gates.opened', { what: t(`become.gates.${gate}`) }),
+    hint: t(`become.gates.${gate}Hint`) }))
+  const lit = lighting.state === 'NONE' ? null : <LitGains lighting={lighting} slow={slow} gates={gateRows} />
   const failed = !survey && !outcome.passed
   // Q57: a sound for the result just submitted in this tab (not for an old result opened from the history).
   const cue: SoundCue | null = !submitted ? null
@@ -833,7 +844,11 @@ export function ResultView({ data, submitted, publication, country, slow, automa
         <section className="py-4" aria-label={t('result.rewardLabel')} data-testid="result-reward-box">
           {outcome.rewardStatus === 'REDEEM'
             ? <RedeemCard redeem={outcome.redeem} outcome={outcome} sponsor={sponsor} lit={lit} now={now} />
-            : <OtherReward outcome={outcome} survey={survey} attemptId={attemptId} lit={lit} />}
+            : <OtherReward outcome={outcome} survey={survey} attemptId={attemptId} lit={lit} official={official} />}
+          {official && outcome.rewardStatus === 'NONE' && (
+            <p className="text-muted-foreground mt-3 text-[14px]" data-testid="result-no-reward">
+              {t('become.official.noReward')}</p>
+          )}
         </section>
       )}
       {/* A survey has no review page (nothing right or wrong): its answers stay here (Q12). */}
@@ -867,10 +882,17 @@ export function ResultView({ data, submitted, publication, country, slow, automa
             {t('result.review')}
           </Link>
         )}
-        <Link to="/" data-testid="result-feed"
-          className="bg-foreground text-background flex h-12 flex-1 items-center justify-center rounded-full text-base font-bold no-underline">
-          {t('result.feed')}
-        </Link>
+        {gates.includes('sponsor-apply') ? (
+          <Link to={BECOME_SPONSOR_PATH} data-testid="result-gate-action"
+            className="bg-foreground text-background flex h-12 flex-1 items-center justify-center rounded-full text-base font-bold no-underline">
+            {t('become.gates.apply')}
+          </Link>
+        ) : (
+          <Link to="/" data-testid={gates.includes('scholar') ? 'result-gate-action' : 'result-feed'}
+            className="bg-foreground text-background flex h-12 flex-1 items-center justify-center rounded-full text-base font-bold no-underline">
+            {gates.includes('scholar') ? t('become.gates.goHome') : t('result.feed')}
+          </Link>
+        )}
       </div>
     </section>
   )

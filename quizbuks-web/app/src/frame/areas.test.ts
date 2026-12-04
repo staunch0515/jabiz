@@ -84,7 +84,7 @@ describe('the areas of the taker app (F-F4, Q113 §9.2)', () => {
     // Decision 10: the staff counter stays though ⑭ does not draw it.
     expect(DRAWER_MORE.map((row) => row.key)).toEqual(['my-sponsor', 'become-sponsor', 'staff', 'help'])
     expect(DRAWER_MORE.map((row) => row.only)).toEqual(['sponsor', 'notSponsor', 'staff', undefined])
-    expect(BECOME_SPONSOR_PATH).toBe('/settings#become-sponsor')
+    expect(BECOME_SPONSOR_PATH).toBe('/become-sponsor')
     for (const row of [...DRAWER_ROWS, ...DRAWER_MORE]) {
       expect(routeOf(row.path.split('#')[0]), row.path).not.toBeNull()
     }

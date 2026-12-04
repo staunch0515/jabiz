@@ -1,6 +1,6 @@
 import { expect, expectAccessible, prepareQuizbuks, run, signIn, test, unique } from './support'
 import { fundedSponsor, taker, untilLive } from './play'
-import { livePublication, publishedPage } from './sponsor-pages'
+import { livePublication, publishedPage, untilOnPage } from './sponsor-pages'
 import { png, upload } from './content'
 
 /*
@@ -112,6 +112,7 @@ test('the mini site and the share page show a live public quiz\'s cover to anybo
   const plain = unique('Plain run ')
   const withCover = await livePublication(request, sponsor, pictured, { cover })
   await livePublication(request, sponsor, plain)
+  await untilOnPage(request, handle, [pictured, plain])
 
   // Nobody signed in: the row's cover is the public file, a small 16:9 picture at the right.
   await page.setViewportSize({ width: 390, height: 844 })

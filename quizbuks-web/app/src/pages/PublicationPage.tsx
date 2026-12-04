@@ -51,6 +51,10 @@ import { useMainlandChina } from '../qb/region'
 import { useBlock } from '../blocks/BlockMenu'
 import { BlockedNotice } from '../blocks/BlockedNotice'
 import { mapPath } from '../maps/paths'
+import { gateOfParam } from '../become/api'
+import { brandName } from '../become/messages'
+import { BecomeScholarFirst, notScholar, useScholarNeeded } from '../become/scholar'
+import type { OfficialView } from '../qb/view/PublicationContent'
 
 /** Whole minutes from now until a time, at least 0 (by the device's clock: a hint only). */
 export function minutesUntil(time: string | null, now: number = Date.now()): number {
@@ -109,7 +113,7 @@ export function EntryFeeStart({ fee, disabled, busy, describedBy, onStart, class
  * result, or why not now. Q121b (the requester, 2026-12): no language to choose (the start sends the page's language)
  * and no video to watch first; how much of a video was played is still sent with the start, recorded only (Q75).
  */
-function Action({ publication }: { publication: PublicationView }) {
+function Action({ publication, country }: { publication: PublicationView; country: string | null }) {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   const { emailVerified } = useAuth()
@@ -120,6 +124,8 @@ function Action({ publication }: { publication: PublicationView }) {
   const report = prefersStillVideo() && !toInput(playback) ? { status: 'UNKNOWN' as const } : toInput(playback)
   // Q88b: the entry fee a new start pays (an attempt in progress paid it already).
   const fee = publication.entryFee ?? 0
+  // Q123a (board ㊹e): while the scholar gate is on and not lit, a new start of a Sponsor's quiz becomes the way to ㊹.
+  const scholar = useScholarNeeded(publication)
   const begin = () => {
     // F-S13: going on to answer a horizontal publication using another's video (statistics only).
     if (!inProgress && emailVerified && publication.exposed && !publication.videoVertical) {
@@ -147,6 +153,8 @@ function Action({ publication }: { publication: PublicationView }) {
         <AlertDescription className="text-current">{t('detail.verifyFirst')}</AlertDescription>
       </Alert>
     )
+  } else if (!inProgress && (scholar.needed || notScholar(start.error))) {
+    action = <BecomeScholarFirst gate={scholar.gate} country={country} />
   } else if (inProgress) {
     action = (
       <Button className={START} disabled={start.isPending} aria-busy={start.isPending || undefined}
@@ -185,13 +193,28 @@ function Action({ publication }: { publication: PublicationView }) {
       <p className="text-muted-foreground text-center text-sm empty:hidden" role="status" data-testid="detail-start-busy">
         {start.busy ? t('play.busy') : ''}
       </p>
-      {start.isError && (
+      {start.isError && !notScholar(start.error) && (
         <Alert variant="destructive" data-testid="detail-start-error">
           <AlertDescription>{playProblemText(start.error) || tQb('failed')}</AlertDescription>
         </Alert>
       )}
     </div>
   )
+}
+
+/** The words of a quiz on the platform's own map (㊹b ㉕b), or none for a Sponsor's. */
+function useOfficial(publication: PublicationView | null): OfficialView | undefined {
+  const { t, i18n } = useTranslation(APP)
+  if (!publication || publication.treeOwnerKind !== 'PLATFORM') return undefined
+  const gates = (publication.nodeGates ?? []).map(gateOfParam).filter((gate) => gate !== null)
+  return {
+    name: brandName(i18n.language),
+    tagline: t('become.official.author'),
+    openEnded: t('become.official.openEnded', { count: publication.completions }),
+    noReward: t('become.official.noReward'),
+    gates: gates.map((gate) => ({ title: t('become.gates.opened', { what: t(`become.gates.${gate}`) }),
+      hint: t(`become.gates.${gate}Hint`) })),
+  }
 }
 
 /**
@@ -351,6 +374,8 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
     claimReferral(key).then(() => setClaims((n) => n + 1)).catch(() => undefined)
   }, [publicationId, emailVerified])
 
+  // Q123a (boards ㊹b ㉕b): a quiz on the platform's own map reads as the platform's, with what passing opens.
+  const official = useOfficial(publication.data ?? null)
   const achievementId = publication.data?.achievementId ?? null
   const holders = useQuery({ queryKey: ['qb', 'achievement-holders', achievementId],
     queryFn: () => readAchievementHolders(achievementId!), enabled: !!achievementId && !publication.data?.nodeLit,
@@ -397,6 +422,7 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
       <PublicationContent publication={p} tiers={tiers.data ?? []} linkSponsor autoplay={!prefersStillVideo()}
         more={<PublicationMenu publication={p} />}
         achievementHolders={holders.data ?? null}
+        official={official}
         links={{ skills: map, achievement: map }}
         video={prefersStillVideo() ? undefined : (player, title) => (
           // F-S13: a horizontal video of another's counts its exposure here, once on the screen long enough.
@@ -427,7 +453,7 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
               <ChevronRight aria-hidden className="text-muted-foreground size-5" />
             </Link>) : undefined,
         }} />
-      <Action publication={p} />
+      <Action publication={p} country={country} />
     </article>
   )
 }

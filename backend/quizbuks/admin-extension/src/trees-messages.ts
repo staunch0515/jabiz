@@ -240,7 +240,7 @@ export const treesMessages = {
     },
     versionNo: '第 {{n}} 版',
     back: '返回知识结构图',
-    notFound: '这张知识结构图不存在，或不由您负责。',
+    notFound: '这张知识结构图不存在，或不由你负责。',
     details: '图',
     owner: '所有者',
     ownerPlatform: '平台',
@@ -253,7 +253,7 @@ export const treesMessages = {
     review: '审核',
     notPending: '没有等待审核的版本（正在编辑的版本状态为{{status}}）。',
     noOpen: '没有正在编辑或审核的版本。',
-    notAllowed: '您不能决定这项审核。',
+    notAllowed: '你不能决定这项审核。',
     waitReads: '读取版本的节点后才能作出决定。',
     nodes: {
       title: '第 {{n}} 版的节点',

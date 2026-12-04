@@ -86,7 +86,7 @@ export const bankMessages = {
     all: '全部银行转账充值',
     dialog: {
       title: '登记 {{code}} 的到账',
-      hint: '按银行流水填写。现在不会入账：须由另一位管理员审批您登记的内容。',
+      hint: '按银行流水填写。现在不会入账：须由另一位管理员审批你登记的内容。',
       amount: '到账金额（JPY）',
       amountHint: '实际到账的金额：发起方的银行扣除手续费时可能少于申请金额。',
       receivedOn: '到账日',
@@ -111,7 +111,7 @@ export const bankMessages = {
       differs: '到账金额与申请金额（{{requested}}）不同：将按到账金额入账。',
       paidAt: '入账时间',
       decision: '审批',
-      decisionHint: '请只批准您已对照银行流水核实的内容。批准后按到账金额计入发起方钱包；驳回则退回财务重新登记。',
+      decisionHint: '请只批准你已对照银行流水核实的内容。批准后按到账金额计入发起方钱包；驳回则退回财务重新登记。',
       notPending: '不在等待审批：{{status}}。',
       notAllowed: '审批需要银行转账充值的审批权限。',
       decided: '已审批。状态稍后更新。',

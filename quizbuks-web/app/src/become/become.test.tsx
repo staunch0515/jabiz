@@ -1,0 +1,237 @@
+import { ApiError } from '@jabiz/client'
+import { expectAccessible } from '@jabiz/ui/testing'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import i18next from 'i18next'
+import type { ReactNode } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import '../messages'
+import { MY_SPONSOR_QUERY } from '../mysponsor/api'
+import type { PublicationView } from '../qb/play'
+import type { Graph, GraphNode } from '../qb/tree/states'
+import { PLATFORM_GATES_QUERY, welcomeNext, type GateKey, type PlatformGate } from './api'
+import { BecomeSponsorPage } from './BecomeSponsorPage'
+import { conditionLines, litWhen, questionsAnswered, summaryOf, wholeMinutes } from './model'
+import { BecomeScholarFirst, FeedScholarNotice, notScholar } from './scholar'
+import { ScholarIntro } from './ScholarIntro'
+
+/*
+ * Q123a: the boards ㊹ (ScholarIntro v?), ㊹d (FeedGuest v163), ㊹e (MainGuest v179), ㉕ (BecomeSponsor v163) and ㉕d
+ * (BecomeSponsorOk v181) of artifact 1JTTSLyfTm81D6mgTVG5V1 as assertions, in their words. ㊹ and ㊹b's "没合格可以重答"
+ * is left out (Q2: retakes are package Q123c).
+ */
+
+const readPublication = vi.hoisted(() => vi.fn())
+const readMap = vi.hoisted(() => vi.fn())
+const joinEntry = vi.hoisted(() => vi.fn())
+vi.mock('../qb/play', async (original) => ({ ...(await original<typeof import('../qb/play')>()), readPublication }))
+vi.mock('../qb/tree/api', async (original) => ({ ...(await original<typeof import('../qb/tree/api')>()), readMap }))
+vi.mock('../qb/region', () => ({ useMainlandChina: () => ({ mainlandChina: false, pending: false }) }))
+vi.mock('@jabiz/client', async (original) => ({ ...(await original<typeof import('@jabiz/client')>()), joinEntry }))
+
+const gate = (key: GateKey, over: Partial<PlatformGate> = {}): PlatformGate => ({
+  gate: key, enabled: true, open: false, litAt: null, treeId: 'platform', nodeId: key === 'scholar' ? 'scholar' : 'sponsor',
+  treeName: { zh: '好好学习吧的技能图' }, nodeName: { zh: key === 'scholar' ? '成为学者' : '成为发起方' },
+  publicationId: key === 'scholar' ? 'p-scholar' : 'p-sponsor', ...over,
+})
+const OFF = (key: GateKey) => gate(key, { enabled: false, treeId: null, nodeId: null, publicationId: null })
+
+/** The official quizzes: 2:10 and 5 questions (㊹), 3:20 and 5 questions (㉕). */
+const quiz = (publicationId: string, name: string, seconds: number) => ({
+  publicationId, name, cover: null, videoDurationSec: seconds, questionCount: 5, pickCount: null,
+}) as unknown as PublicationView
+
+/** ㉕: "成为发起方" wants 2 of 3: 了解条款 before answering (lit), 学者基本功 (lit), and a pass of its quiz. */
+function platformMap(lit = false): Graph {
+  const node: GraphNode = {
+    nodeId: 'sponsor', name: { zh: '成为发起方' }, description: null, seq: 0, lit, unmet: [], gates: ['sponsor-apply'],
+    achievements: [],
+    condition: { op: 'AT_LEAST', n: 2, items: [{ node: 'terms', beforeAnswer: true }, { node: 'basics' }, { passed: true }] },
+    refs: [{ node: 'terms', tree: 'platform', name: { zh: '了解条款' }, lit: true },
+      { node: 'basics', tree: 'platform', name: { zh: '学者基本功' }, lit: true }],
+  } as unknown as GraphNode
+  return { treeId: 'platform', kind: 'KNOWLEDGE', ownerKind: 'PLATFORM', ownerId: null, name: { zh: '好好学习吧的技能图' },
+    description: null, nodes: [node] } as unknown as Graph
+}
+
+let client: QueryClient
+function draw(ui: ReactNode, gates: Record<GateKey, PlatformGate>, sponsor: unknown = null) {
+  client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
+  client.setQueryData(PLATFORM_GATES_QUERY, gates)
+  client.setQueryData([...MY_SPONSOR_QUERY, 'account'], sponsor)
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
+}
+
+beforeEach(async () => {
+  await i18next.changeLanguage('zh')
+  window.history.replaceState(null, '', '/')
+  readPublication.mockImplementation(({ publicationId }: { publicationId: string }) => Promise.resolve(
+    publicationId === 'p-scholar' ? quiz('p-scholar', '成为学者', 130) : quiz('p-sponsor', '怎样成为发起方', 200)))
+  readMap.mockResolvedValue(platformMap())
+})
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+})
+
+describe('becoming someone\'s reckoning (model.ts)', () => {
+  it('says a video\'s length in whole minutes, at least one', () => {
+    expect(wholeMinutes(130)).toBe(2)
+    expect(wholeMinutes(20)).toBe(1)
+    expect(wholeMinutes(null)).toBeNull()
+    expect(wholeMinutes(0)).toBeNull()
+  })
+  it('counts the questions a taker answers: the picked ones, else all', () => {
+    expect(questionsAnswered({ questionCount: 10, pickCount: 5 })).toBe(5)
+    expect(questionsAnswered({ questionCount: 5, pickCount: null })).toBe(5)
+  })
+  it('sums a condition up as the board says it', () => {
+    expect(summaryOf(platformMap().nodes[0].condition)).toEqual({ kind: 'atLeast', total: 3, n: 2 })
+    expect(summaryOf({ op: 'ALL', items: [{ passed: true }, { node: 'a' }] } as never)).toEqual({ kind: 'all', total: 2, n: 2 })
+    expect(summaryOf({ op: 'ANY', items: [{ passed: true }, { node: 'a' }] } as never)).toEqual({ kind: 'any', total: 2, n: 1 })
+    expect(summaryOf({ passed: true } as never)).toEqual({ kind: 'all', total: 1, n: 1 })
+  })
+  it('lists the condition\'s lines: the nodes lit or not, before answering, and the pass', () => {
+    expect(conditionLines(platformMap().nodes[0]).map((line) => [line.kind, line.lit])).toEqual(
+      [['node', true], ['node', true], ['passed', false]])
+    expect(conditionLines(platformMap().nodes[0])[0]).toMatchObject({ beforeAnswer: true })
+  })
+  it('says when the node was lit: today with the time, else the date', () => {
+    const now = new Date(2026, 11, 2, 14, 0)
+    expect(litWhen(new Date(2026, 11, 2, 13, 40).toISOString(), 'zh', now, (time) => `今天 ${time}`)).toBe('今天 13:40')
+    expect(litWhen(new Date(2026, 10, 30, 9, 5).toISOString(), 'zh', now, (time) => `今天 ${time}`)).toMatch(/11月30日/)
+    expect(litWhen(null, 'zh', now, (time) => time)).toBe('')
+  })
+})
+
+describe('㊹ 先成为学者', () => {
+  it('comes right after the welcome step while the gate wants it (a share link first; home otherwise)', () => {
+    const on = { scholar: gate('scholar'), 'sponsor-apply': OFF('sponsor-apply') }
+    expect(welcomeNext(null, on)).toBe('/become-scholar')
+    expect(welcomeNext('/p/x', on)).toBe('/p/x')
+    expect(welcomeNext(null, { ...on, scholar: gate('scholar', { open: true }) })).toBe('/')
+    expect(welcomeNext(null, { ...on, scholar: OFF('scholar') })).toBe('/')
+    expect(welcomeNext(null, null)).toBe('/')
+  })
+
+  it('says what it takes, the node, the quiz as a row, then "开始挑战" and "先看看"', async () => {
+    const { container } = draw(<ScholarIntro country="JP" />, { scholar: gate('scholar'), 'sponsor-apply': OFF('sponsor-apply') })
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('先成为学者')
+    expect(await screen.findByTestId('scholar-intro-text')).toHaveTextContent(
+      '看一段 2 分钟的视频，答 5 道题。合格以后你就是正式学者：可以答发起方的知识问答、领奖、记学分，点亮技能、得到成就。')
+    expect(screen.getByTestId('scholar-intro-node')).toHaveTextContent('成为学者')
+    expect(screen.getByTestId('scholar-intro-node')).toHaveTextContent('点亮后，后面的点才打开')
+    expect(screen.getByTestId('scholar-intro-video')).toHaveTextContent('成为学者')
+    expect(screen.getByTestId('scholar-intro-video')).toHaveTextContent('2:10')
+    expect(screen.getByTestId('scholar-intro-guest')).toHaveTextContent('还没成为学者也可以先看看')
+    expect(screen.getByTestId('scholar-intro-start')).toHaveTextContent('开始挑战')
+    expect(screen.getByTestId('scholar-intro-start')).toHaveAttribute('href', '/p/p-scholar')
+    expect(screen.getByTestId('scholar-intro-later')).toHaveTextContent('先看看')
+    expect(screen.getByTestId('scholar-intro-later')).toHaveAttribute('href', '/')
+    expect(document.body).not.toHaveTextContent(/重答|‹/)
+    await expectAccessible(container)
+  })
+
+  it('goes home once a scholar, and while the gate is off', () => {
+    draw(<ScholarIntro country="JP" />, { scholar: gate('scholar', { open: true }), 'sponsor-apply': OFF('sponsor-apply') })
+    expect(screen.queryByTestId('scholar-intro')).toBeNull()
+    cleanup()
+    draw(<ScholarIntro country="JP" />, { scholar: OFF('scholar'), 'sponsor-apply': OFF('sponsor-apply') })
+    expect(screen.queryByTestId('scholar-intro')).toBeNull()
+  })
+})
+
+describe('㊹d the home\'s first row, ㊹e a Sponsor\'s quiz before becoming a scholar', () => {
+  it('is one whole-row link to the official quiz with "开始挑战"', async () => {
+    draw(<FeedScholarNotice />, { scholar: gate('scholar'), 'sponsor-apply': OFF('sponsor-apply') })
+    const row = screen.getByTestId('feed-scholar-notice')
+    expect(row.tagName).toBe('A')
+    expect(row).toHaveAttribute('href', '/p/p-scholar')
+    expect(row).toHaveTextContent('先成为学者，才能答题和领奖')
+    expect(row).toHaveTextContent('开始挑战')
+    await expectAccessible(row.parentElement!)
+  })
+
+  it('is not there for a scholar, nor while the gate is off', () => {
+    draw(<FeedScholarNotice />, { scholar: gate('scholar', { open: true }), 'sponsor-apply': OFF('sponsor-apply') })
+    expect(screen.queryByTestId('feed-scholar-notice')).toBeNull()
+    cleanup()
+    draw(<FeedScholarNotice />, { scholar: OFF('scholar'), 'sponsor-apply': OFF('sponsor-apply') })
+    expect(screen.queryByTestId('feed-scholar-notice')).toBeNull()
+  })
+
+  it('says what it takes in place of the start, with the whole-row "先成为学者"', async () => {
+    const scholar = gate('scholar')
+    draw(<BecomeScholarFirst gate={scholar} country="JP" />, { scholar, 'sponsor-apply': OFF('sponsor-apply') })
+    expect(await screen.findByText('先成为学者才能答题和领奖：看 2 分钟视频、答 5 道题。')).toBeInTheDocument()
+    expect(screen.getByTestId('detail-become-scholar')).toHaveTextContent('先成为学者')
+    expect(screen.getByTestId('detail-become-scholar')).toHaveAttribute('href', '/become-scholar')
+  })
+
+  it('knows the server\'s refusal', () => {
+    const refusal = new ApiError(422, { violations: [{ field: 'publicationId', ruleCode: 'QB_NOT_SCHOLAR', message: 'no' }] })
+    expect(notScholar(refusal)).toBe(true)
+    expect(notScholar(new Error('x'))).toBe(false)
+  })
+})
+
+describe('㉕ 成为发起方 before the node is lit, ㉕d once it is', () => {
+  it('㉕: what Sponsors do, then the gate\'s card with each condition and "开始挑战"', async () => {
+    const { container } = draw(<BecomeSponsorPage country="JP" />,
+      { scholar: OFF('scholar'), 'sponsor-apply': gate('sponsor-apply') })
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('成为发起方')
+    expect(screen.getByTestId('become-sponsor-page')).toHaveTextContent('认识你的产品')
+    expect(screen.getByTestId('become-sponsor-page')).toHaveTextContent('需要：营业执照或机构证明、一个收款账户。审核一般 1–2 个工作日。')
+    const card = await screen.findByTestId('become-sponsor-gate')
+    expect(card).toHaveTextContent('先点亮「成为发起方」')
+    expect(await screen.findByTestId('become-sponsor-condition-1')).toHaveTextContent('答之前先点亮：了解条款')
+    expect(card).toHaveTextContent('技能图上的一个技能点 · 3 条满足 2 条')
+    expect(screen.getByTestId('become-sponsor-condition-1')).toHaveTextContent('已点亮')
+    expect(screen.getByTestId('become-sponsor-condition-2')).toHaveTextContent('学者基本功')
+    expect(screen.getByTestId('become-sponsor-condition-3')).toHaveTextContent('答「怎样成为发起方」并合格')
+    expect(screen.getByTestId('become-sponsor-condition-3')).toHaveTextContent('3 分 20 秒的视频 · 5 题 · 没有奖励')
+    expect(screen.getByTestId('become-sponsor-challenge')).toHaveTextContent('开始挑战')
+    expect(screen.getByTestId('become-sponsor-challenge')).toHaveAttribute('href', '/p/p-sponsor')
+    expect(screen.getByTestId('become-sponsor-page')).toHaveTextContent('点亮以后，这里换成「申请成为发起方」')
+    expect(screen.queryByTestId('become-sponsor-apply')).toBeNull()
+    await expectAccessible(container)
+  })
+
+  it('㉕d: lit, "申请成为发起方" joins the Sponsor sign-in and links the console', async () => {
+    joinEntry.mockResolvedValue(undefined)
+    const litAt = new Date()
+    litAt.setHours(13, 40, 0, 0)
+    draw(<BecomeSponsorPage country="JP" />,
+      { scholar: OFF('scholar'), 'sponsor-apply': gate('sponsor-apply', { open: true, litAt: litAt.toISOString() }) })
+    const lit = screen.getByTestId('become-sponsor-lit')
+    expect(lit).toHaveTextContent('已点亮「成为发起方」')
+    expect(lit).toHaveTextContent('今天 13:40 · 现在可以申请了')
+    expect(screen.queryByTestId('become-sponsor-gate')).toBeNull()
+    await userEvent.click(screen.getByTestId('become-sponsor-apply'))
+    expect(joinEntry).toHaveBeenCalledWith('sponsor')
+    expect(await screen.findByTestId('become-sponsor-onboarding')).toHaveAttribute('href', '/sponsor/onboarding')
+  })
+
+  it('says why when the sign-up guard refuses', async () => {
+    joinEntry.mockRejectedValue(new ApiError(403, { detail: '先点亮「成为发起方」' }))
+    draw(<BecomeSponsorPage country="JP" />, { scholar: OFF('scholar'), 'sponsor-apply': OFF('sponsor-apply') })
+    expect(screen.getByTestId('become-sponsor-not-open')).toBeInTheDocument()
+    await userEvent.click(screen.getByTestId('become-sponsor-apply'))
+    expect(await screen.findByTestId('become-sponsor-refused')).toBeInTheDocument()
+    expect(screen.queryByTestId('become-sponsor-onboarding')).toBeNull()
+  })
+
+  it('is not for a Sponsor: their own page instead', () => {
+    draw(<BecomeSponsorPage country="JP" />, { scholar: OFF('scholar'), 'sponsor-apply': gate('sponsor-apply') },
+      { sponsorId: 's-1' })
+    expect(screen.queryByTestId('become-sponsor-page')).toBeNull()
+  })
+
+  it('has no conditions to show where the map is not readable, and says nothing wrong', async () => {
+    readMap.mockRejectedValue(new Error('offline'))
+    draw(<BecomeSponsorPage country="JP" />, { scholar: OFF('scholar'), 'sponsor-apply': gate('sponsor-apply') })
+    const card = await screen.findByTestId('become-sponsor-gate')
+    expect(within(card).queryByTestId('become-sponsor-condition-1')).toBeNull()
+  })
+})

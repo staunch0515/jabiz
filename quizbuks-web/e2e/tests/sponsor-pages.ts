@@ -21,6 +21,22 @@ export async function publishedPage(request: APIRequestContext, token: string, s
   return handle
 }
 
+/**
+ * Waits until the page's public list of quizzes open now (`qb.public.sponsor-page-publications`, what the mini site
+ * reads) has every one of the named publications. `livePublication` returns once the review is decided; the card goes
+ * live when the approval's result runs after it, so a page opened at once could say "No quiz is open now" (seen in
+ * CI on #852, #857 and #865). The server answers the template afresh each time (its 60 seconds are only `max-age`).
+ */
+export async function untilOnPage(request: APIRequestContext, handle: string, names: readonly string[]) {
+  await expect.poll(async () => {
+    const response = await request.get('/api/public/queries/qb.public.sponsor-page-publications',
+      { params: { 'p.handle': handle, limit: '50', count: 'false' } })
+    if (!response.ok()) return []
+    const listed = ((await response.json()).items ?? []).map((row: { name?: string }) => row.name)
+    return names.filter((name) => !listed.includes(name))
+  }, { message: 'the publications are on the page', timeout: 60_000 }).toEqual([])
+}
+
 /** A live publication of a one-question quiz of the sponsor's. */
 /**
  * A live public publication of the sponsor's; `extra` adds to its save (Q115: its own `cover`), `quizExtra` to its

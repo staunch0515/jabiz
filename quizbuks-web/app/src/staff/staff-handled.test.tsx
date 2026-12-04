@@ -6,6 +6,10 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import App from '../App'
 import '../messages'
 import { handledPrize, NO_TOTALS, PLACE, staffServer, TOTALS } from './staffServer'
+import { fixDay } from '../test/fixedDay'
+
+// The dates these rows show hold on one day, not on the day the tests run (Q123d).
+fixDay()
 
 vi.mock('qrcode', () => ({ default: { toString: vi.fn(async (text: string) => `<svg>${text}</svg>`) } }))
 

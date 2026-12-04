@@ -105,10 +105,15 @@ describe('the tab "To collect" (F-F4)', () => {
 
 describe('待领奖 ⑨ ⑨b (Q121d), in the board\'s words', () => {
   beforeEach(async () => {
+    // The prototype's today (12月2日 14:00 in China): the dates read "12月5日前", not "今天前", whatever day it runs.
+    // Only the clock is fixed; the timers stay real, so the page's requests and retries run as usual.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(Date.parse('2026-12-02T06:00:00Z'))
     const { changeLanguage } = await import('@jabiz/client')
     await changeLanguage('zh')
   })
   afterEach(async () => {
+    vi.useRealTimers()
     const { changeLanguage } = await import('@jabiz/client')
     await changeLanguage('en')
   })

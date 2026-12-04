@@ -12,3 +12,16 @@ describe('the Sponsor app texts', () => {
     }
   })
 })
+
+describe('the Chinese texts', () => {
+  // Q123d: the Sponsor app speaks to the Sponsor as "你", never "您" (the requester, 2026-12-05), like the app and the
+  // server's texts. Every feature keeps its texts in its own messages.ts, so the guard reads all of them as written.
+  it('say 你, never 您', () => {
+    const sources = import.meta.glob<string>(['./**/messages.ts', '!./**/node_modules/**'],
+      { query: '?raw', import: 'default', eager: true })
+    expect(Object.keys(sources).length).toBeGreaterThan(10)
+    const formal = Object.entries(sources).flatMap(([file, text]) =>
+      text.split('\n').flatMap((line, i) => (line.includes('您') ? [`${file}:${i + 1}`] : [])))
+    expect(formal).toEqual([])
+  })
+})

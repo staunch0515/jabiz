@@ -1,8 +1,9 @@
 import { MarkdownView, cn } from '@jabiz/ui'
-import { Award, ChevronRight, Gift, Network } from 'lucide-react'
+import { Award, ChevronRight, Gift, KeyRound, Network } from 'lucide-react'
 import { Fragment, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FileImage } from '../FileImage'
+import { BrandMark } from '../Illustrations'
 import { pickText } from '../legal'
 import { QB } from '../messages'
 import { sponsorPagePath } from '../page'
@@ -90,8 +91,26 @@ export interface OutcomeLinks {
  * limit, tries; the official rules). The start is the App's, under it. The sponsor console's preview draws the same
  * from the Sponsor's own data (`draft`): what only a live publication has reads "–" or is left out.
  */
+/**
+ * Q123a (boards ㊹b ㉕b): a quiz on the platform's own map, the way to become someone. The App gives the words (the
+ * brand, the open line, the gates passing it opens); the page then names the platform as its author, says it is
+ * always open, lists what passing opens among the gains and says it has no reward.
+ */
+export interface OfficialView {
+  /** The brand in the author row (`BRAND.names`). */
+  name: string
+  /** Under it: "官方 · 平台的技能图". */
+  tagline: string
+  /** The time line: "长期开放 · N 人已答". */
+  openEnded: string
+  /** "这个知识问答没有奖励。" (shown when it pays nothing). */
+  noReward: string
+  /** "开放：…" with what it means, one per gate the node opens. */
+  gates: { title: string; hint: string }[]
+}
+
 export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1', draft = false,
-  linkSponsor = false, autoplay = false, video, now, more, achievementHolders, links, extra = {} }: {
+  linkSponsor = false, autoplay = false, video, now, more, achievementHolders, links, extra = {}, official }: {
   publication: PublicationView
   tiers: Tier[]
   /** The name's heading: the page's own on the taker's page, under the preview's heading in the console. */
@@ -113,6 +132,8 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   links?: OutcomeLinks
   /** What only the App has: the products under the materials, the share card, the official rules' row. */
   extra?: { products?: ReactNode; share?: ReactNode; rules?: ReactNode }
+  /** Q123a: the platform's own quiz (㊹b ㉕b); none: a Sponsor's, as before. */
+  official?: OfficialView
 }) {
   const { t } = useTranslation(QBVIEW)
   const { i18n } = useTranslation(QB)
@@ -130,8 +151,16 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
 
   // The author row (board ②): the picture 40 px, the name 15/700 and the slogan 13 px under it (decision 1 of
   // 2026-12-03: the page's headline, else the name alone); the whole row leads to the Sponsor's page when published.
-  const pagePath = p.sponsorHandle && linkSponsor && !draft ? sponsorPagePath(p.sponsorHandle) : null
-  const who = sponsor && (
+  const pagePath = p.sponsorHandle && linkSponsor && !draft && !official ? sponsorPagePath(p.sponsorHandle) : null
+  const who = official ? (
+    <>
+      <BrandMark className="size-10 shrink-0" />
+      <span className="flex min-w-0 flex-1 flex-col" data-testid="detail-official">
+        <span className="truncate text-[15px] leading-5 font-bold" data-testid="detail-sponsor">{official.name}</span>
+        <span className="text-muted-foreground truncate text-[13px] leading-[18px]">{official.tagline}</span>
+      </span>
+    </>
+  ) : sponsor && (
     <>
       <SponsorPicture avatar={p.sponsorAvatar} name={sponsor} />
       <span className="flex min-w-0 flex-1 flex-col">
@@ -156,7 +185,11 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   // The time is read once when the page opens (a render must not read the clock).
   const [openedAt] = useState(() => Date.now())
   const left = draft ? null : timeLeft(p.endAt, now ?? openedAt)
-  const line = (
+  const line = official ? (
+    <p className="text-muted-foreground text-[14px] leading-5" data-testid="detail-time">
+      <span data-testid="detail-open-ended">{official.openEnded}</span>
+    </p>
+  ) : (
     <p className="text-muted-foreground text-[14px] leading-5" data-testid="detail-time">
       {left && (
         <>
@@ -193,7 +226,8 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   const lights = !!nodeName && !p.nodeLit
   const achievementName = p.achievementName ? pickText(p.achievementName, language).text : ''
   const achievement = !!achievementName && !p.nodeLit
-  const outcome = (positive(p.maxReward) || lights || achievement) && (
+  const gates = official && !p.nodeLit ? official.gates : []
+  const outcome = (positive(p.maxReward) || lights || gates.length > 0 || achievement) && (
     <section className="bg-qb-reward/15 flex flex-col gap-1 rounded-[16px] px-4 py-3" aria-labelledby="detail-outcome-title"
       data-testid="detail-outcome">
       <h2 id="detail-outcome-title" className="text-[15px] leading-5 font-extrabold">
@@ -212,6 +246,11 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
           icon={<span aria-hidden className="bg-qb-mark text-qb-mark-foreground flex size-10 shrink-0 items-center justify-center rounded-full">
             <Network className="size-5" /></span>} />
       )}
+      {gates.map((gate, index) => (
+        <OutcomeRow key={index} testId="detail-gains-gate" first={gate.title} second={gate.hint}
+          icon={<span aria-hidden className="bg-primary text-primary-foreground flex size-10 shrink-0 items-center justify-center rounded-full">
+            <KeyRound className="size-5" /></span>} />
+      ))}
       {achievement && (
         <OutcomeRow testId="detail-outcome-achievement" to={links?.achievement}
           first={t('start.outcome.achievement', { name: achievementName })}
@@ -258,6 +297,7 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
     ...(p.entryFee ? [[t('start.rules.fee'), formatKudos(p.entryFee), 'detail-entry-fee'] as [string, ReactNode, string]] : []),
   ]
   const rowClass = 'flex gap-4 border-b py-3 text-[15px] leading-5 last:border-b-0'
+  const noReward = !!official && !survey && !positive(p.maxReward)
 
   return (
     <div className="flex flex-col gap-4" data-testid="detail-content">
@@ -295,12 +335,13 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
         <Materials materials={p.materials} exclude={lead?.material?.no} />
       </section>
       {extra.products && <><Divider />{extra.products}</>}
-      {(outcome || rewardRows.length > 0 || extra.share) && (
+      {(outcome || rewardRows.length > 0 || noReward || extra.share) && (
         <>
           <Divider />
           <section className="flex flex-col gap-3" aria-label={t('start.rewardSection')} data-testid="detail-reward">
             {outcome}
-            {rewardRows.length > 0 && (
+            {noReward && <p className="text-muted-foreground text-[14px]" data-testid="detail-no-reward">{official!.noReward}</p>}
+            {!noReward && rewardRows.length > 0 && (
               <dl className="flex flex-col" data-testid="detail-tiers" aria-label={t('detail.tiers')}>
                 {rewardRows.map(([label, value, testId, none], index) => (
                   <div key={index} className={rowClass} data-testid={testId} data-none={none || undefined}>

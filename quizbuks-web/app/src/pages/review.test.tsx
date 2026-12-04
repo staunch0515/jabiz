@@ -204,7 +204,9 @@ describe('the other states', () => {
     draw(attempt(BOARD.map(([, , , correct]) => correct)), { onlyWrong: true })
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['全部 10'])
     expect(questions()).toHaveLength(10)
-    expect(screen.getByTestId('review-counts')).toHaveTextContent(/^答对 10$/)
+    // Q123a ㉕f: every answer right, the line says so ("5 题全对" on the board) instead of the counts.
+    expect(screen.getByTestId('review-counts')).toHaveTextContent(/^10 题全对$/)
+    expect(screen.getByTestId('review-all-right')).toBeInTheDocument()
   })
 
   it('leaves out the explanation and its author where there is none, and the Sponsor when unknown', () => {
