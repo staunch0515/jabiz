@@ -186,6 +186,31 @@ class AchievementRecordsIT extends NodeCertificateItSupport {
     }
 
     @Test
+    void anAverageThatFallsLaterDoesNotTakeTheAchievementBack() throws Exception {
+        String owner = newSponsor(unique("s-q118d-avg"));
+        credit(owner, 10_000);
+        String token = sponsorToken(owner);
+        String sharp = ruled(token, "Sharp", Map.of("averagePercent", 80, "averageMin", 2));
+        String taker = newTaker(unique("t-q118d-avg"), "JP");
+        play(taker, livePublication(owner, unique("Q118d avg 1")), true, true);
+        play(taker, livePublication(owner, unique("Q118d avg 2")), true, true);
+        assertThat(evaluate(taker).recordAwards()).containsExactly(sharp);
+
+        // A third answer with nothing right takes the average below 80: the rule is no longer met, the award stands.
+        play(taker, livePublication(owner, unique("Q118d avg 3")), false, false);
+        assertThat(evaluate(taker).recordAwards()).isEmpty();
+        Map<String, Object> tally = only(tallies(taker, owner));
+        assertThat(((Number) tally.get("finished")).intValue()).isEqualTo(3);
+        assertThat(RecordRules.met(RecordRule.parse(Map.of("averagePercent", 80, "averageMin", 2)),
+            new RecordRules.Tally(3, 2, 2, new BigDecimal("200"), BigDecimal.ZERO))).isFalse();
+        assertThat(awardRows(taker, sharp)).singleElement();
+        assertThat(query("SELECT 1 FROM qb_achievement_award_revocation_version WHERE subject_id = ?", taker)).isEmpty();
+        assertThat(TreeLights.held(awards("USER", taker), revokedAwards("USER", taker))).contains(sharp);
+        assertThat(items("qb.app.achievements", taker(taker), Map.of("params", Map.of("held", true), "limit", 100)))
+            .anySatisfy(row -> assertThat(row).containsEntry("achievementId", sharp).containsEntry("held", true));
+    }
+
+    @Test
     void aRuleIsCheckedWhenSavedAndAChangeBumpsItsRevision() {
         String owner = newSponsor(unique("s-q118d-save"));
         String token = sponsorToken(owner);

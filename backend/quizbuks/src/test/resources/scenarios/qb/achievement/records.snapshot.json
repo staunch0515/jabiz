@@ -1,0 +1,77 @@
+{
+  "scenario" : "Achievements from the answers",
+  "asOf" : "2026-12-01T01:13:00Z",
+  "entities" : {
+    "QbAchievement" : [ {
+      "achievementId" : "#uuid:1",
+      "ownerId" : "#uuid:2",
+      "name" : {
+        "en" : "Regular"
+      },
+      "description" : null,
+      "status" : "ACTIVE",
+      "createdAt" : "2026-12-01T01:00:00Z",
+      "changedAt" : "2026-12-01T01:00:00Z",
+      "revision" : "1",
+      "recordRule" : "{\"finished\":2,\"perfect\":1}",
+      "ruleRevision" : "1",
+      "version" : 1
+    } ],
+    "QbAchievementAward" : [ {
+      "awardId" : "#uuid:3",
+      "subjectKind" : "USER",
+      "subjectId" : "#uuid:4",
+      "achievementId" : "#uuid:1",
+      "ownerId" : "#uuid:2",
+      "awardedAt" : "2026-12-01T01:12:00Z",
+      "source" : "RECORD",
+      "litId" : null,
+      "ruleRevision" : "1",
+      "basis" : "{\"rule\":{\"finished\":2,\"perfect\":1},\"items\":[{\"item\":\"finished\",\"done\":2,\"need\":2},{\"item\":\"perfect\",\"done\":1,\"need\":1}]}",
+      "versionNo" : 1,
+      "effectStartTime" : "2026-12-01T01:12:00Z",
+      "createdTime" : "2026-12-01T01:12:00Z",
+      "processSeqId" : "#op:1"
+    } ],
+    "QbAchievementAwardRevocation" : [ ],
+    "QbAchievementTally" : [ {
+      "tallyId" : "#uuid:5",
+      "subjectId" : "#uuid:4",
+      "ownerId" : "#uuid:2",
+      "scopeKey" : "",
+      "finished" : "2",
+      "passed" : "1",
+      "perfect" : "1",
+      "percentSum" : "140.0000",
+      "kudos" : "100",
+      "countedAt" : "2026-12-01T01:12:00Z",
+      "version" : 2
+    } ],
+    "QbCertificate" : [ {
+      "certificateId" : "#uuid:6",
+      "userId" : "#uuid:4",
+      "certification" : null,
+      "certificationVersion" : null,
+      "heldFrom" : "2026-12-01T01:12:00Z",
+      "validUntil" : null,
+      "holderName" : "Ume",
+      "verifyKey" : "84ae26a2e30923de8c15f1881f37b1d1",
+      "language" : null,
+      "issuedAt" : "2026-12-01T01:12:00Z",
+      "source" : "RECORD",
+      "subjectKind" : "USER",
+      "litId" : null,
+      "treeId" : null,
+      "nodeId" : null,
+      "awardId" : "#uuid:3",
+      "achievementId" : "#uuid:1",
+      "certificateNames" : {
+        "en" : "Regular"
+      },
+      "issuerName" : "Capitals Inc",
+      "shared" : true,
+      "runId" : null,
+      "version" : 1
+    } ]
+  }
+}
