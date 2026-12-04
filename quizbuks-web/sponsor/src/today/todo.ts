@@ -152,11 +152,6 @@ export function todoItems(input: TodoInput): TodoItem[] {
   return TODO_ORDER.filter((key) => (count[key] ?? 0) > 0).map((key) => item(key, count[key]!))
 }
 
-/** The prizes area's badge: claims waiting for a confirmation and digital prizes waiting for the sponsor. */
-export function prizesBadge(counts: TodoCounts | undefined): number {
-  return counts ? counts.claimsToConfirm + counts.digitalToSend : 0
-}
-
 /** How long somebody has waited, as the line under a row says it: minutes, then hours, then days. */
 export type Waited = { unit: 'minutes' | 'hours' | 'days'; count: number }
 

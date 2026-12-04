@@ -13,7 +13,7 @@ import { NO_TODO, type TodayReading, type TodoCounts } from './api'
 import { todayMessages } from './messages'
 import { formatYen } from './TodayPage'
 import {
-  actionMessages, aiCreditShare, daysLeft, excerpt, prizesBadge, TODO_ACTION, TODO_ORDER, TODO_PATH, todoItems,
+  actionMessages, aiCreditShare, daysLeft, excerpt, TODO_ACTION, TODO_ORDER, TODO_PATH, todoItems,
   waited, type TodoInput,
 } from './todo'
 
@@ -358,11 +358,6 @@ describe('the to-do rows (S1, pure)', () => {
 
   it('count only the unread messages with an action as the platform asking', () => {
     expect(actionMessages([message('CASH'), message(null), message('HELP', false)]).map((m) => m.action)).toEqual(['CASH'])
-  })
-
-  it('count the prizes badge as claims and digital prizes together', () => {
-    expect(prizesBadge(undefined)).toBe(0)
-    expect(prizesBadge({ ...NO_TODO, claimsToConfirm: 2, digitalToSend: 3, fundsShort: 9 })).toBe(5)
   })
 
   it('say how long somebody waited in minutes, hours or days', () => {

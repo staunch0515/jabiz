@@ -24,8 +24,7 @@ import { SPONSOR } from '../messages'
 import { ImportQuizButton } from '../content/QuizTransfer'
 import { NEW_PUBLICATION, publicationPath } from '../publishing/paths'
 import { navigate } from '../qb/router'
-import { bottomBarAreas, COMPANY_AREA, placeOf, rootOf, shownTabs, tabRoot, TOP_AREAS, type AreaKey,
-  type ShellState } from './areas'
+import { bottomBarAreas, COMPANY_AREA, placeOf, rootOf, shownTabs, tabRoot, TOP_AREAS, type ShellState } from './areas'
 import { SponsorMenu } from './SponsorMenu'
 import { ShellContext } from './context'
 import { DEFAULT_BOTTOM_BAR, LAYOUT_QUERY, readLayout } from './layout'
@@ -51,11 +50,9 @@ const FRAME_WIDTH = 'mx-auto w-full max-w-[1360px] px-4 md:px-7'
  * Sponsor's name. On a phone the areas are in a drawer at the top left and the parameter `qb.sponsor.bottom-bar` names
  * the bottom menu's. The focus moves to the page's title when the route changes.
  */
-export function SponsorShell({ path, state, badges, sponsorName, displayName, unread, onSignOut, tools, children }: {
+export function SponsorShell({ path, state, sponsorName, displayName, unread, onSignOut, tools, children }: {
   path: string
   state: ShellState
-  /** Counts after the areas' names (the Takers' area: claims to confirm and conversations waiting). */
-  badges: Partial<Record<AreaKey, number>>
   /** The Sponsor's name, on the menu at the top right (the account's name until it is known). */
   sponsorName: string | null | undefined
   displayName: string | null | undefined
@@ -120,7 +117,7 @@ export function SponsorShell({ path, state, badges, sponsorName, displayName, un
         <EnvironmentBadge />
         <header data-slot={STICKY_TOP_SLOT} className="bg-background sticky top-0 z-30 border-b">
           <div className={cn(FRAME_WIDTH, 'flex min-h-16 items-center gap-y-2', mobile ? 'gap-x-2 py-2' : 'gap-x-7')}>
-            {mobile && <Drawer path={path} state={state} badges={badges} />}
+            {mobile && <Drawer path={path} state={state} />}
             {/* S1, board D0 (the requester: "标志也换成衬线字"): the name in a serif, no mark; smaller on a phone. */}
             {spaLink(HOME_PATH, {
               children: (
@@ -157,7 +154,7 @@ export function SponsorShell({ path, state, badges, sponsorName, displayName, un
         {mobile && bottom.length > 0 && (
           <BottomBar label={t('shell.bottomMenu')} isActive={isActive}
             items={bottom.map((area) => ({ key: area.key, label: t(`shell.bottom.${area.key}`), icon: area.icon,
-              path: rootOf(area, state), badge: badges[area.key] }))}
+              path: rootOf(area, state) }))}
             renderLink={(item, props) => spaLink(item.path, { ...props })} />
         )}
       </div>
@@ -165,13 +162,15 @@ export function SponsorShell({ path, state, badges, sponsorName, displayName, un
   )
 }
 
-/** An area of the top row: its name and count; the current one is marked and `aria-current="page"`. */
-function AreaLink({ label, path, testId, current, badge, onFollow, underline = false }: {
+/**
+ * An area of the top row or the drawer: its name only, no count (S1: what waits is on "Today"'s "Needs you", the
+ * requester: a count by "Takers" repeats it); the current one is marked and `aria-current="page"`.
+ */
+function AreaLink({ label, path, testId, current, onFollow, underline = false }: {
   label: string
   path: string
   testId: string
   current: boolean
-  badge?: number
   onFollow?: () => void
   /** The top row's (S1, board D0): the current one underlined, the others quieter; the drawer's are rows. */
   underline?: boolean
@@ -179,16 +178,7 @@ function AreaLink({ label, path, testId, current, badge, onFollow, underline = f
   return (
     spaLink(path, {
         'data-testid': testId,
-        children: (
-          <>
-            {label}
-            {badge !== undefined && badge > 0 && (
-              <span className="bg-destructive text-destructive-foreground min-w-5 rounded-full px-1.5 text-center text-xs leading-5 font-semibold">
-                {badge > 99 ? '99+' : badge}
-              </span>
-            )}
-          </>
-        ),
+        children: label,
         'aria-current': current ? 'page' : undefined,
         className: underline
           ? cn('flex h-16 items-center gap-1.5 border-b-2 pt-0.5 text-[0.9375rem] whitespace-nowrap outline-none',
@@ -205,7 +195,7 @@ function AreaLink({ label, path, testId, current, badge, onFollow, underline = f
  * The phone's drawer at the top left: every area with its tabs, then the pages under the Sponsor's name (the name's
  * menu stays at the top right as well). Following a link closes it.
  */
-function Drawer({ path, state, badges }: { path: string; state: ShellState; badges: Partial<Record<AreaKey, number>> }) {
+function Drawer({ path, state }: { path: string; state: ShellState }) {
   const { t } = useTranslation(SPONSOR)
   const [open, setOpen] = useState(false)
   const current = placeOf(path)
@@ -230,7 +220,7 @@ function Drawer({ path, state, badges }: { path: string; state: ShellState; badg
               <div key={area.key} className="flex flex-col gap-0.5">
                 {area.place === 'top'
                   ? <AreaLink label={t(`shell.areas.${area.key}`)} path={rootOf(area, state)} testId={`drawer-${area.key}`}
-                    current={current?.area.key === area.key && tabs.length === 1} badge={badges[area.key]} onFollow={close} />
+                    current={current?.area.key === area.key && tabs.length === 1} onFollow={close} />
                   : <span className="text-muted-foreground px-3.5 pt-2 text-xs font-semibold">{t(`shell.areas.${area.key}`)}</span>}
                 {(tabs.length > 1 || area.place === 'name') && tabs.map((tab) => (
                   <span key={tab.key} className="ps-3">

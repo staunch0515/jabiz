@@ -6,10 +6,10 @@ import { useUnreadConversations } from '../conversations/ConversationsPages'
 import { readUnreadAnnouncements, UNREAD_ANNOUNCEMENTS_QUERY, type Announcement } from '../notices/api'
 import { useChecklist } from '../profile/useChecklist'
 import { useMySponsor } from '../profile/api'
-import { readToday, readTodo, TODAY_QUERY, TODO_QUERY, type TodayReading, type TodoCounts, type TodoReading } from './api'
+import { readToday, readTodo, TODAY_QUERY, TODO_QUERY, type TodayReading, type TodoReading } from './api'
 import { todoItems, type ConversationDetail, type ReviewStatus, type TodoItem } from './todo'
 
-/** How often the counts are asked again while the page is in front (as the menu's badge of the conversations). */
+/** How often the counts are asked again while the page is in front (as the conversations' count). */
 const TODO_INTERVAL = 5 * 60_000
 
 /** The credit's standing is read when "Today" is entered, and not again within this time. */
@@ -17,7 +17,7 @@ const STANDING_STALE_MS = 10 * 60_000
 
 /**
  * A reading asked on entering, every five minutes and when the page comes back to the front, and not at all while it
- * is hidden (F-F3b: the same pace as the conversations' badge). The menu's badges and "Today" share the one query.
+ * is hidden (F-F3b: the same pace as the conversations' badge). "Today" reads it alone.
  */
 function usePolled<T>(queryKey: QueryKey, queryFn: () => Promise<T>, enabled: boolean) {
   const query = useQuery({ queryKey, queryFn, enabled, refetchInterval: TODO_INTERVAL,
@@ -37,10 +37,6 @@ function usePolled<T>(queryKey: QueryKey, queryFn: () => Promise<T>, enabled: bo
 /** The server's reading of `qb.sponsor.todo`. */
 function useTodoReading(enabled: boolean) {
   return usePolled<TodoReading>(TODO_QUERY, () => readTodo(), enabled)
-}
-
-export function useTodoCounts(enabled = true): TodoCounts | undefined {
-  return useTodoReading(enabled).data?.counts
 }
 
 /** `qb.sponsor.today`: the claims' details, the wallet's warning and the publications by state. */

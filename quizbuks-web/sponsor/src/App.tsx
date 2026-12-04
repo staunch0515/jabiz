@@ -30,9 +30,7 @@ import { rememberSource } from './trial/claim'
 import TrialPage, { trialKeyOf } from './trial/TrialPage'
 import { useMySponsor } from './profile/api'
 import { profilePath } from './profile/paths'
-import { useUnreadConversations } from './conversations/ConversationsPages'
-import { prizesBadge } from './today/todo'
-import { useTodoCounts, useUnreadInbox } from './today/useTodo'
+import { useUnreadInbox } from './today/useTodo'
 import { ConsentGate, LegalLink, newQbQueryClient } from './qb/ConsentGate'
 import { GrowthArt, Wordmark } from './qb/Illustrations'
 import { HelpPage } from './qb/HelpPage'
@@ -119,9 +117,6 @@ function SignedIn({ path }: { path: string }) {
     enabled: !!userId })
   const benefits = access.data?.some((row) => row.open) ?? false
   const { search } = useLocation()
-  // Q82, Q119a: the Takers' area's badge, the conversations waiting and (F-F3b) the claims and digital prizes.
-  const unreadConversations = useUnreadConversations(!!userId)
-  const todo = useTodoCounts(!!userId && sponsor.data?.reviewStatus === 'APPROVED')
   // S1: the platform's unread messages, on "Platform messages" under the name.
   const unreadInbox = useUnreadInbox(!!userId).length
   // The pages start from who is signed in (the sign-up name prefills the onboarding): wait until the server said so.
@@ -141,7 +136,7 @@ function SignedIn({ path }: { path: string }) {
     ?? <PageState kind="notFound" titleAs="h1" description={tQb('notFound')} />
 
   const shell = (
-    <SponsorShell path={path} state={state} badges={{ scholars: unreadConversations + prizesBadge(todo) }}
+    <SponsorShell path={path} state={state}
       sponsorName={sponsor.data?.company} displayName={displayName} unread={unreadInbox}
       onSignOut={() => void signOut().then(toSignIn)}
       tools={<HelpPanel path={path} search={search} helpPath={HELP} legal={LINKED} />}>

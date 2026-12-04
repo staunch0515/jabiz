@@ -110,6 +110,23 @@ describe('the Takers\' conversations (Q82)', () => {
     await expectAccessible()
   })
 
+  it('put no count by "Takers" on a phone either, in the bottom menu or the drawer (S1)', async () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 })
+    try {
+      server()
+      window.history.replaceState(null, '', '/scholars/conversations')
+      render(<App />)
+      await screen.findAllByTestId('conversation-row')
+      const bar = await screen.findByRole('navigation', { name: 'Main areas' })
+      expect(within(bar).getByTestId('bottom-bar-scholars')).toHaveTextContent(/^Takers$/)
+      await userEvent.click(screen.getByTestId('shell-drawer-open'))
+      expect(within(await screen.findByTestId('shell-drawer')).getByTestId('drawer-scholars'))
+        .toHaveTextContent(/^Takers$/)
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 })
+    }
+  })
+
   it('show a conversation with the Taker\'s rewards, mark it read and send a reply', async () => {
     const { calls } = server()
     window.history.replaceState(null, '', conversationPath(ID))
