@@ -24,12 +24,16 @@ export async function publishedPage(request: APIRequestContext, token: string, s
 /** A live publication of a one-question quiz of the sponsor's. */
 /**
  * A live public publication of the sponsor's; `extra` adds to its save (Q115: its own `cover`), `quizExtra` to its
- * quiz's (Q121c: `language: 'zh'`, for a feed read in Chinese).
+ * quiz's (Q121c: `language: 'zh'`, for a feed read in Chinese); `video` a video link of the quiz's (Q122a2: the search
+ * row's length, which the card keeps only for a video to watch before answering, `watchToAnswer`).
  */
 export async function livePublication(request: APIRequestContext, sponsor: { token: string; balance: number }, name: string,
-  extra: Record<string, unknown> = {}, quizExtra: Record<string, unknown> = {}) {
+  extra: Record<string, unknown> = {}, quizExtra: Record<string, unknown> = {}, video?: { url: string; durationSec: number; watchToAnswer?: boolean }) {
   const quiz = await run(request, sponsor.token, 'QB_QUIZ_SAVE', { title: `${name} quiz`, timeLimitSec: 300, ...quizExtra })
   const quizId = quiz.quizId as string
+  if (video) {
+    await run(request, sponsor.token, 'QB_MATERIAL_SAVE', { quizId, kind: 'VIDEO_LINK', title: name, ...video })
+  }
   await run(request, sponsor.token, 'QB_QUESTION_SAVE', { quizId, stem: 'Which bread?', points: 1,
     options: [{ text: 'Rye', correct: true }, { text: 'None' }] })
   const version = await run(request, sponsor.token, 'QB_QUIZ_PUBLISH_VERSION', { quizId })

@@ -1,3 +1,4 @@
+import { animationsSettled } from '@jabiz/ui/testing/playwright'
 import type { APIRequestContext, Page, Route } from '@playwright/test'
 import { expect, prepareQuizbuks, run, signIn, test } from './support'
 import { png, POLICY, upload } from './content'
@@ -67,7 +68,8 @@ test.describe('the search and the drawer at 390 px, in Chinese (screenshots for 
       endAt: new Date(now + 6 * HOUR + 30 * 60_000).toISOString(), rewardMethod: 'OFFLINE_REDEEM',
       redeemDescription: '古树普洱试饮装。到柜台出示领取。', maxWinners: 5, treeId: node.treeId, treeNodeId: node.nodeId,
       tiers: [{ fromScore: 0, toScore: 0, reward: 0 }, { fromScore: 1, toScore: 1, reward: 100 }],
-    }, { language: 'zh', cover })
+    }, { language: 'zh', cover }, { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', durationSec: 95,
+      watchToAnswer: true })
     const me = await taker(request, 'Search board')
     await untilLive(request, me.token, leaf)
     await untilLive(request, me.token, year)
@@ -103,6 +105,8 @@ test.describe('the search and the drawer at 390 px, in Chinese (screenshots for 
     await expect(page.getByTestId('search-tab-quizzes')).toHaveText(/知识问答\s*2/)
     await expect(page.getByTestId('search-tab-sponsors')).toHaveText(/发起方\s*2/)
     await expect(rows.nth(0).getByTestId('search-row-title')).toHaveText('古树普洱的三种冲泡')
+    await expect(rows.nth(0).getByTestId('search-row-length')).toHaveText('1:35')
+    await expect(rows.nth(1).getByTestId('search-row-length')).toHaveCount(0)
     await expect(rows.nth(0).getByTestId('feed-card-left')).toHaveText(/还剩\s*6\s*小时$/)
     await expect(rows.nth(0).getByTestId('feed-card-left')).toHaveAttribute('data-soon', 'true')
     await expect(rows.nth(0).getByTestId('search-row-reward')).toHaveText(/古树普洱试饮装\s*·\s*值\s*100\s*学分/)
@@ -158,6 +162,8 @@ test.describe('the search and the drawer at 390 px, in Chinese (screenshots for 
     await expect(drawer).toBeVisible()
     await expect(drawer.getByTestId('drawer-become-sponsor')).toBeVisible()
     await expect(drawer.getByTestId('drawer-sign-out')).toBeVisible()
+    // Q122a2: not half way in (the first picture showed a white edge only).
+    await animationsSettled(page)
     await shot(page, '⑭ Drawer', 'Drawer-390.png')
   })
 })
