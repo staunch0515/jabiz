@@ -68,7 +68,8 @@ import java.util.function.Function;
  *   <li>{@value #RESET_REQUEST} sends a password reset link to an enabled user with a trusted address;
  *       {@value #RESET_CONFIRM} sets the password, proves the address, ends every session and records
  *       {@link LoginOutcome#PASSWORD_RESET} (which lifts a lock). A second factor stays, and is asked at the next
- *       sign-in, except on a pre-claimable account.</li>
+ *       sign-in, except on a pre-claimable account. {@value #RESET_CHECK} (a dry run) tells the address of a reset
+ *       link that would set one (decision D86).</li>
  * </ul>
  * Before any of them gives registration roles, the applications' {@link SignUpGuards} are asked
  * ({@link SignUpGuardStep}; a registration before the address is looked up, without a user, so that the answer is the
@@ -91,6 +92,7 @@ public class SignUpProcesses {
     public static final String VERIFY_SEND = "SPONSOR_EMAIL_VERIFY_SEND";
     public static final String RESET_REQUEST = "SPONSOR_PASSWORD_RESET_REQUEST";
     public static final String RESET_CONFIRM = "SPONSOR_PASSWORD_RESET_CONFIRM";
+    public static final String RESET_CHECK = "SPONSOR_PASSWORD_RESET_CHECK";
 
     /** Longest user name ({@code SecUser.userName}). */
     static final int MAX_USER_NAME = 100;
@@ -189,6 +191,25 @@ public class SignUpProcesses {
         @Override
         public String toString() {
             return "ResetConfirmInput[***]";
+        }
+    }
+
+    /** A password reset link, to look at without using it (17zz36). */
+    public record ResetCheckInput(@Sensitive String token) {
+        @Override
+        public String toString() {
+            return "ResetCheckInput[***]";
+        }
+    }
+
+    /**
+     * What a good reset link is for (decision D86): the address it was mailed to, which its holder reads already;
+     * returned to them only, never recorded.
+     */
+    public record ResetCheck(@Sensitive(returned = true) String email) {
+        @Override
+        public String toString() {
+            return "ResetCheck[email=***]";
         }
     }
 
@@ -394,6 +415,27 @@ public class SignUpProcesses {
                     ctx -> ctx.user() != null && Rbac.enabled(ctx.user()) && trusted(ctx.user()),
                     mail.passwordReset(), ctx -> MailRecipient.user(ctx.user().id()),
                     Map.of(AuthMailTemplates.ENTRY, AccountContext::entryName))));
+    }
+
+    /**
+     * Tells the address of a reset link without using it (a dry run only; decision D86): the same checks as setting
+     * the password with it ({@link #checkLink(AccountContext, boolean, boolean)}), so a link that would not set one is
+     * 422 {@code TOKEN_INVALID} here too, saying nothing more.
+     */
+    static ProcessDefinition<ResetCheckInput, ResetCheck, AccountContext> resetCheck() {
+        return ProcessDefinition.define(RESET_CHECK, 1, ResetCheckInput.class, ResetCheck.class, AccountContext.class,
+            pb -> pb
+                .description("Tells the address of a password reset link; run as a dry run only.")
+                .permissions(SecurityPermissions.SIGN_UP)
+                .entryOnly()
+                .contextFactory((start, input) -> new AccountContext(start, null, null, null, null, null,
+                    input.token(), null))
+                .outputMapper(ctx -> new ResetCheck(ctx.consumed() == null ? null : ctx.consumed().address()))
+                .step("Use the link", MailTokens.<AccountContext>consume(AuthMailTemplates.RESET, AccountContext::token,
+                    CONSUMED))
+                .step("Load the user", QueryEntities.<AccountContext>of(SecurityEntities.USER_DATASET,
+                    SignUpProcesses::linkUser, USERS))
+                .compute("Check the link", (metadata, ctx) -> checkLink(ctx, true, false)));
     }
 
     static ProcessDefinition<ResetConfirmInput, Done, AccountContext> resetConfirm(LoginAttemptPolicy policy) {
@@ -840,6 +882,11 @@ public class SignUpProcesses {
     @Bean
     ProcessDefinition<VerifyInput, VerifyCheck, AccountContext> sponsorEmailVerifyCheckProcess() {
         return verifyCheck();
+    }
+
+    @Bean
+    ProcessDefinition<ResetCheckInput, ResetCheck, AccountContext> sponsorPasswordResetCheckProcess() {
+        return resetCheck();
     }
 
     @Bean

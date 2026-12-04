@@ -252,6 +252,37 @@ class PasswordResetIT extends SignUpItSupport {
     }
 
     @Test
+    void theCheckTellsTheLinksAddressWithoutUsingIt() {
+        String email = address("chk");
+        String name = unique("chk");
+        userWithEmail(name, email);
+        ask(email, null);
+        deliver();
+        String token = token(RESET_LINK, email);
+
+        // As often as the page likes: the address, the link still good (decision D86).
+        for (int i = 0; i < 2; i++) {
+            assertThat(anonymous("/api/auth/password-reset/check", Map.of("token", token)).expectStatus().isOk()
+                .expectBody(MAP).returnResult().getResponseBody()).isEqualTo(Map.of("email", email));
+        }
+        confirm(token, NEW_PASSWORD);
+        // Told only in the answer: no record of setting or checking passwords by link holds it.
+        assertThat(query("SELECT count(*) AS n FROM op_process o WHERE o.process_name LIKE ? AND row_to_json(o)::text"
+            + " LIKE ?", "SPONSOR_PASSWORD_RESET_C%", "%" + email + "%").getFirst().get("n")).isEqualTo(0L);
+        Map<String, Object> session = session(name, NEW_PASSWORD, LOOSE);
+        assertThat(get("/api/auth/me", bearerOf(session)).expectStatus().isOk().expectBody(MAP).returnResult()
+            .getResponseBody()).containsEntry("passwordSet", true);
+
+        // Used, or nobody's: 422 and nothing more, not even the address.
+        for (String token2 : List.of(token, "no-such-token")) {
+            Map<String, Object> problem = anonymous("/api/auth/password-reset/check", Map.of("token", token2))
+                .expectStatus().isEqualTo(422).expectBody(MAP).returnResult().getResponseBody();
+            assertThat(ruleCode(problem)).isEqualTo("TOKEN_INVALID");
+            assertThat(problem).doesNotContainKey("email");
+        }
+    }
+
+    @Test
     void aLinkIsVoidForAUserDisabledSinceOrAtAnotherAddress() {
         String email = address("gone");
         String userId = userWithEmail(unique("gone"), email);

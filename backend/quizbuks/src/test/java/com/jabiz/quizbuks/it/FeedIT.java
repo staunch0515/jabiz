@@ -253,7 +253,11 @@ class FeedIT extends PlayItSupport {
         assertThat(first).containsEntry("rewardStatus", "PAID").containsEntry("score", 5)
             .containsEntry("fullScore", 5).containsEntry("passed", true)
             // Q113d-1: who published it, as the home's posts show.
-            .containsEntry("sponsorCompany", "Company of " + sponsor).containsKey("sponsorAvatar");
+            .containsEntry("sponsorCompany", "Company of " + sponsor).containsKey("sponsorAvatar")
+            // Q121d: how many of its questions were answered, out of how many.
+            .containsEntry("answeredCount", 2).containsEntry("questionTotal", 2);
+        assertThat(history.getFirst()).containsEntry("answeredCount", 0).containsEntry("questionTotal", 2)
+            .containsKey("maxReward");
         assertThat(items("qb.app.history", token, Map.of("params", Map.of("q", "failed"))))
             .extracting(row -> row.get("name")).containsExactly("History failed");
         assertThat(items("qb.app.history", token, Map.of("filters", List.of(Map.of("field", "category", "op", "eq",

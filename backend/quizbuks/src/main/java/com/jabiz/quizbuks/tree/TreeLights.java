@@ -20,6 +20,23 @@ public final class TreeLights {
     private TreeLights() {}
 
     /**
+     * Q121c: whether a pass lights the node now, as {@link TreeLighting} decides it: the node is in effect, has a
+     * condition, and the condition holds with a pass and the nodes it names that are lit ({@code litRefs}, by node id).
+     * The result page tells a lighting still to come (the event not handled yet) from none with it; change both together.
+     */
+    public static boolean passLights(boolean active, String condition, Set<String> litRefs) {
+        if (!active || condition == null || condition.isBlank()) {
+            return false;
+        }
+        try {
+            return TreeRules.holds(TreeCondition.parse(TreeProcesses.parse(condition)), Set.copyOf(litRefs), true);
+        } catch (RuntimeException e) {
+            // A condition the lighting cannot read lights nothing (the daily check reports it).
+            return false;
+        }
+    }
+
+    /**
      * A node of a graph. Written {@code <graph>/<node>} where a node row keeps what must be lit before answering; an
      * entry without the graph (a reference that names no single graph) names no node.
      */

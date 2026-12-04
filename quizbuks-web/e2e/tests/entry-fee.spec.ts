@@ -91,7 +91,7 @@ test('a quiz charges an entry fee from transferable Kudos, settled into the Spon
   await page.goto(`/taker/p/${charging}`)
   const start = page.getByTestId('detail-start')
   await expect(start).toBeEnabled()
-  await expect(start).toContainText('Pay 30 Kudos and start')
+  await expect(start).toContainText('Start the challenge · entry fee 30 Kudos')
   await start.click()
   const dialog = page.getByRole('alertdialog')
   await expect(dialog).toContainText('not refunded')

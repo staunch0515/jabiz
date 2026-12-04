@@ -7,8 +7,8 @@ import { Alert, AlertDescription } from '../components/ui/alert'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { FloatingInput, type FloatingInputFieldProps } from '../components/floating-input'
-import { EntryLayout, type EntryLayoutProps } from './entry'
-import { useEntryLook } from './look'
+import { EntryLayout, useEntryLayout, type EntryLayoutProps } from './entry'
+import { useEntryFieldLabels, useEntryLook } from './look'
 import { AUTH_NAMESPACE } from './messages'
 import { PasswordInput } from './PasswordInput'
 
@@ -63,29 +63,61 @@ export function AuthFrame(props: AuthFrameProps) {
 
 /**
  * A text field of these forms: an icon, the placeholder as its name, and its error under it. A password field
- * (`type="password"`) has a button at its end that shows what was typed (`PasswordInput`, phase 17p).
+ * (`type="password"`) has a button at its end that shows what was typed (`PasswordInput`, phase 17p). A `hint` (phase
+ * 17zz36: "at least 10 characters") stays under the field, before any error.
  */
 export function AuthField({
   icon: Icon,
   error,
+  hint,
   type,
   ...input
-}: { icon: LucideIcon; error?: string } & ComponentProps<'input'>) {
+}: { icon: LucideIcon; error?: string; hint?: string } & ComponentProps<'input'>) {
   const errorId = useId()
+  const hintId = useId()
+  const inputId = useId()
+  const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ') || undefined
+  const hintLine = hint ? <p id={hintId} className="text-muted-foreground text-sm" data-slot="entry-field-hint">{hint}</p>
+    : null
   const look = useEntryLook()
+  const labels = useEntryFieldLabels()
+  if (look === 'open' && labels === 'above') {
+    // Phase 17zz35: the label above the box, 48 px high, no icon and no placeholder.
+    const { placeholder, id, ...rest } = input
+    const field = {
+      ...rest,
+      id: id ?? inputId,
+      'aria-invalid': error ? true : undefined,
+      'aria-describedby': describedBy,
+      className: 'h-12 rounded-[6px] px-3.5 text-base md:text-base shadow-none',
+    }
+    return (
+      <div className="flex flex-col gap-1.5" data-slot="entry-field" data-labels="above">
+        <label htmlFor={field.id} className="text-sm font-bold">{placeholder}</label>
+        {type === 'password' ? <PasswordInput {...field} /> : <Input {...field} type={type} />}
+        {hintLine}
+        {error && (
+          <p id={errorId} className="text-destructive text-sm">
+            {error}
+          </p>
+        )}
+      </div>
+    )
+  }
   if (look === 'open') {
     // Phase 17zz30: the label inside the box, no icon (12 §13.1).
     const { placeholder, ...rest } = input
-    return (
-      <FloatingInput {...rest} label={placeholder ?? ''} error={error} type={type}
-        renderInput={type === 'password' ? passwordField : undefined} />
+    const floating = (
+      <FloatingInput {...rest} aria-describedby={hint ? hintId : undefined} label={placeholder ?? ''} error={error}
+        type={type} renderInput={type === 'password' ? passwordField : undefined} />
     )
+    return hint ? <div className="flex flex-col gap-1.5">{floating}{hintLine}</div> : floating
   }
   const field = {
     ...input,
     'aria-label': input.placeholder,
     'aria-invalid': error ? true : undefined,
-    'aria-describedby': error ? errorId : undefined,
+    'aria-describedby': describedBy,
     className: 'h-10 pl-9',
   }
   return (
@@ -94,6 +126,7 @@ export function AuthField({
         <Icon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
         {type === 'password' ? <PasswordInput {...field} /> : <Input {...field} type={type} />}
       </div>
+      {hintLine}
       {error && (
         <p id={errorId} className="text-destructive text-sm">
           {error}
@@ -118,15 +151,27 @@ export function AuthSubmit({ busy, children, wait = 0 }: { busy: boolean; childr
   const { t } = useTranslation(AUTH_NAMESPACE)
   const waiting = wait > 0
   const open = useEntryLook() === 'open'
+  const main = useMainButtonClass()
   return (
-    <Button type="submit" size="lg"
-      className={open ? 'bg-foreground text-background hover:bg-foreground/90 w-full text-[1.0625rem]' : 'w-full'}
+    <Button type="submit" size="lg" className={open ? `${main} text-[1.0625rem]` : main}
       disabled={busy || waiting} aria-busy={busy || undefined}
       data-waiting={waiting ? wait : undefined}>
       {busy && <Spinner className="text-current" />}
       {waiting ? t('common.retryIn', { seconds: wait }) : children}
     </Button>
   )
+}
+
+/**
+ * The classes of a page's main button (phase 17zz35): near black with the `open` look, as the submit buttons are
+ * (12 §13.1); the theme's primary otherwise. Always full width. Read inside the page's frame, or around it from
+ * the shared settings (`EntryLayoutProvider`), as a panel decides its buttons before its frame.
+ */
+export function useMainButtonClass(): string {
+  const look = useEntryLook()
+  const shared = useEntryLayout()
+  const open = look === 'open' || shared.look === 'open'
+  return open ? 'bg-foreground text-background hover:bg-foreground/90 w-full' : 'w-full'
 }
 
 /** A refusal shown above a form. */
@@ -160,6 +205,26 @@ export function ContinueTo({ path, label }: { path: string; label?: string }) {
       <a href={path} data-testid="auth-continue">
         {label ?? t('account.continue')}
       </a>
+    </Button>
+  )
+}
+
+/**
+ * "Use another address" on a page of a mailed link (phase 17zz35): back to this frontend's sign-in page, else to the
+ * entry's frontend (`app-path`), as an outlined button.
+ */
+export function OtherAddressButton({ signInPath, appPath, onNavigate, hrefOf, testId }:
+  { signInPath?: string; appPath: string; testId: string } & AuthNavigation) {
+  const { t } = useTranslation(AUTH_NAMESPACE)
+  return (
+    <Button asChild size="lg" variant="outline" className="w-full">
+      {signInPath ? (
+        <AuthLink to={signInPath} onNavigate={onNavigate} hrefOf={hrefOf} data-testid={testId}>
+          {t('emailLink.joinOtherAddress')}
+        </AuthLink>
+      ) : (
+        <a href={appPath} data-testid={testId}>{t('emailLink.joinOtherAddress')}</a>
+      )}
     </Button>
   )
 }

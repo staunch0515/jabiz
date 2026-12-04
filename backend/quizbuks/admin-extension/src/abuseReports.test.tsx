@@ -38,7 +38,7 @@ const PUB = '0192f0a0-0000-7000-8000-00000000d001'
 
 const reported = (change: Row = {}): Row => ({ publicationId: PUB, name: 'Capitals week', status: 'LIVE',
   publisherKind: 'SPONSOR', publisherId: 'sponsor-1', company: 'Acme', openCount: '2', totalCount: '3',
-  misleading: '2', inappropriate: '0', rewardNotGiven: '1', spam: '0', other: '0',
+  misleading: '2', inappropriate: '0', rewardNotGiven: '1', spam: '0', other: '0', impersonation: '1', ofSponsor: '1',
   lastReportedAt: '2026-10-30T01:00:00Z', ...change })
 
 beforeAll(async () => {
@@ -87,7 +87,7 @@ beforeEach(() => {
       return String(request.params?.path?.urn).endsWith('report-status')
         ? [{ code: 'OPEN', label: 'Open' }, { code: 'DISMISSED', label: 'Dismissed' }]
         : [{ code: 'MISLEADING', label: 'False or misleading' }, { code: 'REWARD_NOT_GIVEN', label: 'Reward not given' },
-          { code: 'SPAM', label: 'Spam or advertising' }]
+          { code: 'SPAM', label: 'Spam or advertising' }, { code: 'IMPERSONATION', label: 'Impersonating someone' }]
     }
     throw new ApiError(404, { detail: 'Not found' })
   })
@@ -124,6 +124,9 @@ describe("Takers' reports (Q49a)", () => {
     expect(rows[0]).toHaveTextContent('2 open of 3')
     expect(rows[0]).toHaveTextContent('False or misleading: 2')
     expect(rows[0]).toHaveTextContent('Reward not given: 1')
+    // Q121b: impersonation and reports of the Sponsor rather than the quiz.
+    expect(rows[0]).toHaveTextContent('Impersonating someone: 1')
+    expect(within(rows[0]).getByTestId('report-of-sponsor')).toHaveTextContent('Of the Sponsor: 1')
     expect(within(rows[0]).getByTestId('report-dismiss')).toHaveAttribute('href',
       `/processes/${REPORT_PROCESS.resolve}/1?publicationId=${PUB}&outcome=DISMISSED`)
     expect(within(rows[0]).getByTestId('report-actioned')).toHaveAttribute('href',

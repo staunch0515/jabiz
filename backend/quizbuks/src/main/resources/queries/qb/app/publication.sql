@@ -1,7 +1,7 @@
 /*---
 id: qb.app.publication
 description: One publication's page for a taker (U-20 – U-23) with the caller's own attempt; none when they cannot see it (F-S8 blocked; F-S2d, a node's prerequisites not lit)
-entities: [QbRegionException, QbBlock, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbPublicationStats, QbStatsRun, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbQuizVersion, QbAttempt, QbPublicationOwner, QbInvitation, QbProfileAttribute, QbPublicationCriterion, QbReferral, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbTree, QbTreeNodeDef]
+entities: [QbRegionException, QbBlock, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbPublicationStats, QbStatsRun, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbQuizVersion, QbAttempt, QbPublicationOwner, QbInvitation, QbProfileAttribute, QbPublicationCriterion, QbReferral, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbTree, QbTreeNodeDef, QbTreeVersion, QbAchievement]
 datasets:
   QbRegionException: urn:jabiz:dataset:public:QbRegionException
   QbBlock: urn:jabiz:dataset:me:QbBlock
@@ -23,6 +23,8 @@ datasets:
   QbTreeLitRevocation: urn:jabiz:dataset:me:QbTreeLitRevocation
   QbTree: urn:jabiz:dataset:default:QbTree
   QbTreeNodeDef: urn:jabiz:dataset:default:QbTreeNodeDef
+  QbTreeVersion: urn:jabiz:dataset:default:QbTreeVersion
+  QbAchievement: urn:jabiz:dataset:default:QbAchievement
   QbReferral: urn:jabiz:dataset:referee:QbReferral
   QbPublicationOwner: urn:jabiz:dataset:me:QbPublicationOwner
   QbInvitation: urn:jabiz:dataset:me:QbInvitation
@@ -92,6 +94,16 @@ results:
   nodeUnlocked:   { kind: { type: bool } }
   nodeName:       { from: QbTreeNodeDef.name }
   nodeLit:        { kind: { type: bool } }
+  treeName:       { kind: { type: text } }
+  nodesInTree:    { kind: { type: numeric, precision: 9, scale: 0 } }
+  litInTree:      { kind: { type: numeric, precision: 9, scale: 0 } }
+  achievementId:  { from: QbTreeNodeDef.achievementId }
+  achievementName: { kind: { type: text } }
+  achievementIssuer: { from: QbSponsor.company }
+  winners:        { from: QbPublicationCounter.winners }
+  maxWinners:     { from: QbPublicationCard.maxWinners }
+  pointsEach:     { kind: { type: numeric, precision: 9, scale: 0 } }
+  shuffleQuestions: { kind: { type: bool } }
   referral:       { from: QbPublicationCard.referral }
   myReferralStatus:    { from: QbReferral.status }
   myReferralExpiresAt: { from: QbReferral.expiresAt }
@@ -171,6 +183,16 @@ SELECT
     d.nodeUnlocked AS nodeUnlocked,
     d.nodeName AS nodeName,
     d.nodeLit AS nodeLit,
+    d.treeName AS treeName,
+    d.nodesInTree AS nodesInTree,
+    d.litInTree AS litInTree,
+    d.achievementId AS achievementId,
+    d.achievementName AS achievementName,
+    d.achievementIssuer AS achievementIssuer,
+    d.winners AS winners,
+    d.maxWinners AS maxWinners,
+    d.pointsEach AS pointsEach,
+    d.shuffleQuestions AS shuffleQuestions,
     d.referral AS referral,
     d.myReferralStatus AS myReferralStatus,
     d.myReferralExpiresAt AS myReferralExpiresAt,
@@ -351,6 +373,36 @@ SELECT
          WHERE tl.{{QbTreeLit.treeId}} = c.{{QbPublicationCard.treeId}} AND tl.{{QbTreeLit.nodeId}} = c.{{QbPublicationCard.treeNodeId}}
            AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} tr
                            WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text)))) AS nodeLit,
+    -- Q121b (board ②): the graph of the bound node in effect, by language, its nodes in effect and how many of them
+    -- the caller has lit (a lit record with no revocation, by graph and node: tree.TreeLights).
+    (SELECT CAST(tv.{{QbTreeVersion.name}} AS text) FROM {{QbTree}} t
+     JOIN {{QbTreeVersion}} tv ON tv.{{QbTreeVersion.versionId}} = t.{{QbTree.currentVersionId}}
+     WHERE CAST(t.{{QbTree.treeId}} AS text) = c.{{QbPublicationCard.treeId}}) AS treeName,
+    (SELECT count(*) FROM {{QbTreeNode}} tn
+     WHERE tn.{{QbTreeNode.treeId}} = c.{{QbPublicationCard.treeId}} AND tn.{{QbTreeNode.active}}) AS nodesInTree,
+    (SELECT count(*) FROM {{QbTreeNode}} tn
+     WHERE tn.{{QbTreeNode.treeId}} = c.{{QbPublicationCard.treeId}} AND tn.{{QbTreeNode.active}}
+       AND EXISTS (SELECT 1 FROM {{QbTreeLit}} tl
+                   WHERE tl.{{QbTreeLit.treeId}} = tn.{{QbTreeNode.treeId}} AND tl.{{QbTreeLit.nodeId}} = tn.{{QbTreeNode.nodeId}}
+                     AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} tr
+                                     WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text)))) AS litInTree,
+    -- Q121b: the achievement lighting the bound node grants (Q118a2), its name by language and who issues it (the
+    -- owner's company, an approved onboarding's); the page asks qb.app.achievement-holders how many hold it.
+    ach.achievement_id                     AS achievementId,
+    CAST(ach.name AS text)                 AS achievementName,
+    (SELECT ai.{{QbSponsor.company}} FROM {{QbSponsor}} ai
+     WHERE ai.{{QbSponsor.userId}} = ach.owner_id
+       AND ai.{{QbSponsor.reviewStatus}} = 'APPROVED') AS achievementIssuer,
+    -- Q121b: how many won a prize, and the most that may ("12 got it · 38 left"; none without a limit).
+    n.{{QbPublicationCounter.winners}}     AS winners,
+    c.{{QbPublicationCard.maxWinners}}     AS maxWinners,
+    -- Q121b: the points of every question when they are all the same (a scored quiz), else none; whether the
+    -- questions come in a shuffled order (a snapshot without "questionOrder":"fixed" is shuffled, a survey never).
+    (SELECT CASE WHEN count(DISTINCT q ->> 'points') = 1 THEN min(CAST(q ->> 'points' AS integer)) END
+     FROM jsonb_array_elements(CAST(v.{{QbQuizVersion.content}} AS jsonb) -> 'questions') q
+     WHERE coalesce(CAST(v.{{QbQuizVersion.content}} AS jsonb) ->> 'kind', '') <> 'SURVEY') AS pointsEach,
+    (coalesce(CAST(v.{{QbQuizVersion.content}} AS jsonb) ->> 'questionOrder', '') <> 'fixed'
+     AND coalesce(CAST(v.{{QbQuizVersion.content}} AS jsonb) ->> 'kind', '') <> 'SURVEY') AS shuffleQuestions,
     -- Q70: "referrals welcome" as frozen on the card, and the caller's own referral to it, if a friend referred them
     -- (the view holds the caller's as referee only; the places left come with the referrer's link).
     c.{{QbPublicationCard.referral}}       AS referral,
@@ -395,6 +447,15 @@ LEFT JOIN {{QbReferral}} mr ON mr.{{QbReferral.publicationId}} = CAST(c.{{QbPubl
 LEFT JOIN {{QbPublicationOwner}} own
     ON own.{{QbPublicationOwner.publicationId}} = c.{{QbPublicationCard.publicationId}}
 LEFT JOIN {{QbInvitation}} inv ON inv.{{QbInvitation.publicationId}} = c.{{QbPublicationCard.publicationId}}
+-- Q121b: the achievement of the bound node in the version in effect.
+LEFT JOIN LATERAL (
+    SELECT ad.{{QbTreeNodeDef.achievementId}} AS achievement_id, a.{{QbAchievement.name}} AS name,
+           a.{{QbAchievement.ownerId}} AS owner_id
+    FROM {{QbTree}} at
+    JOIN {{QbTreeNodeDef}} ad ON ad.{{QbTreeNodeDef.versionId}} = at.{{QbTree.currentVersionId}}
+    JOIN {{QbAchievement}} a ON CAST(a.{{QbAchievement.achievementId}} AS text) = ad.{{QbTreeNodeDef.achievementId}}
+    WHERE CAST(at.{{QbTree.treeId}} AS text) = c.{{QbPublicationCard.treeId}}
+      AND ad.{{QbTreeNodeDef.nodeId}} = c.{{QbPublicationCard.treeNodeId}}) ach ON true
 WHERE c.{{QbPublicationCard.publicationId}} = :publicationId
   -- S0 (D-S0-4): a shop's publication (S2) is not a page of the App.
   AND c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'

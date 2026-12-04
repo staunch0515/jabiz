@@ -151,6 +151,58 @@ class ReportIT extends PlayItSupport {
         assertThat(openTasks(publication)).hasSize(1);
     }
 
+    /**
+     * Q121b (board ㉓): from a quiz's page a taker reports its Sponsor rather than the quiz: one open report of the
+     * Sponsor at a time, whichever of its quizzes it came from, beside any report of a quiz; never with a
+     * conversation; the reviewers' list counts it.
+     */
+    @Test
+    void aTakerReportsTheSponsorOfAQuiz() {
+        String sponsor = newSponsor(unique("s-q121b"));
+        credit(sponsor, 20_000);
+        String first = livePublication(sponsor, "First quiz");
+        String second = livePublication(sponsor, "Second quiz");
+        String eve = newTaker(unique("t-q121b-eve"), "JP");
+        run("QB_VIEW", taker(eve), body("publicationId", first));
+        run("QB_VIEW", taker(eve), body("publicationId", second));
+
+        run(ReportProcesses.SUBMIT, taker(eve), body("publicationId", first, "reason", QbReports.IMPERSONATION,
+            "subject", QbReports.SUBJECT_SPONSOR));
+        assertThat(reportsOf(first)).singleElement().satisfies(row -> assertThat(row)
+            .containsEntry("subject", QbReports.SUBJECT_SPONSOR).containsEntry("reason", QbReports.IMPERSONATION)
+            .containsEntry("publisher_id", sponsor));
+        assertThat(openTasks(first)).hasSize(1);
+
+        // The same Sponsor again, from another of its quizzes: still open.
+        assertThat(codes(refused(ReportProcesses.SUBMIT, taker(eve), body("publicationId", second, "reason",
+            QbReports.MISLEADING, "subject", QbReports.SUBJECT_SPONSOR), 422)))
+            .contains(ReportCodes.SPONSOR_ALREADY_REPORTED);
+        // The quiz itself is another matter.
+        run(ReportProcesses.SUBMIT, taker(eve), body("publicationId", first, "reason", QbReports.MISLEADING));
+        assertThat(reportsOf(first)).extracting(row -> row.get("subject"))
+            .containsExactly(QbReports.SUBJECT_SPONSOR, QbReports.SUBJECT_PUBLICATION);
+        // Unknown subjects, and a Sponsor reported for a conversation's messages, are refused.
+        assertThat(codes(refused(ReportProcesses.SUBMIT, taker(eve), body("publicationId", second, "reason",
+            QbReports.OTHER, "subject", "TAKER"), 422))).contains(ReportCodes.SUBJECT);
+        assertThat(codes(refused(ReportProcesses.SUBMIT, taker(eve), body("publicationId", second, "reason",
+            QbReports.MESSAGE, "subject", QbReports.SUBJECT_SPONSOR), 422))).contains(ReportCodes.SUBJECT);
+
+        assertThat(items("qb.admin.reports", reportReviewer(), Map.of()).stream()
+            .filter(row -> first.equals(String.valueOf(row.get("publicationId")))).findFirst().orElseThrow())
+            .satisfies(row -> {
+                assertThat(((Number) row.get("totalCount")).intValue()).isEqualTo(2);
+                assertThat(((Number) row.get("impersonation")).intValue()).isEqualTo(1);
+                assertThat(((Number) row.get("ofSponsor")).intValue()).isEqualTo(1);
+            });
+
+        // Once closed, the Sponsor may be reported again.
+        run(ReportProcesses.RESOLVE, reportReviewer(), body("publicationId", first, "outcome", QbReports.DISMISSED));
+        run(ReportProcesses.SUBMIT, taker(eve), body("publicationId", second, "reason", QbReports.OTHER,
+            "subject", QbReports.SUBJECT_SPONSOR));
+        assertThat(reportsOf(second)).singleElement().satisfies(row -> assertThat(row)
+            .containsEntry("subject", QbReports.SUBJECT_SPONSOR));
+    }
+
     @Test
     void aTakerMakesSoManyReportsADay() {
         String sponsor = newSponsor(unique("s-q49a-limit"));

@@ -59,8 +59,6 @@ public final class PlayCodes {
     public static final String TOO_FAST = "QB_ATTEMPT_TOO_FAST";
     /** Q73b: the language asked for is not one the publication offers. */
     public static final String LANGUAGE = "QB_ATTEMPT_LANGUAGE";
-    /** Q75 (D-Q75-4): the video to watch was not watched (by the App's report) before starting. */
-    public static final String WATCH_REQUIRED = "QB_ATTEMPT_WATCH_REQUIRED";
     /** Q88b (D-Q88-10): the taker's transferable Kudos do not cover the publication's entry fee. */
     public static final String ENTRY_FEE_SHORT = "QB_ENTRY_FEE_SHORT";
     /** F-S2b1: a node to be lit before answering the publication's node is not lit by the taker. */
@@ -73,7 +71,7 @@ public final class PlayCodes {
     public static final List<String> ALL = List.of(TOO_FAST, NOT_OPEN, NOT_VISIBLE, BUDGET_FULL, QUOTA_FULL, FUNDS_SHORT,
         ALREADY_TAKEN, VERSION_CHANGED, OWN_PUBLICATION, EXPIRED, NOT_IN_PROGRESS, FINISHED, ANSWER_INVALID, INCOMPLETE, SINGLE_CHOICE, PUBLICATION_MISMATCH,
         FEE_RATE_INVALID, REWARD_PENDING, REWARD_CASH, REWARD_REDEEM, REWARD_DIGITAL,
-        REWARD_DIGITAL_DUE, LANGUAGE, WATCH_REQUIRED, ENTRY_FEE_SHORT, TREE_NOT_UNLOCKED,
+        REWARD_DIGITAL_DUE, LANGUAGE, ENTRY_FEE_SHORT, TREE_NOT_UNLOCKED,
         TREE_NODE_CLOSED, FOR_SPONSORS);
 
     private PlayCodes() {}

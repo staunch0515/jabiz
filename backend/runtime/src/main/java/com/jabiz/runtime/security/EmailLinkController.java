@@ -5,6 +5,8 @@ import com.jabiz.entity.Violation;
 import com.jabiz.i18n.PlatformErrorCodes;
 import com.jabiz.i18n.PlatformLanguages;
 import com.jabiz.process.ProcessDefinition;
+import com.jabiz.runtime.BusinessRuleViolationException;
+import com.jabiz.runtime.mail.MailTokens;
 import com.jabiz.runtime.process.ExecutionOptions;
 import com.jabiz.runtime.process.ProcessExecutor;
 import com.jabiz.runtime.process.ProcessResult;
@@ -71,8 +73,16 @@ class EmailLinkController {
      * What a link would do, told to whoever holds it (decision D84 item 4).
      *
      * @param signUp whether using it first needs the new account's name ({@code displayName} of the confirmation)
+     * @param join   whether it adds this entry to an account of another entry (D84 item 3), which the page says first
+     * @param email  the link's address (decision D86): its holder reads that mailbox already, and the mail says it
      */
-    record EmailLinkCheck(boolean signUp) {}
+    record EmailLinkCheck(boolean signUp, boolean join, @Sensitive(returned = true) String email) {
+
+        @Override
+        public String toString() {
+            return "EmailLinkCheck[signUp=" + signUp + ", join=" + join + ", email=***]";
+        }
+    }
 
     private final ProcessExecutor processes;
     private final SignInEntries entries;
@@ -83,12 +93,15 @@ class EmailLinkController {
     private final MfaSettings mfa;
     private final ProcessDefinition<EmailLinkProcesses.SendInput, SignUpProcesses.Done, AccountContext> send;
     private final ProcessDefinition<EmailLinkProcesses.OpenInput, EmailLinkProcesses.OpenOutput, AccountContext> open;
+    private final MailTokens<?> mailTokens;
 
     EmailLinkController(ProcessExecutor processes, SignInEntries entries, SignUpRateLimits limits,
         ClientAddresses clients, JwtService tokens, RefreshTokenStore refreshTokens, MfaSettings mfa,
         ProcessDefinition<EmailLinkProcesses.SendInput, SignUpProcesses.Done, AccountContext> send,
-        ProcessDefinition<EmailLinkProcesses.OpenInput, EmailLinkProcesses.OpenOutput, AccountContext> open) {
+        ProcessDefinition<EmailLinkProcesses.OpenInput, EmailLinkProcesses.OpenOutput, AccountContext> open,
+        MailTokens<?> mailTokens) {
         this.processes = processes;
+        this.mailTokens = mailTokens;
         this.entries = entries;
         this.limits = limits;
         this.clients = clients;
@@ -190,9 +203,22 @@ class EmailLinkController {
                 : request.token(), null, null, true);
             return processes.run(open, input, ExecutionOptions.DRY_RUN.atEntryOf(open))
                 .map(ProcessResult::output)
-                .map(opened -> new EmailLinkCheck(opened.created() && entries.find(opened.entry())
-                    .filter(SignInEntries.Entry::unifiedSignIn).isPresent()));
+                .map(opened -> {
+                    boolean unified = entries.find(opened.entry()).filter(SignInEntries.Entry::unifiedSignIn).isPresent();
+                    return new EmailLinkCheck(opened.created() && unified, opened.joined() && unified, opened.email());
+                })
+                // A link it knows that cannot be used: the same 422, with the address to send a new one to (D86).
+                .onErrorResume(EmailLinkController::tokenInvalid, e -> mailTokens.addressOf(EmailLinkProcesses.SIGN_IN,
+                        request == null ? null : request.token())
+                    .<EmailLinkCheck>flatMap(address -> Mono.error(new LinkInvalidException(
+                        ((BusinessRuleViolationException) e).violations(), address)))
+                    .switchIfEmpty(Mono.error(e)));
         });
+    }
+
+    private static boolean tokenInvalid(Throwable error) {
+        return error instanceof BusinessRuleViolationException b && b.violations().stream()
+            .anyMatch(violation -> PlatformErrorCodes.TOKEN_INVALID.equals(violation.ruleCode()));
     }
 
     private static boolean raceLost(Throwable error) {

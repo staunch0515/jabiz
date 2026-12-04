@@ -12,7 +12,7 @@ import { CashReward, DigitalPrize, Redemption, type Outcome } from '../pages/Res
 import { AreaHeader } from '../frame/AreaHeader'
 import { SubHead } from '../frame/Header'
 import '../frame/messages'
-import { LinkCard, useReferralReward } from './ReferralPanel'
+import { LinkCard, useReferralOffer } from './ReferralPanel'
 import { readMyLinks, readMyReferrals, readReferral, REFERRALS_QUERY, referralQueryKey, type ReferralStatus } from './api'
 
 const STATUS_VARIANT: Record<ReferralStatus, 'default' | 'secondary' | 'outline'> = {
@@ -37,7 +37,7 @@ export function ReferralsPage() {
 export function ReferralsContent() {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
-  const reward = useReferralReward()
+  const offer = useReferralOffer()
   const links = useQuery({ queryKey: [...REFERRALS_QUERY, 'links'], queryFn: readMyLinks })
   const referrals = useQuery({ queryKey: [...REFERRALS_QUERY, 'list'], queryFn: readMyReferrals })
   if (links.isPending || referrals.isPending) return <PageState kind="loading" />
@@ -62,8 +62,7 @@ export function ReferralsContent() {
                 <Link to={sharePath(link.publicationId)} className="font-medium underline-offset-4 hover:underline">
                   {link.publicationName}
                 </Link>
-                {link.referral && <span className="text-sm">{t('referral.offer', { reward: reward(link.referral),
-                  days: link.referral.days })}</span>}
+                {link.referral && <span className="text-sm">{offer(link.referral)}</span>}
                 <span className="text-muted-foreground text-[13px] leading-4">{t('referral.page.brought', { count: link.broughtByMe })}</span>
                 {link.status === 'LIVE' && link.placesLeft > 0 ? (
                   <LinkCard link={{ publicationId: link.publicationId, linkKey: link.linkKey,

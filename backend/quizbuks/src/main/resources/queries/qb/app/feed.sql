@@ -36,6 +36,7 @@ params:
   tree:    { kind: { type: text, maxLength: 36 }, description: "F-S3: only publications bound to a node of this knowledge graph (QbPublicationCard.treeId): what the caller can start now to light its nodes, under every other condition of the feed" }
   prompts: { kind: { type: bool }, description: "Q119d: if true, instead the publications the caller misses only for not having answered a Sponsor's custom items (every condition they do not meet is such an item), under every other condition of the feed; promptKeys names those items (the home's line 'Answer N questions of …')" }
   customKeys: { kind: { type: bool }, description: "Q119d: if true, customKeys names the Sponsors' custom items among each publication's conditions (the page of a Sponsor's questions counts the quizzes its answers open, and those clearing them would hide)" }
+  sameSponsorAs: { kind: { type: text, maxLength: 36 }, description: "Q121c: only the other publications of the Sponsor who published this one (a publication id; the result page's 'this Sponsor has N more in progress'), under every other condition of the feed; the Sponsor's id is never sent to the page" }
   languages: { kind: { type: text, maxLength: 20 }, description: "Only publications offering one of these languages (Q59a, Q73b), comma-separated in the taker's order (ja, zh, en): their switches, or their interface language; each shown in the first of them it offers; all when not given" }
 results:
   publicationId:  { from: QbPublicationCard.publicationId }
@@ -66,6 +67,9 @@ results:
   rewardMethod:   { from: QbPublicationCard.rewardMethod }
   digitalDelivery: { from: QbPublicationCard.digitalDelivery }
   digitalDescription: { from: QbPublicationCard.digitalDescription }
+  redeemDescription: { from: QbPublicationCard.redeemDescription }
+  gainNodes:      { kind: { type: numeric, precision: 3, scale: 0 } }
+  gainAchievement: { kind: { type: text, maxLength: 200 } }
   referral:       { from: QbPublicationCard.referral }
   completions:    { from: QbPublicationCounter.completions }
   sponsorName:    { from: QbSponsor.contactName }
@@ -182,6 +186,15 @@ SELECT
     c.{{QbPublicationCard.digitalDelivery}} AS digitalDelivery,
     coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'digitalDescription',
              c.{{QbPublicationCard.digitalDescription}}) AS digitalDescription,
+    -- Q121a (①): a prize to collect, in the language shown; the card names it by its first sentence.
+    CASE WHEN c.{{QbPublicationCard.rewardMethod}} = 'OFFLINE_REDEEM'
+         THEN coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'redeemDescription',
+                       c.{{QbPublicationCard.redeemDescription}}) END AS redeemDescription,
+    -- Q121a (①, the requester 2026-12-03): what passing lights: the node the publication is bound to, while the caller
+    -- has not lit it (the lighting that follows on its own is the graph's to say, ⑱), and the achievement or certificate
+    -- lighting it gives, in the language shown.
+    gn.nodes                               AS gainNodes,
+    gn.achievement                         AS gainAchievement,
     c.{{QbPublicationCard.referral}}       AS referral,
     n.{{QbPublicationCounter.completions}} AS completions,
     sp.{{QbSponsor.contactName}}           AS sponsorName,
@@ -231,6 +244,22 @@ LEFT JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = c.{{QbPublicationCard.pu
 LEFT JOIN {{QbSponsorPage}} sp_page ON sp_page.{{QbSponsorPage.userId}} = sp.{{QbSponsor.userId}}
 LEFT JOIN {{QbSponsor}} vp ON vp.{{QbSponsor.userId}} = c.{{QbPublicationCard.videoProviderId}}
 LEFT JOIN {{QbAttempt}} m ON m.{{QbAttempt.publicationId}} = c.{{QbPublicationCard.publicationId}}
+LEFT JOIN LATERAL (
+    -- The node row's certificate is what lighting freezes: a Sponsor's map's names it after the achievement granted.
+    SELECT 1 AS nodes,
+           coalesce(CAST(g.{{QbTreeNode.certificateNames}} AS jsonb) ->> dl.lang,
+                    CAST(g.{{QbTreeNode.certificateNames}} AS jsonb) ->> 'en',
+                    CAST(g.{{QbTreeNode.certificateNames}} AS jsonb) ->> 'ja',
+                    CAST(g.{{QbTreeNode.certificateNames}} AS jsonb) ->> 'zh') AS achievement
+    FROM {{QbTreeNode}} g
+    WHERE g.{{QbTreeNode.treeId}} = c.{{QbPublicationCard.treeId}}
+      AND g.{{QbTreeNode.nodeId}} = c.{{QbPublicationCard.treeNodeId}}
+      AND g.{{QbTreeNode.active}}
+      AND NOT EXISTS (
+          SELECT 1 FROM {{QbTreeLit}} gl
+          WHERE gl.{{QbTreeLit.treeId}} = g.{{QbTreeNode.treeId}} AND gl.{{QbTreeLit.nodeId}} = g.{{QbTreeNode.nodeId}}
+            AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} gr
+                            WHERE gr.{{QbTreeLitRevocation.litId}} = CAST(gl.{{QbTreeLit.litId}} AS text)))) gn ON true
 WHERE c.{{QbPublicationCard.status}} = 'LIVE'
   -- S0 (D-S0-4): the App lists the sponsors' publications; a shop's (S2) are answered in its storefront.
   AND c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
@@ -267,6 +296,13 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
   -- F-S3: the graph page asks for the publications bound to one graph's nodes, under every other condition of the feed
   -- (tree.TreeNodeStates: a node with a row here is CAN_ANSWER for the caller).
   AND (CAST(:tree AS text) IS NULL OR c.{{QbPublicationCard.treeId}} = CAST(:tree AS text))
+  -- Q121c: the result page's other publications of the same Sponsor (by a publication of theirs, not by their id).
+  AND (CAST(:sameSponsorAs AS text) IS NULL
+       OR (CAST(c.{{QbPublicationCard.publicationId}} AS text) <> CAST(:sameSponsorAs AS text)
+           AND EXISTS (SELECT 1 FROM {{QbPublicationCard}} same
+                       WHERE CAST(same.{{QbPublicationCard.publicationId}} AS text) = CAST(:sameSponsorAs AS text)
+                         AND same.{{QbPublicationCard.publisherKind}} = c.{{QbPublicationCard.publisherKind}}
+                         AND same.{{QbPublicationCard.publisherId}} = c.{{QbPublicationCard.publisherId}})))
   -- Q59a: publications of different languages are not listed together; the client says which the taker sees. Q73b:
   -- one offering several is listed when it offers one of them, once, in the first of them it offers.
   AND (CAST(:languages AS text) IS NULL
@@ -394,6 +430,8 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
   AND (CAST(:q AS text) IS NULL
        OR strpos(lower(c.{{QbPublicationCard.name}}), lower(CAST(:q AS text))) > 0
        OR strpos(lower(c.{{QbPublicationCard.quizTitle}}), lower(CAST(:q AS text))) > 0
+       -- Q122a: also by the Sponsor's company (the search's hint: "by name, Sponsor or topic").
+       OR strpos(lower(coalesce(sp.{{QbSponsor.company}}, '')), lower(CAST(:q AS text))) > 0
        OR EXISTS (SELECT 1
                   FROM unnest(string_to_array(c.{{QbPublicationCard.topics}}, ',')) AS qt(code)
                   JOIN {{QbTopic}} qw ON qw.{{QbTopic.topicId}} = qt.code

@@ -392,7 +392,7 @@ describe('the help\'s rules of display', () => {
   it('leads an inbox reply to the conversation', () => {
     expect(targetOf({ itemKind: 'MESSAGE', action: 'HELP', actionId: T1, publicationId: null }))
       .toBe(helpThreadPath(T1))
-    expect(helpThreadPath('a b')).toBe('/help?thread=a%20b')
+    expect(helpThreadPath('a b')).toBe('/help/ask?thread=a%20b')
   })
 })
 

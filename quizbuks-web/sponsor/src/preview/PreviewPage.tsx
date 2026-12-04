@@ -11,7 +11,7 @@ import {
   Switch,
 } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
-import { Check, ChevronLeft, ChevronRight, Eye, Play } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Eye } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { readDraft, readVersion } from '../content/api'
@@ -26,7 +26,7 @@ import { FileImage } from '../qb/FileImage'
 import { QB } from '../qb/messages'
 import { Link } from '../qb/router'
 import { FeedCardView } from '../qb/view/FeedCard'
-import { PublicationContent, type ContentTab, type ContentTabs } from '../qb/view/PublicationContent'
+import { PublicationContent } from '../qb/view/PublicationContent'
 import { QuestionRow, SurveyRow } from '../qb/answer/QuestionReview'
 import { profilePath } from '../profile/paths'
 import { draftGaps, draftIn, draftPreview, outcomeAnswers, publicationPreview, snapshotGaps, snapshotIn,
@@ -266,8 +266,6 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
   const [screen, setScreen] = useState<Screen>('page')
   const [outcome, setOutcome] = useState<Outcome>('pass')
   const [markCorrect, setMarkCorrect] = useState(false)
-  // F-F3c: the page in the tabs the App has; the preview has no address per tab, so they are buttons.
-  const [tab, setTab] = useState<ContentTab>('materials')
   const result = usePreview(target, chosen)
   if (result.state === 'loading') return <PageState kind="loading" />
   if (result.state === 'error') {
@@ -276,13 +274,6 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
   }
   if (result.state === 'missing') return <PageState kind="notFound" titleAs="h1" description={t('preview.missing')} />
   const { preview, gaps, language } = result
-  const tabs: ContentTabs = {
-    current: tab,
-    path: (key) => `#${key}`,
-    renderLink: (item, { children, ...props }) => (
-      <button type="button" {...props} onClick={() => setTab(item.key as ContentTab)}>{children}</button>
-    ),
-  }
   const survey = preview.view.kind === 'SURVEY'
   const full = preview.view.fullScore
   const pass = preview.view.passScore
@@ -318,9 +309,10 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
             )}
             {screen === 'page' && (
               <article className="flex flex-col gap-3" aria-labelledby="detail-title" data-testid="detail">
-                <PublicationContent publication={preview.view} tiers={preview.tiers} titleAs="h2" draft={preview.draft} tabs={tabs} />
-                <Button size="lg" className="w-full" disabled data-testid="preview-start">
-                  <Play aria-hidden />{t('preview.start')}
+                <PublicationContent publication={preview.view} tiers={preview.tiers} titleAs="h2" draft={preview.draft} />
+                {/* Q121b (board ②): the start as the App's, at the end of the page. */}
+                <Button className="h-[52px] w-full rounded-full text-[17px] font-bold" disabled data-testid="preview-start">
+                  {t('preview.start')}
                 </Button>
               </article>
             )}
@@ -328,7 +320,7 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
             {screen === 'result' && <ResultScreen preview={preview} outcome={shownOutcome} />}
           </div>
         </div>
-        <aside className="bg-card flex flex-col gap-5 rounded-2xl border p-4 lg:sticky lg:top-[calc(var(--qb-sticky-top,4rem)+1rem)]"
+        <aside className="bg-card flex flex-col gap-5 rounded-[16px] border p-4 lg:sticky lg:top-[calc(var(--qb-sticky-top,4rem)+1rem)]"
           data-testid="preview-panel">
           <div className="flex flex-col gap-2">
             <h2 className="text-sm font-semibold">{t('preview.viewAs')}</h2>

@@ -92,8 +92,8 @@ test('a first launch from the sample: a Taker answers, the lead accepts the invi
   await page.getByTestId('play-submit').click()
   await page.getByTestId('play-confirm').getByRole('button', { name: 'Submit answers' }).click()
   await expect(page).toHaveURL(/\/result\/[^/]+$/)
-  await expect(page.getByTestId('result-score')).toHaveText('3 / 3')
-  await expect(page.getByTestId('result-passed')).toHaveText('Passed')
+  await expect(page.getByTestId('result-score')).toHaveText('3 / 3 points · passed')
+  await expect(page.getByTestId('result-score')).toHaveAttribute('data-passed', 'true')
 
   // The lead: the invitation (sent once the content is in place), a password, the second factor, the roles.
   const lead = await browser.newContext()
