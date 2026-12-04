@@ -23,6 +23,16 @@ export interface FrameServer {
   sponsor?: boolean
   /** Answers a call the cases here do not (Q121f's settings pages); undefined to fall through to them. */
   extra?: (path: string, body: Record<string, unknown> | null) => Response | undefined
+  /** Q122a: the Sponsor's live publications (`qb.sponsor.dashboard`'s `live`). */
+  sponsorLive?: number
+  /** Q122a: when the profile was made. */
+  createdAt?: string
+  /** Q122a: the taker is a staff member of a Sponsor. */
+  staff?: boolean
+  /** Q122a: the quizzes the search finds (`qb.app.feed`); none when absent. */
+  feed?: Record<string, unknown>[]
+  /** Q122a: the Sponsors the search finds (`qb.app.search-sponsors`); none when absent. */
+  sponsorHits?: Record<string, unknown>[]
   /** Q121d: the rows `qb.app.history` answers (its `category` filter applied here as the server would). */
   history?: Record<string, unknown>[]
 }
@@ -58,13 +68,16 @@ export function frameServer(options: FrameServer = {}) {
           permissions: ['qb.me', 'qb.account.read'], emailVerified: true, idleTimeoutSeconds: 0 })
       case '/api/datasets/urn:jabiz:dataset:me:QbProfile/query':
         return json(200, { items: [{ id: 'p1', version: 1, attributes: { displayName: 'Kai', countryCode: 'JP',
-          city: null, preferredCurrency: 'JPY', revision: 1 } }], offset: 0, limit: 1 })
+          city: null, preferredCurrency: 'JPY', revision: 1, createdAt: options.createdAt ?? null } }], offset: 0, limit: 1 })
       case '/api/queries/qb.app.inbox-unread':
         return json(200, { items: [{ messages: 0, broadcasts: 0 }], offset: 0, limit: 1 })
       case '/api/queries/qb.me.consents':
         return json(200, { items: [], offset: 0, limit: 20 })
       case '/api/queries/qb.app.staff-of':
-        return json(200, { items: [], offset: 0, limit: 1 })
+        return json(200, { items: options.staff ? [{ sponsorId: 's2', sponsorCompany: 'Tea House', addedAt: '2026-01-01T00:00:00Z' }] : [],
+          offset: 0, limit: 1 })
+      case '/api/queries/qb.sponsor.dashboard':
+        return json(200, { items: [{ live: options.sponsorLive ?? 0 }], offset: 0, limit: 1 })
       case '/api/queries/qb.app.prizes': {
         if (options.prizesFail) return json(500, { status: 500, title: 'Failed' })
         const params = (body?.params ?? {}) as { open?: boolean }
@@ -98,6 +111,12 @@ export function frameServer(options: FrameServer = {}) {
       case '/api/processes/QB_REDEMPTION_PASS_ISSUE/latest':
         return json(200, { output: { redemptionId: 'r1', passKey: 'pass-key-1', passDigits: '123456',
           expiresAt: '2099-01-01T00:01:00Z' } })
+      case '/api/queries/qb.app.feed':
+      case '/api/queries/qb.app.search-sponsors': {
+        if (path.endsWith('feed') ? !options.feed : !options.sponsorHits) return json(404, {})
+        const items = (path.endsWith('feed') ? options.feed : options.sponsorHits) ?? []
+        return json(200, { items, offset: 0, limit: 20, ...(body?.count ? { total: items.length } : {}) })
+      }
       default:
         return json(404, {})
     }

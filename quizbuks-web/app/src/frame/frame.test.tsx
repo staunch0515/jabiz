@@ -160,8 +160,10 @@ describe('the navigation (Q113 §9.2)', () => {
     expect(screen.queryByTestId('page-fab')).toBeNull()
   })
 
-  it('opens the drawer from the avatar: who is signed in, the rows of "Me", and a row followed closes it', async () => {
-    frameServer()
+  it('opens the drawer from the avatar (⑭): who is signed in, the rows, and a row followed closes it', async () => {
+    frameServer({ createdAt: '2026-06-10T00:00:00Z', wallet: { available: '1440', pending: '0' },
+      prizes: [prize(), prize({ prizeId: 'r2' }), prize({ prizeId: 'r3' })],
+      certificates: [{ revokedAt: null }, { revokedAt: null }, { revokedAt: '2026-07-01T00:00:00Z' }] })
     window.history.replaceState(null, '', '/history')
     render(<App />)
     await screen.findByTestId('history')
@@ -170,20 +172,67 @@ describe('the navigation (Q113 §9.2)', () => {
     await userEvent.click(avatar)
     const drawer = await screen.findByTestId('drawer')
     expect(drawer).toHaveClass('w-(--x-drawer)')
-    for (const row of ['me', 'kudos', 'prizes', 'certificates', 'maps', 'referrals', 'help']) {
-      expect(screen.getByTestId(`drawer-${row}`)).toBeInTheDocument()
-    }
-    expect(screen.getByTestId('drawer-sign-out')).toBeInTheDocument()
-    // Q114 M22: the rows say what My page's tabs and the area's tabs say.
-    expect(screen.getByTestId('drawer-referrals')).toHaveTextContent('Referrals')
-    expect(screen.getByTestId('drawer-prizes')).toHaveTextContent('Prizes to collect')
-    // Q114 M23: signing out under a divider of its own, apart from help.
-    expect(screen.getByTestId('drawer-sign-out').previousElementSibling).toBe(screen.getByTestId('drawer-sign-out-divider'))
+    expect(screen.getByTestId('drawer-avatar')).toHaveAttribute('href', '/account')
+    expect(screen.getByTestId('drawer-name')).toHaveTextContent('Kai')
+    expect(screen.getByTestId('drawer-joined')).toHaveTextContent('Joined June 2026')
+    // Three numbers: Kudos, prizes to collect, achievements (a revoked certificate does not count).
+    await waitFor(() => expect(screen.getByTestId('drawer-count-achievements')).toHaveTextContent('2 achievements'))
+    await waitFor(() => expect(screen.getByTestId('drawer-counts')).toHaveTextContent('1,440 Kudos3 to collect2 achievements'))
+    // ⑭'s seven rows, in its order and words (the glossary ⑦b's "我的" menu).
+    const rows = ['me', 'kudos', 'prizes', 'skills', 'achievements', 'share', 'settings']
+    expect(rows.map((row) => screen.getByTestId(`drawer-${row}`).textContent))
+      .toEqual(['Profile', 'Kudos', 'Prizes', 'Skills', 'Achievements', 'Share', 'Settings'])
+    expect(screen.getByTestId('drawer-skills')).toHaveAttribute('href', '/maps')
+    expect(screen.getByTestId('drawer-achievements')).toHaveAttribute('href', '/account/certificates')
+    // Not a Sponsor: "Become a Sponsor" (to the settings' part); no staff counter; help.
+    await screen.findByTestId('drawer-become-sponsor')
+    expect(screen.getByTestId('drawer-become-sponsor')).toHaveAttribute('href', '/settings#become-sponsor')
+    expect(screen.queryByTestId('drawer-my-sponsor')).toBeNull()
+    expect(screen.queryByTestId('drawer-staff')).toBeNull()
+    expect(screen.getByTestId('drawer-help')).toBeInTheDocument()
+    // Signing out at the foot, no divider before it.
+    const signOut = screen.getByTestId('drawer-sign-out')
+    expect(signOut).toHaveClass('mt-auto')
+    expect(signOut.previousElementSibling).toBe(screen.getByTestId('drawer-help'))
+    expect(screen.queryByTestId('drawer-sign-out-divider')).toBeNull()
     await expectAccessible()
     await userEvent.click(screen.getByTestId('drawer-me'))
     await screen.findByTestId('account')
     expect(window.location.pathname).toBe('/account')
     await waitFor(() => expect(screen.queryByTestId('drawer')).toBeNull())
+  })
+
+  it('writes a new taker\'s numbers as 0 (⑦c)', async () => {
+    frameServer({ wallet: { available: '0', pending: '0' } })
+    window.history.replaceState(null, '', '/history')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('head-avatar'))
+    await waitFor(() => expect(screen.getByTestId('drawer-counts')).toHaveTextContent('0 Kudos0 to collect0 achievements'))
+    expect(screen.queryByTestId('drawer-joined')).toBeNull()
+  })
+
+  it('gives a Sponsor their account with how many publications are live, and a staff member the counter', async () => {
+    frameServer({ sponsor: true, sponsorLive: 2, staff: true })
+    window.history.replaceState(null, '', '/history')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('head-avatar'))
+    const account = await screen.findByTestId('drawer-my-sponsor')
+    await waitFor(() => expect(screen.getByTestId('drawer-sponsor-live')).toHaveTextContent('2 live'))
+    expect(account).toHaveTextContent('Sponsor account')
+    expect(screen.queryByTestId('drawer-become-sponsor')).toBeNull()
+    // Decision 10: the staff counter stays, after the Sponsor's row and before help.
+    const staff = await screen.findByTestId('drawer-staff')
+    expect(account.nextElementSibling).toBe(staff)
+    expect(staff.nextElementSibling).toBe(screen.getByTestId('drawer-help'))
+  })
+
+  it('shows no "live" pill when none of the Sponsor\'s publications is live', async () => {
+    frameServer({ sponsor: true, sponsorLive: 0 })
+    window.history.replaceState(null, '', '/history')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('head-avatar'))
+    await screen.findByTestId('drawer-my-sponsor')
+    expect(screen.queryByTestId('drawer-sponsor-live')).toBeNull()
   })
 
   it('searches on a page of its own: a hint first, the results under the box', async () => {
@@ -194,11 +243,10 @@ describe('the navigation (Q113 §9.2)', () => {
     await userEvent.click(screen.getByTestId('bottom-bar-search'))
     await screen.findByTestId('search-hint')
     expect(screen.getByTestId('bottom-bar-search')).toHaveAttribute('aria-current', 'page')
-    await userEvent.type(screen.getByTestId('feed-search'), 'tea')
-    await userEvent.click(screen.getByTestId('feed-search-submit'))
+    await userEvent.type(screen.getByTestId('feed-search'), 'tea{Enter}')
     await screen.findByTestId('search-results')
     expect(window.location.pathname + window.location.search).toBe('/search?q=tea')
-    expect(screen.getByTestId('feed-searched')).toHaveTextContent('tea')
+    expect(screen.getByTestId('search-tab-quizzes')).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId('page-fab')).toBeInTheDocument()
   })
 })
@@ -276,7 +324,7 @@ describe('the heads of the pages (Q113 §9.1, P4)', () => {
     expect(frame.style.getPropertyValue('--x-header')).toBe('53px')
     expect(frame.style.getPropertyValue('--x-back')).toBe('36px')
     expect(frame.style.getPropertyValue('--x-column')).toBe('600px')
-    expect(frame.style.getPropertyValue('--x-drawer')).toBe('280px')
+    expect(frame.style.getPropertyValue('--x-drawer')).toBe('300px')
     // At the top, the bar is all there; it takes the platform's fading (0.17 s).
     const bar = document.querySelector('[data-slot="bottom-bar"]')!
     expect(bar).toHaveStyle({ opacity: '1' })

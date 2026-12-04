@@ -697,6 +697,13 @@ for (const appearance of ['light', 'dark'] as const) {
       await page.goto('/taker/about')
       await expect(page.getByTestId('about-version')).toBeVisible()
       await expectAccessible(page, at(`app about ${size}`))
+      // Boards ㊳b ㊳c (Q122b): the list the build wrote, and one licence.
+      await page.goto('/taker/about/licenses')
+      await expect(page.getByTestId('oss-package').first()).toBeVisible()
+      await expectAccessible(page, at(`app licences ${size}`))
+      await page.getByTestId('oss-package').filter({ hasText: /^react\d/ }).click()
+      await expect(page.getByTestId('oss-text')).toBeVisible()
+      await expectAccessible(page, at(`app licence ${size}`))
     }
     await page.setViewportSize({ width: 1280, height: 844 })
     await page.goto('/sponsor/help')

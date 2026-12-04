@@ -11,6 +11,7 @@ import { placeholderIndex } from './qb/Illustrations'
 import './messages'
 import { stagedPlayer } from './video/stage'
 import { activeFilterCount, containsPattern, feedFilters, NO_FILTERS } from './pages/FeedPage'
+import { navigate } from './qb/router'
 import { forgetAttempts, storeResult, storeStart } from './play/storage'
 import { forgetPlayback } from './video/playback'
 import { resetVideoFailures } from './qb/videoFailures'
@@ -102,6 +103,8 @@ interface Options {
   history?: Record<string, unknown>[]
   emailVerified?: boolean
   feed?: Record<string, unknown>[]
+  /** Q122a: the search's Sponsors (`qb.app.search-sponsors`). */
+  sponsorHits?: Record<string, unknown>[]
   /** Q63: the feed's page at an offset (10 a page), in place of `feed`. */
   feedPage?: (offset: number) => Record<string, unknown>[]
   /** Q121a: the answer to the feed's page at an offset in place of the rows (an error, none yet, or a throw for no network). */
@@ -197,7 +200,12 @@ function server(options: Options = {}) {
         const answer = (body as { params?: { prompts?: boolean } } | null)?.params?.prompts ? undefined
           : options.feedAnswer?.(offset)
         if (answer) return answer
-        return json(200, { items: options.feedPage ? options.feedPage(offset) : options.feed ?? [CARD], offset, limit: 10 })
+        const items = options.feedPage ? options.feedPage(offset) : options.feed ?? [CARD]
+        return json(200, { items, offset, limit: 10, ...((body as { count?: boolean } | null)?.count ? { total: items.length } : {}) })
+      }
+      case '/api/queries/qb.app.search-sponsors': {
+        const items = options.sponsorHits ?? []
+        return json(200, { items, offset: 0, limit: 20, ...((body as { count?: boolean } | null)?.count ? { total: items.length } : {}) })
       }
       case '/api/queries/qb.app.publication':
         return options.publicationPage ? options.publicationPage(body) : json(200, { items: [publication()], offset: 0, limit: 1 })
@@ -403,15 +411,15 @@ describe('the feed', () => {
       server({ feed: [] })
       window.history.replaceState(null, '', '/search?q=nothing')
       render(<App />)
-      const empty = await screen.findByTestId('home-empty')
+      const empty = await screen.findByTestId('search-empty')
       expect(within(empty).getByRole('heading')).toHaveTextContent('没有找到“nothing”的知识问答或发起方')
       expect(empty).toHaveTextContent('换个说法试试。')
       expect(empty).not.toHaveTextContent('没有符合的知识问答')
-      // The words are cleared by the bar's own "清除"; with no filter set there is nothing for "清除筛选" to clear.
-      expect(screen.queryByTestId('home-clear-filters')).toBeNull()
-      expect(screen.getByTestId('feed-searched')).toBeInTheDocument()
-      // The answered ones stay on offer under it (Q34).
-      expect(screen.getByTestId('home-show-answered')).toBeInTheDocument()
+      // The words are cleared by the box's own ✕; with no filter set there is nothing for "清除筛选" to clear.
+      expect(screen.queryByTestId('search-clear-filters')).toBeNull()
+      expect(screen.getByTestId('search-results')).toBeInTheDocument()
+      // As board ⑫ (the requester, 2026-12-04): no "显示答过的" under it.
+      expect(screen.queryByTestId('search-show-answered')).toBeNull()
     } finally {
       await changeLanguage('en')
     }
@@ -423,17 +431,17 @@ describe('the feed', () => {
       server({ feed: [] })
       window.history.replaceState(null, '', '/search?q=nothing')
       render(<App />)
-      await screen.findByTestId('home-empty')
+      await screen.findByTestId('search-empty')
       await userEvent.click(screen.getByTestId('feed-filters-open'))
       await userEvent.click(await screen.findByTestId('feed-method-PLATFORM'))
       await userEvent.click(screen.getByTestId('feed-filters-apply'))
-      const clear = await screen.findByTestId('home-clear-filters')
+      const clear = await screen.findByTestId('search-clear-filters')
       expect(clear).toHaveTextContent('清除筛选')
       expect(clear).toHaveClass('h-11', 'w-full', 'rounded-full')
-      expect(within(screen.getByTestId('home-empty')).getByRole('heading'))
+      expect(within(screen.getByTestId('search-empty')).getByRole('heading'))
         .toHaveTextContent('没有找到“nothing”的知识问答或发起方')
       await userEvent.click(clear)
-      await waitFor(() => expect(screen.queryByTestId('home-clear-filters')).toBeNull())
+      await waitFor(() => expect(screen.queryByTestId('search-clear-filters')).toBeNull())
       expect(window.location.pathname + window.location.search).toBe('/search?q=nothing')
     } finally {
       await changeLanguage('en')
@@ -465,21 +473,23 @@ describe('the feed', () => {
     await screen.findByTestId('feed-card')
     // Q63, Q113 §9.2: the search is the bottom menu's second entry, a page whose head is the box.
     await userEvent.click(screen.getByTestId('bottom-bar-search'))
-    await userEvent.type(await screen.findByTestId('feed-search'), 'capital')
-    await userEvent.click(screen.getByTestId('feed-search-submit'))
-    await waitFor(() => expect(calls.some((c) =>
-      (c.body as { params?: { q?: string } } | null)?.params?.q === 'capital')).toBe(true))
+    await userEvent.type(await screen.findByTestId('feed-search'), 'capital{Enter}')
+    await waitFor(() => expect(calls.some((c) => c.path === '/api/queries/qb.app.feed'
+      && (c.body as { params?: { q?: string } } | null)?.params?.q === 'capital'
+      && (c.body as { count?: boolean }).count === true)).toBe(true))
     expect(window.location.pathname + window.location.search).toBe('/search?q=capital')
-    expect(await screen.findByTestId('feed-searched')).toHaveTextContent('Results for “capital”')
-    // The box keeps the words searched.
+    // Q122a (⑫): the rows of the quizzes found, and both tabs.
+    expect(await screen.findAllByTestId('search-row')).toHaveLength(1)
+    expect(calls.some((c) => c.path === '/api/queries/qb.app.search-sponsors'
+      && (c.body as { params: { q: string } }).params.q === 'capital')).toBe(true)
+    // The box keeps the words searched; its ✕ empties it and leaves the results.
     expect(screen.getByTestId('feed-search')).toHaveValue('capital')
     await expectAccessible()
-    // Cleared, the search's page is empty again.
-    await userEvent.click(screen.getByTestId('feed-search-clear'))
-    expect(window.location.pathname + window.location.search).toBe('/search')
-    await waitFor(() => expect(screen.queryByTestId('feed-searched')).toBeNull())
-    expect(screen.getByTestId('search-hint')).toBeInTheDocument()
+    await userEvent.click(screen.getByTestId('feed-search-erase'))
     expect(screen.getByTestId('feed-search')).toHaveValue('')
+    expect(screen.getByTestId('feed-search')).toHaveFocus()
+    expect(window.location.pathname + window.location.search).toBe('/search?q=capital')
+    expect(screen.queryByTestId('feed-search-erase')).toBeNull()
     expect(feedFilters({ ...NO_FILTERS, sponsor: ' 50%_off ', rewardMin: '10', rewardMax: 'x', minCompletions: '3',
       sponsorCountry: 'FR' })).toEqual([
       { field: 'sponsorCompany', op: 'like', value: '%50\\%\\_off%' },
@@ -508,10 +518,10 @@ describe('the feed', () => {
     // Two searches, the same words again moving up.
     for (const words of ['capital', 'river', 'Capital']) {
       await userEvent.clear(screen.getByTestId('feed-search'))
-      await userEvent.type(screen.getByTestId('feed-search'), words)
-      await userEvent.click(screen.getByTestId('feed-search-submit'))
-      await screen.findByTestId('feed-searched')
-      await userEvent.click(screen.getByTestId('feed-search-clear'))
+      await userEvent.type(screen.getByTestId('feed-search'), `${words}{Enter}`)
+      await screen.findByTestId('search-results')
+      act(() => navigate('/search'))
+      await screen.findByTestId('search-hint')
     }
     const recent = await screen.findAllByTestId('search-recent-link')
     expect(recent.map((link) => link.textContent)).toEqual(['Capital', 'river'])

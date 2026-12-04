@@ -27,12 +27,12 @@ test('a new Taker continues with the address and finishes signing up at the link
   await page.setViewportSize({ width: 390, height: 844 })
   const email = address('continue-new')
   await page.goto('/taker/login?next=%2Fhistory')
-  // The page says it signs in and signs up (2026-11-29, platform 17zz33): the title and the line under it, on screen.
-  await expect(page.getByRole('heading', { level: 2, name: 'Sign in or sign up' })).toBeVisible()
-  await expect(page.getByTestId('continue-hint')).toBeVisible()
+  // Board ㉞ (Q122b): the slogan above the form, what "continue" does under the address; it says it signs up too.
+  await expect(page.getByTestId('signin-slogan')).toBeVisible()
+  await expect(page.getByTestId('continue-field-hint')).toContainText('No account yet?')
   await page.screenshot({ path: test.info().outputPath('login-phone.png') })
   await page.setViewportSize({ width: 1280, height: 800 })
-  await expect(page.getByTestId('continue-hint')).toBeVisible()
+  await expect(page.getByTestId('continue-field-hint')).toBeVisible()
   await page.screenshot({ path: test.info().outputPath('login-wide.png') })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByTestId('continue-email').fill(email)

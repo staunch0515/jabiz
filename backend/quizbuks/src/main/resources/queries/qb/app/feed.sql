@@ -429,6 +429,8 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
   AND (CAST(:q AS text) IS NULL
        OR strpos(lower(c.{{QbPublicationCard.name}}), lower(CAST(:q AS text))) > 0
        OR strpos(lower(c.{{QbPublicationCard.quizTitle}}), lower(CAST(:q AS text))) > 0
+       -- Q122a: also by the Sponsor's company (the search's hint: "by name, Sponsor or topic").
+       OR strpos(lower(coalesce(sp.{{QbSponsor.company}}, '')), lower(CAST(:q AS text))) > 0
        OR EXISTS (SELECT 1
                   FROM unnest(string_to_array(c.{{QbPublicationCard.topics}}, ',')) AS qt(code)
                   JOIN {{QbTopic}} qw ON qw.{{QbTopic.topicId}} = qt.code

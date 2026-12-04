@@ -1,11 +1,15 @@
 import { joinEntry } from '@jabiz/client'
 import { Alert, AlertDescription, Button, Spinner } from '@jabiz/ui'
 import { useMutation } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 import { ExternalLink, Store } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { problemText } from '../qb/problems'
 import { useMySponsor } from './api'
+
+/** The anchor of "Become a Sponsor" in the settings, where the drawer's row leads (Q122a). */
+export const BECOME_SPONSOR_ANCHOR = 'become-sponsor'
 
 /** The sponsor console's onboarding, where a new sponsor's application is written and reviewed. */
 export const SPONSOR_ONBOARDING = '/sponsor/onboarding'
@@ -20,11 +24,17 @@ export function BecomeSponsor() {
   const { t } = useTranslation(APP)
   const sponsor = useMySponsor()
   const join = useMutation({ mutationFn: () => joinEntry('sponsor') })
-  if (!sponsor.isSuccess || sponsor.data) return null
+  const section = useRef<HTMLElement>(null)
+  const shown = sponsor.isSuccess && !sponsor.data
+  // Q122a: the drawer's "Become a Sponsor" leads here (`#become-sponsor`) until its own pages (㊸) are made.
+  useEffect(() => {
+    if (shown && window.location.hash === `#${BECOME_SPONSOR_ANCHOR}`) section.current?.scrollIntoView?.({ block: 'start' })
+  }, [shown])
+  if (!shown) return null
   return (
     // Q113 P1 (2026-11-28): a part of the settings under a divider, as x.com's, not a box.
-    <section className="border-border -mx-4 flex flex-col gap-3 border-t px-4 pt-4" aria-labelledby="become-sponsor-title"
-      data-testid="become-sponsor">
+    <section ref={section} id={BECOME_SPONSOR_ANCHOR} className="border-border -mx-4 flex scroll-mt-16 flex-col gap-3 border-t px-4 pt-4"
+      aria-labelledby="become-sponsor-title" data-testid="become-sponsor">
       <h2 id="become-sponsor-title" className="flex items-center gap-2 text-[20px] leading-6 font-extrabold">
         <Store aria-hidden className="text-primary size-5" />
         {t('becomeSponsor.title')}

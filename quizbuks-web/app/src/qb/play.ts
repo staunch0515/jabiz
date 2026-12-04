@@ -277,6 +277,43 @@ export async function readFeed(request: FeedRequest): Promise<QueryPage<FeedCard
   return { ...page, items: page.items.map(feedCard) }
 }
 
+/** Q122a: a Sponsor found by the search (board ⑫'s tab "Sponsors"); its published page is `/s/{handle}`. */
+export interface SponsorHit {
+  handle: string
+  company: string
+  avatar: string | null
+  /** Its public publications live now (that the caller's region can answer). */
+  open: number
+}
+
+export interface SponsorSearchRequest {
+  at: string
+  q: string
+  mainlandChina?: boolean
+  offset?: number
+  limit?: number
+  count?: boolean
+}
+
+/** Q122a: the Sponsors whose published page matches the words, the most live publications first. */
+export async function searchSponsors(request: SponsorSearchRequest): Promise<QueryPage<SponsorHit>> {
+  const page = await runQuery<Record<string, unknown>>(PLAY.searchSponsors, {
+    params: { at: request.at, q: request.q.trim(), mainlandChina: request.mainlandChina ?? false },
+    offset: request.offset,
+    limit: request.limit,
+    count: request.count,
+  })
+  return {
+    ...page,
+    items: page.items.map((row) => ({
+      handle: String(row.handle),
+      company: String(row.company ?? ''),
+      avatar: textOrNull(row.avatar),
+      open: numberOf(row.open),
+    })),
+  }
+}
+
 // ---- a publication's page (qb.app.publication, qb.app.publication-tiers) ---------------------------------------
 
 export type MaterialKind = 'ARTICLE' | 'LINK' | 'VIDEO_LINK' | 'PDF' | 'IMAGES' | 'AUDIO'
