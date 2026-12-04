@@ -81,7 +81,7 @@ test('a visitor starts from a share link with an e-mail address only', async ({ 
   await expect(page.getByTestId('profile-name')).toHaveCount(0)
   // The country is the browser's (en-US); the terms in effect are accepted here.
   await expect(page.getByTestId('profile-country')).toContainText('United States')
-  await expect(page.getByTestId('profile-city')).toHaveCount(0)
+  await expect(page.getByTestId('profile-cities')).toHaveCount(0)
   await page.getByTestId('profile-terms').click()
   await expectAccessible(page, 'share welcome')
   await page.getByTestId('profile-save').click()

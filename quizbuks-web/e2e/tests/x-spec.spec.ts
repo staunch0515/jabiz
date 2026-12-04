@@ -151,15 +151,12 @@ test.describe('the heads and the tabs (Q113 §9.1)', () => {
     const words = (await tab.locator('[data-slot="page-tab-label"]').boundingBox())!
     expect(bar.width, 'as wide as the words, 56 px at least').toBeCloseTo(Math.max(56, words.width), 0)
 
-    // A page under another: the way back, 36 px, 8 px in, then the title.
+    // A page under the settings (Q121f, board ㉗; Q120a): no bar and no way back of its own (back is the system's
+    // gesture), its title row at the top instead.
     await page.goto('/taker/account/profile')
-    const back = (await page.getByTestId('header-back').boundingBox())!
-    expect(back.width).toBeCloseTo(36, 0)
-    expect(back.height).toBeCloseTo(36, 0)
-    expect(back.x, 'the way back is 8 px in').toBeCloseTo(8, 0)
-    // The title starts 72 px in, as on a first-level page (the prototype's alignment).
-    expect((await page.locator('[data-slot="page-title"]').boundingBox())!.x).toBeCloseTo(72, 0)
-    await expect(page.getByTestId('area-header').locator('[data-head="sub"]')).toBeVisible()
+    await expect(page.getByTestId('page-lead')).toBeVisible()
+    await expect(page.getByTestId('header-back')).toHaveCount(0)
+    await expect(page.getByTestId('area-header')).toHaveCount(0)
     // No round badge of the area before the title any more (P4).
     await expect(page.getByTestId('title-badge')).toHaveCount(0)
   })
@@ -447,7 +444,7 @@ async ({ page, request }) => {
 })
 
 test('My page and the settings at 390 px: a banner of 3:1, the picture of 93 px over its edge, the tabs of 53 px; the '
-  + 'settings\' search of 42 px and rows of 52 px (Q113d-2)', async ({ page, request }) => {
+  + 'settings\' rows of 46 and 58 px (Q113d-2, Q121f)', async ({ page, request }) => {
   const me = await takerInJapan(request, 'Profile')
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page, '/taker/', me.email)
@@ -464,12 +461,13 @@ test('My page and the settings at 390 px: a banner of 3:1, the picture of 93 px 
   expect((await tab.boundingBox())!.height).toBeCloseTo(53, 0)
   await expectAccessible(page, 'app my page (Q113d-2)')
 
+  // The settings (Q121f, board ㉖): no search; a row of plain words is 46 px, one with its line of hint under it 58 px.
   await page.goto('/taker/settings')
-  expect((await page.getByTestId('settings-search').boundingBox())!.height).toBeCloseTo(42, 0)
-  // A row of plain words is 52 px; one with its line of hint under it, as tall as it needs.
+  await expect(page.getByTestId('me-settings')).toBeVisible()
+  await expect(page.getByTestId('settings-search')).toHaveCount(0)
   const row = (await page.getByTestId('account-menu-help').boundingBox())!
   expect(row.width, 'the rows span the screen').toBeCloseTo(390, 0)
-  expect(row.height).toBeCloseTo(52, 0)
-  expect((await page.getByTestId('account-menu-profile').boundingBox())!.height).toBeGreaterThanOrEqual(52)
+  expect(row.height).toBeCloseTo(46, 0)
+  expect((await page.getByTestId('account-menu-profile').boundingBox())!.height).toBeCloseTo(58, 0)
   await expectAccessible(page, 'app settings (Q113d-2)')
 })

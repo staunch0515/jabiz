@@ -113,11 +113,13 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByTestId('profile-form')).toBeVisible()
     await expect(page.getByTestId('profile-country')).not.toBeEmpty()
     await expectAccessible(page, at('app welcome'))
+    // The country's sheet (Q121f, board ㉟c).
     await page.getByTestId('profile-country').click()
-    await expect(page.getByRole('option').first()).toBeVisible()
+    await expect(page.getByTestId('country-sheet')).toBeVisible()
     await expectAccessible(page, at('app country picker'))
     await page.keyboard.press('Escape')
-    // F-F4: the welcome step has no menu, and signing out is in its header.
+    await expect(page.getByTestId('country-sheet')).toHaveCount(0)
+    // F-F4: the welcome step has no menu; signing out is at the end of its title row (Q121f, board ㉟b).
     await expect(page.getByTestId('app-menu')).toHaveCount(0)
     await expect(page.getByTestId('bottom-menu')).toHaveCount(0)
     await page.getByTestId('sign-out').click()
