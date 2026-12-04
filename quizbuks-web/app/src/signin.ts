@@ -1,6 +1,7 @@
 import { addMessages, entryInfo } from '@jabiz/client'
 import { useEffect, useState } from 'react'
 import { AUTH_NAMESPACE, type SignInMethod } from '@jabiz/ui'
+import { BRAND } from './qb/brand'
 
 /*
  * The button that opens the mailed link's form, in the words of the timeline's sign-in ("Continue with …", Q113 §9.4):
@@ -11,6 +12,43 @@ addMessages(AUTH_NAMESPACE, {
   en: { entry: { emailLink: 'Continue with a link by mail' } },
   zh: { entry: { emailLink: '通过邮件链接继续' } },
   ja: { entry: { emailLink: 'メールのリンクで続ける' } },
+})
+
+/*
+ * The sign-in pages in the Taker's words (Q122b; boards ㉞ ㉞b ㉞c ㉞d ㉞e ㉟ ㉟i ㉟j, v144 and v197; #843's check):
+ * Chinese as the boards write it ("邮箱", not "电子邮箱"; the brand's name where the board names it). Japanese and
+ * English keep the platform's texts, but for ㉞e's footer, which names the app's three providers in every language.
+ */
+const brandZh = BRAND.names.zh
+addMessages(AUTH_NAMESPACE, {
+  en: {
+    reset: { firstPassword: 'Signed up with a mailed link or Google / Facebook / LINE and never set a password? Set your first one here too.' },
+  },
+  ja: {
+    reset: { firstPassword: 'メールのリンクや Google / Facebook / LINE で登録し、パスワードを設定したことがない場合も、ここで最初のパスワードを設定できます。' },
+  },
+  zh: {
+    account: { email: '邮箱', emailRequired: '请输入邮箱。' },
+    continue: {
+      sentTitle: '去邮箱点链接',
+      sentLead: '我们发了一封邮件到',
+      sentNext: '点邮件里的"登录"就回到这里。链接 15 分钟内有效，只能用一次。',
+      usePassword: '改用密码登录',
+      otherAddress: '换一个邮箱',
+      useLink: '改用邮件链接登录',
+    },
+    emailLink: {
+      joinHintAfter: ` 已经在${brandZh}的发起方那边用着。继续，就在这里用同一个账号当学者，不用再注册。`,
+      joinNote: '发起方那边的东西不会变。',
+    },
+    passkeys: {
+      confirmPageTitle: '在这台设备上添加通行密钥',
+      confirmPageHint: '以后在这台设备上登录，不用等邮件，用指纹、面容或锁屏密码就行。',
+      confirmPageDetail: `按下去，设备会请你验证一次。通行密钥存在设备里，${brandZh}拿不到你的指纹和面容。`,
+      manageRow: '以后在「登录与安全」的「通行密钥」里管理',
+    },
+    reset: { firstPassword: '用邮件链接或 Google / Facebook / LINE 注册、从没设过密码的，也在这里设第一个密码。' },
+  },
 })
 
 /**
