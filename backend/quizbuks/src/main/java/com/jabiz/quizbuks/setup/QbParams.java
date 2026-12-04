@@ -701,6 +701,11 @@ public final class QbParams {
      * SponsorLayoutParamsTest}). Changing it means changing the help's sentence about the bottom menu.
      */
     public static final String SPONSOR_BOTTOM_BAR = "qb.sponsor.bottom-bar";
+    /**
+     * S1 (docs/quizbuks/plans/impl/S1.md section 3): "Today" warns that the Kudos wallet runs low when, at the last seven
+     * days' pace, it lasts at most this many days (ordinary; template {@code qb.sponsor.today}).
+     */
+    public static final String SPONSOR_WALLET_RUNWAY_DAYS = "qb.sponsor.wallet-runway-notice-days";
 
     /** Q87a: the cash account's switches and the transfers' rate (controlled, last, in this order). */
     public static final List<String> CASH_ACCOUNT_PARAMS = List.of(TOPUP_TARGETS, TOPUP_DEFAULT_TARGET,
@@ -1074,6 +1079,10 @@ public final class QbParams {
         new Param(PACKAGE_CONFIRM_BYTES, Map.of("type", "numeric", "precision", 12, "scale", 0), "104857600",
             "Above how many bytes the export of a sponsor package or a quiz file asks before it is saved (100 MB by "
                 + "default)"),
+        // S1: "Today"'s warning of the Kudos wallet (ordinary; after the bottom menu).
+        new Param(SPONSOR_WALLET_RUNWAY_DAYS, DAYS, "7",
+            "Today warns that the Kudos wallet runs low when, at the last 7 days' pace, it lasts at most this many days "
+                + "(1 to 365)"),
         new Param(PACKAGE_IMPORT_RETENTION_DAYS, Map.of("type", "numeric", "precision", 5, "scale", 0), "90",
             "Days the record of a sponsor package's import is kept after its last change"),
         // F-C10: the AI help (the ordinary ones, then the controlled ones in the order of HELP_CONTROLLED; last).
