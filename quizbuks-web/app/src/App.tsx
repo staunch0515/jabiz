@@ -532,7 +532,12 @@ function Routes() {
     return frame(<MailLinkPage {...navigation} page={path.slice('/auth/'.length)} brand={brand}
       signInPath="/login" passwordResetPath="/password-reset" signUpNote={terms}
       // ㉟j: where the passkeys are managed, the row under "Add a passkey".
-      passkeysPath={ACCOUNT_SECURITY_PATH} />)
+      passkeysPath={ACCOUNT_SECURITY_PATH}
+      // ㉖d: the board's words, and no way back to signing in (whoever has no app has nothing to sign in to here).
+      accountDeletionRequest={{
+        title: tApp('set.deletionRequest.title'), hint: tApp('set.deletionRequest.hint'),
+        submitLabel: tApp('set.deletionRequest.send'), below: tApp('set.deletionRequest.below'), back: false,
+      }} />)
   }
   if (path === '/login/oidc') {
     return frame(<OidcCallback brand={brand} fallbackPath={HOME}

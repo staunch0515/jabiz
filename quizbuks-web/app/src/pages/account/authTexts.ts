@@ -1,5 +1,7 @@
 import { addMessages } from '@jabiz/client'
 import { AUTH_NAMESPACE } from '@jabiz/ui'
+import { APP } from '../../messages'
+import { BRAND } from '../../qb/brand'
 
 /*
  * The platform's account-deletion and unsubscribe blocks in this app's words (boards ㉖b ㉖c ㉖d ㉚b; Q121f): "你", the
@@ -47,5 +49,40 @@ addMessages(AUTH_NAMESPACE, {
       withdrawn: '取り消しました。何も変わりません。',
     },
     unsubscribe: { done: 'この種類のメールはもう送りません。「設定 › 通知」でまたオンにできます。' },
+  },
+})
+
+// Board ㉖d: asking to delete the account by a mailed link, without the app (platform 17zz37: the page takes the app's
+// words and has no button back). The cooling-off is the platform's default, 14 days.
+addMessages(APP, {
+  en: {
+    set: {
+      deletionRequest: {
+        title: `Delete your ${BRAND.names.en} account`,
+        hint: 'Enter the account\'s e-mail address and we\'ll send a confirmation mail. Open its link to ask for the deletion; the account is deleted 14 days later, and signing in before then lets you withdraw.',
+        send: 'Send the confirmation mail',
+        below: 'If you can sign in to the app, you can also delete the account in Settings.',
+      },
+    },
+  },
+  zh: {
+    set: {
+      deletionRequest: {
+        title: `删除${BRAND.names.zh}的账号`,
+        hint: '填上账号的邮箱，我们寄一封确认邮件。点邮件里的链接，就申请删除；14 天后删除，之前登录可以撤回。',
+        send: '寄确认邮件',
+        below: '能登录 App 的，也可以在「设置」里删除。',
+      },
+    },
+  },
+  ja: {
+    set: {
+      deletionRequest: {
+        title: `${BRAND.names.ja}のアカウントを削除`,
+        hint: 'アカウントのメールアドレスを入力すると、確認メールを送ります。メールのリンクを開くと削除を申請します。14 日後に削除され、それまでにログインすれば取り下げられます。',
+        send: '確認メールを送る',
+        below: 'アプリにログインできる場合は、「設定」からも削除できます。',
+      },
+    },
   },
 })
