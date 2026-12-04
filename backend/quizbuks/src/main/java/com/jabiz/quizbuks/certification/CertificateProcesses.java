@@ -66,7 +66,8 @@ public final class CertificateProcesses {
     /**
      * One certificate, of either source.
      *
-     * @param source        {@code NODE} (a lit node's) or {@code CERTIFICATION} (Q77's)
+     * @param source        {@code NODE} (a lit node's), {@code RECORD} (Q118d: an achievement got from the answers) or
+     *                      {@code CERTIFICATION} (Q77's)
      * @param names         the certificate's name by language (a Q77 Sponsor's certification's; none for the catalog's,
      *                      whose names are the App's texts)
      * @param issuerName    who vouches for it (a Q77 Sponsor's certification: their company; none for the catalog's)
@@ -206,8 +207,8 @@ public final class CertificateProcesses {
         list(ctx, NODE_REVOCATIONS).forEach(row -> revokedAt.merge(String.valueOf((Object) row.get("litId")),
             instant(row.get("revokedAt")), (a, b) -> a.isAfter(b) ? a : b));
         List<Certificate> all = new ArrayList<>();
-        list(ctx, CERTIFICATES).stream().filter(c -> QbCertificates.NODE.equals(c.get("source"))).forEach(c ->
-            all.add(new Certificate(QbCertificates.NODE, String.valueOf(c.id()), c.get("verifyKey"),
+        list(ctx, CERTIFICATES).stream().filter(c -> QbCertificates.issued(c.get("source"))).forEach(c ->
+            all.add(new Certificate(String.valueOf((Object) c.get("source")), String.valueOf(c.id()), c.get("verifyKey"),
                 SponsorCertifications.texts(c.get("certificateNames")), c.get("issuerName"),
                 instant(c.get("heldFrom")), revokedAt.get(String.valueOf((Object) c.get("litId"))),
                 !Boolean.FALSE.equals(c.get("shared")), c.get("runId"), null, null)));
@@ -301,7 +302,7 @@ public final class CertificateProcesses {
 
     static void check(ProcessContext ctx) {
         EntityInstance certificate = ctx.get(CERTIFICATE, EntityInstance.class);
-        if (!QbCertificates.NODE.equals(certificate.get("source"))) {
+        if (!QbCertificates.issued(certificate.get("source"))) {
             throw new BusinessRuleViolationException(new Violation("certificateId", NOT_NODE,
                 "Only a certificate of a lit node has a PDF to issue", Map.of()));
         }
@@ -400,7 +401,7 @@ public final class CertificateProcesses {
             .step("Load the certificate", LoadEntity.by(dataset, CERT_ID, CERTIFICATE))
             .compute("Set the sharing", (metadata, ctx) -> {
                 EntityInstance certificate = ctx.get(CERTIFICATE, EntityInstance.class);
-                if (!QbCertificates.NODE.equals(certificate.get("source"))) {
+                if (!QbCertificates.issued(certificate.get("source"))) {
                     throw new BusinessRuleViolationException(new Violation("certificateId", NOT_NODE,
                         "Only a certificate of a lit node has a sharing to set", Map.of()));
                 }

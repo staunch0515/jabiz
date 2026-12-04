@@ -5,6 +5,7 @@ import com.jabiz.process.ProcessContext;
 import com.jabiz.process.ProcessDefinitionBuilder;
 import com.jabiz.query.EntityQuery;
 import com.jabiz.query.QueryPredicate;
+import com.jabiz.quizbuks.achievement.QbAchievements;
 import com.jabiz.quizbuks.tree.QbTrees;
 import com.jabiz.quizbuks.tree.TreeLights;
 import com.jabiz.quizbuks.tree.TreeProcesses;
@@ -24,7 +25,8 @@ import java.util.function.Function;
  * only by whoever has lit, now, the nodes its node's condition wants lit before answering (or has an attempt of it),
  * and started only while the node is in effect ({@link TreeLights}). The node's row (with what
  * it wants lit before answering, written when its version went into effect) and the caller's lit records and
- * revocations are read in one statement (the achievements held, Q118a2-2, come from the same lit records) before the lock, only for a bound card: an ordinary publication's queries are
+ * revocations are read in one statement, with the caller's awards and their revocations (the achievements held,
+ * Q118d) before the lock, only for a bound card: an ordinary publication's queries are
  * empty and send nothing, so its statement budget is unchanged.
  */
 public final class TreeGate {
@@ -32,6 +34,8 @@ public final class TreeGate {
     static final String NODE = "play.treeNode";
     static final String LITS = "play.treeLits";
     static final String REVOCATIONS = "play.treeRevocations";
+    static final String AWARDS = "play.awards";
+    static final String AWARD_REVOCATIONS = "play.awardRevocations";
     /** The most lit records and revocations a person is read with (a graph has at most a few hundred nodes). */
     static final int MAX_ROWS = 5000;
 
@@ -51,7 +55,13 @@ public final class TreeGate {
                 .limit(MAX_ROWS).build(), LITS),
             QueryEntities.query(QbTrees.MY_REVOCATIONS, ctx -> EntityQuery.builder().where(new QueryPredicate.In(
                 "subjectKind", bound(card.apply(ctx)) == null ? List.of() : List.of(QbTrees.USER)))
-                .limit(MAX_ROWS).build(), REVOCATIONS)));
+                .limit(MAX_ROWS).build(), REVOCATIONS),
+            QueryEntities.query(QbAchievements.MY_AWARDS, ctx -> EntityQuery.builder().where(new QueryPredicate.In(
+                "subjectKind", bound(card.apply(ctx)) == null ? List.of() : List.of(QbTrees.USER)))
+                .limit(MAX_ROWS).build(), AWARDS),
+            QueryEntities.query(QbAchievements.MY_AWARD_REVOCATIONS, ctx -> EntityQuery.builder().where(
+                new QueryPredicate.In("subjectKind", bound(card.apply(ctx)) == null ? List.of()
+                    : List.of(QbTrees.USER))).limit(MAX_ROWS).build(), AWARD_REVOCATIONS)));
     }
 
     /**
@@ -103,9 +113,12 @@ public final class TreeGate {
         return TreeLights.litNow(lits(ctx), revoked(ctx));
     }
 
-    /** Q118a2-2: the achievements the caller holds now, from the same rows (no statement more). */
+    /** Q118d: the achievements the caller holds now, from the awards read in the same statement. */
     static Set<String> held(ProcessContext ctx) {
-        return TreeLights.held(lits(ctx), revoked(ctx));
+        return TreeLights.held(PlaySteps.list(ctx, AWARDS).stream().map(row -> new TreeLights.Award(
+            String.valueOf(row.id()), String.valueOf((Object) row.get("achievementId")))).toList(),
+            PlaySteps.list(ctx, AWARD_REVOCATIONS).stream().map(row -> String.valueOf((Object) row.get("awardId")))
+                .toList());
     }
 
     private static List<TreeLights.Lit> lits(ProcessContext ctx) {

@@ -1683,7 +1683,7 @@ public final class TreeProcesses {
         return JSON.readValue(String.valueOf(value), new TypeReference<Map<String, String>>() {});
     }
 
-    static Map<String, Object> parse(String json) {
+    public static Map<String, Object> parse(String json) {
         return JSON.readValue(json, new TypeReference<Map<String, Object>>() {});
     }
 
@@ -1693,7 +1693,7 @@ public final class TreeProcesses {
             new TypeReference<List<String>>() {}));
     }
 
-    static String json(Object value) {
+    public static String json(Object value) {
         return new String(JSON.writeValueAsBytes(value), StandardCharsets.UTF_8);
     }
 }

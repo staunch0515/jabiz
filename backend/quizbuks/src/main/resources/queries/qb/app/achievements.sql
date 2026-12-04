@@ -1,8 +1,11 @@
 /*---
 id: qb.app.achievements
-description: "Q123b (boards ⑲, ⑲c), in Q118d's shape (plans/impl/Q118d.md §2.4): the caller's achievements, one row each. Held ones (held true, newest first): how each was earned (source NODE: the graph and node lit), who issues it (and the handle of their published page), the quiz whose pass lit it (litPublicationName, an extra of Q123b's for ⑲c) and its certificate. Close ones (held false, 快得到的): a node in effect in one of the caller's graphs (qb.app.trees) grants an achievement the caller does not hold, and some but not all of the outermost items of its condition hold; progress is [{done, need}] for that condition (all: every item of an \"all\"; n of an \"at least n\"; an \"any\" is not listed; an inner group counts as not holding). Holding is Q118a2-2's one definition (a lit record carrying it, not revoked); a node from before Q118 that issues a certificate by its names only counts as one too. Q118d adds source RECORD (recordRule and its progress)."
-entities: [QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeNodeRef, QbTreeLit, QbTreeLitRevocation, QbAttempt, QbPublicationCard, QbAchievement, QbSponsor, QbSponsorPage, QbCertificate]
+description: "Q123b (boards ⑲, ⑲c) and Q118d (plans/impl/Q118d.md §2.4): the caller's achievements, one row each. Held ones (held true, newest first): each award not revoked (tree.TreeLights#held, the one definition), how it was got (source NODE: the graph and node lit, and the quiz whose pass lit it; RECORD: the rule on the answers, basis what it counted then), who issues it (and the handle of their published page) and its certificate; a node from before Q118 that issues a certificate by its names only is a row of its own (source NODE, no achievement). Close ones (held false, 快得到的): a node in effect in one of the caller's graphs (qb.app.trees) grants an achievement the caller does not hold and some but not all of the outermost items of its condition hold (source NODE, progress [{done, need}]: all: every item of an \"all\"; n of an \"at least n\"; an \"any\" is not listed; an inner group counts as not holding); or an achievement with a rule on the answers the caller does not hold and has started on (source RECORD, progress [{item, done, need}] in the order of achievement.RecordRules#progress). ratio is how close, for the order."
+entities: [QbAchievementAward, QbAchievementAwardRevocation, QbAchievementTally, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeNodeRef, QbTreeLit, QbTreeLitRevocation, QbAttempt, QbPublicationCard, QbAchievement, QbSponsor, QbSponsorPage, QbCertificate]
 datasets:
+  QbAchievementAward: urn:jabiz:dataset:me:QbAchievementAward
+  QbAchievementAwardRevocation: urn:jabiz:dataset:me:QbAchievementAwardRevocation
+  QbAchievementTally: urn:jabiz:dataset:me:QbAchievementTally
   QbTree: urn:jabiz:dataset:default:QbTree
   QbTreeVersion: urn:jabiz:dataset:default:QbTreeVersion
   QbTreeNode: urn:jabiz:dataset:default:QbTreeNode
@@ -18,6 +21,7 @@ datasets:
   QbCertificate: urn:jabiz:dataset:me:QbCertificate
 params:
   held: { kind: { type: bool }, description: "true: only the held ones; false: only the close ones; none: both" }
+personal: [basis]
 results:
   key:           { kind: { type: text, maxLength: 120 } }
   achievementId: { kind: { type: text, maxLength: 36 } }
@@ -27,46 +31,64 @@ results:
   issuerName:    { kind: { type: text, maxLength: 200 } }
   issuerHandle:  { from: QbSponsorPage.handle }
   held:          { kind: { type: bool } }
-  heldAt:        { from: QbTreeLit.litAt }
+  heldAt:        { from: QbAchievementAward.awardedAt }
   source:        { kind: { type: text, maxLength: 10 } }
   litTreeId:     { kind: { type: text, maxLength: 36 } }
   litTreeName:   { kind: { type: text } }
   litNodeId:     { kind: { type: text, maxLength: 64 } }
   litNodeName:   { kind: { type: text } }
   recordRule:    { kind: { type: text } }
+  basis:         { kind: { type: text } }
   progress:      { kind: { type: text } }
   litPublicationName: { from: QbPublicationCard.name }
   ratio:         { kind: { type: numeric, precision: 7, scale: 4 } }
   certificateId: { kind: { type: text, maxLength: 36 } }
+  verifyKey:     { from: QbCertificate.verifyKey }
 list:
   sorts: [heldAt, ratio]
   defaultSort: { field: heldAt, asc: false }
   key: [key]
 permissions: [qb.play]
 ---*/
--- Held ones: One row an achievement (the earliest lit record that earned it, as "has an achievement" reads it: tree.TreeLights#held);
--- a lit record of a node that issues a certificate by its names only (no achievement: V138 backfilled nothing) is a row
--- of its own. A revoked lighting earns nothing. The names of the graph and the node are those of the version in effect,
--- else of the latest version that still had the node. The issuer is the achievement's owner, else the one frozen on the
--- certificate (written after the lighting, so the key may still be missing).
--- Close ones: The graphs are qb.app.trees's (the platform's, and a Sponsor's the caller has lit a node of or answered a publication
--- bound to). Lit and held are tree.TreeLights's (a lit record with no revocation; an achievement held through one); a
--- node item is lit by its graph and node together, the graph as the version in effect resolved it (QbTreeNodeRef). A
--- pass is a passed attempt of a publication bound to the node (no Sponsors' challenge). The condition's JSON is
--- tree.TreeCondition's.
-WITH held AS (
-    SELECT DISTINCT ON (coalesce(l.{{QbTreeLit.achievementId}}, CAST(l.{{QbTreeLit.litId}} AS text)))
-           CAST(l.{{QbTreeLit.litId}} AS text) AS litId,
-           coalesce(l.{{QbTreeLit.achievementId}}, CAST(l.{{QbTreeLit.litId}} AS text)) AS key,
+-- The me views hold the caller's own records only (as a Taker). Names are by language (JSON text).
+-- Held ones: one row an achievement held (key the achievement id), from its earliest award not revoked,
+-- and the lit records of nodes that issue a certificate by their names only (no achievement). The names of the graph
+-- and the node are those of the version in effect, else of the latest version that still had the node. The issuer is the
+-- one frozen on the certificate when there is one, else the achievement owner's company.
+-- Close ones by a node: the graphs are qb.app.trees's (the platform's, and a Sponsor's the caller has lit a node of or
+-- answered a publication bound to). A node item is lit by its graph and node together, the graph as the version in effect
+-- resolved it (QbTreeNodeRef); an achievement item by an award not revoked. A pass is a passed attempt of a publication
+-- bound to the node (no Sponsors' challenge). The condition's JSON is tree.TreeCondition's.
+-- Close ones by the answers: the counts are those of the rule's scope (RecordRule#scopeKey: '' for all, 'tree:<map>' and
+-- 'since:<time>' joined by '|') as QB_ACHIEVEMENT_EVALUATE last wrote them (at most a minute behind the answers).
+WITH awards AS (
+    SELECT DISTINCT ON (w.{{QbAchievementAward.achievementId}})
+           CAST(w.{{QbAchievementAward.awardId}} AS text) AS awardId, w.{{QbAchievementAward.achievementId}} AS achievementId,
+           w.{{QbAchievementAward.awardedAt}} AS heldAt, w.{{QbAchievementAward.source}} AS source,
+           w.{{QbAchievementAward.litId}} AS litId, w.{{QbAchievementAward.basis}} AS basis
+    FROM {{QbAchievementAward}} w
+    WHERE NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} r
+                      WHERE r.{{QbAchievementAwardRevocation.awardId}} = CAST(w.{{QbAchievementAward.awardId}} AS text))
+    ORDER BY w.{{QbAchievementAward.achievementId}}, w.{{QbAchievementAward.awardedAt}}, w.{{QbAchievementAward.awardId}}
+),
+lit AS (
+    SELECT CAST(l.{{QbTreeLit.litId}} AS text) AS litId, l.{{QbTreeLit.treeId}} AS treeId, l.{{QbTreeLit.nodeId}} AS nodeId,
            l.{{QbTreeLit.achievementId}} AS achievementId, l.{{QbTreeLit.certificateNames}} AS certificateNames,
-           l.{{QbTreeLit.litAt}} AS heldAt, l.{{QbTreeLit.treeId}} AS treeId, l.{{QbTreeLit.nodeId}} AS nodeId,
-           l.{{QbTreeLit.basis}} AS basis
+           l.{{QbTreeLit.litAt}} AS litAt, l.{{QbTreeLit.basis}} AS basis
     FROM {{QbTreeLit}} l
-    WHERE (l.{{QbTreeLit.achievementId}} IS NOT NULL OR l.{{QbTreeLit.certificateNames}} IS NOT NULL)
-      AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} r
+    WHERE NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} r
                       WHERE r.{{QbTreeLitRevocation.litId}} = CAST(l.{{QbTreeLit.litId}} AS text))
-    ORDER BY coalesce(l.{{QbTreeLit.achievementId}}, CAST(l.{{QbTreeLit.litId}} AS text)), l.{{QbTreeLit.litAt}},
-             l.{{QbTreeLit.litId}}
+),
+held AS (
+    SELECT CAST(w.achievementId AS text) AS key, w.achievementId, w.heldAt, w.source, w.basis AS awardBasis, w.awardId, w.litId,
+           l.treeId, l.nodeId, l.basis AS litBasis, CAST(NULL AS text) AS certificateNames
+    FROM awards w
+    LEFT JOIN lit l ON l.litId = w.litId
+    UNION ALL
+    SELECT l.litId, NULL, l.litAt, 'NODE', NULL, NULL, l.litId, l.treeId, l.nodeId, l.basis,
+           CAST(l.certificateNames AS text)
+    FROM lit l
+    WHERE l.achievementId IS NULL AND l.certificateNames IS NOT NULL
 ),
 mine AS (
     SELECT l.{{QbTreeLit.treeId}} AS treeId FROM {{QbTreeLit}} l
@@ -74,12 +96,6 @@ mine AS (
     SELECT c.{{QbPublicationCard.treeId}} FROM {{QbAttempt}} a
     JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = a.{{QbAttempt.publicationId}}
     WHERE c.{{QbPublicationCard.treeId}} IS NOT NULL
-),
-lit AS (
-    SELECT l.{{QbTreeLit.treeId}} AS treeId, l.{{QbTreeLit.nodeId}} AS nodeId, l.{{QbTreeLit.achievementId}} AS achievementId
-    FROM {{QbTreeLit}} l
-    WHERE NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} r
-                      WHERE r.{{QbTreeLitRevocation.litId}} = CAST(l.{{QbTreeLit.litId}} AS text))
 ),
 nodes AS (
     SELECT CAST(t.{{QbTree.treeId}} AS text) AS treeId, n.{{QbTreeNode.nodeId}} AS nodeId,
@@ -95,7 +111,7 @@ nodes AS (
            OR (t.{{QbTree.ownerKind}} = 'SPONSOR'
                AND EXISTS (SELECT 1 FROM mine WHERE mine.treeId = CAST(t.{{QbTree.treeId}} AS text))))
       AND n.{{QbTreeNode.achievementId}} IS NOT NULL
-      AND NOT EXISTS (SELECT 1 FROM lit WHERE lit.achievementId = n.{{QbTreeNode.achievementId}})
+      AND NOT EXISTS (SELECT 1 FROM awards w WHERE w.achievementId = n.{{QbTreeNode.achievementId}})
       AND NOT EXISTS (SELECT 1 FROM lit WHERE lit.treeId = n.{{QbTreeNode.treeId}}
                                             AND lit.nodeId = n.{{QbTreeNode.nodeId}})
 ),
@@ -115,7 +131,7 @@ progress AS (
                                                       AND r.{{QbTreeNodeRef.refNodeId}} = i.item ->> 'node'),
                                                    x.treeId)))
                OR (i.item ? 'achievement' AND EXISTS (
-                       SELECT 1 FROM lit WHERE lit.achievementId = i.item ->> 'achievement'))
+                       SELECT 1 FROM awards w WHERE w.achievementId = i.item ->> 'achievement'))
                OR (i.item ? 'passed' AND EXISTS (
                        SELECT 1 FROM {{QbAttempt}} a
                        JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = a.{{QbAttempt.publicationId}}
@@ -123,17 +139,41 @@ progress AS (
                          AND NOT c.{{QbPublicationCard.forSponsors}} AND a.{{QbAttempt.passed}}))) AS done
     FROM nodes x
     WHERE x.condition ->> 'op' IN ('ALL', 'AT_LEAST')
+),
+ruled AS (
+    SELECT a.{{QbAchievement.achievementId}} AS achievementId, a.{{QbAchievement.recordRule}} AS recordRule,
+           (SELECT jsonb_agg(jsonb_build_object('item', i.item, 'done', i.done, 'need', i.need) ORDER BY i.ord)
+            FROM (VALUES
+                (1, 'finished', t.{{QbAchievementTally.finished}}, CAST(r.rule ->> 'finished' AS numeric)),
+                (2, 'passed', t.{{QbAchievementTally.passed}}, CAST(r.rule ->> 'passed' AS numeric)),
+                (3, 'perfect', t.{{QbAchievementTally.perfect}}, CAST(r.rule ->> 'perfect' AS numeric)),
+                (4, 'averageMin', t.{{QbAchievementTally.finished}}, CAST(r.rule ->> 'averageMin' AS numeric)),
+                (5, 'averagePercent', CASE WHEN t.{{QbAchievementTally.finished}} = 0 THEN 0
+                    ELSE floor(t.{{QbAchievementTally.percentSum}} / t.{{QbAchievementTally.finished}}) END,
+                    CAST(r.rule ->> 'averagePercent' AS numeric)),
+                (6, 'kudos', floor(t.{{QbAchievementTally.kudos}}), CAST(r.rule ->> 'kudos' AS numeric))
+            ) AS i(ord, item, done, need)
+            WHERE i.need IS NOT NULL) AS items
+    FROM {{QbAchievement}} a
+    CROSS JOIN LATERAL (SELECT CAST(a.{{QbAchievement.recordRule}} AS jsonb) AS rule) r
+    JOIN {{QbAchievementTally}} t
+        ON t.{{QbAchievementTally.ownerId}} = a.{{QbAchievement.ownerId}}
+       AND t.{{QbAchievementTally.scopeKey}} = concat_ws('|', 'tree:' || (r.rule ->> 'treeId'), 'since:' || (r.rule ->> 'since'))
+    WHERE a.{{QbAchievement.recordRule}} IS NOT NULL
+      AND a.{{QbAchievement.status}} = 'ACTIVE'
+      AND t.{{QbAchievementTally.finished}} > 0
+      AND NOT EXISTS (SELECT 1 FROM awards w WHERE w.achievementId = CAST(a.{{QbAchievement.achievementId}} AS text))
 )
 SELECT h.key AS key, h.achievementId AS achievementId,
        CAST(coalesce(CAST(a.{{QbAchievement.name}} AS jsonb), CAST(h.certificateNames AS jsonb)) AS text) AS name,
        CAST(a.{{QbAchievement.description}} AS text) AS description,
        a.{{QbAchievement.ownerId}} AS issuerId,
-       coalesce((SELECT s.{{QbSponsor.company}} FROM {{QbSponsor}} s
-                 WHERE s.{{QbSponsor.userId}} = a.{{QbAchievement.ownerId}} LIMIT 1),
-                c.{{QbCertificate.issuerName}}) AS issuerName,
+       CAST(coalesce(c.{{QbCertificate.issuerName}},
+                     (SELECT s.{{QbSponsor.company}} FROM {{QbSponsor}} s
+                      WHERE s.{{QbSponsor.userId}} = a.{{QbAchievement.ownerId}} LIMIT 1)) AS varchar(200)) AS issuerName,
        (SELECT pg.{{QbSponsorPage.handle}} FROM {{QbSponsorPage}} pg
         WHERE pg.{{QbSponsorPage.userId}} = a.{{QbAchievement.ownerId}} LIMIT 1) AS issuerHandle,
-       TRUE AS held, h.heldAt AS heldAt, 'NODE' AS source, h.treeId AS litTreeId,
+       TRUE AS held, h.heldAt AS heldAt, h.source AS source, h.treeId AS litTreeId,
        (SELECT CAST(v.{{QbTreeVersion.name}} AS text) FROM {{QbTree}} t
         JOIN {{QbTreeVersion}} v ON v.{{QbTreeVersion.versionId}} = t.{{QbTree.currentVersionId}}
         WHERE CAST(t.{{QbTree.treeId}} AS text) = h.treeId) AS litTreeName,
@@ -143,14 +183,21 @@ SELECT h.key AS key, h.achievementId AS achievementId,
         WHERE CAST(dv.{{QbTreeVersion.treeId}} AS text) = h.treeId AND d.{{QbTreeNodeDef.nodeId}} = h.nodeId
         ORDER BY (dv.{{QbTreeVersion.status}} = 'ACTIVE') DESC, dv.{{QbTreeVersion.versionNo}} DESC LIMIT 1)
            AS litNodeName,
+       CASE WHEN h.source = 'RECORD' THEN a.{{QbAchievement.recordRule}} END AS recordRule,
+       h.awardBasis AS basis,
+       CAST(NULL AS text) AS progress,
        (SELECT pc.{{QbPublicationCard.name}} FROM {{QbAttempt}} at
         JOIN {{QbPublicationCard}} pc ON pc.{{QbPublicationCard.publicationId}} = at.{{QbAttempt.publicationId}}
-        WHERE CAST(at.{{QbAttempt.attemptId}} AS text) = CAST(h.basis AS jsonb) ->> 'attemptId') AS litPublicationName,
-       CAST(NULL AS text) AS recordRule, CAST(NULL AS text) AS progress, CAST(NULL AS numeric) AS ratio,
-       CAST(c.{{QbCertificate.certificateId}} AS text) AS certificateId
+        WHERE CAST(at.{{QbAttempt.attemptId}} AS text) = CAST(h.litBasis AS jsonb) ->> 'attemptId') AS litPublicationName,
+       CAST(NULL AS numeric) AS ratio,
+       CAST(c.{{QbCertificate.certificateId}} AS text) AS certificateId, c.{{QbCertificate.verifyKey}} AS verifyKey
 FROM held h
 LEFT JOIN {{QbAchievement}} a ON CAST(a.{{QbAchievement.achievementId}} AS text) = h.achievementId
-LEFT JOIN {{QbCertificate}} c ON c.{{QbCertificate.litId}} = h.litId
+LEFT JOIN LATERAL (
+    SELECT cc.* FROM {{QbCertificate}} cc
+    WHERE (h.awardId IS NOT NULL AND cc.{{QbCertificate.awardId}} = h.awardId)
+       OR (h.litId IS NOT NULL AND cc.{{QbCertificate.litId}} = h.litId)
+    LIMIT 1) c ON TRUE
 WHERE CAST(:held AS boolean) IS NOT FALSE
 UNION ALL
 SELECT 'near:' || p.treeId || '/' || p.nodeId AS key, p.achievementId AS achievementId,
@@ -162,13 +209,35 @@ SELECT 'near:' || p.treeId || '/' || p.nodeId AS key, p.achievementId AS achieve
        CAST(NULL AS text) AS issuerHandle, FALSE AS held, NULL AS heldAt, 'NODE' AS source, p.treeId AS litTreeId,
        (SELECT CAST(v.{{QbTreeVersion.name}} AS text) FROM {{QbTreeVersion}} v
         WHERE v.{{QbTreeVersion.versionId}} = p.versionId) AS litTreeName,
-       p.nodeId AS litNodeId, CAST(p.nodeName AS text) AS litNodeName, CAST(NULL AS text) AS litPublicationName,
-       CAST(NULL AS text) AS recordRule,
+       p.nodeId AS litNodeId, CAST(p.nodeName AS text) AS litNodeName,
+       CAST(NULL AS text) AS recordRule, CAST(NULL AS text) AS basis,
        CAST(jsonb_build_array(jsonb_build_object('done', least(p.done, p.needed), 'need', p.needed)) AS text)
            AS progress,
+       CAST(NULL AS text) AS litPublicationName,
        round(CAST(least(p.done, p.needed) AS numeric) / p.needed, 4) AS ratio,
-       CAST(NULL AS text) AS certificateId
+       CAST(NULL AS text) AS certificateId, CAST(NULL AS text) AS verifyKey
 FROM progress p
 JOIN {{QbAchievement}} a ON CAST(a.{{QbAchievement.achievementId}} AS text) = p.achievementId
 WHERE p.needed > 0 AND p.done > 0 AND least(p.done, p.needed) < p.needed
   AND CAST(:held AS boolean) IS NOT TRUE
+UNION ALL
+-- ratio: the mean of each item's done / need (at most 1), as near as the rule is.
+SELECT 'record:' || CAST(r.achievementId AS text) AS key, CAST(r.achievementId AS text) AS achievementId,
+       CAST(a.{{QbAchievement.name}} AS text) AS name,
+       CAST(a.{{QbAchievement.description}} AS text) AS description,
+       a.{{QbAchievement.ownerId}} AS issuerId,
+       (SELECT s.{{QbSponsor.company}} FROM {{QbSponsor}} s
+        WHERE s.{{QbSponsor.userId}} = a.{{QbAchievement.ownerId}} LIMIT 1) AS issuerName,
+       (SELECT pg.{{QbSponsorPage.handle}} FROM {{QbSponsorPage}} pg
+        WHERE pg.{{QbSponsorPage.userId}} = a.{{QbAchievement.ownerId}} LIMIT 1) AS issuerHandle,
+       FALSE AS held, NULL AS heldAt, 'RECORD' AS source, CAST(NULL AS text) AS litTreeId,
+       CAST(NULL AS text) AS litTreeName, CAST(NULL AS text) AS litNodeId, CAST(NULL AS text) AS litNodeName,
+       r.recordRule AS recordRule, CAST(NULL AS text) AS basis, CAST(r.items AS text) AS progress,
+       CAST(NULL AS text) AS litPublicationName,
+       round((SELECT avg(least(CAST(e ->> 'done' AS numeric), CAST(e ->> 'need' AS numeric))
+                         / CAST(e ->> 'need' AS numeric))
+              FROM jsonb_array_elements(r.items) AS e), 4) AS ratio,
+       CAST(NULL AS text) AS certificateId, CAST(NULL AS text) AS verifyKey
+FROM ruled r
+JOIN {{QbAchievement}} a ON a.{{QbAchievement.achievementId}} = r.achievementId
+WHERE CAST(:held AS boolean) IS NOT TRUE

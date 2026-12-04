@@ -117,9 +117,9 @@ class AchievementConditionIT extends NodeCertificateItSupport {
             + "WHERE subject_kind = 'USER' AND subject_id = ?", taker).stream().map(row -> new TreeLights.Lit(
                 String.valueOf(row.get("lit_id")), (String) row.get("tree_id"), (String) row.get("node_id"),
                 (String) row.get("achievement_id"))).toList();
-        assertThat(TreeLights.held(lits, List.of())).containsExactly(friend);
+        assertThat(TreeLights.held(awards("USER", taker), revokedAwards("USER", taker))).containsExactly(friend);
         assertThat(TreeLights.unmet(List.of(TreeLights.achievementEntry(friend)), TreeLights.litNow(lits, List.of()),
-            Set.copyOf(TreeLights.held(lits, List.of())))).isEmpty();
+            Set.copyOf(TreeLights.held(awards("USER", taker), List.of())))).isEmpty();
     }
 
     @Test

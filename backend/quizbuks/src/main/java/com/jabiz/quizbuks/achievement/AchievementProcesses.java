@@ -11,6 +11,8 @@ import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.identity.AccountEditing;
 import com.jabiz.quizbuks.identity.CallerChecks;
 import com.jabiz.quizbuks.setup.QbParams;
+import com.jabiz.quizbuks.tree.QbTrees;
+import com.jabiz.quizbuks.tree.TreeProcesses;
 import com.jabiz.runtime.EntityInstance;
 import com.jabiz.runtime.EntityNotFoundException;
 import com.jabiz.param.ParamValues;
@@ -44,9 +46,17 @@ public final class AchievementProcesses {
      * @param achievementId none for a new one
      * @param baseRevision  the revision the caller saw (an existing one's; none: the last writer wins)
      * @param name          by language, at least one not blank
+     * @param recordRule    Q118d: the rule on the answers ({@link RecordRule}); none: unchanged (a new one has none),
+     *                      empty: removed. A rule changed counts again from its new revision
      */
     public record SaveInput(@Size(max = QbAchievements.ID_LENGTH) String achievementId, Long baseRevision,
-        @NotNull Map<String, String> name, Map<String, String> description) {}
+        @NotNull Map<String, String> name, Map<String, String> description, Map<String, Object> recordRule) {
+
+        public SaveInput(String achievementId, Long baseRevision, Map<String, String> name,
+            Map<String, String> description) {
+            this(achievementId, baseRevision, name, description, null);
+        }
+    }
 
     public record RetireInput(@NotNull @Size(max = QbAchievements.ID_LENGTH) String achievementId,
         Long baseRevision) {}
@@ -57,6 +67,8 @@ public final class AchievementProcesses {
     static final String OUTPUT = "output";
     static final String OWNED = "achievement.owned";
     static final String PARAMS = "achievement.params";
+    /** Q118d: the owner's maps (a rule limited to a map names one of them). */
+    static final String TREES = "achievement.trees";
 
     private AchievementProcesses() {
     }
@@ -66,6 +78,12 @@ public final class AchievementProcesses {
             loading(pb.description("Adds an achievement to the Sponsor's catalog, or renames one of theirs."));
             pb.step("Load the limit", LoadParams.<ProcessContext>of(ProcessContext::opTime, PARAMS,
                     QbParams.ACHIEVEMENT_SPONSOR_MAX))
+                .step("Load the owner's maps", QueryEntities.<ProcessContext>of(
+                    QbTrees.defaultDataset(QbTrees.TREE), ctx -> EntityQuery.builder().where(new QueryPredicate.And(
+                        List.of(new QueryPredicate.Eq("ownerKind", QbTrees.SPONSOR),
+                            new QueryPredicate.Eq("ownerId", ruleTree(ctx) == null ? "" : ctx.request().actorId()),
+                            new QueryPredicate.Eq("treeId", ruleTree(ctx) == null ? "" : ruleTree(ctx)))))
+                        .limit(1).build(), TREES))
                 .compute("Save the achievement", (metadata, ctx) -> saved(ctx));
         });
     }
@@ -112,6 +130,10 @@ public final class AchievementProcesses {
         values.put("name", name);
         values.put("description", AchievementRules.texts(input.description()));
         values.put("changedAt", ctx.opTime());
+        String rule = rule(ctx, input);
+        if (rule == INVALID) {
+            return;
+        }
         if (input.achievementId() == null || input.achievementId().isBlank()) {
             long count = owned(ctx).size();
             int max = QbParams.count(ctx.get(PARAMS, ParamValues.class), QbParams.ACHIEVEMENT_SPONSOR_MAX);
@@ -124,6 +146,8 @@ public final class AchievementProcesses {
             values.put("status", QbAchievements.ACTIVE);
             values.put("createdAt", ctx.opTime());
             values.put("revision", BigDecimal.ONE);
+            values.put("recordRule", rule == null || rule.isEmpty() ? null : rule);
+            values.put("ruleRevision", BigDecimal.valueOf(rule == null || rule.isEmpty() ? 0 : 1));
             Object id = ctx.changes().insert(QbAchievements.ACHIEVEMENT, values);
             ctx.put(OUTPUT, new AchievementOutput(String.valueOf(id), QbAchievements.ACTIVE, 1));
             return;
@@ -139,6 +163,13 @@ public final class AchievementProcesses {
         }
         long revision = AccountEditing.number(row.get("revision")) + 1;
         values.put("revision", BigDecimal.valueOf(revision));
+        if (rule != null) {
+            String stored = rule.isEmpty() ? null : rule;
+            if (!java.util.Objects.equals(stored, row.get("recordRule"))) {
+                values.put("recordRule", stored);
+                values.put("ruleRevision", BigDecimal.valueOf(AccountEditing.number(row.get("ruleRevision")) + 1));
+            }
+        }
         ctx.changes().update(QbAchievements.ACHIEVEMENT, row.id(), row.version(), values);
         ctx.put(OUTPUT, new AchievementOutput(String.valueOf(row.id()), QbAchievements.ACTIVE, revision));
     }
@@ -159,6 +190,54 @@ public final class AchievementProcesses {
             ctx.changes().update(QbAchievements.ACHIEVEMENT, row.id(), row.version(), values);
         }
         ctx.put(OUTPUT, new AchievementOutput(String.valueOf(row.id()), QbAchievements.RETIRED, revision));
+    }
+
+    /** A rule refused (the violation is reported). */
+    private static final String INVALID = new String("invalid");
+
+    /**
+     * Q118d: the rule to store as JSON: none for unchanged, empty for removed, {@link #INVALID} when refused (a rule that
+     * cannot be met, or limited to a map not the owner's).
+     */
+    private static String rule(ProcessContext ctx, SaveInput input) {
+        if (input.recordRule() == null) {
+            return null;
+        }
+        if (input.recordRule().isEmpty()) {
+            return "";
+        }
+        RecordRule rule;
+        try {
+            rule = RecordRule.parse(input.recordRule());
+        } catch (IllegalArgumentException e) {
+            ctx.reject(new Violation("recordRule", AchievementCodes.RULE_INVALID, "The rule cannot be met: "
+                + e.getMessage(), Map.of("problems", String.valueOf(e.getMessage()))));
+            return INVALID;
+        }
+        if (rule.treeId() != null && trees(ctx).isEmpty()) {
+            ctx.reject(new Violation("recordRule.treeId", AchievementCodes.RULE_TREE, "The map is not the owner's",
+                Map.of()));
+            return INVALID;
+        }
+        String json = TreeProcesses.json(rule.toMap());
+        if (json.length() > QbAchievements.RULE_LENGTH) {
+            ctx.reject(new Violation("recordRule", AchievementCodes.RULE_INVALID, "The rule is too long",
+                Map.of("problems", "too long")));
+            return INVALID;
+        }
+        return json;
+    }
+
+    /** The map a rule given is limited to. */
+    private static String ruleTree(ProcessContext ctx) {
+        SaveInput input = ctx.get(INPUT, SaveInput.class);
+        Object tree = input.recordRule() == null ? null : input.recordRule().get(RecordRule.TREE_ID);
+        return tree instanceof String text && !text.isBlank() ? text : null;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<EntityInstance> trees(ProcessContext ctx) {
+        return ctx.contains(TREES) ? (List<EntityInstance>) ctx.get(TREES) : List.of();
     }
 
     /** One of the caller's achievements; another's or none is 404 (the same, so as not to tell one exists). */

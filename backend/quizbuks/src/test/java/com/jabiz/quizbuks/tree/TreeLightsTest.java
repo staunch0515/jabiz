@@ -75,15 +75,14 @@ class TreeLightsTest {
     }
 
     @Test
-    void anAchievementIsHeldWhileARecordThatFrozeItIsNotRevoked() {
-        List<TreeLights.Lit> lits = List.of(new TreeLights.Lit("l1", "t1", "a", "x"),
-            new TreeLights.Lit("l2", "t2", "b", "y"), new TreeLights.Lit("l3", "t1", "c"));
-        assertThat(TreeLights.held(lits, List.of())).containsExactlyInAnyOrder("x", "y");
-        assertThat(TreeLights.held(lits, List.of("l2"))).containsExactly("x");
-        // Another record of the same achievement standing keeps it held.
-        List<TreeLights.Lit> twice = List.of(new TreeLights.Lit("l1", "t1", "a", "x"),
-            new TreeLights.Lit("l4", "t3", "d", "x"));
-        assertThat(TreeLights.held(twice, List.of("l1"))).containsExactly("x");
+    void anAchievementIsHeldWhileAnAwardOfItIsNotRevoked() {
+        List<TreeLights.Award> awards = List.of(new TreeLights.Award("w1", "x"), new TreeLights.Award("w2", "y"));
+        assertThat(TreeLights.held(awards, List.of())).containsExactlyInAnyOrder("x", "y");
+        assertThat(TreeLights.held(awards, List.of("w2"))).containsExactly("x");
+        // Another award of the same achievement standing (a node and the answers, say) keeps it held.
+        List<TreeLights.Award> twice = List.of(new TreeLights.Award("w1", "x"), new TreeLights.Award("w4", "x"));
+        assertThat(TreeLights.held(twice, List.of("w1"))).containsExactly("x");
+        assertThat(TreeLights.held(twice, List.of("w1", "w4"))).isEmpty();
     }
 
     @Test

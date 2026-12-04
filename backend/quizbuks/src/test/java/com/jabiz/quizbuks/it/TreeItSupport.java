@@ -1,5 +1,6 @@
 package com.jabiz.quizbuks.it;
 
+import com.jabiz.quizbuks.tree.TreeLights;
 import com.jabiz.quizbuks.tree.TreeProcesses;
 
 import java.time.Duration;
@@ -13,6 +14,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** Knowledge maps for the tests (F-S2): nodes and conditions as the processes take them, saving and the review. */
 abstract class TreeItSupport extends PlayItSupport {
+
+    /** Q118d: a person's awards as {@link TreeLights#held} takes them, from the stored rows. */
+    static List<TreeLights.Award> awards(String subjectKind, String subjectId) {
+        return query("SELECT award_id, achievement_id FROM qb_achievement_award_version WHERE subject_kind = ? "
+            + "AND subject_id = ?", subjectKind, subjectId).stream().map(row -> new TreeLights.Award(
+                String.valueOf(row.get("award_id")), (String) row.get("achievement_id"))).toList();
+    }
+
+    /** Q118d: the awards of a person revoked, from the stored rows. */
+    static List<String> revokedAwards(String subjectKind, String subjectId) {
+        return query("SELECT award_id FROM qb_achievement_award_revocation_version WHERE subject_kind = ? "
+            + "AND subject_id = ?", subjectKind, subjectId).stream().map(row -> (String) row.get("award_id")).toList();
+    }
 
     static Map<String, Object> name(String text) {
         return Map.of("en", text);

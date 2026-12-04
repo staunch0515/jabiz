@@ -30,4 +30,4 @@ SELECT
     CAST(:verifyAddress AS varchar(300)) AS verifyAddress
 FROM {{QbCertificate}} c
 WHERE c.{{QbCertificate.certificateId}} = :certificateId
-  AND c.{{QbCertificate.source}} = 'NODE'
+  AND c.{{QbCertificate.source}} IN ('NODE', 'RECORD')

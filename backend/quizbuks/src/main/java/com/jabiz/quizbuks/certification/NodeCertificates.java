@@ -10,6 +10,7 @@ import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.identity.AccountEditing;
 import com.jabiz.quizbuks.identity.QbAccounts;
 import com.jabiz.quizbuks.operator.QbOperators;
+import com.jabiz.quizbuks.achievement.QbAchievements;
 import com.jabiz.quizbuks.setup.QbParams;
 import com.jabiz.quizbuks.tree.QbTrees;
 import com.jabiz.runtime.EntityInstance;
@@ -83,6 +84,12 @@ public final class NodeCertificates {
     static final String OPERATORS = "nodeCertificate.operators";
     static final String OWNERS = "nodeCertificate.owners";
     static final String WRITTEN = "nodeCertificate.written";
+    /** Q118d: the person's awards got from the answers, their revocations, and the achievements named. */
+    static final String AWARDS = "nodeCertificate.awards";
+    static final String AWARD_REVOCATIONS = "nodeCertificate.awardRevocations";
+    static final String ACHIEVEMENTS = "nodeCertificate.achievements";
+    /** Q118d: the source of a certificate of an achievement got from the answers. */
+    public static final String RECORD = QbCertificates.RECORD;
 
     private NodeCertificates() {}
 
@@ -130,7 +137,7 @@ public final class NodeCertificates {
                 : 0))
             .step("Draw the seed of the keys", RandomBytesStep.class, new RandomBytesStep.Metadata(SEED, SEED_BYTES))
             .step("Load the issuer's name", LoadParams.<ProcessContext>optional(ProcessContext::opTime, PARAMS,
-                QbParams.ISSUER_NAME))
+                QbParams.ISSUER_NAME, QbParams.ACHIEVEMENT_OFFICIAL_OWNER))
             .step("Lock the person's certificates", HoldLock.<ProcessContext>exclusive(
                 ctx -> lockName(subjectId(ctx))))
             .step("Read the lit records, revocations, certificates and the names of the person",
@@ -144,7 +151,15 @@ public final class NodeCertificates {
                     QueryEntities.query(QbCertificates.DATASET, ctx -> EntityQuery.builder()
                         .where(new QueryPredicate.And(List.of(
                             new QueryPredicate.Eq("userId", subjectId(ctx)),
-                            new QueryPredicate.Eq("source", NODE)))).limit(MAX_ROWS).build(), EXISTING),
+                            new QueryPredicate.In("source", List.of(NODE, RECORD))))).limit(MAX_ROWS).build(),
+                        EXISTING),
+                    QueryEntities.query(QbAchievements.defaultDataset(QbAchievements.AWARD), ctx -> EntityQuery
+                        .builder().where(new QueryPredicate.And(List.of(
+                            new QueryPredicate.Eq("subjectId", subjectId(ctx)),
+                            new QueryPredicate.Eq("source", QbAchievements.RECORD)))).limit(MAX_ROWS).build(), AWARDS),
+                    QueryEntities.query(QbAchievements.defaultDataset(QbAchievements.AWARD_REVOCATION), ctx -> EntityQuery
+                        .builder().where(new QueryPredicate.Eq("subjectId", subjectId(ctx))).limit(MAX_ROWS).build(),
+                        AWARD_REVOCATIONS),
                     QueryEntities.query(QbAccounts.defaultDataset(QbAccounts.PROFILE), ctx -> EntityQuery.builder()
                         .where(new QueryPredicate.Eq("userId", subjectId(ctx))).limit(1).build(), PROFILE),
                     QueryEntities.query(QbAccounts.defaultDataset(QbAccounts.SPONSOR), ctx -> EntityQuery.builder()
@@ -153,13 +168,19 @@ public final class NodeCertificates {
                     QueryEntities.query(SecurityEntities.USER_DATASET, ctx -> EntityQuery.builder()
                         .where(new QueryPredicate.In("userId", AccountEditing.uuids(subjectId(ctx)))).limit(1).build(),
                         ERASED)))
-            .step("Read the maps of the lit records", QueryEntities.<ProcessContext>of(
-                QbTrees.defaultDataset(QbTrees.TREE), ctx -> {
+            .step("Read the maps of the lit records and the achievements got", QueryEntities.<ProcessContext>all(
+                QueryEntities.query(QbTrees.defaultDataset(QbTrees.TREE), ctx -> {
                     Set<Object> treeIds = new LinkedHashSet<>();
                     due(ctx).forEach(lit -> treeIds.add(String.valueOf((Object) lit.get("treeId"))));
                     return EntityQuery.builder().where(new QueryPredicate.In("treeId", List.copyOf(treeIds)))
                         .limit(Math.max(1, treeIds.size())).build();
-                }, TREES))
+                }, TREES),
+                QueryEntities.query(QbAchievements.DEFAULT_DATASET, ctx -> {
+                    List<Object> ids = dueAwards(ctx).stream().map(award -> (Object) String.valueOf(
+                        (Object) award.get("achievementId"))).distinct().toList();
+                    return EntityQuery.builder().where(new QueryPredicate.In("achievementId", ids))
+                        .limit(Math.max(1, ids.size())).build();
+                }, ACHIEVEMENTS)))
             .step("Read the operators and Sponsors who own them", QueryEntities.<ProcessContext>all(
                 QueryEntities.query(QbOperators.defaultDataset(QbOperators.OPERATOR), ctx -> EntityQuery.builder()
                     .where(new QueryPredicate.In("operatorId", owners(ctx, QbTrees.OPERATOR)))
@@ -194,6 +215,26 @@ public final class NodeCertificates {
             .toList();
     }
 
+    /**
+     * Q118d: the awards got from the answers that need a certificate now: not revoked, none written, oldest first; none
+     * for an erased account. (A node's achievement keeps its certificate through its lit record.)
+     */
+    static List<EntityInstance> dueAwards(ProcessContext ctx) {
+        if (erased(ctx)) {
+            return List.of();
+        }
+        Set<String> revoked = new LinkedHashSet<>();
+        list(ctx, AWARD_REVOCATIONS).forEach(row -> revoked.add(String.valueOf((Object) row.get("awardId"))));
+        Set<String> done = new LinkedHashSet<>();
+        list(ctx, EXISTING).stream().filter(row -> row.get("awardId") != null)
+            .forEach(row -> done.add(String.valueOf((Object) row.get("awardId"))));
+        return list(ctx, AWARDS).stream()
+            .filter(award -> !revoked.contains(String.valueOf(award.id())) && !done.contains(String.valueOf(award.id())))
+            .sorted(Comparator.comparing((EntityInstance award) -> CertificateProcesses.instant(award.get("awardedAt")))
+                .thenComparing(award -> String.valueOf(award.id())))
+            .toList();
+    }
+
     private static boolean erased(ProcessContext ctx) {
         return list(ctx, ERASED).stream().anyMatch(user -> user.get("erasedAt") != null);
     }
@@ -203,6 +244,10 @@ public final class NodeCertificates {
         Set<Object> ids = new LinkedHashSet<>();
         list(ctx, TREES).stream().filter(tree -> ownerKind.equals(tree.get("ownerKind")))
             .forEach(tree -> ids.add(String.valueOf((Object) tree.get("ownerId"))));
+        if (QbTrees.SPONSOR.equals(ownerKind)) {
+            // Q118d: the owners of the achievements got from the answers issue their certificates.
+            dueAwards(ctx).forEach(award -> ids.add(String.valueOf((Object) award.get("ownerId"))));
+        }
         return List.copyOf(ids);
     }
 
@@ -241,6 +286,30 @@ public final class NodeCertificates {
             ctx.changes().insert(QbCertificates.CERTIFICATE, values);
             written++;
         }
+        for (EntityInstance award : dueAwards(ctx)) {
+            String achievementId = String.valueOf((Object) award.get("achievementId"));
+            EntityInstance achievement = list(ctx, ACHIEVEMENTS).stream()
+                .filter(row -> String.valueOf(row.id()).equals(achievementId)).findFirst().orElse(null);
+            if (achievement == null) {
+                continue; // an achievement is never deleted; read again next time
+            }
+            String awardId = String.valueOf(award.id());
+            Map<String, Object> values = new LinkedHashMap<>();
+            values.put("userId", subjectId(ctx));
+            values.put("source", RECORD);
+            values.put("subjectKind", USER);
+            values.put("awardId", awardId);
+            values.put("achievementId", achievementId);
+            values.put("heldFrom", CertificateProcesses.instant(award.get("awardedAt")));
+            values.put("holderName", holderName(ctx, false));
+            values.put("certificateNames", achievement.get("name"));
+            values.put("issuerName", achievementIssuer(ctx, String.valueOf((Object) award.get("ownerId")), messages));
+            values.put("verifyKey", verifyKey(seed, awardId));
+            values.put("shared", true);
+            values.put("issuedAt", ctx.opTime());
+            ctx.changes().insert(QbCertificates.CERTIFICATE, values);
+            written++;
+        }
         ctx.put(WRITTEN, written);
     }
 
@@ -269,6 +338,28 @@ public final class NodeCertificates {
         } else {
             ParamValues params = ctx.contains(PARAMS) ? ctx.get(PARAMS, ParamValues.class) : null;
             name = params == null ? null : params.find(QbParams.ISSUER_NAME, String.class).orElse(null);
+        }
+        if (name == null || name.isBlank()) {
+            name = messages.find(PLATFORM_ISSUER_KEY, Locale.ENGLISH).orElse("QuizBuks");
+        }
+        return name.strip();
+    }
+
+    /**
+     * Q118d: the issuer of an achievement got from the answers: its owner's company; the official Sponsor's
+     * ({@code qb.achievement.official-owner}) is the platform's, as a platform map's.
+     */
+    private static String achievementIssuer(ProcessContext ctx, String owner, MessageCatalog messages) {
+        ParamValues params = ctx.contains(PARAMS) ? ctx.get(PARAMS, ParamValues.class) : null;
+        String official = params == null ? null
+            : params.find(QbParams.ACHIEVEMENT_OFFICIAL_OWNER, Object.class).map(String::valueOf).orElse(null);
+        String name = null;
+        if (official != null && official.equals(owner)) {
+            name = params.find(QbParams.ISSUER_NAME, String.class).orElse(null);
+        } else {
+            name = list(ctx, OWNERS).stream()
+                .filter(row -> String.valueOf((Object) row.get("userId")).equals(owner))
+                .map(row -> (String) row.get("company")).findFirst().orElse(null);
         }
         if (name == null || name.isBlank()) {
             name = messages.find(PLATFORM_ISSUER_KEY, Locale.ENGLISH).orElse("QuizBuks");

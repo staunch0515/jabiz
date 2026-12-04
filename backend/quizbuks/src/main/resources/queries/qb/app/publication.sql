@@ -1,7 +1,7 @@
 /*---
 id: qb.app.publication
 description: One publication's page for a taker (U-20 – U-23) with the caller's own attempt; none when they cannot see it (F-S8 blocked; F-S2d, a node's prerequisites not lit)
-entities: [QbRegionException, QbBlock, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbPublicationStats, QbStatsRun, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbQuizVersion, QbAttempt, QbPublicationOwner, QbInvitation, QbProfileAttribute, QbPublicationCriterion, QbReferral, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbTree, QbTreeNodeDef, QbTreeVersion, QbAchievement, SysParam]
+entities: [QbRegionException, QbBlock, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbPublicationStats, QbStatsRun, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbQuizVersion, QbAttempt, QbPublicationOwner, QbInvitation, QbProfileAttribute, QbPublicationCriterion, QbReferral, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation, QbTree, QbTreeNodeDef, QbTreeVersion, QbAchievement, SysParam]
 datasets:
   QbRegionException: urn:jabiz:dataset:public:QbRegionException
   QbBlock: urn:jabiz:dataset:me:QbBlock
@@ -20,6 +20,8 @@ datasets:
   QbPublicationCriterion: urn:jabiz:dataset:default:QbPublicationCriterion
   QbTreeNode: urn:jabiz:dataset:default:QbTreeNode
   QbTreeLit: urn:jabiz:dataset:me:QbTreeLit
+  QbAchievementAward: urn:jabiz:dataset:me:QbAchievementAward
+  QbAchievementAwardRevocation: urn:jabiz:dataset:me:QbAchievementAwardRevocation
   QbTreeLitRevocation: urn:jabiz:dataset:me:QbTreeLitRevocation
   QbTree: urn:jabiz:dataset:default:QbTree
   QbTreeNodeDef: urn:jabiz:dataset:default:QbTreeNodeDef
@@ -348,10 +350,15 @@ SELECT
                SELECT 1 FROM jsonb_array_elements_text(CAST(coalesce(tn.{{QbTreeNode.beforeAnswer}}, '[]') AS jsonb)) AS ba(node)
                WHERE NOT EXISTS (
                    SELECT 1 FROM {{QbTreeLit}} tl
-                   WHERE (tl.{{QbTreeLit.treeId}} = split_part(ba.node, '/', 1) AND tl.{{QbTreeLit.nodeId}} = split_part(ba.node, '/', 2)
-                          OR left(ba.node, 2) = 'a:' AND tl.{{QbTreeLit.achievementId}} = substr(ba.node, 3))
+                   WHERE tl.{{QbTreeLit.treeId}} = split_part(ba.node, '/', 1) AND tl.{{QbTreeLit.nodeId}} = split_part(ba.node, '/', 2)
                      AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} tr
-                                     WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text)))))) AS nodeUnlocked,
+                                     WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text))
+                   UNION ALL
+                   -- Q118d: an achievement is held through its award (tree.TreeLights#held).
+                   SELECT 1 FROM {{QbAchievementAward}} aw
+                   WHERE left(ba.node, 2) = 'a:' AND aw.{{QbAchievementAward.achievementId}} = substr(ba.node, 3)
+                     AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} ar
+                                     WHERE ar.{{QbAchievementAwardRevocation.awardId}} = CAST(aw.{{QbAchievementAward.awardId}} AS text)))))) AS nodeUnlocked,
     -- F-S2d: a publication bound to a node whose prerequisites (the nodes to be lit before answering) the caller has
     -- not all lit is as if it did not exist, unless they have an attempt of it (tree.TreeLights#visible; qb.app.feed,
     -- qb.app.publication-tiers and qb.app.inbox write the same; TreeLightsIT compares). In effect or not.
@@ -363,10 +370,15 @@ SELECT
                SELECT 1 FROM jsonb_array_elements_text(CAST(coalesce(tn.{{QbTreeNode.beforeAnswer}}, '[]') AS jsonb)) AS ba(node)
                WHERE NOT EXISTS (
                    SELECT 1 FROM {{QbTreeLit}} tl
-                   WHERE (tl.{{QbTreeLit.treeId}} = split_part(ba.node, '/', 1) AND tl.{{QbTreeLit.nodeId}} = split_part(ba.node, '/', 2)
-                          OR left(ba.node, 2) = 'a:' AND tl.{{QbTreeLit.achievementId}} = substr(ba.node, 3))
+                   WHERE tl.{{QbTreeLit.treeId}} = split_part(ba.node, '/', 1) AND tl.{{QbTreeLit.nodeId}} = split_part(ba.node, '/', 2)
                      AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} tr
-                                     WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text)))))) AS visible,
+                                     WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text))
+                   UNION ALL
+                   -- Q118d: an achievement is held through its award (tree.TreeLights#held).
+                   SELECT 1 FROM {{QbAchievementAward}} aw
+                   WHERE left(ba.node, 2) = 'a:' AND aw.{{QbAchievementAward.achievementId}} = substr(ba.node, 3)
+                     AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} ar
+                                     WHERE ar.{{QbAchievementAwardRevocation.awardId}} = CAST(aw.{{QbAchievementAward.awardId}} AS text)))))) AS visible,
     -- F-S2d: the node's name in the version in effect, and whether the caller has lit it (one of the three states the
     -- page shows: a publication they see has its prerequisites lit, so the node is lit or open to be lit).
     (SELECT nd.{{QbTreeNodeDef.name}} FROM {{QbTree}} t
