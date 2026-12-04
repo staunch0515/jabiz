@@ -39,8 +39,12 @@
   /* The Sponsor's initial (the name's menu, "Today"'s head). */
   --qb-desk-avatar: #d9cbb4;
   --qb-desk-avatar-foreground: #5a4630;
-  /* Headings and the name at the top: system serif fonts only (F-F12), Noto Serif SC where it is installed. */
-  --qb-desk-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "Noto Serif JP", "Hiragino Mincho ProN",
+  /*
+   * Headings and the name at the top: system serif fonts only (F-F12), Noto Serif SC where it is installed. Latin,
+   * digits and "·" first from a Latin serif: a Chinese fallback such as Songti draws "·" full-width and its spaces
+   * wide, which left gaps in "要你处理的 · 3 件".
+   */
+  --qb-desk-serif: "QB Desk Latin Serif", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "Noto Serif JP", "Hiragino Mincho ProN",
     "Yu Mincho", Georgia, serif;
 }
 
@@ -71,6 +75,13 @@
   --chart-1: #e08a5f;
   --qb-desk-avatar: #4a3d2e;
   --qb-desk-avatar-foreground: #e8dcc6;
+}
+
+/* The Latin part of the serif headings, from the system's own fonts (no download); lining figures first. */
+@font-face {
+  font-family: "QB Desk Latin Serif";
+  src: local("Times New Roman"), local("Noto Serif"), local("Liberation Serif"), local("Georgia");
+  unicode-range: U+0020-007E, U+00A0, U+00B7, U+2009, U+202F;
 }
 
 @theme inline {

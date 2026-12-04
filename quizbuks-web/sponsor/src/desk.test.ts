@@ -42,6 +42,8 @@ describe('the Sponsor theme (S1, direction A)', () => {
   it('is the board\'s: paper, terracotta, ink and the avatar\'s colours', () => {
     expect(tokens(':root')).toMatchObject({ background: '#f7f5f0', primary: '#a8522a', foreground: '#1f1d1a',
       'qb-desk-avatar': '#d9cbb4', 'qb-desk-avatar-foreground': '#5a4630' })
-    expect(css).toMatch(/--qb-desk-serif: "Noto Serif SC"/)
+    // Latin, digits and "·" from a Latin serif before the Chinese one (no full-width "·" in "要你处理的 · 3 件").
+    expect(css).toMatch(/--qb-desk-serif: "QB Desk Latin Serif", "Noto Serif SC"/)
+    expect(css).toMatch(/unicode-range: U\+0020-007E, U\+00A0, U\+00B7/)
   })
 })

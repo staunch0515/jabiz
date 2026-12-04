@@ -160,7 +160,7 @@ function TodayHead({ now, fresh }: { now: Date; fresh: boolean }) {
   return (
     <div className="flex items-center gap-3.5" data-testid="today-head">
       <Avatar className="size-[52px]">
-        <AvatarFallback aria-hidden className="bg-qb-desk-avatar text-qb-desk-avatar-foreground font-desk-serif text-xl font-bold">
+        <AvatarFallback aria-hidden className="bg-qb-desk-avatar text-qb-desk-avatar-foreground text-xl font-bold">
           {initialOf(name)}
         </AvatarFallback>
       </Avatar>
