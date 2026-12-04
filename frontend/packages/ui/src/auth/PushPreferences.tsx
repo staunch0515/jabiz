@@ -37,7 +37,45 @@ export interface PushPreferencesProps {
   disable?: () => Promise<void>
   /** Turns one template off or on; `setPushPreference` by default. */
   save?: (template: string, subscribed: boolean) => Promise<void>
+  /**
+   * When push cannot be had here (the system has it off, the native shell has no APNs, the browser cannot receive it):
+   * `say` (default) says so; `hide` shows nothing, for an application that leaves out the whole section (phase
+   * 17zz37; with its own heading, through {@link usePushAvailability}).
+   */
+  whenUnavailable?: 'say' | 'hide'
   className?: string
+}
+
+/** Whether push can be had here: `off` when the system (or, in a native shell, APNs) is off, `unsupported` when the browser cannot. */
+export type PushAvailability = 'available' | 'off' | 'unsupported'
+
+/** Whether push can be had here, given the settings: the same judgement as {@link PushPreferences} (phase 17zz37). */
+export function pushAvailability(settings: PushSettings, supported: () => boolean = pushSupported,
+  native: () => NativePush | null = nativePush): PushAvailability {
+  // In a native shell the device is Apple's token: unavailable while the server has no APNs.
+  if (!settings.enabled || (native() && !settings.apns)) return 'off'
+  return supported() ? 'available' : 'unsupported'
+}
+
+/**
+ * Whether push can be had here (phase 17zz37, board ㉚), for an application that leaves out its notifications section
+ * (heading included) when it cannot: `loading` until known, `unknown` when the settings could not be read.
+ */
+export function usePushAvailability({ load = pushSettings, supported = pushSupported, native = nativePush }:
+  Pick<PushPreferencesProps, 'load' | 'supported' | 'native'> = {}): PushAvailability | 'loading' | 'unknown' {
+  const [availability, setAvailability] = useState<PushAvailability | 'loading' | 'unknown'>('loading')
+  useEffect(() => {
+    let live = true
+    load()
+      .then((loaded) => live && setAvailability(pushAvailability(loaded, supported, native)))
+      .catch(() => live && setAvailability('unknown'))
+    return () => {
+      live = false
+    }
+    // `supported` and `native` are read once the settings are in.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [load])
+  return availability
 }
 
 /**
@@ -53,6 +91,7 @@ export function PushPreferences({
   enable = enablePush,
   disable = disablePush,
   save = setPushPreference,
+  whenUnavailable = 'say',
   className,
 }: PushPreferencesProps) {
   const { t } = useTranslation(AUTH_NAMESPACE)
@@ -124,9 +163,11 @@ export function PushPreferences({
   }
 
   if (!settings && !error) return <Spinner />
-  // In a native shell the device is Apple's token: unavailable while the server has no APNs.
-  const unavailable = settings && (!settings.enabled || (native() && !settings.apns)) ? t('pushPreferences.disabled')
-    : !supported() ? t('pushPreferences.unsupported') : null
+  const availability = settings ? pushAvailability(settings, supported, native) : supported() ? 'available'
+    : 'unsupported'
+  const unavailable = availability === 'off' ? t('pushPreferences.disabled')
+    : availability === 'unsupported' ? t('pushPreferences.unsupported') : null
+  if (unavailable && whenUnavailable === 'hide') return null
   return (
     <div className={cn('flex flex-col gap-4', className)} data-testid="push-preferences">
       <p className="text-muted-foreground text-sm">{t('pushPreferences.hint')}</p>
