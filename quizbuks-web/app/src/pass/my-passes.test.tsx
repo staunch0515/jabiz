@@ -64,7 +64,10 @@ describe('the tab "Show my pass" (F-F4)', () => {
     expect(screen.getByTestId('my-passes-intro'))
       .toHaveTextContent('Show it to the staff at the counter: they scan it or type the 6 digits.')
     expect(screen.getByTestId('scan-tab-pass')).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByTestId('scan-tab-pass')).toHaveTextContent('Show my pass 2')
+    expect(screen.getByTestId('scan-tab-pass')).toHaveTextContent('Show my pass2')
+    // The number is a pill (the requester 2026-12-04).
+    expect(screen.getByTestId('scan-tab-count')).toHaveTextContent(/^2$/)
+    expect(screen.getByTestId('scan-tab-count')).toHaveClass('rounded-full')
     // Scanning is the floating button's (Q113 §9.2): no entry of the bottom menu is marked.
     expect(document.querySelector('[data-slot="bottom-bar"] [aria-current]')).toBeNull()
     // The tabs come first: no head bar, no way back (the requester: back by the gesture).
@@ -76,13 +79,16 @@ describe('the tab "Show my pass" (F-F4)', () => {
     expect(await screen.findByTestId('pass-qr')).toBeInTheDocument()
   })
 
-  it('has an empty state that leads to what is waiting', async () => {
+  it('has an empty state of the board\'s two sentences, without a button', async () => {
     frameServer({ prizes: [] })
     window.history.replaceState(null, '', '/scan/pass')
     render(<App />)
-    expect(await screen.findByTestId('my-passes-empty')).toHaveTextContent('No prize pass to show')
-    await userEvent.click(screen.getByRole('link', { name: 'See what is waiting' }))
-    expect(window.location.pathname).toBe('/history/prizes')
+    const empty = await screen.findByTestId('my-passes-empty')
+    expect(empty).toHaveTextContent('No prize pass to show')
+    expect(within(empty).queryByRole('link')).toBeNull()
+    expect(within(empty).queryByRole('button')).toBeNull()
+    // No pass: no number on the tab.
+    expect(screen.queryByTestId('scan-tab-count')).toBeNull()
     await expectAccessible()
   })
 

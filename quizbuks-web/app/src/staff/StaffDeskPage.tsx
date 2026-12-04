@@ -279,14 +279,12 @@ export function StaffDesk({ initialRead = null, onReadCleared }: {
   }
   const tab: DeskTab = initialRead ? 'look' : tabOf(search)
   const count = items.length
-  const label = (key: DeskTab) => {
-    const name = t(`staff.desk.tabs.${key}`)
-    return key === 'pending' && count > 0 ? `${name} ${count}` : name
-  }
   const name = place.data.sponsorCompany ?? t('staff.theSponsor')
   const tabs = (
     <PageTabs label={t('staff.desk.tabsLabel')} indicator="label" fill current={tab}
-      tabs={DESK_TABS.map((key) => ({ key, path: deskPath(key), label: label(key) }))}
+      tabs={DESK_TABS.map((key) => ({ key, path: deskPath(key), label: t(`staff.desk.tabs.${key}`),
+        // The number of claims waiting, as a pill (the requester 2026-12-04).
+        badge: key === 'pending' ? count : undefined }))}
       renderLink={(item, props) => (
         <FrameLink to={item.path} replace {...props} data-testid={`staff-tab-${item.key}`} />
       )} />

@@ -63,10 +63,12 @@ describe('the counter (board ㊱)', () => {
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('云岭茶舍（样板）')
     expect(screen.getByTestId('lead-note')).toHaveTextContent('柜台 · 店员')
     expect(screen.getByTestId('lead-link')).toHaveAttribute('href', '/s/yunling')
-    // The four tabs, in the board's order; "待确认" with its count.
-    await waitFor(() => expect(screen.getByTestId('staff-tab-pending')).toHaveTextContent('待确认 2'))
+    // The four tabs, in the board's order; "待确认" with its count as a pill (the requester 2026-12-04).
+    await waitFor(() => expect(screen.getByTestId('staff-tab-pending')).toHaveTextContent('待确认2'))
     expect(['code', 'look', 'pending', 'today'].map((key) => screen.getByTestId(`staff-tab-${key}`).textContent))
-      .toEqual(['柜台码', '查领奖码', '待确认 2', '今天'])
+      .toEqual(['柜台码', '查领奖码', '待确认2', '今天'])
+    const pill = within(screen.getByTestId('staff-tab-pending')).getByText('2')
+    expect(pill).toHaveClass('rounded-full')
     expect(screen.getByTestId('staff-tab-code')).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId('staff-tab-look')).toHaveAttribute('href', '/staff?tab=look')
     // The code: the image, the ask and the two lines; no link text, no time it works until.

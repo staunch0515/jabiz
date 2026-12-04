@@ -80,7 +80,6 @@ const en = {
       show: 'Show',
       emptyTitle: 'No prize pass to show',
       empty: 'Win a prize to collect at a counter, and its pass appears here.',
-      toCollect: 'See what is waiting',
     },
   },
   me: {
@@ -181,7 +180,6 @@ const zh = {
       show: '出示',
       emptyTitle: '没有可出示的领奖码',
       empty: '赢得到店领取的奖品后，领奖码会在这里',
-      toCollect: '查看待领奖品',
     },
   },
   me: {
@@ -283,7 +281,6 @@ const ja = {
       show: '見せる',
       emptyTitle: '表示できる引き換えパスはありません',
       empty: '店頭で受け取る賞品を獲得すると、引き換えパスがここに表示されます',
-      toCollect: '受け取り待ちを見る',
     },
   },
   me: {

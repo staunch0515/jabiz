@@ -10,15 +10,15 @@ import { SCAN_PATH } from './path'
 
 /**
  * The two tabs of scanning (Q121e boards ⑬ ㊵): "扫码 | 出示领奖码 N", N the passes that can be shown now (none: no
- * number). On the camera's black (⑬) a pill pair in the middle; on the list (㊵) two columns underlined.
+ * number). On the camera's black (⑬) a pill pair in the middle; on the list (㊵) two columns underlined, N a pill.
  */
 export function ScanTabs({ current, variant }: { current: 'scan' | 'pass'; variant: 'pill' | 'underline' }) {
   const { t } = useTranslation(APP)
   const passes = useQuery({ queryKey: DUE_PASSES_QUERY, queryFn: readDuePasses, staleTime: 0 })
   const count = passes.data?.length ?? 0
   const tabs = [
-    { key: 'scan' as const, to: SCAN_PATH, label: t('frame.tabs.scan') },
-    { key: 'pass' as const, to: MY_PASSES_PATH, label: count > 0 ? `${t('frame.tabs.pass')} ${count}` : t('frame.tabs.pass') },
+    { key: 'scan' as const, to: SCAN_PATH, label: t('frame.tabs.scan'), count: 0 },
+    { key: 'pass' as const, to: MY_PASSES_PATH, label: t('frame.tabs.pass'), count },
   ]
   if (variant === 'pill') {
     return (
@@ -29,7 +29,7 @@ export function ScanTabs({ current, variant }: { current: 'scan' | 'pass'; varia
               data-testid={`scan-tab-${tab.key}`}
               className={cn('rounded-full px-4 py-2 text-[15px] font-bold no-underline',
                 tab.key === current ? 'bg-white text-black' : 'text-white')}>
-              {tab.label}
+              {tab.count > 0 ? `${tab.label} ${tab.count}` : tab.label}
             </Link>
           ))}
         </span>
@@ -45,6 +45,11 @@ export function ScanTabs({ current, variant }: { current: 'scan' | 'pass'; varia
           className={cn('relative flex h-13 items-center justify-center text-[15px] no-underline',
             tab.key === current ? 'text-foreground font-bold' : 'text-muted-foreground font-medium')}>
           {tab.label}
+          {/* The number as a pill (the requester 2026-12-04), as the platform's page tabs draw it. */}
+          {tab.count > 0 && (
+            <span className="bg-primary text-primary-foreground ml-1.5 rounded-full px-1.5 text-xs leading-5 font-semibold"
+              data-testid="scan-tab-count">{tab.count}</span>
+          )}
           {tab.key === current && <span aria-hidden className="bg-primary absolute bottom-0 h-1 w-21 rounded-full" />}
         </Link>
       ))}

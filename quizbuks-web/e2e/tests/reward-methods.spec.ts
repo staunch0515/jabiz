@@ -270,6 +270,8 @@ test('a Taker finds the prize under "To collect" and shows the pass from the sca
     await expect(tab).toHaveText('Show my pass 1')
     await tab.click()
     await expect(page).toHaveURL(/\/taker\/scan\/pass$/)
+    // On ㊵ the number is a pill.
+    await expect(page.getByTestId('scan-tab-count')).toHaveText('1')
     await expect(page.getByTestId('my-pass')).toHaveCount(1)
     await expectAccessible(page, 'app show my pass')
     await page.getByTestId('pass-show').click()

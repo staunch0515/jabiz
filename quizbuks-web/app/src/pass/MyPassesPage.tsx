@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Gift } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { EmptyState } from '../frame/EmptyState'
-import { PRIZES_PATH, passShowPath } from '../frame/areas'
+import { passShowPath } from '../frame/areas'
 import { useClaimHead } from '../frame/Header'
 import { Bone, Loading } from '../frame/Placeholder'
 import { DUE_PASSES_QUERY, readDuePasses, type Prize } from '../frame/prizes'
@@ -82,9 +82,8 @@ export function MyPassesPage() {
         <PageState kind="error" description={problemText(passes.error)}
           action={<Button variant="outline" onClick={() => void passes.refetch()}>{tQb('retry')}</Button>} />
       ) : passes.data.length === 0 ? (
-        <EmptyState title={t('pass.mine.emptyTitle')} description={t('pass.mine.empty')}
-          action={<Button asChild className="h-12 w-full rounded-full font-bold"><Link to={PRIZES_PATH}>{t('pass.mine.toCollect')}</Link></Button>}
-          data-testid="my-passes-empty" />
+        // The board's two sentences only, no button (the requester 2026-12-04).
+        <EmptyState title={t('pass.mine.emptyTitle')} description={t('pass.mine.empty')} data-testid="my-passes-empty" />
       ) : (
         <ul className="border-border -mx-4 flex flex-col border-t" data-testid="my-passes-list">
           {passes.data.map((prize) => <PassRow key={prize.prizeId} prize={prize} now={now} />)}
