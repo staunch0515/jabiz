@@ -11,6 +11,8 @@ describe('the sign-in pages\' texts (Q122b)', () => {
   it('say what boards ㉞e ㉟ ㉞c ㉞d ㉟i ㉟j say, in Chinese', () => {
     expect(text('zh', 'account.email')).toBe('邮箱')
     expect(text('zh', 'account.emailRequired')).toBe('请输入邮箱。')
+    // ㉞ ㉞b: the line between the providers and the address (Q122b2)
+    expect(text('zh', 'login.orWith')).toBe('或')
     // ㉟
     expect(text('zh', 'continue.sentTitle')).toBe('去邮箱点链接')
     expect(text('zh', 'continue.sentLead')).toBe('我们发了一封邮件到')

@@ -29,6 +29,8 @@ addMessages(AUTH_NAMESPACE, {
   },
   zh: {
     account: { email: '邮箱', emailRequired: '请输入邮箱。' },
+    // ㉞ ㉞b: the line between the providers and the address says only "或" (Q122b2).
+    login: { orWith: '或' },
     continue: {
       sentTitle: '去邮箱点链接',
       sentLead: '我们发了一封邮件到',
