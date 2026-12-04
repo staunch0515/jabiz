@@ -221,7 +221,7 @@ test('scrolling on a phone: the head follows down after 20 px, only a quick swip
 })
 
 test.describe('the navigation (Q113 §9.1, §9.2)', () => {
-  test('a phone: the bottom menu of four icons, the floating scan button, the drawer of 280 px', async ({ page, request }) => {
+  test('a phone: the bottom menu of four icons, the floating scan button, the drawer of 300 px', async ({ page, request }) => {
     const me = await takerInJapan(request, 'Nav')
     await page.setViewportSize({ width: 390, height: 844 })
     await signIn(page, '/taker/', me.email)
@@ -247,15 +247,15 @@ test.describe('the navigation (Q113 §9.1, §9.2)', () => {
     const barTop = (await bar.boundingBox())!.y
     expect(barTop - (fab.y + fab.height), '20 px above the bar').toBeCloseTo(20, 0)
 
-    // The drawer: from the left, 280 px, its rows 20 px bold.
+    // The drawer: from the left, 300 px (board ⑭), its rows 19 px bold.
     await page.getByTestId('head-avatar').click()
     const drawer = page.getByTestId('drawer')
     await expect(drawer).toBeVisible()
     await page.waitForTimeout(600)
     const box = (await drawer.boundingBox())!
     expect(box.x, 'from the left').toBeCloseTo(0, 0)
-    expect(box.width, 'the drawer is 280 px').toBeCloseTo(280, 0)
-    expect(await style(page, '[data-testid="drawer-me"]', 'font-size')).toBe('20px')
+    expect(box.width, 'the drawer is 300 px').toBeCloseTo(300, 0)
+    expect(await style(page, '[data-testid="drawer-me"]', 'font-size')).toBe('19px')
     expect(await style(page, '[data-testid="drawer-me"]', 'font-weight')).toBe('700')
     await page.getByTestId('drawer-me').click()
     await expect(page).toHaveURL(/\/taker\/account$/)
