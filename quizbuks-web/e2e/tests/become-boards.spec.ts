@@ -24,8 +24,8 @@ test.beforeEach(async ({ request }) => {
 const NAME = { zh: '好好学习吧技能图', en: 'Platform skills' }
 
 /**
- * ㊸'s two gates as one map: 成为学者 (a pass), 学者基本功 (a pass) and 成为发起方 (two of: 成为学者 lit before
- * answering, 学者基本功 lit before answering, a pass).
+ * ㊸'s two gates as one map: 成为学者 (a pass), 学者基本功 (a pass) and 成为发起方 (two of: 成为学者 lit, 学者基本功
+ * lit, a pass; "before answering" is only for a top-level ALL, QB_TREE_BEFORE_ANSWER_NESTED).
  */
 async function gateMap(request: APIRequestContext, token: string) {
   const tree = await run(request, token, 'QB_TREE_CREATE', { ownerKind: 'SPONSOR', name: NAME })
@@ -35,7 +35,7 @@ async function gateMap(request: APIRequestContext, token: string) {
       { key: 'scholar', name: { zh: '成为学者', en: 'Become a scholar' }, condition: passed },
       { key: 'basics', name: { zh: '学者基本功', en: 'Scholar basics' }, condition: passed },
       { key: 'sponsor', name: { zh: '成为发起方', en: 'Become a Sponsor' }, condition: { op: 'AT_LEAST', n: 2, items: [
-        { node: 'scholar', beforeAnswer: true }, { node: 'basics', beforeAnswer: true }, { passed: true }] } },
+        { node: 'scholar' }, { node: 'basics' }, { passed: true }] } },
     ] })
   expect(saved.problems).toEqual([])
   const submitted = await run(request, token, 'QB_TREE_SUBMIT', { treeId: tree.treeId, baseRevision: saved.revision })
