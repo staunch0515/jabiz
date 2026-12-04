@@ -72,20 +72,44 @@ export interface NodeRef {
   lit: boolean
 }
 
+/** Q118a2-2: a node whose lighting grants an achievement the condition names. */
+export interface GrantedBy {
+  tree: string
+  treeName: I18nText | null
+  node: string
+  nodeName: I18nText | null
+  lit: boolean
+}
+
 /**
- * Q118a2-2: an achievement the condition names, with its name, who grants it (the owner's company; null: the platform)
- * and whether the person has it. Read from the same `refs` once the server gives them.
+ * Q118a2-2: an achievement the condition names, as `qb.app.tree`'s column `achievements` gives it: its name, who
+ * grants it (the issuer's company; null: the platform), whether the person has it, and the nodes that grant it.
  */
 export interface AchievementRef {
   achievement: string
   name: I18nText | null
   issuer: string | null
   held: boolean
+  heldAt: string | null
+  beforeAnswer: boolean
+  grantedBy: GrantedBy[]
 }
 
-/** Whether a reference names an achievement rather than a node. */
-export function isAchievementRef(ref: NodeRef | AchievementRef): ref is AchievementRef {
-  return 'achievement' in ref
+function achievementRefs(value: unknown): AchievementRef[] {
+  return json<Record<string, unknown>[]>(value, []).map((item) => ({
+    achievement: String(item.achievement),
+    name: json<I18nText | null>(item.name, null),
+    issuer: item.issuerName == null ? null : String(item.issuerName),
+    held: item.held === true,
+    heldAt: item.heldAt == null ? null : String(item.heldAt),
+    beforeAnswer: item.beforeAnswer === true,
+    grantedBy: json<GrantedBy[]>(item.grantedBy, []),
+  }))
+}
+
+/** Whether an `unmet` entry names an achievement (`a:<id>`, Q118a2-2) rather than a node (`<graph>/<node>`). */
+export function isAchievementEntry(entry: string): boolean {
+  return entry.startsWith('a:')
 }
 
 /** One node of a graph for the component: the facts, read from a row of `qb.app.tree`. */
@@ -98,7 +122,7 @@ export interface GraphNode {
   lit: boolean
   unmet: string[]
   refs: NodeRef[]
-  /** Q118a2-2: the achievements the condition names. */
+  /** Q118a2-2: the achievements the condition names (column `achievements`). */
   achievementRefs?: AchievementRef[]
   /** The `qb.tree.gate.*` parameters that name the node: the platform features lighting it opens. */
   gates: string[]
@@ -139,9 +163,7 @@ export function graphOf(rows: Record<string, unknown>[]): Graph | null {
     ownerId: first.ownerId == null ? null : String(first.ownerId),
     name: json<I18nText>(first.treeName, {}),
     description: json<I18nText | null>(first.treeDescription, null),
-    nodes: rows.map((row) => {
-      const refs = json<(NodeRef | AchievementRef)[]>(row.refs, [])
-      return {
+    nodes: rows.map((row) => ({
       nodeId: String(row.nodeId),
       name: json<I18nText>(row.name, {}),
       description: json<I18nText | null>(row.description, null),
@@ -149,13 +171,13 @@ export function graphOf(rows: Record<string, unknown>[]): Graph | null {
       seq: Number(row.seq ?? 0),
       lit: row.lit === true,
       unmet: json<string[]>(row.unmet, []),
-      refs: refs.filter((ref): ref is NodeRef => !isAchievementRef(ref)),
-      achievementRefs: refs.filter(isAchievementRef),
+      refs: json<NodeRef[]>(row.refs, []),
+      achievementRefs: achievementRefs(row.achievements),
       gates: typeof row.gates === 'string' && row.gates ? row.gates.split(',') : [],
       achievementId: row.achievementId == null ? null : String(row.achievementId),
       achievementName: json<I18nText | null>(row.achievementName, null),
       litAt: row.litAt == null ? null : String(row.litAt),
-    }}).sort((a, b) => a.seq - b.seq),
+    })).sort((a, b) => a.seq - b.seq),
   }
 }
 

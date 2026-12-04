@@ -170,6 +170,8 @@ export const HELP_CODE = {
 export const TREE = {
   myTrees: 'qb.app.trees',
   tree: 'qb.app.tree',
+  /** Q122d: how many have lit each node (from the minimum group up). */
+  litCounts: 'qb.app.tree-lit-counts',
   publicPageTree: 'qb.public.sponsor-page-tree',
   sponsorTrees: 'qb.sponsor.trees',
   sponsorVersions: 'qb.sponsor.tree-versions',

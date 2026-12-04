@@ -81,6 +81,28 @@ describe('the skill map (Q122d)', () => {
     expect(defaultCenter(tea(), 'gone', null)).toBe('td')
   })
 
+  it('reads a medal needed before answering from unmet as a:<id> (Q118a2-2)', () => {
+    const rows = TEA_ROWS.map((row) => (row.nodeId !== 'yb' ? row : {
+      ...row,
+      condition: JSON.stringify({ op: 'ALL', items: [{ achievement: 'a-safe', beforeAnswer: true }, { passed: true }] }),
+      unmet: JSON.stringify(['a:a-safe']),
+      achievements: JSON.stringify([{ achievement: 'a-safe', name: { zh: '茶叶加工安全' }, issuerId: null,
+        issuerName: null, held: false, heldAt: null, beforeAnswer: true, grantedBy: [] }]),
+    }))
+    const map = mapOf(rows, TEA_STARTABLE)
+    const yb = map.nodes.get('yb')!
+    expect(yb.state).toBe('LOCKED')
+    expect(yb.node.achievementRefs).toMatchObject([{ achievement: 'a-safe', issuer: null, beforeAnswer: true }])
+    expect(summary(yb, map.nodes, null)).toEqual([{ key: 'row.locked', params: { names: [{ zh: '茶叶加工安全' }] } }])
+    expect(conditionItems(yb, map.nodes)[0]).toMatchObject({ kind: 'achievement', met: false, beforeAnswer: true,
+      issuer: null })
+  })
+
+  it('reads who grants a medal (Q118a2-2)', () => {
+    expect(tea().nodes.get('yb')!.node.achievementRefs![0]).toMatchObject({ issuer: '好好学习吧', held: false,
+      grantedBy: [{ tree: 'safe', node: 'jg', lit: false }] })
+  })
+
   it('holds a medal only when it is held (Q118a2-2)', () => {
     const condition = { op: 'ALL' as const, items: [{ achievement: 'a' }] }
     expect(holds(condition, new Set(), false)).toBe(false)

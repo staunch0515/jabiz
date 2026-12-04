@@ -17,7 +17,8 @@ interface Def {
   name: string
   condition: { op: string; items: Item[] }
   achievement?: string
-  achievementRefs?: Item[]
+  /** Q118a2-2: the column `achievements`, the medals the condition names. */
+  achievements?: Item[]
 }
 
 const NAMES: Record<string, string> = {
@@ -30,8 +31,10 @@ const DEFS: Def[] = [
   { id: 'tr', name: NAMES.tr, condition: all(pass) },
   { id: 'nt', name: NAMES.nt, condition: all(pass) },
   { id: 'gw', name: NAMES.gw, condition: all(pass) },
-  { id: 'yb', name: NAMES.yb, condition: all({ achievement: 'a-safe', beforeAnswer: true }, pass),
-    achievementRefs: [{ achievement: 'a-safe', name: zh('茶叶加工安全'), issuer: '好好学习吧', held: false }] },
+  { id: 'yb', name: NAMES.yb, condition: all({ achievement: 'a-safe' }, pass),
+    achievements: [{ achievement: 'a-safe', name: zh('茶叶加工安全'), issuerId: 's2', issuerName: '好好学习吧', held: false,
+      heldAt: null, beforeAnswer: false, grantedBy: [{ tree: 'safe', treeName: zh('茶叶加工'), node: 'jg',
+        nodeName: zh('加工车间安全'), lit: false }] }] },
   { id: 'hb', name: NAMES.hb, condition: all(node('gt')) },
   { id: 'cz', name: NAMES.cz, condition: all(node('gt')) },
   { id: 'zy', name: NAMES.zy, condition: all(node('tr'), pass) },
@@ -60,10 +63,9 @@ function rows(lit: ReadonlySet<string>): Record<string, unknown>[] {
     condition: JSON.stringify(def.condition), seq: index + 1, lit: lit.has(def.id),
     litAt: lit.has(def.id) ? '2026-09-18T03:00:00Z' : null,
     unmet: JSON.stringify(before(def.condition).filter((id) => !lit.has(id)).map((id) => `${TEA}/${id}`)),
-    refs: JSON.stringify([
-      ...named(def.condition).map((id) => ({ node: id, tree: TEA, name: zh(NAMES[id]), lit: lit.has(id) })),
-      ...(def.achievementRefs ?? []),
-    ]),
+    refs: JSON.stringify(named(def.condition).map((id) => ({ node: id, tree: TEA, name: zh(NAMES[id]),
+      lit: lit.has(id) }))),
+    achievements: JSON.stringify(def.achievements ?? []),
     gates: null,
     achievementId: def.achievement ? `a-${def.id}` : null,
     achievementName: def.achievement ? JSON.stringify(zh(def.achievement)) : null,

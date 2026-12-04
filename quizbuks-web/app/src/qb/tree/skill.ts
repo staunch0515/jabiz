@@ -1,5 +1,5 @@
 import { layout } from './layout'
-import { holds, type Condition, type Graph, type GraphNode, type NodeState } from './states'
+import { holds, isAchievementEntry, type Condition, type Graph, type GraphNode, type NodeState } from './states'
 
 /*
  * Q122d: the Taker's skill map as the boards ⑱ ⑱c ⑱c2 ⑱c3 read it (docs/quizbuks/plans/impl/Q122d.md §2), pure: each
@@ -131,7 +131,7 @@ export function conditionItems(skill: SkillNode, nodes: ReadonlyMap<string, Skil
         return
       }
       const named = condition.items.flatMap((item) => ('node' in item ? [namedOf(item.node, skill, nodes)] : []))
-      const n = condition.op === 'ANY' ? 1 : condition.n
+      const n = condition.op === 'AT_LEAST' ? condition.n : 1
       const litCount = condition.items.filter((item) => holds(item, lit, false, held)).length
       items.push({ kind: 'group', op: condition.op, n, nodes: named, litCount, met: litCount >= n })
       return
@@ -158,7 +158,7 @@ export function groupLabel(skill: SkillNode, parent: string): Piece | null {
     if (found) return
     if ('op' in condition) {
       const own = condition.op === 'ALL' ? label
-        : condition.op === 'ANY' ? { key: 'edge.any' } : { key: 'edge.atLeast', params: { n: condition.n } }
+        : condition.op === 'AT_LEAST' ? { key: 'edge.atLeast', params: { n: condition.n } } : { key: 'edge.any' }
       condition.items.forEach((item) => visit(item, own))
     } else if ('node' in condition && condition.node === parent) {
       found = label
@@ -224,15 +224,21 @@ function missingPiece(item: ConditionItem): Piece {
   }
 }
 
-/** The name of an `unmet` entry (`<graph>/<node>`): the map's node, else the reference the server resolved. */
+/**
+ * The name of an `unmet` entry: an achievement (`a:<id>`) by the name the server gave; a node (`<graph>/<node>`) as the
+ * map's node, else the reference the server resolved.
+ */
 function nameOfRef(ref: string, skill: SkillNode, nodes: ReadonlyMap<string, SkillNode>): GraphNode['name'] | null {
+  if (isAchievementEntry(ref)) {
+    return skill.node.achievementRefs?.find((candidate) => candidate.achievement === ref.slice(2))?.name ?? null
+  }
   const id = ref.slice(ref.indexOf('/') + 1)
   return nodes.get(id)?.node.name ?? skill.node.refs.find((candidate) => candidate.node === id)?.name ?? null
 }
 
 /** The nodes a row's "答之前要先点亮" names, for the centre view's card (⑱c3): the map's own, in order. */
 export function lockedBy(skill: SkillNode, nodes: ReadonlyMap<string, SkillNode>): SkillNode[] {
-  return skill.node.unmet.map((ref) => nodes.get(ref.slice(ref.indexOf('/') + 1)))
+  return skill.node.unmet.filter((ref) => !isAchievementEntry(ref)).map((ref) => nodes.get(ref.slice(ref.indexOf('/') + 1)))
     .filter((node): node is SkillNode => node !== undefined)
 }
 
