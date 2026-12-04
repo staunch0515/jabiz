@@ -308,6 +308,9 @@ describe('the heads of the pages (Q113 §9.1, P4)', () => {
       const lead = await screen.findByTestId('page-lead')
       expect(within(lead).getByRole('heading', { level: 1 }), path).toHaveTextContent(title)
       expect(within(lead).getByTestId('lead-icon'), path).toBeInTheDocument()
+      // ⑲ the drawer's medal; ㉝ a storefront.
+      expect(within(lead).getByTestId('lead-icon').getAttribute('class'), path)
+        .toContain(path === '/account/id' ? 'lucide-store' : 'lucide-x-certificate')
       expect(screen.queryByTestId('header-back'), path).toBeNull()
       unmount()
     }
