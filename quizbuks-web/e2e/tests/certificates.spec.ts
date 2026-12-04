@@ -44,24 +44,27 @@ test('a Taker lights a node: the achievement is in the app and leads to its cert
     const key = String(issued.verifyKey)
     expect(issued).toMatchObject({ source: 'NODE', shared: true, revokedAt: null, runId: null, heldUntil: null })
 
-    // ⑲ (Q123b): the app lists it as an achievement held, leading to its verify page; the certificate's own PDF,
-    // copy and share switch are no longer on the page (removed until a detail board exists), so they are run here as
-    // the holder's processes.
+    // ⑲ (Q123b): the app lists it as an achievement held, leading to its own page ⑲c.
     await signIn(page, '/taker/', me.email)
     await expect(page.getByTestId('home')).toBeVisible()
     await page.goto('/taker/account/certificates')
     const item = page.getByTestId('achievement-held').filter({ hasText: certificate })
     await expect(item).toBeVisible()
-    await expect(item).toHaveAttribute('href', `/taker/verify/${key}`)
-    await expect(page.getByTestId('certificate-download')).toHaveCount(0)
+    await expect(item).toHaveAttribute('href', `/taker/account/certificates/${issued.certificateId}`)
     await accessibleInBoth(page, 'app achievements')
 
-    // The first issue makes the PDF; it is a PDF.
-    const made = await run(request, me.token, 'QB_CERTIFICATE_ISSUE', { certificateId: issued.certificateId,
-      language: 'en' })
-    const pdf = await request.get(`/api/documents/runs/${made.runId}/pdf`,
-      { headers: { Authorization: `Bearer ${me.token}` } })
-    expect((await pdf.body()).subarray(0, 4).toString()).toBe('%PDF')
+    // ⑲c: the check link (on), copy, and the PDF: the first download issues it; it is a PDF.
+    await item.click()
+    await expect(page.getByTestId('certificate-detail')).toBeVisible()
+    await expect(page.getByTestId('certificate-detail-name')).toHaveText(certificate)
+    await expect(page.getByTestId('certificate-share')).toBeChecked()
+    await expect(page.getByTestId('certificate-link-url')).toContainText(`/verify/${key}`)
+    await accessibleInBoth(page, 'app achievement detail')
+    const downloading = page.waitForEvent('download')
+    await page.getByTestId('certificate-download').click()
+    const download = await downloading
+    const file = await download.path()
+    expect(readFileSync(file).subarray(0, 4).toString()).toBe('%PDF')
     // The row now has its document: it was issued once, by the holder.
     await expect.poll(async () => ((await run(request, me.token, 'QB_MY_CERTIFICATIONS', {}))
       .certificates as Row[])[0].runId, { message: 'the PDF is recorded', timeout: 30_000 }).not.toBeNull()
@@ -76,8 +79,10 @@ test('a Taker lights a node: the achievement is in the app and leads to its cert
     await accessibleInBoth(first.visitor, 'certificate verify page')
     await first.close()
 
-    // The holder turns the link off: the page says only that.
-    await run(request, me.token, 'QB_CERTIFICATE_SHARE_SET', { certificateId: issued.certificateId, shared: false })
+    // The holder turns the link off on ⑲c: the link box folds; the verify page says only that it is off.
+    await page.getByTestId('certificate-share').click()
+    await expect(page.getByTestId('certificate-share')).not.toBeChecked()
+    await expect(page.getByTestId('certificate-link-box')).toHaveCount(0)
     await expect.poll(() => stateOfVerifyPage(browser, baseURL, key), { message: 'the page says it is turned off',
       timeout: 90_000 }).toBe('DISABLED')
     const off = await verifyPage(browser, baseURL, key)
@@ -88,8 +93,9 @@ test('a Taker lights a node: the achievement is in the app and leads to its cert
     await accessibleInBoth(off.visitor, 'certificate verify page, link turned off')
     await off.close()
 
-    // Turned on again: the same number is valid.
-    await run(request, me.token, 'QB_CERTIFICATE_SHARE_SET', { certificateId: issued.certificateId, shared: true })
+    // Turned on again on ⑲c: the same number is valid.
+    await page.getByTestId('certificate-share').click()
+    await expect(page.getByTestId('certificate-link-box')).toBeVisible()
     await expect.poll(() => stateOfVerifyPage(browser, baseURL, key), { message: 'the page is valid again',
       timeout: 90_000 }).toBe('VALID')
 

@@ -1,3 +1,4 @@
+import { CertificateDetailPage } from '../certificates/CertificateDetailPage'
 import { CertificatesPart } from '../certificates/CertificatesPart'
 import { Store, type LucideIcon } from 'lucide-react'
 import { CertificateIcon } from '../frame/icons'
@@ -58,6 +59,9 @@ function partOf(path: string): AccountPart | null | undefined {
  */
 export function AccountPage({ path }: { path: string }) {
   if (path === ACCOUNT_DELETION_PATH) return <DeletionPart />
+  if (path.startsWith(`${ACCOUNT_PATH}/certificates/`)) {
+    return <CertificateDetailPage certificateId={decodeURIComponent(path.slice(`${ACCOUNT_PATH}/certificates/`.length))} />
+  }
   const row = securityRowOf(path)
   if (row) return <SecurityRowPage row={row} />
   const part = partOf(path)

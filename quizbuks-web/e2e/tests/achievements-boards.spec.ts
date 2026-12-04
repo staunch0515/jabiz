@@ -5,7 +5,7 @@ import { expect, prepareQuizbuks, run, signIn, test, unique } from './support'
 
 /*
  * Q123b: the achievements and the share pages at 390 px in Chinese, as boards ⑲ Certificates, ⑲b CertificatesEmpty,
- * ⑳ Referrals, ⑳b ReferralReward and ⑳c ReferralPaid draw them, with the boards' data. A real taker signs in and
+ * ⑲c CertificateDetail (the link on and off), ⑲d CertificatesHandle, ⑲e CertificatesOff, ⑳ Referrals, ⑳b ReferralReward and ⑳c ReferralPaid draw them, with the boards' data. A real taker signs in and
  * their public address is really set; the rows of the templates and the referral's view are laid over the server's
  * answers (as start-boards does with a referral offer): what earns an achievement and what a friend's pass brings are
  * the ITs' (AchievementsPageIT, ReferralIT), and the words, order and states are asserted in the unit tests
@@ -23,20 +23,31 @@ const ago = (days: number) => new Date(Date.now() - days * DAY).toISOString()
 const ahead = (days: number) => new Date(Date.now() + days * DAY).toISOString()
 const zh = (text: string) => JSON.stringify({ zh: text })
 
+const node = (name: string, issuer: string, tree: string, nodeName: string) => ({ name: zh(name), description: null,
+  issuerId: null, issuerName: issuer, issuerHandle: null, source: 'NODE', litTreeName: zh(tree),
+  litNodeName: zh(nodeName), recordRule: null })
 const HELD = [
-  { key: 'a1', achievementId: 'a1', name: zh('古树茶寻访者'), issuerName: '云岭茶舍（样板）', heldAt: ago(0),
-    treeId: 't1', treeName: zh('茶山'), nodeId: 'n1', nodeName: zh('古茶树'), verifyKey: '0'.repeat(32) },
-  { key: 'a2', achievementId: 'a2', name: zh('滇红入门'), issuerName: '云岭茶舍（样板）', heldAt: ago(9),
-    treeId: 't1', treeName: zh('茶山'), nodeId: 'n2', nodeName: zh('滇红'), verifyKey: '1'.repeat(32) },
-  { key: 'a3', achievementId: 'a3', name: zh('雪乡向导'), issuerName: '雪乡文旅（样板）', heldAt: ago(20),
-    treeId: 't2', treeName: zh('雪乡'), nodeId: 'n3', nodeName: zh('雪乡的一天'), verifyKey: null },
+  { ...node('古树茶寻访者', '云岭茶舍（样板）', '茶山', '古茶树'), key: 'a1', achievementId: 'a1', held: true,
+    heldAt: ago(0), litTreeId: 't1', litNodeId: 'n1', litPublicationName: '一片叶子背后的山', progress: null, ratio: null,
+    certificateId: 'c1' },
+  { ...node('滇红入门', '云岭茶舍（样板）', '茶山', '滇红'), key: 'a2', achievementId: 'a2', held: true, heldAt: ago(9),
+    litTreeId: 't1', litNodeId: 'n2', litPublicationName: null, progress: null, ratio: null, certificateId: 'c2' },
+  { ...node('雪乡向导', '雪乡文旅（样板）', '雪乡', '雪乡的一天'), key: 'a3', achievementId: 'a3', held: true,
+    heldAt: ago(20), litTreeId: 't2', litNodeId: 'n3', litPublicationName: null, progress: null, ratio: null,
+    certificateId: null },
 ]
 const NEAR = [
-  { achievementId: 'b1', name: zh('茶园半熟人'), description: null, issuerName: '云岭茶舍（样板）', treeId: 't1',
-    treeName: zh('茶山'), nodeId: 'n4', nodeName: zh('茶园'), done: 2, needed: 3, ratio: 0.6667 },
-  { achievementId: 'b2', name: zh('雪地摄影师'), description: null, issuerName: '雪乡文旅（样板）', treeId: 't2',
-    treeName: zh('雪乡'), nodeId: 'n5', nodeName: zh('雪地摄影'), done: 1, needed: 2, ratio: 0.5 },
+  { ...node('茶园半熟人', '云岭茶舍（样板）', '茶山', '茶园'), key: 'near:t1/n4', achievementId: 'b1', held: false,
+    heldAt: null, litTreeId: 't1', litNodeId: 'n4', litPublicationName: null, progress: '[{"done": 2, "need": 3}]',
+    ratio: 0.6667, certificateId: null },
+  { ...node('雪地摄影师', '雪乡文旅（样板）', '雪乡', '雪地摄影'), key: 'near:t2/n5', achievementId: 'b2', held: false,
+    heldAt: null, litTreeId: 't2', litNodeId: 'n5', litPublicationName: null, progress: '[{"done": 1, "need": 2}]',
+    ratio: 0.5, certificateId: null },
 ]
+/** ⑲c: the certificate of the first held one, as `QB_MY_CERTIFICATIONS` gives it. */
+const CERTIFICATE = { source: 'NODE', certificateId: 'c1', verifyKey: 'qb7f3k9x2mp4td0000000000000000aa',
+  names: { zh: '古树茶寻访者' }, issuerName: '云岭茶舍（样板）', litAt: ago(0), revokedAt: null, shared: true,
+  runId: null, heldUntil: null, certification: null }
 
 const policy = (method: string, amount: number, description: string | null) =>
   JSON.stringify({ quota: 50, method, amount, description, referrerRequires: 'PASSED', refereeRules: [], days: 7 })
@@ -60,6 +71,16 @@ const PAID_VIEW = { ...REDEEM_VIEW, referralId: 'r2', publicationId: LINKS[1].pu
   publicationName: '雪乡的一天怎么玩', rewardMethod: 'PLATFORM', amount: 20, rewardedAt: ago(7), redeem: null,
   sponsorName: '雪乡文旅（样板）' }
 
+/** Lays the boards' achievements over `qb.app.achievements` by what is asked (held, or close). */
+async function overAchievements(page: Page) {
+  await page.route('**/api/queries/qb.app.achievements', async (route) => {
+    const asked = route.request().postDataJSON() as { params?: { held?: boolean } } | null
+    const response = await route.fetch()
+    const body = await response.json() as Record<string, unknown>
+    await route.fulfill({ response, json: { ...body, items: asked?.params?.held === false ? NEAR : HELD } })
+  })
+}
+
 /** Lays the boards' rows over a template's answer (its paging kept). */
 async function overTemplate(page: Page, id: string, items: unknown[]) {
   await page.route(`**/api/queries/${id}*`, async (route) => {
@@ -69,7 +90,7 @@ async function overTemplate(page: Page, id: string, items: unknown[]) {
   })
 }
 
-test('boards ⑲ ⑲b ⑳ ⑳b ⑳c at 390 px (Q123b)', async ({ page, request }) => {
+test('boards ⑲ ⑲b ⑲c ⑲d ⑲e ⑳ ⑳b ⑳c at 390 px (Q123b)', async ({ page, request }) => {
   test.setTimeout(240_000)
   const me = await taker(request, '张三')
   const handle = unique('zhangsan-').toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 30).replace(/-+$/, '')
@@ -84,13 +105,44 @@ test('boards ⑲ ⑲b ⑳ ⑳b ⑳c at 390 px (Q123b)', async ({ page, request }
   await boardShot(page, '⑲b CertificatesEmpty', 'certificates-empty-390.png')
 
   // ⑲: the public switch on with the address, 快得到的, then the held ones newest first.
-  await overTemplate(page, 'qb.app.achievements', HELD)
-  await overTemplate(page, 'qb.app.achievements-near', NEAR)
+  await overAchievements(page)
   await page.reload()
   await expect(page.getByTestId('achievement-held')).toHaveCount(3)
   await expect(page.getByTestId('achievement-near')).toHaveCount(2)
   await expect(page.getByTestId('certificates-page-url')).toContainText(`/u/${handle}`)
   await boardShot(page, '⑲ Certificates', 'certificates-390.png', { fullPage: true })
+
+  // ⑲d: "改地址" raises the sheet; a usable address says so.
+  await page.getByTestId('certificates-handle-edit').click()
+  const typed = page.getByTestId('certificates-handle')
+  await typed.fill('zhang-san')
+  await expect(page.getByTestId('certificates-handle-ok')).toBeVisible()
+  await boardShot(page, '⑲d CertificatesHandle', 'certificates-handle-390.png')
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('certificates-handle-sheet')).toHaveCount(0)
+
+  // ⑲e: public achievements turned off: the address box folds.
+  await page.getByTestId('certificates-page-on').click()
+  await expect(page.getByTestId('certificates-page-on')).not.toBeChecked()
+  await expect(page.getByTestId('certificates-page-address')).toHaveCount(0)
+  await boardShot(page, '⑲e CertificatesOff', 'certificates-off-390.png')
+
+  // ⑲c: a row leads to its page: the check link on, then off.
+  let certificate: Record<string, unknown> = CERTIFICATE
+  await page.route('**/api/processes/QB_MY_CERTIFICATIONS/latest',
+    (route) => route.fulfill({ json: { output: { certificates: [certificate] } } }))
+  await page.route('**/api/processes/QB_CERTIFICATE_SHARE_SET/latest', (route) => {
+    const asked = route.request().postDataJSON() as { shared: boolean }
+    certificate = { ...certificate, shared: asked.shared }
+    return route.fulfill({ json: { output: { certificateId: 'c1', shared: asked.shared } } })
+  })
+  await page.getByTestId('achievement-held').first().click()
+  await expect(page.getByTestId('certificate-detail')).toBeVisible()
+  await expect(page.getByTestId('certificate-link-box')).toBeVisible()
+  await boardShot(page, '⑲c CertificateDetail (link on)', 'certificate-detail-390.png')
+  await page.getByTestId('certificate-share').click()
+  await expect(page.getByTestId('certificate-link-box')).toHaveCount(0)
+  await boardShot(page, '⑲c CertificateDetail (link off)', 'certificate-detail-off-390.png')
 
   // ⑳: the totals, a row a quiz, the note.
   await overTemplate(page, 'qb.app.referral-links', LINKS)

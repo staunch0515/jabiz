@@ -10,8 +10,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * Q123b (board ⑲): the achievements a Taker holds ({@code qb.app.achievements}) and those they are closest to
- * ({@code qb.app.achievements-near}).
+ * Q123b (board ⑲): the achievements a Taker holds and those they are closest to, both from
+ * {@code qb.app.achievements} (Q118d's shape: {@code held} true and false).
  */
 class AchievementsPageIT extends NodeCertificateItSupport {
 
@@ -36,11 +36,12 @@ class AchievementsPageIT extends NodeCertificateItSupport {
     }
 
     private List<Map<String, Object>> held(String taker) {
-        return items("qb.app.achievements", taker(taker), Map.of("limit", 50));
+        return items("qb.app.achievements", taker(taker), Map.of("params", Map.of("held", true), "limit", 50));
     }
 
     private List<Map<String, Object>> near(String taker) {
-        return items("qb.app.achievements-near", taker(taker), Map.of("limit", 3));
+        return items("qb.app.achievements", taker(taker), Map.of("params", Map.of("held", false), "limit", 3,
+            "sorts", List.of(Map.of("field", "ratio", "asc", false))));
     }
 
     private static List<Object> column(List<Map<String, Object>> rows, String key) {
@@ -72,7 +73,8 @@ class AchievementsPageIT extends NodeCertificateItSupport {
         decide(platformOperatorMember(), submit(token, saved).get("approvalRequestId"), "APPROVE", null);
         String treeId = String.valueOf(tree.get("treeId"));
         Map<String, Object> free = Map.of("tiers", List.of(body("fromScore", 0, "toScore", 5, "reward", 0)));
-        String first = liveBound(owner, unique("One"), treeId, ids.get("one"), free);
+        String firstName = unique("One");
+        String first = liveBound(owner, firstName, treeId, ids.get("one"), free);
         String second = liveBound(owner, unique("Two"), treeId, ids.get("two"), free);
 
         String taker = newTaker(unique("t-q123b"), "JP");
@@ -83,28 +85,33 @@ class AchievementsPageIT extends NodeCertificateItSupport {
         assertThat(play(taker, first, true, true)).containsEntry("passed", true);
         deliverEvents();
         assertThat(held(taker)).singleElement().satisfies(row -> {
-            assertThat(row).containsEntry("achievementId", one).containsEntry("treeId", treeId)
-                .containsEntry("nodeId", ids.get("one")).containsEntry("key", one);
+            assertThat(row).containsEntry("achievementId", one).containsEntry("litTreeId", treeId)
+                .containsEntry("litNodeId", ids.get("one")).containsEntry("key", one)
+                .containsEntry("held", true).containsEntry("source", "NODE");
             assertThat(String.valueOf(row.get("name"))).contains("Bean picker");
-            assertThat(String.valueOf(row.get("nodeName"))).contains("One");
-            assertThat(String.valueOf(row.get("treeName"))).contains("Coffee");
+            assertThat(String.valueOf(row.get("litNodeName"))).contains("One");
+            assertThat(String.valueOf(row.get("litTreeName"))).contains("Coffee");
             assertThat(row.get("issuerName")).isNotNull();
-            assertThat(row.get("verifyKey")).as("the certificate's key").isNotNull();
+            assertThat(row.get("certificateId")).as("the certificate").isNotNull();
+            assertThat(row.get("progress")).isNull();
+            assertThat(row).as("the quiz whose pass lit it").containsEntry("litPublicationName", firstName);
         });
         // "four" needs two of three and has one (½), "three" all three and has one (⅓); "five" is an "any" and
         // "two" has nothing done: not listed.
         List<Map<String, Object>> close = near(taker);
-        assertThat(column(close, "nodeId")).containsExactly(ids.get("four"), ids.get("three"));
+        assertThat(column(close, "litNodeId")).containsExactly(ids.get("four"), ids.get("three"));
         assertThat(close.getFirst()).satisfies(row -> {
             assertThat(row).containsEntry("achievementId", four);
             assertThat(String.valueOf(row.get("name"))).contains("Taster");
-            assertThat(((Number) row.get("done")).intValue()).isEqualTo(1);
-            assertThat(((Number) row.get("needed")).intValue()).isEqualTo(2);
+            assertThat(row).containsEntry("held", false).containsEntry("source", "NODE");
+            assertThat(String.valueOf(row.get("progress"))).isEqualTo("[{\"done\": 1, \"need\": 2}]");
+            assertThat(row.get("heldAt")).isNull();
         });
         assertThat(close.get(1)).satisfies(row -> {
-            assertThat(((Number) row.get("done")).intValue()).isEqualTo(1);
-            assertThat(((Number) row.get("needed")).intValue()).isEqualTo(3);
+            assertThat(String.valueOf(row.get("progress"))).isEqualTo("[{\"done\": 1, \"need\": 3}]");
         });
+        // Without the parameter, both kinds come (Q118d's whole list).
+        assertThat(items("qb.app.achievements", taker(taker), Map.of("limit", 50))).hasSize(3);
         // Another Taker holds none of it.
         String other = newTaker(unique("t-q123b-other"), "JP");
         assertThat(held(other)).isEmpty();
@@ -118,8 +125,8 @@ class AchievementsPageIT extends NodeCertificateItSupport {
         assertThat(mine).filteredOn(row -> row.get("achievementId") == null).singleElement()
             .satisfies(row -> assertThat(String.valueOf(row.get("name"))).contains("Barista"));
         assertThat(near(taker)).singleElement().satisfies(row -> {
-            assertThat(row).containsEntry("nodeId", ids.get("three"));
-            assertThat(((Number) row.get("done")).intValue()).isEqualTo(2);
+            assertThat(row).containsEntry("litNodeId", ids.get("three"));
+            assertThat(String.valueOf(row.get("progress"))).isEqualTo("[{\"done\": 2, \"need\": 3}]");
         });
 
         // A revoked lighting earns nothing.

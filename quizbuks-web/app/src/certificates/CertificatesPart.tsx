@@ -1,6 +1,6 @@
 import { Button, cn, Input, Label, notify, Sheet, SheetContent, SheetDescription, SheetTitle, Switch } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronRight } from 'lucide-react'
+import { Check, ChevronRight } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EmptyState } from '../frame/EmptyState'
@@ -20,10 +20,10 @@ import {
   readHeldAchievements,
   readNearAchievements,
   takerPagePath,
-  verifyPath,
   type HeldAchievement,
   type NearAchievement,
 } from './api'
+import { certificateDetailPath } from './CertificateDetailPage'
 
 /** The certificates' list of before (the drawer's count still reads it). */
 export const CERTIFICATIONS_QUERY = ['qb', 'my-certifications']
@@ -32,7 +32,7 @@ export const ACHIEVEMENTS_QUERY = ['qb', 'achievements'] as const
 /**
  * The taker's achievements (Q123b, board ⑲; empty ⑲b), under the page's title row: whether they are public and at
  * which address, the ones they are close to (at most three, each to its map), and the ones they hold, newest first,
- * each to its certificate's check page once the certificate is issued.
+ * each to its own page (⑲c) once its certificate is written.
  */
 export function CertificatesPart() {
   return (
@@ -101,7 +101,8 @@ function PublicAchievements() {
       <div className="flex items-center gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span id="certificates-page-title" className="text-[16px] font-bold">{t('certificates.page.title')}</span>
-          <span className="text-muted-foreground text-[13px] leading-normal">{t('certificates.page.hint')}</span>
+          <span className="text-muted-foreground text-[13px] leading-normal" data-testid="certificates-page-hint">
+            {t(on ? 'certificates.page.hint' : 'certificates.page.offHint')}</span>
         </div>
         <Switch checked={on} disabled={save.isPending} onCheckedChange={toggle}
           aria-labelledby="certificates-page-title" data-testid="certificates-page-on" />
@@ -133,6 +134,12 @@ function PublicAchievements() {
     </section>
   )
 }
+
+/**
+ * The shape of a public address (the rules' line): whether it can be used says nothing of whether somebody else has
+ * it, which the save answers (`QB_PUBLIC_HANDLE_TAKEN`). The same pattern as `settings.PublicHandles`.
+ */
+export const HANDLE_SHAPE = /^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/
 
 /** "改公开地址": the address after the site's own part, its rules, and "保存". */
 function HandleSheet({ open, saved, pending, onOpenChange, onSave }: {
@@ -169,10 +176,14 @@ function HandleSheet({ open, saved, pending, onOpenChange, onSave }: {
               className="h-auto min-w-0 flex-1 border-0 p-0 text-[15px] shadow-none focus-visible:ring-0"
               data-testid="certificates-handle" aria-describedby="certificates-handle-rules" />
           </div>
+          {HANDLE_SHAPE.test(handle.trim()) && (
+            <span className="text-primary flex items-center gap-1 text-[13px] font-bold" data-testid="certificates-handle-ok">
+              <Check aria-hidden className="size-3.5" strokeWidth={3} />{t('certificates.page.available')}</span>
+          )}
           <p id="certificates-handle-rules" className="text-muted-foreground text-[13px] leading-relaxed">
             {t('certificates.page.rules')}</p>
           <Button type="submit" className="mt-1 h-12 rounded-full text-[16px] font-bold"
-            disabled={pending || handle.trim() === '' || handle.trim() === saved}
+            disabled={pending || !HANDLE_SHAPE.test(handle.trim()) || handle.trim() === saved}
             data-testid="certificates-handle-save">
             {t('certificates.page.save')}
           </Button>
@@ -289,7 +300,7 @@ function HeldAchievements() {
   )
 }
 
-/** A held achievement: its certificate's check page once issued (until then the row leads nowhere and has no ›). */
+/** A held achievement: to its page (⑲c) once its certificate is written (until then it leads nowhere and has no ›). */
 function HeldRow({ row, language }: { row: HeldAchievement; language: string }) {
   const { t } = useTranslation(APP)
   const how = t('certificates.gotten.lit', { map: text(row.treeName, language), node: text(row.nodeName, language) })
@@ -308,8 +319,8 @@ function HeldRow({ row, language }: { row: HeldAchievement; language: string }) 
   const classes = 'text-foreground flex items-center gap-3 px-3.5 py-2.5 no-underline'
   return (
     <li>
-      {row.verifyKey ? (
-        <FrameLink to={verifyPath(row.verifyKey)} className={classes} data-testid="achievement-held"
+      {row.certificateId ? (
+        <FrameLink to={certificateDetailPath(row.certificateId)} className={classes} data-testid="achievement-held"
           data-achievement={row.key}>
           {body}
           <ChevronRight aria-hidden className="text-muted-foreground size-[18px] shrink-0" />

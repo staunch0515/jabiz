@@ -9,8 +9,5 @@ export const CERTIFICATE_TEMPLATE = {
   takerPage: 'qb.public.taker-page',
 } as const
 
-/** Q123b (board ⑲): the caller's achievements, and those they are closest to. */
-export const ACHIEVEMENT_TEMPLATE = {
-  held: 'qb.app.achievements',
-  near: 'qb.app.achievements-near',
-} as const
+/** Q123b (boards ⑲, ⑲c): the caller's achievements and those they are closest to (Q118d's shape). */
+export const ACHIEVEMENT_TEMPLATE = 'qb.app.achievements'
