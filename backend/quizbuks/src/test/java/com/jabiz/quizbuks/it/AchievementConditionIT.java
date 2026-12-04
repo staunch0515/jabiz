@@ -126,7 +126,7 @@ class AchievementConditionIT extends NodeCertificateItSupport {
     void theEditorOffersTheOwnersAndTheOfficialAchievementsAndTheSaveRefusesAnyOther() {
         String officialOwner = newSponsor(unique("s-q118a22-official"));
         String official = achievement(sponsorToken(officialOwner), "Platform friend");
-        setControlledParam(QbParams.ACHIEVEMENT_OFFICIAL_OWNER, officialOwner);
+        setControlledParam(QbParams.ACHIEVEMENT_OFFICIAL_OWNER, officialOwner, QbParams.ACHIEVEMENT_OFFICIAL_OWNER_KIND);
         String owner = newSponsor(unique("s-q118a22-owner"));
         String token = sponsorToken(owner);
         String mine = achievement(token, "Mine");

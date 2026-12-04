@@ -306,7 +306,7 @@ class TreeStatesIT extends TreeItSupport {
             .containsExactlyInAnyOrder(map.basics(), map.advanced(), map.expert());
         assertThat(publicTree(handle)).allSatisfy(row -> assertThat(row)
             .containsOnlyKeys("treeId", "ownerKind", "treeName", "treeDescription", "nodeId", "name", "description",
-                "condition", "seq", "refs")
+                "condition", "seq", "refs", "achievements")
             .containsEntry("treeId", map.treeId()));
         assertThat(publicTree(handle)).filteredOn(row -> map.expert().equals(row.get("nodeId"))).singleElement()
             .satisfies(row -> assertThat(String.valueOf(row.get("refs"))).contains(map.basics())
