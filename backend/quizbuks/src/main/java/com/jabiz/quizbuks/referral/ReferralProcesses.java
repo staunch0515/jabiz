@@ -106,13 +106,14 @@ public final class ReferralProcesses {
     /**
      * One of the caller's referrals as its referrer sees it (never the friend), with the record of its reward when the
      * sponsor settles it themselves: the same views as an attempt's result, so the App confirms a cash reward, shows
-     * the code to collect a prize or opens a digital prize the same way (Q70b-2).
+     * the code to collect a prize or opens a digital prize the same way (Q70b-2). Q123b (boards ⑳b ⑳c): the quiz's
+     * card also gives its cover (a file of the card, none for none) and the Sponsor's company names who gives it.
      */
     public record ReferralView(String referralId, String publicationId, String publicationName, String status,
         Instant referredAt, Instant expiresAt, String rewardMethod, BigDecimal amount, Instant rewardedAt,
         Instant endedAt, com.jabiz.quizbuks.play.AttemptResults.CashView cash,
         com.jabiz.quizbuks.play.AttemptResults.RedeemView redeem,
-        com.jabiz.quizbuks.play.AttemptResults.DigitalView digital) {}
+        com.jabiz.quizbuks.play.AttemptResults.DigitalView digital, String sponsorName, String cover) {}
 
     /** What a reward or an expiry did: the referral's status after it, and whether it wrote anything. */
     public record ReferralOutput(String referralId, String status, boolean changed) {}
@@ -690,7 +691,8 @@ public final class ReferralProcesses {
                     money(r.get("amount")), instant(r.get("rewardedAt")), instant(r.get("endedAt")),
                     com.jabiz.quizbuks.play.AttemptResults.cash(first(ctx, CASH), company),
                     com.jabiz.quizbuks.play.AttemptResults.redeem(first(ctx, REDEEM), company),
-                    com.jabiz.quizbuks.play.AttemptResults.digital(first(ctx, DIGITAL), company)));
+                    com.jabiz.quizbuks.play.AttemptResults.digital(first(ctx, DIGITAL), company), company,
+                    card == null || card.get("cover") == null ? null : String.valueOf((Object) card.get("cover"))));
             }));
     }
 
