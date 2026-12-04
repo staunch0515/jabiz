@@ -15,12 +15,14 @@ import com.jabiz.quizbuks.content.QuizSnapshot;
 import com.jabiz.runtime.EntityInstance;
 import com.jabiz.runtime.process.steps.LoadEntity;
 import com.jabiz.runtime.process.steps.QueryEntities;
+import com.jabiz.runtime.process.steps.RunTemplate;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static com.jabiz.quizbuks.play.PlaySteps.INPUT;
@@ -53,7 +55,24 @@ public final class AttemptResults {
         Instant deadline, Instant serverTime, Integer score, Integer fullScore, Integer passScore, Boolean passed, BigDecimal reward,
         String rewardStatus, List<AttemptProcesses.QuestionView> questions,
         List<AttemptFinishing.QuestionOutput> result, String rewardMethod, CashView cash, RedeemView redeem,
-        DigitalView digital) {}
+        DigitalView digital, Instant startedAt, Instant submittedAt, LightingView lighting) {}
+
+    /**
+     * Q121c: the node the publication is bound to, as the pass lit it (③; the requester, 2026-12-03: only that node, the
+     * lighting that follows comes later with the ⑱ boards). {@code NONE}: not passed, not bound, a Sponsor's challenge,
+     * the node already lit before (by another attempt or otherwise), or a pass that does not light it;
+     * {@code PENDING}: passed and the node will be lit, the event not handled yet (the page reads again);
+     * {@code DONE}: this attempt lit it. Names are by language ({@code {"zh": …}}), as stored.
+     */
+    public record LightingView(String state, String treeId, String nodeId, String nodeName, String achievementId,
+        String achievementName) {
+
+        public static final String NONE = "NONE";
+        public static final String PENDING = "PENDING";
+        public static final String DONE = "DONE";
+
+        static final LightingView NOTHING = new LightingView(NONE, null, null, null, null, null);
+    }
 
     /**
      * Q33: the digital prize: delivered (the content is read by {@code QB_DIGITAL_PRIZE_OPEN}, never here), or owed
@@ -81,6 +100,9 @@ public final class AttemptResults {
     static final String REDEEM = "play.redeem";
     static final String DIGITAL = "play.digital";
     static final String SPONSOR = "play.sponsor";
+    static final String LIT = "play.lit";
+    /** Q121c: the template of what the pass lit (run by this process only). */
+    public static final String LIT_TEMPLATE = "qb.system.attempt-lit";
 
     public static ProcessDefinition<ResultInput, ResultOutput, ProcessContext> result() {
         return ProcessDefinition.define(RESULT, 1, ResultInput.class, ResultOutput.class, ProcessContext.class,
@@ -125,6 +147,13 @@ public final class AttemptResults {
                         .where(new QueryPredicate.In("userId", external(ctx)
                             ? List.of(String.valueOf((Object) ctx.get(ATTEMPT, EntityInstance.class).get("publisherId")))
                             : List.of())).limit(1).build(), SPONSOR)))
+                // Q121c: what the pass lit, only for a Taker's pass of a publication bound to a node.
+                .step("Read what the pass lit", RunTemplate.<ProcessContext>when(AttemptResults::boundPass,
+                    LIT_TEMPLATE, ctx -> {
+                        EntityInstance card = first(ctx, CARD);
+                        return Map.of("treeId", String.valueOf((Object) card.get("treeId")),
+                            "nodeId", String.valueOf((Object) card.get("treeNodeId")));
+                    }, LIT))
                 .compute("Read the result", (metadata, ctx) -> read(ctx));
     }
 
@@ -157,7 +186,51 @@ public final class AttemptResults {
             attempt.get("rewardStatus"), questions, result,
             card == null || card.get("rewardMethod") == null ? RewardMethod.PLATFORM : card.get("rewardMethod"),
             cash(first(ctx, CASH), company(ctx)), redeem(first(ctx, REDEEM), company(ctx)),
-            digital(first(ctx, DIGITAL), company(ctx))));
+            digital(first(ctx, DIGITAL), company(ctx)), PlaySteps.instant(attempt.get("startedAt")),
+            PlaySteps.instant(attempt.get("submittedAt")), lighting(ctx)));
+    }
+
+    /** A finished, passed attempt of a Taker on a card bound to a node (a Sponsor's challenge lights the Sponsor's). */
+    private static boolean boundPass(ProcessContext ctx) {
+        EntityInstance attempt = ctx.get(ATTEMPT, EntityInstance.class);
+        EntityInstance card = first(ctx, CARD);
+        Object passed = attempt.get("passed");
+        return card != null && card.get("treeId") != null && card.get("treeNodeId") != null
+            && attempt.get("onBehalfOf") == null && AttemptStatus.finished(attempt.get("status"))
+            && (Boolean.TRUE.equals(passed) || "true".equals(String.valueOf(passed)));
+    }
+
+    @SuppressWarnings("unchecked")
+    static LightingView lighting(ProcessContext ctx) {
+        if (!ctx.contains(LIT)) {
+            return LightingView.NOTHING;
+        }
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) ctx.get(LIT);
+        if (rows.isEmpty()) {
+            return LightingView.NOTHING;
+        }
+        Map<String, Object> row = rows.get(0);
+        EntityInstance card = first(ctx, CARD);
+        String treeId = String.valueOf((Object) card.get("treeId"));
+        String nodeId = String.valueOf((Object) card.get("treeNodeId"));
+        String nodeName = text(row.get("nodeName"));
+        if (row.get("litAt") != null) {
+            // Lit: by this attempt (shown), or before it (the line is not shown, the requester 2026-12-03).
+            boolean byThis = String.valueOf((Object) ctx.get(ATTEMPT_KEY)).equals(text(row.get("litAttemptId")));
+            return byThis ? new LightingView(LightingView.DONE, treeId, nodeId, nodeName, text(row.get("achievementId")),
+                text(row.get("achievementName"))) : LightingView.NOTHING;
+        }
+        String refs = text(row.get("litRefs"));
+        java.util.Set<String> litRefs = refs == null || refs.isEmpty() ? java.util.Set.of()
+            : java.util.Set.of(refs.split(","));
+        boolean lights = com.jabiz.quizbuks.tree.TreeLights.passLights(Boolean.TRUE.equals(row.get("active"))
+            || "true".equals(String.valueOf(row.get("active"))), text(row.get("condition")), litRefs);
+        return lights ? new LightingView(LightingView.PENDING, treeId, nodeId, nodeName, null, null)
+            : LightingView.NOTHING;
+    }
+
+    private static String text(Object value) {
+        return value == null ? null : String.valueOf(value);
     }
 
     private static EntityQuery byAttempt(ProcessContext ctx, String rewardStatus) {

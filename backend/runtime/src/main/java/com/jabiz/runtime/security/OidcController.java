@@ -313,7 +313,7 @@ class OidcController {
             }).flatMap(opened -> switch (opened.outcome()) {
                 case CREATED, EXISTS -> signIn(provider, identity, refreshToken, source, http, true);
                 case EMAIL_IN_USE -> Mono.<AuthController.TokenResponse>error(new OidcAccountExistsException(
-                    "The address belongs to an account already"));
+                    "The address belongs to an account already", email));
                 case DISABLED -> Mono.<AuthController.TokenResponse>error(AuthController.loginFailed(
                     "The entry " + entry + " takes no registrations"));
             }).onErrorResume(e -> !retried && raceLost(e), e -> open(provider, identity, refreshToken, source, http,

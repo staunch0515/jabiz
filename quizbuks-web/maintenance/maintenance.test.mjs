@@ -17,9 +17,9 @@ for (const id of brandIds()) {
     assert.doesNotMatch(html, /@import|url\((?!data:)/)
     for (const language of LANGUAGES) {
       assert.ok(html.includes(`data-l="${language}"`), `${id}: the ${language} panel`)
-      // Each language's panel and wordmark call the brand by its name in that language (Q61).
-      assert.ok(html.includes(`lang="${MESSAGES[language].lang}">${brand.names[language]}</span>`), `${id}: the ${language} name`)
-      assert.ok(html.includes(MESSAGES[language].heading.replace('’', '’')), `${id}: the ${language} heading`)
+      // The tab's title calls the brand by its name in that language (Q61); the page itself shows its mark (㊴).
+      assert.ok(html.includes(MESSAGES[language].title.replace('{name}', brand.names[language])), `${id}: the ${language} title`)
+      assert.ok(html.includes(MESSAGES[language].heading), `${id}: the ${language} heading`)
     }
     assert.ok(html.length < 64 * 1024, `${id}: ${html.length} bytes`)
     // Another brand's page names no QuizBuks.
@@ -30,4 +30,24 @@ for (const id of brandIds()) {
 test('the committed page is QuizBuks’s as the generator writes it', () => {
   assert.equal(readFileSync(DEFAULT_OUT, 'utf8'), maintenancePage(loadBrand('quizbuks')),
     'run `node quizbuks-web/maintenance/build.mjs` and commit deploy/quizbuks/server/maintenance.html')
+})
+
+// Board ㊴ Maintenance (v59; Q122b): the mark, "正在维护", when it is expected back (only with a time in the lock file),
+// that nothing is lost (not the board's second sentence: the server makes up no time, decision 16), "再试一次"; no
+// picture, badge, footer or countdown on the page. "你", never "您".
+test('the page is board ㊴ in each language, in this order', () => {
+  const html = maintenancePage(loadBrand('quizbuks'))
+  const start = html.indexOf('<div class="copy" data-l="zh"')
+  const zh = html.slice(start, html.indexOf('<div class="copy"', start + 1))
+  const order = ['class="mark"', '<h1>正在维护</h1>', '预计 <strong></strong> 恢复', '你的答题进度和奖品都不会丢。',
+    '>再试一次</button>']
+  const at = order.map((part) => zh.indexOf(part))
+  assert.ok(at.every((i) => i >= 0), JSON.stringify(at))
+  assert.deepEqual([...at].sort((a, b) => a - b), at)
+  assert.equal(MESSAGES.zh.today, '今天 {time}')
+  assert.doesNotMatch(html, /计时会|class="art"|class="eyebrow"|<footer|秒后/)
+  for (const language of LANGUAGES) assert.doesNotMatch(Object.values(MESSAGES[language]).join(' '), /您/)
+  // The time to come back is shown only when the lock file holds one: hidden until the script has read it.
+  assert.match(html, /html:not\(\[data-until\]\) \.eta \{ display: none; \}/)
+  assert.match(html, /fetch\('\/\.maintenance\/until'/)
 })

@@ -7,6 +7,7 @@ import {
   AREAS,
   areaOf,
   BOTTOM_AREAS,
+  BECOME_SPONSOR_PATH,
   DRAWER_MORE,
   DRAWER_ROWS,
   LEGACY_APP_PATHS,
@@ -73,11 +74,18 @@ describe('the areas of the taker app (F-F4, Q113 §9.2)', () => {
     for (const area of AREAS) expect(routeOf(area.path)?.area).toBe(area.key)
   })
 
-  it('give the drawer the prototype\'s rows: the taker\'s page, what they have, the settings, then the short ones', () => {
-    expect(DRAWER_ROWS.map((row) => row.key)).toEqual(['me', 'kudos', 'prizes', 'certificates', 'maps', 'referrals',
+  it('give the drawer board ⑭\'s rows: the profile, what they have, the settings, then the short ones', () => {
+    expect(DRAWER_ROWS.map((row) => row.key)).toEqual(['me', 'kudos', 'prizes', 'skills', 'achievements', 'share',
       'settings'])
-    expect(DRAWER_MORE.map((row) => row.key)).toEqual(['my-sponsor', 'staff', 'help'])
-    for (const row of [...DRAWER_ROWS, ...DRAWER_MORE]) expect(routeOf(row.path), row.path).not.toBeNull()
+    expect(DRAWER_ROWS.map((row) => row.title)).toEqual(['home', 'kudos', 'prizes', 'skills', 'achievements', 'share',
+      'settings'].map((key) => `frame.drawer.items.${key}`))
+    // Decision 10: the staff counter stays though ⑭ does not draw it.
+    expect(DRAWER_MORE.map((row) => row.key)).toEqual(['my-sponsor', 'become-sponsor', 'staff', 'help'])
+    expect(DRAWER_MORE.map((row) => row.only)).toEqual(['sponsor', 'notSponsor', 'staff', undefined])
+    expect(BECOME_SPONSOR_PATH).toBe('/settings#become-sponsor')
+    for (const row of [...DRAWER_ROWS, ...DRAWER_MORE]) {
+      expect(routeOf(row.path.split('#')[0]), row.path).not.toBeNull()
+    }
   })
 })
 

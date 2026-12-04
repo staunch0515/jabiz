@@ -38,6 +38,9 @@ test('a Taker asks the AI a question the FAQ answers and follows the link in the
   await signIn(page, '/taker/', email)
   await expect(page.getByTestId('home')).toBeVisible()
   await page.goto('/taker/help')
+  // Board ㊲: "Ask the AI" is a row of the help leading to its own page (Q122b).
+  await page.getByTestId('help-ask-row').click()
+  await expect(page).toHaveURL(/\/taker\/help\/ask$/)
   const ask = page.getByTestId('help-ask')
   // The first question is preceded by the privacy notice, once.
   await expect(ask.getByTestId('help-ai-notice')).toBeVisible()

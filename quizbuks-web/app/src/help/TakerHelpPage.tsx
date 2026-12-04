@@ -1,0 +1,211 @@
+import { useOptionalAuth } from '@jabiz/client'
+import { Button, Input, MarkdownView } from '@jabiz/ui'
+import { useQuery } from '@tanstack/react-query'
+import { ChevronRight, CircleHelp, Search } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { EmptyState } from '../frame/EmptyState'
+import { FrameLink } from '../frame/FrameLink'
+import { useClaimHead } from '../frame/Header'
+import { TitleLead } from '../frame/PageLead'
+import { Bone, Loading } from '../frame/Placeholder'
+import { APP } from '../messages'
+import { HELP_THREAD_PARAM } from '../qb/help'
+import { HelpChat } from '../qb/HelpChat'
+import { HELP } from '../qb/ids'
+import { FAQ_CATEGORIES, pickText, readFaq, readSupportEmail, type FaqEntry } from '../qb/legal'
+import { QB } from '../qb/messages'
+import { navigate, Redirect, useLocation } from '../qb/router'
+import { askedFrom, faqPath, HELP_ASK_PATH, helpThreadPath } from './pages'
+
+/*
+ * The Taker's help (board ㊲ Help, v118; Q122b): the title with its icon, a search, "Ask the AI" as a whole row, the
+ * published questions in one list of rows (the categories' order, no category headings), and "Still stuck? Email us"
+ * as a button across the row. A question opens its own page (`/help/q/<faq>`), the AI its own (`/help/ask`): neither
+ * is drawn on the board, the plan says so. The Sponsor app keeps `qb/HelpPage` (folded questions by category).
+ */
+
+/** Waits until typing pauses before searching (one request per pause, not per key). */
+function useSettled(value: string, delay = 300): string {
+  const [settled, setSettled] = useState(value)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettled(value), delay)
+    return () => window.clearTimeout(timer)
+  }, [value, delay])
+  return settled
+}
+
+/** The questions for the app, a search or all of them: the answer page reads the same list (one request). */
+function useFaq(q: string) {
+  return useQuery({ queryKey: ['qb', 'faq', 'APP', q], queryFn: () => readFaq('APP', q) })
+}
+
+/** The questions in the categories' order (those of an unknown category last), each category in the server's order. */
+export function inCategoryOrder(entries: readonly FaqEntry[]): FaqEntry[] {
+  const order = FAQ_CATEGORIES.APP
+  const rank = (category: string) => (order.indexOf(category) < 0 ? order.length : order.indexOf(category))
+  return entries.map((entry, i) => ({ entry, i }))
+    .sort((a, b) => rank(a.entry.category) - rank(b.entry.category) || a.i - b.i)
+    .map(({ entry }) => entry)
+}
+
+/** A row across the page leading on: its text, a ›; 52 px at least (㊲). */
+const ROW = 'border-border text-foreground -mx-4 flex min-h-[52px] items-center gap-3 border-b px-4 py-3 no-underline '
+  + 'hover:bg-muted/50 focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px] focus-visible:ring-inset'
+
+/** "Ask the AI": a signed-in Taker who may use it opens the conversation; signed out, signing in leads there. */
+function AskRow() {
+  const { t } = useTranslation(APP)
+  const auth = useOptionalAuth()
+  if (auth?.signedIn && !auth.permissions.has(HELP.use)) return null
+  const to = auth?.signedIn ? HELP_ASK_PATH : `/login?next=${encodeURIComponent(HELP_ASK_PATH)}`
+  return (
+    <FrameLink to={to} className={ROW} data-testid="help-ask-row">
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-[15px] leading-5 font-bold">{t('takerHelp.ask')}</span>
+        <span className="text-muted-foreground text-[13px] leading-4" data-testid="help-ask-hint">{t('takerHelp.askHint')}</span>
+      </span>
+      <ChevronRight aria-hidden className="text-muted-foreground size-5 shrink-0" />
+    </FrameLink>
+  )
+}
+
+/** One question as a row; its answer is on its own page. */
+function QuestionRow({ entry }: { entry: FaqEntry }) {
+  const { i18n: { language } } = useTranslation(QB)
+  const question = pickText(entry.question, language)
+  return (
+    <FrameLink to={faqPath(entry.faqId)} className={ROW} data-testid="faq-entry">
+      <span lang={question.lang} className="min-w-0 flex-1 text-[15px] leading-5">{question.text}</span>
+      <ChevronRight aria-hidden className="text-muted-foreground size-5 shrink-0" />
+    </FrameLink>
+  )
+}
+
+/**
+ * "Still stuck? Email us": signed in, a mail to the support address (none set, no button); signed out, signing in
+ * first (the address is for signed-in users only, Q7-8), back to the help.
+ */
+function MailButton() {
+  const { t } = useTranslation(APP)
+  const auth = useOptionalAuth()
+  const signedIn = !!auth?.signedIn
+  const email = useQuery({ queryKey: ['qb', 'support'], queryFn: readSupportEmail, enabled: signedIn,
+    staleTime: 5 * 60_000 })
+  if (signedIn && !email.data) return null
+  const classes = 'h-11 w-full rounded-full text-[15px] font-bold'
+  return (
+    <Button asChild variant="outline" className={classes}>
+      {signedIn
+        ? <a href={`mailto:${email.data}`} data-testid="help-mail">{t('takerHelp.mail')}</a>
+        : <FrameLink to={`/login?next=${encodeURIComponent('/help')}`} data-testid="help-mail">{t('takerHelp.mail')}</FrameLink>}
+    </Button>
+  )
+}
+
+/** The grey rows while the questions are on the way. */
+function QuestionsLoading() {
+  return (
+    <Loading>
+      {Array.from({ length: 4 }, (_, i) => (
+        <div key={i} className="border-border -mx-4 flex min-h-[52px] items-center border-b px-4" data-testid="row-placeholder">
+          <Bone.Bar width={70} />
+        </div>
+      ))}
+    </Loading>
+  )
+}
+
+/** The help page (㊲), signed in in the app's frame and signed out in the public pages' frame. */
+export function TakerHelpPage() {
+  const { t } = useTranslation(QB)
+  const { t: tApp } = useTranslation(APP)
+  const [search, setSearch] = useState('')
+  const q = useSettled(search.trim())
+  const faq = useFaq(q)
+  const entries = faq.data ? inCategoryOrder(faq.data) : []
+  return (
+    <section className="flex flex-col" aria-labelledby="help-title" data-testid="help">
+      <TitleLead icon={CircleHelp} id="help-title" title={t('help.title')} />
+      <div role="search" className="relative mt-3 mb-2">
+        <Search aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2" />
+        <Input type="search" value={search} maxLength={100} aria-label={t('help.search')} placeholder={t('help.search')}
+          className="bg-muted h-11 rounded-full border-0 pl-10 text-[15px]" data-testid="help-search"
+          onChange={(event) => setSearch(event.target.value)} />
+      </div>
+      <AskRow />
+      <h2 className="pt-5 pb-1 text-[20px] leading-6 font-extrabold" id="help-faq" data-testid="help-faq-title">
+        {tApp('takerHelp.faq')}
+      </h2>
+      <div aria-labelledby="help-faq" role="list" className="flex flex-col">
+        {faq.isPending && <QuestionsLoading />}
+        {entries.map((entry) => <div role="listitem" key={entry.faqId}><QuestionRow entry={entry} /></div>)}
+      </div>
+      {faq.isError && (
+        <EmptyState description={t('failed')} data-testid="help-error"
+          action={{ label: t('retry'), onClick: () => void faq.refetch() }} />
+      )}
+      {faq.isSuccess && entries.length === 0 && (
+        <EmptyState description={q ? t('help.empty') : t('help.none')} data-testid="help-empty" />
+      )}
+      <div className="mt-6 flex">
+        <MailButton />
+      </div>
+    </section>
+  )
+}
+
+/**
+ * "Ask the AI" on a page of its own (`/help/ask`; the inbox's links add `?thread=`). The page's name sent with a
+ * question is the page the Taker came from (`pages.ts`). Signed out, signing in leads back here.
+ */
+export function HelpAskPage() {
+  const { t } = useTranslation(APP)
+  const auth = useOptionalAuth()
+  const { path, search } = useLocation()
+  if (!auth?.signedIn) return <Redirect to={`/login?next=${encodeURIComponent(path + search)}`} />
+  if (!auth.permissions.has(HELP.use)) return <Redirect to="/help" />
+  const threadId = new URLSearchParams(search).get(HELP_THREAD_PARAM)
+  return (
+    <section className="flex flex-col gap-4" aria-labelledby="help-ask-title" data-testid="help-ask">
+      <TitleLead id="help-ask-title" title={t('takerHelp.ask')} note={t('takerHelp.askHint')} />
+      <HelpChat entry="app" page={askedFrom()} threadId={threadId}
+        onThreadChange={(next) => navigate(next ? helpThreadPath(next) : HELP_ASK_PATH, { replace: true })} />
+    </section>
+  )
+}
+
+/** A question's own page: the question as the title (wrapping, not cut), its answer under it (Markdown, no raw HTML). */
+export function FaqAnswerPage({ faqId }: { faqId: string }) {
+  useClaimHead()
+  const { t, i18n: { language } } = useTranslation(QB)
+  const { t: tApp } = useTranslation(APP)
+  const faq = useFaq('')
+  const entry = faq.data?.find((row) => row.faqId === faqId)
+  if (faq.isPending) {
+    return (
+      <Loading>
+        <div className="flex flex-col gap-3 pt-2"><Bone.Bar width={80} title /><Bone.Bar width={95} /><Bone.Bar width={60} /></div>
+      </Loading>
+    )
+  }
+  if (faq.isError) {
+    return <EmptyState titleAs="h1" description={t('failed')} data-testid="faq-error"
+      action={{ label: t('retry'), onClick: () => void faq.refetch() }} />
+  }
+  if (!entry) {
+    return <EmptyState titleAs="h1" title={tApp('takerHelp.notFound')} description={tApp('takerHelp.notFoundHint')}
+      data-testid="faq-missing" action={{ label: tApp('takerHelp.backToHelp'), to: '/help' }} />
+  }
+  const question = pickText(entry.question, language)
+  const answer = pickText(entry.answer, language)
+  return (
+    <article className="flex flex-col gap-3" aria-labelledby="faq-title" data-testid="faq-page">
+      <h1 id="faq-title" data-slot="page-title" tabIndex={-1} lang={question.lang}
+        className="pt-1 text-[22px] leading-7 font-extrabold outline-none">{question.text}</h1>
+      <div className="text-[15px] leading-6" data-testid="faq-answer">
+        <MarkdownView text={answer.text} lang={answer.lang} />
+      </div>
+    </article>
+  )
+}

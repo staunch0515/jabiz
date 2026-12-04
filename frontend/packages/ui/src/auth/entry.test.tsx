@@ -523,13 +523,13 @@ describe('the other blocks in the template', () => {
 
   it('the identity provider’s refusal is said inside the template', async () => {
     render(<OidcCallback brand="Quizbuks" search="?error=access_denied" fallbackPath="/" onSignedIn={vi.fn()}
-      onBack={vi.fn()} onSecondStep={vi.fn()} pendingPurpose={() => 'SIGN_IN'} />)
-    expect(screen.getByTestId('oidc-error')).toHaveTextContent('access_denied')
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Signing in through the identity provider did not work.')
-    // The warning as before (PageState), its title the card's only heading.
-    expect(document.querySelector('[data-slot="page-state"]')).toHaveAttribute('data-state', 'warning')
+      onBack={vi.fn()} onSecondStep={vi.fn()} pendingPurpose={() => 'SIGN_IN'} pendingProvider={() => null}
+      providers={[]} />)
+    // Phase 17zz36 (board ㉟l): the page's title says it, the card's only heading; no spinner, no warning box.
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Could not sign in with the identity provider')
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1)
-    expect(screen.getByRole('button', { name: 'Back to sign in' })).toBeInTheDocument()
+    expect(screen.getByTestId('oidc-error')).toHaveTextContent('or it took too long.')
+    expect(screen.getByRole('button', { name: 'Sign in with e-mail' })).toBeInTheDocument()
     await expectAccessible()
   })
 

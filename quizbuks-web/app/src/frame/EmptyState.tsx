@@ -18,7 +18,8 @@ export interface EmptyAction {
  * across the row the same way, until their packages give the object.
  */
 export function EmptyState({ title, description, action, titleAs = 'h2', className, 'data-testid': testId }: {
-  title?: string
+  /** Words, or words with a marked part (the words searched, Q121a). */
+  title?: ReactNode
   description?: string
   /** The one way on. */
   action?: EmptyAction | ReactNode

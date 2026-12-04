@@ -44,7 +44,9 @@ class InboxIT extends InboxItSupport {
         // In the app's inbox, unread, with its publication.
         assertThat(inbox(taker(taker))).filteredOn(item -> "MESSAGE".equals(item.get("itemKind"))).singleElement()
             .satisfies(item -> assertThat(item).containsEntry("category", "REWARD").containsEntry("unread", true)
-                .containsEntry("publicationId", publicationId).containsEntry("kind", "REWARD_PAID"));
+                .containsEntry("publicationId", publicationId).containsEntry("kind", "REWARD_PAID")
+                // Q121d: a reward paid into the wallet is no prize.
+                .containsEntry("prizeKind", null).containsEntry("prizeStatus", null));
 
         // The same event again (a redelivery, a replay) makes no second message.
         Object again = systemRun(MessageProcesses.FROM_EVENT, body("kind", "REWARD_PAID", "sourceId",

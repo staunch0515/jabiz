@@ -57,7 +57,8 @@ class SocialProfileIT extends PostgresIntegrationTest {
         for (String entry : List.of("app", "sponsor")) {
             assertThat(providers(entry)).as(entry)
                 .extracting(provider -> provider.get("id") + "/" + provider.get("kind") + "/" + provider.get("label"))
-                .containsExactly("google/google/Google", "facebook/facebook/Facebook", "line/line/LINE");
+                .containsExactly("google/google/Continue with Google", "facebook/facebook/Continue with Facebook",
+                    "line/line/Continue with LINE");
         }
         assertThat(providers("admin")).isEmpty();
     }
