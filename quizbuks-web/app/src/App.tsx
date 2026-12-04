@@ -586,8 +586,9 @@ function Routes() {
   // Where signing in leads: a page of the app the person came from (a share link's), else home.
   const next = new URLSearchParams(search).get('next')
   const afterSignIn = next && next.startsWith('/') && !next.startsWith('//') ? next : HOME
-  // Signed in, the pages of signing up and asking for a new password lead home.
-  if (signedIn && (path === '/signup' || path === '/password-reset')) return <Redirect to={HOME} />
+  // Signed in, the page of signing up leads home. Asking for a password link stays open: an account that never set a
+  // password sets its first one there (board ㉙b leads to ㉞e).
+  if (signedIn && path === '/signup') return <Redirect to={HOME} />
   if (path === '/password-reset') {
     return frame(<PasswordResetRequest {...navigation} brand={brand} signInPath="/login" />)
   }

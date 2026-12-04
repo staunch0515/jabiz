@@ -84,7 +84,9 @@ export function DetailsFields({ values, onChange, disabled = false }: {
         const chosen = values.options[criterion.key] ?? []
         return (
           <fieldset key={criterion.key} className="flex flex-col gap-2.5 pt-3.5 pb-1" data-testid={`details-${criterion.key}`}>
-            <legend className="mb-2.5 text-[15px] font-bold">{title}</legend>
+            {/* Floated, as the board draws it: a legend in the fieldset's border would ignore its top padding and touch
+                the group above. */}
+            <legend className="float-left w-full text-[15px] font-bold">{title}</legend>
             <div className="flex flex-wrap gap-2">
               {criterion.options.map((option) => (
                 <Chip key={option} on={chosen.includes(option)} disabled={disabled} onClick={() => choose(criterion, option)}

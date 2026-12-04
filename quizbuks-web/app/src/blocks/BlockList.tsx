@@ -43,9 +43,11 @@ export function BlockList({ labelledBy }: { labelledBy?: string } = {}) {
         <ul className="flex flex-col" aria-labelledby={labelledBy}>
           {blocks.data.map((row) => {
             const someone = row.kind === 'SPONSOR' || row.kind === 'PROVIDER'
+            // A whole quiz (every round) says so after its name (board ㉛: "（全部期）"); its kind is just "quiz".
+            const label = row.kind === 'QUIZ' ? `${name(row)}${t('blocks.allRounds')}` : name(row)
             const title = row.kind === 'PUBLICATION' && row.publicationId
-              ? <Link to={`/p/${row.publicationId}`} className="block truncate" data-testid="block-list-name">{name(row)}</Link>
-              : <span className="truncate" data-testid="block-list-name">{name(row)}</span>
+              ? <Link to={`/p/${row.publicationId}`} className="block truncate" data-testid="block-list-name">{label}</Link>
+              : <span className="truncate" data-testid="block-list-name">{label}</span>
             return (
               <li key={row.blockId} className="-mx-4 flex items-center gap-3 px-4 py-2.5"
                 data-testid="block-list-item" data-kind={row.kind} data-object={row.objectId}>
