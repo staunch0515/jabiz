@@ -125,6 +125,9 @@ describe('the scanner (Q52)', () => {
     await userEvent.click(await screen.findByTestId('page-fab'))
     expect(window.location.pathname).toBe('/scan')
     expect(await screen.findByTestId('scan-page')).toBeInTheDocument()
+    // Board ⑬: no way back on the screen (back by the gesture), not even the frame's head behind the camera.
+    expect(screen.queryByTestId('header-back')).toBeNull()
+    expect(screen.queryByTestId('header')).toBeNull()
     // The back camera, no sound.
     expect(getUserMedia).toHaveBeenCalledWith({ video: CAMERA, audio: false })
     expect(CAMERA).toMatchObject({ width: { ideal: 1920 }, height: { ideal: 1080 } })

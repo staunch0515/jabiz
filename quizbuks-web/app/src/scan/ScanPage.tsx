@@ -2,6 +2,7 @@ import { Button, cn } from '@jabiz/ui'
 import { Flashlight, FlashlightOff } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useClaimHead } from '../frame/Header'
 import { APP } from '../messages'
 import { navigate } from '../qb/router'
 import { createDecoder, decodeImage } from './decoder'
@@ -55,13 +56,16 @@ function go(text: string): boolean {
  * Scans a QuizBuks code with the camera inside the app (Q52; Q121e board ⑬): a sponsor's redeem code on their screen
  * or poster, or a publication's code in a shop. The phone's own camera app opens a scanned link in the browser, where
  * a taker using the app from the home screen (or the store app) is not signed in; scanning here keeps them in their
- * session. The whole screen is the camera, black around a 260 px frame; at the top "关闭" (no ×, the requester
- * 2026-12-03), the two tabs and the torch; under the frame what to aim at; at the bottom "从相册选图" (a code in a
+ * session. The whole screen is the camera, black around a 260 px frame; at the top no way back (back by the
+ * gesture, board ⑬ v117), the two tabs and the torch; under the frame what to aim at; at the bottom "从相册选图" (a code in a
  * screenshot). The camera starts when the page opens and stops when it leaves or a code is found. Only this site's own
  * links are opened ({@link scanTarget}); the picture never leaves the phone.
  */
 export function ScanPage() {
   const { t } = useTranslation(APP)
+  // Board ⑬: the whole screen is the camera, with no way back but the gesture: the frame draws no head (and no back
+  // button) behind it.
+  useClaimHead()
   const video = useRef<HTMLVideoElement>(null)
   const track = useRef<TorchTrack | null>(null)
   const photo = useRef<HTMLInputElement>(null)
