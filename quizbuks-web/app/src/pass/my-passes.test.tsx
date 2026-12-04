@@ -65,6 +65,8 @@ describe('the tab "Show my pass" (F-F4)', () => {
     expect(screen.getByTestId('scan-tab-pass')).toHaveTextContent('Show my pass 2')
     // Scanning is the floating button's (Q113 §9.2): no entry of the bottom menu is marked.
     expect(document.querySelector('[data-slot="bottom-bar"] [aria-current]')).toBeNull()
+    // The tabs come first: no head bar, no way back (the requester: back by the gesture).
+    expect(screen.queryByTestId('header-back')).toBeNull()
     expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled()
     await expectAccessible()
     await userEvent.click(within(passes[0]).getByTestId('pass-show'))

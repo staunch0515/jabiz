@@ -610,7 +610,7 @@ export const publishingEn = {
     staff: {
       nav: 'Staff',
       title: 'Staff',
-      intro: `People who hand out your prizes at the counter with their own phone. They sign up in the ${BRAND.names.en} app like any Taker and give you the ID shown on their account page. Staff can show your rotating code and answer claims from your printed code, nothing else.`,
+      intro: `People who hand out your prizes at the counter with their own phone. They sign up in the ${BRAND.names.en} app like any Taker and give you the staff code (ST-XXXX-XX) their app shows under Settings, Staff counter. Staff can show your rotating code, read Takers' prize passes and answer claims from your printed code, nothing else.`,
       addTitle: 'Add a staff member',
       idLabel: 'Their staff code or ID',
       idHint: 'The staff code on their account page in the app (ST-XXXX-XX), or their ID.',
@@ -1315,7 +1315,7 @@ export const publishingZh: typeof publishingEn = {
     staff: {
       nav: '店员',
       title: '店员',
-      intro: `用自己的手机在柜台交付奖品的人。他们像普通学者一样在${BRAND.names.zh} App 注册，并把 App"账户"页上显示的 ID 告诉你。店员只能出示你的轮换码、处理固定码的领取申请。`,
+      intro: `用自己的手机在柜台交付奖品的人。他们像普通学者一样在${BRAND.names.zh} App 注册，并把 App 里"设置 › 店员柜台"显示的店员码（ST-XXXX-XX）告诉你。店员只能出示你的轮换码、查学者的领奖码、处理固定码的领取申请。`,
       addTitle: '添加店员',
       idLabel: '对方的店员码或 ID',
       idHint: '对方在 App"账户"页上看到的店员码（ST-XXXX-XX），或对方的 ID。',
@@ -2020,7 +2020,7 @@ export const publishingJa: typeof publishingEn = {
     staff: {
       nav: 'スタッフ',
       title: 'スタッフ',
-      intro: `自分のスマートフォンでカウンターの賞品を渡す人です。ふつうのテイカーと同じように${BRAND.names.ja} App に登録し、App のアカウント画面に表示される ID を教えてもらいます。スタッフができるのは、ローテーションコードの表示と印刷コードの申請への対応だけです。`,
+      intro: `自分のスマートフォンでカウンターの賞品を渡す人です。ふつうのテイカーと同じように${BRAND.names.ja} App に登録し、App の「設定 › スタッフカウンター」に表示されるスタッフコード（ST-XXXX-XX）を教えてもらいます。スタッフができるのは、ローテーションコードの表示、テイカーの引き換えパスの読み取り、印刷コードの申請への対応だけです。`,
       addTitle: 'スタッフを追加',
       idLabel: '相手のスタッフコードまたは ID',
       idHint: 'App のアカウント画面にあるスタッフコード（ST-XXXX-XX）、または相手の ID を入力してください。',

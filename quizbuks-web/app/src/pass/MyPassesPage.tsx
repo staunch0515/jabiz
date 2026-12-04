@@ -4,6 +4,7 @@ import { Gift } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { EmptyState } from '../frame/EmptyState'
 import { PRIZES_PATH, passShowPath } from '../frame/areas'
+import { useClaimHead } from '../frame/Header'
 import { Bone, Loading } from '../frame/Placeholder'
 import { DUE_PASSES_QUERY, readDuePasses, type Prize } from '../frame/prizes'
 import '../frame/messages'
@@ -56,6 +57,8 @@ function PassRow({ prize, now }: { prize: Prize; now: number }) {
 export function MyPassesPage() {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
+  // ㊵ starts with its two tabs: no head bar and no way back above them (back by the gesture).
+  useClaimHead()
   const passes = useQuery({ queryKey: DUE_PASSES_QUERY, queryFn: readDuePasses, staleTime: 0 })
   const now = serverNow()
   return (
