@@ -1,6 +1,7 @@
 import { runProcess, runQuery } from '@jabiz/client'
 import { publicQuery, type I18nText } from '../legal'
 import { PLAY, TREE } from '../ids'
+import { feedCard, type FeedCard } from '../play'
 import { graphOf, type Graph } from './states'
 import type { Startable, UnlitCount } from './KnowledgeMap'
 
@@ -30,6 +31,9 @@ export interface MapSummary {
   ownerKind: 'PLATFORM' | 'SPONSOR'
   /** The Sponsor's company (an approved onboarding's); null for the platform's. */
   sponsorCompany: string | null
+  /** Q122d: the Sponsor's avatar (a file) and their published page's handle; null for the platform's. */
+  sponsorAvatar: string | null
+  sponsorHandle: string | null
   name: I18nText
   description: I18nText | null
   nodes: number
@@ -41,6 +45,8 @@ function summaryOf(row: Row): MapSummary {
     treeId: String(row.treeId),
     ownerKind: row.ownerKind === 'PLATFORM' ? 'PLATFORM' : 'SPONSOR',
     sponsorCompany: str(row.sponsorCompany),
+    sponsorAvatar: str(row.sponsorAvatar),
+    sponsorHandle: str(row.sponsorHandle),
     name: json<I18nText>(row.name, {}),
     description: json<I18nText | null>(row.description, null),
     nodes: num(row.nodes),
@@ -51,6 +57,15 @@ function summaryOf(row: Row): MapSummary {
 /** The caller's maps: the platform's and the Sponsors' they answered or lit something in; the platform's first. */
 export async function readMyMaps(): Promise<MapSummary[]> {
   return (await runQuery<Row>(TREE.myTrees, { params: {}, limit: 100 })).items.map(summaryOf)
+}
+
+/**
+ * Q122d: one map Takers light, in effect, by its id, whether or not the caller has touched it (the skills page opened
+ * at a map from a link); null when there is none the caller may see.
+ */
+export async function readMapSummary(treeId: string): Promise<MapSummary | null> {
+  const [row] = (await runQuery<Row>(TREE.myTrees, { params: { treeId }, limit: 1 })).items
+  return row ? summaryOf(row) : null
 }
 
 /** The maps in effect of the Sponsor whose published page has the handle (for the signed-in caller). */
@@ -76,6 +91,26 @@ export async function readStartable(request: { treeId: string; at: string; count
     byNode.set(node, [...(byNode.get(node) ?? []), { publicationId: String(row.publicationId), name: String(row.name) }])
   }
   return byNode
+}
+
+/** Q122d: the same as {@link readStartable}, each quiz as the feed's card (its end, reward and cover). */
+export async function readStartableCards(request: { treeId: string; at: string; country: string | null;
+  mainlandChina?: boolean }): Promise<Map<string, FeedCard[]>> {
+  const rows = (await runQuery<Row>(PLAY.feed, { params: { at: request.at, country: request.country,
+    tree: request.treeId, mainlandChina: request.mainlandChina ?? false }, limit: 200 })).items
+  const byNode = new Map<string, FeedCard[]>()
+  for (const row of rows) {
+    const node = str(row.treeNodeId)
+    if (!node) continue
+    byNode.set(node, [...(byNode.get(node) ?? []), feedCard(row)])
+  }
+  return byNode
+}
+
+/** Q122d: how many people have lit each node of the map (`qb.app.tree-lit-counts`; none under the minimum group). */
+export async function readLitCounts(treeId: string): Promise<Map<string, number>> {
+  const rows = (await runQuery<Row>(TREE.litCounts, { params: { treeId }, limit: 500 })).items
+  return new Map(rows.map((row) => [String(row.nodeId), num(row.litCount)]))
 }
 
 /**

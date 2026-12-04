@@ -1,0 +1,173 @@
+import type { APIRequestContext, Page } from '@playwright/test'
+import { animationsSettled } from '@jabiz/ui/testing/playwright'
+import { reviewerFor } from './operators'
+import { fundedSponsor, taker } from './play'
+import { allowRewardMethods } from './publishing'
+import { boundPublicationOf, operatorTree, pass, type BoundOptions } from './tree'
+import { expect, prepareQuizbuks, run, signIn, test } from './support'
+
+/*
+ * Q122d-1 (boards ⑱ Skills, ⑱b SkillsEmpty, ⑱c SkillCenter, ⑱c2 SkillCenterFirst, ⑱c3 SkillCenterLocked): the Taker's
+ * skills at 390 px in Chinese, for the pull request's table. The map is the boards' "茶山" of 云岭茶舍, made through the
+ * API: the starts 古树茶 土壤 茶农的一天 passed (海拔与气候 and 采摘季节 light with 古树茶), 台地茶 and 山头与产区 open.
+ * Only this map is in the answer of `qb.app.trees` (the other tests' maps would add tabs). 压饼 asks for 盖碗 rather
+ * than the boards' medal: achievements as conditions come with Q118a2-2.
+ */
+test.beforeEach(async ({ request }) => {
+  await prepareQuizbuks(request)
+})
+
+const zh = (text: string) => ({ zh: text })
+const pass1 = { passed: true }
+const node = (key: string, beforeAnswer = false) => (beforeAnswer ? { node: key, beforeAnswer } : { node: key })
+const all = (...items: object[]) => ({ op: 'ALL', items })
+
+/** The boards' map, in effect, with its node ids by key. */
+async function teaMountain(request: APIRequestContext, token: string) {
+  const seeker = await run(request, token, 'QB_ACHIEVEMENT_SAVE', { name: zh('古树茶寻访者'), description: zh('走过一座茶山') })
+  const half = await run(request, token, 'QB_ACHIEVEMENT_SAVE', { name: zh('茶园半熟人'), description: zh('认得一座茶园') })
+  const tree = await run(request, token, 'QB_TREE_CREATE', { ownerKind: 'SPONSOR', name: zh('茶山') })
+  const saved = await run(request, token, 'QB_TREE_DRAFT_SAVE', { treeId: tree.treeId, baseRevision: tree.revision,
+    name: zh('茶山'), nodes: [
+      { key: 'gt', name: zh('古树茶'), condition: all(pass1), achievementId: seeker.achievementId },
+      { key: 'tr', name: zh('土壤'), condition: all(pass1) },
+      { key: 'nt', name: zh('茶农的一天'), condition: all(pass1) },
+      { key: 'gw', name: zh('盖碗'), condition: all(pass1) },
+      { key: 'yb', name: zh('压饼'), condition: all(node('gw'), pass1) },
+      { key: 'hb', name: zh('海拔与气候'), condition: all(node('gt')) },
+      { key: 'cz', name: zh('采摘季节'), condition: all(node('gt')) },
+      { key: 'zy', name: zh('遮阴树与生物多样性'), condition: all(node('tr'), pass1) },
+      { key: 'td', name: zh('台地茶'), condition: all(node('hb', true), pass1) },
+      { key: 'sc', name: zh('山头与产区'), condition: all(node('cz', true),
+        { op: 'AT_LEAST', n: 2, items: [node('gt'), node('tr'), node('nt')] }, pass1) },
+      { key: 'gn', name: zh('古树茶的年份'), condition: all(node('sc', true), pass1) },
+      { key: 'bz', name: zh('茶园半熟人'), condition: all(node('gt'), node('tr'), node('sc'), node('td')),
+        achievementId: half.achievementId },
+    ] })
+  expect(saved.problems).toEqual([])
+  const submitted = await run(request, token, 'QB_TREE_SUBMIT', { treeId: tree.treeId, baseRevision: saved.revision })
+  const reviewer = await reviewerFor(request, token)
+  await run(request, reviewer, 'APPROVAL_DECIDE', { requestId: submitted.approvalRequestId, decision: 'APPROVE' })
+  await expect.poll(async () => (await operatorTree(request, reviewer, String(tree.treeId)))?.currentVersionId ?? null,
+    { message: 'the map is in effect', timeout: 30_000 }).not.toBeNull()
+  return { treeId: String(tree.treeId), ids: saved.nodeIds as Record<string, string> }
+}
+
+/** A screenshot kept in the test's output folder under the name of the pull request's table, and attached. */
+async function shot(page: Page, name: string, file: string) {
+  // Nothing caught half-way (the "已点亮" arrow turning, a sheet sliding in).
+  await animationsSettled(page)
+  const path = test.info().outputPath(file)
+  await page.screenshot({ path })
+  await test.info().attach(name, { path, contentType: 'image/png' })
+}
+
+const TREES = '**/api/queries/qb.app.trees*'
+
+test.describe('the skills boards at 390 px, in Chinese (screenshots for the pull request)', () => {
+  test.use({ locale: 'zh-CN', viewport: { width: 390, height: 844 }, hasTouch: true })
+
+  test('⑱ the list, ⑱c the centre view, ⑱c3 a locked one, ⑱c2 the first look, ⑱b none yet', async ({ page, browser, request }) => {
+    test.setTimeout(420_000)
+    const tea = await fundedSponsor(request, '云岭茶舍（样板）')
+    await allowRewardMethods(request, tea.token, ['PLATFORM', 'OFFLINE_REDEEM'])
+    const { treeId, ids } = await teaMountain(request, tea.token)
+    const live = async (key: string, name: string, options: BoundOptions = {}) =>
+      (await boundPublicationOf(request, tea.token, treeId, ids[key], name, options)).publicationId
+    // What passing pays, as the boards: 古树茶 a prize at the counter worth 100 (⑱c2), 山头与产区 up to 60 (⑱c).
+    const gt = await live('gt', '一片叶子背后的山', { reward: 100,
+      prize: { method: 'OFFLINE_REDEEM', description: '古树普洱试饮装 1 份\n到柜台出示领取。' } })
+    const tr = await live('tr', '茶园的土')
+    const nt = await live('nt', '茶农的一天')
+    await live('td', '饮茶习惯与选茶指南', { reward: 60 })
+    await live('sc', '台地茶和古树茶，喝得出来吗', { reward: 60 })
+
+    // Only the boards' map in the maps' answer.
+    await page.route(TREES, async (route) => {
+      const response = await route.fetch()
+      const body = await response.json() as { items?: { treeId?: string }[] }
+      body.items = (body.items ?? []).filter((item) => item.treeId === treeId)
+      await route.fulfill({ response, json: body })
+    })
+
+    const me = await taker(request, 'Board')
+    for (const publication of [gt, tr, nt]) await pass(request, me.token, publication)
+    await signIn(page, '/taker/', me.email)
+    await expect(page.getByTestId('home')).toBeVisible()
+    await page.goto(`/taker/maps/${treeId}`)
+    const rowOf = (key: string) => page.locator(`[data-testid="node-row"][data-node="${ids[key]}"]`)
+    // The lighting follows the answering by an event.
+    await expect.poll(async () => {
+      await page.reload()
+      return (await page.getByTestId('map-tab').first().textContent({ timeout: 5_000 }).catch(() => '')) ?? ''
+    }, { message: 'five lit', timeout: 60_000 }).toBe('茶山 5/12')
+
+    // ⑱: the groups in the boards' order, then 已点亮 folded.
+    await expect(page.getByTestId('map-progress')).toHaveText('点亮 5 个，还差 7 个')
+    await expect(page.getByTestId('node-group')).toHaveCount(5)
+    await expect(rowOf('sc')).toHaveAttribute('data-state', 'CAN_ANSWER')
+    await expect(rowOf('td')).toHaveAttribute('data-state', 'CAN_ANSWER')
+    await expect(rowOf('gn')).toHaveAttribute('data-state', 'LOCKED')
+    await expect(rowOf('bz')).toHaveAttribute('data-state', 'MISSING')
+    await expect(rowOf('gw')).toHaveAttribute('data-state', 'WAITING')
+    await shot(page, '⑱ Skills', 'Skills-390.png')
+    await page.getByTestId('node-lit-toggle').click()
+    await page.getByTestId('node-lit-toggle').scrollIntoViewIfNeeded()
+    await shot(page, '⑱ 已点亮展开', 'Skills-lit-390.png')
+
+    // ⑱c: 山头与产区 in the middle.
+    await rowOf('sc').getByRole('button').click()
+    await expect(page.getByTestId('center-view')).toHaveAttribute('data-center', ids.sc)
+    await expect(page.getByTestId('center-path')).toHaveText('茶山 · 第 3 层，共 4 层')
+    await shot(page, '⑱c SkillCenter', 'SkillCenter-390.png')
+    await expect(page.getByTestId('node-publication-reward')).toHaveText(/^最高\s*60\s*学分$/)
+    await page.getByTestId('node-detail').scrollIntoViewIfNeeded()
+    await shot(page, '⑱c 条件与点亮后', 'SkillCenter-detail-390.png')
+
+    // ⑱c3: 古树茶的年份, locked on 山头与产区.
+    await page.locator(`[data-testid="center-node"][data-node="${ids.gn}"]`).click()
+    await expect(page.getByTestId('center-view')).toHaveAttribute('data-center', ids.gn)
+    await expect(page.getByTestId('node-publication')).toContainText('台地茶和古树茶，喝得出来吗')
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await shot(page, '⑱c3 SkillCenterLocked', 'SkillCenterLocked-390.png')
+    await page.getByTestId('node-detail').scrollIntoViewIfNeeded()
+    await shot(page, '⑱c3 卡片', 'SkillCenterLocked-card-390.png')
+
+    // ⑱c2: a Taker who has only begun one of the starts; the centre view starts at 古树茶.
+    const first = await taker(request, 'First')
+    await run(request, first.token, 'QB_ATTEMPT_START', { publicationId: gt })
+    const other = await browser.newContext({ baseURL: test.info().project.use.baseURL, locale: 'zh-CN',
+      viewport: { width: 390, height: 844 }, hasTouch: true })
+    const fresh = await other.newPage()
+    try {
+      await fresh.route(TREES, async (route) => {
+        const response = await route.fetch()
+        const body = await response.json() as { items?: { treeId?: string }[] }
+        body.items = (body.items ?? []).filter((item) => item.treeId === treeId)
+        await route.fulfill({ response, json: body })
+      })
+      await signIn(fresh, '/taker/', first.email)
+      await expect(fresh.getByTestId('home')).toBeVisible()
+      await fresh.goto(`/taker/maps/${treeId}`)
+      await fresh.getByTestId('map-view-tree').click()
+      await expect(fresh.getByTestId('center-view')).toHaveAttribute('data-center', ids.gt)
+      await expect(fresh.getByTestId('map-progress')).toHaveText('还没有点亮，共 12 个')
+      await expect(fresh.getByTestId('node-publication-reward')).toHaveText(/^古树普洱试饮装 1 份（值\s*100\s*学分）$/)
+      await shot(fresh, '⑱c2 SkillCenterFirst', 'SkillCenterFirst-390.png')
+      await fresh.getByTestId('node-detail').scrollIntoViewIfNeeded()
+      await shot(fresh, '⑱c2 点亮后', 'SkillCenterFirst-detail-390.png')
+
+      // ⑱b: no maps.
+      await fresh.unroute(TREES)
+      await fresh.route(TREES, async (route) => {
+        const response = await route.fetch()
+        await route.fulfill({ response, json: { ...(await response.json() as object), items: [] } })
+      })
+      await fresh.goto('/taker/maps')
+      await expect(fresh.getByTestId('maps-empty')).toBeVisible()
+      await shot(fresh, '⑱b SkillsEmpty', 'SkillsEmpty-390.png')
+    } finally {
+      await other.close()
+    }
+  })
+})

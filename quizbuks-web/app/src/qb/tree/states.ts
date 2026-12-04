@@ -88,6 +88,11 @@ export interface AchievementRef {
   grantedBy: AchievementSource[]
 }
 
+/** Whether an `unmet` entry names an achievement (`a:<id>`, Q118a2-2) rather than a node (`<graph>/<node>`). */
+export function isAchievementEntry(entry: string): boolean {
+  return entry.startsWith('a:')
+}
+
 /** One node of a graph for the component: the facts, read from a row of `qb.app.tree`. */
 export interface GraphNode {
   nodeId: string
@@ -102,6 +107,11 @@ export interface GraphNode {
   achievements: AchievementRef[]
   /** The `qb.tree.gate.*` parameters that name the node: the platform features lighting it opens. */
   gates: string[]
+  /** Q122d: the achievement lighting the node grants (Q118a2), and its name. */
+  achievementId?: string | null
+  achievementName?: I18nText | null
+  /** Q122d: when the person lit it (null: not lit). */
+  litAt?: string | null
 }
 
 /** How the person's page lays out a graph (Q118 §2.2): a knowledge graph, or a Sponsor's tier graph. */
@@ -150,6 +160,9 @@ export function graphOf(rows: Record<string, unknown>[]): Graph | null {
       refs: json<NodeRef[]>(row.refs, []),
       achievements: json<AchievementRef[]>(row.achievements, []),
       gates: typeof row.gates === 'string' && row.gates ? row.gates.split(',') : [],
+      achievementId: row.achievementId == null ? null : String(row.achievementId),
+      achievementName: json<I18nText | null>(row.achievementName, null),
+      litAt: row.litAt == null ? null : String(row.litAt),
     })).sort((a, b) => a.seq - b.seq),
   }
 }
