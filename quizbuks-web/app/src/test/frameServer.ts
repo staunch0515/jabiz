@@ -21,6 +21,8 @@ export interface FrameServer {
   wallet?: Record<string, unknown>
   certificates?: unknown[]
   sponsor?: boolean
+  /** When an issued pass runs out (Q121e ㊶): far ahead unless given. */
+  passExpiresAt?: () => string
   /** Answers a call the cases here do not (Q121f's settings pages); undefined to fall through to them. */
   extra?: (path: string, body: Record<string, unknown> | null) => Response | undefined
   /** Q122a: the Sponsor's live publications (`qb.sponsor.dashboard`'s `live`). */
@@ -110,7 +112,7 @@ export function frameServer(options: FrameServer = {}) {
           offset: 0, limit: 1 })
       case '/api/processes/QB_REDEMPTION_PASS_ISSUE/latest':
         return json(200, { output: { redemptionId: 'r1', passKey: 'pass-key-1', passDigits: '123456',
-          expiresAt: '2099-01-01T00:01:00Z' } })
+          expiresAt: options.passExpiresAt?.() ?? '2099-01-01T00:01:00Z' } })
       case '/api/queries/qb.app.feed':
       case '/api/queries/qb.app.search-sponsors': {
         if (path.endsWith('feed') ? !options.feed : !options.sponsorHits) return json(404, {})

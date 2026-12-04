@@ -954,6 +954,9 @@ export interface RedeemCheck {
   /** ROTATING (collected at once) or PRINTED (a claim the sponsor confirms). */
   kind: 'ROTATING' | 'PRINTED'
   prizes: RedeemPrize[]
+  /** Q121e (⑩): the sponsor's picture and published page ("看它的发布"), when it has them. */
+  sponsorAvatar: string | null
+  sponsorHandle: string | null
 }
 
 export interface RedeemPrize {

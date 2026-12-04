@@ -749,8 +749,9 @@ describe('a signed-in Taker', () => {
     expect(within(rail).getByTestId('side-rail-home')).toHaveAttribute('aria-current', 'page')
     await userEvent.click(screen.getByTestId('page-fab'))
     expect(window.location.pathname).toBe('/scan')
-    // A page under another: no entry marked, no floating button.
-    expect(within(screen.getByRole('navigation', { name: 'App' })).queryByRole('link', { current: 'page' })).toBeNull()
+    // Q121e ⑬: scanning is full screen, without the menu, the column or the floating button.
+    expect(screen.queryByRole('navigation', { name: 'App' })).toBeNull()
+    expect(screen.queryByTestId('side-rail')).toBeNull()
     expect(screen.queryByTestId('page-fab')).toBeNull()
   })
 

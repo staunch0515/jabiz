@@ -37,7 +37,7 @@ Each quiz says how its reward is paid. At the first launch, Kudos are shown but 
 
 - Kudos (once they open): paid into My Kudos as soon as you pass. When the Sponsor's budget has run out, the reward is pending and is paid once they top up.
 - Cash from the Sponsor: after passing you get a code. Show it when the Sponsor pays you, then confirm in the app that you received it, or report a problem. Until you confirm or report it in time, you cannot start new quizzes.
-- Prize at the Sponsor's place: at their place, tap the round "Scan" button at the bottom right (/taker/scan), scan the code on their screen or poster and tap the prize you are collecting. Collect it before its deadline.
+- Prize at the Sponsor's place: tap the round "Scan" button at the bottom right (/taker/scan). At the Sponsor's counter, scan the code the staff show you and tap the prize you are collecting. Or switch to "Show my pass" (/taker/scan/pass) and tap "Show" beside the prize to show its pass to the staff; if it cannot be scanned, read out the six digits below it. A pass renews by itself when it runs out and works once; once the staff hand the prize over, the page says it is collected. Collect it before its deadline.
 - Digital prize: a code, voucher or link appears in the app. Tap "Show prize", then confirm it works or report a problem.
 - Answered (/taker/history) lists every quiz you answered with its result and reward; each row shows the number of questions, the state and the prize; a prize still to collect or confirm is on the row's last line with "Collect" or "Confirm receipt" beside it, and an unfinished quiz has "Continue". The tab "To collect" (/taker/history/prizes) lists the prizes waiting for you, and "Not finished" (/taker/history/unfinished) the quizzes you have not finished.
 
@@ -65,7 +65,7 @@ Each quiz says how its reward is paid. At the first launch, Kudos are shown but 
 - Sign-in and security: password, two-step verification, linked accounts, signed-in devices and recent sign-ins.
 - Notifications: which mail and push notifications you get, and the mail's language.
 - App settings: languages, sound effects, what you blocked, installing the app.
-- My ID and staff (/taker/account/id): your ID, which a Sponsor needs to add you to the staff who hand out their prizes. Staff work from the staff desk (/taker/staff).
+- Staff (/taker/account/id): under "Let a shop owner add you to their staff" is your staff code (such as ST-8K2F-4Q), which a shop owner uses to add you to the staff who hand out their prizes. Once you are on a shop's staff it is listed here: its counter (/taker/staff) has four pages, the counter code, the prize pass, to confirm and today, and "Handed over" (/taker/staff/handled) lists the prizes you handed out. You can also stop helping a shop here. At the counter, a Taker's name shows only its first character.
 - Become a Sponsor: in the account menu, once you have lit the knowledge map node that unlocks it. My Sponsor account (/taker/my-sponsor) shows a Sponsor's figures of today; everything else is done in the Sponsor app on a computer.
 - Delete account (/taker/account/delete): the account is deleted after a waiting period; until then you can sign in and take the request back.
 
