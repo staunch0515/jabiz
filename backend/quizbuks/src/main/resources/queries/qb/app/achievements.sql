@@ -14,7 +14,7 @@ datasets:
   QbSponsor: urn:jabiz:dataset:default:QbSponsor
   QbCertificate: urn:jabiz:dataset:me:QbCertificate
 results:
-  rowKey:        { kind: { type: text, maxLength: 36 } }
+  key:           { kind: { type: text, maxLength: 36 } }
   achievementId: { from: QbAchievementAward.achievementId }
   name:          { kind: { type: text } }
   description:   { kind: { type: text } }
@@ -33,7 +33,7 @@ results:
 list:
   sorts: [heldAt]
   defaultSort: { field: heldAt, asc: false }
-  key: [rowKey]
+  key: [key]
 permissions: [qb.play]
 ---*/
 -- The views hold the caller's own records only (as a Taker). Names are by language (JSON text); the map's and the node's
@@ -51,7 +51,7 @@ WITH held AS (
                       WHERE r.{{QbAchievementAwardRevocation.awardId}} = CAST(w.{{QbAchievementAward.awardId}} AS text))
 ),
 rows AS (
-    SELECT h.awardId AS rowKey, h.achievementId, CAST(a.{{QbAchievement.name}} AS text) AS name,
+    SELECT h.awardId AS key, h.achievementId, CAST(a.{{QbAchievement.name}} AS text) AS name,
            CAST(a.{{QbAchievement.description}} AS text) AS description, h.ownerId AS issuerId, h.awardedAt AS heldAt,
            h.source, l.{{QbTreeLit.treeId}} AS treeId, l.{{QbTreeLit.nodeId}} AS nodeId,
            a.{{QbAchievement.recordRule}} AS recordRule, h.basis, h.awardId, h.litId
@@ -68,7 +68,7 @@ rows AS (
       AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} v
                       WHERE v.{{QbTreeLitRevocation.litId}} = CAST(l.{{QbTreeLit.litId}} AS text))
 )
-SELECT x.rowKey, x.achievementId, x.name, x.description, x.issuerId,
+SELECT x.key AS key, x.achievementId, x.name, x.description, x.issuerId,
        CAST(coalesce(c.issuerName, sp.{{QbSponsor.company}}) AS varchar(200)) AS issuerName,
        x.heldAt, x.source, x.treeId,
        (SELECT CAST(v.{{QbTreeVersion.name}} AS text)

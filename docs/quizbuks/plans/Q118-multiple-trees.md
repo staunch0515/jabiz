@@ -87,6 +87,7 @@
 - `before_answer` 数组加一种条目 `a:<成就编号>`；原有的 `"<图>/<节点>"` 不变。
 - Java（`TreeLights.Requirement`，分节点与成就两种）与全部 SQL 模板都加上"有成就"的判断。
 - **Q118a2-2 的实现**（`plans/impl/Q118a.md`、`plans/impl/Q118a2-2.md`）：成就只由节点颁发之前，"有成就" = 有一条带该成就、没有撤销的**点亮记录**（`TreeLights.held` 与各模板的同一段 SQL），不另建得到记录表；点亮记录上建索引 `(subject_kind, subject_id, achievement_id)`（`CONCURRENTLY`）。Q118d 加得到记录时只改这一处定义。答题开始的语句数不变：仍是锁外一条，只是多一个 `EXISTS`。
+- **Q118d 的实现**（`plans/impl/Q118d.md`）：得到记录是只追加的 `qb_achievement_award_version`（来源 `NODE` / `RECORD`），撤销是 `qb_achievement_award_revocation_version`；`TreeLights.held` 与各模板的同一段 SQL 改读它（"答题前"的点亮条目照旧读点亮记录，成就条目读得到记录）。节点颁发的在点亮的同一事务中写入；按记录的由 `QB_ACHIEVEMENT_EVALUATE` 写入（每分钟与每日的逐项任务，不在答题路径上），规则与计数只在纯 Java 的 `RecordRule` / `RecordRules`（§2.6），每次从答题记录重算。
 - 条件中的成就引用另存普通表 `qb_tree_achievement_ref`（生效时随版本重写，按成就编号找下游），不改 `qb_tree_node_ref`（它的读取方都假定有节点）。
 
 ### 2.5 多张图
