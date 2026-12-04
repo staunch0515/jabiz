@@ -166,6 +166,53 @@ describe('the start page (Q121b, board ②)', () => {
   })
 })
 
+describe('the platform\'s own quiz (Q123a, boards ㊹b ㉕b)', () => {
+  /** ㊹b: 成为学者 on the platform's map, no reward, opening 正式身份. */
+  const OFFICIAL = { ...VIEW, name: '成为学者', maxReward: '0', rewardMethod: 'PLATFORM', redeemDescription: null,
+    completions: 38520, treeName: { zh: '好好学习吧的技能图' }, nodeName: { zh: '成为学者' },
+    achievementName: { zh: '好好学习吧学者' }, achievementIssuer: '好好学习吧', passScore: 40, fullScore: 50,
+    pointsEach: 10, winners: null, maxWinners: null } as unknown as PublicationView
+  const WORDS = { name: '好好学习吧', tagline: '官方 · 平台的技能图', openEnded: '长期开放 · 38520 人已答',
+    noReward: '这个知识问答没有奖励。', gates: [{ title: '开放：正式身份', hint: '可以答发起方的知识问答、领奖、记学分' }] }
+
+  it('names the platform as its author, is always open, lists the gate among the gains and has no reward', () => {
+    page(OFFICIAL, { official: WORDS, achievementHolders: null })
+    const author = screen.getByTestId('detail-official')
+    expect(author).toHaveTextContent('好好学习吧')
+    expect(author).toHaveTextContent('官方 · 平台的技能图')
+    expect(screen.queryByTestId('detail-sponsor-slogan')).toBeNull()
+    expect(screen.getByTestId('detail-open-ended')).toHaveTextContent('长期开放 · 38520 人已答')
+    expect(screen.queryByTestId('detail-left')).toBeNull()
+    expect(screen.queryByTestId('detail-ends')).toBeNull()
+    // "合格后你会得到": the skill point, what it opens, the achievement, in the board's order.
+    const outcome = screen.getByTestId('detail-outcome')
+    const rows = ['detail-outcome-skills', 'detail-gains-gate', 'detail-outcome-achievement']
+      .map((id) => within(outcome).getByTestId(id))
+    for (let i = 1; i < rows.length; i++) {
+      expect(rows[i - 1].compareDocumentPosition(rows[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+    expect(rows[1]).toHaveTextContent('开放：正式身份')
+    expect(rows[1]).toHaveTextContent('可以答发起方的知识问答、领奖、记学分')
+    expect(rows[2]).toHaveTextContent('成就「好好学习吧学者」')
+    expect(screen.queryByTestId('detail-outcome-prize')).toBeNull()
+    expect(screen.getByTestId('detail-no-reward')).toHaveTextContent('这个知识问答没有奖励。')
+    expect(screen.queryByTestId('detail-tiers')).toBeNull()
+    // The rules as the board's four rows; one try each (Q2: retakes are their own package).
+    expect(screen.getByTestId('detail-rule-pass')).toHaveTextContent('40')
+    expect(screen.getByTestId('detail-rule-tries')).toHaveTextContent('每人 1 次')
+  })
+
+  it('leaves the gate out once the node is lit', () => {
+    page({ ...OFFICIAL, nodeLit: true } as PublicationView, { official: WORDS })
+    expect(screen.queryByTestId('detail-gains-gate')).toBeNull()
+  })
+
+  it('is accessible', async () => {
+    const { container } = page(OFFICIAL, { official: WORDS })
+    await expectAccessible(container)
+  })
+})
+
 describe('the start page\'s rules (startPage.ts)', () => {
   it('says what is left in days, hours or minutes, in the warning colour under a day', () => {
     const now = Date.parse('2026-12-02T00:00:00Z')

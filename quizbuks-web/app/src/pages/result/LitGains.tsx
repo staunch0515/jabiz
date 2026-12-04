@@ -27,9 +27,11 @@ export function i18nOf(value: unknown): I18nText | null {
  * What the pass lit (board ③, plan §2a, decision 1): the bound node only. While the server has still to light it
  * (PENDING) grey placeholders; after `slow` a sentence that it comes later. Once DONE: "Lit 1 skill point" with the
  * graph's "name lit/all", the small map with the nodes it opened, the note, and the node's achievement. Nothing when
- * nothing was lit (NONE).
+ * nothing was lit (NONE). Q123a (boards ㊹c ㉕c): a node of the platform's own map that opens a gate says so between the
+ * map and the achievement ("开放了：正式身份" with what it means).
  */
-export function LitGains({ lighting, slow }: { lighting: LightingView; slow: boolean }) {
+export function LitGains({ lighting, slow, gates = [] }: { lighting: LightingView; slow: boolean
+  gates?: readonly { title: string; hint: string }[] }) {
   const { t, i18n } = useTranslation(APP)
   const treeId = lighting.treeId
   const graph = useQuery({ queryKey: ['qb', 'tree', 'map', treeId], queryFn: () => readMap(treeId!),
@@ -79,6 +81,12 @@ export function LitGains({ lighting, slow }: { lighting: LightingView; slow: boo
           </span>
         )}
       </Link>
+      {gates.map((gate, index) => (
+        <span key={index} className="flex flex-col gap-0.5" data-testid="result-gate-opened">
+          <b>{gate.title}</b>
+          <span className="text-qb-reward-foreground text-[12.5px]">{gate.hint}</span>
+        </span>
+      ))}
       {achievement && (
         <Link to={mapPath(treeId)} className="text-foreground flex items-center justify-between gap-2 rounded-md no-underline"
           data-testid="result-achievement">

@@ -186,7 +186,7 @@ describe('the navigation (Q113 §9.2)', () => {
     expect(screen.getByTestId('drawer-achievements')).toHaveAttribute('href', '/account/certificates')
     // Not a Sponsor: "Become a Sponsor" (to the settings' part); no staff counter; help.
     await screen.findByTestId('drawer-become-sponsor')
-    expect(screen.getByTestId('drawer-become-sponsor')).toHaveAttribute('href', '/settings#become-sponsor')
+    expect(screen.getByTestId('drawer-become-sponsor')).toHaveAttribute('href', '/become-sponsor')
     expect(screen.queryByTestId('drawer-my-sponsor')).toBeNull()
     expect(screen.queryByTestId('drawer-staff')).toBeNull()
     expect(screen.getByTestId('drawer-help')).toBeInTheDocument()

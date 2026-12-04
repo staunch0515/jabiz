@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { LogOut } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { MY_SPONSOR_PATH, useMySponsor } from '../mysponsor/api'
-import { BecomeSponsor } from '../mysponsor/BecomeSponsor'
+import { BECOME_SPONSOR_PATH } from '../become/paths'
+import '../become/messages'
 import { ACCOUNT_DELETION_PATH } from '../pages/accountPaths'
 import { GroupTitle, LinkRow } from '../pages/account/SettingsRow'
 import '../pages/account/messages'
@@ -29,7 +30,8 @@ export function SettingsPage() {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   const { email } = useAuth()
-  const sponsor = useMySponsor().data
+  const mySponsor = useMySponsor()
+  const sponsor = mySponsor.data
   const signOut = useSignOut()
   const deletion = useQuery({ queryKey: DELETION_QUERY, queryFn: getAccountDeletion, retry: false })
   const deletable = !!deletion.data && (deletion.data.available || !!deletion.data.pending)
@@ -55,8 +57,12 @@ export function SettingsPage() {
           <LinkRow to={MY_SPONSOR_PATH} title={t('set.rows.mySponsor')} testId="account-menu-my-sponsor" />
         </div>
       )}
-      {/* Decision 10 (Q69): a Taker who is no Sponsor may apply, with the certification. */}
-      <div className="mt-3 empty:hidden"><BecomeSponsor /></div>
+      {/* Decision 10 (Q69): a Taker who is no Sponsor may apply; Q123a (Q4, a move) applying is on ㉕, here its row. */}
+      {mySponsor.isSuccess && !sponsor && (
+        <div className="border-border mt-3 border-t pt-1">
+          <LinkRow to={BECOME_SPONSOR_PATH} title={t('become.sponsor.title')} testId="account-menu-become-sponsor" />
+        </div>
+      )}
       <Button variant="outline" className="border-qb-outline mt-4 self-start rounded-full" onClick={signOut}
         data-testid="sign-out">
         <LogOut aria-hidden />

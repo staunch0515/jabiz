@@ -277,7 +277,9 @@ public final class AttemptProcesses {
                     AudienceRows.conditions(ctx -> ctx.get(PUB_KEY), CONDITIONS),
                     AudienceRows.callers(ATTRIBUTES),
                     // F-S8: whether the caller has any block (one row at most), in the same statement.
-                    com.jabiz.quizbuks.block.BlockStart.any()))
+                    com.jabiz.quizbuks.block.BlockStart.any(),
+                    // Q123a: the scholar gate's parameter (one row at most), in the same statement.
+                    ScholarGate.param()))
                 .steps(b -> PlaySteps.loadRegions(b, ctx -> ctx.request().actorId()))
                 // Q51: an attempt keeps the version it started with, whichever the publication has switched to since;
                 // a new one takes the card's (checked again against the card read under the lock).
@@ -326,6 +328,12 @@ public final class AttemptProcesses {
                         TreeGate.refuse(ctx, "publicationId", first(ctx, CARD_BEFORE), first(ctx, MINE) != null);
                     }
                 })
+                // Q123a (boards ㊸ ㊹e): while the scholar gate's parameter is set, a new start of a quiz not on the
+                // gate's own map wants its node lit. Without the parameter nothing more is read (off: everyone
+                // answers); with it, one statement more before the lock.
+                .steps(b -> ScholarGate.load(b, ctx -> first(ctx, CARD_BEFORE), AttemptProcesses::starting))
+                .compute("Refuse a start before becoming a scholar", (metadata, ctx) -> ScholarGate.refuse(ctx,
+                    first(ctx, CARD_BEFORE), starting(ctx)))
                 // Q88b (D-Q88-10, D-Q88-12): a publication charging an entry fee takes the caller's wallet lock
                 // before the publication's start lock (nobody takes them the other way round: completions take the
                 // publication's and the sponsor's wallet's, syncs and transfers the taker's alone) and reads under it

@@ -289,3 +289,39 @@ describe('the Sponsor\'s other quizzes', () => {
     expect(screen.getAllByTestId('result-more-row')).toHaveLength(2)
   })
 })
+
+describe('Q123a ㊹c ㉕c: the platform\'s own quiz passed', () => {
+  const official = (gate: string) => ({ ...PUBLICATION, sponsorCompany: '好好学习吧', referral: null,
+    treeOwnerKind: 'PLATFORM', nodeGates: [gate] }) as unknown as PublicationView
+
+  it('㊹c: says what it opened, that it has no reward, and goes home to take a challenge', async () => {
+    draw(attempt({ right: 4, score: 40, passed: true, redeem: null, lighting: DONE }),
+      { publication: official('qb.tree.gate.scholar-node') })
+    const opened = await screen.findByTestId('result-gate-opened')
+    expect(opened).toHaveTextContent('开放了：正式身份')
+    expect(opened).toHaveTextContent('可以答发起方的知识问答、领奖、记学分')
+    expect(screen.getByTestId('result-no-reward')).toHaveTextContent('这个知识问答没有奖励。')
+    expect(screen.queryByText('这次没有奖励')).toBeNull()
+    const action = screen.getByTestId('result-gate-action')
+    expect(action).toHaveTextContent('去首页挑战')
+    expect(action).toHaveAttribute('href', '/')
+    expect(screen.getByTestId('result-review')).toHaveTextContent('看答案解析')
+  })
+
+  it('㉕c: the way on is applying to become a Sponsor', async () => {
+    draw(attempt({ right: 5, score: 50, passed: true, redeem: null, lighting: DONE }),
+      { publication: official('qb.tree.gate.sponsor-apply-node') })
+    expect(await screen.findByTestId('result-gate-opened')).toHaveTextContent('开放了：申请成为发起方')
+    expect(screen.getByTestId('result-gate-opened')).toHaveTextContent('以后在菜单「成为发起方」里也能申请')
+    const action = screen.getByTestId('result-gate-action')
+    expect(action).toHaveTextContent('申请成为发起方')
+    expect(action).toHaveAttribute('href', '/become-sponsor')
+  })
+
+  it('a Sponsor\'s quiz keeps its own foot', () => {
+    draw(attempt({ right: 9, score: 45, passed: true, lighting: DONE }))
+    expect(screen.queryByTestId('result-gate-action')).toBeNull()
+    expect(screen.queryByTestId('result-gate-opened')).toBeNull()
+    expect(screen.getByTestId('result-feed')).toBeInTheDocument()
+  })
+})

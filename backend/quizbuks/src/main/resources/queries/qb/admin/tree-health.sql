@@ -80,7 +80,8 @@ SELECT CAST('GATE_INVALID' AS varchar(30)), CAST(count(*) AS numeric)
 FROM {{SysParam}} p
 WHERE p.{{SysParam.paramKey}} IN ('qb.tree.gate.sponsor-apply-node', 'qb.tree.gate.referrer-node',
                                   'qb.tree.gate.benefit-provider-node', 'qb.tree.gate.benefit-sponsor-node',
-                                  'qb.tree.gate.digital-prize-node', 'qb.tree.gate.offline-redeem-node')
+                                  'qb.tree.gate.digital-prize-node', 'qb.tree.gate.offline-redeem-node',
+                                  'qb.tree.gate.scholar-node')
   AND NOT EXISTS (
       SELECT 1 FROM {{QbTree}} t
       JOIN {{QbTreeNode}} tn ON tn.{{QbTreeNode.treeId}} = CAST(t.{{QbTree.treeId}} AS text)

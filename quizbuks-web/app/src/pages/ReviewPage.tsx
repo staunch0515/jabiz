@@ -92,6 +92,8 @@ export function ReviewView({ attempt, sponsor, avatar, quizName, onlyWrong }: {
     wrong > 0 && t('review.counts.wrong', { count: wrong }),
     none > 0 && t('review.counts.none', { count: none }),
   ].filter(Boolean).join(t('review.counts.separator'))
+  // ㊹f ㉕f: all right says so ("5 题全对") instead of a count of one kind.
+  const allRight = rows.length > 0 && right === rows.length
   const explained = attempt.result.some((r) => !!r.explanation)
   const pick = (wrongTab: boolean) => navigate(reviewPath(attempt.attemptId, wrongTab), { replace: true })
   const tab = (label: string, on: boolean, wrongTab: boolean, testId: string) => (
@@ -128,7 +130,9 @@ export function ReviewView({ attempt, sponsor, avatar, quizName, onlyWrong }: {
           {wrongOrNone.length > 0
             && tab(t('review.tabs.wrong', { count: wrongOrNone.length }), showWrong, true, 'review-tab-wrong')}
         </div>
-        <span className="text-muted-foreground ml-auto text-[13px]" data-testid="review-counts">{counts}</span>
+        <span className="text-muted-foreground ml-auto text-[13px]" data-testid="review-counts">
+          {allRight ? <span data-testid="review-all-right">{t('review.counts.allRight', { count: rows.length })}</span> : counts}
+        </span>
       </div>
       <ol className="flex flex-col" data-testid="review-questions">
         {shown.map(({ result, index }) => (

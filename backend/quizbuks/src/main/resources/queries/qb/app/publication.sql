@@ -1,7 +1,7 @@
 /*---
 id: qb.app.publication
 description: One publication's page for a taker (U-20 – U-23) with the caller's own attempt; none when they cannot see it (F-S8 blocked; F-S2d, a node's prerequisites not lit)
-entities: [QbRegionException, QbBlock, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbPublicationStats, QbStatsRun, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbQuizVersion, QbAttempt, QbPublicationOwner, QbInvitation, QbProfileAttribute, QbPublicationCriterion, QbReferral, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbTree, QbTreeNodeDef, QbTreeVersion, QbAchievement]
+entities: [QbRegionException, QbBlock, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbPublicationStats, QbStatsRun, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbQuizVersion, QbAttempt, QbPublicationOwner, QbInvitation, QbProfileAttribute, QbPublicationCriterion, QbReferral, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbTree, QbTreeNodeDef, QbTreeVersion, QbAchievement, SysParam]
 datasets:
   QbRegionException: urn:jabiz:dataset:public:QbRegionException
   QbBlock: urn:jabiz:dataset:me:QbBlock
@@ -25,6 +25,7 @@ datasets:
   QbTreeNodeDef: urn:jabiz:dataset:default:QbTreeNodeDef
   QbTreeVersion: urn:jabiz:dataset:default:QbTreeVersion
   QbAchievement: urn:jabiz:dataset:default:QbAchievement
+  SysParam: urn:jabiz:dataset:now:SysParam
   QbReferral: urn:jabiz:dataset:referee:QbReferral
   QbPublicationOwner: urn:jabiz:dataset:me:QbPublicationOwner
   QbInvitation: urn:jabiz:dataset:me:QbInvitation
@@ -97,6 +98,8 @@ results:
   treeName:       { kind: { type: text } }
   nodesInTree:    { kind: { type: numeric, precision: 9, scale: 0 } }
   litInTree:      { kind: { type: numeric, precision: 9, scale: 0 } }
+  treeOwnerKind:  { from: QbTree.ownerKind }
+  nodeGates:      { kind: { type: text, maxLength: 400 } }
   achievementId:  { from: QbTreeNodeDef.achievementId }
   achievementName: { kind: { type: text } }
   achievementIssuer: { from: QbSponsor.company }
@@ -186,6 +189,8 @@ SELECT
     d.treeName AS treeName,
     d.nodesInTree AS nodesInTree,
     d.litInTree AS litInTree,
+    d.treeOwnerKind AS treeOwnerKind,
+    d.nodeGates AS nodeGates,
     d.achievementId AS achievementId,
     d.achievementName AS achievementName,
     d.achievementIssuer AS achievementIssuer,
@@ -386,6 +391,13 @@ SELECT
                    WHERE tl.{{QbTreeLit.treeId}} = tn.{{QbTreeNode.treeId}} AND tl.{{QbTreeLit.nodeId}} = tn.{{QbTreeNode.nodeId}}
                      AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} tr
                                      WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text)))) AS litInTree,
+    -- Q123a (boards ㊹b ㉕b ㊹c ㉕c): who owns the bound node's graph (PLATFORM: the official entry quizzes, open-ended,
+    -- no prize), and the qb.tree.gate.* parameters naming the node (what lighting it opens; qb.app.tree's gates).
+    (SELECT t.{{QbTree.ownerKind}} FROM {{QbTree}} t
+     WHERE CAST(t.{{QbTree.treeId}} AS text) = c.{{QbPublicationCard.treeId}}) AS treeOwnerKind,
+    (SELECT string_agg(p.{{SysParam.paramKey}}, ',' ORDER BY p.{{SysParam.paramKey}}) FROM {{SysParam}} p
+     WHERE p.{{SysParam.paramKey}} LIKE 'qb.tree.gate.%'
+       AND CAST(p.{{SysParam.value}} AS text) = c.{{QbPublicationCard.treeId}} || '/' || c.{{QbPublicationCard.treeNodeId}}) AS nodeGates,
     -- Q121b: the achievement lighting the bound node grants (Q118a2), its name by language and who issues it (the
     -- owner's company, an approved onboarding's); the page asks qb.app.achievement-holders how many hold it.
     ach.achievement_id                     AS achievementId,

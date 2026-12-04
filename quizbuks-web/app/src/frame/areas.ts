@@ -23,7 +23,7 @@ import { OSS_LICENSES_PATH, ossLicenseOf } from '../pages/ossPaths'
 import { inboxItemOf, INBOX_PATH } from '../inbox/api'
 import { mapOf, MAPS_PATH } from '../maps/paths'
 import { MY_SPONSOR_PATH } from '../mysponsor/api'
-import { BECOME_SPONSOR_ANCHOR } from '../mysponsor/BecomeSponsor'
+import { BECOME_SCHOLAR_PATH, BECOME_SPONSOR_PATH } from '../become/paths'
 import {
   ACCOUNT_BLOCKS_PATH,
   ACCOUNT_DELETION_PATH,
@@ -219,8 +219,8 @@ export const DRAWER_ROWS: readonly MeRow[] = [
   { ...SETTINGS_ROW, title: 'frame.drawer.items.settings' },
 ]
 
-/** Where the drawer's "Become a Sponsor" leads until its own pages (㊸) are made: the part of the settings (Q122a §4.8). */
-export const BECOME_SPONSOR_PATH = `${SETTINGS_PATH}#${BECOME_SPONSOR_ANCHOR}`
+/** Where the drawer's "Become a Sponsor" leads: its own page (Q123a, boards ㉕ ㉕d; before, a part of the settings). */
+export { BECOME_SPONSOR_PATH }
 
 /**
  * The drawer's short rows (15 px, no icon): the Sponsor account (a Sponsor's, with how many of their publications are
@@ -289,8 +289,9 @@ export type PageName =
   // Me
   | 'account' | 'settings' | 'accountPart' | 'accountBlocks' | 'accountDeletion' | 'wallet' | 'walletPart' | 'kudosMethod'
   | 'payout' | 'bank' | 'referrals' | 'referral' | 'mySponsor' | 'staffDesk' | 'staffHandled' | 'maps' | 'map'
+  | 'becomeSponsor'
   // Outside the areas
-  | 'welcome' | 'help' | 'helpAsk' | 'faq' | 'ossLicenses' | 'ossLicense' | 'legal' | 'about' | 'verify' | 'takerPage' | 'sponsorPage'
+  | 'welcome' | 'becomeScholar' | 'help' | 'helpAsk' | 'faq' | 'ossLicenses' | 'ossLicense' | 'legal' | 'about' | 'verify' | 'takerPage' | 'sponsorPage'
   | 'signIn' | 'signUp' | 'passwordReset' | 'mailLink' | 'oidcCallback' | 'unsubscribe'
 
 export interface Route {
@@ -329,7 +330,10 @@ const FIXED: Readonly<Record<string, Route>> = {
   [HANDLED_PATH]: route('staffHandled', 'me'),
   // F-S3c: the knowledge maps, a row of "Me".
   [MAPS_PATH]: route('maps', 'me'),
+  // Q123a: becoming a Sponsor (㉕ ㉕d), a page of "Me"; becoming a scholar (㊹) right after the welcome step.
+  [BECOME_SPONSOR_PATH]: route('becomeSponsor', 'me'),
   '/welcome': route('welcome', null),
+  [BECOME_SCHOLAR_PATH]: route('becomeScholar', null),
   '/help': route('help', null),
   // Q122b: board ㊲'s "Ask the AI" row and a question's answer, pages of their own.
   [HELP_ASK_PATH]: route('helpAsk', null),

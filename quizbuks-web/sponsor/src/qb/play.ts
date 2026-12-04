@@ -475,6 +475,12 @@ export interface PublicationView {
   treeName?: I18nText | null
   nodesInTree?: number | null
   litInTree?: number | null
+  /**
+   * Q123a (boards ㊹b ㉕b ㊹c ㉕c): who owns the bound node's map (`PLATFORM` for the platform's own quizzes, laid out
+   * as official), and the `qb.tree.gate.*` parameters that name the node (what lighting it opens).
+   */
+  treeOwnerKind?: 'PLATFORM' | 'OPERATOR' | 'SPONSOR' | null
+  nodeGates?: string[]
   achievementId?: string | null
   achievementName?: I18nText | null
   achievementIssuer?: string | null
@@ -617,6 +623,9 @@ export async function readPublication(request: PublicationRequest): Promise<Publ
     treeName: i18nTextOf(row.treeName),
     nodesInTree: numberOrNull(row.nodesInTree),
     litInTree: numberOrNull(row.litInTree),
+    treeOwnerKind: row.treeOwnerKind === 'PLATFORM' || row.treeOwnerKind === 'OPERATOR' || row.treeOwnerKind === 'SPONSOR'
+      ? row.treeOwnerKind : null,
+    nodeGates: typeof row.nodeGates === 'string' && row.nodeGates ? row.nodeGates.split(',') : [],
     achievementId: textOrNull(row.achievementId),
     achievementName: i18nTextOf(row.achievementName),
     achievementIssuer: textOrNull(row.achievementIssuer),
