@@ -84,8 +84,8 @@ export function TimeLeftText({ endAt, at }: { endAt: string | null | undefined; 
   )
 }
 
-/** The board's mark of what passing lights (①): a burst of eight rays. */
-function GainMark() {
+/** The board's mark of what passing lights (①; ⑫'s row too): a burst of eight rays. */
+export function GainMark() {
   return (
     <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"
       className="size-3.5 shrink-0">

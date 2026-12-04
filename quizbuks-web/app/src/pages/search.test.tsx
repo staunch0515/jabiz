@@ -20,13 +20,14 @@ const card = (over: Record<string, unknown>) => ({ publicationId: 'p1', name: '�
   sponsorAvatar: null, sponsorCountry: 'CN', sponsorHandle: 'yunling', startAt: '2026-11-25T00:00:00Z',
   endAt: '2099-01-01T00:00:00Z', timeLimitSec: 300, questionCount: 5, fullScore: 10, ...over })
 
-// The first ends in six and a half hours (under a day: the warning colour), pays a prize and lights three nodes; the
-// second pays Kudos and lights nothing.
+// The first ends in six and a half hours (under a day: the warning colour), pays a prize, lights three nodes and has a
+// video; the second pays Kudos, lights nothing and has a cover the server cannot give (Q122a2: the grey ground) and no
+// video (its length is not shown, as on the home).
 const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString()
 const QUIZZES = [
   card({ endAt: inHours(6.5), rewardMethod: 'OFFLINE_REDEEM', redeemDescription: '古树普洱试饮装。到店出示领奖码。',
-    gainNodes: 3, gainAchievement: '普洱入门' }),
-  card({ publicationId: 'p2', name: '白茶的年份怎么看', videoDurationSec: 724, sponsorCompany: '福鼎白茶坊',
+    gainNodes: 3, gainAchievement: '普洱入门', video: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ' }),
+  card({ publicationId: 'p2', name: '白茶的年份怎么看', videoDurationSec: 724, sponsorCompany: '福鼎白茶坊', cover: 'gone',
     rewardMethod: 'PLATFORM', maxReward: 50, endAt: inHours(24 * 3 + 5.5) }),
 ]
 const SPONSORS = [{ handle: 'yunling', company: '云岭茶舍', avatar: null, open: 2 }]
@@ -71,11 +72,16 @@ describe('the search (⑫)', () => {
     expect(tab('sponsors')).toHaveTextContent('发起方1')
     expect(tab('quizzes')).toHaveAttribute('aria-current', 'page')
     expect(tab('sponsors')).toHaveAttribute('href', '/search?q=%E8%8C%B6&tab=sponsors')
-    // The rows in the server's order: the length on the cover, the title, the Sponsor; each a link to the quiz.
+    // The rows in the server's order: the video's picture with its length, the title, the Sponsor; each a link to the
+    // quiz. A cover that cannot be read leaves the grey ground, never a broken image (Q122a2); no video, no length.
     expect(rows.map((row) => within(row).getByTestId('search-row-title').textContent))
       .toEqual(['古树普洱的三种冲泡', '白茶的年份怎么看'])
+    expect(within(rows[0]).getByTestId('video-poster')).toHaveAttribute('src', expect.stringContaining('dQw4w9WgXcQ'))
     expect(within(rows[0]).getByTestId('search-row-length')).toHaveTextContent('1:35')
-    expect(within(rows[1]).getByTestId('search-row-length')).toHaveTextContent('12:04')
+    expect(within(rows[1]).queryByTestId('search-row-length')).toBeNull()
+    await new Promise((settle) => setTimeout(settle, 50))
+    expect(within(rows[1]).getByTestId('search-row-cover').querySelector('img')).toBeNull()
+    expect(within(rows[1]).getByTestId('search-row-cover')).toHaveClass('bg-muted')
     expect(within(rows[0]).getByTestId('search-row-sponsor')).toHaveTextContent(/^云岭茶舍·\s*还剩 6小时$/)
     expect(within(rows[0]).getByTestId('feed-card-left')).toHaveAttribute('data-soon', 'true')
     expect(within(rows[1]).getByTestId('search-row-sponsor')).toHaveTextContent(/^福鼎白茶坊·\s*还剩 3天5小时$/)
@@ -85,6 +91,7 @@ describe('the search (⑫)', () => {
     expect(within(rows[1]).getByTestId('search-row-reward')).toHaveTextContent('最高 50 学分')
     // What passing lights; nothing when it lights nothing.
     expect(within(rows[0]).getByTestId('search-row-gains')).toHaveTextContent('点亮 3 个技能点 · 成就「普洱入门」')
+    expect(within(rows[0]).getByTestId('search-row-gains').querySelector('svg')).toHaveClass('size-3.5')
     expect(within(rows[1]).queryByTestId('search-row-gains')).toBeNull()
     expect(rows[0]).toHaveAttribute('href', '/p/p1')
     // The numbers are counted with the first page.
