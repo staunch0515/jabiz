@@ -143,7 +143,7 @@ test('every address the app had is still a page, in the area that marks it', asy
   }
 })
 
-test('signed in, the help, About and the texts are pages of the frame, back to the settings', async ({ page, request }) => {
+test('signed in, the help, About and the texts are pages of the frame, each with its own first row', async ({ page, request }) => {
   const me = await takerInJapan(request, 'Help frame')
   await page.setViewportSize({ width: 1280, height: 900 })
   await signIn(page, '/taker/', me.email)
@@ -155,11 +155,11 @@ test('signed in, the help, About and the texts are pages of the frame, back to t
     // The three columns: the left menu of a wide screen, the page under its head, no band of its own.
     await expect(page.locator('[data-slot="x-frame"]'), path).toBeVisible()
     await expect(page.getByTestId('public-header'), path).toHaveCount(0)
-    // The help and About start with their own first row (boards ㊲ ㊳, Q122b): no bar with a way back.
-    if (path === '/legal/terms') await expect(page.getByTestId('header-back'), path).toHaveAccessibleName('Back to Settings')
-    else await expect(page.getByTestId('header-back'), path).toHaveCount(0)
+    // The help, About and the texts start with their own first row (boards ㊲ ㊳ Q122b, ㊺ Q122c): no bar with a way back.
+    await expect(page.getByTestId('header-back'), path).toHaveCount(0)
     await expect(page.locator('[data-slot="page-title"]'), path).toHaveText(title)
-    await expect(page.getByTestId('legal-links'), path).toBeVisible()
+    // The texts end with the row of links; the help and About have none (boards ㊲ ㊳, Q122b2).
+    await expect(page.getByTestId('legal-links'), path).toHaveCount(path === '/legal/terms' ? 1 : 0)
     await page.waitForLoadState('networkidle')
   }
 })

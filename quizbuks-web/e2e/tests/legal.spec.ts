@@ -54,7 +54,10 @@ test('anybody reads the help centre and the texts in effect, never a question no
   // Signed out, "Still stuck? Email us" asks to sign in first.
   await expect(page.getByTestId('help-mail')).toHaveAttribute('href', /\/taker\/login\?next=%2Fhelp$/)
 
-  await page.getByTestId('legal-links').getByRole('link', { name: 'Terms of use' }).click()
+  // The help has no row of text links (Q122b2): the texts are rows of About.
+  await expect(page.getByTestId('legal-links')).toHaveCount(0)
+  await page.goto('/taker/about')
+  await page.getByTestId('about-row-terms').click()
   await expect(page).toHaveURL(/\/legal\/terms$/)
   await expect(page.getByTestId('legal-text')).toBeVisible()
   await expect(page.getByTestId('legal-body')).toContainText('TEST PLACEHOLDER')
