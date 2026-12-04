@@ -737,7 +737,7 @@ const zh: Texts = {
     placeHold: '下达保全',
     releaseHold: '解除保全',
     export: '开放格式导出',
-    exportHint: 'ZIP 中包含每个数据视图一个 CSV、schema.json、带哈希的 manifest.json，以及（如选择）已签发报表的 PDF。只导出您有权读取的内容。',
+    exportHint: 'ZIP 中包含每个数据视图一个 CSV、schema.json、带哈希的 manifest.json，以及（如选择）已签发报表的 PDF。只导出你有权读取的内容。',
     datasets: '数据视图',
     addDataset: '添加数据视图',
     datasetsRequired: '请至少选择一个数据视图。',

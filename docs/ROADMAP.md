@@ -5916,6 +5916,22 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 
 **17zz36 状态**：已合并（#843，2026-12-04）；应用接上（㉙b 等）由 QuizBuks Q121f 做。
 
+### 17zz37 学者设置页在平台积木中的遗留：删除日期、凭邮件申请删除的文字、推送不可用、服务器中文用"你"（2026-12-05，QuizBuks Q123p）
+
+**缘由**：QuizBuks 设置页（Q121f，#849、#861）的原型核对发现几处只能在平台改的：㉖c 删除日期带着今年的年份；㉖d 凭邮件申请删除的页面不能用画板的文字
+（`accountDeletion.requestTitle` 同时是确认页的标题），末尾是零散的文字链接"返回登录"；㉚ 推送不可用时的"此处不提供通知。"生硬，应用也无从得知该不该显示整节；
+服务器的中文消息（错误与平台邮件的缺省文字）仍用"您"（登录页面在 17zz35 已改"你"）。线内兼容：只加可选属性，没有迁移，不新增决策。
+
+| # | 内容 |
+|---|---|
+| 17zz37-1 | `formatDueDate`：与今天同一年时不写年（`AccountDeletion` 的状态与 `AccountDeletionConfirm` 的"已申请"）。10 §17 |
+| 17zz37-2 | `AccountDeletionRequest` 的 `title`、`hint`、`submitLabel`、`below`、`back`（缺省为整行的描边按钮，`false` 不显示；原为文字链接），`MailLinkPage.accountDeletionRequest` 原样转交（类型 `AccountDeletionRequestWords`）。10 §17 |
+| 17zz37-3 | `PushPreferences` 的 `whenUnavailable="hide"`，`pushAvailability`、`usePushAvailability`；`pushPreferences.disabled` / `unsupported` 三种语言的新文字（中文"这个 App 暂时不发通知。"）。18 §5.7 |
+| 17zz37-4 | `jabiz/messages_zh.properties`（错误码与平台邮件的缺省文字）、示范应用的中文消息与门户的文字、通用后台的一处："您"→"你"。已经在线上改过的邮件文字（`MailText`）不受影响 |
+| 17zz37-5 | 测试：`AccountDeletion.test.tsx`（同年无年份、跨年带年份三种语言；应用的文字、页下说明、没有返回按钮、确认页标题不变；缺省的返回是按钮；axe）、`PushPreferences.test.tsx`（新文字、`hide` 不画、`pushAvailability` 与 `usePushAvailability`）、`MessageCatalogTest.platformChineseSaysNi`、`MailIT` |
+
+**17zz37 状态**：待合并。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |

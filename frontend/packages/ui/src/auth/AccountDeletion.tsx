@@ -323,10 +323,18 @@ export function mergeNotices(shown: readonly AccountDeletionNotice[],
   ]
 }
 
-/** The day the account is deleted, in the interface language (or the application's region): "November 11, 2026". */
-export function formatDueDate(value: string | undefined, language: string): string {
+/**
+ * The day the account is deleted, in the interface language (or the application's region): "December 18" in the
+ * current year, "January 8, 2027" in another (phase 17zz37, board ㉖c: the year only where it says something).
+ */
+export function formatDueDate(value: string | undefined, language: string, now: Date = new Date()): string {
   if (!value) return ''
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat(displayLocale(language), { dateStyle: 'long' }).format(date)
+  const locale = displayLocale(language)
+  const thisYear = new Intl.DateTimeFormat(locale, { year: 'numeric' })
+  if (thisYear.format(date) === thisYear.format(now)) {
+    return new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric' }).format(date)
+  }
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(date)
 }

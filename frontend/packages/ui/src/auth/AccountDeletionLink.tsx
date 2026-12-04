@@ -39,7 +39,22 @@ export interface AccountDeletionRequestProps extends AuthNavigation {
   signInPath?: string
   /** Sends the request; `requestAccountDeletionLink` of `@jabiz/client` by default. */
   send?: (request: { email: string; entry?: string }) => Promise<void>
+  /**
+   * The page's own words (phase 17zz37, board ㉖d), each the platform's text when absent: the heading (the
+   * confirmation page keeps its own), the line above the address, and the button.
+   */
+  title?: string
+  hint?: ReactNode
+  submitLabel?: ReactNode
+  /** Under the page (phase 17zz37): where else the account can be deleted, say; nothing when absent. */
+  below?: ReactNode
+  /** Back to signing in, a whole button (phase 17zz37); `false` for none. */
+  back?: boolean
 }
+
+/** What an application may set of the page asking for a deletion link, through `MailLinkPage` (phase 17zz37). */
+export type AccountDeletionRequestWords = Pick<AccountDeletionRequestProps,
+  'title' | 'hint' | 'submitLabel' | 'below' | 'back'>
 
 /**
  * Asking, without signing in, for the account of an address to be deleted (docs/design/10-security.md section 17;
@@ -54,15 +69,21 @@ export function AccountDeletionRequest({
   onNavigate,
   hrefOf,
   send = requestAccountDeletionLink,
+  title,
+  hint,
+  submitLabel,
+  below,
+  back = true,
 }: AccountDeletionRequestProps) {
   const { t } = useTranslation(AUTH_NAMESPACE)
   const [done, setDone] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const form = useForm<{ email: string }>({ defaultValues: { email: '' } })
-  const appPath = useAppPath(entry, !signInPath)
+  const appPath = useAppPath(entry, !signInPath && back)
   return (
-    <AuthFrame brand={brand} appearance={appearance} title={t('accountDeletion.requestTitle')}
-      testId="account-deletion-request">
+    <AuthFrame brand={brand} appearance={appearance} title={title ?? t('accountDeletion.requestTitle')}
+      testId="account-deletion-request"
+      below={below ? <span data-testid="account-deletion-request-below">{below}</span> : undefined}>
       {done ? (
         <Outcome ok testId="account-deletion-request-state">
           {t('accountDeletion.sent')}
@@ -83,7 +104,7 @@ export function AccountDeletionRequest({
             }
           })}
         >
-          <p className="text-muted-foreground text-sm">{t('accountDeletion.requestHint')}</p>
+          <p className="text-muted-foreground text-sm">{hint ?? t('accountDeletion.requestHint')}</p>
           <AuthField
             icon={Mail}
             type="email"
@@ -92,17 +113,20 @@ export function AccountDeletionRequest({
             error={form.formState.errors.email?.message ?? error ?? undefined}
             {...form.register('email', { validate: (v) => v.trim() !== '' || t('account.emailRequired') })}
           />
-          <AuthSubmit busy={form.formState.isSubmitting}>{t('accountDeletion.send')}</AuthSubmit>
+          <AuthSubmit busy={form.formState.isSubmitting}>{submitLabel ?? t('accountDeletion.send')}</AuthSubmit>
         </form>
       )}
-      {signInPath ? (
-        <AuthLink to={signInPath} onNavigate={onNavigate} hrefOf={hrefOf} className={AUTH_LINK_CLASS}>
-          {t('login.back')}
-        </AuthLink>
-      ) : (
-        <a href={appPath} className={AUTH_LINK_CLASS}>
-          {t('login.back')}
-        </a>
+      {back && (
+        // A whole button, as the boards draw it (no loose text link).
+        <Button asChild size="lg" variant="outline" className="w-full">
+          {signInPath ? (
+            <AuthLink to={signInPath} onNavigate={onNavigate} hrefOf={hrefOf} data-testid="account-deletion-request-back">
+              {t('login.back')}
+            </AuthLink>
+          ) : (
+            <a href={appPath} data-testid="account-deletion-request-back">{t('login.back')}</a>
+          )}
+        </Button>
       )}
     </AuthFrame>
   )

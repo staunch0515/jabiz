@@ -55,6 +55,19 @@ class MessageCatalogTest {
         }
     }
 
+    /** The platform's Chinese says 你, never 您 (phase 17zz37, as the sign-in pages since 17zz35). */
+    @Test
+    void platformChineseSaysNi() throws java.io.IOException {
+        try (var in = MessageCatalogTest.class.getClassLoader()
+            .getResourceAsStream(MessageCatalog.PLATFORM_BUNDLE + "_zh.properties")) {
+            assertThat(in).isNotNull();
+            String text = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertThat(text).contains("你").doesNotContain("您");
+        }
+        assertThat(catalog.find("PASSWORD_NOT_SET", Locale.SIMPLIFIED_CHINESE)).hasValueSatisfying(
+            m -> assertThat(m).startsWith("你的账号"));
+    }
+
     @Test
     void bundlesAreSearchedInOrder() {
         assertThat(catalog.find("REQUIRED", Locale.ENGLISH)).contains("Field \"{field}\" is required.");
