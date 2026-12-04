@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { withoutLeadingHeading } from './qb/LegalPage'
 import './messages'
 import { APP_VERSION } from './pages/AboutPage'
 
@@ -602,5 +603,14 @@ describe('the legal texts as the boards ㊺ draw them', () => {
     await userEvent.click(screen.getByTestId('consent-accept'))
     await waitFor(() => expect(screen.queryByTestId('consent-gate')).toBeNull())
     expect(posted).toEqual([{ items: [{ kind: 'TERMS_APP', versionNo: 4 }, { kind: 'PRIVACY', versionNo: 3 }] }])
+  })
+})
+
+describe('the text under its title', () => {
+  it('drops the heading the text starts with, which only repeats the title', () => {
+    expect(withoutLeadingHeading('# 利用規約\n\n本規約は…')).toBe('本規約は…')
+    expect(withoutLeadingHeading('## Terms of Use\n\n### 1. About\n\nText')).toBe('### 1. About\n\nText')
+    expect(withoutLeadingHeading('### 1. About\n\nText')).toBe('### 1. About\n\nText')
+    expect(withoutLeadingHeading('Text first\n\n# Later')).toBe('Text first\n\n# Later')
   })
 })

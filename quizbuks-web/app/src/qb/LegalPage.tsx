@@ -101,10 +101,15 @@ export function LegalText({ body, title, testId }: {
       )}
       {title?.text && <h2 className="text-[20px] leading-7 font-extrabold" lang={title.lang}>{title.text}</h2>}
       <div className="text-[15px] leading-relaxed">
-        <MarkdownView text={shown.text} lang={shown.lang} />
+        <MarkdownView text={title?.text ? withoutLeadingHeading(shown.text) : shown.text} lang={shown.lang} />
       </div>
     </div>
   )
+}
+
+/** The texts start with their own name as a heading (`# 利用規約`); under the title (h2) it would be said twice. */
+export function withoutLeadingHeading(text: string): string {
+  return text.replace(/^\s*#{1,2}[ \t][^\n]*(\n+|$)/, '')
 }
 
 /** The text of one version: its own title (h2) and body, and a note when it was withdrawn before taking effect. */
