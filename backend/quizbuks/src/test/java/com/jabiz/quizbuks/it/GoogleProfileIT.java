@@ -51,7 +51,7 @@ class GoogleProfileIT extends PostgresIntegrationTest {
     void googleIsOfferedToTakersAndSponsorsNotToTheAdministration() {
         for (String entry : List.of("app", "sponsor")) {
             assertThat(providers(entry)).as(entry).singleElement().satisfies(provider -> assertThat(provider)
-                .containsEntry("id", "google").containsEntry("kind", "google").containsEntry("label", "Google"));
+                .containsEntry("id", "google").containsEntry("kind", "google").containsEntry("label", "Continue with Google"));
         }
         assertThat(providers("admin")).isEmpty();
     }

@@ -964,6 +964,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/password-reset/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resetCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/password-reset/confirm": {
         parameters: {
             query?: never;
@@ -2565,6 +2581,8 @@ export interface components {
             ruleCode?: string;
         };
         EmailLinkCheck: {
+            email?: string;
+            join?: boolean;
             signUp?: boolean;
         };
         EmailLinkConfirm: {
@@ -2602,9 +2620,15 @@ export interface components {
         EntryInfo: {
             appPath?: string;
             emailLink?: boolean;
+            /** Format: int64 */
+            emailLinkTtlSeconds?: number;
             environment?: string;
             name?: string;
             passkeys?: boolean;
+            /** Format: int32 */
+            passwordMinLength?: number;
+            /** Format: int64 */
+            passwordResetTtlSeconds?: number;
             requireVerifiedEmail?: boolean;
             selfRegistration?: boolean;
             /** @enum {string} */
@@ -3197,6 +3221,7 @@ export interface components {
             idleTimeoutSeconds?: number;
             /** Format: date-time */
             mfaAt?: string;
+            passwordSet?: boolean;
             permissions?: string[];
             roles?: string[];
             sessionId?: string;
@@ -3427,6 +3452,12 @@ export interface components {
         ReportEntry: {
             landscape?: boolean;
             period?: components["schemas"]["PeriodEntry"];
+        };
+        ResetCheck: {
+            email?: string;
+        };
+        ResetCheckRequest: {
+            token?: string;
         };
         ResetConfirmRequest: {
             password?: string;
@@ -5220,6 +5251,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PasskeyOptions"];
+                };
+            };
+        };
+    };
+    resetCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ResetCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResetCheck"];
                 };
             };
         };

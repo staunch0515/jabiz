@@ -13,3 +13,17 @@ export const EntryLookContext = createContext<EntryLook>('card')
 export function useEntryLook(): EntryLook {
   return useContext(EntryLookContext)
 }
+
+/**
+ * Where the fields of the entry pages in the `open` look have their label (phase 17zz35): `inside` the box (the
+ * default, 12 §13.1) or `above` it.
+ */
+export type EntryFieldLabels = 'inside' | 'above'
+
+/** Where this entry page's fields have their label, set by `EntryLayout`. */
+export const EntryFieldLabelsContext = createContext<EntryFieldLabels>('inside')
+
+/** Where the fields of the entry page this form is on have their label. */
+export function useEntryFieldLabels(): EntryFieldLabels {
+  return useContext(EntryFieldLabelsContext)
+}

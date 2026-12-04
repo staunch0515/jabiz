@@ -116,8 +116,8 @@ test('a shared link is handed to the winner, shown on request, copied and confir
   await expect(reward.getByTestId('digital-confirm')).toHaveCount(0)
   // The history agrees.
   await takerArea(page, 'history').click()
-  await expect(page.getByTestId('history-row').filter({ hasText: draft.name }).getByTestId('history-digital'))
-    .toHaveAttribute('data-status', 'CONFIRMED')
+  await expect(page.getByTestId('history-row').filter({ hasText: draft.name }).getByTestId('history-state'))
+    .toHaveText('Passed · prize received')
 
   // The console lists the prize as confirmed, with the taker and without the content.
   await signOut(page)

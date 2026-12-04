@@ -220,41 +220,46 @@ describe('account pages', () => {
       const posts = server({ '/api/auth/password-reset/request': { status: 202 } })
       const { container } = page('/auth/password-reset?entry=portal')
       await expectAccessible(container)
-      fireEvent.click(screen.getByRole('button', { name: 'Send the link' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Send the reset link' }))
       expect(await screen.findByText('Enter your e-mail address.')).toBeTruthy()
       type('E-mail address', 'bob@example.com')
-      fireEvent.click(screen.getByRole('button', { name: 'Send the link' }))
-      await waitFor(() => expect(screen.getByTestId('reset-state').textContent).toContain('If the address'))
+      fireEvent.click(screen.getByRole('button', { name: 'Send the reset link' }))
+      // Where it went, how long it holds (17zz36): the same whatever the address.
+      await waitFor(() => expect(screen.getByTestId('reset-state').textContent)
+        .toBe('If bob@example.com has an account, we sent a reset link.The link holds for 1 hour and works once.'))
       expect(posts).toEqual([{ path: '/api/auth/password-reset/request', body: { email: 'bob@example.com', entry: 'portal' } }])
     })
 
     it('sets the new password with the token of the link and leads to signing in', async () => {
-      const posts = server({ '/api/auth/password-reset/confirm': { status: 204 } })
+      const posts = server({ '/api/auth/password-reset/check': { status: 200, body: { email: 'bob@example.com' } },
+        '/api/auth/password-reset/confirm': { status: 204 } })
       page('/auth/password-reset?entry=portal&token=r1')
+      // Whose password it sets: the link's address, asked without using it (decision D86).
+      expect(await screen.findByTestId('reset-address')).toHaveTextContent('bob@example.com')
+      expect(screen.getByTestId('reset-signs-out')).toHaveTextContent('signed out on its other devices')
       type('New password', 'brand new horse')
-      type('Repeat the new password', 'brand new horse')
-      fireEvent.click(screen.getByRole('button', { name: 'Set the password' }))
+      type('Type it again', 'brand new horse')
+      fireEvent.click(screen.getByRole('button', { name: 'Set the new password' }))
       await waitFor(() => expect(screen.getByTestId('reset-state').textContent).toContain('Sign in with the new password'))
-      expect(posts).toEqual([{ path: '/api/auth/password-reset/confirm', body: { token: 'r1', password: 'brand new horse' } }])
+      expect(posts).toEqual([{ path: '/api/auth/password-reset/check', body: { token: 'r1' } },
+        { path: '/api/auth/password-reset/confirm', body: { token: 'r1', password: 'brand new horse' } }])
       await waitFor(() => expect(screen.getByTestId('auth-continue').getAttribute('href')).toBe('/portal/'))
     })
 
     it('says when the link is no good and offers a new one', async () => {
-      server({ '/api/auth/password-reset/confirm': problem(422, 'TOKEN_INVALID') })
+      server({ '/api/auth/password-reset/check': problem(422, 'TOKEN_INVALID') })
       page('/auth/password-reset?entry=portal&token=old')
-      type('New password', 'brand new horse')
-      type('Repeat the new password', 'brand new horse')
-      fireEvent.click(screen.getByRole('button', { name: 'Set the password' }))
+      // Said at once: the check answers for the link (17zz36).
       await waitFor(() => expect(screen.getByTestId('reset-state').textContent).toContain('invalid'))
       fireEvent.click(screen.getByRole('link', { name: 'Send the link' }))
-      expect(await screen.findByRole('button', { name: 'Send the link' })).toBeTruthy()
+      expect(await screen.findByRole('button', { name: 'Send the reset link' })).toBeTruthy()
     })
 
     it('speaks the language of the interface', async () => {
       server({})
       await i18n.changeLanguage('ja')
       page('/auth/password-reset')
-      expect(screen.getByRole('button', { name: 'リンクを送る' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: '再設定リンクを送る' })).toBeTruthy()
     })
   })
 
@@ -321,7 +326,7 @@ describe('account pages', () => {
       server({})
       await i18n.changeLanguage('zh')
       page('/auth/invitation?entry=portal&token=i3')
-      expect(screen.getByTestId('invitation-hint').textContent).toContain('管理员为您建立了账号')
+      expect(screen.getByTestId('invitation-hint').textContent).toContain('管理员为你建立了账号')
     })
   })
 })

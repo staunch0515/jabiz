@@ -1,7 +1,7 @@
-import { acceptInvitation, api, checkVerificationLink, confirmPasswordReset, confirmVerificationLink,
-  resendVerification, sitePath, unwrap, useMailLink } from '@jabiz/client'
+import { acceptInvitation, api, checkPasswordReset, checkVerificationLink, confirmPasswordReset,
+  confirmVerificationLink, resendVerification, sitePath, unwrap, useMailLink } from '@jabiz/client'
 import { Info, LockKeyhole, Mail } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useForm, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription } from '../components/ui/alert'
@@ -13,6 +13,7 @@ import {
   AuthLink,
   AuthSubmit,
   ContinueTo,
+  OtherAddressButton,
   Outcome,
   type AuthNavigation,
 } from './frame'
@@ -20,7 +21,7 @@ import { AccountDeletionConfirm, AccountDeletionRequest } from './AccountDeletio
 import { EmailLinkPanel } from './EmailLink'
 import { AUTH_NAMESPACE } from './messages'
 import { PasskeyConfirmPanel } from './Passkeys'
-import { PasswordResetRequest } from './PasswordResetRequest'
+import { PasswordResetRequest, useEntryValues } from './PasswordResetRequest'
 import { failure, invalidLink, passwordProblems, passwordRequired } from './problems'
 
 /**
@@ -48,6 +49,11 @@ export interface MailLinkPageBase extends AuthNavigation {
   signInPath?: string
   /** The page to ask for a new password, as a path of this frontend; this page's path when absent. */
   passwordResetPath?: string
+  /**
+   * Where this frontend manages the account's passkeys, as a path of it: the passkey mail's page links there
+   * (phase 17zz35); no such line when absent.
+   */
+  passkeysPath?: string
   /**
    * Signed in with a mailed sign-in link (`email-link`, decision D54): goes to `path`, the link's own path of this
    * frontend; the frontend's navigation (`onNavigate`) or a page load when absent.
@@ -113,8 +119,13 @@ type PanelProps = MailLinkPageBase & { link: MailLinkInfo }
 
 export type NewPassword = { password: string; confirm: string }
 
-/** A new password, twice; the server's rules (length) answer with their own message. */
-export function NewPasswordFields({ form, serverError }: { form: UseFormReturn<NewPassword>; serverError?: string | null }) {
+/**
+ * A new password, twice; the server's rules (length) answer with their own message. `minLength` (phase 17zz36) says
+ * the rule under the first field, `confirmLabel` names the second.
+ */
+export function NewPasswordFields({ form, serverError, minLength, confirmLabel }: {
+  form: UseFormReturn<NewPassword>; serverError?: string | null; minLength?: number; confirmLabel?: string
+}) {
   const { t } = useTranslation(AUTH_NAMESPACE)
   const errors = form.formState.errors
   return (
@@ -124,13 +135,16 @@ export function NewPasswordFields({ form, serverError }: { form: UseFormReturn<N
         type="password"
         placeholder={t('account.newPassword')}
         autoComplete="new-password"
+        data-testid="new-password"
+        hint={minLength ? t('reset.passwordHint', { count: minLength }) : undefined}
         error={errors.password?.message ?? serverError ?? undefined}
         {...form.register('password', { validate: (v) => v !== '' || t('account.passwordRequired') })}
       />
       <AuthField
         icon={LockKeyhole}
         type="password"
-        placeholder={t('account.confirmPassword')}
+        data-testid="new-password-confirm"
+        placeholder={confirmLabel ?? t('account.confirmPassword')}
         autoComplete="new-password"
         error={errors.confirm?.message}
         {...form.register('confirm', {
@@ -339,7 +353,7 @@ type JoinState = 'ready' | 'password' | 'done' | 'invalid'
  * must get a new password at the same time (the server answers 422 REQUIRED for `password`). Only problems of the
  * password go under its field; any other goes to the alert above the form.
  */
-export function JoinPanel({ link, brand, appearance }: PanelProps) {
+export function JoinPanel({ link, brand, appearance, signInPath, onNavigate, hrefOf }: PanelProps) {
   const { t } = useTranslation(AUTH_NAMESPACE)
   const { token, appPath } = link
   const [state, setState] = useState<JoinState>(token ? 'ready' : 'invalid')
@@ -390,6 +404,8 @@ export function JoinPanel({ link, brand, appearance }: PanelProps) {
           >
             {t('account.continue')}
           </Button>
+          <OtherAddressButton signInPath={signInPath} appPath={appPath} onNavigate={onNavigate} hrefOf={hrefOf}
+            testId="join-other-address" />
         </>
       )}
       {state === 'password' && (
@@ -418,19 +434,42 @@ export function JoinPanel({ link, brand, appearance }: PanelProps) {
 
 /**
  * Sets the new password with the token of a mailed link (decision D36 item 5), which ends the account's sessions; the
- * person then signs in (no session is opened here). A link that is no good leads to asking for a new one.
+ * person then signs in (no session is opened here). A link that is no good leads to asking for a new one. Since phase
+ * 17zz36 the page names the account (the link's address, asked without using it: decision D86), says the password's
+ * rule and, under the page, that the account's other devices are signed out.
  */
 export function PasswordResetConfirm({ link, brand, appearance, passwordResetPath, onNavigate, hrefOf }: PanelProps) {
   const { t } = useTranslation(AUTH_NAMESPACE)
   const { entry, token, appPath } = link
-  const [state, setState] = useState<'form' | 'done' | 'invalid'>('form')
+  const [state, setState] = useState<'form' | 'done' | 'invalid'>(token ? 'form' : 'invalid')
+  const [address, setAddress] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [fieldError, setFieldError] = useState<string | null>(null)
   const form = useForm<NewPassword>({ defaultValues: { password: '', confirm: '' } })
+  const info = useEntryValues(entry)
+  useEffect(() => {
+    if (!token) return undefined
+    let live = true
+    checkPasswordReset(token)
+      .then(({ email }) => {
+        if (live && email) setAddress(email)
+      })
+      .catch((e: unknown) => {
+        // A link that would not set one: said at once. Anything else: the form answers for itself.
+        if (live && invalidLink(e)) setState((now) => (now === 'form' ? 'invalid' : now))
+      })
+    return () => {
+      live = false
+    }
+  }, [token])
   // Only a path of this site: an address like //host/… would be another site's.
   const again = `${passwordResetPath ?? sitePath(window.location.pathname)}?entry=${encodeURIComponent(entry)}`
   return (
-    <AuthFrame brand={brand} appearance={appearance} title={t('account.resetTitle')} testId="password-reset">
+    <AuthFrame brand={brand} appearance={appearance} title={t('reset.confirmTitle')} testId="password-reset"
+      below={state === 'form' ? <span data-testid="reset-signs-out">{t('reset.signsOut')}</span> : undefined}>
+      {state === 'form' && address && (
+        <p className="font-bold break-all" data-testid="reset-address">{address}</p>
+      )}
       {state === 'form' && (
         <form
           noValidate
@@ -453,8 +492,11 @@ export function PasswordResetConfirm({ link, brand, appearance, passwordResetPat
               {error}
             </Outcome>
           )}
-          <NewPasswordFields form={form} serverError={fieldError} />
-          <AuthSubmit busy={form.formState.isSubmitting}>{t('account.setPassword')}</AuthSubmit>
+          {/* The account for the browser's password manager, which pairs it with the new password. */}
+          {address && <input type="email" name="username" autoComplete="username" value={address} readOnly hidden />}
+          <NewPasswordFields form={form} serverError={fieldError} minLength={info?.passwordMinLength}
+            confirmLabel={t('reset.confirmLabel')} />
+          <AuthSubmit busy={form.formState.isSubmitting}>{t('reset.confirmSubmit')}</AuthSubmit>
         </form>
       )}
       {state === 'done' && (

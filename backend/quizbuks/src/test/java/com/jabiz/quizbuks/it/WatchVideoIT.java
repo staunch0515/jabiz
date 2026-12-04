@@ -1,7 +1,6 @@
 package com.jabiz.quizbuks.it;
 
 import com.jabiz.quizbuks.content.ContentCodes;
-import com.jabiz.quizbuks.play.PlayCodes;
 import com.jabiz.quizbuks.play.WatchRules;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -128,19 +127,17 @@ class WatchVideoIT extends PlayItSupport {
         assertThat(shared).singleElement().satisfies(row -> assertThat(row).containsEntry("watchRequired", true)
             .containsEntry("videoDurationSec", 120));
 
-        // Q75 (D-Q75-4): a new start needs the App's report of enough watching (108 of the 120 seconds, or the end).
+        // Q121b (requirement change of 2026-12): a start no longer needs the App's report of enough watching; the
+        // report is still recorded.
         String taker = taker(newTaker("t-watch-start", null));
-        Map<String, Object> refusal = refused("QB_ATTEMPT_START", taker, body("publicationId", watched), 422);
-        assertThat(codes(refusal)).containsExactly(PlayCodes.WATCH_REQUIRED);
-        // The refusal says how much is still to watch (the message carries the shortfall; params are not returned).
-        assertThat(String.valueOf(violations(refusal).getFirst().get("message"))).contains("108");
-        refusal = refused("QB_ATTEMPT_START", taker, body("publicationId", watched,
-            "playback", body("status", "REPORTED", "watchedSec", 50, "ended", false)), 422);
-        assertThat(String.valueOf(violations(refusal).getFirst().get("message"))).contains("58");
         Map<String, Object> started = run("QB_ATTEMPT_START", taker, body("publicationId", watched,
             "playback", body("status", "REPORTED", "watchedSec", 108, "ended", false, "reportedDurationSec", 121)));
         assertThat(started).containsEntry("resumed", false);
-        // Continuing asks nothing: a start without a report returns the attempt in progress.
+        assertThat(run("QB_ATTEMPT_START", taker(newTaker("t-watch-none", null)), body("publicationId", watched)))
+            .containsEntry("resumed", false);
+        assertThat(run("QB_ATTEMPT_START", taker(newTaker("t-watch-little", null)), body("publicationId", watched,
+            "playback", body("status", "REPORTED", "watchedSec", 50, "ended", false)))).containsEntry("resumed", false);
+        // Continuing returns the attempt in progress.
         assertThat(run("QB_ATTEMPT_START", taker, body("publicationId", watched))).containsEntry("resumed", true);
         // The end counts whatever was watched; a player that could not be read is let through and marked (D-Q75-6).
         String ended = taker(newTaker("t-watch-ended", null));
@@ -155,7 +152,8 @@ class WatchVideoIT extends PlayItSupport {
         assertThat(query("SELECT publication_id::text AS p, watched_sec, video_ended, playback_status FROM qb_attempt "
             + "WHERE publication_id IN (?::uuid, ?::uuid) ORDER BY started_at", watched, ordinary))
             .extracting(row -> row.get("watched_sec") + "|" + row.get("video_ended") + "|" + row.get("playback_status"))
-            .containsExactly("108|false|REPORTED", "10|true|REPORTED", "null|null|UNKNOWN", "null|null|null");
+            .containsExactly("108|false|REPORTED", "null|null|null", "50|false|REPORTED", "10|true|REPORTED",
+                "null|null|UNKNOWN", "null|null|null");
         assertThat(WatchRules.needed(120)).isEqualTo(108);
     }
 
@@ -198,9 +196,6 @@ class WatchVideoIT extends PlayItSupport {
             .satisfies(row -> assertThat(row).containsEntry("video", file).containsEntry("watchRequired", true)
                 .containsEntry("videoDurationSec", 30));
         String taker = taker(newTaker("t-watch-file-start", null));
-        assertThat(codes(refused("QB_ATTEMPT_START", taker, body("publicationId", publicationId,
-            "playback", body("status", "REPORTED", "watchedSec", 20, "ended", false)), 422)))
-            .containsExactly(PlayCodes.WATCH_REQUIRED);
         assertThat(run("QB_ATTEMPT_START", taker, body("publicationId", publicationId, "playback",
             body("status", "REPORTED", "watchedSec", 27, "ended", false, "reportedDurationSec", 30))))
             .containsEntry("resumed", false);

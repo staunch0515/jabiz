@@ -806,6 +806,12 @@
       },
       "EmailLinkCheck" : {
         "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "join" : {
+            "type" : "boolean"
+          },
           "signUp" : {
             "type" : "boolean"
           }
@@ -901,6 +907,10 @@
           "emailLink" : {
             "type" : "boolean"
           },
+          "emailLinkTtlSeconds" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
           "environment" : {
             "type" : "string"
           },
@@ -909,6 +919,14 @@
           },
           "passkeys" : {
             "type" : "boolean"
+          },
+          "passwordMinLength" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "passwordResetTtlSeconds" : {
+            "format" : "int64",
+            "type" : "integer"
           },
           "requireVerifiedEmail" : {
             "type" : "boolean"
@@ -2456,6 +2474,9 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "passwordSet" : {
+            "type" : "boolean"
+          },
           "permissions" : {
             "items" : {
               "type" : "string"
@@ -3120,6 +3141,22 @@
           },
           "period" : {
             "$ref" : "#/components/schemas/PeriodEntry"
+          }
+        },
+        "type" : "object"
+      },
+      "ResetCheck" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ResetCheckRequest" : {
+        "properties" : {
+          "token" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -5672,6 +5709,33 @@
           }
         },
         "tags" : [ "passkey-controller" ]
+      }
+    },
+    "/api/auth/password-reset/check" : {
+      "post" : {
+        "operationId" : "resetCheck",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResetCheckRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResetCheck"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sign-up-controller" ]
       }
     },
     "/api/auth/password-reset/confirm" : {
