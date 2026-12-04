@@ -41,7 +41,8 @@ class TreeNodeStatesTest {
             TreeCondition condition = TreeCondition.parse(mapper.convertValue(row.get("condition"), Map.class));
             TreeNodeStates.State state = TreeNodeStates.of(new TreeNodeStates.Facts(row.get("lit").asBoolean(),
                 strings(row.get("unmet")), row.get("startable").asBoolean(), condition,
-                Set.copyOf(strings(row.get("litRefs")))));
+                Set.copyOf(strings(row.get("litRefs"))),
+                row.has("heldAchievements") ? Set.copyOf(strings(row.get("heldAchievements"))) : Set.of()));
             assertThat(state.name()).as(row.get("name").asString()).isEqualTo(row.get("state").asString());
             seen.add(state.name());
         });

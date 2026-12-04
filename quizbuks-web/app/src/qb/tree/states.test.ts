@@ -5,7 +5,7 @@ import { type Condition, graphOf, stateOf, statesOf } from './states'
 describe('the five states a node shows (the server passes the same cases)', () => {
   it.each(cases.cases.map((c) => [c.name, c] as const))('%s', (_name, c) => {
     expect(stateOf({ lit: c.lit, unmet: c.unmet, startable: c.startable, condition: c.condition as Condition,
-      litRefs: c.litRefs })).toBe(c.state)
+      litRefs: c.litRefs, heldAchievements: 'heldAchievements' in c ? c.heldAchievements : undefined })).toBe(c.state)
   })
 
   it('covers every state', () => {

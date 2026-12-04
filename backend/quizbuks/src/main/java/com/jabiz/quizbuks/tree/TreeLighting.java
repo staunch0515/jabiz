@@ -278,11 +278,11 @@ public final class TreeLighting {
             .map(row -> new TreeLights.Lit(String.valueOf(row.id()), String.valueOf((Object) row.get("treeId")),
                 String.valueOf((Object) row.get("nodeId")), text(row.get("achievementId"))))
             .toList();
-        List<String> revoked = list(ctx, REVOCATIONS).stream().map(row -> String.valueOf((Object) row.get("litId")))
-            .toList();
-        Set<TreeLights.NodeRef> litNow = new LinkedHashSet<>(TreeLights.litNow(lits, revoked));
+        List<String> revokedLits = list(ctx, REVOCATIONS).stream()
+            .map(row -> String.valueOf((Object) row.get("litId"))).toList();
+        Set<TreeLights.NodeRef> litNow = new LinkedHashSet<>(TreeLights.litNow(lits, revokedLits));
         // Q118a2-2: the achievements held now (TreeLights.held, the one definition), grown as nodes are lit here.
-        Set<String> held = new LinkedHashSet<>(TreeLights.held(lits, revoked));
+        Set<String> held = new LinkedHashSet<>(TreeLights.held(lits, revokedLits));
         Map<Candidate, EntityInstance> nodes = new LinkedHashMap<>();
         for (EntityInstance node : list(ctx, NODES)) {
             Candidate key = new Candidate(String.valueOf((Object) node.get("treeId")),

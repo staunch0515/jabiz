@@ -21,15 +21,16 @@ public final class TreeLights {
 
     /**
      * Q121c: whether a pass lights the node now, as {@link TreeLighting} decides it: the node is in effect, has a
-     * condition, and the condition holds with a pass and the nodes it names that are lit ({@code litRefs}, by node id).
+     * condition, and the condition holds with a pass, the nodes it names that are lit ({@code litRefs}, by node id) and
+     * the achievements it names that are held ({@code held}, Q118a2-2).
      * The result page tells a lighting still to come (the event not handled yet) from none with it; change both together.
      */
-    public static boolean passLights(boolean active, String condition, Set<String> litRefs) {
+    public static boolean passLights(boolean active, String condition, Set<String> litRefs, Set<String> held) {
         if (!active || condition == null || condition.isBlank()) {
             return false;
         }
         try {
-            return TreeRules.holds(TreeCondition.parse(TreeProcesses.parse(condition)), Set.copyOf(litRefs), true);
+            return TreeRules.holds(TreeCondition.parse(TreeProcesses.parse(condition)), Set.copyOf(litRefs), Set.copyOf(held), true);
         } catch (RuntimeException e) {
             // A condition the lighting cannot read lights nothing (the daily check reports it).
             return false;
