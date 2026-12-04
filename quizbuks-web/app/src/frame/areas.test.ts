@@ -15,6 +15,8 @@ import {
   ME_OWNED,
   ME_SETTINGS,
   MY_PASSES_PATH,
+  passShowOf,
+  passShowPath,
   OLD_ROUTES,
   PRIZES_PATH,
   routeOf,
@@ -146,6 +148,14 @@ describe('the pages F-F4b adds', () => {
     expect(routeOf(MY_PASSES_PATH)).toEqual({ page: 'myPasses', area: 'scan', nav: true })
     expect(routeOf(ACCOUNT_BLOCKS_PATH)).toEqual({ page: 'accountBlocks', area: 'me', nav: true })
     for (const path of [PRIZES_PATH, MY_PASSES_PATH, ACCOUNT_BLOCKS_PATH]) expect(OLD_ROUTES).not.toContain(path)
+  })
+
+  it('give a prize\'s pass a page of its own under the passes (Q121e ㊶)', () => {
+    expect(passShowPath('r 1')).toBe('/scan/pass/r%201')
+    expect(passShowOf(passShowPath('r 1'))).toBe('r 1')
+    expect(passShowOf(MY_PASSES_PATH)).toBeNull()
+    expect(passShowOf('/scan/pass/r1/x')).toBeNull()
+    expect(routeOf(passShowPath('r1'))?.area).toBe('scan')
   })
 })
 

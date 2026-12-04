@@ -23,7 +23,7 @@ export function timeOfDay(value: string | null | undefined, language: string, zo
 export function dayAndTime(value: string | null | undefined, language: string, zone?: string): string {
   const time = at(value)
   if (!time) return ''
-  return new Intl.DateTimeFormat(language, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit',
+  return new Intl.DateTimeFormat(language, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
     hourCycle: 'h23', ...(zone ? { timeZone: zone } : {}) }).format(time)
 }
 

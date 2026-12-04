@@ -132,7 +132,7 @@ const ja: typeof en = {
       handedTitle: '渡しました',
       handedText: '{{prize}} · テイカーのスマートフォンにも「受け取り済み」と表示されています',
       another: '次のテイカー',
-      notStaffTitle: 'これはテイカーの受け取りパスです',
+      notStaffTitle: 'これはテイカーの引き換えパスです',
       notStaff: '主催者のカウンターのスタッフが読み取るためのものです。ご自身のものならカウンターで見せてください。',
     },
   },

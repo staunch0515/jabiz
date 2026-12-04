@@ -273,7 +273,7 @@ export function StaffDesk({ initialRead = null, onReadCleared }: {
     return <PageState kind="error" description={problemText(place.error)}
       action={<Button variant="outline" onClick={() => void place.refetch()}>{tQb('retry')}</Button>} />
   }
-  if (!onStaff) {
+  if (!place.data) {
     return <EmptyState titleAs="h1" title={t('staff.notStaffTitle')} description={t('staff.notStaff')}
       action={{ label: t('staff.toAccount'), to: '/account/id', testId: 'staff-to-account' }} />
   }

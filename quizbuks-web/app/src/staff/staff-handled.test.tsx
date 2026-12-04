@@ -11,7 +11,10 @@ vi.mock('qrcode', () => ({ default: { toString: vi.fn(async (text: string) => `<
 
 /** The list's end comes into view at once: each page after the first is asked for as the list grows. */
 class SeenAtOnce {
-  constructor(private readonly callback: IntersectionObserverCallback) {}
+  private readonly callback: IntersectionObserverCallback
+  constructor(callback: IntersectionObserverCallback) {
+    this.callback = callback
+  }
   observe() {
     queueMicrotask(() => this.callback([{ isIntersecting: true } as IntersectionObserverEntry],
       this as unknown as IntersectionObserver))

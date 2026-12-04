@@ -159,7 +159,7 @@ const ja: typeof en = {
     desk: {
       note: 'カウンター · スタッフ',
       tabsLabel: 'カウンター',
-      tabs: { code: 'カウンターコード', look: '受け取りパス', pending: '確認待ち', today: '今日' },
+      tabs: { code: 'カウンターコード', look: '引き換えパス', pending: '確認待ち', today: '今日' },
       codeAlt: 'このカウンターで賞品を受け取る QR コード',
       codeAsk: 'テイカーに「スキャン」でこのコードを読み取ってもらってください',
       codeDirect: '読み取るとすぐに受け取りになります。あなたの確認は要りません。',
@@ -201,7 +201,7 @@ const ja: typeof en = {
     },
     shops: {
       title: '手伝っているお店',
-      text: 'これらのお店では、テイカーの受け取りパスを読み取り、賞品を渡せます',
+      text: 'これらのお店では、テイカーの引き換えパスを読み取り、賞品を渡せます',
       today_one: '今日 {{count}} 件渡した',
       today_other: '今日 {{count}} 件渡した',
       openDesk: 'カウンターを開く',

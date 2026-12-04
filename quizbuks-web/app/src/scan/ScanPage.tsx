@@ -37,7 +37,9 @@ function problemOf(error: unknown): Problem {
 }
 
 /** A camera track's torch, where the browser offers it (Chrome on Android); others have none and show no button. */
-type TorchTrack = MediaStreamTrack & { getCapabilities?: () => MediaTrackCapabilities & { torch?: boolean } }
+type TorchTrack = Omit<MediaStreamTrack, 'getCapabilities'> & {
+  getCapabilities?: () => MediaTrackCapabilities & { torch?: boolean }
+}
 
 /** Where `text` leads, or null when it is not one of this site's links. */
 function go(text: string): boolean {
