@@ -165,8 +165,9 @@ test.describe('the home boards at 390 px, in Chinese (screenshots for the pull r
     await expect(page.getByTestId('home-pull')).toHaveAttribute('data-state', 'idle')
     await expect(cards).toHaveCount(2)
 
-    // ①b with a search: ⑦c's row, "显示答过的" kept under it.
-    await page.goto('/taker/search?q=%E6%B2%A1%E6%9C%89%E8%BF%99%E7%A7%8D%E9%97%AE%E7%AD%94')
+    // ①b with a search: ⑦c's row, "显示答过的" kept under it. (Q122a: the home's own `/?q=`; the search page's
+    // results are board ⑫, in search-boards.spec.ts.)
+    await page.goto('/taker/?q=%E6%B2%A1%E6%9C%89%E8%BF%99%E7%A7%8D%E9%97%AE%E7%AD%94')
     await expect(page.getByTestId('home-empty')).toContainText('没有找到“没有这种问答”的知识问答或发起方')
     await expect(page.getByTestId('home-empty')).toContainText('换个说法试试。')
     await expect(page.getByTestId('home-clear-filters')).toHaveCount(0)

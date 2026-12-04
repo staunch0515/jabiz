@@ -169,7 +169,7 @@ const zh: typeof en = {
   retry: '重试',
   verifiedCompany: '已实名认证 · {{domain}}',
   saved: '已保存。',
-  verifyFirst: '请先验证邮箱：我们已向您发送了链接。验证之后才能保存。',
+  verifyFirst: '请先验证邮箱：我们已向你发送了链接。验证之后才能保存。',
   checkAgain: '我已验证',
   stillUnverified: '邮箱尚未验证。请打开邮件中的链接后再试。',
   account: {

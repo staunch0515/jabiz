@@ -21,5 +21,5 @@ jabiz:
           redirect-uris:
             app: ${QB_OIDC_REDIRECT_APP}
             sponsor: ${QB_OIDC_REDIRECT_SPONSOR}
-          labels: { en: Google, zh: Google, ja: Google }
+          labels: { en: Continue with Google, zh: 用 Google 继续, ja: Googleで続ける }
           auto-provision: true

@@ -1,0 +1,103 @@
+import type { Page } from '@playwright/test'
+import { address, expect, linkIn, mailTo, prepareQuizbuks, signIn, takerWithPassword, test, verifiedUser } from './support'
+
+/*
+ * Q122b: the sign-in boards (㉞ ㉞b ㉞c ㉞d ㉞e ㉟ ㉟i) and the help and About boards (㊲ ㊳ ㊳b ㊳c) at 390 px in Chinese,
+ * for the pull request's table (`*-390.png`; ㊴ is in maintenance.spec.ts). The test system has no identity provider:
+ * the providers' list is answered here with the three the boards draw, labelled as the settings label them, and ㉞b's
+ * quiz with the board's card (the public template's answer); everything else is the application's.
+ */
+test.beforeEach(async ({ request }) => {
+  await prepareQuizbuks(request)
+})
+
+/** A screenshot kept in the test's output folder under the name of the pull request's table, and attached. */
+async function shot(page: Page, name: string, file: string) {
+  const path = test.info().outputPath(file)
+  await page.screenshot({ path })
+  await test.info().attach(name, { path, contentType: 'image/png' })
+}
+
+/** The three providers of the boards, in the settings' Chinese labels. */
+async function providers(page: Page) {
+  await page.route('**/api/auth/oidc/providers**', (route) => route.fulfill({ json: [
+    { id: 'google', kind: 'google', label: '用 Google 继续' },
+    { id: 'facebook', kind: 'facebook', label: '用 Facebook 继续' },
+    { id: 'line', kind: 'line', label: '用 LINE 继续' },
+  ] }))
+}
+
+test.describe('the sign-in, help and About boards at 390 px, in Chinese (screenshots for the pull request)', () => {
+  test.use({ locale: 'zh-CN', viewport: { width: 390, height: 844 } })
+
+  test('㉞ ㉞b ㉟ ㉞c ㉞d ㉞e', async ({ page }) => {
+    await providers(page)
+    await page.route('**/api/public/queries/qb.public.publication**', (route) => route.fulfill({ json: {
+      items: [{ publicationId: 'board', name: '一片叶子背后的山', quizTitle: '一片叶子背后的山',
+        sponsorCompany: '云岭茶舍（样板）', cover: null }], offset: 0, limit: 1 } }))
+    await page.goto('/taker/login')
+    await expect(page.getByTestId('signin-slogan')).toHaveText('知识｜答题｜成就')
+    await expect(page.getByTestId('continue-field-hint')).toBeVisible()
+    await shot(page, '㉞ SignIn', 'SignIn-390.png')
+
+    await page.goto('/taker/login?next=%2Fp%2Fboard')
+    await expect(page.getByTestId('signin-from-title')).toHaveText('一片叶子背后的山')
+    await shot(page, '㉞b SignInFrom', 'SignInFrom-390.png')
+
+    const email = address('board-sent')
+    await page.getByTestId('continue-email').fill(email)
+    await page.getByTestId('continue-form').locator('button[type="submit"]').click()
+    await expect(page.getByTestId('continue-link-sent')).toContainText(email)
+    await expect(page.getByRole('heading', { name: '去邮箱点链接' })).toBeVisible()
+    await shot(page, '㉟ MailSent', 'MailSent-390.png')
+
+    await page.getByTestId('continue-use-password').click()
+    await expect(page.getByTestId('continue-password')).toBeVisible()
+    await shot(page, '㉞c PasswordStep', 'PasswordStep-390.png')
+
+    await page.getByTestId('continue-password').fill('not-the-password-1')
+    await page.getByTestId('continue-password-step').locator('form button[type="submit"]').click()
+    await expect(page.getByText('邮箱或密码不对。')).toBeVisible()
+    await shot(page, '㉞d PasswordWrong', 'PasswordWrong-390.png')
+
+    await page.goto('/taker/password-reset')
+    await expect(page.getByText('用邮件链接或 Google / Facebook / LINE 注册、从没设过密码的，也在这里设第一个密码。'))
+      .toBeVisible()
+    await expect(page.getByLabel('邮箱', { exact: true })).toBeVisible()
+    await shot(page, '㉞e ForgotPassword', 'ForgotPassword-390.png')
+  })
+
+  test('㉟i: a Sponsor\'s address continues as a Taker with the same account', async ({ page, request }) => {
+    const email = await verifiedUser(request, 'sponsor', 'Board sponsor')
+    await page.goto('/taker/login')
+    await page.getByTestId('continue-email').fill(email)
+    await page.getByTestId('continue-form').locator('button[type="submit"]').click()
+    await expect(page.getByTestId('continue-link-sent')).toContainText(email)
+    const mail = await mailTo(request, email, /link|登录/i)
+    const link = linkIn(mail.text, '/auth/email-link')
+    await page.goto(link.pathname + link.search)
+    await expect(page.getByTestId('email-link-join')).toContainText('的发起方那边用着')
+    await shot(page, '㉟i JoinEntry', 'JoinEntry-390.png')
+  })
+
+  test('㊲ ㊳ ㊳b ㊳c, signed in', async ({ page, request }) => {
+    const email = await takerWithPassword(request, 'Board help')
+    await signIn(page, '/taker/', email)
+    await page.goto('/taker/help')
+    await expect(page.getByTestId('help-ask-row')).toBeVisible()
+    await expect(page.locator('[data-state="loading"]')).toHaveCount(0)
+    await shot(page, '㊲ Help', 'Help-390.png')
+
+    await page.goto('/taker/about')
+    await expect(page.getByTestId('about-version')).toBeVisible()
+    await shot(page, '㊳ About', 'About-390.png')
+
+    await page.getByTestId('about-row-licenses').click()
+    await expect(page.getByTestId('oss-package').first()).toBeVisible()
+    await shot(page, '㊳b OssLicenses', 'OssLicenses-390.png')
+
+    await page.getByTestId('oss-package').filter({ hasText: /^react\d/ }).click()
+    await expect(page.getByTestId('oss-text')).toBeVisible()
+    await shot(page, '㊳c OssLicense', 'OssLicense-390.png')
+  })
+})

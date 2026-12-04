@@ -7,6 +7,7 @@ import { defineConfig, searchForWorkspaceRoot } from 'vite'
 import { loadBrand } from '../brands/brand.mjs'
 import { qbBrand } from '../brands/vite.mjs'
 import { buildTime } from './build-time.ts'
+import { ossLicenses } from './oss-licenses.ts'
 
 // The brand profile chosen by QB_BRAND (Q54): its name and colours in the manifest, its icons, colours and mark.
 const brand = loadBrand()
@@ -42,6 +43,8 @@ export default defineConfig({
     }),
     tailwindcss(),
     react(),
+    // ㊳b: the open-source licences of the packages this build carries (Q122b).
+    ossLicenses(),
   ],
   server: { port: 5175, proxy: { '/api': 'http://localhost:8080' } },
   test: {

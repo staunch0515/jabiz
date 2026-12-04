@@ -11,7 +11,7 @@ import {
   setAppearance,
   takerArea,
 } from './support'
-import { fundedSponsor, searchHome, taker, untilLive } from './play'
+import { fundedSponsor, searchQuizzes, taker, untilLive } from './play'
 import { reviewerFor } from './operators'
 
 /**
@@ -71,11 +71,10 @@ async function seedPublication(request: APIRequestContext, timeLimitSec: number)
 
 /** Opens the publication from the feed, found by its name. */
 async function openFromFeed(page: Page, name: string) {
-  await searchHome(page, name)
-  const card = page.getByTestId('feed-card').filter({ hasText: name })
-  await expect(card).toBeVisible()
-  await expect(card).toContainText('Kudos')
-  await card.getByTestId('feed-card-link').click()
+  await searchQuizzes(page, name)
+  const row = page.getByTestId('search-row').filter({ hasText: name })
+  await expect(row).toBeVisible()
+  await row.click()
   await expect(page.getByTestId('detail-name')).toHaveText(name)
 }
 

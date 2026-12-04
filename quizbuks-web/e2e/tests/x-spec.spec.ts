@@ -10,9 +10,9 @@ import { earnReward, takerInJapan } from './wallet'
  * on x.com; the plan's section 3 items 2 and 3). Each phase of Q113 adds the rows of its own pages; Q113a-1 the heads,
  * the tabs and the scrolling (sections 9.1 and 9.1a); Q113a-2 the navigation; Q113b-1 the home's post (9.1 "条目");
  * Q113b-2 the quiz's page (9.1 "详情页"); Q113f the entry pages
- * (section 9.4): no card, the brand's name and mark, a column of pills 46 px high, fields 62 px high with the label in
- * the box, on a phone a column 38 px in from its sides and on a wide screen 384 px wide, 36 px in, the name at 64 px
- * and the mark large beside it.
+ * (section 9.4): no card, the brand's name and mark, a column of pills 46 px high, fields 48 px high with the label
+ * above the box (board ㉞, Q122b; §9.4 had 62 px with the label inside), on a phone a column 38 px in from its sides
+ * and on a wide screen 384 px wide, 36 px in, the name at 64 px and the mark large beside it.
  */
 test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
@@ -57,12 +57,16 @@ test('the entry pages on a phone: the name and the mark at the top, a column of 
     expect(parseFloat(await pill.evaluate((b) => getComputedStyle(b).borderTopLeftRadius)), 'round ends')
       .toBeGreaterThanOrEqual(box.height / 2)
   }
-  // The address: 62 px high, corners of 6 px, its label inside the box.
+  // The address: 48 px high, corners of 6 px, its label above the box (board ㉞, Q122b: `fieldLabels="above"`,
+  // which replaced §9.4's 62 px box with the label inside).
   const field = page.getByTestId('continue-email')
-  expect((await field.boundingBox())!.height).toBeCloseTo(62, 0)
+  expect((await field.boundingBox())!.height).toBeCloseTo(48, 0)
   expect(await field.evaluate((input) => getComputedStyle(input).borderTopLeftRadius)).toBe('6px')
   await expect(field).toHaveAccessibleName('E-mail address')
-  await expect(page.locator('[data-slot="floating-input"]').filter({ has: field }).locator('label')).toBeVisible()
+  const label = page.locator('[data-slot="entry-field"][data-labels="above"]').filter({ has: field }).locator('label')
+  await expect(label).toBeVisible()
+  expect((await label.boundingBox())!.y + (await label.boundingBox())!.height, 'the label is above the box')
+    .toBeLessThanOrEqual((await field.boundingBox())!.y)
 
   // Nothing wider than the smallest phone the spec names.
   await page.setViewportSize({ width: 360, height: 780 })
@@ -221,7 +225,7 @@ test('scrolling on a phone: the head follows down after 20 px, only a quick swip
 })
 
 test.describe('the navigation (Q113 §9.1, §9.2)', () => {
-  test('a phone: the bottom menu of four icons, the floating scan button, the drawer of 280 px', async ({ page, request }) => {
+  test('a phone: the bottom menu of four icons, the floating scan button, the drawer of 300 px', async ({ page, request }) => {
     const me = await takerInJapan(request, 'Nav')
     await page.setViewportSize({ width: 390, height: 844 })
     await signIn(page, '/taker/', me.email)
@@ -247,15 +251,15 @@ test.describe('the navigation (Q113 §9.1, §9.2)', () => {
     const barTop = (await bar.boundingBox())!.y
     expect(barTop - (fab.y + fab.height), '20 px above the bar').toBeCloseTo(20, 0)
 
-    // The drawer: from the left, 280 px, its rows 20 px bold.
+    // The drawer: from the left, 300 px (board ⑭), its rows 19 px bold.
     await page.getByTestId('head-avatar').click()
     const drawer = page.getByTestId('drawer')
     await expect(drawer).toBeVisible()
     await page.waitForTimeout(600)
     const box = (await drawer.boundingBox())!
     expect(box.x, 'from the left').toBeCloseTo(0, 0)
-    expect(box.width, 'the drawer is 280 px').toBeCloseTo(280, 0)
-    expect(await style(page, '[data-testid="drawer-me"]', 'font-size')).toBe('20px')
+    expect(box.width, 'the drawer is 300 px').toBeCloseTo(300, 0)
+    expect(await style(page, '[data-testid="drawer-me"]', 'font-size')).toBe('19px')
     expect(await style(page, '[data-testid="drawer-me"]', 'font-weight')).toBe('700')
     await page.getByTestId('drawer-me').click()
     await expect(page).toHaveURL(/\/taker\/account$/)

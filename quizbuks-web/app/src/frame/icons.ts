@@ -24,6 +24,8 @@ export const GiftIcon = icon('x-gift',
 export const CertificateIcon = icon('x-certificate', 'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.5 14 7 22l5-3 5 3-1.5-8')
 export const MapIcon = icon('x-map',
   'M6 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM7.5 8 11 16M16.5 8 13 16')
+/** ⑭ "分享": an arrow up out of a tray. */
+export const ShareIcon = icon('x-share', 'M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5')
 export const ReferIcon = icon('x-refer', 'M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M19 8v6M16 11h6')
 
 /** The icon filled with the current colour: the current area's, where the prototype marks it solid. */
