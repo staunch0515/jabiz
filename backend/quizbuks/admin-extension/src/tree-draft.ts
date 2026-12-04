@@ -6,6 +6,7 @@ export type Condition =
   | { op: 'ALL' | 'ANY'; items: Condition[] }
   | { op: 'AT_LEAST'; n: number; items: Condition[] }
   | { node: string; beforeAnswer?: boolean }
+  | { achievement: string; beforeAnswer?: boolean }
   | { passed: true; beforeAnswer?: boolean }
 
 /*
@@ -112,7 +113,9 @@ function clamp(n: number, count: number): number {
 
 function clearBeforeAnswer(item: Item): Item {
   if (isGroup(item)) return item
-  return 'node' in item ? { node: item.node } : { passed: true }
+  if ('node' in item) return { node: item.node }
+  if ('achievement' in item) return { achievement: item.achievement }
+  return { passed: true }
 }
 
 /** The group with an item added (a pass only when the whole condition has none; never "before answering"). */
@@ -134,9 +137,12 @@ export function withItemAt(group: Group, index: number, item: Item): Group {
 
 /** A node item with "before answering" set or cleared (only where allowed; a pass never). */
 export function withBeforeAnswer(item: Item, on: boolean, allowed: boolean): Item {
-  if (isGroup(item) || !('node' in item)) return item
-  if (on && allowed) return { node: item.node, beforeAnswer: true }
-  return { node: item.node }
+  if (isGroup(item)) return item
+  if ('node' in item) return on && allowed ? { node: item.node, beforeAnswer: true } : { node: item.node }
+  if ('achievement' in item) {
+    return on && allowed ? { achievement: item.achievement, beforeAnswer: true } : { achievement: item.achievement }
+  }
+  return item
 }
 
 function fitN(group: Group): Group {

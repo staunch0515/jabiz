@@ -37,7 +37,9 @@ test('an iPhone is guided through the Share menu from the account page', async (
   await page.getByTestId('account-menu-preferences').click()
   await expect(page).toHaveURL(/\/taker\/account\/preferences$/)
   await expect(page.getByRole('heading', { level: 1, name: 'App settings' })).toBeVisible()
-  const offer = page.getByTestId('pwa-install')
+  // Q121f (board ㉜): a row of its own, its offer in a sheet.
+  await page.getByTestId('prefs-install').click()
+  const offer = page.getByTestId('prefs-install-sheet').getByTestId('pwa-install')
   await expect(offer).toHaveAttribute('data-situation', 'ios')
   // The account page's entry stays: nothing to close.
   await expect(page.getByTestId('pwa-install-dismiss')).toHaveCount(0)
@@ -69,6 +71,7 @@ test('Android shows the browser\'s own confirmation, once', async ({ browser, re
     return offer.defaultPrevented
   })
   expect(prevented).toBe(true)
+  await page.getByTestId('prefs-install').click()
   await expect(page.getByTestId('pwa-install')).toHaveAttribute('data-situation', 'prompt')
   await page.getByTestId('pwa-install-button').click()
   await expect.poll(() => page.evaluate(() => (window as unknown as { installShown: number }).installShown)).toBe(1)
@@ -86,6 +89,7 @@ test('a Xiaomi browser is guided through its own menu, in Chinese (Q50)', async 
   await signIn(page, '/taker/', email)
   await expect(page).not.toHaveURL(/\/login/)
   await page.goto('/taker/account/preferences')
+  await page.getByTestId('prefs-install').click()
   const offer = page.getByTestId('pwa-install')
   await expect(offer).toHaveAttribute('data-situation', 'menu')
   await offer.getByRole('button', { name: '查看步骤' }).click()

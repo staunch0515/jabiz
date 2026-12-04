@@ -205,10 +205,10 @@ class TreeRulesTest {
     @Test
     void aConditionHoldsAsItsGroupsSay() {
         TreeCondition condition = all(before("a"), atLeast(2, node("b"), node("c"), node("d")), PASSED);
-        assertThat(TreeRules.holds(condition, Set.of("a", "b", "c"), true)).isTrue();
-        assertThat(TreeRules.holds(condition, Set.of("a", "b", "c"), false)).isFalse();
-        assertThat(TreeRules.holds(condition, Set.of("a", "b"), true)).isFalse();
-        assertThat(TreeRules.holds(any(node("x"), PASSED), Set.of(), true)).isTrue();
+        assertThat(TreeRules.holds(condition, Set.of("a", "b", "c"), Set.of(), true)).isTrue();
+        assertThat(TreeRules.holds(condition, Set.of("a", "b", "c"), Set.of(), false)).isFalse();
+        assertThat(TreeRules.holds(condition, Set.of("a", "b"), Set.of(), true)).isFalse();
+        assertThat(TreeRules.holds(any(node("x"), PASSED), Set.of(), Set.of(), true)).isTrue();
         assertThat(TreeRules.leaves(condition)).isEqualTo(5);
         assertThat(TreeRules.references(condition)).containsExactly("a", "b", "c", "d");
     }

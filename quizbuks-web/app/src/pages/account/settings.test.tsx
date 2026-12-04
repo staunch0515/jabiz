@@ -1,0 +1,205 @@
+import { changeLanguage, configureClient, session } from '@jabiz/client'
+import { expectAccessible } from '@jabiz/ui/testing'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import App from '../../App'
+import '../../messages'
+import { frameServer, json } from '../../test/frameServer'
+
+/*
+ * The boards of Q121f, in Chinese as they are drawn (prototype v209): their texts, their order and their states. Each
+ * case names its board.
+ */
+
+beforeAll(() => configureClient({ entry: 'app' }))
+beforeEach(async () => {
+  session.clear()
+  session.store('access', 'refresh')
+  window.localStorage.clear()
+  await changeLanguage('zh')
+})
+afterEach(async () => {
+  vi.restoreAllMocks()
+  await changeLanguage('en')
+})
+
+const WALLET = { available: '0', totalEarned: '0', pendingCount: 0, pendingAmount: '0', inTransfer: '0',
+  held: '0', heldOpen: '0', heldUntil: null, usable: false }
+
+type Extra = Record<string, (body: Record<string, unknown> | null) => Response>
+
+function serve(extra: Extra = {}) {
+  return frameServer({ wallet: WALLET, extra: (path, body) => extra[path]?.(body) })
+}
+
+const DELETION_OPEN = { available: true, pending: null, notices: [] }
+const now = Date.now()
+const minutesAgo = (n: number) => new Date(now - n * 60_000).toISOString()
+const ANDROID = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36'
+const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1'
+
+const texts = (elements: HTMLElement[]) => elements.map((element) => element.textContent)
+
+describe('㉖ Settings', () => {
+  it('lists the groups and their rows in the board\'s order and words, then sign-out and the delete row', async () => {
+    serve({ '/api/auth/account/deletion': () => json(200, DELETION_OPEN) })
+    window.history.replaceState(null, '', '/settings')
+    render(<App />)
+    const nav = await screen.findByTestId('me-settings')
+    expect(screen.getByRole('heading', { level: 1, name: '设置' })).toBeInTheDocument()
+    expect(screen.getByTestId('account-who')).toHaveTextContent('kai@example.com')
+    const groups = within(nav).getAllByRole('group')
+    expect(groups.map((group) => group.getAttribute('aria-labelledby') && document.getElementById(
+      group.getAttribute('aria-labelledby')!)!.textContent)).toEqual(['账号', '使用', '关于'])
+    const titles = (group: HTMLElement) => within(group).getAllByRole('link')
+      .map((link) => link.querySelector('span > span')!.textContent)
+    expect(titles(groups[0]!)).toEqual(['资料', '登录与安全', '通知'])
+    expect(titles(groups[1]!)).toEqual(['屏蔽与主题', 'App 设置', '店员柜台'])
+    expect(titles(groups[2]!)).toEqual(['帮助', '用户条款', '隐私政策', '有奖活动规则', '关于本 App'])
+    expect(screen.getByTestId('account-menu-profile')).toHaveTextContent('头像、名字、性别、出生年份、职业、所在地、兴趣')
+    expect(screen.getByTestId('sign-out')).toHaveTextContent('退出登录')
+    expect(await screen.findByTestId('account-menu-delete')).toHaveTextContent('删除账号')
+    await expectAccessible()
+  })
+})
+
+describe('㉙ Sign-in and security', () => {
+  it('shows where each thing stands and the latest three sign-ins', async () => {
+    serve({
+      '/api/auth/oidc/providers': () => json(200, [{ id: 'google', kind: 'google', label: 'Google' },
+        { id: 'line', kind: 'oidc', label: 'LINE' }]),
+      '/api/auth/mfa': () => json(200, { enrolled: true, pending: false, recoveryCodesLeft: 10, passkeys: 0 }),
+      '/api/auth/account/identities': () => json(200, []),
+      '/api/auth/account/sessions': () => json(200, { sessions: [
+        { id: 's1', current: true, device: { browser: 'CHROME', os: 'ANDROID', deviceType: 'MOBILE' } },
+        { id: 's2', current: false, device: { browser: 'SAFARI', os: 'IOS', deviceType: 'MOBILE' } }] }),
+      '/api/queries/qb.me.sign-ins': () => json(200, { items: [
+        { loginRecordId: 'l1', attemptTime: minutesAgo(1), outcome: 'SUCCESS', entry: 'app', factor: 'PASSWORD',
+          clientIp: null, userAgent: ANDROID },
+        { loginRecordId: 'l2', attemptTime: minutesAgo(1), outcome: 'MFA_PENDING', entry: 'app', factor: 'PASSWORD',
+          clientIp: null, userAgent: ANDROID },
+        { loginRecordId: 'l3', attemptTime: minutesAgo(3), outcome: 'SUCCESS', entry: 'app', factor: 'PASSWORD',
+          clientIp: null, userAgent: IOS }], offset: 0, limit: 3 }),
+    })
+    window.history.replaceState(null, '', '/account/security')
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: '登录与安全' })).toBeInTheDocument()
+    const rows = screen.getByTestId('security-rows')
+    await waitFor(() => expect(screen.getByTestId('security-sessions')).toHaveTextContent('2 台 · 本机是 Android 上的 Chrome'))
+    expect(texts(within(rows).getAllByRole('link'))).toEqual([
+      '邮箱kai@example.com',
+      '密码修改密码',
+      '两步验证已开启 · 还有 10 个恢复码',
+      '用其他账号登录未关联 · 可关联 Google、LINE',
+      '登录的设备2 台 · 本机是 Android 上的 Chrome',
+    ])
+    // Two-step verification on: in the main colour.
+    expect(screen.getByTestId('security-mfa').querySelector('[data-slot="row-hint"]')).toHaveClass('text-primary')
+    expect(screen.getByRole('heading', { name: '最近的登录' })).toBeInTheDocument()
+    const signIns = await screen.findAllByTestId('sign-in')
+    expect(signIns.map((row) => row.getAttribute('data-outcome'))).toEqual(['done', 'waiting', 'done'])
+    expect(texts(screen.getAllByTestId('sign-in-what'))).toEqual(['登录成功', '已输入密码，等待两步验证', '登录成功'])
+    expect(screen.getAllByTestId('sign-in-where')[0]).toHaveTextContent(/^今天 \d\d:\d\d · Android 上的 Chrome$/)
+    expect(screen.getAllByTestId('sign-in-where')[2]).toHaveTextContent(/· iOS 上的 Chrome$/)
+    expect(screen.getByTestId('security-all-sign-ins')).toHaveTextContent('全部登录记录')
+    expect(screen.getByTestId('security-all-sign-ins')).toHaveAttribute('href', '/account/security/sign-ins')
+    await expectAccessible()
+  })
+})
+
+describe('㉚ Notifications', () => {
+  it('has the platform\'s mail and push blocks and the board\'s footnote', async () => {
+    serve({ '/api/auth/mail/preferences': () => json(200, { templates: [] }) })
+    window.history.replaceState(null, '', '/account/mail')
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: '通知' })).toBeInTheDocument()
+    expect(screen.getByTestId('mail-footnote')).toHaveTextContent(
+      '验证邮箱、重设密码、转账这类和账号有关的邮件总会发送。推送只在装了 App 或把网页加到主屏幕后才有。')
+  })
+})
+
+describe('㉛ Blocks and topics', () => {
+  it('has the topics as pills and the switch first, then what is blocked, each unblocked on its own', async () => {
+    serve({
+      '/api/queries/qb.app.topics': () => json(200, { items: [
+        { topicId: 'travel', name: JSON.stringify({ zh: '旅行', en: 'Travel' }), active: true },
+        { topicId: 'food', name: JSON.stringify({ zh: '饮食', en: 'Food' }), active: true }], offset: 0, limit: 500 }),
+      '/api/queries/qb.app.blocks': () => json(200, { items: [
+        { blockId: 'b1', kind: 'SPONSOR', objectId: 's1', name: '华擎重工集团', publicationId: null, createdAt: minutesAgo(9) },
+        { blockId: 'b2', kind: 'QUIZ', objectId: 'q1', name: '重型机械安全常识', publicationId: null, createdAt: minutesAgo(8) }],
+      offset: 0, limit: 100 }),
+    })
+    window.history.replaceState(null, '', '/account/blocks')
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: '屏蔽与主题' })).toBeInTheDocument()
+    const page = screen.getByTestId('account-blocks-page')
+    const headings = within(page).getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
+    expect(headings).toEqual(['喜欢的主题', '屏蔽的'])
+    expect(screen.getByTestId('strict-topics')).toHaveTextContent('首页只看喜欢的主题')
+    expect(screen.getByTestId('account-blocks')).toHaveTextContent('不会出现在首页、视频、搜索和通知里，解除后才会再看到')
+    const items = await screen.findAllByTestId('block-list-item')
+    expect(texts(items.map((item) => within(item).getByTestId('block-list-name')))).toEqual(['华擎重工集团', '重型机械安全常识'])
+    expect(within(items[0]!).getByTestId('block-list-initial')).toHaveTextContent('华')
+    expect(within(items[0]!).getByTestId('block-list-initial')).toHaveClass('rounded-full')
+    expect(within(items[1]!).getByTestId('block-list-initial')).not.toHaveClass('rounded-full')
+    expect(within(items[0]!).getByTestId('block-list-unblock')).toHaveTextContent('解除')
+    // No date on a row (the board has none).
+    expect(items[0]).not.toHaveTextContent('屏蔽于')
+    await expectAccessible()
+  })
+})
+
+describe('㉜ App settings', () => {
+  it('has the rows in the board\'s order and words', async () => {
+    serve({
+      '/api/dictionaries/urn:jabiz:dict:quizbuks:currency': () => json(200, [{ code: 'JPY', label: '日元' },
+        { code: 'CNY', label: '人民币' }]),
+      '/api/datasets/urn:jabiz:dataset:me:QbUserSettings/query': () => json(200, { items: [], offset: 0, limit: 1 }),
+    })
+    window.history.replaceState(null, '', '/account/preferences')
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'App 设置' })).toBeInTheDocument()
+    expect(await screen.findByTestId('prefs-currency')).toHaveTextContent('币种日元 · 跟着所在国家，现金奖励和转出金额用它显示')
+    expect(screen.getByTestId('prefs-language')).toHaveTextContent('语言')
+    expect(screen.getByTestId('prefs-language')).toHaveTextContent('知识问答的内容也尽量用这种语言')
+    expect(screen.getByTestId('prefs-others')).toHaveTextContent('也显示没有中文版的知识问答打开后会看到只有日语、英语的，标"原文 · 日语"')
+    expect(texts(within(screen.getByTestId('prefs-appearance')).getAllByRole('radio'))).toEqual(['浅色', '深色', '跟随系统'])
+    expect(screen.getByTestId('prefs-sound')).toHaveTextContent('音效交卷、获奖时的短提示音')
+    const order = ['prefs-language', 'prefs-currency', 'prefs-others', 'prefs-appearance', 'prefs-sound']
+      .map((id) => screen.getByTestId(id))
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+    await expectAccessible()
+  })
+})
+
+describe('㉖b ㉖c Deleting the account', () => {
+  it('says what is deleted and what stays, then the request and the way to transfer Kudos first', async () => {
+    serve({ '/api/auth/account/deletion': () => json(200, DELETION_OPEN) })
+    window.history.replaceState(null, '', '/account/delete')
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: '删除账号' })).toBeInTheDocument()
+    expect(screen.getByTestId('deletion-lead')).toHaveTextContent('申请后 14 天删除。这 14 天里账号照常能用，登录后随时可以撤回。')
+    expect(texts(within(screen.getByTestId('deletion-erased')).getAllByRole('listitem')))
+      .toEqual(['名字、头像、邮箱、所在地、资料里的回答', '给发起方的回答、银行账户', '登录的设备和通行密钥'])
+    expect(texts(within(screen.getByTestId('deletion-kept')).getAllByRole('listitem')))
+      .toEqual(['答过的题和成绩，发起方的统计还要用', '法律要求保存的记录，比如学分和转出的记录'])
+    expect(await screen.findByTestId('account-deletion-start')).toHaveTextContent('申请删除账号')
+    expect(screen.getByTestId('deletion-wallet')).toHaveTextContent('先去转出学分')
+    expect(screen.getByTestId('deletion-wallet')).toHaveAttribute('href', '/wallet')
+    await expectAccessible()
+  })
+
+  it('once asked, says when and offers to withdraw', async () => {
+    serve({ '/api/auth/account/deletion': () => json(200, { available: true, notices: [],
+      pending: { requestedAt: '2026-12-02T05:00:00Z', dueTime: '2026-12-16T05:00:00Z' } }) })
+    window.history.replaceState(null, '', '/account/delete')
+    render(<App />)
+    expect(await screen.findByTestId('account-deletion-pending')).toHaveTextContent('账号将在')
+    expect(screen.getByTestId('account-deletion-withdraw')).toHaveTextContent('撤回，不删了')
+    expect(screen.getByTestId('deletion-pending-note')).toHaveTextContent('撤回后什么都不会变。我们也发了邮件，邮件里同样可以撤回。')
+    expect(screen.queryByTestId('deletion-erased')).toBeNull()
+    expect(screen.queryByTestId('deletion-wallet')).toBeNull()
+  })
+})

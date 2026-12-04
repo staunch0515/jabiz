@@ -75,6 +75,14 @@ lit AS (
                       WHERE r.{{QbTreeLitRevocation.litId}} = CAST(l.{{QbTreeLit.litId}} AS text))
     GROUP BY l.{{QbTreeLit.treeId}}, l.{{QbTreeLit.nodeId}}
 ),
+-- Q118a2-2: the achievements held (tree.TreeLights#held): a beforeAnswer entry a:<achievement> is met by one.
+held AS (
+    SELECT DISTINCT l.{{QbTreeLit.achievementId}} AS achievementId
+    FROM {{QbTreeLit}} l
+    WHERE l.{{QbTreeLit.achievementId}} IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} r
+                      WHERE r.{{QbTreeLitRevocation.litId}} = CAST(l.{{QbTreeLit.litId}} AS text))
+),
 gate AS (
     SELECT CAST(p.{{SysParam.value}} AS text) AS target,
            string_agg(p.{{SysParam.paramKey}}, ',' ORDER BY p.{{SysParam.paramKey}}) AS gates
@@ -98,7 +106,9 @@ SELECT coalesce((SELECT approved FROM me), false) AS approved,
                   WITH ORDINALITY AS ba(node, ord)
              WHERE NOT EXISTS (SELECT 1 FROM lit
                                WHERE lit.treeId = split_part(ba.node, '/', 1)
-                                 AND lit.nodeId = split_part(ba.node, '/', 2))) AS text) AS unmet,
+                                 AND lit.nodeId = split_part(ba.node, '/', 2))
+               AND NOT EXISTS (SELECT 1 FROM held
+                               WHERE left(ba.node, 2) = 'a:' AND held.achievementId = substr(ba.node, 3))) AS text) AS unmet,
        CAST((SELECT coalesce(jsonb_agg(jsonb_build_object(
                      'node', r.{{QbTreeNodeRef.refNodeId}}, 'tree', r.{{QbTreeNodeRef.refTreeId}},
                      'name', (SELECT CAST(rd.{{QbTreeNodeDef.name}} AS jsonb)

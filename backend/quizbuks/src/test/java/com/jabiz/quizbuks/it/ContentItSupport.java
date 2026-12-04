@@ -71,9 +71,17 @@ abstract class ContentItSupport extends QbItSupport {
      * publishes (the value is the parameter's text).
      */
     void setControlledParam(String key, String value) {
+        setControlledParam(key, value, null);
+    }
+
+    /** As {@link #setControlledParam(String, String)}, creating the parameter with this kind when it does not exist. */
+    void setControlledParam(String key, String value, Map<String, Object> valueKind) {
+        Map<String, Object> values = new java.util.LinkedHashMap<>(Map.of("paramKey", key, "value", value));
+        if (valueKind != null && query("SELECT 1 FROM sys_param_version WHERE param_key = ?", key).isEmpty()) {
+            values.put("valueKind", valueKind);
+        }
         Map<String, Object> change = run("CONTROL_CHANGE_PROPOSE", TestTokens.bearer(tokens, "super-admin",
-            "control.propose"), body("targetEntity", "SysParam", "values", Map.of("paramKey", key, "value", value),
-            "reason", "test"));
+            "control.propose"), body("targetEntity", "SysParam", "values", values, "reason", "test"));
         run("CONTROL_CHANGE_PUBLISH", TestTokens.bearer(tokens, "finance-admin", "control.publish"),
             body("changeId", change.get("changeId")));
     }

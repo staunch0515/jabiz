@@ -7,7 +7,8 @@ import java.util.Map;
 
 /**
  * A node's condition (F-S2, docs/quizbuks/plans/impl/F-S2.md §3): a group (all, any, at least n) of items, each
- * another group, another node lit ({@code node:<id>}), or a pass of a publication bound to this node. Stored as JSON
+ * another group, another node lit ({@code node:<id>}), an achievement held (Q118a2-2, {@code achievement:<id>}), or a
+ * pass of a publication bound to this node. Stored as JSON
  * ({@link #toMap()} / {@link #parse(Object)}); an item marked "before answering" must hold for a start.
  */
 public sealed interface TreeCondition {
@@ -24,6 +25,12 @@ public sealed interface TreeCondition {
 
     /** Another node lit by the same subject; {@code beforeAnswer} only in the outermost "all". */
     record NodeLit(String nodeId, boolean beforeAnswer) implements TreeCondition {}
+
+    /**
+     * Q118a2-2: the subject holds an achievement ({@code TreeLights#held}); {@code beforeAnswer} only in the outermost
+     * "all", like a node. The only way one graph depends on another.
+     */
+    record Achievement(String achievementId, boolean beforeAnswer) implements TreeCondition {}
 
     /**
      * Passed a publication bound to this node (at most one per node; {@code beforeAnswer} is never allowed and kept
@@ -45,6 +52,12 @@ public sealed interface TreeCondition {
             case NodeLit lit -> {
                 map.put("node", lit.nodeId());
                 if (lit.beforeAnswer()) {
+                    map.put("beforeAnswer", true);
+                }
+            }
+            case Achievement a -> {
+                map.put("achievement", a.achievementId());
+                if (a.beforeAnswer()) {
                     map.put("beforeAnswer", true);
                 }
             }
@@ -96,9 +109,16 @@ public sealed interface TreeCondition {
             }
             return new NodeLit(String.valueOf(node), Boolean.TRUE.equals(map.get("beforeAnswer")));
         }
+        if (map.containsKey("achievement")) {
+            Object achievement = map.get("achievement");
+            if (achievement == null || String.valueOf(achievement).isBlank()) {
+                throw new IllegalArgumentException("An achievement item names the achievement");
+            }
+            return new Achievement(String.valueOf(achievement), Boolean.TRUE.equals(map.get("beforeAnswer")));
+        }
         if (Boolean.TRUE.equals(map.get("passed"))) {
             return new Passed(Boolean.TRUE.equals(map.get("beforeAnswer")));
         }
-        throw new IllegalArgumentException("A condition is a group, a node or a pass");
+        throw new IllegalArgumentException("A condition is a group, a node, an achievement or a pass");
     }
 }

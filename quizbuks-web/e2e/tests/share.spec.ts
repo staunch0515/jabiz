@@ -76,12 +76,12 @@ test('a visitor starts from a share link with an e-mail address only', async ({ 
   await page.getByTestId('complete-sign-up-name').fill('Mio')
   await finish.locator('button[type="submit"]').click()
 
-  // A new taker: the short welcome step.
+  // A new taker: the welcome step, the same after a share link (board ㉟b, Q121f): the name given at the link, where
+  // they live, the country the browser's (en-US); the terms in effect are accepted here.
   await expect(page.getByTestId('welcome')).toBeVisible()
-  await expect(page.getByTestId('profile-name')).toHaveCount(0)
-  // The country is the browser's (en-US); the terms in effect are accepted here.
+  await expect(page.getByTestId('profile-name')).toHaveValue('Mio')
   await expect(page.getByTestId('profile-country')).toContainText('United States')
-  await expect(page.getByTestId('profile-city')).toHaveCount(0)
+  await expect(page.getByTestId('profile-cities')).toBeVisible()
   await page.getByTestId('profile-terms').click()
   await expectAccessible(page, 'share welcome')
   await page.getByTestId('profile-save').click()

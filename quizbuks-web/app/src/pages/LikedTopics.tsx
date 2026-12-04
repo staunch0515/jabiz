@@ -1,24 +1,27 @@
-import { Checkbox, Label, notify, Switch } from '@jabiz/ui'
+import { Label, notify, Switch } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Loading, RowPlaceholder } from '../frame/Placeholder'
 import { APP } from '../messages'
 import { DEFAULT_SETTINGS, saveMySettings, type UserSettings } from '../qb/api'
 import { TEMPLATE } from '../qb/ids'
 import { problemText } from '../qb/problems'
 import { SETTINGS_QUERY, useSoundSetting } from '../qb/SoundSettings'
 import { byCode, offered, readTopics, topicName } from '../qb/topics'
+import './account/messages'
+import { Chip } from './location/Chip'
 
 /** The query of the word list as the app reads it. */
 export const TOPICS_QUERY = ['qb', 'topics'] as const
 
 /**
- * A taker's liked topics and strict mode (F-S9), in the account's "about me": a checkbox a word of the platform's list
- * (in the reader's language), each change saved at once; a word liked before and no longer offered stays listed, ticked,
+ * A taker's liked topics and strict mode (F-S9; board ㉛, Q121f): a pill a word of the platform's list (in the reader's
+ * language), each change saved at once; a word liked before and no longer offered stays listed, ticked,
  * until unticked. Strict mode leaves the home and its shelf of short videos only the quizzes sharing a liked topic
  * (the server applies it: `qb.app.feed`); it needs a liked topic to turn on and turns off any time.
  */
-export function LikedTopics() {
+export function LikedTopics({ labelledBy }: { labelledBy?: string } = {}) {
   const { t, i18n } = useTranslation(APP)
   const id = useId()
   const queryClient = useQueryClient()
@@ -55,40 +58,35 @@ export function LikedTopics() {
     }
     save.mutate({ likedTopics: next })
   }
-  const box = (code: string, on: boolean, disabled: boolean, note?: string) => (
-    <li key={code} className="flex items-center gap-2">
-      <Checkbox id={`${id}-${code}`} checked={on} disabled={busy || disabled} data-testid={`liked-topic-${code}`}
-        onCheckedChange={(checked) => toggle(code, checked === true)} />
-      <Label htmlFor={`${id}-${code}`} className="font-normal">
-        {topicName(code, words, i18n.language)}
-        {note && <>{' '}<span className="text-muted-foreground text-xs">{note}</span></>}
-      </Label>
-    </li>
+  const chip = (code: string, on: boolean, note?: string) => (
+    <Chip key={code} on={on} disabled={busy} data-testid={`liked-topic-${code}`} onClick={() => toggle(code, !on)}>
+      {topicName(code, words, i18n.language)}
+      {note && <span className="sr-only">{` (${note})`}</span>}
+    </Chip>
   )
   return (
-    <div className="flex flex-col gap-4" data-testid="liked-topics">
-      <p className="text-muted-foreground text-sm">{t('topics.hint')}</p>
-      {topics.isSuccess && choices.length === 0 && kept.length === 0 ? (
+    <div className="flex flex-col gap-2.5" data-testid="liked-topics">
+      {topics.isPending ? (
+        <Loading data-testid="liked-topics-loading"><RowPlaceholder count={1} /></Loading>
+      ) : topics.isSuccess && choices.length === 0 && kept.length === 0 ? (
         <p className="text-muted-foreground text-sm" data-testid="liked-topics-none">{t('topics.none')}</p>
       ) : (
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2" aria-label={t('topics.choose')}>
-          {kept.map((code) => box(code, true, false, t('topics.noLonger')))}
-          {choices.map((topic) => box(topic.topicId, liked.includes(topic.topicId), false))}
-        </ul>
-      )}
-      <div className="flex flex-col gap-1" data-testid="strict-topics">
-        <div className="flex items-center justify-between gap-3">
-          <Label htmlFor={`${id}-strict`}>{t('topics.strict')}</Label>
-          {/* On needs a liked topic; off always works. */}
-          <Switch id={`${id}-strict`} checked={strict} data-testid="strict-topics-switch"
-            disabled={busy || (!strict && liked.length === 0)} aria-describedby={`${id}-strict-hint`}
-            onCheckedChange={(checked) => save.mutate({ strictTopics: checked })} />
+        <div role="group" className="flex flex-wrap gap-2" aria-labelledby={labelledBy}>
+          {kept.map((code) => chip(code, true, t('topics.noLonger')))}
+          {choices.map((topic) => chip(topic.topicId, liked.includes(topic.topicId)))}
         </div>
-        <p id={`${id}-strict-hint`} className="text-muted-foreground text-sm">{t('topics.strictHint')}</p>
-        {!strict && liked.length === 0 && (
-          <p className="text-muted-foreground text-sm" data-testid="strict-topics-needs">
-            {t('topics.strictNeedsTopics')}</p>
-        )}
+      )}
+      <div className="flex items-center gap-3 pt-1.5" data-testid="strict-topics">
+        <span className="flex flex-1 flex-col gap-0.5">
+          <Label htmlFor={`${id}-strict`} className="text-[15px] font-normal">{t('set.blocks.strict')}</Label>
+          <span id={`${id}-strict-hint`} className="text-muted-foreground text-[13px]">
+            {!strict && liked.length === 0 ? t('topics.strictNeedsTopics') : t('set.blocks.strictHint')}
+          </span>
+        </span>
+        {/* On needs a liked topic; off always works. */}
+        <Switch id={`${id}-strict`} checked={strict} data-testid="strict-topics-switch"
+          disabled={busy || (!strict && liked.length === 0)} aria-describedby={`${id}-strict-hint`}
+          onCheckedChange={(checked) => save.mutate({ strictTopics: checked })} />
       </div>
     </div>
   )

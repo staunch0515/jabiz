@@ -21,6 +21,7 @@ results:
   sponsorCompany: { from: QbSponsor.company }
   name:        { kind: { type: text } }
   description: { kind: { type: text } }
+  kind:        { from: QbTreeVersion.kind }
   nodes:       { kind: { type: numeric, precision: 9, scale: 0 } }
   litNodes:    { kind: { type: numeric, precision: 9, scale: 0 } }
 list:
@@ -50,6 +51,7 @@ SELECT CAST(t.{{QbTree.treeId}} AS text) AS treeId, t.{{QbTree.ownerKind}} AS ow
        (SELECT s.{{QbSponsor.company}} FROM {{QbSponsor}} s
         WHERE s.{{QbSponsor.userId}} = t.{{QbTree.ownerId}} AND s.{{QbSponsor.reviewStatus}} = 'APPROVED') AS sponsorCompany,
        CAST(v.{{QbTreeVersion.name}} AS text) AS name, CAST(v.{{QbTreeVersion.description}} AS text) AS description,
+       v.{{QbTreeVersion.kind}} AS kind,
        (SELECT count(*) FROM {{QbTreeNode}} n
         WHERE n.{{QbTreeNode.treeId}} = CAST(t.{{QbTree.treeId}} AS text) AND n.{{QbTreeNode.active}}) AS nodes,
        (SELECT count(*) FROM {{QbTreeNode}} n

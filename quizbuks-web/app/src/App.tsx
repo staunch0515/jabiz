@@ -21,12 +21,13 @@ import {
   useEntryNotices,
 } from '@jabiz/ui'
 import { QueryClientProvider, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, LogIn, LogOut, Store } from 'lucide-react'
+import { ArrowLeft, FileText, LogIn, LogOut, Store } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from './messages'
 import { takerHandleOf, TakerPage, verifyKeyOf, VerifyPage } from './certificates/PublicCertificates'
 import { ACCOUNT_SECURITY_PATH, AccountPage, isAccountPath, rememberLinked } from './pages/AccountPage'
+import './pages/account/authTexts'
 import { VideoStage } from './video/stage'
 import { UpdatePill } from './frame/TopPill'
 import { FeedControlsProvider, FeedFiltersButton, FeedPage } from './pages/FeedPage'
@@ -69,7 +70,8 @@ import { readMyProfile } from './qb/api'
 import { ConsentGate, LegalLink, newQbQueryClient } from './qb/ConsentGate'
 import { HELP_THREAD_PARAM } from './qb/help'
 import { FaqAnswerPage, HelpAskPage, TakerHelpPage } from './help/TakerHelpPage'
-import { AreaHeader, isFirstLevel } from './frame/AreaHeader'
+import { isFirstLevel } from './frame/AreaHeader'
+import { TitleLead } from './frame/PageLead'
 import { faqOf, HELP_ASK_PATH, helpThreadPath, notePage } from './help/pages'
 import { LEGAL } from './qb/ids'
 import { legalKindOf } from './qb/legal'
@@ -286,8 +288,9 @@ function SignedIn({ path }: { path: string }) {
   else if (path === ABOUT) page = <AboutPage />
   else if (path === OSS_LICENSES_PATH) page = <OssLicensesPage />
   else if (ossLicenseOf(path)) page = <OssLicensePage key={path} id={ossLicenseOf(path)!} />
+  // Q122c (㊺): the first row in the page (no bar), the version line under the title.
   else if (legalKind) page = <LegalPage key={legalKind} kind={legalKind}
-    head={<AreaHeader area="me" id="legal-title" title={t(`legal.kinds.${legalKind}`)} />} />
+    lead={({ title, note }) => <TitleLead icon={FileText} id="legal-title" title={title} note={note} />} />
   else if (sponsorPageOf(path)) page = <SponsorPage key={sponsorPageOf(path)} handle={sponsorPageOf(path)!} signedIn />
   else if (path === HOME) page = <FeedPage name={complete?.displayName || displayName || ''} country={country} />
   else if (path === SEARCH_PATH) page = <SearchPage name={complete?.displayName || displayName || ''} country={country} />
@@ -345,13 +348,16 @@ function SignedIn({ path }: { path: string }) {
         nav && 'pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom)+1rem)] md:pb-4',
         // Q114 M3: where the floating scan button is, the last row scrolls up clear of it too (its share, its picture).
         nav && isFirstLevel(path) && 'pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom)+var(--x-fab-room)+1rem)]',
-        (path === HOME || item?.page === 'p') && 'pt-0', item?.page === 'play' && 'py-0')}>
+        (path === HOME || item?.page === 'p') && 'pt-0', item?.page === 'play' && 'py-0',
+        // Board ③b: a short result keeps its two buttons at the bottom of the screen, right on the menu (Q121c2): the
+        // page fills the screen and leaves room for the menu only, not the 1rem under the last row (the buttons' own bar
+        // has its padding).
+        item?.page === 'result' && 'flex-1 pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom))]')}>
         <OfflineBanner />
         {/* 2026-11-28: a new version is a pill under the header (x.com's "Show new posts"), not a band. */}
         <UpdatePill />
         <VerifyEmailBanner />
         {page}
-        {publicPage && hasLegalLinks(path) && <LegalLinks kinds={LEGAL.appKinds} className="border-t pt-4" />}
       </main>
     </AppFrame>
   )
@@ -432,16 +438,17 @@ function PublicPage({ path, signedIn, sponsorSite = false, children }: { path: s
       <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-4">
         <OfflineBanner />
         {page}
-        {hasLegalLinks(path) && <LegalLinks kinds={LEGAL.appKinds} className="border-t pt-4" />}
+        {/* Signed in, no page ends with the row of text links (Q122e): they are rows of Settings and About. */}
+        {!signedIn && hasLegalLinks(path) && <LegalLinks kinds={LEGAL.appKinds} className="border-t pt-4" />}
       </main>
     </div>
   )
 }
 
 /**
- * Whether a public page ends with the row of text links to the help and the texts: the help and About and the pages
- * under them have none (boards ㊲ ㊳ ㊳b ㊳c, Q122b2: About has the texts as rows of its own, and loose text links are
- * not wanted); the texts themselves and a Sponsor's pages keep it.
+ * Whether a public page read signed out ends with the row of text links to the help and the texts: the help and About
+ * and the pages under them have none (boards ㊲ ㊳ ㊳b ㊳c, Q122b2: About has the texts as rows of its own, and loose
+ * text links are not wanted); the texts themselves and a Sponsor's pages keep it. Signed in, no page has it (Q122e).
  */
 function hasLegalLinks(path: string): boolean {
   return !(path === HELP || faqOf(path) !== null || path === ABOUT || path === OSS_LICENSES_PATH
@@ -551,9 +558,8 @@ function Routes() {
   if (isPublic(path) && !signedIn) return <PublicPage path={path} signedIn={false} />
   // Q77: a certificate's verify page and a taker's public certification page, anybody's.
   const verifyKey = verifyKeyOf(path)
-  if (verifyKey) {
-    return <PublicPage path={path} signedIn={signedIn}><VerifyPage key={verifyKey} verifyKey={verifyKey} /></PublicPage>
-  }
+  // Q122c (㊻): a page of its own, signed in or not: the brand at the top, no bar, no way back but the gesture.
+  if (verifyKey) return <VerifyPage key={verifyKey} verifyKey={verifyKey} />
   const takerHandle = takerHandleOf(path)
   if (takerHandle) {
     return <PublicPage path={path} signedIn={signedIn}><TakerPage key={takerHandle} handle={takerHandle} /></PublicPage>

@@ -79,6 +79,9 @@ function server(me?: Me, providers: unknown[] = []) {
           idleTimeoutSeconds: 0 }) : json(401, {})
       case '/api/datasets/urn:jabiz:dataset:me:QbProfile/query':
         return json(200, { items: profile ? [{ id: 'p1', version: 1, attributes: profile }] : [], offset: 0, limit: 1 })
+      case '/api/datasets/urn:jabiz:dataset:me:QbProfileAttribute/query':
+        // Q121f (㉗): the profile reads what the taker told for matching (none here).
+        return json(200, { items: [], offset: 0, limit: 100 })
       case '/api/datasets/urn:jabiz:dataset:default:QbCountry/query':
         return json(200, { items: [
           { id: 'c1', attributes: { code: 'JP', name: { en: 'Japan', zh: '日本', ja: '日本' } } },
@@ -293,8 +296,9 @@ describe('a visitor', () => {
       session.store('access', 'refresh')
       window.history.replaceState(null, '', '/account/security')
       const second = render(<App />)
+      // A row of ㉙, leading to the platform's block on its own page.
+      await userEvent.click(await screen.findByTestId('security-passkeys'))
       expect(await screen.findByTestId('passkeys')).toBeInTheDocument()
-      expect(screen.getByRole('heading', { name: 'Passkeys' })).toBeInTheDocument()
       second.unmount()
       vi.restoreAllMocks()
 
@@ -302,9 +306,10 @@ describe('a visitor', () => {
       entryPasskeys = false
       configureClient({ entry: 'app' })
       server({ profile: { displayName: 'Mei', countryCode: 'JP', city: null, preferredCurrency: 'JPY', revision: 1 } })
+      window.history.replaceState(null, '', '/account/security')
       render(<App />)
-      expect(await screen.findByTestId('account-email')).toBeInTheDocument()
-      expect(screen.queryByTestId('passkeys')).toBeNull()
+      expect(await screen.findByTestId('security-email')).toBeInTheDocument()
+      expect(screen.queryByTestId('security-passkeys')).toBeNull()
     } finally {
       vi.unstubAllGlobals()
       Reflect.deleteProperty(navigator, 'credentials')
@@ -663,13 +668,12 @@ describe('a signed-in Taker', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/welcome'))
     expect(await screen.findByTestId('profile-name')).toHaveValue('Mei')
     expect(screen.getByTestId('profile-country')).toHaveTextContent('Japan')
-    expect(screen.getByTestId('profile-currency')).toHaveTextContent('Japanese yen')
     // No bottom navigation before the profile is complete.
     expect(screen.queryByRole('navigation', { name: 'App' })).toBeNull()
 
     await userEvent.clear(screen.getByTestId('profile-name'))
     await userEvent.type(screen.getByTestId('profile-name'), 'Mei Tanaka')
-    await userEvent.type(screen.getByTestId('profile-city'), 'Osaka')
+    await userEvent.click(screen.getByTestId('profile-city-Osaka'))
     await userEvent.click(screen.getByTestId('profile-save'))
 
     await waitFor(() => expect(window.location.pathname).toBe('/'))
@@ -759,7 +763,7 @@ describe('a signed-in Taker', () => {
     expect(await screen.findByTestId('profile-name')).toBeInTheDocument()
     expect(screen.queryByTestId('bottom-menu')).toBeNull()
     expect(screen.queryByTestId('side-rail')).toBeNull()
-    await userEvent.click(within(screen.getByRole('banner')).getByTestId('sign-out'))
+    await userEvent.click(within(screen.getByTestId('page-lead')).getByTestId('sign-out'))
     await waitFor(() => expect(window.location.pathname).toBe('/login'))
     // Q114 C10: the searches made here are not left for the next person on the device.
     expect(window.localStorage.getItem('qb.search.recent')).toBeNull()
@@ -770,13 +774,16 @@ describe('a signed-in Taker', () => {
     window.history.replaceState(null, '', '/account/preferences')
     const user = userEvent.setup()
     render(<App />)
-    const group = await screen.findByTestId('appearance-choices')
+    const group = await screen.findByTestId('prefs-appearance')
     await user.click(within(group).getByTestId('appearance-dark'))
     expect(document.documentElement).toHaveClass('dark')
-    expect(within(group).getByTestId('appearance-dark')).toHaveAttribute('aria-pressed', 'true')
-    expect(within(group).getByTestId('appearance-light')).toHaveAttribute('aria-pressed', 'false')
+    expect(within(group).getByTestId('appearance-dark')).toHaveAttribute('aria-checked', 'true')
+    expect(within(group).getByTestId('appearance-light')).toHaveAttribute('aria-checked', 'false')
     await expectAccessible()
-    await user.click(screen.getByTestId('header-back'))
+    // No bar back (Q120a): the settings are where the system's gesture goes back to.
+    cleanup()
+    window.history.replaceState(null, '', '/settings')
+    render(<App />)
     await user.click(await screen.findByTestId('sign-out'))
     await waitFor(() => expect(window.location.pathname).toBe('/login'))
   })
@@ -789,7 +796,7 @@ describe('a signed-in Taker', () => {
     expect(await screen.findByTestId('account-who')).toHaveTextContent('mei@example.com')
     const settings = within(menu).getByRole('navigation', { name: 'Settings' })
     expect(within(settings).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
-      '/account/profile', '/account/details', '/account/security', '/account/mail', '/account/blocks',
+      '/account/profile', '/account/security', '/account/mail', '/account/blocks',
       '/account/preferences', '/account/id', '/help', '/legal/terms', '/legal/privacy', '/legal/contest-rules',
       '/about'])
     expect(within(menu).getByTestId('account-menu-security')).toHaveTextContent('Sign-in and security')
@@ -800,15 +807,12 @@ describe('a signed-in Taker', () => {
     await userEvent.click(within(menu).getByTestId('account-menu-security'))
     expect(window.location.pathname).toBe('/account/security')
     expect(await screen.findByRole('heading', { level: 1, name: 'Sign-in and security' })).toBeInTheDocument()
-    expect(screen.getByTestId('account-email')).toHaveTextContent('mei@example.com')
+    expect(screen.getByTestId('security-email')).toHaveTextContent('mei@example.com')
     // "Me" is the drawer's (Q113 §9.2): the left column of a wide screen marks it.
     expect(screen.getByTestId('side-rail-me')).toHaveAttribute('aria-current', 'page')
-    // The way back is the header's, the same on every page under "Me", and says where it goes.
-    expect(screen.getByTestId('header-back')).toHaveAccessibleName('Back to Settings')
+    // No bar back and no ‹ in the page (Q120a): back is the system's gesture.
+    expect(screen.queryByTestId('header-back')).toBeNull()
     expect(screen.queryByTestId('account-back')).toBeNull()
-    await userEvent.click(screen.getByTestId('header-back'))
-    expect(window.location.pathname).toBe('/settings')
-    expect(await screen.findByTestId('account-menu-profile')).toBeInTheDocument()
   })
 
   it('offers the deletion of the account only where the entry allows it (Q71)', async () => {
@@ -827,7 +831,7 @@ describe('a signed-in Taker', () => {
       expect(window.location.pathname).toBe('/account/delete')
       const page = await screen.findByTestId('account-delete-page')
       expect(within(page).getByRole('heading', { level: 1, name: 'Delete account' })).toBeInTheDocument()
-      expect(page).toHaveTextContent('waiting period')
+      expect(page).toHaveTextContent('14 days')
       expect(await within(page).findByTestId('account-deletion')).toBeInTheDocument()
       await expectAccessible()
     } finally {
@@ -843,12 +847,17 @@ describe('a signed-in Taker', () => {
     expect(await screen.findByTestId('account-deletion-request')).toBeInTheDocument()
   })
 
-  it('keeps the old link to the details, and sends a part there is not to My page', async () => {
+  it('keeps the old links to the details, now on the profile, and sends a part there is not to My page', async () => {
     server({ profile: { displayName: 'Mei', countryCode: 'JP', city: null, preferredCurrency: 'JPY', revision: 1 } })
     window.history.replaceState(null, '', '/account?section=details')
     render(<App />)
-    await waitFor(() => expect(window.location.pathname).toBe('/account/details'))
-    expect(await screen.findByTestId('account-details-page')).toBeInTheDocument()
+    await waitFor(() => expect(window.location.pathname).toBe('/account/profile'))
+    expect(await screen.findByTestId('account-profile-page')).toBeInTheDocument()
+    cleanup()
+    window.history.replaceState(null, '', '/account/details')
+    render(<App />)
+    await waitFor(() => expect(window.location.pathname).toBe('/account/profile'))
+    expect(await screen.findByTestId('profile-details')).toBeInTheDocument()
     cleanup()
     window.history.replaceState(null, '', '/account/nothing')
     render(<App />)
@@ -862,8 +871,9 @@ describe('a signed-in Taker', () => {
     window.history.replaceState(null, '', '/account/profile')
     render(<App />)
     expect(await screen.findByTestId('profile-name')).toHaveValue('Mei')
-    expect(screen.getByTestId('profile-city')).toHaveValue('Kyoto')
-    expect(screen.getByTestId('profile-currency')).toHaveTextContent('Euro')
+    // Kyoto is not among Japan's six popular cities (㉗): shown chosen after them.
+    expect(screen.getByTestId('profile-city-current')).toHaveTextContent('Kyoto')
+    expect(screen.getByTestId('profile-city-current')).toHaveAttribute('aria-pressed', 'true')
     await userEvent.click(screen.getByTestId('profile-save'))
     expect(await screen.findByTestId('profile-saved')).toBeInTheDocument()
     expect(posted).toContainEqual({ path: '/api/processes/QB_PROFILE_SAVE/latest', body: {
@@ -879,9 +889,8 @@ describe('a signed-in Taker', () => {
     await userEvent.click(await screen.findByTestId('profile-save'))
     const country = screen.getByTestId('profile-country')
     await waitFor(() => expect(country).toHaveAttribute('aria-invalid', 'true'))
-    expect(country).toHaveAccessibleDescription('There is no such country.')
-    expect(screen.getByTestId('profile-city')).toHaveAttribute('aria-invalid', 'true')
-    expect(screen.getByTestId('profile-city')).toHaveAccessibleDescription('The city is too long.')
+    expect(country).toHaveAccessibleDescription(expect.stringContaining('There is no such country.'))
+    expect(screen.getByTestId('location-fields')).toHaveTextContent('The city is too long.')
   })
 
   it('sees accounts linked earlier even when the app offers no provider', async () => {
@@ -890,8 +899,11 @@ describe('a signed-in Taker', () => {
         linkedAt: '2026-10-13T09:00:00Z' }] })
     window.history.replaceState(null, '', '/account/security')
     render(<App />)
+    expect(await screen.findByTestId('security-identities')).toHaveTextContent('Google')
+    expect(screen.getByTestId('security-email')).toHaveTextContent('mei@example.com')
+    await userEvent.click(screen.getByTestId('security-identities'))
+    expect(window.location.pathname).toBe('/account/security/identities')
     expect(await screen.findByTestId('linked-identity')).toHaveTextContent('mei@gmail.com')
-    expect(screen.getByTestId('account-email')).toHaveTextContent('mei@example.com')
   })
 
   it('turns the app\'s notifications on and off on the account page, and says which mail always goes', async () => {
@@ -901,14 +913,13 @@ describe('a signed-in Taker', () => {
     render(<App />)
     const section = await screen.findByTestId('account-mail')
     expect(await within(section).findByTestId('mail-preference')).toHaveTextContent('Welcome after registration')
-    expect(section).toHaveTextContent('Mail about your transfers and your payout account is always sent.')
+    expect(screen.getByTestId('mail-footnote')).toHaveTextContent('is always sent')
     await userEvent.click(within(section).getByTestId('mail-preference-qb.welcome'))
     await waitFor(() => expect(posted).toContainEqual({ path: '/api/auth/mail/preferences',
       body: { template: 'qb.welcome', subscribed: false } }))
     // Push notifications on the same page (platform 17k); this test browser has no Push API, so it says so.
-    expect(screen.getByRole('heading', { name: 'Notifications' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Notifications' })).toBeInTheDocument()
     const push = screen.getByTestId('account-push')
-    expect(push).toHaveTextContent('Push notifications')
     expect(await within(push).findByTestId('push-preferences-unavailable')).toHaveTextContent('cannot receive')
   })
 
@@ -917,9 +928,9 @@ describe('a signed-in Taker', () => {
       preferredCurrency: 'JPY', revision: 1 }, soundOff: true })
     window.history.replaceState(null, '', '/account/preferences')
     render(<App />)
-    const sound = await screen.findByTestId('account-sound')
+    const sound = await screen.findByTestId('prefs-sound')
     expect(sound).toHaveTextContent('Sound effects')
-    const toggle = within(sound).getByRole('switch', { name: 'Play sound effects' })
+    const toggle = within(sound).getByRole('switch', { name: 'Sound effects' })
     // Off on this account: the device follows it.
     await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'false'))
     expect(soundEnabled()).toBe(false)
@@ -942,18 +953,14 @@ describe('a signed-in Taker', () => {
 
     window.history.replaceState(null, '', '/account/preferences')
     render(<App />)
-    const section = await screen.findByTestId('account-quiz-languages')
-    const english = within(section).getByRole('checkbox', { name: 'English' })
-    await waitFor(() => expect(english).toBeChecked())
-    // The last one on stays on; the app's language is followed until the taker chooses.
-    expect(english).toBeDisabled()
-    expect(within(section).getByTestId('quiz-languages-following')).toHaveTextContent('English')
-    await userEvent.click(within(section).getByRole('checkbox', { name: '日本語' }))
+    // Off: the app's language is followed (board ㉜: "Also show quizzes with no English version").
+    const others = await screen.findByRole('switch', { name: 'Also show quizzes with no English version' })
+    await waitFor(() => expect(others).toBeEnabled())
+    expect(others).toHaveAttribute('aria-checked', 'false')
+    await userEvent.click(others)
     await waitFor(() => expect(posted).toContainEqual({ path: '/api/processes/QB_SETTINGS_SAVE/latest',
-      body: { soundOn: null, contentLanguages: ['ja', 'en'], publicHandle: null, publicPage: null } }))
-    expect(within(section).getByRole('checkbox', { name: '日本語' })).toBeChecked()
-    expect(english).toBeEnabled()
-    expect(within(section).queryByTestId('quiz-languages-following')).toBeNull()
+      body: { soundOn: null, contentLanguages: ['ja', 'zh', 'en'], publicHandle: null, publicPage: null } }))
+    expect(others).toHaveAttribute('aria-checked', 'true')
     await expectAccessible()
   })
 
@@ -973,8 +980,8 @@ describe('a signed-in Taker', () => {
       preferredCurrency: 'JPY', revision: 1 } })
     window.history.replaceState(null, '', '/account/preferences')
     render(<App />)
-    await userEvent.click(await screen.findByTestId('language-switch'))
-    await userEvent.click(await screen.findByRole('option', { name: '日本語' }))
+    await userEvent.click(await screen.findByTestId('prefs-language'))
+    await userEvent.click(await screen.findByTestId('prefs-language-ja'))
     // Nothing changes until the taker accepts (decision D49 item 3).
     const accept = await screen.findByRole('button', { name: 'メールにも使う' })
     expect(posted.filter((p) => p.path === '/api/auth/account/locale')).toEqual([])

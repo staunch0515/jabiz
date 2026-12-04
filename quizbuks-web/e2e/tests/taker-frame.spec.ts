@@ -110,7 +110,7 @@ const OLD_ROUTES: [string, TakerArea | null][] = [
   ['/scan', 'scan'], ['/redeem/sample', 'scan'], ['/pass/sample', 'scan'],
   ['/inbox', 'messages'], ['/inbox/message/sample', 'messages'], ['/inbox/broadcast/sample', 'messages'],
   ['/conversations', 'messages'], ['/conversations/sample', 'messages'],
-  ['/account', 'me'], ['/account/profile', 'me'], ['/account/details', 'me'], ['/account/certificates', 'me'],
+  ['/account', 'me'], ['/account/profile', 'me'], ['/account/certificates', 'me'],
   ['/account/security', 'me'], ['/account/mail', 'me'], ['/account/preferences', 'me'], ['/account/id', 'me'],
   ['/account/delete', 'me'],
   ['/wallet', 'me'], ['/wallet/balance', 'me'], ['/wallet/rewards', 'me'], ['/wallet/history', 'me'],
@@ -152,7 +152,7 @@ test('every address the app had is still a page, in the area that marks it', asy
   }
 })
 
-test('signed in, the help, About and the texts are pages of the frame, back to the settings', async ({ page, request }) => {
+test('signed in, the help, About and the texts are pages of the frame, each with its own first row', async ({ page, request }) => {
   const me = await takerInJapan(request, 'Help frame')
   await page.setViewportSize({ width: 1280, height: 900 })
   await signIn(page, '/taker/', me.email)
@@ -164,12 +164,11 @@ test('signed in, the help, About and the texts are pages of the frame, back to t
     // The three columns: the left menu of a wide screen, the page under its head, no band of its own.
     await expect(page.locator('[data-slot="x-frame"]'), path).toBeVisible()
     await expect(page.getByTestId('public-header'), path).toHaveCount(0)
-    // The help and About start with their own first row (boards ㊲ ㊳, Q122b): no bar with a way back.
-    if (path === '/legal/terms') await expect(page.getByTestId('header-back'), path).toHaveAccessibleName('Back to Settings')
-    else await expect(page.getByTestId('header-back'), path).toHaveCount(0)
+    // The help, About and the texts start with their own first row (boards ㊲ ㊳ Q122b, ㊺ Q122c): no bar with a way back.
+    await expect(page.getByTestId('header-back'), path).toHaveCount(0)
     await expect(page.locator('[data-slot="page-title"]'), path).toHaveText(title)
-    // The texts end with the row of links; the help and About have none (boards ㊲ ㊳, Q122b2).
-    await expect(page.getByTestId('legal-links'), path).toHaveCount(path === '/legal/terms' ? 1 : 0)
+    // Signed in, no page ends with the row of text links (boards ㊲ ㊳ ㊺, Q122b2 and Q122e).
+    await expect(page.getByTestId('legal-links'), path).toHaveCount(0)
     await page.waitForLoadState('networkidle')
   }
 })
@@ -197,9 +196,14 @@ test('an address that changed leads to its page now', async ({ page, request }) 
   // LEGACY_APP_PATHS: the stores' address of a deletion without the app, and the account's old section.
   await page.goto('/taker/delete-account')
   await expect(page).toHaveURL(/\/taker\/auth\/account-deletion$/)
-  await page.goto('/taker/account?section=details')
-  await expect(page).toHaveURL(/\/taker\/account\/details$/)
-  await expect(page.getByTestId('header-back')).toHaveAccessibleName('Back to Settings')
+  // The details for matching are part of the profile now (Q121f, board ㉗b): both their old addresses lead to it, a page
+  // with its title row and no bar back (Q120a).
+  for (const old of ['/taker/account?section=details', '/taker/account/details']) {
+    await page.goto(old)
+    await expect(page, old).toHaveURL(/\/taker\/account\/profile$/)
+    await expect(page.getByTestId('profile-details'), old).toBeVisible()
+    await expect(page.getByTestId('header-back'), old).toHaveCount(0)
+  }
 })
 
 test('what cannot be used yet is said on the wallet, not beside the Kudos on "Me" (Q114 C4)', async ({ page, request }) => {
@@ -235,7 +239,7 @@ test('the old menu is gone, and each of its entries has a place', async ({ page,
   await openTakerSettings(page)
   await page.getByTestId('account-menu-preferences').click()
   await page.getByTestId('appearance-dark').click()
-  await expect(page.getByTestId('appearance-dark')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('appearance-dark')).toHaveAttribute('aria-checked', 'true')
   await page.getByTestId('appearance-light').click()
   await openTakerSettings(page)
   await page.getByTestId('sign-out').click()

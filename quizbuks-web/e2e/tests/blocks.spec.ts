@@ -113,7 +113,8 @@ test('blocking a video provider hides both of its publications; a blocked link s
 
     // 2. "Blocks and topics" (F-F4) list it; unblocked there, both come back.
     await page.goto('/taker/account/blocks')
-    const list = page.getByTestId('account-blocks')
+    // Board ㉛: the list follows the section's title and hint.
+    const list = page.getByTestId('block-list')
     const item = list.getByTestId('block-list-item')
     await expect(item).toHaveCount(1)
     await expect(item).toHaveAttribute('data-kind', 'PROVIDER')

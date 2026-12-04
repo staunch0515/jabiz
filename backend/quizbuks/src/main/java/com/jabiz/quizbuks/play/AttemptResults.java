@@ -223,8 +223,11 @@ public final class AttemptResults {
         String refs = text(row.get("litRefs"));
         java.util.Set<String> litRefs = refs == null || refs.isEmpty() ? java.util.Set.of()
             : java.util.Set.of(refs.split(","));
+        String heldText = text(row.get("heldAchievements"));
+        java.util.Set<String> held = heldText == null || heldText.isEmpty() ? java.util.Set.of()
+            : java.util.Set.of(heldText.split(","));
         boolean lights = com.jabiz.quizbuks.tree.TreeLights.passLights(Boolean.TRUE.equals(row.get("active"))
-            || "true".equals(String.valueOf(row.get("active"))), text(row.get("condition")), litRefs);
+            || "true".equals(String.valueOf(row.get("active"))), text(row.get("condition")), litRefs, held);
         return lights ? new LightingView(LightingView.PENDING, treeId, nodeId, nodeName, null, null)
             : LightingView.NOTHING;
     }

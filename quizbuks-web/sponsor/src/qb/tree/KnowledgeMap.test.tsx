@@ -7,20 +7,20 @@ import { KnowledgeMap } from './KnowledgeMap'
 import type { Graph, NodeState } from './states'
 
 const GRAPH: Graph = {
-  treeId: 't', ownerKind: 'SPONSOR', ownerId: 'u', name: { en: 'Coffee' }, description: { en: 'Learn coffee' },
+  treeId: 't', kind: 'KNOWLEDGE', ownerKind: 'SPONSOR', ownerId: 'u', name: { en: 'Coffee' }, description: { en: 'Learn coffee' },
   nodes: [
     { nodeId: 'a', name: { en: 'Basics' }, description: { en: 'Know the beans' }, seq: 1, lit: true, unmet: [],
-      condition: { op: 'ALL', items: [{ passed: true }] }, refs: [], gates: ['qb.tree.gate.referrer-node'] },
+      condition: { op: 'ALL', items: [{ passed: true }] }, refs: [], gates: ['qb.tree.gate.referrer-node'], achievements: [] },
     { nodeId: 'b', name: { en: 'Advanced' }, description: null, seq: 2, lit: false, unmet: [],
       condition: { op: 'ALL', items: [{ node: 'a', beforeAnswer: true }, { passed: true }] },
-      refs: [{ node: 'a', tree: 't', name: { en: 'Basics' }, lit: true }], gates: [] },
+      refs: [{ node: 'a', tree: 't', name: { en: 'Basics' }, lit: true }], gates: [], achievements: [] },
     { nodeId: 'c', name: { en: 'Expert' }, description: null, seq: 3, lit: false, unmet: [],
       condition: { op: 'ALL', items: [{ node: 'a' }, { node: 'b' }] },
       refs: [{ node: 'a', tree: 't', name: { en: 'Basics' }, lit: true },
-        { node: 'b', tree: 't', name: { en: 'Advanced' }, lit: false }], gates: [] },
+        { node: 'b', tree: 't', name: { en: 'Advanced' }, lit: false }], gates: [], achievements: [] },
     { nodeId: 'd', name: { en: 'Roasting' }, description: null, seq: 4, lit: false, unmet: ['t/c'],
       condition: { op: 'ALL', items: [{ node: 'c', beforeAnswer: true }, { passed: true }] },
-      refs: [{ node: 'c', tree: 't', name: { en: 'Expert' }, lit: false }], gates: [] },
+      refs: [{ node: 'c', tree: 't', name: { en: 'Expert' }, lit: false }], gates: [], achievements: [] },
   ],
 }
 const STATES = new Map<string, NodeState>([['a', 'LIT'], ['b', 'CAN_ANSWER'], ['c', 'MISSING'], ['d', 'LOCKED']])

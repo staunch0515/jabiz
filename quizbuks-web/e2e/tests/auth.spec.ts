@@ -50,7 +50,13 @@ test('a Taker continues with the address, finishes signing up at the mailed link
   await expect(page).toHaveURL(/\/welcome$/)
   await expect(page.getByTestId('profile-name')).toHaveValue('Mei')
   await expect(page.getByTestId('profile-country')).toContainText('United States')
-  await page.getByTestId('profile-city').fill('Seattle')
+  // The city from its sheet (Q121f, board ㉟d), found by its name in the country's list.
+  await page.getByTestId('profile-city-other').click()
+  await page.getByTestId('city-sheet-search').fill('Seattle')
+  await expect(page.getByTestId('city-typed')).toHaveCount(0)
+  await page.getByTestId('city-Seattle').click()
+  // One of the country's popular cities on the page (㉗ ㉟b): its own pill, now chosen.
+  await expect(page.getByTestId('profile-city-Seattle')).toHaveAttribute('aria-pressed', 'true')
   // The terms and the privacy policy in effect are accepted here (Q7b), each linked to its text.
   await expect(page.getByTestId('profile-save')).toBeDisabled()
   await expect(page.getByTestId('legal-link-TERMS_APP')).toHaveAttribute('href', '/taker/legal/terms')
@@ -67,10 +73,10 @@ test('a Taker continues with the address, finishes signing up at the mailed link
   await expect(page.getByTestId('home')).toBeVisible()
   const again = await context.newPage()
   await again.goto('/taker/account/profile')
-  await expect(again.getByTestId('profile-city')).toHaveValue('Seattle')
+  await expect(again.getByTestId('profile-city-Seattle')).toHaveAttribute('aria-pressed', 'true')
   await again.goto('/taker/account/security')
   await expect(again.getByTestId('sign-in').first()).toBeVisible()
-  await expect(again.getByTestId('account-email')).toContainText(email)
+  await expect(again.getByTestId('security-email')).toContainText(email)
 
   // The sponsor console has sessions of its own: the app's signs nobody in there.
   await again.goto('/sponsor/')

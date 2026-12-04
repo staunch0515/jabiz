@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Condition } from '../qb/tree/states'
 import {
-  afterSave, outer, passAllowed, referrers, saveInputOf, withBeforeAnswer, withItem, withMoved, withN, withNewNode,
+  achievementsOf, afterSave, outer, passAllowed, referrers, saveInputOf, withBeforeAnswer, withItem, withMoved, withN, withNewNode,
   withOp, withoutItem, withoutNode, type Draft,
 } from './draft'
 
@@ -40,6 +40,24 @@ describe('the editor\'s condition rules (tree.TreeRules\' shape)', () => {
     expect(withN(group, 5)).toMatchObject({ n: 2 })
     expect(withN(group, 0)).toMatchObject({ n: 1 })
     expect(withoutItem(withN(group, 2), 0)).toMatchObject({ n: 1, items: [{ node: 'b' }] })
+  })
+})
+
+describe('an achievement a condition asks for (Q118a2-2)', () => {
+  it('keeps the achievement when the outermost group stops being "all", and its "before answering" only there', () => {
+    const top = outer({ op: 'ALL', items: [{ achievement: 'x', beforeAnswer: true }, { node: 'a' }, { passed: true }] })
+    expect(withOp(top, 'ANY', true).items).toEqual([{ achievement: 'x' }, { node: 'a' }, { passed: true }])
+    expect(withBeforeAnswer({ achievement: 'x' }, true, false)).toEqual({ achievement: 'x' })
+    expect(withBeforeAnswer({ achievement: 'x' }, true, true)).toEqual({ achievement: 'x', beforeAnswer: true })
+    expect(achievementsOf({ op: 'ALL', items: [{ achievement: 'x' }, { op: 'ANY', items: [{ achievement: 'y' },
+      { achievement: 'x' }] }] })).toEqual(['x', 'y'])
+  })
+
+  it('goes back unchanged in the save', () => {
+    const asking: Draft = { ...draft(), nodes: [draft().nodes[0], { ...draft().nodes[1],
+      condition: { op: 'ALL', items: [{ achievement: 'x', beforeAnswer: true }, { passed: true }] } }] }
+    expect(saveInputOf(asking).nodes[1].condition).toEqual({ op: 'ALL', items: [
+      { achievement: 'x', beforeAnswer: true }, { passed: true }] })
   })
 })
 

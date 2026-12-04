@@ -44,6 +44,12 @@ public final class TreeApprovals {
         content.put("versionNo", String.valueOf((Object) version.get("versionNo")));
         content.put("name", text(version.get("name")));
         content.put("description", text(version.get("description")));
+        // Q118a2-2: the kind is reviewed with the version; written only when not the default, so a knowledge graph's
+        // version hashes as before.
+        String kind = TreeProcesses.kindOf(version);
+        if (!TreeRules.KIND_KNOWLEDGE.equals(kind)) {
+            content.put("kind", kind);
+        }
         List<Map<String, Object>> nodes = new ArrayList<>();
         defs.stream().sorted(Comparator.comparing(def -> String.valueOf((Object) def.get("nodeId")))).forEach(def -> {
             Map<String, Object> node = new LinkedHashMap<>();

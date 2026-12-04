@@ -61,11 +61,12 @@ test('a Sponsor aims a quiz at a profile; a Taker who matches it can start it', 
 
   // Telling the app they like pets.
   await page.getByTestId('detail-complete-profile').click()
-  await expect(page).toHaveURL(/\/taker\/account\/details$/)
+  // Q121f (board ㉗b): the details are part of the profile, saved with its one "Save".
+  await expect(page).toHaveURL(/\/taker\/account\/profile$/)
   const details = page.getByTestId('profile-details')
   await details.getByTestId('details-interest-PETS').click()
-  await details.getByTestId('details-save').click()
-  await expect(details.getByTestId('details-saved')).toBeVisible()
+  await page.getByTestId('profile-save').click()
+  await expect(page.getByTestId('profile-saved')).toBeVisible()
   await expectAccessible(page, 'app profile details')
 
   await page.goto(`/taker/p/${publicationId}`)
@@ -143,7 +144,7 @@ test('a Sponsor aims a quiz at a custom item; a Taker answers it and can start t
   await expect(page.getByTestId('questions-home')).toBeVisible()
 
   // Answered: listed in the profile, and the quiz starts.
-  await page.goto('/taker/account/details')
+  await page.goto('/taker/account/profile')
   await expect(page.getByTestId('answered-sponsor').first()).toBeVisible()
   await page.goto(`/taker/p/${publicationId}`)
   await page.getByTestId('detail-start').click()

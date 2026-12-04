@@ -913,6 +913,10 @@
       }
     },
     "results" : {
+      "achievements" : {
+        "multiline" : false,
+        "type" : "text"
+      },
       "condition" : {
         "multiline" : false,
         "type" : "text"

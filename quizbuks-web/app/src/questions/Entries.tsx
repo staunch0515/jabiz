@@ -14,6 +14,7 @@ import { FileImage } from '../qb/FileImage'
 import { QB } from '../qb/messages'
 import { Link } from '../qb/router'
 import './messages'
+import '../pages/account/messages'
 import { promptOf, usePromptCards } from './prompts'
 
 /** A row across the column that is one link: an icon, two lines, the chevron (no loose text links). */
@@ -78,14 +79,22 @@ export function SponsorQuestionsRow({ handle }: { handle: string }) {
 }
 
 /** The profile's "Answers for Sponsors": each Sponsor answered, a row to their questions. */
-export function AnsweredSponsors() {
+export function AnsweredSponsors({ compact = false }: {
+  /** Board ㉗b (Q121f): a part of the profile, its heading as the profile's fields' (15 px bold), its hint 14 px. */
+  compact?: boolean
+} = {}) {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   const sponsors = useQuery({ queryKey: CUSTOM_QUERIES.sponsors, queryFn: readAnsweredSponsors })
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="answered-sponsors-title" data-testid="answered-sponsors">
-      <h2 id="answered-sponsors-title" className="text-[20px] leading-6 font-extrabold">{t('questions.answeredTitle')}</h2>
-      <p className="text-muted-foreground text-[15px] leading-5">{t('questions.answeredHint')}</p>
+    <section className={cn('flex flex-col', compact ? 'gap-1.5' : 'gap-3')} aria-labelledby="answered-sponsors-title"
+      data-testid="answered-sponsors">
+      <h2 id="answered-sponsors-title" className={compact ? 'text-[15px] font-bold' : 'text-[20px] leading-6 font-extrabold'}>
+        {t('questions.answeredTitle')}
+      </h2>
+      <p className={cn('text-muted-foreground', compact ? 'pb-2 text-sm leading-relaxed' : 'text-[15px] leading-5')}>
+        {compact ? t('set.profile.answersHint') : t('questions.answeredHint')}
+      </p>
       {sponsors.isPending ? <PageState kind="loading" />
         : sponsors.isError ? <PageState kind="error" description={tQb('failed')} />
         : sponsors.data.length === 0

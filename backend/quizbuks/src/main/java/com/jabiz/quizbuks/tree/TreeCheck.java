@@ -38,8 +38,10 @@ public class TreeCheck implements PlatformCheck {
     static final String LOCATION = "QB_TREE";
 
     private static final String SQL = "SELECT t.tree_id, t.owner_kind, t.owner_id, t.subject_kind, d.node_id, "
-        + "d.condition FROM qb_tree t JOIN qb_tree_node_def d ON d.version_id = t.current_version_id "
+        + "d.condition, d.achievement_id FROM qb_tree t JOIN qb_tree_node_def d ON d.version_id = t.current_version_id "
         + "WHERE t.status = 'ACTIVE' ORDER BY t.tree_id, d.seq";
+    /** Q118a2-2: the achievements there are (a condition naming another is reported). */
+    private static final String ACHIEVEMENTS_SQL = "SELECT achievement_id FROM qb_achievement";
 
     private final Environment environment;
 
@@ -47,9 +49,17 @@ public class TreeCheck implements PlatformCheck {
         this.environment = environment;
     }
 
-    /** A map in effect as read: who owns it, who lights it, and its nodes' conditions. */
+    /**
+     * A map in effect as read: who owns it, who lights it, its nodes' conditions and the achievements its nodes grant
+     * (Q118a2-2).
+     */
     record Stored(String treeId, String ownerKind, String ownerId, String subjectKind,
-        Map<String, TreeCondition> nodes) {}
+        Map<String, TreeCondition> nodes, Map<String, String> grants) {
+
+        Stored(String treeId, String ownerKind, String ownerId, String subjectKind, Map<String, TreeCondition> nodes) {
+            this(treeId, ownerKind, ownerId, subjectKind, nodes, new LinkedHashMap<>());
+        }
+    }
 
     @Override
     public List<CheckProblem> check() {
@@ -58,6 +68,7 @@ public class TreeCheck implements PlatformCheck {
             return List.of();
         }
         List<Stored> maps;
+        java.util.Set<String> achievements;
         try (Connection connection = DriverManager.getConnection(url, environment.getProperty("spring.flyway.user"),
             environment.getProperty("spring.flyway.password"))) {
             String schema = schema();
@@ -66,6 +77,7 @@ public class TreeCheck implements PlatformCheck {
             }
             connection.setReadOnly(true);
             maps = read(connection);
+            achievements = achievements(connection);
         } catch (SQLException | RuntimeException e) {
             return List.of(CheckProblem.warning(CountryCatalog.CATEGORY, LOCATION,
                 "the knowledge maps could not be read: " + e.getMessage()));
@@ -73,16 +85,28 @@ public class TreeCheck implements PlatformCheck {
         Limits limits = new Limits(Integer.parseInt(QbParams.defaultOf(QbParams.TREE_MAX_NODES)),
             Integer.parseInt(QbParams.defaultOf(QbParams.TREE_MAX_CONDITIONS)),
             Integer.parseInt(QbParams.defaultOf(QbParams.TREE_MAX_DEPTH)));
-        return problems(maps, limits);
+        return problems(maps, achievements, limits);
     }
 
-    /** The warnings for each map in effect, checked against the maps it may name. */
-    static List<CheckProblem> problems(List<Stored> maps, Limits limits) {
+    /**
+     * The warnings for each map in effect, checked against the maps it may name, through every map's achievements
+     * (Q118a2-2: cycles and depth), and the achievements its conditions name ({@code achievements}: those there are;
+     * null: not checked).
+     */
+    static List<CheckProblem> problems(List<Stored> maps, java.util.Set<String> achievements, Limits limits) {
         List<CheckProblem> problems = new ArrayList<>();
+        List<Graph> all = maps.stream().map(TreeCheck::graph).toList();
         for (Stored map : maps) {
             List<Graph> others = maps.stream().filter(other -> !other.treeId().equals(map.treeId()))
                 .filter(other -> mayName(map, other)).map(TreeCheck::graph).toList();
-            for (Problem problem : TreeRules.check(graph(map), others, limits)) {
+            List<Problem> found = new ArrayList<>(TreeRules.check(graph(map), others, all, limits));
+            if (achievements != null) {
+                map.nodes().forEach((node, condition) -> TreeRules.achievements(condition).stream()
+                    .filter(achievement -> !achievements.contains(achievement))
+                    .forEach(achievement -> found.add(new Problem(node, TreeRules.CONDITION_ACHIEVEMENT_UNKNOWN,
+                        Map.of("achievement", achievement)))));
+            }
+            for (Problem problem : found) {
                 problems.add(CheckProblem.warning(CountryCatalog.CATEGORY, "knowledge map " + map.treeId()
                     + (problem.nodeId() == null ? "" : " node " + problem.nodeId()),
                     problem.code() + " " + problem.params()));
@@ -104,9 +128,25 @@ public class TreeCheck implements PlatformCheck {
         };
     }
 
+    /** {@link #problems(List, java.util.Set, Limits)} without the achievements' existence. */
+    static List<CheckProblem> problems(List<Stored> maps, Limits limits) {
+        return problems(maps, null, limits);
+    }
+
     private static Graph graph(Stored map) {
         return new Graph(map.treeId(), !QbTrees.SPONSOR.equals(map.ownerKind()), Subject.valueOf(map.subjectKind()),
-            map.nodes());
+            map.nodes(), map.grants());
+    }
+
+    private static java.util.Set<String> achievements(Connection connection) throws SQLException {
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        try (PreparedStatement statement = connection.prepareStatement(ACHIEVEMENTS_SQL);
+             ResultSet rows = statement.executeQuery()) {
+            while (rows.next()) {
+                ids.add(rows.getString(1));
+            }
+        }
+        return ids;
     }
 
     private static List<Stored> read(Connection connection) throws SQLException {
@@ -123,6 +163,9 @@ public class TreeCheck implements PlatformCheck {
                     }
                 });
                 map.nodes().put(rows.getString(5), TreeCondition.parse(TreeProcesses.parse(rows.getString(6))));
+                if (rows.getString(7) != null) {
+                    map.grants().put(rows.getString(5), rows.getString(7));
+                }
             }
         }
         return List.copyOf(maps.values());

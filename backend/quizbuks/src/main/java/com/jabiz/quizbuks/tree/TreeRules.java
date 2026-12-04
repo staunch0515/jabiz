@@ -1,5 +1,6 @@
 package com.jabiz.quizbuks.tree;
 
+import com.jabiz.quizbuks.tree.TreeCondition.Achievement;
 import com.jabiz.quizbuks.tree.TreeCondition.Group;
 import com.jabiz.quizbuks.tree.TreeCondition.NodeLit;
 import com.jabiz.quizbuks.tree.TreeCondition.Op;
@@ -60,11 +61,26 @@ public final class TreeRules {
     /** Q118a2: only a Sponsor's own graph grants achievements. */
     public static final String ACHIEVEMENT_NOT_ALLOWED = "QB_TREE_ACHIEVEMENT_NOT_ALLOWED";
 
+    /**
+     * Q118a2-2: a condition names an achievement the graph may not use: none such, not the owner's or the official
+     * Sponsor's (a platform graph: the official Sponsor's only), or retired and not already named by the version in
+     * effect.
+     */
+    public static final String CONDITION_ACHIEVEMENT_UNKNOWN = "QB_TREE_CONDITION_ACHIEVEMENT_UNKNOWN";
+    /** Q118a2-2: only a Sponsor's own graph is a tier graph (the version's kind). */
+    public static final String KIND_NOT_ALLOWED = "QB_TREE_KIND_NOT_ALLOWED";
+
     /** Every code, for the messages' test. */
     public static final List<String> CODES = List.of(TOO_MANY_NODES, TOO_MANY_CONDITIONS, EMPTY_GROUP, AT_LEAST_RANGE,
         BEFORE_ANSWER_NESTED, PASSED_TWICE, PASSED_BEFORE_ANSWER, UNKNOWN_NODE, SPONSOR_NODE_IN_PLATFORM, OTHER_SUBJECT,
         CYCLE, TOO_DEEP, AMBIGUOUS_NODE, GRANT_NOT_ALLOWED, GRANT_TOO_LARGE, GRANT_INVALID, GRANT_COPY,
-        CERTIFICATE_INVALID, CERTIFICATE_COPY, OTHER_GRAPH, ACHIEVEMENT_UNKNOWN, ACHIEVEMENT_NOT_ALLOWED);
+        CERTIFICATE_INVALID, CERTIFICATE_COPY, OTHER_GRAPH, ACHIEVEMENT_UNKNOWN, ACHIEVEMENT_NOT_ALLOWED,
+        CONDITION_ACHIEVEMENT_UNKNOWN, KIND_NOT_ALLOWED);
+
+    /** Q118a2-2: the kinds of a graph's version (how the Takers' page lays it out). */
+    public static final String KIND_KNOWLEDGE = "KNOWLEDGE";
+    public static final String KIND_TIERS = "TIERS";
+    public static final List<String> KINDS = List.of(KIND_KNOWLEDGE, KIND_TIERS);
 
     private TreeRules() {}
 
@@ -132,10 +148,20 @@ public final class TreeRules {
     /** Who lights a graph's nodes. */
     public enum Subject { TAKER, SPONSOR }
 
-    /** A graph as the rules see it: whether it is the platform's, who lights it, and its nodes' conditions. */
-    public record Graph(String treeId, boolean platform, Subject subject, Map<String, TreeCondition> nodes) {
+    /**
+     * A graph as the rules see it: whether it is the platform's, who lights it, its nodes' conditions and (Q118a2-2) the
+     * achievement each node grants (by node; only those that grant one).
+     */
+    public record Graph(String treeId, boolean platform, Subject subject, Map<String, TreeCondition> nodes,
+        Map<String, String> grants) {
         public Graph {
             nodes = Map.copyOf(new LinkedHashMap<>(nodes));
+            grants = grants == null ? Map.of() : Map.copyOf(grants);
+        }
+
+        /** A graph whose nodes grant no achievement. */
+        public Graph(String treeId, boolean platform, Subject subject, Map<String, TreeCondition> nodes) {
+            this(treeId, platform, subject, nodes, Map.of());
         }
     }
 
@@ -156,6 +182,16 @@ public final class TreeRules {
      * deeper than the limit.
      */
     public static List<Problem> check(Graph draft, List<Graph> others, Limits limits) {
+        return check(draft, others, List.of(), limits);
+    }
+
+    /**
+     * {@link #check(Graph, List, Limits)}, the cycles and the depth also through achievements (Q118a2-2): a node that
+     * asks for an achievement depends on every node that grants it, in the draft, in {@code others} or in
+     * {@code reachable} (the graphs whose nodes may grant the achievements the draft may use: the owner's and the
+     * official Sponsor's in effect; never a source of node references).
+     */
+    public static List<Problem> check(Graph draft, List<Graph> others, List<Graph> reachable, Limits limits) {
         List<Problem> problems = new ArrayList<>();
         if (draft.nodes().size() > limits.maxNodes()) {
             problems.add(new Problem(null, TOO_MANY_NODES, Map.of("max", limits.maxNodes(),
@@ -191,25 +227,22 @@ public final class TreeRules {
                 }
             }
         }
-        // Cycles and depth over every graph the draft can reach, with the draft in place of its graph in effect.
-        Map<String, TreeCondition> all = new HashMap<>();
-        for (Graph other : others) {
-            if (!other.treeId().equals(draft.treeId())) {
-                all.putAll(other.nodes());
-            }
-        }
-        all.putAll(draft.nodes());
+        // Cycles and depth over every graph the draft can reach, with the draft in place of its graph in effect; a node
+        // is named by its graph and its id together (Q118a2-2), and asking for an achievement leads to its grantors.
+        Map<String, List<String>> edges = edges(draft, others, reachable);
         Set<String> reported = new HashSet<>();
         Map<String, Integer> depth = new HashMap<>();
         for (String id : draft.nodes().keySet()) {
-            List<String> cycle = cycleFrom(id, all);
+            String key = key(draft.treeId(), id);
+            List<String> cycle = cycleFrom(key, edges);
             if (!cycle.isEmpty()) {
                 if (reported.add(String.join(",", new java.util.TreeSet<>(cycle)))) {
-                    problems.add(new Problem(id, CYCLE, Map.of("nodes", List.copyOf(cycle))));
+                    problems.add(new Problem(id, CYCLE, Map.of("nodes", cycle.stream().map(TreeRules::nodeOf)
+                        .toList())));
                 }
                 continue;
             }
-            int d = depth(id, all, depth, new HashSet<>());
+            int d = depth(key, edges, depth, new HashSet<>());
             if (d > limits.maxDepth()) {
                 problems.add(new Problem(id, TOO_DEEP, Map.of("max", limits.maxDepth(), "depth", d)));
             }
@@ -254,6 +287,93 @@ public final class TreeRules {
                 problems.add(new Problem(nodeId, ACHIEVEMENT_UNKNOWN, Map.of("achievement", achievementId)));
             }
         });
+        return List.copyOf(problems);
+    }
+
+    private static String key(String treeId, String nodeId) {
+        return treeId + "/" + nodeId;
+    }
+
+    private static String nodeOf(String key) {
+        return key.substring(key.indexOf('/') + 1);
+    }
+
+    /**
+     * Q118a2-2: what each node depends on, keyed {@code <graph>/<node>}: the nodes its condition names (its own graph's
+     * when it has the node, else the one other graph that has it; none for no single one), and the nodes that grant the
+     * achievements it asks for. The draft replaces its graph in effect.
+     */
+    private static Map<String, List<String>> edges(Graph draft, List<Graph> others, List<Graph> reachable) {
+        Map<String, Graph> graphs = new LinkedHashMap<>();
+        for (Graph graph : others) {
+            graphs.putIfAbsent(graph.treeId(), graph);
+        }
+        for (Graph graph : reachable) {
+            graphs.putIfAbsent(graph.treeId(), graph);
+        }
+        graphs.put(draft.treeId(), draft);
+        // Node references resolve among the graphs the draft may name only (the reachable ones are there for their
+        // grants and their own conditions).
+        Set<String> nameable = new HashSet<>();
+        others.forEach(graph -> nameable.add(graph.treeId()));
+        nameable.add(draft.treeId());
+        Map<String, List<String>> holders = new HashMap<>();
+        Map<String, List<String>> grantors = new HashMap<>();
+        for (Graph graph : graphs.values()) {
+            if (nameable.contains(graph.treeId())) {
+                graph.nodes().keySet().forEach(node -> holders.computeIfAbsent(node, n -> new ArrayList<>())
+                    .add(graph.treeId()));
+            }
+            graph.grants().forEach((node, achievement) -> {
+                if (graph.nodes().containsKey(node)) {
+                    grantors.computeIfAbsent(achievement, a -> new ArrayList<>()).add(key(graph.treeId(), node));
+                }
+            });
+        }
+        Map<String, List<String>> edges = new HashMap<>();
+        for (Graph graph : graphs.values()) {
+            for (Map.Entry<String, TreeCondition> node : graph.nodes().entrySet()) {
+                List<String> next = new ArrayList<>();
+                for (String ref : references(node.getValue())) {
+                    if (graph.nodes().containsKey(ref)) {
+                        next.add(key(graph.treeId(), ref));
+                    } else {
+                        List<String> found = holders.getOrDefault(ref, List.of()).stream()
+                            .filter(tree -> !tree.equals(graph.treeId())).toList();
+                        if (found.size() == 1) {
+                            next.add(key(found.getFirst(), ref));
+                        }
+                    }
+                }
+                for (String achievement : achievements(node.getValue())) {
+                    next.addAll(grantors.getOrDefault(achievement, List.of()));
+                }
+                edges.put(key(graph.treeId(), node.getKey()), List.copyOf(new LinkedHashSet<>(next)));
+            }
+        }
+        return edges;
+    }
+
+    /**
+     * Q118a2-2: the achievements a draft's conditions name that it may not use. {@code usable}: the achievements the
+     * graph may name (a Sponsor's graph: the owner's and the official Sponsor's; a platform template or copy: the
+     * official Sponsor's), by id, with whether each is in use; {@code inEffect}: the conditions of the version in
+     * effect, whose retired achievements stay valid where the same node names them still.
+     */
+    public static List<Problem> conditionAchievementProblems(Graph draft, Map<String, Boolean> usable,
+        Map<String, TreeCondition> inEffect) {
+        List<Problem> problems = new ArrayList<>();
+        for (Map.Entry<String, TreeCondition> node : draft.nodes().entrySet()) {
+            TreeCondition had = inEffect.get(node.getKey());
+            Set<String> kept = had == null ? Set.of() : achievements(had);
+            for (String achievement : achievements(node.getValue())) {
+                Boolean active = usable.get(achievement);
+                if (active == null || !active && !kept.contains(achievement)) {
+                    problems.add(new Problem(node.getKey(), CONDITION_ACHIEVEMENT_UNKNOWN,
+                        Map.of("achievement", achievement)));
+                }
+            }
+        }
         return List.copyOf(problems);
     }
 
@@ -311,6 +431,11 @@ public final class TreeRules {
                     problems.add(new Problem(id, BEFORE_ANSWER_NESTED, Map.of("node", lit.nodeId())));
                 }
             }
+            case Achievement a -> {
+                if (a.beforeAnswer() && !outermostAll) {
+                    problems.add(new Problem(id, BEFORE_ANSWER_NESTED, Map.of("achievement", a.achievementId())));
+                }
+            }
             case Passed p -> {
                 if (p.beforeAnswer()) {
                     problems.add(new Problem(id, PASSED_BEFORE_ANSWER, Map.of()));
@@ -319,11 +444,12 @@ public final class TreeRules {
         }
     }
 
-    /** How many items (nodes and passes) the condition has, at every level. */
+    /** How many items (nodes, achievements and passes) the condition has, at every level. */
     public static int leaves(TreeCondition condition) {
         return switch (condition) {
             case Group g -> g.items().stream().mapToInt(TreeRules::leaves).sum();
             case NodeLit lit -> 1;
+            case Achievement a -> 1;
             case Passed p -> 1;
         };
     }
@@ -332,6 +458,7 @@ public final class TreeRules {
         return switch (condition) {
             case Group g -> g.items().stream().mapToInt(TreeRules::passes).sum();
             case NodeLit lit -> 0;
+            case Achievement a -> 0;
             case Passed p -> 1;
         };
     }
@@ -352,33 +479,61 @@ public final class TreeRules {
         switch (condition) {
             case Group g -> g.items().forEach(item -> collect(item, refs));
             case NodeLit lit -> refs.add(lit.nodeId());
+            case Achievement a -> { }
+            case Passed p -> { }
+        }
+    }
+
+    /** Q118a2-2: the achievements the condition asks for, in order, once each. */
+    public static Set<String> achievements(TreeCondition condition) {
+        Set<String> found = new LinkedHashSet<>();
+        collectAchievements(condition, found);
+        return found;
+    }
+
+    private static void collectAchievements(TreeCondition condition, Set<String> found) {
+        switch (condition) {
+            case Group g -> g.items().forEach(item -> collectAchievements(item, found));
+            case Achievement a -> found.add(a.achievementId());
+            case NodeLit lit -> { }
             case Passed p -> { }
         }
     }
 
     /**
-     * The nodes that must be lit before answering a publication bound to the node: the outermost "all"'s items
-     * marked so (the node row keeps them for the start).
+     * What must be met before answering a publication bound to the node: the outermost "all"'s items marked so (the
+     * node row keeps them for the start): a node's id, or (Q118a2-2) an achievement as {@code a:<achievement>}
+     * ({@link TreeLights#achievementEntry}).
      */
     public static List<String> beforeAnswer(TreeCondition condition) {
-        List<String> nodes = new ArrayList<>();
+        List<String> entries = new ArrayList<>();
         if (condition instanceof Group g && g.op() == Op.ALL) {
             for (TreeCondition item : g.items()) {
-                if (item instanceof NodeLit lit && lit.beforeAnswer()) {
-                    nodes.add(lit.nodeId());
-                }
+                beforeAnswerEntry(item).ifPresent(entries::add);
             }
-        } else if (condition instanceof NodeLit lit && lit.beforeAnswer()) {
-            nodes.add(lit.nodeId());
+        } else {
+            beforeAnswerEntry(condition).ifPresent(entries::add);
         }
-        return List.copyOf(nodes);
+        return List.copyOf(entries);
     }
 
-    /** Whether the condition holds for a subject with these nodes lit and (or not) a pass on this node. */
-    public static boolean holds(TreeCondition condition, Set<String> lit, boolean passed) {
+    private static java.util.Optional<String> beforeAnswerEntry(TreeCondition item) {
+        return switch (item) {
+            case NodeLit lit when lit.beforeAnswer() -> java.util.Optional.of(lit.nodeId());
+            case Achievement a when a.beforeAnswer() -> java.util.Optional.of(TreeLights.achievementEntry(
+                a.achievementId()));
+            default -> java.util.Optional.empty();
+        };
+    }
+
+    /**
+     * Whether the condition holds for a subject with these nodes lit (by id, as the condition names them), these
+     * achievements held (Q118a2-2, {@link TreeLights#held}) and (or not) a pass on this node.
+     */
+    public static boolean holds(TreeCondition condition, Set<String> lit, Set<String> held, boolean passed) {
         return switch (condition) {
             case Group g -> {
-                long met = g.items().stream().filter(item -> holds(item, lit, passed)).count();
+                long met = g.items().stream().filter(item -> holds(item, lit, held, passed)).count();
                 yield switch (g.op()) {
                     case ALL -> met == g.items().size();
                     case ANY -> met >= 1;
@@ -386,46 +541,43 @@ public final class TreeRules {
                 };
             }
             case NodeLit l -> lit.contains(l.nodeId());
+            case Achievement a -> held.contains(a.achievementId());
             case Passed p -> passed;
         };
     }
 
     /** The first cycle through {@code start}, as the nodes on it (empty when none). */
-    static List<String> cycleFrom(String start, Map<String, TreeCondition> nodes) {
+    static List<String> cycleFrom(String start, Map<String, List<String>> edges) {
         List<String> path = new ArrayList<>();
-        return walk(start, start, nodes, path, new HashSet<>()) ? List.copyOf(path) : List.of();
+        return walk(start, start, edges, path, new HashSet<>()) ? List.copyOf(path) : List.of();
     }
 
-    private static boolean walk(String start, String at, Map<String, TreeCondition> nodes, List<String> path,
+    private static boolean walk(String start, String at, Map<String, List<String>> edges, List<String> path,
         Set<String> seen) {
         path.add(at);
-        TreeCondition condition = nodes.get(at);
-        if (condition != null) {
-            for (String next : references(condition)) {
-                if (next.equals(start)) {
-                    return true;
-                }
-                if (seen.add(next) && walk(start, next, nodes, path, seen)) {
-                    return true;
-                }
+        for (String next : edges.getOrDefault(at, List.of())) {
+            if (next.equals(start)) {
+                return true;
+            }
+            if (seen.add(next) && walk(start, next, edges, path, seen)) {
+                return true;
             }
         }
         path.removeLast();
         return false;
     }
 
-    /** The longest chain of references from the node (1 for a node naming none), the graph known to have no cycle. */
-    static int depth(String id, Map<String, TreeCondition> nodes, Map<String, Integer> memo, Set<String> onPath) {
+    /** The longest chain of dependencies from the node (1 for a node with none), the graph known to have no cycle. */
+    static int depth(String id, Map<String, List<String>> edges, Map<String, Integer> memo, Set<String> onPath) {
         Integer known = memo.get(id);
         if (known != null) {
             return known;
         }
-        TreeCondition condition = nodes.get(id);
         int deepest = 0;
-        if (condition != null && onPath.add(id)) {
-            for (String next : references(condition)) {
+        if (edges.containsKey(id) && onPath.add(id)) {
+            for (String next : edges.get(id)) {
                 if (!onPath.contains(next)) {
-                    deepest = Math.max(deepest, depth(next, nodes, memo, onPath));
+                    deepest = Math.max(deepest, depth(next, edges, memo, onPath));
                 }
             }
             onPath.remove(id);

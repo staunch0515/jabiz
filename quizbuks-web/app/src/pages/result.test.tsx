@@ -68,7 +68,7 @@ const PUBLICATION = {
 /** 茶山: 32 nodes, 18 lit with 古茶树; 古茶树 opens 山头与产区 and 台地茶. */
 function teaMountain(): Graph {
   const node = (nodeId: string, zh: string, lit: boolean, refs: string[] = []): GraphNode => ({
-    nodeId, name: { zh }, description: null, seq: 0, lit, unmet: [], gates: [],
+    nodeId, name: { zh }, description: null, seq: 0, lit, unmet: [], gates: [], achievements: [],
     condition: refs.length ? { op: 'ALL', items: [...refs.map((n) => ({ node: n })), { passed: true }] } : { passed: true },
     refs: refs.map((n) => ({ node: n, tree: 't-1', name: null, lit: n === 'n1' || n.startsWith('lit') })),
   })
@@ -81,7 +81,7 @@ function teaMountain(): Graph {
     node('x1', '还差一个', false, ['n1', 'x2']),
     ...Array.from({ length: 11 }, (_, i) => node(i === 0 ? 'x2' : `dark${i}`, `未点亮 ${i}`, false)),
   ]
-  return { treeId: 't-1', ownerKind: 'SPONSOR', ownerId: null, name: { zh: '茶山' }, description: null, nodes }
+  return { treeId: 't-1', kind: 'KNOWLEDGE', ownerKind: 'SPONSOR', ownerId: null, name: { zh: '茶山' }, description: null, nodes }
 }
 
 function draw(data: AttemptResult, { publication = PUBLICATION as PublicationView | null, slow = false, automatic = false } = {}) {
@@ -185,7 +185,8 @@ describe('③ Result: passed, a prize to collect, a node lit', () => {
     draw(attempt({ right: 9, score: 45, passed: true, lighting: DONE }))
     const share = screen.getByTestId('result-referral')
     expect(share).toHaveTextContent('分享给朋友')
-    expect(screen.getByTestId('result-referral-line')).toHaveTextContent('朋友 7 天内合格，你也得到试饮装 1 份 · 值 100 学分')
+    // The whole line: "值 N 学分" once (the referral's reward already says it).
+    expect(screen.getByTestId('result-referral-line')).toHaveTextContent(/^朋友 7 天内合格，你也得到试饮装 1 份 · 值 100 学分$/)
     const more = await screen.findByTestId('result-more')
     expect(within(more).getByRole('heading')).toHaveTextContent(`${SPONSOR}还有 8 个进行中`)
     const rows = within(more).getAllByTestId('result-more-row')
