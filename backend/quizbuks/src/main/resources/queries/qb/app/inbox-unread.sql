@@ -3,7 +3,7 @@ id: qb.app.inbox-unread
 description: >-
   How many messages and announcements of the taker's inbox are unread (the navigation's badge, U-61), each counted to
   at most 99
-entities: [QbMessage, QbBroadcastFeed, QbBroadcastTarget, QbBroadcastReceipt, QbInboxState, QbProfile, QbCountry, QbPublicationCard, QbPublicationOwner, QbBlock, QbAttempt, QbTreeNode, QbTreeLit, QbTreeLitRevocation]
+entities: [QbMessage, QbBroadcastFeed, QbBroadcastTarget, QbBroadcastReceipt, QbInboxState, QbProfile, QbCountry, QbPublicationCard, QbPublicationOwner, QbBlock, QbAttempt, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation]
 datasets:
   QbMessage: urn:jabiz:dataset:me:QbMessage
   QbBroadcastFeed: urn:jabiz:dataset:default:QbBroadcastFeed
@@ -18,6 +18,8 @@ datasets:
   QbAttempt: urn:jabiz:dataset:taker:QbAttempt
   QbTreeNode: urn:jabiz:dataset:default:QbTreeNode
   QbTreeLit: urn:jabiz:dataset:me:QbTreeLit
+  QbAchievementAward: urn:jabiz:dataset:me:QbAchievementAward
+  QbAchievementAwardRevocation: urn:jabiz:dataset:me:QbAchievementAwardRevocation
   QbTreeLitRevocation: urn:jabiz:dataset:me:QbTreeLitRevocation
 params:
   withOldest: { kind: { type: bool }, description: "Also when the oldest unread broadcast was sent (QB_MESSAGE_MARK's read-through mark)" }
@@ -101,10 +103,15 @@ unread_feed AS NOT MATERIALIZED (
                          SELECT 1 FROM jsonb_array_elements_text(CAST(coalesce(tn.{{QbTreeNode.beforeAnswer}}, '[]') AS jsonb)) AS ba(node)
                          WHERE NOT EXISTS (
                              SELECT 1 FROM {{QbTreeLit}} tl
-                             WHERE (tl.{{QbTreeLit.treeId}} = split_part(ba.node, '/', 1) AND tl.{{QbTreeLit.nodeId}} = split_part(ba.node, '/', 2)
-                                    OR left(ba.node, 2) = 'a:' AND tl.{{QbTreeLit.achievementId}} = substr(ba.node, 3))
+                             WHERE tl.{{QbTreeLit.treeId}} = split_part(ba.node, '/', 1) AND tl.{{QbTreeLit.nodeId}} = split_part(ba.node, '/', 2)
                                AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} tr
-                                               WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text))))))
+                                               WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text))
+                             UNION ALL
+                             -- Q118d: an achievement is held through its award (tree.TreeLights#held).
+                             SELECT 1 FROM {{QbAchievementAward}} aw
+                             WHERE left(ba.node, 2) = 'a:' AND aw.{{QbAchievementAward.achievementId}} = substr(ba.node, 3)
+                               AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} ar
+                                               WHERE ar.{{QbAchievementAwardRevocation.awardId}} = CAST(aw.{{QbAchievementAward.awardId}} AS text))))))
 )
 SELECT
     (SELECT count(*) FROM (

@@ -82,17 +82,18 @@ public class AchievementConfig {
     /** Q118d: the caller's own awards, revocations and counts (a Taker's), read only, for the templates. */
     @Bean
     DatasetDefinition qbMyAchievementAwardDataset() {
-        return mine(QbAchievements.MY_AWARDS, QbAchievements.AWARD, true);
+        return mine(QbAchievements.MY_AWARDS, QbAchievements.AWARD, com.jabiz.quizbuks.tree.QbTrees.USER);
     }
 
     @Bean
     DatasetDefinition qbMyAchievementAwardRevocationDataset() {
-        return mine(QbAchievements.MY_AWARD_REVOCATIONS, QbAchievements.AWARD_REVOCATION, true);
+        return mine(QbAchievements.MY_AWARD_REVOCATIONS, QbAchievements.AWARD_REVOCATION,
+            com.jabiz.quizbuks.tree.QbTrees.USER);
     }
 
     @Bean
     DatasetDefinition qbMyAchievementTallyDataset() {
-        return mine(QbAchievements.MY_TALLIES, QbAchievements.TALLY, false);
+        return mine(QbAchievements.MY_TALLIES, QbAchievements.TALLY, null);
     }
 
     private DatasetDefinition processOnly(String entity) {
@@ -104,7 +105,19 @@ public class AchievementConfig {
             .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));
     }
 
-    private DatasetDefinition mine(String id, String entity, boolean withKind) {
+    @Bean
+    DatasetDefinition qbMySponsorAchievementAwardDataset() {
+        return mine(QbAchievements.MY_SPONSOR_AWARDS, QbAchievements.AWARD, com.jabiz.quizbuks.tree.QbTrees.SPONSOR);
+    }
+
+    @Bean
+    DatasetDefinition qbMySponsorAchievementAwardRevocationDataset() {
+        return mine(QbAchievements.MY_SPONSOR_AWARD_REVOCATIONS, QbAchievements.AWARD_REVOCATION,
+            com.jabiz.quizbuks.tree.QbTrees.SPONSOR);
+    }
+
+    /** The caller's own rows; of one kind of subject when {@code subjectKind} is given (the tally has none). */
+    private DatasetDefinition mine(String id, String entity, String subjectKind) {
         return DatasetDefinition.define(id, d -> d
             .targetEntityType(entity)
             .permissions(QbPermissions.TREES_READ, QbPermissions.SPONSOR_VIEW_WRITE)
@@ -112,8 +125,8 @@ public class AchievementConfig {
             .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef))
             .scope(s -> {
                 s.fromContext("subjectId", "actorId", RequestContext::actorId);
-                if (withKind) {
-                    s.fixed("subjectKind", com.jabiz.quizbuks.tree.QbTrees.USER);
+                if (subjectKind != null) {
+                    s.fixed("subjectKind", subjectKind);
                 }
             }));
     }

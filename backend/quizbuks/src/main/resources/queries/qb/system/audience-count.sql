@@ -1,7 +1,7 @@
 /*---
 id: qb.system.audience-count
 description: How many takers a publication's regions, matching conditions (Q47) and knowledge graph node (F-S2b1) reach now, exactly; run by QB_AUDIENCE_COUNT only, which rounds it
-entities: [SecUser, QbProfile, QbCountry, QbUserBan, QbProfileAttribute, QbPublicationCriterion, QbTreeNode, QbTreeLit, QbTreeLitRevocation]
+entities: [SecUser, QbProfile, QbCountry, QbUserBan, QbProfileAttribute, QbPublicationCriterion, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation]
 datasets:
   QbProfile: urn:jabiz:dataset:default:QbProfile
   QbCountry: urn:jabiz:dataset:default:QbCountry
@@ -10,6 +10,8 @@ datasets:
   QbPublicationCriterion: urn:jabiz:dataset:default:QbPublicationCriterion
   QbTreeNode: urn:jabiz:dataset:default:QbTreeNode
   QbTreeLit: urn:jabiz:dataset:default:QbTreeLit
+  QbAchievementAward: urn:jabiz:dataset:default:QbAchievementAward
+  QbAchievementAwardRevocation: urn:jabiz:dataset:default:QbAchievementAwardRevocation
   QbTreeLitRevocation: urn:jabiz:dataset:default:QbTreeLitRevocation
 params:
   publicationId: { like: QbPublicationCriterion.publicationId, required: true, description: The publication whose conditions count }
@@ -74,11 +76,17 @@ WHERE string_to_array(coalesce(CAST(:regions AS text), 'GLOBAL'), ',') && string
             SELECT 1 FROM jsonb_array_elements_text(CAST(coalesce(tn.{{QbTreeNode.beforeAnswer}}, '[]') AS jsonb)) AS ba(node)
             WHERE NOT EXISTS (
                 SELECT 1 FROM {{QbTreeLit}} tl
-                WHERE (tl.{{QbTreeLit.treeId}} = split_part(ba.node, '/', 1) AND tl.{{QbTreeLit.nodeId}} = split_part(ba.node, '/', 2)
-                       OR left(ba.node, 2) = 'a:' AND tl.{{QbTreeLit.achievementId}} = substr(ba.node, 3))
+                WHERE tl.{{QbTreeLit.treeId}} = split_part(ba.node, '/', 1) AND tl.{{QbTreeLit.nodeId}} = split_part(ba.node, '/', 2)
                   AND tl.{{QbTreeLit.subjectKind}} = 'USER' AND tl.{{QbTreeLit.subjectId}} = p.{{QbProfile.userId}}
                   AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} tr
-                                  WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text)))))))
+                                  WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text))
+                UNION ALL
+                -- Q118d: an achievement is held through its award (tree.TreeLights#held).
+                SELECT 1 FROM {{QbAchievementAward}} aw
+                WHERE left(ba.node, 2) = 'a:' AND aw.{{QbAchievementAward.achievementId}} = substr(ba.node, 3)
+                  AND aw.{{QbAchievementAward.subjectKind}} = 'USER' AND aw.{{QbAchievementAward.subjectId}} = p.{{QbProfile.userId}}
+                  AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} ar
+                                  WHERE ar.{{QbAchievementAwardRevocation.awardId}} = CAST(aw.{{QbAchievementAward.awardId}} AS text)))))))
 SELECT count(*) FILTER (WHERE r.ff IS NULL) AS takers,
        (SELECT string_agg(CAST((SELECT count(*) FROM reach r2 WHERE r2.ff IS NULL OR r2.ff > o.i) AS text), ','
                           ORDER BY o.i)

@@ -7,7 +7,7 @@ description: >-
   template's node, and the platform fee Kudos its template's node grants now) and the challenges bound to it the caller
   can start or has answered. One rule with QB_SPONSOR_ATTEMPT_START (startable: the caller is an approved Sponsor of
   the operator, the card a live challenge of it in its time, and no finished attempt of the caller's).
-entities: [SysParam, QbSponsor, QbSponsorOperator, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeNodeRef, QbTreeLit, QbTreeLitRevocation, QbPublicationCard, QbAttempt]
+entities: [SysParam, QbSponsor, QbSponsorOperator, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeNodeRef, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation, QbPublicationCard, QbAttempt]
 datasets:
   SysParam: urn:jabiz:dataset:now:SysParam
   QbSponsor: urn:jabiz:dataset:sponsor:QbSponsor
@@ -19,6 +19,8 @@ datasets:
   QbTreeNodeRef: urn:jabiz:dataset:default:QbTreeNodeRef
   QbTreeLit: urn:jabiz:dataset:me-sponsor:QbTreeLit
   QbTreeLitRevocation: urn:jabiz:dataset:me-sponsor:QbTreeLitRevocation
+  QbAchievementAward: urn:jabiz:dataset:me-sponsor:QbAchievementAward
+  QbAchievementAwardRevocation: urn:jabiz:dataset:me-sponsor:QbAchievementAwardRevocation
   QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
   QbAttempt: urn:jabiz:dataset:taker:QbAttempt
 params:
@@ -75,13 +77,12 @@ lit AS (
                       WHERE r.{{QbTreeLitRevocation.litId}} = CAST(l.{{QbTreeLit.litId}} AS text))
     GROUP BY l.{{QbTreeLit.treeId}}, l.{{QbTreeLit.nodeId}}
 ),
--- Q118a2-2: the achievements held (tree.TreeLights#held): a beforeAnswer entry a:<achievement> is met by one.
+-- Q118a2-2: the achievements held (tree.TreeLights#held; Q118d: the awards not revoked): a beforeAnswer entry a:<achievement> is met by one.
 held AS (
-    SELECT DISTINCT l.{{QbTreeLit.achievementId}} AS achievementId
-    FROM {{QbTreeLit}} l
-    WHERE l.{{QbTreeLit.achievementId}} IS NOT NULL
-      AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} r
-                      WHERE r.{{QbTreeLitRevocation.litId}} = CAST(l.{{QbTreeLit.litId}} AS text))
+    SELECT DISTINCT w.{{QbAchievementAward.achievementId}} AS achievementId
+    FROM {{QbAchievementAward}} w
+    WHERE NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} r
+                      WHERE r.{{QbAchievementAwardRevocation.awardId}} = CAST(w.{{QbAchievementAward.awardId}} AS text))
 ),
 gate AS (
     SELECT CAST(p.{{SysParam.value}} AS text) AS target,

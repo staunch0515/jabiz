@@ -32,6 +32,9 @@ public final class QbAchievements {
     public static final String MY_AWARDS = "urn:jabiz:dataset:me:" + AWARD;
     public static final String MY_AWARD_REVOCATIONS = "urn:jabiz:dataset:me:" + AWARD_REVOCATION;
     public static final String MY_TALLIES = "urn:jabiz:dataset:me:" + TALLY;
+    /** A Sponsor's own awards (the subject is the caller as a Sponsor: challenges). */
+    public static final String MY_SPONSOR_AWARDS = "urn:jabiz:dataset:me-sponsor:" + AWARD;
+    public static final String MY_SPONSOR_AWARD_REVOCATIONS = "urn:jabiz:dataset:me-sponsor:" + AWARD_REVOCATION;
     public static final String NODE = "NODE";
     public static final String RECORD = "RECORD";
     public static final List<String> SOURCES = List.of(NODE, RECORD);
