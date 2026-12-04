@@ -24,4 +24,9 @@ describe('messages', () => {
       expect(placeholders(text), key).toEqual(placeholders(en.get(key)))
     }
   })
+
+  // Q123d: QuizBuks speaks to everybody as "你", never "您" (the requester, 2026-12; the platform did so in 17zz37).
+  it('zh says 你, never 您', () => {
+    expect(entries(messages.zh).filter(([, text]) => String(text).includes('您')).map(([key]) => key)).toEqual([])
+  })
 })

@@ -11,6 +11,10 @@ import { createDecoder, decodeImage } from './decoder'
 import { CAMERA } from './ScanPage'
 import { scanMessages } from './messages'
 import { scanTarget, targetPath } from './target'
+import { fixDay } from '../test/fixedDay'
+
+// The dates these rows show hold on one day, not on the day the tests run (Q123d).
+fixDay()
 
 vi.mock('./decoder', () => ({ createDecoder: vi.fn(), decodeImage: vi.fn() }))
 

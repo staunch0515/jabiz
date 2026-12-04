@@ -5,6 +5,10 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import App from '../App'
 import '../messages'
 import { frameServer } from '../test/frameServer'
+import { fixDay } from '../test/fixedDay'
+
+// The dates these rows show hold on one day, not on the day the tests run (Q123d).
+fixDay()
 
 beforeAll(() => configureClient({ entry: 'app' }))
 beforeEach(async () => {

@@ -88,7 +88,7 @@ export const manualMessages = {
     all: '全部手工加币',
     dialog: {
       title: '登记手工加币',
-      hint: '现在不会入账：另一位管理员审批您登记的内容后才入账，发起方也在那之后才能看到。',
+      hint: '现在不会入账：另一位管理员审批你登记的内容后才入账，发起方也在那之后才能看到。',
       sponsor: '发起方',
       sponsorPlaceholder: '选择发起方',
       sponsorHint: '已通过审核的发起方，按公司名排列。',
@@ -121,7 +121,7 @@ export const manualMessages = {
       reference: '银行流水号',
       paidAt: '入账时间',
       decision: '决定',
-      decisionHint: '只批准您核对过的内容：理由，以及系统外收款的银行流水。批准即计入发起方钱包；驳回即取消这笔加币。',
+      decisionHint: '只批准你核对过的内容：理由，以及系统外收款的银行流水。批准即计入发起方钱包；驳回即取消这笔加币。',
       notPending: '不在等待审批：{{status}}。',
       notAllowed: '审批需要"审批银行转账充值"的权限。',
       decided: '已决定。加币的状态稍后更新。',

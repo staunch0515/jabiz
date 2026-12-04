@@ -20,14 +20,13 @@ function at(texts: Record<string, unknown>, path: string): unknown {
 }
 
 describe('the Chinese texts', () => {
-  // Q122b: the app speaks to the Taker as "你", never "您" (the requester, 2026-12; the platform's auth texts too). The
-  // account's deletion texts are the settings page's package (Q121f) and change there.
-  const OTHERS = /^account\.deletion\./
+  // Q122b, Q123d: the app speaks to the Taker as "你", never "您" (the requester, 2026-12; the platform's auth texts
+  // too, 17zz37), the account's deletion texts included.
   it('say 你, never 您', async () => {
     await import('./wallet/messages')
     for (const namespace of [APP, QB]) {
       const texts = bundle(namespace, 'zh')
-      const formal = keyPaths(texts).filter((key) => !OTHERS.test(key) && String(at(texts, key)).includes('您'))
+      const formal = keyPaths(texts).filter((key) => String(at(texts, key)).includes('您'))
       expect(formal, namespace).toEqual([])
     }
   })

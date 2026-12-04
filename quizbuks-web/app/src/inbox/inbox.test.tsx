@@ -10,6 +10,10 @@ import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { badgeText, dayEnd, dayStart, inboxItemOf, itemPath, targetOf, UNREAD_INTERVAL } from './api'
 import { inboxMessages } from './messages'
 import { BRAND } from '../qb/brand'
+import { FIXED_DAY, fixDay } from '../test/fixedDay'
+
+// The dates these rows show hold on one day, not on the day the tests run (Q123d).
+fixDay()
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -217,6 +221,7 @@ describe('the badge', () => {
 
   it('asks on entering, on coming back to the front and every five minutes, not more often', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(FIXED_DAY)
     const { queryBodies } = server()
     window.history.replaceState(null, '', '/history')
     render(<App />)
