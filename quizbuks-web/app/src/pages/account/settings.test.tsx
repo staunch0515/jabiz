@@ -107,6 +107,53 @@ describe('㉙ Sign-in and security', () => {
   })
 })
 
+describe('㉙b Sign-in and security, no password yet', () => {
+  const NO_PASSWORD = {
+    '/api/auth/me': () => json(200, { userId: 'u1', displayName: 'Kai', email: 'kai@example.com', roles: ['QB_TAKER'],
+      permissions: ['qb.me', 'qb.account.read'], emailVerified: true, idleTimeoutSeconds: 0, passwordSet: false }),
+    '/api/auth/mfa': () => json(200, { enrolled: false, pending: false, recoveryCodesLeft: 0, passkeys: 0 }),
+    '/api/auth/account/identities': () => json(200, []),
+    '/api/auth/account/sessions': () => json(200, { sessions: [] }),
+    '/api/queries/qb.me.sign-ins': () => json(200, { items: [], offset: 0, limit: 3 }),
+  }
+
+  it('says so in the main colour and leads to the page that mails the link, the address filled in', async () => {
+    serve(NO_PASSWORD)
+    window.history.replaceState(null, '', '/account/security')
+    render(<App />)
+    const row = await screen.findByTestId('security-password')
+    await waitFor(() => expect(row).toHaveAttribute('data-state', 'none'))
+    expect(row).toHaveTextContent('密码还没设过 · 设一个密码')
+    expect(row.querySelector('[data-slot="row-hint"]')).toHaveClass('text-primary')
+    expect(row).toHaveAttribute('href', '/password-reset')
+    row.click()
+    // ㉞e, open while signed in, with the account's address.
+    expect(await screen.findByDisplayValue('kai@example.com')).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/password-reset')
+    await expectAccessible()
+  })
+
+  it('shows the platform\'s line for it on the password\'s own page', async () => {
+    serve(NO_PASSWORD)
+    window.history.replaceState(null, '', '/account/security/password')
+    render(<App />)
+    const block = await screen.findByTestId('change-password')
+    expect(block).toHaveAttribute('data-layout', 'row')
+    expect(screen.getByTestId('set-first-password')).toHaveAttribute('href', '/password-reset')
+  })
+
+  it('keeps "Change password" for an account that has one', async () => {
+    serve({ ...NO_PASSWORD, '/api/auth/me': () => json(200, { userId: 'u1', displayName: 'Kai', email: 'kai@example.com',
+      roles: ['QB_TAKER'], permissions: ['qb.me'], emailVerified: true, idleTimeoutSeconds: 0, passwordSet: true }) })
+    window.history.replaceState(null, '', '/account/security')
+    render(<App />)
+    const row = await screen.findByTestId('security-password')
+    await waitFor(() => expect(row).toHaveAttribute('data-state', 'set'))
+    expect(row).toHaveTextContent('密码修改密码')
+    expect(row).toHaveAttribute('href', '/account/security/password')
+  })
+})
+
 describe('㉚ Notifications', () => {
   it('has the platform\'s mail and push blocks and the board\'s footnote', async () => {
     serve({ '/api/auth/mail/preferences': () => json(200, { templates: [] }) })

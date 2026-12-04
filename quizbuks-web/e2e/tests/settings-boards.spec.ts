@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test'
-import { expect, prepareQuizbuks, signIn, test, verifiedUser } from './support'
+import { address, expect, linkIn, mailTo, prepareQuizbuks, signIn, test, verifiedUser } from './support'
 import { taker } from './play'
 
 /*
- * Q121f (boards ㉖ ㉖b ㉖c ㉖d ㉗ ㉗b ㉙ ㉚ ㉚b ㉛ ㉜ ㉟b ㉟c ㉟d): the settings group at 390 px in Chinese, for the pull
+ * Q121f (boards ㉖ ㉖b ㉖c ㉖d ㉗ ㉗b ㉙ ㉙b ㉚ ㉚b ㉛ ㉜ ㉟b ㉟c ㉟d): the settings group at 390 px in Chinese, for the pull
  * request's table. The Taker, their profile and their sign-ins are real. The account's deletion is off in this
  * environment (it needs the maintenance connection, `QB_APP_ACCOUNT_DELETION`): its status is answered here as an
  * entry that allows it would answer, open and then pending. The blocks list is answered with the board's two rows, and
@@ -107,6 +107,39 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
     await page.getByTestId('profile-city-other').click()
     await expect(page.getByTestId('city-sheet')).toBeVisible()
     await shot(page, '㉟d CityPick', '35d-city-390.png')
+  })
+
+  test('㉙b: an account that never set a password (Q121f2)', async ({ page, request }) => {
+    test.setTimeout(180_000)
+    // Signed up as a new taker does it now, by the mailed link: no password.
+    const email = address('nopassword')
+    await page.goto('/taker/login')
+    await page.getByTestId('continue-email').fill(email)
+    await page.getByTestId('continue-form').locator('button[type="submit"]').click()
+    await expect(page.getByTestId('continue-link-sent')).toBeVisible()
+    const mail = await mailTo(request, email, /./)
+    const link = linkIn(mail.text, '/auth/email-link')
+    await page.goto(link.pathname + link.search)
+    await page.getByTestId('complete-sign-up-name').fill('林小满')
+    await page.getByTestId('complete-sign-up').locator('button[type="submit"]').click()
+    await expect(page.getByTestId('welcome')).toBeVisible()
+    await expect(page.getByTestId('profile-country')).toBeVisible()
+    if (await page.getByTestId('profile-terms').count()) await page.getByTestId('profile-terms').click()
+    await page.getByTestId('profile-save').click()
+    await expect(page.getByTestId('home')).toBeVisible()
+
+    await page.goto('/taker/account/security')
+    const row = page.getByTestId('security-password')
+    await expect(row).toHaveAttribute('data-state', 'none')
+    await expect(row).toContainText('还没设过 · 设一个密码')
+    await expect(page.getByTestId('security-mfa')).toContainText('未开启')
+    await shot(page, '㉙b SetSecurityNoPassword', '29b-security-no-password-390.png')
+
+    // The row leads to ㉞e with the address filled in.
+    await row.click()
+    await expect(page).toHaveURL(/\/taker\/password-reset$/)
+    await expect(page.getByRole('textbox').first()).toHaveValue(email)
+    await shot(page, '㉙b → ㉞e ForgotPassword', '29b-forgot-390.png')
   })
 
   test('㉖d ㉚b: the pages of the mailed links', async ({ page }) => {

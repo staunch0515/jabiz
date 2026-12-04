@@ -82,6 +82,7 @@ export function Link({ to, className, children, current, onNavigate, ...rest }: 
   onNavigate?: () => void
   'aria-label'?: string
   'data-testid'?: string
+  'data-state'?: string
 }) {
   return (
     <a
