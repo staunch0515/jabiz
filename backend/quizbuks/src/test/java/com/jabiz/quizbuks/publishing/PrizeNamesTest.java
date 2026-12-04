@@ -15,6 +15,7 @@ class PrizeNamesTest {
         assertThat(PrizeNames.of("  ", "A coffee! At the counter")).isEqualTo("A coffee");
         assertThat(PrizeNames.of(null, "One line\nanother")).isEqualTo("One line");
         assertThat(PrizeNames.of(null, "No end at all")).isEqualTo("No end at all");
+        assertThat(PrizeNames.of(null, "A 1.5 kg bag of beans. At the counter.")).isEqualTo("A 1.5 kg bag of beans");
         assertThat(PrizeNames.of(null, "  ")).isNull();
         assertThat(PrizeNames.of(null, "。rest")).isNull();
     }

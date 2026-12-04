@@ -116,11 +116,14 @@ class AttemptLightingIT extends NodeCertificateItSupport {
             deliverEvents();
         }
         Map<String, Object> after = lighting(result(taker, passed.get("attemptId")));
-        assertThat(after).containsEntry("state", "DONE").containsEntry("chainCount", 3)
-            .containsEntry("chainDepth", 2);
+        assertThat(after).containsEntry("state", "DONE").containsEntry("chainCount", 4)
+            .containsEntry("chainDepth", 3);
         List<Map<String, Object>> chain = (List<Map<String, Object>>) after.get("chain");
+        // By level; within a level by graph then node (the graphs' ids are random, so the two of level 1 in any order).
+        assertThat(chain).extracting(row -> row.get("depth")).containsExactly(0, 1, 1, 2);
         assertThat(chain).extracting(row -> row.get("nodeId"), row -> row.get("depth"))
-            .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple(ids.get("branch"), 1),
+            .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple(ids.get("trees"), 0),
+                org.assertj.core.groups.Tuple.tuple(ids.get("branch"), 1),
                 org.assertj.core.groups.Tuple.tuple(badge, 1), org.assertj.core.groups.Tuple.tuple(ids.get("leaf"), 2));
         assertThat(chain).filteredOn(row -> badge.equals(row.get("nodeId")))
             .extracting(row -> row.get("treeId")).containsExactly(String.valueOf(other.get("treeId")));

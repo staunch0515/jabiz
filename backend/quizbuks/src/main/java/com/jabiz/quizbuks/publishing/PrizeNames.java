@@ -7,8 +7,8 @@ import java.util.regex.Pattern;
 /**
  * Q123e: the prize's name, what the Taker pages show of a prize collected at the Sponsor's place or a digital one
  * (board ⑦: "奖品名 · 值 N 学分"). The Sponsor writes it; a save that leaves it blank takes the first sentence of the
- * prize's description (up to the first full stop, question or exclamation mark, or line break: the rule the pages used
- * before the field, decision of 2026-12-03), so that a draft saved without it, as every one was before, still has a
+ * prize's description (up to the first line break or full stop, question or exclamation mark; a Latin one only before
+ * a space or the end, so "1.5 kg" stays whole: the rule the pages used before the field, decision of 2026-12-03), so that a draft saved without it, as every one was before, still has a
  * name. Pure Java.
  */
 public final class PrizeNames {
@@ -16,7 +16,7 @@ public final class PrizeNames {
     /** The longest name, in code points. */
     public static final int LENGTH = 40;
 
-    private static final Pattern END = Pattern.compile("[。．.！!？?\\n]");
+    private static final Pattern END = Pattern.compile("[。．！？\\n]|[.!?](?=\\s|$)");
 
     private PrizeNames() {}
 

@@ -85,9 +85,10 @@ public final class AttemptResults {
     }
 
     /**
-     * Q123e (③ "连锁点亮 N 个 / 往深处走了 N 层"): a node lit after the bound one because of it, in any graph and through
-     * achievements; {@code depth} 1 for those lit by it, 2 for those lit by them, and so on (the template
-     * {@value #CHAIN_TEMPLATE}).
+     * Q123e (③ "点亮了 N 个技能点 · 往深处走了 N 层"): a node of the lighting the pass started: {@code depth} 0 for the
+     * bound node, 1 for those lit because of it, 2 for those lit because of them, and so on, in any graph and through
+     * achievements (the template {@value #CHAIN_TEMPLATE}). The view's {@code chainCount} counts them all, the bound
+     * node with them; {@code chainDepth} is the levels, the bound node's the first.
      */
     public record ChainNode(String treeId, String nodeId, int depth, String nodeName) {}
 
@@ -263,7 +264,7 @@ public final class AttemptResults {
             List<ChainNode> chain = chain(ctx);
             return new LightingView(LightingView.DONE, treeId, nodeId, nodeName, text(row.get("achievementId")),
                 text(row.get("achievementName")), chain.size(),
-                chain.stream().mapToInt(ChainNode::depth).max().orElse(0), chain);
+                chain.isEmpty() ? 0 : chain.stream().mapToInt(ChainNode::depth).max().orElse(0) + 1, chain);
         }
         String refs = text(row.get("litRefs"));
         java.util.Set<String> litRefs = refs == null || refs.isEmpty() ? java.util.Set.of()
@@ -288,7 +289,7 @@ public final class AttemptResults {
             && String.valueOf((Object) ctx.get(ATTEMPT_KEY)).equals(text(rows.get(0).get("litAttemptId")));
     }
 
-    /** The nodes lit after the bound one (level 0, the bound node itself, left out), by level then graph and node. */
+    /** The nodes of the lighting the pass started, the bound node first, by level then graph and node. */
     @SuppressWarnings("unchecked")
     static List<ChainNode> chain(ProcessContext ctx) {
         if (!ctx.contains(CHAIN)) {
@@ -297,7 +298,6 @@ public final class AttemptResults {
         return ((List<Map<String, Object>>) ctx.get(CHAIN)).stream()
             .map(row -> new ChainNode(text(row.get("treeId")), text(row.get("nodeId")),
                 PlaySteps.integer(row.get("depth")), text(row.get("nodeName"))))
-            .filter(node -> node.depth() > 0)
             .sorted(java.util.Comparator.comparingInt(ChainNode::depth).thenComparing(ChainNode::treeId)
                 .thenComparing(ChainNode::nodeId))
             .toList();
