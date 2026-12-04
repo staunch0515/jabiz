@@ -410,16 +410,19 @@ test.describe.serial('the first launch\'s loop', () => {
         await signIn(page, '/taker/', rin.email)
         await expect(page.getByTestId('home')).toBeVisible()
         await page.goto('/taker/account/certificates')
-        const item = page.getByTestId('certificate-item').filter({ hasText: certificate })
+        // ⑲ (Q123b): an achievement held, with how it was earned and who issues it, leading to its own page ⑲c.
+        const item = page.getByTestId('achievement-held').filter({ hasText: certificate })
         await expect(item).toBeVisible()
-        await expect(item.getByTestId('certificate-issuer')).toContainText(sora.company)
-        await expect(item.getByTestId('certificate-dates')).toContainText('Lit on')
-        await accessibleInBoth(page, 'app certificates')
+        await expect(item).toContainText(sora.company)
+        await expect(item).toHaveAttribute('href', `/taker/account/certificates/${issued.certificateId}`)
+        await accessibleInBoth(page, 'app achievements')
+        // ⑲c: the PDF is issued by its first download.
+        await item.click()
+        await expect(page.getByTestId('certificate-detail-issuer')).toContainText(sora.company)
         const downloading = page.waitForEvent('download')
-        await item.getByTestId('certificate-download').click()
-        const download = await downloading
-        expect(download.suggestedFilename()).toMatch(/\.pdf$/i)
-        expect(readFileSync(await download.path()!).subarray(0, 4).toString()).toBe('%PDF')
+        await page.getByTestId('certificate-download').click()
+        const file = await (await downloading).path()
+        expect(readFileSync(file).subarray(0, 4).toString()).toBe('%PDF')
       } finally {
         await close()
       }

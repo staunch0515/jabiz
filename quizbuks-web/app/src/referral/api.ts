@@ -103,10 +103,18 @@ export interface MyLink {
   endAt: string | null
   placesLeft: number
   broughtByMe: number
+  /** Q123b (⑳): of those, how many passed (their referral rewarded), and what the caller got for them, in Kudos. */
+  passedByMe: number
+  rewardWorth: number
+  /** Q123b (⑳): the card's cover in the first of `languages` it offers (a file), and the Sponsor's name. */
+  cover: string | null
+  sponsorName: string | null
 }
 
-export async function readMyLinks(): Promise<MyLink[]> {
-  const page = await runQuery<Record<string, unknown>>(REFERRAL_TEMPLATE.links, { limit: 100 })
+/** The caller's links; `languages` (the taker's, in their order) picks the cover as the home's does. */
+export async function readMyLinks(languages: readonly string[] = []): Promise<MyLink[]> {
+  const page = await runQuery<Record<string, unknown>>(REFERRAL_TEMPLATE.links, { limit: 100,
+    params: { languages: languages.length > 0 ? languages.join(',') : null } })
   return page.items.map((row) => ({
     linkKey: String(row.linkKey),
     publicationId: String(row.publicationId),
@@ -116,6 +124,10 @@ export async function readMyLinks(): Promise<MyLink[]> {
     endAt: text(row.endAt),
     placesLeft: Number(row.placesLeft ?? 0),
     broughtByMe: Number(row.broughtByMe ?? 0),
+    passedByMe: Number(row.passedByMe ?? 0),
+    rewardWorth: Number(row.rewardWorth ?? 0),
+    cover: text(row.cover),
+    sponsorName: text(row.sponsorName),
   }))
 }
 
@@ -134,6 +146,9 @@ export interface ReferralView {
   cash: CashView | null
   redeem: RedeemView | null
   digital: DigitalView | null
+  /** Q123b (⑳b ⑳c): the publication's Sponsor and the card's cover (a file), for the page's publication card. */
+  sponsorName: string | null
+  cover: string | null
 }
 
 export const readReferral = (referralId: string) =>

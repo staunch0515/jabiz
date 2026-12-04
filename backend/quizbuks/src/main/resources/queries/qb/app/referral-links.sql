@@ -1,11 +1,14 @@
 /*---
 id: qb.app.referral-links
-description: "The referrer's own links (Q70): the quiz, its referral reward and the places left, newest first"
-entities: [QbReferralLink, QbReferral, QbPublicationCard]
+description: "The referrer's own links (Q70): the quiz, its referral reward and the places left, newest first; Q123b (board ⑳): its cover and Sponsor, how many the caller brought passed (their referral rewarded) and what the caller got (the rewards' worth in Kudos)"
+entities: [QbReferralLink, QbReferral, QbPublicationCard, QbSponsor]
 datasets:
   QbReferralLink: urn:jabiz:dataset:referrer:QbReferralLink
   QbReferral: urn:jabiz:dataset:default:QbReferral
   QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
+  QbSponsor: urn:jabiz:dataset:default:QbSponsor
+params:
+  languages: { kind: { type: text, maxLength: 20 }, description: "Q123b: the taker's languages, comma-separated in their order (as qb.app.feed); the cover is that of the first the card offers, else its own" }
 results:
   linkId:          { from: QbReferralLink.linkId }
   linkKey:         { from: QbReferralLink.linkKey }
@@ -17,6 +20,10 @@ results:
   createdAt:       { from: QbReferralLink.createdAt }
   placesLeft:      { kind: { type: numeric, precision: 5, scale: 0 } }
   broughtByMe:     { kind: { type: numeric, precision: 5, scale: 0 } }
+  passedByMe:      { kind: { type: numeric, precision: 5, scale: 0 } }
+  rewardWorth:     { kind: { type: numeric, precision: 12, scale: 0 } }
+  cover:           { from: QbPublicationCard.cover }
+  sponsorName:     { from: QbSponsor.company }
 list:
   sorts:   [createdAt]
   defaultSort: { field: createdAt, asc: false }
@@ -40,7 +47,22 @@ SELECT
                 WHERE q.{{QbReferral.publicationId}} = l.{{QbReferralLink.publicationId}}
                   AND q.{{QbReferral.status}} IN ('REFERRED', 'REWARDED'))) END AS placesLeft,
     (SELECT count(*) FROM {{QbReferral}} q
-     WHERE q.{{QbReferral.linkId}} = l.{{QbReferralLink.linkId}}) AS broughtByMe
+     WHERE q.{{QbReferral.linkId}} = l.{{QbReferralLink.linkId}}) AS broughtByMe,
+    -- Q123b: a friend who passed is a referral rewarded (the reward is what passing earns the referrer).
+    (SELECT count(*) FROM {{QbReferral}} q
+     WHERE q.{{QbReferral.linkId}} = l.{{QbReferralLink.linkId}} AND q.{{QbReferral.status}} = 'REWARDED') AS passedByMe,
+    (SELECT coalesce(sum(q.{{QbReferral.amount}}), 0) FROM {{QbReferral}} q
+     WHERE q.{{QbReferral.linkId}} = l.{{QbReferralLink.linkId}} AND q.{{QbReferral.status}} = 'REWARDED') AS rewardWorth,
+    -- Q123b: the cover of the language shown (as qb.app.feed), else the card's.
+    coalesce(CASE (SELECT u.l FROM unnest(string_to_array(CAST(:languages AS text), ',')) WITH ORDINALITY AS u(l, i)
+                   WHERE u.l = ANY(string_to_array(coalesce(c.{{QbPublicationCard.languages}},
+                                                            c.{{QbPublicationCard.language}}), ','))
+                   ORDER BY u.i LIMIT 1)
+                  WHEN 'ja' THEN c.{{QbPublicationCard.coverJa}} WHEN 'zh' THEN c.{{QbPublicationCard.coverZh}}
+                  WHEN 'en' THEN c.{{QbPublicationCard.coverEn}} END, c.{{QbPublicationCard.cover}}) AS cover,
+    (SELECT s.{{QbSponsor.company}} FROM {{QbSponsor}} s
+     WHERE s.{{QbSponsor.userId}} = c.{{QbPublicationCard.publisherId}}
+       AND s.{{QbSponsor.reviewStatus}} = 'APPROVED' LIMIT 1) AS sponsorName
 FROM {{QbReferralLink}} l
 LEFT JOIN {{QbPublicationCard}} c
     ON CAST(c.{{QbPublicationCard.publicationId}} AS text) = l.{{QbReferralLink.publicationId}}
