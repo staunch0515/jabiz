@@ -857,10 +857,10 @@ export function ResultView({ data, submitted, publication, country, slow, automa
         {/* Q82: a completed attempt may write to the Sponsor about it. */}
         {publication && <ContactSponsor publicationId={data.publicationId} company={publication.sponsorCompany ?? null} />}
       </div>
-      {/* The foot (decision 5): above the bottom menu, as the review page's; on a short page (③b) at the bottom of the
+      {/* The foot (decision 5): right on the bottom menu (its height is `--bottom-bar-offset`); on a short page (③b) at the bottom of the
           screen all the same (`mt-auto` in a page as tall as the screen), not right under the content. */}
       <div data-testid="result-actions"
-        className="bg-background border-border sticky bottom-[calc(var(--bottom-bar-height)+env(safe-area-inset-bottom))] z-10 -mx-4 mt-auto flex gap-2.5 border-t px-3.5 pt-3 pb-3 md:bottom-0">
+        className="bg-background border-border sticky bottom-[calc(var(--bottom-bar-offset,0px)+env(safe-area-inset-bottom))] z-10 -mx-4 mt-auto flex gap-2.5 border-t px-3.5 pt-3 pb-3 md:bottom-0">
         {!survey && (
           <Link to={reviewPath(attemptId)} onNavigate={() => openReviewFromResult(attemptId)} data-testid="result-review"
             className="border-qb-outline bg-background text-foreground flex h-12 flex-1 items-center justify-center rounded-full border text-base font-bold no-underline">

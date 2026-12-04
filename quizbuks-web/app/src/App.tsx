@@ -337,8 +337,10 @@ function SignedIn({ path }: { path: string }) {
         // Q114 M3: where the floating scan button is, the last row scrolls up clear of it too (its share, its picture).
         nav && isFirstLevel(path) && 'pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom)+var(--x-fab-room)+1rem)]',
         (path === HOME || item?.page === 'p') && 'pt-0', item?.page === 'play' && 'py-0',
-        // Board ③b: a short result keeps its two buttons at the bottom of the screen, above the menu (Q121c2).
-        item?.page === 'result' && 'flex-1')}>
+        // Board ③b: a short result keeps its two buttons at the bottom of the screen, right on the menu (Q121c2): the
+        // page fills the screen and leaves room for the menu only, not the 1rem under the last row (the buttons' own bar
+        // has its padding).
+        item?.page === 'result' && 'flex-1 pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom))]')}>
         <OfflineBanner />
         {/* 2026-11-28: a new version is a pill under the header (x.com's "Show new posts"), not a band. */}
         <UpdatePill />
