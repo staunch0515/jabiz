@@ -14,6 +14,17 @@ const draft = (): Draft => ({
   ],
 })
 
+describe('an achievement a condition asks for (Q118a2-2, as the Sponsor app\'s draft.ts)', () => {
+  it('keeps the achievement when the outermost group stops being "all", and goes back unchanged in the save', () => {
+    const top = outer({ op: 'ALL', items: [{ achievement: 'x', beforeAnswer: true }, { node: 'a' }, { passed: true }] })
+    expect(withOp(top, 'ANY', true).items).toEqual([{ achievement: 'x' }, { node: 'a' }, { passed: true }])
+    expect(withBeforeAnswer({ achievement: 'x' }, true, true)).toEqual({ achievement: 'x', beforeAnswer: true })
+    expect(withBeforeAnswer({ achievement: 'x', beforeAnswer: true }, false, true)).toEqual({ achievement: 'x' })
+    const asking: Draft = { ...draft(), nodes: [draft().nodes[0], { ...draft().nodes[1], condition: top }] }
+    expect(saveInputOf(asking).nodes[1].condition).toEqual(top)
+  })
+})
+
 describe('the editor\'s condition rules (tree.TreeRules\' shape)', () => {
   it('allows one pass only, never before answering', () => {
     const group = outer({ op: 'ALL', items: [] })

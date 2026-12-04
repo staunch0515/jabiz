@@ -7,7 +7,7 @@ description: >-
 access: public
 cacheSeconds: 60
 timeoutMs: 2000
-entities: [QbSponsorPage, QbSponsor, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeNodeRef]
+entities: [QbSponsorPage, QbSponsor, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeNodeRef, QbTreeAchievementRef, QbAchievement]
 datasets:
   QbSponsorPage: urn:jabiz:dataset:public:QbSponsorPage
   QbSponsor: urn:jabiz:dataset:public:QbSponsor
@@ -16,6 +16,8 @@ datasets:
   QbTreeNode: urn:jabiz:dataset:public:QbTreeNode
   QbTreeNodeDef: urn:jabiz:dataset:public:QbTreeNodeDef
   QbTreeNodeRef: urn:jabiz:dataset:public:QbTreeNodeRef
+  QbTreeAchievementRef: urn:jabiz:dataset:public:QbTreeAchievementRef
+  QbAchievement: urn:jabiz:dataset:public:QbAchievement
 params:
   handle: { like: QbSponsorPage.handle, required: true, description: The page's handle (lowercase) }
 results:
@@ -29,6 +31,7 @@ results:
   condition:   { kind: { type: text } }
   seq:         { from: QbTreeNodeDef.seq }
   refs:        { kind: { type: text } }
+  achievements: { kind: { type: text } }
 list:
   sorts: [seq]
   defaultSort: { field: seq, asc: true }
@@ -37,7 +40,8 @@ list:
 -- The public views hold the graphs Takers light that are in effect and their versions in effect only (fixed scope);
 -- the page shows only while its Sponsor is approved, as qb.public.sponsor-page does. refs are the nodes the condition
 -- names as the version in effect resolved them, each {node, tree, name, lit}, never lit: nobody is signed in (the
--- signed-in page reads qb.app.tree instead).
+-- signed-in page reads qb.app.tree instead). Q118a2-2: achievements are those the condition names, each {achievement,
+-- name, issuerId, held}, never held (decision E: the names, nothing of anybody's).
 SELECT CAST(t.{{QbTree.treeId}} AS text) AS treeId, t.{{QbTree.ownerKind}} AS ownerKind,
        CAST(v.{{QbTreeVersion.name}} AS text) AS treeName,
        CAST(v.{{QbTreeVersion.description}} AS text) AS treeDescription,
@@ -57,7 +61,17 @@ SELECT CAST(t.{{QbTree.treeId}} AS text) AS treeId, t.{{QbTree.ownerKind}} AS ow
                      ORDER BY r.{{QbTreeNodeRef.refNodeId}}), '[]'::jsonb)
              FROM {{QbTreeNodeRef}} r
              WHERE r.{{QbTreeNodeRef.treeId}} = CAST(t.{{QbTree.treeId}} AS text)
-               AND r.{{QbTreeNodeRef.nodeId}} = d.{{QbTreeNodeDef.nodeId}}) AS text) AS refs
+               AND r.{{QbTreeNodeRef.nodeId}} = d.{{QbTreeNodeDef.nodeId}}) AS text) AS refs,
+       CAST((SELECT coalesce(jsonb_agg(jsonb_build_object(
+                     'achievement', ar.{{QbTreeAchievementRef.achievementId}},
+                     'name', CAST(a.{{QbAchievement.name}} AS jsonb),
+                     'issuerId', a.{{QbAchievement.ownerId}},
+                     'held', false)
+                     ORDER BY ar.{{QbTreeAchievementRef.achievementId}}), '[]'::jsonb)
+             FROM {{QbTreeAchievementRef}} ar
+             LEFT JOIN {{QbAchievement}} a ON CAST(a.{{QbAchievement.achievementId}} AS text) = ar.{{QbTreeAchievementRef.achievementId}}
+             WHERE ar.{{QbTreeAchievementRef.treeId}} = CAST(t.{{QbTree.treeId}} AS text)
+               AND ar.{{QbTreeAchievementRef.nodeId}} = d.{{QbTreeNodeDef.nodeId}}) AS text) AS achievements
 FROM {{QbSponsorPage}} p
 JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = p.{{QbSponsorPage.userId}}
 JOIN {{QbTree}} t ON t.{{QbTree.ownerKind}} = 'SPONSOR' AND t.{{QbTree.ownerId}} = p.{{QbSponsorPage.userId}}

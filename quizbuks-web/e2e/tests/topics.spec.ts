@@ -170,10 +170,11 @@ test('headquarters add topics, a sponsor uses them, and strict mode keeps only t
   const strict = section.getByTestId('strict-topics-switch')
   // Strict mode needs a liked topic first.
   await expect(strict).toBeDisabled()
-  await expect(section.getByTestId('strict-topics-needs')).toBeVisible()
+  // Said under the switch (board ㉛), the topics pills that are pressed.
+  await expect(section.getByTestId('strict-topics')).toContainText('Choose at least one topic first.')
   const liked = section.getByTestId(`liked-topic-${second.code}`)
   await liked.click()
-  await expect(liked).toBeChecked()
+  await expect(liked).toHaveAttribute('aria-pressed', 'true')
   await expect(strict).toBeEnabled()
   await strict.click()
   await expect(strict).toBeChecked()

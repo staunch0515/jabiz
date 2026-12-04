@@ -111,6 +111,9 @@ test.describe('the search and the drawer at 390 px, in Chinese (screenshots for 
     await expect(rows.nth(0).getByTestId('feed-card-left')).toHaveAttribute('data-soon', 'true')
     await expect(rows.nth(0).getByTestId('search-row-reward')).toHaveText(/古树普洱试饮装\s*·\s*值\s*100\s*学分/)
     await expect(rows.nth(0).getByTestId('search-row-gains')).toHaveText(/点亮\s*1\s*个技能点\s*·\s*成就「普洱入门」/)
+    // Q122a3: the whole line shows, wrapped as the board's (nothing cut off at its right).
+    expect(await rows.nth(0).getByTestId('search-row-gains-text').evaluate((line) => line.scrollWidth <= line.clientWidth))
+      .toBe(true)
     await expect(rows.nth(1).getByTestId('feed-card-left')).toHaveText(/还剩\s*3\s*天\s*5\s*小时$/)
     await expect(rows.nth(1).getByTestId('search-row-reward')).toHaveText(/最高\s*50\s*学分/)
     await expect(rows.nth(1).getByTestId('search-row-gains')).toHaveCount(0)

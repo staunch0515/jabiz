@@ -124,11 +124,12 @@ describe('the old addresses (F-F4 section 3)', () => {
 
   it('that changed are found by path and query, nothing else', () => {
     expect(legacyTarget('/delete-account')).toBe('/auth/account-deletion')
-    expect(legacyTarget('/account', '?section=details')).toBe('/account/details')
-    expect(legacyTarget('/account', '?section=details&from=mail')).toBe('/account/details')
+    expect(legacyTarget('/account', '?section=details')).toBe('/account/profile')
+    expect(legacyTarget('/account', '?section=details&from=mail')).toBe('/account/profile')
     expect(legacyTarget('/account')).toBeNull()
     expect(legacyTarget('/account', '?section=security')).toBeNull()
-    expect(legacyTarget('/account/details')).toBeNull()
+    // Q121f (board ㉗): "About me" is on the profile now.
+    expect(legacyTarget('/account/details')).toBe('/account/profile')
     expect(legacyTarget('/delete-account/')).toBeNull()
   })
 
@@ -203,7 +204,7 @@ describe('the rows of "Me" (F-F4)', () => {
 
   it('hold every entry the old account menu and the top-right menu had', () => {
     const paths = rows.map((row) => row.path)
-    for (const old of ['/account/profile', '/account/details', '/account/certificates', '/account/security',
+    for (const old of ['/account/profile', '/account/certificates', '/account/security',
       '/account/mail', '/account/preferences', '/account/id', '/referrals', '/wallet', '/maps', '/help', '/about']) {
       expect(paths, old).toContain(old)
     }

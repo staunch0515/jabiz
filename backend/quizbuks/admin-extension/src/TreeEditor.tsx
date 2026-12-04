@@ -388,6 +388,12 @@ function GroupEditor({ group, whole, outermost, others, nameOf, disabled, onChan
                     </span>
                   )}
                 </>
+              ) : 'achievement' in item ? (
+                // Q118a2-2: an official achievement the condition asks for, kept and removable (picked from Q118b).
+                <span className="text-sm" data-testid="condition-achievement">
+                  {t(item.beforeAnswer === true && allowBefore ? 'trees.editor.achievementItemBefore'
+                    : 'trees.editor.achievementItem', { id: item.achievement })}
+                </span>
               ) : <span className="text-sm">{t('trees.editor.passItem')}</span>}
             <Button type="button" variant="ghost" size="icon" disabled={disabled}
               aria-label={t('trees.editor.removeItem')} data-testid="condition-remove"

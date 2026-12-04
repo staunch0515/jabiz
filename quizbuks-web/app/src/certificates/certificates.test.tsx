@@ -1,5 +1,5 @@
-import { configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
+import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -309,10 +309,10 @@ describe('certificates (Q77, F-S5b)', () => {
       certificationNames: null, certificateNames: null, issuerName: null, holderName: null, heldFrom: null,
       validUntil: null, issuedAt: null, revokedAt: null } })
     render(<App />)
-    expect(await screen.findByTestId('verify-state')).toHaveTextContent('Link turned off')
+    expect(await screen.findByTestId('verify-state')).toHaveTextContent('Link closed')
     expect(screen.getByTestId('verify-disabled')).toBeInTheDocument()
     expect(screen.queryByTestId('verify-holder')).toBeNull()
-    expect(screen.queryByTestId('verify-certification')).toBeNull()
+    expect(screen.getByTestId('verify-certification')).toHaveTextContent('This certificate cannot be seen')
     await expectAccessible()
     cleanup()
     vi.restoreAllMocks()
@@ -363,3 +363,85 @@ describe('certificates (Q77, F-S5b)', () => {
     expect(await screen.findByText('This page is not available')).toBeInTheDocument()
   })
 })
+
+describe('the certificate check as the boards ㊻ ㊻b ㊻c ㊻d draw it (Q122c, prototype v204)', () => {
+  const TEA: VerifiedCertificate = { ...VERIFIED, certificateNames: { zh: '古树茶寻访者', en: 'Old tea tree finder' },
+    issuerName: '云岭茶舍（样板）', holderName: '林小雨', heldFrom: '2026-11-28T03:00:00Z' }
+  const TEA_KEY = 'qb-7f3k-9x2m-p4td'
+
+  beforeEach(async () => {
+    await changeLanguage('zh')
+    window.history.replaceState(null, '', `/verify/${TEA_KEY}`)
+  })
+  afterEach(() => changeLanguage('en'))
+
+  /** The details as label → value, in their order. */
+  function details() {
+    const list = screen.getByTestId('verify-details')
+    return [...list.querySelectorAll('dt')].map((dt) => `${dt.textContent}｜${dt.nextElementSibling?.textContent}`)
+  }
+
+  it('㊻ valid: the brand, the title, the name with 有效, the four rows in order and the note, no bar or links', async () => {
+    server({ signedIn: false, verified: { ...TEA } })
+    render(<App />)
+    const page = await screen.findByTestId('verify-page')
+    expect(screen.getByTestId('verify-brand')).toHaveTextContent('好好学习吧')
+    expect(within(page).getByRole('heading', { level: 1 })).toHaveTextContent('证书核实')
+    expect(screen.getByTestId('verify-certification')).toHaveTextContent('古树茶寻访者')
+    expect(screen.getByTestId('verify-state')).toHaveTextContent('有效')
+    expect(details()).toEqual(['颁发方｜云岭茶舍（样板）', '持有人｜林小雨', '点亮｜2026年11月28日', `证书号｜${TEA_KEY}`])
+    expect(screen.getByTestId('verify-hint')).toHaveTextContent('这一页是好好学习吧对这张证书的记录。名字是颁发时证书上的名字。')
+    expect(screen.queryByTestId('public-header')).toBeNull()
+    expect(screen.queryByTestId('public-back')).toBeNull()
+    expect(screen.queryByTestId('legal-links')).toBeNull()
+    expect(screen.queryByTestId('spinner')).toBeNull()
+    await expectAccessible()
+  })
+
+  it('㊻ signed in looks the same: no bar and no way back but the gesture', async () => {
+    session.store('access', 'refresh')
+    server({ verified: { ...TEA } })
+    render(<App />)
+    await screen.findByTestId('verify-page')
+    expect(screen.queryByTestId('public-back')).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'App' })).toBeNull()
+  })
+
+  it('㊻b revoked: 已撤销 and the day it was revoked before the number', async () => {
+    server({ signedIn: false, verified: { ...TEA, revokedAt: '2026-12-01T03:00:00Z' } })
+    render(<App />)
+    expect(await screen.findByTestId('verify-state')).toHaveTextContent('已撤销')
+    expect(details()).toEqual(['颁发方｜云岭茶舍（样板）', '持有人｜林小雨', '点亮｜2026年11月28日',
+      '撤销｜2026年12月1日', `证书号｜${TEA_KEY}`])
+  })
+
+  it('㊻b expired (a certificate with an end): 已过期 grey, and 有效期 in place of 点亮', async () => {
+    server({ signedIn: false, verified: { ...TEA, validUntil: '2026-11-30T03:00:00Z' } })
+    render(<App />)
+    expect(await screen.findByTestId('verify-state')).toHaveTextContent('已过期')
+    expect(details()).toEqual(['颁发方｜云岭茶舍（样板）', '持有人｜林小雨', '有效期｜2026年11月28日 – 2026年11月30日',
+      `证书号｜${TEA_KEY}`])
+  })
+
+  it('㊻c switched off: 看不到这张证书, 链接已关闭 and the sentence, nothing else', async () => {
+    server({ signedIn: false, verified: { ...TEA, shared: false, holderName: null, issuerName: null } })
+    render(<App />)
+    expect(await screen.findByTestId('verify-certification')).toHaveTextContent('看不到这张证书')
+    expect(screen.getByTestId('verify-state')).toHaveTextContent('链接已关闭')
+    expect(screen.getByTestId('verify-disabled'))
+      .toHaveTextContent('持有人关掉了这个链接，所以这里不显示证书的任何内容。需要的话，请持有人重新打开。')
+    expect(screen.queryByTestId('verify-details')).toBeNull()
+    expect(screen.queryByTestId('verify-hint')).toBeNull()
+  })
+
+  it('㊻d none: 没有这张证书, the sentence and the way to the app', async () => {
+    server({ signedIn: false, verified: null })
+    render(<App />)
+    const none = await screen.findByTestId('verify-not-found')
+    expect(within(none).getByRole('heading', { level: 1 })).toHaveTextContent('没有这张证书')
+    expect(none).toHaveTextContent('请核对证书号，或者向持有人要核实链接。')
+    expect(screen.getByTestId('verify-home')).toHaveTextContent('去好好学习吧看看')
+    expect(screen.getByTestId('verify-home')).toHaveAttribute('href', '/')
+  })
+})
+

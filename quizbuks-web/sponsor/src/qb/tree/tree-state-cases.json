@@ -1,5 +1,5 @@
 {
-  "about": "F-S3: what the graph component shows of a node to a person. The server's tree.TreeNodeStates (TreeNodeStatesTest) and the pages' qb/tree/states.ts pass these cases. litRefs are the nodes the condition names that are lit now; startable: qb.app.feed with the tree parameter has a row of the node.",
+  "about": "F-S3: what the graph component shows of a node to a person. The server's tree.TreeNodeStates (TreeNodeStatesTest) and the pages' qb/tree/states.ts pass these cases. litRefs are the nodes the condition names that are lit now; heldAchievements (Q118a2-2, absent = none) the achievements it names that the person holds now; startable: qb.app.feed with the tree parameter has a row of the node.",
   "cases": [
     { "name": "lit wins over everything", "lit": true, "unmet": ["g/a"], "startable": true, "litRefs": [],
       "condition": { "op": "ALL", "items": [{ "node": "a", "beforeAnswer": true }, { "passed": true }] }, "state": "LIT" },
@@ -22,6 +22,14 @@
     { "name": "no pass asked, all lit (lighting not yet run)", "lit": false, "unmet": [], "startable": false, "litRefs": ["b", "c"],
       "condition": { "op": "ALL", "items": [{ "node": "b" }, { "node": "c" }] }, "state": "WAITING" },
     { "name": "nested groups", "lit": false, "unmet": [], "startable": true, "litRefs": ["c"],
-      "condition": { "op": "ALL", "items": [{ "op": "ANY", "items": [{ "node": "b" }, { "node": "c" }] }, { "passed": true }] }, "state": "CAN_ANSWER" }
+      "condition": { "op": "ALL", "items": [{ "op": "ANY", "items": [{ "node": "b" }, { "node": "c" }] }, { "passed": true }] }, "state": "CAN_ANSWER" },
+    { "name": "an achievement held and a pass to make", "lit": false, "unmet": [], "startable": true, "litRefs": [], "heldAchievements": ["x"],
+      "condition": { "op": "ALL", "items": [{ "achievement": "x" }, { "passed": true }] }, "state": "CAN_ANSWER" },
+    { "name": "an achievement not held", "lit": false, "unmet": [], "startable": true, "litRefs": [], "heldAchievements": [],
+      "condition": { "op": "ALL", "items": [{ "achievement": "x" }, { "passed": true }] }, "state": "MISSING" },
+    { "name": "an achievement before answering not held locks it", "lit": false, "unmet": ["a:x"], "startable": false, "litRefs": [],
+      "condition": { "op": "ALL", "items": [{ "achievement": "x", "beforeAnswer": true }, { "passed": true }] }, "state": "LOCKED" },
+    { "name": "a node or an achievement: the achievement held", "lit": false, "unmet": [], "startable": false, "litRefs": [], "heldAchievements": ["x"],
+      "condition": { "op": "ALL", "items": [{ "op": "ANY", "items": [{ "node": "b" }, { "achievement": "x" }] }, { "passed": true }] }, "state": "WAITING" }
   ]
 }

@@ -46,9 +46,23 @@ class TreeStatesIT extends TreeItSupport {
             Map<String, Object> condition = JSON.readValue(String.valueOf(row.get("condition")), Map.class);
             states.put(String.valueOf(row.get("nodeId")), TreeNodeStates.of(new TreeNodeStates.Facts(
                 Boolean.TRUE.equals(row.get("lit")), unmet, startable.contains(row.get("nodeId")),
-                com.jabiz.quizbuks.tree.TreeCondition.parse(condition), Set.copyOf(litRefs))).name());
+                com.jabiz.quizbuks.tree.TreeCondition.parse(condition), Set.copyOf(litRefs),
+                heldAchievements(row.get("achievements")))).name());
         }
         return states;
+    }
+
+    /** Q118a2-2: the achievements the condition names that the person holds, as the pages read them. */
+    @SuppressWarnings("unchecked")
+    private static Set<String> heldAchievements(Object column) {
+        if (column == null) {
+            return Set.of();
+        }
+        List<Map<String, Object>> achievements = JSON.readValue(String.valueOf(column), List.class);
+        Set<String> held = new java.util.LinkedHashSet<>();
+        achievements.stream().filter(a -> Boolean.TRUE.equals(a.get("held")))
+            .forEach(a -> held.add(String.valueOf(a.get("achievement"))));
+        return held;
     }
 
     @Test
@@ -339,7 +353,7 @@ class TreeStatesIT extends TreeItSupport {
             .containsExactlyInAnyOrder(map.basics(), map.advanced(), map.expert());
         assertThat(publicTree(handle)).allSatisfy(row -> assertThat(row)
             .containsOnlyKeys("treeId", "ownerKind", "treeName", "treeDescription", "nodeId", "name", "description",
-                "condition", "seq", "refs")
+                "condition", "seq", "refs", "achievements")
             .containsEntry("treeId", map.treeId()));
         assertThat(publicTree(handle)).filteredOn(row -> map.expert().equals(row.get("nodeId"))).singleElement()
             .satisfies(row -> assertThat(String.valueOf(row.get("refs"))).contains(map.basics())

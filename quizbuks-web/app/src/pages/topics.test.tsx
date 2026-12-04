@@ -94,14 +94,14 @@ describe('liked topics and strict mode (F-S9)', () => {
   it('offers the words of the list in the reader\'s language and saves each choice at once', async () => {
     const { calls } = server()
     const { container } = renderTopics()
-    expect(await screen.findByLabelText('Travel')).toBeInTheDocument()
-    expect(screen.getByLabelText('Art')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Travel' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Art' })).toBeInTheDocument()
     // Deactivated and merged words are not offered anew.
-    expect(screen.queryByLabelText(/Retired/)).toBeNull()
-    expect(screen.queryByLabelText(/Hiking/)).toBeNull()
+    expect(screen.queryByRole('button', { name: /Retired/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Hiking/ })).toBeNull()
     // Strict mode needs a liked topic first.
     expect(screen.getByTestId('strict-topics-switch')).toBeDisabled()
-    expect(screen.getByTestId('strict-topics-needs')).toBeInTheDocument()
+    expect(screen.getByTestId('strict-topics')).toHaveTextContent('Choose at least one topic first.')
     await userEvent.click(screen.getByTestId('liked-topic-art'))
     await waitFor(() => expect(calls('QB_SETTINGS_SAVE')).toContainEqual(
       expect.objectContaining({ likedTopics: ['art'] })))
@@ -115,10 +115,10 @@ describe('liked topics and strict mode (F-S9)', () => {
   it('keeps a word liked before that is no longer offered, and turns strict mode off any time', async () => {
     const { calls } = server({ likedTopics: 'retired,hiking', strictTopics: true })
     renderTopics()
-    expect(await screen.findByTestId('liked-topic-retired')).toBeChecked()
-    expect(screen.getByTestId('liked-topic-retired').closest('li')).toHaveTextContent('Retired No longer offered')
+    expect(await screen.findByTestId('liked-topic-retired')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('liked-topic-retired')).toHaveTextContent('Retired (No longer offered)')
     // A merged word is shown by the word it counts as.
-    expect(screen.getByTestId('liked-topic-hiking').closest('li')).toHaveTextContent('Travel')
+    expect(screen.getByTestId('liked-topic-hiking')).toHaveTextContent('Travel')
     await waitFor(() => expect(screen.getByTestId('strict-topics-switch')).toBeChecked())
     await userEvent.click(screen.getByTestId('strict-topics-switch'))
     await waitFor(() => expect(calls('QB_SETTINGS_SAVE')).toContainEqual(
@@ -130,7 +130,7 @@ describe('liked topics and strict mode (F-S9)', () => {
     window.history.replaceState(null, '', '/account/blocks')
     const { container } = render(<App />)
     expect(await screen.findByTestId('account-topics')).toHaveTextContent('Topics you like')
-    expect(await screen.findByTestId('liked-topic-travel')).toBeChecked()
+    expect(await screen.findByTestId('liked-topic-travel')).toHaveAttribute('aria-pressed', 'true')
     await expectAccessible(container)
     window.history.replaceState(null, '', '/')
     render(<App />)

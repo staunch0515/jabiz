@@ -179,6 +179,8 @@ export const TREE = {
   sponsorBindable: 'qb.sponsor.tree-bindable-nodes',
   /** F-S3e: the platform's nodes a Sponsor's map may name in its conditions. */
   sponsorReferenceable: 'qb.sponsor.tree-referenceable-nodes',
+  /** Q118a2-2: the achievements the conditions of the caller's graph may name. */
+  sponsorConditionAchievements: 'qb.sponsor.condition-achievements',
   /** F-S3d: the Sponsor's editor (`tree.TreeProcesses`). */
   create: 'QB_TREE_CREATE',
   save: 'QB_TREE_DRAFT_SAVE',

@@ -1,41 +1,30 @@
 import { ApiError, i18n, useAuth } from '@jabiz/client'
-import {
-  Alert,
-  AlertDescription,
-  Button,
-  Combobox,
-  Input,
-  Label,
-  PageState,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@jabiz/ui'
+import { Alert, AlertDescription, Button, Checkbox, cn, Input, Label } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleCheck, MailWarning } from 'lucide-react'
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Loading, RowPlaceholder } from '../frame/Placeholder'
 import { browserHints, currencyOf, guessCountry } from '../country'
 import { APP } from '../messages'
-import { readCountries, readCurrencies, saveProfile, type Country, type DictionaryItem, type Profile,
-  type ProfileOutput } from '../qb/api'
-import { CONSENTS_QUERY, useMyConsents } from '../qb/ConsentGate'
+import { readMyAnswers, saveMyAnswers } from '../qb/audience'
+import { readCountries, readCurrencies, saveProfile, type Country, type Profile, type ProfileOutput } from '../qb/api'
+import { CONSENTS_QUERY, LegalLink, useMyConsents } from '../qb/ConsentGate'
 import { CODE, LEGAL } from '../qb/ids'
 import { QB } from '../qb/messages'
-import { fieldProblem, generalProblem } from '../qb/problems'
-import { TermsAgreement, acceptedVersions } from '../qb/TermsAgreement'
+import { fieldProblem, generalProblem, problemText } from '../qb/problems'
+import { acceptedVersions } from '../qb/TermsAgreement'
+import './account/messages'
+import { LocationFields } from './location/LocationFields'
+import { ANSWERS_QUERY, detailsOf, DetailsFields, sameDetails, toAnswers, type DetailsValues } from './ProfileDetails'
 
 /** The query of the caller's profile, which the routes read too. */
 export const PROFILE_QUERY = ['qb', 'profile'] as const
 
 const FIELDS = ['displayName', 'countryCode', 'city', 'preferredCurrency', 'acceptTerms'] as const
 
-/** A country's name in the interface language, else in English, else its code. */
-function countryName(country: Country, language: string): string {
-  return country.name[language] ?? country.name.en ?? country.code
-}
+/** The bar at the bottom of the page that holds the button (㉗ ㉟b), above the bottom menu where there is one. */
+const BOTTOM_BAR = 'bg-background border-border sticky z-10 -mx-4 mt-6 flex flex-col gap-3 border-t px-4 pt-3 pb-6'
 
 /**
  * Says the address is not verified yet: QuizBuks writes need it (D-Q2-1), so the form cannot be saved. After following
@@ -60,85 +49,117 @@ function VerifyFirst() {
   )
 }
 
-/**
- * A taker's profile (U-02 – U-04, U-70; `QB_PROFILE_SAVE`): name, country, city and the currency amounts are compared
- * in. The first save completes registration (the welcome page); later ones edit it (the account page), refused when
- * somebody changed it meanwhile. A new profile starts from the name given at sign-up and the browser's country.
- */
-export function ProfileForm({ profile, submitLabel, onSaved, consent = false, brief = false }: {
-  profile: Profile | null
-  submitLabel: string
-  onSaved?: (output: ProfileOutput) => void
-  /** Registration's second step: the terms and the privacy policy in effect are accepted with it (Q7-3). */
-  consent?: boolean
-  /**
-   * The short step after a share link (Q15): the country (and the terms) only; the name is the one signed up with,
-   * else the address's part before the @, and the currency the country's. Both can be changed on the account page.
-   */
-  brief?: boolean
-}) {
-  const countries = useQuery({ queryKey: ['qb', 'countries'], queryFn: readCountries, staleTime: Infinity })
-  const currencies = useQuery({ queryKey: ['qb', 'currencies', i18n.language], queryFn: readCurrencies })
-  const { t } = useTranslation(QB)
-  if (countries.isError || currencies.isError) return <PageState kind="error" description={t('failed')} />
-  if (!countries.data || !currencies.data) return <PageState kind="loading" />
-  return <ProfileFields profile={profile} countries={countries.data} currencies={currencies.data}
-    submitLabel={submitLabel} onSaved={onSaved} consent={consent} brief={brief} />
-}
-
 /** A name from an address: the part before the @, at most the profile's length. */
 export function nameFromEmail(email: string | null | undefined): string {
   const local = (email ?? '').split('@')[0]?.trim() ?? ''
   return local.slice(0, 100)
 }
 
-function ProfileFields({ profile, countries, currencies, submitLabel, onSaved, consent, brief }: {
+/**
+ * The currency to save with a country (the profile shows none since Q121f: board ㉜ has it): the one chosen stays, unless
+ * it was the old country's own, which then follows the new country (the requester's approval, 2026-12-03).
+ */
+export function currencyFor(profile: Profile | null, countryCode: string | null, offered: readonly string[]): string {
+  const now = profile?.preferredCurrency
+  if (!now) return currencyOf(countryCode, offered)
+  if (countryCode !== profile?.countryCode && now === currencyOf(profile?.countryCode ?? null, offered)) {
+    return currencyOf(countryCode, offered)
+  }
+  return now
+}
+
+/**
+ * A taker's profile (U-02 – U-04, U-70; `QB_PROFILE_SAVE`), as board ㉗ (`mode="profile"`) and board ㉟b
+ * (`mode="welcome"`) draw it: the name with what it is for, where they live (`LocationFields`, the boards ㉟c ㉟d
+ * rising from it), and the button in a bar at the bottom. The first save completes registration (the welcome page,
+ * which also accepts the texts in effect in one line, Q7-3); later ones edit it, refused when somebody changed it
+ * meanwhile. On the profile the details for matching follow (Q47, `QB_PROFILE_ATTRIBUTES_SAVE`) and `children` (the
+ * answers to Sponsors' questions, ㉗b), and its one "Save" runs both processes, the second only when something of it
+ * changed; when only the first went through the page says so (the requester's approval of the plan, 2026-12-03).
+ */
+export function ProfileForm({ profile, mode, onSaved, children }: {
+  profile: Profile | null
+  mode: 'profile' | 'welcome'
+  onSaved?: (output: ProfileOutput) => void
+  children?: ReactNode
+}) {
+  const countries = useQuery({ queryKey: ['qb', 'countries'], queryFn: readCountries, staleTime: Infinity })
+  const currencies = useQuery({ queryKey: ['qb', 'currencies', i18n.language], queryFn: readCurrencies })
+  const answers = useQuery({ queryKey: ANSWERS_QUERY, queryFn: readMyAnswers, enabled: mode === 'profile' })
+  const { t } = useTranslation(QB)
+  const failed = countries.error ?? currencies.error ?? (mode === 'profile' ? answers.error : null)
+  if (failed) {
+    return <p className="text-destructive text-sm" role="alert" data-testid="profile-load-error">{problemText(failed) || t('failed')}</p>
+  }
+  if (!countries.data || !currencies.data || (mode === 'profile' && !answers.data)) {
+    return <Loading data-testid="profile-loading"><RowPlaceholder count={4} /></Loading>
+  }
+  return <ProfileFields profile={profile} countries={countries.data} currencies={currencies.data.map((c) => c.code)}
+    details={mode === 'profile' ? detailsOf(answers.data ?? []) : null} mode={mode} onSaved={onSaved}>
+    {children}
+  </ProfileFields>
+}
+
+function ProfileFields({ profile, countries, currencies, details: savedDetails, mode, onSaved, children }: {
   profile: Profile | null
   countries: Country[]
-  currencies: DictionaryItem[]
-  submitLabel: string
+  currencies: string[]
+  details: DetailsValues | null
+  mode: 'profile' | 'welcome'
   onSaved?: (output: ProfileOutput) => void
-  consent: boolean
-  brief: boolean
+  children?: ReactNode
 }) {
-  const { t, i18n: { language } } = useTranslation(APP)
-  const { t: tQb } = useTranslation(QB)
-  const { displayName: signedUpAs, email, emailVerified } = useAuth()
+  const { t } = useTranslation(APP)
+  const { displayName: signedUpAs, emailVerified } = useAuth()
   const queryClient = useQueryClient()
   const id = useId()
-  // The short step shows no name: never the sign-in name when it is the address itself (an account a mailed link
-  // opened has none other), which would then be shown to sponsors.
+  const welcome = mode === 'welcome'
+  // Never the address itself as a name (an account a mailed link opened has none other): it would be shown to
+  // Sponsors. Without a name signed up with, the field starts empty and must be filled (board ㉟b shows it always).
   const [displayName, setDisplayName] = useState(() => profile?.displayName
-    || (brief ? (signedUpAs && !signedUpAs.includes('@') ? signedUpAs : nameFromEmail(email)) : signedUpAs || ''))
+    || (signedUpAs && !signedUpAs.includes('@') ? signedUpAs : ''))
   const [countryCode, setCountryCode] = useState<string | null>(() => {
     if (profile?.countryCode) return profile.countryCode
     const { languages, timeZone } = browserHints()
     return guessCountry(languages, timeZone, new Set(countries.map((c) => c.code)))
   })
   const [city, setCity] = useState(() => profile?.city ?? '')
-  const [currency, setCurrency] = useState(() => profile?.preferredCurrency
-    ?? currencyOf(countryCode, currencies.map((c) => c.code)))
-  const [saved, setSaved] = useState(false)
+  const [details, setDetails] = useState<DetailsValues | null>(savedDetails)
+  const [savedAs, setSavedAs] = useState(savedDetails)
+  const [outcome, setOutcome] = useState<'saved' | 'partial' | null>(null)
   const [acceptTerms, setAcceptTerms] = useState(false)
   // The texts in effect, accepted with the first save (none in effect: nothing to accept).
-  const terms = useMyConsents(LEGAL.appKinds, consent && emailVerified)
-  const asksTerms = consent && (terms.data?.length ?? 0) > 0
+  const terms = useMyConsents(LEGAL.appKinds, welcome && emailVerified)
+  const asksTerms = welcome && (terms.data?.length ?? 0) > 0
 
   const save = useMutation({
-    mutationFn: () => saveProfile({
-      displayName: displayName.trim(),
-      countryCode: countryCode ?? '',
-      city: city.trim() === '' ? null : city.trim(),
-      // The short step shows no currency: the country's.
-      preferredCurrency: brief ? currencyOf(countryCode, currencies.map((c) => c.code)) : currency,
-      baseRevision: profile?.revision ?? null,
-      ...(asksTerms ? { acceptTerms, ...acceptedVersions(terms.data) } : {}),
-    }),
-    onSuccess: async (output) => {
-      setSaved(true)
+    mutationFn: async () => {
+      const output = await saveProfile({
+        displayName: displayName.trim(),
+        countryCode: countryCode ?? '',
+        city: city.trim() === '' ? null : city.trim(),
+        preferredCurrency: currencyFor(profile, countryCode, currencies),
+        baseRevision: profile?.revision ?? null,
+        ...(asksTerms ? { acceptTerms, ...acceptedVersions(terms.data) } : {}),
+      })
       // The consents first: once the profile is complete, the prompt reads them, and must not see the old ones.
       await queryClient.invalidateQueries({ queryKey: CONSENTS_QUERY })
       await queryClient.invalidateQueries({ queryKey: PROFILE_QUERY })
+      if (details && savedAs && !sameDetails(details, savedAs)) {
+        try {
+          await saveMyAnswers(toAnswers(details))
+        } catch {
+          return { output, partial: true }
+        }
+        setSavedAs(details)
+        // What the taker can answer follows what they told (Q47): the feed and the pages read it again.
+        await Promise.all([ANSWERS_QUERY, ['qb', 'feed'], ['qb', 'publication']].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey })))
+      }
+      return { output, partial: false }
+    },
+    onSuccess: ({ output, partial }) => {
+      setOutcome(partial ? 'partial' : 'saved')
       onSaved?.(output)
     },
     // A text changed meanwhile: read it again, and the agreement with it.
@@ -152,94 +173,74 @@ function ProfileFields({ profile, countries, currencies, submitLabel, onSaved, c
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    setSaved(false)
+    setOutcome(null)
     save.mutate()
   }
   const problem = (field: string) => fieldProblem(save.error, field)
   const general = generalProblem(save.error, FIELDS)
-  const options = countries
-    .map((c) => ({ value: c.code, label: countryName(c, language) }))
-    .sort((a, b) => a.label.localeCompare(b.label, language))
+  const edit = <V,>(set: (value: V) => void) => (value: V) => {
+    setOutcome(null)
+    set(value)
+  }
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-4" data-testid="profile-form">
+    <form noValidate onSubmit={submit} className="flex flex-col" data-testid="profile-form">
       <VerifyFirst />
-      {(!brief || problem('displayName')) && <div className="flex flex-col gap-2">
-        <Label htmlFor={`${id}-name`}>{t('profile.displayName')}</Label>
-        <Input id={`${id}-name`} value={displayName} required maxLength={100} autoComplete="nickname"
+      <div className="flex flex-col gap-1.5 pt-4 pb-[18px]">
+        <Label htmlFor={`${id}-name`} className="text-[15px] font-bold">{t('set.profile.name')}</Label>
+        <Input id={`${id}-name`} value={displayName} required maxLength={100} autoComplete="nickname" className="h-11"
           aria-invalid={problem('displayName') ? true : undefined}
-          aria-describedby={problem('displayName') ? `${id}-name-error` : undefined}
-          data-testid="profile-name" onChange={(event) => setDisplayName(event.target.value)} />
+          aria-describedby={`${id}-name-hint${problem('displayName') ? ` ${id}-name-error` : ''}`}
+          data-testid="profile-name" onChange={(event) => edit(setDisplayName)(event.target.value)} />
+        <span id={`${id}-name-hint`} className="text-muted-foreground text-[13px]" data-testid="profile-name-hint">
+          {welcome ? t('set.welcome.nameHint') : t('set.profile.nameHint')}
+        </span>
         {problem('displayName') && (
           <p id={`${id}-name-error`} className="text-destructive text-sm">{problem('displayName')}</p>
         )}
-      </div>}
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={`${id}-country`}>{t('profile.country')}</Label>
-        <Combobox id={`${id}-country`} value={countryCode} onChange={setCountryCode} options={options} required
-          placeholder={t('profile.chooseCountry')} searchPlaceholder={t('profile.searchCountry')}
-          emptyText={t('profile.noCountry')} invalid={!!problem('countryCode')}
-          aria-describedby={problem('countryCode') ? `${id}-country-error` : undefined} data-testid="profile-country" />
-        {problem('countryCode') && (
-          <p id={`${id}-country-error`} className="text-destructive text-sm">{problem('countryCode')}</p>
+      </div>
+      <LocationFields countries={countries} countryCode={countryCode} onCountry={edit(setCountryCode)}
+        city={city} onCity={edit(setCity)} countryError={problem('countryCode')} cityError={problem('city')} />
+      {details && (
+        <>
+          <div aria-hidden className="bg-border mt-[18px] h-px" />
+          <DetailsFields values={details} onChange={edit(setDetails)} />
+        </>
+      )}
+      {children}
+      <div className={cn(BOTTOM_BAR, welcome ? 'bottom-0'
+        : 'bottom-[calc(var(--bottom-bar-height)+env(safe-area-inset-bottom))] md:bottom-0')} data-testid="profile-bar">
+        {general && (
+          <Alert variant="destructive" data-testid="profile-error">
+            <AlertDescription>{general}</AlertDescription>
+          </Alert>
         )}
-      </div>
-      {!brief && <>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={`${id}-city`}>{t('profile.city')}</Label>
-        <Input id={`${id}-city`} value={city} maxLength={100} autoComplete="address-level2"
-          aria-invalid={problem('city') ? true : undefined}
-          aria-describedby={problem('city') ? `${id}-city-error` : undefined} data-testid="profile-city"
-          onChange={(event) => setCity(event.target.value)} />
-        {problem('city') && <p id={`${id}-city-error`} className="text-destructive text-sm">{problem('city')}</p>}
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={`${id}-currency`}>{t('profile.currency')}</Label>
-        <Select value={currency} onValueChange={setCurrency}>
-          <SelectTrigger id={`${id}-currency`} data-testid="profile-currency"
-            aria-invalid={problem('preferredCurrency') ? true : undefined}
-            aria-describedby={problem('preferredCurrency') ? `${id}-currency-hint ${id}-currency-error`
-              : `${id}-currency-hint`}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {currencies.map((c) => (
-              <SelectItem key={c.code} value={c.code}>{c.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <p id={`${id}-currency-hint`} className="text-muted-foreground text-sm">{t('profile.currencyHint')}</p>
-        {problem('preferredCurrency') && (
-          <p id={`${id}-currency-error`} className="text-destructive text-sm">{problem('preferredCurrency')}</p>
+        {outcome && !save.isPending && (
+          <p role="status" className={cn('flex items-center gap-2 text-sm', outcome === 'saved' ? 'text-success' : 'text-destructive')}
+            data-testid={outcome === 'saved' ? 'profile-saved' : 'profile-partial'}>
+            {outcome === 'saved' && <CircleCheck aria-hidden className="size-4" />}
+            {outcome === 'saved' ? t('set.profile.saved') : t('set.profile.partial')}
+          </p>
         )}
+        {asksTerms && (
+          <div className="flex items-start gap-2.5 text-sm leading-normal">
+            <Checkbox id={`${id}-terms`} checked={acceptTerms} className="mt-0.5 size-[22px] rounded-md"
+              aria-invalid={problem('acceptTerms') ? true : undefined} data-testid="profile-terms"
+              onCheckedChange={(value) => edit(setAcceptTerms)(value === true)} />
+            <span>
+              <Label htmlFor={`${id}-terms`} className="inline font-normal">{t('set.welcome.agree')}</Label>{' '}
+              <LegalLink kind="TERMS_APP" />{` ${t('set.welcome.and')} `}<LegalLink kind="PRIVACY" />
+            </span>
+          </div>
+        )}
+        {problem('acceptTerms') && <p className="text-destructive text-sm">{problem('acceptTerms')}</p>}
+        <Button type="submit" className="h-12 w-full rounded-full text-base font-bold"
+          disabled={save.isPending || !emailVerified || !countryCode || !displayName.trim()
+            || (welcome && terms.isPending && emailVerified) || (asksTerms && !acceptTerms)}
+          aria-busy={save.isPending || undefined} data-testid="profile-save">
+          {welcome ? t('set.welcome.start') : t('set.profile.save')}
+        </Button>
       </div>
-      </>}
-      {asksTerms && (
-        <div className="flex flex-col gap-2">
-          <TermsAgreement id={`${id}-terms`} kinds={LEGAL.appKinds} rows={terms.data ?? []} checked={acceptTerms}
-            onChange={setAcceptTerms} invalid={problem('acceptTerms') ? true : undefined}
-            describedBy={problem('acceptTerms') ? `${id}-terms-error` : undefined} testId="profile-terms" />
-          {problem('acceptTerms') && (
-            <p id={`${id}-terms-error`} className="text-destructive text-sm">{problem('acceptTerms')}</p>
-          )}
-        </div>
-      )}
-      {general && (
-        <Alert variant="destructive" data-testid="profile-error">
-          <AlertDescription>{general}</AlertDescription>
-        </Alert>
-      )}
-      {saved && !save.isPending && (
-        <p role="status" className="text-success flex items-center gap-2 text-sm" data-testid="profile-saved">
-          <CircleCheck aria-hidden className="size-4" />
-          {tQb('saved')}
-        </p>
-      )}
-      <Button type="submit" disabled={save.isPending || !emailVerified || !countryCode
-        || (consent && terms.isPending && emailVerified) || (asksTerms && !acceptTerms)}
-        aria-busy={save.isPending || undefined} data-testid="profile-save">
-        {submitLabel}
-      </Button>
     </form>
   )
 }

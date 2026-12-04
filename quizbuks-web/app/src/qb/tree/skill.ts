@@ -124,7 +124,7 @@ export function conditionItems(skill: SkillNode, nodes: ReadonlyMap<string, Skil
   const lit = new Set<string>()
   for (const ref of skill.node.refs) if (ref.lit) lit.add(ref.node)
   for (const id of skill.before) if (nodes.get(id)?.node.lit) lit.add(id)
-  const held = new Set((skill.node.achievementRefs ?? []).filter((ref) => ref.held).map((ref) => ref.achievement))
+  const held = new Set(skill.node.achievements.filter((ref) => ref.held).map((ref) => ref.achievement))
   const visit = (condition: Condition) => {
     if ('op' in condition) {
       if (condition.op === 'ALL') {
@@ -141,8 +141,8 @@ export function conditionItems(skill: SkillNode, nodes: ReadonlyMap<string, Skil
       const node = namedOf(condition.node, skill, nodes)
       items.push({ kind: 'node', node, beforeAnswer: condition.beforeAnswer === true, met: node.lit })
     } else if ('achievement' in condition) {
-      const ref = (skill.node.achievementRefs ?? []).find((candidate) => candidate.achievement === condition.achievement)
-      items.push({ kind: 'achievement', id: condition.achievement, name: ref?.name ?? null, issuer: ref?.issuer ?? null,
+      const ref = skill.node.achievements.find((candidate) => candidate.achievement === condition.achievement)
+      items.push({ kind: 'achievement', id: condition.achievement, name: ref?.name ?? null, issuer: ref?.issuerName ?? null,
         beforeAnswer: condition.beforeAnswer === true, met: ref?.held ?? false })
     } else {
       items.push({ kind: 'pass', met: skill.node.lit })
@@ -231,7 +231,7 @@ function missingPiece(item: ConditionItem): Piece {
  */
 function nameOfRef(ref: string, skill: SkillNode, nodes: ReadonlyMap<string, SkillNode>): GraphNode['name'] | null {
   if (isAchievementEntry(ref)) {
-    return skill.node.achievementRefs?.find((candidate) => candidate.achievement === ref.slice(2))?.name ?? null
+    return skill.node.achievements.find((candidate) => candidate.achievement === ref.slice(2))?.name ?? null
   }
   const id = ref.slice(ref.indexOf('/') + 1)
   return nodes.get(id)?.node.name ?? skill.node.refs.find((candidate) => candidate.node === id)?.name ?? null
@@ -277,7 +277,7 @@ export function chainFrom(center: string, map: SkillMap): SkillNode[] {
 function holdsWith(skill: SkillNode, lit: ReadonlySet<string>): boolean {
   const all = new Set(lit)
   for (const ref of skill.node.refs) if (ref.lit) all.add(ref.node)
-  const held = new Set((skill.node.achievementRefs ?? []).filter((ref) => ref.held).map((ref) => ref.achievement))
+  const held = new Set(skill.node.achievements.filter((ref) => ref.held).map((ref) => ref.achievement))
   return holds(skill.node.condition, all, false, held)
 }
 

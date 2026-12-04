@@ -185,6 +185,14 @@ function server(options: Options = {}) {
       case '/api/datasets/urn:jabiz:dataset:me:QbProfileAttribute/query':
         return json(200, { items: (options.attributes ?? []).map((attributes, i) => ({ id: String(i), version: 1,
           attributes })), offset: 0, limit: 100 })
+      // The profile page's own parts (Q121f: the details are on it, saved with it).
+      case '/api/datasets/urn:jabiz:dataset:default:QbCountry/query':
+        return json(200, { items: [{ id: 'c1', attributes: { code: 'JP', name: { en: 'Japan' } } }], offset: 0,
+          limit: 500 })
+      case '/api/dictionaries/urn:jabiz:dict:quizbuks:currency':
+        return json(200, [{ code: 'JPY', label: 'Japanese yen' }])
+      case '/api/processes/QB_PROFILE_SAVE/latest':
+        return json(200, { output: { revision: 2 } })
       case '/api/processes/QB_PROFILE_ATTRIBUTES_SAVE/latest':
         return json(200, { output: { answered: (body as { profileAnswers: unknown[] }).profileAnswers.length } })
       case '/api/queries/qb.app.feed': {
@@ -1848,7 +1856,7 @@ describe('customer matching (Q47)', () => {
     expect(screen.queryByTestId('detail-start')).toBeNull()
     expect(screen.queryByTestId('detail-unavailable')).toBeNull()
     await userEvent.click(screen.getByTestId('detail-complete-profile'))
-    await waitFor(() => expect(window.location.pathname).toMatch(/\/account\/details$/))
+    await waitFor(() => expect(window.location.pathname).toMatch(/\/account\/profile$/))
     expect(posted('QB_ATTEMPT_START')).toEqual([])
   })
 
@@ -1856,23 +1864,21 @@ describe('customer matching (Q47)', () => {
     const { posted } = server({ attributes: [
       { criterionKey: 'interest', valueCode: 'PETS' }, { criterionKey: 'gender', valueCode: 'FEMALE' },
       { criterionKey: 'occupation', valueCode: 'STUDENT' }] })
-    window.history.replaceState(null, '', '/account/details')
+    window.history.replaceState(null, '', '/account/profile')
     render(<App />)
     const details = await screen.findByTestId('profile-details')
-    // The single choices and the birth year fill their columns, so they line up whatever their text is (were the
-    // choices only as wide as their text, the year alone would have stretched across the page).
-    for (const key of ['gender', 'occupation', 'age']) {
-      expect(within(details).getByTestId(`details-${key}`)).toHaveClass('w-full')
-    }
-    expect(within(details).getByTestId('details-interest-PETS')).toBeChecked()
-    expect(within(details).getByTestId('details-gender')).toHaveTextContent('Female')
+    // Every choice a chip (board ㉗b): the ones told are pressed, a single choice as much as a multiple one.
+    expect(within(details).getByTestId('details-interest-PETS')).toHaveAttribute('aria-pressed', 'true')
+    expect(within(details).getByTestId('details-gender-FEMALE')).toHaveAttribute('aria-pressed', 'true')
+    expect(within(details).getByTestId('details-gender-MALE')).toHaveAttribute('aria-pressed', 'false')
     await userEvent.type(within(details).getByTestId('details-age'), '19x95')
     expect(within(details).getByTestId('details-age')).toHaveValue('1995')
     await userEvent.click(within(details).getByTestId('details-interest-FOOD'))
     await userEvent.click(within(details).getByTestId('details-interest-PETS'))
     await expectAccessible()
-    await userEvent.click(within(details).getByTestId('details-save'))
-    expect(await within(details).findByTestId('details-saved')).toBeInTheDocument()
+    // One "Save" for the whole profile (Q121f, board ㉗b): the details are saved with it.
+    await userEvent.click(screen.getByTestId('profile-save'))
+    expect(await screen.findByTestId('profile-saved')).toBeInTheDocument()
     expect(posted('QB_PROFILE_ATTRIBUTES_SAVE')).toEqual([{ profileAnswers: [
       { key: 'gender', options: ['FEMALE'] }, { key: 'age', number: 1995 }, { key: 'occupation', options: ['STUDENT'] },
       { key: 'interest', options: ['FOOD'] }] }])

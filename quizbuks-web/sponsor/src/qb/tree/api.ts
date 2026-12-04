@@ -244,6 +244,24 @@ export async function readReferenceableNodes(): Promise<ReferenceableNode[]> {
   }))
 }
 
+/** An achievement a condition of the Sponsor's graph may name (`qb.sponsor.condition-achievements`, Q118a2-2). */
+export interface ConditionAchievement {
+  achievementId: string
+  name: I18nText
+  /** The official Sponsor's (`qb.achievement.official-owner`), not the caller's own. */
+  official: boolean
+}
+
+/** The achievements in use the editor names (the caller's own and the official Sponsor's); none for another's graph. */
+export async function readConditionAchievements(treeId: string): Promise<ConditionAchievement[]> {
+  return (await runQuery<Row>(TREE.sponsorConditionAchievements, { params: { treeId }, limit: 1000 })).items
+    .map((row) => ({
+      achievementId: String(row.achievementId),
+      name: json<I18nText>(row.name, {}),
+      official: row.official === true,
+    }))
+}
+
 /** A version of the Sponsor's graph (`qb.sponsor.tree-versions`), newest first. */
 export interface SponsorVersionRow {
   versionId: string

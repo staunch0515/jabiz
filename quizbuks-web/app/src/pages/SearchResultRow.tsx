@@ -84,10 +84,11 @@ export function SearchResultRow({ card, at }: { card: FeedCard; at: string }) {
           <span className="text-qb-reward-foreground truncate text-[13px] leading-4 font-semibold"
             data-testid="search-row-reward">{rewardLine(card, t)}</span>
           {gains.length > 0 && (
-            <span className="text-primary flex min-w-0 items-center gap-1 text-[13px] leading-4 font-semibold"
+            // Q122a3: wraps as the board's line does (not cut); the ✦ stays by the first line.
+            <span className="text-primary flex min-w-0 items-start gap-1 text-[13px] leading-4 font-semibold"
               data-testid="search-row-gains">
-              <GainMark />
-              <span className="min-w-0 truncate">{gains.join(' · ')}</span>
+              <span className="flex h-4 shrink-0 items-center"><GainMark /></span>
+              <span className="min-w-0 break-words" data-testid="search-row-gains-text">{gains.join(' · ')}</span>
             </span>
           )}
         </span>

@@ -55,6 +55,14 @@ function server({ items = [TEAS, CUPS] as Record<string, unknown>[], prompted = 
       case '/api/datasets/urn:jabiz:dataset:me:QbProfile/query':
         return json(200, { items: [{ id: 'p1', version: 1, attributes: { displayName: 'Kai', countryCode: 'JP',
           city: null, preferredCurrency: 'JPY', revision: 1 } }], offset: 0, limit: 1 })
+      // The rest of the profile page the answered Sponsors are on (Q121f).
+      case '/api/datasets/urn:jabiz:dataset:me:QbProfileAttribute/query':
+        return json(200, { items: [], offset: 0, limit: 100 })
+      case '/api/datasets/urn:jabiz:dataset:default:QbCountry/query':
+        return json(200, { items: [{ id: 'c1', attributes: { code: 'JP', name: { en: 'Japan' } } }], offset: 0,
+          limit: 500 })
+      case '/api/dictionaries/urn:jabiz:dict:quizbuks:currency':
+        return json(200, [{ code: 'JPY', label: 'Japanese yen' }])
       case '/api/datasets/urn:jabiz:dataset:me:QbUserSettings/query':
         return json(200, { items: [{ id: 'u1', version: 1, attributes: { soundOff: false } }], offset: 0, limit: 1 })
       case '/api/queries/qb.app.inbox-unread':
@@ -173,7 +181,7 @@ describe('a Sponsor\'s questions (Q119d)', () => {
 
   it('lists the Sponsors answered in the profile, each a row to their questions', async () => {
     server()
-    window.history.replaceState(null, '', '/account/details')
+    window.history.replaceState(null, '', '/account/profile')
     const { container } = render(<App />)
     const rows = await screen.findAllByTestId('answered-sponsor')
     expect(rows[0]).toHaveTextContent('Cha Co1 answered, 1 not yet')

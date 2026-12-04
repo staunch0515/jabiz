@@ -30,7 +30,8 @@ import java.util.Set;
  * the answering, whether a subject's nodes hold now and writes a lit record for each that does and is not lit yet.
  * A pass of a publication bound to a node ({@code qb.tree.passed}, published by the completion) evaluates that node;
  * a node lit ({@value #LIT_EVENT}, published here) evaluates the nodes whose condition names it, one level per
- * transaction, at most {@code qb.tree.max-depth} levels down. Lighting is permanent (A2-12): a node lit is never lit
+ * transaction, at most {@code qb.tree.max-depth} levels down. Q118a2-2: a node lit that grants an achievement also
+ * evaluates the nodes whose condition names the achievement ({@code QbTreeAchievementRef}), in any graph. Lighting is permanent (A2-12): a node lit is never lit
  * again while its record stands; a person who passes again gets the reward as usual and no new record.
  *
  * <p>The subject's lock {@code qb.tree-lit:<kind>:<id>} is taken first and alone (never with a publication's, start
@@ -50,6 +51,8 @@ public final class TreeLighting {
     static final String LITS = "lighting.lits";
     static final String REVOCATIONS = "lighting.revocations";
     static final String REFS = "lighting.refs";
+    /** Q118a2-2: the references to the achievements just earned. */
+    static final String ACHIEVEMENT_REFS = "lighting.achievementRefs";
     static final String CANDIDATE_REFS = "lighting.candidateRefs";
     static final String CANDIDATES = "lighting.candidates";
     static final String NODES = "lighting.nodes";
@@ -63,6 +66,8 @@ public final class TreeLighting {
     static final String GRANTED = "lighting.granted";
     /** F-S5a: whether a lit record here froze a certificate's names (the certificate is then asked for). */
     static final String CERTIFIED = "lighting.certified";
+    /** Q118a2-2: the achievements first held by this evaluation. */
+    static final String EARNED = "lighting.earned";
     static final int MAX_ROWS = 5000;
 
     private TreeLighting() {}
@@ -71,13 +76,21 @@ public final class TreeLighting {
      * What to evaluate for a subject: the nodes named ({@code dependants} false: a pass of one of them), or the nodes
      * whose condition names them ({@code dependants} true: they were just lit).
      *
-     * @param depth     how many levels of lighting led here (1 for a pass)
-     * @param attemptId the attempt passed, for a pass
+     * @param depth          how many levels of lighting led here (1 for a pass)
+     * @param attemptId      the attempt passed, for a pass
+     * @param achievementIds (Q118a2-2, {@code dependants} only) the achievements the nodes just lit earned: the nodes
+     *                       whose condition names one of them are evaluated too
      */
     public record EvaluateInput(String subjectKind, String subjectId, String treeId, List<String> nodeIds,
-        boolean dependants, int depth, String attemptId) {
+        boolean dependants, int depth, String attemptId, List<String> achievementIds) {
         public EvaluateInput {
             nodeIds = nodeIds == null ? List.of() : List.copyOf(nodeIds);
+            achievementIds = achievementIds == null ? List.of() : List.copyOf(achievementIds);
+        }
+
+        public EvaluateInput(String subjectKind, String subjectId, String treeId, List<String> nodeIds,
+            boolean dependants, int depth, String attemptId) {
+            this(subjectKind, subjectId, treeId, nodeIds, dependants, depth, attemptId, List.of());
         }
     }
 
@@ -112,7 +125,11 @@ public final class TreeLighting {
                     QueryEntities.query(QbTrees.defaultDataset(QbTrees.NODE_REF), ctx -> EntityQuery.builder()
                         .where(new QueryPredicate.In("refNodeId", person(ctx) != null && input(ctx).dependants()
                             ? new ArrayList<Object>(litIds(input(ctx).nodeIds())) : List.of()))
-                        .limit(MAX_ROWS).build(), REFS)))
+                        .limit(MAX_ROWS).build(), REFS),
+                    QueryEntities.query(QbTrees.defaultDataset(QbTrees.ACHIEVEMENT_REF), ctx -> EntityQuery.builder()
+                        .where(new QueryPredicate.In("achievementId", person(ctx) != null && input(ctx).dependants()
+                            ? new ArrayList<Object>(input(ctx).achievementIds()) : List.of()))
+                        .limit(MAX_ROWS).build(), ACHIEVEMENT_REFS)))
                 .compute("Know the nodes to evaluate", (metadata, ctx) -> ctx.put(CANDIDATES, candidates(ctx)))
                 .step("Load the nodes and the publications bound to them", QueryEntities.<ProcessContext>all(
                     QueryEntities.query(QbTrees.defaultDataset(QbTrees.NODE), ctx -> EntityQuery.builder()
@@ -206,6 +223,10 @@ public final class TreeLighting {
                         String.valueOf((Object) ref.get("nodeId"))));
                 }
             }
+            for (EntityInstance ref : list(ctx, ACHIEVEMENT_REFS)) {
+                found.add(new Candidate(String.valueOf((Object) ref.get("treeId")),
+                    String.valueOf((Object) ref.get("nodeId"))));
+            }
         } else if (input.treeId() != null) {
             input.nodeIds().forEach(node -> found.add(new Candidate(input.treeId(), node)));
         }
@@ -253,11 +274,15 @@ public final class TreeLighting {
      * is any finished, passed attempt of a publication bound to it (an ended publication's too).
      */
     static void light(ProcessContext ctx) {
-        Set<TreeLights.NodeRef> litNow = new LinkedHashSet<>(TreeLights.litNow(list(ctx, LITS).stream()
-                .map(row -> new TreeLights.Lit(String.valueOf(row.id()), String.valueOf((Object) row.get("treeId")),
-                    String.valueOf((Object) row.get("nodeId"))))
-                .toList(),
-            list(ctx, REVOCATIONS).stream().map(row -> String.valueOf((Object) row.get("litId"))).toList()));
+        List<TreeLights.Lit> lits = list(ctx, LITS).stream()
+            .map(row -> new TreeLights.Lit(String.valueOf(row.id()), String.valueOf((Object) row.get("treeId")),
+                String.valueOf((Object) row.get("nodeId")), text(row.get("achievementId"))))
+            .toList();
+        List<String> revokedLits = list(ctx, REVOCATIONS).stream()
+            .map(row -> String.valueOf((Object) row.get("litId"))).toList();
+        Set<TreeLights.NodeRef> litNow = new LinkedHashSet<>(TreeLights.litNow(lits, revokedLits));
+        // Q118a2-2: the achievements held now (TreeLights.held, the one definition), grown as nodes are lit here.
+        Set<String> held = new LinkedHashSet<>(TreeLights.held(lits, revokedLits));
         Map<Candidate, EntityInstance> nodes = new LinkedHashMap<>();
         for (EntityInstance node : list(ctx, NODES)) {
             Candidate key = new Candidate(String.valueOf((Object) node.get("treeId")),
@@ -308,6 +333,7 @@ public final class TreeLighting {
         EvaluateInput input = input(ctx);
         List<String> lit = new ArrayList<>();
         List<String> litKeys = new ArrayList<>();
+        List<String> earned = new ArrayList<>();
         for (Candidate candidate : candidateList(ctx)) {
             EntityInstance node = nodes.get(candidate);
             if (node == null || !Boolean.TRUE.equals(node.get("active")) || node.get("condition") == null
@@ -325,7 +351,7 @@ public final class TreeLighting {
                     litNamed.add(ref.nodeId());
                 }
             }
-            if (!TreeRules.holds(condition, litNamed, attempt != null)) {
+            if (!TreeRules.holds(condition, litNamed, held, attempt != null)) {
                 continue;
             }
             Map<String, Object> basis = new LinkedHashMap<>();
@@ -334,6 +360,9 @@ public final class TreeLighting {
             }
             if (input.dependants()) {
                 basis.put("nodes", input.nodeIds());
+                if (!input.achievementIds().isEmpty()) {
+                    basis.put("achievements", input.achievementIds());
+                }
             }
             Map<String, Object> values = new LinkedHashMap<>();
             values.put("subjectKind", subject(ctx));
@@ -353,7 +382,8 @@ public final class TreeLighting {
             Object certificate = node.get("certificateNames");
             values.put("certificateNames", certificate);
             // Q118a2: the achievement it earns, frozen as lit (the node row's).
-            values.put("achievementId", node.get("achievementId"));
+            Object achievement = node.get("achievementId");
+            values.put("achievementId", achievement);
             if (certificate != null) {
                 ctx.put(CERTIFIED, true);
             }
@@ -363,8 +393,12 @@ public final class TreeLighting {
             litNow.add(done);
             lit.add(candidate.nodeId());
             litKeys.add(done.key());
+            if (achievement != null && held.add(String.valueOf(achievement))) {
+                earned.add(String.valueOf(achievement));
+            }
         }
         ctx.put(LIT_NOW, List.copyOf(litKeys));
+        ctx.put(EARNED, List.copyOf(earned));
         ctx.put(OUTPUT, new EvaluateOutput(lit));
     }
 
@@ -407,6 +441,11 @@ public final class TreeLighting {
         payload.put("subjectKind", subject(ctx));
         payload.put("subjectId", person(ctx));
         payload.put("nodeIds", litHere(ctx));
+        @SuppressWarnings("unchecked")
+        List<String> earned = ctx.contains(EARNED) ? (List<String>) ctx.get(EARNED) : List.of();
+        if (!earned.isEmpty()) {
+            payload.put("achievementIds", earned);
+        }
         payload.put("depth", input(ctx).depth() + 1);
         return payload;
     }
@@ -429,9 +468,13 @@ public final class TreeLighting {
         if (payload.get("nodeIds") instanceof List<?> list) {
             list.stream().filter(Objects::nonNull).map(String::valueOf).forEach(nodes::add);
         }
+        List<String> achievements = new ArrayList<>();
+        if (payload.get("achievementIds") instanceof List<?> list) {
+            list.stream().filter(Objects::nonNull).map(String::valueOf).forEach(achievements::add);
+        }
         Object depth = payload.get("depth");
         return new EvaluateInput(text(payload.get("subjectKind")), text(payload.get("subjectId")), null, nodes, true,
-            depth == null ? 1 : Integer.parseInt(String.valueOf(depth)), null);
+            depth == null ? 1 : Integer.parseInt(String.valueOf(depth)), null, achievements);
     }
 
     private static java.time.Instant instant(Object value) {

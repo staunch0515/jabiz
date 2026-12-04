@@ -4,6 +4,7 @@ import { png, POLICY, upload } from './content'
 import { reviewerFor } from './operators'
 import { fundedSponsor, taker, untilLive } from './play'
 import { allowRewardMethods, decideReview } from './publishing'
+import { boardShot } from './boards'
 import { operatorTree } from './tree'
 
 /*
@@ -70,13 +71,6 @@ async function mapWithAchievement(request: APIRequestContext, token: string) {
   await expect.poll(async () => (await operatorTree(request, reviewer, String(tree.treeId)))?.currentVersionId ?? null,
     { message: 'the map is in effect', timeout: 30_000 }).not.toBeNull()
   return { treeId: String(tree.treeId), nodeId: (saved.nodeIds as Record<string, string>).leaf }
-}
-
-/** A screenshot kept in the test's output folder under the name of the pull request's table, and attached. */
-async function shot(page: Page, name: string, file: string) {
-  const path = test.info().outputPath(file)
-  await page.screenshot({ path })
-  await test.info().attach(name, { path, contentType: 'image/png' })
 }
 
 /** A finger pulling the page down from its top by `dy` px, and lifting. */
@@ -155,9 +149,9 @@ test.describe('the home boards at 390 px, in Chinese (screenshots for the pull r
     await expect(cards.nth(1).getByTestId('feed-card-left')).toHaveText(/还剩\s*2\s*天\s*5\s*小时$/)
     await expect(cards.nth(1).getByTestId('feed-card-reward')).toHaveText(/最高\s*300\s*学分/)
     await expect(home.getByTestId('list-end')).toBeVisible()
-    await shot(page, '① Feed', 'Feed-390.png')
+    await boardShot(page, '① Feed', 'Feed-390.png')
     await home.getByTestId('list-end').scrollIntoViewIfNeeded()
-    await shot(page, '① 列表末尾', 'Feed-end-390.png')
+    await boardShot(page, '① 列表末尾', 'Feed-end-390.png')
     await page.evaluate(() => window.scrollTo(0, 0))
 
     // ⑦d 5: pulled past the threshold, the spinner shows while the new feed is read; the cards stay.
@@ -165,7 +159,7 @@ test.describe('the home boards at 390 px, in Chinese (screenshots for the pull r
     await pullDown(page, 160)
     await expect(page.getByTestId('home-pull')).toHaveAttribute('data-state', 'refreshing')
     await expect(cards).toHaveCount(2)
-    await shot(page, '⑦d 下拉刷新', 'Feed-pull-390.png')
+    await boardShot(page, '⑦d 下拉刷新', 'Feed-pull-390.png')
     mode = 'pass'
     for (const route of held.splice(0)) await route.fallback()
     await expect(page.getByTestId('home-pull')).toHaveAttribute('data-state', 'idle')
@@ -177,7 +171,7 @@ test.describe('the home boards at 390 px, in Chinese (screenshots for the pull r
     await expect(page.getByTestId('home-empty')).toContainText('没有找到“没有这种问答”的知识问答或发起方')
     await expect(page.getByTestId('home-empty')).toContainText('换个说法试试。')
     await expect(page.getByTestId('home-clear-filters')).toHaveCount(0)
-    await shot(page, '①b 搜索无结果（⑦c）', 'FeedEmpty-search-390.png')
+    await boardShot(page, '①b 搜索无结果（⑦c）', 'FeedEmpty-search-390.png')
 
     // ①b with a filter: the same row; "清除筛选" brings the cards back.
     await page.goto('/taker/')
@@ -188,7 +182,7 @@ test.describe('the home boards at 390 px, in Chinese (screenshots for the pull r
     await expect(page.getByTestId('feed-filters')).toBeHidden()
     await expect(page.getByTestId('home-empty')).toContainText('没有符合的知识问答')
     await expect(page.getByTestId('home-clear-filters')).toContainText('清除筛选')
-    await shot(page, '①b 筛选后为空（⑦c）', 'FeedEmpty-filter-390.png')
+    await boardShot(page, '①b 筛选后为空（⑦c）', 'FeedEmpty-filter-390.png')
     await page.getByTestId('home-clear-filters').click()
     await expect(cards).toHaveCount(2)
 
@@ -197,14 +191,14 @@ test.describe('the home boards at 390 px, in Chinese (screenshots for the pull r
     await page.reload()
     await expect(page.getByTestId('home-empty')).toBeVisible()
     await expect(page.getByTestId('home-search')).toBeVisible()
-    await shot(page, '①b FeedEmpty', 'FeedEmpty-390.png')
+    await boardShot(page, '①b FeedEmpty', 'FeedEmpty-390.png')
 
     // ①c: the feed not yet answered: grey placeholders (after the 0.3 s the frame waits before drawing them).
     mode = 'hang'
     await page.reload()
     await expect(page.getByTestId('feed-loading')).toBeVisible()
     await expect(page.getByTestId('feed-loading').locator('[data-slot="skeleton"]').first()).toBeVisible()
-    await shot(page, '①c FeedLoading', 'FeedLoading-390.png')
+    await boardShot(page, '①c FeedLoading', 'FeedLoading-390.png')
     for (const route of held.splice(0)) await route.abort()
 
     // ①d: offline, then the server's error.
@@ -214,12 +208,12 @@ test.describe('the home boards at 390 px, in Chinese (screenshots for the pull r
     await page.evaluate(() => sessionStorage.setItem('e2e-offline', '1'))
     await page.reload()
     await expect(page.getByTestId('home-error')).toHaveAttribute('data-reason', 'offline')
-    await shot(page, '①d FeedError（离线）', 'FeedError-offline-390.png')
+    await boardShot(page, '①d FeedError（离线）', 'FeedError-offline-390.png')
     await page.evaluate(() => sessionStorage.removeItem('e2e-offline'))
     mode = 'server'
     await page.reload()
     await expect(page.getByTestId('home-error')).toHaveAttribute('data-reason', 'server')
     await expect(page.getByTestId('home-error')).toContainText('服务器出错了。稍后点"重试"。')
-    await shot(page, '①d FeedError（服务器）', 'FeedError-server-390.png')
+    await boardShot(page, '①d FeedError（服务器）', 'FeedError-server-390.png')
   })
 })

@@ -37,12 +37,14 @@ public final class TreeNodeStates {
      * @param startable the person can start a publication bound to the node now
      * @param condition the node's condition in effect
      * @param litRefs   the nodes the condition names that are lit now (by node id, as {@link TreeRules#holds})
+     * @param heldAchievements the achievements the condition names that the person holds now (Q118a2-2)
      */
     public record Facts(boolean lit, List<String> unmet, boolean startable, TreeCondition condition,
-        Set<String> litRefs) {
+        Set<String> litRefs, Set<String> heldAchievements) {
         public Facts {
             unmet = List.copyOf(unmet);
             litRefs = Set.copyOf(litRefs);
+            heldAchievements = heldAchievements == null ? Set.of() : Set.copyOf(heldAchievements);
         }
     }
 
@@ -56,7 +58,7 @@ public final class TreeNodeStates {
         }
         // A pass would light it only if everything else holds; a pass already made but not yet evaluated counts the
         // same (lighting runs after the answer).
-        if (!TreeRules.holds(facts.condition(), facts.litRefs(), true)) {
+        if (!TreeRules.holds(facts.condition(), facts.litRefs(), facts.heldAchievements(), true)) {
             return State.MISSING;
         }
         return facts.startable() ? State.CAN_ANSWER : State.WAITING;

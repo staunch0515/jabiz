@@ -21,15 +21,16 @@ public final class TreeLights {
 
     /**
      * Q121c: whether a pass lights the node now, as {@link TreeLighting} decides it: the node is in effect, has a
-     * condition, and the condition holds with a pass and the nodes it names that are lit ({@code litRefs}, by node id).
+     * condition, and the condition holds with a pass, the nodes it names that are lit ({@code litRefs}, by node id) and
+     * the achievements it names that are held ({@code held}, Q118a2-2).
      * The result page tells a lighting still to come (the event not handled yet) from none with it; change both together.
      */
-    public static boolean passLights(boolean active, String condition, Set<String> litRefs) {
+    public static boolean passLights(boolean active, String condition, Set<String> litRefs, Set<String> held) {
         if (!active || condition == null || condition.isBlank()) {
             return false;
         }
         try {
-            return TreeRules.holds(TreeCondition.parse(TreeProcesses.parse(condition)), Set.copyOf(litRefs), true);
+            return TreeRules.holds(TreeCondition.parse(TreeProcesses.parse(condition)), Set.copyOf(litRefs), Set.copyOf(held), true);
         } catch (RuntimeException e) {
             // A condition the lighting cannot read lights nothing (the daily check reports it).
             return false;
@@ -60,8 +61,48 @@ public final class TreeLights {
         }
     }
 
-    /** A lit record as the rule sees it. */
-    public record Lit(String litId, String treeId, String nodeId) {}
+    /** The prefix of an entry to be met before answering that names an achievement (Q118a2-2). */
+    public static final String ACHIEVEMENT_PREFIX = "a:";
+
+    /** Q118a2-2: what an entry to be met before answering asks for: a node lit or an achievement held. */
+    public sealed interface Requirement {
+
+        /** A node of a graph lit. */
+        record Node(NodeRef node) implements Requirement {}
+
+        /** An achievement held. */
+        record Achievement(String achievementId) implements Requirement {}
+
+        /** What the entry asks for; none for an entry that names neither (a bare id, never met). */
+        static Optional<Requirement> parse(String entry) {
+            if (entry != null && entry.startsWith(ACHIEVEMENT_PREFIX) && entry.length() > ACHIEVEMENT_PREFIX.length()) {
+                return Optional.of(new Achievement(entry.substring(ACHIEVEMENT_PREFIX.length())));
+            }
+            return NodeRef.parse(entry).map(Node::new);
+        }
+
+        /** Whether it is met by these nodes lit and achievements held. */
+        default boolean metBy(Set<NodeRef> litNow, Set<String> held) {
+            return switch (this) {
+                case Node n -> litNow.contains(n.node());
+                case Achievement a -> held.contains(a.achievementId());
+            };
+        }
+    }
+
+    /** The entry an achievement to be held before answering is written as. */
+    public static String achievementEntry(String achievementId) {
+        return ACHIEVEMENT_PREFIX + achievementId;
+    }
+
+    /** A lit record as the rule sees it, with the achievement it froze (Q118a2, none for no achievement). */
+    public record Lit(String litId, String treeId, String nodeId, String achievementId) {
+
+        /** A lit record that froze no achievement. */
+        public Lit(String litId, String treeId, String nodeId) {
+            this(litId, treeId, nodeId, null);
+        }
+    }
 
     /**
      * What a node is to a person (the spec's three states): its prerequisites (what must be lit before answering) not
@@ -82,25 +123,39 @@ public final class TreeLights {
     }
 
     /**
-     * The entries to be lit before answering that are not lit now, in their order; an entry that names no node is
-     * never lit (the daily check reports it).
+     * Q118a2-2, the one definition of "holds an achievement": the achievements frozen on lit records with no revocation.
      */
-    public static List<String> unmet(List<String> beforeAnswer, Set<NodeRef> litNow) {
+    public static Set<String> held(Collection<Lit> lits, Collection<String> revokedLitIds) {
+        Set<String> revoked = Set.copyOf(revokedLitIds);
+        Set<String> held = new LinkedHashSet<>();
+        for (Lit record : lits) {
+            if (record.achievementId() != null && !revoked.contains(record.litId())) {
+                held.add(record.achievementId());
+            }
+        }
+        return Set.copyOf(held);
+    }
+
+    /**
+     * The entries to be met before answering that are not met now, in their order; an entry that names neither a node
+     * nor an achievement is never met (the daily check reports it).
+     */
+    public static List<String> unmet(List<String> beforeAnswer, Set<NodeRef> litNow, Set<String> held) {
         List<String> unmet = new ArrayList<>();
         for (String entry : beforeAnswer) {
-            if (!NodeRef.parse(entry).map(litNow::contains).orElse(false)) {
+            if (!Requirement.parse(entry).map(r -> r.metBy(litNow, held)).orElse(false)) {
                 unmet.add(entry);
             }
         }
         return List.copyOf(unmet);
     }
 
-    /** What the node is to a person with these nodes lit. */
-    public static State state(NodeRef node, List<String> beforeAnswer, Set<NodeRef> litNow) {
+    /** What the node is to a person with these nodes lit and achievements held. */
+    public static State state(NodeRef node, List<String> beforeAnswer, Set<NodeRef> litNow, Set<String> held) {
         if (litNow.contains(node)) {
             return State.LIT;
         }
-        return unmet(beforeAnswer, litNow).isEmpty() ? State.OPEN : State.UNMET;
+        return unmet(beforeAnswer, litNow, held).isEmpty() ? State.OPEN : State.UNMET;
     }
 
     /**
@@ -111,7 +166,8 @@ public final class TreeLights {
      *
      * @param beforeAnswer the bound node's prerequisites (null: the publication is bound to no node)
      */
-    public static boolean visible(List<String> beforeAnswer, Set<NodeRef> litNow, boolean attempted) {
-        return beforeAnswer == null || attempted || unmet(beforeAnswer, litNow).isEmpty();
+    public static boolean visible(List<String> beforeAnswer, Set<NodeRef> litNow, Set<String> held,
+        boolean attempted) {
+        return beforeAnswer == null || attempted || unmet(beforeAnswer, litNow, held).isEmpty();
     }
 }

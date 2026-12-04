@@ -24,6 +24,7 @@ class SetupConfig {
             java.util.stream.Stream.of(QbParams.SHOPIFY_DAILY_CODES), QbParams.SHOPIFY_PLAN_LIMITS.stream(),
             QbParams.TREE_GATES.stream(), QbParams.SPONSOR_TREE_GATES.stream(),
             java.util.stream.Stream.of(QbParams.FEE_CREDIT_MANUAL_MAX, QbParams.TREE_GRANT_MAX_PER_NODE,
+                QbParams.ACHIEVEMENT_OFFICIAL_OWNER,
                 QbParams.AI_CREDIT_MIN_PURCHASE, QbParams.AI_CREDIT_LOW_AMOUNT,
                 QbParams.AI_CREDIT_LOW_RECENT_DAYS), QbParams.AI_FEE_SITE_LIMITS.stream())
             .flatMap(java.util.function.Function.identity()).toArray(String[]::new));

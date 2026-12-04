@@ -93,14 +93,14 @@ describe('the skill map (Q122d)', () => {
     const map = mapOf(rows, TEA_STARTABLE)
     const yb = map.nodes.get('yb')!
     expect(yb.state).toBe('LOCKED')
-    expect(yb.node.achievementRefs).toMatchObject([{ achievement: 'a-safe', issuer: null, beforeAnswer: true }])
+    expect(yb.node.achievements).toMatchObject([{ achievement: 'a-safe', issuerName: null, beforeAnswer: true }])
     expect(summary(yb, map.nodes, null)).toEqual([{ key: 'row.locked', params: { names: [{ zh: '茶叶加工安全' }] } }])
     expect(conditionItems(yb, map.nodes)[0]).toMatchObject({ kind: 'achievement', met: false, beforeAnswer: true,
       issuer: null })
   })
 
   it('reads who grants a medal (Q118a2-2)', () => {
-    expect(tea().nodes.get('yb')!.node.achievementRefs![0]).toMatchObject({ issuer: '茶研社', held: false,
+    expect(tea().nodes.get('yb')!.node.achievements[0]).toMatchObject({ issuerName: '茶研社', held: false,
       grantedBy: [{ tree: 'safe', node: 'jg', lit: false }] })
   })
 

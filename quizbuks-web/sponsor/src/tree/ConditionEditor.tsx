@@ -17,29 +17,33 @@ const OPS: Group['op'][] = ['ALL', 'ANY', 'AT_LEAST']
 
 /**
  * A node's condition in the editor (F-S3d, F-S3 §5): the outermost group and one level of groups inside it, each item
- * another node of the map or a pass of a publication bound to this node. Only what `tree.TreeRules` accepts in shape is
+ * another node of the map, an achievement held (Q118a2-2: kept, shown and removed here; picked from Q118b) or a pass
+ * of a publication bound to this node. Only what `tree.TreeRules` accepts in shape is
  * offered (`draft.ts`); a condition saved with deeper groups keeps them. Q118: only this map's nodes are offered (maps
  * are joined through achievements); a reference to another map's node the version in effect has is shown and kept.
  */
-export function ConditionEditor({ condition, onChange, others, nameOf, disabled }: {
+export function ConditionEditor({ condition, onChange, others, nameOf, achievementName, disabled }: {
   condition: Condition
   onChange: (condition: Condition) => void
   /** The other nodes of the map, by key, to name. */
   others: { key: string; name: string }[]
   /** The name of a node by key or id (another map's included), for what the editor cannot pick. */
   nameOf: (node: string) => string
+  /** Q118a2-2: the name of an achievement the condition asks for (none for one no longer offered). */
+  achievementName?: (achievement: string) => string | null
   disabled?: boolean
 }) {
   return <GroupEditor group={outer(condition)} whole={condition} outermost others={others}
-    nameOf={nameOf} disabled={disabled} onChange={onChange} />
+    nameOf={nameOf} achievementName={achievementName} disabled={disabled} onChange={onChange} />
 }
 
-function GroupEditor({ group, whole, outermost, others, nameOf, disabled, onChange }: {
+function GroupEditor({ group, whole, outermost, others, nameOf, achievementName, disabled, onChange }: {
   group: Group
   whole: Condition
   outermost: boolean
   others: { key: string; name: string }[]
   nameOf: (node: string) => string
+  achievementName?: (achievement: string) => string | null
   disabled?: boolean
   onChange: (group: Group) => void
 }) {
@@ -75,7 +79,7 @@ function GroupEditor({ group, whole, outermost, others, nameOf, disabled, onChan
             {isGroup(item)
               ? (outermost
                 ? <div className="w-full"><GroupEditor group={item} whole={whole} outermost={false} others={others}
-                  nameOf={nameOf} disabled={disabled}
+                  nameOf={nameOf} achievementName={achievementName} disabled={disabled}
                   onChange={(next) => onChange(withItemAt(group, index, next))} /></div>
                 : <span className="text-sm">{t('tree.edit.deeper')}</span>)
               : 'node' in item ? (
@@ -88,6 +92,15 @@ function GroupEditor({ group, whole, outermost, others, nameOf, disabled, onChan
                         onCheckedChange={(on) => onChange(withItemAt(group, index, withBeforeAnswer(item, on === true, true)))} />
                       <Label htmlFor={`${id}-before-${index}`} className="text-sm font-normal">{t('tree.edit.beforeAnswer')}</Label>
                     </span>
+                  )}
+                </>
+              ) : 'achievement' in item ? (
+                <>
+                  {/* Q118a2-2: kept, shown and removable; choosing an achievement comes with Q118b. */}
+                  <span className="text-sm" data-testid="condition-achievement">{t('tree.edit.achievementItem', {
+                    name: achievementName?.(item.achievement) ?? t('tree.edit.unknownAchievement') })}</span>
+                  {item.beforeAnswer === true && allowBefore && (
+                    <span className="text-muted-foreground text-sm">{t('tree.edit.beforeAnswer')}</span>
                   )}
                 </>
               ) : <span className="text-sm">{t('tree.edit.passItem')}</span>}
