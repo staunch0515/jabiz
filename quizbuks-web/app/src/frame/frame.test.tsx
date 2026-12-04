@@ -156,7 +156,7 @@ describe('the navigation (Q113 §9.2)', () => {
     unmount()
     window.history.replaceState(null, '', '/account/id')
     render(<App />)
-    await screen.findByTestId('header-back')
+    await screen.findByTestId('page-lead')
     expect(screen.queryByTestId('page-fab')).toBeNull()
   })
 
@@ -290,14 +290,30 @@ describe('the heads of the pages (Q113 §9.1, P4)', () => {
 
   it('heads a page under another with the way back to the page above it', async () => {
     frameServer()
-    // The staff counter still has the bar (Q121f leaves it as it was); the parts of ㉖ start with their title row.
-    window.history.replaceState(null, '', '/account/id')
+    // The bank account still has the bar; the account's parts start with their title row (Q121f, Q122e2).
+    window.history.replaceState(null, '', '/wallet/bank')
     render(<App />)
     const back = await screen.findByTestId('header-back')
     expect(back.closest('[data-head="sub"]')).not.toBeNull()
-    expect(back).toHaveAttribute('href', '/settings')
-    expect(back).toHaveAccessibleName('Back to Settings')
+    expect(back).toHaveAttribute('href', '/wallet')
+    expect(back).toHaveAccessibleName(/^Back to /)
     expect(document.querySelectorAll('[data-slot="x-head"]')).toHaveLength(1)
+  })
+
+  it('starts the certificates and the staff counter with their own title row, no way back (Q122e2, as ㊼)', async () => {
+    frameServer()
+    for (const [path, title] of [['/account/certificates', 'Achievements'], ['/account/id', 'Staff counter']] as const) {
+      window.history.replaceState(null, '', path)
+      const { unmount } = render(<App />)
+      const lead = await screen.findByTestId('page-lead')
+      expect(within(lead).getByRole('heading', { level: 1 }), path).toHaveTextContent(title)
+      expect(within(lead).getByTestId('lead-icon'), path).toBeInTheDocument()
+      // ⑲ the drawer's medal; ㉝ a storefront.
+      expect(within(lead).getByTestId('lead-icon').getAttribute('class'), path)
+        .toContain(path === '/account/id' ? 'lucide-store' : 'lucide-x-certificate')
+      expect(screen.queryByTestId('header-back'), path).toBeNull()
+      unmount()
+    }
   })
 
   it('heads the home with the avatar and the mark in the middle, the filters at the right (search is a page)', async () => {
