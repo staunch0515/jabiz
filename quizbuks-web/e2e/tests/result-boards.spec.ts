@@ -1,5 +1,6 @@
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { APIRequestContext } from '@playwright/test'
 import { answerQuiz } from './launch-loop'
+import { boardShot } from './boards'
 import { reviewerFor } from './operators'
 import { fundedSponsor, taker, untilLive } from './play'
 import { allowRewardMethods } from './publishing'
@@ -18,13 +19,6 @@ test.use({ locale: 'zh-CN', timezoneId: 'Asia/Shanghai', viewport: { width: 390,
 test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
 })
-
-/** The screenshot of what the page shows now, kept and attached under the board's name. */
-async function shot(page: Page, name: string, file: string) {
-  const path = test.info().outputPath(file)
-  await page.screenshot({ path, fullPage: true })
-  await test.info().attach(name, { path, contentType: 'image/png' })
-}
 
 /** The Sponsor's map 茶山 in effect: 古茶树 (a pass) opens 山头与产区 and 台地茶 (古茶树 lit before answering, a pass). */
 async function teaHills(request: APIRequestContext, token: string) {
@@ -71,7 +65,7 @@ test('boards ③ Result and ③b ResultFail at 390 px (Q121c)', async ({ page, r
   await expect(page.getByTestId('result-lit')).toHaveAttribute('data-state', 'DONE', { timeout: 60_000 })
   await expect(page.getByTestId('result-lit-opened')).toHaveCount(2)
   await expect(page.getByTestId('result-more-row').first()).toBeVisible()
-  await shot(page, '③ Result', 'Result-390.png')
+  await boardShot(page, '③ Result', 'Result-390.png', { fullPage: true })
 
   // ③b: not passed: no reward, nothing lit.
   const started = await run(request, me.token, 'QB_ATTEMPT_START', { publicationId: failing })
@@ -79,5 +73,5 @@ test('boards ③ Result and ③b ResultFail at 390 px (Q121c)', async ({ page, r
   await page.goto(`/taker/result/${started.attemptId}`)
   await expect(page.getByTestId('result-none')).toBeVisible()
   await expect(page.getByTestId('result-more-row').first()).toBeVisible()
-  await shot(page, '③b ResultFail', 'ResultFail-390.png')
+  await boardShot(page, '③b ResultFail', 'ResultFail-390.png', { fullPage: true })
 })
