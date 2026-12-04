@@ -14,7 +14,12 @@ public final class AchievementCodes {
     /** A retired achievement is not renamed. */
     public static final String RETIRED = "QB_ACHIEVEMENT_RETIRED";
 
-    public static final List<String> CODES = List.of(NAME_REQUIRED, LIMIT, CHANGED, RETIRED);
+    /** Q118d: the rule on the answers cannot be met (no item, a count out of range, an unknown item...). */
+    public static final String RULE_INVALID = "QB_ACHIEVEMENT_RULE_INVALID";
+    /** Q118d: the rule is limited to a map that is not the owner's. */
+    public static final String RULE_TREE = "QB_ACHIEVEMENT_RULE_TREE";
+
+    public static final List<String> CODES = List.of(NAME_REQUIRED, LIMIT, CHANGED, RETIRED, RULE_INVALID, RULE_TREE);
 
     private AchievementCodes() {
     }
