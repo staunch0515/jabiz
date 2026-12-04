@@ -1,10 +1,11 @@
-import { i18n } from '@jabiz/client'
+import { i18n, runQuery } from '@jabiz/client'
 import type { TFunction } from 'i18next'
 import { certificationName, certificationNamesOf } from '../qb/certifications'
 import { SOURCE_NODE } from '../qb/certificates'
 import { pickText, publicQuery, serverNow, type I18nText } from '../qb/legal'
 import { hrefOf } from '../qb/router'
-import { CERTIFICATE_TEMPLATE } from './ids'
+import { i18nTextOf } from '../qb/play'
+import { ACHIEVEMENT_TEMPLATE, CERTIFICATE_TEMPLATE } from './ids'
 
 /*
  * The public certificate pages' calls (Q77, F-S5b), typed by hand after the public templates; the end-to-end test
@@ -103,4 +104,76 @@ export function stateOf(certificate: VerifiedCertificate, now: number = serverNo
 /** The full address of an app page (for copying), below the app's root. */
 export function appUrl(path: string, origin: string = window.location.origin): string {
   return `${origin}${hrefOf(path)}`
+}
+
+/**
+ * Q123b (board ⑲): an achievement the caller holds now (`qb.app.achievements`): how it was earned (the map and the
+ * node lit), who issues it, since when, and the verify key of its certificate once issued (issued after the lighting,
+ * so missing for a moment). A node of before achievements that issues a certificate by its names only has no
+ * `achievementId`.
+ */
+export interface HeldAchievement {
+  key: string
+  achievementId: string | null
+  name: I18nText | null
+  issuerName: string | null
+  heldAt: string
+  treeId: string
+  treeName: I18nText | null
+  nodeId: string
+  nodeName: I18nText | null
+  verifyKey: string | null
+}
+
+const textOrNull = (value: unknown) => (value === null || value === undefined || value === '' ? null : String(value))
+
+/** The caller's achievements, newest first (at most 200: the page shows them all). */
+export async function readHeldAchievements(): Promise<HeldAchievement[]> {
+  const page = await runQuery<Record<string, unknown>>(ACHIEVEMENT_TEMPLATE.held, { limit: 200 })
+  return page.items.map((row) => ({
+    key: String(row.key),
+    achievementId: textOrNull(row.achievementId),
+    name: i18nTextOf(row.name),
+    issuerName: textOrNull(row.issuerName),
+    heldAt: String(row.heldAt ?? ''),
+    treeId: String(row.treeId ?? ''),
+    treeName: i18nTextOf(row.treeName),
+    nodeId: String(row.nodeId ?? ''),
+    nodeName: i18nTextOf(row.nodeName),
+    verifyKey: textOrNull(row.verifyKey),
+  }))
+}
+
+/**
+ * Q123b (board ⑲ "快得到的"): an achievement the caller is close to (`qb.app.achievements-near`): the node that grants
+ * it, and how many of the outermost items of its condition hold (`done`) of how many it needs (`needed`).
+ */
+export interface NearAchievement {
+  achievementId: string
+  name: I18nText | null
+  description: I18nText | null
+  issuerName: string | null
+  treeId: string
+  treeName: I18nText | null
+  nodeId: string
+  nodeName: I18nText | null
+  done: number
+  needed: number
+}
+
+/** The three the caller is closest to (the template sorts by how much is done). */
+export async function readNearAchievements(): Promise<NearAchievement[]> {
+  const page = await runQuery<Record<string, unknown>>(ACHIEVEMENT_TEMPLATE.near, { limit: 3 })
+  return page.items.map((row) => ({
+    achievementId: String(row.achievementId),
+    name: i18nTextOf(row.name),
+    description: i18nTextOf(row.description),
+    issuerName: textOrNull(row.issuerName),
+    treeId: String(row.treeId ?? ''),
+    treeName: i18nTextOf(row.treeName),
+    nodeId: String(row.nodeId ?? ''),
+    nodeName: i18nTextOf(row.nodeName),
+    done: Number(row.done ?? 0),
+    needed: Number(row.needed ?? 0),
+  }))
 }

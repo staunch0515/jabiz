@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { certificatesOf, verifyPage } from './certificates'
 import { query } from './content'
 import { decideAsOperator, reviewerFor } from './operators'
@@ -409,16 +408,18 @@ test.describe.serial('the first launch\'s loop', () => {
         await signIn(page, '/taker/', rin.email)
         await expect(page.getByTestId('home')).toBeVisible()
         await page.goto('/taker/account/certificates')
-        const item = page.getByTestId('certificate-item').filter({ hasText: certificate })
+        // ⑲ (Q123b): an achievement held, with how it was earned and who issues it, leading to its verify page.
+        const item = page.getByTestId('achievement-held').filter({ hasText: certificate })
         await expect(item).toBeVisible()
-        await expect(item.getByTestId('certificate-issuer')).toContainText(sora.company)
-        await expect(item.getByTestId('certificate-dates')).toContainText('Lit on')
-        await accessibleInBoth(page, 'app certificates')
-        const downloading = page.waitForEvent('download')
-        await item.getByTestId('certificate-download').click()
-        const download = await downloading
-        expect(download.suggestedFilename()).toMatch(/\.pdf$/i)
-        expect(readFileSync(await download.path()!).subarray(0, 4).toString()).toBe('%PDF')
+        await expect(item).toContainText(sora.company)
+        await expect(item).toHaveAttribute('href', `/taker/verify/${key}`)
+        await accessibleInBoth(page, 'app achievements')
+        // The PDF is the holder's process (its button is not on ⑲ until a detail board exists).
+        const made = await run(request, rin.token, 'QB_CERTIFICATE_ISSUE', { certificateId: issued.certificateId,
+          language: 'en' })
+        const pdf = await request.get(`/api/documents/runs/${made.runId}/pdf`,
+          { headers: { Authorization: `Bearer ${rin.token}` } })
+        expect((await pdf.body()).subarray(0, 4).toString()).toBe('%PDF')
       } finally {
         await close()
       }
