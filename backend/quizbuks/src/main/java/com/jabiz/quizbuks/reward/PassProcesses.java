@@ -262,7 +262,7 @@ public final class PassProcesses {
                     // Q121e: the score the counter shows; a referral's prize has none (its attemptId is the
                     // referral's id, which no answering has).
                     QueryEntities.query(QbPlay.defaultDataset(QbPlay.ATTEMPT), ctx -> EntityQuery.builder()
-                        .where(new QueryPredicate.In("attemptId", List.of(RedemptionProcesses.uuid(
+                        .where(new QueryPredicate.In("attemptId", List.of(String.valueOf((Object)
                             RedemptionProcesses.redemption(ctx).get("attemptId"))))).limit(1).build(), ATTEMPTS)))
                 .compute("Describe it", (metadata, ctx) -> {
                     EntityInstance redemption = RedemptionProcesses.redemption(ctx);

@@ -121,6 +121,7 @@ public final class StaffCodes {
             .permissions(QbPermissions.ME)
             .requiresVerifiedEmail()
             .steps(CallerChecks::refuseBanned)
+            .contextFactory((s, input) -> new ProcessContext(s))
             .outputMapper(ctx -> ctx.get(OUTPUT, CodeOutput.class))
             .step("Draw the candidates", RandomBytesStep.class,
                 new RandomBytesStep.Metadata(RANDOM, CANDIDATES * LENGTH))
