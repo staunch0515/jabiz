@@ -82,11 +82,7 @@ test('a video to watch is shown on the home with its reward and starts the quiz'
   }
   const me = await taker(request, 'Vic')
   await untilLive(request, me.token, publicationId)
-  // Q75 (D-Q75-4): a start without the report of the watching is refused.
-  const unwatched = await request.post('/api/processes/QB_ATTEMPT_START/latest', {
-    headers: { Authorization: `Bearer ${me.token}`, 'Idempotency-Key': crypto.randomUUID() }, data: { publicationId } })
-  expect(unwatched.status()).toBe(422)
-  expect(await unwatched.text()).toContain('QB_ATTEMPT_WATCH_REQUIRED')
+  // Q121b (2026-12, the requester): no video to watch before the start; how much was played is recorded only (Q75).
 
   await page.context().clearCookies()
   await page.setViewportSize({ width: 390, height: 844 })
@@ -119,10 +115,9 @@ test('a video to watch is shown on the home with its reward and starts the quiz'
   expect(await page.evaluate((element) => element?.isConnected, before)).toBe(true)
   await expect(page.locator('iframe')).toHaveCount(1)
   await expectAccessible(page, 'app start page with its video')
-  // Q75: the start waits for the watching the player reports (the stub plays its ten seconds on a loop).
-  await expect(page.getByTestId('detail-watch')).toBeVisible()
-  await expect(page.getByTestId('detail-start')).toBeEnabled({ timeout: 30_000 })
-  await expect(page.getByTestId('detail-watch')).toHaveText('Video watched: you can start.')
+  // Q121b: the start does not wait for the watching (no line about it).
+  await expect(page.getByTestId('detail-watch')).toHaveCount(0)
+  await expect(page.getByTestId('detail-start')).toBeEnabled()
   await page.getByTestId('detail-start').click()
   await expect(page).toHaveURL(/\/play\/[^/]+$/)
   await expect(page.getByTestId('play-question')).toContainText('What did the video show?')

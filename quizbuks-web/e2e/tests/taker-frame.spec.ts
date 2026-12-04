@@ -148,18 +148,36 @@ test('signed in, the help, About and the texts are pages of the frame, back to t
   await page.setViewportSize({ width: 1280, height: 900 })
   await signIn(page, '/taker/', me.email)
   await expect(page.getByTestId('home')).toBeVisible()
-  for (const [path, ready, title] of [['/help', 'help', 'Help'], ['/about', 'about-version', /^About /],
+  for (const [path, ready, title] of [['/help', 'help', 'Help'], ['/about', 'about-version', 'About the app'],
     ['/legal/terms', 'legal-text', 'Terms of use']] as const) {
     await page.goto(`/taker${path}`)
     await expect(page.getByTestId(ready), path).toBeVisible()
     // The three columns: the left menu of a wide screen, the page under its head, no band of its own.
     await expect(page.locator('[data-slot="x-frame"]'), path).toBeVisible()
     await expect(page.getByTestId('public-header'), path).toHaveCount(0)
-    await expect(page.getByTestId('header-back'), path).toHaveAccessibleName('Back to Settings')
+    // The help and About start with their own first row (boards ㊲ ㊳, Q122b): no bar with a way back.
+    if (path === '/legal/terms') await expect(page.getByTestId('header-back'), path).toHaveAccessibleName('Back to Settings')
+    else await expect(page.getByTestId('header-back'), path).toHaveCount(0)
     await expect(page.locator('[data-slot="page-title"]'), path).toHaveText(title)
     await expect(page.getByTestId('legal-links'), path).toBeVisible()
     await page.waitForLoadState('networkidle')
   }
+})
+
+test('About leads to the open-source licences the build carries, each with its own text (boards ㊳b ㊳c)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/taker/about')
+  await page.getByTestId('about-row-licenses').click()
+  await expect(page).toHaveURL(/\/taker\/about\/licenses$/)
+  await expect(page.getByTestId('oss-db-ip')).toHaveAttribute('href', 'https://db-ip.com')
+  // The list is what the bundle holds: React is in it, with its version and licence.
+  const react = page.getByTestId('oss-package').filter({ hasText: /^react\d/ })
+  await expect(react).toContainText('MIT')
+  await expect(page.getByTestId('oss-software-title')).toHaveText(/^Software · \d+$/)
+  await react.click()
+  await expect(page.locator('[data-slot="page-title"]')).toHaveText('react')
+  await expect(page.getByTestId('oss-text')).toContainText('MIT License')
+  await expect(page.getByTestId('oss-text')).toHaveAttribute('lang', 'en')
 })
 
 test('an address that changed leads to its page now', async ({ page, request }) => {

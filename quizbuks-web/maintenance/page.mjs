@@ -4,7 +4,9 @@
 //
 // It shows one language, chosen in the browser: the link's ?lang=, else the language chosen in the app on this browser,
 // else the time zone's (Japan → ja; mainland China, Hong Kong, Macao, Taiwan → zh), else the browser's, else English.
-// Every 10 seconds it asks for the address that was opened again and, once that is no longer 503, loads it.
+// Every 10 seconds it asks for the address that was opened again and, once that is no longer 503, loads it; quietly
+// (board ㊴ Maintenance, v59, Q122b: no countdown on the page). When the lock file holds a time (ISO 8601, DEPLOY.md),
+// Caddy gives it at /.maintenance/until and the page says when the app is expected back; otherwise it says nothing of it.
 import { LANGUAGE_NAMES, LANGUAGES, MESSAGES } from './messages.mjs'
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
@@ -13,9 +15,9 @@ export function esc(text) {
   return String(text).replace(/[&<>"']/g, (character) => ESCAPES[character])
 }
 
-/** A message with {name} and {s} filled in (s stays a slot the script fills). */
+/** A message with {name} filled in. */
 function text(language, key, name) {
-  return esc(MESSAGES[language][key]).replace('{name}', esc(name)).replace('{s}', '<span class="s">10</span>')
+  return esc(MESSAGES[language][key]).replace('{name}', esc(name))
 }
 
 /** The time zones whose language the page takes before the browser's (as the app guesses a country, country.ts). */
@@ -27,20 +29,6 @@ export const ZONES = {
 
 /** How often the page asks again, in milliseconds (a test may set window.__qbMaintenanceRetryMs before it loads). */
 export const RETRY_MS = 10_000
-
-// Decorative (aria-hidden): a screen being serviced, its gears turning, a leaf and coins in the brand's tokens.
-const ART = `<svg class="art" viewBox="0 0 320 240" aria-hidden="true" focusable="false">
-<ellipse cx="160" cy="214" rx="132" ry="16" fill="var(--sky)"/>
-<rect x="58" y="40" width="204" height="138" rx="16" fill="var(--card)" stroke="var(--line)" stroke-width="3"/>
-<rect x="74" y="56" width="172" height="106" rx="8" fill="var(--sky)"/>
-<rect x="136" y="178" width="48" height="18" fill="var(--line)"/><rect x="110" y="194" width="100" height="8" rx="4" fill="var(--line)"/>
-<g class="gear g1"><circle cx="134" cy="108" r="26" fill="none" stroke="var(--accent)" stroke-width="10" stroke-dasharray="10 7"/><circle cx="134" cy="108" r="14" fill="var(--accent)"/><circle cx="134" cy="108" r="6" fill="var(--sky)"/></g>
-<g class="gear g2"><circle cx="186" cy="94" r="17" fill="none" stroke="var(--leaf-deep)" stroke-width="8" stroke-dasharray="7 5"/><circle cx="186" cy="94" r="9" fill="var(--leaf-deep)"/><circle cx="186" cy="94" r="4" fill="var(--sky)"/></g>
-<path d="M206 126l22 22" stroke="var(--ink)" stroke-width="7" stroke-linecap="round"/><circle cx="200" cy="120" r="10" fill="none" stroke="var(--ink)" stroke-width="6"/>
-<path d="M30 200c8-26 30-34 46-30-4 20-20 34-46 30z" fill="var(--leaf)"/><path d="M34 196c12-12 24-20 38-24" stroke="var(--leaf-deep)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-<circle cx="276" cy="56" r="16" fill="var(--coin)"/><circle cx="276" cy="56" r="11" fill="none" stroke="var(--coin-deep)" stroke-width="2.5"/>
-<circle cx="292" cy="190" r="9" fill="var(--coin)"/><circle cx="40" cy="70" r="6" fill="var(--coin-deep)"/>
-</svg>`
 
 const CSS = `
 :root { color-scheme: light dark; --bg: #ffffff; --fg: #0f172a; --muted: #475569; --line: #e2e8f0; --card: #ffffff; }
@@ -56,10 +44,7 @@ body {
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN",
     "Noto Sans CJK JP", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif;
 }
-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem clamp(1rem, 4vw, 3rem); }
-.brand { display: flex; align-items: center; gap: .6rem; font-weight: 750; font-size: 1.25rem; letter-spacing: -.01em; }
-.brand svg { width: 2.25rem; height: 2.25rem; flex: none; }
-.brand { min-width: 0; }
+header { display: flex; align-items: center; justify-content: flex-end; gap: 1rem; padding: 1.25rem clamp(1rem, 4vw, 3rem); }
 /* The language switch, folded into one button with the current language (a narrow phone has no room for three). */
 .langs { position: relative; flex: none; }
 html:not([data-lang]) .langs { display: none; }
@@ -81,35 +66,20 @@ html:not([data-lang]) .langs { display: none; }
   border: 0; border-radius: .5rem; padding: .45rem .75rem; cursor: pointer;
 }
 .langs .menu button[aria-pressed="true"] { color: var(--fg); font-weight: 650; background: var(--accent-soft); }
-main {
-  flex: 1; display: grid; align-items: center; gap: clamp(1.5rem, 5vw, 4rem); width: min(72rem, 100%);
-  margin: 0 auto; padding: clamp(1rem, 4vw, 3rem); grid-template-columns: minmax(0, 1fr);
+main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 1.5rem 1.5rem 4rem; }
+.copy { width: min(22rem, 100%); display: flex; flex-direction: column; align-items: center; text-align: center; }
+.mark { width: 4rem; height: 4rem; margin-bottom: 1.25rem; }
+.mark svg { width: 100%; height: 100%; display: block; }
+h1 { font-size: 1.5rem; line-height: 1.3; font-weight: 800; margin: 0 0 .5rem; }
+.eta { font-size: .9375rem; margin: 0 0 .25rem; }
+html:not([data-until]) .eta { display: none; }
+.lead { color: var(--muted); font-size: .9375rem; margin: 0 0 1.75rem; }
+.copy button {
+  font: inherit; font-size: .9375rem; font-weight: 700; color: var(--fg); background: transparent;
+  border: 1px solid var(--line); border-radius: 999px; height: 2.75rem; padding: 0 1.5rem; cursor: pointer;
 }
-@media (min-width: 52rem) { main { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
-.art { width: 100%; max-width: 30rem; height: auto; justify-self: center; }
-.copy { max-width: 34rem; }
-.eyebrow {
-  display: inline-flex; align-items: center; gap: .5rem; font-size: .85rem; font-weight: 600; color: var(--chip-fg);
-  background: var(--accent-soft); border-radius: 999px; padding: .25rem .8rem; margin-bottom: 1rem;
-}
-.eyebrow::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--accent); animation: pulse 1.6s ease-in-out infinite; }
-h1 { font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.15; letter-spacing: -.02em; margin: 0 0 1rem; }
-.lead { font-size: clamp(1.05rem, 2vw, 1.2rem); margin: 0 0 .75rem; }
-.auto { color: var(--muted); margin: 0 0 1.75rem; }
-.status { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
-.status output { color: var(--muted); font-variant-numeric: tabular-nums; }
-.status button {
-  font: inherit; font-weight: 650; color: var(--accent-fg); background: var(--accent); border: 0; border-radius: 999px;
-  padding: .7rem 1.4rem; cursor: pointer;
-}
-.status button:focus-visible, .langs button:focus-visible, .langs summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 1rem; }
-.gear { transform-box: fill-box; transform-origin: center; }
-.g1 { animation: spin 8s linear infinite; }
-.g2 { animation: spin 6s linear infinite reverse; }
-@keyframes spin { to { transform: rotate(360deg); } }
-@keyframes pulse { 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .g1, .g2, .eyebrow::before { animation: none; } }
+.copy button:focus-visible, .langs button:focus-visible, .langs summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* One language: with the script, the panels of the others are hidden (without it, all are shown). */
 ${LANGUAGES.map((language) => `html[data-lang="${language}"] [data-l]:not([data-l="${language}"])`).join(',\n')} { display: none; }
 `
@@ -153,22 +123,44 @@ function chooser(names) {
 /** Asks for the opened address every RETRY_MS and loads it once the answer is not the maintenance page's 503. */
 function retrier() {
   return `(function () {
-  var every = window.__qbMaintenanceRetryMs || ${RETRY_MS}, due = Date.now() + every, busy = false, timer;
-  function show(state, seconds) {
+  var every = window.__qbMaintenanceRetryMs || ${RETRY_MS}, busy = false, timer;
+  // Only for assistive technology: the board draws no countdown (Q122b), the button and the quiet checks stay.
+  function show(state) {
     var outputs = document.querySelectorAll('[data-status]');
-    for (var i = 0; i < outputs.length; i++) {
-      var o = outputs[i], t = o.getAttribute('data-' + state);
-      o.innerHTML = state === 'next' ? t.replace('{s}', '<span class="s">' + seconds + '</span>') : t;
+    for (var i = 0; i < outputs.length; i++) outputs[i].textContent = state ? outputs[i].getAttribute('data-' + state) : '';
+  }
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  function day(d) { return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
+  // When the lock file holds a time to come, each language's line says it: today, tomorrow, or the day.
+  function paint(at) {
+    var root = document.documentElement, lines = document.querySelectorAll('[data-eta]');
+    if (!at) { root.removeAttribute('data-until'); return; }
+    root.setAttribute('data-until', at.toISOString());
+    var now = new Date(), tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    var time = two(at.getHours()) + ':' + two(at.getMinutes());
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i], when;
+      if (day(at) === day(now)) when = line.getAttribute('data-today');
+      else if (day(at) === day(tomorrow)) when = line.getAttribute('data-tomorrow');
+      else {
+        var date = '';
+        try { date = new Intl.DateTimeFormat(line.getAttribute('lang'), { month: 'long', day: 'numeric' }).format(at); } catch (e) {}
+        when = line.getAttribute('data-date').replace('{date}', date);
+      }
+      line.querySelector('strong').textContent = when.replace('{time}', time);
     }
   }
-  function schedule() { due = Date.now() + every; tick(); }
-  function tick() {
-    clearTimeout(timer);
-    var left = Math.max(0, Math.ceil((due - Date.now()) / 1000));
-    if (left === 0) { check(); return; }
-    show('next', left);
-    timer = setTimeout(tick, Math.min(1000, due - Date.now()));
+  var ISO = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,3})?)?(Z|[+-]\\d{2}:\\d{2})$/;
+  function until() {
+    fetch('/.maintenance/until', { cache: 'no-store', credentials: 'same-origin' }).then(function (r) {
+      return r.ok ? r.text() : '';
+    }).then(function (text) {
+      text = String(text).trim();
+      var at = ISO.test(text) ? new Date(text) : null;
+      paint(at && !isNaN(at.getTime()) && at.getTime() > Date.now() ? at : null);
+    }, function () {});
   }
+  function schedule() { clearTimeout(timer); timer = setTimeout(check, every); }
   function check() {
     if (busy) return;
     busy = true; clearTimeout(timer); show('checking');
@@ -176,8 +168,8 @@ function retrier() {
       busy = false;
       // Back: the application answers (a page, a redirect, even a 404); 5xx is still down (503 the maintenance page).
       if (r.type === 'opaqueredirect' || (r.status > 0 && r.status < 500)) { show('back'); location.reload(); return; }
-      schedule();
-    }, function () { busy = false; schedule(); });
+      show(''); until(); schedule();
+    }, function () { busy = false; show(''); schedule(); });
   }
   // The language was chosen before the switch existed: mark its button now.
   window.__qbSetLanguage(document.documentElement.getAttribute('data-lang'));
@@ -195,7 +187,8 @@ function retrier() {
     if (menu && menu.open && e.key === 'Escape') { menu.open = false; menu.querySelector('summary').focus(); }
   });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
-  tick();
+  until();
+  schedule();
 })();`
 }
 
@@ -208,15 +201,14 @@ export function renderPage({ brand, mark, css, icon }) {
     const m = MESSAGES[language]
     const name = brand.names[language]
     const status = (key) => esc(m[key]).replace('{name}', esc(name))
+    const [before, after] = esc(m.eta).split('{when}')
     return `<div class="copy" data-l="${language}" lang="${m.lang}">
-  <p class="eyebrow">${text(language, 'badge', name)}</p>
+  <div class="mark" aria-hidden="true">${mark.trim()}</div>
   <h1>${text(language, 'heading', name)}</h1>
+  <p class="eta" data-eta lang="${m.lang}" data-today="${esc(m.today)}" data-tomorrow="${esc(m.tomorrow)}" data-date="${esc(m.onDate)}">${before}<strong></strong>${after}</p>
   <p class="lead">${text(language, 'lead', name)}</p>
-  <p class="auto">${text(language, 'auto', name)}</p>
-  <div class="status">
-    <button type="button" data-check>${esc(m.retry)}</button>
-    <output data-status aria-live="polite" data-next="${status('next')}" data-checking="${status('checking')}" data-back="${status('back')}">${text(language, 'next', name)}</output>
-  </div>
+  <button type="button" data-check>${esc(m.retry)}</button>
+  <output class="sr" data-status aria-live="polite" data-checking="${status('checking')}" data-back="${status('back')}"></output>
 </div>`
   }).join('\n')
   const switcher = LANGUAGES.map((language) =>
@@ -239,15 +231,11 @@ ${CSS}</style>
 </head>
 <body>
 <header>
-  <div class="brand">${mark.trim()}${LANGUAGES.map((language) =>
-    `<span data-l="${language}" lang="${MESSAGES[language].lang}">${esc(brand.names[language])}</span>`).join('')}</div>
   <details class="langs"><summary aria-label="${labels}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg><span data-lang-current></span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary><nav class="menu" aria-label="${labels}">${switcher}</nav></details>
 </header>
 <main>
-${ART}
 ${panels}
 </main>
-<footer>© ${esc(brand.name)}</footer>
 <script>${retrier()}</script>
 </body>
 </html>

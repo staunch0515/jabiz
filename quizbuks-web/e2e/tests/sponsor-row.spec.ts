@@ -11,7 +11,7 @@ test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
 })
 
-test('the start page and the result name the sponsor with their slogan, all of the row to their page', async ({
+test('the start page names the sponsor with their slogan, and the result with when it was answered, all of the row to their page', async ({
   page, request }) => {
   test.setTimeout(180_000)
   const sponsor = await fundedSponsor(request)
@@ -33,15 +33,16 @@ test('the start page and the result name the sponsor with their slogan, all of t
   await row.getByTestId('detail-sponsor-slogan').click()
   await expect(page).toHaveURL(new RegExp(`/taker/s/${handle}$`))
 
-  // The result: the same row at its top, the quiz's name under it, no block for the sponsor's page further down.
+  // The result (Q121c, board ③): the sponsor's row at its top with when it was answered instead of the slogan, the
+  // quiz's name under it, no block for the sponsor's page further down; all of the row leads to their page.
   const started = await run(request, me.token, 'QB_ATTEMPT_START', { publicationId })
   await run(request, me.token, 'QB_ATTEMPT_SUBMIT', { attemptId: started.attemptId, publicationId, answers: [] })
   await page.goto(`/taker/result/${started.attemptId}`)
-  const summary = page.getByTestId('result-summary')
-  await expect(summary.getByTestId('detail-sponsor-slogan')).toHaveText('Fresh bread daily')
-  await expect(summary.getByTestId('result-name')).toBeVisible()
+  const lead = page.locator('[data-testid="page-lead"][data-lead="entity"]')
+  await expect(lead.getByTestId('lead-note')).toContainText('Finished')
+  await expect(page.getByTestId('result-name')).toBeVisible()
   await expect(page.getByTestId('sponsor-visit')).toHaveCount(0)
-  await expectAccessible(page, 'app result with the sponsor\'s slogan')
-  await summary.getByTestId('detail-author').click()
+  await expectAccessible(page, 'app result with the sponsor\'s row')
+  await lead.getByTestId('lead-link').click()
   await expect(page).toHaveURL(new RegExp(`/taker/s/${handle}$`))
 })

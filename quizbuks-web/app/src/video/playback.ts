@@ -3,8 +3,9 @@ import { useSyncExternalStore } from 'react'
 /*
  * What the app knows of the watching of a publication's video (Q75, docs/quizbuks/plans/Q75-video-playback.md): the
  * player tells the stage (`stage.tsx`) where it is every so often; this reduces those reports to seconds watched and
- * whether the video ended, by the rule of D-Q75-2, and holds the start page's decision of D-Q75-4 — the same rule the
- * server applies to the report (`play.WatchRules`; `WatchRulesTest` has these cases too).
+ * whether the video ended, by the rule of D-Q75-2; the start sends it and the server records it on the attempt. Q121b
+ * (the requirement change of 2026-12): watching is no longer required before starting, so the start page's decision
+ * of D-Q75-4 is gone.
  *
  * The record is per publication, kept in this tab's sessionStorage (the home's card and the start page share it;
  * closing the tab forgets it, as the attempts kept there). Storage can be missing or refuse: every access is guarded.
@@ -34,8 +35,6 @@ export const EMPTY: PlaybackRecord = { watchedSec: 0, ended: false, durationSec:
 export const MAX_PACE = 2
 /** The slack over the pace, in seconds, for the players' coarse reports. */
 const TOLERANCE_SEC = 1
-/** The share of the duration that counts as watched (D-Q75-4, the server's `WatchRules.WATCHED_SHARE`). */
-export const WATCHED_SHARE = 0.9
 /** How long the stage waits for a first report from a playing player before giving up on it (D-Q75-6). */
 export const UNKNOWN_AFTER_MS = 8_000
 
@@ -81,29 +80,6 @@ export function reduce(record: PlaybackRecord, event: PlaybackEvent): PlaybackRe
   }
 }
 
-/** The seconds that count as watched: nine tenths of the duration, rounded up; null without a duration. */
-export function needed(durationSec: number | null): number | null {
-  return durationSec == null ? null : Math.ceil(durationSec * WATCHED_SHARE - 1e-9)
-}
-
-/**
- * Whether the start may go on (D-Q75-4, D-Q75-6): the video ended, or enough of it was watched by the sponsor's
- * duration, or the player could not be read. Without a duration on the card only the end counts.
- */
-export function satisfied(record: PlaybackRecord, cardDurationSec: number | null): boolean {
-  if (record.status === 'UNKNOWN') return true
-  if (record.ended) return true
-  const target = needed(cardDurationSec)
-  return target != null && Math.floor(record.watchedSec) >= target
-}
-
-/** How many seconds are still to watch; 0 when only the end counts or when satisfied. */
-export function shortfallSec(record: PlaybackRecord, cardDurationSec: number | null): number {
-  if (satisfied(record, cardDurationSec)) return 0
-  const target = needed(cardDurationSec)
-  return target == null ? 0 : Math.max(0, target - Math.floor(record.watchedSec))
-}
-
 /** `WatchRules.Playback`: the report sent with `QB_ATTEMPT_START`; none before the player was heard or given up on. */
 export interface PlaybackInput {
   status: PlaybackStatus
@@ -117,12 +93,6 @@ export function toInput(record: PlaybackRecord): PlaybackInput | null {
   if (record.status === 'UNKNOWN') return { status: 'UNKNOWN' }
   return { status: 'REPORTED', watchedSec: Math.min(99_999, Math.floor(record.watchedSec)), ended: record.ended,
     ...(record.durationSec != null ? { reportedDurationSec: Math.min(99_999, Math.round(record.durationSec)) } : {}) }
-}
-
-/** `m:ss` of a number of seconds, for the start page's progress. */
-export function clock(seconds: number): string {
-  const whole = Math.max(0, Math.floor(seconds))
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
 }
 
 // ---- the records of this tab, by publication -----------------------------------------------------------------------

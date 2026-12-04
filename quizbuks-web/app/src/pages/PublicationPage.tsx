@@ -4,10 +4,22 @@ import { countProductClick } from '../share/counting'
 import { ProductCards } from '../qb/view/ProductCards'
 import { QBVIEW } from '../qb/view/messages'
 import { i18n, useAuth } from '@jabiz/client'
-import { Alert, AlertDescription, Button, ConfirmDialog, PageState, cn } from '@jabiz/ui'
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  ConfirmDialog,
+  PageState,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  Skeleton,
+  cn,
+} from '@jabiz/ui'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { MailWarning, Play, UserRoundSearch } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { Ban, ChevronRight, Ellipsis, EyeOff, Flag, MailWarning, UserRoundSearch } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { playProblemText } from '../play/busy'
@@ -17,28 +29,28 @@ import { QB } from '../qb/messages'
 import { shownLanguages } from '../qb/api'
 import { useSoundSetting } from '../qb/SoundSettings'
 import { linkLanguageOf } from '../linkLanguage'
-import { readPublication, readTiers, recordView, type PublicationView } from '../qb/play'
+import { readAchievementHolders, readPublication, readTiers, recordView, type PublicationView } from '../qb/play'
 import { problemText } from '../qb/problems'
-import { Link, useLocation } from '../qb/router'
-import { FrameLink } from '../frame/FrameLink'
+import { Link } from '../qb/router'
 import { prefersStillVideo, trackable } from '../qb/video'
 import { VideoPlayer } from '../qb/view/VideoPlayer'
 import { VideoSlot } from '../video/stage'
 import { StartPageExposure } from '../exposure/ExposureWatch'
 import { queueReport } from '../exposure/reporter'
-import { clock, satisfied, shortfallSec, toInput, usePlayback } from '../video/playback'
-import { CONTENT_TABS, FORMER_TABS, PublicationContent, useDuration, type ContentTab, type ContentTabs } from '../qb/view/PublicationContent'
-import { useChromeOffset } from '../frame/Header'
-import { chromeOpacity } from '../frame/scrollChrome'
+import { toInput, usePlayback } from '../video/playback'
+import { PublicationContent } from '../qb/view/PublicationContent'
+import { useClaimHead } from '../frame/Header'
+import { Bone, Loading } from '../frame/Placeholder'
 import { formatKudos } from '../qb/kudos'
 import { readWallet, transferable, WALLET_QUERY } from '../wallet/api'
 import { ReferralPanel } from '../referral/ReferralPanel'
-import { ReportButton } from '../report/ReportButton'
+import { ReportSheet, SHEET_CLASS, SheetHandle } from '../report/ReportSheet'
 import { legalPath } from '../qb/legal'
 import { claimReferral, forgetReferral, pendingReferral } from '../referral/api'
 import { useMainlandChina } from '../qb/region'
-import { BlockMenu } from '../blocks/BlockMenu'
+import { useBlock } from '../blocks/BlockMenu'
 import { BlockedNotice } from '../blocks/BlockedNotice'
+import { mapPath } from '../maps/paths'
 
 /** Whole minutes from now until a time, at least 0 (by the device's clock: a hint only). */
 export function minutesUntil(time: string | null, now: number = Date.now()): number {
@@ -47,17 +59,17 @@ export function minutesUntil(time: string | null, now: number = Date.now()): num
 }
 
 /**
- * The start bar's button (Q113 §9.1 "详情页", the prototype's 答题详情: x.com's main action, a near-black pill at the
- * right of the bar, its hint at the left).
+ * The start (board ②: in the flow at the end of the page, full width, 52 px, a near-black pill, 17/700 "开始挑战").
+ * Exported for the video mode's entry fee (Q113c), which gives its own look.
  */
-const PILL = 'bg-foreground text-background hover:bg-foreground/90 h-9 shrink-0 rounded-full px-4 text-[15px] font-bold'
+export const START = 'bg-foreground text-background hover:bg-foreground/90 h-[52px] w-full rounded-full text-[17px] font-bold'
 
 /**
  * Q88b (D-Q88-10, D-Q88-16): the start of a quiz charging an entry fee. It is paid from the Kudos that can be
  * transferred (rewards still held back cannot pay it); short, the page says how much is missing and where Kudos are
  * earned instead of offering the start; otherwise starting asks first. The server decides (`QB_ENTRY_FEE_SHORT`).
  */
-export function EntryFeeStart({ fee, disabled, busy, describedBy, onStart, className = PILL }: { fee: number
+export function EntryFeeStart({ fee, disabled, busy, describedBy, onStart, className = START }: { fee: number
   disabled: boolean; busy: boolean; describedBy?: string; onStart: () => void
   /** The button's look (Q113c: the video mode's, on black). */
   className?: string }) {
@@ -71,7 +83,9 @@ export function EntryFeeStart({ fee, disabled, busy, describedBy, onStart, class
         <AlertDescription className="text-current flex flex-col items-start gap-2">
           <span>{t('detail.entryFeeShort', { fee: formatKudos(fee), available: formatKudos(usable),
             short: formatKudos(fee - usable) })}</span>
-          <Link to="/" className="text-primary underline" data-testid="detail-earn-kudos">{t('detail.earnKudos')}</Link>
+          <Button asChild variant="outline" className="h-11 w-full rounded-full text-[15px] font-bold">
+            <Link to="/" data-testid="detail-earn-kudos">{t('detail.earnKudos')}</Link>
+          </Button>
         </AlertDescription>
       </Alert>
     )
@@ -84,29 +98,26 @@ export function EntryFeeStart({ fee, disabled, busy, describedBy, onStart, class
       trigger={
         <Button className={className} disabled={disabled || wallet.isPending} aria-busy={busy || undefined}
           aria-describedby={describedBy} data-testid="detail-start" data-entry-fee={fee}>
-          <Play aria-hidden />
           {t('detail.startWithFee', { fee: formatKudos(fee) })}
         </Button>
       } />
   )
 }
 
-/** What the caller can do: start, continue the attempt in progress, see their result, or nothing now. */
-function Action({ publication, onLanguage }: { publication: PublicationView; onLanguage: (language: string) => void }) {
+/**
+ * What the caller can do, under the rules (board ②): start the challenge, continue the attempt in progress, see their
+ * result, or why not now. Q121b (the requester, 2026-12): no language to choose (the start sends the page's language)
+ * and no video to watch first; how much of a video was played is still sent with the start, recorded only (Q75).
+ */
+function Action({ publication }: { publication: PublicationView }) {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   const { emailVerified } = useAuth()
   const start = useStartAttempt()
-  const duration = useDuration()
   const mine = publication.myAttemptId
   const inProgress = mine && publication.myStatus === 'IN_PROGRESS' && minutesUntil(publication.myDeadline) > 0
-  // Q75 (D-Q75-4): a video to watch first. Without the app's player (less motion asked for) nothing can be heard:
-  // the start goes with an UNKNOWN report (D-Q75-6). The server applies the same rule to what is sent.
   const playback = usePlayback(publication.publicationId)
-  const noPlayer = prefersStillVideo()
-  const watching = publication.watchRequired && !inProgress && !mine
-  const watched = !watching || noPlayer || satisfied(playback, publication.videoDurationSec)
-  const report = noPlayer && !toInput(playback) ? { status: 'UNKNOWN' as const } : toInput(playback)
+  const report = prefersStillVideo() && !toInput(playback) ? { status: 'UNKNOWN' as const } : toInput(playback)
   // Q88b: the entry fee a new start pays (an attempt in progress paid it already).
   const fee = publication.entryFee ?? 0
   const begin = () => {
@@ -122,12 +133,12 @@ function Action({ publication, onLanguage }: { publication: PublicationView; onL
   let action
   if (mine && !inProgress) {
     action = (
-      <div className="flex items-center gap-3">
-        <p className="text-muted-foreground min-w-0 flex-1 text-[13px] leading-4" data-testid="detail-answered">{t('detail.answered')}</p>
-        <Button asChild variant="outline" className="h-9 shrink-0 rounded-full px-4 text-[15px] font-bold">
+      <>
+        <p className="text-muted-foreground text-center text-[14px]" data-testid="detail-answered">{t('detail.answered')}</p>
+        <Button asChild variant="outline" className="h-[52px] w-full rounded-full text-[17px] font-bold">
           <Link to={`/result/${mine}`} data-testid="detail-result">{t('detail.seeResult')}</Link>
         </Button>
-      </div>
+      </>
     )
   } else if (!emailVerified) {
     action = (
@@ -136,66 +147,22 @@ function Action({ publication, onLanguage }: { publication: PublicationView; onL
         <AlertDescription className="text-current">{t('detail.verifyFirst')}</AlertDescription>
       </Alert>
     )
-  } else if (inProgress || publication.canStart) {
+  } else if (inProgress) {
     action = (
-      <>
-        {/* Q73b: a publication in several languages is answered in the one chosen before starting; the page reads
-            itself in it. An attempt in progress keeps the language it started in. */}
-        {!inProgress && publication.languages.length > 1 && (
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-labelledby="detail-language-label"
-            data-testid="detail-languages">
-            <span className="text-muted-foreground text-sm" id="detail-language-label">{t('detail.answerIn')}</span>
-            {publication.languages.map((language) => (
-              <Button key={language} type="button" size="sm"
-                variant={language === publication.displayLanguage ? 'secondary' : 'ghost'}
-                aria-pressed={language === publication.displayLanguage}
-                lang={language} data-testid={`detail-language-${language}`}
-                onClick={() => onLanguage(language)}>
-                {tQb(`languages.${language}`)}
-              </Button>
-            ))}
-            <span className="text-muted-foreground basis-full text-xs">{t('detail.languageFixed')}</span>
-          </div>
-        )}
-        {/* The bar of the prototype: what to know before starting at the left (the timer, the video still to watch), the
-            button at the right. */}
-        <div className="flex items-center gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-[13px] leading-4">
-        <p className="text-muted-foreground" id="detail-start-hint">
-          {inProgress ? t('detail.continueHint') : t('detail.startHint', { time: duration(publication.timeLimitSec) })}
-        </p>
-        {watching && !noPlayer && (
-          <p id="detail-watch-hint" role="status" aria-live="polite" data-testid="detail-watch"
-            data-watched={watched || undefined} data-playback={playback.status ?? undefined}>
-            {playback.status === 'UNKNOWN' ? t('detail.playbackUnknown')
-              : watched ? t('detail.watched')
-                : publication.videoDurationSec != null
-                  ? t('detail.watchProgress', { watched: clock(playback.watchedSec), total: clock(publication.videoDurationSec),
-                    left: shortfallSec(playback, publication.videoDurationSec) })
-                  : t('detail.watchToEnd')}
-          </p>
-        )}
-        </div>
-        {!inProgress && fee > 0 ? (
-          <EntryFeeStart fee={fee} disabled={start.isPending || !watched} busy={start.isPending}
-            describedBy={watching && !noPlayer ? 'detail-start-hint detail-watch-hint' : 'detail-start-hint'}
-            onStart={begin} />
-        ) : (
-          <Button className={PILL} disabled={start.isPending || !watched} aria-busy={start.isPending || undefined}
-            aria-describedby={watching && !noPlayer ? 'detail-start-hint detail-watch-hint' : 'detail-start-hint'}
-            data-testid="detail-start" onClick={begin}>
-            <Play aria-hidden />
-            {/* Q114 C6: while the video is still to be watched the button says how long, as the video mode's does. */}
-            {inProgress
-              ? t('detail.continue', { count: minutesUntil(publication.myDeadline) })
-              : !watched && publication.videoDurationSec != null
-                ? t('shorts.watchLeft', { count: shortfallSec(playback, publication.videoDurationSec) })
-                : t('detail.start')}
-          </Button>
-        )}
-        </div>
-      </>
+      <Button className={START} disabled={start.isPending} aria-busy={start.isPending || undefined}
+        data-testid="detail-start" onClick={begin}>
+        {t('detail.continue', { count: minutesUntil(publication.myDeadline) })}
+      </Button>
     )
+  } else if (publication.canStart) {
+    action = fee > 0
+      ? <EntryFeeStart fee={fee} disabled={start.isPending} busy={start.isPending} onStart={begin} />
+      : (
+        <Button className={START} disabled={start.isPending} aria-busy={start.isPending || undefined}
+          data-testid="detail-start" onClick={begin}>
+          {t('detail.start')}
+        </Button>
+      )
   } else if (!publication.matched) {
     // Q47: aimed at people the caller's profile does not (yet) say they are.
     action = (
@@ -203,21 +170,19 @@ function Action({ publication, onLanguage }: { publication: PublicationView; onL
         <UserRoundSearch aria-hidden />
         <AlertDescription className="text-current flex flex-col items-start gap-2">
           <span>{t('detail.notMatched')}</span>
-          <Link to={ACCOUNT_DETAILS_PATH} className="text-primary underline" data-testid="detail-complete-profile">
-            {t('detail.completeProfile')}
-          </Link>
+          <Button asChild variant="outline" className="h-11 w-full rounded-full text-[15px] font-bold">
+            <Link to={ACCOUNT_DETAILS_PATH} data-testid="detail-complete-profile">{t('detail.completeProfile')}</Link>
+          </Button>
         </AlertDescription>
       </Alert>
     )
   } else {
-    action = (
-      <Button className={cn(PILL, 'self-end')} disabled data-testid="detail-unavailable">{t('detail.unavailable')}</Button>
-    )
+    action = <Button className={START} disabled data-testid="detail-unavailable">{t('detail.unavailable')}</Button>
   }
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 pt-2 pb-8" data-testid="detail-action">
       {action}
-      <p className="text-muted-foreground text-sm empty:hidden" role="status" data-testid="detail-start-busy">
+      <p className="text-muted-foreground text-center text-sm empty:hidden" role="status" data-testid="detail-start-busy">
         {start.busy ? t('play.busy') : ''}
       </p>
       {start.isError && (
@@ -230,43 +195,103 @@ function Action({ publication, onLanguage }: { publication: PublicationView; onL
 }
 
 /**
- * The tab an address asks for (`?tab=`): the materials when none or an unknown one; a tab of before (F-F4c: `about`,
- * `reward`) opens the one its content is under now (Q113b-2), so old links and bookmarks still lead there.
+ * The "···" of the author row (Q121b, board ㉓; decision 6 of 2026-12-03): not interested in this quiz, block its
+ * Sponsor, report the Sponsor, and 取消. Blocking and reporting are writes: an unverified account has no menu.
  */
-export function tabOf(search: string): ContentTab {
-  const asked = new URLSearchParams(search).get('tab') ?? ''
-  return CONTENT_TABS.find((tab) => tab === asked) ?? FORMER_TABS[asked] ?? 'materials'
+function PublicationMenu({ publication }: { publication: PublicationView }) {
+  const { t } = useTranslation(APP)
+  const { emailVerified } = useAuth()
+  const block = useBlock()
+  const [open, setOpen] = useState(false)
+  const [reporting, setReporting] = useState(false)
+  const sponsor = publication.sponsorCompany ?? publication.sponsorName
+  if (!emailVerified) return null
+  const act = (then: () => void) => () => {
+    setOpen(false)
+    then()
+  }
+  return (
+    <>
+      <Button type="button" variant="ghost" size="icon" className="text-muted-foreground -mr-2 size-11 shrink-0 rounded-full"
+        aria-label={t('shorts.more')} disabled={block.isPending} onClick={() => setOpen(true)} data-testid="detail-more">
+        <Ellipsis aria-hidden className="size-[22px]" />
+      </Button>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="bottom" showCloseButton={false} className={SHEET_CLASS} data-testid="detail-menu">
+          <SheetHandle />
+          <SheetTitle className="sr-only">{t('shorts.more')}</SheetTitle>
+          <SheetDescription className="sr-only">{publication.name}</SheetDescription>
+          <button type="button" className={MENU_ROW}
+            onClick={act(() => block.mutate({ publicationId: publication.publicationId, kind: 'PUBLICATION' }))}
+            data-testid="detail-menu-not-interested">
+            <EyeOff aria-hidden className="size-[22px] shrink-0" />
+            {t('shorts.menu.notInterested')}
+          </button>
+          {sponsor && (
+            <button type="button" className={MENU_ROW}
+              onClick={act(() => block.mutate({ publicationId: publication.publicationId, kind: 'SPONSOR' }))}
+              data-testid="detail-menu-block-sponsor">
+              <Ban aria-hidden className="size-[22px] shrink-0" />
+              <span className="truncate">{t('shorts.menu.block', { name: sponsor })}</span>
+            </button>
+          )}
+          {sponsor && (
+            <button type="button" className={cn(MENU_ROW, 'text-destructive')} onClick={act(() => setReporting(true))}
+              data-testid="detail-menu-report">
+              <Flag aria-hidden className="size-[22px] shrink-0" />
+              {t('shorts.menu.report')}
+            </button>
+          )}
+          <Button type="button" variant="outline" className="mt-3 h-12 w-full rounded-full text-[16px] font-bold"
+            onClick={() => setOpen(false)} data-testid="detail-menu-cancel">{t('report.cancel')}</Button>
+        </SheetContent>
+      </Sheet>
+      {sponsor && <ReportSheet publicationId={publication.publicationId} sponsor={sponsor} open={reporting}
+        onOpenChange={setReporting} />}
+    </>
+  )
+}
+
+/** A row of the ㉓ menu: 56 px, 16/700, a 22 px icon. */
+const MENU_ROW = 'flex h-14 w-full items-center gap-3 text-left text-[16px] font-bold'
+
+/**
+ * Board ②b: while the page is read, its shapes in grey (the author row, the title, two lines of the introduction, the
+ * 16:9 video, the reward card, two rules) and the start, disabled, in a bar at the foot.
+ */
+function StartPlaceholder() {
+  const { t } = useTranslation(APP)
+  return (
+    <Loading className="gap-3 pt-3" data-testid="detail-loading">
+      <div className="flex items-center gap-2">
+        <Bone.Circle />
+        <div className="flex flex-1 flex-col gap-1.5">
+          <Bone.Bar width={40} />
+          <Bone.Bar width={25} />
+        </div>
+      </div>
+      <Bone.Bar width={70} title />
+      <Bone.Bar width={95} />
+      <Bone.Bar width={60} />
+      <Bone.Media className="rounded-[16px]" />
+      <Skeleton className="h-[68px] w-full rounded-[16px] motion-reduce:animate-none" />
+      <Skeleton className="h-10 w-full rounded-xl motion-reduce:animate-none" />
+      <Skeleton className="h-10 w-full rounded-xl motion-reduce:animate-none" />
+      <div className="bg-background sticky bottom-[calc(var(--bottom-bar-height,0px)+env(safe-area-inset-bottom))] -mx-4 border-t px-4 py-3 md:bottom-0">
+        <Button className={cn(START, 'bg-muted text-muted-foreground')} disabled data-testid="detail-loading-start">
+          {t('detail.start')}</Button>
+      </div>
+    </Loading>
+  )
 }
 
 /**
- * The start bar stays at the foot of the screen, so what the keyboard focuses while moving through the page is not
- * left under it (WCAG 2.4.11): the page scrolls it clear, by the bar's own height and the bottom menu's.
- */
-function useStartBarClearance(bar: RefObject<HTMLElement | null>, active: boolean) {
-  useEffect(() => {
-    const element = bar.current
-    if (!active || !element) return undefined
-    const root = document.documentElement
-    const apply = () => {
-      root.style.scrollPaddingBottom =
-        `calc(${element.offsetHeight}px + var(--bottom-bar-height, 0px) + env(safe-area-inset-bottom, 0px))`
-    }
-    apply()
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(apply)
-    observer?.observe(element)
-    return () => {
-      observer?.disconnect()
-      root.style.scrollPaddingBottom = ''
-    }
-  }, [bar, active])
-}
-
-/**
- * A publication's page (U-20 – U-23; templates `qb.app.publication` and `qb.app.publication-tiers`): the materials
- * under the title, the introduction, the facts and reward tiers, the completions, and the big start button. Opening
- * it records the first view (`QB_VIEW`) of a verified taker.
+ * A publication's page, the start page of boards ② and ②b (Q121b; templates `qb.app.publication` and
+ * `qb.app.publication-tiers`): the content of `PublicationContent` and the start under it, its own head (no back bar,
+ * the frame's head claimed). Opening it records the first view (`QB_VIEW`) of a verified taker.
  */
 export function PublicationPage({ publicationId, country }: { publicationId: string; country: string | null }) {
+  useClaimHead()
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   const { emailVerified } = useAuth()
@@ -276,10 +301,10 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
     window.scrollTo(0, 0)
   }, [publicationId])
   const [at] = useState(() => new Date().toISOString())
-  // Q73b: the page in the language chosen on it, else the first of the taker's quiz languages it offers.
+  // Q73b: the page in the first of the taker's quiz languages it offers; a link's ?lang= (a share link, a poster, an
+  // invitation) first. Q121b: nothing to choose on the page (the start answers in the language it reads in).
   const settings = useSoundSetting()
-  // A link's ?lang= (a share link, a poster, an invitation) is the first choice on the page it opened.
-  const [chosen, setChosen] = useState<string | null>(() => linkLanguageOf(window.location.pathname))
+  const [chosen] = useState<string | null>(() => linkLanguageOf(window.location.pathname))
   const shown = shownLanguages(settings.data, i18n.language)
   const languages = chosen ? [chosen, ...shown.filter((l) => l !== chosen)] : shown
   // F-S11: from mainland China, a publication with a video that cannot be played there says it is not available.
@@ -298,20 +323,6 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
   const products = useQuery({ queryKey: ['qb', 'publication-products', publicationId],
     queryFn: () => readPublicationProducts(publicationId), enabled: !!publication.data, retry: false })
   const { t: tView } = useTranslation(QBVIEW)
-  // F-F4c: the tab is in the address (`?tab=`, the page's own path stays what `itemPage` and `scanTarget` read).
-  const location = useLocation()
-  const tab = tabOf(location.search)
-  const tabPath = (to: ContentTab) => {
-    const query = new URLSearchParams(location.search)
-    if (to === 'materials') query.delete('tab')
-    else query.set('tab', to)
-    const text = query.toString()
-    return text ? `${location.path}?${text}` : location.path
-  }
-  const startBar = useRef<HTMLDivElement>(null)
-  const dim = chromeOpacity(useChromeOffset())
-  useStartBarClearance(startBar, !!publication.data)
-
   // The funnel's first view; a failure (a banned caller, a publication gone) changes nothing on the page.
   const [viewed, setViewed] = useState<string | null>(null)
   // The view also claims an invitation addressed to the caller (Q25): a page the first read did not find is read once
@@ -340,7 +351,12 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
     claimReferral(key).then(() => setClaims((n) => n + 1)).catch(() => undefined)
   }, [publicationId, emailVerified])
 
-  if (publication.isPending || (publication.data === null && claiming)) return <PageState kind="loading" />
+  const achievementId = publication.data?.achievementId ?? null
+  const holders = useQuery({ queryKey: ['qb', 'achievement-holders', achievementId],
+    queryFn: () => readAchievementHolders(achievementId!), enabled: !!achievementId && !publication.data?.nodeLit,
+    retry: false })
+
+  if (publication.isPending || (publication.data === null && claiming)) return <StartPlaceholder />
   if (publication.isError) {
     return <PageState kind="error" description={problemText(publication.error)}
       action={<Button variant="outline" onClick={() => void publication.refetch()}>{tQb('retry')}</Button>} />
@@ -371,31 +387,7 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
     )
   }
   const productList = quizProducts(products.data)
-  // F-F4c: what only the app has goes under the tab it belongs to (F-F4 section 2.5).
-  const extra: ContentTabs['extra'] = {
-    // At the end of the reward, under the rules (Q113b-2: the tab "Reward" of before).
-    reward: <ReferralPanel publication={p} />,
-    // 2026-11-28 (the requester): no block for the sponsor's page under the materials: the sponsor's line at the top
-    // already leads there.
-    materials: productList.length > 0 ? (
-      <ProductCards products={productList}
-        title={tView('products.related')} testId="publication-products" onOpen={countProductClick} />) : undefined,
-    rules: (
-      // Q49a: the official rules of a quiz with a reward (Apple 5.3, Google Play's contest policy), and reporting it
-      // (Apple 1.2).
-      <div className="flex flex-wrap items-center justify-between gap-2" data-testid="detail-footer">
-        {(tiers.data ?? []).length > 0
-          ? <Link to={legalPath('CONTEST_RULES')} className="text-muted-foreground text-sm underline"
-            data-testid="detail-contest-rules">{t('contestRules')}</Link>
-          : <span />}
-        <span className="flex items-center gap-1">
-          {/* The server takes reports of verified takers only (as it records views). */}
-          {emailVerified && <ReportButton publicationId={p.publicationId} name={p.name} />}
-          {/* F-S8: not interested, or block its quiz, Sponsor or video provider. */}
-          <BlockMenu item={p} />
-        </span>
-      </div>),
-  }
+  const map = p.treeId ? mapPath(p.treeId) : null
   return (
     <article className="flex flex-col gap-3 pt-3" aria-labelledby="detail-title" data-testid="detail">
       {/* F-S8: blocked after starting it: the attempt stays reachable (its result, or the rest of its time). */}
@@ -403,6 +395,9 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
       {/* Q65: the home's player carries on here, its sound on from the tap that opened the page; a viewer who
           asked for less motion gets a player that waits for their own tap. */}
       <PublicationContent publication={p} tiers={tiers.data ?? []} linkSponsor autoplay={!prefersStillVideo()}
+        more={<PublicationMenu publication={p} />}
+        achievementHolders={holders.data ?? null}
+        links={{ skills: map, achievement: map }}
         video={prefersStillVideo() ? undefined : (player, title) => (
           // F-S13: a horizontal video of another's counts its exposure here, once on the screen long enough.
           <StartPageExposure publicationId={p.publicationId} video={player} durationSec={p.videoDurationSec}
@@ -417,15 +412,22 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
               : <VideoPlayer player={player} title={title} autoplay className="bg-muted size-full overflow-hidden" />}
           </StartPageExposure>
         )}
-        tabs={{ current: tab, path: tabPath, extra, renderLink: (item, props) => (
-          <FrameLink to={item.path} replace {...props} />) }} />
-      {/* F-F4c: the start stays at the foot of the screen (above the bottom menu of a phone) while the page scrolls;
-          at the end of the page it sits in the flow, so the last line is never under it. */}
-      {/* §9.1a: on a phone it fades with the bottom menu as the page scrolls, and stays usable. */}
-      <div ref={startBar} data-testid="detail-start-bar" style={{ '--start-bar-dim': dim } as CSSProperties}
-        className="bg-background sticky bottom-[calc(var(--bottom-bar-height)+env(safe-area-inset-bottom))] z-10 -mx-4 border-t px-4 py-3 opacity-(--start-bar-dim) transition-opacity duration-170 ease-linear md:bottom-0 md:opacity-100">
-        <Action publication={p} onLanguage={setChosen} />
-      </div>
+        extra={{
+          // Q60b: the Sponsor's products for the quiz, three and "N more" (board ②).
+          products: productList.length > 0 ? (
+            <ProductCards products={productList} compact limit={3}
+              title={tView('products.related')} testId="publication-products" onOpen={countProductClick} />) : undefined,
+          // Q70: the share card (decision 5 of 2026-12-03; not drawn on board ②).
+          share: <ReferralPanel publication={p} />,
+          // Q49a: the official rules of a quiz with a reward (Apple 5.3, Google Play's contest policy), a full row.
+          rules: (tiers.data ?? []).length > 0 ? (
+            <Link to={legalPath('CONTEST_RULES')} data-testid="detail-contest-rules"
+              className="flex h-12 items-center justify-between text-[15px]">
+              {t('contestRules')}
+              <ChevronRight aria-hidden className="text-muted-foreground size-5" />
+            </Link>) : undefined,
+        }} />
+      <Action publication={p} />
     </article>
   )
 }

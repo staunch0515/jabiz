@@ -382,7 +382,7 @@ describe('the certificate check as the boards ㊻ ㊻b ㊻c ㊻d draw it (Q122c,
   }
 
   it('㊻ valid: the brand, the title, the name with 有效, the four rows in order and the note, no bar or links', async () => {
-    server({ signedIn: false, verified: TEA })
+    server({ signedIn: false, verified: { ...TEA } })
     render(<App />)
     const page = await screen.findByTestId('verify-page')
     expect(screen.getByTestId('verify-brand')).toHaveTextContent('好好学习吧')
@@ -400,7 +400,7 @@ describe('the certificate check as the boards ㊻ ㊻b ㊻c ㊻d draw it (Q122c,
 
   it('㊻ signed in looks the same: no bar and no way back but the gesture', async () => {
     session.store('access', 'refresh')
-    server({ verified: TEA })
+    server({ verified: { ...TEA } })
     render(<App />)
     await screen.findByTestId('verify-page')
     expect(screen.queryByTestId('public-back')).toBeNull()

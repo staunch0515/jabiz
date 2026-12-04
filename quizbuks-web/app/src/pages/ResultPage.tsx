@@ -1,12 +1,3 @@
-import { questionProducts } from '../qb/products'
-import { formatWhen } from '../qb/when'
-import { PassButton } from '../pass/PassDialog'
-import { readPublicationProducts } from '../share/api'
-import { countProductClick } from '../share/counting'
-import { ProductCards } from '../qb/view/ProductCards'
-import { resultPublication } from './resultPublication'
-import { openReviewFromResult } from './ReviewPage'
-import { reviewPath } from '../frame/areas'
 import { ApiError } from '@jabiz/client'
 import {
   Alert,
@@ -22,31 +13,44 @@ import {
   Label,
   notify,
   PageState,
+  Skeleton,
   Textarea,
   cn,
 } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Banknote, CircleCheck, Clock, Copy, ExternalLink, Gift, Hourglass, ListChecks, Ticket, Trophy }
-  from 'lucide-react'
-import { useId, useState, type FormEvent } from 'react'
+import type { TFunction } from 'i18next'
+import { Banknote, Check, ChevronRight, CircleCheck, Copy, ExternalLink, Gift, Hourglass, ListChecks, Minus, Share,
+  Ticket, Trophy } from 'lucide-react'
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ContactSponsor } from '../conversation/ConversationPages'
+import { reviewPath } from '../frame/areas'
+import { EntityLead } from '../frame/PageLead'
 import { ResultInstallOffer } from '../install'
 import { APP } from '../messages'
+import { PassButton } from '../pass/PassDialog'
 import { autoSubmitted, storedResult, storedStart } from '../play/storage'
+import { referralLink } from '../referral/api'
+import { LinkCard, useReferralReward } from '../referral/ReferralPanel'
+import { SurveyRow } from '../qb/answer/QuestionReview'
 import { formatKudos } from '../qb/kudos'
+import { QB } from '../qb/messages'
+import { sponsorPagePath } from '../qb/page'
+import { confirmCashReward, confirmDigitalPrize, disputeCashReward, disputeDigitalPrize, NO_LIGHTING, openDigitalPrize,
+  readAttemptResult, readPublication, type AttemptResult, type CashView, type DigitalView, type PublicationView,
+  type QuestionResult, type RedeemView, type RewardStatus, type StartOutput, type SubmitOutput } from '../qb/play'
+import { problemText } from '../qb/problems'
+import { hrefOf, Link, Redirect } from '../qb/router'
 import { SoundOnce } from '../qb/SoundSettings'
 import { playSound, type SoundCue } from '../qb/sound'
-import { QB } from '../qb/messages'
-import { confirmCashReward, confirmDigitalPrize, disputeCashReward, disputeDigitalPrize, openDigitalPrize,
-  readAttemptResult, readPublication, type AttemptResult, type CashView, type DigitalView, type QuestionResult,
-  type RedeemView, type RewardStatus, type StartOutput, type SubmitOutput } from '../qb/play'
-import { problemText } from '../qb/problems'
-import { Link, Redirect } from '../qb/router'
-import { QuestionRow, SurveyRow } from '../qb/answer/QuestionReview'
-import { AreaHeader } from '../frame/AreaHeader'
-import { SponsorRow } from '../qb/view/SponsorRow'
-import { sponsorPagePath } from '../qb/page'
+import { LazyImage } from '../qb/view/LazyImage'
+import { formatWhen } from '../qb/when'
+import { SCAN_PATH } from '../scan/path'
+import { LitGains } from './result/LitGains'
+import { correctCount, daysLeft, durationSec, monthDay, prizeName } from './result/model'
+import { SponsorMore } from './result/SponsorMore'
+import { resultPublication } from './resultPublication'
+import { openReviewFromResult } from './ReviewPage'
 
 /** How often the page asks again while the server finishes an attempt whose time ran out. */
 export const FINISHING_POLL_MS = 5_000
@@ -65,7 +69,8 @@ function fromSubmission(submitted: SubmitOutput, start: StartOutput | null): Att
     questions: start?.questions ?? [], result: submitted.questions,
     rewardMethod: submitted.rewardStatus === 'CASH' ? 'SPONSOR_CASH'
       : submitted.rewardStatus === 'REDEEM' ? 'OFFLINE_REDEEM'
-        : submitted.rewardStatus === 'DIGITAL' ? 'DIGITAL_PRIZE' : 'PLATFORM', cash: null, redeem: null, digital: null }
+        : submitted.rewardStatus === 'DIGITAL' ? 'DIGITAL_PRIZE' : 'PLATFORM', cash: null, redeem: null, digital: null,
+    startedAt: null, submittedAt: null, lighting: NO_LIGHTING }
 }
 
 /** A finished attempt as the page shows it, from the server's result. */
@@ -432,74 +437,282 @@ export function DigitalPrize({ digital, attemptId, outcome }: { digital: Digital
   )
 }
 
-function Reward({ outcome, survey, attemptId }: { outcome: Outcome; survey: boolean; attemptId: string }) {
+/** The gold card of the reward (board ③): 16 px corners, the reward's colour for its edge and a tint of it behind. */
+const CARD = 'border-qb-reward bg-qb-reward/10 flex flex-col gap-3 rounded-[16px] border p-3.5'
+
+/**
+ * A prize to collect at the Sponsor's place, as board ③ draws it: its name (the first sentence of what the Sponsor
+ * wrote, cut with an ellipsis), "collect in store · worth N" and where it stands; how to collect it and how long is
+ * left; then what the pass lit and the button to scan. The code and the pass (Q22, Q89c) stay under the words.
+ */
+function RedeemCard({ redeem, outcome, sponsor, lit, now }: { redeem: RedeemView | null; outcome: Outcome;
+  sponsor: string | null; lit: ReactNode; now: Date }) {
+  const { t, i18n } = useTranslation(APP)
+  const status = redeem?.status ?? 'DUE'
+  const name = prizeName(redeem?.description)
+  const left = status === 'DUE' || status === 'CLAIMED' ? daysLeft(redeem?.expiresAt, now) : null
+  return (
+    <div className={CARD} data-testid="result-reward" data-status="REDEEM" data-redeem-status={status}>
+      <div className="flex items-center gap-3">
+        <Gift aria-hidden className="text-qb-reward-foreground size-[22px] shrink-0" />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          {name && <span className="truncate text-base font-bold" data-testid="reward-name">{name}</span>}
+          <span className="text-qb-reward-foreground text-[13px]" data-testid="reward-line">
+            {t('result.redeemLine', { amount: formatKudos(outcome.reward) })}
+          </span>
+        </span>
+        <span className="text-qb-reward-foreground shrink-0 text-sm font-semibold" data-testid="reward-state">
+          {t(`result.redeemState.${status}`)}
+        </span>
+      </div>
+      <div className="flex flex-col gap-1 text-sm leading-normal">
+        {status === 'DUE' && (
+          <span data-testid="reward-how">{t('result.redeemHow', { sponsor: redeem?.sponsorCompany ?? sponsor
+            ?? t('cash.theSponsor') })}</span>
+        )}
+        {status !== 'DUE' && (
+          <span data-testid="reward-how">{t(`redeem.status.${status}`, { sponsor: redeem?.sponsorCompany ?? sponsor
+            ?? t('cash.theSponsor'), time: formatWhen(status === 'CLAIMED' ? redeem?.confirmBy ?? ''
+            : redeem?.redeemedAt ?? '') })}</span>
+        )}
+        {left !== null && (
+          <span className="text-qb-reward-foreground font-semibold" data-testid="reward-deadline">
+            {t('result.deadline', { count: left, date: monthDay(redeem?.expiresAt, i18n.language) })}
+          </span>
+        )}
+        {outcome.message && !redeem && <span>{outcome.message}</span>}
+      </div>
+      {lit}
+      {/* Board ③: only "scan in store"; no code and no pass to show (the requester, 2026-12-04): the counter's flow is
+          ⑩ ⑬, the prize stays in the list of prizes to collect (⑨). */}
+      {redeem && status === 'DUE' && (
+        <Link to={SCAN_PATH} data-testid="reward-scan"
+          className="bg-foreground text-background flex h-10 items-center justify-center rounded-full text-[15px] font-bold no-underline">
+          {t('result.scan')}
+        </Link>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Every other reward in the same gold card (plan §1, kept from before): Kudos paid or pending, the Sponsor's cash
+ * (Q22) and a digital prize (Q33), each with its words and buttons as they were; the lighting under them.
+ */
+function OtherReward({ outcome, survey, attemptId, lit }: { outcome: Outcome; survey: boolean; attemptId: string;
+  lit: ReactNode }) {
   const { t } = useTranslation(APP)
-  if (outcome.rewardStatus === 'CASH') return <CashReward cash={outcome.cash} attemptId={attemptId} outcome={outcome} />
-  if (outcome.rewardStatus === 'REDEEM') return <Redemption redeem={outcome.redeem} outcome={outcome} />
-  if (outcome.rewardStatus === 'DIGITAL') {
-    return <DigitalPrize digital={outcome.digital} attemptId={attemptId} outcome={outcome} />
-  }
-  if (outcome.rewardStatus === 'PENDING') {
-    return (
-      <Alert variant="warning" data-testid="result-reward" data-status="PENDING">
+  // The record's own box inside the card: no edge or fill of its own, the card is the box.
+  const inner = '[&>[data-slot=alert]]:border-0 [&>[data-slot=alert]]:bg-transparent [&>[data-slot=alert]]:p-0 [&_[data-slot=button]]:rounded-full'
+  let body: ReactNode
+  if (outcome.rewardStatus === 'CASH') body = <CashReward cash={outcome.cash} attemptId={attemptId} outcome={outcome} />
+  else if (outcome.rewardStatus === 'DIGITAL') {
+    body = <DigitalPrize digital={outcome.digital} attemptId={attemptId} outcome={outcome} />
+  } else if (outcome.rewardStatus === 'PENDING') {
+    body = (
+      <Alert data-testid="result-reward" data-status="PENDING">
         <Hourglass aria-hidden />
         <AlertTitle>{t('result.pendingTitle', { amount: formatKudos(outcome.reward) })}</AlertTitle>
         <AlertDescription className="text-current">{outcome.message ?? t('result.pending')}</AlertDescription>
       </Alert>
     )
-  }
-  if (outcome.rewardStatus === 'PAID') {
-    return (
-      <Alert variant="success" data-testid="result-reward" data-status="PAID">
+  } else if (outcome.rewardStatus === 'PAID') {
+    body = (
+      <Alert data-testid="result-reward" data-status="PAID">
         <Trophy aria-hidden />
         <AlertTitle>{t('result.paid', { amount: formatKudos(outcome.reward) })}</AlertTitle>
         <AlertDescription className="text-current">{t('result.paidHint')}</AlertDescription>
       </Alert>
     )
+  } else if (survey) {
+    body = (
+      <p className="text-sm" data-testid="result-reward" data-status="NONE">
+        {outcome.passed ? t('result.nonePassed') : t('result.surveyIncomplete')}
+      </p>
+    )
+  } else body = null
+  // A pass that brought nothing: says so, without the card.
+  if (!body && !lit) {
+    return <p className="text-sm font-bold" data-testid="result-reward" data-status="NONE">{t('result.nonePassed')}</p>
   }
   return (
-    <Alert data-testid="result-reward" data-status="NONE">
-      <AlertDescription>{t(survey ? 'result.surveyIncomplete' : 'result.none')}</AlertDescription>
-    </Alert>
+    <div className={cn(CARD, inner)} data-testid="result-reward-card">
+      {body ?? (
+        <p className="text-sm font-bold" data-testid="result-reward" data-status="NONE">{t('result.nonePassed')}</p>
+      )}
+      {lit}
+    </div>
   )
 }
 
+/** "Share with friends" (board ③): the publication's referral offer; the link is made when the card is opened. */
+function ShareCard({ publication }: { publication: PublicationView }) {
+  const { t } = useTranslation(APP)
+  const reward = useReferralReward()
+  const [open, setOpen] = useState(false)
+  const make = useMutation({ mutationFn: () => referralLink(publication.publicationId) })
+  const policy = publication.referral
+  if (!policy) return null
+  const worth = policy.method === 'PLATFORM' ? '' : t('result.worth', { amount: formatKudos(policy.amount) })
+  const line = `${t('result.shareLine', { days: policy.days, reward: reward(policy) })}${worth}`
+  return (
+    <>
+      <button type="button" data-testid="result-referral" aria-label={`${t('result.shareTitle')}: ${line}`}
+        onClick={() => {
+          setOpen(true)
+          if (!make.data && !make.isPending) make.mutate()
+        }}
+        className="border-qb-outline focus-visible:ring-ring flex w-full items-center gap-3 rounded-[16px] border px-3.5 py-3 text-left outline-none focus-visible:ring-2">
+        <span className="bg-accent flex size-10 shrink-0 items-center justify-center rounded-full">
+          <Share aria-hidden className="text-primary size-5" />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-[15px] font-bold">{t('result.shareTitle')}</span>
+          <span className="text-qb-reward-foreground text-[13px] leading-normal" data-testid="result-referral-line">{line}</span>
+        </span>
+        <ChevronRight aria-hidden className="text-muted-foreground size-[18px] shrink-0" />
+      </button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent data-testid="result-referral-dialog">
+          <DialogHeader>
+            <DialogTitle>{t('result.shareTitle')}</DialogTitle>
+            <DialogDescription>{line}</DialogDescription>
+          </DialogHeader>
+          {make.data && <LinkCard link={make.data} publicationName={publication.name} />}
+          {make.isPending && <Skeleton className="h-24 w-full motion-reduce:animate-none" />}
+          {make.isError && <p className="text-destructive text-sm" role="alert">{problemText(make.error)}</p>}
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}
+
+/** The first row's share (decision 6): the publication's address, by the system's share, else copied. */
+function ShareButton({ publicationId, name }: { publicationId: string; name: string | null }) {
+  const { t } = useTranslation(APP)
+  const share = async () => {
+    const url = new URL(hrefOf(`/p/${encodeURIComponent(publicationId)}`), window.location.origin).toString()
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ url, title: name ?? undefined })
+        return
+      } catch (error) {
+        // Closed by the person: nothing to do.
+        if (error instanceof DOMException && error.name === 'AbortError') return
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url)
+      notify.success(t('result.shareCopied'))
+    } catch {
+      notify.error(t('result.shareFailed'))
+    }
+  }
+  return (
+    <button type="button" aria-label={t('result.share')} data-testid="result-share" onClick={() => void share()}
+      className="text-muted-foreground focus-visible:ring-ring flex size-9 items-center justify-center rounded-full outline-none focus-visible:ring-2">
+      <Share aria-hidden className="size-[18px]" />
+    </button>
+  )
+}
+
+/** The Sponsor's picture filling the first row's circle (52 px), else the first letter of their name. */
+function LeadAvatar({ avatar, name }: { avatar: string | null; name: string }) {
+  return avatar
+    ? <LazyImage fileId={avatar} variant="w128" alt="" className="size-full object-cover" />
+    : <span aria-hidden className="bg-accent text-accent-foreground flex size-full items-center justify-center text-xl font-bold">
+      {name.trim().charAt(0).toUpperCase()}
+    </span>
+}
+
+/** Grey placeholders in the page's shape while it is read (⑦d): the first row, the name, the score and the card. */
+function ResultLoading({ title, testId = 'result-loading' }: { title?: string; testId?: string }) {
+  const { t } = useTranslation(APP)
+  return (
+    <section className="flex flex-col gap-4" role="status" aria-busy="true" aria-label={title ?? t('result.loading')}
+      data-testid={testId}>
+      <div className="flex items-center gap-2">
+        <Skeleton className="size-13 rounded-full motion-reduce:animate-none" />
+        <div className="flex flex-1 flex-col gap-2">
+          <Skeleton className="h-5 w-2/5 motion-reduce:animate-none" />
+          <Skeleton className="h-4 w-1/3 motion-reduce:animate-none" />
+        </div>
+      </div>
+      <Skeleton className="h-5 w-3/5 motion-reduce:animate-none" />
+      <div className="flex items-center gap-4 py-3">
+        <Skeleton className="size-13 rounded-full motion-reduce:animate-none" />
+        <div className="flex flex-1 flex-col gap-2">
+          <Skeleton className="h-8 w-2/5 motion-reduce:animate-none" />
+          <Skeleton className="h-4 w-3/5 motion-reduce:animate-none" />
+        </div>
+      </div>
+      <Skeleton className="h-36 w-full rounded-[16px] motion-reduce:animate-none" />
+      {title && <p className="text-muted-foreground text-center text-sm">{title}</p>}
+    </section>
+  )
+}
+
+/** "Correct 9 · pass mark 40 · took 3 min 12 s" (board ③): each part left out when it is not known. */
+function scoreLine(t: TFunction, data: AttemptResult, outcome: Outcome): string {
+  const parts: string[] = []
+  if (data.questions.length > 0 && outcome.questions.length > 0) {
+    parts.push(t('result.correct', { count: correctCount(outcome.questions, data.questions) }))
+  }
+  if (outcome.passScore !== null) parts.push(t('result.passMark', { score: outcome.passScore }))
+  const seconds = durationSec(data.startedAt, data.submittedAt)
+  if (seconds !== null) {
+    const m = Math.floor(seconds / 60)
+    const s = seconds % 60
+    parts.push(t('result.took', { time: m > 0
+      ? t('result.minSec', { m, s: String(s).padStart(2, '0') }) : t('result.sec', { s }) }))
+  }
+  return parts.join(t('result.separator'))
+}
+
+/** How long the lighting is waited for before the page says it comes later (decision 1). */
+export const LIT_WAIT_MS = 30_000
+/** How often the result is read again while the lighting is pending (decision 1). */
+export const LIT_POLL_MS = 2_000
+
 /**
- * The result (U-33, U-34): score, pass mark, passed or not, each question with the answer chosen and the correct
- * one, and the reward paid, pending (the sponsor's budget ran out: paid once they top up) or none. Everything comes
- * from the server (`QB_ATTEMPT_RESULT`, docs/quizbuks/plans/Q20-result-review.md): the questions as this attempt
- * showed them and its stored result, so the page reads the same from the history, another device or after the tab
- * closed. Only the pending reward's notice is the submission's own (this tab), and the submission's answer stands in
+ * The result (boards ③ ③b, docs/quizbuks/plans/impl/Q121c.md): the Sponsor's row with when it was finished and the
+ * share, the publication's name, the score with right answers, pass mark and time taken, the reward in a gold card
+ * with what the pass lit, sharing with friends, the Sponsor's other publications, and at the foot the explanations
+ * and more quizzes. Everything comes from the server (`QB_ATTEMPT_RESULT`); the submission's own answer stands in
  * when the server cannot be read right after finishing. An attempt whose time ran out and is not finished yet is
- * waited for: the server finishes it with its saved answers. A survey's result (Q12) says whether it was complete, the
- * reward, and the answers chosen, never right or wrong.
+ * waited for; a lighting still to come is read again every 2 seconds for 30. A survey's result (Q12) says whether it
+ * was complete and its reward, never right or wrong.
  */
-export function ResultPage({ attemptId }: { attemptId: string }) {
+export function ResultPage({ attemptId, country = null }: { attemptId: string; country?: string | null }) {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   const [submitted] = useState(() => storedResult(attemptId))
+  const [arrived] = useState(() => Date.now())
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), LIT_WAIT_MS)
+    return () => window.clearTimeout(timer)
+  }, [arrived])
   const result = useQuery({
     queryKey: ['qb', 'attempt-result', attemptId],
     queryFn: () => readAttemptResult(attemptId),
     // A copy of this attempt in progress may be cached from before it was finished: always read again on arrival.
     refetchOnMount: 'always',
-    // Still finishing, or a prize claim waiting for the sponsor (Q22b): asked again until it settles.
+    // Still finishing, a prize claim waiting for the Sponsor (Q22b), or the lighting still to come (Q121c): asked
+    // again until it settles (the lighting for 30 seconds).
     refetchInterval: (query) => (query.state.data?.status === 'IN_PROGRESS' ? FINISHING_POLL_MS
-      : query.state.data?.redeem?.status === 'CLAIMED' ? CLAIM_POLL_MS : false),
+      : query.state.data?.redeem?.status === 'CLAIMED' ? CLAIM_POLL_MS
+        : query.state.data?.lighting?.state === 'PENDING' && Date.now() - arrived < LIT_WAIT_MS ? LIT_POLL_MS : false),
   })
-  // Q60b: the products the sponsor shows with the questions, while the publication is live (public, so it may fail
-  // quietly: the result stands without them).
   const publicationId = result.data?.publicationId
   if (publicationId) resultPublication.remember(attemptId, publicationId)
-  const products = useQuery({ queryKey: ['qb', 'publication-products', publicationId],
-    queryFn: () => readPublicationProducts(publicationId!), enabled: !!publicationId, retry: false })
-  // Q64: the sponsor's page, from the publication (found by the caller's attempt whatever its state now).
+  // Q64: the Sponsor's page, from the publication (found by the caller's attempt whatever its state now).
   const [at] = useState(() => new Date().toISOString())
   const publication = useQuery({ queryKey: ['qb', 'result-publication', publicationId],
     queryFn: () => readPublication({ publicationId: publicationId!, at, country: null }), enabled: !!publicationId,
     retry: false })
 
-  if (result.isPending) return <PageState kind="loading" />
+  if (result.isPending) return <ResultLoading />
   // The submission's own answer stands in only when the server could not answer (not when it refused: a 404 or 403 is
   // another user's or no attempt, and must not show what this tab kept).
   const refused = result.error instanceof ApiError && result.error.status < 500
@@ -513,14 +726,30 @@ export function ResultPage({ attemptId }: { attemptId: string }) {
   }
   if (data.status === 'IN_PROGRESS') {
     // What is cached may be stale (the attempt was finished since): wait for the read under way before deciding.
-    if (result.isFetching) return <PageState kind="loading" />
+    if (result.isFetching) return <ResultLoading />
     // Still in time by the server's clock: back to answering; else the server is finishing it with the saved answers.
     const inTime = !!data.deadline && Date.parse(data.deadline) > Date.parse(data.serverTime)
     if (inTime) return <Redirect to={`/play/${attemptId}`} />
-    return (
-      <PageState kind="loading" title={t('result.finishing')} data-testid="result-finishing" />
-    )
+    return <ResultLoading title={t('result.finishing')} testId="result-finishing" />
   }
+  return (
+    <ResultView data={data} submitted={submitted} publication={publication.data ?? null} country={country}
+      slow={slow} automatic={data.status === 'EXPIRED' || autoSubmitted(attemptId)} />
+  )
+}
+
+/** The page once read (apart, so that a test can draw the boards' own data). */
+export function ResultView({ data, submitted, publication, country, slow, automatic, now = new Date() }: {
+  data: AttemptResult
+  submitted: SubmitOutput | null
+  publication: PublicationView | null
+  country: string | null
+  slow: boolean
+  automatic: boolean
+  now?: Date
+}) {
+  const { t, i18n } = useTranslation(APP)
+  const attemptId = data.attemptId
   const outcome: Outcome = {
     status: data.status,
     score: data.score ?? 0,
@@ -535,116 +764,112 @@ export function ResultPage({ attemptId }: { attemptId: string }) {
     redeem: data.redeem ?? null,
     digital: data.digital ?? null,
   }
-  const automatic = outcome.status === 'EXPIRED' || autoSubmitted(attemptId)
-  const byNo = new Map(data.questions.map((q) => [q.no, q]))
-  // Q60b: one product per question, by its number (the quiz's own, number 0, show on its page).
-  const productOf = questionProducts(products.data)
-  const name = data.name
-  const sponsorOfResult = publication.data ? publication.data.sponsorCompany ?? publication.data.sponsorName ?? null : null
+  const sponsor = publication ? publication.sponsorCompany ?? publication.sponsorName ?? null : null
+  const name = data.name ?? publication?.name ?? null
   // A survey (Q12) has no score to show: complete (every question answered) or not, and what was chosen.
   const survey = data.kind === 'SURVEY'
-
+  const byNo = new Map(data.questions.map((q) => [q.no, q]))
+  const lighting = data.lighting ?? NO_LIGHTING
+  const lit = lighting.state === 'NONE' ? null : <LitGains lighting={lighting} slow={slow} />
+  const failed = !survey && !outcome.passed
   // Q57: a sound for the result just submitted in this tab (not for an old result opened from the history).
   const cue: SoundCue | null = !submitted ? null
     : survey ? (outcome.passed ? 'success' : null)
       : !outcome.passed ? 'wrong' : outcome.rewardStatus !== 'NONE' ? 'reward' : 'success'
+  const line = survey ? '' : scoreLine(t, data, outcome)
 
   return (
-    <section className="flex flex-col gap-4" aria-labelledby="result-title" data-testid="result">
+    <section className="flex flex-col" aria-labelledby="result-title" data-testid="result">
       <SoundOnce cue={cue} />
-      {/* Q113d-1: the frame's head of a page under "Answered" (the way back, the title). */}
-      <AreaHeader area="history" id="result-title" title={t('result.title')} />
-      {automatic && (
-        <Alert data-testid="result-automatic">
-          <Clock aria-hidden />
-          <AlertDescription>{t('result.automatic')}</AlertDescription>
-        </Alert>
+      <EntityLead id="result-title" avatar={<LeadAvatar avatar={publication?.sponsorAvatar ?? null}
+        name={sponsor ?? name ?? '?'} />} name={sponsor ?? name ?? t('result.title')}
+        note={data.submittedAt ? t('result.lead', { when: monthDay(data.submittedAt, i18n.language, true) }) : undefined}
+        to={publication?.sponsorHandle ? sponsorPagePath(publication.sponsorHandle) : undefined}
+        actions={data.publicationId ? <ShareButton publicationId={data.publicationId} name={name} /> : undefined} />
+      {sponsor && name && (
+        <p className="mt-1.5 text-[17px] leading-snug font-bold" data-testid="result-name">{name}</p>
       )}
-      {/* Q113d-1 (the prototype's result): who and what, then the score in large figures with passed or not. */}
-      <div className="border-border -mx-4 flex flex-col border-b px-4 pb-4" data-testid="result-summary">
-        {/* 2026-11-28 (the requester): the sponsor's row as the start page has it (the slogan under the name, the
-            whole row to their mini site), the quiz's name under it. */}
-        {sponsorOfResult && (
-          <SponsorRow sponsor={sponsorOfResult} avatar={publication.data?.sponsorAvatar ?? null}
-            slogan={publication.data?.sponsorHeadline}
-            pagePath={publication.data?.sponsorHandle ? sponsorPagePath(publication.data.sponsorHandle) : null} />
-        )}
-        {name && <p className={cn('text-[17px] leading-6 font-bold', sponsorOfResult && 'mt-3')}
-          data-testid="result-name">{name}</p>}
-        {survey ? (
-          <div className="mt-4 flex items-center gap-3" data-testid="result-survey"
-            data-complete={outcome.passed ? 'true' : 'false'}>
-            <ListChecks aria-hidden className="size-6 shrink-0" />
-            <p className="font-bold">{outcome.passed ? t('result.surveyDone') : t('result.surveyIncomplete')}</p>
-          </div>
-        ) : (
-          <div className="mt-4 flex items-center gap-3">
-            <p className="flex min-w-0 flex-1 flex-col">
-              <span className="sr-only">{t('result.score')}</span>
-              <span className="flex flex-wrap items-center gap-3">
-                <span className="text-[31px] leading-9 font-extrabold tabular-nums" data-testid="result-score">
-                  {t('result.scoreOf', { score: outcome.score, full: outcome.fullScore })}
-                </span>
-                <span data-testid="result-passed" data-passed={outcome.passed ? 'true' : 'false'}
-                  className={cn('inline-flex h-6 items-center gap-1 rounded-full pr-2.5 pl-1.5 text-[13px] font-bold',
-                    outcome.passed ? 'bg-qb-reward/15 text-qb-reward-foreground' : 'bg-secondary text-secondary-foreground pl-2.5')}>
-                  {outcome.passed && <CircleCheck aria-hidden className="size-4" />}
-                  {outcome.passed ? t('result.passed') : t('result.failed')}
-                </span>
+      <div className="border-border mt-3.5 border-t" aria-hidden />
+      {survey ? (
+        <div className="flex items-center gap-4 py-5" data-testid="result-survey" data-complete={outcome.passed ? 'true' : 'false'}>
+          <span className={cn('flex size-13 shrink-0 items-center justify-center rounded-full',
+            outcome.passed ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>
+            <ListChecks aria-hidden className="size-6" />
+          </span>
+          <p className="font-bold">{outcome.passed ? t('result.surveyDone') : t('result.surveyIncomplete')}</p>
+        </div>
+      ) : (
+        <div className="flex items-center gap-4 py-5">
+          <span aria-hidden data-testid="result-score-mark"
+            className={cn('flex size-13 shrink-0 items-center justify-center rounded-full',
+              outcome.passed ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>
+            {outcome.passed ? <Check className="size-[26px]" strokeWidth={2.6} /> : <Minus className="size-[26px]" />}
+          </span>
+          <p className="flex min-w-0 flex-col gap-0.5">
+            <span className="sr-only">{t('result.score')}</span>
+            <span className="text-[30px] leading-none font-extrabold tabular-nums" data-testid="result-score"
+              data-passed={outcome.passed ? 'true' : 'false'}>
+              {outcome.score}{' '}
+              <span className="text-muted-foreground text-[17px] font-semibold">
+                {t('result.outOf', { full: outcome.fullScore,
+                  verdict: outcome.passed ? t('result.verdictPassed') : t('result.verdictFailed') })}
               </span>
-              {outcome.passScore !== null && (
-                <span className="text-muted-foreground mt-1" data-testid="result-pass-score">
-                  {t('result.passScore', { score: outcome.passScore })}
-                </span>
-              )}
-            </p>
-          </div>
-        )}
-      </div>
-      {/* The reward in a box of its own (16 px corners), its buttons round, as the prototype's. */}
-      <section aria-label={t('result.rewardLabel')} data-testid="result-reward-box"
-        className="[&>[data-slot=alert]]:rounded-[16px] [&>[data-slot=alert]]:px-4 [&>[data-slot=alert]]:py-3 [&_[data-slot=button]]:rounded-full">
-        <Reward outcome={outcome} survey={survey} attemptId={attemptId} />
-      </section>
-      <ResultInstallOffer />
-      {outcome.questions.length > 0 && (
-        <section aria-labelledby="result-questions-title" className="flex flex-col">
-          <h2 id="result-questions-title" className="text-xl font-extrabold">
-            {survey ? t('result.surveyAnswers') : t('result.questions')}
-          </h2>
-          {/* Q120c: the answers explained (③c), a page of their own; the list below stays until the result's own boards. */}
-          {!survey && (
-            <Button asChild className="mt-3 h-12 rounded-full text-base font-bold">
-              <Link to={reviewPath(attemptId)} onNavigate={() => openReviewFromResult(attemptId)}
-                data-testid="result-review">{tQb('review.open')}</Link>
-            </Button>
-          )}
-          {/* Q113d-1: the questions as a list across the column. */}
+            </span>
+            {line && <span className="text-muted-foreground text-sm" data-testid="result-score-line">{line}</span>}
+            {automatic && (
+              <span className="text-muted-foreground text-sm" data-testid="result-automatic">{t('result.automaticLine')}</span>
+            )}
+          </p>
+        </div>
+      )}
+      <div className="border-border border-t" aria-hidden />
+      {failed ? (
+        // ③b: no reward and nothing lit; one try each, the explanations help the next one.
+        <section className="flex flex-col gap-2 py-4" data-testid="result-none" aria-label={t('result.rewardLabel')}>
+          <p className="text-base font-bold">{t('result.noneFailed')}</p>
+          <p className="text-muted-foreground text-sm leading-normal">{t('result.noneHint', { count: 1 })}</p>
+        </section>
+      ) : (
+        <section className="py-4" aria-label={t('result.rewardLabel')} data-testid="result-reward-box">
+          {outcome.rewardStatus === 'REDEEM'
+            ? <RedeemCard redeem={outcome.redeem} outcome={outcome} sponsor={sponsor} lit={lit} now={now} />
+            : <OtherReward outcome={outcome} survey={survey} attemptId={attemptId} lit={lit} />}
+        </section>
+      )}
+      {/* A survey has no review page (nothing right or wrong): its answers stay here (Q12). */}
+      {survey && outcome.questions.length > 0 && (
+        <section aria-labelledby="result-questions-title" className="flex flex-col pb-3">
+          <h2 id="result-questions-title" className="text-xl font-extrabold">{t('result.surveyAnswers')}</h2>
           <ol className="border-border -mx-4 mt-3 flex flex-col border-t">
-            {outcome.questions.map((result, i) => {
-              // Q60b: the Sponsor's product for this question, after its answer is shown.
-              const product = productOf.get(result.no)
-              const extra = product
-                ? <ProductCards products={[product]} testId="result-product" onOpen={countProductClick} /> : undefined
-              return survey
-                ? <SurveyRow key={result.no} result={result} question={byNo.get(result.no)} index={i} extra={extra} />
-                : <QuestionRow key={result.no} result={result} question={byNo.get(result.no)} index={i} extra={extra} />
-            })}
+            {outcome.questions.map((result, i) => (
+              <SurveyRow key={result.no} result={result} question={byNo.get(result.no)} index={i} />
+            ))}
           </ol>
         </section>
       )}
-      {/* Q82: a completed attempt may write to the sponsor about it. */}
-      {publication.data && (
-        <ContactSponsor publicationId={data.publicationId} company={publication.data.sponsorCompany ?? null} />
+      {publication && !failed && <div className="pb-3"><ShareCard publication={publication} /></div>}
+      {publication && sponsor && data.publicationId && (
+        <SponsorMore publicationId={data.publicationId} now={now} sponsor={sponsor} handle={publication.sponsorHandle ?? null}
+          country={country} />
       )}
-      <div className="flex gap-2">
-        {/* Q65: back to the quiz's own page (its introduction and materials), else to the history. */}
-        {data.publicationId
-          ? <Button asChild variant="outline" className="flex-1">
-            <Link to={`/p/${data.publicationId}`} data-testid="result-publication">{t('result.toQuiz')}</Link>
-          </Button>
-          : <Button asChild variant="outline" className="flex-1"><Link to="/history">{t('nav.history')}</Link></Button>}
-        <Button asChild className="flex-1"><Link to="/">{t('result.more')}</Link></Button>
+      <div className="flex flex-col gap-3 pt-4">
+        <ResultInstallOffer />
+        {/* Q82: a completed attempt may write to the Sponsor about it. */}
+        {publication && <ContactSponsor publicationId={data.publicationId} company={publication.sponsorCompany ?? null} />}
+      </div>
+      {/* The foot (decision 5): above the bottom menu, as the review page's. */}
+      <div data-testid="result-actions"
+        className="bg-background border-border sticky bottom-[calc(var(--bottom-bar-height)+env(safe-area-inset-bottom))] z-10 -mx-4 mt-4 flex gap-2.5 border-t px-3.5 pt-3 pb-3 md:bottom-0">
+        {!survey && (
+          <Link to={reviewPath(attemptId)} onNavigate={() => openReviewFromResult(attemptId)} data-testid="result-review"
+            className="border-qb-outline bg-background text-foreground flex h-12 flex-1 items-center justify-center rounded-full border text-base font-bold no-underline">
+            {t('result.review')}
+          </Link>
+        )}
+        <Link to="/" data-testid="result-feed"
+          className="bg-foreground text-background flex h-12 flex-1 items-center justify-center rounded-full text-base font-bold no-underline">
+          {t('result.feed')}
+        </Link>
       </div>
     </section>
   )

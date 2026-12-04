@@ -8,9 +8,10 @@ export const REPORT_PROCESS = {
   submit: 'QB_REPORT_SUBMIT',
 } as const
 
-/** The reasons, as the server takes them (`QbReports.REASONS`), in the order the dialog offers them. */
-export const REPORT_REASONS = ['MISLEADING', 'INAPPROPRIATE', 'REWARD_NOT_GIVEN', 'SPAM', 'OTHER'] as const
+/** The reasons a taker picks, as the server takes them (`QbReports.REASONS`), in board ㉓'s order (Q121b). */
+export const REPORT_REASONS = ['MISLEADING', 'REWARD_NOT_GIVEN', 'INAPPROPRIATE', 'IMPERSONATION', 'OTHER'] as const
 export type ReportReason = (typeof REPORT_REASONS)[number]
 
-/** The longest note the server keeps (`QbReports.NOTE_LENGTH`). */
+
+/** The longest note the server keeps (`QbReports.NOTE_LENGTH`; Q82's report of a conversation). */
 export const REPORT_NOTE_LENGTH = 500

@@ -1,7 +1,7 @@
 import { configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
@@ -86,6 +86,8 @@ function server(options: Server = {}) {
         conversations = conversations.map((c) => ({ ...c, status: 'CLOSED', closedBy: 'TAKER' }))
         blocks = [{ blockId: 'b1', sponsorCompany: 'Acme Tea', createdAt: '2026-11-02T00:00:00Z' }]
         return json(200, { output: { blockId: 'b1', closed: 1 } })
+      case '/api/processes/QB_INBOX_READ_ALL/latest':
+        return json(200, { output: { promoOff: false, readAllBefore: '2026-12-02T05:00:00Z' } })
       case '/api/processes/QB_CONVERSATION_UNBLOCK/latest':
         blocks = []
         return json(200, { output: { blockId: null, closed: 0 } })
@@ -126,9 +128,35 @@ describe('conversations (Q82)', () => {
     render(<App />)
     const row = await screen.findByTestId('conversation-row')
     expect(row).toHaveTextContent('Acme Tea')
-    expect(row).toHaveTextContent('Capitals')
+    // ⑪d (Q121d): what it is about, under the Sponsor; a green dot for a new reply.
+    expect(row).toHaveTextContent('About "Capitals')
     expect(row).toHaveAttribute('data-unread', 'true')
+    expect(within(row).getByTestId('conversation-unread')).toHaveAccessibleName('New reply')
+    expect(screen.getByTestId('conversations-intro')).toHaveTextContent('You can ask Sponsors about quizzes you answered')
     await expectAccessible()
+  })
+
+  it('has the board\'s two head buttons, as the notifications\' and with no filter (⑪d)', async () => {
+    const { processCalls } = server()
+    window.history.replaceState(null, '', '/conversations')
+    render(<App />)
+    await screen.findByTestId('conversation-row')
+    expect(screen.getByTestId('inbox-read-all')).toHaveAccessibleName('Mark all as read')
+    expect(screen.getByTestId('inbox-settings-open')).toHaveAccessibleName('Notification settings')
+    expect(screen.queryByTestId('inbox-filter-open')).toBeNull()
+    fireEvent.click(screen.getByTestId('inbox-read-all'))
+    await waitFor(() => expect(screen.getByTestId('inbox-read-all-done')).toHaveTextContent('Everything is marked as read.'))
+    expect(processCalls('QB_INBOX_READ_ALL')).toHaveLength(1)
+  })
+
+  it('says there is none yet in a sentence ending with a full stop, with no button (⑪d, 画板未画)', async () => {
+    server({ conversations: [] })
+    window.history.replaceState(null, '', '/conversations')
+    render(<App />)
+    const empty = await screen.findByTestId('conversations-empty')
+    expect(within(empty).getByRole('heading', { name: 'No conversations yet' })).toBeInTheDocument()
+    expect(empty).toHaveTextContent('You can ask Sponsors about quizzes you answered.')
+    expect(within(empty).queryByRole('link')).toBeNull()
   })
 
   it('shows a conversation, marks it read and sends a message', async () => {

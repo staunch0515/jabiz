@@ -22,10 +22,13 @@ export async function publishedPage(request: APIRequestContext, token: string, s
 }
 
 /** A live publication of a one-question quiz of the sponsor's. */
-/** A live public publication of the sponsor's; `extra` adds to its save (Q115: its own `cover`). */
+/**
+ * A live public publication of the sponsor's; `extra` adds to its save (Q115: its own `cover`), `quizExtra` to its
+ * quiz's (Q121c: `language: 'zh'`, for a feed read in Chinese).
+ */
 export async function livePublication(request: APIRequestContext, sponsor: { token: string; balance: number }, name: string,
-  extra: Record<string, unknown> = {}) {
-  const quiz = await run(request, sponsor.token, 'QB_QUIZ_SAVE', { title: `${name} quiz`, timeLimitSec: 300 })
+  extra: Record<string, unknown> = {}, quizExtra: Record<string, unknown> = {}) {
+  const quiz = await run(request, sponsor.token, 'QB_QUIZ_SAVE', { title: `${name} quiz`, timeLimitSec: 300, ...quizExtra })
   const quizId = quiz.quizId as string
   await run(request, sponsor.token, 'QB_QUESTION_SAVE', { quizId, stem: 'Which bread?', points: 1,
     options: [{ text: 'Rye', correct: true }, { text: 'None' }] })

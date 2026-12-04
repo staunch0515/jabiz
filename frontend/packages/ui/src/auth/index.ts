@@ -18,7 +18,8 @@ export type {
 export { PasswordInput } from './PasswordInput'
 export type { PasswordInputProps } from './PasswordInput'
 export { SignInForm, orderOf as signInOrder } from './SignInForm'
-export type { SignInFormProps, SignInMethod } from './SignInForm'
+export type { SignInFormProps, SignInFormStep, SignInMethod } from './SignInForm'
+export { mailboxUrl } from './mailbox'
 export { SignUpForm, SignUpSent } from './SignUpForm'
 export type { SignUpFormProps, SignUpSentProps, SignUpSubmitted, SignUpValues } from './SignUpForm'
 export {

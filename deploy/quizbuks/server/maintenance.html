@@ -70,10 +70,7 @@ body {
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN",
     "Noto Sans CJK JP", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif;
 }
-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem clamp(1rem, 4vw, 3rem); }
-.brand { display: flex; align-items: center; gap: .6rem; font-weight: 750; font-size: 1.25rem; letter-spacing: -.01em; }
-.brand svg { width: 2.25rem; height: 2.25rem; flex: none; }
-.brand { min-width: 0; }
+header { display: flex; align-items: center; justify-content: flex-end; gap: 1rem; padding: 1.25rem clamp(1rem, 4vw, 3rem); }
 /* The language switch, folded into one button with the current language (a narrow phone has no room for three). */
 .langs { position: relative; flex: none; }
 html:not([data-lang]) .langs { display: none; }
@@ -95,42 +92,27 @@ html:not([data-lang]) .langs { display: none; }
   border: 0; border-radius: .5rem; padding: .45rem .75rem; cursor: pointer;
 }
 .langs .menu button[aria-pressed="true"] { color: var(--fg); font-weight: 650; background: var(--accent-soft); }
-main {
-  flex: 1; display: grid; align-items: center; gap: clamp(1.5rem, 5vw, 4rem); width: min(72rem, 100%);
-  margin: 0 auto; padding: clamp(1rem, 4vw, 3rem); grid-template-columns: minmax(0, 1fr);
+main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 1.5rem 1.5rem 4rem; }
+.copy { width: min(22rem, 100%); display: flex; flex-direction: column; align-items: center; text-align: center; }
+.mark { width: 4rem; height: 4rem; margin-bottom: 1.25rem; }
+.mark svg { width: 100%; height: 100%; display: block; }
+h1 { font-size: 1.5rem; line-height: 1.3; font-weight: 800; margin: 0 0 .5rem; }
+.eta { font-size: .9375rem; margin: 0 0 .25rem; }
+html:not([data-until]) .eta { display: none; }
+.lead { color: var(--muted); font-size: .9375rem; margin: 0 0 1.75rem; }
+.copy button {
+  font: inherit; font-size: .9375rem; font-weight: 700; color: var(--fg); background: transparent;
+  border: 1px solid var(--line); border-radius: 999px; height: 2.75rem; padding: 0 1.5rem; cursor: pointer;
 }
-@media (min-width: 52rem) { main { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
-.art { width: 100%; max-width: 30rem; height: auto; justify-self: center; }
-.copy { max-width: 34rem; }
-.eyebrow {
-  display: inline-flex; align-items: center; gap: .5rem; font-size: .85rem; font-weight: 600; color: var(--chip-fg);
-  background: var(--accent-soft); border-radius: 999px; padding: .25rem .8rem; margin-bottom: 1rem;
-}
-.eyebrow::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--accent); animation: pulse 1.6s ease-in-out infinite; }
-h1 { font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.15; letter-spacing: -.02em; margin: 0 0 1rem; }
-.lead { font-size: clamp(1.05rem, 2vw, 1.2rem); margin: 0 0 .75rem; }
-.auto { color: var(--muted); margin: 0 0 1.75rem; }
-.status { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
-.status output { color: var(--muted); font-variant-numeric: tabular-nums; }
-.status button {
-  font: inherit; font-weight: 650; color: var(--accent-fg); background: var(--accent); border: 0; border-radius: 999px;
-  padding: .7rem 1.4rem; cursor: pointer;
-}
-.status button:focus-visible, .langs button:focus-visible, .langs summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 1rem; }
-.gear { transform-box: fill-box; transform-origin: center; }
-.g1 { animation: spin 8s linear infinite; }
-.g2 { animation: spin 6s linear infinite reverse; }
-@keyframes spin { to { transform: rotate(360deg); } }
-@keyframes pulse { 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .g1, .g2, .eyebrow::before { animation: none; } }
+.copy button:focus-visible, .langs button:focus-visible, .langs summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* One language: with the script, the panels of the others are hidden (without it, all are shown). */
 html[data-lang="ja"] [data-l]:not([data-l="ja"]),
 html[data-lang="zh"] [data-l]:not([data-l="zh"]),
 html[data-lang="en"] [data-l]:not([data-l="en"]) { display: none; }
 </style>
 <script>(function () {
-  var LANGS = ["ja","zh","en"], NAMES = {"ja":"日本語","zh":"中文","en":"English"}, ZONES = {"ja":["Asia/Tokyo"],"zh":["Asia/Shanghai","Asia/Chongqing","Asia/Harbin","Asia/Urumqi","Asia/Kashgar","Asia/Hong_Kong","Asia/Macau","Asia/Taipei"]}, TITLES = {"ja":"クイズdeおトク — メンテナンス中","zh":"好好学习吧 — 系统维护中","en":"QuizBuks — Maintenance"}, TAGS = {"ja":"ja","zh":"zh-CN","en":"en"};
+  var LANGS = ["ja","zh","en"], NAMES = {"ja":"日本語","zh":"中文","en":"English"}, ZONES = {"ja":["Asia/Tokyo"],"zh":["Asia/Shanghai","Asia/Chongqing","Asia/Harbin","Asia/Urumqi","Asia/Kashgar","Asia/Hong_Kong","Asia/Macau","Asia/Taipei"]}, TITLES = {"ja":"クイズdeおトク — メンテナンス中","zh":"好好学习吧 — 正在维护","en":"QuizBuks — Maintenance"}, TAGS = {"ja":"ja","zh":"zh-CN","en":"en"};
   function known(l) { return l && LANGS.indexOf(l) >= 0 ? l : null; }
   function pick() {
     var l = null;
@@ -161,73 +143,79 @@ html[data-lang="en"] [data-l]:not([data-l="en"]) { display: none; }
 </head>
 <body>
 <header>
-  <div class="brand"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <rect width="48" height="48" rx="14" fill="var(--qb-mark)"/><path d="M6 12.5l4 4 8-9" transform="scale(2)" fill="none" stroke="var(--qb-mark-foreground)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-</svg><span data-l="ja" lang="ja">クイズdeおトク</span><span data-l="zh" lang="zh-CN">好好学习吧</span><span data-l="en" lang="en">QuizBuks</span></div>
   <details class="langs"><summary aria-label="言語 / 语言 / Language"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg><span data-lang-current></span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary><nav class="menu" aria-label="言語 / 语言 / Language"><button type="button" data-set-lang="ja" lang="ja" aria-pressed="false">日本語</button><button type="button" data-set-lang="zh" lang="zh-CN" aria-pressed="false">中文</button><button type="button" data-set-lang="en" lang="en" aria-pressed="false">English</button></nav></details>
 </header>
 <main>
-<svg class="art" viewBox="0 0 320 240" aria-hidden="true" focusable="false">
-<ellipse cx="160" cy="214" rx="132" ry="16" fill="var(--sky)"/>
-<rect x="58" y="40" width="204" height="138" rx="16" fill="var(--card)" stroke="var(--line)" stroke-width="3"/>
-<rect x="74" y="56" width="172" height="106" rx="8" fill="var(--sky)"/>
-<rect x="136" y="178" width="48" height="18" fill="var(--line)"/><rect x="110" y="194" width="100" height="8" rx="4" fill="var(--line)"/>
-<g class="gear g1"><circle cx="134" cy="108" r="26" fill="none" stroke="var(--accent)" stroke-width="10" stroke-dasharray="10 7"/><circle cx="134" cy="108" r="14" fill="var(--accent)"/><circle cx="134" cy="108" r="6" fill="var(--sky)"/></g>
-<g class="gear g2"><circle cx="186" cy="94" r="17" fill="none" stroke="var(--leaf-deep)" stroke-width="8" stroke-dasharray="7 5"/><circle cx="186" cy="94" r="9" fill="var(--leaf-deep)"/><circle cx="186" cy="94" r="4" fill="var(--sky)"/></g>
-<path d="M206 126l22 22" stroke="var(--ink)" stroke-width="7" stroke-linecap="round"/><circle cx="200" cy="120" r="10" fill="none" stroke="var(--ink)" stroke-width="6"/>
-<path d="M30 200c8-26 30-34 46-30-4 20-20 34-46 30z" fill="var(--leaf)"/><path d="M34 196c12-12 24-20 38-24" stroke="var(--leaf-deep)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-<circle cx="276" cy="56" r="16" fill="var(--coin)"/><circle cx="276" cy="56" r="11" fill="none" stroke="var(--coin-deep)" stroke-width="2.5"/>
-<circle cx="292" cy="190" r="9" fill="var(--coin)"/><circle cx="40" cy="70" r="6" fill="var(--coin-deep)"/>
-</svg>
 <div class="copy" data-l="ja" lang="ja">
-  <p class="eyebrow">メンテナンス中</p>
-  <h1>ただいまメンテナンス中です</h1>
-  <p class="lead">クイズdeおトク をより快適にご利用いただけるよう、システムを更新しています。ご不便をおかけして申し訳ありません。</p>
-  <p class="auto">準備ができしだい、このページは自動で元の画面に戻ります。閉じずにそのままお待ちください。</p>
-  <div class="status">
-    <button type="button" data-check>今すぐ確認</button>
-    <output data-status aria-live="polite" data-next="{s} 秒後にもう一度確認します" data-checking="確認しています…" data-back="再開しました。元の画面に戻ります…"><span class="s">10</span> 秒後にもう一度確認します</output>
-  </div>
+  <div class="mark" aria-hidden="true"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <rect width="48" height="48" rx="14" fill="var(--qb-mark)"/><path d="M6 12.5l4 4 8-9" transform="scale(2)" fill="none" stroke="var(--qb-mark-foreground)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg></div>
+  <h1>メンテナンス中</h1>
+  <p class="eta" data-eta lang="ja" data-today="今日 {time}" data-tomorrow="明日 {time}" data-date="{date} {time}"><strong></strong>に再開予定</p>
+  <p class="lead">回答の進み具合と賞品はなくなりません。</p>
+  <button type="button" data-check>もう一度試す</button>
+  <output class="sr" data-status aria-live="polite" data-checking="確認しています…" data-back="再開しました。元の画面に戻ります…"></output>
 </div>
 <div class="copy" data-l="zh" lang="zh-CN">
-  <p class="eyebrow">维护中</p>
-  <h1>系统维护中</h1>
-  <p class="lead">我们正在升级 好好学习吧，让您用得更顺畅。给您带来不便，敬请谅解。</p>
-  <p class="auto">维护完成后，本页会自动回到您刚才打开的页面，请勿关闭。</p>
-  <div class="status">
-    <button type="button" data-check>立即检查</button>
-    <output data-status aria-live="polite" data-next="{s} 秒后再次检查" data-checking="正在检查…" data-back="已恢复，正在返回原页面…"><span class="s">10</span> 秒后再次检查</output>
-  </div>
+  <div class="mark" aria-hidden="true"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <rect width="48" height="48" rx="14" fill="var(--qb-mark)"/><path d="M6 12.5l4 4 8-9" transform="scale(2)" fill="none" stroke="var(--qb-mark-foreground)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg></div>
+  <h1>正在维护</h1>
+  <p class="eta" data-eta lang="zh-CN" data-today="今天 {time}" data-tomorrow="明天 {time}" data-date="{date} {time}">预计 <strong></strong> 恢复</p>
+  <p class="lead">你的答题进度和奖品都不会丢。</p>
+  <button type="button" data-check>再试一次</button>
+  <output class="sr" data-status aria-live="polite" data-checking="正在检查…" data-back="已恢复，正在返回原页面…"></output>
 </div>
 <div class="copy" data-l="en" lang="en">
-  <p class="eyebrow">Maintenance</p>
-  <h1>We’ll be right back</h1>
-  <p class="lead">QuizBuks is being updated to serve you better. Sorry for the interruption.</p>
-  <p class="auto">This page returns to where you were by itself as soon as we are back. Keep it open.</p>
-  <div class="status">
-    <button type="button" data-check>Check now</button>
-    <output data-status aria-live="polite" data-next="Checking again in {s} s" data-checking="Checking…" data-back="We’re back. Taking you there…">Checking again in <span class="s">10</span> s</output>
-  </div>
+  <div class="mark" aria-hidden="true"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <rect width="48" height="48" rx="14" fill="var(--qb-mark)"/><path d="M6 12.5l4 4 8-9" transform="scale(2)" fill="none" stroke="var(--qb-mark-foreground)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg></div>
+  <h1>Under maintenance</h1>
+  <p class="eta" data-eta lang="en" data-today="today at {time}" data-tomorrow="tomorrow at {time}" data-date="on {date} at {time}">Expected back <strong></strong></p>
+  <p class="lead">Your quiz progress and prizes are safe.</p>
+  <button type="button" data-check>Try again</button>
+  <output class="sr" data-status aria-live="polite" data-checking="Checking…" data-back="We’re back. Taking you there…"></output>
 </div>
 </main>
-<footer>© QuizBuks</footer>
 <script>(function () {
-  var every = window.__qbMaintenanceRetryMs || 10000, due = Date.now() + every, busy = false, timer;
-  function show(state, seconds) {
+  var every = window.__qbMaintenanceRetryMs || 10000, busy = false, timer;
+  // Only for assistive technology: the board draws no countdown (Q122b), the button and the quiet checks stay.
+  function show(state) {
     var outputs = document.querySelectorAll('[data-status]');
-    for (var i = 0; i < outputs.length; i++) {
-      var o = outputs[i], t = o.getAttribute('data-' + state);
-      o.innerHTML = state === 'next' ? t.replace('{s}', '<span class="s">' + seconds + '</span>') : t;
+    for (var i = 0; i < outputs.length; i++) outputs[i].textContent = state ? outputs[i].getAttribute('data-' + state) : '';
+  }
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  function day(d) { return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
+  // When the lock file holds a time to come, each language's line says it: today, tomorrow, or the day.
+  function paint(at) {
+    var root = document.documentElement, lines = document.querySelectorAll('[data-eta]');
+    if (!at) { root.removeAttribute('data-until'); return; }
+    root.setAttribute('data-until', at.toISOString());
+    var now = new Date(), tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    var time = two(at.getHours()) + ':' + two(at.getMinutes());
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i], when;
+      if (day(at) === day(now)) when = line.getAttribute('data-today');
+      else if (day(at) === day(tomorrow)) when = line.getAttribute('data-tomorrow');
+      else {
+        var date = '';
+        try { date = new Intl.DateTimeFormat(line.getAttribute('lang'), { month: 'long', day: 'numeric' }).format(at); } catch (e) {}
+        when = line.getAttribute('data-date').replace('{date}', date);
+      }
+      line.querySelector('strong').textContent = when.replace('{time}', time);
     }
   }
-  function schedule() { due = Date.now() + every; tick(); }
-  function tick() {
-    clearTimeout(timer);
-    var left = Math.max(0, Math.ceil((due - Date.now()) / 1000));
-    if (left === 0) { check(); return; }
-    show('next', left);
-    timer = setTimeout(tick, Math.min(1000, due - Date.now()));
+  var ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
+  function until() {
+    fetch('/.maintenance/until', { cache: 'no-store', credentials: 'same-origin' }).then(function (r) {
+      return r.ok ? r.text() : '';
+    }).then(function (text) {
+      text = String(text).trim();
+      var at = ISO.test(text) ? new Date(text) : null;
+      paint(at && !isNaN(at.getTime()) && at.getTime() > Date.now() ? at : null);
+    }, function () {});
   }
+  function schedule() { clearTimeout(timer); timer = setTimeout(check, every); }
   function check() {
     if (busy) return;
     busy = true; clearTimeout(timer); show('checking');
@@ -235,8 +223,8 @@ html[data-lang="en"] [data-l]:not([data-l="en"]) { display: none; }
       busy = false;
       // Back: the application answers (a page, a redirect, even a 404); 5xx is still down (503 the maintenance page).
       if (r.type === 'opaqueredirect' || (r.status > 0 && r.status < 500)) { show('back'); location.reload(); return; }
-      schedule();
-    }, function () { busy = false; schedule(); });
+      show(''); until(); schedule();
+    }, function () { busy = false; show(''); schedule(); });
   }
   // The language was chosen before the switch existed: mark its button now.
   window.__qbSetLanguage(document.documentElement.getAttribute('data-lang'));
@@ -254,7 +242,8 @@ html[data-lang="en"] [data-l]:not([data-l="en"]) { display: none; }
     if (menu && menu.open && e.key === 'Escape') { menu.open = false; menu.querySelector('summary').focus(); }
   });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
-  tick();
+  until();
+  schedule();
 })();</script>
 </body>
 </html>

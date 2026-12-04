@@ -10,6 +10,8 @@ const returnKey = () => `jabiz.session.${session.entry()}.oidcReturnTo`
  * refuses the callback without it, so a state and code sent to someone else sign nobody in (login CSRF).
  */
 const binderKey = () => `jabiz.session.${session.entry()}.oidcBinder`
+/** The provider of the latest round trip (phase 17zz36): the callback page names it, and tries it again. */
+const providerKey = () => `jabiz.session.${session.entry()}.oidcProvider`
 
 /**
  * Starts signing in through an identity provider (docs/design/10-security.md section 12) for this frontend's sign-in
@@ -21,7 +23,7 @@ export async function startProviderSignIn(providerId: string, returnTo: string):
   const started = await unwrap(api.POST('/api/auth/oidc/{id}/start', {
     params: { path: { id: providerId }, query: { entry: session.entry() } },
   }))
-  keep(returnTo, started.binder!, 'SIGN_IN')
+  keep(returnTo, started.binder!, 'SIGN_IN', providerId)
   await open(started.authorizationUrl!)
 }
 
@@ -50,7 +52,7 @@ async function open(url: string): Promise<void> {
   try {
     await openAuthorization(url)
   } catch (e) {
-    for (const key of [returnKey(), binderKey(), purposeKey()]) {
+    for (const key of [returnKey(), binderKey(), purposeKey(), providerKey()]) {
       try {
         window.sessionStorage.removeItem(key)
       } catch {
@@ -61,11 +63,12 @@ async function open(url: string): Promise<void> {
   }
 }
 
-function keep(returnTo: string, binder: string, purpose: OidcPurpose) {
+function keep(returnTo: string, binder: string, purpose: OidcPurpose, providerId: string) {
   try {
     window.sessionStorage.setItem(returnKey(), sitePath(returnTo))
     window.sessionStorage.setItem(binderKey(), binder)
     window.sessionStorage.setItem(purposeKey(), purpose)
+    window.sessionStorage.setItem(providerKey(), providerId)
   } catch {
     // Without storage the callback is refused: the binder cannot come back.
   }
@@ -82,7 +85,7 @@ Promise<void> {
   const started = await unwrap(api.POST('/api/auth/account/identities/start', {
     body: { provider: providerId, currentPassword: options.currentPassword || undefined },
   }))
-  keep(returnTo, started.binder!, 'LINK')
+  keep(returnTo, started.binder!, 'LINK', providerId)
   await open(started.authorizationUrl!)
 }
 
@@ -95,6 +98,18 @@ export function pendingPurpose(): OidcPurpose {
     return window.sessionStorage.getItem(purposeKey()) === 'LINK' ? 'LINK' : 'SIGN_IN'
   } catch {
     return 'SIGN_IN'
+  }
+}
+
+/**
+ * The provider of the latest round trip this browser started (phase 17zz36), or null. Read, not taken, as
+ * {@link pendingPurpose}.
+ */
+export function pendingProvider(): string | null {
+  try {
+    return window.sessionStorage.getItem(providerKey())
+  } catch {
+    return null
   }
 }
 

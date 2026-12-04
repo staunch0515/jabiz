@@ -30,9 +30,21 @@ public final class QbReports {
     public static final String SPAM = "SPAM";
     /** Q82: what the sponsor wrote in a conversation (the report names the conversation). */
     public static final String MESSAGE = "MESSAGE";
+    /** Q121b (board ㉓): the Sponsor pretends to be someone else. */
+    public static final String IMPERSONATION = "IMPERSONATION";
     public static final String OTHER = "OTHER";
     public static final List<String> REASONS = List.of(MISLEADING, INAPPROPRIATE, REWARD_NOT_GIVEN, SPAM, MESSAGE,
-        OTHER);
+        IMPERSONATION, OTHER);
+
+    public static final String SUBJECT_DICTIONARY = "urn:jabiz:dict:quizbuks:report-subject";
+    /** The publication itself is reported (Q49a). */
+    public static final String SUBJECT_PUBLICATION = "PUBLICATION";
+    /**
+     * Q121b (board ㉓, the requester 2026-12-03): its Sponsor is reported, from one of their publications (the
+     * report's {@code publicationId} is where it was made; the reviewers find the Sponsor through it).
+     */
+    public static final String SUBJECT_SPONSOR = "SPONSOR";
+    public static final List<String> SUBJECTS = List.of(SUBJECT_PUBLICATION, SUBJECT_SPONSOR);
 
     /** Waiting for a reviewer. */
     public static final String OPEN = "OPEN";
@@ -78,6 +90,9 @@ public final class QbReports {
             .asText(128));
         eb.field("reason", f -> f.physicalColumn("reason").immutable(true).required(true).processOnly()
             .asCode(REASON_DICTIONARY, REASONS.toArray(String[]::new)));
+        // Q121b: what is reported, the publication or its Sponsor.
+        eb.field("subject", f -> f.physicalColumn("subject").immutable(true).required(true).processOnly()
+            .asCode(SUBJECT_DICTIONARY, SUBJECTS.toArray(String[]::new)));
         // Q82 (D-Q82-7): the conversation reported, the reporter's own.
         eb.field("conversationId", f -> f.physicalColumn("conversation_id").immutable(true).processOnly()
             .asText(36));
@@ -93,9 +108,9 @@ public final class QbReports {
             .asText(RESOLUTION_LENGTH, true));
         eb.field("version", f -> f.physicalColumn("version").asVersion());
         eb.listView("default", lv -> lv
-            .columns("publicationId", "reason", "conversationId", "note", "status", "createdAt", "resolvedAt", "resolvedBy",
+            .columns("publicationId", "subject", "reason", "conversationId", "note", "status", "createdAt", "resolvedAt", "resolvedBy",
                 "resolution")
-            .filters("publicationId", "publisherId", "reporterId", "reason", "status", "createdAt")
+            .filters("publicationId", "publisherId", "reporterId", "subject", "reason", "status", "createdAt")
             .sorts("createdAt", "resolvedAt")
             .defaultSort("createdAt", false));
     });

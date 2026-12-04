@@ -69,8 +69,8 @@ class AppleProfileIT extends PostgresIntegrationTest {
         for (String entry : List.of("app", "sponsor")) {
             assertThat(providers(entry)).as(entry)
                 .extracting(provider -> provider.get("id") + "/" + provider.get("kind") + "/" + provider.get("label"))
-                .containsExactly("google/google/Google", "apple/apple/Apple", "facebook/facebook/Facebook",
-                    "line/line/LINE");
+                .containsExactly("google/google/Continue with Google", "apple/apple/Continue with Apple",
+                    "facebook/facebook/Continue with Facebook", "line/line/Continue with LINE");
         }
         assertThat(providers("admin")).isEmpty();
     }

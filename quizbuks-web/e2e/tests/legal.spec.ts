@@ -40,14 +40,19 @@ test('anybody reads the help centre and the texts in effect, never a question no
   await page.getByTestId('help-search').fill(shown)
   const entry = page.getByTestId('faq-entry').filter({ hasText: shown })
   await expect(entry).toBeVisible()
-  await entry.locator('summary').click()
-  await expect(entry.getByTestId('faq-answer').locator('strong')).toHaveText('right')
+  // Board ㊲: a question opens its own page with its answer (Q122b).
+  await entry.click()
+  await expect(page).toHaveURL(/\/taker\/help\/q\/[^/]+$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(shown)
+  await expect(page.getByTestId('faq-answer').locator('strong')).toHaveText('right')
+  await page.goBack()
   await page.getByTestId('help-search').fill(hidden)
   await expect(page.getByTestId('help-empty')).toBeVisible()
   await expect(page.getByText(hidden)).toHaveCount(0)
   await page.getByTestId('help-search').fill(sponsorOnly)
   await expect(page.getByTestId('help-empty')).toBeVisible()
-  await expect(page.getByTestId('help-contact')).toContainText('Sign in')
+  // Signed out, "Still stuck? Email us" asks to sign in first.
+  await expect(page.getByTestId('help-mail')).toHaveAttribute('href', /\/taker\/login\?next=%2Fhelp$/)
 
   await page.getByTestId('legal-links').getByRole('link', { name: 'Terms of use' }).click()
   await expect(page).toHaveURL(/\/legal\/terms$/)

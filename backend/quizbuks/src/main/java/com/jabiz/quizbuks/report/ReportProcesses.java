@@ -59,19 +59,37 @@ public final class ReportProcesses {
     static final String SPONSOR_OPERATOR = "sponsorOperator";
     static final String FIRST_OPEN = "firstOpen";
     static final String CONVERSATION = "conversation";
+    static final String MINE_OF_SPONSOR = "mineOfSponsor";
 
     /**
      * @param publicationId the quiz reported
      * @param reason        one of {@link QbReports#REASONS}
      * @param note          what the taker adds, optional
      * @param conversationId Q82: the caller's conversation about the publication that is reported, optional
+     * @param subject       Q121b: {@link QbReports#SUBJECT_SPONSOR} reports the publication's Sponsor; none (or
+     *                      {@link QbReports#SUBJECT_PUBLICATION}) the publication
      */
     public record SubmitInput(@NotNull UUID publicationId, @NotBlank String reason,
-        @Size(max = QbReports.NOTE_LENGTH) String note, @Size(max = 36) String conversationId) {
+        @Size(max = QbReports.NOTE_LENGTH) String note, @Size(max = 36) String conversationId,
+        @Size(max = 20) String subject) {
 
         /** Q82: the input before a conversation could be named. */
         public SubmitInput(UUID publicationId, String reason, String note) {
-            this(publicationId, reason, note, null);
+            this(publicationId, reason, note, null, null);
+        }
+
+        /** Q82: a conversation named, of the publication. */
+        public SubmitInput(UUID publicationId, String reason, String note, String conversationId) {
+            this(publicationId, reason, note, conversationId, null);
+        }
+
+        /** What is reported: the publication unless the Sponsor is named. */
+        public String subjectOrDefault() {
+            return subject == null || subject.isBlank() ? QbReports.SUBJECT_PUBLICATION : subject;
+        }
+
+        boolean ofSponsor() {
+            return QbReports.SUBJECT_SPONSOR.equals(subjectOrDefault());
         }
     }
 
@@ -133,6 +151,7 @@ public final class ReportProcesses {
                                 .where(new QueryPredicate.And(List.of(
                                     new QueryPredicate.Eq("reporterId", ctx.request().actorId()),
                                     new QueryPredicate.Eq("publicationId", input(ctx).publicationId()),
+                                    new QueryPredicate.Eq("subject", QbReports.SUBJECT_PUBLICATION),
                                     new QueryPredicate.Eq("status", QbReports.OPEN))))
                                 .limit(1).build(), MINE),
                             QueryEntities.query(QbReports.DEFAULT_DATASET, ctx -> EntityQuery.builder()
@@ -152,6 +171,19 @@ public final class ReportProcesses {
                             return EntityQuery.builder().where(new QueryPredicate.Eq("userId",
                                 card == null ? "" : String.valueOf((Object) card.get("publisherId")))).limit(1).build();
                         }, SPONSOR_OPERATOR))
+                    // Q121b: one open report of a Sponsor by the caller, whichever of their publications it came from
+                    // (none read for a report of a publication).
+                    .step("Load the caller's open report of the Sponsor", QueryEntities.<ProcessContext>of(
+                        QbReports.DEFAULT_DATASET, ctx -> {
+                            EntityInstance card = first(ctx, CARD);
+                            List<Object> sponsor = card == null || !input(ctx).ofSponsor() ? List.of()
+                                : List.of(String.valueOf((Object) card.get(PublisherKind.ID_FIELD)));
+                            return EntityQuery.builder().where(new QueryPredicate.And(List.of(
+                                new QueryPredicate.Eq("reporterId", ctx.request().actorId()),
+                                new QueryPredicate.In(PublisherKind.ID_FIELD, sponsor),
+                                new QueryPredicate.Eq("subject", QbReports.SUBJECT_SPONSOR),
+                                new QueryPredicate.Eq("status", QbReports.OPEN)))).limit(1).build();
+                        }, MINE_OF_SPONSOR))
                     .compute("Record the report", (metadata, ctx) -> submit(ctx))
                     // One task, the sponsor's operator's (in its scope; F-S1: every sponsor has one). Headquarters'
                     // list shows every report; closing the reports closes the task.
@@ -182,7 +214,22 @@ public final class ReportProcesses {
             ctx.reject(new Violation("reason", ReportCodes.REASON, "Unknown reason " + input.reason(), Map.of()));
             return;
         }
-        if (first(ctx, MINE) != null) {
+        if (!QbReports.SUBJECTS.contains(input.subjectOrDefault())) {
+            ctx.reject(new Violation("subject", ReportCodes.SUBJECT, "Unknown subject " + input.subject(), Map.of()));
+            return;
+        }
+        if (input.ofSponsor() && (input.conversationId() != null || QbReports.MESSAGE.equals(input.reason()))) {
+            // A conversation's messages are reported as the publication's (Q82).
+            ctx.reject(new Violation("subject", ReportCodes.SUBJECT, "A conversation is reported with its publication",
+                Map.of()));
+            return;
+        }
+        if (input.ofSponsor() && first(ctx, MINE_OF_SPONSOR) != null) {
+            ctx.reject(new Violation("publicationId", ReportCodes.SPONSOR_ALREADY_REPORTED, "The caller's report of "
+                + "this Sponsor is still open", Map.of()));
+            return;
+        }
+        if (!input.ofSponsor() && first(ctx, MINE) != null) {
             ctx.reject(new Violation("publicationId", ReportCodes.ALREADY_REPORTED, "The caller's report of this "
                 + "publication is still open", Map.of()));
             return;
@@ -197,6 +244,7 @@ public final class ReportProcesses {
         values.put(PublisherKind.KIND_FIELD, card.get("publisherKind"));
         values.put(PublisherKind.ID_FIELD, card.get("publisherId"));
         values.put("reporterId", ctx.request().actorId());
+        values.put("subject", input.subjectOrDefault());
         values.put("reason", input.reason());
         values.put("note", input.note() == null || input.note().isBlank() ? null : input.note().strip());
         values.put("conversationId", conversation == null ? null : String.valueOf(conversation.id()));

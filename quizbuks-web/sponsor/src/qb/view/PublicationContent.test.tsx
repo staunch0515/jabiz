@@ -1,160 +1,196 @@
+import { changeLanguage } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useState } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import type { PublicationView } from '../play'
-import { CONTENT_TABS, FORMER_TABS, PublicationContent, type ContentTab, type ContentTabs } from './PublicationContent'
+import type { Tier } from '../play'
+import { PublicationContent } from './PublicationContent'
+import { prizeName, scoreBands, timeLeft } from './startPage'
 import './messages'
 
 afterEach(cleanup)
+beforeAll(async () => {
+  await changeLanguage('zh')
+})
+afterAll(async () => {
+  await changeLanguage('en')
+})
 
+/** The prototype's "now" (2026-12-02 14:00 in Tokyo), and the leaf ending at 20:00 the same day. */
+const NOW = Date.parse('2026-12-02T05:00:00Z')
+
+/** Board ② (Q121b): the tea-house's quiz on its leaf, close to the board's data. */
 const VIEW = {
-  publicationId: 'p1', name: 'Coffee week', quizTitle: 'Coffee basics', cover: null, watchRequired: false,
-  videoDurationSec: null, kind: 'QUIZ', intro: 'Two **easy** questions.', materials: [
-    { no: 1, kind: 'ARTICLE', title: 'Bean guide', description: null, url: null, body: 'About beans', image: null },
-  ], status: 'LIVE', startAt: '2026-11-01T00:00:00Z', endAt: '2026-11-08T00:00:00Z', timeLimitSec: 300,
-  questionCount: 2, pickCount: null, fullScore: 2, passScore: 2, maxReward: '100', rewardMethod: 'OFFLINE_REDEEM',
-  redeemDescription: 'A free espresso', digitalDelivery: null, digitalDescription: null, sponsorName: 'Acme',
-  sponsorCompany: null, sponsorIntro: 'We roast coffee.', sponsorAvatar: null, sponsorCountry: null,
-  completions: 5, last1h: 0, last24h: 1, last7d: 2, last30d: 4, statsAt: null,
+  publicationId: 'p1', name: '认识普洱茶：从一片叶子开始', quizTitle: '普洱茶入门', cover: null, watchRequired: false,
+  videoDurationSec: null, kind: 'QUIZ', intro: '看完两分钟的视频，答 5 道题。', materials: [
+    { no: 1, kind: 'VIDEO_LINK', title: '一片叶子的旅程', description: null, url: 'https://www.youtube.com/watch?v=abcdefghijk',
+      body: null, image: null },
+    { no: 2, kind: 'PDF', title: '普洱茶小手册', description: '8 页', url: null, body: null, image: null, file: 'f1' },
+    { no: 3, kind: 'ARTICLE', title: '冲泡的水温', description: null, url: null, body: '九十五度', image: null },
+    { no: 4, kind: 'LINK', title: '茶园地图', description: null, url: 'https://example.com/map', body: null, image: null },
+  ], status: 'LIVE', startAt: '2026-11-25T00:00:00Z', endAt: '2026-12-02T11:00:00Z', timeLimitSec: 300,
+  questionCount: 5, pickCount: null, fullScore: 100, passScore: 60, maxReward: '300', rewardMethod: 'OFFLINE_REDEEM',
+  redeemDescription: '店内任选一杯茶饮。限本店使用', digitalDelivery: null, digitalDescription: null,
+  sponsorName: '李', sponsorCompany: '云岭茶舍（样板）', sponsorHeadline: '每天现泡的云南茶', sponsorAvatar: null,
+  sponsorCountry: null, completions: 41, audience: 'PUBLIC',
+  treeId: 'tr1', treeName: { zh: '茶叶知识' }, treeNodeId: 'n1', nodeName: { zh: '普洱茶' }, nodeLit: false,
+  nodesInTree: 12, litInTree: 3, achievementId: 'a1', achievementName: { zh: '普洱入门' }, achievementIssuer: '云岭茶舍（样板）',
+  winners: 9, maxWinners: 50, pointsEach: 20, shuffleQuestions: true, entryFee: 0,
 } as unknown as PublicationView
 
-/** Tabs as buttons held in state (the way the sponsor's preview draws them), with an optional extra under a tab. */
-function Tabbed({ view = VIEW, draft = false, extra }: {
-  view?: PublicationView
-  draft?: boolean
-  extra?: ContentTabs['extra']
-}) {
-  const [tab, setTab] = useState<ContentTab>('materials')
-  return (
-    <PublicationContent publication={view} tiers={[]} draft={draft} tabs={{
-      current: tab, path: (key) => `?tab=${key}`, extra,
-      renderLink: (item, { children, ...props }) => (
-        <button type="button" {...props} onClick={() => setTab(item.key as ContentTab)}>{children}</button>
-      ),
-    }} />
-  )
+const TIERS = [
+  { seq: 1, fromScore: 60, toScore: 80, reward: '100' },
+  { seq: 2, fromScore: 100, toScore: 100, reward: '300' },
+] as unknown as Tier[]
+
+function page(view: PublicationView = VIEW, props: Partial<Parameters<typeof PublicationContent>[0]> = {}) {
+  return render(<PublicationContent publication={view} tiers={TIERS} now={NOW} video={() => <div data-testid="video" />}
+    achievementHolders={23} links={{ skills: '/maps/tr1', achievement: '/maps/tr1' }} {...props} />)
 }
 
-describe('PublicationContent (Q113b-2: x.com\'s post detail)', () => {
-  it('reads as a post: the author row, the name and introduction, the picture, the line of when and how many', () => {
-    render(<Tabbed view={{ ...VIEW, cover: 'cover-1' }} />)
-    const author = screen.getByTestId('detail-author')
-    expect(within(author).getByTestId('detail-sponsor')).toHaveTextContent('Acme')
-    // 2026-11-28: the sponsor's slogan under the name (their page's headline), never the word "Sponsor"; none here.
-    expect(author).not.toHaveTextContent('Sponsor')
-    expect(within(author).queryByTestId('detail-sponsor-slogan')).toBeNull()
-    expect(author.tagName).toBe('DIV')
-    // No page published (and the console's preview never links): no "Page" pill.
-    expect(screen.queryByTestId('detail-sponsor-page')).toBeNull()
-    expect(screen.getByTestId('detail-name')).toHaveTextContent('Coffee week')
-    expect(screen.getByTestId('detail-name')).toHaveClass('text-[17px]', 'font-bold')
-    expect(screen.getByTestId('detail-intro')).toHaveTextContent('Two easy questions.')
-    expect(screen.getByTestId('detail-hero')).toHaveClass('rounded-[16px]', 'aspect-video', 'border')
-    // How many answered, and when it ends; the date it went up (a week and more ago).
-    const line = screen.getByTestId('detail-published')
-    expect(within(line).getByTestId('detail-completions')).toHaveTextContent('5')
-    expect(line).toHaveTextContent(/Posted Nov 1.*5 answered.*ends Nov 8/)
+describe('the start page (Q121b, board ②)', () => {
+  it('has, in order, the author row, the name, the whole introduction and the time line', () => {
+    page(VIEW, { more: <button type="button" data-testid="more">···</button> })
+    const content = screen.getByTestId('detail-content')
+    const order = ['detail-author-row', 'detail-name', 'detail-intro', 'detail-time', 'detail-materials', 'detail-reward',
+      'detail-rules-section'].map((id) => screen.getByTestId(id))
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+    expect(within(content).getAllByTestId('detail-divider')).toHaveLength(3)
+    // The Sponsor's name and slogan (decision 1), the "···" at the row's end.
+    expect(screen.getByTestId('detail-sponsor')).toHaveTextContent('云岭茶舍（样板）')
+    expect(screen.getByTestId('detail-sponsor-slogan')).toHaveTextContent('每天现泡的云南茶')
+    expect(within(screen.getByTestId('detail-author-row')).getByTestId('more')).toBeInTheDocument()
+    expect(screen.getByTestId('detail-name')).toHaveTextContent('认识普洱茶：从一片叶子开始')
+    expect(screen.getByTestId('detail-name')).toHaveClass('text-[21px]', 'font-bold')
+    // The whole introduction: no "show more".
+    expect(screen.getByTestId('detail-intro')).toHaveTextContent('看完两分钟的视频，答 5 道题。')
+    expect(screen.queryByRole('button', { name: /展开|更多内容/ })).toBeNull()
+    // "还剩 6小时 · …截止 · 41 人已答", what is left in the warning colour under a day.
+    const left = screen.getByTestId('detail-left')
+    expect(left).toHaveTextContent('还剩 6小时')
+    expect(left).toHaveClass('text-warning')
+    expect(screen.getByTestId('detail-ends')).toHaveTextContent('截止')
+    expect(screen.getByTestId('detail-completions')).toHaveTextContent('41 人已答')
   })
 
-  it('has no picture without a video or a cover: no illustration in its place (2026-11-30)', () => {
-    render(<Tabbed />)
-    expect(screen.queryByTestId('detail-hero')).toBeNull()
-    expect(document.querySelector('svg[viewBox="0 0 160 100"]')).toBeNull()
+  it('has no tabs, no language to choose and nothing about watching the video first', () => {
+    page()
+    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(screen.queryByTestId('detail-languages')).toBeNull()
+    expect(document.body).not.toHaveTextContent(/看完视频|答题语言/)
   })
 
-  it('puts the sponsor\'s slogan under the name (2026-11-28), the row not a link where the page does not lead (a preview)', () => {
-    render(<Tabbed view={{ ...VIEW, sponsorHandle: 'acme', sponsorHeadline: 'Roasted this morning' } as PublicationView} draft />)
-    const author = screen.getByTestId('detail-author')
-    expect(within(author).getByTestId('detail-sponsor-slogan')).toHaveTextContent('Roasted this morning')
-    expect(author.tagName).toBe('DIV')
-    expect(within(author).queryByTestId('detail-sponsor-page')).toBeNull()
+  it('leads with the video and its title, then one other material and "还有 2 个资料"', async () => {
+    page()
+    expect(within(screen.getByTestId('detail-hero')).getByTestId('video')).toBeInTheDocument()
+    expect(screen.getByTestId('detail-hero-title')).toHaveTextContent('一片叶子的旅程')
+    const materials = within(screen.getByTestId('materials'))
+    expect(materials.getAllByTestId('material')).toHaveLength(1)
+    expect(materials.getByTestId('material-title')).toHaveTextContent('普洱茶小手册')
+    expect(materials.getByTestId('material-meta')).toHaveTextContent('PDF · 8 页')
+    const more = materials.getByTestId('materials-more')
+    expect(more).toHaveTextContent('还有 2 个资料')
+    await userEvent.click(more)
+    expect(within(screen.getByTestId('materials')).getAllByTestId('material').map((m) => m.dataset.kind))
+      .toEqual(['PDF', 'ARTICLE', 'LINK'])
   })
 
-  it('has the four facts that matter between two dividers, the reward in its colour, and no completion counts (P8)', () => {
-    render(<Tabbed />)
-    const facts = screen.getByTestId('detail-facts')
-    // Q114 M5: two rows of two on a phone, each fact whole; one row of 48 px from `sm` on.
-    expect(facts).toHaveClass('border-y', 'grid', 'grid-cols-2', 'sm:flex', 'sm:h-12')
-    expect(within(facts).getByText('2 to pass')).toHaveClass('break-words', 'sm:truncate')
-    expect(within(facts).getByTestId('detail-method-fact')).toHaveClass('text-qb-reward-foreground')
-    expect(within(facts).getByTestId('detail-method')).toHaveAttribute('data-method', 'OFFLINE_REDEEM')
-    expect(facts).toHaveTextContent('Up to 100 Kudos')
-    expect(facts).toHaveTextContent('2 questions')
-    expect(facts).toHaveTextContent('5 min')
-    expect(facts).toHaveTextContent('2 to pass')
-    // The counts by the hour and the day are gone (Q113b-2, confirmed 2026-11-26); the total is in the line above.
-    expect(screen.queryByTestId('detail-stats')).toBeNull()
-    expect(screen.queryByText('Last 24 hours')).toBeNull()
+  it('says what a pass earns: the prize, the skill point it lights and the node\'s achievement', () => {
+    page()
+    const outcome = screen.getByTestId('detail-outcome')
+    expect(outcome).toHaveClass('bg-qb-reward/15')
+    expect(within(outcome).getByRole('heading')).toHaveTextContent('合格后你会得到')
+    expect(screen.getByTestId('detail-outcome-prize-first')).toHaveTextContent('店内任选一杯茶饮 · 值 300 学分')
+    expect(screen.getByTestId('detail-outcome-prize-second')).toHaveTextContent('到店兑换 · 已有 9 人获得 · 还剩 41 份')
+    expect(screen.getByTestId('detail-outcome-skills-first')).toHaveTextContent('点亮 1 个技能点')
+    expect(screen.getByTestId('detail-outcome-skills-second')).toHaveTextContent('茶叶知识：普洱茶 · 你已点亮 3/12')
+    expect(screen.getByTestId('detail-outcome-achievement-first')).toHaveTextContent('成就「普洱入门」')
+    expect(screen.getByTestId('detail-outcome-achievement-second')).toHaveTextContent('云岭茶舍（样板）颁发 · 已有 23 人得到')
+    expect(screen.getByTestId('detail-outcome-skills')).toHaveAttribute('href', '/maps/tr1')
   })
 
-  it('has two tabs, the materials and the rules, the reward under the rules', async () => {
-    render(<Tabbed />)
-    const nav = screen.getByRole('navigation', { name: 'Parts of the quiz page' })
-    expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['Materials 1', 'Rules'])
-    expect(within(nav).getByTestId('page-tab-materials')).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByTestId('material-title')).toHaveTextContent('Bean guide')
-    expect(screen.queryByTestId('detail-reward')).toBeNull()
-    await expectAccessible()
-
-    await userEvent.click(screen.getByTestId('page-tab-rules'))
-    expect(screen.getByTestId('page-tab-rules')).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByTestId('detail-rules')).toHaveTextContent('Time limit')
-    expect(screen.getByTestId('detail-rules')).toHaveTextContent('Pass 2/2')
-    const reward = screen.getByTestId('detail-reward')
-    expect(within(reward).getByRole('heading', { name: 'Reward' })).toBeInTheDocument()
-    expect(within(reward).getByTestId('detail-prize')).toHaveTextContent('A free espresso')
-    await expectAccessible()
-  })
-
-  it('has no materials tab when there is nothing for it (Q114 C12), and puts what a host adds after its tab', async () => {
-    const { unmount } = render(<Tabbed view={{ ...VIEW, materials: [] }} />)
-    expect(screen.queryByTestId('page-tab-materials')).toBeNull()
-    expect(screen.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'rules')
-    expect(screen.getByTestId('detail-rules')).toBeInTheDocument()
-    unmount()
-    // What a host adds under the materials (the products) keeps the tab.
-    render(<Tabbed view={{ ...VIEW, materials: [] }} extra={{ materials: <p data-testid="host-extra">The Sponsor page</p>,
-      reward: <p data-testid="host-reward">Refer a friend</p>, rules: <p data-testid="host-rules">Report</p> }} />)
-    expect(screen.getByTestId('host-extra')).toBeInTheDocument()
-    await userEvent.click(screen.getByTestId('page-tab-rules'))
-    // The referral panel at the end of the reward, the rules' own after it.
-    expect(within(screen.getByTestId('detail-reward')).getByTestId('host-reward')).toBeInTheDocument()
-    expect(screen.getByTestId('host-rules')).toBeInTheDocument()
-  })
-
-  it('shows the entry fee and the node above the tabs when a publication has them, whichever tab is open', async () => {
-    render(<Tabbed view={{ ...VIEW, entryFee: 30, nodeName: { en: 'Latte art' }, nodeLit: false } as PublicationView} />)
-    expect(screen.getByTestId('detail-entry-fee')).toHaveTextContent('30 Kudos')
-    expect(screen.getByTestId('detail-node-state')).toHaveTextContent('Latte art · lit it by passing')
-    await userEvent.click(screen.getByTestId('page-tab-rules'))
-    expect(screen.getByTestId('detail-entry-fee')).toBeInTheDocument()
-    expect(screen.getByTestId('detail-rules')).toHaveTextContent('Entry fee')
+  it('hides the skill point and the achievement once the node is lit, and both without a node', () => {
+    page({ ...VIEW, nodeLit: true } as PublicationView)
+    expect(screen.queryByTestId('detail-outcome-skills')).toBeNull()
+    expect(screen.queryByTestId('detail-outcome-achievement')).toBeNull()
+    expect(screen.getByTestId('detail-outcome-prize')).toBeInTheDocument()
     cleanup()
-    render(<Tabbed />)
-    expect(screen.queryByTestId('detail-more-facts')).toBeNull()
+    page({ ...VIEW, treeId: null, treeNodeId: null, nodeName: null, achievementId: null, achievementName: null } as unknown as PublicationView)
+    expect(screen.queryByTestId('detail-outcome-skills')).toBeNull()
+    expect(screen.queryByTestId('detail-outcome-achievement')).toBeNull()
   })
 
-  it('reads "–" for what only a publication sets in a preview, without its age, end or reward', async () => {
-    render(<Tabbed draft />)
-    expect(screen.getByTestId('detail-published')).not.toHaveTextContent('Posted')
-    expect(screen.getByTestId('detail-published')).not.toHaveTextContent('ends')
-    expect(screen.getByTestId('detail-method-fact')).toHaveTextContent('–')
-    await userEvent.click(screen.getByTestId('page-tab-rules'))
-    expect(screen.queryByTestId('detail-reward')).toBeNull()
+  it('lists the score bands highest first, the band under the lowest earning nothing, then how to collect', () => {
+    page()
+    const rows = within(screen.getByTestId('detail-tiers')).getAllByRole('term').map((term) => term.parentElement!)
+    expect(rows.map((row) => row.textContent)).toEqual([
+      '100 分店内任选一杯茶饮（值 300\u00a0学分）',
+      '60 – 80 分店内任选一杯茶饮（值 100\u00a0学分）',
+      '0 – 40 分没有奖励',
+      '怎么领到店扫柜台二维码，或出示领奖码',
+    ])
+    expect(rows[2]).toHaveAttribute('data-none', 'true')
   })
 
-  it('without tabs has the materials and then the rules', () => {
-    render(<PublicationContent publication={VIEW} tiers={[]} />)
-    expect(screen.queryByTestId('detail-tabs')).toBeNull()
-    expect(screen.getByTestId('material-title')).toBeInTheDocument()
-    expect(screen.getByTestId('detail-rules')).toBeInTheDocument()
-    expect(screen.getByTestId('detail-reward')).toBeInTheDocument()
+  it('has the rules: the questions, the pass mark, the time limit and one try', () => {
+    page()
+    expect(screen.getByTestId('detail-rule-questions')).toHaveTextContent('题目5 题，题目与选项都乱序，每题 20 分')
+    expect(screen.getByTestId('detail-rule-pass')).toHaveTextContent('合格60 分（满分 100）')
+    expect(screen.getByTestId('detail-rule-time')).toHaveTextContent('时限5 分钟，点开始即计时')
+    expect(screen.getByTestId('detail-rule-tries')).toHaveTextContent('机会每人 1 次')
+    expect(screen.queryByTestId('detail-entry-fee')).toBeNull()
   })
 
-  it('has the two tabs of the prototype, and knows where the tabs of before are now', () => {
-    expect(CONTENT_TABS).toEqual(['materials', 'rules'])
-    expect(FORMER_TABS).toEqual({ about: 'materials', reward: 'rules' })
+  it('puts what the App adds where the board has it: products after the materials, the share card in the reward', () => {
+    page(VIEW, { extra: { products: <p data-testid="x-products" />, share: <p data-testid="x-share" />,
+      rules: <p data-testid="x-rules" /> } })
+    expect(screen.getByTestId('detail-reward')).toContainElement(screen.getByTestId('x-share'))
+    expect(screen.getByTestId('detail-rules-section')).toContainElement(screen.getByTestId('x-rules'))
+    expect(screen.getByTestId('detail-materials').compareDocumentPosition(screen.getByTestId('x-products'))
+      & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('reads "–" for what only a publication sets in the console\'s preview, without the time left', () => {
+    page(VIEW, { draft: true })
+    expect(screen.queryByTestId('detail-left')).toBeNull()
+    expect(screen.queryByTestId('detail-ends')).toBeNull()
+    expect(screen.getByTestId('detail-rule-pass')).toHaveTextContent('– 分')
+  })
+
+  it('is accessible', async () => {
+    const { container } = page()
+    await expectAccessible(container)
+  })
+})
+
+describe('the start page\'s rules (startPage.ts)', () => {
+  it('says what is left in days, hours or minutes, in the warning colour under a day', () => {
+    const now = Date.parse('2026-12-02T00:00:00Z')
+    expect(timeLeft('2026-12-05T01:00:00Z', now)).toEqual({ unit: 'days', count: 3, soon: false })
+    expect(timeLeft('2026-12-02T06:30:00Z', now)).toEqual({ unit: 'hours', count: 6, soon: true })
+    expect(timeLeft('2026-12-02T00:00:30Z', now)).toEqual({ unit: 'minutes', count: 1, soon: true })
+    expect(timeLeft('2026-12-01T00:00:00Z', now)).toBeNull()
+    expect(timeLeft(null, now)).toBeNull()
+  })
+
+  it('names the prize by the first sentence of its description, cut with an ellipsis', () => {
+    expect(prizeName('店内任选一杯茶饮。限本店使用')).toBe('店内任选一杯茶饮')
+    expect(prizeName('A free espresso. Any day.')).toBe('A free espresso')
+    expect(prizeName('First line\nsecond line')).toBe('First line')
+    expect(prizeName('一二三四五六七八九十一二三四五六七八九十一二三四五六七')).toBe('一二三四五六七八九十一二三四五六七八九十一二三…')
+    expect(prizeName('  ')).toBeNull()
+    expect(prizeName(null)).toBeNull()
+  })
+
+  it('orders the bands highest first and adds the one under the lowest', () => {
+    expect(scoreBands([{ fromScore: 60, toScore: 80, reward: 1 }, { fromScore: 100, toScore: 100, reward: 3 }], 20))
+      .toEqual([{ fromScore: 100, toScore: 100, reward: 3 }, { fromScore: 60, toScore: 80, reward: 1 },
+        { fromScore: 0, toScore: 40, reward: null }])
+    expect(scoreBands([{ fromScore: 0, toScore: 5, reward: 1 }], null)).toEqual([{ fromScore: 0, toScore: 5, reward: 1 }])
+    expect(scoreBands([{ fromScore: 3, toScore: 5, reward: 1 }], null).at(-1)).toEqual({ fromScore: 0, toScore: 2, reward: null })
+    expect(scoreBands([], 10)).toEqual([])
   })
 })

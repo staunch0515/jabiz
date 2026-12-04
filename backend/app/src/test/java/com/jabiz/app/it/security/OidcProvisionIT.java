@@ -177,8 +177,12 @@ class OidcProvisionIT extends OidcItSupport {
         for (String email : List.of(registered.toUpperCase(), verifiedAddress)) {
             String subject = unique("sub");
             Request request = start(OPEN, PORTAL);
-            assertThat(refusal(callback(request, verified(request, subject, email)), 403))
-                .isEqualTo("OIDC_ACCOUNT_EXISTS");
+            Map<String, Object> problem = callback(request, verified(request, subject, email)).expectStatus()
+                .isEqualTo(403).expectBody(MAP).returnResult().getResponseBody();
+            assertThat(ruleCode(problem)).isEqualTo("OIDC_ACCOUNT_EXISTS");
+            // The address the provider just vouched for, to its holder: the page offers a sign-in link (decision D86).
+            assertThat(problem).containsEntry("email", email);
+            assertThat(String.valueOf(problem.get("detail"))).doesNotContain(email);
             assertThat(linkedUser(OPEN, subject)).isNull();
             assertThat(usersWith(email)).isEqualTo(1);
         }
