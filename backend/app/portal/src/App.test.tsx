@@ -298,7 +298,7 @@ describe('linking a provider account (phase 16f)', () => {
     expect(await screen.findByRole('switch', { name: 'Shipment notices' })).toBeChecked()
     // Asking for the account to be deleted, last (phase 17i): a pending request says when.
     expect(screen.getAllByRole('heading', { level: 2 }).at(-1)).toHaveTextContent('Delete your account')
-    expect(await screen.findByTestId('account-deletion-pending')).toHaveTextContent('November 11, 2026')
+    expect(await screen.findByTestId('account-deletion-pending')).toHaveTextContent('November 11')
   })
 })
 

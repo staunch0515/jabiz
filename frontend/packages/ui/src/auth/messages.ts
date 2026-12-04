@@ -250,8 +250,8 @@ const en = {
     on: '{{name}}: on.',
     off: '{{name}}: off. You no longer receive it as a notification.',
     denied: 'Notifications are blocked for this site. Allow them in your browser or system settings, then try again.',
-    unsupported: 'This browser cannot receive notifications. On an iPhone or iPad, add the app to your home screen first.',
-    disabled: 'Notifications are not available here.',
+    unsupported: "This browser can't receive notifications. On an iPhone or iPad, add it to your Home Screen first.",
+    disabled: "This app doesn't send notifications yet.",
     failed: 'Your notification settings could not be loaded or saved. Please try again.',
   },
   mailPreferences: {
@@ -692,8 +692,8 @@ const zh: Messages = {
     on: '{{name}}：已开启。',
     off: '{{name}}：已关闭，不再以通知形式接收。',
     denied: '此网站的通知已被阻止。请在浏览器或系统设置中允许后重试。',
-    unsupported: '此浏览器无法接收通知。在 iPhone 或 iPad 上，请先将应用添加到主屏幕。',
-    disabled: '此处不提供通知。',
+    unsupported: '这个浏览器收不到通知。在 iPhone 或 iPad 上，先把网页添加到主屏幕。',
+    disabled: '这个 App 暂时不发通知。',
     failed: '无法读取或保存通知设置，请重试。',
   },
   mailPreferences: {
@@ -1132,8 +1132,8 @@ const ja: Messages = {
     on: '{{name}}：オン。',
     off: '{{name}}：オフ。通知では受け取りません。',
     denied: 'このサイトの通知はブロックされています。ブラウザーまたは端末の設定で許可してから、もう一度お試しください。',
-    unsupported: 'このブラウザーでは通知を受け取れません。iPhone や iPad では、先にアプリをホーム画面に追加してください。',
-    disabled: 'ここでは通知を利用できません。',
+    unsupported: 'このブラウザーでは通知を受け取れません。iPhone や iPad では、先にホーム画面に追加してください。',
+    disabled: 'このアプリはまだ通知を送りません。',
     failed: '通知の設定を読み込めないか、保存できませんでした。もう一度お試しください。',
   },
   mailPreferences: {

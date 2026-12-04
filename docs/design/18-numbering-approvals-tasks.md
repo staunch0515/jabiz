@@ -546,6 +546,8 @@ NOTIFICATION 缺 `{unsubscribeUrl}`；`{entryUrl}` 而模板没有参数 `entry`
 - **前端**：`@jabiz/client` 的 `enablePush()`（请求权限、以服务器公钥订阅、登记）、`disablePush()`、`pushEnabledHere()`（浏览器已订阅且服务器有本会话的设备：
   重新登录或换了账号后，浏览器留下的订阅要再登记一次才算开启）、`setPushPreference()`；平台的 Service Worker
   显示通知，点按在该 SPA 的窗口（没有、或该窗口还不受这个 Worker 控制即新开）中打开其页面，只开本站的地址。`@jabiz/ui` 的积木 `PushPreferences`（此设备的开关与每种模板的开关）。需要 PWA（`Pwa.ON`）。
+  推送在此不可用（系统关闭、原生外壳没有 APNs、浏览器收不到）时积木说明原因；`whenUnavailable="hide"` 时什么都不画，应用要连同自己的标题不显示整节时用
+  `usePushAvailability()`（`loading` / `available` / `off` / `unsupported` / `unknown`，与积木同一判断 `pushAvailability`，17zz37）。
 - **账号删除**：`ACCOUNT_ERASE` 删除用户的设备与推送偏好。
 - **iOS App 的推送（17k-b）**：配置了 `jabiz.push.apns.team-id` 时启用 Apple 的推送服务：以团队的 `.p8` 密钥（`jabiz.push.apns.private-key`，只来自环境变量，
   `key-id`）签 ES256 的提供方令牌（每 40 分钟换一次；被拒为过期即重签），HTTP/2 发往 `/3/device/<令牌>`，`apns-topic` 为 App 的 bundle ID（`topic`），

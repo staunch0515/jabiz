@@ -110,7 +110,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await expectAccessible(page, `portal orders on a phone (${appearance})`, { expect })
 
     await bar.getByRole('link', { name: '账户' }).click()
-    await expect(page.getByRole('complementary', { name: '您的账户' })).toBeVisible()
+    await expect(page.getByRole('complementary', { name: '你的账户' })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
     await expectAccessible(page, `portal account on a phone (${appearance})`, { expect })
   })

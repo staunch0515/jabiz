@@ -646,7 +646,7 @@ class MailIT extends SecurityItSupport {
             .expectStatus().isOk();
         send("verify", user, "Gu");
         deliver();
-        assertThat(to(address)).extracting(MailIT::subject).containsExactly("Gu，请验证您的邮箱");
+        assertThat(to(address)).extracting(MailIT::subject).containsExactly("Gu，请验证你的邮箱");
         // Only the platform's languages.
         post("/api/auth/account/locale", TestTokens.bearer(jwt, user), Map.of("locale", "fr"))
             .expectStatus().isBadRequest();
