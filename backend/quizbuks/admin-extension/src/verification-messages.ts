@@ -77,7 +77,7 @@ export const verificationMessages = {
       SUPERSEDED: '已被取代', REVOKED: '已撤销' },
     method: { ACCOUNT: '账号邮箱在该域名下', LINK: '发送到所示邮箱的链接' },
     back: '全部企业实名认证',
-    notFound: '没有这条企业实名认证，或它不属于您的发起方。',
+    notFound: '没有这条企业实名认证，或它不属于你的发起方。',
     content: '认证的内容',
     company: '企业名称',
     domain: '域名',

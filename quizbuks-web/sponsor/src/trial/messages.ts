@@ -22,8 +22,8 @@ export const trialEn = {
 export const trialZh = {
   trial: {
     title: '用贵公司产品制作的知识问答',
-    intro: `${BRAND.names.zh}能为像贵公司这样的发起方做什么：顾客回答关于贵公司产品的简短知识问答，您奖励答得好的人。来试一试吧。`,
-    madeFor: '根据 {{company}} 自己的网站为您制作。',
+    intro: `${BRAND.names.zh}能为像贵公司这样的发起方做什么：顾客回答关于贵公司产品的简短知识问答，你奖励答得好的人。来试一试吧。`,
+    madeFor: '根据 {{company}} 自己的网站为你制作。',
     question: '第 {{n}} 题，共 {{total}} 题',
     check: '查看结果',
     score: '答对 {{right}} / {{total}} 题。',

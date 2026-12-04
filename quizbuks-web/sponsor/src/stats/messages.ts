@@ -32,7 +32,7 @@ export const statsZh: typeof statsEn = {
   stats: {
     nav: '主页统计',
     title: '主页统计',
-    intro: '每天有多少访客看了您的主页、打开了商品的商店链接。',
+    intro: '每天有多少访客看了你的主页、打开了商品的商店链接。',
     approximate: '近似值：每位访客（无论是否登录）每天对同一主页或商品只计一次；日期按服务的时区。',
     period: '期间',
     days: '最近 {{count}} 天',

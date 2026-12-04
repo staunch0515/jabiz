@@ -583,7 +583,7 @@ class NotificationMailIT extends PayoutItSupport {
             .singleElement().satisfies(row -> assertThat(row).containsEntry("locale", "zh")
                 .containsEntry("outcome", "SENT"));
         MimeMessage mail = received(addressOf(name)).getLast();
-        assertThat(subject(mail)).isEqualTo("您的发布\"Quota\"已结束");
+        assertThat(subject(mail)).isEqualTo("你的发布\"Quota\"已结束");
         assertThat(text(mail)).contains("获奖名额已满。", "完成的答题：1 次", SPONSOR + "publications");
 
         // By its end time, through the minute's job.

@@ -6,6 +6,10 @@ import App from '../../App'
 import '../../messages'
 import { BRAND } from '../../qb/brand'
 import { frameServer, json } from '../../test/frameServer'
+import { fixDay } from '../../test/fixedDay'
+
+// The dates these rows show hold on one day, not on the day the tests run (Q123d).
+fixDay()
 
 /*
  * The boards of Q121f, in Chinese as they are drawn (prototype v209): their texts, their order and their states. Each

@@ -103,7 +103,7 @@ jobs:
           ./gradlew :quizbuks:test --console=plain
           --tests '*ProfilePackageHelpTest' --tests '*SiteProfileHelpTest' --tests '*FeeAccountHelpTest'
           --tests '*ProfilePackagePromptsTest' --tests '*QuizFilePromptsTest' --tests '*ReconOperationsTableTest'
-          --tests '*FirstLaunchScenarioTest'
+          --tests '*FirstLaunchScenarioTest' --tests '*ChineseVoiceTest'
 
   # The QuizBuks front ends (docs/quizbuks/plans/QP-pages.md section 7): the app and the sponsor console use the
   # platform's versions (app:check), pass their own lint, types and tests, and keep the shared folder src/qb the same.
@@ -111,7 +111,10 @@ jobs:
     needs: quizbuks-scope
     if: ${{ needs.quizbuks-scope.outputs.full == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # 25: the job takes 10 to 15 minutes on the runners (passing runs 9.7 to 14.9 in early December 2026; the admin
+    # extension's check about 3.5, the app's tests 4.5 to 5, the sponsor console's 5 to 5.5); 15 cancelled passing
+    # runs in their last steps (#857, run 47386236178: twice at "Shopify embedded pages (S1)" and "Business site").
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v5
