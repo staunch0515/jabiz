@@ -48,6 +48,7 @@ import { SharePostButton } from '../share/SharePostButton'
 import { useMainlandChina } from '../qb/region'
 import { ShortsViewer } from '../shorts/ShortsViewer'
 import { HomeNotice } from './HomeNotice'
+import { FeedScholarNotice } from '../become/scholar'
 import { HomePrompt } from '../questions/Entries'
 import { countShortsOpen } from '../shorts/api'
 import { useExposureSettings } from '../exposure/ExposureWatch'
@@ -590,6 +591,8 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
       <div className="flex flex-col gap-4 has-[>:not(.sr-only)]:pb-4" data-testid="home-top">
       {/* Q66: no greeting band; the page's heading is for assistive technology only. */}
       {!results && <h1 id="home-title" className="sr-only">{t('home.greeting', { name })}</h1>}
+      {/* Q123a ㊹d: while the scholar gate is on and not lit, the first row says to become one. */}
+      {!results && !q && <FeedScholarNotice />}
       {!results && <HomeInstallOffer />}
       {/* Q119d ①+: a Sponsor's questions, while a quiz open now is missed only for want of the answers. */}
       {!results && !q && <HomePrompt country={country} />}

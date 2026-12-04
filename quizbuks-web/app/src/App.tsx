@@ -98,6 +98,9 @@ import { StaffHandledPage } from './staff/StaffHandledPage'
 import { PayoutPage } from './wallet/PayoutPage'
 import { WalletPage } from './wallet/WalletPage'
 import { MaintenanceRedirect } from './maintenance'
+import { BecomeSponsorPage } from './become/BecomeSponsorPage'
+import { BECOME_SCHOLAR_PATH, BECOME_SPONSOR_PATH } from './become/paths'
+import { ScholarIntro } from './become/ScholarIntro'
 import { MapPage, MapsPage } from './maps/MapsPage'
 import { questionsOf } from './qb/customItems'
 import { QuestionsPage } from './questions/QuestionsPage'
@@ -312,6 +315,8 @@ function SignedIn({ path }: { path: string }) {
   else if (path === STAFF_PATH) page = <StaffDeskPage />
   else if (path === HANDLED_PATH) page = <StaffHandledPage />
   else if (path === MY_SPONSOR_PATH) page = <MySponsorPage />
+  else if (path === BECOME_SPONSOR_PATH) page = <BecomeSponsorPage country={country} />
+  else if (path === BECOME_SCHOLAR_PATH) page = <ScholarIntro country={country} />
   else if (path === MAPS_PATH) page = <MapsPage />
   else if (mapOf(path)) page = <MapPage key={path} treeId={mapOf(path)!} country={country} />
   // Q119d ㉑+: a Sponsor's own questions.

@@ -453,8 +453,14 @@ public final class QbParams {
     public static final String TREE_GATE_REFERRER = "qb.tree.gate.referrer-node";
     public static final String TREE_GATE_BENEFIT_PROVIDER = "qb.tree.gate.benefit-provider-node";
     public static final String TREE_GATE_BENEFIT_SPONSOR = "qb.tree.gate.benefit-sponsor-node";
+    /**
+     * Q123a (board ㊸, "正式身份"): the node that makes a Taker a scholar, who may answer Sponsors' quizzes
+     * ({@code play.ScholarGate}). Unlike the other gates, an absent parameter means the gate is off: everyone answers
+     * (the requester's decision of 2026-12-05); a malformed one, or one naming no node in effect, closes it to everyone.
+     */
+    public static final String TREE_GATE_SCHOLAR = "qb.tree.gate.scholar-node";
     public static final List<String> TREE_GATES = List.of(TREE_GATE_SPONSOR_APPLY, TREE_GATE_REFERRER,
-        TREE_GATE_BENEFIT_PROVIDER, TREE_GATE_BENEFIT_SPONSOR);
+        TREE_GATE_BENEFIT_PROVIDER, TREE_GATE_BENEFIT_SPONSOR, TREE_GATE_SCHOLAR);
     /**
      * F-S4b: the reward methods a Sponsor unlocks by lighting a node of a platform template Sponsors light, in any
      * operator's copy of it ({@code tree.SponsorGates}): {@code DIGITAL_PRIZE} and {@code OFFLINE_REDEEM}. As
