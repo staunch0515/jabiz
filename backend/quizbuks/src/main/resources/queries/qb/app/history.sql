@@ -44,6 +44,7 @@ results:
   maxReward:          { from: QbPublicationCard.maxReward }
   offerRedeem:        { from: QbPublicationCard.redeemDescription }
   offerDigital:       { from: QbPublicationCard.digitalDescription }
+  prizeName:          { from: QbPublicationCard.prizeName }
   answeredCount:      { kind: { type: numeric, precision: 5, scale: 0 } }
   questionTotal:      { kind: { type: numeric, precision: 5, scale: 0 } }
   startedAt:    { from: QbAttempt.startedAt }
@@ -106,6 +107,9 @@ SELECT
         c.{{QbPublicationCard.redeemDescription}}) AS offerRedeem,
     coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> m.{{QbAttempt.language}} ->> 'digitalDescription',
         c.{{QbPublicationCard.digitalDescription}}) AS offerDigital,
+    -- Q123e: the prize's name, in the language shown (none on cards from before it: the page takes the description's).
+    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> m.{{QbAttempt.language}} ->> 'prizeName',
+        c.{{QbPublicationCard.prizeName}}) AS prizeName,
     -- Q121d (⑥ "4/10 题"): how many questions have an answer saved (a count only, never the answers), of how many.
     CAST((SELECT count(*) FROM jsonb_array_elements(CAST(m.{{QbAttempt.answers}} AS jsonb)) AS a(chosen)
           WHERE jsonb_typeof(a.chosen) = 'array' AND jsonb_array_length(a.chosen) > 0) AS numeric(5, 0)) AS answeredCount,

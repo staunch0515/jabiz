@@ -65,14 +65,31 @@ public final class AttemptResults {
      * {@code DONE}: this attempt lit it. Names are by language ({@code {"zh": …}}), as stored.
      */
     public record LightingView(String state, String treeId, String nodeId, String nodeName, String achievementId,
-        String achievementName) {
+        String achievementName, int chainCount, int chainDepth, List<ChainNode> chain) {
 
         public static final String NONE = "NONE";
         public static final String PENDING = "PENDING";
         public static final String DONE = "DONE";
 
         static final LightingView NOTHING = new LightingView(NONE, null, null, null, null, null);
+
+        public LightingView {
+            chain = chain == null ? List.of() : List.copyOf(chain);
+        }
+
+        /** As before Q123e: no chain read yet. */
+        public LightingView(String state, String treeId, String nodeId, String nodeName, String achievementId,
+            String achievementName) {
+            this(state, treeId, nodeId, nodeName, achievementId, achievementName, 0, 0, List.of());
+        }
     }
+
+    /**
+     * Q123e (③ "连锁点亮 N 个 / 往深处走了 N 层"): a node lit after the bound one because of it, in any graph and through
+     * achievements; {@code depth} 1 for those lit by it, 2 for those lit by them, and so on (the template
+     * {@value #CHAIN_TEMPLATE}).
+     */
+    public record ChainNode(String treeId, String nodeId, int depth, String nodeName) {}
 
     /**
      * Q33: the digital prize: delivered (the content is read by {@code QB_DIGITAL_PRIZE_OPEN}, never here), or owed
@@ -80,7 +97,16 @@ public final class AttemptResults {
      */
     public record DigitalView(String digitalPrizeId, String status, String delivery, BigDecimal amount,
         String description, String hint, Instant deliveredAt, Instant sendBy, Instant confirmBy, Instant openedAt,
-        Instant confirmedAt, String sponsorCompany) {}
+        Instant confirmedAt, String sponsorCompany, String prizeName) {
+
+        /** As before Q123e: no prize name. */
+        public DigitalView(String digitalPrizeId, String status, String delivery, BigDecimal amount,
+            String description, String hint, Instant deliveredAt, Instant sendBy, Instant confirmBy, Instant openedAt,
+            Instant confirmedAt, String sponsorCompany) {
+            this(digitalPrizeId, status, delivery, amount, description, hint, deliveredAt, sendBy, confirmBy, openedAt,
+                confirmedAt, sponsorCompany, null);
+        }
+    }
 
     /** Q22: where the cash reward stands, for the result page's confirm and dispute. */
     public record CashView(String cashRewardId, String status, String code, BigDecimal amount, Instant markedPaidAt,
@@ -91,7 +117,15 @@ public final class AttemptResults {
      * until {@code confirmBy}, and when it was collected.
      */
     public record RedeemView(String redemptionId, String status, String code, BigDecimal amount, String description,
-        Instant expiresAt, String sponsorCompany, Instant confirmBy, Instant redeemedAt) {}
+        Instant expiresAt, String sponsorCompany, Instant confirmBy, Instant redeemedAt, String prizeName) {
+
+        /** As before Q123e: no prize name. */
+        public RedeemView(String redemptionId, String status, String code, BigDecimal amount, String description,
+            Instant expiresAt, String sponsorCompany, Instant confirmBy, Instant redeemedAt) {
+            this(redemptionId, status, code, amount, description, expiresAt, sponsorCompany, confirmBy, redeemedAt,
+                null);
+        }
+    }
 
     static final String ATTEMPT_KEY = "play.attemptId";
     static final String ATTEMPT = "play.attempt";
@@ -101,6 +135,9 @@ public final class AttemptResults {
     static final String DIGITAL = "play.digital";
     static final String SPONSOR = "play.sponsor";
     static final String LIT = "play.lit";
+    static final String CHAIN = "play.chain";
+    /** Q123e: the template of the lighting that followed the pass (run by this process only). */
+    public static final String CHAIN_TEMPLATE = "qb.system.attempt-chain";
     /** Q121c: the template of what the pass lit (run by this process only). */
     public static final String LIT_TEMPLATE = "qb.system.attempt-lit";
 
@@ -154,6 +191,9 @@ public final class AttemptResults {
                         return Map.of("treeId", String.valueOf((Object) card.get("treeId")),
                             "nodeId", String.valueOf((Object) card.get("treeNodeId")));
                     }, LIT))
+                // Q123e: the lighting that followed, read only once this attempt lit the node.
+                .step("Read the lighting that followed", RunTemplate.<ProcessContext>when(AttemptResults::litByThis,
+                    CHAIN_TEMPLATE, ctx -> Map.of("attemptId", String.valueOf((Object) ctx.get(ATTEMPT_KEY))), CHAIN))
                 .compute("Read the result", (metadata, ctx) -> read(ctx));
     }
 
@@ -185,8 +225,8 @@ public final class AttemptResults {
             attempt.get("reward") == null ? null : PlaySteps.money(attempt.get("reward")),
             attempt.get("rewardStatus"), questions, result,
             card == null || card.get("rewardMethod") == null ? RewardMethod.PLATFORM : card.get("rewardMethod"),
-            cash(first(ctx, CASH), company(ctx)), redeem(first(ctx, REDEEM), company(ctx)),
-            digital(first(ctx, DIGITAL), company(ctx)), PlaySteps.instant(attempt.get("startedAt")),
+            cash(first(ctx, CASH), company(ctx)), redeem(first(ctx, REDEEM), company(ctx), prizeName(card, attempt)),
+            digital(first(ctx, DIGITAL), company(ctx), prizeName(card, attempt)), PlaySteps.instant(attempt.get("startedAt")),
             PlaySteps.instant(attempt.get("submittedAt")), lighting(ctx)));
     }
 
@@ -217,8 +257,13 @@ public final class AttemptResults {
         if (row.get("litAt") != null) {
             // Lit: by this attempt (shown), or before it (the line is not shown, the requester 2026-12-03).
             boolean byThis = String.valueOf((Object) ctx.get(ATTEMPT_KEY)).equals(text(row.get("litAttemptId")));
-            return byThis ? new LightingView(LightingView.DONE, treeId, nodeId, nodeName, text(row.get("achievementId")),
-                text(row.get("achievementName"))) : LightingView.NOTHING;
+            if (!byThis) {
+                return LightingView.NOTHING;
+            }
+            List<ChainNode> chain = chain(ctx);
+            return new LightingView(LightingView.DONE, treeId, nodeId, nodeName, text(row.get("achievementId")),
+                text(row.get("achievementName")), chain.size(),
+                chain.stream().mapToInt(ChainNode::depth).max().orElse(0), chain);
         }
         String refs = text(row.get("litRefs"));
         java.util.Set<String> litRefs = refs == null || refs.isEmpty() ? java.util.Set.of()
@@ -230,6 +275,38 @@ public final class AttemptResults {
             || "true".equals(String.valueOf(row.get("active"))), text(row.get("condition")), litRefs, held);
         return lights ? new LightingView(LightingView.PENDING, treeId, nodeId, nodeName, null, null)
             : LightingView.NOTHING;
+    }
+
+    /** A pass of {@link #boundPass} whose node this attempt lit (the lit record's basis names it). */
+    @SuppressWarnings("unchecked")
+    private static boolean litByThis(ProcessContext ctx) {
+        if (!ctx.contains(LIT)) {
+            return false;
+        }
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) ctx.get(LIT);
+        return !rows.isEmpty() && rows.get(0).get("litAt") != null
+            && String.valueOf((Object) ctx.get(ATTEMPT_KEY)).equals(text(rows.get(0).get("litAttemptId")));
+    }
+
+    /** The nodes lit after the bound one (level 0, the bound node itself, left out), by level then graph and node. */
+    @SuppressWarnings("unchecked")
+    static List<ChainNode> chain(ProcessContext ctx) {
+        if (!ctx.contains(CHAIN)) {
+            return List.of();
+        }
+        return ((List<Map<String, Object>>) ctx.get(CHAIN)).stream()
+            .map(row -> new ChainNode(text(row.get("treeId")), text(row.get("nodeId")),
+                PlaySteps.integer(row.get("depth")), text(row.get("nodeName"))))
+            .filter(node -> node.depth() > 0)
+            .sorted(java.util.Comparator.comparingInt(ChainNode::depth).thenComparing(ChainNode::treeId)
+                .thenComparing(ChainNode::nodeId))
+            .toList();
+    }
+
+    /** Q123e: the card's prize name in the attempt's language (none before Q123e: the page takes the description's). */
+    static String prizeName(EntityInstance card, EntityInstance attempt) {
+        return card == null ? null : com.jabiz.quizbuks.publishing.PublicationLanguages.cardText(card,
+            attempt.get("language"), com.jabiz.quizbuks.publishing.PublicationLanguages.PRIZE_NAME);
     }
 
     private static String text(Object value) {
@@ -259,18 +336,29 @@ public final class AttemptResults {
     }
 
     public static RedeemView redeem(EntityInstance redemption, String company) {
+        return redeem(redemption, company, null);
+    }
+
+    /** Q123e: with the prize's name (none for a referral's prize, described by the referral). */
+    public static RedeemView redeem(EntityInstance redemption, String company, String prizeName) {
         return redemption == null ? null : new RedeemView(String.valueOf(redemption.id()),
             redemption.get("status"), redemption.get("code"), PlaySteps.money(redemption.get("amount")),
             redemption.get("description"), PlaySteps.instant(redemption.get("expiresAt")), company,
-            PlaySteps.instant(redemption.get("confirmBy")), PlaySteps.instant(redemption.get("redeemedAt")));
+            PlaySteps.instant(redemption.get("confirmBy")), PlaySteps.instant(redemption.get("redeemedAt")),
+            prizeName);
     }
 
     public static DigitalView digital(EntityInstance prize, String company) {
+        return digital(prize, company, null);
+    }
+
+    /** Q123e: with the prize's name (none for a referral's prize). */
+    public static DigitalView digital(EntityInstance prize, String company, String prizeName) {
         return prize == null ? null : new DigitalView(String.valueOf(prize.id()), prize.get("status"),
             prize.get("delivery"), PlaySteps.money(prize.get("amount")), prize.get("description"), prize.get("hint"),
             PlaySteps.instant(prize.get("deliveredAt")), PlaySteps.instant(prize.get("sendBy")),
             PlaySteps.instant(prize.get("confirmBy")), PlaySteps.instant(prize.get("openedAt")),
-            PlaySteps.instant(prize.get("confirmedAt")), company);
+            PlaySteps.instant(prize.get("confirmedAt")), company, prizeName);
     }
 
     private static Integer number(Object value) {

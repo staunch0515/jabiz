@@ -26,8 +26,10 @@ public final class PublicationLanguages {
     public static final String REDEEM_DESCRIPTION = "redeemDescription";
     public static final String DIGITAL_DESCRIPTION = "digitalDescription";
     public static final String REFERRAL_DESCRIPTION = "referralDescription";
+    /** Q123e: the prize's name (a prize at the Sponsor's place or a digital one). */
+    public static final String PRIZE_NAME = "prizeName";
     public static final List<String> FIELDS = List.of(NAME, REDEEM_DESCRIPTION, DIGITAL_DESCRIPTION,
-        REFERRAL_DESCRIPTION);
+        REFERRAL_DESCRIPTION, PRIZE_NAME);
 
     /** The length of the stored JSON of the translations. */
     public static final int JSON_LENGTH = 20_000;
@@ -146,6 +148,14 @@ public final class PublicationLanguages {
         return sources;
     }
 
+    /** As {@link #sources(String, String, String, ReferralPolicy)}, with the prize's name (Q123e). */
+    public static Map<String, String> sources(String name, String redeemDescription, String digitalDescription,
+        ReferralPolicy referral, String prizeName) {
+        Map<String, String> sources = sources(name, redeemDescription, digitalDescription, referral);
+        sources.put(PRIZE_NAME, blank(prizeName));
+        return sources;
+    }
+
     /**
      * The translations to store after a save: the given texts of the offered languages other than the base, each
      * keeping the hash it was made from while its text is as stored (so a changed base leaves it out of date), else
@@ -205,7 +215,8 @@ public final class PublicationLanguages {
         }
         if (given != null) {
             given.forEach((language, texts) -> texts.forEach((field, text) -> {
-                int max = NAME.equals(field) ? PublishingLimits.NAME_LENGTH : PublishingLimits.REDEEM_DESCRIPTION_LENGTH;
+                int max = NAME.equals(field) ? PublishingLimits.NAME_LENGTH
+                    : PRIZE_NAME.equals(field) ? PrizeNames.LENGTH : PublishingLimits.REDEEM_DESCRIPTION_LENGTH;
                 if (text != null && text.length() > max) {
                     problems.add(new Violation("translations." + language + "." + field,
                         PublishingCodes.TEXT_TOO_LONG, "The translation is " + text.length() + " characters, more "

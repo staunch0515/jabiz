@@ -761,7 +761,7 @@ public final class AiProcesses {
         }
         Map<String, String> sources = PublicationLanguages.sources(publication.get("name"),
             publication.get("redeemDescription"), publication.get("digitalDescription"),
-            ReferralPolicy.fromJson(publication.get("referral")));
+            ReferralPolicy.fromJson(publication.get("referral")), publication.get("prizeName"));
         Map<String, PublicationLanguages.Text> stored = PublicationLanguages.parse(publication.get("translations"))
             .getOrDefault(input.language(), Map.of());
         List<AiTranslateJob.Segment> segments = new ArrayList<>();
