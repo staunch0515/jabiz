@@ -70,6 +70,9 @@
   - 每个节点至多一个答题条件。
   - 不成环。成环的检查要把"节点 → 它要的成就 → 颁发该成就的节点"也当作边，跨该主人全部生效中的图与这份草稿一起查（成就是唯一的跨图的边）。
 - JSON 形式：`{"achievement": "<编号>", "beforeAnswer": true}`，与 `node`、`passed` 并列。
+- **官方发起方**（Q118a2-2，主会话 2026-12-03）：由受控参数 `qb.achievement.official-owner`（官方发起方的用户编号）认出；`QB_SETUP` 不建立，**没有即没有官方成就**（平台图不能写任何成就，发起方图只能写本人的）。
+- **停用的成就**（同上）：新草稿中新加的停用成就不能作条件（`QB_TREE_CONDITION_ACHIEVEMENT_UNKNOWN`），从生效版本沿用的照旧有效；已得到的人照旧"有"。
+- **图的种类**（同上）：版本加 `kind`（`KNOWLEDGE` 缺省 / `TIERS` 层级图，只有发起方图能设），随版本送审、生效；学者的技能图 ⑱h 按它选版式。不从条件推出（层级图的第一层常常只要合格）。编辑器中的选择在 Q118b。
 
 ### 2.3 点亮与连带
 
@@ -82,8 +85,9 @@
 ### 2.4 答题前条件的存储
 
 - `before_answer` 数组加一种条目 `a:<成就编号>`；原有的 `"<图>/<节点>"` 不变。
-- Java（`TreeLights.NodeRef.parse` → 改为 `Requirement`，分节点与成就两种）与全部 SQL 模板都加上"有成就"的判断：`qb_achievement_award` 中有这个人、这个成就的一条记录，并且没有对应的撤销。
-- 得到记录上建唯一索引 `(subject_kind, subject_id, achievement_id)`。答题开始的语句数不变：仍是锁外一条，只是多一个 `EXISTS`。
+- Java（`TreeLights.Requirement`，分节点与成就两种）与全部 SQL 模板都加上"有成就"的判断。
+- **Q118a2-2 的实现**（`plans/impl/Q118a.md`、`plans/impl/Q118a2-2.md`）：成就只由节点颁发之前，"有成就" = 有一条带该成就、没有撤销的**点亮记录**（`TreeLights.held` 与各模板的同一段 SQL），不另建得到记录表；点亮记录上建索引 `(subject_kind, subject_id, achievement_id)`（`CONCURRENTLY`）。Q118d 加得到记录时只改这一处定义。答题开始的语句数不变：仍是锁外一条，只是多一个 `EXISTS`。
+- 条件中的成就引用另存普通表 `qb_tree_achievement_ref`（生效时随版本重写，按成就编号找下游），不改 `qb_tree_node_ref`（它的读取方都假定有节点）。
 
 ### 2.5 多张图
 
@@ -142,7 +146,7 @@
 迁移（`V138` 起）：
 
 1. `qb_achievement`（普通表，含记录规则 `record_rule` jsonb、规则版本）；`qb_achievement_award`（**只追加**，主键、外键、`process_seq_id` 索引与 `jabiz_protect_append_only`）及其撤销表；`qb_achievement_tally`（普通表，按人 × 发起方）。
-2. `qb_tree_node_def` 与 `qb_tree_node` 加 `achievement_id`；`qb_tree_lit` 加 `achievement_id`；`qb_tree_node_ref` 加 `ref_achievement_id`（`ref_node_id` 改为可空）。`qb_tree_lit` 是只追加表，只加列（D58）。
+2. `qb_tree_node_def` 与 `qb_tree_node` 加 `achievement_id`；`qb_tree_lit` 加 `achievement_id`；条件中的成就引用另建普通表 `qb_tree_achievement_ref`（Q118a2-2，取代"`qb_tree_node_ref` 加 `ref_achievement_id`、`ref_node_id` 改为可空"）。`qb_tree_lit` 是只追加表，只加列（D58）。
 3. 现有带证书名称的节点：每个不同的名称建一个成就，并填上 `achievement_id`（包括已有的点亮记录）；已有的节点证书各补一条得到记录（来源 `NODE`）。累计表从现有答题记录算出初值。保留 `certificate_names` 列（只追加表不删列），不再写入。
 4. 现有的跨图引用：不动（§0-7）。
 

@@ -10,7 +10,7 @@ import { pickText } from '../qb/legal'
 import { problemText } from '../qb/problems'
 import { TREE } from '../qb/ids'
 import {
-  readReferenceableNodes, readSponsorVersion, saveMapDraft, submitMap, withdrawMap, type SponsorMap, type TreeProblem,
+  readConditionAchievements, readReferenceableNodes, readSponsorVersion, saveMapDraft, submitMap, withdrawMap, type SponsorMap, type TreeProblem,
 } from '../qb/tree/api'
 import { ConditionEditor } from './ConditionEditor'
 import {
@@ -77,6 +77,13 @@ function EditorForm({ initial, map, onClose, t }: { initial: Draft; map: Sponsor
   const foreign = (referenceable.data ?? []).map((node) => ({ key: node.nodeId,
     name: pickText(node.name, i18n.language).text || t('tree.edit.unnamed'),
     mapName: pickText(node.treeName, i18n.language).text || t('tree.edit.unnamed') }))
+  // Q118a2-2: the names of the achievements the conditions may name (the caller's own and the official Sponsor's).
+  const conditionAchievements = useQuery({ queryKey: ['qb', 'sponsor-map-condition-achievements', map.treeId],
+    queryFn: () => readConditionAchievements(map.treeId), staleTime: 60_000 })
+  const achievementName = (achievement: string) => {
+    const found = (conditionAchievements.data ?? []).find((a) => a.achievementId === achievement)
+    return found ? pickText(found.name, i18n.language).text || t('tree.edit.unnamed') : null
+  }
   const nameOf = (node: string) => {
     const found = draft.nodes.find((n) => n.key === node || n.nodeId === node)
     if (found) return pickText(found.name, i18n.language).text || t('tree.edit.unnamed')
@@ -134,6 +141,8 @@ function EditorForm({ initial, map, onClose, t }: { initial: Draft; map: Sponsor
   const problemLine = (problem: TreeProblem) => t(`tree.problems.${problem.code}`, {
     ...problem.params,
     node: typeof problem.params.node === 'string' ? nameOf(problem.params.node) : problem.params.node,
+    achievement: typeof problem.params.achievement === 'string'
+      ? achievementName(problem.params.achievement) ?? t('tree.edit.unknownAchievement') : problem.params.achievement,
     nodes: Array.isArray(problem.params.nodes) ? problem.params.nodes.map((n) => nameOf(String(n))).join(' → ') : '',
     defaultValue: problem.code,
   })
@@ -234,7 +243,7 @@ function EditorForm({ initial, map, onClose, t }: { initial: Draft; map: Sponsor
                   </p>
                 </div>
                 <ConditionEditor condition={node.condition} others={others} nameOf={nameOf}
-                  disabled={locked}
+                  achievementName={achievementName} disabled={locked}
                   onChange={(condition) => edit(withNode(draft, node.key, (n) => ({ ...n, condition })))} />
                 {nodeProblems.length > 0 && (
                   <ul className="text-destructive list-disc pl-4 text-sm" data-testid="tree-editor-node-problems">

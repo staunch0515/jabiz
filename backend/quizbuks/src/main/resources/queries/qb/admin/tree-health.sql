@@ -1,13 +1,15 @@
 /*---
 id: qb.admin.tree-health
-description: "F-S2b2: what is wrong with the knowledge maps' lighting and review, one row a kind of problem: passes of bound publications that lit nothing (the daily recheck evaluates them), lit records naming no node, versions waiting for review past the reminder, gate parameters naming no node to light (F-S2c), nodes in effect naming a node no single graph has (F-S2d), lit records whose certificate was not written (F-S5a); empty when all is well"
-entities: [QbAttempt, QbPublicationCard, QbTree, QbTreeNode, QbTreeNodeRef, QbTreeLit, QbTreeLitRevocation, QbTreeVersion, QbCertificate, Erasure, SysParam]
+description: "F-S2b2: what is wrong with the knowledge maps' lighting and review, one row a kind of problem: passes of bound publications that lit nothing (the daily recheck evaluates them), lit records naming no node, versions waiting for review past the reminder, gate parameters naming no node to light (F-S2c), nodes in effect naming a node no single graph has (F-S2d), lit records whose certificate was not written (F-S5a), nodes in effect naming an achievement no catalog has (Q118a2-2); empty when all is well"
+entities: [QbAttempt, QbPublicationCard, QbTree, QbTreeNode, QbTreeNodeRef, QbTreeAchievementRef, QbAchievement, QbTreeLit, QbTreeLitRevocation, QbTreeVersion, QbCertificate, Erasure, SysParam]
 datasets:
   QbAttempt: urn:jabiz:dataset:default:QbAttempt
   QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
   QbTree: urn:jabiz:dataset:default:QbTree
   QbTreeNode: urn:jabiz:dataset:default:QbTreeNode
   QbTreeNodeRef: urn:jabiz:dataset:default:QbTreeNodeRef
+  QbTreeAchievementRef: urn:jabiz:dataset:default:QbTreeAchievementRef
+  QbAchievement: urn:jabiz:dataset:default:QbAchievement
   QbTreeLit: urn:jabiz:dataset:default:QbTreeLit
   QbTreeLitRevocation: urn:jabiz:dataset:default:QbTreeLitRevocation
   QbTreeVersion: urn:jabiz:dataset:default:QbTreeVersion
@@ -101,7 +103,18 @@ WHERE tn.{{QbTreeNode.active}}
                WHERE r.{{QbTreeNodeRef.treeId}} = tn.{{QbTreeNode.treeId}} AND r.{{QbTreeNodeRef.nodeId}} = tn.{{QbTreeNode.nodeId}}
                  AND r.{{QbTreeNodeRef.refTreeId}} IS NULL)
        OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(CAST(coalesce(tn.{{QbTreeNode.beforeAnswer}}, '[]') AS jsonb)) AS ba(node)
-                  WHERE strpos(ba.node, '/') = 0))
+                  WHERE strpos(ba.node, '/') = 0 AND left(ba.node, 2) <> 'a:'))
+HAVING count(*) > 0
+UNION ALL
+-- ACHIEVEMENT_MISSING (Q118a2-2): a node in effect whose condition names an achievement that is not in any catalog
+-- (written around the processes: they only take known ones): the achievement can never be held, so the condition
+-- cannot hold through it. Not repaired automatically.
+SELECT CAST('ACHIEVEMENT_MISSING' AS varchar(30)), CAST(count(*) AS numeric)
+FROM {{QbTreeAchievementRef}} ar
+JOIN {{QbTreeNode}} tn ON tn.{{QbTreeNode.treeId}} = ar.{{QbTreeAchievementRef.treeId}}
+    AND tn.{{QbTreeNode.nodeId}} = ar.{{QbTreeAchievementRef.nodeId}} AND tn.{{QbTreeNode.active}}
+WHERE NOT EXISTS (SELECT 1 FROM {{QbAchievement}} a
+                  WHERE CAST(a.{{QbAchievement.achievementId}} AS text) = ar.{{QbTreeAchievementRef.achievementId}})
 HAVING count(*) > 0
 UNION ALL
 -- CERTIFICATE_MISSING (F-S5a): a lit record that froze the names of a certificate, was not revoked and has none written
