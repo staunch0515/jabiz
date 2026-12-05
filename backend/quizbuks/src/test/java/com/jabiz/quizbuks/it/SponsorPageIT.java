@@ -62,11 +62,11 @@ class SponsorPageIT extends PlayItSupport {
             token).expectStatus().isCreated().expectBody(MAP).returnResult().getResponseBody().get("fileId");
     }
 
-    /** The approved sponsor's profile (Q65b: the page's logo and "About us"), changed without a review. */
+    /** The approved sponsor's profile (Q65b: the page's logo and "About us"), put in by the operator's review (Q119k). */
     private void profile(String sponsor, String intro, String avatar) {
         Map<String, Object> input = body("displayName", "Ann", "company", "Company of " + sponsor, "intro", intro);
         input.put("avatar", avatar);
-        run("QB_SPONSOR_PROFILE_SAVE", sponsorToken(sponsor), input);
+        saveSponsorProfile(sponsorToken(sponsor), input);
     }
 
     private Map<String, Object> save(String token, Map<String, Object> page) {
@@ -268,6 +268,44 @@ class SponsorPageIT extends PlayItSupport {
         assertThat(codes(refused(SponsorPageProcesses.SAVE, sponsorToken(bob), borrowed, 422)))
             .containsExactly("QB_FILE_NOT_OWN");
         assertThat(query("SELECT 1 FROM qb_sponsor_page WHERE user_id = ?", bob)).isEmpty();
+    }
+
+    /**
+     * Q119k (board S33): the social accounts (a known kind, one of each, a name and not a link) and the cover's
+     * description; left out, the stored ones stay; neither is public (Takers' page draws neither).
+     */
+    @Test
+    void theSocialAccountsAndTheCoversDescriptionAreKept() {
+        String ann = newSponsor(unique("s-q119k"));
+        String token = sponsorToken(ann);
+        String handle = newHandle();
+        Map<String, Object> input = page(handle, "Ann's");
+        input.put("cover", image(token));
+        input.put("coverAlt", " Tea hills ");
+        input.put("socials", List.of(Map.of("kind", "INSTAGRAM", "handle", "@ann_tea"), Map.of("kind", "LINE",
+            "handle", "ann.tea")));
+        save(token, input);
+        assertThat(stored(ann)).containsEntry("cover_alt", "Tea hills")
+            .containsEntry("socials", "[{\"kind\":\"INSTAGRAM\",\"handle\":\"ann_tea\"},{\"kind\":\"LINE\","
+                + "\"handle\":\"ann.tea\"}]");
+        // A save that names neither keeps both (callers of before Q119k).
+        Map<String, Object> plain = page(handle, "Ann's!");
+        plain.put("cover", stored(ann).get("cover").toString());
+        save(token, plain);
+        assertThat(stored(ann)).containsEntry("cover_alt", "Tea hills").containsEntry("headline", "Ann's!")
+            .satisfies(row -> assertThat(row.get("socials")).isNotNull());
+        // Unknown kinds, a second of a kind and a link instead of a name are refused, each at its place.
+        Map<String, Object> bad = page(handle, "Ann's");
+        bad.put("socials", List.of(Map.of("kind", "MYSPACE", "handle", "ann"), Map.of("kind", "X", "handle", "ann"),
+            Map.of("kind", "X", "handle", "ann2"), Map.of("kind", "YOUTUBE", "handle", "https://youtube.com/ann")));
+        Map<String, Object> refusal = refused(SponsorPageProcesses.SAVE, token, bad, 422);
+        assertThat(codes(refusal)).containsOnly(SponsorPageCodes.SOCIAL_INVALID).hasSize(3);
+        // Removing the cover removes its description; an empty list removes the accounts.
+        Map<String, Object> none = page(handle, "Ann's");
+        none.put("socials", List.of());
+        none.put("coverAlt", "Tea hills");
+        save(token, none);
+        assertThat(stored(ann)).containsEntry("cover_alt", null).containsEntry("socials", null);
     }
 
     @Test

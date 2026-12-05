@@ -201,11 +201,12 @@ test('a Sponsor registers, verifies at the console\'s own page, applies and is a
   const approved = await mailTo(request, email, /approved/i)
   expect(linkIn(approved.text, '/sponsor/').pathname).toBe('/sponsor/')
 
-  // Approved: the profile changes without a review, and the console starts at "Today".
-  await expect(page.getByTestId('s33-basics-footer')).toBeVisible()
+  // Approved: a change of the name goes to the operator's review (Q119k, board S33), and the console starts at
+  // "Today".
   await page.getByTestId('s33-company').fill('Acme Quizzes Ltd')
+  await expect(page.getByTestId('s33-basics-footer')).toBeVisible()
   await page.getByTestId('s33-save').click()
-  await expect(page.getByTestId('sponsor-page-done')).toBeVisible()
+  await expect(page.getByTestId('sponsor-page-done')).toContainText('Submitted')
   await page.goto('/sponsor/')
   await expect(page).toHaveURL(/\/sponsor\/home$/)
   await expect(page.getByTestId('today-status')).toHaveAttribute('data-status', 'APPROVED')

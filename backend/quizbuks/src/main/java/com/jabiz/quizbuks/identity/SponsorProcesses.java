@@ -24,6 +24,7 @@ import com.jabiz.runtime.approval.ApprovalEntities;
 import com.jabiz.runtime.approval.ApprovalOutcome;
 import com.jabiz.runtime.approval.ApprovalProcesses;
 import com.jabiz.runtime.approval.RequireApproval;
+import com.jabiz.runtime.approval.WithdrawApproval;
 import com.jabiz.runtime.mail.SendMail;
 import com.jabiz.runtime.process.steps.HoldLock;
 import com.jabiz.runtime.process.steps.LoadParams;
@@ -60,9 +61,12 @@ import static com.jabiz.quizbuks.identity.AccountEditing.first;
  *       approved at once when the review switch is on or the same content was approved before. Applying again while
  *       pending replaces the request (the platform supersedes the old one); after a rejection it closes the
  *       "submit again" task;</li>
- *   <li>{@code QB_SPONSOR_PROFILE_SAVE}: an approved sponsor changes the same without review (Q2-4);</li>
+ *   <li>{@code QB_SPONSOR_PROFILE_SAVE}: an approved sponsor changes their name at once; a change of the company,
+ *       the introduction or the avatar waits for the operator's review beside the approved values (Q119k, board S33;
+ *       replaces Q2-4), and saving the approved values again withdraws it;</li>
  *   <li>{@code QB_SPONSOR_APPROVAL_RESULT}: run for the approval events, as the system: approves or rejects the
- *       onboarding whose own request was decided, mails the sponsor and, after a rejection, gives them a task.</li>
+ *       onboarding whose own request was decided, mails the sponsor and, after a rejection, gives them a task; or
+ *       puts in or sends back an approved sponsor's change (Q119k), without mail or task.</li>
  * </ul>
  * The caller is the sponsor (the input names nobody); every write needs a verified address (D-Q2-1) and takes the
  * account's lock first (D-Q2-10).
@@ -86,6 +90,10 @@ public final class SponsorProcesses {
     static final String DECISIONS = "decisions";
     static final String KEY = "onboardingId";
     static final String OLD_AVATAR = "oldAvatar";
+    /** Q119k: a proposed avatar that was never approved and that this save or decision leaves unused. */
+    static final String OLD_PROPOSED_AVATAR = "oldProposedAvatar";
+    /** Q119k: the pending change goes: the approved values were saved again. */
+    static final String WITHDRAW = "withdrawChange";
     static final String ASSIGNMENT = "assignment";
     static final String DEFAULT_OPERATOR = "defaultOperator";
     static final String TRIAL = "trial";
@@ -156,11 +164,17 @@ public final class SponsorProcesses {
      */
     static String introTranslations(ProcessContext ctx, EntityInstance sponsor, String intro,
         Map<String, Map<String, String>> given, List<String> confirmed) {
+        return storedIntroTranslations(ctx, sponsor == null ? null : (Object) sponsor.get("introTranslations"),
+            intro, given, confirmed);
+    }
+
+    /** As above, merged with the translations given as stored (Q119k: a pending change's, when there is one). */
+    static String storedIntroTranslations(ProcessContext ctx, Object storedTranslations, String intro,
+        Map<String, Map<String, String>> given, List<String> confirmed) {
         Map<String, String> sources = new LinkedHashMap<>();
         sources.put(INTRO, intro);
         Map<String, Map<String, com.jabiz.quizbuks.publishing.PublicationLanguages.Text>> stored =
-            com.jabiz.quizbuks.publishing.PublicationLanguages.parse(sponsor == null ? null
-                : sponsor.get("introTranslations"));
+            com.jabiz.quizbuks.publishing.PublicationLanguages.parse(storedTranslations);
         List<String> languages = new java.util.ArrayList<>(given == null ? stored.keySet() : given.keySet());
         var merged = com.jabiz.quizbuks.content.TextTranslations.merge(given, stored, sources, languages, confirmed);
         com.jabiz.quizbuks.content.TextTranslations.problems(languages, languages, given == null ? null
@@ -463,7 +477,10 @@ public final class SponsorProcesses {
         pb.step("Save", SaveChanges.now())
             .step("Release the old avatar", CallProcess.<ProcessContext>when(
                 ctx -> !ctx.hasViolations() && ctx.contains(OLD_AVATAR), FileProcesses.DELETE, 1,
-                ctx -> new FileProcesses.DeleteInput(ctx.get(OLD_AVATAR, UUID.class)), null));
+                ctx -> new FileProcesses.DeleteInput(ctx.get(OLD_AVATAR, UUID.class)), null))
+            .step("Release the unused proposed avatar", CallProcess.<ProcessContext>when(
+                ctx -> !ctx.hasViolations() && ctx.contains(OLD_PROPOSED_AVATAR), FileProcesses.DELETE, 1,
+                ctx -> new FileProcesses.DeleteInput(ctx.get(OLD_PROPOSED_AVATAR, UUID.class)), null));
     }
 
     private static void approve(ProcessContext ctx, Map<String, Object> values, String requestId) {
@@ -510,7 +527,9 @@ public final class SponsorProcesses {
         }
         String status = next.containsKey("reviewStatus") ? (String) next.get("reviewStatus")
             : sponsor.get("reviewStatus");
-        String requestId = next.containsKey("approvalRequestId") ? (String) next.get("approvalRequestId")
+        // Q119k: a change asked for is reviewed by its own request, which the caller decides or waits on.
+        String requestId = next.get("changeRequestId") != null ? (String) next.get("changeRequestId")
+            : next.containsKey("approvalRequestId") ? (String) next.get("approvalRequestId")
             : sponsor == null ? null : sponsor.get("approvalRequestId");
         ctx.put(OUTPUT, new SponsorOutput(userId, id, status, revision, approval, requestId));
     }
@@ -537,7 +556,8 @@ public final class SponsorProcesses {
     public static ProcessDefinition<ProfileInput, SponsorOutput, ProcessContext> profileSave() {
         return ProcessDefinition.define(PROFILE_SAVE, 1, ProfileInput.class, SponsorOutput.class, ProcessContext.class,
             pb -> {
-                pb.description("Changes an approved sponsor's name, company, introduction and avatar, without review.")
+                pb.description("Changes an approved sponsor's name at once, and asks the operator to review a change "
+                        + "of the company, introduction and avatar; saving the approved values withdraws it.")
                     .permissions(QbPermissions.SPONSOR_ME)
                     .requiresVerifiedEmail()
                     .contextFactory((start, input) -> AccountEditing.start(start, input, start.request().actorId()))
@@ -546,8 +566,21 @@ public final class SponsorProcesses {
                 CallerChecks.refuseBanned(pb);
                 AccountEditing.loadOfUser(pb, "Load the onboarding", QbAccounts.SPONSOR, SPONSORS);
                 AccountEditing.loadOfUser(pb, "Load the profile", QbAccounts.PROFILE, PROFILES);
+                pb.step("Load the assignment", QueryEntities.<ProcessContext>of(
+                    QbOperators.defaultDataset(QbOperators.ASSIGNMENT), ctx -> EntityQuery.builder()
+                        .where(new QueryPredicate.In("userId", List.of(AccountEditing.userId(ctx)))).limit(1).build(),
+                    ASSIGNMENT));
                 AccountEditing.loadFile(pb, ctx -> ctx.get(INPUT, ProfileInput.class).avatar());
+                pb.step("Load the review switch", LoadParams.<ProcessContext>of(ProcessContext::opTime, PARAMS,
+                    QbParams.REVIEW_SPONSOR_AUTO));
                 pb.compute("Save the sponsor profile", (metadata, ctx) -> saveProfile(ctx));
+                pb.step("Ask for a review of the change", RequireApproval.<ProcessContext>when(
+                    ctx -> ctx.contains(CASE), SponsorApprovals.SUBJECT, ctx -> ctx.get(CASE, ApprovalCase.class),
+                    APPROVAL));
+                pb.compute("Put the change in or keep it waiting", (metadata, ctx) -> changeAsked(ctx));
+                pb.step("Withdraw the change", WithdrawApproval.<ProcessContext>when(
+                    ctx -> !ctx.hasViolations() && ctx.contains(WITHDRAW), SponsorApprovals.SUBJECT,
+                    ctx -> first(ctx, SPONSORS).id()));
                 releaseOldAvatar(pb);
             });
     }
@@ -565,27 +598,155 @@ public final class SponsorProcesses {
             return;
         }
         String userId = AccountEditing.userId(ctx);
-        AccountEditing.requireOwnFile(ctx, userId, "avatar", input.avatar(), sponsor.get("avatar"));
-        String introTranslations = introTranslations(ctx, sponsor, blankToNull(input.intro()),
+        boolean changing = sponsor.get("changeStatus") != null;
+        AccountEditing.requireOwnFile(ctx, userId, "avatar", input.avatar(),
+            changing && AccountEditing.same(sponsor.get("changeAvatar"), input.avatar()) ? sponsor.get("changeAvatar")
+                : sponsor.get("avatar"));
+        // The translations the page edited are those of the change it showed, if one waits or was sent back.
+        Object storedTranslations =
+            changing ? sponsor.get("changeIntroTranslations") : sponsor.get("introTranslations");
+        // The change is written to the change fields: their limits are told under the fields the page edits.
+        tooLong(ctx, "company", input.company(), AccountLimits.COMPANY_LENGTH);
+        tooLong(ctx, "intro", input.intro(), AccountLimits.INTRO_LENGTH);
+        String introTranslations = storedIntroTranslations(ctx, storedTranslations, blankToNull(input.intro()),
             input.introTranslations(), input.introConfirmed());
         if (ctx.hasViolations()) {
             return;
         }
+        // The name is the sponsor's own, shown beside the company: it changes at once (board S38).
         AccountEditing.writeName(ctx, first(ctx, PROFILES), userId, input.displayName());
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("contactName", input.displayName());
-        values.put("company", input.company());
-        values.put("intro", blankToNull(input.intro()));
-        values.put("introTranslations", introTranslations);
-        values.put("avatar", input.avatar());
-        oldAvatar(ctx, sponsor, input.avatar());
-        Map<String, Object> changed = AccountEditing.differences(sponsor, values);
-        if (changed.isEmpty()) {
-            ctx.put(OUTPUT, new SponsorOutput(userId, AccountEditing.uuid(sponsor.id()), sponsor.get("reviewStatus"),
-                AccountEditing.number(sponsor.get("revision")), null, sponsor.get("approvalRequestId")));
+        Map<String, Object> proposal = new LinkedHashMap<>();
+        proposal.put("company", input.company());
+        proposal.put("intro", blankToNull(input.intro()));
+        proposal.put("introTranslations", introTranslations);
+        proposal.put("avatar", input.avatar());
+        UUID proposedAvatar = changing ? AccountEditing.uuidOrNull(sponsor.get("changeAvatar")) : null;
+        if (proposedAvatar != null && !AccountEditing.same(sponsor.get("avatar"), proposedAvatar)
+            && !AccountEditing.same(proposedAvatar, input.avatar())) {
+            ctx.put(OLD_PROPOSED_AVATAR, proposedAvatar);
+        }
+        if (AccountEditing.differences(sponsor, proposal).isEmpty()) {
+            // The approved values again: nothing waits any more, and a pending request is withdrawn (board S33 draws
+            // no withdrawal of its own; decided by the main session for Q119k).
+            if (changing) {
+                values.putAll(noChange());
+                if (SponsorStatus.PENDING.equals(sponsor.get("changeStatus"))) {
+                    ctx.put(WITHDRAW, true);
+                }
+            }
+            writeProfile(ctx, sponsor, values, null);
             return;
         }
-        write(ctx, sponsor, changed, null);
+        values.put("changeCompany", input.company());
+        values.put("changeIntro", blankToNull(input.intro()));
+        values.put("changeIntroTranslations", introTranslations);
+        values.put("changeAvatar", input.avatar());
+        if (SponsorStatus.PENDING.equals(sponsor.get("changeStatus"))
+            && AccountEditing.differences(sponsor, prefixed(proposal)).isEmpty()) {
+            // The same change again while it waits: the request stays as it is.
+            writeProfile(ctx, sponsor, values, null);
+            return;
+        }
+        ctx.put(VALUES, values);
+        String operator = operatorOf(ctx);
+        if (operator == null) {
+            ctx.reject(new Violation(null, OperatorCodes.DEFAULT_MISSING, "No operator takes new sponsors",
+                Map.of()));
+            return;
+        }
+        ctx.put(CASE, ApprovalCase.of(sponsor.id(), SponsorApprovals.facts(autoApprove(ctx)),
+                SponsorApprovals.changeContent(input.company(), blankToNull(input.intro()), input.avatar(),
+                    introTranslations))
+            .reference(reference(input.company())).scope(QbOperators.SCOPE, operator));
+    }
+
+    /**
+     * Q119k: after the review was asked for: a change waits (a request superseding any pending one, as the platform
+     * does for the same case), or is put in at once when the switch lets sponsors in without review or the same
+     * change was approved before.
+     */
+    @SuppressWarnings("unchecked")
+    static void changeAsked(ProcessContext ctx) {
+        if (!ctx.contains(APPROVAL) || ctx.hasViolations()) {
+            return;
+        }
+        EntityInstance sponsor = first(ctx, SPONSORS);
+        ApprovalOutcome approval = ctx.get(APPROVAL, ApprovalOutcome.class);
+        Map<String, Object> values = new LinkedHashMap<>((Map<String, Object>) ctx.get(VALUES));
+        switch (approval.status()) {
+            case PENDING -> {
+                values.put("changeStatus", SponsorStatus.PENDING);
+                values.put("changeRequestId", approval.requestId());
+                values.put("changeSubmittedAt", ctx.opTime());
+                values.put("changeRejectReason", null);
+                values.put("changeRejectedAt", null);
+            }
+            case NOT_REQUIRED -> {
+                if (!autoApprove(ctx)) {
+                    ctx.reject(new Violation(null, ReviewCodes.REVIEW_NOT_CONFIGURED, "Sponsors' changes need a "
+                        + "review, but no review rule is in effect", Map.of("rule", SponsorApprovals.RULE)));
+                    return;
+                }
+                putIn(ctx, sponsor, values);
+            }
+            case APPROVED -> putIn(ctx, sponsor, values);
+            default -> throw new IllegalStateException("Unknown approval outcome " + approval.status());
+        }
+        writeProfile(ctx, sponsor, values, approval.status().name());
+    }
+
+    /**
+     * The change's values become the approved ones, and nothing waits any more; the approved avatar it replaces is
+     * released. {@code values} holds the change (as {@code change*}).
+     */
+    private static void putIn(ProcessContext ctx, EntityInstance sponsor, Map<String, Object> values) {
+        values.put("company", values.get("changeCompany"));
+        values.put("intro", values.get("changeIntro"));
+        values.put("introTranslations", values.get("changeIntroTranslations"));
+        values.put("avatar", values.get("changeAvatar"));
+        values.putAll(noChange());
+        oldAvatar(ctx, sponsor, AccountEditing.uuidOrNull(values.get("avatar")));
+    }
+
+    /** The platform's own TOO_LONG, told under the given field (the change field would name a field the page lacks). */
+    private static void tooLong(ProcessContext ctx, String field, String value, int max) {
+        if (value != null && value.codePointCount(0, value.length()) > max) {
+            ctx.reject(new Violation(field, com.jabiz.i18n.PlatformErrorCodes.TOO_LONG,
+                "Field '" + field + "' is longer than " + max + " characters", Map.of("max", max)));
+        }
+    }
+
+    /** The change fields of an onboarding on which no change waits. */
+    private static Map<String, Object> noChange() {
+        Map<String, Object> values = new LinkedHashMap<>();
+        for (String field : List.of("changeCompany", "changeIntro", "changeIntroTranslations", "changeAvatar",
+            "changeStatus", "changeRequestId", "changeSubmittedAt", "changeRejectReason", "changeRejectedAt")) {
+            values.put(field, null);
+        }
+        return values;
+    }
+
+    /** The proposal under the names of the change fields. */
+    private static Map<String, Object> prefixed(Map<String, Object> proposal) {
+        Map<String, Object> prefixed = new LinkedHashMap<>();
+        proposal.forEach((field, value) -> prefixed.put("change" + Character.toUpperCase(field.charAt(0))
+            + field.substring(1), value));
+        return prefixed;
+    }
+
+    /** Writes what differs from the onboarding, if anything; puts the output either way. */
+    private static void writeProfile(ProcessContext ctx, EntityInstance sponsor, Map<String, Object> values,
+        String approval) {
+        Map<String, Object> changed = AccountEditing.differences(sponsor, values);
+        if (changed.isEmpty()) {
+            ctx.put(OUTPUT, new SponsorOutput(AccountEditing.userId(ctx), AccountEditing.uuid(sponsor.id()),
+                sponsor.get("reviewStatus"), AccountEditing.number(sponsor.get("revision")), approval,
+                sponsor.get("approvalRequestId")));
+            return;
+        }
+        write(ctx, sponsor, changed, approval);
     }
 
     // ---- approval result -------------------------------------------------------------------------------------------
@@ -601,7 +762,8 @@ public final class SponsorProcesses {
     public static ProcessDefinition<ApprovalResultInput, SponsorOutput, ProcessContext> approvalResult() {
         return ProcessDefinition.define(APPROVAL_RESULT, 1, ApprovalResultInput.class, SponsorOutput.class,
             ProcessContext.class, pb -> {
-                pb.description("Approves or rejects a sponsor's onboarding after its review is decided.")
+                pb.description("Approves or rejects a sponsor's onboarding, or an approved sponsor's change, after "
+                        + "its review is decided.")
                     .permissions(QbPermissions.SPONSOR_SYSTEM)
                     .internal()
                     .contextFactory((start, input) -> {
@@ -624,8 +786,8 @@ public final class SponsorProcesses {
                     QbAccounts.defaultDataset(QbAccounts.SPONSOR), ctx -> byKey(ctx.get(KEY)), FOUND));
                 pb.step("Load the request", QueryEntities.<ProcessContext>of(ApprovalEntities.REQUEST_DATASET,
                     ctx -> EntityQuery.builder().where(new QueryPredicate.In("requestId",
-                        ownRequest(ctx) ? AccountEditing.uuids(input(ctx).requestId()) : new ArrayList<>()))
-                        .limit(1).build(), REQUEST));
+                        ownRequest(ctx) || ownChange(ctx) ? AccountEditing.uuids(input(ctx).requestId())
+                            : new ArrayList<>())).limit(1).build(), REQUEST));
                 pb.step("Load the decisions", QueryEntities.<ProcessContext>of(ApprovalEntities.DECISION_DATASET,
                     ctx -> EntityQuery.builder().where(new QueryPredicate.In("requestId",
                         storedRequest(ctx) ? AccountEditing.uuids(input(ctx).requestId()) : new ArrayList<>()))
@@ -635,6 +797,8 @@ public final class SponsorProcesses {
                     SponsorApprovals.SUBJECT, ctx -> storedCase(ctx).preparedBy(input(ctx).preparerId()), APPROVAL));
                 AccountEditing.loadUser(pb, SponsorProcesses::owner);
                 pb.compute("Approve or reject", (metadata, ctx) -> approvalResult(ctx));
+                // Q119k: the avatar an approved change replaced.
+                releaseOldAvatar(pb);
                 pb.step("Ask the sponsor to submit again", CreateTask.<ProcessContext>when(
                     ctx -> Boolean.TRUE.equals(ctx.get(REJECTED_NOW)), ctx -> TaskSpec.forUser(QbAccounts.RESUBMIT_TASK,
                         QbAccounts.RESUBMIT_TASK_TITLE, Map.of("company", company(ctx)), owner(ctx))
@@ -669,10 +833,24 @@ public final class SponsorProcesses {
             && input(ctx).requestId() != null && input(ctx).requestId().equals(found.get("approvalRequestId"));
     }
 
-    /** Whether the stored request (not the event) is the onboarding's own: of this subject and onboarding. */
+    /**
+     * Q119k: whether the event is about the request an approved sponsor's change, still pending, waits for. Never
+     * together with {@link #ownRequest}: that needs the onboarding pending, this approved.
+     */
+    private static boolean ownChange(ProcessContext ctx) {
+        EntityInstance found = first(ctx, FOUND);
+        return found != null && SponsorStatus.APPROVED.equals(found.get("reviewStatus"))
+            && SponsorStatus.PENDING.equals(found.get("changeStatus"))
+            && input(ctx).requestId() != null && input(ctx).requestId().equals(found.get("changeRequestId"));
+    }
+
+    /**
+     * Whether the stored request (not the event) is the onboarding's own, or its change's: of this subject and
+     * onboarding.
+     */
     private static boolean storedRequest(ProcessContext ctx) {
         EntityInstance request = first(ctx, REQUEST);
-        if (!ownRequest(ctx) || request == null) {
+        if (!(ownRequest(ctx) || ownChange(ctx)) || request == null) {
             return false;
         }
         return SponsorApprovals.SUBJECT.equals(request.get("subject"))
@@ -688,9 +866,15 @@ public final class SponsorProcesses {
             .equals(String.valueOf((Object) first(ctx, REQUEST).get("contentHash")).strip());
     }
 
-    /** The case of the onboarding as stored: its present content. */
+    /** The case of the onboarding as stored: its present content, or its change's (Q119k). */
     private static ApprovalCase storedCase(ProcessContext ctx) {
         EntityInstance sponsor = first(ctx, FOUND);
+        if (ownChange(ctx)) {
+            return ApprovalCase.of(sponsor.id(), SponsorApprovals.facts(false), SponsorApprovals.changeContent(
+                sponsor.get("changeCompany"), sponsor.get("changeIntro"),
+                AccountEditing.uuidOrNull(sponsor.get("changeAvatar")), sponsor.get("changeIntroTranslations")))
+                .reference(reference(sponsor.get("changeCompany")));
+        }
         return ApprovalCase.of(sponsor.id(), SponsorApprovals.facts(false), SponsorApprovals.content(
             sponsor.get("contactName"), sponsor.get("company"), sponsor.get("intro"),
             AccountEditing.uuid(sponsor.get("avatar")), AccountEditing.instant(sponsor.get("termsAcceptedAt")),
@@ -720,6 +904,10 @@ public final class SponsorProcesses {
         }
         ApprovalResultInput input = input(ctx);
         Map<String, Object> values = new LinkedHashMap<>();
+        if (ownChange(ctx)) {
+            changeResult(ctx, sponsor, input, values);
+            return;
+        }
         if (ApprovalEntities.APPROVED.equals(input.status()) && boundRequest(ctx)) {
             ApprovalOutcome approval = ctx.get(APPROVAL, ApprovalOutcome.class);
             if (approval == null || approval.status() != ApprovalOutcome.Status.APPROVED
@@ -740,6 +928,38 @@ public final class SponsorProcesses {
             return;
         }
         // From here on the process is about the onboarding's user: the output, the task and the mail are theirs.
+        ctx.put(AccountEditing.USER_ID, owner(ctx));
+        write(ctx, sponsor, values, null);
+    }
+
+    /**
+     * Q119k: an approved change is put in; a rejected one stays with the reviewer's reason, for the sponsor to change
+     * and submit again. Neither mails the sponsor nor gives them a task (board S33 draws none: the page shows it).
+     */
+    private static void changeResult(ProcessContext ctx, EntityInstance sponsor, ApprovalResultInput input,
+        Map<String, Object> values) {
+        if (ApprovalEntities.APPROVED.equals(input.status()) && boundRequest(ctx)) {
+            ApprovalOutcome approval = ctx.get(APPROVAL, ApprovalOutcome.class);
+            if (approval == null || approval.status() != ApprovalOutcome.Status.APPROVED
+                || !input.requestId().equals(approval.requestId())) {
+                unchanged(ctx, sponsor);
+                return;
+            }
+            values.put("changeCompany", sponsor.get("changeCompany"));
+            values.put("changeIntro", sponsor.get("changeIntro"));
+            values.put("changeIntroTranslations", sponsor.get("changeIntroTranslations"));
+            values.put("changeAvatar", sponsor.get("changeAvatar"));
+            putIn(ctx, sponsor, values);
+        } else if (ApprovalEntities.REJECTED.equals(input.status())
+            && ApprovalEntities.REJECTED.equals(first(ctx, REQUEST).get("status"))) {
+            values.put("changeStatus", SponsorStatus.REJECTED);
+            String reason = reason(ctx);
+            values.put("changeRejectReason", reason.isEmpty() ? null : reason);
+            values.put("changeRejectedAt", ctx.opTime());
+        } else {
+            unchanged(ctx, sponsor);
+            return;
+        }
         ctx.put(AccountEditing.USER_ID, owner(ctx));
         write(ctx, sponsor, values, null);
     }

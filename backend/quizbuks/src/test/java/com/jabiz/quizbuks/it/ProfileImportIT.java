@@ -113,9 +113,18 @@ class ProfileImportIT extends PlayItSupport {
 
         run(ProfileTransferProcesses.IMPORT, token, body("document", document, "files", files,
             "mailPassword", "secret-1"));
+        // Q119k: the basics are a change of an approved Sponsor, waiting for the operator's review as on the page.
         Map<String, Object> onboarding = latestOnboarding(sponsor);
+        assertThat(onboarding).containsEntry("change_company", "茶舗").containsEntry("change_intro", "お茶の店")
+            .containsEntry("change_status", "PENDING").containsEntry("review_status", "APPROVED");
+        assertThat(String.valueOf(onboarding.get("change_avatar"))).isEqualTo(files.get("basics.avatar"));
+        assertThat(String.valueOf(onboarding.get("change_intro_translations"))).contains("茶叶店");
+        run("APPROVAL_DECIDE", sponsorReviewer(), body("requestId", onboarding.get("change_request_id"),
+            "decision", "APPROVE"));
+        deliverEvents();
+        onboarding = latestOnboarding(sponsor);
         assertThat(onboarding).containsEntry("company", "茶舗").containsEntry("intro", "お茶の店")
-            .containsEntry("review_status", "APPROVED");
+            .containsEntry("review_status", "APPROVED").containsEntry("change_status", null);
         assertThat(String.valueOf(onboarding.get("avatar"))).isEqualTo(files.get("basics.avatar"));
         assertThat(String.valueOf(onboarding.get("intro_translations"))).contains("茶叶店");
         Map<String, Object> page = query("SELECT * FROM qb_sponsor_page WHERE user_id = ?", sponsor).getFirst();

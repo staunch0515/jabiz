@@ -12,6 +12,7 @@
   提交发布另经 `publishing.SponsorChecks`（同时要求入驻已通过，一次报告全部问题）。Q5 的答题、Q6 的转账照此。封禁与解封的管理员同样要求已验证的邮箱；"管理员"即平台管理系统的入口接受的角色（`jabiz.security.entries.admin.accepted-roles`），不能被封禁。
   入驻的审批对象 `qb.sponsor`、规则 `qb.sponsor.review` 同发布：**审批规则只经 `QB_SETUP` 以受控变更提出**，"无规则即放行"由应用挡住（`setup.ReviewCodes`）。审批绑定的内容只在入驻行上（名字 `contactName`、公司、简介、头像、同意条款的时间），
   资料的名字另由本人修改、后写者为准，不影响审批；批准须为入驻自己的、绑定当前内容的请求，驳回只须是入驻自己的、已驳回的请求，理由取自审批人的决定。
+  **已通过的发起方改名字、标志、简介**（Q119k，画板 S33，`docs/quizbuks/plans/impl/Q119k.md`）：经 `QB_SPONSOR_PROFILE_SAVE` 写进入驻行的 `change*` 字段（`processOnly`），以同一审批对象 `qb.sponsor`（内容带 `"change": true`，`SponsorApprovals.changeContent`）由其运营商审核；学者照旧看已通过的值，批准才搬进去，驳回留下理由；再存已通过的值即撤回（`WithdrawApproval`），没有另外的撤回流程；不发邮件或待办。标语、封面、地址、语言、网站与社交账号照旧当即生效。长度问题按页面的字段名（`company` / `intro`）给出。
   **商家头像被替换或去掉时由流程释放旧文件**（先清引用并 `SaveChanges.now`，再子流程 `FILE_DELETE`），这是"业务流程不调用 `FILE_DELETE`"的唯一例外：头像只有本人的一行引用，等不到清扫。
   **只能由子流程运行的流程**（如 `QB_QUIZ_RELEASE_FILES`）声明 `subProcessOnly()`（D41），权限不授予任何角色（`qb.content.system`），流程内照样再查自己的前提。
   **谁能启动流程**（D41）：QuizBuks 的事件消费者、定时任务、回调接续点与审批结果（发布与入驻）一律 `internal()`，只作子流程的用 `subProcessOnly()`，由人发起的照常开放；

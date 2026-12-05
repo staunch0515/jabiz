@@ -24,7 +24,7 @@ import { QB } from '../qb/messages'
 import { minuteNow } from '../qb/legal'
 import { problemText } from '../qb/problems'
 import { Link } from '../qb/router'
-import { PRIZES_PATH } from '../shell/paths'
+import { prizesDonePath } from '../shell/paths'
 import { addStaff, findStaff, readStaff, removeStaff, type StaffCandidate, type StaffMember } from './api'
 import './s34s35Messages'
 
@@ -180,8 +180,7 @@ function StaffRow({ member, language }: { member: StaffMember; language: string 
         )}
       </div>
       <div className="flex items-center gap-2">
-        {/* Switch to prizesDonePath(handledBy) from shell/paths once #878 is in the base. */}
-        <Link to={`${PRIZES_PATH}/done?handledBy=${encodeURIComponent(member.userId)}`}
+        <Link to={prizesDonePath(member.userId)}
           className="text-primary px-2 text-sm font-semibold underline-offset-4 hover:underline"
           data-testid="staff-history">{t('s34.history')}</Link>
         <DropdownMenu>

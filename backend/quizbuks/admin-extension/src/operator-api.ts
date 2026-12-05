@@ -1,6 +1,6 @@
 import { runProcess, runQuery, type Filter } from '@jabiz/admin'
-import { storedTexts } from './api'
-import type { Page, Sponsor, SponsorRow } from './api'
+import { changeOf, storedTexts } from './api'
+import type { Page, Sponsor, SponsorChange, SponsorRow } from './api'
 import { OPERATOR_PROCESS, TEMPLATE } from './ids'
 import type { SortSpec } from './api'
 
@@ -268,6 +268,8 @@ export async function readOverview(): Promise<Overview> {
 
 /** A row of `qb.operator.sponsors`. */
 export interface OperatorSponsor {
+  /** Q119k: a change of name, logo and introduction waiting for review or sent back. */
+  change: SponsorChange | null
   onboardingId: string
   userId: string
   avatar: string | null
@@ -322,6 +324,7 @@ export function toOperatorSponsor(row: Row): OperatorSponsor {
     runningPublications: num(row.runningPublications),
     billingMode: row.billingMode === 'POSTPAID' ? 'POSTPAID' : 'PREPAID',
     creditLimit: row.creditLimit === null || row.creditLimit === undefined ? '0' : String(row.creditLimit),
+    change: changeOf(row),
   }
 }
 
@@ -436,17 +439,20 @@ export const unbanSponsor = (userId: string, note: string | null) =>
 export async function readPendingSponsorsAsOperator(offset: number, limit: number, sorts?: SortSpec[],
   more?: Filter[]): Promise<Page<SponsorRow>> {
   const page = await runQuery<Row>(TEMPLATE.operatorSponsors, {
-    filters: [{ field: 'reviewStatus', op: 'eq', value: 'PENDING' }, ...more ?? []],
-    sorts: sorts ?? [{ field: 'submittedAt', asc: true }],
+    params: { waiting: true },
+    filters: more ?? [],
+    sorts: sorts ?? [{ field: 'waitingSince', asc: true }],
     offset,
     limit,
     count: true,
   })
   return {
     total: page.total,
-    items: page.items.map(toOperatorSponsor).map((s) => ({ onboardingId: s.onboardingId, userId: s.userId,
-      company: s.company || null, contactName: s.contactName || null, email: s.email, reviewStatus: s.reviewStatus,
-      submittedAt: s.submittedAt, approvalRequestId: s.approvalRequestId })),
+    items: page.items.map((row) => ({ row, s: toOperatorSponsor(row) })).map(({ row, s }) => ({
+      onboardingId: s.onboardingId, userId: s.userId, company: s.company || null, contactName: s.contactName || null,
+      email: s.email, reviewStatus: s.reviewStatus, submittedAt: s.submittedAt, approvalRequestId: s.approvalRequestId,
+      change: s.reviewStatus === 'APPROVED' && s.change?.status === 'PENDING',
+      waitingSince: row.waitingSince == null ? s.submittedAt : String(row.waitingSince) })),
   }
 }
 
@@ -459,7 +465,7 @@ export async function readSponsorAsOperator(userId: string):
     sponsor: { userId: s.userId, contactName: s.contactName || null, company: s.company || null, intro: s.intro,
       introTranslations: s.introTranslations, avatar: s.avatar, reviewStatus: s.reviewStatus, termsAcceptedAt: s.termsAcceptedAt,
       approvalRequestId: s.approvalRequestId, submittedAt: s.submittedAt, approvedAt: s.approvedAt,
-      rejectReason: s.rejectReason },
+      rejectReason: s.rejectReason, change: s.change },
     email: s.email,
     emailVerified: s.emailVerified,
   }

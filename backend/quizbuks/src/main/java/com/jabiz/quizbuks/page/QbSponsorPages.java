@@ -51,6 +51,15 @@ public final class QbSponsorPages {
     public static final int WEBSITE_LENGTH = 300;
     public static final String WEBSITE_PATTERN = "https://[^ \\t\\r\\n]+";
     public static final int REASON_LENGTH = 500;
+    /** Q119k (board S33): what Takers read where the cover does not show, in the page's own language. */
+    public static final int COVER_ALT_LENGTH = 120;
+    /**
+     * Q119k (board S33): the kinds of social account a page names, at most one of each. The page builds each link from
+     * the kind's own address; the server never visits it.
+     */
+    public static final List<String> SOCIAL_KINDS = List.of("INSTAGRAM", "X", "FACEBOOK", "YOUTUBE", "TIKTOK", "LINE");
+    /** An account's name, without the {@code @}: letters, digits, dots, underscores and hyphens. */
+    public static final String SOCIAL_HANDLE_PATTERN = "[A-Za-z0-9._-]{1,50}";
 
     public static final EntityDefinition ENTITY = EntityDefinition.define(PAGE, eb -> {
         eb.physicalTable("qb_sponsor_page");
@@ -70,6 +79,9 @@ public final class QbSponsorPages {
         eb.field("translations", f -> f.physicalColumn("translations").asText(null, true));
         eb.field("website", f -> f.physicalColumn("website").asText(WEBSITE_LENGTH)
             .apply(Rules.pattern(SponsorPageCodes.WEBSITE_FORMAT, WEBSITE_PATTERN)));
+        // Q119k: the social accounts ([{kind, handle}] as JSON, in the order given) and the cover's description.
+        eb.field("socials", f -> f.physicalColumn("socials").asText(null, true));
+        eb.field("coverAlt", f -> f.physicalColumn("cover_alt").asText(COVER_ALT_LENGTH));
         eb.field("status", f -> f.physicalColumn("status").required(true).processOnly()
             .asCode(STATUS_DICTIONARY, STATUSES.toArray(String[]::new)));
         eb.field("approvalRequestId", f -> f.physicalColumn("approval_request_id").processOnly().asText(64));

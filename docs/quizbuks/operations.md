@@ -1737,7 +1737,7 @@ FROM per_attempt WHERE calls > 0;
 
 - **领奖**是一页（`/sponsor/scholars/prizes`）：等发起方处理的到店领取、现金与电子奖品在一列（`qb.sponsor.prize-queue`）。旧地址 `/scholars/prizes/cash`、`/digital` 转到 `?filter=cash|digital`。到店领取过了确认期限由任务 `qb.redemption-lapse` 照旧收走。
 - **邀请名单**是学者区域的标签（`/sponsor/scholars/invitations`）。发起方可以对已寄出的一行"再发"（`QB_INVITATION_RESEND`）：距上次寄出满 24 小时、每个地址至多寄 3 次，计入每天的上限 `quizbuks.invitations.sends-per-day`。页面写"今天还能发 N 封"，上限与日期取自 SPA 入口页的值（`invitation-sends-per-day`、`fiscal-zone`，即 `jabiz.fiscal-year-zone`）。
-- **退信**：状态 `BOUNCED`、"退回"筛选和原因列已上线（迁移 V154），但要等平台发出"收件人被拒收"的事件（排在 `1.3/platform`）并做完 Q119e-2 之后，才会有行变成 `BOUNCED`。在此之前，被拒收的邀请照平台的重试规则处理。
+- **退信**（Q119e-2）：发起方的邮件服务器在寄出时当场拒收收件地址（SMTP 5xx）时，平台把这封邮件记为 `REFUSED`、不再重试，并发出事件 `jabiz.mail.refused`（平台决策 D87）。邀请邮件带着邀请行的编号作来源键，订阅 `qb.invitation-bounced` 据此运行内部流程 `QB_INVITATION_BOUNCE`：还是 `SENT` 的行改为 `BOUNCED`，记下时间和平台给的原因码（`MAILBOX_UNKNOWN` / `MAILBOX_UNAVAILABLE` / `DOMAIN_UNKNOWN` / `POLICY` / `OTHER`），页面译成三语（"地址不存在"等）。其他状态的行不变（已删、已开始、已经是退回）。退回的行不能再发（`QB_INVITATION_STATE`），可以删掉；同一地址再加时是新的一行，照常计入上限。被拒收的那封照旧计入当天的上限与寄出次数，不退还；也没有不再寄送的名单（按建议先做，待需求方看过再调）。先接受、事后才寄回的退信不会出现在这里（平台不收邮件）。查原因：`sys_mail_attempt.detail` 有服务器的回答（不含地址），`sys_mail_message.source_key` 是邀请的编号。
 - **只给受邀者看的发布也可以发通知**：通知只到达用账号打开过邀请的学者（名单中 `user_id` 不为空的行），人数也只算他们。
 
 ## 8. 升级到线 1.3（S0 的迁移 V29、V30）

@@ -12,6 +12,9 @@ import { FILTER_KEYS, INVITE_ID, type FilterKey } from './ids'
 import { dayWord } from './time'
 import './messages'
 
+/** The reasons `jabiz.mail.refused` gives (platform decision D87), as `bounceReason` keeps them. */
+const BOUNCE_REASONS = ['MAILBOX_UNKNOWN', 'MAILBOX_UNAVAILABLE', 'DOMAIN_UNKNOWN', 'POLICY', 'OTHER']
+
 const PAGE = 100
 /** Q119e §3 B3, as the server checks them (`QbInvitations.RESEND_AFTER`, `MAX_SENDS`): the button waits for both. */
 const RESEND_AFTER_MS = 24 * 3_600_000
@@ -157,8 +160,11 @@ function ListRow({ row, prize, now, busy, onRemove, onResend }: {
   let when: string
   if (row.status === 'BOUNCED') {
     const at = row.bouncedAt ?? row.lastSentAt
-    when = at && row.bounceReason ? t('invitationsPage.list.when.bounced', { day: day(at), reason: row.bounceReason })
-      : at ? day(at) : row.bounceReason ?? ''
+    // The platform's reason code (D87), in words; a code the page does not know reads as OTHER.
+    const reason = row.bounceReason ? t(`invitationsPage.list.reasons.${BOUNCE_REASONS.includes(row.bounceReason)
+      ? row.bounceReason : 'OTHER'}`) : null
+    when = at && reason ? t('invitationsPage.list.when.bounced', { day: day(at), reason })
+      : at ? day(at) : reason ?? ''
   } else if (row.status === 'ANSWERED' && row.answeredAt) {
     when = row.prizeTaken ? t('invitationsPage.list.when.prizeTaken', { day: day(row.answeredAt), prize })
       : t('invitationsPage.list.when.answered', { day: day(row.answeredAt) })
