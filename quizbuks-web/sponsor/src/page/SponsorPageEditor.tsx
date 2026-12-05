@@ -1,4 +1,4 @@
-import { uploadFile } from '@jabiz/client'
+import { api, unwrap, uploadFile } from '@jabiz/client'
 import {
   Alert,
   AlertDescription,
@@ -51,7 +51,9 @@ import { PRODUCTS_PATH, STATS_PATH } from '../shell/paths'
 import { readStatsDays } from '../stats/api'
 import { readVerification, VERIFICATION_QUERY } from '../verification/api'
 import {
+  COVER_ALT_LENGTH,
   HANDLE_LENGTH,
+  SOCIAL_KINDS,
   HEADLINE_LENGTH,
   readMySponsorPage,
   saveSponsorPage,
@@ -59,6 +61,8 @@ import {
   unpublishSponsorPage,
   WEBSITE_LENGTH,
   type MySponsorPage,
+  type Social,
+  type SocialKind,
   type SponsorPageOutput,
   type SponsorPageStatus,
 } from './api'
@@ -102,6 +106,9 @@ interface Draft {
   headline: string
   cover: string | null
   website: string
+  /** Q119k: the social accounts (rows being typed included) and the cover's description. */
+  socials: Social[]
+  coverAlt: string
   /** The other languages offered (besides `language`). */
   extra: ContentLanguage[]
   /** The main language, when more than one is offered. */
@@ -112,11 +119,13 @@ interface Draft {
 
 function draftOf(sponsor: Sponsor | null, page: MySponsorPage | null, fallback: ContentLanguage): Draft {
   const language = page?.language ?? fallback
-  const storedIntro = parseStoredTranslations(sponsor?.introTranslations)
+  // Q119k: a change waiting for review (or sent back) is what the Sponsor edits; Takers keep the approved values.
+  const change = sponsor?.change ?? null
+  const storedIntro = parseStoredTranslations(change ? change.introTranslations : sponsor?.introTranslations)
   return {
-    company: sponsor?.company ?? '',
-    avatar: sponsor?.avatar ?? null,
-    intro: sponsor?.intro ?? '',
+    company: change ? change.company : sponsor?.company ?? '',
+    avatar: change ? change.avatar : sponsor?.avatar ?? null,
+    intro: (change ? change.intro : sponsor?.intro) ?? '',
     introTranslations: storedIntro.texts,
     introConfirmed: [],
     handle: page?.handle ?? '',
@@ -124,6 +133,8 @@ function draftOf(sponsor: Sponsor | null, page: MySponsorPage | null, fallback: 
     headline: page?.headline ?? '',
     cover: page?.cover ?? null,
     website: page?.website ?? '',
+    socials: page?.socials ?? [],
+    coverAlt: page?.coverAlt ?? '',
     extra: (page?.languages ?? []).filter((l) => l !== language),
     main: page?.languages[0] ?? language,
     translations: page?.translations ?? {},
@@ -140,9 +151,24 @@ function offeredOf(draft: Draft): ContentLanguage[] {
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
-const PAGE_KEYS = ['handle', 'language', 'headline', 'cover', 'website', 'extra', 'main', 'translations',
-  'confirmed'] as const
+const PAGE_KEYS = ['handle', 'language', 'headline', 'cover', 'website', 'socials', 'coverAlt', 'extra', 'main',
+  'translations', 'confirmed'] as const
 const BASICS_KEYS = ['company', 'avatar', 'intro', 'introTranslations', 'introConfirmed'] as const
+
+/** The accounts the page sends: those with a name, without a leading `@`. */
+const socialsToSave = (socials: Social[]) => socials.map((s) => ({ kind: s.kind, handle: s.handle.trim().replace(/^@/, '') }))
+  .filter((s) => s.handle !== '')
+
+/** The cover's size as the board writes it (`1600×600`), from the file's own record; null until read. */
+function useCoverSize(fileId: string | null) {
+  const info = useQuery({
+    queryKey: ['qb', 'file', fileId],
+    enabled: !!fileId,
+    queryFn: () => unwrap(api.GET('/api/files/{fileId}', { params: { path: { fileId: fileId! } } })),
+    staleTime: Infinity,
+  })
+  return info.data?.width && info.data?.height ? `${info.data.width}×${info.data.height}` : null
+}
 
 /** A web address without its scheme, as the board writes it. */
 const bare = (address: string) => address.replace(/^https?:\/\//, '').replace(/\/$/, '')
@@ -284,6 +310,9 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
     headline: draft.headline.trim(),
     cover: draft.cover,
     website: draft.website.trim() ? draft.website.trim() : null,
+    socials: socialsToSave(draft.socials),
+    // Blank removes the description; a page without a cover has none.
+    coverAlt: draft.cover ? draft.coverAlt.trim() : '',
     baseRevision: page?.revision ?? null,
     languages: offered,
     translations: Object.fromEntries(others.map((l) => [l, draft.translations[l] ?? {}])),
@@ -296,16 +325,17 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
   const pageSectionsChanged = (): SectionKey[] => SECTION_KEYS.filter((key) => {
     switch (key) {
       case 'basics': return basicsPageDirty
-      case 'cover': return !same(draft.cover, stored.cover)
+      case 'cover': return !same(draft.cover, stored.cover) || !same(draft.coverAlt, stored.coverAlt)
       case 'address': return (['handle', 'language', 'extra', 'main'] as const).some((k) => !same(draft[k], stored[k]))
-      case 'website': return !same(draft.website, stored.website)
+      case 'website': return !same(draft.website, stored.website) || !same(draft.socials, stored.socials)
       default: return false
     }
   })
   // The board's one 保存 for the whole page: each part goes to its existing process in turn, the page first
   // (`QB_SPONSOR_PAGE_SAVE`; the tagline is the page's, so a refusal stops before the profile changes), then the
-  // name, logo and introduction (`QB_SPONSOR_PROFILE_SAVE`: only for an approved Sponsor, shown at once, no review;
-  // before approval they are the application's, on /company/basics). A refusal says which sections it stopped at.
+  // name, logo and introduction (`QB_SPONSOR_PROFILE_SAVE`: only for an approved Sponsor; since Q119k a change goes to
+  // the operator's review and Takers keep the approved values until then; before approval they are the application's,
+  // on /company/basics). A refusal says which sections it stopped at.
   const [failedAt, setFailedAt] = useState<SectionKey[]>([])
   const save = useMutation({
     mutationFn: async (): Promise<{ page: SponsorPageOutput | null; profile: SponsorOutput | null }> => {
@@ -336,7 +366,7 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
       }
     },
     onSuccess: async ({ page: output, profile }) => {
-      setDone(profile ? t('s33.basics.saved')
+      setDone(profile?.approval === 'PENDING' ? t('s33.basics.submitted') : profile ? t('s33.basics.saved')
         : output && status === 'PENDING' && output.status === 'DRAFT' ? t('page.savedBackToDraft')
           : output?.status === 'PUBLISHED' ? t('page.savedLive') : t('s33.section.saved'))
       await refresh()
@@ -370,17 +400,19 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
   const errorOf = (field: string) => problem(field)
     && <p id={`${id}-${field}-error`} className="text-destructive text-sm">{problem(field)}</p>
   const general = generalProblem(error, ['handle', 'language', 'headline', 'cover', 'website', 'baseRevision',
+    'coverAlt', ...draft.socials.map((_, i) => `socials[${i}]`),
     'languages', 'displayName', 'company', 'intro', 'avatar',
     ...others.map((l) => `translations.${l}.headline`), ...introLanguages.map((l) => `translations.${l}.intro`)])
 
   // The marks of the outline: what Takers would miss is "!"; what is optional and empty has no mark.
   const missingHeadline = others.filter((l) => !draft.translations[l]?.headline?.trim())
   const listed = (products.data ?? []).filter((p) => p.status === 'LISTED')
+  const coverSize = useCoverSize(draft.cover)
   const marks: Record<SectionKey, SectionMark> = {
     basics: draft.company.trim() && draft.headline.trim() ? 'done' : 'todo',
     cover: draft.cover ? 'done' : 'none',
     address: draft.handle.trim() && missingHeadline.length === 0 ? 'done' : 'todo',
-    website: draft.website.trim() ? 'done' : 'none',
+    website: draft.website.trim() || socialsToSave(draft.socials).length > 0 ? 'done' : 'none',
     products: listed.length > 0 ? 'done' : 'none',
   }
   const link = sponsorPageLink(draft.handle.trim().toLowerCase() || 'your-name')
@@ -388,14 +420,22 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
   const languagesText = offered.length === 0 ? t('s33.address.only', { main: languageName(draft.language) })
     : t('s33.address.mainWithOthers', { main: languageName(offered[0]),
       others: offered.slice(1).map(languageName).join('、') })
+  const socialsText = socialsToSave(draft.socials)
+    .map((s) => t('s33.website.social', { kind: t(`s33.website.kinds.${s.kind}`), handle: s.handle })).join(' · ')
+  const websiteText = draft.website.trim() ? bare(draft.website.trim()) : ''
   const summaries: Record<SectionKey, ReactNode> = {
     basics: draft.company.trim() || t('s33.preview.noCompany'),
-    cover: draft.cover ? t('s33.cover.summarySet') : t('s33.cover.summaryNone'),
+    // Board S33: "茶山的照片 · 1600×600，学者在主页顶上看到" (the description, if any, and the size).
+    cover: !draft.cover ? t('s33.cover.summaryNone')
+      : coverSize && draft.coverAlt.trim() ? t('s33.cover.summaryAlt', { alt: draft.coverAlt.trim(), size: coverSize })
+        : coverSize ? t('s33.cover.summarySize', { size: coverSize }) : t('s33.cover.summarySet'),
     address: draft.handle.trim()
       ? t('s33.address.summary', { link: bare(link), languages: languagesText })
         + (missingHeadline.length ? t('s33.address.missing', { languages: missingHeadline.map(languageName).join('、') }) : '')
       : t('s33.address.none'),
-    website: draft.website.trim() ? bare(draft.website.trim()) : t('s33.website.none'),
+    // Board S33: "yunling-tea.jp · Instagram @yunling_tea".
+    website: websiteText && socialsText ? t('s33.website.summary', { website: websiteText, socials: socialsText })
+      : websiteText || socialsText || t('s33.website.none'),
     products: listed.length > 0
       ? t('s33.products.summary', { count: listed.length, names: listed.map((p) => p.name).join('、') })
       : t('s33.products.none'),
@@ -405,6 +445,10 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
 
   const headlineIn = current === draft.language ? draft.headline : draft.translations[current]?.headline ?? ''
   const introIn = current === draft.language ? draft.intro : draft.introTranslations[current]?.intro ?? ''
+  // Q119k: Takers keep seeing the approved name, logo and introduction while a change waits (board S33), and so does
+  // the preview of what they see; only an application's own are shown as typed (they are not edited here).
+  const approvedIntro = current === draft.language ? sponsor?.intro ?? ''
+    : parseStoredTranslations(sponsor?.introTranslations).texts[current]?.intro ?? ''
 
   const dirty = pageDirty || (approved && basicsDirty)
   const discard = () => {
@@ -418,12 +462,14 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
     return uploaded.fileId ?? null
   }
 
+  // Q119k: a change of the name, logo or introduction goes to the operator's review (the board's 提交审核).
+  const review = approved && basicsDirty
   // The board's footer, under the open section: one for the whole page.
   const footer = (
     <div className="bg-muted/60 mt-5 flex flex-wrap items-center gap-3 rounded-xl px-4 py-3" data-testid="s33-footer">
       {approved && (
         <p className="text-muted-foreground min-w-0 flex-[1_1_16rem] text-sm" data-testid="s33-basics-footer">
-          {t('s33.basics.footerNow')}
+          {review ? t('s33.basics.footerReview') : t('s33.basics.footerNow')}
         </p>
       )}
       <div className="ms-auto flex flex-wrap gap-2">
@@ -433,7 +479,7 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
           aria-busy={save.isPending || undefined} data-testid="s33-save" onClick={() => {
             resetAll()
             save.mutate()
-          }}>{t('s33.section.save')}</Button>
+          }}>{review ? t('s33.basics.submit') : t('s33.section.save')}</Button>
       </div>
     </div>
   )
@@ -457,7 +503,8 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
           fields={[{ field: 'headline', label: t('s33.basics.headline'), source: draft.headline,
             maxLength: HEADLINE_LENGTH }]} />
         <TextTranslationsFields id={`${id}-tr-intro`} languages={[current]} value={draft.introTranslations}
-          hashes={parseStoredTranslations(sponsor?.introTranslations).hashes} confirmed={draft.introConfirmed}
+          hashes={parseStoredTranslations(sponsor?.change ? sponsor.change.introTranslations
+            : sponsor?.introTranslations).hashes} confirmed={draft.introConfirmed}
           onChange={(value) => set('introTranslations', value)} onConfirmed={(value) => set('introConfirmed', value)}
           problemOf={problem} testId="s33-intro-translations"
           fields={[{ field: 'intro', label: t('s33.basics.intro'), source: draft.intro, maxLength: INTRO_LENGTH,
@@ -465,6 +512,7 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
       </div>
     ) : (
       <div className="flex flex-col gap-5">
+        <ChangeState sponsor={sponsor} />
         <div className="flex flex-col gap-5 sm:flex-row">
           <div className="flex shrink-0 flex-col items-start gap-2">
             <Label htmlFor={`${id}-avatar`}>{t('s33.basics.logo')}</Label>
@@ -529,6 +577,16 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
             onUpload={async (file) => set('cover', await uploadImage(SPONSOR_PAGE.imagePolicy, file, 'image'))} />
           {errorOf('cover')}
         </div>
+        {draft.cover && (
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={`${id}-cover-alt`}>{t('s33.cover.alt')}</Label>
+            <Input id={`${id}-cover-alt`} value={draft.coverAlt} maxLength={COVER_ALT_LENGTH}
+              aria-invalid={invalid('coverAlt')} aria-describedby={describedBy('coverAlt', `${id}-cover-alt-hint`)}
+              data-testid="s33-cover-alt" onChange={(event) => set('coverAlt', event.target.value)} />
+            <p id={`${id}-cover-alt-hint`} className="text-muted-foreground text-sm">{t('s33.cover.altHint')}</p>
+            {errorOf('coverAlt')}
+          </div>
+        )}
       </div>
     ),
     address: <AddressBody draft={draft} set={set} setDraft={setDraft} link={link} id={id} invalid={invalid}
@@ -557,6 +615,7 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
           <p id={`${id}-website-hint`} className="text-muted-foreground text-sm">{t('page.websiteHint')}</p>
           {errorOf('website')}
         </div>
+        <SocialRows id={id} socials={draft.socials} onChange={(next) => set('socials', next)} problem={problem} />
       </div>
     ),
     products: (
@@ -609,6 +668,10 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
               className="bg-card border-primary scroll-mt-24 rounded-2xl border-2 px-5 py-5">
               <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
                 <h2 id={`section-${section.key}-title`} className="font-desk-serif text-xl font-bold">{section.title}</h2>
+                {section.key === 'basics' && approved && (
+                  <span className="text-warning text-sm font-bold" data-testid="s33-basics-reviewed">
+                    {t('s33.basics.reviewed')}</span>
+                )}
               </div>
               {bodies[section.key as SectionKey]}
               {section.key !== 'products' && footer}
@@ -633,12 +696,12 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
           ))}
         </div>
         <PagePreview language={tQb(`languages.${current}`)} values={{
-          company: draft.company.trim(),
-          avatar: draft.avatar,
+          company: approved ? sponsor?.company ?? '' : draft.company.trim(),
+          avatar: approved ? sponsor?.avatar ?? null : draft.avatar,
           cover: draft.cover,
           domain,
           headline: headlineIn,
-          intro: introIn,
+          intro: approved ? approvedIntro : introIn,
           challenges: challenges.data ?? [],
           products: listed.map((p) => ({ productId: p.productId, name: p.name, image: p.image })),
         }} />
@@ -727,6 +790,80 @@ function PageAlerts({ page }: { page: MySponsorPage | null }) {
         </Alert>
       )}
     </>
+  )
+}
+
+/**
+ * Q119k: where a change of the name, logo and introduction stands, when one waits or was sent back (lines the board does
+ * not draw, written as the page's own review lines). Saving the approved values again withdraws a waiting change.
+ */
+function ChangeState({ sponsor }: { sponsor: Sponsor | null }) {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const change = sponsor?.change
+  if (!change) return null
+  const when = change.submittedAt ? new Date(change.submittedAt).toLocaleString(i18n.language,
+    { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
+  return change.status === 'PENDING' ? (
+    <p className="text-muted-foreground text-sm" role="status" data-testid="s33-change-pending">
+      {t('s33.basics.pending', { when })}</p>
+  ) : (
+    <Alert variant="destructive" data-testid="s33-change-rejected">
+      <AlertDescription className="flex flex-col gap-1">
+        <span className="whitespace-pre-wrap">{change.rejectReason
+          ? t('s33.basics.rejected', { reason: change.rejectReason }) : t('s33.basics.rejectedNoReason')}</span>
+        <span>{t('s33.basics.rejectedAgain')}</span>
+      </AlertDescription>
+    </Alert>
+  )
+}
+
+/** Q119k: the page's social accounts, one row each (kind, name, remove), and a row more. */
+function SocialRows({ id, socials, onChange, problem }: {
+  id: string
+  socials: Social[]
+  onChange: (next: Social[]) => void
+  problem: (field: string) => string | undefined
+}) {
+  const { t } = useTranslation(SPONSOR)
+  const free = SOCIAL_KINDS.filter((k) => !socials.some((s) => s.kind === k))
+  const update = (index: number, next: Partial<Social>) =>
+    onChange(socials.map((s, i) => (i === index ? { ...s, ...next } : s)))
+  return (
+    <fieldset className="flex flex-col gap-3" data-testid="s33-socials">
+      <legend className="mb-2 text-sm font-medium">{t('s33.website.socials')}</legend>
+      {socials.map((social, index) => {
+        const kindName = t(`s33.website.kinds.${social.kind}`)
+        const error = problem(`socials[${index}]`)
+        return (
+          <div key={social.kind} className="flex flex-col gap-1" data-testid="s33-social">
+            <div className="flex flex-wrap items-center gap-2">
+              <Select value={social.kind} onValueChange={(kind) => update(index, { kind: kind as SocialKind })}>
+                <SelectTrigger className="w-36" aria-label={t('s33.website.kind')} data-testid="s33-social-kind">
+                  <SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {[social.kind, ...free].map((k) => (
+                    <SelectItem key={k} value={k}>{t(`s33.website.kinds.${k}`)}</SelectItem>))}
+                </SelectContent>
+              </Select>
+              <Input value={social.handle} maxLength={51} autoCapitalize="none" spellCheck={false}
+                placeholder={t('s33.website.handlePlaceholder')}
+                aria-label={`${kindName} ${t('s33.website.handle')}`} aria-invalid={error ? true : undefined}
+                aria-describedby={error ? `${id}-social-${index}-error` : undefined}
+                className="min-w-0 flex-[1_1_12rem]" data-testid="s33-social-handle"
+                onChange={(event) => update(index, { handle: event.target.value })} />
+              <Button type="button" variant="outline" size="sm" className="rounded-full"
+                data-testid="s33-social-remove" onClick={() => onChange(socials.filter((_, i) => i !== index))}>
+                {t('s33.website.remove', { kind: kindName })}</Button>
+            </div>
+            {error && <p id={`${id}-social-${index}-error`} className="text-destructive text-sm">{error}</p>}
+          </div>
+        )
+      })}
+      {free.length > 0 && (
+        <Button type="button" variant="outline" size="sm" className="self-start rounded-full" data-testid="s33-social-add"
+          onClick={() => onChange([...socials, { kind: free[0], handle: '' }])}>{t('s33.website.add')}</Button>
+      )}
+    </fieldset>
   )
 }
 

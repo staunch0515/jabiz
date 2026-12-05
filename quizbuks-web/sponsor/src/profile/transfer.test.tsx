@@ -25,7 +25,7 @@ const PAGE: MySponsorPage = {
   handle: 'acme-tea', language: 'ja', headline: 'おいしいお茶', cover: 'file-cover', website: 'https://acme.example',
   status: 'PUBLISHED', rejectReason: null, takedownReason: null, takenDownAt: null, publishedAt: null,
   reviewRequired: false, revision: 3, languages: ['ja', 'en'], translations: { en: { headline: 'Good tea' } },
-  translationHashes: {},
+  translationHashes: {}, socials: [], coverAlt: null,
 }
 const PRODUCT: MyProduct = {
   productId: 'pr1', code: 'TEA-1', name: '緑茶', description: null, image: 'file-logo', price: '1200', currency: 'JPY',

@@ -207,28 +207,56 @@ class SponsorOnboardingIT extends AccountItSupport {
         assertThat(request(first.get("approvalRequestId"))).containsEntry("status", "PENDING");
     }
 
-    /** S3: a replaced avatar is released, once nothing refers to it. */
+    /**
+     * S3, Q119k: a replaced avatar is released once nothing refers to it: the approved one when a change replacing it
+     * is approved, a proposed one as soon as another proposal or the approved values replace it.
+     */
     @Test
     void aReplacedAvatarIsReleased() {
         String sara = newSponsor("sara");
         String token = tokenOf(sara, QbRoles.SPONSOR);
-        String first = (String) upload(QbAccounts.AVATAR_POLICY, FileSamples.jpeg(60, 60), "a.jpg", "image/jpeg",
-            token).expectStatus().isCreated().expectBody(MAP).returnResult().getResponseBody().get("fileId");
+        String first = avatar(token);
         Map<String, Object> withFirst = application("Sara", "Acme");
         withFirst.put("avatar", first);
         Map<String, Object> applied = run("QB_SPONSOR_APPLY", token, withFirst);
         decideSponsor(applied.get("approvalRequestId"), "APPROVE", null);
-        String second = (String) upload(QbAccounts.AVATAR_POLICY, FileSamples.jpeg(60, 60), "b.jpg", "image/jpeg",
-            token).expectStatus().isCreated().expectBody(MAP).returnResult().getResponseBody().get("fileId");
+        String second = avatar(token);
         run("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "Sara", "company", "Acme", "avatar", second));
+        // Waiting for review: Takers keep the first.
+        assertThat(fileExists(first)).isTrue();
+        assertThat(onboardingOf(sara).get("avatar").toString()).isEqualTo(first);
+        decideSponsor(changeRequestOf(sara), "APPROVE", null);
+        assertThat(onboardingOf(sara).get("avatar").toString()).isEqualTo(second);
         assertThat(fileExists(first)).isFalse();
         assertThat(fileExists(second)).isTrue();
-        // Saved again with the same avatar, nothing is released.
-        run("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "Sara", "company", "Acme Ltd", "avatar", second));
+
+        // A proposal replaced by another is released at once; the approved values again release the other.
+        String third = avatar(token);
+        run("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "Sara", "company", "Acme", "avatar", third));
+        String fourth = avatar(token);
+        run("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "Sara", "company", "Acme", "avatar", fourth));
+        assertThat(fileExists(third)).isFalse();
+        run("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "Sara", "company", "Acme", "avatar", second));
+        assertThat(fileExists(fourth)).isFalse();
         assertThat(fileExists(second)).isTrue();
-        // Removed: released too.
-        run("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "Sara", "company", "Acme Ltd"));
+
+        // Removed: released once approved.
+        run("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "Sara", "company", "Acme"));
+        assertThat(fileExists(second)).isTrue();
+        decideSponsor(changeRequestOf(sara), "APPROVE", null);
         assertThat(fileExists(second)).isFalse();
+        assertThat(onboardingOf(sara).get("avatar")).isNull();
+    }
+
+    private String avatar(String token) {
+        return (String) upload(QbAccounts.AVATAR_POLICY, FileSamples.jpeg(60, 60), "a.jpg", "image/jpeg", token)
+            .expectStatus().isCreated().expectBody(MAP).returnResult().getResponseBody().get("fileId");
+    }
+
+    /** The request the onboarding's change waits for (Q119k). */
+    private static Object changeRequestOf(String userId) {
+        return query("SELECT change_request_id FROM qb_sponsor_version WHERE user_id = ? ORDER BY version_no DESC "
+            + "LIMIT 1", userId).getFirst().get("change_request_id");
     }
 
     private static boolean fileExists(String fileId) {
@@ -295,28 +323,136 @@ class SponsorOnboardingIT extends AccountItSupport {
             .containsExactly(AccountCodes.SPONSOR_ALREADY_APPROVED);
     }
 
+    /** An approved sponsor, as their own session sees them. */
+    private String approvedSponsor(String name, String company) {
+        String userId = newSponsor(name);
+        decideSponsor(run("QB_SPONSOR_APPLY", tokenOf(userId, QbRoles.SPONSOR), application("Sara", company))
+            .get("approvalRequestId"), "APPROVE", null);
+        return userId;
+    }
+
+    /**
+     * Q119k (board S33; replaces Q2-4): an approved sponsor's change of company, introduction and avatar waits for
+     * their operator's review beside the approved values, which Takers keep seeing; their own name changes at once.
+     * Approved, it is put in, without mail or task.
+     */
     @Test
-    void anApprovedSponsorChangesTheirProfileWithoutReview() {
-        String sara = newSponsor("sara");
+    void anApprovedSponsorsChangeWaitsForReviewAndIsPutInOnApproval() {
+        String sara = approvedSponsor("sara", "Acme");
         String token = tokenOf(sara, QbRoles.SPONSOR);
-        Map<String, Object> applied = run("QB_SPONSOR_APPLY", token, application("Sara", "Acme"));
-        decideSponsor(applied.get("approvalRequestId"), "APPROVE", null);
-        long requests = query("SELECT count(*) AS n FROM sys_approval_request_version").stream()
-            .mapToLong(row -> ((Number) row.get("n")).longValue()).sum();
+        int mails = mailTo(sara).size();
 
         Map<String, Object> saved = run("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "Sara Lee",
             "company", "Acme Quizzes", "intro", "New intro", "baseRevision", 2));
-        assertThat(saved).containsEntry("reviewStatus", SponsorStatus.APPROVED).containsEntry("revision", 3);
-        assertThat(onboardingOf(sara)).containsEntry("company", "Acme Quizzes").containsEntry("intro", "New intro")
-            .containsEntry("review_status", SponsorStatus.APPROVED);
+        assertThat(saved).containsEntry("reviewStatus", SponsorStatus.APPROVED).containsEntry("revision", 3)
+            .containsEntry("approval", "PENDING");
+        Object requestId = changeRequestOf(sara);
+        assertThat(onboardingOf(sara)).containsEntry("company", "Acme").containsEntry("intro", "We make **quizzes**.")
+            .containsEntry("contact_name", "Sara Lee").containsEntry("change_company", "Acme Quizzes")
+            .containsEntry("change_intro", "New intro").containsEntry("change_status", SponsorStatus.PENDING)
+            .satisfies(row -> assertThat(row.get("change_submitted_at")).isNotNull());
         assertThat(profileOf(sara)).containsEntry("display_name", "Sara Lee");
-        assertThat(query("SELECT count(*) AS n FROM sys_approval_request_version").getFirst().get("n"))
-            .isEqualTo(requests);
+        assertThat(request(requestId)).containsEntry("subject", SponsorApprovals.SUBJECT)
+            .containsEntry("status", "PENDING").containsEntry("entity_id", saved.get("onboardingId"))
+            .containsEntry("preparer_id", sara);
+        // The reviewers' queue lists it among the applications.
+        assertThat(items("qb.admin.sponsors", tokenOf("reader", QbRoles.ADMIN_CONTENT), Map.of("params",
+            Map.of("waiting", true)))).anySatisfy(row -> assertThat(row).containsEntry("userId", sara)
+            .containsEntry("changeStatus", SponsorStatus.PENDING).containsEntry("company", "Acme"));
+        // A stale revision is still refused; the same change again is the same request and writes nothing.
         assertThat(codes(refused("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "Sara", "company", "Acme",
             "baseRevision", 2), 422))).containsExactly(AccountCodes.SPONSOR_CHANGED);
-        // The same again writes nothing.
         assertThat(run("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "Sara Lee", "company", "Acme Quizzes",
             "intro", "New intro"))).containsEntry("revision", 3);
+        assertThat(changeRequestOf(sara)).isEqualTo(requestId);
+
+        decideSponsor(requestId, "APPROVE", null);
+        assertThat(onboardingOf(sara)).containsEntry("company", "Acme Quizzes").containsEntry("intro", "New intro")
+            .containsEntry("review_status", SponsorStatus.APPROVED).containsEntry("change_status", null)
+            .containsEntry("change_company", null).containsEntry("change_request_id", null);
+        assertThat(mailTo(sara)).hasSize(mails);
+        assertThat(openTasksOf(sara)).isEmpty();
+    }
+
+    /** Q119k: a change sent back keeps the approved values and the reviewer's reason; submitted again, a new request. */
+    @Test
+    void aChangeSentBackKeepsTheApprovedValuesAndTheReason() {
+        String sara = approvedSponsor("sara", "Acme");
+        String token = tokenOf(sara, QbRoles.SPONSOR);
+        int mails = mailTo(sara).size();
+        run("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "Sara", "company", "Acme!!!"));
+        Object first = changeRequestOf(sara);
+        decideSponsor(first, "REJECT", "Use the registered name.");
+        assertThat(onboardingOf(sara)).containsEntry("company", "Acme").containsEntry("change_company", "Acme!!!")
+            .containsEntry("change_status", SponsorStatus.REJECTED)
+            .containsEntry("change_reject_reason", "Use the registered name.")
+            .containsEntry("review_status", SponsorStatus.APPROVED);
+        assertThat(rows(QbAccounts.MY_SPONSOR_DATASET, token)).singleElement().satisfies(row -> assertThat(row)
+            .containsEntry("changeStatus", SponsorStatus.REJECTED)
+            .containsEntry("changeRejectReason", "Use the registered name."));
+        assertThat(mailTo(sara)).hasSize(mails);
+        assertThat(openTasksOf(sara)).isEmpty();
+
+        run("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "Sara", "company", "Acme Ltd"));
+        Object second = changeRequestOf(sara);
+        assertThat(second).isNotNull().isNotEqualTo(first);
+        assertThat(onboardingOf(sara)).containsEntry("change_status", SponsorStatus.PENDING)
+            .containsEntry("change_reject_reason", null);
+        decideSponsor(second, "APPROVE", null);
+        assertThat(onboardingOf(sara)).containsEntry("company", "Acme Ltd");
+    }
+
+    /**
+     * Q119k: a change submitted again while it waits replaces the request (a late result of the old one changes
+     * nothing); the approved values saved again withdraw it (no button: decided for Q119k); the name alone asks for
+     * no review.
+     */
+    @Test
+    void aNewChangeReplacesTheRequestAndTheApprovedValuesWithdrawIt() {
+        String sara = approvedSponsor("sara", "Acme");
+        String token = tokenOf(sara, QbRoles.SPONSOR);
+        run("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "Sara", "company", "Acme 1"));
+        Object first = changeRequestOf(sara);
+        run("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "Sara", "company", "Acme 2"));
+        Object second = changeRequestOf(sara);
+        assertThat(second).isNotEqualTo(first);
+        assertThat(request(first)).containsEntry("status", "SUPERSEDED");
+        Object onboardingId = onboardingOf(sara).get("onboarding_id");
+        runAsSystem("QB_SPONSOR_APPROVAL_RESULT", body("subject", SponsorApprovals.SUBJECT, "entityId", onboardingId,
+            "status", "APPROVED", "requestId", first, "preparerId", sara));
+        // A forged approval of the pending request changes nothing either: the request is not approved.
+        runAsSystem("QB_SPONSOR_APPROVAL_RESULT", body("subject", SponsorApprovals.SUBJECT, "entityId", onboardingId,
+            "status", "APPROVED", "requestId", second, "preparerId", sara));
+        assertThat(onboardingOf(sara)).containsEntry("company", "Acme").containsEntry("change_company", "Acme 2");
+
+        run("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "Sara", "company", "Acme",
+            "intro", "We make **quizzes**."));
+        assertThat(request(second)).containsEntry("status", "WITHDRAWN");
+        assertThat(onboardingOf(sara)).containsEntry("company", "Acme").containsEntry("change_status", null)
+            .containsEntry("change_company", null);
+
+        long requests = ((Number) query("SELECT count(*) AS n FROM sys_approval_request_version").getFirst()
+            .get("n")).longValue();
+        run("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "Sara Lee", "company", "Acme",
+            "intro", "We make **quizzes**."));
+        assertThat(onboardingOf(sara)).containsEntry("contact_name", "Sara Lee").containsEntry("change_status", null);
+        assertThat(((Number) query("SELECT count(*) AS n FROM sys_approval_request_version").getFirst().get("n"))
+            .longValue()).isEqualTo(requests);
+    }
+
+    /** Q119k: with the review switch on, a change is put in at once, as an application is approved at once. */
+    @Test
+    void theReviewSwitchPutsAChangeInAtOnce() {
+        String sara = approvedSponsor("sara", "Acme");
+        autoApproveSponsors(true);
+        try {
+            Map<String, Object> saved = run("QB_SPONSOR_PROFILE_SAVE", tokenOf(sara, QbRoles.SPONSOR),
+                body("displayName", "Sara", "company", "Acme Now"));
+            assertThat(saved).containsEntry("approval", "NOT_REQUIRED");
+            assertThat(onboardingOf(sara)).containsEntry("company", "Acme Now").containsEntry("change_status", null);
+        } finally {
+            autoApproveSponsors(false);
+        }
     }
 
     /** Q65b: the introduction is the sponsor page's "About us" too, as long as the page's own story was. */
@@ -336,11 +472,11 @@ class SponsorOnboardingIT extends AccountItSupport {
         Map<String, Object> applied = run("QB_SPONSOR_APPLY", token, longest);
         assertThat(((String) onboardingOf(sara).get("intro"))).hasSize(5_000);
         decideSponsor(applied.get("approvalRequestId"), "APPROVE", null);
-        // Changing the profile afterwards checks the same limit.
+        // Changing the profile afterwards checks the same limit (Q119k: the process tells it, under the page's field, for
+        // the change it writes).
         assertThat(violations(refused("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "Sara", "company", "Acme",
-            "intro", "x".repeat(5_001)), 400))).extracting(v -> v.get("field")).contains("intro");
-        run("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "Sara", "company", "Acme", "intro",
-            "x".repeat(5_000)));
+            "intro", "x".repeat(5_001)), 422))).extracting(v -> v.get("field")).contains("intro");
+        saveSponsorProfile(token, body("displayName", "Sara", "company", "Acme", "intro", "x".repeat(5_000)));
         assertThat(((String) onboardingOf(sara).get("intro"))).isEqualTo("x".repeat(5_000));
     }
 

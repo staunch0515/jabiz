@@ -78,6 +78,21 @@ public final class SponsorApprovals {
         return content;
     }
 
+    /**
+     * Q119k (board S33): the content of an approved sponsor's change of name, logo and introduction. Marked as a change
+     * so that it never hashes as an onboarding; the avatar as its key and the translations as stored, as above.
+     */
+    public static Map<String, Object> changeContent(String company, String intro, UUID avatar,
+        Object introTranslations) {
+        Map<String, Object> content = new LinkedHashMap<>();
+        content.put("change", true);
+        content.put("company", company);
+        content.put("intro", intro);
+        content.put("avatar", avatar == null ? null : avatar.toString());
+        content.put("introTranslations", introTranslations == null ? null : introTranslations.toString());
+        return content;
+    }
+
     /** The hash of the content, as the platform computes it for the approval. */
     public static String hash(Map<String, ?> content) {
         return ContentHash.of(content);

@@ -81,10 +81,22 @@ public final class SponsorPageProcesses {
      * @param cover        a file of the policy {@code qb.sponsor-page-image} the caller uploaded; none to have none
      * @param website      an https link
      * @param baseRevision the revision the caller edited; when given and no longer current, 422
+     * @param socials      Q119k: the social accounts, at most one of each kind; none (null) keeps the stored ones
+     * @param coverAlt     Q119k: what Takers read where the cover does not show; none (null) keeps the stored one,
+     *                     blank removes it, and a page without a cover has none
      */
     public record SaveInput(@NotBlank @Size(max = QbSponsorPages.HANDLE_LENGTH) String handle, @NotBlank String language, @NotBlank String headline,
         UUID cover, String website, Long baseRevision, List<String> languages,
-        Map<String, Map<String, String>> translations, List<String> confirmed) {
+        Map<String, Map<String, String>> translations, List<String> confirmed, List<Social> socials,
+        String coverAlt) {
+
+        /** A save without social accounts or the cover's description (before Q119k): it keeps the stored ones. */
+        public SaveInput(String handle, String language, String headline, UUID cover, String website,
+            Long baseRevision, List<String> languages, Map<String, Map<String, String>> translations,
+            List<String> confirmed) {
+            this(handle, language, headline, cover, website, baseRevision, languages, translations, confirmed, null,
+                null);
+        }
 
         /** A save of the page in its own language only (before Q73c). */
         public SaveInput(String handle, String language, String headline, UUID cover, String website,
@@ -92,6 +104,14 @@ public final class SponsorPageProcesses {
             this(handle, language, headline, cover, website, baseRevision, null, null, null);
         }
     }
+
+    /**
+     * Q119k: a social account of the page.
+     *
+     * @param kind   one of {@link QbSponsorPages#SOCIAL_KINDS}
+     * @param handle the account's name, without the {@code @}
+     */
+    public record Social(String kind, String handle) {}
 
     /** @param baseRevision the revision the caller submits; when given and no longer current, 422 */
     public record SubmitInput(Long baseRevision) {}
@@ -195,6 +215,11 @@ public final class SponsorPageProcesses {
             sources, others, input.confirmed());
         TextTranslations.problems(offered, others, input.translations(), translations, sources,
             Map.of(HEADLINE, QbSponsorPages.HEADLINE_LENGTH), true).forEach(ctx::reject);
+        String socials = input.socials() == null ? page == null ? null : page.get("socials") : socials(ctx,
+            input.socials());
+        // The field's length is checked by the platform with the write, as the headline's.
+        String coverAlt = input.coverAlt() == null ? page == null ? null : page.get("coverAlt")
+            : blankToNull(input.coverAlt().strip());
         if (ctx.hasViolations()) {
             return;
         }
@@ -204,6 +229,8 @@ public final class SponsorPageProcesses {
         values.put("headline", input.headline());
         values.put("cover", input.cover());
         values.put("website", blankToNull(input.website()));
+        values.put("socials", socials);
+        values.put("coverAlt", input.cover() == null ? null : coverAlt);
         values.put("languages", offered.isEmpty() ? null : String.join(",", offered));
         values.put("translations", PublicationLanguages.toJson(translations));
         if (page == null) {
@@ -223,6 +250,41 @@ public final class SponsorPageProcesses {
         }
         write(ctx, page, values, null);
     }
+
+    /**
+     * Q119k: the social accounts as stored (JSON, in the order given; null for none). An unknown kind, a second account
+     * of one kind or a name that is not one is refused, with the account's place.
+     */
+    static String socials(ProcessContext ctx, List<Social> given) {
+        List<Map<String, String>> stored = new ArrayList<>();
+        java.util.Set<String> kinds = new java.util.HashSet<>();
+        for (int i = 0; i < given.size(); i++) {
+            Social social = given.get(i);
+            String kind = social == null || social.kind() == null ? null : social.kind().strip();
+            String name = social == null || social.handle() == null ? null : social.handle().strip();
+            if (name != null && name.startsWith("@")) {
+                name = name.substring(1);
+            }
+            if (kind == null || !QbSponsorPages.SOCIAL_KINDS.contains(kind) || !kinds.add(kind) || name == null
+                || !name.matches(QbSponsorPages.SOCIAL_HANDLE_PATTERN)) {
+                ctx.reject(new Violation("socials[" + i + "]", SponsorPageCodes.SOCIAL_INVALID, "Social account "
+                    + (i + 1) + " is not one of a known kind, is a second of its kind or has no valid name",
+                    Map.of("index", i)));
+                continue;
+            }
+            Map<String, String> account = new LinkedHashMap<>();
+            account.put("kind", kind);
+            account.put("handle", name);
+            stored.add(account);
+        }
+        if (stored.isEmpty()) {
+            return null;
+        }
+        return JSON.writeValueAsString(stored);
+    }
+
+    private static final tools.jackson.databind.json.JsonMapper JSON =
+        tools.jackson.databind.json.JsonMapper.builder().build();
 
     /**
      * Releases the cover the save replaced or removed (root CLAUDE.md, files): the reference is saved first, then the

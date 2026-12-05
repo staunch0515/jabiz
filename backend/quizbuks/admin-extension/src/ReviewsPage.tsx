@@ -27,7 +27,7 @@ import { operatorColumn, useOperatorFilter } from './operator-filter'
 /** The columns sorted on the server, by the template's `list.sorts` field (Q53a). */
 const SORTS = { name: 'name', submittedAt: 'waitingSince' } as const
 /** The columns sorted on the server, by the template's `list.sorts` field (Q53a). */
-const SORTS_2 = { company: 'company', submittedAt: 'submittedAt' } as const
+const SORTS_2 = { company: 'company', submittedAt: 'waitingSince' } as const
 
 const linkClass = 'text-primary font-medium underline-offset-4 hover:underline'
 
@@ -108,10 +108,17 @@ function SponsorQueue({ filters, across }: Across) {
         )
       },
     },
+    {
+      // Q119k: an approved sponsor's change of profile waits in the same queue as the applications.
+      id: 'kind',
+      header: t('reviews.kind'),
+      cell: ({ row }) => (row.original.change ? t('sponsor.change.queue') : t('reviews.application')),
+    },
     { id: 'contactName', header: t('reviews.contactName'), cell: ({ row }) => row.original.contactName ?? '' },
     { id: 'email', header: t('reviews.email'), cell: ({ row }) => row.original.email ?? '' },
     ...(across ? [operatorColumn<SponsorRow>(t('pickers.operatorColumn'))] : []),
-    { id: 'submittedAt', header: t('reviews.submittedAt'), cell: ({ row }) => when(row.original.submittedAt) },
+    { id: 'submittedAt', header: t('reviews.submittedAt'),
+      cell: ({ row }) => when(row.original.waitingSince ?? row.original.submittedAt) },
   ], [t, across])
   if (query.isError) return <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
   return (

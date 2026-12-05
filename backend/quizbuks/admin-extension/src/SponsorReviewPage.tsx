@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import {
@@ -22,7 +22,7 @@ import {
   useAuth,
   type DescriptionItem,
 } from '@jabiz/admin'
-import { readSponsor, readUser } from './api'
+import { readSponsor, readUser, type Sponsor, type SponsorChange } from './api'
 import { readSponsorAsOperator } from './operator-api'
 import { readRewardDefaults, readSponsorMethods, REWARD_METHODS, setSponsorMethods, type RewardMethod } from './reward-api'
 import { AVATAR_VARIANTS, DICTIONARY, isUserId, PATH, PERMISSION, SPONSOR_PENDING } from './ids'
@@ -121,6 +121,60 @@ function RewardMethods({ userId }: { userId: string }) {
 }
 
 /**
+ * Q119k (board S33): an approved sponsor's change of name, logo and introduction beside the approved values, and the
+ * decision on it while it waits (the same subject and panel as the application's).
+ */
+function ChangeSection({ sponsor, change, onDecided }: {
+  sponsor: Sponsor
+  change: SponsorChange
+  onDecided: (status: string) => void
+}) {
+  const { t } = useTranslation(EXTENSION_NAMESPACE)
+  const { can } = useAuth()
+  const notSet = t('common.notSet')
+  const pending = change.status === SPONSOR_PENDING && !!change.requestId
+  const languages = [...new Set([...Object.keys(sponsor.introTranslations), ...Object.keys(change.introTranslations)])]
+  const row = (key: string, label: string, now: ReactNode, proposed: ReactNode, same: boolean) => (
+    <div key={key} className="grid gap-2 border-t py-3 md:grid-cols-[10rem_1fr_1fr]" data-testid={`sponsor-change-${key}`}
+      data-changed={same ? undefined : 'true'}>
+      <h3 className="font-semibold">{label}</h3>
+      <div><p className="text-muted-foreground text-xs">{t('sponsor.change.now')}</p>{now}</div>
+      <div>
+        <p className="text-muted-foreground text-xs">{t('sponsor.change.proposed')}</p>
+        {same ? <p className="text-muted-foreground text-sm">{t('sponsor.change.unchanged')}</p> : proposed}
+      </div>
+    </div>
+  )
+  const text = (value: string | null) => value ? <MarkdownView text={value} /> : <p className="text-muted-foreground text-sm">{notSet}</p>
+  const avatar = (id: string | null) => id ? <FilePreview fileId={id} field={AVATAR} width={96} />
+    : <p className="text-muted-foreground text-sm">{t('sponsor.noAvatar')}</p>
+  return (
+    <Section title={t('sponsor.change.title')} testId="sponsor-change">
+      <p className="text-sm" data-testid="sponsor-change-state">
+        {pending ? t('sponsor.change.pending', { when: when(change.submittedAt) })
+          : t('sponsor.change.rejected', { when: when(change.submittedAt), reason: change.rejectReason ?? '' })}
+      </p>
+      <div>
+        {row('company', t('sponsor.company'), <p>{sponsor.company ?? notSet}</p>, <p>{change.company ?? notSet}</p>,
+          sponsor.company === change.company)}
+        {row('avatar', t('sponsor.avatar'), avatar(sponsor.avatar), avatar(change.avatar), sponsor.avatar === change.avatar)}
+        {row('intro', t('sponsor.intro'), text(sponsor.intro), text(change.intro), sponsor.intro === change.intro)}
+        {languages.map((language) => {
+          const now = sponsor.introTranslations[language]?.intro ?? null
+          const proposed = change.introTranslations[language]?.intro ?? null
+          return row(`intro-${language}`,
+            t('sponsor.introIn', { language: t(`preview.languages.${language}`, { defaultValue: language }) }),
+            <div lang={language}>{text(now)}</div>, <div lang={language}>{text(proposed)}</div>, now === proposed)
+        })}
+      </div>
+      {pending && (can(PERMISSION.reviewSponsor)
+        ? <ApprovalPanel requestId={change.requestId!} onDecided={onDecided} />
+        : <p className="text-muted-foreground text-sm">{t('sponsor.notAllowed')}</p>)}
+    </Section>
+  )
+}
+
+/**
  * A sponsor's application as the reviewer decides it (P-09): the contact name, company, introduction and picture the
  * approval is bound to, when the terms were accepted, and the account's address and whether it is verified. The
  * decision is the platform's `ApprovalPanel`, offered while the application waits; afterwards the page reads again
@@ -139,7 +193,8 @@ export default function SponsorReviewPage() {
   const sponsor = useQuery({
     queryKey: ['qb-ext', 'sponsor', userId, operator],
     queryFn: async () => (operator ? (await readSponsorAsOperator(userId))?.sponsor ?? null : readSponsor(userId)),
-    refetchInterval: (query) => after.interval(query.state.data?.reviewStatus === SPONSOR_PENDING),
+    refetchInterval: (query) => after.interval(query.state.data?.reviewStatus === SPONSOR_PENDING
+      || query.state.data?.change?.status === SPONSOR_PENDING),
     refetchOnWindowFocus: false,
   })
   const user = useQuery({
@@ -233,6 +288,7 @@ export default function SponsorReviewPage() {
           </div>
         ))}
       </Section>
+      {s.change && <ChangeSection sponsor={s} change={s.change} onDecided={decided} />}
       <Section title={t('publication.decision')} testId="sponsor-decision">{decision}</Section>
       {/* F-M3: the Sponsor's company verification now, with a link to its verifications. */}
       {can(PERMISSION.verificationRead) && <SponsorVerificationLine userId={userId} />}

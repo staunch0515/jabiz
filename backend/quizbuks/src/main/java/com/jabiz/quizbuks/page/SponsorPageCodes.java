@@ -9,6 +9,8 @@ public final class SponsorPageCodes {
     public static final String HANDLE_TAKEN = "QB_SPONSOR_PAGE_HANDLE_TAKEN";
     public static final String HEADLINE_BLANK = "QB_SPONSOR_PAGE_HEADLINE_BLANK";
     public static final String WEBSITE_FORMAT = "QB_SPONSOR_PAGE_WEBSITE_FORMAT";
+    /** Q119k: a social account of an unknown kind, a second of one kind, or a name that is not one. */
+    public static final String SOCIAL_INVALID = "QB_SPONSOR_PAGE_SOCIAL_INVALID";
     /** The page changed since the caller read it (another tab, another member). */
     public static final String CHANGED = "QB_SPONSOR_PAGE_CHANGED";
     /** Only a sponsor whose onboarding is approved publishes a page. */
@@ -36,7 +38,7 @@ public final class SponsorPageCodes {
 
     public static final List<String> ALL = List.of(HANDLE_FORMAT, HANDLE_TAKEN, HEADLINE_BLANK, WEBSITE_FORMAT,
         CHANGED, SPONSOR_NOT_APPROVED, STATE, REVIEW_REQUIRED, PRODUCT_NAME_BLANK, PRODUCT_LIMIT, PRODUCT_PRICE,
-        PRODUCT_CHANGED, PRODUCT_STATE, QUIZ_PRODUCTS, PRODUCT_CODE_FORMAT, PRODUCT_CODE_TAKEN);
+        PRODUCT_CHANGED, PRODUCT_STATE, QUIZ_PRODUCTS, PRODUCT_CODE_FORMAT, PRODUCT_CODE_TAKEN, SOCIAL_INVALID);
 
     private SponsorPageCodes() {
     }
