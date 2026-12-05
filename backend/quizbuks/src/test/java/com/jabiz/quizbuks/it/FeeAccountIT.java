@@ -267,6 +267,8 @@ class FeeAccountIT extends PlayItSupport {
         Map<String, Object> paid = invoice(sponsor);
         assertThat(paid.get("payment_transaction_id")).isNotNull();
         assertThat(paid.get("paid_at")).isNotNull();
+        // Q119f: paid by hand, not by the automatic payment ("已付", not "已付 · 自动").
+        assertThat(paid).containsEntry("auto_paid", false);
         assertThat(lines(QbFees.INVOICE, invoiceId)).containsExactly("2160 DEBIT 400", "1130 CREDIT 400",
             "2160 DEBIT 200", "1130 CREDIT 200");
         assertThat(codes(refused(FeeProcesses.PAY, token, body("invoiceId", invoiceId), 422)))
