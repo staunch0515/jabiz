@@ -31,7 +31,9 @@ test('every old address of the Sponsor app leads to its new place', async ({ pag
   await expect(page).toHaveURL(/\/sponsor\/home$/)
   for (const rule of LEGACY) {
     await page.goto(`/sponsor${rule.example}`)
-    await expect(page, rule.example).toHaveURL(new URL(`/sponsor${rule.expect}`, page.url()).href)
+    // Q119g: the application's page leads an approved Sponsor (this one) on to the public page (S33).
+    const expected = rule.expect === '/company/basics' ? '/company/page' : rule.expect
+    await expect(page, rule.example).toHaveURL(new URL(`/sponsor${expected}`, page.url()).href)
   }
 })
 
