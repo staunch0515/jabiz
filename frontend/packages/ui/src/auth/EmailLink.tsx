@@ -21,7 +21,8 @@ import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription } from '../components/ui/alert'
 import { Button } from '../components/ui/button'
 import { CompleteSignUp } from './CompleteSignUp'
-import { AuthField, AuthFrame, AuthLink, AuthSubmit, navigateTo, OtherAddressButton, Outcome, useMainButtonClass } from './frame'
+import { AuthField, AuthFrame, AuthLink, AuthSubmit, InvalidLinkBack, navigateTo, OtherAddressButton, Outcome,
+  useMainButtonClass } from './frame'
 import type { MailLinkInfo, MailLinkPageBase } from './MailLinkPage'
 import { MailSent, useDuration } from './MailSent'
 import { MfaCodeStep } from './MfaCodeStep'
@@ -264,11 +265,15 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
       )}
     </Button>
   )
-  const below = state.kind === 'invalid'
+  const backOnly = props.invalidLink === 'signIn'
+  const below = state.kind === 'invalid' && !backOnly
     ? <span data-testid="email-link-other-device">{t('emailLink.otherDevice')}</span> : undefined
+  const titleIcon = state.kind === 'invalid' || state.kind === 'refused' || state.kind === 'failed' ? 'alert'
+    : state.kind === 'enrolled' ? 'ok' : 'mail'
 
   return (
-    <AuthFrame brand={brand} appearance={appearance} title={title} testId="email-link" below={below}>
+    <AuthFrame brand={brand} appearance={appearance} title={title} testId="email-link" below={below}
+      titleIcon={titleIcon}>
       {state.kind === 'checking' && (
         // Grey lines where the page will be, no spinner (phase 17zz36); the words for screen readers only.
         <div className="flex flex-col gap-3" role="status" data-testid="email-link-checking">
@@ -316,6 +321,18 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
             data-testid="email-link-start" onClick={() => void start()}>
             {t('emailLink.signIn')}
           </Button>
+          {props.notMe && (
+            // Phase 17zz39: not asked for by this person — nothing is used, back to the sign-in page.
+            <Button asChild size="lg" variant="outline" className="w-full">
+              {props.signInPath ? (
+                <AuthLink to={props.signInPath} onNavigate={onNavigate} hrefOf={hrefOf} data-testid="email-link-not-me">
+                  {t('emailLink.notMe')}
+                </AuthLink>
+              ) : (
+                <a href={appPath} data-testid="email-link-not-me">{t('emailLink.notMe')}</a>
+              )}
+            </Button>
+          )}
         </>
       )}
       {state.kind === 'code' && (
@@ -389,7 +406,12 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
           <span data-state="failed">{t('account.failed')}</span>
         </Outcome>
       )}
-      {state.kind === 'invalid' && (
+      {state.kind === 'invalid' && backOnly && (
+        <InvalidLinkBack signInPath={props.signInPath} appPath={appPath} onNavigate={onNavigate} hrefOf={hrefOf}
+          testId="email-link-state"
+          body={t('emailLink.invalidBody', { duration: duration(info?.emailLinkTtlSeconds ?? 900) })} />
+      )}
+      {state.kind === 'invalid' && !backOnly && (
         <>
           <p className="text-base leading-relaxed" data-testid="email-link-state" data-state="invalid">
             {t('emailLink.invalidBody', { duration: duration(info?.emailLinkTtlSeconds ?? 900) })}

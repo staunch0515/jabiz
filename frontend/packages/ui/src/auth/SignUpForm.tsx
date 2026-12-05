@@ -1,12 +1,14 @@
-import { LANGUAGE_NAMES, languages, register as registerAccount, type Language, type Registration } from '@jabiz/client'
+import { entryInfo, LANGUAGE_NAMES, languages, register as registerAccount, resendVerification, type Language,
+  type Registration } from '@jabiz/client'
 import { Mail, User } from 'lucide-react'
-import { useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { useForm, useWatch, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../components/ui/button'
 import { Label } from '../components/ui/label'
+import { Separator } from '../components/ui/separator'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
-import { OidcButtons, type OidcProvider } from './OidcButtons'
+import { OidcButtons, useOidcProviders, type OidcProvider } from './OidcButtons'
 import { AUTH_LINK_CLASS, AuthError, AuthField, AuthFrame, AuthLink, AuthSubmit, Outcome, type AuthNavigation } from './frame'
 import { NewPasswordFields, ResendVerification, type NewPassword } from './MailLinkPage'
 import { EntryTabs, useRetryWait } from './entry'
@@ -60,6 +62,29 @@ export interface SignUpFormProps extends AuthNavigation {
   }
   /** Small print at the bottom of the card: the texts signing up agrees to, say. */
   note?: ReactNode
+  /** A line at the top of the card, before everything else (phase 17zz39): what signing up is for. */
+  lead?: ReactNode
+  /** The identity providers first, then "or with your e-mail" and the form (phase 17zz39); the form first by default. */
+  providersFirst?: boolean
+  /** The name first, then the address and the password (phase 17zz39); the address first by default. */
+  nameFirst?: boolean
+  /** The password typed twice (the default); `false` asks for it once (phase 17zz39). */
+  confirmPassword?: boolean
+  /**
+   * The language of the mails offered as a choice (the default); `false` takes the page's language without asking
+   * (phase 17zz39: the account's settings change it later).
+   */
+  mailLanguage?: boolean
+  /** A line under the address field (phase 17zz39): which address to use. */
+  emailHint?: string
+  /** The entry's rule for passwords said under the password field ("at least 10 characters", phase 17zz39). */
+  passwordRule?: boolean
+  /**
+   * After signing up: `link` (the default) is "didn't get the mail?" and back to signing in, under the tabs;
+   * `buttons` (phase 17zz39, QuizBuks board S2 ①) is a card of its own titled for the mailbox, with "send it again"
+   * (to the same address, answered alike for every address) and "use another address" (back to the form).
+   */
+  sentActions?: 'link' | 'buttons'
 }
 
 /**
@@ -68,7 +93,8 @@ export interface SignUpFormProps extends AuthNavigation {
  * refused, so the form then always says to look in the mailbox ({@link SignUpSent}); the mail says what happened.
  */
 export function SignUpForm({ brand, appearance, signInPath, extra, onSubmitted, submit = registerAccount, oidc, note, onNavigate,
-  hrefOf, tabs: withTabs, signUpPath }: SignUpFormProps) {
+  hrefOf, tabs: withTabs, signUpPath, lead, providersFirst, nameFirst, confirmPassword = true, mailLanguage = true,
+  emailHint, passwordRule, sentActions = 'link' }: SignUpFormProps) {
   const { t, i18n } = useTranslation(AUTH_NAMESPACE)
   const languageId = useId()
   const [sent, setSent] = useState<string | null>(null)
@@ -91,15 +117,42 @@ export function SignUpForm({ brand, appearance, signInPath, extra, onSubmitted, 
   const tabs = withTabs && signInPath && selfRegistration
     ? <EntryTabs current="signUp" signInPath={signInPath} signUpPath={signUpPath} {...navigation} /> : undefined
 
+  const minLength = useMinLength(!!passwordRule)
+  // Loaded here (none without `oidc`) so that "or with your e-mail" shows only under buttons that are there.
+  const offered = useOidcProviders(oidc ? oidc.providers : NONE)
   if (sent !== null) {
-    return <SignUpSent brand={brand} appearance={appearance} email={sent} signInPath={signInPath} tabs={tabs} {...navigation} />
+    return sentActions === 'buttons'
+      ? <SignUpMailed brand={brand} appearance={appearance} email={sent} onOtherAddress={() => setSent(null)} />
+      : <SignUpSent brand={brand} appearance={appearance} email={sent} signInPath={signInPath} tabs={tabs} {...navigation} />
   }
 
   const errors = form.formState.errors
+  const nameField = (
+    <AuthField
+      icon={User}
+      placeholder={t('signUp.displayName')}
+      autoComplete="name"
+      {...form.register('displayName')}
+    />
+  )
+  const providers = oidc && (
+    <OidcButtons returnTo={oidc.returnTo} providers={offered} start={oidc.start} layout={oidc.layout}
+      purpose="signUp" bare={providersFirst}
+      onError={(e) => setError(e === null || hold(e) ? null : t('common.error'))} />
+  )
   return (
     <AuthFrame brand={brand} appearance={appearance} title={t('signUp.title')} testId="sign-up" tabs={tabs}
       showOtherEntry>
+      {lead && <p className="text-[0.9375rem] leading-relaxed" data-testid="sign-up-lead">{lead}</p>}
       {(error ?? waitMessage) && <AuthError message={(error ?? waitMessage)!} testId="sign-up-error" />}
+      {providersFirst && providers}
+      {providersFirst && offered.length > 0 && (
+        <div className="text-muted-foreground flex items-center gap-3 text-sm" data-testid="sign-up-or-email">
+          <Separator className="flex-1" />
+          {t('signUp.orEmail')}
+          <Separator className="flex-1" />
+        </div>
+      )}
       <form
         noValidate
         className="flex flex-col gap-4"
@@ -126,22 +179,20 @@ export function SignUpForm({ brand, appearance, signInPath, extra, onSubmitted, 
           }
         })}
       >
+        {nameFirst && nameField}
         <AuthField
           icon={Mail}
           type="email"
           placeholder={t('account.email')}
           autoComplete="email"
+          hint={emailHint}
           error={errors.email?.message}
           {...form.register('email', { validate: (v) => v.trim() !== '' || t('account.emailRequired') })}
         />
-        <AuthField
-          icon={User}
-          placeholder={t('signUp.displayName')}
-          autoComplete="name"
-          {...form.register('displayName')}
-        />
-        <NewPasswordFields form={form as unknown as UseFormReturn<NewPassword>} serverError={fieldError} />
-        {languages.length > 1 && (
+        {!nameFirst && nameField}
+        <NewPasswordFields form={form as unknown as UseFormReturn<NewPassword>} serverError={fieldError}
+          confirm={confirmPassword} minLength={minLength} />
+        {mailLanguage && languages.length > 1 && (
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={languageId}>{t('signUp.language')}</Label>
             <Select value={locale} onValueChange={(lang) => form.setValue('locale', lang)}>
@@ -166,10 +217,7 @@ export function SignUpForm({ brand, appearance, signInPath, extra, onSubmitted, 
           {t('signUp.haveAccount')}
         </AuthLink>
       )}
-      {oidc && (
-        <OidcButtons returnTo={oidc.returnTo} providers={oidc.providers} start={oidc.start} layout={oidc.layout}
-          purpose="signUp" onError={(e) => setError(e === null || hold(e) ? null : t('common.error'))} />
-      )}
+      {!providersFirst && providers}
       {note && <div className="text-muted-foreground text-center text-sm" data-testid="sign-up-note">{note}</div>}
     </AuthFrame>
   )
@@ -210,6 +258,65 @@ export function SignUpSent({ brand, appearance, email, signInPath, onNavigate, h
           {t('login.back')}
         </AuthLink>
       )}
+    </AuthFrame>
+  )
+}
+
+const NONE: readonly OidcProvider[] = []
+
+/** The entry's shortest password, asked only when wanted (`passwordRule`); none until it is known. */
+function useMinLength(wanted: boolean): number | undefined {
+  const [minLength, setMinLength] = useState<number>()
+  useEffect(() => {
+    if (!wanted) return undefined
+    let live = true
+    entryInfo()
+      .then((info) => {
+        if (live) setMinLength(info.passwordMinLength)
+      })
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [wanted])
+  return minLength
+}
+
+/**
+ * After signing up, as a card of its own (`sentActions="buttons"`, phase 17zz39; QuizBuks board S2 ①): look in the
+ * mailbox, then "send it again" to the same address (answered alike for every address) or "use another address".
+ */
+function SignUpMailed({ brand, appearance, email, onOtherAddress }:
+  { brand: ReactNode; appearance?: boolean; email: string; onOtherAddress(): void }) {
+  const { t } = useTranslation(AUTH_NAMESPACE)
+  const [state, setState] = useState<'idle' | 'busy' | 'resent' | 'failed'>('idle')
+  return (
+    <AuthFrame brand={brand} appearance={appearance} title={t('signUp.sentTitle')} testId="sign-up-sent" titleIcon="mail">
+      <div className="flex flex-col gap-1" data-testid="sign-up-state" role="status">
+        <p className="text-base leading-relaxed">{t('signUp.sent', { email })}</p>
+        <p className="text-muted-foreground text-[0.9375rem] leading-relaxed">{t('signUp.sentHint')}</p>
+      </div>
+      {state === 'resent' && <Outcome ok testId="resend-state">{t('account.resent')}</Outcome>}
+      {state === 'failed' && <AuthError message={t('account.failed')} testId="resend-error" />}
+      <div className="flex flex-wrap gap-2">
+        <Button className="min-h-11 rounded-full px-5 font-bold" disabled={state === 'busy'}
+          aria-busy={state === 'busy' || undefined} data-testid="sign-up-send-again"
+          onClick={async () => {
+            setState('busy')
+            try {
+              await resendVerification(email)
+              setState('resent')
+            } catch {
+              setState('failed')
+            }
+          }}>
+          {t('signUp.sendAgain')}
+        </Button>
+        <Button variant="outline" className="min-h-11 rounded-full px-5 font-bold" data-testid="sign-up-other-address"
+          onClick={onOtherAddress}>
+          {t('signUp.otherAddress')}
+        </Button>
+      </div>
     </AuthFrame>
   )
 }

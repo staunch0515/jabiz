@@ -13,7 +13,7 @@ export { AuthFrame, AuthField, AuthSubmit, AuthLink, AuthError, Outcome, Continu
 export type { AuthFrameProps, AuthNavigation } from './frame'
 export { EntryLayout, EntryLayoutProvider, EntryTabs, EntryLink, useEntryLayout, useRetryWait, useIsWide } from './entry'
 export type {
-  EntryLayoutProps, EntryLayoutSettings, EntryIntro, EntryNotice, EntryOtherEntry, EntryTabsProps,
+  EntryLanguageChoice, EntryLayoutProps, EntryLayoutSettings, EntryIntro, EntryTitleIcon, EntryNotice, EntryOtherEntry, EntryTabsProps,
 } from './entry'
 export { PasswordInput } from './PasswordInput'
 export type { PasswordInputProps } from './PasswordInput'

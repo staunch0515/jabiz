@@ -5945,6 +5945,24 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 
 **17zz38 状态**：实施中。
 
+### 17zz39 入口页的品牌栏样式（2026-12-05，QuizBuks Q119h）
+
+**缘由**：QuizBuks 发起方页面的入口页画板 S1（登录、注册）与 S2（邮件链接页）是左边整高的品牌栏（品牌、作为页面标题的一句话、要点、应用自己的一块如"成为发起方要四步"、
+底部"我是学者 · 打开 App"），右边右上是并排的语言、中间一张卡、卡下是页脚链接。`look` 的 `card` 与 `open` 都排不出来（品牌在顶栏、左栏不是整高、另一方入口在卡下、
+语言是下拉框、没有放应用那一块的位置）。线内兼容：只加可选属性，没有迁移，不新增决策。
+
+| # | 内容 |
+|---|---|
+| 17zz39-1 | `EntryLook` 加 `panel`：宽屏左边整高的品牌栏（颜色取 `--entry-panel` / `--entry-panel-foreground`，未设时为主色），有 `intro` 时那句话是页面的 `h1`、品牌是栏顶的一行；右边是提示区、语言、卡片（标签、表单、`below` 为卡内的浅底说明）、页脚。手机上品牌栏只剩品牌与那句话，表单仍在第一屏，另一方入口在卡下。表单的字段与按钮同 `card`（标签在框上），整行按钮与标签为胶囊。12 §14.1 |
+| 17zz39-2 | `EntryIntro.aside`：要点之下应用自己的一块（只在宽屏）；`card` 与 `panel` 都画。12 §14 |
+| 17zz39-3 | `EntryLayoutSettings.languageChoice`：`select`（缺省）或 `links`（各语言并排，当前的加粗、`aria-pressed`）。12 §14.1 |
+| 17zz39-4 | 示范：门户 `?look=panel` 显示品牌栏样式与并排的语言。测试：`entry-panel.test.tsx`（栏内的品牌、标题、要点、应用的一块、另一方入口；卡内的标签与说明；并排的语言与切换；没有 `intro` 时品牌为标题；登录表单同 `card`；亮暗 axe）；`entry.test.tsx`、`entry-open.test.tsx` 照旧通过 |
+| 17zz39-5 | 各块的可选项（S1b、S2 的画板；缺省全部关闭，原有的块照旧）：`EntryLayoutSettings.titleIcons` 与各状态的 `titleIcon`（`ok` ✓、`mail` ✉、`alert` !，标题上方的圆；有标签时不画），`Outcome` 在开启时为平文的一段。12 §14.2 |
+| 17zz39-6 | `SignUpForm`：`lead`（引导句）、`providersFirst`（第三方在前，之后"或者用邮箱"）、`nameFirst`、`confirmPassword={false}`、`mailLanguage={false}`（邮件语言即页面语言，不问）、`emailHint`、`passwordRule`（入口策略的最短长度）、`sentActions="buttons"`（已寄出的一张卡：图标、"再寄一次"与"换个邮箱"两个按钮）。12 §14.2 |
+| 17zz39-7 | `SignInForm.passkeyHint`：通行密钥按钮下一行说明（`aria-describedby`）。`MailLinkPage`：`confirmPassword={false}`（设新密码只输一次，地址写在说明里 `reset.forBefore` / `forAfter`）、`otherAddress={false}`（加入时不显示"用别的邮箱"）、`invalidLink="signIn"`（不能用的链接只说明并回到登录，不放重寄表单）、`notMe`（邮件登录页的"不是我"）；验证成功的标题与下一步按钮为 `account.verifiedTitle` / `verifiedNext`。测试：`entry-options.test.tsx`（各选项、axe、缺省不变） |
+
+**17zz39 状态**：开发中（`1.3/phase-17zz38-entry-panel`；编号原为 17zz38，与 #881 重复，改为 17zz39）。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |
