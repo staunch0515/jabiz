@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The help page on the profile package (F-C11b, docs/quizbuks/help/profile-package.md) says what the product does:
- * the limit of products, the names of the menu and the buttons, the file's name. Those are numbers and words that
+ * the limit of products, the names of the profile package line's title and buttons (Q119g) and of the dialogs' buttons, the file's name. Those are numbers and words that
  * change in the code and the screens, so this test reads the help and checks them against the parameter's default and
  * the sponsor page's messages, in each of the three languages; and that the three languages say the same things in the
  * same order. A change that makes the help wrong fails here, not for a sponsor.
@@ -27,6 +27,8 @@ class ProfilePackageHelpTest {
 
     private static final Path HELP = Path.of("../../docs/quizbuks/help/profile-package.md");
     private static final Path MESSAGES = Path.of("../../quizbuks-web/sponsor/src/messages.ts");
+    /** The profile package's line on "Sponsor profile" (Q119g): its title and buttons. */
+    private static final Path COMPANY_MESSAGES = Path.of("../../quizbuks-web/sponsor/src/company/messages.ts");
 
     /** The help's heading for each language, and the order of the sponsor page's {@code transfer} messages. */
     private static final Map<String, String> HEADINGS = Map.of("zh", "### 中文 · ", "ja", "### 日本語 · ", "en", "### English · ");
@@ -65,6 +67,19 @@ class ProfilePackageHelpTest {
         return text.substring(starts.get(block), end);
     }
 
+    /** The {@code pack} messages of a language in the company page's messages (the blocks are en, zh, ja in order). */
+    private static String packMessages(String language) throws IOException {
+        String text = Files.readString(COMPANY_MESSAGES, StandardCharsets.UTF_8);
+        List<Integer> starts = new ArrayList<>();
+        Matcher matcher = Pattern.compile("\\n\\s*pack: \\{").matcher(text);
+        while (matcher.find()) {
+            starts.add(matcher.start());
+        }
+        assertThat(starts).as("the pack messages of the three languages").hasSize(3);
+        int start = starts.get(LANGUAGES.indexOf(language));
+        return text.substring(start, text.indexOf('}', start));
+    }
+
     private static String message(String block, String key) {
         Matcher matcher = Pattern.compile("\\b" + Pattern.quote(key) + ": '((?:[^'\\\\]|\\\\.)*)'").matcher(block);
         assertThat(matcher.find()).as("the message " + key).isTrue();
@@ -99,12 +114,13 @@ class ProfilePackageHelpTest {
     }
 
     @Test
-    void theMenuAndTheButtonsAreNamedAsTheScreenNamesThem() throws IOException {
+    void theLineAndTheButtonsAreNamedAsTheScreenNamesThem() throws IOException {
         for (Map.Entry<String, String> help : helpByLanguage().entrySet()) {
             String block = transferMessages(help.getKey());
             String prompt = block.substring(block.indexOf("prompt: {"));
-            List<String> names = List.of(message(block, "menu"), message(block, "title"), message(block, "export"),
-                message(block, "import"), message(block, "copyFix"), message(prompt, "open"), message(prompt, "copy"));
+            String pack = packMessages(help.getKey());
+            List<String> names = List.of(message(pack, "title"), message(pack, "export"), message(pack, "import"),
+                message(pack, "prompt"), message(block, "copyFix"), message(prompt, "copy"));
             for (String name : names) {
                 assertThat(help.getValue()).as(help.getKey() + " help names \"" + name + "\" as the screen does")
                     .contains(name);
