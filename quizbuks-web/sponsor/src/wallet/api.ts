@@ -500,6 +500,8 @@ export const invoiceOwed = (invoice: { total: number; paidAmount: number; credit
 export interface ChargeRow {
   chargeId: string
   kind: 'MONTHLY' | 'MANUAL'
+  /** The charge's kind as the server says it (`FeeRules`: AUDIENCE, DISTRIBUTION, …; Q119f's bills name it). */
+  kindCode: string
   period: string
   billingMode: BillingMode
   amount: number
@@ -519,6 +521,7 @@ export async function searchFeeCharges({ sorts, offset, limit }: TopUpSearch) {
     items: page.items.map((row): ChargeRow => ({
       chargeId: String(row.chargeId),
       kind: row.kind === 'MANUAL' ? 'MANUAL' : 'MONTHLY',
+      kindCode: String(row.kind ?? ''),
       period: String(row.period ?? ''),
       billingMode: row.billingMode === 'POSTPAID' ? 'POSTPAID' : 'PREPAID',
       amount: num(row.amount),

@@ -21,6 +21,8 @@ export const NOTICES_PATH = '/scholars/notices'
 export const CUSTOM_ITEMS_PATH = '/scholars/custom-items'
 
 export const MONEY_PATH = '/money'
+/** Q119f (board S25): the three accounts on one page; their detail pages stay at their own addresses under it. */
+export const MONEY_ACCOUNTS_PATH = '/money/accounts'
 export const TRANSACTIONS_PATH = '/money/transactions'
 export const WALLET_PATH = '/money/wallet'
 export const FEE_ACCOUNT_PATH = '/money/account'

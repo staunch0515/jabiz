@@ -4,7 +4,7 @@ import { SPONSOR } from '../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { quizIdOf } from '../content/paths'
 import { publicationIdOf } from '../publishing/paths'
-import { areaOf, AREA_KEYS, AREAS, bottomBarAreas, COMPANY_AREA, placeOf, rootOf, shownTabs, shownViews, TOP_AREAS } from './areas'
+import { areaOf, AREA_KEYS, AREAS, bottomBarAreas, COMPANY_AREA, placeOf, rootOf, shownTabs, TOP_AREAS } from './areas'
 import defaults from './bottom-bar.default.json'
 import { legacyTarget, LEGACY_RULES } from './legacy'
 import { shellMessages } from './messages'
@@ -65,7 +65,11 @@ describe('the areas (F-F3, Q119a)', () => {
     expect(placeOf('/benefits/purchases/p1')?.view?.key).toBe('purchases')
     expect(placeOf('/publications/abc')?.tab.key).toBe('publications')
     expect(placeOf('/skills')?.area.key).toBe('skills')
-    expect(placeOf('/money/wallet/topups/t1')?.view?.key).toBe('wallet')
+    expect(placeOf('/money/wallet/topups/t1')?.tab.key).toBe('accounts')
+    expect(placeOf('/money/account')?.tab.key).toBe('accounts')
+    expect(placeOf('/money/ai')?.also?.path).toBe('/money/ai')
+    expect(placeOf('/money/accounts')?.tab.key).toBe('accounts')
+    expect(placeOf('/money/transactions')?.tab.key).toBe('transactions')
     expect(placeOf('/company/page/stats')?.view?.key).toBe('stats')
     expect(placeOf('/company/staff')?.tab.key).toBe('staff')
     expect(placeOf('/company')?.view?.key).toBe('overview')
@@ -80,12 +84,11 @@ describe('the areas (F-F3, Q119a)', () => {
   })
 
   it('hide the Kudos wallet without Kudos and the benefits without a benefit role', () => {
+    // Q119f (board S25): the three accounts are one page; the money area opens there either way.
     const money = areaOf('money')!
-    const accounts = money.tabs.find((tab) => tab.key === 'accounts')!
-    expect(shownViews(accounts, ALL).map((v) => v.key)).toEqual(['wallet', 'account', 'ai'])
-    expect(shownViews(accounts, NONE).map((v) => v.key)).toEqual(['account', 'ai'])
-    expect(rootOf(money, ALL)).toBe('/money/wallet')
-    expect(rootOf(money, NONE)).toBe('/money/account')
+    expect(money.tabs.map((tab) => tab.key)).toEqual(['accounts', 'transactions', 'bills'])
+    expect(rootOf(money, ALL)).toBe('/money/accounts')
+    expect(rootOf(money, NONE)).toBe('/money/accounts')
     // S1, board D0: the name's menu in this order, the platform's messages first.
     expect(shownTabs(COMPANY_AREA, NONE).map((tab) => tab.key)).toEqual(['inbox', 'page', 'products', 'library', 'staff',
       'challenges', 'profile', 'mail-server'])
@@ -94,7 +97,8 @@ describe('the areas (F-F3, Q119a)', () => {
 
   it('lead a hidden view to its tab\'s first view, and keep a hidden tab\'s and a top-up\'s addresses', () => {
     const wallet = pageOf('/money/wallet', '', NONE) as ReactElement<{ to: string }>
-    expect(wallet.props.to).toBe('/money/account')
+    expect(wallet.props.to).toBe('/money/accounts')
+    expect((pageOf('/money/wallet', '', ALL) as ReactElement).type).not.toBe((wallet as ReactElement).type)
     expect((pageOf('/benefits', '', NONE) as ReactElement).type).not.toBe((wallet as ReactElement).type)
     expect((pageOf('/scholars', '', ALL) as ReactElement<{ to: string }>).props.to).toBe('/scholars/prizes')
     // A top-up's own page stays without Kudos: Stripe returns a cash top-up there.

@@ -643,12 +643,11 @@ describe('a signed-in Sponsor', () => {
       approvedAt: '2026-10-14T00:00:00Z', revision: 3 }, rewardMethods: 'OFFLINE_REDEEM' })
     window.history.replaceState(null, '', '/wallet')
     render(<App />)
-    // The old address leads to the Kudos wallet's view, which does not show: the accounts' first view instead.
-    await waitFor(() => expect(window.location.pathname).toBe('/money/account'))
+    // The old address leads to the Kudos wallet's page, which does not show: the accounts instead (Q119f).
+    await waitFor(() => expect(window.location.pathname).toBe('/money/accounts'))
     await screen.findByTestId('page-tab-accounts')
-    expect(screen.queryByTestId('page-view-wallet')).toBeNull()
-    expect(screen.getByTestId('page-view-account')).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByTestId('page-view-ai')).toBeInTheDocument()
+    expect(screen.getByTestId('page-tab-accounts')).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByTestId('money-card-wallet')).toBeNull()
     expect(screen.getByTestId('page-tab-transactions')).toBeInTheDocument()
     expect(screen.getByTestId('page-tab-bills')).toBeInTheDocument()
   })

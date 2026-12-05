@@ -24,12 +24,13 @@ import type { TodayReading } from './api'
 import { aiCreditShare, actionMessages, daysLeft, excerpt, waited, type TodoItem } from './todo'
 import { useTodoItems, type TodoState } from './useTodo'
 import './messages'
+import { formatYen } from '../money/format'
 
 /** The most running publications "Today" lists; the publications' page has them all. */
 const LIVE_ON_TODAY = 10
 
-/** An amount of the platform fee account in yen (S1, the requester: the fee account and granted credit say "¥"). */
-export const formatYen = (value: number, language: string) => `¥ ${Math.round(value).toLocaleString(language)}`
+/** An amount of the platform fee account in yen (S1): shared with the money pages (Q119f). */
+export { formatYen }
 
 /** A section of the page: its title and what it holds, a grey placeholder while loading, or its own failure. */
 function Block({ title, testId, loading, failed, onRetry, failedText, placeholder, children }: {

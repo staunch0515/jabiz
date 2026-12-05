@@ -460,7 +460,8 @@ export async function fillSignIn(page: Page, email: string) {
 /**
  * Opens an area of the Sponsor app (F-F3; Q119a: the six areas of the top row, `company` the pages under the Sponsor's
  * name, `sponsor/src/shell/areas.ts`), then one of its tabs (`page-tab-<tab>`) and one of the tab's views
- * (`page-view-<view>`). On a phone the areas are in the drawer at the top left.
+ * (`page-view-<view>`). On a phone the areas are in the drawer at the top left. The money's accounts have no view row
+ * (Q119f, board S25): their `wallet`, `account` and `ai` open from the card's "details".
  */
 export async function openArea(page: Page, area: string, tab?: string, view?: string) {
   const avatar = page.getByTestId('avatar-menu-open')
@@ -479,7 +480,12 @@ export async function openArea(page: Page, area: string, tab?: string, view?: st
     }
     if (tab) await page.getByTestId(`page-tab-${tab}`).click()
   }
-  if (view) await page.getByTestId(`page-view-${view}`).click()
+  if (view && area === 'money' && tab === 'accounts') {
+    const card = ({ wallet: 'wallet', account: 'fee', ai: 'ai' } as Record<string, string>)[view] ?? view
+    await page.getByTestId(`money-card-${card}-details`).click()
+  } else if (view) {
+    await page.getByTestId(`page-view-${view}`).click()
+  }
 }
 
 /** The five areas of the taker app (F-F4). */
