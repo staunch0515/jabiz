@@ -192,9 +192,10 @@ for (const appearance of ['light', 'dark'] as const) {
     // F-F3, Q119a: the home and every area of the top row, each with its first tab, then the pages under the name.
     await openArea(page, 'home')
     await expect(page.getByTestId('today-status')).toBeVisible()
-    // F-F3b: the list of what needs the Sponsor (a new Sponsor has the profile's parts to fill in) is part of the page.
+    // F-F3b: the list of what needs the Sponsor is part of the page; before the approval only the application's row
+    // (S1, board D1b).
     await expect(page.getByTestId('todo')).toBeVisible()
-    await expect(page.getByTestId('todo-profileMissing')).toBeVisible()
+    await expect(page.getByTestId('todo').locator('[data-testid^="todo-onboarding"]')).toHaveCount(1)
     await expectAccessible(page, at('sponsor home'))
     // Q60a-2: the sponsor's page editor, a section of the hub since Q65b (no "My page" in the menu).
     await expect(page.getByRole('link', { name: 'My page' })).toHaveCount(0)
