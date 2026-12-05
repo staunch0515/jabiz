@@ -118,7 +118,7 @@ public class ProspectConfig {
         return DatasetDefinition.define(QbProspects.PUBLIC_TRIALS, d -> d
             .targetEntityType(QbProspects.PROSPECT)
             .scope(s -> s.fixed("status", QbProspects.SENT))
-            .publicRead(p -> p.fields("trialKey", "company", "language", "trial"))
+            .publicRead(p -> p.fields("trialKey", "company", "language", "trial", "domain", "owner"))
             .permissions(QbPermissions.ADMIN_PROSPECT, QbPermissions.SPONSOR_VIEW_WRITE)
             .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));
     }
@@ -166,8 +166,9 @@ public class ProspectConfig {
     }
 
     @Bean
-    ProcessDefinition<ProspectProcesses.ClaimInput, ProspectProcesses.ClaimOutput, ProcessContext> qbProspectClaim() {
-        return ProspectProcesses.claim();
+    ProcessDefinition<ProspectProcesses.ClaimInput, ProspectProcesses.ClaimOutput, ProcessContext> qbProspectClaim(
+        JsonMapper json) {
+        return ProspectProcesses.claim(json);
     }
 
     /**

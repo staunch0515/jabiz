@@ -84,7 +84,7 @@ F-F5（`docs/quizbuks/first-launch-spec.md`）固定的用词。界面、邮件�
 | 知识问答 | 全部知识问答 | すべてのクイズ | All quizzes |
 | 发布 | 全部发布 | すべての公開 | All publications |
 | 技能 | 技能图 | スキルマップ | Skill maps |
-| 学者 | 领奖 / 对话 / 通知与公告 | 景品の受け取り / やり取り / お知らせ | Prize claims / Conversations / Notices & announcements |
+| 学者 | 领奖 / 对话 / 通知与公告 / 邀请名单 / 自定义项目 | 景品の受け取り / やり取り / お知らせ / 招待リスト / カスタム項目 | Prize claims / Conversations / Notices & announcements / Invitation lists / Custom items |
 | 资金 | 账户 / 交易 / 账单 | アカウント / 取引 / 請求書 | Accounts / Transactions / Invoices |
 | 发起方名菜单 | 平台的消息 / 公开主页 / 商品 / 素材库 / 店员 / 挑战与成就 / 发起方资料 / 邮件服务器 / 合作权益 | プラットフォームからのメッセージ / 公開ページ / 商品 / 素材ライブラリ / スタッフ / チャレンジと実績 / 主催者情報 / メールサーバー / 協賛特典 | Platform messages / Public page / Products / Asset library / Staff / Challenges & achievements / Sponsor profile / Mail server / Sponsored benefits |
 

@@ -14,6 +14,8 @@ export const PUBLISHING_PROCESS = {
   invitationAdd: 'QB_INVITATION_ADD',
   invitationRemove: 'QB_INVITATION_REMOVE',
   invitationSend: 'QB_INVITATION_SEND',
+  /** Q119e §3 B3: one invitation's mail once more (24 h after the last, at most 3 sends, within the day's quota). */
+  invitationResend: 'QB_INVITATION_RESEND',
   /** The sponsor's own mail server, which the invitations leave through (Q29). */
   mailServerSet: 'QB_MAIL_SERVER_SET',
   mailServerRemove: 'QB_MAIL_SERVER_REMOVE',
@@ -66,6 +68,9 @@ export const PUBLISHING_TEMPLATE = {
   /** An invited publication's list and its counts (Q25). */
   invitations: 'qb.sponsor.invitations',
   invitationSummary: 'qb.sponsor.invitation-summary',
+  /** Q119e (S19b): the invited-only publications with their lists' sizes, and the mails queued on a day. */
+  invitedPublications: 'qb.sponsor.invited-publications',
+  invitationQuota: 'qb.sponsor.invitation-quota',
   /** The methods the sponsor may publish with now and the highest reward per attempt (Q28). */
   rewardMethods: 'qb.sponsor.reward-methods',
   /** The sponsor's own mail server as the console shows it, never its password (Q29). */

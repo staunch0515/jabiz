@@ -22,6 +22,8 @@ public final class AccountCodes {
     public static final String SPONSOR_NOT_APPROVED = "QB_SPONSOR_NOT_APPROVED";
     public static final String SPONSOR_TERMS_REQUIRED = "QB_SPONSOR_TERMS_REQUIRED";
     public static final String SPONSOR_CHANGED = "QB_SPONSOR_CHANGED";
+    /** Q119h (board S5): the node of becoming a Sponsor is not lit (the parameter names one). */
+    public static final String SPONSOR_APPLY_GATE = "QB_SPONSOR_APPLY_GATE";
     public static final String FILE_NOT_OWN = "QB_FILE_NOT_OWN";
 
     // Bans (422). A banned user's valuable actions are refused in the process too (D-Q2-4).
@@ -33,7 +35,7 @@ public final class AccountCodes {
     /** Every code above. */
     public static final List<String> ALL = List.of(NAME_BLANK, COUNTRY_FORMAT, COMPANY_BLANK, COUNTRY_UNKNOWN,
         PROFILE_CHANGED, SPONSOR_ALREADY_APPROVED, SPONSOR_NOT_APPROVED, SPONSOR_TERMS_REQUIRED, SPONSOR_CHANGED,
-        FILE_NOT_OWN, USER_BANNED, BAN_SELF, BAN_ADMIN, BAN_STATE);
+        SPONSOR_APPLY_GATE, FILE_NOT_OWN, USER_BANNED, BAN_SELF, BAN_ADMIN, BAN_STATE);
 
     private AccountCodes() {}
 }

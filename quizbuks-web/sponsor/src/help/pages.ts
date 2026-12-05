@@ -34,6 +34,11 @@ export function sponsorPageName(path: string, search = ''): SponsorPageName | nu
       if (second === 'products') return 'products'
       if (second === 'inbox') return 'notices'
       return second === 'library' ? 'assets' : null
+    // Q119e: the Takers' area (its prizes have no name on the list).
+    case 'scholars':
+      if (second === 'conversations') return 'conversations'
+      if (second === 'notices') return 'notices'
+      return second === 'invitations' ? 'invitations' : null
     case 'benefits': return 'benefits'
     case 'messages': return second === 'conversations' || tab === 'conversations' ? 'conversations' : 'notices'
     case 'profile': return second === 'page' ? 'page' : 'profile'

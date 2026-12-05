@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
-import { Announcements } from './MessagesPage'
+import { Announcements } from './Announcements'
 
 /**
  * "Platform messages", first under the Sponsor's name (S1, board D0): the platform's announcements and its messages

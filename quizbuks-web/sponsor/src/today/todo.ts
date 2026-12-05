@@ -1,15 +1,15 @@
+import { APPLY_PATH } from '../apply/paths'
 import type { Announcement } from '../notices/api'
-import { profilePath, PROFILE_PATH } from '../profile/paths'
+import { PROFILE_PATH } from '../profile/paths'
 import { PUBLICATIONS_PATH } from '../publishing/paths'
 import {
   AI_CREDIT_PATH,
   ASSETS_PATH,
   BILLS_PATH,
   CONVERSATIONS_PATH,
-  DIGITAL_PRIZES_PATH,
   FEE_ACCOUNT_PATH,
   INBOX_PATH,
-  REDEEM_PATH,
+  prizesPath,
   WALLET_PATH,
 } from '../shell/paths'
 import { NO_TODO, type TodayReading, type TodoCounts } from './api'
@@ -48,9 +48,9 @@ export interface TodoItem {
 
 /** The places the rows lead to. */
 export const TODO_PATH: Record<TodoKey, string> = {
-  claimsToConfirm: REDEEM_PATH,
+  claimsToConfirm: prizesPath(),
   unreadConversations: CONVERSATIONS_PATH,
-  digitalToSend: DIGITAL_PRIZES_PATH,
+  digitalToSend: prizesPath('digital'),
   platformMessages: INBOX_PATH,
   walletRunway: WALLET_PATH,
   fundsShort: WALLET_PATH,
@@ -62,9 +62,9 @@ export const TODO_PATH: Record<TodoKey, string> = {
   exposureLow: `${PUBLICATIONS_PATH}?exposureLow=1`,
   videoUsesToConfirm: `${ASSETS_PATH}/media`,
   profileMissing: PROFILE_PATH,
-  onboardingApply: profilePath('basics'),
-  onboardingInReview: PROFILE_PATH,
-  onboardingRejected: profilePath('basics'),
+  onboardingApply: APPLY_PATH,
+  onboardingInReview: APPLY_PATH,
+  onboardingRejected: APPLY_PATH,
 }
 
 export const TODO_ACTION: Record<TodoKey, TodoAction> = {

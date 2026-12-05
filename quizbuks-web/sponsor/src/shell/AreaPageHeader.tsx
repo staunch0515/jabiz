@@ -2,6 +2,7 @@ import { Button, PageHeader, PageTabs, type PageHeaderProps } from '@jabiz/ui'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { useLocation } from '../qb/router'
+import { useTabBadges } from '../scholars/badges'
 import { placeOf, shownTabs, shownViews, tabRoot, type Place } from './areas'
 import { useShellState } from './context'
 import { spaLink } from './links'
@@ -18,6 +19,7 @@ export function AreaPageHeader(props: Omit<PageHeaderProps, 'icon' | 'tabs'>) {
   const { path } = useLocation()
   const state = useShellState()
   const place = placeOf(path)
+  const badges = useTabBadges(place?.area.key ?? '')
   if (!place) return <PageHeader {...props} />
   const tabs = shownTabs(place.area, state)
   const area = place.area.key
@@ -29,7 +31,7 @@ export function AreaPageHeader(props: Omit<PageHeaderProps, 'icon' | 'tabs'>) {
           {tabs.length > 1 && (
             <PageTabs label={t(`shell.areas.${area}`)} current={place.tab.key}
               tabs={tabs.map((tab) => ({ key: tab.key, label: t(`shell.tabs.${area}.${tab.key}`),
-                path: tabRoot(tab, state) }))}
+                path: tabRoot(tab, state), badge: badges[tab.key] }))}
               renderLink={(tab, linkProps) => spaLink(tab.path, { ...linkProps })} />
           )}
           {withViews && <ViewRow place={place} />}

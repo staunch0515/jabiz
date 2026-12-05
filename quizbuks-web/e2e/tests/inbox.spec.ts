@@ -72,7 +72,7 @@ test('a Sponsor\'s notice reaches its Takers and counts readers without naming t
     const publication = await rewardingPublication(request, sponsor.token, 10, taker.token)
     const title = unique('Last week ')
 
-    // The sponsor writes the notice in the message centre and sends it at once.
+    // The sponsor writes the notice beside their notices (S19): the draft saves itself, then it is sent at once.
     await signIn(page, '/sponsor/', sponsor.email)
     await expect(page.getByTestId('today-status')).toBeVisible()
     await page.goto('/sponsor/scholars/notices')
@@ -81,12 +81,16 @@ test('a Sponsor\'s notice reaches its Takers and counts readers without naming t
     await page.getByRole('option', { name: new RegExp(publication.name) }).click()
     await page.getByTestId('notice-title').fill(title)
     await page.getByTestId('notice-body').fill('Only a week left to answer.')
-    await page.getByTestId('notice-save').click()
-    await expect(page.getByTestId('notice-ready')).toBeVisible()
+    await expect(page.getByTestId('notice-save-state')).toHaveText('Draft · saved automatically')
+    await expect(page.getByTestId('notice-row').filter({ hasText: title })).toHaveAttribute('data-status', 'DRAFT')
+    await expect(page.getByTestId('notice-when').getByRole('radio', { name: 'Now' })).toHaveAttribute('aria-checked', 'true')
     await page.getByTestId('notice-send').click()
-    await page.getByRole('button', { name: 'Confirm' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).click()
     const notice = page.getByTestId('notice-row').filter({ hasText: title })
     await expect(notice).toHaveAttribute('data-status', 'SENT')
+    // A sent notice opens read only, to be withdrawn.
+    await expect(page.getByTestId('notice-withdraw')).toBeVisible()
+    await expect(page.getByTestId('notice-title')).toHaveCount(0)
     const broadcastId = (await notice.getAttribute('data-id'))!
 
     // The taker reads it and follows "Challenge" to the publication.
@@ -105,7 +109,7 @@ test('a Sponsor\'s notice reaches its Takers and counts readers without naming t
 
     // The sponsor sees the day's count only (review M2): nothing yet, live counts would tell who clicked.
     await page.reload()
-    await expect(notice.getByTestId('notice-reads')).toContainText('counted tomorrow')
+    await expect(notice.getByTestId('notice-reads')).toContainText('tomorrow')
 
     // The administration sees the exact counts, and the content administrator withdraws it with a reason.
     const adminContext = await browser.newContext({ viewport: { width: 1280, height: 900 } })

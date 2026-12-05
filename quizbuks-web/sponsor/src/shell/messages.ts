@@ -27,7 +27,7 @@ const en = {
       quizzes: { quizzes: 'All quizzes' },
       publications: { publications: 'All publications' },
       skills: { maps: 'Skill maps' },
-      scholars: { prizes: 'Prize claims', conversations: 'Conversations', notices: 'Notices & announcements',
+      scholars: { prizes: 'Prize claims', conversations: 'Conversations', notices: 'Notices & announcements', invitations: 'Invitation lists',
         'custom-items': 'Custom items' },
       money: { accounts: 'Accounts', transactions: 'Transactions', bills: 'Invoices' },
       company: { inbox: 'Platform messages', page: 'Public page', products: 'Products', library: 'Asset library',
@@ -35,7 +35,6 @@ const en = {
         benefits: 'Sponsored benefits' },
     },
     views: {
-      scholars: { prizes: { redeem: 'In store', cash: 'Cash', digital: 'Digital' } },
     },
     viewsLabel: '{{tab}}: what to show',
     create: {
@@ -92,13 +91,12 @@ const zh: typeof en = {
       quizzes: { quizzes: '全部知识问答' },
       publications: { publications: '全部发布' },
       skills: { maps: '技能图' },
-      scholars: { prizes: '领奖', conversations: '对话', notices: '通知与公告', 'custom-items': '自定义项目' },
+      scholars: { prizes: '领奖', conversations: '对话', notices: '通知与公告', invitations: '邀请名单', 'custom-items': '自定义项目' },
       money: { accounts: '账户', transactions: '交易', bills: '账单' },
       company: { inbox: '平台的消息', page: '公开主页', products: '商品', library: '素材库', staff: '店员',
         challenges: '挑战与成就', profile: '发起方资料', 'mail-server': '邮件服务器', benefits: '合作权益' },
     },
     views: {
-      scholars: { prizes: { redeem: '到店', cash: '现金', digital: '电子' } },
     },
     viewsLabel: '{{tab}}：显示哪些',
     create: {
@@ -156,14 +154,13 @@ const ja: typeof en = {
       quizzes: { quizzes: 'すべてのクイズ' },
       publications: { publications: 'すべての公開' },
       skills: { maps: 'スキルマップ' },
-      scholars: { prizes: '景品の受け取り', conversations: 'やり取り', notices: 'お知らせ', 'custom-items': 'カスタム項目' },
+      scholars: { prizes: '景品の受け取り', conversations: 'やり取り', notices: 'お知らせ', invitations: '招待リスト', 'custom-items': 'カスタム項目' },
       money: { accounts: 'アカウント', transactions: '取引', bills: '請求書' },
       company: { inbox: 'プラットフォームからのメッセージ', page: '公開ページ', products: '商品', library: '素材ライブラリ',
         staff: 'スタッフ', challenges: 'チャレンジと実績', profile: '主催者情報', 'mail-server': 'メールサーバー',
         benefits: '協賛特典' },
     },
     views: {
-      scholars: { prizes: { redeem: '店頭', cash: '現金', digital: 'デジタル' } },
     },
     viewsLabel: '{{tab}}：表示するもの',
     create: {

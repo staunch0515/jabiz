@@ -2,6 +2,8 @@ How to use the Sponsor app as a Sponsor. Paths are pages of the Sponsor app (the
 
 ## Applying and your Sponsor profile (/sponsor/profile)
 
+- A new Sponsor starts at "Apply to become a Sponsor" (/sponsor/apply, which opens after signing in). It lists four steps: sign up and verify the address; light "Become a Sponsor" (when the platform sets this gate: watch the official video in the app and answer a few questions, and passing lights it; "Start the challenge" on the page opens that quiz); fill in the company details (company or brand, contact person, website, main language, introduction, logo) and submit; the operator reviews, usually within one working day. "Save for later" keeps what you typed for next time. Once submitted the details are read-only; "Change the application" lets you change and submit again; a sent-back application shows the reason. The top of the page has only the help "?" and the menu under your name (account and security, sign out); the full menu appears once approved.
+- The introduction in other languages is written on the public page once approved.
 - Every Sponsor is reviewed before publishing. Open the Sponsor profile, fill in the basics (company, introduction, logo) and apply; we mail you when it is decided. A sent-back application says why: change it and apply again.
 - A Taker who already uses the app signs up here with the same e-mail address; the account becomes a Sponsor's too.
 - The profile's sections: Overview (status and what is left to set up), Basics, Shop page (your page in the app), Staff (who hands out prizes) and Mail server (invitations sent in your name). Products are under "Products" in the menu of your Sponsor name (/sponsor/company/products).
@@ -64,9 +66,8 @@ Once verified, the onboarding granted credit you received is topped up to the ve
 
 ## Rewards
 
-- Cash rewards (/sponsor/cash-rewards): what you owe Takers in cash. Hand over the cash, mark it paid; the Taker confirms it in the app. Reports are decided by the platform.
-- Digital prizes (/sponsor/digital-prizes): codes the platform hands out from what you loaded (delivered at once), and what you send yourself.
-- Prize redeeming (/sponsor/redeem): show the code on this screen; a Taker scans it to collect the prize at once. A printed poster code works too, but you confirm each claim. Your staff can do this on their own phones; a Taker may also read out the six digits of their pass.
+- Prize claims (Takers → Prize claims, /sponsor/scholars/prizes): the claims waiting on you in one list, filtered by "Waiting on you · Cash to pay · Digital to send · Disputed". When a Taker scanned your poster code in the shop, press "Handed over" or "Decline…"; after paying a cash reward press "Paid…" and the Taker confirms it in the app (a disagreement is settled between you, then you mark it again); when a digital prize has no code left press "Add codes…"; disputes about digital prizes are decided by the platform. Below are today's done ones; "See all done" finds any by Taker or publication.
+- Counter code: the code on the right changes every minute; a Taker scans it to collect at once. "Show full screen on the counter's screen" puts it on a counter display. Your staff can confirm on their own phones. "Prizes left" shows how many each publication has left.
 
 ## Sponsored benefits (/sponsor/benefits)
 
@@ -87,12 +88,12 @@ Once verified, the onboarding granted credit you received is topped up to the ve
 ## Settings and messages
 
 - Page statistics (/sponsor/stats): how your shop page is visited.
-- Messages (/sponsor/messages): conversations with Takers about your quizzes and prizes, and notices you send to Takers.
+- Takers (/sponsor/scholars): prize claims; conversations (Takers' questions about your quizzes and prizes; your reply reaches the Taker's notifications in the app; a conversation closes by itself after 90 days without a message); notices & announcements (your notices go to the Takers who can see a publication; the draft saves itself when you stop typing; send now or at a time; for a publication only for invitees, only the invitees who opened their invitation get it; "Platform announcements" are the platform's to you); invitation lists (the lists of publications only for invitees: add addresses, send invitations, see who started and finished; "Resend" once 24 hours have passed, at most 3 sends per address, counted in the daily limit; a bounced mail shows why).
 - Platform messages (/sponsor/company/inbox): messages and announcements from the platform; unread ones that ask for something are also listed on "Today".
 - Account (/sponsor/account): sign-in, two-step verification, notifications, language and appearance (light, dark or as the system; "Language & appearance" in the name's menu opens that section), and deleting the account. Before you ask to delete it, the page lists what you confirm one by one (running publications, unpaid platform fee invoices, prepayments, the Granted credit being voided, the AI credit being given back, the cash of the Platform fee account not being refunded to a bank, top-ups not arrived yet and so on); the figures are those of the moment you ask, what is in the account when it is deleted counts. On deletion the AI credit is given back whole (the cash to the cash of the Platform fee account, the Granted credit to the grant it came from) and AI jobs still running are cancelled; the credit left on a credit note pays unpaid invoices first, and the rest goes back to what paid that fee (the Granted credit part is voided at once).
 
 ## Help and terms
 
-- Help centre with frequently asked questions: /sponsor/help. When the answer is not there, hand your question to a person: your operator answers, or the platform if you have none.
+- Help centre with frequently asked questions: /sponsor/help. The questions are grouped (before you start, quizzes, publishing, skills and achievements, Takers and prizes, money, Sponsor profile), with the terms and policies after them; search at the top, jump to a group from the contents on the left. It is open without signing in. When the answer is not there, hand your question to a person: your operator answers, or the platform if you have none.
 - Ask the AI: the "?" at the top right of every page opens a small window: type under "Ask a question" and press Enter, and the help panel opens at the right with the answer; "Open the help centre" below leads to the help centre. The panel answers how to use the Sponsor pages, with links to the pages; mark an answer solved or not solved. "Ask a person" hands the conversation to your operator (or the platform), whose reply comes there and in Messages. Your earlier conversations are under "Your conversations".
 - Sponsor terms: /sponsor/legal/sponsor-terms. Privacy policy: /sponsor/legal/privacy.
