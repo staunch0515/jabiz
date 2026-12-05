@@ -282,9 +282,12 @@ function AchievementPanel({ achievement, how, onSaved }: {
       data-testid="achievement-panel"
       className="bg-card border-primary flex flex-col gap-3.5 rounded-[18px] border-2 p-5">
       <span className="text-muted-foreground text-[13px]">{t('achievements.panel.editing')}</span>
-      <Input aria-label={t('achievements.panel.name')} value={name?.[language] ?? ''} disabled={locked}
-        data-testid="achievement-name" className="h-11 rounded-[10px] text-xl font-extrabold"
-        onChange={(event) => setName(withText(name, event.target.value))} />
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`${id}-name`} className="text-sm font-bold">{t('achievements.panel.name')}</Label>
+        <Input id={`${id}-name`} value={name?.[language] ?? ''} disabled={locked}
+          data-testid="achievement-name" className="h-11 rounded-[10px] text-xl font-extrabold"
+          onChange={(event) => setName(withText(name, event.target.value))} />
+      </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${id}-description`} className="text-sm font-bold">
           {t('achievements.panel.description')}

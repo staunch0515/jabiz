@@ -14,6 +14,8 @@ const zh = {
     mapTab: '{{name}} · {{count}} 个点',
     maps: '技能图',
     newMap: '＋ 再建一张图',
+    firstMap: '＋ 建一张图',
+    scrollLabel: '{{label}}（可以上下左右滚动）',
     newMapName: '新的图',
     status: {
       inEffect: '第 {{n}} 版在用',
@@ -43,11 +45,11 @@ const zh = {
     passToLight: '合格这个发布即点亮',
     legend: {
       medal: '金色：成就（点它看成就目录）',
-      pub: '绿色：绑定的发布',
+      pub: '棕色：绑定的发布',
       dashed: '虚线：这条条件在草稿里改过',
       minGroup: '人数到最小分组才显示',
     },
-    empty: '还没有技能图。点「＋ 再建一张图」开始画第一张。',
+    empty: '还没有技能图。点「＋ 建一张图」开始画第一张。',
     emptyMap: '这张图还没有点。点「＋ 加一个点」开始。',
     panel: {
       label: '编辑：{{name}}',
@@ -105,6 +107,8 @@ const en: typeof zh = {
     mapTab: '{{name}} · {{count}} nodes',
     maps: 'Skill maps',
     newMap: '+ Another map',
+    firstMap: '+ Create a map',
+    scrollLabel: '{{label}} (scrolls both ways)',
     newMapName: 'New map',
     status: {
       inEffect: 'Version {{n}} in use',
@@ -134,11 +138,11 @@ const en: typeof zh = {
     passToLight: 'Passing this lights it',
     legend: {
       medal: 'Gold: achievements (open one to see the catalog)',
-      pub: 'Green: publications bound',
+      pub: 'Brown: publications bound',
       dashed: 'Dashed: a condition changed in the draft',
       minGroup: 'Counts show from the minimum group up',
     },
-    empty: 'No skill map yet. Choose “+ Another map” to draw the first one.',
+    empty: 'No skill map yet. Choose “+ Create a map” to draw the first one.',
     emptyMap: 'This map has no node yet. Choose “+ Add a node” to start.',
     panel: {
       label: 'Editing: {{name}}',
@@ -196,6 +200,8 @@ const ja: typeof zh = {
     mapTab: '{{name}} · {{count}} 個',
     maps: 'スキルマップ',
     newMap: '＋ マップをもう一つ',
+    firstMap: '＋ マップを作る',
+    scrollLabel: '{{label}}（上下左右にスクロールできます）',
     newMapName: '新しいマップ',
     status: {
       inEffect: '第 {{n}} 版を使用中',
@@ -225,11 +231,11 @@ const ja: typeof zh = {
     passToLight: '合格で点灯',
     legend: {
       medal: '金色：実績（押すと実績一覧へ）',
-      pub: '緑色：結びつけた公開',
+      pub: '茶色：結びつけた公開',
       dashed: '破線：下書きで変えた条件',
       minGroup: '人数は最小グループから表示',
     },
-    empty: 'スキルマップはまだありません。「＋ マップをもう一つ」から最初のマップを描きましょう。',
+    empty: 'スキルマップはまだありません。「＋ マップを作る」から最初のマップを描きましょう。',
     emptyMap: 'このマップにはまだノードがありません。「＋ ノードを追加」から始めましょう。',
     panel: {
       label: '編集：{{name}}',

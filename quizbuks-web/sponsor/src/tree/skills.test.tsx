@@ -198,7 +198,11 @@ describe('the skill maps (S13)', () => {
     // The wide drawing and the phone's column are both in the page; CSS shows one.
     expect([...new Set(within(canvas).getAllByTestId('skill-node').map((n) => n.dataset.node))]).toEqual(['n1', 'n2', 'n3'])
     expect(screen.getByTestId('skill-status')).toHaveTextContent('Version 2 in use · version 3 draft changed “Senior guest”')
-    expect(screen.getByTestId('skill-node-name')).toHaveValue('Newcomer')
+    expect(screen.getByLabelText('Node name')).toHaveValue('Newcomer')
+    // Once there is a map, the pill offers another one; the drawing scrolls as a labelled, focusable region.
+    expect(screen.getByTestId('skill-map-create')).toHaveTextContent('+ Another map')
+    expect(screen.getByRole('region', { name: 'The map of Tea guests (scrolls both ways)' })).toHaveAttribute('tabindex', '0')
+    expect(screen.getByTestId('skill-legend')).toHaveTextContent('Brown: publications bound')
   })
 
   it('saves the draft a second after the last change, then submits it', async () => {
@@ -246,8 +250,8 @@ describe('the skill maps (S13)', () => {
     server({ maps: [] })
     window.history.replaceState(null, '', '/skills')
     render(<App />)
-    expect(await screen.findByTestId('skills-empty')).toBeInTheDocument()
-    expect(screen.getByTestId('skill-map-create')).toBeInTheDocument()
+    expect(await screen.findByTestId('skills-empty')).toHaveTextContent('Choose “+ Create a map”')
+    expect(screen.getByTestId('skill-map-create')).toHaveTextContent('+ Create a map')
   })
 
   it.each(['light', 'dark'] as const)('passes axe in %s', async (appearance) => {
@@ -282,7 +286,7 @@ describe('the achievement catalog (S13b)', () => {
       achievementId: ACH_OLD, status: 'ACTIVE', revision: 3 } }) } })
     window.history.replaceState(null, '', `/skills/achievements?achievement=${ACH_OLD}`)
     render(<App />)
-    expect(await screen.findByTestId('achievement-name')).toHaveValue('Old tea guest')
+    expect(await screen.findByLabelText('Achievement name')).toHaveValue('Old tea guest')
     expect(screen.getByTestId('achievement-holders')).toHaveTextContent('21 have earned it')
     expect(await screen.findByTestId('achievement-on-road')).toHaveTextContent('99 answered 5 to 19 times, on the way')
     expect(params.some((p) => p.path.endsWith('achievement-rule-preview') && p.params.finished === 5)).toBe(true)

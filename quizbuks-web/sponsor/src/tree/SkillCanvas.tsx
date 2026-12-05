@@ -1,7 +1,7 @@
 import { i18n } from '@jabiz/client'
 import { cn } from '@jabiz/ui'
 import { Award } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { pickText } from '../qb/legal'
@@ -155,8 +155,9 @@ export function SkillCanvas({ nodes, effect, selected, onSelect, achievementName
           {t('skills.emptyMap')}</p>
       ) : (
         <>
-          {/* Wide: the drawing, scrolled sideways when the map is wider than the card. */}
-          <div className="hidden overflow-x-auto md:block">
+          {/* Wide: the drawing, scrolled both ways when the map is larger than the card (a visible bar, a fade at
+              the edges that hide more, reachable by keyboard). */}
+          <ScrollArea label={t('skills.scrollLabel', { label })}>
             <div className="bg-background/60 relative rounded-xl" style={{ width, minWidth: '100%', height }}>
               <svg aria-hidden width={width} height={height} className="absolute inset-0">
                 {edges.map(({ from, to }) => {
@@ -203,7 +204,7 @@ export function SkillCanvas({ nodes, effect, selected, onSelect, achievementName
               {pubs.map(({ pub: p }, i) => pub(p, { position: 'absolute', left: pubX, top: pubY[i], width: PUB_W,
                 minHeight: PUB_H }))}
             </div>
-          </div>
+          </ScrollArea>
           {/* Phone: one column, layer by layer. */}
           <ol className="flex flex-col gap-3 md:hidden" data-testid="skill-column">
             {ordered.map((node) => {
@@ -225,11 +226,56 @@ export function SkillCanvas({ nodes, effect, selected, onSelect, achievementName
         </>
       )}
       <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-[13px]" data-testid="skill-legend">
-        <span>{t('skills.legend.medal')}</span>
-        <span>{t('skills.legend.pub')}</span>
-        <span>{t('skills.legend.dashed')}</span>
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden className="bg-qb-desk-medal border-qb-desk-medal-border size-3 rounded-full border-[1.5px]" />
+          {t('skills.legend.medal')}</span>
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden className="bg-accent border-primary h-3 w-3 rounded-[3px] border-s-[3px]" />
+          {t('skills.legend.pub')}</span>
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden className="border-primary/60 w-4 border-t-2 border-dashed" />
+          {t('skills.legend.dashed')}</span>
         <span>{t('skills.legend.minGroup')}</span>
       </div>
     </section>
+  )
+}
+
+/**
+ * The drawing's scroller: both ways, with a bar that stays visible and a fade on each edge that hides more of the map
+ * (S13's 「茶山」 has 32 points). It takes the focus, so the arrow keys scroll it.
+ */
+function ScrollArea({ label, children }: { label: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState({ left: false, right: false, top: false, bottom: false })
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = () => setMore({ left: el.scrollLeft > 1, top: el.scrollTop > 1,
+      right: el.scrollLeft + el.clientWidth < el.scrollWidth - 1, bottom: el.scrollTop + el.clientHeight < el.scrollHeight - 1 })
+    measure()
+    el.addEventListener('scroll', measure, { passive: true })
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    observer?.observe(el)
+    return () => {
+      el.removeEventListener('scroll', measure)
+      observer?.disconnect()
+    }
+  }, [])
+  const fade = 'from-card pointer-events-none absolute to-transparent'
+  return (
+    <div className="relative hidden md:block">
+      {/* Focusable so the keyboard can scroll it (axe: scrollable-region-focusable). */}
+      <div ref={ref} tabIndex={0} role="region" aria-label={label} data-testid="skill-scroll"
+        data-more={Object.entries(more).filter(([, on]) => on).map(([side]) => side).join(' ') || undefined}
+        className="focus-visible:ring-ring max-h-[640px] overflow-auto rounded-xl outline-none focus-visible:ring-2
+          [scrollbar-color:var(--color-muted-foreground)_transparent] [scrollbar-width:thin]">
+        {children}
+      </div>
+      {more.right && <div aria-hidden className={cn(fade, 'inset-y-0 end-0 w-12 bg-gradient-to-l')} />}
+      {more.left && <div aria-hidden className={cn(fade, 'inset-y-0 start-0 w-12 bg-gradient-to-r')} />}
+      {more.bottom && <div aria-hidden className={cn(fade, 'inset-x-0 bottom-0 h-12 bg-gradient-to-t')} />}
+      {more.top && <div aria-hidden className={cn(fade, 'inset-x-0 top-0 h-12 bg-gradient-to-b')} />}
+    </div>
   )
 }

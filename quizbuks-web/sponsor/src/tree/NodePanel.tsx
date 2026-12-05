@@ -1,6 +1,6 @@
 import { i18n } from '@jabiz/client'
 import {
-  Button, cn, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Input, Select, SelectContent,
+  Button, cn, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Input, Label, Select, SelectContent,
   SelectItem, SelectTrigger, SelectValue, Skeleton, Textarea,
 } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
@@ -107,9 +107,13 @@ export function NodePanel({ draft, node, onChange, effect, catalog, conditionAch
     <aside aria-label={t('skills.panel.label', { name: shown(node.name, unnamed) })} data-testid="skill-panel"
       className="bg-card border-primary flex flex-col gap-3.5 rounded-[18px] border-2 p-5">
       <span className="text-muted-foreground text-[13px]">{t('skills.panel.editingDraft', { n: draftNo })}</span>
-      <Input aria-label={t('skills.panel.nodeName')} value={node.name[language()] ?? ''} disabled={locked}
-        data-testid="skill-node-name" className="h-11 rounded-[10px] text-xl font-extrabold"
-        onChange={(event) => change((n) => ({ ...n, name: withText(n.name, event.target.value) ?? {} }))} />
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`${id}-name`} className="text-sm font-bold">{t('skills.panel.nodeName')}</Label>
+        <Input id={`${id}-name`} value={node.name[language()] ?? ''} disabled={locked}
+          data-testid="skill-node-name" className="h-11 rounded-[10px] text-xl font-extrabold"
+          onChange={(event) => change((n) => ({ ...n, name: withText(n.name, event.target.value) ?? {} }))} />
+      </div>
+      {/* Not drawn on S13; kept because the Taker's map shows a point's description. */}
       <Textarea aria-label={t('skills.panel.nodeDescription')} placeholder={t('skills.panel.nodeDescription')}
         value={node.description?.[language()] ?? ''} disabled={locked} rows={2} className="rounded-[10px]"
         data-testid="skill-node-description"

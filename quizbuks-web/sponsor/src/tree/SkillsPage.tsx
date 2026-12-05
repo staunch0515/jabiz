@@ -97,7 +97,7 @@ export function SkillsPage() {
         <Button type="button" variant="ghost" disabled={create.isPending} data-testid="skill-map-create"
           className="border-qb-outline h-9.5 rounded-full border border-dashed px-3.5 text-sm font-normal"
           onClick={() => create.mutate()}>
-          {t('skills.newMap')}
+          {own.length === 0 ? t('skills.firstMap') : t('skills.newMap')}
         </Button>
       )}
     </>
