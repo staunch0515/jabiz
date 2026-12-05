@@ -5,9 +5,9 @@ import com.jabiz.quizbuks.publishing.PublishingCodes;
 import com.jabiz.quizbuks.publishing.RewardMethod;
 import com.jabiz.quizbuks.publishing.RewardMethodProcesses;
 import com.jabiz.quizbuks.setup.QbParams;
-import com.jabiz.quizbuks.sponsorpackage.PackageImportProcesses;
 import com.jabiz.runtime.test.TestTokens;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.Import;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -26,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * pays nothing and is not asked, and the sponsor console's template offers the same methods as the processes accept.
  * The system that says it is production is default-deny: {@code KudosRewardBanProductionIT}.
  */
+@Import(PackageImportRelays.class)
 class KudosRewardBanIT extends TreeItSupport {
 
     private String methodsAdmin() {
@@ -123,14 +124,14 @@ class KudosRewardBanIT extends TreeItSupport {
             String importToken = sponsorToken(importer);
             allow(importer, RewardMethod.PLATFORM);
             String importVersion = version(importToken, "Import quiz");
-            Object importId = run(PackageImportProcesses.START, importToken, body("packageHash", "f".repeat(64),
+            Object importId = run(PackageImportRelays.START, importToken, body("packageHash", "f".repeat(64),
                 "formatVersion", 2, "mode", "FULL", "batchSize", 2, "stepsTotal", 1)).get("importId");
             Map<String, Object> imported = new LinkedHashMap<>();
             imported.put("importId", importId);
             imported.put("step", "publication:1");
             imported.put("publication", body("save", complete(importVersion, "Imported", start, end),
                 "topics", body()));
-            assertThat(codes(refused(PackageImportProcesses.STEP, importToken, imported, 422)))
+            assertThat(codes(refused(PackageImportRelays.STEP, importToken, imported, 422)))
                 .containsExactly(PublishingCodes.REWARD_KUDOS_DISABLED);
 
             // What is live goes on as it is.

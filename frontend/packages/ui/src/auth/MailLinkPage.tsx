@@ -77,6 +77,11 @@ export interface MailLinkPageBase extends AuthNavigation {
   invalidLink?: 'resend' | 'signIn'
   /** The sign-in link's page offers "not me" beside signing in, back to the sign-in page (phase 17zz39). */
   notMe?: boolean
+  /**
+   * Under the link's address, when and from which browser it was asked for ("12:58 from Chrome", decision D87): shown
+   * by default where the page checks the link (an entry with one "continue"); `false` hides it.
+   */
+  requestedLine?: boolean
 }
 
 export interface MailLinkPageProps extends MailLinkPageBase {

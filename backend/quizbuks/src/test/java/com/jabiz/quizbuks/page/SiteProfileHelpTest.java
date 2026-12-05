@@ -17,14 +17,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The help page on drafting from a website (F-C7, docs/quizbuks/help/site-profile.md) says what the product does: the
- * numbers of the limits (the parameters' defaults), the name of the menu item and the buttons (the sponsor page's
- * messages), and the same things in the same order in each of the three languages. A change that makes the help wrong
- * fails here, not for a sponsor.
+ * numbers of the limits (the parameters' defaults) and the same things in the same order in each of the three
+ * languages. A change that makes the help wrong fails here, not for a sponsor. Since Q119l the Sponsor page has no
+ * such dialog (the help is withdrawn; the backend stays), so the names on the screen are no longer checked.
  */
 class SiteProfileHelpTest {
 
     private static final Path HELP = Path.of("../../docs/quizbuks/help/site-profile.md");
-    private static final Path MESSAGES = Path.of("../../quizbuks-web/sponsor/src/profile/site/messages.ts");
     private static final Map<String, String> HEADINGS = Map.of("zh", "### 中文 · ", "ja", "### 日本語 · ", "en", "### English · ");
 
     private static Map<String, String> helpByLanguage() throws IOException {
@@ -43,24 +42,6 @@ class SiteProfileHelpTest {
             found.put(heading.getKey(), text.substring(start, end));
         }
         return found;
-    }
-
-    /** The messages of one language: from its {@code const} to the next. */
-    private static String messages(String language) throws IOException {
-        String text = Files.readString(MESSAGES, StandardCharsets.UTF_8);
-        int start = text.indexOf("const " + language + " = {");
-        assertThat(start).as("the " + language + " messages").isGreaterThanOrEqualTo(0);
-        int end = text.indexOf("\nconst ", start + 1);
-        if (end < 0) {
-            end = text.indexOf("\nexport const", start);
-        }
-        return text.substring(start, end);
-    }
-
-    private static String message(String block, String key) {
-        Matcher matcher = Pattern.compile("\\b" + Pattern.quote(key) + ": '((?:[^'\\\\]|\\\\.)*)'").matcher(block);
-        assertThat(matcher.find()).as("the message " + key).isTrue();
-        return matcher.group(1).replace("\\'", "'");
     }
 
     private static String defaultOf(String key) {
@@ -90,19 +71,6 @@ class SiteProfileHelpTest {
             assertThat(keys).as("the parameter " + named.group(1)).contains(named.group(1));
         }
         assertThat(found).isGreaterThan(0);
-    }
-
-    @Test
-    void theMenuItemAndTheButtonsAreNamedAsTheScreenNamesThem() throws IOException {
-        for (Map.Entry<String, String> help : helpByLanguage().entrySet()) {
-            String block = messages(help.getKey());
-            List<String> names = List.of(message(block, "menu"), message(block, "submit"), message(block, "cancel"),
-                message(block, "reviewDraft"), message(block, "quizMake"), message(block, "rights"));
-            for (String name : names) {
-                assertThat(help.getValue()).as(help.getKey() + " help names \"" + name + "\" as the screen does")
-                    .contains(name);
-            }
-        }
     }
 
     @Test

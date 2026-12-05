@@ -11,6 +11,7 @@ import com.jabiz.runtime.test.TestTokens;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.Import;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -44,6 +45,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @SpringBootTest(properties = {"jabiz.geoip.database=src/test/resources/geoip/test-countries.csv",
     "jabiz.security.trusted-proxies=10.0.0.0/8"})
+@Import(PackageImportRelays.class)
 class ForeignVideoIT extends PlayItSupport {
 
     static final String MAINLAND = "192.0.2.10";
@@ -539,7 +541,7 @@ class ForeignVideoIT extends PlayItSupport {
             body("userId", sponsor, "methods", List.of(com.jabiz.quizbuks.publishing.RewardMethod.PLATFORM,
                 com.jabiz.quizbuks.publishing.RewardMethod.OFFLINE_REDEEM), "note", "F-F11 sample"));
         String token = sponsorToken(sponsor);
-        PackageFixtures.Calls calls = (process, input, label) -> run(process, token, input);
+        PackageFixtures.Calls calls = (process, input, label) -> run(PackageImportRelays.relayOf(process), token, input);
         // The second sample: its second quiz has a link to YouTube, and its publications 3 and 4 are on that quiz.
         PackageFixtures.Sample sample = PackageFixtures.sample(1, 0, 20);
         List<PackageFixtures.Step> plan = PackageFixtures.plan(sample, 200, clock.instant());

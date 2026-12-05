@@ -101,6 +101,27 @@ class UnifiedSignInIT extends SignUpItSupport {
         return ItSignInFixtures.SEEN_SIGN_UPS.getOrDefault(email.toLowerCase(), List.of());
     }
 
+    /**
+     * The check tells the link's holder when the link was asked for and from which browser (decision D87): codes, not
+     * the User-Agent; the request's input does not hold them.
+     */
+    @Test
+    void theCheckTellsWhenAndFromWhichBrowserTheLinkWasAskedFor() {
+        String email = address("browser");
+        String firefox = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0";
+        client.post().uri("/api/auth/email-link").contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+            .header("User-Agent", firefox).bodyValue(Map.of("entry", ONE, "email", email)).exchange()
+            .expectStatus().isAccepted();
+        deliver();
+        Map<String, Object> checked = checked(token(LINK, email));
+        assertThat(checked).containsEntry("requestedBrowser", "FIREFOX").containsEntry("requestedOs", "WINDOWS");
+        // When the mail was recorded, that is asked for.
+        assertThat(query("SELECT 1 FROM sys_mail_message WHERE lower(address) = ? AND created_time = ?::timestamptz",
+            email.toLowerCase(), String.valueOf(checked.get("requestedAt")))).hasSize(1);
+        assertThat(query("SELECT 1 FROM op_process WHERE process_name = 'SPONSOR_EMAIL_LINK_SEND'"
+            + " AND (input_summary::text ILIKE '%firefox%' OR input_summary::text ILIKE '%windows%')")).isEmpty();
+    }
+
     @Test
     void aNewAddressFinishesSigningUpBeforeTheAccountExists() {
         String email = address("fresh");

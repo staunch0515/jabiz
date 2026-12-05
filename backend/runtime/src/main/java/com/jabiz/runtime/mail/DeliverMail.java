@@ -11,6 +11,8 @@ import com.jabiz.process.StepSpec;
 import com.jabiz.query.BoundValue;
 import com.jabiz.query.SqlIdentifiers;
 import com.jabiz.runtime.entity.EntityDefinitionRegistry;
+import com.jabiz.runtime.observability.PlatformObservations;
+import com.jabiz.runtime.process.steps.EventPublisher;
 import com.jabiz.runtime.process.StepHandler;
 import com.jabiz.runtime.process.entity.EntityIdGenerator;
 import com.jabiz.runtime.security.JwtService;
@@ -23,6 +25,8 @@ import com.jabiz.runtime.storage.UniqueKeyViolationException;
 import com.jabiz.runtime.task.MailMessage;
 import com.jabiz.runtime.task.MailSenders;
 import com.jabiz.runtime.task.NotificationSender;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -70,6 +74,11 @@ import java.util.concurrent.atomic.AtomicReference;
  * resolves the key to, with the password opened here; whatever is wrong with it (no source, no such sender, settings
  * the platform refuses, the server's answer) is recorded as the attempt's failure, never sent through the platform's
  * server instead.
+ *
+ * <p>A recipient the server refuses when the mail is sent (a 5xx answer to {@code RCPT TO}, {@link MailRefusals};
+ * decision D87) is final: the attempt is {@code REFUSED}, written in the process's transaction with the event
+ * {@value MailProcesses#REFUSED_EVENT}, and the delivery succeeds, so nothing retries it. Should that transaction not
+ * commit, the retry sends again and is refused again.
  */
 @Component
 class DeliverMail implements StepHandler<DeliverMail.Metadata, ProcessContext> {
@@ -93,7 +102,7 @@ class DeliverMail implements StepHandler<DeliverMail.Metadata, ProcessContext> {
     /** What a message is to the delivery. */
     private record Pending(String messageId, MailTemplate template, String templateName, UUID userId, String address,
         Locale locale, Map<String, Object> params, int attempt, boolean done, boolean unsubscribed, String senderKey,
-        MailRenderer.Rendered rendered, String processName) {}
+        MailRenderer.Rendered rendered, String processName, String sourceKey) {}
 
     /** The versions of the text and layout a mail was rendered with; null for the defaults. */
     private static final class Versions {
@@ -115,13 +124,18 @@ class DeliverMail implements StepHandler<DeliverMail.Metadata, ProcessContext> {
     private final EntityDefinitionRegistry entities;
     private final MailSenders senders;
     private final SecretSealer sealer;
+    private final ObjectProvider<EventPublisher> publisher;
+    private final ObjectProvider<MeterRegistry> meters;
     private final SecureRandom random = new SecureRandom();
 
     DeliverMail(MailTemplates templates, MailTexts texts, MailLayouts layouts, NotificationSender sender,
         JwtService tokens,
         StorageAdapterRegistry storages, EntityIdGenerator ids, JsonMapper json, Clock clock,
         @Value("${jabiz.storage.default-pool-ref:default}") String poolRef, ObjectProvider<MailSenderSource> sources,
-        EntityDefinitionRegistry entities, MailSenders senders, SecretSealer sealer) {
+        EntityDefinitionRegistry entities, MailSenders senders, SecretSealer sealer,
+        ObjectProvider<EventPublisher> publisher, ObjectProvider<MeterRegistry> meters) {
+        this.publisher = publisher;
+        this.meters = meters;
         this.sources = sources;
         this.entities = entities;
         this.senders = senders;
@@ -156,24 +170,30 @@ class DeliverMail implements StepHandler<DeliverMail.Metadata, ProcessContext> {
                 // The versions of the text and layout the mail is rendered with, once known (decision D72 item 4).
                 Versions versions = new Versions();
                 return send(pending, versions)
-                    .onErrorResume(error -> recordFailure(pending, error, versions).then(Mono.error(error)))
+                    .then(Mono.just(MailEntities.SENT))
+                    .onErrorResume(error -> MailRefusals.of(error)
+                        // The server refused the recipient (D87): final, recorded with the event in this transaction.
+                        .map(refusal -> refused(ctx, pending, refusal, versions).thenReturn(MailEntities.REFUSED))
+                        .orElseGet(() -> recordFailure(pending, error, versions).then(Mono.error(error))))
                     // The server has the mail: recorded at once and for good, whatever happens to the delivery.
-                    .then(Mono.defer(() -> engine().inNewTransaction(attempt(pending, MailEntities.SENT, null,
-                        versions))))
-                    .doOnSuccess(sent -> ctx.put(metadata.outcomeKey(), MailEntities.SENT));
+                    .flatMap(outcome -> !MailEntities.SENT.equals(outcome) ? Mono.just(outcome)
+                        : engine().inNewTransaction(attempt(pending, MailEntities.SENT, null, versions))
+                            .thenReturn(outcome))
+                    .doOnNext(outcome -> ctx.put(metadata.outcomeKey(), outcome))
+                    .then();
             });
         });
     }
 
     private Mono<Pending> load(String messageId) {
         return engine().select("""
-                SELECT m.template, m.user_id, m.address, m.locale, m.params, m.sender_key,
+                SELECT m.template, m.user_id, m.address, m.locale, m.params, m.sender_key, m.source_key,
                        m.rendered_subject, m.rendered_text, m.rendered_html,
                        (SELECT p.process_name FROM op_process p WHERE p.process_seq_id = m.process_seq_id)
                            AS process_name,
                        (SELECT count(*) FROM sys_mail_attempt a WHERE a.message_id = m.message_id) AS attempts,
                        EXISTS (SELECT 1 FROM sys_mail_attempt a WHERE a.message_id = m.message_id
-                               AND a.outcome IN ('SENT', 'SKIPPED')) AS done,
+                               AND a.outcome IN ('SENT', 'SKIPPED', 'REFUSED')) AS done,
                        m.category = 'NOTIFICATION' AND (COALESCE(
                            (SELECT NOT p.subscribed AND NOT p.is_deleted FROM sec_user_mail_preference_version p
                              WHERE p.user_id = m.user_id AND p.template = m.template
@@ -194,7 +214,8 @@ class DeliverMail implements StepHandler<DeliverMail.Metadata, ProcessContext> {
                     json.readValue(Rows.string(row.get("params")), PARAMS),
                     Math.toIntExact(Rows.longValue(row.get("attempts"))) + 1,
                     Boolean.TRUE.equals(row.get("done")), Boolean.TRUE.equals(row.get("unsubscribed")),
-                    Rows.string(row.get("sender_key")), rendered, Rows.string(row.get("process_name")));
+                    Rows.string(row.get("sender_key")), rendered, Rows.string(row.get("process_name")),
+                    Rows.string(row.get("source_key")));
             });
     }
 
@@ -353,6 +374,31 @@ class DeliverMail implements StepHandler<DeliverMail.Metadata, ProcessContext> {
             row.put("layout_version_no", versions.layout.get());
             return engine().insert("sys_mail_attempt", row);
         });
+    }
+
+    /**
+     * The recipient refused (decision D87): the attempt and the event in the delivery's transaction, counted by
+     * template and reason only. The address stays in the message; neither the event nor the log names it.
+     */
+    private Mono<Void> refused(ProcessContext ctx, Pending pending, MailRefusals.Refusal refusal, Versions versions) {
+        log.info("Mail message {} was refused by the server (attempt {}): {} {}", pending.messageId(),
+            pending.attempt(), refusal.smtpCode(), refusal.reason());
+        EventPublisher target = publisher.getIfUnique();
+        if (target == null) {
+            return Mono.error(new IllegalStateException("No EventPublisher is configured"));
+        }
+        MailProcesses.Refused payload = new MailProcesses.Refused(pending.messageId(), pending.templateName(),
+            pending.sourceKey(), pending.userId() == null ? null : pending.userId().toString(),
+            refusal.reason().name(), refusal.smtpCode(), refusal.status());
+        return attempt(pending, MailEntities.REFUSED, refusal.detail(), versions)
+            .then(target.publish(MailProcesses.REFUSED_EVENT, payload, ctx.processSeqId()))
+            .doOnSuccess(done -> {
+                MeterRegistry registry = meters.getIfAvailable();
+                if (registry != null) {
+                    Counter.builder(PlatformObservations.MAIL_REFUSED).tag("template", pending.templateName())
+                        .tag("reason", refusal.reason().name()).register(registry).increment();
+                }
+            });
     }
 
     /** In a transaction of its own: the delivery's rolls back. */

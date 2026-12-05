@@ -17,11 +17,11 @@ import static com.jabiz.quizbuks.sponsorpackage.PackageJson.map;
 import static com.jabiz.quizbuks.sponsorpackage.PackageJson.object;
 
 /**
- * The input of each step of a package's import ({@code QB_PACKAGE_IMPORT_STEP}), as the sponsor page makes it
- * ({@code inputOfStep} in {@code profile/package.ts}; F-LAUNCH Q1). No I/O: the caller uploads the files a step names
+ * The input of each step of a package's import ({@code QB_PACKAGE_IMPORT_STEP}), as the sponsor page made it
+ * ({@code inputOfStep} in {@code profile/package.ts}, removed in Q119g; F-LAUNCH Q1). No I/O: the caller uploads the files a step names
  * ({@link QuizFileCut#usedFiles} of a content's or batch's document, the profile's images) and gives what they became;
- * the earlier steps' results give the ids a step names. The shared cases ({@code package-plan-cases.json}) compare
- * the two sides' inputs; a change to either changes the other.
+ * the earlier steps' results give the ids a step names. The shared cases ({@code package-plan-cases.json}) keep the
+ * page's inputs as the expected ones.
  */
 public final class PackageStepInputs {
 

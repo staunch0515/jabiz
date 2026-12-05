@@ -205,9 +205,32 @@ export interface EmailLinkSignUp {
  * `TOKEN_INVALID`, with the address when the server knows the link ({@link problemEmail}); a sign-up guard's refusal
  * throws `SIGN_UP_REFUSED`, as using it would.
  */
-export async function checkEmailLink(token: string): Promise<{ signUp: boolean; join: boolean; email?: string }> {
+/** When a mailed link was asked for and from which browser and system (codes, as for sessions; decision D87). */
+export interface LinkRequested {
+  at: string
+  browser?: string
+  os?: string
+}
+
+export async function checkEmailLink(token: string): Promise<{
+  signUp: boolean
+  join: boolean
+  email?: string
+  requested?: LinkRequested
+}> {
   const check = await unwrap(api.POST('/api/auth/email-link/check', { body: { token } }))
-  return { signUp: check.signUp ?? false, join: check.join ?? false, ...(check.email ? { email: check.email } : {}) }
+  return {
+    signUp: check.signUp ?? false,
+    join: check.join ?? false,
+    ...(check.email ? { email: check.email } : {}),
+    ...(check.requestedAt ? {
+      requested: {
+        at: check.requestedAt,
+        ...(check.requestedBrowser ? { browser: check.requestedBrowser } : {}),
+        ...(check.requestedOs ? { os: check.requestedOs } : {}),
+      },
+    } : {}),
+  }
 }
 
 /** How the person signed in last at an entry with one "continue": only the way, never the address (decision D84). */

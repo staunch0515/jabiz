@@ -1,5 +1,7 @@
 # 帮助文案：发起方包（F-C4）
 
+> **已撤下（Q119g / Q119l）**：发起方页面已没有这项功能（需求方确认照原型删掉）。本底稿只留作记录；合并 Q119l 后请内容管理员在平台管理系统的"FAQ"中撤下对应的 FAQ（三语）。
+
 给发起方看的帮助文案（三语）。帮助中心的内容存在数据库里（FAQ 为 `QbFaqEntry`），**由内容管理员在平台管理系统的"FAQ"中发布**，改了不用重新部署；这里是文案的底稿，功能改了先改这里再请内容管理员照改。
 用词照 `docs/quizbuks/glossary.md`；`tools/quizbuks/terms/terms.test.mjs` 扫描本目录。规则与运维见 `docs/quizbuks/plans/impl/F-C4.md`、`operations.md` §7.33。
 

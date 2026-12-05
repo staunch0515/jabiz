@@ -9,6 +9,7 @@ import com.jabiz.quizbuks.publishing.RewardMethodProcesses;
 import com.jabiz.quizbuks.sponsorpackage.PackageImportProcesses;
 import com.jabiz.runtime.test.TestTokens;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.Import;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -29,6 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * page plans them, batches of 200 questions and 3 MiB; a stop half-way is gone on from. The times are printed for the
  * report (§10 of the plan); the assertions on them are wide, so that a slow machine does not fail the build.
  */
+@Import(PackageImportRelays.class)
 class SampleRestoreIT extends TreeItSupport {
 
     private static final int BIG_BANK = 1000;
@@ -62,7 +64,7 @@ class SampleRestoreIT extends TreeItSupport {
     private PackageFixtures.Calls calls(String sponsor) {
         return (process, body, label) -> {
             // A token for each call: a 1000-question bank takes minutes, longer than a token lives.
-            var response = call(process, sponsorToken(sponsor), body).expectBody(MAP).returnResult();
+            var response = call(PackageImportRelays.relayOf(process), sponsorToken(sponsor), body).expectBody(MAP).returnResult();
             assertThat(response.getStatus().value()).as(label + " answered " + response.getResponseBody())
                 .isEqualTo(200);
             @SuppressWarnings("unchecked")

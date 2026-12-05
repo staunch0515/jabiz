@@ -3119,3 +3119,31 @@ OneDesk 可以把数据留在本人的工作区，需求方 2026-11-30 定个人
 - "再试一次"依赖本标签页记下的提供方；换了标签页时不显示这个按钮，只有"用邮箱登录"。
 
 **实施**：阶段 17zz36（10 §12、§15、§15.19；12"登录与账户的积木"）；QuizBuks Q121f 接上。
+
+## D87 发送时被拒收的邮件发出平台事件；邮件登录链接记下请求的浏览器
+
+**日期**：2026-12-06（QuizBuks Q119 §3.3、§6 第 4 条，画板 S19b 与 S2⑤）。不取代任何决策。
+
+**背景**：发起方的邀请寄往不存在的地址时，页面要显示"退回"（S19b）；平台只记 `FAILED` 并反复重试，应用无从得知。
+邮件链接页"在这台设备上登录？"要显示「12:58 从 Chrome 请求的」（S2⑤），`sys_mail_token` 只有签发时间。
+
+**决定**：
+1. 服务器在发送时对收件人答 5xx（`RCPT TO` 被拒）是确定的结局：记 `REFUSED` 尝试，消息即完成、不重试；4xx、连接、认证、正文阶段的错误照旧 `FAILED` 并重试。
+2. 同一事务发布平台事件 `jabiz.mail.refused`：`messageId`、`template`、`sourceKey`、`userId`、`reason`（`MAILBOX_UNKNOWN` / `DOMAIN_UNKNOWN` / `MAILBOX_UNAVAILABLE` /
+   `POLICY` / `OTHER`）、`smtpCode`、`status`；**不含地址**（Outbox 只追加，地址只在邮件消息中、随抹除清空）。计数器只带模板与原因。
+3. `SendMail.source(ctx -> 键)` 给出来源键（应用自己的单据编号，至多 100 字符），记在消息上、随事件带回；应用不必自己记"哪封信是哪张单据"。
+4. 只算发送时的拒收；事后以退信邮件告知的（DSN）不解析，不据此停发该地址。
+5. 寄出登录链接的邮件（`template.signInLink()`）若由 HTTP 请求发起，记下请求的浏览器与系统的**代码**（`UserAgentLabels`，同会话列表），不存 `User-Agent` 原文。
+6. 代码经 Reactor 上下文 `ClientAgentContext` 交给 `SendMail`（同 D74 的客户端地址），不进流程输入、`input_summary` 与观测标签。
+7. 只经 `POST /api/auth/email-link/check` 告诉链接的持有人（`requestedAt`、`requestedBrowser`、`requestedOs`）；页面只显示时刻与浏览器。
+8. 两列是个人信息：随 `sys_mail_message` 的其他个人列由 `ErasurePurger` 清空，`ErasureIT` 的全表搜索覆盖它们。
+
+**否决的方案**：
+- 拒收也记 `FAILED` 让应用读尝试表：应用不得读平台的尝试表推算（同 D52 第 5 条的理由），重试只会被再拒。
+- 事件带地址方便应用对照：地址会永久留在只追加的 Outbox 中，抹除无从清除；来源键足够。
+- 存 `User-Agent` 原文、到页面再归类：多存了可识别的信息，页面也不需要。
+- 把浏览器放进流程输入：会进 `input_summary`。
+
+**剩余风险**：先收下再退信的服务器不会产生事件；浏览器是客户端自称的，只作提示。
+
+**实施**：阶段 17zz40（18 §5.6、10 §15.11 与 §17、11 §2.2；迁移 `db/jabiz/V70`）。

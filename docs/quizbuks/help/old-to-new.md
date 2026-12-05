@@ -25,7 +25,7 @@
 | 科技树 | 知识结构图。发起方的图上显示每个节点的点亮人数和"答过未点亮"的人数（人数很少时不显示） | "发布 → 知识结构图" |
 | 申请成为发起方、生成推荐链接、提供或赞助合作权益所需的认证 | 点亮平台指定的节点。哪个节点由总部设定；没有指定时，这些功能不开放，页面会说明要点亮哪个节点 | 学者 App 或发起方页面上相应功能的页面 |
 | 证书（按认证签发） | 节点证书：节点设了证书名称，学者点亮节点就有证书，没有有效期；第一次下载时签发 PDF；持有人可以停用和恢复核实页的分享。以前签发的旧证书照常核实和下载，到有效期为止 | 学者的"我的主页 → 证书"；发起方自己的图在节点上设"证书名称" |
-| **照旧**：复制发布、发布设置的导出与导入、版本切换、知识问答文件、资料包、发起方包 | 同前 | 概况页的"导入与导出"，发布详情页 |
+| **照旧**：复制发布、发布设置的导出、版本切换、知识问答文件、资料包（发起方包已撤下） | 同前 | 发起方资料页的"导出 / 导入"，发布详情页 |
 
 ### 日本語 · 以前の認証・ラウンド・前提条件・テックツリーは、いまどうなりますか？
 
@@ -41,7 +41,7 @@
 | テックツリー | 知識マップ。主催者のマップには、ノードごとの点灯人数と「回答したが未点灯」の人数が表示されます（人数が少ないときは表示されません） | 「公開 → 知識マップ」 |
 | 主催者への申請、紹介リンクの作成、提携特典の提供・協賛に必要だった認証 | プラットフォームが指定したノードを点灯すること。どのノードかは本部が設定します。指定がないときはこれらの機能は使えず、その画面にどのノードを点灯すればよいかが表示されます | テイカーのアプリまたは主催者ページの、該当する機能の画面 |
 | 証明書（認証に基づく発行） | ノード証明書：ノードに証明書の名称が設定されていると、テイカーがノードを点灯した時点で証明書が付与されます。有効期限はなく、PDF は最初にダウンロードしたときに発行されます。持ち主は確認ページの共有を止めたり再開したりできます。以前に発行された証明書は、有効期限までこれまでどおり確認・ダウンロードできます | テイカーの「マイページ → 証明書」。主催者自身のマップはノードに「証明書の名称」を設定します |
-| **これまでどおり**：公開のコピー、公開設定のエクスポート・インポート、版の切り替え、Quiz ファイル、資料パッケージ、主催者パッケージ | 変わりません | 概況ページの「インポートとエクスポート」、公開の詳細ページ |
+| **これまでどおり**：公開のコピー、公開設定のエクスポート、版の切り替え、Quiz ファイル、資料パッケージ（主催者パッケージは廃止） | 変わりません | 主催者資料ページの「書き出す / 読み込む」、公開の詳細ページ |
 
 ### English · How do the old certifications, rounds, prerequisites and tech tree work now?
 
@@ -57,4 +57,4 @@ The features that used to decide who may answer what, and who gets what, are now
 | The tech tree | The knowledge map. A Sponsor's map shows, for each node, how many Takers lit it and how many answered without lighting it (not shown when the number is small) | "Publications → Knowledge maps" |
 | The certification needed to apply as a Sponsor, make a referral link, or provide or sponsor partner benefits | Lighting the node the platform names. Headquarters sets which node; when none is set, these features are not open, and their page says which node to light | The page of the feature in the Taker App or the Sponsor app |
 | Certificates (issued by certification) | Node certificates: when a node has a certificate name, a Taker who lights it has the certificate at once, with no validity period; the PDF is issued the first time it is downloaded; the holder may stop and resume sharing its verify page. Certificates issued before can still be verified and downloaded until their validity ends | A Taker's "My page → Certificates"; a Sponsor's own map sets the "certificate name" on a node |
-| **Unchanged**: copying a publication, exporting and importing publication settings, switching versions, Quiz files, profile packages, Sponsor packages | As before | "Import and export" on the overview page; a publication's detail page |
+| **Unchanged**: copying a publication, exporting publication settings, switching versions, Quiz files, profile packages (Sponsor packages were withdrawn) | As before | "Export / Import" on the Sponsor profile page; a publication's detail page |

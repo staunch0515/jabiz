@@ -74,6 +74,14 @@ describe('account functions (decision D43)', () => {
     const posts = server(() => json(200, { signUp: true }))
     expect(await checkEmailLink('t0k')).toEqual({ signUp: true, join: false })
     expect(posts.map((p) => [p.path, p.body])).toEqual([['/api/auth/email-link/check', { token: 't0k' }]])
+    // When and from which browser it was asked for (decision D87), as the server tells it.
+    server(() => json(200, { signUp: false, join: false, email: 'ann@example.com', requestedAt: '2026-12-02T12:58:00Z',
+      requestedBrowser: 'CHROME', requestedOs: 'MACOS' }))
+    expect(await checkEmailLink('t1k')).toEqual({ signUp: false, join: false, email: 'ann@example.com',
+      requested: { at: '2026-12-02T12:58:00Z', browser: 'CHROME', os: 'MACOS' } })
+    server(() => json(200, { signUp: false, requestedAt: '2026-12-02T12:58:00Z' }))
+    expect(await checkEmailLink('t2k')).toEqual({ signUp: false, join: false,
+      requested: { at: '2026-12-02T12:58:00Z' } })
     localStorage.clear()
     expect(lastSignInMethod('one')).toBeNull()
     rememberSignInMethod('password', 'one')

@@ -259,7 +259,10 @@ class ProcessAccessIT extends QbItSupport {
         Map.entry("QB_HELP_OPERATOR_MOVE", ProcessAccess.SUB_PROCESS_ONLY),
 
         // F-C4: the retention job's item deleting an old record of a sponsor package's import.
-        Map.entry("QB_PACKAGE_IMPORT_EXPIRE", ProcessAccess.INTERNAL));
+        Map.entry("QB_PACKAGE_IMPORT_EXPIRE", ProcessAccess.INTERNAL),
+        // Q119l: a sponsor package is imported only by the first launch, acting as the Sponsor.
+        Map.entry("QB_PACKAGE_IMPORT_START", ProcessAccess.SUB_PROCESS_ONLY),
+        Map.entry("QB_PACKAGE_IMPORT_STEP", ProcessAccess.SUB_PROCESS_ONLY));
 
     @Autowired
     ProcessRegistry registry;
