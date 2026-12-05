@@ -2106,6 +2106,8 @@ describe('copying a publication and moving its settings (Q102)', () => {
     { tierId: 't2', publicationId: 'p1', fromScore: 2, toScore: 2, reward: '50' }]
 
   it('copies onto the same version from the next hour for as many days, and opens the last step', async () => {
+    // The next hour is after the moment the test starts (not after "now" at the end: the hour may turn meanwhile).
+    const started = Date.now()
     const { processCalls } = server({ publication: LIVE, tiers: TIERS,
       processes: { QB_PUBLICATION_COPY: [saved(1)] } })
     window.history.replaceState(null, '', '/publications/p1')
@@ -2121,7 +2123,7 @@ describe('copying a publication and moving its settings (Q102)', () => {
     const call = processCalls('QB_PUBLICATION_COPY')[0] as Record<string, string | null>
     expect(call).toMatchObject({ publicationId: 'p1', name: 'Coffee week 2', versionId: null })
     expect(Date.parse(call.endAt!) - Date.parse(call.startAt!)).toBe(7 * 86_400_000)
-    expect(Date.parse(call.startAt!)).toBeGreaterThan(Date.now())
+    expect(Date.parse(call.startAt!)).toBeGreaterThan(started)
     // Same full score: nothing saved again.
     expect(processCalls('QB_PUBLICATION_SAVE')).toEqual([])
     await waitFor(() => expect(window.location.search).toBe('?section=check'))
