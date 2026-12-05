@@ -55,7 +55,8 @@ import { RedeemPage } from '../publishing/RedeemPage'
 import { StaffPage } from '../publishing/StaffPage'
 import { StatsPage } from '../stats/StatsPage'
 import { TransactionsPage } from '../money/TransactionsPage'
-import { TreePage } from '../tree/TreePage'
+import { SkillsPage } from '../tree/SkillsPage'
+import { AchievementsPage } from '../achievements/AchievementsPage'
 import { Redirect } from '../qb/router'
 import { BankTopUpPage } from '../wallet/BankTopUpPage'
 import { bankTopUpIdOf, topUpIdOf } from '../wallet/api'
@@ -74,6 +75,7 @@ import {
   MONEY_ACCOUNTS_PATH,
   HOME_PATH,
   INBOX_PATH,
+  ACHIEVEMENTS_PATH,
   MAP_PATH,
   NEW_PARAM,
   NOTICES_PATH,
@@ -117,7 +119,8 @@ export function pageOf(path: string, search: string, state: ShellState): ReactNo
   const quizId = quizIdOf(path)
   if (quizId) return <QuizEditorPage key={quizId} quizId={quizId} />
   if (path === PUBLICATIONS_PATH) return <PublicationListPage />
-  if (path === MAP_PATH) return <TreePage key={search} />
+  if (path === MAP_PATH) return <SkillsPage />
+  if (path === ACHIEVEMENTS_PATH) return <AchievementsPage />
   const analyticsId = analyticsIdOf(path)
   if (analyticsId) return <PublicationAnalyticsPage key={path} publicationId={analyticsId} />
   const publicationId = publicationIdOf(path)

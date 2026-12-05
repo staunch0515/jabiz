@@ -1,6 +1,6 @@
 /*---
 id: qb.sponsor.tree
-description: "F-S3: one version of one of the caller's own knowledge graphs node by node: the definition (name, description, condition, order and, F-S5b, the certificate names) the editor shows and saves back, whether the node is in effect, how many Takers have lit it (in effect only; under the minimum group, none) and how many publications bound to it are not ended (a node with any cannot be removed)"
+description: "F-S3: one version of one of the caller's own knowledge graphs node by node: the definition (name, description, condition, order and, F-S5b, the certificate names) the editor shows and saves back, whether the node is in effect, how many Takers have lit it (in effect only; under the minimum group, none) and how many publications bound to it are not ended (a node with any cannot be removed). Q119j (S13): bound, those publications as a JSON array of {publicationId, name, status}, the skill page's green cards"
 entities: [SysParam, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeLit, QbTreeLitRevocation, QbPublicationCard, QbTreeNodeCount]
 datasets:
   SysParam: urn:jabiz:dataset:now:SysParam
@@ -25,6 +25,7 @@ results:
   inEffect:     { kind: { type: bool } }
   litCount:     { kind: { type: numeric, precision: 9, scale: 0 } }
   runningBound: { kind: { type: numeric, precision: 9, scale: 0 } }
+  bound:        { kind: { type: text } }
   answeredUnlit: { kind: { type: numeric, precision: 9, scale: 0 } }
   countedOn:    { from: QbTreeNodeCount.countedOn }
 list:
@@ -64,6 +65,17 @@ running AS (
     JOIN v ON c.{{QbPublicationCard.treeId}} = v.treeId
     WHERE c.{{QbPublicationCard.status}} IN ('SCHEDULED', 'LIVE', 'PAUSED', 'FUNDS_SHORT')
     GROUP BY c.{{QbPublicationCard.treeNodeId}}
+),
+bound AS (
+    SELECT c.{{QbPublicationCard.treeNodeId}} AS nodeId,
+           jsonb_agg(jsonb_build_object('publicationId', c.{{QbPublicationCard.publicationId}},
+                                        'name', c.{{QbPublicationCard.name}},
+                                        'status', c.{{QbPublicationCard.status}})
+                     ORDER BY c.{{QbPublicationCard.publicationId}}) AS items
+    FROM {{QbPublicationCard}} c
+    JOIN v ON c.{{QbPublicationCard.treeId}} = v.treeId
+    WHERE c.{{QbPublicationCard.status}} IN ('SCHEDULED', 'LIVE', 'PAUSED', 'FUNDS_SHORT')
+    GROUP BY c.{{QbPublicationCard.treeNodeId}}
 )
 SELECT d.{{QbTreeNodeDef.nodeId}} AS nodeId,
        CAST(d.{{QbTreeNodeDef.name}} AS text) AS name, CAST(d.{{QbTreeNodeDef.description}} AS text) AS description,
@@ -73,6 +85,7 @@ SELECT d.{{QbTreeNodeDef.nodeId}} AS nodeId,
        coalesce(n.{{QbTreeNode.active}}, FALSE) AS inEffect,
        CASE WHEN coalesce(n.{{QbTreeNode.active}}, FALSE) AND coalesce(lit.n, 0) >= k.k THEN lit.n END AS litCount,
        coalesce(running.n, 0) AS runningBound,
+       CAST(coalesce(bound.items, '[]'::jsonb) AS text) AS bound,
        CASE WHEN coalesce(n.{{QbTreeNode.active}}, FALSE) AND nc.{{QbTreeNodeCount.answeredUnlit}} >= k.k
             THEN nc.{{QbTreeNodeCount.answeredUnlit}} END AS answeredUnlit,
        CASE WHEN coalesce(n.{{QbTreeNode.active}}, FALSE) THEN nc.{{QbTreeNodeCount.countedOn}} END AS countedOn
@@ -82,5 +95,6 @@ JOIN {{QbTreeNodeDef}} d ON d.{{QbTreeNodeDef.versionId}} = v.versionId
 LEFT JOIN {{QbTreeNode}} n ON n.{{QbTreeNode.treeId}} = v.treeId AND n.{{QbTreeNode.nodeId}} = d.{{QbTreeNodeDef.nodeId}}
 LEFT JOIN lit ON lit.nodeId = d.{{QbTreeNodeDef.nodeId}}
 LEFT JOIN running ON running.nodeId = d.{{QbTreeNodeDef.nodeId}}
+LEFT JOIN bound ON bound.nodeId = d.{{QbTreeNodeDef.nodeId}}
 LEFT JOIN {{QbTreeNodeCount}} nc ON nc.{{QbTreeNodeCount.treeId}} = v.treeId
     AND nc.{{QbTreeNodeCount.nodeId}} = d.{{QbTreeNodeDef.nodeId}}
