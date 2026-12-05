@@ -1,5 +1,5 @@
 import { ApiError, changeLanguage, languages, LANGUAGE_NAMES, type Language } from '@jabiz/client'
-import { Check } from 'lucide-react'
+import { Check, Mail } from 'lucide-react'
 import {
   createContext, useContext, useEffect, useState, useSyncExternalStore, type ComponentProps, type MouseEvent,
   type ReactNode,
@@ -28,7 +28,7 @@ export interface EntryIntro {
   /** A picture (an <img> with its alternative text, or a decorative one with an empty one); wide screens only. */
   illustration?: ReactNode
   /**
-   * A block of the application's own under the points (phase 17zz38): the steps of becoming someone, say; wide screens
+   * A block of the application's own under the points (phase 17zz39): the steps of becoming someone, say; wide screens
    * only. A page's own intro gives its own (the sign-up page's steps, not the sign-in page's).
    */
   aside?: ReactNode
@@ -84,7 +84,7 @@ export interface EntryLayoutSettings {
    */
   look?: EntryLook
   /**
-   * How the language is chosen (phase 17zz38): a `select` (the default) or the languages side by side as `links`, the
+   * How the language is chosen (phase 17zz39): a `select` (the default) or the languages side by side as `links`, the
    * current one marked.
    */
   languageChoice?: EntryLanguageChoice
@@ -95,7 +95,15 @@ export interface EntryLayoutSettings {
   fieldLabels?: EntryFieldLabels
   /** The application's mark (its logo, decorative): beside the name on a phone, large beside the column on a wide screen (`open`). */
   mark?: ReactNode
+  /**
+   * With the `panel` look, a round sign above each card's title saying how things stand (phase 17zz39, QuizBuks board
+   * S2): done ✓, look in the mailbox ✉, the link is no good !. The blocks say which (`titleIcon`); off by default.
+   */
+  titleIcons?: boolean
 }
+
+/** The sign above a card's title (`titleIcons`): done, mailed, or a problem. */
+export type EntryTitleIcon = 'ok' | 'mail' | 'alert'
 
 const EntryLayoutContext = createContext<EntryLayoutSettings>({})
 
@@ -109,7 +117,7 @@ export function EntryLayoutProvider({ children, ...settings }: EntryLayoutSettin
   return <EntryLayoutContext.Provider value={{ ...outer, ...settings }}>{children}</EntryLayoutContext.Provider>
 }
 
-/** How the entry pages offer the language: a select, or the languages side by side (phase 17zz38). */
+/** How the entry pages offer the language: a select, or the languages side by side (phase 17zz39). */
 export type EntryLanguageChoice = 'select' | 'links'
 
 /** The shared settings of the entry pages around this one. */
@@ -135,6 +143,20 @@ export interface EntryLayoutProps extends EntryLayoutSettings {
   ownHeading?: boolean
   /** With the `open` look: the page's title is for screen readers only (the first step of signing in, as the brand says it). */
   quietTitle?: boolean
+  /** How things stand, drawn above the title where the frontend asks for it (`titleIcons`). */
+  titleIcon?: EntryTitleIcon
+}
+
+/** The round sign above a card's title (phase 17zz39): decorative, the title says it in words. */
+function TitleIcon({ icon }: { icon: EntryTitleIcon }) {
+  return (
+    <span aria-hidden data-slot="entry-title-icon" data-icon={icon}
+      className={cn('flex size-12 shrink-0 items-center justify-center rounded-full text-[1.375rem] font-extrabold',
+        icon === 'ok' ? 'bg-primary/10 text-primary' : icon === 'alert' ? 'bg-destructive/10 text-destructive'
+          : 'bg-muted text-foreground')}>
+      {icon === 'ok' ? <Check className="size-6" /> : icon === 'mail' ? <Mail className="size-6" /> : '!'}
+    </span>
+  )
 }
 
 /**
@@ -162,6 +184,8 @@ export function EntryLayout(props: EntryLayoutProps) {
   const look = props.look ?? shared.look ?? 'card'
   const fieldLabels = props.fieldLabels ?? shared.fieldLabels ?? 'inside'
   const mark = props.mark ?? shared.mark
+  const titleIcon = (props.titleIcons ?? shared.titleIcons) && props.titleIcon && !tabs && !props.quietTitle
+    ? <TitleIcon icon={props.titleIcon} /> : null
 
   const noticesStrip = (
     <div data-slot="entry-notices" className="flex flex-col">
@@ -212,7 +236,7 @@ export function EntryLayout(props: EntryLayoutProps) {
   ))
 
   if (look === 'panel') {
-    // Phase 17zz38 (QuizBuks board S1): a full-height column of the brand on a wide screen — the name, the sentence as
+    // Phase 17zz39 (QuizBuks board S1): a full-height column of the brand on a wide screen — the name, the sentence as
     // the page's heading, the points, the application's own block, the way to the other side at its foot — and beside
     // it the language, the form's card and the footer's links. On a phone the column is a strip with the name and the
     // sentence above the card (the form stays on the first screen); the points and the block are wide screens' only.
@@ -273,6 +297,7 @@ export function EntryLayout(props: EntryLayoutProps) {
                   '[&_[data-slot=button].w-full]:min-h-11 [&_[data-slot=button].w-full]:rounded-full [&_[data-slot=button].w-full]:font-bold')}>
                 <CardContent className="flex flex-col gap-4 p-5 sm:p-7">
                   {tabs}
+                  {!ownHeading && titleIcon}
                   {!ownHeading && (
                     <h2 data-slot="entry-title" className={cn('text-xl font-extrabold', (props.quietTitle || tabs) && 'sr-only')}>
                       {title}
@@ -474,7 +499,7 @@ export interface EntryTabsProps {
  */
 export function EntryTabs({ current, signInPath, signUpPath, onNavigate, hrefOf }: EntryTabsProps) {
   const { t } = useTranslation(AUTH_NAMESPACE)
-  // Phase 17zz38: the panel look's tabs are pills, the current one bold.
+  // Phase 17zz39: the panel look's tabs are pills, the current one bold.
   const look = useEntryLook()
   const shared = useEntryLayout()
   const pill = look === 'panel' || shared.look === 'panel'

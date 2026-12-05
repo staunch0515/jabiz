@@ -4,7 +4,7 @@ import {
   useOptionalAuth, type AuthState, type SignInStep,
 } from '@jabiz/client'
 import { CircleCheck, Fingerprint, Info, LockKeyhole, Mail, TriangleAlert, User } from 'lucide-react'
-import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription } from '../components/ui/alert'
@@ -138,6 +138,8 @@ export interface SignInFormProps extends AuthNavigation {
    * entry takes passkeys (`passkeys`) and the browser can; inside another app's browser, a note to open the browser.
    */
   passkey?: boolean
+  /** A line under the passkey button saying what a passkey is (phase 17zz39: "your fingerprint, face or lock"). */
+  passkeyHint?: ReactNode
   /** Starts signing in through a provider; `startProviderSignIn` of `@jabiz/client` by default. */
   startProvider?: (providerId: string, returnTo: string) => Promise<void>
   /** Signing in and the second step; the session's (`useAuth`) by default. */
@@ -172,6 +174,7 @@ export interface SignInFormProps extends AuthNavigation {
  */
 export function SignInForm(props: SignInFormProps) {
   const { brand, initialStep, notice, appearance, footer, onNavigate, hrefOf } = props
+  const passkeyHintId = useId()
   // The second step an identity provider's return kept in this tab, with its page to return to (gap 2).
   const [pending] = useState(() => (initialStep || !props.resumeStep || notice === 'idle' || props.initialUserName
     ? null : pendingSignInStep()))
@@ -558,6 +561,23 @@ export function SignInForm(props: SignInFormProps) {
         </Button>
       ))
     } else if (method === 'passkey') {
+      if (withPasskey && props.passkeyHint) {
+        parts.push(
+          <div key="passkey" className="flex flex-col gap-1.5">
+            <Button size="lg" variant="outline" className="w-full" data-testid="login-passkey" aria-describedby={passkeyHintId}
+              disabled={wait > 0} onClick={() => {
+                stopAutofill()
+                void passkeySignIn()
+              }}>
+              <Fingerprint aria-hidden />
+              {t('login.passkey')}
+            </Button>
+            <p id={passkeyHintId} className="text-muted-foreground text-center text-[0.8125rem] leading-relaxed"
+              data-testid="login-passkey-hint">{props.passkeyHint}</p>
+          </div>,
+        )
+        return
+      }
       parts.push(withPasskey ? (
         <Button key="passkey" size="lg" variant="outline" className="w-full" data-testid="login-passkey"
           disabled={wait > 0} onClick={() => {

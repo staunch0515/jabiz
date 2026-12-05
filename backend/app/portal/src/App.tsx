@@ -118,7 +118,7 @@ function Shell({ path }: { path: string }) {
 
 /**
  * Phase 17zz30 (12 §13.1): `?look=open` shows the timeline look (the open entry pages, the bottom menu of icons) for
- * the rest of the tab's visit; `?look=card` goes back. Phase 17zz38: `?look=panel` shows the entry pages' panel look
+ * the rest of the tab's visit; `?look=card` goes back. Phase 17zz39: `?look=panel` shows the entry pages' panel look
  * (the brand's full-height column, the languages side by side); the signed-in pages stay as the card look's.
  */
 function askedLook(): 'card' | 'open' | 'panel' {

@@ -470,7 +470,7 @@ jabizApp {
     只展开第一条 `active` 的，其余 `active` 的收成一行（`<details>`，点开即看全文）；宽屏全部展开；没有一条 `active` 时不占位置。`useEntryNotices()` 给出平台的两条：离线（服务不答是页面上的对话框，不占位置）
     与新版本（PWA）。内置浏览器提示等由应用加入。
   - **顶栏**：左边品牌（`brand`，页面的 `h1`，长名字换行），右边语言选择（多于一种语言时；从原来卡片下方移来，建议⑤）。
-  - **左栏**（`intro`：一句话 `sentence`、要点 `points`、应用自己的一块 `aside`（17zz38）、示意图 `illustration`，文字由应用以自己的三语消息给出；建议②）：宽屏（`lg`）在表单左侧；
+  - **左栏**（`intro`：一句话 `sentence`、要点 `points`、应用自己的一块 `aside`（17zz39）、示意图 `illustration`，文字由应用以自己的三语消息给出；建议②）：宽屏（`lg`）在表单左侧；
     手机上只剩一行（那句话，截断），表单仍在第一屏。没有 `intro` 时卡片单独居中（通用后台照旧）。
   - **表单卡片**：标题（`h2`）或标签（内容自带标题时 `ownHeading`）；内容；`below`（表单下的说明，如发起方的"已经在答题？"）。`className` 照旧加在 `<main>` 上。
   - **另一方入口**（`otherEntry`：`text`、`href`、`link`，文字来自应用的消息，不写死"后台"之类；建议①、缺口 7）：只在登录与注册表单下显示（`showOtherEntry`），整页载入。
@@ -520,7 +520,7 @@ jabizApp {
   找回密码、第三方）、第二步的返回地址与刷新、回调页在模板中、确认通行密钥的登录链接、内置浏览器提示分开计数），每例 `expectAccessible`（亮暗）；
   `problem.test.ts`（`Retry-After`）、`signInStep.test.ts`；原有的 `blocks.test.tsx` 等照旧通过；门户 `App.test.tsx`（模板、标签、条款说明、已登录转走）；后台的回调页与确认通行密钥。
 
-### 14.1 品牌栏样式 `look="panel"`（17zz38，QuizBuks Q119h）
+### 14.1 品牌栏样式 `look="panel"`（17zz39，QuizBuks Q119h）
 
 - **排列**：宽屏左边一栏整高（`flex 1 1 520px`），自上而下是品牌（一行）、`intro.sentence`（页面的 `h1`，40px）、`points`、`intro.aside`（应用自己的一块，如"成为发起方要四步"）、
   `illustration`，栏底是另一方入口（`showOtherEntry` 时）；右边一栏是提示区、右上的语言、居中的卡片（至多 420px，圆角 16px：`tabs` 或标题、表单、`below` 为卡内浅底的说明）、
@@ -530,6 +530,17 @@ jabizApp {
 - **表单**：字段与 `card` 相同（标签在框上，不用 `FloatingInput`）；卡内整行的按钮至少 44px、胶囊；登录与注册的标签为胶囊，当前项加粗。
 - **语言**：`languageChoice: 'links'`（各样式都可用）把语言并排写出（`role="group"`，每种语言一个按钮、`lang`、当前的 `aria-pressed`），缺省 `select` 照旧。
 - 槽位、行为与 `card` 相同（模板只管排列的原则不变）；缺省仍是 `card`。
+
+### 14.2 各块的可选项（17zz39，QuizBuks Q119h S1b、S2）
+
+都缺省关闭，只改排列与文字，不改行为（校验、令牌、限流照旧在服务端）：
+
+- **标题的图标**：`EntryLayoutProvider titleIcons` 时，各卡以 `titleIcon`（`ok` / `mail` / `alert`）在标题上方画一个圆；有标签的卡不画。开启时成功的结果（`Outcome`）是平文的一段，不是提示框。
+- **注册**（`SignUpForm`）：`lead` 引导句；`providersFirst` 第三方在前、其后一行"或者用邮箱"；`nameFirst` 名字在邮箱前；`confirmPassword={false}` 只输一次密码；
+  `mailLanguage={false}` 不问邮件语言（即页面语言）；`emailHint` 邮箱下的提示；`passwordRule` 写出入口策略的最短长度；`sentActions="buttons"` 寄出后是一张卡，带"再寄一次"（同一地址）与"换个邮箱"（回到表单）。
+- **登录**（`SignInForm`）：`passkeyHint` 通行密钥按钮下的一行说明。
+- **邮件链接页**（`MailLinkPage`）：`confirmPassword={false}`（设新密码与接受邀请只输一次；重设时地址写在说明句中）；`otherAddress={false}`（加入时没有"用别的邮箱"）；
+  `invalidLink="signIn"`（不能用的链接只说明原因并给"回到登录"，不放重寄表单）；`notMe`（邮件登录页"不是我"，回到登录）。验证成功的标题与按钮为 `account.verifiedTitle` / `verifiedNext`，应用可以覆盖。
 
 ## 15. 后台描述：供外部客户端生成后台（17zz34b，D85 第 6 条）
 
