@@ -351,44 +351,43 @@ class InvitationIT extends InboxItSupport {
         credit(sponsor, 100_000);
         String publicationId = invitedPublication(sponsor, "Resent",
             Map.of("endAt", clock.instant().plus(Duration.ofDays(10))));
-        String token = sponsorToken(sponsor);
         String alice = email("r-alice");
         String bob = email("r-bob");
         add(sponsor, publicationId, List.of(alice, bob));
         String aliceId = String.valueOf(invitation(publicationId, alice).get("invitation_id"));
         String bobId = String.valueOf(invitation(publicationId, bob).get("invitation_id"));
         // Not sent yet: there is nothing to send again.
-        assertThat(codes(refused(InvitationProcesses.RESEND, token, body("invitationId", aliceId), 422)))
+        assertThat(codes(refused(InvitationProcesses.RESEND, sponsorToken(sponsor), body("invitationId", aliceId), 422)))
             .containsExactly("QB_INVITATION_STATE");
         assertThat(send(sponsor, publicationId)).containsEntry("queued", 2).containsEntry("remainingToday", 1);
         String day = String.valueOf(query("SELECT day FROM qb_invitation_quota WHERE sponsor_id = ?", sponsor)
             .getFirst().get("day"));
-        assertThat(items("qb.sponsor.invitation-quota", token, Map.of("params", Map.of("day", day))))
+        assertThat(items("qb.sponsor.invitation-quota", sponsorToken(sponsor), Map.of("params", Map.of("day", day))))
             .singleElement().satisfies(row -> assertThat(((Number) row.get("sent")).intValue()).isEqualTo(2));
         runMailJob();
         assertThat(mailsTo(alice)).isEqualTo(1);
         // Too soon: a day must pass since the last send.
-        assertThat(codes(refused(InvitationProcesses.RESEND, token, body("invitationId", aliceId), 422)))
+        assertThat(codes(refused(InvitationProcesses.RESEND, sponsorToken(sponsor), body("invitationId", aliceId), 422)))
             .containsExactly("QB_INVITATION_RESEND_TOO_SOON");
 
         // The next day: sent again, counted in the day's quota; once it is used up, nothing more goes.
         clock.advance(Duration.ofDays(1));
-        assertThat(run(InvitationProcesses.RESEND, token, body("invitationId", aliceId)))
+        assertThat(run(InvitationProcesses.RESEND, sponsorToken(sponsor), body("invitationId", aliceId)))
             .containsEntry("queued", 1).containsEntry("remainingToday", 2);
         assertThat(invitation(publicationId, alice)).containsEntry("status", "QUEUED");
         add(sponsor, publicationId, List.of(email("r-carol"), email("r-dave")));
         assertThat(send(sponsor, publicationId)).containsEntry("queued", 2).containsEntry("remainingToday", 0);
-        assertThat(codes(refused(InvitationProcesses.RESEND, token, body("invitationId", bobId), 422)))
+        assertThat(codes(refused(InvitationProcesses.RESEND, sponsorToken(sponsor), body("invitationId", bobId), 422)))
             .containsExactly("QB_INVITATION_QUOTA");
         runMailJob();
         assertThat(mailsTo(alice)).isEqualTo(2);
         assertThat(((Number) invitation(publicationId, alice).get("sent_count")).intValue()).isEqualTo(2);
         clock.advance(Duration.ofDays(1));
-        run(InvitationProcesses.RESEND, token, body("invitationId", aliceId));
+        run(InvitationProcesses.RESEND, sponsorToken(sponsor), body("invitationId", aliceId));
         runMailJob();
         assertThat(((Number) invitation(publicationId, alice).get("sent_count")).intValue()).isEqualTo(3);
         clock.advance(Duration.ofDays(1));
-        assertThat(codes(refused(InvitationProcesses.RESEND, token, body("invitationId", aliceId), 422)))
+        assertThat(codes(refused(InvitationProcesses.RESEND, sponsorToken(sponsor), body("invitationId", aliceId), 422)))
             .containsExactly("QB_INVITATION_RESEND_LIMIT");
         // Another sponsor cannot send someone else's invitation.
         refused(InvitationProcesses.RESEND, sponsorToken(sponsorB()), body("invitationId", bobId), 404);
@@ -397,25 +396,25 @@ class InvitationIT extends InboxItSupport {
         execute("UPDATE qb_invitation SET status = 'BOUNCED', bounced_at = ?, bounce_reason = ? "
             + "WHERE invitation_id = CAST(? AS uuid)", java.sql.Timestamp.from(clock.instant()),
             "550 5.1.1 no such user", bobId);
-        assertThat(items("qb.sponsor.invitations", token, Map.of("params", Map.of("publicationId", publicationId,
+        assertThat(items("qb.sponsor.invitations", sponsorToken(sponsor), Map.of("params", Map.of("publicationId", publicationId,
             "group", "BOUNCED")))).singleElement().satisfies(row -> {
                 assertThat(row).containsEntry("email", bob).containsEntry("status", "BOUNCED")
                     .containsEntry("bounceReason", "550 5.1.1 no such user");
                 assertThat(row.get("bouncedAt")).isNotNull();
             });
-        assertThat(items("qb.sponsor.invitations", token, Map.of("params", Map.of("publicationId", publicationId,
+        assertThat(items("qb.sponsor.invitations", sponsorToken(sponsor), Map.of("params", Map.of("publicationId", publicationId,
             "group", "SENT")))).extracting(row -> row.get("email")).hasSize(3).doesNotContain(bob);
-        assertThat(items("qb.sponsor.invitations", token, Map.of("params", Map.of("publicationId", publicationId,
+        assertThat(items("qb.sponsor.invitations", sponsorToken(sponsor), Map.of("params", Map.of("publicationId", publicationId,
             "group", "UNSENT")))).isEmpty();
-        assertThat(items("qb.sponsor.invitation-summary", token, Map.of("params",
+        assertThat(items("qb.sponsor.invitation-summary", sponsorToken(sponsor), Map.of("params",
             Map.of("publicationId", publicationId)))).singleElement().satisfies(row -> {
                 assertThat(((Number) row.get("bounced")).intValue()).isEqualTo(1);
                 assertThat(((Number) row.get("passed")).intValue()).isZero();
             });
-        assertThat(items("qb.sponsor.invited-publications", token, Map.of("params", Map.of())))
+        assertThat(items("qb.sponsor.invited-publications", sponsorToken(sponsor), Map.of("params", Map.of())))
             .filteredOn(row -> publicationId.equals(row.get("publicationId"))).singleElement()
             .satisfies(row -> assertThat(((Number) row.get("listed")).intValue()).isEqualTo(4));
-        run("QB_INVITATION_REMOVE", token, body("invitationId", bobId));
+        run("QB_INVITATION_REMOVE", sponsorToken(sponsor), body("invitationId", bobId));
         assertThat(invitations(publicationId)).extracting(row -> row.get("email")).doesNotContain(bob);
 
         // Alice answers and passes: the list says so.
@@ -424,10 +423,10 @@ class InvitationIT extends InboxItSupport {
         String attemptId = (String) start(aliceToken, publicationId).get("attemptId");
         clock.advance(Duration.ofSeconds(1));
         submit(aliceToken, attemptId, answers(true, true));
-        assertThat(items("qb.sponsor.invitations", token, Map.of("params", Map.of("publicationId", publicationId,
+        assertThat(items("qb.sponsor.invitations", sponsorToken(sponsor), Map.of("params", Map.of("publicationId", publicationId,
             "group", "STARTED")))).singleElement().satisfies(row -> assertThat(row).containsEntry("email", alice)
                 .containsEntry("passed", true));
-        assertThat(items("qb.sponsor.invitation-summary", token, Map.of("params",
+        assertThat(items("qb.sponsor.invitation-summary", sponsorToken(sponsor), Map.of("params",
             Map.of("publicationId", publicationId)))).singleElement()
             .satisfies(row -> assertThat(((Number) row.get("passed")).intValue()).isEqualTo(1));
     }
@@ -454,6 +453,11 @@ class InvitationIT extends InboxItSupport {
 
         String id = notice(sponsor, publicationId, List.of("GLOBAL"));
         assertThat(((Number) broadcast(id).get("audience_count")).longValue()).isEqualTo(1);
+        System.out.println("DEBUG feed " + query("SELECT * FROM qb_broadcast_feed WHERE broadcast_id = CAST(? AS uuid)", id));
+        System.out.println("DEBUG inv " + invitations(publicationId));
+        System.out.println("DEBUG card " + card(publicationId));
+        System.out.println("DEBUG profile " + query("SELECT * FROM qb_profile WHERE user_id = ?", invitation(publicationId, alice).get("user_id")));
+        System.out.println("DEBUG inbox " + inbox(aliceToken));
         assertThat(itemIds(inbox(aliceToken))).contains(id);
         assertThat(itemIds(inbox(stranger))).doesNotContain(id);
         assertThat(count(unread(stranger), "broadcasts")).isZero();

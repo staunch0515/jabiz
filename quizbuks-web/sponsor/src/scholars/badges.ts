@@ -1,0 +1,69 @@
+import { runQuery } from '@jabiz/client'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import { CONVERSATIONS_QUERY, readUnreadConversations } from '../conversations/api'
+import { NOTICES_QUERY, readNotices } from '../notices/api'
+
+/*
+ * The counts on the Takers area's tabs (Q119e, boards S15–S19: 领奖 3 · 对话 2 · 通知 1): what waits on the Sponsor
+ * there. Not on the area itself (S1: "Today"'s "Needs you" says it once). The pages invalidate these keys after a
+ * change, so the count follows at once.
+ */
+
+/** `qb.sponsor.prize-queue-counts`: the queue's rows by filter. */
+export const PRIZE_COUNTS_QUERY = ['qb', 'prize-queue-counts'] as const
+export const UNREAD_CONVERSATIONS_QUERY = [...CONVERSATIONS_QUERY, 'unread'] as const
+
+export interface PrizeCounts {
+  waiting: number
+  store: number
+  cash: number
+  digital: number
+  disputes: number
+}
+
+export async function readPrizeCounts(): Promise<PrizeCounts> {
+  const row = (await runQuery<Record<string, unknown>>('qb.sponsor.prize-queue-counts', { params: {}, limit: 1 }))
+    .items[0] ?? {}
+  const n = (key: string) => Number(row[key] ?? 0)
+  return { waiting: n('waiting'), store: n('store'), cash: n('cash'), digital: n('digital'), disputes: n('disputes') }
+}
+
+const UNREAD_INTERVAL = 5 * 60_000
+
+/**
+ * How many conversations have a Taker's message the Sponsor has not read (Q82, D-Q82-9). Asked on entering, every
+ * five minutes and when the console comes back to the front; a failure shows none.
+ */
+export function useUnreadConversations(enabled = true): number {
+  const unread = useQuery({ queryKey: UNREAD_CONVERSATIONS_QUERY, queryFn: readUnreadConversations,
+    enabled, refetchInterval: UNREAD_INTERVAL, refetchIntervalInBackground: false, refetchOnWindowFocus: false,
+    staleTime: 30_000 })
+  const { refetch } = unread
+  useEffect(() => {
+    if (!enabled) return
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refetch()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [enabled, refetch])
+  return unread.data ?? 0
+}
+
+/**
+ * The tabs' counts of an area (only the Takers' have any): prizes waiting on the Sponsor, unread conversations, and
+ * notice drafts not sent yet (the board's "1" was the platform's announcements, which the frame put under the name).
+ */
+export function useTabBadges(area: string): Record<string, number> {
+  const on = area === 'scholars'
+  const prizes = useQuery({ queryKey: PRIZE_COUNTS_QUERY, queryFn: readPrizeCounts, enabled: on, staleTime: 30_000 })
+  const notices = useQuery({ queryKey: NOTICES_QUERY, queryFn: readNotices, enabled: on, staleTime: 30_000 })
+  const conversations = useUnreadConversations(on)
+  if (!on) return {}
+  return {
+    prizes: prizes.data?.waiting ?? 0,
+    conversations,
+    notices: (notices.data ?? []).filter((n) => n.status === 'DRAFT').length,
+  }
+}

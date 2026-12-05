@@ -25,9 +25,7 @@ import { QuizEditorPage } from '../content/QuizEditorPage'
 import { QuizListPage } from '../content/QuizListPage'
 import { quizIdOf, QUIZZES_PATH } from '../content/paths'
 import { conversationOf } from '../conversations/api'
-import { ConversationPage } from '../conversations/ConversationsPages'
 import { InboxPage } from '../notices/InboxPage'
-import { MessagesPage } from '../notices/MessagesPage'
 import { SponsorPagePage } from '../page/SponsorPageEditor'
 import { PreviewPage } from '../preview/PreviewPage'
 import { CustomItemsPage } from '../criteria/CustomItemsPage'
@@ -44,18 +42,19 @@ import { VERIFICATION_CONFIRM_PATH } from '../verification/api'
 import { OverviewPage } from '../profile/OverviewPage'
 import { profileSectionOf } from '../profile/paths'
 import { ProfileLayout } from '../profile/ProfileLayout'
-import { CashRewardsPage } from '../publishing/CashRewardsPage'
-import { DigitalPrizesPage } from '../publishing/DigitalPrizesPage'
 import { MailServerPage } from '../publishing/MailServerPage'
 import { PublicationListPage } from '../publishing/PublicationListPage'
 import { PublicationPage } from '../publishing/PublicationPage'
 import { publicationIdOf, publicationTabOf, PUBLICATIONS_PATH } from '../publishing/paths'
-import { RedeemPage } from '../publishing/RedeemPage'
 import { StaffPage } from '../publishing/StaffPage'
 import { StatsPage } from '../stats/StatsPage'
 import { TransactionsPage } from '../transactions/TransactionsPage'
 import { TreePage } from '../tree/TreePage'
 import { Redirect } from '../qb/router'
+import { ConversationsPage } from '../scholars/conversations/ConversationsPage'
+import { InvitationsPage } from '../scholars/invitations/InvitationsPage'
+import { NoticesPage } from '../scholars/notices/NoticesPage'
+import { PrizesDonePage, PrizesPage } from '../scholars/prizes/PrizesPage'
 import { BankTopUpPage } from '../wallet/BankTopUpPage'
 import { bankTopUpIdOf, topUpIdOf } from '../wallet/api'
 import { TopUpPage } from '../wallet/TopUpPage'
@@ -65,17 +64,18 @@ import { placeOf, rootOf, shownViews, tabRoot, AREAS, type ShellState } from './
 import {
   AI_CREDIT_PATH,
   BILLS_PATH,
-  CASH_REWARDS_PATH,
   CONVERSATIONS_PATH,
   CUSTOM_ITEMS_PATH,
-  DIGITAL_PRIZES_PATH,
   FEE_ACCOUNT_PATH,
   HOME_PATH,
   INBOX_PATH,
+  INVITATIONS_PATH,
   MAP_PATH,
   NEW_PARAM,
   NOTICES_PATH,
-  REDEEM_PATH,
+  PRIZES_DONE_PATH,
+  PRIZES_PATH,
+  type PrizesFilter,
   STATS_PATH,
   TRANSACTIONS_PATH,
   WALLET_PATH,
@@ -129,16 +129,18 @@ export function pageOf(path: string, search: string, state: ShellState): ReactNo
   // One page for all the tabs: what is chosen on it ("only the unused") stays when the tab changes.
   if (assetTab) return <AssetsPage key={adding ? 'new' : 'library'} tab={assetTab} adding={adding} />
 
-  if (path === REDEEM_PATH) return <RedeemPage />
-  if (path === CASH_REWARDS_PATH) return <CashRewardsPage />
-  if (path === DIGITAL_PRIZES_PATH) return <DigitalPrizesPage />
-
-  if (path === CONVERSATIONS_PATH) return <MessagesPage key="conversations" tab="conversations" />
-  if (path === NOTICES_PATH) return <MessagesPage key={`notices${search}`} tab="notices" adding={adding} />
+  // Q119e (S15–S19b): the Takers' area.
+  if (path === PRIZES_PATH) return <PrizesPage key={search} filter={prizesFilterOf(params.get('filter'))} />
+  if (path === PRIZES_DONE_PATH) return <PrizesDonePage />
+  if (path === CONVERSATIONS_PATH) return <ConversationsPage />
+  if (path === NOTICES_PATH) {
+    return <NoticesPage key={search} adding={adding} noticeId={params.get('notice') ?? undefined} />
+  }
+  if (path === INVITATIONS_PATH) return <InvitationsPage publicationId={params.get('publication') ?? undefined} />
   if (path === CUSTOM_ITEMS_PATH) return <CustomItemsPage />
   if (path === INBOX_PATH) return <InboxPage />
   const conversationId = conversationOf(path)
-  if (conversationId) return <ConversationPage key={path} conversationId={conversationId} />
+  if (conversationId) return <ConversationsPage conversationId={conversationId} />
 
   // Q89a: sponsored benefits between sponsors (the catalog, one's own, inquiries and purchases, by side).
   if (path === BENEFITS_PATH) return <CatalogPage />
@@ -200,4 +202,11 @@ export function pageOf(path: string, search: string, state: ShellState): ReactNo
   }
   if (path === ACCOUNT_PATH) return <AccountPage />
   return null
+}
+
+const PRIZES_FILTERS: readonly PrizesFilter[] = ['waiting', 'cash', 'digital', 'disputes']
+
+/** The queue's filter of `?filter=` (the first, "waiting on you", for none or an unknown one). */
+function prizesFilterOf(value: string | null): PrizesFilter {
+  return PRIZES_FILTERS.find((filter) => filter === value) ?? 'waiting'
 }
