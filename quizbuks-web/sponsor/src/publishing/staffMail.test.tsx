@@ -9,7 +9,7 @@ import { SPONSOR } from '../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { MailServerPage } from './MailServerPage'
 import { s34s35Messages } from './s34s35Messages'
-import { StaffPage } from './StaffPage'
+import { initialOf, StaffPage } from './StaffPage'
 
 // Boards S34 (店员) and S35 (邮件服务器), Q119g: the texts, their order and states as drawn.
 
@@ -129,6 +129,11 @@ describe('the staff page (S34)', () => {
     await expectAccessible(container)
     document.documentElement.classList.add('dark')
     await expectAccessible(container)
+  })
+
+  it('puts the name after a nickname\'s prefix in the avatar, as drawn (小周 → 周, 阿梅 → 梅)', () => {
+    expect(['小周', '阿梅', '老王', '田中', 'Aki T.', '小', ' mei'].map(initialOf))
+      .toEqual(['周', '梅', '王', '田', 'A', '小', 'M'])
   })
 
   it('says yesterday and an older day as drawn', async () => {

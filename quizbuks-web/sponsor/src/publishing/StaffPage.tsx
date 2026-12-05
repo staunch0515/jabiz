@@ -41,8 +41,15 @@ const STAFF_CODE_EXAMPLE = 'ST-8K2F-4Q'
 /** The ink main button of the Sponsor pages (direction A). */
 const INK = 'bg-foreground text-background hover:bg-foreground/90 rounded-full font-semibold'
 
-/** The first letter of a name (any script). */
-const initialOf = (name: string) => Array.from(name.trim())[0]?.toUpperCase() ?? '?'
+/**
+ * The letter of a person's avatar (any script): the first, except that a Chinese nickname's prefix 小 / 阿 / 老 gives
+ * way to the name after it (board S34: 小周 → 周, 阿梅 → 梅; 田中 → 田).
+ */
+export const initialOf = (name: string) => {
+  const letters = Array.from(name.trim())
+  const first = letters.length > 1 && '小阿老'.includes(letters[0]) ? letters[1] : letters[0]
+  return first?.toUpperCase() ?? '?'
+}
 
 /** A text with `<b>…</b>` parts (the boards' bold words), as React nodes; the rest is plain text. */
 export function bolded(text: string): ReactNode {
