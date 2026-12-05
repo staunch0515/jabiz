@@ -1,9 +1,10 @@
-import { formatDateTime, i18n } from '@jabiz/client'
+import { i18n } from '@jabiz/client'
 import { Badge, Button, MarkdownView, PageState } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ASSETS_PATH } from '../assets/api'
+import { dayTime } from '../scholars/notices/format'
 import { openHelp } from '../help/HelpPanel'
 import '../help/messages'
 import { SPONSOR } from '../messages'
@@ -32,7 +33,7 @@ function AnnouncementItem({ item }: { item: Announcement }) {
       <div className="flex flex-wrap items-center gap-2">
         <span className={item.unread ? 'font-semibold' : 'font-medium'} lang={title.lang}>{title.text}</span>
         {item.unread && <Badge>{t('notices.inbox.unread')}</Badge>}
-        <span className="text-muted-foreground text-xs">{formatDateTime(item.at)}</span>
+        <span className="text-muted-foreground text-xs">{dayTime(item.at, i18n.language)}</span>
         <Button size="sm" variant="outline" className="ml-auto" aria-expanded={open} aria-controls={panel}
           data-testid="announcement-open" onClick={() => {
             setOpen(!open)
@@ -60,7 +61,7 @@ function AnnouncementItem({ item }: { item: Announcement }) {
           )}
           {item.expiresAt && (
             <p className="text-muted-foreground text-xs">{t('notices.inbox.until', {
-              time: formatDateTime(item.expiresAt) })}</p>
+              time: dayTime(item.expiresAt, i18n.language) })}</p>
           )}
         </div>
       )}

@@ -195,7 +195,7 @@ describe('the notices, board S19', () => {
   it('lists the notices with the board\'s numbers and opens the draft beside them', async () => {
     server()
     const page = await open('/scholars/notices?notice=b1')
-    expect(within(page).getByRole('heading', { level: 1 })).toHaveTextContent('通知与公告')
+    expect(within(page).getByRole('heading', { level: 1 })).toHaveTextContent('学者')
     expect(page).toHaveTextContent('答过你的知识问答的人：他们领的奖、问的问题、你发给他们的通知。')
     expect(screen.getByTestId('messages-tab-mine')).toHaveAttribute('aria-selected', 'true')
     expect(text(screen.getByTestId('messages-tab-mine'))).toBe('我发的通知')

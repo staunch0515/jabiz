@@ -93,7 +93,7 @@ export function NoticesPage({ adding, noticeId }: { adding: boolean; noticeId?: 
 
   return (
     <section className="flex flex-col gap-[18px]" data-testid={NOTICE_ID.page}>
-      <AreaPageHeader title={t('shell.notices.title')} description={t('scholarNotices.intro')} />
+      <AreaPageHeader title={t('shell.areas.scholars')} description={t('scholarNotices.intro')} />
       <div className="flex flex-wrap items-center gap-2">
         <div role="tablist" aria-label={t('scholarNotices.tabs.label')} className="flex flex-wrap gap-2">
           <button type="button" role="tab" id={`${id}-mine`} aria-selected={tab === 'mine'}
