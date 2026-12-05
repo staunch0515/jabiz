@@ -856,6 +856,12 @@ jabiz:
   有效期至多 `jabiz.security.email-link.max-ttl`（缺省 30 天）。发送时检查入口开启了 `email-link`、`to` 在该入口前端之内（422 `MAIL_SIGN_IN_LINK`）；
   打开链接与上面完全相同（`SPONSOR_EMAIL_LINK_OPEN` 再 `SPONSOR_EMAIL_LINK_SIGN_IN`）。
 
+- **请求链接的浏览器**（17zz40，决策 D87）：寄出登录链接的邮件（平台的链接与 D55 的应用登录链接）若由 HTTP 请求发起（`POST /api/auth/email-link` 或流程接口），
+  以 `UserAgentLabels` 把请求的 `User-Agent` 归为浏览器与系统的代码（`CHROME`、`MACOS`…，不存原文），记在 `sys_mail_message.requested_browser` /
+  `requested_os`；经 Reactor 上下文（`ClientAgentContext`）交给 `SendMail`，不进流程输入与 `input_summary`、观测标签。事件、定时任务与应用代理运行的为空。
+  `POST /api/auth/email-link/check` 的答复加 `requestedAt`（邮件的记录时间）、`requestedBrowser`、`requestedOs`（没有即省略），`EmailLinkPanel` 据此显示
+  「12:58 从 Chrome 请求的」（只显示时刻与浏览器，`requestedLine={false}` 不显示）。这是客户端自称的，只作提示。抹除时随邮件的其他个人列一起清空（§17）。
+
 ### 15.12 凭外部平台签发的令牌登录（阶段 17b，决策 D59）
 
 内嵌在另一个平台后台中的前端（如 Shopify 应用的内嵌页面）以该平台签发的短时令牌换取本平台的会话，不另设密码。
@@ -1404,7 +1410,7 @@ SEC_PROTECTED_CHANGE_APPLY（internal，事件消费者）──► 再经 Requi
 | `sec_user_identity_version`、`sec_user_mfa_version` | 用户的 | 主体、邮箱；密钥、恢复码 |
 | `sec_login_record_version`、`sec_refresh_token` | 用户的 | 用户名副本、地址、浏览器 |
 | `sec_protected_change_version` | 针对用户的 | 邮箱、主体、密码 |
-| `sys_mail_message`、`sys_mail_token` | 用户的，或不属于任何用户、寄往用户地址的 | 地址、参数 |
+| `sys_mail_message`、`sys_mail_token` | 用户的，或不属于任何用户、寄往用户地址的 | 地址、参数；请求链接的浏览器与系统（17zz40） |
 | `sys_notification` | 发给用户的 | 地址、标题、正文 |
 | `sys_document_delivery` | 寄往用户地址的 | 地址、标题、正文 |
 | `sys_external_job`、`sys_external_job_outcome` | 用户请求的 | 输入、结果 |

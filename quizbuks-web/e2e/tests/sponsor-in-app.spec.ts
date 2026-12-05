@@ -38,8 +38,11 @@ test('a Sponsor reads their publication in the app and pauses and resumes it', a
   const mail = await mailTo(request, sponsor.email, /link/i)
   const token = linkIn(mail.text, '/auth/email-link').searchParams.get('token')!
   const check = await request.post('/api/auth/email-link/check', { data: { token } })
-  // A join link answers its address too (17zz35, D84): the page shows which account joins.
-  expect(await check.json()).toEqual({ signUp: false, join: true, email: sponsor.email })
+  // A join link answers its address too (17zz35, D84): the page shows which account joins; since 17zz40 also
+  // when and from which browser the link was asked for.
+  const answer = await check.json()
+  expect(answer).toMatchObject({ signUp: false, join: true, email: sponsor.email })
+  expect(typeof answer.requestedAt).toBe('string')
   const joined = await request.post('/api/auth/email-link/confirm', { data: { token } })
   expect(joined.status(), await joined.text()).toBe(200)
   const app = await tokenOf(request, sponsor.email, PASSWORD, 'app')

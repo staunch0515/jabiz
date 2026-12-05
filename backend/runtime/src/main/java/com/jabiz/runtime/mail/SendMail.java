@@ -16,6 +16,8 @@ import com.jabiz.runtime.security.EmailLinkProcesses;
 import com.jabiz.runtime.security.SignInEntries;
 import com.jabiz.runtime.storage.Rows;
 import com.jabiz.runtime.storage.StorageAdapterRegistry;
+import com.jabiz.runtime.web.ClientAgentContext;
+import com.jabiz.security.UserAgentLabels;
 import com.jabiz.security.Sensitive;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -58,6 +60,12 @@ import java.util.function.Predicate;
  * <p>{@code SendMail.via(ctx -> key).of(…)} sends through a server of the application's naming instead of the
  * platform's (decision D56): the key is recorded with the message and resolved by the delivery through the
  * application's {@link MailSenderSource}; a blank key is a violation ({@code MAIL_SENDER_MISSING}).
+ *
+ * <p>{@code SendMail.source(ctx -> key).of(…)} (also {@code SendMail.via(…).source(…)}) records the process's own key
+ * with the message, such as the invitation it mails, and {@value MailProcesses#REFUSED_EVENT} hands it back when the
+ * server refuses the recipient (decision D87); blank is none, longer than 100 characters a violation
+ * ({@code MAIL_SOURCE_INVALID}). A mail with a sign-in link sent for an HTTP request records the requesting browser and
+ * operating system ({@link ClientAgentContext}; D87), which the link's page shows.
  */
 @Component
 public class SendMail<C extends ProcessContext> implements StepHandler<SendMail.Metadata<C>, C>,
@@ -65,6 +73,9 @@ public class SendMail<C extends ProcessContext> implements StepHandler<SendMail.
 
     /** Longest parameters, as JSON. */
     public static final int MAX_PARAMS = 16 * 1024;
+
+    /** Longest source key (decision D87), as the column holds it. */
+    public static final int MAX_SOURCE = 100;
 
     /** Published for every recorded message; the payload names it. */
     public static final String QUEUED = "jabiz.mail.queued";
@@ -76,9 +87,11 @@ public class SendMail<C extends ProcessContext> implements StepHandler<SendMail.
      * @param params    the values of the template's parameters by name, computed on the context
      * @param condition whether to send at all (null: always)
      * @param sender    the key of the server to send through (decision D56); null: the platform's server
+     * @param source    the process's own key for the mail (decision D87); null: none
      */
     public record Metadata<C>(MailTemplate template, Function<C, MailRecipient> recipient,
-        Map<String, Function<C, ?>> params, Predicate<C> condition, Function<C, String> sender) {
+        Map<String, Function<C, ?>> params, Predicate<C> condition, Function<C, String> sender,
+        Function<C, String> source) {
         public Metadata {
             Objects.requireNonNull(template, "template must not be null");
             Objects.requireNonNull(recipient, "recipient must not be null");
@@ -86,8 +99,13 @@ public class SendMail<C extends ProcessContext> implements StepHandler<SendMail.
         }
 
         public Metadata(MailTemplate template, Function<C, MailRecipient> recipient, Map<String, Function<C, ?>> params,
+            Predicate<C> condition, Function<C, String> sender) {
+            this(template, recipient, params, condition, sender, null);
+        }
+
+        public Metadata(MailTemplate template, Function<C, MailRecipient> recipient, Map<String, Function<C, ?>> params,
             Predicate<C> condition) {
-            this(template, recipient, params, condition, null);
+            this(template, recipient, params, condition, null, null);
         }
     }
 
@@ -108,21 +126,39 @@ public class SendMail<C extends ProcessContext> implements StepHandler<SendMail.
      * D56), never through the platform's: {@code SendMail.via(ctx -> sponsorId(ctx)).of(template, recipient, params)}.
      */
     public static <C extends ProcessContext> Via<C> via(Function<C, String> sender) {
-        return new Via<>(Objects.requireNonNull(sender, "sender must not be null"));
+        return new Via<>(Objects.requireNonNull(sender, "sender must not be null"), null);
     }
 
-    /** The steps of {@link #via}. */
-    public record Via<C extends ProcessContext>(Function<C, String> sender) {
+    /**
+     * Records the process's own key with the mail (decision D87), handed back by {@value MailProcesses#REFUSED_EVENT}:
+     * {@code SendMail.source(ctx -> invitationId(ctx)).of(template, recipient, params)}.
+     */
+    public static <C extends ProcessContext> Via<C> source(Function<C, String> source) {
+        return new Via<>(null, Objects.requireNonNull(source, "source must not be null"));
+    }
+
+    /**
+     * The steps of {@link #via} and {@link #source}.
+     *
+     * @param sender the key of the server to send through, or null for the platform's
+     * @param source the process's own key for the mail, or null
+     */
+    public record Via<C extends ProcessContext>(Function<C, String> sender, Function<C, String> source) {
+
+        /** These steps, also recording the process's own key with the mail (decision D87). */
+        public Via<C> source(Function<C, String> key) {
+            return new Via<>(sender, Objects.requireNonNull(key, "source must not be null"));
+        }
 
         public StepSpec<Metadata<C>, C> of(MailTemplate template, Function<C, MailRecipient> recipient,
             Map<String, Function<C, ?>> params) {
-            return StepSpec.of(SendMail.class, new Metadata<>(template, recipient, params, null, sender));
+            return StepSpec.of(SendMail.class, new Metadata<>(template, recipient, params, null, sender, source));
         }
 
         public StepSpec<Metadata<C>, C> when(Predicate<C> condition, MailTemplate template,
             Function<C, MailRecipient> recipient, Map<String, Function<C, ?>> params) {
             return StepSpec.of(SendMail.class, new Metadata<>(template, recipient, params,
-                Objects.requireNonNull(condition, "condition must not be null"), sender));
+                Objects.requireNonNull(condition, "condition must not be null"), sender, source));
         }
     }
 
@@ -154,7 +190,7 @@ public class SendMail<C extends ProcessContext> implements StepHandler<SendMail.
 
     @Override
     public Mono<Void> execute(Metadata<C> metadata, C ctx) {
-        return Mono.defer(() -> {
+        return Mono.deferContextual(view -> {
             if (metadata.condition() != null && !metadata.condition().test(ctx)) {
                 return Mono.empty();
             }
@@ -203,6 +239,16 @@ public class SendMail<C extends ProcessContext> implements StepHandler<SendMail.
                     return Mono.empty();
                 }
             }
+            String sourceKey = metadata.source() == null ? null : metadata.source().apply(ctx);
+            if (sourceKey != null && sourceKey.isBlank()) {
+                sourceKey = null;
+            }
+            if (sourceKey != null && sourceKey.length() > MAX_SOURCE) {
+                ctx.reject(new Violation(null, PlatformErrorCodes.MAIL_SOURCE_INVALID, "The source key of mail "
+                    + template.name() + " is " + sourceKey.length() + " characters", Map.of("limit", MAX_SOURCE)));
+                return Mono.empty();
+            }
+            String source = sourceKey;
             String params = json.writeValueAsString(values);
             if (params.length() > MAX_PARAMS) {
                 ctx.reject(new Violation(null, PlatformErrorCodes.MAIL_PARAMS_TOO_LARGE, "The parameters of mail "
@@ -211,6 +257,8 @@ public class SendMail<C extends ProcessContext> implements StepHandler<SendMail.
             }
             Mono<UserMail> user = recipient.userId() == null ? Mono.just(new UserMail(null, null))
                 : findUser(recipient.userId());
+            // Who asked for a sign-in link (D87): only for such mail, only when the process runs for a request.
+            UserAgentLabels.Labels agent = template.signInLink() ? ClientAgentContext.of(view) : null;
             return user.flatMap(found -> {
                 String address = recipient.address() != null ? recipient.address() : found.email();
                 if (address == null || address.isBlank()) {
@@ -231,6 +279,9 @@ public class SendMail<C extends ProcessContext> implements StepHandler<SendMail.
                 row.put("createdTime", ctx.opTime());
                 row.put("processSeqId", BigDecimal.valueOf(ctx.processSeqId()));
                 row.put("senderKey", senderKey);
+                row.put("sourceKey", source);
+                row.put("requestedBrowser", agent == null ? null : agent.browser().name());
+                row.put("requestedOs", agent == null ? null : agent.os().name());
                 Object id = ctx.changes().insert(MailEntities.MESSAGE, row);
                 EventPublisher target = publisher.getIfUnique();
                 if (target == null) {

@@ -68,6 +68,11 @@ public class PlatformObservations {
      * reuse grace, a sibling was issued) or {@code revoked} (the session ended). Never the user or the session.
      */
     public static final String AUTH_REFRESH_REUSE = "jabiz.auth.refresh.reuse";
+    /**
+     * The mail server refused a recipient when the mail was sent (decision D87): tags {@code template} and
+     * {@code reason} only, never the address, the message or the user.
+     */
+    public static final String MAIL_REFUSED = "jabiz.mail.refused";
     /** Gauge: ranges of the address database in use (D74; registered only with a configured database). */
     public static final String GEOIP_RANGES = "jabiz.geoip.ranges";
     /** Gauge: 1 while the address database is older than {@code jabiz.geoip.max-age} or could not be read (D74). */

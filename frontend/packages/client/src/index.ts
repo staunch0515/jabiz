@@ -102,6 +102,7 @@ export type {
   Registration,
   EmailLinkRequest,
   EmailLinkSignUp,
+  LinkRequested,
   RememberedSignIn,
   VerificationCheck,
   SessionList,

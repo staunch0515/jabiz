@@ -12,6 +12,7 @@ import {
   unwrap,
   useOptionalAuth,
   type AuthState,
+  type LinkRequested,
   type SignInStep,
 } from '@jabiz/client'
 import { Info, Mail } from 'lucide-react'
@@ -117,12 +118,12 @@ export interface EmailLinkPanelProps extends MailLinkPageBase {
 type PanelState =
   /** Asking the entry (and, where it has one "continue", the link) what the click will do. */
   | { kind: 'checking' }
-  /** The click signs in; the link's address, when the check told it (decision D86). */
-  | { kind: 'ready'; email?: string }
+  /** The click signs in; the link's address, when the check told it (decision D86), and who asked for it (D87). */
+  | { kind: 'ready'; email?: string; requested?: LinkRequested }
   /** The link opens an account that needs its name first (decision D84). */
   | { kind: 'signUp' }
   /** The link adds this entry to an account of another entry (decision D84 item 3): said before the click (17zz35). */
-  | { kind: 'join'; email?: string }
+  | { kind: 'join'; email?: string; requested?: LinkRequested }
   | { kind: 'code'; challenge: string }
   | { kind: 'enroll'; challenge: string }
   | { kind: 'enrolled' }
@@ -138,6 +139,19 @@ type PanelState =
 const NO_AUTH: Pick<AuthState, 'signInWithEmailLink' | 'verify'> = {
   signInWithEmailLink: () => Promise.reject(new Error('EmailLinkPanel needs an AuthProvider around it, or the auth property')),
   verify: () => Promise.reject(new Error('EmailLinkPanel needs an AuthProvider around it, or the auth property')),
+}
+
+/**
+ * The time a link was asked for, in the viewer's zone: the hour and minute on the same day ("12:58"), else with the
+ * date. Null for a value that is no time.
+ */
+function requestedTime(at: string, language: string, now: Date = new Date()): string | null {
+  const when = new Date(at)
+  if (Number.isNaN(when.getTime())) return null
+  const sameDay = when.toDateString() === now.toDateString()
+  return when.toLocaleString(language, sameDay
+    ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
+    : { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 }
 
 /** `to` when it is a path within the front end at `appPath`, else null. */
@@ -180,10 +194,11 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
         if (!info.unifiedSignIn || !live) return
         // Only while nothing was clicked: the click's own answer wins over the check's.
         setState((now) => (now.kind === 'ready' ? { kind: 'checking' } : now))
-        const { signUp, join, email } = await checkEmailLink(token)
+        const { signUp, join, email, requested } = await checkEmailLink(token)
         if (live) {
           setState((now) => (now.kind === 'checking'
-            ? (signUp ? { kind: 'signUp' } : join ? { kind: 'join', email } : { kind: 'ready', email }) : now))
+            ? (signUp ? { kind: 'signUp' } : join ? { kind: 'join', email, requested } : { kind: 'ready', email, requested })
+            : now))
         }
       })
       .catch((e: unknown) => {
@@ -247,6 +262,19 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
   }
 
   const again = <EmailLinkForm entry={entry} to={path ?? undefined} />
+  // When and from which browser the link was asked for (decision D87; board S2 ⑤): the time and the browser only.
+  const requestedLine = (requested: LinkRequested | undefined) => {
+    if (!requested || props.requestedLine === false) return null
+    const at = requestedTime(requested.at, i18n.language)
+    if (!at) return null
+    const browser = requested.browser && requested.browser !== 'OTHER'
+      ? t(`sessions.browser.${requested.browser}`, { defaultValue: '' }) : ''
+    return (
+      <p className="text-muted-foreground text-sm" data-testid="email-link-requested">
+        {browser ? t('emailLink.requestedFrom', { time: at, browser }) : t('emailLink.requestedAt', { time: at })}
+      </p>
+    )
+  }
   const title = state.kind === 'code' ? t('login.codeTitle')
     : state.kind === 'enroll' ? t('login.enrollTitle')
       : state.kind === 'signUp' ? t('continue.finishTitle')
@@ -298,6 +326,7 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
                 </>
               ) : t('emailLink.joinHint')}
             </p>
+            {requestedLine(state.requested)}
             <p className="text-muted-foreground text-sm leading-relaxed">{t('emailLink.joinNote')}</p>
           </div>
           <div className="flex flex-col gap-2.5">
@@ -314,6 +343,7 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
         <>
           <div className="flex flex-col gap-1.5">
             {state.email && <p className="font-bold break-all" data-testid="email-link-address">{state.email}</p>}
+            {requestedLine(state.requested)}
             {/* With the address shown, the line about its owner says nothing more (17zz36, ㉟e). */}
             {!state.email && <p className="text-sm">{t('emailLink.signInHint')}</p>}
           </div>
