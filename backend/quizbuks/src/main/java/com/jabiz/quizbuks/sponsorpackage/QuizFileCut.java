@@ -17,9 +17,9 @@ import static com.jabiz.quizbuks.sponsorpackage.PackageJson.object;
 
 /**
  * A quiz file cut into the requests of a package's steps (F-LAUNCH Q1): the Java of the sponsor page's
- * {@code content/bank.ts} ({@code planBatches}, {@code splitQuestions}) and {@code profile/package.ts}
- * ({@code firstBatch}, {@code partsOf}, {@code planContent}). The two are kept the same by the cases both sides run
- * ({@code quizbuks-web/sponsor/src/profile/package-plan-cases.json}); a change to either changes the other.
+ * {@code content/bank.ts} ({@code planBatches}, {@code splitQuestions}) and of {@code profile/package.ts}
+ * ({@code firstBatch}, {@code partsOf}, {@code planContent}; removed in Q119g). The page's cuts of the shared cases are
+ * kept as the expected ones ({@code src/test/resources/sponsorpackage/package-plan-cases.json}).
  */
 public final class QuizFileCut {
 

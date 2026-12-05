@@ -9,7 +9,7 @@ import type { MySponsorPage } from '../page/api'
 import type { MyProduct } from '../products/api'
 import { PRODUCT_LIMIT_QUERY, PRODUCTS_QUERY } from '../products/ProductsPage'
 import type { Sponsor } from '../qb/api'
-import { TransferMenu, TransferTools } from './TransferMenu'
+import { TransferTools, useTransferTools } from './TransferTools'
 import { exportProfile, keepApplyDraft, packageFileName, takeApplyDraft, type ImportPlan } from './transfer'
 
 function json(status: number, body: unknown) {
@@ -111,8 +111,14 @@ function server(importAnswer: Answer = { status: 200, body: { output: { plan: PL
 }
 
 
+/** The profile package card's (Q119g) prompt button; the file choice is the hidden input {@link TransferTools} mounts. */
+function Controls() {
+  const tools = useTransferTools()
+  return <button type="button" data-testid="profile-prompt" onClick={() => tools?.profile.current?.openPrompt()}>prompt</button>
+}
+
 function renderCard(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
-  return render(<QueryClientProvider client={client}><TransferTools><TransferMenu /></TransferTools></QueryClientProvider>)
+  return render(<QueryClientProvider client={client}><TransferTools><Controls /></TransferTools></QueryClientProvider>)
 }
 
 const FILE = new File([JSON.stringify({ format: 'quizbuks-profile', schema: 1, languages: ['ja'],
@@ -205,8 +211,7 @@ describe('the prompt for another AI tool', () => {
     })
     const writeText = clipboard()
     renderCard()
-    await userEvent.click(screen.getByTestId('profile-transfer'))
-    await userEvent.click(await screen.findByTestId('profile-prompt'))
+    await userEvent.click(screen.getByTestId('profile-prompt'))
     const dialog = await screen.findByTestId('profile-prompt-dialog')
     const copy = within(dialog).getByTestId('profile-prompt-copy')
     // No website and no name yet (the server knows neither): nothing to copy.

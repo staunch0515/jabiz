@@ -14,20 +14,20 @@ import java.util.Map;
 import static com.jabiz.quizbuks.it.PackageFixtures.map;
 
 /**
- * Writes the inputs of the package plan's shared cases (F-LAUNCH Q1): {@code quizbuks-web/sponsor/src/profile/
- * package-plan-cases.json}, the packages and contexts that {@code PackagePlanCasesTest} (Java) and
- * {@code package.plan.cases.test.ts} (the page) both plan. Made from {@link PackageFixtures}' samples and banks, and
+ * Writes the inputs of the package plan's shared cases (F-LAUNCH Q1): {@code src/test/resources/sponsorpackage/
+ * package-plan-cases.json}, the packages and contexts that {@code PackagePlanCasesTest} plans (and the page's
+ * {@code package.plan.cases.test.ts} planned until Q119g). Made from {@link PackageFixtures}' samples and banks, and
  * a few hand-made packages for what they do not reach (the problems a package can have, a file no request can take,
  * numbers and escapes as JSON writes them).
  *
  * <p>Runs only when asked: {@code PACKAGE_PLAN_CASES_WRITE=1 ./gradlew :quizbuks:test --tests '*PackagePlanCasesWriterTest'}.
- * After it, the expected plans are written by the page's code ({@code PACKAGE_PLAN_CASES_UPDATE=1 pnpm vitest run
- * package.plan.cases} in {@code quizbuks-web/sponsor}), which is the reference; then both tests compare against them.
+ * New or changed cases have no expected plan from the page any more: write them with
+ * {@code PACKAGE_PLAN_EXPECTED_UPDATE=1} ({@code PackagePlanCasesTest}) and check them by hand.
  */
 @EnabledIfEnvironmentVariable(named = "PACKAGE_PLAN_CASES_WRITE", matches = "1")
 class PackagePlanCasesWriterTest {
 
-    static final Path CASES = Path.of("../../quizbuks-web/sponsor/src/profile/package-plan-cases.json");
+    static final Path CASES = Path.of("src/test/resources/sponsorpackage/package-plan-cases.json");
 
     @Test
     void writesTheCases() throws Exception {

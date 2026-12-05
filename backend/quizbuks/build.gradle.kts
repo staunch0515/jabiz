@@ -79,12 +79,11 @@ tasks.named<Test>("test") {
     useJUnitPlatform {
         excludeTags("perf")
     }
-    // F-LAUNCH Q1: the package plan's shared cases and the page's plans of them (PackagePlanCasesTest) are outside the
-    // module; a change of either runs the tests again. The case writer runs only when its variable asks for it.
-    inputs.files(rootProject.layout.projectDirectory.files(
-        "../quizbuks-web/sponsor/src/profile/package-plan-cases.json",
-        "../quizbuks-web/sponsor/src/profile/package-plan-expected.json"))
+    // F-LAUNCH Q1: the package plan's cases are test resources (src/test/resources/sponsorpackage, Q119l); the case
+    // writer and the rewriting of the expected plans run only when their variables ask for it.
     inputs.property("packagePlanCasesWrite", providers.environmentVariable("PACKAGE_PLAN_CASES_WRITE").orElse(""))
+    inputs.property("packagePlanExpectedUpdate",
+        providers.environmentVariable("PACKAGE_PLAN_EXPECTED_UPDATE").orElse(""))
     // F-LAUNCH Q4: the first-launch sample handed to the requester, which FirstLaunchScenarioTest runs as it is.
     inputs.dir(rootProject.layout.projectDirectory.dir("../docs/quizbuks/first-launch-sample"))
 }
