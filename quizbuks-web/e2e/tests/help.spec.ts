@@ -96,11 +96,12 @@ test('a Sponsor hands a question to a person, the operator replies, and the Spon
     const question = `Can I move my publication to another quiz? ${Date.now()}`
     await signIn(page, '/sponsor/', sponsor.email)
     await expect(page.getByTestId('today-status')).toBeVisible()
-    await page.getByTestId('help-open').click()
+    // S1, board D0: "?" asks straight away; the panel opens with the first question's notice.
+    await page.getByTestId('shell-help').click()
+    await page.getByTestId('help-menu').getByTestId('help-ask').fill(question)
+    await page.getByTestId('help-menu').getByTestId('help-ask').press('Enter')
     const panel = page.getByTestId('help-panel')
     await panel.getByTestId('help-ai-notice-ok').click()
-    await panel.getByTestId('help-ai-text').fill(question)
-    await panel.getByTestId('help-ai-submit').click()
     // Not in the materials: the AI is not sure, and the Sponsor says it did not help.
     const answer = panel.locator('[data-testid="help-ai-message"][data-kind="ANSWER"]')
     await expect(answer).toBeVisible({ timeout: 60_000 })
@@ -160,7 +161,8 @@ test('a Sponsor hands a question to a person, the operator replies, and the Spon
     await expectAccessible(page, 'sponsor help panel, the reply')
     await setAppearance(page, 'dark')
     await page.reload()
-    await page.getByTestId('help-open').click()
-    await expect(page.getByTestId('help-panel').getByTestId('help-ai-form')).toBeVisible()
-    await expectAccessible(page, 'sponsor help panel (dark)')
+    // S1, board D0: "?" opens a small window (ask, the help centre, the texts); the panel opens from a question.
+    await page.getByTestId('shell-help').click()
+    await expect(page.getByTestId('help-menu').getByTestId('help-ask')).toBeVisible()
+    await expectAccessible(page, 'sponsor help menu (dark)')
   })
