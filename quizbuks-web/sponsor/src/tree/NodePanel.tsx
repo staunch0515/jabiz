@@ -155,7 +155,7 @@ export function NodePanel({ draft, node, onChange, effect, catalog, conditionAch
                   <Button type="button" size="sm" variant="outline" aria-pressed={on} disabled={locked}
                     data-testid="skill-before-answer"
                     className={cn('h-7 flex-none rounded-full px-2.5 text-xs',
-                      on ? 'border-foreground text-foreground font-bold' : 'text-muted-foreground border-dashed')}
+                      on ? 'border-foreground text-foreground font-bold' : 'text-foreground/80 border-dashed font-normal')}
                     onClick={() => setGroup({ ...group, items: group.items.map((x, i) =>
                       i === index ? withBeforeAnswer(x, !on, allowedBefore) : x) } as Group)}>
                     {t('skills.panel.beforeAnswer')}
@@ -220,7 +220,7 @@ export function NodePanel({ draft, node, onChange, effect, catalog, conditionAch
       )}
       <div className="flex flex-col gap-1.5">
         <Button type="button" variant="outline" disabled={locked || node.runningBound > 0} data-testid="skill-node-remove"
-          className="text-destructive self-start rounded-full" onClick={() => onRemove(node)}
+          className="self-start rounded-full" onClick={() => onRemove(node)}
           aria-describedby={node.runningBound > 0 ? `${id}-in-use` : undefined}>
           {t('skills.panel.remove')}
         </Button>

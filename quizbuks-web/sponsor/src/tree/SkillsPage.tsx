@@ -85,10 +85,12 @@ export function SkillsPage() {
       {own.map((map) => {
         const on = map.treeId === chosen?.treeId
         return (
-          <Button key={map.treeId} type="button" variant="outline" aria-pressed={on} data-testid="skill-map-tab"
+          // The chosen pill is not an outline one: its dark-mode background would cover the ink colour.
+          <Button key={map.treeId} type="button" variant={on ? 'default' : 'outline'} aria-pressed={on}
+            data-testid="skill-map-tab"
             data-tree={map.treeId} onClick={() => choose(map)}
             className={cn('h-9.5 rounded-full px-3.5 text-sm font-bold',
-              on && 'bg-foreground text-background hover:bg-foreground/90 hover:text-background border-foreground')}>
+              on && 'bg-foreground text-background hover:bg-foreground/90 border-foreground border')}>
             {t('skills.mapTab', { name: shown(map.name, t('tree.edit.unnamed')), count: map.nodes })}
           </Button>
         )
