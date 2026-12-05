@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import '../messages'
-import { deviceKey } from './devices'
+import { deviceKey, deviceWhen } from './devices'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -26,11 +26,13 @@ interface Options {
   passwordSet?: boolean
   sessions?: Record<string, unknown>[]
   deletion?: Record<string, unknown>
+  providers?: Record<string, unknown>[]
+  identities?: Record<string, unknown>[]
 }
 
 /** The server of a signed-in Sponsor at the account page; records what was posted. */
 function server({ sponsor = SPONSOR, passwordSet = true, sessions = SESSIONS,
-  deletion = { available: true, pending: null, notices: [] } }: Options = {}) {
+  deletion = { available: true, pending: null, notices: [] }, providers = [], identities = [] }: Options = {}) {
   const posted: { path: string; body: unknown }[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
     const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin))
@@ -46,9 +48,9 @@ function server({ sponsor = SPONSOR, passwordSet = true, sessions = SESSIONS,
           permissions: ['qb.sponsor.me', 'qb.account.read'], emailVerified: true, passwordSet,
           idleTimeoutSeconds: 1800 })
       case '/api/auth/oidc/providers':
-        return json(200, [])
+        return json(200, providers)
       case '/api/auth/account/identities':
-        return json(200, [])
+        return json(200, identities)
       case '/api/auth/mfa':
         return json(200, { enrolled: true, pending: false, passkeys: 0, recoveryCodesLeft: 8 })
       case '/api/auth/account/sessions':
@@ -210,6 +212,23 @@ describe('the account and its security (S38)', () => {
     expect(deviceKey({ os: 'IOS', deviceType: 'TABLET' }, false)).toBe('s38.devices.named.ipad')
     expect(deviceKey({ os: 'ANDROID', deviceType: 'MOBILE' }, false)).toBe('s38.devices.named.androidPhone')
     expect(deviceKey(undefined, true)).toBe('s38.devices.current.OTHER')
+  })
+
+  it('writes when a device was last used as the board does', () => {
+    const t = (key: string, values: Record<string, string>) =>
+      `${key.split('.').pop()} ${Object.values(values).join(' ')}`
+    const now = new Date(2026, 11, 2, 14, 0)
+    expect(deviceWhen(new Date(2026, 11, 2, 9, 5).toISOString(), now, 'zh', t)).toBe('today 09:05')
+    expect(deviceWhen(new Date(2026, 11, 1, 21, 10).toISOString(), now, 'zh', t)).toBe('yesterday 21:10')
+    expect(deviceWhen(new Date(2026, 10, 28, 21, 30).toISOString(), now, 'zh', t)).toBe('date 11月28日 21:30')
+  })
+
+  it('names every provider the entry offers, linked or not, by its own name', async () => {
+    await changeLanguage('zh')
+    server({ providers: [{ id: 'google', label: 'google' }, { id: 'apple', label: 'Apple' }],
+      identities: [{ provider: 'google', subject: 'g-1' }] })
+    render(<App />)
+    expect(await screen.findByTestId('account-identities')).toHaveTextContent('Google 已关联 · Apple 没有')
   })
 
   it('passes axe in light and dark', async () => {

@@ -21,3 +21,21 @@ export function deviceKey(device: Device | undefined, current: boolean): string 
 
 /** The message key of a session's browser. */
 export const browserKey = (device: Device | undefined) => `s38.devices.browsers.${device?.browser ?? 'OTHER'}`
+
+const sameDay = (a: Date, b: Date) =>
+  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+
+/** When a device was last used, as board S38 writes it: "今天 9:05", "昨天 21:10", "12月1日 21:30". */
+export function deviceWhen(at: string, now: Date, language: string,
+  t: (key: string, values: Record<string, string>) => string): string {
+  const when = new Date(at)
+  if (Number.isNaN(when.getTime())) return at
+  const time = new Intl.DateTimeFormat(language, { hour: '2-digit', minute: '2-digit', hour12: false }).format(when)
+  if (sameDay(when, now)) return t('s38.devices.when.today', { time })
+  const yesterday = new Date(now)
+  yesterday.setDate(now.getDate() - 1)
+  if (sameDay(when, yesterday)) return t('s38.devices.when.yesterday', { time })
+  const date = new Intl.DateTimeFormat(language, { month: language.startsWith('en') ? 'short' : 'long', day: 'numeric',
+    ...(when.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) }).format(when)
+  return t('s38.devices.when.date', { date, time })
+}

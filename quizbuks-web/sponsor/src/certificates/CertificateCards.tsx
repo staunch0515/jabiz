@@ -137,17 +137,17 @@ function CertificateCard({ c }: { c: Certificate }) {
       </p>
       <div className="flex flex-wrap gap-2">
         {canDownload(c) && (
-          <Button size="sm" className="bg-foreground text-background hover:bg-foreground/90" disabled={download.isPending}
+          <Button size="sm" className="rounded-full bg-foreground text-background hover:bg-foreground/90" disabled={download.isPending}
             onClick={() => download.mutate()} data-testid="certificate-download">{t('s36.download')}</Button>
         )}
         {!revoked && (
-          <Button size="sm" variant="outline" disabled={share.isPending} onClick={() => share.mutate(!c.shared)}
+          <Button className="rounded-full" size="sm" variant="outline" disabled={share.isPending} onClick={() => share.mutate(!c.shared)}
             data-testid="certificate-share" data-shared={c.shared}>
             {c.shared ? t('s36.stopShare') : t('s36.share')}
           </Button>
         )}
         {!revoked && c.shared && (
-          <Button size="sm" variant="ghost" onClick={() => void copy()} data-testid="certificate-copy">
+          <Button className="rounded-full" size="sm" variant="ghost" onClick={() => void copy()} data-testid="certificate-copy">
             {t('s36.copyLink')}
           </Button>
         )}

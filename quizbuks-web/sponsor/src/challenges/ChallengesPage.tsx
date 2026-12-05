@@ -145,7 +145,7 @@ function PathRowView({ row }: { row: PathRow }) {
       <span className={cn('shrink-0 text-sm', state === 'LIT' ? 'text-primary font-semibold' : 'text-muted-foreground')}
         data-testid="challenge-node-state">{t(`s36.states.${state}`)}</span>
       {state === 'OPEN' && publication && (
-        <Button asChild size="sm" className={INK}>
+        <Button asChild size="sm" className={cn('rounded-full', INK)}>
           <Link to={challengePath(publication.publicationId)} data-testid="challenge-start"
             data-publication={publication.publicationId}>{t('s36.start')}</Link>
         </Button>

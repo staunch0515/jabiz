@@ -270,17 +270,14 @@ function Value({ amount }: { amount: number }) {
 
 function CatalogRows({ own }: { own: ReadonlySet<string> }) {
   const { t } = useTranslation(SPONSOR)
-  const id = useId()
   const [kind, setKind] = useState<BenefitKind | 'ALL'>('ALL')
-  const [q, setQ] = useState('')
   const [asking, setAsking] = useState<Offer | null>(null)
-  const catalog = useQuery({ queryKey: [...BENEFITS_QUERY, 'catalog', kind, q],
-    queryFn: () => readCatalog({ kind: kind === 'ALL' ? null : kind, q }) })
+  // S20 draws the tabs and 全部种类 only: no search by name.
+  const catalog = useQuery({ queryKey: [...BENEFITS_QUERY, 'catalog', kind],
+    queryFn: () => readCatalog({ kind: kind === 'ALL' ? null : kind, q: '' }) })
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <Input id={`${id}-q`} value={q} className="min-w-0 flex-1 basis-56" placeholder={t('s20.search')}
-          aria-label={t('s20.search')} onChange={(event) => setQ(event.target.value)} data-testid="benefit-catalog-search" />
         <Select value={kind} onValueChange={(value) => setKind(value as BenefitKind | 'ALL')}>
           <SelectTrigger className="w-40" aria-label={t('s20.allKinds')} data-testid="benefit-catalog-kind">
             <SelectValue />
@@ -306,15 +303,15 @@ function CatalogRows({ own }: { own: ReadonlySet<string> }) {
               actions={own.has(offer.offerId) ? <Badge variant="outline">{t('s20.own')}</Badge> : (
                 <>
                   {offer.conversationId ? (
-                    <Button asChild variant="outline" size="sm">
+                    <Button className="rounded-full" asChild variant="outline" size="sm">
                       <Link to={conversationPath(offer.conversationId, 'SPONSOR')} data-testid="benefit-conversation-link">
                         {t('s20.openConversation')}</Link>
                     </Button>
                   ) : (
-                    <Button variant="outline" size="sm" onClick={() => setAsking(offer)} data-testid="benefit-ask">
+                    <Button className="rounded-full" variant="outline" size="sm" onClick={() => setAsking(offer)} data-testid="benefit-ask">
                       {t('s20.ask')}</Button>
                   )}
-                  <Button asChild size="sm" className={INK}>
+                  <Button asChild size="sm" className={cn('rounded-full', INK)}>
                     <Link to={newPurchasePath(offer.offerId)} data-testid="benefit-buy">{t('s20.buy')}</Link>
                   </Button>
                 </>

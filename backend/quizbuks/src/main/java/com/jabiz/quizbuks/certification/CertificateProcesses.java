@@ -110,6 +110,7 @@ public final class CertificateProcesses {
     static final String SPONSOR_ROWS = "certSponsorRows";
     static final String SPONSORS = "certSponsors";
     static final String ISSUED = "issued";
+    static final String NODE_TREES = "certNodeTrees";
     static final String NODE_VERSIONS = "certNodeVersions";
     static final String NODE_DEFS = "certNodeDefs";
 
@@ -140,6 +141,9 @@ public final class CertificateProcesses {
                 .step("Load their revocations and the nodes' names", QueryEntities.<ProcessContext>all(
                     QueryEntities.query(QbTrees.defaultDataset(QbTrees.REVOCATION),
                         CertificateProcesses::nodeRevocations, NODE_REVOCATIONS),
+                    QueryEntities.query(QbTrees.defaultDataset(QbTrees.TREE), ctx -> EntityQuery.builder()
+                        .where(new QueryPredicate.In("treeId", certificateValues(ctx, "treeId")))
+                        .limit(MAX_ROWS).build(), NODE_TREES),
                     QueryEntities.query(QbTrees.defaultDataset(QbTrees.VERSION), ctx -> EntityQuery.builder()
                         .where(new QueryPredicate.In("treeId", certificateValues(ctx, "treeId")))
                         .limit(MAX_ROWS).build(), NODE_VERSIONS),
@@ -150,6 +154,12 @@ public final class CertificateProcesses {
                     new MineOutput(withNodeNames(ctx, certificates(ctx))))));
     }
 
+    /** Orders a node's definitions: the version in effect first, then the newest. */
+    private static String rank(EntityInstance def, String current) {
+        String version = String.valueOf((Object) def.get("versionId"));
+        return (version.equals(current) ? "1" : "0") + version;
+    }
+
     /** The distinct values of a field of the caller's certificates (one placeholder when none: a query needs one). */
     private static List<Object> certificateValues(ProcessContext ctx, String field) {
         List<Object> values = list(ctx, CERTIFICATES).stream().map(c -> c.get(field)).filter(java.util.Objects::nonNull)
@@ -158,10 +168,16 @@ public final class CertificateProcesses {
     }
 
     /**
-     * The certificates with the names of the nodes they came from: the node's definition in the newest version of its
-     * graph (version ids are UUIDv7, so the greatest is the newest); none when that is not found.
+     * The certificates with the names of the nodes they came from: the node's definition in the version of its graph in
+     * effect, as the road of S36 names it; for a node that version no longer has, the newest version that has it (version
+     * ids are UUIDv7, so the greatest is the newest); none when neither is found.
      */
     private static List<Certificate> withNodeNames(ProcessContext ctx, List<Certificate> certificates) {
+        Map<String, String> currentOf = new LinkedHashMap<>();
+        list(ctx, NODE_TREES).forEach(t -> {
+            Object current = t.get("currentVersionId");
+            if (current != null) currentOf.put(String.valueOf(t.id()), String.valueOf(current));
+        });
         Map<String, String> treeOfVersion = new LinkedHashMap<>();
         list(ctx, NODE_VERSIONS).forEach(v -> treeOfVersion.put(String.valueOf(v.id()),
             String.valueOf((Object) v.get("treeId"))));
@@ -170,9 +186,8 @@ public final class CertificateProcesses {
             String version = String.valueOf((Object) def.get("versionId"));
             String tree = treeOfVersion.get(version);
             if (tree == null) return;
-            newest.merge(tree + "/" + def.get("nodeId"), def, (a, b) ->
-                String.valueOf((Object) b.get("versionId")).compareTo(String.valueOf((Object) a.get("versionId"))) > 0
-                    ? b : a);
+            newest.merge(tree + "/" + def.get("nodeId"), def, (a, b) -> rank(b, currentOf.get(tree))
+                .compareTo(rank(a, currentOf.get(tree))) > 0 ? b : a);
         });
         Map<String, String> nodeOf = new LinkedHashMap<>();
         list(ctx, CERTIFICATES).forEach(c -> nodeOf.put(String.valueOf(c.id()),

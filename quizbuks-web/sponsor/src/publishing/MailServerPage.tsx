@@ -30,6 +30,7 @@ import {
   type MailServerOutput,
   type MailServerTls,
 } from './api'
+import { readPublication, searchPublications } from './api'
 import { MAIL_SERVER_QUERY } from './paths'
 import './s34s35Messages'
 
@@ -270,14 +271,37 @@ function MailServerForm({ server, result, onResult, title }: {
   )
 }
 
+/** How many of the latest-edited publications are looked through for an invite-only one. */
+const PREVIEW_LOOKUP = 50
+
 /**
- * The invitation as a Taker gets it (board S35), with the sender as typed on the left. The publication is a sample:
- * the real one is the invited publication the mail is for.
+ * The Sponsor's invite-only publication edited last, with its prize, for the preview (board S35's 高级茶客品鉴 / 到店领一份
+ * 品鉴礼盒); null when they have none, and the preview then shows placeholders.
+ */
+async function readInvitedSample(): Promise<{ name: string; prize: string | null; method: string } | null> {
+  const page = await searchPublications({ sorts: [{ field: 'editedAt', asc: false }], offset: 0, limit: PREVIEW_LOOKUP })
+  const invited = page.items.find((row) => row.audience === 'INVITED')
+  if (!invited) return null
+  const detail = await readPublication(invited.publicationId)
+  const publication = detail?.publication
+  const prize = publication?.rewardMethod === 'OFFLINE_REDEEM' ? publication.redeemDescription
+    : publication?.rewardMethod === 'DIGITAL_PRIZE' ? publication.digitalDescription : null
+  return { name: invited.name, prize: prize?.trim() || null, method: invited.rewardMethod }
+}
+
+/**
+ * The invitation as a Taker gets it (board S35), with the sender as typed on the left, for the Sponsor's latest
+ * invite-only publication and its prize; placeholders when they have none.
  */
 function InvitationPreview({ fromName, fromAddress }: { fromName: string; fromAddress: string }) {
   const { t } = useTranslation(SPONSOR)
   const sponsor = useMySponsor()
+  const sample = useQuery({ queryKey: [...MAIL_SERVER_QUERY, 'preview-publication'], queryFn: readInvitedSample })
   const name = fromName.trim() || sponsor.data?.company?.trim() || t('s35.preview.sampleName')
+  const publicationName = sample.data?.name || t('s35.preview.samplePublication')
+  const prize = sample.data?.prize
+  const body = prize ? t(sample.data?.method === 'DIGITAL_PRIZE' ? 's35.preview.bodyDigital' : 's35.preview.bodyRedeem', { prize })
+    : t('s35.preview.body')
   const address = fromAddress.trim()
   return (
     <section className="flex min-w-0 flex-col gap-2" aria-labelledby="mail-preview-title" data-testid="mail-server-preview">
@@ -293,11 +317,11 @@ function InvitationPreview({ fromName, fromAddress }: { fromName: string; fromAd
           <div className="flex flex-col gap-0.5">
             <dt className="text-muted-foreground text-[13px]">{t('s35.preview.subject')}</dt>
             <dd className="font-semibold break-words" data-testid="mail-preview-subject">
-              {t('s35.preview.subjectText', { name, publication: t('s35.preview.samplePublication') })}
+              {t('s35.preview.subjectText', { name, publication: publicationName })}
             </dd>
           </div>
         </dl>
-        <p className="leading-6">{t('s35.preview.body')}</p>
+        <p className="leading-6" data-testid="mail-preview-body">{body}</p>
         <span className="bg-foreground text-background self-start rounded-full px-4 py-2 text-sm font-bold">
           {t('s35.preview.start')}
         </span>

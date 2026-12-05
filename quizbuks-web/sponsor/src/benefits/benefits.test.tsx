@@ -263,7 +263,8 @@ describe('benefit partners (S20–S23)', () => {
     expect(pills[0]).toHaveAttribute('aria-current', 'page')
     expect(pills.map((p) => p.getAttribute('href'))).toEqual(
       ['/benefits', '/benefits/offers', '/benefits/conversations', '/benefits/purchases'])
-    expect(screen.getByTestId('benefit-catalog-search')).toHaveAttribute('placeholder', '按名称或提供方找')
+    // The board draws the tabs and 全部种类 only: no search box.
+    expect(screen.queryByTestId('benefit-catalog-search')).toBeNull()
     expect(screen.getByTestId('benefit-catalog-kind')).toHaveTextContent('全部种类')
     expect(offer).toHaveTextContent('Beef noodles')
     expect(offer).toHaveTextContent('Ramen B · 实物')

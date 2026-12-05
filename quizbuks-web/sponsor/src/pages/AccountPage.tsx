@@ -44,7 +44,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccountGroup, AccountRow, RowButton, RowDialog } from '../account/AccountRows'
-import { browserKey, deviceKey } from '../account/devices'
+import { browserKey, deviceKey, deviceWhen } from '../account/devices'
 import '../account/s38Messages'
 import { SPONSOR } from '../messages'
 import { SPONSOR_QUERY, useMySponsor } from '../profile/api'
@@ -269,9 +269,14 @@ function IdentitiesRow() {
   const identities = useQuery({ queryKey: IDENTITIES_QUERY, queryFn: listIdentities })
   const linked = identities.data ?? []
   if (providers.length === 0 && linked.length === 0) return null
-  const labelOf = (provider?: string) =>
-    providers.find((p) => p.id === provider)?.label ?? linked.find((i) => i.provider === provider)?.label ?? provider ?? ''
-  const shown = [...providers.map((p) => p.id), ...linked.map((i) => i.provider)]
+  // A provider's own name ("Google", "Apple"), never its lower-case id.
+  const labelOf = (provider?: string) => {
+    const label = providers.find((p) => p.id === provider)?.label ?? linked.find((i) => i.provider === provider)?.label
+      ?? provider ?? ''
+    return label.charAt(0).toUpperCase() + label.slice(1)
+  }
+  // Every provider the entry offers, linked or not, then any linked one it no longer offers; each once.
+  const shown = [...new Set([...providers.map((p) => p.id), ...linked.map((i) => i.provider)])]
     .filter((p, i, all): p is string => !!p && all.indexOf(p) === i)
   const value = shown.length === 0 ? t('s38.identities.none') : shown.map((provider) =>
     linked.some((i) => i.provider === provider)
@@ -325,7 +330,7 @@ function SecurityGroup() {
 
 /** The live sessions at this entry: this one first, each other with "sign out", then "sign out all the others". */
 function DevicesGroup() {
-  const { t } = useTranslation(SPONSOR)
+  const { t, i18n } = useTranslation(SPONSOR)
   const queryClient = useQueryClient()
   const sessions = useQuery({ queryKey: SESSIONS_QUERY, queryFn: listSessions })
   const refresh = () => queryClient.invalidateQueries({ queryKey: SESSIONS_QUERY })
@@ -348,7 +353,8 @@ function DevicesGroup() {
   const all = [...(sessions.data?.sessions ?? [])].sort((a, b) => Number(!!b.current) - Number(!!a.current))
   const others = all.filter((s) => !s.current)
   const line = (session: SessionInfo) => [t(browserKey(session.device)),
-    session.current ? t('s38.devices.now') : session.lastUsedAt ? formatWhen(session.lastUsedAt) : ''].filter(Boolean)
+    session.current ? t('s38.devices.now')
+      : session.lastUsedAt ? deviceWhen(session.lastUsedAt, new Date(), i18n.language, t) : ''].filter(Boolean)
     .join(' · ')
   return (
     <AccountGroup id={idOf('devices')} title={t('s38.groups.devices')} testId="account-devices">

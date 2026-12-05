@@ -28,6 +28,7 @@ const zh = {
     passkeys: { label: '通行密钥', none: '没有', some: '{{count}} 个：{{names}}', item: '{{name}}（{{date}}加）',
       unnamed: '没有名字', add: '加一个' },
     devices: {
+      when: { today: '今天 {{time}}', yesterday: '昨天 {{time}}', date: '{{date}} {{time}}' },
       now: '现在', signOut: '退出', signOutOthers: '退出其他全部设备', none: '没有其他设备',
       revoked: '已退出', othersRevoked: '已退出 {{count}} 台设备',
       current: { DESKTOP: '这台电脑', MOBILE: '这台手机', TABLET: '这台平板', OTHER: '这台设备' },
@@ -80,6 +81,7 @@ const ja: typeof zh = {
     passkeys: { label: 'パスキー', none: 'なし', some: '{{count}} 個：{{names}}', item: '{{name}}（{{date}}追加）',
       unnamed: '名前なし', add: '追加' },
     devices: {
+      when: { today: '今日 {{time}}', yesterday: '昨日 {{time}}', date: '{{date}} {{time}}' },
       now: '現在', signOut: 'ログアウト', signOutOthers: 'ほかの端末をすべてログアウト', none: 'ほかの端末はありません',
       revoked: 'ログアウトしました', othersRevoked: '{{count}} 台をログアウトしました',
       current: { DESKTOP: 'このパソコン', MOBILE: 'このスマートフォン', TABLET: 'このタブレット', OTHER: 'この端末' },
@@ -133,6 +135,7 @@ const en: typeof zh = {
     passkeys: { label: 'Passkeys', none: 'None', some: '{{count}}: {{names}}', item: '{{name}} (added {{date}})',
       unnamed: 'unnamed', add: 'Add one' },
     devices: {
+      when: { today: 'Today {{time}}', yesterday: 'Yesterday {{time}}', date: '{{date}}, {{time}}' },
       now: 'now', signOut: 'Sign out', signOutOthers: 'Sign out all other devices', none: 'No other devices',
       revoked: 'Signed out', othersRevoked: '{{count}} device(s) signed out',
       current: { DESKTOP: 'This computer', MOBILE: 'This phone', TABLET: 'This tablet', OTHER: 'This device' },

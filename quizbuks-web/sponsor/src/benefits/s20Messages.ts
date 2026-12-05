@@ -20,7 +20,6 @@ export const s20Messages = {
         purchases: 'Purchases · {{count}}',
       },
       filtersLabel: 'Show',
-      search: 'Find by name or provider',
       allKinds: 'All kinds',
       kinds: { GOODS: 'Goods', SERVICE: 'Service', DIGITAL: 'Digital product' },
       how: {
@@ -64,7 +63,6 @@ export const s20Messages = {
         purchases: '采购单 · {{count}}',
       },
       filtersLabel: '显示',
-      search: '按名称或提供方找',
       allKinds: '全部种类',
       kinds: { GOODS: '实物', SERVICE: '服务', DIGITAL: '数字产品' },
       how: {
@@ -108,7 +106,6 @@ export const s20Messages = {
         purchases: '購入記録 · {{count}}',
       },
       filtersLabel: '表示',
-      search: '名前または提供者で探す',
       allKinds: 'すべての種類',
       kinds: { GOODS: '商品', SERVICE: 'サービス', DIGITAL: 'デジタル製品' },
       how: {

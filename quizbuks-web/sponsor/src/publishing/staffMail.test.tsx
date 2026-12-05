@@ -19,6 +19,8 @@ interface Server {
   mailServer?: Record<string, unknown> | null
   company?: string
   processes?: Record<string, Answer[]>
+  /** The Sponsor's publications, edited last first (S35's preview takes the first invite-only one). */
+  publications?: Record<string, unknown>[]
 }
 
 /** 2026-12-02 14:00 in Tokyo, the prototype's "today". */
@@ -56,6 +58,14 @@ function serve(options: Server) {
       const staff = options.staff ?? []
       if (!Array.isArray(staff)) return json(staff.status, staff.body)
       return json(200, { items: staff, offset: 0, limit: 100 })
+    }
+    if (path === '/api/queries/qb.sponsor.publications') {
+      return json(200, { items: options.publications ?? [], offset: 0, limit: 50, total: 0 })
+    }
+    const entity = /^\/api\/datasets\/[^/]+\/entities\/(.+)$/.exec(path)?.[1]
+    if (entity) {
+      const row = (options.publications ?? []).find((p) => p.publicationId === entity)
+      return row ? json(200, { id: entity, version: 1, attributes: row }) : json(404, {})
     }
     if (path === '/api/queries/qb.sponsor.mail-server') {
       return json(200, { items: options.mailServer ? [options.mailServer] : [], offset: 0, limit: 1 })
@@ -258,6 +268,19 @@ describe('the mail server page (S35)', () => {
     await expectAccessible(container)
     document.documentElement.classList.add('dark')
     await expectAccessible(container)
+  })
+
+  it('previews the latest invite-only publication and its prize', async () => {
+    serve({ mailServer: VERIFIED, company: '云岭茶舍', publications: [
+      { publicationId: 'p-open', name: '春茶公开课', audience: 'PUBLIC', rewardMethod: 'PLATFORM', status: 'RUNNING' },
+      { publicationId: 'p-inv', name: '高级茶客品鉴', audience: 'INVITED', rewardMethod: 'OFFLINE_REDEEM',
+        redeemDescription: '一份品鉴礼盒', status: 'RUNNING' },
+    ] })
+    wrap(<MailServerPage />)
+    await waitFor(() => expect(screen.getByTestId('mail-preview-subject'))
+      .toHaveTextContent('The Shop邀请你挑战「高级茶客品鉴」'))
+    await waitFor(() => expect(screen.getByTestId('mail-preview-body'))
+      .toHaveTextContent('只有受邀的学者能挑战。合格可以到店领一份品鉴礼盒。'))
   })
 
   it('starts empty: not set up, the password required, no remove, the company in the preview', async () => {

@@ -475,7 +475,9 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
                 : <span aria-hidden className="font-desk-serif">{Array.from(draft.company.trim())[0] ?? '·'}</span>}
             </div>
             <FileUpload id={`${id}-avatar`} accept={IMAGE_TYPES} maxSize={LOGO_BYTES} maxSizeText="2 MB"
-              label={draft.avatar ? t('s33.basics.changeLogo') : t('s33.basics.addLogo')} hint={t('s33.basics.logoHint')}
+              // Board S33: one pill, 换一张 once a logo is set; no line on types and size (a refusal still says them).
+              className="[&_label]:rounded-full [&_label_svg]:hidden"
+              label={draft.avatar ? t('s33.basics.changeLogo') : t('s33.basics.addLogo')}
               aria-invalid={invalid('avatar')} aria-describedby={describedBy('avatar')} data-testid="s33-logo-upload"
               onUpload={async (file) => set('avatar', await uploadImage(FILE_POLICY.sponsorAvatar, file, 'avatar'))} />
             {errorOf('avatar')}
