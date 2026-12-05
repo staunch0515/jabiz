@@ -40,7 +40,7 @@ const ROWS = [
   row('i5', 'mei.l@example.com', 'STARTED', { sentCount: 1, lastSentAt: at(11, 20), startedAt: at(11, 28) }),
   row('i6', 't.ono@example.jp', 'SENT', { sentCount: 1, lastSentAt: at(11, 20) }),
   row('i7', 'old.addr@example.jp', 'BOUNCED', { sentCount: 1, lastSentAt: at(11, 20), bouncedAt: at(11, 20),
-    bounceReason: '地址不存在' }),
+    bounceReason: 'MAILBOX_UNKNOWN' }),
 ]
 
 const SUMMARY = { publicationId: 'p1', total: 24, added: 3, queued: 0, sent: 13, started: 2, answered: 6, passed: 4,
@@ -286,6 +286,33 @@ describe('the invitation lists (Q119e, board S19b)', () => {
     expect(rows.map((r) => within(r).getByTestId('invite-resend').hasAttribute('disabled'))).toEqual([true, true, false])
     expect(within(rows[0]).getByTestId('invite-resend')).toHaveAttribute('title', 'Less than 24 hours since the last mail')
     expect(within(rows[1]).getByTestId('invite-resend')).toHaveAttribute('title', 'Already sent 3 times')
+  })
+
+  it('say why a mail bounced, from the platform\'s reason, in each language (Q119e-2)', async () => {
+    const bounced = (id: string, reason: string) => row(id, `${id}@example.jp`, 'BOUNCED', { sentCount: 1,
+      lastSentAt: at(11, 20), bouncedAt: at(11, 20), bounceReason: reason })
+    const rows = [bounced('b1', 'MAILBOX_UNKNOWN'), bounced('b2', 'MAILBOX_UNAVAILABLE'), bounced('b3', 'DOMAIN_UNKNOWN'),
+      bounced('b4', 'POLICY'), bounced('b5', 'OTHER'), bounced('b6', 'SOMETHING_NEW')]
+    const expected: Record<string, string[]> = {
+      zh: ['地址不存在', '邮箱收不了信', '域名不存在', '对方拒收', '无法投递', '无法投递'],
+      en: ['The address does not exist', "The mailbox can't take mail", 'The domain does not exist',
+        'Refused by the receiving server', 'Could not be delivered', 'Could not be delivered'],
+      ja: ['アドレスが存在しません', 'メールボックスが受信できません', 'ドメインが存在しません', '受信側が拒否', '配信できません',
+        '配信できません'],
+    }
+    for (const language of ['zh', 'en', 'ja'] as const) {
+      await changeLanguage(language)
+      server({ rows })
+      const page = await open('/scholars/invitations?publication=p1')
+      const shown = await within(page).findAllByTestId('invite-row')
+      expect(shown.map((r) => expected[language].some((words) => r.textContent?.includes(` · ${words}`))))
+        .toEqual(rows.map(() => true))
+      shown.forEach((r, i) => expect(r).toHaveTextContent(` · ${expected[language][i]}`))
+      expect(within(page).queryByText(/MAILBOX_|SOMETHING_NEW/)).toBeNull()
+      // As the board draws a bounced row: no 再发, only 删掉.
+      expect(within(shown[0]).queryByTestId('invite-resend')).toBeNull()
+      cleanup()
+    }
   })
 
   it('filter by group and find an address', async () => {
