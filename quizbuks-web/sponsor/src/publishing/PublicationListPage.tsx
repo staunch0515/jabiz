@@ -12,7 +12,6 @@ import { FilterChips, RowList, RowPager, RowsLoading } from '../rows/RowList'
 import { PUBLICATION_STATUSES, PUBLISHING_LIMITS, searchPublications, type PublicationStatus } from './api'
 import { NEW_PUBLICATION, publicationPath, PUBLICATIONS_QUERY } from './paths'
 import { useDebounced } from './shared'
-import { ImportSettingsButton } from './PublicationTransfer'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
 import { mainAction } from '../shell/mainAction'
 import { SubmitAllDraftsButton } from './SubmitAllDrafts'
@@ -143,7 +142,6 @@ export function PublicationListPage() {
           onClick: () => navigate(publicationPath(NEW_PUBLICATION)) })}
         actions={
           <div className="flex flex-wrap gap-2">
-            <ImportSettingsButton />
             {/* F-C4: every draft into review, one by one; those refused are listed with the reasons. */}
             <SubmitAllDraftsButton />
           </div>

@@ -2144,7 +2144,7 @@ describe('copying a publication and moving its settings (Q102)', () => {
       tiers: [{ fromScore: 0, toScore: 3, reward: 0 }, { fromScore: 4, toScore: 4, reward: 50 }] })
   })
 
-  it('exports the settings into a file and imports one into a new draft on the version chosen', async () => {
+  it('exports the settings into a file', async () => {
     const files: Blob[] = []
     vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
       files.push(blob as Blob)
@@ -2152,10 +2152,8 @@ describe('copying a publication and moving its settings (Q102)', () => {
     })
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
-    const { processCalls } = server({ publication: { ...LIVE, budgetCap: '1000' }, tiers: TIERS,
-      conditions: [{ criterionKey: 'gender', valueCode: 'FEMALE' }],
-      processes: { QB_PUBLICATION_SAVE: [saved(1)], QB_PUBLICATION_AUDIENCE_SAVE: [{ status: 200,
-        body: { output: { publicationId: 'p1', status: 'DRAFT', revision: 2 } } }] } })
+    server({ publication: { ...LIVE, budgetCap: '1000' }, tiers: TIERS,
+      conditions: [{ criterionKey: 'gender', valueCode: 'FEMALE' }] })
     window.history.replaceState(null, '', '/publications/p1')
     render(<App />)
     await userEvent.click(await screen.findByTestId('publication-export'))
@@ -2164,42 +2162,6 @@ describe('copying a publication and moving its settings (Q102)', () => {
     expect(JSON.parse(text)).toMatchObject({ format: 'quizbuks.publication-settings', name: 'Coffee week',
       budgetCap: 1000, conditions: [{ key: 'gender', options: ['FEMALE'] }] })
     expect(text).not.toContain('versionId')
-    cleanup()
-
-    window.history.replaceState(null, '', '/publications')
-    render(<App />)
-    await screen.findByTestId('publication-list')
-    await userEvent.upload(screen.getByTestId('publication-import-file'),
-      new File([text], 'Coffee-week.publication.json', { type: 'application/json' }))
-    const dialog = await screen.findByTestId('publication-import-dialog')
-    expect(within(dialog).getByTestId('publication-import-summary')).toHaveTextContent('Coffee week')
-    // F-S7: the settings carry no draw by difficulty; it is set again against the version's questions.
-    expect(within(dialog).getByTestId('publication-import-difficulty')).toHaveTextContent(
-      'set the number of questions of each difficulty again in the draft')
-    expect(within(dialog).getByTestId('publication-import-confirm')).toBeDisabled()
-    await userEvent.click(within(dialog).getByTestId('transfer-quiz'))
-    await userEvent.click(await screen.findByRole('option', { name: /Coffee basics/ }))
-    await waitFor(() => expect(within(dialog).getByTestId('transfer-version')).toHaveTextContent('v1.0'))
-    await expectAccessible(dialog)
-    await userEvent.click(within(dialog).getByTestId('publication-import-confirm'))
-    await waitFor(() => expect(processCalls('QB_PUBLICATION_AUDIENCE_SAVE')).toHaveLength(1))
-    expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ publicationId: null, versionId: 'v1',
-      name: 'Coffee week', passScore: 2, budgetCap: 1000, regions: ['GLOBAL'] })
-    expect(processCalls('QB_PUBLICATION_AUDIENCE_SAVE')[0]).toMatchObject({ publicationId: 'p1', baseRevision: 1,
-      criteria: [{ key: 'gender', options: ['FEMALE'] }] })
-    await waitFor(() => expect(window.location.pathname).toBe('/publications/p1'))
-  })
-
-  it('says a file that is not settings is not', async () => {
-    server()
-    window.history.replaceState(null, '', '/publications')
-    render(<App />)
-    await screen.findByTestId('publication-list')
-    await userEvent.upload(screen.getByTestId('publication-import-file'),
-      new File(['{"format":"quizbuks.quiz"}'], 'quiz.json', { type: 'application/json' }))
-    expect(await screen.findByTestId('publication-import-refused'))
-      .toHaveTextContent('This is not a publication settings file.')
-    expect(screen.queryByTestId('publication-import-confirm')).toBeNull()
   })
 })
 

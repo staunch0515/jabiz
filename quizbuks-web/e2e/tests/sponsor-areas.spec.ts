@@ -74,11 +74,6 @@ test('the top row of areas, the name\'s menu, the bottom menu and drawer on a ph
   await expect(page).toHaveURL(/\/sponsor\/quizzes\?new=1$/)
   await expect(page.getByTestId('new-quiz-dialog')).toBeVisible()
   await page.keyboard.press('Escape')
-  // ... and importing a publication's settings asks for the file within the same click.
-  const chooser = page.waitForEvent('filechooser')
-  await page.getByTestId('global-create').click()
-  await page.getByTestId('global-create-import-settings').click()
-  await chooser
 
   // A phone: the bottom menu of the parameter's areas (the declared value) and the drawer with every area.
   await page.setViewportSize({ width: 360, height: 780 })
