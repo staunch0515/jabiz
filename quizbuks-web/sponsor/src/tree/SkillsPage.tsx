@@ -21,6 +21,8 @@ import {
   ACHIEVEMENTS_QUERY, changedNodes, draftOf, MAX_MAPS_QUERY, readAchievements, readMaxMaps, readSkillVersion,
   SKILLS_QUERY, type SkillNode,
 } from './skills'
+import { howOf } from '../achievements/how'
+import { useMapVersions } from '../achievements/mapVersions'
 import './messages'
 import './skillMessages'
 
@@ -197,6 +199,18 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
   }, [draft])
 
   const achievements = useQuery({ queryKey: ACHIEVEMENTS_QUERY, queryFn: readAchievements })
+  // Every map's versions, for where an achievement in a condition is earned (the catalog's 「怎么得到」).
+  const versions = useMapVersions(useQuery({ queryKey: MAPS_QUERY, queryFn: readSponsorMaps }).data)
+  const grantText = (achievementId: string): string | null => {
+    const how = versions ? howOf({ achievementId, recordRule: null }, versions) : null
+    if (!how || (how.kind !== 'node' && how.kind !== 'wholeMap')) return null
+    const draft = how.fromDraft == null ? '' : t('skills.panel.grantedFromDraft', { n: how.fromDraft })
+    const tree = shown(how.map, unnamed)
+    if (how.kind === 'wholeMap') return t('skills.panel.grantedWholeMap', { tree, count: how.count }) + draft
+    const node = shown(how.node, unnamed)
+    return (how.all == null ? t('skills.panel.grantedAt', { tree, node })
+      : t('skills.panel.grantedAll', { tree, node, count: how.all })) + draft
+  }
   const conditionAchievements = useQuery({ queryKey: [...SKILLS_QUERY, 'condition-achievements', map.treeId],
     queryFn: () => readConditionAchievements(map.treeId), staleTime: 60_000 })
   const refresh = () => queryClient.invalidateQueries({ queryKey: MAPS_QUERY })
@@ -347,7 +361,7 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
             <NodePanel key={selected.key} draft={draft} node={selected} onChange={edit} effect={effect}
               catalog={achievements.data} conditionAchievements={conditionAchievements.data ?? []}
               problems={byNode(selected)} problemLine={problemLine} locked={locked} draftNo={draftNo}
-              onRemove={removeNode} />
+              onRemove={removeNode} grantText={grantText} />
           )}
         </div>
       </div>

@@ -44,7 +44,7 @@ type Group = Extract<Condition, { op: string }>
  * (not drawn). Every change is the draft's; the page saves it after a second of quiet.
  */
 export function NodePanel({ draft, node, onChange, effect, catalog, conditionAchievements, problems,
-  problemLine, locked, draftNo, onRemove }: {
+  problemLine, locked, draftNo, onRemove, grantText }: {
   draft: Draft
   node: DraftNode
   onChange: (next: Draft) => void
@@ -58,6 +58,8 @@ export function NodePanel({ draft, node, onChange, effect, catalog, conditionAch
   locked: boolean
   draftNo: number
   onRemove: (node: DraftNode) => void
+  /** Where an achievement of the caller's is earned, as the catalog says it (「在「茶山」点亮茶园全部 10 个得到」). */
+  grantText?: (achievementId: string) => string | null
 }) {
   const { t } = useTranslation(SPONSOR)
   const id = useId()
@@ -83,8 +85,8 @@ export function NodePanel({ draft, node, onChange, effect, catalog, conditionAch
       const own = catalog?.find((a) => a.achievementId === item.achievement)
       const parts = [
         own?.holders != null ? t('skills.panel.holders', { count: own.holders }) : null,
-        own?.grantedBy[0] ? t('skills.panel.grantedAt', { tree: shown(own.grantedBy[0].treeName, unnamed),
-          node: shown(own.grantedBy[0].nodeName, unnamed) }) : null,
+        grantText?.(item.achievement) ?? (own?.grantedBy[0] ? t('skills.panel.grantedAt', {
+          tree: shown(own.grantedBy[0].treeName, unnamed), node: shown(own.grantedBy[0].nodeName, unnamed) }) : null),
       ].filter(Boolean)
       return { kind: t('skills.panel.kinds.achievement'),
         text: t('skills.panel.achievementItem', { name: achievementName(item.achievement) }), sub: parts.join(' · '),

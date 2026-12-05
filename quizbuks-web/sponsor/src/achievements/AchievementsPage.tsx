@@ -3,7 +3,7 @@ import {
   Button, cn, Input, Label, notify, RadioGroup, RadioGroupItem, Select, SelectContent, SelectItem, SelectTrigger,
   SelectValue, Skeleton, Textarea,
 } from '@jabiz/ui'
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Award, X } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -13,17 +13,18 @@ import type { I18nText } from '../qb/legal'
 import { QB } from '../qb/messages'
 import { problemText } from '../qb/problems'
 import { navigate, useLocation } from '../qb/router'
-import { readSponsorMaps, type SponsorMap } from '../qb/tree/api'
+import { readSponsorMaps } from '../qb/tree/api'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
 import { ACHIEVEMENTS_PATH } from '../shell/paths'
 import { shown, withText } from '../tree/NodePanel'
 import { MAPS_QUERY, useSkillTabCounts } from '../tree/SkillsPage'
-import { ACHIEVEMENTS_QUERY, readAchievements, readSkillVersion, SKILLS_QUERY, type Achievement } from '../tree/skills'
+import { ACHIEVEMENTS_QUERY, readAchievements, type Achievement } from '../tree/skills'
 import {
   ACHIEVEMENT, DEFAULT_AVERAGE_MIN, onRoadFrom, previewRule, reawardAchievement, retireAchievement, RULE_ITEMS,
   saveAchievement, type RecordRule, type RuleItem,
 } from './api'
 import { howOf, usedByOf, type How, type MapVersions } from './how'
+import { useMapVersions } from './mapVersions'
 import './messages'
 import '../tree/skillMessages'
 import '../tree/messages'
@@ -34,19 +35,6 @@ const COUNTED: readonly RuleItem[] = ['finished', 'passed', 'perfect']
 
 const changed = (error: unknown) => error instanceof ApiError
   && error.violations.some((violation) => violation.ruleCode === ACHIEVEMENT.changedCode)
-
-/** The caller's maps with the nodes of their version in effect and their open one (the 「怎么得到」 column reads them). */
-function useMapVersions(maps: readonly SponsorMap[] | undefined): MapVersions[] | undefined {
-  const own = (maps ?? []).filter((map) => map.status !== 'RETIRED')
-  const ids = own.flatMap((map) => [map.currentVersionId, map.openVersionId]).filter((id): id is string => !!id)
-  const versions = useQueries({ queries: ids.map((id) => ({ queryKey: [...SKILLS_QUERY, 'version', id],
-    queryFn: () => readSkillVersion(id) })) })
-  if (maps === undefined || versions.some((v) => v.data === undefined && !v.isError)) return undefined
-  const nodesOf = (id: string | null) => (id ? versions[ids.indexOf(id)]?.data ?? [] : [])
-  return own.map((map) => ({ treeId: map.treeId, name: map.name, effect: nodesOf(map.currentVersionId),
-    open: map.openVersionId && map.openVersionNo != null
-      ? { versionNo: map.openVersionNo, nodes: nodesOf(map.openVersionId) } : null }))
-}
 
 /**
  * The achievement catalog (Q119j, board S13b of the Sponsor canvas, docs/quizbuks/plans/impl/Q119j.md): the area's
