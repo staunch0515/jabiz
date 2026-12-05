@@ -2583,6 +2583,10 @@ export interface components {
         EmailLinkCheck: {
             email?: string;
             join?: boolean;
+            /** Format: date-time */
+            requestedAt?: string;
+            requestedBrowser?: string;
+            requestedOs?: string;
             signUp?: boolean;
         };
         EmailLinkConfirm: {

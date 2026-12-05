@@ -28,6 +28,8 @@ dependencies {
     testImplementation("net.jqwik:jqwik:1.9.3")
     // An SMTP server in the tests of e-mail notifications (docs/design/18-numbering-approvals-tasks.md section 5.4).
     testImplementation("com.icegreen:greenmail-junit5:2.1.3")
+    // A refused recipient as Spring's sender reports Angus Mail's answer (MailIT, decision D87).
+    testImplementation("org.springframework.boot:spring-boot-starter-mail")
     // Timers of the platform's observations (docs/design/13-observability-ops.md).
     testImplementation("io.micrometer:micrometer-core")
     // The application's own Flyway keeps its transactional lock (ROADMAP 17zz18).

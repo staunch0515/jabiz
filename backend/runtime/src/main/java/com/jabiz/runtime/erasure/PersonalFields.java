@@ -41,6 +41,9 @@ public class PersonalFields {
         PLATFORM.forEach((entity, names) -> fields.computeIfAbsent(entity, key -> new LinkedHashSet<>())
             .addAll(names));
         fields.computeIfAbsent(MailEntities.ADDRESS_OPT_OUT, key -> new LinkedHashSet<>()).add("address");
+        // The browser that asked for a sign-in link (decision D87 item 8): cleared with the message's address.
+        fields.computeIfAbsent(MailEntities.MESSAGE, key -> new LinkedHashSet<>())
+            .addAll(List.of("requestedBrowser", "requestedOs"));
         for (ErasedEntity erased : erasers.entities()) {
             fields.computeIfAbsent(erased.entity(), key -> new LinkedHashSet<>()).addAll(erased.fields());
         }

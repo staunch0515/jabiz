@@ -111,6 +111,8 @@ class ProcessController {
                     new ExecutionOptions(idempotencyKey))))
                 // The client's address for LoadClientCountry (decision D74), in the Reactor context only.
                 .contextWrite(com.jabiz.runtime.geo.ClientAddressContext.with(clientAddresses.addressOf(http)))
+                // The browser that asks for a sign-in link (decision D87), coarse codes only, in the Reactor context.
+                .contextWrite(ClientAgentContext.of(http))
                 .map(result -> {
                     ResponseEntity.BodyBuilder response = ResponseEntity.ok();
                     if (result.replayed()) {
