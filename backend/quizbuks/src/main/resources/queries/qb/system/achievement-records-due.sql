@@ -51,5 +51,11 @@ FROM (
                         AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} x
                                         WHERE x.{{QbAchievementAwardRevocation.awardId}}
                                               = CAST(w.{{QbAchievementAward.awardId}} AS text)))
+      -- Q118d-2: an achievement revoked by hand is never given again (AchievementBars).
+      AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} b
+                      WHERE b.{{QbAchievementAwardRevocation.subjectKind}} = l.{{QbTreeLit.subjectKind}}
+                        AND b.{{QbAchievementAwardRevocation.subjectId}} = l.{{QbTreeLit.subjectId}}
+                        AND b.{{QbAchievementAwardRevocation.achievementId}} = l.{{QbTreeLit.achievementId}}
+                        AND b.{{QbAchievementAwardRevocation.kind}} = 'MANUAL')
 ) s
 WHERE NOT EXISTS (SELECT 1 FROM {{Erasure}} e WHERE CAST(e.{{Erasure.userId}} AS text) = s.subjectId)

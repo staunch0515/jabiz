@@ -101,7 +101,12 @@ public class TakerErasure {
                     ErasedEntity.keep(com.jabiz.quizbuks.achievement.QbAchievements.AWARD, "subjectId", "basis"),
                     ErasedEntity.keep(com.jabiz.quizbuks.achievement.QbAchievements.AWARD_REVOCATION,
                         "subjectId", "reason"),
-                    ErasedEntity.delete(com.jabiz.quizbuks.achievement.QbAchievements.TALLY, "subjectId"));
+                    ErasedEntity.delete(com.jabiz.quizbuks.achievement.QbAchievements.TALLY, "subjectId"),
+                    // Q118d-2: a request to revoke what they got stays for its review and the bar it set (their id
+                    // only); why it was asked or turned down goes. Who a "judge now" run judged goes.
+                    ErasedEntity.keep(com.jabiz.quizbuks.achievement.QbAchievements.REVOKE_REQUEST, "subjectId",
+                        "reason", "rejectReason"),
+                    ErasedEntity.delete(com.jabiz.quizbuks.achievement.QbAchievements.REAWARD_ITEM, "subjectId"));
             }
 
             @Override

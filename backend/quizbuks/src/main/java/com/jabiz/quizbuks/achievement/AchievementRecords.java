@@ -81,11 +81,12 @@ public final class AchievementRecords {
     /** A subject to evaluate (a Taker, {@code USER}; a Sponsor's lit records only, {@code SPONSOR}). */
     public record EvaluateInput(String subjectKind, String subjectId) {}
 
-    /** The achievements got by this run. */
-    public record EvaluateOutput(List<String> nodeAwards, List<String> recordAwards) {
+    /** The achievements got by this run, and the awards written for them (Q118d-2: what a revocation names). */
+    public record EvaluateOutput(List<String> nodeAwards, List<String> recordAwards, List<String> awardIds) {
         public EvaluateOutput {
             nodeAwards = List.copyOf(nodeAwards);
             recordAwards = List.copyOf(recordAwards);
+            awardIds = List.copyOf(awardIds);
         }
     }
 
@@ -103,7 +104,7 @@ public final class AchievementRecords {
                     return ctx;
                 })
                 .outputMapper(ctx -> ctx.contains(OUTPUT) ? ctx.get(OUTPUT, EvaluateOutput.class)
-                    : new EvaluateOutput(List.of(), List.of()))
+                    : new EvaluateOutput(List.of(), List.of(), List.of()))
                 .step("Lock the subject's lighting", HoldLock.<ProcessContext>exclusive(ctx -> subject(ctx) == null
                     ? null : QbTrees.litLockName(input(ctx).subjectKind(), subject(ctx))))
                 .step("Load what the subject holds and answered", QueryEntities.<ProcessContext>all(
@@ -189,16 +190,25 @@ public final class AchievementRecords {
             list(ctx, AWARD_REVOCATIONS).stream().map(row -> text(row.get("awardId"))).toList()));
     }
 
-    /** The lit records not revoked whose achievement is not held: the NODE awards to write, earliest first. */
+    /** Q118d-2: the achievements the subject is barred from (revoked by hand, AchievementBars). */
+    private static Set<String> barred(ProcessContext ctx) {
+        return AchievementBars.barredBy(list(ctx, AWARD_REVOCATIONS));
+    }
+
+    /**
+     * The lit records not revoked whose achievement is neither held nor barred: the NODE awards to write, earliest
+     * first.
+     */
     private static List<EntityInstance> unawardedLits(ProcessContext ctx) {
         Set<String> revoked = new LinkedHashSet<>();
         list(ctx, LIT_REVOCATIONS).forEach(row -> revoked.add(text(row.get("litId"))));
         Set<String> held = held(ctx);
+        Set<String> barred = barred(ctx);
         List<EntityInstance> lits = new ArrayList<>();
         for (EntityInstance lit : list(ctx, LITS)) {
             Object achievement = lit.get("achievementId");
             if (achievement != null && !revoked.contains(String.valueOf(lit.id()))
-                && !held.contains(String.valueOf(achievement))) {
+                && !held.contains(String.valueOf(achievement)) && !barred.contains(String.valueOf(achievement))) {
                 lits.add(lit);
             }
         }
@@ -220,6 +230,7 @@ public final class AchievementRecords {
         Set<String> held = held(ctx);
         List<String> nodeAwards = new ArrayList<>();
         List<String> recordAwards = new ArrayList<>();
+        List<String> awardIds = new ArrayList<>();
         Map<String, String> ownerOf = new LinkedHashMap<>();
         list(ctx, NAMED).forEach(row -> ownerOf.put(String.valueOf(row.id()), text(row.get("ownerId"))));
         for (EntityInstance lit : unawardedLits(ctx)) {
@@ -235,11 +246,11 @@ public final class AchievementRecords {
             values.put("awardedAt", ctx.opTime());
             values.put("source", QbAchievements.NODE);
             values.put("litId", String.valueOf(lit.id()));
-            ctx.changes().insert(QbAchievements.AWARD, values);
+            awardIds.add(String.valueOf(ctx.changes().insert(QbAchievements.AWARD, values)));
             nodeAwards.add(achievement);
         }
         if (taker(ctx) != null) {
-            recordAwards.addAll(records(ctx, held));
+            recordAwards.addAll(records(ctx, held, awardIds));
         }
         List<String> earned = new ArrayList<>(nodeAwards);
         earned.addAll(recordAwards);
@@ -247,11 +258,11 @@ public final class AchievementRecords {
         if (!recordAwards.isEmpty()) {
             ctx.put(RECORDED, true);
         }
-        ctx.put(OUTPUT, new EvaluateOutput(nodeAwards, recordAwards));
+        ctx.put(OUTPUT, new EvaluateOutput(nodeAwards, recordAwards, awardIds));
     }
 
     /** Counts the answers for each rule's scope, keeps the counts, and awards the rules met; the achievements got. */
-    private static List<String> records(ProcessContext ctx, Set<String> held) {
+    private static List<String> records(ProcessContext ctx, Set<String> held, List<String> awardIds) {
         Map<String, Boolean> survey = new LinkedHashMap<>();
         Map<String, String> treeOf = new LinkedHashMap<>();
         for (EntityInstance card : list(ctx, CARDS)) {
@@ -272,6 +283,7 @@ public final class AchievementRecords {
             tallies.put(row.get("ownerId") + "\n" + row.get("scopeKey"), row);
         }
         Map<String, RecordRules.Tally> counted = new LinkedHashMap<>();
+        Set<String> barred = barred(ctx);
         List<String> got = new ArrayList<>();
         for (EntityInstance achievement : list(ctx, RULED)) {
             RecordRule rule;
@@ -288,7 +300,7 @@ public final class AchievementRecords {
                 return t;
             });
             String id = String.valueOf(achievement.id());
-            if (held.contains(id) || !RecordRules.met(rule, tally)) {
+            if (held.contains(id) || barred.contains(id) || !RecordRules.met(rule, tally)) {
                 continue;
             }
             held.add(id);
@@ -310,7 +322,7 @@ public final class AchievementRecords {
             values.put("source", QbAchievements.RECORD);
             values.put("ruleRevision", achievement.get("ruleRevision"));
             values.put("basis", TreeProcesses.json(basis));
-            ctx.changes().insert(QbAchievements.AWARD, values);
+            awardIds.add(String.valueOf(ctx.changes().insert(QbAchievements.AWARD, values)));
             got.add(id);
         }
         return got;

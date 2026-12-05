@@ -101,7 +101,7 @@ public final class TreeApprovals {
         return shown + " v" + version.get("versionNo");
     }
 
-    static TreeProcesses.ApprovalResultInput resultInput(DomainEvent event) {
+    public static TreeProcesses.ApprovalResultInput resultInput(DomainEvent event) {
         Map<String, Object> payload = event.payload();
         return new TreeProcesses.ApprovalResultInput(text(payload, "subject"), text(payload, "entityId"),
             text(payload, "status"), text(payload, "requestId"), text(payload, "preparerId"),

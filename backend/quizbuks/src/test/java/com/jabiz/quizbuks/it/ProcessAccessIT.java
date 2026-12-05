@@ -137,6 +137,8 @@ class ProcessAccessIT extends QbItSupport {
         Map.entry("QB_AI_EXPIRE", ProcessAccess.INTERNAL),
         Map.entry("QB_AI_FEE_SETTLE", ProcessAccess.INTERNAL),
         Map.entry("QB_ACHIEVEMENT_EVALUATE", ProcessAccess.INTERNAL),
+        Map.entry("QB_ACHIEVEMENT_REVOKE_APPROVAL_RESULT", ProcessAccess.INTERNAL),
+        Map.entry("QB_ACHIEVEMENT_REAWARD_ITEM", ProcessAccess.INTERNAL),
         Map.entry("QB_AI_ABSORBED_CHECK", ProcessAccess.INTERNAL),
         Map.entry("QB_AI_JOB_CANCELLED", ProcessAccess.INTERNAL),
         // Mail (Q7a): the consumers of the transfer, payout account, top-up and publication events, and the items of the
