@@ -38,11 +38,13 @@ operators:
     lead: account-b
     members: [account-a]
 
-# 直营发起方：每个运营商一个，内容是在测试系统的发起方页面导出的发起方包（概况 → 导入与导出 → 导出发起方包）。
+# 发起方：每项指向一个发起方包（发起方页面自 Q119g 起不再导出，用已有的包）。
+# 不写 account 的一项是负责人自己的直营发起方（每个运营商至多一项）；运营商的其他发起方写 account: <账号的代号>
+#（不能是运营商的负责人或成员；这样的账号只写角色 QB_TAKER，本人以后在发起方页面自己"加入"）。
 sponsors:
   - operator: official
     package: sponsors/official/package.json
-    rewardMethods: [OFFLINE_REDEEM]       # 首发只允许线下兑换
+    rewardMethods: [OFFLINE_REDEEM]       # 首发只允许线下兑换与电子奖品（DIGITAL_PRIZE）
     # 包中每个发布都要在这里写一项，按发布的名称对应（名称不能重复）。
     publications:
       春季答题:

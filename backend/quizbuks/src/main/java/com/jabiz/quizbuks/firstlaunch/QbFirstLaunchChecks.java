@@ -27,8 +27,14 @@ import java.util.function.Function;
  */
 final class QbFirstLaunchChecks {
 
-    /** The one reward method the first launch allows (plan section 4). */
+    /** The reward methods the first launch allows (plan section 4; the digital prize since Q119m): neither moves money. */
     static final String OFFLINE = "OFFLINE_REDEEM";
+    static final String DIGITAL = "DIGITAL_PRIZE";
+    static final List<String> METHODS = List.of(OFFLINE, DIGITAL);
+    /** A digital prize's deliveries ({@code DigitalDelivery}); the first two need codes, which only samples make up. */
+    static final String POOL = "POOL";
+    static final String SHARED = "SHARED";
+    static final List<String> DELIVERIES = List.of(POOL, SHARED, "SPONSOR_SENT");
 
     /**
      * @param location where in the configuration
@@ -46,16 +52,17 @@ final class QbFirstLaunchChecks {
     /**
      * Every problem of the sections.
      *
-     * @param packages reads the package at a path (null when the file does not exist)
+     * @param packages   reads the package at a path (null when the file does not exist)
+     * @param production whether {@code jabiz.web.environment} is {@code production}: no made-up codes there (Q119m)
      */
     static List<Problem> check(FirstLaunchConfig config, QbFirstLaunchConfig sections,
-        Function<String, QbPackages.Package> packages, Instant launch) {
+        Function<String, QbPackages.Package> packages, Instant launch, boolean production) {
         List<Problem> problems = new ArrayList<>();
         Set<String> accounts = new HashSet<>();
         config.accounts().forEach(account -> accounts.add(account.key()));
         shapes(config.document(), problems);
         operators(sections, accounts, problems);
-        sponsors(sections, packages, launch, problems);
+        sponsors(sections, accounts, packages, launch, production, problems);
         params(sections, config.allowedEmailDomains(), problems);
         return problems;
     }
@@ -93,9 +100,10 @@ final class QbFirstLaunchChecks {
                     problems.add(new Problem(at + ".members[" + i + "]", "accountTwice", Map.of("key", member)));
                 }
             }
-            long sponsors = sections.sponsors().stream().filter(s -> Objects.equals(s.operator(), operator.key()))
-                .count();
-            if (sponsors != 1) {
+            // The lead's own sponsor entry (no account) at most once; the other sponsors name their accounts (Q119m).
+            long sponsors = sections.sponsors().stream().filter(s -> Objects.equals(s.operator(), operator.key())
+                && s.account() == null).count();
+            if (sponsors > 1) {
                 problems.add(new Problem(at, "operatorSponsor", Map.of("count", sponsors)));
             }
         }
@@ -104,15 +112,32 @@ final class QbFirstLaunchChecks {
         }
     }
 
-    private static void sponsors(QbFirstLaunchConfig sections, Function<String, QbPackages.Package> packages,
-        Instant launch, List<Problem> problems) {
+    private static void sponsors(QbFirstLaunchConfig sections, Set<String> accounts,
+        Function<String, QbPackages.Package> packages, Instant launch, boolean production, List<Problem> problems) {
+        Set<String> staff = new HashSet<>();
+        sections.operators().forEach(operator -> {
+            staff.add(operator.lead());
+            staff.addAll(operator.members());
+        });
+        Set<String> sponsorAccounts = new HashSet<>();
         for (QbFirstLaunchConfig.Sponsor sponsor : sections.sponsors()) {
             String at = "sponsors[" + sponsor.index() + "]";
             if (sections.operator(sponsor.operator()).isEmpty()) {
                 problems.add(new Problem(at + ".operator", "sponsorOperator",
                     Map.of("key", String.valueOf(sponsor.operator()))));
             }
-            if (!List.of(OFFLINE).equals(sponsor.rewardMethods())) {
+            // Q119m: another account of the run, made a sponsor of the operator. A member of an operator's staff runs
+            // no sponsor account (QB_OPERATOR_MEMBER_ADD refuses MEMBER_IS_SPONSOR), and one account is one sponsor.
+            if (sponsor.account() != null) {
+                if (!accounts.contains(sponsor.account()) || staff.contains(sponsor.account())) {
+                    problems.add(new Problem(at + ".account", "sponsorAccount", Map.of("key", sponsor.account())));
+                } else if (!sponsorAccounts.add(sponsor.account())) {
+                    problems.add(new Problem(at + ".account", "sponsorAccountTwice",
+                        Map.of("key", sponsor.account())));
+                }
+            }
+            if (sponsor.rewardMethods().isEmpty() || !METHODS.containsAll(sponsor.rewardMethods())
+                || new HashSet<>(sponsor.rewardMethods()).size() != sponsor.rewardMethods().size()) {
                 problems.add(new Problem(at + ".rewardMethods", "rewardMethods", null));
             }
             if (sponsor.packagePath() == null) {
@@ -130,7 +155,7 @@ final class QbFirstLaunchChecks {
                 continue;
             }
             packageContent(sponsor, pkg, problems);
-            publications(at, sponsor, pkg.document(), launch, problems);
+            publications(at, sponsor, pkg.document(), launch, production, problems);
         }
     }
 
@@ -186,7 +211,7 @@ final class QbFirstLaunchChecks {
     }
 
     private static void publications(String at, QbFirstLaunchConfig.Sponsor sponsor, PackagePlan.Document document,
-        Instant launch, List<Problem> problems) {
+        Instant launch, boolean production, List<Problem> problems) {
         Set<String> names = new HashSet<>();
         for (PackagePlan.Publication publication : document.publications()) {
             String name = publication.name();
@@ -200,13 +225,19 @@ final class QbFirstLaunchChecks {
                 problems.add(new Problem(at + ".publications", "publicationMissing", Map.of("name", name)));
                 continue;
             }
-            if (!OFFLINE.equals(extra.rewardMethod())) {
+            if (!METHODS.contains(extra.rewardMethod()) || !sponsor.rewardMethods().contains(extra.rewardMethod())) {
                 problems.add(new Problem(place + ".rewardMethod", "rewardMethod", null));
             }
-            if (extra.redeemDescription() == null || extra.redeemDescription().isEmpty()
+            if (extra.digital()) {
+                digital(place, extra, publication.settings(), production, problems);
+            } else if (extra.redeemDescription() == null || extra.redeemDescription().isEmpty()
                 || extra.redeemDescription().length() > PublishingLimits.REDEEM_DESCRIPTION_LENGTH) {
                 problems.add(new Problem(place + ".redeemDescription", "redeemDescription",
                     Map.of("max", PublishingLimits.REDEEM_DESCRIPTION_LENGTH)));
+            }
+            if (!extra.digital() && (extra.digitalDelivery() != null || extra.digitalDescription() != null
+                || extra.sampleDigital())) {
+                problems.add(new Problem(place, "digitalOnly", null));
             }
             if (extra.prizeName() != null && (extra.prizeName().isBlank()
                 || extra.prizeName().codePointCount(0, extra.prizeName().length())
@@ -239,17 +270,55 @@ final class QbFirstLaunchChecks {
         }
     }
 
-    /** Section 4: nothing of the publication moves money or reserves any. */
+    /**
+     * A digital prize (Q119m): its delivery and description, the configuration's or else the package's, and where its
+     * codes come from. The configuration holds no codes (no secrets, D82): a pool or a shared code is made up by the
+     * run ({@code sampleDigital}), which only a sample does and never on production.
+     */
+    private static void digital(String place, QbFirstLaunchConfig.PublicationExtra extra, Map<String, Object> settings,
+        boolean production, List<Problem> problems) {
+        String delivery = digitalDelivery(extra, settings);
+        String description = digitalDescription(extra, settings);
+        if (delivery == null || !DELIVERIES.contains(delivery)) {
+            problems.add(new Problem(place + ".digitalDelivery", "digitalDelivery", null));
+        }
+        if (description == null || description.isEmpty()
+            || description.length() > PublishingLimits.REDEEM_DESCRIPTION_LENGTH) {
+            problems.add(new Problem(place + ".digitalDescription", "digitalDescription",
+                Map.of("max", PublishingLimits.REDEEM_DESCRIPTION_LENGTH)));
+        }
+        boolean coded = POOL.equals(delivery) || SHARED.equals(delivery);
+        if (coded && !extra.sampleDigital() || !coded && extra.sampleDigital()) {
+            problems.add(new Problem(place + ".sampleDigital", "digitalCodes", null));
+        } else if (extra.sampleDigital() && production) {
+            problems.add(new Problem(place + ".sampleDigital", "sampleProduction", null));
+        }
+        if (POOL.equals(delivery) && !(settings.get("maxWinners") instanceof Number winners
+            && winners.intValue() > 0 && winners.intValue() <= PublishingLimits.MAX_POOL_WINNERS)) {
+            problems.add(new Problem(place, "digitalPool", Map.of("max", PublishingLimits.MAX_POOL_WINNERS)));
+        }
+    }
+
+    /** A digital prize's delivery: the configuration's, else the package's. */
+    static String digitalDelivery(QbFirstLaunchConfig.PublicationExtra extra, Map<String, Object> settings) {
+        return extra.digitalDelivery() != null ? extra.digitalDelivery() : (String) settings.get("digitalDelivery");
+    }
+
+    /** A digital prize's description: the configuration's, else the package's. */
+    static String digitalDescription(QbFirstLaunchConfig.PublicationExtra extra, Map<String, Object> settings) {
+        String description = extra.digitalDescription() != null ? extra.digitalDescription()
+            : (String) settings.get("digitalDescription");
+        return description == null ? null : description.strip();
+    }
+
+    /**
+     * Section 4: nothing of the publication moves money or reserves any. A tier's reward is no money: the reward is
+     * offline or digital (the configuration allows no other), and the amount only says what it is worth (Q119m).
+     */
     private static void money(String place, PackagePlan.Publication publication, List<Problem> problems) {
         Map<String, Object> settings = publication.settings();
         boolean paid = nonZero(settings.get("budgetCap")) || nonZero(settings.get("entryFee"))
-            || settings.get("referral") != null && PackageJson.isObject(settings.get("referral"))
-            || "DIGITAL_PRIZE".equals(settings.get("rewardMethod"));
-        for (Object tier : PackageJson.items(settings.get("tiers"))) {
-            if (PackageJson.isObject(tier) && nonZero(PackageJson.object(tier).get("reward"))) {
-                paid = true;
-            }
-        }
+            || settings.get("referral") != null && PackageJson.isObject(settings.get("referral"));
         if (paid) {
             problems.add(new Problem(place, "money", null));
         }
@@ -304,9 +373,10 @@ final class QbFirstLaunchChecks {
 
     /** The keys each section may hold (S3: a misspelt key is refused rather than ignored). */
     private static final Set<String> OPERATOR_KEYS = Set.of("key", "name", "default", "lead", "members");
-    private static final Set<String> SPONSOR_KEYS = Set.of("operator", "package", "rewardMethods", "publications");
+    private static final Set<String> SPONSOR_KEYS = Set.of("operator", "account", "package", "rewardMethods",
+        "publications");
     private static final Set<String> PUBLICATION_KEYS = Set.of("rewardMethod", "redeemDescription", "startAt",
-        "endAt", "prizeName");
+        "endAt", "prizeName", "digitalDelivery", "digitalDescription", "sampleDigital");
 
     /** The sections' shapes: lists and maps where they belong, and no key the first launch does not read. */
     private static void shapes(Map<String, Object> document, List<Problem> problems) {
@@ -343,6 +413,10 @@ final class QbFirstLaunchChecks {
                 fields.keySet().stream().map(String::valueOf).filter(key -> !PUBLICATION_KEYS.contains(key))
                     .forEach(key -> problems.add(new Problem(at + "." + name + "." + key, "unknownKey",
                         Map.of("key", key))));
+                Object sample = fields.get("sampleDigital");
+                if (sample != null && !(sample instanceof Boolean)) {
+                    problems.add(new Problem(at + "." + name + ".sampleDigital", "shape", Map.of("shape", "boolean")));
+                }
             });
         }
     }

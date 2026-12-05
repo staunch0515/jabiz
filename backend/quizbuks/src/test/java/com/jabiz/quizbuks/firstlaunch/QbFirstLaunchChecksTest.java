@@ -2,6 +2,7 @@ package com.jabiz.quizbuks.firstlaunch;
 
 import com.jabiz.firstlaunch.FirstLaunchAccount;
 import com.jabiz.firstlaunch.FirstLaunchConfig;
+import com.jabiz.quizbuks.reward.DigitalCodeProcesses;
 import com.jabiz.quizbuks.setup.FirstLaunchParams;
 import com.jabiz.quizbuks.setup.FirstLaunchSwitches;
 import com.jabiz.quizbuks.setup.QbApprovalRules;
@@ -30,6 +31,8 @@ class QbFirstLaunchChecksTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Instant LAUNCH = Instant.parse("2026-11-18T00:00:00Z");
+    private static final com.jabiz.runtime.web.JabizWebProperties WEB =
+        new com.jabiz.runtime.web.JabizWebProperties(List.of(), "staging");
 
     private static String template() {
         try (InputStream in = QbFirstLaunchChecksTest.class.getResourceAsStream(
@@ -97,7 +100,7 @@ class QbFirstLaunchChecksTest {
     private static List<QbFirstLaunchChecks.Problem> check(Map<String, Object> document) {
         FirstLaunchConfig config = config(document);
         return QbFirstLaunchChecks.check(config, QbFirstLaunchConfig.of(config),
-            path -> config.files().exists(path) ? QbPackages.read(config.files().read(path), JSON) : null, LAUNCH);
+            path -> config.files().exists(path) ? QbPackages.read(config.files().read(path), JSON) : null, LAUNCH, false);
     }
 
     private static List<String> codes(List<QbFirstLaunchChecks.Problem> problems) {
@@ -132,7 +135,7 @@ class QbFirstLaunchChecksTest {
         List<QbFirstLaunchChecks.Problem> problems = check(document);
 
         assertThat(codes(problems)).contains("operatorName", "account", "operatorKey", "accountTwice",
-            "operatorSponsor", "operatorDefault", "rewardMethods", "rewardMethod", "running", "sponsorOperator",
+            "operatorDefault", "rewardMethods", "rewardMethod", "running", "sponsorOperator",
             "packageMissing", "paramFixed", "paramRefused", "paramNotSettable", "paramValue");
         assertThat(problems).anySatisfy(problem -> {
             assertThat(problem.code()).isEqualTo("account");
@@ -233,7 +236,7 @@ class QbFirstLaunchChecksTest {
         QbPackages.Package pkg = QbPackages.read(paid, JSON);
         FirstLaunchConfig config = config(valid());
         List<QbFirstLaunchChecks.Problem> problems = QbFirstLaunchChecks.check(config, QbFirstLaunchConfig.of(config),
-            path -> pkg, LAUNCH);
+            path -> pkg, LAUNCH, false);
         assertThat(codes(problems)).contains("money", "audience");
     }
 
@@ -244,10 +247,10 @@ class QbFirstLaunchChecksTest {
                 + "\"tls\": \"STARTTLS\", \"username\": \"shop\", \"fromAddress\": \"shop@example.com\" }");
         QbPackages.Package pkg = QbPackages.read(linked, JSON);
         FirstLaunchConfig config = config(valid());
-        assertThat(codes(QbFirstLaunchChecks.check(config, QbFirstLaunchConfig.of(config), path -> pkg, LAUNCH)))
+        assertThat(codes(QbFirstLaunchChecks.check(config, QbFirstLaunchConfig.of(config), path -> pkg, LAUNCH, false)))
             .contains("link", "profileMail");
         QbPackages.Package broken = QbPackages.read("{ not json", JSON);
-        assertThat(codes(QbFirstLaunchChecks.check(config, QbFirstLaunchConfig.of(config), path -> broken, LAUNCH)))
+        assertThat(codes(QbFirstLaunchChecks.check(config, QbFirstLaunchConfig.of(config), path -> broken, LAUNCH, false)))
             .contains("packageRead");
     }
 
@@ -263,7 +266,7 @@ class QbFirstLaunchChecksTest {
 
     @Test
     void theRunPublishesNoAmountAndNoSwitchThatWaits() {
-        QbFirstLaunch handler = new QbFirstLaunch(JSON, null, java.time.Clock.systemUTC());
+        QbFirstLaunch handler = new QbFirstLaunch(JSON, null, java.time.Clock.systemUTC(), WEB);
         var keys = handler.publishableControlKeys();
         QbApprovalRules.ALL.forEach(rule -> assertThat(keys).contains(rule.code()));
         assertThat(keys).contains(QbParams.KUDOS_BUY_ENABLED, QbParams.REVIEW_SPONSOR_AUTO,
@@ -290,7 +293,7 @@ class QbFirstLaunchChecksTest {
      */
     @Test
     void aMembersStepKeyHoldsNoAccountsKeyWhateverItIs() {
-        QbFirstLaunch handler = new QbFirstLaunch(JSON, CATALOG, java.time.Clock.systemUTC());
+        QbFirstLaunch handler = new QbFirstLaunch(JSON, CATALOG, java.time.Clock.systemUTC(), WEB);
         for (String key : List.of("member", "qb", "m", "e", "r", "b", "0", "1", "-", "_", "M-0_x")) {
             Map<String, Object> document = valid();
             document.put("operators", List.of(
@@ -314,6 +317,160 @@ class QbFirstLaunchChecksTest {
         }
     }
 
+    // ---- Q119m: several sponsors to an operator, digital prizes -------------------------------------------------
+
+    private static final FirstLaunchAccount D = new FirstLaunchAccount("D", "d@example.co.jp", "D", "ja",
+        List.of("QB_TAKER"), false);
+    private static final FirstLaunchAccount E = new FirstLaunchAccount("E", "e@example.co.jp", "E", "ja",
+        List.of("QB_TAKER"), false);
+
+    private static List<QbFirstLaunchChecks.Problem> check(Map<String, Object> document, String pkg,
+        boolean production) {
+        FirstLaunchConfig config = config(document, List.of(
+            new FirstLaunchAccount("A", "a@example.co.jp", "A", "ja", List.of("QB_ADMIN_SUPER"), true),
+            new FirstLaunchAccount("B", "b@example.co.jp", "B", "ja", List.of("QB_OPERATOR"), false),
+            new FirstLaunchAccount("C", "c@example.co.jp", "C", "ja", List.of("QB_OPERATOR"), false), D, E));
+        QbPackages.Package read = QbPackages.read(pkg, JSON);
+        return QbFirstLaunchChecks.check(config, QbFirstLaunchConfig.of(config), path -> read, LAUNCH, production);
+    }
+
+    private static Map<String, Object> sponsor(String operator, String account, List<String> methods,
+        Map<String, Object> publications) {
+        Map<String, Object> sponsor = new LinkedHashMap<>();
+        sponsor.put("operator", operator);
+        if (account != null) {
+            sponsor.put("account", account);
+        }
+        sponsor.put("package", "sponsors/" + operator + "/package.json");
+        sponsor.put("rewardMethods", methods);
+        sponsor.put("publications", publications);
+        return sponsor;
+    }
+
+    private static Map<String, Object> withSponsors(Object... sponsors) {
+        Map<String, Object> document = new LinkedHashMap<>(valid());
+        document.put("sponsors", List.of(sponsors));
+        return document;
+    }
+
+    private static Map<String, Object> offline() {
+        return publication("Spring quiz", "OFFLINE_REDEEM", "2026-12-31T23:59+09:00");
+    }
+
+    private static Map<String, Object> digital(Map<String, Object> fields) {
+        Map<String, Object> extra = new LinkedHashMap<>();
+        extra.put("rewardMethod", "DIGITAL_PRIZE");
+        extra.put("startAt", "launch");
+        extra.put("endAt", "2026-12-31T23:59+09:00");
+        extra.putAll(fields);
+        return Map.of("Spring quiz", extra);
+    }
+
+    @Test
+    void anOperatorHasItsLeadsSponsorAndOtherAccountsAsSponsors() {
+        assertThat(check(withSponsors(sponsor("tokyo", null, List.of("OFFLINE_REDEEM"), offline()),
+            sponsor("tokyo", "D", List.of("OFFLINE_REDEEM"), offline()),
+            sponsor("tokyo", "E", List.of("OFFLINE_REDEEM"), offline())), template(), false)).isEmpty();
+        // An operator may have no entry at all; its lead stays its own sponsor without a package.
+        assertThat(check(withSponsors(sponsor("tokyo", "D", List.of("OFFLINE_REDEEM"), offline())), template(),
+            false)).isEmpty();
+
+        List<QbFirstLaunchChecks.Problem> problems = check(withSponsors(
+            sponsor("tokyo", null, List.of("OFFLINE_REDEEM"), offline()),
+            sponsor("tokyo", null, List.of("OFFLINE_REDEEM"), offline()),
+            sponsor("tokyo", "B", List.of("OFFLINE_REDEEM"), offline()),
+            sponsor("kansai", "A", List.of("OFFLINE_REDEEM"), offline()),
+            sponsor("kansai", "Z", List.of("OFFLINE_REDEEM"), offline()),
+            sponsor("kansai", "D", List.of("OFFLINE_REDEEM"), offline()),
+            sponsor("tokyo", "D", List.of("OFFLINE_REDEEM"), offline())), template(), false);
+        assertThat(problems).extracting(QbFirstLaunchChecks.Problem::location, QbFirstLaunchChecks.Problem::code)
+            .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple("operators[0]", "operatorSponsor"),
+                org.assertj.core.groups.Tuple.tuple("sponsors[2].account", "sponsorAccount"),
+                org.assertj.core.groups.Tuple.tuple("sponsors[3].account", "sponsorAccount"),
+                org.assertj.core.groups.Tuple.tuple("sponsors[4].account", "sponsorAccount"),
+                org.assertj.core.groups.Tuple.tuple("sponsors[6].account", "sponsorAccountTwice"));
+    }
+
+    @Test
+    void aSamplesDigitalPrizeHasMadeUpCodesExceptOnProduction() {
+        List<String> both = List.of("OFFLINE_REDEEM", "DIGITAL_PRIZE");
+        Map<String, Object> pool = Map.of("digitalDelivery", "POOL", "digitalDescription", "A gift card code.",
+            "sampleDigital", true);
+        assertThat(check(withSponsors(sponsor("tokyo", "D", both, digital(pool))), template(), false)).isEmpty();
+        assertThat(check(withSponsors(sponsor("tokyo", "D", both, digital(Map.of("digitalDelivery", "SHARED",
+            "digitalDescription", "A shared code.", "sampleDigital", true)))), template(), false)).isEmpty();
+        assertThat(check(withSponsors(sponsor("tokyo", "D", both, digital(Map.of("digitalDelivery",
+            "SPONSOR_SENT", "digitalDescription", "Sent by mail.")))), template(), false)).isEmpty();
+
+        assertThat(codes(check(withSponsors(sponsor("tokyo", "D", both, digital(pool))), template(), true)))
+            .containsExactly("sampleProduction");
+        // Codes come from nowhere but a sample: a pool without sampleDigital, or sampleDigital without codes to make.
+        assertThat(codes(check(withSponsors(sponsor("tokyo", "D", both, digital(Map.of("digitalDelivery", "POOL",
+            "digitalDescription", "x")))), template(), false))).containsExactly("digitalCodes");
+        assertThat(codes(check(withSponsors(sponsor("tokyo", "D", both, digital(Map.of("digitalDelivery",
+            "SPONSOR_SENT", "digitalDescription", "x", "sampleDigital", true)))), template(), false)))
+            .containsExactly("digitalCodes");
+        // The package's offline publication has no delivery or description of its own.
+        assertThat(codes(check(withSponsors(sponsor("tokyo", "D", both, digital(Map.of()))), template(), false)))
+            .contains("digitalDelivery", "digitalDescription");
+        // Not among the sponsor's methods; a digital field on an offline prize; a flag that is not a boolean.
+        assertThat(codes(check(withSponsors(sponsor("tokyo", "D", List.of("OFFLINE_REDEEM"), digital(pool))),
+            template(), false))).containsExactly("rewardMethod");
+        Map<String, Object> offline = new LinkedHashMap<>((Map<String, Object>) offline().get("Spring quiz"));
+        offline.put("digitalDelivery", "POOL");
+        assertThat(codes(check(withSponsors(sponsor("tokyo", "D", both, Map.of("Spring quiz", offline))),
+            template(), false))).containsExactly("digitalOnly");
+        assertThat(codes(check(withSponsors(sponsor("tokyo", "D", both, digital(Map.of("digitalDelivery",
+            "POOL", "digitalDescription", "x", "sampleDigital", "yes")))), template(), false))).contains("shape");
+        assertThat(codes(check(withSponsors(sponsor("tokyo", "D", List.of("DIGITAL_PRIZE", "PLATFORM"),
+            digital(pool))), template(), false))).contains("rewardMethods");
+        // A pool needs its winners.
+        assertThat(codes(check(withSponsors(sponsor("tokyo", "D", both, digital(pool))),
+            template().replace("\"maxWinners\": 100", "\"maxWinners\": null"), false))).contains("digitalPool");
+    }
+
+    @Test
+    void aTiersRewardIsNoMoneyNow() {
+        // Q119m: the reward is offline or digital, and its amount only says what it is worth.
+        String worth = template().replace("\"reward\": 0", "\"reward\": 300");
+        assertThat(check(withSponsors(sponsor("tokyo", null, List.of("OFFLINE_REDEEM"), offline())), worth, false))
+            .isEmpty();
+    }
+
+    @Test
+    void sampleCodesAreNumberedOneALine() {
+        assertThat(QbFirstLaunch.sampleCodes("SAMPLE-S2P1-", 9, 11))
+            .isEqualTo("SAMPLE-S2P1-0009\nSAMPLE-S2P1-0010\nSAMPLE-S2P1-0011\n");
+    }
+
+    @Test
+    void anotherAccountsSponsorIsMadeAndActsUnderItsOwnKeys() {
+        QbFirstLaunch handler = new QbFirstLaunch(JSON, CATALOG, java.time.Clock.systemUTC(), WEB);
+        Map<String, Object> document = withSponsors(sponsor("tokyo", null, List.of("OFFLINE_REDEEM"), offline()),
+            sponsor("tokyo", "D", List.of("OFFLINE_REDEEM", "DIGITAL_PRIZE"), digital(Map.of("digitalDelivery",
+                "POOL", "digitalDescription", "A code.", "sampleDigital", true))));
+        FirstLaunchConfig config = config(document, List.of(
+            new FirstLaunchAccount("A", "a@example.co.jp", "A", "ja", List.of("QB_ADMIN_SUPER"), true),
+            new FirstLaunchAccount("B", "b@example.co.jp", "B", "ja", List.of("QB_OPERATOR"), false),
+            new FirstLaunchAccount("C", "c@example.co.jp", "C", "ja", List.of("QB_OPERATOR"), false), D));
+        var steps = handler.plan(config);
+        assertThat(steps).filteredOn(step -> QbFirstLaunchProcesses.SPONSOR.equals(step.process()))
+            .singleElement().satisfies(step -> {
+                assertThat(step.key()).isEqualTo("qb:tokyo:s1:sponsor");
+                assertThat(step.asAccount()).isNull();
+            });
+        assertThat(steps).filteredOn(step -> step.key().startsWith("qb:tokyo:s1:") && step.asAccount() != null)
+            .allSatisfy(step -> assertThat(step.asAccount()).isEqualTo("D"));
+        assertThat(steps).filteredOn(step -> step.key().startsWith("qb:tokyo:import"))
+            .allSatisfy(step -> assertThat(step.asAccount()).isEqualTo("B"));
+        // 100 winners: one load of made-up codes, before the publication is submitted.
+        List<String> keys = steps.stream().map(com.jabiz.firstlaunch.FirstLaunchStep::key).toList();
+        assertThat(steps).filteredOn(step -> DigitalCodeProcesses.LOAD.equals(step.process())).singleElement()
+            .satisfies(step -> assertThat(keys.indexOf(step.key())).isLessThan(keys.indexOf(keys.stream()
+                .filter(key -> key.startsWith("qb:tokyo:s1:submit:")).findFirst().orElseThrow())));
+        assertThat(handler.remaining(config)).anySatisfy(line -> assertThat(line).contains("sponsor D"));
+    }
+
     private static final com.jabiz.i18n.MessageCatalog CATALOG = new com.jabiz.i18n.MessageCatalog(
         List.of(com.jabiz.i18n.MessageCatalog.PLATFORM_BUNDLE, "messages"),
         List.of(java.util.Locale.of("zh"), java.util.Locale.of("ja"), java.util.Locale.ENGLISH), java.util.Locale.ENGLISH,
@@ -322,7 +479,7 @@ class QbFirstLaunchChecksTest {
     /** The member's step is described in the configuration's language, as the report and the log show it. */
     @Test
     void aMembersStepIsDescribedInTheConfigurationsLanguage() {
-        QbFirstLaunch handler = new QbFirstLaunch(JSON, CATALOG, java.time.Clock.systemUTC());
+        QbFirstLaunch handler = new QbFirstLaunch(JSON, CATALOG, java.time.Clock.systemUTC(), WEB);
         FirstLaunchAccount member = new FirstLaunchAccount("A", "a@example.co.jp", "A", "ja",
             List.of("QB_ADMIN_SUPER"), true);
         Map<String, String> expected = Map.of("zh", "加入运营商 Tokyo", "ja", "運営パートナー Tokyo のメンバーになる",

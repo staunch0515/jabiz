@@ -15,6 +15,7 @@ import com.jabiz.runtime.approval.ApprovalProcesses;
 import com.jabiz.runtime.approval.ControlChanges;
 import com.jabiz.runtime.firstlaunch.FirstLaunchCheck;
 import com.jabiz.runtime.process.steps.CallProcess;
+import com.jabiz.runtime.process.steps.HoldLock;
 import com.jabiz.runtime.process.steps.QueryEntities;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -38,10 +39,13 @@ import java.util.UUID;
  *   <li>{@value #READY}: whether the graphs, pages and publications made are in effect (the run waits on it);</li>
  *   <li>{@value #LEAD}: inside {@code QB_OPERATOR_SAVE}, a lead whose address is not verified yet is accepted only when
  *       the platform finds the account made by a first launch whose content phase goes on (plan section 5.1);</li>
+ *   <li>{@value #SPONSOR}: another account the run made, made a sponsor of the operator its lead leads (Q119m): an
+ *       approved onboarding and an assignment that is not fixed, as the operator's own sponsor is written;</li>
  *   <li>{@value #MEMBER}: in the waiting phase, once a configured member's own roles are applied, they join the
  *       operator their lead leads (plan section 5.2; the platform's account-ready hook, run as the system).</li>
  * </ul>
- * None is open to a request: the first three are {@code internal()}, the last two {@code subProcessOnly()}.
+ * None is open to a request: the first three and {@value #SPONSOR} are {@code internal()}, the other two
+ * {@code subProcessOnly()}.
  */
 public final class QbFirstLaunchProcesses {
 
@@ -50,6 +54,7 @@ public final class QbFirstLaunchProcesses {
     public static final String READY = "QB_FIRST_LAUNCH_READY";
     public static final String LEAD = "QB_FIRST_LAUNCH_LEAD";
     public static final String MEMBER = "QB_LAUNCH_MEMBER_ADD";
+    public static final String SPONSOR = "QB_FIRST_LAUNCH_SPONSOR";
 
     /**
      * @param withdraw    the proposal {@code QB_SETUP} made of the parameter
@@ -84,6 +89,19 @@ public final class QbFirstLaunchProcesses {
      */
     public record MemberInput(@NotBlank String leadUserId, @NotBlank String userId) {}
 
+    /**
+     * @param leadUserId  the operator's lead (its own sponsor): the operator is found by it, as for a member
+     * @param userId      the account made a sponsor of it
+     * @param contactName the sponsor's name on the onboarding (the package's, else the account's)
+     * @param company     the company the sponsor publishes under (the package's, else the account's name)
+     */
+    public record SponsorInput(@NotBlank String leadUserId, @NotBlank String userId,
+        @NotBlank @Size(max = com.jabiz.quizbuks.identity.AccountLimits.DISPLAY_NAME_LENGTH) String contactName,
+        @NotBlank @Size(max = com.jabiz.quizbuks.identity.AccountLimits.COMPANY_LENGTH) String company) {}
+
+    /** @param operatorId the operator the sponsor now belongs to */
+    public record SponsorOutput(String operatorId, String userId) {}
+
     /** A value the first launch may not give the parameter (its checks refuse it first). */
     public static final String PARAM_REFUSED = "QB_FIRST_LAUNCH_PARAM_REFUSED";
 
@@ -108,6 +126,8 @@ public final class QbFirstLaunchProcesses {
     static final String OPERATOR = "operator";
     static final String ADDED = "added";
     static final String PLACE = "place";
+    static final String ONBOARDING = "onboarding";
+    static final String ASSIGNMENT = "assignment";
 
     /** Publication states the first launch takes as in effect. */
     static final Set<String> IN_EFFECT = Set.of(PublicationStatus.LIVE, PublicationStatus.SCHEDULED);
@@ -245,6 +265,67 @@ public final class QbFirstLaunchProcesses {
                     com.jabiz.quizbuks.operator.OperatorProcesses.MEMBER_ADD, 1,
                     ctx -> new com.jabiz.quizbuks.operator.OperatorProcesses.MemberInput(leadOperator(ctx),
                         ctx.get(INPUT, MemberInput.class).userId(), false), ADDED)));
+    }
+
+    /**
+     * Another account of the run made one of an operator's sponsors (Q119m: the samples, several to an operator). The
+     * platform's check comes first: only inside a first launch's content phase and for an account that run made. The
+     * locks are the operator's acts' (operator, membership, account, assignment); the person must be nobody's member
+     * and have no onboarding or assignment yet, which on a new database only a configuration naming them twice breaks
+     * (its checks refuse that first). No role is granted: the person joins the sponsor entry themself.
+     */
+    public static ProcessDefinition<SponsorInput, SponsorOutput, ProcessContext> sponsor() {
+        return ProcessDefinition.define(SPONSOR, 1, SponsorInput.class, SponsorOutput.class, ProcessContext.class,
+            pb -> pb
+                .description("First launch: makes an account the run made one of an operator's sponsors (Q119m).")
+                .permissions(QbPermissions.SETUP)
+                .internal()
+                .contextFactory(QbFirstLaunchProcesses::start)
+                .outputMapper(ctx -> new SponsorOutput(leadOperator(ctx), sponsorInput(ctx).userId()))
+                .step("Check the first launch's power", FirstLaunchCheck.of("sec_user_version", "user_id",
+                    ctx -> sponsorInput(ctx).userId()))
+                .step("Load the lead's operator", QueryEntities.<ProcessContext>of(
+                    com.jabiz.quizbuks.operator.QbOperators.defaultDataset(
+                        com.jabiz.quizbuks.operator.QbOperators.OPERATOR),
+                    ctx -> EntityQuery.builder().where(new QueryPredicate.Eq("directSponsorId",
+                        sponsorInput(ctx).leadUserId())).limit(1).build(), OPERATOR))
+                .step("Lock the operator", HoldLock.<ProcessContext>exclusive(
+                    ctx -> com.jabiz.quizbuks.operator.QbOperators.operatorLockName(leadOperator(ctx))))
+                .step("Lock the person's membership", HoldLock.<ProcessContext>exclusive(
+                    ctx -> com.jabiz.quizbuks.operator.QbOperators.memberLockName(sponsorInput(ctx).userId())))
+                .step("Lock the person's account", HoldLock.<ProcessContext>exclusive(
+                    ctx -> com.jabiz.quizbuks.identity.QbAccounts.lockName(sponsorInput(ctx).userId())))
+                .step("Lock the person's assignment",
+                    HoldLock.<ProcessContext>exclusive(ctx ->
+                        com.jabiz.quizbuks.operator.QbOperators.assignmentLockName(sponsorInput(ctx).userId())))
+                .step("Load the person's place, onboarding and assignment", QueryEntities.<ProcessContext>all(
+                    QueryEntities.query(com.jabiz.quizbuks.operator.QbOperators.defaultDataset(
+                            com.jabiz.quizbuks.operator.QbOperators.MEMBER),
+                        ctx -> com.jabiz.quizbuks.operator.OperatorChecks.current(sponsorInput(ctx).userId()), PLACE),
+                    QueryEntities.query(com.jabiz.quizbuks.identity.QbAccounts.defaultDataset(
+                            com.jabiz.quizbuks.identity.QbAccounts.SPONSOR),
+                        ctx -> EntityQuery.builder().where(new QueryPredicate.Eq("userId", sponsorInput(ctx).userId()))
+                            .limit(1).build(), ONBOARDING),
+                    QueryEntities.query(com.jabiz.quizbuks.operator.QbOperators.defaultDataset(
+                            com.jabiz.quizbuks.operator.QbOperators.ASSIGNMENT),
+                        ctx -> EntityQuery.builder().where(new QueryPredicate.Eq("userId", sponsorInput(ctx).userId()))
+                            .limit(1).build(), ASSIGNMENT)))
+                .compute("Write the onboarding and the assignment", (metadata, ctx) -> writeSponsor(ctx)));
+    }
+
+    static void writeSponsor(ProcessContext ctx) {
+        SponsorInput input = sponsorInput(ctx);
+        if (!list(ctx, PLACE).isEmpty() || !list(ctx, ONBOARDING).isEmpty() || !list(ctx, ASSIGNMENT).isEmpty()) {
+            throw new IllegalStateException("The account is already an operator's member or a sponsor: the first "
+                + "launch makes a sponsor only of an account nothing else has made one");
+        }
+        com.jabiz.quizbuks.identity.DirectSponsors.writeOnboarded(ctx, leadOperator(ctx), input.userId(),
+            input.contactName().strip(), input.company().strip(), false,
+            com.jabiz.quizbuks.operator.QbOperators.BY_FIRST_LAUNCH, "First launch configuration");
+    }
+
+    private static SponsorInput sponsorInput(ProcessContext ctx) {
+        return ctx.get(INPUT, SponsorInput.class);
     }
 
     private static String leadOperator(ProcessContext ctx) {

@@ -30,6 +30,21 @@ public final class DirectSponsors {
      */
     public static void write(ProcessContext ctx, String operatorId, String userId, String contactName,
         String company) {
+        writeOnboarded(ctx, operatorId, userId, contactName, company, true, QbOperators.BY_DIRECT,
+            "The operator's own sponsor");
+    }
+
+    /**
+     * As {@link #write}, with the assignment's own terms: the first launch's other sponsors of an operator (Q119m) are
+     * written the same way, their assignment not fixed (headquarters may reassign them as any sponsor). The caller holds
+     * the same locks and has made the same checks.
+     *
+     * @param fixed      whether the assignment is fixed (the operator's own sponsor)
+     * @param assignedBy who made the assignment ({@code QbOperators.BY_*})
+     * @param reason     the assignment's reason
+     */
+    public static void writeOnboarded(ProcessContext ctx, String operatorId, String userId, String contactName,
+        String company, boolean fixed, String assignedBy, String reason) {
         Map<String, Object> pending = new LinkedHashMap<>();
         pending.put("userId", userId);
         pending.put("contactName", contactName == null || contactName.isBlank() ? company : contactName);
@@ -51,9 +66,9 @@ public final class DirectSponsors {
         assignment.put("userId", userId);
         assignment.put("operatorId", operatorId);
         assignment.put("assignedAt", ctx.opTime());
-        assignment.put("assignedBy", QbOperators.BY_DIRECT);
-        assignment.put("reason", "The operator's own sponsor");
-        assignment.put("fixed", true);
+        assignment.put("assignedBy", assignedBy);
+        assignment.put("reason", reason);
+        assignment.put("fixed", fixed);
         ctx.changes().insert(QbOperators.ASSIGNMENT, assignment);
     }
 }

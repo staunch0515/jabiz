@@ -37,4 +37,10 @@ class QbFirstLaunchConfiguration {
         ProcessContext> qbFirstLaunchMemberProcess() {
         return QbFirstLaunchProcesses.member();
     }
+
+    @Bean
+    ProcessDefinition<QbFirstLaunchProcesses.SponsorInput, QbFirstLaunchProcesses.SponsorOutput, ProcessContext>
+        qbFirstLaunchSponsorProcess() {
+        return QbFirstLaunchProcesses.sponsor();
+    }
 }
