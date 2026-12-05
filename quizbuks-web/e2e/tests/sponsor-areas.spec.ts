@@ -62,7 +62,8 @@ test('the top row of areas, the name\'s menu, the bottom menu and drawer on a ph
   await expectAccessible(page, 'sponsor name menu')
   await page.getByTestId('name-menu-staff').click()
   await expect(page).toHaveURL(/\/sponsor\/company\/staff$/)
-  await expect(page.getByTestId('avatar-menu-open')).toHaveClass(/bg-secondary/)
+  // S1, board D0: on a page under the name, the name is in the accent colour.
+  await expect(page.getByTestId('avatar-menu-open')).toHaveClass(/\btext-primary\b/)
 
   // "+ New" from any page: a new quiz opens the quiz list's dialog.
   await page.getByTestId('global-create').click()
