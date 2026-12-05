@@ -88,7 +88,10 @@ public final class QbFirstLaunchProcesses {
     public static final String PARAM_REFUSED = "QB_FIRST_LAUNCH_PARAM_REFUSED";
 
     /** The subjects of the reviews the first launch asks for: only these it approves. */
-    static final List<String> SUBJECTS = List.of(com.jabiz.quizbuks.page.SponsorPageApprovals.SUBJECT,
+    // Q119k: an approved sponsor's change of name, logo and introduction is reviewed too (subject qb.sponsor); the
+    // package's basics, imported after the operator's own sponsor is approved, are such a change.
+    static final List<String> SUBJECTS = List.of(com.jabiz.quizbuks.identity.SponsorApprovals.SUBJECT,
+        com.jabiz.quizbuks.page.SponsorPageApprovals.SUBJECT,
         com.jabiz.quizbuks.tree.TreeApprovals.SUBJECT, com.jabiz.quizbuks.publishing.PublicationApprovals.SUBJECT);
     /** The most requests one approval step decides; more fails the step rather than leaving some. */
     static final int MAX_REQUESTS = 500;
