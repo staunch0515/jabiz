@@ -204,7 +204,7 @@ for (const appearance of ['light', 'dark'] as const) {
     // Q60a-2: the sponsor's page editor, a section of the hub since Q65b (no "My page" in the menu).
     await expect(page.getByRole('link', { name: 'My page' })).toHaveCount(0)
     for (const [area, ready] of [['quizzes', 'quiz-list'], ['publications', 'publication-list'],
-      ['skills', 'tree-page'], ['scholars', 'prizes-page']] as const) {
+      ['skills', 'skills-page'], ['scholars', 'prizes-page']] as const) {
       await openArea(page, area)
       await expect(page.getByTestId('page-title')).toBeVisible()
       await expect(page.getByTestId(ready)).toBeVisible()

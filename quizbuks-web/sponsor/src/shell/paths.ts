@@ -8,6 +8,8 @@ export const HOME_PATH = '/home'
 /** Skills & achievements: the knowledge (skill) maps, out of the publications (Q119a). */
 export const SKILLS_PATH = '/skills'
 export const MAP_PATH = SKILLS_PATH
+/** Q119j (board S13b): the catalog of the Sponsor's achievements, the area's second tab. */
+export const ACHIEVEMENTS_PATH = '/skills/achievements'
 
 /** Takers: the prize claims (in store, cash, digital), the conversations and the notices (Q119a). */
 export const SCHOLARS_PATH = '/scholars'
