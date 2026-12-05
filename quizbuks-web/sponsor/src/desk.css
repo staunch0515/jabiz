@@ -7,7 +7,7 @@
  * the Sponsor's own (--qb-desk-*); nothing in the pages names a colour.
  *
  * Contrast (WCAG AA), light: text #1f1d1a on #f7f5f0 15.6:1; secondary #6b645a 5.3:1 (4.9:1 on the muted #efebe3);
- * terracotta #a8522a as text on the page 4.9:1, white on it 5.4:1; the avatar's #5a4630 on #d9cbb4 5.6:1.
+ * terracotta #964622 as text on the page 4.9:1, white on it 5.4:1; the avatar's #5a4630 on #d9cbb4 5.6:1.
  * Dark: text #ece6dc on #161412 15:1; secondary #b3aa9c 8:1; terracotta #e08a5f on the page 7:1, ink on it 6.4:1;
  * the avatar's #e8dcc6 on #4a3d2e 7.9:1.
  */
@@ -25,17 +25,17 @@
   --border: #e6e0d4;
   --sidebar-border: #e6e0d4;
   --qb-outline: #d6cdbd;
-  --primary: #a8522a;
+  --primary: #964622;
   --primary-foreground: #ffffff;
-  --ring: #a8522a;
+  --ring: #964622;
   --accent: #f1e7de;
   --accent-foreground: #1f1d1a;
-  --sidebar-primary: #a8522a;
+  --sidebar-primary: #964622;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-ring: #a8522a;
+  --sidebar-ring: #964622;
   --sidebar-accent: #f1e7de;
   --sidebar-accent-foreground: #1f1d1a;
-  --chart-1: #a8522a;
+  --chart-1: #964622;
   /* The Sponsor's initial (the name's menu, "Today"'s head). */
   --qb-desk-avatar: #d9cbb4;
   --qb-desk-avatar-foreground: #5a4630;
