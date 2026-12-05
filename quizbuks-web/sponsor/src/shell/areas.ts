@@ -117,12 +117,8 @@ export const AREAS: readonly Area[] = [
       view('stats', STATS_PATH),
     ]),
     { key: 'products', path: PRODUCTS_PATH },
-    viewsTab('library', [
-      view('all', ASSETS_PATH),
-      view('media', `${ASSETS_PATH}/media`),
-      view('text', `${ASSETS_PATH}/text`),
-      view('prize', `${ASSETS_PATH}/prizes`),
-    ]),
+    // Q119i (board S29): the library's kinds are a row of chips on its page, with their counts.
+    { key: 'library', path: ASSETS_PATH },
     { key: 'staff', path: profilePath('staff') },
     viewsTab('challenges', [
       view('challenges', profilePath('challenges')),

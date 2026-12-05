@@ -53,6 +53,9 @@ import java.util.UUID;
  *       reviewed); a product taken down stays hidden whatever the sponsor saves;</li>
  *   <li>{@value #QUIZ_PRODUCTS_SET}: the products a quiz shows (at most {@value QbSponsorProducts#MAX_QUIZ_PRODUCTS})
  *       and one a question shows, by its number; not part of the quiz's versions, so it applies at once;</li>
+ *   <li>{@value #PLACEMENT_SET} (Q119i, board S29b): a product and where it shows, ticked on the product: the public
+ *       page and each quiz; one transaction of {@value #SAVE} and {@value #QUIZ_PRODUCTS_SET} for every quiz whose
+ *       tick changed (no tick at all: the product is not listed);</li>
  *   <li>{@value #TAKEDOWN} / {@value #RESTORE}, and the operator's: headquarters, or the sponsor's operator, hides a
  *       product with a reason the sponsor reads, and puts it back (an operator only its own takedowns).</li>
  * </ul>
@@ -63,6 +66,7 @@ public final class SponsorProductProcesses {
     public static final String SAVE = "QB_PRODUCT_SAVE";
     public static final String DELETE = "QB_PRODUCT_DELETE";
     public static final String QUIZ_PRODUCTS_SET = "QB_QUIZ_PRODUCTS_SET";
+    public static final String PLACEMENT_SET = "QB_PRODUCT_PLACEMENT_SET";
     public static final String TAKEDOWN = "QB_PRODUCT_TAKEDOWN";
     public static final String RESTORE = "QB_PRODUCT_RESTORE";
     public static final String OPERATOR_TAKEDOWN = "QB_OPERATOR_PRODUCT_TAKEDOWN";
@@ -75,10 +79,21 @@ public final class SponsorProductProcesses {
      * @param listed       whether it is shown (a product taken down is not, whatever this says)
      * @param seq          its place among the sponsor's products; none: last
      * @param baseRevision the revision the caller edited; when given and no longer current, 422
+     * @param onPage       Q119i: whether a listed product shows on the public page (else only with its quizzes);
+     *                     none keeps it (a new product: on the page)
      */
     public record SaveInput(String productId, @NotBlank String name, String description, UUID image,
         @NotNull BigDecimal price, @NotBlank String currency, @NotBlank String shopUrl, boolean listed, Integer seq,
-        Long baseRevision, Map<String, Map<String, String>> translations, List<String> confirmed, String code) {
+        Long baseRevision, Map<String, Map<String, String>> translations, List<String> confirmed, String code,
+        Boolean onPage) {
+
+        /** A product whose place on the page is kept (before Q119i). */
+        public SaveInput(String productId, String name, String description, UUID image, BigDecimal price,
+            String currency, String shopUrl, boolean listed, Integer seq, Long baseRevision,
+            Map<String, Map<String, String>> translations, List<String> confirmed, String code) {
+            this(productId, name, description, image, price, currency, shopUrl, listed, seq, baseRevision,
+                translations, confirmed, code, null);
+        }
 
         /** A product without its own code (before Q100e). */
         public SaveInput(String productId, String name, String description, UUID image, BigDecimal price,
@@ -115,6 +130,19 @@ public final class SponsorProductProcesses {
 
     public record QuizProductsOutput(String quizId, int links) {}
 
+    /**
+     * Q119i: a product and where it shows.
+     *
+     * @param product what {@value #SAVE} saves; its {@code listed} and {@code onPage} are those of the ticks
+     * @param onPage  shown on the sponsor's public page
+     * @param quizIds the quizzes that show it with the whole quiz (each at most
+     *                {@value QbSponsorProducts#MAX_QUIZ_PRODUCTS} products); the sponsor's other quizzes stop showing it
+     */
+    public record PlacementInput(@NotNull @Valid SaveInput product, boolean onPage, List<UUID> quizIds) {}
+
+    /** @param quizzes the quizzes whose products changed */
+    public record PlacementOutput(String productId, String status, long revision, int quizzes) {}
+
     static final String INPUT = "input";
     static final String OUTPUT = "output";
     static final String USER_ID = "productUserId";
@@ -127,6 +155,9 @@ public final class SponsorProductProcesses {
     static final String RELEASED = "released";
     static final String OFFLINE = "offlineImage";
     static final String PARAMS = "params";
+    static final String SAVED = "saved";
+    static final String QUIZZES = "quizzes";
+    static final String QUIZ_INPUTS = "quizInputs";
 
     // ---- save and delete -------------------------------------------------------------------------------------------
 
@@ -229,6 +260,8 @@ public final class SponsorProductProcesses {
             : input.listed() ? QbSponsorProducts.LISTED : QbSponsorProducts.UNLISTED);
         values.put("seq", BigDecimal.valueOf(input.seq() != null ? input.seq()
             : product != null ? AccountEditing.number(product.get("seq")) : products.size()));
+        values.put("onPage", input.onPage() != null ? input.onPage()
+            : product == null || !Boolean.FALSE.equals(product.get("onPage")));
         if (product == null) {
             values.put("userId", userId(ctx));
         } else if (stored != null && !same(stored, input.image())) {
@@ -378,6 +411,113 @@ public final class SponsorProductProcesses {
 
     private static String key(Object questionNo, Object productId) {
         return questionNo + ":" + productId;
+    }
+
+    // ---- where a product shows (Q119i) -----------------------------------------------------------------------------
+
+    public static ProcessDefinition<PlacementInput, PlacementOutput, ProcessContext> placementSet() {
+        return ProcessDefinition.define(PLACEMENT_SET, 1, PlacementInput.class, PlacementOutput.class,
+            ProcessContext.class, pb -> {
+                pb.description("Saves one of the sponsor's products and where it shows: on their public page and with "
+                        + "which of their quizzes; all at once, or nothing.")
+                    .permissions(QbPermissions.SPONSOR_ME)
+                    .requiresVerifiedEmail()
+                    .contextFactory((start, input) -> start(start, input, start.request().actorId()))
+                    .outputMapper(ctx -> ctx.get(OUTPUT, PlacementOutput.class));
+                // The sub-processes take the same lock again, in the same transaction: the lock is the account's.
+                lockAccount(pb);
+                CallerChecks.refuseBanned(pb);
+                pb.step("Save the product", CallProcess.<ProcessContext>of(SAVE, 1, SponsorProductProcesses::saveOf,
+                    SAVED));
+                pb.step("Load the quizzes and their products", QueryEntities.<ProcessContext>all(
+                    QueryEntities.query(QbContent.defaultDataset(QbContent.QUIZ), ctx -> EntityQuery.builder()
+                        .where(new QueryPredicate.In("ownerId", List.of(userId(ctx))))
+                        .limit(Integer.MAX_VALUE).build(), QUIZZES),
+                    QueryEntities.query(QbSponsorProducts.LINK_DATASET, ctx -> EntityQuery.builder()
+                        .where(new QueryPredicate.In("ownerId", List.of(userId(ctx))))
+                        .limit(Integer.MAX_VALUE).build(), LINKS)));
+                pb.compute("Choose the quizzes to change", (metadata, ctx) -> placed(ctx));
+                pb.step("Set the quizzes' products", CallProcess.<ProcessContext>forEach(QUIZ_PRODUCTS_SET, 1,
+                    ctx -> ctx.contains(QUIZ_INPUTS) ? (List<?>) ctx.get(QUIZ_INPUTS) : List.of(), null));
+            });
+    }
+
+    /** The product as {@value #SAVE} takes it: listed while it shows somewhere, on the page as ticked. */
+    static SaveInput saveOf(ProcessContext ctx) {
+        PlacementInput input = ctx.get(INPUT, PlacementInput.class);
+        SaveInput p = input.product();
+        boolean anywhere = input.onPage() || !quizIdsOf(input).isEmpty();
+        return new SaveInput(p.productId(), p.name(), p.description(), p.image(), p.price(), p.currency(),
+            p.shopUrl(), anywhere, p.seq(), p.baseRevision(), p.translations(), p.confirmed(), p.code(),
+            input.onPage());
+    }
+
+    private static List<UUID> quizIdsOf(PlacementInput input) {
+        return input.quizIds() == null ? List.of()
+            : input.quizIds().stream().filter(Objects::nonNull).distinct().toList();
+    }
+
+    /**
+     * The quizzes whose tick changed, each with its whole list as {@value #QUIZ_PRODUCTS_SET} takes it: the product
+     * added last or taken out, the others in their order, the questions' products as they are. A quiz removed (or
+     * another's) is not the sponsor's to tick: ticking it is refused by the sub-process as not found, and links to a
+     * removed quiz are left alone.
+     */
+    static void placed(ProcessContext ctx) {
+        PlacementInput input = ctx.get(INPUT, PlacementInput.class);
+        ProductOutput saved = ctx.get(SAVED, ProductOutput.class);
+        String productId = saved.productId();
+        Set<String> live = new HashSet<>();
+        for (EntityInstance quiz : list(ctx, QUIZZES)) {
+            if (!Boolean.TRUE.equals(quiz.get("removed"))) {
+                live.add(String.valueOf((Object) quiz.id()));
+            }
+        }
+        Map<String, List<EntityInstance>> byQuiz = new LinkedHashMap<>();
+        for (EntityInstance link : list(ctx, LINKS)) {
+            byQuiz.computeIfAbsent(String.valueOf((Object) link.get("quizId")), k -> new ArrayList<>()).add(link);
+        }
+        Set<String> ticked = new java.util.LinkedHashSet<>();
+        quizIdsOf(input).forEach(id -> ticked.add(id.toString()));
+        Set<String> touched = new java.util.LinkedHashSet<>(ticked);
+        byQuiz.forEach((quizId, links) -> {
+            boolean shows = links.stream().anyMatch(link -> AccountEditing.number(link.get("questionNo"))
+                == QbSponsorProducts.WHOLE_QUIZ && productId.equals(String.valueOf((Object) link.get("productId"))));
+            if (shows && live.contains(quizId)) {
+                touched.add(quizId);
+            }
+        });
+        List<QuizProductsInput> inputs = new ArrayList<>();
+        for (String quizId : touched) {
+            List<EntityInstance> links = byQuiz.getOrDefault(quizId, List.of());
+            List<EntityInstance> whole = links.stream()
+                .filter(link -> AccountEditing.number(link.get("questionNo")) == QbSponsorProducts.WHOLE_QUIZ)
+                .sorted(java.util.Comparator.comparingLong(link -> AccountEditing.number(link.get("seq"))))
+                .toList();
+            boolean shows = whole.stream().anyMatch(link -> productId.equals(String.valueOf((Object) link.get("productId"))));
+            boolean wanted = ticked.contains(quizId);
+            if (shows == wanted) {
+                continue;
+            }
+            List<UUID> forQuiz = new ArrayList<>();
+            for (EntityInstance link : whole) {
+                String other = String.valueOf((Object) link.get("productId"));
+                if (!other.equals(productId)) {
+                    forQuiz.add(UUID.fromString(other));
+                }
+            }
+            if (wanted) {
+                forQuiz.add(UUID.fromString(productId));
+            }
+            List<QuestionProduct> forQuestions = links.stream()
+                .filter(link -> AccountEditing.number(link.get("questionNo")) != QbSponsorProducts.WHOLE_QUIZ)
+                .map(link -> new QuestionProduct((int) AccountEditing.number(link.get("questionNo")),
+                    UUID.fromString(String.valueOf((Object) link.get("productId")))))
+                .toList();
+            inputs.add(new QuizProductsInput(UUID.fromString(quizId), forQuiz, forQuestions));
+        }
+        ctx.put(QUIZ_INPUTS, List.copyOf(inputs));
+        ctx.put(OUTPUT, new PlacementOutput(productId, saved.status(), saved.revision(), inputs.size()));
     }
 
     // ---- takedown and restore --------------------------------------------------------------------------------------

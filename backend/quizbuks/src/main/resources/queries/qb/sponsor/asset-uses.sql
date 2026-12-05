@@ -2,7 +2,8 @@
 id: qb.sponsor.asset-uses
 description: >-
   Where the sponsor's assets were copied to (F-C1b): each place with its asset, the quiz or publication it is in, and
-  whether the asset changed since it was copied ("older content")
+  whether the asset changed since it was copied ("older content"); Q119i (board S29): the quiz's status (a draft never
+  versioned) and the publication's, said beside the place
 entities: [QbAssetUse, QbAsset, QbQuiz, QbMaterial, QbQuestion, QbOption, QbPublication]
 datasets:
   QbAssetUse: urn:jabiz:dataset:me:QbAssetUse
@@ -22,6 +23,8 @@ results:
   quizId:          { kind: { type: text, maxLength: 36 } }
   publicationId:   { kind: { type: text, maxLength: 36 } }
   targetName:      { kind: { type: text, maxLength: 200 } }
+  quizStatus:      { from: QbQuiz.status }
+  publicationStatus: { from: QbPublication.status }
   assetRevision:   { from: QbAssetUse.assetRevision }
   currentRevision: { from: QbAsset.revision }
   stale:           { kind: { type: bool } }
@@ -46,6 +49,8 @@ SELECT
     CAST(z.{{QbQuiz.quizId}} AS text)                          AS quizId,
     CAST(p.{{QbPublication.publicationId}} AS text)            AS publicationId,
     coalesce(m.{{QbMaterial.title}}, z.{{QbQuiz.title}}, p.{{QbPublication.name}}) AS targetName,
+    z.{{QbQuiz.status}}                                        AS quizStatus,
+    p.{{QbPublication.status}}                                 AS publicationStatus,
     u.{{QbAssetUse.assetRevision}}                             AS assetRevision,
     a.{{QbAsset.revision}}                                     AS currentRevision,
     a.{{QbAsset.revision}} > u.{{QbAssetUse.assetRevision}}    AS stale,
