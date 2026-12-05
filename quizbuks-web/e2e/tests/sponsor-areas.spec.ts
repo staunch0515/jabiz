@@ -50,8 +50,9 @@ test('the top row of areas, the name\'s menu, the bottom menu and drawer on a ph
   await openArea(page, 'money', 'bills')
   await expect(page).toHaveURL(/\/sponsor\/money\/bills$/)
   await expect(page.getByTestId('page-tab-bills')).toHaveAttribute('aria-current', 'page')
-  await openArea(page, 'quizzes', 'library', 'text')
-  await expect(page).toHaveURL(/\/sponsor\/quizzes\/library\/text$/)
+  // S1, board D0: the library is under the name.
+  await openArea(page, 'company', 'library', 'text')
+  await expect(page).toHaveURL(/\/sponsor\/company\/library\/text$/)
   await expect(page.getByTestId('page-view-text')).toHaveAttribute('aria-current', 'page')
 
   // The name's menu: the Sponsor's own pages (no benefits without a role), then "Me".

@@ -66,12 +66,12 @@ for (const appearance of ['light', 'dark'] as const) {
     // Q34b: a card by default (the table's row carries the same test id and data).
     await expect(page.locator(`[data-testid="quiz-row"][data-quiz="${quizId}"]`)).toContainText('AI generated')
 
-    // The dashboard counts the month's usage (M-10).
-    await page.goto('/sponsor/')
+    // The AI credit's page counts the month's usage (M-10; the home's dashboard went with S1).
+    await page.goto('/sponsor/money/ai')
     const metric = page.getByTestId('metric-ai')
     await expect(metric).toBeVisible({ timeout: 30_000 })
     await expect(page.getByTestId('metric-ai-detail')).not.toContainText(' 0 requests')
-    await expectAccessible(page, at('sponsor dashboard with AI usage'))
+    await expectAccessible(page, at('sponsor AI credit with AI usage'))
 
     // The administration's AI page: the request, the usage, the switch on.
     await page.context().clearCookies()

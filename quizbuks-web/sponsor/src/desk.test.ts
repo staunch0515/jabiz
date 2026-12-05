@@ -21,6 +21,13 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05)
 }
 
+/** `fg` at `alpha` over `bg`, as a colour with opacity is drawn. */
+function blend(fg: string, bg: string, alpha: number): string {
+  const channel = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16)
+  return `#${[1, 3, 5].map((i) => Math.round(channel(fg, i) * alpha + channel(bg, i) * (1 - alpha))
+    .toString(16).padStart(2, '0')).join('')}`
+}
+
 /** Text on its background: every pair the pages use. */
 const PAIRS: [string, string][] = [
   ['foreground', 'background'], ['foreground', 'card'], ['foreground', 'popover'],
@@ -39,8 +46,15 @@ describe('the Sponsor theme (S1, direction A)', () => {
     }
   })
 
+  it.each([':root', '.dark'])('%s: the primary\'s hover (90 %%) and its 10 %% tint keep 4.5:1', (block) => {
+    const t = tokens(block)
+    // White (or ink) on the default button at hover, over a card; the primary on its tint over the accent (a pill).
+    expect(contrast(t['primary-foreground'], blend(t.primary, t.card, 0.9))).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(t.primary, blend(t.primary, t.accent, 0.1))).toBeGreaterThanOrEqual(4.5)
+  })
+
   it('is the board\'s: paper, terracotta, ink and the avatar\'s colours', () => {
-    expect(tokens(':root')).toMatchObject({ background: '#f7f5f0', primary: '#a8522a', foreground: '#1f1d1a',
+    expect(tokens(':root')).toMatchObject({ background: '#f7f5f0', primary: '#964622', foreground: '#1f1d1a',
       'qb-desk-avatar': '#d9cbb4', 'qb-desk-avatar-foreground': '#5a4630' })
     // Latin, digits and "·" from a Latin serif before the Chinese one (no full-width "·" in "要你处理的 · 3 件").
     expect(css).toMatch(/--qb-desk-serif: "QB Desk Latin Serif", "Noto Serif SC"/)

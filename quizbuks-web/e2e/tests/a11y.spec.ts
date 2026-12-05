@@ -209,9 +209,9 @@ for (const appearance of ['light', 'dark'] as const) {
     await openArea(page, 'scholars', 'notices')
     await expect(page.getByTestId('messages-page')).toBeVisible()
     await expectAccessible(page, at('sponsor scholars notices'))
-    await openArea(page, 'quizzes', 'library')
+    await openArea(page, 'company', 'library')
     await expect(page.getByTestId('assets-page')).toBeVisible()
-    await expectAccessible(page, at('sponsor quizzes library'))
+    await expectAccessible(page, at('sponsor company library'))
     // The money area's accounts (the Kudos wallet only with Kudos; a new Sponsor has none) and its other tabs.
     await openArea(page, 'money')
     // The Kudos wallet first when the Sponsor may pay in Kudos; the platform fee account either way.
