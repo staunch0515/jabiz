@@ -50,8 +50,9 @@ test('the top row of areas, the name\'s menu, the bottom menu and drawer on a ph
   await openArea(page, 'money', 'bills')
   await expect(page).toHaveURL(/\/sponsor\/money\/bills$/)
   await expect(page.getByTestId('page-tab-bills')).toHaveAttribute('aria-current', 'page')
-  await openArea(page, 'quizzes', 'library', 'text')
-  await expect(page).toHaveURL(/\/sponsor\/quizzes\/library\/text$/)
+  // S1, board D0: the library is under the name.
+  await openArea(page, 'company', 'library', 'text')
+  await expect(page).toHaveURL(/\/sponsor\/company\/library\/text$/)
   await expect(page.getByTestId('page-view-text')).toHaveAttribute('aria-current', 'page')
 
   // The name's menu: the Sponsor's own pages (no benefits without a role), then "Me".
@@ -61,7 +62,8 @@ test('the top row of areas, the name\'s menu, the bottom menu and drawer on a ph
   await expectAccessible(page, 'sponsor name menu')
   await page.getByTestId('name-menu-staff').click()
   await expect(page).toHaveURL(/\/sponsor\/company\/staff$/)
-  await expect(page.getByTestId('avatar-menu-open')).toHaveClass(/bg-secondary/)
+  // S1, board D0: on a page under the name, the name is in the accent colour.
+  await expect(page.getByTestId('avatar-menu-open')).toHaveClass(/\btext-primary\b/)
 
   // "+ New" from any page: a new quiz opens the quiz list's dialog.
   await page.getByTestId('global-create').click()
@@ -69,10 +71,10 @@ test('the top row of areas, the name\'s menu, the bottom menu and drawer on a ph
   await expect(page).toHaveURL(/\/sponsor\/quizzes\?new=1$/)
   await expect(page.getByTestId('new-quiz-dialog')).toBeVisible()
   await page.keyboard.press('Escape')
-  // ... and importing a publication's settings asks for the file within the same click.
+  // ... and importing a quiz from a file asks for the file within the same click (S1, board D0).
   const chooser = page.waitForEvent('filechooser')
   await page.getByTestId('global-create').click()
-  await page.getByTestId('global-create-import-settings').click()
+  await page.getByTestId('global-create-import-quiz').click()
   await chooser
 
   // A phone: the bottom menu of the parameter's areas (the declared value) and the drawer with every area.
