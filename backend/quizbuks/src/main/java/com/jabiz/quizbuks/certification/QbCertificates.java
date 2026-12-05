@@ -29,6 +29,9 @@ public final class QbCertificates {
     public static final String OPERATOR_DATASET = "urn:jabiz:dataset:operator:" + CERTIFICATE;
     /** Who revoked which lit record when, for the verify page's state (no reason, no actor, no subject). */
     public static final String PUBLIC_REVOCATION_DATASET = "urn:jabiz:dataset:public:QbTreeLitRevocation";
+    /** Q118d-2: which award was revoked when, for a RECORD certificate's state (no reason, kind or subject). */
+    public static final String PUBLIC_AWARD_REVOCATION_DATASET =
+        "urn:jabiz:dataset:public:QbAchievementAwardRevocation";
 
     /** F-S5a: a node's certificate, issued by the lighting (no end). */
     public static final String NODE = "NODE";

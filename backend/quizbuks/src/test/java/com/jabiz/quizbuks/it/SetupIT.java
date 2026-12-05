@@ -62,6 +62,7 @@ class SetupIT extends QbItSupport {
             com.jabiz.quizbuks.setup.QbApprovalRules.TREE_LIT_REVOKE_REVIEW.code(),
             com.jabiz.quizbuks.setup.QbApprovalRules.SHARED_VIDEO_REVIEW.code(),
             com.jabiz.quizbuks.setup.QbApprovalRules.VERIFICATION_REVIEW.code(),
+            com.jabiz.quizbuks.setup.QbApprovalRules.ACHIEVEMENT_REVOKE_REVIEW.code(),
             QbSodRules.CONTROL.code(), QbSodRules.SECURITY.code(), QbSodRules.MAIL_TEXTS.code()));
         assertThat((List<?>) first.get("proposals")).hasSize(QbParams.CONTROLLED.size() + QbApprovalRules.ALL.size()
             + QbSodRules.ALL.size());
@@ -106,6 +107,12 @@ class SetupIT extends QbItSupport {
             // In code-point order, whatever the database's collation ("qb.sponsor-…" before "qb.sponsor.…").
             + "FROM sys_approval_rule_version ORDER BY rule_code COLLATE \"C\""))
             .satisfiesExactly(
+                // Q118d-2: revoking an achievement someone got takes another member's approval, as a lit node does.
+                rule -> assertThat(rule).containsEntry("rule_code",
+                        com.jabiz.quizbuks.achievement.AchievementRevocations.RULE)
+                    .containsEntry("subject", com.jabiz.quizbuks.achievement.AchievementRevocations.SUBJECT)
+                    .containsEntry("enabled", true)
+                    .satisfies(r -> assertThat(r.get("levels").toString()).contains(QbPermissions.TREE_LIT_REVOKE)),
                 // Q87b: a fee by hand or an invoice voided takes another administrator's approval.
                 rule -> assertThat(rule).containsEntry("rule_code", com.jabiz.quizbuks.fee.QbFees.REVIEW_RULE)
                     .containsEntry("subject", com.jabiz.quizbuks.fee.QbFees.APPROVAL_SUBJECT)

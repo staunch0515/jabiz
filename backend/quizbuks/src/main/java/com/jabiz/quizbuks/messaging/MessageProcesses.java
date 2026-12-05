@@ -97,6 +97,8 @@ public final class MessageProcesses {
     /** F-S1: a sponsor moved to another operator. */
     public static final String OPERATOR_CHANGED_CONSUMER = "qb.msg-operator-changed";
     public static final String TREE_LIT_REVOKED_CONSUMER = "qb.msg-tree-lit-revoked";
+    public static final String ACHIEVEMENT_REVOKED_CONSUMER = "qb.msg-achievement-revoked";
+    public static final String ACHIEVEMENT_REAWARD_DONE_CONSUMER = "qb.msg-achievement-reaward-done";
     /** F-C3: a shared video sent back by its review, or taken down. */
     public static final String SHARED_VIDEO_REJECTED_CONSUMER = "qb.msg-shared-video-rejected";
     /** F-M3: the Sponsor's company verification decided or withdrawn. */
@@ -162,6 +164,10 @@ public final class MessageProcesses {
     static final String FREE = "free";
     static final String OPERATOR = "operator";
     static final String REVOKE_REQUEST = "revokeRequest";
+    /** Q118d-2: the achievement revocation request, or the reaward, the event names; and its achievement. */
+    static final String ACHIEVEMENT_REQUEST = "achievementRequest";
+    static final String REAWARD = "reaward";
+    static final String ACHIEVEMENT = "achievement";
     /** F-S5a: the certificate of the lit record a revocation ended, when it had one. */
     static final String REVOKED_CERTIFICATE = "revokedCertificate";
     static final String SHARED_VIDEO = "sharedVideo";
@@ -227,6 +233,15 @@ public final class MessageProcesses {
                         com.jabiz.quizbuks.tree.QbTrees.REVOKE_REQUEST), ctx -> byId("requestId",
                         QbInbox.TREE_LIT_REVOKED.equals(input(ctx).kind()) ? input(ctx).sourceId() : null),
                         REVOKE_REQUEST),
+                    // Q118d-2: the achievement revocation request or the reaward the event names.
+                    QueryEntities.query(com.jabiz.quizbuks.achievement.QbAchievements.defaultDataset(
+                        com.jabiz.quizbuks.achievement.QbAchievements.REVOKE_REQUEST), ctx -> byId("requestId",
+                        QbInbox.ACHIEVEMENT_REVOKED.equals(input(ctx).kind()) ? input(ctx).sourceId() : null),
+                        ACHIEVEMENT_REQUEST),
+                    QueryEntities.query(com.jabiz.quizbuks.achievement.QbAchievements.defaultDataset(
+                        com.jabiz.quizbuks.achievement.QbAchievements.REAWARD), ctx -> byId("reawardId",
+                        QbInbox.ACHIEVEMENT_REAWARD_DONE.equals(input(ctx).kind()) ? input(ctx).sourceId() : null),
+                        REAWARD),
                     // F-S1: the operator a sponsor was moved to.
                     QueryEntities.query(com.jabiz.quizbuks.operator.QbOperators.defaultDataset(
                         com.jabiz.quizbuks.operator.QbOperators.OPERATOR), ctx -> byId("operatorId",
@@ -261,6 +276,13 @@ public final class MessageProcesses {
                         return byId("litId", QbInbox.TREE_LIT_REVOKED.equals(input(ctx).kind()) && request != null
                             ? request.get("litId") : null);
                     }, REVOKED_CERTIFICATE))
+                // Q118d-2: the achievement's name.
+                .step("Load the achievement", QueryEntities.<ProcessContext>of(
+                    com.jabiz.quizbuks.achievement.QbAchievements.DEFAULT_DATASET, ctx -> {
+                        EntityInstance named = first(ctx, ACHIEVEMENT_REQUEST) != null ? first(ctx, ACHIEVEMENT_REQUEST)
+                            : first(ctx, REAWARD);
+                        return byId("achievementId", named == null ? null : named.get("achievementId"));
+                    }, ACHIEVEMENT))
                 .compute("Make the message", (metadata, ctx) -> fromEvent(ctx, texts))
                 .step("Push a prize won", SendPush.<ProcessContext>when(ctx -> ctx.contains(PUSH)
                         && ctx.get(PUSH, Push.class).template() == PRIZE_WON, PRIZE_WON,
@@ -340,6 +362,8 @@ public final class MessageProcesses {
             case QbInbox.USAGE_OVER_FREE -> usageMessage(ctx, input, params);
             case QbInbox.OPERATOR_CHANGED -> operatorMessage(ctx, input, params);
             case QbInbox.TREE_LIT_REVOKED -> revokedMessage(ctx, texts, params);
+            case QbInbox.ACHIEVEMENT_REVOKED -> achievementRevokedMessage(ctx, params);
+            case QbInbox.ACHIEVEMENT_REAWARD_DONE -> reawardDoneMessage(ctx, params);
             case QbInbox.SHARED_VIDEO_REJECTED, QbInbox.SHARED_VIDEO_TAKEN_DOWN -> sharedVideoMessage(ctx, input, params);
             case QbInbox.HELP_REPLY -> helpReplyMessage(ctx);
             case QbInbox.VERIFICATION_APPROVED, QbInbox.VERIFICATION_REJECTED, QbInbox.VERIFICATION_REVOKED ->
@@ -691,6 +715,54 @@ public final class MessageProcesses {
         return new Draft(request.get("subjectId"), QbInbox.TYPE_SYSTEM, QbInbox.TREE_LIT_REVOKED, null, null, null);
     }
 
+    /** Q118d-2: a person's achievement revoked by hand, only while the request says so; the reason as written. */
+    private static Draft achievementRevokedMessage(ProcessContext ctx, Map<String, MessageTexts.Value> params) {
+        EntityInstance request = first(ctx, ACHIEVEMENT_REQUEST);
+        if (request == null || !com.jabiz.quizbuks.achievement.QbAchievements.REVOKE_DONE.equals(request.get("status"))
+            || !com.jabiz.quizbuks.tree.QbTrees.USER.equals(request.get("subjectKind"))) {
+            return null;
+        }
+        params.put("name", achievementName(ctx));
+        params.put("reason", MessageTexts.Value.of(request.get("reason")));
+        return new Draft(request.get("subjectId"), QbInbox.TYPE_SYSTEM, QbInbox.ACHIEVEMENT_REVOKED, null, null, null);
+    }
+
+    /** Q118d-2: the owner's reaward done, with how many were judged and how many got the achievement by it. */
+    private static Draft reawardDoneMessage(ProcessContext ctx, Map<String, MessageTexts.Value> params) {
+        EntityInstance reaward = first(ctx, REAWARD);
+        if (reaward == null || !com.jabiz.quizbuks.achievement.QbAchievements.DONE.equals(reaward.get("status"))) {
+            return null;
+        }
+        params.put("name", achievementName(ctx));
+        params.put("judged", MessageTexts.Value.of(count(reaward.get("judged"))));
+        params.put("awarded", MessageTexts.Value.of(count(reaward.get("awarded"))));
+        return new Draft(reaward.get("ownerId"), QbInbox.TYPE_SYSTEM, QbInbox.ACHIEVEMENT_REAWARD_DONE, null, null,
+            null);
+    }
+
+    private static String count(Object value) {
+        return value == null ? "0" : new java.math.BigDecimal(value.toString()).toPlainString();
+    }
+
+    /** The achievement's name in the reader's language (English, else any, when it has none in it). */
+    @SuppressWarnings("unchecked")
+    private static MessageTexts.Value achievementName(ProcessContext ctx) {
+        EntityInstance achievement = first(ctx, ACHIEVEMENT);
+        Map<String, Object> names = achievement != null && achievement.get("name") instanceof Map<?, ?> map
+            ? (Map<String, Object>) map : Map.of();
+        return locale -> {
+            Object name = names.get(locale.getLanguage());
+            if (name == null || name.toString().isBlank()) {
+                name = names.get("en");
+            }
+            if (name == null || name.toString().isBlank()) {
+                name = names.values().stream().filter(v -> v != null && !v.toString().isBlank()).findFirst()
+                    .orElse("");
+            }
+            return name.toString();
+        };
+    }
+
     /**
      * F-C3: the provider's shared video sent back or taken down, only while it still is; its title in each language
      * and the reason as the reviewer or the one who took it down wrote it (the review may give none). Linked to the
@@ -821,6 +893,17 @@ public final class MessageProcesses {
     /** F-S2b2: the revocation request. */
     static EventInput treeLitRevokedInput(DomainEvent event) {
         return new EventInput(QbInbox.TREE_LIT_REVOKED, text(event, "requestId"), null, event.createdTime());
+    }
+
+    /** Q118d-2: the achievement revocation request. */
+    static EventInput achievementRevokedInput(DomainEvent event) {
+        return new EventInput(QbInbox.ACHIEVEMENT_REVOKED, text(event, "requestId"), null, event.createdTime());
+    }
+
+    /** Q118d-2: the reaward. */
+    static EventInput achievementReawardDoneInput(DomainEvent event) {
+        return new EventInput(QbInbox.ACHIEVEMENT_REAWARD_DONE, text(event, "reawardId"), null,
+            event.createdTime());
     }
 
     /** F-S1: the sponsor and the operator they were moved to. */

@@ -1,0 +1,62 @@
+{
+  "scenario" : "Judging an achievement's rule now",
+  "asOf" : "2026-12-01T01:19:00Z",
+  "entities" : {
+    "QbAchievementAward" : [ {
+      "awardId" : "#uuid:1",
+      "subjectKind" : "USER",
+      "subjectId" : "#uuid:2",
+      "achievementId" : "#uuid:3",
+      "ownerId" : "#uuid:4",
+      "awardedAt" : "2026-12-01T01:11:00Z",
+      "source" : "RECORD",
+      "litId" : null,
+      "ruleRevision" : "1",
+      "basis" : "{\"rule\":{\"finished\":2},\"items\":[{\"item\":\"finished\",\"done\":2,\"need\":2}]}",
+      "versionNo" : 1,
+      "effectStartTime" : "2026-12-01T01:11:00Z",
+      "createdTime" : "2026-12-01T01:11:00Z",
+      "processSeqId" : "#op:1"
+    } ],
+    "QbAchievementReaward" : [ {
+      "reawardId" : "#uuid:5",
+      "achievementId" : "#uuid:3",
+      "ownerId" : "#uuid:4",
+      "ruleRevision" : "1",
+      "status" : "DONE",
+      "requestedBy" : "#uuid:4",
+      "requestedAt" : "2026-12-01T01:10:00Z",
+      "finishedAt" : "2026-12-01T01:12:00Z",
+      "judged" : "1",
+      "awarded" : "1",
+      "version" : 2
+    }, {
+      "reawardId" : "#uuid:6",
+      "achievementId" : "#uuid:3",
+      "ownerId" : "#uuid:4",
+      "ruleRevision" : "1",
+      "status" : "DONE",
+      "requestedBy" : "#uuid:4",
+      "requestedAt" : "2026-12-01T01:17:00Z",
+      "finishedAt" : "2026-12-01T01:19:00Z",
+      "judged" : "1",
+      "awarded" : "0",
+      "version" : 2
+    } ],
+    "QbAchievementReawardItem" : [ {
+      "itemId" : "#uuid:7",
+      "reawardId" : "#uuid:5",
+      "subjectId" : "#uuid:2",
+      "awarded" : true,
+      "judgedAt" : "2026-12-01T01:11:00Z",
+      "version" : 1
+    }, {
+      "itemId" : "#uuid:8",
+      "reawardId" : "#uuid:6",
+      "subjectId" : "#uuid:2",
+      "awarded" : false,
+      "judgedAt" : "2026-12-01T01:18:00Z",
+      "version" : 1
+    } ]
+  }
+}

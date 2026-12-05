@@ -168,10 +168,22 @@ public final class QbApprovalRules {
         List.of(entries("permission", QbPermissions.REVIEW_SPONSOR)), 100,
         "Every company verification is reviewed by the Sponsor's operator");
 
+    /**
+     * Q118d-2 (B: as revoking a node): revoking an achievement someone got takes another member's approval, by those
+     * who revoke lit nodes; the approval bars it for that subject for good.
+     */
+    public static final Rule ACHIEVEMENT_REVOKE_REVIEW = new Rule(
+        com.jabiz.quizbuks.achievement.AchievementRevocations.RULE,
+        com.jabiz.quizbuks.achievement.AchievementRevocations.SUBJECT,
+        entries("fact", "revoke", "op", "eq", "value", true),
+        List.of(entries("permission", QbPermissions.TREE_LIT_REVOKE)), 100,
+        "Revoking an achievement someone got takes another member's approval");
+
     public static final List<Rule> ALL = List.of(PUBLICATION_REVIEW, SPONSOR_REVIEW, TRANSFER_REVIEW,
         BANK_TOPUP_REVIEW, MANUAL_CREDIT_REVIEW, OPERATOR_PAYMENT_REVIEW, SPONSOR_PAGE_REVIEW,
         OPERATOR_PLAN_REVIEW, OPERATOR_WITHDRAWAL_REVIEW, FEE_REQUEST_REVIEW, TREE_REVIEW, TREE_COPY_REVIEW,
-        TREE_PLATFORM_REVIEW, TREE_LIT_REVOKE_REVIEW, SHARED_VIDEO_REVIEW, VERIFICATION_REVIEW);
+        TREE_PLATFORM_REVIEW, TREE_LIT_REVOKE_REVIEW, SHARED_VIDEO_REVIEW, VERIFICATION_REVIEW,
+        ACHIEVEMENT_REVOKE_REVIEW);
 
     private static Map<String, Object> entries(Object... pairs) {
         Map<String, Object> map = new LinkedHashMap<>();

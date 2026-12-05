@@ -9,12 +9,13 @@ description: >-
 access: public
 cacheSeconds: 60
 timeoutMs: 2000
-entities: [QbUserSettings, QbCertificate, QbCertificationRecord, QbTreeLitRevocation, QbSponsorCertification, QbSponsor]
+entities: [QbUserSettings, QbCertificate, QbCertificationRecord, QbTreeLitRevocation, QbAchievementAwardRevocation, QbSponsorCertification, QbSponsor]
 datasets:
   QbUserSettings: urn:jabiz:dataset:public:QbUserSettings
   QbCertificate: urn:jabiz:dataset:public:QbCertificate
   QbCertificationRecord: urn:jabiz:dataset:public:QbCertificationRecord
   QbTreeLitRevocation: urn:jabiz:dataset:public:QbTreeLitRevocation
+  QbAchievementAwardRevocation: urn:jabiz:dataset:public:QbAchievementAwardRevocation
   QbSponsorCertification: urn:jabiz:dataset:public:QbSponsorCertification
   QbSponsor: urn:jabiz:dataset:public:QbSponsor
 params:
@@ -38,7 +39,8 @@ list:
 ---*/
 -- The settings dataset holds the pages that are on only (its fixed scope). No user id leaves the template: the name on
 -- the page is the one on the certificate (D-Q77-5: no profile is made public).
--- A node's certificates, newest first: the Taker's own (never a Sponsor's), shared, the lighting not revoked.
+-- A node's certificates, newest first: the Taker's own (never a Sponsor's), shared, the lighting not revoked
+-- (Q118d-2: nor, for one got from the answers, its award).
 SELECT
     s.{{QbUserSettings.publicHandle}}        AS handle,
     n.{{QbCertificate.source}}               AS source,
@@ -57,6 +59,8 @@ JOIN {{QbCertificate}} n ON n.{{QbCertificate.userId}} = s.{{QbUserSettings.user
     AND n.{{QbCertificate.shared}}
     AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} v
                     WHERE v.{{QbTreeLitRevocation.litId}} = n.{{QbCertificate.litId}})
+    AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} w
+                    WHERE w.{{QbAchievementAwardRevocation.awardId}} = n.{{QbCertificate.awardId}})
 WHERE s.{{QbUserSettings.publicHandle}} = :handle
 UNION ALL
 SELECT
