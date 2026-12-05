@@ -233,15 +233,6 @@ public final class MessageProcesses {
                         com.jabiz.quizbuks.tree.QbTrees.REVOKE_REQUEST), ctx -> byId("requestId",
                         QbInbox.TREE_LIT_REVOKED.equals(input(ctx).kind()) ? input(ctx).sourceId() : null),
                         REVOKE_REQUEST),
-                    // Q118d-2: the achievement revocation request or the reaward the event names.
-                    QueryEntities.query(com.jabiz.quizbuks.achievement.QbAchievements.defaultDataset(
-                        com.jabiz.quizbuks.achievement.QbAchievements.REVOKE_REQUEST), ctx -> byId("requestId",
-                        QbInbox.ACHIEVEMENT_REVOKED.equals(input(ctx).kind()) ? input(ctx).sourceId() : null),
-                        ACHIEVEMENT_REQUEST),
-                    QueryEntities.query(com.jabiz.quizbuks.achievement.QbAchievements.defaultDataset(
-                        com.jabiz.quizbuks.achievement.QbAchievements.REAWARD), ctx -> byId("reawardId",
-                        QbInbox.ACHIEVEMENT_REAWARD_DONE.equals(input(ctx).kind()) ? input(ctx).sourceId() : null),
-                        REAWARD),
                     // F-S1: the operator a sponsor was moved to.
                     QueryEntities.query(com.jabiz.quizbuks.operator.QbOperators.defaultDataset(
                         com.jabiz.quizbuks.operator.QbOperators.OPERATOR), ctx -> byId("operatorId",
@@ -276,11 +267,22 @@ public final class MessageProcesses {
                         return byId("litId", QbInbox.TREE_LIT_REVOKED.equals(input(ctx).kind()) && request != null
                             ? request.get("litId") : null);
                     }, REVOKED_CERTIFICATE))
+                // Q118d-2: the achievement revocation request or the reaward the event names, apart from the source
+                // above (one more table there takes its single read past PostgreSQL's 1664 columns).
+                .step("Load the achievement request or reaward", QueryEntities.<ProcessContext>all(
+                    QueryEntities.query(com.jabiz.quizbuks.achievement.QbAchievements.defaultDataset(
+                        com.jabiz.quizbuks.achievement.QbAchievements.REVOKE_REQUEST), ctx -> byId("requestId",
+                        QbInbox.ACHIEVEMENT_REVOKED.equals(input(ctx).kind()) ? input(ctx).sourceId() : null),
+                        ACHIEVEMENT_REQUEST),
+                    QueryEntities.query(com.jabiz.quizbuks.achievement.QbAchievements.defaultDataset(
+                        com.jabiz.quizbuks.achievement.QbAchievements.REAWARD), ctx -> byId("reawardId",
+                        QbInbox.ACHIEVEMENT_REAWARD_DONE.equals(input(ctx).kind()) ? input(ctx).sourceId() : null),
+                        REAWARD)))
                 // Q118d-2: the achievement's name.
                 .step("Load the achievement", QueryEntities.<ProcessContext>of(
                     com.jabiz.quizbuks.achievement.QbAchievements.DEFAULT_DATASET, ctx -> {
-                        EntityInstance named = first(ctx, ACHIEVEMENT_REQUEST) != null ? first(ctx, ACHIEVEMENT_REQUEST)
-                            : first(ctx, REAWARD);
+                        EntityInstance named = first(ctx, ACHIEVEMENT_REQUEST) != null
+                            ? first(ctx, ACHIEVEMENT_REQUEST) : first(ctx, REAWARD);
                         return byId("achievementId", named == null ? null : named.get("achievementId"));
                     }, ACHIEVEMENT))
                 .compute("Make the message", (metadata, ctx) -> fromEvent(ctx, texts))
