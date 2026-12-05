@@ -92,6 +92,8 @@ CI 的端到端作业（`.github/workflows/quizbuks.yml` 的 `e2e`）在本机�
 附 compose 的数据库（另建 `quizbuks_e2e`）、两个 Mailpit（第二个带自签证书与任意登录，是测试里商家自己的邮件服务器，Q29）、Stripe 桩与 Claude 桩，
 以 `quizbuks-web/e2e/app.env` 的环境变量启动——CI 读的是同一个文件，两边不会漂移——然后在 `quizbuks-web/e2e` 下 `pnpm e2e`，结束后停掉它启动的东西。
 需要 JDK 21、pnpm、curl、openssl；数据库与 Mailpit 的端口上没有东西在听时用 Docker 启动（`QB_E2E_DB_*`、`QB_E2E_SMTP_PORT` 等可改）。
+这台机器上一次只跑一个：`run` 与 `first-launch` 先取机器上的锁（`/tmp/quizbuks-e2e-<端口>.lock`），别的检出或 worktree 里已有一个在跑时排队等它结束
+（至多 `QB_E2E_LOCK_WAIT` 秒，缺省 3600；`0` 不等，直接报出占着的是哪个目录）。几个会话因此不会同时构建、同时启动；`--keep` 留下的应用占着锁，到它的 `stop` 为止。
 
 ```sh
 tools/quizbuks/e2e.sh run                                   # 全部用例（约 20 分钟）

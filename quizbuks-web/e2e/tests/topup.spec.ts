@@ -80,8 +80,10 @@ for (const appearance of ['light', 'dark'] as const) {
 
     // The console's account page lists its four notifications, which the sponsor may turn off (D49; F-M2 the
     // granted platform fee Kudos expiring; F-M8 the exposures nearly used up).
+    // S38 (Q119g): the reminders row's 改 opens the platform's preferences in a dialog.
     await page.goto('/sponsor/account')
-    const preferences = page.getByTestId('account-mail')
+    await page.getByTestId('account-mail-reminders-change').click()
+    const preferences = page.getByTestId('account-mail-reminders-change-dialog')
     // Each of them once, by name (a notification added later adds a row, not a failure here).
     for (const name of ['Publications short of funds', 'Publication ended', 'Platform fee Kudos expiring',
       'Exposures nearly used up']) {

@@ -37,11 +37,7 @@ const en = {
     views: {
       scholars: { prizes: { redeem: 'In store', cash: 'Cash', digital: 'Digital' } },
       company: {
-        page: { page: 'Your page', basics: 'Basics', stats: 'Statistics' },
         library: { all: 'All', media: 'Media', text: 'Texts', prize: 'Prizes' },
-        profile: { overview: 'Overview', verification: 'Company verification' },
-        challenges: { challenges: 'Challenges', certificates: 'Certificates' },
-        benefits: { catalog: 'Catalog', offers: 'My benefits', conversations: 'Inquiries', purchases: 'Purchases' },
       },
     },
     viewsLabel: '{{tab}}: what to show',
@@ -72,7 +68,6 @@ const en = {
     },
     bills: { title: 'Invoices', intro: 'The platform\'s invoices to you and how to pay them.' },
     ai: { title: 'AI credit', intro: 'Your AI credit, what you used this month, and how to buy or give back credit.' },
-    benefitsEntry: { title: 'Sponsored benefits', hint: 'Offer your benefits to other Sponsors\' Takers, or buy theirs for yours. They appear under your name at the top right once you hold a benefit role; see how to get one.', link: 'How to open them' },
     conversations: { title: 'Conversations' },
     notices: { title: 'Notices & announcements' },
     settings: { title: 'Language & appearance', language: 'Language', appearance: 'Appearance',
@@ -108,11 +103,7 @@ const zh: typeof en = {
     views: {
       scholars: { prizes: { redeem: '到店', cash: '现金', digital: '电子' } },
       company: {
-        page: { page: '你的主页', basics: '基本信息', stats: '统计' },
         library: { all: '全部', media: '素材', text: '文字', prize: '奖品' },
-        profile: { overview: '概况', verification: '企业认证' },
-        challenges: { challenges: '挑战', certificates: '证书' },
-        benefits: { catalog: '权益目录', offers: '我的权益', conversations: '洽谈', purchases: '采购单' },
       },
     },
     viewsLabel: '{{tab}}：显示哪些',
@@ -143,7 +134,6 @@ const zh: typeof en = {
     },
     bills: { title: '账单', intro: '平台给你的账单与付款方式。' },
     ai: { title: 'AI 额度', intro: '你的 AI 额度、本月的使用情况，以及购买与退回。' },
-    benefitsEntry: { title: '合作权益', hint: '把你的权益提供给其他发起方的学者，或为你的学者购买他们的权益。取得权益角色后，右上角你的名字下会出现这一项；看看怎样取得。', link: '怎样开通' },
     conversations: { title: '对话' },
     notices: { title: '通知与公告' },
     settings: { title: '语言与外观', language: '语言', appearance: '外观',
@@ -181,11 +171,7 @@ const ja: typeof en = {
     views: {
       scholars: { prizes: { redeem: '店頭', cash: '現金', digital: 'デジタル' } },
       company: {
-        page: { page: 'あなたのページ', basics: '基本情報', stats: '統計' },
         library: { all: 'すべて', media: '素材', text: 'テキスト', prize: '賞品' },
-        profile: { overview: '概要', verification: '企業認証' },
-        challenges: { challenges: 'チャレンジ', certificates: '証明書' },
-        benefits: { catalog: '特典カタログ', offers: '自社の特典', conversations: '商談', purchases: '購入' },
       },
     },
     viewsLabel: '{{tab}}：表示するもの',
@@ -216,7 +202,6 @@ const ja: typeof en = {
     },
     bills: { title: '請求書', intro: 'プラットフォームからの請求書と支払い方法。' },
     ai: { title: 'AI クレジット', intro: 'AI クレジットの残高、今月の利用状況、購入と払い戻し。' },
-    benefitsEntry: { title: '協賛特典', hint: '自社の特典をほかの主催者のテイカーに提供したり、ほかの主催者の特典を自社のテイカーのために購入したりできます。特典の権限を得ると、右上のあなたの名前の下にこの項目が表示されます。権限の得かたをご覧ください。', link: '開きかた' },
     conversations: { title: 'やり取り' },
     notices: { title: 'お知らせ' },
     settings: { title: '言語と表示', language: '言語', appearance: '表示',

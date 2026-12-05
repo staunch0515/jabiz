@@ -192,18 +192,20 @@ test('a Sponsor registers, verifies at the console\'s own page, applies and is a
   const [own] = await rows(request, sponsorToken, 'urn:jabiz:dataset:sponsor:QbSponsor', [])
   await run(request, await reviewerFor(request, sponsorToken), 'APPROVAL_DECIDE', {
     requestId: own.attributes.approvalRequestId, decision: 'APPROVE' })
+  // Q119g: once approved, the application's page leads to the public page (board S33), where the name is edited.
   await expect.poll(async () => {
-    await page.reload()
-    return page.getByTestId('onboarding-status').getAttribute('data-status')
-  }, { timeout: 30_000 }).toBe('APPROVED')
+    await page.goto('/sponsor/company/basics')
+    await page.waitForLoadState('networkidle')
+    return new URL(page.url()).pathname
+  }, { timeout: 30_000 }).toBe('/sponsor/company/page')
   const approved = await mailTo(request, email, /approved/i)
   expect(linkIn(approved.text, '/sponsor/').pathname).toBe('/sponsor/')
 
   // Approved: the profile changes without a review, and the console starts at "Today".
-  await expect(page.getByTestId('onboarding-terms')).toHaveCount(0)
-  await page.getByTestId('onboarding-company').fill('Acme Quizzes Ltd')
-  await page.getByTestId('onboarding-submit').click()
-  await expect(page.getByTestId('onboarding-done')).toBeVisible()
+  await expect(page.getByTestId('s33-basics-footer')).toBeVisible()
+  await page.getByTestId('s33-company').fill('Acme Quizzes Ltd')
+  await page.getByTestId('s33-save').click()
+  await expect(page.getByTestId('sponsor-page-done')).toBeVisible()
   await page.goto('/sponsor/')
   await expect(page).toHaveURL(/\/sponsor\/home$/)
   await expect(page.getByTestId('today-status')).toHaveAttribute('data-status', 'APPROVED')

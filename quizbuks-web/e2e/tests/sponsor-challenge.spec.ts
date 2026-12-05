@@ -103,10 +103,11 @@ test('a Sponsor passes a challenge: the node is lit, digital prizes open, the gr
     await page.goto('/sponsor/company/challenges')
     const map = page.locator(`[data-testid="challenge-map"][data-tree="${copy.treeId}"]`)
     await expect(map).toBeVisible()
-    await map.locator(`[data-testid="knowledge-map-node"][data-node-id="${made.node}"]`).click()
-    await expect(map.getByTestId('knowledge-map-grant')).toBeVisible()
+    // Q119g (S36): the road's rows, one per node; the node's row starts its challenge.
+    const node = map.locator(`[data-testid="challenge-node"][data-node="${made.node}"]`)
+    await expect(node.getByTestId('challenge-start')).toBeVisible()
     await expectAccessible(page, 'sponsor challenges')
-    await map.getByTestId('challenge-start').click()
+    await node.getByTestId('challenge-start').click()
 
     // Answered with the shared player, from the keyboard.
     await expect(page.getByTestId('play-question')).toContainText('Capital of France?')

@@ -1,89 +1,194 @@
 import { i18n } from '@jabiz/client'
-import { Alert, AlertDescription, Button, PageState } from '@jabiz/ui'
+import { Alert, AlertDescription, Button, cn, Skeleton } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
-import { useMemo } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Check, Lock } from 'lucide-react'
+import { Trans, useTranslation } from 'react-i18next'
+import { CertificateCards, monthDay } from '../certificates/CertificateCards'
 import { SPONSOR } from '../messages'
-import { formatKudos } from '../qb/kudos'
-import { minuteNow } from '../qb/legal'
-import { QB } from '../qb/messages'
+import { minuteNow, pickText } from '../qb/legal'
 import { Link } from '../qb/router'
-import { KnowledgeMap, type Startable } from '../qb/tree/KnowledgeMap'
-import { statesOf } from '../qb/tree/states'
-import { challengeName, challengePath, challengeResultPath, readChallenges, type ChallengeMap } from './api'
+import { gateKey } from '../qb/tree/messages'
+import type { GraphNode } from '../qb/tree/states'
+import { challengePath, readChallenges, type ChallengeMap, type ChallengePublication } from './api'
 import './messages'
+import './s36Messages'
 
 export const CHALLENGES_QUERY = ['qb', 'sponsor-challenges'] as const
 
+const INK = 'bg-foreground text-background hover:bg-foreground/90'
+
+/** A node's state on board S36: lit, a challenge to start, locked behind other nodes, or waiting for the next one. */
+export type PathState = 'LIT' | 'OPEN' | 'LOCKED' | 'WAITING'
+
+export interface PathRow {
+  node: GraphNode
+  state: PathState
+  /** The challenge to start (OPEN), or the one answered (LIT, for the questions and the score). */
+  publication: ChallengePublication | null
+  grant: number | null
+}
+
+/** The rows of one map, in the map's order, with their states (the server's `startable` decides OPEN). */
+export function pathRows(map: ChallengeMap): PathRow[] {
+  return map.graph.nodes.map((node) => {
+    const publications = map.publications.get(node.nodeId) ?? []
+    const open = publications.find((p) => p.startable) ?? null
+    const answered = publications.find((p) => p.attemptId && p.status && p.status !== 'IN_PROGRESS') ?? null
+    const state: PathState = node.lit ? 'LIT' : open ? 'OPEN' : node.unmet.length > 0 ? 'LOCKED' : 'WAITING'
+    return { node, state, publication: state === 'LIT' ? answered : open, grant: map.grants.get(node.nodeId) ?? null }
+  })
+}
+
 /**
- * The Sponsor's challenges (F-S4c, docs/quizbuks/plans/impl/F-S4.md §4): each copy of the Sponsor's operator drawn by
- * the shared map component, each node's state for the Sponsor (lit, locked, a challenge to answer, waiting for the
- * next one) with what lighting it opens and grants, and the challenges to start; below, the ones answered, each to its
- * result. What can be started is the server's one rule (`qb.sponsor.challenges`, `QB_SPONSOR_ATTEMPT_START`).
+ * Challenges & achievements (Q119g, boards S36–S37): the strip with the counts, one card "发起方之路" per copy of the
+ * operator's map (a row per node: its state, how it is answered, what lighting it opens and grants, the challenge to
+ * start), then the certificates. The company header and its tab row are the layout's. What can be started is the
+ * server's one rule (`qb.sponsor.challenges`, `QB_SPONSOR_ATTEMPT_START`).
  */
 export function ChallengesPage() {
   const { t } = useTranslation(SPONSOR)
-  const { t: tQb } = useTranslation(QB)
   const challenges = useQuery({ queryKey: CHALLENGES_QUERY, queryFn: () => readChallenges(minuteNow()) })
-  if (challenges.isPending) return <PageState kind="loading" />
-  if (challenges.isError) {
-    return <PageState kind="error" description={tQb('failed')}
-      action={<Button variant="outline" onClick={() => void challenges.refetch()}>{tQb('retry')}</Button>} />
-  }
-  const { approved, maps } = challenges.data
+  const rows = challenges.data?.maps.map((map) => ({ map, rows: pathRows(map) })) ?? []
+  const lit = rows.reduce((n, m) => n + m.rows.filter((r) => r.state === 'LIT').length, 0)
+  const open = rows.reduce((n, m) => n + m.rows.filter((r) => r.state === 'OPEN').length, 0)
   return (
-    <div className="flex flex-col gap-6" data-testid="challenges-page">
-      {maps.length > 0 && !approved && (
+    <div className="flex min-w-0 flex-col gap-6" data-testid="challenges-page">
+      <div className="bg-card flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border px-[18px] py-3.5"
+        data-testid="s36-strip">
+        <p className="min-w-0 flex-1 text-[15px] leading-6">
+          <Trans t={t} i18nKey="s36.strip" components={[<strong key="b" />]} />
+        </p>
+        {challenges.isSuccess && (
+          <p className="text-muted-foreground shrink-0 text-sm" data-testid="s36-counts" data-lit={lit} data-open={open}>
+            {t('s36.counts', { lit, open })}
+          </p>
+        )}
+      </div>
+      {challenges.isSuccess && challenges.data.maps.length > 0 && !challenges.data.approved && (
         <Alert data-testid="challenges-not-approved">
-          <AlertDescription>{t('challenges.notApproved')}</AlertDescription>
+          <AlertDescription>{t('s36.notApproved')}</AlertDescription>
         </Alert>
       )}
-      {maps.length === 0
-        ? <PageState kind="empty" title={t('challenges.none')} description={t('challenges.noneHint')} />
-        : maps.map((map) => <ChallengeMapView key={map.graph.treeId} map={map} />)}
+      {challenges.isPending ? (
+        <PathCard title={t('s36.path')} testId="s36-path-loading">
+          {[0, 1, 2].map((i) => (
+            <li key={i} className="flex items-center gap-3 px-[18px] py-3.5">
+              <Skeleton className="size-7 rounded-full" />
+              <div className="flex flex-1 flex-col gap-1.5">
+                <Skeleton className="h-[15px] w-1/3" />
+                <Skeleton className="h-3 w-1/2" />
+              </div>
+            </li>
+          ))}
+        </PathCard>
+      ) : challenges.isError ? (
+        <div role="status" className="bg-card flex items-center gap-3.5 rounded-xl border px-[18px] py-3.5"
+          data-testid="s36-error">
+          <span className="text-muted-foreground flex-1">{t('s36.failed')}</span>
+          <Button variant="outline" onClick={() => void challenges.refetch()}>{t('s36.retry')}</Button>
+        </div>
+      ) : rows.length === 0 ? (
+        <p className="bg-card text-muted-foreground rounded-xl border px-[18px] py-4" data-testid="challenges-none">
+          {t('s36.none')}
+        </p>
+      ) : rows.map(({ map, rows: mapRows }) => (
+        <PathCard key={map.graph.treeId} testId="challenge-map" tree={map.graph.treeId}
+          title={rows.length > 1 ? pickText(map.graph.name, i18n.language).text || t('s36.path') : t('s36.path')}>
+          {mapRows.map((row) => <PathRowView key={row.node.nodeId} row={row} />)}
+        </PathCard>
+      ))}
+      <CertificateCards />
     </div>
   )
 }
 
-function ChallengeMapView({ map }: { map: ChallengeMap }) {
-  const { t } = useTranslation(SPONSOR)
-  const language = i18n.language
-  const startable = useMemo(() => {
-    const byNode = new Map<string, Startable[]>()
-    for (const [nodeId, publications] of map.publications) {
-      const open = publications.filter((p) => p.startable)
-        .map((p) => ({ publicationId: p.publicationId, name: challengeName(p, language) }))
-      if (open.length > 0) byNode.set(nodeId, open)
-    }
-    return byNode
-  }, [map, language])
-  const states = useMemo(() => statesOf(map.graph, new Set(startable.keys())), [map, startable])
-  const grants = useMemo(() => new Map([...map.grants].map(([nodeId, amount]) => [nodeId, formatKudos(amount)])),
-    [map])
-  const answered = [...map.publications.values()].flat()
-    .filter((p) => p.attemptId && p.status && p.status !== 'IN_PROGRESS')
+function PathCard({ title, testId, tree, children }: {
+  title: string
+  testId: string
+  tree?: string
+  children: React.ReactNode
+}) {
+  const id = `${testId}-${tree ?? 'x'}-title`
   return (
-    <section className="flex flex-col gap-3" data-testid="challenge-map" data-tree={map.graph.treeId}>
-      <KnowledgeMap graph={map.graph} states={states} startable={startable} grants={grants}
-        publicationLink={(publication) => (
-          <Link to={challengePath(publication.publicationId)} className="text-primary underline underline-offset-4"
-            data-testid="challenge-start" data-publication={publication.publicationId}>
-            {t('challenges.start', { name: publication.name })}
-          </Link>
-        )} />
-      {answered.length > 0 && (
-        <div className="flex flex-col gap-1" data-testid="challenges-answered">
-          <h3 className="text-sm font-medium">{t('challenges.answered')}</h3>
-          <ul className="flex flex-col gap-1 text-sm">
-            {answered.map((p) => (
-              <li key={p.publicationId}>
-                <Link to={challengeResultPath(p.attemptId!)} className="text-primary underline underline-offset-4"
-                  data-testid="challenge-result-link">{challengeName(p, language)}</Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+    <section aria-labelledby={id} className="flex flex-col gap-2.5" data-testid={testId} data-tree={tree}>
+      <h2 id={id} className="font-desk-serif text-[22px] leading-7 font-bold">{title}</h2>
+      <ul className="bg-card divide-border divide-y rounded-xl border">{children}</ul>
     </section>
   )
+}
+
+function PathRowView({ row }: { row: PathRow }) {
+  const { t } = useTranslation(SPONSOR)
+  const language = i18n.language
+  const { node, state, publication } = row
+  const how = howLine(row, t, language)
+  const opens = opensLine(row, t)
+  const needs = state === 'LOCKED'
+    ? node.refs.filter((ref) => !ref.lit).map((ref) => pickText(ref.name, language).text || ref.node).join('、')
+    : ''
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-[18px] py-3.5" data-testid="challenge-node"
+      data-node={node.nodeId} data-state={state}>
+      <span aria-hidden className={cn('flex size-7 shrink-0 items-center justify-center rounded-full border-2',
+        state === 'LIT' ? 'bg-primary border-primary text-primary-foreground' : 'border-border text-muted-foreground')}>
+        {state === 'LIT' ? <Check className="size-4" /> : state === 'LOCKED' ? <Lock className="size-3.5" /> : null}
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <p className="text-[15px] leading-5 font-bold break-words" data-testid="challenge-node-name">
+          {pickText(node.name, language).text}
+        </p>
+        {how && <p className="text-muted-foreground text-sm" data-testid="challenge-node-how">{how}</p>}
+        {needs && <p className="text-muted-foreground text-sm" data-testid="challenge-node-needs">
+          {t('s36.needs', { names: needs })}</p>}
+        {opens && <p className="text-sm" data-testid="challenge-node-opens">{opens}</p>}
+      </div>
+      <span className={cn('shrink-0 text-sm', state === 'LIT' ? 'text-primary font-semibold' : 'text-muted-foreground')}
+        data-testid="challenge-node-state">{t(`s36.states.${state}`)}</span>
+      {state === 'OPEN' && publication && (
+        <Button asChild size="sm" className={cn('rounded-full', INK)}>
+          <Link to={challengePath(publication.publicationId)} data-testid="challenge-start"
+            data-publication={publication.publicationId}>{t('s36.start')}</Link>
+        </Button>
+      )}
+    </li>
+  )
+}
+
+type T = (key: string, options?: Record<string, unknown>) => string
+
+function questionsOf(p: ChallengePublication | null): number | null {
+  return p ? p.pickCount ?? p.questionCount : null
+}
+
+/** "10 题 · 9月5日点亮 · 46 分" for a lit node, "10 题，约 5 分钟 · 40 分合格" for one to start. */
+export function howLine(row: PathRow, t: T, language: string): string {
+  const p = row.publication
+  const count = questionsOf(p)
+  if (row.state === 'LIT') {
+    const parts: string[] = []
+    if (count != null) parts.push(t('s36.questions', { count }))
+    else { const d = pickText(row.node.description, language).text; if (d) parts.push(d) }
+    const date = monthDay(row.node.litAt, language)
+    const litPart = [date ? t('s36.litOn', { date }) : '', p?.score != null ? t('s36.score', { score: p.score }) : '']
+      .filter(Boolean).join(' ')
+    if (litPart) parts.push(litPart)
+    return parts.join(' · ')
+  }
+  if (row.state === 'OPEN' && p) {
+    const first = [count != null ? t('s36.questions', { count }) : '',
+      p.timeLimitSec != null ? t('s36.minutes', { count: Math.ceil(p.timeLimitSec / 60) }) : '']
+      .filter(Boolean).join(language.startsWith('zh') || language.startsWith('ja') ? '，' : ', ')
+    return [first, p.passScore != null ? t('s36.passMark', { score: p.passScore }) : ''].filter(Boolean).join(' · ')
+  }
+  return pickText(row.node.description, language).text
+}
+
+/** "开通：电子奖品；赠送额度 4,000": the features the node's lighting opens and the credit it grants. */
+export function opensLine(row: PathRow, t: T): string {
+  const gates = row.node.gates.map(gateKey).filter((key): key is string => key != null)
+    .map((key) => t(`s36.gates.${key}`))
+  const what = [gates.join('、'), row.grant != null && row.grant > 0
+    ? t('s36.grant', { amount: row.grant.toLocaleString(i18n.language) }) : '']
+    .filter(Boolean).join('；')
+  return what ? t('s36.opens', { what }) : ''
 }

@@ -148,16 +148,16 @@ test('a Sponsor lights an operator\'s copy on the challenges tab: the certificat
     // The operator's name is the issuer (the copy is the operator's).
     expect(String(issued.issuerName)).toContain('operator')
 
-    // The certificates, a view of the challenges under the Sponsor's name (Q119a).
+    // The certificates, a card on the challenges page under the Sponsor's name (Q119g, board S37); the old address
+    // leads there.
     await signIn(page, '/sponsor/', sponsor.email)
     await expect(page.getByTestId('today-status')).toBeVisible()
-    await page.goto('/sponsor/company/challenges')
-    await page.getByTestId('page-view-certificates').focus()
-    await page.keyboard.press('Enter')
-    await expect(page).toHaveURL(/\/company\/certificates$/)
+    await page.goto('/sponsor/company/certificates')
+    await expect(page).toHaveURL(/\/company\/challenges$/)
+    await expect(page.getByTestId('s37-certificates')).toBeVisible()
     const item = page.getByTestId('certificate-item').filter({ hasText: certificate })
     await expect(item).toBeVisible()
-    await expect(item.getByTestId('certificate-issuer')).toContainText('operator')
+    await expect(item.getByTestId('certificate-from')).toContainText('operator')
     await expect(item.getByTestId('certificate-link')).toHaveCount(0)
     await expect(item.getByTestId('certificate-copy')).toBeVisible()
     await accessibleInBoth(page, 'sponsor certificates')

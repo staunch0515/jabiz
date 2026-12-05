@@ -35,8 +35,10 @@
   { "from": "/profile/products", "to": "/company/products", "example": "/profile/products/", "expect": "/company/products" },
   { "from": "/certifications", "to": "/company/library", "example": "/certifications/", "expect": "/company/library" },
   { "from": "/profile", "to": "/company", "example": "/profile", "expect": "/company" },
+  { "from": "/profile/certificates", "to": "/company/challenges", "example": "/profile/certificates", "expect": "/company/challenges" },
   { "from": "/profile/", "match": "prefix", "to": "/company/", "keepSearch": true, "example": "/profile/verification/confirm?token=x", "expect": "/company/verification/confirm?token=x" },
   { "from": "/quizzes/library", "to": "/company/library", "keepSearch": true, "example": "/quizzes/library?new=1", "expect": "/company/library?new=1" },
   { "from": "/quizzes/library/", "match": "prefix", "to": "/company/library/", "example": "/quizzes/library/media", "expect": "/company/library/media" },
-  { "from": "/quizzes/products", "to": "/company/products", "example": "/quizzes/products", "expect": "/company/products" }
+  { "from": "/quizzes/products", "to": "/company/products", "example": "/quizzes/products", "expect": "/company/products" },
+  { "from": "/company/certificates", "to": "/company/challenges", "example": "/company/certificates/", "expect": "/company/challenges" }
 ]

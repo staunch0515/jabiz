@@ -21,6 +21,13 @@ export interface ChallengePublication {
   attemptId: string | null
   status: string | null
   deadline: string | null
+  /** Q119g (board S36): the questions each answers (the pick, else all), the pass mark, the time limit. */
+  questionCount: number | null
+  pickCount: number | null
+  passScore: number | null
+  timeLimitSec: number | null
+  /** The caller's score once their attempt is over. */
+  score: number | null
   /** The caller can start (or continue) it now: one rule with `QB_SPONSOR_ATTEMPT_START`. */
   startable: boolean
 }
@@ -52,6 +59,9 @@ function json<T>(value: unknown, fallback: T): T {
   }
 }
 
+const num = (value: unknown): number | null =>
+  value == null || value === '' || !Number.isFinite(Number(value)) ? null : Number(value)
+
 /** The rows of `qb.sponsor.challenges` (one per node) as maps, in the order the template gives them. */
 export function challengesOf(rows: Row[]): Challenges {
   const byTree = new Map<string, Row[]>()
@@ -76,6 +86,11 @@ export function challengesOf(rows: Row[]): Challenges {
         attemptId: p.attemptId == null ? null : String(p.attemptId),
         status: p.status == null ? null : String(p.status),
         deadline: p.deadline == null ? null : String(p.deadline),
+        questionCount: num(p.questionCount),
+        pickCount: num(p.pickCount),
+        passScore: num(p.passScore),
+        timeLimitSec: num(p.timeLimitSec),
+        score: num(p.score),
         startable: p.startable === true,
       })))
     }

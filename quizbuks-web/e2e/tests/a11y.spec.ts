@@ -235,13 +235,12 @@ for (const appearance of ['light', 'dark'] as const) {
       await expect(page.getByTestId('page-tab-' + tab)).toHaveAttribute('aria-current', 'page')
       await expectAccessible(page, at(`sponsor money ${tab}`))
     }
-    // Q79: the sponsor hub: the overview, then its sections.
+    // Q119g (S30–S32): "Sponsor profile" under the Sponsor's name, the head and the row of the Sponsor's tabs.
     await openArea(page, 'company', 'profile')
-    await expect(page.getByTestId('profile-status')).toBeVisible()
-    await expectAccessible(page, at('sponsor profile overview'))
-    // F-C5: the prompt for another AI tool, with the parameters filled in.
-    await page.getByTestId('profile-transfer').click()
-    await expectAccessible(page, at('sponsor profile import and export menu'))
+    await expect(page.getByTestId('company-review-status')).toBeVisible()
+    await expect(page.getByTestId('company-methods')).toBeVisible()
+    await expectAccessible(page, at('sponsor profile'))
+    // F-C5: the prompt for another AI tool, with the parameters filled in (the package's line, S32).
     await page.getByTestId('profile-prompt').click()
     const prompt = page.getByTestId('profile-prompt-dialog')
     await expect(prompt).toBeVisible()
@@ -255,11 +254,9 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.getByTestId('page-tab-page').click()
     await expect(page.getByTestId('sponsor-page-form')).toBeVisible()
     await expectAccessible(page, at('sponsor page editor'))
-    await page.getByTestId('page-view-basics').click()
-    await expect(page.getByTestId('onboarding-basic')).toBeVisible()
-    await expectAccessible(page, at('sponsor basics'))
-    await page.getByTestId('page-view-stats').click()
+    await page.goto('/sponsor/company/page/stats')
     await expect(page.getByTestId('stats-page')).toBeVisible()
+    await expect(page.getByTestId('page-tab-page')).toHaveAttribute('aria-current', 'page')
     await expectAccessible(page, at('sponsor page statistics'))
     // Q60b-2: the sponsor's products, a tab of the asset library since F-C1c.
     await openArea(page, 'company', 'products')
@@ -278,13 +275,13 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByTestId('avatar-account')).toBeVisible()
     await expectAccessible(page, at('sponsor avatar menu'))
     await page.getByTestId('avatar-account').click()
-    await expect(page.getByTestId('sign-in').first()).toBeVisible()
+    await expect(page.getByTestId('account-sign-in')).toBeVisible()
     await expectAccessible(page, at('sponsor account'))
     // F-F3d: at the widest screen the page's main button stays by the title (F-F1's rule on the Sponsor pages).
     await page.setViewportSize({ width: WIDE_SCREEN, height: 900 })
     for (const [area, tab, button] of [['quizzes', undefined, 'new-quiz'], ['publications', undefined, 'new-publication'],
-      ['company', 'library', 'asset-add'], ['company', 'products', 'product-add'], ['scholars', 'notices', 'notice-new'],
-      ['company', 'staff', 'staff-add-open']] as const) {
+      ['company', 'library', 'asset-add'], ['company', 'products', 'product-add'], ['scholars', 'notices', 'notice-new']
+      ] as const) {
       await openArea(page, area, tab)
       await expectBesideTitle(page, button)
     }

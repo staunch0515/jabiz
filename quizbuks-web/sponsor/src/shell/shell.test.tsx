@@ -4,7 +4,7 @@ import { SPONSOR } from '../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { quizIdOf } from '../content/paths'
 import { publicationIdOf } from '../publishing/paths'
-import { areaOf, AREA_KEYS, AREAS, bottomBarAreas, COMPANY_AREA, placeOf, rootOf, shownTabs, TOP_AREAS } from './areas'
+import { areaOf, AREA_KEYS, AREAS, bottomBarAreas, COMPANY_AREA, companyRow, placeOf, rootOf, shownTabs, TOP_AREAS } from './areas'
 import defaults from './bottom-bar.default.json'
 import { legacyTarget, LEGACY_RULES } from './legacy'
 import { shellMessages } from './messages'
@@ -61,8 +61,10 @@ describe('the areas (F-F3, Q119a)', () => {
   })
 
   it('place a page under the longest address it is under; nothing outside the areas', () => {
-    expect(placeOf('/benefits/offers')?.view?.key).toBe('offers')
-    expect(placeOf('/benefits/purchases/p1')?.view?.key).toBe('purchases')
+    // Q119g: the benefits' four lists are one tab (filters on the page), the statistics and the verification pages
+    // under their tab.
+    expect(placeOf('/benefits/offers')?.tab.key).toBe('benefits')
+    expect(placeOf('/benefits/purchases/p1')?.tab.key).toBe('benefits')
     expect(placeOf('/publications/abc')?.tab.key).toBe('publications')
     expect(placeOf('/skills')?.area.key).toBe('skills')
     expect(placeOf('/money/wallet/topups/t1')?.tab.key).toBe('accounts')
@@ -70,9 +72,11 @@ describe('the areas (F-F3, Q119a)', () => {
     expect(placeOf('/money/ai')?.also?.path).toBe('/money/ai')
     expect(placeOf('/money/accounts')?.tab.key).toBe('accounts')
     expect(placeOf('/money/transactions')?.tab.key).toBe('transactions')
-    expect(placeOf('/company/page/stats')?.view?.key).toBe('stats')
+    expect(placeOf('/company/page/stats')?.tab.key).toBe('page')
     expect(placeOf('/company/staff')?.tab.key).toBe('staff')
-    expect(placeOf('/company')?.view?.key).toBe('overview')
+    expect(placeOf('/company')?.tab.key).toBe('profile')
+    expect(placeOf('/company/verification')?.tab.key).toBe('profile')
+    expect(placeOf('/company/challenges/p1')?.tab.key).toBe('challenges')
     expect(placeOf('/company/library/media')?.view?.key).toBe('media')
     expect(placeOf('/company/products')?.tab.key).toBe('products')
     expect(placeOf('/company/inbox')?.tab.key).toBe('inbox')
@@ -93,6 +97,11 @@ describe('the areas (F-F3, Q119a)', () => {
     expect(shownTabs(COMPANY_AREA, NONE).map((tab) => tab.key)).toEqual(['inbox', 'page', 'products', 'library', 'staff',
       'challenges', 'profile', 'mail-server'])
     expect(shownTabs(COMPANY_AREA, ALL).map((tab) => tab.key)).toContain('benefits')
+    // Q119g, boards S30–S37: the row of the Sponsor's own pages, six tabs in the board's order, the benefits only with
+    // a benefit role.
+    expect(companyRow(ALL).map((tab) => tab.key)).toEqual(['page', 'profile', 'staff', 'challenges', 'benefits',
+      'mail-server'])
+    expect(companyRow(NONE).map((tab) => tab.key)).toEqual(['page', 'profile', 'staff', 'challenges', 'mail-server'])
   })
 
   it('lead a hidden view to its tab\'s first view, and keep a hidden tab\'s and a top-up\'s addresses', () => {
