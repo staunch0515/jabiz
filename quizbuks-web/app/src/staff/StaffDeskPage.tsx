@@ -161,7 +161,7 @@ function PendingTab({ items, now, pending, zone }: {
                   <Gift aria-hidden className="text-qb-reward-foreground mt-0.5 size-5 shrink-0" />
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="text-base leading-5 font-bold whitespace-pre-line" data-testid="staff-claim-prize">
-                      {row.description}
+                      {row.prizeName ?? row.description}
                     </span>
                     <span className="text-muted-foreground text-[13px] leading-4" data-testid="staff-claim-taker">
                       {t('staff.desk.pendingTaker', { name: row.takerName ?? '?',
@@ -213,7 +213,7 @@ function TodayTab({ zone }: { zone: string | undefined }) {
           <li key={row.redemptionId} className="border-border flex items-center gap-3 border-b px-4 py-3 text-[15px]"
             data-testid="staff-today-item">
             <Check aria-hidden className="text-primary size-5 shrink-0" />
-            <span className="min-w-0 flex-1 truncate font-semibold">{row.description}</span>
+            <span className="min-w-0 flex-1 truncate font-semibold">{row.prizeName ?? row.description}</span>
             <span className="text-muted-foreground shrink-0 tabular-nums">
               {timeOfDay(row.redeemedAt, i18n.language, zone)}
             </span>

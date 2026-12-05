@@ -31,6 +31,8 @@ export interface Prize {
   sponsorHandle: string | null
   amount: unknown
   description: string | null
+  /** Q123e: the prize's name (none for cash, a referral's prize and publications from before it). */
+  prizeName?: string | null
   status: string
   dueAt: string | null
   expiresAt: string | null
@@ -59,6 +61,7 @@ function prize(row: Row): Prize {
     sponsorHandle: text(row.sponsorHandle),
     amount: row.amount,
     description: text(row.description),
+    prizeName: text(row.prizeName),
     status: String(row.status),
     dueAt: text(row.dueAt),
     expiresAt: text(row.expiresAt),

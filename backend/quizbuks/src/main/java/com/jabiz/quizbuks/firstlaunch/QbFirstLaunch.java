@@ -387,6 +387,9 @@ public class QbFirstLaunch implements FirstLaunchHandler {
             Map<String, Object> save = new LinkedHashMap<>((Map<String, Object>) publication.get("save"));
             save.put("rewardMethod", extra.rewardMethod());
             save.put("redeemDescription", extra.redeemDescription());
+            if (extra.prizeName() != null) {
+                save.put("prizeName", extra.prizeName());
+            }
             save.put("endAt", extra.end().toString());
             // No Kudos at the first launch (section 4): a budget of 0 is no budget.
             if (save.get("budgetCap") instanceof Number budget && budget.doubleValue() == 0) {

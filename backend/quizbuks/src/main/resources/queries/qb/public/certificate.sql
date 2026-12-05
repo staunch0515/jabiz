@@ -9,11 +9,12 @@ description: >-
 access: public
 cacheSeconds: 60
 timeoutMs: 2000
-entities: [QbCertificate, QbCertificationRecord, QbTreeLitRevocation, QbSponsorCertification, QbSponsor]
+entities: [QbCertificate, QbCertificationRecord, QbTreeLitRevocation, QbAchievementAwardRevocation, QbSponsorCertification, QbSponsor]
 datasets:
   QbCertificate: urn:jabiz:dataset:public:QbCertificate
   QbCertificationRecord: urn:jabiz:dataset:public:QbCertificationRecord
   QbTreeLitRevocation: urn:jabiz:dataset:public:QbTreeLitRevocation
+  QbAchievementAwardRevocation: urn:jabiz:dataset:public:QbAchievementAwardRevocation
   QbSponsorCertification: urn:jabiz:dataset:public:QbSponsorCertification
   QbSponsor: urn:jabiz:dataset:public:QbSponsor
 params:
@@ -54,6 +55,10 @@ SELECT
          WHEN c.{{QbCertificate.source}} = 'NODE' THEN
              (SELECT max(v.{{QbTreeLitRevocation.revokedAt}}) FROM {{QbTreeLitRevocation}} v
               WHERE v.{{QbTreeLitRevocation.litId}} = c.{{QbCertificate.litId}})
+         -- Q118d-2: an achievement got from the answers is revoked with its award.
+         WHEN c.{{QbCertificate.source}} = 'RECORD' THEN
+             (SELECT max(w.{{QbAchievementAwardRevocation.revokedAt}}) FROM {{QbAchievementAwardRevocation}} w
+              WHERE w.{{QbAchievementAwardRevocation.awardId}} = c.{{QbCertificate.awardId}})
          ELSE
              (SELECT max(r.{{QbCertificationRecord.at}}) FROM {{QbCertificationRecord}} r
               WHERE r.{{QbCertificationRecord.userId}} = c.{{QbCertificate.userId}}

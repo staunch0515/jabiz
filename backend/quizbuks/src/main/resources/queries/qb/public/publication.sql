@@ -33,6 +33,7 @@ results:
   maxReward:      { from: QbPublicationCard.maxReward }
   rewardMethod:   { from: QbPublicationCard.rewardMethod }
   redeemDescription: { from: QbPublicationCard.redeemDescription }
+  prizeName: { from: QbPublicationCard.prizeName }
   digitalDelivery: { from: QbPublicationCard.digitalDelivery }
   digitalDescription: { from: QbPublicationCard.digitalDescription }
   watchRequired:  { from: QbPublicationCard.watchRequired }
@@ -67,6 +68,7 @@ SELECT
                  WHEN 'zh' THEN c.{{QbPublicationCard.coverZh}} WHEN 'en' THEN c.{{QbPublicationCard.coverEn}} END,
              c.{{QbPublicationCard.cover}}) AS cover,
     c.{{QbPublicationCard.redeemDescription}} AS redeemDescription,
+    c.{{QbPublicationCard.prizeName}} AS prizeName,
     c.{{QbPublicationCard.digitalDelivery}} AS digitalDelivery,
     c.{{QbPublicationCard.digitalDescription}} AS digitalDescription,
     -- Q75: the video must be watched before answering (shown before signing in), and how long it is.

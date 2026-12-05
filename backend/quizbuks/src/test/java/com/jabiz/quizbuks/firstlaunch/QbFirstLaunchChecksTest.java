@@ -174,6 +174,30 @@ class QbFirstLaunchChecksTest {
     }
 
     @Test
+    void aPrizeNameIsOptionalAndAtMostFortyCharacters() {
+        // Q123e: none is fine (the save takes the description's first sentence); a written one is checked.
+        assertThat(check(valid())).isEmpty();
+        Map<String, Object> document = new LinkedHashMap<>(valid());
+        List<Object> sponsors = new ArrayList<>((List<?>) document.get("sponsors"));
+        Map<String, Object> named = new LinkedHashMap<>(publication("Spring quiz", "OFFLINE_REDEEM",
+            "2026-12-31T23:59+09:00"));
+        Map<String, Object> extra = new LinkedHashMap<>((Map<String, Object>) named.get("Spring quiz"));
+        extra.put("prizeName", "A badge");
+        sponsors.set(0, Map.of("operator", "tokyo", "package", "sponsors/tokyo/package.json", "rewardMethods",
+            List.of("OFFLINE_REDEEM"), "publications", Map.of("Spring quiz", Map.copyOf(extra))));
+        extra.put("prizeName", "x".repeat(41));
+        sponsors.set(1, Map.of("operator", "kansai", "package", "sponsors/kansai/package.json", "rewardMethods",
+            List.of("OFFLINE_REDEEM"), "publications", Map.of("Spring quiz", Map.copyOf(extra))));
+        document.put("sponsors", sponsors);
+        List<QbFirstLaunchChecks.Problem> problems = check(document);
+        assertThat(problems).extracting(QbFirstLaunchChecks.Problem::location)
+            .containsExactly("sponsors[1].publications.Spring quiz.prizeName");
+        assertThat(codes(problems)).containsExactly("prizeName");
+        assertThat(QbFirstLaunchConfig.of(config(document)).sponsors().get(0).publications().get("Spring quiz")
+            .prizeName()).isEqualTo("A badge");
+    }
+
+    @Test
     void misspeltKeysAndWrongShapesAreRefused() {
         Map<String, Object> document = new LinkedHashMap<>(valid());
         List<Object> operators = new ArrayList<>((List<?>) document.get("operators"));

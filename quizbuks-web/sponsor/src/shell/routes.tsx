@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { AccountPage, ACCOUNT_PATH } from '../pages/AccountPage'
+import { AccountsPage } from '../money/AccountsPage'
 import { TodayPage } from '../today/TodayPage'
 import { analyticsIdOf } from '../analytics/api'
 import { PublicationAnalyticsPage } from '../analytics/PublicationAnalyticsPage'
@@ -53,7 +54,7 @@ import { publicationIdOf, publicationTabOf, PUBLICATIONS_PATH } from '../publish
 import { RedeemPage } from '../publishing/RedeemPage'
 import { StaffPage } from '../publishing/StaffPage'
 import { StatsPage } from '../stats/StatsPage'
-import { TransactionsPage } from '../transactions/TransactionsPage'
+import { TransactionsPage } from '../money/TransactionsPage'
 import { TreePage } from '../tree/TreePage'
 import { Redirect } from '../qb/router'
 import { BankTopUpPage } from '../wallet/BankTopUpPage'
@@ -70,6 +71,7 @@ import {
   CUSTOM_ITEMS_PATH,
   DIGITAL_PRIZES_PATH,
   FEE_ACCOUNT_PATH,
+  MONEY_ACCOUNTS_PATH,
   HOME_PATH,
   INBOX_PATH,
   MAP_PATH,
@@ -106,6 +108,7 @@ export function pageOf(path: string, search: string, state: ShellState): ReactNo
     const to = tabRoot(place.tab, state)
     return <Redirect to={to === place.view.path ? rootOf(place.area, state) : to} />
   }
+  if (place?.also && !topUp && !(place.also.when?.(state) ?? true)) return <Redirect to={tabRoot(place.tab, state)} />
 
   const preview = previewOf(path)
   if (preview) return <PreviewPage key={path} target={preview} />
@@ -156,6 +159,7 @@ export function pageOf(path: string, search: string, state: ShellState): ReactNo
       : <PurchasePage key={path + search} purchaseId={purchaseId} side={sideOf(search)} />
   }
 
+  if (path === MONEY_ACCOUNTS_PATH) return <AccountsPage />
   if (path === TRANSACTIONS_PATH) return <TransactionsPage key={search} />
   if (path === WALLET_PATH) return <WalletPage />
   const topUpId = topUpIdOf(path)
