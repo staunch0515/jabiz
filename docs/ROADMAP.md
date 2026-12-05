@@ -5930,7 +5930,22 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 | 17zz37-4 | `jabiz/messages_zh.properties`（错误码与平台邮件的缺省文字）、示范应用的中文消息与门户的文字、通用后台的一处："您"→"你"。已经在线上改过的邮件文字（`MailText`）不受影响 |
 | 17zz37-5 | 测试：`AccountDeletion.test.tsx`（同年无年份、跨年带年份三种语言；应用的文字、页下说明、没有返回按钮、确认页标题不变；缺省的返回是按钮；axe）、`PushPreferences.test.tsx`（新文字、`hide` 不画、`pushAvailability` 与 `usePushAvailability`）、`MessageCatalogTest.platformChineseSaysNi`、`MailIT` |
 
-**17zz37 状态**：待合并。
+**17zz37 状态**：已合并（#863，2026-12-04）；应用接上（㉖d、㉚ 与测试的新文字）由同步 PR 做。
+
+### 17zz38 入口页的品牌栏样式（2026-12-05，QuizBuks Q119h）
+
+**缘由**：QuizBuks 发起方页面的入口页画板 S1（登录、注册）与 S2（邮件链接页）是左边整高的品牌栏（品牌、作为页面标题的一句话、要点、应用自己的一块如"成为发起方要四步"、
+底部"我是学者 · 打开 App"），右边右上是并排的语言、中间一张卡、卡下是页脚链接。`look` 的 `card` 与 `open` 都排不出来（品牌在顶栏、左栏不是整高、另一方入口在卡下、
+语言是下拉框、没有放应用那一块的位置）。线内兼容：只加可选属性，没有迁移，不新增决策。
+
+| # | 内容 |
+|---|---|
+| 17zz38-1 | `EntryLook` 加 `panel`：宽屏左边整高的品牌栏（颜色取 `--entry-panel` / `--entry-panel-foreground`，未设时为主色），有 `intro` 时那句话是页面的 `h1`、品牌是栏顶的一行；右边是提示区、语言、卡片（标签、表单、`below` 为卡内的浅底说明）、页脚。手机上品牌栏只剩品牌与那句话，表单仍在第一屏，另一方入口在卡下。表单的字段与按钮同 `card`（标签在框上），整行按钮与标签为胶囊。12 §14.1 |
+| 17zz38-2 | `EntryIntro.aside`：要点之下应用自己的一块（只在宽屏）；`card` 与 `panel` 都画。12 §14 |
+| 17zz38-3 | `EntryLayoutSettings.languageChoice`：`select`（缺省）或 `links`（各语言并排，当前的加粗、`aria-pressed`）。12 §14.1 |
+| 17zz38-4 | 示范：门户 `?look=panel` 显示品牌栏样式与并排的语言。测试：`entry-panel.test.tsx`（栏内的品牌、标题、要点、应用的一块、另一方入口；卡内的标签与说明；并排的语言与切换；没有 `intro` 时品牌为标题；登录表单同 `card`；亮暗 axe）；`entry.test.tsx`、`entry-open.test.tsx` 照旧通过 |
+
+**17zz38 状态**：开发中（`1.3/phase-17zz38-entry-panel`）。
 
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
