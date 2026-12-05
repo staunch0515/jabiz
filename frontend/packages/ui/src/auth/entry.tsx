@@ -1,5 +1,5 @@
 import { ApiError, changeLanguage, languages, LANGUAGE_NAMES, type Language } from '@jabiz/client'
-import { Check } from 'lucide-react'
+import { Check, Mail } from 'lucide-react'
 import {
   createContext, useContext, useEffect, useState, useSyncExternalStore, type ComponentProps, type MouseEvent,
   type ReactNode,
@@ -95,7 +95,15 @@ export interface EntryLayoutSettings {
   fieldLabels?: EntryFieldLabels
   /** The application's mark (its logo, decorative): beside the name on a phone, large beside the column on a wide screen (`open`). */
   mark?: ReactNode
+  /**
+   * With the `panel` look, a round sign above each card's title saying how things stand (phase 17zz39, QuizBuks board
+   * S2): done ✓, look in the mailbox ✉, the link is no good !. The blocks say which (`titleIcon`); off by default.
+   */
+  titleIcons?: boolean
 }
+
+/** The sign above a card's title (`titleIcons`): done, mailed, or a problem. */
+export type EntryTitleIcon = 'ok' | 'mail' | 'alert'
 
 const EntryLayoutContext = createContext<EntryLayoutSettings>({})
 
@@ -135,6 +143,20 @@ export interface EntryLayoutProps extends EntryLayoutSettings {
   ownHeading?: boolean
   /** With the `open` look: the page's title is for screen readers only (the first step of signing in, as the brand says it). */
   quietTitle?: boolean
+  /** How things stand, drawn above the title where the frontend asks for it (`titleIcons`). */
+  titleIcon?: EntryTitleIcon
+}
+
+/** The round sign above a card's title (phase 17zz39): decorative, the title says it in words. */
+function TitleIcon({ icon }: { icon: EntryTitleIcon }) {
+  return (
+    <span aria-hidden data-slot="entry-title-icon" data-icon={icon}
+      className={cn('flex size-12 shrink-0 items-center justify-center rounded-full text-[1.375rem] font-extrabold',
+        icon === 'ok' ? 'bg-primary/10 text-primary' : icon === 'alert' ? 'bg-destructive/10 text-destructive'
+          : 'bg-muted text-foreground')}>
+      {icon === 'ok' ? <Check className="size-6" /> : icon === 'mail' ? <Mail className="size-6" /> : '!'}
+    </span>
+  )
 }
 
 /**
@@ -162,6 +184,8 @@ export function EntryLayout(props: EntryLayoutProps) {
   const look = props.look ?? shared.look ?? 'card'
   const fieldLabels = props.fieldLabels ?? shared.fieldLabels ?? 'inside'
   const mark = props.mark ?? shared.mark
+  const titleIcon = (props.titleIcons ?? shared.titleIcons) && props.titleIcon && !tabs && !props.quietTitle
+    ? <TitleIcon icon={props.titleIcon} /> : null
 
   const noticesStrip = (
     <div data-slot="entry-notices" className="flex flex-col">
@@ -273,6 +297,7 @@ export function EntryLayout(props: EntryLayoutProps) {
                   '[&_[data-slot=button].w-full]:min-h-11 [&_[data-slot=button].w-full]:rounded-full [&_[data-slot=button].w-full]:font-bold')}>
                 <CardContent className="flex flex-col gap-4 p-5 sm:p-7">
                   {tabs}
+                  {!ownHeading && titleIcon}
                   {!ownHeading && (
                     <h2 data-slot="entry-title" className={cn('text-xl font-extrabold', (props.quietTitle || tabs) && 'sr-only')}>
                       {title}
