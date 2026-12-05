@@ -43,6 +43,8 @@ export interface ProfilePackageDocument {
   products: {
     productId: string; code?: string; name: Texts; description: Texts; price: string; currency: string; shopUrl: string
     listed: boolean; image: PackageImage
+    /** Q119i: shown on the public page (else only with its quizzes); absent in older packages: on the page. */
+    onPage?: boolean
   }[]
   mailServer?: { host: string; port: number; tls: string; username: string; fromAddress: string
     fromName: string | null }
@@ -118,7 +120,7 @@ export async function exportProfile(sources: ProfileSources, now: Date = new Dat
     document.products.push({ productId: product.productId, ...(product.code ? { code: product.code } : {}), name,
       description, price: product.price,
       currency: product.currency, shopUrl: product.shopUrl, listed: product.status !== 'UNLISTED',
-      image: await image(product.image) })
+      image: await image(product.image), ...(product.onPage ? {} : { onPage: false }) })
   }
   if (mailServer) {
     document.mailServer = { host: mailServer.host, port: mailServer.port, tls: mailServer.tls,

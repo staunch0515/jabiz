@@ -35,9 +35,6 @@ const en = {
         benefits: 'Sponsored benefits' },
     },
     views: {
-      company: {
-        library: { all: 'All', media: 'Media', text: 'Texts', prize: 'Prizes' },
-      },
     },
     viewsLabel: '{{tab}}: what to show',
     create: {
@@ -100,9 +97,6 @@ const zh: typeof en = {
         challenges: '挑战与成就', profile: '发起方资料', 'mail-server': '邮件服务器', benefits: '合作权益' },
     },
     views: {
-      company: {
-        library: { all: '全部', media: '素材', text: '文字', prize: '奖品' },
-      },
     },
     viewsLabel: '{{tab}}：显示哪些',
     create: {
@@ -167,9 +161,6 @@ const ja: typeof en = {
         benefits: '協賛特典' },
     },
     views: {
-      company: {
-        library: { all: 'すべて', media: '素材', text: 'テキスト', prize: '賞品' },
-      },
     },
     viewsLabel: '{{tab}}：表示するもの',
     create: {

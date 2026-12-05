@@ -468,7 +468,8 @@ public final class ProfileTransferProcesses {
                 product.name().get(profile.base()), product.description().get(profile.base()),
                 imageAt(ctx, "products[" + i + "].image", product.image(), stored == null ? null : stored.get("image")),
                 product.price(), product.currency(), product.shopUrl(), product.listed(), i + 1,
-                stored == null ? null : number(stored.get("revision")), translations, confirmed, product.code()));
+                stored == null ? null : number(stored.get("revision")), translations, confirmed, product.code(),
+                product.onPage()));
         }
         return inputs;
     }

@@ -221,10 +221,10 @@ class SponsorProductIT extends PlayItSupport {
     }
 
     @Test
-    void aSponsorHasAtMostFiftyProducts() {
-        // F-C11: fifty is the declared value of qb.products.max, which setup created.
+    void aSponsorHasAtMostTheDeclaredLimit() {
+        // F-C11: twelve (Q119i) is the declared value of qb.products.max, which setup created.
         int max = Integer.parseInt(QbParams.defaultOf(QbParams.PRODUCTS_MAX));
-        assertThat(max).isEqualTo(50);
+        assertThat(max).isEqualTo(12);
         String token = sponsorToken(newSponsor(unique("s-q60b-many")));
         for (int i = 0; i < max; i++) {
             save(token, product("Item " + i, "100", "JPY", false));
@@ -232,7 +232,7 @@ class SponsorProductIT extends PlayItSupport {
         assertThat(codes(refused(SponsorProductProcesses.SAVE, token, product("One more", "100", "JPY", false), 422)))
             .containsExactly(SponsorPageCodes.PRODUCT_LIMIT);
         assertThat(items(PRODUCT_LIMIT, token, Map.of())).singleElement()
-            .satisfies(row -> assertThat(((Number) row.get("max")).intValue()).isEqualTo(50));
+            .satisfies(row -> assertThat(((Number) row.get("max")).intValue()).isEqualTo(12));
     }
 
     /**
@@ -252,7 +252,7 @@ class SponsorProductIT extends PlayItSupport {
             Map<String, Object> refusal = refused(SponsorProductProcesses.SAVE, token,
                 product("Fourth", "100", "JPY", false), 422);
             assertThat(codes(refusal)).containsExactly(SponsorPageCodes.PRODUCT_LIMIT);
-            assertThat(String.valueOf(refusal.get("violations"))).contains("2").doesNotContain("50");
+            assertThat(String.valueOf(refusal.get("violations"))).contains("2").doesNotContain("12");
             assertThat(items(PRODUCT_LIMIT, token, Map.of())).singleElement()
                 .satisfies(row -> assertThat(((Number) row.get("max")).intValue()).isEqualTo(2));
 
@@ -277,11 +277,12 @@ class SponsorProductIT extends PlayItSupport {
                 ProfilePackage.FORMAT, "schema", ProfilePackage.SCHEMA, "languages", List.of("en"), "products",
                 three.subList(0, 2))))).containsKey("plan");
         } finally {
-            run("PARAM_SET", admin(), body("key", QbParams.PRODUCTS_MAX, "value", "50"));
+            run("PARAM_SET", admin(), body("key", QbParams.PRODUCTS_MAX, "value",
+                QbParams.defaultOf(QbParams.PRODUCTS_MAX)));
         }
         save(token, product("Fourth", "100", "JPY", false));
         assertThat(items(PRODUCT_LIMIT, token, Map.of())).singleElement()
-            .satisfies(row -> assertThat(((Number) row.get("max")).intValue()).isEqualTo(50));
+            .satisfies(row -> assertThat(((Number) row.get("max")).intValue()).isEqualTo(12));
     }
 
     @Test

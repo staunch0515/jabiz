@@ -29,7 +29,7 @@ const PAGE: MySponsorPage = {
 }
 const PRODUCT: MyProduct = {
   productId: 'pr1', code: 'TEA-1', name: '緑茶', description: null, image: 'file-logo', price: '1200', currency: 'JPY',
-  shopUrl: 'https://acme.example/green', status: 'UNLISTED', seq: 1, takedownReason: null, revision: 1,
+  shopUrl: 'https://acme.example/green', status: 'UNLISTED', onPage: true, seq: 1, takedownReason: null, revision: 1,
   translations: { en: { name: 'Green tea' } }, translationHashes: {},
 }
 

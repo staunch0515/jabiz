@@ -32,7 +32,7 @@ export interface PromptParams {
 }
 
 /** The default of `qb.products.max`, for a page that could not read it. */
-export const DEFAULT_MAX_PRODUCTS = 50
+export const DEFAULT_MAX_PRODUCTS = 12
 
 /** The main prompt with the sponsor's parameters. */
 export function profilePrompt(p: PromptParams): string {

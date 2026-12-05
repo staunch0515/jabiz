@@ -97,7 +97,7 @@ public class SponsorProductConfig {
             .targetEntityType(QbSponsorProducts.PRODUCT)
             .scope(s -> s.fixed("status", QbSponsorProducts.LISTED))
             .publicRead(p -> p.fields("productId", "userId", "name", "description", "image", "price", "currency",
-                "shopUrl", "seq", "translations"))
+                "shopUrl", "seq", "translations", "onPage"))
             .permissions(QbPermissions.SPONSOR_VIEW_WRITE, QbPermissions.SPONSOR_VIEW_WRITE)
             .policy(p -> p.readOnly(true).allowTimeTravel(false))
             .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));
@@ -147,6 +147,12 @@ public class SponsorProductConfig {
     ProcessDefinition<SponsorProductProcesses.QuizProductsInput, SponsorProductProcesses.QuizProductsOutput,
         ProcessContext> qbQuizProductsSet() {
         return SponsorProductProcesses.quizProducts();
+    }
+
+    @Bean
+    ProcessDefinition<SponsorProductProcesses.PlacementInput, SponsorProductProcesses.PlacementOutput,
+        ProcessContext> qbProductPlacementSet() {
+        return SponsorProductProcesses.placementSet();
     }
 
     @Bean

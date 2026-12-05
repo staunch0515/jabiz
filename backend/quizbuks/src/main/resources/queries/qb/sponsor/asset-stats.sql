@@ -3,7 +3,8 @@ id: qb.sponsor.asset-stats
 description: >-
   The size and the places of each of the sponsor's assets (F-C2), for sorting the library by size and finding the
   unused ones: the bytes of its file (as uploaded; links to outside videos and web links have none), the bytes of its
-  texts, and how many places it was copied to
+  texts, and how many places it was copied to; Q119i (board S29): how many of them hold an older copy (the asset
+  changed since) and how many publications it was copied into (a prize card's places are publications)
 entities: [QbAsset, QbAssetUse, SysFile]
 datasets:
   QbAsset: urn:jabiz:dataset:me:QbAsset
@@ -14,6 +15,8 @@ results:
   fileBytes: { kind: { type: numeric, precision: 19, scale: 0 } }
   textBytes: { kind: { type: numeric, precision: 19, scale: 0 } }
   uses:      { kind: { type: numeric, precision: 9, scale: 0 } }
+  staleUses: { kind: { type: numeric, precision: 9, scale: 0 } }
+  publicationUses: { kind: { type: numeric, precision: 9, scale: 0 } }
 list:
   sorts: [fileBytes, uses]
   defaultSort: { field: fileBytes, asc: false }
@@ -36,9 +39,17 @@ SELECT
                     CROSS JOIN LATERAL jsonb_each(CASE WHEN jsonb_typeof(l.value) = 'object' THEN l.value
                                                        ELSE CAST('{}' AS jsonb) END) t
                     WHERE jsonb_typeof(t.value) = 'object'), 0) AS numeric(19, 0)) AS textBytes,
-    CAST((SELECT count(*) FROM {{QbAssetUse}} u WHERE u.{{QbAssetUse.assetId}} = a.{{QbAsset.assetId}})
-        AS numeric(9, 0)) AS uses
+    CAST(n.uses AS numeric(9, 0)) AS uses,
+    CAST(n.stale AS numeric(9, 0)) AS staleUses,
+    CAST(n.publications AS numeric(9, 0)) AS publicationUses
 FROM {{QbAsset}} a
+CROSS JOIN LATERAL (
+    SELECT count(*) AS uses,
+           count(*) FILTER (WHERE a.{{QbAsset.revision}} > u.{{QbAssetUse.assetRevision}}) AS stale,
+           count(DISTINCT u.{{QbAssetUse.targetId}}) FILTER (WHERE u.{{QbAssetUse.targetKind}} IN ('PUBLICATION_COVER',
+               'PUBLICATION_REDEEM', 'PUBLICATION_DIGITAL', 'PUBLICATION_REFERRAL', 'PUBLICATION_PRIZE')) AS publications
+    FROM {{QbAssetUse}} u
+    WHERE u.{{QbAssetUse.assetId}} = a.{{QbAsset.assetId}}) n
 LEFT JOIN {{SysFile}} fi ON fi.{{SysFile.fileId}} = a.{{QbAsset.image}}
 LEFT JOIN {{SysFile}} fp ON fp.{{SysFile.fileId}} = a.{{QbAsset.pdf}}
 LEFT JOIN {{SysFile}} fa ON fa.{{SysFile.fileId}} = a.{{QbAsset.audio}}

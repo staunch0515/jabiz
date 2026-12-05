@@ -10,6 +10,8 @@ import { SPONSOR } from '../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { formatPrice, priceScale } from '../qb/products'
 import { productsEn, productsJa, productsZh } from './messages'
+import { placementMessages } from './placementMessages'
+import { currencySign, moved, quizzesOf, shownParts } from './ProductsPage'
 import { QuizProductsPanel } from './QuizProductsPanel'
 import { readMyProducts } from './api'
 
@@ -76,6 +78,12 @@ function server(options: { products?: Record<string, unknown>[]; links?: Record<
         return json(200, { output: { productId: body?.productId ?? 'new1', status: 'LISTED', revision: 1 } })
       case '/api/processes/QB_PRODUCT_DELETE/latest':
         return json(200, { output: { productId: body?.productId, status: null, revision: 1 } })
+      case '/api/processes/QB_PRODUCT_PLACEMENT_SET/latest':
+        return json(200, { output: { productId: body?.product?.productId ?? 'new1',
+          status: body?.onPage || body?.quizIds?.length ? 'LISTED' : 'UNLISTED', revision: 3, quizzes: 1 } })
+      case '/api/queries/qb.sponsor.quizzes':
+        return json(200, { items: [{ quizId: 'qa', title: 'Bread' }, { quizId: 'qb', title: 'Cake' }],
+          offset: 0, limit: 50, total: 2 })
       case '/api/processes/QB_QUIZ_PRODUCTS_SET/latest':
         return json(200, { output: { quizId: body?.quizId, links: 1 } })
       default:
@@ -97,73 +105,109 @@ afterEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
-describe("the Sponsor's products (Q60b)", () => {
+describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
   it('have every text in every language, and format prices with their currency’s decimals', () => {
-    const english = keyPaths(productsEn)
-    for (const [lng, texts] of [['zh', productsZh], ['ja', productsJa]] as const) {
-      expect(keyPaths(texts), lng).toEqual(english)
+    for (const [name, en, others] of [['products', productsEn, [['zh', productsZh], ['ja', productsJa]]],
+      ['placement', placementMessages.en, [['zh', placementMessages.zh], ['ja', placementMessages.ja]]]] as const) {
+      const english = keyPaths(en)
+      for (const [lng, texts] of others) expect(keyPaths(texts), `${name} ${lng}`).toEqual(english)
+      for (const lng of LANGUAGES) {
+        expect(keyPaths(bundle(SPONSOR, lng)), lng).toEqual(expect.arrayContaining(english))
+      }
     }
-    for (const lng of LANGUAGES) {
-      expect(keyPaths(bundle(SPONSOR, lng)), lng).toEqual(expect.arrayContaining(english))
-      expect(emptyTexts(SPONSOR, lng), lng).toEqual([])
-    }
+    for (const lng of LANGUAGES) expect(emptyTexts(SPONSOR, lng), lng).toEqual([])
     expect(priceScale('JPY')).toBe(0)
     expect(priceScale('USD')).toBe(2)
     expect(formatPrice('1200', 'JPY', 'en')).toMatch(/1,200/)
     expect(formatPrice('9.5', 'USD', 'en')).toBe('$9.50')
   })
 
-  it('lists them with their state and the reason of a takedown', async () => {
-    server()
+  it('say where a product shows and move one in a list', () => {
+    const links = [{ quizId: 'qa', questionNo: 0, productId: 'p1', seq: 0 },
+      { quizId: 'qa', questionNo: 2, productId: 'p1', seq: 0 }, { quizId: 'qb', questionNo: 0, productId: 'p1', seq: 1 },
+      { quizId: 'qb', questionNo: 0, productId: 'p2', seq: 0 }]
+    expect(quizzesOf('p1', links)).toEqual(['qa', 'qb'])
+    expect(shownParts({ status: 'LISTED', onPage: true }, 2)).toEqual({ page: true, quizzes: 2 })
+    expect(shownParts({ status: 'LISTED', onPage: false }, 0)).toBeNull()
+    expect(shownParts({ status: 'UNLISTED', onPage: true }, 1)).toBeNull()
+    expect(moved(['a', 'b', 'c'], 0, 2)).toEqual(['b', 'c', 'a'])
+    expect(moved(['a', 'b', 'c'], 2, 0)).toEqual(['c', 'a', 'b'])
+    // Board S29b: "¥2,800", the sign alone beside the price field.
+    expect(formatPrice('2800', 'JPY', 'zh', true)).toBe('¥2,800')
+    expect(currencySign('JPY')).toBe('¥')
+    expect(currencySign('USD')).toBe('$')
+  })
+
+  it('lists them with their state, where they show, and the reason of a takedown in the panel', async () => {
+    server({ links: [{ quizId: 'qa', questionNo: 0, productId: 'p1', seq: 0 }] })
     window.history.replaceState(null, '', '/company/products')
     render(<App />)
     const rows = await screen.findAllByTestId('product')
     expect(rows.map((row) => row.dataset.status)).toEqual(['LISTED', 'TAKEN_DOWN'])
-    expect(within(rows[1]).getByTestId('product-takedown')).toHaveTextContent('Misleading')
+    expect(within(rows[1]).getByTestId('product-state')).toHaveTextContent('Taken down by the platform')
+    expect(screen.getByTestId('products-count')).toHaveTextContent('2 · at most 50')
+    // The first is open at the start.
+    expect(await screen.findByTestId('product-panel-name')).toHaveTextContent('Rye loaf')
+    // It starts from the links read: Rye shows with Bread.
+    const quizzes = await screen.findAllByTestId('product-quiz')
+    expect(within(quizzes[0]).getByTestId('product-quiz-check')).toBeChecked()
+    expect(within(quizzes[1]).getByTestId('product-quiz-check')).not.toBeChecked()
+    await userEvent.click(within(rows[1]).getByTestId('product-open'))
+    expect(await screen.findByTestId('product-takedown')).toHaveTextContent('Misleading')
     await expectAccessible()
   })
 
-  it('adds one, last, with its price as typed', async () => {
+  it('adds one in the panel, last, with where it shows', async () => {
     const { calls } = server()
     window.history.replaceState(null, '', '/company/products')
     render(<App />)
-    await userEvent.click(await screen.findByTestId('product-add'))
-    const dialog = await screen.findByTestId('product-dialog')
-    await userEvent.type(within(dialog).getByTestId('product-name'), 'Baguette')
-    await userEvent.type(within(dialog).getByTestId('product-price'), '350')
-    await userEvent.type(within(dialog).getByTestId('product-shop'), 'https://shop.example/baguette')
+    await screen.findAllByTestId('product')
+    await userEvent.click(screen.getByTestId('product-add'))
+    const panel = await screen.findByTestId('product-panel')
+    await userEvent.type(within(panel).getByTestId('product-name'), 'Baguette')
+    await userEvent.type(within(panel).getByTestId('product-price'), '350')
+    await userEvent.type(within(panel).getByTestId('product-shop'), 'https://shop.example/baguette')
     // Q100e: the sponsor's own code, trimmed.
-    await userEvent.type(within(dialog).getByTestId('product-code'), ' BREAD-1 ')
-    await userEvent.click(within(dialog).getByTestId('product-save'))
-    await waitFor(() => expect(calls('QB_PRODUCT_SAVE')).toHaveLength(1))
-    expect(calls('QB_PRODUCT_SAVE')[0]).toMatchObject({ productId: null, name: 'Baguette', price: '350',
-      currency: 'JPY', shopUrl: 'https://shop.example/baguette', listed: true, seq: 2, baseRevision: null,
-      code: 'BREAD-1' })
+    await userEvent.type(within(panel).getByTestId('product-code'), ' BREAD-1 ')
+    const quizzes = await within(panel).findAllByTestId('product-quiz')
+    expect(quizzes.map((quiz) => quiz.textContent)).toEqual(['Quiz “Bread”', 'Quiz “Cake”'])
+    await userEvent.click(within(quizzes[1]).getByTestId('product-quiz-check'))
+    await userEvent.click(within(panel).getByTestId('product-save'))
+    await waitFor(() => expect(calls('QB_PRODUCT_PLACEMENT_SET')).toHaveLength(1))
+    expect(calls('QB_PRODUCT_PLACEMENT_SET')[0]).toMatchObject({ onPage: true, quizIds: ['qb'],
+      product: { productId: null, name: 'Baguette', price: '350', currency: 'JPY',
+        shopUrl: 'https://shop.example/baguette', listed: true, seq: 2, baseRevision: null, code: 'BREAD-1' } })
   })
 
-  // F-C1c: the products are the asset library's tab; the hub's address and the one before it lead there.
+  it('cannot tick a quiz already showing three other products', async () => {
+    server({ links: ['x1', 'x2', 'x3'].map((productId, seq) => ({ quizId: 'qa', questionNo: 0, productId, seq })) })
+    window.history.replaceState(null, '', '/company/products')
+    render(<App />)
+    const quizzes = await within(await screen.findByTestId('product-panel')).findAllByTestId('product-quiz')
+    expect(within(quizzes[0]).getByTestId('product-quiz-check')).toBeDisabled()
+    expect(within(quizzes[1]).getByTestId('product-quiz-check')).toBeEnabled()
+  })
+
+  // F-C1c: the hub's address and the one before it lead to the products under the Sponsor's name.
   it.each(['/profile/products', '/products'])('leads %s to the products under the Sponsor’s name', async (from) => {
     server()
     window.history.replaceState(null, '', from)
     render(<App />)
     await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/company/products'))
     expect(await screen.findByTestId('products')).toBeInTheDocument()
-    expect(screen.getByTestId('page-tab-products')).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId('avatar-menu-open')).toHaveClass('text-primary')
-    // The hub no longer has a section of its own for them.
     expect(screen.queryByTestId('page-tab-products-section')).toBeNull()
   })
 
   it("shows the server's refusal of a price at the field", async () => {
-    server({ answers: { QB_PRODUCT_SAVE: () => json(422, { title: 'Unprocessable', status: 422, violations: [
-      { field: 'price', ruleCode: 'QB_PRODUCT_PRICE', message: 'No decimals in yen.' }] }) } })
+    server({ answers: { QB_PRODUCT_PLACEMENT_SET: () => json(422, { title: 'Unprocessable', status: 422, violations: [
+      { field: 'product.price', ruleCode: 'QB_PRODUCT_PRICE', message: 'No decimals in yen.' }] }) } })
     window.history.replaceState(null, '', '/company/products')
     render(<App />)
-    await userEvent.click((await screen.findAllByTestId('product-edit'))[0])
-    const dialog = await screen.findByTestId('product-dialog')
-    await userEvent.click(within(dialog).getByTestId('product-save'))
-    expect(await within(dialog).findByText('No decimals in yen.')).toBeInTheDocument()
-    expect(within(dialog).getByTestId('product-price')).toHaveAttribute('aria-invalid', 'true')
+    const panel = await screen.findByTestId('product-panel')
+    await userEvent.click(within(panel).getByTestId('product-save'))
+    expect(await within(panel).findByText('No decimals in yen.')).toBeInTheDocument()
+    expect(within(panel).getByTestId('product-price')).toHaveAttribute('aria-invalid', 'true')
   })
 
   // F-C11: the limit is the parameter qb.products.max, as the server reads it.
@@ -171,29 +215,19 @@ describe("the Sponsor's products (Q60b)", () => {
     const { calls } = server({ limit: 2 })
     window.history.replaceState(null, '', '/company/products')
     render(<App />)
-    expect(await screen.findByTestId('products-full')).toHaveTextContent('You have 2 products')
+    await waitFor(() => expect(screen.getByTestId('products-count')).toHaveTextContent('2 · at most 2'))
     expect(screen.getByTestId('product-add')).toBeDisabled()
-    expect(screen.getByTestId('products-intro')).toHaveTextContent('Up to 2 products.')
     await expectAccessible()
-    expect(calls('QB_PRODUCT_SAVE')).toEqual([])
+    expect(calls('QB_PRODUCT_PLACEMENT_SET')).toEqual([])
   })
 
-  it('with a higher limit, add more; unknown, leave it to the save', async () => {
-    server({ limit: 3 })
-    window.history.replaceState(null, '', '/company/products')
-    const { unmount } = render(<App />)
-    await waitFor(() => expect(screen.getByTestId('products-intro')).toHaveTextContent('Up to 3 products.'))
-    expect(await screen.findByTestId('product-add')).toBeEnabled()
-    expect(screen.queryByTestId('products-full')).toBeNull()
-    unmount()
-    vi.restoreAllMocks()
-
+  it('with the limit unknown, leave it to the save', async () => {
     server({ limit: 'fail' })
+    window.history.replaceState(null, '', '/company/products')
     render(<App />)
     expect(await screen.findAllByTestId('product')).toHaveLength(2)
-    await waitFor(() => expect(screen.getByTestId('products-intro')).not.toHaveTextContent(/\d/))
+    await waitFor(() => expect(screen.getByTestId('products-count')).toHaveTextContent('2 products'))
     expect(screen.getByTestId('product-add')).toBeEnabled()
-    expect(screen.queryByTestId('products-full')).toBeNull()
   })
 
   it('are read a page at a time, all of them', async () => {
@@ -204,16 +238,46 @@ describe("the Sponsor's products (Q60b)", () => {
     expect(products.at(-1)?.productId).toBe('p449')
   })
 
-  it('moves one by swapping places with its neighbour, and deletes one on confirmation', async () => {
+  it('moves one with the arrow keys on its handle', async () => {
     const { calls } = server()
     window.history.replaceState(null, '', '/company/products')
     render(<App />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Move Rye loaf down' }))
+    const handle = await screen.findByRole('button', { name: 'Move Rye loaf (arrow keys)' })
+    handle.focus()
+    await userEvent.keyboard('{ArrowDown}')
     await waitFor(() => expect(calls('QB_PRODUCT_SAVE')).toHaveLength(2))
     expect(calls('QB_PRODUCT_SAVE').map((c) => [c.productId, c.seq])).toEqual([['p2', 0], ['p1', 1]])
-    await userEvent.click(screen.getAllByTestId('product-delete')[0])
+  })
+
+  it('unlists one, and deletes one on confirmation, from its ··· menu', async () => {
+    const { calls } = server({ products: [RYE, CAKE, { ...RYE, productId: 'p3', name: 'Bun', status: 'UNLISTED', seq: 2 }] })
+    window.history.replaceState(null, '', '/company/products')
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'More for Rye loaf' }))
+    await userEvent.click(await screen.findByTestId('product-unlist'))
+    await waitFor(() => expect(calls('QB_PRODUCT_PLACEMENT_SET')).toHaveLength(1))
+    expect(calls('QB_PRODUCT_PLACEMENT_SET')[0]).toMatchObject({ onPage: false, quizIds: [],
+      product: { productId: 'p1', baseRevision: 2 } })
+    // Taken down, or not listed, it has nothing to unlist.
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(screen.getByRole('button', { name: 'More for Bun' }))
+    expect(await screen.findByTestId('product-delete')).toBeInTheDocument()
+    expect(screen.queryByTestId('product-unlist')).toBeNull()
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(screen.getByRole('button', { name: 'More for Cake' }))
+    expect(screen.queryByTestId('product-unlist')).toBeNull()
+    await userEvent.click(await screen.findByTestId('product-delete'))
     await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
-    await waitFor(() => expect(calls('QB_PRODUCT_DELETE')).toEqual([{ productId: 'p1' }]))
+    await waitFor(() => expect(calls('QB_PRODUCT_DELETE')).toEqual([{ productId: 'p2' }]))
+  })
+
+  it('shows no language switch while the page has one language', async () => {
+    server()
+    window.history.replaceState(null, '', '/company/products')
+    render(<App />)
+    await screen.findByTestId('product-panel')
+    expect(screen.queryByRole('radiogroup')).toBeNull()
+    expect(screen.queryByTestId('product-translations')).toBeNull()
   })
 })
 

@@ -37,20 +37,25 @@ import './messages'
  * publications of other Sponsors using the Sponsor's shared videos, each with the figures (the same as the user's)
  * and the entry its Sponsor sent, confirmed as read or sent back with a reason.
  */
-export function VideoUsesProvided() {
+export function VideoUsesProvided({ sharedVideoIds }: {
+  /** Q119i: only the uses of these shares (one asset's, in the library's panel); all when absent. */
+  sharedVideoIds?: readonly string[]
+} = {}) {
   const { t } = useTranslation(SPONSOR)
   const rows = useQuery({ queryKey: PROVIDED_QUERY, queryFn: () => readProvidedUses() })
+  const list = rows.data && sharedVideoIds
+    ? rows.data.filter((row) => row.sharedVideoId != null && sharedVideoIds.includes(row.sharedVideoId)) : rows.data
   return (
     <section className="flex flex-col gap-3" aria-labelledby="video-uses-provided-title" data-testid="video-uses-provided">
       <h2 id="video-uses-provided-title" className="text-lg font-semibold">{t('videoUses.providedTitle')}</h2>
       <p className="text-muted-foreground text-sm">{t('videoUses.providedHint')}</p>
       {rows.isError && <p className="text-destructive text-sm" role="alert">{problemText(rows.error)}</p>}
-      {rows.data && rows.data.length === 0 && (
+      {list && list.length === 0 && (
         <p className="text-muted-foreground text-sm" data-testid="video-uses-provided-empty">{t('videoUses.providedEmpty')}</p>
       )}
-      {rows.data && rows.data.length > 0 && (
+      {list && list.length > 0 && (
         <ul className="flex flex-col gap-3">
-          {rows.data.map((row) => <ProvidedUse key={row.publicationId} row={row} />)}
+          {list.map((row) => <ProvidedUse key={row.publicationId} row={row} />)}
         </ul>
       )}
     </section>
