@@ -1,0 +1,94 @@
+/*---
+id: qb.sponsor.prizes-done
+description: "Q119e (board S15–17): the prizes handed over, paid or sent since a time, newest first, with how each was done; searched by taker or publication"
+entities: [QbRedemption, QbCashReward, QbDigitalPrize, QbPublicationCard, QbProfile]
+datasets:
+  QbRedemption: urn:jabiz:dataset:sponsor:QbRedemption
+  QbCashReward: urn:jabiz:dataset:sponsor:QbCashReward
+  QbDigitalPrize: urn:jabiz:dataset:sponsor:QbDigitalPrize
+  QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
+  QbProfile: urn:jabiz:dataset:default:QbProfile
+params:
+  since: { kind: { type: temporal, role: EVENT_TIME }, description: "Only those done at or after this time (the page's today: the start of the Sponsor's day)" }
+  q:     { kind: { type: text, maxLength: 100 }, description: "Only those whose taker's name or publication's name contains this text" }
+results:
+  itemId:          { kind: { type: text, maxLength: 36 } }
+  kind:            { kind: { type: text, maxLength: 10 } }
+  how:             { kind: { type: text, maxLength: 10 } }
+  handlerName:     { from: QbProfile.displayName }
+  takerName:       { from: QbProfile.displayName }
+  description:     { from: QbRedemption.description }
+  amount:          { kind: { type: monetary, currency: JPY, scale: 0 } }
+  publicationId:   { from: QbPublicationCard.publicationId }
+  publicationName: { from: QbPublicationCard.name }
+  doneAt:          { kind: { type: temporal, role: EVENT_TIME } }
+list:
+  sorts:   [doneAt]
+  defaultSort: { field: doneAt, asc: false }
+  key: [kind, itemId]
+permissions: [qb.publication.write]
+---*/
+-- The sponsor's own only (the datasets' scope). how says how it was done, as the page writes it:
+--   SCANNED  the taker scanned the counter's rotating code (handed over, nobody confirmed);
+--   SELF     the sponsor confirmed a claim;  STAFF  one of the sponsor's staff did (handlerName, Q39);
+--   PAID     a cash reward marked paid (Q32);  SENT  a digital prize delivered (Q33).
+-- Another sponsor's benefit is handed over by its provider, not here (fulfillerId), as in qb.sponsor.redemptions.
+-- The text is found as written: strpos takes it literally.
+SELECT x.*
+FROM (
+    SELECT
+        CAST(r.{{QbRedemption.redemptionId}} AS varchar(36)) AS itemId,
+        CAST('STORE' AS varchar(10))                         AS kind,
+        CAST(CASE WHEN r.{{QbRedemption.claimKind}} = 'ROTATING' THEN 'SCANNED'
+                  WHEN r.{{QbRedemption.redeemedBy}} = r.{{QbRedemption.publisherId}} THEN 'SELF'
+                  ELSE 'STAFF' END AS varchar(10))           AS how,
+        b.{{QbProfile.displayName}}                          AS handlerName,
+        p.{{QbProfile.displayName}}                          AS takerName,
+        r.{{QbRedemption.description}}                       AS description,
+        r.{{QbRedemption.amount}}                            AS amount,
+        c.{{QbPublicationCard.publicationId}}                AS publicationId,
+        c.{{QbPublicationCard.name}}                         AS publicationName,
+        r.{{QbRedemption.redeemedAt}}                        AS doneAt
+    FROM {{QbRedemption}} r
+    JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = r.{{QbRedemption.publicationId}}
+    LEFT JOIN {{QbProfile}} p ON p.{{QbProfile.userId}} = r.{{QbRedemption.userId}}
+    LEFT JOIN {{QbProfile}} b ON b.{{QbProfile.userId}} = r.{{QbRedemption.redeemedBy}}
+                             AND r.{{QbRedemption.redeemedBy}} <> r.{{QbRedemption.publisherId}}
+    WHERE r.{{QbRedemption.status}} = 'REDEEMED' AND r.{{QbRedemption.fulfillerId}} IS NULL
+    UNION ALL
+    SELECT
+        CAST(k.{{QbCashReward.cashRewardId}} AS varchar(36)),
+        CAST('CASH' AS varchar(10)),
+        CAST('PAID' AS varchar(10)),
+        CAST(NULL AS varchar(200)),
+        p.{{QbProfile.displayName}},
+        CAST(NULL AS varchar(1000)),
+        k.{{QbCashReward.amount}},
+        c.{{QbPublicationCard.publicationId}},
+        c.{{QbPublicationCard.name}},
+        k.{{QbCashReward.markedPaidAt}}
+    FROM {{QbCashReward}} k
+    JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = k.{{QbCashReward.publicationId}}
+    LEFT JOIN {{QbProfile}} p ON p.{{QbProfile.userId}} = k.{{QbCashReward.userId}}
+    WHERE k.{{QbCashReward.status}} IN ('MARKED_PAID', 'CONFIRMED') AND k.{{QbCashReward.markedPaidAt}} IS NOT NULL
+    UNION ALL
+    SELECT
+        CAST(g.{{QbDigitalPrize.digitalPrizeId}} AS varchar(36)),
+        CAST('DIGITAL' AS varchar(10)),
+        CAST('SENT' AS varchar(10)),
+        CAST(NULL AS varchar(200)),
+        p.{{QbProfile.displayName}},
+        g.{{QbDigitalPrize.description}},
+        g.{{QbDigitalPrize.amount}},
+        c.{{QbPublicationCard.publicationId}},
+        c.{{QbPublicationCard.name}},
+        g.{{QbDigitalPrize.deliveredAt}}
+    FROM {{QbDigitalPrize}} g
+    JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = g.{{QbDigitalPrize.publicationId}}
+    LEFT JOIN {{QbProfile}} p ON p.{{QbProfile.userId}} = g.{{QbDigitalPrize.userId}}
+    WHERE g.{{QbDigitalPrize.status}} IN ('DELIVERED', 'CONFIRMED') AND g.{{QbDigitalPrize.deliveredAt}} IS NOT NULL
+) x
+WHERE (CAST(:since AS timestamptz) IS NULL OR x.doneAt >= :since)
+  AND (CAST(:q AS text) IS NULL
+       OR strpos(lower(coalesce(x.takerName, '')), lower(CAST(:q AS text))) > 0
+       OR strpos(lower(coalesce(CAST(x.publicationName AS text), '')), lower(CAST(:q AS text))) > 0)

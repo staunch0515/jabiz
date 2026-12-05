@@ -3,7 +3,7 @@ id: qb.app.inbox-unread
 description: >-
   How many messages and announcements of the taker's inbox are unread (the navigation's badge, U-61), each counted to
   at most 99
-entities: [QbMessage, QbBroadcastFeed, QbBroadcastTarget, QbBroadcastReceipt, QbInboxState, QbProfile, QbCountry, QbPublicationCard, QbPublicationOwner, QbBlock, QbAttempt, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation]
+entities: [QbMessage, QbBroadcastFeed, QbBroadcastTarget, QbBroadcastReceipt, QbInboxState, QbProfile, QbCountry, QbPublicationCard, QbPublicationOwner, QbBlock, QbAttempt, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation, QbInvitation]
 datasets:
   QbMessage: urn:jabiz:dataset:me:QbMessage
   QbBroadcastFeed: urn:jabiz:dataset:default:QbBroadcastFeed
@@ -12,6 +12,7 @@ datasets:
   QbInboxState: urn:jabiz:dataset:me:QbInboxState
   QbProfile: urn:jabiz:dataset:me:QbProfile
   QbCountry: urn:jabiz:dataset:default:QbCountry
+  QbInvitation: urn:jabiz:dataset:me:QbInvitation
   QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
   QbPublicationOwner: urn:jabiz:dataset:me:QbPublicationOwner
   QbBlock: urn:jabiz:dataset:me:QbBlock
@@ -68,7 +69,13 @@ unread_feed AS NOT MATERIALIZED (
                   AND me.registered_at <= f.{{QbBroadcastFeed.sentAt}})
           AND (f.{{QbBroadcastFeed.senderKind}} <> 'SPONSOR'
                OR c.{{QbPublicationCard.status}} IN ('SCHEDULED', 'LIVE') AND NOT c.{{QbPublicationCard.forSponsors}}
-                  AND string_to_array(c.{{QbPublicationCard.regions}}, ',') && string_to_array(me.me_regions, ',')
+                  -- Q119e §3 B2 (S19, refines D-Q25-8): a notice about an invited publication reaches only the invitees who
+                  -- opened their invitation with an account (the caller's claimed rows), never everybody in its card's GLOBAL.
+                  AND (c.{{QbPublicationCard.audience}} = 'PUBLIC'
+                       AND string_to_array(c.{{QbPublicationCard.regions}}, ',') && string_to_array(me.me_regions, ',')
+                       OR c.{{QbPublicationCard.audience}} = 'INVITED'
+                          AND EXISTS (SELECT 1 FROM {{QbInvitation}} inv
+                                      WHERE inv.{{QbInvitation.publicationId}} = c.{{QbPublicationCard.publicationId}}))
                   -- Q59b: as the inbox's list.
                   AND (CAST(:languages AS text) IS NULL
                        OR string_to_array(coalesce(c.{{QbPublicationCard.languages}}, c.{{QbPublicationCard.language}}), ',')

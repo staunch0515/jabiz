@@ -333,6 +333,11 @@ class DigitalPrizeIT extends PlayItSupport {
                 .containsEntry("status", "OPEN"));
         deliverEvents();
         assertThat(InboxItSupport.kindsOf(sponsor)).contains("DIGITAL_DISPUTED");
+        // Q119e S15: the 领奖 queue shows it under 争议 only, as the platform's to decide.
+        assertThat(rows("qb.sponsor.prize-queue", sponsorToken, Map.of("filter", "DISPUTE"))).singleElement()
+            .satisfies(row -> assertThat(row).containsEntry("kind", "DIGITAL").containsEntry("disputed", true)
+                .containsEntry("disputeNote", "The code was used already"));
+        assertThat(rows("qb.sponsor.prize-queue", sponsorToken, Map.of("filter", "DIGITAL"))).isEmpty();
         // Disputed, it still opens (the taker shows the sponsor what they got).
         assertThat(run(DigitalPrizeProcesses.OPEN, firstToken, body("digitalPrizeId", digitalPrizeId)))
             .containsEntry("prizeContent", "GIFT-0002-BBBB").containsEntry("status", "DISPUTED");
@@ -346,6 +351,12 @@ class DigitalPrizeIT extends PlayItSupport {
         sponsorToken = sponsorToken(sponsor);
         assertThat(run(DigitalPrizeProcesses.RESOLVE, digitalAdmin(), body("digitalPrizeId", digitalPrizeId,
             "resolution", "UNDELIVERED", "note", "The sponsor agrees"))).containsEntry("status", "DUE");
+        // Owed again by hand: it waits in the queue under 数字奖品.
+        assertThat(rows("qb.sponsor.prize-queue", sponsorToken, Map.of("filter", "DIGITAL"))).singleElement()
+            .satisfies(row -> assertThat(row).containsEntry("kind", "DIGITAL").containsEntry("status", "DUE")
+                .containsEntry("disputed", false));
+        assertThat(rows("qb.sponsor.prize-queue-counts", sponsorToken, Map.of())).singleElement()
+            .satisfies(row -> assertThat(((Number) row.get("digital")).intValue()).isEqualTo(1));
         Map<String, Object> owed = prize(firstAttempt);
         assertThat(owed).containsEntry("resolution", "UNDELIVERED").containsEntry("sealed_content", null)
             .containsEntry("hint", null).containsEntry("delivered_at", null).containsEntry("resolve_note",
