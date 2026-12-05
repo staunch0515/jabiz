@@ -5943,7 +5943,7 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 | 17zz38-1 | `executeQueries` 按读取的顺序分组，每组的选择列表（每个读取：列数 + 行号一项；语句另加两项）不超过 `MAX_SELECT_LIST` = 1664，每组一条语句、依次发出，结果按读取的顺序。一个读取至多 1600 列，总能单独成组；常见的读取仍是一条语句（`StatementBudgetIT` 不变）。03 §3.1、D46 |
 | 17zz38-2 | 测试：`CombinedReadWidthIT`（测试迁移 `V1022__it_wide_row.sql`、`ItWideFixtures`：402 列的实体；6 个读取修改前 1664 的错误，修改后两条语句、每个读取的行都在；4 个读取正好一条语句）；`CombinedReadCostIT`、`StatementBudgetIT`、`WriteCombiningIT` 照旧通过 |
 
-**17zz38 状态**：实施中。
+**17zz38 状态**：已合并（#881，2026-12-05）；QuizBuks 经同步 PR #890 接上。
 
 ### 17zz39 入口页的品牌栏样式（2026-12-05，QuizBuks Q119h）
 
@@ -5961,7 +5961,7 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 | 17zz39-6 | `SignUpForm`：`lead`（引导句）、`providersFirst`（第三方在前，之后"或者用邮箱"）、`nameFirst`、`confirmPassword={false}`、`mailLanguage={false}`（邮件语言即页面语言，不问）、`emailHint`、`passwordRule`（入口策略的最短长度）、`sentActions="buttons"`（已寄出的一张卡：图标、"再寄一次"与"换个邮箱"两个按钮）。12 §14.2 |
 | 17zz39-7 | `SignInForm.passkeyHint`：通行密钥按钮下一行说明（`aria-describedby`）。`MailLinkPage`：`confirmPassword={false}`（设新密码只输一次，地址写在说明里 `reset.forBefore` / `forAfter`）、`otherAddress={false}`（加入时不显示"用别的邮箱"）、`invalidLink="signIn"`（不能用的链接只说明并回到登录，不放重寄表单）、`notMe`（邮件登录页的"不是我"）；验证成功的标题与下一步按钮为 `account.verifiedTitle` / `verifiedNext`。测试：`entry-options.test.tsx`（各选项、axe、缺省不变） |
 
-**17zz39 状态**：开发中（`1.3/phase-17zz38-entry-panel`；编号原为 17zz38，与 #881 重复，改为 17zz39）。
+**17zz39 状态**：已合并（#882，2026-12-05；编号原为 17zz38，与 #881 重复，改为 17zz39）；QuizBuks 经同步 PR #890 接上。
 
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
