@@ -1,6 +1,6 @@
 import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { SPONSOR } from '../messages'
@@ -166,15 +166,16 @@ describe('the accounts (boards S25–28)', () => {
     expect(within(wallet).getByTestId('money-card-wallet-top-up')).toHaveTextContent('充值')
     // Selling back is off: no button.
     expect(within(wallet).queryByTestId('money-card-wallet-sell')).toBeNull()
-    expect(within(wallet).getByTestId('money-card-wallet-transactions')).toHaveAttribute('href',
-      '/money/transactions?account=WALLET')
-    expect(within(wallet).getByTestId('money-card-wallet-details')).toHaveAttribute('href', '/money/wallet')
+    // The card's name is its name, not a link, and the card has no "明细" (board S25 draws neither).
+    expect(within(wallet).queryByRole('link', { name: '学分钱包' })).toBeNull()
+    expect(within(wallet).queryByRole('link')).toBeNull()
 
     const fee = screen.getByTestId('money-card-fee')
     expect(within(fee).getByTestId('money-card-fee-amount')).toHaveTextContent('¥ 96,000')
     expect(within(fee).getByTestId('money-card-fee-reserved')).toHaveTextContent('为发布预留¥ 3,000')
     expect(within(fee).getByTestId('money-card-fee-unpaid')).toHaveTextContent('未付账单无')
-    // The lines the board does not show only when they are not zero.
+    // Only the board's three lines, whatever else the account holds.
+    expect(within(fee).getAllByRole('term').map((term) => term.textContent)).toEqual(['其中赠送额度', '为发布预留', '未付账单'])
     expect(within(fee).queryByTestId('money-card-fee-from-operator')).toBeNull()
     expect(within(fee).queryByTestId('money-card-fee-entry-fees')).toBeNull()
     await waitFor(() => expect(within(fee).getByTestId('money-card-fee-buy')).toBeInTheDocument())
@@ -189,6 +190,7 @@ describe('the accounts (boards S25–28)', () => {
     await waitFor(() => expect(rows[0]).toHaveTextContent('11 月平台费：配送费 ¥ 1,100 · 按条件计费 ¥ 100¥ 1,200已付'))
     expect(within(bills).getByTestId('money-bills-all')).toHaveAttribute('href', '/money/bills')
     expect(screen.queryByTestId('money-short-note')).toBeNull()
+    expect(page).not.toHaveTextContent(/money\./)
     await expectAccessible()
   })
 
@@ -204,16 +206,17 @@ describe('the accounts (boards S25–28)', () => {
     open('/money/accounts')
     const note = await screen.findByTestId('money-short-note')
     expect(note).toHaveTextContent('学分钱包可能不够：进行中和排期中的发布最多还要付 7,580 学分（台地茶 4,580、滇红 3,000），'
-      + '钱包里有 5,000 学分。')
+      + '钱包里有 5,000。不够时奖励会排队，等你充值后补发。')
     expect(note).toHaveTextContent('另有 1 个发布没有设预算上限，不在这个数里。')
     expect(within(note).getByTestId('money-short-top-up')).toHaveTextContent('充值到学分钱包')
     await expectAccessible()
   })
 
-  it('say how many days are left when that is what warns', async () => {
+  it('say nothing when the most still to pay fits in the wallet (the board has only the one sentence)', async () => {
     server({ today: { walletAvailable: 50000, walletMaxOutstanding: 1000, walletRunwayDays: 3, walletRunway: 1 } })
     open('/money/accounts')
-    expect(await screen.findByTestId('money-short-note')).toHaveTextContent('按最近 7 天的速度，学分钱包还够 3 天。')
+    await screen.findByTestId('money-card-wallet')
+    expect(screen.queryByTestId('money-short-note')).toBeNull()
   })
 
   it('have no Kudos wallet for a Sponsor who may not pay in Kudos, and no warning', async () => {
@@ -231,7 +234,7 @@ describe('the transactions (board S24)', () => {
     open('/money/transactions')
     await screen.findByTestId('money-transactions')
     expect(screen.getByTestId('page-tab-transactions')).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByTestId('ledger-month')).toHaveTextContent('（到今天）')
+    expect(screen.getByLabelText('月份')).toHaveTextContent('12 月（到今天）')
     const sums = screen.getByTestId('ledger-sums')
     await waitFor(() => expect(within(sums).getByTestId('ledger-sum-incoming')).toHaveTextContent('10,000 学分'))
     expect(within(sums).getByTestId('ledger-sum-rewards')).toHaveTextContent('15,000 学分')
@@ -244,20 +247,58 @@ describe('the transactions (board S24)', () => {
     expect(rows[0]).toHaveTextContent('初冬品茶挑战 · 5 位学者')
     expect(within(rows[0]).getByTestId('ledger-amount')).toHaveTextContent('−15,000')
     expect(within(rows[0]).getByTestId('ledger-balance')).toHaveTextContent('128,400')
-    expect(within(rows[0]).getByTestId('ledger-publication')).toHaveAttribute('href', '/money/transactions?publication=p1')
+    expect(within(rows[0]).queryByRole('link')).toBeNull()
+    expect(within(rows[0]).getByText(/^12\/2 \d\d:30$/)).toBeInTheDocument()
     // Buying Kudos is two rows, one on each account.
     expect(rows[1].getAttribute('data-account')).toBe('WALLET')
     expect(rows[2].getAttribute('data-account')).toBe('FEE')
     expect(within(rows[1]).getByTestId('ledger-amount')).toHaveTextContent('+3,000')
-    // A top-up has its receipt behind "···"; the others have no menu.
-    expect(within(rows[3]).getByTestId('ledger-row-menu')).toBeInTheDocument()
-    expect(within(rows[0]).queryByTestId('ledger-row-menu')).toBeNull()
+    // A paid top-up says "信用卡 · 可以开收据", and that downloads the receipt; no menus, no pages, no view switch.
+    expect(rows[3]).toHaveTextContent('信用卡 · 可以开收据')
+    expect(within(rows[3]).getByTestId('ledger-receipt')).toHaveTextContent('可以开收据')
+    expect(within(rows[0]).queryByTestId('ledger-receipt')).toBeNull()
+    expect(screen.queryByRole('button', { name: '···' })).toBeNull()
+    expect(screen.queryByRole('navigation', { name: /分页|page/i })).toBeNull()
     expect(screen.getByRole('columnheader', { name: '金额（学分；平台费账户为 ¥）' })).toBeInTheDocument()
+    expect(within(sums).getByTestId('ledger-sum-rewards')).toHaveTextContent('12 月付出的奖励')
+    // Every text is a message, never its key.
+    expect(screen.getByTestId('money-transactions')).not.toHaveTextContent(/money\./)
     // The last page: "see the month before".
     expect(screen.getByTestId('ledger-more')).toHaveTextContent('再看 11 月的')
     const ledger = asked.find((a) => a.path === '/api/queries/qb.sponsor.money-ledger')!
     expect(Object.keys((ledger.body as { params: object }).params).sort()).toEqual(['from', 'to'])
     await expectAccessible()
+  })
+
+  it('write a single reward with its Taker and tier, and a bill payment with what the bill was for', async () => {
+    server({ ledger: [
+      { rowKey: 'r1', kind: 'REWARD', account: 'WALLET', occurredAt: '2026-12-02T04:30:00Z', amount: '-60',
+        balance: '4000', entries: '1', takers: '1', publicationId: 'p1', publicationName: '台地茶和古树茶，喝得出来吗',
+        userKey: 'a'.repeat(32), userName: '张远', score: '72', fullScore: '100', tierFrom: '60' },
+      { rowKey: 'f1', kind: 'FEE_PAID', account: 'FEE', occurredAt: '2026-12-01T00:00:00Z', amount: '-1200',
+        balance: '96000', entries: '1', feePeriod: '2026-11', invoiceId: 'i1' },
+    ] })
+    open('/money/transactions')
+    const rows = await screen.findAllByTestId('ledger-row')
+    expect(rows[0]).toHaveTextContent('学分奖励台地茶和古树茶，喝得出来吗 · 张远 · 60 分档')
+    expect(rows[0]).not.toHaveTextContent('72')
+    expect(rows[1]).toHaveTextContent('付 11 月账单')
+    await waitFor(() => expect(rows[1]).toHaveTextContent('配送费 ¥ 1,100 · 按条件计费 ¥ 100 · 从平台费账户付'))
+  })
+
+  it('say a bill paid by the automatic payment was paid automatically (boards S24, S25)', async () => {
+    server({ invoices: [{ invoiceId: 'i1', invoiceNo: 'QBI-1', period: '2026-11', total: '1200', paidAmount: '1200',
+      creditApplied: '0', status: 'PAID', autoPaid: true, issuedAt: '2026-12-01T00:00:00Z' }] })
+    open('/money/accounts')
+    const [bill] = await screen.findAllByTestId('money-bill')
+    expect(within(bill).getByTestId('money-bill-state')).toHaveTextContent('已付 · 自动')
+    cleanup()
+
+    server({ ledger: [{ rowKey: 'f1', kind: 'FEE_PAID', account: 'FEE', occurredAt: '2026-12-01T00:00:00Z',
+      amount: '-1200', balance: '96000', entries: '1', feePeriod: '2026-11', invoiceId: 'i1', invoiceAutoPaid: true }] })
+    open('/money/transactions')
+    const [row] = await screen.findAllByTestId('ledger-row')
+    await waitFor(() => expect(row).toHaveTextContent('配送费 ¥ 1,100 · 按条件计费 ¥ 100 · 自动从平台费账户付'))
   })
 
   it('narrow to an account from the address, with the unit in the column head', async () => {

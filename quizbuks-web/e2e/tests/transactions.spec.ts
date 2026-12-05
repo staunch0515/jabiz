@@ -9,9 +9,8 @@ import { fundedSponsor, takerInJapan } from './wallet'
 /**
  * The Sponsor app's transactions (Q119f, board S24; before it Q9b, M-50 – M-52): a Sponsor who topped up 1,000 Kudos
  * publishes a quiz paying 600; one Taker is paid, the next waits for a top-up (no ledger move yet: the Kudos wallet's
- * card says it waits). The month's rows and sums show exactly these, never another Sponsor's; narrowing to one Taker
- * (from the reward's row) or to the publication (from its page) narrows the rows, and the downloaded CSV has the rows
- * shown.
+ * card says it waits). The month's rows and sums show exactly these, never another Sponsor's; the reward's row names
+ * the Taker, the downloaded CSV has the rows shown, and arriving from the publication's page narrows to its rows.
  */
 test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
@@ -27,7 +26,7 @@ async function downloadedCsv(page: Page, testId: string): Promise<string[]> {
   return text.replace(/^\uFEFF/, '').split(/\r\n/).filter((line) => line !== '')
 }
 
-test('a Sponsor reads, narrows and exports their transactions', async ({ page, request }) => {
+test('a Sponsor reads and exports their transactions', async ({ page, request }) => {
   test.setTimeout(240_000)
   // Another sponsor's top-up of a distinct amount, which must never show.
   await fundedSponsor(request, 1500)
@@ -48,8 +47,6 @@ test('a Sponsor reads, narrows and exports their transactions', async ({ page, r
   await expect(page).toHaveURL(/\/sponsor\/money\/accounts$/)
   await expect(page.getByTestId('money-card-wallet-amount')).toHaveText('400 Kudos')
   await expect(page.getByTestId('money-card-wallet-pending')).toContainText('600')
-  await page.getByTestId('money-card-wallet-transactions').click()
-  await expect(page).toHaveURL(/\/sponsor\/money\/transactions\?account=WALLET$/)
   await page.getByTestId('page-tab-transactions').click()
   await expect(page).toHaveURL(/\/sponsor\/money\/transactions$/)
   const rows = page.getByTestId('ledger-row')
@@ -71,17 +68,9 @@ test('a Sponsor reads, narrows and exports their transactions', async ({ page, r
   await page.getByRole('radio', { name: 'All accounts' }).click()
   await expect(rows).toHaveCount(2)
 
-  // Only Mia's, from her name on the reward's row.
-  await reward.getByTestId('ledger-taker').click()
-  await expect(page.getByTestId('ledger-clear-user')).toContainText(miaName)
-  await expect(rows).toHaveCount(1)
-  const mine = await downloadedCsv(page, 'ledger-export-csv')
-  expect(mine).toHaveLength(1 + 1)
-  expect(mine[1]).toContain(miaName)
-
-  // Everything again: the export has every row of this sponsor's, none of the other's.
-  await page.getByTestId('ledger-clear-user').click()
-  await expect(rows).toHaveCount(2)
+  // The reward's row: the publication, the Taker and the tier (board S24); the export has every row of this
+  // sponsor's, none of the other's.
+  await expect(reward).toContainText(`${miaName} · `)
   const all = await downloadedCsv(page, 'ledger-export-csv')
   expect(all).toHaveLength(1 + 2)
   expect(all.join('\n')).not.toContain('1500')

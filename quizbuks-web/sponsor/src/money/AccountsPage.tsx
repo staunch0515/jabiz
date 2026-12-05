@@ -10,7 +10,7 @@ import {
   notify,
 } from '@jabiz/ui'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ChevronRight, FileDown } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
@@ -22,7 +22,7 @@ import { Link } from '../qb/router'
 import { readToday, TODAY_QUERY } from '../today/api'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
 import { useShellState } from '../shell/context'
-import { AI_CREDIT_PATH, BILLS_PATH, FEE_ACCOUNT_PATH, TRANSACTIONS_PATH, WALLET_PATH } from '../shell/paths'
+import { BILLS_PATH } from '../shell/paths'
 import { Exchange, TopUpDialog } from '../wallet/WalletPage'
 import {
   available,
@@ -41,7 +41,7 @@ import {
   type TopUpTarget,
 } from '../wallet/api'
 import { formatYen } from './format'
-import { ledgerParams, monthOf, readLedgerSummary, readOutstanding, type AccountFilter } from './api'
+import { ledgerParams, monthOf, readLedgerSummary, readOutstanding } from './api'
 import { MONEY_QUERY } from './ids'
 import './messages'
 
@@ -50,8 +50,6 @@ const NAMED = 3
 /** The latest bills on the page; the rest on the bills tab (Q119f, the main session's answer 2). */
 const LATEST_BILLS = 3
 
-/** The transactions of one account, this month. */
-export const accountTransactions = (account: AccountFilter) => `${TRANSACTIONS_PATH}?account=${account}`
 
 /**
  * The money area's accounts (Q119f, board S25–28): the shortfall note, the three accounts as cards and the latest
@@ -116,8 +114,8 @@ function ShortNote({ onTopUp }: { onTopUp: () => void }) {
   const warn = today.data?.walletRunway === true
   const parts = useQuery({ queryKey: [...MONEY_QUERY, 'outstanding'], queryFn: readOutstanding, enabled: warn })
   if (!warn || !today.data) return null
-  const byDays = today.data.walletMaxOutstanding <= today.data.walletAvailable && today.data.walletRunwayDays !== null
-  if (!byDays && !parts.data) return null
+  // The board's sentence: the most still to pay is more than the wallet holds.
+  if (today.data.walletMaxOutstanding <= today.data.walletAvailable || !parts.data) return null
   const rows = parts.data ?? []
   const bounded = rows.filter((row) => !row.unbounded && row.outstanding > 0)
   const unbounded = rows.filter((row) => row.unbounded).length
@@ -128,9 +126,9 @@ function ShortNote({ onTopUp }: { onTopUp: () => void }) {
       <AlertDescription className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span className="min-w-0 flex-[1_1_32rem] leading-relaxed">
           <b className="font-semibold">{t('money.short.title')}</b>
-          {byDays ? t('money.short.days', { count: today.data.walletRunwayDays ?? 0 }) : t('money.short.text', { total: formatKudos(today.data.walletMaxOutstanding), list: named.join('、'),
-            available: formatKudos(today.data.walletAvailable) })}
-          {!byDays && unbounded > 0 && <> {t('money.short.unbounded', { count: unbounded })}</>}
+          {t('money.short.text', { total: formatKudos(today.data.walletMaxOutstanding), list: named.join('、'),
+            available: Math.round(today.data.walletAvailable).toLocaleString() })}
+          {unbounded > 0 && <> {t('money.short.unbounded', { count: unbounded })}</>}
         </span>
         <Button className="bg-foreground text-background hover:bg-foreground/90 rounded-full"
           data-testid="money-short-top-up" onClick={onTopUp}>{t('money.short.action')}</Button>
@@ -140,13 +138,11 @@ function ShortNote({ onTopUp }: { onTopUp: () => void }) {
 }
 
 /** One account (board S25–28): its name, what it is for, the amount, its lines and its buttons. */
-function AccountCard({ id, account, amount, lines, actions, details }: {
+function AccountCard({ id, amount, lines, actions }: {
   id: 'wallet' | 'fee' | 'ai'
-  account: AccountFilter
   amount: ReactNode
   lines: { key: string; label: string; value: ReactNode }[]
   actions: ReactNode
-  details: string
 }) {
   const { t } = useTranslation(SPONSOR)
   const name = t(`money.card.${id}.name`)
@@ -154,9 +150,7 @@ function AccountCard({ id, account, amount, lines, actions, details }: {
     <section aria-labelledby={`money-card-${id}-name`} data-testid={`money-card-${id}`}
       className="bg-card flex flex-col gap-2.5 rounded-2xl border p-5">
       <h2 id={`money-card-${id}-name`} className="text-[17px] font-bold">
-        <Link to={accountTransactions(account)} aria-label={t('money.card.transactions', { name })}
-          className="hover:text-primary focus-visible:ring-ring rounded-sm outline-none focus-visible:ring-2"
-          data-testid={`money-card-${id}-transactions`}>{name}</Link>
+        {name}
       </h2>
       <p className="text-muted-foreground text-sm leading-relaxed">{t(`money.card.${id}.what`)}</p>
       <p className="text-3xl font-bold" data-testid={`money-card-${id}-amount`}>{amount}</p>
@@ -170,9 +164,6 @@ function AccountCard({ id, account, amount, lines, actions, details }: {
       </dl>
       <div className="mt-auto flex flex-wrap gap-2 pt-1.5">
         {actions}
-        <Button asChild variant="ghost" className="text-muted-foreground rounded-full">
-          <Link to={details} data-testid={`money-card-${id}-details`}>{t('money.card.details')}</Link>
-        </Button>
       </div>
     </section>
   )
@@ -193,7 +184,7 @@ function WalletCard({ wallet, paid, onTopUp }: { wallet: SponsorWallet; paid: nu
   const settings = useQuery({ queryKey: [...WALLET_QUERY, 'cash-settings'], queryFn: readCashSettings })
   return (
     <>
-      <AccountCard id="wallet" account="WALLET" details={WALLET_PATH} amount={formatKudos(available(wallet))}
+      <AccountCard id="wallet" amount={formatKudos(available(wallet))}
         lines={[
           { key: 'pending', label: t('money.card.wallet.pending'), value: wallet.pendingAmount.toLocaleString() },
           { key: 'paid', label: t('money.card.wallet.paid'), value: paid === null ? '…' : paid.toLocaleString() },
@@ -225,23 +216,17 @@ function FeeCard({ wallet, onTopUp }: { wallet: SponsorWallet; onTopUp: () => vo
     ? t('money.card.fee.creditValue', { amount: yen(wallet.feeCreditBalance),
       date: new Date(expiry).toLocaleDateString(lang, { month: 'long', day: 'numeric' }) })
     : yen(wallet.feeCreditBalance)
-  // The board's three lines; the others only when they are not zero (filling in what the board does not show).
+  // The board's three lines, and no others (board S25).
   const lines = [
     { key: 'credit', label: t('money.card.fee.credit'), value: credit },
     { key: 'reserved', label: t('money.card.fee.reserved'), value: yen(wallet.prepaymentHeld) },
     { key: 'unpaid', label: t('money.card.fee.unpaid'), value: wallet.unpaidTotal > 0
       ? t('money.card.fee.unpaidValue', { amount: yen(wallet.unpaidTotal), count: wallet.unpaidCount })
       : t('money.card.fee.unpaidNone') },
-    ...(wallet.cashFromOperator > 0
-      ? [{ key: 'from-operator', label: t('money.card.fee.fromOperator'), value: yen(wallet.cashFromOperator) }] : []),
-    ...(wallet.entryFeesUnsettled > 0
-      ? [{ key: 'entry-fees', label: t('money.card.fee.entryFees'), value: yen(wallet.entryFeesUnsettled) }] : []),
-    ...(wallet.creditNoteCredit > 0
-      ? [{ key: 'credit-note', label: t('money.card.fee.creditNote'), value: yen(wallet.creditNoteCredit) }] : []),
   ]
   return (
     <>
-      <AccountCard id="fee" account="FEE" details={FEE_ACCOUNT_PATH} amount={yen(feeAccountAvailable(wallet))}
+      <AccountCard id="fee" amount={yen(feeAccountAvailable(wallet))}
         lines={lines}
         actions={<>
           <CardButton testId="money-card-fee-top-up" onClick={onTopUp}>{t('money.card.fee.topUp')}</CardButton>
@@ -260,7 +245,7 @@ function AiCard({ held, used }: { held: number; used: number | null }) {
   const standing = useQuery({ queryKey: AI_CREDIT_STANDING_QUERY, queryFn: readAiCreditStanding })
   return (
     <>
-      <AccountCard id="ai" account="AI" details={AI_CREDIT_PATH} amount={formatKudos(held)}
+      <AccountCard id="ai" amount={formatKudos(held)}
         lines={[
           { key: 'used', label: t('money.card.ai.used'), value: used === null ? '…' : used.toLocaleString() },
           { key: 'reserved', label: t('money.card.ai.reserved'),
@@ -319,13 +304,20 @@ export function useMonthLabel() {
 
 /** What an invoice billed (board S25: "平台费：配送费 1,100 · 按条件计费 100"), from its charges. */
 function whatOf(charges: ChargeRow[], t: (key: string, options?: Record<string, unknown>) => string, lang: string) {
+  const parts = chargeParts(charges, t, lang)
+  return parts ? t('money.bills.what', { parts }) : t('money.bills.whatPlain')
+}
+
+/** An invoice's charges by kind: "配送费 ¥ 1,100 · 按条件计费 ¥ 100" (boards S24 and S25); null when none. */
+export function chargeParts(charges: ChargeRow[], t: (key: string, options?: Record<string, unknown>) => string,
+  lang: string): string | null {
   const byKind = new Map<string, number>()
   for (const charge of charges) byKind.set(charge.kindCode, (byKind.get(charge.kindCode) ?? 0) + charge.total)
-  if (byKind.size === 0) return t('money.bills.whatPlain')
+  if (byKind.size === 0) return null
   const known = ['MONTHLY', 'MANUAL', 'AUDIENCE', 'DISTRIBUTION', 'EXPOSURE', 'AI']
-  const parts = [...byKind].map(([kind, amount]) =>
+  return [...byKind].map(([kind, amount]) =>
     `${known.includes(kind) ? t(`money.bills.kinds.${kind}`) : t('money.bills.whatPlain')} ${formatYen(amount, lang)}`)
-  return t('money.bills.what', { parts: parts.join(' · ') })
+    .join(' · ')
 }
 
 /** The latest bills (board S25: month, what, amount, state, PDF), then a row to all of them. */
@@ -343,7 +335,8 @@ function LatestBills() {
     onError: (error) => notify.error(problemText(error)),
   })
   const rows = invoices.data?.items ?? []
-  const stateOf = (invoice: InvoiceRow) => t(`money.bills.states.${invoice.status}`)
+  const stateOf = (invoice: InvoiceRow) =>
+    t(`money.bills.states.${invoice.status === 'PAID' && invoice.autoPaid ? 'PAID_AUTO' : invoice.status}`)
   return (
     <section aria-labelledby="money-bills-title" className="bg-card overflow-hidden rounded-2xl border"
       data-testid="money-bills">
@@ -371,7 +364,7 @@ function LatestBills() {
                 : 'flex-[0_0_7.5rem] text-sm font-semibold'} data-testid="money-bill-state">{stateOf(invoice)}</span>
               <Button variant="ghost" size="sm" className="rounded-full" disabled={download.isPending}
                 data-testid="money-bill-pdf" onClick={() => download.mutate(invoice.invoiceId)}>
-                <FileDown aria-hidden />{t('money.bills.pdf')}</Button>
+                {t('money.bills.pdf')}</Button>
             </li>
           ))}
         </ul>

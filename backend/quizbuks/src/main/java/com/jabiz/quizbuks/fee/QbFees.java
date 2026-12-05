@@ -173,6 +173,8 @@ public final class QbFees {
             .asMonetary("JPY", 0));
         eb.field("paidAt", f -> f.physicalColumn("paid_at").processOnly().asTemporal(TemporalRole.EVENT_TIME));
         eb.field("paymentTransactionId", f -> f.physicalColumn("payment_transaction_id").processOnly().asText(64));
+        // Q119f: paid in full by the automatic payment from the platform fee account (QB_FEE_AUTO_PAY_ITEM).
+        eb.field("autoPaid", f -> f.physicalColumn("auto_paid").processOnly().asBool());
         eb.field("voidedAt", f -> f.physicalColumn("voided_at").processOnly().asTemporal(TemporalRole.EVENT_TIME));
         eb.field("voidedBy", f -> f.physicalColumn("voided_by").processOnly().asText(128));
         eb.field("voidReason", f -> f.physicalColumn("void_reason").processOnly().asText(REASON_LENGTH, true));

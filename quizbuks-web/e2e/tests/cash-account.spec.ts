@@ -40,9 +40,8 @@ test('a Sponsor tops up the cash account and turns part of it into Kudos', async
   await expect(page.getByTestId('wallet-available')).toContainText('0 Kudos')
   const row = page.getByTestId('topup-row').filter({ has: page.locator(`[href$="/topups/${topUpId}"]`) })
   await expect(row.getByTestId('topup-row-cash')).toBeVisible()
-  // Q119f: the accounts' detail pages have no view row; the fee account's is reached from its card.
-  await page.getByTestId('page-tab-accounts').click()
-  await page.getByTestId('money-card-fee-details').click()
+  // Q119f: the accounts page has no entry to the detail pages (board S25); opened by their address.
+  await page.goto('/sponsor/money/account')
   await expect(page.getByTestId('wallet-cash-balance')).toHaveText('1,500 Kudos')
   await expectAccessible(page, 'sponsor platform fee account with cash')
 
@@ -50,8 +49,7 @@ test('a Sponsor tops up the cash account and turns part of it into Kudos', async
   await buy.getByTestId('cash-buy-amount').fill('1000')
   await buy.getByTestId('cash-buy-submit').click()
   await expect(page.getByTestId('wallet-cash-balance')).toHaveText('500 Kudos')
-  await page.getByTestId('page-tab-accounts').click()
-  await page.getByTestId('money-card-wallet-details').click()
+  await page.goto('/sponsor/money/wallet')
   await expect(page.getByTestId('wallet-available')).toContainText('1,000 Kudos')
   expect(await sponsorBalance(request, sponsor.token)).toBe(1000)
 })

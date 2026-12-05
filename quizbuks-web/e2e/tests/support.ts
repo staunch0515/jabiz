@@ -481,8 +481,8 @@ export async function openArea(page: Page, area: string, tab?: string, view?: st
     if (tab) await page.getByTestId(`page-tab-${tab}`).click()
   }
   if (view && area === 'money' && tab === 'accounts') {
-    const card = ({ wallet: 'wallet', account: 'fee', ai: 'ai' } as Record<string, string>)[view] ?? view
-    await page.getByTestId(`money-card-${card}-details`).click()
+    // The accounts' detail pages have no entry on the accounts page (board S25 draws none): opened by their address.
+    await page.goto(`/sponsor/money/${view}`)
   } else if (view) {
     await page.getByTestId(`page-view-${view}`).click()
   }

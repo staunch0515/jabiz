@@ -3,7 +3,6 @@ import {
   AlertDescription,
   Button,
   DataTable,
-  DropdownMenuItem,
   SegmentedControl,
   Select,
   SelectContent,
@@ -14,6 +13,7 @@ import {
   notify,
   type ColumnDef,
   type PaginationState,
+  useIsMobile,
 } from '@jabiz/ui'
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { ChevronRight, Download, X } from 'lucide-react'
@@ -23,10 +23,10 @@ import { SPONSOR } from '../messages'
 import { formatKudos } from '../qb/kudos'
 import { problemText } from '../qb/problems'
 import { Link, navigate, useLocation } from '../qb/router'
-import { RowMenu, RowsLoading, shortDate } from '../rows/RowList'
+import { RowsLoading } from '../rows/RowList'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
 import { TRANSACTIONS_PATH } from '../shell/paths'
-import { downloadReceipt } from '../wallet/api'
+import { downloadReceipt, searchFeeCharges, WALLET_QUERY, type ChargeRow } from '../wallet/api'
 import {
   ACCOUNT_FILTERS,
   exportLedger,
@@ -43,12 +43,13 @@ import {
   type LedgerFilters,
   type LedgerRow,
 } from './api'
-import { useMonthLabel } from './AccountsPage'
+import { chargeParts, useMonthLabel } from './AccountsPage'
 import { formatSigned, formatYen } from './format'
 import { MONEY_QUERY } from './ids'
 import './messages'
 
-const PAGE_SIZE = 20
+/** The whole month in one go (board S24 has no pages); a month with more rows than this gets pages. */
+const PAGE_SIZE = 500
 
 /** The kinds of the rewards: one row per publication and hour when several (the main session's answer 1). */
 const REWARD_KINDS = new Set(['REWARD', 'REFERRAL'])
@@ -66,6 +67,7 @@ export function TransactionsPage() {
   const filters = ledgerFiltersOf(search, now)
   const params = ledgerParams(filters)
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: PAGE_SIZE })
+  const mobile = useIsMobile()
   const go = (next: Partial<LedgerFilters>) =>
     navigate(`${TRANSACTIONS_PATH}${searchOf({ ...filters, ...next }, now)}`)
   const monthLabel = (month: string, current = false) => {
@@ -97,8 +99,9 @@ export function TransactionsPage() {
     <section className="flex flex-col gap-5" data-testid="money-transactions">
       <AreaPageHeader title={t('money.title')} description={t('money.intro')} />
       <div className="flex flex-wrap items-center gap-3">
+        <label htmlFor="ledger-month" className="text-sm font-semibold">{t('money.ledger.month')}</label>
         <Select value={filters.month} onValueChange={(month) => go({ month })}>
-          <SelectTrigger className="w-52" aria-label={t('money.ledger.month')} data-testid="ledger-month">
+          <SelectTrigger id="ledger-month" className="w-52" data-testid="ledger-month">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -132,10 +135,13 @@ export function TransactionsPage() {
         </Alert>
       ) : (
         <div className="flex flex-col gap-0">
+          {/* Board S24 has no switch between table and cards: cards on a phone (one column), the table elsewhere. */}
           <DataTable<LedgerRow> label={t('money.ledger.table')} columns={columns} data={list.data.items}
-            getRowId={(row) => row.rowKey} stale={list.isPlaceholderData} storageKey="qb.sponsor.money-ledger"
-            pagination={pagination} onPaginationChange={setPagination} rowCount={list.data.total}
-            pageSizeOptions={[PAGE_SIZE]}
+            getRowId={(row) => row.rowKey} stale={list.isPlaceholderData} cards={mobile}
+            view={mobile ? 'cards' : 'table'} className="[&_[data-slot=data-table-toolbar]]:hidden"
+            {...((list.data.total ?? 0) > PAGE_SIZE
+              ? { pagination, onPaginationChange: setPagination, rowCount: list.data.total, pageSizeOptions: [PAGE_SIZE] }
+              : {})}
             rowProps={(row) => ({ 'data-testid': 'ledger-row', 'data-kind': row.kind, 'data-account': row.account })}
             empty={
               <div className="flex flex-col items-center gap-1 py-8 text-center" data-testid="ledger-empty">
@@ -216,26 +222,28 @@ function amountHead(account: AccountFilter): string {
   return 'money.ledger.head.amountKudos'
 }
 
+/** A row's time as board S24 writes it: "12/2 13:30". */
+function boardTime(date: Date): string {
+  const two = (n: number) => String(n).padStart(2, '0')
+  return `${date.getMonth() + 1}/${date.getDate()} ${two(date.getHours())}:${two(date.getMinutes())}`
+}
+
 function useLedgerColumns(filters: LedgerFilters): ColumnDef<LedgerRow, unknown>[] {
   const { t, i18n } = useTranslation(SPONSOR)
   const lang = i18n.language
-  const { search } = useLocation()
-  const now = useMemo(() => new Date(), [])
   return useMemo(() => {
-    const narrowed = (next: Partial<LedgerFilters>) =>
-      `${TRANSACTIONS_PATH}${searchOf({ ...ledgerFiltersOf(search, now), ...next }, now)}`
     return [
       {
         id: 'when', header: t('money.ledger.head.when'), meta: { card: 'subtitle', className: 'w-36' },
         cell: ({ row }) => (
           <time dateTime={row.original.occurredAt} className="text-muted-foreground text-sm whitespace-nowrap">
-            {shortDate(new Date(row.original.occurredAt), lang, true)}
+            {boardTime(new Date(row.original.occurredAt))}
           </time>
         ),
       },
       {
         id: 'what', header: t('money.ledger.head.what'), meta: { card: 'title' },
-        cell: ({ row }) => <What row={row.original} narrowed={narrowed} />,
+        cell: ({ row }) => <What row={row.original} />,
       },
       {
         id: 'account', header: t('money.ledger.head.account'),
@@ -259,57 +267,65 @@ function useLedgerColumns(filters: LedgerFilters): ColumnDef<LedgerRow, unknown>
           </span>
         ),
       },
-      {
-        id: 'actions', header: () => <span className="sr-only">{t('money.ledger.rowMenu')}</span>,
-        meta: { card: 'actions', className: 'w-12' },
-        cell: ({ row }) => row.original.kind === 'TOP_UP' && row.original.topUpId
-          ? <ReceiptMenu topUpId={row.original.topUpId} /> : null,
-      },
     ]
-  }, [t, lang, filters.account, search, now])
+  }, [t, lang, filters.account])
 }
 
 /** What a row is and its line under it (board S24). */
-function What({ row, narrowed }: { row: LedgerRow; narrowed: (next: Partial<LedgerFilters>) => string }) {
+function What({ row }: { row: LedgerRow }) {
   const { t } = useTranslation(SPONSOR)
   const monthLabel = useMonthLabel()
   const kind = t(`money.ledger.kinds.${row.kind}`)
   const grouped = REWARD_KINDS.has(row.kind) && row.entries > 1
   const title = grouped ? t('money.ledger.grouped', { kind, count: row.entries })
-    : row.kind === 'FEE_PAID' && row.feePeriod ? t('money.ledger.paidBill', { month: monthLabel(row.feePeriod), period: row.feePeriod })
+    : row.kind === 'FEE_PAID' && row.feePeriod
+      ? t('money.ledger.paidBill', { month: monthLabel(row.feePeriod), period: row.feePeriod })
       : kind
   return (
     <span className="flex min-w-0 flex-col gap-0.5">
       <span className="font-semibold">{title}</span>
-      <Sub row={row} grouped={grouped} narrowed={narrowed} />
+      <Sub row={row} grouped={grouped} />
     </span>
   )
 }
 
-function Sub({ row, grouped, narrowed }: { row: LedgerRow; grouped: boolean;
-  narrowed: (next: Partial<LedgerFilters>) => string }) {
+function Sub({ row, grouped }: { row: LedgerRow; grouped: boolean }) {
   const { t } = useTranslation(SPONSOR)
   const muted = 'text-muted-foreground text-sm'
   if (REWARD_KINDS.has(row.kind) && row.publicationId) {
-    const publication = (
-      <Link to={narrowed({ publicationId: row.publicationId })} data-testid="ledger-publication"
-        className="hover:text-foreground underline-offset-2 hover:underline">{row.publicationName}</Link>
-    )
-    if (grouped) return <span className={muted}>{publication} · {t('money.ledger.sub.takers', { count: row.takers })}</span>
+    if (grouped) {
+      return <span className={muted}>{row.publicationName} · {t('money.ledger.sub.takers', { count: row.takers })}</span>
+    }
     const name = row.userName ?? t('money.ledger.someone')
-    const taker = row.userKey ? (
-      <Link to={narrowed({ userKey: row.userKey })} data-testid="ledger-taker"
-        className="hover:text-foreground underline-offset-2 hover:underline">{name}</Link>
-    ) : name
     return (
       <span className={muted}>
-        {publication} · {taker}
-        {row.score !== null && <> · {t('money.ledger.sub.score', { score: row.score })}</>}
+        {row.publicationName} · {name}
+        {row.tierFrom !== null && <> · {t('money.ledger.sub.tier', { from: row.tierFrom })}</>}
       </span>
     )
   }
+  if ((row.kind === 'TOP_UP') && row.topUpId && row.topUpStatus === 'PAID') {
+    return (
+      <span className={muted}>
+        {row.topUpMethod && <>{t(`money.ledger.sub.methods.${row.topUpMethod}`)} · </>}
+        <Receipt topUpId={row.topUpId} />
+      </span>
+    )
+  }
+  if (row.kind === 'FEE_PAID' && row.invoiceId) return <BillPaid row={row} />
   const text = subText(row, t)
   return text ? <span className={muted}>{text}</span> : null
+}
+
+/** A bill's payment: what the bill was for, then where it was paid from (board S24). */
+function BillPaid({ row }: { row: LedgerRow }) {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const charges = useQuery({ queryKey: [...WALLET_QUERY, 'charges', 'latest'],
+    queryFn: () => searchFeeCharges({ sorts: [{ field: 'chargedAt', asc: false }], offset: 0, limit: 200 }) })
+  const mine: ChargeRow[] = (charges.data?.items ?? []).filter((charge) => charge.invoiceId === row.invoiceId)
+  const parts = chargeParts(mine, t, i18n.language)
+  const from = subText(row, t)
+  return <span className="text-muted-foreground text-sm">{[parts, from].filter(Boolean).join(' · ')}</span>
 }
 
 function subText(row: LedgerRow, t: (key: string, options?: Record<string, unknown>) => string): string | null {
@@ -321,23 +337,23 @@ function subText(row: LedgerRow, t: (key: string, options?: Record<string, unkno
     case 'KUDOS_SELL': return t('money.ledger.sub.sell')
     case 'AI_BUY': return t('money.ledger.sub.aiBuy')
     case 'AI_BACK': return t('money.ledger.sub.aiBack')
-    case 'FEE_PAID': return row.account === 'RESERVED' ? t('money.ledger.sub.fromReserved') : t('money.ledger.sub.fromFee')
+    case 'FEE_PAID': return row.account === 'RESERVED' ? t('money.ledger.sub.fromReserved')
+      : t(row.invoiceAutoPaid ? 'money.ledger.sub.fromFeeAuto' : 'money.ledger.sub.fromFee')
     default: return null
   }
 }
 
-/** A top-up's "···": its receipt (the server issues it once, or refuses a refunded one). */
-function ReceiptMenu({ topUpId }: { topUpId: string }) {
+/** A paid top-up's "可以开收据" (board S24): downloads its receipt (the server issues it once, or refuses a refunded one). */
+function Receipt({ topUpId }: { topUpId: string }) {
   const { t, i18n } = useTranslation(SPONSOR)
   const receipt = useMutation({
     mutationFn: () => downloadReceipt(topUpId, i18n.language),
     onError: (error) => notify.error(problemText(error)),
   })
   return (
-    <RowMenu name={t('money.ledger.kinds.TOP_UP')} testId="ledger-row-menu">
-      <DropdownMenuItem data-testid="ledger-receipt" disabled={receipt.isPending} onSelect={() => receipt.mutate()}>
-        {t('money.ledger.receipt')}
-      </DropdownMenuItem>
-    </RowMenu>
+    <button type="button" data-testid="ledger-receipt" disabled={receipt.isPending} onClick={() => receipt.mutate()}
+      className="hover:text-foreground focus-visible:ring-ring rounded-sm underline-offset-2 outline-none hover:underline focus-visible:ring-2">
+      {t('money.ledger.sub.receipt')}
+    </button>
   )
 }

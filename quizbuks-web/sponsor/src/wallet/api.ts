@@ -451,6 +451,8 @@ export interface InvoiceRow {
   issuedOn: string
   dueOn: string | null
   paidAt: string | null
+  /** Q119f: paid in full by the automatic payment from the platform fee account ("已付 · 自动", board S25). */
+  autoPaid: boolean
   /** F-M13: when it was voided. */
   voidedAt: string | null
   documentRunId: string | null
@@ -486,6 +488,7 @@ export async function searchFeeInvoices({ sorts, offset, limit }: TopUpSearch) {
       issuedOn: String(row.issuedOn ?? ''),
       dueOn: str(row.dueOn),
       paidAt: str(row.paidAt),
+      autoPaid: row.autoPaid === true || row.autoPaid === 'true',
       voidedAt: str(row.voidedAt),
       documentRunId: str(row.documentRunId),
     })),

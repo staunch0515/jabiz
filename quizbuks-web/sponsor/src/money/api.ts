@@ -49,12 +49,15 @@ export interface LedgerRow {
   userName: string | null
   score: number | null
   fullScore: number | null
+  tierFrom: number | null
   topUpId: string | null
   topUpMethod: string | null
   topUpStatus: string | null
   feeKind: string | null
   feePeriod: string | null
   invoiceId: string | null
+  /** Q119f: the bill was paid by the automatic payment ("自动从平台费账户付", board S24). */
+  invoiceAutoPaid: boolean
 }
 
 export function toLedgerRow(row: Row): LedgerRow {
@@ -73,12 +76,14 @@ export function toLedgerRow(row: Row): LedgerRow {
     userName: str(row.userName),
     score: row.score == null ? null : num(row.score),
     fullScore: row.fullScore == null ? null : num(row.fullScore),
+    tierFrom: row.tierFrom == null ? null : num(row.tierFrom),
     topUpId: str(row.topUpId),
     topUpMethod: str(row.topUpMethod),
     topUpStatus: str(row.topUpStatus),
     feeKind: str(row.feeKind),
     feePeriod: str(row.feePeriod),
     invoiceId: str(row.invoiceId),
+    invoiceAutoPaid: row.invoiceAutoPaid === true || row.invoiceAutoPaid === 'true',
   }
 }
 

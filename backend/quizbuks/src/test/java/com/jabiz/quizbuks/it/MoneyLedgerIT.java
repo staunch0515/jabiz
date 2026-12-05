@@ -158,6 +158,7 @@ class MoneyLedgerIT extends AnalyticsItSupport {
         assertThat(n(single, "entries")).isEqualTo(1);
         assertThat(single.get("userKey")).isNotNull();
         assertThat(single.get("score")).isNotNull();
+        assertThat(single.get("tierFrom")).as("the tier the reward came from (board S24: 60 分档)").isNotNull();
 
         // One taker's rewards: each a row of its own, none of the others'.
         List<Map<String, Object>> one = ledger(sponsor, period(from, clock.instant().plusSeconds(1),

@@ -839,6 +839,9 @@ public final class FeeProcesses {
         }
     }
 
+    /** Set by the automatic payment (QB_FEE_AUTO_PAY_ITEM): the invoice it makes paid is marked {@code autoPaid}. */
+    static final String AUTO = "autoPayment";
+
     static void recordPayment(ProcessContext ctx) {
         EntityInstance invoice = invoice(ctx);
         FeeSettlement.SettleOutput settled = ctx.get(SETTLEMENT, FeeSettlement.SettleOutput.class);
@@ -853,6 +856,9 @@ public final class FeeProcesses {
             status = QbFees.PAID;
             values.put("paidAt", ctx.opTime());
             values.put("paymentTransactionId", settled.transactionId());
+            if (Boolean.TRUE.equals(ctx.get(AUTO))) {
+                values.put("autoPaid", true);
+            }
         } else if (QbFees.OPEN.equals(status)) {
             status = QbFees.PARTIAL;
         }

@@ -5,7 +5,7 @@ description: >-
   Kudos wallet, the platform fee account (its cash, its granted credit and what publications set aside of it) and the
   AI credit - one row per posting and account, each with the balance after it; a publication's rewards of the same
   hour in one row
-entities: [LedgerEntry, LedgerAccount, LedgerTransaction, QbPublication, QbAttempt, QbProfile, QbTopUp, QbFeeCharge, QbFeeInvoice]
+entities: [LedgerEntry, LedgerAccount, LedgerTransaction, QbPublication, QbAttempt, QbProfile, QbTopUp, QbFeeCharge, QbFeeInvoice, QbRewardTier]
 datasets:
   LedgerEntry: urn:jabiz:dataset:sponsor:LedgerEntry
   QbPublication: urn:jabiz:dataset:sponsor:QbPublication
@@ -14,6 +14,7 @@ datasets:
   QbTopUp: urn:jabiz:dataset:sponsor:QbTopUp
   QbFeeCharge: urn:jabiz:dataset:sponsor:QbFeeCharge
   QbFeeInvoice: urn:jabiz:dataset:sponsor:QbFeeInvoice
+  QbRewardTier: urn:jabiz:dataset:sponsor:QbRewardTier
 params:
   from:          { kind: { type: temporal, role: EVENT_TIME }, required: true, description: The period's start (the month's first moment) }
   to:            { kind: { type: temporal, role: EVENT_TIME }, required: true, description: The period's end (excluded) }
@@ -35,12 +36,14 @@ results:
   userName:        { from: QbProfile.displayName }
   score:           { from: QbAttempt.score }
   fullScore:       { from: QbAttempt.fullScore }
+  tierFrom:        { from: QbRewardTier.fromScore }
   topUpId:         { from: QbTopUp.topUpId }
   topUpMethod:     { from: QbTopUp.method }
   topUpStatus:     { from: QbTopUp.status }
   feeKind:         { from: QbFeeCharge.kind }
   feePeriod:       { kind: { type: text, maxLength: 20 } }
   invoiceId:       { from: QbFeeInvoice.invoiceId }
+  invoiceAutoPaid: { from: QbFeeInvoice.autoPaid }
 list:
   sorts:   [occurredAt]
   defaultSort: { field: occurredAt, asc: false }
@@ -167,17 +170,20 @@ SELECT
     u.{{QbProfile.displayName}}                    AS userName,
     m.{{QbAttempt.score}}                          AS score,
     m.{{QbAttempt.fullScore}}                      AS fullScore,
+    rt.{{QbRewardTier.fromScore}}                  AS tierFrom,
     tu.{{QbTopUp.topUpId}}                         AS topUpId,
     tu.{{QbTopUp.method}}                          AS topUpMethod,
     tu.{{QbTopUp.status}}                          AS topUpStatus,
     fc.{{QbFeeCharge.kind}}                        AS feeKind,
     CAST(coalesce(fc.{{QbFeeCharge.period}}, fi.{{QbFeeInvoice.period}}, fci.{{QbFeeInvoice.period}}) AS varchar(20))
                                                    AS feePeriod,
-    coalesce(fi.{{QbFeeInvoice.invoiceId}}, fci.{{QbFeeInvoice.invoiceId}}) AS invoiceId
+    coalesce(fi.{{QbFeeInvoice.invoiceId}}, fci.{{QbFeeInvoice.invoiceId}}) AS invoiceId,
+    coalesce(fi.{{QbFeeInvoice.autoPaid}}, fci.{{QbFeeInvoice.autoPaid}}) AS invoiceAutoPaid
 FROM shown x
 LEFT JOIN {{QbPublication}} p ON CAST(p.{{QbPublication.publicationId}} AS text) = x.pub
 LEFT JOIN {{QbAttempt}} m ON x.src = 'QbAttempt' AND CAST(m.{{QbAttempt.attemptId}} AS text) = x.sid
 LEFT JOIN {{QbProfile}} u ON u.{{QbProfile.userId}} = m.{{QbAttempt.userId}}
+LEFT JOIN {{QbRewardTier}} rt ON CAST(rt.{{QbRewardTier.tierId}} AS text) = m.{{QbAttempt.tierId}}
 LEFT JOIN {{QbTopUp}} tu ON x.src = 'QbTopUp' AND CAST(tu.{{QbTopUp.topUpId}} AS text) = x.sid
 LEFT JOIN {{QbFeeCharge}} fc ON x.src = 'QbFeeCharge' AND CAST(fc.{{QbFeeCharge.chargeId}} AS text) = x.sid
 LEFT JOIN {{QbFeeInvoice}} fi ON x.src = 'QbFeeInvoice' AND CAST(fi.{{QbFeeInvoice.invoiceId}} AS text) = x.sid
