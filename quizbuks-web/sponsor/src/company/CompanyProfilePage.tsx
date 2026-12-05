@@ -11,8 +11,7 @@ import { SPONSOR_PAGE_QUERY } from '../page/SponsorPageEditor'
 import { readMyProducts } from '../products/api'
 import { PRODUCTS_QUERY } from '../products/ProductsPage'
 import { useMySponsor, readYourOperator, YOUR_OPERATOR_QUERY } from '../profile/api'
-import { OpenImportNotice } from '../profile/SponsorPackage'
-import { TransferTools, useAbandonImport, useTransferTools } from '../profile/TransferMenu'
+import { TransferTools, useTransferTools } from '../profile/TransferMenu'
 import { readMailServer, readStaff, REWARD_METHODS, type RewardMethod } from '../publishing/api'
 import { MAIL_SERVER_QUERY } from '../publishing/paths'
 import { STAFF_QUERY } from '../publishing/StaffPage'
@@ -46,10 +45,8 @@ export function CompanyProfilePage() {
 }
 
 function ProfileContent() {
-  const abandonImport = useAbandonImport()
   return (
     <div className="flex flex-col gap-4" data-testid="company-profile">
-      <OpenImportNotice onAbandon={abandonImport} />
       <div className="grid gap-4 lg:grid-cols-2">
         <ReviewCard />
         <VerificationCard />
