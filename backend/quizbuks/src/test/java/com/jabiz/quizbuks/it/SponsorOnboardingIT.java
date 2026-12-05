@@ -347,6 +347,8 @@ class SponsorOnboardingIT extends AccountItSupport {
         assertThat(saved).containsEntry("reviewStatus", SponsorStatus.APPROVED).containsEntry("revision", 3)
             .containsEntry("approval", "PENDING");
         Object requestId = changeRequestOf(sara);
+        // The save names the change's own request (the one to decide), not the onboarding's.
+        assertThat(saved).containsEntry("approvalRequestId", requestId);
         assertThat(onboardingOf(sara)).containsEntry("company", "Acme").containsEntry("intro", "We make **quizzes**.")
             .containsEntry("contact_name", "Sara Lee").containsEntry("change_company", "Acme Quizzes")
             .containsEntry("change_intro", "New intro").containsEntry("change_status", SponsorStatus.PENDING)

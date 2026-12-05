@@ -527,7 +527,9 @@ public final class SponsorProcesses {
         }
         String status = next.containsKey("reviewStatus") ? (String) next.get("reviewStatus")
             : sponsor.get("reviewStatus");
-        String requestId = next.containsKey("approvalRequestId") ? (String) next.get("approvalRequestId")
+        // Q119k: a change asked for is reviewed by its own request, which the caller decides or waits on.
+        String requestId = next.get("changeRequestId") != null ? (String) next.get("changeRequestId")
+            : next.containsKey("approvalRequestId") ? (String) next.get("approvalRequestId")
             : sponsor == null ? null : sponsor.get("approvalRequestId");
         ctx.put(OUTPUT, new SponsorOutput(userId, id, status, revision, approval, requestId));
     }

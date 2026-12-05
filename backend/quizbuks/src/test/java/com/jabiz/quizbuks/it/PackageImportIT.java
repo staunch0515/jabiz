@@ -183,8 +183,10 @@ class PackageImportIT extends TreeItSupport {
                 "basics", body("contactName", "Ann", "company", "Package Tea", "intro", body("en", "Tea.")),
                 "products", List.of()), "files", body()));
         assertThat(profile).containsEntry("status", "DONE");
+        // Q119k: the sponsor is approved, so the basics wait for the operator's review as on the page.
         assertThat(latest("qb_sponsor_version", "onboarding_id", "user_id = '" + sponsor + "'").getFirst())
-            .containsEntry("company", "Package Tea");
+            .containsEntry("change_company", "Package Tea").containsEntry("change_status", "PENDING")
+            .containsEntry("review_status", "APPROVED");
     }
 
     @Test
