@@ -759,8 +759,11 @@ jobs:
           Claude-Session: https://claude.ai/code/session_018NvzH3THYKftYPvrKcn1cv"
           git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
 
-  # The shards' result under the job's former name, so that a required check "e2e" keeps working.
+  # The shards' and the first launch's result as one check, for the branch protection. Its name is its own: the
+  # platform's ci.yml has a job "e2e" too (skipped on an application branch), and with two checks of one name
+  # GitHub's auto-merge did not act on a pull request whose checks had all passed (#879, 2026-12-05).
   e2e:
+    name: quizbuks-e2e
     needs: [quizbuks-scope, e2e-shard, e2e-first-launch]
     if: ${{ !cancelled() && needs.quizbuks-scope.outputs.full == 'true' && !github.event.pull_request.draft && !inputs.home-baselines }}
     runs-on: ubuntu-latest
