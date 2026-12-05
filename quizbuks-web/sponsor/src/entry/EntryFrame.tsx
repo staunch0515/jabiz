@@ -7,8 +7,11 @@ import { Wordmark } from '../qb/Illustrations'
 import { EntryLegalLinks } from '../qb/LegalLinks'
 import './words'
 
-/** The texts the entry pages' footer links to (board S1: help · Sponsor terms · privacy policy). */
-const ENTRY_LINKS = ['TERMS_SPONSOR', 'PRIVACY'] as const
+/**
+ * The texts the entry pages' footer links to: board S1's help · Sponsor terms · privacy policy, and the commerce notice
+ * kept for compliance (the client, 2026-12-05).
+ */
+const ENTRY_LINKS = ['TERMS_SPONSOR', 'PRIVACY', 'COMMERCE_NOTICE'] as const
 
 /** A sentence of the messages broken where it has a newline (S1's heading is two lines). */
 function lines(text: string): ReactNode {

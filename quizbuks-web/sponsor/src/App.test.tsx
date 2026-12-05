@@ -288,8 +288,8 @@ describe('the entry pages (platform 17zk; P4)', () => {
       expect(other).toHaveTextContent('Answering quizzes as a Taker?')
       expect(within(other).getByRole('link', { name: 'Open QuizBuks' })).toHaveAttribute('href', '/taker/login')
       expect(within(screen.getByTestId('entry-links')).getAllByRole('link').map((a) => a.getAttribute('href')))
-        // Board S1: help, Sponsor terms, privacy (the commerce notice stays in the help and under "?").
-        .toEqual(['/help', '/legal/sponsor-terms', '/legal/privacy'])
+        // Board S1: help, Sponsor terms, privacy; the commerce notice kept for compliance (the client, 2026-12-05).
+        .toEqual(['/help', '/legal/sponsor-terms', '/legal/privacy', '/legal/commerce'])
       expect(await screen.findByTestId('environment-badge')).toHaveTextContent('staging')
       await expectAccessible()
     })
