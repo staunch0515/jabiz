@@ -50,7 +50,9 @@ export function ScheduleField({ later, at, onChange }: {
           <Button key={value} type="button" role="radio" aria-checked={on} tabIndex={on ? 0 : -1} data-value={value}
             variant="outline" onClick={() => choose(value)}
             className={cn('h-[38px] rounded-full px-3.5 text-sm font-bold',
-              on && 'bg-foreground text-background border-foreground hover:bg-foreground/90 hover:text-background')}>
+              on && ['bg-foreground text-background border-foreground hover:bg-foreground/90 hover:text-background',
+                // The outline variant's dark background would win over the chosen pill's otherwise.
+                'dark:bg-foreground dark:hover:bg-foreground/90'])}>
             {label}
           </Button>
         )
