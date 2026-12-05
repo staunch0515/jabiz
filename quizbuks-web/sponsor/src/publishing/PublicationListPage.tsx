@@ -14,6 +14,7 @@ import { NEW_PUBLICATION, publicationPath, PUBLICATIONS_QUERY } from './paths'
 import { useDebounced } from './shared'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
 import { mainAction } from '../shell/mainAction'
+import { SubmitAllDraftsButton } from './SubmitAllDrafts'
 
 const PAGE_SIZE = 20
 /** A group's rows when the list shows the groups: a Sponsor has few publications that are not ended. */
@@ -138,7 +139,13 @@ export function PublicationListPage() {
     <section className="flex flex-col gap-4" data-testid="publication-list">
       <AreaPageHeader title={t('publishing.list.title')} description={t('publishing.list.intro')}
         primaryAction={mainAction({ label: t('publishing.list.new'), icon: Plus, testId: 'new-publication',
-          onClick: () => navigate(publicationPath(NEW_PUBLICATION)) })} />
+          onClick: () => navigate(publicationPath(NEW_PUBLICATION)) })}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            {/* D-Q103-5: every draft into review, one by one; those refused are listed with the reasons. */}
+            <SubmitAllDraftsButton />
+          </div>
+        } />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <FilterChips chips={chips} value={chip} onChange={choose} testId="publication-filter" />
         <form role="search" className="flex w-full max-w-xs flex-col gap-2" onSubmit={(event) => event.preventDefault()}>
