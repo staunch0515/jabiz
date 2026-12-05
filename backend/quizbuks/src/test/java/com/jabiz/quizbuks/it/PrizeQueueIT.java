@@ -135,7 +135,7 @@ class PrizeQueueIT extends PlayItSupport {
         assertThat(rows("qb.sponsor.prize-stock", token, Map.of())).singleElement().satisfies(row -> {
             assertThat(row).containsEntry("publicationId", store).containsEntry("prize", "A coffee at our counter");
             assertThat(number(row, "winners")).isEqualTo(2);
-            assertThat(number(row, "maxWinners")).isEqualTo(50);
+            assertThat(number(row, "maxWinners")).isEqualTo(1000);
         });
     }
 }

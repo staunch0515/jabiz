@@ -2,10 +2,10 @@ import { runQuery } from '@jabiz/client'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { CONVERSATIONS_QUERY, readUnreadConversations } from '../conversations/api'
-import { NOTICES_QUERY, readNotices } from '../notices/api'
+import { readUnreadAnnouncements, UNREAD_ANNOUNCEMENTS_QUERY } from '../notices/api'
 
 /*
- * The counts on the Takers area's tabs (Q119e, boards S15–S19: 领奖 3 · 对话 2 · 通知 1): what waits on the Sponsor
+ * The counts on the Takers area's tabs (Q119e, boards S15–S19: 领奖 3 · 对话 2 · 通知与公告 1): what waits on the Sponsor
  * there. Not on the area itself (S1: "Today"'s "Needs you" says it once). The pages invalidate these keys after a
  * change, so the count follows at once.
  */
@@ -53,17 +53,18 @@ export function useUnreadConversations(enabled = true): number {
 
 /**
  * The tabs' counts of an area (only the Takers' have any): prizes waiting on the Sponsor, unread conversations, and
- * notice drafts not sent yet (the board's "1" was the platform's announcements, which the frame put under the name).
+ * the platform's unread announcements (S19's "平台公告 1 条新").
  */
 export function useTabBadges(area: string): Record<string, number> {
   const on = area === 'scholars'
   const prizes = useQuery({ queryKey: PRIZE_COUNTS_QUERY, queryFn: readPrizeCounts, enabled: on, staleTime: 30_000 })
-  const notices = useQuery({ queryKey: NOTICES_QUERY, queryFn: readNotices, enabled: on, staleTime: 30_000 })
+  const announcements = useQuery({ queryKey: UNREAD_ANNOUNCEMENTS_QUERY, queryFn: readUnreadAnnouncements, enabled: on,
+    staleTime: 30_000 })
   const conversations = useUnreadConversations(on)
   if (!on) return {}
   return {
     prizes: prizes.data?.waiting ?? 0,
     conversations,
-    notices: (notices.data ?? []).filter((n) => n.status === 'DRAFT').length,
+    notices: announcements.data?.length ?? 0,
   }
 }

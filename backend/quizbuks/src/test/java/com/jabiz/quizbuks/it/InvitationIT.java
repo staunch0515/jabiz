@@ -394,7 +394,7 @@ class InvitationIT extends InboxItSupport {
 
         // Bob's address bounces; the list shows it under 退回 with the reason, and it may be removed.
         execute("UPDATE qb_invitation SET status = 'BOUNCED', bounced_at = ?, bounce_reason = ? "
-            + "WHERE invitation_id = CAST(? AS uuid)", java.sql.Timestamp.from(clock.instant()),
+            + "WHERE CAST(invitation_id AS text) = ?", java.sql.Timestamp.from(clock.instant()),
             "550 5.1.1 no such user", bobId);
         assertThat(items("qb.sponsor.invitations", sponsorToken(sponsor), Map.of("params", Map.of("publicationId", publicationId,
             "group", "BOUNCED")))).singleElement().satisfies(row -> {
@@ -448,17 +448,15 @@ class InvitationIT extends InboxItSupport {
         runMailJob();
         String aliceToken = openLink(alice);
         run("QB_VIEW", aliceToken, body("publicationId", publicationId));
-        assertThat(invitation(publicationId, alice).get("user_id")).isNotNull();
+        String aliceId = String.valueOf(invitation(publicationId, alice).get("user_id"));
+        // Sponsors' notices are promotions: they reach a taker with a profile made before they were sent.
+        profile(aliceId, "JP");
         String stranger = taker(newTaker(unique("n-stranger"), "JP"));
 
+        clock.advance(Duration.ofMinutes(1));
         String id = notice(sponsor, publicationId, List.of("GLOBAL"));
         assertThat(((Number) broadcast(id).get("audience_count")).longValue()).isEqualTo(1);
-        System.out.println("DEBUG feed " + query("SELECT * FROM qb_broadcast_feed WHERE broadcast_id = CAST(? AS uuid)", id));
-        System.out.println("DEBUG inv " + invitations(publicationId));
-        System.out.println("DEBUG card " + card(publicationId));
-        System.out.println("DEBUG profile " + query("SELECT * FROM qb_profile WHERE user_id = ?", invitation(publicationId, alice).get("user_id")));
-        System.out.println("DEBUG inbox " + inbox(aliceToken));
-        assertThat(itemIds(inbox(aliceToken))).contains(id);
+                assertThat(itemIds(inbox(aliceToken))).contains(id);
         assertThat(itemIds(inbox(stranger))).doesNotContain(id);
         assertThat(count(unread(stranger), "broadcasts")).isZero();
     }
