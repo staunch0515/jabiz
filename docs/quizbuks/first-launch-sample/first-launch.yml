@@ -38,7 +38,7 @@ operators:
     lead: account-b
     members: [account-a]
 
-# 直营发起方：每个运营商一个，内容是发起方包文件（格式 quizbuks.sponsor-package 第 2 版；发起方页面自 Q119g 起不再导出，见 operations.md §7.33）。
+# 直营发起方：每个运营商一个，内容是在测试系统的发起方页面导出的发起方包（概况 → 导入与导出 → 导出发起方包）。
 sponsors:
   - operator: official
     package: sponsors/official/package.json
