@@ -35,6 +35,8 @@ public class MailEntities {
     public static final String SENT = "SENT";
     public static final String FAILED = "FAILED";
     public static final String SKIPPED = "SKIPPED";
+    /** The server refused the recipient when the mail was sent (decision D87): final, never retried. */
+    public static final String REFUSED = "REFUSED";
 
     static final int MAX_ROWS = 1000;
 
@@ -58,6 +60,11 @@ public class MailEntities {
         // The sender the mail leaves through (decision D56): a key of the application's MailSenderSource; none for
         // the platform's server.
         eb.field("senderKey", f -> f.physicalColumn("sender_key").immutable(true).asText(100));
+        // The sending process's own key (decision D87), handed back with jabiz.mail.refused.
+        eb.field("sourceKey", f -> f.physicalColumn("source_key").immutable(true).asText(100));
+        // The browser and operating system that asked for a sign-in link (D87): codes of UserAgentLabels, personal.
+        eb.field("requestedBrowser", f -> f.physicalColumn("requested_browser").immutable(true).asText(20));
+        eb.field("requestedOs", f -> f.physicalColumn("requested_os").immutable(true).asText(20));
         // A test mail of the texts (decision D72) is rendered when queued, with sample values: sent as it is.
         eb.field("renderedSubject", f -> f.physicalColumn("rendered_subject").immutable(true).asText(null, false));
         eb.field("renderedText", f -> f.physicalColumn("rendered_text").immutable(true).asText(null, true));
@@ -79,7 +86,7 @@ public class MailEntities {
             .asReference(MESSAGE));
         eb.field("attemptNo", f -> f.physicalColumn("attempt_no").immutable(true).required(true).asNumeric(9, 0));
         eb.field("outcome", f -> f.physicalColumn("outcome").immutable(true).required(true)
-            .asCode(OUTCOMES, SENT, FAILED, SKIPPED));
+            .asCode(OUTCOMES, SENT, FAILED, SKIPPED, REFUSED));
         eb.field("detail", f -> f.physicalColumn("detail").immutable(true).asText(2000, true));
         eb.field("attemptedTime", f -> f.physicalColumn("attempted_time").immutable(true).required(true)
             .asTemporal(TemporalRole.SYSTEM_RECORDED));

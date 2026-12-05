@@ -44,9 +44,33 @@ public class MailProcesses {
      */
     public static final String ADDRESS_OPT_OUT = "SEC_MAIL_ADDRESS_OPT_OUT";
 
+    /**
+     * Published when the mail server refused the recipient at send time (decision D87; 18 section 5.6, delivery step
+     * 5), in {@value #SEND}'s transaction with the {@code REFUSED} attempt. Applications subscribe to it with an
+     * {@link EventSubscription}; the payload is {@link Refused}.
+     */
+    public static final String REFUSED_EVENT = "jabiz.mail.refused";
+
+    /**
+     * Payload of {@value #REFUSED_EVENT}: never the address.
+     *
+     * @param template  the mail template
+     * @param sourceKey the key the sending process gave ({@code SendMail.source}), or null
+     * @param userId    the recipient user, or null for mail to a plain address
+     * @param reason    {@code MAILBOX_UNKNOWN}, {@code DOMAIN_UNKNOWN}, {@code MAILBOX_UNAVAILABLE}, {@code POLICY} or
+     *                  {@code OTHER} ({@link MailRefusals.Reason})
+     * @param smtpCode  the server's reply code (5xx)
+     * @param status    the enhanced status code ({@code 5.1.1}), or null
+     */
+    public record Refused(String messageId, String template, String sourceKey, String userId, String reason,
+        int smtpCode, String status) {}
+
     public record SendInput(@NotBlank String messageId) {}
 
-    /** @param outcome {@code SENT}, {@code SKIPPED}, or {@code DONE} for a message that was done before */
+    /**
+     * @param outcome {@code SENT}, {@code SKIPPED}, {@code REFUSED} (decision D87), or {@code DONE} for a message that
+     *                was done before
+     */
     public record SendOutput(String outcome) {}
 
     public record PreferenceInput(@NotNull String userId, @NotBlank String template, @NotNull Boolean subscribed) {}
