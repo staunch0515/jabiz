@@ -13,11 +13,6 @@ import {
   Label,
   notify,
   PageState,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Skeleton,
   Textarea,
 } from '@jabiz/ui'
@@ -44,7 +39,6 @@ import {
   MAX_QUIZ_PRODUCTS,
   placeProduct,
   PRODUCT_CODE_LENGTH,
-  PRODUCT_CURRENCIES,
   PRODUCT_DESCRIPTION_LENGTH,
   PRODUCT_NAME_LENGTH,
   readAllMyQuizLinks,
@@ -103,6 +97,16 @@ export function shownParts(product: Pick<MyProduct, 'status' | 'onPage'>, quizze
   { page: boolean; quizzes: number } | null {
   if (product.status !== 'LISTED' || (!product.onPage && quizzes === 0)) return null
   return { page: product.onPage, quizzes }
+}
+
+/** A currency's own sign ("¥", "$"), the code itself where it has none. */
+export function currencySign(currency: string): string {
+  try {
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' })
+      .formatToParts(0).find((part) => part.type === 'currency')?.value ?? currency
+  } catch {
+    return currency
+  }
 }
 
 /** The new order after moving the product at `from` to `to`. */
@@ -179,7 +183,7 @@ export function ProductsPage({ adding = false }: { adding?: boolean } = {}) {
   return (
     <section className="flex flex-col gap-4" data-testid="products">
       <AreaPageHeader title={t('products.board.title')} description={t('products.board.intro')}
-        primaryAction={mainAction({ label: t('products.board.add'), icon: Plus, testId: 'product-add',
+        primaryAction={mainAction({ label: t('products.board.add'), icon: Plus, testId: 'product-add', pill: true,
           disabled: full, onClick: () => choose('new') })} />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="bg-card flex min-w-0 flex-col overflow-hidden rounded-2xl border">
@@ -235,7 +239,7 @@ export function ProductsPage({ adding = false }: { adding?: boolean } = {}) {
                         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                           <span className="truncate font-medium" data-testid="product-name-cell">{product.name}</span>
                           <span className="text-muted-foreground truncate text-sm tabular-nums" data-testid="product-code-price">
-                            {[product.code, formatPrice(product.price, product.currency, i18n.language)].filter(Boolean).join(' · ')}
+                            {[product.code, formatPrice(product.price, product.currency, i18n.language, true)].filter(Boolean).join(' · ')}
                           </span>
                           <span className="text-muted-foreground truncate text-sm sm:hidden" data-testid="product-shown-narrow">
                             <ShownText shown={shown} />
@@ -281,7 +285,7 @@ export function ProductsPage({ adding = false }: { adding?: boolean } = {}) {
           {chosen && links.isPending ? <PanelLoading /> : chosen ? (
             <ProductPanel key={chosen === 'new' ? 'new' : `${chosen.productId}:${chosen.revision}`}
               product={chosen === 'new' ? null : chosen} links={links.data ?? []}
-              seq={Math.max(-1, ...list.map((p) => p.seq)) + 1}
+              seq={Math.max(-1, ...list.map((p) => p.seq)) + 1} currency={list[0]?.currency ?? 'JPY'}
               onCancel={() => setChosenId(null)}
               onSaved={async (productId) => {
                 notify.success(t('products.board.saved'))
@@ -348,6 +352,8 @@ function ProductPanel(props: PanelProps) {
 }
 
 interface PanelProps {
+  /** A new product's currency: the Sponsor's, as its products have it (JPY before the first). */
+  currency: string
   product: MyProduct | null
   links: readonly Link[]
   /** A new product's place: last. */
@@ -356,12 +362,13 @@ interface PanelProps {
   onSaved: (productId: string) => Promise<void>
 }
 
-function ProductForm({ product, links, seq, onCancel, onSaved, others }: PanelProps & { others: ContentLanguage[] }) {
+function ProductForm({ product, links, seq, currency, onCancel, onSaved, others }: PanelProps & { others: ContentLanguage[] }) {
   const { t } = useTranslation(SPONSOR)
   const id = useId()
   const language = useEditorLanguage()
   const inBase = !language || language.current === language.base
-  const [form, setForm] = useState<ProductInput>(() => ({ ...inputOf(product), seq: product ? product.seq : seq }))
+  const [form, setForm] = useState<ProductInput>(() => ({ ...inputOf(product), seq: product ? product.seq : seq,
+    currency: product ? product.currency : currency }))
   const [onPage, setOnPage] = useState(product ? product.status === 'LISTED' && product.onPage : true)
   const [quizIds, setQuizIds] = useState<string[]>(() => product && product.status === 'LISTED'
     ? quizzesOf(product.productId, links) : [])
@@ -409,7 +416,7 @@ function ProductForm({ product, links, seq, onCancel, onSaved, others }: PanelPr
       )}
       {inBase ? (
         <>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col items-start gap-2">
             {form.image
               ? <FileImage fileId={form.image} variant="w256" alt={t('products.imageAlt')}
                 className="bg-muted size-[110px] rounded-lg object-cover" />
@@ -417,7 +424,7 @@ function ProductForm({ product, links, seq, onCancel, onSaved, others }: PanelPr
                 aria-hidden><ImageIcon className="size-6" /></span>}
             <div className="flex flex-col gap-1">
               <Label htmlFor={`${id}-image`} className="sr-only">{t('products.image')}</Label>
-              <Button type="button" variant="outline" size="sm" disabled={uploading > 0} data-testid="product-image-change"
+              <Button type="button" variant="outline" size="sm" className="border-qb-outline rounded-full" disabled={uploading > 0} data-testid="product-image-change"
                 onClick={() => document.getElementById(`${id}-image`)?.click()}>
                 {form.image ? t('products.board.changeImage') : t('products.board.addImage')}
               </Button>
@@ -452,18 +459,14 @@ function ProductForm({ product, links, seq, onCancel, onSaved, others }: PanelPr
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-price`}>{t('products.board.price')}</Label>
-            <div className="flex gap-2">
-              <Input id={`${id}-price`} value={form.price} inputMode="decimal" className="flex-1" required
+            {/* Board S29b: the price alone, in the Sponsor's currency (a product keeps its own); its sign before it. */}
+            <div className="relative">
+              <span className="text-muted-foreground pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm"
+                data-testid="product-currency" aria-hidden>{currencySign(form.currency)}</span>
+              <Input id={`${id}-price`} value={form.price} inputMode="decimal" className="pl-8" required
                 aria-invalid={invalid('price')} aria-describedby={describedBy('price')}
+                aria-label={`${t('products.board.price')} (${form.currency})`}
                 data-testid="product-price" onChange={(event) => set('price', event.target.value)} />
-              <Select value={form.currency} onValueChange={(value) => set('currency', value)}>
-                <SelectTrigger className="w-24" aria-label={t('products.board.currency')} data-testid="product-currency">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PRODUCT_CURRENCIES.map((code) => <SelectItem key={code} value={code}>{code}</SelectItem>)}
-                </SelectContent>
-              </Select>
             </div>
             {errorOf('price')}
           </div>
@@ -534,8 +537,9 @@ function ProductForm({ product, links, seq, onCancel, onSaved, others }: PanelPr
         <Alert variant="destructive" data-testid="product-error"><AlertDescription>{general}</AlertDescription></Alert>
       )}
       <div className="flex justify-end gap-2 border-t pt-3">
-        <Button type="button" variant="ghost" onClick={onCancel}>{t('products.board.cancel')}</Button>
-        <Button type="submit" disabled={save.isPending || uploading > 0} aria-busy={save.isPending || undefined}
+        <Button type="button" variant="outline" className="border-qb-outline rounded-full" onClick={onCancel}>
+          {t('products.board.cancel')}</Button>
+        <Button type="submit" className="rounded-full" disabled={save.isPending || uploading > 0} aria-busy={save.isPending || undefined}
           data-testid="product-save">{t('products.board.save')}</Button>
       </div>
     </form>

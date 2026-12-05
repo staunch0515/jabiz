@@ -30,13 +30,16 @@ export interface PublicationProduct extends PublicProduct {
  * A price as the reader's locale writes it in its currency, with the currency's decimals: the shop's own price, which
  * the platform does not handle (the one exception to showing amounts as points, backend/quizbuks/CLAUDE.md).
  */
-export function formatPrice(price: unknown, currency: string, locale?: string): string {
+export function formatPrice(price: unknown, currency: string, locale?: string,
+  /** Q119i (board S29b): the short sign ("¥2,800", not "JP¥2,800") where the currency is plain from the context. */
+  narrow = false): string {
   const amount = Number(price)
   if (!Number.isFinite(amount)) return `${String(price)} ${currency}`
   const digits = priceScale(currency)
   try {
     return new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: digits,
-      maximumFractionDigits: digits }).format(amount)
+      currencyDisplay: narrow ? 'narrowSymbol' : 'symbol',
+maximumFractionDigits: digits }).format(amount)
   } catch {
     return `${amount.toFixed(digits)} ${currency}`
   }

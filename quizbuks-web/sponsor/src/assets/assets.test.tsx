@@ -188,6 +188,8 @@ describe('the asset library (F-C1)', () => {
     assetServer({ assets: [] })
     openLibrary('/prizes')
     expect(await screen.findByTestId('assets-loading')).toHaveAttribute('aria-busy', 'true')
+    // While loading the chips say no count rather than 0.
+    expect(screen.getByTestId('assets-view-all')).toHaveTextContent(/^All$/)
     expect(await screen.findByTestId('assets-empty')).toHaveTextContent('The library is empty.')
     expect(screen.getByTestId('assets-view-prize')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.queryByTestId('asset-panel')).toBeNull()
@@ -225,7 +227,7 @@ describe('the asset library (F-C1)', () => {
     // The first row is chosen.
     expect(within(row('v1')).getByRole('button')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByTestId('asset-panel-name')).toHaveTextContent('Tea hills')
-    expect(screen.getByTestId('asset-panel-kind')).toHaveTextContent('Video link 6:20 · www.youtube.com')
+    expect(screen.getByTestId('asset-panel-kind')).toHaveTextContent('Video link · 6 min 20 s · YouTube')
     await expectAccessible()
   })
 

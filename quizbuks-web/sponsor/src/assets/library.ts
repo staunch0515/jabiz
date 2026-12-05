@@ -60,3 +60,13 @@ export function clock(seconds: number): string {
   const rest = String(s % 60).padStart(2, '0')
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${rest}` : `${m}:${rest}`
 }
+
+/** A duration as the panel says it (board S29: "6 分 20 秒"): hours only when there are any, seconds alone below a minute. */
+export function spokenDuration(seconds: number, t: (key: string, values: Record<string, number>) => string): string {
+  const total = Math.max(0, Math.round(seconds))
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  if (h > 0) return t('assets.library.panel.durationHms', { h, m, s })
+  return m > 0 ? t('assets.library.panel.durationMs', { m, s }) : t('assets.library.panel.durationS', { s })
+}

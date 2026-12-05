@@ -1,4 +1,4 @@
-import type { PageAction } from '@jabiz/ui'
+import { cn, type PageAction } from '@jabiz/ui'
 import { useEffect, useRef } from 'react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -7,18 +7,20 @@ import type { LucideIcon } from 'lucide-react'
  * on narrow ones. The platform's button carries one fixed test id, so the element is made here to keep the page's own
  * (`new-quiz`, `topup-open` …) on both forms: a page's tests and the end-to-end specs find it by the same name.
  */
-export function mainAction({ label, icon, testId, onClick, disabled }: {
+export function mainAction({ label, icon, testId, onClick, disabled, pill = false }: {
   label: string
   icon: LucideIcon
   testId: string
   onClick: () => void
   disabled?: boolean
+  /** Q119i: a rounded pill on a wide screen, as the boards of direction A draw a head's main button. */
+  pill?: boolean
 }): PageAction {
   return {
     label,
     icon,
     renderLink: ({ children, className, 'aria-label': ariaLabel }) => (
-      <button type="button" className={className} aria-label={ariaLabel} data-testid={testId} onClick={onClick}
+      <button type="button" className={pill ? cn(className, 'rounded-full!') : className} aria-label={ariaLabel} data-testid={testId} onClick={onClick}
         disabled={disabled}>
         {children}
       </button>

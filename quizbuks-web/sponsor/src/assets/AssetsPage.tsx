@@ -20,7 +20,7 @@ import {
   Skeleton,
 } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FileText, FolderInput, Gift, Image as ImageIcon, Link2, Music, Play, Plus, Type, Video } from 'lucide-react'
+import { FileText, FolderInput, Gift, Image as ImageIcon, Link2, Music, Play, Plus, TriangleAlert, Type, Video } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formProblem, ProblemList } from '../content/editing'
@@ -33,7 +33,7 @@ import { FileImage } from '../qb/FileImage'
 import { QB } from '../qb/messages'
 import { problemText } from '../qb/problems'
 import { Link, navigate } from '../qb/router'
-import { videoHost } from '../qb/video'
+import { videoHost, videoSiteName } from '../qb/video'
 import { FilterChips, shortDate } from '../rows/RowList'
 import { CATALOG_QUERY, latestShares, MY_SHARED_QUERY, readCatalog, readMySharedVideos, standing, titleIn,
   withdrawSharedVideo, type MySharedVideo } from '../sharedvideos/api'
@@ -67,7 +67,7 @@ import {
 } from './api'
 import { AssetDialog } from './AssetDialog'
 import { ASSET_LIMITS } from './ids'
-import { clock, noteOf, placePath, titleLanguages, usesOf } from './library'
+import { clock, noteOf, placePath, spokenDuration, titleLanguages, usesOf } from './library'
 import './libraryMessages'
 import './messages'
 import { ASSET_STATS_QUERY, formatBytes, readAssetStats, readUsage, USAGE_QUERY, type AssetStats } from './usage'
@@ -129,22 +129,25 @@ export function AssetsPage({ tab, adding = false }: { tab: AssetTab; adding?: bo
     }
   }
 
+  // While the library loads the chips say no count (not "0").
   const views = ASSET_TABS.map((view) => ({ key: view,
-    label: view === 'shared' ? t('assets.library.views.shared') : t(`assets.library.views.${view}`, { count: count(view) }) }))
+    label: view === 'shared' ? t('assets.library.views.shared')
+      : t(`assets.library.views.${view}`, { count: assets.data ? count(view) : '' as unknown as number }).trim() }))
 
   return (
     <section className="flex flex-col gap-4" data-testid="assets-page">
       <AreaPageHeader title={t('assets.library.title')} description={t('assets.library.intro')}
-        primaryAction={mainAction({ label: t('assets.add'), icon: Plus, testId: 'asset-add',
+        primaryAction={mainAction({ label: t('assets.library.add'), icon: Plus, testId: 'asset-add', pill: true,
           onClick: () => setEditing('new') })}
         actions={(
-          <Button variant="outline" data-testid="asset-collect" onClick={() => setCollecting(true)}>
-            <FolderInput aria-hidden />{t('assets.collect')}
+          <Button variant="outline" className="rounded-full" data-testid="asset-collect" onClick={() => setCollecting(true)}>
+            <FolderInput aria-hidden />{t('assets.library.collect')}
           </Button>
         )} />
       {usage.data?.overFree && (
-        <p role="status" className="bg-warning/10 text-warning-foreground rounded-lg border px-4 py-2 text-sm"
-          data-testid="usage-banner">
+        <p role="status" data-testid="usage-banner"
+          className="bg-card text-foreground border-l-primary flex items-start gap-2 rounded-lg border border-l-4 px-4 py-2 text-sm">
+          <TriangleAlert className="text-primary mt-0.5 size-4 shrink-0" aria-hidden />
           {t('assets.library.overFree', { used: formatBytes(usage.data.storageBytes),
             free: formatBytes(usage.data.freeBytes) })}
         </p>
@@ -159,14 +162,14 @@ export function AssetsPage({ tab, adding = false }: { tab: AssetTab; adding?: bo
             <div className="flex flex-wrap items-end gap-3" role="search" aria-label={t('assets.library.search')}>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <Label htmlFor={`${id}-search`} className="sr-only">{t('assets.library.search')}</Label>
-                <Input id={`${id}-search`} type="search" value={search} autoComplete="off"
+                <Input id={`${id}-search`} type="search" value={search} autoComplete="off" className="rounded-full px-4"
                   placeholder={t('assets.library.searchPlaceholder')} data-testid="assets-search"
                   onChange={(event) => setSearch(event.target.value)} />
               </div>
               <div className="flex flex-col gap-1">
                 <Label htmlFor={`${id}-tag`} className="sr-only">{t('assets.library.tag')}</Label>
                 <Select value={shownTag} onValueChange={setTag}>
-                  <SelectTrigger id={`${id}-tag`} className="w-40" data-testid="assets-tag"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id={`${id}-tag`} className="w-40 rounded-full px-4" data-testid="assets-tag"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value={ALL}>{t('assets.library.allTags')}</SelectItem>
                     {tags.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}
@@ -291,22 +294,20 @@ function AssetRow({ asset, stats, pageLanguages, chosen, onChoose }: { asset: As
     <li data-testid="asset-row" data-id={asset.assetId} data-kind={asset.kind}>
       <button type="button" aria-pressed={chosen} onClick={onChoose}
         className={`hover:bg-accent/60 grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3
-          text-left md:grid-cols-[auto_minmax(0,2fr)_minmax(0,1fr)_9rem_minmax(0,1.2fr)_5rem] ${chosen ? 'bg-accent' : ''}`}>
+          text-left md:grid-cols-[auto_minmax(0,1fr)_8rem_14rem_5rem] ${chosen ? 'bg-accent' : ''}`}>
         <Thumb asset={asset} />
         <span className="flex min-w-0 flex-col">
           <span className="truncate font-medium" data-testid="asset-name-cell">{asset.name}</span>
           <span className="text-muted-foreground truncate text-xs" data-testid="asset-kind-detail">
             {kindDetail(asset, stats)}
-            <span className="md:hidden">{asset.tags.length > 0 && ` · ${asset.tags.join(' · ')}`}</span>
+            {/* Board S29: the tags follow on the same line, "视频 6:20 · 茶山 · 临沧". */}
+            <span data-testid="asset-tags">{asset.tags.length > 0 && ` · ${asset.tags.join(' · ')}`}</span>
           </span>
-        </span>
-        <span className="text-muted-foreground hidden truncate text-sm md:block" data-testid="asset-tags">
-          {asset.tags.join(' · ')}
         </span>
         <span className={`text-sm ${uses.key === 'unused' ? 'text-muted-foreground' : ''}`} data-testid="asset-uses-count">
           <UsesLabel asset={asset} stats={stats} />
         </span>
-        <span className={`col-span-2 col-start-2 text-xs md:col-span-1 md:col-start-auto md:text-sm
+        <span className={`col-span-2 col-start-2 text-xs md:col-span-1 md:col-start-auto md:truncate md:text-sm
           ${note ? 'text-warning' : 'text-muted-foreground hidden md:block'}`} data-testid="asset-note">
           {note === null ? '—' : note.key === 'staleNote' ? t('assets.library.staleNote', { count: note.count })
             : t('assets.library.untranslated', { languages: note.languages.map((l) => tQb(`languages.${l}`)).join('、') })}
@@ -325,7 +326,12 @@ function AssetPanel({ asset, stats, onEdit, onDeleted }: { asset: Asset; stats: 
   const { t } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const kindDetail = useKindDetail()
-  const host = asset.kind === 'VIDEO_LINK' || asset.kind === 'LINK' ? videoHost(asset.url) : null
+  const kindLabel = useAssetKindLabel()
+  const site = asset.kind === 'VIDEO_LINK' || asset.kind === 'LINK' ? videoSiteName(asset.url) : null
+  // Board S29: "视频 · 6 分 20 秒 · YouTube" for a video; what the row says otherwise, then the site of a link.
+  const meta = asset.kind === 'VIDEO_LINK'
+    ? [kindLabel(asset.kind), asset.durationSec != null ? spokenDuration(asset.durationSec, t) : null, site]
+    : [kindDetail(asset, stats), site]
   const remove = useMutation({
     mutationFn: () => deleteAsset(asset.assetId, asset.revision),
     onSuccess: async () => {
@@ -340,7 +346,7 @@ function AssetPanel({ asset, stats, onEdit, onDeleted }: { asset: Asset; stats: 
       <div className="flex flex-col gap-1">
         <h2 className="font-desk-serif text-lg font-semibold" data-testid="asset-panel-name">{asset.name}</h2>
         <p className="text-muted-foreground text-sm" data-testid="asset-panel-kind">
-          {[kindDetail(asset, stats), host].filter(Boolean).join(' · ')}
+          {meta.filter(Boolean).join(' · ')}
         </p>
       </div>
       <TagEditor asset={asset} />
@@ -354,9 +360,10 @@ function AssetPanel({ asset, stats, onEdit, onDeleted }: { asset: Asset; stats: 
           description={t('assets.library.panel.deleteText')}
           confirmLabel={t('assets.library.panel.delete')} cancelLabel={t('assets.library.panel.cancel')}
           onConfirm={() => remove.mutate()}
-          trigger={<Button variant="ghost" disabled={remove.isPending} data-testid="asset-delete">
+          trigger={<Button variant="outline" className="text-primary border-qb-outline rounded-full" disabled={remove.isPending}
+            data-testid="asset-delete">
             {t('assets.library.panel.delete')}</Button>} />
-        <Button variant="outline" data-testid="asset-edit" onClick={onEdit}>{t('assets.library.panel.edit')}</Button>
+        <Button className="rounded-full" data-testid="asset-edit" onClick={onEdit}>{t('assets.library.panel.edit')}</Button>
       </div>
     </div>
   )
@@ -406,7 +413,7 @@ function TagEditor({ asset }: { asset: Asset }) {
           <Label htmlFor={`${id}-tag`} className="sr-only">{t('assets.library.panel.tagNew')}</Label>
           <Input id={`${id}-tag`} value={value} autoFocus className="h-8" maxLength={ASSET_LIMITS.tagLength}
             data-testid="asset-tag-input" onChange={(event) => setValue(event.target.value)} />
-          <Button type="submit" size="sm" disabled={add.isPending} data-testid="asset-tag-save">
+          <Button type="submit" size="sm" className="rounded-full" disabled={add.isPending} data-testid="asset-tag-save">
             {t('assets.library.panel.tagSave')}
           </Button>
           <Button type="button" size="sm" variant="ghost" onClick={() => setAdding(false)}>
@@ -488,17 +495,18 @@ function ShareBox({ asset }: { asset: Asset }) {
       {shares.isPending ? <Skeleton className="h-4 w-3/4" /> : (
         <p className="text-muted-foreground text-sm" data-testid="shared-video-status"
           data-status={latest?.status ?? 'NONE'}>
-          {stands ? t('assets.library.panel.shareStanding', { status: t(`sharedVideos.status.${latest.status}`),
+          {stands ? t('assets.library.panel.shareStanding', { status: latest.status === 'APPROVED'
+            ? t('assets.library.panel.shared') : t(`sharedVideos.status.${latest.status}`),
             uses: latest.usesRunning, waiting }) : t('assets.library.panel.shareNone')}
         </p>
       )}
       <div>
         {stands ? (
-          <Button variant="outline" size="sm" data-testid="asset-ledger" onClick={() => setOpen(true)}>
+          <Button variant="outline" size="sm" className="rounded-full" data-testid="asset-ledger" onClick={() => setOpen(true)}>
             {t('assets.library.panel.ledger')}
           </Button>
         ) : shares.data && (
-          <Button variant="outline" size="sm" data-testid="asset-share" onClick={() => setSharing(true)}>
+          <Button variant="outline" size="sm" className="rounded-full" data-testid="asset-share" onClick={() => setSharing(true)}>
             {t('assets.library.panel.shareButton')}
           </Button>
         )}

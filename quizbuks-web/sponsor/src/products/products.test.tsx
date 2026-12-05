@@ -11,7 +11,7 @@ import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { formatPrice, priceScale } from '../qb/products'
 import { productsEn, productsJa, productsZh } from './messages'
 import { placementMessages } from './placementMessages'
-import { moved, quizzesOf, shownParts } from './ProductsPage'
+import { currencySign, moved, quizzesOf, shownParts } from './ProductsPage'
 import { QuizProductsPanel } from './QuizProductsPanel'
 import { readMyProducts } from './api'
 
@@ -132,6 +132,10 @@ describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
     expect(shownParts({ status: 'UNLISTED', onPage: true }, 1)).toBeNull()
     expect(moved(['a', 'b', 'c'], 0, 2)).toEqual(['b', 'c', 'a'])
     expect(moved(['a', 'b', 'c'], 2, 0)).toEqual(['c', 'a', 'b'])
+    // Board S29b: "¥2,800", the sign alone beside the price field.
+    expect(formatPrice('2800', 'JPY', 'zh', true)).toBe('¥2,800')
+    expect(currencySign('JPY')).toBe('¥')
+    expect(currencySign('USD')).toBe('$')
   })
 
   it('lists them with their state, where they show, and the reason of a takedown in the panel', async () => {
@@ -246,7 +250,7 @@ describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
   })
 
   it('unlists one, and deletes one on confirmation, from its ··· menu', async () => {
-    const { calls } = server()
+    const { calls } = server({ products: [RYE, CAKE, { ...RYE, productId: 'p3', name: 'Bun', status: 'UNLISTED', seq: 2 }] })
     window.history.replaceState(null, '', '/company/products')
     render(<App />)
     await userEvent.click(await screen.findByRole('button', { name: 'More for Rye loaf' }))
@@ -254,7 +258,12 @@ describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
     await waitFor(() => expect(calls('QB_PRODUCT_PLACEMENT_SET')).toHaveLength(1))
     expect(calls('QB_PRODUCT_PLACEMENT_SET')[0]).toMatchObject({ onPage: false, quizIds: [],
       product: { productId: 'p1', baseRevision: 2 } })
-    // Taken down, it has nothing to unlist.
+    // Taken down, or not listed, it has nothing to unlist.
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(screen.getByRole('button', { name: 'More for Bun' }))
+    expect(await screen.findByTestId('product-delete')).toBeInTheDocument()
+    expect(screen.queryByTestId('product-unlist')).toBeNull()
+    await userEvent.keyboard('{Escape}')
     await userEvent.click(screen.getByRole('button', { name: 'More for Cake' }))
     expect(screen.queryByTestId('product-unlist')).toBeNull()
     await userEvent.click(await screen.findByTestId('product-delete'))

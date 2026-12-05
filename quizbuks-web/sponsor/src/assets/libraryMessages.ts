@@ -8,6 +8,8 @@ import { SPONSOR } from '../messages'
 const en = {
   assets: {
     library: {
+      add: 'New',
+      collect: 'Collect from your content',
       title: 'Asset library',
       intro: 'What is not a question: videos, articles, images, prize cards and texts you use often. Keep them once and pick them in your quizzes and publications.',
       views: { label: 'Kinds of assets', all: 'All {{count}}', media: 'Images · videos · files {{count}}',
@@ -51,6 +53,10 @@ const en = {
         stale: 'Older · replace',
         footnote: 'Using an asset copies it: changing it here does not change the places that already use it. Those marked "older" can be replaced there.',
         share: 'Share with other Sponsors',
+        shared: 'Shared',
+        durationHms: '{{h}} h {{m}} min {{s}} s',
+        durationMs: '{{m}} min {{s}} s',
+        durationS: '{{s}} s',
         shareNone: 'Not shared',
         shareStanding: '{{status}} · used in {{uses}} publications of others · {{waiting}} ledger entries for you to confirm',
         shareButton: 'Share',
@@ -79,6 +85,8 @@ const en = {
 const zh: typeof en = {
   assets: {
     library: {
+      add: '新建',
+      collect: '从已有的内容收进来',
       title: '素材库',
       intro: '题目之外的东西：视频、文章、图片、奖品卡片和常用的文字。存一次，在知识问答和发布里选来用。',
       views: { label: '素材的种类', all: '全部 {{count}}', media: '图片 · 视频 · 文件 {{count}}',
@@ -96,7 +104,7 @@ const zh: typeof en = {
       unused: '还没用',
       staleNote: '{{count}} 处用的是旧的',
       staleNote_one: '{{count}} 处用的是旧的',
-      untranslated: '{{languages}}没有译文',
+      untranslated: '{{languages}} 没有译文',
       kindDetail: '{{kind}} {{detail}}',
       textUsage: '{{kind}} · 用途：{{usage}}',
       prizeMethod: '{{kind}} · {{method}}',
@@ -122,6 +130,10 @@ const zh: typeof en = {
         stale: '旧的 · 去换',
         footnote: '用的时候是复制过去的：这里再改，已经用了的地方不跟着变。标着"旧的"的，到那里换一次。',
         share: '共享给其他发起方',
+        shared: '已共享',
+        durationHms: '{{h}} 小时 {{m}} 分 {{s}} 秒',
+        durationMs: '{{m}} 分 {{s}} 秒',
+        durationS: '{{s}} 秒',
         shareNone: '还没共享',
         shareStanding: '{{status}} · {{uses}} 个别人的发布在用 · {{waiting}} 份台账等你确认',
         shareButton: '共享',
@@ -150,6 +162,8 @@ const zh: typeof en = {
 const ja: typeof en = {
   assets: {
     library: {
+      add: '新規作成',
+      collect: '既存の内容から取り込む',
       title: '素材ライブラリ',
       intro: '問題以外のもの：動画、記事、画像、賞品カード、よく使うテキスト。一度保存すれば、クイズや公開で選んで使えます。',
       views: { label: '素材の種類', all: 'すべて {{count}}', media: '画像・動画・ファイル {{count}}',
@@ -193,6 +207,10 @@ const ja: typeof en = {
         stale: '古い · 差し替える',
         footnote: '使うときはコピーされます。ここで変えても、すでに使っている場所は変わりません。「古い」とある場所は、そこで差し替えてください。',
         share: 'ほかの主催者と共有',
+        shared: '共有済み',
+        durationHms: '{{h}} 時間 {{m}} 分 {{s}} 秒',
+        durationMs: '{{m}} 分 {{s}} 秒',
+        durationS: '{{s}} 秒',
         shareNone: '共有していません',
         shareStanding: '{{status}} · ほかの主催者の公開 {{uses}} 件で使用中 · 確認待ちの台帳 {{waiting}} 件',
         shareButton: '共有する',
