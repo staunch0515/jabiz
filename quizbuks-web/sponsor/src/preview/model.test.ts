@@ -181,6 +181,13 @@ describe('what Takers will meet, and the results (Q119c, S14)', () => {
     expect(outcomeAnswers(QUESTIONS, 'fail', 2).map((row) => row.selected)).toEqual([[2], [2], [2]])
   })
 
+  it('fails as a Taker who nearly passed: board S14 不合格 · 30 分 (10 questions of 5, pass mark 40)', () => {
+    const ten = Array.from({ length: 10 }, (_, i) => ({ ...QUESTIONS[0], no: i + 1, points: 5 }))
+    const fail = outcomeAnswers(ten, 'fail', 40)
+    expect(score(fail)).toBe(30)
+    expect(fail.map((row) => row.earned > 0)).toEqual([true, true, true, true, true, true, false, false, false, false])
+  })
+
   it('answers a survey\'s question with its first option (none is right)', () => {
     const survey = QUESTIONS.map((q) => ({ ...q, options: q.options.map((o) => ({ ...o, correct: false })) }))
     expect(outcomeAnswers(survey, 'full', 0).map((row) => row.selected)).toEqual([[1], [1], [1]])

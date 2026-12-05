@@ -1351,6 +1351,8 @@ describe('the tabs of a submitted publication (F-F3c)', () => {
     expect(view).toHaveAttribute('data-tab', 'live')
     expect(await screen.findByTestId('publication-live')).toBeInTheDocument()
     expect(screen.getByTestId('live-prizes')).toBeInTheDocument()
+    // S12 at 390: the time (「今天 20:00 截止」) breaks only at its spaces, never one character alone on a line.
+    expect(screen.getByTestId('live-when-value')).toHaveClass('break-keep')
     expect(screen.queryByTestId('summary-audience')).toBeNull()
     expect(screen.getByTestId('publication-status')).toBeInTheDocument()
     expect(screen.getByTestId('publication-pause')).toBeInTheDocument()

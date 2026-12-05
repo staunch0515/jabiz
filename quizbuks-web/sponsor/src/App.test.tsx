@@ -161,6 +161,10 @@ describe('a visitor', () => {
     expect(screen.getByTestId('help-signed-out-note')).toHaveTextContent('Once you sign in, these questions are also under "?"')
     expect(asked.some((a) => a.startsWith('/api/public/queries/qb.public.faq?p.audience=SPONSOR'))).toBe(true)
     expect(window.location.pathname).toBe('/help')
+    // S3: the contents are shown at every width (at 390 they wrap above the questions), not hidden below md.
+    const toc = screen.getByTestId('help-toc')
+    expect(toc).not.toHaveClass('hidden')
+    expect(toc).toHaveClass('flex-wrap', 'md:flex-col')
   })
 
   it('goes to the console\'s own sign-in, with sign-up and password reset', async () => {

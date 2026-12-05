@@ -33,7 +33,6 @@ import { FileImage } from '../qb/FileImage'
 import { formatPrice } from '../qb/products'
 import { fieldProblem, generalProblem, problemText } from '../qb/problems'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
-import { mainAction } from '../shell/mainAction'
 import {
   deleteProduct,
   MAX_QUIZ_PRODUCTS,
@@ -107,6 +106,16 @@ export function currencySign(currency: string): string {
   } catch {
     return currency
   }
+}
+
+/**
+ * A typed price with its thousands grouped ("2800" → "2,800"; board S29b), shown while the field is not being edited;
+ * anything that is not a plain number is shown as typed, for the save to report.
+ */
+export function groupedPrice(price: string): string {
+  const match = /^(\d+)(\.\d*)?$/.exec(price.trim())
+  if (!match) return price
+  return match[1].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (match[2] ?? '')
 }
 
 /** The new order after moving the product at `from` to `to`. */
@@ -183,8 +192,12 @@ export function ProductsPage({ adding = false }: { adding?: boolean } = {}) {
   return (
     <section className="flex flex-col gap-4" data-testid="products">
       <AreaPageHeader title={t('products.board.title')} description={t('products.board.intro')}
-        primaryAction={mainAction({ label: t('products.board.add'), icon: Plus, testId: 'product-add', pill: true,
-          disabled: full, onClick: () => choose('new') })} />
+        // Board S29b: 添加商品 at the head's right, at every width (no floating button at 390).
+        actions={(
+          <Button className="rounded-full" data-testid="product-add" disabled={full} onClick={() => choose('new')}>
+            <Plus aria-hidden />{t('products.board.add')}
+          </Button>
+        )} />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="bg-card flex min-w-0 flex-col overflow-hidden rounded-2xl border">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-4 py-3">
@@ -375,6 +388,7 @@ function ProductForm({ product, links, seq, currency, onCancel, onSaved, others 
   const [translations, setTranslations] = useState<TextsByLanguage>(product?.translations ?? {})
   const [confirmed, setConfirmed] = useState<string[]>([])
   const [uploading, setUploading] = useState(0)
+  const [editingPrice, setEditingPrice] = useState(false)
   const quizzes = useQuery({ queryKey: QUIZ_CHOICES_QUERY, queryFn: () => searchQuizzes({ offset: 0, limit: QUIZ_CHOICES }) })
   const set = <K extends keyof ProductInput>(key: K, value: ProductInput[K]) =>
     setForm((current) => ({ ...current, [key]: value }))
@@ -463,7 +477,8 @@ function ProductForm({ product, links, seq, currency, onCancel, onSaved, others 
             <div className="relative">
               <span className="text-muted-foreground pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm"
                 data-testid="product-currency" aria-hidden>{currencySign(form.currency)}</span>
-              <Input id={`${id}-price`} value={form.price} inputMode="decimal" className="pl-8" required
+              <Input id={`${id}-price`} value={editingPrice ? form.price : groupedPrice(form.price)} inputMode="decimal"
+                onFocus={() => setEditingPrice(true)} onBlur={() => setEditingPrice(false)} className="pl-8" required
                 aria-invalid={invalid('price')} aria-describedby={describedBy('price')}
                 aria-label={`${t('products.board.price')} (${form.currency})`}
                 data-testid="product-price" onChange={(event) => set('price', event.target.value)} />

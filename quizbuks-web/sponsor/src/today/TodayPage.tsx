@@ -305,7 +305,7 @@ function LiveRow({ row, now }: { row: PublicationRow; now: Date }) {
       className="hover:bg-accent/40 focus-visible:ring-ring grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5 px-[18px] py-4 outline-none focus-visible:ring-2 focus-visible:ring-inset">
       <span className="truncate font-bold">{row.name}</span>
       <span className="text-muted-foreground text-[13px]" data-testid="today-live-ends">
-        {row.endAt && left !== null && (left === 0 ? t('today.live.endsToday')
+        {row.endAt && left !== null && (left === 0 ? t('today.live.endsToday', { time: shortTime(new Date(row.endAt), lang) })
           : t('today.live.ends', { date: shortDate(new Date(row.endAt), lang), count: n(left) }))}
       </span>
       <span className="text-muted-foreground col-span-2 text-[13px]" data-testid="today-live-method">{line}</span>

@@ -159,6 +159,8 @@ describe('the application (board S5)', () => {
     render(<App />)
     expect(await screen.findByTestId('apply-step-gate')).toHaveTextContent('✓ 完成② 点亮「成为发起方」现在不用点亮')
     expect(screen.getByTestId('apply-step-company')).toHaveAttribute('aria-current', 'step')
+    // Board S5: the consent names the version in effect when sent back too (the one accepted before is still read).
+    expect(await screen.findByTestId('apply-terms-sponsor')).toHaveTextContent('发起方条款（第 3 版）')
   })
 
   it('unverified, makes ① now with the mail card and no form', async () => {
@@ -167,6 +169,10 @@ describe('the application (board S5)', () => {
     expect(await screen.findByTestId('apply-step-verify')).toHaveAttribute('aria-current', 'step')
     expect(screen.getByTestId('apply-verify')).toHaveTextContent('验证链接已经寄到 chen@yunling-tea.jp')
     expect(screen.queryByTestId('apply-form')).toBeNull()
+    // Q119n: ② is 之后 until the address is verified; its line does not say 已合格 yet (the gate was already lit).
+    expect(screen.getByTestId('apply-step-gate')).toHaveAttribute('data-mark', 'next')
+    expect(screen.getByTestId('apply-step-gate')).toHaveTextContent('之后② 点亮「成为发起方」看官方视频，答几道题')
+    expect(screen.getByTestId('apply-step-gate')).not.toHaveTextContent('已合格')
   })
 
   it('submitted, makes ④ now with the time, the details read-only until "修改申请"', async () => {

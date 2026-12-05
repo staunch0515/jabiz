@@ -158,8 +158,9 @@ export function ApplyPage({ onSignOut }: { onSignOut: () => void }) {
     || (!!sponsor.data && applied.isPending)
   const status = sponsor.data?.reviewStatus ?? 'NONE'
   const stage = applyStage(!!emailVerified, gate.data, status)
+  // 已合格 only once ② is done: while it is still 之后 (the address not verified) it says what it asks.
   const gateSub = !gate.data?.gated ? t('apply.sub.gateNone')
-    : gate.data.open ? t('apply.sub.gatePassed') : t('apply.sub.gate')
+    : gate.data.open && markOf('gate', stage) === 'done' ? t('apply.sub.gatePassed') : t('apply.sub.gate')
   const steps: Step[] = [
     { key: 'verify', mark: markOf('verify', stage), sub: emailVerified ? (email ?? '')
       : t('apply.sub.verifyNot', { email: email ?? '' }) },

@@ -39,7 +39,6 @@ import { CATALOG_QUERY, latestShares, MY_SHARED_QUERY, readCatalog, readMyShared
   withdrawSharedVideo, type MySharedVideo } from '../sharedvideos/api'
 import { ShareVideoDialog } from '../sharedvideos/Sharing'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
-import { mainAction } from '../shell/mainAction'
 import { PROVIDED_QUERY, readProvidedUses } from '../videouses/api'
 import { VideoUsesProvided } from '../videouses/VideoUsesProvided'
 import {
@@ -139,12 +138,16 @@ export function AssetsPage({ tab, adding = false }: { tab: AssetTab; adding?: bo
   return (
     <section className="flex flex-col gap-4" data-testid="assets-page">
       <AreaPageHeader title={t('assets.library.title')} description={t('assets.library.intro')}
-        primaryAction={mainAction({ label: t('assets.library.add'), icon: Plus, testId: 'asset-add', pill: true,
-          onClick: () => setEditing('new') })}
+        // Board S29: 新建 and 收进来 both at the head's right, at every width (no floating button at 390).
         actions={(
-          <Button variant="outline" className="rounded-full" data-testid="asset-collect" onClick={() => setCollecting(true)}>
-            <FolderInput aria-hidden />{t('assets.library.collect')}
-          </Button>
+          <>
+            <Button className="rounded-full" data-testid="asset-add" onClick={() => setEditing('new')}>
+              <Plus aria-hidden />{t('assets.library.add')}
+            </Button>
+            <Button variant="outline" className="rounded-full" data-testid="asset-collect" onClick={() => setCollecting(true)}>
+              <FolderInput aria-hidden />{t('assets.library.collect')}
+            </Button>
+          </>
         )} />
       {usage.data?.overFree && (
         <p role="status" data-testid="usage-banner"

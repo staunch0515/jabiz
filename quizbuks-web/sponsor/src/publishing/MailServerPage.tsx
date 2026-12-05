@@ -201,7 +201,8 @@ function MailServerForm({ server, result, onResult, title }: {
             <Input id={`${id}-host`} value={host} required maxLength={253} autoComplete="off" inputMode="url"
               placeholder="smtp.example.com" aria-invalid={invalid('host')} aria-describedby={describedBy('host')}
               data-testid="mail-server-host" onChange={(event) => setHost(event.target.value)} />)}
-          <div className="grid min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] gap-3">
+          {/* S35: side by side from sm; at 390 the encryption's choice gets the whole line, so its text is never cut. */}
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[6.5rem_minmax(0,1fr)]" data-testid="mail-server-port-tls">
             {field('port', t('s35.port'),
               <Input id={`${id}-port`} value={port} required inputMode="numeric" pattern="[0-9]*" maxLength={5}
                 aria-invalid={invalid('port') || (!portValid && port !== '') || undefined}

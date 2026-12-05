@@ -11,6 +11,7 @@ params:
   to:   { kind: { type: temporal, role: EVENT_TIME }, required: true, description: The period's end (excluded) }
 results:
   incoming:       { kind: { type: monetary, currency: JPY, scale: 0 } }
+  incomingYen:    { kind: { type: monetary, currency: JPY, scale: 0 } }
   rewards:        { kind: { type: monetary, currency: JPY, scale: 0 } }
   platformFees:   { kind: { type: monetary, currency: JPY, scale: 0 } }
   aiUsage:        { kind: { type: monetary, currency: JPY, scale: 0 } }
@@ -24,7 +25,9 @@ permissions: [qb.sponsor.finance.read]
 ---*/
 -- One row. The block between the markers is qb.sponsor.money-ledger's, word for word (MoneyLedgerKindsTest): the
 -- totals are sums of its kinds, so the page's figures and its rows agree. Came in: top-ups (less those refunded or
--- taken back), what the operator moved in, settled entry fees, granted credit and anything else that came in; moves
+-- taken back), what the operator moved in, settled entry fees, granted credit and anything else that came in, in two
+-- sums by unit (Q119n, S24): `incoming` into the Kudos accounts, `incomingYen` into the platform fee account (its cash
+-- and granted credit, written in yen since 2026-12-05), so a yen top-up is never shown as Kudos; moves
 -- between the Sponsor's own accounts (Kudos bought or sold, set aside, AI credit bought) are not income or spending.
 -- Rewards: the rewards and referral rewards paid less those that came back. Platform fees: paid from any account, less
 -- those given back. AI used: the AI fees taken from the AI credit, less those given back. The fee account's balances
@@ -100,7 +103,9 @@ kinds AS (
 -- money-ledger:end
 SELECT
     coalesce(sum(CASE WHEN k.kind IN ('TOP_UP', 'TOP_UP_BACK', 'OPERATOR_IN', 'ENTRY_FEES', 'CREDIT_GRANTED', 'OTHER_IN')
-                      THEN k.net END), 0)                                   AS incoming,
+                       AND k.bucket <> 'FEE' THEN k.net END), 0)            AS incoming,
+    coalesce(sum(CASE WHEN k.kind IN ('TOP_UP', 'TOP_UP_BACK', 'OPERATOR_IN', 'ENTRY_FEES', 'CREDIT_GRANTED', 'OTHER_IN')
+                       AND k.bucket = 'FEE' THEN k.net END), 0)             AS incomingYen,
     coalesce(-sum(CASE WHEN k.kind IN ('REWARD', 'REFERRAL', 'REWARD_BACK') THEN k.net END), 0) AS rewards,
     coalesce(-sum(CASE WHEN k.kind IN ('FEE_PAID', 'FEE_BACK') THEN k.net END), 0)               AS platformFees,
     coalesce(-sum(CASE WHEN k.kind IN ('AI_USE', 'AI_USE_BACK') THEN k.net END), 0)              AS aiUsage,

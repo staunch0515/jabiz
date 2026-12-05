@@ -279,10 +279,17 @@ for (const appearance of ['light', 'dark'] as const) {
     await expectAccessible(page, at('sponsor account'))
     // F-F3d: at the widest screen the page's main button stays by the title (F-F1's rule on the Sponsor pages).
     await page.setViewportSize({ width: WIDE_SCREEN, height: 900 })
-    for (const [area, tab, button] of [['quizzes', undefined, 'new-quiz'], ['publications', undefined, 'new-publication'],
-      ['company', 'library', 'asset-add'], ['company', 'products', 'product-add']] as const) {
+    for (const [area, tab, button] of [['quizzes', undefined, 'new-quiz'], ['publications', undefined, 'new-publication']] as const) {
       await openArea(page, area, tab)
       await expectBesideTitle(page, button)
+    }
+    // Boards S29 / S29b: the library's and the products' add sit at the head's right, at every width (Q119n).
+    for (const [tab, button] of [['library', 'asset-add'], ['products', 'product-add']] as const) {
+      await openArea(page, 'company', tab)
+      await expect(page.getByTestId(button)).toBeVisible()
+      await page.setViewportSize({ width: 390, height: 844 })
+      await expect(page.getByTestId(button)).toBeVisible()
+      await page.setViewportSize({ width: WIDE_SCREEN, height: 900 })
     }
     // At a phone's width (F-F3, Q119a: 360 px): the bottom menu and the drawer; every area, and the profile under the
     // name, opens without sideways scrolling and passes axe.

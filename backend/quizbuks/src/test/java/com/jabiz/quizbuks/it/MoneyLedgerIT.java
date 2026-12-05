@@ -68,7 +68,7 @@ class MoneyLedgerIT extends AnalyticsItSupport {
         assertThat(ledger(sponsor, period(now.minus(Duration.ofDays(31)), now.plusSeconds(60)))).isEmpty();
         Map<String, Object> sum = one(SUMMARY, sponsorToken(sponsor), period(now.minus(Duration.ofDays(31)),
             now.plusSeconds(60)));
-        for (String column : List.of("incoming", "rewards", "platformFees", "aiUsage", "walletOpening",
+        for (String column : List.of("incoming", "incomingYen", "rewards", "platformFees", "aiUsage", "walletOpening",
             "walletClosing", "feeOpening", "feeClosing", "aiOpening", "aiClosing")) {
             assertThat(n(sum, column)).as(column).isZero();
         }
@@ -104,6 +104,7 @@ class MoneyLedgerIT extends AnalyticsItSupport {
 
         Map<String, Object> sum = one(SUMMARY, sponsorToken(sponsor), period(from, to));
         assertThat(n(sum, "incoming")).as("the credit only, not the sale").isEqualTo(50_000);
+        assertThat(n(sum, "incomingYen")).as("the sale into the fee account is a move, not income").isZero();
         assertThat(n(sum, "walletClosing")).isEqualTo(30_000);
         assertThat(n(sum, "feeClosing")).isEqualTo(20_000);
 
