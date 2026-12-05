@@ -2,9 +2,10 @@ import { createContext, useContext } from 'react'
 
 /**
  * How the entry pages look (phase 17zz30, 12 §13.1): `card` (the default) is the form in its card; `open` is the
- * timeline look, no card, pill buttons and fields with their label inside.
+ * timeline look, no card, pill buttons and fields with their label inside; `panel` (phase 17zz39) is a full-height
+ * column of the brand beside the form's card, with pill buttons and fields labelled above.
  */
-export type EntryLook = 'card' | 'open'
+export type EntryLook = 'card' | 'open' | 'panel'
 
 /** The look of the entry page around a form, set by `EntryLayout`. */
 export const EntryLookContext = createContext<EntryLook>('card')
