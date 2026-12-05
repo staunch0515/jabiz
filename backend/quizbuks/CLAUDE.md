@@ -484,7 +484,7 @@
 - **认证与账户只用平台的积木**（`@jabiz/ui` 的 `SignInForm`、`SignUpForm`、`MailLinkPage`、`OidcCallback`、`StepUpProvider`、`ChangePasswordForm`、`MfaSettings`、`SessionList`、
   `LinkedIdentities`、横幅），QuizBuks 不写认证代码。邮件链接页在各自的 `auth/verify-email|join|password-reset`。路由是 `qb/router.tsx` 的小路由。
   **入口页**（平台 17zk，P4）：两个 SPA 的登录、注册、第二步、找回密码、第三方回调、全部邮件链接页（`MAIL_LINK_PAGES`）与退订都包在各自 `App.tsx` 的 `EntryPages`（`EntryLayoutProvider`：品牌、三语左栏 `entry.*`、提示、页脚 `EntryLegalLinks`、学者 ↔ 发起方）中；登录方式的顺序只在 `SignInForm` 的 `order`（学者 `signin.ts` 的 `signInOrder` 按语言），新提示加进 `notices`，不在模板外另放；发起方的名称只取消息 `brand`，用户看得到的文字不写“后台”“管理画面”“console”。
-- **金额只经 `qb/kudos.ts` 的 `formatKudos`**（`1,234 Kudos` / `1,234 学分` / `1,234 クドス`，随界面语言；单位单独出现时用 `kudosName()`），不写 JPY 或其他币种名。服务端的 `QB_*` 文案已按请求的语言翻译，页面直接显示（`qb/problems.ts`）。
+- **金额只经 `qb/kudos.ts` 的 `formatKudos`**（`1,234 Kudos` / `1,234 学分` / `1,234 クドス`，随界面语言；单位单独出现时用 `kudosName()`），不写 JPY 或其他币种名。例外（需求方 2026-12-05，"平台费写 ¥"）：发起方的平台费账户、赠送额度与账单是真的日元，写 `¥ 1,234`（发起方 SPA 的 `formatYen`，现在 `today/TodayPage.tsx`；学分钱包与 AI 额度照旧只经 `formatKudos`）。服务端的 `QB_*` 文案已按请求的语言翻译，页面直接显示（`qb/problems.ts`）。
 - **文案**：SPA 自己的在 `src/messages.ts`（命名空间 `app` / `sponsor`），共用的在 `qb/messages.ts`（`qb`），三语齐全，测试检查键一致且非空。
 - **界面**只用 `@jabiz/ui` 的组件与主题 token（不写颜色值）；亮、暗两种外观都过 axe（e2e `a11y.spec.ts`）。检查只用平台导出的辅助函数（Vitest `@jabiz/ui/testing` 的 `expectAccessible()`，e2e `@jabiz/ui/testing/playwright`，经 `e2e/tests/support.ts`），不另写；
   管理系统扩展的测试用 `@jabiz/admin/testing` 的 `expectAccessible()`（平台 16w-1；只在测试中，扩展的 lint 拒绝页面中引用它与 `@jabiz/ui*`）。App 按 ≤ 430 px 设计，也检查 1280 px。
