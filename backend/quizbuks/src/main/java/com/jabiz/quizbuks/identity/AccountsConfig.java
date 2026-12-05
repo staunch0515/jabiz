@@ -209,6 +209,33 @@ public class AccountsConfig {
         return ProfileProcesses.save();
     }
 
+    /** Q119h: the application's draft (board S5), its two datasets and its save. */
+    @Bean
+    EntityDefinition qbSponsorApplicationDraftEntity() {
+        return SponsorDrafts.ENTITY;
+    }
+
+    @Bean
+    DatasetDefinition qbSponsorApplicationDraftDataset() {
+        return DatasetDefinition.define(SponsorDrafts.DEFAULT_DATASET, d -> d
+            .targetEntityType(SponsorDrafts.DRAFT)
+            .asDefault()
+            .permissions(QbPermissions.ADMIN_USERS_READ, QbPermissions.SPONSOR_VIEW_WRITE)
+            .policy(p -> p.processOnlyWrites().maxWriteBatchSize(1))
+            .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));
+    }
+
+    @Bean
+    DatasetDefinition qbMySponsorApplicationDraftDataset() {
+        return ownDataset(SponsorDrafts.MY_DATASET, SponsorDrafts.DRAFT, QbPermissions.SPONSOR_ME,
+            RequestContext::actorId);
+    }
+
+    @Bean
+    ProcessDefinition<SponsorDrafts.SaveInput, SponsorDrafts.SaveOutput, ProcessContext> qbSponsorDraftSave() {
+        return SponsorDrafts.save();
+    }
+
     @Bean
     ProcessDefinition<SponsorProcesses.ApplyInput, SponsorProcesses.SponsorOutput, ProcessContext> qbSponsorApply() {
         return SponsorProcesses.apply();

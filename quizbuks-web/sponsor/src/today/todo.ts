@@ -1,5 +1,6 @@
+import { APPLY_PATH } from '../apply/paths'
 import type { Announcement } from '../notices/api'
-import { profilePath, PROFILE_PATH } from '../profile/paths'
+import { PROFILE_PATH } from '../profile/paths'
 import { PUBLICATIONS_PATH } from '../publishing/paths'
 import {
   AI_CREDIT_PATH,
@@ -61,9 +62,9 @@ export const TODO_PATH: Record<TodoKey, string> = {
   exposureLow: `${PUBLICATIONS_PATH}?exposureLow=1`,
   videoUsesToConfirm: `${ASSETS_PATH}/media`,
   profileMissing: PROFILE_PATH,
-  onboardingApply: profilePath('basics'),
-  onboardingInReview: PROFILE_PATH,
-  onboardingRejected: profilePath('basics'),
+  onboardingApply: APPLY_PATH,
+  onboardingInReview: APPLY_PATH,
+  onboardingRejected: APPLY_PATH,
 }
 
 export const TODO_ACTION: Record<TodoKey, TodoAction> = {

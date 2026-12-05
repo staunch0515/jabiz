@@ -2,6 +2,8 @@ How to use the Sponsor app as a Sponsor. Paths are pages of the Sponsor app (the
 
 ## Applying and your Sponsor profile (/sponsor/profile)
 
+- A new Sponsor starts at "Apply to become a Sponsor" (/sponsor/apply, which opens after signing in). It lists four steps: sign up and verify the address; light "Become a Sponsor" (when the platform sets this gate: watch the official video in the app and answer a few questions, and passing lights it; "Start the challenge" on the page opens that quiz); fill in the company details (company or brand, contact person, website, main language, introduction, logo) and submit; the operator reviews, usually within one working day. "Save for later" keeps what you typed for next time. Once submitted the details are read-only; "Change the application" lets you change and submit again; a sent-back application shows the reason. The top of the page has only the help "?" and the menu under your name (account and security, sign out); the full menu appears once approved.
+- The introduction in other languages is written on the public page once approved.
 - Every Sponsor is reviewed before publishing. Open the Sponsor profile, fill in the basics (company, introduction, logo) and apply; we mail you when it is decided. A sent-back application says why: change it and apply again.
 - A Taker who already uses the app signs up here with the same e-mail address; the account becomes a Sponsor's too.
 - The profile's sections: Overview (status and what is left to set up), Basics, Shop page (your page in the app), Staff (who hands out prizes) and Mail server (invitations sent in your name). Products are under "Products" in the menu of your Sponsor name (/sponsor/company/products).
@@ -92,6 +94,6 @@ Once verified, the onboarding granted credit you received is topped up to the ve
 
 ## Help and terms
 
-- Help centre with frequently asked questions: /sponsor/help. When the answer is not there, hand your question to a person: your operator answers, or the platform if you have none.
+- Help centre with frequently asked questions: /sponsor/help. The questions are grouped (before you start, quizzes, publishing, skills and achievements, Takers and prizes, money, Sponsor profile), with the terms and policies after them; search at the top, jump to a group from the contents on the left. It is open without signing in. When the answer is not there, hand your question to a person: your operator answers, or the platform if you have none.
 - Ask the AI: the "?" at the top right of every page opens a small window: type under "Ask a question" and press Enter, and the help panel opens at the right with the answer; "Open the help centre" below leads to the help centre. The panel answers how to use the Sponsor pages, with links to the pages; mark an answer solved or not solved. "Ask a person" hands the conversation to your operator (or the platform), whose reply comes there and in Messages. Your earlier conversations are under "Your conversations".
 - Sponsor terms: /sponsor/legal/sponsor-terms. Privacy policy: /sponsor/legal/privacy.

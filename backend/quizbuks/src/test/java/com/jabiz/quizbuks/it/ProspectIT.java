@@ -337,6 +337,10 @@ class ProspectIT extends AiItSupport {
             .expectBody(MAP).returnResult().getResponseBody();
         assertThat(String.valueOf(page.get("items"))).contains("Sencha, edited").contains("Green Leaf Tea")
             .doesNotContain("info@greenleaf.example");
+        // Q119h (board S4): the site it was made from and the operator that prepared it, by name only.
+        assertThat((List<Map<String, Object>>) page.get("items")).singleElement().satisfies(row -> assertThat(row)
+            .containsEntry("domain", "greenleaf.example").containsKey("operatorName").containsKey("operatorDefault")
+            .doesNotContainKey("owner"));
         Map<String, Object> none = publicQuery("qb.public.prospect-trial", "p.key=" + "0".repeat(48))
             .expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
         assertThat((List<?>) none.get("items")).isEmpty();
@@ -545,8 +549,15 @@ class ProspectIT extends AiItSupport {
             .singleElement().satisfies(r -> assertThat(r).containsEntry("operator_id", owner)
                 .satisfies(row -> assertThat((String) row.get("assigned_by")).startsWith("prospect:")));
         assertThat(prospect("funnel-tea.example")).containsEntry("converted_user_id", sponsor);
+        // Q119h (board S4): the trial's questions wait in the sponsor's quizzes as one draft, made the first time only.
+        List<Map<String, Object>> quizzes = query("SELECT DISTINCT quiz_id, ai_generated FROM qb_quiz_version "
+            + "WHERE owner_id = ?", sponsor);
+        assertThat(quizzes).singleElement().satisfies(row -> assertThat(row).containsEntry("ai_generated", true));
+        assertThat(((Number) query("SELECT count(DISTINCT question_id) AS n FROM qb_question_version WHERE quiz_id = ?",
+            quizzes.getFirst().get("quiz_id")).getFirst().get("n")).intValue()).isPositive();
         assertThat(run(ProspectProcesses.CLAIM, sponsorToken(sponsor), body("trialKey", key)))
-            .containsEntry("outcome", "again");
+            .containsEntry("outcome", "again").containsEntry("quizId", null);
+        assertThat(query("SELECT DISTINCT quiz_id FROM qb_quiz_version WHERE owner_id = ?", sponsor)).hasSize(1);
         String other = newSponsor(unique("q48d-o"));
         assertThat(run(ProspectProcesses.CLAIM, sponsorToken(other), body("trialKey", key)))
             .containsEntry("outcome", "taken");
