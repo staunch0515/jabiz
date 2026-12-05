@@ -59,11 +59,12 @@ function Claimed({ prize, status }: { prize: RedeemPrize; status: RedemptionStat
       <span className="text-xl font-extrabold">{t(collected ? 'redeemPage.collected' : 'redeemPage.waiting')}</span>
       {collected ? (
         <span className="text-muted-foreground text-[15px]" data-testid="redeem-done-text">
-          {redeemedAt ? `${prize.description} · ${dayAndTime(redeemedAt, i18n.language)}` : prize.description}
+          {redeemedAt ? `${prize.prizeName ?? prize.description} · ${dayAndTime(redeemedAt, i18n.language)}`
+            : prize.prizeName ?? prize.description}
         </span>
       ) : (
         <span className="text-muted-foreground flex flex-col text-[15px] leading-normal" data-testid="redeem-done-text">
-          <span className="whitespace-pre-line">{prize.description}</span>
+          <span className="whitespace-pre-line">{prize.prizeName ?? prize.description}</span>
           <span>{t(now === 'DUE' ? 'redeemPage.declinedText' : 'redeemPage.waitingText')}</span>
         </span>
       )}
@@ -80,7 +81,7 @@ function PrizeCard({ prize, now }: { prize: RedeemPrize; now: number }) {
       data-status={prize.status}>
       <Gift aria-hidden className="text-qb-reward-foreground size-7 shrink-0" strokeWidth={1.8} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-lg font-extrabold whitespace-pre-line" data-testid="redeem-prize-name">{prize.description}</span>
+        <span className="text-lg font-extrabold whitespace-pre-line" data-testid="redeem-prize-name">{prize.prizeName ?? prize.description}</span>
         <span className="text-qb-reward-foreground text-[13px]" data-testid="redeem-prize-worth">
           {t('redeemPage.worth', { amount: formatKudos(prize.amount) })}
         </span>

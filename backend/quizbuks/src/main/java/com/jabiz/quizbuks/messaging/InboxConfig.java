@@ -235,6 +235,10 @@ public class InboxConfig {
                 "運営パートナーの変更")
             .item(QbInbox.TREE_LIT_REVOKED, "en", "A lit node was revoked", "zh", "点亮的节点被撤销", "ja",
                 "点灯の取り消し")
+            .item(QbInbox.ACHIEVEMENT_REVOKED, "en", "An achievement was revoked", "zh", "成就被撤销", "ja",
+                "実績の取り消し")
+            .item(QbInbox.ACHIEVEMENT_REAWARD_DONE, "en", "Judged by the new rule", "zh", "已按新规则判断", "ja",
+                "新しい条件で判定済み")
             .item(QbInbox.REFERRAL_CLAIMED, "en", "A friend came", "zh", "朋友来了", "ja", "友だちが来ました")
             .item(QbInbox.REFERRAL_REWARDED, "en", "Referral rewarded", "zh", "推荐成功", "ja", "紹介の成立")
             .item(QbInbox.REFERRAL_EXPIRED, "en", "Referral ended", "zh", "推荐已结束", "ja", "紹介の終了")
@@ -608,6 +612,26 @@ public class InboxConfig {
         return EventSubscription.of(MessageProcesses.TREE_LIT_REVOKED_CONSUMER,
             com.jabiz.quizbuks.tree.TreeRevocations.REVOKED_EVENT, qbMessageFromEvent,
             MessageProcesses::treeLitRevokedInput);
+    }
+
+    /** Q118d-2: a person whose achievement was revoked by hand hears it, with the reason. */
+    @Bean
+    EventSubscription<MessageProcesses.EventInput> qbMessageAchievementRevokedSubscription(
+        ProcessDefinition<MessageProcesses.EventInput, MessageProcesses.MessageOutput, ProcessContext>
+            qbMessageFromEvent) {
+        return EventSubscription.of(MessageProcesses.ACHIEVEMENT_REVOKED_CONSUMER,
+            com.jabiz.quizbuks.achievement.AchievementRevocations.REVOKED_EVENT, qbMessageFromEvent,
+            MessageProcesses::achievementRevokedInput);
+    }
+
+    /** Q118d-2: an owner hears that "judge now" is done, and how many got the achievement by it. */
+    @Bean
+    EventSubscription<MessageProcesses.EventInput> qbMessageAchievementReawardDoneSubscription(
+        ProcessDefinition<MessageProcesses.EventInput, MessageProcesses.MessageOutput, ProcessContext>
+            qbMessageFromEvent) {
+        return EventSubscription.of(MessageProcesses.ACHIEVEMENT_REAWARD_DONE_CONSUMER,
+            com.jabiz.quizbuks.achievement.AchievementReawards.DONE_EVENT, qbMessageFromEvent,
+            MessageProcesses::achievementReawardDoneInput);
     }
 
     /** F-S1: a sponsor moved to another operator hears who looks after them now. */

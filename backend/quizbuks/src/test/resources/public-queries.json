@@ -497,6 +497,11 @@
         "scale" : 0,
         "type" : "numeric"
       },
+      "prizeName" : {
+        "maxLength" : 40,
+        "multiline" : false,
+        "type" : "text"
+      },
       "publicationId" : {
         "targetEntity" : "QbPublication",
         "type" : "reference"

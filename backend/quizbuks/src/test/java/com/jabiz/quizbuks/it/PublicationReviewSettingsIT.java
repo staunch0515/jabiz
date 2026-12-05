@@ -51,6 +51,7 @@ class PublicationReviewSettingsIT extends PublicationItSupport {
             com.jabiz.quizbuks.setup.QbApprovalRules.TREE_LIT_REVOKE_REVIEW.code(),
             com.jabiz.quizbuks.setup.QbApprovalRules.SHARED_VIDEO_REVIEW.code(),
             com.jabiz.quizbuks.setup.QbApprovalRules.VERIFICATION_REVIEW.code(),
+            com.jabiz.quizbuks.setup.QbApprovalRules.ACHIEVEMENT_REVOKE_REVIEW.code(),
             com.jabiz.quizbuks.setup.QbSodRules.CONTROL.code(), com.jabiz.quizbuks.setup.QbSodRules.SECURITY.code(),
             com.jabiz.quizbuks.setup.QbSodRules.MAIL_TEXTS.code()));
         String id = draft(sponsorA(), version(sponsorA(), "Settings"), "Configured?");

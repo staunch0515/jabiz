@@ -42,6 +42,7 @@
       "creditApplied" : "440",
       "paidAt" : null,
       "paymentTransactionId" : null,
+      "autoPaid" : false,
       "voidedAt" : null,
       "voidedBy" : null,
       "voidReason" : null,

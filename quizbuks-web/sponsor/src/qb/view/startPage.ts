@@ -25,24 +25,6 @@ export function timeLeft(endAt: string | null | undefined, now: number): TimeLef
   return { unit: 'minutes', count: Math.max(1, Math.floor(left / MINUTE)), soon: true }
 }
 
-/** The longest prize name the reward card shows before cutting it with an ellipsis. */
-export const PRIZE_NAME_LENGTH = 24
-
-/**
- * The prize's name as the reward card and the tiers say it (decision of 2026-12-03): the first sentence of the
- * Sponsor's description (cut at a full stop, an exclamation or question mark, or a line break, in any of the three
- * languages), shortened with an ellipsis when long; null without a description.
- */
-export function prizeName(description: string | null | undefined): string | null {
-  const text = (description ?? '').trim()
-  if (text === '') return null
-  const first = (/^[^\n。！？!?]*?(?:[.](?=\s|$)|[。！？!?\n]|$)/.exec(text)?.[0] ?? text)
-    .replace(/[\s。！？!?.]+$/u, '').trim()
-  const name = first === '' ? text : first
-  const chars = Array.from(name)
-  return chars.length > PRIZE_NAME_LENGTH ? `${chars.slice(0, PRIZE_NAME_LENGTH - 1).join('')}…` : name
-}
-
 /** A tier's score band as the tiers list orders it: the highest first. */
 export interface ScoreBand {
   fromScore: number

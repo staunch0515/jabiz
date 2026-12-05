@@ -1,0 +1,55 @@
+{
+  "scenario" : "Revoking an achievement",
+  "asOf" : "2026-12-01T01:12:00Z",
+  "entities" : {
+    "QbAchievementAward" : [ {
+      "awardId" : "#uuid:1",
+      "subjectKind" : "USER",
+      "subjectId" : "#uuid:2",
+      "achievementId" : "#uuid:3",
+      "ownerId" : "#uuid:4",
+      "awardedAt" : "2026-12-01T01:06:00Z",
+      "source" : "RECORD",
+      "litId" : null,
+      "ruleRevision" : "1",
+      "basis" : "{\"rule\":{\"finished\":1},\"items\":[{\"item\":\"finished\",\"done\":1,\"need\":1}]}",
+      "versionNo" : 1,
+      "effectStartTime" : "2026-12-01T01:06:00Z",
+      "createdTime" : "2026-12-01T01:06:00Z",
+      "processSeqId" : "#op:1"
+    } ],
+    "QbAchievementAwardRevocation" : [ {
+      "revocationId" : "#uuid:5",
+      "awardId" : "#uuid:1",
+      "subjectKind" : "USER",
+      "subjectId" : "#uuid:2",
+      "litId" : null,
+      "reason" : "Answers shared in a group chat",
+      "revokedAt" : "2026-12-01T01:06:00Z",
+      "kind" : "MANUAL",
+      "achievementId" : "#uuid:3",
+      "requestId" : "#uuid:6",
+      "versionNo" : 1,
+      "effectStartTime" : "2026-12-01T01:06:00Z",
+      "createdTime" : "2026-12-01T01:06:00Z",
+      "processSeqId" : "#op:2"
+    } ],
+    "QbAchievementRevokeRequest" : [ {
+      "requestId" : "#uuid:6",
+      "awardId" : "#uuid:1",
+      "achievementId" : "#uuid:3",
+      "ownerId" : "#uuid:4",
+      "subjectKind" : "USER",
+      "subjectId" : "#uuid:2",
+      "operatorId" : "#uuid:7",
+      "reason" : "Answers shared in a group chat",
+      "status" : "REVOKED",
+      "requestedBy" : "#uuid:8",
+      "requestedAt" : "2026-12-01T01:06:00Z",
+      "approvalRequestId" : "#uuid:9",
+      "decidedAt" : "2026-12-01T01:06:00Z",
+      "rejectReason" : null,
+      "version" : 3
+    } ]
+  }
+}

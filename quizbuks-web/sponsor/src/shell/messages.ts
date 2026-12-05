@@ -36,7 +36,6 @@ const en = {
     },
     views: {
       scholars: { prizes: { redeem: 'In store', cash: 'Cash', digital: 'Digital' } },
-      money: { accounts: { wallet: 'Kudos wallet', account: 'Platform fee account', ai: 'AI credit' } },
       company: {
         library: { all: 'All', media: 'Media', text: 'Texts', prize: 'Prizes' },
       },
@@ -103,7 +102,6 @@ const zh: typeof en = {
     },
     views: {
       scholars: { prizes: { redeem: '到店', cash: '现金', digital: '电子' } },
-      money: { accounts: { wallet: '学分钱包', account: '平台费账户', ai: 'AI 额度' } },
       company: {
         library: { all: '全部', media: '素材', text: '文字', prize: '奖品' },
       },
@@ -172,7 +170,6 @@ const ja: typeof en = {
     },
     views: {
       scholars: { prizes: { redeem: '店頭', cash: '現金', digital: 'デジタル' } },
-      money: { accounts: { wallet: 'クドスウォレット', account: 'プラットフォーム利用料アカウント', ai: 'AI クレジット' } },
       company: {
         library: { all: 'すべて', media: '素材', text: 'テキスト', prize: '賞品' },
       },

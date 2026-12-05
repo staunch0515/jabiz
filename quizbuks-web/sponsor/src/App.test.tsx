@@ -584,6 +584,10 @@ describe('a signed-in Sponsor', () => {
     // The section's heading takes the focus in the next frame: wait for it, or on a slow machine it lands after "?"
     // opened and closes the help's window.
     await waitFor(() => expect(document.getElementById('appearance')).toHaveFocus())
+    // openAppearance checks again after 120 ms that the heading has the focus: let that pass too, or it takes the focus
+    // from the help's window just opened and the window closes.
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    await waitFor(() => expect(document.getElementById('appearance')).toHaveFocus())
     await userEvent.click(screen.getByTestId('shell-help'))
     await userEvent.click(await screen.findByTestId('help-center'))
     await waitFor(() => expect(window.location.pathname).toBe('/help'))
@@ -645,12 +649,11 @@ describe('a signed-in Sponsor', () => {
       approvedAt: '2026-10-14T00:00:00Z', revision: 3 }, rewardMethods: 'OFFLINE_REDEEM' })
     window.history.replaceState(null, '', '/wallet')
     render(<App />)
-    // The old address leads to the Kudos wallet's view, which does not show: the accounts' first view instead.
-    await waitFor(() => expect(window.location.pathname).toBe('/money/account'))
+    // The old address leads to the Kudos wallet's page, which does not show: the accounts instead (Q119f).
+    await waitFor(() => expect(window.location.pathname).toBe('/money/accounts'))
     await screen.findByTestId('page-tab-accounts')
-    expect(screen.queryByTestId('page-view-wallet')).toBeNull()
-    expect(screen.getByTestId('page-view-account')).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByTestId('page-view-ai')).toBeInTheDocument()
+    expect(screen.getByTestId('page-tab-accounts')).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByTestId('money-card-wallet')).toBeNull()
     expect(screen.getByTestId('page-tab-transactions')).toBeInTheDocument()
     expect(screen.getByTestId('page-tab-bills')).toBeInTheDocument()
   })

@@ -174,7 +174,8 @@ class PublicationReadinessTest {
             base.maxWinners(), RewardMethod.OFFLINE_REDEEM, "  ");
         assertThat(PublicationReadiness.check(prize, tiers(), quiz(), NOW))
             .extracting(Violation::field, Violation::ruleCode)
-            .containsExactly(tuple("redeemDescription", PublishingCodes.FIELD_REQUIRED));
+            .containsExactly(tuple("redeemDescription", PublishingCodes.FIELD_REQUIRED),
+                tuple("prizeName", PublishingCodes.FIELD_REQUIRED));
         PublicationReadiness.Draft described = new PublicationReadiness.Draft(base.versionId(), base.name(),
             base.regions(), base.startAt(), base.endAt(), base.timeLimitSec(), base.passScore(), base.budgetCap(),
             base.maxWinners(), RewardMethod.OFFLINE_REDEEM, "A coffee at the counter, 9-18h");
@@ -184,6 +185,32 @@ class PublicationReadinessTest {
             base.maxWinners(), RewardMethod.SPONSOR_CASH, null);
         assertThat(PublicationReadiness.check(cash, tiers(), quiz(), NOW)).isEmpty();
         assertThat(base.rewardMethod()).isEqualTo(RewardMethod.PLATFORM);
+    }
+
+    @Test
+    void aPrizeHasAName() {
+        // Q123e: a prize at the Sponsor's place or a digital one is shown by its name; a draft written before the
+        // field takes it from the description's first sentence, as a save does.
+        PublicationReadiness.Draft base = ready();
+        PublicationReadiness.Draft unnamed = new PublicationReadiness.Draft(base.versionId(), base.name(),
+            base.regions(), base.startAt(), base.endAt(), base.timeLimitSec(), base.passScore(), base.budgetCap(),
+            base.maxWinners(), RewardMethod.OFFLINE_REDEEM, "A coffee. At the counter, 9-18h", Audience.PUBLIC, null,
+            null, false, null, null, null, Map.of(), " ");
+        assertThat(PublicationReadiness.check(unnamed, tiers(), quiz(), NOW))
+            .extracting(Violation::field, Violation::ruleCode)
+            .containsExactly(tuple("prizeName", PublishingCodes.FIELD_REQUIRED));
+        PublicationReadiness.Draft before = new PublicationReadiness.Draft(base.versionId(), base.name(),
+            base.regions(), base.startAt(), base.endAt(), base.timeLimitSec(), base.passScore(), base.budgetCap(),
+            base.maxWinners(), RewardMethod.OFFLINE_REDEEM, "A coffee. At the counter, 9-18h", Audience.PUBLIC, null,
+            null, false, null, null, null, Map.of());
+        assertThat(before.prizeName()).isEqualTo("A coffee");
+        assertThat(PublicationReadiness.check(before, tiers(), quiz(), NOW)).isEmpty();
+        // The other methods have no prize to name.
+        PublicationReadiness.Draft cash = new PublicationReadiness.Draft(base.versionId(), base.name(),
+            base.regions(), base.startAt(), base.endAt(), base.timeLimitSec(), base.passScore(), base.budgetCap(),
+            base.maxWinners(), RewardMethod.SPONSOR_CASH, null, Audience.PUBLIC, null, null, false, null, null, null,
+            Map.of(), null);
+        assertThat(PublicationReadiness.check(cash, tiers(), quiz(), NOW)).isEmpty();
     }
 
     /** Q81: three questions of one point each, full score 3. */

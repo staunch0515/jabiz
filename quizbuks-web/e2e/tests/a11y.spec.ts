@@ -213,14 +213,18 @@ for (const appearance of ['light', 'dark'] as const) {
     await openArea(page, 'company', 'library')
     await expect(page.getByTestId('assets-page')).toBeVisible()
     await expectAccessible(page, at('sponsor company library'))
-    // The money area's accounts (the Kudos wallet only with Kudos; a new Sponsor has none) and its other tabs.
+    // The money area's accounts (Q119f, board S25; the Kudos wallet only with Kudos), the platform fee account's and
+    // the AI credit's detail pages under them, and its other tabs.
     await openArea(page, 'money')
-    // The Kudos wallet first when the Sponsor may pay in Kudos; the platform fee account either way.
-    await page.getByTestId('page-view-account').click()
-    await expect(page.getByTestId('page-view-account')).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByTestId('money-accounts')).toBeVisible()
+    await expect(page.getByTestId('money-card-fee')).toBeVisible()
+    await expectAccessible(page, at('sponsor money accounts'))
+    // The detail pages have no entry on the accounts page (board S25); still reached by to-dos and links elsewhere.
+    await page.goto('/sponsor/money/account')
+    await expect(page.getByTestId('page-tab-accounts')).toHaveAttribute('aria-current', 'page')
     await expectAccessible(page, at('sponsor money account'))
-    await page.getByTestId('page-view-ai').click()
-    await expect(page.getByTestId('page-view-ai')).toHaveAttribute('aria-current', 'page')
+    await page.goto('/sponsor/money/ai')
+    await expect(page).toHaveURL(/\/sponsor\/money\/ai$/)
     await expectAccessible(page, at('sponsor money ai'))
     for (const tab of ['transactions', 'bills']) {
       await page.getByTestId(`page-tab-${tab}`).click()
@@ -630,7 +634,8 @@ for (const appearance of ['light', 'dark'] as const) {
   })
 }
 
-// Q9b: the transactions page with a reward and a top-up, the filters open and one user chosen, at both widths.
+// Q119f (board S24; before it Q9b): the transactions with a reward and a top-up, the month chooser open and one Taker
+// chosen, at both widths.
 for (const appearance of ['light', 'dark'] as const) {
   const at = (name: string) => (appearance === 'light' ? name : `${name} (dark)`)
 
@@ -647,31 +652,20 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByTestId('today-status')).toBeVisible()
 
     await page.goto('/sponsor/money/transactions')
-    await expect(page.getByTestId('transaction-row')).toHaveCount(2)
-    await expect(page.getByTestId('summary-total')).toHaveText('2')
+    await expect(page.getByTestId('ledger-row')).toHaveCount(2)
+    await expect(page.getByTestId('ledger-sum-rewards')).toContainText('100 Kudos')
     await expectAccessible(page, at('sponsor transactions'))
-    await page.getByRole('combobox', { name: 'Status' }).click()
-    await expect(page.getByRole('option', { name: 'Completed' })).toBeVisible()
-    await expectAccessible(page, at('sponsor transactions status chooser'))
+    await page.getByTestId('ledger-month').click()
+    await expect(page.getByRole('menuitemradio').first()).toBeVisible()
+    await expectAccessible(page, at('sponsor transactions month chooser'))
     await page.keyboard.press('Escape')
-    await page.getByTestId('transaction-only-user').click()
-    await expect(page.getByTestId('transactions-user-filter')).toBeVisible()
-    await expect(page.getByTestId('transaction-row')).toHaveCount(1)
-    await expectAccessible(page, at('sponsor transactions of one user'))
     await page.setViewportSize({ width: 390, height: 844 })
-    // Q80: at a phone's width the list is cards by itself (17zc `cards="auto"`); the row keeps its test id.
-    await expect(page.locator('[data-slot="data-table"]')).toHaveAttribute('data-view', 'cards')
-    await expect(page.getByTestId('transaction-row')).toHaveAttribute('data-slot', 'data-table-card')
+    // Q119f (board S24): at a phone's width each row is a plain card (no table); the row keeps its test id.
+    await expect(page.locator('[data-slot="data-table"]')).toHaveCount(0)
+    await expect(page.getByTestId('ledger-row').first()).toHaveJSProperty('tagName', 'LI')
     await expectAccessible(page, at('sponsor transactions 390px'))
-    // Back on a desktop the table returns; the reader can still ask for cards, and the choice is kept.
     await page.setViewportSize({ width: 1280, height: 900 })
-    await expect(page.locator('[data-slot="data-table"]')).toHaveAttribute('data-view', 'table')
-    await page.getByTestId('data-table-view').getByRole('radio', { name: 'Cards' }).click()
-    await expect(page.locator('[data-slot="data-table"]')).toHaveAttribute('data-view', 'cards')
-    await expectAccessible(page, at('sponsor transactions cards'))
-    // The reload drops the one-user filter (it is the page's state), so every row is back: the first shows the mode.
-    await page.reload()
-    await expect(page.getByTestId('transaction-row').first()).toHaveAttribute('data-slot', 'data-table-card')
+    await expect(page.locator('[data-slot="data-table"]')).toBeVisible()
   })
 }
 

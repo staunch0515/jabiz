@@ -23,6 +23,7 @@ import {
   HOME_PATH,
   INBOX_PATH,
   MAP_PATH,
+  MONEY_ACCOUNTS_PATH,
   NOTICES_PATH,
   CUSTOM_ITEMS_PATH,
   PRODUCTS_PATH,
@@ -63,6 +64,11 @@ export interface AreaTab {
   path: string
   /** The pages of the tab, in a row under the tabs; the first is the tab's own address. */
   views?: readonly AreaView[]
+  /**
+   * Other addresses whose pages belong to the tab without a view row (Q119f: an account's detail page under the
+   * accounts); with a condition, an address that does not show leads to the tab.
+   */
+  also?: readonly { path: string; when?: (state: ShellState) => boolean }[]
   when?: (state: ShellState) => boolean
   /**
    * Q119g (boards S30–S37): one of the tabs in the row of the Sponsor's own pages (`CompanyHeader`). The name's menu
@@ -103,11 +109,12 @@ export const AREAS: readonly Area[] = [
   ] },
   { key: 'skills', icon: Network, place: 'top', tabs: [{ key: 'maps', path: MAP_PATH }] },
   { key: 'money', icon: Wallet, place: 'top', tabs: [
-    viewsTab('accounts', [
-      view('wallet', WALLET_PATH, (state) => state.kudos),
-      view('account', FEE_ACCOUNT_PATH),
-      view('ai', AI_CREDIT_PATH),
-    ]),
+    // Q119f (board S25): one page of the three accounts, each card leading to its detail page (no view row).
+    { key: 'accounts', path: MONEY_ACCOUNTS_PATH, also: [
+      { path: WALLET_PATH, when: (state) => state.kudos },
+      { path: FEE_ACCOUNT_PATH },
+      { path: AI_CREDIT_PATH },
+    ] },
     { key: 'transactions', path: TRANSACTIONS_PATH },
     { key: 'bills', path: BILLS_PATH },
   ] },
@@ -169,6 +176,8 @@ export interface Place {
   tab: AreaTab
   /** The view the path is (or is under); absent for a tab without views. */
   view?: AreaView
+  /** The tab's other address the path is (or is under), when it is one (`AreaTab.also`). */
+  also?: { path: string; when?: (state: ShellState) => boolean }
 }
 
 /**
@@ -185,6 +194,7 @@ export function placeOf(path: string): Place | null {
     for (const tab of area.tabs) {
       if (tab.views) for (const v of tab.views) consider({ area, tab, view: v }, v.path)
       else consider({ area, tab }, tab.path)
+      for (const other of tab.also ?? []) consider({ area, tab, also: other }, other.path)
     }
   }
   return (best as { place: Place } | null)?.place ?? null

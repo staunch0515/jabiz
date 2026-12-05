@@ -203,4 +203,121 @@ public class AchievementConfig {
                     String.valueOf(row.get("subjectId"))))
             .maxItems(10_000);
     }
+
+    // ---- Q118d-2: revoking by hand, and judging now ---------------------------------------------------------------
+
+    private static final ProcessDefinition<com.jabiz.quizbuks.tree.TreeProcesses.ApprovalResultInput,
+        AchievementRevocations.RevokeOutput, ProcessContext> REVOKE_RESULT = AchievementRevocations.approvalResult();
+
+    @Bean
+    EntityDefinition qbAchievementRevokeRequestEntity() {
+        return QbAchievements.REVOKE_REQUEST_ENTITY;
+    }
+
+    @Bean
+    DatasetDefinition qbAchievementRevokeRequestDataset() {
+        return processOnly(QbAchievements.REVOKE_REQUEST);
+    }
+
+    @Bean
+    EntityDefinition qbAchievementReawardEntity() {
+        return QbAchievements.REAWARD_ENTITY;
+    }
+
+    @Bean
+    DatasetDefinition qbAchievementReawardDataset() {
+        return processOnly(QbAchievements.REAWARD);
+    }
+
+    @Bean
+    EntityDefinition qbAchievementReawardItemEntity() {
+        return QbAchievements.REAWARD_ITEM_ENTITY;
+    }
+
+    @Bean
+    DatasetDefinition qbAchievementReawardItemDataset() {
+        return processOnly(QbAchievements.REAWARD_ITEM);
+    }
+
+    @Bean
+    StaticDictionary qbAchievementRevocationKindDictionary() {
+        return StaticDictionary.define(QbAchievements.REVOCATION_KIND_DICTIONARY, d -> d
+            .item(QbAchievements.LIT, "en", "With its lit node", "zh", "随点亮撤销", "ja", "点灯の取り消しに伴う")
+            .item(QbAchievements.MANUAL, "en", "By hand", "zh", "人工撤销", "ja", "手動の取り消し"));
+    }
+
+    @Bean
+    StaticDictionary qbAchievementRevokeStatusDictionary() {
+        return StaticDictionary.define(QbAchievements.REVOKE_STATUS_DICTIONARY, d -> d
+            .item(QbAchievements.REVOKE_REVIEW, "en", "In review", "zh", "审核中", "ja", "審査中")
+            .item(QbAchievements.REVOKE_DONE, "en", "Revoked", "zh", "已撤销", "ja", "取り消し済み")
+            .item(QbAchievements.REVOKE_REJECTED, "en", "Rejected", "zh", "已驳回", "ja", "却下"));
+    }
+
+    @Bean
+    StaticDictionary qbAchievementReawardStatusDictionary() {
+        return StaticDictionary.define(QbAchievements.REAWARD_STATUS_DICTIONARY, d -> d
+            .item(QbAchievements.RUNNING, "en", "Judging", "zh", "判断中", "ja", "判定中")
+            .item(QbAchievements.DONE, "en", "Done", "zh", "已完成", "ja", "完了"));
+    }
+
+    @Bean
+    com.jabiz.approval.ApprovalSubject qbAchievementAwardApprovalSubject() {
+        return AchievementRevocations.subject();
+    }
+
+    @Bean
+    ProcessDefinition<AchievementRevocations.RevokeInput, AchievementRevocations.RevokeOutput, ProcessContext>
+        qbAchievementRevoke() {
+        return AchievementRevocations.revoke();
+    }
+
+    @Bean
+    ProcessDefinition<com.jabiz.quizbuks.tree.TreeProcesses.ApprovalResultInput, AchievementRevocations.RevokeOutput,
+        ProcessContext> qbAchievementRevokeResult() {
+        return REVOKE_RESULT;
+    }
+
+    @Bean
+    com.jabiz.event.EventSubscription<com.jabiz.quizbuks.tree.TreeProcesses.ApprovalResultInput>
+        qbAchievementAwardApprovedSubscription() {
+        return com.jabiz.event.EventSubscription.of("qb.achievement-award-approved",
+            com.jabiz.runtime.approval.ApprovalProcesses.APPROVED_EVENT, REVOKE_RESULT,
+            AchievementRevocations::resultInput);
+    }
+
+    @Bean
+    com.jabiz.event.EventSubscription<com.jabiz.quizbuks.tree.TreeProcesses.ApprovalResultInput>
+        qbAchievementAwardRejectedSubscription() {
+        return com.jabiz.event.EventSubscription.of("qb.achievement-award-rejected",
+            com.jabiz.runtime.approval.ApprovalProcesses.REJECTED_EVENT, REVOKE_RESULT,
+            AchievementRevocations::resultInput);
+    }
+
+    @Bean
+    ProcessDefinition<AchievementReawards.ReawardInput, AchievementReawards.ReawardOutput, ProcessContext>
+        qbAchievementReaward() {
+        return AchievementReawards.reaward();
+    }
+
+    @Bean
+    ProcessDefinition<AchievementReawards.ItemInput, AchievementReawards.ItemOutput, ProcessContext>
+        qbAchievementReawardItem() {
+        return AchievementReawards.item();
+    }
+
+    /** Every minute: the people of the running reawards not judged yet, and the reawards with no one left. */
+    @Bean
+    com.jabiz.job.JobDefinition<AchievementReawards.ItemInput> qbAchievementReawardJob(
+        ProcessDefinition<AchievementReawards.ItemInput, AchievementReawards.ItemOutput, ProcessContext>
+            qbAchievementReawardItem) {
+        return com.jabiz.job.JobDefinition.forEach(AchievementReawards.JOB, AchievementReawards.JOB_CRON,
+                java.time.ZoneOffset.UTC,
+                com.jabiz.job.JobItems.template(AchievementReawards.DUE_TEMPLATE, scheduledTime -> java.util.Map.of(),
+                    "itemKey"),
+                qbAchievementReawardItem,
+                (scheduledTime, row) -> new AchievementReawards.ItemInput(String.valueOf(row.get("reawardId")),
+                    row.get("subjectId") == null ? null : String.valueOf(row.get("subjectId"))))
+            .maxItems(10_000);
+    }
 }

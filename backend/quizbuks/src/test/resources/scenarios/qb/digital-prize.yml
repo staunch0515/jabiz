@@ -421,7 +421,8 @@ steps:
       tiers:
         - { fromScore: 0, toScore: 2, reward: 0 }
         - { fromScore: 3, toScore: 5, reward: 500 }
-    expectOutput: { problems: [{ field: digitalDelivery, code: QB_DIGITAL_DELIVERY_INVALID },
+    expectOutput: { problems: [{ field: prizeName, code: QB_PUBLICATION_FIELD_REQUIRED },
+      { field: digitalDelivery, code: QB_DIGITAL_DELIVERY_INVALID },
       { field: digitalDescription, code: QB_PUBLICATION_FIELD_REQUIRED }] }
     save: { shared: $.publicationId }
   - actor: { id: "${a}", permissions: [qb.publication.write] }

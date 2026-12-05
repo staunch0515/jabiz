@@ -70,6 +70,7 @@ results:
   digitalDelivery: { from: QbPublicationCard.digitalDelivery }
   digitalDescription: { from: QbPublicationCard.digitalDescription }
   redeemDescription: { from: QbPublicationCard.redeemDescription }
+  prizeName: { from: QbPublicationCard.prizeName }
   gainNodes:      { kind: { type: numeric, precision: 3, scale: 0 } }
   gainAchievement: { kind: { type: text, maxLength: 200 } }
   referral:       { from: QbPublicationCard.referral }
@@ -192,6 +193,9 @@ SELECT
     CASE WHEN c.{{QbPublicationCard.rewardMethod}} = 'OFFLINE_REDEEM'
          THEN coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'redeemDescription',
                        c.{{QbPublicationCard.redeemDescription}}) END AS redeemDescription,
+    -- Q123e: the prize's name, in the language shown (none on cards from before it: the page takes the description's).
+    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'prizeName',
+             c.{{QbPublicationCard.prizeName}}) AS prizeName,
     -- Q121a (①, the requester 2026-12-03): what passing lights: the node the publication is bound to, while the caller
     -- has not lit it (the lighting that follows on its own is the graph's to say, ⑱), and the achievement or certificate
     -- lighting it gives, in the language shown.
