@@ -74,7 +74,7 @@ function CounterCode() {
       ) : (
         <Skeleton className="size-40 rounded-lg" />
       )}
-      <Button variant="outline" className="h-10 rounded-full font-bold" disabled={!link}
+      <Button variant="outline" className="h-auto min-h-10 max-w-full rounded-full font-bold whitespace-normal" disabled={!link}
         data-testid={PRIZES_IDS.fullscreen} onClick={() => setFull(true)}>
         {t('prizes.counter.fullscreen')}
       </Button>
