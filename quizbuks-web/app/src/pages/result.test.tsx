@@ -166,6 +166,10 @@ describe('③ Result: the lighting that followed (Q123e)', () => {
     expect(within(card).getByTestId('result-lit-count')).toHaveTextContent(/^点亮了 4 个技能点 · 往深处走了 3 层$/)
     const map = await within(card).findByTestId('result-lit-map')
     expect(map).toHaveAttribute('data-chain', '3')
+    // Board ③: 2 and 3 lit by themselves carry ⚡, the last (where the Taker has got to) is one size up.
+    const lit = within(map).getAllByTestId('result-lit-map-lit')
+    expect(lit.map((g) => within(g).queryByTestId('result-lit-map-auto') != null)).toEqual([false, true, true])
+    expect(lit.map((g) => g.getAttribute('data-last'))).toEqual([null, null, 'true'])
     expect(map).toHaveAccessibleName(expect.stringContaining('1 古茶树 · 2 海拔与气候 · 3 采摘季节，依次亮起'))
     expect(map).toHaveAccessibleName(expect.stringContaining('山头小径'))
     expect(within(card).getByTestId('result-lit-note')).toHaveTextContent('合格点亮「古茶树」，后 3 个跟着自动点亮；点图看技能图')
@@ -210,6 +214,9 @@ describe('③ Result: passed, a prize to collect, a node lit', () => {
     const map = await within(card).findByTestId('result-lit-map')
     expect(map).toHaveAccessibleName('刚点亮：古茶树；因此打开了山头与产区 · 台地茶，都可挑战')
     expect(within(map).getAllByTestId('result-lit-opened').map((g) => g.textContent)).toEqual(['山头与产区挑战', '台地茶挑战'])
+    // Each line to an opened node carries a lock; one node lit, so nothing is marked as lit by itself.
+    expect(within(map).getAllByTestId('result-lit-map-lock')).toHaveLength(2)
+    expect(within(map).queryByTestId('result-lit-map-auto')).toBeNull()
     expect(within(card).getByTestId('result-lit-note')).toHaveTextContent('合格点亮「古茶树」；点图看技能图')
     expect(within(card).getByTestId('result-lit-link')).toHaveAttribute('href', expect.stringContaining('/maps/t-1'))
     expect(within(card).getByTestId('result-achievement')).toHaveTextContent('得到成就「古树茶寻访者」')
