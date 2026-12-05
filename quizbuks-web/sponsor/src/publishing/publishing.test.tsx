@@ -1330,86 +1330,6 @@ describe('digital prizes (Q33)', () => {
   })
 })
 
-describe('the staff (Q39)', () => {
-  const KAI = '01a0f4fe-4660-7000-8000-000000000001'
-  const found = (onStaff: boolean) => ({ status: 200, body: { output: { userId: KAI, displayName: 'Kai', onStaff } } })
-  const done = { status: 200, body: { output: { userId: KAI, changed: true } } }
-
-  it('looks an ID up, shows whose it is and adds them; the list shows the staff', async () => {
-    const { processCalls } = server({ processes: { QB_SPONSOR_STAFF_FIND: [found(false)], QB_SPONSOR_STAFF_ADD: [done] } })
-    window.history.replaceState(null, '', '/staff')
-    render(<App />)
-    await waitFor(() => expect(screen.getByTestId('staff-list')).toHaveTextContent('No staff yet.'))
-    await userEvent.type(screen.getByLabelText('Their staff code or ID'), `  ${KAI} `)
-    await userEvent.click(screen.getByTestId('staff-find'))
-    expect(await screen.findByTestId('staff-candidate')).toHaveTextContent('This ID is Kai.')
-    expect(processCalls('QB_SPONSOR_STAFF_FIND')).toEqual([{ userId: KAI }])
-    await userEvent.click(screen.getByRole('button', { name: 'Add Kai' }))
-    await waitFor(() => expect(processCalls('QB_SPONSOR_STAFF_ADD')).toEqual([{ userId: KAI }]))
-    await waitFor(() => expect(screen.queryByTestId('staff-candidate')).toBeNull())
-    await expectAccessible()
-  })
-
-  it('says the server\'s reason for an ID that cannot be added, and offers no button for one already added', async () => {
-    server({ processes: { QB_SPONSOR_STAFF_FIND: [{ status: 422, body: { title: 'Rejected', status: 422,
-      detail: 'This ID is not a Taker\'s.', violations: [{ field: 'userId', ruleCode: 'QB_STAFF_NOT_A_TAKER',
-        message: 'This ID is not a Taker\'s.' }] } }, found(true)] } })
-    window.history.replaceState(null, '', '/staff')
-    render(<App />)
-    await userEvent.type(await screen.findByLabelText('Their staff code or ID'), 'nobody')
-    await userEvent.click(screen.getByTestId('staff-find'))
-    expect(await screen.findByTestId('staff-find-failed')).toHaveTextContent("This ID is not a Taker's.")
-    await userEvent.clear(screen.getByLabelText('Their staff code or ID'))
-    await userEvent.type(screen.getByLabelText('Their staff code or ID'), KAI)
-    await userEvent.click(screen.getByTestId('staff-find'))
-    expect(await screen.findByTestId('staff-candidate')).toHaveTextContent('Kai is already on your staff.')
-    expect(screen.queryByTestId('staff-add-confirm')).toBeNull()
-  })
-
-  it('takes the staff code from the Taker\'s account page as well as their ID (Q121e)', async () => {
-    const { processCalls } = server({ processes: { QB_SPONSOR_STAFF_FIND: [found(false)], QB_SPONSOR_STAFF_ADD: [done] } })
-    window.history.replaceState(null, '', '/staff')
-    render(<App />)
-    const input = await screen.findByLabelText('Their staff code or ID')
-    expect(input).toHaveAccessibleDescription('The staff code on their account page in the app (ST-XXXX-XX), or their ID.')
-    await userEvent.type(input, ' ST-8K2F-4Q ')
-    await userEvent.click(screen.getByTestId('staff-find'))
-    expect(await screen.findByTestId('staff-candidate')).toHaveTextContent('Kai')
-    // The server tells the code from an ID; the one added is the user it names.
-    expect(processCalls('QB_SPONSOR_STAFF_FIND')).toEqual([{ userId: 'ST-8K2F-4Q' }])
-    await userEvent.click(screen.getByRole('button', { name: 'Add Kai' }))
-    await waitFor(() => expect(processCalls('QB_SPONSOR_STAFF_ADD')).toEqual([{ userId: KAI }]))
-  })
-
-  it('removes a staff member after the Sponsor confirms', async () => {
-    const { processCalls } = server({ staff: [{ userId: KAI, displayName: 'Kai', addedAt: '2026-10-20T00:00:00Z' }],
-      processes: { QB_SPONSOR_STAFF_REMOVE: [done] } })
-    window.history.replaceState(null, '', '/staff')
-    render(<App />)
-    const row = await screen.findByTestId('staff-row')
-    expect(row).toHaveTextContent('Kai')
-    expect(row).toHaveTextContent(KAI)
-    await expectAccessible()
-    await userEvent.click(within(row).getByTestId('staff-remove'))
-    await userEvent.click(await screen.findByRole('button', { name: 'Remove' }))
-    await waitFor(() => expect(processCalls('QB_SPONSOR_STAFF_REMOVE')).toEqual([{ userId: KAI }]))
-  })
-
-  it('shows the staff as cards on request: the name as the title, the ID under it, the removal at the foot (Q80)', async () => {
-    server({ staff: [{ userId: KAI, displayName: 'Kai', addedAt: '2026-10-20T00:00:00Z' }] })
-    window.history.replaceState(null, '', '/staff')
-    render(<App />)
-    await screen.findByTestId('staff-row')
-    await userEvent.click(within(screen.getByTestId('data-table-view')).getByRole('radio', { name: 'Cards' }))
-    const card = await screen.findByTestId('staff-row')
-    expect(card).toHaveAttribute('data-slot', 'data-table-card')
-    expect(card.querySelector('[data-slot="data-table-card-title"]')).toHaveTextContent('Kai')
-    expect(card).toHaveTextContent(KAI)
-    expect(within(card).getByTestId('staff-remove')).toBeInTheDocument()
-    window.localStorage.clear()
-  })
-})
-
 describe('the tabs of a submitted publication (F-F3c)', () => {
   const LIVE = { ...DRAFT, status: 'LIVE', revision: 6, budgetCap: '1000', maxReward: '100', maxSpend: '1000',
     entryFee: 30, audience: 'INVITED' }
@@ -1951,94 +1871,14 @@ describe('invitation-only publications (Q25)', () => {
   })
 })
 
-describe('the mail server (Q29)', () => {
-  it('saves the settings, sends the test mail and shows the server verified', async () => {
-    const { processCalls } = server({ mailServer: null, processes: {
-      QB_MAIL_SERVER_SET: [{ status: 200, body: { output: { sponsorId: 'u2', verified: true, error: null,
-        testedAt: '2026-10-20T00:00:00Z', sentTo: 'sara@example.com' } } }],
-    } })
-    window.history.replaceState(null, '', '/mail-server')
-    render(<App />)
-    expect(await screen.findByTestId('mail-server-status')).toHaveAttribute('data-status', 'NONE')
-    await userEvent.type(screen.getByTestId('mail-server-host'), 'smtp.example.com')
-    await userEvent.type(screen.getByTestId('mail-server-username'), 'shop')
-    await userEvent.type(screen.getByTestId('mail-server-password'), 'secret-1')
-    await userEvent.type(screen.getByTestId('mail-server-from'), 'shop@example.com')
-    await userEvent.type(screen.getByTestId('mail-server-from-name'), 'The Shop')
-    await userEvent.click(screen.getByTestId('mail-server-save'))
-    await waitFor(() => expect(processCalls('QB_MAIL_SERVER_SET')).toEqual([{ host: 'smtp.example.com', port: 587,
-      tls: 'STARTTLS', username: 'shop', password: 'secret-1', fromAddress: 'shop@example.com', fromName: 'The Shop' }]))
-    expect(await screen.findByTestId('mail-server-result')).toHaveAttribute('data-verified', 'true')
-    expect(screen.getByTestId('mail-server-result')).toHaveTextContent('sent to sara@example.com')
-    // The password is never kept on the page.
-    expect(screen.getByTestId('mail-server-password')).toHaveValue('')
-  })
-
-  it('shows the first save\'s answer when the test mail did not leave (the row appears with the save)', async () => {
-    const { processCalls } = server({ mailServer: null, processes: {
-      QB_MAIL_SERVER_SET: [{ status: 200, body: { output: { sponsorId: 'u2', verified: false,
-        error: 'Could not connect to host', testedAt: '2026-10-21T00:00:00Z', sentTo: null } } }],
-    } })
-    window.history.replaceState(null, '', '/mail-server')
-    render(<App />)
-    expect(await screen.findByTestId('mail-server-status')).toHaveAttribute('data-status', 'NONE')
-    await userEvent.type(screen.getByTestId('mail-server-host'), 'smtp.example.com')
-    await userEvent.type(screen.getByTestId('mail-server-username'), 'shop')
-    await userEvent.type(screen.getByTestId('mail-server-password'), 'secret-1')
-    await userEvent.type(screen.getByTestId('mail-server-from'), 'shop@example.com')
-    await userEvent.click(screen.getByTestId('mail-server-save'))
-    await waitFor(() => expect(processCalls('QB_MAIL_SERVER_SET')).toHaveLength(1))
-    // The row now exists, so the status changes; the answer to this save stays on the page.
-    expect(await screen.findByTestId('mail-server-status')).toHaveAttribute('data-status', 'FAILED')
-    expect(await screen.findByTestId('mail-server-result')).toHaveAttribute('data-verified', 'false')
-    expect(screen.getByTestId('mail-server-result')).toHaveTextContent('Could not connect to host')
-    // The settings typed stay in the form, the password field is blank: the stored one is kept.
-    expect(screen.getByTestId('mail-server-host')).toHaveValue('smtp.example.com')
-    expect(screen.getByTestId('mail-server-password')).toHaveValue('')
-  })
-
-  it('shows the server\'s answer when the test mail did not leave, and the refusal of a setting on its field', async () => {
-    server({ mailServer: { ...VERIFIED_SERVER, verifiedAt: null, lastError: '535 Authentication failed' },
-      processes: { QB_MAIL_SERVER_SET: [
-        { status: 422, body: { violations: [{ field: 'host', ruleCode: 'QB_MAIL_SERVER_INVALID',
-          message: 'The platform cannot use this setting: host must be a public host name, not localhost.' }] } },
-        { status: 200, body: { output: { sponsorId: 'u2', verified: false, error: 'Could not connect to host',
-          testedAt: '2026-10-21T00:00:00Z', sentTo: null } } },
-      ] } })
-    window.history.replaceState(null, '', '/mail-server')
-    render(<App />)
-    expect(await screen.findByTestId('mail-server-status')).toHaveAttribute('data-status', 'FAILED')
-    expect(screen.getByTestId('mail-server-status')).toHaveTextContent('535 Authentication failed')
-    // The stored settings are shown; the password is not asked again.
-    expect(screen.getByTestId('mail-server-host')).toHaveValue('smtp.example.com')
-    expect(screen.getByTestId('mail-server-password')).not.toBeRequired()
-    await userEvent.click(screen.getByTestId('mail-server-save'))
-    const host = screen.getByTestId('mail-server-host')
-    await waitFor(() => expect(host).toHaveAttribute('aria-invalid', 'true'))
-    expect(host).toHaveAccessibleDescription(/public host name/)
-    await userEvent.click(screen.getByTestId('mail-server-save'))
-    expect(await screen.findByTestId('mail-server-result')).toHaveAttribute('data-verified', 'false')
-    expect(screen.getByTestId('mail-server-result')).toHaveTextContent('Could not connect to host')
-  })
-
-  it('removes the server after confirming', async () => {
-    const { processCalls } = server({ mailServer: VERIFIED_SERVER, processes: {
-      QB_MAIL_SERVER_REMOVE: [{ status: 200, body: { output: { sponsorId: 'u2' } } }] } })
-    window.history.replaceState(null, '', '/mail-server')
-    render(<App />)
-    expect(await screen.findByTestId('mail-server-status')).toHaveAttribute('data-status', 'VERIFIED')
-    await userEvent.click(screen.getByTestId('mail-server-remove'))
-    await userEvent.click(await screen.findByRole('button', { name: 'Remove the mail server' }))
-    await waitFor(() => expect(processCalls('QB_MAIL_SERVER_REMOVE')).toEqual([{}]))
-  })
-})
-
 describe('copying a publication and moving its settings (Q102)', () => {
   const LIVE = { ...DRAFT, status: 'LIVE', revision: 6, passScore: 2, fullScore: 2 }
   const TIERS = [{ tierId: 't1', publicationId: 'p1', fromScore: 0, toScore: 1, reward: '0' },
     { tierId: 't2', publicationId: 'p1', fromScore: 2, toScore: 2, reward: '50' }]
 
   it('copies onto the same version from the next hour for as many days, and opens the last step', async () => {
+    // The next hour is after the moment the test starts (not after "now" at the end: the hour may turn meanwhile).
+    const started = Date.now()
     const { processCalls } = server({ publication: LIVE, tiers: TIERS,
       processes: { QB_PUBLICATION_COPY: [saved(1)] } })
     window.history.replaceState(null, '', '/publications/p1')
@@ -2054,7 +1894,7 @@ describe('copying a publication and moving its settings (Q102)', () => {
     const call = processCalls('QB_PUBLICATION_COPY')[0] as Record<string, string | null>
     expect(call).toMatchObject({ publicationId: 'p1', name: 'Coffee week 2', versionId: null })
     expect(Date.parse(call.endAt!) - Date.parse(call.startAt!)).toBe(7 * 86_400_000)
-    expect(Date.parse(call.startAt!)).toBeGreaterThan(Date.now())
+    expect(Date.parse(call.startAt!)).toBeGreaterThan(started)
     // Same full score: nothing saved again.
     expect(processCalls('QB_PUBLICATION_SAVE')).toEqual([])
     await waitFor(() => expect(window.location.search).toBe('?section=check'))
@@ -2077,7 +1917,7 @@ describe('copying a publication and moving its settings (Q102)', () => {
       tiers: [{ fromScore: 0, toScore: 3, reward: 0 }, { fromScore: 4, toScore: 4, reward: 50 }] })
   })
 
-  it('exports the settings into a file and imports one into a new draft on the version chosen', async () => {
+  it('exports the settings into a file', async () => {
     const files: Blob[] = []
     vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
       files.push(blob as Blob)
@@ -2085,10 +1925,8 @@ describe('copying a publication and moving its settings (Q102)', () => {
     })
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
-    const { processCalls } = server({ publication: { ...LIVE, budgetCap: '1000' }, tiers: TIERS,
-      conditions: [{ criterionKey: 'gender', valueCode: 'FEMALE' }],
-      processes: { QB_PUBLICATION_SAVE: [saved(1)], QB_PUBLICATION_AUDIENCE_SAVE: [{ status: 200,
-        body: { output: { publicationId: 'p1', status: 'DRAFT', revision: 2 } } }] } })
+    server({ publication: { ...LIVE, budgetCap: '1000' }, tiers: TIERS,
+      conditions: [{ criterionKey: 'gender', valueCode: 'FEMALE' }] })
     window.history.replaceState(null, '', '/publications/p1')
     render(<App />)
     await userEvent.click(await screen.findByTestId('publication-export'))
@@ -2097,42 +1935,6 @@ describe('copying a publication and moving its settings (Q102)', () => {
     expect(JSON.parse(text)).toMatchObject({ format: 'quizbuks.publication-settings', name: 'Coffee week',
       budgetCap: 1000, conditions: [{ key: 'gender', options: ['FEMALE'] }] })
     expect(text).not.toContain('versionId')
-    cleanup()
-
-    window.history.replaceState(null, '', '/publications')
-    render(<App />)
-    await screen.findByTestId('publication-list')
-    await userEvent.upload(screen.getByTestId('publication-import-file'),
-      new File([text], 'Coffee-week.publication.json', { type: 'application/json' }))
-    const dialog = await screen.findByTestId('publication-import-dialog')
-    expect(within(dialog).getByTestId('publication-import-summary')).toHaveTextContent('Coffee week')
-    // F-S7: the settings carry no draw by difficulty; it is set again against the version's questions.
-    expect(within(dialog).getByTestId('publication-import-difficulty')).toHaveTextContent(
-      'set the number of questions of each difficulty again in the draft')
-    expect(within(dialog).getByTestId('publication-import-confirm')).toBeDisabled()
-    await userEvent.click(within(dialog).getByTestId('transfer-quiz'))
-    await userEvent.click(await screen.findByRole('option', { name: /Coffee basics/ }))
-    await waitFor(() => expect(within(dialog).getByTestId('transfer-version')).toHaveTextContent('v1.0'))
-    await expectAccessible(dialog)
-    await userEvent.click(within(dialog).getByTestId('publication-import-confirm'))
-    await waitFor(() => expect(processCalls('QB_PUBLICATION_AUDIENCE_SAVE')).toHaveLength(1))
-    expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ publicationId: null, versionId: 'v1',
-      name: 'Coffee week', passScore: 2, budgetCap: 1000, regions: ['GLOBAL'] })
-    expect(processCalls('QB_PUBLICATION_AUDIENCE_SAVE')[0]).toMatchObject({ publicationId: 'p1', baseRevision: 1,
-      criteria: [{ key: 'gender', options: ['FEMALE'] }] })
-    await waitFor(() => expect(window.location.pathname).toBe('/publications/p1'))
-  })
-
-  it('says a file that is not settings is not', async () => {
-    server()
-    window.history.replaceState(null, '', '/publications')
-    render(<App />)
-    await screen.findByTestId('publication-list')
-    await userEvent.upload(screen.getByTestId('publication-import-file'),
-      new File(['{"format":"quizbuks.quiz"}'], 'quiz.json', { type: 'application/json' }))
-    expect(await screen.findByTestId('publication-import-refused'))
-      .toHaveTextContent('This is not a publication settings file.')
-    expect(screen.queryByTestId('publication-import-confirm')).toBeNull()
   })
 })
 

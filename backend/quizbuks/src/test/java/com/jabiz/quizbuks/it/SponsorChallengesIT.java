@@ -59,7 +59,8 @@ class SponsorChallengesIT extends TreeItSupport {
             .containsEntry("templateTreeId", copy.templateId());
         assertThat(String.valueOf(before.get("gates"))).contains(QbParams.TREE_GATE_DIGITAL_PRIZE);
         assertThat(publications(before)).singleElement().satisfies(p -> assertThat(p)
-            .containsEntry("publicationId", publicationId).containsEntry("startable", true));
+            .containsEntry("publicationId", publicationId).containsEntry("startable", true)
+            .containsKeys("questionCount", "passScore", "timeLimitSec", "pickCount").containsEntry("score", null));
         // The other node has no challenge bound to it.
         assertThat(publications(row(sponsor, copy.treeId(), copy.next()))).isEmpty();
 
@@ -67,7 +68,8 @@ class SponsorChallengesIT extends TreeItSupport {
         String token = sponsorToken(sponsor);
         String attemptId = (String) run(SponsorPlay.START, token, body("publicationId", publicationId)).get("attemptId");
         assertThat(publications(row(sponsor, copy.treeId(), copy.start()))).singleElement().satisfies(p ->
-            assertThat(p).containsEntry("attemptId", attemptId).containsEntry("startable", true));
+            assertThat(p).containsEntry("attemptId", attemptId).containsEntry("startable", true)
+                .containsEntry("score", null));
         Map<String, Object> input = submission(attemptId);
         input.put("answers", shown(attemptId, answers(true, true)));
         assertThat(run(SponsorPlay.SUBMIT, token, input)).containsEntry("passed", true);
@@ -75,7 +77,8 @@ class SponsorChallengesIT extends TreeItSupport {
         Map<String, Object> after = row(sponsor, copy.treeId(), copy.start());
         assertThat(after).containsEntry("lit", true);
         assertThat(publications(after)).singleElement().satisfies(p -> assertThat(p)
-            .containsEntry("startable", false).containsEntry("status", "SUBMITTED"));
+            .containsEntry("startable", false).containsEntry("status", "SUBMITTED")
+            .satisfies(q -> assertThat(((Number) q.get("score")).intValue()).isPositive()));
         assertThat(codes(refused(SponsorPlay.START, token, body("publicationId", publicationId), 422))).isNotEmpty();
 
         // Another operator's Sponsor: none of these rows, and the start is refused as if there were none.
