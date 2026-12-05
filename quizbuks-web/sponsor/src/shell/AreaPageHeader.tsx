@@ -13,7 +13,10 @@ import './messages'
  * own, the current one `aria-current="page"`; one tab only, no row) and, for a tab of several views, the row of its
  * views under the tabs. A page outside the areas gets the plain head.
  */
-export function AreaPageHeader(props: Omit<PageHeaderProps, 'icon' | 'tabs'>) {
+export function AreaPageHeader({ tabCounts, ...props }: Omit<PageHeaderProps, 'icon' | 'tabs'> & {
+  /** A quiet count after a tab's name, by tab key (Q119j, board S13: 「技能图 2 / 10」「成就 10」); none while unknown. */
+  tabCounts?: Readonly<Record<string, string | undefined>>
+}) {
   const { t } = useTranslation(SPONSOR)
   const { path } = useLocation()
   const state = useShellState()
@@ -30,7 +33,10 @@ export function AreaPageHeader(props: Omit<PageHeaderProps, 'icon' | 'tabs'>) {
             <PageTabs label={t(`shell.areas.${area}`)} current={place.tab.key}
               tabs={tabs.map((tab) => ({ key: tab.key, label: t(`shell.tabs.${area}.${tab.key}`),
                 path: tabRoot(tab, state) }))}
-              renderLink={(tab, linkProps) => spaLink(tab.path, { ...linkProps })} />
+              renderLink={(tab, linkProps) => spaLink(tab.path, { ...linkProps, children: tabCounts?.[tab.key] === undefined
+                ? linkProps.children
+                : <>{linkProps.children} <span className="text-muted-foreground font-medium"
+                  data-testid={`page-tab-count-${tab.key}`}>{tabCounts[tab.key]}</span></> })} />
           )}
           {withViews && <ViewRow place={place} />}
         </div>

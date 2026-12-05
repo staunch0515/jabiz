@@ -39,6 +39,10 @@
   /* The Sponsor's initial (the name's menu, "Today"'s head). */
   --qb-desk-avatar: #d9cbb4;
   --qb-desk-avatar-foreground: #5a4630;
+  /* Q119j (S13, S13b): the achievements' gold (a medal, its chip); text #6e4d00 on #fbf3dd 7.6:1. */
+  --qb-desk-medal: #fbf3dd;
+  --qb-desk-medal-border: #c9a64a;
+  --qb-desk-medal-foreground: #6e4d00;
   /*
    * Headings and the name at the top: system serif fonts only (F-F12), Noto Serif SC where it is installed. Latin,
    * digits and "·" first from a Latin serif: a Chinese fallback such as Songti draws "·" full-width and its spaces
@@ -75,6 +79,10 @@
   --chart-1: #e08a5f;
   --qb-desk-avatar: #4a3d2e;
   --qb-desk-avatar-foreground: #e8dcc6;
+  /* #e6c878 on #2e2614 9.6:1. */
+  --qb-desk-medal: #2e2614;
+  --qb-desk-medal-border: #8a7334;
+  --qb-desk-medal-foreground: #e6c878;
 }
 
 /* The Latin part of the serif headings, from the system's own fonts (no download); lining figures first. */
@@ -87,6 +95,9 @@
 @theme inline {
   --color-qb-desk-avatar: var(--qb-desk-avatar);
   --color-qb-desk-avatar-foreground: var(--qb-desk-avatar-foreground);
+  --color-qb-desk-medal: var(--qb-desk-medal);
+  --color-qb-desk-medal-border: var(--qb-desk-medal-border);
+  --color-qb-desk-medal-foreground: var(--qb-desk-medal-foreground);
   --font-desk-serif: var(--qb-desk-serif);
 }
 

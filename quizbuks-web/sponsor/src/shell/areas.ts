@@ -13,6 +13,7 @@ import { QUIZZES_PATH } from '../content/paths'
 import { PROFILE_PATH, profilePath } from '../profile/paths'
 import { PUBLICATIONS_PATH } from '../publishing/paths'
 import {
+  ACHIEVEMENTS_PATH,
   AI_CREDIT_PATH,
   ASSETS_PATH,
   BILLS_PATH,
@@ -97,7 +98,8 @@ export const AREAS: readonly Area[] = [
     { key: 'notices', path: NOTICES_PATH },
     { key: 'custom-items', path: CUSTOM_ITEMS_PATH },
   ] },
-  { key: 'skills', icon: Network, place: 'top', tabs: [{ key: 'maps', path: MAP_PATH }] },
+  { key: 'skills', icon: Network, place: 'top', tabs: [{ key: 'maps', path: MAP_PATH },
+    { key: 'achievements', path: ACHIEVEMENTS_PATH }] },
   { key: 'money', icon: Wallet, place: 'top', tabs: [
     viewsTab('accounts', [
       view('wallet', WALLET_PATH, (state) => state.kudos),
