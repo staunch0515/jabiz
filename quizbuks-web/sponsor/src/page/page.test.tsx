@@ -213,15 +213,32 @@ describe('the public page (Q119g, board S33)', () => {
     expect(await screen.findByTestId('sponsor-page-done')).toHaveTextContent('Saved. Takers see it now.')
   })
 
-  it('saves only the page when only the tagline changed', async () => {
+  it('saves only the page when only the tagline changed, and says it shows at once', async () => {
+    await changeLanguage('zh')
     const { calls } = server()
     renderPage()
     await userEvent.type(await screen.findByTestId('s33-headline'), '!')
-    // The tagline is saved at once, beside fields that are reviewed: neither sentence, and 保存.
-    expect(screen.queryByTestId('s33-basics-footer')).toBeNull()
+    // The tagline is saved at once, beside fields that are reviewed: it says so, like the other sections.
+    expect(screen.getByTestId('s33-basics-footer')).toHaveTextContent('保存后立即生效。')
+    expect(screen.getByTestId('s33-discard')).toHaveTextContent('放弃改动')
+    expect(screen.getByTestId('s33-save')).toHaveTextContent('保存')
+    expect(screen.getByTestId('s33-save')).not.toHaveTextContent('提交审核')
     await userEvent.click(screen.getByTestId('s33-save'))
     await waitFor(() => expect(calls('QB_SPONSOR_PAGE_SAVE')).toHaveLength(1))
     expect(calls('QB_SPONSOR_PROFILE_SAVE')).toEqual([])
+  })
+
+  it('tells the review when the tagline and a reviewed field both changed', async () => {
+    await changeLanguage('zh')
+    server()
+    renderPage()
+    await userEvent.type(await screen.findByTestId('s33-headline'), '!')
+    await userEvent.type(screen.getByTestId('s33-company'), ' Co')
+    expect(screen.getByTestId('s33-basics-footer'))
+      .toHaveTextContent('提交后，学者照旧看到现在的版本，审核通过才换上新的（一般一个工作日）。')
+    expect(screen.getByTestId('s33-basics-footer')).not.toHaveTextContent('保存后立即生效')
+    expect(screen.getByTestId('s33-discard')).toHaveTextContent('放弃改动')
+    expect(screen.getByTestId('s33-save')).toHaveTextContent('提交审核')
   })
 
   it('discards the basics\' changes', async () => {

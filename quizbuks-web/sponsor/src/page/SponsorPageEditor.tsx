@@ -465,10 +465,10 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
   // Q119k: a change of the name, logo or introduction goes to the operator's review (the board's 提交审核).
   const review = approved && basicsDirty
   // The board's footer, under the open section: one for the whole page. Under the name, logo and introduction it
-  // shows only once something there changes, and never says it takes effect at once (they are reviewed; board S33):
-  // the tagline beside them is saved at once, without a sentence.
+  // shows only once something there changes (board S33). Once the name, logo or introduction changed it tells the
+  // review; when only the tagline beside them changed, it is saved at once and says so, like the other sections.
   const basicsOpen = open === 'basics' && approved
-  const footerText = review ? t('s33.basics.footerReview') : basicsOpen ? null : t('s33.basics.footerNow')
+  const footerText = review ? t('s33.basics.footerReview') : t('s33.basics.footerNow')
   const footer = basicsOpen && !dirty ? null : (
     <div className="bg-muted/60 mt-5 flex flex-wrap items-center gap-3 rounded-xl px-4 py-3" data-testid="s33-footer">
       {approved && footerText && (
