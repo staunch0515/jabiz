@@ -88,7 +88,7 @@ test('a Sponsor collects their content once, uses it, and support sees the libra
     await expect(page).not.toHaveURL(/\/login/)
 
     // Collected: the shared cover and the shared introduction once each.
-    await page.goto('/sponsor/quizzes/library')
+    await page.goto('/sponsor/company/library')
     await expect(page.getByTestId('assets-page')).toBeVisible()
     await page.getByTestId('asset-collect').click()
     const collect = page.getByTestId('asset-collect-dialog')
@@ -138,7 +138,7 @@ test('a Sponsor collects their content once, uses it, and support sees the libra
     await expect(page.getByTestId('heading-saved')).toBeVisible()
 
     // The introduction asset changed: the quiz keeps its copy, and where it is used says older content.
-    await page.goto('/sponsor/quizzes/library')
+    await page.goto('/sponsor/company/library')
     const introRow = page.getByTestId('asset-row').filter({ hasText: introName })
     await introRow.getByTestId('asset-edit').click()
     await page.getByTestId('asset-body').fill(unique('Fresh every **evening** '))

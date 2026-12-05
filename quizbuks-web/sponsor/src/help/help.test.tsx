@@ -77,33 +77,52 @@ afterEach(() => {
 
 function renderPanel(path = '/quizzes/q1', search = '') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(<QueryClientProvider client={client}><HelpPanel path={path} search={search} /></QueryClientProvider>)
+  return render(<QueryClientProvider client={client}>
+    <HelpPanel path={path} search={search} helpPath="/help"
+      legal={['TERMS_SPONSOR', 'PRIVACY', 'COMMERCE_NOTICE']} /></QueryClientProvider>)
+}
+
+/** Opens "?" and asks there: the panel opens and the AI is asked straight away. */
+async function askFromMenu(text: string) {
+  await userEvent.click(screen.getByTestId('shell-help'))
+  const menu = await screen.findByTestId('help-menu')
+  await userEvent.type(within(menu).getByTestId('help-ask'), `${text}{Enter}`)
+  return screen.findByTestId('help-panel')
 }
 
 describe('the header\'s help panel', () => {
-  it('opens at the right from "?", asks with the page\'s name, and passes axe in both appearances', async () => {
+  it('"?" offers to ask and the help centre (board D0), and passes axe in both appearances', async () => {
     renderPanel('/quizzes/q1')
-    const button = screen.getByTestId('help-open')
-    expect(button).toHaveAccessibleName('Help: ask the AI')
+    const button = screen.getByTestId('shell-help')
+    expect(button).toHaveAccessibleName('Help')
     await userEvent.click(button)
-    const panel = await screen.findByTestId('help-panel')
-    expect(within(panel).getByRole('heading', { name: 'Ask the AI' })).toBeVisible()
+    const menu = await screen.findByTestId('help-menu')
+    expect(within(menu).getByLabelText('Ask a question')).toBe(within(menu).getByTestId('help-ask'))
+    expect(within(menu).getByTestId('help-ask')).toHaveAttribute('placeholder',
+      'For example: how do Takers claim a prize in store?')
+    expect(within(menu).getByTestId('help-center')).toHaveAttribute('href', '/help')
+    // S1, board D0: the texts are full-width rows under the help centre (the frame has no footer).
+    expect(within(within(menu).getByTestId('help-legal')).getAllByRole('link').map((link) => link.getAttribute('href')))
+      .toEqual(['/legal/sponsor-terms', '/legal/privacy', '/legal/commerce'])
     await expectAccessible()
-    await userEvent.type(within(panel).getByTestId('help-ai-text'), 'How do I add a question?')
-    await userEvent.click(within(panel).getByTestId('help-ai-submit'))
-    await waitFor(() => expect(posted.filter((p) => p.name === 'QB_HELP_ASK').map((p) => p.body)).toEqual([
-      { threadId: null, entry: 'sponsor', language: 'en', page: 'quiz-edit', text: 'How do I add a question?' }]))
   })
 
-  it('closes with Escape and gives the focus back to "?"', async () => {
+  it('asks the AI with the page\'s name in the panel at the right', async () => {
+    renderPanel('/quizzes/q1')
+    const panel = await askFromMenu('How do I add a question?')
+    expect(within(panel).getByRole('heading', { name: 'Ask the AI' })).toBeVisible()
+    await waitFor(() => expect(posted.filter((p) => p.name === 'QB_HELP_ASK').map((p) => p.body)).toEqual([
+      { threadId: null, entry: 'sponsor', language: 'en', page: 'quiz-edit', text: 'How do I add a question?' }]))
+    expect(screen.queryByTestId('help-menu')).toBeNull()
+    await expectAccessible()
+  })
+
+  it('closes the panel with Escape', async () => {
     renderPanel()
-    const button = screen.getByTestId('help-open')
-    button.focus()
-    await userEvent.keyboard('{Enter}')
+    act(() => openHelp())
     expect(await screen.findByTestId('help-panel')).toBeVisible()
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByTestId('help-panel')).toBeNull())
-    expect(button).toHaveFocus()
   })
 
   it('opens on a conversation from the inbox', async () => {
@@ -122,7 +141,7 @@ describe('the header\'s help panel', () => {
   it('on 409, says the content was updated, reads again and keeps the text', async () => {
     refusals.QB_HELP_ASK = [{ status: 409, body: { detail: 'Changed meanwhile' } }]
     renderPanel()
-    await userEvent.click(screen.getByTestId('help-open'))
+    act(() => openHelp())
     const panel = await screen.findByTestId('help-panel')
     await userEvent.type(within(panel).getByTestId('help-ai-text'), 'Why?')
     const before = asked.filter((p) => p === '/api/queries/qb.me.help-settings').length
@@ -139,20 +158,22 @@ describe('the header\'s help panel', () => {
     refusals.QB_HELP_ASK = [{ status: 422, body: { violations: [{ field: null, ruleCode: 'QB_HELP_MONTHLY_LIMIT',
       message: 'Used up.' }] } }]
     renderPanel('/wallet')
-    await userEvent.click(screen.getByTestId('help-open'))
-    const panel = await screen.findByTestId('help-panel')
-    await userEvent.type(within(panel).getByTestId('help-ai-text'), 'Top-up failed')
-    await userEvent.click(within(panel).getByTestId('help-ai-submit'))
+    const panel = await askFromMenu('Top-up failed')
     await userEvent.click(await within(panel).findByTestId('help-ai-problem-escalate'))
     await waitFor(() => expect(posted.filter((p) => p.name === 'QB_HELP_ESCALATE').map((p) => p.body)).toEqual([
       { threadId: null, entry: 'sponsor', language: 'en', page: 'wallet', text: 'Top-up failed' }]))
     expect(await within(panel).findByTestId('help-ai-escalated')).toBeVisible()
   })
 
-  it('is not offered to whoever may not ask', () => {
+  it('offers only the help centre to whoever may not ask', async () => {
     auth.permissions = new Set(['qb.sponsor.me'])
     renderPanel()
-    expect(screen.queryByTestId('help-open')).toBeNull()
+    await userEvent.click(screen.getByTestId('shell-help'))
+    const menu = await screen.findByTestId('help-menu')
+    expect(within(menu).queryByTestId('help-ask')).toBeNull()
+    expect(within(menu).getByTestId('help-center')).toBeVisible()
+    act(() => openHelp())
+    expect(screen.queryByTestId('help-panel')).toBeNull()
   })
 })
 
@@ -191,6 +212,11 @@ describe('the Sponsor pages\' names', () => {
     expect(sponsorPageName('/money/bills')).toBe('wallet')
     expect(sponsorPageName('/money/transactions')).toBe('transactions')
     expect(sponsorPageName('/prizes/cash')).toBeNull()
+    // S1's addresses.
+    expect(sponsorPageName('/company/library')).toBe('assets')
+    expect(sponsorPageName('/company/library/media')).toBe('assets')
+    expect(sponsorPageName('/company/products')).toBe('products')
+    expect(sponsorPageName('/company/inbox')).toBe('notices')
     expect(sponsorPageName('/preview/x')).toBeNull()
   })
 })
@@ -198,7 +224,7 @@ describe('the Sponsor pages\' names', () => {
 describe('the help panel\'s texts', () => {
   it('have the same keys in every language, none empty', () => {
     const english = keyPaths(bundle(SPONSOR, 'en').helpPanel)
-    expect(english).toEqual(['open', 'openThread'])
+    expect(english).toEqual(['ask', 'center', 'example', 'note', 'open', 'openThread'])
     for (const lng of LANGUAGES) {
       expect(keyPaths(bundle(SPONSOR, lng).helpPanel), lng).toEqual(english)
       expect(emptyTexts(SPONSOR, lng).filter((key) => key.startsWith('helpPanel')), lng).toEqual([])

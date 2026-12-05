@@ -95,7 +95,7 @@ test('a Sponsor hands a question to a person, the operator replies, and the Spon
     const member = await operatorMemberFor(request, sponsor.token)
     const question = `Can I move my publication to another quiz? ${Date.now()}`
     await signIn(page, '/sponsor/', sponsor.email)
-    await expect(page.getByTestId('dashboard-status')).toBeVisible()
+    await expect(page.getByTestId('today-status')).toBeVisible()
     await page.getByTestId('help-open').click()
     const panel = page.getByTestId('help-panel')
     await panel.getByTestId('help-ai-notice-ok').click()

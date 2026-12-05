@@ -81,24 +81,23 @@ test('a Sponsor reads the dashboard and a publication\'s analytics, and exports 
   const othersTop = await templateRows(request, other.token, 'qb.sponsor.analytics.top', { at: new Date().toISOString() })
   expect(othersTop.map((row) => row.publicationId)).not.toContain(publicationId)
 
+  // "Today" (S1, board D1; the dashboard's charts went): the last seven days in the head (the job's buckets), the
+  // running publication with its figures and the wallet.
   await signIn(page, '/sponsor/', sponsor.email)
   await expect(page).toHaveURL(/\/sponsor\/home$/)
-  await expect(page.getByTestId('metric-live')).toContainText('1 Running')
-  await expect(page.getByTestId('metric-answering-value')).toHaveText('0')
-  await expect(page.getByTestId('metric-spent-today-value')).toHaveText('200 Kudos')
-  await expect(page.getByTestId('metric-available-value')).toHaveText('800 Kudos')
+  await expect(page.getByTestId('today-head-line')).toContainText('in the last 7 days 2 Takers took a challenge, 2 passed')
+  const live = page.getByTestId('today-live-row')
+  await expect(live).toHaveCount(1)
+  await expect(live).toHaveAttribute('data-publication', publicationId)
+  await expect(live).toContainText(name)
+  await expect(live).toContainText('Challenges 2')
+  await expect(live.getByTestId('today-live-paid')).toHaveText('Paid 200 Kudos')
+  await expect(page.getByTestId('today-money-wallet')).toHaveText('Kudos wallet 800 Kudos')
+
+  // The publication's analytics.
+  await page.goto(`/sponsor/publications/${publicationId}/analytics`)
   // Days are the deployment's (the zone the job recorded), not the browser's.
   await expect(page.getByTestId('analytics-updated')).toContainText('(Asia/Tokyo)')
-  await expect(page.getByTestId('metric-spent-today')).toContainText('(Asia/Tokyo)')
-  await expect(page.getByTestId('week')).toHaveAttribute('data-buckets', '7')
-  await expect(page.getByTestId('week-completions-caption')).toHaveText('Completions by day: 2 in all')
-  const top = page.getByTestId('top-row')
-  await expect(top).toHaveCount(1)
-  await expect(top.getByTestId('top-completions')).toHaveText('2')
-
-  // The publication's analytics, from the top list.
-  await top.getByRole('link', { name: `Analytics of ${name}` }).click()
-  await expect(page).toHaveURL(new RegExp(`/sponsor/publications/${publicationId}/analytics$`))
   await expect(page.getByTestId('analytics-title')).toHaveText(`Analytics: ${name}`)
   await expect(page.getByTestId('overview-completions-value')).toHaveText('2')
   await expect(page.getByTestId('overview-starts-value')).toHaveText('2')

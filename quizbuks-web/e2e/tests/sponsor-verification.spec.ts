@@ -24,7 +24,7 @@ test('a Sponsor verifies their company through a link to its domain, and their o
 
     await signIn(page, '/sponsor/', sponsor.email)
     // Signed in once the home is drawn (the session is kept only then).
-    await expect(page.getByTestId('dashboard-status')).toBeVisible()
+    await expect(page.getByTestId('today-status')).toBeVisible()
     await page.goto('/sponsor/company/verification')
     const form = page.getByTestId('verification-form')
     await expect(form).toBeVisible()

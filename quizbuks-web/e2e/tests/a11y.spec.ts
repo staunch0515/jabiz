@@ -191,7 +191,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await expectAccessible(page, at('sponsor onboarding refused'))
     // F-F3, Q119a: the home and every area of the top row, each with its first tab, then the pages under the name.
     await openArea(page, 'home')
-    await expect(page.getByTestId('dashboard-status')).toBeVisible()
+    await expect(page.getByTestId('today-status')).toBeVisible()
     // F-F3b: the list of what needs the Sponsor (a new Sponsor has the profile's parts to fill in) is part of the page.
     await expect(page.getByTestId('todo')).toBeVisible()
     await expect(page.getByTestId('todo-profileMissing')).toBeVisible()
@@ -355,7 +355,7 @@ for (const appearance of ['light', 'dark'] as const) {
     const quiz = await completeQuiz(request, token)
     const live = await livePublication(request, token, quiz.quizId, `Access run ${quiz.title}`)
     await signIn(page, '/sponsor/', email)
-    await expect(page.getByTestId('dashboard-status')).toBeVisible()
+    await expect(page.getByTestId('today-status')).toBeVisible()
 
     await page.goto('/sponsor/publications')
     // Q119a: the running one under "Running", one row each.
@@ -463,19 +463,18 @@ for (const appearance of ['light', 'dark'] as const) {
     const answered = (page: Page, id: string) =>
       page.waitForResponse((response) => response.url().endsWith(`/api/queries/${id}`) && response.ok())
 
-    // The dashboard, once its three templates answered (charts drawn, tables open).
-    const read = Promise.all(['qb.sponsor.dashboard', 'qb.sponsor.analytics.top', 'qb.sponsor.analytics.trend']
+    // "Today" (S1, board D1: no charts on the home since the dashboard went), once its templates answered: the last
+    // seven days in the head, the running publication and the money.
+    const read = Promise.all(['qb.sponsor.today', 'qb.sponsor.publications', 'qb.sponsor.analytics.trend']
       .map((id) => answered(page, id)))
     await signIn(page, '/sponsor/', funded.email)
     await read
-    await expect(page.getByTestId('dashboard-metrics')).toBeVisible()
-    await expect(page.getByTestId('week')).toHaveAttribute('data-buckets', '7')
-    await expect(page.getByTestId('dashboard-top').getByTestId('top-empty').or(page.getByTestId('top-row')))
-      .toBeVisible()
-    await page.getByTestId('week-table').getByText('Show the data as a table').click()
-    await expectAccessible(page, at('sponsor dashboard analytics'))
+    await expect(page.locator(`[data-testid="today-live-row"][data-publication="${publicationId}"]`)).toBeVisible()
+    await expect(page.getByTestId('today-money-line')).toBeVisible()
+    await expect(page.getByTestId('today')).toHaveAttribute('aria-busy', 'false')
+    await expectAccessible(page, at('sponsor today'))
     await page.setViewportSize({ width: 390, height: 844 })
-    await expectAccessible(page, at('sponsor dashboard analytics 390px'))
+    await expectAccessible(page, at('sponsor today 390px'))
 
     // A publication's analytics: the minimum group holds the questions back.
     await page.setViewportSize({ width: 1280, height: 900 })
@@ -647,7 +646,7 @@ for (const appearance of ['light', 'dark'] as const) {
     expect(await submitRight(request, taker.token, await startAttempt(request, taker.token, publicationId)))
       .toBe('PAID')
     await signIn(page, '/sponsor/', sponsor.email)
-    await expect(page.getByTestId('dashboard-status')).toBeVisible()
+    await expect(page.getByTestId('today-status')).toBeVisible()
 
     await page.goto('/sponsor/money/transactions')
     await expect(page.getByTestId('transaction-row')).toHaveCount(2)
@@ -767,7 +766,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await expectAccessible(page, at('app inbox 1280px'))
 
     await signIn(page, '/sponsor/', sponsor.email)
-    await expect(page.getByTestId('dashboard-status')).toBeVisible()
+    await expect(page.getByTestId('today-status')).toBeVisible()
     await page.goto('/sponsor/scholars/notices')
     await expect(page.getByTestId('notice-row')).toHaveCount(1)
     await page.waitForLoadState('networkidle')

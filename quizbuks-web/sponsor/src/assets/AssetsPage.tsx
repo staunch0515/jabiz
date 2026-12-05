@@ -73,8 +73,8 @@ import { ASSET_STATS_QUERY, formatBytes, readAssetStats, sizeOf, USAGE_QUERY } f
 const ALL = '*'
 
 /**
- * The tab's address (Q119a: the views of "Media & texts", `/quizzes/library/<view>`, the prizes' is
- * `/quizzes/library/prizes`; the products are a tab of the quizzes of their own, `/quizzes/products`).
+ * The tab's address (S1: the asset library and the products are under the Sponsor's name, `/company/library/<view>`,
+ * the prizes' `/company/library/prizes`, the products a tab of their own, `/company/products`).
  */
 export const assetTabPath = (tab: AssetTab) => tab === 'all' ? ASSETS_PATH
   : tab === 'products' ? PRODUCTS_PATH : `${ASSETS_PATH}/${tab === 'prize' ? 'prizes' : tab}`

@@ -4,7 +4,7 @@ How to use the Sponsor app as a Sponsor. Paths are pages of the Sponsor app (the
 
 - Every Sponsor is reviewed before publishing. Open the Sponsor profile, fill in the basics (company, introduction, logo) and apply; we mail you when it is decided. A sent-back application says why: change it and apply again.
 - A Taker who already uses the app signs up here with the same e-mail address; the account becomes a Sponsor's too.
-- The profile's sections: Overview (status and what is left to set up), Basics, Shop page (your page in the app), Staff (who hands out prizes) and Mail server (invitations sent in your name). Products are in the asset library (/sponsor/assets?tab=products).
+- The profile's sections: Overview (status and what is left to set up), Basics, Shop page (your page in the app), Staff (who hands out prizes) and Mail server (invitations sent in your name). Products are under "Products" in the menu of your Sponsor name (/sponsor/company/products).
 - Profile package: export everything on these pages as one file, or import such a file. An AI tool can write one from your website with the prompt the page gives.
 - If an operator looks after your account, they are your first contact.
 
@@ -13,9 +13,13 @@ How to use the Sponsor app as a Sponsor. Paths are pages of the Sponsor app (the
 In "Sponsor hub → Company verification", enter your company's registered name and domain to show it is who it says by its own mail domain. If your account's address is on the domain (or a subdomain) it goes to your operator's review at once; otherwise enter an address on the domain and open the one-time link sent there (signed in to this account, within 48 hours; sending it again makes the earlier link stop working). Once your operator confirms it, you are verified and your public page shows "Verified company" with the domain. Public mail services' domains (Gmail, Outlook, QQ and the like) cannot be used, and one domain verifies one Sponsor only.
 Once verified, the onboarding granted credit you received is topped up to the verified amount (once). Submitting a different name or domain ends the current verification at once; your operator or the platform may withdraw it, telling you why, and the credit given is kept.
 
-## Dashboard (/sponsor/dashboard)
+## Today (/sponsor/home)
 
-- Your application's status and how your publications are doing.
+- The top row has six areas: Today, Quizzes, Publications, Takers, Skills and Money; at the right are "+ New" (a new quiz, publication or notice, and importing a quiz), "?" and your Sponsor name. Your name opens a menu: Platform messages (with the unread count), Public page, Products, Asset library, Staff, Challenges & achievements, Sponsor profile and Mail server (and Sponsored benefits when you have them), then Account & security, Language & appearance and Sign out. Importing publication settings is on the Publications page; media are in the asset library.
+- "Needs you" lists what waits for you, most urgent first: Takers waiting in store for you to confirm a prize, messages from Takers, digital prizes to send, platform messages that ask for something, a Kudos wallet running low (at the last 7 days' average daily spend it lasts no more than the parameter's days, 7 by default), invoices and so on. Rows with nothing are left out, and the block says when all is done. A row leads straight to the page that handles it.
+- "Running publications" shows each running publication: its end date and days left, the reward method and value, challenges and passes, prizes handed out or Kudos paid; the line below counts those in review, scheduled, drafts and ended.
+- "Money" shows the Kudos wallet, the platform fee account (in yen) and how much of the AI credit is left (of what was bought this period).
+- Until you have submitted a publication, "Your first publication, in three steps" shows, and a prompt while your public page has no introduction. While loading each block shows grey placeholders; a block that cannot load says so on its own, with "Try again".
 
 ## Quizzes (/sponsor/quizzes)
 
@@ -53,9 +57,9 @@ Once verified, the onboarding granted credit you received is topped up to the ve
 - The result says your score and whether you passed. Once you pass, the node is lit (shown shortly after): the reward methods it opens can be chosen for your publications, and the granted credit goes to your platform fee account (once per node; it expires). If you did not pass, wait for your operator's next challenge.
 - You can answer challenges once your Sponsor application is approved.
 
-## Asset library (/sponsor/assets)
+## Asset library (/sponsor/company/library)
 
-- Your images, videos, files and products in one place, with storage usage and the free amount.
+- Your images, videos and files in one place ("Asset library" in the menu of your Sponsor name; products are under "Products"), with storage usage and the free amount.
 - Shared videos: share a video with other Sponsors, or use one another Sponsor shares; its ledger of uses is under video uses.
 
 ## Rewards
@@ -84,10 +88,11 @@ Once verified, the onboarding granted credit you received is topped up to the ve
 
 - Page statistics (/sponsor/stats): how your shop page is visited.
 - Messages (/sponsor/messages): conversations with Takers about your quizzes and prizes, and notices you send to Takers.
-- Account (/sponsor/account): sign-in, two-step verification, notifications, language, and deleting the account. Before you ask to delete it, the page lists what you confirm one by one (running publications, unpaid platform fee invoices, prepayments, the Granted credit being voided, the AI credit being given back, the cash of the Platform fee account not being refunded to a bank, top-ups not arrived yet and so on); the figures are those of the moment you ask, what is in the account when it is deleted counts. On deletion the AI credit is given back whole (the cash to the cash of the Platform fee account, the Granted credit to the grant it came from) and AI jobs still running are cancelled; the credit left on a credit note pays unpaid invoices first, and the rest goes back to what paid that fee (the Granted credit part is voided at once).
+- Platform messages (/sponsor/company/inbox): messages and announcements from the platform; unread ones that ask for something are also listed on "Today".
+- Account (/sponsor/account): sign-in, two-step verification, notifications, language and appearance (light, dark or as the system; "Language & appearance" in the name's menu opens that section), and deleting the account. Before you ask to delete it, the page lists what you confirm one by one (running publications, unpaid platform fee invoices, prepayments, the Granted credit being voided, the AI credit being given back, the cash of the Platform fee account not being refunded to a bank, top-ups not arrived yet and so on); the figures are those of the moment you ask, what is in the account when it is deleted counts. On deletion the AI credit is given back whole (the cash to the cash of the Platform fee account, the Granted credit to the grant it came from) and AI jobs still running are cancelled; the credit left on a credit note pays unpaid invoices first, and the rest goes back to what paid that fee (the Granted credit part is voided at once).
 
 ## Help and terms
 
 - Help centre with frequently asked questions: /sponsor/help. When the answer is not there, hand your question to a person: your operator answers, or the platform if you have none.
-- Ask the AI: the "?" at the top right of every page opens the help panel. It answers how to use the Sponsor pages, with links to the pages; mark an answer solved or not solved. "Ask a person" hands the conversation to your operator (or the platform), whose reply comes there and in Messages. Your earlier conversations are under "Your conversations".
+- Ask the AI: the "?" at the top right of every page opens a small window: type under "Ask a question" and press Enter, and the help panel opens at the right with the answer; "Open the help centre" below leads to the help centre. The panel answers how to use the Sponsor pages, with links to the pages; mark an answer solved or not solved. "Ask a person" hands the conversation to your operator (or the platform), whose reply comes there and in Messages. Your earlier conversations are under "Your conversations".
 - Sponsor terms: /sponsor/legal/sponsor-terms. Privacy policy: /sponsor/legal/privacy.

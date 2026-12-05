@@ -70,6 +70,11 @@ export interface HelpChatProps {
   heading?: boolean
   /** Told when a link of an answer leads to another page of this SPA (a panel closes). */
   onFollowLink?: () => void
+  /**
+   * A question asked before the conversation opened (S1: the Sponsor frame's "?"), asked once as if typed and sent;
+   * a new `key` asks again. A refusal shows as for a typed one, the text kept in the box.
+   */
+  question?: { text: string; key: number } | null
 }
 
 /** The problem shown above the box: what kind, and the server's words. */
@@ -85,7 +90,8 @@ interface Shown {
  * ending it, and the caller's earlier conversations. Answers and replies are announced to screen readers; everything
  * works from the keyboard. A 409 (the conversation changed meanwhile) reads it again and keeps what was typed.
  */
-export function HelpChat({ entry, page, threadId, onThreadChange, heading = true, onFollowLink }: HelpChatProps) {
+export function HelpChat({ entry, page, threadId, onThreadChange, heading = true, onFollowLink, question = null }:
+  HelpChatProps) {
   const { t, i18n } = useTranslation(QB)
   const id = useId()
   const client = useQueryClient()
@@ -189,6 +195,16 @@ export function HelpChat({ entry, page, threadId, onThreadChange, heading = true
     },
     onError: refused,
   })
+  // The question handed in (S1): asked once per key, from the box, so that a refusal keeps it there.
+  const askedKey = useRef<number | null>(null)
+  useEffect(() => {
+    if (!question || askedKey.current === question.key || !question.text.trim()) return
+    askedKey.current = question.key
+    setDraft(question.text)
+    ask.mutate(question.text)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per question handed in
+  }, [question])
+
   const escalate = useMutation({
     mutationFn: () => escalateHelp({ threadId: current && current.status === 'OPEN' ? threadId : null, entry,
       language, page, text: draft }),
