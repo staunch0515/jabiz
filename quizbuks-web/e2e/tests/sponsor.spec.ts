@@ -37,7 +37,7 @@ test('a Sponsor publishes a quiz version through review and runs the publication
   const name = unique('Spring run ')
 
   await signIn(page, '/sponsor/', email)
-  await expect(page.getByTestId('dashboard-status')).toBeVisible()
+  await expect(page.getByTestId('today-status')).toBeVisible()
   await openArea(page, 'publications')
   await expect(page.getByTestId('publication-list')).toBeVisible()
   await page.getByTestId('new-publication').click()

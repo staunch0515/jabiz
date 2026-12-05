@@ -165,7 +165,9 @@ function TodayHead({ now, fresh }: { now: Date; fresh: boolean }) {
         </AvatarFallback>
       </Avatar>
       <div className="flex min-w-0 flex-col gap-0.5">
-        <h1 className="truncate text-[22px] leading-7 font-bold outline-none" data-slot="page-title" tabIndex={-1}>
+        {/* `today-status`: signed in and the Sponsor read, with its review state (the end-to-end tests wait for it). */}
+        <h1 className="truncate text-[22px] leading-7 font-bold outline-none" data-slot="page-title" tabIndex={-1}
+          data-testid="today-status" data-status={sponsor.data?.reviewStatus ?? 'NONE'}>
           {name}
         </h1>
         <span className="text-muted-foreground text-sm" data-testid="today-head-line">{line}</span>

@@ -90,7 +90,7 @@ test('a Sponsor and a publication are reviewed in the administration', async ({ 
 
   const sponsorPage = await context.newPage()
   await signIn(sponsorPage, '/sponsor/', made.email)
-  await expect(sponsorPage.getByTestId('dashboard-status')).toBeVisible()
+  await expect(sponsorPage.getByTestId('today-status')).toBeVisible()
   await sponsorPage.goto(`/sponsor/publications/${publicationId}`)
   await expect(sponsorPage.getByTestId('publication-sent-back-reason')).toContainText(reason)
   await sponsorPage.close()
