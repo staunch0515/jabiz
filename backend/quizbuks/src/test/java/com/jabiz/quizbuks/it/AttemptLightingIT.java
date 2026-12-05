@@ -81,6 +81,60 @@ class AttemptLightingIT extends NodeCertificateItSupport {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void theResultCountsTheLightingThatFollowedInEveryGraphAndThroughAchievements() {
+        // Q123e (③): the pass lights "trees"; "branch" follows it, "leaf" follows "branch" (two levels in its graph);
+        // another graph's "badge" follows the achievement "trees" earned (level 1 through an achievement).
+        String owner = newSponsor(unique("s-q123e"));
+        credit(owner, 10_000);
+        String token = sponsorToken(owner);
+        Map<String, Object> made = new LinkedHashMap<>();
+        made.put("name", Map.of("en", "Explorer"));
+        String achievement = (String) run(AchievementProcesses.SAVE, token, made).get("achievementId");
+        Map<String, Object> tree = run(TreeProcesses.CREATE, token, body("ownerKind", "SPONSOR", "name",
+            name("Tea mountain")));
+        Map<String, Object> trees = node(null, "trees", "Old tea trees", all(passed()));
+        trees.put("achievementId", achievement);
+        Map<String, Object> saved = save(token, tree, List.of(trees,
+            node(null, "branch", "Branch", all(lit("trees", false))),
+            node(null, "leaf", "Leaf", all(lit("branch", false)))));
+        Map<String, String> ids = (Map<String, String>) saved.get("nodeIds");
+        decide(platformOperatorMember(), submit(token, saved).get("approvalRequestId"), "APPROVE", null);
+        Map<String, Object> other = run(TreeProcesses.CREATE, token, body("ownerKind", "SPONSOR", "name",
+            name("Badges")));
+        Map<String, Object> savedOther = save(token, other, List.of(node(null, "badge", "Badge",
+            all(Map.of("achievement", achievement)))));
+        String badge = ((Map<String, String>) savedOther.get("nodeIds")).get("badge");
+        decide(platformOperatorMember(), submit(token, savedOther).get("approvalRequestId"), "APPROVE", null);
+
+        Map<String, Object> free = Map.of("tiers", List.of(body("fromScore", 0, "toScore", 5, "reward", 0)));
+        String publication = liveBound(owner, unique("Trees"), String.valueOf(tree.get("treeId")), ids.get("trees"),
+            free);
+        String taker = newTaker(unique("t-q123e"), "JP");
+        Map<String, Object> passed = play(taker, publication, true, true);
+        for (int level = 0; level < 4; level++) {
+            deliverEvents();
+        }
+        Map<String, Object> after = lighting(result(taker, passed.get("attemptId")));
+        assertThat(after).containsEntry("state", "DONE").containsEntry("chainCount", 4)
+            .containsEntry("chainDepth", 3);
+        List<Map<String, Object>> chain = (List<Map<String, Object>>) after.get("chain");
+        // By level; within a level by graph then node (the graphs' ids are random, so the two of level 1 in any order).
+        assertThat(chain).extracting(row -> row.get("depth")).containsExactly(0, 1, 1, 2);
+        assertThat(chain).extracting(row -> row.get("nodeId"), row -> row.get("depth"))
+            .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple(ids.get("trees"), 0),
+                org.assertj.core.groups.Tuple.tuple(ids.get("branch"), 1),
+                org.assertj.core.groups.Tuple.tuple(badge, 1), org.assertj.core.groups.Tuple.tuple(ids.get("leaf"), 2));
+        assertThat(chain).filteredOn(row -> badge.equals(row.get("nodeId")))
+            .extracting(row -> row.get("treeId")).containsExactly(String.valueOf(other.get("treeId")));
+
+        // Before its own node is lit the result reads no chain; a Taker with no lighting has none.
+        String failer = newTaker(unique("t-q123e-fail"), "JP");
+        Map<String, Object> failed = play(failer, publication, true, false);
+        assertThat(lighting(result(failer, failed.get("attemptId")))).containsEntry("chainCount", 0);
+    }
+
+    @Test
     void anOrdinaryPublicationsPassLightsNothing() {
         String sponsor = newSponsor(unique("s-q121c-plain"));
         credit(sponsor, 10_000);

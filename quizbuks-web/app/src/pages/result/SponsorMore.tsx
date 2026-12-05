@@ -14,7 +14,8 @@ import { Link } from '../../qb/router'
 import { useSoundSetting } from '../../qb/SoundSettings'
 import { CoverPlaceholder } from '../../qb/Illustrations'
 import { LazyImage } from '../../qb/view/LazyImage'
-import { daysLeft, prizeName } from './model'
+import { daysLeft } from './model'
+import { prizeOf } from '../../qb/view/prize'
 
 /** How many of the Sponsor's other publications the section lists (board ③). */
 export const MORE_ROWS = 2
@@ -71,7 +72,7 @@ export function SponsorMoreView({ sponsor, handle, total, cards, now = new Date(
       <ul className="flex flex-col">
         {cards.slice(0, MORE_ROWS).map((card) => {
           const left = daysLeft(card.endAt, now)
-          const prize = card.rewardMethod === 'DIGITAL_PRIZE' ? prizeName(card.digitalDescription) : ''
+          const prize = card.rewardMethod === 'DIGITAL_PRIZE' ? prizeOf(card) ?? '' : ''
           return (
             <li key={card.publicationId}>
               <Link to={`/p/${encodeURIComponent(card.publicationId)}`} data-testid="result-more-row"

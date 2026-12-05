@@ -21,7 +21,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import { Banknote, Check, ChevronRight, CircleCheck, Copy, ExternalLink, Gift, Hourglass, ListChecks, Minus, Share,
   Ticket, Trophy } from 'lucide-react'
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ContactSponsor } from '../conversation/ConversationPages'
 import { reviewPath } from '../frame/areas'
@@ -50,7 +50,8 @@ import { LitGains } from './result/LitGains'
 import { gateOfParam } from '../become/api'
 import '../become/messages'
 import { BECOME_SPONSOR_PATH } from '../become/paths'
-import { correctCount, daysLeft, durationSec, monthDay, prizeName } from './result/model'
+import { correctCount, daysLeft, durationSec, monthDay } from './result/model'
+import { prizeNamed } from '../qb/view/prize'
 import { SponsorMore } from './result/SponsorMore'
 import { resultPublication } from './resultPublication'
 import { openReviewFromResult } from './ReviewPage'
@@ -201,7 +202,7 @@ export function CashReward({ cash, attemptId, outcome }: { cash: CashView | null
   return (
     <Alert variant={variant} data-testid="result-reward" data-status="CASH" data-cash-status={status}>
       <Banknote aria-hidden />
-      <AlertTitle>{t('cash.title', { amount: formatKudos(outcome.reward) })}</AlertTitle>
+      <AlertTitle>{t('result.cashTitle', { amount: formatKudos(outcome.reward) })}</AlertTitle>
       <AlertDescription className="text-current flex flex-col gap-2">
         <WithTime time={cash?.confirmBy ? formatWhen(cash.confirmBy) : ''}
           text={t(`cash.status.${status}`, { sponsor: cash?.sponsorCompany ?? t('cash.theSponsor'),
@@ -364,11 +365,18 @@ export function DigitalPrize({ digital, attemptId, outcome }: { digital: Digital
   const canConfirm = status === 'DELIVERED'
   const canDispute = status === 'DUE' || status === 'DELIVERED' || status === 'OVERDUE'
   const link = content === null ? null : prizeLink(content)
+  // Q123e: the prize's name first ("奖品名 / 电子奖品 · 值 N 学分"), as the redeem card has it.
+  const name = prizeNamed(digital?.prizeName, digital?.description)
   return (
     <Alert variant={variant} data-testid="result-reward" data-status="DIGITAL" data-digital-status={status ?? ''}>
       <Ticket aria-hidden />
-      <AlertTitle>{t('digital.title', { amount: formatKudos(outcome.reward) })}</AlertTitle>
+      <AlertTitle>
+        {name
+          ? <span className="block truncate" data-testid="reward-name">{name}</span>
+          : t('digital.title', { amount: formatKudos(outcome.reward) })}
+      </AlertTitle>
       <AlertDescription className="text-current flex flex-col gap-2">
+        {name && <span data-testid="reward-line">{t('result.digitalLine', { amount: formatKudos(outcome.reward) })}</span>}
         {digital?.description && (
           <span className="text-foreground whitespace-pre-line font-medium" data-testid="digital-prize">{digital.description}</span>
         )}
@@ -452,7 +460,7 @@ function RedeemCard({ redeem, outcome, sponsor, lit, now }: { redeem: RedeemView
   sponsor: string | null; lit: ReactNode; now: Date }) {
   const { t, i18n } = useTranslation(APP)
   const status = redeem?.status ?? 'DUE'
-  const name = prizeName(redeem?.description)
+  const name = prizeNamed(redeem?.prizeName, redeem?.description)
   const left = status === 'DUE' || status === 'CLAIMED' ? daysLeft(redeem?.expiresAt, now) : null
   return (
     <div className={CARD} data-testid="result-reward" data-status="REDEEM" data-redeem-status={status}>
@@ -694,6 +702,14 @@ export function ResultPage({ attemptId, country = null }: { attemptId: string; c
   const [submitted] = useState(() => storedResult(attemptId))
   const [arrived] = useState(() => Date.now())
   const [slow, setSlow] = useState(false)
+  // Q123e: the lighting that follows the bound node goes on a level at a time; the first DONE read is read once more
+  // (as soon as a PENDING one would be), and then no more.
+  const firstDone = useRef<number | null>(null)
+  const litDoneOnce = (state: string | undefined, updatedAt: number) => {
+    if (state !== 'DONE') return false
+    if (firstDone.current === null) firstDone.current = updatedAt
+    return firstDone.current === updatedAt
+  }
   useEffect(() => {
     const timer = window.setTimeout(() => setSlow(true), LIT_WAIT_MS)
     return () => window.clearTimeout(timer)
@@ -707,7 +723,8 @@ export function ResultPage({ attemptId, country = null }: { attemptId: string; c
     // again until it settles (the lighting for 30 seconds).
     refetchInterval: (query) => (query.state.data?.status === 'IN_PROGRESS' ? FINISHING_POLL_MS
       : query.state.data?.redeem?.status === 'CLAIMED' ? CLAIM_POLL_MS
-        : query.state.data?.lighting?.state === 'PENDING' && Date.now() - arrived < LIT_WAIT_MS ? LIT_POLL_MS : false),
+        : query.state.data?.lighting?.state === 'PENDING' && Date.now() - arrived < LIT_WAIT_MS ? LIT_POLL_MS
+          : litDoneOnce(query.state.data?.lighting?.state, query.state.dataUpdatedAt) ? LIT_POLL_MS : false),
   })
   const publicationId = result.data?.publicationId
   if (publicationId) resultPublication.remember(attemptId, publicationId)

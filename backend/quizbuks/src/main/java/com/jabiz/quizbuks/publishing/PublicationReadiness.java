@@ -25,10 +25,23 @@ public final class PublicationReadiness {
         Integer timeLimitSec, Integer passScore, BigDecimal budgetCap, Integer maxWinners, String rewardMethod,
         String redeemDescription, String audience, String digitalDelivery, String digitalDescription,
         boolean hasDigitalContent, ReferralPolicy referral, Integer pickCount, BigDecimal entryFee,
-        Map<String, Integer> pickByDifficulty) {
+        Map<String, Integer> pickByDifficulty, String prizeName) {
 
         public Draft {
             pickByDifficulty = pickByDifficulty == null ? Map.of() : Map.copyOf(pickByDifficulty);
+        }
+
+        /** As before Q123e: the prize's name taken from its description, as a save takes it. */
+        public Draft(UUID versionId, String name, String regions, Instant startAt, Instant endAt,
+            Integer timeLimitSec, Integer passScore, BigDecimal budgetCap, Integer maxWinners, String rewardMethod,
+            String redeemDescription, String audience, String digitalDelivery, String digitalDescription,
+            boolean hasDigitalContent, ReferralPolicy referral, Integer pickCount, BigDecimal entryFee,
+            Map<String, Integer> pickByDifficulty) {
+            this(versionId, name, regions, startAt, endAt, timeLimitSec, passScore, budgetCap, maxWinners,
+                rewardMethod, redeemDescription, audience, digitalDelivery, digitalDescription, hasDigitalContent,
+                referral, pickCount, entryFee, pickByDifficulty, !PrizeNames.named(rewardMethod) ? null
+                    : PrizeNames.fromDescription(RewardMethod.OFFLINE_REDEEM.equals(rewardMethod)
+                        ? redeemDescription : digitalDescription));
         }
 
         /** As before F-S7: no draw by difficulty. */
@@ -233,6 +246,11 @@ public final class PublicationReadiness {
         if (RewardMethod.OFFLINE_REDEEM.equals(draft.rewardMethod())
             && (draft.redeemDescription() == null || draft.redeemDescription().isBlank())) {
             problems.add(required("redeemDescription"));
+        }
+        // Q123e: the Taker pages show a prize by its name ("奖品名 · 值 N 学分").
+        if (PrizeNames.named(draft.rewardMethod())
+            && (draft.prizeName() == null || draft.prizeName().isBlank())) {
+            problems.add(required("prizeName"));
         }
         // Q33: a digital prize says how it is delivered and what it is; a shared one has its content; a pool names
         // how many may win (the codes must cover them: checked at submission with the pool, pool()).

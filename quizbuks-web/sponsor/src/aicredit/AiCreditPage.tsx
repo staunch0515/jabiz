@@ -63,7 +63,7 @@ const orDash = (value: number | null) => (value === null ? '—' : formatKudos(v
  * The AI credit's buy dialog (F-M9 b1): the amount, the smallest purchase when one is set, and what the Platform fee
  * account holds (information only: the server pays granted credit first, then cash, and says how it split).
  */
-function BuyDialog({ open, onOpenChange, standing }: {
+export function BuyDialog({ open, onOpenChange, standing }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   standing: AiCreditStanding
@@ -164,7 +164,7 @@ function BuyDialog({ open, onOpenChange, standing }: {
 }
 
 /** The give-back dialog: an amount, or "all that may be given back" (the number the server gives). */
-function ReturnDialog({ open, onOpenChange, standing }: {
+export function ReturnDialog({ open, onOpenChange, standing }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   standing: AiCreditStanding

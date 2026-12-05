@@ -59,6 +59,8 @@ import {
   isStale,
   PUBLISHING_LIMITS,
   REDEEM_DESCRIPTION_LENGTH,
+  PRIZE_NAME_LENGTH,
+  namedPrizeMethod,
   DIGITAL_CONTENT_LENGTH,
   DIGITAL_DELIVERIES,
   DIGITAL_DESCRIPTION_LENGTH,
@@ -139,7 +141,7 @@ export function sectionOfField(field: string | null | undefined): DraftSection {
   if (['versionId', 'passScore', 'pickCount', 'pickByDifficulty', 'quizId'].includes(head)) return 'quiz'
   if (['name', 'cover', 'covers', 'languages', 'translations', 'topics'].includes(head)) return 'name'
   if (['startAt', 'endAt', 'timeLimitSec'].includes(head)) return 'time'
-  if (['rewardMethod', 'tiers', 'budgetCap', 'maxWinners', 'entryFee', 'redeemDescription', 'digitalDelivery',
+  if (['rewardMethod', 'tiers', 'budgetCap', 'maxWinners', 'entryFee', 'redeemDescription', 'prizeName', 'digitalDelivery',
     'digitalDescription', 'digitalContent', 'digitalSendDays', 'benefitPurchaseId'].includes(head)) return 'reward'
   if (['treeNodeId', 'treeId'].includes(head)) return 'gain'
   if (['audience', 'regions', 'criteria'].includes(head)) return 'audience'
@@ -776,6 +778,17 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
         <BenefitPurchaseField id={`${id}-benefit`} method={rewardMethod} value={form.benefitPurchaseId} disabled={locked}
           problem={problemOf('benefitPurchaseId')} onChange={(value) => set('benefitPurchaseId', value)} />
       )}
+      {namedPrizeMethod(rewardMethod) && (
+        // Q123e: the name the takers see wherever the prize shows ("奖品名 · 值 N 学分"); required on submitting.
+        <Field id={`${id}-prize-name`} label={t('publishing.field.prizeName')} problem={problemOf('prizeName')}
+          hint={t('publishing.field.prizeNameHint', { max: PRIZE_NAME_LENGTH })}>
+          {(aria) => (
+            <Input {...aria} value={form.prizeName} maxLength={PRIZE_NAME_LENGTH} autoComplete="off" required
+              disabled={locked} data-testid="publication-prize-name"
+              onChange={(event) => set('prizeName', event.target.value)} />
+          )}
+        </Field>
+      )}
       {rewardMethod === 'OFFLINE_REDEEM' && (
         <Field id={`${id}-redeem`} label={t('publishing.field.redeemDescription')} problem={problemOf('redeemDescription')}
           shown="prizeDescription"
@@ -1082,6 +1095,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
           reward: tier.reward })),
         rewardMethod,
         redeemDescription: form.redeemDescription.trim() || null,
+        prizeName: form.prizeName.trim() || null,
         digitalDelivery: form.digitalDelivery,
         digitalDescription: form.digitalDescription.trim() || null,
         digitalSendDays: form.digitalSendDays.trim() === '' ? null : Number(form.digitalSendDays),

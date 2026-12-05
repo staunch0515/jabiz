@@ -19,7 +19,19 @@ public final class AchievementCodes {
     /** Q118d: the rule is limited to a map that is not the owner's. */
     public static final String RULE_TREE = "QB_ACHIEVEMENT_RULE_TREE";
 
-    public static final List<String> CODES = List.of(NAME_REQUIRED, LIMIT, CHANGED, RETIRED, RULE_INVALID, RULE_TREE);
+    /** Q118d-2: the award is revoked already. */
+    public static final String ALREADY_REVOKED = "QB_ACHIEVEMENT_ALREADY_REVOKED";
+    /** Q118d-2: a request to revoke the award is in review already. */
+    public static final String REVOKE_PENDING = "QB_ACHIEVEMENT_REVOKE_PENDING";
+    /** Q118d-2: one's own achievement is revoked by another member. */
+    public static final String REVOKE_OWN = "QB_ACHIEVEMENT_REVOKE_OWN";
+    /** Q118d-2: the achievement is being judged again already. */
+    public static final String REAWARD_RUNNING = "QB_ACHIEVEMENT_REAWARD_RUNNING";
+    /** Q118d-2: only an achievement in use with a rule on the answers is judged again. */
+    public static final String REAWARD_NO_RULE = "QB_ACHIEVEMENT_REAWARD_NO_RULE";
+
+    public static final List<String> CODES = List.of(NAME_REQUIRED, LIMIT, CHANGED, RETIRED, RULE_INVALID, RULE_TREE,
+        ALREADY_REVOKED, REVOKE_PENDING, REVOKE_OWN, REAWARD_RUNNING, REAWARD_NO_RULE);
 
     private AchievementCodes() {
     }

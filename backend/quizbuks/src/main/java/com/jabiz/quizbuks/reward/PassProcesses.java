@@ -100,9 +100,20 @@ public final class PassProcesses {
      * @param takerName the taker's name in the App; a staff member sees only its first character and "**" (Q121e,
      *     the requester 2026-12-03), the sponsor all of it
      * @param score the score of the answering that won the prize (Q121e, board ㊱b), none for a referral's
+     * @param prizeName the name the Sponsor gave the prize (Q123e), none for a referral's or a publication from
+     *     before the name
      */
     public record CheckOutput(UUID passId, UUID redemptionId, String publicationName, String description,
-        BigDecimal amount, String takerName, String status, Instant passExpiresAt, BigDecimal score) {}
+        BigDecimal amount, String takerName, String status, Instant passExpiresAt, BigDecimal score,
+        String prizeName) {
+
+        /** As before Q123e: without the prize's name. */
+        public CheckOutput(UUID passId, UUID redemptionId, String publicationName, String description,
+            BigDecimal amount, String takerName, String status, Instant passExpiresAt, BigDecimal score) {
+            this(passId, redemptionId, publicationName, description, amount, takerName, status, passExpiresAt, score,
+                null);
+        }
+    }
 
     public record RedeemInput(@NotNull UUID passId) {}
 
@@ -279,7 +290,9 @@ public final class PassProcesses {
                         redemption.get("description"),
                         new BigDecimal(String.valueOf((Object) redemption.get("amount"))),
                         takerName(profile == null ? null : profile.get("displayName"), staff), status,
-                        RedemptionProcesses.instant(pass.get("expiresAt")), score(ctx, redemption)));
+                        RedemptionProcesses.instant(pass.get("expiresAt")), score(ctx, redemption),
+                        card == null || RewardSources.referral(redemption.get("sourceKind")) ? null
+                            : card.get("prizeName")));
                 });
         });
     }

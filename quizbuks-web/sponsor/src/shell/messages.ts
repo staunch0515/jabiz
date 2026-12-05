@@ -35,7 +35,6 @@ const en = {
         benefits: 'Sponsored benefits' },
     },
     views: {
-      money: { accounts: { wallet: 'Kudos wallet', account: 'Platform fee account', ai: 'AI credit' } },
       company: {
         page: { page: 'Your page', basics: 'Basics', stats: 'Statistics' },
         library: { all: 'All', media: 'Media', text: 'Texts', prize: 'Prizes' },
@@ -106,7 +105,6 @@ const zh: typeof en = {
         challenges: '挑战与成就', profile: '发起方资料', 'mail-server': '邮件服务器', benefits: '合作权益' },
     },
     views: {
-      money: { accounts: { wallet: '学分钱包', account: '平台费账户', ai: 'AI 额度' } },
       company: {
         page: { page: '你的主页', basics: '基本信息', stats: '统计' },
         library: { all: '全部', media: '素材', text: '文字', prize: '奖品' },
@@ -179,7 +177,6 @@ const ja: typeof en = {
         benefits: '協賛特典' },
     },
     views: {
-      money: { accounts: { wallet: 'クドスウォレット', account: 'プラットフォーム利用料アカウント', ai: 'AI クレジット' } },
       company: {
         page: { page: 'あなたのページ', basics: '基本情報', stats: '統計' },
         library: { all: 'すべて', media: '素材', text: 'テキスト', prize: '賞品' },

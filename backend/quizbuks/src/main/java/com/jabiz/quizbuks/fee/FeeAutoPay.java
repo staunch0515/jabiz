@@ -276,6 +276,7 @@ public final class FeeAutoPay {
             .contextFactory((start, input) -> {
                 ProcessContext ctx = FeeProcesses.context(start, input);
                 ctx.put(ITEM_ID, input.invoiceId());
+                ctx.put(FeeProcesses.AUTO, true);
                 return ctx;
             })
             .outputMapper(FeeAutoPay::itemOutput)

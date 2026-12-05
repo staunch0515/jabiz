@@ -13,7 +13,7 @@ import { sourceHash } from '../content/languages'
 import { SPONSOR } from '../messages'
 import type { ContentLanguage } from '../qb/api'
 import { QB } from '../qb/messages'
-import type { PublicationForm, PublicationTextField, RewardMethod } from './api'
+import { PRIZE_NAME_LENGTH, type PublicationForm, type PublicationTextField, type RewardMethod } from './api'
 
 const NAME_LENGTH = 100
 const DESCRIPTION_LENGTH = 500
@@ -22,6 +22,7 @@ const DESCRIPTION_LENGTH = 500
 function useBaseHashes(form: PublicationForm, method: RewardMethod): Partial<Record<PublicationTextField, string>> {
   const [hashes, setHashes] = useState<Partial<Record<PublicationTextField, string>>>({})
   const texts: [PublicationTextField, string][] = [['name', form.name],
+    ['prizeName', method === 'OFFLINE_REDEEM' || method === 'DIGITAL_PRIZE' ? form.prizeName : ''],
     ['redeemDescription', method === 'OFFLINE_REDEEM' ? form.redeemDescription : ''],
     ['digitalDescription', method === 'DIGITAL_PRIZE' ? form.digitalDescription : ''],
     ['referralDescription', form.referralEnabled ? form.referralDescription : '']]
@@ -96,6 +97,7 @@ export function LanguagesFields({ id, form, set, version, method, locked, proble
   // The base texts that are translated: the name always, a description when the reward or referral has one.
   const sources: [PublicationTextField, string][] = ([
     ['name', form.name],
+    ['prizeName', method === 'OFFLINE_REDEEM' || method === 'DIGITAL_PRIZE' ? form.prizeName : ''],
     ['redeemDescription', method === 'OFFLINE_REDEEM' ? form.redeemDescription : ''],
     ['digitalDescription', method === 'DIGITAL_PRIZE' ? form.digitalDescription : ''],
     ['referralDescription', form.referralEnabled ? form.referralDescription : ''],
@@ -154,7 +156,7 @@ export function LanguagesFields({ id, form, set, version, method, locked, proble
             const fieldId = `${id}-text-${language}-${field}`
             const problem = problemOf(`translations.${language}.${field}`)
             const value = form.translations[language]?.[field] ?? ''
-            const long = field !== 'name'
+            const long = field !== 'name' && field !== 'prizeName'
             // Q73c: stored, unchanged, and made from another base text: out of date unless confirmed still right.
             const key = `${language}.${field}`
             const storedHash = form.translationHashes?.[language]?.[field]
@@ -173,7 +175,7 @@ export function LanguagesFields({ id, form, set, version, method, locked, proble
                     data-testid={`publication-text-${language}-${field}`}
                     onChange={(event) => typed(language, field, event.target.value)} />
                 ) : (
-                  <Input id={fieldId} value={value} maxLength={NAME_LENGTH} autoComplete="off" disabled={locked}
+                  <Input id={fieldId} value={value} maxLength={field === 'prizeName' ? PRIZE_NAME_LENGTH : NAME_LENGTH} autoComplete="off" disabled={locked}
                     aria-describedby={`${fieldId}-source`} aria-invalid={problem ? true : undefined}
                     data-testid={`publication-text-${language}-${field}`}
                     onChange={(event) => typed(language, field, event.target.value)} />

@@ -106,12 +106,13 @@ class DigitalPrizeIT extends PlayItSupport {
         assertThat(codes(refused("QB_PUBLICATION_SAVE", sponsorToken, save, 422)))
             .containsExactly(PublishingCodes.REWARD_METHOD_NOT_ALLOWED);
         allowDigital(sponsor);
-        // A digital prize without its delivery and description, and a shared one without its content, cannot go live.
+        // A digital prize without its delivery and description, and a shared one without its content, cannot go live;
+        // without a description there is no name to take from it either (Q123e).
         save.remove("digitalDelivery");
         save.remove("digitalDescription");
         Map<String, Object> saved = run("QB_PUBLICATION_SAVE", sponsorToken, save);
-        assertThat(problemCodes(saved)).containsExactly(PublishingCodes.DIGITAL_DELIVERY_INVALID,
-            PublishingCodes.FIELD_REQUIRED);
+        assertThat(problemCodes(saved)).containsExactly(PublishingCodes.FIELD_REQUIRED,
+            PublishingCodes.DIGITAL_DELIVERY_INVALID, PublishingCodes.FIELD_REQUIRED);
         String draft = (String) saved.get("publicationId");
         save.put("publicationId", draft);
         save.putAll(digital(DigitalDelivery.SHARED, "A month of Premium"));

@@ -140,7 +140,7 @@ describe('the AI credit page (F-M9 b1)', () => {
     expect(moves.map((row) => row.getAttribute('data-kind'))).toEqual(['CHARGE', 'BUY'])
     expect(moves[1]).toHaveTextContent('Bought')
     expect(document.body).not.toHaveTextContent(/JPY|yen/i)
-    expect(screen.getByTestId('page-view-ai')).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('page-tab-accounts')).toHaveAttribute('aria-current', 'page')
     await expectAccessible()
   })
 
