@@ -175,9 +175,17 @@ export async function readPublicationOptions(): Promise<PublicationOption[]> {
   }))
 }
 
-export async function readAnnouncements(): Promise<Announcement[]> {
+/** The unread ones (S1: the count on the name's menu, the to-dos of "Today"), under the announcements' key. */
+export const UNREAD_ANNOUNCEMENTS_QUERY = [...ANNOUNCEMENTS_QUERY, 'unread'] as const
+
+export const readAnnouncements = (): Promise<Announcement[]> => readInbox({})
+
+/** At most 100 unread: the menu says "99+" beyond 99. */
+export const readUnreadAnnouncements = (): Promise<Announcement[]> => readInbox({ unread: true })
+
+async function readInbox(params: Record<string, unknown>): Promise<Announcement[]> {
   // The server's now (review L1): the device's clock is no parameter.
-  const page = await runQuery<Row>(NOTICE_TEMPLATE.inbox, { params: {}, limit: 100 })
+  const page = await runQuery<Row>(NOTICE_TEMPLATE.inbox, { params, limit: 100 })
   return page.items.map((row) => ({
     itemKind: row.itemKind === 'MESSAGE' ? 'MESSAGE' : 'BROADCAST',
     itemId: String(row.itemId),

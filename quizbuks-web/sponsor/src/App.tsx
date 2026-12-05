@@ -30,9 +30,7 @@ import { rememberSource } from './trial/claim'
 import TrialPage, { trialKeyOf } from './trial/TrialPage'
 import { useMySponsor } from './profile/api'
 import { profilePath } from './profile/paths'
-import { useUnreadConversations } from './conversations/ConversationsPages'
-import { prizesBadge } from './home/todo'
-import { useTodoCounts } from './home/useTodo'
+import { useUnreadInbox } from './today/useTodo'
 import { ConsentGate, LegalLink, newQbQueryClient } from './qb/ConsentGate'
 import { GrowthArt, Wordmark } from './qb/Illustrations'
 import { HelpPage } from './qb/HelpPage'
@@ -119,9 +117,8 @@ function SignedIn({ path }: { path: string }) {
     enabled: !!userId })
   const benefits = access.data?.some((row) => row.open) ?? false
   const { search } = useLocation()
-  // Q82, Q119a: the Takers' area's badge, the conversations waiting and (F-F3b) the claims and digital prizes.
-  const unreadConversations = useUnreadConversations(!!userId)
-  const todo = useTodoCounts(!!userId && sponsor.data?.reviewStatus === 'APPROVED')
+  // S1: the platform's unread messages, on "Platform messages" under the name.
+  const unreadInbox = useUnreadInbox(!!userId).length
   // The pages start from who is signed in (the sign-up name prefills the onboarding): wait until the server said so.
   if (!userId) return <PageState kind="loading" />
 
@@ -139,16 +136,16 @@ function SignedIn({ path }: { path: string }) {
     ?? <PageState kind="notFound" titleAs="h1" description={tQb('notFound')} />
 
   const shell = (
-    <SponsorShell path={path} state={state} badges={{ scholars: unreadConversations + prizesBadge(todo) }}
-      sponsorName={sponsor.data?.company} displayName={displayName}
-      helpPath={HELP} onSignOut={() => void signOut().then(toSignIn)}
-      tools={<HelpPanel path={path} search={search} />}>
+    <SponsorShell path={path} state={state}
+      sponsorName={sponsor.data?.company} displayName={displayName} unread={unreadInbox}
+      onSignOut={() => void signOut().then(toSignIn)}
+      tools={<HelpPanel path={path} search={search} helpPath={HELP} legal={LINKED} />}>
       <div className="flex flex-col gap-4">
         <OfflineBanner />
         {/* Signed in unverified (Q40): every write waits for the address, so say so and offer the mail again. */}
         <VerifyEmailBanner />
         {page}
-        <LegalLinks kinds={LINKED} className="mt-8 border-t pt-4" />
+        {/* S1, board D0: no footer; the help centre and the texts are rows under "?". */}
       </div>
     </SponsorShell>
   )

@@ -15,8 +15,9 @@ const NONE = { kudos: false, benefits: false }
 
 describe('the areas (F-F3, Q119a)', () => {
   it('are six areas in the top row and the pages under the name, each with an icon, its tabs and views unique and every one a page', () => {
-    expect(AREA_KEYS).toEqual(['home', 'quizzes', 'publications', 'skills', 'scholars', 'money', 'company'])
-    expect(TOP_AREAS.map((area) => area.key)).toEqual(['home', 'quizzes', 'publications', 'skills', 'scholars', 'money'])
+    // S1, board D0: Today, quizzes, publications, Takers, skills, money.
+    expect(AREA_KEYS).toEqual(['home', 'quizzes', 'publications', 'scholars', 'skills', 'money', 'company'])
+    expect(TOP_AREAS.map((area) => area.key)).toEqual(['home', 'quizzes', 'publications', 'scholars', 'skills', 'money'])
     expect(COMPANY_AREA.place).toBe('name')
     for (const area of AREAS) {
       expect(area.icon, area.key).toBeDefined()
@@ -53,7 +54,6 @@ describe('the areas (F-F3, Q119a)', () => {
       const tabs = en.tabs[area.key] as Record<string, string>
       for (const tab of area.tabs) {
         expect(tabs[tab.key], `${area.key}.${tab.key}`).toBeTruthy()
-        if (area.key === 'company') expect((en.avatar.hints as Record<string, string>)[tab.key], tab.key).toBeTruthy()
         const views = ((en.views as Record<string, Record<string, Record<string, string>>>)[area.key] ?? {})[tab.key]
         for (const v of tab.views ?? []) expect(views?.[v.key], `${area.key}.${tab.key}.${v.key}`).toBeTruthy()
       }
@@ -69,8 +69,9 @@ describe('the areas (F-F3, Q119a)', () => {
     expect(placeOf('/company/page/stats')?.view?.key).toBe('stats')
     expect(placeOf('/company/staff')?.tab.key).toBe('staff')
     expect(placeOf('/company')?.view?.key).toBe('overview')
-    expect(placeOf('/quizzes/library/media')?.view?.key).toBe('media')
-    expect(placeOf('/quizzes/products')?.tab.key).toBe('products')
+    expect(placeOf('/company/library/media')?.view?.key).toBe('media')
+    expect(placeOf('/company/products')?.tab.key).toBe('products')
+    expect(placeOf('/company/inbox')?.tab.key).toBe('inbox')
     expect(placeOf('/quizzes/q1')?.tab.key).toBe('quizzes')
     expect(placeOf('/scholars/conversations/c1')?.tab.key).toBe('conversations')
     expect(placeOf('/scholars/prizes/cash')?.view?.key).toBe('cash')
@@ -85,8 +86,9 @@ describe('the areas (F-F3, Q119a)', () => {
     expect(shownViews(accounts, NONE).map((v) => v.key)).toEqual(['account', 'ai'])
     expect(rootOf(money, ALL)).toBe('/money/wallet')
     expect(rootOf(money, NONE)).toBe('/money/account')
-    expect(shownTabs(COMPANY_AREA, NONE).map((tab) => tab.key)).toEqual(['page', 'profile', 'staff', 'challenges',
-      'mail-server'])
+    // S1, board D0: the name's menu in this order, the platform's messages first.
+    expect(shownTabs(COMPANY_AREA, NONE).map((tab) => tab.key)).toEqual(['inbox', 'page', 'products', 'library', 'staff',
+      'challenges', 'profile', 'mail-server'])
     expect(shownTabs(COMPANY_AREA, ALL).map((tab) => tab.key)).toContain('benefits')
   })
 
@@ -144,7 +146,8 @@ describe('the old addresses (F-F3)', () => {
   })
 
   it('leave the addresses of today alone', () => {
-    for (const path of ['/home', '/quizzes', '/quizzes/library', '/quizzes/products', '/publications', '/skills',
+    for (const path of ['/home', '/quizzes', '/company/library', '/company/products', '/company/inbox', '/publications',
+      '/skills',
       '/scholars/prizes', '/scholars/notices', '/company', '/company/page', '/benefits', '/money/wallet', '/account']) {
       expect(legacyTarget(path, ''), path).toBeNull()
     }

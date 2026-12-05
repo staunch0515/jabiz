@@ -73,7 +73,7 @@ async function consoleAs(page: Page, email: string) {
   // Cleared where the page is: a console opened signed in first would keep its session.
   if (page.url().startsWith('http')) await signOut(page)
   await signIn(page, '/sponsor/', email)
-  await expect(page.getByTestId('dashboard-status')).toBeVisible()
+  await expect(page.getByTestId('today-status')).toBeVisible()
 }
 
 test('a provider shares a video, its operator reviews it once, another Sponsor uses it until it is taken down',
@@ -100,7 +100,7 @@ test('a provider shares a video, its operator reviews it once, another Sponsor u
       language: 'en', tags: [], confirmed: [], url: `https://www.youtube.com/watch?v=${id}`, durationSec: 95 })
     const assetId = String(asset.assetId)
     await consoleAs(page, provider.email)
-    await page.goto('/sponsor/quizzes/library')
+    await page.goto('/sponsor/company/library')
     const row = page.getByTestId('asset-row').filter({ hasText: assetName })
     await expect(row).toBeVisible()
     await row.getByTestId('asset-share').click()
@@ -247,7 +247,7 @@ test('a provider shares a video, its operator reviews it once, another Sponsor u
     // 6. The provider withdraws it: new picks stop, the publication submitted with it goes on.
     await page.setViewportSize({ width: 1280, height: 720 })
     await consoleAs(page, provider.email)
-    await page.goto('/sponsor/quizzes/library')
+    await page.goto('/sponsor/company/library')
     await expect(mine.getByTestId('shared-video-uses')).toContainText('1')
     await mine.getByTestId('shared-video-withdraw').click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Withdraw' }).click()
@@ -291,7 +291,7 @@ test('a provider shares a video, its operator reviews it once, another Sponsor u
     await expect(notice).toContainText(reason)
     await expectAccessible(page, 'console inbox shared video taken down')
     await notice.getByTestId('announcement-action').click()
-    await expect(page).toHaveURL(/\/sponsor\/quizzes\/library/)
+    await expect(page).toHaveURL(/\/sponsor\/company\/library/)
     await expect(row.getByTestId('shared-video-status')).toHaveAttribute('data-status', 'TAKEN_DOWN')
 
     await setAppearance(page, 'dark')

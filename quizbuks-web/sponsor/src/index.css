@@ -7,6 +7,8 @@
 @import '@jabiz/ui/theme.css';
 @import '@qb-brand/brand.css';
 @import './qb/theme.css';
+/* S1: the Sponsor pages' own look (direction A), over the shared one. */
+@import './desk.css';
 
 html,
 body,

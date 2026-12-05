@@ -112,7 +112,7 @@ describe("the Sponsor's page editor (Q60a), a section of the Sponsor profile (Q6
     const nav = screen.getByRole('navigation', { name: 'Areas' })
     expect(within(nav).queryByRole('link', { name: 'My page' })).toBeNull()
     expect(within(nav).queryByRole('link', { name: 'Public page' })).toBeNull()
-    expect(screen.getByTestId('avatar-menu-open')).toHaveClass('bg-secondary')
+    expect(screen.getByTestId('avatar-menu-open')).toHaveClass('text-primary')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Shop page')
     // Q119a: the name's pages are the tabs; the public page's views are the page, the basics and the statistics.
     const sections = screen.getByRole('navigation', { name: 'Your Sponsor pages' })

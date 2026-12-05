@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { AccountPage, ACCOUNT_PATH } from '../pages/AccountPage'
-import { DashboardPage } from '../pages/DashboardPage'
+import { TodayPage } from '../today/TodayPage'
 import { analyticsIdOf } from '../analytics/api'
 import { PublicationAnalyticsPage } from '../analytics/PublicationAnalyticsPage'
 import { AssetsPage, tabOf } from '../assets/AssetsPage'
@@ -26,6 +26,7 @@ import { QuizListPage } from '../content/QuizListPage'
 import { quizIdOf, QUIZZES_PATH } from '../content/paths'
 import { conversationOf } from '../conversations/api'
 import { ConversationPage } from '../conversations/ConversationsPages'
+import { InboxPage } from '../notices/InboxPage'
 import { MessagesPage } from '../notices/MessagesPage'
 import { SponsorPagePage } from '../page/SponsorPageEditor'
 import { PreviewPage } from '../preview/PreviewPage'
@@ -70,6 +71,7 @@ import {
   DIGITAL_PRIZES_PATH,
   FEE_ACCOUNT_PATH,
   HOME_PATH,
+  INBOX_PATH,
   MAP_PATH,
   NEW_PARAM,
   NOTICES_PATH,
@@ -107,7 +109,7 @@ export function pageOf(path: string, search: string, state: ShellState): ReactNo
 
   const preview = previewOf(path)
   if (preview) return <PreviewPage key={path} target={preview} />
-  if (path === HOME_PATH) return <DashboardPage />
+  if (path === HOME_PATH) return <TodayPage />
   if (path === QUIZZES_PATH) return <QuizListPage key={search} adding={adding} />
   const quizId = quizIdOf(path)
   if (quizId) return <QuizEditorPage key={quizId} quizId={quizId} />
@@ -134,6 +136,7 @@ export function pageOf(path: string, search: string, state: ShellState): ReactNo
   if (path === CONVERSATIONS_PATH) return <MessagesPage key="conversations" tab="conversations" />
   if (path === NOTICES_PATH) return <MessagesPage key={`notices${search}`} tab="notices" adding={adding} />
   if (path === CUSTOM_ITEMS_PATH) return <CustomItemsPage />
+  if (path === INBOX_PATH) return <InboxPage />
   const conversationId = conversationOf(path)
   if (conversationId) return <ConversationPage key={path} conversationId={conversationId} />
 

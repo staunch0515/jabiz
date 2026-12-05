@@ -105,7 +105,7 @@ test.describe.serial('the first launch\'s loop', () => {
 
     // Sora's page shows the whole map.
     await signIn(page, '/sponsor/', sora.email)
-    await expect(page.getByTestId('dashboard-status')).toBeVisible()
+    await expect(page.getByTestId('today-status')).toBeVisible()
     await openArea(page, 'skills')
     const map = page.getByTestId('tree-map').getByTestId('knowledge-map')
     await expect(map).toBeVisible()
@@ -213,7 +213,7 @@ test.describe.serial('the first launch\'s loop', () => {
         expect(mail.subject).toBe(`Your publication "${name}" is approved`)
       }
       await signIn(page, '/sponsor/', sora.email)
-      await expect(page.getByTestId('dashboard-status')).toBeVisible()
+      await expect(page.getByTestId('today-status')).toBeVisible()
       await page.goto('/sponsor/publications')
       for (const made of [basics, advanced]) {
         await expect(page.locator(`[data-testid="publication-row"][data-publication="${made.publicationId}"]`))
@@ -342,7 +342,7 @@ test.describe.serial('the first launch\'s loop', () => {
 
         // Sora makes Kai her staff member (his ID is the one "Me" shows him).
         await signIn(page, '/sponsor/', sora.email)
-        await expect(page.getByTestId('dashboard-status')).toBeVisible()
+        await expect(page.getByTestId('today-status')).toBeVisible()
         await openArea(page, 'company', 'staff')
         // Q121e ㉝: by his short staff code, the one "Me" shows him.
         const kaiCode = (await run(request, kai.token, 'QB_STAFF_CODE_GET', {})).code as string
@@ -520,7 +520,7 @@ test.describe.serial('the first launch\'s loop', () => {
 
         // Chika answers it on the challenges tab, from the keyboard, and passes.
         await signIn(page, '/sponsor/', chika.email)
-        await expect(page.getByTestId('dashboard-status')).toBeVisible()
+        await expect(page.getByTestId('today-status')).toBeVisible()
         await page.goto('/sponsor/company/challenges')
         const map = page.locator(`[data-testid="challenge-map"][data-tree="${copy.treeId}"]`)
         await expect(map).toBeVisible()
@@ -556,7 +556,7 @@ test.describe.serial('the first launch\'s loop', () => {
             selected: q.options.filter((o) => o.text !== 'Paris').map((o) => o.no) })) })
         await signOut(page)
         await signIn(page, '/sponsor/', kei.email)
-        await expect(page.getByTestId('dashboard-status')).toBeVisible()
+        await expect(page.getByTestId('today-status')).toBeVisible()
         await page.goto(`/sponsor/company/challenges/results/${started.attemptId}`)
         await expect(page.getByTestId('challenge-result')).toHaveAttribute('data-passed', 'false')
         await expect(page.getByTestId('challenge-next')).toBeVisible()
@@ -664,7 +664,7 @@ test.describe.serial('the first launch\'s loop', () => {
 
       // Her publication's page lists it.
       await signIn(page, '/sponsor/', sora.email)
-      await expect(page.getByTestId('dashboard-status')).toBeVisible()
+      await expect(page.getByTestId('today-status')).toBeVisible()
       await page.goto(`/sponsor/publications/${made.publicationId}/fees`)
       await expect(page.getByTestId('publication-credit-note-number')).toHaveText(String(note!.creditNoteNo))
     } finally {
@@ -758,7 +758,7 @@ test.describe.serial('the first launch\'s loop', () => {
         await run(request, await adminToken(request), 'PARAM_SET', { key: 'qb.exposure.low-ratio', value: '0.5' })
         await signIn(page, '/sponsor/', sora.email)
         // Signed in first (the sign-in is not over when the form is sent), as step 7b does.
-        await expect(page.getByTestId('dashboard-status')).toBeVisible()
+        await expect(page.getByTestId('today-status')).toBeVisible()
         await page.goto(`/sponsor/publications/${slow.publicationId}/fees`)
         await expect(page.getByTestId('exposure-fee-price')).toContainText('20')
         await expect(page.getByTestId('exposure-fee-left')).toContainText('1 of 3 left')
@@ -792,7 +792,7 @@ test.describe.serial('the first launch\'s loop', () => {
       const restore = await rememberParams(request, [{ key: 'qb.fee.auto-pay.enabled', absent: 'false' }])
       try {
         await signIn(page, '/sponsor/', sora.email)
-        await expect(page.getByTestId('dashboard-status')).toBeVisible()
+        await expect(page.getByTestId('today-status')).toBeVisible()
         await page.goto('/sponsor/money/account')
         await expect(page.getByTestId('fee-account-total')).toBeVisible()
         // Off at the first launch: nothing is said.

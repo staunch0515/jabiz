@@ -528,6 +528,7 @@ class SetupIT extends QbItSupport {
         expected.put(QbParams.FEE_CREDIT_VALID_DAYS, "90");
         // F-F3: the Sponsor app's bottom menu on a phone (ordinary; Q119a: home, publications, Takers, money).
         expected.put(QbParams.SPONSOR_BOTTOM_BAR, "home,publications,scholars,money");
+        expected.put(QbParams.SPONSOR_WALLET_RUNWAY_DAYS, "7");
 
         expected.put(QbParams.VIDEO_MAINLAND_SITES, "bilibili,youku,tencent");
         // F-S2: the knowledge maps' limits and the review reminder (ordinary).

@@ -93,7 +93,7 @@ test('an invited address answers through its mailed link; nobody else sees the p
   // The sponsor adds the address in the console and sends the invitations.
   await signIn(page, '/sponsor/', sponsor.email)
   // The console's session is set once the dashboard shows; a navigation before that lands on the sign-in page.
-  await expect(page.getByTestId('dashboard-status')).toBeVisible()
+  await expect(page.getByTestId('today-status')).toBeVisible()
   // F-F3c: the audience and its invitations are the audience tab's.
   await page.goto(`/sponsor/publications/${publicationId}/audience`)
   await expect(page.getByTestId('publication-view')).toBeVisible()

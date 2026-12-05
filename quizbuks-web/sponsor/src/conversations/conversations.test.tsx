@@ -97,7 +97,7 @@ describe('the Takers\' conversations (Q82)', () => {
     expect(conversationOf('/messages')).toBeNull()
   })
 
-  it('list those waiting for a reply first, with the menu\'s badge', async () => {
+  it('list those waiting for a reply first', async () => {
     server()
     window.history.replaceState(null, '', '/scholars/conversations')
     render(<App />)
@@ -105,9 +105,26 @@ describe('the Takers\' conversations (Q82)', () => {
     expect(rows.map((row) => row.getAttribute('data-id'))).toEqual([ID, 'c2'])
     expect(rows[0]).toHaveTextContent('Mei')
     expect(within(rows[0]).getByTestId('conversation-waiting')).toHaveTextContent('New')
-    // The area's entry in the menu counts them (F-F3).
-    await waitFor(() => expect(screen.getByTestId('menu-scholars')).toHaveTextContent('1'))
+    // S1, board D0: the top row carries no count ("Today" lists who waits).
+    expect(screen.getByTestId('menu-scholars')).toHaveTextContent(/^Takers$/)
     await expectAccessible()
+  })
+
+  it('put no count by "Takers" on a phone either, in the bottom menu or the drawer (S1)', async () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 })
+    try {
+      server()
+      window.history.replaceState(null, '', '/scholars/conversations')
+      render(<App />)
+      await screen.findAllByTestId('conversation-row')
+      const bar = await screen.findByRole('navigation', { name: 'Main areas' })
+      expect(within(bar).getByTestId('bottom-bar-scholars')).toHaveTextContent(/^Takers$/)
+      await userEvent.click(screen.getByTestId('shell-drawer-open'))
+      expect(within(await screen.findByTestId('shell-drawer')).getByTestId('drawer-scholars'))
+        .toHaveTextContent(/^Takers$/)
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 })
+    }
   })
 
   it('show a conversation with the Taker\'s rewards, mark it read and send a reply', async () => {
