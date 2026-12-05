@@ -163,6 +163,14 @@ public class AccountsConfig {
             .item(SponsorStatus.REJECTED, "en", "Sent back", "zh", "已驳回", "ja", "差し戻し"));
     }
 
+    /** Q119k: a change of an approved sponsor's name, logo and introduction waiting for review, or sent back. */
+    @Bean
+    StaticDictionary qbSponsorChangeStatusDictionary() {
+        return StaticDictionary.define(QbAccounts.CHANGE_STATUS_DICTIONARY, d -> d
+            .item(SponsorStatus.PENDING, "en", "In review", "zh", "审核中", "ja", "審査中")
+            .item(SponsorStatus.REJECTED, "en", "Sent back", "zh", "已退回", "ja", "差し戻し"));
+    }
+
     /** Sponsors' avatars: re-encoded without metadata, small. */
     @Bean
     FilePolicy qbSponsorAvatarPolicy() {

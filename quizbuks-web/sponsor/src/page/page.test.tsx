@@ -9,7 +9,7 @@ import { SPONSOR } from '../messages'
 import { newQbQueryClient } from '../qb/ConsentGate'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { pageEn, pageJa, pageZh } from './messages'
-import { s33En, s33Ja, s33Zh } from './s33Messages'
+import { s33En, s33Ja, s33Q119k, s33Zh } from './s33Messages'
 import { SPONSOR_PAGE_PATH, SponsorPagePage } from './SponsorPageEditor'
 
 function json(status: number, body: unknown) {
@@ -50,6 +50,8 @@ function server(options: Options = {}) {
     if (request.method === 'POST') posted.push({ path, body })
     const name = /^\/api\/processes\/([A-Z_]+)\/latest$/.exec(path)?.[1]
     if (name && options.answers?.[name]) return options.answers[name]()
+    // Q119k: a file's own record (the cover's size).
+    if (/^\/api\/files\/[^/]+$/.test(path)) return json(200, { fileId: path.slice(11), width: 1600, height: 600, variants: [] })
     switch (path) {
       case '/api/datasets/urn:jabiz:dataset:sponsor:QbSponsor/query':
         return json(200, { items: [{ id: 's', version: 1, attributes: options.sponsor ?? APPROVED }] })
@@ -73,6 +75,8 @@ function server(options: Options = {}) {
         const was = page?.status
         const saved: Record<string, unknown> = { ...DRAFT, ...page, ...body,
           status: was === 'PENDING' || !was ? 'DRAFT' : was, revision: Number(page?.revision ?? 0) + 1 }
+        // Stored as the column holds them (Q119k).
+        if (Array.isArray(saved.socials)) saved.socials = JSON.stringify(saved.socials)
         page = saved
         return json(200, { output: { userId: 's1', handle: saved.handle, status: saved.status,
           revision: saved.revision, approval: null, approvalRequestId: null } })
@@ -113,7 +117,8 @@ afterEach(async () => {
 
 describe('the public page (Q119g, board S33)', () => {
   it('has every text in every language', () => {
-    for (const [english, others] of [[pageEn, [pageZh, pageJa]], [s33En, [s33Zh, s33Ja]]] as const) {
+    for (const [english, others] of [[pageEn, [pageZh, pageJa]], [s33En, [s33Zh, s33Ja]],
+      [s33Q119k.en, [s33Q119k.zh, s33Q119k.ja]]] as const) {
       const keys = keyPaths(english)
       for (const texts of others) expect(keyPaths(texts)).toEqual(keys)
       for (const lng of LANGUAGES) expect(keyPaths(bundle(SPONSOR, lng)), lng).toEqual(expect.arrayContaining(keys))
@@ -132,7 +137,7 @@ describe('the public page (Q119g, board S33)', () => {
     // The line: where the page stands, then the link and its QR code.
     const status = await screen.findByTestId('sponsor-page-status')
     expect(status).toHaveAttribute('data-status', 'PUBLISHED')
-    expect(status).toHaveTextContent('已发布')
+    expect(status).toHaveTextContent('已发布，改了立即生效；名字、标志、简介要先经运营商审核。')
     expect(screen.getByTestId('sponsor-page-copy')).toHaveTextContent('复制主页链接')
     expect(screen.getByTestId('sponsor-page-qr')).toHaveTextContent('二维码')
     expect(screen.queryByTestId('sponsor-page-submit')).toBeNull()
@@ -148,12 +153,13 @@ describe('the public page (Q119g, board S33)', () => {
     expect(screen.getByTestId('s33-summary-website')).toHaveTextContent('acme.example')
     await waitFor(() => expect(screen.getByTestId('s33-summary-products'))
       .toHaveTextContent('显示 1 件：Rye。商品本身在「知识问答 › 商品」里改'))
-    // The basics: the name, the tagline, the introduction; approved, saved at once (no review).
+    // The basics: the name, the tagline, the introduction. Their footer waits for a change, and never says it takes
+    // effect at once (Q119k: they are reviewed); the other sections' footer does.
     expect(screen.getByTestId('s33-company')).toHaveValue('Acme Bakery')
     expect(screen.getByTestId('s33-headline')).toHaveValue('Fresh bread')
     expect(screen.getByTestId('s33-intro')).toHaveValue('Since 1990.')
-    expect(screen.getByTestId('s33-discard')).toHaveTextContent('放弃改动')
-    expect(screen.getByTestId('s33-basics-footer')).toHaveTextContent('保存后立即生效')
+    expect(screen.queryByTestId('s33-footer')).toBeNull()
+    expect(within(screen.getByTestId('editor-section-basics')).getByText('上传')).toBeInTheDocument()
     expect(screen.queryByTestId('s33-basics-apply')).toBeNull()
 
     // This month's views, summed, and the statistics.
@@ -207,13 +213,32 @@ describe('the public page (Q119g, board S33)', () => {
     expect(await screen.findByTestId('sponsor-page-done')).toHaveTextContent('Saved. Takers see it now.')
   })
 
-  it('saves only the page when only the tagline changed', async () => {
+  it('saves only the page when only the tagline changed, and says it shows at once', async () => {
+    await changeLanguage('zh')
     const { calls } = server()
     renderPage()
     await userEvent.type(await screen.findByTestId('s33-headline'), '!')
+    // The tagline is saved at once, beside fields that are reviewed: it says so, like the other sections.
+    expect(screen.getByTestId('s33-basics-footer')).toHaveTextContent('保存后立即生效。')
+    expect(screen.getByTestId('s33-discard')).toHaveTextContent('放弃改动')
+    expect(screen.getByTestId('s33-save')).toHaveTextContent('保存')
+    expect(screen.getByTestId('s33-save')).not.toHaveTextContent('提交审核')
     await userEvent.click(screen.getByTestId('s33-save'))
     await waitFor(() => expect(calls('QB_SPONSOR_PAGE_SAVE')).toHaveLength(1))
     expect(calls('QB_SPONSOR_PROFILE_SAVE')).toEqual([])
+  })
+
+  it('tells the review when the tagline and a reviewed field both changed', async () => {
+    await changeLanguage('zh')
+    server()
+    renderPage()
+    await userEvent.type(await screen.findByTestId('s33-headline'), '!')
+    await userEvent.type(screen.getByTestId('s33-company'), ' Co')
+    expect(screen.getByTestId('s33-basics-footer'))
+      .toHaveTextContent('提交后，学者照旧看到现在的版本，审核通过才换上新的（一般一个工作日）。')
+    expect(screen.getByTestId('s33-basics-footer')).not.toHaveTextContent('保存后立即生效')
+    expect(screen.getByTestId('s33-discard')).toHaveTextContent('放弃改动')
+    expect(screen.getByTestId('s33-save')).toHaveTextContent('提交审核')
   })
 
   it('discards the basics\' changes', async () => {
@@ -302,6 +327,84 @@ describe('the public page (Q119g, board S33)', () => {
     expect(calls('QB_SPONSOR_PAGE_SAVE')).toEqual([])
     await userEvent.click(screen.getByTestId('tab-website'))
     expect(screen.getByTestId('s33-website')).toHaveValue('https://www.aini-helmet-official.com/shop')
+  })
+
+  it('offers to replace a logo there is, and to upload one only when there is none (board S33)', async () => {
+    await changeLanguage('zh')
+    server({ page: PUBLISHED, sponsor: { ...APPROVED, avatar: 'file-logo' } })
+    renderPage()
+    await screen.findByTestId('s33-logo-upload')
+    expect(within(screen.getByTestId('editor-section-basics')).getByText('换一张')).toBeInTheDocument()
+    expect(within(screen.getByTestId('editor-section-basics')).queryByText('上传')).toBeNull()
+  })
+
+  describe('a change of the name, logo and introduction goes to the operator (Q119k, board S33)', () => {
+    const CHANGE = { changeStatus: 'PENDING', changeCompany: 'Acme Bread', changeIntro: 'Bread since 1990.',
+      changeAvatar: null, changeIntroTranslations: null, changeRequestId: 'r9',
+      changeSubmittedAt: '2026-12-02T05:05:00Z', changeRejectReason: null }
+
+    it('says so by the section, and submits a change of them for review as the board draws', async () => {
+      await changeLanguage('zh')
+      const { calls } = server({ page: PUBLISHED, answers: { QB_SPONSOR_PROFILE_SAVE: () => json(200, { output: {
+        userId: 's1', onboardingId: 'o1', reviewStatus: 'APPROVED', revision: 3, approval: 'PENDING',
+        approvalRequestId: 'r9' } }) } })
+      renderPage()
+      expect(await screen.findByTestId('s33-basics-reviewed')).toHaveTextContent('改动要经运营商审核')
+      expect(screen.queryByTestId('s33-footer')).toBeNull()
+      await userEvent.type(screen.getByTestId('s33-company'), ' Co')
+      expect(screen.getByTestId('s33-discard')).toHaveTextContent('放弃改动')
+      expect(screen.getByTestId('s33-basics-footer'))
+        .toHaveTextContent('提交后，学者照旧看到现在的版本，审核通过才换上新的（一般一个工作日）。')
+      expect(screen.getByTestId('s33-save')).toHaveTextContent('提交审核')
+      // Takers keep the approved name meanwhile, and so does the preview.
+      expect(within(screen.getByTestId('s33-preview')).getByTestId('s33-preview-company')).toHaveTextContent('Acme Bakery')
+      await userEvent.click(screen.getByTestId('s33-save'))
+      await waitFor(() => expect(calls('QB_SPONSOR_PROFILE_SAVE')).toHaveLength(1))
+      expect(calls('QB_SPONSOR_PROFILE_SAVE')[0]).toMatchObject({ company: 'Acme Bakery Co' })
+      expect(calls('QB_SPONSOR_PAGE_SAVE')).toEqual([])
+      expect(await screen.findByTestId('sponsor-page-done')).toHaveTextContent('已提交审核')
+    })
+
+    it('edits a change in review, while the preview keeps what Takers see', async () => {
+      server({ page: PUBLISHED, sponsor: { ...APPROVED, ...CHANGE } })
+      renderPage()
+      expect(await screen.findByTestId('s33-company')).toHaveValue('Acme Bread')
+      expect(screen.getByTestId('s33-intro')).toHaveValue('Bread since 1990.')
+      expect(screen.getByTestId('s33-change-pending')).toHaveTextContent('In review')
+      expect(within(screen.getByTestId('s33-preview')).getByTestId('s33-preview-company')).toHaveTextContent('Acme Bakery')
+      // Nothing typed: the change stays as it is, and the section has no footer.
+      expect(screen.queryByTestId('s33-footer')).toBeNull()
+      await expectAccessible()
+    })
+
+    it('shows the reason of a change sent back', async () => {
+      server({ page: PUBLISHED, sponsor: { ...APPROVED, ...CHANGE, changeStatus: 'REJECTED',
+        changeRejectReason: 'Use the registered name.' } })
+      renderPage()
+      expect(await screen.findByTestId('s33-change-rejected')).toHaveTextContent('Use the registered name.')
+      expect(screen.queryByTestId('s33-change-pending')).toBeNull()
+    })
+  })
+
+  it('takes the social accounts and the cover\'s description, and sums them up as the board does (Q119k)', async () => {
+    await changeLanguage('zh')
+    const { calls } = server({ page: { ...PUBLISHED, cover: 'file-cover', coverAlt: '茶山的照片' } })
+    renderPage()
+    await waitFor(() => expect(screen.getByTestId('s33-summary-cover'))
+      .toHaveTextContent('茶山的照片 · 1600×600，学者在主页顶上看到'))
+    await userEvent.click(screen.getByTestId('tab-website'))
+    // The other sections take effect at once, and say so.
+    expect(screen.getByTestId('s33-basics-footer')).toHaveTextContent('保存后立即生效。')
+    expect(screen.getByTestId('s33-social-add')).toHaveTextContent('＋ 加一个账号')
+    await userEvent.click(screen.getByTestId('s33-social-add'))
+    await userEvent.type(screen.getByTestId('s33-social-handle'), '@acme_bakery')
+    await userEvent.click(screen.getByTestId('s33-save'))
+    await waitFor(() => expect(calls('QB_SPONSOR_PAGE_SAVE')).toHaveLength(1))
+    expect(calls('QB_SPONSOR_PAGE_SAVE')[0]).toMatchObject({ socials: [{ kind: 'INSTAGRAM', handle: 'acme_bakery' }],
+      coverAlt: '茶山的照片' })
+    await userEvent.click(screen.getByTestId('tab-basics'))
+    await waitFor(() => expect(screen.getByTestId('s33-summary-website'))
+      .toHaveTextContent('acme.example · Instagram @acme_bakery'))
   })
 
   it('shows the reasons of a takedown and of a review that sent it back', async () => {

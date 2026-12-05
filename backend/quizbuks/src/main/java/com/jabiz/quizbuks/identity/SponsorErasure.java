@@ -204,7 +204,10 @@ public class SponsorErasure {
                     ErasedEntity.keep(com.jabiz.quizbuks.videouse.QbVideoUses.USE, "providerId", "rejectReason"),
                     // The onboarding: tombstoned; the purge overwrites who they are in every version.
                     ErasedEntity.delete(QbAccounts.SPONSOR, "userId", "contactName", "company", "intro", "avatar",
-                        "introTranslations", "website"),
+                        "introTranslations", "website",
+                        // Q119k: a change waiting for review, or sent back, and the reviewer's reason.
+                        "changeCompany", "changeIntro", "changeIntroTranslations", "changeAvatar",
+                        "changeRejectReason"),
                     // Q119h: the application's draft (an ordinary table, one row per person): deleted.
                     ErasedEntity.delete(SponsorDrafts.DRAFT, "userId", "contactName", "company", "website", "intro",
                         "avatar"),

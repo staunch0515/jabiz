@@ -14,6 +14,7 @@ params:
   q:      { kind: { type: text, maxLength: 100 }, description: "Only sponsors whose company, contact name or address contains this text" }
   userId: { like: QbSponsor.userId, description: Only this sponsor (the operator's page of one sponsor) }
   reviewStatus: { like: QbSponsor.reviewStatus, description: "Only sponsors of this review status (the described review queue, Q116)" }
+  waiting: { kind: { type: bool }, description: "Q119k: true: only sponsors waiting for review, their application or a change of their profile (the review queue)" }
 results:
   onboardingId:      { from: QbSponsor.onboardingId }
   userId:            { from: QbSponsor.userId }
@@ -34,6 +35,16 @@ results:
   approvalRequestId: { from: QbSponsor.approvalRequestId }
   # Q116: the approval request while the application waits for a decision, else none.
   pendingApprovalId: { from: QbSponsor.approvalRequestId }
+  # Q119k (board S33): an approved sponsor's change of name, logo and introduction waiting for review, or sent back.
+  changeCompany:           { from: QbSponsor.changeCompany }
+  changeIntro:             { from: QbSponsor.changeIntro }
+  changeIntroTranslations: { from: QbSponsor.changeIntroTranslations }
+  changeAvatar:            { from: QbSponsor.changeAvatar }
+  changeStatus:            { from: QbSponsor.changeStatus }
+  changeRequestId:         { from: QbSponsor.changeRequestId }
+  changeSubmittedAt:       { from: QbSponsor.changeSubmittedAt }
+  changeRejectReason:      { from: QbSponsor.changeRejectReason }
+  waitingSince:            { from: QbSponsor.submittedAt }
   operatorId:        { from: QbSponsorOperator.operatorId }
   operatorName:      { from: QbOperator.name }
   mine:              { kind: { type: bool } }
@@ -41,10 +52,10 @@ results:
   bannedByOperator:  { kind: { type: bool } }
   bannedAt:          { from: QbUserBan.bannedAt }
   runningPublications: { kind: { type: numeric, precision: 9, scale: 0 } }
-personal: [company, contactName, intro, introTranslations, email]
+personal: [company, contactName, intro, introTranslations, email, changeCompany, changeIntro, changeIntroTranslations]
 list:
-  filters: [reviewStatus, mine, banned, submittedAt]
-  sorts:   [submittedAt, approvedAt, company]
+  filters: [reviewStatus, mine, banned, submittedAt, changeStatus]
+  sorts:   [submittedAt, approvedAt, company, changeSubmittedAt, waitingSince]
   defaultSort: { field: submittedAt, asc: false }
   key: [onboardingId]
 permissions: [qb.operator.use]
@@ -74,6 +85,16 @@ SELECT
     s.{{QbSponsor.rejectReason}}      AS rejectReason,
     s.{{QbSponsor.approvalRequestId}} AS approvalRequestId,
     CASE WHEN s.{{QbSponsor.reviewStatus}} = 'PENDING' THEN s.{{QbSponsor.approvalRequestId}} END AS pendingApprovalId,
+    s.{{QbSponsor.changeCompany}}     AS changeCompany,
+    s.{{QbSponsor.changeIntro}}       AS changeIntro,
+    s.{{QbSponsor.changeIntroTranslations}} AS changeIntroTranslations,
+    s.{{QbSponsor.changeAvatar}}      AS changeAvatar,
+    s.{{QbSponsor.changeStatus}}      AS changeStatus,
+    s.{{QbSponsor.changeRequestId}}   AS changeRequestId,
+    s.{{QbSponsor.changeSubmittedAt}} AS changeSubmittedAt,
+    s.{{QbSponsor.changeRejectReason}} AS changeRejectReason,
+    CASE WHEN s.{{QbSponsor.changeStatus}} = 'PENDING' THEN s.{{QbSponsor.changeSubmittedAt}}
+         ELSE s.{{QbSponsor.submittedAt}} END AS waitingSince,
     a.{{QbSponsorOperator.operatorId}} AS operatorId,
     o.{{QbOperator.name}}             AS operatorName,
     coalesce(a.{{QbSponsorOperator.operatorId}} = me.{{QbOperatorMember.operatorId}}, false) AS mine,
@@ -102,3 +123,5 @@ WHERE (CAST(:q AS text) IS NULL
        OR strpos(lower(coalesce(u.{{SecUser.email}}, '')), lower(CAST(:q AS text))) > 0)
   AND (CAST(:userId AS text) IS NULL OR s.{{QbSponsor.userId}} = CAST(:userId AS text))
   AND (CAST(:reviewStatus AS text) IS NULL OR s.{{QbSponsor.reviewStatus}} = CAST(:reviewStatus AS text))
+  AND (CAST(:waiting AS boolean) IS NOT TRUE OR s.{{QbSponsor.reviewStatus}} = 'PENDING'
+       OR s.{{QbSponsor.changeStatus}} = 'PENDING')

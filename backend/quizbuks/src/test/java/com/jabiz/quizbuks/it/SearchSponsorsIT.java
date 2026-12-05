@@ -35,7 +35,7 @@ class SearchSponsorsIT extends PlayItSupport {
     /** An approved Sponsor whose company is {@code company}, with a published page; returns its handle. */
     private String publishedPage(String sponsor, String company, String headline) {
         String token = sponsorToken(sponsor);
-        run("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "Ann", "company", company, "intro", "Hello"));
+        saveSponsorProfile(token, body("displayName", "Ann", "company", company, "intro", "Hello"));
         String handle = "q122-" + UUID.randomUUID().toString().substring(0, 8);
         run(SponsorPageProcesses.SAVE, token, body("handle", handle, "language", "en", "headline", headline,
             "website", "https://example.com"));

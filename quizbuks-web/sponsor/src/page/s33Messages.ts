@@ -23,7 +23,6 @@ const en = {
       TAKEN_DOWN: ': change it, then send it for review again',
       NONE: ': fill in the page\'s address and save',
     },
-    end: '.',
     endReview: '; the name, logo and introduction are reviewed by your operator first.',
     copyLink: 'Copy the page link',
     copied: 'Copied',
@@ -110,7 +109,6 @@ const zh: Texts = {
       TAKEN_DOWN: '，改好后再提交审核',
       NONE: '：填好主页地址后保存',
     },
-    end: '。',
     endReview: '；名字、标志、简介要先经运营商审核。',
     copyLink: '复制主页链接',
     copied: '已复制',
@@ -190,7 +188,6 @@ const ja: Texts = {
       TAKEN_DOWN: '。直してからもう一度審査に出してください',
       NONE: '：ページのアドレスを入れて保存してください',
     },
-    end: '。',
     endReview: '。名前・ロゴ・紹介は運営パートナーの審査が先です。',
     copyLink: 'ページのリンクをコピー',
     copied: 'コピーしました',
@@ -262,3 +259,111 @@ export const s33Zh = zh
 export const s33Ja = ja
 
 addMessages(SPONSOR, { en, zh, ja })
+
+/*
+ * Q119k (board S33, version 1796438545-b8a9): an approved Sponsor's name, logo and introduction go to their operator's
+ * review; the cover's description and size, and the social accounts. The Chinese are the board's where it draws them
+ * (the section's label, the footer and the button, the cover's and the accounts' summaries); the lines of a change in
+ * review or sent back are not drawn and follow the page's own review lines.
+ */
+const q119k = {
+  en: {
+    s33: {
+      basics: {
+        reviewed: 'Changes are reviewed by your operator',
+        footerReview: 'Once submitted, Takers keep seeing the current version until the change is approved (usually within one working day).',
+        footerNow: 'Saved, it shows at once.',
+        submit: 'Submit for review',
+        submitted: 'Submitted. Takers keep seeing the current version until the change is approved.',
+        pending: 'In review · submitted {{when}}; Takers keep seeing the current version.',
+        rejected: 'Your operator sent the change back: {{reason}}',
+        rejectedNoReason: 'Your operator sent the change back.',
+        rejectedAgain: 'Change it and submit it for review again.',
+      },
+      cover: {
+        summaryAlt: '{{alt}} · {{size}}, which Takers see at the top of your page',
+        summarySize: '{{size}}, which Takers see at the top of your page',
+        alt: 'Description',
+        altHint: 'What Takers read where the picture does not show.',
+      },
+      website: {
+        summary: '{{website}} · {{socials}}',
+        social: '{{kind}} @{{handle}}',
+        socials: 'Social accounts',
+        kind: 'Kind',
+        handle: 'Account',
+        handlePlaceholder: 'name, without @',
+        add: '+ Add an account',
+        remove: 'Remove {{kind}}',
+        kinds: { INSTAGRAM: 'Instagram', X: 'X', FACEBOOK: 'Facebook', YOUTUBE: 'YouTube', TIKTOK: 'TikTok', LINE: 'LINE' },
+      },
+    },
+  },
+  zh: {
+    s33: {
+      basics: {
+        reviewed: '改动要经运营商审核',
+        footerReview: '提交后，学者照旧看到现在的版本，审核通过才换上新的（一般一个工作日）。',
+        footerNow: '保存后立即生效。',
+        submit: '提交审核',
+        submitted: '已提交审核。学者照旧看到现在的版本，审核通过才换上新的。',
+        pending: '审核中 · 提交于 {{when}}，学者照旧看到现在的版本。',
+        rejected: '运营商退回了改动：{{reason}}',
+        rejectedNoReason: '运营商退回了改动。',
+        rejectedAgain: '改好后可以再提交审核。',
+      },
+      cover: {
+        summaryAlt: '{{alt}} · {{size}}，学者在主页顶上看到',
+        summarySize: '{{size}}，学者在主页顶上看到',
+        alt: '描述',
+        altHint: '学者看不到图时读到的文字。',
+      },
+      website: {
+        summary: '{{website}} · {{socials}}',
+        social: '{{kind}} @{{handle}}',
+        socials: '社交账号',
+        kind: '种类',
+        handle: '账号',
+        handlePlaceholder: '账号名，不带 @',
+        add: '＋ 加一个账号',
+        remove: '移除 {{kind}}',
+        kinds: { INSTAGRAM: 'Instagram', X: 'X', FACEBOOK: 'Facebook', YOUTUBE: 'YouTube', TIKTOK: 'TikTok', LINE: 'LINE' },
+      },
+    },
+  },
+  ja: {
+    s33: {
+      basics: {
+        reviewed: '変更は運営会社の審査を経ます',
+        footerReview: '提出後も、承認されるまでテイカーには今の内容が表示されます（通常 1 営業日）。',
+        footerNow: '保存するとすぐに反映されます。',
+        submit: '審査に提出',
+        submitted: '提出しました。承認されるまで、テイカーには今の内容が表示されます。',
+        pending: '審査中 · {{when}} に提出。テイカーには今の内容が表示されています。',
+        rejected: '運営会社が変更を差し戻しました：{{reason}}',
+        rejectedNoReason: '運営会社が変更を差し戻しました。',
+        rejectedAgain: '直してから、もう一度審査に提出できます。',
+      },
+      cover: {
+        summaryAlt: '{{alt}} · {{size}}。テイカーはページの一番上で見ます',
+        summarySize: '{{size}}。テイカーはページの一番上で見ます',
+        alt: '説明',
+        altHint: '画像が表示されないときにテイカーが読む文章です。',
+      },
+      website: {
+        summary: '{{website}} · {{socials}}',
+        social: '{{kind}} @{{handle}}',
+        socials: 'SNS アカウント',
+        kind: '種類',
+        handle: 'アカウント',
+        handlePlaceholder: '@ を除いた名前',
+        add: '＋ アカウントを追加',
+        remove: '{{kind}} を削除',
+        kinds: { INSTAGRAM: 'Instagram', X: 'X', FACEBOOK: 'Facebook', YOUTUBE: 'YouTube', TIKTOK: 'TikTok', LINE: 'LINE' },
+      },
+    },
+  },
+}
+
+export const s33Q119k = q119k
+addMessages(SPONSOR, q119k)

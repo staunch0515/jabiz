@@ -7,6 +7,7 @@ How to use the Sponsor app as a Sponsor. Paths are pages of the Sponsor app (the
 - Every Sponsor is reviewed before publishing. Open the Sponsor profile, fill in the basics (company, introduction, logo) and apply; we mail you when it is decided. A sent-back application says why: change it and apply again.
 - A Taker who already uses the app signs up here with the same e-mail address; the account becomes a Sponsor's too.
 - The profile's sections: Overview (status and what is left to set up), Basics, Shop page (your page in the app), Staff (who hands out prizes) and Mail server (invitations sent in your name). Products are under "Products" in the menu of your Sponsor name (/sponsor/company/products).
+- Public page (/sponsor/company/page): once approved, a change of your name, logo or introduction goes to your operator for review first: press "Submit for review"; Takers keep seeing the current version until it is approved. While it waits or after it is sent back, the first section says so and why; saving the current values again withdraws the change. The tagline, cover (with a one-line description), page address and languages, website and social accounts (Instagram, X, Facebook, YouTube, TikTok, LINE, one of each) take effect as soon as you save.
 - Profile package: export everything on these pages as one file, or import such a file. An AI tool can write one from your website with the prompt the page gives.
 - If an operator looks after your account, they are your first contact.
 

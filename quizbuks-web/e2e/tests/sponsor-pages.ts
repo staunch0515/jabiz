@@ -1,10 +1,26 @@
 import type { APIRequestContext } from '@playwright/test'
-import { adminToken, expect, run, unique } from './support'
+import { adminToken, expect, rows, run, unique } from './support'
+import { reviewerFor } from './operators'
 
 /*
  * A sponsor's published page (Q60a) and a live publication of theirs, for the tests of the start page's and the
  * result's sponsor row and of the page itself (2026-11-28).
  */
+
+/**
+ * Q119k (board S33): an approved Sponsor's name, logo and introduction, saved and, when they change, approved by the
+ * operator's reviewer; returns once Takers see them (the approval's result runs after the decision).
+ */
+export async function savedBasics(request: APIRequestContext, token: string, input: Record<string, unknown>) {
+  const saved = await run(request, token, 'QB_SPONSOR_PROFILE_SAVE', input)
+  if (saved.approval !== 'PENDING') return
+  await run(request, await reviewerFor(request, token), 'APPROVAL_DECIDE', { requestId: saved.approvalRequestId,
+    decision: 'APPROVE' })
+  await expect.poll(async () => {
+    const [own] = await rows(request, token, 'urn:jabiz:dataset:sponsor:QbSponsor', [])
+    return own?.attributes.changeStatus ?? null
+  }, { message: 'the change is in effect', timeout: 30_000 }).toBeNull()
+}
 
 /** The sponsor's page, published through its review, with the given slogan; returns its handle. */
 export async function publishedPage(request: APIRequestContext, token: string, slogan: string) {

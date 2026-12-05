@@ -62,6 +62,20 @@ export interface Sponsor {
   revision: number
   /** Q73c: the introduction's translations as stored (`{language: {intro: {text, hash}}}`); none when there are none. */
   introTranslations?: string | null
+  /** Q119k (board S33): a change of the name, logo and introduction waiting for the operator's review, or sent back. */
+  change?: SponsorChange | null
+}
+
+/** Q119k: the proposed values (the stored ones stay what Takers see) and where the review stands. */
+export interface SponsorChange {
+  company: string
+  intro: string | null
+  avatar: string | null
+  /** As stored, like `Sponsor.introTranslations`. */
+  introTranslations: string | null
+  status: 'PENDING' | 'REJECTED'
+  submittedAt: string | null
+  rejectReason: string | null
 }
 
 /** `SponsorProcesses.ApplyInput` (and, without `acceptTerms`, `ProfileInput`). */
@@ -161,6 +175,15 @@ export async function readMySponsor(): Promise<Sponsor | null> {
     rejectedAt: (row.rejectedAt as string | null) ?? null,
     revision: numberOf(row.revision),
     introTranslations: (row.introTranslations as string | null) ?? null,
+    change: row.changeStatus === 'PENDING' || row.changeStatus === 'REJECTED' ? {
+      company: String(row.changeCompany ?? ''),
+      intro: (row.changeIntro as string | null) ?? null,
+      avatar: row.changeAvatar == null ? null : String(row.changeAvatar),
+      introTranslations: (row.changeIntroTranslations as string | null) ?? null,
+      status: row.changeStatus,
+      submittedAt: (row.changeSubmittedAt as string | null) ?? null,
+      rejectReason: (row.changeRejectReason as string | null) ?? null,
+    } : null,
   }
 }
 

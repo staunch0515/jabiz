@@ -6,7 +6,7 @@ const APPROVED = { contactName: 'Sara', company: 'Acme', intro: null, avatar: nu
 const PAGE = { handle: 'acme', language: 'en' as const, headline: 'Bread', cover: null, website: null,
   status: 'PUBLISHED' as const, rejectReason: null, takedownReason: null, takenDownAt: null,
   publishedAt: '2026-10-15T00:00:00Z', reviewRequired: false, revision: 3, languages: ['en' as const], translations: {},
-  translationHashes: {} }
+  translationHashes: {}, socials: [], coverAlt: null }
 const NOTHING: ChecklistFacts = { sponsor: null, page: null, listedProducts: 0, staff: 0, mailServerVerified: false }
 
 describe("the hub's checklist (Q79)", () => {

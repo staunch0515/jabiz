@@ -28,6 +28,21 @@ abstract class AccountItSupport extends PublicationItSupport {
 
     static final String PASSWORD = "correct horse battery";
 
+    /**
+     * Q119k: saves an approved sponsor's profile and, when the change of company, introduction or avatar waits for the
+     * operator's review, has the reviewer approve it, so that Takers see it. Returns the save's output.
+     */
+    Map<String, Object> saveSponsorProfile(String token, Map<String, Object> input) {
+        Map<String, Object> saved = run("QB_SPONSOR_PROFILE_SAVE", token, input);
+        if ("PENDING".equals(saved.get("approval"))) {
+            Object requestId = query("SELECT change_request_id FROM qb_sponsor_version WHERE user_id = ? ORDER BY "
+                + "version_no DESC LIMIT 1", saved.get("userId")).getFirst().get("change_request_id");
+            run("APPROVAL_DECIDE", sponsorReviewer(), body("requestId", requestId, "decision", "APPROVE"));
+            deliverEvents();
+        }
+        return saved;
+    }
+
     /** A name no other test of the run uses. */
     static String unique(String prefix) {
         return prefix + "-" + UUID.randomUUID().toString().substring(0, 8);

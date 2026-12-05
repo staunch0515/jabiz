@@ -44,8 +44,8 @@ class SiteLanguagesIT extends PlayItSupport {
     void aPageInTwoLanguagesShowsItsTextsInTheVisitorsAndRefusesWhatIsOutOfDate() {
         String sponsor = newSponsor(unique("s-q73c"));
         String token = sponsorToken(sponsor);
-        // The introduction (the page's "About us") in Chinese too, changed without a review as before.
-        run("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "Ann", "company", "Company of " + sponsor,
+        // The introduction (the page's "About us") in Chinese too, put in by the operator's review (Q119k).
+        saveSponsorProfile(token, body("displayName", "Ann", "company", "Company of " + sponsor,
             "intro", "We roast coffee.", "introTranslations", Map.of("zh", Map.of("intro", "我们烘焙咖啡。"))));
         String handle = "q73c-" + UUID.randomUUID().toString().substring(0, 8);
 

@@ -48,6 +48,13 @@ public final class SponsorPageApprovals {
             content.put("translations", page.get("translations") == null ? null
                 : String.valueOf((Object) page.get("translations")));
         }
+        // Q119k: the social accounts and the cover's description, only when the page has them (so a page without
+        // them hashes as before).
+        for (String field : new String[] {"socials", "coverAlt"}) {
+            if (page.get(field) != null) {
+                content.put(field, String.valueOf((Object) page.get(field)));
+            }
+        }
         Object takenDown = page.get("takenDownAt");
         content.put("takenDownAt", takenDown == null ? null : instant(takenDown).toString());
         return content;
