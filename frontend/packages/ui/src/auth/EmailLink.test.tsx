@@ -170,6 +170,68 @@ describe('EmailLinkPanel', () => {
     await expectAccessible()
   })
 
+  // Decision D87, board S2 ⑤: when and from which browser the link was asked for, the time and the browser only.
+  const today = (hours: number, minutes: number) => {
+    const at = new Date()
+    at.setHours(hours, minutes, 0, 0)
+    return at.toISOString()
+  }
+
+  it('says when and from which browser the link was asked for (decision D87)', async () => {
+    server(json(200, { signUp: false, join: false, email: 'ann@example.com', requestedAt: today(12, 58),
+      requestedBrowser: 'CHROME', requestedOs: 'MACOS' }))
+    render(<EmailLinkPanel brand="Portal" link={link('t1')}
+      auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
+    // The system is kept for other pages; the line names the browser only.
+    expect(await screen.findByTestId('email-link-requested')).toHaveTextContent(/^Requested at 12:58 from Chrome$/)
+    await expectAccessible()
+  })
+
+  it('says it in the interface language, with the date on another day and without an unknown browser', async () => {
+    await act(() => i18n.changeLanguage('zh'))
+    server(json(200, { signUp: false, join: false, email: 'ann@example.com', requestedAt: today(12, 58),
+      requestedBrowser: 'FIREFOX' }))
+    const { unmount } = render(<EmailLinkPanel brand="Portal" link={link('t1')}
+      auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
+    expect(await screen.findByTestId('email-link-requested')).toHaveTextContent(/^12:58 从 Firefox 请求的$/)
+    unmount()
+
+    await act(() => i18n.changeLanguage('en'))
+    const earlier = new Date(today(9, 5))
+    earlier.setDate(earlier.getDate() - 3)
+    server(json(200, { signUp: false, join: false, email: 'ann@example.com', requestedAt: earlier.toISOString(),
+      requestedBrowser: 'OTHER', requestedOs: 'OTHER' }))
+    render(<EmailLinkPanel brand="Portal" link={link('t2')}
+      auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
+    const line = await screen.findByTestId('email-link-requested')
+    expect(line).toHaveTextContent(`Requested at ${earlier.toLocaleString('en', { month: 'numeric', day: 'numeric',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`)
+    expect(line).not.toHaveTextContent('browser')
+  })
+
+  it('shows the line when joining too, and not at all when hidden or not told', async () => {
+    server(json(200, { signUp: false, join: true, email: 'ann@example.com', requestedAt: today(8, 7),
+      requestedBrowser: 'SAFARI', requestedOs: 'IOS' }))
+    const { unmount } = render(<EmailLinkPanel brand="Portal" link={link('t1')}
+      auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
+    expect(await screen.findByTestId('email-link-requested')).toHaveTextContent('Requested at 08:07 from Safari')
+    unmount()
+
+    server(json(200, { signUp: false, join: false, email: 'ann@example.com', requestedAt: today(8, 7),
+      requestedBrowser: 'SAFARI' }))
+    const hidden = render(<EmailLinkPanel brand="Portal" link={link('t2')} requestedLine={false}
+      auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
+    expect(await screen.findByTestId('email-link-address')).toBeInTheDocument()
+    expect(screen.queryByTestId('email-link-requested')).toBeNull()
+    hidden.unmount()
+
+    server(json(200, { signUp: false, join: false, email: 'ann@example.com' }))
+    render(<EmailLinkPanel brand="Portal" link={link('t3')}
+      auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
+    expect(await screen.findByTestId('email-link-address')).toBeInTheDocument()
+    expect(screen.queryByTestId('email-link-requested')).toBeNull()
+  })
+
   it('fills in the address of a link that no longer works, and says what else there is', async () => {
     server(json(422, { status: 422, email: 'ann@example.com',
       violations: [{ field: null, ruleCode: 'TOKEN_INVALID', message: 'Invalid token' }] }))

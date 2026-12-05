@@ -5963,6 +5963,20 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 
 **17zz39 状态**：已合并（#882，2026-12-05；编号原为 17zz38，与 #881 重复，改为 17zz39）；QuizBuks 经同步 PR #890 接上。
 
+### 17zz40 发送时被拒收的邮件与请求链接的浏览器（2026-12-06，QuizBuks Q119 §3.3、§6 第 4 条；画板 S19b、S2⑤）
+
+**缘由**：邀请寄往不存在的地址时发起方要看到"退回"，平台只记失败并重试；邮件链接页要显示是哪个浏览器请求的。线内兼容：只加列、事件与可选属性。决策 D87，迁移 `db/jabiz/V70`。
+
+| # | 内容 |
+|---|---|
+| 17zz40-1 | `DeliverMail`：发送时收件人被 5xx 拒绝（`MailRefusals`）→ `REFUSED` 尝试与事件 `jabiz.mail.refused`（模板、来源键、原因，不含地址），同一事务、不重试；计数器 `jabiz.mail.refused`（模板、原因）。18 §5.6 |
+| 17zz40-2 | `SendMail.source(ctx -> 键)`：来源键记在 `sys_mail_message.source_key`，超过 100 字符 422 `MAIL_SOURCE_INVALID`。18 §5.6 |
+| 17zz40-3 | 登录链接的邮件记下请求的浏览器与系统的代码（`ClientAgentContext`、`UserAgentLabels`）；`POST /api/auth/email-link/check` 答 `requestedAt`、`requestedBrowser`、`requestedOs`；`ErasurePurger` 清空。10 §15.11、§17 |
+| 17zz40-4 | `EmailLinkPanel`：地址下一行「12:58 从 Chrome 请求的」（`requestedLine`，缺省显示）；`checkEmailLink` 带回 `requested`。12 |
+| 17zz40-5 | 测试：`MailRefusalsTest`、`MailRefusedIT`、`EmailLinkIT`、`ErasureIT`、`StatementBudgetIT`；OpenAPI 快照；Vitest `EmailLink.test.tsx`、`account.test.tsx` |
+
+**17zz40 状态**：开发中（`1.3/phase-17zz40-mail-refused`）。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |

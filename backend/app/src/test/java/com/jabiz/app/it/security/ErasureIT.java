@@ -230,6 +230,32 @@ class ErasureIT extends SecurityItSupport {
             "%" + email + "%")).extracting(row -> row.get("entity_id")).containsExactly(othersMail);
     }
 
+    /** The browser that asked for a sign-in link to the user (decision D87 item 8) goes with the mail's address. */
+    @Test
+    void theBrowserThatAskedForTheUsersLinkIsCleared() {
+        String name = unique("ray");
+        String email = name + "@example.com";
+        String userId = create(name, "Ray " + UUID.randomUUID(), email);
+        String mine = UUID.randomUUID().toString();
+        String nobodys = UUID.randomUUID().toString();
+        String others = UUID.randomUUID().toString();
+        String insert = "INSERT INTO sys_mail_message (message_id, template, category, user_id, address, locale, params,"
+            + " created_time, process_seq_id, version, requested_browser, requested_os) SELECT ?, 'jabiz.auth.email-link',"
+            + " 'TRANSACTIONAL', ?::uuid, ?, 'en', '{}', now(), max(process_seq_id), 1, 'CHROME', 'MACOS' FROM op_process";
+        execute(insert, mine, userId, email);
+        execute(insert, nobodys, null, email);
+        execute(insert, others, null, unique("someone") + "@example.com");
+
+        erase(userId);
+        deliverer.deliverPending().block();
+
+        assertThat(query("SELECT message_id, requested_browser, requested_os FROM sys_mail_message"
+            + " WHERE message_id IN (?, ?) ", mine, nobodys)).hasSize(2).allSatisfy(row -> assertThat(row)
+            .containsEntry("requested_browser", null).containsEntry("requested_os", null));
+        assertThat(query("SELECT requested_browser FROM sys_mail_message WHERE message_id = ?", others))
+            .singleElement().satisfies(row -> assertThat(row).containsEntry("requested_browser", "CHROME"));
+    }
+
     @Test
     void anotherUsersRecordsUnderAnAddressTheErasedUserOnceHadStay() {
         String shared = unique("shared") + "@example.com";

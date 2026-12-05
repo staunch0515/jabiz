@@ -406,6 +406,9 @@ const en = {
   emailLink: {
     // Phase 17zz39: "not me" beside signing in (`notMe`), back to the sign-in page.
     notMe: 'Not me',
+    // Decision D87 (board S2 ⑤): when and from which browser the link was asked for.
+    requestedFrom: 'Requested at {{time}} from {{browser}}',
+    requestedAt: 'Requested at {{time}}',
     hint: 'Enter your e-mail address. We send you a link to sign in with; no password needed.',
     send: 'Send me a link',
     sent: 'If you can sign in here with {{email}}, a link is on its way.',
@@ -865,6 +868,8 @@ const zh: Messages = {
   emailLink: {
     // 17zz39：登录旁的"不是我"（`notMe`），回到登录页。
     notMe: '不是我',
+    requestedFrom: '{{time}} 从 {{browser}} 请求的',
+    requestedAt: '{{time}} 请求的',
     hint: '输入你的邮箱地址，我们会发送一个登录链接，无需密码。',
     send: '发送登录链接',
     sent: '如果 {{email}} 可以在这里登录，登录链接已发出。',
@@ -1322,6 +1327,8 @@ const ja: Messages = {
   emailLink: {
     // 17zz39：ログインの横の「自分ではない」（`notMe`）。ログイン画面に戻る。
     notMe: '自分ではない',
+    requestedFrom: '{{time}} に {{browser}} からリクエストされました',
+    requestedAt: '{{time}} にリクエストされました',
     hint: 'メールアドレスを入力してください。ログイン用のリンクをお送りします。パスワードは不要です。',
     send: 'リンクを送信',
     sent: '{{email}} でここにログインできる場合、リンクをお送りしました。',

@@ -97,21 +97,46 @@ public final class ItMailFixtures {
      * @param entry    {@code invite}: the entry its sign-in link signs in at
      * @param to       {@code invite}: the path the link returns to
      * @param via      {@code via}: the key of the application's server the mail leaves through (decision D56)
+     * @param source   {@code news}, {@code prospect} and {@code via}: the process's own key for the mail (D87)
      */
     public record SendInput(@NotBlank String template, String userId, String address, String locale, String value,
-        Boolean fail, String entry, String to, String via) {
+        Boolean fail, String entry, String to, String via, String source) {
+
+        public SendInput(String template, String userId, String address, String locale, String value, Boolean fail,
+            String entry, String to, String via) {
+            this(template, userId, address, locale, value, fail, entry, to, via, null);
+        }
 
         public SendInput(String template, String userId, String address, String locale, String value, Boolean fail) {
-            this(template, userId, address, locale, value, fail, null, null, null);
+            this(template, userId, address, locale, value, fail, null, null, null, null);
         }
 
         public SendInput(String template, String userId, String address, String locale, String value, Boolean fail,
             String entry, String to) {
-            this(template, userId, address, locale, value, fail, entry, to, null);
+            this(template, userId, address, locale, value, fail, entry, to, null, null);
         }
     }
 
     public record UseInput(String token) {}
+
+    /** What {@link #REFUSED_SEEN} was handed: the payload of {@code jabiz.mail.refused} (decision D87). */
+    public static final java.util.Queue<Map<String, Object>> REFUSED = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+    public record RefusedInput(Map<String, Object> payload) {}
+
+    /** An application's consumer of {@code jabiz.mail.refused}: keeps the payload it is handed. */
+    public static final ProcessDefinition<RefusedInput, RefusedInput, ProcessContext> REFUSED_SEEN =
+        ProcessDefinition.define("IT_MAIL_REFUSED_SEEN", 1, RefusedInput.class, RefusedInput.class,
+            ProcessContext.class, pb -> pb
+                .permissions(PERMISSION)
+                .internal()
+                .contextFactory((start, input) -> {
+                    ProcessContext ctx = new ProcessContext(start);
+                    ctx.put("refused", input);
+                    return ctx;
+                })
+                .outputMapper(ctx -> ctx.get("refused", RefusedInput.class))
+                .compute("Keep", (metadata, ctx) -> REFUSED.add(ctx.get("refused", RefusedInput.class).payload())));
 
     public record Done(String userId, String address) {}
 
@@ -131,7 +156,8 @@ public final class ItMailFixtures {
                 ItMailFixtures::recipient, Map.of("userName", ItMailFixtures::userName)))
             .step("Send the reset", SendMail.when(ctx -> "reset".equals(input(ctx).template()), RESET,
                 ItMailFixtures::recipient, Map.of()))
-            .step("Send the news", SendMail.when(ctx -> "news".equals(input(ctx).template()), NEWS,
+            .step("Send the news", SendMail.<ProcessContext>source(ctx -> input(ctx).source())
+                .when(ctx -> "news".equals(input(ctx).template()), NEWS,
                 ItMailFixtures::recipient, Map.of("item", ctx -> input(ctx).value())))
             .step("Send the offers", SendMail.when(ctx -> "offers".equals(input(ctx).template()), OFFERS,
                 ItMailFixtures::recipient, Map.of("item", ctx -> input(ctx).value())))
@@ -139,9 +165,11 @@ public final class ItMailFixtures {
                 ItMailFixtures::recipient, Map.of("item", ctx -> input(ctx).value(),
                     MailTemplate.ENTRY_PARAM, ctx -> input(ctx).entry(), MailTemplate.RETURN_PARAM,
                     ctx -> input(ctx).to())))
-            .step("Send the prospecting", SendMail.when(ctx -> "prospect".equals(input(ctx).template()), PROSPECT,
+            .step("Send the prospecting", SendMail.<ProcessContext>source(ctx -> input(ctx).source())
+                .when(ctx -> "prospect".equals(input(ctx).template()), PROSPECT,
                 ItMailFixtures::recipient, Map.of("item", ctx -> input(ctx).value())))
             .step("Send through the shop's server", SendMail.<ProcessContext>via(ctx -> input(ctx).via())
+                .source(ctx -> input(ctx).source())
                 .when(ctx -> "via".equals(input(ctx).template()), VIA, ItMailFixtures::recipient,
                     Map.of("item", ctx -> input(ctx).value())))
             .compute("Fail on request", (metadata, ctx) -> {
@@ -292,6 +320,18 @@ public final class ItMailFixtures {
         @Bean
         ProcessDefinition<SendInput, Done, ProcessContext> itMailSend() {
             return SEND;
+        }
+
+        @Bean
+        ProcessDefinition<RefusedInput, RefusedInput, ProcessContext> itMailRefusedSeen() {
+            return REFUSED_SEEN;
+        }
+
+        @Bean
+        com.jabiz.event.EventSubscription<RefusedInput> itMailRefused() {
+            return com.jabiz.event.EventSubscription.of("it.mail-refused",
+                com.jabiz.runtime.mail.MailProcesses.REFUSED_EVENT, REFUSED_SEEN,
+                event -> new RefusedInput(new java.util.HashMap<>(event.payload())));
         }
 
         @Bean

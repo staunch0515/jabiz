@@ -812,6 +812,16 @@
           "join" : {
             "type" : "boolean"
           },
+          "requestedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "requestedBrowser" : {
+            "type" : "string"
+          },
+          "requestedOs" : {
+            "type" : "string"
+          },
           "signUp" : {
             "type" : "boolean"
           }

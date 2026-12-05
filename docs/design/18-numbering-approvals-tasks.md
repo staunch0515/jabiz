@@ -373,6 +373,16 @@ HTML 部分转义全部文本与正文中的原始 HTML，纯文本部分为原�
 4. 发送前或发送中失败：在独立事务中记 `FAILED`（同 `OutboxDeliverer` 记录失败的做法），再使流程失败，由 Outbox 的退避重试（D14，`jabiz.events.delivery.*`）重发；
    每次重试生成新令牌，使失败那次已入库的令牌失效（若重试次数用尽，收件人此前邮件中的同用途令牌也已被这次未发出的令牌取代）。
 
+5. **收件人在发送时被拒绝**（17zz40，决策 D87）：服务器对某个收件人答 5xx（`RCPT TO` 被拒，如地址不存在；`SendFailedException` 中的
+   `SMTPAddressFailedException`，平台的服务器与 `via` 的服务器相同）时，在 `MAIL_SEND` 的事务中记 `REFUSED` 尝试（`detail` 为应答码与增强状态码，
+   服务器的原文去掉地址后截断）并发布 `jabiz.mail.refused`（`MailRefused{messageId, template, sourceKey, userId, reason, smtpCode, status}`，**不含地址**），
+   流程正常结束、不重试；有 `REFUSED` 尝试的消息同 `SENT` / `SKIPPED` 一样已完成。`reason` 由增强状态码（RFC 3463）得出，没有时由应答码：
+   `MAILBOX_UNKNOWN`（5.1.1、5.1.0、5.1.10，或没有状态码的 550/551/553）、`DOMAIN_UNKNOWN`（5.1.2、5.4.4）、`MAILBOX_UNAVAILABLE`（5.2.x）、`POLICY`（5.7.x）、
+   其余 5xx 为 `OTHER`。4xx、连接、认证与正文阶段的错误仍是第 4 步的 `FAILED`。计数器 `jabiz.mail.refused` 只带 `template` 与 `reason` 标签。
+   应用以普通的 `EventSubscription` 订阅；要找回自己的单据，发送时以 `SendMail.source(ctx -> 键).of(…)`（或 `SendMail.via(…).source(…)`）给出**来源键**
+   （至多 100 字符，超过即 422 `MAIL_SOURCE_INVALID`；记在 `sys_mail_message.source_key`，不是个人信息），事件原样带回。
+   事后以退信邮件告知的拒收（DSN）不在范围内。
+
 风险与限制：SMTP 在投递事务中调用，慢服务器会占用数据库连接；`OutboxDeliverer` 依次处理各消费者，慢的邮件服务器因此也推迟其他消费者
 （Webhook、业务订阅）的投递。以 `jabiz.mail.timeout`（缺省 10 秒，在 `JavaMailSender` Bean 创建时设置 `mail.smtp(s).connectiontimeout` / `timeout` /
 `writetimeout`（`MailSenderTimeouts`），`spring.mail.properties` 可覆盖）与 `jabiz.events.delivery.batch-size` 控制，本阶段不改投递器。令牌与尝试的独立事务各取一个连接。
