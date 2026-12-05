@@ -115,9 +115,19 @@ public final class RedemptionProcesses {
     /**
      * A prize the caller may collect at the sponsor's place; {@code attemptId} leads to its result, unless
      * {@code sourceKind} says a referral earned it (Q70: then it is the referral's id, and there is no result).
+     * Q123e: {@code prizeName} is the name the Sponsor gave the prize (none for a referral's, or a publication from
+     * before the name).
      */
     public record Prize(UUID redemptionId, String attemptId, String code, BigDecimal amount, String description,
-        String publicationName, String status, Instant expiresAt, String sourceKind) {}
+        String publicationName, String status, Instant expiresAt, String sourceKind, String prizeName) {
+
+        /** As before Q123e: without the prize's name. */
+        public Prize(UUID redemptionId, String attemptId, String code, BigDecimal amount, String description,
+            String publicationName, String status, Instant expiresAt, String sourceKind) {
+            this(redemptionId, attemptId, code, amount, description, publicationName, status, expiresAt, sourceKind,
+                null);
+        }
+    }
 
     /**
      * @param kind the code's kind: a rotating one redeems at once, a printed one makes a claim to confirm
@@ -310,8 +320,10 @@ public final class RedemptionProcesses {
                     EntityInstance token = first(ctx, TOKEN);
                     EntityInstance sponsor = first(ctx, SPONSOR);
                     Map<String, String> names = new LinkedHashMap<>();
+                    Map<String, String> prizeNames = new LinkedHashMap<>();
                     for (EntityInstance card : list(ctx, CARDS)) {
                         names.put(String.valueOf(card.id()), card.get("name"));
+                        prizeNames.put(String.valueOf(card.id()), card.get("prizeName"));
                     }
                     List<Prize> prizes = new ArrayList<>();
                     for (EntityInstance redemption : list(ctx, PRIZES)) {
@@ -327,7 +339,9 @@ public final class RedemptionProcesses {
                             names.get(String.valueOf((Object) redemption.get("publicationId"))), status,
                             instant(redemption.get("expiresAt")),
                             RewardSources.referral(redemption.get("sourceKind")) ? RewardSources.REFERRAL
-                                : RewardSources.ATTEMPT));
+                                : RewardSources.ATTEMPT,
+                            RewardSources.referral(redemption.get("sourceKind")) ? null
+                                : prizeNames.get(String.valueOf((Object) redemption.get("publicationId")))));
                     }
                     EntityInstance page = first(ctx, SPONSOR_PAGE);
                     Object avatar = sponsor == null ? null : sponsor.get("avatar");

@@ -76,9 +76,10 @@ public class CertificateConfig {
             .targetEntityType(QbCertificates.CERTIFICATE)
             // F-S5a: the node's certificate adds its source, names, issuer, the lit record (the revocation's key; not a
             // result of any template), the kind of holder (a Sponsor's is on no public page) and whether it is shared.
+            // Q118d-2: a RECORD certificate's award, the key of its revocation likewise.
             .publicRead(p -> p.allRows().fields("certificateId", "userId", "certification", "certificationVersion",
                 "heldFrom", "validUntil", "holderName", "verifyKey", "issuedAt", "source", "subjectKind", "litId",
-                "certificateNames", "issuerName", "shared"))
+                "awardId", "certificateNames", "issuerName", "shared"))
             .permissions(QbPermissions.SPONSOR_VIEW_WRITE, QbPermissions.SPONSOR_VIEW_WRITE)
             .policy(p -> p.readOnly(true).allowTimeTravel(false))
             .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));
@@ -105,6 +106,17 @@ public class CertificateConfig {
         return DatasetDefinition.define(QbCertificates.PUBLIC_REVOCATION_DATASET, d -> d
             .targetEntityType(QbTrees.REVOCATION)
             .publicRead(p -> p.allRows().fields("litId", "revokedAt"))
+            .permissions(QbPermissions.SPONSOR_VIEW_WRITE, QbPermissions.SPONSOR_VIEW_WRITE)
+            .policy(p -> p.readOnly(true).allowTimeTravel(false))
+            .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));
+    }
+
+    /** Q118d-2: when an achievement got from the answers was revoked, for its certificate's verify page. */
+    @Bean
+    DatasetDefinition qbPublicAchievementAwardRevocationDataset() {
+        return DatasetDefinition.define(QbCertificates.PUBLIC_AWARD_REVOCATION_DATASET, d -> d
+            .targetEntityType(com.jabiz.quizbuks.achievement.QbAchievements.AWARD_REVOCATION)
+            .publicRead(p -> p.allRows().fields("awardId", "revokedAt"))
             .permissions(QbPermissions.SPONSOR_VIEW_WRITE, QbPermissions.SPONSOR_VIEW_WRITE)
             .policy(p -> p.readOnly(true).allowTimeTravel(false))
             .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));

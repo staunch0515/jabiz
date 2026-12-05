@@ -62,6 +62,8 @@ export interface CounterPrize {
   publicationName: string | null
   takerName: string | null
   description: string
+  /** Q123e: the name the Sponsor gave the prize; none for a referral's or a publication from before it. */
+  prizeName: string | null
   status: CounterStatus
   claimedAt: string | null
   confirmBy: string | null
@@ -81,6 +83,7 @@ export async function readCounter({ status, since }: { status: CounterStatus; si
     publicationName: text(row.publicationName),
     takerName: text(row.takerName),
     description: String(row.description ?? ''),
+    prizeName: text(row.prizeName),
     status: String(row.status) as CounterStatus,
     claimedAt: text(row.claimedAt),
     confirmBy: text(row.confirmBy),
@@ -114,6 +117,8 @@ export interface HandledPrize {
   publicationName: string | null
   takerName: string | null
   description: string
+  /** Q123e: the name the Sponsor gave the prize. */
+  prizeName: string | null
   amount: unknown
   redeemedAt: string
 }
@@ -132,6 +137,7 @@ export async function readHandled(period: HandledPeriod, offset: number, limit: 
       publicationName: text(row.publicationName),
       takerName: text(row.takerName),
       description: String(row.description ?? ''),
+      prizeName: text(row.prizeName),
       amount: row.amount,
       redeemedAt: String(row.redeemedAt ?? ''),
     })),
@@ -192,6 +198,8 @@ export interface PassPrize {
   passExpiresAt: string
   /** The score of the answering that won it (㊱b); none for a referral's prize. */
   score: unknown
+  /** Q123e: the name the Sponsor gave the prize; none for a referral's. */
+  prizeName?: string | null
 }
 
 export const checkPass = (read: PassRead) => runProcess<PassPrize>(STAFF_PROCESS.passCheck, read)

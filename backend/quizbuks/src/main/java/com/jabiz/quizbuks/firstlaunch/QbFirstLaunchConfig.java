@@ -37,8 +37,15 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
      * What the configuration adds to a publication of the package (the package carries no money or times).
      *
      * @param startAt {@link #LAUNCH} or a time with its offset
+     * @param prizeName the prize's name (Q123e), optional: without it the save takes the description's first sentence
      */
-    public record PublicationExtra(String rewardMethod, String redeemDescription, String startAt, String endAt) {
+    public record PublicationExtra(String rewardMethod, String redeemDescription, String startAt, String endAt,
+        String prizeName) {
+
+        /** As before Q123e: without the prize's name. */
+        public PublicationExtra(String rewardMethod, String redeemDescription, String startAt, String endAt) {
+            this(rewardMethod, redeemDescription, startAt, endAt, null);
+        }
 
         /** The start: the run's when {@link #LAUNCH}; null when not a time. */
         public Instant start(Instant launch) {
@@ -85,7 +92,8 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
             map(s.get("publications")).forEach((name, value) -> {
                 Map<String, Object> p = map(value);
                 publications.put(name, new PublicationExtra(text(p.get("rewardMethod")),
-                    text(p.get("redeemDescription")), text(p.get("startAt")), text(p.get("endAt"))));
+                    text(p.get("redeemDescription")), text(p.get("startAt")), text(p.get("endAt")),
+                    text(p.get("prizeName"))));
             });
             sponsors.add(new Sponsor(i, text(s.get("operator")), text(s.get("package")),
                 texts(s.get("rewardMethods")), publications));

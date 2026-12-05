@@ -104,6 +104,10 @@ public final class PublicationApprovals {
             content.put("digitalDelivery", draft.digitalDelivery());
             content.put("digitalDescription", draft.digitalDescription());
         }
+        // Q123e: the prize's name, only when there is one, so earlier hashes stand.
+        if (PrizeNames.named(draft.rewardMethod()) && draft.prizeName() != null) {
+            content.put("prizeName", draft.prizeName());
+        }
         if (cover != null) {
             content.put("cover", cover.toString());
         }

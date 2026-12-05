@@ -52,6 +52,8 @@ export interface PublicationSettings {
   tiers: SettingsTier[]
   rewardMethod: RewardMethod
   redeemDescription: string | null
+  /** Q123e: the prize's name; none in a file from before it. */
+  prizeName?: string | null
   digitalDelivery: DigitalDelivery | null
   digitalDescription: string | null
   digitalSendDays: number | null
@@ -110,6 +112,7 @@ export function settingsOf(detail: PublicationDetail, conditions: readonly Condi
       reward: Number(tier.reward) })),
     rewardMethod: p.rewardMethod,
     redeemDescription: p.redeemDescription,
+    ...(p.rewardMethod === 'OFFLINE_REDEEM' || p.rewardMethod === 'DIGITAL_PRIZE' ? { prizeName: p.prizeName ?? null } : {}),
     digitalDelivery: p.rewardMethod === 'DIGITAL_PRIZE' ? p.digitalDelivery : null,
     digitalDescription: p.rewardMethod === 'DIGITAL_PRIZE' ? p.digitalDescription : null,
     digitalSendDays: p.rewardMethod === 'DIGITAL_PRIZE' ? p.digitalSendDays : null,
@@ -210,6 +213,7 @@ export function parseSettings(value: unknown): { settings: PublicationSettings }
       tiers,
       rewardMethod: oneOf(REWARD_METHODS, value.rewardMethod) ?? 'PLATFORM',
       redeemDescription: textOrNull(value.redeemDescription),
+      ...(value.prizeName !== undefined ? { prizeName: textOrNull(value.prizeName) } : {}),
       digitalDelivery: oneOf(DIGITAL_DELIVERIES, value.digitalDelivery),
       digitalDescription: textOrNull(value.digitalDescription),
       digitalSendDays: intOrNull(value.digitalSendDays),
@@ -301,6 +305,7 @@ export function formOfSettings(settings: PublicationSettings, placement: Placeme
       toScore: String(tier.toScore), reward: String(tier.reward) })),
     rewardMethod: settings.rewardMethod,
     redeemDescription: settings.redeemDescription ?? '',
+    prizeName: settings.prizeName ?? '',
     digitalDelivery: settings.digitalDelivery,
     digitalDescription: settings.digitalDescription ?? '',
     digitalSendDays: text(settings.digitalSendDays),

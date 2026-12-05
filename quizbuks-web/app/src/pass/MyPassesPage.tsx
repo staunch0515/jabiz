@@ -30,7 +30,7 @@ function PassRow({ prize, now }: { prize: Prize; now: number }) {
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-[16px] leading-snug font-bold" data-testid="my-pass-prize">
-          {prize.description ?? prize.publicationName}
+          {prize.prizeName ?? prize.description ?? prize.publicationName}
           {/* "值 N 学分" stays on one line (the board's), whatever the prize's name wraps to. */}
           {' · '}<span className="whitespace-nowrap" data-testid="my-pass-worth">
             {t('pass.mine.worth', { amount: formatKudos(prize.amount) })}

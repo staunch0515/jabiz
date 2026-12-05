@@ -7,10 +7,10 @@ import { rewardingPublication, startAttempt, submitRight } from './transactions'
 import { fundedSponsor, takerInJapan } from './wallet'
 
 /**
- * The sponsor console's transactions (docs/quizbuks/plans/Q9b-sponsor-transactions.md; M-50 – M-52): a sponsor who
- * topped up 1,000 Kudos publishes a quiz paying 600; one taker is paid, the next waits for a top-up. The list and the
- * totals show exactly these, never another sponsor's; filtering by the publication (also from its page) and by one
- * user narrows both, and the downloaded CSV has the rows shown.
+ * The Sponsor app's transactions (Q119f, board S24; before it Q9b, M-50 – M-52): a Sponsor who topped up 1,000 Kudos
+ * publishes a quiz paying 600; one Taker is paid, the next waits for a top-up (no ledger move yet: the Kudos wallet's
+ * card says it waits). The month's rows and sums show exactly these, never another Sponsor's; the reward's row names
+ * the Taker, the downloaded CSV has the rows shown, and arriving from the publication's page narrows to its rows.
  */
 test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
@@ -23,10 +23,10 @@ async function downloadedCsv(page: Page, testId: string): Promise<string[]> {
   const download = await downloading
   expect(download.suggestedFilename()).toMatch(/\.csv$/)
   const text = await readFile(await download.path(), 'utf8')
-  return text.replace(/^﻿/, '').split(/\r\n/).filter((line) => line !== '')
+  return text.replace(/^\uFEFF/, '').split(/\r\n/).filter((line) => line !== '')
 }
 
-test('a Sponsor reads, filters and exports their transactions', async ({ page, request }) => {
+test('a Sponsor reads and exports their transactions', async ({ page, request }) => {
   test.setTimeout(240_000)
   // Another sponsor's top-up of a distinct amount, which must never show.
   await fundedSponsor(request, 1500)
@@ -34,7 +34,7 @@ test('a Sponsor reads, filters and exports their transactions', async ({ page, r
   const miaName = unique('Mia ')
   const mia = await takerInJapan(request, miaName)
   const noah = await takerInJapan(request, unique('Noah '))
-  const { publicationId, name } = await rewardingPublication(request, sponsor.token, 600, mia.token)
+  const { publicationId } = await rewardingPublication(request, sponsor.token, 600, mia.token)
   const miaAttempt = await startAttempt(request, mia.token, publicationId)
   const noahAttempt = await startAttempt(request, noah.token, publicationId)
   expect(await submitRight(request, mia.token, miaAttempt)).toBe('PAID')
@@ -43,57 +43,44 @@ test('a Sponsor reads, filters and exports their transactions', async ({ page, r
 
   await signIn(page, '/sponsor/', sponsor.email)
   await expect(page).toHaveURL(/\/sponsor\/home$/)
-  await openArea(page, 'money', 'accounts', 'wallet')
-  await page.getByTestId('wallet-transactions').click()
+  await openArea(page, 'money')
+  await expect(page).toHaveURL(/\/sponsor\/money\/accounts$/)
+  await expect(page.getByTestId('money-card-wallet-amount')).toHaveText('400 Kudos')
+  await expect(page.getByTestId('money-card-wallet-pending')).toContainText('600')
+  await page.getByTestId('page-tab-transactions').click()
   await expect(page).toHaveURL(/\/sponsor\/money\/transactions$/)
-  const rows = page.getByTestId('transaction-row')
-  await expect(rows).toHaveCount(3)
-  await expect(page.getByTestId('summary-total')).toHaveText('3')
-  // Rewards (paid out) and top-ups (paid in) apart, never added together.
-  await expect(page.getByTestId('summary-reward-completed')).toHaveText('600 Kudos (1)')
-  await expect(page.getByTestId('summary-reward-processing')).toHaveText('600 Kudos (1)')
-  await expect(page.getByTestId('summary-topup-completed')).toHaveText('1,000 Kudos (1)')
-  await expect(page.getByTestId('summary-topup-refunded')).toHaveText('0 Kudos')
-  await expect(page.getByTestId('summary-topup-failed')).toHaveText('0 Kudos (0)')
-  await expect(rows.filter({ hasText: miaName })).toHaveAttribute('data-status', 'COMPLETED')
-  await expect(rows.filter({ hasText: 'Top-up' })).toHaveAttribute('data-status', 'COMPLETED')
-  await expect(page.getByTestId('transactions')).not.toContainText('1,500 Kudos')
-  await expect(page.getByTestId('transactions')).not.toContainText('JPY')
-
-  // The publication's rewards only.
-  await page.getByRole('combobox', { name: 'Publication' }).click()
-  await page.getByRole('option', { name }).click()
-  await page.getByRole('button', { name: 'Query' }).click()
+  const rows = page.getByTestId('ledger-row')
   await expect(rows).toHaveCount(2)
-  await expect(page.getByTestId('summary-total')).toHaveText('2')
-  await expect(rows.filter({ hasText: 'Top-up' })).toHaveCount(0)
+  await expect(page.getByTestId('ledger-sum-incoming')).toContainText('1,000 Kudos')
+  await expect(page.getByTestId('ledger-sum-rewards')).toContainText('600 Kudos')
+  const reward = rows.filter({ hasText: miaName })
+  await expect(reward).toHaveAttribute('data-kind', 'REWARD')
+  await expect(reward.getByTestId('ledger-amount')).toHaveText('−600')
+  await expect(reward.getByTestId('ledger-balance')).toHaveText('400')
+  await expect(page.locator('[data-testid="ledger-row"][data-kind="TOP_UP"]')).toHaveCount(1)
+  await expect(page.getByTestId('money-transactions')).not.toContainText('1,500')
+  await expect(page.getByTestId('money-transactions')).not.toContainText('JPY')
 
-  // Only Mia's.
-  await rows.filter({ hasText: miaName }).getByTestId('transaction-only-user').click()
-  await expect(page.getByTestId('transactions-user-filter')).toContainText(miaName)
-  await expect(rows).toHaveCount(1)
-  await expect(page.getByTestId('summary-reward-completed')).toHaveText('600 Kudos (1)')
-  await expect(page.getByTestId('summary-reward-processing')).toHaveText('0 Kudos (0)')
-  const mine = await downloadedCsv(page, 'transactions-export-csv')
-  expect(mine).toHaveLength(1 + 1)
-  expect(mine[0]).toContain('Amount (Kudos)')
-  expect(mine[1]).toContain(miaName)
+  // The platform fee account had nothing this month.
+  await page.getByRole('radio', { name: 'Platform fee account' }).click()
+  await expect(page).toHaveURL(/account=FEE$/)
+  await expect(page.getByTestId('ledger-empty')).toBeVisible()
+  await page.getByRole('radio', { name: 'All accounts' }).click()
+  await expect(rows).toHaveCount(2)
 
-  // Everything again: the export has every row of this sponsor's, none of the other's.
-  await page.getByTestId('transactions-user-clear').click()
-  await page.getByRole('button', { name: 'Reset' }).click()
-  await expect(rows).toHaveCount(3)
-  const all = await downloadedCsv(page, 'transactions-export-csv')
-  expect(all).toHaveLength(1 + 3)
-  const amount = all[0].split(',').indexOf('Amount (Kudos)')
-  expect(all.slice(1).map((line) => line.split(',')[amount]).sort()).toEqual(['1000', '600', '600'])
+  // The reward's row: the publication, the Taker and the tier (board S24); the export has every row of this
+  // sponsor's, none of the other's.
+  await expect(reward).toContainText(`${miaName} · `)
+  const all = await downloadedCsv(page, 'ledger-export-csv')
+  expect(all).toHaveLength(1 + 2)
+  expect(all.join('\n')).not.toContain('1500')
 
-  // From the publication's page.
+  // From the publication's page: its rewards only.
   await page.goto(`/sponsor/publications/${publicationId}`)
   await page.getByTestId('publication-transactions').click()
   await expect(page).toHaveURL(new RegExp(`/sponsor/money/transactions\\?publication=${publicationId}$`))
-  await expect(rows).toHaveCount(2)
-  await expect(page.getByRole('combobox', { name: 'Publication' })).toContainText(name)
+  await expect(rows).toHaveCount(1)
+  await expect(page.getByTestId('ledger-clear-publication')).toBeVisible()
 })
 
 /**

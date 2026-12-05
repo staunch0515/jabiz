@@ -9,62 +9,132 @@ export interface MiniNode {
 
 const WIDTH = 340
 const ROW = 66
+/** With a chain the opened nodes are named under themselves (board ③), so their rows are taller. */
+const CHAIN_ROW = 84
 const LIT_X = 40
 const OPEN_X = 286
+/** Q123e: a chain of nodes lit one after another, drawn in a row from the left, at most this many. */
+const CHAIN_SHOWN = 3
+const CHAIN_X = 34
+const CHAIN_STEP = 78
+/** The chain's last node, where the Taker has got to, is drawn one size up and stands a little further off. */
+const LAST_EXTRA = 6
+const NODE_R = 15
+const LAST_R = 24
 
 /**
  * The small skill map of the result (board ③, plan §2a): the node this pass lit (numbered 1, ringed in the reward's
- * colour) on the left, and the nodes it opened, ready to challenge, on the right, joined by a line each. Decorative
- * figures; what it says is in its label. Colours are the theme's tokens only.
+ * colour) on the left, and the nodes it opened, ready to challenge, on the right, joined by a line each. Q123e: when
+ * the lighting went on in this graph (the chain), the nodes lit after it follow in a row, numbered 2, 3 … in the
+ * order they were lit, and the opened nodes hang from the last one: the ones lit after it carry the "lit by itself"
+ * mark (⚡), the last is one size up, and each line to an opened node carries a lock (what passing unlocked), the
+ * opened nodes ringed in a halo. Decorative figures; what it says is in its label. Colours are the theme's tokens only.
  */
-export function LitMiniMap({ lit, opened }: { lit: MiniNode; opened: readonly MiniNode[] }) {
+export function LitMiniMap({ lit, opened }: { lit: MiniNode | readonly MiniNode[]; opened: readonly MiniNode[] }) {
   const { t } = useTranslation(APP)
+  const chain = (Array.isArray(lit) ? lit : [lit as MiniNode]).slice(0, CHAIN_SHOWN)
+  const first = chain[0]
+  if (!first) return null
   const shown = opened.slice(0, 3)
   const rows = Math.max(1, shown.length)
-  const height = 30 + rows * ROW + 10
-  const litY = 30 + (rows * ROW) / 2
+  const many = chain.length > 1
+  const row = many ? CHAIN_ROW : ROW
+  // The last opened node's 挑战 pill reaches past its row (under the name when there is a chain): 10 below it.
+  const pillTop = many ? 42 : 17
+  const height = Math.max(30 + rows * row, 30 + (rows - 1) * row + row / 2 + pillTop + 16) + 10
+  const litY = 30 + (rows * row) / 2
+  const node = many
+    ? t('result.mapChain', { nodes: chain.map((n, i) => `${i + 1} ${n.name}`).join(t('result.separator')) })
+    : first.name
   const label = shown.length === 0
-    ? t('result.mapLabel', { node: lit.name })
-    : t('result.mapLabelOpened', { node: lit.name, opened: shown.map((n) => n.name).join(t('result.separator')) })
+    ? t('result.mapLabel', { node })
+    : t('result.mapLabelOpened', { node, opened: shown.map((n) => n.name).join(t('result.separator')) })
+  const xs = many
+    ? chain.map((_, i) => CHAIN_X + i * CHAIN_STEP + (i > 0 && i === chain.length - 1 ? LAST_EXTRA : 0))
+    : [LIT_X]
+  const lastX = xs[xs.length - 1]!
+  const radius = (i: number) => (many && i === chain.length - 1 ? LAST_R : NODE_R)
+  const lastR = radius(chain.length - 1)
   return (
     <svg viewBox={`0 0 ${WIDTH} ${height}`} width="100%" role="img" aria-label={label} data-testid="result-lit-map"
-      className="block max-w-[340px]">
+      data-chain={chain.length} className="block max-w-[340px]">
       <text x={2} y={14} className="fill-qb-reward-foreground text-[11px]">{t('result.mapJust')}</text>
       {shown.length > 0 && (
         <text x={WIDTH - 2} y={14} textAnchor="end" className="fill-qb-reward-foreground text-[11px]">{t('result.mapOpened')}</text>
       )}
+      {xs.slice(1).map((x, i) => (
+        <path key={`chain-${i}`} fill="none" strokeWidth={2.4} className="stroke-primary/45"
+          d={`M${xs[i]! + radius(i) + 3} ${litY}L${x - radius(i + 1) - 3} ${litY}`} />
+      ))}
       {shown.map((node, i) => {
-        const y = 30 + i * ROW + ROW / 2
-        const midX = (LIT_X + 24 + OPEN_X - 24) / 2
+        const y = 30 + i * row + row / 2
+        const fromX = lastX + lastR + 2
+        const midX = (fromX + OPEN_X - 24) / 2
+        const lockY = (litY + y) / 2
         return (
-          <path key={node.nodeId} fill="none" strokeWidth={2.2} className="stroke-primary/45"
-            d={`M${LIT_X + 24} ${litY}C${midX} ${litY} ${midX} ${y} ${OPEN_X - 24} ${y}`} />
+          <g key={node.nodeId}>
+            <path fill="none" strokeWidth={2.2} className="stroke-primary/45"
+              d={`M${fromX} ${litY}C${midX} ${litY} ${midX} ${y} ${OPEN_X - 24} ${y}`} />
+            <g data-testid="result-lit-map-lock">
+              <circle cx={midX} cy={lockY} r={8.5} strokeWidth={1.2} className="fill-background stroke-primary" />
+              <path d={`M${midX - 3.5} ${lockY}h7v5.5h-7zM${midX - 2.2} ${lockY}v-1.7a2.2 2.2 0 0 1 4.4 0v1.7`}
+                fill="none" strokeWidth={1.3} className="stroke-primary" />
+            </g>
+          </g>
         )
       })}
-      <g data-node="lit">
-        <circle cx={LIT_X} cy={litY} r={24} className="fill-qb-reward/20" />
-        <circle cx={LIT_X} cy={litY} r={18.5} fill="none" strokeWidth={2.4} className="stroke-qb-reward" />
-        <circle cx={LIT_X} cy={litY} r={15} className="fill-primary/55" />
-        <path d={`M${LIT_X - 5.4} ${litY + 0.5}l3.6 3.6 7.1-7.7`} fill="none" strokeWidth={2.4} strokeLinecap="round"
-          strokeLinejoin="round" className="stroke-primary-foreground" />
-        <circle cx={LIT_X - 17} cy={litY - 17} r={8} className="fill-foreground" />
-        <text x={LIT_X - 17} y={litY - 13.5} textAnchor="middle" className="fill-background text-[10px] font-extrabold">1</text>
-        <text x={LIT_X + 30} y={litY + 4} className="fill-foreground text-[12px] font-bold" data-testid="result-lit-map-node">
-          {shown.length === 0 ? lit.name : ''}
-        </text>
-        {shown.length > 0 && (
-          <text x={LIT_X} y={litY + 38} textAnchor="middle" className="fill-foreground text-[11px] font-semibold">{lit.name}</text>
-        )}
-      </g>
+      {chain.map((n, i) => {
+        const x = xs[i]!
+        const r = radius(i)
+        const k = r / NODE_R
+        const last = many && i === chain.length - 1
+        const badge = r * 1.13 + (last ? -4 : 0)
+        const bolt = r * 0.72
+        return (
+          <g key={n.nodeId} data-node="lit" data-testid="result-lit-map-lit" data-last={last || undefined}>
+            <circle cx={x} cy={litY} r={r + 9} className="fill-qb-reward/20" />
+            {i === 0 && <circle cx={x} cy={litY} r={18.5} fill="none" strokeWidth={2.4} className="stroke-qb-reward" />}
+            <circle cx={x} cy={litY} r={r} className="fill-primary/55" />
+            <path d={`M${x - 5.4 * k} ${litY + 0.5 * k}l${3.6 * k} ${3.6 * k} ${7.1 * k} ${-7.7 * k}`} fill="none"
+              strokeWidth={2.4 * Math.sqrt(k)} strokeLinecap="round" strokeLinejoin="round" className="stroke-primary-foreground" />
+            {i > 0 && (
+              <g data-testid="result-lit-map-auto">
+                <circle cx={x + bolt} cy={litY + bolt} r={6.5} className="fill-background stroke-border" />
+                <path d={`M${x + bolt + 0.8} ${litY + bolt - 4}l-3.4 4.6h2.6l-0.6 3.4 3.4-4.6h-2.6z`} className="fill-muted-foreground" />
+              </g>
+            )}
+            <circle cx={x - badge} cy={litY - badge} r={8} className="fill-foreground" />
+            <text x={x - badge} y={litY - badge + 3.5} textAnchor="middle" className="fill-background text-[10px] font-extrabold">
+              {i + 1}
+            </text>
+            {!many && (
+              <text x={x + 30} y={litY + 4} className="fill-foreground text-[12px] font-bold" data-testid="result-lit-map-node">
+                {shown.length === 0 ? n.name : ''}
+              </text>
+            )}
+            {(many || shown.length > 0) && (
+              <text x={x} y={litY + (last ? 40 : 29)} textAnchor="middle"
+                className={last ? 'fill-foreground text-[13px] font-extrabold' : 'fill-foreground text-[11px] font-semibold'}>
+                {n.name}
+              </text>
+            )}
+          </g>
+        )
+      })}
       {shown.map((node, i) => {
-        const y = 30 + i * ROW + ROW / 2
+        const y = 30 + i * row + row / 2
         return (
           <g key={node.nodeId} data-node="opened" data-testid="result-lit-opened">
+            <circle cx={OPEN_X} cy={y} r={24} className="fill-primary/10" />
+            <circle cx={OPEN_X} cy={y} r={19.5} fill="none" strokeWidth={2} className="stroke-primary/35" />
             <circle cx={OPEN_X} cy={y} r={15} className="fill-primary" />
             <path d={`M${OPEN_X - 3.9} ${y - 6.2}l10.3 6.2-10.3 6.2z`} className="fill-primary-foreground" />
-            <text x={OPEN_X - 22} y={y + 4} textAnchor="end" className="fill-foreground text-[11px] font-extrabold">{node.name}</text>
-            <rect x={OPEN_X - 20} y={y + 17} width={40} height={16} rx={8} className="fill-primary" />
-            <text x={OPEN_X} y={y + 28.5} textAnchor="middle" className="fill-primary-foreground text-[10px] font-extrabold">
+            {many
+              ? <text x={OPEN_X} y={y + 37} textAnchor="middle" className="fill-foreground text-[11px] font-extrabold">{node.name}</text>
+              : <text x={OPEN_X - 28} y={y + 4} textAnchor="end" className="fill-foreground text-[11px] font-extrabold">{node.name}</text>}
+            <rect x={OPEN_X - 20} y={y + pillTop} width={40} height={16} rx={8} className="fill-primary"
+              data-testid="result-lit-map-pill" />
+            <text x={OPEN_X} y={y + (many ? 53.5 : 28.5)} textAnchor="middle" className="fill-primary-foreground text-[10px] font-extrabold">
               {t('result.challenge')}
             </text>
           </g>

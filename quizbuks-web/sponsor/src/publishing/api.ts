@@ -17,6 +17,13 @@ import { PUBLISHING_CODE, PUBLISHING_DATASET, PUBLISHING_DICTIONARY, PUBLISHING_
 export type RewardMethod = 'PLATFORM' | 'SPONSOR_CASH' | 'OFFLINE_REDEEM' | 'DIGITAL_PRIZE'
 export const REWARD_METHODS: readonly RewardMethod[] = ['PLATFORM', 'SPONSOR_CASH', 'OFFLINE_REDEEM', 'DIGITAL_PRIZE']
 export const REDEEM_DESCRIPTION_LENGTH = 500
+/** Q123e: the longest prize name (`PrizeNames.LENGTH`). */
+export const PRIZE_NAME_LENGTH = 40
+
+/** Q123e: whether the method has a prize with a name of its own: collected at the Sponsor's place, or digital. */
+export function namedPrizeMethod(method: RewardMethod): boolean {
+  return method === 'OFFLINE_REDEEM' || method === 'DIGITAL_PRIZE'
+}
 
 /**
  * `publishing.DigitalDelivery` (Q33, dictionary `digital-delivery`): how a digital prize reaches the winner. A pool
@@ -93,6 +100,8 @@ export interface Publication {
   /** How the reward reaches the taker (Q22); a prize at the sponsor's place is described. */
   rewardMethod: RewardMethod
   redeemDescription: string | null
+  /** Q123e: the prize's name the takers see ("古树普洱试饮装 1 份"); none for the Kudos and cash. */
+  prizeName: string | null
   /** Q89b-1: the confirmed purchase of another sponsor's goods the prize is (none: the sponsor's own prize). */
   benefitPurchaseId: string | null
   /** A digital prize (Q33): how it reaches the winner, what it is, and the days a sponsor has to send one by hand. */
@@ -249,6 +258,8 @@ export interface SaveInput {
   baseRevision: number | null
   rewardMethod: RewardMethod
   redeemDescription: string | null
+  /** Q123e: the prize's name, with a prize collected at the Sponsor's place or a digital one only. */
+  prizeName?: string | null
   /**
    * Q33, with a digital prize only. The shared content is a secret the server seals and never reads back: left out
    * (blank in the form), the one saved stays.
@@ -282,8 +293,9 @@ export interface PublicationAssets {
 
 /** Q73b: the publication's own texts that are translated (`PublicationLanguages.FIELDS`). */
 export type PublicationTextField = 'name' | 'redeemDescription' | 'digitalDescription' | 'referralDescription'
+  | 'prizeName'
 export const PUBLICATION_TEXT_FIELDS: readonly PublicationTextField[] = ['name', 'redeemDescription',
-  'digitalDescription', 'referralDescription']
+  'digitalDescription', 'referralDescription', 'prizeName']
 
 /** The languages of a column (`zh,en`), the platform's only, in its order. */
 export function languagesOf(value: unknown): ContentLanguage[] {
@@ -435,6 +447,7 @@ export function toPublication(row: Row): Publication {
     exposureRequested: numOrNull(row.exposureRequested),
     rewardMethod: methodOf(row.rewardMethod),
     redeemDescription: str(row.redeemDescription),
+    prizeName: str(row.prizeName),
     benefitPurchaseId: str(row.benefitPurchaseId),
     digitalDelivery: deliveryOf(row.digitalDelivery),
     digitalDescription: str(row.digitalDescription),
@@ -1018,6 +1031,8 @@ export interface PublicationForm {
   tiers: TierDraft[]
   rewardMethod: RewardMethod
   redeemDescription: string
+  /** Q123e: the prize's name as typed. */
+  prizeName: string
   /** Q89b-1: the purchase the prize is ('' for the sponsor's own prize). */
   benefitPurchaseId: string
   /** Q33: the digital prize's delivery, description and send days as typed; the shared content as typed now only. */
@@ -1080,6 +1095,7 @@ export function formOf(detail: PublicationDetail | null): PublicationForm {
     exposureRequested: text(p?.exposureRequested),
     rewardMethod: p?.rewardMethod ?? 'PLATFORM',
     redeemDescription: p?.redeemDescription ?? '',
+    prizeName: p?.prizeName ?? '',
     benefitPurchaseId: p?.benefitPurchaseId ?? '',
     digitalDelivery: p?.digitalDelivery ?? null,
     digitalDescription: p?.digitalDescription ?? '',
@@ -1207,6 +1223,9 @@ export function inputOf(form: PublicationForm, publicationId: string | null, bas
       rewardMethod: form.rewardMethod,
       redeemDescription: form.rewardMethod === 'OFFLINE_REDEEM' && form.redeemDescription.trim()
         ? form.redeemDescription.trim() : null,
+      // Q123e: the name travels only with a prize that has one; blank is none (the server then takes the description's
+      // first sentence, and asks for it on submitting).
+      ...(namedPrizeMethod(form.rewardMethod) ? { prizeName: form.prizeName.trim() || null } : {}),
       // Q89b-1, Q89b-2: a prize collected at a provider's place or a digital prize draws on a purchase.
       ...((form.rewardMethod === 'OFFLINE_REDEEM' || form.rewardMethod === 'DIGITAL_PRIZE') && form.benefitPurchaseId
         ? { benefitPurchaseId: form.benefitPurchaseId } : {}),
@@ -1284,7 +1303,7 @@ export function nextTier(tiers: readonly TierDraft[], fullScore: number | null):
 
 /** The fields of the publication the pages name (`entity.QbPublication.<field>` on the server). */
 export const PUBLICATION_FIELDS = ['name', 'versionId', 'regions', 'startAt', 'endAt', 'timeLimitSec', 'passScore',
-  'pickCount', 'pickByDifficulty', 'entryFee', 'budgetCap', 'maxWinners', 'rewardMethod', 'redeemDescription', 'digitalDelivery', 'digitalDescription',
+  'pickCount', 'pickByDifficulty', 'entryFee', 'budgetCap', 'maxWinners', 'rewardMethod', 'redeemDescription', 'prizeName', 'digitalDelivery', 'digitalDescription',
   'digitalSendDays', 'digitalContent', 'audience', 'referral', 'benefitPurchaseId'] as const
 export type PublicationField = (typeof PUBLICATION_FIELDS)[number]
 

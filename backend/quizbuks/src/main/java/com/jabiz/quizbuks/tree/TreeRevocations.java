@@ -383,8 +383,14 @@ public final class TreeRevocations {
         revocation.put("litId", litId);
         revocation.put("reason", request.get("reason"));
         revocation.put("revokedAt", ctx.opTime());
+        revocation.put("kind", QbAchievements.LIT);
+        revocation.put("achievementId", award.get("achievementId"));
         ctx.changes().insert(QbAchievements.AWARD_REVOCATION, revocation);
         String achievementId = String.valueOf((Object) award.get("achievementId"));
+        if (com.jabiz.quizbuks.achievement.AchievementBars.barredBy(list(ctx, AWARD_REVOCATIONS))
+            .contains(achievementId)) {
+            return; // Q118d-2: revoked by hand before; never given again.
+        }
         java.util.Set<String> revokedLits = new java.util.HashSet<>();
         list(ctx, SUBJECT_REVOCATIONS).forEach(r -> revokedLits.add(String.valueOf((Object) r.get("litId"))));
         revokedLits.add(litId);

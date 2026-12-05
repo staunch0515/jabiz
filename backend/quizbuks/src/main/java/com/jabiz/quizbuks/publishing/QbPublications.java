@@ -132,6 +132,8 @@ public final class QbPublications {
             .asCode(RewardMethod.DICTIONARY, RewardMethod.CODES.toArray(String[]::new)));
         eb.field("redeemDescription", f -> f.physicalColumn("redeem_description")
             .asText(PublishingLimits.REDEEM_DESCRIPTION_LENGTH, true));
+        // Q123e: the prize's name (a prize at the sponsor's place or a digital one), what the taker pages show.
+        eb.field("prizeName", f -> f.physicalColumn("prize_name").asText(PrizeNames.LENGTH));
         // Q89b-1: the confirmed purchase of another sponsor's goods or services the prize is (none: the sponsor's own
         // prize); the benefit and purchase as the draft saw them (BenefitPublishing's JSON, what the review approves);
         // and who hands the prize over, the purchase's provider.
@@ -501,6 +503,8 @@ public final class QbPublications {
             .asCode(RewardMethod.DICTIONARY, RewardMethod.CODES.toArray(String[]::new)));
         eb.field("redeemDescription", f -> f.physicalColumn("redeem_description").immutable(true)
             .asText(PublishingLimits.REDEEM_DESCRIPTION_LENGTH, true));
+        // Q123e: the prize's name, frozen with the policy.
+        eb.field("prizeName", f -> f.physicalColumn("prize_name").immutable(true).asText(PrizeNames.LENGTH));
         // Q89b-1: the purchase the prizes come from and who hands them over (none: the publisher).
         eb.field("benefitPurchaseId", f -> f.physicalColumn("benefit_purchase_id").immutable(true).asText(36));
         eb.field("fulfillerId", f -> f.physicalColumn("fulfiller_id").immutable(true).asText(128));

@@ -95,13 +95,16 @@ class AutoPayIT extends PlayItSupport {
         FeeAutoPay.AutoPayOutput first = autoPay(sponsor);
         assertThat(first.outcome()).isEqualTo("PAID");
         assertThat(first.paid()).isEqualByComparingTo("400");
-        assertThat(row(invoiceId)).containsEntry("status", QbFees.PARTIAL);
+        assertThat(row(invoiceId)).containsEntry("status", QbFees.PARTIAL).containsEntry("auto_paid", false);
         // Nothing left to pay with: a second run does nothing.
         assertThat(autoPay(sponsor).outcome()).isEqualTo("NONE");
 
         cash(sponsor, 1000);
         assertThat(autoPay(sponsor).paid()).isEqualByComparingTo("700");
-        assertThat(row(invoiceId)).containsEntry("status", QbFees.PAID);
+        // Q119f (boards S24, S25): the automatic payment made it paid, and the sponsor's bills say so.
+        assertThat(row(invoiceId)).containsEntry("status", QbFees.PAID).containsEntry("auto_paid", true);
+        assertThat(items("qb.sponsor.fee-invoices", sponsorToken(sponsor), Map.of())).singleElement()
+            .satisfies(bill -> assertThat(bill).containsEntry("autoPaid", true));
         assertThat(balance(sponsor, QbWallets.CASH)).isEqualByComparingTo("300");
         // Paid in full: the invoice is not paid twice.
         assertThat(autoPay(sponsor).outcome()).isEqualTo("NONE");

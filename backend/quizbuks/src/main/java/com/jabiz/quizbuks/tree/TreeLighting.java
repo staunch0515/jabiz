@@ -294,6 +294,8 @@ public final class TreeLighting {
         Set<String> held = new LinkedHashSet<>(TreeLights.held(list(ctx, AWARDS).stream()
             .map(row -> new TreeLights.Award(String.valueOf(row.id()), text(row.get("achievementId")))).toList(),
             list(ctx, AWARD_REVOCATIONS).stream().map(row -> String.valueOf((Object) row.get("awardId"))).toList()));
+        // Q118d-2: the achievements revoked by hand are never given again (the node is lit all the same).
+        Set<String> barred = com.jabiz.quizbuks.achievement.AchievementBars.barredBy(list(ctx, AWARD_REVOCATIONS));
         Map<Candidate, EntityInstance> nodes = new LinkedHashMap<>();
         for (EntityInstance node : list(ctx, NODES)) {
             Candidate key = new Candidate(String.valueOf((Object) node.get("treeId")),
@@ -405,7 +407,8 @@ public final class TreeLighting {
             lit.add(candidate.nodeId());
             litKeys.add(done.key());
             // Q118d: the achievement got now, unless held already (by another node, or by the answers): one award.
-            if (achievement != null && held.add(String.valueOf(achievement))) {
+            if (achievement != null && !barred.contains(String.valueOf(achievement))
+                && held.add(String.valueOf(achievement))) {
                 earned.add(String.valueOf(achievement));
                 Map<String, Object> award = new LinkedHashMap<>();
                 award.put("subjectKind", subject(ctx));
