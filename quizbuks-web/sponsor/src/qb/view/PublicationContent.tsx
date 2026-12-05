@@ -15,7 +15,8 @@ import { QBVIEW } from './messages'
 import { SponsorPicture } from './SponsorPicture'
 import { VideoPlayer } from './VideoPlayer'
 import { useVideoFailed } from '../videoFailures'
-import { prizeName, scoreBands, timeLeft } from './startPage'
+import { scoreBands, timeLeft } from './startPage'
+import { prizeOf } from './prize'
 
 /** The time limit as people read it: minutes, with seconds when not whole. */
 export function useDuration() {
@@ -210,8 +211,8 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
 
   // The reward card: the prize (what the highest tier pays, its name from the Sponsor's words), the skill point
   // passing lights (decision of 2026-12-03: only the bound node, while not lit) and the node's achievement.
-  const prize = p.rewardMethod === 'OFFLINE_REDEEM' ? prizeName(p.redeemDescription)
-    : p.rewardMethod === 'DIGITAL_PRIZE' ? prizeName(p.digitalDescription) : null
+  // Q123e: cash is "现金奖励 · 值 N 学分" (no money, decision of batch 2).
+  const prize = prizeOf(p) ?? (p.rewardMethod === 'SPONSOR_CASH' ? t('feed.cashReward') : null)
   const amount = formatKudos(p.maxReward)
   const winners = count(p.winners)
   const placesLeft = count(p.maxWinners) == null || winners == null ? null : Math.max(0, p.maxWinners! - winners)

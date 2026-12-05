@@ -141,7 +141,7 @@ function TopUpLimitNote() {
  * lost answer) starts one top-up only. The server checks the amount's range and the sponsor (approved, not banned,
  * verified) and words its refusals.
  */
-function TopUpDialog({ open, onOpenChange, preferred }: {
+export function TopUpDialog({ open, onOpenChange, preferred }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   /** F-F3: where a top-up goes first when both are offered (cash on the platform fee account's tab). */
@@ -333,7 +333,7 @@ function CashAccount({ wallet }: { wallet: SponsorWallet }) {
 }
 
 /** One direction of the exchange: an amount and a button; the server's problem shown as it says it. */
-function Exchange({ toKudos, max }: { toKudos: boolean; max: number }) {
+export function Exchange({ toKudos, max, onDone }: { toKudos: boolean; max: number; onDone?: () => void }) {
   const { t } = useTranslation(SPONSOR)
   const id = useId()
   const queryClient = useQueryClient()
@@ -347,6 +347,7 @@ function Exchange({ toKudos, max }: { toKudos: boolean; max: number }) {
       setText('')
       setKey(crypto.randomUUID())
       await queryClient.invalidateQueries({ queryKey: WALLET_QUERY })
+      onDone?.()
     },
   })
   const name = toKudos ? 'buy' : 'sell'

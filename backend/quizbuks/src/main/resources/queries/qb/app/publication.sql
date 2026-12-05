@@ -71,6 +71,7 @@ results:
   maxReward:      { from: QbPublicationCard.maxReward }
   rewardMethod:   { from: QbPublicationCard.rewardMethod }
   redeemDescription: { from: QbPublicationCard.redeemDescription }
+  prizeName:      { from: QbPublicationCard.prizeName }
   digitalDelivery: { from: QbPublicationCard.digitalDelivery }
   digitalDescription: { from: QbPublicationCard.digitalDescription }
   audience:       { from: QbPublicationCard.audience }
@@ -161,6 +162,7 @@ SELECT
     d.maxReward AS maxReward,
     d.rewardMethod AS rewardMethod,
     d.redeemDescription AS redeemDescription,
+    d.prizeName AS prizeName,
     d.digitalDelivery AS digitalDelivery,
     d.digitalDescription AS digitalDescription,
     d.audience AS audience,
@@ -278,6 +280,9 @@ SELECT
     c.{{QbPublicationCard.rewardMethod}}   AS rewardMethod,
     coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'redeemDescription',
              c.{{QbPublicationCard.redeemDescription}}) AS redeemDescription,
+    -- Q123e: the prize's name, in the language shown (none on cards from before it: the page takes the description's).
+    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'prizeName',
+             c.{{QbPublicationCard.prizeName}}) AS prizeName,
     c.{{QbPublicationCard.digitalDelivery}} AS digitalDelivery,
     coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'digitalDescription',
              c.{{QbPublicationCard.digitalDescription}}) AS digitalDescription,

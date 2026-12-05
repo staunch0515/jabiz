@@ -451,6 +451,8 @@ export interface InvoiceRow {
   issuedOn: string
   dueOn: string | null
   paidAt: string | null
+  /** Q119f: paid in full by the automatic payment from the platform fee account ("已付 · 自动", board S25). */
+  autoPaid: boolean
   /** F-M13: when it was voided. */
   voidedAt: string | null
   documentRunId: string | null
@@ -486,6 +488,7 @@ export async function searchFeeInvoices({ sorts, offset, limit }: TopUpSearch) {
       issuedOn: String(row.issuedOn ?? ''),
       dueOn: str(row.dueOn),
       paidAt: str(row.paidAt),
+      autoPaid: row.autoPaid === true || row.autoPaid === 'true',
       voidedAt: str(row.voidedAt),
       documentRunId: str(row.documentRunId),
     })),
@@ -500,6 +503,8 @@ export const invoiceOwed = (invoice: { total: number; paidAmount: number; credit
 export interface ChargeRow {
   chargeId: string
   kind: 'MONTHLY' | 'MANUAL'
+  /** The charge's kind as the server says it (`FeeRules`: AUDIENCE, DISTRIBUTION, …; Q119f's bills name it). */
+  kindCode: string
   period: string
   billingMode: BillingMode
   amount: number
@@ -519,6 +524,7 @@ export async function searchFeeCharges({ sorts, offset, limit }: TopUpSearch) {
     items: page.items.map((row): ChargeRow => ({
       chargeId: String(row.chargeId),
       kind: row.kind === 'MANUAL' ? 'MANUAL' : 'MONTHLY',
+      kindCode: String(row.kind ?? ''),
       period: String(row.period ?? ''),
       billingMode: row.billingMode === 'POSTPAID' ? 'POSTPAID' : 'PREPAID',
       amount: num(row.amount),

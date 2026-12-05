@@ -220,6 +220,8 @@ export interface SummaryValues {
   /** Q22: how the reward reaches the taker, and the prize when it is collected at the sponsor's place. */
   rewardMethod?: RewardMethod
   redeemDescription?: string | null
+  /** Q123e: the prize's name, with a prize collected at the Sponsor's place or a digital one. */
+  prizeName?: string | null
   /** Q33: a digital prize's delivery, what the winner gets, and the days a sponsor has to send one by hand. */
   digitalDelivery?: DigitalDelivery | null
   digitalDescription?: string | null
@@ -329,6 +331,8 @@ function useSummaryItems(values: SummaryValues): DescriptionItem[] {
     { key: 'maxWinners', label: t('publishing.field.maxWinners'), value: values.maxWinners ?? noLimit },
     { key: 'rewardMethod', label: t('publishing.field.rewardMethod'),
       value: <span data-testid="summary-reward-method">{methodLabel(method)}</span> },
+    ...(method === 'OFFLINE_REDEEM' || method === 'DIGITAL_PRIZE' ? [{ key: 'prizeName', label: t('publishing.field.prizeName'),
+      value: <span data-testid="summary-prize-name">{values.prizeName || notSet}</span> }] : []),
     ...(method === 'OFFLINE_REDEEM' ? [{ key: 'redeemDescription', label: t('publishing.field.redeemDescription'),
       value: <span className="whitespace-pre-line" data-testid="summary-redeem">{values.redeemDescription || notSet}</span> }] : []),
     ...(method === 'DIGITAL_PRIZE' ? [

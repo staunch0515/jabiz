@@ -32,6 +32,24 @@ public final class QbAchievements {
     public static final String MY_AWARDS = "urn:jabiz:dataset:me:" + AWARD;
     public static final String MY_AWARD_REVOCATIONS = "urn:jabiz:dataset:me:" + AWARD_REVOCATION;
     public static final String MY_TALLIES = "urn:jabiz:dataset:me:" + TALLY;
+    /** Q118d-2: a request to revoke one award by hand (another member approves it). */
+    public static final String REVOKE_REQUEST = "QbAchievementRevokeRequest";
+    /** Q118d-2: an owner asking to judge now, by an achievement's current rule, everyone who answered them. */
+    public static final String REAWARD = "QbAchievementReaward";
+    /** Q118d-2: a person judged by a reaward (one row a person). */
+    public static final String REAWARD_ITEM = "QbAchievementReawardItem";
+    /** Q118d-2: why an award was revoked: its lit record was ({@value #LIT}), or by hand ({@value #MANUAL}, a bar). */
+    public static final String LIT = "LIT";
+    public static final String MANUAL = "MANUAL";
+    public static final List<String> REVOCATION_KINDS = List.of(LIT, MANUAL);
+    public static final String REVOCATION_KIND_DICTIONARY = "urn:jabiz:dict:quizbuks:achievement-revocation-kind";
+    public static final String REVOKE_STATUS_DICTIONARY = "urn:jabiz:dict:quizbuks:achievement-revoke-status";
+    public static final String REVOKE_REVIEW = "REVIEW";
+    public static final String REVOKE_DONE = "REVOKED";
+    public static final String REVOKE_REJECTED = "REJECTED";
+    public static final String REAWARD_STATUS_DICTIONARY = "urn:jabiz:dict:quizbuks:achievement-reaward-status";
+    public static final String RUNNING = "RUNNING";
+    public static final String DONE = "DONE";
     /** A Sponsor's own awards (the subject is the caller as a Sponsor: challenges). */
     public static final String MY_SPONSOR_AWARDS = "urn:jabiz:dataset:me-sponsor:" + AWARD;
     public static final String MY_SPONSOR_AWARD_REVOCATIONS = "urn:jabiz:dataset:me-sponsor:" + AWARD_REVOCATION;
@@ -144,10 +162,16 @@ public final class QbAchievements {
             .asText(REASON_LENGTH, true));
         eb.field("revokedAt", f -> f.physicalColumn("revoked_at").immutable(true).required(true)
             .asTemporal(TemporalRole.EVENT_TIME));
+        // Q118d-2: LIT or MANUAL (a bar, AchievementBars); none before Q118d-2, read as LIT. A MANUAL one names the
+        // achievement barred and the request approved.
+        eb.field("kind", f -> f.physicalColumn("kind").immutable(true)
+            .asCode(REVOCATION_KIND_DICTIONARY, REVOCATION_KINDS.toArray(String[]::new)));
+        eb.field("achievementId", f -> f.physicalColumn("achievement_id").immutable(true).asText(ID_LENGTH));
+        eb.field("requestId", f -> f.physicalColumn("request_id").immutable(true).asText(ID_LENGTH));
         eb.temporal(t -> t.allowScheduled(false).writeOnce());
         eb.listView("default", lv -> lv
-            .columns("awardId", "subjectKind", "subjectId", "revokedAt")
-            .filters("awardId", "subjectKind", "subjectId", "litId")
+            .columns("awardId", "subjectKind", "subjectId", "kind", "revokedAt")
+            .filters("awardId", "subjectKind", "subjectId", "litId", "kind", "achievementId")
             .sorts("revokedAt")
             .defaultSort("revokedAt", false));
     });
@@ -178,6 +202,105 @@ public final class QbAchievements {
             .filters("subjectId", "ownerId", "scopeKey")
             .sorts("countedAt")
             .defaultSort("countedAt", false));
+    });
+
+    /** Q118d-2: a request to revoke one award (an ordinary table), as the lit records' (QbTreeLitRevokeRequest). */
+    public static final EntityDefinition REVOKE_REQUEST_ENTITY = EntityDefinition.define(REVOKE_REQUEST, eb -> {
+        eb.physicalTable("qb_achievement_revoke_request");
+        eb.primaryKey("requestId");
+        eb.field("requestId", f -> f.physicalColumn("request_id").immutable(true).required(true).generated(true)
+            .asSemanticIdentity("urn:jabiz:entity:quizbuks:achievement-revoke-request"));
+        eb.field("awardId", f -> f.physicalColumn("award_id").immutable(true).required(true).processOnly()
+            .asText(ID_LENGTH));
+        eb.field("achievementId", f -> f.physicalColumn("achievement_id").immutable(true).required(true)
+            .processOnly().asText(ID_LENGTH));
+        eb.field("ownerId", f -> f.physicalColumn("owner_id").immutable(true).required(true).processOnly()
+            .asText(OWNER_LENGTH));
+        eb.field("subjectKind", f -> f.physicalColumn("subject_kind").immutable(true).required(true).processOnly()
+            .asCode(com.jabiz.quizbuks.tree.QbTrees.LIT_SUBJECT_DICTIONARY,
+                com.jabiz.quizbuks.tree.QbTrees.LIT_SUBJECTS.toArray(String[]::new)));
+        eb.field("subjectId", f -> f.physicalColumn("subject_id").immutable(true).required(true).processOnly()
+            .asText(OWNER_LENGTH));
+        // The operator whose members review it (the owner's); none: the platform's (the official Sponsor's).
+        eb.field("operatorId", f -> f.physicalColumn("operator_id").immutable(true).processOnly()
+            .asText(ID_LENGTH));
+        eb.field("reason", f -> f.physicalColumn("reason").immutable(true).required(true).processOnly()
+            .asText(REASON_LENGTH, true));
+        eb.field("status", f -> f.physicalColumn("status").required(true).processOnly()
+            .asCode(REVOKE_STATUS_DICTIONARY, REVOKE_REVIEW, REVOKE_DONE, REVOKE_REJECTED));
+        eb.field("requestedBy", f -> f.physicalColumn("requested_by").immutable(true).required(true).processOnly()
+            .asText(OWNER_LENGTH));
+        eb.field("requestedAt", f -> f.physicalColumn("requested_at").immutable(true).required(true).processOnly()
+            .asTemporal(TemporalRole.EVENT_TIME));
+        eb.field("approvalRequestId", f -> f.physicalColumn("approval_request_id").processOnly().asText(ID_LENGTH));
+        eb.field("decidedAt", f -> f.physicalColumn("decided_at").processOnly().asTemporal(TemporalRole.EVENT_TIME));
+        eb.field("rejectReason", f -> f.physicalColumn("reject_reason").processOnly().asText(REASON_LENGTH, true));
+        eb.field("version", f -> f.physicalColumn("version").asVersion());
+        eb.stateTransitions("status", st -> st
+            .initial(REVOKE_REVIEW)
+            .from(REVOKE_REVIEW).to(REVOKE_DONE, REVOKE_REJECTED));
+        eb.listView("default", lv -> lv
+            .columns("subjectId", "achievementId", "status", "requestedBy", "requestedAt")
+            .filters("subjectId", "achievementId", "awardId", "ownerId", "status", "operatorId", "requestedAt")
+            .sorts("requestedAt")
+            .defaultSort("requestedAt", false));
+    });
+
+    /** Q118d-2: a reaward (an ordinary table): RUNNING until no one is left to judge, then DONE. */
+    public static final EntityDefinition REAWARD_ENTITY = EntityDefinition.define(REAWARD, eb -> {
+        eb.physicalTable("qb_achievement_reaward");
+        eb.primaryKey("reawardId");
+        eb.field("reawardId", f -> f.physicalColumn("reaward_id").immutable(true).required(true).generated(true)
+            .asSemanticIdentity("urn:jabiz:entity:quizbuks:achievement-reaward"));
+        eb.field("achievementId", f -> f.physicalColumn("achievement_id").immutable(true).required(true)
+            .processOnly().asText(ID_LENGTH));
+        eb.field("ownerId", f -> f.physicalColumn("owner_id").immutable(true).required(true).processOnly()
+            .asText(OWNER_LENGTH));
+        // The rule's revision when asked (the judging reads the rule in force: a newer one if it changed since).
+        eb.field("ruleRevision", f -> f.physicalColumn("rule_revision").immutable(true).required(true)
+            .processOnly().asNumeric(9, 0));
+        eb.field("status", f -> f.physicalColumn("status").required(true).processOnly()
+            .asCode(REAWARD_STATUS_DICTIONARY, RUNNING, DONE));
+        eb.field("requestedBy", f -> f.physicalColumn("requested_by").immutable(true).required(true).processOnly()
+            .asText(OWNER_LENGTH));
+        eb.field("requestedAt", f -> f.physicalColumn("requested_at").immutable(true).required(true).processOnly()
+            .asTemporal(TemporalRole.EVENT_TIME));
+        eb.field("finishedAt", f -> f.physicalColumn("finished_at").processOnly()
+            .asTemporal(TemporalRole.EVENT_TIME));
+        // When DONE: the people judged, and those who got it then.
+        eb.field("judged", f -> f.physicalColumn("judged").processOnly().asNumeric(9, 0));
+        eb.field("awarded", f -> f.physicalColumn("awarded").processOnly().asNumeric(9, 0));
+        eb.field("version", f -> f.physicalColumn("version").asVersion());
+        eb.stateTransitions("status", st -> st.initial(RUNNING).from(RUNNING).to(DONE));
+        eb.listView("default", lv -> lv
+            .columns("achievementId", "ownerId", "status", "requestedAt", "finishedAt", "judged", "awarded")
+            .filters("achievementId", "ownerId", "status", "requestedAt")
+            .sorts("requestedAt")
+            .defaultSort("requestedAt", false));
+    });
+
+    /** Q118d-2: a person judged by a reaward (written once; one a person and reaward). */
+    public static final EntityDefinition REAWARD_ITEM_ENTITY = EntityDefinition.define(REAWARD_ITEM, eb -> {
+        eb.physicalTable("qb_achievement_reaward_item");
+        eb.primaryKey("itemId");
+        eb.field("itemId", f -> f.physicalColumn("item_id").immutable(true).required(true).generated(true)
+            .asSemanticIdentity("urn:jabiz:entity:quizbuks:achievement-reaward-item"));
+        eb.field("reawardId", f -> f.physicalColumn("reaward_id").immutable(true).required(true).processOnly()
+            .asText(ID_LENGTH));
+        eb.field("subjectId", f -> f.physicalColumn("subject_id").immutable(true).required(true).processOnly()
+            .asText(OWNER_LENGTH));
+        // Whether this judging gave them the achievement.
+        eb.field("awarded", f -> f.physicalColumn("awarded").immutable(true).required(true).processOnly()
+            .asBool());
+        eb.field("judgedAt", f -> f.physicalColumn("judged_at").immutable(true).required(true).processOnly()
+            .asTemporal(TemporalRole.EVENT_TIME));
+        eb.field("version", f -> f.physicalColumn("version").asVersion());
+        eb.unique("uk_qb_achievement_reaward_item", "reawardId", "subjectId");
+        eb.listView("default", lv -> lv
+            .columns("reawardId", "subjectId", "awarded", "judgedAt")
+            .filters("reawardId", "subjectId", "awarded")
+            .sorts("judgedAt")
+            .defaultSort("judgedAt", false));
     });
 
     private QbAchievements() {

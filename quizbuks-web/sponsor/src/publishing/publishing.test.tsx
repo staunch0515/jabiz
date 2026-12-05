@@ -1150,7 +1150,7 @@ describe('the reward method (Q22)', () => {
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ rewardMethod: 'PLATFORM', redeemDescription: null, audience: 'PUBLIC' })
   })
 
-  it('offers the allowed methods, asks a prize for its description, and shows both in the summary', async () => {
+  it('offers the allowed methods, asks a prize for its name and description, and shows them in the summary', async () => {
     const { processCalls } = server({ methods: 'PLATFORM,SPONSOR_CASH,OFFLINE_REDEEM',
       processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
     window.history.replaceState(null, '', '/publications/p1?section=reward')
@@ -1159,14 +1159,21 @@ describe('the reward method (Q22)', () => {
     expect(within(choice).getAllByRole('radio')).toHaveLength(3)
     expect(screen.queryByTestId('publication-redeem')).toBeNull()
     await userEvent.click(within(choice).getByTestId('publication-method-OFFLINE_REDEEM'))
+    // Q123e: the prize's name, at most 40 characters, before its description.
+    const prizeName = await screen.findByTestId('publication-prize-name')
+    expect(prizeName).toHaveAttribute('maxlength', '40')
+    expect(prizeName).toBeRequired()
+    expect(screen.getByText('The name takers see on the home page, e.g. A tasting pack of old-tree pu-erh')).toBeInTheDocument()
+    await userEvent.type(prizeName, ' A coffee ')
     await userEvent.type(await screen.findByTestId('publication-redeem'), 'A coffee at our counter')
     await userEvent.click(screen.getByTestId('publication-next'))
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ rewardMethod: 'OFFLINE_REDEEM',
-      redeemDescription: 'A coffee at our counter' })
+      prizeName: 'A coffee', redeemDescription: 'A coffee at our counter' })
     await openSection('check')
     await waitFor(() => expect(screen.getByTestId('summary-reward-method')).toHaveTextContent("Prize at the Sponsor's place"))
     expect(screen.getByTestId('summary-redeem')).toHaveTextContent('A coffee at our counter')
+    expect(screen.getByTestId('summary-prize-name')).toHaveTextContent('A coffee')
   })
 
   it('shows the highest reward one attempt may win when the platform caps it (Q28)', async () => {

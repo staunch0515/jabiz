@@ -208,6 +208,12 @@ final class QbFirstLaunchChecks {
                 problems.add(new Problem(place + ".redeemDescription", "redeemDescription",
                     Map.of("max", PublishingLimits.REDEEM_DESCRIPTION_LENGTH)));
             }
+            if (extra.prizeName() != null && (extra.prizeName().isBlank()
+                || extra.prizeName().codePointCount(0, extra.prizeName().length())
+                    > com.jabiz.quizbuks.publishing.PrizeNames.LENGTH)) {
+                problems.add(new Problem(place + ".prizeName", "prizeName",
+                    Map.of("max", com.jabiz.quizbuks.publishing.PrizeNames.LENGTH)));
+            }
             Instant start = extra.start(launch);
             Instant end = extra.end();
             if (start == null) {
@@ -300,7 +306,7 @@ final class QbFirstLaunchChecks {
     private static final Set<String> OPERATOR_KEYS = Set.of("key", "name", "default", "lead", "members");
     private static final Set<String> SPONSOR_KEYS = Set.of("operator", "package", "rewardMethods", "publications");
     private static final Set<String> PUBLICATION_KEYS = Set.of("rewardMethod", "redeemDescription", "startAt",
-        "endAt");
+        "endAt", "prizeName");
 
     /** The sections' shapes: lists and maps where they belong, and no key the first launch does not read. */
     private static void shapes(Map<String, Object> document, List<Problem> problems) {
