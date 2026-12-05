@@ -147,8 +147,8 @@ public final class PublicationSettingsFile {
         settings.put("rewardMethod", oneOf(REWARD_METHODS, v.get("rewardMethod"), "PLATFORM"));
         settings.put("redeemDescription", textOrNull(v.get("redeemDescription")));
         // Q123e: the prize's name; a file from before it has none (the save then takes the description's first
-        // sentence).
-        settings.put("prizeName", textOrNull(v.get("prizeName")));
+        // sentence). Read only when the file has it, as the page reads it (settings.ts).
+        if (v.containsKey("prizeName")) settings.put("prizeName", textOrNull(v.get("prizeName")));
         settings.put("digitalDelivery", oneOf(DIGITAL_DELIVERIES, v.get("digitalDelivery"), null));
         settings.put("digitalDescription", textOrNull(v.get("digitalDescription")));
         settings.put("digitalSendDays", intOrNull(v.get("digitalSendDays")));
@@ -199,8 +199,11 @@ public final class PublicationSettingsFile {
         input.put("rewardMethod", method);
         input.put("redeemDescription", "OFFLINE_REDEEM".equals(method) ? trimmedOrNull(settings.get("redeemDescription"))
             : null);
-        input.put("prizeName", com.jabiz.quizbuks.publishing.PrizeNames.named(method)
-            ? trimmedOrNull(settings.get("prizeName")) : null);
+        // Only a prize with a name sends one, as the page does (api.ts inputOf): the input of the other methods is
+        // as it was before Q123e.
+        if (com.jabiz.quizbuks.publishing.PrizeNames.named(method)) {
+            input.put("prizeName", trimmedOrNull(settings.get("prizeName")));
+        }
         if (digital) {
             input.put("digitalDelivery", settings.get("digitalDelivery"));
             input.put("digitalDescription", trimmedOrNull(settings.get("digitalDescription")));
