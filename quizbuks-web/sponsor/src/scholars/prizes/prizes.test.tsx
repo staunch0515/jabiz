@@ -97,8 +97,10 @@ function server({ queue = BOARD_QUEUE, counts = { waiting: 3, store: 3, cash: 0,
         return json(200, { items: [counts], offset: 0, limit: 1 })
       case '/api/queries/qb.sponsor.prizes-done': {
         const q = params.q as string | undefined
-        const items = done.filter((r) => !q || String(r.takerName).includes(q) || String(r.publicationName).includes(q))
-        return json(200, { items, offset: 0, limit: 20, total: q ? items.length : doneTotal })
+        const by = params.handledBy as string | undefined
+        const items = done.filter((r) => (!q || String(r.takerName).includes(q) || String(r.publicationName).includes(q))
+          && (!by || r.how === 'STAFF'))
+        return json(200, { items, offset: 0, limit: 20, total: q || by ? items.length : doneTotal })
       }
       case '/api/queries/qb.sponsor.prize-stock':
         return json(200, { items: [
@@ -332,6 +334,31 @@ describe('the prize claims (Q119e, board S15–17)', () => {
     expect(queries('qb.sponsor.prizes-done').at(-1)).toMatchObject({ params: { q: '陈晨' } })
     expect(queries('qb.sponsor.prizes-done').at(-1)?.params).not.toHaveProperty('since')
     await expectAccessible()
+  })
+
+  it('take a staff member\'s handovers from the address (Q119g S34 看交付记录) and keep them on the way to all', async () => {
+    const { queries } = server()
+    open('/scholars/prizes?handledBy=u1')
+    const done = await screen.findByTestId('prizes-done')
+    await waitFor(() => expect(within(done).getAllByTestId('prize-done-row')).toHaveLength(1))
+    expect(within(done).getByTestId('prize-done-row')).toHaveAttribute('data-how', 'STAFF')
+    expect(queries('qb.sponsor.prizes-done').at(-1)).toMatchObject({ params: { handledBy: 'u1' } })
+    expect(screen.getByTestId('prizes-done-all')).toHaveAttribute('href', '/scholars/prizes/done?handledBy=u1')
+
+    await userEvent.click(screen.getByTestId('prizes-done-all'))
+    expect(window.location.pathname + window.location.search).toBe('/scholars/prizes/done?handledBy=u1')
+    await waitFor(() => expect(queries('qb.sponsor.prizes-done').at(-1)?.params).not.toHaveProperty('since'))
+    expect(queries('qb.sponsor.prizes-done').at(-1)).toMatchObject({ params: { handledBy: 'u1' } })
+    await userEvent.type(screen.getByTestId('prizes-done-search'), '陈晨')
+    await userEvent.click(screen.getByRole('button', { name: '查找' }))
+    await waitFor(() => expect(queries('qb.sponsor.prizes-done').at(-1)).toMatchObject({
+      params: { q: '陈晨', handledBy: 'u1' } }))
+    expect(window.location.search).toBe('?handledBy=u1')
+
+    // Back in history the filter goes with the address; without one there is none.
+    window.history.pushState(null, '', '/scholars/prizes')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    await waitFor(() => expect(queries('qb.sponsor.prizes-done').at(-1)?.params).not.toHaveProperty('handledBy'))
   })
 
   it('fit a phone without sideways scrolling: one column', async () => {

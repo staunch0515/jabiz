@@ -126,6 +126,12 @@ class PrizeQueueIT extends PlayItSupport {
             org.assertj.core.groups.Tuple.tuple(renPrize, "SCANNED"),
             org.assertj.core.groups.Tuple.tuple(akiPrize, "SELF"),
             org.assertj.core.groups.Tuple.tuple(cashRewardId, "PAID"));
+        // By who handed it over (Q119g S34 看交付记录): the sponsor's own confirmation only; a scanned one and cash are
+        // nobody's at the counter; someone who handed nothing over has none.
+        assertThat(rows("qb.sponsor.prizes-done", token, Map.of("since", since.toString(), "handledBy", "SELF")))
+            .extracting(row -> row.get("itemId")).containsExactly(akiPrize);
+        assertThat(rows("qb.sponsor.prizes-done", token, Map.of("since", since.toString(), "handledBy", "no-such-user")))
+            .isEmpty();
         assertThat(rows("qb.sponsor.prizes-done", token, Map.of("since", since.toString(), "q", "Cash")))
             .singleElement().satisfies(row -> assertThat(row).containsEntry("kind", "CASH"));
         assertThat(rows("qb.sponsor.prizes-done", token, Map.of("since", clock.instant().plusSeconds(1).toString())))

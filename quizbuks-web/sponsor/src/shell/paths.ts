@@ -21,6 +21,10 @@ export const CASH_REWARDS_PATH = prizesPath('cash')
 export const DIGITAL_PRIZES_PATH = prizesPath('digital')
 /** Q119e: every prize handed over, paid or sent, one row each ("看全部已完成的"). */
 export const PRIZES_DONE_PATH = '/scholars/prizes/done'
+/** The prizes a staff member (their user id) or the Sponsor (SELF) handed over: the done lists' filter in the address. */
+export const HANDLED_BY_PARAM = 'handledBy'
+export const prizesDonePath = (handledBy?: string | null) =>
+  (handledBy ? `${PRIZES_DONE_PATH}?${HANDLED_BY_PARAM}=${encodeURIComponent(handledBy)}` : PRIZES_DONE_PATH)
 export const CONVERSATIONS_PATH = '/scholars/conversations'
 export const NOTICES_PATH = '/scholars/notices'
 /** Q119e (S19b): the invitation lists of the invited-only publications; `?publication=` picks one. */

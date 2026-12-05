@@ -82,9 +82,11 @@ export interface DoneRow {
   doneAt: string
 }
 
-export async function readPrizesDone({ since, q, offset, limit }: {
+export async function readPrizesDone({ since, q, handledBy, offset, limit }: {
   since?: string | null
   q?: string | null
+  /** A staff member's user id, or SELF: only the store prizes they handed over. */
+  handledBy?: string | null
   offset: number
   limit: number
 }): Promise<{ items: DoneRow[]; total: number }> {
@@ -92,6 +94,7 @@ export async function readPrizesDone({ since, q, offset, limit }: {
   if (since) params.since = since
   const text = q?.trim()
   if (text) params.q = text
+  if (handledBy) params.handledBy = handledBy
   const page = await runQuery<Row>('qb.sponsor.prizes-done', { params, offset, limit, count: true })
   return {
     total: page.total ?? page.items.length,
@@ -164,10 +167,10 @@ export async function readProvidedClaims(): Promise<QueueRow[]> {
 }
 
 /** The provided benefits handed over (since a time, found by code or taker), as the done rows, newest first. */
-export async function readProvidedDone({ since, q, limit }: { since?: string | null; q?: string | null; limit: number }):
-  Promise<{ items: DoneRow[]; total: number }> {
-  const page = await searchRedemptions({ provided: true, status: 'REDEEMED', since, q: q ?? undefined, offset: 0,
-    limit })
+export async function readProvidedDone({ since, q, handledBy, limit }: { since?: string | null; q?: string | null;
+  handledBy?: string | null; limit: number }): Promise<{ items: DoneRow[]; total: number }> {
+  const page = await searchRedemptions({ provided: true, status: 'REDEEMED', since, q: q ?? undefined, handledBy,
+    offset: 0, limit })
   const items = page.items
     .filter((row) => row.redeemedAt && (!since || row.redeemedAt >= since))
     .map((row): DoneRow => ({

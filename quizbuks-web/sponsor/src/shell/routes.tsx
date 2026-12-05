@@ -74,6 +74,7 @@ import {
   NEW_PARAM,
   NOTICES_PATH,
   PRIZES_DONE_PATH,
+  HANDLED_BY_PARAM,
   PRIZES_PATH,
   type PrizesFilter,
   STATS_PATH,
@@ -130,8 +131,11 @@ export function pageOf(path: string, search: string, state: ShellState): ReactNo
   if (assetTab) return <AssetsPage key={adding ? 'new' : 'library'} tab={assetTab} adding={adding} />
 
   // Q119e (S15–S19b): the Takers' area.
-  if (path === PRIZES_PATH) return <PrizesPage key={search} filter={prizesFilterOf(params.get('filter'))} />
-  if (path === PRIZES_DONE_PATH) return <PrizesDonePage />
+  if (path === PRIZES_PATH) {
+    return <PrizesPage key={search} filter={prizesFilterOf(params.get('filter'))}
+      handledBy={params.get(HANDLED_BY_PARAM) || undefined} />
+  }
+  if (path === PRIZES_DONE_PATH) return <PrizesDonePage key={search} handledBy={params.get(HANDLED_BY_PARAM) || undefined} />
   if (path === CONVERSATIONS_PATH) return <ConversationsPage />
   if (path === NOTICES_PATH) {
     return <NoticesPage key={search} adding={adding} noticeId={params.get('notice') ?? undefined} />

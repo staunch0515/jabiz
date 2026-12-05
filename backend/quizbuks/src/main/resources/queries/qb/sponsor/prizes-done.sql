@@ -11,6 +11,7 @@ datasets:
 params:
   since: { kind: { type: temporal, role: EVENT_TIME }, description: "Only those done at or after this time (the page's today: the start of the Sponsor's day)" }
   q:     { kind: { type: text, maxLength: 100 }, description: "Only those whose taker's name or publication's name contains this text" }
+  handledBy: { kind: { type: text, maxLength: 128 }, description: "Only prizes handed over in store by this staff member (one of qb.sponsor.redemption-handlers' handlerId), or SELF for those the sponsor confirmed (Q119g S34 看交付记录)" }
 results:
   itemId:          { kind: { type: text, maxLength: 36 } }
   kind:            { kind: { type: text, maxLength: 10 } }
@@ -33,7 +34,9 @@ permissions: [qb.publication.write]
 --   SELF     the sponsor confirmed a claim;  STAFF  one of the sponsor's staff did (handlerName, Q39);
 --   PAID     a cash reward marked paid (Q32);  SENT  a digital prize delivered (Q33).
 -- Another sponsor's benefit is handed over by its provider, not here (fulfillerId), as in qb.sponsor.redemptions.
--- The text is found as written: strpos takes it literally.
+-- The text is found as written: strpos takes it literally. handledBy keeps the store rows a person handed over, as how
+-- says it (SELF the sponsor, a staff member's user id STAFF; a scanned one nobody handed over); cash and digital ones
+-- are nobody's at the counter, so none of them.
 SELECT x.*
 FROM (
     SELECT
@@ -55,6 +58,11 @@ FROM (
     LEFT JOIN {{QbProfile}} b ON b.{{QbProfile.userId}} = r.{{QbRedemption.redeemedBy}}
                              AND r.{{QbRedemption.redeemedBy}} <> r.{{QbRedemption.publisherId}}
     WHERE r.{{QbRedemption.status}} = 'REDEEMED' AND r.{{QbRedemption.fulfillerId}} IS NULL
+      AND (CAST(:handledBy AS text) IS NULL
+           OR r.{{QbRedemption.claimKind}} <> 'ROTATING'
+              AND (CAST(:handledBy AS text) = 'SELF' AND r.{{QbRedemption.redeemedBy}} = r.{{QbRedemption.publisherId}}
+                   OR r.{{QbRedemption.redeemedBy}} <> r.{{QbRedemption.publisherId}}
+                      AND r.{{QbRedemption.redeemedBy}} = CAST(:handledBy AS text)))
     UNION ALL
     SELECT
         CAST(k.{{QbCashReward.cashRewardId}} AS varchar(36)),
@@ -71,6 +79,7 @@ FROM (
     JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = k.{{QbCashReward.publicationId}}
     LEFT JOIN {{QbProfile}} p ON p.{{QbProfile.userId}} = k.{{QbCashReward.userId}}
     WHERE k.{{QbCashReward.status}} IN ('MARKED_PAID', 'CONFIRMED') AND k.{{QbCashReward.markedPaidAt}} IS NOT NULL
+      AND CAST(:handledBy AS text) IS NULL
     UNION ALL
     SELECT
         CAST(g.{{QbDigitalPrize.digitalPrizeId}} AS varchar(36)),
@@ -87,6 +96,7 @@ FROM (
     JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = g.{{QbDigitalPrize.publicationId}}
     LEFT JOIN {{QbProfile}} p ON p.{{QbProfile.userId}} = g.{{QbDigitalPrize.userId}}
     WHERE g.{{QbDigitalPrize.status}} IN ('DELIVERED', 'CONFIRMED') AND g.{{QbDigitalPrize.deliveredAt}} IS NOT NULL
+      AND CAST(:handledBy AS text) IS NULL
 ) x
 WHERE (CAST(:since AS timestamptz) IS NULL OR x.doneAt >= :since)
   AND (CAST(:q AS text) IS NULL

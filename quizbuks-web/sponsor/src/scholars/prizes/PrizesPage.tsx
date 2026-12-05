@@ -14,7 +14,11 @@ import './messages'
  * columns on a wide screen, one on a phone (the right column under the list). It replaces the redeem, cash and
  * digital pages of Q22, Q32 and Q33.
  */
-export function PrizesPage({ filter }: { filter: PrizesFilter }) {
+export function PrizesPage({ filter, handledBy }: {
+  filter: PrizesFilter
+  /** From the address (`?handledBy=`, Q119g S34 看交付记录): today's done only those this person handed over. */
+  handledBy?: string
+}) {
   const { t } = useTranslation(SPONSOR)
   return (
     <section className="flex flex-col gap-[18px]" data-testid={PRIZES_IDS.page} data-filter={filter}>
@@ -22,7 +26,7 @@ export function PrizesPage({ filter }: { filter: PrizesFilter }) {
       <div className="flex flex-wrap items-start gap-5">
         <section aria-label={t('prizes.queueLabel')} className="flex min-w-0 flex-[999_1_640px] flex-col gap-3">
           <PrizeQueue filter={filter} />
-          <DoneToday />
+          <DoneToday handledBy={handledBy} />
         </section>
         <CounterAside />
       </div>
@@ -31,12 +35,12 @@ export function PrizesPage({ filter }: { filter: PrizesFilter }) {
 }
 
 /** Every prize done, one row each ("看全部已完成的"), searched by taker or publication. */
-export function PrizesDonePage() {
+export function PrizesDonePage({ handledBy }: { handledBy?: string }) {
   const { t } = useTranslation(SPONSOR)
   return (
     <section className="flex flex-col gap-[18px]" data-testid={PRIZES_IDS.donePage}>
       <AreaPageHeader title={t('prizes.all.title')} description={t('prizes.all.intro')} />
-      <DoneAll />
+      <DoneAll handledBy={handledBy} />
     </section>
   )
 }

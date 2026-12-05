@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../../messages'
 import { problemText } from '../../qb/problems'
 import { spaLink } from '../../shell/links'
-import { PRIZES_DONE_PATH } from '../../shell/paths'
+import { prizesDonePath } from '../../shell/paths'
 import { useShellState } from '../../shell/context'
 import { byTime, PRIZES_DONE_QUERY, readPrizesDone, readProvidedDone, startOfToday, type DoneRow } from './api'
 import { prizeText, whenText } from './format'
@@ -22,10 +22,11 @@ const PAGE_SIZE = 20
  * What was done, the Sponsor's own and (Q89b-1, when they provide benefits) the other Sponsors' benefits they handed
  * over, merged by time: the first `limit` of both from the start, so a later page reads the earlier ones again.
  */
-async function readDone(benefits: boolean, since: string | null, q: string | null, offset: number, limit: number) {
-  if (!benefits) return readPrizesDone({ since, q, offset, limit })
-  const [own, provided] = await Promise.all([readPrizesDone({ since, q, offset: 0, limit: offset + limit }),
-    readProvidedDone({ since, q, limit: offset + limit })])
+async function readDone(benefits: boolean, since: string | null, q: string | null, handledBy: string | null,
+  offset: number, limit: number) {
+  if (!benefits) return readPrizesDone({ since, q, handledBy, offset, limit })
+  const [own, provided] = await Promise.all([readPrizesDone({ since, q, handledBy, offset: 0, limit: offset + limit }),
+    readProvidedDone({ since, q, handledBy, limit: offset + limit })])
   const items = [...own.items, ...provided.items].sort((a, b) => byTime(b.doneAt, a.doneAt))
   return { items: items.slice(offset, offset + limit), total: own.total + provided.total }
 }
@@ -52,13 +53,16 @@ function DoneLine({ row, now }: { row: DoneRow; now: Date }) {
 
 const CARD = 'bg-card divide-border flex flex-col divide-y overflow-hidden rounded-xl border'
 
-/** "今天已完成 N 份" (board S15–17): today's latest, then the way to all of them. */
-export function DoneToday() {
+/**
+ * "今天已完成 N 份" (board S15–17): today's latest, then the way to all of them. With `handledBy` (from the address) only
+ * those that person handed over, and the way to all of theirs.
+ */
+export function DoneToday({ handledBy }: { handledBy?: string }) {
   const { t, i18n } = useTranslation(SPONSOR)
   const { benefits } = useShellState()
   const [since] = useState(() => startOfToday())
-  const done = useQuery({ queryKey: [...PRIZES_DONE_QUERY, 'today', since, benefits],
-    queryFn: () => readDone(benefits, since, null, 0, TODAY_ROWS),
+  const done = useQuery({ queryKey: [...PRIZES_DONE_QUERY, 'today', since, benefits, handledBy ?? null],
+    queryFn: () => readDone(benefits, since, null, handledBy ?? null, 0, TODAY_ROWS),
     refetchInterval: POLL_EVERY, refetchIntervalInBackground: false })
   const now = new Date(done.dataUpdatedAt)
   return (
@@ -85,7 +89,7 @@ export function DoneToday() {
               {done.data.items.map((row) => <DoneLine key={`${row.kind}-${row.itemId}`} row={row} now={now} />)}
             </ul>
           )}
-          {spaLink(PRIZES_DONE_PATH, {
+          {spaLink(prizesDonePath(handledBy), {
             'data-testid': PRIZES_IDS.doneAll,
             className: 'text-primary hover:bg-accent/40 focus-visible:ring-ring flex items-center justify-between px-5 '
               + 'py-3 text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-inset',
@@ -97,16 +101,19 @@ export function DoneToday() {
   )
 }
 
-/** Every prize done, one row each, found by taker or publication (`q`), a page at a time. */
-export function DoneAll() {
+/**
+ * Every prize done, one row each, found by taker or publication (`q`), a page at a time; with `handledBy` (from the
+ * address, Q119g S34 看交付记录) only those that person handed over, kept while searching and paging.
+ */
+export function DoneAll({ handledBy }: { handledBy?: string }) {
   const { t, i18n } = useTranslation(SPONSOR)
   const id = useId()
   const { benefits } = useShellState()
   const [text, setText] = useState('')
   const [q, setQ] = useState('')
   const [page, setPage] = useState(0)
-  const done = useQuery({ queryKey: [...PRIZES_DONE_QUERY, 'all', q, page, benefits],
-    queryFn: () => readDone(benefits, null, q, page * PAGE_SIZE, PAGE_SIZE), placeholderData: keepPreviousData })
+  const done = useQuery({ queryKey: [...PRIZES_DONE_QUERY, 'all', q, page, benefits, handledBy ?? null],
+    queryFn: () => readDone(benefits, null, q, handledBy ?? null, page * PAGE_SIZE, PAGE_SIZE), placeholderData: keepPreviousData })
   const now = new Date(done.dataUpdatedAt)
   const total = done.data?.total ?? 0
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
