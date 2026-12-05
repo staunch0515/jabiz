@@ -32,7 +32,7 @@ public final class PublicationSettingsFile {
         "SAME_REGION_AS_REFERRER");
     static final List<String> CONTENT_LANGUAGES = List.of("ja", "zh", "en");
     static final List<String> TEXT_FIELDS = List.of("name", "redeemDescription", "digitalDescription",
-        "referralDescription");
+        "referralDescription", "prizeName");
 
     /** Why a value is not a settings file this reads. */
     public enum Problem { NOT_SETTINGS, NEWER_VERSION }
@@ -146,6 +146,9 @@ public final class PublicationSettingsFile {
         settings.put("tiers", tiers);
         settings.put("rewardMethod", oneOf(REWARD_METHODS, v.get("rewardMethod"), "PLATFORM"));
         settings.put("redeemDescription", textOrNull(v.get("redeemDescription")));
+        // Q123e: the prize's name; a file from before it has none (the save then takes the description's first
+        // sentence). Read only when the file has it, as the page reads it (settings.ts).
+        if (v.containsKey("prizeName")) settings.put("prizeName", textOrNull(v.get("prizeName")));
         settings.put("digitalDelivery", oneOf(DIGITAL_DELIVERIES, v.get("digitalDelivery"), null));
         settings.put("digitalDescription", textOrNull(v.get("digitalDescription")));
         settings.put("digitalSendDays", intOrNull(v.get("digitalSendDays")));
@@ -196,6 +199,11 @@ public final class PublicationSettingsFile {
         input.put("rewardMethod", method);
         input.put("redeemDescription", "OFFLINE_REDEEM".equals(method) ? trimmedOrNull(settings.get("redeemDescription"))
             : null);
+        // Only a prize with a name sends one, as the page does (api.ts inputOf): the input of the other methods is
+        // as it was before Q123e.
+        if (com.jabiz.quizbuks.publishing.PrizeNames.named(method)) {
+            input.put("prizeName", trimmedOrNull(settings.get("prizeName")));
+        }
         if (digital) {
             input.put("digitalDelivery", settings.get("digitalDelivery"));
             input.put("digitalDescription", trimmedOrNull(settings.get("digitalDescription")));

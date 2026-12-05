@@ -6,11 +6,11 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { reasonsOf } from '../content/QuizTransfer'
 import { SPONSOR } from '../messages'
-import { submitAllDrafts, type Submitted } from '../profile/package'
-import '../profile/packageMessages'
+import { submitAllDrafts, type Submitted } from './submitAll'
+import './submitAllMessages'
 
 /**
- * "Submit all drafts" (F-C4, D-Q103-5): after the sponsor confirms, submits the drafts of the Sponsor's knowledge maps
+ * "Submit all drafts" (D-Q103-5; not part of the sponsor package, it submits any drafts): after the sponsor confirms, submits the drafts of the Sponsor's knowledge maps
  * never in effect and then every draft publication, one after the other through the processes the pages use; a draft
  * refused is skipped and listed with the server's reasons (funds short, a map not in effect yet …). The reviews go on
  * one by one as for any.
@@ -44,7 +44,7 @@ export function SubmitAllDraftsButton({ size = 'default' }: { size?: 'default' |
         {progress ? t('submitAll.running', progress) : t('submitAll.button')}
       </Button>
       <ConfirmDialog open={asking} onOpenChange={setAsking} title={t('submitAll.title')}
-        description={t('submitAll.text')} confirmLabel={t('submitAll.confirm')} cancelLabel={t('package.cancel')}
+        description={t('submitAll.text')} confirmLabel={t('submitAll.confirm')} cancelLabel={t('submitAll.cancel')}
         onConfirm={() => void run()} />
       <Dialog open={results !== null} onOpenChange={(open) => !open && setResults(null)}>
         <DialogContent data-testid="submit-all-results">

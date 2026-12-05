@@ -10,10 +10,10 @@ import { GainMark, TimeLeftText } from '../qb/view/FeedCard'
 import { LazyImage } from '../qb/view/LazyImage'
 import { QBVIEW } from '../qb/view/messages'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
-import { prizeName } from '../qb/view/timeLeft'
 import { VideoPoster } from '../qb/view/VideoPoster'
 import { useVideoFailed } from '../qb/videoFailures'
 import '../frame/messages'
+import { prizeOf } from '../qb/view/prize'
 
 /** A video's length as the board ⑫ writes it on the cover: "1:35", "12:04", "1:02:10". */
 export function lengthText(seconds: number): string {
@@ -29,8 +29,7 @@ export function lengthText(seconds: number): string {
  * otherwise, a survey what answering earns; an entry fee after it.
  */
 export function rewardLine(card: FeedCard, t: TFunction): string {
-  const prize = card.rewardMethod === 'OFFLINE_REDEEM' ? prizeName(card.redeemDescription)
-    : card.rewardMethod === 'DIGITAL_PRIZE' ? prizeName(card.digitalDescription) : null
+  const prize = prizeOf(card)
   const reward = card.kind === 'SURVEY' ? t('feed.surveyReward', { amount: formatKudos(card.maxReward) })
     : prize ?? t('feed.upTo', { amount: formatKudos(card.maxReward) })
   return [

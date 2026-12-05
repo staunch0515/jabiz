@@ -22,16 +22,17 @@ import { LazyImage } from '../qb/view/LazyImage'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { INBOX_PATH, INBOX_QUERY, markItem, readInboxItem, targetOf, type InboxItem, type ItemKind } from './api'
 import './messages'
+import { prizeOf } from '../qb/view/prize'
 
 /** The near-black button across the page (⑪e ⑪f ⑪g). */
 const GO = 'bg-foreground text-background hover:bg-foreground/90 h-12 w-full rounded-full text-base font-bold'
 
 /** ⑪f: what passing the notice's quiz offers and how long it is open ("门票 1 张 · 值 300 学分 · 还剩 28 天"). */
 export function offerLine(publication: Pick<PublicationView, 'maxReward' | 'redeemDescription' | 'digitalDescription'
-  | 'rewardMethod' | 'endAt'>, at: string, t: (key: string, options?: Record<string, unknown>) => string): string {
+  | 'rewardMethod' | 'endAt' | 'prizeName'>, at: string, t: (key: string, options?: Record<string, unknown>) => string): string {
   const amount = publication.maxReward ? formatKudos(publication.maxReward) : ''
-  const offer = publication.rewardMethod === 'OFFLINE_REDEEM' ? publication.redeemDescription
-    : publication.rewardMethod === 'DIGITAL_PRIZE' ? publication.digitalDescription : null
+  // Q123e: the prize by its name.
+  const offer = prizeOf(publication)
   const worth = offer && amount ? t('history.row.worth', { name: offer, amount })
     : amount ? t('history.row.upTo', { amount }) : ''
   const left = Number.isFinite(Date.parse(publication.endAt))

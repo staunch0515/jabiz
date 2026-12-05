@@ -12,7 +12,8 @@ import { VideoPlayer } from './VideoPlayer'
 import { VideoPoster } from './VideoPoster'
 import { useVideoFailed } from '../videoFailures'
 import { postAge } from './postAge'
-import { prizeName, timeLeft } from './timeLeft'
+import { timeLeft } from './timeLeft'
+import { prizeOf } from './prize'
 
 /** The icon of each way a reward is paid (Q34): on the cards, the quiz's page and the home's reward menu. */
 export const REWARD_METHOD_ICONS: Record<RewardMethod, LucideIcon> = {
@@ -190,9 +191,10 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
   const textClass = 'mt-0.5 -mb-0.5 block py-0.5 text-[15px] leading-[21px] break-words'
   // What passing earns: a prize by its name (the first sentence of what the sponsor wrote of it, decision 1 of
   // 2026-12-03) and what it is worth; the Kudos otherwise; a survey what answering earns. An entry fee after it (Q88b).
-  const prize = card.rewardMethod === 'OFFLINE_REDEEM' ? prizeName(card.redeemDescription)
-    : card.rewardMethod === 'DIGITAL_PRIZE' ? prizeName(card.digitalDescription) : null
-  const reward = card.kind === 'SURVEY' ? t('feed.surveyReward', { amount: formatKudos(card.maxReward) })
+  // Q123e: cash is "现金奖励 · 值 N 学分", as a prize by its name.
+  const survey = card.kind === 'SURVEY'
+  const prize = prizeOf(card) ?? (!survey && card.rewardMethod === 'SPONSOR_CASH' ? t('feed.cashReward') : null)
+  const reward = survey ? t('feed.surveyReward', { amount: formatKudos(card.maxReward) })
     : prize ?? t('feed.upTo', { amount: formatKudos(card.maxReward) })
   const after = [
     prize ? t('feed.prizeValue', { amount: formatKudos(card.maxReward) }) : null,
@@ -259,11 +261,12 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
               <span className="sr-only">{t(`methods.${card.rewardMethod}Short`)}</span>
             </span>
             {card.kind === 'SURVEY' && <span className="sr-only" data-testid="feed-card-survey">{t('feed.survey')}</span>}
-            <span className={cn('truncate font-bold', after.length === 0 && 'min-w-0')} data-testid="feed-card-reward-text">
+            <span className="min-w-0 truncate font-bold" data-testid="feed-card-reward-text">
               {reward}
             </span>
             {after.length > 0 && (
-              <span className="min-w-0 truncate" data-testid="feed-card-prize-value">· {after.join(' · ')}</span>
+              // The worth is never cut: the name gives way (Q123e, decision 1).
+              <span className="shrink-0 whitespace-nowrap" data-testid="feed-card-prize-value">· {after.join(' · ')}</span>
             )}
           </span>
           <span className="text-muted-foreground ml-1.5 flex shrink-0 items-center gap-0.5" data-testid="feed-card-completions"

@@ -8,7 +8,8 @@ import { HeadsProvider } from '../frame/Header'
 import type { AttemptResult, FeedCard, LightingView, PublicationView, RedeemView } from '../qb/play'
 import type { Graph, GraphNode } from '../qb/tree/states'
 import { ResultView } from './ResultPage'
-import { correctCount, daysLeft, durationSec, litCount, litOpened, monthDay, prizeName } from './result/model'
+import { correctCount, daysLeft, durationSec, litCount, litOpened, monthDay } from './result/model'
+import { prizeNamed } from '../qb/view/prize'
 import { SponsorMoreView } from './result/SponsorMore'
 
 /*
@@ -114,10 +115,11 @@ afterEach(() => vi.clearAllMocks())
 
 describe('the result\'s reckoning', () => {
   it('takes the prize\'s first sentence', () => {
-    expect(prizeName(REDEEM.description)).toBe('古树普洱试饮装 1 份')
-    expect(prizeName('A tea set. For two')).toBe('A tea set')
-    expect(prizeName('一行\n第二行')).toBe('一行')
-    expect(prizeName(null)).toBe('')
+    expect(prizeNamed(null, REDEEM.description)).toBe('古树普洱试饮装 1 份')
+    expect(prizeNamed('试饮装', REDEEM.description)).toBe('试饮装')
+    expect(prizeNamed(null, 'A tea set. For two')).toBe('A tea set')
+    expect(prizeNamed(null, '一行\n第二行')).toBe('一行')
+    expect(prizeNamed(null, null)).toBeNull()
   })
   it('counts the right answers, the time taken and the days left by the calendar', () => {
     const data = attempt({ right: 9, score: 45, passed: true })
@@ -134,6 +136,56 @@ describe('the result\'s reckoning', () => {
     const graph = teaMountain()
     expect(litOpened(graph, 'n1').map((n) => n.nodeId)).toEqual(['o1', 'o2'])
     expect(litCount(graph, 'n1')).toEqual({ lit: 18, total: 32 })
+  })
+})
+
+describe('③ Result: the lighting that followed (Q123e)', () => {
+  /** 茶山 with 海拔与气候 lit after 古茶树 and 采摘季节 after it; 采摘季节 opens 山头小径. */
+  function chained(): Graph {
+    const graph = teaMountain()
+    const node = (nodeId: string, zh: string, lit: boolean, ref: string): GraphNode => ({
+      nodeId, name: { zh }, description: null, seq: 0, lit, unmet: [], gates: [], achievements: [],
+      condition: { op: 'ALL', items: [{ node: ref }, { passed: true }] },
+      refs: [{ node: ref, tree: 't-1', name: null, lit: true }],
+    })
+    return { ...graph, nodes: [...graph.nodes, node('c1', '海拔与气候', true, 'n1'), node('c2', '采摘季节', true, 'c1'),
+      node('o3', '山头小径', false, 'c2')] }
+  }
+  const CHAIN: LightingView = { ...DONE, chainCount: 4, chainDepth: 3, chain: [
+    { treeId: 't-1', nodeId: 'n1', depth: 0, nodeName: DONE.nodeName },
+    { treeId: 't-1', nodeId: 'c2', depth: 2, nodeName: JSON.stringify({ zh: '采摘季节' }) },
+    { treeId: 't-1', nodeId: 'c1', depth: 1, nodeName: JSON.stringify({ zh: '海拔与气候' }) },
+    // Another graph's node counts, but is not drawn on this graph's small map.
+    { treeId: 't-2', nodeId: 'b1', depth: 1, nodeName: JSON.stringify({ zh: '别的图' }) },
+  ] }
+
+  it('counts every node lit and the levels, and numbers this graph\'s nodes on the map in the order they were lit', async () => {
+    readMap.mockResolvedValue(chained())
+    draw(attempt({ right: 9, score: 45, passed: true, lighting: CHAIN }))
+    const card = screen.getByTestId('result-reward')
+    expect(within(card).getByTestId('result-lit-count')).toHaveTextContent(/^点亮了 4 个技能点 · 往深处走了 3 层$/)
+    const map = await within(card).findByTestId('result-lit-map')
+    expect(map).toHaveAttribute('data-chain', '3')
+    // Board ③: 2 and 3 lit by themselves carry ⚡, the last (where the Taker has got to) is one size up.
+    const lit = within(map).getAllByTestId('result-lit-map-lit')
+    expect(lit.map((g) => within(g).queryByTestId('result-lit-map-auto') != null)).toEqual([false, true, true])
+    expect(lit.map((g) => g.getAttribute('data-last'))).toEqual([null, null, 'true'])
+    // The map is tall enough for the last 挑战 pill (named under the node, it reaches past its row).
+    const mapHeight = Number(map.getAttribute('viewBox')!.split(' ')[3])
+    const pills = within(map).getAllByTestId('result-lit-map-pill')
+    const last = pills[pills.length - 1]!
+    expect(Number(last.getAttribute('y')) + Number(last.getAttribute('height'))).toBeLessThanOrEqual(mapHeight - 6)
+    expect(map).toHaveAccessibleName(expect.stringContaining('1 古茶树 · 2 海拔与气候 · 3 采摘季节，依次亮起'))
+    expect(map).toHaveAccessibleName(expect.stringContaining('山头小径'))
+    expect(within(card).getByTestId('result-lit-note')).toHaveTextContent('合格点亮「古茶树」，后 3 个跟着自动点亮；点图看技能图')
+  })
+
+  it('says only how many when the lighting stayed on one level', () => {
+    draw(attempt({ right: 9, score: 45, passed: true, lighting: { ...DONE, chainCount: 2, chainDepth: 1, chain: [
+      { treeId: 't-1', nodeId: 'n1', depth: 0, nodeName: DONE.nodeName },
+      { treeId: 't-2', nodeId: 'b1', depth: 0, nodeName: JSON.stringify({ zh: '别的图' }) }] } }))
+    expect(screen.getByTestId('result-lit-count')).toHaveTextContent(/^点亮了 2 个技能点$/)
+    expect(screen.getByTestId('result-lit-note')).toHaveTextContent('合格点亮「古茶树」，后 1 个跟着自动点亮；点图看技能图')
   })
 })
 
@@ -167,6 +219,9 @@ describe('③ Result: passed, a prize to collect, a node lit', () => {
     const map = await within(card).findByTestId('result-lit-map')
     expect(map).toHaveAccessibleName('刚点亮：古茶树；因此打开了山头与产区 · 台地茶，都可挑战')
     expect(within(map).getAllByTestId('result-lit-opened').map((g) => g.textContent)).toEqual(['山头与产区挑战', '台地茶挑战'])
+    // Each line to an opened node carries a lock; one node lit, so nothing is marked as lit by itself.
+    expect(within(map).getAllByTestId('result-lit-map-lock')).toHaveLength(2)
+    expect(within(map).queryByTestId('result-lit-map-auto')).toBeNull()
     expect(within(card).getByTestId('result-lit-note')).toHaveTextContent('合格点亮「古茶树」；点图看技能图')
     expect(within(card).getByTestId('result-lit-link')).toHaveAttribute('href', expect.stringContaining('/maps/t-1'))
     expect(within(card).getByTestId('result-achievement')).toHaveTextContent('得到成就「古树茶寻访者」')

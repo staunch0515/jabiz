@@ -186,6 +186,8 @@ describe('a visitor', () => {
       session.store('access', 'refresh')
       window.history.replaceState(null, '', '/account')
       const second = render(<App />)
+      // S38: the passkeys' row opens the platform's block in a dialog.
+      await userEvent.click(await screen.findByTestId('account-passkeys-add'))
       expect(await screen.findByTestId('passkeys')).toBeInTheDocument()
       second.unmount()
       vi.restoreAllMocks()
@@ -196,7 +198,7 @@ describe('a visitor', () => {
       server({ sponsor: null })
       render(<App />)
       expect(await screen.findByTestId('account')).toBeInTheDocument()
-      await waitFor(() => expect(screen.queryByTestId('passkeys')).toBeNull())
+      await waitFor(() => expect(screen.queryByTestId('account-passkeys')).toBeNull())
     } finally {
       vi.unstubAllGlobals()
       Reflect.deleteProperty(navigator, 'credentials')
@@ -546,14 +548,14 @@ describe('a signed-in Sponsor', () => {
     await userEvent.click(screen.getByTestId('avatar-menu-open'))
     await userEvent.click(await screen.findByTestId('name-menu-profile'))
     await waitFor(() => expect(window.location.pathname).toBe('/company'))
-    expect(await screen.findByTestId('profile-status')).toHaveAttribute('data-status', 'APPROVED')
-    // The mail server (Q29) and the others are the tabs under the name; the overview a view of the profile.
+    expect(await screen.findByTestId('company-review-status')).toHaveTextContent('Approved')
+    // Q119g (S30–S37): the Sponsor's pages are one row of tabs, the profile current; the public page edits the
+    // approved Sponsor's name, logo and intro (S33), and the application with its terms is not shown again.
     expect(screen.getByTestId('page-tab-mail-server')).toHaveAttribute('href', '/company/mail-server')
     expect(screen.getByTestId('page-tab-profile')).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByTestId('page-view-overview')).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByTestId('page-view-overview')).toBeNull()
     await userEvent.click(screen.getByTestId('page-tab-page'))
-    await userEvent.click(await screen.findByTestId('page-view-basics'))
-    expect(await screen.findByTestId('onboarding-submit')).toHaveTextContent('Save')
+    expect(await screen.findByTestId('sponsor-page')).toBeInTheDocument()
     expect(screen.queryByTestId('onboarding-terms')).toBeNull()
   })
 
@@ -581,6 +583,10 @@ describe('a signed-in Sponsor', () => {
     await waitFor(() => expect(screen.queryByTestId('avatar-menu')).toBeNull())
     // The section's heading takes the focus in the next frame: wait for it, or on a slow machine it lands after "?"
     // opened and closes the help's window.
+    await waitFor(() => expect(document.getElementById('appearance')).toHaveFocus())
+    // openAppearance checks again after 120 ms that the heading has the focus: let that pass too, or it takes the focus
+    // from the help's window just opened and the window closes.
+    await new Promise((resolve) => setTimeout(resolve, 150))
     await waitFor(() => expect(document.getElementById('appearance')).toHaveFocus())
     await userEvent.click(screen.getByTestId('shell-help'))
     await userEvent.click(await screen.findByTestId('help-center'))
@@ -643,12 +649,11 @@ describe('a signed-in Sponsor', () => {
       approvedAt: '2026-10-14T00:00:00Z', revision: 3 }, rewardMethods: 'OFFLINE_REDEEM' })
     window.history.replaceState(null, '', '/wallet')
     render(<App />)
-    // The old address leads to the Kudos wallet's view, which does not show: the accounts' first view instead.
-    await waitFor(() => expect(window.location.pathname).toBe('/money/account'))
+    // The old address leads to the Kudos wallet's page, which does not show: the accounts instead (Q119f).
+    await waitFor(() => expect(window.location.pathname).toBe('/money/accounts'))
     await screen.findByTestId('page-tab-accounts')
-    expect(screen.queryByTestId('page-view-wallet')).toBeNull()
-    expect(screen.getByTestId('page-view-account')).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByTestId('page-view-ai')).toBeInTheDocument()
+    expect(screen.getByTestId('page-tab-accounts')).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByTestId('money-card-wallet')).toBeNull()
     expect(screen.getByTestId('page-tab-transactions')).toBeInTheDocument()
     expect(screen.getByTestId('page-tab-bills')).toBeInTheDocument()
   })
@@ -691,11 +696,15 @@ describe('a signed-in Sponsor', () => {
       reviewStatus: 'APPROVED', revision: 3 } })
     window.history.replaceState(null, '', '/account')
     render(<App />)
-    const section = await screen.findByTestId('account-mail')
+    // S38: the reminders' row opens the platform's block in a dialog.
+    await userEvent.click(await within(await screen.findByTestId('account-mail'))
+      .findByTestId('account-mail-reminders-change'))
+    const section = await screen.findByTestId('account-mail-reminders-change-dialog')
     await waitFor(() => expect(within(section).getAllByTestId('mail-preference')).toHaveLength(2))
     expect(section).toHaveTextContent('Publications short of funds')
     expect(section).toHaveTextContent('Publication ended')
-    expect(section).toHaveTextContent('Mail about your top-ups, the reviews of your publications')
+    expect(screen.getByTestId('account-mail-always-value'))
+      .toHaveTextContent('Top-ups, the reviews of your publications, publications stopped')
     expect(within(section).getByTestId('mail-preference-qb.publication.ended')).not.toBeChecked()
     await userEvent.click(within(section).getByTestId('mail-preference-qb.publication.ended'))
     await waitFor(() => expect(posted).toContainEqual({ path: '/api/auth/mail/preferences',
@@ -707,6 +716,7 @@ describe('a signed-in Sponsor', () => {
       reviewStatus: 'APPROVED', revision: 3 } })
     window.history.replaceState(null, '', '/account')
     render(<App />)
+    await userEvent.click(await screen.findByTestId('account-page-language-change'))
     await userEvent.click(await screen.findByTestId('language-switch'))
     await userEvent.click(await screen.findByRole('option', { name: '中文' }))
     await userEvent.click(await screen.findByRole('button', { name: '暂不' }))
@@ -719,6 +729,7 @@ describe('a signed-in Sponsor', () => {
       reviewStatus: 'APPROVED', revision: 3 } })
     window.history.replaceState(null, '', '/account')
     render(<App />)
+    await userEvent.click(await screen.findByTestId('account-page-language-change'))
     await userEvent.click(await screen.findByTestId('language-switch'))
     await userEvent.click(await screen.findByRole('option', { name: '日本語' }))
     // Nothing changes until the sponsor accepts (decision D49 item 3).

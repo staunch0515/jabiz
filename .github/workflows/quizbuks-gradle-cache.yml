@@ -3,7 +3,8 @@ name: QuizBuks Gradle cache
 # caches to that branch: a pull request into '1.3/quizbuks' reads what a push to '1.3/quizbuks' (or the default branch)
 # saved, never what '1.3/platform' saved. QuizBuks's checks run on pull requests only (quizbuks.yml) and never save, so
 # without this every pull request downloaded the whole set at once and Maven Central answered 429 when several ran
-# together (#751). This one job resolves what the application's jobs build and saves it under the build scripts' hash.
+# together (#751). This one job resolves what the application's jobs build and run with, and saves it under the build
+# scripts' hash.
 on:
   push:
     branches: ['[0-9]*.[0-9]*/quizbuks']
@@ -14,8 +15,10 @@ concurrency:
   group: quizbuks-gradle-cache-${{ github.ref }}
   cancel-in-progress: true
 
+# actions: write only to replace this branch's entry when the job downloaded something it lacked (below).
 permissions:
   contents: read
+  actions: write
 
 jobs:
   save:
@@ -28,11 +31,34 @@ jobs:
           distribution: temurin
           java-version: 21
       # Starts from the newest entry, so only what the build scripts newly ask for is downloaded.
-      - uses: ./.github/actions/gradle-deps
-      # Compiling every module's tests and packaging the jar resolves the classpaths the pull requests' jobs use
+      - id: deps
+        uses: ./.github/actions/gradle-deps
+      - id: before
+        # The downloaded artifacts only (files-2.1): Gradle rewrites its own bookkeeping beside them on every run.
+        run: echo "files=$(find ~/.gradle/caches/modules-2/files-2.1 -type f 2>/dev/null | wc -l)" >> "$GITHUB_OUTPUT"
+      # Compiling every module's tests and packaging the jar resolves the classpaths the pull requests' jobs build with
       # (build-application's check, the e2e jobs' bootJar, the docs job's tests); nothing is tested here.
       - run: ./gradlew testClasses :quizbuks:bootJar
         working-directory: backend
+      # What the jobs run with and compiling does not ask for: the test engines and launcher, platformCheck's runtime
+      # (tools/quizbuks/ci/resolve-dependencies.init.gradle). Without it every shard fetched them itself (#883: 429).
+      - run: ./gradlew --init-script ../tools/quizbuks/ci/resolve-dependencies.init.gradle resolveRunDependencies
+        working-directory: backend
+      # A cache entry is never overwritten: with the build scripts unchanged the key exists already and the save below
+      # would keep the old downloads. When this run downloaded files the restored entry lacked, the branch's entry of
+      # that key is removed first; pull requests starting in between restore the newest older entry.
+      - name: Replace the entry when it lacked something
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: ${{ steps.deps.outputs.key }}
+          BEFORE: ${{ steps.before.outputs.files }}
+        run: |
+          after=$(find ~/.gradle/caches/modules-2/files-2.1 -type f | wc -l)
+          echo "files: $BEFORE restored, $after now"
+          if [ "$after" -gt "$BEFORE" ]; then
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches?key=$KEY&ref=$GITHUB_REF" --silent \
+              && echo "removed the entry $KEY of $GITHUB_REF" || echo "no entry $KEY of $GITHUB_REF yet"
+          fi
       - uses: ./.github/actions/gradle-deps
         with:
           save: 'true'

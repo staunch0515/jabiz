@@ -72,7 +72,8 @@ export function PassPrizeCard({ read, onNotThis, onNext }: {
     )
   }
   const data = prize.data
-  const description = data.description ?? ''
+  // Q123e: the name the Sponsor gave the prize; what they wrote of it for a publication from before the name.
+  const description = data.prizeName ?? data.description ?? ''
   if (done) {
     return (
       <div className="flex flex-col items-center gap-2 pt-6 text-center" data-testid="pass-handed">

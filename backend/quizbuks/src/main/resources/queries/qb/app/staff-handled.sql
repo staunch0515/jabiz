@@ -17,6 +17,7 @@ results:
   publicationName: { from: QbPublicationCard.name }
   takerName:       { from: QbProfile.displayName }
   description:     { from: QbRedemption.description }
+  prizeName:       { from: QbPublicationCard.prizeName }
   amount:          { from: QbRedemption.amount }
   redeemedAt:      { from: QbRedemption.redeemedAt }
 list:
@@ -50,6 +51,8 @@ SELECT
     -- Q121e (the requester 2026-12-03): a staff member sees the taker's name as its first character and "**".
     left(p.{{QbProfile.displayName}}, 1) || '**' AS takerName,
     r.{{QbRedemption.description}}   AS description,
+    -- Q123e: the prize's name (a referral's prize is described by the referral).
+    CASE WHEN r.{{QbRedemption.sourceKind}} IS DISTINCT FROM 'REFERRAL' THEN c.{{QbPublicationCard.prizeName}} END AS prizeName,
     r.{{QbRedemption.amount}}        AS amount,
     r.{{QbRedemption.redeemedAt}}    AS redeemedAt
 FROM {{QbSponsorStaff}} s

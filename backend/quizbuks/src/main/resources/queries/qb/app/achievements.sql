@@ -1,6 +1,6 @@
 /*---
 id: qb.app.achievements
-description: "Q123b (boards ⑲, ⑲c) and Q118d (plans/impl/Q118d.md §2.4): the caller's achievements, one row each. Held ones (held true, newest first): each award not revoked (tree.TreeLights#held, the one definition), how it was got (source NODE: the graph and node lit, and the quiz whose pass lit it; RECORD: the rule on the answers, basis what it counted then), who issues it (and the handle of their published page) and its certificate; a node from before Q118 that issues a certificate by its names only is a row of its own (source NODE, no achievement). Close ones (held false, 快得到的): a node in effect in one of the caller's graphs (qb.app.trees) grants an achievement the caller does not hold and some but not all of the outermost items of its condition hold (source NODE, progress [{done, need}]: all: every item of an \"all\"; n of an \"at least n\"; an \"any\" is not listed; an inner group counts as not holding); or an achievement with a rule on the answers the caller does not hold and has started on (source RECORD, progress [{item, done, need}] in the order of achievement.RecordRules#progress). ratio is how close, for the order."
+description: "Q123b (boards ⑲, ⑲c) and Q118d (plans/impl/Q118d.md §2.4): the caller's achievements, one row each. Held ones (held true, newest first): each award not revoked (tree.TreeLights#held, the one definition), how it was got (source NODE: the graph and node lit, and the quiz whose pass lit it; RECORD: the rule on the answers, basis what it counted then), who issues it (and the handle of their published page) and its certificate; a node from before Q118 that issues a certificate by its names only is a row of its own (source NODE, no achievement). Close ones (held false, 快得到的): a node in effect in one of the caller's graphs (qb.app.trees) grants an achievement the caller does not hold and some but not all of the outermost items of its condition hold (source NODE, progress [{done, need}]: all: every item of an \"all\"; n of an \"at least n\"; an \"any\" is not listed; an inner group counts as not holding); or an achievement with a rule on the answers the caller does not hold and has started on (source RECORD, progress [{item, done, need}] in the order of achievement.RecordRules#progress). ratio is how close, for the order. Q118d-2: an achievement revoked from the caller by hand (MANUAL) is never a close one."
 entities: [QbAchievementAward, QbAchievementAwardRevocation, QbAchievementTally, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeNodeRef, QbTreeLit, QbTreeLitRevocation, QbAttempt, QbPublicationCard, QbAchievement, QbSponsor, QbSponsorPage, QbCertificate]
 datasets:
   QbAchievementAward: urn:jabiz:dataset:me:QbAchievementAward
@@ -112,6 +112,10 @@ nodes AS (
                AND EXISTS (SELECT 1 FROM mine WHERE mine.treeId = CAST(t.{{QbTree.treeId}} AS text))))
       AND n.{{QbTreeNode.achievementId}} IS NOT NULL
       AND NOT EXISTS (SELECT 1 FROM awards w WHERE w.achievementId = n.{{QbTreeNode.achievementId}})
+      -- Q118d-2: an achievement revoked from the caller by hand is barred for good: never close again.
+      AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} b
+                      WHERE b.{{QbAchievementAwardRevocation.kind}} = 'MANUAL'
+                        AND b.{{QbAchievementAwardRevocation.achievementId}} = n.{{QbTreeNode.achievementId}})
       AND NOT EXISTS (SELECT 1 FROM lit WHERE lit.treeId = n.{{QbTreeNode.treeId}}
                                             AND lit.nodeId = n.{{QbTreeNode.nodeId}})
 ),
@@ -163,6 +167,10 @@ ruled AS (
       AND a.{{QbAchievement.status}} = 'ACTIVE'
       AND t.{{QbAchievementTally.finished}} > 0
       AND NOT EXISTS (SELECT 1 FROM awards w WHERE w.achievementId = CAST(a.{{QbAchievement.achievementId}} AS text))
+      -- Q118d-2: an achievement revoked from the caller by hand is barred for good: never close again.
+      AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} b
+                      WHERE b.{{QbAchievementAwardRevocation.kind}} = 'MANUAL'
+                        AND b.{{QbAchievementAwardRevocation.achievementId}} = CAST(a.{{QbAchievement.achievementId}} AS text))
 )
 SELECT h.key AS key, h.achievementId AS achievementId,
        CAST(coalesce(CAST(a.{{QbAchievement.name}} AS jsonb), CAST(h.certificateNames AS jsonb)) AS text) AS name,

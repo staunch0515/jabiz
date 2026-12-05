@@ -4,10 +4,11 @@ description: >-
   The certificates people hold, newest first (Q77; F-S5a): whose, of which source - a lit node's (with the map, the node, the
   names, the issuer, whether its verify page is shared and when the lighting was revoked) or Q77's certification with its
   holding - the name on it and the key (support checks one a verifier asks about); a user's for their page
-entities: [QbCertificate, QbTreeLitRevocation]
+entities: [QbCertificate, QbTreeLitRevocation, QbAchievementAwardRevocation]
 datasets:
   QbCertificate: urn:jabiz:dataset:default:QbCertificate
   QbTreeLitRevocation: urn:jabiz:dataset:default:QbTreeLitRevocation
+  QbAchievementAwardRevocation: urn:jabiz:dataset:default:QbAchievementAwardRevocation
 params:
   userId: { like: QbCertificate.userId, description: Only this user's }
 results:
@@ -57,7 +58,10 @@ SELECT
     c.{{QbCertificate.verifyKey}}            AS verifyKey,
     c.{{QbCertificate.language}}             AS language,
     c.{{QbCertificate.issuedAt}}             AS issuedAt,
-    (SELECT max(v.{{QbTreeLitRevocation.revokedAt}}) FROM {{QbTreeLitRevocation}} v
-     WHERE v.{{QbTreeLitRevocation.litId}} = c.{{QbCertificate.litId}}) AS revokedAt
+    -- Q118d-2: a RECORD certificate is revoked with its award.
+    coalesce((SELECT max(v.{{QbTreeLitRevocation.revokedAt}}) FROM {{QbTreeLitRevocation}} v
+              WHERE v.{{QbTreeLitRevocation.litId}} = c.{{QbCertificate.litId}}),
+             (SELECT max(w.{{QbAchievementAwardRevocation.revokedAt}}) FROM {{QbAchievementAwardRevocation}} w
+              WHERE w.{{QbAchievementAwardRevocation.awardId}} = c.{{QbCertificate.awardId}})) AS revokedAt
 FROM {{QbCertificate}} c
 WHERE (CAST(:userId AS text) IS NULL OR c.{{QbCertificate.userId}} = :userId)

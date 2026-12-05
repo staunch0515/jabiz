@@ -23,6 +23,7 @@ import { Link } from '../qb/router'
 import { LazyImage } from '../qb/view/LazyImage'
 import { CoverPlaceholder } from '../qb/Illustrations'
 import { minutesUntil } from './PublicationPage'
+import { prizeNamed } from '../qb/view/prize'
 
 /** Rows per page of the history. */
 export const HISTORY_PAGE = 20
@@ -96,7 +97,8 @@ export function answeredRow(row: HistoryRow, at: string, t: (key: string, option
     state = t('history.row.inProgress', { count: left })
     tone = 'warning'
     const worth = row.maxReward ? formatKudos(row.maxReward) : ''
-    const offer = row.offerRedeem ?? row.offerDigital
+    // Q123e: the prize by its name (a publication from before it: the description's first sentence).
+    const offer = row.offerRedeem || row.offerDigital ? prizeNamed(row.prizeName, row.offerRedeem ?? row.offerDigital) : null
     const text = offer && worth ? t('history.row.worth', { name: offer, amount: worth })
       : worth ? t('history.row.upTo', { amount: worth }) : ''
     line = { text, reward: false, action: t('history.row.actions.continue') }
@@ -123,13 +125,13 @@ export function answeredRow(row: HistoryRow, at: string, t: (key: string, option
       line = { text: t('history.row.cash', { amount, code: row.cashCode ?? '' }), reward: true, to: result,
         action: status === 'DISPUTED' ? t('history.row.actions.view') : t('history.row.actions.confirm') }
     } else if (status && row.rewardStatus === 'REDEEM') {
-      const worth = t('history.row.worth', { name: row.redeemDescription ?? t('history.row.prize'), amount })
+      const worth = t('history.row.worth', { name: prizeNamed(row.prizeName, row.redeemDescription) ?? t('history.row.prize'), amount })
       line = status === 'CLAIMED'
         ? { text: `${worth} · ${t('history.row.withSponsor')}`, reward: true, to: result, action: t('history.row.actions.view') }
         : { text: `${worth} · ${t('history.row.daysLeft', { count: daysLeft(row.redeemExpiresAt, at) })}`, reward: true,
           to: result, action: t('history.row.actions.collect') }
     } else if (status && row.rewardStatus === 'DIGITAL') {
-      const worth = t('history.row.worth', { name: row.digitalDescription ?? t('history.row.digitalPrize'), amount })
+      const worth = t('history.row.worth', { name: prizeNamed(row.prizeName, row.digitalDescription) ?? t('history.row.digitalPrize'), amount })
       const when = status === 'DUE' && row.digitalSendBy
         ? t('history.row.sendBy', { date: dayText(row.digitalSendBy, at, language, t('history.row.today')) })
         : status === 'DELIVERED' ? t('history.row.delivered') : status === 'DISPUTED' ? t('history.row.disputed')
@@ -199,27 +201,45 @@ export function HistoryItem({ row, at, onContinue, starting }: { row: HistoryRow
  * prize or the digital prize stands (also the wallet's list of a method's rewards, Q58).
  */
 export function RewardLine({ row }: { row: HistoryRow }) {
-  const { t } = useTranslation(APP)
+  const { t, i18n: { language } } = useTranslation(APP)
+  const amount = formatKudos(row.reward)
+  // Q123e (boards ⑯e ⑯f): a prize says its name and worth first, "试饮装 · 值 100 学分 · 还剩 29 天".
+  const prize = row.rewardStatus === 'REDEEM' ? prizeNamed(row.prizeName, row.redeemDescription)
+    : row.rewardStatus === 'DIGITAL' ? prizeNamed(row.prizeName, row.digitalDescription) : null
+  const at = new Date().toISOString()
+  const redeemState = (status: string) => {
+    const left = status === 'DUE' ? daysLeft(row.redeemExpiresAt, at) : null
+    return left ? t('history.row.daysLeft', { count: left }) : t(`result.redeemState.${status}`)
+  }
+  const digitalState = (status: string) => status === 'DUE' && row.digitalSendBy
+    ? t('history.row.sendBy', { date: dayText(row.digitalSendBy, at, language, t('history.row.today')) })
+    : status === 'DELIVERED' ? t('history.row.delivered') : status === 'DISPUTED' ? t('history.row.disputed')
+      : status === 'OVERDUE' ? t('history.row.overdue') : ''
   return (
     <>
-      {row.rewardStatus === 'PAID' && <span>{t('history.paid', { amount: formatKudos(row.reward) })}</span>}
+      {row.rewardStatus === 'PAID' && <span>{t('history.paid', { amount })}</span>}
       {row.rewardStatus === 'PENDING' && (
-        <span className="text-warning">{t('history.pending', { amount: formatKudos(row.reward) })}</span>
+        <span className="text-warning">{t('history.pending', { amount })}</span>
       )}
       {row.rewardStatus === 'CASH' && row.cashStatus && (
         <span data-testid="history-cash" data-status={row.cashStatus}>
-          {t(`history.cash.${row.cashStatus}`, { amount: formatKudos(row.reward), code: row.cashCode ?? '' })}
+          {t(`history.cash.${row.cashStatus}`, { amount, code: row.cashCode ?? '' })}
         </span>
       )}
       {row.rewardStatus === 'REDEEM' && (
         <span data-testid="history-redeem" data-status={row.redeemStatus ?? ''}>
-          {t(`history.redeem.${row.redeemStatus ?? 'DUE'}`, { amount: formatKudos(row.reward) })}
+          {prize
+            ? [t('history.row.worth', { name: prize, amount }), redeemState(row.redeemStatus ?? 'DUE')].join(' · ')
+            : t(`history.redeem.${row.redeemStatus ?? 'DUE'}`, { amount })}
         </span>
       )}
       {row.rewardStatus === 'DIGITAL' && (
         <span data-testid="history-digital" data-status={row.digitalStatus ?? ''}>
-          {t(`history.digital.${row.digitalStatus ?? 'DUE'}`, { amount: formatKudos(row.reward),
-            time: row.digitalSendBy ? formatWhen(row.digitalSendBy) : '' })}
+          {prize
+            ? [t('history.row.worth', { name: prize, amount }), digitalState(row.digitalStatus ?? 'DUE')].filter(Boolean)
+              .join(' · ')
+            : t(`history.digital.${row.digitalStatus ?? 'DUE'}`, { amount,
+              time: row.digitalSendBy ? formatWhen(row.digitalSendBy) : '' })}
         </span>
       )}
     </>

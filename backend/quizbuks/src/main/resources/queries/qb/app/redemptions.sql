@@ -18,6 +18,7 @@ results:
   sponsorCompany:  { from: QbSponsor.company }
   amount:          { from: QbRedemption.amount }
   description:     { from: QbRedemption.description }
+  prizeName:       { from: QbPublicationCard.prizeName }
   status:          { from: QbRedemption.status }
   dueAt:           { from: QbRedemption.dueAt }
   expiresAt:       { from: QbRedemption.expiresAt }
@@ -41,6 +42,8 @@ SELECT
     sp.{{QbSponsor.company}}         AS sponsorCompany,
     r.{{QbRedemption.amount}}        AS amount,
     r.{{QbRedemption.description}}   AS description,
+    -- Q123e: the prize's name (a referral's prize is described by the referral).
+    CASE WHEN r.{{QbRedemption.sourceKind}} IS DISTINCT FROM 'REFERRAL' THEN c.{{QbPublicationCard.prizeName}} END AS prizeName,
     r.{{QbRedemption.status}}        AS status,
     r.{{QbRedemption.dueAt}}         AS dueAt,
     r.{{QbRedemption.expiresAt}}     AS expiresAt,

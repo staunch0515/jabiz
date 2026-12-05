@@ -47,5 +47,33 @@ check "the workflow does not repeat app.env's values" "! grep -q 'QB_ADMIN_ROLES
 # Unknown options are refused; playwright's arguments go after --.
 check "an unknown option is refused" "! QB_E2E_STATE='$work/state' '$script' run --nope >/dev/null 2>&1"
 
+# One run at a time on this machine: a run waits for the lock, and says who holds it when the wait is over. The
+# holder here is this test (alive) with another state directory; nothing is started before the lock is taken.
+lock=$work/lock
+hold() { rm -rf "$lock"; mkdir -p "$lock"; echo "$1" > "$lock/pid"; echo "$2" > "$lock/state"; }
+hold $$ "$work/other"
+refused=$(QB_E2E_STATE="$work/state" QB_E2E_LOCK="$lock" QB_E2E_LOCK_WAIT=0 "$script" run 2>&1) && ran=true || ran=false
+check "a second run does not start while another holds the machine" "! \$ran && [[ \$refused == *'another e2e run holds this machine'*'$work/other'* ]]"
+check "the refused run leaves the holder's lock" "[[ \$(cat '$lock/pid') == $$ ]]"
+refused=$(QB_E2E_STATE="$work/state" QB_E2E_LOCK="$lock" QB_E2E_LOCK_WAIT=0 "$script" first-launch 2>&1) && ran=true || ran=false
+check "nor does a first launch" "! \$ran && [[ \$refused == *'another e2e run holds this machine'* ]]"
+
+# `stop` gives back the lock its own state directory left (a kept application), and never another's.
+QB_E2E_STATE="$work/state" QB_E2E_LOCK="$lock" "$script" stop >/dev/null
+check "stop leaves another checkout's lock" "test -d '$lock'"
+sleep 0 & gone=$!; wait $gone
+hold $gone "$work/state"; touch "$lock/kept"
+QB_E2E_STATE="$work/state" QB_E2E_LOCK="$lock" "$script" stop >/dev/null
+check "stop gives back the lock of the run it kept" "! test -e '$lock'"
+
+# A lock nothing holds (its run is gone and kept nothing alive) is taken over: the run gets past the lock and fails
+# on the next thing instead (here: a PATH with what the script needs up to there and no java, so nothing starts).
+mkdir "$work/bin"
+for tool in bash cat mkdir mv rm dirname sleep; do ln -s "$(command -v $tool)" "$work/bin/$tool"; done
+hold $gone "$work/other"
+stale=$(QB_E2E_STATE="$work/state" QB_E2E_LOCK="$lock" QB_E2E_LOCK_WAIT=0 PATH="$work/bin" "$script" run 2>&1) || true
+check "a stale lock is taken over" "[[ \$stale == *'java is needed'* ]]"
+check "and given back when the run ends" "! test -e '$lock'"
+
 if [[ $failures -gt 0 ]]; then echo "$failures failure(s)"; exit 1; fi
 echo "all passed"
