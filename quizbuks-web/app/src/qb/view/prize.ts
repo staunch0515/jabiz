@@ -26,8 +26,18 @@ export function prizeOf(row: PrizeFacts): string | null {
   return prizeNamed(row.prizeName, row.rewardMethod === 'OFFLINE_REDEEM' ? row.redeemDescription : row.digitalDescription)
 }
 
-/** A prize's name given apart: the name when there is one, else the description's first sentence. */
+/** How many characters of a description's first sentence stand for the name on a publication from before it. */
+export const FALLBACK_NAME_LENGTH = 24
+
+/**
+ * A prize's name given apart: the name when there is one, else the description's first sentence, cut with "…"
+ * past {@link FALLBACK_NAME_LENGTH} characters (the name itself is at most 40, set by the Sponsor).
+ */
 export function prizeNamed(name: string | null | undefined, description: string | null | undefined): string | null {
   const own = name?.trim()
-  return own ? own : firstSentence(description)
+  if (own) return own
+  const first = firstSentence(description)
+  if (first == null) return null
+  const chars = Array.from(first)
+  return chars.length > FALLBACK_NAME_LENGTH ? `${chars.slice(0, FALLBACK_NAME_LENGTH - 1).join('')}…` : first
 }
