@@ -351,19 +351,18 @@ export type Outcome = 'pass' | 'fail' | 'full'
 /**
  * The answers behind an outcome, as the result page takes them: everything right for a full score; for a pass, wrong
  * from the last question back while the score stays at the pass mark (so the page shows some wrong answers when it can);
- * for a fail, right from the first question while the score stays a question short of the pass mark. A wrong answer chooses the first option that is not right (none when all are).
+ * for a fail, right from the first question while the score stays within two thirds of the pass mark. A wrong answer chooses the first option that is not right (none when all are).
  */
 export function outcomeAnswers(questions: PreviewQuestion[], outcome: Outcome, passScore: number)
   : { no: number; selected: number[]; correct: number[]; points: number; earned: number; explanation: string | null }[] {
   const right = new Set(questions.map((q) => q.no))
   if (outcome === 'fail') {
-    // Board S14 (不合格 · 30 分 of 50 with 5 a question): right from the first question while the score stays a whole
-    // question short of the pass mark, as a Taker who nearly passed; never a bare 0.
+    // Board S14 (合格 · 45 分, 不合格 · 30 分 of 50, 5 a question): right from the first question while the score stays
+    // within two thirds of the pass mark, a clear fail; never a bare 0.
     right.clear()
-    const most = Math.max(0, ...questions.map((q) => q.points))
     let score = 0
     for (const q of questions) {
-      if (score + q.points >= passScore - most) break
+      if ((score + q.points) * 3 > passScore * 2) break
       right.add(q.no)
       score += q.points
     }

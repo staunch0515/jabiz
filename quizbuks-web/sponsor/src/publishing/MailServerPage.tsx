@@ -251,17 +251,20 @@ function MailServerForm({ server, result, onResult, title }: {
         ))}
         <div className="flex flex-wrap items-center gap-3 border-t pt-4">
           <p className="text-muted-foreground min-w-0 flex-1 basis-56 text-[13px]">{t('s35.foot')}</p>
-          {server && (
-            <Button type="button" variant="outline" className="text-primary rounded-full font-semibold"
-              disabled={save.isPending || remove.isPending} data-testid="mail-server-remove"
-              onClick={() => setConfirmRemove(true)}>
-              {t('s35.remove')}
+          {/* S35: 移除 and 保存并发测试邮件 stay on one row, also at 390. */}
+          <div className="ms-auto flex flex-nowrap items-center gap-3" data-testid="mail-server-actions">
+            {server && (
+              <Button type="button" variant="outline" className="text-primary rounded-full font-semibold"
+                disabled={save.isPending || remove.isPending} data-testid="mail-server-remove"
+                onClick={() => setConfirmRemove(true)}>
+                {t('s35.remove')}
+              </Button>
+            )}
+            <Button type="submit" className={INK} disabled={save.isPending || remove.isPending || !portValid}
+              aria-busy={save.isPending || undefined} data-testid="mail-server-save">
+              {save.isPending ? t('s35.saving') : t('s35.save')}
             </Button>
-          )}
-          <Button type="submit" className={INK} disabled={save.isPending || remove.isPending || !portValid}
-            aria-busy={save.isPending || undefined} data-testid="mail-server-save">
-            {save.isPending ? t('s35.saving') : t('s35.save')}
-          </Button>
+          </div>
         </div>
         <ConfirmDialog open={confirmRemove} title={t('s35.removeTitle')} description={t('s35.removeText')}
           confirmLabel={t('s35.remove')} cancelLabel={t('s35.cancel')} destructive

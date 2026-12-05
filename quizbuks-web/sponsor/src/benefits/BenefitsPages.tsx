@@ -215,7 +215,9 @@ function BenefitRow({ image, kind, title, sub, how, figure, actions, unread, ...
         {how && <p className="text-muted-foreground text-sm break-words" data-testid="benefit-row-how">{how}</p>}
       </div>
       {figure && <div className="shrink-0 text-right text-sm">{figure}</div>}
-      {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
+      {/* Board S20: the buttons in a fixed 220px column from sm, so 每份值 lines up row under row. */}
+      {actions && <div className="flex shrink-0 flex-wrap gap-2 sm:w-[220px] sm:justify-end" data-testid="benefit-row-actions">
+        {actions}</div>}
     </li>
   )
 }
@@ -279,7 +281,7 @@ function CatalogRows({ own }: { own: ReadonlySet<string> }) {
     <>
       <div className="flex flex-wrap items-center gap-2">
         <Select value={kind} onValueChange={(value) => setKind(value as BenefitKind | 'ALL')}>
-          <SelectTrigger className="w-40" aria-label={t('s20.allKinds')} data-testid="benefit-catalog-kind">
+          <SelectTrigger className="w-40 rounded-full" aria-label={t('s20.allKinds')} data-testid="benefit-catalog-kind">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

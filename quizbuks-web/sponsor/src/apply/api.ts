@@ -24,6 +24,8 @@ export interface ApplyGate {
   open: boolean
   /** A live publication bound to the node, for "开始挑战" (none: nothing to start now). */
   publicationId: string | null
+  /** The questions a Taker answers in that publication (board S5 「答 5 题」); none without one. */
+  questions: number | null
   /** The operator that will review (the caller's own, the trial's, else that of new Sponsors). */
   operatorName: string | null
 }
@@ -37,6 +39,7 @@ export async function readApplyGate(trialKey: string | null): Promise<ApplyGate>
     gated: row.gated === true || row.gated === 'true',
     open: row.open === true || row.open === 'true',
     publicationId: row.publicationId == null ? null : String(row.publicationId),
+    questions: row.questions == null ? null : Number(row.questions),
     operatorName: row.operatorName == null ? null : String(row.operatorName),
   }
 }

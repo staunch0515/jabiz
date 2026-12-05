@@ -255,6 +255,11 @@ describe('the mail server page (S35)', () => {
     expect(screen.getByTestId('mail-server-tls')).toHaveTextContent('STARTTLS（通常是 587）')
     // S35 at 390: the port and the encryption stack, each on a whole line, so the choice's text is never cut.
     expect(screen.getByTestId('mail-server-port-tls')).toHaveClass('grid-cols-1', 'sm:grid-cols-[6.5rem_minmax(0,1fr)]')
+    // S35 at 390: 移除 and 保存并发测试邮件 in one row that does not wrap.
+    const actions = screen.getByTestId('mail-server-actions')
+    expect(actions).toHaveClass('flex-nowrap')
+    expect(within(actions).getByTestId('mail-server-remove')).toBeInTheDocument()
+    expect(within(actions).getByTestId('mail-server-save')).toBeInTheDocument()
     expect(screen.getByTestId('mail-server-username')).toHaveValue('shop')
     const password = screen.getByTestId('mail-server-password')
     expect(password).toHaveValue('')

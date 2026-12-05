@@ -178,12 +178,12 @@ describe('what Takers will meet, and the results (Q119c, S14)', () => {
     const pass = outcomeAnswers(QUESTIONS, 'pass', 2)
     expect(score(pass)).toBe(2)
     expect(pass[2]).toMatchObject({ selected: [2], correct: [1], earned: 0 })
-    expect(outcomeAnswers(QUESTIONS, 'fail', 2).map((row) => row.selected)).toEqual([[2], [2], [2]])
+    expect(outcomeAnswers(QUESTIONS, 'fail', 2).map((row) => row.selected)).toEqual([[1], [2], [2]])
   })
 
-  it('fails as a Taker who nearly passed: board S14 不合格 · 30 分 (10 questions of 5, pass mark 40)', () => {
+  it('fails clearly: board S14 不合格 · 30 分 of 50 with the pass mark 45 (10 questions of 5, six right)', () => {
     const ten = Array.from({ length: 10 }, (_, i) => ({ ...QUESTIONS[0], no: i + 1, points: 5 }))
-    const fail = outcomeAnswers(ten, 'fail', 40)
+    const fail = outcomeAnswers(ten, 'fail', 45)
     expect(score(fail)).toBe(30)
     expect(fail.map((row) => row.earned > 0)).toEqual([true, true, true, true, true, true, false, false, false, false])
   })

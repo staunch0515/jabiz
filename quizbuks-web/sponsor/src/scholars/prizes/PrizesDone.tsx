@@ -45,7 +45,8 @@ function DoneLine({ row, now }: { row: DoneRow; now: Date }) {
         {row.takerName ?? t('prizes.taker')} · {prizeText(row.kind, row.description, row.amount, t)}
       </span>
       <span className="text-muted-foreground flex-[0_0_180px] text-[13px]">{how}</span>
-      <span className="text-muted-foreground flex-[0_0_80px] text-right text-[13px]">
+      {/* S34 history: an older time on one line (「11月28日 18:02」), never broken in two. */}
+      <span className="text-muted-foreground min-w-20 shrink-0 text-right text-[13px] whitespace-nowrap" data-testid="prize-done-when">
         {whenText(row.doneAt, now, i18n.language, t, true)}
       </span>
     </li>

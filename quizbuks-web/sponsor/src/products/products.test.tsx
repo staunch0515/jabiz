@@ -176,6 +176,17 @@ describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
       expect(add).toHaveTextContent('Add a product')
       expect(add.closest('[data-slot="fab"]')).toBeNull()
       expect(document.querySelector('[data-slot="fab"]')).toBeNull()
+      // At 390 each row still says its state (上架 green), and the panel puts the image left of 名称, 价格 beside 商品编号.
+      const states = (await screen.findAllByTestId('product-state-narrow')).map((state) => state.textContent)
+      expect(states.length).toBeGreaterThan(0)
+      expect(states.every((state) => /^ · \S/.test(state ?? ''))).toBe(true)
+      await userEvent.click(screen.getAllByTestId('product-open')[0])
+      const panel = await screen.findByTestId('product-panel')
+      expect(within(within(panel).getByTestId('product-image-row')).getByTestId('product-name')).toBeInTheDocument()
+      const pair = within(panel).getByTestId('product-price-code')
+      expect(pair).toHaveClass('grid-cols-2')
+      expect(within(pair).getByTestId('product-price')).toBeInTheDocument()
+      expect(within(pair).getByTestId('product-code')).toBeInTheDocument()
     } finally {
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: width })
     }

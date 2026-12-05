@@ -362,6 +362,8 @@ describe('the prize claims (Q119e, board S15–17)', () => {
     expect(window.location.pathname + window.location.search).toBe('/scholars/prizes/done')
     await waitFor(() => expect(queries('qb.sponsor.prizes-done').at(-1)?.params).not.toHaveProperty('handledBy'))
     expect(screen.queryByTestId('prizes-done-handled-by')).toBeNull()
+    // S34 history: each time on one line.
+    for (const when of screen.getAllByTestId('prize-done-when')) expect(when).toHaveClass('whitespace-nowrap')
 
     // Back in history the filter goes with the address; without one there is none.
     window.history.pushState(null, '', '/scholars/prizes')

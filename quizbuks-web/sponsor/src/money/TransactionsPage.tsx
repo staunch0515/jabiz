@@ -9,7 +9,6 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
-  SegmentedControl,
   Skeleton,
   notify,
   type ColumnDef,
@@ -24,7 +23,7 @@ import { SPONSOR } from '../messages'
 import { formatKudos } from '../qb/kudos'
 import { problemText } from '../qb/problems'
 import { Link, navigate, useLocation } from '../qb/router'
-import { RowsLoading } from '../rows/RowList'
+import { FilterChips, RowsLoading } from '../rows/RowList'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
 import { TRANSACTIONS_PATH } from '../shell/paths'
 import { downloadReceipt, searchFeeCharges, WALLET_QUERY, type ChargeRow } from '../wallet/api'
@@ -123,9 +122,9 @@ export function TransactionsPage() {
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-        <SegmentedControl<AccountFilter> value={filters.account} onChange={(account) => go({ account })}
-          aria-label={t('money.ledger.accountsLabel')} data-testid="ledger-account"
-          options={ACCOUNT_FILTERS.map((key) => ({ value: key, label: t(`money.ledger.filters.${key}`) }))} />
+        {/* Board S24: the accounts as separate pills, as the lists' filters. */}
+        <FilterChips<AccountFilter> value={filters.account} onChange={(account) => go({ account })} testId="ledger-account"
+          chips={ACCOUNT_FILTERS.map((key) => ({ key, label: t(`money.ledger.filters.${key}`) }))} />
         <span className="flex-1" />
         {(['csv', 'xlsx'] as const).map((format) => (
           <Button key={format} variant="outline" className="rounded-full" disabled={exporting.isPending}

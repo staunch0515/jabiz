@@ -30,6 +30,7 @@ results:
   nodeId:        { kind: { type: text, maxLength: 36 } }
   nodeName:      { from: QbTreeNodeDef.name }
   publicationId: { kind: { type: text, maxLength: 36 } }
+  questions:     { kind: { type: numeric, precision: 5, scale: 0 } }
   operatorName:  { from: QbOperator.name }
 list:
   key: [gated]
@@ -38,7 +39,8 @@ permissions: [qb.sponsor.me]
 -- One row. The rule is tree.TreeGates's, as the apply process reads it (SponsorApplyGateIT compares): no parameter, no
 -- gate (gated false, nothing to light); a parameter set names <treeId>/<nodeId> of a node in effect of a platform map
 -- Takers light, open when the caller has a lit record of it without a revocation; a malformed one, or a node not in
--- effect, is closed for everyone. The publication is the newest live, public one bound to the node, as the App lists.
+-- effect, is closed for everyone. The publication is the newest live, public one bound to the node, as the App lists,
+-- with the questions a Taker answers there (its pick count, else all; board S5 「答 5 题」).
 WITH param AS (
     SELECT max(CAST(p.{{SysParam.value}} AS text)) AS value
     FROM {{SysParam}} p
@@ -62,17 +64,8 @@ SELECT
     CAST(CASE WHEN tn.{{QbTreeNode.nodeId}} IS NOT NULL THEN n.tree_id END AS varchar(36)) AS treeId,
     CAST(CASE WHEN tn.{{QbTreeNode.nodeId}} IS NOT NULL THEN n.node_id END AS varchar(36)) AS nodeId,
     nd.{{QbTreeNodeDef.name}} AS nodeName,
-    (SELECT CAST(c.{{QbPublicationCard.publicationId}} AS varchar(36))
-     FROM {{QbPublicationCard}} c
-     WHERE tn.{{QbTreeNode.nodeId}} IS NOT NULL
-       AND c.{{QbPublicationCard.treeId}} = n.tree_id AND c.{{QbPublicationCard.treeNodeId}} = n.node_id
-       AND c.{{QbPublicationCard.status}} = 'LIVE'
-       AND c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
-       AND NOT c.{{QbPublicationCard.forSponsors}}
-       AND c.{{QbPublicationCard.audience}} = 'PUBLIC'
-       AND c.{{QbPublicationCard.startAt}} <= :at AND :at < c.{{QbPublicationCard.endAt}}
-     ORDER BY c.{{QbPublicationCard.startAt}} DESC, c.{{QbPublicationCard.publicationId}}
-     LIMIT 1) AS publicationId,
+    pc.publicationId AS publicationId,
+    pc.questions AS questions,
     -- Only a name to show; QB_SPONSOR_APPLY assigns (a trial counts only on a first application, so the caller's own
     -- assignment comes first).
     coalesce(
@@ -92,3 +85,16 @@ LEFT JOIN {{QbTreeNode}} tn
 LEFT JOIN {{QbTreeNodeDef}} nd
     ON tn.{{QbTreeNode.nodeId}} IS NOT NULL
    AND nd.{{QbTreeNodeDef.versionId}} = t.{{QbTree.currentVersionId}} AND nd.{{QbTreeNodeDef.nodeId}} = n.node_id
+LEFT JOIN LATERAL (
+    SELECT CAST(c.{{QbPublicationCard.publicationId}} AS varchar(36)) AS publicationId,
+           CAST(coalesce(c.{{QbPublicationCard.pickCount}}, c.{{QbPublicationCard.questionCount}}) AS numeric(5, 0)) AS questions
+    FROM {{QbPublicationCard}} c
+    WHERE tn.{{QbTreeNode.nodeId}} IS NOT NULL
+      AND c.{{QbPublicationCard.treeId}} = n.tree_id AND c.{{QbPublicationCard.treeNodeId}} = n.node_id
+      AND c.{{QbPublicationCard.status}} = 'LIVE'
+      AND c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
+      AND NOT c.{{QbPublicationCard.forSponsors}}
+      AND c.{{QbPublicationCard.audience}} = 'PUBLIC'
+      AND c.{{QbPublicationCard.startAt}} <= :at AND :at < c.{{QbPublicationCard.endAt}}
+    ORDER BY c.{{QbPublicationCard.startAt}} DESC, c.{{QbPublicationCard.publicationId}}
+    LIMIT 1) pc ON true

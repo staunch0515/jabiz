@@ -314,7 +314,7 @@ function AssetRow({ asset, stats, pageLanguages, chosen, onChoose }: { asset: As
         </span>
         <span className={`col-span-2 col-start-2 text-xs md:col-span-1 md:col-start-auto md:truncate md:text-sm
           ${note ? 'text-warning' : 'text-muted-foreground hidden md:block'}`} data-testid="asset-note">
-          {note === null ? '—' : note.key === 'staleNote' ? t('assets.library.staleNote', { count: note.count })
+          {note === null ? null : note.key === 'staleNote' ? t('assets.library.staleNote', { count: note.count })
             : t('assets.library.untranslated', { languages: note.languages.map((l) => tQb(`languages.${l}`)).join('、') })}
         </span>
         <span className="text-muted-foreground hidden text-right text-sm md:block" data-testid="asset-edited">

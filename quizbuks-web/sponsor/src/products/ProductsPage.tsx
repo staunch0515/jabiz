@@ -118,6 +118,11 @@ export function groupedPrice(price: string): string {
   return match[1].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (match[2] ?? '')
 }
 
+/** A product's state as the board colours it: 上架 green, taken down red, unlisted grey. */
+function stateClass(status: MyProduct['status']): string {
+  return status === 'TAKEN_DOWN' ? 'text-destructive' : status === 'LISTED' ? 'text-success' : 'text-muted-foreground'
+}
+
 /** The new order after moving the product at `from` to `to`. */
 export function moved<T>(list: readonly T[], from: number, to: number): T[] {
   const order = [...list]
@@ -254,15 +259,18 @@ export function ProductsPage({ adding = false }: { adding?: boolean } = {}) {
                           <span className="text-muted-foreground truncate text-sm tabular-nums" data-testid="product-code-price">
                             {[product.code, formatPrice(product.price, product.currency, i18n.language, true)].filter(Boolean).join(' · ')}
                           </span>
+                          {/* Board S29b at 390: where it shows and its state on one line. */}
                           <span className="text-muted-foreground truncate text-sm sm:hidden" data-testid="product-shown-narrow">
                             <ShownText shown={shown} />
+                            <span className={stateClass(product.status)} data-testid="product-state-narrow">
+                              {' · '}{t(`products.board.status.${product.status}`)}
+                            </span>
                           </span>
                         </span>
                         <span className="text-muted-foreground hidden w-44 truncate text-sm sm:block" data-testid="product-shown">
                           <ShownText shown={shown} />
                         </span>
-                        <span className={`hidden w-20 text-sm sm:block ${product.status === 'TAKEN_DOWN' ? 'text-destructive'
-                          : product.status === 'LISTED' ? '' : 'text-muted-foreground'}`} data-testid="product-state">
+                        <span className={`hidden w-20 text-sm sm:block ${stateClass(product.status)}`} data-testid="product-state">
                           {t(`products.board.status.${product.status}`)}
                         </span>
                       </button>
@@ -430,7 +438,9 @@ function ProductForm({ product, links, seq, currency, onCancel, onSaved, others 
       )}
       {inBase ? (
         <>
-          <div className="flex flex-col items-start gap-2">
+          {/* Board S29b: the image left of 名称; 价格 and 商品编号 side by side. */}
+          <div className="flex items-start gap-4" data-testid="product-image-row">
+          <div className="flex shrink-0 flex-col items-start gap-2">
             {form.image
               ? <FileImage fileId={form.image} variant="w256" alt={t('products.imageAlt')}
                 className="bg-muted size-[110px] rounded-lg object-cover" />
@@ -464,14 +474,16 @@ function ProductForm({ product, links, seq, currency, onCancel, onSaved, others 
               {errorOf('image')}
             </div>
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <Label htmlFor={`${id}-name`}>{t('products.board.name')}</Label>
             <Input id={`${id}-name`} value={form.name} required maxLength={PRODUCT_NAME_LENGTH}
               aria-invalid={invalid('name')} aria-describedby={describedBy('name')} data-testid="product-name"
               onChange={(event) => set('name', event.target.value)} />
             {errorOf('name')}
           </div>
-          <div className="flex flex-col gap-1.5">
+          </div>
+          <div className="grid grid-cols-2 gap-3" data-testid="product-price-code">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor={`${id}-price`}>{t('products.board.price')}</Label>
             {/* Board S29b: the price alone, in the Sponsor's currency (a product keeps its own); its sign before it. */}
             <div className="relative">
@@ -485,12 +497,13 @@ function ProductForm({ product, links, seq, currency, onCancel, onSaved, others 
             </div>
             {errorOf('price')}
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor={`${id}-code`}>{t('products.board.code')}</Label>
             <Input id={`${id}-code`} value={form.code ?? ''} maxLength={PRODUCT_CODE_LENGTH} autoComplete="off"
               aria-invalid={invalid('code')} aria-describedby={describedBy('code')}
               data-testid="product-code" onChange={(event) => set('code', event.target.value)} />
             {errorOf('code')}
+          </div>
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-description`}>{t('products.board.description')}</Label>

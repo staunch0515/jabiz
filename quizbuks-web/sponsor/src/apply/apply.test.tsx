@@ -18,7 +18,7 @@ function json(status: number, body: unknown) {
 
 interface Given {
   sponsor?: Record<string, unknown> | null
-  gate?: { gated: boolean; open: boolean; publicationId?: string | null }
+  gate?: { gated: boolean; open: boolean; publicationId?: string | null; questions?: number | null }
   draft?: Record<string, unknown> | null
   emailVerified?: boolean
   /** Hold the onboarding's answer (to see the placeholders). */
@@ -46,7 +46,8 @@ function server(given: Given = {}) {
         return json(200, { items: given.draft ? [{ id: 'u2', version: 1, attributes: given.draft }] : [] })
       case '/api/queries/qb.sponsor.apply-gate':
         return json(200, { items: [{ gated: given.gate?.gated ?? true, open: given.gate?.open ?? true,
-          publicationId: given.gate?.publicationId ?? null, operatorName: '东京茶文化运营中心' }] })
+          publicationId: given.gate?.publicationId ?? null, operatorName: '东京茶文化运营中心',
+          questions: given.gate && 'questions' in given.gate ? given.gate.questions : 5 }] })
       case '/api/queries/qb.me.consents':
         // An applicant has the texts in effect to accept; a sponsor of before has accepted them (no consent prompt).
         return json(200, { items: given.sponsor ? [] : CONSENTS })
@@ -100,7 +101,7 @@ describe('the application (board S5)', () => {
     const steps = within(screen.getByTestId('apply-steps')).getAllByRole('listitem')
     expect(steps.map((step) => step.textContent)).toEqual([
       '✓ 完成① 注册、验证邮箱chen@yunling-tea.jp',
-      '✓ 完成② 点亮「成为发起方」看官方视频，答几道题 · 已合格',
+      '✓ 完成② 点亮「成为发起方」看官方视频，答 5 题 · 已合格',
       '现在③ 公司资料填好就提交',
       '之后④ 运营商审核一般一个工作日',
     ])
@@ -115,6 +116,11 @@ describe('the application (board S5)', () => {
     expect(screen.getByTestId('apply-language')).toHaveTextContent('中文')
     expect(within(form).getByText('至多 5,000 字；不能放网址和联系方式。')).toBeInTheDocument()
     expect(screen.getByTestId('apply-operator')).toHaveTextContent('运营商：东京茶文化运营中心')
+    // Board S5: the operator at the right end of the grey consent row; the square logo left of the grid; 「▾」 after the name.
+    expect(within(screen.getByTestId('apply-consent-row')).getByTestId('apply-operator')).toBeInTheDocument()
+    expect(within(screen.getByTestId('apply-consent-row')).getByTestId('apply-terms')).toBeInTheDocument()
+    expect(within(screen.getByTestId('apply-company-block')).getByTestId('apply-logo-initial')).toHaveClass('rounded-xl')
+    expect(within(header).getByTestId('apply-menu-caret')).toBeInTheDocument()
     expect(screen.getByTestId('apply-note')).toHaveTextContent(
       '提交后一般一个工作日内有结果，会寄邮件给你。在这之前可以先写知识问答，只是不能发布。')
     // The consent in one line, both texts linked in it, the terms' version the one in effect.
@@ -147,11 +153,17 @@ describe('the application (board S5)', () => {
     server({ gate: { gated: true, open: false, publicationId: 'pub-1' } })
     render(<App />)
     expect(await screen.findByTestId('apply-step-gate')).toHaveAttribute('aria-current', 'step')
-    expect(screen.getByTestId('apply-step-gate')).toHaveTextContent('现在② 点亮「成为发起方」看官方视频，答几道题')
+    expect(screen.getByTestId('apply-step-gate')).toHaveTextContent('现在② 点亮「成为发起方」看官方视频，答 5 题')
     expect(screen.getByTestId('apply-gate-start')).toHaveTextContent('开始挑战')
     expect(screen.getByTestId('apply-gate-start')).toHaveAttribute('href', '/taker/p/pub-1')
     expect(screen.getByTestId('apply-submit')).toBeDisabled()
     expect(screen.getByTestId('apply-save')).toBeEnabled()
+  })
+
+  it('says 「答几道题」 when no publication gives the number', async () => {
+    server({ gate: { gated: true, open: false, publicationId: null, questions: null } })
+    render(<App />)
+    expect(await screen.findByTestId('apply-step-gate')).toHaveTextContent('看官方视频，答几道题')
   })
 
   it('with nothing to light, says so and goes on to ③', async () => {
@@ -171,8 +183,11 @@ describe('the application (board S5)', () => {
     expect(screen.queryByTestId('apply-form')).toBeNull()
     // Q119n: ② is 之后 until the address is verified; its line does not say 已合格 yet (the gate was already lit).
     expect(screen.getByTestId('apply-step-gate')).toHaveAttribute('data-mark', 'next')
-    expect(screen.getByTestId('apply-step-gate')).toHaveTextContent('之后② 点亮「成为发起方」看官方视频，答几道题')
+    expect(screen.getByTestId('apply-step-gate')).toHaveTextContent('之后② 点亮「成为发起方」看官方视频，答 5 题')
     expect(screen.getByTestId('apply-step-gate')).not.toHaveTextContent('已合格')
+    // S5: the whole address, wrapped rather than cut.
+    expect(screen.getByTestId('apply-step-verify-sub')).toHaveTextContent('chen@yunling-tea.jp')
+    expect(screen.getByTestId('apply-step-verify-sub')).not.toHaveClass('truncate')
   })
 
   it('submitted, makes ④ now with the time, the details read-only until "修改申请"', async () => {

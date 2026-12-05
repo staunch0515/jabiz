@@ -367,7 +367,10 @@ describe('the transactions (board S24)', () => {
     open('/money/transactions?account=FEE')
     await screen.findAllByTestId('ledger-row')
     expect(screen.getByRole('columnheader', { name: '金额' })).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: '平台费账户' })).toHaveAttribute('aria-checked', 'true')
+    // Board S24: separate pills, the chosen one pressed.
+    expect(screen.getByRole('button', { name: '平台费账户' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('ledger-account-FEE')).toHaveClass('rounded-full')
+    expect(screen.getByRole('button', { name: '全部账户' })).toHaveAttribute('aria-pressed', 'false')
     const ledger = asked.find((a) => a.path === '/api/queries/qb.sponsor.money-ledger')!
     expect((ledger.body as { params: Record<string, string> }).params.account).toBe('FEE')
   })

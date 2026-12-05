@@ -225,7 +225,7 @@ describe('the asset library (F-C1)', () => {
     expect(within(row('a3')).getByTestId('asset-kind-detail')).toHaveTextContent('Text · used for: REDEEM_DESCRIPTION')
     expect(within(row('a3')).getByTestId('asset-uses-count')).toHaveTextContent('Not used yet')
     expect(within(row('p1')).getByTestId('asset-kind-detail')).toHaveTextContent('PDF 2.1 MB')
-    expect(within(row('p1')).getByTestId('asset-note')).toHaveTextContent('—')
+    expect(within(row('p1')).getByTestId('asset-note')).toBeEmptyDOMElement()
     // The first row is chosen.
     expect(within(row('v1')).getByRole('button')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByTestId('asset-panel-name')).toHaveTextContent('Tea hills')
