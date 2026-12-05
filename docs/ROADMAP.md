@@ -5932,6 +5932,19 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 
 **17zz37 状态**：已合并（#863，2026-12-04）；应用接上（㉖d、㉚ 与测试的新文字）由同步 PR 做。
 
+### 17zz38 合并读取不超过选择列表的上限（2026-12-05，QuizBuks Q118d-2 报告）
+
+**缘由**：QuizBuks 的统计任务（`QB_PUBLICATION_STATS_CHUNK`）一次插入 24 行，每行引用一个 76 列的 `QbPublication`；插入的引用检查把 24 个目标合成一条读取，
+选择列表 1 + 24 × 76 = 1824 项，超过 PostgreSQL 的上限 1664（"target lists can have at most 1664 entries"），整块失败。`R2dbcStorageEngine.executeQueries` 合并读取时不看列数。
+线内兼容：没有迁移（只有测试迁移），不新增决策（D46 后加带日期的说明）。
+
+| # | 内容 |
+|---|---|
+| 17zz38-1 | `executeQueries` 按读取的顺序分组，每组的选择列表（每个读取：列数 + 行号一项；语句另加两项）不超过 `MAX_SELECT_LIST` = 1664，每组一条语句、依次发出，结果按读取的顺序。一个读取至多 1600 列，总能单独成组；常见的读取仍是一条语句（`StatementBudgetIT` 不变）。03 §3.1、D46 |
+| 17zz38-2 | 测试：`CombinedReadWidthIT`（测试迁移 `V1022__it_wide_row.sql`、`ItWideFixtures`：402 列的实体；6 个读取修改前 1664 的错误，修改后两条语句、每个读取的行都在；4 个读取正好一条语句）；`CombinedReadCostIT`、`StatementBudgetIT`、`WriteCombiningIT` 照旧通过 |
+
+**17zz38 状态**：实施中。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |
@@ -5939,4 +5952,5 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 | 补投放弃的事件 | 事件消费者用满 `jabiz.events.delivery.max-attempts`（缺省 10）后只记 error 日志，11 §2 写"由运维处理"却没有工具（2026-11-08 staging 的邮件因出站 465 被封全部放弃）。做法：受保护的权限、必填原因、按消费者与时间范围补投；邮件另有年龄限制（发信时才生成令牌的旧消息记为 `SKIPPED`，不在几小时后寄出登录链接）；`DeliverMail` 已跳过 `SENT` 的消息，不会重复 | 约 2 天 |
 | 经 HTTPS 发信 API 发信（如 Cloudflare Email Sending） | 服务器的出站 SMTP 端口被托管商封锁时不依赖端口。`NotificationSender` 的第二个实现，`jabiz.mail.transport` 选择；令牌只取自环境变量、出站主机白名单、4xx 不重试；附件视 API 而定（不支持则 `DOCUMENT_SEND` 明确拒绝）；应用登记的发信服务器（D56）仍走 SMTP。设计 18 §5.6 增节，可能需要新决策 | 约 1.5–2 天 |
 | 升级 Playwright 前：axe 与沙箱 frame | 2026-11-12 查明：Playwright 1.56.1 配 Chromium 153（build 1243，非配套）时，`sandbox=""` 的邮件预览 frame 中注入的定时器永不触发，`AxeBuilder.analyze()` 挂到超时（QuizBuks `mail-layout.spec.ts` 本机复现，CI 用配套的 build 1194 通过）。升级到自带 Chromium ≥ 153 的 Playwright 时 CI 也会挂。做法：升级时先把管理系统的 `/mail/layout` 与 `/mail/texts/edit` 加进平台的 `e2e/a11y.spec.ts`（亮暗两种），让平台 CI 先发现；遇到沙箱 frame 用哪种办法（等 Playwright / axe 修复，或 `accessibilityViolations` 不进入不允许脚本的 frame，与 Vitest 版的 `iframes: false` 一致，属于改变 axe 的检查范围），到那时再决定。本机规避见 `docs/guide/app-spa.md` §4 "浏览器的版本" | 约 0.5 天（不含所选办法） |
+| 合并读取关掉 JIT | 17zz38 中实测（本机 PostgreSQL 16，`jit` 缺省开）：合并许多窄读取的语句估计代价过了 `jit_above_cost` 后，JIT 编译本身要几秒——165 个 7 列的读取执行 2.5 秒，`SET LOCAL jit = off` 时 0.17 秒；150 个时 0.12 秒。流程中一次读上百个目标（批量插入引用上百个不同的目标）会碰到查询时限。做法：合并读取的语句前 `SET LOCAL jit = off`（多一条语句，`StatementBudgetIT` 要改），或限制一条语句的读取个数，或部署关掉 `jit`；先在 `CombinedReadCostIT` 加 150–200 个读取的用例量一下 | 约 0.5 天 |
 | 审批人的应用层检查接入点 | 被封禁的用户在访问令牌到期之前（缺省 15 分钟）仍能用平台的 `APPROVAL_DECIDE` 审批：应用的封禁（如 QuizBuks）写在 `SignInGuard` 中，只在登录与刷新时检查；审批决定上平台只有自用的 `ApprovalDecisionCheck`（runtime、返回 `Mono`），应用插不进自己的检查（2026-11-13 总控）。做法：core 加同步、声明式的 `ApprovalGuard`（同 `SignInGuard`：`loads()` 以 `SignInLoad` 预读、`check` 返回拒绝或放行，可按审批对象限定），平台以一个 `ApprovalDecisionCheck` 在记录决定之前对审批人（与可选的对象）逐个运行，拒绝为 403、写入审计；启动检查同 `SignInGuard` 的预读；示范应用的封禁客户不能审批；文档 18 §3.4、10 §15.3、决策 D23 后加带日期的说明。在此之前的应急办法：封禁时同时吊销其会话（`SEC_USER_SESSIONS_REVOKE`），刷新令牌立即失效，剩余的访问令牌至多 15 分钟 | 约 1–1.5 天 |
