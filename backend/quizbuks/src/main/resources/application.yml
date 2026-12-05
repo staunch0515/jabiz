@@ -245,6 +245,10 @@ jabiz:
         self-registration: ${QB_SPONSOR_SELF_REGISTRATION:true}
         registration-roles: QB_SPONSOR
         require-verified-email: false
+        # Q119h (board S2): a mailed sign-in link, as the app's (D54), so that the mail-link page's "在这台设备上登录？"
+        # has a link to confirm; the sign-in card itself keeps the passkey, the providers and the password (board S1).
+        # QB_SPONSOR_EMAIL_LINK=false turns it off.
+        email-link: ${QB_SPONSOR_EMAIL_LINK:true}
         # Q72: sponsors may ask for the deletion of their account in the console or from a mailed link (platform
         # D62). Off by default: it needs the maintenance connection that purges personal data
         # (JABIZ_ERASURE_DATASOURCE_URL / _USERNAME / _PASSWORD, a login of the role jabiz_maintenance; deploy/quizbuks/DEPLOY.md).

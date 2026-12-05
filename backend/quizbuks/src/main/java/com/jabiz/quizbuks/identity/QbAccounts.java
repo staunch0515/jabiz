@@ -113,6 +113,12 @@ public final class QbAccounts {
         // Q73c: the introduction in other languages ({language: {intro: {text, hash}}}), reviewed with it.
         eb.field("introTranslations", f -> f.physicalColumn("intro_translations").asText(null, true));
         eb.field("avatar", f -> f.physicalColumn("avatar").kind(FileKind.of(AVATAR_POLICY)));
+        // Q119h (board S5): the website and the main language applied with, reviewed with the rest (V155).
+        eb.field("website", f -> f.physicalColumn("website").asText(com.jabiz.quizbuks.page.QbSponsorPages.WEBSITE_LENGTH)
+            .apply(Rules.pattern(com.jabiz.quizbuks.page.SponsorPageCodes.WEBSITE_FORMAT,
+                com.jabiz.quizbuks.page.QbSponsorPages.WEBSITE_PATTERN)));
+        eb.field("language", f -> f.physicalColumn("language").asCode(com.jabiz.quizbuks.content.QbContent
+            .LANGUAGE_DICTIONARY, com.jabiz.quizbuks.content.QbContent.LANGUAGES.toArray(String[]::new)));
         eb.field("reviewStatus", f -> f.physicalColumn("review_status").required(true).processOnly()
             .asCode(REVIEW_STATUS_DICTIONARY, SponsorStatus.ALL.toArray(String[]::new)));
         eb.field("termsAcceptedAt", f -> f.physicalColumn("terms_accepted_at").processOnly()
