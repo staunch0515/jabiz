@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { draftPreview, outcomeAnswers, publicationPreview, snapshotGaps, type PreviewQuestion } from './model'
+import { i18n } from '@jabiz/client'
+import { SPONSOR } from '../messages'
+import { draftPreview, gapText, outcomeAnswers, publicationPreview, snapshotGaps, type PreviewQuestion } from './model'
 import { previewOf, previewOfPublication, previewOfQuiz } from './paths'
 import type { Draft, Snapshot } from '../content/api'
 import { toPublication } from '../publishing/api'
@@ -182,5 +184,19 @@ describe('what Takers will meet, and the results (Q119c, S14)', () => {
   it('answers a survey\'s question with its first option (none is right)', () => {
     const survey = QUESTIONS.map((q) => ({ ...q, options: q.options.map((o) => ({ ...o, correct: false })) }))
     expect(outcomeAnswers(survey, 'full', 0).map((row) => row.selected)).toEqual([[1], [1], [1]])
+  })
+})
+
+describe('gapText', () => {
+  const lines = (lng: 'zh' | 'ja' | 'en') => {
+    const t = i18n.getFixedT(lng, SPONSOR) as (key: string, values?: Record<string, unknown>) => string
+    return [gapText(t, { screen: 'home', kind: 'translation', question: null }, 'en'),
+      gapText(t, { screen: 'questions', kind: 'translation', question: 7 }, 'ja')]
+  }
+
+  it('names the missing language in the page\'s language (board S14: 英文的第 7 题, not 没有English译文)', () => {
+    expect(lines('zh')).toEqual(['标题没有英文译文', '第 7 题有文字没有日文译文'])
+    expect(lines('ja')).toEqual(['タイトルに英語訳がありません', '問題 7 に日本語訳のない文章があります'])
+    expect(lines('en')).toEqual(['The title is not in English', expect.stringContaining('Japanese')])
   })
 })

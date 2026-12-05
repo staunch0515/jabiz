@@ -326,6 +326,8 @@ describe('the publication list', () => {
     expect(within(draft).getByTestId('publication-sent-back')).toBeInTheDocument()
     expect(within(draft).getByTestId('publication-row')).toHaveTextContent('No quiz chosen')
     expect(within(draft).getByTestId('publication-when')).toHaveTextContent(/^Last changed /)
+    // Board S10: a draft has sent nothing; no "paid out 0" nor what is left.
+    expect(within(draft).getByTestId('publication-left')).toHaveTextContent(/^$/)
     expect(screen.queryByText('Spring')).toBeNull()
     await userEvent.click(await screen.findByTestId('publication-show-ended'))
     expect(screen.getByTestId('publication-filter-ended')).toHaveAttribute('aria-pressed', 'true')

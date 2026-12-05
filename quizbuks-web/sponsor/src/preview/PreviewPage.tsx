@@ -30,7 +30,7 @@ import { PublicationContent } from '../qb/view/PublicationContent'
 import { QuestionRow, SurveyRow } from '../qb/answer/QuestionReview'
 import { profilePath } from '../profile/paths'
 import { draftGaps, draftIn, draftPreview, outcomeAnswers, publicationPreview, snapshotGaps, snapshotIn,
-  type Gap, type Outcome, type Preview, type PreviewQuestion, type Screen } from './model'
+  gapText, type Gap, type Outcome, type Preview, type PreviewQuestion, type Screen } from './model'
 import { CONTENT_LANGUAGES, type ContentLanguage } from '../qb/api'
 import type { PreviewTarget } from './paths'
 import { useSharedVideo } from '../sharedvideos/SharedVideoField'
@@ -195,14 +195,7 @@ function sourcesOf(screen: Screen, target: PreviewTarget, quizId: string | null,
 /** One gap as a line: what is missing, and on which screen. */
 function useGapText() {
   const { t } = useTranslation(SPONSOR)
-  const { t: tQb } = useTranslation(QB)
-  return (gap: Gap, language: ContentLanguage | null) => {
-    const name = language ? tQb(`languages.${language}`) : ''
-    if (gap.kind === 'explanation') return t('preview.gap.explanation', { n: gap.question })
-    if (gap.question === null) return t(`preview.gap.${gap.screen === 'home' ? 'title' : 'intro'}`, { language: name })
-    return gap.screen === 'result' ? t('preview.gap.explanationText', { n: gap.question, language: name })
-      : t('preview.gap.question', { n: gap.question, language: name })
-  }
+  return (gap: Gap, language: ContentLanguage | null) => gapText(t, gap, language)
 }
 function usePreview(target: PreviewTarget, chosen: ContentLanguage | null) {
   const sponsor = useQuery({ queryKey: SPONSOR_QUERY, queryFn: readMySponsor })

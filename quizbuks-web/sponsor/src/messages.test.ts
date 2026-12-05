@@ -25,3 +25,16 @@ describe('the Chinese texts', () => {
     expect(formal).toEqual([])
   })
 })
+
+describe('the Chinese and Japanese texts', () => {
+  // Q119n (walk, boards S8, S9, S10): the English word "Quiz" was left in Chinese texts (the quiz list's title, the
+  // editor's first section, the publication list and wizard). A quiz is 知识问答 / クイズ there.
+  it('never say the English word "Quiz"', () => {
+    const texts = (value: unknown, path: string): string[] => typeof value === 'string'
+      ? (/\bQuiz/.test(value) ? [path] : [])
+      : typeof value === 'object' && value !== null
+        ? Object.entries(value).flatMap(([key, inner]) => texts(inner, `${path}.${key}`))
+        : []
+    expect(['zh', 'ja'].flatMap((lng) => texts(bundle(SPONSOR, lng), lng))).toEqual([])
+  })
+})

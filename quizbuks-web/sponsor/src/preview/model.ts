@@ -279,6 +279,19 @@ export interface Gap {
   question: number | null
 }
 
+/**
+ * One gap as a line (`t` in the Sponsor's namespace): the language named in the interface's language, so a Chinese
+ * page says 标题没有英文译文 (board S14: 英文的第 7 题), never a language's own name run into the sentence.
+ */
+export function gapText(t: (key: string, values?: Record<string, unknown>) => string, gap: Gap,
+  language: ContentLanguage | null): string {
+  const name = language ? t(`preview.languageNames.${language}`) : ''
+  if (gap.kind === 'explanation') return t('preview.gap.explanation', { n: gap.question })
+  if (gap.question === null) return t(`preview.gap.${gap.screen === 'home' ? 'title' : 'intro'}`, { language: name })
+  return gap.screen === 'result' ? t('preview.gap.explanationText', { n: gap.question, language: name })
+    : t('preview.gap.question', { n: gap.question, language: name })
+}
+
 const blank = (value: string | null | undefined) => value == null || value.trim() === ''
 
 /** One question's gaps: in the base language only a missing explanation; in another one its untranslated texts. */
