@@ -46,6 +46,6 @@ test('a Sponsor sets up the mail server: the test mail arrives, a wrong port is 
 
   // Removed: back to none.
   await page.getByTestId('mail-server-remove').click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove the mail server' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click()
   await expect(page.getByTestId('mail-server-status')).toHaveAttribute('data-status', 'NONE')
 })
