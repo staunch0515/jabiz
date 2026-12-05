@@ -39,7 +39,7 @@ export function formatPrice(price: unknown, currency: string, locale?: string,
   try {
     return new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: digits,
       currencyDisplay: narrow ? 'narrowSymbol' : 'symbol',
-maximumFractionDigits: digits }).format(amount)
+      maximumFractionDigits: digits }).format(amount)
   } catch {
     return `${amount.toFixed(digits)} ${currency}`
   }
