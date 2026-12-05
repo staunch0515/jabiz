@@ -28,7 +28,7 @@ export interface EntryIntro {
   /** A picture (an <img> with its alternative text, or a decorative one with an empty one); wide screens only. */
   illustration?: ReactNode
   /**
-   * A block of the application's own under the points (phase 17zz38): the steps of becoming someone, say; wide screens
+   * A block of the application's own under the points (phase 17zz39): the steps of becoming someone, say; wide screens
    * only. A page's own intro gives its own (the sign-up page's steps, not the sign-in page's).
    */
   aside?: ReactNode
@@ -84,7 +84,7 @@ export interface EntryLayoutSettings {
    */
   look?: EntryLook
   /**
-   * How the language is chosen (phase 17zz38): a `select` (the default) or the languages side by side as `links`, the
+   * How the language is chosen (phase 17zz39): a `select` (the default) or the languages side by side as `links`, the
    * current one marked.
    */
   languageChoice?: EntryLanguageChoice
@@ -109,7 +109,7 @@ export function EntryLayoutProvider({ children, ...settings }: EntryLayoutSettin
   return <EntryLayoutContext.Provider value={{ ...outer, ...settings }}>{children}</EntryLayoutContext.Provider>
 }
 
-/** How the entry pages offer the language: a select, or the languages side by side (phase 17zz38). */
+/** How the entry pages offer the language: a select, or the languages side by side (phase 17zz39). */
 export type EntryLanguageChoice = 'select' | 'links'
 
 /** The shared settings of the entry pages around this one. */
@@ -212,7 +212,7 @@ export function EntryLayout(props: EntryLayoutProps) {
   ))
 
   if (look === 'panel') {
-    // Phase 17zz38 (QuizBuks board S1): a full-height column of the brand on a wide screen — the name, the sentence as
+    // Phase 17zz39 (QuizBuks board S1): a full-height column of the brand on a wide screen — the name, the sentence as
     // the page's heading, the points, the application's own block, the way to the other side at its foot — and beside
     // it the language, the form's card and the footer's links. On a phone the column is a strip with the name and the
     // sentence above the card (the form stays on the first screen); the points and the block are wide screens' only.
@@ -474,7 +474,7 @@ export interface EntryTabsProps {
  */
 export function EntryTabs({ current, signInPath, signUpPath, onNavigate, hrefOf }: EntryTabsProps) {
   const { t } = useTranslation(AUTH_NAMESPACE)
-  // Phase 17zz38: the panel look's tabs are pills, the current one bold.
+  // Phase 17zz39: the panel look's tabs are pills, the current one bold.
   const look = useEntryLook()
   const shared = useEntryLayout()
   const pill = look === 'panel' || shared.look === 'panel'

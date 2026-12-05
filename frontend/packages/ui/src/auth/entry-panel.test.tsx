@@ -7,7 +7,7 @@ import { AppearanceProvider } from '../components/appearance'
 import { EntryLayout, EntryLayoutProvider, EntryLink, EntryTabs, SignInForm } from './index'
 
 /*
- * Phase 17zz38 (12 §14.1): the panel look of the entry pages (QuizBuks board S1) — a full-height column of the brand
+ * Phase 17zz39 (12 §14.1): the panel look of the entry pages (QuizBuks board S1) — a full-height column of the brand
  * with the sentence as the page's heading, the points, the application's block and the way to the other side; the
  * languages side by side; the form's card, its hint and the footer's links beside it. The card and open looks are
  * unchanged (entry.test.tsx, entry-open.test.tsx).
