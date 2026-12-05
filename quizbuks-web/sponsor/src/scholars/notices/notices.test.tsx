@@ -235,7 +235,8 @@ describe('the notices, board S19', () => {
     expect(within(screen.getByTestId('notice-when')).getAllByRole('radio').map(text)).toEqual(['现在发', '定时'])
     expect(within(screen.getByTestId('notice-when')).getByRole('radio', { name: '定时' }))
       .toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByTestId('notice-at')).toHaveValue('2026-12-05T10:00')
+    expect(screen.getByTestId('notice-at')).toHaveTextContent('12月5日 10:00')
+    expect(screen.getByTestId('notice-at')).toHaveAttribute('data-value', '2026-12-05T10:00')
     const preview = screen.getByTestId('notice-preview')
     expect(text(preview)).toBe('云岭茶舍 · 通知滇红这一期，周四上午开始讲临沧的古树滇红：为什么同一棵树，春茶和秋茶颜色不一样。'
       + '合格的前 100 位各得 30 学分。看知识问答学者在 App 的通知里看到的样子。到 12月5日 10:00 发出；发出后不能改，只能撤回。')

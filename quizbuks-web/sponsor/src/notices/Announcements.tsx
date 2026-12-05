@@ -29,12 +29,12 @@ function AnnouncementItem({ item }: { item: Announcement }) {
   const body = pickText(item.body, i18n.language)
   const panel = `announcement-${item.itemId}`
   return (
-    <li className="rounded-lg border p-3" data-testid="announcement" data-unread={item.unread} data-kind={item.itemKind}>
+    <li className="bg-card rounded-xl border p-3" data-testid="announcement" data-unread={item.unread} data-kind={item.itemKind}>
       <div className="flex flex-wrap items-center gap-2">
         <span className={item.unread ? 'font-semibold' : 'font-medium'} lang={title.lang}>{title.text}</span>
-        {item.unread && <Badge>{t('notices.inbox.unread')}</Badge>}
+        {item.unread && <Badge className="rounded-full">{t('notices.inbox.unread')}</Badge>}
         <span className="text-muted-foreground text-xs">{dayTime(item.at, i18n.language)}</span>
-        <Button size="sm" variant="outline" className="ml-auto" aria-expanded={open} aria-controls={panel}
+        <Button size="sm" variant="outline" className="ml-auto rounded-full" aria-expanded={open} aria-controls={panel}
           data-testid="announcement-open" onClick={() => {
             setOpen(!open)
             if (!open && !item.readAt && !read.isPending) read.mutate()
@@ -77,7 +77,7 @@ export function Announcements() {
   if (items.isPending) return <PageState kind="loading" />
   if (items.isError) {
     return <PageState kind="error" description={problemText(items.error)}
-      action={<Button variant="outline" onClick={() => void items.refetch()}>{tQb('retry')}</Button>} />
+      action={<Button variant="outline" className="rounded-full" onClick={() => void items.refetch()}>{tQb('retry')}</Button>} />
   }
   if (items.data.length === 0) return <PageState kind="empty" title={t('notices.inbox.empty')} />
   return (

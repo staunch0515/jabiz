@@ -21,7 +21,7 @@ export function InvitedPublications({ publications, currentId, loading }: {
   const { t, i18n } = useTranslation(SPONSOR)
   const n = (value: number) => value.toLocaleString(i18n.language)
   return (
-    <nav aria-label={t('invitationsPage.publications')} className="flex min-w-0 flex-[0_1_280px] flex-col gap-2">
+    <nav aria-label={t('invitationsPage.publications')} className="flex min-w-0 flex-[1_1_280px] flex-col gap-2">
       <p className="text-muted-foreground text-[13px] leading-relaxed">{t('invitationsPage.intro')}</p>
       {loading ? (
         [0, 1].map((i) => (

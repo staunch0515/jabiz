@@ -74,7 +74,7 @@ export function DoneToday() {
       {done.isError ? (
         <div role="status" className="bg-card flex items-center gap-3.5 rounded-xl border px-5 py-4">
           <span className="text-muted-foreground flex-1">{problemText(done.error)}</span>
-          <Button variant="outline" onClick={() => void done.refetch()}>{t('prizes.retry')}</Button>
+          <Button variant="outline" className="rounded-full" onClick={() => void done.refetch()}>{t('prizes.retry')}</Button>
         </div>
       ) : done.isPending ? <RowsPlaceholder rows={2} /> : (
         <div className={CARD}>
@@ -119,14 +119,14 @@ export function DoneAll() {
     <div className="flex flex-col gap-3">
       <form role="search" onSubmit={search} className="flex max-w-md gap-2">
         <Label htmlFor={`${id}-q`} className="sr-only">{t('prizes.all.search')}</Label>
-        <Input id={`${id}-q`} type="search" value={text} maxLength={100} placeholder={t('prizes.all.search')}
+        <Input id={`${id}-q`} type="search" className="rounded-full" value={text} maxLength={100} placeholder={t('prizes.all.search')}
           data-testid={PRIZES_IDS.doneSearch} onChange={(event) => setText(event.target.value)} />
-        <Button type="submit" variant="outline">{t('prizes.all.searchButton')}</Button>
+        <Button type="submit" variant="outline" className="rounded-full">{t('prizes.all.searchButton')}</Button>
       </form>
       {done.isError ? (
         <div role="status" className="bg-card flex items-center gap-3.5 rounded-xl border px-5 py-4">
           <span className="text-muted-foreground flex-1">{problemText(done.error)}</span>
-          <Button variant="outline" onClick={() => void done.refetch()}>{t('prizes.retry')}</Button>
+          <Button variant="outline" className="rounded-full" onClick={() => void done.refetch()}>{t('prizes.retry')}</Button>
         </div>
       ) : done.isPending ? <RowsPlaceholder /> : done.data.items.length === 0 ? (
         <p className="bg-card text-muted-foreground rounded-xl border px-5 py-4" data-testid="prizes-done-none">
@@ -140,10 +140,10 @@ export function DoneAll() {
           <div className="text-muted-foreground flex flex-wrap items-center gap-3 text-sm">
             <span>{t('prizes.all.total', { count: total.toLocaleString(i18n.language) })}</span>
             {pages > 1 && <>
-              <Button variant="outline" size="sm" disabled={page === 0} data-testid="prizes-done-previous"
+              <Button variant="outline" size="sm" className="rounded-full" disabled={page === 0} data-testid="prizes-done-previous"
                 onClick={() => setPage((p) => p - 1)}>{t('prizes.all.previous')}</Button>
               <span>{t('prizes.all.page', { page: page + 1, pages })}</span>
-              <Button variant="outline" size="sm" disabled={page + 1 >= pages} data-testid="prizes-done-next"
+              <Button variant="outline" size="sm" className="rounded-full" disabled={page + 1 >= pages} data-testid="prizes-done-next"
                 onClick={() => setPage((p) => p + 1)}>{t('prizes.all.next')}</Button>
             </>}
           </div>

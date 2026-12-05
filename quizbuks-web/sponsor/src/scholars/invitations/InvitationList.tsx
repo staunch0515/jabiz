@@ -23,8 +23,10 @@ const PILL = 'h-8 rounded-full px-3 text-[13px] font-bold'
  * The list (board S19b): the filters with their counts, "找邮箱", one row per address with its state, when, and what can
  * be done (删掉 before the mail went or when it came back; 再发 for one sent and not started), and the note under it.
  */
-export function InvitationList({ publicationId, summary, now }: {
+export function InvitationList({ publicationId, prize, summary, now }: {
   publicationId: string
+  /** How the rows name the prize ("礼盒已领"). */
+  prize: string
   summary: InvitationSummary | undefined
   now: Date
 }) {
@@ -105,7 +107,7 @@ export function InvitationList({ publicationId, summary, now }: {
       ) : (
         <ul aria-busy={list.isPlaceholderData || undefined}>
           {items.map((row) => (
-            <ListRow key={row.invitationId} row={row} now={now}
+            <ListRow key={row.invitationId} row={row} prize={prize} now={now}
               busy={(remove.isPending && remove.variables?.invitationId === row.invitationId)
                 || (resend.isPending && resend.variables?.invitationId === row.invitationId)}
               onRemove={() => remove.mutate(row)} onResend={() => resend.mutate(row)} />
@@ -140,7 +142,8 @@ function stateOf(row: InvitationRow): { key: string; tone: 'warn' | 'good' | 'qu
 
 const TONE = { warn: 'text-warning', good: 'text-success', quiet: 'text-muted-foreground' } as const
 
-function ListRow({ row, now, busy, onRemove, onResend }: {
+function ListRow({ row, prize, now, busy, onRemove, onResend }: {
+  prize: string
   row: InvitationRow
   now: Date
   busy: boolean
@@ -157,7 +160,7 @@ function ListRow({ row, now, busy, onRemove, onResend }: {
     when = at && row.bounceReason ? t('invitationsPage.list.when.bounced', { day: day(at), reason: row.bounceReason })
       : at ? day(at) : row.bounceReason ?? ''
   } else if (row.status === 'ANSWERED' && row.answeredAt) {
-    when = row.prizeTaken ? t('invitationsPage.list.when.prizeTaken', { day: day(row.answeredAt) })
+    when = row.prizeTaken ? t('invitationsPage.list.when.prizeTaken', { day: day(row.answeredAt), prize })
       : t('invitationsPage.list.when.answered', { day: day(row.answeredAt) })
   } else if (row.status === 'STARTED' && row.startedAt) {
     when = t('invitationsPage.list.when.started', { day: day(row.startedAt) })
@@ -175,11 +178,12 @@ function ListRow({ row, now, busy, onRemove, onResend }: {
     <li className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-5 py-3" data-testid={INVITE_ID.row}
       data-status={row.status} data-id={row.invitationId}>
       <span className="min-w-0 flex-[1_1_240px] text-[15px] break-all">{row.email}</span>
-      <span className={cn('flex-[0_1_150px] text-sm font-bold', TONE[state.tone])} data-testid={INVITE_ID.rowState}>
+      <span className={cn('flex-[0_0_150px] text-sm font-bold', TONE[state.tone])} data-testid={INVITE_ID.rowState}>
         {t(`invitationsPage.list.states.${state.key}`)}
       </span>
-      <span className="text-muted-foreground flex-[0_1_170px] text-[13px]" data-testid={INVITE_ID.rowWhen}>{when}</span>
-      <span className="ms-auto flex flex-none justify-end gap-2">
+      <span className="text-muted-foreground flex-[0_0_170px] text-[13px]" data-testid={INVITE_ID.rowWhen}>{when}</span>
+      {/* The board keeps this column's 90 px when a row has no button, so that the columns line up. */}
+      <span className="ms-auto flex flex-[0_0_90px] justify-end gap-2">
         {row.status === 'SENT' && (
           <Button variant="outline" className={PILL} disabled={busy || limit || tooSoon} title={resendWhy}
             data-testid={INVITE_ID.resend}

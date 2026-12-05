@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import App from '../../App'
 import { SPONSOR } from '../../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../../qb/messageKeys'
+import { prizeName } from './api'
 import { dayIn, quotaZone, sendsPerDay } from './quota'
 import { invitationsMessages } from './messages'
 
@@ -22,7 +23,7 @@ const at = (month: number, day: number, hour = 10) => new Date(2026, month - 1, 
 
 /** Board S19b's two publications: the live one first, then a draft. */
 const PREMIUM = { publicationId: 'p1', name: '高级茶客品鉴', status: 'LIVE', startAt: at(11, 20), endAt: at(12, 11, 20),
-  rewardMethod: 'OFFLINE_REDEEM', winners: 4, maxWinners: 20, listed: 24, answered: 6, passed: 4, rank: 1 }
+  rewardMethod: 'OFFLINE_REDEEM', prize: '礼盒。凭邀请邮件到店领取', winners: 4, maxWinners: 20, listed: 24, answered: 6, passed: 4, rank: 1 }
 const DIANHONG = { publicationId: 'p2', name: '茶会招待：滇红品饮', status: 'DRAFT', startAt: null, endAt: null,
   rewardMethod: 'OFFLINE_REDEEM', winners: 0, maxWinners: null, listed: 12, answered: 0, passed: 0, rank: 3 }
 
@@ -189,7 +190,7 @@ describe('the invitation lists (Q119e, board S19b)', () => {
     expect(pubs[1]).toHaveAttribute('href', '/scholars/invitations?publication=p2')
 
     expect(within(page).getByRole('heading', { level: 2 })).toHaveTextContent('高级茶客品鉴')
-    expect(text(within(page).getByTestId('invite-head-line'))).toBe('进行中 · 到 12月11日 · 奖品还剩 16 份')
+    expect(text(within(page).getByTestId('invite-head-line'))).toBe('进行中 · 到 12月11日 · 礼盒还剩 16 份')
     expect(within(page).getByTestId('invite-open')).toHaveTextContent('打开发布')
     expect(within(page).getByTestId('invite-open')).toHaveAttribute('href', '/publications/p1')
 
@@ -219,7 +220,7 @@ describe('the invitation lists (Q119e, board S19b)', () => {
       ['ADDED', 'kimura@example.jp还没发今天加的删掉'],
       ['ADDED', 'hana.t@example.com还没发今天加的删掉'],
       ['ADDED', 'ryo.s@example.jp还没发11月30日加的删掉'],
-      ['ANSWERED', 'sato.k@example.jp答完 · 合格11月21日 · 奖品已领'],
+      ['ANSWERED', 'sato.k@example.jp答完 · 合格11月21日 · 礼盒已领'],
       ['STARTED', 'mei.l@example.com开始了11月28日开始'],
       ['SENT', 't.ono@example.jp发了，还没开始11月20日发出再发'],
       ['BOUNCED', 'old.addr@example.jp邮件退回11月20日 · 地址不存在删掉'],
@@ -348,5 +349,15 @@ describe('the invitation lists (Q119e, board S19b)', () => {
     const one = await open('/scholars/invitations?publication=p1')
     expect(await within(one).findByTestId('invite-add')).toBeInTheDocument()
     expect(within(one).queryByTestId('invited-pub')).toBeNull()
+  })
+})
+
+describe('prizeName', () => {
+  it('names the prize by its description\'s first sentence, cut at 24 characters; none without one', () => {
+    expect(prizeName('礼盒。凭邀请邮件到店领取')).toBe('礼盒')
+    expect(prizeName('A gift box. Show the mail at the counter')).toBe('A gift box')
+    expect(prizeName('一'.repeat(30))).toBe(`${'一'.repeat(23)}…`)
+    expect(prizeName(null)).toBeNull()
+    expect(prizeName('  ')).toBeNull()
   })
 })

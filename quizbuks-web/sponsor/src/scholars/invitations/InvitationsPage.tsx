@@ -12,7 +12,7 @@ import { shortDate } from '../../rows/RowList'
 import { AreaPageHeader } from '../../shell/AreaPageHeader'
 import { spaLink } from '../../shell/links'
 import { INVITATIONS_PAGE_QUERY, invitationSummaryQuery, invitedPublicationsQuery, readInvitationsSentOn,
-  readInvitedPublications, type InvitedPublication } from './api'
+  prizeName, readInvitedPublications, type InvitedPublication } from './api'
 import { INVITE_ID, SUM_KEYS, type SumKey } from './ids'
 import { InvitationList } from './InvitationList'
 import { InvitedPublications } from './InvitedPublications'
@@ -55,6 +55,7 @@ export function InvitationsPage({ publicationId }: { publicationId?: string }) {
 
 /** The right column: the publication's head, the five totals, adding people, the list. */
 function Detail({ publication }: { publication: InvitedPublication }) {
+  const { t } = useTranslation(SPONSOR)
   const [now] = useState(() => new Date())
   const id = publication.publicationId
   const summary = useQuery({ queryKey: invitationSummaryQuery(id), queryFn: () => readInvitationSummary(id) })
@@ -63,7 +64,8 @@ function Detail({ publication }: { publication: InvitedPublication }) {
       <Head publication={publication} />
       <Sums summary={summary.data} loading={summary.isPending} />
       <AddPeople publication={publication} summary={summary.data} now={now} />
-      <InvitationList publicationId={id} summary={summary.data} now={now} />
+      <InvitationList publicationId={id} prize={prizeName(publication.prize) ?? t('invitationsPage.prize')}
+        summary={summary.data} now={now} />
     </div>
   )
 }
@@ -75,11 +77,12 @@ function Head({ publication }: { publication: InvitedPublication }) {
   if (publication.endAt) parts.push(t('invitationsPage.until', { date: shortDate(new Date(publication.endAt), lang) }))
   if (publication.maxWinners !== null) {
     parts.push(t('invitationsPage.prizesLeft', {
+      prize: prizeName(publication.prize) ?? t('invitationsPage.prize'),
       left: Math.max(0, publication.maxWinners - publication.winners).toLocaleString(lang) }))
   }
   return (
     <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1.5" data-testid={INVITE_ID.head}>
-      <h2 className="min-w-0 flex-1 text-[22px] font-bold break-words">{publication.name}</h2>
+      <h2 className="min-w-0 flex-[1_1_240px] text-[22px] font-bold break-words">{publication.name}</h2>
       <span className="text-muted-foreground text-sm" data-testid={INVITE_ID.headLine}>{parts.join(' · ')}</span>
       {spaLink(publicationPath(publication.publicationId), { 'data-testid': INVITE_ID.open,
         className: 'text-primary focus-visible:ring-ring rounded text-sm font-bold outline-none hover:underline focus-visible:ring-2',

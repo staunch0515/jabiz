@@ -38,6 +38,7 @@ import { problemText } from '../../qb/problems'
 import { dayTime, noticeFate, noticeState } from './format'
 import { NOTICE_ID } from './ids'
 import { NoticePreview } from './NoticePreview'
+import { ScheduleField } from './ScheduleField'
 import './messages'
 
 /** The languages of a notice, in the board's order, by their own names. */
@@ -330,17 +331,7 @@ export function NoticeComposer({ row, publications, onSaved, onDone }: {
           {t('scholarNotices.composer.bodyHint')}
         </span>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <SegmentedControl<'now' | 'later'> value={draft.later ? 'later' : 'now'}
-          onChange={(value) => change({ later: value === 'later' })} aria-label={t('scholarNotices.composer.when')}
-          data-testid={NOTICE_ID.when} className="rounded-full p-1 [&>*]:rounded-full"
-          options={[{ value: 'now', label: t('scholarNotices.composer.now') },
-            { value: 'later', label: t('scholarNotices.composer.later') }]} />
-        {draft.later && (
-          <Input type="datetime-local" aria-label={t('scholarNotices.composer.at')} className="w-auto max-w-full"
-            value={draft.at} data-testid={NOTICE_ID.at} onChange={(event) => change({ at: event.target.value })} />
-        )}
-      </div>
+      <ScheduleField later={draft.later} at={draft.at} onChange={change} />
       <NoticePreview title={shown('title')} body={shown('body')} lang={shownLang}
         note={at ? t('scholarNotices.composer.previewAt', { time: dayTime(at, i18n.language) })
           : t('scholarNotices.composer.previewNow')} />

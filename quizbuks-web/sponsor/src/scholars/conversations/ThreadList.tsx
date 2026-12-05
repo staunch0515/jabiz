@@ -16,7 +16,7 @@ const PILL = 'focus-visible:ring-ring flex h-8 items-center rounded-full px-3 te
 /**
  * The left column of board S18: the filters "进行中 N" and "已关闭" (links, so that each has its address), then a row
  * per conversation: the initial, the name and the time, the publication, the last message ("你：" before one's own),
- * unread ones in bold. A row leads to the conversation's own address.
+ * an unread one's name heavier (800 against 600; the message stays regular, as the board draws it). A row leads to the conversation's own address.
  */
 export function ThreadList({ status, openCount, rows, loading, failed, onRetry, selected, now }: {
   status: ConversationStatus
@@ -100,7 +100,7 @@ export function ThreadList({ status, openCount, rows, loading, failed, onRetry, 
                           {when(row.lastMessageAt, now, i18n.language, t, false)}</span>
                       </span>
                       <span className="text-muted-foreground truncate text-xs">{row.publicationName}</span>
-                      <span className={cn('truncate text-sm', row.unread && 'font-bold')}>{last}</span>
+                      <span className="truncate text-sm">{last}</span>
                     </span>
                   </>,
                 })}

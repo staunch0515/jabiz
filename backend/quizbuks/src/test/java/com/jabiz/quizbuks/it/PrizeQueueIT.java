@@ -132,7 +132,15 @@ class PrizeQueueIT extends PlayItSupport {
             .isEmpty();
 
         // The stock: the store publication's prizes, two of its most won; a cash publication has none.
-        assertThat(rows("qb.sponsor.prize-stock", token, Map.of())).singleElement().satisfies(row -> {
+        // An invited publication's prize is named by its description on the invitation lists (board S19b).
+        String invited = livePublication(sponsor, "Members only", Map.of("audience", "INVITED", "regions", List.of(),
+            "rewardMethod", RewardMethod.OFFLINE_REDEEM, "redeemDescription", "A gift box. Show the invitation"));
+        assertThat(rows("qb.sponsor.invited-publications", token, Map.of())).singleElement().satisfies(row ->
+            assertThat(row).containsEntry("publicationId", invited).containsEntry("prize", "A gift box. Show the invitation"));
+        assertThat(rows("qb.sponsor.prize-stock", token, Map.of())).extracting(row -> row.get("publicationId"))
+            .containsExactlyInAnyOrder(store, invited);
+        assertThat(rows("qb.sponsor.prize-stock", token, Map.of())).filteredOn(row -> store.equals(row.get("publicationId")))
+            .singleElement().satisfies(row -> {
             assertThat(row).containsEntry("publicationId", store).containsEntry("prize", "A coffee at our counter");
             assertThat(number(row, "winners")).isEqualTo(2);
             assertThat(number(row, "maxWinners")).isEqualTo(1000);

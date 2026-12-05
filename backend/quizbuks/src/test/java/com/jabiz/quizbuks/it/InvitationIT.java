@@ -413,7 +413,11 @@ class InvitationIT extends InboxItSupport {
             });
         assertThat(items("qb.sponsor.invited-publications", sponsorToken(sponsor), Map.of("params", Map.of())))
             .filteredOn(row -> publicationId.equals(row.get("publicationId"))).singleElement()
-            .satisfies(row -> assertThat(((Number) row.get("listed")).intValue()).isEqualTo(4));
+            .satisfies(row -> {
+                assertThat(((Number) row.get("listed")).intValue()).isEqualTo(4);
+                // Credits are no named prize: the page calls it 奖品.
+                assertThat(row.get("prize")).isNull();
+            });
         run("QB_INVITATION_REMOVE", sponsorToken(sponsor), body("invitationId", bobId));
         assertThat(invitations(publicationId)).extracting(row -> row.get("email")).doesNotContain(bob);
 

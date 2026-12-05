@@ -18,6 +18,8 @@ export interface InvitedPublication {
   startAt: string | null
   endAt: string | null
   rewardMethod: RewardMethod
+  /** The in-store or digital prize's description; null for the other rewards. */
+  prize: string | null
   winners: number
   maxWinners: number | null
   listed: number
@@ -39,6 +41,7 @@ export async function readInvitedPublications(): Promise<InvitedPublication[]> {
     startAt: str(row.startAt),
     endAt: str(row.endAt),
     rewardMethod: methodOf(row.rewardMethod),
+    prize: str(row.prize),
     winners: num(row.winners),
     maxWinners: row.maxWinners == null ? null : num(row.maxWinners),
     listed: num(row.listed),
@@ -67,4 +70,11 @@ export function filterCounts(summary: InvitationSummary): Record<FilterKey, numb
     started: summary.started + summary.answered,
     bounced: summary.bounced,
   }
+}
+
+/** How the board names a publication's prize ("礼盒还剩 16 份"): the description's first sentence, at most 24 characters. */
+export function prizeName(prize: string | null): string | null {
+  const first = prize?.split(/[。！？!?\n]|\.\s/)[0]?.trim()
+  if (!first) return null
+  return first.length > 24 ? `${first.slice(0, 23)}…` : first
 }
