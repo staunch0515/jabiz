@@ -39,7 +39,9 @@ export function LitMiniMap({ lit, opened }: { lit: MiniNode | readonly MiniNode[
   const rows = Math.max(1, shown.length)
   const many = chain.length > 1
   const row = many ? CHAIN_ROW : ROW
-  const height = 30 + rows * row + 10
+  // The last opened node's 挑战 pill reaches past its row (under the name when there is a chain): 10 below it.
+  const pillTop = many ? 42 : 17
+  const height = Math.max(30 + rows * row, 30 + (rows - 1) * row + row / 2 + pillTop + 16) + 10
   const litY = 30 + (rows * row) / 2
   const node = many
     ? t('result.mapChain', { nodes: chain.map((n, i) => `${i + 1} ${n.name}`).join(t('result.separator')) })
@@ -130,7 +132,8 @@ export function LitMiniMap({ lit, opened }: { lit: MiniNode | readonly MiniNode[
             {many
               ? <text x={OPEN_X} y={y + 37} textAnchor="middle" className="fill-foreground text-[11px] font-extrabold">{node.name}</text>
               : <text x={OPEN_X - 28} y={y + 4} textAnchor="end" className="fill-foreground text-[11px] font-extrabold">{node.name}</text>}
-            <rect x={OPEN_X - 20} y={y + (many ? 42 : 17)} width={40} height={16} rx={8} className="fill-primary" />
+            <rect x={OPEN_X - 20} y={y + pillTop} width={40} height={16} rx={8} className="fill-primary"
+              data-testid="result-lit-map-pill" />
             <text x={OPEN_X} y={y + (many ? 53.5 : 28.5)} textAnchor="middle" className="fill-primary-foreground text-[10px] font-extrabold">
               {t('result.challenge')}
             </text>

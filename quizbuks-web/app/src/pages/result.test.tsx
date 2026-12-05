@@ -170,6 +170,11 @@ describe('③ Result: the lighting that followed (Q123e)', () => {
     const lit = within(map).getAllByTestId('result-lit-map-lit')
     expect(lit.map((g) => within(g).queryByTestId('result-lit-map-auto') != null)).toEqual([false, true, true])
     expect(lit.map((g) => g.getAttribute('data-last'))).toEqual([null, null, 'true'])
+    // The map is tall enough for the last 挑战 pill (named under the node, it reaches past its row).
+    const mapHeight = Number(map.getAttribute('viewBox')!.split(' ')[3])
+    const pills = within(map).getAllByTestId('result-lit-map-pill')
+    const last = pills[pills.length - 1]!
+    expect(Number(last.getAttribute('y')) + Number(last.getAttribute('height'))).toBeLessThanOrEqual(mapHeight - 6)
     expect(map).toHaveAccessibleName(expect.stringContaining('1 古茶树 · 2 海拔与气候 · 3 采摘季节，依次亮起'))
     expect(map).toHaveAccessibleName(expect.stringContaining('山头小径'))
     expect(within(card).getByTestId('result-lit-note')).toHaveTextContent('合格点亮「古茶树」，后 3 个跟着自动点亮；点图看技能图')
