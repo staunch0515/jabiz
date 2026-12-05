@@ -180,6 +180,10 @@ for (const appearance of ['light', 'dark'] as const) {
 
     const email = await verifiedUser(request, 'sponsor', 'Sam')
     await signIn(page, '/sponsor/', email)
+    // Q119h (board S5): not approved yet, the console leads to the application.
+    await expect(page.getByTestId('apply-form')).toBeVisible()
+    await expectAccessible(page, at('sponsor application'))
+    await page.goto('/sponsor/company/basics')
     await expect(page.getByTestId('onboarding-form')).toBeVisible()
     // Disabled until the terms in effect are read: checked once it has faded in, not half-way (contrast).
     await expect(page.getByTestId('onboarding-submit')).toBeEnabled()
@@ -301,7 +305,7 @@ for (const appearance of ['light', 'dark'] as const) {
     const { email, token } = await sponsor(request, 'Cleo')
     const quiz = await completeQuiz(request, token)
     await signIn(page, '/sponsor/', email)
-    await expect(page.getByTestId('onboarding-form')).toBeVisible()
+    await expect(page).toHaveURL(/\/sponsor\/apply$/)
 
     await page.goto('/sponsor/quizzes')
     await expect(page.getByTestId('quiz-row').first()).toBeVisible()

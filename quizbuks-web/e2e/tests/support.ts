@@ -345,7 +345,9 @@ export async function signUp(page: Page, base: string, email: string, name: stri
   await page.getByLabel('E-mail address', { exact: true }).fill(email)
   await page.getByLabel('Your name', { exact: true }).fill(name)
   await page.getByLabel('New password', { exact: true }).fill(PASSWORD)
-  await page.getByLabel('Repeat the new password', { exact: true }).fill(PASSWORD)
+  // The Sponsor console asks for the password once (Q119h, board S1b).
+  const repeat = page.getByLabel('Repeat the new password', { exact: true })
+  if (await repeat.count()) await repeat.fill(PASSWORD)
   await page.getByRole('button', { name: 'Create the account' }).click()
   await expect(page.getByTestId('sign-up-sent')).toBeVisible()
 }

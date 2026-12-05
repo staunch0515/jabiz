@@ -34,7 +34,10 @@ test('a Sponsor makes a quiz with questions, images and materials, and saves ver
   const title = unique('Coffee ')
   await signIn(page, '/sponsor/', email)
   // Not approved yet: the onboarding, but the quizzes are open (editing needs no approval).
-  await expect(page).toHaveURL(/\/sponsor\/company\/basics$/)
+  // Q119h (board S5): not approved yet, the console leads to the application.
+  await expect(page).toHaveURL(/\/sponsor\/apply$/)
+  // Its narrow header has no areas: the hub's basics, as before, for what follows.
+  await page.goto('/sponsor/company/basics')
   await openArea(page, 'quizzes')
   await expect(page.getByTestId('quiz-list')).toBeVisible()
 
@@ -167,7 +170,8 @@ test('a Sponsor copies a version into a new quiz and deletes the copy', async ({
     { text: 'Yes', correct: true }, { text: 'No', correct: false }] })
 
   await signIn(page, '/sponsor/', email)
-  await expect(page).toHaveURL(/\/sponsor\/company\/basics$/)
+  // Q119h (board S5): not approved yet, the console leads to the application.
+  await expect(page).toHaveURL(/\/sponsor\/apply$/)
   await page.goto(`/sponsor/quizzes/${quizId}`)
   await page.getByTestId('tab-versions').click()
   await page.getByTestId('version-copy').click()
@@ -206,7 +210,8 @@ test('an edit of a quiz changed elsewhere asks to reload first', async ({ page, 
   const quiz = await run(request, token, 'QB_QUIZ_SAVE', { title, cover })
   const quizId = quiz.quizId as string
   await signIn(page, '/sponsor/', email)
-  await expect(page).toHaveURL(/\/sponsor\/company\/basics$/)
+  // Q119h (board S5): not approved yet, the console leads to the application.
+  await expect(page).toHaveURL(/\/sponsor\/apply$/)
   await page.goto(`/sponsor/quizzes/${quizId}`)
   await expect(page.getByTestId('heading-title')).toHaveValue(title)
 

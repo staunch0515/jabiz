@@ -81,7 +81,8 @@ test('a sponsor package is exported, imported into a new account and its drafts 
   // A new Sponsor (not applied yet) imports it.
   const target = await sponsor(request, 'Nova')
   await signIn(page, '/sponsor/', target.email)
-  await expect(page).toHaveURL(/\/sponsor\/company\/basics$/)
+  // Q119h (board S5): not approved yet, the console leads to the application.
+  await expect(page).toHaveURL(/\/sponsor\/apply$/)
   await page.goto('/sponsor/company')
   await page.getByTestId('sponsor-package-file').setInputFiles(path)
   const dialog = page.getByTestId('sponsor-package-dialog')
@@ -226,7 +227,10 @@ test('a replaced content is cleared in steps and every request, the first too, i
   await withLeastBytes(request, target.token, async () => {
     await signIn(page, '/sponsor/', target.email)
     // Not applied yet: the sign-in ends on the application form.
-    await expect(page).toHaveURL(/\/sponsor\/company\/basics$/)
+    // Q119h (board S5): not approved yet, the console leads to the application.
+    await expect(page).toHaveURL(/\/sponsor\/apply$/)
+    // Its narrow header has no areas: the hub's basics, as before, for what follows.
+    await page.goto('/sponsor/company/basics')
     const sent = await stepsSent(page)
     const dialog = await chooseFile(page, 'cut', file)
     await expect(dialog.getByTestId('sponsor-package-plan')).toHaveAttribute('data-mode', 'FULL')
@@ -262,7 +266,10 @@ test('a question bank the bytes cannot take is pointed out and not started', asy
   await withLeastBytes(request, target.token, async () => {
     await signIn(page, '/sponsor/', target.email)
     // Not applied yet: the sign-in ends on the application form.
-    await expect(page).toHaveURL(/\/sponsor\/company\/basics$/)
+    // Q119h (board S5): not approved yet, the console leads to the application.
+    await expect(page).toHaveURL(/\/sponsor\/apply$/)
+    // Its narrow header has no areas: the hub's basics, as before, for what follows.
+    await page.goto('/sponsor/company/basics')
     const dialog = await chooseFile(page, 'oversized', file)
     await expect(dialog.getByTestId('sponsor-package-oversized')).toContainText(title)
     await expect(dialog.getByTestId('sponsor-package-confirm')).toBeDisabled()
@@ -282,7 +289,10 @@ test('an import stopped after clearing goes on with what it began with and does 
   await withLeastBytes(request, target.token, async (admin) => {
     await signIn(page, '/sponsor/', target.email)
     // Not applied yet: the sign-in ends on the application form.
-    await expect(page).toHaveURL(/\/sponsor\/company\/basics$/)
+    // Q119h (board S5): not approved yet, the console leads to the application.
+    await expect(page).toHaveURL(/\/sponsor\/apply$/)
+    // Its narrow header has no areas: the hub's basics, as before, for what follows.
+    await page.goto('/sponsor/company/basics')
     // The step that brings the second version fails once, after its clearing steps are done.
     let failed = false
     await page.route(`**${STEP}`, async (route) => {

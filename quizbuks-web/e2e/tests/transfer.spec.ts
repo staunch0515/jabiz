@@ -24,7 +24,10 @@ test('a quiz is exported to a file and imported back as a new draft', async ({ p
 
   await signIn(page, '/sponsor/', me.email)
   // Signed in once the console leads to the onboarding (not approved yet; the quizzes are open).
-  await expect(page).toHaveURL(/\/sponsor\/company\/basics$/)
+  // Q119h (board S5): not approved yet, the console leads to the application.
+  await expect(page).toHaveURL(/\/sponsor\/apply$/)
+  // Its narrow header has no areas: the hub's basics, as before, for what follows.
+  await page.goto('/sponsor/company/basics')
   await openArea(page, 'quizzes')
   await expect(page.getByTestId('quiz-list')).toBeVisible()
   // Other tests' quizzes share the database: find this one by its title.
