@@ -27,7 +27,7 @@ addMessages(AUTH_NAMESPACE, {
       joined: '你的账号也能当发起方了。之后在这里用同样的密码或 Google 登录。',
     },
     // S1a: the one line between the other ways and the address.
-    login: { orPassword: '或者用邮箱', forgotPassword: '忘了密码', orWith: '或者', otherWays: '或者' },
+    login: { orPassword: '或者用邮箱', forgotPassword: '忘了密码', orWith: '或者' },
     // S2 ①: after signing up.
     signUp: {
       sent: '我们给 {{email}} 寄了一封信。打开信里的链接，邮箱就验证好了。',

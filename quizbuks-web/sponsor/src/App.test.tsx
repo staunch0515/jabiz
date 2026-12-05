@@ -222,27 +222,29 @@ describe('a visitor', () => {
     expect(window.location.pathname).toBe('/auth/passkey-confirm')
   })
 
-  it('signs in and signs up with Google, Facebook and LINE as a row of icons on a phone (Q37, Q40)', async () => {
-    // A phone: the sign-in's providers are a row of icons there (17zk, responsive), full-width buttons on a wide screen.
+  it('signs in and signs up with Google, Facebook and LINE as named full-width buttons, on a phone too (Q37, Q40; S1)', async () => {
+    // Boards S1a and S1b draw named buttons at every width, not a row of icons.
     atWidth(390)
     server(undefined, [{ id: 'google', kind: 'google', label: 'Google' }, { id: 'facebook', kind: 'facebook',
       label: 'Facebook' }, { id: 'line', kind: 'line', label: 'LINE' }])
     render(<App />)
-    const row = await screen.findByTestId('oidc-icons')
+    const buttons = await screen.findByTestId('oidc-buttons')
+    expect(screen.queryByTestId('oidc-icons')).toBeNull()
     // Without passkeys in this browser they come first (17zk, suggestion ③): a group named "Other ways to sign in".
-    expect(row).toHaveAccessibleName('Other ways to sign in')
-    expect(within(row).getAllByRole('button').map((b) => b.getAttribute('aria-label')))
-      .toEqual(['Google', 'Facebook', 'LINE'])
+    expect(buttons).toHaveAccessibleName('Other ways to sign in')
+    expect(within(buttons).getAllByRole('button').map((b) => b.textContent)).toEqual(
+      [expect.stringContaining('Google'), expect.stringContaining('Facebook'), expect.stringContaining('LINE')])
     await userEvent.click(screen.getByTestId('sign-up-link'))
     await waitFor(() => expect(window.location.pathname).toBe('/signup'))
     // In the sign-up card, first (S1b: the providers, then "or with your e-mail", then the form); with the terms' note.
-    const signUp = await screen.findByTestId('oidc-icons')
+    const signUp = await screen.findByTestId('oidc-buttons')
     expect(screen.getByTestId('sign-up')).toContainElement(signUp)
+    expect(screen.queryByTestId('oidc-icons')).toBeNull()
     const or = await screen.findByTestId('sign-up-or-email')
     expect(or).toHaveTextContent('or with your e-mail')
     expect(signUp.compareDocumentPosition(or) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByTestId('sign-up')).toContainElement(screen.getByTestId('signup-terms'))
-    expect(await within(signUp).findByRole('button', { name: 'LINE' })).toHaveAttribute('data-kind', 'line')
+    expect(await within(signUp).findByRole('button', { name: /LINE/ })).toHaveAttribute('data-kind', 'line')
   })
 
   it('opens the pages of mailed links without signing in', async () => {

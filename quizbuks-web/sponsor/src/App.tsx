@@ -198,7 +198,7 @@ function SignUpPage() {
   return (
     <EntryLayoutProvider intro={{ ...intro, aside: <BecomingSteps /> }}>
       <SignUpForm {...navigation} brand={<Wordmark name={t('brand')} />} signInPath="/login" signUpPath="/signup" tabs
-        oidc={{ returnTo: '/', layout: 'icons' }}
+        oidc={{ returnTo: '/', layout: 'buttons' }}
         // S1b: the providers first, then the name, the address and one password with the entry's rule; the mails
         // are in the page's language, asked of nobody. S2 ①: the mailed card with its two buttons.
         lead={t('public.signUpLead')} providersFirst nameFirst confirmPassword={false} mailLanguage={false}
@@ -277,7 +277,7 @@ function Routes() {
           navigate(to, { replace: true })
         }} passwordResetPath="/password-reset" signInPath="/login" signUpPath="/signup" tabs
         // Suggestion ③ and S1a: passkeys first, then the providers, the address and password last.
-        order={['passkey', 'providers', 'password']} oidcLayout="responsive" userNameLabel="email" passkey
+        order={['passkey', 'providers', 'password']} oidcLayout="buttons" userNameLabel="email" passkey
         passkeyHint={t('public.passkeyHint')}
         // A taker's account (with a password or Google alone) has no sponsor role yet: the Sponsor app refuses it
         // until the account joins by signing up with its address (Q37). S1a: the grey note at the card's foot.
