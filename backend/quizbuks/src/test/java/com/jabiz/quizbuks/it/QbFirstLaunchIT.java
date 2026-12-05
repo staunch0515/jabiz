@@ -115,7 +115,7 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
         }
     }
 
-    private static byte[] jpeg() throws IOException {
+    static byte[] jpeg() throws IOException {
         BufferedImage image = new BufferedImage(64, 48, BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = image.createGraphics();
         graphics.setColor(new Color(240, 160, 190));

@@ -468,6 +468,15 @@ Run workflow，分支选该环境的分支，`image-tag` 留空。第一次启�
 7. **外部的旧测试数据**：Stripe（测试模式）中旧的顾客与 Connect 账户还在，可在 Developers 中"删除所有测试数据"（端点与签名密钥不受影响）；
    登录过 staging 的浏览器与已安装的 App 的会话都已失效，清掉 `staging.<基础域名>` 的站点数据再开始。
 
+**以首发配置恢复样板**（`operations.md` §7.49，Q119m）：第 5 步改为下面的做法，第 6 步照旧。
+
+5'. **首发配置代替首个管理员**：把仓库的 `docs/quizbuks/first-launch-samples/`（`first-launch.yml` 与 `sponsors/`）复制到服务器的
+   `/opt/apps/quizbuks-staging/first-launch/`（`compose.yaml` 以只读挂到容器的 `/var/lib/jabiz/first-launch`），按测试系统改其中账号的邮箱（须能收信、在 `allowedEmailDomains` 中）。
+   在 `.env` 中**删去** `JABIZ_BOOTSTRAP_ADMIN_USER` 与 `JABIZ_BOOTSTRAP_ADMIN_PASSWORD`、删去 `QB_BOOTSTRAP_ADMIN_DONE=true`，加
+   `JABIZ_FIRST_LAUNCH_CONFIG=/var/lib/jabiz/first-launch/first-launch.yml`，先再加 `JABIZ_FIRST_LAUNCH_DRY_RUN=true` 部署一次（试运行：日志列出问题或步骤后退出；容器会被重启而反复列出，看完即 `docker stop`），
+   核对后删去 `JABIZ_FIRST_LAUNCH_DRY_RUN` 再部署（第 6 步）。邮件须已开启（`JABIZ_MAIL_ENABLED=true`）。首发完成（`DONE` 或 `EXPIRED`）后删去 `JABIZ_FIRST_LAUNCH_CONFIG`、
+   加 `QB_BOOTSTRAP_ADMIN_DONE=true`、清空 `first-launch/`，再部署。内容阶段出错即从第 2 步（停应用、删库、清文件）重来。
+
 然后从"5. 首次启动之后"（`operations.md` §3）开始演练；首个管理员开启两步验证、`QB_SETUP` 的提案发布之后，照第 3 步改回 `.env`
 （删 `JABIZ_BOOTSTRAP_ADMIN_PASSWORD`、加 `QB_BOOTSTRAP_ADMIN_DONE=true`）并重新部署，这一步本身也是演练的一部分。
 

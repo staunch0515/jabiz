@@ -3,6 +3,7 @@ package com.jabiz.quizbuks.it;
 import com.jabiz.context.RequestContext;
 import com.jabiz.quizbuks.QuizbuksApp;
 import com.jabiz.runtime.context.RequestContexts;
+import com.jabiz.runtime.event.OutboxDeliverer;
 import com.jabiz.runtime.firstlaunch.FirstLaunchExit;
 import com.jabiz.runtime.firstlaunch.FirstLaunchRun;
 import com.jabiz.runtime.firstlaunch.FirstLaunchRuns;
@@ -63,6 +64,13 @@ class FirstLaunchScenarioTest {
             FirstLaunchRuns runs = started.context().getBean(FirstLaunchRuns.class);
             FirstLaunchRun run = awaitContent(runs);
             assertThat(run.state()).as("the content phase").isEqualTo(FirstLaunchRun.State.CONTENT_DONE);
+            // The content phase's events (the approvals, then the publications going live) are delivered in the
+            // background; delivering what is left now, on the content phase's clock, keeps the mails they send (the
+            // publication's approval) from landing at whichever step of the replay the poll happens to meet.
+            OutboxDeliverer deliverer = started.context().getBean(OutboxDeliverer.class);
+            while (deliverer.deliverPending().block() > 0) {
+                // until every event is delivered
+            }
             ScenarioRunner.Result result = new ScenarioRunner(started.context()).run(scenario);
             assertThat(current(runs).state()).as("after the deadline").isEqualTo(FirstLaunchRun.State.EXPIRED);
             assertThat(EXITS).isEmpty();
