@@ -254,7 +254,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByTestId('stats-page')).toBeVisible()
     await expectAccessible(page, at('sponsor page statistics'))
     // Q60b-2: the sponsor's products, a tab of the asset library since F-C1c.
-    await openArea(page, 'quizzes', 'products')
+    await openArea(page, 'company', 'products')
     await expect(page.getByTestId('product-add')).toBeVisible()
     await expectAccessible(page, at('sponsor products'))
     // The sponsored benefits are no menu entry without a benefit role; their address still opens.
