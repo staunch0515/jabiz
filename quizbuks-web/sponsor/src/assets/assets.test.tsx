@@ -558,6 +558,8 @@ describe('the sharing on the asset library (F-C3, Q119i: in the panel)', () => {
     await waitFor(() => expect(within(box).getByTestId('shared-video-status')).toHaveTextContent('Not shared'))
     box = await chooseRow('v-back')
     await waitFor(() => expect(within(box).getByTestId('shared-video-status')).toHaveAttribute('data-status', 'REJECTED'))
+    // Why it was sent back stays readable here (the list of one's shares merged into the panel).
+    expect(within(box).getByTestId('shared-video-reason')).toHaveTextContent('Reason: Not entertainment')
     await expectAccessible()
     // Sharing a sent-back one again opens the dialog for it.
     await userEvent.click(within(box).getByTestId('asset-share'))

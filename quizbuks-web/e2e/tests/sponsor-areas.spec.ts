@@ -51,9 +51,11 @@ test('the top row of areas, the name\'s menu, the bottom menu and drawer on a ph
   await expect(page).toHaveURL(/\/sponsor\/money\/bills$/)
   await expect(page.getByTestId('page-tab-bills')).toHaveAttribute('aria-current', 'page')
   // S1, board D0: the library is under the name.
-  await openArea(page, 'company', 'library', 'text')
+  // Q119i (board S29): the library's kinds are chips on its page, each an address of its own.
+  await openArea(page, 'company', 'library')
+  await page.getByTestId('assets-view-text').click()
   await expect(page).toHaveURL(/\/sponsor\/company\/library\/text$/)
-  await expect(page.getByTestId('page-view-text')).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByTestId('assets-view-text')).toHaveAttribute('aria-pressed', 'true')
 
   // The name's menu: the Sponsor's own pages (no benefits without a role), then "Me".
   await page.getByTestId('avatar-menu-open').click()

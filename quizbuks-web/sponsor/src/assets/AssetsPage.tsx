@@ -489,6 +489,9 @@ function ShareBox({ asset }: { asset: Asset }) {
   const waiting = (ledger.data ?? []).filter((row) => row.sharedVideoId != null && mine.includes(row.sharedVideoId)
     && row.use?.status === 'SUBMITTED').length
   const stands = latest != null && standing(latest.status)
+  // Why the latest share was sent back or taken down: the Sponsor reads it here (and in the inbox).
+  const reason = latest?.status === 'TAKEN_DOWN' ? latest.takedownReason
+    : latest?.status === 'REJECTED' ? latest.rejectReason : null
   return (
     <section className="bg-muted/50 flex flex-col gap-2 rounded-lg p-3" data-testid="asset-share-box">
       <h3 className="text-sm font-semibold">{t('assets.library.panel.share')}</h3>
@@ -499,6 +502,9 @@ function ShareBox({ asset }: { asset: Asset }) {
             ? t('assets.library.panel.shared') : t(`sharedVideos.status.${latest.status}`),
             uses: latest.usesRunning, waiting }) : t('assets.library.panel.shareNone')}
         </p>
+      )}
+      {reason && (
+        <p className="text-sm" data-testid="shared-video-reason">{t('assets.library.panel.shareReason', { reason })}</p>
       )}
       <div>
         {stands ? (
