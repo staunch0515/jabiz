@@ -1,3 +1,4 @@
+import { APPLY_PATH } from '../apply/paths'
 import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
@@ -349,6 +350,8 @@ describe('the to-do rows (S1, pure)', () => {
   it('each lead to a page of an area, with an action word', () => {
     expect(new Set(TODO_ORDER).size).toBe(TODO_ORDER.length)
     for (const key of TODO_ORDER) {
+      // Q119h (board S5): applying has a page of its own, outside the areas.
+      if (TODO_PATH[key] === APPLY_PATH) continue
       const url = new URL(TODO_PATH[key], 'https://quizbuks.test')
       expect(pageOf(url.pathname, url.search, { kudos: true, benefits: true }), key).not.toBeNull()
       expect(placeOf(url.pathname), key).not.toBeNull()

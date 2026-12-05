@@ -87,9 +87,13 @@ public final class QbLegal {
     public static final List<String> AUDIENCES = List.of(AUDIENCE_APP, AUDIENCE_SPONSOR, AUDIENCE_ALL,
         AUDIENCE_OPERATOR);
 
-    /** The help centre's categories (Q7-7): the takers' four, then the sponsors' three. */
+    /**
+     * The help centre's categories (Q7-7): the takers' four, then the sponsors' three; Q119h (board S3): the Sponsor
+     * help's seven areas, in the order of its table of contents (the three before stay readable, shown under the area
+     * they belong to: ONBOARDING under START, PUBLISHING under PUBLISH, BILLING under MONEY).
+     */
     public static final List<String> FAQ_CATEGORIES = List.of("ACCOUNT", "QUIZ_RULES", "REWARDS", "OTHER",
-        "ONBOARDING", "PUBLISHING", "BILLING");
+        "ONBOARDING", "PUBLISHING", "BILLING", "START", "QUIZZES", "PUBLISH", "SKILLS", "TAKERS", "MONEY", "COMPANY");
 
     public static final int TITLE_LENGTH = 200;
     public static final int BODY_LENGTH = 100_000;

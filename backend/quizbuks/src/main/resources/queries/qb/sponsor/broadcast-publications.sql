@@ -15,6 +15,7 @@ results:
   name:          { from: QbPublicationCard.name }
   status:        { from: QbPublicationCard.status }
   regions:       { from: QbPublicationCard.regions }
+  audience:      { from: QbPublicationCard.audience }
   startAt:       { from: QbPublicationCard.startAt }
   endAt:         { from: QbPublicationCard.endAt }
   notices:       { kind: { type: numeric, precision: 3, scale: 0 } }
@@ -32,6 +33,7 @@ SELECT
     c.{{QbPublicationCard.name}}          AS name,
     c.{{QbPublicationCard.status}}        AS status,
     c.{{QbPublicationCard.regions}}       AS regions,
+    c.{{QbPublicationCard.audience}}      AS audience,
     c.{{QbPublicationCard.startAt}}       AS startAt,
     c.{{QbPublicationCard.endAt}}         AS endAt,
     (SELECT count(*) FROM {{QbBroadcast}} b
@@ -40,5 +42,5 @@ SELECT
 FROM {{QbPublicationCard}} c
 JOIN {{QbPublicationOwner}} own ON own.{{QbPublicationOwner.publicationId}} = c.{{QbPublicationCard.publicationId}}
 WHERE c.{{QbPublicationCard.status}} IN ('SCHEDULED', 'LIVE') AND :at < c.{{QbPublicationCard.endAt}}
-  -- Q25: an invited publication is reached from its mail only, never announced.
-  AND c.{{QbPublicationCard.audience}} = 'PUBLIC'
+  -- Q119e §3 B2 (S19, 2026-12-05, refines D-Q25-8): an invited publication may be named too; its notice reaches only
+  -- the invitees who opened their invitation with an account (qb.app.inbox), the page says "只发给受邀的学者".

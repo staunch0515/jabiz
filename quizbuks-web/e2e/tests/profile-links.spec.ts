@@ -31,9 +31,9 @@ for (const appearance of ['light', 'dark'] as const) {
     }
 
     await signIn(page, '/sponsor/', email)
-    // Signed in: the menu is there before the page is left (a click on submit alone does not wait for it).
+    // Signed in: the profile package's line (S30–32) is there before the file is chosen.
     await openArea(page, 'company', 'profile')
-    await expect(page.getByTestId('profile-transfer')).toBeVisible()
+    await expect(page.getByTestId('company-pack')).toBeVisible()
     await page.getByTestId('profile-import-file').setInputFiles({ name: 'lena.quizbuks-profile.json',
       mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(document)) })
     const dialog = page.getByTestId('profile-import-dialog')

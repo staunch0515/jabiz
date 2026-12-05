@@ -14,27 +14,19 @@ import {
   PURCHASES_PATH,
   sideOf,
 } from '../benefits/api'
-import {
-  BenefitConversationPage,
-  BenefitConversationsPage,
-  CatalogPage,
-  OffersPage,
-  PurchasePage,
-  PurchasesPage,
-} from '../benefits/BenefitsPages'
+import { BenefitConversationPage, BenefitsListPage, PurchasePage } from '../benefits/BenefitsPages'
 import { QuizEditorPage } from '../content/QuizEditorPage'
 import { QuizListPage } from '../content/QuizListPage'
 import { quizIdOf, QUIZZES_PATH } from '../content/paths'
 import { conversationOf } from '../conversations/api'
-import { ConversationPage } from '../conversations/ConversationsPages'
 import { InboxPage } from '../notices/InboxPage'
-import { MessagesPage } from '../notices/MessagesPage'
 import { SponsorPagePage } from '../page/SponsorPageEditor'
 import { PreviewPage } from '../preview/PreviewPage'
 import { CustomItemsPage } from '../criteria/CustomItemsPage'
 import { previewOf } from '../preview/paths'
-import { BasicsPage } from '../profile/BasicsPage'
-import { CertificatesPage } from '../certificates/CertificatesPage'
+import { BasicsRoute } from '../company/BasicsRoute'
+import { CompanyLayout } from '../company/CompanyLayout'
+import { CompanyProfilePage } from '../company/CompanyProfilePage'
 import { challengeRouteOf } from '../challenges/api'
 import { ChallengePlayPage } from '../challenges/ChallengePlayPage'
 import { ChallengeResultPage } from '../challenges/ChallengeResultPage'
@@ -42,22 +34,21 @@ import { ChallengesPage } from '../challenges/ChallengesPage'
 import { VerificationConfirmPage } from '../verification/VerificationConfirmPage'
 import { VerificationPage } from '../verification/VerificationPage'
 import { VERIFICATION_CONFIRM_PATH } from '../verification/api'
-import { OverviewPage } from '../profile/OverviewPage'
 import { profileSectionOf } from '../profile/paths'
-import { ProfileLayout } from '../profile/ProfileLayout'
-import { CashRewardsPage } from '../publishing/CashRewardsPage'
-import { DigitalPrizesPage } from '../publishing/DigitalPrizesPage'
 import { MailServerPage } from '../publishing/MailServerPage'
 import { PublicationListPage } from '../publishing/PublicationListPage'
 import { PublicationPage } from '../publishing/PublicationPage'
 import { publicationIdOf, publicationTabOf, PUBLICATIONS_PATH } from '../publishing/paths'
-import { RedeemPage } from '../publishing/RedeemPage'
 import { StaffPage } from '../publishing/StaffPage'
 import { StatsPage } from '../stats/StatsPage'
 import { TransactionsPage } from '../money/TransactionsPage'
 import { SkillsPage } from '../tree/SkillsPage'
 import { AchievementsPage } from '../achievements/AchievementsPage'
 import { Redirect } from '../qb/router'
+import { ConversationsPage } from '../scholars/conversations/ConversationsPage'
+import { InvitationsPage } from '../scholars/invitations/InvitationsPage'
+import { NoticesPage } from '../scholars/notices/NoticesPage'
+import { PrizesDonePage, PrizesPage } from '../scholars/prizes/PrizesPage'
 import { BankTopUpPage } from '../wallet/BankTopUpPage'
 import { bankTopUpIdOf, topUpIdOf } from '../wallet/api'
 import { TopUpPage } from '../wallet/TopUpPage'
@@ -67,19 +58,21 @@ import { placeOf, rootOf, shownViews, tabRoot, AREAS, type ShellState } from './
 import {
   AI_CREDIT_PATH,
   BILLS_PATH,
-  CASH_REWARDS_PATH,
   CONVERSATIONS_PATH,
   CUSTOM_ITEMS_PATH,
-  DIGITAL_PRIZES_PATH,
   FEE_ACCOUNT_PATH,
   MONEY_ACCOUNTS_PATH,
   HOME_PATH,
   INBOX_PATH,
   ACHIEVEMENTS_PATH,
+  INVITATIONS_PATH,
   MAP_PATH,
   NEW_PARAM,
   NOTICES_PATH,
-  REDEEM_PATH,
+  PRIZES_DONE_PATH,
+  HANDLED_BY_PARAM,
+  PRIZES_PATH,
+  type PrizesFilter,
   STATS_PATH,
   TRANSACTIONS_PATH,
   WALLET_PATH,
@@ -135,31 +128,43 @@ export function pageOf(path: string, search: string, state: ShellState): ReactNo
   // One page for all the tabs: what is chosen on it ("only the unused") stays when the tab changes.
   if (assetTab) return <AssetsPage key={adding ? 'new' : 'library'} tab={assetTab} adding={adding} />
 
-  if (path === REDEEM_PATH) return <RedeemPage />
-  if (path === CASH_REWARDS_PATH) return <CashRewardsPage />
-  if (path === DIGITAL_PRIZES_PATH) return <DigitalPrizesPage />
-
-  if (path === CONVERSATIONS_PATH) return <MessagesPage key="conversations" tab="conversations" />
-  if (path === NOTICES_PATH) return <MessagesPage key={`notices${search}`} tab="notices" adding={adding} />
+  // Q119e (S15–S19b): the Takers' area.
+  if (path === PRIZES_PATH) {
+    return <PrizesPage key={search} filter={prizesFilterOf(params.get('filter'))}
+      handledBy={params.get(HANDLED_BY_PARAM) || undefined} />
+  }
+  if (path === PRIZES_DONE_PATH) return <PrizesDonePage key={search} handledBy={params.get(HANDLED_BY_PARAM) || undefined} />
+  if (path === CONVERSATIONS_PATH) return <ConversationsPage />
+  if (path === NOTICES_PATH) {
+    return <NoticesPage key={search} adding={adding} noticeId={params.get('notice') ?? undefined} />
+  }
+  if (path === INVITATIONS_PATH) return <InvitationsPage publicationId={params.get('publication') ?? undefined} />
   if (path === CUSTOM_ITEMS_PATH) return <CustomItemsPage />
   if (path === INBOX_PATH) return <InboxPage />
   const conversationId = conversationOf(path)
-  if (conversationId) return <ConversationPage key={path} conversationId={conversationId} />
+  if (conversationId) return <ConversationsPage conversationId={conversationId} />
 
-  // Q89a: sponsored benefits between sponsors (the catalog, one's own, inquiries and purchases, by side).
-  if (path === BENEFITS_PATH) return <CatalogPage />
-  if (path === OFFERS_PATH) return <OffersPage />
-  if (path === BENEFIT_CONVERSATIONS_PATH) return <BenefitConversationsPage key={search} side={sideOf(search)} />
+  // Q89a: sponsored benefits between sponsors (Q119g, boards S20–S23: the catalog, one's own, inquiries and purchases
+  // are one page with filters, each filter its old address; a conversation's and a purchase's own pages under it).
+  const benefitsFilter = path === BENEFITS_PATH ? 'catalog' : path === OFFERS_PATH ? 'offers'
+    : path === BENEFIT_CONVERSATIONS_PATH ? 'conversations' : path === PURCHASES_PATH ? 'purchases' : null
+  if (benefitsFilter) {
+    return <CompanyLayout><BenefitsListPage key={path + search} filter={benefitsFilter} search={search} /></CompanyLayout>
+  }
   const benefitConversation = idOf(path, BENEFIT_CONVERSATIONS_PATH)
   if (benefitConversation) {
-    return <BenefitConversationPage key={path + search} conversationId={benefitConversation} side={sideOf(search)} />
+    return <CompanyLayout><BenefitConversationPage key={path + search} conversationId={benefitConversation}
+      side={sideOf(search)} /></CompanyLayout>
   }
-  if (path === PURCHASES_PATH) return <PurchasesPage key={search} side={sideOf(search)} />
   const purchaseId = idOf(path, PURCHASES_PATH)
   if (purchaseId) {
-    return purchaseId === NEW_PURCHASE
-      ? <PurchasePage key={path + search} purchaseId={null} side="SPONSOR" offerId={params.get('offer')} />
-      : <PurchasePage key={path + search} purchaseId={purchaseId} side={sideOf(search)} />
+    return (
+      <CompanyLayout>
+        {purchaseId === NEW_PURCHASE
+          ? <PurchasePage key={path + search} purchaseId={null} side="SPONSOR" offerId={params.get('offer')} />
+          : <PurchasePage key={path + search} purchaseId={purchaseId} side={sideOf(search)} />}
+      </CompanyLayout>
+    )
   }
 
   if (path === MONEY_ACCOUNTS_PATH) return <AccountsPage />
@@ -173,38 +178,43 @@ export function pageOf(path: string, search: string, state: ShellState): ReactNo
   if (path === AI_CREDIT_PATH) return <AiCreditPage />
   if (path === BILLS_PATH) return <BillsPage />
 
-  // Q79: the sponsor hub and its sections (Q119a: under the Sponsor's name); the public page's statistics a view of it.
-  if (path === STATS_PATH) {
-    return <ProfileLayout section="page"><StatsPage /></ProfileLayout>
-  }
-  // F-S4c: a challenge answered, and an answered one's result, under the hub's challenges.
+  // Q79: the sponsor hub and its sections (Q119g, boards S30–S37: the row of the Sponsor's own pages under one head);
+  // the public page's statistics, a challenge answered and the company verification are pages under their tab.
+  if (path === STATS_PATH) return <CompanyLayout><StatsPage /></CompanyLayout>
+  // F-S4c: a challenge answered, and an answered one's result, under the challenges.
   const challenge = challengeRouteOf(path)
   if (challenge) {
-    return 'attemptId' in challenge
-      ? <ProfileLayout section="challenges"><ChallengeResultPage key={challenge.attemptId}
-        attemptId={challenge.attemptId} /></ProfileLayout>
-      : <ProfileLayout section="challenges"><ChallengePlayPage key={challenge.publicationId}
-        publicationId={challenge.publicationId} /></ProfileLayout>
+    return (
+      <CompanyLayout>
+        {'attemptId' in challenge
+          ? <ChallengeResultPage key={challenge.attemptId} attemptId={challenge.attemptId} />
+          : <ChallengePlayPage key={challenge.publicationId} publicationId={challenge.publicationId} />}
+      </CompanyLayout>
+    )
   }
-  // F-M3: the link mailed to the company's address lands under the hub's company verification.
-  if (path === VERIFICATION_CONFIRM_PATH) {
-    return <ProfileLayout section="verification"><VerificationConfirmPage search={search} /></ProfileLayout>
-  }
+  // F-M3: the link mailed to the company's address lands under the company verification.
+  if (path === VERIFICATION_CONFIRM_PATH) return <CompanyLayout><VerificationConfirmPage search={search} /></CompanyLayout>
   const section = profileSectionOf(path)
   if (section) {
     return (
-      <ProfileLayout section={section}>
-        {section === 'overview' ? <OverviewPage />
-          : section === 'basics' ? <BasicsPage />
+      <CompanyLayout>
+        {section === 'overview' ? <CompanyProfilePage />
+          : section === 'basics' ? <BasicsRoute />
             : section === 'page' ? <SponsorPagePage />
               : section === 'staff' ? <StaffPage />
                 : section === 'challenges' ? <ChallengesPage />
-                  : section === 'certificates' ? <CertificatesPage />
-                    : section === 'verification' ? <VerificationPage />
-                      : <MailServerPage />}
-      </ProfileLayout>
+                  : section === 'verification' ? <VerificationPage />
+                    : <MailServerPage />}
+      </CompanyLayout>
     )
   }
   if (path === ACCOUNT_PATH) return <AccountPage />
   return null
+}
+
+const PRIZES_FILTERS: readonly PrizesFilter[] = ['waiting', 'cash', 'digital', 'disputes']
+
+/** The queue's filter of `?filter=` (the first, "waiting on you", for none or an unknown one). */
+function prizesFilterOf(value: string | null): PrizesFilter {
+  return PRIZES_FILTERS.find((filter) => filter === value) ?? 'waiting'
 }

@@ -107,7 +107,7 @@ class SponsorStaffIT extends PlayItSupport {
         assertThat(run(StaffProcesses.FIND, sponsorToken, body("userId", kai))).containsEntry("onStaff", true);
         assertThat(query("SELECT sponsor_id, added_by FROM qb_sponsor_staff WHERE user_id = ?", kai)).singleElement()
             .satisfies(row -> assertThat(row).containsEntry("sponsor_id", sponsor).containsEntry("added_by", sponsor));
-        assertThat(rows("qb.sponsor.staff", sponsorToken, Map.of())).singleElement().satisfies(row ->
+        assertThat(rows("qb.sponsor.staff", sponsorToken, Map.of("at", clock.instant().toString()))).singleElement().satisfies(row ->
             assertThat(row).containsEntry("userId", kai).containsEntry("displayName", "Taker JP"));
         assertThat(rows("qb.app.staff-of", taker(kai), Map.of())).singleElement().satisfies(row ->
             assertThat(row).containsEntry("sponsorId", sponsor).containsKey("sponsorCompany"));
@@ -125,7 +125,7 @@ class SponsorStaffIT extends PlayItSupport {
         String other = sponsorToken(newSponsor(unique("s-q39-other")));
         assertThat(codes(refused(StaffProcesses.ADD, other, body("userId", kai), 422)))
             .containsExactly(RewardCodes.STAFF_ELSEWHERE);
-        assertThat(rows("qb.sponsor.staff", other, Map.of())).isEmpty();
+        assertThat(rows("qb.sponsor.staff", other, Map.of("at", clock.instant().toString()))).isEmpty();
         // Only a sponsor names staff; a taker's ID lookup is refused.
         refused(StaffProcesses.FIND, taker(kai), body("userId", sponsor), 403);
         refused(StaffProcesses.ADD, taker(kai), body("userId", kai), 403);
@@ -245,6 +245,20 @@ class SponsorStaffIT extends PlayItSupport {
         // Kai confirms Aki's and declines Ren's; the takers are told as by the sponsor.
         assertThat(run(StaffProcesses.CONFIRM, kai, body("redemptionId", akiPrize))).containsEntry("status", "REDEEMED");
         assertThat(redemption(aki.attemptId())).containsEntry("redeemed_by", kaiId);
+        // Q119g (board S34): the staff list says how many Kai handed over this month and when the last one was; the
+        // sponsor's own hand-overs are not Kai's, and a later month starts again at none.
+        Map<String, Object> thisMonth = rows("qb.sponsor.staff", sponsorToken, Map.of("at", clock.instant().toString()))
+            .getFirst();
+        assertThat(thisMonth).containsEntry("userId", kaiId).containsEntry("monthCount", 1);
+        assertThat(thisMonth.get("lastRedeemedAt")).isNotNull();
+        int month = ((Number) thisMonth.get("month")).intValue();
+        assertThat(month).isBetween(1, 12);
+        Map<String, Object> later = rows("qb.sponsor.staff", sponsorToken,
+            Map.of("at", clock.instant().plus(Duration.ofDays(40)).toString())).getFirst();
+        // The label names the month counted (the deployment's), which is not this one 40 days on.
+        assertThat(later).containsEntry("monthCount", 0);
+        assertThat(later.get("lastRedeemedAt")).isNotNull();
+        assertThat(((Number) later.get("month")).intValue()).isBetween(1, 12).isNotEqualTo(month);
         assertThat(run(StaffProcesses.DECLINE, kai, body("redemptionId", renPrize))).containsEntry("status", "DUE");
         deliverEvents();
         assertThat(InboxItSupport.kindsOf(aki.userId())).contains("REDEEM_REDEEMED");

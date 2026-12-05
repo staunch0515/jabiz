@@ -94,6 +94,22 @@ public class OperatorConfig {
         return defaultDataset(QbOperators.OPERATOR);
     }
 
+    /**
+     * Q119h (board S4): an operator's name, for the public trial page ("这份体验由…为你准备"), read only through the
+     * public trial template, which names the operator of the trial asked for by its random key.
+     */
+    @Bean
+    DatasetDefinition qbPublicOperatorDataset() {
+        return DatasetDefinition.define(QbOperators.PUBLIC_DATASET, d -> d
+            .targetEntityType(QbOperators.OPERATOR)
+            // Operators that run: a suspended one's trial names nobody (the page names the platform).
+            .scope(s -> s.fixed("status", QbOperators.ACTIVE))
+            .publicRead(p -> p.fields("operatorId", "name", "defaultForNew"))
+            .permissions(QbPermissions.OPERATORS_READ, QbPermissions.SPONSOR_VIEW_WRITE)
+            .policy(p -> p.readOnly(true).allowTimeTravel(false))
+            .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));
+    }
+
     @Bean
     DatasetDefinition qbOperatorMemberDataset() {
         return defaultDataset(QbOperators.MEMBER);

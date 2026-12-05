@@ -94,23 +94,29 @@ test('an invited address answers through its mailed link; nobody else sees the p
   await signIn(page, '/sponsor/', sponsor.email)
   // The console's session is set once the dashboard shows; a navigation before that lands on the sign-in page.
   await expect(page.getByTestId('today-status')).toBeVisible()
-  // F-F3c: the audience and its invitations are the audience tab's.
+  // F-F3c: the audience is the audience tab's; its list is one row there, leading to the Takers' invitation lists
+  // (Q119e, board S19b).
   await page.goto(`/sponsor/publications/${publicationId}/audience`)
   await expect(page.getByTestId('publication-view')).toBeVisible()
   await expect(page.getByTestId('summary-audience')).toHaveText('Invited e-mail addresses only')
-  const invitations = page.getByTestId('invitations')
-  await invitations.getByTestId('invitations-addresses').fill(`${invitee}\nnot-an-address`)
-  await invitations.getByTestId('invitations-add').click()
+  await page.getByTestId('publication-invitations').click()
+  await expect(page).toHaveURL(new RegExp(`/sponsor/scholars/invitations\\?publication=${publicationId}$`))
+  const invitations = page.getByTestId('invitations-page')
+  await expect(invitations.getByTestId('invited-pub').filter({ hasText: name })).toHaveAttribute('aria-current', 'page')
+  const add = invitations.getByTestId('invite-add')
+  await add.getByTestId('invite-add-addresses').fill(`${invitee}\nnot-an-address`)
+  await add.getByTestId('invite-add-submit').click()
   // The whole call is refused for the one bad address: nothing is added until it is fixed.
-  await expect(invitations.getByRole('alert')).toContainText('not-an-address')
-  await invitations.getByTestId('invitations-addresses').fill(invitee)
-  await invitations.getByTestId('invitations-add').click()
-  await expect(invitations.getByTestId('invitation-row')).toHaveCount(1)
-  await expect(invitations.getByTestId('invitation-status')).toHaveAttribute('data-status', 'ADDED')
+  await expect(add.getByRole('alert')).toContainText('not-an-address')
+  await add.getByTestId('invite-add-addresses').fill(invitee)
+  await add.getByTestId('invite-add-submit').click()
+  await expect(invitations.getByTestId('invite-row')).toHaveCount(1)
+  await expect(invitations.getByTestId('invite-row')).toHaveAttribute('data-status', 'ADDED')
+  await expect(invitations.getByTestId('invite-sum-listed')).toContainText('1')
   await expectAccessible(page, 'sponsor invitations')
-  await invitations.getByTestId('invitations-send').click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Send the invitations' }).click()
-  await expect(invitations.getByTestId('invitation-status')).toHaveAttribute('data-status', /QUEUED|SENT/)
+  await expect(add.getByTestId('invite-send')).toHaveText('Send invitations · 1')
+  await add.getByTestId('invite-send').click()
+  await expect(invitations.getByTestId('invite-row')).toHaveAttribute('data-status', /QUEUED|SENT/)
 
   // The invitee opens the mailed link: signed in with the address, back on the publication, able to start.
   const mail = await invitationMail(request, invitee)

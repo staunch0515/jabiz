@@ -1,0 +1,111 @@
+/*---
+id: qb.sponsor.prize-queue
+description: "Q119e (board S15–17): the prizes that wait for the sponsor, in-store claims, cash to pay and digital prizes to send in one list, oldest request first"
+entities: [QbRedemption, QbCashReward, QbDigitalPrize, QbPublicationCard, QbProfile, QbAttempt]
+datasets:
+  QbRedemption: urn:jabiz:dataset:sponsor:QbRedemption
+  QbCashReward: urn:jabiz:dataset:sponsor:QbCashReward
+  QbDigitalPrize: urn:jabiz:dataset:sponsor:QbDigitalPrize
+  QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
+  QbProfile: urn:jabiz:dataset:default:QbProfile
+  QbAttempt: urn:jabiz:dataset:default:QbAttempt
+params:
+  filter: { kind: { type: text, maxLength: 10 }, description: "STORE, CASH, DIGITAL or DISPUTE: only those (all that wait when not given)" }
+results:
+  itemId:          { kind: { type: text, maxLength: 36 } }
+  kind:            { kind: { type: text, maxLength: 10 } }
+  status:          { kind: { type: text, maxLength: 20 } }
+  takerName:       { from: QbProfile.displayName }
+  description:     { from: QbRedemption.description }
+  amount:          { kind: { type: monetary, currency: JPY, scale: 0 } }
+  publicationId:   { from: QbPublicationCard.publicationId }
+  publicationName: { from: QbPublicationCard.name }
+  score:           { from: QbAttempt.score }
+  passed:          { from: QbAttempt.passed }
+  requestedAt:     { kind: { type: temporal, role: EVENT_TIME } }
+  deadline:        { kind: { type: temporal, role: EVENT_TIME } }
+  disputed:        { kind: { type: bool } }
+  disputeNote:     { from: QbCashReward.disputeNote }
+list:
+  sorts:   [requestedAt]
+  defaultSort: { field: requestedAt, asc: true }
+  key: [kind, itemId]
+permissions: [qb.publication.write]
+---*/
+-- The sponsor's own prizes only (the three datasets' scope). What waits for the sponsor:
+--   STORE   an in-store claim (CLAIMED): "handed over" or "decline" (Q22b, Q74); the job qb.redemption-lapse takes it
+--           back when its confirmBy passed, and the page leaves out one past it meanwhile (no time from the client);
+--   CASH    a cash reward not paid yet or overdue, or disputed by the taker (Q32);
+--   DIGITAL a digital prize not delivered yet (DUE, OVERDUE: its pool ran dry) or disputed (Q33; an administrator
+--           resolves the dispute, the row says so).
+-- requestedAt is when the taker asked (the claim) or won (cash, digital); deadline the time the sponsor has until.
+-- Another sponsor's benefit is handed over by its provider (fulfillerId), not here, as in qb.sponsor.redemptions. The
+-- counts of the filter chips are qb.sponsor.prize-queue-counts, over the same rows.
+SELECT x.*
+FROM (
+    SELECT
+        CAST(r.{{QbRedemption.redemptionId}} AS varchar(36)) AS itemId,
+        CAST('STORE' AS varchar(10))                         AS kind,
+        CAST(r.{{QbRedemption.status}} AS varchar(20))       AS status,
+        p.{{QbProfile.displayName}}                          AS takerName,
+        r.{{QbRedemption.description}}                       AS description,
+        r.{{QbRedemption.amount}}                            AS amount,
+        c.{{QbPublicationCard.publicationId}}                AS publicationId,
+        c.{{QbPublicationCard.name}}                         AS publicationName,
+        a.{{QbAttempt.score}}                                AS score,
+        a.{{QbAttempt.passed}}                               AS passed,
+        r.{{QbRedemption.claimedAt}}                         AS requestedAt,
+        r.{{QbRedemption.confirmBy}}                         AS deadline,
+        false                                                AS disputed,
+        CAST(NULL AS varchar(1000))                          AS disputeNote
+    FROM {{QbRedemption}} r
+    JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = r.{{QbRedemption.publicationId}}
+    LEFT JOIN {{QbProfile}} p ON p.{{QbProfile.userId}} = r.{{QbRedemption.userId}}
+    LEFT JOIN {{QbAttempt}} a ON CAST(a.{{QbAttempt.attemptId}} AS text) = r.{{QbRedemption.attemptId}}
+    WHERE r.{{QbRedemption.status}} = 'CLAIMED' AND r.{{QbRedemption.fulfillerId}} IS NULL
+    UNION ALL
+    SELECT
+        CAST(k.{{QbCashReward.cashRewardId}} AS varchar(36)),
+        CAST('CASH' AS varchar(10)),
+        CAST(k.{{QbCashReward.status}} AS varchar(20)),
+        p.{{QbProfile.displayName}},
+        CAST(NULL AS varchar(1000)),
+        k.{{QbCashReward.amount}},
+        c.{{QbPublicationCard.publicationId}},
+        c.{{QbPublicationCard.name}},
+        a.{{QbAttempt.score}},
+        a.{{QbAttempt.passed}},
+        k.{{QbCashReward.dueAt}},
+        k.{{QbCashReward.payBy}},
+        k.{{QbCashReward.status}} = 'DISPUTED',
+        k.{{QbCashReward.disputeNote}}
+    FROM {{QbCashReward}} k
+    JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = k.{{QbCashReward.publicationId}}
+    LEFT JOIN {{QbProfile}} p ON p.{{QbProfile.userId}} = k.{{QbCashReward.userId}}
+    LEFT JOIN {{QbAttempt}} a ON CAST(a.{{QbAttempt.attemptId}} AS text) = k.{{QbCashReward.attemptId}}
+    WHERE k.{{QbCashReward.status}} IN ('DUE', 'OVERDUE', 'DISPUTED')
+    UNION ALL
+    SELECT
+        CAST(g.{{QbDigitalPrize.digitalPrizeId}} AS varchar(36)),
+        CAST('DIGITAL' AS varchar(10)),
+        CAST(g.{{QbDigitalPrize.status}} AS varchar(20)),
+        p.{{QbProfile.displayName}},
+        g.{{QbDigitalPrize.description}},
+        g.{{QbDigitalPrize.amount}},
+        c.{{QbPublicationCard.publicationId}},
+        c.{{QbPublicationCard.name}},
+        a.{{QbAttempt.score}},
+        a.{{QbAttempt.passed}},
+        g.{{QbDigitalPrize.dueAt}},
+        g.{{QbDigitalPrize.sendBy}},
+        g.{{QbDigitalPrize.status}} = 'DISPUTED',
+        g.{{QbDigitalPrize.disputeNote}}
+    FROM {{QbDigitalPrize}} g
+    JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = g.{{QbDigitalPrize.publicationId}}
+    LEFT JOIN {{QbProfile}} p ON p.{{QbProfile.userId}} = g.{{QbDigitalPrize.userId}}
+    LEFT JOIN {{QbAttempt}} a ON CAST(a.{{QbAttempt.attemptId}} AS text) = g.{{QbDigitalPrize.attemptId}}
+    WHERE g.{{QbDigitalPrize.status}} IN ('DUE', 'OVERDUE', 'DISPUTED')
+) x
+WHERE CAST(:filter AS text) IS NULL
+   OR CAST(:filter AS text) = 'DISPUTE' AND x.disputed
+   OR CAST(:filter AS text) = x.kind AND NOT x.disputed

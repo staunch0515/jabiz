@@ -89,6 +89,11 @@ export interface PublicationOption {
   name: string
   status: string
   regions: string[]
+  /**
+   * Who sees it: `INVITED` for a publication only for the people the Sponsor invited (Q25); a notice about it reaches
+   * only the invitees who opened their invitation with an account (Q119e §3 B2), in the card's regions.
+   */
+  audience: string | null
   startAt: string
   endAt: string
   notices: number
@@ -169,6 +174,7 @@ export async function readPublicationOptions(): Promise<PublicationOption[]> {
     name: String(row.name),
     status: String(row.status),
     regions: regionsOf(row.regions),
+    audience: str(row.audience),
     startAt: String(row.startAt),
     endAt: String(row.endAt),
     notices: Number(row.notices ?? 0),

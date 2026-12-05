@@ -31,6 +31,7 @@ import com.jabiz.runtime.EntityInstance;
 import com.jabiz.runtime.EntityNotFoundException;
 import com.jabiz.runtime.mail.MailEntities;
 import com.jabiz.runtime.param.ParamEntities;
+import com.jabiz.runtime.process.steps.CallProcess;
 import com.jabiz.runtime.process.steps.HoldLock;
 import com.jabiz.runtime.process.steps.QueryEntities;
 import com.jabiz.runtime.mail.SendMail;
@@ -1270,12 +1271,21 @@ public final class ProspectProcesses {
      * @param outcome   {@code claimed} (first time), {@code again} (this sponsor's already), {@code taken} (another
      *                  sponsor's), {@code unknown} (no trial that went out has the key)
      * @param operatorId the operator the sponsor was assigned to, when this assigned them
+     * @param quizId     Q119h (board S4: "这 3 道题会在你的「知识问答」里等着"): the quiz draft made from the trial, the
+     *                   first time only
      */
-    public record ClaimOutput(String outcome, String operatorId) {}
+    public record ClaimOutput(String outcome, String operatorId, UUID quizId) {
+
+        public ClaimOutput(String outcome, String operatorId) {
+            this(outcome, operatorId, null);
+        }
+    }
 
     static final String ONBOARDING = "onboarding";
     static final String ASSIGNMENT = "assignment";
     static final String PENDING_REVIEW = "pendingReview";
+    static final String TRIAL_DOCUMENT = "trialDocument";
+    static final String TRIAL_QUIZ = "trialQuiz";
 
     /**
      * {@value #CLAIM}: the signed-up sponsor names the trial that brought them. The business is marked converted (once,
@@ -1283,7 +1293,7 @@ public final class ProspectProcesses {
      * the operator that prospected it (D-Q48-9); headquarters' prospects assign nobody. The key is random and mailed to
      * the business only, so it is the evidence; an answer never says whose the trial is.
      */
-    public static ProcessDefinition<ClaimInput, ClaimOutput, ProcessContext> claim() {
+    public static ProcessDefinition<ClaimInput, ClaimOutput, ProcessContext> claim(JsonMapper json) {
         return ProcessDefinition.define(CLAIM, 1, ClaimInput.class, ClaimOutput.class, ProcessContext.class, pb -> pb
             .description("Records the prospecting trial a new sponsor came by; its operator becomes theirs.")
             .permissions(QbPermissions.SPONSOR_ME)
@@ -1313,10 +1323,79 @@ public final class ProspectProcesses {
                         new QueryPredicate.In("preparerId", List.of(ctx.request().actorId())),
                         new QueryPredicate.In("status", List.of(com.jabiz.runtime.approval.ApprovalEntities.PENDING)))))
                         .limit(1).build(), PENDING_REVIEW)))
-            .compute("Claim", (metadata, ctx) -> claimed(ctx)));
+            .compute("Claim", (metadata, ctx) -> claimed(ctx, json))
+            // Q119h (board S4): the trial's questions wait in the sponsor's quizzes as a draft, made by the quiz
+            // file's import as any other (its rules, its limits), the first time the trial is claimed only.
+            .step("Make the trial's quiz", CallProcess.<ProcessContext>when(ctx -> ctx.contains(TRIAL_DOCUMENT),
+                com.jabiz.quizbuks.content.transfer.QuizTransferProcesses.IMPORT, 1,
+                ctx -> new com.jabiz.quizbuks.content.transfer.QuizTransferProcesses.ImportInput(trialDocument(ctx),
+                    Map.of(), null, true), TRIAL_QUIZ))
+            .compute("Name the quiz", (metadata, ctx) -> {
+                if (ctx.contains(TRIAL_QUIZ) && ctx.contains(OUTPUT)) {
+                    ClaimOutput output = ctx.get(OUTPUT, ClaimOutput.class);
+                    ctx.put(OUTPUT, new ClaimOutput(output.outcome(), output.operatorId(), ctx.get(TRIAL_QUIZ,
+                        com.jabiz.quizbuks.content.transfer.QuizTransferProcesses.ImportOutput.class).quizId()));
+                }
+            }));
     }
 
-    static void claimed(ProcessContext ctx) {
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> trialDocument(ProcessContext ctx) {
+        return (Map<String, Object>) ctx.get(TRIAL_DOCUMENT);
+    }
+
+    /**
+     * The trial as a quiz file (its title, introduction and questions, one point each, in the business's language),
+     * or null when it has no questions to make one of.
+     */
+    static Map<String, Object> trialDocument(String trialJson, Object language, JsonMapper json) {
+        if (trialJson == null || trialJson.isBlank()) {
+            return null;
+        }
+        ProspectJobs.Trial trial;
+        try {
+            trial = json.readValue(trialJson, ProspectJobs.Trial.class);
+        } catch (RuntimeException unreadable) {
+            return null;
+        }
+        if (trial.questions().isEmpty() || trial.title() == null || trial.title().isBlank()) {
+            return null;
+        }
+        List<Map<String, Object>> questions = new ArrayList<>();
+        for (ProspectJobs.TrialQuestion question : trial.questions()) {
+            List<Map<String, Object>> options = new ArrayList<>();
+            for (ProspectJobs.TrialOption option : question.options()) {
+                options.add(Map.of("text", option.text(), "correct", option.correct()));
+            }
+            Map<String, Object> written = new LinkedHashMap<>();
+            written.put("stem", question.stem());
+            written.put("points", 1);
+            written.put("options", options);
+            questions.add(written);
+        }
+        Map<String, Object> quiz = new LinkedHashMap<>();
+        quiz.put("kind", "QUIZ");
+        quiz.put("title", clip(trial.title().strip(), com.jabiz.quizbuks.content.ContentLimits.TITLE_LENGTH));
+        if (trial.intro() != null && !trial.intro().isBlank()) {
+            quiz.put("intro", clip(trial.intro().strip(), com.jabiz.quizbuks.content.ContentLimits.INTRO_LENGTH));
+        }
+        String code = language == null ? null : language.toString();
+        quiz.put("language", com.jabiz.quizbuks.content.QbContent.LANGUAGES.contains(code) ? code : "en");
+        Map<String, Object> document = new LinkedHashMap<>();
+        document.put("format", com.jabiz.quizbuks.content.transfer.QuizFileFormat.FORMAT);
+        document.put("formatVersion", com.jabiz.quizbuks.content.transfer.QuizFileFormat.CURRENT);
+        document.put("quiz", quiz);
+        document.put("materials", List.of());
+        document.put("questions", questions);
+        document.put("files", Map.of());
+        return document;
+    }
+
+    private static String clip(String text, int max) {
+        return text.codePointCount(0, text.length()) <= max ? text : text.substring(0, text.offsetByCodePoints(0, max));
+    }
+
+    static void claimed(ProcessContext ctx, JsonMapper json) {
         EntityInstance prospect = first(ctx, PROSPECT);
         String caller = ctx.request().actorId();
         if (prospect == null || !QbProspects.SENT.equals(prospect.get("status"))) {
@@ -1333,6 +1412,11 @@ public final class ProspectProcesses {
             values.put("convertedUserId", caller);
             values.put("convertedAt", ctx.opTime());
             write(ctx, prospect, values);
+            Map<String, Object> document = trialDocument((String) prospect.get("trial"), prospect.get("language"),
+                json);
+            if (document != null) {
+                ctx.put(TRIAL_DOCUMENT, document);
+            }
         }
         String owner = String.valueOf((Object) prospect.get("owner"));
         EntityInstance onboarding = first(ctx, ONBOARDING);

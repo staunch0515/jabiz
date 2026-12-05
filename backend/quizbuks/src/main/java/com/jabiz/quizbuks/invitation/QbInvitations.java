@@ -26,12 +26,19 @@ public final class QbInvitations {
     public static final String SPONSOR_DATASET = "urn:jabiz:dataset:sponsor:" + INVITATION;
     public static final String MY_DATASET = "urn:jabiz:dataset:me:" + INVITATION;
     public static final String QUOTA_DATASET = "urn:jabiz:dataset:default:" + QUOTA;
+    public static final String SPONSOR_QUOTA_DATASET = "urn:jabiz:dataset:sponsor:" + QUOTA;
 
     public static final int EMAIL_LENGTH = 320;
     /** How many addresses one call of {@code QB_INVITATION_ADD} takes. */
     public static final int MAX_PER_CALL = 500;
     /** The platform's rule of an address ({@code SecUser.email}), applied to each invited address. */
     public static final Pattern EMAIL = Pattern.compile("[^@ ]+@[^@ ]+[.][^@ ]+");
+
+    /** Q119e §3 B3: a resend waits this long after the last mail, */
+    public static final java.time.Duration RESEND_AFTER = java.time.Duration.ofHours(24);
+    /** and an address gets at most this many mails in all. */
+    public static final int MAX_SENDS = 3;
+    public static final int BOUNCE_REASON_LENGTH = 200;
 
     /** The lock of a publication's list: additions, removals, queuing and the mail of each row take it. */
     public static String listLockName(Object publicationId) {
@@ -76,6 +83,9 @@ public final class QbInvitations {
             .asTemporal(TemporalRole.EVENT_TIME));
         eb.field("score", f -> f.physicalColumn("score").processOnly().asNumeric(7, 0));
         eb.field("reward", f -> f.physicalColumn("reward").processOnly().asMonetary("JPY", 0));
+        // Q119e §3 B1: when the receiving server refused the address, and what it said.
+        eb.field("bouncedAt", f -> f.physicalColumn("bounced_at").processOnly().asTemporal(TemporalRole.EVENT_TIME));
+        eb.field("bounceReason", f -> f.physicalColumn("bounce_reason").processOnly().asText(BOUNCE_REASON_LENGTH));
         eb.field("version", f -> f.physicalColumn("version").asVersion());
         eb.unique("uk_qb_invitation", "publicationId", "email");
         eb.display("email");

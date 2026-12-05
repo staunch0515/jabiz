@@ -8,7 +8,7 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
-import { BENEFIT_CONVERSATIONS_PATH, BENEFITS_PATH, OFFERS_PATH, PURCHASES_PATH } from '../benefits/api'
+import { BENEFITS_PATH } from '../benefits/api'
 import { QUIZZES_PATH } from '../content/paths'
 import { PROFILE_PATH, profilePath } from '../profile/paths'
 import { PUBLICATIONS_PATH } from '../publishing/paths'
@@ -17,9 +17,7 @@ import {
   AI_CREDIT_PATH,
   ASSETS_PATH,
   BILLS_PATH,
-  CASH_REWARDS_PATH,
   CONVERSATIONS_PATH,
-  DIGITAL_PRIZES_PATH,
   FEE_ACCOUNT_PATH,
   HOME_PATH,
   INBOX_PATH,
@@ -28,8 +26,8 @@ import {
   NOTICES_PATH,
   CUSTOM_ITEMS_PATH,
   PRODUCTS_PATH,
-  REDEEM_PATH,
-  STATS_PATH,
+  PRIZES_PATH,
+  INVITATIONS_PATH,
   TRANSACTIONS_PATH,
   WALLET_PATH,
 } from './paths'
@@ -72,6 +70,11 @@ export interface AreaTab {
    */
   also?: readonly { path: string; when?: (state: ShellState) => boolean }[]
   when?: (state: ShellState) => boolean
+  /**
+   * Q119g (boards S30–S37): one of the tabs in the row of the Sponsor's own pages (`CompanyHeader`). The name's menu
+   * lists every tab of `company`; the row only these.
+   */
+  row?: boolean
 }
 
 export interface Area {
@@ -95,13 +98,11 @@ export const AREAS: readonly Area[] = [
   { key: 'quizzes', icon: FileQuestion, place: 'top', tabs: [{ key: 'quizzes', path: QUIZZES_PATH }] },
   { key: 'publications', icon: Megaphone, place: 'top', tabs: [{ key: 'publications', path: PUBLICATIONS_PATH }] },
   { key: 'scholars', icon: Users, place: 'top', tabs: [
-    viewsTab('prizes', [
-      view('redeem', REDEEM_PATH),
-      view('cash', CASH_REWARDS_PATH),
-      view('digital', DIGITAL_PRIZES_PATH),
-    ]),
+    // Q119e (S15–17): one page; what was three views (in store, cash, digital) is the queue's filter.
+    { key: 'prizes', path: PRIZES_PATH },
     { key: 'conversations', path: CONVERSATIONS_PATH },
     { key: 'notices', path: NOTICES_PATH },
+    { key: 'invitations', path: INVITATIONS_PATH },
     { key: 'custom-items', path: CUSTOM_ITEMS_PATH },
   ] },
   { key: 'skills', icon: Network, place: 'top', tabs: [{ key: 'maps', path: MAP_PATH },
@@ -117,14 +118,12 @@ export const AREAS: readonly Area[] = [
     { key: 'bills', path: BILLS_PATH },
   ] },
   // S1 (board D0): the name's menu in the board's order; the products and the asset library moved here from the
-  // quizzes, the platform's messages are first.
+  // quizzes, the platform's messages are first. Q119g (S30–S37): six of them are the row of the Sponsor's own pages;
+  // the public page's statistics, the company verification and a challenge answered are pages under their tab, the
+  // benefits' four lists one page with filters.
   { key: 'company', icon: Store, place: 'name', tabs: [
     { key: 'inbox', path: INBOX_PATH },
-    viewsTab('page', [
-      view('page', profilePath('page')),
-      view('basics', profilePath('basics')),
-      view('stats', STATS_PATH),
-    ]),
+    { key: 'page', path: profilePath('page'), row: true },
     { key: 'products', path: PRODUCTS_PATH },
     viewsTab('library', [
       view('all', ASSETS_PATH),
@@ -132,22 +131,11 @@ export const AREAS: readonly Area[] = [
       view('text', `${ASSETS_PATH}/text`),
       view('prize', `${ASSETS_PATH}/prizes`),
     ]),
-    { key: 'staff', path: profilePath('staff') },
-    viewsTab('challenges', [
-      view('challenges', profilePath('challenges')),
-      view('certificates', profilePath('certificates')),
-    ]),
-    viewsTab('profile', [
-      view('overview', PROFILE_PATH),
-      view('verification', profilePath('verification')),
-    ]),
-    { key: 'mail-server', path: profilePath('mail-server') },
-    viewsTab('benefits', [
-      view('catalog', BENEFITS_PATH),
-      view('offers', OFFERS_PATH),
-      view('conversations', BENEFIT_CONVERSATIONS_PATH),
-      view('purchases', PURCHASES_PATH),
-    ], (state) => state.benefits),
+    { key: 'staff', path: profilePath('staff'), row: true },
+    { key: 'challenges', path: profilePath('challenges'), row: true },
+    { key: 'profile', path: PROFILE_PATH, row: true },
+    { key: 'mail-server', path: profilePath('mail-server'), row: true },
+    { key: 'benefits', path: BENEFITS_PATH, row: true, when: (state) => state.benefits },
   ] },
 ]
 
@@ -221,6 +209,16 @@ export const TOP_AREAS: readonly Area[] = AREAS.filter((area) => area.place === 
 
 /** The pages under the Sponsor's name. */
 export const COMPANY_AREA: Area = AREAS.find((area) => area.key === 'company')!
+
+/**
+ * Q119g (S30–S37): the tabs in the row of the Sponsor's own pages, in the board's order (公开主页 · 发起方资料 · 店员 ·
+ * 挑战与成就 · 合作权益 · 邮件服务器), those that show.
+ */
+export const COMPANY_ROW_ORDER: readonly string[] = ['page', 'profile', 'staff', 'challenges', 'benefits', 'mail-server']
+export function companyRow(state: ShellState): AreaTab[] {
+  const shown = shownTabs(COMPANY_AREA, state).filter((tab) => tab.row)
+  return COMPANY_ROW_ORDER.flatMap((key) => shown.filter((tab) => tab.key === key))
+}
 
 /**
  * The area keys of the bottom menu before Q119a, read as today's (the parameter's stored value is not changed): the

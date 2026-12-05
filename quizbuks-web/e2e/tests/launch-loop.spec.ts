@@ -384,12 +384,13 @@ test.describe.serial('the first launch\'s loop', () => {
           await taker.page.goto(`/taker/result/${advanced!.attemptId}`)
           return taker.page.getByTestId('result-reward').getAttribute('data-redeem-status')
         }, { message: 'the prize is handed over', timeout: 30_000 }).toBe('REDEEMED')
-        const code = ((await run(request, rin.token, 'QB_ATTEMPT_RESULT', { attemptId: advanced!.attemptId }))
-          .redeem as { code: string }).code
         await page.goto('/sponsor/scholars/prizes')
-        const row = page.getByTestId('redemption-row').filter({ hasText: code })
-        await expect(row).toHaveAttribute('data-status', 'REDEEMED')
-        await expect(row.getByTestId('redemption-staff')).toContainText('Kai')
+        // Q119e (S15–17): among today's done, handed over by Kai.
+        // Rin's digital prize is done today too: the row handed over at the counter is the store one.
+        const row = page.getByTestId('prizes-done').locator('[data-testid="prize-done-row"][data-kind="STORE"]')
+          .filter({ hasText: 'Rin' })
+        await expect(row).toHaveAttribute('data-how', 'STAFF')
+        await expect(row).toContainText('Kai')
         await accessibleInBoth(page, 'sponsor redeemed prizes')
       } finally {
         await taker.close()
@@ -524,10 +525,11 @@ test.describe.serial('the first launch\'s loop', () => {
         await page.goto('/sponsor/company/challenges')
         const map = page.locator(`[data-testid="challenge-map"][data-tree="${copy.treeId}"]`)
         await expect(map).toBeVisible()
-        await map.locator(`[data-testid="knowledge-map-node"][data-node-id="${template.node}"]`).click()
-        await expect(map.getByTestId('knowledge-map-grant')).toBeVisible()
+        // Q119g (S36): the road's rows, one per node; the node's row starts its challenge.
+        const node = map.locator(`[data-testid="challenge-node"][data-node="${template.node}"]`)
+        await expect(node.getByTestId('challenge-start')).toBeVisible()
         await accessibleInBoth(page, 'sponsor challenges')
-        await map.getByTestId('challenge-start').click()
+        await node.getByTestId('challenge-start').click()
         await expect(page.getByTestId('play-question')).toContainText('Capital of France?')
         await page.getByTestId('play-option').filter({ hasText: 'Paris' }).click()
         await page.getByTestId('play-submit').focus()

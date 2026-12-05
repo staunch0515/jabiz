@@ -245,6 +245,10 @@ jabiz:
         self-registration: ${QB_SPONSOR_SELF_REGISTRATION:true}
         registration-roles: QB_SPONSOR
         require-verified-email: false
+        # Q119h (board S2): a mailed sign-in link, as the app's (D54), so that the mail-link page's "在这台设备上登录？"
+        # has a link to confirm; the sign-in card itself keeps the passkey, the providers and the password (board S1).
+        # QB_SPONSOR_EMAIL_LINK=false turns it off.
+        email-link: ${QB_SPONSOR_EMAIL_LINK:true}
         # Q72: sponsors may ask for the deletion of their account in the console or from a mailed link (platform
         # D62). Off by default: it needs the maintenance connection that purges personal data
         # (JABIZ_ERASURE_DATASOURCE_URL / _USERNAME / _PASSWORD, a login of the role jabiz_maintenance; deploy/quizbuks/DEPLOY.md).
@@ -451,6 +455,11 @@ jabiz:
       - path: /sponsor
         entry: sponsor
         pwa: "off"
+        # Q119e (board S19b): the invitation page's "今天还能发 N 封" before a send: the daily allowance and the zone
+        # its days are counted in (the count itself is qb.sponsor.invitation-quota). Public values, no secret.
+        index-values:
+          invitation-sends-per-day: ${quizbuks.invitations.sends-per-day}
+          fiscal-zone: ${jabiz.fiscal-year-zone}
         # Q75: the material dialog previews the video to watch to read its duration from the player. Google AdSense as
         # in the app. F-S15: frames and video files from any https address, as in the app (the dialog previews them).
         content-security-policy: "default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.google.co.jp https://*.gstatic.com https://*.adtrafficquality.google; img-src 'self' blob: data: https:; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.adtrafficquality.google; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'; frame-src https:; media-src 'self' https:"

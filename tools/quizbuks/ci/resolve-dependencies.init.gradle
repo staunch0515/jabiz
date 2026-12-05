@@ -1,0 +1,24 @@
+// Downloads what the pull requests' Gradle jobs run with, without running them (quizbuks-gradle-cache.yml):
+//   ./gradlew --init-script ../tools/quizbuks/ci/resolve-dependencies.init.gradle resolveRunDependencies
+//
+// Compiling the tests resolves the compile classpaths only. What a test run adds - the JUnit launcher and engines,
+// jqwik's and ArchUnit's engines, BlockHound's JUnit integration, Objenesis - and platformCheck's runtime were not
+// in the saved downloads, so every pull request's shard fetched them from Maven Central, which answered 429 when
+// several ran together (#883, 2026-12-05). The task resolves the files of every module's run-time configurations
+// and prints how many each has; a configuration that cannot be resolved fails the task, as it would fail the run.
+allprojects {
+    tasks.register('resolveRunDependencies') {
+        group = 'build setup'
+        description = "Downloads the files of this project's run-time configurations."
+        doLast {
+            configurations
+                .findAll { it.canBeResolved && (it.name.endsWith('untimeClasspath') || it.name == 'platformCheckRuntime') }
+                .sort { it.name }
+                .each { configuration ->
+                    def files = configuration.resolve()
+                    println "${project.path} ${configuration.name}: ${files.size()} files"
+                    if (project.hasProperty('listFiles')) files.collect { it.name }.sort().each { println "  $it" }
+                }
+        }
+    }
+}

@@ -9,6 +9,8 @@ import com.jabiz.process.ProcessDefinition;
 import com.jabiz.query.EntityQuery;
 import com.jabiz.query.QueryPredicate;
 import com.jabiz.quizbuks.QbPermissions;
+import com.jabiz.quizbuks.page.QbSponsorPages;
+import com.jabiz.quizbuks.tree.TreeGates;
 import com.jabiz.quizbuks.messaging.ConsentChecks;
 import com.jabiz.quizbuks.messaging.QbLegal;
 import com.jabiz.quizbuks.operator.OperatorCodes;
@@ -87,6 +89,12 @@ public final class SponsorProcesses {
     static final String ASSIGNMENT = "assignment";
     static final String DEFAULT_OPERATOR = "defaultOperator";
     static final String TRIAL = "trial";
+    /** Q119h: the operator whose own Sponsor the caller is (F-S1), if any: such a Sponsor needs no gate. */
+    static final String DIRECT_OF = "directSponsorOf";
+    /** Q119h: the caller's application draft, deleted once applied. */
+    static final String DRAFT = "applicationDraft";
+    /** Q119h: the prefix of what {@link TreeGates#load} reads for the gate of applying (board S5, step ②). */
+    static final String GATE = "applyGate.";
 
     /**
      * @param displayName  the sponsor's name (their profile's)
@@ -105,13 +113,21 @@ public final class SponsorProcesses {
     public record ApplyInput(@NotNull String displayName, @NotNull String company, String intro, UUID avatar,
         Boolean acceptTerms, Long baseRevision, Integer termsVersionNo, Integer privacyVersionNo,
         @Size(max = 64) String trialKey, Map<String, Map<String, String>> introTranslations,
-        List<String> introConfirmed) {
+        List<String> introConfirmed, @Size(max = QbSponsorPages.WEBSITE_LENGTH) String website, String language) {
+
+        /** An application without a website or a main language (before Q119h). */
+        public ApplyInput(String displayName, String company, String intro, UUID avatar, Boolean acceptTerms,
+            Long baseRevision, Integer termsVersionNo, Integer privacyVersionNo, String trialKey,
+            Map<String, Map<String, String>> introTranslations, List<String> introConfirmed) {
+            this(displayName, company, intro, avatar, acceptTerms, baseRevision, termsVersionNo, privacyVersionNo,
+                trialKey, introTranslations, introConfirmed, null, null);
+        }
 
         /** An application with its introduction in one language (before Q73c). */
         public ApplyInput(String displayName, String company, String intro, UUID avatar, Boolean acceptTerms,
             Long baseRevision, Integer termsVersionNo, Integer privacyVersionNo, String trialKey) {
             this(displayName, company, intro, avatar, acceptTerms, baseRevision, termsVersionNo, privacyVersionNo,
-                trialKey, null, null);
+                trialKey, null, null, null, null);
         }
 
         /** The versions the page showed, by kind of text. */
@@ -195,7 +211,17 @@ public final class SponsorProcesses {
                     .where(new QueryPredicate.In("userId", List.of(AccountEditing.userId(ctx)))).limit(1).build(),
                     ASSIGNMENT),
                 QueryEntities.query(QbOperators.defaultDataset(QbOperators.OPERATOR), ctx -> EntityQuery.builder()
-                    .where(new QueryPredicate.Eq("defaultForNew", true)).limit(1).build(), DEFAULT_OPERATOR)));
+                    .where(new QueryPredicate.Eq("defaultForNew", true)).limit(1).build(), DEFAULT_OPERATOR),
+                // Q119h: the operator whose own Sponsor the caller is (its lead needs no gate, as at joining), and
+                // the draft the application replaces.
+                QueryEntities.query(QbOperators.defaultDataset(QbOperators.OPERATOR), ctx -> EntityQuery.builder()
+                    .where(new QueryPredicate.In("directSponsorId", List.of(AccountEditing.userId(ctx)))).limit(1)
+                    .build(), DIRECT_OF),
+                QueryEntities.query(SponsorDrafts.DEFAULT_DATASET,
+                    ctx -> AccountEditing.ofUser(AccountEditing.userId(ctx)), DRAFT)));
+            // Q119h (board S5, step ②; replaces D-Q69-9 for this path, plans/Q69-certifications.md): applying needs the
+            // node the controlled parameter names lit, by the rule of every gate (TreeGates); no parameter, no gate.
+            TreeGates.load(pb, QbParams.TREE_GATE_SPONSOR_APPLY, GATE, ctx -> first(ctx, DIRECT_OF) == null);
             // Q48e-1: the trial that brought the sponsor, read again under its lock (after the assignment's, as the
             // claim takes them), for a first application only.
             pb.step("Find the trial that brought them", QueryEntities.<ProcessContext>of(
@@ -246,6 +272,11 @@ public final class SponsorProcesses {
             sponsor == null ? null : sponsor.get("avatar"));
         String introTranslations = introTranslations(ctx, sponsor, blankToNull(input.intro()),
             input.introTranslations(), input.introConfirmed());
+        if (first(ctx, DIRECT_OF) == null && TreeGates.isSet(ctx, QbParams.TREE_GATE_SPONSOR_APPLY, GATE)
+            && !TreeGates.isOpen(ctx, QbParams.TREE_GATE_SPONSOR_APPLY, GATE)) {
+            ctx.reject(new Violation(null, AccountCodes.SPONSOR_APPLY_GATE, "Light the node of becoming a Sponsor "
+                + "before applying", Map.of()));
+        }
         if (ctx.hasViolations()) {
             return;
         }
@@ -264,6 +295,8 @@ public final class SponsorProcesses {
         values.put("intro", blankToNull(input.intro()));
         values.put("introTranslations", introTranslations);
         values.put("avatar", input.avatar());
+        values.put("website", blankToNull(input.website()));
+        values.put("language", blankToNull(input.language()));
         values.put("termsAcceptedAt", terms);
         values.put("termsVersionNo", termsVersionNo == null ? null : BigDecimal.valueOf(termsVersionNo));
         values.put("submittedAt", ctx.opTime());
@@ -273,7 +306,7 @@ public final class SponsorProcesses {
         oldAvatar(ctx, sponsor, input.avatar());
         ApprovalCase review = ApprovalCase.of(id, SponsorApprovals.facts(autoApprove(ctx)), SponsorApprovals.content(
             input.displayName(), input.company(), blankToNull(input.intro()), input.avatar(), terms, termsVersionNo,
-            introTranslations))
+            introTranslations, blankToNull(input.website()), blankToNull(input.language())))
             .reference(reference(input.company()));
         // Q59c-2, F-S1: the review is the operator's who looks after the sponsor (for a first application, the one
         // this process assigns them to). Every sponsor has one.
@@ -317,6 +350,7 @@ public final class SponsorProcesses {
         AccountEditing.writeName(ctx, first(ctx, PROFILES), userId, input.displayName());
         write(ctx, first(ctx, SPONSORS), values, approval.status().name());
         assignOnFirstApplication(ctx, userId);
+        SponsorDrafts.delete(ctx, DRAFT);
     }
 
     /**
@@ -660,7 +694,8 @@ public final class SponsorProcesses {
         return ApprovalCase.of(sponsor.id(), SponsorApprovals.facts(false), SponsorApprovals.content(
             sponsor.get("contactName"), sponsor.get("company"), sponsor.get("intro"),
             AccountEditing.uuid(sponsor.get("avatar")), AccountEditing.instant(sponsor.get("termsAcceptedAt")),
-            termsVersionNo(sponsor.get("termsVersionNo")), sponsor.get("introTranslations")))
+            termsVersionNo(sponsor.get("termsVersionNo")), sponsor.get("introTranslations"), sponsor.get("website"),
+            sponsor.get("language")))
             .reference(reference(sponsor.get("company")));
     }
 
