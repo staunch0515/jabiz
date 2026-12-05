@@ -24,6 +24,7 @@ results:
   sponsorHandle:   { from: QbSponsorPage.handle }
   amount:          { from: QbRedemption.amount }
   description:     { from: QbRedemption.description }
+  prizeName:       { from: QbPublicationCard.prizeName }
   status:          { kind: { type: text, maxLength: 20 } }
   dueAt:           { from: QbRedemption.dueAt }
   expiresAt:       { from: QbRedemption.expiresAt }
@@ -72,7 +73,10 @@ SELECT p.kind AS kind, p.prizeId AS prizeId, p.attemptId AS attemptId, p.sourceK
        sp.{{QbSponsor.company}} AS sponsorCompany, sp.{{QbSponsor.avatar}} AS sponsorAvatar,
        sp_page.{{QbSponsorPage.handle}} AS sponsorHandle, p.amount AS amount, p.description AS description,
        p.status AS status, p.dueAt AS dueAt, p.expiresAt AS expiresAt, p.confirmBy AS confirmBy, p.redeemedAt AS redeemedAt,
-       p.sendBy AS sendBy
+       p.sendBy AS sendBy,
+       -- Q123e: the prize's name (a referral's prize is the referral's own, described by its description).
+       CASE WHEN p.kind <> 'CASH' AND p.sourceKind IS DISTINCT FROM 'REFERRAL'
+            THEN c.{{QbPublicationCard.prizeName}} END AS prizeName
 FROM prizes p
 JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = p.publicationId
 LEFT JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = p.publisherId

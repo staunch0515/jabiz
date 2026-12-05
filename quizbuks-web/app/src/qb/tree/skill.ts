@@ -1,6 +1,6 @@
-import { prizeName } from '../view/timeLeft'
 import { layout } from './layout'
 import { holds, isAchievementEntry, type Condition, type Graph, type GraphNode, type NodeState } from './states'
+import { prizeOf } from '../view/prize'
 
 /*
  * Q122d: the Taker's skill map as the boards ⑱ ⑱c ⑱c2 ⑱c3 read it (docs/quizbuks/plans/impl/Q122d.md §2), pure: each
@@ -358,8 +358,7 @@ export interface CardReward {
 export function rewardPiece(card: CardReward): Piece | null {
   const amount = Number(card.maxReward ?? 0)
   const worth = Number.isFinite(amount) && amount > 0
-  const prize = card.rewardMethod === 'OFFLINE_REDEEM' ? prizeName(card.redeemDescription)
-    : card.rewardMethod === 'DIGITAL_PRIZE' ? prizeName(card.digitalDescription) : null
+  const prize = prizeOf(card)
   if (prize) return worth ? { key: 'reward.prizeWorth', params: { prize, amount } } : { key: 'reward.prize', params: { prize } }
   if (!worth) return null
   return { key: card.kind === 'SURVEY' ? 'reward.survey' : 'reward.upTo', params: { amount } }

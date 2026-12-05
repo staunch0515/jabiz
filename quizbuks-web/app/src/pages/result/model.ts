@@ -7,16 +7,6 @@ import { holds, type Graph, type GraphNode } from '../../qb/tree/states'
  * can be checked without a page.
  */
 
-/**
- * The prize's name: the first sentence of what the Sponsor wrote (up to the first full stop, question or exclamation
- * mark, or line break; the requester, 2026-12-03). The line it goes in cuts it with an ellipsis when it is too long.
- */
-export function prizeName(description: string | null | undefined): string {
-  const text = (description ?? '').trim()
-  const end = text.search(/[。．.！!？?\n]/)
-  return (end < 0 ? text : text.slice(0, end)).trim()
-}
-
 /** How many questions were answered right, as the review counts them (`reviewOutcome`). */
 export function correctCount(results: readonly QuestionResult[], questions: readonly QuestionView[]): number {
   const byNo = new Map(questions.map((q) => [q.no, q]))
@@ -56,17 +46,27 @@ export function monthDay(value: string | null | undefined, language: string, wit
  * a pass of their own would light now but would not have with the node unlit. The rest of the graph as it stands.
  */
 export function litOpened(graph: Graph, nodeId: string): GraphNode[] {
+  return litOpenedBy(graph, [nodeId])
+}
+
+/**
+ * Q123e: the nodes of the graph that the nodes just lit (the bound one and those lit after it in this graph, the
+ * chain) opened together: ready to challenge now and not before any of them was lit.
+ */
+export function litOpenedBy(graph: Graph, nodeIds: readonly string[]): GraphNode[] {
+  const just = new Set(nodeIds)
   const lit = new Set(graph.nodes.filter((n) => n.lit).map((n) => n.nodeId))
-  lit.add(nodeId)
-  const without = new Set(lit)
-  without.delete(nodeId)
+  nodeIds.forEach((id) => lit.add(id))
+  const without = new Set([...lit].filter((id) => !just.has(id)))
+  const justRef = (ref: { node: string; tree?: string | null }) => just.has(ref.node)
+    && (ref.tree == null || ref.tree === graph.treeId)
   return graph.nodes.filter((node) => {
-    if (node.nodeId === nodeId || node.lit) return false
-    if (!node.refs.some((ref) => ref.node === nodeId && (ref.tree == null || ref.tree === graph.treeId))) return false
+    if (just.has(node.nodeId) || node.lit) return false
+    if (!node.refs.some(justRef)) return false
     // Still waiting for another node to be lit before answering: not open yet.
-    if (node.unmet.some((ref) => ref !== `${graph.treeId}/${nodeId}`)) return false
+    if (node.unmet.some((ref) => ![...just].some((id) => ref === `${graph.treeId}/${id}`))) return false
     // Only the nodes of this graph count here; the references to another graph stay as they are read.
-    const others = new Set(node.refs.filter((ref) => ref.lit && ref.node !== nodeId).map((ref) => ref.node))
+    const others = new Set(node.refs.filter((ref) => ref.lit && !just.has(ref.node)).map((ref) => ref.node))
     const now = new Set([...others, ...lit])
     const before = new Set([...others, ...without])
     return holds(node.condition, now, true) && !holds(node.condition, before, true)

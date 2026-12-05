@@ -499,7 +499,15 @@ public final class MessageProcesses {
         params.put("code", MessageTexts.Value.of(redemption.get("code")));
         params.put("amount", texts.kudos(redemption.get("amount")));
         params.put("name", MessageTexts.publicationName(card));
-        params.put("description", MessageTexts.Value.of(redemption.get("description")));
+        // Q123e (⑪c): the prize by its name in each language; a referral's prize and a card from before the name
+        // keep the description.
+        boolean named = card.get("prizeName") != null
+            && !com.jabiz.quizbuks.reward.RewardSources.REFERRAL.equals(redemption.get("sourceKind"));
+        params.put("description", named ? locale -> {
+            String name = com.jabiz.quizbuks.publishing.PublicationLanguages.textIn(card, locale.getLanguage(),
+                com.jabiz.quizbuks.publishing.PublicationLanguages.PRIZE_NAME);
+            return name == null ? String.valueOf((Object) card.get("prizeName")) : name;
+        } : MessageTexts.Value.of(redemption.get("description")));
         // The day only (UTC): the message is written once, in every language, without the reader's zone.
         Object expires = redemption.get("expiresAt");
         params.put("expiresAt", MessageTexts.Value.of(expires == null ? "" : String.valueOf(expires).substring(0,

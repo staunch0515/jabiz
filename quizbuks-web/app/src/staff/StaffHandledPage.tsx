@@ -53,7 +53,7 @@ function HandledRow({ row, period, zone }: { row: HandledPrize; period: HandledP
   return (
     <li className="border-border flex flex-col gap-1 border-b px-4 py-3" data-testid="staff-handled-row">
       <span className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 text-[15px] leading-5 font-bold">{row.description}</span>
+        <span className="min-w-0 text-[15px] leading-5 font-bold">{row.prizeName ?? row.description}</span>
         <span className="text-muted-foreground shrink-0 text-[13px] tabular-nums" data-testid="staff-handled-row-value">
           {t('staff.handled.value', { amount: formatKudos(row.amount ?? 0) })}
         </span>

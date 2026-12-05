@@ -109,6 +109,8 @@ export interface FeedCard {
    * by its first sentence.
    */
   redeemDescription?: string | null
+  /** Q123e: the prize's name, in the language shown (none on publications from before it). */
+  prizeName?: string | null
   /**
    * Q121a (①): what passing lights: the bound node when the caller has not lit it (1, else null), and the achievement
    * it grants (its certificate's name).
@@ -222,6 +224,7 @@ export function feedCard(row: Record<string, unknown>): FeedCard {
     digitalDelivery: digitalDeliveryOf(row.digitalDelivery),
     digitalDescription: textOrNull(row.digitalDescription),
     redeemDescription: textOrNull(row.redeemDescription),
+    prizeName: textOrNull(row.prizeName),
     gainNodes: row.gainNodes == null ? null : numberOf(row.gainNodes),
     gainAchievement: textOrNull(row.gainAchievement),
     completions: numberOf(row.completions),
@@ -411,6 +414,8 @@ export interface PublicationView {
   /** How the reward reaches the taker (Q22), and the prize when it is collected at the sponsor's place. */
   rewardMethod: RewardMethod
   redeemDescription: string | null
+  /** Q123e: the prize's name, in the language shown (none on publications from before it). */
+  prizeName?: string | null
   /** Q33: how a digital prize is delivered and what it is; null for the other methods. */
   digitalDelivery: DigitalDelivery | null
   digitalDescription: string | null
@@ -588,6 +593,7 @@ export async function readPublication(request: PublicationRequest): Promise<Publ
     maxReward: row.maxReward,
     rewardMethod: methodOf(row.rewardMethod),
     redeemDescription: textOrNull(row.redeemDescription),
+    prizeName: textOrNull(row.prizeName),
     digitalDelivery: digitalDeliveryOf(row.digitalDelivery),
     digitalDescription: textOrNull(row.digitalDescription),
     sponsorName: textOrNull(row.sponsorName),
@@ -870,6 +876,23 @@ export interface LightingView {
   achievementId: string | null
   /** The achievement's name, an I18n JSON text. */
   achievementName: unknown
+  /**
+   * Q123e (③): the lighting the pass started, the bound node with the nodes lit after it in every graph and through
+   * achievements (`chainCount`), over how many levels (`chainDepth`, the bound node's the first); each node with its
+   * level (0 for the bound node). Read once the node is lit (DONE).
+   */
+  chainCount?: number
+  chainDepth?: number
+  chain?: ChainNode[]
+}
+
+/** Q123e: a node of the lighting a pass started, `depth` 0 for the bound node. */
+export interface ChainNode {
+  treeId: string
+  nodeId: string
+  depth: number
+  /** The node's name, an I18n JSON text. */
+  nodeName: unknown
 }
 
 export const NO_LIGHTING: LightingView = {
@@ -906,6 +929,8 @@ export interface RedeemView {
   sponsorCompany: string | null
   confirmBy: string | null
   redeemedAt: string | null
+  /** Q123e: the prize's name (none on publications from before it). */
+  prizeName?: string | null
 }
 
 /**
@@ -932,6 +957,8 @@ export interface DigitalView {
   openedAt: string | null
   confirmedAt: string | null
   sponsorCompany: string | null
+  /** Q123e: the prize's name (none on publications from before it). */
+  prizeName?: string | null
 }
 
 /** `DigitalPrizeProcesses.OpenOutput` (Q33): the prize's content, read only when the winner taps "Show prize". */
@@ -978,6 +1005,8 @@ export interface RedeemPrize {
   publicationName: string | null
   status: RedemptionStatus
   expiresAt: string | null
+  /** Q123e: the name the Sponsor gave the prize; none for a referral's or a publication from before it. */
+  prizeName?: string | null
 }
 
 export const checkRedeemCode = (scannedKey: string) =>
@@ -1119,6 +1148,8 @@ export interface HistoryRow {
   maxReward?: number | null
   offerRedeem?: string | null
   offerDigital?: string | null
+  /** Q123e: the prize's name, in the attempt's language (none on publications from before it). */
+  prizeName?: string | null
   /** Q121d: how many questions have an answer, out of how many the attempt has. */
   answeredCount?: number
   questionTotal?: number
@@ -1196,6 +1227,7 @@ export async function readHistory(request: HistoryRequest): Promise<QueryPage<Hi
       digitalDescription: textOrNull(row.digitalDescription),
       maxReward: row.maxReward === null || row.maxReward === undefined ? null : numberOf(row.maxReward),
       offerRedeem: textOrNull(row.offerRedeem),
+      prizeName: textOrNull(row.prizeName),
       offerDigital: textOrNull(row.offerDigital),
       answeredCount: numberOf(row.answeredCount ?? 0),
       questionTotal: numberOf(row.questionTotal ?? 0),

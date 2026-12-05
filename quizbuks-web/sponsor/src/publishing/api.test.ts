@@ -42,6 +42,7 @@ const FORM: PublicationForm = {
   digitalContent: '',
   audience: 'PUBLIC',
   redeemDescription: '',
+  prizeName: '',
   referralEnabled: false,
   referralQuota: '',
   referralMethod: 'PLATFORM',

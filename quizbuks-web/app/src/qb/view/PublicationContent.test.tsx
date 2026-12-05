@@ -6,7 +6,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import type { PublicationView } from '../play'
 import type { Tier } from '../play'
 import { PublicationContent } from './PublicationContent'
-import { prizeName, scoreBands, timeLeft } from './startPage'
+import { scoreBands, timeLeft } from './startPage'
+import { prizeNamed } from './prize'
 import './messages'
 
 afterEach(cleanup)
@@ -223,13 +224,13 @@ describe('the start page\'s rules (startPage.ts)', () => {
     expect(timeLeft(null, now)).toBeNull()
   })
 
-  it('names the prize by the first sentence of its description, cut with an ellipsis', () => {
-    expect(prizeName('店内任选一杯茶饮。限本店使用')).toBe('店内任选一杯茶饮')
-    expect(prizeName('A free espresso. Any day.')).toBe('A free espresso')
-    expect(prizeName('First line\nsecond line')).toBe('First line')
-    expect(prizeName('一二三四五六七八九十一二三四五六七八九十一二三四五六七')).toBe('一二三四五六七八九十一二三四五六七八九十一二三…')
-    expect(prizeName('  ')).toBeNull()
-    expect(prizeName(null)).toBeNull()
+  it('names the prize by the first sentence of its description when it has no name of its own (Q123e)', () => {
+    expect(prizeNamed(null, '店内任选一杯茶饮。限本店使用')).toBe('店内任选一杯茶饮')
+    expect(prizeNamed(undefined, 'A free espresso. Any day.')).toBe('A free espresso')
+    expect(prizeNamed(null, 'First line\nsecond line')).toBe('First line')
+    expect(prizeNamed('古树普洱试饮装 1 份', '店内任选一杯茶饮。')).toBe('古树普洱试饮装 1 份')
+    expect(prizeNamed('  ', '  ')).toBeNull()
+    expect(prizeNamed(null, null)).toBeNull()
   })
 
   it('orders the bands highest first and adds the one under the lowest', () => {

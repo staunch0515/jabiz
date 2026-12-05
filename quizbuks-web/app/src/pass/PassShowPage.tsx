@@ -171,7 +171,7 @@ export function PassShowPage({ redemptionId }: { redemptionId: string }) {
         avatar={<SponsorPicture avatar={p.sponsorAvatar} name={sponsor} className="size-full text-xl" />} />
       <div className="flex flex-col items-center gap-1 text-center">
         <h2 className="text-[22px] leading-tight font-extrabold whitespace-pre-line" data-testid="pass-prize">
-          {p.description ?? p.publicationName}
+          {p.prizeName ?? p.description ?? p.publicationName}
         </h2>
         <span className="text-qb-reward-foreground text-[14px] font-semibold" data-testid="pass-worth">
           {t('pass.page.worth', { amount: formatKudos(p.amount) })}

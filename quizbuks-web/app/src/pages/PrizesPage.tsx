@@ -18,6 +18,7 @@ import { QB } from '../qb/messages'
 import { rewardPath } from '../qb/play'
 import { problemText } from '../qb/problems'
 import { Link } from '../qb/router'
+import { prizeNamed } from '../qb/view/prize'
 
 /** Rows per page of the prizes. */
 export const PRIZES_PAGE = 20
@@ -55,7 +56,9 @@ export function prizeRow(prize: Prize, t: (key: string, options?: Record<string,
         : prize.status === 'OVERDUE' ? t('prizes.row.when.late')
           : prize.status === 'DISPUTED' ? t('prizes.row.when.disputed') : ''
   }
-  const name = prize.kind === 'CASH' ? t('prizes.row.cashName') : prize.description ?? prize.publicationName
+  // Q123e: a prize by its name (a referral's prize and a publication from before it: the description's first sentence).
+  const name = prize.kind === 'CASH' ? t('prizes.row.cashName')
+    : prizeNamed(prize.prizeName, prize.description) ?? prize.publicationName
   return { name, pill, when }
 }
 
