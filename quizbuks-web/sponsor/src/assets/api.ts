@@ -13,7 +13,8 @@ import { ASSETS_PATH } from '../shell/paths'
 
 export { ASSETS_PATH }
 export const ASSETS_QUERY = ['qb', 'my-assets'] as const
-export const assetUsesQuery = (assetId: string) => ['qb', 'asset-uses', assetId] as const
+export const ASSET_USES_PREFIX = ['qb', 'asset-uses'] as const
+export const assetUsesQuery = (assetId: string) => [...ASSET_USES_PREFIX, assetId] as const
 
 export type AssetKind = 'IMAGE' | 'PDF' | 'AUDIO' | 'VIDEO_LINK' | 'LINK' | 'ARTICLE' | 'TEXT' | 'PRIZE'
 export const ASSET_KINDS: readonly AssetKind[] = ['IMAGE', 'PDF', 'AUDIO', 'VIDEO_LINK', 'LINK', 'ARTICLE', 'TEXT',

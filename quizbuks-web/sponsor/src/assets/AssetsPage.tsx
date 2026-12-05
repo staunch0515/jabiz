@@ -46,6 +46,7 @@ import {
   ASSET_TABS,
   ASSETS_PATH,
   ASSETS_QUERY,
+  ASSET_USES_PREFIX,
   assetUsesQuery,
   collectAssets,
   deleteAsset,
@@ -108,7 +109,8 @@ export function AssetsPage({ tab, adding = false }: { tab: AssetTab; adding?: bo
   const [editing, setEditing] = useState<Asset | 'new' | null>(adding ? 'new' : null)
   const [collecting, setCollecting] = useState(false)
   const panel = useRef<HTMLElement>(null)
-  const refresh = () => Promise.all([ASSETS_QUERY, ASSET_STATS_QUERY, USAGE_QUERY]
+  // The panel's 用在 N 处 too: a changed asset turns its places "older" (every asset's, by the key's prefix).
+  const refresh = () => Promise.all([ASSETS_QUERY, ASSET_STATS_QUERY, USAGE_QUERY, ASSET_USES_PREFIX]
     .map((queryKey) => queryClient.invalidateQueries({ queryKey }))).then(() => undefined)
 
   const all = assets.data ?? []
@@ -360,7 +362,7 @@ function AssetPanel({ asset, stats, onEdit, onDeleted }: { asset: Asset; stats: 
           description={t('assets.library.panel.deleteText')}
           confirmLabel={t('assets.library.panel.delete')} cancelLabel={t('assets.library.panel.cancel')}
           onConfirm={() => remove.mutate()}
-          trigger={<Button variant="outline" className="text-primary border-qb-outline rounded-full" disabled={remove.isPending}
+          trigger={<Button variant="outline" className="border-qb-outline rounded-full" disabled={remove.isPending}
             data-testid="asset-delete">
             {t('assets.library.panel.delete')}</Button>} />
         <Button className="rounded-full" data-testid="asset-edit" onClick={onEdit}>{t('assets.library.panel.edit')}</Button>
