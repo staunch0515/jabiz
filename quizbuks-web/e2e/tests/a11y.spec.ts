@@ -662,12 +662,12 @@ for (const appearance of ['light', 'dark'] as const) {
     await expectAccessible(page, at('sponsor transactions month chooser'))
     await page.keyboard.press('Escape')
     await page.setViewportSize({ width: 390, height: 844 })
-    // Q80: at a phone's width the list is cards by itself (17zc); the row keeps its test id.
-    await expect(page.locator('[data-slot="data-table"]')).toHaveAttribute('data-view', 'cards')
-    await expect(page.getByTestId('ledger-row').first()).toHaveAttribute('data-slot', 'data-table-card')
+    // Q119f (board S24): at a phone's width each row is a plain card (no table); the row keeps its test id.
+    await expect(page.locator('[data-slot="data-table"]')).toHaveCount(0)
+    await expect(page.getByTestId('ledger-row').first()).toHaveJSProperty('tagName', 'LI')
     await expectAccessible(page, at('sponsor transactions 390px'))
     await page.setViewportSize({ width: 1280, height: 900 })
-    await expect(page.locator('[data-slot="data-table"]')).toHaveAttribute('data-view', 'table')
+    await expect(page.locator('[data-slot="data-table"]')).toBeVisible()
   })
 }
 

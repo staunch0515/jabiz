@@ -2,6 +2,7 @@ import {
   Alert,
   AlertDescription,
   Button,
+  cn,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -10,7 +11,6 @@ import {
   notify,
 } from '@jabiz/ui'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ChevronRight } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
@@ -18,11 +18,9 @@ import { BuyDialog, ReturnDialog } from '../aicredit/AiCreditPage'
 import { AI_CREDIT_STANDING_QUERY, readAiCreditStanding } from '../aicredit/api'
 import { formatKudos } from '../qb/kudos'
 import { problemText } from '../qb/problems'
-import { Link } from '../qb/router'
 import { readToday, TODAY_QUERY } from '../today/api'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
 import { useShellState } from '../shell/context'
-import { BILLS_PATH } from '../shell/paths'
 import { Exchange, TopUpDialog } from '../wallet/WalletPage'
 import {
   available,
@@ -191,10 +189,9 @@ function WalletCard({ wallet, paid, onTopUp }: { wallet: SponsorWallet; paid: nu
         ]}
         actions={<>
           <CardButton testId="money-card-wallet-top-up" onClick={onTopUp}>{t('money.card.wallet.topUp')}</CardButton>
-          {settings.data?.sellEnabled && (
-            <CardButton testId="money-card-wallet-sell" onClick={() => setSelling(true)}>
-              {t('money.card.wallet.sell')}</CardButton>
-          )}
+          {/* Board S25 draws it always; while selling back is off it cannot be pressed. */}
+          <CardButton testId="money-card-wallet-sell" disabled={!settings.data?.sellEnabled}
+            onClick={() => setSelling(true)}>{t('money.card.wallet.sell')}</CardButton>
         </>} />
       <ExchangeDialog open={selling} onOpenChange={setSelling} toKudos={false} max={available(wallet)} />
     </>
@@ -320,7 +317,7 @@ export function chargeParts(charges: ChargeRow[], t: (key: string, options?: Rec
     .join(' · ')
 }
 
-/** The latest bills (board S25: month, what, amount, state, PDF), then a row to all of them. */
+/** The latest bills (board S25: month, what, amount, state, PDF); all of them are on the bills tab. */
 function LatestBills() {
   const { t, i18n } = useTranslation(SPONSOR)
   const lang = i18n.language
@@ -354,26 +351,24 @@ function LatestBills() {
       ) : (
         <ul className="divide-y">
           {rows.map((invoice) => (
+            // A phone (board S28): the month and the amount, then what it is for, then the state and the PDF.
             <li key={invoice.invoiceId} data-testid="money-bill" data-status={invoice.status}
-              className="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3.5">
-              <span className="flex-[0_0_7.5rem] font-semibold">{monthLabel(invoice.period)}</span>
-              <span className="min-w-0 flex-[1_1_17rem] text-sm">
+              className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 px-5 py-3.5 md:flex md:flex-wrap md:gap-x-5 md:gap-y-2">
+              <span className="col-start-1 row-start-1 font-semibold md:flex-[0_0_7.5rem]">{monthLabel(invoice.period)}</span>
+              <span className="col-span-2 row-start-2 min-w-0 text-sm md:flex-[1_1_17rem]">
                 {whatOf((charges.data?.items ?? []).filter((c) => c.invoiceId === invoice.invoiceId), t, lang)}</span>
-              <span className="flex-[0_0_7.5rem] text-end font-semibold">{formatYen(invoice.total, lang)}</span>
-              <span className={invoice.status === 'PAID' ? 'text-primary flex-[0_0_7.5rem] text-sm font-semibold'
-                : 'flex-[0_0_7.5rem] text-sm font-semibold'} data-testid="money-bill-state">{stateOf(invoice)}</span>
-              <Button variant="ghost" size="sm" className="rounded-full" disabled={download.isPending}
-                data-testid="money-bill-pdf" onClick={() => download.mutate(invoice.invoiceId)}>
+              <span className="col-start-2 row-start-1 text-end font-semibold md:flex-[0_0_7.5rem]">
+                {formatYen(invoice.total, lang)}</span>
+              <span className={cn('col-start-1 row-start-3 text-sm font-semibold md:flex-[0_0_7.5rem]',
+                invoice.status === 'PAID' && 'text-primary')} data-testid="money-bill-state">{stateOf(invoice)}</span>
+              <Button variant="ghost" size="sm" className="col-start-2 row-start-3 justify-self-end rounded-full"
+                disabled={download.isPending} data-testid="money-bill-pdf"
+                onClick={() => download.mutate(invoice.invoiceId)}>
                 {t('money.bills.pdf')}</Button>
             </li>
           ))}
         </ul>
       )}
-      <Link to={BILLS_PATH} data-testid="money-bills-all"
-        className="hover:bg-accent/40 focus-visible:ring-ring flex items-center border-t px-5 py-3 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset">
-        <span className="flex-1">{t('money.bills.all')}</span>
-        <ChevronRight aria-hidden className="text-muted-foreground size-4" />
-      </Link>
     </section>
   )
 }

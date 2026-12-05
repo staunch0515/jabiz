@@ -164,8 +164,9 @@ describe('the accounts (boards S25–28)', () => {
     expect(within(wallet).getByRole('heading', { level: 2 })).toHaveTextContent('学分钱包')
     expect(within(wallet).getByTestId('money-card-wallet-amount')).toHaveTextContent('128,400 学分')
     expect(within(wallet).getByTestId('money-card-wallet-top-up')).toHaveTextContent('充值')
-    // Selling back is off: no button.
-    expect(within(wallet).queryByTestId('money-card-wallet-sell')).toBeNull()
+    // Board S25 draws the second button always; selling back is off, so it cannot be pressed.
+    expect(within(wallet).getByTestId('money-card-wallet-sell')).toHaveTextContent('换回平台费账户')
+    expect(within(wallet).getByTestId('money-card-wallet-sell')).toBeDisabled()
     // The card's name is its name, not a link, and the card has no "明细" (board S25 draws neither).
     expect(within(wallet).queryByRole('link', { name: '学分钱包' })).toBeNull()
     expect(within(wallet).queryByRole('link')).toBeNull()
@@ -188,7 +189,8 @@ describe('the accounts (boards S25–28)', () => {
     const rows = await within(bills).findAllByTestId('money-bill')
     expect(rows).toHaveLength(1)
     await waitFor(() => expect(rows[0]).toHaveTextContent('11 月平台费：配送费 ¥ 1,100 · 按条件计费 ¥ 100¥ 1,200已付'))
-    expect(within(bills).getByTestId('money-bills-all')).toHaveAttribute('href', '/money/bills')
+    // The board lists the months only; all of them are on the bills tab.
+    expect(within(bills).queryByRole('link')).toBeNull()
     expect(screen.queryByTestId('money-short-note')).toBeNull()
     expect(page).not.toHaveTextContent(/money\./)
     await expectAccessible()
@@ -253,13 +255,16 @@ describe('the transactions (board S24)', () => {
     expect(rows[1].getAttribute('data-account')).toBe('WALLET')
     expect(rows[2].getAttribute('data-account')).toBe('FEE')
     expect(within(rows[1]).getByTestId('ledger-amount')).toHaveTextContent('+3,000')
+    // The fee account's rows say yen; the others are numbers (the head is just "金额").
+    expect(within(rows[2]).getByTestId('ledger-amount')).toHaveTextContent('−¥ 3,000')
+    expect(within(rows[2]).getByTestId('ledger-balance')).toHaveTextContent(/^¥ /)
     // A paid top-up says "信用卡 · 可以开收据", and that downloads the receipt; no menus, no pages, no view switch.
     expect(rows[3]).toHaveTextContent('信用卡 · 可以开收据')
     expect(within(rows[3]).getByTestId('ledger-receipt')).toHaveTextContent('可以开收据')
     expect(within(rows[0]).queryByTestId('ledger-receipt')).toBeNull()
     expect(screen.queryByRole('button', { name: '···' })).toBeNull()
     expect(screen.queryByRole('navigation', { name: /分页|page/i })).toBeNull()
-    expect(screen.getByRole('columnheader', { name: '金额（学分；平台费账户为 ¥）' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: '金额' })).toBeInTheDocument()
     expect(within(sums).getByTestId('ledger-sum-rewards')).toHaveTextContent('12 月付出的奖励')
     // Every text is a message, never its key.
     expect(screen.getByTestId('money-transactions')).not.toHaveTextContent(/money\./)
@@ -301,11 +306,36 @@ describe('the transactions (board S24)', () => {
     await waitFor(() => expect(row).toHaveTextContent('配送费 ¥ 1,100 · 按条件计费 ¥ 100 · 自动从平台费账户付'))
   })
 
-  it('narrow to an account from the address, with the unit in the column head', async () => {
+  it('on a phone, show each row as a plain card and each bill in three lines (boards S24, S28)', async () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 })
+    try {
+      server()
+      open('/money/transactions')
+      const rows = await screen.findAllByTestId('ledger-row')
+      expect(rows[0].tagName).toBe('LI')
+      expect(screen.queryByRole('columnheader')).toBeNull()
+      expect(rows[0]).toHaveTextContent('账户学分钱包')
+      expect(rows[0]).toHaveTextContent('之后余额128,400')
+      // The amount is top right, beside what the row is.
+      expect(within(rows[0]).getByTestId('ledger-amount').previousElementSibling).toHaveTextContent('学分奖励')
+      cleanup()
+
+      server()
+      open('/money/accounts')
+      const [bill] = await screen.findAllByTestId('money-bill')
+      expect(bill).toHaveClass('grid')
+      expect(within(bill).getByTestId('money-bill-state')).toHaveClass('row-start-3')
+      expect(within(bill).getByTestId('money-bill-pdf')).toHaveClass('row-start-3')
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 })
+    }
+  })
+
+  it('narrow to an account from the address', async () => {
     const { asked } = server({ ledger: LEDGER.filter((row) => row.account === 'FEE') })
     open('/money/transactions?account=FEE')
     await screen.findAllByTestId('ledger-row')
-    expect(screen.getByRole('columnheader', { name: '金额（¥）' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: '金额' })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: '平台费账户' })).toHaveAttribute('aria-checked', 'true')
     const ledger = asked.find((a) => a.path === '/api/queries/qb.sponsor.money-ledger')!
     expect((ledger.body as { params: Record<string, string> }).params.account).toBe('FEE')

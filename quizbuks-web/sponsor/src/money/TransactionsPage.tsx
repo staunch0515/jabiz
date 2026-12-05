@@ -2,6 +2,7 @@ import {
   Alert,
   AlertDescription,
   Button,
+  cn,
   DataTable,
   SegmentedControl,
   Select,
@@ -93,7 +94,7 @@ export function TransactionsPage() {
   const earliest = months[months.length - 1]
   const before = previousMonth(filters.month)
   const lastPage = !list.data || (pagination.pageIndex + 1) * PAGE_SIZE >= (list.data.total ?? 0)
-  const columns = useLedgerColumns(filters)
+  const columns = useLedgerColumns()
 
   return (
     <section className="flex flex-col gap-5" data-testid="money-transactions">
@@ -135,20 +136,20 @@ export function TransactionsPage() {
         </Alert>
       ) : (
         <div className="flex flex-col gap-0">
-          {/* Board S24 has no switch between table and cards: cards on a phone (one column), the table elsewhere. */}
-          <DataTable<LedgerRow> label={t('money.ledger.table')} columns={columns} data={list.data.items}
-            getRowId={(row) => row.rowKey} stale={list.isPlaceholderData} cards={mobile}
-            view={mobile ? 'cards' : 'table'} className="[&_[data-slot=data-table-toolbar]]:hidden"
-            {...((list.data.total ?? 0) > PAGE_SIZE
-              ? { pagination, onPaginationChange: setPagination, rowCount: list.data.total, pageSizeOptions: [PAGE_SIZE] }
-              : {})}
-            rowProps={(row) => ({ 'data-testid': 'ledger-row', 'data-kind': row.kind, 'data-account': row.account })}
-            empty={
-              <div className="flex flex-col items-center gap-1 py-8 text-center" data-testid="ledger-empty">
-                <p className="font-semibold">{t('money.ledger.empty')}</p>
-                <p className="text-muted-foreground text-sm">{t('money.ledger.emptyHint')}</p>
-              </div>
-            } />
+          {mobile ? (
+            // A phone (board S24): each row a plain card, the amount top right, the account and the balance after as
+            // two lines like the account cards' (no table header).
+            <LedgerCards rows={list.data.items} />
+          ) : (
+            <DataTable<LedgerRow> label={t('money.ledger.table')} columns={columns} data={list.data.items}
+              getRowId={(row) => row.rowKey} stale={list.isPlaceholderData}
+              className="[&_[data-slot=data-table-toolbar]]:hidden"
+              {...((list.data.total ?? 0) > PAGE_SIZE
+                ? { pagination, onPaginationChange: setPagination, rowCount: list.data.total, pageSizeOptions: [PAGE_SIZE] }
+                : {})}
+              rowProps={(row) => ({ 'data-testid': 'ledger-row', 'data-kind': row.kind, 'data-account': row.account })}
+              empty={<LedgerEmpty />} />
+          )}
           {lastPage && filters.month > earliest && (
             <Link to={`${TRANSACTIONS_PATH}${searchOf({ ...filters, month: before }, now)}`} data-testid="ledger-more"
               className="hover:bg-accent/40 focus-visible:ring-ring mt-3 flex items-center rounded-2xl border px-5 py-3 text-sm font-semibold outline-none focus-visible:ring-2">
@@ -159,6 +160,49 @@ export function TransactionsPage() {
         </div>
       )}
     </section>
+  )
+}
+
+function LedgerEmpty() {
+  const { t } = useTranslation(SPONSOR)
+  return (
+    <div className="flex flex-col items-center gap-1 py-8 text-center" data-testid="ledger-empty">
+      <p className="font-semibold">{t('money.ledger.empty')}</p>
+      <p className="text-muted-foreground text-sm">{t('money.ledger.emptyHint')}</p>
+    </div>
+  )
+}
+
+/** The rows on a phone (board S24): what and the amount, the time, the line under it, then account and balance. */
+function LedgerCards({ rows }: { rows: LedgerRow[] }) {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const lang = i18n.language
+  if (rows.length === 0) return <div className="bg-card rounded-2xl border"><LedgerEmpty /></div>
+  return (
+    <ul className="flex flex-col gap-3" aria-label={t('money.ledger.table')}>
+      {rows.map((row) => (
+        <li key={row.rowKey} data-testid="ledger-row" data-kind={row.kind} data-account={row.account}
+          className="bg-card flex flex-col gap-2 rounded-2xl border p-4">
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1"><What row={row} /></div>
+            <span data-testid="ledger-amount" className={cn('font-semibold whitespace-nowrap',
+              row.amount > 0 && 'text-primary')}>{amountText(row, lang)}</span>
+          </div>
+          <time dateTime={row.occurredAt} className="text-muted-foreground text-sm">
+            {boardTime(new Date(row.occurredAt))}</time>
+          <dl className="flex flex-col gap-1.5 text-sm">
+            <div className="flex gap-2">
+              <dt className="flex-1">{t('money.ledger.head.account')}</dt>
+              <dd>{t(`money.ledger.accounts.${row.account}`)}</dd>
+            </div>
+            <div className="flex gap-2">
+              <dt className="flex-1">{t('money.ledger.head.balance')}</dt>
+              <dd className="text-muted-foreground" data-testid="ledger-balance">{balanceText(row, lang)}</dd>
+            </div>
+          </dl>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -215,12 +259,23 @@ function Sums({ month, summary, failed }: { month: string; summary: { incoming: 
   )
 }
 
-/** The amount column's head: the unit of what is listed (board S24 writes the numbers without a unit). */
-function amountHead(account: AccountFilter): string {
-  if (account === 'FEE') return 'money.ledger.head.amountYen'
-  if (account === 'ALL') return 'money.ledger.head.amountBoth'
-  return 'money.ledger.head.amountKudos'
+/** Rows of the platform fee account (and what it set aside) are in yen; the others are Kudos, written as numbers. */
+function isYen(row: LedgerRow): boolean {
+  return row.account === 'FEE' || row.account === 'RESERVED'
 }
+
+/** A row's amount as board S24 writes it: signed, "¥" on the fee account's rows only. */
+function amountText(row: LedgerRow, lang: string): string {
+  const signed = formatSigned(row.amount, lang)
+  if (!isYen(row)) return signed
+  return row.amount === 0 ? formatYen(0, lang) : `${signed.slice(0, 1)}${formatYen(Math.abs(row.amount), lang)}`
+}
+
+/** The balance after a row: "¥" on the fee account's rows only. */
+function balanceText(row: LedgerRow, lang: string): string {
+  return isYen(row) ? formatYen(row.balance, lang) : Math.round(row.balance).toLocaleString(lang)
+}
+
 
 /** A row's time as board S24 writes it: "12/2 13:30". */
 function boardTime(date: Date): string {
@@ -228,13 +283,13 @@ function boardTime(date: Date): string {
   return `${date.getMonth() + 1}/${date.getDate()} ${two(date.getHours())}:${two(date.getMinutes())}`
 }
 
-function useLedgerColumns(filters: LedgerFilters): ColumnDef<LedgerRow, unknown>[] {
+function useLedgerColumns(): ColumnDef<LedgerRow, unknown>[] {
   const { t, i18n } = useTranslation(SPONSOR)
   const lang = i18n.language
   return useMemo(() => {
     return [
       {
-        id: 'when', header: t('money.ledger.head.when'), meta: { card: 'subtitle', className: 'w-36' },
+        id: 'when', header: t('money.ledger.head.when'), meta: { className: 'w-36' },
         cell: ({ row }) => (
           <time dateTime={row.original.occurredAt} className="text-muted-foreground text-sm whitespace-nowrap">
             {boardTime(new Date(row.original.occurredAt))}
@@ -242,7 +297,7 @@ function useLedgerColumns(filters: LedgerFilters): ColumnDef<LedgerRow, unknown>
         ),
       },
       {
-        id: 'what', header: t('money.ledger.head.what'), meta: { card: 'title' },
+        id: 'what', header: t('money.ledger.head.what'),
         cell: ({ row }) => <What row={row.original} />,
       },
       {
@@ -250,12 +305,12 @@ function useLedgerColumns(filters: LedgerFilters): ColumnDef<LedgerRow, unknown>
         cell: ({ row }) => <span className="text-sm">{t(`money.ledger.accounts.${row.original.account}`)}</span>,
       },
       {
-        id: 'amount', header: t(amountHead(filters.account)), meta: { card: 'badge', className: 'text-end' },
+        id: 'amount', header: t('money.ledger.head.amount'), meta: { className: 'text-end' },
         cell: ({ row }) => (
           <span data-testid="ledger-amount"
             className={row.original.amount > 0 ? 'text-primary font-semibold whitespace-nowrap'
               : 'font-semibold whitespace-nowrap'}>
-            {formatSigned(row.original.amount, lang)}
+            {amountText(row.original, lang)}
           </span>
         ),
       },
@@ -263,12 +318,12 @@ function useLedgerColumns(filters: LedgerFilters): ColumnDef<LedgerRow, unknown>
         id: 'balance', header: t('money.ledger.head.balance'), meta: { className: 'text-end' },
         cell: ({ row }) => (
           <span className="text-muted-foreground whitespace-nowrap" data-testid="ledger-balance">
-            {Math.round(row.original.balance).toLocaleString(lang)}
+            {balanceText(row.original, lang)}
           </span>
         ),
       },
     ]
-  }, [t, lang, filters.account])
+  }, [t, lang])
 }
 
 /** What a row is and its line under it (board S24). */
