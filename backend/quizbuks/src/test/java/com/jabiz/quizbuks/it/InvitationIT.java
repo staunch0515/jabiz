@@ -39,7 +39,7 @@ import static org.assertj.core.api.Assertions.assertThat;
     "jabiz.security.entries.app.self-registration=true",
     "quizbuks.invitations.max-per-publication=4",
     "quizbuks.invitations.sends-per-day=3"})
-class InvitationIT extends PlayItSupport {
+class InvitationIT extends InboxItSupport {
 
     /**
      * How long a test mail server may take to start. GreenMail's default (2 s) is too short on a busy CI runner: the
@@ -210,12 +210,13 @@ class InvitationIT extends PlayItSupport {
         client.get().uri("/api/public/queries/qb.public.publication?p.publicationId=" + publicationId).exchange()
             .expectStatus().isOk().expectBody().jsonPath("$.items").isEmpty();
 
-        // Nor the tiers, nor a sponsor notice about it (its card's GLOBAL stands in for no region, Q25 review M1).
+        // Nor the tiers (its card's GLOBAL stands in for no region, Q25 review M1).
         assertThat(items("qb.app.publication-tiers", stranger, Map.of("params", Map.of("publicationId", publicationId,
             "at", clock.instant().toString(), "country", "JP")))).isEmpty();
+        // Since Q119e (B2) the sponsor may pick it for a notice; who receives one is tested below.
         assertThat(items("qb.sponsor.broadcast-publications", sponsorToken(sponsor), Map.of("params",
-            Map.of("at", clock.instant().toString())))).extracting(row -> row.get("publicationId"))
-            .doesNotContain(publicationId);
+            Map.of("at", clock.instant().toString())))).filteredOn(row -> publicationId.equals(row.get("publicationId")))
+            .singleElement().satisfies(row -> assertThat(row).containsEntry("audience", "INVITED"));
         // An account that merely carries the invited address, without having verified it, is not the invitee.
         String claimantName = unique("claimant");
         String claimant = taker(newTaker(claimantName, "JP"));
@@ -336,6 +337,133 @@ class InvitationIT extends PlayItSupport {
         assertThat(send(sponsor, another)).containsEntry("queued", 1).containsEntry("remainingToday", 2);
         assertThat(query("SELECT day, sent FROM qb_invitation_quota WHERE sponsor_id = ? ORDER BY day", sponsor))
             .hasSize(2);
+    }
+
+    /**
+     * Q119e (S19b): a sent invitation is sent again only a day after the last time, three times at most, within the
+     * day's quota; the list groups its rows as the page's filters do, says who passed and who took the prize, and a
+     * bounced address (recorded by Q119e-2's delivery) is shown with its reason and may be removed.
+     */
+    @Test
+    void anInvitationIsResentADayLaterThreeTimesAtMost() {
+        String sponsor = newSponsor(unique("s-resend"));
+        shopServer(sponsor);
+        credit(sponsor, 100_000);
+        String publicationId = invitedPublication(sponsor, "Resent",
+            Map.of("endAt", clock.instant().plus(Duration.ofDays(10))));
+        String alice = email("r-alice");
+        String bob = email("r-bob");
+        add(sponsor, publicationId, List.of(alice, bob));
+        String aliceId = String.valueOf(invitation(publicationId, alice).get("invitation_id"));
+        String bobId = String.valueOf(invitation(publicationId, bob).get("invitation_id"));
+        // Not sent yet: there is nothing to send again.
+        assertThat(codes(refused(InvitationProcesses.RESEND, sponsorToken(sponsor), body("invitationId", aliceId), 422)))
+            .containsExactly("QB_INVITATION_STATE");
+        assertThat(send(sponsor, publicationId)).containsEntry("queued", 2).containsEntry("remainingToday", 1);
+        String day = String.valueOf(query("SELECT day FROM qb_invitation_quota WHERE sponsor_id = ?", sponsor)
+            .getFirst().get("day"));
+        assertThat(items("qb.sponsor.invitation-quota", sponsorToken(sponsor), Map.of("params", Map.of("day", day))))
+            .singleElement().satisfies(row -> assertThat(((Number) row.get("sent")).intValue()).isEqualTo(2));
+        runMailJob();
+        assertThat(mailsTo(alice)).isEqualTo(1);
+        // Too soon: a day must pass since the last send.
+        assertThat(codes(refused(InvitationProcesses.RESEND, sponsorToken(sponsor), body("invitationId", aliceId), 422)))
+            .containsExactly("QB_INVITATION_RESEND_TOO_SOON");
+
+        // The next day: sent again, counted in the day's quota; once it is used up, nothing more goes.
+        clock.advance(Duration.ofDays(1));
+        assertThat(run(InvitationProcesses.RESEND, sponsorToken(sponsor), body("invitationId", aliceId)))
+            .containsEntry("queued", 1).containsEntry("remainingToday", 2);
+        assertThat(invitation(publicationId, alice)).containsEntry("status", "QUEUED");
+        add(sponsor, publicationId, List.of(email("r-carol"), email("r-dave")));
+        assertThat(send(sponsor, publicationId)).containsEntry("queued", 2).containsEntry("remainingToday", 0);
+        assertThat(codes(refused(InvitationProcesses.RESEND, sponsorToken(sponsor), body("invitationId", bobId), 422)))
+            .containsExactly("QB_INVITATION_QUOTA");
+        runMailJob();
+        assertThat(mailsTo(alice)).isEqualTo(2);
+        assertThat(((Number) invitation(publicationId, alice).get("sent_count")).intValue()).isEqualTo(2);
+        clock.advance(Duration.ofDays(1));
+        run(InvitationProcesses.RESEND, sponsorToken(sponsor), body("invitationId", aliceId));
+        runMailJob();
+        assertThat(((Number) invitation(publicationId, alice).get("sent_count")).intValue()).isEqualTo(3);
+        clock.advance(Duration.ofDays(1));
+        assertThat(codes(refused(InvitationProcesses.RESEND, sponsorToken(sponsor), body("invitationId", aliceId), 422)))
+            .containsExactly("QB_INVITATION_RESEND_LIMIT");
+        // Another sponsor cannot send someone else's invitation.
+        refused(InvitationProcesses.RESEND, sponsorToken(sponsorB()), body("invitationId", bobId), 404);
+
+        // Bob's address bounces; the list shows it under 退回 with the reason, and it may be removed.
+        execute("UPDATE qb_invitation SET status = 'BOUNCED', bounced_at = ?, bounce_reason = ? "
+            + "WHERE CAST(invitation_id AS text) = ?", java.sql.Timestamp.from(clock.instant()),
+            "550 5.1.1 no such user", bobId);
+        assertThat(items("qb.sponsor.invitations", sponsorToken(sponsor), Map.of("params", Map.of("publicationId", publicationId,
+            "group", "BOUNCED")))).singleElement().satisfies(row -> {
+                assertThat(row).containsEntry("email", bob).containsEntry("status", "BOUNCED")
+                    .containsEntry("bounceReason", "550 5.1.1 no such user");
+                assertThat(row.get("bouncedAt")).isNotNull();
+            });
+        assertThat(items("qb.sponsor.invitations", sponsorToken(sponsor), Map.of("params", Map.of("publicationId", publicationId,
+            "group", "SENT")))).extracting(row -> row.get("email")).hasSize(3).doesNotContain(bob);
+        assertThat(items("qb.sponsor.invitations", sponsorToken(sponsor), Map.of("params", Map.of("publicationId", publicationId,
+            "group", "UNSENT")))).isEmpty();
+        assertThat(items("qb.sponsor.invitation-summary", sponsorToken(sponsor), Map.of("params",
+            Map.of("publicationId", publicationId)))).singleElement().satisfies(row -> {
+                assertThat(((Number) row.get("bounced")).intValue()).isEqualTo(1);
+                assertThat(((Number) row.get("passed")).intValue()).isZero();
+            });
+        assertThat(items("qb.sponsor.invited-publications", sponsorToken(sponsor), Map.of("params", Map.of())))
+            .filteredOn(row -> publicationId.equals(row.get("publicationId"))).singleElement()
+            .satisfies(row -> {
+                assertThat(((Number) row.get("listed")).intValue()).isEqualTo(4);
+                // Credits are no named prize: the page calls it 奖品.
+                assertThat(row.get("prize")).isNull();
+                assertThat(row.get("prizeName")).isNull();
+            });
+        run("QB_INVITATION_REMOVE", sponsorToken(sponsor), body("invitationId", bobId));
+        assertThat(invitations(publicationId)).extracting(row -> row.get("email")).doesNotContain(bob);
+
+        // Alice answers and passes: the list says so.
+        String aliceToken = openLink(alice);
+        run("QB_VIEW", aliceToken, body("publicationId", publicationId));
+        String attemptId = (String) start(aliceToken, publicationId).get("attemptId");
+        clock.advance(Duration.ofSeconds(1));
+        submit(aliceToken, attemptId, answers(true, true));
+        assertThat(items("qb.sponsor.invitations", sponsorToken(sponsor), Map.of("params", Map.of("publicationId", publicationId,
+            "group", "STARTED")))).singleElement().satisfies(row -> assertThat(row).containsEntry("email", alice)
+                .containsEntry("passed", true));
+        assertThat(items("qb.sponsor.invitation-summary", sponsorToken(sponsor), Map.of("params",
+            Map.of("publicationId", publicationId)))).singleElement()
+            .satisfies(row -> assertThat(((Number) row.get("passed")).intValue()).isEqualTo(1));
+    }
+
+    /**
+     * Q119e B2 (refines D-Q25-8): a notice about an invited publication reaches only the invitees who opened their
+     * invitation with an account, whatever their region; it is counted so.
+     */
+    @Test
+    void aNoticeOfAnInvitedPublicationReachesItsInviteesOnly() {
+        String sponsor = newSponsor(unique("s-notice"));
+        shopServer(sponsor);
+        credit(sponsor, 100_000);
+        String publicationId = invitedPublication(sponsor, "Invited notice");
+        String alice = email("n-alice");
+        String bob = email("n-bob");
+        add(sponsor, publicationId, List.of(alice, bob));
+        send(sponsor, publicationId);
+        runMailJob();
+        String aliceToken = openLink(alice);
+        run("QB_VIEW", aliceToken, body("publicationId", publicationId));
+        String aliceId = String.valueOf(invitation(publicationId, alice).get("user_id"));
+        // Sponsors' notices are promotions: they reach a taker with a profile made before they were sent.
+        profile(aliceId, "JP");
+        String stranger = taker(newTaker(unique("n-stranger"), "JP"));
+
+        clock.advance(Duration.ofMinutes(1));
+        String id = notice(sponsor, publicationId, List.of("GLOBAL"));
+        assertThat(((Number) broadcast(id).get("audience_count")).longValue()).isEqualTo(1);
+                assertThat(itemIds(inbox(aliceToken))).contains(id);
+        assertThat(itemIds(inbox(stranger))).doesNotContain(id);
+        assertThat(count(unread(stranger), "broadcasts")).isZero();
     }
 
     @Test

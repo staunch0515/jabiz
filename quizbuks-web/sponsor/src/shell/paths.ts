@@ -12,11 +12,25 @@ export const MAP_PATH = SKILLS_PATH
 /** Takers: the prize claims (in store, cash, digital), the conversations and the notices (Q119a). */
 export const SCHOLARS_PATH = '/scholars'
 export const PRIZES_PATH = '/scholars/prizes'
+/** Q119e (S15–17): the queue's filters are a query of the one page; the old views' addresses lead there. */
+export type PrizesFilter = 'waiting' | 'cash' | 'digital' | 'disputes'
+export const prizesPath = (filter?: PrizesFilter) =>
+  (filter && filter !== 'waiting' ? `${PRIZES_PATH}?filter=${filter}` : PRIZES_PATH)
 export const REDEEM_PATH = PRIZES_PATH
-export const CASH_REWARDS_PATH = '/scholars/prizes/cash'
-export const DIGITAL_PRIZES_PATH = '/scholars/prizes/digital'
+export const CASH_REWARDS_PATH = prizesPath('cash')
+export const DIGITAL_PRIZES_PATH = prizesPath('digital')
+/** Q119e: every prize handed over, paid or sent, one row each ("看全部已完成的"). */
+export const PRIZES_DONE_PATH = '/scholars/prizes/done'
+/** The prizes a staff member (their user id) or the Sponsor (SELF) handed over: the done lists' filter in the address. */
+export const HANDLED_BY_PARAM = 'handledBy'
+export const prizesDonePath = (handledBy?: string | null) =>
+  (handledBy ? `${PRIZES_DONE_PATH}?${HANDLED_BY_PARAM}=${encodeURIComponent(handledBy)}` : PRIZES_DONE_PATH)
 export const CONVERSATIONS_PATH = '/scholars/conversations'
 export const NOTICES_PATH = '/scholars/notices'
+/** Q119e (S19b): the invitation lists of the invited-only publications; `?publication=` picks one. */
+export const INVITATIONS_PATH = '/scholars/invitations'
+export const invitationsPath = (publicationId?: string) =>
+  (publicationId ? `${INVITATIONS_PATH}?publication=${encodeURIComponent(publicationId)}` : INVITATIONS_PATH)
 /** Q119d: the Sponsor's custom items (questions of their own for matching). */
 export const CUSTOM_ITEMS_PATH = '/scholars/custom-items'
 

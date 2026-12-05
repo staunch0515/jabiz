@@ -12,7 +12,6 @@ export const CONVERSATION_PROCESS = {
 export const CONVERSATION_TEMPLATE = {
   conversations: 'qb.sponsor.conversations',
   messages: 'qb.sponsor.conversation-messages',
-  rewards: 'qb.sponsor.conversation-rewards',
   unread: 'qb.sponsor.conversations-unread',
 } as const
 

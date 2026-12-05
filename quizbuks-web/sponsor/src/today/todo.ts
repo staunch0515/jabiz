@@ -6,10 +6,9 @@ import {
   ASSETS_PATH,
   BILLS_PATH,
   CONVERSATIONS_PATH,
-  DIGITAL_PRIZES_PATH,
   FEE_ACCOUNT_PATH,
   INBOX_PATH,
-  REDEEM_PATH,
+  prizesPath,
   WALLET_PATH,
 } from '../shell/paths'
 import { NO_TODO, type TodayReading, type TodoCounts } from './api'
@@ -48,9 +47,9 @@ export interface TodoItem {
 
 /** The places the rows lead to. */
 export const TODO_PATH: Record<TodoKey, string> = {
-  claimsToConfirm: REDEEM_PATH,
+  claimsToConfirm: prizesPath(),
   unreadConversations: CONVERSATIONS_PATH,
-  digitalToSend: DIGITAL_PRIZES_PATH,
+  digitalToSend: prizesPath('digital'),
   platformMessages: INBOX_PATH,
   walletRunway: WALLET_PATH,
   fundsShort: WALLET_PATH,

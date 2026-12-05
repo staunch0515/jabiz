@@ -3,7 +3,7 @@ id: qb.app.inbox
 description: >-
   The taker's inbox (U-60 - U-63; Q7c D-Q7-9), newest first - their own messages and the announcements and sponsors'
   notices that match them now, with what they read; filtered by kind, unread, text and time, or one item
-entities: [QbRedemption, QbCashReward, QbDigitalPrize, QbMessage, QbBroadcastFeed, QbBroadcastTarget, QbBroadcastReceipt, QbInboxState, QbProfile, QbCountry, QbSponsor, QbPublicationCard, QbPublicationOwner, QbBlock, QbAttempt, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation]
+entities: [QbRedemption, QbCashReward, QbDigitalPrize, QbMessage, QbBroadcastFeed, QbBroadcastTarget, QbBroadcastReceipt, QbInboxState, QbProfile, QbCountry, QbSponsor, QbPublicationCard, QbPublicationOwner, QbBlock, QbAttempt, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation, QbInvitation]
 datasets:
   QbMessage: urn:jabiz:dataset:me:QbMessage
   QbRedemption: urn:jabiz:dataset:taker:QbRedemption
@@ -16,6 +16,7 @@ datasets:
   QbProfile: urn:jabiz:dataset:me:QbProfile
   QbCountry: urn:jabiz:dataset:default:QbCountry
   QbSponsor: urn:jabiz:dataset:default:QbSponsor
+  QbInvitation: urn:jabiz:dataset:me:QbInvitation
   QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
   QbPublicationOwner: urn:jabiz:dataset:me:QbPublicationOwner
   QbBlock: urn:jabiz:dataset:me:QbBlock
@@ -154,7 +155,13 @@ items AS (
               AND me.registered_at <= f.{{QbBroadcastFeed.sentAt}})
       AND (f.{{QbBroadcastFeed.senderKind}} <> 'SPONSOR'
            OR c.{{QbPublicationCard.status}} IN ('SCHEDULED', 'LIVE') AND NOT c.{{QbPublicationCard.forSponsors}}
-              AND string_to_array(c.{{QbPublicationCard.regions}}, ',') && string_to_array(me.me_regions, ',')
+              -- Q119e §3 B2 (S19, refines D-Q25-8): a notice about an invited publication reaches only the invitees who
+              -- opened their invitation with an account (the caller's claimed rows), never everybody in its card's GLOBAL.
+              AND (c.{{QbPublicationCard.audience}} = 'PUBLIC'
+                   AND string_to_array(c.{{QbPublicationCard.regions}}, ',') && string_to_array(me.me_regions, ',')
+                   OR c.{{QbPublicationCard.audience}} = 'INVITED'
+                      AND EXISTS (SELECT 1 FROM {{QbInvitation}} inv
+                                  WHERE inv.{{QbInvitation.publicationId}} = c.{{QbPublicationCard.publicationId}}))
               -- Q59b: a sponsor's notice is about a publication: only those of the languages the taker sees.
               AND (CAST(:languages AS text) IS NULL
                    OR string_to_array(coalesce(c.{{QbPublicationCard.languages}}, c.{{QbPublicationCard.language}}), ',')

@@ -18,7 +18,7 @@ import '../analytics/messages'
 import { transactionsOf } from '../transactions/api'
 import '../transactions/messages'
 import { DigitalPoolSection } from './DigitalPool'
-import { InvitationsSection } from './Invitations'
+import { InvitationsRow } from '../scholars/invitations/InvitationsRow'
 import { PublicationActions, usePublicationLanguage } from './PublicationActions'
 import { PublicationQrPanel } from './PublicationQrDialog'
 import { LiveFigures } from './LiveFigures'
@@ -207,7 +207,7 @@ function PublicationView({ detail, stale, onStale, tab }: {
             )}
             <SummaryBlock values={values} part="audience" />
             {publication.audience === 'INVITED' && (
-              <InvitationsSection publicationId={id} status={publication.status} />
+              <InvitationsRow publicationId={id} />
             )}
               </>
             )}

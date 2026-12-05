@@ -47,6 +47,9 @@ import java.util.UUID;
  *   <li>{@code QB_INVITATION_SEND}: queues the mail of every invitation not yet sent, within the sponsor's daily quota
  *       ({@code quizbuks.invitations.sends-per-day}, days in {@code jabiz.fiscal-year-zone}); refused without a
  *       verified mail server of the sponsor's own (Q29, {@code QB_INVITATION_NO_MAIL_SERVER});</li>
+ *   <li>{@code QB_INVITATION_RESEND} (Q119e §3 B3): queues the mail of one invitation sent before and not started,
+ *       {@link QbInvitations#RESEND_AFTER} after its last mail at the soonest and up to {@link QbInvitations#MAX_SENDS}
+ *       mails an address, counted in the daily quota like any other;</li>
  *   <li>{@code QB_INVITATION_MAIL} (internal, the job {@code qb.invitation-mail}, one transaction per invitation):
  *       sends one queued invitation's mail with its one-time sign-in link (platform decision D55) through the
  *       sponsor's own server ({@code SendMail.via}, platform decision D56), never the platform's.</li>
@@ -59,6 +62,7 @@ public final class InvitationProcesses {
     public static final String REMOVE = "QB_INVITATION_REMOVE";
     public static final String SEND = "QB_INVITATION_SEND";
     public static final String MAIL = "QB_INVITATION_MAIL";
+    public static final String RESEND = "QB_INVITATION_RESEND";
 
     public static final String MAIL_JOB = "qb.invitation-mail";
     public static final String QUEUED_TEMPLATE = "qb.system.invitations-queued";
@@ -308,6 +312,103 @@ public final class InvitationProcesses {
             (int) (remaining - waiting.size())));
     }
 
+    // ---- resend ----------------------------------------------------------------------------------------------------
+
+    public static ProcessDefinition<InvitationRef, SendOutput, ProcessContext> resend(Limits limits) {
+        return ProcessDefinition.define(RESEND, 1, InvitationRef.class, SendOutput.class, ProcessContext.class,
+            pb -> pb
+                .description("Sends one invitation's mail again to an address that has not started.")
+                .permissions(QbPermissions.PUBLICATION_WRITE)
+                .requiresVerifiedEmail()
+                .steps(CallerChecks::refuseBanned)
+                .contextFactory((start, input) -> {
+                    ProcessContext ctx = context(start, input, null);
+                    ctx.put(ID, input.invitationId());
+                    return ctx;
+                })
+                .outputMapper(ctx -> ctx.get(OUTPUT, SendOutput.class))
+                // The sponsor's own (404 otherwise); then the list's lock and the quota's, in the order of the send.
+                .step("Load the invitation", LoadEntity.by(QbInvitations.SPONSOR_DATASET, ID, INVITATION))
+                .compute("Note its publication", (metadata, ctx) -> ctx.put(PUBLICATION_ID,
+                    uuid(ctx.get(INVITATION, EntityInstance.class).get("publicationId"))))
+                .step("Lock the list", HoldLock.<ProcessContext>exclusive(
+                    ctx -> QbInvitations.listLockName(ctx.get(PUBLICATION_ID))))
+                .step("Load the invitation again", LoadEntity.by(QbInvitations.SPONSOR_DATASET, ID, INVITATION))
+                .step("Load the publication", LoadEntity.by(QbPublications.sponsorDataset(QbPublications.PUBLICATION),
+                    PUBLICATION_ID, PUBLICATION))
+                .step("Lock the sponsor's quota", HoldLock.<ProcessContext>exclusive(
+                    ctx -> QbInvitations.quotaLockName(ctx.request().actorId())))
+                .step("Load the quota and the mail server", QueryEntities.<ProcessContext>all(
+                    QueryEntities.query(QbInvitations.QUOTA_DATASET, ctx -> EntityQuery.builder()
+                        .where(new QueryPredicate.And(List.of(
+                            new QueryPredicate.Eq("sponsorId", ctx.request().actorId()),
+                            new QueryPredicate.Eq("day", limits.day(ctx.opTime()))))).limit(1).build(), QUOTA),
+                    QueryEntities.query(QbMailServers.DEFAULT_DATASET,
+                        ctx -> QbMailServers.bySponsor(ctx.request().actorId()), MAIL_SERVER)))
+                .compute("Queue the mail again", (metadata, ctx) -> resend(ctx, limits)));
+    }
+
+    static void resend(ProcessContext ctx, Limits limits) {
+        EntityInstance publication = ctx.get(PUBLICATION, EntityInstance.class);
+        EntityInstance invitation = ctx.get(INVITATION, EntityInstance.class);
+        if (!invited(ctx, publication)) {
+            return;
+        }
+        Object status = invitation.get("status");
+        if (!InvitationStatus.SENT.equals(status)) {
+            // Only a mail that went out and was not acted on: one not sent yet goes with "send", one started stays.
+            ctx.reject(new Violation("invitationId", InvitationCodes.STATE, "The invitation is " + status,
+                Map.of("status", String.valueOf(status))));
+            return;
+        }
+        if (!PublicationStatus.LIVE.equals(publication.get("status"))) {
+            ctx.reject(new Violation("invitationId", InvitationCodes.NOT_OPEN, "The publication is "
+                + publication.get("status") + ": invitations are sent while it is live",
+                Map.of("status", String.valueOf((Object) publication.get("status")))));
+            return;
+        }
+        if (!QbMailServers.usable(Invitations.first(ctx, MAIL_SERVER))) {
+            ctx.reject(new Violation("invitationId", InvitationCodes.NO_MAIL_SERVER, "The sponsor has no verified "
+                + "mail server: invitations are sent through it", Map.of()));
+            return;
+        }
+        long sends = number(invitation.get("sentCount"));
+        if (sends >= QbInvitations.MAX_SENDS) {
+            ctx.reject(new Violation("invitationId", InvitationCodes.RESEND_LIMIT, "The address had " + sends
+                + " mails already", Map.of("max", String.valueOf(QbInvitations.MAX_SENDS))));
+            return;
+        }
+        Instant last = instant(invitation.get("lastSentAt"));
+        Instant after = last == null ? null : last.plus(QbInvitations.RESEND_AFTER);
+        if (after != null && ctx.opTime().isBefore(after)) {
+            ctx.reject(new Violation("invitationId", InvitationCodes.RESEND_TOO_SOON, "The last mail went out at "
+                + last + "; the next one can go at " + after, Map.of("after", after.toString())));
+            return;
+        }
+        EntityInstance quota = Invitations.first(ctx, QUOTA);
+        long sent = quota == null ? 0 : number(quota.get("sent"));
+        long remaining = limits.sendsPerDay() - sent;
+        if (remaining < 1) {
+            ctx.reject(new Violation("invitationId", InvitationCodes.QUOTA, "1 invitation to send, none left of "
+                + "today's " + limits.sendsPerDay(), Map.of("waiting", "1", "remaining", "0",
+                    "perDay", String.valueOf(limits.sendsPerDay()))));
+            return;
+        }
+        ctx.changes().update(QbInvitations.INVITATION, invitation.id(), invitation.version(),
+            Map.of("status", InvitationStatus.QUEUED));
+        if (quota == null) {
+            Map<String, Object> values = new LinkedHashMap<>();
+            values.put("sponsorId", ctx.request().actorId());
+            values.put("day", limits.day(ctx.opTime()));
+            values.put("sent", BigDecimal.ONE);
+            ctx.changes().insert(QbInvitations.QUOTA, values);
+        } else {
+            ctx.changes().update(QbInvitations.QUOTA, quota.id(), quota.version(),
+                Map.of("sent", BigDecimal.valueOf(sent + 1)));
+        }
+        ctx.put(OUTPUT, new SendOutput(uuid(publication.id()), 1, (int) (remaining - 1)));
+    }
+
     // ---- mail (the job's item) ---------------------------------------------------------------------------------------
 
     public static ProcessDefinition<InvitationRef, MailOutput, ProcessContext> mail(MailValues values, String appPath) {
@@ -465,6 +566,11 @@ public final class InvitationProcesses {
 
     static long number(Object value) {
         return value == null ? 0 : new BigDecimal(value.toString()).longValueExact();
+    }
+
+    static Instant instant(Object value) {
+        return value == null ? null : value instanceof java.time.OffsetDateTime time ? time.toInstant()
+            : value instanceof Instant time ? time : Instant.parse(value.toString());
     }
 
     static UUID uuid(Object value) {

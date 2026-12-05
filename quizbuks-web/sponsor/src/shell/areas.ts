@@ -16,9 +16,7 @@ import {
   AI_CREDIT_PATH,
   ASSETS_PATH,
   BILLS_PATH,
-  CASH_REWARDS_PATH,
   CONVERSATIONS_PATH,
-  DIGITAL_PRIZES_PATH,
   FEE_ACCOUNT_PATH,
   HOME_PATH,
   INBOX_PATH,
@@ -27,7 +25,8 @@ import {
   NOTICES_PATH,
   CUSTOM_ITEMS_PATH,
   PRODUCTS_PATH,
-  REDEEM_PATH,
+  PRIZES_PATH,
+  INVITATIONS_PATH,
   TRANSACTIONS_PATH,
   WALLET_PATH,
 } from './paths'
@@ -98,13 +97,11 @@ export const AREAS: readonly Area[] = [
   { key: 'quizzes', icon: FileQuestion, place: 'top', tabs: [{ key: 'quizzes', path: QUIZZES_PATH }] },
   { key: 'publications', icon: Megaphone, place: 'top', tabs: [{ key: 'publications', path: PUBLICATIONS_PATH }] },
   { key: 'scholars', icon: Users, place: 'top', tabs: [
-    viewsTab('prizes', [
-      view('redeem', REDEEM_PATH),
-      view('cash', CASH_REWARDS_PATH),
-      view('digital', DIGITAL_PRIZES_PATH),
-    ]),
+    // Q119e (S15–17): one page; what was three views (in store, cash, digital) is the queue's filter.
+    { key: 'prizes', path: PRIZES_PATH },
     { key: 'conversations', path: CONVERSATIONS_PATH },
     { key: 'notices', path: NOTICES_PATH },
+    { key: 'invitations', path: INVITATIONS_PATH },
     { key: 'custom-items', path: CUSTOM_ITEMS_PATH },
   ] },
   { key: 'skills', icon: Network, place: 'top', tabs: [{ key: 'maps', path: MAP_PATH }] },

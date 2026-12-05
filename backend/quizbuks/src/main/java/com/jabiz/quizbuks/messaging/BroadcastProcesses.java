@@ -504,6 +504,7 @@ public final class BroadcastProcesses {
         params.put("broadcastId", broadcast == null ? null : uuid(broadcast.id()));
         params.put("senderId", broadcast == null || !QbInbox.SENDER_SPONSOR.equals(broadcast.get("senderKind"))
             ? null : broadcast.get("senderId"));
+        params.put("publicationId", broadcast == null ? null : broadcast.get("publicationId"));
         params.put("at", sending == null ? ctx.opTime() : sending.sentAt());
         return params;
     }
@@ -1007,11 +1008,12 @@ public final class BroadcastProcesses {
      * a notice the job sends); none otherwise: another sponsor's publication is as good as none.
      */
     private static BroadcastRules.Publication publication(ProcessContext ctx, Object sponsorId) {
+        // Q119e §3 B2 (refines D-Q25-8): an invited publication is a subject too; its card says GLOBAL, but the inbox
+        // (qb.app.inbox) and the count (qb.system.broadcast-audience) take only the invitees who opened their
+        // invitation with an account.
         EntityInstance card = first(ctx, CARD);
         if (card == null || sponsorId == null || !PublisherKind.sponsor(card.get("publisherKind"))
-            || !String.valueOf(sponsorId).equals(card.get("publisherId"))
-            || com.jabiz.quizbuks.publishing.Audience.invited(card.get("audience"))) {
-            // Q25: an invited publication's card says GLOBAL, which a notice would take for everybody: not a subject.
+            || !String.valueOf(sponsorId).equals(card.get("publisherId"))) {
             return null;
         }
         return new BroadcastRules.Publication(String.valueOf(card.id()), card.get("publisherId"), card.get("status"),

@@ -64,9 +64,8 @@ Once verified, the onboarding granted credit you received is topped up to the ve
 
 ## Rewards
 
-- Cash rewards (/sponsor/cash-rewards): what you owe Takers in cash. Hand over the cash, mark it paid; the Taker confirms it in the app. Reports are decided by the platform.
-- Digital prizes (/sponsor/digital-prizes): codes the platform hands out from what you loaded (delivered at once), and what you send yourself.
-- Prize redeeming (/sponsor/redeem): show the code on this screen; a Taker scans it to collect the prize at once. A printed poster code works too, but you confirm each claim. Your staff can do this on their own phones; a Taker may also read out the six digits of their pass.
+- Prize claims (Takers → Prize claims, /sponsor/scholars/prizes): the claims waiting on you in one list, filtered by "Waiting on you · Cash to pay · Digital to send · Disputed". When a Taker scanned your poster code in the shop, press "Handed over" or "Decline…"; after paying a cash reward press "Paid…" and the Taker confirms it in the app (a disagreement is settled between you, then you mark it again); when a digital prize has no code left press "Add codes…"; disputes about digital prizes are decided by the platform. Below are today's done ones; "See all done" finds any by Taker or publication.
+- Counter code: the code on the right changes every minute; a Taker scans it to collect at once. "Show full screen on the counter's screen" puts it on a counter display. Your staff can confirm on their own phones. "Prizes left" shows how many each publication has left.
 
 ## Sponsored benefits (/sponsor/benefits)
 
@@ -87,7 +86,7 @@ Once verified, the onboarding granted credit you received is topped up to the ve
 ## Settings and messages
 
 - Page statistics (/sponsor/stats): how your shop page is visited.
-- Messages (/sponsor/messages): conversations with Takers about your quizzes and prizes, and notices you send to Takers.
+- Takers (/sponsor/scholars): prize claims; conversations (Takers' questions about your quizzes and prizes; your reply reaches the Taker's notifications in the app; a conversation closes by itself after 90 days without a message); notices & announcements (your notices go to the Takers who can see a publication; the draft saves itself when you stop typing; send now or at a time; for a publication only for invitees, only the invitees who opened their invitation get it; "Platform announcements" are the platform's to you); invitation lists (the lists of publications only for invitees: add addresses, send invitations, see who started and finished; "Resend" once 24 hours have passed, at most 3 sends per address, counted in the daily limit; a bounced mail shows why).
 - Platform messages (/sponsor/company/inbox): messages and announcements from the platform; unread ones that ask for something are also listed on "Today".
 - Account (/sponsor/account): sign-in, two-step verification, notifications, language and appearance (light, dark or as the system; "Language & appearance" in the name's menu opens that section), and deleting the account. Before you ask to delete it, the page lists what you confirm one by one (running publications, unpaid platform fee invoices, prepayments, the Granted credit being voided, the AI credit being given back, the cash of the Platform fee account not being refunded to a bank, top-ups not arrived yet and so on); the figures are those of the moment you ask, what is in the account when it is deleted counts. On deletion the AI credit is given back whole (the cash to the cash of the Platform fee account, the Granted credit to the grant it came from) and AI jobs still running are cancelled; the credit left on a credit note pays unpaid invoices first, and the rest goes back to what paid that fee (the Granted credit part is voided at once).
 

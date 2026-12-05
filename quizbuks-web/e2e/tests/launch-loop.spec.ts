@@ -384,12 +384,13 @@ test.describe.serial('the first launch\'s loop', () => {
           await taker.page.goto(`/taker/result/${advanced!.attemptId}`)
           return taker.page.getByTestId('result-reward').getAttribute('data-redeem-status')
         }, { message: 'the prize is handed over', timeout: 30_000 }).toBe('REDEEMED')
-        const code = ((await run(request, rin.token, 'QB_ATTEMPT_RESULT', { attemptId: advanced!.attemptId }))
-          .redeem as { code: string }).code
         await page.goto('/sponsor/scholars/prizes')
-        const row = page.getByTestId('redemption-row').filter({ hasText: code })
-        await expect(row).toHaveAttribute('data-status', 'REDEEMED')
-        await expect(row.getByTestId('redemption-staff')).toContainText('Kai')
+        // Q119e (S15–17): among today's done, handed over by Kai.
+        // Rin's digital prize is done today too: the row handed over at the counter is the store one.
+        const row = page.getByTestId('prizes-done').locator('[data-testid="prize-done-row"][data-kind="STORE"]')
+          .filter({ hasText: 'Rin' })
+        await expect(row).toHaveAttribute('data-how', 'STAFF')
+        await expect(row).toContainText('Kai')
         await accessibleInBoth(page, 'sponsor redeemed prizes')
       } finally {
         await taker.close()

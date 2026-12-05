@@ -1513,9 +1513,15 @@ export async function readStaff(): Promise<StaffMember[]> {
 
 // ---- the invitation list (Q25) -------------------------------------------------------------------------------------
 
-/** `invitation.InvitationStatus`. */
-export type InvitationStatus = 'ADDED' | 'QUEUED' | 'SENT' | 'STARTED' | 'ANSWERED'
-export const INVITATION_STATUSES: readonly InvitationStatus[] = ['ADDED', 'QUEUED', 'SENT', 'STARTED', 'ANSWERED']
+/** `invitation.InvitationStatus` (Q119e B1: `BOUNCED`, the mail came back). */
+export type InvitationStatus = 'ADDED' | 'QUEUED' | 'SENT' | 'STARTED' | 'ANSWERED' | 'BOUNCED'
+export const INVITATION_STATUSES: readonly InvitationStatus[] = ['ADDED', 'QUEUED', 'SENT', 'STARTED', 'ANSWERED',
+  'BOUNCED']
+/**
+ * The list's filters (Q119e, board S19b; the template's `group`): not sent yet (added or sending), sent and not
+ * started, started or answered, came back.
+ */
+export type InvitationGroup = 'UNSENT' | 'SENT' | 'STARTED' | 'BOUNCED'
 /** How many addresses one call of `QB_INVITATION_ADD` takes (`QbInvitations.MAX_PER_CALL`). */
 export const INVITATIONS_PER_CALL = 500
 
@@ -1531,6 +1537,12 @@ export interface InvitationRow {
   answeredAt: string | null
   score: number | null
   reward: string | null
+  /** Q119e: whether the answer passed, and whether its prize was collected. */
+  passed: boolean | null
+  prizeTaken: boolean
+  /** Q119e B1: when and why the mail came back. */
+  bouncedAt: string | null
+  bounceReason: string | null
 }
 
 export interface InvitationSummary {
@@ -1540,21 +1552,26 @@ export interface InvitationSummary {
   sent: number
   started: number
   answered: number
+  /** Q119e: of the answered, how many passed; how many mails came back. */
+  passed: number
+  bounced: number
 }
 
 export interface InvitationSearch {
   publicationId: string
   q?: string
   status?: InvitationStatus | null
+  group?: InvitationGroup | null
   offset: number
   limit: number
 }
 
-export async function searchInvitations({ publicationId, q, status, offset, limit }: InvitationSearch) {
+export async function searchInvitations({ publicationId, q, status, group, offset, limit }: InvitationSearch) {
   const params: Record<string, unknown> = { publicationId }
   const text = q?.trim()
   if (text) params.q = text
   if (status) params.status = status
+  if (group) params.group = group
   const page = await runQuery<Row>(PUBLISHING_TEMPLATE.invitations, { params, offset, limit, count: true })
   return {
     total: page.total,
@@ -1569,6 +1586,10 @@ export async function searchInvitations({ publicationId, q, status, offset, limi
       answeredAt: str(row.answeredAt),
       score: numOrNull(row.score),
       reward: str(row.reward),
+      passed: row.passed == null ? null : bool(row.passed),
+      prizeTaken: bool(row.prizeTaken),
+      bouncedAt: str(row.bouncedAt),
+      bounceReason: str(row.bounceReason),
     })),
   }
 }
@@ -1577,7 +1598,7 @@ export async function readInvitationSummary(publicationId: string): Promise<Invi
   const page = await runQuery<Row>(PUBLISHING_TEMPLATE.invitationSummary, { params: { publicationId }, limit: 1 })
   const row = page.items[0] ?? {}
   return { total: num(row.total), added: num(row.added), queued: num(row.queued), sent: num(row.sent),
-    started: num(row.started), answered: num(row.answered) }
+    started: num(row.started), answered: num(row.answered), passed: num(row.passed), bounced: num(row.bounced) }
 }
 
 /** The addresses typed or pasted, one per line or separated by commas, semicolons or spaces; duplicates kept once. */
@@ -1594,6 +1615,12 @@ export const removeInvitation = (invitationId: string) =>
   runProcess<{ invitationId: string }>(PUBLISHING_PROCESS.invitationRemove, { invitationId })
 export const sendInvitations = (publicationId: string) =>
   runProcess<SendInvitationsOutput>(PUBLISHING_PROCESS.invitationSend, { publicationId })
+/**
+ * Q119e §3 B3: one sent invitation's mail once more. The server refuses it within 24 hours of the last mail
+ * (`QB_INVITATION_RESEND_TOO_SOON`), after three mails (`QB_INVITATION_RESEND_LIMIT`) or past the day's quota.
+ */
+export const resendInvitation = (invitationId: string) =>
+  runProcess<SendInvitationsOutput>(PUBLISHING_PROCESS.invitationResend, { invitationId })
 
 // ---- the sponsor's own mail server (Q29) -----------------------------------------------------------------------------
 

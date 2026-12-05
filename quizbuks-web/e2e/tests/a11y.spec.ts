@@ -200,7 +200,7 @@ for (const appearance of ['light', 'dark'] as const) {
     // Q60a-2: the sponsor's page editor, a section of the hub since Q65b (no "My page" in the menu).
     await expect(page.getByRole('link', { name: 'My page' })).toHaveCount(0)
     for (const [area, ready] of [['quizzes', 'quiz-list'], ['publications', 'publication-list'],
-      ['skills', 'tree-page'], ['scholars', 'redeem-page']] as const) {
+      ['skills', 'tree-page'], ['scholars', 'prizes-page']] as const) {
       await openArea(page, area)
       await expect(page.getByTestId('page-title')).toBeVisible()
       await expect(page.getByTestId(ready)).toBeVisible()
@@ -208,7 +208,7 @@ for (const appearance of ['light', 'dark'] as const) {
     }
     // Q119a: the Takers' other tabs, the quizzes' media and texts.
     await openArea(page, 'scholars', 'notices')
-    await expect(page.getByTestId('messages-page')).toBeVisible()
+    await expect(page.getByTestId('notices-page')).toBeVisible()
     await expectAccessible(page, at('sponsor scholars notices'))
     await openArea(page, 'company', 'library')
     await expect(page.getByTestId('assets-page')).toBeVisible()
@@ -276,8 +276,7 @@ for (const appearance of ['light', 'dark'] as const) {
     // F-F3d: at the widest screen the page's main button stays by the title (F-F1's rule on the Sponsor pages).
     await page.setViewportSize({ width: WIDE_SCREEN, height: 900 })
     for (const [area, tab, button] of [['quizzes', undefined, 'new-quiz'], ['publications', undefined, 'new-publication'],
-      ['company', 'library', 'asset-add'], ['company', 'products', 'product-add'], ['scholars', 'notices', 'notice-new']
-      ] as const) {
+      ['company', 'library', 'asset-add'], ['company', 'products', 'product-add']] as const) {
       await openArea(page, area, tab)
       await expectBesideTitle(page, button)
     }
@@ -764,7 +763,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.waitForLoadState('networkidle')
     await expectAccessible(page, at('sponsor message centre'))
     await page.getByTestId('notice-new').click()
-    await expect(page.getByTestId('notice-editor')).toBeVisible()
+    await expect(page.getByTestId('notice-composer')).toBeVisible()
     await page.waitForLoadState('networkidle')
     // The editor opens under the pointer: a hovered field is not the page's state.
     await page.mouse.move(0, 0)

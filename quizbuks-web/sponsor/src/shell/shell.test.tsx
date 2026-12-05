@@ -82,7 +82,10 @@ describe('the areas (F-F3, Q119a)', () => {
     expect(placeOf('/company/inbox')?.tab.key).toBe('inbox')
     expect(placeOf('/quizzes/q1')?.tab.key).toBe('quizzes')
     expect(placeOf('/scholars/conversations/c1')?.tab.key).toBe('conversations')
-    expect(placeOf('/scholars/prizes/cash')?.view?.key).toBe('cash')
+    // Q119e: the prizes are one page (no views); the done list and the invitation lists are tabs' pages.
+    expect(placeOf('/scholars/prizes/done')?.tab.key).toBe('prizes')
+    expect(placeOf('/scholars/prizes/done')?.view).toBeUndefined()
+    expect(placeOf('/scholars/invitations')?.tab.key).toBe('invitations')
     expect(placeOf('/account')).toBeNull()
     expect(placeOf('/help')).toBeNull()
   })
