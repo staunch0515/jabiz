@@ -56,7 +56,7 @@ test('a sponsor package is exported, imported into a new account and its drafts 
   // Exported from the overview: version 2 of the format, only content and settings.
   await signIn(page, '/sponsor/', source.email)
   // Signed in before leaving the page: a navigation now would cut the sign-in request off.
-  await expect(page.getByTestId('dashboard-status')).toBeVisible()
+  await expect(page.getByTestId('today-status')).toBeVisible()
   await page.goto('/sponsor/company')
   // F-F3d: the packages are in the head's "Import and export" menu.
   await page.getByTestId('profile-transfer').click()
@@ -382,7 +382,7 @@ test.describe.serial('a sample Sponsor', () => {
 
       // The Sponsor imports the package on its page; the bank is cut into more than one batch.
       await signIn(page, '/sponsor/', sample.email)
-      await expect(page.getByTestId('dashboard-status')).toBeVisible()
+      await expect(page.getByTestId('today-status')).toBeVisible()
       await page.goto('/sponsor/company')
       await page.getByTestId('sponsor-package-file').setInputFiles({ name: 'sample.quizbuks-sponsor.json',
         mimeType: 'application/json', buffer: file })

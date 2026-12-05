@@ -44,7 +44,7 @@ test('a publication with a Kudos reward is refused at submit while the switch is
 
     // The page: the draft's reward methods offer the other two, and not the platform's Kudos.
     await signIn(page, '/sponsor/', sponsor.email)
-    await expect(page.getByTestId('dashboard-status')).toBeVisible()
+    await expect(page.getByTestId('today-status')).toBeVisible()
     await page.goto(`/sponsor/publications/${publicationId}?section=reward`)
     await expect(page.getByTestId('publication-method')).toBeVisible()
     await expect(page.getByTestId('publication-method-SPONSOR_CASH')).toBeVisible()

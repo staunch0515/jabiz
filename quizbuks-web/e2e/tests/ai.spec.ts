@@ -26,7 +26,7 @@ for (const appearance of ['light', 'dark'] as const) {
     const title = unique('AI quiz ')
     const quizId = await quizForAi(request, sponsor.token, title)
     await signIn(page, '/sponsor/', sponsor.email)
-    await expect(page.getByTestId('dashboard-status')).toBeVisible()
+    await expect(page.getByTestId('today-status')).toBeVisible()
     await page.goto(`/sponsor/quizzes/${quizId}`)
     await page.getByTestId('tab-questions').click()
     const panel = page.getByTestId('ai-panel')

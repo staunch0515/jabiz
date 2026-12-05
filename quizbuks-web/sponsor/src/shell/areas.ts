@@ -21,6 +21,7 @@ import {
   DIGITAL_PRIZES_PATH,
   FEE_ACCOUNT_PATH,
   HOME_PATH,
+  INBOX_PATH,
   MAP_PATH,
   NOTICES_PATH,
   CUSTOM_ITEMS_PATH,
@@ -84,18 +85,8 @@ const viewsTab = (key: string, views: readonly AreaView[], when?: AreaTab['when'
 
 export const AREAS: readonly Area[] = [
   { key: 'home', icon: House, place: 'top', tabs: [{ key: 'home', path: HOME_PATH }] },
-  { key: 'quizzes', icon: FileQuestion, place: 'top', tabs: [
-    { key: 'quizzes', path: QUIZZES_PATH },
-    viewsTab('library', [
-      view('all', ASSETS_PATH),
-      view('media', `${ASSETS_PATH}/media`),
-      view('text', `${ASSETS_PATH}/text`),
-      view('prize', `${ASSETS_PATH}/prizes`),
-    ]),
-    { key: 'products', path: PRODUCTS_PATH },
-  ] },
+  { key: 'quizzes', icon: FileQuestion, place: 'top', tabs: [{ key: 'quizzes', path: QUIZZES_PATH }] },
   { key: 'publications', icon: Megaphone, place: 'top', tabs: [{ key: 'publications', path: PUBLICATIONS_PATH }] },
-  { key: 'skills', icon: Network, place: 'top', tabs: [{ key: 'maps', path: MAP_PATH }] },
   { key: 'scholars', icon: Users, place: 'top', tabs: [
     viewsTab('prizes', [
       view('redeem', REDEEM_PATH),
@@ -106,6 +97,7 @@ export const AREAS: readonly Area[] = [
     { key: 'notices', path: NOTICES_PATH },
     { key: 'custom-items', path: CUSTOM_ITEMS_PATH },
   ] },
+  { key: 'skills', icon: Network, place: 'top', tabs: [{ key: 'maps', path: MAP_PATH }] },
   { key: 'money', icon: Wallet, place: 'top', tabs: [
     viewsTab('accounts', [
       view('wallet', WALLET_PATH, (state) => state.kudos),
@@ -115,28 +107,38 @@ export const AREAS: readonly Area[] = [
     { key: 'transactions', path: TRANSACTIONS_PATH },
     { key: 'bills', path: BILLS_PATH },
   ] },
+  // S1 (board D0): the name's menu in the board's order; the products and the asset library moved here from the
+  // quizzes, the platform's messages are first.
   { key: 'company', icon: Store, place: 'name', tabs: [
+    { key: 'inbox', path: INBOX_PATH },
     viewsTab('page', [
       view('page', profilePath('page')),
       view('basics', profilePath('basics')),
       view('stats', STATS_PATH),
     ]),
-    viewsTab('profile', [
-      view('overview', PROFILE_PATH),
-      view('verification', profilePath('verification')),
+    { key: 'products', path: PRODUCTS_PATH },
+    viewsTab('library', [
+      view('all', ASSETS_PATH),
+      view('media', `${ASSETS_PATH}/media`),
+      view('text', `${ASSETS_PATH}/text`),
+      view('prize', `${ASSETS_PATH}/prizes`),
     ]),
     { key: 'staff', path: profilePath('staff') },
     viewsTab('challenges', [
       view('challenges', profilePath('challenges')),
       view('certificates', profilePath('certificates')),
     ]),
+    viewsTab('profile', [
+      view('overview', PROFILE_PATH),
+      view('verification', profilePath('verification')),
+    ]),
+    { key: 'mail-server', path: profilePath('mail-server') },
     viewsTab('benefits', [
       view('catalog', BENEFITS_PATH),
       view('offers', OFFERS_PATH),
       view('conversations', BENEFIT_CONVERSATIONS_PATH),
       view('purchases', PURCHASES_PATH),
     ], (state) => state.benefits),
-    { key: 'mail-server', path: profilePath('mail-server') },
   ] },
 ]
 

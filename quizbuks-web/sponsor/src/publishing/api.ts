@@ -203,6 +203,8 @@ export interface PublicationRow {
   passes: number
   winners: number
   maxWinners: number | null
+  /** S1: what one winner's reward is worth (the publication's highest reward); absent where not read. */
+  rewardValue?: string | null
   spent: string
   /** Q88b: the entry fees its takers paid. */
   entryFees: string
@@ -565,6 +567,7 @@ export async function searchPublications({ q, status, statuses, exposureLow, sor
       passes: num(row.passes),
       winners: num(row.winners),
       maxWinners: numOrNull(row.maxWinners),
+      rewardValue: str(row.rewardValue),
       spent: String(row.spent ?? '0'),
       entryFees: String(row.entryFees ?? '0'),
       budgetCap: str(row.budgetCap),
