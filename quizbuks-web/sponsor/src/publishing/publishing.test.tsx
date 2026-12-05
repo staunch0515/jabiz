@@ -1199,48 +1199,6 @@ describe('the reward method (Q22)', () => {
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ rewardMethod: 'SPONSOR_CASH' })
   })
-
-  it('lists the cash rewards owed and marks one paid with a note', async () => {
-    const reward = { cashRewardId: 'c1', code: 'C-ABCD1234', publicationId: 'p1', publicationName: 'Coffee week',
-      takerName: 'Mei', amount: '100', status: 'DUE', dueAt: '2026-10-20T01:00:00Z', payBy: '2026-11-03T01:00:00Z',
-      markedPaidAt: null, markedPaidNote: null, confirmBy: null, confirmedAt: null, disputedAt: null,
-      disputeNote: null, resolution: null, resolveNote: null }
-    const { processCalls } = server({ cashRewards: [reward], processes: { QB_CASH_REWARD_MARK_PAID: [
-      { status: 200, body: { output: { cashRewardId: 'c1', status: 'MARKED_PAID', revision: 2 } } }] } })
-    window.history.replaceState(null, '', '/cash-rewards')
-    render(<App />)
-    const row = await screen.findByTestId('cash-row')
-    expect(row).toHaveTextContent('C-ABCD1234')
-    expect(row).toHaveTextContent('Mei')
-    expect(row).toHaveTextContent('100 Kudos')
-    await waitFor(() => expect(within(row).getByTestId('cash-status')).toHaveTextContent('To be paid by the Sponsor'))
-    await userEvent.click(within(row).getByTestId('cash-mark'))
-    await userEvent.type(await screen.findByTestId('cash-mark-note'), 'Receipt 17')
-    await userEvent.click(screen.getByTestId('cash-mark-confirm'))
-    await waitFor(() => expect(processCalls('QB_CASH_REWARD_MARK_PAID')).toEqual([{ cashRewardId: 'c1', note: 'Receipt 17' }]))
-    await waitFor(() => expect(screen.queryByTestId('cash-mark-dialog')).toBeNull())
-  })
-
-  it('shows the cash rewards as cards on request: the Taker as the title, the status a badge, the button at the foot (Q80)', async () => {
-    const reward = { cashRewardId: 'c1', code: 'C-ABCD1234', publicationId: 'p1', publicationName: 'Coffee week',
-      takerName: 'Mei', amount: '100', status: 'DUE', dueAt: '2026-10-20T01:00:00Z', payBy: '2026-11-03T01:00:00Z',
-      markedPaidAt: null, markedPaidNote: null, confirmBy: null, confirmedAt: null, disputedAt: null,
-      disputeNote: null, resolution: null, resolveNote: null }
-    server({ cashRewards: [reward] })
-    window.history.replaceState(null, '', '/cash-rewards')
-    render(<App />)
-    await screen.findByTestId('cash-row')
-    await userEvent.click(within(screen.getByTestId('data-table-view')).getByRole('radio', { name: 'Cards' }))
-    const card = await screen.findByTestId('cash-row')
-    expect(card).toHaveAttribute('data-slot', 'data-table-card')
-    expect(card.querySelector('[data-slot="data-table-card-title"]')).toHaveTextContent('Mei')
-    expect(within(card).getByTestId('cash-code')).toHaveTextContent('C-ABCD1234')
-    expect(within(card).getByTestId('cash-status')).toBeInTheDocument()
-    expect(within(card).getByTestId('cash-mark')).toBeInTheDocument()
-    expect(card).toHaveTextContent('100 Kudos')
-    await expectAccessible()
-    window.localStorage.clear()
-  })
 })
 
 describe('digital prizes (Q33)', () => {
@@ -1362,154 +1320,6 @@ describe('digital prizes (Q33)', () => {
     expect(await screen.findByTestId('publication-wizard')).toBeInTheDocument()
     const pool = await screen.findByTestId('digital-pool')
     expect(await within(pool).findByTestId('digital-pool-revoke')).toBeEnabled()
-  })
-
-  it('lists the digital prizes with their states, searched and filtered on the server', async () => {
-    const prize = (over: Record<string, unknown>) => ({ digitalPrizeId: 'd1', publicationId: 'p1', publicationName: 'Coffee week',
-      takerName: 'Mei', amount: '100', description: 'A coffee voucher', delivery: 'POOL', hint: '…AAAA', status: 'DELIVERED',
-      dueAt: '2026-10-20T01:00:00Z', sendBy: null, deliveredAt: '2026-10-20T01:00:00Z', deliveredBy: 'SYSTEM',
-      openedAt: '2026-10-20T02:00:00Z', confirmBy: '2026-11-03T01:00:00Z', confirmedAt: null, disputedAt: null,
-      disputeNote: null, resolution: null, resolveNote: null, ...over })
-    const { posted } = server({ digitalPrizes: [
-      prize({}),
-      prize({ digitalPrizeId: 'd2', takerName: 'Ken', delivery: 'SPONSOR_SENT', hint: null, status: 'DUE', deliveredAt: null,
-        deliveredBy: null, openedAt: null, confirmBy: null, sendBy: '2026-10-23T01:00:00Z' }),
-      prize({ digitalPrizeId: 'd3', takerName: 'Lee', status: 'DISPUTED', disputedAt: '2026-10-21T01:00:00Z',
-        disputeNote: 'The code was already used.' }),
-    ] })
-    window.history.replaceState(null, '', '/digital-prizes')
-    render(<App />)
-    const rows = await screen.findAllByTestId('digital-row')
-    expect(rows.map((row) => row.getAttribute('data-status'))).toEqual(['DELIVERED', 'DUE', 'DISPUTED'])
-    expect(rows[0]).toHaveTextContent('Mei')
-    expect(within(rows[0]).getByRole('link', { name: 'Coffee week' })).toHaveAttribute('href', '/publications/p1')
-    expect(within(rows[0]).getByTestId('digital-description')).toHaveTextContent('A coffee voucher')
-    expect(within(rows[0]).getByTestId('digital-hint')).toHaveTextContent('…AAAA')
-    expect(rows[0]).toHaveTextContent('100 Kudos')
-    await waitFor(() => expect(within(rows[0]).getByTestId('digital-delivery')).toHaveTextContent('One code each from a pool'))
-    await waitFor(() => expect(within(rows[0]).getByTestId('digital-status')).toHaveTextContent('Delivered'))
-    expect(rows[0]).toHaveTextContent('Taker confirms by')
-    expect(within(rows[0]).getByTestId('digital-opened')).toHaveTextContent('First shown')
-    expect(rows[1]).toHaveTextContent('Send by')
-    expect(within(rows[1]).queryByTestId('digital-hint')).toBeNull()
-    expect(within(rows[2]).getByTestId('digital-dispute-note')).toHaveTextContent('Taker: The code was already used.')
-    await expectAccessible()
-
-    await userEvent.type(screen.getByTestId('digital-search'), 'mei{Enter}')
-    await waitFor(() => expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.digital-prizes'
-      && (p.body.params as Record<string, unknown>)?.q === 'mei')).toBe(true))
-    await userEvent.click(screen.getByTestId('digital-status-filter'))
-    await userEvent.click(await screen.findByRole('option', { name: 'Disputed' }))
-    await waitFor(() => expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.digital-prizes'
-      && JSON.stringify(p.body.filters) === JSON.stringify([{ field: 'status', op: 'eq', value: 'DISPUTED' }]))).toBe(true))
-  })
-})
-
-describe('the redeem page (Q22b)', () => {
-  const issued = (kind: string, key: string) => ({ status: 200, body: { output: { redeemKey: key, kind,
-    issuedAt: '2026-10-20T01:00:00Z', expiresAt: kind === 'ROTATING' ? '2026-10-20T01:02:00Z' : null } } })
-  const prize = (over: Record<string, unknown>) => ({ redemptionId: 'r1', code: 'C-ABCD1234', publicationId: 'p1',
-    publicationName: 'Coffee week', takerName: 'Mei', amount: '100', description: 'A coffee at our counter',
-    status: 'DUE', dueAt: '2026-10-20T00:00:00Z', expiresAt: '2026-11-19T00:00:00Z', claimKind: null, claimedAt: null,
-    confirmBy: null, redeemedAt: null, ...over })
-
-  it('shows the rotating code as a link into the app, and the printed one on request with its files', async () => {
-    const { processCalls } = server({ processes: { QB_REDEEM_CODE_ISSUE: [issued('ROTATING', 'rot-key-1'),
-      issued('PRINTED', 'print-key-1')] } })
-    window.history.replaceState(null, '', '/redeem')
-    render(<App />)
-    const link = await screen.findByTestId('redeem-rotating-link')
-    expect(link).toHaveTextContent(`${window.location.origin}/taker/redeem/rot-key-1`)
-    await screen.findByTestId('redeem-rotating-image')
-    expect(screen.getByTestId('redeem-rotating-expires')).toHaveTextContent('This code works until')
-    expect(processCalls('QB_REDEEM_CODE_ISSUE')).toEqual([{ kind: 'ROTATING' }])
-    expect(screen.queryByTestId('redeem-printed-link')).toBeNull()
-    await userEvent.click(screen.getByTestId('redeem-printed-show'))
-    expect(await screen.findByTestId('redeem-printed-link')).toHaveTextContent("/taker/redeem/print-key-1")
-    await waitFor(() => expect(processCalls('QB_REDEEM_CODE_ISSUE')).toEqual([{ kind: 'ROTATING' }, { kind: 'PRINTED' }]))
-    expect(screen.getByTestId('redeem-printed-png')).toBeEnabled()
-    expect(screen.getByTestId('redeem-printed-poster')).toBeEnabled()
-    expect(screen.getByTestId('redeem-today')).toHaveTextContent('Nothing collected yet today.')
-  })
-
-  it('looks up a Taker\'s pass by its digits and hands the prize over (Q89c)', async () => {
-    const { processCalls } = server({ processes: {
-      QB_REDEEM_CODE_ISSUE: [issued('ROTATING', 'rot-key-9')],
-      QB_REDEMPTION_PASS_CHECK: [{ status: 200, body: { output: { passId: 'pass-1', redemptionId: 'r1',
-        publicationName: 'Coffee week', description: 'A coffee at our counter', amount: 100, takerName: 'Mei',
-        status: 'DUE', passExpiresAt: '2099-01-01T00:01:00Z' } } }],
-      QB_REDEMPTION_PASS_REDEEM: [{ status: 200, body: { output: { redemptionId: 'r1', status: 'REDEEMED',
-        revision: 2 } } }] } })
-    window.history.replaceState(null, '', '/redeem')
-    render(<App />)
-    const section = await screen.findByTestId('redeem-customer-pass')
-    expect(within(section).getByTestId('redeem-pass-read')).toBeDisabled()
-    await userEvent.type(within(section).getByTestId('redeem-pass-digits'), '123 456')
-    await userEvent.click(within(section).getByTestId('redeem-pass-read'))
-    expect(await within(section).findByTestId('redeem-pass-description')).toHaveTextContent('A coffee at our counter')
-    expect(within(section).getByTestId('redeem-pass-taker')).toHaveTextContent('Mei')
-    expect(processCalls('QB_REDEMPTION_PASS_CHECK')).toEqual([{ typedDigits: '123456' }])
-    await userEvent.click(within(section).getByTestId('redeem-pass-hand-over'))
-    await waitFor(() => expect(processCalls('QB_REDEMPTION_PASS_REDEEM')).toEqual([{ passId: 'pass-1' }]))
-    expect(await within(section).findByTestId('redeem-pass-next')).toBeInTheDocument()
-    await expectAccessible()
-  })
-
-  it('lists the claims from the printed code and confirms or declines them, and shows every prize', async () => {
-    const { processCalls } = server({
-      redemptions: [prize({ status: 'CLAIMED', claimKind: 'PRINTED', claimedAt: '2026-10-20T01:00:00Z',
-        confirmBy: '2099-01-01T00:10:00Z' }), prize({ redemptionId: 'r2', code: 'C-00000002', takerName: 'Aki',
-        status: 'REDEEMED', redeemedAt: '2026-10-20T00:30:00Z' })],
-      processes: { QB_REDEEM_CODE_ISSUE: [issued('ROTATING', 'rot-key-2')],
-        QB_REDEMPTION_CONFIRM: [{ status: 200, body: { output: { redemptionId: 'r1', status: 'REDEEMED', revision: 2 } } }] },
-    })
-    window.history.replaceState(null, '', '/redeem')
-    render(<App />)
-    const claim = await screen.findByTestId('redeem-claim')
-    expect(claim).toHaveTextContent('C-ABCD1234')
-    expect(claim).toHaveTextContent('Mei')
-    expect(claim).toHaveTextContent('A coffee at our counter')
-    await userEvent.click(within(claim).getByTestId('redeem-claim-confirm'))
-    await waitFor(() => expect(processCalls('QB_REDEMPTION_CONFIRM')).toEqual([{ redemptionId: 'r1' }]))
-    const rows = await screen.findAllByTestId('redemption-row')
-    expect(rows).toHaveLength(2)
-    expect(rows.map((row) => row.getAttribute('data-status'))).toEqual(['CLAIMED', 'REDEEMED'])
-    await waitFor(() => expect(within(rows[1]).getByTestId('redemption-status')).toHaveTextContent('Collected'))
-  })
-
-  it('names who handed each prize over, filters by them and sums them up (Q39, Q74)', async () => {
-    const { posted } = server({
-      redemptions: [prize({ status: 'REDEEMED', redeemedAt: '2026-10-20T00:30:00Z', redeemedByName: 'Kai',
-        redeemedBy: 'kai-id', handledBySelf: false }),
-      prize({ redemptionId: 'r2', code: 'C-00000002', status: 'REDEEMED', redeemedAt: '2026-10-20T00:40:00Z',
-        redeemedByName: null, redeemedBy: 'u2', handledBySelf: true }),
-      prize({ redemptionId: 'r3', code: 'C-00000003', status: 'DUE' })],
-      handlers: [
-        { handlerId: 'kai-id', self: false, name: 'Kai', todayCount: 1, todayValue: 300, weekCount: 4,
-          weekValue: 1200, monthCount: 9, monthValue: 2700, totalCount: 20, totalValue: 6000, zone: 'Asia/Tokyo' },
-        { handlerId: 'u2', self: true, name: null, todayCount: 1, todayValue: 300, weekCount: 1, weekValue: 300,
-          monthCount: 1, monthValue: 300, totalCount: 1, totalValue: 300, zone: 'Asia/Tokyo' }],
-      processes: { QB_REDEEM_CODE_ISSUE: [issued('ROTATING', 'rot-key-3')] },
-    })
-    window.history.replaceState(null, '', '/redeem')
-    render(<App />)
-    const rows = await screen.findAllByTestId('redemption-row')
-    expect(within(rows[0]).getByTestId('redemption-staff')).toHaveTextContent('Kai')
-    expect(within(rows[1]).getByTestId('redemption-staff')).toHaveTextContent('You')
-    expect(within(rows[2]).queryByTestId('redemption-staff')).toBeNull()
-    // The figures by handler.
-    const handlers = await screen.findAllByTestId('redeem-handler-row')
-    expect(handlers[0]).toHaveTextContent('Kai')
-    expect(handlers[0]).toHaveTextContent('20 prizes')
-    expect(handlers[1]).toHaveTextContent('You')
-    expect(screen.getByTestId('redeem-handlers')).toHaveTextContent('Asia/Tokyo')
-    // Only Kai's.
-    await userEvent.click(screen.getByTestId('redemption-handler-filter'))
-    await userEvent.click(await screen.findByRole('option', { name: 'Kai' }))
-    await waitFor(() => expect(screen.getAllByTestId('redemption-row')).toHaveLength(1))
-    expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.redemptions'
-      && (p.body.params as Record<string, unknown>)?.handledBy === 'kai-id')).toBe(true)
-    await expectAccessible()
   })
 })
 
@@ -1635,12 +1445,12 @@ describe('the tabs of a submitted publication (F-F3c)', () => {
     expect(await screen.findByTestId('publication-version')).toBeInTheDocument()
     await userEvent.click(screen.getByTestId('tab-audience'))
     expect(await screen.findByTestId('summary-audience')).toHaveTextContent('Invited e-mail addresses only')
-    expect(await screen.findByTestId('invitations')).toBeInTheDocument()
+    expect(await screen.findByTestId('publication-invitations')).toBeInTheDocument()
     expect(screen.queryByTestId('publication-version')).toBeNull()
     await userEvent.click(screen.getByTestId('tab-rewards'))
     expect(await screen.findByTestId('summary-reward-method')).toBeInTheDocument()
     expect(screen.getByTestId('summary-max-spend')).toHaveTextContent('1,000 Kudos')
-    expect(screen.queryByTestId('invitations')).toBeNull()
+    expect(screen.queryByTestId('publication-invitations')).toBeNull()
     await userEvent.click(screen.getByTestId('tab-fees'))
     expect(await screen.findByTestId('publication-fees-hint')).toBeInTheDocument()
     expect(screen.queryByTestId('summary-max-spend')).toBeNull()
@@ -2113,54 +1923,24 @@ describe('invitation-only publications (Q25)', () => {
     expect(await screen.findByTestId('summary-audience')).toHaveTextContent('Invited e-mail addresses only')
   })
 
-  it('shows the list of a live invited publication, adds addresses, sends and removes', async () => {
+  it('leads from a live invited publication to its list on the Takers\' invitation lists (Q119e, S19b)', async () => {
     const live = { ...DRAFT, status: 'LIVE', audience: 'INVITED', regions: 'GLOBAL', approvedAt: '2026-10-15T00:00:00Z' }
-    const { processCalls } = server({
+    server({
       publication: live,
       mailServer: VERIFIED_SERVER,
       invitations: [
-        { invitationId: 'i1', email: 'alice@example.com', status: 'SENT', addedAt: '2026-10-15T01:00:00Z', sentCount: 1,
-          lastSentAt: '2026-10-15T02:00:00Z', startedAt: null, answeredAt: null, score: null, reward: null },
-        { invitationId: 'i2', email: 'bob@example.com', status: 'ANSWERED', addedAt: '2026-10-15T01:00:00Z', sentCount: 1,
-          lastSentAt: '2026-10-15T02:00:00Z', startedAt: '2026-10-16T01:00:00Z', answeredAt: '2026-10-16T01:05:00Z',
-          score: 2, reward: '100' },
-        { invitationId: 'i3', email: 'carol@example.com', status: 'ADDED', addedAt: '2026-10-17T01:00:00Z', sentCount: 0,
-          lastSentAt: null, startedAt: null, answeredAt: null, score: null, reward: null },
+        { invitationId: 'i1', email: 'alice@example.com', status: 'SENT', addedAt: '2026-10-15T01:00:00Z', sentCount: 1 },
+        { invitationId: 'i2', email: 'bob@example.com', status: 'ANSWERED', addedAt: '2026-10-15T01:00:00Z', sentCount: 1 },
+        { invitationId: 'i3', email: 'carol@example.com', status: 'ADDED', addedAt: '2026-10-17T01:00:00Z', sentCount: 0 },
       ],
-      processes: {
-        QB_INVITATION_ADD: [{ status: 200, body: { output: { publicationId: 'p1', added: 2, skipped: 1, total: 5 } } }],
-        QB_INVITATION_SEND: [{ status: 200, body: { output: { publicationId: 'p1', queued: 3, remainingToday: 1997 } } }],
-        QB_INVITATION_REMOVE: [{ status: 200, body: { output: { invitationId: 'i3' } } }],
-      },
     })
     window.history.replaceState(null, '', '/publications/p1/audience')
     render(<App />)
-    const section = await screen.findByTestId('invitations')
-    // The dictionary's label replaces the code once the server answered.
     await waitFor(() => expect(screen.getByTestId('summary-audience')).toHaveTextContent('Invited e-mail addresses only'))
     expect(screen.queryByText('Regions')).toBeNull()
-    expect(await within(section).findByTestId('invitations-summary'))
-      .toHaveTextContent('3 invited · 1 not yet sent · 1 sent · 0 started · 1 answered')
-    const rows = await within(section).findAllByTestId('invitation-row')
-    expect(rows.map((row) => row.getAttribute('data-status'))).toEqual(['SENT', 'ANSWERED', 'ADDED'])
-    expect(within(rows[1]).getByTestId('invitation-answer')).toHaveTextContent('score 2')
-    // An answered or started invitation stays; the others may go.
-    expect(within(rows[1]).queryByTestId('invitation-remove')).toBeNull()
-    expect(within(rows[2]).getByTestId('invitation-remove')).toBeInTheDocument()
-
-    await userEvent.type(within(section).getByTestId('invitations-addresses'), 'Dan@example.com, eve@example.com\nalice@example.com')
-    await userEvent.click(within(section).getByTestId('invitations-add'))
-    await waitFor(() => expect(processCalls('QB_INVITATION_ADD')).toEqual([{ publicationId: 'p1',
-      emails: ['Dan@example.com', 'eve@example.com', 'alice@example.com'] }]))
-    expect(within(section).getByTestId('invitations-addresses')).toHaveValue('')
-
-    await userEvent.click(within(section).getByTestId('invitations-send'))
-    await userEvent.click(await screen.findByRole('button', { name: 'Send the invitations' }))
-    await waitFor(() => expect(processCalls('QB_INVITATION_SEND')).toEqual([{ publicationId: 'p1' }]))
-
-    await userEvent.click(within(rows[2]).getByTestId('invitation-remove'))
-    await userEvent.click(await screen.findByRole('button', { name: 'Remove' }))
-    await waitFor(() => expect(processCalls('QB_INVITATION_REMOVE')).toEqual([{ invitationId: 'i3' }]))
+    const row = await screen.findByTestId('publication-invitations')
+    await waitFor(() => expect(row).toHaveTextContent('Invitation list · 3 people'))
+    expect(row).toHaveAttribute('href', expect.stringContaining('/scholars/invitations?publication=p1'))
   })
 })
 
@@ -2243,20 +2023,6 @@ describe('the mail server (Q29)', () => {
     await userEvent.click(screen.getByTestId('mail-server-remove'))
     await userEvent.click(await screen.findByRole('button', { name: 'Remove the mail server' }))
     await waitFor(() => expect(processCalls('QB_MAIL_SERVER_REMOVE')).toEqual([{}]))
-  })
-
-  it('holds the invitations of a live publication until a server is verified', async () => {
-    const live = { ...DRAFT, status: 'LIVE', audience: 'INVITED', regions: 'GLOBAL', approvedAt: '2026-10-15T00:00:00Z' }
-    server({ publication: live, mailServer: null, invitations: [
-      { invitationId: 'i3', email: 'carol@example.com', status: 'ADDED', addedAt: '2026-10-17T01:00:00Z', sentCount: 0,
-        lastSentAt: null, startedAt: null, answeredAt: null, score: null, reward: null }] })
-    window.history.replaceState(null, '', '/publications/p1/audience')
-    render(<App />)
-    const section = await screen.findByTestId('invitations')
-    expect(await within(section).findByTestId('invitations-needs-server')).toHaveTextContent('own mail server')
-    expect(within(section).getByTestId('invitations-send')).toBeDisabled()
-    await userEvent.click(within(section).getByRole('link', { name: 'Set up the mail server' }))
-    expect(window.location.pathname).toBe('/company/mail-server')
   })
 })
 

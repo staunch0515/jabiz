@@ -207,7 +207,7 @@ for (const appearance of ['light', 'dark'] as const) {
     }
     // Q119a: the Takers' other tabs, the quizzes' media and texts.
     await openArea(page, 'scholars', 'notices')
-    await expect(page.getByTestId('messages-page')).toBeVisible()
+    await expect(page.getByTestId('notices-page')).toBeVisible()
     await expectAccessible(page, at('sponsor scholars notices'))
     await openArea(page, 'quizzes', 'library')
     await expect(page.getByTestId('assets-page')).toBeVisible()
@@ -274,7 +274,7 @@ for (const appearance of ['light', 'dark'] as const) {
     // F-F3d: at the widest screen the page's main button stays by the title (F-F1's rule on the Sponsor pages).
     await page.setViewportSize({ width: WIDE_SCREEN, height: 900 })
     for (const [area, tab, button] of [['quizzes', undefined, 'new-quiz'], ['publications', undefined, 'new-publication'],
-      ['quizzes', 'library', 'asset-add'], ['quizzes', 'products', 'product-add'], ['scholars', 'notices', 'notice-new'],
+      ['quizzes', 'library', 'asset-add'], ['quizzes', 'products', 'product-add'],
       ['company', 'staff', 'staff-add-open']] as const) {
       await openArea(page, area, tab)
       await expectBesideTitle(page, button)

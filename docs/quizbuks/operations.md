@@ -1765,7 +1765,7 @@ FROM per_attempt WHERE calls > 0;
 ### 7.65 学者区域：领奖、邀请名单的再发与退信（Q119e）
 
 - **领奖**是一页（`/sponsor/scholars/prizes`）：等发起方处理的到店领取、现金与电子奖品在一列（`qb.sponsor.prize-queue`）。旧地址 `/scholars/prizes/cash`、`/digital` 转到 `?filter=cash|digital`。到店领取过了确认期限由任务 `qb.redemption-lapse` 照旧收走。
-- **邀请名单**是学者区域的标签（`/sponsor/scholars/invitations`）。发起方可以对已寄出的一行"再发"（`QB_INVITATION_RESEND`）：距上次寄出满 24 小时、每个地址至多寄 3 次，计入每天的上限 `quizbuks.invitations.sends-per-day`。页面写"今天还能发 N 封"，上限与日期取自 SPA 入口页的值（`quizbuks-invitation-sends-per-day`、`quizbuks-fiscal-zone`，即 `jabiz.fiscal-year-zone`）。
+- **邀请名单**是学者区域的标签（`/sponsor/scholars/invitations`）。发起方可以对已寄出的一行"再发"（`QB_INVITATION_RESEND`）：距上次寄出满 24 小时、每个地址至多寄 3 次，计入每天的上限 `quizbuks.invitations.sends-per-day`。页面写"今天还能发 N 封"，上限与日期取自 SPA 入口页的值（`invitation-sends-per-day`、`fiscal-zone`，即 `jabiz.fiscal-year-zone`）。
 - **退信**：状态 `BOUNCED`、"退回"筛选和原因列已上线（迁移 V153），但要等平台发出"收件人被拒收"的事件（排在 `1.3/platform`）并做完 Q119e-2 之后，才会有行变成 `BOUNCED`。在此之前，被拒收的邀请照平台的重试规则处理。
 - **只给受邀者看的发布也可以发通知**：通知只到达用账号打开过邀请的学者（名单中 `user_id` 不为空的行），人数也只算他们。
 

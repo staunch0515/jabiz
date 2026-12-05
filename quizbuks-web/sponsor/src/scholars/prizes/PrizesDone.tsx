@@ -1,0 +1,154 @@
+import { Button, Input, Label } from '@jabiz/ui'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { ChevronRight } from 'lucide-react'
+import { useId, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import { SPONSOR } from '../../messages'
+import { problemText } from '../../qb/problems'
+import { spaLink } from '../../shell/links'
+import { PRIZES_DONE_PATH } from '../../shell/paths'
+import { useShellState } from '../../shell/context'
+import { byTime, PRIZES_DONE_QUERY, readPrizesDone, readProvidedDone, startOfToday, type DoneRow } from './api'
+import { prizeText, whenText } from './format'
+import { POLL_EVERY, RowsPlaceholder } from './PrizeQueue'
+import { PRIZES_IDS } from './ids'
+import './messages'
+
+/** How many of today's the page lists; "看全部已完成的" has them all. */
+const TODAY_ROWS = 5
+const PAGE_SIZE = 20
+
+/**
+ * What was done, the Sponsor's own and (Q89b-1, when they provide benefits) the other Sponsors' benefits they handed
+ * over, merged by time: the first `limit` of both from the start, so a later page reads the earlier ones again.
+ */
+async function readDone(benefits: boolean, since: string | null, q: string | null, offset: number, limit: number) {
+  if (!benefits) return readPrizesDone({ since, q, offset, limit })
+  const [own, provided] = await Promise.all([readPrizesDone({ since, q, offset: 0, limit: offset + limit }),
+    readProvidedDone({ since, q, limit: offset + limit })])
+  const items = [...own.items, ...provided.items].sort((a, b) => byTime(b.doneAt, a.doneAt))
+  return { items: items.slice(offset, offset + limit), total: own.total + provided.total }
+}
+
+/** "谁 · 奖品 / 怎么领走的 / 时间", the board's row of what was done. */
+function DoneLine({ row, now }: { row: DoneRow; now: Date }) {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const how = row.how === 'STAFF'
+    ? row.handlerName ? t('prizes.done.how.STAFF', { name: row.handlerName }) : t('prizes.done.how.STAFF_UNNAMED')
+    : t(`prizes.done.how.${row.how}`)
+  return (
+    <li className="flex flex-wrap items-center gap-x-5 gap-y-1 px-5 py-3" data-testid={PRIZES_IDS.doneRow}
+      data-kind={row.kind} data-how={row.how} data-id={row.itemId}>
+      <span className="min-w-0 flex-[1_1_260px] break-words">
+        {row.takerName ?? t('prizes.taker')} · {prizeText(row.kind, row.description, row.amount, t)}
+      </span>
+      <span className="text-muted-foreground flex-[0_0_180px] text-[13px]">{how}</span>
+      <span className="text-muted-foreground flex-[0_0_80px] text-right text-[13px]">
+        {whenText(row.doneAt, now, i18n.language, t, true)}
+      </span>
+    </li>
+  )
+}
+
+const CARD = 'bg-card divide-border flex flex-col divide-y overflow-hidden rounded-xl border'
+
+/** "今天已完成 N 份" (board S15–17): today's latest, then the way to all of them. */
+export function DoneToday() {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const { benefits } = useShellState()
+  const [since] = useState(() => startOfToday())
+  const done = useQuery({ queryKey: [...PRIZES_DONE_QUERY, 'today', since, benefits],
+    queryFn: () => readDone(benefits, since, null, 0, TODAY_ROWS),
+    refetchInterval: POLL_EVERY, refetchIntervalInBackground: false })
+  const now = new Date(done.dataUpdatedAt)
+  return (
+    <section aria-labelledby="prizes-done-title" className="mt-2 flex flex-col gap-3" data-testid={PRIZES_IDS.done}>
+      <div className="flex items-baseline gap-2.5">
+        <h2 id="prizes-done-title" className="font-desk-serif text-lg font-bold">{t('prizes.done.title')}</h2>
+        {done.data && (
+          <span className="text-muted-foreground text-sm" data-testid="prizes-done-count">
+            {t('prizes.done.count', { count: done.data.total.toLocaleString(i18n.language) })}
+          </span>
+        )}
+      </div>
+      {done.isError ? (
+        <div role="status" className="bg-card flex items-center gap-3.5 rounded-xl border px-5 py-4">
+          <span className="text-muted-foreground flex-1">{problemText(done.error)}</span>
+          <Button variant="outline" onClick={() => void done.refetch()}>{t('prizes.retry')}</Button>
+        </div>
+      ) : done.isPending ? <RowsPlaceholder rows={2} /> : (
+        <div className={CARD}>
+          {done.data.items.length === 0 ? (
+            <p className="text-muted-foreground px-5 py-4" data-testid="prizes-done-none">{t('prizes.done.none')}</p>
+          ) : (
+            <ul className={'divide-border flex flex-col divide-y'}>
+              {done.data.items.map((row) => <DoneLine key={`${row.kind}-${row.itemId}`} row={row} now={now} />)}
+            </ul>
+          )}
+          {spaLink(PRIZES_DONE_PATH, {
+            'data-testid': PRIZES_IDS.doneAll,
+            className: 'text-primary hover:bg-accent/40 focus-visible:ring-ring flex items-center justify-between px-5 '
+              + 'py-3 text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-inset',
+            children: <>{t('prizes.done.all')}<ChevronRight aria-hidden className="size-4" /></>,
+          })}
+        </div>
+      )}
+    </section>
+  )
+}
+
+/** Every prize done, one row each, found by taker or publication (`q`), a page at a time. */
+export function DoneAll() {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const id = useId()
+  const { benefits } = useShellState()
+  const [text, setText] = useState('')
+  const [q, setQ] = useState('')
+  const [page, setPage] = useState(0)
+  const done = useQuery({ queryKey: [...PRIZES_DONE_QUERY, 'all', q, page, benefits],
+    queryFn: () => readDone(benefits, null, q, page * PAGE_SIZE, PAGE_SIZE), placeholderData: keepPreviousData })
+  const now = new Date(done.dataUpdatedAt)
+  const total = done.data?.total ?? 0
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const search = (event: FormEvent) => {
+    event.preventDefault()
+    setQ(text.trim())
+    setPage(0)
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <form role="search" onSubmit={search} className="flex max-w-md gap-2">
+        <Label htmlFor={`${id}-q`} className="sr-only">{t('prizes.all.search')}</Label>
+        <Input id={`${id}-q`} type="search" value={text} maxLength={100} placeholder={t('prizes.all.search')}
+          data-testid={PRIZES_IDS.doneSearch} onChange={(event) => setText(event.target.value)} />
+        <Button type="submit" variant="outline">{t('prizes.all.searchButton')}</Button>
+      </form>
+      {done.isError ? (
+        <div role="status" className="bg-card flex items-center gap-3.5 rounded-xl border px-5 py-4">
+          <span className="text-muted-foreground flex-1">{problemText(done.error)}</span>
+          <Button variant="outline" onClick={() => void done.refetch()}>{t('prizes.retry')}</Button>
+        </div>
+      ) : done.isPending ? <RowsPlaceholder /> : done.data.items.length === 0 ? (
+        <p className="bg-card text-muted-foreground rounded-xl border px-5 py-4" data-testid="prizes-done-none">
+          {t(q ? 'prizes.all.noMatch' : 'prizes.all.none')}
+        </p>
+      ) : (
+        <>
+          <ul className={CARD} aria-busy={done.isPlaceholderData || undefined}>
+            {done.data.items.map((row) => <DoneLine key={`${row.kind}-${row.itemId}`} row={row} now={now} />)}
+          </ul>
+          <div className="text-muted-foreground flex flex-wrap items-center gap-3 text-sm">
+            <span>{t('prizes.all.total', { count: total.toLocaleString(i18n.language) })}</span>
+            {pages > 1 && <>
+              <Button variant="outline" size="sm" disabled={page === 0} data-testid="prizes-done-previous"
+                onClick={() => setPage((p) => p - 1)}>{t('prizes.all.previous')}</Button>
+              <span>{t('prizes.all.page', { page: page + 1, pages })}</span>
+              <Button variant="outline" size="sm" disabled={page + 1 >= pages} data-testid="prizes-done-next"
+                onClick={() => setPage((p) => p + 1)}>{t('prizes.all.next')}</Button>
+            </>}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}

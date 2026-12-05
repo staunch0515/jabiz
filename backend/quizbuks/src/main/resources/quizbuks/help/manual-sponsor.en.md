@@ -65,7 +65,7 @@ Once verified, the onboarding granted credit you received is topped up to the ve
 ## Rewards
 
 - Prize claims (Takers → Prize claims, /sponsor/scholars/prizes): the claims waiting on you in one list, filtered by "Waiting on you · Cash to pay · Digital to send · Disputed". When a Taker scanned your poster code in the shop, press "Handed over" or "Decline…"; after paying a cash reward press "Paid…" and the Taker confirms it in the app (a disagreement is settled between you, then you mark it again); when a digital prize has no code left press "Add codes…"; disputes about digital prizes are decided by the platform. Below are today's done ones; "See all done" finds any by Taker or publication.
-- Counter code: the code on the right changes every minute; a Taker scans it to collect at once. "Show full screen on the counter's screen" puts it on a counter display. Your staff can confirm on their own phones; a Taker may also read out the six digits of their pass. "Prizes left" shows how many each publication has left.
+- Counter code: the code on the right changes every minute; a Taker scans it to collect at once. "Show full screen on the counter's screen" puts it on a counter display. Your staff can confirm on their own phones. "Prizes left" shows how many each publication has left.
 
 ## Sponsored benefits (/sponsor/benefits)
 

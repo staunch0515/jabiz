@@ -2,6 +2,8 @@ import { runQuery } from '@jabiz/client'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { CONVERSATIONS_QUERY, readUnreadConversations } from '../conversations/api'
+import { useShellState } from '../shell/context'
+import { PROVIDED_CLAIMS_QUERY, readProvidedClaimCount } from './prizes/api'
 import { readUnreadAnnouncements, UNREAD_ANNOUNCEMENTS_QUERY } from '../notices/api'
 
 /*
@@ -60,10 +62,14 @@ export function useTabBadges(area: string): Record<string, number> {
   const prizes = useQuery({ queryKey: PRIZE_COUNTS_QUERY, queryFn: readPrizeCounts, enabled: on, staleTime: 30_000 })
   const announcements = useQuery({ queryKey: UNREAD_ANNOUNCEMENTS_QUERY, queryFn: readUnreadAnnouncements, enabled: on,
     staleTime: 30_000 })
+  // Claims of other Sponsors' benefits this Sponsor hands over wait in the same queue (only with a benefit role).
+  const benefits = useShellState().benefits
+  const provided = useQuery({ queryKey: PROVIDED_CLAIMS_QUERY, queryFn: readProvidedClaimCount, enabled: on && benefits,
+    staleTime: 30_000 })
   const conversations = useUnreadConversations(on)
   if (!on) return {}
   return {
-    prizes: prizes.data?.waiting ?? 0,
+    prizes: (prizes.data?.waiting ?? 0) + (benefits ? provided.data ?? 0 : 0),
     conversations,
     notices: announcements.data?.length ?? 0,
   }
