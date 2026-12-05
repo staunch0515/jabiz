@@ -91,9 +91,12 @@ function server({ publications = [PREMIUM, DIANHONG], rows = ROWS, mailServer = 
         const group = params.group as string | undefined
         const inGroup = (status: string) => !group || (group === 'UNSENT' ? ['ADDED', 'QUEUED'].includes(status)
           : group === 'STARTED' ? ['STARTED', 'ANSWERED'].includes(status) : status === group)
-        const items = rows.filter((r) => inGroup(String(r.status))
+        const matching = rows.filter((r) => inGroup(String(r.status))
           && (!params.q || String(r.email).includes(String(params.q))))
-        return json(200, { items, offset: 0, limit: 100, total: items.length })
+        // As the server pages: the page's rows, and the total of the rows the filter and the search match.
+        const offset = Number(body?.offset ?? 0)
+        const limit = Number(body?.limit ?? matching.length)
+        return json(200, { items: matching.slice(offset, offset + limit), offset, limit, total: matching.length })
       }
       default: {
         const process = /^\/api\/processes\/([A-Z_]+)\/latest$/.exec(path)?.[1]
@@ -313,6 +316,44 @@ describe('the invitation lists (Q119e, board S19b)', () => {
       expect(within(shown[0]).queryByTestId('invite-resend')).toBeNull()
       cleanup()
     }
+  })
+
+  it('count 再显示 within the filter and the search, and leave it out when nothing is left', async () => {
+    const many = (prefix: string, status: string, count: number, more: Record<string, unknown> = {}) =>
+      Array.from({ length: count }, (_, i) => row(`${prefix}${i}`, `${prefix}${i}@example.jp`, status, more))
+    // Board S19b's list (24): 3 not sent, 12 sent, 8 started or answered, 1 bounced.
+    const board = [...many('a', 'ADDED', 3), ...many('s', 'SENT', 12, { sentCount: 1, lastSentAt: at(11, 20) }),
+      ...many('t', 'STARTED', 2, { sentCount: 1, lastSentAt: at(11, 20), startedAt: at(11, 21) }),
+      ...many('n', 'ANSWERED', 6, { sentCount: 1, lastSentAt: at(11, 20), startedAt: at(11, 21), answeredAt: at(11, 21),
+        score: 5, passed: true }),
+      ...many('b', 'BOUNCED', 1, { sentCount: 1, lastSentAt: at(11, 20), bouncedAt: at(11, 20),
+        bounceReason: 'MAILBOX_UNKNOWN' })]
+    server({ rows: board })
+    const page = await open('/scholars/invitations?publication=p1')
+    await waitFor(() => expect(within(page).getAllByTestId('invite-row')).toHaveLength(24))
+    for (const [key, shown] of [['unsent', 3], ['sent', 12], ['started', 8], ['bounced', 1], ['all', 24]] as const) {
+      await userEvent.click(within(page).getByTestId(`invite-filter-${key}`))
+      await waitFor(() => expect(within(page).getAllByTestId('invite-row')).toHaveLength(shown))
+      expect(within(page).queryByRole('button', { name: /^Show \d+ more$/ })).toBeNull()
+    }
+    await userEvent.type(within(page).getByTestId('invite-search'), 's1')
+    await waitFor(() => expect(within(page).getAllByTestId('invite-row')).toHaveLength(3))
+    expect(within(page).queryByRole('button', { name: /^Show \d+ more$/ })).toBeNull()
+    cleanup()
+
+    // A long list: a page of 100, then only what the filter has left.
+    server({ rows: [...many('s', 'SENT', 130, { sentCount: 1, lastSentAt: at(11, 20) }), ...board.slice(0, 3)] })
+    const long = await open('/scholars/invitations?publication=p1')
+    await waitFor(() => expect(within(long).getAllByTestId('invite-row')).toHaveLength(100))
+    expect(within(long).getByRole('button', { name: 'Show 33 more' })).toBeInTheDocument()
+    await userEvent.click(within(long).getByTestId('invite-filter-sent'))
+    await waitFor(() => expect(within(long).getByRole('button', { name: 'Show 30 more' })).toBeInTheDocument())
+    await userEvent.click(within(long).getByRole('button', { name: 'Show 30 more' }))
+    await waitFor(() => expect(within(long).getAllByTestId('invite-row')).toHaveLength(130))
+    expect(within(long).queryByRole('button', { name: /^Show \d+ more$/ })).toBeNull()
+    await userEvent.click(within(long).getByTestId('invite-filter-unsent'))
+    await waitFor(() => expect(within(long).getAllByTestId('invite-row')).toHaveLength(3))
+    expect(within(long).queryByRole('button', { name: /^Show \d+ more$/ })).toBeNull()
   })
 
   it('filter by group and find an address', async () => {
