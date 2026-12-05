@@ -155,10 +155,14 @@ class NodeCertificateIT extends NodeCertificateItSupport {
         assertThat(rows.get(1)).containsEntry("subject_kind", "USER").containsEntry("tree_id", gate.treeId());
 
         // Each sees theirs: the Sponsor's list has the one as a Sponsor, the App's the one as a Taker.
-        assertThat(sponsorMine(sponsorToken(sponsor))).singleElement().satisfies(c -> assertThat(c)
-            .containsEntry("source", "NODE").containsEntry("issuerName", rows.get(0).get("issuer_name")));
+        // The Sponsor's list also names the node lit (Q119g board S37: "点亮「…」"); the App's does not.
+        assertThat(sponsorMine(sponsorToken(sponsor))).singleElement().satisfies(c -> {
+            assertThat(c).containsEntry("source", "NODE").containsEntry("issuerName", rows.get(0).get("issuer_name"));
+            assertThat(String.valueOf(c.get("nodeNames"))).contains("Getting started");
+        });
         assertThat(mine(sponsorToken(sponsor))).singleElement().satisfies(c -> assertThat(c)
-            .containsEntry("source", "NODE").containsEntry("issuerName", rows.get(1).get("issuer_name")));
+            .containsEntry("source", "NODE").containsEntry("issuerName", rows.get(1).get("issuer_name"))
+            .containsEntry("nodeNames", null));
         // A Taker as such has nothing of a Sponsor's.
         assertThat(rows.get(0).get("subject_kind")).isNotEqualTo(rows.get(1).get("subject_kind"));
     }

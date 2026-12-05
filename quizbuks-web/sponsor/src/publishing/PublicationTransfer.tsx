@@ -1,6 +1,4 @@
 import {
-  Alert,
-  AlertDescription,
   Button,
   Combobox,
   DateTimePicker,
@@ -20,20 +18,20 @@ import {
   SelectValue,
 } from '@jabiz/ui'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, Upload } from 'lucide-react'
-import { useId, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react'
+import { Download } from 'lucide-react'
+import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { readVersions, searchQuizzes } from '../content/api'
 import { QUIZZES_QUERY, versionsQuery } from '../content/paths'
-import { download, readJsonFile } from '../content/transfer'
+import { download } from '../content/transfer'
 import { reasonsOf } from '../content/QuizTransfer'
 import { ProblemList } from '../content/editing'
 import { SPONSOR } from '../messages'
 import { navigate } from '../qb/router'
 import { PUBLISHING_LIMITS, type Publication } from './api'
 import { publicationPath, PUBLICATIONS_QUERY } from './paths'
-import { durationDays, endAfter, nextHour, parseSettings, settingsFile, type PublicationSettings } from './settings'
-import { copyOnto, exportSettings, importSettings, type Placed } from './transfer'
+import { durationDays, endAfter, nextHour, settingsFile } from './settings'
+import { copyOnto, exportSettings, type Placed } from './transfer'
 import { useDebounced, useVersionOf } from './shared'
 
 /** The longest run a copy or an import asks for, in days (the server checks the times themselves). */
@@ -250,128 +248,5 @@ export function ExportSettingsButton({ publicationId }: { publicationId: string 
       <Download aria-hidden />
       {t('publishing.transfer.export')}
     </Button>
-  )
-}
-
-/**
- * "Import settings" (Q102): a settings file, then the quiz version, start, days and name, make a new draft saved as
- * one typed by hand (every rule applies, every problem is listed); the draft opens at its last step.
- */
-export function ImportSettingsButton({ opener }: {
-  /**
-   * F-F3: the frame's global "+ New" mounts one without its button and gets the file choice through this: browsers
-   * open a file picker only within the click itself, so the menu's item clicks the input (not a page after it).
-   */
-  opener?: Ref<{ open: () => void }>
-} = {}) {
-  const { t } = useTranslation(SPONSOR)
-  const openPlaced = useOpenPlaced()
-  const input = useRef<HTMLInputElement>(null)
-  useImperativeHandle(opener, () => ({ open: () => input.current?.click() }), [])
-  const [settings, setSettings] = useState<PublicationSettings | null>(null)
-  const [refused, setRefused] = useState<string | null>(null)
-  const [value, setValue] = useState<PlacementValue | null>(null)
-
-  const chosen = async (file: File) => {
-    setRefused(null)
-    let parsed: ReturnType<typeof parseSettings>
-    try {
-      parsed = parseSettings(await readJsonFile(file))
-    } catch {
-      parsed = { problem: 'notSettings' }
-    }
-    if ('problem' in parsed) {
-      setSettings(null)
-      setRefused(t(`publishing.transfer.${parsed.problem}`))
-      setValue({ quizId: null, versionId: null, startAt: null, days: '', name: '' })
-      return
-    }
-    setSettings(parsed.settings)
-    setValue({ quizId: null, versionId: null, startAt: nextHour(new Date()),
-      days: String(parsed.settings.durationDays ?? 7), name: parsed.settings.name })
-  }
-
-  const run = useMutation({
-    mutationFn: () => {
-      const times = timesOf(value!)!
-      return importSettings(settings!, { quizId: value!.quizId!, versionId: value!.versionId!, ...times,
-        name: value!.name })
-    },
-    onSuccess: async (placed) => {
-      close()
-      if (placed.conditionsFailed) notify.error(t('publishing.transfer.conditionsFailed'))
-      await openPlaced(placed, t('publishing.transfer.imported'))
-    },
-  })
-
-  const close = () => {
-    setSettings(null)
-    setRefused(null)
-    setValue(null)
-  }
-  const ready = !!settings && !!value && value.versionId !== null && value.name.trim() !== '' && timesOf(value) !== null
-
-  return (
-    <>
-      <input ref={input} type="file" accept="application/json,.json" className="sr-only" tabIndex={-1}
-        aria-hidden data-testid={opener ? 'global-import-file' : 'publication-import-file'} onChange={(event) => {
-          const file = event.target.files?.[0]
-          event.target.value = ''
-          if (file) void chosen(file)
-        }} />
-      {!opener && (
-        <Button variant="outline" data-testid="publication-import" onClick={() => input.current?.click()}>
-          <Upload aria-hidden />
-          {t('publishing.transfer.import')}
-        </Button>
-      )}
-      <Dialog open={value !== null} onOpenChange={(open) => {
-        if (!open && !run.isPending) close()
-      }}>
-        <DialogContent data-testid="publication-import-dialog">
-          <form noValidate className="flex flex-col gap-4" onSubmit={(event) => {
-            event.preventDefault()
-            if (ready) run.mutate()
-          }}>
-            <DialogHeader>
-              <DialogTitle>{t('publishing.transfer.importTitle')}</DialogTitle>
-              <DialogDescription>{t('publishing.transfer.importText')}</DialogDescription>
-            </DialogHeader>
-            {refused && (
-              <Alert variant="destructive" data-testid="publication-import-refused">
-                <AlertDescription>{refused}</AlertDescription>
-              </Alert>
-            )}
-            {settings && value && (
-              <>
-                <p className="text-sm" data-testid="publication-import-summary">
-                  {t('publishing.transfer.summary', { name: settings.name, tiers: settings.tiers.length,
-                    conditions: settings.conditions.length })}
-                </p>
-                <PlacementFields value={value} update={(change) => setValue((v) => (v ? change(v) : v))}
-                  disabled={run.isPending}
-                  nameHint={t('publishing.transfer.nameHint')} />
-                {/* F-S7 (controller 2026-11-09): the quotas depend on the bank, so the file carries only the count. */}
-                <p className="text-muted-foreground text-sm" data-testid="publication-import-difficulty">
-                  {t('publishing.transfer.byDifficulty')}
-                </p>
-              </>
-            )}
-            {run.isError && <ProblemList problems={reasonsOf(run.error, t)} />}
-            <DialogFooter>
-              <Button type="button" variant="outline" disabled={run.isPending} onClick={close}>
-                {t('common.cancel')}
-              </Button>
-              {settings && (
-                <Button type="submit" disabled={!ready || run.isPending} aria-busy={run.isPending || undefined}
-                  data-testid="publication-import-confirm">
-                  {t('publishing.transfer.importConfirm')}
-                </Button>
-              )}
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-    </>
   )
 }

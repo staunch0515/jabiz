@@ -1,0 +1,105 @@
+import { formatDateTime } from '@jabiz/client'
+import { Check } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { SPONSOR } from '../messages'
+import { FileImage } from '../qb/FileImage'
+import './s33Messages'
+
+export interface PreviewChallenge {
+  publicationId: string
+  name: string
+  endAt: string
+}
+
+export interface PreviewProduct {
+  productId: string
+  name: string
+  image: string | null
+}
+
+export interface PagePreviewValues {
+  company: string
+  avatar: string | null
+  cover: string | null
+  /** The verified domain, when the company is verified now. */
+  domain: string | null
+  headline: string
+  intro: string
+  challenges: readonly PreviewChallenge[]
+  products: readonly PreviewProduct[]
+}
+
+/** The first letter of a name (any script), for a logo not uploaded yet. */
+const initialOf = (name: string) => Array.from(name.trim())[0]?.toUpperCase() ?? '·'
+
+/**
+ * The Sponsor page as Takers see it in the App (board S33's right column): a picture of a phone with the cover, the
+ * logo, the name, the verified line, the tagline, the live challenges, the products and "About us", drawn from what
+ * is typed. A picture, not the page: the App draws the real one.
+ */
+export function PagePreview({ values, language }: { values: PagePreviewValues; language: string }) {
+  const { t } = useTranslation(SPONSOR)
+  return (
+    <figure className="flex flex-col items-center gap-3" data-testid="s33-preview">
+      <figcaption className="text-muted-foreground text-sm" data-testid="s33-preview-label">
+        {t('s33.preview.label', { language })}
+      </figcaption>
+      <div className="bg-foreground w-full max-w-[300px] rounded-[2.25rem] p-2">
+        <div className="bg-card text-card-foreground overflow-hidden rounded-[1.75rem] pb-4">
+          <div className="bg-muted relative h-28">
+            {values.cover && <FileImage fileId={values.cover} variant="w640" alt="" className="size-full object-cover" />}
+            <div className="border-card bg-qb-desk-avatar text-qb-desk-avatar-foreground absolute -bottom-7 left-4 flex size-14
+              items-center justify-center overflow-hidden rounded-xl border-4 text-2xl font-bold">
+              {values.avatar
+                ? <FileImage fileId={values.avatar} variant="w128" alt="" className="size-full object-cover" />
+                : <span aria-hidden className="font-desk-serif">{initialOf(values.company || '·')}</span>}
+            </div>
+          </div>
+          <div className="flex flex-col gap-1 px-4 pt-9">
+            <p className="font-desk-serif text-lg font-bold" data-testid="s33-preview-company">
+              {values.company || t('s33.preview.noCompany')}
+            </p>
+            {values.domain && (
+              <p className="text-primary flex items-center gap-1 text-xs" data-testid="s33-preview-verified">
+                <Check aria-hidden className="size-3" />{t('s33.preview.verified', { domain: values.domain })}
+              </p>
+            )}
+            {values.headline && (
+              <p className="text-muted-foreground text-sm" data-testid="s33-preview-headline">{values.headline}</p>
+            )}
+          </div>
+          <div className="flex flex-col gap-2 px-4 pt-4">
+            <p className="text-xs font-semibold">{t('s33.preview.challenges')}</p>
+            {values.challenges.length === 0
+              ? <p className="text-muted-foreground text-xs">{t('s33.preview.noChallenges')}</p>
+              : values.challenges.slice(0, 3).map((c) => (
+                <div key={c.publicationId} className="bg-muted rounded-lg px-3 py-2" data-testid="s33-preview-challenge">
+                  <p className="truncate text-xs font-semibold">{c.name}</p>
+                  <p className="text-primary text-xs">{t('s33.preview.ends', { time: formatDateTime(c.endAt) })}</p>
+                </div>
+              ))}
+          </div>
+          {values.products.length > 0 && (
+            <div className="flex flex-col gap-2 px-4 pt-4" data-testid="s33-preview-products">
+              <p className="text-xs font-semibold">{t('s33.preview.products')}</p>
+              <div className="grid grid-cols-3 gap-2">
+                {values.products.slice(0, 3).map((p) => (
+                  <div key={p.productId} className="bg-muted aspect-[4/3] overflow-hidden rounded-md" title={p.name}>
+                    {p.image && <FileImage fileId={p.image} variant="w128" alt={p.name} className="size-full object-cover" />}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {values.intro.trim() && (
+            <div className="flex flex-col gap-1 px-4 pt-4">
+              <p className="text-xs font-semibold">{t('s33.preview.about')}</p>
+              <p className="text-muted-foreground line-clamp-2 text-xs" data-testid="s33-preview-about">{values.intro}</p>
+            </div>
+          )}
+        </div>
+      </div>
+      <p className="text-muted-foreground max-w-[300px] text-center text-xs">{t('s33.preview.note')}</p>
+    </figure>
+  )
+}

@@ -29,8 +29,9 @@ test('the platform lands on the operators’ home; a Sponsor sees their operator
   // Signed in ("Today") before going to another page, as the other Sponsor tests do.
   await expect(page.getByTestId('today-status')).toBeVisible()
   await page.goto('/sponsor/company')
-  const card = page.getByTestId('profile-operator')
-  await expect(card.getByTestId('profile-operator-name')).toHaveText(String(operator.name))
-  await expect(card.getByTestId('profile-operator-email')).toHaveAttribute('href', `mailto:${operator.contactEmail}`)
+  // Q119g (S30–32): the operator card, its name row and 写信给运营商 (a mail to the operator's address).
+  const card = page.getByTestId('company-operator')
+  await expect(card.getByTestId('company-operator-rows-name')).toContainText(String(operator.name))
+  await expect(card.getByTestId('company-operator-write')).toHaveAttribute('href', `mailto:${operator.contactEmail}`)
   await expectAccessible(page, 'your operator')
 })

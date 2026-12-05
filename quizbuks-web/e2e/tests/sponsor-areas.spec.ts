@@ -31,7 +31,9 @@ test('every old address of the Sponsor app leads to its new place', async ({ pag
   await expect(page).toHaveURL(/\/sponsor\/home$/)
   for (const rule of LEGACY) {
     await page.goto(`/sponsor${rule.example}`)
-    await expect(page, rule.example).toHaveURL(new URL(`/sponsor${rule.expect}`, page.url()).href)
+    // Q119g: the application's page leads an approved Sponsor (this one) on to the public page (S33).
+    const expected = rule.expect === '/company/basics' ? '/company/page' : rule.expect
+    await expect(page, rule.example).toHaveURL(new URL(`/sponsor${expected}`, page.url()).href)
   }
 })
 
@@ -64,6 +66,11 @@ test('the top row of areas, the name\'s menu, the bottom menu and drawer on a ph
   await expect(page).toHaveURL(/\/sponsor\/company\/staff$/)
   // S1, board D0: on a page under the name, the name is in the accent colour.
   await expect(page.getByTestId('avatar-menu-open')).toHaveClass(/\btext-primary\b/)
+  // Q119g (S30–S37): the Sponsor's pages share one row of tabs (the benefits only with a benefit role).
+  const row = page.getByTestId('company').getByRole('navigation')
+  await expect(row.getByRole('link')).toHaveText(['Public page', 'Sponsor profile', 'Staff',
+    'Challenges & achievements', 'Mail server'])
+  await expect(page.getByTestId('page-tab-staff')).toHaveAttribute('aria-current', 'page')
 
   // "+ New" from any page: a new quiz opens the quiz list's dialog.
   await page.getByTestId('global-create').click()
