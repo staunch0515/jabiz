@@ -1,6 +1,6 @@
 import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { SPONSOR } from '../messages'
@@ -329,6 +329,20 @@ describe('the transactions (board S24)', () => {
     } finally {
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 })
     }
+  })
+
+  it('choose another month from a menu that leaves the page reachable (no aria-hidden behind it)', async () => {
+    server()
+    open('/money/transactions')
+    await screen.findAllByTestId('ledger-row')
+    const chooser = screen.getByTestId('ledger-month')
+    expect(chooser).toHaveAccessibleName('月份 12 月（到今天）')
+    chooser.focus()
+    fireEvent.keyDown(chooser, { key: 'Enter' })
+    const november = await screen.findByRole('menuitemradio', { name: '11 月' })
+    expect(screen.getByTestId('money-transactions').closest('[aria-hidden="true"]')).toBeNull()
+    fireEvent.click(november)
+    await waitFor(() => expect(window.location.search).toContain('month=2026-11'))
   })
 
   it('narrow to an account from the address', async () => {

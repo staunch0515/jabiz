@@ -658,7 +658,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByTestId('ledger-sum-rewards')).toContainText('100 Kudos')
     await expectAccessible(page, at('sponsor transactions'))
     await page.getByTestId('ledger-month').click()
-    await expect(page.getByRole('option').first()).toBeVisible()
+    await expect(page.getByRole('menuitemradio').first()).toBeVisible()
     await expectAccessible(page, at('sponsor transactions month chooser'))
     await page.keyboard.press('Escape')
     await page.setViewportSize({ width: 390, height: 844 })

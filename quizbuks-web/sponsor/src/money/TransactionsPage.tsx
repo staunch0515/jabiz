@@ -4,12 +4,12 @@ import {
   Button,
   cn,
   DataTable,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
   SegmentedControl,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Skeleton,
   notify,
   type ColumnDef,
@@ -17,7 +17,7 @@ import {
   useIsMobile,
 } from '@jabiz/ui'
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
-import { ChevronRight, Download, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, Download, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
@@ -100,17 +100,28 @@ export function TransactionsPage() {
     <section className="flex flex-col gap-5" data-testid="money-transactions">
       <AreaPageHeader title={t('money.title')} description={t('money.intro')} />
       <div className="flex flex-wrap items-center gap-3">
-        <label htmlFor="ledger-month" className="text-sm font-semibold">{t('money.ledger.month')}</label>
-        <Select value={filters.month} onValueChange={(month) => go({ month })}>
-          <SelectTrigger id="ledger-month" className="w-52" data-testid="ledger-month">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {months.map((month) => (
-              <SelectItem key={month} value={month}>{monthLabel(month, month === monthOf(now))}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <span id="ledger-month-label" className="text-sm font-semibold">{t('money.ledger.month')}</span>
+        {/* A menu that is not modal, not a Select: a Select hides the page with aria-hidden while it stays focusable
+            (axe aria-hidden-focus; @jabiz/ui's DropdownMenu note). It looks the same as the board's chooser. */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            {/* The menu gives the trigger its own id: the name is the label and the month shown. */}
+            <Button variant="outline" data-testid="ledger-month"
+              aria-labelledby="ledger-month-label ledger-month-value"
+              className="w-52 justify-between font-normal">
+              <span id="ledger-month-value">{monthLabel(filters.month, filters.month === monthOf(now))}</span>
+              <ChevronDown aria-hidden className="text-muted-foreground size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-52">
+            <DropdownMenuRadioGroup value={filters.month} onValueChange={(month) => go({ month })}>
+              {months.map((month) => (
+                <DropdownMenuRadioItem key={month} value={month}>
+                  {monthLabel(month, month === monthOf(now))}</DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <SegmentedControl<AccountFilter> value={filters.account} onChange={(account) => go({ account })}
           aria-label={t('money.ledger.accountsLabel')} data-testid="ledger-account"
           options={ACCOUNT_FILTERS.map((key) => ({ value: key, label: t(`money.ledger.filters.${key}`) }))} />
