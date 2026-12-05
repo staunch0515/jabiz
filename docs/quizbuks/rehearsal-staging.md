@@ -131,7 +131,9 @@
 ## 10. 清空后恢复五个样板（F-F11c 演练；Q119m 起经首发配置；运维 §7.49）
 
 这一节把运维 §7.49 的恢复排成演练的步骤，并给出记录表：每一步做什么、在哪里、由谁做、记哪个时间。命令与细节以依据为准（DEPLOY"重置 staging（演练前）"的第 5' 步）。
-**部署**：每次合并到 `1.3/quizbuks` 都会自动部署到 staging（`.github/workflows/quizbuks-deploy.yml`）；演练用合并后自动部署的版本。样板配置与 5 个包在仓库 `docs/quizbuks/first-launch-samples/`，重置前不需要导出什么。
+**部署**：每次合并到 `1.3/quizbuks` 都会自动部署到 staging（`.github/workflows/quizbuks-deploy.yml`）；演练用合并后自动部署的版本。样板配置与 5 个包将放在仓库 `docs/quizbuks/first-launch-samples/`，重置前不需要导出什么。
+
+> **样板配置还没有进仓库**（Q119m 的后续 PR，等需求方的 5 个包文件）：在此之前不能照本节演练首发恢复，重置后按运维 §7.49 开头的提示手工重建样板。样板配置进仓库时删去这段提示。
 
 ### 10.1 步骤
 
