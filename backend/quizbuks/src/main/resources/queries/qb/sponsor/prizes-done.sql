@@ -30,8 +30,10 @@ list:
 permissions: [qb.publication.write]
 ---*/
 -- The sponsor's own only (the datasets' scope). how says how it was done, as the page writes it:
---   SCANNED  the taker scanned the counter's rotating code (handed over, nobody confirmed);
---   SELF     the sponsor confirmed a claim;  STAFF  one of the sponsor's staff did (handlerName, Q39);
+--   STAFF    one of the sponsor's staff handed it over (handlerName, Q39): confirmed a claim, or the taker scanned
+--            the code on the staff member's phone (a rotating code records who issued it as redeemedBy);
+--   SCANNED  the taker scanned the counter's rotating code, the sponsor's own (nobody confirmed);
+--   SELF     the sponsor confirmed a claim;
 --   PAID     a cash reward marked paid (Q32);  SENT  a digital prize delivered (Q33).
 -- Another sponsor's benefit is handed over by its provider, not here (fulfillerId), as in qb.sponsor.redemptions.
 -- The text is found as written: strpos takes it literally. handledBy keeps the store rows a person handed over, as how
@@ -42,9 +44,9 @@ FROM (
     SELECT
         CAST(r.{{QbRedemption.redemptionId}} AS varchar(36)) AS itemId,
         CAST('STORE' AS varchar(10))                         AS kind,
-        CAST(CASE WHEN r.{{QbRedemption.claimKind}} = 'ROTATING' THEN 'SCANNED'
-                  WHEN r.{{QbRedemption.redeemedBy}} = r.{{QbRedemption.publisherId}} THEN 'SELF'
-                  ELSE 'STAFF' END AS varchar(10))           AS how,
+        CAST(CASE WHEN r.{{QbRedemption.redeemedBy}} <> r.{{QbRedemption.publisherId}} THEN 'STAFF'
+                  WHEN r.{{QbRedemption.claimKind}} = 'ROTATING' THEN 'SCANNED'
+                  ELSE 'SELF' END AS varchar(10))            AS how,
         b.{{QbProfile.displayName}}                          AS handlerName,
         p.{{QbProfile.displayName}}                          AS takerName,
         r.{{QbRedemption.description}}                       AS description,
@@ -59,10 +61,10 @@ FROM (
                              AND r.{{QbRedemption.redeemedBy}} <> r.{{QbRedemption.publisherId}}
     WHERE r.{{QbRedemption.status}} = 'REDEEMED' AND r.{{QbRedemption.fulfillerId}} IS NULL
       AND (CAST(:handledBy AS text) IS NULL
-           OR r.{{QbRedemption.claimKind}} <> 'ROTATING'
-              AND (CAST(:handledBy AS text) = 'SELF' AND r.{{QbRedemption.redeemedBy}} = r.{{QbRedemption.publisherId}}
-                   OR r.{{QbRedemption.redeemedBy}} <> r.{{QbRedemption.publisherId}}
-                      AND r.{{QbRedemption.redeemedBy}} = CAST(:handledBy AS text)))
+           OR CAST(:handledBy AS text) = 'SELF' AND r.{{QbRedemption.redeemedBy}} = r.{{QbRedemption.publisherId}}
+              AND r.{{QbRedemption.claimKind}} IS DISTINCT FROM 'ROTATING'
+           OR r.{{QbRedemption.redeemedBy}} <> r.{{QbRedemption.publisherId}}
+              AND r.{{QbRedemption.redeemedBy}} = CAST(:handledBy AS text))
     UNION ALL
     SELECT
         CAST(k.{{QbCashReward.cashRewardId}} AS varchar(36)),

@@ -386,7 +386,9 @@ test.describe.serial('the first launch\'s loop', () => {
         }, { message: 'the prize is handed over', timeout: 30_000 }).toBe('REDEEMED')
         await page.goto('/sponsor/scholars/prizes')
         // Q119e (S15–17): among today's done, handed over by Kai.
-        const row = page.getByTestId('prizes-done').getByTestId('prize-done-row').filter({ hasText: 'Rin' })
+        // Rin's digital prize is done today too: the row handed over at the counter is the store one.
+        const row = page.getByTestId('prizes-done').locator('[data-testid="prize-done-row"][data-kind="STORE"]')
+          .filter({ hasText: 'Rin' })
         await expect(row).toHaveAttribute('data-how', 'STAFF')
         await expect(row).toContainText('Kai')
         await accessibleInBoth(page, 'sponsor redeemed prizes')
