@@ -69,7 +69,7 @@ describe('the areas (F-F3, Q119a)', () => {
     expect(placeOf('/company/page/stats')?.view?.key).toBe('stats')
     expect(placeOf('/company/staff')?.tab.key).toBe('staff')
     expect(placeOf('/company')?.view?.key).toBe('overview')
-    expect(placeOf('/company/library/media')?.view?.key).toBe('media')
+    expect(placeOf('/company/library/media')?.tab.key).toBe('library')
     expect(placeOf('/company/products')?.tab.key).toBe('products')
     expect(placeOf('/company/inbox')?.tab.key).toBe('inbox')
     expect(placeOf('/quizzes/q1')?.tab.key).toBe('quizzes')

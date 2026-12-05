@@ -4,6 +4,7 @@ import { TodayPage } from '../today/TodayPage'
 import { analyticsIdOf } from '../analytics/api'
 import { PublicationAnalyticsPage } from '../analytics/PublicationAnalyticsPage'
 import { AssetsPage, tabOf } from '../assets/AssetsPage'
+import { ProductsPage } from '../products/ProductsPage'
 import {
   BENEFIT_CONVERSATIONS_PATH,
   BENEFITS_PATH,
@@ -78,6 +79,7 @@ import {
   REDEEM_PATH,
   STATS_PATH,
   TRANSACTIONS_PATH,
+  PRODUCTS_PATH,
   WALLET_PATH,
 } from './paths'
 
@@ -125,8 +127,10 @@ export function pageOf(path: string, search: string, state: ShellState): ReactNo
     return <PublicationPage key={publicationTab.id} publicationId={publicationTab.id} tab={publicationTab.tab} />
   }
 
+  // Q119i (board S29b): the products are a page of their own.
+  if (path === PRODUCTS_PATH) return <ProductsPage adding={adding} />
   const assetTab = tabOf(path)
-  // One page for all the tabs: what is chosen on it ("only the unused") stays when the tab changes.
+  // One page for all the views: the search and the chosen asset stay when the view changes.
   if (assetTab) return <AssetsPage key={adding ? 'new' : 'library'} tab={assetTab} adding={adding} />
 
   if (path === REDEEM_PATH) return <RedeemPage />

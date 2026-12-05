@@ -1,0 +1,76 @@
+# Where a product shows (Q119i, board S29b): sponsor A ticks a new product on their public page and with one quiz,
+# in one save; a question's product of that quiz stays as it is. A then moves it to the other quiz and off the page,
+# and at last unticks everything: the product is not listed. A fourth product for a full quiz is refused and nothing
+# of it is saved. The public pages themselves are in ProductPlacementIT (a scenario cannot publish a page yet).
+name: Where a product shows
+clock: 2026-10-01T00:00:00Z
+actor: { id: sponsor-a, permissions: [qb.content.write, qb.sponsor.me] }
+steps:
+  - note: Setup creates the products' limit (qb.products.max).
+    actor: { id: installer, permissions: ["*"] }
+    process: QB_SETUP@latest
+    input: {}
+  - process: QB_QUIZ_SAVE@latest
+    input: { title: Bread, shuffleQuestions: false }
+    save: { bread: $.quizId }
+  - process: QB_QUIZ_SAVE@latest
+    input: { title: Cake, shuffleQuestions: false }
+    save: { cake: $.quizId }
+  - process: QB_PRODUCT_SAVE@latest
+    input: { name: Rye, price: "100", currency: JPY, shopUrl: "https://shop.example/rye", listed: true }
+    save: { rye: $.productId }
+  - process: QB_QUIZ_PRODUCTS_SET@latest
+    input: { quizId: "${bread}", quizProducts: ["${rye}"], questionProducts: [{ questionNo: 2, productId: "${rye}" }] }
+
+  - note: A new product, on the page and with Bread, saved at once.
+    advanceClock: PT5M
+  - process: QB_PRODUCT_PLACEMENT_SET@latest
+    input:
+      product: { name: Bun, price: "200", currency: JPY, shopUrl: "https://shop.example/bun", listed: true }
+      onPage: true
+      quizIds: ["${bread}"]
+    expectOutput: { status: LISTED, quizzes: 1 }
+    save: { bun: $.productId, rev: $.revision }
+
+  - note: Moved to Cake and off the page; Bread keeps Rye and its question's product.
+    advanceClock: PT5M
+  - process: QB_PRODUCT_PLACEMENT_SET@latest
+    input:
+      product: { productId: "${bun}", name: Bun, price: "200", currency: JPY, shopUrl: "https://shop.example/bun",
+        listed: true, baseRevision: "${rev}" }
+      onPage: false
+      quizIds: ["${cake}"]
+    expectOutput: { status: LISTED, quizzes: 2 }
+    save: { rev: $.revision }
+
+  - note: Shown nowhere, it is not listed.
+    advanceClock: PT5M
+  - process: QB_PRODUCT_PLACEMENT_SET@latest
+    input:
+      product: { productId: "${bun}", name: Bun, price: "200", currency: JPY, shopUrl: "https://shop.example/bun",
+        listed: true, baseRevision: "${rev}" }
+      onPage: false
+      quizIds: []
+    expectOutput: { status: UNLISTED, quizzes: 1 }
+
+  - note: Cake gets three; a fourth is refused and not saved.
+    process: QB_QUIZ_PRODUCTS_SET@latest
+    input: { quizId: "${cake}", quizProducts: ["${rye}", "${bun}"] }
+  - process: QB_PRODUCT_PLACEMENT_SET@latest
+    input:
+      product: { name: Roll, price: "50", currency: JPY, shopUrl: "https://shop.example/roll", listed: true }
+      onPage: false
+      quizIds: ["${cake}"]
+    expectOutput: { status: LISTED, quizzes: 1 }
+  - expectError:
+      process: QB_PRODUCT_PLACEMENT_SET@latest
+      input:
+        product: { name: Bagel, price: "80", currency: JPY, shopUrl: "https://shop.example/bagel", listed: true }
+        onPage: true
+        quizIds: ["${cake}"]
+      status: 422
+      ruleCode: QB_QUIZ_PRODUCTS
+
+snapshot:
+  entities: [QbSponsorProduct, QbQuizProduct]
+  asOf: end

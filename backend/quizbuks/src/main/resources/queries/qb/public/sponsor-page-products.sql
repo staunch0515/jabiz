@@ -28,7 +28,8 @@ list:
   sorts: [seq]
   defaultSort: { field: seq, asc: true }
 ---*/
--- Listed products only (their dataset's fixed scope), of a published page only (the join).
+-- Listed products only (their dataset's fixed scope), of a published page only (the join); Q119i: those ticked for the
+-- page only (a product may show with the quizzes alone).
 SELECT
     pr.{{QbSponsorProduct.productId}}   AS productId,
     -- Q73c: in the page's language shown when the product is translated into it, else as written (textLanguage says
@@ -55,3 +56,4 @@ CROSS JOIN LATERAL (
                      ORDER BY u.i LIMIT 1),
         split_part(coalesce(p.{{QbSponsorPage.languages}}, p.{{QbSponsorPage.language}}), ',', 1)) AS lang) dl
 WHERE p.{{QbSponsorPage.handle}} = :handle
+  AND pr.{{QbSponsorProduct.onPage}}

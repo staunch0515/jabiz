@@ -305,6 +305,19 @@ class AssetUseIT extends PlayItSupport {
             .containsEntry("assetRevision", 1).containsEntry("currentRevision", 2)
             .containsEntry("publicationId", publicationId).containsEntry("targetName", "Coffee week");
         assertThat(byKind.get(QbAssets.QUIZ_COVER)).containsEntry("stale", false).containsEntry("quizId", quizId);
+        // Q119i (board S29): each place says the state of what it is in.
+        assertThat(byKind.get(QbAssets.PUBLICATION_REDEEM)).containsEntry("publicationStatus", "LIVE")
+            .containsEntry("quizStatus", null);
+        assertThat(byKind.get(QbAssets.QUIZ_COVER)).containsEntry("quizStatus", "DRAFT")
+            .containsEntry("publicationStatus", null);
+        // And the library's row counts the places holding an older copy, and the publications.
+        Map<String, Map<String, Object>> stats = items("qb.sponsor.asset-stats", token, Map.of("limit", 100))
+            .stream().collect(Collectors.toMap(row -> String.valueOf(row.get("assetId")), row -> row));
+        assertThat(stats.get(lib.redeem())).containsEntry("uses", 1).containsEntry("staleUses", 1)
+            .containsEntry("publicationUses", 1);
+        assertThat(stats.get(lib.image())).containsEntry("uses", 1).containsEntry("staleUses", 0)
+            .containsEntry("publicationUses", 0);
+        assertThat(stats.get(lib.article())).containsEntry("uses", 0).containsEntry("staleUses", 0);
         // A submitted publication is saved no more: its record stays as it was.
         assertThat(use(QbAssets.PUBLICATION_REDEEM, publicationId)).containsEntry("asset_revision", BigDecimal.ONE);
     }

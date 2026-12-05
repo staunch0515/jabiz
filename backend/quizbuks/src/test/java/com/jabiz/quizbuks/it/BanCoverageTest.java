@@ -93,6 +93,7 @@ class BanCoverageTest extends PlayItSupport {
     static final Map<String, String> BAN_AFTER_LOCK = new TreeMap<>(Map.ofEntries(
         Map.entry("QB_CONSENT_ACCEPT", LOCK_FIRST),
         Map.entry("QB_PRODUCT_DELETE", LOCK_FIRST),
+        Map.entry("QB_PRODUCT_PLACEMENT_SET", LOCK_FIRST),
         Map.entry("QB_PRODUCT_SAVE", LOCK_FIRST),
         Map.entry("QB_PROFILE_ATTRIBUTES_SAVE", LOCK_FIRST),
         Map.entry("QB_PROFILE_SAVE", LOCK_FIRST),

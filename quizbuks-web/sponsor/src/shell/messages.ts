@@ -39,7 +39,6 @@ const en = {
       money: { accounts: { wallet: 'Kudos wallet', account: 'Platform fee account', ai: 'AI credit' } },
       company: {
         page: { page: 'Your page', basics: 'Basics', stats: 'Statistics' },
-        library: { all: 'All', media: 'Media', text: 'Texts', prize: 'Prizes' },
         profile: { overview: 'Overview', verification: 'Company verification' },
         challenges: { challenges: 'Challenges', certificates: 'Certificates' },
         benefits: { catalog: 'Catalog', offers: 'My benefits', conversations: 'Inquiries', purchases: 'Purchases' },
@@ -111,7 +110,6 @@ const zh: typeof en = {
       money: { accounts: { wallet: '学分钱包', account: '平台费账户', ai: 'AI 额度' } },
       company: {
         page: { page: '你的主页', basics: '基本信息', stats: '统计' },
-        library: { all: '全部', media: '素材', text: '文字', prize: '奖品' },
         profile: { overview: '概况', verification: '企业认证' },
         challenges: { challenges: '挑战', certificates: '证书' },
         benefits: { catalog: '权益目录', offers: '我的权益', conversations: '洽谈', purchases: '采购单' },
@@ -185,7 +183,6 @@ const ja: typeof en = {
       money: { accounts: { wallet: 'クドスウォレット', account: 'プラットフォーム利用料アカウント', ai: 'AI クレジット' } },
       company: {
         page: { page: 'あなたのページ', basics: '基本情報', stats: '統計' },
-        library: { all: 'すべて', media: '素材', text: 'テキスト', prize: '賞品' },
         profile: { overview: '概要', verification: '企業認証' },
         challenges: { challenges: 'チャレンジ', certificates: '証明書' },
         benefits: { catalog: '特典カタログ', offers: '自社の特典', conversations: '商談', purchases: '購入' },
