@@ -230,7 +230,11 @@ describe('the skill maps (S13)', () => {
     expect(await screen.findByTestId('skill-node-name')).toHaveValue('Senior guest')
     expect(screen.getByTestId('skill-award')).toBeInTheDocument()
     // The achievement item says where it is earned, as the catalog does.
-    expect(await screen.findByText('37 hold it · earned by lighting Field in “Tea mountain”')).toBeInTheDocument()
+    // The quoted map name is its own unbreakable span; the sub-line is matched whole.
+    const sub = '37 hold it · earned by lighting Field in “Tea mountain”'
+    expect(await screen.findByText((_, el) => el?.textContent === sub && el.tagName === 'SPAN'
+      && !el.className.includes('whitespace-nowrap'))).toBeInTheDocument()
+    expect(screen.getByText('“Tea mountain”')).toHaveClass('whitespace-nowrap')
     const medals = await screen.findAllByTestId('skill-medal')
     expect(medals.some((m) => m.closest('[data-dashed]'))).toBe(true)
   })

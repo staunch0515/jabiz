@@ -5,7 +5,7 @@ import {
 } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { X } from 'lucide-react'
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import type { I18nText } from '../qb/legal'
@@ -28,6 +28,13 @@ export function withText(text: I18nText | null, value: string): I18nText | null 
   const next = { ...(text ?? {}), [language()]: value }
   if (!value) delete next[language()]
   return Object.keys(next).length > 0 ? next : null
+}
+
+/** A text with every quoted name (「…」, “…”) kept on one line: a line may break between words, never inside a name. */
+export function keepNames(text: string): ReactNode {
+  const parts = text.split(/(「[^」]*」|“[^”]*”)/)
+  return parts.length === 1 ? text : parts.map((part, i) => (i % 2 === 1
+    ? <span key={i} className="whitespace-nowrap">{part}</span> : part))
 }
 
 /** A name to show (in any language there is), or the editor's "(no name)". */
@@ -146,13 +153,17 @@ export function NodePanel({ draft, node, onChange, effect, catalog, conditionAch
             const before = !isGroup(item) && !('passed' in item) && allowedBefore
             const on = !isGroup(item) && item.beforeAnswer === true
             return (
+              // Wide: label | title | pill and ×, the sub-line under the title to the row's end. Phone: label with
+              // the pill and × on top, then the title and the sub-line across the whole row.
               <li key={index} data-testid="skill-condition-item"
-                className={cn('flex items-start gap-2.5 rounded-[10px] px-3 py-2.5', shownItem.tone)}>
-                {shownItem.kind && <span className="w-14 flex-none pt-0.5 text-xs font-bold">{shownItem.kind}</span>}
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="text-[15px] font-semibold">{shownItem.text}</span>
-                  {shownItem.sub && <span className="text-xs opacity-85">{shownItem.sub}</span>}
-                </span>
+                className={cn('grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 rounded-[10px] px-3',
+                  'py-2.5 sm:grid-cols-[3rem_minmax(0,1fr)_auto] sm:gap-y-0.5', shownItem.tone)}>
+                <span className="col-start-1 row-start-1 pt-0.5 text-xs font-bold">{shownItem.kind}</span>
+                <span className="col-span-2 row-start-2 text-[15px] font-semibold sm:col-span-1 sm:col-start-2
+                  sm:row-start-1">{keepNames(shownItem.text)}</span>
+                {shownItem.sub && <span className="col-span-2 row-start-3 text-xs opacity-85 sm:col-start-2
+                  sm:row-start-2">{keepNames(shownItem.sub)}</span>}
+                <span className="col-start-2 row-start-1 flex items-center gap-1.5 sm:col-start-3">
                 {before && (
                   <Button type="button" size="sm" variant="outline" aria-pressed={on} disabled={locked}
                     data-testid="skill-before-answer"
@@ -169,6 +180,7 @@ export function NodePanel({ draft, node, onChange, effect, catalog, conditionAch
                   onClick={() => setGroup(withoutItem(group, index))}>
                   <X aria-hidden className="size-3.5" />
                 </Button>
+                </span>
               </li>
             )
           })}
