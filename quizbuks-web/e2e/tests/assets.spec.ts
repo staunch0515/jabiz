@@ -46,7 +46,7 @@ test('a Sponsor saves a cover to the library, chooses it for another quiz and se
     await expect(page.getByTestId('heading-saved')).toBeVisible()
 
     // The library: the asset, changed; where it is used now says older content.
-    await openArea(page, 'quizzes', 'library')
+    await openArea(page, 'company', 'library')
     const row = page.getByTestId('asset-row').filter({ hasText: name })
     await expect(row).toBeVisible()
     await expectAccessible(page, 'sponsor asset library')

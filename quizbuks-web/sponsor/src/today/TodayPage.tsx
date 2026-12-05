@@ -168,7 +168,8 @@ function TodayHead({ now, fresh }: { now: Date; fresh: boolean }) {
         {/* `today-status`: signed in and the Sponsor read, with its review state (the end-to-end tests wait for it). */}
         <h1 className="truncate text-[22px] leading-7 font-bold outline-none" data-slot="page-title" tabIndex={-1}
           data-testid="today-status" data-status={sponsor.data?.reviewStatus ?? 'NONE'}>
-          {name}
+          {/* A Sponsor not yet named (onboarding) still has a heading: an empty one is hidden and says nothing. */}
+          {name || t('shell.areas.home')}
         </h1>
         <span className="text-muted-foreground text-sm" data-testid="today-head-line">{line}</span>
       </div>
