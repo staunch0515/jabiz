@@ -58,6 +58,8 @@ export function EntryPages({ children }: { children: ReactNode }) {
       look="panel"
       languageChoice="links"
       appearance={false}
+      // S2: the ✓ ✉ ! above each card's title.
+      titleIcons
       brand={<Wordmark name={t('brand')} compact />}
       intro={useEntryIntro()}
       notices={notices}

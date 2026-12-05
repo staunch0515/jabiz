@@ -40,6 +40,13 @@ const en = {
       start: 'Start the challenge',
       none: 'No challenge is open at the moment; come back later.',
     },
+    // S5: the consent line, both texts linked inside it.
+    terms: {
+      agree: 'I have read and agree to the {{terms}} and the {{privacy}}.',
+      sponsorVersion: 'Sponsor terms (version {{n}})',
+      sponsor: 'Sponsor terms',
+      privacy: 'privacy policy',
+    },
     form: {
       title: '③ Company details',
       hint: 'The operator reviews these; once approved, the company name, introduction and logo are what Takers see on each of your quizzes (change them later under "{{company}} › Public page").',
@@ -105,6 +112,13 @@ const zh: typeof en = {
       start: '开始挑战',
       none: '现在没有开放的挑战，晚点再来。',
     },
+    // S5：同意的一行，两份文本的链接在句中。
+    terms: {
+      agree: '我已阅读并同意 {{terms}} 和 {{privacy}}',
+      sponsorVersion: '发起方条款（第 {{n}} 版）',
+      sponsor: '发起方条款',
+      privacy: '隐私政策',
+    },
     form: {
       title: '③ 公司资料',
       hint: '运营商据此审核；通过后，公司名、简介、标志就是学者在每个知识问答上看到的（之后在「{{company}} › 公开主页」里改）。',
@@ -169,6 +183,13 @@ const ja: typeof en = {
       body: 'アプリでプラットフォームの公式動画を見て、いくつか答えます。合格すると点灯し、申請を提出できます。',
       start: 'チャレンジを始める',
       none: 'いまは受けられるチャレンジがありません。あとでまた来てください。',
+    },
+    // S5：同意の一文。二つの文書へのリンクを文中に置く。
+    terms: {
+      agree: '{{terms}}と{{privacy}}を読み、同意します',
+      sponsorVersion: '主催者規約（第 {{n}} 版）',
+      sponsor: '主催者規約',
+      privacy: 'プライバシーポリシー',
     },
     form: {
       title: '③ 会社情報',

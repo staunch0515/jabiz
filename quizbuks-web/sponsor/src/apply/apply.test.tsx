@@ -48,7 +48,8 @@ function server(given: Given = {}) {
         return json(200, { items: [{ gated: given.gate?.gated ?? true, open: given.gate?.open ?? true,
           publicationId: given.gate?.publicationId ?? null, operatorName: '东京茶文化运营中心' }] })
       case '/api/queries/qb.me.consents':
-        return json(200, { items: [] })
+        // An applicant has the texts in effect to accept; a sponsor of before has accepted them (no consent prompt).
+        return json(200, { items: given.sponsor ? [] : CONSENTS })
       case '/api/queries/qb.sponsor.reward-methods':
         return json(200, { items: [{ methods: 'PLATFORM', own: false }] })
       case '/api/processes/QB_SPONSOR_APPLICATION_DRAFT_SAVE/latest':
@@ -59,6 +60,14 @@ function server(given: Given = {}) {
   })
   return { posted }
 }
+
+/** The texts in effect: the Sponsor terms' third version and the privacy policy. */
+const CONSENTS = [
+  { kind: 'TERMS_SPONSOR', versionId: 'v3', versionNo: 3, title: { zh: '发起方条款' }, changeSummary: null,
+    requiresConsent: true, effectiveAt: '2026-10-01T00:00:00Z', toAccept: 3, accepted: null, mustAccept: true },
+  { kind: 'PRIVACY', versionId: 'p1', versionNo: 1, title: { zh: '隐私政策' }, changeSummary: null,
+    requiresConsent: true, effectiveAt: '2026-09-01T00:00:00Z', toAccept: 1, accepted: null, mustAccept: true },
+]
 
 const ZH_COMPANY = { contactName: '陈静', company: '云岭茶舍', intro: '我们在云南临沧的山上和茶农一起做茶。',
   avatar: null, revision: 1 }
@@ -108,6 +117,12 @@ describe('the application (board S5)', () => {
     expect(screen.getByTestId('apply-operator')).toHaveTextContent('运营商：东京茶文化运营中心')
     expect(screen.getByTestId('apply-note')).toHaveTextContent(
       '提交后一般一个工作日内有结果，会寄邮件给你。在这之前可以先写知识问答，只是不能发布。')
+    // The consent in one line, both texts linked in it, the terms' version the one in effect.
+    expect(await screen.findByTestId('apply-terms-sponsor')).toHaveTextContent('发起方条款（第 3 版）')
+    expect(screen.getByTestId('apply-terms-block')).toHaveTextContent('我已阅读并同意 发起方条款（第 3 版） 和 隐私政策')
+    expect(screen.getByTestId('apply-terms-privacy')).toHaveAttribute('href', expect.stringContaining('?v=1'))
+    // The board's buttons are pills.
+    for (const id of ['apply-save', 'apply-submit']) expect(screen.getByTestId(id)).toHaveClass('rounded-full')
     expect(screen.getByTestId('apply-save')).toHaveTextContent('先保存')
     expect(screen.getByTestId('apply-submit')).toHaveTextContent('提交申请')
     expect(container.textContent).not.toMatch(/顾客|您/)
@@ -158,7 +173,8 @@ describe('the application (board S5)', () => {
     server({ sponsor: { ...ZH_COMPANY, reviewStatus: 'PENDING', submittedAt: '2026-12-02T05:00:00Z' } })
     render(<App />)
     expect(await screen.findByTestId('apply-step-review')).toHaveAttribute('aria-current', 'step')
-    expect(screen.getByTestId('apply-step-review')).toHaveTextContent('提交')
+    // To the minute, as a person says it: "12月2日 14:00 提交".
+    expect(screen.getByTestId('apply-step-review')).toHaveTextContent(/12月2日 \d{2}:\d{2} 提交$/)
     expect(screen.getByTestId('apply-step-company')).toHaveAttribute('data-mark', 'done')
     expect(screen.getByTestId('apply-company')).toHaveAttribute('readonly')
     expect(screen.queryByTestId('apply-save')).toBeNull()

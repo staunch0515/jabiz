@@ -199,6 +199,10 @@ function SignUpPage() {
     <EntryLayoutProvider intro={{ ...intro, aside: <BecomingSteps /> }}>
       <SignUpForm {...navigation} brand={<Wordmark name={t('brand')} />} signInPath="/login" signUpPath="/signup" tabs
         oidc={{ returnTo: '/', layout: 'icons' }}
+        // S1b: the providers first, then the name, the address and one password with the entry's rule; the mails
+        // are in the page's language, asked of nobody. S2 ①: the mailed card with its two buttons.
+        lead={t('public.signUpLead')} providersFirst nameFirst confirmPassword={false} mailLanguage={false}
+        emailHint={t('public.signUpEmailHint')} passwordRule sentActions="buttons"
         note={<span data-testid="signup-terms">
           {t('public.signUpTermsBefore')}<LegalLink kind="TERMS_SPONSOR" />{t('public.signUpTermsAnd')}
           <LegalLink kind="PRIVACY" />{t('public.signUpTermsAfter')}
@@ -223,8 +227,11 @@ function Routes() {
   // The blocks of mailed links read the address themselves, once: the token is removed from it right away.
   if (path === UNSUBSCRIBE_PATH) return frame(<MailUnsubscribe brand={brand} search={search} />)
   if (MAIL_PAGES.has(path)) {
+    // S2: one new password, no "use another address" when joining, a link that is no good leads back to signing
+    // in (⑥), and "not me" beside signing in with a mailed link (⑤).
     return frame(<MailLinkPage {...navigation} page={path.slice('/auth/'.length)} brand={brand}
-      signInPath="/login" passwordResetPath="/password-reset" />)
+      signInPath="/login" passwordResetPath="/password-reset" confirmPassword={false} otherAddress={false}
+      invalidLink="signIn" notMe />)
   }
   // No identity provider is offered to sponsors by default (Q-6); a deployment that configures one gets its return.
   if (path === '/login/oidc') {
@@ -271,6 +278,7 @@ function Routes() {
         }} passwordResetPath="/password-reset" signInPath="/login" signUpPath="/signup" tabs
         // Suggestion ③ and S1a: passkeys first, then the providers, the address and password last.
         order={['passkey', 'providers', 'password']} oidcLayout="responsive" userNameLabel="email" passkey
+        passkeyHint={t('public.passkeyHint')}
         // A taker's account (with a password or Google alone) has no sponsor role yet: the Sponsor app refuses it
         // until the account joins by signing up with its address (Q37). S1a: the grey note at the card's foot.
         below={<span data-testid="signin-taker-account">{t('public.takerAccount')}</span>} />,

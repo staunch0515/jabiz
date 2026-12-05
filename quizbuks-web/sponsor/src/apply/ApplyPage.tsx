@@ -1,4 +1,4 @@
-import { ApiError, formatDateTime, resendVerification, uploadFile, useAuth } from '@jabiz/client'
+import { ApiError, i18n, resendVerification, uploadFile, useAuth } from '@jabiz/client'
 import {
   Alert,
   AlertDescription,
@@ -7,6 +7,7 @@ import {
   AvatarFallback,
   Badge,
   Button,
+  Checkbox,
   cn,
   DropdownMenu,
   DropdownMenuContent,
@@ -38,13 +39,15 @@ import { takeApplyDraft } from '../profile/transfer'
 import { APP_BASE } from '../publishing/paths'
 import { applyAsSponsor, CONTENT_LANGUAGES, contentLanguageOf, type ContentLanguage, type Sponsor,
   type SponsorInput } from '../qb/api'
-import { CONSENTS_QUERY, useMyConsents } from '../qb/ConsentGate'
+import { CONSENTS_QUERY, LegalLink, useMyConsents } from '../qb/ConsentGate'
 import { FileImage } from '../qb/FileImage'
 import { CODE, FILE_POLICY, LEGAL } from '../qb/ids'
 import { QB } from '../qb/messages'
 import { fieldProblem, generalProblem } from '../qb/problems'
 import { Link, navigate } from '../qb/router'
-import { acceptedVersions, TermsAgreement } from '../qb/TermsAgreement'
+import type { ConsentState } from '../qb/legal'
+import { acceptedVersions } from '../qb/TermsAgreement'
+import { shortDate } from '../rows/RowList'
 import { initialOf } from '../shell/SponsorMenu'
 import { claimSource, remembered } from '../trial/claim'
 import { APPLY_QUERY, readApplied, readApplyGate, readDraft, saveDraft, type ApplicationDraft,
@@ -164,7 +167,7 @@ export function ApplyPage({ onSignOut }: { onSignOut: () => void }) {
     { key: 'company', mark: markOf('company', stage),
       sub: status === 'REJECTED' ? t('apply.sub.companyRejected') : t('apply.sub.company') },
     { key: 'review', mark: markOf('review', stage), sub: status === 'PENDING' && sponsor.data?.submittedAt
-      ? t('apply.sub.reviewSince', { time: formatDateTime(sponsor.data.submittedAt) }) : t('apply.sub.review') },
+      ? t('apply.sub.reviewSince', { time: shortDate(new Date(sponsor.data.submittedAt), i18n.language, true) }) : t('apply.sub.review') },
   ]
 
   return (
@@ -248,12 +251,48 @@ function VerifyCard({ email }: { email: string }) {
     <Panel testId="apply-verify" title={t('apply.verify.title')}>
       <p className="text-muted-foreground">{t('apply.verify.body', { email })}</p>
       {sent ? <p role="status" className="text-sm" data-testid="apply-verify-sent">{t('apply.verify.sent')}</p> : (
-        <Button variant="outline" className="self-start" disabled={resend.isPending || !email}
+        <Button variant="outline" className="self-start rounded-full" disabled={resend.isPending || !email}
           data-testid="apply-verify-resend" onClick={() => resend.mutate()}>
           {t('apply.verify.resend')}
         </Button>
       )}
     </Panel>
+  )
+}
+
+/**
+ * S5: "I have read and agree to the Sponsor terms (version N) and the privacy policy", one line with both texts linked
+ * inside it, the version being the one in effect (`qb.me.consents`) that the submission accepts.
+ */
+function ApplyTerms({ id, rows, checked, onChange, invalid, describedBy }: {
+  id: string
+  rows: readonly ConsentState[]
+  checked: boolean
+  onChange: (checked: boolean) => void
+  invalid?: boolean
+  describedBy?: string
+}) {
+  const { t } = useTranslation(SPONSOR)
+  const terms = rows.find((row) => row.kind === 'TERMS_SPONSOR')
+  const privacy = rows.find((row) => row.kind === 'PRIVACY')
+  return (
+    <div className="flex items-start gap-2" data-testid="apply-terms-block">
+      <Checkbox id={id} checked={checked} data-testid="apply-terms" aria-invalid={invalid} aria-describedby={describedBy}
+        onCheckedChange={(value) => onChange(value === true)} />
+      <Label htmlFor={id} className="block leading-snug font-normal">
+        {/* The sentence with its two places for the links, as each language orders them. */}
+        {t('apply.terms.agree', { terms: '{{terms}}', privacy: '{{privacy}}' }).split(/(\{\{terms\}\}|\{\{privacy\}\})/)
+          .map((part, index) => part === '{{terms}}' ? (
+            <LegalLink key={index} kind="TERMS_SPONSOR" versionNo={terms?.versionNo} testId="apply-terms-sponsor">
+              {terms ? t('apply.terms.sponsorVersion', { n: terms.versionNo }) : t('apply.terms.sponsor')}
+            </LegalLink>
+          ) : part === '{{privacy}}' ? (
+            <LegalLink key={index} kind="PRIVACY" versionNo={privacy?.versionNo} testId="apply-terms-privacy">
+              {t('apply.terms.privacy')}
+            </LegalLink>
+          ) : part)}
+      </Label>
+    </div>
   )
 }
 
@@ -264,7 +303,7 @@ function GateCard({ publicationId }: { publicationId: string | null }) {
     <Panel testId="apply-gate" title={t('apply.gate.title')}>
       <p className="text-muted-foreground">{t('apply.gate.body')}</p>
       {publicationId ? (
-        <Button asChild className="self-start" data-testid="apply-gate-start">
+        <Button asChild className="self-start rounded-full" data-testid="apply-gate-start">
           <a href={`${APP_BASE}p/${encodeURIComponent(publicationId)}`}>{t('apply.gate.start')}</a>
         </Button>
       ) : <p className="text-sm" data-testid="apply-gate-none">{t('apply.gate.none')}</p>}
@@ -386,7 +425,7 @@ function CompanyForm({ sponsor, draft, applied, operatorName, canSubmit }: {
             </Avatar>
           )}
           {!readOnly && (
-            <FileUpload id={`${id}-avatar`} accept={AVATAR_TYPES} maxSize={AVATAR_BYTES} maxSizeText="2 MB"
+            <FileUpload id={`${id}-avatar`} className="[&_label]:rounded-full" accept={AVATAR_TYPES} maxSize={AVATAR_BYTES} maxSizeText="2 MB"
               label={avatar ? t('apply.form.replaceLogo') : t('apply.form.uploadLogo')}
               aria-invalid={invalid('avatar')} aria-describedby={describedBy('avatar')} data-testid="apply-logo"
               onUpload={async (file) => {
@@ -449,9 +488,8 @@ function CompanyForm({ sponsor, draft, applied, operatorName, canSubmit }: {
       </div>
       {editing && (
         <div className="flex flex-col gap-2">
-          <TermsAgreement id={`${id}-terms`} kinds={LEGAL.sponsorKinds} rows={terms.data ?? []}
-            checked={acceptTerms} onChange={setAcceptTerms} invalid={invalid('acceptTerms')}
-            describedBy={describedBy('acceptTerms')} testId="apply-terms" />
+          <ApplyTerms id={`${id}-terms`} rows={terms.data ?? []} checked={acceptTerms} onChange={setAcceptTerms}
+            invalid={invalid('acceptTerms')} describedBy={describedBy('acceptTerms')} />
           {errorOf('acceptTerms')}
         </div>
       )}
@@ -466,24 +504,24 @@ function CompanyForm({ sponsor, draft, applied, operatorName, canSubmit }: {
       {(submitted || savedAt) && !busy && (
         <p role="status" className="text-success flex items-center gap-2 text-sm" data-testid="apply-done">
           <CircleCheck aria-hidden className="size-4" />
-          {submitted ? t('apply.form.submitted') : t('apply.form.saved', { time: formatDateTime(savedAt!) })}
+          {submitted ? t('apply.form.submitted') : t('apply.form.saved', { time: shortDate(new Date(savedAt!), i18n.language, true) })}
         </p>
       )}
       <p className="text-muted-foreground text-sm" data-testid="apply-note">{t('apply.form.note')}</p>
       <div className="flex flex-wrap justify-end gap-3">
         {readOnly ? (
-          <Button type="button" variant="outline" data-testid="apply-change" onClick={() => setEditing(true)}>
+          <Button type="button" variant="outline" className="rounded-full" data-testid="apply-change" onClick={() => setEditing(true)}>
             {t('apply.form.change')}
           </Button>
         ) : (
           <>
             {!pending && (
-              <Button type="button" variant="outline" disabled={busy} aria-busy={keep.isPending || undefined}
+              <Button type="button" variant="outline" className="rounded-full" disabled={busy} aria-busy={keep.isPending || undefined}
                 data-testid="apply-save" onClick={() => { setSubmitted(false); keep.mutate() }}>
                 {t('apply.form.save')}
               </Button>
             )}
-            <Button type="submit" disabled={busy || !canSubmit || terms.isPending}
+            <Button type="submit" className="rounded-full" disabled={busy || !canSubmit || terms.isPending}
               aria-busy={submit.isPending || undefined} data-testid="apply-submit">
               {t('apply.form.submit')}
             </Button>

@@ -93,6 +93,10 @@ const en = {
     signUpTermsBefore: 'When you apply, you accept the ',
     signUpTermsAnd: ' and the ',
     signUpTermsAfter: '; for now you only open an account.',
+    // S1b: the line above the form and the hint under the address; S1a: what a passkey is.
+    signUpLead: 'Open an account first, then apply to become a Sponsor. The operator reviews each application.',
+    signUpEmailHint: "Your company's address is best: the company's verification later uses its domain.",
+    passkeyHint: "Your phone's or computer's fingerprint, face or screen lock",
     takerAccount: `Already answering quizzes on ${BRAND.names.en}? Sign up here with the same email address and open the link we mail you: your account becomes a Sponsor's too, and you then sign in here as in the app, with your password or Google.`,
   },
   /** The entry pages' column about the Sponsor app (phase 17zk; P4), and the way to the Takers' app. */
@@ -365,6 +369,10 @@ const zh: typeof en = {
     signUpTermsBefore: '申请入驻时你会同意',
     signUpTermsAnd: '和',
     signUpTermsAfter: '；现在只是建账号。',
+    // S1b：表单上的一句与邮箱下的提示；S1a：通行密钥是什么。
+    signUpLead: '先建一个账号，再申请成为发起方。申请要经运营商审核。',
+    signUpEmailHint: '用公司的邮箱更好：之后的企业实名认证要用公司的域名。',
+    passkeyHint: '用手机或电脑的指纹、面容、锁屏密码',
     takerAccount: `已经在${BRAND.names.zh} App 里答题？用同一个邮箱在「注册」里注册，打开寄给你的邮件里的链接：同一个账号就也能当发起方用，密码和 Google 照旧。`,
   },
   entry: {
@@ -635,6 +643,10 @@ const ja: typeof en = {
     signUpTermsBefore: '申請の際に',
     signUpTermsAnd: 'と',
     signUpTermsAfter: 'に同意していただきます。いまはアカウントを作るだけです。',
+    // S1b：フォームの上の一文とメールアドレスの下の説明。S1a：パスキーとは。
+    signUpLead: 'まずアカウントを作り、それから主催者として申請します。申請は運営者が審査します。',
+    signUpEmailHint: '会社のメールアドレスがおすすめです。のちの法人確認で会社のドメインを使います。',
+    passkeyHint: 'スマートフォンやパソコンの指紋・顔・画面ロック',
     takerAccount: `${BRAND.names.ja}でクイズに回答している方は、同じメールアドレスでこちらから登録し、お送りするメールのリンクを開いてください。アカウントが主催者としても使えるようになり、アプリと同じくパスワードまたは Google でログインできます。`,
   },
   entry: {

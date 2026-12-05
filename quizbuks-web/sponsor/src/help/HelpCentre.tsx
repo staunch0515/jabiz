@@ -70,8 +70,10 @@ function TermsRow({ kind }: { kind: LegalKind }) {
   return (
     <Link to={legalPath(kind)} data-testid={`help-terms-${kind}`}
       className="hover:bg-muted/50 flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-5 py-3.5">
-      <span className="min-w-60 flex-1 text-[0.9375rem] font-bold">{tQb(`legal.kinds.${kind}`)}</span>
-      <span className="text-muted-foreground w-56 text-sm" data-testid={`help-terms-version-${kind}`}>
+      <span className="flex-1 text-[0.9375rem] font-bold sm:min-w-60">{tQb(`legal.kinds.${kind}`)}</span>
+      {/* S3 at 390: the title and "read all" on one row, the version and date under them. */}
+      <span className="text-muted-foreground order-last basis-full text-sm sm:order-none sm:w-56 sm:basis-auto"
+        data-testid={`help-terms-version-${kind}`}>
         {legal.isPending ? <Skeleton className="h-4 w-40" />
           : row?.versionNo && row.effectiveAt ? t('helpCentre.version', { n: row.versionNo, date: date(row.effectiveAt) })
             : row?.upcomingVersionNo && row.upcomingEffectiveAt

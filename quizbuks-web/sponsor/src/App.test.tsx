@@ -235,10 +235,12 @@ describe('a visitor', () => {
       .toEqual(['Google', 'Facebook', 'LINE'])
     await userEvent.click(screen.getByTestId('sign-up-link'))
     await waitFor(() => expect(window.location.pathname).toBe('/signup'))
-    // In the sign-up card, as on the sign-in page, under the words of signing up; with the terms' note (17u).
+    // In the sign-up card, first (S1b: the providers, then "or with your e-mail", then the form); with the terms' note.
     const signUp = await screen.findByTestId('oidc-icons')
     expect(screen.getByTestId('sign-up')).toContainElement(signUp)
-    expect(signUp).toHaveTextContent('Other ways to sign up')
+    const or = await screen.findByTestId('sign-up-or-email')
+    expect(or).toHaveTextContent('or with your e-mail')
+    expect(signUp.compareDocumentPosition(or) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByTestId('sign-up')).toContainElement(screen.getByTestId('signup-terms'))
     expect(await within(signUp).findByRole('button', { name: 'LINE' })).toHaveAttribute('data-kind', 'line')
   })
