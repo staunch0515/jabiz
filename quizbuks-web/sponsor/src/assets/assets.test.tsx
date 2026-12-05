@@ -10,6 +10,7 @@ import { SPONSOR } from '../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import type { Asset } from './api'
 import { LibraryActions } from './LibraryActions'
+import { libraryMessages } from './libraryMessages'
 import { assetsMessages } from './messages'
 import { formatBytes, sizeOf, usedPercent } from './usage'
 
@@ -41,6 +42,7 @@ const TARGETS = [['QUIZ_COVER', 'Quiz cover'], ['QUIZ_INTRO', 'Quiz introduction
 export function assetServer(options: { assets?: Record<string, unknown>[]; uses?: Record<string, unknown>[];
   candidates?: Record<string, unknown>[]; answers?: Record<string, (body: Record<string, unknown>) => Response>;
   usage?: Record<string, unknown>; stats?: Record<string, unknown>[]; shared?: Record<string, unknown>[];
+  catalog?: Record<string, unknown>[]; provided?: Record<string, unknown>[];
   /** The library is read again only when this resolves, once the collection has been answered (a slow refresh). */
   holdLibraryAfterCollect?: Promise<unknown> } = {}) {
   const posted: { path: string; body: Record<string, unknown> }[] = []
@@ -84,6 +86,10 @@ export function assetServer(options: { assets?: Record<string, unknown>[]; uses?
       // F-C3: the Sponsor's shared videos (none unless the test gives them).
       case '/api/queries/qb.sponsor.my-shared-videos':
         return json(200, { items: options.shared ?? [], offset: 0, limit: 200 })
+      case '/api/queries/qb.sponsor.shared-videos':
+        return json(200, { items: options.catalog ?? [], offset: 0, limit: 50 })
+      case '/api/queries/qb.sponsor.video-uses-provided':
+        return json(200, { items: options.provided ?? [], offset: 0, limit: 100 })
       case '/api/queries/qb.sponsor.asset-candidates':
         return json(200, { items: options.candidates ?? [], offset: 0, limit: 200 })
       case '/api/processes/QB_ASSET_SAVE/latest':
@@ -126,6 +132,9 @@ describe('the asset library (F-C1)', () => {
   it('has every text in every language', () => {
     const english = keyPaths(assetsMessages.en)
     for (const lng of ['zh', 'ja'] as const) expect(keyPaths(assetsMessages[lng]), lng).toEqual(english)
+    const library = keyPaths(libraryMessages.en)
+    for (const lng of ['zh', 'ja'] as const) expect(keyPaths(libraryMessages[lng]), lng).toEqual(library)
+    for (const lng of LANGUAGES) expect(keyPaths(bundle(SPONSOR, lng)), lng).toEqual(expect.arrayContaining(library))
     for (const lng of LANGUAGES) {
       expect(keyPaths(bundle(SPONSOR, lng)), lng).toEqual(expect.arrayContaining(english))
       expect(emptyTexts(SPONSOR, lng), lng).toEqual([])
@@ -134,23 +143,36 @@ describe('the asset library (F-C1)', () => {
     for (const lng of LANGUAGES) expect(JSON.stringify(assetsMessages[lng])).not.toMatch(/后台|back office|管理画面/)
   })
 
-  it('is a page under the Sponsor\'s name and lists the assets in views, searched and filtered by tag', async () => {
+  it('is a page under the Sponsor\'s name with the board\'s chips, searched and filtered by tag', async () => {
     assetServer({ assets: [LOGO, INTRO, REDEEM, PRIZE] })
     openLibrary()
     expect(await screen.findByTestId('avatar-menu-open')).toHaveClass('text-primary')
     expect(screen.getByTestId('page-tab-library')).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByTestId('page-view-all')).toHaveAttribute('aria-current', 'page')
     await waitFor(() => expect(screen.getAllByTestId('asset-row')).toHaveLength(4))
-    expect(screen.getByTestId('assets-count')).toHaveTextContent('4 assets')
-    // The texts tab.
-    await userEvent.click(screen.getByTestId('page-view-text'))
+    // The chips of board S29, each with its count; the last one without.
+    expect(screen.getByTestId('assets-view').querySelectorAll('button')).toHaveLength(5)
+    expect(screen.getByTestId('assets-view-all')).toHaveTextContent('All 4')
+    expect(screen.getByTestId('assets-view-all')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('assets-view-media')).toHaveTextContent('Images · videos · files 1')
+    expect(screen.getByTestId('assets-view-text')).toHaveTextContent('Articles and texts 2')
+    expect(screen.getByTestId('assets-view-prize')).toHaveTextContent('Prize cards 1')
+    expect(screen.getByTestId('assets-view-shared')).toHaveTextContent('Videos others share')
+    expect(screen.getByTestId('assets-search')).toHaveAttribute('placeholder', 'Name, description or tag')
+    expect(screen.getByTestId('assets-count')).toHaveTextContent('4 in all · the latest changed first')
+    // The removed controls: no kind dropdown, no "only the unused", no size column.
+    expect(screen.queryByTestId('assets-kind')).toBeNull()
+    expect(screen.queryByTestId('assets-unused')).toBeNull()
+    expect(screen.queryByTestId('asset-size')).toBeNull()
+    // The texts.
+    await userEvent.click(screen.getByTestId('assets-view-text'))
     await waitFor(() => expect(shownNames()).toEqual(['Welcome text', 'Coffee at the counter']))
     expect(window.location.pathname).toBe('/company/library/text')
-    // The prizes tab.
-    await userEvent.click(screen.getByTestId('page-view-prize'))
+    // The prize cards.
+    await userEvent.click(screen.getByTestId('assets-view-prize'))
     await waitFor(() => expect(shownNames()).toEqual(['Gift card']))
+    expect(window.location.pathname).toBe('/company/library/prizes')
     // All again: a tag found by the search, then the tag filter.
-    await userEvent.click(screen.getByTestId('page-view-all'))
+    await userEvent.click(screen.getByTestId('assets-view-all'))
     await userEvent.type(screen.getByTestId('assets-search'), 'LOGO')
     await waitFor(() => expect(shownNames()).toEqual(['Shop logo']))
     await userEvent.clear(screen.getByTestId('assets-search'))
@@ -158,43 +180,133 @@ describe('the asset library (F-C1)', () => {
     await userEvent.click(await screen.findByRole('option', { name: 'intro' }))
     await waitFor(() => expect(shownNames()).toEqual(['Welcome text']))
     await userEvent.type(screen.getByTestId('assets-search'), 'nothing like it')
-    expect(await screen.findByTestId('assets-none')).toBeInTheDocument()
+    expect(await screen.findByTestId('assets-none')).toHaveTextContent('No asset matches.')
     await expectAccessible()
   })
 
-  it('opens on the tab of its address and says when the library is empty', async () => {
+  it('shows grey rows while it reads, and opens on the view of its address when the library is empty', async () => {
     assetServer({ assets: [] })
     openLibrary('/prizes')
-    expect(await screen.findByTestId('assets-empty')).toBeInTheDocument()
-    expect(screen.getByTestId('page-view-prize')).toHaveAttribute('aria-current', 'page')
+    expect(await screen.findByTestId('assets-loading')).toHaveAttribute('aria-busy', 'true')
+    // While loading the chips say no count rather than 0.
+    expect(screen.getByTestId('assets-view-all')).toHaveTextContent(/^All$/)
+    expect(await screen.findByTestId('assets-empty')).toHaveTextContent('The library is empty.')
+    expect(screen.getByTestId('assets-view-prize')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByTestId('asset-panel')).toBeNull()
     await expectAccessible()
   })
 
-  it('deletes an asset after confirming, with the revision read', async () => {
+  it('says what each row is, where it is used and what needs doing, newest change first', async () => {
+    const VIDEO = { ...LOGO, assetId: 'v1', kind: 'VIDEO_LINK', name: 'Tea hills', image: null, tags: '["hills","tea"]',
+      url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', durationSec: 380, editedAt: '2026-11-25T00:00:00Z' }
+    const PDF = { ...LOGO, assetId: 'p1', kind: 'PDF', name: 'Map', image: null, pdf: 'f9', tags: null,
+      editedAt: '2026-09-30T00:00:00Z' }
+    const REDEEM_PRIZE = { ...PRIZE, assetId: 'z1', name: 'Tasting set', prizeMethod: 'OFFLINE_REDEEM',
+      digitalDelivery: null, editedAt: '2026-11-02T00:00:00Z' }
+    assetServer({ assets: [PDF, LOGO, VIDEO, REDEEM_PRIZE, REDEEM], stats: [
+      { assetId: 'v1', fileBytes: 0, textBytes: 9, uses: 3, staleUses: 1, publicationUses: 1 },
+      { assetId: 'p1', fileBytes: 2.1 * MB, textBytes: 3, uses: 0, staleUses: 0, publicationUses: 0 },
+      { assetId: 'z1', fileBytes: 0, textBytes: 3, uses: 4, staleUses: 0, publicationUses: 3 },
+      { assetId: 'a1', fileBytes: 10, textBytes: 3, uses: 1, staleUses: 0, publicationUses: 0 },
+    ] })
+    openLibrary()
+    await waitFor(() => expect(shownNames()).toEqual(['Tea hills', 'Tasting set', 'Shop logo', 'Coffee at the counter',
+      'Map']))
+    const row = (id: string) => screen.getAllByTestId('asset-row').find((each) => each.dataset.id === id)!
+    await waitFor(() => expect(within(row('v1')).getByTestId('asset-uses-count')).toHaveTextContent('Used in 3 places'))
+    expect(within(row('v1')).getByTestId('asset-kind-detail')).toHaveTextContent('Video link 6:20')
+    expect(within(row('v1')).getByTestId('asset-tags')).toHaveTextContent('hills · tea')
+    expect(within(row('v1')).getByTestId('asset-note')).toHaveTextContent('1 place uses an older copy')
+    expect(within(row('z1')).getByTestId('asset-kind-detail')).toHaveTextContent('Prize card · redeemed at your place')
+    expect(within(row('z1')).getByTestId('asset-uses-count')).toHaveTextContent('Used in 3 publications')
+    expect(within(row('a1')).getByTestId('asset-uses-count')).toHaveTextContent('Used in 1 place')
+    expect(within(row('a3')).getByTestId('asset-kind-detail')).toHaveTextContent('Text · used for: REDEEM_DESCRIPTION')
+    expect(within(row('a3')).getByTestId('asset-uses-count')).toHaveTextContent('Not used yet')
+    expect(within(row('p1')).getByTestId('asset-kind-detail')).toHaveTextContent('PDF 2.1 MB')
+    expect(within(row('p1')).getByTestId('asset-note')).toHaveTextContent('—')
+    // The first row is chosen.
+    expect(within(row('v1')).getByRole('button')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('asset-panel-name')).toHaveTextContent('Tea hills')
+    expect(screen.getByTestId('asset-panel-kind')).toHaveTextContent('Video link · 6 min 20 s · YouTube')
+    await expectAccessible()
+  })
+
+  it('deletes the chosen asset after confirming, with the revision read', async () => {
     const { calls } = assetServer()
     openLibrary()
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete Shop logo' }))
+    expect(await screen.findByTestId('asset-panel-name')).toHaveTextContent('Shop logo')
+    await userEvent.click(screen.getByTestId('asset-delete'))
     await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(calls('QB_ASSET_DELETE')).toEqual([{ assetId: 'a1', baseRevision: 3 }]))
   })
 
-  it('shows where an asset is used, marking the places with older content', async () => {
+  it('shows where the chosen asset is used in the panel, the older copies linked to replace them', async () => {
     const { posted } = assetServer({ uses: [
       { useId: 'u1', assetId: 'a1', targetKind: 'QUIZ_COVER', targetId: 'q1', quizId: 'q1', publicationId: null,
-        targetName: 'Coffee quiz', stale: true, usedAt: '2026-11-01T00:00:00Z' },
+        targetName: 'Coffee quiz', stale: false, quizStatus: 'DRAFT', publicationStatus: null,
+        usedAt: '2026-11-01T00:00:00Z' },
       { useId: 'u2', assetId: 'a1', targetKind: 'PUBLICATION_COVER', targetId: 'p1', quizId: 'q1',
-        publicationId: 'p1', targetName: 'Autumn round', stale: false, usedAt: '2026-11-02T00:00:00Z' },
+        publicationId: 'p1', targetName: 'Autumn round', stale: false, quizStatus: null, publicationStatus: 'LIVE',
+        usedAt: '2026-11-02T00:00:00Z' },
+      { useId: 'u3', assetId: 'a1', targetKind: 'MATERIAL', targetId: 'm1', quizId: 'q2', publicationId: null,
+        targetName: 'Tea quiz', stale: true, quizStatus: 'VERSIONED', publicationStatus: null,
+        usedAt: '2026-11-03T00:00:00Z' },
     ] })
     openLibrary()
-    await userEvent.click(await screen.findByRole('button', { name: 'Where Shop logo is used' }))
-    const dialog = await screen.findByTestId('asset-uses-dialog')
-    const uses = await within(dialog).findAllByTestId('asset-use')
-    expect(uses.map((use) => use.dataset.stale)).toEqual(['true', 'false'])
-    expect(within(uses[0]).getByTestId('asset-use-stale')).toHaveTextContent('Uses older content')
-    expect(within(uses[0]).getByRole('link', { name: 'Coffee quiz' })).toHaveAttribute('href', '/quizzes/q1')
-    expect(within(uses[1]).getByRole('link', { name: 'Autumn round' })).toHaveAttribute('href', '/publications/p1')
+    const panel = await screen.findByTestId('asset-panel')
+    expect(within(panel).getByTestId('asset-panel-languages')).toHaveTextContent('Titles in English')
+    const uses = await within(panel).findAllByTestId('asset-use')
+    expect(within(panel).getByRole('heading', { name: 'Used in 3 places' })).toBeInTheDocument()
+    expect(uses.map((use) => use.textContent)).toEqual([
+      'Quiz “Coffee quiz” (draft)Up to date', 'Publication “Autumn round” (running)Up to date',
+      'Quiz “Tea quiz”Older · replace'])
+    expect(within(uses[2]).getByTestId('asset-use-stale')).toHaveAttribute('href', '/quizzes/q2')
+    expect(within(uses[1]).getByRole('link', { name: 'Up to date' })).toHaveAttribute('href', '/publications/p1')
+    expect(within(panel).getByTestId('asset-uses-footnote')).toHaveTextContent('Using an asset copies it')
     expect(posted.find((p) => p.path === '/api/queries/qb.sponsor.asset-uses')?.body.filters)
       .toEqual([{ field: 'assetId', op: 'eq', value: 'a1' }])
+    // No sharing for what is not a video link.
+    expect(within(panel).queryByTestId('asset-share-box')).toBeNull()
+    await expectAccessible()
+  })
+
+  it('adds a tag to the chosen asset where it is, with the revision read', async () => {
+    const { calls } = assetServer()
+    openLibrary()
+    const panel = await screen.findByTestId('asset-panel')
+    await userEvent.click(within(panel).getByTestId('asset-tag-add'))
+    await userEvent.type(within(panel).getByTestId('asset-tag-input'), 'shop')
+    await userEvent.click(within(panel).getByTestId('asset-tag-save'))
+    await waitFor(() => expect(calls('QB_ASSET_SAVE')).toHaveLength(1))
+    expect(calls('QB_ASSET_SAVE')[0]).toMatchObject({ assetId: 'a1', kind: 'IMAGE', image: 'f1', baseRevision: 3,
+      tags: ['brand', 'logo', 'shop'] })
+  })
+
+  it('says above the free storage in one line', async () => {
+    assetServer({ usage: { day: '2026-11-06', storageBytes: 600 * MB, storageFiles: 40, assetsCount: 3,
+      freeBytes: 500 * MB, overFree: true } })
+    openLibrary()
+    expect(await screen.findByTestId('usage-banner'))
+      .toHaveTextContent('Your files use 600.0 MB, above the free 500.0 MB. Uploads keep working')
+    expect(screen.queryByTestId('usage-card')).toBeNull()
+  })
+
+  it('has no usage line below the free storage', async () => {
+    assetServer()
+    openLibrary()
+    await waitFor(() => expect(screen.getAllByTestId('asset-row')).toHaveLength(3))
+    expect(screen.queryByTestId('usage-banner')).toBeNull()
+  })
+
+  it('lists the videos other Sponsors share in its last view', async () => {
+    assetServer({ catalog: [{ sharedVideoId: 'sv1', providerId: 'o1', providerCompany: 'Hill Tea',
+      title: JSON.stringify({ zh: '茶山', ja: '茶山', en: 'Tea hills' }), url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      durationSec: 125, vertical: false, topics: 'tea', status: 'APPROVED', approvedAt: '2026-11-20T00:00:00Z' }] })
+    openLibrary('/shared')
+    const rows = await screen.findAllByTestId('shared-row')
+    expect(rows[0]).toHaveTextContent('Tea hills')
+    expect(rows[0]).toHaveTextContent('2:05 · www.youtube.com · By Hill Tea')
+    expect(screen.queryByTestId('asset-panel')).toBeNull()
     await expectAccessible()
   })
 
@@ -232,7 +344,8 @@ describe('the asset library (F-C1)', () => {
         { field: 'assetId', ruleCode: 'QB_ASSET_LIMIT', message: 'The library is full.' },
       ] }) } })
     openLibrary()
-    await userEvent.click(await screen.findByRole('button', { name: 'Edit Shop logo' }))
+    expect(await screen.findByTestId('asset-panel-name')).toHaveTextContent('Shop logo')
+    await userEvent.click(screen.getByTestId('asset-edit'))
     const dialog = await screen.findByTestId('asset-dialog')
     expect(within(dialog).getByTestId('asset-kind-value')).toHaveTextContent('Image')
     expect(within(dialog).getByTestId('asset-image-current')).toBeInTheDocument()
@@ -373,14 +486,8 @@ const USAGE_LOGO = { assetId: 'a1', sponsorId: 's1', kind: 'IMAGE', name: 'Shop 
   editedAt: '2026-11-01T10:00:00Z' }
 const USAGE_VIDEO = { ...USAGE_LOGO, assetId: 'a2', kind: 'VIDEO_LINK', name: 'Shop tour', image: null,
   url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', durationSec: 90 }
-const USAGE_POSTER = { ...USAGE_LOGO, assetId: 'a3', name: 'Poster', image: 'f3' }
 
 const MB = 1024 * 1024
-const USAGE_STATS = [
-  { assetId: 'a1', fileBytes: 2 * MB, textBytes: 9, uses: 2 },
-  { assetId: 'a2', fileBytes: 0, textBytes: 9, uses: 0 },
-  { assetId: 'a3', fileBytes: 30 * MB, textBytes: 6, uses: 0 },
-]
 
 describe('the usage on the asset library (F-C2)', () => {
   it('formats bytes and the share of the free amount', () => {
@@ -393,62 +500,8 @@ describe('the usage on the asset library (F-C2)', () => {
     expect(usedPercent({ storageBytes: 250 * MB, freeBytes: 500 * MB })).toBe(50)
     expect(usedPercent({ storageBytes: 900 * MB, freeBytes: 500 * MB })).toBe(100)
     expect(usedPercent({ storageBytes: 1, freeBytes: null })).toBeNull()
-    expect(sizeOf({ fileBytes: 10, textBytes: 5, uses: 0 })).toBe(15)
+    expect(sizeOf({ fileBytes: 10, textBytes: 5, uses: 0, staleUses: 0, publicationUses: 0 })).toBe(15)
     expect(sizeOf(undefined)).toBe(0)
-  })
-
-  it('shows used against free, the files and the assets as of the latest snapshot, without variants', async () => {
-    assetServer({ assets: [USAGE_LOGO, USAGE_VIDEO], usage: { day: '2026-11-06', storageBytes: 120 * MB, storageFiles: 12,
-      assetsCount: 34, freeBytes: 500 * MB, overFree: false } })
-    openLibrary()
-    expect(await screen.findByTestId('usage-used')).toHaveTextContent('Used 120.0 MB of 500.0 MB free')
-    expect(screen.getByTestId('usage-files')).toHaveTextContent('Files: 12')
-    expect(screen.getByTestId('usage-assets')).toHaveTextContent('Assets: 34')
-    expect(screen.getByTestId('usage-meter')).toHaveAttribute('aria-valuenow', '24')
-    const card = screen.getByTestId('usage-card')
-    expect(card).toHaveTextContent('without thumbnails or other variants')
-    expect(card).toHaveTextContent('Nothing is charged for storage in the first launch.')
-    expect(screen.queryByTestId('usage-over')).not.toBeInTheDocument()
-    await waitFor(() => expect(screen.getAllByTestId('asset-row')).toHaveLength(2))
-    await expectAccessible()
-  })
-
-  it('says when there is no snapshot yet', async () => {
-    assetServer({ assets: [] })
-    openLibrary()
-    expect(await screen.findByTestId('usage-card')).toHaveTextContent('Your usage shows here from tomorrow')
-    expect(screen.queryByTestId('usage-used')).not.toBeInTheDocument()
-    await expectAccessible()
-  })
-
-  it('above the free amount shows a banner that leads to the unused assets', async () => {
-    assetServer({ assets: [USAGE_LOGO, USAGE_VIDEO, USAGE_POSTER], stats: USAGE_STATS, usage: { day: '2026-11-06', storageBytes: 600 * MB,
-      storageFiles: 40, assetsCount: 3, freeBytes: 500 * MB, overFree: true } })
-    openLibrary('/products')
-    const banner = await screen.findByTestId('usage-over')
-    expect(banner).toHaveTextContent('You are above the free storage')
-    expect(banner).toHaveTextContent('Your files use 600.0 MB, above the free 500.0 MB. Uploads keep working')
-    await expectAccessible()
-    await userEvent.click(within(banner).getByTestId('usage-show-unused'))
-    await waitFor(() => expect(window.location.pathname).toBe('/company/library'))
-    await waitFor(() => expect(shownNames()).toEqual(['Shop tour', 'Poster']))
-    expect(screen.getByTestId('assets-unused')).toHaveAttribute('data-state', 'checked')
-  })
-
-  it('sorts the library by size and filters the unused assets', async () => {
-    assetServer({ assets: [USAGE_LOGO, USAGE_VIDEO, USAGE_POSTER], stats: USAGE_STATS })
-    openLibrary()
-    await waitFor(() => expect(screen.getAllByTestId('asset-size')).toHaveLength(3))
-    expect(screen.getAllByTestId('asset-size').map((cell) => cell.textContent)).toEqual(['2.0 MB', '9 B', '30.0 MB'])
-    // Largest first, then smallest first.
-    await userEvent.click(screen.getByRole('button', { name: /Size/ }))
-    await waitFor(() => expect(shownNames()).toEqual(['Poster', 'Shop logo', 'Shop tour']))
-    await userEvent.click(screen.getByRole('button', { name: /Size/ }))
-    await waitFor(() => expect(shownNames()).toEqual(['Shop tour', 'Shop logo', 'Poster']))
-    // Only those copied nowhere.
-    await userEvent.click(screen.getByTestId('assets-unused'))
-    await waitFor(() => expect(shownNames()).toEqual(['Shop tour', 'Poster']))
-    await expectAccessible()
   })
 })
 
@@ -459,42 +512,57 @@ const shareOf = (assetId: string, status: string, sharedAt: string, change: Reco
   sharedAt, approvedAt: null, rejectReason: null, withdrawnAt: null, takenDownAt: null, takedownReason: null,
   revision: 1, usesRunning: 0, ...change })
 
-describe('the sharing on the asset library (F-C3)', () => {
-  const video = (assetId: string, name: string) => ({ ...USAGE_VIDEO, assetId, name })
+/** A ledger entry of another Sponsor's publication using a shared video, as the provider reads it. */
+let ledgerCount = 0
+const ledgerRow = (sharedVideoId: string, status: string) => {
+  ledgerCount += 1
+  return { publicationId: `pub${ledgerCount}`, name: `Round ${ledgerCount}`, publicationStatus: 'LIVE',
+    videoTitle: JSON.stringify({ en: 'Video' }), sharedVideoId, userCompany: 'Other tea', videoUseId: `vu${ledgerCount}`,
+    status, periodFrom: '2026-11-01', periodTo: '2026-11-30', pricing: 'FIXED', price: 1000, revision: 1, minGroup: 5 }
+}
 
-  it('shows how each video link\'s latest share stands, and offers sharing only while none stands', async () => {
+describe('the sharing on the asset library (F-C3, Q119i: in the panel)', () => {
+  const video = (assetId: string, name: string, editedAt: string) => ({ ...USAGE_VIDEO, assetId, name, editedAt })
+  const chooseRow = async (id: string) => {
+    await waitFor(() => expect(screen.getAllByTestId('asset-row').length).toBeGreaterThan(0))
+    const row = screen.getAllByTestId('asset-row').find((each) => each.dataset.id === id)!
+    await userEvent.click(within(row).getByRole('button'))
+    return screen.findByTestId('asset-share-box')
+  }
+
+  it('shows how the chosen video link\'s latest share stands, and offers sharing only while none stands', async () => {
     const { calls } = assetServer({
-      assets: [USAGE_LOGO, video('v-none', 'Never shared'), video('v-review', 'In review'),
-        video('v-shared', 'Shared'), video('v-back', 'Sent back'), video('v-gone', 'Taken down'),
-        video('v-again', 'Shared again')],
+      assets: [video('v-none', 'Never shared', '2026-11-08T06:00:00Z'), video('v-shared', 'Shared', '2026-11-08T05:00:00Z'),
+        video('v-back', 'Sent back', '2026-11-08T04:00:00Z'), video('v-again', 'Shared again', '2026-11-08T03:00:00Z')],
       shared: [
-        shareOf('v-review', 'PENDING', '2026-11-08T03:00:00Z'),
-        shareOf('v-shared', 'APPROVED', '2026-11-08T02:00:00Z'),
+        shareOf('v-shared', 'APPROVED', '2026-11-08T02:00:00Z', { usesRunning: 2 }),
         shareOf('v-back', 'REJECTED', '2026-11-08T01:00:00Z', { rejectReason: 'Not entertainment' }),
-        shareOf('v-gone', 'TAKEN_DOWN', '2026-11-08T01:00:00Z', { takedownReason: 'Infringes' }),
         // The latest share counts: withdrawn, then shared again and in review.
         shareOf('v-again', 'PENDING', '2026-11-08T05:00:00Z'),
         shareOf('v-again', 'WITHDRAWN', '2026-11-08T04:00:00Z'),
       ],
+      provided: [ledgerRow('v-shared-2026-11-08T02:00:00Z', 'SUBMITTED'), ledgerRow('v-shared-2026-11-08T02:00:00Z', 'CONFIRMED')],
     })
     openLibrary()
-    await waitFor(() => expect(screen.getAllByTestId('asset-row')).toHaveLength(7))
-    const row = (id: string) => screen.getAllByTestId('asset-row').find((each) => each.getAttribute('data-id') === id)!
-    await waitFor(() => expect(within(row('v-review')).getByTestId('shared-video-status'))
-      .toHaveAttribute('data-status', 'PENDING'))
-    const states = Object.fromEntries(['v-none', 'v-review', 'v-shared', 'v-back', 'v-gone', 'v-again'].map((id) => [id,
-      within(row(id)).getByTestId('shared-video-status').textContent]))
-    expect(states).toEqual({ 'v-none': 'Not shared', 'v-review': 'In review', 'v-shared': 'Shared',
-      'v-back': 'Sent back', 'v-gone': 'Taken down', 'v-again': 'In review' })
-    // Not a video link: no sharing at all.
-    expect(within(row('a1')).queryByTestId('shared-video-status')).toBeNull()
-    expect(within(row('a1')).queryByTestId('asset-share')).toBeNull()
-    // Shared or in review: no second share; never shared, sent back or taken down: shared (again).
-    for (const id of ['v-review', 'v-shared', 'v-again']) expect(within(row(id)).queryByTestId('asset-share'), id).toBeNull()
-    for (const id of ['v-none', 'v-back', 'v-gone']) expect(within(row(id)).getByTestId('asset-share'), id).toBeInTheDocument()
+    let box = await chooseRow('v-shared')
+    await waitFor(() => expect(within(box).getByTestId('shared-video-status')).toHaveTextContent(
+      'Shared · used in 2 publications of others · 1 ledger entries for you to confirm'))
+    expect(within(box).queryByTestId('asset-share')).toBeNull()
+    await userEvent.click(within(box).getByTestId('asset-ledger'))
+    expect(await screen.findByTestId('asset-ledger-dialog')).toHaveTextContent('Sharing “Shared”')
+    await userEvent.keyboard('{Escape}')
+    box = await chooseRow('v-again')
+    await waitFor(() => expect(within(box).getByTestId('shared-video-status')).toHaveAttribute('data-status', 'PENDING'))
+    expect(within(box).queryByTestId('asset-share')).toBeNull()
+    box = await chooseRow('v-none')
+    await waitFor(() => expect(within(box).getByTestId('shared-video-status')).toHaveTextContent('Not shared'))
+    box = await chooseRow('v-back')
+    await waitFor(() => expect(within(box).getByTestId('shared-video-status')).toHaveAttribute('data-status', 'REJECTED'))
+    // Why it was sent back stays readable here (the list of one's shares merged into the panel).
+    expect(within(box).getByTestId('shared-video-reason')).toHaveTextContent('Reason: Not entertainment')
     await expectAccessible()
     // Sharing a sent-back one again opens the dialog for it.
-    await userEvent.click(within(row('v-back')).getByTestId('asset-share'))
+    await userEvent.click(within(box).getByTestId('asset-share'))
     expect(await screen.findByTestId('share-video-dialog')).toBeInTheDocument()
     expect(calls('QB_SHARED_VIDEO_SHARE')).toEqual([])
   })

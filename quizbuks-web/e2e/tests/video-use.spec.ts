@@ -1,4 +1,4 @@
-import type { APIRequestContext } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 import { completeQuiz, query } from './content'
 import { contentAdmin } from './legal'
 import { reviewerFor } from './operators'
@@ -56,7 +56,7 @@ async function sharedVideo(request: APIRequestContext, mark: string) {
   await expect.poll(async () => (await query(request, provider.token, 'qb.sponsor.my-shared-videos', {}))
     .find((row) => row.sharedVideoId === sharedVideoId)?.status, { message: 'the share is approved',
     timeout: 30_000 }).toBe('APPROVED')
-  return { provider, sharedVideoId }
+  return { provider, sharedVideoId, assetId: String(asset.assetId) }
 }
 
 /** A live publication of a new quiz of the Sponsor's, with the shared video. */
@@ -83,11 +83,22 @@ async function live(request: APIRequestContext, token: string, name: string, sha
   return publicationId
 }
 
+
+/**
+ * Q119i (board S29): the provider reads the ledger of a video it shares from the asset's panel (看台账), in a dialog;
+ * the page's own list of shares merged into the panel.
+ */
+async function openLedger(page: Page, assetId: string) {
+  await page.locator(`[data-testid="asset-row"][data-id="${assetId}"]`).getByRole('button').first().click()
+  await page.getByTestId('asset-panel').getByTestId('asset-ledger').click()
+  await expect(page.getByTestId('asset-ledger-dialog')).toBeVisible()
+}
+
 test('the user files the ledger entry, the provider sends it back, the user corrects it, the provider confirms; '
   + 'both see the figures', async ({ browser, page, request }) => {
   test.setTimeout(300_000)
   const mark = unique('')
-  const { provider, sharedVideoId } = await sharedVideo(request, mark)
+  const { provider, sharedVideoId, assetId } = await sharedVideo(request, mark)
   const user = await fundedSponsor(request)
   const name = `Ledger ${mark}`
   const publicationId = await live(request, user.token, name, sharedVideoId)
@@ -126,6 +137,7 @@ test('the user files the ledger entry, the provider sends it back, the user corr
   await signIn(other, '/sponsor/', provider.email)
   await expect(other.getByTestId('today-status')).toBeVisible()
   await other.goto('/sponsor/company/library')
+  await openLedger(other, assetId)
   const provided = other.getByTestId('video-uses-provided')
   const item = provided.locator(`[data-testid="video-use-provided"][data-publication="${publicationId}"]`)
   await expect(item).toBeVisible()
@@ -154,6 +166,7 @@ test('the user files the ledger entry, the provider sends it back, the user corr
 
   // 4. The provider confirms the revision it reads.
   await other.reload()
+  await openLedger(other, assetId)
   await expect(item.getByTestId('video-use-status')).toHaveAttribute('data-status', 'SUBMITTED')
   await expect(item.getByTestId('video-use-pricing')).toContainText('120')
   await item.getByTestId('video-use-confirm').click()
@@ -181,6 +194,7 @@ test('the user files the ledger entry, the provider sends it back, the user corr
   await expect(section.getByTestId('video-use-history-entry')).toHaveCount(acts.length)
   await expect(section.getByTestId('video-use-history-reason')).toContainText('We agreed 120 yen per Taker')
   await other.reload()
+  await openLedger(other, assetId)
   await expect(item.getByTestId('video-use-counted')).toBeVisible()
   await expect(item.getByTestId('video-use-provided-figures-goes-value')).toContainText('5')
   await expectAccessible(page, 'sponsor ledger with figures')
@@ -200,6 +214,7 @@ test('the user files the ledger entry, the provider sends it back, the user corr
   await signIn(darkPage, '/sponsor/', provider.email)
   await expect(darkPage.getByTestId('today-status')).toBeVisible()
   await darkPage.goto('/sponsor/company/library')
+  await openLedger(darkPage, assetId)
   await expect(darkPage.getByTestId('video-uses-provided')
     .locator(`[data-testid="video-use-provided"][data-publication="${publicationId}"]`)
     .getByTestId('video-use-status')).toHaveAttribute('data-status', 'CONFIRMED')

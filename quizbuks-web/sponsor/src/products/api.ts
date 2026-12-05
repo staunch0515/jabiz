@@ -27,6 +27,8 @@ export interface MyProduct {
   /** Q100e: the sponsor's own code, if any. */
   code: string | null
   status: ProductStatus
+  /** Q119i: shown on the public page (the quizzes it shows with are their links). */
+  onPage: boolean
   seq: number
   takedownReason: string | null
   revision: number
@@ -109,6 +111,7 @@ export async function readMyProducts(): Promise<MyProduct[]> {
     shopUrl: String(row.shopUrl ?? ''),
     code: text(row.code),
     status: row.status as ProductStatus,
+    onPage: row.onPage !== false && row.onPage !== 'false',
     seq: Number(row.seq) || 0,
     takedownReason: text(row.takedownReason),
     revision: Number(row.revision) || 0,
@@ -130,3 +133,25 @@ export const deleteProduct = (productId: string) => runProcess(PRODUCT.delete, {
 export const setQuizProducts = (quizId: string, quizProducts: string[],
   questionProducts: { questionNo: number; productId: string }[]) =>
   runProcess<{ quizId: string; links: number }>(PRODUCT.quizProducts, { quizId, quizProducts, questionProducts })
+
+/** The links of all the caller's quizzes (Q119i: where each product shows). */
+export async function readAllMyQuizLinks(): Promise<(QuizLink & { quizId: string })[]> {
+  const rows = await ownRows(PRODUCT.myLinks)
+  return rows.map((row) => ({ quizId: String(row.quizId ?? ''), questionNo: Number(row.questionNo) || 0,
+    productId: String(row.productId ?? ''), seq: Number(row.seq) || 0 }))
+}
+
+/** `SponsorProductProcesses.PlacementOutput`: the product saved, and how many quizzes' lists changed. */
+export interface PlacementOutput {
+  productId: string
+  status: ProductStatus
+  revision: number
+  quizzes: number
+}
+
+/**
+ * Q119i (board S29b): the product and where it shows, saved at once (`QB_PRODUCT_PLACEMENT_SET`): on the public page
+ * when `onPage`, with exactly the ticked quizzes; ticked nowhere, it is not listed.
+ */
+export const placeProduct = (product: ProductInput, onPage: boolean, quizIds: string[]) =>
+  runProcess<PlacementOutput>(PRODUCT.placement, { product: { ...product }, onPage, quizIds })

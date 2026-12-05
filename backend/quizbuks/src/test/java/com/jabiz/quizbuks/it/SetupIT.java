@@ -467,7 +467,7 @@ class SetupIT extends QbItSupport {
         expected.put(QbParams.USAGE_FREE_BYTES, "524288000");
         expected.put(QbParams.USAGE_RETENTION_DAYS, "800");
         // F-C11: the most products of one sponsor (an ordinary parameter).
-        expected.put(QbParams.PRODUCTS_MAX, "50");
+        expected.put(QbParams.PRODUCTS_MAX, "12");
         // F-S11: unknown addresses count as mainland China; the sites mainland China plays (controlled).
         expected.put(QbParams.REGION_UNKNOWN_IP_COUNTRY, "CN");
         // F-S10: the home's shelves of short videos (ordinary parameters).

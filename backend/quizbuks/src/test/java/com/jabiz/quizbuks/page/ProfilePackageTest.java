@@ -107,7 +107,7 @@ class ProfilePackageTest {
 
     @Test
     void moreProductsThanASponsorMayHaveAreRefused() {
-        // Without a limit given: the declared value of qb.products.max (50).
+        // Without a limit given: the declared value of qb.products.max (12).
         int max = Integer.parseInt(QbParams.defaultOf(QbParams.PRODUCTS_MAX));
         Map<String, Object> document = withProducts(max + 1);
         assertThat(ProfilePackage.read(document).problems()).extracting(Violation::ruleCode)

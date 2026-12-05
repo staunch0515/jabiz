@@ -87,12 +87,6 @@ export interface Area {
   when?: (state: ShellState) => boolean
 }
 
-const view = (key: string, path: string, when?: AreaView['when']): AreaView => ({ key, path, when })
-
-/** A tab of several views: it opens at its first view that shows. */
-const viewsTab = (key: string, views: readonly AreaView[], when?: AreaTab['when']): AreaTab =>
-  ({ key, path: views[0].path, views, when })
-
 export const AREAS: readonly Area[] = [
   { key: 'home', icon: House, place: 'top', tabs: [{ key: 'home', path: HOME_PATH }] },
   { key: 'quizzes', icon: FileQuestion, place: 'top', tabs: [{ key: 'quizzes', path: QUIZZES_PATH }] },
@@ -125,12 +119,8 @@ export const AREAS: readonly Area[] = [
     { key: 'inbox', path: INBOX_PATH },
     { key: 'page', path: profilePath('page'), row: true },
     { key: 'products', path: PRODUCTS_PATH },
-    viewsTab('library', [
-      view('all', ASSETS_PATH),
-      view('media', `${ASSETS_PATH}/media`),
-      view('text', `${ASSETS_PATH}/text`),
-      view('prize', `${ASSETS_PATH}/prizes`),
-    ]),
+    // Q119i (board S29): the library's kinds are a row of chips on its page, with their counts.
+    { key: 'library', path: ASSETS_PATH },
     { key: 'staff', path: profilePath('staff'), row: true },
     { key: 'challenges', path: profilePath('challenges'), row: true },
     { key: 'profile', path: PROFILE_PATH, row: true },

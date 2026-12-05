@@ -147,7 +147,9 @@ export function SponsorShell({ path, state, sponsorName, displayName, unread, on
         </header>
         <main ref={content} data-slot="sponsor-content"
           className={cn(FRAME_WIDTH, 'flex-1 pt-6 pb-10 md:pt-7',
-            mobile && 'pb-[calc(var(--bottom-bar-height)+env(safe-area-inset-bottom)+1.5rem)]')}>
+            // Q119i: on a phone the last row stays clear of the page's floating main button too (3.5rem and its
+            // 1rem inset above the bottom menu), so a panel's last buttons can be reached.
+            mobile && 'pb-[calc(var(--bottom-bar-height)+env(safe-area-inset-bottom)+6rem)]')}>
           {children}
           <ImportQuizButton opener={importQuiz} />
         </main>

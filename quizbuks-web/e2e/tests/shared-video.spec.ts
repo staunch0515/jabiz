@@ -103,7 +103,15 @@ test('a provider shares a video, its operator reviews it once, another Sponsor u
     await page.goto('/sponsor/company/library')
     const row = page.getByTestId('asset-row').filter({ hasText: assetName })
     await expect(row).toBeVisible()
-    await row.getByTestId('asset-share').click()
+    // Q119i (board S29): the row opens the asset in the panel, where 共享给其他发起方 is (the list of one's shares
+    // merged into it).
+    const panel = page.getByTestId('asset-panel')
+    const choose = async () => {
+      await row.getByRole('button').first().click()
+      await expect(panel).toHaveAttribute('data-id', assetId)
+    }
+    await choose()
+    await panel.getByTestId('asset-share').click()
     const dialog = page.getByTestId('share-video-dialog')
     await expect(dialog.getByTestId('share-video-url')).toHaveText(`https://www.youtube.com/watch?v=${id}`)
     // The titles start from the asset's name; each language gets its own.
@@ -122,13 +130,11 @@ test('a provider shares a video, its operator reviews it once, another Sponsor u
     const share = await myShare(request, provider.token, assetId)
     expect(share?.status).toBe('PENDING')
     const sharedVideoId = String(share!.sharedVideoId)
-    const mine = page.locator(`[data-testid="my-shared-video"][data-id="${sharedVideoId}"]`)
-    await expect(mine.getByTestId('shared-video-status')).toHaveAttribute('data-status', 'PENDING')
-    await expect(mine).toContainText(title.en)
-    await expect(mine).toContainText(word.english)
-    // F-C3: the asset's row says it is in review, and offers no second share.
-    await expect(row.getByTestId('shared-video-status')).toHaveAttribute('data-status', 'PENDING')
-    await expect(row.getByTestId('asset-share')).toHaveCount(0)
+    expect(String(share!.title)).toContain(title.en)
+    expect(String(share!.topics)).toContain(word.code)
+    // F-C3: the asset's panel says it is in review, and offers no second share.
+    await expect(panel.getByTestId('shared-video-status')).toHaveAttribute('data-status', 'PENDING')
+    await expect(panel.getByTestId('asset-share')).toHaveCount(0)
     await expectAccessible(page, 'console my shared videos in review')
 
     // 2. Waiting for the review: not in the catalog yet; headquarters see it in the administration.
@@ -248,14 +254,17 @@ test('a provider shares a video, its operator reviews it once, another Sponsor u
     await page.setViewportSize({ width: 1280, height: 720 })
     await consoleAs(page, provider.email)
     await page.goto('/sponsor/company/library')
-    await expect(mine.getByTestId('shared-video-uses')).toContainText('1')
-    await mine.getByTestId('shared-video-withdraw').click()
+    await choose()
+    await expect(panel.getByTestId('shared-video-status')).toContainText('used in 1 publications of others')
+    // 看台账: the ledger and the withdrawal, in one dialog.
+    await panel.getByTestId('asset-ledger').click()
+    await page.getByTestId('asset-ledger-dialog').getByTestId('shared-video-withdraw').click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Withdraw' }).click()
-    await expect(mine.getByTestId('shared-video-status')).toHaveAttribute('data-status', 'WITHDRAWN')
-    await expect(mine.getByTestId('shared-video-withdraw')).toHaveCount(0)
-    // F-C3: the asset's row says so, and offers sharing it again.
-    await expect(row.getByTestId('shared-video-status')).toHaveAttribute('data-status', 'WITHDRAWN')
-    await expect(row.getByTestId('asset-share')).toBeVisible()
+    await expect(page.getByTestId('asset-ledger-dialog')).toHaveCount(0)
+    // F-C3: the asset's panel says so, and offers sharing it again.
+    await expect(panel.getByTestId('shared-video-status')).toHaveAttribute('data-status', 'WITHDRAWN')
+    await expect(panel.getByTestId('asset-ledger')).toHaveCount(0)
+    await expect(panel.getByTestId('asset-share')).toBeVisible()
     expect(await query(request, user.token, 'qb.sponsor.shared-videos', { q: mark })).toHaveLength(0)
     expect((await publicationOf(request, user.token, publicationId)).status).toBe('LIVE')
 
@@ -274,9 +283,9 @@ test('a provider shares a video, its operator reviews it once, another Sponsor u
 
     // The provider reads the reason (dark as well); headquarters see it taken down.
     await page.reload()
-    await expect(mine.getByTestId('shared-video-status')).toHaveAttribute('data-status', 'TAKEN_DOWN')
-    await expect(mine.getByTestId('shared-video-reason')).toContainText(reason)
-    await expect(row.getByTestId('shared-video-status')).toHaveAttribute('data-status', 'TAKEN_DOWN')
+    await choose()
+    await expect(panel.getByTestId('shared-video-status')).toHaveAttribute('data-status', 'TAKEN_DOWN')
+    await expect(panel.getByTestId('shared-video-reason')).toContainText(reason)
     await expectAccessible(page, 'console my shared video taken down')
 
     // F-C3: the provider's inbox has it too, with the reason, leading to the asset library.
@@ -292,11 +301,13 @@ test('a provider shares a video, its operator reviews it once, another Sponsor u
     await expectAccessible(page, 'console inbox shared video taken down')
     await notice.getByTestId('announcement-action').click()
     await expect(page).toHaveURL(/\/sponsor\/company\/library/)
-    await expect(row.getByTestId('shared-video-status')).toHaveAttribute('data-status', 'TAKEN_DOWN')
+    await choose()
+    await expect(panel.getByTestId('shared-video-status')).toHaveAttribute('data-status', 'TAKEN_DOWN')
 
     await setAppearance(page, 'dark')
     await page.reload()
-    await expect(mine.getByTestId('shared-video-reason')).toContainText(reason)
+    await choose()
+    await expect(panel.getByTestId('shared-video-reason')).toContainText(reason)
     await expectAccessible(page, 'console my shared video taken down (dark)')
     await page.goto('/sponsor/scholars/notices')
     await page.getByTestId('messages-tab-inbox').click()

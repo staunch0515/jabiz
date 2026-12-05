@@ -81,6 +81,8 @@ export interface VideoUseRow {
   endedAt: string | null
   /** The shared video's title in each language. */
   videoTitles: Record<string, string>
+  /** Q119i: the shared video, on the provider's side (the asset library's panel counts its entries). */
+  sharedVideoId?: string | null
   /** The other side's company: the provider on the user's side, the user on the provider's. */
   otherCompany: string | null
   use: VideoUse | null
@@ -120,6 +122,7 @@ function rowOf(row: Row, otherCompany: unknown): VideoUseRow {
     endAt: text(row.endAt),
     endedAt: text(row.endedAt),
     videoTitles: titlesOf(row.videoTitle),
+    sharedVideoId: text(row.sharedVideoId),
     otherCompany: text(otherCompany),
     use: videoUseId ? {
       videoUseId,

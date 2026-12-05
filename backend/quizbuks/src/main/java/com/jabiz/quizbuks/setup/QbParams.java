@@ -985,7 +985,8 @@ public final class QbParams {
         new Param(USAGE_RETENTION_DAYS, Map.of("type", "numeric", "precision", 5, "scale", 0), "800",
             "How many days the daily usage snapshots are kept"),
         // F-C11: the products' limit (ordinary; last after F-C2, so that the setup's earlier keys stay as they were).
-        new Param(PRODUCTS_MAX, Map.of("type", "numeric", "precision", 6, "scale", 0), "50",
+        // Q119i (board S29b, 「至多 12 件」): 12 by default; a sponsor who has more keeps them, only adding is refused.
+        new Param(PRODUCTS_MAX, Map.of("type", "numeric", "precision", 6, "scale", 0), "12",
             "The most products one sponsor has, on the products page and in a profile package"),
         // F-S11: foreign videos and mainland China (the controlled one last, in the order of CONTROLLED).
         new Param(REGION_UNKNOWN_IP_COUNTRY, Map.of("type", "text", "maxLength", 2), "CN",

@@ -13,7 +13,8 @@ import { ASSETS_PATH } from '../shell/paths'
 
 export { ASSETS_PATH }
 export const ASSETS_QUERY = ['qb', 'my-assets'] as const
-export const assetUsesQuery = (assetId: string) => ['qb', 'asset-uses', assetId] as const
+export const ASSET_USES_PREFIX = ['qb', 'asset-uses'] as const
+export const assetUsesQuery = (assetId: string) => [...ASSET_USES_PREFIX, assetId] as const
 
 export type AssetKind = 'IMAGE' | 'PDF' | 'AUDIO' | 'VIDEO_LINK' | 'LINK' | 'ARTICLE' | 'TEXT' | 'PRIZE'
 export const ASSET_KINDS: readonly AssetKind[] = ['IMAGE', 'PDF', 'AUDIO', 'VIDEO_LINK', 'LINK', 'ARTICLE', 'TEXT',
@@ -30,20 +31,18 @@ export const PRIZE_METHODS: readonly PrizeMethod[] = ['OFFLINE_REDEEM', 'DIGITAL
 export const DIGITAL_DELIVERIES: readonly DigitalDelivery[] = ['POOL', 'SHARED', 'SPONSOR_SENT']
 
 /**
- * The page's tabs (the spec's "全部 / 素材 / 文字 / 奖品 / 商品"). The products (Q60b) moved in as they were (the
- * requester, 2026-11-07): their own page, data and actions; they are not assets, so "all" lists the assets only. The
- * certifications' tab (Q88a) went with the sponsors' own certifications (F-S2c2, D6).
+ * The library's views (Q119i, board S29): a row of chips on the page, "全部 · 图片·视频·文件 · 文章与文字 · 奖品卡片 ·
+ * 别人共享的视频". The products are a tab of their own (`/company/products`); the last view is the catalog of the videos
+ * other Sponsors share (F-S12), not assets of the caller's.
  */
-export type AssetTab = 'all' | 'media' | 'text' | 'prize' | 'products'
-export const ASSET_TABS: readonly AssetTab[] = ['all', 'media', 'text', 'prize', 'products']
-/** The tabs of the library's own assets. */
-export const isAssetTab = (tab: AssetTab) => tab !== 'products'
+export type AssetTab = 'all' | 'media' | 'text' | 'prize' | 'shared'
+export const ASSET_TABS: readonly AssetTab[] = ['all', 'media', 'text', 'prize', 'shared']
 export const TAB_KINDS: Record<AssetTab, readonly AssetKind[]> = {
   all: ASSET_KINDS,
-  media: ['IMAGE', 'PDF', 'AUDIO', 'VIDEO_LINK', 'LINK', 'ARTICLE'],
-  text: ['TEXT'],
+  media: ['IMAGE', 'VIDEO_LINK', 'PDF', 'AUDIO', 'LINK'],
+  text: ['ARTICLE', 'TEXT'],
   prize: ['PRIZE'],
-  products: [],
+  shared: [],
 }
 
 /** The content fields an asset may have; each kind fills its own (`AssetKind.contentFields`). */
@@ -198,6 +197,9 @@ export interface AssetUse {
   targetName: string | null
   /** The asset changed since it was copied here ("older content"). */
   stale: boolean
+  /** Q119i: the state of the quiz (a draft never versioned is `DRAFT`) or of the publication it is in. */
+  quizStatus: string | null
+  publicationStatus: string | null
   usedAt: string
 }
 
@@ -213,6 +215,8 @@ export async function readAssetUses(assetId: string): Promise<AssetUse[]> {
     publicationId: text(row.publicationId),
     targetName: text(row.targetName),
     stale: row.stale === true || row.stale === 'true',
+    quizStatus: text(row.quizStatus),
+    publicationStatus: text(row.publicationStatus),
     usedAt: String(row.usedAt ?? ''),
   }))
 }
