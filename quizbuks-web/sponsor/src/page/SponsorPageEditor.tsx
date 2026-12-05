@@ -464,12 +464,16 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
 
   // Q119k: a change of the name, logo or introduction goes to the operator's review (the board's 提交审核).
   const review = approved && basicsDirty
-  // The board's footer, under the open section: one for the whole page.
-  const footer = (
+  // The board's footer, under the open section: one for the whole page. Under the name, logo and introduction it
+  // shows only once something there changes, and never says it takes effect at once (they are reviewed; board S33):
+  // the tagline beside them is saved at once, without a sentence.
+  const basicsOpen = open === 'basics' && approved
+  const footerText = review ? t('s33.basics.footerReview') : basicsOpen ? null : t('s33.basics.footerNow')
+  const footer = basicsOpen && !dirty ? null : (
     <div className="bg-muted/60 mt-5 flex flex-wrap items-center gap-3 rounded-xl px-4 py-3" data-testid="s33-footer">
-      {approved && (
+      {approved && footerText && (
         <p className="text-muted-foreground min-w-0 flex-[1_1_16rem] text-sm" data-testid="s33-basics-footer">
-          {review ? t('s33.basics.footerReview') : t('s33.basics.footerNow')}
+          {footerText}
         </p>
       )}
       <div className="ms-auto flex flex-wrap gap-2">
@@ -634,7 +638,7 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
 
   return (
     <div className="flex flex-col gap-5" data-testid="sponsor-page" data-status={status}>
-      <TopLine page={page} status={status} name={name} approved={approved} canSubmit={canSubmitPage}
+      <TopLine page={page} status={status} name={name} canSubmit={canSubmitPage}
         submitDisabled={busy || dirty} onSubmit={() => {
           resetAll()
           submit.mutate()
@@ -711,11 +715,10 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
 }
 
 /** The line under the tabs: where the page stands, the language switch, and the link and its QR code. */
-function TopLine({ page, status, name, approved, canSubmit, submitDisabled, onSubmit, onCopied }: {
+function TopLine({ page, status, name, canSubmit, submitDisabled, onSubmit, onCopied }: {
   page: MySponsorPage | null
   status: SponsorPageStatus | 'NONE'
   name: string
-  approved: boolean
   canSubmit: boolean
   submitDisabled: boolean
   onSubmit: () => void
@@ -733,7 +736,7 @@ function TopLine({ page, status, name, approved, canSubmit, submitDisabled, onSu
         {name ? t('s33.lead', { name }) : t('s33.leadNoName')}
         <strong className="text-foreground font-semibold">{t(`s33.state.${status}`)}</strong>
         {t(`s33.tail.${status}`)}
-        {approved ? t('s33.end') : t('s33.endReview')}
+        {t('s33.endReview')}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <LanguageSwitch />
@@ -860,7 +863,7 @@ function SocialRows({ id, socials, onChange, problem }: {
         )
       })}
       {free.length > 0 && (
-        <Button type="button" variant="outline" size="sm" className="self-start rounded-full" data-testid="s33-social-add"
+        <Button type="button" variant="outline" className="h-8.5 self-start rounded-full" data-testid="s33-social-add"
           onClick={() => onChange([...socials, { kind: free[0], handle: '' }])}>{t('s33.website.add')}</Button>
       )}
     </fieldset>

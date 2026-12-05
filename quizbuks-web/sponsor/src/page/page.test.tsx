@@ -137,7 +137,7 @@ describe('the public page (Q119g, board S33)', () => {
     // The line: where the page stands, then the link and its QR code.
     const status = await screen.findByTestId('sponsor-page-status')
     expect(status).toHaveAttribute('data-status', 'PUBLISHED')
-    expect(status).toHaveTextContent('已发布')
+    expect(status).toHaveTextContent('已发布，改了立即生效；名字、标志、简介要先经运营商审核。')
     expect(screen.getByTestId('sponsor-page-copy')).toHaveTextContent('复制主页链接')
     expect(screen.getByTestId('sponsor-page-qr')).toHaveTextContent('二维码')
     expect(screen.queryByTestId('sponsor-page-submit')).toBeNull()
@@ -153,12 +153,13 @@ describe('the public page (Q119g, board S33)', () => {
     expect(screen.getByTestId('s33-summary-website')).toHaveTextContent('acme.example')
     await waitFor(() => expect(screen.getByTestId('s33-summary-products'))
       .toHaveTextContent('显示 1 件：Rye。商品本身在「知识问答 › 商品」里改'))
-    // The basics: the name, the tagline, the introduction; approved, saved at once (no review).
+    // The basics: the name, the tagline, the introduction. Their footer waits for a change, and never says it takes
+    // effect at once (Q119k: they are reviewed); the other sections' footer does.
     expect(screen.getByTestId('s33-company')).toHaveValue('Acme Bakery')
     expect(screen.getByTestId('s33-headline')).toHaveValue('Fresh bread')
     expect(screen.getByTestId('s33-intro')).toHaveValue('Since 1990.')
-    expect(screen.getByTestId('s33-discard')).toHaveTextContent('放弃改动')
-    expect(screen.getByTestId('s33-basics-footer')).toHaveTextContent('保存后立即生效')
+    expect(screen.queryByTestId('s33-footer')).toBeNull()
+    expect(within(screen.getByTestId('editor-section-basics')).getByText('上传')).toBeInTheDocument()
     expect(screen.queryByTestId('s33-basics-apply')).toBeNull()
 
     // This month's views, summed, and the statistics.
@@ -216,6 +217,8 @@ describe('the public page (Q119g, board S33)', () => {
     const { calls } = server()
     renderPage()
     await userEvent.type(await screen.findByTestId('s33-headline'), '!')
+    // The tagline is saved at once, beside fields that are reviewed: neither sentence, and 保存.
+    expect(screen.queryByTestId('s33-basics-footer')).toBeNull()
     await userEvent.click(screen.getByTestId('s33-save'))
     await waitFor(() => expect(calls('QB_SPONSOR_PAGE_SAVE')).toHaveLength(1))
     expect(calls('QB_SPONSOR_PROFILE_SAVE')).toEqual([])
@@ -309,6 +312,15 @@ describe('the public page (Q119g, board S33)', () => {
     expect(screen.getByTestId('s33-website')).toHaveValue('https://www.aini-helmet-official.com/shop')
   })
 
+  it('offers to replace a logo there is, and to upload one only when there is none (board S33)', async () => {
+    await changeLanguage('zh')
+    server({ page: PUBLISHED, sponsor: { ...APPROVED, avatar: 'file-logo' } })
+    renderPage()
+    await screen.findByTestId('s33-logo-upload')
+    expect(within(screen.getByTestId('editor-section-basics')).getByText('换一张')).toBeInTheDocument()
+    expect(within(screen.getByTestId('editor-section-basics')).queryByText('上传')).toBeNull()
+  })
+
   describe('a change of the name, logo and introduction goes to the operator (Q119k, board S33)', () => {
     const CHANGE = { changeStatus: 'PENDING', changeCompany: 'Acme Bread', changeIntro: 'Bread since 1990.',
       changeAvatar: null, changeIntroTranslations: null, changeRequestId: 'r9',
@@ -321,8 +333,9 @@ describe('the public page (Q119g, board S33)', () => {
         approvalRequestId: 'r9' } }) } })
       renderPage()
       expect(await screen.findByTestId('s33-basics-reviewed')).toHaveTextContent('改动要经运营商审核')
-      expect(screen.getByTestId('s33-save')).toHaveTextContent('保存')
+      expect(screen.queryByTestId('s33-footer')).toBeNull()
       await userEvent.type(screen.getByTestId('s33-company'), ' Co')
+      expect(screen.getByTestId('s33-discard')).toHaveTextContent('放弃改动')
       expect(screen.getByTestId('s33-basics-footer'))
         .toHaveTextContent('提交后，学者照旧看到现在的版本，审核通过才换上新的（一般一个工作日）。')
       expect(screen.getByTestId('s33-save')).toHaveTextContent('提交审核')
@@ -342,8 +355,8 @@ describe('the public page (Q119g, board S33)', () => {
       expect(screen.getByTestId('s33-intro')).toHaveValue('Bread since 1990.')
       expect(screen.getByTestId('s33-change-pending')).toHaveTextContent('In review')
       expect(within(screen.getByTestId('s33-preview')).getByTestId('s33-preview-company')).toHaveTextContent('Acme Bakery')
-      // Nothing typed: the change stays as it is.
-      expect(screen.getByTestId('s33-save')).toBeDisabled()
+      // Nothing typed: the change stays as it is, and the section has no footer.
+      expect(screen.queryByTestId('s33-footer')).toBeNull()
       await expectAccessible()
     })
 
@@ -363,6 +376,9 @@ describe('the public page (Q119g, board S33)', () => {
     await waitFor(() => expect(screen.getByTestId('s33-summary-cover'))
       .toHaveTextContent('茶山的照片 · 1600×600，学者在主页顶上看到'))
     await userEvent.click(screen.getByTestId('tab-website'))
+    // The other sections take effect at once, and say so.
+    expect(screen.getByTestId('s33-basics-footer')).toHaveTextContent('保存后立即生效。')
+    expect(screen.getByTestId('s33-social-add')).toHaveTextContent('＋ 加一个账号')
     await userEvent.click(screen.getByTestId('s33-social-add'))
     await userEvent.type(screen.getByTestId('s33-social-handle'), '@acme_bakery')
     await userEvent.click(screen.getByTestId('s33-save'))
