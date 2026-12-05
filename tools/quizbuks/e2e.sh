@@ -15,7 +15,10 @@
 #
 # Needs JDK 21, pnpm, curl, openssl; Docker for the database and Mailpit unless something already listens on their
 # ports (QB_E2E_DB_HOST/PORT/USER/PASSWORD, QB_E2E_SMTP_PORT/MAILPIT_PORT, QB_E2E_MERCHANT_SMTP_PORT/MAILPIT_PORT);
-# E2E_CHROMIUM names a preinstalled Chromium instead of Playwright's own. LOCAL ONLY: administration without a second
+# E2E_CHROMIUM names a preinstalled Chromium instead of Playwright's own. One run at a time on this machine: a second
+# `run` or `first-launch`, from this checkout or another worktree, waits for the first to end (up to
+# QB_E2E_LOCK_WAIT seconds, default 3600; 0 does not wait), so several sessions never build and start it together.
+# LOCAL ONLY: administration without a second
 # factor and throwaway keys; never expose this instance.
 set -euo pipefail
 
@@ -37,6 +40,11 @@ DB_PORT=${QB_E2E_DB_PORT:-5440}
 DB_NAME=${QB_E2E_DB_NAME:-quizbuks_e2e}
 DB_USER=${QB_E2E_DB_USER:-quizbuks}
 DB_PASSWORD=${QB_E2E_DB_PASSWORD:-quizbuks}
+# One run on this machine at a time: the ports are the machine's, and a build with the application and the browser
+# is as much as it carries. A directory (mkdir is atomic) with the holder's pid and state directory; `kept` marks a
+# run left running with --keep, which holds it until its `stop`.
+LOCK=${QB_E2E_LOCK:-/tmp/quizbuks-e2e-$PORT.lock}
+LOCK_WAIT=${QB_E2E_LOCK_WAIT:-3600}
 ADMIN_USER=admin
 ADMIN_PASSWORD=e2e-admin-password
 
@@ -45,6 +53,49 @@ die() { say "$*" >&2; exit 1; }
 listening() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 running() { [[ -f $STATE/$1.pid ]] && kill -0 "$(cat "$STATE/$1.pid")" 2>/dev/null; }
 need() { command -v "$1" >/dev/null || die "$1 is needed ($2)"; }
+
+lock_holder() { cat "$LOCK/pid" 2>/dev/null || true; }
+lock_state() { cat "$LOCK/state" 2>/dev/null || true; }
+lock_mine() { [[ $(lock_state) == "$STATE" ]]; }
+lock_alive() { local pid; pid=$(lock_holder); [[ -n $pid ]] && kill -0 "$pid" 2>/dev/null; }
+# Held: its run is going, or the application it kept is (a kept application that has died holds nothing).
+lock_held() {
+  lock_alive && return 0
+  local pid; pid=$(cat "$(lock_state)/app.pid" 2>/dev/null || true)
+  [[ -f $LOCK/kept && -n $pid ]] && kill -0 "$pid" 2>/dev/null
+}
+
+# Takes the machine's lock or waits for it. A lock nothing holds any more is stale and is taken over; one this state
+# directory left (a kept application, or a run that was killed) is this run's own.
+lock() {
+  local waited=0 told=false
+  while :; do
+    if mkdir "$LOCK" 2>/dev/null; then
+      echo "$STATE" > "$LOCK/state"
+      echo $$ > "$LOCK/pid"
+    elif lock_mine && ! lock_alive; then
+      echo $$ > "$LOCK/pid"
+    elif ! lock_held && [[ -n $(lock_holder) || $waited -gt 0 ]]; then
+      # Stale. Moved aside under this run's own name first: of two that see it, one moves it and the other tries again.
+      mv "$LOCK" "$LOCK.stale.$$" 2>/dev/null && rm -rf "$LOCK.stale.$$"
+      continue
+    fi
+    if [[ $(lock_holder) == $$ ]] && lock_mine; then
+      rm -f "$LOCK/kept"
+      trap unlock EXIT
+      return 0
+    fi
+    [[ $waited -ge $LOCK_WAIT ]] && die "another e2e run holds this machine ($(lock_state), pid $(lock_holder)$([[ -f $LOCK/kept ]] && echo ', kept running: stop it there')); waited ${waited}s"
+    $told || { say "waiting for another e2e run to end ($(lock_state))"; told=true; }
+    sleep 5
+    waited=$((waited + 5))
+  done
+}
+
+# Gives the lock back when the run ends, unless it left the application running (--keep).
+unlock() {
+  if [[ $(lock_holder) == $$ && ! -f $LOCK/kept ]]; then rm -rf "$LOCK"; fi
+}
 
 # The application's environment: app.env (shared with CI), the keys made once per state directory (the Stripe stub
 # signs with the same secrets), the database, the first administrator and this machine's ports.
@@ -214,6 +265,7 @@ run() {
     esac
     shift
   done
+  lock
   need java "JDK 21"; need pnpm "the tests"; need curl "health checks"; need openssl "keys"
   environment
   if running app; then
@@ -230,6 +282,7 @@ run() {
   local status=0
   (cd "$E2E" && pnpm e2e "$@") || status=$?
   if $keep; then
+    touch "$LOCK/kept"
     say "kept running (http://localhost:$PORT, mail http://localhost:$MAILPIT_PORT); stop with: tools/quizbuks/e2e.sh stop"
   else
     stop
@@ -248,6 +301,7 @@ first_launch() {
     esac
     shift
   done
+  lock
   need java "JDK 21"; need pnpm "the tests"; need curl "health checks"; need openssl "keys"
   DB_NAME=${QB_E2E_FIRST_LAUNCH_DB_NAME:-quizbuks_e2e_first_launch}
   environment
@@ -275,6 +329,7 @@ first_launch() {
   local status=0
   (cd "$E2E" && pnpm e2e:first-launch "$@") || status=$?
   if $keep; then
+    touch "$LOCK/kept"
     say "kept running (http://localhost:$PORT, mail http://localhost:$MAILPIT_PORT); stop with: tools/quizbuks/e2e.sh stop"
   else
     stop
@@ -292,6 +347,8 @@ stop() {
     if [[ -f $STATE/started-$name ]]; then docker rm -f "quizbuks-e2e-$name" >/dev/null; rm "$STATE/started-$name"; say "stopped $name"; fi
   done
   if [[ -f $STATE/started-db ]]; then "${COMPOSE[@]}" stop db >/dev/null; rm "$STATE/started-db"; say "stopped PostgreSQL (data kept)"; fi
+  # A kept run's lock goes with its application; a run that is ending gives its own back on exit.
+  if lock_mine && ! lock_alive; then rm -rf "$LOCK"; fi
 }
 
 status() {
