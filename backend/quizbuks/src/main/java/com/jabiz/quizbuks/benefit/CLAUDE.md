@@ -1,0 +1,11 @@
+# CLAUDE.md — 模块 `benefit`
+
+本目录的规则，自 `backend/quizbuks/CLAUDE.md` §4 原文移来（那里留有"主题 → 文件"的索引）。仓库根目录的 `CLAUDE.md` 与 `backend/quizbuks/CLAUDE.md`（命名、边界、通用约定、测试与命令）照常适用。
+
+- **赞助权益**（Q89，包 `benefit`，`docs/quizbuks/plans/Q89-sponsored-benefits.md`）：一个商户为答题者购买另一个商户的商品、服务或数字产品（视频播放权）。身份上都是商户，能做什么只由两个门槛节点决定（F-S2c，`tree.TreeGates`）：`qb.tree.gate.benefit-provider-node`（上架权益）、`qb.tree.gate.benefit-sponsor-node`（洽谈、建采购单），键 `BENEFIT_PROVIDER` / `BENEFIT_SPONSOR` 沿用；流程只经 `BenefitSteps.loadGate` / `requireGate`，模板 `qb.sponsor.benefit-access` / `-catalog` 写同一条规则（`TreeGatesIT` 比较）。
+  权益 `QbBenefitOffer`、洽谈 `QbBenefitConversation`（`(offer, sponsor)` 唯一）、消息 `QbBenefitMessage`（只插入）是普通表，采购单 `QbBenefitPurchase` 是时态表；都只经 `QB_BENEFIT_*` 写入（默认数据视图 `processOnlyWrites`，读权限 `qb.admin.benefit.read`），两侧只经按侧分开的模板读（`sponsor:` / `provider:` 数据视图，读权限 `qb.benefit.system` 不授予任何角色）。
+  **洽谈允许联系方式与收款信息**（不套 `BroadcastRules.hasAddress`，需求方 2026-11-03）；**平台不经手采购款**：采购单只记录赞助方所说的数量、金额、付款日与凭证（`qb.benefit-proof`），由提供方确认它读到的修订号（`baseRevision`），确认之后的修改回到 `PENDING_PROVIDER`。锁：`qb.benefit-offers:<提供方>`、`qb.benefit-conversation:<权益>:<赞助方>`、`qb.benefit-purchase:<采购单>`，互不同时持有，答题路径不加语句。
+  **发布用采购单**（Q89b-1）：只有 `OFFLINE_REDEEM` 可引用本人已确认的实物或服务采购单；草稿存采购单的快照（审批内容的 `benefit`）与履约方 `fulfillerId`，提交在发布锁之后取采购单锁、按 `BenefitPublishing.problems` 核对并写分配 `QbBenefitAllocation`，回到草稿或结束的由逐项任务 `qb.benefit-allocation-release` 退回（不订阅发布事件）。奖品的交付方只经 `QbRewards.handlerOf`（履约方，没有即发布方）判断：扫码、确认、店员与模板一律按它，不再直接比较 `publisherId`。
+  **数字产品**（Q89b-2）：只配 `DIGITAL_PRIZE` 且只经码池（`POOL`）；码池由履约方装与收回（`DigitalCodeProcesses.requireHandler`，以装码人的编号密封、以 `handlerOf` 打开），发布方只看计数；提供方经 `fulfiller:QbPublication` 的模板（`qb.sponsor.benefit-publications`、`benefit-digital-*`）读。共用码与手工发送在 Q33b 之前拒绝（`QB_BENEFIT_DIGITAL_DELIVERY`）。
+  **答题者的通行码**（Q89c，`reward.PassProcesses`，对所有到店兑换）：`QbRedemptionPass` 每个奖品一行，只存密钥与数字（连同履约方）的哈希，60 秒、一次；签发与交付在奖品锁内，查询只认本柜台（`handlerOf`）、按数字只在本柜台的有效通行码中找、每人每分钟 10 次；查询的输入名不能与签发的输出同名（平台按名遮蔽，较严者胜）。App 的链接是 `/pass/<密钥>`（`scanTarget` 认得它）。
+  **暂停与异常**（Q89d-1，`benefit.IncidentProcesses`）：暂停采购单先以子流程 `QB_PUBLICATION_BENEFIT_PAUSE` 按发布编号暂停用到它的发布、再取采购单锁（锁序同提交）；作废未用的奖品只由逐项任务 `qb.benefit-void` 做；采购单暂停时发布方不能恢复发布；暂停与恢复不改修订号。异常 `QbBenefitIncident` 两侧都能记录与写结果，模板只按"哪一方"显示。
