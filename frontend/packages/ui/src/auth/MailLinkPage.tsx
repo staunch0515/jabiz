@@ -13,6 +13,7 @@ import {
   AuthLink,
   AuthSubmit,
   ContinueTo,
+  InvalidLinkBack,
   OtherAddressButton,
   Outcome,
   type AuthNavigation,
@@ -65,6 +66,17 @@ export interface MailLinkPageBase extends AuthNavigation {
    */
   signUpNote?: ReactNode
   signUpExtra?: ReactNode
+  /** A new password is typed twice (the default); `false` asks for it once (phase 17zz39, QuizBuks board S2 ③). */
+  confirmPassword?: boolean
+  /** The joining page offers "use another address" (the default; phase 17zz39). */
+  otherAddress?: boolean
+  /**
+   * What a link that is no good offers (phase 17zz39): a new one from this page (`resend`, the default), or only the
+   * way back to signing in (`signIn`: the sign-in page asks for one), as QuizBuks board S2 ⑥ draws it.
+   */
+  invalidLink?: 'resend' | 'signIn'
+  /** The sign-in link's page offers "not me" beside signing in, back to the sign-in page (phase 17zz39). */
+  notMe?: boolean
 }
 
 export interface MailLinkPageProps extends MailLinkPageBase {
@@ -128,8 +140,10 @@ export type NewPassword = { password: string; confirm: string }
  * A new password, twice; the server's rules (length) answer with their own message. `minLength` (phase 17zz36) says
  * the rule under the first field, `confirmLabel` names the second.
  */
-export function NewPasswordFields({ form, serverError, minLength, confirmLabel }: {
+export function NewPasswordFields({ form, serverError, minLength, confirmLabel, confirm = true }: {
   form: UseFormReturn<NewPassword>; serverError?: string | null; minLength?: number; confirmLabel?: string
+  /** Typed a second time (the default); phase 17zz39 asks once where a frontend wants it. */
+  confirm?: boolean
 }) {
   const { t } = useTranslation(AUTH_NAMESPACE)
   const errors = form.formState.errors
@@ -145,7 +159,7 @@ export function NewPasswordFields({ form, serverError, minLength, confirmLabel }
         error={errors.password?.message ?? serverError ?? undefined}
         {...form.register('password', { validate: (v) => v !== '' || t('account.passwordRequired') })}
       />
-      <AuthField
+      {confirm && <AuthField
         icon={LockKeyhole}
         type="password"
         data-testid="new-password-confirm"
@@ -155,7 +169,7 @@ export function NewPasswordFields({ form, serverError, minLength, confirmLabel }
         {...form.register('confirm', {
           validate: (v, values) => v === values.password || t('account.passwordMismatch'),
         })}
-      />
+      />}
     </>
   )
 }
@@ -169,7 +183,8 @@ type VerifyState = 'ready' | 'password' | 'done' | 'invalid' | 'failed'
  * (expired, used, superseded) offers to send a new one; the answer is the same whatever the address. After a failure
  * that is not the link's, the person may try again.
  */
-export function VerifyEmailPanel({ link, brand, appearance }: PanelProps) {
+export function VerifyEmailPanel({ link, brand, appearance, confirmPassword, invalidLink: onInvalid, signInPath,
+  onNavigate, hrefOf }: PanelProps) {
   const { t } = useTranslation(AUTH_NAMESPACE)
   const { entry, token, appPath } = link
   const [state, setState] = useState<VerifyState>(token ? 'ready' : 'invalid')
@@ -198,7 +213,10 @@ export function VerifyEmailPanel({ link, brand, appearance }: PanelProps) {
   }
 
   return (
-    <AuthFrame brand={brand} appearance={appearance} title={t('account.verifyTitle')} testId="verify-email">
+    <AuthFrame brand={brand} appearance={appearance} testId="verify-email"
+      title={t(state === 'done' ? 'account.verifiedTitle' : state === 'invalid' && onInvalid === 'signIn'
+        ? 'account.invalidTitle' : 'account.verifyTitle')}
+      titleIcon={state === 'done' ? 'ok' : state === 'invalid' || state === 'failed' ? 'alert' : 'mail'}>
       {state === 'ready' && (
         <>
           <p className="text-sm" data-testid="verify-state" data-state={state}>
@@ -211,9 +229,9 @@ export function VerifyEmailPanel({ link, brand, appearance }: PanelProps) {
         </>
       )}
       {state === 'password' && <PasswordStep token={token!} inSession={inSession} onDone={() => setState('done')}
-        onFailed={failed} />}
+        onFailed={failed} confirm={confirmPassword} />}
       {state === 'done' && (
-        <Outcome ok testId="verify-state" next={<ContinueTo path={appPath} />}>
+        <Outcome ok testId="verify-state" next={<ContinueTo path={appPath} label={t('account.verifiedNext')} />}>
           <span data-state={state}>{t('account.verified')}</span>
         </Outcome>
       )}
@@ -230,7 +248,11 @@ export function VerifyEmailPanel({ link, brand, appearance }: PanelProps) {
           <span data-state={state}>{t('account.failed')}</span>
         </Outcome>
       )}
-      {state === 'invalid' && (
+      {state === 'invalid' && onInvalid === 'signIn' && (
+        <InvalidLinkBack body={t('account.invalidBody')} signInPath={signInPath} appPath={appPath}
+          onNavigate={onNavigate} hrefOf={hrefOf} testId="verify-state" />
+      )}
+      {state === 'invalid' && onInvalid !== 'signIn' && (
         <>
           <Outcome ok={false} testId="verify-state">
             <span data-state={state}>{t('account.invalidLink')}</span>
@@ -244,11 +266,12 @@ export function VerifyEmailPanel({ link, brand, appearance }: PanelProps) {
 }
 
 /** The password of an account nobody verified yet: the registrant's current one, or a new one that takes it over. */
-function PasswordStep({ token, inSession, onDone, onFailed }: {
+function PasswordStep({ token, inSession, onDone, onFailed, confirm }: {
   token: string
   inSession: boolean
   onDone(): void
   onFailed(e: unknown): void
+  confirm?: boolean
 }) {
   const { t } = useTranslation(AUTH_NAMESPACE)
   const [mode, setMode] = useState<'current' | 'new'>('current')
@@ -292,7 +315,7 @@ function PasswordStep({ token, inSession, onDone, onFailed }: {
       ) : (
         <form noValidate className="flex flex-col gap-4"
           onSubmit={fresh.handleSubmit(({ password }) => send({ token, newPassword: password }))}>
-          <NewPasswordFields form={fresh} serverError={fieldError} />
+          <NewPasswordFields form={fresh} serverError={fieldError} confirm={confirm} />
           <AuthSubmit busy={fresh.formState.isSubmitting}>{t('account.verify')}</AuthSubmit>
         </form>
       )}
@@ -358,7 +381,8 @@ type JoinState = 'ready' | 'password' | 'done' | 'invalid'
  * must get a new password at the same time (the server answers 422 REQUIRED for `password`). Only problems of the
  * password go under its field; any other goes to the alert above the form.
  */
-export function JoinPanel({ link, brand, appearance, signInPath, onNavigate, hrefOf }: PanelProps) {
+export function JoinPanel({ link, brand, appearance, signInPath, onNavigate, hrefOf, confirmPassword, otherAddress = true,
+  invalidLink: onInvalid }: PanelProps) {
   const { t } = useTranslation(AUTH_NAMESPACE)
   const { token, appPath } = link
   const [state, setState] = useState<JoinState>(token ? 'ready' : 'invalid')
@@ -387,7 +411,9 @@ export function JoinPanel({ link, brand, appearance, signInPath, onNavigate, hre
   }
 
   return (
-    <AuthFrame brand={brand} appearance={appearance} title={t('account.joinTitle')} testId="join">
+    <AuthFrame brand={brand} appearance={appearance} testId="join"
+      title={t(state === 'invalid' && onInvalid === 'signIn' ? 'account.invalidTitle' : 'account.joinTitle')}
+      titleIcon={state === 'invalid' ? 'alert' : state === 'password' ? 'mail' : 'ok'}>
       {error && (
         <Outcome ok={false} testId="join-error">
           {error}
@@ -407,10 +433,10 @@ export function JoinPanel({ link, brand, appearance, signInPath, onNavigate, hre
               setBusy(false)
             }}
           >
-            {t('account.continue')}
+            {t('account.joinSubmit')}
           </Button>
-          <OtherAddressButton signInPath={signInPath} appPath={appPath} onNavigate={onNavigate} hrefOf={hrefOf}
-            testId="join-other-address" />
+          {otherAddress && <OtherAddressButton signInPath={signInPath} appPath={appPath} onNavigate={onNavigate}
+            hrefOf={hrefOf} testId="join-other-address" />}
         </>
       )}
       {state === 'password' && (
@@ -419,8 +445,8 @@ export function JoinPanel({ link, brand, appearance, signInPath, onNavigate, hre
             <Info aria-hidden />
             <AlertDescription data-testid="join-password-hint">{t('account.joinPasswordHint')}</AlertDescription>
           </Alert>
-          <NewPasswordFields form={form} serverError={fieldError} />
-          <AuthSubmit busy={form.formState.isSubmitting}>{t('account.continue')}</AuthSubmit>
+          <NewPasswordFields form={form} serverError={fieldError} confirm={confirmPassword} />
+          <AuthSubmit busy={form.formState.isSubmitting}>{t('account.joinSubmit')}</AuthSubmit>
         </form>
       )}
       {state === 'done' && (
@@ -428,11 +454,14 @@ export function JoinPanel({ link, brand, appearance, signInPath, onNavigate, hre
           {t('account.joined')}
         </Outcome>
       )}
-      {state === 'invalid' && (
+      {state === 'invalid' && (onInvalid === 'signIn' ? (
+        <InvalidLinkBack body={t('account.invalidBody')} signInPath={signInPath} appPath={appPath}
+          onNavigate={onNavigate} hrefOf={hrefOf} testId="join-state" />
+      ) : (
         <Outcome ok={false} testId="join-state">
           {t('account.invalidLink')}
         </Outcome>
-      )}
+      ))}
     </AuthFrame>
   )
 }
@@ -443,7 +472,8 @@ export function JoinPanel({ link, brand, appearance, signInPath, onNavigate, hre
  * 17zz36 the page names the account (the link's address, asked without using it: decision D86), says the password's
  * rule and, under the page, that the account's other devices are signed out.
  */
-export function PasswordResetConfirm({ link, brand, appearance, passwordResetPath, onNavigate, hrefOf }: PanelProps) {
+export function PasswordResetConfirm({ link, brand, appearance, passwordResetPath, onNavigate, hrefOf, confirmPassword }:
+  PanelProps) {
   const { t } = useTranslation(AUTH_NAMESPACE)
   const { entry, token, appPath } = link
   const [state, setState] = useState<'form' | 'done' | 'invalid'>(token ? 'form' : 'invalid')
@@ -471,9 +501,14 @@ export function PasswordResetConfirm({ link, brand, appearance, passwordResetPat
   const again = `${passwordResetPath ?? sitePath(window.location.pathname)}?entry=${encodeURIComponent(entry)}`
   return (
     <AuthFrame brand={brand} appearance={appearance} title={t('reset.confirmTitle')} testId="password-reset"
-      below={state === 'form' ? <span data-testid="reset-signs-out">{t('reset.signsOut')}</span> : undefined}>
+      titleIcon={state === 'done' ? 'ok' : state === 'invalid' ? 'alert' : 'mail'}
+      below={state === 'form' && t('reset.signsOut')
+        ? <span data-testid="reset-signs-out">{t('reset.signsOut')}</span> : undefined}>
       {state === 'form' && address && (
-        <p className="font-bold break-all" data-testid="reset-address">{address}</p>
+        // The address in bold, the frontend's words around it (17zz39; no markup inside the messages).
+        <p className="text-base leading-relaxed" data-testid="reset-for">
+          {t('reset.forBefore')}<b className="break-all" data-testid="reset-address">{address}</b>{t('reset.forAfter')}
+        </p>
       )}
       {state === 'form' && (
         <form
@@ -500,7 +535,7 @@ export function PasswordResetConfirm({ link, brand, appearance, passwordResetPat
           {/* The account for the browser's password manager, which pairs it with the new password. */}
           {address && <input type="email" name="username" autoComplete="username" value={address} readOnly hidden />}
           <NewPasswordFields form={form} serverError={fieldError} minLength={info?.passwordMinLength}
-            confirmLabel={t('reset.confirmLabel')} />
+            confirmLabel={t('reset.confirmLabel')} confirm={confirmPassword} />
           <AuthSubmit busy={form.formState.isSubmitting}>{t('reset.confirmSubmit')}</AuthSubmit>
         </form>
       )}
@@ -537,7 +572,7 @@ export function PasswordResetConfirm({ link, brand, appearance, passwordResetPat
  * them, which also proves the address; no session is opened, they sign in afterwards. A link that is no good cannot be
  * sent again from here: only an administrator invites.
  */
-export function InvitationPanel({ link, brand, appearance }: PanelProps) {
+export function InvitationPanel({ link, brand, appearance, confirmPassword }: PanelProps) {
   const { t } = useTranslation(AUTH_NAMESPACE)
   const { token, appPath } = link
   const [state, setState] = useState<'form' | 'done' | 'invalid'>(token ? 'form' : 'invalid')
@@ -545,7 +580,8 @@ export function InvitationPanel({ link, brand, appearance }: PanelProps) {
   const [fieldError, setFieldError] = useState<string | null>(null)
   const form = useForm<NewPassword>({ defaultValues: { password: '', confirm: '' } })
   return (
-    <AuthFrame brand={brand} appearance={appearance} title={t('account.invitationTitle')} testId="invitation">
+    <AuthFrame brand={brand} appearance={appearance} title={t('account.invitationTitle')} testId="invitation"
+      titleIcon={state === 'done' ? 'ok' : state === 'invalid' ? 'alert' : 'mail'}>
       {state === 'form' && (
         <form
           noValidate
@@ -569,7 +605,7 @@ export function InvitationPanel({ link, brand, appearance }: PanelProps) {
               {error}
             </Outcome>
           )}
-          <NewPasswordFields form={form} serverError={fieldError} />
+          <NewPasswordFields form={form} serverError={fieldError} confirm={confirmPassword} />
           <AuthSubmit busy={form.formState.isSubmitting}>{t('account.setPassword')}</AuthSubmit>
         </form>
       )}

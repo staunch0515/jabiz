@@ -214,11 +214,11 @@ describe('the Sponsor\'s own pages (Q119g, boards S30–S32)', () => {
     expect(screen.queryByTestId('company-operator-write')).toBeNull()
   })
 
-  it('leads a new Sponsor to the application, an approved one from it to the public page', async () => {
+  it('shows a new Sponsor the application, and leads an approved one from it to the public page', async () => {
+    // Q119h (board S5): the start leads a new Sponsor to /apply (apply.test.tsx); the basics stay here.
     server({ sponsor: null, page: null })
-    window.history.replaceState(null, '', '/')
+    window.history.replaceState(null, '', '/company/basics')
     render(<App />)
-    await waitFor(() => expect(window.location.pathname).toBe('/company/basics'))
     expect(await screen.findByTestId('onboarding-status')).toHaveAttribute('data-status', 'NONE')
     expect(screen.getByTestId('page-tab-profile')).toHaveAttribute('aria-current', 'page')
     await expectAccessible()

@@ -96,7 +96,7 @@
       },
       "category" : {
         "kind" : {
-          "allowedValues" : [ "ACCOUNT", "QUIZ_RULES", "REWARDS", "OTHER", "ONBOARDING", "PUBLISHING", "BILLING" ],
+          "allowedValues" : [ "ACCOUNT", "QUIZ_RULES", "REWARDS", "OTHER", "ONBOARDING", "PUBLISHING", "BILLING", "START", "QUIZZES", "PUBLISH", "SKILLS", "TAKERS", "MONEY", "COMPANY" ],
           "dictUrn" : "urn:jabiz:dict:quizbuks:faq-category",
           "type" : "code"
         },
@@ -124,7 +124,7 @@
         "type" : "custom"
       },
       "category" : {
-        "allowedValues" : [ "ACCOUNT", "QUIZ_RULES", "REWARDS", "OTHER", "ONBOARDING", "PUBLISHING", "BILLING" ],
+        "allowedValues" : [ "ACCOUNT", "QUIZ_RULES", "REWARDS", "OTHER", "ONBOARDING", "PUBLISHING", "BILLING", "START", "QUIZZES", "PUBLISH", "SKILLS", "TAKERS", "MONEY", "COMPANY" ],
         "dictUrn" : "urn:jabiz:dict:quizbuks:faq-category",
         "type" : "code"
       },
@@ -366,7 +366,7 @@
     }
   }, {
     "cacheSeconds" : 60,
-    "description" : "A trial quiz a prospecting mail sent (Q48c), by the random key of its link",
+    "description" : "A trial quiz a prospecting mail sent (Q48c), by the random key of its link; Q119h (board S4): with the site it was made from and the operator that prepared it (the default operator's trial names the platform instead)",
     "id" : "qb.public.prospect-trial",
     "list" : {
       "filters" : [ ],
@@ -389,8 +389,21 @@
         "multiline" : false,
         "type" : "text"
       },
+      "domain" : {
+        "maxLength" : 253,
+        "multiline" : false,
+        "type" : "text"
+      },
       "language" : {
         "maxLength" : 5,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "operatorDefault" : {
+        "type" : "bool"
+      },
+      "operatorName" : {
+        "maxLength" : 200,
         "multiline" : false,
         "type" : "text"
       },

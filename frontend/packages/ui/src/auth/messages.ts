@@ -66,6 +66,13 @@ const en = {
     refused: 'You cannot sign in here at the moment.',
   },
   account: {
+    // Phase 17zz39: a page's own words where a frontend wants them (the defaults say what the pages said before).
+    verifiedTitle: 'Verify your e-mail address',
+    verifiedNext: 'Continue',
+    joinSubmit: 'Continue',
+    invalidTitle: 'Verify your e-mail address',
+    invalidBody: 'A link works once and only for a while. Go back to signing in and ask for a new one.',
+    backToSignIn: 'Back to sign in',
     verifyTitle: 'Verify your e-mail address',
     verify: 'Verify my address',
     verifyHint: 'Confirm that this e-mail address is yours.',
@@ -107,6 +114,11 @@ const en = {
     invitationInvalid: 'This invitation is no longer valid: it expired, was used, or a newer one replaced it. If your password is set already, sign in; otherwise ask your administrator for a new invitation.',
   },
   signUp: {
+    // Phase 17zz39: the mailed step with buttons (`sentActions="buttons"`), and the rule under the password.
+    sentTitle: 'Create an account',
+    sendAgain: 'Send it again',
+    otherAddress: 'Use another address',
+    orEmail: 'or with your e-mail',
     title: 'Create an account',
     displayName: 'Your name',
     password: 'Password',
@@ -392,6 +404,8 @@ const en = {
     finish: 'Create my account',
   },
   emailLink: {
+    // Phase 17zz39: "not me" beside signing in (`notMe`), back to the sign-in page.
+    notMe: 'Not me',
     hint: 'Enter your e-mail address. We send you a link to sign in with; no password needed.',
     send: 'Send me a link',
     sent: 'If you can sign in here with {{email}}, a link is on its way.',
@@ -413,6 +427,9 @@ const en = {
     otherDevice: 'Opened this link on another device already? That device is signed in.',
   },
   reset: {
+    // Phase 17zz39: words around the account's address above the field (empty: the address alone, in bold).
+    forBefore: '',
+    forAfter: '',
     requestTitle: 'Forgot your password',
     requestHint: 'We send a link to this address. Open it to choose a new password.',
     send: 'Send the reset link',
@@ -508,6 +525,13 @@ const zh: Messages = {
     refused: '你目前无法在此登录。',
   },
   account: {
+    // 17zz39：前端要用自己的话时的各页文字（缺省同以前）。
+    verifiedTitle: '验证邮箱',
+    verifiedNext: '继续',
+    joinSubmit: '继续',
+    invalidTitle: '验证邮箱',
+    invalidBody: '链接只能用一次，并且有有效期。回到登录页重新获取即可。',
+    backToSignIn: '回到登录',
     verifyTitle: '验证邮箱',
     verify: '验证我的邮箱',
     verifyHint: '请确认此邮箱属于你。',
@@ -549,6 +573,11 @@ const zh: Messages = {
     invitationInvalid: '这封邀请已失效：已过期、已使用，或被新的邀请取代。如果密码已经设定，请直接登录；否则请联系管理员重新邀请。',
   },
   signUp: {
+    // 17zz39：寄出后用按钮的样子（`sentActions="buttons"`）。
+    sentTitle: '注册账号',
+    sendAgain: '再寄一次',
+    otherAddress: '换个邮箱',
+    orEmail: '或者用邮箱',
     title: '注册账号',
     displayName: '你的名字',
     password: '密码',
@@ -834,6 +863,8 @@ const zh: Messages = {
     finish: '完成注册',
   },
   emailLink: {
+    // 17zz39：登录旁的"不是我"（`notMe`），回到登录页。
+    notMe: '不是我',
     hint: '输入你的邮箱地址，我们会发送一个登录链接，无需密码。',
     send: '发送登录链接',
     sent: '如果 {{email}} 可以在这里登录，登录链接已发出。',
@@ -855,6 +886,9 @@ const zh: Messages = {
     otherDevice: '在另一台设备上已经点过这个链接的，那台设备已经登录了。',
   },
   reset: {
+    // 17zz39：字段上方邮箱前后的文字（空：只显示加粗的邮箱）。
+    forBefore: '',
+    forAfter: '',
     requestTitle: '找回密码',
     requestHint: '我们给这个邮箱寄一个链接，点开就能设新密码。',
     send: '寄重设链接',
@@ -948,6 +982,13 @@ const ja: Messages = {
     refused: '現在ここにはログインできません。',
   },
   account: {
+    // 17zz39：フロントエンドが独自の言葉を使うときの各ページの文言（既定は従来どおり）。
+    verifiedTitle: 'メールアドレスの確認',
+    verifiedNext: '続ける',
+    joinSubmit: '続ける',
+    invalidTitle: 'メールアドレスの確認',
+    invalidBody: 'リンクは一度だけ、期限内に使えます。ログイン画面に戻って新しいリンクを受け取ってください。',
+    backToSignIn: 'ログインに戻る',
     verifyTitle: 'メールアドレスの確認',
     verify: 'メールアドレスを確認する',
     verifyHint: 'このメールアドレスがご本人のものであることを確認してください。',
@@ -989,6 +1030,11 @@ const ja: Messages = {
     invitationInvalid: 'この招待は無効です。期限切れ、使用済み、または新しい招待に置き換えられました。パスワードを設定済みの場合はログインしてください。そうでない場合は、管理者に招待の再送を依頼してください。',
   },
   signUp: {
+    // 17zz39：送信後をボタンで示す形（`sentActions="buttons"`）。
+    sentTitle: 'アカウントを作成',
+    sendAgain: 'もう一度送る',
+    otherAddress: '別のアドレスにする',
+    orEmail: 'またはメールアドレスで',
     title: 'アカウントを作成',
     displayName: 'お名前',
     password: 'パスワード',
@@ -1274,6 +1320,8 @@ const ja: Messages = {
     finish: '登録を完了する',
   },
   emailLink: {
+    // 17zz39：ログインの横の「自分ではない」（`notMe`）。ログイン画面に戻る。
+    notMe: '自分ではない',
     hint: 'メールアドレスを入力してください。ログイン用のリンクをお送りします。パスワードは不要です。',
     send: 'リンクを送信',
     sent: '{{email}} でここにログインできる場合、リンクをお送りしました。',
@@ -1295,6 +1343,9 @@ const ja: Messages = {
     otherDevice: 'ほかの端末でこのリンクをすでに開いた場合は、その端末でログインしています。',
   },
   reset: {
+    // 17zz39：欄の上のアドレスの前後の文言（空：太字のアドレスだけ）。
+    forBefore: '',
+    forAfter: '',
     requestTitle: 'パスワードを忘れた場合',
     requestHint: 'このアドレスにリンクを送ります。開くと新しいパスワードを設定できます。',
     send: '再設定リンクを送る',
