@@ -14,6 +14,7 @@ results:
   startAt:       { from: QbPublication.startAt }
   endAt:         { from: QbPublication.endAt }
   rewardMethod:  { from: QbPublication.rewardMethod }
+  prizeName:     { from: QbPublication.prizeName }
   prize:         { from: QbPublication.redeemDescription }
   winners:       { from: QbPublicationCounter.winners }
   maxWinners:    { from: QbPublication.maxWinners }
@@ -27,9 +28,10 @@ list:
   key: [publicationId]
 permissions: [qb.publication.write]
 ---*/
--- The sponsor's own (the datasets' scope), audience INVITED (Q25). prize is what the board names the prize by ("礼盒还剩
--- 16 份", "礼盒已领"): the in-store or digital prize's description (the page takes its first sentence); none for the
--- other rewards, which the page calls 奖品. rank orders the left column as the board does: live
+-- The sponsor's own (the datasets' scope), audience INVITED (Q25). prizeName is what the board names the prize by
+-- ("礼盒还剩 16 份", "礼盒已领", Q123e); prize, the in-store or digital prize's description, stands in for it on a
+-- publication from before the name (the page takes its first sentence, as the Taker pages do); neither for the other
+-- rewards, which the page calls 奖品. rank orders the left column as the board does: live
 -- (and paused) first, then scheduled or in review, then drafts, then ended; within a group by end (the page's sort).
 SELECT
     p.{{QbPublication.publicationId}} AS publicationId,
@@ -38,6 +40,8 @@ SELECT
     p.{{QbPublication.startAt}}       AS startAt,
     p.{{QbPublication.endAt}}         AS endAt,
     p.{{QbPublication.rewardMethod}}  AS rewardMethod,
+    CASE WHEN p.{{QbPublication.rewardMethod}} IN ('OFFLINE_REDEEM', 'DIGITAL_PRIZE') THEN p.{{QbPublication.prizeName}}
+    END                               AS prizeName,
     CASE WHEN p.{{QbPublication.rewardMethod}} = 'OFFLINE_REDEEM' THEN p.{{QbPublication.redeemDescription}}
          WHEN p.{{QbPublication.rewardMethod}} = 'DIGITAL_PRIZE' THEN p.{{QbPublication.digitalDescription}}
     END                               AS prize,

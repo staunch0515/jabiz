@@ -417,6 +417,7 @@ class InvitationIT extends InboxItSupport {
                 assertThat(((Number) row.get("listed")).intValue()).isEqualTo(4);
                 // Credits are no named prize: the page calls it 奖品.
                 assertThat(row.get("prize")).isNull();
+                assertThat(row.get("prizeName")).isNull();
             });
         run("QB_INVITATION_REMOVE", sponsorToken(sponsor), body("invitationId", bobId));
         assertThat(invitations(publicationId)).extracting(row -> row.get("email")).doesNotContain(bob);

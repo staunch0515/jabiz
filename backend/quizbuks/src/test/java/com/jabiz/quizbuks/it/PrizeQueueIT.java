@@ -138,11 +138,14 @@ class PrizeQueueIT extends PlayItSupport {
             .isEmpty();
 
         // The stock: the store publication's prizes, two of its most won; a cash publication has none.
-        // An invited publication's prize is named by its description on the invitation lists (board S19b).
+        // An invited publication's prize is named by its prize name on the invitation lists (board S19b, Q123e), its
+        // description standing in on a publication from before the name.
         String invited = livePublication(sponsor, "Members only", Map.of("audience", "INVITED", "regions", List.of(),
-            "rewardMethod", RewardMethod.OFFLINE_REDEEM, "redeemDescription", "A gift box. Show the invitation"));
+            "rewardMethod", RewardMethod.OFFLINE_REDEEM, "prizeName", "Gift box",
+            "redeemDescription", "Show the invitation at the counter for a gift box"));
         assertThat(rows("qb.sponsor.invited-publications", token, Map.of())).singleElement().satisfies(row ->
-            assertThat(row).containsEntry("publicationId", invited).containsEntry("prize", "A gift box. Show the invitation"));
+            assertThat(row).containsEntry("publicationId", invited).containsEntry("prizeName", "Gift box")
+                .containsEntry("prize", "Show the invitation at the counter for a gift box"));
         assertThat(rows("qb.sponsor.prize-stock", token, Map.of())).extracting(row -> row.get("publicationId"))
             .containsExactlyInAnyOrder(store, invited);
         assertThat(rows("qb.sponsor.prize-stock", token, Map.of())).filteredOn(row -> store.equals(row.get("publicationId")))

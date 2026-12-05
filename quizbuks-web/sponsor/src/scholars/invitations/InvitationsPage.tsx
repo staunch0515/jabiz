@@ -8,11 +8,12 @@ import { addInvitations, INVITATIONS_PER_CALL, readInvitationSummary, sendInvita
 import { useMailServer } from '../../publishing/MailServerPage'
 import { publicationPath } from '../../publishing/paths'
 import { problemText } from '../../qb/problems'
+import { prizeNamed } from '../../qb/view/prize'
 import { shortDate } from '../../rows/RowList'
 import { AreaPageHeader } from '../../shell/AreaPageHeader'
 import { spaLink } from '../../shell/links'
 import { INVITATIONS_PAGE_QUERY, invitationSummaryQuery, invitedPublicationsQuery, readInvitationsSentOn,
-  prizeName, readInvitedPublications, type InvitedPublication } from './api'
+  readInvitedPublications, type InvitedPublication } from './api'
 import { INVITE_ID, SUM_KEYS, type SumKey } from './ids'
 import { InvitationList } from './InvitationList'
 import { InvitedPublications } from './InvitedPublications'
@@ -64,7 +65,7 @@ function Detail({ publication }: { publication: InvitedPublication }) {
       <Head publication={publication} />
       <Sums summary={summary.data} loading={summary.isPending} />
       <AddPeople publication={publication} summary={summary.data} now={now} />
-      <InvitationList publicationId={id} prize={prizeName(publication.prize) ?? t('invitationsPage.prize')}
+      <InvitationList publicationId={id} prize={prizeNamed(publication.prizeName, publication.prize) ?? t('invitationsPage.prize')}
         summary={summary.data} now={now} />
     </div>
   )
@@ -77,7 +78,7 @@ function Head({ publication }: { publication: InvitedPublication }) {
   if (publication.endAt) parts.push(t('invitationsPage.until', { date: shortDate(new Date(publication.endAt), lang) }))
   if (publication.maxWinners !== null) {
     parts.push(t('invitationsPage.prizesLeft', {
-      prize: prizeName(publication.prize) ?? t('invitationsPage.prize'),
+      prize: prizeNamed(publication.prizeName, publication.prize) ?? t('invitationsPage.prize'),
       left: Math.max(0, publication.maxWinners - publication.winners).toLocaleString(lang) }))
   }
   return (

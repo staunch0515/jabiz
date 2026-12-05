@@ -6,7 +6,6 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import App from '../../App'
 import { SPONSOR } from '../../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../../qb/messageKeys'
-import { prizeName } from './api'
 import { dayIn, quotaZone, sendsPerDay } from './quota'
 import { invitationsMessages } from './messages'
 
@@ -23,7 +22,7 @@ const at = (month: number, day: number, hour = 10) => new Date(2026, month - 1, 
 
 /** Board S19b's two publications: the live one first, then a draft. */
 const PREMIUM = { publicationId: 'p1', name: '高级茶客品鉴', status: 'LIVE', startAt: at(11, 20), endAt: at(12, 11, 20),
-  rewardMethod: 'OFFLINE_REDEEM', prize: '礼盒。凭邀请邮件到店领取', winners: 4, maxWinners: 20, listed: 24, answered: 6, passed: 4, rank: 1 }
+  rewardMethod: 'OFFLINE_REDEEM', prizeName: '礼盒', prize: '凭邀请邮件到店领取一份礼盒。', winners: 4, maxWinners: 20, listed: 24, answered: 6, passed: 4, rank: 1 }
 const DIANHONG = { publicationId: 'p2', name: '茶会招待：滇红品饮', status: 'DRAFT', startAt: null, endAt: null,
   rewardMethod: 'OFFLINE_REDEEM', winners: 0, maxWinners: null, listed: 12, answered: 0, passed: 0, rank: 3 }
 
@@ -352,12 +351,3 @@ describe('the invitation lists (Q119e, board S19b)', () => {
   })
 })
 
-describe('prizeName', () => {
-  it('names the prize by its description\'s first sentence, cut at 24 characters; none without one', () => {
-    expect(prizeName('礼盒。凭邀请邮件到店领取')).toBe('礼盒')
-    expect(prizeName('A gift box. Show the mail at the counter')).toBe('A gift box')
-    expect(prizeName('一'.repeat(30))).toBe(`${'一'.repeat(23)}…`)
-    expect(prizeName(null)).toBeNull()
-    expect(prizeName('  ')).toBeNull()
-  })
-})
