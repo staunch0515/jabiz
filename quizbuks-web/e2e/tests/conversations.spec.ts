@@ -85,7 +85,10 @@ test('a Taker writes to the Sponsor from a result, the Sponsor answers, the Take
   await desk.goto('/sponsor/scholars/conversations')
   const row = desk.getByTestId('conv-row').filter({ hasText: quiz.name })
   await expect(row).toBeVisible()
-  await expect(row).toHaveAttribute('data-unread', 'true')
+  // On a wide screen the first one's thread opens beside the list, which reads it: the row ends read either way (it
+  // may show unread for a moment first).
+  await expect(row).toHaveAttribute('aria-current', 'page')
+  await expect(row).toHaveAttribute('data-unread', 'false')
   await expect(desk.getByTestId('conv-filter-open')).toHaveAttribute('aria-current', 'page')
   await expectAccessible(desk, 'console conversations')
   await row.click()
