@@ -10,7 +10,6 @@ import {
   CardTitle,
   Checkbox,
   ConfirmDialog,
-  DataTable,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -26,18 +25,15 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Tabs,
-  TabsList,
-  TabsTrigger,
+  Skeleton,
   Textarea,
   cn,
   notify,
-  type ColumnDef,
 } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Plus } from 'lucide-react'
-import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { neutralName } from '../content/api'
 import { SPONSOR } from '../messages'
 import { type PublicationStatus } from '../publishing/api'
@@ -51,6 +47,7 @@ import { fieldProblem, generalProblem, problemText } from '../qb/problems'
 import { Link, navigate } from '../qb/router'
 import {
   BENEFIT_CONVERSATIONS_PATH,
+  BENEFITS_PATH,
   BENEFITS_QUERY,
   cancelPurchase,
   confirmPurchase,
@@ -58,6 +55,7 @@ import {
   declinePurchase,
   markRead,
   newPurchasePath,
+  OFFERS_PATH,
   openConversation,
   PURCHASES_PATH,
   purchasePath,
@@ -71,6 +69,7 @@ import {
   saveOffer,
   savePurchase,
   sendMessage,
+  sideOf,
   submitPurchase,
   type Conversation,
   type Offer,
@@ -82,8 +81,7 @@ import {
 import { BENEFIT, type BenefitKind } from './ids'
 import { PurchaseFollowUp } from './PurchaseFollowUp'
 import './messages'
-import { AreaPageHeader } from '../shell/AreaPageHeader'
-import { mainAction } from '../shell/mainAction'
+import './s20Messages'
 
 const IMAGE_TYPES = 'image/jpeg,image/png'
 
@@ -94,147 +92,330 @@ function proofName(fileName: string): string {
 }
 const PROOF_TYPES = 'application/pdf,image/jpeg,image/png'
 
+// ---- the list (Q119g, boards S20–S23) --------------------------------------------------------------------------------
+
+export type BenefitsFilter = 'catalog' | 'offers' | 'conversations' | 'purchases'
+
+const INK = 'bg-foreground text-background hover:bg-foreground/90'
+const FILTER_PATHS: Record<BenefitsFilter, string> = {
+  catalog: BENEFITS_PATH, offers: OFFERS_PATH, conversations: BENEFIT_CONVERSATIONS_PATH, purchases: PURCHASES_PATH,
+}
+/** The colour square of a benefit without an image, by kind (theme tokens only). */
+const KIND_SQUARE: Record<BenefitKind, string> = {
+  GOODS: 'bg-primary/15', SERVICE: 'bg-qb-reward/25', DIGITAL: 'bg-accent',
+}
+
+/** How the Taker gets a benefit (board S20's second line), from its kind and where it is collected. */
+export function howOf(offer: Pick<Offer, 'kind' | 'pickupAddress' | 'pickupHours'>,
+  t: (key: string, options?: Record<string, unknown>) => string): string {
+  if (offer.kind === 'DIGITAL') return t('s20.how.DIGITAL')
+  if (!offer.pickupAddress) return t('s20.how.shipped')
+  const place = [offer.pickupAddress, offer.pickupHours].filter(Boolean).join(' · ')
+  return t(`s20.how.${offer.kind}`, { place })
+}
+
 /**
- * The two benefit roles (F-S2c): open, or which node of the platform's knowledge map to light in the app (none named:
- * not available yet). The server decides with the same rule; this card only says where the caller stands.
+ * Benefit partners (Q119g, boards S20–S23): one page with four filters, each an address of its own: what others offer
+ * (the board), what the caller offers (with the editor), the inquiries and the purchases (each with its two sides).
+ * The company header and its tab row are the layout's; the detail pages stay as they were.
  */
-export function BenefitAccess() {
-  const { t, i18n } = useTranslation(SPONSOR)
-  const access = useQuery({ queryKey: [...BENEFITS_QUERY, 'access'], queryFn: readAccess, staleTime: 60_000 })
-  if (!access.data) return null
+export function BenefitsListPage({ filter, search }: { filter: BenefitsFilter; search: string }) {
+  const { t } = useTranslation(SPONSOR)
+  const side = sideOf(search)
+  const offers = useQuery({ queryKey: [...BENEFITS_QUERY, 'offers'], queryFn: readMyOffers })
+  const asked = useQuery({ queryKey: [...BENEFITS_QUERY, 'conversations', 'SPONSOR'],
+    queryFn: () => readConversations('SPONSOR') })
+  const askedOfMe = useQuery({ queryKey: [...BENEFITS_QUERY, 'conversations', 'PROVIDER'],
+    queryFn: () => readConversations('PROVIDER') })
+  const bought = useQuery({ queryKey: [...BENEFITS_QUERY, 'purchases', 'SPONSOR'], queryFn: () => readPurchases('SPONSOR') })
+  const sold = useQuery({ queryKey: [...BENEFITS_QUERY, 'purchases', 'PROVIDER'], queryFn: () => readPurchases('PROVIDER') })
+  const unread = [...(asked.data ?? []), ...(askedOfMe.data ?? [])].filter((c) => c.unread).length
+  const purchases = (bought.data?.length ?? 0) + (sold.data?.length ?? 0)
+  const pills: { key: BenefitsFilter; label: string }[] = [
+    { key: 'catalog', label: t('s20.filters.catalog') },
+    { key: 'offers', label: t('s20.filters.offers', { count: offers.data?.length ?? 0 }) },
+    { key: 'conversations', label: unread > 0 ? t('s20.filters.conversationsNew', { count: unread })
+      : t('s20.filters.conversations') },
+    { key: 'purchases', label: t('s20.filters.purchases', { count: purchases }) },
+  ]
   return (
-    <Card data-testid="benefit-access">
-      <CardHeader><CardTitle className="text-base">{t('benefits.access.title')}</CardTitle></CardHeader>
-      <CardContent className="flex flex-col gap-2 text-sm">
-        <p className="text-muted-foreground">{t('benefits.access.why')}</p>
-        <ul className="flex flex-col gap-1">
-          {access.data.map((row) => {
-            const node = pickText(row.nodeName, i18n.language)
-            return (
-              <li key={row.certification} className="flex flex-wrap items-center gap-2"
-                data-testid="benefit-access-row" data-certification={row.certification}
-                data-held={row.open ? 'true' : 'false'}>
-                <span className="font-medium">{t(`benefits.access.${row.certification}`)}</span>
-                {row.open ? (
-                  <Badge variant="secondary">{t('benefits.access.held')}</Badge>
-                ) : (
-                  <>
-                    <Badge variant="outline">{t('benefits.access.missing')}</Badge>
-                    {node.text ? (
-                      <span lang={node.lang}>{t('benefits.access.take', { node: node.text })}</span>
-                    ) : <span className="text-muted-foreground">{t('benefits.access.noRound')}</span>}
-                  </>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      </CardContent>
-    </Card>
+    <section className="flex min-w-0 flex-col gap-4" data-testid="benefits-list" data-filter={filter}>
+      <AccessStrip />
+      <nav aria-label={t('s20.filtersLabel')} className="flex flex-wrap gap-2" data-testid="benefits-filters">
+        {pills.map((pill) => (
+          <Link key={pill.key} to={FILTER_PATHS[pill.key]} current={pill.key === filter}
+            data-testid={`benefits-filter-${pill.key}`}
+            className={cn('rounded-full border px-3.5 py-1.5 text-sm font-medium',
+              pill.key === filter ? 'bg-foreground text-background border-foreground' : 'bg-card hover:bg-muted')}>
+            {pill.label}
+          </Link>
+        ))}
+      </nav>
+      {filter === 'catalog' ? <CatalogRows own={new Set((offers.data ?? []).map((o) => o.offerId))} />
+        : filter === 'offers' ? <OfferRows offers={offers} />
+          : filter === 'conversations' ? <ConversationRows side={side} list={side === 'PROVIDER' ? askedOfMe : asked} />
+            : <PurchaseRows side={side} list={side === 'PROVIDER' ? sold : bought} />}
+    </section>
   )
 }
 
-/** A page's loading, error and retry, as the console's other pages show them. */
-function Loading({ query, children }: {
-  query: { isPending: boolean; isError: boolean; error: unknown; refetch: () => unknown }
-  children: () => ReactNode
-}) {
-  const { t: tQb } = useTranslation(QB)
-  if (query.isPending) return <PageState kind="loading" />
-  if (query.isError) {
-    return <PageState kind="error" description={problemText(query.error)}
-      action={<Button variant="outline" onClick={() => void query.refetch()}>{tQb('retry')}</Button>} />
-  }
-  return <>{children()}</>
+/** The intro strip with the two roles (F-S2c: the server decides with the same rule; this only says where one stands). */
+function AccessStrip() {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const access = useQuery({ queryKey: [...BENEFITS_QUERY, 'access'], queryFn: readAccess, staleTime: 60_000 })
+  const order = ['BENEFIT_SPONSOR', 'BENEFIT_PROVIDER']
+  const rows = [...(access.data ?? [])].sort((a, b) => order.indexOf(a.certification) - order.indexOf(b.certification))
+  return (
+    <div className="bg-card flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-[18px] py-3.5"
+      data-testid="benefit-access">
+      <p className="min-w-0 flex-1 text-[15px] leading-6">
+        <Trans t={t} i18nKey="s20.intro" components={[<strong key="b" />]} />
+      </p>
+      <ul className="flex flex-wrap gap-2">
+        {rows.map((row) => {
+          const node = pickText(row.nodeName, i18n.language)
+          return (
+            <li key={row.certification} data-testid="benefit-access-row" data-certification={row.certification}
+              data-held={row.open ? 'true' : 'false'}
+              className={cn('rounded-full border px-3 py-1 text-sm', row.open
+                ? 'border-primary/40 bg-primary/10 text-foreground font-medium' : 'text-muted-foreground')}>
+              {row.open ? t(`s20.can.${row.certification}`) : node.text
+                ? <span lang={node.lang}>{t('s20.light', { what: t(`s20.cannot.${row.certification}`), node: node.text })}</span>
+                : t(`s20.cannot.${row.certification}`)}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
 }
 
-// ---- the catalog -----------------------------------------------------------------------------------------------------
+/** One row of the list: a square (an image or the kind's colour), the text, a figure on the right and the actions. */
+function BenefitRow({ image, kind, title, sub, how, figure, actions, unread, ...rest }: {
+  image?: string | null
+  kind: BenefitKind
+  title: ReactNode
+  sub: ReactNode
+  how?: ReactNode
+  figure?: ReactNode
+  actions?: ReactNode
+  unread?: boolean
+  'data-testid': string
+  'data-id': string
+  'data-unread'?: string
+}) {
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-[18px] py-3.5" {...rest}>
+      {image ? (
+        <FileImage fileId={image} variant="w640" alt="" className="size-12 shrink-0 rounded-lg border object-cover" />
+      ) : <span aria-hidden className={cn('size-12 shrink-0 rounded-lg', KIND_SQUARE[kind])} />}
+      <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
+        <p className={cn('text-[15px] leading-5 break-words', unread ? 'font-extrabold' : 'font-bold')}>{title}</p>
+        <p className="text-muted-foreground text-sm break-words">{sub}</p>
+        {how && <p className="text-muted-foreground text-sm break-words" data-testid="benefit-row-how">{how}</p>}
+      </div>
+      {figure && <div className="shrink-0 text-right text-sm">{figure}</div>}
+      {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
+    </li>
+  )
+}
 
-/** The benefits other sponsors list (D-Q89-3): shown only while the caller holds a benefit certification. */
-export function CatalogPage() {
+function RowsCard({ children, testId }: { children: ReactNode; testId: string }) {
+  return <ul className="bg-card divide-border divide-y rounded-xl border" data-testid={testId}>{children}</ul>
+}
+
+/** Grey placeholders, an error with a retry, or the rows. */
+function RowsState({ query, empty, children }: {
+  query: { isPending: boolean; isError: boolean; refetch: () => unknown }
+  empty: ReactNode | null
+  children: () => ReactNode
+}) {
+  const { t } = useTranslation(SPONSOR)
+  if (query.isPending) {
+    return (
+      <RowsCard testId="benefits-loading">
+        {[0, 1, 2].map((i) => (
+          <li key={i} className="flex items-center gap-4 px-[18px] py-3.5">
+            <Skeleton className="size-12 rounded-lg" />
+            <div className="flex flex-1 flex-col gap-1.5">
+              <Skeleton className="h-[15px] w-1/3" />
+              <Skeleton className="h-3 w-1/2" />
+            </div>
+          </li>
+        ))}
+      </RowsCard>
+    )
+  }
+  if (query.isError) {
+    return (
+      <div role="status" className="bg-card flex items-center gap-3.5 rounded-xl border px-[18px] py-3.5"
+        data-testid="benefits-error">
+        <span className="text-muted-foreground flex-1">{t('s20.failed')}</span>
+        <Button variant="outline" onClick={() => void query.refetch()}>{t('s20.retry')}</Button>
+      </div>
+    )
+  }
+  return <>{empty ?? children()}</>
+}
+
+function Value({ amount }: { amount: number }) {
+  const { t } = useTranslation(SPONSOR)
+  return (
+    <>
+      <span className="text-muted-foreground block text-xs">{t('s20.each')}</span>
+      <span className="font-semibold">{formatKudos(amount)}</span>
+    </>
+  )
+}
+
+function CatalogRows({ own }: { own: ReadonlySet<string> }) {
   const { t } = useTranslation(SPONSOR)
   const id = useId()
   const [kind, setKind] = useState<BenefitKind | 'ALL'>('ALL')
   const [q, setQ] = useState('')
   const [asking, setAsking] = useState<Offer | null>(null)
-  const mine = useQuery({ queryKey: [...BENEFITS_QUERY, 'offers'], queryFn: readMyOffers })
-  const own = new Set((mine.data ?? []).map((offer) => offer.offerId))
   const catalog = useQuery({ queryKey: [...BENEFITS_QUERY, 'catalog', kind, q],
     queryFn: () => readCatalog({ kind: kind === 'ALL' ? null : kind, q }) })
   return (
-    <section className="flex flex-col gap-4" data-testid="benefit-catalog">
-      <AreaPageHeader title={t('benefits.catalog.title')} description={t('benefits.catalog.intro')} />
-      <BenefitAccess />
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={`${id}-q`}>{t('benefits.catalog.search')}</Label>
-          <Input id={`${id}-q`} value={q} className="w-64" onChange={(event) => setQ(event.target.value)}
-            data-testid="benefit-catalog-search" />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={`${id}-kind`}>{t('benefits.catalog.kind')}</Label>
-          <Select value={kind} onValueChange={(value) => setKind(value as BenefitKind | 'ALL')}>
-            <SelectTrigger id={`${id}-kind`} className="w-44" data-testid="benefit-catalog-kind"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">{t('benefits.catalog.allKinds')}</SelectItem>
-              {BENEFIT.kinds.map((k) => <SelectItem key={k} value={k}>{t(`benefits.kinds.${k}`)}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <Input id={`${id}-q`} value={q} className="min-w-0 flex-1 basis-56" placeholder={t('s20.search')}
+          aria-label={t('s20.search')} onChange={(event) => setQ(event.target.value)} data-testid="benefit-catalog-search" />
+        <Select value={kind} onValueChange={(value) => setKind(value as BenefitKind | 'ALL')}>
+          <SelectTrigger className="w-40" aria-label={t('s20.allKinds')} data-testid="benefit-catalog-kind">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">{t('s20.allKinds')}</SelectItem>
+            {BENEFIT.kinds.map((k) => <SelectItem key={k} value={k}>{t(`s20.kinds.${k}`)}</SelectItem>)}
+          </SelectContent>
+        </Select>
       </div>
-      <Loading query={catalog}>{() => (catalog.data ?? []).length === 0 ? (
-        <PageState kind="empty" title={t('benefits.catalog.empty')} description={t('benefits.catalog.locked')}
-          data-testid="benefit-catalog-empty" />
-      ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <RowsState query={catalog} empty={catalog.data?.length === 0 ? (
+        <div className="bg-card rounded-xl border px-[18px] py-4" data-testid="benefit-catalog-empty">
+          <p className="font-medium">{t('s20.empty')}</p>
+          <p className="text-muted-foreground text-sm">{t('s20.emptyHint')}</p>
+        </div>
+      ) : null}>{() => (
+        <RowsCard testId="benefit-catalog">
           {catalog.data!.map((offer) => (
-            <li key={offer.offerId} data-testid="benefit-offer" data-id={offer.offerId}>
-              <Card className="h-full">
-                <CardHeader>
-                  <CardTitle className="text-base">{offer.name}</CardTitle>
-                  <p className="text-muted-foreground text-sm">
-                    {t('benefits.catalog.by', { company: offer.providerCompany ?? '—' })}
-                    {' · '}{t(`benefits.kinds.${offer.kind}`)}
-                  </p>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-2 text-sm">
-                  {offer.images[0] && (
-                    <FileImage fileId={offer.images[0]} variant="w640" alt={t('benefits.offers.imageAlt')}
-                      className="aspect-video w-full rounded-md border" />
-                  )}
-                  <p className="font-medium">{t('benefits.catalog.value', { value: formatKudos(offer.unitValue) })}</p>
-                  <p className="whitespace-pre-wrap break-words">{offer.description}</p>
-                  {offer.pickupAddress && (
-                    <p className="text-muted-foreground">{t('benefits.catalog.pickup', {
-                      address: offer.pickupAddress, hours: offer.pickupHours ?? '' })}</p>
-                  )}
-                  {offer.terms && <p className="text-muted-foreground whitespace-pre-wrap">{offer.terms}</p>}
-                  {own.has(offer.offerId) ? (
-                    <Badge variant="outline" className="self-start">{t('benefits.catalog.own')}</Badge>
+            <BenefitRow key={offer.offerId} data-testid="benefit-offer" data-id={offer.offerId} image={offer.images[0]}
+              kind={offer.kind} title={offer.name}
+              sub={`${offer.providerCompany ?? '—'} · ${t(`s20.kinds.${offer.kind}`)}`}
+              how={howOf(offer, t)} figure={<Value amount={offer.unitValue} />}
+              actions={own.has(offer.offerId) ? <Badge variant="outline">{t('s20.own')}</Badge> : (
+                <>
+                  {offer.conversationId ? (
+                    <Button asChild variant="outline" size="sm">
+                      <Link to={conversationPath(offer.conversationId, 'SPONSOR')} data-testid="benefit-conversation-link">
+                        {t('s20.openConversation')}</Link>
+                    </Button>
                   ) : (
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {offer.conversationId ? (
-                        <Button asChild variant="outline" size="sm">
-                          <Link to={conversationPath(offer.conversationId, 'SPONSOR')} data-testid="benefit-conversation-link">
-                            {t('benefits.catalog.openConversation')}</Link>
-                        </Button>
-                      ) : (
-                        <Button variant="outline" size="sm" onClick={() => setAsking(offer)} data-testid="benefit-ask">
-                          {t('benefits.catalog.ask')}</Button>
-                      )}
-                      <Button asChild size="sm">
-                        <Link to={newPurchasePath(offer.offerId)} data-testid="benefit-buy">{t('benefits.catalog.buy')}</Link>
-                      </Button>
-                    </div>
+                    <Button variant="outline" size="sm" onClick={() => setAsking(offer)} data-testid="benefit-ask">
+                      {t('s20.ask')}</Button>
                   )}
-                </CardContent>
-              </Card>
-            </li>
+                  <Button asChild size="sm" className={INK}>
+                    <Link to={newPurchasePath(offer.offerId)} data-testid="benefit-buy">{t('s20.buy')}</Link>
+                  </Button>
+                </>
+              )} />
           ))}
-        </ul>
-      )}</Loading>
+        </RowsCard>
+      )}</RowsState>
       {asking && <AskDialog offer={asking} onClose={() => setAsking(null)} />}
-    </section>
+    </>
+  )
+}
+
+function OfferRows({ offers }: { offers: { data?: Offer[]; isPending: boolean; isError: boolean; refetch: () => unknown } }) {
+  const { t } = useTranslation(SPONSOR)
+  const queryClient = useQueryClient()
+  const [editing, setEditing] = useState<Offer | 'new' | null>(null)
+  return (
+    <>
+      <div className="flex justify-end">
+        <Button className={INK} onClick={() => setEditing('new')} data-testid="benefit-offer-add">
+          <Plus aria-hidden className="size-4" />{t('s20.add')}</Button>
+      </div>
+      <RowsState query={offers} empty={offers.data?.length === 0 ? (
+        <p className="bg-card text-muted-foreground rounded-xl border px-[18px] py-4" data-testid="benefit-offers-empty">
+          {t('s20.offersEmpty')}</p>
+      ) : null}>{() => (
+        <RowsCard testId="benefit-offers">
+          {offers.data!.map((offer) => (
+            <BenefitRow key={offer.offerId} data-testid="benefit-offer-row" data-id={offer.offerId}
+              image={offer.images[0]} kind={offer.kind} title={offer.name}
+              sub={<>{t(`s20.kinds.${offer.kind}`)} · <span data-testid="benefit-offer-status">
+                {t(`benefits.offers.status.${offer.status ?? 'UNLISTED'}`)}</span></>}
+              how={howOf(offer, t)} figure={<Value amount={offer.unitValue} />}
+              actions={<Button variant="outline" size="sm" onClick={() => setEditing(offer)}
+                data-testid="benefit-offer-edit">{t('s20.edit')}</Button>} />
+          ))}
+        </RowsCard>
+      )}</RowsState>
+      {editing && <OfferDialog offer={editing === 'new' ? null : editing} onClose={() => setEditing(null)}
+        onSaved={() => {
+          notify.success(t('benefits.offers.saved'))
+          setEditing(null)
+          void queryClient.invalidateQueries({ queryKey: BENEFITS_QUERY })
+        }} />}
+    </>
+  )
+}
+
+type ListQuery<T> = { data?: T[]; isPending: boolean; isError: boolean; refetch: () => unknown }
+
+function ConversationRows({ side, list }: { side: Side; list: ListQuery<Conversation> }) {
+  const { t } = useTranslation(SPONSOR)
+  return (
+    <>
+      <SideTabs side={side} base={BENEFIT_CONVERSATIONS_PATH} mine={t('s20.mine.conversations')}
+        received={t('s20.received.conversations')} />
+      <RowsState query={list} empty={list.data?.length === 0 ? (
+        <p className="bg-card text-muted-foreground rounded-xl border px-[18px] py-4" data-testid="benefit-conversations-empty">
+          {t('s20.conversationsEmpty')}</p>
+      ) : null}>{() => (
+        <RowsCard testId="benefit-conversations">
+          {list.data!.map((c) => (
+            <BenefitRow key={c.conversationId} data-testid="benefit-conversation-row" data-id={c.conversationId}
+              data-unread={c.unread ? 'true' : 'false'} unread={c.unread} kind="GOODS"
+              title={<>{c.offerName}{c.unread && <Badge className="ml-2 align-middle">{t('s20.newMessage')}</Badge>}</>}
+              sub={`${c.otherCompany ?? '—'} · ${formatDateTime(c.lastMessageAt)}`}
+              how={c.lastBody ?? undefined}
+              actions={<Button asChild variant="outline" size="sm">
+                <Link to={conversationPath(c.conversationId, side)} data-testid="benefit-conversation-open">
+                  {t('s20.open')}</Link>
+              </Button>} />
+          ))}
+        </RowsCard>
+      )}</RowsState>
+    </>
+  )
+}
+
+function PurchaseRows({ side, list }: { side: Side; list: ListQuery<Purchase> }) {
+  const { t } = useTranslation(SPONSOR)
+  return (
+    <>
+      <SideTabs side={side} base={PURCHASES_PATH} mine={t('s20.mine.purchases')} received={t('s20.received.purchases')} />
+      <RowsState query={list} empty={list.data?.length === 0 ? (
+        <p className="bg-card text-muted-foreground rounded-xl border px-[18px] py-4" data-testid="benefit-purchases-empty">
+          {t('s20.purchasesEmpty')}</p>
+      ) : null}>{() => (
+        <RowsCard testId="benefit-purchases">
+          {list.data!.map((p) => (
+            <BenefitRow key={p.purchaseId} data-testid="benefit-purchase-row" data-id={p.purchaseId} kind={p.kind}
+              title={p.title} sub={`${p.otherCompany ?? '—'} · ${t(`s20.kinds.${p.kind}`)}`}
+              how={t('s20.bought', { quantity: p.quantity.toLocaleString(), paid: formatKudos(p.paidAmount) })}
+              figure={<Badge variant={p.status === 'CONFIRMED' ? 'default' : 'outline'}
+                data-testid="benefit-purchase-status">{t(`benefits.purchases.status.${p.status}`)}</Badge>}
+              actions={<Button asChild variant="outline" size="sm">
+                <Link to={purchasePath(p.purchaseId, side)} data-testid="benefit-purchase-open">{t('s20.open')}</Link>
+              </Button>} />
+          ))}
+        </RowsCard>
+      )}</RowsState>
+    </>
   )
 }
 
@@ -278,49 +459,6 @@ function AskDialog({ offer, onClose }: { offer: Offer; onClose: () => void }) {
 }
 
 // ---- the provider's benefits -----------------------------------------------------------------------------------------
-
-/** The caller's benefits as their provider: a list (cards on a phone) and the editor. */
-export function OffersPage() {
-  const { t } = useTranslation(SPONSOR)
-  const queryClient = useQueryClient()
-  const offers = useQuery({ queryKey: [...BENEFITS_QUERY, 'offers'], queryFn: readMyOffers })
-  const [editing, setEditing] = useState<Offer | 'new' | null>(null)
-  const columns = useMemo<ColumnDef<Offer, unknown>[]>(() => [
-    { id: 'name', header: t('benefits.offers.columns.name'), enableSorting: false, meta: { card: 'title' },
-      cell: ({ row }) => row.original.name },
-    { id: 'kind', header: t('benefits.offers.columns.kind'), enableSorting: false, meta: { card: 'subtitle' },
-      cell: ({ row }) => t(`benefits.kinds.${row.original.kind}`) },
-    { id: 'value', header: t('benefits.offers.columns.value'), enableSorting: false,
-      cell: ({ row }) => formatKudos(row.original.unitValue) },
-    { id: 'status', header: t('benefits.offers.columns.status'), enableSorting: false, meta: { card: 'badge' },
-      cell: ({ row }) => <Badge variant={row.original.status === 'LISTED' ? 'default' : 'outline'}>
-        {t(`benefits.offers.status.${row.original.status ?? 'UNLISTED'}`)}</Badge> },
-    { id: 'actions', header: '', enableSorting: false, meta: { card: 'actions' },
-      cell: ({ row }) => <Button variant="outline" size="sm" onClick={() => setEditing(row.original)}
-        data-testid="benefit-offer-edit">{t('benefits.offers.edit')}</Button> },
-  ], [t])
-  return (
-    <section className="flex flex-col gap-4" data-testid="benefit-offers">
-      <AreaPageHeader title={t('benefits.offers.title')} description={t('benefits.offers.intro')}
-        primaryAction={mainAction({ label: t('benefits.offers.add'), icon: Plus, testId: 'benefit-offer-add',
-          onClick: () => setEditing('new') })} />
-      <BenefitAccess />
-      <Loading query={offers}>{() => (offers.data ?? []).length === 0 ? (
-        <PageState kind="empty" title={t('benefits.offers.empty')} />
-      ) : (
-        <DataTable label={t('benefits.offers.title')} columns={columns} data={offers.data!}
-          storageKey="qb.sponsor.benefit-offers" getRowId={(row) => row.offerId}
-          rowProps={(row) => ({ 'data-testid': 'benefit-offer-row', 'data-id': row.offerId })} />
-      )}</Loading>
-      {editing && <OfferDialog offer={editing === 'new' ? null : editing} onClose={() => setEditing(null)}
-        onSaved={() => {
-          notify.success(t('benefits.offers.saved'))
-          setEditing(null)
-          void queryClient.invalidateQueries({ queryKey: BENEFITS_QUERY })
-        }} />}
-    </section>
-  )
-}
 
 const OFFER_FIELDS = ['kind', 'name', 'description', 'images', 'unitValue', 'pickupAddress', 'pickupHours', 'terms']
 
@@ -442,52 +580,22 @@ function OfferDialog({ offer, onClose, onSaved }: { offer: Offer | null; onClose
 
 // ---- conversations ---------------------------------------------------------------------------------------------------
 
-/** The two sides as tabs whose value is the address (`?as=provider`), so that a link opens either one. */
+/** The two sides as links (`?as=provider`), so that an address opens either one. */
 function SideTabs({ side, base, mine, received }: { side: Side; base: string; mine: string; received: string }) {
+  const sides: { key: Side; to: string; label: string; testId: string }[] = [
+    { key: 'SPONSOR', to: base, label: mine, testId: 'benefit-side-sponsor' },
+    { key: 'PROVIDER', to: `${base}?as=provider`, label: received, testId: 'benefit-side-provider' },
+  ]
   return (
-    <Tabs value={side} onValueChange={(value) => navigate(value === 'PROVIDER' ? `${base}?as=provider` : base)}>
-      <TabsList>
-        <TabsTrigger value="SPONSOR" data-testid="benefit-side-sponsor">{mine}</TabsTrigger>
-        <TabsTrigger value="PROVIDER" data-testid="benefit-side-provider">{received}</TabsTrigger>
-      </TabsList>
-    </Tabs>
-  )
-}
-
-export function BenefitConversationsPage({ side }: { side: Side }) {
-  const { t } = useTranslation(SPONSOR)
-  const list = useQuery({ queryKey: [...BENEFITS_QUERY, 'conversations', side], queryFn: () => readConversations(side) })
-  const columns = useMemo<ColumnDef<Conversation, unknown>[]>(() => [
-    { id: 'offer', header: t('benefits.conversations.columns.offer'), enableSorting: false, meta: { card: 'title' },
-      cell: ({ row }) => (
-        <Link to={conversationPath(row.original.conversationId, side)} data-testid="benefit-conversation-open"
-          className={cn('underline-offset-4 hover:underline', row.original.unread && 'font-semibold')}>
-          {row.original.offerName}
+    <div className="bg-muted inline-flex self-start rounded-lg p-1" data-testid="benefit-sides">
+      {sides.map((s) => (
+        <Link key={s.key} to={s.to} current={s.key === side} data-testid={s.testId}
+          className={cn('rounded-md px-3 py-1 text-sm font-medium',
+            s.key === side ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+          {s.label}
         </Link>
-      ) },
-    { id: 'company', header: t('benefits.conversations.columns.company'), enableSorting: false,
-      meta: { card: 'subtitle' }, cell: ({ row }) => row.original.otherCompany ?? '—' },
-    { id: 'state', header: '', enableSorting: false, meta: { card: 'badge' },
-      cell: ({ row }) => row.original.unread ? <Badge>{t('benefits.conversations.new')}</Badge> : null },
-    { id: 'last', header: t('benefits.conversations.columns.last'), enableSorting: false,
-      meta: { className: 'max-w-80 truncate' }, cell: ({ row }) => row.original.lastBody ?? '—' },
-    { id: 'when', header: t('benefits.conversations.columns.when'), enableSorting: false,
-      cell: ({ row }) => formatDateTime(row.original.lastMessageAt) },
-  ], [t, side])
-  return (
-    <section className="flex flex-col gap-4" data-testid="benefit-conversations">
-      <AreaPageHeader title={t('benefits.conversations.title')} description={t('benefits.conversations.intro')} />
-      <SideTabs side={side} base={BENEFIT_CONVERSATIONS_PATH} mine={t('benefits.conversations.mine')}
-        received={t('benefits.conversations.received')} />
-      <Loading query={list}>{() => (list.data ?? []).length === 0 ? (
-        <PageState kind="empty" title={t('benefits.conversations.empty')} />
-      ) : (
-        <DataTable label={t('benefits.conversations.title')} columns={columns} data={list.data!}
-          storageKey={`qb.sponsor.benefit-conversations.${side}`} getRowId={(row) => row.conversationId}
-          rowProps={(row) => ({ 'data-testid': 'benefit-conversation-row', 'data-id': row.conversationId,
-            'data-unread': row.unread ? 'true' : 'false' })} />
-      )}</Loading>
-    </section>
+      ))}
+    </div>
   )
 }
 
@@ -573,39 +681,6 @@ function Reply({ conversationId, onSent }: { conversationId: string; onSent: () 
 }
 
 // ---- purchases -------------------------------------------------------------------------------------------------------
-
-export function PurchasesPage({ side }: { side: Side }) {
-  const { t } = useTranslation(SPONSOR)
-  const list = useQuery({ queryKey: [...BENEFITS_QUERY, 'purchases', side], queryFn: () => readPurchases(side) })
-  const columns = useMemo<ColumnDef<Purchase, unknown>[]>(() => [
-    { id: 'title', header: t('benefits.purchases.columns.title'), enableSorting: false, meta: { card: 'title' },
-      cell: ({ row }) => <Link to={purchasePath(row.original.purchaseId, side)} data-testid="benefit-purchase-open"
-        className="underline-offset-4 hover:underline">{row.original.title}</Link> },
-    { id: 'company', header: t('benefits.purchases.columns.company'), enableSorting: false, meta: { card: 'subtitle' },
-      cell: ({ row }) => row.original.otherCompany ?? '—' },
-    { id: 'quantity', header: t('benefits.purchases.columns.quantity'), enableSorting: false,
-      cell: ({ row }) => row.original.quantity.toLocaleString() },
-    { id: 'paid', header: t('benefits.purchases.columns.paid'), enableSorting: false,
-      cell: ({ row }) => formatKudos(row.original.paidAmount) },
-    { id: 'status', header: t('benefits.purchases.columns.status'), enableSorting: false, meta: { card: 'badge' },
-      cell: ({ row }) => <Badge variant={row.original.status === 'CONFIRMED' ? 'default' : 'outline'}
-        data-testid="benefit-purchase-status">{t(`benefits.purchases.status.${row.original.status}`)}</Badge> },
-  ], [t, side])
-  return (
-    <section className="flex flex-col gap-4" data-testid="benefit-purchases">
-      <AreaPageHeader title={t('benefits.purchases.title')} description={t('benefits.purchases.intro')} />
-      <SideTabs side={side} base={PURCHASES_PATH} mine={t('benefits.purchases.mine')}
-        received={t('benefits.purchases.received')} />
-      <Loading query={list}>{() => (list.data ?? []).length === 0 ? (
-        <PageState kind="empty" title={t('benefits.purchases.empty')} />
-      ) : (
-        <DataTable label={t('benefits.purchases.title')} columns={columns} data={list.data!}
-          storageKey={`qb.sponsor.benefit-purchases.${side}`} getRowId={(row) => row.purchaseId}
-          rowProps={(row) => ({ 'data-testid': 'benefit-purchase-row', 'data-id': row.purchaseId })} />
-      )}</Loading>
-    </section>
-  )
-}
 
 /** Opens a proof (a PDF or an image) in a new tab: files need the session, so through an object URL. */
 function ProofButton({ fileId, n }: { fileId: string; n: number }) {

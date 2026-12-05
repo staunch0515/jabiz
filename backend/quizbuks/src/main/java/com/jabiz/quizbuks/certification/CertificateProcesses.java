@@ -77,10 +77,12 @@ public final class CertificateProcesses {
      * @param runId         the PDF once issued (a node's; Q77's PDF is found by its subject)
      * @param heldUntil     Q77: the end of the holding (a node's has none)
      * @param certification Q77: the certification
+     * @param nodeNames     the lit node's name by language, as the newest version of its graph has it (Q119g board S37:
+     *                      "点亮「…」"); only in a Sponsor's list, none elsewhere
      */
     public record Certificate(String source, String certificateId, String verifyKey, Map<String, String> names,
         String issuerName, Instant litAt, Instant revokedAt, boolean shared, String runId, Instant heldUntil,
-        String certification) {}
+        String certification, Map<String, String> nodeNames) {}
 
     public record MineOutput(List<Certificate> certificates) {}
 
@@ -108,6 +110,8 @@ public final class CertificateProcesses {
     static final String SPONSOR_ROWS = "certSponsorRows";
     static final String SPONSORS = "certSponsors";
     static final String ISSUED = "issued";
+    static final String NODE_VERSIONS = "certNodeVersions";
+    static final String NODE_DEFS = "certNodeDefs";
 
     // ---- the lists -------------------------------------------------------------------------------------------------
 
@@ -133,11 +137,52 @@ public final class CertificateProcesses {
                 .outputMapper(ctx -> ctx.get(OUTPUT, MineOutput.class))
                 .step("Load the certificates", QueryEntities.<ProcessContext>of(QbCertificates.MY_SPONSOR_DATASET,
                     ctx -> EntityQuery.builder().limit(MAX_ROWS).build(), CERTIFICATES))
-                .step("Load their revocations", QueryEntities.<ProcessContext>of(
-                    QbTrees.defaultDataset(QbTrees.REVOCATION), CertificateProcesses::nodeRevocations,
-                    NODE_REVOCATIONS))
+                .step("Load their revocations and the nodes' names", QueryEntities.<ProcessContext>all(
+                    QueryEntities.query(QbTrees.defaultDataset(QbTrees.REVOCATION),
+                        CertificateProcesses::nodeRevocations, NODE_REVOCATIONS),
+                    QueryEntities.query(QbTrees.defaultDataset(QbTrees.VERSION), ctx -> EntityQuery.builder()
+                        .where(new QueryPredicate.In("treeId", certificateValues(ctx, "treeId")))
+                        .limit(MAX_ROWS).build(), NODE_VERSIONS),
+                    QueryEntities.query(QbTrees.defaultDataset(QbTrees.NODE_DEF), ctx -> EntityQuery.builder()
+                        .where(new QueryPredicate.In("nodeId", certificateValues(ctx, "nodeId")))
+                        .limit(MAX_ROWS).build(), NODE_DEFS)))
                 .compute("Find the certificates", (metadata, ctx) -> ctx.put(OUTPUT,
-                    new MineOutput(certificates(ctx)))));
+                    new MineOutput(withNodeNames(ctx, certificates(ctx))))));
+    }
+
+    /** The distinct values of a field of the caller's certificates (one placeholder when none: a query needs one). */
+    private static List<Object> certificateValues(ProcessContext ctx, String field) {
+        List<Object> values = list(ctx, CERTIFICATES).stream().map(c -> c.get(field)).filter(java.util.Objects::nonNull)
+            .map(v -> (Object) String.valueOf(v)).distinct().toList();
+        return values.isEmpty() ? List.of("-") : values;
+    }
+
+    /**
+     * The certificates with the names of the nodes they came from: the node's definition in the newest version of its
+     * graph (version ids are UUIDv7, so the greatest is the newest); none when that is not found.
+     */
+    private static List<Certificate> withNodeNames(ProcessContext ctx, List<Certificate> certificates) {
+        Map<String, String> treeOfVersion = new LinkedHashMap<>();
+        list(ctx, NODE_VERSIONS).forEach(v -> treeOfVersion.put(String.valueOf(v.id()),
+            String.valueOf((Object) v.get("treeId"))));
+        Map<String, EntityInstance> newest = new LinkedHashMap<>();
+        list(ctx, NODE_DEFS).forEach(def -> {
+            String version = String.valueOf((Object) def.get("versionId"));
+            String tree = treeOfVersion.get(version);
+            if (tree == null) return;
+            newest.merge(tree + "/" + def.get("nodeId"), def, (a, b) ->
+                String.valueOf((Object) b.get("versionId")).compareTo(String.valueOf((Object) a.get("versionId"))) > 0
+                    ? b : a);
+        });
+        Map<String, String> nodeOf = new LinkedHashMap<>();
+        list(ctx, CERTIFICATES).forEach(c -> nodeOf.put(String.valueOf(c.id()),
+            c.get("treeId") + "/" + c.get("nodeId")));
+        return certificates.stream().map(c -> {
+            EntityInstance def = newest.get(nodeOf.get(c.certificateId()));
+            return def == null ? c : new Certificate(c.source(), c.certificateId(), c.verifyKey(), c.names(),
+                c.issuerName(), c.litAt(), c.revokedAt(), c.shared(), c.runId(), c.heldUntil(), c.certification(),
+                SponsorCertifications.texts(def.get("name")));
+        }).toList();
     }
 
     /**
@@ -211,14 +256,14 @@ public final class CertificateProcesses {
             all.add(new Certificate(String.valueOf((Object) c.get("source")), String.valueOf(c.id()), c.get("verifyKey"),
                 SponsorCertifications.texts(c.get("certificateNames")), c.get("issuerName"),
                 instant(c.get("heldFrom")), revokedAt.get(String.valueOf((Object) c.get("litId"))),
-                !Boolean.FALSE.equals(c.get("shared")), c.get("runId"), null, null)));
+                !Boolean.FALSE.equals(c.get("shared")), c.get("runId"), null, null, null)));
         for (EntityInstance certificate : valid(ctx)) {
             String key = String.valueOf((Object) certificate.get("certification"));
             EntityInstance row = sponsorRow(ctx, key);
             all.add(new Certificate(QbCertificates.CERTIFICATION, String.valueOf(certificate.id()),
                 certificate.get("verifyKey"), row == null ? null : SponsorCertifications.texts(row.get("name")),
                 row == null ? null : sponsorName(ctx, row), instant(certificate.get("heldFrom")), null, true, null,
-                instant(certificate.get("validUntil")), key));
+                instant(certificate.get("validUntil")), key, null));
         }
         all.sort(Comparator.comparing(Certificate::litAt).reversed());
         return List.copyOf(all);

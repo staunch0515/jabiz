@@ -39,6 +39,11 @@ export function TransferTools({ children }: { children: ReactNode }) {
   )
 }
 
+/** The two packages' controls (Q119g: the profile package card of "Sponsor profile"); null outside {@link TransferTools}. */
+export function useTransferTools() {
+  return useContext(Tools)
+}
+
 /** Asks the sponsor package to give up the import left open; nothing when the overview has no {@link TransferTools}. */
 export function useAbandonImport() {
   const tools = useContext(Tools)

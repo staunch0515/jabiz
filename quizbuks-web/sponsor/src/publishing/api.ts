@@ -1463,6 +1463,11 @@ export interface StaffMember {
   userId: string
   displayName: string | null
   addedAt: string
+  /** Q119g (S34): the sponsor's prizes they handed over this month (the deployment's zone), and when they last did. */
+  monthCount: number
+  lastRedeemedAt: string | null
+  /** The month monthCount counts (1–12, the deployment's zone). */
+  month: number
 }
 
 type StaffOutput = { userId: string; changed: boolean }
@@ -1474,12 +1479,16 @@ export const addStaff = (userId: string) => runProcess<StaffOutput>(PUBLISHING_P
 
 export const removeStaff = (userId: string) => runProcess<StaffOutput>(PUBLISHING_PROCESS.staffRemove, { userId })
 
+/** The counts cover the month of the server's now (`minuteNow()`). */
 export async function readStaff(): Promise<StaffMember[]> {
-  const page = await runQuery<Row>(PUBLISHING_TEMPLATE.staff, { limit: 100 })
+  const page = await runQuery<Row>(PUBLISHING_TEMPLATE.staff, { params: { at: minuteNow() }, limit: 100 })
   return page.items.map((row) => ({
     userId: String(row.userId),
     displayName: row.displayName == null ? null : String(row.displayName),
     addedAt: String(row.addedAt),
+    monthCount: Number(row.monthCount ?? 0),
+    lastRedeemedAt: row.lastRedeemedAt == null ? null : String(row.lastRedeemedAt),
+    month: Number(row.month),
   }))
 }
 

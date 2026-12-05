@@ -2,13 +2,18 @@ import { configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { changeLanguage } from '@jabiz/client'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import '../messages'
 import { SPONSOR } from '../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { conversationPath, idOf, newPurchasePath, PURCHASES_PATH, purchasePath, sideOf } from './api'
+import { BenefitsListPage, howOf } from './BenefitsPages'
 import { benefitsMessages } from './messages'
+import { s20Messages } from './s20Messages'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -35,8 +40,8 @@ const CONFIRMED_WITH_STATS = { ...PENDING, purchaseId: 'p3', status: 'CONFIRMED'
   suspendedAt: null, suspendReason: null, voidUnused: null }
 
 /** The server for an approved sponsor; `held` is whether it holds the sponsor's benefit certification. */
-function server({ held = true, digital = false, confirmed = false }: { held?: boolean; digital?: boolean;
-  confirmed?: boolean } = {}) {
+function server({ held = true, digital = false, confirmed = false, offers = [] }: { held?: boolean; digital?: boolean;
+  confirmed?: boolean; offers?: Record<string, unknown>[] } = {}) {
   const posted: { path: string; body: Record<string, unknown> }[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin), init)
@@ -67,7 +72,15 @@ function server({ held = true, digital = false, confirmed = false }: { held?: bo
         return json(200, { items: held ? [NOODLES].filter((o) => !params.offerId || o.offerId === params.offerId) : [],
           offset: 0, limit: 200 })
       case '/api/queries/qb.sponsor.benefit-offers':
-        return json(200, { items: [], offset: 0, limit: 100 })
+        return json(200, { items: offers, offset: 0, limit: 100 })
+      case '/api/queries/qb.sponsor.benefit-conversations':
+        return json(200, { items: [{ conversationId: 'c1', offerId: 'o1', offerName: 'Beef noodles',
+          otherCompany: 'Ramen B', lastMessageAt: '2026-11-03T01:00:00Z', lastSender: 'PROVIDER',
+          lastBody: '30 each is fine', unread: true }], offset: 0, limit: 200 })
+      case '/api/queries/qb.sponsor.benefit-inquiries':
+        return json(200, { items: [{ conversationId: 'c2', offerId: 'o2', offerName: 'Haircut', otherCompany: 'Fridge A',
+          lastMessageAt: '2026-11-02T01:00:00Z', lastSender: 'SPONSOR', lastBody: 'Hello', unread: true }],
+        offset: 0, limit: 200 })
       case '/api/queries/qb.sponsor.benefit-orders':
         return json(200, { items: [confirmed ? CONFIRMED_WITH_STATS : digital ? DIGITAL_CONFIRMED : PENDING], offset: 0,
           limit: 200 })
@@ -130,36 +143,6 @@ describe('sponsored benefits (Q89a)', () => {
     expect(sideOf('')).toBe('SPONSOR')
     expect(conversationPath('c1', 'SPONSOR')).toBe('/benefits/conversations/c1')
     expect(newPurchasePath('o1')).toBe('/benefits/purchases/new?offer=o1')
-  })
-
-  it('show the catalog to a certified Sponsor, who asks the provider', async () => {
-    const { calls } = server()
-    window.history.replaceState(null, '', '/benefits')
-    render(<App />)
-    const offer = await screen.findByTestId('benefit-offer')
-    expect(offer).toHaveTextContent('Beef noodles')
-    expect(offer).toHaveTextContent('Ramen B')
-    // F-S2c: the roles card: the provider's one is not open yet, with the node to light in the app.
-    const rows = await screen.findAllByTestId('benefit-access-row')
-    expect(rows.map((row) => row.getAttribute('data-held'))).toEqual(['false', 'true'])
-    expect(rows[0]).toHaveTextContent('Light the node “Fair dealing” of the knowledge map in the app')
-    expect(rows[1]).toHaveTextContent('Open')
-    await expectAccessible()
-    await userEvent.click(within(offer).getByTestId('benefit-ask'))
-    await userEvent.type(await screen.findByTestId('benefit-ask-body'), 'How much for 100?')
-    await userEvent.click(screen.getByTestId('benefit-ask-send'))
-    await waitFor(() => expect(calls('QB_BENEFIT_CONVERSATION_OPEN')).toEqual([
-      { offerId: 'o1', body: 'How much for 100?' }]))
-  })
-
-  it('say the catalog is for Sponsors with a benefit role open when it shows nothing', async () => {
-    server({ held: false })
-    window.history.replaceState(null, '', '/benefits')
-    render(<App />)
-    expect(await screen.findByTestId('benefit-catalog-empty')).toHaveTextContent('a benefit role is open')
-    // No node named for the sponsoring role: not available yet.
-    const rows = await screen.findAllByTestId('benefit-access-row')
-    expect(rows[1]).toHaveTextContent('Not available yet; ask your operator.')
   })
 
   it('record a new purchase of a catalog benefit', async () => {
@@ -227,26 +210,134 @@ describe('sponsored benefits (Q89a)', () => {
   })
 })
 
-describe('the way to the sponsored benefits (F-F3, Q119a)', () => {
-  it('without a benefit role: no tab under the name, but the profile\'s overview leads to the catalog and its card', async () => {
-    server({ held: false })
-    window.history.replaceState(null, '', '/company')
-    render(<App />)
-    const entry = await screen.findByTestId('profile-benefits-entry')
-    expect(screen.queryByTestId('page-tab-benefits')).toBeNull()
-    expect(within(entry).getByTestId('profile-benefits-link')).toHaveAttribute('href', '/benefits')
-    await userEvent.click(within(entry).getByTestId('profile-benefits-link'))
-    await waitFor(() => expect(window.location.pathname).toBe('/benefits'))
-    // The catalog's card says which node opens each role (as before F-F3).
-    expect(await screen.findByTestId('benefit-access')).toBeInTheDocument()
+function wrap(children: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(<QueryClientProvider client={client}>{children}</QueryClientProvider>)
+}
+
+const MY_OFFER = { offerId: 'o7', kind: 'DIGITAL', name: 'Film pass', description: 'One film', image1: null,
+  unitValue: 120, pickupAddress: null, pickupHours: null, terms: null, status: 'LISTED', revision: 2 }
+
+// Boards S20–S23 (Q119g): one page of four filters, the strip with the two roles, the rows as drawn.
+describe('benefit partners (S20–S23)', () => {
+  afterEach(async () => {
+    document.documentElement.classList.remove('dark')
+    await changeLanguage('en')
   })
 
-  it('with a benefit role: the tab is under the name, and the overview needs no way there', async () => {
-    server({ held: true })
-    window.history.replaceState(null, '', '/company')
-    render(<App />)
-    expect(await screen.findByTestId('page-tab-benefits')).toHaveAttribute('href', '/benefits')
-    await screen.findByTestId('profile-aside')
-    expect(screen.queryByTestId('profile-benefits-entry')).toBeNull()
+  it('has every text of the board in every language', () => {
+    const english = keyPaths(s20Messages.en)
+    for (const lng of LANGUAGES) {
+      expect(keyPaths(s20Messages[lng]), lng).toEqual(english)
+      expect(keyPaths(bundle(SPONSOR, lng)), lng).toEqual(expect.arrayContaining(english))
+      expect(emptyTexts(SPONSOR, lng), lng).toEqual([])
+    }
+  })
+
+  it('says how the Taker gets each kind', async () => {
+    await changeLanguage('zh')
+    const { t } = await import('i18next').then((m) => ({ t: m.default.getFixedT('zh', SPONSOR) }))
+    expect(howOf({ kind: 'DIGITAL', pickupAddress: null, pickupHours: null }, t)).toBe('兑换码，合格后自动发给学者')
+    expect(howOf({ kind: 'SERVICE', pickupAddress: '涩谷店', pickupHours: '11:00-21:00' }, t))
+      .toBe('学者到店出示领奖码 · 涩谷店 · 11:00-21:00')
+    expect(howOf({ kind: 'GOODS', pickupAddress: '涩谷店', pickupHours: null }, t)).toBe('学者到店领取 · 涩谷店')
+    expect(howOf({ kind: 'GOODS', pickupAddress: null, pickupHours: null }, t)).toBe('寄到你店里，由你交给学者')
+  })
+
+  it('shows what others offer as drawn: the strip, the four filters with their counts, search, kind and the rows', async () => {
+    await changeLanguage('zh')
+    const { calls } = server({ offers: [MY_OFFER] })
+    const { container } = wrap(<BenefitsListPage filter="catalog" search="" />)
+    const offer = await screen.findByTestId('benefit-offer')
+    const strip = screen.getByTestId('benefit-access')
+    expect(strip).toHaveTextContent('发起方之间互相提供商品、服务、数字产品，买来当作给学者的奖品。价格你们直接谈、直接付款，平台只记录采购。')
+    expect(within(strip).getByText('价格你们直接谈、直接付款').tagName).toBe('STRONG')
+    const roles = await within(strip).findAllByTestId('benefit-access-row')
+    // Buying first, as drawn; the closed role names the node to light.
+    expect(roles.map((r) => r.getAttribute('data-certification'))).toEqual(['BENEFIT_SPONSOR', 'BENEFIT_PROVIDER'])
+    expect(roles[0]).toHaveTextContent('✓ 可以买')
+    expect(roles[1]).toHaveTextContent('还不能提供 · 点亮「公平交易」')
+    const pills = within(screen.getByTestId('benefits-filters')).getAllByRole('link')
+    await waitFor(() => expect(pills.map((p) => p.textContent)).toEqual(
+      ['别人提供的', '我提供的 · 1', '洽谈 · 2 条新', '采购单 · 1']))
+    expect(pills[0]).toHaveAttribute('aria-current', 'page')
+    expect(pills.map((p) => p.getAttribute('href'))).toEqual(
+      ['/benefits', '/benefits/offers', '/benefits/conversations', '/benefits/purchases'])
+    expect(screen.getByTestId('benefit-catalog-search')).toHaveAttribute('placeholder', '按名称或提供方找')
+    expect(screen.getByTestId('benefit-catalog-kind')).toHaveTextContent('全部种类')
+    expect(offer).toHaveTextContent('Beef noodles')
+    expect(offer).toHaveTextContent('Ramen B · 实物')
+    expect(within(offer).getByTestId('benefit-row-how')).toHaveTextContent('学者到店领取 · Ramen B, Shibuya · 11:00-21:00')
+    expect(offer).toHaveTextContent('每份值')
+    expect(offer).toHaveTextContent('30 学分')
+    expect(within(offer).getByTestId('benefit-ask')).toHaveTextContent('联系提供方')
+    expect(within(offer).getByTestId('benefit-buy')).toHaveTextContent('登记采购')
+    expect(within(offer).getByTestId('benefit-buy')).toHaveAttribute('href', newPurchasePath('o1'))
+    await expectAccessible(container)
+    document.documentElement.classList.add('dark')
+    await expectAccessible(container)
+    await userEvent.click(within(offer).getByTestId('benefit-ask'))
+    await userEvent.type(await screen.findByTestId('benefit-ask-body'), 'How much for 100?')
+    await userEvent.click(screen.getByTestId('benefit-ask-send'))
+    await waitFor(() => expect(calls('QB_BENEFIT_CONVERSATION_OPEN')).toEqual([
+      { offerId: 'o1', body: 'How much for 100?' }]))
+  })
+
+  it('says the catalog is for Sponsors with a role open when it shows nothing', async () => {
+    server({ held: false })
+    wrap(<BenefitsListPage filter="catalog" search="" />)
+    expect(await screen.findByTestId('benefit-catalog-empty')).toHaveTextContent('a benefit role is open')
+    const roles = await screen.findAllByTestId('benefit-access-row')
+    expect(roles.map((r) => r.getAttribute('data-held'))).toEqual(['false', 'false'])
+    expect(roles[0]).toHaveTextContent('Cannot buy yet')
+  })
+
+  it('keeps the provider\'s editor under "offered by me", in the same rows', async () => {
+    await changeLanguage('zh')
+    server({ offers: [MY_OFFER] })
+    const { container } = wrap(<BenefitsListPage filter="offers" search="" />)
+    const row = await screen.findByTestId('benefit-offer-row')
+    expect(screen.getByTestId('benefits-filter-offers')).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByTestId('benefit-catalog-search')).toBeNull()
+    expect(row).toHaveTextContent('Film pass')
+    expect(row).toHaveTextContent('数字产品 · ')
+    expect(within(row).getByTestId('benefit-row-how')).toHaveTextContent('兑换码，合格后自动发给学者')
+    expect(row).toHaveTextContent('120 学分')
+    await expectAccessible(container)
+    await userEvent.click(within(row).getByTestId('benefit-offer-edit'))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(screen.getByTestId('benefit-offer-add'))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('lists the inquiries of either side, the new ones marked', async () => {
+    server()
+    const { container, unmount } = wrap(<BenefitsListPage filter="conversations" search="" />)
+    const row = await screen.findByTestId('benefit-conversation-row')
+    expect(row).toHaveAttribute('data-unread', 'true')
+    expect(row).toHaveTextContent('Beef noodles')
+    expect(row).toHaveTextContent('30 each is fine')
+    expect(within(row).getByTestId('benefit-conversation-open')).toHaveAttribute('href', conversationPath('c1', 'SPONSOR'))
+    expect(screen.getByTestId('benefit-side-sponsor')).toHaveAttribute('aria-current', 'page')
+    await expectAccessible(container)
+    unmount()
+    wrap(<BenefitsListPage filter="conversations" search="?as=provider" />)
+    const received = await screen.findByTestId('benefit-conversation-row')
+    expect(received).toHaveTextContent('Haircut')
+    expect(within(received).getByTestId('benefit-conversation-open'))
+      .toHaveAttribute('href', conversationPath('c2', 'PROVIDER'))
+  })
+
+  it('lists the purchases of either side with their state', async () => {
+    server()
+    const { container } = wrap(<BenefitsListPage filter="purchases" search="?as=provider" />)
+    const row = await screen.findByTestId('benefit-purchase-row')
+    expect(row).toHaveTextContent('Beef noodles')
+    expect(row).toHaveTextContent('Fridge A · Goods')
+    expect(within(row).getByTestId('benefit-purchase-status')).toHaveTextContent('Waiting for the provider')
+    expect(within(row).getByTestId('benefit-purchase-open')).toHaveAttribute('href', purchasePath('p1', 'PROVIDER'))
+    expect(screen.getByTestId('benefits-filter-purchases')).toHaveTextContent('Purchases · 1')
+    await expectAccessible(container)
   })
 })

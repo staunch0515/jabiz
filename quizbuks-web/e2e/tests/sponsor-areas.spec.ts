@@ -62,6 +62,11 @@ test('the top row of areas, the name\'s menu, the bottom menu and drawer on a ph
   await page.getByTestId('name-menu-staff').click()
   await expect(page).toHaveURL(/\/sponsor\/company\/staff$/)
   await expect(page.getByTestId('avatar-menu-open')).toHaveClass(/bg-secondary/)
+  // Q119g (S30–S37): the Sponsor's pages share one row of tabs (the benefits only with a benefit role).
+  const row = page.getByTestId('company').getByRole('navigation')
+  await expect(row.getByRole('link')).toHaveText(['Public page', 'Sponsor profile', 'Staff',
+    'Challenges & achievements', 'Mail server'])
+  await expect(page.getByTestId('page-tab-staff')).toHaveAttribute('aria-current', 'page')
 
   // "+ New" from any page: a new quiz opens the quiz list's dialog.
   await page.getByTestId('global-create').click()
