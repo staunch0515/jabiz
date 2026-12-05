@@ -115,6 +115,11 @@ class ConversationIT extends InboxItSupport {
         assertThat(items("qb.sponsor.conversations", sponsor, Map.of())).singleElement().satisfies(row -> assertThat(
             row).containsEntry("conversationId", id).containsEntry("unread", true).containsEntry("waitingReply", true)
             .doesNotContainKeys("takerId", "senderUserId"));
+        // Q119e S18: the header's score and result of the attempt; no tier, since the sponsor has no tier tree.
+        assertThat(items("qb.sponsor.conversations", sponsor, Map.of())).singleElement().satisfies(row -> {
+            assertThat(row.get("score")).isNotNull();
+            assertThat(row).containsKey("passed").containsEntry("tierName", null);
+        });
         assertThat(unread("qb.sponsor.conversations-unread", sponsor).get("unread")).isEqualTo(1);
         // The text was trimmed; who wrote is a side, never a user.
         assertThat(items("qb.app.conversation-messages", taker(s.taker()), Map.of("params", Map.of("conversationId",

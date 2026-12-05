@@ -84,6 +84,14 @@ class StaffHandledIT extends PlayItSupport {
         collect(publicationId, kaiKey);
         String own = (String) run(RedemptionProcesses.ISSUE, sponsorToken, body("kind", "ROTATING")).get("redeemKey");
         collect(publicationId, own);
+        // The Sponsor's done list (Q119e S15–17): Kai's code is Kai's handover, the counter's is scanned; Kai's own records
+        // (Q119g S34 看交付记录, ?handledBy=) are those two, the sponsor handed nothing over themselves.
+        assertThat(items("qb.sponsor.prizes-done", sponsorToken, Map.of("params", Map.of(), "limit", 50)))
+            .extracting(row -> row.get("how")).containsExactlyInAnyOrder("STAFF", "STAFF", "SCANNED");
+        assertThat(items("qb.sponsor.prizes-done", sponsorToken, Map.of("params", Map.of("handledBy", kaiId), "limit", 50)))
+            .hasSize(2).allSatisfy(row -> assertThat(row).containsEntry("how", "STAFF").containsKey("handlerName"));
+        assertThat(items("qb.sponsor.prizes-done", sponsorToken, Map.of("params", Map.of("handledBy", "SELF"), "limit", 50)))
+            .isEmpty();
         long value = number(query("SELECT sum(amount) AS v FROM (SELECT DISTINCT ON (redemption_id) amount, "
             + "redeemed_by FROM qb_redemption_version ORDER BY redemption_id, version_no DESC) r "
             + "WHERE redeemed_by = ?", kaiId).getFirst().get("v"));

@@ -204,7 +204,10 @@ public class SponsorErasure {
                     ErasedEntity.keep(com.jabiz.quizbuks.videouse.QbVideoUses.USE, "providerId", "rejectReason"),
                     // The onboarding: tombstoned; the purge overwrites who they are in every version.
                     ErasedEntity.delete(QbAccounts.SPONSOR, "userId", "contactName", "company", "intro", "avatar",
-                        "introTranslations"),
+                        "introTranslations", "website"),
+                    // Q119h: the application's draft (an ordinary table, one row per person): deleted.
+                    ErasedEntity.delete(SponsorDrafts.DRAFT, "userId", "contactName", "company", "website", "intro",
+                        "avatar"),
                     // Money stays (ten years): only who paid a bank transfer and why one was entered by hand
                     // (F-M15 a0) are overwritten. The fees' texts: FeeErasure.
                     ErasedEntity.keep(QbTopUps.TOPUP, "sponsorId", "payerName", "manualReason"),

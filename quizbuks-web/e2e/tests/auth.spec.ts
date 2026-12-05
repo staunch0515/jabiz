@@ -147,7 +147,10 @@ test('a Sponsor registers, verifies at the console\'s own page, applies and is a
   await signUp(page, '/sponsor/', email, 'Sara')
   // The console signs the sponsor in unverified (Q40) and says to verify; applying waits for it.
   await signIn(page, '/sponsor/', email)
-  await expect(page).toHaveURL(/\/sponsor\/company\/basics$/)
+  // Q119h (board S5): not approved yet, the console leads to the application.
+  await expect(page).toHaveURL(/\/sponsor\/apply$/)
+  // Its narrow header has no areas: the hub's basics, as before, for what follows.
+  await page.goto('/sponsor/company/basics')
   await expect(page.getByTestId('verify-email-banner')).toBeVisible()
   // The link opened where the console is signed in verifies without a password (platform D61 item 4).
   const mail = await mailTo(request, email, /verify|confirm|address/i)
@@ -155,14 +158,19 @@ test('a Sponsor registers, verifies at the console\'s own page, applies and is a
   expect(link.pathname).toBe('/sponsor/auth/verify-email')
   await page.goto(link.pathname + link.search)
   await page.getByTestId('verify-start').click()
-  await expect(page.getByTestId('verify-state').locator('[data-state]')).toHaveAttribute('data-state', 'done')
+  // Q119h (board S2 ②): the outcome in plain words under a ✓, and the way on.
+  await expect(page.locator('[data-slot="entry-title-icon"]')).toHaveAttribute('data-icon', 'ok')
+  await expect(page.getByTestId('verify-state')).toBeVisible()
+  await expect(page.getByTestId('auth-continue')).toBeVisible()
   await expect(page.getByTestId('verify-password-hint')).toHaveCount(0)
 
   // Back in the console, the session's next token knows the address is verified.
   await page.goto('/sponsor/')
   await expect(page.getByTestId('verify-email-banner')).toHaveCount(0)
-  // Not applied yet: the console leads to the hub's basics (Q79; the old /onboarding redirects there).
-  await expect(page).toHaveURL(/\/sponsor\/company\/basics$/)
+  // Q119h (board S5): not approved yet, the console leads to the application.
+  await expect(page).toHaveURL(/\/sponsor\/apply$/)
+  // Its narrow header has no areas: the hub's basics, as before, for what follows.
+  await page.goto('/sponsor/company/basics')
   await expect(page.getByTestId('onboarding-status')).toHaveAttribute('data-status', 'NONE')
   await expect(page.getByTestId('onboarding-name')).toHaveValue('Sara')
   await page.getByTestId('onboarding-company').fill('Acme Quizzes')
@@ -184,18 +192,20 @@ test('a Sponsor registers, verifies at the console\'s own page, applies and is a
   const [own] = await rows(request, sponsorToken, 'urn:jabiz:dataset:sponsor:QbSponsor', [])
   await run(request, await reviewerFor(request, sponsorToken), 'APPROVAL_DECIDE', {
     requestId: own.attributes.approvalRequestId, decision: 'APPROVE' })
+  // Q119g: once approved, the application's page leads to the public page (board S33), where the name is edited.
   await expect.poll(async () => {
-    await page.reload()
-    return page.getByTestId('onboarding-status').getAttribute('data-status')
-  }, { timeout: 30_000 }).toBe('APPROVED')
+    await page.goto('/sponsor/company/basics')
+    await page.waitForLoadState('networkidle')
+    return new URL(page.url()).pathname
+  }, { timeout: 30_000 }).toBe('/sponsor/company/page')
   const approved = await mailTo(request, email, /approved/i)
   expect(linkIn(approved.text, '/sponsor/').pathname).toBe('/sponsor/')
 
   // Approved: the profile changes without a review, and the console starts at "Today".
-  await expect(page.getByTestId('onboarding-terms')).toHaveCount(0)
-  await page.getByTestId('onboarding-company').fill('Acme Quizzes Ltd')
-  await page.getByTestId('onboarding-submit').click()
-  await expect(page.getByTestId('onboarding-done')).toBeVisible()
+  await expect(page.getByTestId('s33-basics-footer')).toBeVisible()
+  await page.getByTestId('s33-company').fill('Acme Quizzes Ltd')
+  await page.getByTestId('s33-save').click()
+  await expect(page.getByTestId('sponsor-page-done')).toBeVisible()
   await page.goto('/sponsor/')
   await expect(page).toHaveURL(/\/sponsor\/home$/)
   await expect(page.getByTestId('today-status')).toHaveAttribute('data-status', 'APPROVED')

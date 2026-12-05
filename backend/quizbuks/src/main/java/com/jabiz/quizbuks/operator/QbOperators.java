@@ -111,6 +111,9 @@ public final class QbOperators {
         return sponsorId == null ? null : "qb.sponsor-operator:" + sponsorId;
     }
 
+    /** Q119h: operators' names, for the public trial page only. */
+    public static final String PUBLIC_DATASET = "urn:jabiz:dataset:public:" + OPERATOR;
+
     public static final EntityDefinition OPERATOR_ENTITY = EntityDefinition.define(OPERATOR, eb -> {
         eb.physicalTable("qb_operator");
         eb.primaryKey("operatorId");

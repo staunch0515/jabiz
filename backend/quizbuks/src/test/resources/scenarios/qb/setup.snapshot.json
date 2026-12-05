@@ -2437,7 +2437,7 @@
         "scale" : 0,
         "type" : "numeric"
       },
-      "value" : "50",
+      "value" : "12",
       "description" : "The most products one sponsor has, on the products page and in a profile package",
       "versionNo" : 1,
       "effectStartTime" : "2026-10-01T00:00:00Z",

@@ -85,6 +85,29 @@ public final class R2dbcStorageEngine implements StorageEngine {
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
 
+    /**
+     * PostgreSQL's limit of entries in one select list ({@code MaxTupleAttributeNumber}): a combined read past it is
+     * refused ("target lists can have at most 1664 entries"), so {@link #executeQueries} sends its reads in groups that
+     * stay within it (ROADMAP 17zz38).
+     */
+    public static final int MAX_SELECT_LIST = 1664;
+
+    /** What a combined statement's select list holds besides its reads: the read's number and the sort by row number. */
+    private static final int COMBINED_OVERHEAD = 2;
+
+    /**
+     * The entries one read of {@code columns} columns takes in a combined statement: its columns and its row number,
+     * which the statement sorts and filters by (kept in the joined rows even where it is not selected).
+     */
+    private static int combinedWidth(int columns) {
+        return columns + 1;
+    }
+
+    /** How many reads of {@code columns} columns each one combined statement takes. */
+    public static int readsPerStatement(int columns) {
+        return (MAX_SELECT_LIST - COMBINED_OVERHEAD) / combinedWidth(columns);
+    }
+
     private final DatabaseClient db;
     private final TransactionalOperator tx;
     private final TransactionalOperator newTx;
@@ -323,7 +346,8 @@ public final class R2dbcStorageEngine implements StorageEngine {
      * reads cost one after another (ROADMAP 17zz20). Joined {@code ON k.jabiz_q = 0}, the same condition could only be
      * tested on every pair of rows: the reads' product, not their sum. This holds while each branch is a subquery the
      * planner keeps whole (its window function, the numbering, does that): pulled up into the outer query, the condition
-     * would become a join condition again ({@code CombinedReadCostIT} checks the plan).
+     * would become a join condition again ({@code CombinedReadCostIT} checks the plan). Reads whose columns together
+     * pass PostgreSQL's limit of a select list are sent as several such statements, one after another (ROADMAP 17zz38).
      */
     @Override
     public Mono<List<List<Map<String, Object>>>> executeQueries(List<PlanRead> reads) {
@@ -342,58 +366,84 @@ public final class R2dbcStorageEngine implements StorageEngine {
                     .collectList()
                     .map(List::copyOf);
             }
-            Map<String, BoundValue> params = new LinkedHashMap<>();
-            List<String> texts = new ArrayList<>();
-            StringBuilder columns = new StringBuilder("SELECT k.jabiz_q");
-            StringBuilder joins = new StringBuilder();
-            List<String> numbers = new ArrayList<>();
-            List<String> keys = new ArrayList<>();
-            Duration timeout = Duration.ZERO;
-            for (int i : live) {
-                PlanRead read = reads.get(i);
-                PhysicalQueryPlan plan = read.plan();
-                String branch = "b" + i;
-                String sql = renamed(select(plan), plan.bindParams().keySet(), branch + "_");
-                texts.add(sql);
-                plan.bindParams().forEach((name, value) -> params.put(branch + "_" + name, value));
-                List<String> selected = new ArrayList<>();
-                String window = orderBy(plan, "r.");
-                selected.add("row_number() OVER (" + (window.isEmpty() ? "" : "ORDER BY " + window) + ") AS jabiz_n" + i);
-                for (int j = 0; j < read.columns().size(); j++) {
-                    String alias = "jabiz_" + i + "_" + j;
-                    selected.add("r." + SqlIdentifiers.require(read.columns().get(j)) + " AS " + alias);
-                    columns.append(", ").append(branch).append('.').append(alias);
-                }
-                joins.append(" LEFT JOIN LATERAL (SELECT ").append(String.join(", ", selected)).append(" FROM (")
-                    .append(sql).append(") r WHERE k.jabiz_q = ").append(i).append(") ").append(branch).append(" ON true");
-                numbers.add(branch + ".jabiz_n" + i);
-                keys.add("(" + i + ")");
-                if (plan.timeout().compareTo(timeout) > 0) {
-                    timeout = plan.timeout();
-                }
+            List<List<Map<String, Object>>> results = new ArrayList<>();
+            for (int i = 0; i < reads.size(); i++) {
+                results.add(new ArrayList<>());
             }
-            String any = "COALESCE(" + String.join(", ", numbers) + ")";
-            String sql = columns + " FROM (VALUES " + String.join(", ", keys) + ") k(jabiz_q)" + joins
-                + " WHERE " + any + " IS NOT NULL ORDER BY k.jabiz_q, " + any;
-            return query(view, sql, params, timeout, texts(texts))
-                .collectList()
-                .map(rows -> {
-                    List<List<Map<String, Object>>> results = new ArrayList<>();
-                    for (int i = 0; i < reads.size(); i++) {
-                        results.add(new ArrayList<>());
+            return Flux.fromIterable(groups(reads, live))
+                .concatMap(group -> combined(view, reads, group))
+                .doOnNext(row -> {
+                    int q = ((Number) row.get("jabiz_q")).intValue();
+                    List<String> wanted = reads.get(q).columns();
+                    Map<String, Object> values = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+                    for (int j = 0; j < wanted.size(); j++) {
+                        values.put(wanted.get(j), row.get("jabiz_" + q + "_" + j));
                     }
-                    for (Map<String, Object> row : rows) {
-                        int q = ((Number) row.get("jabiz_q")).intValue();
-                        List<String> wanted = reads.get(q).columns();
-                        Map<String, Object> values = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-                        for (int j = 0; j < wanted.size(); j++) {
-                            values.put(wanted.get(j), row.get("jabiz_" + q + "_" + j));
-                        }
-                        results.get(q).add(values);
-                    }
-                    return results.stream().map(List::copyOf).toList();
-                });
+                    results.get(q).add(values);
+                })
+                .then(Mono.fromSupplier(() -> results.stream().map(List::copyOf).toList()));
         });
+    }
+
+    /**
+     * The reads in consecutive groups whose combined select list stays within {@link #MAX_SELECT_LIST} (ROADMAP
+     * 17zz38): one group, one statement, as long as the reads fit, which they do but for very wide entities. One read
+     * always fits alone: a table has at most 1600 columns.
+     */
+    private static List<List<Integer>> groups(List<PlanRead> reads, List<Integer> live) {
+        List<List<Integer>> groups = new ArrayList<>();
+        List<Integer> group = new ArrayList<>();
+        int width = COMBINED_OVERHEAD;
+        for (int i : live) {
+            int read = combinedWidth(reads.get(i).columns().size());
+            if (!group.isEmpty() && width + read > MAX_SELECT_LIST) {
+                groups.add(group);
+                group = new ArrayList<>();
+                width = COMBINED_OVERHEAD;
+            }
+            group.add(i);
+            width += read;
+        }
+        groups.add(group);
+        return groups;
+    }
+
+    /** The rows of the reads {@code group} as one statement, each row with its read's number {@code jabiz_q}. */
+    private Flux<Map<String, Object>> combined(ContextView view, List<PlanRead> reads, List<Integer> group) {
+        Map<String, BoundValue> params = new LinkedHashMap<>();
+        List<String> texts = new ArrayList<>();
+        StringBuilder columns = new StringBuilder("SELECT k.jabiz_q");
+        StringBuilder joins = new StringBuilder();
+        List<String> numbers = new ArrayList<>();
+        List<String> keys = new ArrayList<>();
+        Duration timeout = Duration.ZERO;
+        for (int i : group) {
+            PlanRead read = reads.get(i);
+            PhysicalQueryPlan plan = read.plan();
+            String branch = "b" + i;
+            String sql = renamed(select(plan), plan.bindParams().keySet(), branch + "_");
+            texts.add(sql);
+            plan.bindParams().forEach((name, value) -> params.put(branch + "_" + name, value));
+            List<String> selected = new ArrayList<>();
+            String window = orderBy(plan, "r.");
+            selected.add("row_number() OVER (" + (window.isEmpty() ? "" : "ORDER BY " + window) + ") AS jabiz_n" + i);
+            for (int j = 0; j < read.columns().size(); j++) {
+                String alias = "jabiz_" + i + "_" + j;
+                selected.add("r." + SqlIdentifiers.require(read.columns().get(j)) + " AS " + alias);
+                columns.append(", ").append(branch).append('.').append(alias);
+            }
+            joins.append(" LEFT JOIN LATERAL (SELECT ").append(String.join(", ", selected)).append(" FROM (")
+                .append(sql).append(") r WHERE k.jabiz_q = ").append(i).append(") ").append(branch).append(" ON true");
+            numbers.add(branch + ".jabiz_n" + i);
+            keys.add("(" + i + ")");
+            if (plan.timeout().compareTo(timeout) > 0) {
+                timeout = plan.timeout();
+            }
+        }
+        String any = "COALESCE(" + String.join(", ", numbers) + ")";
+        String sql = columns + " FROM (VALUES " + String.join(", ", keys) + ") k(jabiz_q)" + joins
+            + " WHERE " + any + " IS NOT NULL ORDER BY k.jabiz_q, " + any;
+        return query(view, sql, params, timeout, texts(texts));
     }
 
     /** {@code sql} with its parameters {@code :name} renamed {@code :prefix + name}, so that several plans can meet. */

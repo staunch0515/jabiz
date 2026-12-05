@@ -7,7 +7,7 @@
  * the Sponsor's own (--qb-desk-*); nothing in the pages names a colour.
  *
  * Contrast (WCAG AA), light: text #1f1d1a on #f7f5f0 15.6:1; secondary #6b645a 5.3:1 (4.9:1 on the muted #efebe3);
- * terracotta #964622 as text on the page 4.9:1, white on it 5.4:1; the avatar's #5a4630 on #d9cbb4 5.6:1.
+ * terracotta #964622 as text on the page 4.9:1, the paper on the ink panel 15.6:1, white on it 5.4:1; the avatar's #5a4630 on #d9cbb4 5.6:1.
  * Dark: text #ece6dc on #161412 15:1; secondary #b3aa9c 8:1; terracotta #e08a5f on the page 7:1, ink on it 6.4:1;
  * the avatar's #e8dcc6 on #4a3d2e 7.9:1.
  */
@@ -39,6 +39,16 @@
   /* The Sponsor's initial (the name's menu, "Today"'s head). */
   --qb-desk-avatar: #d9cbb4;
   --qb-desk-avatar-foreground: #5a4630;
+  /* Q119j (S13, S13b): the achievements' gold (a medal, its chip); text #6e4d00 on #fbf3dd 7.6:1. */
+  --qb-desk-medal: #fbf3dd;
+  --qb-desk-medal-border: #c9a64a;
+  --qb-desk-medal-foreground: #6e4d00;
+  /*
+   * Q119h (boards S1 S4): the entry pages' full-height column and the trial's sign-up card are a dark panel; in this
+   * look, ink with the paper's colour on it (15.6:1).
+   */
+  --entry-panel: #1f1d1a;
+  --entry-panel-foreground: #f7f5f0;
   /*
    * Headings and the name at the top: system serif fonts only (F-F12), Noto Serif SC where it is installed. Latin,
    * digits and "·" first from a Latin serif: a Chinese fallback such as Songti draws "·" full-width and its spaces
@@ -75,6 +85,13 @@
   --chart-1: #e08a5f;
   --qb-desk-avatar: #4a3d2e;
   --qb-desk-avatar-foreground: #e8dcc6;
+  /* #e6c878 on #2e2614 9.6:1. */
+  --qb-desk-medal: #2e2614;
+  --qb-desk-medal-border: #8a7334;
+  --qb-desk-medal-foreground: #e6c878;
+  /* The dark panel a step above the page (#ece6dc on #24201c, 13.4:1). */
+  --entry-panel: #24201c;
+  --entry-panel-foreground: #ece6dc;
 }
 
 /* The Latin part of the serif headings, from the system's own fonts (no download); lining figures first. */
@@ -87,6 +104,9 @@
 @theme inline {
   --color-qb-desk-avatar: var(--qb-desk-avatar);
   --color-qb-desk-avatar-foreground: var(--qb-desk-avatar-foreground);
+  --color-qb-desk-medal: var(--qb-desk-medal);
+  --color-qb-desk-medal-border: var(--qb-desk-medal-border);
+  --color-qb-desk-medal-foreground: var(--qb-desk-medal-foreground);
   --font-desk-serif: var(--qb-desk-serif);
 }
 

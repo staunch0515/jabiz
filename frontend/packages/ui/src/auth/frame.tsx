@@ -184,8 +184,20 @@ export function AuthError({ message, testId }: { message: string; testId?: strin
   )
 }
 
-/** The outcome of an account page: what happened, and the way on. */
+/**
+ * The outcome of an account page: what happened, and the way on. Where the cards have a sign above the title
+ * (`titleIcons`, phase 17zz39) the sign already says it went well: a good outcome is then plain words.
+ */
 export function Outcome({ ok, children, testId, next }: { ok: boolean; children: ReactNode; testId: string; next?: ReactNode }) {
+  const signed = useEntryLayout().titleIcons
+  if (ok && signed) {
+    return (
+      <>
+        <p role="status" className="text-base leading-relaxed" data-testid={testId}>{children}</p>
+        {next}
+      </>
+    )
+  }
   return (
     <>
       <Alert variant={ok ? 'default' : 'destructive'} role={ok ? 'status' : 'alert'} data-testid={testId}>
@@ -226,6 +238,29 @@ export function OtherAddressButton({ signInPath, appPath, onNavigate, hrefOf, te
         <a href={appPath} data-testid={testId}>{t('emailLink.joinOtherAddress')}</a>
       )}
     </Button>
+  )
+}
+
+/**
+ * A link that is no good, said in the frontend's words with only the way back to signing in (`invalidLink="signIn"`,
+ * phase 17zz39): the sign-in page is where a new one is asked for.
+ */
+export function InvalidLinkBack({ body, signInPath, appPath, onNavigate, hrefOf, testId }:
+  { body: ReactNode; signInPath?: string; appPath: string; testId: string } & AuthNavigation) {
+  const { t } = useTranslation(AUTH_NAMESPACE)
+  return (
+    <>
+      <p className="text-base leading-relaxed" data-testid={testId} data-state="invalid">{body}</p>
+      <Button asChild size="lg" className="w-full">
+        {signInPath ? (
+          <AuthLink to={signInPath} onNavigate={onNavigate} hrefOf={hrefOf} data-testid="invalid-link-back">
+            {t('account.backToSignIn')}
+          </AuthLink>
+        ) : (
+          <a href={appPath} data-testid="invalid-link-back">{t('account.backToSignIn')}</a>
+        )}
+      </Button>
+    </>
   )
 }
 

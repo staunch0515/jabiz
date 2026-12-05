@@ -80,17 +80,23 @@ test('the Sponsor marks a cash reward paid and the Taker confirms it', async ({ 
   // The console: the reward owed, marked paid with a note.
   await signIn(page, '/sponsor/', owed.sponsor.email)
   await expect(page.getByTestId('today-status')).toBeVisible()
-  await openArea(page, 'scholars', 'prizes', 'cash')
-  await expect(page).toHaveURL(/\/sponsor\/scholars\/prizes\/cash$/)
-  const row = page.getByTestId('cash-row').filter({ hasText: owed.code })
+  // Q119e (S15–17): the prize claims' filter "Cash to pay".
+  await openArea(page, 'scholars', 'prizes')
+  await page.getByTestId('prizes-filter-cash').click()
+  await expect(page).toHaveURL(/\/sponsor\/scholars\/prizes\?filter=cash$/)
+  const row = page.getByTestId('prize-row').filter({ hasText: owed.name })
+  await expect(row).toHaveAttribute('data-kind', 'CASH')
   await expect(row).toHaveAttribute('data-status', 'DUE')
   await expect(row).toContainText('Mei')
   await expectAccessible(page, 'sponsor cash rewards')
-  await row.getByTestId('cash-mark').click()
-  await page.getByTestId('cash-mark-note').fill('Handed over at the counter')
+  await row.getByTestId('prize-paid').click()
+  await page.getByTestId('prize-paid-note').fill('Handed over at the counter')
   await expectAccessible(page, 'sponsor cash rewards: mark paid')
-  await page.getByTestId('cash-mark-confirm').click()
-  await expect(row).toHaveAttribute('data-status', 'MARKED_PAID')
+  await page.getByTestId('prize-paid-confirm').click()
+  // Paid: out of the queue, among today's done.
+  await expect(row).toHaveCount(0)
+  await expect(page.getByTestId('prizes-done').getByTestId('prize-done-row').filter({ hasText: 'Mei' }))
+    .toHaveAttribute('data-how', 'PAID')
 
   // The app: the home points at the reward; the result shows the code and takes the confirmation.
   await page.context().clearCookies()
@@ -130,13 +136,12 @@ test('a Taker collects a prize by scanning the code on the Sponsor\'s screen', a
   // The console's redeem page: the rotating code, as a link the phone's camera would open.
   await signIn(page, '/sponsor/', owed.sponsor.email)
   await expect(page.getByTestId('today-status')).toBeVisible()
-  await openArea(page, 'scholars', 'prizes', 'redeem')
+  await openArea(page, 'scholars', 'prizes')
   await expect(page).toHaveURL(/\/sponsor\/scholars\/prizes$/)
-  await expect(page.getByTestId('redeem-rotating-image')).toBeVisible()
-  const link = (await page.getByTestId('redeem-rotating-link').textContent())!.trim()
+  const counterCode = page.getByTestId('counter-code-image')
+  await expect(counterCode).toBeVisible()
+  const link = (await counterCode.getAttribute('data-link'))!.trim()
   expect(link).toMatch(/\/redeem\/[A-Za-z0-9_-]{30,}$/)
-  await page.getByTestId('redeem-printed-show').click()
-  await expect(page.getByTestId('redeem-printed-image')).toBeVisible()
   await expectAccessible(page, 'sponsor redeem page')
 
   // The taker, signed out, opens the scanned link: signing in leads back to it; one tap collects the prize.
@@ -173,9 +178,8 @@ test('a Taker collects a prize by scanning the code on the Sponsor\'s screen', a
   await signIn(page, '/sponsor/', owed.sponsor.email)
   await expect(page.getByTestId('today-status')).toBeVisible()
   await page.goto('/sponsor/scholars/prizes')
-  await expect(page.getByTestId('redeem-today-item').filter({ hasText: owed.code })).toBeVisible()
-  await expect(page.getByTestId('redemption-row').filter({ hasText: owed.code })).toHaveAttribute('data-status',
-    'REDEEMED')
+  await expect(page.getByTestId('prizes-done').getByTestId('prize-done-row').filter({ hasText: 'Mei' }))
+    .toHaveAttribute('data-how', 'SCANNED')
 })
 
 test('a Taker collects a prize by scanning the Sponsor\'s screen with the app\'s own scanner (Q52)',
@@ -187,7 +191,7 @@ test('a Taker collects a prize by scanning the Sponsor\'s screen with the app\'s
     await signIn(page, '/sponsor/', owed.sponsor.email)
     await expect(page.getByTestId('today-status')).toBeVisible()
     await page.goto('/sponsor/scholars/prizes')
-    const code = page.getByTestId('redeem-rotating-image')
+    const code = page.getByTestId('counter-code-image')
     await expect(code).toBeVisible()
     const picture = `data:image/png;base64,${(await code.screenshot()).toString('base64')}`
 
@@ -349,6 +353,7 @@ test('a Sponsor names a Taker to the staff by their ID, who hands out a prize at
     await signIn(page, '/sponsor/', owed.sponsor.email)
     await expect(page.getByTestId('today-status')).toBeVisible()
     await page.goto('/sponsor/scholars/prizes')
-    await expect(page.getByTestId('redemption-row').filter({ hasText: owed.code }).getByTestId('redemption-staff'))
-      .toContainText('Kai')
+    const handed = page.getByTestId('prizes-done').getByTestId('prize-done-row').filter({ hasText: 'Mei' })
+    await expect(handed).toHaveAttribute('data-how', 'STAFF')
+    await expect(handed).toContainText('Kai')
   })

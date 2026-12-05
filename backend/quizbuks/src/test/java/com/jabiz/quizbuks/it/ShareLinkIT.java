@@ -104,8 +104,10 @@ class ShareLinkIT extends PlayItSupport {
             .bodyValue(Map.of("entry", "app", "email", unique("pw").toLowerCase() + "@example.com",
                 "password", "correct horse battery"))
             .exchange().expectStatus().isEqualTo(422);
+        // Q119h (board S2): the sponsor entry has a mailed sign-in link too, but keeps signing up with a password.
         assertThat(client.get().uri("/api/auth/entries/sponsor").exchange().expectStatus().isOk()
-            .expectBody(MAP).returnResult().getResponseBody()).containsEntry("emailLink", false);
+            .expectBody(MAP).returnResult().getResponseBody()).containsEntry("emailLink", true)
+            .containsEntry("unifiedSignIn", false);
 
         String email = unique("shared").toLowerCase() + "@example.com";
         client.post().uri("/api/auth/email-link").contentType(MediaType.APPLICATION_JSON)

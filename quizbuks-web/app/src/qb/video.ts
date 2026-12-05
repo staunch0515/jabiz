@@ -89,6 +89,22 @@ export function videoHost(url: string | null | undefined): string | null {
   return found ? found[1].toLowerCase() : null
 }
 
+/** Q119i (board S29): the video site's own name ("YouTube"), else the link's host; none without a link. */
+export function videoSiteName(url: string | null | undefined): string | null {
+  const host = videoHost(url)
+  if (!host) return null
+  const sites: [Set<string>, string][] = [
+    [new Set([...YOUTUBE_HOSTS, 'youtu.be']), 'YouTube'],
+    [VIMEO_HOSTS, 'Vimeo'],
+    [new Set([...BILIBILI_HOSTS, 'player.bilibili.com', 'b23.tv', 'www.b23.tv']), 'bilibili'],
+    [new Set([...NICONICO_HOSTS, 'nico.ms']), 'niconico'],
+    [new Set([...DAILYMOTION_HOSTS, 'dai.ly', 'geo.dailymotion.com']), 'Dailymotion'],
+    [new Set(['v.youku.com', 'player.youku.com', 'youku.com', 'www.youku.com']), 'Youku'],
+    [new Set(['v.qq.com']), 'Tencent Video'],
+  ]
+  return sites.find(([hosts]) => hosts.has(host))?.[1] ?? host
+}
+
 /** F-S15: the three kinds of player. */
 export type VideoKind = 'site' | 'file' | 'page'
 

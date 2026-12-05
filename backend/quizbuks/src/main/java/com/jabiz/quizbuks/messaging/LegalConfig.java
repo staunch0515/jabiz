@@ -170,7 +170,15 @@ public class LegalConfig {
             .item("OTHER", "en", "Other", "zh", "其他", "ja", "その他")
             .item("ONBOARDING", "en", "Account and onboarding", "zh", "账号与入驻", "ja", "アカウントと登録審査")
             .item("PUBLISHING", "en", "Content and publishing", "zh", "内容与发布", "ja", "コンテンツと公開")
-            .item("BILLING", "en", "Top-ups and fees", "zh", "充值与费用", "ja", "チャージと手数料"));
+            .item("BILLING", "en", "Top-ups and fees", "zh", "充值与费用", "ja", "チャージと手数料")
+            // Q119h (board S3): the Sponsor help's areas, named as the Sponsor app's menu (glossary).
+            .item("START", "en", "Before you start", "zh", "开始之前", "ja", "はじめる前に")
+            .item("QUIZZES", "en", "Quizzes", "zh", "知识问答", "ja", "クイズ")
+            .item("PUBLISH", "en", "Publishing", "zh", "发布", "ja", "公開")
+            .item("SKILLS", "en", "Skills and achievements", "zh", "技能与成就", "ja", "スキルと実績")
+            .item("TAKERS", "en", "Takers and prizes", "zh", "学者与领奖", "ja", "テイカーと賞品")
+            .item("MONEY", "en", "Money", "zh", "资金", "ja", "資金")
+            .item("COMPANY", "en", "Sponsor profile", "zh", "发起方资料", "ja", "主催者情報"));
     }
 
     @Bean

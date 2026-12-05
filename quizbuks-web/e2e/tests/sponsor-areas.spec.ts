@@ -31,7 +31,9 @@ test('every old address of the Sponsor app leads to its new place', async ({ pag
   await expect(page).toHaveURL(/\/sponsor\/home$/)
   for (const rule of LEGACY) {
     await page.goto(`/sponsor${rule.example}`)
-    await expect(page, rule.example).toHaveURL(new URL(`/sponsor${rule.expect}`, page.url()).href)
+    // Q119g: the application's page leads an approved Sponsor (this one) on to the public page (S33).
+    const expected = rule.expect === '/company/basics' ? '/company/page' : rule.expect
+    await expect(page, rule.example).toHaveURL(new URL(`/sponsor${expected}`, page.url()).href)
   }
 })
 
@@ -51,9 +53,11 @@ test('the top row of areas, the name\'s menu, the bottom menu and drawer on a ph
   await expect(page).toHaveURL(/\/sponsor\/money\/bills$/)
   await expect(page.getByTestId('page-tab-bills')).toHaveAttribute('aria-current', 'page')
   // S1, board D0: the library is under the name.
-  await openArea(page, 'company', 'library', 'text')
+  // Q119i (board S29): the library's kinds are chips on its page, each an address of its own.
+  await openArea(page, 'company', 'library')
+  await page.getByTestId('assets-view-text').click()
   await expect(page).toHaveURL(/\/sponsor\/company\/library\/text$/)
-  await expect(page.getByTestId('page-view-text')).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByTestId('assets-view-text')).toHaveAttribute('aria-pressed', 'true')
 
   // The name's menu: the Sponsor's own pages (no benefits without a role), then "Me".
   await page.getByTestId('avatar-menu-open').click()
@@ -64,6 +68,11 @@ test('the top row of areas, the name\'s menu, the bottom menu and drawer on a ph
   await expect(page).toHaveURL(/\/sponsor\/company\/staff$/)
   // S1, board D0: on a page under the name, the name is in the accent colour.
   await expect(page.getByTestId('avatar-menu-open')).toHaveClass(/\btext-primary\b/)
+  // Q119g (S30–S37): the Sponsor's pages share one row of tabs (the benefits only with a benefit role).
+  const row = page.getByTestId('company').getByRole('navigation')
+  await expect(row.getByRole('link')).toHaveText(['Public page', 'Sponsor profile', 'Staff',
+    'Challenges & achievements', 'Mail server'])
+  await expect(page.getByTestId('page-tab-staff')).toHaveAttribute('aria-current', 'page')
 
   // "+ New" from any page: a new quiz opens the quiz list's dialog.
   await page.getByTestId('global-create').click()

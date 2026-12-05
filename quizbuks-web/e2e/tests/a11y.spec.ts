@@ -180,6 +180,10 @@ for (const appearance of ['light', 'dark'] as const) {
 
     const email = await verifiedUser(request, 'sponsor', 'Sam')
     await signIn(page, '/sponsor/', email)
+    // Q119h (board S5): not approved yet, the console leads to the application.
+    await expect(page.getByTestId('apply-form')).toBeVisible()
+    await expectAccessible(page, at('sponsor application'))
+    await page.goto('/sponsor/company/basics')
     await expect(page.getByTestId('onboarding-form')).toBeVisible()
     // Disabled until the terms in effect are read: checked once it has faded in, not half-way (contrast).
     await expect(page.getByTestId('onboarding-submit')).toBeEnabled()
@@ -200,7 +204,7 @@ for (const appearance of ['light', 'dark'] as const) {
     // Q60a-2: the sponsor's page editor, a section of the hub since Q65b (no "My page" in the menu).
     await expect(page.getByRole('link', { name: 'My page' })).toHaveCount(0)
     for (const [area, ready] of [['quizzes', 'quiz-list'], ['publications', 'publication-list'],
-      ['skills', 'tree-page'], ['scholars', 'redeem-page']] as const) {
+      ['skills', 'skills-page'], ['scholars', 'prizes-page']] as const) {
       await openArea(page, area)
       await expect(page.getByTestId('page-title')).toBeVisible()
       await expect(page.getByTestId(ready)).toBeVisible()
@@ -208,7 +212,7 @@ for (const appearance of ['light', 'dark'] as const) {
     }
     // Q119a: the Takers' other tabs, the quizzes' media and texts.
     await openArea(page, 'scholars', 'notices')
-    await expect(page.getByTestId('messages-page')).toBeVisible()
+    await expect(page.getByTestId('notices-page')).toBeVisible()
     await expectAccessible(page, at('sponsor scholars notices'))
     await openArea(page, 'company', 'library')
     await expect(page.getByTestId('assets-page')).toBeVisible()
@@ -231,13 +235,12 @@ for (const appearance of ['light', 'dark'] as const) {
       await expect(page.getByTestId('page-tab-' + tab)).toHaveAttribute('aria-current', 'page')
       await expectAccessible(page, at(`sponsor money ${tab}`))
     }
-    // Q79: the sponsor hub: the overview, then its sections.
+    // Q119g (S30–S32): "Sponsor profile" under the Sponsor's name, the head and the row of the Sponsor's tabs.
     await openArea(page, 'company', 'profile')
-    await expect(page.getByTestId('profile-status')).toBeVisible()
-    await expectAccessible(page, at('sponsor profile overview'))
-    // F-C5: the prompt for another AI tool, with the parameters filled in.
-    await page.getByTestId('profile-transfer').click()
-    await expectAccessible(page, at('sponsor profile import and export menu'))
+    await expect(page.getByTestId('company-review-status')).toBeVisible()
+    await expect(page.getByTestId('company-methods')).toBeVisible()
+    await expectAccessible(page, at('sponsor profile'))
+    // F-C5: the prompt for another AI tool, with the parameters filled in (the package's line, S32).
     await page.getByTestId('profile-prompt').click()
     const prompt = page.getByTestId('profile-prompt-dialog')
     await expect(prompt).toBeVisible()
@@ -251,11 +254,9 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.getByTestId('page-tab-page').click()
     await expect(page.getByTestId('sponsor-page-form')).toBeVisible()
     await expectAccessible(page, at('sponsor page editor'))
-    await page.getByTestId('page-view-basics').click()
-    await expect(page.getByTestId('onboarding-basic')).toBeVisible()
-    await expectAccessible(page, at('sponsor basics'))
-    await page.getByTestId('page-view-stats').click()
+    await page.goto('/sponsor/company/page/stats')
     await expect(page.getByTestId('stats-page')).toBeVisible()
+    await expect(page.getByTestId('page-tab-page')).toHaveAttribute('aria-current', 'page')
     await expectAccessible(page, at('sponsor page statistics'))
     // Q60b-2: the sponsor's products, a tab of the asset library since F-C1c.
     await openArea(page, 'company', 'products')
@@ -274,13 +275,12 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByTestId('avatar-account')).toBeVisible()
     await expectAccessible(page, at('sponsor avatar menu'))
     await page.getByTestId('avatar-account').click()
-    await expect(page.getByTestId('sign-in').first()).toBeVisible()
+    await expect(page.getByTestId('account-sign-in')).toBeVisible()
     await expectAccessible(page, at('sponsor account'))
     // F-F3d: at the widest screen the page's main button stays by the title (F-F1's rule on the Sponsor pages).
     await page.setViewportSize({ width: WIDE_SCREEN, height: 900 })
     for (const [area, tab, button] of [['quizzes', undefined, 'new-quiz'], ['publications', undefined, 'new-publication'],
-      ['company', 'library', 'asset-add'], ['company', 'products', 'product-add'], ['scholars', 'notices', 'notice-new'],
-      ['company', 'staff', 'staff-add-open']] as const) {
+      ['company', 'library', 'asset-add'], ['company', 'products', 'product-add']] as const) {
       await openArea(page, area, tab)
       await expectBesideTitle(page, button)
     }
@@ -305,7 +305,7 @@ for (const appearance of ['light', 'dark'] as const) {
     const { email, token } = await sponsor(request, 'Cleo')
     const quiz = await completeQuiz(request, token)
     await signIn(page, '/sponsor/', email)
-    await expect(page.getByTestId('onboarding-form')).toBeVisible()
+    await expect(page).toHaveURL(/\/sponsor\/apply$/)
 
     await page.goto('/sponsor/quizzes')
     await expect(page.getByTestId('quiz-row').first()).toBeVisible()
@@ -767,7 +767,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.waitForLoadState('networkidle')
     await expectAccessible(page, at('sponsor message centre'))
     await page.getByTestId('notice-new').click()
-    await expect(page.getByTestId('notice-editor')).toBeVisible()
+    await expect(page.getByTestId('notice-composer')).toBeVisible()
     await page.waitForLoadState('networkidle')
     // The editor opens under the pointer: a hovered field is not the page's state.
     await page.mouse.move(0, 0)

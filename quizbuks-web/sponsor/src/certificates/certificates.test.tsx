@@ -1,10 +1,12 @@
-import { configureClient, session } from '@jabiz/client'
+import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import App from '../App'
 import '../messages'
+import { CertificateCards, monthDay } from './CertificateCards'
 import { certificateVerifyLink } from './paths'
 
 function json(status: number, body: unknown) {
@@ -60,6 +62,11 @@ function server(initial: Record<string, unknown>[] = [NODE]) {
 
 const clicked: HTMLAnchorElement[] = []
 
+function wrap(children: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(<QueryClientProvider client={client}>{children}</QueryClientProvider>)
+}
+
 beforeAll(() => configureClient({ entry: 'sponsor' }))
 beforeEach(() => {
   session.clear()
@@ -71,59 +78,70 @@ beforeEach(() => {
     clicked.push(this)
   })
 })
-afterEach(() => {
+afterEach(async () => {
+  document.documentElement.classList.remove('dark')
+  await changeLanguage('en')
   vi.restoreAllMocks()
   cleanup()
   window.history.replaceState(null, '', '/')
 })
 
-describe('the Sponsor\'s certificates (F-S5b)', () => {
+describe('the Sponsor\'s certificates (F-S5b; Q119g board S37)', () => {
   it('addresses the verify page of the app, below this site\'s /taker/', () => {
     expect(certificateVerifyLink(KEY, 'https://quiz.example')).toBe(`https://quiz.example/taker/verify/${KEY}`)
   })
 
-  it('is a view of the challenges under the name, lists the certificates and issues the PDF on the first download', async () => {
-    const { calls } = server()
-    window.history.replaceState(null, '', '/company/certificates')
-    render(<App />)
-    const page = await screen.findByTestId('sponsor-certificates')
-    expect(screen.getByTestId('page-view-certificates')).toHaveAttribute('href', '/company/certificates')
-    expect(screen.getByTestId('page-view-certificates')).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByTestId('page-tab-challenges')).toHaveAttribute('aria-current', 'page')
-    const item = await within(page).findByTestId('certificate-item')
-    expect(within(item).getByTestId('certificate-name')).toHaveTextContent('Fair dealing')
-    expect(within(item).getByTestId('certificate-issuer')).toHaveTextContent('Beans Platform')
-    // Q114 C9: the link is copied ("Copy link"), not shown.
-    expect(within(item).queryByTestId('certificate-link')).toBeNull()
-    expect(within(item).getByTestId('certificate-copy')).toBeInTheDocument()
-    await expectAccessible()
-    await userEvent.click(within(item).getByTestId('certificate-download'))
+  it('shows the certificates as the yellow cards of board S37, and issues the PDF on the first download', async () => {
+    await changeLanguage('zh')
+    const { calls } = server([{ ...NODE, nodeNames: { zh: '成为发起方' } }, { ...NODE, certificateId: 'c2',
+      names: { zh: '到店兑换' }, issuerName: null, shared: false }])
+    const { container } = wrap(<CertificateCards />)
+    const cards = await screen.findAllByTestId('certificate-item')
+    const section = screen.getByTestId('s37-certificates')
+    expect(within(section).getByRole('heading', { level: 2 })).toHaveTextContent('成就与证书')
+    expect(screen.getByTestId('s37-certificates-hint')).toHaveTextContent('可以下载 PDF，或给一个链接让别人查验；随时停止分享')
+    expect(cards.map((c) => within(c).getByTestId('certificate-name').textContent)).toEqual(['Fair dealing', '到店兑换'])
+    // The board's subtitle names the node lit; without its name (undrawn) the day it was lit.
+    expect(within(cards[0]).getByTestId('certificate-from')).toHaveTextContent('Beans Platform · 点亮「成为发起方」')
+    expect(within(cards[1]).getByTestId('certificate-from')).toHaveTextContent(`· ${monthDay(NODE.litAt, 'zh')}点亮`)
+    expect(within(cards[0]).getByTestId('certificate-share-state')).toHaveTextContent('分享中')
+    expect(within(cards[0]).getByTestId('certificate-share-state')).not.toHaveTextContent('主页上显示')
+    expect(within(cards[1]).getByTestId('certificate-share-state')).toHaveTextContent('没有分享')
+    expect(within(cards[0]).getByTestId('certificate-download')).toHaveTextContent('下载 PDF')
+    expect(within(cards[0]).getByTestId('certificate-share')).toHaveTextContent('停止分享')
+    expect(within(cards[1]).getByTestId('certificate-share')).toHaveTextContent('分享')
+    // The link is copied while shared, not shown.
+    expect(within(cards[0]).getByTestId('certificate-copy')).toBeInTheDocument()
+    expect(within(cards[1]).queryByTestId('certificate-copy')).toBeNull()
+    expect(within(cards[0]).queryByTestId('certificate-link')).toBeNull()
+    await expectAccessible(container)
+    document.documentElement.classList.add('dark')
+    await expectAccessible(container)
+    await userEvent.click(within(cards[0]).getByTestId('certificate-download'))
     await waitFor(() => expect(clicked).toHaveLength(1))
-    expect(calls('QB_SPONSOR_CERTIFICATE_ISSUE')).toEqual([{ certificateId: 'c1', language: 'en' }])
+    expect(calls('QB_SPONSOR_CERTIFICATE_ISSUE')).toEqual([{ certificateId: 'c1', language: 'zh' }])
   })
 
-  it('turns the sharing of a certificate off and back on', async () => {
+  it('stops sharing a certificate and shares it again', async () => {
     const { calls } = server()
-    window.history.replaceState(null, '', '/company/certificates')
-    render(<App />)
+    wrap(<CertificateCards />)
     await userEvent.click(await screen.findByTestId('certificate-share'))
     await waitFor(() => expect(calls('QB_SPONSOR_CERTIFICATE_SHARE_SET')).toEqual([{ certificateId: 'c1', shared: false }]))
-    await waitFor(() => expect(screen.getByTestId('certificate-share')).not.toBeChecked())
-    expect(screen.getByTestId('certificate-share-hint')).toHaveTextContent('turned off')
+    await waitFor(() => expect(screen.getByTestId('certificate-share-state')).toHaveTextContent('Not shared'))
     await userEvent.click(screen.getByTestId('certificate-share'))
-    await waitFor(() => expect(calls('QB_SPONSOR_CERTIFICATE_SHARE_SET')).toContainEqual({ certificateId: 'c1', shared: true }))
+    await waitFor(() => expect(calls('QB_SPONSOR_CERTIFICATE_SHARE_SET'))
+      .toContainEqual({ certificateId: 'c1', shared: true }))
   })
 
   it('marks a revoked certificate and says when there is none', async () => {
     server([{ ...NODE, revokedAt: '2026-11-01T00:00:00Z' }])
-    window.history.replaceState(null, '', '/company/certificates')
-    render(<App />)
+    const { unmount } = wrap(<CertificateCards />)
     expect(await screen.findByTestId('certificate-revoked')).toHaveTextContent('Revoked')
     expect(screen.queryByTestId('certificate-share')).toBeNull()
-    cleanup()
+    unmount()
     vi.restoreAllMocks()
     server([])
-    render(<App />)
+    wrap(<CertificateCards />)
     expect(await screen.findByTestId('certificates-none')).toBeInTheDocument()
   })
 })

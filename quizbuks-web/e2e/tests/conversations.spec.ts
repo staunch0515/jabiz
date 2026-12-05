@@ -81,18 +81,24 @@ test('a Taker writes to the Sponsor from a result, the Sponsor answers, the Take
   const desk = await sponsorContext.newPage()
   await signIn(desk, '/sponsor/', sponsor.email)
   await expect(desk).not.toHaveURL(/\/login/)
+  // Board S18 (Q119e): the open ones beside the first one's thread; a row opens its own address.
   await desk.goto('/sponsor/scholars/conversations')
-  const row = desk.getByTestId('conversation-row').filter({ hasText: quiz.name })
+  const row = desk.getByTestId('conv-row').filter({ hasText: quiz.name })
   await expect(row).toBeVisible()
-  await expect(row.getByTestId('conversation-waiting')).toBeVisible()
+  // On a wide screen the first one's thread opens beside the list, which reads it: the row ends read either way (it
+  // may show unread for a moment first).
+  await expect(row).toHaveAttribute('aria-current', 'page')
+  await expect(row).toHaveAttribute('data-unread', 'false')
+  await expect(desk.getByTestId('conv-filter-open')).toHaveAttribute('aria-current', 'page')
   await expectAccessible(desk, 'console conversations')
-  await row.getByTestId('conversation-open').click()
-  await expect(desk.getByTestId('conversation-messages')).toContainText('Is there a prize next time?')
-  await expect(desk.getByTestId('conversation-rewards-none')).toBeVisible()
+  await row.click()
+  await expect(desk).toHaveURL(/\/sponsor\/scholars\/conversations\/[^/]+$/)
+  await expect(desk.getByTestId('conv-messages')).toContainText('Is there a prize next time?')
   await expectAccessible(desk, 'console conversation')
-  await desk.getByTestId('conversation-body').fill('Yes, from next month.')
-  await desk.getByTestId('conversation-send').click()
-  await expect(desk.getByTestId('conversation-message')).toHaveCount(2)
+  await desk.getByTestId('conv-body').fill('Yes, from next month.')
+  await desk.getByTestId('conv-send').click()
+  await expect(desk.getByTestId('conv-message')).toHaveCount(2)
+  await expect(row).toContainText('Yes, from next month.')
   await sponsorContext.close()
 
   // The taker: the inbox tells them (its events are delivered in the background), the conversation shows it.
