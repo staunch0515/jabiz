@@ -55,7 +55,7 @@ import {
   type ProductInput,
 } from './api'
 
-/** F-C1c: the products' page (Q119a: a tab of the quizzes). */
+/** F-C1c: the products' page (S1: under the Sponsor's name). */
 export const PRODUCTS_PATH = PRODUCTS_TAB_PATH
 export const PRODUCTS_QUERY = ['qb', 'my-products'] as const
 /** F-C11: the products' limit (`qb.products.max`), read from the server. */

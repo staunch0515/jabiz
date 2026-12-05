@@ -27,7 +27,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await run(request, sponsor.token, 'QB_MATERIAL_SAVE', { quizId, kind: 'PDF', title: 'The paper',
       description: 'About the Seine', pdf })
     await signIn(page, '/sponsor/', sponsor.email)
-    await expect(page.getByTestId('dashboard-status')).toBeVisible()
+    await expect(page.getByTestId('today-status')).toBeVisible()
     await page.goto(`/sponsor/quizzes/${quizId}`)
 
     // Questions from the article and the PDF: the PDF goes as the file itself.

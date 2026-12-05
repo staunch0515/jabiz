@@ -150,7 +150,7 @@ test('a Sponsor lights an operator\'s copy on the challenges tab: the certificat
 
     // The certificates, a view of the challenges under the Sponsor's name (Q119a).
     await signIn(page, '/sponsor/', sponsor.email)
-    await expect(page.getByTestId('dashboard-status')).toBeVisible()
+    await expect(page.getByTestId('today-status')).toBeVisible()
     await page.goto('/sponsor/company/challenges')
     await page.getByTestId('page-view-certificates').focus()
     await page.keyboard.press('Enter')

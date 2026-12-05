@@ -279,7 +279,8 @@ function AnnouncementItem({ item }: { item: Announcement }) {
   )
 }
 
-function Announcements() {
+/** QuizBuks's announcements and messages to the sponsor (also the page "Platform messages", S1). */
+export function Announcements() {
   const { t } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const items = useQuery({ queryKey: ANNOUNCEMENTS_QUERY, queryFn: readAnnouncements })

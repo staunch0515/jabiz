@@ -191,14 +191,14 @@ test('a Sponsor registers, verifies at the console\'s own page, applies and is a
   const approved = await mailTo(request, email, /approved/i)
   expect(linkIn(approved.text, '/sponsor/').pathname).toBe('/sponsor/')
 
-  // Approved: the profile changes without a review, and the console starts at the dashboard.
+  // Approved: the profile changes without a review, and the console starts at "Today".
   await expect(page.getByTestId('onboarding-terms')).toHaveCount(0)
   await page.getByTestId('onboarding-company').fill('Acme Quizzes Ltd')
   await page.getByTestId('onboarding-submit').click()
   await expect(page.getByTestId('onboarding-done')).toBeVisible()
   await page.goto('/sponsor/')
   await expect(page).toHaveURL(/\/sponsor\/home$/)
-  await expect(page.getByTestId('dashboard-status')).toHaveAttribute('data-status', 'APPROVED')
+  await expect(page.getByTestId('today-status')).toHaveAttribute('data-status', 'APPROVED')
 })
 
 test('the administration does not accept a Taker', async ({ request }) => {

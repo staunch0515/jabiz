@@ -122,7 +122,7 @@ test('a shared link is handed to the winner, shown on request, copied and confir
   // The console lists the prize as confirmed, with the taker and without the content.
   await signOut(page)
   await signIn(page, '/sponsor/', draft.sponsor.email)
-  await expect(page.getByTestId('dashboard-status')).toBeVisible()
+  await expect(page.getByTestId('today-status')).toBeVisible()
   await openArea(page, 'scholars', 'prizes', 'digital')
   await expect(page).toHaveURL(/\/sponsor\/scholars\/prizes\/digital$/)
   const row = page.getByTestId('digital-row').filter({ hasText: 'Mei' })
@@ -142,7 +142,7 @@ test('codes are loaded into the pool in the console and handed out one each', as
 
   // The console's pool panel: two codes pasted, counted; the codes themselves are not listed.
   await signIn(page, '/sponsor/', draft.sponsor.email)
-  await expect(page.getByTestId('dashboard-status')).toBeVisible()
+  await expect(page.getByTestId('today-status')).toBeVisible()
   await page.goto(`/sponsor/publications/${draft.publicationId}`)
   const pool = page.getByTestId('digital-pool')
   await expect(pool).toBeVisible()
@@ -179,7 +179,7 @@ test('codes are loaded into the pool in the console and handed out one each', as
   // The pool is used up; the administrator's list has both prizes with their hints.
   await signOut(page)
   await signIn(page, '/sponsor/', draft.sponsor.email)
-  await expect(page.getByTestId('dashboard-status')).toBeVisible()
+  await expect(page.getByTestId('today-status')).toBeVisible()
   await page.goto(`/sponsor/publications/${draft.publicationId}/rewards`)
   await expect(page.getByTestId('digital-pool-available')).toHaveText(/0/)
   await expect(page.getByTestId('digital-pool-issued')).toHaveText(/2/)

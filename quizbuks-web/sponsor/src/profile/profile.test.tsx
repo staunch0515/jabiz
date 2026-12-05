@@ -106,9 +106,9 @@ describe('the pages under the Sponsor\'s name (Q79, Q119a)', () => {
     expect(within(checklist).getByTestId('profile-check-basics')).toHaveAttribute('data-done', 'true')
     expect(within(checklist).getByTestId('profile-check-page')).toHaveAttribute('data-done', 'true')
     expect(within(checklist).getByTestId('profile-check-products')).toHaveAttribute('data-done', 'true')
-    // F-C1c: the listed products are still counted here; their page is the quizzes' products tab (Q119a).
+    // F-C1c: the listed products are still counted here; their page is under the Sponsor's name (S1).
     expect(within(within(checklist).getByTestId('profile-check-products')).getByRole('link'))
-      .toHaveAttribute('href', '/quizzes/products')
+      .toHaveAttribute('href', '/company/products')
     expect(within(checklist).getByTestId('profile-check-staff')).toHaveAttribute('data-done', 'false')
     expect(within(checklist).getByTestId('profile-check-staff')).toHaveTextContent('optional')
     expect(within(within(checklist).getByTestId('profile-check-staff')).getByRole('link', { name: 'Go' }))
@@ -126,13 +126,13 @@ describe('the pages under the Sponsor\'s name (Q79, Q119a)', () => {
     await waitFor(() => expect(within(methods).getAllByTestId('profile-method')).toHaveLength(2))
     expect(methods).toHaveTextContent('Kudos paid by QuizBuks')
     expect(methods).toHaveTextContent('500 Kudos')
-    // Q119a: the pages under the name are six tabs (the benefits only with a role), the profile's views the overview
-    // and the company verification; the challenges hold the certificates.
+    // S1 (board D0): the pages under the name are its tabs (the benefits only with a role), the profile's views the
+    // overview and the company verification; the challenges hold the certificates.
     const nav = screen.getByRole('navigation', { name: 'Your Sponsor pages' })
-    expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('data-testid'))).toEqual(['page-tab-page',
-      'page-tab-profile', 'page-tab-staff', 'page-tab-challenges', 'page-tab-mail-server'])
+    expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('data-testid'))).toEqual(['page-tab-inbox',
+      'page-tab-page', 'page-tab-products', 'page-tab-library', 'page-tab-staff', 'page-tab-challenges',
+      'page-tab-profile', 'page-tab-mail-server'])
     expect(within(nav).getByTestId('page-tab-challenges')).toHaveAttribute('href', '/company/challenges')
-    expect(within(nav).queryByTestId('page-tab-products')).toBeNull()
     expect(within(nav).getByTestId('page-tab-profile')).toHaveAttribute('aria-current', 'page')
     expect(within(nav).getByTestId('page-tab-staff')).not.toHaveAttribute('aria-current')
     expect(screen.getByTestId('page-view-overview')).toHaveAttribute('aria-current', 'page')
