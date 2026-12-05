@@ -13,10 +13,8 @@ import {
   SignInForm,
   SignUpForm,
   StepUpProvider,
-  ThemeToggle,
   Toaster,
   VerifyEmailBanner,
-  useEntryNotices,
 } from '@jabiz/ui'
 import { QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -25,22 +23,22 @@ import { BENEFITS_QUERY, readAccess } from './benefits/api'
 import { SPONSOR } from './messages'
 import { ACCOUNT_PATH } from './pages/AccountPage'
 import { useRewardSettings } from './publishing/useRewardSettings'
-import { APP_BASE } from './publishing/paths'
 import { rememberSource } from './trial/claim'
 import TrialPage, { trialKeyOf } from './trial/TrialPage'
 import { useMySponsor } from './profile/api'
-import { profilePath } from './profile/paths'
+import { APPLY_PATH, ApplyPage } from './apply/ApplyPage'
 import { useUnreadInbox } from './today/useTodo'
 import { ConsentGate, LegalLink, newQbQueryClient } from './qb/ConsentGate'
-import { GrowthArt, Wordmark } from './qb/Illustrations'
-import { HelpPage } from './qb/HelpPage'
+import { Wordmark } from './qb/Illustrations'
+import { BecomingSteps, EntryPages, useEntryIntro } from './entry/EntryFrame'
+import { HelpCentre, PublicHeader } from './help/HelpCentre'
 import { HelpPanel } from './help/HelpPanel'
 import { LEGAL } from './qb/ids'
 import { legalKindOf, type LegalKind } from './qb/legal'
-import { EntryLegalLinks, LegalLinks } from './qb/LegalLinks'
+import { LegalLinks } from './qb/LegalLinks'
 import { LegalPage } from './qb/LegalPage'
 import { QB } from './qb/messages'
-import { hrefOf, navigate, navigation, Redirect, useLocation } from './qb/router'
+import { navigate, navigation, Redirect, useLocation } from './qb/router'
 import { useSessionLock } from './qb/session'
 import { useSoundSetting } from './qb/SoundSettings'
 import { legacyTarget } from './shell/legacy'
@@ -56,7 +54,7 @@ const LINKED: readonly LegalKind[] = [...LEGAL.sponsorKinds, 'COMMERCE_NOTICE']
 /** The help centre and the legal texts (Q7b): anybody reads them, signed in or not. */
 function publicPage(path: string): ReactNode | null {
   const kind = legalKindOf(path)
-  if (path === HELP) return <HelpPage audience="SPONSOR" />
+  if (path === HELP) return <HelpCentre />
   // Q48c: the trial quiz a prospecting mail links to.
   const trialKey = trialKeyOf(path)
   if (trialKey) return <TrialPage key={trialKey} trialKey={trialKey} />
@@ -122,10 +120,19 @@ function SignedIn({ path }: { path: string }) {
   // The pages start from who is signed in (the sign-up name prefills the onboarding): wait until the server said so.
   if (!userId) return <PageState kind="loading" />
 
+  const approved = sponsor.data?.reviewStatus === 'APPROVED'
   if (path === '/' || path === '') {
     if (sponsor.isPending) return <PageState kind="loading" />
-    // Q79: a sponsor not yet approved starts at the hub's basics (the application); approved, at the home.
-    return <Redirect to={sponsor.data?.reviewStatus === 'APPROVED' ? HOME_PATH : profilePath('basics')} />
+    // Q119h (board S5): a Sponsor not yet approved starts at the application; approved, at the home.
+    return <Redirect to={approved ? HOME_PATH : APPLY_PATH} />
+  }
+  if (path === APPLY_PATH) {
+    // While the onboarding is read, the page draws its own grey placeholders.
+    if (approved) return <Redirect to={HOME_PATH} />
+    // The narrow header of its own (help and the person's menu); the texts in effect first, as everywhere.
+    return <ConsentGate kinds={LEGAL.sponsorKinds} enabled={!!sponsor.data} onSignOut={toSignIn}>
+      <ApplyPage onSignOut={() => void signOut().then(toSignIn)} />
+    </ConsentGate>
   }
 
   const open = publicPage(path)
@@ -156,57 +163,46 @@ function SignedIn({ path }: { path: string }) {
   </ConsentGate>
 }
 
-/** The help centre and the texts before signing in, with the way to sign in. */
-function PublicPage({ page }: { page: ReactNode }) {
-  const { t } = useTranslation(SPONSOR)
+/**
+ * The help centre, the texts and the trial before signing in (Q119h, boards S3 S4): the header with the Sponsor app's
+ * name, the languages and the ways in; the help lays itself out on the page's width, the rest in a column.
+ */
+function PublicPage({ page, path }: { page: ReactNode; path: string }) {
+  const wide = path === HELP || trialKeyOf(path) !== null
   return (
     <div className="flex min-h-full flex-col">
       {/* A test system's mark (platform 17zz27) is a corner badge, before signing in too, as the app's public pages. */}
       <EnvironmentBadge />
-      <header className="bg-background border-b">
-        <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 py-2">
-          <Wordmark name={t('brand')} compact className="mr-auto" />
-          <ThemeToggle />
-          <a href={hrefOf('/login')} className="text-primary text-sm underline" data-testid="public-back"
-            onClick={(event) => {
-              event.preventDefault()
-              navigate('/login')
-            }}>
-            {t('public.signIn')}
-          </a>
-        </div>
-      </header>
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-4">
-        <OfflineBanner />
-        {page}
-        <LegalLinks kinds={LINKED} className="border-t pt-4" />
-      </main>
+      {/* S4: the trial's header has no sign-up button (its card has the way to sign up). */}
+      <PublicHeader signUp={!trialKeyOf(path)} />
+      <OfflineBanner />
+      {wide ? <main className="flex w-full flex-col">{page}</main> : (
+        <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-4">
+          {page}
+          <LegalLinks kinds={LINKED} className="border-t pt-4" />
+        </main>
+      )}
     </div>
   )
 }
 
 /**
- * The pages before a session in the platform's entry pages' template (phase 17zk; P4, docs/design/12-frontend.md
- * section 14): the Sponsor app's wordmark, a column about it on a wide screen (one line on a phone), the offline notice
- * over the page (the Sponsor app is no PWA: no new-version notice; the test system's banner is the template's own),
- * the help and the texts in the footer, and the way to the Takers' app.
+ * S1b: signing up, with the four steps of becoming a Sponsor in the column (this page's own intro) and the line on the
+ * terms at the card's foot. The form, then "look in your mailbox"; the console signs unverified sponsors in (Q40), but
+ * applying waits for the verification. Google, Facebook and LINE open an account at their first sign-in, so they are
+ * offered here too. The sponsors' terms are accepted with the application (Q7b).
  */
-function EntryPages({ children }: { children: ReactNode }) {
+function SignUpPage() {
   const { t } = useTranslation(SPONSOR)
-  const notices = useEntryNotices({ update: false })
+  const intro = useEntryIntro()
   return (
-    <EntryLayoutProvider
-      brand={<Wordmark name={t('brand')} />}
-      intro={{
-        sentence: t('entry.sentence'),
-        points: [t('entry.point1'), t('entry.point2'), t('entry.point3')],
-        illustration: <GrowthArt className="h-56 w-full max-w-md" />,
-      }}
-      notices={notices}
-      links={<EntryLegalLinks kinds={LINKED} />}
-      otherEntry={{ text: t('entry.toTaker'), href: `${APP_BASE}login`, link: t('entry.toTakerLink') }}
-    >
-      {children}
+    <EntryLayoutProvider intro={{ ...intro, aside: <BecomingSteps /> }}>
+      <SignUpForm {...navigation} brand={<Wordmark name={t('brand')} />} signInPath="/login" signUpPath="/signup" tabs
+        oidc={{ returnTo: '/', layout: 'icons' }}
+        note={<span data-testid="signup-terms">
+          {t('public.signUpTermsBefore')}<LegalLink kind="TERMS_SPONSOR" />{t('public.signUpTermsAnd')}
+          <LegalLink kind="PRIVACY" />{t('public.signUpTermsAfter')}
+        </span>} />
     </EntryLayoutProvider>
   )
 }
@@ -244,7 +240,7 @@ function Routes() {
   }
   if (!ready) return <PageState kind="loading" />
   const open = signedIn ? null : publicPage(path)
-  if (open) return <PublicPage page={open} />
+  if (open) return <PublicPage page={open} path={path} />
   // Signed in, the pages of signing up and asking for a new password lead home.
   if (signedIn && (path === '/signup' || path === '/password-reset')) return <Redirect to="/" />
   if (path === '/password-reset') {
@@ -256,14 +252,7 @@ function Routes() {
   if (path === '/signup') {
     // Q48d: a sign-up from a prospecting trial keeps its key until the sponsor applies.
     rememberSource(search)
-    return frame(<>
-      <SignUpForm {...navigation} brand={brand} signInPath="/login" signUpPath="/signup" tabs
-        oidc={{ returnTo: '/', layout: 'icons' }}
-        note={<span data-testid="signup-terms">
-          {t('public.signUpTerms')}{' '}
-          <LegalLink kind="TERMS_SPONSOR" />{' · '}<LegalLink kind="PRIVACY" />
-        </span>} />
-    </>)
+    return frame(<SignUpPage />)
   }
   if (path === '/login') {
     if (signedIn) return <Redirect to="/" />
@@ -273,8 +262,6 @@ function Routes() {
     // the account joins by signing up with its address (Q37). Said on every step of signing in, as before 17zk: the
     // template's footer of this page (a form's `below` is the password step's only).
     return frame(
-      <EntryLayoutProvider footer={<span className="text-sm" data-testid="signin-taker-account">
-        {t('public.takerAccount')}</span>}>
       <SignInForm {...navigation} brand={brand} returnTo={pending?.to ?? '/'} initialStep={pending?.step}
         notice={notice} resumeStep
         onSignedIn={(to) => {
@@ -282,9 +269,11 @@ function Routes() {
           lockedIdle = false
           navigate(to, { replace: true })
         }} passwordResetPath="/password-reset" signInPath="/login" signUpPath="/signup" tabs
-        // Suggestion ③: passkeys first, then the providers (icons on a phone), the password last.
-        order={['passkey', 'providers', 'password']} oidcLayout="responsive" userNameLabel="email" passkey />
-      </EntryLayoutProvider>,
+        // Suggestion ③ and S1a: passkeys first, then the providers, the address and password last.
+        order={['passkey', 'providers', 'password']} oidcLayout="responsive" userNameLabel="email" passkey
+        // A taker's account (with a password or Google alone) has no sponsor role yet: the Sponsor app refuses it
+        // until the account joins by signing up with its address (Q37). S1a: the grey note at the card's foot.
+        below={<span data-testid="signin-taker-account">{t('public.takerAccount')}</span>} />,
     )
   }
   if (!signedIn) return <Redirect to="/login" />

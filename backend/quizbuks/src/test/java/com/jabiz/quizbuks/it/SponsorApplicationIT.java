@@ -88,6 +88,10 @@ class SponsorApplicationIT extends TreeItSupport {
         assertThat(String.valueOf(refused(SponsorDrafts.SAVE, token, body("website", "http://morino.example"), 400)
             .get("violations"))).contains("QB_SPONSOR_PAGE_WEBSITE_FORMAT");
 
+        // Step ③ names the operator that will review: before applying, the operator of new Sponsors.
+        Object defaultOperator = query("SELECT name FROM qb_operator WHERE default_for_new").getFirst().get("name");
+        assertThat(gateRow(token)).containsEntry("operatorName", defaultOperator);
+
         // Step ②: the node lit (the gate named, as the first test leaves it).
         unlock(QbParams.TREE_GATE_SPONSOR_APPLY, chen);
         Map<String, Object> applied = run("QB_SPONSOR_APPLY", token, application("Morino Coffee"));
@@ -100,6 +104,8 @@ class SponsorApplicationIT extends TreeItSupport {
             "https://morino-coffee.example", "ja"));
         assertThat(query("SELECT content_hash FROM sys_approval_request_version WHERE request_id = ?::uuid",
             applied.get("approvalRequestId")).getFirst().get("content_hash").toString().strip()).isEqualTo(hash);
+        // Applied: the caller's own operator (the same one here).
+        assertThat(gateRow(token)).containsEntry("operatorName", defaultOperator);
         // The draft has done its work.
         assertThat(query("SELECT 1 FROM qb_sponsor_application_draft WHERE user_id = ?", chen)).isEmpty();
     }

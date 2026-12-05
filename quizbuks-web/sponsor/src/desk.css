@@ -7,7 +7,7 @@
  * the Sponsor's own (--qb-desk-*); nothing in the pages names a colour.
  *
  * Contrast (WCAG AA), light: text #1f1d1a on #f7f5f0 15.6:1; secondary #6b645a 5.3:1 (4.9:1 on the muted #efebe3);
- * terracotta #a8522a as text on the page 4.9:1, white on it 5.4:1; the avatar's #5a4630 on #d9cbb4 5.6:1.
+ * terracotta #a8522a as text on the page 4.9:1, the paper on the ink panel 15.6:1, white on it 5.4:1; the avatar's #5a4630 on #d9cbb4 5.6:1.
  * Dark: text #ece6dc on #161412 15:1; secondary #b3aa9c 8:1; terracotta #e08a5f on the page 7:1, ink on it 6.4:1;
  * the avatar's #e8dcc6 on #4a3d2e 7.9:1.
  */
@@ -39,6 +39,12 @@
   /* The Sponsor's initial (the name's menu, "Today"'s head). */
   --qb-desk-avatar: #d9cbb4;
   --qb-desk-avatar-foreground: #5a4630;
+  /*
+   * Q119h (boards S1 S4): the entry pages' full-height column and the trial's sign-up card are a dark panel; in this
+   * look, ink with the paper's colour on it (15.6:1).
+   */
+  --entry-panel: #1f1d1a;
+  --entry-panel-foreground: #f7f5f0;
   /*
    * Headings and the name at the top: system serif fonts only (F-F12), Noto Serif SC where it is installed. Latin,
    * digits and "·" first from a Latin serif: a Chinese fallback such as Songti draws "·" full-width and its spaces
@@ -75,6 +81,9 @@
   --chart-1: #e08a5f;
   --qb-desk-avatar: #4a3d2e;
   --qb-desk-avatar-foreground: #e8dcc6;
+  /* The dark panel a step above the page (#ece6dc on #24201c, 13.4:1). */
+  --entry-panel: #24201c;
+  --entry-panel-foreground: #ece6dc;
 }
 
 /* The Latin part of the serif headings, from the system's own fonts (no download); lining figures first. */

@@ -151,11 +151,11 @@ describe('the pages under the Sponsor\'s name (Q79, Q119a)', () => {
     expect(dialog).toHaveTextContent('/taker/s/acme-bakery')
   })
 
-  it('leads a new Sponsor to the basics, and from the old addresses to the sections', async () => {
+  it('shows a new Sponsor the basics, and from the old addresses the sections', async () => {
+    // Q119h (board S5): the root leads a new Sponsor to the application (apply.test.tsx); the basics stay here.
     server({ sponsor: null, page: null })
-    window.history.replaceState(null, '', '/')
+    window.history.replaceState(null, '', '/company/basics')
     render(<App />)
-    await waitFor(() => expect(window.location.pathname).toBe('/company/basics'))
     expect(await screen.findByTestId('onboarding-status')).toHaveAttribute('data-status', 'NONE')
     expect(screen.getByTestId('page-tab-page')).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId('page-view-basics')).toHaveAttribute('aria-current', 'page')

@@ -43,7 +43,7 @@ export async function claimSource(): Promise<void> {
   const trialKey = remembered()
   if (!trialKey) return
   try {
-    await runProcess<{ outcome: string; operatorId: string | null }>(CLAIM_PROCESS, { trialKey })
+    await runProcess<{ outcome: string; operatorId: string | null; quizId: string | null }>(CLAIM_PROCESS, { trialKey })
     forget()
   } catch {
     // Kept for the next application or save: attribution is never worth a refusal to the sponsor.

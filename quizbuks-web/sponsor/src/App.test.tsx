@@ -24,6 +24,8 @@ interface Me {
   consents?: Record<string, unknown>[]
   /** Whether the address is verified; it is when not given. */
   emailVerified?: boolean
+  /** Step ② of the application (`qb.sponsor.apply-gate`); no gate when not given. */
+  gate?: { gated: boolean; open: boolean; publicationId?: string | null }
 }
 
 const terms = (versionNo: number, mustAccept: boolean) => ({ kind: 'TERMS_SPONSOR', versionId: `v${versionNo}`,
@@ -102,6 +104,14 @@ function server(me?: Me, providers: unknown[] = []) {
           effective: 'en', languages: ['en', 'zh', 'ja'], defaultLocale: 'en' })
       case '/api/auth/mail/unsubscribe':
         return new Response(null, { status: 204 })
+      // Q119h (board S5): the application's gate and operator, and its draft (none saved).
+      case '/api/queries/qb.sponsor.apply-gate':
+        return json(200, { items: [{ gated: me?.gate?.gated ?? false, open: me?.gate?.open ?? false,
+          publicationId: me?.gate?.publicationId ?? null, operatorName: 'Tokyo Tea Centre' }], offset: 0, limit: 1 })
+      case '/api/datasets/urn:jabiz:dataset:me:QbSponsorApplicationDraft/query':
+        return json(200, { items: [], offset: 0, limit: 1 })
+      case '/api/processes/QB_SPONSOR_APPLICATION_DRAFT_SAVE/latest':
+        return json(200, { output: { savedAt: '2026-12-02T05:00:00Z' } })
       case '/api/queries/qb.me.consents':
         return json(200, { items: consents, offset: 0, limit: 20 })
       case '/api/queries/qb.sponsor.mail-server':
@@ -147,7 +157,8 @@ describe('a visitor', () => {
     window.history.replaceState(null, '', '/help')
     render(<App />)
     expect(await screen.findByTestId('faq-entry')).toHaveTextContent('How do I top up?')
-    expect(screen.getByTestId('help-contact')).toHaveTextContent('Sign in to contact us.')
+    // Q119h (board S3): signed out, the help says where the questions are once signed in.
+    expect(screen.getByTestId('help-signed-out-note')).toHaveTextContent('Once you sign in, these questions are also under "?"')
     expect(asked.some((a) => a.startsWith('/api/public/queries/qb.public.faq?p.audience=SPONSOR'))).toBe(true)
     expect(window.location.pathname).toBe('/help')
   })
@@ -158,9 +169,9 @@ describe('a visitor', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/login'))
     await waitFor(() => expect(document.querySelector('a[href="/signup"]')).not.toBeNull())
     expect(document.querySelector('a[href="/password-reset"]')).not.toBeNull()
-    // The brand is the wordmark (Q32): the coin is decorative, the name is the heading.
+    // Board S1: the brand is the wordmark in the column, the sentence is the heading.
     expect(screen.getByTestId('wordmark')).toHaveTextContent('QuizBuks')
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('QuizBuks')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Make a quiz,meet the Takers who want to know you')
     await waitFor(() => expect(asked).toContain('/api/auth/oidc/providers?entry=sponsor'))
     // Someone who answers quizzes learns how the same account becomes a sponsor's (Q37).
     expect(screen.getByTestId('signin-taker-account')).toHaveTextContent('Sign up here with the same email address')
@@ -263,19 +274,22 @@ describe('the entry pages (platform 17zk; P4)', () => {
       window.history.replaceState(null, '', '/login')
       render(<App />)
       await screen.findByTestId('login-user-name')
-      expect(document.querySelector('[data-slot="entry-layout"]')).toHaveAttribute('data-layout', 'columns')
-      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('QuizBuks for Sponsors')
-      expect(document.querySelector('[data-slot="entry-intro-sentence"]'))
-        .toHaveTextContent('Get to know your customers with quizzes')
-      expect(document.querySelectorAll('[data-slot="entry-intro-points"] li')).toHaveLength(3)
-      expect(document.querySelector('[data-slot="entry-intro-illustration"] svg')).toHaveAttribute('aria-hidden', 'true')
-      // Q37: the hint for takers stays, in the page's footer (on every step of signing in).
-      expect(screen.getByTestId('auth-footer')).toContainElement(screen.getByTestId('signin-taker-account'))
-      const other = screen.getByTestId('entry-other')
+      // Board S1: the panel look, the column with the brand, the sentence as the heading and three points.
+      expect(document.querySelector('[data-slot="entry-layout"]')).toHaveAttribute('data-look', 'panel')
+      const panel = document.querySelector('[data-slot="entry-panel"]') as HTMLElement
+      expect(panel).toHaveTextContent('QuizBuks for Sponsors')
+      expect(within(panel).getByRole('heading', { level: 1 }))
+        .toHaveTextContent('Make a quiz,meet the Takers who want to know you')
+      expect(within(panel).getAllByRole('listitem')).toHaveLength(3)
+      // Q37: the hint for takers stays, under the form (board S1).
+      expect(document.querySelector('[data-slot="entry-below"]')).toContainElement(screen.getByTestId('signin-taker-account'))
+      // The panel look draws the way across twice: in the column, and under the card on a phone.
+      const other = screen.getAllByTestId('entry-other')[0]
       expect(other).toHaveTextContent('Answering quizzes as a Taker?')
       expect(within(other).getByRole('link', { name: 'Open QuizBuks' })).toHaveAttribute('href', '/taker/login')
       expect(within(screen.getByTestId('entry-links')).getAllByRole('link').map((a) => a.getAttribute('href')))
-        .toEqual(['/help', '/legal/sponsor-terms', '/legal/privacy', '/legal/commerce'])
+        // Board S1: help, Sponsor terms, privacy (the commerce notice stays in the help and under "?").
+        .toEqual(['/help', '/legal/sponsor-terms', '/legal/privacy'])
       expect(await screen.findByTestId('environment-badge')).toHaveTextContent('staging')
       await expectAccessible()
     })
@@ -330,7 +344,8 @@ describe('the entry pages (platform 17zk; P4)', () => {
       await waitFor(() => expect(window.location.search).not.toContain('token'))
       expect(window.location.pathname).toBe(`/auth/${page}`)
       expect(document.querySelector('[data-slot="entry-layout"]')).not.toBeNull()
-      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('QuizBuks for Sponsors')
+      expect(document.querySelector('[data-slot="entry-panel"]')).toHaveTextContent('QuizBuks for Sponsors')
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Make a quiz,meet the Takers who want to know you')
       expect(screen.queryByTestId('entry-other')).toBeNull()
     })
 
@@ -340,7 +355,7 @@ describe('the entry pages (platform 17zk; P4)', () => {
     window.history.replaceState(null, '', '/login/oidc?error=access_denied&state=s1')
     render(<App />)
     expect(await screen.findByTestId('oidc-error')).toHaveTextContent('You may have cancelled at the identity provider, or it took too long.')
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('QuizBuks for Sponsors')
+    expect(document.querySelector('[data-slot="entry-panel"]')).toHaveTextContent('QuizBuks for Sponsors')
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1)
     expect(await screen.findByTestId('environment-badge')).toBeInTheDocument()
     await expectAccessible()
@@ -355,7 +370,9 @@ describe('the entry pages (platform 17zk; P4)', () => {
     expect(await screen.findByTestId('environment-badge')).toHaveTextContent('staging')
   })
 
-  it('keep the hint for takers on the second step too, as before 17zk (Q37)', async () => {
+  // Q119h (board S1): the hint is under the form of the first step; the platform's second step has no place under its
+  // form (listed in the PR as a removed behaviour, to confirm).
+  it('keep the hint for takers on the first step only (Q37; Q119h, board S1)', async () => {
     server()
     // A second step a provider's return left in this tab (resumeStep): the sign-in page opens at the code.
     keepSignInStep({ status: 'MFA_REQUIRED', challenge: 'c1' }, '/')
@@ -364,7 +381,7 @@ describe('the entry pages (platform 17zk; P4)', () => {
       render(<App />)
       await waitFor(() => expect(document.querySelector('input[autocomplete="one-time-code"]')).not.toBeNull())
       expect(screen.queryByTestId('login-user-name')).toBeNull()
-      expect(screen.getByTestId('signin-taker-account')).toHaveTextContent('Sign up here with the same email address')
+      expect(screen.queryByTestId('signin-taker-account')).toBeNull()
     } finally {
       forgetSignInStep()
     }
@@ -390,8 +407,9 @@ describe('the entry pages (platform 17zk; P4)', () => {
       ['ja', 'クイズdeおトク 主催者', 'クイズに答えるテイカーの方'], ['en', 'QuizBuks for Sponsors', 'Answering quizzes as a Taker?']]) {
       await changeLanguage(language as 'zh' | 'ja' | 'en')
       const { unmount } = render(<App />)
-      expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(name)
-      expect(await screen.findByTestId('entry-other')).toHaveTextContent(other)
+      await screen.findByRole('heading', { level: 1 })
+      expect(document.querySelector('[data-slot="entry-panel"]')).toHaveTextContent(name)
+      expect((await screen.findAllByTestId('entry-other'))[0]).toHaveTextContent(other)
       expect(document.body.textContent).not.toMatch(/后台|管理画面|console/i)
       unmount()
     }
@@ -401,28 +419,38 @@ describe('the entry pages (platform 17zk; P4)', () => {
 describe('a signed-in Sponsor', () => {
   beforeEach(() => session.store('access', 'refresh'))
 
-  it('signed in with an unverified address is told so above the onboarding (Q40)', async () => {
+  it('signed in with an unverified address starts at step ① of the application (Q40; Q119h, board S5)', async () => {
     server({ sponsor: null, emailVerified: false })
     render(<App />)
-    await waitFor(() => expect(window.location.pathname).toBe('/company/basics'))
-    expect(await screen.findByTestId('verify-email-banner')).toHaveTextContent('sara@example.com')
+    await waitFor(() => expect(window.location.pathname).toBe('/apply'))
+    expect(await screen.findByTestId('apply-step-verify')).toHaveAttribute('aria-current', 'step')
+    expect(screen.getByTestId('apply-verify')).toHaveTextContent('sara@example.com')
+    expect(screen.queryByTestId('apply-form')).toBeNull()
   })
 
-  it('who has not applied is led to the onboarding and applies with the terms accepted', async () => {
+  it('who has not applied is led to the application and applies with the terms, website and language', async () => {
     const { posted } = server({ sponsor: null, applied: { status: 200, body: { output: { userId: 'u2',
       onboardingId: 'o1', reviewStatus: 'PENDING', revision: 1, approval: 'PENDING', approvalRequestId: 'r1' } } } })
     render(<App />)
-    await waitFor(() => expect(window.location.pathname).toBe('/company/basics'))
-    expect(await screen.findByTestId('onboarding-status')).toHaveAttribute('data-status', 'NONE')
-    expect(screen.getByTestId('onboarding-name')).toHaveValue('Sara')
-    await userEvent.type(screen.getByTestId('onboarding-company'), 'Acme Quiz')
-    await userEvent.type(screen.getByTestId('onboarding-intro'), 'We make **quizzes**.')
-    await userEvent.click(screen.getByTestId('onboarding-terms'))
-    await userEvent.click(screen.getByTestId('onboarding-submit'))
-    expect(await screen.findByTestId('onboarding-done')).toBeInTheDocument()
+    await waitFor(() => expect(window.location.pathname).toBe('/apply'))
+    // The narrow header: the name, "Applying", the help and the person's menu; none of the areas.
+    expect(await screen.findByTestId('apply-chip')).toHaveTextContent('Applying')
+    expect(screen.queryByRole('navigation', { name: 'Areas' })).toBeNull()
+    expect(await screen.findByTestId('apply-step-company')).toHaveAttribute('aria-current', 'step')
+    expect(screen.getByTestId('apply-contact')).toHaveValue('Sara')
+    expect(screen.getByTestId('apply-operator')).toHaveTextContent('Operator: Tokyo Tea Centre')
+    await userEvent.type(screen.getByTestId('apply-company'), 'Acme Quiz')
+    await userEvent.type(screen.getByTestId('apply-website'), 'https://acme.example')
+    await userEvent.type(screen.getByTestId('apply-intro'), 'We make **quizzes**.')
+    await userEvent.click(screen.getByTestId('apply-terms'))
+    await userEvent.click(screen.getByTestId('apply-submit'))
+    // Submitted: step ④ is now, the details read-only with a way to change them.
+    await waitFor(() => expect(screen.getByTestId('apply-step-review')).toHaveAttribute('aria-current', 'step'))
+    expect(await screen.findByTestId('apply-change')).toBeInTheDocument()
     expect(posted).toContainEqual({ path: '/api/processes/QB_SPONSOR_APPLY/latest', body: {
       displayName: 'Sara', company: 'Acme Quiz', intro: 'We make **quizzes**.', avatar: null, baseRevision: null,
-      acceptTerms: true, termsVersionNo: null, privacyVersionNo: null, trialKey: null } })
+      acceptTerms: true, termsVersionNo: null, privacyVersionNo: null, trialKey: null,
+      website: 'https://acme.example', language: 'en' } })
   })
 
   it('sends the trial that brought the Sponsor with the application, for its operator to review (Q48e-1)', async () => {
@@ -431,12 +459,11 @@ describe('a signed-in Sponsor', () => {
     const { posted } = server({ sponsor: null, applied: { status: 200, body: { output: { userId: 'u2',
       onboardingId: 'o1', reviewStatus: 'PENDING', revision: 1, approval: 'PENDING', approvalRequestId: 'r1' } } } })
     render(<App />)
-    await waitFor(() => expect(window.location.pathname).toBe('/company/basics'))
-    expect(await screen.findByTestId('onboarding-status')).toHaveAttribute('data-status', 'NONE')
-    await userEvent.type(screen.getByTestId('onboarding-company'), 'Acme Quiz')
-    await userEvent.click(screen.getByTestId('onboarding-terms'))
-    await userEvent.click(screen.getByTestId('onboarding-submit'))
-    expect(await screen.findByTestId('onboarding-done')).toBeInTheDocument()
+    await waitFor(() => expect(window.location.pathname).toBe('/apply'))
+    await userEvent.type(await screen.findByTestId('apply-company'), 'Acme Quiz')
+    await userEvent.click(screen.getByTestId('apply-terms'))
+    await userEvent.click(screen.getByTestId('apply-submit'))
+    await waitFor(() => expect(screen.getByTestId('apply-step-review')).toHaveAttribute('aria-current', 'step'))
     expect(posted.find((p) => p.path === '/api/processes/QB_SPONSOR_APPLY/latest')?.body)
       .toMatchObject({ trialKey: key })
     window.localStorage.removeItem('qb.trial-src')
@@ -487,7 +514,7 @@ describe('a signed-in Sponsor', () => {
     server({ sponsor: { reviewStatus: 'APPROVED', contactName: 'Sara', company: 'Acme', revision: 1 } })
     window.history.replaceState(null, '', '/help')
     render(<App />)
-    expect(await screen.findByTestId('help-category-BILLING')).toHaveTextContent('Top-ups and fees')
+    expect(await screen.findByTestId('help-group-MONEY')).toHaveTextContent('Money')
     expect(screen.getByTestId('faq-entry')).toHaveTextContent('How do I top up?')
     expect(screen.queryByTestId('legal-links')).toBeNull()
     await userEvent.click(screen.getByTestId('shell-help'))

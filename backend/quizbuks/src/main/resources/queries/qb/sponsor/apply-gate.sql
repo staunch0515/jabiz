@@ -4,7 +4,11 @@ description: >-
   Q119h (board S5, step ②): whether the gate of applying to become a Sponsor (the controlled parameter
   qb.tree.gate.sponsor-apply-node) names a node, whether the caller has lit it, the node, and a publication bound to it
   that Takers can start now (the App's page the step links to); for the application page only: QB_SPONSOR_APPLY decides
-entities: [SysParam, QbTree, QbTreeNode, QbTreeNodeDef, QbTreeLit, QbTreeLitRevocation, QbPublicationCard]
+  Also (step ③, "运营商：…"): the operator that will review the application, as QB_SPONSOR_APPLY assigns it: the
+  caller's own if they have one, else the operator of the trial they came by (its key, if the page kept one), else
+  the operator of new Sponsors.
+entities: [SysParam, QbTree, QbTreeNode, QbTreeNodeDef, QbTreeLit, QbTreeLitRevocation, QbPublicationCard,
+  QbSponsorOperator, QbOperator, QbProspect]
 datasets:
   SysParam: urn:jabiz:dataset:now:SysParam
   QbTree: urn:jabiz:dataset:default:QbTree
@@ -13,8 +17,12 @@ datasets:
   QbTreeLit: urn:jabiz:dataset:me:QbTreeLit
   QbTreeLitRevocation: urn:jabiz:dataset:me:QbTreeLitRevocation
   QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
+  QbSponsorOperator: urn:jabiz:dataset:sponsor:QbSponsorOperator
+  QbOperator: urn:jabiz:dataset:public:QbOperator
+  QbProspect: urn:jabiz:dataset:public:QbProspect
 params:
   at: { kind: { type: temporal, role: EVENT_TIME }, required: true, description: The time asked for (the page's now) }
+  trialKey: { like: QbProspect.trialKey, description: "The trial the page remembers (?src=), if any" }
 results:
   gated:         { kind: { type: bool } }
   open:          { kind: { type: bool } }
@@ -22,6 +30,7 @@ results:
   nodeId:        { kind: { type: text, maxLength: 36 } }
   nodeName:      { from: QbTreeNodeDef.name }
   publicationId: { kind: { type: text, maxLength: 36 } }
+  operatorName:  { from: QbOperator.name }
 list:
   key: [gated]
 permissions: [qb.sponsor.me]
@@ -63,7 +72,16 @@ SELECT
        AND c.{{QbPublicationCard.audience}} = 'PUBLIC'
        AND c.{{QbPublicationCard.startAt}} <= :at AND :at < c.{{QbPublicationCard.endAt}}
      ORDER BY c.{{QbPublicationCard.startAt}} DESC, c.{{QbPublicationCard.publicationId}}
-     LIMIT 1) AS publicationId
+     LIMIT 1) AS publicationId,
+    -- Only a name to show; QB_SPONSOR_APPLY assigns (a trial counts only on a first application, so the caller's own
+    -- assignment comes first).
+    coalesce(
+        (SELECT o.{{QbOperator.name}} FROM {{QbSponsorOperator}} so
+         JOIN {{QbOperator}} o ON CAST(o.{{QbOperator.operatorId}} AS text) = so.{{QbSponsorOperator.operatorId}} LIMIT 1),
+        (SELECT o.{{QbOperator.name}} FROM {{QbProspect}} p
+         JOIN {{QbOperator}} o ON CAST(o.{{QbOperator.operatorId}} AS text) = p.{{QbProspect.owner}}
+         WHERE CAST(:trialKey AS text) IS NOT NULL AND p.{{QbProspect.trialKey}} = :trialKey LIMIT 1),
+        (SELECT o.{{QbOperator.name}} FROM {{QbOperator}} o WHERE o.{{QbOperator.defaultForNew}} LIMIT 1)) AS operatorName
 FROM named n
 LEFT JOIN {{QbTree}} t
     ON CAST(t.{{QbTree.treeId}} AS text) = n.tree_id
