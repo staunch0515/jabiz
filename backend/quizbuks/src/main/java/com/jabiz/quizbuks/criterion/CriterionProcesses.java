@@ -73,7 +73,8 @@ public final class CriterionProcesses {
     /**
      * @param itemId       none for a new one
      * @param baseRevision the revision the caller saw (an existing one's; none: the last writer wins)
-     * @param answerKind   SINGLE, MULTI or NUMBER (an existing item's never changes)
+     * @param answerKind   SINGLE, MULTI or NUMBER (an existing item's only as {@link CriterionRules#kindChange} allows)
+     * @param name         the short name the Sponsor knows it by, by language, at least one not blank (Q119q)
      * @param question     by language, at least one not blank
      * @param unit         a number's unit, by language
      * @param options      the whole list of options: an existing one by its code, a new one without
@@ -82,7 +83,8 @@ public final class CriterionProcesses {
      * @param breaks       the numbers the figures are counted from, ascending
      */
     public record SaveInput(@Size(max = QbSponsorCriteria.ID_LENGTH) String itemId, Long baseRevision,
-        @NotNull @Size(max = 8) String answerKind, @NotNull Map<String, String> question, Map<String, String> unit,
+        @NotNull @Size(max = 8) String answerKind, Map<String, String> name, @NotNull Map<String, String> question,
+        Map<String, String> unit,
         @Size(max = CriterionRules.MAX_OPTIONS + 5) List<CriterionRules.@Valid OptionInput> options, Integer min,
         Integer max, @Size(max = CriterionRules.MAX_BREAKS + 1) List<Integer> breaks) {}
 
@@ -205,11 +207,16 @@ public final class CriterionProcesses {
         boolean answered = !list(ctx, ANSWERED).isEmpty();
         CriterionRules.Saved saved = CriterionRules.save(input.answerKind(), input.question(), input.options(),
             input.min(), input.max(), input.breaks(), input.unit(), row == null ? null : item(row), answered);
+        Violation nameProblem = CriterionRules.name(input.name());
+        if (nameProblem != null) {
+            ctx.reject(nameProblem);
+        }
         saved.problems().forEach(ctx::reject);
         if (ctx.hasViolations()) {
             return;
         }
         Map<String, Object> values = new LinkedHashMap<>();
+        values.put("name", CriterionRules.texts(input.name()));
         values.put("question", CriterionRules.texts(input.question()));
         values.put("unit", QbSponsorCriteria.NUMBER.equals(input.answerKind()) ? CriterionRules.texts(input.unit())
             : null);
@@ -240,6 +247,7 @@ public final class CriterionProcesses {
             return;
         }
         long revision = AccountEditing.number(row.get("revision")) + 1;
+        values.put("answerKind", input.answerKind());
         values.put("revision", BigDecimal.valueOf(revision));
         ctx.changes().update(QbSponsorCriteria.ITEM, row.id(), row.version(), values);
         ctx.put(OUTPUT, new ItemOutput(String.valueOf(row.id()), row.get("criterionKey"), QbSponsorCriteria.ACTIVE,
