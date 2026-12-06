@@ -70,7 +70,7 @@ describe('the criteria S11 adds (Q119r)', () => {
       { key: 'interest', options: ['TEA', 'TRAVEL'] },
       { key: 'city', options: ['CN:上海', 'JP:东京'] },
       { key: 'language', options: ['zh'] },
-      { key: 'tenure', min: 6, max: 1200 },
+      { key: 'tenure', min: 6, max: 120 },
       { key: 'passes', min: 3, max: 1000 },
       { key: 'platformAchievement', options: [FRIEND] },
     ], changes)
@@ -105,11 +105,11 @@ describe('the criteria S11 adds (Q119r)', () => {
     // 至少 N: one number, up to the criterion's bound.
     await userEvent.click(screen.getByTestId('audience-tenure-values'))
     const tenure = await screen.findByTestId('audience-tenure-editor')
-    expect(tenure).toHaveTextContent('0 至 1200 个月')
+    expect(tenure).toHaveTextContent('0 至 120 个月')
     expect(within(tenure).queryByTestId('audience-tenure-max')).toBeNull()
     await userEvent.clear(within(tenure).getByTestId('audience-tenure-min'))
     await userEvent.type(within(tenure).getByTestId('audience-tenure-min'), '12')
-    expect(changes).toHaveBeenLastCalledWith(expect.arrayContaining([{ key: 'tenure', min: 12, max: 1200 }]))
+    expect(changes).toHaveBeenLastCalledWith(expect.arrayContaining([{ key: 'tenure', min: 12, max: 120 }]))
     await userEvent.keyboard('{Escape}')
 
     // The platform's achievements, by name.

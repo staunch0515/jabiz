@@ -109,14 +109,18 @@ class AudienceCriteriaTest {
             new ConditionInput("city", List.of("Shanghai", "cn:Shanghai", "CN:a,b"), null, null),
             new ConditionInput("platformAchievement", List.of("not-an-id"), null, null),
             new ConditionInput("language", List.of("fr"), null, null),
-            new ConditionInput("passes", null, 3, AudienceCriteria.MAX_PASSES + 1))))
+            new ConditionInput("passes", null, 3, AudienceCriteria.MAX_PASSES + 1),
+            new ConditionInput("tenure", null, 6, 121))))
             .extracting(Violation::field, Violation::ruleCode).containsExactly(
                 org.assertj.core.groups.Tuple.tuple("criteria[0].options", AudienceCodes.OPTION),
                 org.assertj.core.groups.Tuple.tuple("criteria[0].options", AudienceCodes.OPTION),
                 org.assertj.core.groups.Tuple.tuple("criteria[0].options", AudienceCodes.OPTION),
                 org.assertj.core.groups.Tuple.tuple("criteria[1].options", AudienceCodes.OPTION),
                 org.assertj.core.groups.Tuple.tuple("criteria[2].options", AudienceCodes.OPTION),
-                org.assertj.core.groups.Tuple.tuple("criteria[3].min", AudienceCodes.RANGE));
+                org.assertj.core.groups.Tuple.tuple("criteria[3].min", AudienceCodes.RANGE),
+                org.assertj.core.groups.Tuple.tuple("criteria[4].min", AudienceCodes.RANGE));
+        // 成为学者多久 goes up to 120 months (ten years).
+        assertThat(AudienceCriteria.MAX_TENURE_MONTHS).isEqualTo(120);
     }
 
     @Test

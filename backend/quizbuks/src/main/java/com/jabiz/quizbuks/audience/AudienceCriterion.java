@@ -91,12 +91,13 @@ public record AudienceCriterion(String key, Kind kind, List<String> options, boo
 
     /**
      * The number a range compares, from the profile's number at {@code at}: the years since a year, the months since a
-     * month (its number is {@link #monthNumber}), or the number itself.
+     * month (its number is {@link #monthNumber}; at most the range's top, so that 「至少 N」, stored as N to the top,
+     * keeps holding: the templates write {@code LEAST(…, 120)}), or the number itself.
      */
     public int measured(int profileNumber, YearMonth at) {
         return switch (measure) {
             case YEARS_SINCE -> at.getYear() - profileNumber;
-            case MONTHS_SINCE -> monthNumber(at) - profileNumber;
+            case MONTHS_SINCE -> Math.min(monthNumber(at) - profileNumber, max);
             default -> profileNumber;
         };
     }

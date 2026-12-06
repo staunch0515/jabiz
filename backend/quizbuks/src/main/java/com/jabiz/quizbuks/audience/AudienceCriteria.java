@@ -45,7 +45,7 @@ public final class AudienceCriteria {
      */
     public static final String FALLBACK_LANGUAGE = "en";
     /** Q119r: the most months and passes a condition names; a taker's number above it counts as it. */
-    public static final int MAX_TENURE_MONTHS = 1200;
+    public static final int MAX_TENURE_MONTHS = 120;
     public static final int MAX_PASSES = 1000;
 
     /** The youngest age a taker's birth year may give (the terms' minimum age). */

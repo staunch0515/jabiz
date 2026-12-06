@@ -389,8 +389,8 @@ SELECT
                         AND CASE pc.{{QbPublicationCriterion.measure}}
                                 WHEN 'YEARS_SINCE' THEN EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC')
                                     - pa.m_number
-                                WHEN 'MONTHS_SINCE' THEN EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC') * 12
-                                    + EXTRACT(MONTH FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC') - 1 - pa.m_number
+                                WHEN 'MONTHS_SINCE' THEN LEAST(EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC') * 12
+                                    + EXTRACT(MONTH FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC') - 1 - pa.m_number, 120)
                                 ELSE pa.m_number END
                             BETWEEN pc.{{QbPublicationCriterion.minValue}} AND pc.{{QbPublicationCriterion.maxValue}})))))) AS matched,
     -- F-S2b1: bound to a knowledge graph's node, the caller has lit now every node it wants lit before answering, and

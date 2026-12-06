@@ -63,5 +63,9 @@ class AudienceMatchTest {
         // Across a year.
         assertThat(AudienceMatch.matches(List.of(new ConditionRow("tenure", null, 7, 7)), taker,
             java.time.YearMonth.of(2027, 1))).isTrue();
+        // Past the top (120 months): counts as 120, so 「至少 N」 (N to 120) keeps holding.
+        assertThat(AudienceMatch.matches(atLeastSix, taker, java.time.YearMonth.of(2040, 1))).isTrue();
+        assertThat(AudienceMatch.matches(List.of(new ConditionRow("tenure", null, 120, 120)), taker,
+            java.time.YearMonth.of(2040, 1))).isTrue();
     }
 }

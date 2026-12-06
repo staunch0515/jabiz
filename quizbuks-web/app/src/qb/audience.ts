@@ -63,7 +63,7 @@ export const CRITERIA: readonly Criterion[] = [
   // The account's language (its mail language, else the default), never asked.
   { key: 'language', kind: 'SET', options: ['zh', 'ja', 'en'], multiple: false, source: 'DERIVED' },
   // 在好好学习吧: months since becoming a scholar, publications passed, the platform's achievements held.
-  { key: 'tenure', kind: 'RANGE', options: [], multiple: false, min: 0, max: 1200, source: 'DERIVED', group: 'platform',
+  { key: 'tenure', kind: 'RANGE', options: [], multiple: false, min: 0, max: 120, source: 'DERIVED', group: 'platform',
     atLeast: 'months' },
   { key: 'passes', kind: 'RANGE', options: [], multiple: false, min: 0, max: 1000, source: 'DERIVED', group: 'platform',
     atLeast: 'times' },
