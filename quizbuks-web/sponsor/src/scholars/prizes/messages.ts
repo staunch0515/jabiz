@@ -63,6 +63,10 @@ const en = {
     },
     all: {
       title: 'Prizes done',
+      filteredTo: 'Only those {{name}} handed over',
+      filteredToSelf: 'Only those you handed over yourself',
+      someone: 'this staff member',
+      clearFilter: 'Show everyone’s',
       intro: 'Every prize handed over, paid or sent, newest first.',
       search: 'Find a Taker or publication',
       searchButton: 'Search',
@@ -160,6 +164,10 @@ const zh: Texts = {
     },
     all: {
       title: '已完成的领奖',
+      filteredTo: '只看 {{name}} 交付的',
+      filteredToSelf: '只看你自己交付的',
+      someone: '这位店员',
+      clearFilter: '看所有人的',
       intro: '交付、付款或发码的每一份奖品，最新的在前。',
       search: '找学者或发布',
       searchButton: '查找',
@@ -255,6 +263,10 @@ const ja: Texts = {
     },
     all: {
       title: '完了した景品',
+      filteredTo: '{{name}} さんが渡したものだけ',
+      filteredToSelf: '自分で渡したものだけ',
+      someone: 'このスタッフ',
+      clearFilter: 'すべて表示',
       intro: '渡した・支払った・送ったすべての景品。新しい順。',
       search: 'テイカーや公開を検索',
       searchButton: '検索',

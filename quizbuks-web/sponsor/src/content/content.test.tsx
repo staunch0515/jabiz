@@ -5,6 +5,8 @@ import { expectAccessible } from '@jabiz/ui/testing'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import '../messages'
+import { contentEn, contentJa, contentZh } from './messages'
+import { shellMessages } from '../shell/messages'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -254,6 +256,12 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('the quiz list', () => {
+  it('is titled with the area\'s name in each language (board S8: 知识问答, never the English word)', () => {
+    expect([contentEn, contentZh, contentJa].map((m) => m.quizzes.title))
+      .toEqual([shellMessages.en.shell.areas.quizzes, shellMessages.zh.shell.areas.quizzes, shellMessages.ja.shell.areas.quizzes])
+    expect(contentZh.quizzes.title).toBe('知识问答')
+  })
+
   it('lists the Sponsor\'s quizzes, searches by title and starts a new draft', async () => {
     const { posted, processCalls } = server({ processes: { QB_QUIZ_SAVE: [edit(1, { quizId: 'q9' })] } })
     window.history.replaceState(null, '', '/quizzes')

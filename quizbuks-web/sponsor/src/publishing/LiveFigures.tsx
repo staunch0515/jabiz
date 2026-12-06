@@ -18,7 +18,8 @@ function Figure({ value, label, sub, testId }: { value: string | undefined; labe
   return (
     <div className="flex flex-col gap-0.5" data-testid={testId}>
       {value === undefined ? <Skeleton className="h-8 w-16" />
-        : <span className="text-2xl font-semibold tabular-nums">{value}</span>}
+        // Breaks only at spaces: 「今天 20:00 截止」 never leaves 「止」 alone on a line at 390 (S12).
+        : <span className="text-2xl font-semibold break-keep tabular-nums" data-testid={`${testId}-value`}>{value}</span>}
       <span className="text-sm">{label}</span>
       {sub && <span className="text-muted-foreground text-xs">{sub}</span>}
     </div>

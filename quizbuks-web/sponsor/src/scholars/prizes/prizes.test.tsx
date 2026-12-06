@@ -354,6 +354,16 @@ describe('the prize claims (Q119e, board S15–17)', () => {
     await waitFor(() => expect(queries('qb.sponsor.prizes-done').at(-1)).toMatchObject({
       params: { q: '陈晨', handledBy: 'u1' } }))
     expect(window.location.search).toBe('?handledBy=u1')
+    // Q119n (S34 walk): the page says whose handovers these are, and offers everyone's.
+    expect(await screen.findByTestId('prizes-done-handled-by')).toHaveTextContent('只看 小周 交付的')
+    expect(screen.getByTestId('prizes-done-clear')).toHaveAttribute('href', '/scholars/prizes/done')
+    expect(screen.getByTestId('prizes-done-clear')).toHaveTextContent('看所有人的')
+    await userEvent.click(screen.getByTestId('prizes-done-clear'))
+    expect(window.location.pathname + window.location.search).toBe('/scholars/prizes/done')
+    await waitFor(() => expect(queries('qb.sponsor.prizes-done').at(-1)?.params).not.toHaveProperty('handledBy'))
+    expect(screen.queryByTestId('prizes-done-handled-by')).toBeNull()
+    // S34 history: each time on one line.
+    for (const when of screen.getAllByTestId('prize-done-when')) expect(when).toHaveClass('whitespace-nowrap')
 
     // Back in history the filter goes with the address; without one there is none.
     window.history.pushState(null, '', '/scholars/prizes')

@@ -23,7 +23,8 @@ export function Disclosure({ expanded, onToggle, summary, label, actions, childr
   return (
     <div className="bg-card flex flex-col rounded-md border" data-testid={testId} data-expanded={expanded}>
       <div className="flex flex-wrap items-center gap-2 p-2">
-        <Button type="button" variant="ghost" className="min-w-0 flex-1 justify-start text-left font-normal"
+        {/* As tall as its summary: a summary that wraps (badges such as 没写解析, board S9) stays inside the row. */}
+        <Button type="button" variant="ghost" className="h-auto min-h-9 min-w-0 flex-1 justify-start whitespace-normal text-left font-normal"
           aria-expanded={expanded} aria-controls={expanded ? `${id}-panel` : undefined} aria-label={label}
           data-testid={testId ? `${testId}-toggle` : undefined} onClick={onToggle}>
           {expanded ? <ChevronDown aria-hidden className="shrink-0" /> : <ChevronRight aria-hidden className="shrink-0" />}

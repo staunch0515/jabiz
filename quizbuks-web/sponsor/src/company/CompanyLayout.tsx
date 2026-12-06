@@ -9,6 +9,7 @@ import { useLocation } from '../qb/router'
 import { companyRow, placeOf, tabRoot } from '../shell/areas'
 import { useShellState } from '../shell/context'
 import { spaLink } from '../shell/links'
+import { WRAPPING_TABS } from '../shell/tabRow'
 import { readVerification, VERIFICATION_QUERY } from '../verification/api'
 import './messages'
 
@@ -46,7 +47,7 @@ export function CompanyHeader() {
       description={<span data-testid="company-description">
         {t('company.head.description', { name: name ?? t('company.head.fallback') })}</span>}
       tabs={(
-        <PageTabs label={t('company.head.tabs')} current={current}
+        <PageTabs label={t('company.head.tabs')} current={current} className={WRAPPING_TABS}
           tabs={tabs.map((tab) => ({ key: tab.key, label: t(`shell.tabs.company.${tab.key}`),
             path: tabRoot(tab, state) }))}
           renderLink={(tab, linkProps) => spaLink(tab.path, { ...linkProps })} />

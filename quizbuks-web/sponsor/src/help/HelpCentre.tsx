@@ -147,7 +147,8 @@ export function HelpCentre() {
 
   return (
     <div className="mx-auto flex w-full max-w-[1360px] flex-wrap items-start gap-6 px-4 pt-7 pb-14 md:px-7" data-testid="help">
-      <nav aria-label={t('helpCentre.sections')} className="hidden w-60 shrink-0 flex-col gap-0.5 md:flex"
+      <nav aria-label={t('helpCentre.sections')} // S3: at 390 the contents wrap above the questions; from md they are the left column.
+        className="flex w-full flex-wrap gap-1 md:w-60 md:shrink-0 md:flex-col md:flex-nowrap md:gap-0.5"
         data-testid="help-toc">
         {toc.map((key) => (
           <a key={key} href={`#help-${key}`} aria-current={current === key ? 'true' : undefined}

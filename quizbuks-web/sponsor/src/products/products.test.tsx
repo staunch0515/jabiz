@@ -11,7 +11,7 @@ import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { formatPrice, priceScale } from '../qb/products'
 import { productsEn, productsJa, productsZh } from './messages'
 import { placementMessages } from './placementMessages'
-import { currencySign, moved, quizzesOf, shownParts } from './ProductsPage'
+import { currencySign, groupedPrice, moved, quizzesOf, shownParts } from './ProductsPage'
 import { QuizProductsPanel } from './QuizProductsPanel'
 import { readMyProducts } from './api'
 
@@ -136,6 +136,9 @@ describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
     expect(formatPrice('2800', 'JPY', 'zh', true)).toBe('¥2,800')
     expect(currencySign('JPY')).toBe('¥')
     expect(currencySign('USD')).toBe('$')
+    expect(groupedPrice('2800')).toBe('2,800')
+    expect(groupedPrice('1234567.50')).toBe('1,234,567.50')
+    expect(groupedPrice('12a')).toBe('12a')
   })
 
   it('lists them with their state, where they show, and the reason of a takedown in the panel', async () => {
@@ -146,6 +149,11 @@ describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
     expect(rows.map((row) => row.dataset.status)).toEqual(['LISTED', 'TAKEN_DOWN'])
     expect(within(rows[1]).getByTestId('product-state')).toHaveTextContent('Taken down by the platform')
     expect(screen.getByTestId('products-count')).toHaveTextContent('2 · at most 50')
+    // Q119n (S29b): the same row of the Sponsor's own pages as everywhere (S20, S30–S37), wrapping on a phone.
+    const row = screen.getByRole('navigation', { name: 'Your Sponsor pages' })
+    expect(within(row).getAllByRole('link').map((link) => link.dataset.testid)).toEqual(['page-tab-page',
+      'page-tab-profile', 'page-tab-staff', 'page-tab-challenges', 'page-tab-mail-server'])
+    expect(row).toHaveClass('[&>ul]:flex-wrap')
     // The first is open at the start.
     expect(await screen.findByTestId('product-panel-name')).toHaveTextContent('Rye loaf')
     // It starts from the links read: Rye shows with Bread.
@@ -155,6 +163,51 @@ describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
     await userEvent.click(within(rows[1]).getByTestId('product-open'))
     expect(await screen.findByTestId('product-takedown')).toHaveTextContent('Misleading')
     await expectAccessible()
+  })
+
+  it('keeps 添加商品 in the head at 390, not a floating button (board S29b)', async () => {
+    server()
+    const width = window.innerWidth
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 })
+    try {
+      window.history.replaceState(null, '', '/company/products')
+      render(<App />)
+      const add = await screen.findByTestId('product-add')
+      expect(add).toHaveTextContent('Add a product')
+      expect(add.closest('[data-slot="fab"]')).toBeNull()
+      expect(document.querySelector('[data-slot="fab"]')).toBeNull()
+      // At 390 each row still says its state (上架 green), and the panel puts the image left of 名称, 价格 beside 商品编号.
+      const states = (await screen.findAllByTestId('product-state-narrow')).map((state) => state.textContent)
+      expect(states.length).toBeGreaterThan(0)
+      expect(states.every((state) => /^ · \S/.test(state ?? ''))).toBe(true)
+      await userEvent.click(screen.getAllByTestId('product-open')[0])
+      const panel = await screen.findByTestId('product-panel')
+      expect(within(within(panel).getByTestId('product-image-row')).getByTestId('product-name')).toBeInTheDocument()
+      const pair = within(panel).getByTestId('product-price-code')
+      expect(pair).toHaveClass('grid-cols-2')
+      expect(within(pair).getByTestId('product-price')).toBeInTheDocument()
+      expect(within(pair).getByTestId('product-code')).toBeInTheDocument()
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: width })
+    }
+  })
+
+  it('groups the price while it is not being edited and saves the digits (S29b: 「2,800」)', async () => {
+    const { calls } = server()
+    window.history.replaceState(null, '', '/company/products')
+    render(<App />)
+    await screen.findAllByTestId('product')
+    await userEvent.click(screen.getByTestId('product-add'))
+    const panel = await screen.findByTestId('product-panel')
+    await userEvent.type(within(panel).getByTestId('product-name'), 'Baguette')
+    const price = within(panel).getByTestId('product-price')
+    await userEvent.type(price, '2800')
+    expect(price).toHaveValue('2800')
+    await userEvent.type(within(panel).getByTestId('product-shop'), 'https://shop.example/baguette')
+    expect(price).toHaveValue('2,800')
+    await userEvent.click(within(panel).getByTestId('product-save'))
+    await waitFor(() => expect(calls('QB_PRODUCT_PLACEMENT_SET')).toHaveLength(1))
+    expect(calls('QB_PRODUCT_PLACEMENT_SET')[0]).toMatchObject({ product: { price: '2800' } })
   })
 
   it('adds one in the panel, last, with where it shows', async () => {

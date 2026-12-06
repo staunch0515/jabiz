@@ -9,7 +9,7 @@ import { SPONSOR } from '../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { MailServerPage } from './MailServerPage'
 import { s34s35Messages } from './s34s35Messages'
-import { StaffPage } from './StaffPage'
+import { initialOf, StaffPage } from './StaffPage'
 
 // Boards S34 (店员) and S35 (邮件服务器), Q119g: the texts, their order and states as drawn.
 
@@ -131,6 +131,11 @@ describe('the staff page (S34)', () => {
     await expectAccessible(container)
   })
 
+  it('puts the name after a nickname\'s prefix in the avatar, as drawn (小周 → 周, 阿梅 → 梅)', () => {
+    expect(['小周', '阿梅', '老王', '田中', 'Aki T.', '小', ' mei'].map(initialOf))
+      .toEqual(['周', '梅', '王', '田', 'A', '小', 'M'])
+  })
+
   it('says yesterday and an older day as drawn', async () => {
     serve({ staff: [
       { ...TANAKA, lastRedeemedAt: new Date(NOW.getTime() - 24 * 3600_000).toISOString() },
@@ -248,6 +253,13 @@ describe('the mail server page (S35)', () => {
     expect(screen.getByTestId('mail-server-host')).toHaveValue('smtp.example.com')
     expect(screen.getByTestId('mail-server-port')).toHaveValue('587')
     expect(screen.getByTestId('mail-server-tls')).toHaveTextContent('STARTTLS（通常是 587）')
+    // S35 at 390: the port and the encryption stack, each on a whole line, so the choice's text is never cut.
+    expect(screen.getByTestId('mail-server-port-tls')).toHaveClass('grid-cols-1', 'sm:grid-cols-[6.5rem_minmax(0,1fr)]')
+    // S35 at 390: 移除 and 保存并发测试邮件 in one row that does not wrap.
+    const actions = screen.getByTestId('mail-server-actions')
+    expect(actions).toHaveClass('flex-nowrap')
+    expect(within(actions).getByTestId('mail-server-remove')).toBeInTheDocument()
+    expect(within(actions).getByTestId('mail-server-save')).toBeInTheDocument()
     expect(screen.getByTestId('mail-server-username')).toHaveValue('shop')
     const password = screen.getByTestId('mail-server-password')
     expect(password).toHaveValue('')

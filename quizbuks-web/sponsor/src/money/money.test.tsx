@@ -38,6 +38,7 @@ interface Options {
   ledger?: Record<string, unknown>[] | 'hang'
   rewardMethods?: string
   invoices?: Record<string, unknown>[]
+  summary?: Record<string, unknown>
 }
 
 const hang = () => new Promise<Response>(() => {})
@@ -85,7 +86,7 @@ function server(options: Options = {}) {
         if (options.ledger === 'hang') return hang()
         return page(options.ledger ?? LEDGER)
       case '/api/queries/qb.sponsor.money-ledger-summary':
-        return page([{ incoming: 10000, rewards: 15000, platformFees: 0, aiUsage: 2800 }])
+        return page([options.summary ?? { incoming: 10000, incomingYen: 0, rewards: 15000, platformFees: 0, aiUsage: 2800 }])
       default:
         return json(404, {})
     }
@@ -231,6 +232,22 @@ describe('the accounts (boards S25–28)', () => {
 })
 
 describe('the transactions (board S24)', () => {
+  it('say what came in in each account\'s unit: a yen top-up in ¥, never as 学分 (Q119n)', async () => {
+    server({ summary: { incoming: 0, incomingYen: 10000, rewards: 0, platformFees: 860, aiUsage: 0 } })
+    open('/money/transactions')
+    const sums = await screen.findByTestId('ledger-sums')
+    await waitFor(() => expect(within(sums).getByTestId('ledger-sum-incoming')).toHaveTextContent('¥ 10,000'))
+    expect(within(sums).getByTestId('ledger-sum-incoming')).not.toHaveTextContent('学分')
+  })
+
+  it('say both units when both accounts took money in (Q119n)', async () => {
+    server({ summary: { incoming: 5000, incomingYen: 10000, rewards: 0, platformFees: 0, aiUsage: 0 } })
+    open('/money/transactions')
+    const sums = await screen.findByTestId('ledger-sums')
+    await waitFor(() => expect(within(sums).getByTestId('ledger-sum-incoming'))
+      .toHaveTextContent('5,000 学分 · ¥ 10,000'))
+  })
+
   it('show the month, the account filter, the four sums and the rows with their balances', async () => {
     const { asked } = server()
     open('/money/transactions')
@@ -350,7 +367,10 @@ describe('the transactions (board S24)', () => {
     open('/money/transactions?account=FEE')
     await screen.findAllByTestId('ledger-row')
     expect(screen.getByRole('columnheader', { name: '金额' })).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: '平台费账户' })).toHaveAttribute('aria-checked', 'true')
+    // Board S24: separate pills, the chosen one pressed.
+    expect(screen.getByRole('button', { name: '平台费账户' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('ledger-account-FEE')).toHaveClass('rounded-full')
+    expect(screen.getByRole('button', { name: '全部账户' })).toHaveAttribute('aria-pressed', 'false')
     const ledger = asked.find((a) => a.path === '/api/queries/qb.sponsor.money-ledger')!
     expect((ledger.body as { params: Record<string, string> }).params.account).toBe('FEE')
   })

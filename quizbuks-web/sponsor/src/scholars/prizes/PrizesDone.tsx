@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../../messages'
+import { readStaff } from '../../publishing/api'
 import { problemText } from '../../qb/problems'
 import { spaLink } from '../../shell/links'
 import { prizesDonePath } from '../../shell/paths'
@@ -44,7 +45,8 @@ function DoneLine({ row, now }: { row: DoneRow; now: Date }) {
         {row.takerName ?? t('prizes.taker')} · {prizeText(row.kind, row.description, row.amount, t)}
       </span>
       <span className="text-muted-foreground flex-[0_0_180px] text-[13px]">{how}</span>
-      <span className="text-muted-foreground flex-[0_0_80px] text-right text-[13px]">
+      {/* S34 history: an older time on one line (「11月28日 18:02」), never broken in two. */}
+      <span className="text-muted-foreground min-w-20 shrink-0 text-right text-[13px] whitespace-nowrap" data-testid="prize-done-when">
         {whenText(row.doneAt, now, i18n.language, t, true)}
       </span>
     </li>
@@ -102,6 +104,29 @@ export function DoneToday({ handledBy }: { handledBy?: string }) {
 }
 
 /**
+ * S34 看交付记录 lands here filtered to one person: the line says whose, and offers everyone's (Q119n). The name is the
+ * staff list's (the same query as the staff page), else a row's handler, else "this staff member".
+ */
+function HandledByLine({ handledBy, rows }: { handledBy: string; rows?: readonly DoneRow[] }) {
+  const { t } = useTranslation(SPONSOR)
+  const self = handledBy === 'SELF'
+  const staff = useQuery({ queryKey: ['qb', 'staff'], queryFn: readStaff, enabled: !self })
+  const name = staff.data?.find((member) => member.userId === handledBy)?.displayName
+    ?? rows?.find((row) => row.handlerName)?.handlerName ?? t('prizes.all.someone')
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2" role="status" data-testid="prizes-done-handled-by">
+      <span className="font-semibold">{self ? t('prizes.all.filteredToSelf') : t('prizes.all.filteredTo', { name })}</span>
+      {spaLink(prizesDonePath(), {
+        'data-testid': 'prizes-done-clear',
+        className: 'border-input hover:bg-accent focus-visible:ring-ring inline-flex h-8 items-center rounded-full border '
+          + 'px-3 text-sm font-medium outline-none focus-visible:ring-2',
+        children: t('prizes.all.clearFilter'),
+      })}
+    </div>
+  )
+}
+
+/**
  * Every prize done, one row each, found by taker or publication (`q`), a page at a time; with `handledBy` (from the
  * address, Q119g S34 看交付记录) only those that person handed over, kept while searching and paging.
  */
@@ -124,6 +149,7 @@ export function DoneAll({ handledBy }: { handledBy?: string }) {
   }
   return (
     <div className="flex flex-col gap-3">
+      {handledBy && <HandledByLine handledBy={handledBy} rows={done.data?.items} />}
       <form role="search" onSubmit={search} className="flex max-w-md gap-2">
         <Label htmlFor={`${id}-q`} className="sr-only">{t('prizes.all.search')}</Label>
         <Input id={`${id}-q`} type="search" className="rounded-full" value={text} maxLength={100} placeholder={t('prizes.all.search')}

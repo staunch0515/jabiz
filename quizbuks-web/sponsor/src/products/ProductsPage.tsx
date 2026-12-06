@@ -33,7 +33,6 @@ import { FileImage } from '../qb/FileImage'
 import { formatPrice } from '../qb/products'
 import { fieldProblem, generalProblem, problemText } from '../qb/problems'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
-import { mainAction } from '../shell/mainAction'
 import {
   deleteProduct,
   MAX_QUIZ_PRODUCTS,
@@ -107,6 +106,21 @@ export function currencySign(currency: string): string {
   } catch {
     return currency
   }
+}
+
+/**
+ * A typed price with its thousands grouped ("2800" → "2,800"; board S29b), shown while the field is not being edited;
+ * anything that is not a plain number is shown as typed, for the save to report.
+ */
+export function groupedPrice(price: string): string {
+  const match = /^(\d+)(\.\d*)?$/.exec(price.trim())
+  if (!match) return price
+  return match[1].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (match[2] ?? '')
+}
+
+/** A product's state as the board colours it: 上架 green, taken down red, unlisted grey. */
+function stateClass(status: MyProduct['status']): string {
+  return status === 'TAKEN_DOWN' ? 'text-destructive' : status === 'LISTED' ? 'text-success' : 'text-muted-foreground'
 }
 
 /** The new order after moving the product at `from` to `to`. */
@@ -183,8 +197,12 @@ export function ProductsPage({ adding = false }: { adding?: boolean } = {}) {
   return (
     <section className="flex flex-col gap-4" data-testid="products">
       <AreaPageHeader title={t('products.board.title')} description={t('products.board.intro')}
-        primaryAction={mainAction({ label: t('products.board.add'), icon: Plus, testId: 'product-add', pill: true,
-          disabled: full, onClick: () => choose('new') })} />
+        // Board S29b: 添加商品 at the head's right, at every width (no floating button at 390).
+        actions={(
+          <Button className="rounded-full" data-testid="product-add" disabled={full} onClick={() => choose('new')}>
+            <Plus aria-hidden />{t('products.board.add')}
+          </Button>
+        )} />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="bg-card flex min-w-0 flex-col overflow-hidden rounded-2xl border">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-4 py-3">
@@ -241,15 +259,18 @@ export function ProductsPage({ adding = false }: { adding?: boolean } = {}) {
                           <span className="text-muted-foreground truncate text-sm tabular-nums" data-testid="product-code-price">
                             {[product.code, formatPrice(product.price, product.currency, i18n.language, true)].filter(Boolean).join(' · ')}
                           </span>
+                          {/* Board S29b at 390: where it shows and its state on one line. */}
                           <span className="text-muted-foreground truncate text-sm sm:hidden" data-testid="product-shown-narrow">
                             <ShownText shown={shown} />
+                            <span className={stateClass(product.status)} data-testid="product-state-narrow">
+                              {' · '}{t(`products.board.status.${product.status}`)}
+                            </span>
                           </span>
                         </span>
                         <span className="text-muted-foreground hidden w-44 truncate text-sm sm:block" data-testid="product-shown">
                           <ShownText shown={shown} />
                         </span>
-                        <span className={`hidden w-20 text-sm sm:block ${product.status === 'TAKEN_DOWN' ? 'text-destructive'
-                          : product.status === 'LISTED' ? '' : 'text-muted-foreground'}`} data-testid="product-state">
+                        <span className={`hidden w-20 text-sm sm:block ${stateClass(product.status)}`} data-testid="product-state">
                           {t(`products.board.status.${product.status}`)}
                         </span>
                       </button>
@@ -375,6 +396,7 @@ function ProductForm({ product, links, seq, currency, onCancel, onSaved, others 
   const [translations, setTranslations] = useState<TextsByLanguage>(product?.translations ?? {})
   const [confirmed, setConfirmed] = useState<string[]>([])
   const [uploading, setUploading] = useState(0)
+  const [editingPrice, setEditingPrice] = useState(false)
   const quizzes = useQuery({ queryKey: QUIZ_CHOICES_QUERY, queryFn: () => searchQuizzes({ offset: 0, limit: QUIZ_CHOICES }) })
   const set = <K extends keyof ProductInput>(key: K, value: ProductInput[K]) =>
     setForm((current) => ({ ...current, [key]: value }))
@@ -416,7 +438,9 @@ function ProductForm({ product, links, seq, currency, onCancel, onSaved, others 
       )}
       {inBase ? (
         <>
-          <div className="flex flex-col items-start gap-2">
+          {/* Board S29b: the image left of 名称; 价格 and 商品编号 side by side. */}
+          <div className="flex items-start gap-4" data-testid="product-image-row">
+          <div className="flex shrink-0 flex-col items-start gap-2">
             {form.image
               ? <FileImage fileId={form.image} variant="w256" alt={t('products.imageAlt')}
                 className="bg-muted size-[110px] rounded-lg object-cover" />
@@ -450,32 +474,36 @@ function ProductForm({ product, links, seq, currency, onCancel, onSaved, others 
               {errorOf('image')}
             </div>
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <Label htmlFor={`${id}-name`}>{t('products.board.name')}</Label>
             <Input id={`${id}-name`} value={form.name} required maxLength={PRODUCT_NAME_LENGTH}
               aria-invalid={invalid('name')} aria-describedby={describedBy('name')} data-testid="product-name"
               onChange={(event) => set('name', event.target.value)} />
             {errorOf('name')}
           </div>
-          <div className="flex flex-col gap-1.5">
+          </div>
+          <div className="grid grid-cols-2 gap-3" data-testid="product-price-code">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor={`${id}-price`}>{t('products.board.price')}</Label>
             {/* Board S29b: the price alone, in the Sponsor's currency (a product keeps its own); its sign before it. */}
             <div className="relative">
               <span className="text-muted-foreground pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm"
                 data-testid="product-currency" aria-hidden>{currencySign(form.currency)}</span>
-              <Input id={`${id}-price`} value={form.price} inputMode="decimal" className="pl-8" required
+              <Input id={`${id}-price`} value={editingPrice ? form.price : groupedPrice(form.price)} inputMode="decimal"
+                onFocus={() => setEditingPrice(true)} onBlur={() => setEditingPrice(false)} className="pl-8" required
                 aria-invalid={invalid('price')} aria-describedby={describedBy('price')}
                 aria-label={`${t('products.board.price')} (${form.currency})`}
                 data-testid="product-price" onChange={(event) => set('price', event.target.value)} />
             </div>
             {errorOf('price')}
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor={`${id}-code`}>{t('products.board.code')}</Label>
             <Input id={`${id}-code`} value={form.code ?? ''} maxLength={PRODUCT_CODE_LENGTH} autoComplete="off"
               aria-invalid={invalid('code')} aria-describedby={describedBy('code')}
               data-testid="product-code" onChange={(event) => set('code', event.target.value)} />
             {errorOf('code')}
+          </div>
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-description`}>{t('products.board.description')}</Label>

@@ -43,7 +43,9 @@ export function PublicationRowItem({ publication: p, now }: { publication: Publi
   const cap = p.budgetCap ?? p.maxSpend
   const quiz = p.versionLabel ? t('rows.publication.quiz', { title: p.quizTitle, version: p.versionLabel })
     : t('publishing.list.noQuiz')
-  const left = p.maxWinners !== null
+  // Board S10: a draft has sent nothing and its prizes or budget are not set yet; its column says nothing.
+  const left = p.status === 'DRAFT' ? { text: null, used: null }
+    : p.maxWinners !== null
     ? { text: t('rows.publication.prizesLeft', { left: n(Math.max(0, p.maxWinners - p.winners)), max: n(p.maxWinners) }),
       used: p.maxWinners > 0 ? p.winners / p.maxWinners : null }
     : cap !== null

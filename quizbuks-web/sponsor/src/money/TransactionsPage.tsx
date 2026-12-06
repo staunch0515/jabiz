@@ -9,7 +9,6 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
-  SegmentedControl,
   Skeleton,
   notify,
   type ColumnDef,
@@ -24,7 +23,7 @@ import { SPONSOR } from '../messages'
 import { formatKudos } from '../qb/kudos'
 import { problemText } from '../qb/problems'
 import { Link, navigate, useLocation } from '../qb/router'
-import { RowsLoading } from '../rows/RowList'
+import { FilterChips, RowsLoading } from '../rows/RowList'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
 import { TRANSACTIONS_PATH } from '../shell/paths'
 import { downloadReceipt, searchFeeCharges, WALLET_QUERY, type ChargeRow } from '../wallet/api'
@@ -43,6 +42,7 @@ import {
   type ExportFormat,
   type LedgerFilters,
   type LedgerRow,
+  type LedgerSummary,
 } from './api'
 import { chargeParts, useMonthLabel } from './AccountsPage'
 import { formatSigned, formatYen } from './format'
@@ -122,9 +122,9 @@ export function TransactionsPage() {
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-        <SegmentedControl<AccountFilter> value={filters.account} onChange={(account) => go({ account })}
-          aria-label={t('money.ledger.accountsLabel')} data-testid="ledger-account"
-          options={ACCOUNT_FILTERS.map((key) => ({ value: key, label: t(`money.ledger.filters.${key}`) }))} />
+        {/* Board S24: the accounts as separate pills, as the lists' filters. */}
+        <FilterChips<AccountFilter> value={filters.account} onChange={(account) => go({ account })} testId="ledger-account"
+          chips={ACCOUNT_FILTERS.map((key) => ({ key, label: t(`money.ledger.filters.${key}`) }))} />
         <span className="flex-1" />
         {(['csv', 'xlsx'] as const).map((format) => (
           <Button key={format} variant="outline" className="rounded-full" disabled={exporting.isPending}
@@ -245,11 +245,10 @@ function FilterNotes({ filters, rows, onClear }: { filters: LedgerFilters; rows:
 }
 
 /** The month's four sums (board S24): in, rewards paid, platform fees paid (in yen), AI used; zero says its unit. */
-function Sums({ month, summary, failed }: { month: string; summary: { incoming: number; rewards: number;
-  platformFees: number; aiUsage: number } | null; failed: boolean }) {
+function Sums({ month, summary, failed }: { month: string; summary: LedgerSummary | null; failed: boolean }) {
   const { t, i18n } = useTranslation(SPONSOR)
   const items = [
-    { key: 'incoming', value: summary && formatKudos(summary.incoming) },
+    { key: 'incoming', value: summary && incomingText(summary, i18n.language) },
     { key: 'rewards', value: summary && formatKudos(summary.rewards) },
     { key: 'platformFees', value: summary && formatYen(summary.platformFees, i18n.language) },
     { key: 'aiUsage', value: summary && formatKudos(summary.aiUsage) },
@@ -268,6 +267,17 @@ function Sums({ month, summary, failed }: { month: string; summary: { incoming: 
       ))}
     </dl>
   )
+}
+
+/**
+ * What came in, each in its own unit (Q119n, S24): Kudos into the wallet and the AI credit, yen into the platform fee
+ * account; both when both came in, else the one that did (Kudos when nothing did).
+ */
+function incomingText(summary: Pick<LedgerSummary, 'incoming' | 'incomingYen'>, language: string): string {
+  const kudos = formatKudos(summary.incoming)
+  if (summary.incomingYen === 0) return kudos
+  const yen = formatYen(summary.incomingYen, language)
+  return summary.incoming === 0 ? yen : `${kudos} · ${yen}`
 }
 
 /** Rows of the platform fee account (and what it set aside) are in yen; the others are Kudos, written as numbers. */

@@ -36,6 +36,13 @@ class SponsorApplicationIT extends TreeItSupport {
         return userWithRole(unique(name), QbRoles.SPONSOR);
     }
 
+    /** The questions a Taker answers in a publication, from its stored card (its pick count, else all of them). */
+    private static int cardQuestions(String publicationId) {
+        Map<String, Object> card = query("SELECT coalesce(pick_count, question_count) AS n FROM qb_publication_card "
+            + "WHERE publication_id = CAST(? AS uuid)", publicationId).getFirst();
+        return ((Number) card.get("n")).intValue();
+    }
+
     private Map<String, Object> gateRow(String token) {
         return items(GATE_TEMPLATE, token, Map.of("params", Map.of("at", clock.instant().toString()))).getFirst();
     }
@@ -46,7 +53,7 @@ class SponsorApplicationIT extends TreeItSupport {
         // No parameter (the default): no gate, the application goes to review.
         String early = applicant("q119h-early");
         assertThat(gateRow(tokenOf(early, QbRoles.SPONSOR))).containsEntry("gated", false)
-            .containsEntry("open", false).containsEntry("publicationId", null);
+            .containsEntry("open", false).containsEntry("publicationId", null).containsEntry("questions", null);
         assertThat(run("QB_SPONSOR_APPLY", tokenOf(early, QbRoles.SPONSOR), application("Early Coffee")))
             .containsEntry("reviewStatus", SponsorStatus.PENDING);
 
@@ -58,6 +65,8 @@ class SponsorApplicationIT extends TreeItSupport {
         assertThat(gateRow(token)).containsEntry("gated", true).containsEntry("open", false)
             .containsEntry("treeId", gate.treeId()).containsEntry("nodeId", gate.nodeId())
             .containsEntry("publicationId", gate.publicationId());
+        // Q119n (board S5 「答 5 题」): the questions a Taker answers there, from the publication's card.
+        assertThat(((Number) gateRow(token).get("questions")).intValue()).isEqualTo(cardQuestions(gate.publicationId()));
         assertThat(String.valueOf(refused("QB_SPONSOR_APPLY", token, application("Morino"), 422).get("violations")))
             .contains(AccountCodes.SPONSOR_APPLY_GATE);
         assertThat(onboardingOf(chen)).isNull();

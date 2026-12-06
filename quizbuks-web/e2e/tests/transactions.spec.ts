@@ -62,10 +62,10 @@ test('a Sponsor reads and exports their transactions', async ({ page, request })
   await expect(page.getByTestId('money-transactions')).not.toContainText('JPY')
 
   // The platform fee account had nothing this month.
-  await page.getByRole('radio', { name: 'Platform fee account' }).click()
+  await page.getByTestId('ledger-account').getByRole('button', { name: 'Platform fee account', exact: true }).click()
   await expect(page).toHaveURL(/account=FEE$/)
   await expect(page.getByTestId('ledger-empty')).toBeVisible()
-  await page.getByRole('radio', { name: 'All accounts' }).click()
+  await page.getByTestId('ledger-account').getByRole('button', { name: 'All accounts', exact: true }).click()
   await expect(rows).toHaveCount(2)
 
   // The reward's row: the publication, the Taker and the tier (board S24); the export has every row of this

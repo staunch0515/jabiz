@@ -309,6 +309,13 @@ describe('Today loading and failing, board D1c (S1)', () => {
     expect(reads.live).toBe(before + 1)
   })
 
+  it('says the hour of a publication ending today (board S7: 今天 20:00 截止)', async () => {
+    server({ live: [{ ...D1_LIVE[0], endAt: at(2, 20) }] })
+    const page = await openToday()
+    const live = await within(page).findByTestId('today-live')
+    await waitFor(() => expect(within(live).getByTestId('today-live-ends')).toHaveTextContent(/^今天 20:00 截止$/))
+  })
+
   it('says when "Needs you" could not be read rather than "all done"', async () => {
     server({ today: 'fail' })
     const page = await openToday()

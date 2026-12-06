@@ -164,7 +164,10 @@ export async function searchLedger(params: Record<string, string>, offset: numbe
 }
 
 export interface LedgerSummary {
+  /** Came in to the Kudos accounts. */
   incoming: number
+  /** Q119n (S24): came in to the platform fee account, in yen (a yen top-up is never counted as Kudos). */
+  incomingYen: number
   rewards: number
   platformFees: number
   aiUsage: number
@@ -173,7 +176,7 @@ export interface LedgerSummary {
 export async function readLedgerSummary(params: Record<string, string>): Promise<LedgerSummary> {
   const { from, to } = params
   const row = (await runQuery<Row>(MONEY_TEMPLATE.summary, { params: { from, to }, limit: 1 })).items[0] ?? {}
-  return { incoming: num(row.incoming), rewards: num(row.rewards), platformFees: num(row.platformFees),
+  return { incoming: num(row.incoming), incomingYen: num(row.incomingYen), rewards: num(row.rewards), platformFees: num(row.platformFees),
     aiUsage: num(row.aiUsage) }
 }
 

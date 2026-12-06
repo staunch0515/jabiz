@@ -461,7 +461,7 @@ export const contentEn = {
 export const contentZh: typeof contentEn = {
   common: { cancel: '取消' },
   quizzes: {
-    title: 'Quiz',
+    title: '知识问答',
     intro: '你的知识问答。草稿可以随时修改；内容完整后保存版本，再发布版本。',
     new: '新建知识问答',
     newHint: '先写一个标题，其他内容可以以后再补：草稿可以不完整。',
@@ -539,7 +539,7 @@ export const contentZh: typeof contentEn = {
     backToList: '返回知识问答列表',
     editedAt: '修改于 {{time}}',
     tabs: {
-      quiz: 'Quiz',
+      quiz: '名称、简介与封面',
       questions: '题目',
       questionsCount: '题目（{{n}}）',
       materials: '资料',

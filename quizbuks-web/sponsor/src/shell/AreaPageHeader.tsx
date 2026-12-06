@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { useLocation } from '../qb/router'
 import { useTabBadges } from '../scholars/badges'
-import { placeOf, shownTabs, shownViews, tabRoot, type Place } from './areas'
+import { companyRow, placeOf, shownTabs, shownViews, tabRoot, type Place } from './areas'
 import { useShellState } from './context'
 import { spaLink } from './links'
+import { WRAPPING_TABS } from './tabRow'
 import './messages'
 
 /**
@@ -24,7 +25,8 @@ export function AreaPageHeader({ tabCounts, ...props }: Omit<PageHeaderProps, 'i
   const place = placeOf(path)
   const badges = useTabBadges(place?.area.key ?? '')
   if (!place) return <PageHeader {...props} />
-  const tabs = shownTabs(place.area, state)
+  // Q119n (S29): the Sponsor's own pages have one row everywhere, the boards' six (S20, S30–S37).
+  const tabs = place.area.key === 'company' ? companyRow(state) : shownTabs(place.area, state)
   const area = place.area.key
   const withViews = place.view !== undefined && shownViews(place.tab, state).length > 1
   return (
@@ -32,7 +34,7 @@ export function AreaPageHeader({ tabCounts, ...props }: Omit<PageHeaderProps, 'i
       tabs={(tabs.length > 1 || withViews) && (
         <div className="flex flex-col gap-3">
           {tabs.length > 1 && (
-            <PageTabs label={t(`shell.areas.${area}`)} current={place.tab.key}
+            <PageTabs label={t(`shell.areas.${area}`)} current={place.tab.key} className={WRAPPING_TABS}
               tabs={tabs.map((tab) => ({ key: tab.key, label: t(`shell.tabs.${area}.${tab.key}`),
                 path: tabRoot(tab, state), badge: badges[tab.key] }))}
               renderLink={(tab, linkProps) => spaLink(tab.path, { ...linkProps, children: tabCounts?.[tab.key] === undefined

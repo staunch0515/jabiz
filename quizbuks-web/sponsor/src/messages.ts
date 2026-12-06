@@ -81,6 +81,8 @@ const en = {
     gaps_one: 'Takers will meet {{count}} thing',
     gaps_other: 'Takers will meet {{count}} things',
     noGaps: 'Nothing missing.',
+    /** The content's languages named in the interface's (board S14: 英文的第 7 题), not by their own names. */
+    languageNames: { en: 'English', zh: 'Chinese', ja: 'Japanese' },
     gap: { explanation: 'Question {{n}} has no explanation', title: 'The title is not in {{language}}',
       intro: 'The introduction is not in {{language}}', question: 'Question {{n}} is not all in {{language}}',
       explanationText: 'The explanation of question {{n}} is not in {{language}}' },
@@ -354,6 +356,8 @@ const zh: typeof en = {
     gaps_one: '学者会碰到的 {{count}} 处',
     gaps_other: '学者会碰到的 {{count}} 处',
     noGaps: '没有缺的内容。',
+    /** The content's languages named in the interface's (board S14: 英文的第 7 题), not by their own names. */
+    languageNames: { en: '英文', zh: '中文', ja: '日文' },
     gap: { explanation: '第 {{n}} 题没有解析', title: '标题没有{{language}}译文',
       intro: '介绍没有{{language}}译文', question: '第 {{n}} 题有文字没有{{language}}译文',
       explanationText: '第 {{n}} 题的解析没有{{language}}译文' },
@@ -625,6 +629,8 @@ const ja: typeof en = {
     gaps_one: 'テイカーが出会う {{count}} 件',
     gaps_other: 'テイカーが出会う {{count}} 件',
     noGaps: '足りないものはありません。',
+    /** The content's languages named in the interface's (board S14: 英文的第 7 题), not by their own names. */
+    languageNames: { en: '英語', zh: '中国語', ja: '日本語' },
     gap: { explanation: '問題 {{n}} に解説がありません', title: 'タイトルに{{language}}訳がありません',
       intro: '紹介に{{language}}訳がありません', question: '問題 {{n}} に{{language}}訳のない文章があります',
       explanationText: '問題 {{n}} の解説に{{language}}訳がありません' },

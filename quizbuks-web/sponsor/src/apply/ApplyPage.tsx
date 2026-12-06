@@ -28,7 +28,7 @@ import {
   Textarea,
 } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CircleCheck, CircleHelp } from 'lucide-react'
+import { ChevronDown, CircleCheck, CircleHelp } from 'lucide-react'
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { neutralName } from '../content/api'
@@ -115,7 +115,9 @@ function ApplyHeader({ onSignOut }: { onSignOut: () => void }) {
                     {initialOf(displayName)}
                   </AvatarFallback>
                 </Avatar>
-                <span className="hidden text-[0.9375rem] font-semibold md:inline">{displayName}</span>
+                <span className="hidden items-center gap-1 text-[0.9375rem] font-semibold md:inline-flex">
+                  {displayName}<ChevronDown aria-hidden className="text-muted-foreground size-4" data-testid="apply-menu-caret" />
+                </span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
@@ -158,8 +160,13 @@ export function ApplyPage({ onSignOut }: { onSignOut: () => void }) {
     || (!!sponsor.data && applied.isPending)
   const status = sponsor.data?.reviewStatus ?? 'NONE'
   const stage = applyStage(!!emailVerified, gate.data, status)
+  // 已合格 only once ② is done: while it is still 之后 (the address not verified) it says what it asks.
+  // Board S5 「答 5 题」: the number from the publication when there is one, else "a few".
+  const questions = gate.data?.questions ?? null
   const gateSub = !gate.data?.gated ? t('apply.sub.gateNone')
-    : gate.data.open ? t('apply.sub.gatePassed') : t('apply.sub.gate')
+    : gate.data.open && markOf('gate', stage) === 'done'
+      ? (questions ? t('apply.sub.gatePassedCount', { count: questions }) : t('apply.sub.gatePassed'))
+      : (questions ? t('apply.sub.gateCount', { count: questions }) : t('apply.sub.gate'))
   const steps: Step[] = [
     { key: 'verify', mark: markOf('verify', stage), sub: emailVerified ? (email ?? '')
       : t('apply.sub.verifyNot', { email: email ?? '' }) },
@@ -226,7 +233,10 @@ function StepList({ steps }: { steps: Step[] }) {
           <span className={cn('text-[0.9375rem] font-bold', step.mark === 'next' && 'text-muted-foreground')}>
             {t(`apply.step.${step.key}`)}
           </span>
-          <span className="text-muted-foreground truncate text-[13px]">{step.sub}</span>
+          {/* The whole address, wrapped where it must (S5: 「还没验证：chen@yunling-te…」 was cut). */}
+          <span className="text-muted-foreground text-[13px] [overflow-wrap:anywhere]" data-testid={`apply-step-${step.key}-sub`}>
+            {step.sub}
+          </span>
         </li>
       ))}
     </ol>
@@ -411,15 +421,17 @@ function CompanyForm({ sponsor, draft, applied, operatorName, canSubmit }: {
           <AlertDescription className="whitespace-pre-wrap">{sponsor.rejectReason}</AlertDescription>
         </Alert>
       )}
-      <div className="flex flex-col gap-2">
+      {/* Board S5: a square logo with 「换一张」 under it, left of the 2×2 grid (above it on a phone). */}
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-start" data-testid="apply-company-block">
+      <div className="flex shrink-0 flex-col gap-2">
         <Label htmlFor={`${id}-avatar`}>{t('apply.form.logo')}</Label>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col items-start gap-2">
           {avatar ? (
             <FileImage fileId={avatar} variant="w128" alt={t('apply.form.logoAlt')}
-              className="size-14 rounded-full border object-cover" data-testid="apply-logo-image" />
+              className="size-24 rounded-xl border object-cover" data-testid="apply-logo-image" />
           ) : (
-            <Avatar className="size-14" data-testid="apply-logo-initial">
-              <AvatarFallback aria-hidden className="bg-qb-desk-avatar text-qb-desk-avatar-foreground text-lg font-bold">
+            <Avatar className="size-24 rounded-xl" data-testid="apply-logo-initial">
+              <AvatarFallback aria-hidden className="bg-qb-desk-avatar text-qb-desk-avatar-foreground rounded-xl text-3xl font-bold">
                 {initialOf(company || displayName)}
               </AvatarFallback>
             </Avatar>
@@ -437,7 +449,7 @@ function CompanyForm({ sponsor, draft, applied, operatorName, canSubmit }: {
         </div>
         {errorOf('avatar')}
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid min-w-0 flex-1 gap-4 md:grid-cols-2">
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${id}-company`}>{t('apply.form.company')}</Label>
           <Input id={`${id}-company`} value={company} maxLength={100} autoComplete="organization" readOnly={readOnly}
@@ -478,6 +490,7 @@ function CompanyForm({ sponsor, draft, applied, operatorName, canSubmit }: {
           {errorOf('language')}
         </div>
       </div>
+      </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor={`${id}-intro`}>{t('apply.form.intro')}</Label>
         <Textarea id={`${id}-intro`} value={intro} rows={5} maxLength={INTRO_LENGTH} readOnly={readOnly}
@@ -486,17 +499,22 @@ function CompanyForm({ sponsor, draft, applied, operatorName, canSubmit }: {
         <p id={`${id}-intro-hint`} className="text-muted-foreground text-sm">{t('apply.form.introHint')}</p>
         {errorOf('intro')}
       </div>
-      {editing && (
-        <div className="flex flex-col gap-2">
-          <ApplyTerms id={`${id}-terms`} rows={terms.data ?? []} checked={acceptTerms} onChange={setAcceptTerms}
-            invalid={invalid('acceptTerms')} describedBy={describedBy('acceptTerms')} />
-          {errorOf('acceptTerms')}
+      {/* Board S5: one grey row, the consent on the left and the operator that will review at its right end. */}
+      {(editing || operatorName) && (
+        <div className="bg-muted/60 flex flex-col gap-2 rounded-xl px-4 py-3" data-testid="apply-consent-row">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            {editing && (
+              <ApplyTerms id={`${id}-terms`} rows={terms.data ?? []} checked={acceptTerms} onChange={setAcceptTerms}
+                invalid={invalid('acceptTerms')} describedBy={describedBy('acceptTerms')} />
+            )}
+            {operatorName && (
+              <p className="text-muted-foreground ms-auto text-sm" data-testid="apply-operator">
+                {t('apply.form.operator', { name: operatorName })}
+              </p>
+            )}
+          </div>
+          {editing && errorOf('acceptTerms')}
         </div>
-      )}
-      {operatorName && (
-        <p className="text-sm font-medium" data-testid="apply-operator">
-          {t('apply.form.operator', { name: operatorName })}
-        </p>
       )}
       {general && (
         <Alert variant="destructive" data-testid="apply-error"><AlertDescription>{general}</AlertDescription></Alert>

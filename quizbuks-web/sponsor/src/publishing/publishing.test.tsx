@@ -326,6 +326,8 @@ describe('the publication list', () => {
     expect(within(draft).getByTestId('publication-sent-back')).toBeInTheDocument()
     expect(within(draft).getByTestId('publication-row')).toHaveTextContent('No quiz chosen')
     expect(within(draft).getByTestId('publication-when')).toHaveTextContent(/^Last changed /)
+    // Board S10: a draft has sent nothing; no "paid out 0" nor what is left.
+    expect(within(draft).getByTestId('publication-left')).toHaveTextContent(/^$/)
     expect(screen.queryByText('Spring')).toBeNull()
     await userEvent.click(await screen.findByTestId('publication-show-ended'))
     expect(screen.getByTestId('publication-filter-ended')).toHaveAttribute('aria-pressed', 'true')
@@ -1349,6 +1351,8 @@ describe('the tabs of a submitted publication (F-F3c)', () => {
     expect(view).toHaveAttribute('data-tab', 'live')
     expect(await screen.findByTestId('publication-live')).toBeInTheDocument()
     expect(screen.getByTestId('live-prizes')).toBeInTheDocument()
+    // S12 at 390: the time (「今天 20:00 截止」) breaks only at its spaces, never one character alone on a line.
+    expect(screen.getByTestId('live-when-value')).toHaveClass('break-keep')
     expect(screen.queryByTestId('summary-audience')).toBeNull()
     expect(screen.getByTestId('publication-status')).toBeInTheDocument()
     expect(screen.getByTestId('publication-pause')).toBeInTheDocument()

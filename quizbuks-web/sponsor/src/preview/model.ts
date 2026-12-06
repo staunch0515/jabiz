@@ -279,6 +279,19 @@ export interface Gap {
   question: number | null
 }
 
+/**
+ * One gap as a line (`t` in the Sponsor's namespace): the language named in the interface's language, so a Chinese
+ * page says 标题没有英文译文 (board S14: 英文的第 7 题), never a language's own name run into the sentence.
+ */
+export function gapText(t: (key: string, values?: Record<string, unknown>) => string, gap: Gap,
+  language: ContentLanguage | null): string {
+  const name = language ? t(`preview.languageNames.${language}`) : ''
+  if (gap.kind === 'explanation') return t('preview.gap.explanation', { n: gap.question })
+  if (gap.question === null) return t(`preview.gap.${gap.screen === 'home' ? 'title' : 'intro'}`, { language: name })
+  return gap.screen === 'result' ? t('preview.gap.explanationText', { n: gap.question, language: name })
+    : t('preview.gap.question', { n: gap.question, language: name })
+}
+
 const blank = (value: string | null | undefined) => value == null || value.trim() === ''
 
 /** One question's gaps: in the base language only a missing explanation; in another one its untranslated texts. */
@@ -338,12 +351,22 @@ export type Outcome = 'pass' | 'fail' | 'full'
 /**
  * The answers behind an outcome, as the result page takes them: everything right for a full score; for a pass, wrong
  * from the last question back while the score stays at the pass mark (so the page shows some wrong answers when it can);
- * for a fail, nothing right. A wrong answer chooses the first option that is not right (none when all are).
+ * for a fail, right from the first question while the score stays within two thirds of the pass mark. A wrong answer chooses the first option that is not right (none when all are).
  */
 export function outcomeAnswers(questions: PreviewQuestion[], outcome: Outcome, passScore: number)
   : { no: number; selected: number[]; correct: number[]; points: number; earned: number; explanation: string | null }[] {
   const right = new Set(questions.map((q) => q.no))
-  if (outcome === 'fail') right.clear()
+  if (outcome === 'fail') {
+    // Board S14 (合格 · 45 分, 不合格 · 30 分 of 50, 5 a question): right from the first question while the score stays
+    // within two thirds of the pass mark, a clear fail; never a bare 0.
+    right.clear()
+    let score = 0
+    for (const q of questions) {
+      if ((score + q.points) * 3 > passScore * 2) break
+      right.add(q.no)
+      score += q.points
+    }
+  }
   if (outcome === 'pass') {
     let score = questions.reduce((sum, q) => sum + q.points, 0)
     for (const q of [...questions].reverse()) {

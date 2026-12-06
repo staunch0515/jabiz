@@ -147,7 +147,9 @@ describe('the asset library (F-C1)', () => {
     assetServer({ assets: [LOGO, INTRO, REDEEM, PRIZE] })
     openLibrary()
     expect(await screen.findByTestId('avatar-menu-open')).toHaveClass('text-primary')
-    expect(screen.getByTestId('page-tab-library')).toHaveAttribute('aria-current', 'page')
+    // Q119n: the name's pages share the board's one row of six; the library is in the name's menu, not that row.
+    expect(screen.queryByTestId('page-tab-library')).toBeNull()
+    expect(screen.getByTestId('page-tab-page')).toBeInTheDocument()
     await waitFor(() => expect(screen.getAllByTestId('asset-row')).toHaveLength(4))
     // The chips of board S29, each with its count; the last one without.
     expect(screen.getByTestId('assets-view').querySelectorAll('button')).toHaveLength(5)
@@ -223,7 +225,7 @@ describe('the asset library (F-C1)', () => {
     expect(within(row('a3')).getByTestId('asset-kind-detail')).toHaveTextContent('Text · used for: REDEEM_DESCRIPTION')
     expect(within(row('a3')).getByTestId('asset-uses-count')).toHaveTextContent('Not used yet')
     expect(within(row('p1')).getByTestId('asset-kind-detail')).toHaveTextContent('PDF 2.1 MB')
-    expect(within(row('p1')).getByTestId('asset-note')).toHaveTextContent('—')
+    expect(within(row('p1')).getByTestId('asset-note')).toBeEmptyDOMElement()
     // The first row is chosen.
     expect(within(row('v1')).getByRole('button')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByTestId('asset-panel-name')).toHaveTextContent('Tea hills')
