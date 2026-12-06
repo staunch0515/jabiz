@@ -268,8 +268,9 @@ describe('MailLinkPage account-deletion', () => {
     expect(back).toHaveAccessibleName('Back to sign in')
     expect(back).toHaveAttribute('data-slot', 'button')
     // The entry's period, from the entry (decision D88).
-    expect(await screen.findByTestId('account-deletion-request-hint'))
-      .toHaveTextContent('the account is deleted 14 days after you confirm')
+    // The entry's values arrive after the page: wait for them.
+    await waitFor(() => expect(screen.getByTestId('account-deletion-request-hint'))
+      .toHaveTextContent('the account is deleted 14 days after you confirm'))
     await expectAccessible()
     await user().type(screen.getByRole('textbox', { name: 'E-mail address' }), 'bob@example.com{Enter}')
     expect(await screen.findByTestId('account-deletion-request-state'))
@@ -328,7 +329,8 @@ describe('MailLinkPage account-deletion', () => {
     render(<MailLinkPage brand="Portal" />)
     expect(window.location.search).toBe('?entry=portal')
     expect(posts).toEqual([])
-    expect(await screen.findByTestId('account-deletion-link-hint')).toHaveTextContent('It is deleted 14 days after you confirm')
+    await waitFor(() => expect(screen.getByTestId('account-deletion-link-hint'))
+      .toHaveTextContent('It is deleted 14 days after you confirm'))
     await user().click(screen.getByTestId('account-deletion-start'))
     expect(await screen.findByTestId('account-deletion-notices')).toBeInTheDocument()
     expect(screen.queryByTestId('account-deletion-error')).toBeNull()
