@@ -41,6 +41,36 @@ class CriterionRulesTest {
     }
 
     @Test
+    void anItemChangesKindOnlyWhereEveryAnswerStaysValid() {
+        String single = QbSponsorCriteria.SINGLE;
+        String multi = QbSponsorCriteria.MULTI;
+        String number = QbSponsorCriteria.NUMBER;
+        assertThat(CriterionRules.kindChange(single, multi, true)).isTrue();
+        assertThat(CriterionRules.kindChange(multi, single, false)).isTrue();
+        assertThat(CriterionRules.kindChange(multi, single, true)).isFalse();
+        assertThat(CriterionRules.kindChange(number, single, false)).isFalse();
+        assertThat(CriterionRules.kindChange(multi, number, false)).isFalse();
+        assertThat(CriterionRules.kindChange(number, number, true)).isTrue();
+        CriterionRules.Item answered = new CriterionRules.Item("c-1", multi,
+            List.of(new CriterionRules.Option("o1", Q), new CriterionRules.Option("o2", Q)), null, null, null,
+            QbSponsorCriteria.ACTIVE);
+        assertThat(codes(CriterionRules.save(single, Q, List.of(option("o1", "a"), option("o2", "b")), null, null,
+            null, null, answered, true).problems())).containsExactly(CriterionCodes.KIND);
+        assertThat(CriterionRules.save(single, Q, List.of(option("o1", "a"), option("o2", "b")), null, null,
+            null, null, answered, false).problems()).isEmpty();
+    }
+
+    @Test
+    void theShortNameIsRequiredAndShort() {
+        assertThat(CriterionRules.name(Map.of("zh", "常买的茶"))).isNull();
+        assertThat(CriterionRules.name(null).ruleCode()).isEqualTo(CriterionCodes.NAME_REQUIRED);
+        assertThat(CriterionRules.name(Map.of("zh", "  ")).ruleCode()).isEqualTo(CriterionCodes.NAME_REQUIRED);
+        assertThat(CriterionRules.name(Map.of("en", "x".repeat(31))).ruleCode())
+            .isEqualTo(CriterionCodes.NAME_REQUIRED);
+        assertThat(CriterionRules.name(Map.of("en", "x".repeat(30)))).isNull();
+    }
+
+    @Test
     void anAnsweredItemOnlyAddsOptionsAndKeepsItsCodes() {
         CriterionRules.Item item = new CriterionRules.Item("c-1", QbSponsorCriteria.SINGLE,
             List.of(new CriterionRules.Option("o1", Map.of("zh", "绿茶")), new CriterionRules.Option("o2",
@@ -58,10 +88,11 @@ class CriterionRulesTest {
         assertThat(codes(CriterionRules.save(QbSponsorCriteria.SINGLE, Q, List.of(option("o9", "x"),
             option(null, "y")), null, null, null, null, item, false).problems()))
             .containsExactly(CriterionCodes.OPTION_UNKNOWN);
-        // The kind never changes.
-        assertThat(codes(CriterionRules.save(QbSponsorCriteria.MULTI, Q, List.of(option("o1", "a"),
-            option("o2", "b")), null, null, null, null, item, false).problems()))
-            .containsExactly(CriterionCodes.KIND);
+        // Q119q: one option becomes several, answered or not; options never become a number.
+        assertThat(CriterionRules.save(QbSponsorCriteria.MULTI, Q, List.of(option("o1", "a"),
+            option("o2", "b")), null, null, null, null, item, true).problems()).isEmpty();
+        assertThat(codes(CriterionRules.save(QbSponsorCriteria.NUMBER, Q, List.of(), 0, 10, List.of(), null, item,
+            false).problems())).containsExactly(CriterionCodes.KIND);
     }
 
     @Test

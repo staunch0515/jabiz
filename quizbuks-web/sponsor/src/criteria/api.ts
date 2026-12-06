@@ -25,7 +25,7 @@ export const isCustomKey = (key: string) => key.startsWith('c-')
 
 /** `CriterionRules`: from 2 to 20 options, up to 5 breaks, bounds within 0–999999. */
 export const ITEM_LIMITS = { minOptions: 2, maxOptions: 20, maxBreaks: 5, maxNumber: 999_999, question: 200,
-  option: 60, unit: 20 } as const
+  option: 60, unit: 20, name: 30 } as const
 
 export type ItemKind = 'SINGLE' | 'MULTI' | 'NUMBER'
 export const ITEM_KINDS: readonly ItemKind[] = ['MULTI', 'SINGLE', 'NUMBER']
@@ -36,10 +36,24 @@ export interface ItemOption {
   name: Texts
 }
 
+/** A publication of the Sponsor's whose conditions use an item (Q119q, board S19c names each with its condition). */
+export interface ItemUse {
+  id: string
+  name: string
+  status: string
+  /** The options the condition chose (an item of options). */
+  codes: string[]
+  /** The range the condition chose (a number). */
+  min: number | null
+  max: number | null
+}
+
 export interface CustomItem {
   itemId: string
   criterionKey: string
   answerKind: ItemKind
+  /** The short name the Sponsor knows the item by (Q119q); the question is what Takers are asked. */
+  name: Texts
   question: Texts
   unit: Texts | null
   options: ItemOption[]
@@ -52,8 +66,8 @@ export interface CustomItem {
   /** The daily figures by bucket (an option's code, a range b0…, * for all who answered); null under five. */
   figures: Record<string, number | null> | null
   countedAt: string | null
-  /** The Sponsor's publications whose conditions use it (drafts too). */
-  usedBy: string[]
+  /** The Sponsor's publications whose conditions use it (drafts too), by name. */
+  usedBy: ItemUse[]
 }
 
 type Row = Record<string, unknown>
@@ -78,6 +92,7 @@ export function itemOf(row: Row): CustomItem {
     itemId: String(row.itemId),
     criterionKey: String(row.criterionKey),
     answerKind: String(row.answerKind) as ItemKind,
+    name: json<Texts>(row.name, {}),
     question: json<Texts>(row.question, {}),
     unit: json<Texts | null>(row.unit, null),
     options: json<ItemOption[]>(row.options, []),
@@ -89,7 +104,9 @@ export function itemOf(row: Row): CustomItem {
     revision: num(row.revision) ?? 0,
     figures: json<Record<string, number | null> | null>(row.figures, null),
     countedAt: row.countedAt == null ? null : String(row.countedAt),
-    usedBy: row.usedBy ? String(row.usedBy).split(',').filter(Boolean) : [],
+    usedBy: json<Partial<ItemUse>[]>(row.usedBy, []).map((use) => ({ id: String(use.id ?? ''),
+      name: String(use.name ?? ''), status: String(use.status ?? ''), codes: use.codes ?? [],
+      min: num(use.min), max: num(use.max) })),
   }
 }
 
@@ -113,6 +130,7 @@ export interface ItemInput {
   itemId: string | null
   baseRevision: number | null
   answerKind: ItemKind
+  name: Texts
   question: Texts
   unit: Texts | null
   options: OptionInput[]
@@ -150,16 +168,53 @@ export function optionName(item: CustomItem, code: string, language: string): st
   return option ? textIn(option.name, language) || code : code
 }
 
-/** The figures' buckets in the order shown: the options, or the ranges of the breaks ("0–2", "3–6", "7–"). */
-export function bucketsOf(item: CustomItem, language: string, unit: string): { key: string; label: string }[] {
+/**
+ * The figures' buckets: the options, or the ranges of the breaks (`start`–`end`; the last has no end: "7 or more").
+ */
+export function bucketsOf(item: CustomItem, language: string): { key: string; label: string; start?: number
+  end?: number | null }[] {
   if (item.answerKind !== 'NUMBER') {
     return item.options.map((option) => ({ key: option.code, label: textIn(option.name, language) || option.code }))
   }
   const starts = [item.min ?? 0, ...item.breaks]
-  return starts.map((start, i) => {
-    const next = i + 1 < starts.length ? starts[i + 1] - 1 : item.max
-    return { key: `b${i}`, label: `${start}–${next ?? ''}${unit ? ` ${unit}` : ''}` }
-  })
+  return starts.map((start, i) => ({ key: `b${i}`, label: '', start,
+    end: i + 1 < starts.length ? starts[i + 1] - 1 : null }))
+}
+
+/**
+ * The buckets as the board shows them (Q119q, S19c): options by how many chose them, most first (a count under five,
+ * then one never counted, last; ties in the item's order); a number's ranges in their order.
+ */
+export function shownBuckets<B extends { key: string }>(item: CustomItem, buckets: readonly B[]): B[] {
+  if (item.answerKind === 'NUMBER') return [...buckets]
+  const rank = (key: string) => {
+    const n = item.figures?.[key]
+    return typeof n === 'number' ? n : n === null ? -1 : -2
+  }
+  return buckets.map((bucket, i) => ({ bucket, i }))
+    .sort((a, b) => rank(b.bucket.key) - rank(a.bucket.key) || a.i - b.i).map(({ bucket }) => bucket)
+}
+
+/**
+ * A bucket's bar as the share of the people who answered (board S19c: 红茶 340 of 610 = 56%); a count under five a
+ * sliver (1%); none when not counted.
+ */
+export function barShare(item: CustomItem, key: string): number {
+  const answered = answeredOf(item)
+  const n = item.figures?.[key]
+  if (n === null && item.figures != null && key in item.figures) return 1
+  if (typeof n !== 'number' || !answered) return 0
+  return Math.min(100, Math.round((n / answered) * 100))
+}
+
+/**
+ * Whether a saved item may change kind (`CriterionRules.kindChange`): one option to several always, several to one
+ * while nobody answered, a number never to options nor back.
+ */
+export function kindChange(from: ItemKind, to: ItemKind, answered: boolean): boolean {
+  if (from === to) return true
+  if (from === 'SINGLE' && to === 'MULTI') return true
+  return from === 'MULTI' && to === 'SINGLE' && !answered
 }
 
 /** How many took part at the last count (null under five, or never counted). */

@@ -7,7 +7,9 @@ public final class CriterionCodes {
 
     /** The question is blank in every language. */
     public static final String QUESTION_REQUIRED = "QB_CRITERION_QUESTION_REQUIRED";
-    /** Not one of SINGLE, MULTI or NUMBER, or another kind than the item's. */
+    /** The short name is blank in every language, or too long (Q119q). */
+    public static final String NAME_REQUIRED = "QB_CRITERION_NAME_REQUIRED";
+    /** Not one of SINGLE, MULTI or NUMBER, or a change of kind the item does not allow ({@link CriterionRules#kindChange}). */
     public static final String KIND = "QB_CRITERION_KIND";
     /** An item of options has from two to {@link CriterionRules#MAX_OPTIONS}; a number has none. */
     public static final String OPTIONS = "QB_CRITERION_OPTIONS";
@@ -38,7 +40,7 @@ public final class CriterionCodes {
     /** Neither a Sponsor's page nor a publication of theirs was given, or it names nobody. */
     public static final String SPONSOR = "QB_CRITERION_SPONSOR";
 
-    public static final List<String> CODES = List.of(QUESTION_REQUIRED, KIND, OPTIONS, OPTION_TEXT, OPTION_IN_USE,
+    public static final List<String> CODES = List.of(QUESTION_REQUIRED, NAME_REQUIRED, KIND, OPTIONS, OPTION_TEXT, OPTION_IN_USE,
         OPTION_UNKNOWN, BOUNDS, BOUNDS_FIXED, BREAKS, LIMIT, CHANGED, DISABLED, ANSWER, UNKNOWN, ANSWERS_TOO_MANY,
         SPONSOR);
 
