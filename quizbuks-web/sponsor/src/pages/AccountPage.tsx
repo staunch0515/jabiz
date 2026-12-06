@@ -150,7 +150,8 @@ export function AccountPage() {
           <DevicesGroup />
           <MailGroup />
           <LookGroup />
-          {deletable && <DeletionCard pendingDue={deletion.data?.pending?.dueTime} />}
+          {deletable && <DeletionCard pendingDue={deletion.data?.pending?.dueTime}
+            coolingOffSeconds={deletion.data?.coolingOffSeconds} />}
         </div>
       </div>
     </section>
@@ -507,8 +508,11 @@ function LookGroup() {
  * Deleting the account (Q72; platform D62), where the Sponsor entry allows it (`QB_SPONSOR_ACCOUNT_DELETION`) or while
  * a request waits: the card, and the platform's block in a dialog (it lists what to know before asking).
  */
-function DeletionCard({ pendingDue }: { pendingDue?: string }) {
+function DeletionCard({ pendingDue, coolingOffSeconds }: { pendingDue?: string; coolingOffSeconds?: number }) {
   const { t } = useTranslation(SPONSOR)
+  // The entry's waiting period, as the server sets it (platform D88): 30 days for Sponsors.
+  const days = coolingOffSeconds && coolingOffSeconds > 0 && coolingOffSeconds % 86400 === 0
+    ? coolingOffSeconds / 86400 : undefined
   const queryClient = useQueryClient()
   return (
     <section aria-labelledby={idOf('deletion')} data-testid="account-deletion-section"
@@ -518,7 +522,8 @@ function DeletionCard({ pendingDue }: { pendingDue?: string }) {
           {t('s38.deletion.title')}
         </h2>
         <p className="text-muted-foreground text-[13px]" data-testid="account-deletion-hint">
-          {pendingDue ? t('s38.deletion.pending', { date: formatWhen(pendingDue) }) : t('s38.deletion.hint')}
+          {pendingDue ? t('s38.deletion.pending', { date: formatWhen(pendingDue) })
+            : days ? t('s38.deletion.hintDays', { count: days }) : t('s38.deletion.hint')}
         </p>
       </div>
       <RowDialog testId="account-deletion-request" label={pendingDue ? t('s38.deletion.open') : t('s38.deletion.request')}
