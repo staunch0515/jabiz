@@ -3,7 +3,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { expectAccessible } from '@jabiz/ui/testing'
-import { formatDueDate } from './AccountDeletion'
+import { coolingOffDays, formatDueDate } from './AccountDeletion'
 import { AccountDeletion, MailLinkPage } from './index'
 
 const DUE = '2026-11-11T09:00:00Z'
@@ -11,11 +11,13 @@ const notices = [
   { code: 'orders', message: 'Your orders are kept for ten years.' },
   { code: 'points', message: 'Your loyalty points are lost.' },
 ]
-const available: AccountDeletionStatus = { available: true, pending: undefined, notices }
+const DAY = 86400
+const available: AccountDeletionStatus = { available: true, pending: undefined, notices, coolingOffSeconds: 30 * DAY }
 const pending: AccountDeletionStatus = {
   available: true,
   pending: { requestId: 'r1', requestedTime: '2026-10-28T09:00:00Z', dueTime: DUE, channel: 'ACCOUNT' },
   notices: [],
+  coolingOffSeconds: 30 * DAY,
 }
 
 function refused(status: number, ruleCode: string, field: string | null = null) {
@@ -41,7 +43,8 @@ function server(answers: Record<string, Answer | Answer[]> = {}) {
     const request = input instanceof Request ? input : new Request(new URL(String(input), 'http://localhost'), init)
     const path = new URL(request.url).pathname
     if (request.method === 'GET' && path.startsWith('/api/auth/entries/')) {
-      return Response.json({ name: path.split('/').pop(), appPath: '/portal/' })
+      return Response.json({ name: path.split('/').pop(), appPath: '/portal/',
+        accountDeletionCoolingOffSeconds: 14 * DAY })
     }
     const text = await request.text()
     posts.push({ path, body: text ? JSON.parse(text) : undefined })
@@ -99,7 +102,8 @@ describe('AccountDeletion', () => {
         .mockResolvedValueOnce({ requestId: 'r1', dueTime: DUE })
       const onRequested = vi.fn()
       render(<AccountDeletion load={async () => available} request={request} onRequested={onRequested} />)
-      expect(await screen.findByText(/deleted at the end of a waiting period/)).toBeInTheDocument()
+      // The entry's own period, from the server (decision D88).
+      expect(await screen.findByTestId('account-deletion-hint')).toHaveTextContent('It is deleted 30 days after you ask')
       await expectAccessible()
 
       await user().click(screen.getByTestId('account-deletion-start'))
@@ -113,6 +117,7 @@ describe('AccountDeletion', () => {
       await user().click(screen.getByTestId('account-deletion-start'))
       const dialog = await screen.findByRole('dialog')
       expect(dialog).toHaveTextContent('Delete your account?')
+      expect(dialog).toHaveTextContent('Your account is deleted in 30 days.')
       expect(within(dialog).queryByLabelText('Current password')).toBeNull()
       await user().click(within(dialog).getByTestId('account-deletion-confirm'))
       expect(request).toHaveBeenNthCalledWith(1, { currentPassword: undefined, acknowledgedNotices: ['orders', 'points'] })
@@ -207,6 +212,32 @@ describe('AccountDeletion', () => {
   })
 })
 
+describe('the waiting period', () => {
+  it('says the days of the entry, in every language, and the general words when not whole days', async () => {
+    const { unmount } = render(<AccountDeletion load={async () => ({ ...available, coolingOffSeconds: DAY })} />)
+    expect(await screen.findByTestId('account-deletion-hint')).toHaveTextContent('It is deleted 1 day after you ask')
+    unmount()
+    await act(() => i18n.changeLanguage('zh'))
+    const zh = render(<AccountDeletion load={async () => available} />)
+    expect(await screen.findByTestId('account-deletion-hint')).toHaveTextContent('账号将在申请 30 天后删除')
+    zh.unmount()
+    await act(() => i18n.changeLanguage('ja'))
+    const ja = render(<AccountDeletion load={async () => available} />)
+    expect(await screen.findByTestId('account-deletion-hint')).toHaveTextContent('申請から 30 日後に削除されます')
+    ja.unmount()
+    await act(() => i18n.changeLanguage('en'))
+    render(<AccountDeletion load={async () => ({ ...available, coolingOffSeconds: 3600 })} />)
+    expect(await screen.findByTestId('account-deletion-hint')).toHaveTextContent('at the end of a waiting period')
+  })
+
+  it('counts whole days only', () => {
+    expect(coolingOffDays(14 * DAY)).toBe(14)
+    expect(coolingOffDays(DAY + 1)).toBeUndefined()
+    expect(coolingOffDays(0)).toBeUndefined()
+    expect(coolingOffDays(undefined)).toBeUndefined()
+  })
+})
+
 describe('formatDueDate', () => {
   const now = new Date('2026-12-05T10:00:00Z')
 
@@ -236,6 +267,10 @@ describe('MailLinkPage account-deletion', () => {
     await waitFor(() => expect(back).toHaveAttribute('href', '/portal/'))
     expect(back).toHaveAccessibleName('Back to sign in')
     expect(back).toHaveAttribute('data-slot', 'button')
+    // The entry's period, from the entry (decision D88).
+    // The entry's values arrive after the page: wait for them.
+    await waitFor(() => expect(screen.getByTestId('account-deletion-request-hint'))
+      .toHaveTextContent('the account is deleted 14 days after you confirm'))
     await expectAccessible()
     await user().type(screen.getByRole('textbox', { name: 'E-mail address' }), 'bob@example.com{Enter}')
     expect(await screen.findByTestId('account-deletion-request-state'))
@@ -294,6 +329,8 @@ describe('MailLinkPage account-deletion', () => {
     render(<MailLinkPage brand="Portal" />)
     expect(window.location.search).toBe('?entry=portal')
     expect(posts).toEqual([])
+    await waitFor(() => expect(screen.getByTestId('account-deletion-link-hint'))
+      .toHaveTextContent('It is deleted 14 days after you confirm'))
     await user().click(screen.getByTestId('account-deletion-start'))
     expect(await screen.findByTestId('account-deletion-notices')).toBeInTheDocument()
     expect(screen.queryByTestId('account-deletion-error')).toBeNull()

@@ -32,7 +32,7 @@ interface Options {
 
 /** The server of a signed-in Sponsor at the account page; records what was posted. */
 function server({ sponsor = SPONSOR, passwordSet = true, sessions = SESSIONS,
-  deletion = { available: true, pending: null, notices: [] }, providers = [], identities = [] }: Options = {}) {
+  deletion = { available: true, pending: null, notices: [], coolingOffSeconds: 30 * 86400 }, providers = [], identities = [] }: Options = {}) {
   const posted: { path: string; body: unknown }[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
     const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin))
@@ -116,6 +116,9 @@ describe('the account and its security (S38)', () => {
     await waitFor(() => expect(screen.getByTestId('account-description'))
       .toHaveTextContent('你本人（林小满）的登录账户。和云岭茶舍的资料分开'))
     await screen.findByTestId('account-deletion-section')
+    // The Sponsor entry's waiting period, from the server (platform D88).
+    expect(screen.getByTestId('account-deletion-hint')).toHaveTextContent(
+      '申请后有 30 天可以反悔。主页、商品、资料会删除，进行中的发布会结束；账单和交易记录按法律保留。')
     expect([...page.querySelectorAll('h2')].map((h) => h.textContent))
       .toEqual(['登录', '安全', '登录中的设备', '收哪些邮件', '语言与外观', '删除账户'])
     const outline = screen.getByTestId('account-outline')
@@ -155,6 +158,11 @@ describe('the account and its security (S38)', () => {
     await opens('account-deletion-request', 'account-deletion')
     await opens('account-page-language-change', 'language-switch')
     await opens('account-look-change', 'account-appearance-choice')
+  })
+
+  it('says the waiting period without a number when the server gives none in whole days', async () => {
+    await openAccount({ deletion: { available: true, pending: null, notices: [] } })
+    expect(await screen.findByTestId('account-deletion-hint')).toHaveTextContent('申请后在冷静期内可以反悔。')
   })
 
   it('says when no password is set yet', async () => {

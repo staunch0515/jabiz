@@ -51,6 +51,8 @@ const zh = {
     deletion: {
       title: '删除账户',
       hint: '申请后在冷静期内可以反悔。主页、商品、资料会删除，进行中的发布会结束；账单和交易记录按法律保留。',
+      hintDays_one: '申请后有 {{count}} 天可以反悔。主页、商品、资料会删除，进行中的发布会结束；账单和交易记录按法律保留。',
+      hintDays_other: '申请后有 {{count}} 天可以反悔。主页、商品、资料会删除，进行中的发布会结束；账单和交易记录按法律保留。',
       pending: '已申请，{{date}}删除。之前可以撤回。',
       request: '申请删除',
       open: '查看申请',
@@ -104,6 +106,8 @@ const ja: typeof zh = {
     deletion: {
       title: 'アカウントの削除',
       hint: '申請後の猶予期間中は取り消せます。マイページ、商品、プロフィールは削除され、公開中のものは終了します。請求と取引の記録は法律に従って保存されます。',
+      hintDays_one: '申請後 {{count}} 日間は取り消せます。マイページ、商品、プロフィールは削除され、公開中のものは終了します。請求と取引の記録は法律に従って保存されます。',
+      hintDays_other: '申請後 {{count}} 日間は取り消せます。マイページ、商品、プロフィールは削除され、公開中のものは終了します。請求と取引の記録は法律に従って保存されます。',
       pending: '申請済み。{{date}}に削除されます。それまでは取り消せます。',
       request: '削除を申請',
       open: '申請を見る',
@@ -158,6 +162,8 @@ const en: typeof zh = {
     deletion: {
       title: 'Delete the account',
       hint: 'You can take it back during the waiting period after asking. Your page, products and profile are removed and running publications end; bills and transactions are kept as the law requires.',
+      hintDays_one: 'You can take it back for {{count}} day after asking. Your page, products and profile are removed and running publications end; bills and transactions are kept as the law requires.',
+      hintDays_other: 'You can take it back for {{count}} days after asking. Your page, products and profile are removed and running publications end; bills and transactions are kept as the law requires.',
       pending: 'Asked for; deleted on {{date}}. Until then you can withdraw it.',
       request: 'Ask to delete',
       open: 'See the request',

@@ -5977,6 +5977,26 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 
 **17zz40 状态**：开发中（`1.3/phase-17zz40-mail-refused`）。
 
+### 17zz41 账号删除的冷静期按登录入口设定（2026-12-06，QuizBuks：发起方 30 天、学者 14 天；画板 S38）
+
+**缘由**：只有一个全局冷静期，发起方要等更久；页面说不出天数。线内兼容：只加可选配置与回答的字段。决策 D88（修订 D62 第 2 条），无迁移。
+
+| # | 内容 |
+|---|---|
+| 17zz41-1 | `jabiz.security.entries.<名>.account-deletion-cooling-off`，缺省为全局 `jabiz.security.account-deletion.cooling-off`；启动检查：大于 0、至多 365 天，只在开启 `account-deletion` 的入口上（全局值同样检查）。`SignInEntries.accountDeletionCoolingOff(入口)` / `accountDeletionCoolingOffFor(角色)`。10 §17.5 |
+| 17zz41-2 | 到期时间：本人登录用会话的入口，邮件链接用寄出时的入口，管理员安排用全局值与接受该用户角色、开启删除的入口中最长的。10 §17.5 |
+| 17zz41-3 | `DeletionStatus.coolingOffSeconds`、`EntryInfo.accountDeletionCoolingOffSeconds`；OpenAPI 快照与 `pnpm gen:api` |
+| 17zz41-4 | `AccountDeletion`、`AccountDeletionRequest`、确认页：整天数时写「N 天后删除」（三种语言），否则照旧 |
+| 17zz41-5 | 测试：`SignInEntriesTest`、`AccountDeletionCoolingOffIT`（两个入口 30 / 14 天：本人、邮件链接、管理员、状态与入口）、`AccountDeletionIT`；Vitest `AccountDeletion.test.tsx` |
+
+**17zz41 状态**：开发中（`1.3/phase-17zz41-deletion-cooling-off`）。
+
+| # | 内容 |
+|---|---|
+| 17zz41b-1 | 在没有开启 `account-deletion` 的入口上设冷静期由启动错误改为警告（QuizBuks 的发起方入口缺省关闭删除、按部署开启，冷静期 P30D 写在应用配置中）；时长的范围仍是错误。D88 第 2 条、10 §17.5；测试 `SignInEntriesTest` |
+
+**17zz41b 状态**：开发中（`1.3/phase-17zz41b-cooling-off-warning`）。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |
