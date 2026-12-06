@@ -13,7 +13,7 @@ import { Separator } from '../components/ui/separator'
 import { EmailLinkForm } from './EmailLink'
 import { EntryTabs, useRetryWait } from './entry'
 import {
-  AUTH_LINK_CLASS, AuthError, AuthField, AuthFrame, AuthLink, AuthSubmit, navigateTo, type AuthNavigation,
+  AUTH_FIELD_LINK_CLASS, AUTH_LINK_CLASS, AuthError, AuthField, AuthFrame, AuthLink, AuthSubmit, navigateTo, type AuthNavigation,
 } from './frame'
 import { ResendVerification } from './MailLinkPage'
 import { AUTH_NAMESPACE } from './messages'
@@ -140,6 +140,17 @@ export interface SignInFormProps extends AuthNavigation {
   passkey?: boolean
   /** A line under the passkey button saying what a passkey is (phase 17zz39: "your fingerprint, face or lock"). */
   passkeyHint?: ReactNode
+  /**
+   * Which way of signing in has the filled main button (phase 17zz42): `password` (the default) is the password's
+   * "sign in", the passkey button outlined; `passkey` fills the passkey button and makes "sign in" near black. Only
+   * where the passkey button shows; otherwise as `password`.
+   */
+  primary?: 'password' | 'passkey'
+  /**
+   * Where "forgot your password?" is (phase 17zz42): `below` the form (the default), or with the password `field` — at
+   * the end of its label's row where labels are above the fields (`fieldLabels="above"`), else right under the field.
+   */
+  forgotPassword?: 'below' | 'field'
   /** Starts signing in through a provider; `startProviderSignIn` of `@jabiz/client` by default. */
   startProvider?: (providerId: string, returnTo: string) => Promise<void>
   /** Signing in and the second step; the session's (`useAuth`) by default. */
@@ -530,6 +541,15 @@ export function SignInForm(props: SignInFormProps) {
     || (method === 'emailLink' || method === 'emailLinkButton' ? emailLink && !unifiedSignIn
       : method === 'passkey' ? withPasskey || (passkeys && support === 'in-app-browser')
         : providers.length > 0)
+  // The passkey's button is the main one only where it shows (17zz42); "sign in" is then near black.
+  const passkeyFirst = props.primary === 'passkey' && withPasskey
+  const forgotLink = props.passwordResetPath && (
+    <AuthLink to={props.passwordResetPath} onNavigate={onNavigate} hrefOf={hrefOf} data-testid="forgot-password"
+      data-place="field" className={AUTH_FIELD_LINK_CLASS}>
+      {t('login.forgotPassword')}
+    </AuthLink>
+  )
+  const forgotAtField = props.forgotPassword === 'field'
   const methods = orderOf(typeof props.order === 'function' ? props.order(i18n.language) : props.order).filter(shown)
   const orPassword = (
     <div key="or" className="text-muted-foreground flex items-center gap-3 text-sm" data-testid="login-or-password">
@@ -564,7 +584,8 @@ export function SignInForm(props: SignInFormProps) {
       if (withPasskey && props.passkeyHint) {
         parts.push(
           <div key="passkey" className="flex flex-col gap-1.5">
-            <Button size="lg" variant="outline" className="w-full" data-testid="login-passkey" aria-describedby={passkeyHintId}
+            <Button size="lg" variant={passkeyFirst ? 'default' : 'outline'} className="w-full" data-testid="login-passkey"
+              data-primary={passkeyFirst || undefined} aria-describedby={passkeyHintId}
               disabled={wait > 0} onClick={() => {
                 stopAutofill()
                 void passkeySignIn()
@@ -579,8 +600,8 @@ export function SignInForm(props: SignInFormProps) {
         return
       }
       parts.push(withPasskey ? (
-        <Button key="passkey" size="lg" variant="outline" className="w-full" data-testid="login-passkey"
-          disabled={wait > 0} onClick={() => {
+        <Button key="passkey" size="lg" variant={passkeyFirst ? 'default' : 'outline'} className="w-full"
+          data-testid="login-passkey" data-primary={passkeyFirst || undefined} disabled={wait > 0} onClick={() => {
             stopAutofill()
             void passkeySignIn()
           }}>
@@ -680,11 +701,14 @@ export function SignInForm(props: SignInFormProps) {
               placeholder={t('login.password')}
               autoComplete="current-password"
               error={errors.password?.message}
+              labelEnd={forgotAtField ? forgotLink : undefined}
               {...form.register('password', { validate: (v) => v !== '' || t('login.passwordRequired') })}
             />
-            <AuthSubmit busy={form.formState.isSubmitting} wait={wait}>{t('login.submit')}</AuthSubmit>
+            <AuthSubmit busy={form.formState.isSubmitting} wait={wait} tone={passkeyFirst ? 'foreground' : 'main'}>
+              {t('login.submit')}
+            </AuthSubmit>
           </form>
-          {props.passwordResetPath && (
+          {props.passwordResetPath && !forgotAtField && (
             <Button variant="link" asChild className="self-center">
               <AuthLink to={props.passwordResetPath} onNavigate={onNavigate} hrefOf={hrefOf} data-testid="forgot-password">
                 {t('login.forgotPassword')}
