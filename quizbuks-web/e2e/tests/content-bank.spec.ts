@@ -27,7 +27,7 @@ function quizFile(count: number) {
   }
 }
 
-test('a Sponsor imports a large bank in batches, undoes one, searches, moves and sets points', async ({ page,
+test('a Sponsor imports a large bank in batches, undoes one, moves a question and sets its points', async ({ page,
   request }) => {
   const { email, token } = await sponsor(request, 'Bianca')
   const quiz = await run(request, token, 'QB_QUIZ_SAVE', { title: unique('Bank '), intro: null, cover: null,
@@ -44,7 +44,6 @@ test('a Sponsor imports a large bank in batches, undoes one, searches, moves and
   await page.goto(`/sponsor/quizzes/${quizId}`)
   await page.getByTestId('tab-questions').click()
   await expect(page.getByTestId('questions-empty')).toBeVisible()
-  await expect(page.getByTestId('questions-draw-hint')).toContainText(String(limits.maxPerAttempt))
 
   await page.getByTestId('bank-import-file').setInputFiles({ name: 'bank.quizbuks.json',
     mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(quizFile(total))) })
@@ -54,7 +53,7 @@ test('a Sponsor imports a large bank in batches, undoes one, searches, moves and
   await expect(dialog.getByTestId('bank-import-done')).toContainText(`${total} questions imported in 2 batches`,
     { timeout: 60_000 })
   await dialog.locator('[data-slot="button"]', { hasText: 'Close' }).click()
-  await expect(page.getByTestId('questions-count')).toContainText(`${total} /`)
+  await expect(page.getByTestId('questions-count')).toContainText(`${total} questions`)
   await expect(page.getByTestId('questions-page')).toContainText('Page 1 of')
 
   // The newest batch (3 questions) undone: all removed, none changed.
@@ -63,38 +62,30 @@ test('a Sponsor imports a large bank in batches, undoes one, searches, moves and
   await batches.first().getByTestId('bank-batch-undo').click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByTestId('bank-undo-result')).toContainText('3 questions removed; 0 kept')
-  await expect(page.getByTestId('questions-count')).toContainText(`${batch} /`)
+  await expect(page.getByTestId('questions-count')).toContainText(`${batch} questions`)
   await expect(batches.first().getByTestId('bank-batch-undone')).toBeVisible()
   await expectAccessible(page, 'question bank')
 
-  // Searched by text; the question found keeps its number, and moves up one place.
-  await page.getByTestId('questions-search').fill('Bank Q150')
-  await page.getByTestId('questions-search-submit').click()
-  await expect(page.getByTestId('questions-found')).toContainText('1 question found')
-  const found = page.getByTestId('question')
-  await expect(found).toHaveAttribute('data-no', '150')
-  await found.getByRole('button', { name: 'Move question 150 up' }).click()
-  await expect(found).toHaveAttribute('data-no', '149')
-  const moved = await query(request, token, 'qb.sponsor.quiz-questions', { quizId, q: 'Bank Q150' })
-  expect(Number(moved[0].questionNo)).toBe(149)
+  // S9: "···" → "Move to…" puts question 3 first; the order is the server's.
+  const questions = page.getByTestId('question')
+  await expect(questions).toHaveCount(50)
+  await questions.nth(2).getByTestId('question-more').click()
+  await page.getByTestId('question-move').click()
+  await page.getByTestId('question-move-place-input').fill('1')
+  await page.getByTestId('question-move-confirm').click()
+  await expect(questions.nth(0).getByTestId('question-first-line')).toHaveText('Bank Q3')
+  const moved = await query(request, token, 'qb.sponsor.quiz-questions', { quizId, q: 'Bank Q3' })
+  expect(Number(moved.find((row) => row.stem === 'Bank Q3')?.questionNo)).toBe(1)
 
-  // Searched by number, then the first page's questions given 3 points at once.
-  await page.getByTestId('questions-search').fill('7')
-  await page.getByTestId('questions-search-submit').click()
-  await expect(page.getByTestId('question')).toHaveCount(1)
-  await expect(page.getByTestId('question').getByTestId('question-first-line')).toHaveText('Bank Q7')
-  await page.getByTestId('questions-search-clear').click()
-  await expect(page.getByTestId('question')).toHaveCount(50)
-  await page.getByRole('checkbox', { name: 'Select the questions on this page' }).click()
-  await expect(page.getByTestId('bank-selected')).toHaveText('50 selected')
-  await page.getByTestId('bank-points').click()
-  await page.getByTestId('bank-points-input').fill('3')
-  await page.getByTestId('bank-points-save').click()
-  await expect(page.getByTestId('bank-selection')).toBeHidden()
-  await expect(page.getByTestId('question').first().getByTestId('question-badge')).toContainText('Points: 3')
+  // The first question opened in place, given 3 points.
+  await questions.nth(0).getByTestId('question-open').click()
+  const editor = page.getByTestId('question-editor')
+  await editor.getByTestId('question-points').fill('3')
+  await editor.getByTestId('question-save').click()
+  await expect(editor).toBeHidden()
   const rows = await query(request, token, 'qb.sponsor.quiz-questions', { quizId })
-  expect(rows.slice(0, 50).every((row) => Number(row.points) === 3)).toBe(true)
-  expect(rows.slice(50).every((row) => Number(row.points) === 1)).toBe(true)
+  expect(Number(rows[0].points)).toBe(3)
+  expect(rows.slice(1).every((row) => Number(row.points) === 1)).toBe(true)
 })
 
 test('a Sponsor translates a large bank a page at a time (F-S6c)', async ({ page, request }) => {
@@ -175,8 +166,7 @@ test('opening the editor costs the same requests for 1000 questions as for 3 (F-
     page.on('request', record)
     await page.goto(`/sponsor/quizzes/${quizId}`)
     await page.getByTestId('tab-questions').click()
-    await expect(page.getByTestId('questions-count')).toContainText(`${count} /`)
-    await expect(page.getByTestId('questions-score')).toBeVisible()
+    await expect(page.getByTestId('questions-count')).toContainText('full score')
     await expect(page.getByTestId('question').first()).toBeVisible()
     await page.waitForLoadState('networkidle')
     page.off('request', record)
@@ -191,7 +181,7 @@ test('opening the editor costs the same requests for 1000 questions as for 3 (F-
   await expect(page.getByTestId('questions-page')).toContainText('Page 1 of 20')
 })
 
-test('a Sponsor sets difficulties in bulk and a publication draws one of each for a Taker (F-S7)', async ({ page,
+test('a Sponsor sets each question's difficulty and a publication draws one of each for a Taker (F-S7)', async ({ page,
   request }) => {
   const funded = await fundedSponsor(request, 1000, 'Dita')
   const quiz = await run(request, funded.token, 'QB_QUIZ_SAVE', { title: unique('Levels '), intro: null, cover: null,
@@ -209,23 +199,18 @@ test('a Sponsor sets difficulties in bulk and a publication draws one of each fo
   await expect(page.getByRole('switch', { name: 'Shuffle the questions' })).toBeChecked()
   await page.getByTestId('tab-questions').click()
   await expect(page.getByTestId('question')).toHaveCount(4)
-  /** Selects the questions of these numbers and gives them the difficulty, from the bulk actions. */
-  const setLevel = async (numbers: number[], level: string) => {
-    for (const n of numbers) await page.getByRole('checkbox', { name: `Select question ${n}` }).click()
-    await page.getByTestId('bank-difficulty').click()
-    const dialog = page.getByTestId('bank-difficulty-dialog')
-    await dialog.getByRole('combobox', { name: 'Difficulty' }).click()
+  /** Opens the question of this number in place and gives it the difficulty (S9: no bulk actions). */
+  const setLevel = async (no: number, level: string) => {
+    await page.locator(`[data-testid="question"][data-no="${no}"]`).getByTestId('question-open').click()
+    const editor = page.getByTestId('question-editor')
+    await editor.getByTestId('question-difficulty').click()
     await page.getByRole('option', { name: level }).click()
-    await dialog.getByTestId('bank-difficulty-save').click()
-    await expect(page.getByTestId('bank-selection')).toBeHidden()
+    await editor.getByTestId('question-save').click()
+    await expect(editor).toBeHidden()
   }
-  await setLevel([1, 2], 'Easy')
-  await setLevel([3, 4], 'Hard')
-  await expect(page.getByTestId('question').first().getByTestId('question-difficulty-badge')).toHaveText('Easy')
-  // The list filtered by difficulty: none is left without one.
-  await page.getByRole('combobox', { name: 'Difficulty' }).click()
-  await page.getByRole('option', { name: 'Not set' }).click()
-  await expect(page.getByTestId('questions-no-match')).toBeVisible()
+  for (const [no, level] of [[1, 'Easy'], [2, 'Easy'], [3, 'Hard'], [4, 'Hard']] as const) await setLevel(no, level)
+  const levels = await query(request, funded.token, 'qb.sponsor.quiz-questions', { quizId })
+  expect(levels.map((row) => row.difficulty)).toEqual(['EASY', 'EASY', 'HARD', 'HARD'])
   await expectAccessible(page, 'question difficulties')
 
   await run(request, funded.token, 'QB_QUIZ_PUBLISH_VERSION', { quizId })

@@ -329,10 +329,10 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.getByTestId('tab-questions').click()
     await expect(page.getByTestId('question')).toHaveCount(2)
     await expectAccessible(page, at('sponsor questions'))
-    await page.getByTestId('question-edit').first().click()
+    await page.getByTestId('question-open').first().click()
     await expect(page.getByTestId('option-text')).toHaveCount(2)
-    await expectAccessible(page, at('sponsor question dialog'))
-    await page.keyboard.press('Escape')
+    await expectAccessible(page, at('sponsor question open'))
+    await page.getByTestId('question-save').click()
     await page.getByTestId('tab-materials').click()
     await page.getByTestId('material').first().locator('summary').click()
     await expectAccessible(page, at('sponsor materials'))
@@ -439,8 +439,9 @@ for (const appearance of ['light', 'dark'] as const) {
     }
     // Q119c (S14): the preview, each screen once, the right answers marked and the result.
     await page.goto(`/sponsor/publications/${live}/preview`)
-    for (const screen of ['home', 'page', 'questions', 'result']) {
-      await page.getByTestId(`preview-screen-${screen}`).click()
+    for (const [key, screen] of [['home', 'home'], ['page', 'page'], ['q1', 'questions'], ['result', 'result'],
+      ['why', 'why'], ['reward', 'reward']]) {
+      await page.getByTestId(`preview-screen-${key}`).click()
       await expect(page.getByTestId('preview-frame')).toHaveAttribute('data-screen', screen)
       if (screen === 'questions') await page.getByTestId('preview-mark-correct').click()
       await expectAccessible(page, at(`sponsor preview ${screen}`))

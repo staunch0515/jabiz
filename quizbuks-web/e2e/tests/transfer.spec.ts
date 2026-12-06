@@ -35,7 +35,9 @@ test('a quiz is exported to a file and imported back as a new draft', async ({ p
   const row = page.locator(`[data-testid="quiz-row"][data-quiz="${quizId}"]`)
   await expect(row).toBeVisible()
   const downloaded = page.waitForEvent('download')
-  await row.getByTestId('quiz-export').click()
+  // Q119o (S8): export is in the row's "···".
+  await row.getByTestId('quiz-more').click()
+  await page.getByTestId('quiz-export').click()
   const file = await downloaded
   expect(file.suggestedFilename()).toMatch(/\.quizbuks\.json$/)
   const path = await file.path()

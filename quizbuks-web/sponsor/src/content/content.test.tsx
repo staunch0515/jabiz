@@ -1138,6 +1138,60 @@ describe('the quiz\'s other languages (Q73a)', () => {
     expect(filters).toEqual([[{ field: 'quizId', op: 'eq', value: 'q1' }]])
   })
 
+  it('previews the draft as board S14: what it changed since its version, each language\'s gaps and the questions in runs (Q119o)',
+    async () => {
+      server({ quiz: { ...QUIZ, translationLanguages: 'en', latestVersionNo: 3, changedSinceVersion: true },
+        changes: [{ quizId: 'q1', versionLabel: 'v1.2', versionedAt: '2026-11-25T00:00:00Z', titleChanged: false,
+          headingChanged: false, materialsChanged: false, changedNos: '2', removedCount: 0 }],
+        translations: [{ translationId: 't1', quizId: 'q1', language: 'en', elementKey: 'question:k1.stem',
+          text: 'First, in English?', image: null, sourceHash: 'h' }] })
+      window.history.replaceState(null, '', '/quizzes/q1/preview')
+      render(<App />)
+      await waitFor(() => expect(screen.getByTestId('preview-line')).toHaveTextContent(
+        "Draft (changed question 2 since version 3) · drawn with the Taker app's own parts · not an attempt, Takers do not see it"))
+      expect(screen.getByTestId('preview-close')).toHaveAttribute('href', '/quizzes/q1')
+      // The base language first; another one says how much it lacks.
+      const languages = within(screen.getByRole('group', { name: "The preview's language" })).getAllByRole('button')
+      expect(languages.map((b) => b.textContent)).toEqual(['中文', 'English · 4 missing'])
+      expect(languages[0]).toHaveAttribute('aria-pressed', 'true')
+      // The changed question is a run of its own, the others around it.
+      const outline = screen.getByTestId('preview-screens')
+      expect(within(outline).getByTestId('preview-screen-q1')).toHaveTextContent('Question 1')
+      expect(within(outline).getByTestId('preview-screen-q1')).toHaveTextContent('1 without an explanation')
+      expect(within(outline).getByTestId('preview-screen-q2')).toHaveTextContent('Question 2')
+      expect(within(outline).getByTestId('preview-screen-q2')).toHaveTextContent('1 without an explanation')
+      expect(within(outline).getByTestId('preview-screen-materials')).toHaveTextContent('Materials: 1 link')
+      expect(within(outline).getByTestId('preview-shuffled'))
+        .toHaveTextContent("Each Taker gets the questions in an order of their own; here they are in the quiz's order.")
+      // A draft has no publication: no reward to show.
+      const gaps = screen.getByTestId('preview-gaps')
+      expect(gaps).toHaveAttribute('data-count', '6')
+      expect(within(gaps).getAllByTestId('preview-gap').map((line) => line.textContent)).toEqual([
+        '· Questions 1, 2 have no explanation: in the answers explained they show only right or wrong.',
+        '· The title is not written in English: Takers choosing English see it in Chinese.',
+        '· The introduction is not written in English: Takers choosing English read it in Chinese.',
+        '· Questions 1, 2 are not written in English: Takers choosing English see them in Chinese.'])
+      // The question: its texts in the draft, its points, the time limit, and the language it is missing in.
+      await userEvent.click(within(outline).getByTestId('preview-screen-q1'))
+      const sources = within(screen.getByTestId('preview-sources')).getAllByTestId('preview-source')
+      expect(sources.map((line) => line.textContent)).toEqual([
+        'The question and its 2 optionsQuiz › Questions › question 1 (draft)Edit',
+        'Single choice · 2 pointsQuiz › Questions: 2 points for this oneEdit',
+        'Time limit 5:00Quiz › Name, introduction and cover: 5 minutes to answerEdit',
+        'The question in EnglishNot written yetEdit'])
+      expect(within(screen.getByTestId('preview-frame')).getByTestId('preview-clock')).toHaveTextContent('5:00')
+      await userEvent.click(screen.getByTestId('preview-next'))
+      expect(within(outline).getByTestId('preview-screen-q2')).toHaveAttribute('aria-current', 'page')
+      expect(screen.getByTestId('preview-prev')).toHaveTextContent('‹ Question 1')
+      await userEvent.click(within(outline).getByTestId('preview-screen-reward'))
+      expect(within(screen.getByTestId('preview-frame')).getByTestId('preview-reward'))
+        .toHaveTextContent('The reward and the skill lit come from the publication.')
+      // In English, the frame reads in English.
+      await userEvent.click(languages[1])
+      expect(screen.getByTestId('preview-frame')).toHaveAttribute('lang', 'en')
+      await expectAccessible()
+    })
+
   it('keeps the base language while the quiz has others', async () => {
     server({ quiz: { ...QUIZ, translationLanguages: 'en' } })
     render(<App />)

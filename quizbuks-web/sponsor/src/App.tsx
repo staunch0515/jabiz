@@ -44,6 +44,8 @@ import { useSoundSetting } from './qb/SoundSettings'
 import { legacyTarget } from './shell/legacy'
 import { HOME_PATH } from './shell/paths'
 import { pageOf } from './shell/routes'
+import { PreviewPage } from './preview/PreviewPage'
+import { previewOf } from './preview/paths'
 import { SponsorShell } from './shell/SponsorShell'
 
 const HELP = '/help'
@@ -138,6 +140,13 @@ function SignedIn({ path }: { path: string }) {
   const open = publicPage(path)
   const legacy = open ? null : legacyTarget(path, search)
   if (legacy) return <Redirect to={legacy} />
+  // Q119o (board S14): the preview is a page of its own, without the app's frame.
+  const preview = open ? null : previewOf(path)
+  if (preview) {
+    return <ConsentGate kinds={LEGAL.sponsorKinds} enabled={!!sponsor.data} onSignOut={toSignIn}>
+      <PreviewPage key={path} target={preview} />
+    </ConsentGate>
+  }
   const state = { kudos, benefits }
   const page = open ?? pageOf(path, search, state)
     ?? <PageState kind="notFound" titleAs="h1" description={tQb('notFound')} />

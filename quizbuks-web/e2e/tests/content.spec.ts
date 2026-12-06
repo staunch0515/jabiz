@@ -65,30 +65,32 @@ test('a Sponsor makes a quiz with questions, images and materials, and saves ver
 
   // Two questions; the first with images on itself and on an option.
   await page.getByTestId('tab-questions').click()
+  // Q119o (S9): a question is written in place; an option's image is behind its "···".
   await page.getByTestId('question-add').click()
-  let dialog = page.getByTestId('question-dialog')
+  let dialog = page.getByTestId('question-editor')
   await fillQuestion(dialog, 'Which is a coffee bean?', [{ text: 'Arabica', correct: true }, { text: 'Granite' }])
   await dialog.getByTestId('question-image-upload').setInputFiles(image())
   await expect(dialog.getByTestId('question-image-current')).toBeVisible()
-  await dialog.getByTestId('option-image-upload').nth(1).setInputFiles(image('granite.png'))
+  await dialog.getByTestId('option-more').nth(1).click()
+  await dialog.getByTestId('option-image-upload').setInputFiles(image('granite.png'))
   await expect(dialog.getByTestId('option-image-current')).toHaveCount(1)
-  await saveDialog(page, 'question-dialog', 'question-save')
+  await saveDialog(page, 'question-editor', 'question-save')
   await page.getByTestId('question-add').click()
-  dialog = page.getByTestId('question-dialog')
+  dialog = page.getByTestId('question-editor')
   await fillQuestion(dialog, 'Pick a tea', [{ text: 'Espresso' }, { text: 'Sencha', correct: true },
     { text: 'Latte' }])
-  await saveDialog(page, 'question-dialog', 'question-save')
+  await saveDialog(page, 'question-editor', 'question-save')
   const questions = page.getByTestId('question')
   await expect(questions).toHaveCount(2)
-  await expect(questions.nth(1).locator('[data-correct="true"]')).toContainText('Sencha')
+  await expect(questions.nth(1).getByTestId('question-kind')).toHaveText('Single choice')
 
-  // Q78: the rows are folded; moved to the first place, the order is the server's (read again), the moved question
-  // opens and the keyboard stays on its "move to" control.
+  // Rows of their first line; "···" → "Move to…" puts one at a place, the order the server's (read again).
   await expect(questions.nth(1).getByTestId('question-first-line')).toHaveText('Pick a tea')
-  await questions.nth(1).getByTestId('question-move').click()
-  await page.getByRole('option', { name: 'Place 1' }).click()
-  await expect(questions.nth(0).getByTestId('question-stem-text')).toHaveText('Pick a tea')
-  await expect(questions.nth(0).getByTestId('question-move')).toBeFocused()
+  await questions.nth(1).getByTestId('question-more').click()
+  await page.getByTestId('question-move').click()
+  await page.getByTestId('question-move-place-input').fill('1')
+  await page.getByTestId('question-move-confirm').click()
+  await expect(questions.nth(0).getByTestId('question-first-line')).toHaveText('Pick a tea')
 
   // Materials: an article, an image group with a caption, a PDF, a link.
   await page.getByTestId('tab-materials').click()
@@ -124,11 +126,12 @@ test('a Sponsor makes a quiz with questions, images and materials, and saves ver
   // Version 1.0, then a change and 1.1; the first stays as it was.
   await page.getByTestId('save-version').click()
   await expect(page.getByTestId('version-saved')).toContainText('v1.0')
-  await expect(page.getByTestId('editor-version')).toHaveText('v1.0')
+  await expect(page.getByTestId('editor-state')).toHaveText('Version 1 in use')
+  await expect(page.getByTestId('save-version')).toHaveText('Save as version 2')
   await page.getByTestId('tab-questions').click()
-  await questions.nth(0).getByTestId('question-edit').click()
-  await page.getByTestId('question-dialog').getByTestId('question-stem').fill('Pick a green tea')
-  await saveDialog(page, 'question-dialog', 'question-save')
+  await questions.nth(0).getByTestId('question-open').click()
+  await page.getByTestId('question-editor').getByTestId('question-stem').fill('Pick a green tea')
+  await saveDialog(page, 'question-editor', 'question-save')
   await page.getByTestId('save-version').click()
   await expect(page.getByTestId('version-saved')).toContainText('v1.1')
   // Nothing changed since: refused, with the server's reason.
@@ -150,7 +153,7 @@ test('a Sponsor makes a quiz with questions, images and materials, and saves ver
   await page.getByTestId('quiz-editor').getByRole('link', { name: 'Quizzes' }).click()
   await page.getByTestId('quiz-search').fill(title)
   const row = page.locator(`[data-testid="quiz-row"][data-quiz="${quizId}"]`)
-  await expect(row).toContainText('v1.1')
+  await expect(row.getByTestId('quiz-state')).toContainText('Version 2 in use')
   await expect(page.getByTestId('quiz-row')).toHaveCount(1)
 
   // The server agrees with what the page showed.
@@ -183,10 +186,12 @@ test('a Sponsor copies a version into a new quiz and deletes the copy', async ({
   await page.getByTestId('tab-questions').click()
   await expect(page.getByTestId('question')).toHaveCount(1)
 
-  await page.getByTestId('delete-quiz').click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
-  await expect(page).toHaveURL(/\/sponsor\/quizzes$/)
+  // Q119o (S8): copying and deleting are in the library row's "···".
+  await page.goto('/sponsor/quizzes')
   await page.getByTestId('quiz-search').fill(title)
+  await page.locator(`[data-testid="quiz-row"][data-quiz="${copyId}"]`).getByTestId('quiz-more').click()
+  await page.getByTestId('quiz-delete').click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
   await expect(page.locator(`[data-testid="quiz-row"][data-quiz="${quizId}"]`)).toBeVisible()
   await expect(page.locator(`[data-testid="quiz-row"][data-quiz="${copyId}"]`)).toHaveCount(0)
   // Deleted for good: the editor of the copy says so.
@@ -194,8 +199,10 @@ test('a Sponsor copies a version into a new quiz and deletes the copy', async ({
   await expect(page.getByText('This quiz does not exist or is no longer yours.')).toBeVisible()
 
   // The draft copy (not a version) keeps the draft's content under the title chosen.
-  await page.goto(`/sponsor/quizzes/${quizId}`)
-  await page.getByTestId('copy-quiz').click()
+  await page.goto('/sponsor/quizzes')
+  await page.getByTestId('quiz-search').fill(title)
+  await page.locator(`[data-testid="quiz-row"][data-quiz="${quizId}"]`).getByTestId('quiz-more').click()
+  await page.getByTestId('quiz-copy').click()
   await page.getByTestId('copy-title').fill(`${title} (2)`)
   await page.getByTestId('copy-confirm').click()
   await expect(page.getByTestId('editor-title')).toHaveText(`${title} (2)`)
