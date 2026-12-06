@@ -457,8 +457,7 @@ export function QuestionsPanel({ survey = false, language, count: quizCount, qui
   const rows = list.data?.items ?? []
   const total = list.data?.total ?? 0
   const pages = Math.max(1, Math.ceil(total / QUESTION_PAGE))
-  const summary = useQuery({ queryKey: [...QUIZZES_QUERY, 'question-summary', editing.quizId],
-    queryFn: () => readQuestionSummary(editing.quizId) })
+  const summary = useQuestionSummary(editing.quizId)
   const count = summary.data?.questionCount ?? quizCount
   const max = limits.data?.maxQuestions
   const full = max !== undefined && count >= max
@@ -702,4 +701,14 @@ export function QuestionsPanel({ survey = false, language, count: quizCount, qui
         cancelLabel={t('common.cancel')} onConfirm={() => (deleting ? remove(deleting) : undefined)} />
     </div>
   )
+}
+
+/**
+ * The questions' summary (`qb.sponsor.quiz-question-summary`), read by the editor's header and the questions' section.
+ * Fresh until an edit invalidates the quizzes' queries: the second reader does not read it again (F-S6d: opening the
+ * editor costs the same requests whatever the size).
+ */
+export function useQuestionSummary(quizId: string) {
+  return useQuery({ queryKey: [...QUIZZES_QUERY, 'question-summary', quizId], queryFn: () => readQuestionSummary(quizId),
+    staleTime: Infinity })
 }

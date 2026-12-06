@@ -90,7 +90,8 @@ describe('the preview\'s words (board S14)', () => {
         { screen: 'why', kind: 'explanation', question: 3 }] }])
     expect(met.count).toBe(3)
     expect(t('previewPage.warnings', { count: met.count })).toBe('学者会碰到的 3 处')
-    expect(met.lines).toEqual(['第 3、6 题没写解析：答案解析里这两题只有对错。',
-      '英文的第 7 题没写：选 English 的学者在这一题看到中文。'])
+    // The board's order: the language's line first, then the explanations.
+    expect(met.lines).toEqual(['英文的第 7 题没写：选 English 的学者在这一题看到中文。',
+      '第 3、6 题没写解析：答案解析里这两题只有对错。'])
   })
 })

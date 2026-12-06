@@ -322,8 +322,8 @@ describe('the quiz list', () => {
   it('says a versioned quiz\'s state, size and publications as board S8, publishes with it, copies and deletes (Q119o)',
     async () => {
       const used = JSON.stringify([
-        { no: 1, status: 'LIVE', startAt: '2026-11-01T00:00:00Z', endAt: null, node: null, gates: [] },
-        { no: 2, status: 'DRAFT', startAt: '2026-12-10T00:00:00Z', endAt: null, node: null, gates: [] }])
+        { no: 1, status: 'LIVE', startAt: '2026-11-01T00:00:00Z', endAt: null, node: null },
+        { no: 2, status: 'DRAFT', startAt: '2026-12-10T00:00:00Z', endAt: null, node: null }])
       const { processCalls } = server({
         quizRows: [{ ...QUIZ, latestVersionNo: 3, versionLabel: 'v1.2', changedSinceVersion: true, questionCount: 10,
           materialCount: 3, publicationCount: 1, published: true, livePublications: 1, answered: 312,
@@ -1167,10 +1167,10 @@ describe('the quiz\'s other languages (Q73a)', () => {
       const gaps = screen.getByTestId('preview-gaps')
       expect(gaps).toHaveAttribute('data-count', '6')
       expect(within(gaps).getAllByTestId('preview-gap').map((line) => line.textContent)).toEqual([
-        '· Questions 1, 2 have no explanation: in the answers explained they show only right or wrong.',
         '· The title is not written in English: Takers choosing English see it in Chinese.',
         '· The introduction is not written in English: Takers choosing English read it in Chinese.',
-        '· Questions 1, 2 are not written in English: Takers choosing English see them in Chinese.'])
+        '· Questions 1, 2 are not written in English: Takers choosing English see them in Chinese.',
+        '· Questions 1, 2 have no explanation: in the answers explained they show only right or wrong.'])
       // The question: its texts in the draft, its points, the time limit, and the language it is missing in.
       await userEvent.click(within(outline).getByTestId('preview-screen-q1'))
       const sources = within(screen.getByTestId('preview-sources')).getAllByTestId('preview-source')
@@ -1567,11 +1567,14 @@ describe('the question bank (F-S6b)', () => {
 
   it('imports a file\'s questions in batches of the limit, renumbered, with progress and the languages skipped',
     async () => {
-      const { processCalls } = server({ limits: { maxQuestions: 1000, maxPerAttempt: 100, importBatch: 2 },
+      const { posted, processCalls } = server({ limits: { maxQuestions: 1000, maxPerAttempt: 100, importBatch: 2 },
         processes: { QB_QUIZ_IMPORT_CHECK: [CHECKED], QB_QUIZ_IMPORT_QUESTIONS: [imported(8, 2), imported(9, 1)] } })
+      const summaryReads = () => posted.filter((call) => call.path.endsWith('qb.sponsor.quiz-question-summary')).length
       render(<App />)
       await userEvent.click(await screen.findByTestId('tab-questions'))
       await waitFor(() => expect(screen.getByTestId('bank-import')).toBeEnabled())
+      // The header and the questions' section share one read of the summary (F-S6d).
+      await waitFor(() => expect(summaryReads()).toBe(1))
       await userEvent.upload(screen.getByTestId('bank-import-file'), new File([JSON.stringify(FILE)], 'beans.json',
         { type: 'application/json' }))
       expect(await screen.findByTestId('bank-import-summary')).toHaveTextContent('3 questions in 2 batches, 0 files.')
@@ -1586,6 +1589,8 @@ describe('the question bank (F-S6b)', () => {
         hashes: { 'q1.stem': 'h3' } })
       // The whole file, then each batch, checked by the server.
       expect(processCalls('QB_QUIZ_IMPORT_CHECK')).toHaveLength(3)
+      // Read again once, after the last batch.
+      await waitFor(() => expect(summaryReads()).toBe(2))
       await expectAccessible()
     })
 

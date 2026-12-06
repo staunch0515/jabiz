@@ -20,7 +20,7 @@ const changes = (values: Partial<QuizChanges>): QuizChanges => ({ quizId: 'q', v
   titleChanged: false, headingChanged: false, materialsChanged: false, changedNos: [], removedCount: 0, ...values })
 
 const pub = (no: number, status: string, values: Partial<QuizPublication> = {}): QuizPublication =>
-  ({ no, status, startAt: '2026-12-05T01:00:00Z', endAt: null, node: null, gates: [], ...values })
+  ({ no, status, startAt: '2026-12-05T01:00:00Z', endAt: null, node: null, ...values })
 
 describe('the quiz library\'s words (board S8)', () => {
   it('say the version in use and what the draft changed', () => {
@@ -46,8 +46,6 @@ describe('the quiz library\'s words (board S8)', () => {
     expect(sizeLine(t, quiz({ questionCount: 6, materialCount: 0 }))).toBe('6 题')
     expect(usedLine(t, [pub(3, 'LIVE'), pub(4, 'DRAFT')], 'zh')).toBe('2 个发布：第 3 期进行中、第 4 期草稿')
     expect(usedLine(t, [pub(1, 'LIVE')], 'zh')).toBe('1 个发布：进行中')
-    expect(usedLine(t, [pub(1, 'LIVE', { gates: [{ zh: '高级茶客', en: 'Tea expert' }] })], 'zh'))
-      .toBe('1 个发布：进行中（高级茶客专享）')
     expect(usedLine(t, [pub(1, 'SCHEDULED')], 'zh')).toBe('1 个发布：12月5日开始')
     expect(usedLine(t, [pub(1, 'ENDED'), pub(2, 'ENDED')], 'zh')).toBe('2 个发布：都已结束')
     expect(usedLine(t, [1, 2, 3].map((no) => pub(no, 'ENDED', { node: { zh: '初级茶客' } })), 'zh'))

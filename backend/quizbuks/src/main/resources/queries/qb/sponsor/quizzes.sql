@@ -68,21 +68,13 @@ SELECT
     CAST(coalesce(n.live, 0) AS numeric(9, 0)) AS livePublications,
     CAST(coalesce(n.answered, 0) AS numeric(12, 0)) AS answered,
     -- Q119o (S8): every publication of the quiz, drafts too, in the order they were made (their keys are UUIDv7, so
-    -- "第 N 期" is the Nth made from it): its state, when it starts and ends, the name (in each language) of the node
-    -- passing it lights and the names of the nodes to light before answering it (an "exclusive" publication).
+    -- "第 N 期" is the Nth made from it): its state, when it starts and ends, and the name (in each language) of the node
+    -- passing it lights. The board's 「专享」 tag waits for the tier condition (deferred; Q119o PR).
     CAST((SELECT jsonb_agg(jsonb_build_object(
                      'no', pp.no, 'status', pp.status, 'startAt', pp.startAt, 'endAt', pp.endAt,
                      'node', (SELECT CAST(nd.{{QbTreeNodeDef.name}} AS jsonb) FROM {{QbTree}} t
                               JOIN {{QbTreeNodeDef}} nd ON nd.{{QbTreeNodeDef.versionId}} = t.{{QbTree.currentVersionId}}
-                              WHERE CAST(t.{{QbTree.treeId}} AS text) = pp.treeId AND nd.{{QbTreeNodeDef.nodeId}} = pp.nodeId),
-                     'gates', (SELECT jsonb_agg(CAST(gd.{{QbTreeNodeDef.name}} AS jsonb))
-                               FROM {{QbTreeNode}} tn
-                               CROSS JOIN jsonb_array_elements_text(CAST(coalesce(tn.{{QbTreeNode.beforeAnswer}}, '[]') AS jsonb)) AS ba(node)
-                               JOIN {{QbTree}} gt ON CAST(gt.{{QbTree.treeId}} AS text) = split_part(ba.node, '/', 1)
-                               JOIN {{QbTreeNodeDef}} gd ON gd.{{QbTreeNodeDef.versionId}} = gt.{{QbTree.currentVersionId}}
-                                                        AND gd.{{QbTreeNodeDef.nodeId}} = split_part(ba.node, '/', 2)
-                               WHERE tn.{{QbTreeNode.treeId}} = pp.treeId AND tn.{{QbTreeNode.nodeId}} = pp.nodeId
-                                 AND tn.{{QbTreeNode.active}}))
+                              WHERE CAST(t.{{QbTree.treeId}} AS text) = pp.treeId AND nd.{{QbTreeNodeDef.nodeId}} = pp.nodeId))
                  ORDER BY pp.no)
           FROM (SELECT row_number() OVER (ORDER BY CAST(p.{{QbPublication.publicationId}} AS text)) AS no,
                        p.{{QbPublication.status}} AS status, p.{{QbPublication.startAt}} AS startAt,

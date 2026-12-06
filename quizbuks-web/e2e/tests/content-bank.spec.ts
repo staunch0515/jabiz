@@ -166,7 +166,7 @@ test('opening the editor costs the same requests for 1000 questions as for 3 (F-
     page.on('request', record)
     await page.goto(`/sponsor/quizzes/${quizId}`)
     await page.getByTestId('tab-questions').click()
-    await expect(page.getByTestId('questions-count')).toContainText('full score')
+    await expect(page.getByTestId('questions-count')).toContainText(`${count} questions`)
     await expect(page.getByTestId('question').first()).toBeVisible()
     await page.waitForLoadState('networkidle')
     page.off('request', record)
@@ -181,7 +181,7 @@ test('opening the editor costs the same requests for 1000 questions as for 3 (F-
   await expect(page.getByTestId('questions-page')).toContainText('Page 1 of 20')
 })
 
-test('a Sponsor sets each question's difficulty and a publication draws one of each for a Taker (F-S7)', async ({ page,
+test("a Sponsor sets each question's difficulty and a publication draws one of each for a Taker (F-S7)", async ({ page,
   request }) => {
   const funded = await fundedSponsor(request, 1000, 'Dita')
   const quiz = await run(request, funded.token, 'QB_QUIZ_SAVE', { title: unique('Levels '), intro: null, cover: null,

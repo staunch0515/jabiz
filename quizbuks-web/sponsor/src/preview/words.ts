@@ -62,8 +62,8 @@ export interface LanguageGaps {
 }
 
 /**
- * What Takers will meet (S14 "学者会碰到的 3 处"): the questions without an explanation in one line, then per other
- * language its title, introduction, questions and explanations not written, each naming whom it affects and what they
+ * What Takers will meet (S14 "学者会碰到的 3 处"): per other language its title, introduction, questions and
+ * explanations not written, then the questions without an explanation in one line, each naming whom it affects and what they
  * see instead. The count is of places, not lines.
  */
 export function warnings(t: TFunction, ownName: (language: ContentLanguage) => string, base: ContentLanguage,
@@ -71,12 +71,8 @@ export function warnings(t: TFunction, ownName: (language: ContentLanguage) => s
   const nos = (gaps: readonly Gap[]) => gaps.map((gap) => gap.question).join(t('previewPage.nos'))
   const name = (language: ContentLanguage) => t(`quizEditor.languageNames.${language}`)
   const lines: string[] = []
-  const unexplained = baseGaps.filter((gap) => gap.kind === 'explanation')
-  if (unexplained.length > 0) {
-    lines.push(t(many('previewPage.warn.explanation', unexplained.length), { count: unexplained.length, nos: nos(unexplained),
-      these: unexplained.length === 2 ? '两' : ` ${unexplained.length} ` }))
-  }
-  let count = unexplained.length
+  // The board's order: each other language's gaps first, then the questions without an explanation.
+  let count = 0
   for (const { language, gaps } of others) {
     const translation = gaps.filter((gap) => gap.kind === 'translation')
     count += translation.length
@@ -92,6 +88,12 @@ export function warnings(t: TFunction, ownName: (language: ContentLanguage) => s
       lines.push(t(many('previewPage.warn.explanationText', explanations.length), { ...words, count: explanations.length, nos: nos(explanations) }))
     }
   }
+  const unexplained = baseGaps.filter((gap) => gap.kind === 'explanation')
+  if (unexplained.length > 0) {
+    lines.push(t(many('previewPage.warn.explanation', unexplained.length), { count: unexplained.length, nos: nos(unexplained),
+      these: unexplained.length === 2 ? '两' : ` ${unexplained.length} ` }))
+  }
+  count += unexplained.length
   return { count, lines }
 }
 

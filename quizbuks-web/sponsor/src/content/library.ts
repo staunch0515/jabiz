@@ -77,13 +77,11 @@ export function sizeLine(t: TFunction, quiz: Pick<QuizRow, 'questionCount' | 'ma
     : questions
 }
 
-/** A publication's state in the "used" line: "进行中", "草稿", "12月5日开始", with "（高级茶客专享）" when gated. */
+/** A publication's state in the "used" line: "进行中", "草稿", "12月5日开始". */
 export function publicationState(t: TFunction, publication: QuizPublication, language: string): string {
-  const state = publication.status === 'SCHEDULED' && publication.startAt
+  return publication.status === 'SCHEDULED' && publication.startAt
     ? t('rows.quizzes.states.starts', { date: shortDate(new Date(publication.startAt), language) })
     : t(`rows.quizzes.states.${publication.status}`, { defaultValue: publication.status })
-  const gate = publication.gates.map((name) => pickText(name, language).text).find((name) => name !== '')
-  return gate ? t('rows.quizzes.exclusive', { state, name: gate }) : state
 }
 
 /**

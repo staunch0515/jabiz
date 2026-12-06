@@ -17,14 +17,14 @@ import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { QB } from '../qb/messages'
 import { Link, navigate } from '../qb/router'
-import { isStale, publishVersion, readDraft, readQuestionRates, readQuestionSummary, readQuizChanges, readVersions,
+import { isStale, publishVersion, readDraft, readQuestionRates, readQuizChanges, readVersions,
   searchTranslations, type LanguageStatus, type QuizChanges } from './api'
 import { EditingProvider, formProblem, ProblemList, type Editing } from './editing'
 import { HeadingForm } from './HeadingForm'
 import { QuizTopicsField } from '../topics/QuizTopicsField'
 import { MaterialsPanel } from './MaterialsPanel'
 import { draftQuery, QUIZZES_PATH, QUIZZES_QUERY, versionsQuery } from './paths'
-import { QuestionsPanel, type ShownQuestion } from './QuestionsPanel'
+import { QuestionsPanel, type ShownQuestion, useQuestionSummary } from './QuestionsPanel'
 import { AiTranslationStrip, HeadingInLanguage, LanguagesForm, MaterialsInLanguage, QuestionsInLanguage,
   useLanguagesLeft } from './TranslationsPanel'
 import { EditorLanguageProvider, LanguageSwitch, useEditorLanguage } from '../editor/EditorLanguage'
@@ -314,8 +314,7 @@ function QuizEditorBody({ draft, generation, stale, open, setOpen, changes }: { 
   const { quiz, materials } = draft
   const [shown, setShown] = useState<ShownQuestion | null>(null)
   const onShown = useCallback((next: ShownQuestion | null) => setShown(next), [])
-  const summary = useQuery({ queryKey: [...QUIZZES_QUERY, 'question-summary', quiz.quizId],
-    queryFn: () => readQuestionSummary(quiz.quizId) })
+  const summary = useQuestionSummary(quiz.quizId)
   const versions = useQuery({ queryKey: versionsQuery(quiz.quizId), queryFn: () => readVersions(quiz.quizId),
     enabled: quiz.latestVersionNo > 0 })
   const products = useQuery({ queryKey: PRODUCTS_QUERY, queryFn: readMyProducts })

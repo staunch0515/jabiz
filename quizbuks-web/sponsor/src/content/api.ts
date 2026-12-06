@@ -78,8 +78,6 @@ export interface QuizPublication {
   endAt: string | null
   /** The name, in each language, of the node passing it lights; null when it lights none. */
   node: I18nText | null
-  /** The names of the nodes to light before answering it (an exclusive publication). */
-  gates: I18nText[]
 }
 
 /** What a draft changed since its latest version (Q119o, `qb.sponsor.quiz-changes`). */
@@ -708,7 +706,6 @@ export function publicationsOf(value: unknown): QuizPublication[] {
     startAt: str(item.startAt),
     endAt: str(item.endAt),
     node: textsOf(item.node),
-    gates: Array.isArray(item.gates) ? item.gates.map(textsOf).filter((g): g is I18nText => !!g) : [],
   }))
 }
 
