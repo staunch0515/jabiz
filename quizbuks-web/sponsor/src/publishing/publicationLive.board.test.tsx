@@ -1,6 +1,7 @@
 import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import '../messages'
@@ -152,6 +153,16 @@ describe('board S12 进行中的发布', () => {
     await waitFor(() => expect(line('share'))
       .toHaveTextContent(/^分享奖励开：朋友 7 天内合格，分享的人也得试饮装 1 份 · 已有 3 位朋友来过$/))
     await waitFor(() => expect(line('fees')).toHaveTextContent(/^没有按条件计费的项目 · 预付 0$/))
+
+    // 实况 is always open, with no 「收起」; 每天答题的人 above 最难的 3 道题 at any width.
+    const liveCard = screen.getByTestId('editor-section-live')
+    expect(within(liveCard).getByRole('heading', { level: 2 })).toHaveTextContent(/^实况$/)
+    expect(within(liveCard).queryByText('收起')).toBeNull()
+    expect(within(live).getByTestId('live-hardest').parentElement).toHaveClass('flex-col')
+    // 分享与推广 open: the prize named, with what it is worth, as the closed line names it.
+    await userEvent.click(screen.getByTestId('tab-share'))
+    await waitFor(() => expect(screen.getByTestId('summary-referral')).toHaveTextContent('试饮装 1 份（值 100 学分）'))
+    expect(screen.getByTestId('editor-section-live')).toHaveAttribute('data-open', 'true')
 
     // The ways on: buttons, not underlined links.
     for (const id of ['publication-analytics-link', 'publication-transactions', 'publication-tree']) {

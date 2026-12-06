@@ -279,10 +279,17 @@ for (const appearance of ['light', 'dark'] as const) {
     await expectAccessible(page, at('sponsor account'))
     // F-F3d: at the widest screen the page's main button stays by the title (F-F1's rule on the Sponsor pages).
     await page.setViewportSize({ width: WIDE_SCREEN, height: 900 })
-    for (const [area, tab, button] of [['quizzes', undefined, 'new-quiz'], ['publications', undefined, 'new-publication']] as const) {
+    for (const [area, tab, button] of [['quizzes', undefined, 'new-quiz']] as const) {
       await openArea(page, area, tab)
       await expectBesideTitle(page, button)
     }
+    // Board S10 (Q119p): 新建发布 at the head's right with 提交全部草稿, in the head on a phone too.
+    await openArea(page, 'publications')
+    await expect(page.getByTestId('new-publication')).toBeVisible()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(page.getByTestId('new-publication')).toBeVisible()
+    await expect(page.getByTestId('page-fab')).toHaveCount(0)
+    await page.setViewportSize({ width: WIDE_SCREEN, height: 900 })
     // Boards S29 / S29b: the library's and the products' add sit at the head's right, at every width (Q119n).
     for (const [tab, button] of [['library', 'asset-add'], ['products', 'product-add']] as const) {
       await openArea(page, 'company', tab)
@@ -407,7 +414,6 @@ for (const appearance of ['light', 'dark'] as const) {
     await expectAccessible(page, at('sponsor publication audience and rewards'))
     // Q47: who it is for, with a condition switched on.
     await openSection(page, 'audience')
-    await page.getByTestId('audience-add').click()
     await page.getByTestId('audience-gender-on').click()
     await whereTheStepOpens(page)
     await expectAccessible(page, at('sponsor publication customer matching'))

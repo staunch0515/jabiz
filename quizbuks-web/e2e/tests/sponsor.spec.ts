@@ -78,7 +78,6 @@ test('a Sponsor publishes a quiz version through review and runs the publication
   // 4. Everyone, with no matching conditions (Q47).
   await openSection(page, 'audience')
   // Q119p (S11): the regions are a condition row, added from 「＋ 加条件」 and ticked from its chip.
-  await page.getByTestId('audience-add').click()
   await page.getByTestId('audience-regions-on').click()
   await page.getByTestId('audience-regions-values').click()
   await page.getByTestId('publication-regions').getByRole('checkbox', { name: 'Global' }).click()

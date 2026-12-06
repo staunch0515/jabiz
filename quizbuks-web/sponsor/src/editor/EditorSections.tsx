@@ -63,29 +63,48 @@ export function SectionOutline({ sections, open, onOpen, plain }: { sections: re
  * One section: its heading is the button that opens or closes it (the accordion's pattern: the mark, the title, the
  * line of what it holds while closed, and "Change" / "Done"), then its body.
  */
-export function SectionCard({ section, open, onToggle, readOnly, children }: { section: EditorSection; open: boolean
+export function SectionCard({ section, open, onToggle, readOnly, outlineMarks, fixed, children }: {
+  section: EditorSection; open: boolean
   onToggle: () => void
   /** Q119p (S12): opened only to look at, its button says "View" (「看」) and it has no mark. */
   readOnly?: boolean
+  /** Q119p (S11, S12): the marks are only in the outline; open, a section is its heading alone (no mark, no "Done"). */
+  outlineMarks?: boolean
+  /** Q119p (S12 实况): always open, a heading and no button. */
+  fixed?: boolean
   children: ReactNode }) {
   const { t } = useTranslation(SPONSOR)
   const id = `section-${section.key}`
+  if (fixed || (open && outlineMarks)) {
+    return (
+      <section id={id} aria-labelledby={`${id}-title`} data-testid={`editor-section-${section.key}`} data-open="true"
+        className="bg-card border-primary scroll-mt-24 rounded-2xl border-2">
+        <h2 id={`${id}-title`} tabIndex={-1} className="px-5 pt-5 text-lg font-bold outline-none"
+          data-testid={`tab-${section.key}`}>{section.title}</h2>
+        <div id={`${id}-body`} className="flex flex-col gap-6 px-5 pt-4 pb-5">{children}</div>
+      </section>
+    )
+  }
   return (
     <section id={id} aria-labelledby={`${id}-title`} data-testid={`editor-section-${section.key}`}
       data-open={open ? 'true' : 'false'} className="bg-card scroll-mt-24 rounded-2xl border">
       <h2 id={`${id}-title`} className="text-base">
         <button type="button" aria-expanded={open} aria-controls={`${id}-body`} data-testid={`tab-${section.key}`}
           onClick={onToggle}
-          className={cn('hover:bg-accent/40 flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl px-5 py-4 text-left',
+          className={cn('hover:bg-accent/40 flex w-full items-center gap-3 rounded-2xl px-5 py-4 text-left',
             'focus-visible:ring-ring outline-none focus-visible:ring-2 focus-visible:ring-inset')}>
-          {!readOnly && <Mark mark={section.mark} className="size-5" />}
-          <span className="font-semibold">{section.title}</span>
-          {!open && section.summary && (
-            <span className="text-muted-foreground min-w-0 flex-[1_1_16rem] truncate text-sm font-normal">
-              {section.summary}
-            </span>
-          )}
-          <span aria-hidden className="ms-auto inline-flex h-8 items-center rounded-full border px-3 text-sm font-medium">
+          {/* The title and its line in one column (the line under the title when narrow, written out in full), so the
+              button keeps its place at the right whatever the line's length (Q119p, S11 / S12 at 390). */}
+          <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
+            {!readOnly && !outlineMarks && <Mark mark={section.mark} className="size-5 self-center" />}
+            <span className="font-semibold">{section.title}</span>
+            {!open && section.summary && (
+              <span className="text-muted-foreground min-w-0 flex-[1_1_16rem] text-sm font-normal break-words">
+                {section.summary}
+              </span>
+            )}
+          </span>
+          <span aria-hidden className="inline-flex h-8 shrink-0 items-center rounded-full border px-3 text-sm font-medium">
             {open ? t('editorPage.close') : t(readOnly ? 'editorPage.view' : 'editorPage.edit')}
           </span>
         </button>

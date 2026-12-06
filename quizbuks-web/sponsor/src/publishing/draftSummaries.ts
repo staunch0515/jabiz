@@ -86,7 +86,8 @@ export function useDraftSummaries() {
     const count = prize ? form.maxWinners.trim() : form.budgetCap.trim()
     const untouched = tiers.length === 0 && count === '' && form.prizeName.trim() === ''
     const rewardUnset = [untouched && t('publishing.sectionLine.method'), tiers.length === 0 && t('publishing.sectionLine.tiers'),
-      count === '' && (prize ? t('publishing.sectionLine.copies') : t('publishing.sectionLine.budget'))]
+      // Board S11: an untouched reward still asks 「份数」, the board's default being a prize.
+      count === '' && (prize || untouched ? t('publishing.sectionLine.copies') : t('publishing.sectionLine.budget'))]
       .filter((part): part is string => !!part)
     const reward = rewardUnset.length > 0 ? t('publishing.sectionLine.notSet', { items: join(rewardUnset) })
       : [

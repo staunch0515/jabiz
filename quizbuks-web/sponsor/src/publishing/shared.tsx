@@ -235,6 +235,18 @@ export interface SummaryValues {
   referral?: ReferralPolicy | null
 }
 
+/** A prize of the publication's, named with what it is worth (its highest tier's reward). */
+function usePrizeWorth() {
+  const { t } = useTranslation(SPONSOR)
+  return (values: Pick<SummaryValues, 'prizeName' | 'maxReward' | 'tiers'>) => {
+    const prize = values.prizeName?.trim() || t('publishing.sectionLine.prize')
+    const worth = values.maxReward ?? values.tiers.reduce<string | null>((top, tier) =>
+      top === null || Number(tier.reward) > Number(top) ? tier.reward : top, null)
+    return worth === null || Number(worth) === 0 ? t('publishing.sectionLine.prizeOne', { prize })
+      : t('publishing.sectionLine.prizeWorth', { prize, amount: formatKudos(worth) })
+  }
+}
+
 /** What a publication is: its version, audience, time, marks and money, and its tiers. Amounts in Kudos. */
 /** The conditions in a line each criterion: "Gender: Female, Other · Age: 20–39 years"; none is everybody. */
 export function useConditionsText(): (conditions: readonly Condition[]) => string {
@@ -279,6 +291,7 @@ function useSummaryItems(values: SummaryValues): DescriptionItem[] {
   const notSet = t('publishing.notSet')
   const noLimit = t('publishing.noLimit')
   const methodLabel = useRewardMethodLabel()
+  const prizeWorth = usePrizeWorth()
   const audienceLabel = useAudienceLabel()
   const deliveryLabel = useDigitalDeliveryLabel()
   const conditionsText = useConditionsText()
@@ -350,7 +363,10 @@ function useSummaryItems(values: SummaryValues): DescriptionItem[] {
     ] : []),
     ...(values.referral !== undefined ? [{ key: 'referral', label: t('publishing.referral.title'),
       value: <span data-testid="summary-referral">{values.referral
-        ? t('publishing.summary.referral', { quota: values.referral.quota, amount: formatKudos(values.referral.amount),
+        ? t('publishing.summary.referral', { quota: values.referral.quota,
+          // Q119p (S12): a prize is named with what it is worth, as the closed line names it (「试饮装 1 份（值 100 学分）」).
+          amount: values.referral.method === 'OFFLINE_REDEEM' || values.referral.method === 'DIGITAL_PRIZE'
+            ? prizeWorth(values) : formatKudos(values.referral.amount),
           method: methodLabel(values.referral.method), days: values.referral.days,
           rules: values.referral.refereeRules.length === 0 ? t('publishing.summary.referralAnybody')
             : values.referral.refereeRules.map((rule) => t(`publishing.referral.rule.${rule}`)).join(' · ') })

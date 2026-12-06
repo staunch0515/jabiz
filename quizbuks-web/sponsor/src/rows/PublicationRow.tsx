@@ -123,8 +123,9 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
         ? <RowFigure testId="publication-answered" value={t('rows.publication.answered', { count: n(p.completions) })}
           label={t('rows.publication.passed', { count: n(p.passes) })} />
         : draft && missing && missing.length > 0
-          ? <RowFigure testId="publication-answered" value={t('rows.publication.missing', { count: missing.length })}
-            label={missingText(missing)} />
+          // S10: the items still to do run under 「还差 3 项」 in a column wide enough not to leave a character alone.
+          ? <RowFigure testId="publication-answered" className="flex-[0_0_11rem]"
+            value={t('rows.publication.missing', { count: missing.length })} label={missingText(missing)} />
           : <RowFigure testId="publication-answered"
             className="[&>span:first-child]:text-muted-foreground [&>span:first-child]:text-sm"
             value={draft ? t('rows.publication.draft')

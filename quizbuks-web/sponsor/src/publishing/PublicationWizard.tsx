@@ -996,13 +996,12 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
                 onChange: (regions) => set('regions', regions) }}
               items={customItems.data} steps={count?.steps} reached={count?.reached}
               sponsorName={sponsor.data?.company}
+              countLine={publicationId
+                ? <AudienceCountLine count={count} pending={counted.isFetching || dirty || save.isPending} /> : undefined}
               charged={feeQuote.data?.quote.enabled ?? false} onChange={(next) => {
               setEditedConditions(next)
               touch()
             }} />}
-          {publicationId && (
-            <AudienceCountLine count={count} pending={counted.isFetching || dirty || save.isPending} />
-          )}
           {counted.isError && <p className="text-destructive text-sm" role="alert">{problemText(counted.error)}</p>}
         </div>
       )}
@@ -1175,6 +1174,8 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     // Only leaving a section saves (nothing is typed while every section is closed), one save at a time.
     if (open !== null && dirty && !locked && !save.isPending && !run('stay', { quiet: true })) return
     setOpen(key)
+    // The card's button gives way to the open section's heading: the focus goes there, not to the page.
+    if (key) requestAnimationFrame(() => document.getElementById(`section-${key}-title`)?.focus({ preventScroll: true }))
   }
   const openCheck = () => {
     openSection('check')
@@ -1182,8 +1183,8 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   }
 
   const status = publicationId && (
-    <span className={cn('text-sm', blocked ? 'text-warning' : 'text-muted-foreground')} role="status"
-      data-testid="publication-saved-at">
+    <span className={cn('bg-muted inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold',
+      blocked ? 'text-warning' : 'text-muted-foreground')} role="status" data-testid="publication-saved-at">
       {save.isPending ? t('publishing.wizard.autosaving') : blocked ? t('publishing.wizard.notSaved')
         : dirty ? t('publishing.wizard.autosaving') : t('publishing.wizard.autosaved')}
     </span>
@@ -1219,8 +1220,9 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
           )}
         </aside>
         <form noValidate className="flex min-w-0 flex-col gap-3" onSubmit={(event) => event.preventDefault()}>
-          {sections.map((section) => (
-            <SectionCard key={section.key} section={section} open={open === section.key}
+          {/* Q119p (S11): 检查并提交 is an entry of the outline; its card is there only while it is open. */}
+          {sections.filter((section) => section.key !== 'check' || open === 'check').map((section) => (
+            <SectionCard key={section.key} section={section} open={open === section.key} outlineMarks
               onToggle={() => openSection(open === section.key ? null : section.key)}>
               {sectionBodies[section.key]}
               {saveProblems.length > 0 && (

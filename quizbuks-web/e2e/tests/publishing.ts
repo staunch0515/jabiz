@@ -94,7 +94,7 @@ export type DraftSection = 'quiz' | 'name' | 'time' | 'reward' | 'gain' | 'audie
 export async function openSection(page: Page, section: DraftSection) {
   const wizard = page.getByTestId('publication-wizard')
   await expect(wizard).toBeVisible()
-  if (await wizard.getAttribute('data-section') !== section) await page.getByTestId(`tab-${section}`).click()
+  if (await wizard.getAttribute('data-section') !== section) await page.getByTestId(`outline-${section}`).click()
   await expect(wizard).toHaveAttribute('data-section', section)
 }
 

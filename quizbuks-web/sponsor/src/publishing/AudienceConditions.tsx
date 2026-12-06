@@ -62,7 +62,7 @@ const pill = 'h-7 rounded-full border px-2.5 text-sm'
  * values; the server checks them (`QB_AUDIENCE_*`).
  */
 export function AudienceConditions({ value, onChange, disabled, rules, charged, regions, items, steps, reached,
-  sponsorName }: {
+  sponsorName, countLine }: {
   value: Condition[]
   /** The regions' row, first (absent: none, as for a challenge). */
   regions?: RegionsRow
@@ -80,6 +80,8 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
   reached?: AudienceCount['reached']
   /** The Sponsor's name, for the note on the custom items (「回答云岭茶舍的 1 个问题」). */
   sponsorName?: string | null
+  /** Q119p (S11): the count (「现在满足条件的学者 约 640 人」), first in the pale panel ending the section, the note beside it. */
+  countLine?: ReactNode
 }) {
   const { t, i18n } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
@@ -124,10 +126,12 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
       </span>
     ) : null
   }
-  const leftText = (step: { count: number | null; fewerThan: number | null } | null | undefined) => !step ? null
-    : step.count == null ? t('publishing.audience.leftFewer', { n: step.fewerThan ?? 20 })
-      : t('publishing.audience.left', { n: step.count.toLocaleString(lang) })
   const active = all.filter((criterion) => find(criterion.key))
+  // The last row leaves what the count says, 「约 640 人」: 「剩 约 640」 (board S11).
+  const lastKey = active.length > 0 ? active[active.length - 1].key : 'regions'
+  const leftText = (key: string, step: { count: number | null; fewerThan: number | null } | null | undefined) => !step ? null
+    : step.count == null ? t('publishing.audience.leftFewer', { n: step.fewerThan ?? 20 })
+      : t(key === lastKey ? 'publishing.audience.leftAbout' : 'publishing.audience.left', { n: step.count.toLocaleString(lang) })
   const used = active.filter((criterion) => isCustomKey(criterion.key))
 
   const valuesOf = (criterion: Criterion, condition: Condition, comparison: Comparison): string[] => {
@@ -150,7 +154,7 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
           <span className="font-medium">{label}</span>
           <span className="text-muted-foreground text-xs">{source}</span>
         </span>
-        <Select value={comparison} disabled={disabled || comparisons.length < 2}
+        <Select value={comparison} disabled={disabled}
           onValueChange={(next) => onComparison?.(next as Comparison)}>
           <SelectTrigger aria-label={t('publishing.audience.opLabel', { item: label })} className="h-8 w-auto min-w-24"
             data-testid={`audience-${key}-cmp`}><SelectValue /></SelectTrigger>
@@ -212,7 +216,7 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
     rows.push(row({ key: 'regions', label, source: t('publishing.audience.fromProfile'), comparison: 'oneOf',
       comparisons: ['oneOf'], values: regions.options.filter((r) => regions.value.includes(r)).map(regions.label),
       editor: checkboxes('regions', label, regions.options, regions.value, regions.label, regions.onChange),
-      left: leftText(reached),
+      left: leftText('regions', reached),
       onRemove: () => { setRegionsOn(false); regions.onChange([]) },
       notes: regions.problem && <p className="text-destructive text-sm" data-testid="publication-regions-error">{regions.problem}</p> }))
   }
@@ -265,7 +269,7 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
           min: next === 'atMost' ? lo : condition.min ?? lo,
           max: next === 'atLeast' ? hi : condition.max ?? hi })
       },
-      left: leftText(steps?.find((s) => s.key === criterion.key)),
+      left: leftText(criterion.key, steps?.find((s) => s.key === criterion.key)),
       onRemove: () => put(criterion.key, null),
       notes: <>
         {closed && <p className="text-destructive text-sm" role="alert">{t('publishing.audience.closedOn')}</p>}
@@ -289,79 +293,93 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
         )}
       <AddCondition disabled={disabled} items={items}
         profile={[
-          ...(regions && !showRegions ? [{ key: 'regions', label: t('publishing.audience.regionsItem'), price: null,
-            closed: false, onAdd: () => setRegionsOn(true) }] : []),
-          ...all.filter((criterion) => !find(criterion.key) && !isCustomKey(criterion.key)).map((criterion) => ({
+          ...(regions ? [{ key: 'regions', label: t('publishing.audience.regionsItem'), price: null, closed: false,
+            added: showRegions, onAdd: () => setRegionsOn(true) }] : []),
+          ...all.filter((criterion) => !isCustomKey(criterion.key)).map((criterion) => ({
             key: criterion.key, label: labelOf(criterion.key), price: priceOf(criterion),
-            closed: ruleOf(criterion.key)?.enabled === false, onAdd: () => turnOn(criterion) })),
+            closed: ruleOf(criterion.key)?.enabled === false, added: !!find(criterion.key), onAdd: () => turnOn(criterion) })),
         ]}
-        custom={all.filter((criterion) => !find(criterion.key) && isCustomKey(criterion.key)
-          && itemOf(criterion.key)?.status === 'ACTIVE').map((criterion) => ({
+        custom={all.filter((criterion) => isCustomKey(criterion.key)
+          && (itemOf(criterion.key)?.status === 'ACTIVE' || !!find(criterion.key))).map((criterion) => ({
           key: criterion.key, label: labelOf(criterion.key), price: priceOf(criterion),
-          closed: ruleOf(criterion.key)?.enabled === false, onAdd: () => turnOn(criterion) }))} />
-      {used.length > 0 && (
-        <p className="text-muted-foreground text-sm" data-testid="audience-prompt-note">
-          {t('publishing.audience.promptNamed', {
-            items: used.map((criterion) => t('publishing.audience.quoted', { text: labelOf(criterion.key) }))
-              .join(t('rows.publication.itemsJoin')),
-            sponsor: sponsorName?.trim() || t('publishing.audience.theSponsor'),
-            count: used.length,
-          })}
-        </p>
+          closed: ruleOf(criterion.key)?.enabled === false, added: !!find(criterion.key), onAdd: () => turnOn(criterion) }))} />
+      {(countLine || used.length > 0) && (
+        <div className="bg-primary/10 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-4 py-3.5"
+          data-testid="audience-count-panel">
+          {countLine}
+          {used.length > 0 && (
+            <p className="min-w-0 flex-[1_1_16rem] text-sm leading-relaxed" data-testid="audience-prompt-note">
+              {t('publishing.audience.promptNamed', {
+                items: used.map((criterion) => t('publishing.audience.quoted', { text: labelOf(criterion.key) }))
+                  .join(t('rows.publication.itemsJoin')),
+                sponsor: sponsorName?.trim() || t('publishing.audience.theSponsor'),
+                count: used.length,
+              })}
+            </p>
+          )}
+        </div>
       )}
     </div>
   )
 }
 
-interface Addable { key: string; label: string; price: ReactNode; closed: boolean; onAdd: () => void }
+interface Addable { key: string; label: string; price: ReactNode; closed: boolean; added: boolean; onAdd: () => void }
 
-/** 「＋ 加条件」: the items not used yet, found by name (「找条件项目」), in the groups the page has built. */
+/**
+ * 「＋ 加条件」 as board S11 draws it: a box always open under the conditions, 「找条件项目」 beside its title, then every
+ * item in its group's column (those in use too: pressed, they go to their row's values).
+ */
 function AddCondition({ disabled, profile, custom, items }: { disabled: boolean; profile: Addable[]; custom: Addable[]
   items?: readonly CustomItem[] }) {
   const { t } = useTranslation(SPONSOR)
-  const [open, setOpen] = useState(false)
+  const id = useId()
   const [q, setQ] = useState('')
   const match = (item: Addable) => item.label.toLowerCase().includes(q.trim().toLowerCase())
   const groups = [
     { key: 'profile', name: t('publishing.audience.groups.profile'), list: profile.filter(match) },
     ...(items !== undefined ? [{ key: 'custom', name: t('publishing.audience.groups.custom'), list: custom.filter(match) }] : []),
   ]
+  const pick = (item: Addable) => {
+    if (!item.added) item.onAdd()
+    // Added (now or before): on to its row's values, to set or change them.
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-testid="audience-${item.key}-values"]`)?.focus())
+  }
   return (
-    <Popover open={open} onOpenChange={(next) => { setOpen(next); if (!next) setQ('') }}>
-      <PopoverTrigger asChild>
-        <Button type="button" variant="outline" size="sm" className="w-fit rounded-full" disabled={disabled}
-          data-testid="audience-add">
-          {t('publishing.audience.add')}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 p-3">
+    <div role="group" aria-labelledby={`${id}-title`} className="flex flex-col gap-3 rounded-xl border p-3.5"
+      data-testid="audience-add">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <span id={`${id}-title`} className="flex-1 font-semibold">{t('publishing.audience.add')}</span>
         <Input value={q} onChange={(event) => setQ(event.target.value)} placeholder={t('publishing.audience.find')}
-          aria-label={t('publishing.audience.find')} data-testid="audience-find" />
+          aria-label={t('publishing.audience.find')} data-testid="audience-find"
+          className="h-9 w-full rounded-full sm:w-56" />
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {groups.map((group) => (
-          <div key={group.key} role="group" aria-label={group.name} className="flex flex-col gap-1"
+          <div key={group.key} role="group" aria-label={group.name} className="flex min-w-0 flex-col gap-1.5"
             data-testid={`audience-add-${group.key}`}>
-            <span className="text-muted-foreground text-xs">{group.name}</span>
+            <span className="text-muted-foreground text-xs font-semibold">{group.name}</span>
             {group.list.map((item) => (
-              <button key={item.key} type="button" disabled={item.closed} data-testid={`audience-${item.key}-on`}
-                className="hover:bg-accent focus-visible:ring-ring flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none focus-visible:ring-2 disabled:opacity-50"
-                onClick={() => { item.onAdd(); setOpen(false); setQ('') }}>
+              <button key={item.key} type="button" disabled={disabled || (item.closed && !item.added)}
+                data-testid={`audience-${item.key}-on`} data-added={item.added ? 'true' : 'false'}
+                className="bg-muted/60 hover:bg-accent focus-visible:ring-ring flex min-h-8 flex-wrap items-center justify-between gap-x-2 rounded-md px-2.5 py-1.5 text-left text-sm outline-none focus-visible:ring-2 disabled:opacity-50"
+                onClick={() => pick(item)}>
                 <span>{item.label}</span>
                 {item.price}
               </button>
             ))}
             {group.key === 'custom' && (
               <Link to={CUSTOM_ITEMS_PATH} data-testid="audience-new-item"
-                className="hover:bg-accent text-primary flex items-center gap-1 rounded-md px-2 py-1.5 text-sm">
+                className="hover:bg-accent text-primary flex min-h-8 items-center gap-1 rounded-md px-2.5 py-1.5 text-sm">
                 <Plus aria-hidden className="size-4" />{t('publishing.audience.newItem')}
               </Link>
             )}
           </div>
         ))}
-        {groups.every((group) => group.list.length === 0) && q.trim() !== '' && (
-          <p className="text-muted-foreground text-sm">{t('publishing.audience.notFound')}</p>
-        )}
-      </PopoverContent>
-    </Popover>
+      </div>
+      {groups.every((group) => group.list.length === 0) && q.trim() !== '' && (
+        <p className="text-muted-foreground text-sm">{t('publishing.audience.notFound')}</p>
+      )}
+    </div>
   )
 }
 
@@ -369,9 +387,9 @@ function AddCondition({ disabled, profile, custom, items }: { disabled: boolean;
 export function AudienceCountLine({ count, pending }: { count: AudienceCount | null; pending: boolean }) {
   const { t } = useTranslation(SPONSOR)
   return (
-    <p className="flex flex-wrap items-baseline gap-2 text-sm" data-testid="audience-count">
-      <span className="text-muted-foreground">{t('publishing.audience.countNow')}</span>
-      <span role="status" className="font-semibold" data-testid="audience-count-result">
+    <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1" data-testid="audience-count">
+      <span>{t('publishing.audience.countNow')}</span>
+      <span role="status" className="text-primary text-2xl font-extrabold" data-testid="audience-count-result">
         {pending || count == null ? t('publishing.audience.counting') : count.count == null
           ? t('publishing.audience.fewer', { n: count.fewerThan ?? 20 })
           : t('publishing.audience.about', { n: count.count.toLocaleString() })}

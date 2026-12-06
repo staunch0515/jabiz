@@ -100,8 +100,8 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
               : shortDate(end, lang, true)} />
           : <Figure testId="live-when" value={whenLabel(when)} label={t('publishing.live.time')} />}
       </div>
-      <div className="flex flex-wrap gap-6">
-        <section aria-labelledby="live-days-title" className="flex min-w-0 flex-[1_1_18rem] flex-col gap-2"
+      <div className="flex flex-col gap-6">
+        <section aria-labelledby="live-days-title" className="flex min-w-0 flex-col gap-2"
           data-testid="live-days">
           <h3 id="live-days-title" className="text-sm font-semibold">{t('publishing.live.days')}</h3>
           {/* The numbers are in the bars' names; the heights only draw them. */}
@@ -117,16 +117,16 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
             ))}
           </ol>
         </section>
-        <section aria-labelledby="live-hard-title" className="flex min-w-0 flex-[1_1_18rem] flex-col gap-2"
+        <section aria-labelledby="live-hard-title" className="flex min-w-0 flex-col gap-1.5"
           data-testid="live-hardest">
           <h3 id="live-hard-title" className="text-sm font-semibold">{t('publishing.live.hardest')}</h3>
           {hardest.length === 0
             ? <p className="text-muted-foreground text-sm">{t('publishing.live.hardestNone')}</p>
             : (
-              <ul className="flex flex-col divide-y">
+              <ul className="flex flex-col">
                 {hardest.map((q) => (
-                  <li key={q.questionNo} className="flex items-baseline gap-3 py-2 text-sm" data-testid="live-hard-question">
-                    <span className="min-w-0 flex-1 truncate">{t('publishing.live.question', { no: q.questionNo, stem: q.stem })}</span>
+                  <li key={q.questionNo} className="flex items-center gap-3 border-t py-2 text-sm" data-testid="live-hard-question">
+                    <span className="min-w-0 flex-1 break-words">{t('publishing.live.question', { no: q.questionNo, stem: q.stem })}</span>
                     <span className="text-warning shrink-0 font-semibold tabular-nums">
                       {t('publishing.live.rightRate', { rate: percent(q.correctRate, lang) })}
                     </span>

@@ -13,7 +13,6 @@ import { PUBLICATION_STATUSES, PUBLISHING_LIMITS, searchPublications, type Publi
 import { NEW_PUBLICATION, publicationPath, PUBLICATIONS_QUERY } from './paths'
 import { useDebounced } from './shared'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
-import { mainAction } from '../shell/mainAction'
 import { SubmitAllDraftsButton } from './SubmitAllDrafts'
 import { PublicationRowMenu } from './PublicationRowMenu'
 
@@ -141,20 +140,23 @@ export function PublicationListPage() {
   return (
     <section className="flex flex-col gap-4" data-testid="publication-list">
       <AreaPageHeader title={t('publishing.list.title')} description={t('publishing.list.intro')}
-        primaryAction={mainAction({ label: t('publishing.list.new'), icon: Plus, testId: 'new-publication',
-          onClick: () => navigate(publicationPath(NEW_PUBLICATION)) })}
         actions={
+          // Q119p (S10): both at the head's right, 新建发布 last; on a phone too (not a floating button).
           <div className="flex flex-wrap gap-2">
             {/* D-Q103-5: every draft into review, one by one; those refused are listed with the reasons. */}
             <SubmitAllDraftsButton />
+            <Button className="rounded-full" data-testid="new-publication"
+              onClick={() => navigate(publicationPath(NEW_PUBLICATION))}>
+              <Plus aria-hidden />{t('publishing.list.new')}
+            </Button>
           </div>
         } />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <FilterChips chips={chips} value={chip} onChange={choose} testId="publication-filter" />
-        <form role="search" className="flex w-full max-w-xs flex-col gap-2" onSubmit={(event) => event.preventDefault()}>
+        <form role="search" className="flex w-full flex-col gap-2 sm:max-w-xs" onSubmit={(event) => event.preventDefault()}>
           <Label htmlFor={`${id}-search`} className="sr-only">{t('publishing.list.search')}</Label>
           <Input id={`${id}-search`} type="search" value={search} maxLength={PUBLISHING_LIMITS.name} autoComplete="off"
-            placeholder={t('publishing.list.search')} data-testid="publication-search" onChange={(event) => {
+            className="rounded-full" placeholder={t('publishing.list.search')} data-testid="publication-search" onChange={(event) => {
               setSearch(event.target.value)
               setPageIndex(0)
             }} />

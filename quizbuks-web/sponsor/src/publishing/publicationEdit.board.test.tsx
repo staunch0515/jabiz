@@ -142,6 +142,18 @@ describe('board S11 编辑发布（草稿）', () => {
     expect(within(outline.parentElement!).getByTestId('publication-todo'))
       .toHaveTextContent('还差 3 项才能提交：时间、奖励、英文的名称')
     expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(0)
+    // The status a pill by the title; the marks only in the outline: none on the cards, and the open section is its
+    // heading alone (no mark, no 「收起」); 检查并提交 is an entry of the outline, not a card.
+    expect(screen.getByRole('heading', { level: 1 })).toContainElement(screen.getByTestId('publication-saved-at'))
+    for (const key of ['quiz', 'name', 'time', 'reward', 'gain', 'share', 'fees']) {
+      expect(within(screen.getByTestId(`tab-${key}`)).queryByRole('img')).toBeNull()
+    }
+    const open = screen.getByTestId('editor-section-audience')
+    expect(within(open).getByRole('heading', { level: 2 })).toHaveTextContent(/^谁能看、谁能答$/)
+    expect(within(open).queryByText('收起')).toBeNull()
+    expect(screen.queryByTestId('editor-section-check')).toBeNull()
+    expect(screen.getAllByTestId(/^editor-section-/).map((card) => card.dataset.testid?.slice(15)))
+      .toEqual(['quiz', 'name', 'time', 'reward', 'gain', 'audience', 'share', 'fees'])
 
     // The closed sections' lines, the ones not done orange.
     expect(screen.getByTestId('publication-summary-quiz'))
@@ -149,7 +161,7 @@ describe('board S11 编辑发布（草稿）', () => {
     expect(screen.getByTestId('publication-summary-name')).toHaveTextContent(/^中文、日文已写；英文的名称还没写$/)
     expect(screen.getByTestId('publication-summary-name')).toHaveClass('text-warning')
     expect(screen.getByTestId('publication-summary-time')).toHaveTextContent(/^还没设：开始和截止$/)
-    expect(screen.getByTestId('publication-summary-reward')).toHaveTextContent(/^还没设：奖励方式、分数档位、预算$/)
+    expect(screen.getByTestId('publication-summary-reward')).toHaveTextContent(/^还没设：奖励方式、分数档位、份数$/)
     await waitFor(() => expect(screen.getByTestId('publication-summary-gain'))
       .toHaveTextContent(/^点亮「茶山」的「遮阴树与生物多样性」（23 人在等）；奖励在上一节$/))
     expect(screen.getByTestId('publication-summary-share')).toHaveTextContent(/^不开分享奖励 · 不用共享视频$/)
@@ -166,7 +178,7 @@ describe('board S11 编辑发布（草稿）', () => {
     expect(within(section).getByTestId('publication-audience-PUBLIC')).toHaveTextContent('按条件')
     expect(within(section).getByTestId('publication-audience-INVITED')).toHaveTextContent('只给我邀请的人')
     const list = await within(section).findByRole('list', { name: '满足以下全部' })
-    await waitFor(() => expect(within(list).getByTestId('audience-c-cups-left')).toHaveTextContent('剩 640'))
+    await waitFor(() => expect(within(list).getByTestId('audience-c-cups-left')).toHaveTextContent('剩 约 640'))
     const items = within(list).getAllByRole('listitem')
     // What a row shows (the comparison's hidden native select left out).
     const shown = (item: HTMLElement) => {
@@ -178,18 +190,30 @@ describe('board S11 编辑发布（草稿）', () => {
       '居住的国家或地区学者资料是其中之一日本中国剩 9,600',
       '年龄学者资料在之间20 – 45 岁剩 5,100',
       '兴趣学者资料包含任一美食旅行剩 1,830',
-      '每周喝几次茶自定义项目至少3 次剩 640',
+      '每周喝几次茶自定义项目至少3 次剩 约 640',
     ])
     expect(within(section).getByTestId('audience-count')).toHaveTextContent('现在满足条件的学者约 640 人')
     expect(within(section).queryByRole('button', { name: /统计/ })).toBeNull()
     expect(within(section).getByTestId('audience-prompt-note')).toHaveTextContent(
       '没回答「每周喝几次茶」的学者看不到这个发布；他们在首页会看到"回答云岭茶舍的 1 个问题，就能看到更多"。')
-    // 「＋ 加条件」 with 「找条件项目」 and the groups built.
-    await userEvent.click(within(section).getByTestId('audience-add'))
-    expect(screen.getByTestId('audience-find')).toHaveAttribute('placeholder', '找条件项目')
-    expect(screen.getByRole('group', { name: '学者资料' })).toHaveTextContent('性别职业')
-    expect(screen.getByTestId('audience-add-custom')).toHaveTextContent('新建一个项目')
-    await userEvent.keyboard('{Escape}')
+    // The comparisons are not drawn disabled, whatever their choices.
+    for (const select of within(list).getAllByRole('combobox')) expect(select).toBeEnabled()
+    // The count first, in the pale panel, the note beside it.
+    const panel = within(section).getByTestId('audience-count-panel')
+    expect(panel.firstElementChild).toBe(within(panel).getByTestId('audience-count'))
+    expect(within(panel).getByTestId('audience-count-result')).toHaveTextContent('约 640 人')
+    expect(panel).toContainElement(within(section).getByTestId('audience-prompt-note'))
+    // 「＋ 加条件」, always open under the conditions: 「找条件项目」 beside it, then every item in its group's column,
+    // those in use too.
+    const add = within(section).getByTestId('audience-add')
+    expect(list.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(add).toHaveTextContent(/^＋ 加条件/)
+    expect(within(add).getByTestId('audience-find')).toHaveAttribute('placeholder', '找条件项目')
+    const profile = within(add).getByRole('group', { name: '学者资料' })
+    // In headquarters' order of the rules.
+    expect(within(profile).getAllByRole('button').map((b) => b.textContent))
+      .toEqual(['居住的国家或地区', '性别', '职业', '年龄', '兴趣'])
+    expect(within(add).getByTestId('audience-add-custom')).toHaveTextContent('每周喝几次茶新建一个项目')
     await expectAccessible()
   })
 

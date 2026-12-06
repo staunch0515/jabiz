@@ -36,7 +36,8 @@ export function Row({ children, testId, data, className }: { children: ReactNode
   const attributes = Object.fromEntries(Object.entries(data ?? {}).map(([key, value]) => [`data-${key}`, value]))
   return (
     <li data-testid={testId} {...attributes}
-      className={cn('hover:bg-accent/40 relative flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4 sm:px-5', className)}>
+      className={cn('hover:bg-accent/40 relative flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4 sm:px-5',
+        'max-sm:has-[[data-row-menu]]:pe-16', className)}>
       {children}
     </li>
   )
@@ -97,8 +98,10 @@ export function RowMenu({ name, children, testId }: { name: string; children: Re
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative z-10" aria-label={t('rows.moreFor', { name })}
-          data-testid={testId}>
+        {/* Boards S10, S2: a round outlined 40px button; on a phone it keeps its place at the row's top right. */}
+        <Button variant="outline" size="icon" data-row-menu
+          className="z-10 size-10 shrink-0 rounded-full max-sm:absolute max-sm:top-3.5 max-sm:right-4 sm:relative"
+          aria-label={t('rows.moreFor', { name })} data-testid={testId}>
           <Ellipsis aria-hidden />
         </Button>
       </DropdownMenuTrigger>

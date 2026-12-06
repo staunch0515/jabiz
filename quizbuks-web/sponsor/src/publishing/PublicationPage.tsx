@@ -204,7 +204,7 @@ function PublicationView({ detail, stale, onStale, tab }: {
         )}
         <AdminNotice publication={publication} />
         {sections.map((section) => (
-          <SectionCard key={section.key} section={section} open={open === section.key} readOnly
+          <SectionCard key={section.key} section={section} open={open === section.key} readOnly fixed={section.key === 'live'}
             onToggle={() => setOpen(open === section.key ? null : section.key)}>
             {section.key === 'live' && <LiveFigures publication={publication} now={now} />}
             {section.key === 'quiz' && (
@@ -426,8 +426,10 @@ export function PublicationPage({ publicationId, tab = 'overview' }: {
     status: ReactNode; submit: ReactNode }): ReactNode => (
     <>
       <PageHeader breadcrumb={<Breadcrumb />}
-        title={<span data-testid="publication-title">{detail?.publication.name || t('publishing.wizard.newTitle')}</span>}
-        description={status}
+        title={<span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span data-testid="publication-title">{detail?.publication.name || t('publishing.wizard.newTitle')}</span>
+          {status}
+        </span>}
         actions={submit} />
       {banner}
       {detail && <SentBack publication={detail.publication} />}

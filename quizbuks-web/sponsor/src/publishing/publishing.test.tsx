@@ -275,15 +275,18 @@ const saved = (revision: number, extra: Record<string, unknown> = {}) =>
     fullScore: 2, maxReward: '100', maxSpend: null, tierIds: [], problems: [], ...extra } } })
 
 /** Q119c: opens a section of the draft by its heading (what was typed in the open one is saved quietly first). */
-const openSection = async (key: string) => userEvent.click(await screen.findByTestId(`tab-${key}`))
+// Q119p (S11): a section opens from the outline; 检查并提交 has no card while closed.
+const openSection = async (key: string) => userEvent.click(await screen.findByTestId(`outline-${key}`))
 /**
  * Q119p (S11 saves by itself, with no save or next buttons): what the Sponsor does instead of "save, next section":
  * opens the next section, which saves what was typed in the one left.
  */
 const next = async () => {
   const open = (await screen.findByTestId('publication-wizard')).getAttribute('data-section') as DraftSection
-  const shown = DRAFT_SECTIONS.filter((key) => screen.queryByTestId(`tab-${key}`))
-  await userEvent.click(screen.getByTestId(`tab-${shown[shown.indexOf(open) + 1]}`))
+  const shown = DRAFT_SECTIONS.filter((key) => screen.queryByTestId(`outline-${key}`))
+  const following = shown[shown.indexOf(open) + 1]
+  // Its card where there is one (检查并提交 has none while closed), else the outline.
+  await userEvent.click(screen.queryByTestId(`tab-${following}`) ?? screen.getByTestId(`outline-${following}`))
 }
 /**
  * Changes the draft and changes it back (its name: a letter typed and deleted), as a Sponsor who edits it does: the
@@ -291,7 +294,7 @@ const next = async () => {
  */
 /** Q119p: 「＋ 加条件」, then the item. */
 const addCondition = async (key: string) => {
-  await userEvent.click(await screen.findByTestId('audience-add'))
+  await screen.findByTestId('audience-add')
   await userEvent.click(await screen.findByTestId(`audience-${key}-on`))
 }
 /** Q119p: a row's values, pressed: what to tick or type (the board does not draw how they change). */
@@ -314,8 +317,9 @@ const changeAndRevert = async () => {
 /** Saves what was typed now, as closing the section does, and opens it again. */
 const saveNow = async () => {
   const open = (await screen.findByTestId('publication-wizard')).getAttribute('data-section')
-  await userEvent.click(screen.getByTestId(`tab-${open}`))
-  await userEvent.click(screen.getByTestId(`tab-${open}`))
+  // Q119p (S11): an open section has no "Done"; leaving it for another saves, and it is opened again.
+  await userEvent.click(screen.getByTestId(`outline-${open === 'quiz' ? 'name' : 'quiz'}`))
+  await userEvent.click(screen.getByTestId(`outline-${open}`))
 }
 
 beforeAll(() => configureClient({ entry: 'sponsor' }))
@@ -910,7 +914,7 @@ describe('the publication wizard', () => {
     await changeAndRevert()
     await next()
     await waitFor(() => expect(screen.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'share'))
-    expect(document.activeElement).toBe(screen.getByTestId('tab-share'))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('tab-share')))
   })
 
   it('sends the questions drawn per Taker and anticipates the full score they give (Q81)', async () => {
@@ -1411,7 +1415,9 @@ describe('the tabs of a submitted publication (F-F3c)', () => {
     expect(within(screen.getByTestId('editor-outline')).queryAllByRole('img')).toHaveLength(0)
     // Each closed section says 「看」 (View), not 「改」 (Change).
     expect(screen.getByTestId('tab-quiz')).toHaveTextContent(/View$/)
-    expect(screen.getByTestId('tab-live')).toHaveTextContent(/Done$/)
+    // Q119p (S12): 实况 is always open, a heading with no "Done".
+    expect(screen.getByTestId('tab-live').tagName).toBe('H2')
+    expect(screen.getByTestId('tab-live')).not.toHaveTextContent(/Done$/)
     // Live first: answered, passed, prizes given of the most, the time; the other parts are closed.
     expect(view).toHaveAttribute('data-tab', 'live')
     expect(await screen.findByTestId('publication-live')).toBeInTheDocument()
@@ -1429,7 +1435,8 @@ describe('the tabs of a submitted publication (F-F3c)', () => {
     await userEvent.click(screen.getByTestId('tab-reward'))
     expect(screen.getByTestId('summary-entry-fee')).toHaveTextContent('30 Kudos')
     expect(screen.getByTestId('publication-entry-fees')).toBeInTheDocument()
-    expect(screen.queryByTestId('publication-live')).toBeNull()
+    // Q119p (S12): 实况 stays open whichever section is opened.
+    expect(screen.getByTestId('publication-live')).toBeInTheDocument()
     cleanup()
     // An old tab's address opens its section.
     const audience = await open('/publications/p1/audience')
@@ -1708,11 +1715,13 @@ describe('customer matching (Q47)', () => {
     const items = within(rows).getAllByRole('listitem')
     expect(items[0]).toHaveTextContent(/^Country or region of residence.*Taker's profile.*Is one of.*Global/)
     expect(items[1]).toHaveTextContent(/^Age.*Taker's profile.*Between.*20 – 39 years/)
-    expect(screen.getByRole('combobox', { name: 'How Age compares' })).toBeDisabled()
-    // What is not used yet is offered under where it comes from, and found by its name.
-    await userEvent.click(screen.getByTestId('audience-add'))
-    const offered = screen.getByRole('group', { name: "From the Taker's profile" })
-    expect(within(offered).getAllByRole('button').map((b) => b.textContent)).toEqual(['Gender', 'Occupation', 'Interests'])
+    // One way to compare, still not drawn as disabled (board S11).
+    expect(screen.getByRole('combobox', { name: 'How Age compares' })).toBeEnabled()
+    // 「＋ 加条件」 is always open: every item under where it comes from, those in use too, found by its name.
+    const offered = within(screen.getByTestId('audience-add')).getByRole('group', { name: "From the Taker's profile" })
+    expect(within(offered).getAllByRole('button').map((b) => b.textContent))
+      .toEqual(['Country or region of residence', 'Gender', 'Age', 'Occupation', 'Interests'])
+    expect(screen.getByTestId('audience-age-on')).toHaveAttribute('data-added', 'true')
     await userEvent.type(screen.getByTestId('audience-find'), 'gen')
     expect(within(offered).getAllByRole('button').map((b) => b.textContent)).toEqual(['Gender'])
     await userEvent.click(screen.getByTestId('audience-gender-on'))
@@ -1720,9 +1729,8 @@ describe('customer matching (Q47)', () => {
     expect(within(rows).getByTestId('audience-gender-values')).toHaveTextContent('Choose')
     await userEvent.click(screen.getByRole('button', { name: 'Remove the condition on Age' }))
     expect(within(rows).queryByTestId('audience-age')).toBeNull()
-    await userEvent.click(screen.getByTestId('audience-add'))
-    expect(screen.getByTestId('audience-age-on')).toBeEnabled()
-    await userEvent.keyboard('{Escape}')
+    await userEvent.clear(screen.getByTestId('audience-find'))
+    expect(screen.getByTestId('audience-age-on')).toHaveAttribute('data-added', 'false')
     await expectAccessible()
   })
 
@@ -1745,7 +1753,7 @@ describe('customer matching (Q47)', () => {
     })
     window.history.replaceState(null, '', '/publications/p1?section=audience')
     render(<App />)
-    await userEvent.click(await screen.findByTestId('audience-add'))
+    await screen.findByTestId('audience-add')
     const custom = await screen.findByTestId('audience-add-custom')
     expect(within(custom).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cups a week?', 'Which teas?'])
     expect(within(custom).getByTestId('audience-new-item')).toHaveAttribute('href', '/scholars/custom-items')
@@ -1840,7 +1848,8 @@ describe('customer matching (Q47)', () => {
     expect(screen.getByTestId('publication-saved-at')).toHaveTextContent('Draft · not saved')
     await userEvent.click(within(await valuesOf('interest')).getByTestId('audience-interest-PETS'))
     await userEvent.keyboard('{Escape}')
-    await saveNow()
+    // Left for another section: saved, and refused (coming back would be a second save, which is the Sponsor's).
+    await openSection('quiz')
     await waitFor(() => expect(processCalls('QB_PUBLICATION_AUDIENCE_SAVE')).toHaveLength(1))
     expect(await screen.findByTestId('publication-save-problems')).toBeInTheDocument()
     // A refused save is not tried again by itself.
@@ -1877,7 +1886,7 @@ describe('condition fees (Q47c)', () => {
     })
     window.history.replaceState(null, '', '/publications/p1?section=audience')
     render(<App />)
-    await userEvent.click(await screen.findByTestId('audience-add'))
+    await screen.findByTestId('audience-add')
     expect(await screen.findByTestId('audience-gender-price')).toHaveTextContent('100')
     // Not charged for: no price.
     expect(screen.queryByTestId('audience-age-price')).toBeNull()
@@ -1924,7 +1933,7 @@ describe('condition fees (Q47c)', () => {
       rules: rules(100) } } }] } })
     window.history.replaceState(null, '', '/publications/p1?section=audience')
     render(<App />)
-    await userEvent.click(await screen.findByTestId('audience-add'))
+    await screen.findByTestId('audience-add')
     expect(await screen.findByTestId('audience-gender-on')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByTestId('audience-interest-closed')).toBeInTheDocument())
     expect(screen.queryByTestId('audience-gender-price')).toBeNull()

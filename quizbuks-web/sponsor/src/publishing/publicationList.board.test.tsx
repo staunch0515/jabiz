@@ -100,6 +100,10 @@ describe('board S10 发布列表', () => {
     await act(async () => { render(<App />) })
     expect(await screen.findByText('把知识问答的一个版本放给学者答，定好时间、奖励和谁能答。')).toBeInTheDocument()
     expect(screen.getByTestId('publication-search')).toHaveAttribute('placeholder', '搜索发布或知识问答')
+    // 新建发布 is in the head, at the right of the head's buttons (on a phone too: not a floating button).
+    const newButton = screen.getByTestId('new-publication')
+    expect(newButton).toHaveTextContent('新建发布')
+    expect(newButton.parentElement!.lastElementChild).toBe(newButton)
     // The chips with how many each holds (全部 20 · 进行中 3 …, here 19 · 2 · 1 · 2 · 14).
     await waitFor(() => expect(screen.getByTestId('publication-filter-all-count')).toHaveTextContent('19'))
     expect(screen.getByTestId('publication-filter-live-count')).toHaveTextContent('2')
@@ -136,6 +140,8 @@ describe('board S10 发布列表', () => {
 
     // 「···」 on every row, named with it.
     expect(screen.getAllByTestId('publication-menu')).toHaveLength(5)
+    // 「···」: a round outlined 40px button.
+    expect(screen.getAllByTestId('publication-menu')[0]).toHaveClass('size-10', 'rounded-full')
     expect(screen.getByRole('button', { name: '「冷泡入门」的更多操作' })).toBeInTheDocument()
     expect(screen.getByTestId('publication-show-ended')).toHaveTextContent(/^看已结束的 14 个发布$/)
     await expectAccessible()
