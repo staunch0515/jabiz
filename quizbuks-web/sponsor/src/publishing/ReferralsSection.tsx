@@ -1,9 +1,10 @@
-import { formatDateTime, runQuery } from '@jabiz/client'
+import { runQuery } from '@jabiz/client'
 import { Badge, PageState, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
+import { shortDate } from '../rows/RowList'
 import { formatKudos } from '../qb/kudos'
 import { problemText } from '../qb/problems'
 import { PUBLISHING_TEMPLATE } from './ids'
@@ -38,7 +39,7 @@ export async function readReferrals(publicationId: string): Promise<SponsorRefer
  * reward waiting for the wallet is marked (top up to pay it before it expires).
  */
 export function ReferralsSection({ publicationId }: { publicationId: string }) {
-  const { t } = useTranslation(SPONSOR)
+  const { t, i18n } = useTranslation(SPONSOR)
   const titleId = useId()
   const referrals = useQuery({ queryKey: ['qb', 'sponsor-referrals', publicationId],
     queryFn: () => readReferrals(publicationId) })
@@ -72,7 +73,7 @@ export function ReferralsSection({ publicationId }: { publicationId: string }) {
                   <TableBody>
                     {rows.map((r) => (
                       <TableRow key={r.referralId} data-testid="publication-referral-row" data-status={r.status}>
-                        <TableCell>{formatDateTime(r.referredAt)}</TableCell>
+                        <TableCell>{shortDate(new Date(r.referredAt), i18n.language, true)}</TableCell>
                         <TableCell><Badge variant="outline">{t(`publishing.referrals.state.${r.status}`)}</Badge></TableCell>
                         <TableCell className="text-right">{formatKudos(r.amount)}</TableCell>
                       </TableRow>

@@ -12,6 +12,7 @@ const en = {
   editorPage: {
     outline: 'Parts of the page',
     edit: 'Change',
+    view: 'View',
     close: 'Done',
     done: 'Complete',
     todo: 'Needs you',
@@ -31,6 +32,7 @@ const zh: typeof en = {
   editorPage: {
     outline: '页面的各节',
     edit: '改',
+    view: '看',
     close: '收起',
     done: '已完成',
     todo: '要你处理',
@@ -50,6 +52,7 @@ const ja: typeof en = {
   editorPage: {
     outline: 'ページの各部',
     edit: '変更',
+    view: '見る',
     close: '閉じる',
     done: '完了',
     todo: '要対応',

@@ -1,5 +1,5 @@
 import { formatDateTime } from '@jabiz/client'
-import { Alert, AlertDescription, AlertTitle, Button, DescriptionList, DetailPage, PageHeader, PageState } from '@jabiz/ui'
+import { Alert, AlertDescription, AlertTitle, Button, DescriptionList, DetailPage, PageHeader, PageState, Skeleton } from '@jabiz/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,7 +8,8 @@ import { QB } from '../qb/messages'
 import { Link, navigate, Redirect, useLocation } from '../qb/router'
 import { treePathOf } from '../tree/api'
 import '../tree/messages'
-import { conditionsQuery, readConditions, readEntryFeesCollected,
+import { conditionsQuery, feeQuoteQuery, formOf, prepaymentsQuery, readConditions, readEntryFeesCollected, readFeeQuote,
+  readPublicationPrepayments, REGIONS,
   readPublication, type Publication, type PublicationDetail } from './api'
 import { formatKudos } from '../qb/kudos'
 import { NEW_PUBLICATION, publicationPath, publicationQuery, PUBLICATIONS_PATH, PUBLICATIONS_QUERY,
@@ -25,11 +26,19 @@ import { LiveFigures } from './LiveFigures'
 import { SectionCard, SectionOutline, type EditorSection } from '../editor/EditorSections'
 import { DRAFT_SECTIONS, PublicationWizard, SECTION_OF_STEP, StaleBanner, type DraftSection } from './PublicationWizard'
 import { CreditNotesSection, DistributionSection, PrepaymentsSection } from './FundsPanel'
-import { ReferralsSection } from './ReferralsSection'
+import { readReferrals, ReferralsSection } from './ReferralsSection'
+import { useDraftSummaries } from './draftSummaries'
+import { useGain, useViewSummaries } from './viewSummaries'
+import { ruleKeyOf, useConditionLine } from './AudienceConditions'
+import { useCustomItems } from '../criteria/api'
+import type { Condition } from '../qb/audience'
+import { pickText, type I18nText } from '../qb/legal'
+import { useWhenLabel } from '../rows/PublicationRow'
+import { whenOf } from '../rows/when'
 import { ExposureSection } from '../exposure/ExposureCounts'
 import { VideoUseSection } from '../videouses/VideoUseSection'
 import '../sharedvideos/messages'
-import { MainlandNotice, reachesMainland, StatusBadge, SummaryBlock, useEndReasonLabel, useVersionOf,
+import { MainlandNotice, reachesMainland, StatusBadge, SummaryBlock, useEndReasonLabel, useRegionLabel, useVersionOf,
   type SummaryValues } from './shared'
 import { PreviewButton } from '../preview/PreviewButton'
 import { previewOfPublication } from '../preview/paths'
@@ -105,10 +114,11 @@ const pooled = (publication: Publication) =>
 /** Q89b-2: a pool of another sponsor's digital product is its provider's to load; the publisher follows it. */
 const poolMode = (publication: Publication) => (publication.benefitPurchaseId ? 'watch' : 'own')
 
-/** Q119c: the sections of a submitted publication; the old tabs' keys, so that their addresses open them. */
-const VIEW_SECTIONS = ['live', 'overview', 'questions', 'rewards', 'audience', 'share', 'fees'] as const
+/** Q119p (S12): the sections of a submitted publication, as the board lists them. */
+const VIEW_SECTIONS = ['live', 'quiz', 'name', 'time', 'reward', 'gain', 'audience', 'share', 'fees'] as const
 type ViewSection = (typeof VIEW_SECTIONS)[number]
-const SECTION_TITLE: Record<ViewSection, string> = { live: 'live', overview: 'overview', questions: 'quiz',
+/** The old tabs' addresses open their sections (F-F3c); the overview is the live figures, or the name while in review. */
+const SECTION_OF_TAB: Record<PageOfPublicationTab, ViewSection> = { overview: 'live', questions: 'quiz',
   rewards: 'reward', audience: 'audience', share: 'share', fees: 'fees' }
 
 /** A submitted publication: frozen (D-Q4-2), shown as it is with what can still be done in its state. */
@@ -138,26 +148,31 @@ function PublicationView({ detail, stale, onStale, tab }: {
   }
   const id = publication.publicationId
   const [now] = useState(() => new Date())
+  const whenLabel = useWhenLabel()
+  const summaries = usePublicationLines(detail, version, conditions.data)
   // Q119c (S12): the sections of a submitted publication, read only; the live figures first once it went out.
   const live = publication.status !== 'PENDING_REVIEW'
   const sections: (EditorSection & { key: ViewSection })[] = VIEW_SECTIONS
     .filter((key) => key !== 'live' || live)
-    .map((key) => ({ key, title: t(`publishing.sections.${SECTION_TITLE[key]}`), mark: 'none' as const }))
-  const [open, setOpen] = useState<ViewSection | null>(() => (tab === 'overview' ? (live ? 'live' : 'overview') : tab))
+    .map((key) => {
+      const line = key === 'live' ? null : summaries[key]
+      return { key, title: t(`publishing.sections.${key}`), mark: 'none' as const,
+        summary: line ? <span data-testid={`publication-summary-${key}`}>{line}</span> : undefined }
+    })
+  const [open, setOpen] = useState<ViewSection | null>(() => {
+    const section = SECTION_OF_TAB[tab]
+    return section === 'live' && !live ? 'name' : section
+  })
   return (
     <div data-testid="publication-view" data-status={publication.status} data-tab={open ?? ''}>
       <DetailPage breadcrumb={<Breadcrumb />} title={<span data-testid="publication-title">{publication.name}</span>}
-        description={
-          <span className="text-muted-foreground text-sm">
-            {t('publishing.detail.edited', { time: formatDateTime(publication.editedAt) })}
-          </span>
-        }
+        // Q119p (S12): the state and its time by the title (「进行中 · 今天 20:00 截止」).
+        description={<StatusBadge status={publication.status} startAt={publication.startAt} endAt={publication.endAt}
+          when={whenLabel(whenOf(publication, now))} />}
         asideLabel={t('publishing.tabs.aside')}
         aside={<>
-          {/* Q119c: the page's sections, the live figures first (S12). */}
-          <SectionOutline sections={sections} open={open} onOpen={(key) => setOpen(key as ViewSection)} />
-          <h2 className="text-sm font-medium">{t('publishing.tabs.status')}</h2>
-          <StatusBadge status={publication.status} startAt={publication.startAt} endAt={publication.endAt} />
+          {/* Q119c: the page's sections, the live figures first (S12); nothing to mark on a page that cannot change. */}
+          <SectionOutline sections={sections} open={open} onOpen={(key) => setOpen(key as ViewSection)} plain />
           <p className="text-muted-foreground text-sm">
             {publication.status === 'PENDING_REVIEW' ? t('publishing.detail.inReview') : t('publishing.detail.frozen')}
           </p>
@@ -167,19 +182,19 @@ function PublicationView({ detail, stale, onStale, tab }: {
               onStale={onStale} />
           </div>
           {publication.status !== 'PENDING_REVIEW' && (
-            <nav aria-label={t('publishing.tabs.links')} className="flex flex-col gap-1 text-sm">
-              <Link to={analyticsPath(id)} className="w-fit underline underline-offset-4"
-                data-testid="publication-analytics-link">
-                {t('analytics.publication.link')}
-              </Link>
-              <Link to={transactionsOf(id)} className="w-fit underline underline-offset-4"
-                data-testid="publication-transactions">
-                {t('transactions.publicationLink')}
-              </Link>
-              <Link to={treePathOf(publication.treeNodeId)} className="w-fit underline underline-offset-4"
-                data-testid="publication-tree">
-                {t('tree.onTree')}
-              </Link>
+            // Q119p (S12): buttons, not loose links (no-loose-text-links).
+            <nav aria-label={t('publishing.tabs.links')} className="flex flex-wrap gap-2">
+              <Button asChild variant="outline" size="sm">
+                <Link to={analyticsPath(id)} data-testid="publication-analytics-link">{t('analytics.publication.link')}</Link>
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <Link to={transactionsOf(id)} data-testid="publication-transactions">{t('transactions.publicationLink')}</Link>
+              </Button>
+              {publication.treeNodeId && (
+                <Button asChild variant="outline" size="sm">
+                  <Link to={treePathOf(publication.treeNodeId)} data-testid="publication-tree">{t('tree.onTree')}</Link>
+                </Button>
+              )}
             </nav>
           )}
         </>}>
@@ -189,53 +204,64 @@ function PublicationView({ detail, stale, onStale, tab }: {
         )}
         <AdminNotice publication={publication} />
         {sections.map((section) => (
-          <SectionCard key={section.key} section={section} open={open === section.key}
+          <SectionCard key={section.key} section={section} open={open === section.key} readOnly
             onToggle={() => setOpen(open === section.key ? null : section.key)}>
             {section.key === 'live' && <LiveFigures publication={publication} now={now} />}
-            {section.key === 'overview' && <OverviewTab publication={publication} values={values} />}
-            {section.key === 'questions' && (
+            {section.key === 'quiz' && (
               <>
-            <SummaryBlock values={values} part="quiz" />
-            <VersionNotice publication={publication} disabled={stale} onStale={onStale} />
+                <SummaryBlock values={values} part="quiz" />
+                <VersionNotice publication={publication} disabled={stale} onStale={onStale} />
               </>
             )}
+            {section.key === 'name' && <SummaryBlock values={values} part="name" />}
+            {section.key === 'time' && <TimeSection publication={publication} values={values} />}
+            {section.key === 'reward' && (
+              <>
+                <SummaryBlock values={values} part="rewards" />
+                {publication.entryFee > 0 && (
+                  <EntryFeesCollected publicationId={id} fee={publication.entryFee} />
+                )}
+                {pooled(publication) && <DigitalPoolSection publicationId={id} status={publication.status}
+                  mode={poolMode(publication)} />}
+              </>
+            )}
+            {section.key === 'gain' && <GainSection publication={publication} />}
             {section.key === 'audience' && (
               <>
-            {reaches && version?.foreignVideo && <MainlandNotice testId="publication-mainland" />}
-            {reaches && !version?.foreignVideo && pendingVersion?.foreignVideo && (
-              <MainlandNotice testId="publication-mainland-pending" pending />
-            )}
-            <SummaryBlock values={values} part="audience" />
-            {publication.audience === 'INVITED' && (
-              <InvitationsRow publicationId={id} />
-            )}
+                {reaches && version?.foreignVideo && <MainlandNotice testId="publication-mainland" />}
+                {reaches && !version?.foreignVideo && pendingVersion?.foreignVideo && (
+                  <MainlandNotice testId="publication-mainland-pending" pending />
+                )}
+                <SummaryBlock values={values} part="audience" />
+                {publication.audience === 'INVITED' && (
+                  <InvitationsRow publicationId={id} />
+                )}
               </>
             )}
-            {section.key === 'rewards' && (
+            {section.key === 'share' && (
               <>
-            <SummaryBlock values={values} part="rewards" />
-            {publication.referral && <ReferralsSection publicationId={id} />}
-            {pooled(publication) && <DigitalPoolSection publicationId={id} status={publication.status}
-              mode={poolMode(publication)} />}
+                <SummaryBlock values={values} part="share" />
+                {/* Q119p (S12): who came by a share is the sharing's, not the reward's. */}
+                {publication.referral && <ReferralsSection publicationId={id} />}
+                <ShareTab publication={publication} />
               </>
             )}
             {section.key === 'fees' && (
               <>
-            <p className="text-muted-foreground text-sm" data-testid="publication-fees-hint">
-              {t('publishing.tabs.feesHint')}
-            </p>
-            {/* F-S13: the exposures of another Sponsor's shared video it uses (nothing for its own videos). */}
-            <ExposureSection publicationId={id} />
-            {/* F-S14: the ledger of that shared video and both sides' figures (nothing for its own videos). */}
-            <VideoUseSection publicationId={id} />
-            {/* F-M5: what its submission set aside, and what became of it (nothing while there are no rows). */}
-            <PrepaymentsSection publicationId={id} />
-            {/* F-M7: the credit notes of its audience fee (nothing while there are none). */}
-            <CreditNotesSection publicationId={id} />
-            <DistributionSection publicationId={id} />
+                <p className="text-muted-foreground text-sm" data-testid="publication-fees-hint">
+                  {t('publishing.tabs.feesHint')}
+                </p>
+                {/* F-S13: the exposures of another Sponsor's shared video it uses (nothing for its own videos). */}
+                <ExposureSection publicationId={id} />
+                {/* F-S14: the ledger of that shared video and both sides' figures (nothing for its own videos). */}
+                <VideoUseSection publicationId={id} />
+                {/* F-M5: what its submission set aside, and what became of it (nothing while there are no rows). */}
+                <PrepaymentsSection publicationId={id} />
+                {/* F-M7: the credit notes of its audience fee (nothing while there are none). */}
+                <CreditNotesSection publicationId={id} />
+                <DistributionSection publicationId={id} />
               </>
             )}
-            {section.key === 'share' && <ShareTab publication={publication} />}
           </SectionCard>
         ))}
       </DetailPage>
@@ -243,8 +269,54 @@ function PublicationView({ detail, stale, onStale, tab }: {
   )
 }
 
-/** The overview: what happened to the publication, what it earned, its name, period and dates. */
-function OverviewTab({ publication, values }: { publication: Publication; values: SummaryValues }) {
+/**
+ * Q119p (S12): the closed sections' lines of a submitted publication — the draft's lines (S11) from the publication as
+ * submitted, with what only a submitted one has: every language written, its start and end, what a pass lights, who came
+ * by a share, what was set aside.
+ */
+function usePublicationLines(detail: PublicationDetail, version: ReturnType<typeof useVersionOf>['version'],
+  conditions: readonly Condition[] | undefined): Partial<Record<ViewSection, string | null>> {
+  const { t } = useTranslation(SPONSOR)
+  const { publication } = detail
+  const id = publication.publicationId
+  const draftLines = useDraftSummaries()
+  const viewLines = useViewSummaries()
+  const regionLabel = useRegionLabel()
+  const customItems = useCustomItems()
+  const conditionLine = useConditionLine(customItems.data)
+  const gain = useGain(publication)
+  const referrals = useQuery({ queryKey: ['qb', 'sponsor-referrals', id], queryFn: () => readReferrals(id),
+    enabled: !!publication.referral })
+  const prepayments = useQuery({ queryKey: prepaymentsQuery(id), queryFn: () => readPublicationPrepayments(id) })
+  const feeQuote = useQuery({ queryKey: feeQuoteQuery(id), queryFn: () => readFeeQuote(id), retry: false })
+  const form = formOf(detail)
+  const shown = conditions ?? []
+  const pick = publication.pickCount ?? null
+  const points = version && version.questionCount > 0 && version.fullScore % version.questionCount === 0
+    ? version.fullScore / version.questionCount : null
+  const draft = draftLines({
+    form, rewardMethod: publication.rewardMethod, quizTitle: version?.title ?? null,
+    versionLabel: publication.versionLabel ?? version?.label ?? null,
+    questionCount: pick ?? version?.questionCount ?? null, points, fullScore: publication.fullScore ?? null,
+    missing: [], node: null, waiting: null,
+    conditions: publication.audience === 'PUBLIC' ? shown : [], conditionLine,
+    regions: REGIONS.filter((region) => publication.regions.includes(region)).map(regionLabel)
+      .join(t('rows.publication.itemsJoin')),
+    sharedVideo: !!publication.sharedVideoId,
+    billable: feeQuote.data ? feeQuote.data.rules.filter((rule) => rule.billable && rule.enabled !== false)
+      .flatMap((rule) => shown.filter((condition) => ruleKeyOf(condition.key) === rule.ruleKey))
+      .map((condition) => conditionLine(condition).split(/[:：]/)[0]) : feeQuote.isError ? [] : null,
+    charged: feeQuote.data?.quote.enabled ?? false,
+    worth: true,
+  })
+  const view = viewLines({ publication, gain, visits: publication.referral ? referrals.data?.length : 0,
+    prepaid: prepayments.data?.filter((row) => row.mode === 'PREPAID').reduce((sum, row) => sum + row.amount, 0) },
+  draft)
+  return { ...draft, ...view }
+}
+
+/** Its start and end, then what happened when (submitted, approved, paused, ended and why). */
+function TimeSection({ publication, values }: { publication: Publication; values: SummaryValues }) {
   const { t } = useTranslation(SPONSOR)
   const endReason = useEndReasonLabel()
   const dates = [
@@ -255,13 +327,10 @@ function OverviewTab({ publication, values }: { publication: Publication; values
   ].filter((d) => d.value)
   return (
     <>
-      <SummaryBlock values={values} part="overview" />
-      {publication.entryFee > 0 && (
-        <EntryFeesCollected publicationId={publication.publicationId} fee={publication.entryFee} />
-      )}
+      <SummaryBlock values={values} part="time" />
       {dates.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h2 className="text-sm font-medium">{t('publishing.detail.dates')}</h2>
+          <h3 className="text-sm font-medium">{t('publishing.detail.dates')}</h3>
           <DescriptionList items={[
             ...dates.map((d) => ({ key: d.key, label: t(`publishing.detail.${d.key}`), value: formatDateTime(d.value!) })),
             ...(publication.endReason
@@ -271,6 +340,29 @@ function OverviewTab({ publication, values }: { publication: Publication; values
         </div>
       )}
     </>
+  )
+}
+
+/** Q119p (S12 合格后得到): the skills a pass lights, in the order they light, and the achievements it grants. */
+function GainSection({ publication }: { publication: Publication }) {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const gain = useGain(publication)
+  const text = (value: I18nText) => pickText(value, i18n.language).text
+  if (gain === undefined) return <Skeleton className="h-5 w-64" />
+  if (gain === null) return <p className="text-muted-foreground text-sm">{t('publishing.sectionLine.gainNone')}</p>
+  return (
+    <div className="flex flex-col gap-3 text-sm" data-testid="publication-gain">
+      <p>{t('publishing.gain.lights', { count: gain.nodes.length, tree: text(gain.tree) })}</p>
+      <ul className="flex flex-wrap gap-2" data-testid="publication-gain-nodes">
+        {gain.nodes.map((node, i) => <li key={i} className="rounded-full border px-3 py-1">{text(node)}</li>)}
+      </ul>
+      {gain.achievements.length > 0 && (
+        <p data-testid="publication-gain-achievements">
+          {t('publishing.gain.achievements', { names: gain.achievements.map((a) => t('publishing.sectionLine.quoted',
+            { name: text(a) })).join(t('rows.publication.itemsJoin')) })}
+        </p>
+      )}
+    </div>
   )
 }
 

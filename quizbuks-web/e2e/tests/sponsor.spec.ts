@@ -49,12 +49,10 @@ test('a Sponsor publishes a quiz version through review and runs the publication
   await page.getByRole('option', { name: new RegExp(quiz.title) }).click()
   await expect(page.getByTestId('publication-version')).toContainText(`${quiz.label}: 2 questions, full score 2`)
   await page.getByTestId('publication-pass-score').fill('2')
-  await page.getByTestId('publication-next').click()
-
-  // The first save created the draft and opened it at its own address, on the next section.
-  await expect(page).toHaveURL(/\/sponsor\/publications\/[^/]+\?section=name$/)
+  // Q119p (S11): the draft saves by itself; the first save opens it at its own address.
+  await expect(page).toHaveURL(/\/sponsor\/publications\/[^/?]+\?section=/, { timeout: 10_000 })
   const publicationId = publicationIdIn(page)
-  await expect(page.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'name')
+  await openSection(page, 'name')
   await page.getByTestId('publication-name').fill(name)
 
   // 2. From a minute ago for a week.
@@ -151,9 +149,14 @@ test('a Sponsor publishes a quiz version through review and runs the publication
   expect(copy.status).toBe('DRAFT')
   expect(Number(copy.passScore)).toBe(2)
   expect(Date.parse(String(copy.startAt))).toBeGreaterThan(Date.now())
-  await page.getByTestId('publication-delete').click()
+  // Q119p (S10): a draft is deleted from its row's 「···」 on the list.
+  await page.goto('/sponsor/publications')
+  await page.getByTestId('publication-search').fill(`${name} again`)
+  const copyRow = page.locator(`[data-testid="publication-row"][data-publication="${copyId}"]`)
+  await copyRow.getByTestId('publication-menu').click()
+  await page.getByTestId('publication-menu-delete').click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
-  await expect(page.getByTestId('publication-list')).toBeVisible()
+  await expect(copyRow).toHaveCount(0)
   await page.getByTestId('publication-search').fill(name)
   await expect(page.getByTestId('publication-row')).toHaveCount(1)
   await expect(page.getByTestId('publication-row')).toHaveAttribute('data-publication', publicationId)

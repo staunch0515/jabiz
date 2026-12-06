@@ -99,18 +99,14 @@ export async function openSection(page: Page, section: DraftSection) {
 }
 
 /**
- * Saves the draft as it stands and opens its check: the open section's next saves first and moves on only once the
- * save is through, so the check shows what the server found.
+ * Saves the draft as it stands and opens its check: leaving the open section saves it (Q119p, S11: the draft saves by
+ * itself, no save button), and the check opens once the save is through, so it shows what the server found.
  */
 export async function saveAndCheck(page: Page) {
   const wizard = page.getByTestId('publication-wizard')
   await expect(wizard).toBeVisible()
-  const open = await wizard.getAttribute('data-section')
-  if (!open || open === 'check') await openSection(page, 'quiz')
-  const from = await wizard.getAttribute('data-section')
-  await page.getByTestId('publication-next').click()
-  await expect(wizard).not.toHaveAttribute('data-section', from ?? '')
   await openSection(page, 'check')
+  await expect(page.getByTestId('publication-saved-at')).not.toContainText(/saving/i)
 }
 
 /** A point in time as the date and time fields take it typed: `YYYY-MM-DD HH:mm:ss` in the browser's time zone. */

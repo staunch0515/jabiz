@@ -1404,8 +1404,14 @@ describe('the tabs of a submitted publication (F-F3c)', () => {
   it('is one page of sections, the live figures first, each old tab address opening its section (Q119c)', async () => {
     const view = await open('/publications/p1')
     const outline = within(screen.getByTestId('editor-outline'))
+    // Q119p (S12): the board's sections, no marks on a page that cannot change.
     expect(outline.getAllByRole('link').map((link) => link.getAttribute('data-testid'))).toEqual(['outline-live',
-      'outline-overview', 'outline-questions', 'outline-rewards', 'outline-audience', 'outline-share', 'outline-fees'])
+      'outline-quiz', 'outline-name', 'outline-time', 'outline-reward', 'outline-gain', 'outline-audience',
+      'outline-share', 'outline-fees'])
+    expect(within(screen.getByTestId('editor-outline')).queryAllByRole('img')).toHaveLength(0)
+    // Each closed section says 「看」 (View), not 「改」 (Change).
+    expect(screen.getByTestId('tab-quiz')).toHaveTextContent(/View$/)
+    expect(screen.getByTestId('tab-live')).toHaveTextContent(/Done$/)
     // Live first: answered, passed, prizes given of the most, the time; the other parts are closed.
     expect(view).toHaveAttribute('data-tab', 'live')
     expect(await screen.findByTestId('publication-live')).toBeInTheDocument()
@@ -1414,11 +1420,13 @@ describe('the tabs of a submitted publication (F-F3c)', () => {
     expect(screen.getByTestId('live-when-value')).toHaveClass('break-keep')
     expect(screen.queryByTestId('summary-audience')).toBeNull()
     expect(screen.getByTestId('publication-status')).toBeInTheDocument()
+    expect(screen.getByTestId('publication-when')).toBeInTheDocument()
     expect(screen.getByTestId('publication-pause')).toBeInTheDocument()
-    expect(screen.getByTestId('publication-analytics-link')).toBeInTheDocument()
+    // Q119p (S12): the ways on are buttons, not loose links.
+    expect(screen.getByTestId('publication-analytics-link')).toHaveAttribute('data-slot', 'button')
     await expectAccessible()
-    // The overview: the entry fee's income, the dates.
-    await userEvent.click(screen.getByTestId('tab-overview'))
+    // The rewards: the entry fee and its income.
+    await userEvent.click(screen.getByTestId('tab-reward'))
     expect(screen.getByTestId('summary-entry-fee')).toHaveTextContent('30 Kudos')
     expect(screen.getByTestId('publication-entry-fees')).toBeInTheDocument()
     expect(screen.queryByTestId('publication-live')).toBeNull()
@@ -1431,13 +1439,13 @@ describe('the tabs of a submitted publication (F-F3c)', () => {
 
   it('opens one section at a time, each showing its blocks', async () => {
     await open('/publications/p1')
-    await userEvent.click(screen.getByTestId('tab-questions'))
+    await userEvent.click(screen.getByTestId('tab-quiz'))
     expect(await screen.findByTestId('publication-version')).toBeInTheDocument()
     await userEvent.click(screen.getByTestId('tab-audience'))
     expect(await screen.findByTestId('summary-audience')).toHaveTextContent('Invited e-mail addresses only')
     expect(await screen.findByTestId('publication-invitations')).toBeInTheDocument()
     expect(screen.queryByTestId('publication-version')).toBeNull()
-    await userEvent.click(screen.getByTestId('tab-rewards'))
+    await userEvent.click(screen.getByTestId('tab-reward'))
     expect(await screen.findByTestId('summary-reward-method')).toBeInTheDocument()
     expect(screen.getByTestId('summary-max-spend')).toHaveTextContent('1,000 Kudos')
     expect(screen.queryByTestId('publication-invitations')).toBeNull()
@@ -1563,7 +1571,7 @@ describe('a submitted publication', () => {
     const view = await screen.findByTestId('publication-view')
     expect(view).toHaveTextContent('Coffee week')
     // F-F3c: the money is under the rewards tab.
-    await userEvent.click(screen.getByTestId('tab-rewards'))
+    await userEvent.click(screen.getByTestId('tab-reward'))
     expect(await screen.findByTestId('summary-max-spend')).toHaveTextContent('1,000 Kudos')
     expect(screen.queryByTestId('publication-wizard')).toBeNull()
     expect(screen.queryByTestId('publication-delete')).toBeNull()

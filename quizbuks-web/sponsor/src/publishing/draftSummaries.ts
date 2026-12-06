@@ -32,6 +32,8 @@ export interface SummaryFacts {
   billable: readonly string[] | null
   /** Whether the platform charges for conditions now. */
   charged: boolean
+  /** Q119p (S12): a prize says what it is worth (「试饮装 1 份（值 100 学分）」). */
+  worth?: boolean
 }
 
 /**
@@ -90,7 +92,8 @@ export function useDraftSummaries() {
       : [
         t(`publishing.sectionLine.methods.${facts.rewardMethod}`, { defaultValue: facts.rewardMethod }),
         ...tiers.map((tier) => t('publishing.sectionLine.tier', { from: tier.fromScore, to: tier.toScore,
-          reward: prize ? t('publishing.sectionLine.prizeOne', { prize: form.prizeName.trim() || t('publishing.sectionLine.prize') })
+          reward: prize ? t(facts.worth ? 'publishing.sectionLine.prizeWorth' : 'publishing.sectionLine.prizeOne', {
+            prize: form.prizeName.trim() || t('publishing.sectionLine.prize'), amount: formatKudos(tier.reward || '0') })
             : formatKudos(tier.reward || '0') })),
         prize ? t('publishing.sectionLine.copiesOf', { count: Number(count) })
           : t('publishing.sectionLine.budgetOf', { budget: formatKudos(count) }),

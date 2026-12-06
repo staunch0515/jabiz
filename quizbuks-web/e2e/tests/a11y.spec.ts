@@ -393,14 +393,12 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByTestId('publication-version')).toContainText(quiz.label)
     // Typed wrong: the field is marked and says why.
     await page.getByTestId('publication-pass-score').fill('1.5')
-    await page.getByTestId('publication-next').click()
-    await expect(page.getByTestId('publication-pass-score')).toHaveAttribute('aria-invalid', 'true')
+    // Q119p (S11): the draft saves by itself; the refused field is marked.
+    await expect(page.getByTestId('publication-pass-score')).toHaveAttribute('aria-invalid', 'true', { timeout: 10_000 })
     await whereTheStepOpens(page)
     await expectAccessible(page, at('sponsor publication typed wrong'))
     await page.getByTestId('publication-pass-score').fill('')
-    await page.getByTestId('publication-next').click()
-    // The first save made the draft and opened its next section.
-    await expect(page.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'name')
+    await openSection(page, 'name')
     await page.getByTestId('publication-name').fill('Access draft')
     await openSection(page, 'reward')
     await page.getByTestId('tier-add').click()
@@ -409,6 +407,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await expectAccessible(page, at('sponsor publication audience and rewards'))
     // Q47: who it is for, with a condition switched on.
     await openSection(page, 'audience')
+    await page.getByTestId('audience-add').click()
     await page.getByTestId('audience-gender-on').click()
     await whereTheStepOpens(page)
     await expectAccessible(page, at('sponsor publication customer matching'))
@@ -419,11 +418,17 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.setViewportSize({ width: 390, height: 844 })
     await expectAccessible(page, at('sponsor publication problems 390px'))
     await page.setViewportSize({ width: 1280, height: 900 })
-    await page.getByTestId('publication-delete').click()
+    // Q119p (S10): a draft is deleted from its row's 「···」 on the list.
+    const draftId = decodeURIComponent(/\/publications\/([^/?]+)/.exec(page.url())![1])
+    await page.goto('/sponsor/publications')
+    await page.getByTestId('publication-search').fill('Access draft')
+    const draftRow = page.locator(`[data-testid="publication-row"][data-publication="${draftId}"]`)
+    await draftRow.getByTestId('publication-menu').click()
+    await page.getByTestId('publication-menu-delete').click()
     await expect(page.getByRole('alertdialog')).toBeVisible()
     await expectAccessible(page, at('sponsor publication delete'))
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
-    await expect(page.getByTestId('publication-list')).toBeVisible()
+    await expect(draftRow).toHaveCount(0)
 
     // A live publication: frozen, with its actions and their confirmations.
     await page.goto(`/sponsor/publications/${live}`)
@@ -431,7 +436,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await expectAccessible(page, at('sponsor live publication'))
     // Q119c: the live figures open first, then each section of the page once (the analytics have their own test).
     await expect(page.getByTestId('publication-live')).toBeVisible()
-    for (const section of ['overview', 'questions', 'audience', 'rewards', 'fees', 'share']) {
+    for (const section of ['quiz', 'name', 'time', 'reward', 'gain', 'audience', 'share', 'fees']) {
       await page.getByTestId(`tab-${section}`).click()
       await expect(page.getByTestId(`tab-${section}`)).toHaveAttribute('aria-expanded', 'true')
       if (section === 'share') await expect(page.getByTestId('publication-qr-image')).toBeVisible()

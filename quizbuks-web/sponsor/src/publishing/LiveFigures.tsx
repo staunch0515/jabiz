@@ -6,6 +6,7 @@ import { ANALYTICS_QUERY, percent, readOverview, readQuestions } from '../analyt
 import { useTrend } from '../analytics/hooks'
 import { SPONSOR } from '../messages'
 import { useWhenLabel } from '../rows/PublicationRow'
+import { shortDate, shortTime } from '../rows/RowList'
 import { whenOf } from '../rows/when'
 import type { Publication } from './api'
 import './messages'
@@ -24,6 +25,21 @@ function Figure({ value, label, sub, testId }: { value: string | undefined; labe
       {sub && <span className="text-muted-foreground text-xs">{sub}</span>}
     </div>
   )
+}
+
+/** How long a running publication has left: minutes under an hour, hours under a day, otherwise days. */
+export function timeLeft(publication: Pick<Publication, 'status' | 'endAt'>, now: Date):
+  { unit: 'minutes' | 'hours' | 'days'; count: number } | null {
+  const running = publication.status === 'LIVE' || publication.status === 'PAUSED' || publication.status === 'FUNDS_SHORT'
+  if (!running || !publication.endAt) return null
+  const ms = new Date(publication.endAt).getTime() - now.getTime()
+  if (ms <= 0) return null
+  const minutes = Math.ceil(ms / 60_000)
+  if (minutes < 60) return { unit: 'minutes', count: minutes }
+  // To the nearest hour: 5 h 59 min left reads 「6 小时」, as the board at 14:00 for 20:00.
+  const hours = Math.round(ms / 3_600_000)
+  if (hours < 24) return { unit: 'hours', count: hours }
+  return { unit: 'days', count: Math.floor(ms / 86_400_000) }
 }
 
 /**
@@ -50,22 +66,39 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
   const o = overview.data
   const n = (value: number) => value.toLocaleString(lang)
   const when = whenOf(publication, now)
+  const left = timeLeft(publication, now)
+  const end = publication.endAt ? new Date(publication.endAt) : null
+  // Q119p (S12): a whole percent (「合格率 29%」).
+  const rate = (value: number) => new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 0 }).format(value)
   const days = trend.data?.points ?? []
   const most = Math.max(1, ...days.map((d) => d.completions))
   const hardest = (questions.data ?? []).filter((q) => !q.suppressed && q.correctRate !== null)
     .sort((a, b) => (a.correctRate ?? 1) - (b.correctRate ?? 1)).slice(0, 3)
   return (
     <div className="flex flex-col gap-6" data-testid="publication-live">
+      {/* Q119p (S12): when the figures were read (「14:00 更新」). */}
+      {overview.dataUpdatedAt > 0 && (
+        <p className="text-muted-foreground -mt-2 text-xs" data-testid="live-updated">
+          {t('publishing.live.updated', { time: shortTime(new Date(overview.dataUpdatedAt), lang) })}
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Figure testId="live-answered" value={o ? n(o.completions) : undefined} label={t('publishing.live.answered')}
           sub={o ? t('publishing.live.viewed', { count: o.funnelViews, formatted: n(o.funnelViews) }) : undefined} />
         <Figure testId="live-passed" value={o ? n(o.passes) : undefined} label={t('publishing.live.passed')}
-          sub={o && o.completions > 0 ? t('publishing.live.passRate', { rate: percent(o.passes / o.completions, lang) })
+          sub={o && o.completions > 0 ? t('publishing.live.passRate', { rate: rate(o.passes / o.completions) })
             : undefined} />
-        <Figure testId="live-prizes" label={t('publishing.live.prizes')}
+        <Figure testId="live-prizes" label={publication.prizeName?.trim()
+          ? t('publishing.live.prizesNamed', { prize: publication.prizeName.trim() }) : t('publishing.live.prizes')}
           value={o ? (publication.maxWinners !== null ? `${n(o.winners)} / ${n(publication.maxWinners)}` : n(o.winners))
             : undefined} />
-        <Figure testId="live-when" value={whenLabel(when)} label={t('publishing.live.time')} />
+        {/* Q119p (S12): running, how long is left and when it ends (「6 小时 / 后截止 / 今天 20:00」). */}
+        {left && end
+          ? <Figure testId="live-when" value={t(`publishing.live.${left.unit}Left`, { count: left.count })}
+            label={t('publishing.live.endsAfter')}
+            sub={when.key === 'endsToday' ? t('publishing.live.today', { time: shortTime(end, lang) })
+              : shortDate(end, lang, true)} />
+          : <Figure testId="live-when" value={whenLabel(when)} label={t('publishing.live.time')} />}
       </div>
       <div className="flex flex-wrap gap-6">
         <section aria-labelledby="live-days-title" className="flex min-w-0 flex-[1_1_18rem] flex-col gap-2"

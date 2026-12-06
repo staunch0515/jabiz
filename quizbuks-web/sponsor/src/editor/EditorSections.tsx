@@ -33,8 +33,10 @@ function Mark({ mark, className }: { mark: SectionMark; className?: string }) {
 }
 
 /** The list of the sections on the left: each opens and scrolls to its section. */
-export function SectionOutline({ sections, open, onOpen }: { sections: readonly EditorSection[]; open: string | null
-  onOpen: (key: string) => void }) {
+export function SectionOutline({ sections, open, onOpen, plain }: { sections: readonly EditorSection[]; open: string | null
+  onOpen: (key: string) => void
+  /** Q119p (S12): a page that cannot be changed draws its sections without marks. */
+  plain?: boolean }) {
   const { t } = useTranslation(SPONSOR)
   return (
     <nav aria-label={t('editorPage.outline')} data-testid="editor-outline" className="flex flex-col gap-0.5">
@@ -49,7 +51,7 @@ export function SectionOutline({ sections, open, onOpen }: { sections: readonly 
             requestAnimationFrame(() => document.getElementById(`section-${section.key}`)
               ?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
           }}>
-          <Mark mark={section.mark} />
+          {!plain && <Mark mark={section.mark} />}
           <span className="min-w-0 flex-1 truncate">{section.title}</span>
         </a>
       ))}
@@ -61,8 +63,11 @@ export function SectionOutline({ sections, open, onOpen }: { sections: readonly 
  * One section: its heading is the button that opens or closes it (the accordion's pattern: the mark, the title, the
  * line of what it holds while closed, and "Change" / "Done"), then its body.
  */
-export function SectionCard({ section, open, onToggle, children }: { section: EditorSection; open: boolean
-  onToggle: () => void; children: ReactNode }) {
+export function SectionCard({ section, open, onToggle, readOnly, children }: { section: EditorSection; open: boolean
+  onToggle: () => void
+  /** Q119p (S12): opened only to look at, its button says "View" (「看」) and it has no mark. */
+  readOnly?: boolean
+  children: ReactNode }) {
   const { t } = useTranslation(SPONSOR)
   const id = `section-${section.key}`
   return (
@@ -73,7 +78,7 @@ export function SectionCard({ section, open, onToggle, children }: { section: Ed
           onClick={onToggle}
           className={cn('hover:bg-accent/40 flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl px-5 py-4 text-left',
             'focus-visible:ring-ring outline-none focus-visible:ring-2 focus-visible:ring-inset')}>
-          <Mark mark={section.mark} className="size-5" />
+          {!readOnly && <Mark mark={section.mark} className="size-5" />}
           <span className="font-semibold">{section.title}</span>
           {!open && section.summary && (
             <span className="text-muted-foreground min-w-0 flex-[1_1_16rem] truncate text-sm font-normal">
@@ -81,7 +86,7 @@ export function SectionCard({ section, open, onToggle, children }: { section: Ed
             </span>
           )}
           <span aria-hidden className="ms-auto inline-flex h-8 items-center rounded-full border px-3 text-sm font-medium">
-            {open ? t('editorPage.close') : t('editorPage.edit')}
+            {open ? t('editorPage.close') : t(readOnly ? 'editorPage.view' : 'editorPage.edit')}
           </span>
         </button>
       </h2>

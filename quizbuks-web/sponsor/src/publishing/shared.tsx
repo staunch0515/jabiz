@@ -89,10 +89,12 @@ const VARIANT: Record<PublicationStatus, 'outline' | 'secondary' | 'success' | '
  * A publication's state as the server names it, with what its times say beyond it (about to start or end: the state
  * follows the times within a minute).
  */
-export function StatusBadge({ status, startAt, endAt }: {
+export function StatusBadge({ status, startAt, endAt, when }: {
   status: PublicationStatus
   startAt: string | null
   endAt: string | null
+  /** Q119p (S12): what to say of its time instead of the note (「今天 20:00 截止」). */
+  when?: string
 }) {
   const { t } = useTranslation(SPONSOR)
   const label = useStatusLabel()
@@ -102,7 +104,8 @@ export function StatusBadge({ status, startAt, endAt }: {
   return (
     <span className="flex flex-wrap items-center gap-1" data-testid="publication-status" data-status={status}>
       <Badge variant={VARIANT[status]}>{label(status)}</Badge>
-      {note && <span className="text-muted-foreground text-xs">{t(`publishing.note.${note}`)}</span>}
+      {when ? <span className="text-muted-foreground text-sm font-normal" data-testid="publication-when">{when}</span>
+        : note && <span className="text-muted-foreground text-xs">{t(`publishing.note.${note}`)}</span>}
     </span>
   )
 }
@@ -261,9 +264,10 @@ export function useConditionsText(): (conditions: readonly Condition[]) => strin
  * The summary's parts (F-F3c): each tab of a submitted publication's page shows its own; the wizard's review shows them
  * all in one list. An item belongs to exactly one part.
  */
-export type SummaryPart = 'overview' | 'quiz' | 'audience' | 'rewards'
+export type SummaryPart = 'name' | 'time' | 'quiz' | 'audience' | 'rewards' | 'share'
 const PART_OF: Record<string, SummaryPart> = {
-  name: 'overview', cover: 'overview', period: 'overview', entryFee: 'overview',
+  // Q119p (S12): the overview's items went to the sections they belong to.
+  name: 'name', cover: 'name', period: 'time', entryFee: 'rewards', referral: 'share',
   version: 'quiz', timeLimit: 'quiz', passScore: 'quiz', pickCount: 'quiz', pickByDifficulty: 'quiz',
   questionOrder: 'quiz', fullScore: 'quiz',
   audience: 'audience', regions: 'audience', conditions: 'audience',
