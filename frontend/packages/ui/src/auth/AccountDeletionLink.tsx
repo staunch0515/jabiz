@@ -12,7 +12,7 @@ import { useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../components/ui/button'
-import { formatDueDate, mergeNotices, NoticeChecklist } from './AccountDeletion'
+import { coolingOffDays, formatDueDate, mergeNotices, NoticeChecklist } from './AccountDeletion'
 import {
   AUTH_LINK_CLASS,
   AuthError,
@@ -26,7 +26,7 @@ import {
 } from './frame'
 import type { MailLinkInfo, MailLinkPageBase } from './MailLinkPage'
 import { AUTH_NAMESPACE } from './messages'
-import { useAppPath } from './PasswordResetRequest'
+import { useAppPath, useEntryValues } from './PasswordResetRequest'
 import { failure, invalidLink } from './problems'
 
 export interface AccountDeletionRequestProps extends AuthNavigation {
@@ -80,6 +80,8 @@ export function AccountDeletionRequest({
   const [error, setError] = useState<string | null>(null)
   const form = useForm<{ email: string }>({ defaultValues: { email: '' } })
   const appPath = useAppPath(entry, !signInPath && back)
+  // The entry's waiting period (decision D88), said when the page keeps the platform's words.
+  const days = coolingOffDays(useEntryValues(entry)?.accountDeletionCoolingOffSeconds)
   return (
     <AuthFrame brand={brand} appearance={appearance} title={title ?? t('accountDeletion.requestTitle')}
       testId="account-deletion-request"
@@ -104,7 +106,9 @@ export function AccountDeletionRequest({
             }
           })}
         >
-          <p className="text-muted-foreground text-sm">{hint ?? t('accountDeletion.requestHint')}</p>
+          <p className="text-muted-foreground text-sm" data-testid="account-deletion-request-hint">
+            {hint ?? (days ? t('accountDeletion.requestHintDays', { count: days }) : t('accountDeletion.requestHint'))}
+          </p>
           <AuthField
             icon={Mail}
             type="email"
@@ -157,6 +161,7 @@ export function AccountDeletionConfirm({ link, brand, appearance, confirm = conf
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [dueTime, setDueTime] = useState<string | undefined>()
+  const days = coolingOffDays(useEntryValues(entry)?.accountDeletionCoolingOffSeconds)
   // Only a path of this site: the same page without its token asks for a new link.
   const again = `${sitePath(window.location.pathname)}?entry=${encodeURIComponent(entry)}`
 
@@ -199,7 +204,9 @@ export function AccountDeletionConfirm({ link, brand, appearance, confirm = conf
       {state === 'ready' && (
         <>
           {error && <AuthError message={error} testId="account-deletion-error" />}
-          <p className="text-sm">{t('accountDeletion.linkHint')}</p>
+          <p className="text-sm" data-testid="account-deletion-link-hint">
+            {days ? t('accountDeletion.linkHintDays', { count: days }) : t('accountDeletion.linkHint')}
+          </p>
           <NoticeChecklist
             notices={notices}
             acknowledged={acknowledged}

@@ -147,10 +147,13 @@ class SignUpController {
      *                                which its pages say (17zz36)
      * @param passwordResetTtlSeconds how long a password reset link holds ({@code jabiz.security.password-reset.ttl})
      * @param passwordMinLength       the fewest characters of a new password ({@code jabiz.security.password.min-length})
+     * @param accountDeletionCoolingOffSeconds how long after a request made here an account is deleted (decision D88;
+     *                                the global value where users cannot ask here), which its pages say
      */
     record EntryInfo(String name, boolean selfRegistration, boolean requireVerifiedEmail, String appPath,
         SignInEntries.Persistence sessionPersistence, boolean emailLink, String environment, boolean passkeys,
-        boolean unifiedSignIn, long emailLinkTtlSeconds, long passwordResetTtlSeconds, int passwordMinLength) {}
+        boolean unifiedSignIn, long emailLinkTtlSeconds, long passwordResetTtlSeconds, int passwordMinLength,
+        long accountDeletionCoolingOffSeconds) {}
 
     private final ProcessExecutor processes;
     private final SignInEntries entries;
@@ -421,7 +424,7 @@ class SignUpController {
             .map(entry -> new EntryInfo(entry.name(), entry.selfRegistration(), entry.requireVerifiedEmail(),
                 entry.appPath(), entry.session().persistence(), entry.emailLink(), web.environment(),
                 entry.passkeys(), entry.unifiedSignIn(), emailLinkTtl.toSeconds(), passwordResetTtl.toSeconds(),
-                hasher.minLength()))
+                hasher.minLength(), entries.accountDeletionCoolingOff(entry.name()).toSeconds()))
             .orElseThrow(() -> new ResourceNotFoundException("No sign-in entry " + name)));
     }
 
