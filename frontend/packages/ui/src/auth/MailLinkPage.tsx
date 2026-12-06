@@ -18,6 +18,7 @@ import {
   Outcome,
   type AuthNavigation,
 } from './frame'
+import { CardActions, MailLinkCardLookProvider, useCardTextClass, useMailLinkCardLook } from './card'
 import { AccountDeletionConfirm, AccountDeletionRequest, type AccountDeletionRequestWords } from './AccountDeletionLink'
 import { EmailLinkPanel } from './EmailLink'
 import { AUTH_NAMESPACE } from './messages'
@@ -82,6 +83,21 @@ export interface MailLinkPageBase extends AuthNavigation {
    * by default where the page checks the link (an entry with one "continue"); `false` hides it.
    */
   requestedLine?: boolean
+  /**
+   * The entry's rule under a new password ("at least 10 characters", phase 17zz36) is said (the default); `false`
+   * leaves the line out (phase 17zz42) — the server's own message still shows under the field when it refuses one.
+   */
+  passwordRule?: boolean
+  /**
+   * The size of the cards' sentences (phase 17zz42): `auto` (the default) as before, `even` every sentence 15 px with
+   * relaxed leading.
+   */
+  text?: 'auto' | 'even'
+  /**
+   * The cards' buttons (phase 17zz42): `stacked` (the default) full width one under the other, `inline` side by side as
+   * wide as their words, wrapping when narrow.
+   */
+  actions?: 'stacked' | 'inline'
 }
 
 export interface MailLinkPageProps extends MailLinkPageBase {
@@ -107,7 +123,15 @@ export interface MailLinkPageProps extends MailLinkPageBase {
  * by mail (decision D71). The token is taken out of the address bar at once and the page sends no referrer while open;
  * nothing is sent before the person clicks, so that a mail scanner opening the link changes nothing.
  */
-export function MailLinkPage({ page, search, accountDeletionRequest, ...base }: MailLinkPageProps) {
+export function MailLinkPage({ passwordRule, text, actions, ...props }: MailLinkPageProps) {
+  return (
+    <MailLinkCardLookProvider passwordRule={passwordRule} text={text} actions={actions}>
+      <MailLinkPageContent {...props} />
+    </MailLinkCardLookProvider>
+  )
+}
+
+function MailLinkPageContent({ page, search, accountDeletionRequest, ...base }: MailLinkPageProps) {
   const { t } = useTranslation(AUTH_NAMESPACE)
   const link = useMailLink(search)
   const which = page ?? link.page
@@ -145,22 +169,25 @@ export type NewPassword = { password: string; confirm: string }
  * A new password, twice; the server's rules (length) answer with their own message. `minLength` (phase 17zz36) says
  * the rule under the first field, `confirmLabel` names the second.
  */
-export function NewPasswordFields({ form, serverError, minLength, confirmLabel, confirm = true }: {
+export function NewPasswordFields({ form, serverError, minLength, confirmLabel, confirm = true, label }: {
   form: UseFormReturn<NewPassword>; serverError?: string | null; minLength?: number; confirmLabel?: string
   /** Typed a second time (the default); phase 17zz39 asks once where a frontend wants it. */
   confirm?: boolean
+  /** The first field's name; "New password" by default (phase 17zz42). */
+  label?: string
 }) {
   const { t } = useTranslation(AUTH_NAMESPACE)
+  const { passwordRule } = useMailLinkCardLook()
   const errors = form.formState.errors
   return (
     <>
       <AuthField
         icon={LockKeyhole}
         type="password"
-        placeholder={t('account.newPassword')}
+        placeholder={label ?? t('account.newPassword')}
         autoComplete="new-password"
         data-testid="new-password"
-        hint={minLength ? t('reset.passwordHint', { count: minLength }) : undefined}
+        hint={minLength && passwordRule ? t('reset.passwordHint', { count: minLength }) : undefined}
         error={errors.password?.message ?? serverError ?? undefined}
         {...form.register('password', { validate: (v) => v !== '' || t('account.passwordRequired') })}
       />
@@ -217,6 +244,7 @@ export function VerifyEmailPanel({ link, brand, appearance, confirmPassword, inv
     }
   }
 
+  const text = useCardTextClass('text-sm')
   return (
     <AuthFrame brand={brand} appearance={appearance} testId="verify-email"
       title={t(state === 'done' ? 'account.verifiedTitle' : state === 'invalid' && onInvalid === 'signIn'
@@ -224,13 +252,15 @@ export function VerifyEmailPanel({ link, brand, appearance, confirmPassword, inv
       titleIcon={state === 'done' ? 'ok' : state === 'invalid' || state === 'failed' ? 'alert' : 'mail'}>
       {state === 'ready' && (
         <>
-          <p className="text-sm" data-testid="verify-state" data-state={state}>
+          <p className={text} data-testid="verify-state" data-state={state}>
             {t('account.verifyHint')}
           </p>
-          <Button size="lg" className="w-full" disabled={busy} aria-busy={busy || undefined} data-testid="verify-start"
-            onClick={() => void start()}>
-            {t('account.verify')}
-          </Button>
+          <CardActions>
+            <Button size="lg" className="w-full" disabled={busy} aria-busy={busy || undefined} data-testid="verify-start"
+              onClick={() => void start()}>
+              {t('account.verify')}
+            </Button>
+          </CardActions>
         </>
       )}
       {state === 'password' && <PasswordStep token={token!} inSession={inSession} onDone={() => setState('done')}
@@ -315,13 +345,13 @@ function PasswordStep({ token, inSession, onDone, onFailed, confirm }: {
             error={current.formState.errors.password?.message ?? fieldError ?? undefined}
             {...current.register('password', { validate: (v) => v !== '' || t('login.passwordRequired') })}
           />
-          <AuthSubmit busy={current.formState.isSubmitting}>{t('account.verify')}</AuthSubmit>
+          <CardActions><AuthSubmit busy={current.formState.isSubmitting}>{t('account.verify')}</AuthSubmit></CardActions>
         </form>
       ) : (
         <form noValidate className="flex flex-col gap-4"
           onSubmit={fresh.handleSubmit(({ password }) => send({ token, newPassword: password }))}>
           <NewPasswordFields form={fresh} serverError={fieldError} confirm={confirm} />
-          <AuthSubmit busy={fresh.formState.isSubmitting}>{t('account.verify')}</AuthSubmit>
+          <CardActions><AuthSubmit busy={fresh.formState.isSubmitting}>{t('account.verify')}</AuthSubmit></CardActions>
         </form>
       )}
       <Button variant="link" data-testid="verify-mode" onClick={() => {
@@ -395,6 +425,7 @@ export function JoinPanel({ link, brand, appearance, signInPath, onNavigate, hre
   const [fieldError, setFieldError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const form = useForm<NewPassword>({ defaultValues: { password: '', confirm: '' } })
+  const text = useCardTextClass('text-sm')
 
   const join = async (password?: string) => {
     setError(null)
@@ -426,7 +457,8 @@ export function JoinPanel({ link, brand, appearance, signInPath, onNavigate, hre
       )}
       {state === 'ready' && (
         <>
-          <p className="text-sm">{t('account.joinHint')}</p>
+          <p className={text}>{t('account.joinHint')}</p>
+          <CardActions>
           <Button
             size="lg"
             className="w-full"
@@ -442,6 +474,7 @@ export function JoinPanel({ link, brand, appearance, signInPath, onNavigate, hre
           </Button>
           {otherAddress && <OtherAddressButton signInPath={signInPath} appPath={appPath} onNavigate={onNavigate}
             hrefOf={hrefOf} testId="join-other-address" />}
+          </CardActions>
         </>
       )}
       {state === 'password' && (
@@ -451,7 +484,7 @@ export function JoinPanel({ link, brand, appearance, signInPath, onNavigate, hre
             <AlertDescription data-testid="join-password-hint">{t('account.joinPasswordHint')}</AlertDescription>
           </Alert>
           <NewPasswordFields form={form} serverError={fieldError} confirm={confirmPassword} />
-          <AuthSubmit busy={form.formState.isSubmitting}>{t('account.joinSubmit')}</AuthSubmit>
+          <CardActions><AuthSubmit busy={form.formState.isSubmitting}>{t('account.joinSubmit')}</AuthSubmit></CardActions>
         </form>
       )}
       {state === 'done' && (
@@ -487,6 +520,7 @@ export function PasswordResetConfirm({ link, brand, appearance, passwordResetPat
   const [fieldError, setFieldError] = useState<string | null>(null)
   const form = useForm<NewPassword>({ defaultValues: { password: '', confirm: '' } })
   const info = useEntryValues(entry)
+  const text = useCardTextClass('text-base leading-relaxed')
   useEffect(() => {
     if (!token) return undefined
     let live = true
@@ -511,7 +545,7 @@ export function PasswordResetConfirm({ link, brand, appearance, passwordResetPat
         ? <span data-testid="reset-signs-out">{t('reset.signsOut')}</span> : undefined}>
       {state === 'form' && address && (
         // The address in bold, the frontend's words around it (17zz39; no markup inside the messages).
-        <p className="text-base leading-relaxed" data-testid="reset-for">
+        <p className={text} data-testid="reset-for">
           {t('reset.forBefore')}<b className="break-all" data-testid="reset-address">{address}</b>{t('reset.forAfter')}
         </p>
       )}
@@ -541,7 +575,7 @@ export function PasswordResetConfirm({ link, brand, appearance, passwordResetPat
           {address && <input type="email" name="username" autoComplete="username" value={address} readOnly hidden />}
           <NewPasswordFields form={form} serverError={fieldError} minLength={info?.passwordMinLength}
             confirmLabel={t('reset.confirmLabel')} confirm={confirmPassword} />
-          <AuthSubmit busy={form.formState.isSubmitting}>{t('reset.confirmSubmit')}</AuthSubmit>
+          <CardActions><AuthSubmit busy={form.formState.isSubmitting}>{t('reset.confirmSubmit')}</AuthSubmit></CardActions>
         </form>
       )}
       {state === 'done' && (
@@ -584,6 +618,7 @@ export function InvitationPanel({ link, brand, appearance, confirmPassword }: Pa
   const [error, setError] = useState<string | null>(null)
   const [fieldError, setFieldError] = useState<string | null>(null)
   const form = useForm<NewPassword>({ defaultValues: { password: '', confirm: '' } })
+  const text = useCardTextClass('text-sm')
   return (
     <AuthFrame brand={brand} appearance={appearance} title={t('account.invitationTitle')} testId="invitation"
       titleIcon={state === 'done' ? 'ok' : state === 'invalid' ? 'alert' : 'mail'}>
@@ -604,14 +639,14 @@ export function InvitationPanel({ link, brand, appearance, confirmPassword }: Pa
             }
           })}
         >
-          <p className="text-sm" data-testid="invitation-hint">{t('account.invitationHint')}</p>
+          <p className={text} data-testid="invitation-hint">{t('account.invitationHint')}</p>
           {error && (
             <Outcome ok={false} testId="invitation-error">
               {error}
             </Outcome>
           )}
           <NewPasswordFields form={form} serverError={fieldError} confirm={confirmPassword} />
-          <AuthSubmit busy={form.formState.isSubmitting}>{t('account.setPassword')}</AuthSubmit>
+          <CardActions><AuthSubmit busy={form.formState.isSubmitting}>{t('account.setPassword')}</AuthSubmit></CardActions>
         </form>
       )}
       {state === 'done' && (

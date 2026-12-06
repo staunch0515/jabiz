@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from '../components/ui/alert'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { FloatingInput, type FloatingInputFieldProps } from '../components/floating-input'
+import { CardActions, useCardTextClass } from './card'
 import { EntryLayout, useEntryLayout, type EntryLayoutProps } from './entry'
 import { useEntryFieldLabels, useEntryLook } from './look'
 import { AUTH_NAMESPACE } from './messages'
@@ -64,15 +65,17 @@ export function AuthFrame(props: AuthFrameProps) {
 /**
  * A text field of these forms: an icon, the placeholder as its name, and its error under it. A password field
  * (`type="password"`) has a button at its end that shows what was typed (`PasswordInput`, phase 17p). A `hint` (phase
- * 17zz36: "at least 10 characters") stays under the field, before any error.
+ * 17zz36: "at least 10 characters") stays under the field, before any error. `labelEnd` (phase 17zz42: "forgot your
+ * password?") sits at the end of the label's row where the label is above the box, else right-aligned under the box.
  */
 export function AuthField({
   icon: Icon,
   error,
   hint,
+  labelEnd,
   type,
   ...input
-}: { icon: LucideIcon; error?: string; hint?: string } & ComponentProps<'input'>) {
+}: { icon: LucideIcon; error?: string; hint?: string; labelEnd?: ReactNode } & ComponentProps<'input'>) {
   const errorId = useId()
   const hintId = useId()
   const inputId = useId()
@@ -81,19 +84,28 @@ export function AuthField({
     : null
   const look = useEntryLook()
   const labels = useEntryFieldLabels()
-  if (look === 'open' && labels === 'above') {
-    // Phase 17zz35: the label above the box, 48 px high, no icon and no placeholder.
+  const endLine = labelEnd ? <div className="flex justify-end" data-slot="entry-field-end">{labelEnd}</div> : null
+  if ((look === 'open' || look === 'panel') && labels === 'above') {
+    // Phase 17zz35: the label above the box, 48 px high, no icon and no placeholder; the panel look's box (17zz42) is
+    // 44 px with the card's rounder corners.
     const { placeholder, id, ...rest } = input
     const field = {
       ...rest,
       id: id ?? inputId,
       'aria-invalid': error ? true : undefined,
       'aria-describedby': describedBy,
-      className: 'h-12 rounded-[6px] px-3.5 text-base md:text-base shadow-none',
+      className: look === 'panel' ? 'h-11 rounded-[10px] px-3 text-[0.9375rem] md:text-[0.9375rem] shadow-none'
+        : 'h-12 rounded-[6px] px-3.5 text-base md:text-base shadow-none',
     }
+    const label = <label htmlFor={field.id} className="text-sm font-bold">{placeholder}</label>
     return (
       <div className="flex flex-col gap-1.5" data-slot="entry-field" data-labels="above">
-        <label htmlFor={field.id} className="text-sm font-bold">{placeholder}</label>
+        {labelEnd ? (
+          <div className="flex items-baseline gap-2" data-slot="entry-field-label-row">
+            <span className="flex-1">{label}</span>
+            {labelEnd}
+          </div>
+        ) : label}
         {type === 'password' ? <PasswordInput {...field} /> : <Input {...field} type={type} />}
         {hintLine}
         {error && (
@@ -111,7 +123,7 @@ export function AuthField({
       <FloatingInput {...rest} aria-describedby={hint ? hintId : undefined} label={placeholder ?? ''} error={error}
         type={type} renderInput={type === 'password' ? passwordField : undefined} />
     )
-    return hint ? <div className="flex flex-col gap-1.5">{floating}{hintLine}</div> : floating
+    return hint || endLine ? <div className="flex flex-col gap-1.5">{floating}{hintLine}{endLine}</div> : floating
   }
   const field = {
     ...input,
@@ -132,6 +144,7 @@ export function AuthField({
           {error}
         </p>
       )}
+      {endLine}
     </div>
   )
 }
@@ -147,11 +160,19 @@ function passwordField(props: FloatingInputFieldProps) {
  * The submit button of these forms, busy while the form is sent; while the server asks to wait (`wait` seconds after
  * 429 RATE_LIMITED, phase 17zk) it is held and says how long.
  */
-export function AuthSubmit({ busy, children, wait = 0 }: { busy: boolean; children: ReactNode; wait?: number }) {
+export function AuthSubmit({ busy, children, wait = 0, tone = 'main' }: {
+  busy: boolean; children: ReactNode; wait?: number
+  /**
+   * `main` (the default) is the page's main button; `foreground` (phase 17zz42) is near black, for a form whose page
+   * gives the main colour to another way (`SignInForm`'s `primary="passkey"`).
+   */
+  tone?: 'main' | 'foreground'
+}) {
   const { t } = useTranslation(AUTH_NAMESPACE)
   const waiting = wait > 0
   const open = useEntryLook() === 'open'
-  const main = useMainButtonClass()
+  const shared = useMainButtonClass()
+  const main = tone === 'foreground' ? FOREGROUND_BUTTON_CLASS : shared
   return (
     <Button type="submit" size="lg" className={open ? `${main} text-[1.0625rem]` : main}
       disabled={busy || waiting} aria-busy={busy || undefined}
@@ -171,8 +192,15 @@ export function useMainButtonClass(): string {
   const look = useEntryLook()
   const shared = useEntryLayout()
   const open = look === 'open' || shared.look === 'open'
-  return open ? 'bg-foreground text-background hover:bg-foreground/90 w-full' : 'w-full'
+  return open ? FOREGROUND_BUTTON_CLASS : 'w-full'
 }
+
+/** A full-width near-black button: the `open` look's main button, and a second strong one (17zz42). */
+const FOREGROUND_BUTTON_CLASS = 'bg-foreground text-background hover:bg-foreground/90 w-full'
+
+/** The class of a small link that belongs to a field, at the end of its label's row ("forgot your password?", 17zz42). */
+export const AUTH_FIELD_LINK_CLASS = 'text-primary text-[0.8125rem] font-semibold underline-offset-4 hover:underline'
+
 
 /** A refusal shown above a form. */
 export function AuthError({ message, testId }: { message: string; testId?: string }) {
@@ -190,11 +218,13 @@ export function AuthError({ message, testId }: { message: string; testId?: strin
  */
 export function Outcome({ ok, children, testId, next }: { ok: boolean; children: ReactNode; testId: string; next?: ReactNode }) {
   const signed = useEntryLayout().titleIcons
+  const text = useCardTextClass('text-base leading-relaxed')
+  const actions = next ? <CardActions>{next}</CardActions> : null
   if (ok && signed) {
     return (
       <>
-        <p role="status" className="text-base leading-relaxed" data-testid={testId}>{children}</p>
-        {next}
+        <p role="status" className={text} data-testid={testId}>{children}</p>
+        {actions}
       </>
     )
   }
@@ -204,7 +234,7 @@ export function Outcome({ ok, children, testId, next }: { ok: boolean; children:
         {ok ? <CircleCheck aria-hidden className="text-success" /> : <TriangleAlert aria-hidden />}
         <AlertDescription className={ok ? 'text-foreground' : undefined}>{children}</AlertDescription>
       </Alert>
-      {next}
+      {actions}
     </>
   )
 }
@@ -248,9 +278,11 @@ export function OtherAddressButton({ signInPath, appPath, onNavigate, hrefOf, te
 export function InvalidLinkBack({ body, signInPath, appPath, onNavigate, hrefOf, testId }:
   { body: ReactNode; signInPath?: string; appPath: string; testId: string } & AuthNavigation) {
   const { t } = useTranslation(AUTH_NAMESPACE)
+  const text = useCardTextClass('text-base leading-relaxed')
   return (
     <>
-      <p className="text-base leading-relaxed" data-testid={testId} data-state="invalid">{body}</p>
+      <p className={text} data-testid={testId} data-state="invalid">{body}</p>
+      <CardActions>
       <Button asChild size="lg" className="w-full">
         {signInPath ? (
           <AuthLink to={signInPath} onNavigate={onNavigate} hrefOf={hrefOf} data-testid="invalid-link-back">
@@ -260,6 +292,7 @@ export function InvalidLinkBack({ body, signInPath, appPath, onNavigate, hrefOf,
           <a href={appPath} data-testid="invalid-link-back">{t('account.backToSignIn')}</a>
         )}
       </Button>
+      </CardActions>
     </>
   )
 }

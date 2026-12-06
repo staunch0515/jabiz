@@ -90,7 +90,8 @@ export interface EntryLayoutSettings {
   languageChoice?: EntryLanguageChoice
   /**
    * With the `open` look, where the fields have their label (phase 17zz35): `inside` the box (the default) or `above`
-   * it, the box then 48 px high.
+   * it, the box then 48 px high. Since phase 17zz42 also with the `panel` look: `inside` keeps the icon and the
+   * placeholder (the default), `above` puts a visible label over a 44 px box with no icon.
    */
   fieldLabels?: EntryFieldLabels
   /** The application's mark (its logo, decorative): beside the name on a phone, large beside the column on a wide screen (`open`). */
@@ -250,6 +251,7 @@ export function EntryLayout(props: EntryLayoutProps) {
     )
     return (
       <EntryLookContext.Provider value="panel">
+        <EntryFieldLabelsContext.Provider value={fieldLabels}>
         <div data-slot="entry-layout" data-look="panel" data-layout={intro ? 'columns' : 'single'}
           className="bg-background text-foreground flex min-h-screen flex-col lg:flex-row">
           <EnvironmentBadge />
@@ -323,6 +325,7 @@ export function EntryLayout(props: EntryLayoutProps) {
             )}
           </div>
         </div>
+        </EntryFieldLabelsContext.Provider>
       </EntryLookContext.Provider>
     )
   }
