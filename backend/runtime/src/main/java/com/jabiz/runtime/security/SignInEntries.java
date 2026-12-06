@@ -455,6 +455,12 @@ public class SignInEntries implements PlatformCheck {
                 problems.add(CheckProblem.warning(SessionChecks.CATEGORY, location, "self-registration is on, but "
                     + "jabiz.mail.enabled is not: registered users cannot verify their address"));
             }
+            if (config != null && config.accountDeletionCoolingOff() != null && !entry.accountDeletion()) {
+                // Only a warning (decision D88): an application sets its entry's period once and turns the deletion
+                // on per deployment, so the period waits, unused, where the deletion is off.
+                problems.add(CheckProblem.warning(SessionChecks.CATEGORY, location, "account-deletion-cooling-off is "
+                    + "set, but account-deletion is not on: the period applies once it is"));
+            }
             if (entry.unifiedSignIn() && !entry.selfRegistration()) {
                 problems.add(CheckProblem.warning(SessionChecks.CATEGORY, location, "unified-sign-in is on, but "
                     + "self-registration is not: an address nobody has gets nothing"));
@@ -606,10 +612,6 @@ public class SignInEntries implements PlatformCheck {
         errors.addAll(sessionErrors(name, config == null ? null : config.session(), entry.session()));
         Duration ownCoolingOff = config == null ? null : config.accountDeletionCoolingOff();
         if (ownCoolingOff != null) {
-            // A period that would do nothing is a mistake in the configuration (decision D88).
-            if (!entry.accountDeletion()) {
-                errors.add("account-deletion-cooling-off is set, but account-deletion is not on");
-            }
             coolingOffError(ownCoolingOff).ifPresent(error -> errors.add("account-deletion-cooling-off " + error));
         }
         if (entry.session().longLived() && entry.acceptedRoles().contains(ALL_ROLES)) {
