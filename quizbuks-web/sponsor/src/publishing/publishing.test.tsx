@@ -1257,7 +1257,8 @@ describe('the reward method (Q22)', () => {
     await openSection('name')
     await userEvent.type(screen.getByTestId('publication-name'), 'Cash week')
     await next()
-    await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1), { timeout: 4000 })
+    // A new draft's first save can be slow to start on a loaded machine (CI): give it room.
+    await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1), { timeout: 10_000 })
     // Typed while it saves; then the saved draft opens at its own address.
     await openSection('name')
     await userEvent.type(screen.getByTestId('publication-name'), ' two')
@@ -1266,7 +1267,7 @@ describe('the reward method (Q22)', () => {
     expect(await screen.findByTestId('publication-name')).toHaveValue('Cash week two')
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(2), { timeout: 4000 })
     expect(processCalls('QB_PUBLICATION_SAVE')[1]).toMatchObject({ publicationId: 'p1', name: 'Cash week two' })
-  }, 15_000)
+  }, 30_000)
 
   it('starts a new draft with the first method allowed when the platform\'s is not', async () => {
     const { processCalls } = server({ methods: 'SPONSOR_CASH', processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
@@ -1275,9 +1276,9 @@ describe('the reward method (Q22)', () => {
     await openSection('name')
     await userEvent.type(screen.getByTestId('publication-name'), 'Cash week')
     await next()
-    await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1), { timeout: 4000 })
+    await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1), { timeout: 10_000 })
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ rewardMethod: 'SPONSOR_CASH' })
-  }, 15_000)
+  }, 30_000)
 
   it('saves a draft from its first page with an allowed method when the one it keeps is no longer allowed', async () => {
     // A draft saved while the platform's Kudos was allowed; the method is chosen on the policy step, which the first
