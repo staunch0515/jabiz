@@ -422,6 +422,8 @@ for (const appearance of ['light', 'dark'] as const) {
     const draftId = decodeURIComponent(/\/publications\/([^/?]+)/.exec(page.url())![1])
     await page.goto('/sponsor/publications')
     await page.getByTestId('publication-search').fill('Access draft')
+    // The search refreshes the list after a pause: wait for it, or the refresh closes the menu.
+    await expect(page.getByTestId('publication-row')).toHaveCount(1)
     const draftRow = page.locator(`[data-testid="publication-row"][data-publication="${draftId}"]`)
     await draftRow.getByTestId('publication-menu').click()
     await page.getByTestId('publication-menu-delete').click()
