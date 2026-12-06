@@ -57,6 +57,8 @@ export function EntryPages({ children }: { children: ReactNode }) {
     <EntryLayoutProvider
       look="panel"
       languageChoice="links"
+      // S1a S1b: the fields' labels above their boxes (17zz42).
+      fieldLabels="above"
       appearance={false}
       // S2: the ✓ ✉ ! above each card's title.
       titleIcons

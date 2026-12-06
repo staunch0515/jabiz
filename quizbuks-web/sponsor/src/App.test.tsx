@@ -180,7 +180,8 @@ describe('a visitor', () => {
     // Someone who answers quizzes learns how the same account becomes a sponsor's (Q37).
     expect(screen.getByTestId('signin-taker-account')).toHaveTextContent('Sign up here with the same email address')
     // Sponsors sign in with their address (Q50); the console offers no mailed link.
-    expect(screen.getByTestId('login-user-name')).toHaveAttribute('placeholder', 'E-mail address')
+    // The label above the box (17zz42, board S1a).
+    expect(screen.getByLabelText('E-mail address')).toBe(screen.getByTestId('login-user-name'))
     expect(screen.queryByTestId('email-link-form')).toBeNull()
   })
 
