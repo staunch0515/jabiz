@@ -57,6 +57,8 @@ export const PUBLISHING_TEMPLATE = {
   cashRewards: 'qb.sponsor.cash-rewards',
   /** The prizes takers collect at the sponsor's place (Q22b). */
   redemptions: 'qb.sponsor.redemptions',
+  /** Q119s (S12): one publication's prizes collected and claims waiting for the sponsor. */
+  publicationPrizes: 'qb.sponsor.publication-prizes',
   /** Q74: who handed over the sponsor's prizes, with their figures. */
   redemptionHandlers: 'qb.sponsor.redemption-handlers',
   /** The sponsor's staff (Q39). */

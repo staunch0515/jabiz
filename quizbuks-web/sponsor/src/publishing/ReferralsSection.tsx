@@ -5,9 +5,10 @@ import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { shortDate } from '../rows/RowList'
-import { formatKudos } from '../qb/kudos'
 import { problemText } from '../qb/problems'
+import type { Publication } from './api'
 import { PUBLISHING_TEMPLATE } from './ids'
+import { referralRewardText } from './viewSummaries'
 
 /** A row of `qb.sponsor.referrals` (Q70): one referral of the sponsor's, never naming the people. */
 export interface SponsorReferral {
@@ -38,8 +39,11 @@ export async function readReferrals(publicationId: string): Promise<SponsorRefer
  * A publication's referrals (Q70): how many came, were rewarded or ended, and one by one when and what; a referral
  * reward waiting for the wallet is marked (top up to pay it before it expires).
  */
-export function ReferralsSection({ publicationId }: { publicationId: string }) {
+export function ReferralsSection({ publication }: { publication: Pick<Publication, 'publicationId' | 'prizeName' | 'referral'> }) {
   const { t, i18n } = useTranslation(SPONSOR)
+  const publicationId = publication.publicationId
+  // Q119s (S12): the reward as the 分享与推广 line names it (「试饮装 1 份」), not a prize's Kudos worth.
+  const method = publication.referral?.method ?? 'PLATFORM'
   const titleId = useId()
   const referrals = useQuery({ queryKey: ['qb', 'sponsor-referrals', publicationId],
     queryFn: () => readReferrals(publicationId) })
@@ -75,7 +79,8 @@ export function ReferralsSection({ publicationId }: { publicationId: string }) {
                       <TableRow key={r.referralId} data-testid="publication-referral-row" data-status={r.status}>
                         <TableCell>{shortDate(new Date(r.referredAt), i18n.language, true)}</TableCell>
                         <TableCell><Badge variant="outline">{t(`publishing.referrals.state.${r.status}`)}</Badge></TableCell>
-                        <TableCell className="text-right">{formatKudos(r.amount)}</TableCell>
+                        <TableCell className="text-right" data-testid="publication-referral-reward">
+                          {referralRewardText(t, publication, { method, amount: r.amount })}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

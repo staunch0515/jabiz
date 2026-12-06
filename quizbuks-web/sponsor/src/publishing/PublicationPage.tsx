@@ -23,6 +23,7 @@ import { InvitationsRow } from '../scholars/invitations/InvitationsRow'
 import { PublicationActions, usePublicationLanguage } from './PublicationActions'
 import { PublicationQrPanel } from './PublicationQrDialog'
 import { LiveFigures } from './LiveFigures'
+import { StartPagePanel, useAsideBeside } from './StartPagePanel'
 import { SectionCard, SectionOutline, type EditorSection } from '../editor/EditorSections'
 import { DRAFT_SECTIONS, PublicationWizard, SECTION_OF_STEP, StaleBanner, type DraftSection } from './PublicationWizard'
 import { CreditNotesSection, DistributionSection, PrepaymentsSection } from './FundsPanel'
@@ -152,6 +153,8 @@ function PublicationView({ detail, stale, onStale, tab }: {
   const summaries = usePublicationLines(detail, version, conditions.data)
   // Q119c (S12): the sections of a submitted publication, read only; the live figures first once it went out.
   const live = publication.status !== 'PENDING_REVIEW'
+  // Q119s: where 学者看到的开始答题页 goes (beside on wide screens, after the sections on narrow ones).
+  const beside = useAsideBeside()
   const sections: (EditorSection & { key: ViewSection })[] = VIEW_SECTIONS
     .filter((key) => key !== 'live' || live)
     .map((key) => {
@@ -197,6 +200,8 @@ function PublicationView({ detail, stale, onStale, tab }: {
               )}
             </nav>
           )}
+          {/* Q119s (S12): the start page Takers see, beside the sections on wide screens (after them on narrow ones). */}
+          {live && beside && <StartPagePanel publication={publication} className="mt-2" />}
         </>}>
         {/* What needs saying whichever section is open: an administrator's pause or end, a wallet too low. */}
         {publication.status === 'FUNDS_SHORT' && (
@@ -242,7 +247,7 @@ function PublicationView({ detail, stale, onStale, tab }: {
               <>
                 <SummaryBlock values={values} part="share" />
                 {/* Q119p (S12): who came by a share is the sharing's, not the reward's. */}
-                {publication.referral && <ReferralsSection publicationId={id} />}
+                {publication.referral && <ReferralsSection publication={publication} />}
                 <ShareTab publication={publication} />
               </>
             )}
@@ -264,6 +269,7 @@ function PublicationView({ detail, stale, onStale, tab }: {
             )}
           </SectionCard>
         ))}
+        {live && !beside && <StartPagePanel publication={publication} />}
       </DetailPage>
     </div>
   )

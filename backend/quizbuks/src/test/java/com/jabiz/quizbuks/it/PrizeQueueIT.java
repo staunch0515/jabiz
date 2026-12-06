@@ -102,6 +102,15 @@ class PrizeQueueIT extends PlayItSupport {
             assertThat(number(row, "digital")).isZero();
             assertThat(number(row, "disputes")).isZero();
         });
+        // Q119s (S12 「N 份已领 · N 份等你确认」): the store publication's prizes, per publication: none handed over yet,
+        // Aki's claim waiting; the cash publication has none; another sponsor reads 0 / 0.
+        assertThat(rows("qb.sponsor.publication-prizes", token, Map.of("publicationId", store))).singleElement()
+            .satisfies(row -> {
+                assertThat(number(row, "collected")).isZero();
+                assertThat(number(row, "waiting")).isEqualTo(1);
+            });
+        assertThat(rows("qb.sponsor.publication-prizes", token, Map.of("publicationId", cash))).singleElement()
+            .satisfies(row -> assertThat(number(row, "waiting") + number(row, "collected")).isZero());
         // Another sponsor sees none of it.
         String other = sponsorToken(sponsorB());
         assertThat(rows("qb.sponsor.prize-queue", other, Map.of())).extracting(row -> row.get("publicationId"))
@@ -120,6 +129,14 @@ class PrizeQueueIT extends PlayItSupport {
         assertThat(rows("qb.sponsor.prize-queue", token, Map.of())).isEmpty();
         assertThat(rows("qb.sponsor.prize-queue-counts", token, Map.of())).singleElement()
             .satisfies(row -> assertThat(number(row, "waiting")).isZero());
+        // Both handed over (one confirmed, one scanned): two collected, none waiting; not another sponsor's to read.
+        assertThat(rows("qb.sponsor.publication-prizes", token, Map.of("publicationId", store))).singleElement()
+            .satisfies(row -> {
+                assertThat(number(row, "collected")).isEqualTo(2);
+                assertThat(number(row, "waiting")).isZero();
+            });
+        assertThat(rows("qb.sponsor.publication-prizes", other, Map.of("publicationId", store))).singleElement()
+            .satisfies(row -> assertThat(number(row, "waiting") + number(row, "collected")).isZero());
 
         List<Map<String, Object>> done = rows("qb.sponsor.prizes-done", token, Map.of("since", since.toString()));
         assertThat(done).extracting(row -> row.get("itemId"), row -> row.get("how")).containsExactlyInAnyOrder(
