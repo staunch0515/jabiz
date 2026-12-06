@@ -253,7 +253,11 @@ class FeedIT extends PlayItSupport {
         assertThat(first).containsEntry("rewardStatus", "PAID").containsEntry("score", 5)
             .containsEntry("fullScore", 5).containsEntry("passed", true)
             // Q113d-1: who published it, as the home's posts show.
-            .containsEntry("sponsorCompany", "Company of " + sponsor).containsKey("sponsorAvatar");
+            .containsEntry("sponsorCompany", "Company of " + sponsor).containsKey("sponsorAvatar")
+            // Q121d: how many of its questions were answered, out of how many.
+            .containsEntry("answeredCount", 2).containsEntry("questionTotal", 2);
+        assertThat(history.getFirst()).containsEntry("answeredCount", 0).containsEntry("questionTotal", 2)
+            .containsKey("maxReward");
         assertThat(items("qb.app.history", token, Map.of("params", Map.of("q", "failed"))))
             .extracting(row -> row.get("name")).containsExactly("History failed");
         assertThat(items("qb.app.history", token, Map.of("filters", List.of(Map.of("field", "category", "op", "eq",
@@ -301,6 +305,15 @@ class FeedIT extends PlayItSupport {
         assertThat(cards.get(done).get("myAttemptId")).isNotNull();
         assertThat(cards.get(open)).containsEntry("myStatus", "IN_PROGRESS");
         assertThat(cards.get(open).get("myDeadline")).isNotNull();
+        // Q120d: the score and the verdict once answered (the video mode's "Passed 45/50"), never while in progress.
+        assertThat(cards.get(done)).containsEntry("myPassed", true);
+        assertThat(((Number) cards.get(done).get("myScore")).intValue()).isPositive();
+        assertThat(cards.get(done).get("myReward")).isNotNull();
+        assertThat(cards.get(open)).containsEntry("myReward", null);
+        assertThat(cards.get(fresh)).containsEntry("myReward", null);
+        assertThat(cards.get(failed)).containsEntry("myPassed", false);
+        assertThat(cards.get(open)).containsEntry("myScore", null).containsEntry("myPassed", null);
+        assertThat(cards.get(fresh)).containsEntry("myScore", null).containsEntry("myPassed", null);
         assertThat(cards.get(fresh)).containsEntry("myAttemptId", null).containsEntry("myStatus", null);
         assertThat(feed(taker(u2()), "US", Map.of())).filteredOn(row -> mine.contains(row.get("publicationId")))
             .allSatisfy(row -> assertThat(row).containsEntry("myAttemptId", null));

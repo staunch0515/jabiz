@@ -1,6 +1,6 @@
 import { expect, expectAccessible, prepareQuizbuks, run, signIn, test, unique } from './support'
 import { fundedSponsor, taker, untilLive } from './play'
-import { livePublication, publishedPage } from './sponsor-pages'
+import { livePublication, publishedPage, savedBasics, untilOnPage } from './sponsor-pages'
 import { png, upload } from './content'
 
 /*
@@ -16,7 +16,7 @@ test('the mini site: the introduction and the quizzes as tabs, the website a rou
   page, request }) => {
   test.setTimeout(180_000)
   const sponsor = await fundedSponsor(request)
-  await run(request, sponsor.token, 'QB_SPONSOR_PROFILE_SAVE', { displayName: 'Ann', company: unique('Bakery '),
+  await savedBasics(request, sponsor.token, { displayName: 'Ann', company: unique('Bakery '),
     intro: 'Baking since **1990**.', avatar: null })
   const handle = await publishedPage(request, sponsor.token, 'Fresh bread daily')
   const name = unique('Site run ')
@@ -66,7 +66,7 @@ test('the mini site\'s products: the whole row is the link to the shop, its pict
   page, request }) => {
   test.setTimeout(180_000)
   const sponsor = await fundedSponsor(request)
-  await run(request, sponsor.token, 'QB_SPONSOR_PROFILE_SAVE', { displayName: 'Ann', company: unique('Bakery '),
+  await savedBasics(request, sponsor.token, { displayName: 'Ann', company: unique('Bakery '),
     intro: 'Baking since 1990.', avatar: null })
   const handle = await publishedPage(request, sponsor.token, 'Fresh bread daily')
   const image = await upload(request, sponsor.token, 'qb.sponsor-page-image', 'image.png', 'image/png',
@@ -103,7 +103,7 @@ test('the mini site\'s products: the whole row is the link to the shop, its pict
 test('the mini site and the share page show a live public quiz\'s cover to anybody (Q115)', async ({ page, request }) => {
   test.setTimeout(180_000)
   const sponsor = await fundedSponsor(request)
-  await run(request, sponsor.token, 'QB_SPONSOR_PROFILE_SAVE', { displayName: 'Ann', company: unique('Bakery '),
+  await savedBasics(request, sponsor.token, { displayName: 'Ann', company: unique('Bakery '),
     intro: 'Baking since 1990.', avatar: null })
   const handle = await publishedPage(request, sponsor.token, 'Fresh bread daily')
   const cover = await upload(request, sponsor.token, 'qb.content.image', 'cover.png', 'image/png',
@@ -112,6 +112,7 @@ test('the mini site and the share page show a live public quiz\'s cover to anybo
   const plain = unique('Plain run ')
   const withCover = await livePublication(request, sponsor, pictured, { cover })
   await livePublication(request, sponsor, plain)
+  await untilOnPage(request, handle, [pictured, plain])
 
   // Nobody signed in: the row's cover is the public file, a small 16:9 picture at the right.
   await page.setViewportSize({ width: 390, height: 844 })

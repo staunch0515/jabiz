@@ -229,6 +229,9 @@ public final class QbContent {
         // F-S7: how hard the sponsor says it is ({@link QuestionDifficulty}); none when not set.
         eb.field("difficulty", f -> f.physicalColumn("difficulty")
             .asCode(DIFFICULTY_DICTIONARY, QuestionDifficulty.codes()));
+        // Q119b: why the right answer is right (Markdown), for the Taker once the attempt is finished; none when not
+        // written (optional, D-Q119b-1).
+        eb.field("explanation", f -> f.physicalColumn("explanation").asText(ContentLimits.EXPLANATION_LENGTH, true));
         eb.display("stem");
         eb.temporal(t -> t.allowScheduled(false));
         eb.listView("default", lv -> lv

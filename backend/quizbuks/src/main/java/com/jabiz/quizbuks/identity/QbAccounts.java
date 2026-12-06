@@ -25,6 +25,8 @@ public final class QbAccounts {
 
     public static final String CURRENCY_DICTIONARY = "urn:jabiz:dict:quizbuks:currency";
     public static final String REVIEW_STATUS_DICTIONARY = "urn:jabiz:dict:quizbuks:sponsor-review-status";
+    /** Q119k: the state of an approved sponsor's change waiting for review (PENDING or REJECTED, {@link SponsorStatus}). */
+    public static final String CHANGE_STATUS_DICTIONARY = "urn:jabiz:dict:quizbuks:sponsor-change-status";
 
     /** The currencies a taker may prefer for showing amounts (U-04): a display hint only, Kudos are JPY. */
     public static final List<String> CURRENCIES = List.of("USD", "EUR", "GBP", "JPY", "CNY", "INR");
@@ -113,6 +115,32 @@ public final class QbAccounts {
         // Q73c: the introduction in other languages ({language: {intro: {text, hash}}}), reviewed with it.
         eb.field("introTranslations", f -> f.physicalColumn("intro_translations").asText(null, true));
         eb.field("avatar", f -> f.physicalColumn("avatar").kind(FileKind.of(AVATAR_POLICY)));
+        // Q119h (board S5): the website and the main language applied with, reviewed with the rest (V155).
+        eb.field("website", f -> f.physicalColumn("website").asText(com.jabiz.quizbuks.page.QbSponsorPages.WEBSITE_LENGTH)
+            .apply(Rules.pattern(com.jabiz.quizbuks.page.SponsorPageCodes.WEBSITE_FORMAT,
+                com.jabiz.quizbuks.page.QbSponsorPages.WEBSITE_PATTERN)));
+        eb.field("language", f -> f.physicalColumn("language").asCode(com.jabiz.quizbuks.content.QbContent
+            .LANGUAGE_DICTIONARY, com.jabiz.quizbuks.content.QbContent.LANGUAGES.toArray(String[]::new)));
+        // Q119k (board S33, V157): an approved sponsor's change of company, introduction and avatar, waiting for the
+        // operator's review (subject qb.sponsor, as the onboarding). The fields above stay the approved values Takers
+        // see; these hold the proposal whole while changeStatus is PENDING or REJECTED, and are empty otherwise.
+        eb.field("changeCompany", f -> f.physicalColumn("change_company").processOnly()
+            .asText(AccountLimits.COMPANY_LENGTH));
+        eb.field("changeIntro", f -> f.physicalColumn("change_intro").processOnly()
+            .asText(AccountLimits.INTRO_LENGTH, true));
+        eb.field("changeIntroTranslations", f -> f.physicalColumn("change_intro_translations").processOnly()
+            .asText(null, true));
+        eb.field("changeAvatar", f -> f.physicalColumn("change_avatar").processOnly()
+            .kind(FileKind.of(AVATAR_POLICY)));
+        eb.field("changeStatus", f -> f.physicalColumn("change_status").processOnly()
+            .asCode(CHANGE_STATUS_DICTIONARY, SponsorStatus.PENDING, SponsorStatus.REJECTED));
+        eb.field("changeRequestId", f -> f.physicalColumn("change_request_id").processOnly().asText(64));
+        eb.field("changeSubmittedAt", f -> f.physicalColumn("change_submitted_at").processOnly()
+            .asTemporal(TemporalRole.EVENT_TIME));
+        eb.field("changeRejectReason", f -> f.physicalColumn("change_reject_reason").processOnly()
+            .asText(AccountLimits.REASON_LENGTH, true));
+        eb.field("changeRejectedAt", f -> f.physicalColumn("change_rejected_at").processOnly()
+            .asTemporal(TemporalRole.EVENT_TIME));
         eb.field("reviewStatus", f -> f.physicalColumn("review_status").required(true).processOnly()
             .asCode(REVIEW_STATUS_DICTIONARY, SponsorStatus.ALL.toArray(String[]::new)));
         eb.field("termsAcceptedAt", f -> f.physicalColumn("terms_accepted_at").processOnly()

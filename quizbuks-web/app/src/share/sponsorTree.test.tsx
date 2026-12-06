@@ -30,8 +30,17 @@ const NODES = [
     condition: JSON.stringify({ op: 'ALL', items: [{ node: 'n1' }, { passed: true }] }) },
 ]
 
+/** Q118: a second map of the same Sponsor, its levels. */
+const LEVELS = 't2'
+const LEVEL_NODES = [
+  { treeId: LEVELS, ownerKind: 'SPONSOR', treeName: JSON.stringify({ en: 'Tea levels' }), treeDescription: null,
+    nodeId: 'l1', name: JSON.stringify({ en: 'Beginner' }), description: null, seq: 1, refs: '[]', lit: false,
+    unmet: '[]', condition: JSON.stringify({ op: 'ALL', items: [{ passed: true }] }) },
+]
+
 /** The server for a taker on a Sponsor's page and "my maps" (F-S3c): the public templates and the map's reads. */
-function server(options: { signedIn?: boolean } = {}) {
+function server(options: { signedIn?: boolean; twoMaps?: boolean } = {}) {
+  const pageNodes = options.twoMaps ? [...NODES, ...LEVEL_NODES] : NODES
   const asked: { path: string; params: Record<string, unknown> }[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
     const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin))
@@ -68,13 +77,20 @@ function server(options: { signedIn?: boolean } = {}) {
       case '/api/public/queries/qb.public.sponsor-page-products':
         return json(200, { items: [], offset: 0, limit: 50 })
       case '/api/public/queries/qb.public.sponsor-page-tree':
-        return json(200, { items: NODES.map((node) => Object.fromEntries(
+        return json(200, { items: pageNodes.map((node) => Object.fromEntries(
           Object.entries(node).filter(([key]) => key !== 'lit' && key !== 'unmet'))), offset: 0, limit: 500 })
-      case '/api/queries/qb.app.trees':
-        return json(200, { items: [{ treeId: TREE, ownerKind: 'SPONSOR', ownerId: 's1', sponsorCompany: 'Acme',
-          name: NAME, description: null, nodes: 2, litNodes: 1 }], offset: 0, limit: 10 })
+      case '/api/queries/qb.app.trees': {
+        const maps = [{ treeId: TREE, ownerKind: 'SPONSOR', ownerId: 's1', sponsorCompany: 'Acme',
+          name: NAME, description: null, nodes: 2, litNodes: 1 }, { treeId: LEVELS, ownerKind: 'SPONSOR',
+          ownerId: 's1', sponsorCompany: 'Acme', name: JSON.stringify({ en: 'Tea levels' }), description: null,
+          nodes: 1, litNodes: 0 }]
+        // Q122d: one map by its id (the skills page opened from a link), touched or not; else the Taker's.
+        return json(200, { items: params.treeId ? maps.filter((map) => map.treeId === params.treeId)
+          : options.twoMaps ? maps : maps.slice(0, 1), offset: 0, limit: 10 })
+      }
       case '/api/queries/qb.app.tree':
-        return json(200, { items: params.treeId === TREE ? NODES : [], offset: 0, limit: 500 })
+        return json(200, { items: params.treeId === TREE ? NODES : params.treeId === LEVELS ? LEVEL_NODES : [],
+          offset: 0, limit: 500 })
       case '/api/queries/qb.app.feed':
         return json(200, { items: params.tree === TREE ? [{ ...LIVE, publicationId: 'pub2', name: 'Sourdough',
           treeId: TREE, treeNodeId: 'n2' }] : [], offset: 0, limit: 200 })
@@ -126,6 +142,28 @@ describe('a Sponsor\'s knowledge map on their page (F-S3c)', () => {
     await expectAccessible()
   })
 
+  it('shows each of the Sponsor\'s maps on its own, signed in or not (Q118)', async () => {
+    server({ twoMaps: true })
+    window.history.replaceState(null, '', '/s/acme-bakery')
+    const signedIn = render(<App />)
+    const map = await screen.findByTestId('sponsor-page-map')
+    await vi.waitFor(() => expect(within(map).getAllByTestId('map-title').map((title) => title.textContent))
+      .toEqual(['Baking', 'Tea levels']))
+    signedIn.unmount()
+    vi.restoreAllMocks()
+
+    server({ signedIn: false, twoMaps: true })
+    session.clear()
+    render(<App />)
+    const shown = await screen.findByTestId('sponsor-page-map')
+    const maps = within(shown).getAllByTestId('sponsor-page-public-map')
+    expect(maps.map((one) => one.querySelector('h3')?.textContent)).toEqual(['Baking', 'Tea levels'])
+    // Not merged: each map has its own nodes.
+    await userEvent.click(within(maps[1]).getByTestId('knowledge-map-view-list'))
+    expect(within(maps[1]).getAllByTestId('knowledge-map-list-node')).toHaveLength(1)
+    await expectAccessible()
+  })
+
   it('lists the quizzes on their own (the old levels are gone)', async () => {
     server()
     window.history.replaceState(null, '', '/s/acme-bakery')
@@ -155,12 +193,13 @@ describe('my knowledge maps (F-S3c)', () => {
     expect(screen.getByTestId('side-rail-me')).toHaveAttribute('aria-current', 'page')
     await expectAccessible()
     await userEvent.click(item)
-    expect(await screen.findByTestId('map-title')).toHaveTextContent('Baking')
+    // Q122d ⑱: the skills page, the map's tab chosen and its skills as a list.
+    expect(await screen.findByRole('tab', { selected: true })).toHaveTextContent('Baking 1/2')
     expect(window.location.pathname).toBe('/maps/t1')
-    // The feed's tree parameter says what can be started: the sourdough quiz from its node.
+    // The feed's tree parameter says what can be started: the sourdough quiz from its skill.
+    const sourdough = await screen.findByTestId('node-challenge')
     expect(asked.find((q) => q.path === '/api/queries/qb.app.feed')?.params).toMatchObject({ tree: TREE })
-    await userEvent.click(screen.getAllByTestId('knowledge-map-node')[1])
-    expect(screen.getByTestId('map-publication')).toHaveAttribute('href', expect.stringContaining('/p/pub2'))
+    expect(sourdough).toHaveAttribute('href', expect.stringContaining('/p/pub2'))
     await expectAccessible()
   })
 
@@ -168,7 +207,19 @@ describe('my knowledge maps (F-S3c)', () => {
     server()
     window.history.replaceState(null, '', '/maps/other')
     render(<App />)
-    expect(await screen.findByText('This is not a map you can see.')).toBeInTheDocument()
-    expect(screen.getByTestId('header-back')).toHaveAttribute('href', expect.stringContaining('/maps'))
+    expect(await screen.findByTestId('maps-not-found')).toBeInTheDocument()
+    expect(screen.queryByTestId('map-tabs')).toBeNull()
+  })
+
+  it('opens a map the Taker has not touched yet, from a link (Q122d)', async () => {
+    const { asked } = server()
+    window.history.replaceState(null, '', '/maps/t2')
+    render(<App />)
+    expect(await screen.findByRole('tab', { selected: true })).toHaveTextContent('Tea levels 0/1')
+    expect(await screen.findByTestId('node-row')).toHaveAttribute('data-node', 'l1')
+    expect(asked.filter((q) => q.path === '/api/queries/qb.app.trees').map((q) => q.params))
+      .toEqual([{}, { treeId: 't2' }])
+    // The Taker's own maps follow it.
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Tea levels 0/1', 'Baking 1/2'])
   })
 })

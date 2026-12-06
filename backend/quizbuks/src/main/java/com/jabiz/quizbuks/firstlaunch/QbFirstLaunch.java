@@ -13,6 +13,7 @@ import com.jabiz.quizbuks.page.SponsorPageProcesses;
 import com.jabiz.quizbuks.publishing.PublicationLifecycle;
 import com.jabiz.quizbuks.publishing.PublicationProcesses;
 import com.jabiz.quizbuks.publishing.RewardMethodProcesses;
+import com.jabiz.quizbuks.reward.DigitalCodeProcesses;
 import com.jabiz.quizbuks.setup.FirstLaunchParams;
 import com.jabiz.quizbuks.setup.FirstLaunchSwitches;
 import com.jabiz.quizbuks.setup.QbApprovalRules;
@@ -24,6 +25,7 @@ import com.jabiz.quizbuks.sponsorpackage.PackageStepInputs;
 import com.jabiz.quizbuks.tree.TreeProcesses;
 import com.jabiz.runtime.approval.ControlChanges;
 import com.jabiz.runtime.param.ParamProcesses;
+import com.jabiz.runtime.web.JabizWebProperties;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -47,21 +49,25 @@ import java.util.concurrent.atomic.AtomicReference;
  *   <li>{@code QB_SETUP}; the initial values of the parameters (the configured settable ones, the money switches at
  *       their first launch's values) and the approval rules, published by the platform's first-launch publication
  *       (D82); separation of duties and the switches that wait for a decision stay proposals;</li>
- *   <li>each operator with its lead as its own sponsor ({@code QB_OPERATOR_SAVE}), and the sponsor's reward
- *       methods;</li>
+ *   <li>each operator with its lead as its own sponsor ({@code QB_OPERATOR_SAVE}); each other sponsor account made
+ *       one of its operator's sponsors ({@code QB_FIRST_LAUNCH_SPONSOR}, Q119m); each sponsor's reward methods;</li>
  *   <li>each sponsor's package, imported as the sponsor (acting): its files stored, then each step of the import
- *       the sponsor page would run, the publications with the configuration's reward and times;</li>
+ *       the sponsor page would run, the publications with the configuration's reward and times, and the made-up
+ *       codes of a sample's digital prize (Q119m, never on production);</li>
  *   <li>the page and the graphs submitted as the sponsor, approved by the first launch, and waited for; then the
  *       publications, the same way.</li>
  * </ol>
- * Nothing moves money (section 4): the checks refuse what would.
+ * Nothing moves money (section 4): the checks refuse what would. An offline or digital prize moves none.
  */
 @Component
 public class QbFirstLaunch implements FirstLaunchHandler {
 
     /** The processes a step runs as a sponsor (section 6.3: the platform refuses any other). */
     static final Set<String> ACTING = Set.of(PackageImportProcesses.START, PackageImportProcesses.STEP,
-        SponsorPageProcesses.SUBMIT, TreeProcesses.SUBMIT, PublicationLifecycle.SUBMIT);
+        SponsorPageProcesses.SUBMIT, TreeProcesses.SUBMIT, PublicationLifecycle.SUBMIT, DigitalCodeProcesses.LOAD);
+
+    /** The prefix of the made-up codes of a sample's digital prize (Q119m). */
+    static final String SAMPLE_CODE = "SAMPLE-";
 
     private static final String MESSAGES = "qb.firstLaunch.";
 
@@ -75,13 +81,15 @@ public class QbFirstLaunch implements FirstLaunchHandler {
     private final JsonMapper json;
     private final MessageCatalog messages;
     private final Clock clock;
+    private final JabizWebProperties web;
     /** The package last read for a file step: each of its files is picked out of the same bytes. */
     private final AtomicReference<QbPackages.Package> lastPackage = new AtomicReference<>();
 
-    public QbFirstLaunch(JsonMapper json, MessageCatalog messages, Clock clock) {
+    public QbFirstLaunch(JsonMapper json, MessageCatalog messages, Clock clock, JabizWebProperties web) {
         this.json = json;
         this.messages = messages;
         this.clock = clock;
+        this.web = web;
     }
 
     @Override
@@ -93,7 +101,8 @@ public class QbFirstLaunch implements FirstLaunchHandler {
     public List<FirstLaunchProblem> validate(FirstLaunchConfig config) {
         QbFirstLaunchConfig sections = QbFirstLaunchConfig.of(config);
         Locale locale = locale(config);
-        return QbFirstLaunchChecks.check(config, sections, path -> packageAt(config, path), clock.instant()).stream()
+        return QbFirstLaunchChecks.check(config, sections, path -> packageAt(config, path), clock.instant(),
+                web.production()).stream()
             .map(problem -> new FirstLaunchProblem(problem.location(),
                 say(locale, "problem." + problem.code(), problem.params()),
                 say(locale, "fix." + problem.code(), problem.params())))
@@ -174,11 +183,25 @@ public class QbFirstLaunch implements FirstLaunchHandler {
         List<Sponsored> sponsored = new ArrayList<>();
         for (QbFirstLaunchConfig.Sponsor sponsor : sections.sponsors()) {
             QbFirstLaunchConfig.Operator operator = sections.operator(sponsor.operator()).orElseThrow();
-            steps.add(FirstLaunchStep.run("qb:" + operator.key() + ":rewards", RewardMethodProcesses.SET,
-                results -> new RewardMethodProcesses.SetInput(results.userId(operator.lead()),
-                    sponsor.rewardMethods(), reason))
-                .describedAs("Reward methods of " + operator.key() + "'s sponsor"));
             Sponsored made = new Sponsored(operator, sponsor, packageAt(config, sponsor.packagePath()));
+            if (sponsor.account() != null) {
+                FirstLaunchAccount account = config.account(sponsor.account()).orElseThrow();
+                ProfilePackage.Basics basics = basics(made.pkg());
+                String name = account.name() == null || account.name().isBlank() ? account.key() : account.name();
+                String contact = basics != null && basics.contactName() != null && !basics.contactName().isBlank()
+                    ? basics.contactName() : name;
+                String company = basics != null && basics.company() != null && !basics.company().isBlank()
+                    ? basics.company() : name;
+                steps.add(FirstLaunchStep.run(made.prefix() + "sponsor", QbFirstLaunchProcesses.SPONSOR,
+                    results -> new QbFirstLaunchProcesses.SponsorInput(results.userId(operator.lead()),
+                        results.userId(account.key()), contact, company))
+                    .describedAs("Sponsor " + company + " of the operator " + operator.name()));
+            }
+            steps.add(FirstLaunchStep.run(made.prefix() + "rewards", RewardMethodProcesses.SET,
+                results -> new RewardMethodProcesses.SetInput(results.userId(made.account()),
+                    sponsor.rewardMethods(), reason))
+                .describedAs("Reward methods of " + operator.key() + "'s sponsor"
+                    + (sponsor.account() == null ? "" : " " + (sponsor.index() + 1))));
             sponsored.add(made);
             importSteps(made, launch, steps);
         }
@@ -226,6 +249,9 @@ public class QbFirstLaunch implements FirstLaunchHandler {
         remaining.add(say(locale, "remaining.legal", Map.of()));
         sections.operators().forEach(operator -> remaining.add(say(locale, "remaining.join",
             Map.of("account", operator.lead()))));
+        sections.sponsors().stream().filter(sponsor -> sponsor.account() != null)
+            .forEach(sponsor -> remaining.add(say(locale, "remaining.joinSponsor",
+                Map.of("account", sponsor.account()))));
         remaining.add(say(locale, "remaining.sod", Map.of()));
         FirstLaunchSwitches.ALL.stream().filter(row -> row.prerequisite() != null)
             .forEach(row -> remaining.add(say(locale, "remaining.prerequisite",
@@ -240,12 +266,21 @@ public class QbFirstLaunch implements FirstLaunchHandler {
 
     static final String SETUP = "qb:setup";
 
-    /** A sponsor with its operator and package, and the keys of its steps. */
+    /**
+     * A sponsor with its operator and package, and the keys of its steps: the lead's own sponsor's are
+     * {@code qb:<operator>:…}, another account's {@code qb:<operator>:s<entry>:…} (Q119m; the account's key is never in
+     * a step key, which the platform records).
+     */
     private record Sponsored(QbFirstLaunchConfig.Operator operator, QbFirstLaunchConfig.Sponsor sponsor,
         QbPackages.Package pkg) {
 
         String prefix() {
-            return "qb:" + operator.key() + ":";
+            return "qb:" + operator.key() + ":" + (sponsor.account() == null ? "" : "s" + sponsor.index() + ":");
+        }
+
+        /** The account the sponsor is: another account of the run, or the operator's lead. */
+        String account() {
+            return sponsor.account() != null ? sponsor.account() : operator.lead();
         }
 
         String stepKey(String importStep) {
@@ -253,7 +288,7 @@ public class QbFirstLaunch implements FirstLaunchHandler {
         }
 
         FirstLaunchStep acting(FirstLaunchStep step) {
-            return step.asAccount(operator.lead());
+            return step.asAccount(account());
         }
 
         /** What an import step made ({@code StepOutput.result}). */
@@ -342,7 +377,56 @@ public class QbFirstLaunch implements FirstLaunchHandler {
             steps.add(made.acting(FirstLaunchStep.run(made.stepKey(step.key()), PackageImportProcesses.STEP,
                 results -> stepInput(made, step, files, results, launch)))
                 .describedAs("Import " + step.kind() + " " + step.key()));
+            if (step instanceof PackagePlan.Step.PublicationStep publication) {
+                sampleCodeSteps(made, publication, steps);
+            }
         }
+    }
+
+    /**
+     * A sample's pool of codes (Q119m, {@code sampleDigital}): made-up codes, as many as the winners, loaded as the
+     * sponsor before the publication is submitted ({@code QB_DIGITAL_CODES_LOAD}, at most its limit a load). The checks
+     * refuse them on production; a shared code is the save's {@code digitalContent} instead.
+     */
+    private static void sampleCodeSteps(Sponsored made, PackagePlan.Step.PublicationStep step,
+        List<FirstLaunchStep> steps) {
+        QbFirstLaunchConfig.PublicationExtra extra = made.sponsor().publications().get(step.name());
+        PackagePlan.Publication publication = publication(made, step.name());
+        if (extra == null || !extra.sampleDigital() || !QbFirstLaunchChecks.POOL.equals(
+            QbFirstLaunchChecks.digitalDelivery(extra, publication.settings()))) {
+            return;
+        }
+        int winners = ((Number) publication.settings().get("maxWinners")).intValue();
+        String stem = sampleStem(made, step);
+        int per = com.jabiz.quizbuks.publishing.PublishingLimits.DIGITAL_CODES_PER_LOAD;
+        for (int from = 1, load = 1; from <= winners; from += per, load++) {
+            int first = from;
+            int last = Math.min(winners, from + per - 1);
+            steps.add(made.acting(FirstLaunchStep.run(made.prefix() + "codes:" + step.key() + ":" + load,
+                DigitalCodeProcesses.LOAD, results -> new DigitalCodeProcesses.LoadInput(
+                    publicationId(made, results, step.key()), sampleCodes(stem, first, last))))
+                .describedAs("Load sample codes " + first + "-" + last + " of the publication " + step.name()));
+        }
+    }
+
+    /** The stem of a sample publication's made-up codes: its sponsor entry and its place in the package. */
+    private static String sampleStem(Sponsored made, PackagePlan.Step.PublicationStep step) {
+        int index = made.pkg().document().publications().indexOf(publication(made, step.name()));
+        return SAMPLE_CODE + "S" + (made.sponsor().index() + 1) + "P" + (index + 1) + "-";
+    }
+
+    /** Made-up codes {@code <stem>0001} … one a line. */
+    static String sampleCodes(String stem, int first, int last) {
+        StringBuilder codes = new StringBuilder();
+        for (int n = first; n <= last; n++) {
+            codes.append(stem).append(String.format(Locale.ROOT, "%04d", n)).append('\n');
+        }
+        return codes.toString();
+    }
+
+    private static PackagePlan.Publication publication(Sponsored made, String name) {
+        return made.pkg().document().publications().stream().filter(p -> p.name().equals(name)).findFirst()
+            .orElseThrow();
     }
 
     private static String fileKey(Sponsored made, PackagePlan.Step step, QbPackages.Upload upload) {
@@ -386,7 +470,24 @@ public class QbFirstLaunch implements FirstLaunchHandler {
             @SuppressWarnings("unchecked")
             Map<String, Object> save = new LinkedHashMap<>((Map<String, Object>) publication.get("save"));
             save.put("rewardMethod", extra.rewardMethod());
-            save.put("redeemDescription", extra.redeemDescription());
+            if (extra.digital()) {
+                // Q119m: a digital prize, the configuration's delivery and description or else the package's.
+                Map<String, Object> settings = publication(made, ((PackagePlan.Step.PublicationStep) step).name())
+                    .settings();
+                String delivery = QbFirstLaunchChecks.digitalDelivery(extra, settings);
+                save.put("redeemDescription", null);
+                save.put("digitalDelivery", delivery);
+                save.put("digitalDescription", QbFirstLaunchChecks.digitalDescription(extra, settings));
+                save.put("digitalSendDays", "SPONSOR_SENT".equals(delivery) ? settings.get("digitalSendDays") : null);
+                if (extra.sampleDigital() && QbFirstLaunchChecks.SHARED.equals(delivery)) {
+                    save.put("digitalContent", sampleStem(made, (PackagePlan.Step.PublicationStep) step) + "SHARED");
+                }
+            } else {
+                save.put("redeemDescription", extra.redeemDescription());
+            }
+            if (extra.prizeName() != null) {
+                save.put("prizeName", extra.prizeName());
+            }
             save.put("endAt", extra.end().toString());
             // No Kudos at the first launch (section 4): a budget of 0 is no budget.
             if (save.get("budgetCap") instanceof Number budget && budget.doubleValue() == 0) {
@@ -403,6 +504,15 @@ public class QbFirstLaunch implements FirstLaunchHandler {
 
     private static UUID publicationId(Sponsored made, FirstLaunchResults results, String importStep) {
         return UUID.fromString(String.valueOf(made.result(results, importStep).get("publicationId")));
+    }
+
+    /** The package's profile basics (its name and company), if any. */
+    private static ProfilePackage.Basics basics(QbPackages.Package pkg) {
+        if (pkg == null || pkg.document() == null || pkg.document().profile() == null) {
+            return null;
+        }
+        ProfilePackage profile = ProfilePackage.read(pkg.document().profile()).profile();
+        return profile == null ? null : profile.basics();
     }
 
     private static boolean hasPage(QbPackages.Package pkg) {
@@ -427,7 +537,7 @@ public class QbFirstLaunch implements FirstLaunchHandler {
                 }
             }
             if (hasPage(sponsor.pkg())) {
-                pages.add(results.userId(sponsor.operator().lead()));
+                pages.add(results.userId(sponsor.account()));
             }
         }
         return new QbFirstLaunchProcesses.ReadyInput(trees, pages, made);

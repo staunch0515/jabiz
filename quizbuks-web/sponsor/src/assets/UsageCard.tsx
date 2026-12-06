@@ -9,7 +9,7 @@ import { formatBytes, readUsage, USAGE_QUERY, usedPercent } from './usage'
 import './messages'
 
 /**
- * The top of the asset library (F-C2): "used X / free Y", the files and the assets, as of the latest daily snapshot,
+ * The top of Media & texts (F-C2): "used X / free Y", the files and the assets, as of the latest daily snapshot,
  * with what is counted ("as uploaded, without thumbnails or other variants") and that nothing is charged in the first
  * launch. Above the free amount a banner says so (only says so: uploads go on) and offers the unused assets.
  */

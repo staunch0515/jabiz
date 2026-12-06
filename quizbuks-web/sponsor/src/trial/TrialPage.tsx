@@ -1,19 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  Alert,
-  AlertDescription,
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Label,
-  PageState,
-  RadioGroup,
-  RadioGroupItem,
-} from '@jabiz/ui'
+import { Alert, AlertDescription, Button, cn, RadioGroup, RadioGroupItem, Skeleton } from '@jabiz/ui'
+import { Check, X } from 'lucide-react'
 import { SPONSOR } from '../messages'
 import { publicQuery } from '../qb/legal'
 import { hrefOf, navigate } from '../qb/router'
@@ -32,104 +21,192 @@ export function trialKeyOf(path: string): string | null {
 
 interface TrialOption { text: string; correct: boolean }
 interface Trial { title: string; intro: string | null; questions: { stem: string; options: TrialOption[] }[] }
-interface TrialRow { trialKey: string; company: string | null; language: string | null; trial: string | null }
+interface TrialRow {
+  trialKey: string
+  company: string | null
+  language: string | null
+  trial: string | null
+  /** Q119h: the site the questions came from, and the operator that prepared the trial. */
+  domain: string | null
+  operatorName: string | null
+  operatorDefault: boolean | null
+}
 
-async function readTrial(key: string): Promise<{ company: string | null; language: string | null; trial: Trial } | null> {
+export interface TrialData {
+  company: string | null
+  language: string | null
+  domain: string | null
+  operatorName: string | null
+  operatorDefault: boolean
+  trial: Trial
+}
+
+async function readTrial(key: string): Promise<TrialData | null> {
   const row = (await publicQuery<TrialRow>(TRIAL_TEMPLATE, { key }, 1))[0]
   if (!row?.trial) return null
-  return { company: row.company, language: row.language, trial: JSON.parse(row.trial) as Trial }
+  return { company: row.company, language: row.language, domain: row.domain, operatorName: row.operatorName,
+    operatorDefault: row.operatorDefault === true, trial: JSON.parse(row.trial) as Trial }
+}
+
+/** S4's progress: a short bar a question, filled up to the one shown. */
+function Progress({ at, total }: { at: number; total: number }) {
+  return (
+    <span aria-hidden className="flex gap-1.5" data-testid="trial-progress">
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} className={cn('h-1.5 w-7 rounded-full', i <= at ? 'bg-primary' : 'bg-border')} />
+      ))}
+    </span>
+  )
+}
+
+/** S4's dark card beside the question: publish a quiz like this one, and who prepared the trial. */
+function SignUpCard({ trialKey, data }: { trialKey: string; data: TrialData }) {
+  const { t } = useTranslation(SPONSOR)
+  const signUp = `/signup?src=${trialKey}`
+  const count = data.trial.questions.length
+  return (
+    <aside aria-labelledby="trial-cta-title" data-testid="trial-cta"
+      className="flex flex-[1_1_320px] flex-col gap-3 rounded-2xl bg-[var(--entry-panel,var(--primary))] p-6
+        text-[var(--entry-panel-foreground,var(--primary-foreground))]">
+      <h2 id="trial-cta-title" className="text-xl font-extrabold">{t('trial.ctaTitle')}</h2>
+      <p className="text-[0.9375rem] leading-relaxed">{t('trial.cta', { count })}</p>
+      <Button asChild className="rounded-full bg-[var(--entry-panel-foreground,var(--primary-foreground))]
+        text-[var(--entry-panel,var(--primary))] hover:opacity-90">
+        <a href={hrefOf(signUp)} data-testid="trial-signup" onClick={(event) => {
+          event.preventDefault()
+          navigate(signUp)
+        }}>{t('trial.signUp')}</a>
+      </Button>
+      {data.operatorName && (
+        <p className="text-[0.8125rem] leading-relaxed opacity-80" data-testid="trial-operator">
+          {data.operatorDefault ? t('trial.byPlatform')
+            : t('trial.byOperator', { operator: data.operatorName })}
+        </p>
+      )}
+    </aside>
+  )
 }
 
 /**
- * The trial quiz a prospecting mail invites a business to (Q48c): made from its own site, answered here without an
- * account, checked in the page (nothing is sent or kept), then an invitation to sign up as a sponsor. The sign-up's
- * link carries the key (`?src=`), so the platform can tell which mail brought it.
+ * The trial quiz a prospecting mail invites a business to (Q48c; Q119h, board S4): made from its own site, answered
+ * here without an account one question at a time and checked in the page (nothing is sent or kept), then the score
+ * and each answer (a state the board leaves out). Beside it, the invitation to sign up as a Sponsor; the sign-up's
+ * link carries the key (`?src=`), so the platform can tell which mail brought it and, on applying, keeps the questions
+ * as a quiz draft.
  */
 export default function TrialPage({ trialKey }: { trialKey: string }) {
   const { t, i18n } = useTranslation(SPONSOR)
   const trial = useQuery({ queryKey: ['qb', 'trial', trialKey], queryFn: () => readTrial(trialKey), retry: false })
   const [chosen, setChosen] = useState<Record<number, number>>({})
+  const [at, setAt] = useState(0)
   const [checked, setChecked] = useState(false)
-  if (trial.isPending) return <PageState kind="loading" />
-  if (trial.isError) return <Alert variant="destructive"><AlertDescription>{t('trial.failed')}</AlertDescription></Alert>
-  if (!trial.data) return <p data-testid="trial-missing">{t('trial.missing')}</p>
-  const { trial: quiz, company, language } = trial.data
+  if (trial.isPending) {
+    return (
+      <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-3 px-4 pt-9 md:px-7" data-testid="trial-loading">
+        <Skeleton className="h-4 w-72" />
+        <Skeleton className="h-9 w-3/4" />
+        <Skeleton className="h-48 w-full rounded-2xl" />
+      </div>
+    )
+  }
+  const frame = 'mx-auto flex w-full max-w-[1100px] flex-col gap-5.5 px-4 pt-9 pb-14 md:px-7'
+  if (trial.isError) {
+    return <div className={frame}><Alert variant="destructive"><AlertDescription>{t('trial.failed')}</AlertDescription></Alert></div>
+  }
+  if (!trial.data) return <div className={frame}><p data-testid="trial-missing">{t('trial.missing')}</p></div>
+  const data = trial.data
+  const { trial: quiz, company, language, domain } = data
   const total = quiz.questions.length
   const right = quiz.questions.filter((q, i) => q.options[chosen[i]]?.correct).length
-  const signUp = `/signup?src=${trialKey}`
+  const question = quiz.questions[at]
+  const last = at === total - 1
+  const mine = chosen[at]
   return (
-    <div className="flex flex-col gap-6" data-testid="trial-page">
+    <div className={frame} data-testid="trial-page">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">{t('trial.title')}</h1>
-        <p className="text-muted-foreground">{t('trial.intro')}</p>
-        {company && <p className="text-muted-foreground text-sm">{t('trial.madeFor', { company })}</p>}
+        {company && (
+          <p className="text-muted-foreground text-sm" data-testid="trial-made-for">
+            {domain ? t('trial.madeForSite', { company, domain }) : t('trial.madeFor', { company })}
+          </p>
+        )}
+        <h1 className="font-desk-serif text-[2.125rem] leading-tight font-extrabold" data-slot="page-title">{t('trial.title')}</h1>
+        <p className="text-base leading-relaxed">{t('trial.intro', { count: total, minutes: Math.max(1, Math.ceil(total / 3)) })}</p>
       </header>
-      <section className="flex flex-col gap-4" lang={language ?? undefined}>
-        <h2 className="text-xl font-semibold">{quiz.title}</h2>
-        {quiz.intro && <p>{quiz.intro}</p>}
-        {quiz.questions.map((question, qi) => {
-          const answer = question.options.find((option) => option.correct)
-          const mine = chosen[qi]
-          return (
-            <Card key={qi} data-testid="trial-question">
-              <CardHeader>
-                <CardTitle>
-                  <span className="text-muted-foreground block text-sm font-normal" lang={i18n.language}>
-                    {t('trial.question', { n: qi + 1, total })}
-                  </span>
-                  <span id={`trial-q${qi}`}>{question.stem}</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-2">
-                <RadioGroup aria-labelledby={`trial-q${qi}`} value={mine == null ? '' : String(mine)} disabled={checked}
-                  onValueChange={(value) => setChosen((current) => ({ ...current, [qi]: Number(value) }))}>
-                  {question.options.map((option, oi) => (
-                    <div key={oi} className="flex items-center gap-2">
-                      <RadioGroupItem value={String(oi)} id={`trial-q${qi}-o${oi}`} />
-                      <Label htmlFor={`trial-q${qi}-o${oi}`} className="font-normal">{option.text}</Label>
-                    </div>
-                  ))}
-                </RadioGroup>
-                {checked && (
-                  <p data-testid="trial-feedback" className={question.options[mine]?.correct ? 'text-primary' : ''}>
-                    {question.options[mine]?.correct ? t('trial.right') : t('trial.wrong', { answer: answer?.text ?? '' })}
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          )
-        })}
-        {checked
-          ? (
-            <div className="flex flex-wrap items-center gap-4">
-              <p className="font-medium" role="status" data-testid="trial-score">{t('trial.score', { right, total })}</p>
-              <Button variant="outline" onClick={() => {
+      <div className="flex flex-wrap items-start gap-6">
+        {checked ? (
+          <section aria-labelledby="trial-score" data-testid="trial-result" lang={language ?? undefined}
+            className="bg-card flex flex-[999_1_540px] flex-col gap-4 rounded-2xl border p-6.5">
+            <h2 id="trial-score" className="text-[1.375rem] font-extrabold" role="status" data-testid="trial-score"
+              lang={i18n.language}>{t('trial.score', { right, total })}</h2>
+            <ol className="flex flex-col border-t">
+              {quiz.questions.map((q, qi) => {
+                const ok = q.options[chosen[qi]]?.correct === true
+                const answer = q.options.find((option) => option.correct)
+                return (
+                  <li key={qi} className="flex items-start gap-3 border-b px-3 py-3.5" data-testid="trial-feedback">
+                    {ok ? <Check aria-hidden className="text-primary mt-0.5 size-5 shrink-0" />
+                      : <X aria-hidden className="text-destructive mt-0.5 size-5 shrink-0" />}
+                    <span className="flex flex-col gap-1">
+                      <span className="font-bold">{q.stem}</span>
+                      <span className="text-muted-foreground text-sm" lang={i18n.language}>
+                        {ok ? t('trial.right') : t('trial.wrong', { answer: answer?.text ?? '' })}
+                      </span>
+                    </span>
+                  </li>
+                )
+              })}
+            </ol>
+            <div className="flex justify-end">
+              <Button variant="outline" className="rounded-full" data-testid="trial-again" onClick={() => {
                 setChosen({})
+                setAt(0)
                 setChecked(false)
               }}>{t('trial.again')}</Button>
             </div>
-          )
-          : (
-            <div>
-              <Button data-testid="trial-check" disabled={Object.keys(chosen).length < total}
-                onClick={() => setChecked(true)}>{t('trial.check')}</Button>
+          </section>
+        ) : (
+          <section aria-labelledby="trial-stem" data-testid="trial-question"
+            className="bg-card flex flex-[999_1_540px] flex-col gap-4 rounded-2xl border p-6.5">
+            <div className="flex items-center gap-2.5">
+              <span className="text-muted-foreground flex-1 text-sm" data-testid="trial-position">
+                {t('trial.question', { n: at + 1, total })}
+              </span>
+              <Progress at={at} total={total} />
             </div>
-          )}
-      </section>
-      <Card>
-        <CardHeader><CardTitle>{t('trial.ctaTitle')}</CardTitle></CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <p>{t('trial.cta')}</p>
-          <div>
-            <Button asChild>
-              <a href={hrefOf(signUp)} data-testid="trial-signup" onClick={(event) => {
-                event.preventDefault()
-                navigate(signUp)
-              }}>{t('trial.signUp')}</a>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+            <h2 id="trial-stem" className="text-[1.375rem] leading-normal font-extrabold" lang={language ?? undefined}>
+              {question.stem}
+            </h2>
+            <RadioGroup aria-labelledby="trial-stem" value={mine == null ? '' : String(mine)}
+              onValueChange={(value) => setChosen((current) => ({ ...current, [at]: Number(value) }))}>
+              <ul className="flex flex-col border-t" lang={language ?? undefined}>
+                {question.options.map((option, oi) => {
+                  const id = `trial-q${at}-o${oi}`
+                  const on = mine === oi
+                  return (
+                    <li key={oi} className="border-b">
+                      {/* As the Takers' options (board ⑧): a full-width row, the whole row light green when chosen. */}
+                      <label htmlFor={id} data-testid="trial-option" data-checked={on || undefined}
+                        className={cn('flex cursor-pointer items-center gap-3 px-3 py-3.5 text-base',
+                          on ? 'bg-accent font-bold' : 'hover:bg-accent/60')}>
+                        <RadioGroupItem id={id} value={String(oi)}
+                          className="data-[state=checked]:border-primary size-5 border-2 [&_svg]:size-2.5" />
+                        <span>{option.text}</span>
+                      </label>
+                    </li>
+                  )
+                })}
+              </ul>
+            </RadioGroup>
+            <div className="flex justify-end">
+              <Button className="rounded-full" disabled={mine == null} data-testid={last ? 'trial-check' : 'trial-next'}
+                onClick={() => (last ? setChecked(true) : setAt(at + 1))}>
+                {last ? t('trial.check') : t('trial.next')}
+              </Button>
+            </div>
+          </section>
+        )}
+        <SignUpCard trialKey={trialKey} data={data} />
+      </div>
     </div>
   )
 }

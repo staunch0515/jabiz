@@ -1,8 +1,8 @@
 import { FilePreview, MarkdownView, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Spinner,
   useFileUrl } from '@jabiz/ui'
-import { ChevronRight, ExternalLink, FileText, Headphones, Images, Link2, Newspaper, Video, type LucideIcon }
+import { ChevronDown, ChevronRight, ExternalLink, FileText, Headphones, Images, Link2, Newspaper, Video, type LucideIcon }
   from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { QBVIEW } from './messages'
 import { CONTENT_IMAGE_VARIANTS } from '../ids'
@@ -117,11 +117,16 @@ export function leadVideo(materials: Material[], cardVideo: string | null = null
   return material ? { material, player: playerOf(material)! } : null
 }
 
+/** How many of the materials that are not videos show before "N more" (board ②: one). */
+export const MATERIALS_SHOWN = 1
+
 /**
- * The reference materials of the publication's version (U-21; Q34): a video the app can play first, in the page; every
- * other one a row with its kind's icon, its title and its description on one line. A row opens the material in full
- * on a sheet over the whole screen (a link goes straight to its site in a new tab), so the page stays short. Markdown
- * without raw HTML (`MarkdownView`); files fetched with the session.
+ * The reference materials of the publication's version (U-21; Q34; Q121b, board ②): every video the app can play, in
+ * the page (16:9, 16 px corners) with its title under it; then the other materials, each a row with its kind's icon
+ * (40 px), its title and its kind (and description) on one line, and ›; only the first of them shows, the rest under a
+ * full-width "N more materials" button. A row opens the material in full on a sheet over the whole screen (a link goes
+ * straight to its site in a new tab), so the page stays short. Markdown without raw HTML (`MarkdownView`); files
+ * fetched with the session.
  */
 export function Materials({ materials: all, exclude }: { materials: Material[]
   /** Q63: the material already shown at the top of the page (its video), left out here. */
@@ -131,6 +136,7 @@ export function Materials({ materials: all, exclude }: { materials: Material[]
   // The material shown stays while the sheet slides away, so it does not empty before it is gone.
   const [shown, setShown] = useState<Material | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [unfolded, setUnfolded] = useState(false)
   const show = (m: Material) => {
     setShown(m)
     setSheetOpen(true)
@@ -141,22 +147,22 @@ export function Materials({ materials: all, exclude }: { materials: Material[]
   const playable = (m: Material) => m.kind === 'VIDEO_LINK' && !!m.url && !!videoPlayer(m.url)
   const videos = materials.filter(playable)
   const rows = materials.filter((m) => !playable(m))
+  const listed = unfolded ? rows : rows.slice(0, MATERIALS_SHOWN)
+  const folded = rows.length - listed.length
   return (
-    // Q113b-2 (P1, the prototype's 资料): a plain list across the column, a divider under each row, no card; its name
-    // for screen readers.
-    <section aria-labelledby="materials-title" className="-mx-4 -mt-3 flex flex-col" data-testid="materials">
-      <h2 id="materials-title" className="sr-only">{t('detail.materials')}</h2>
+    <div className="flex flex-col gap-3" data-testid="materials">
       {videos.map((m) => (
-        <div key={m.no} className="flex flex-col gap-1.5 border-b px-4 py-3" data-testid="material"
-          data-kind={m.kind}>
-          <MaterialContent material={m} title={titleOf(m)} />
-          <p className="text-sm font-medium">{titleOf(m)}</p>
-          {m.description && <p className="text-muted-foreground text-xs whitespace-pre-line">{m.description}</p>}
+        <div key={m.no} className="flex flex-col gap-2" data-testid="material" data-kind={m.kind}>
+          <div className="border-qb-outline overflow-hidden rounded-[16px] border [&_iframe]:rounded-[16px]">
+            <MaterialContent material={m} title={titleOf(m)} />
+          </div>
+          <p className="text-[15px] leading-5 font-semibold" data-testid="material-title">{titleOf(m)}</p>
+          {m.description && <p className="text-muted-foreground text-[13px] whitespace-pre-line">{m.description}</p>}
         </div>
       ))}
-      {rows.length > 0 && (
+      {listed.length > 0 && (
         <ul className="flex flex-col">
-          {rows.map((m) => {
+          {listed.map((m) => {
             const Icon = MATERIAL_ICONS[m.kind] ?? FileText
             const title = titleOf(m)
             // A link without more to say goes straight to its site; one with a description opens the sheet first, so
@@ -167,20 +173,19 @@ export function Materials({ materials: all, exclude }: { materials: Material[]
                 <span aria-hidden className="bg-muted text-primary flex size-10 shrink-0 items-center justify-center rounded-[12px]">
                   <Icon className="size-5" />
                 </span>
-                <span className="flex min-w-0 flex-1 flex-col text-[15px] leading-5">
-                  <span className="truncate font-bold" data-testid="material-title">{title}</span>
-                  {m.description && (
-                    <span className="text-muted-foreground truncate" data-testid="material-description">
-                      {m.description}
-                    </span>
-                  )}
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-[15px] leading-5 font-semibold" data-testid="material-title">{title}</span>
+                  <span className="text-muted-foreground truncate text-[13px] leading-[18px]" data-testid="material-meta">
+                    {kindName(m)}
+                    {m.description && <span data-testid="material-description"> · {m.description}</span>}
+                  </span>
                 </span>
                 {link
                   ? <ExternalLink aria-hidden className="text-muted-foreground size-4 shrink-0" />
-                  : <ChevronRight aria-hidden className="text-muted-foreground size-4 shrink-0" />}
+                  : <ChevronRight aria-hidden className="text-muted-foreground size-5 shrink-0" />}
               </>
             )
-            const row = 'hover:bg-accent/50 focus-visible:ring-ring/50 flex w-full items-center gap-2 border-b px-4 py-3 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset'
+            const row = 'hover:bg-accent/50 focus-visible:ring-ring/50 -mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-xl px-2 py-2 text-left outline-none focus-visible:ring-[3px]'
             return (
               <li key={m.no} data-testid="material" data-kind={m.kind}>
                 {link ? (
@@ -201,6 +206,11 @@ export function Materials({ materials: all, exclude }: { materials: Material[]
           })}
         </ul>
       )}
+      {folded > 0 && (
+        <MoreButton onClick={() => setUnfolded(true)} testId="materials-more">
+          {t('start.moreMaterials', { count: folded })}
+        </MoreButton>
+      )}
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         {/* The header with the close button stays; only the content under it scrolls (a long article or PDF). */}
         <SheetContent side="bottom" className="mx-auto flex h-[100dvh] max-w-md flex-col gap-0 overflow-hidden"
@@ -220,6 +230,17 @@ export function Materials({ materials: all, exclude }: { materials: Material[]
           )}
         </SheetContent>
       </Sheet>
-    </section>
+    </div>
+  )
+}
+
+/** Board ②'s full-width outlined pill under a folded list ("还有 N 个资料 ⌄", "还有 N 件商品 ⌄"). */
+export function MoreButton({ onClick, testId, children }: { onClick: () => void; testId: string; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} data-testid={testId} aria-expanded={false}
+      className="border-qb-outline hover:bg-accent/60 focus-visible:ring-ring flex h-11 w-full items-center justify-center gap-1 rounded-full border text-[15px] font-semibold outline-none focus-visible:ring-2">
+      {children}
+      <ChevronDown aria-hidden className="size-4" />
+    </button>
   )
 }

@@ -26,7 +26,6 @@ import com.jabiz.quizbuks.publishing.QbPublications;
 import com.jabiz.quizbuks.publishing.SaveOutput;
 import com.jabiz.quizbuks.setup.QbParams;
 import com.jabiz.quizbuks.topic.TopicRules;
-import com.jabiz.quizbuks.tree.QbTrees;
 import com.jabiz.quizbuks.tree.TreeProcesses;
 import com.jabiz.runtime.EntityInstance;
 import com.jabiz.runtime.EntityNotFoundException;
@@ -46,17 +45,17 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * Importing a sponsor package (F-C4, docs/quizbuks/plans/impl/F-C4.md §2). The console reads the package and plans the
- * steps; the server keeps the record of the import and runs each step:
+ * Importing a sponsor package (F-C4, docs/quizbuks/plans/impl/F-C4.md §2). Since Q119l only the first launch imports
+ * one ({@code QbFirstLaunch}, acting as the Sponsor it made): it plans the steps with {@link PackagePlan}; the server
+ * keeps the record of the import and runs each step. {@value #START} and {@value #STEP} are {@code subProcessOnly()}:
+ * the Sponsor pages have no sponsor package any more (Q119g), so the process API refuses them.
  * <ul>
  *   <li>{@value #START}: opens the import of a package (by its hash), or goes on with the open import of the same
  *       package, answering the steps done and what they made. Only an account that never submitted a publication
@@ -66,9 +65,6 @@ import java.util.UUID;
  *       the same transaction as its record: a step done is recorded, one not recorded was not done, so going on never
  *       makes anything twice; a step recorded already answers what it made and does nothing. The last step finishes
  *       the import.</li>
- *   <li>{@value #ABANDON}: gives the import up, removing through the existing processes what it made that is still a
- *       draft (graphs never in effect retired, draft publications deleted, quizzes no submitted publication uses
- *       removed); the profile part stays.</li>
  *   <li>{@value #EXPIRE}: the daily job's item, deleting a record past {@code qb.package.import-retention-days}.</li>
  * </ul>
  * Locks: the Sponsor's {@code qb.package-import:<sponsor>} first, then whatever the steps' processes take.
@@ -77,7 +73,6 @@ public final class PackageImportProcesses {
 
     public static final String START = "QB_PACKAGE_IMPORT_START";
     public static final String STEP = "QB_PACKAGE_IMPORT_STEP";
-    public static final String ABANDON = "QB_PACKAGE_IMPORT_ABANDON";
     public static final String EXPIRE = "QB_PACKAGE_IMPORT_EXPIRE";
     public static final String EXPIRE_JOB = "qb.package-import-expire";
     public static final String EXPIRED_TEMPLATE = "qb.system.package-imports-expired";
@@ -162,17 +157,6 @@ public final class PackageImportProcesses {
     public record StepOutput(UUID importId, String step, String status, int stepsDone, int stepsTotal,
         Map<String, Object> result, boolean repeated) {}
 
-    public record ImportRef(@NotNull UUID importId) {}
-
-    /**
-     * @param retiredTrees        graphs the import made, retired
-     * @param deletedPublications draft publications it made, deleted
-     * @param removedQuizzes      quizzes it made, removed
-     * @param keptQuizzes         quizzes it made that a submitted publication uses, kept
-     */
-    public record AbandonOutput(UUID importId, String status, List<String> retiredTrees,
-        List<String> deletedPublications, List<String> removedQuizzes, List<String> keptQuizzes) {}
-
     public record ExpireOutput(boolean deleted) {}
 
     static final String INPUT = "input";
@@ -190,11 +174,6 @@ public final class PackageImportProcesses {
     static final String TREE_CREATED = "treeCreated";
     static final String TREE_SAVED = "treeSaved";
     static final String PUBLICATION_OUT = "publicationOut";
-    static final String TREES = "trees";
-    static final String PUBLICATIONS = "publications";
-    static final String QUIZZES = "quizzes";
-    static final String QUIZ_PUBLICATIONS = "quizPublications";
-    static final String PLAN = "abandonPlan";
     static final String PARAMS = "params";
 
     /** The kinds of step. */
@@ -213,6 +192,7 @@ public final class PackageImportProcesses {
     public static ProcessDefinition<StartInput, ImportView, ProcessContext> start() {
         return ProcessDefinition.define(START, 1, StartInput.class, ImportView.class, ProcessContext.class, pb -> pb
             .description("Starts importing a sponsor package, or goes on with the open import of the same package.")
+            .subProcessOnly()
             .permissions(QbPermissions.CONTENT_WRITE)
             .requiresVerifiedEmail()
             .steps(CallerChecks::refuseBanned)
@@ -286,6 +266,7 @@ public final class PackageImportProcesses {
         return ProcessDefinition.define(STEP, 1, StepInput.class, StepOutput.class, ProcessContext.class, pb -> pb
             .description("Runs one step of a sponsor package's import with the processes the pages run, and records "
                 + "it in the same transaction.")
+            .subProcessOnly()
             .permissions(QbPermissions.CONTENT_WRITE)
             .requiresVerifiedEmail()
             .steps(CallerChecks::refuseBanned)
@@ -504,122 +485,6 @@ public final class PackageImportProcesses {
             }
         }
         return result;
-    }
-
-    // ---- abandon ---------------------------------------------------------------------------------------------------
-
-    public static ProcessDefinition<ImportRef, AbandonOutput, ProcessContext> abandon() {
-        return ProcessDefinition.define(ABANDON, 1, ImportRef.class, AbandonOutput.class, ProcessContext.class,
-            pb -> pb
-                .description("Gives up a sponsor package's import, removing the drafts it made with the existing "
-                    + "processes.")
-                .permissions(QbPermissions.CONTENT_WRITE)
-                .requiresVerifiedEmail()
-                .steps(CallerChecks::refuseBanned)
-                .contextFactory(PackageImportProcesses::context)
-                .outputMapper(ctx -> ctx.get(OUTPUT, AbandonOutput.class))
-                .step("Lock the Sponsor's imports", HoldLock.<ProcessContext>exclusive(
-                    ctx -> QbPackageImports.lockName(ctx.request().actorId())))
-                .step("Load the import", QueryEntities.<ProcessContext>of(QbPackageImports.DEFAULT_DATASET,
-                    ctx -> own(ctx, ctx.get(INPUT, ImportRef.class).importId()), RECORD))
-                .step("Load what it made", QueryEntities.<ProcessContext>all(
-                    QueryEntities.query(QbTrees.defaultDataset(QbTrees.TREE), ctx -> EntityQuery.builder()
-                        .where(new QueryPredicate.And(List.of(
-                            new QueryPredicate.In("treeId", made(ctx, PackageImportRules.TREE_ID)),
-                            new QueryPredicate.Eq("ownerKind", QbTrees.SPONSOR),
-                            new QueryPredicate.Eq("ownerId", ctx.request().actorId()))))
-                        .limit(Integer.MAX_VALUE).build(), TREES),
-                    QueryEntities.query(QbContent.defaultDataset(QbPublications.PUBLICATION),
-                        ctx -> EntityQuery.builder().where(new QueryPredicate.And(List.of(
-                            new QueryPredicate.In("publicationId", made(ctx, PackageImportRules.PUBLICATION_ID)),
-                            new QueryPredicate.Eq("publisherId", ctx.request().actorId()))))
-                            .limit(Integer.MAX_VALUE).build(), PUBLICATIONS),
-                    QueryEntities.query(QbContent.defaultDataset(QbContent.QUIZ), ctx -> EntityQuery.builder()
-                        .where(new QueryPredicate.And(List.of(
-                            new QueryPredicate.In("quizId", made(ctx, PackageImportRules.QUIZ_ID)),
-                            new QueryPredicate.Eq("ownerId", ctx.request().actorId()),
-                            new QueryPredicate.Eq("removed", false))))
-                        .limit(Integer.MAX_VALUE).build(), QUIZZES),
-                    QueryEntities.query(QbContent.defaultDataset(QbPublications.PUBLICATION),
-                        ctx -> EntityQuery.builder().where(new QueryPredicate.In("quizId",
-                            made(ctx, PackageImportRules.QUIZ_ID))).limit(Integer.MAX_VALUE).build(),
-                        QUIZ_PUBLICATIONS)))
-                .compute("Plan the removal", (metadata, ctx) -> planAbandon(ctx))
-                // Graphs first: a graph's lock comes before any publication's (TreeProcesses).
-                .step("Retire the graphs", CallProcess.<ProcessContext>forEach(TreeProcesses.RETIRE, 1,
-                    ctx -> plan(ctx).trees().stream().map(id -> new TreeProcesses.TreeInput(id, null)).toList(),
-                    null))
-                .step("Delete the draft publications", CallProcess.<ProcessContext>forEach(PublicationProcesses.DELETE,
-                    1, ctx -> plan(ctx).publications().stream()
-                        .map(id -> new PublicationProcesses.PublicationRef(UUID.fromString(id), null)).toList(), null))
-                .step("Remove the quizzes", CallProcess.<ProcessContext>forEach(QuizProcesses.DELETE, 1,
-                    ctx -> plan(ctx).quizzes().stream()
-                        .map(id -> new QuizProcesses.QuizRef(UUID.fromString(id), null)).toList(), null))
-                .compute("Close the import", (metadata, ctx) -> abandoned(ctx)));
-    }
-
-    /** What giving up removes, and the quizzes it keeps. */
-    record AbandonPlan(List<String> trees, List<String> publications, List<String> quizzes, List<String> kept) {}
-
-    private static AbandonPlan plan(ProcessContext ctx) {
-        return ctx.contains(PLAN) ? ctx.get(PLAN, AbandonPlan.class) : new AbandonPlan(List.of(), List.of(), List.of(),
-            List.of());
-    }
-
-    private static List<Object> made(ProcessContext ctx, String kind) {
-        EntityInstance record = first(ctx, RECORD);
-        return record == null ? new ArrayList<>()
-            : new ArrayList<>(PackageImportRules.made(PackageImportRules.done(record.get("done")), kind));
-    }
-
-    static void planAbandon(ProcessContext ctx) {
-        EntityInstance record = first(ctx, RECORD);
-        if (record == null) {
-            throw new EntityNotFoundException(QbPackageImports.IMPORT + " " + ctx.get(INPUT, ImportRef.class)
-                .importId() + " not found");
-        }
-        if (!QbPackageImports.RUNNING.equals(record.get("status"))) {
-            ctx.reject(new Violation("importId", PackageImportCodes.CLOSED, "The import is "
-                + record.get("status"), Map.of("status", String.valueOf((Object) record.get("status")))));
-            return;
-        }
-        // Graphs never in effect (in review or not): a graph in effect is no draft any more.
-        List<String> trees = list(ctx, TREES).stream()
-            .filter(tree -> QbTrees.ACTIVE.equals(tree.get("status")) && tree.get("currentVersionId") == null)
-            .map(tree -> String.valueOf(tree.id())).toList();
-        Set<String> deleted = new HashSet<>();
-        List<String> publications = new ArrayList<>();
-        for (EntityInstance publication : list(ctx, PUBLICATIONS)) {
-            if (PublicationStatus.DRAFT.equals(publication.get("status"))) {
-                publications.add(String.valueOf(publication.id()));
-                deleted.add(String.valueOf(publication.id()));
-            }
-        }
-        List<String> quizzes = new ArrayList<>();
-        List<String> kept = new ArrayList<>();
-        for (EntityInstance quiz : list(ctx, QUIZZES)) {
-            String quizId = String.valueOf(quiz.id());
-            boolean used = list(ctx, QUIZ_PUBLICATIONS).stream()
-                .filter(p -> Objects.equals(quizId, String.valueOf((Object) p.get("quizId"))))
-                .anyMatch(p -> !deleted.contains(String.valueOf(p.id())));
-            (used ? kept : quizzes).add(quizId);
-        }
-        ctx.put(PLAN, new AbandonPlan(trees, publications, quizzes, kept));
-    }
-
-    static void abandoned(ProcessContext ctx) {
-        EntityInstance record = first(ctx, RECORD);
-        if (ctx.hasViolations() || record == null) {
-            return;
-        }
-        Map<String, Object> values = new LinkedHashMap<>();
-        values.put("status", QbPackageImports.ABANDONED);
-        values.put("updatedAt", ctx.opTime());
-        values.put("finishedAt", ctx.opTime());
-        ctx.changes().update(QbPackageImports.IMPORT, record.id(), record.version(), values);
-        AbandonPlan plan = plan(ctx);
-        ctx.put(OUTPUT, new AbandonOutput(uuid(record.id()), QbPackageImports.ABANDONED, plan.trees(),
-            plan.publications(), plan.quizzes(), plan.kept()));
     }
 
     // ---- expire ----------------------------------------------------------------------------------------------------

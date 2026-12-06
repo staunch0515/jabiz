@@ -39,6 +39,14 @@ results:
   digitalPrizeId: { from: QbDigitalPrize.digitalPrizeId }
   digitalStatus: { from: QbDigitalPrize.status }
   digitalSendBy: { from: QbDigitalPrize.sendBy }
+  redeemDescription:  { from: QbRedemption.description }
+  digitalDescription: { from: QbDigitalPrize.description }
+  maxReward:          { from: QbPublicationCard.maxReward }
+  offerRedeem:        { from: QbPublicationCard.redeemDescription }
+  offerDigital:       { from: QbPublicationCard.digitalDescription }
+  prizeName:          { from: QbPublicationCard.prizeName }
+  answeredCount:      { kind: { type: numeric, precision: 5, scale: 0 } }
+  questionTotal:      { kind: { type: numeric, precision: 5, scale: 0 } }
   startedAt:    { from: QbAttempt.startedAt }
   submittedAt:  { from: QbAttempt.submittedAt }
   deadline:     { from: QbAttempt.deadline }
@@ -91,6 +99,21 @@ SELECT
     dg.{{QbDigitalPrize.digitalPrizeId}}   AS digitalPrizeId,
     dg.{{QbDigitalPrize.status}}           AS digitalStatus,
     dg.{{QbDigitalPrize.sendBy}}           AS digitalSendBy,
+    -- Q121d (⑥): the prize won, by its name; while it is still being answered, the publication's top reward or prize.
+    rd.{{QbRedemption.description}}        AS redeemDescription,
+    dg.{{QbDigitalPrize.description}}      AS digitalDescription,
+    c.{{QbPublicationCard.maxReward}}      AS maxReward,
+    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> m.{{QbAttempt.language}} ->> 'redeemDescription',
+        c.{{QbPublicationCard.redeemDescription}}) AS offerRedeem,
+    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> m.{{QbAttempt.language}} ->> 'digitalDescription',
+        c.{{QbPublicationCard.digitalDescription}}) AS offerDigital,
+    -- Q123e: the prize's name, in the language shown (none on cards from before it: the page takes the description's).
+    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> m.{{QbAttempt.language}} ->> 'prizeName',
+        c.{{QbPublicationCard.prizeName}}) AS prizeName,
+    -- Q121d (⑥ "4/10 题"): how many questions have an answer saved (a count only, never the answers), of how many.
+    CAST((SELECT count(*) FROM jsonb_array_elements(CAST(m.{{QbAttempt.answers}} AS jsonb)) AS a(chosen)
+          WHERE jsonb_typeof(a.chosen) = 'array' AND jsonb_array_length(a.chosen) > 0) AS numeric(5, 0)) AS answeredCount,
+    CAST(coalesce(c.{{QbPublicationCard.pickCount}}, c.{{QbPublicationCard.questionCount}}) AS numeric(5, 0)) AS questionTotal,
     m.{{QbAttempt.startedAt}}              AS startedAt,
     m.{{QbAttempt.submittedAt}}            AS submittedAt,
     m.{{QbAttempt.deadline}}               AS deadline

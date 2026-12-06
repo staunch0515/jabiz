@@ -153,6 +153,16 @@ public final class TreeGates {
             node == null ? null : (Boolean) node.get("active"), lits, revoked);
     }
 
+    /**
+     * Q119h: whether the gate's parameter read by {@link #load} has a value at all (a malformed one is set, and
+     * closed): for the gates that apply only once a node is named, as the Sponsor application (board S5).
+     */
+    public static boolean isSet(ProcessContext ctx, String paramKey, String prefix) {
+        ParamValues params = ctx.get(prefix + "params", ParamValues.class);
+        Object value = params == null ? null : params.find(paramKey, Object.class).orElse(null);
+        return value != null && !value.toString().isBlank();
+    }
+
     private static EntityQuery nodeQuery(GateNode gate, int limit) {
         return EntityQuery.builder().where(new QueryPredicate.And(List.of(
             new QueryPredicate.In("treeId", gate == null ? List.of() : List.of((Object) gate.treeId())),

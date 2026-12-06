@@ -104,6 +104,19 @@ export interface FeedCard {
   /** Q33: how a digital prize is delivered and what it is; null for the other methods. */
   digitalDelivery: DigitalDelivery | null
   digitalDescription: string | null
+  /**
+   * Q121a (①): what an offline prize is, in the language shown (null for the other methods); the card names the prize
+   * by its first sentence.
+   */
+  redeemDescription?: string | null
+  /** Q123e: the prize's name, in the language shown (none on publications from before it). */
+  prizeName?: string | null
+  /**
+   * Q121a (①): what passing lights: the bound node when the caller has not lit it (1, else null), and the achievement
+   * it grants (its certificate's name).
+   */
+  gainNodes?: number | null
+  gainAchievement?: string | null
   completions: number
   sponsorName: string | null
   sponsorCompany: string | null
@@ -124,6 +137,15 @@ export interface FeedCard {
   myAttemptId?: string | null
   myStatus?: string | null
   myDeadline?: string | null
+  /** Q120d: once answered (not while in progress), the caller's score and whether it passed (the video mode's "Passed 45/50"). */
+  myScore?: number | null
+  myPassed?: boolean | null
+  /** Q120d: what the caller's answered attempt earned (the video mode's "You got 45 Kudos"); null before. */
+  myReward?: number | null
+  /** Q119d: with `prompts`, the Sponsor's custom items the taker has not answered that the publication asks for. */
+  promptKeys?: string[]
+  /** Q119d: with `customKeys`, every custom item among the publication's conditions. */
+  customKeys?: string[]
 }
 
 /** The sorts the feed offers (U-14), each a column of the template and a direction. */
@@ -156,10 +178,24 @@ export interface FeedRequest {
   shorts?: boolean
   /** F-S13: only the vertical mode's pushes (another's vertical shared video, never opened). */
   push?: boolean
+  /**
+   * Q119d: instead the publications the taker misses only for not having answered a Sponsor's custom items (the
+   * home's line "Answer N questions of …"); each card's `promptKeys` names those items.
+   */
+  prompts?: boolean
+  /** Q119d: also each card's `customKeys` (the page of a Sponsor's questions counts what its answers decide). */
+  customKeys?: boolean
+  /**
+   * Q121c: only the other publications of the Sponsor of this one (the result page's "… still has N going"); the
+   * Sponsor's id never reaches the page.
+   */
+  sameSponsorAs?: string
   sort?: FeedSort
   filters?: Filter[]
   offset?: number
   limit?: number
+  /** Q121c: also the number of all rows (`QueryPage.total`). */
+  count?: boolean
 }
 
 /** A card of a row of the feed's template. */
@@ -187,6 +223,10 @@ export function feedCard(row: Record<string, unknown>): FeedCard {
     rewardMethod: methodOf(row.rewardMethod),
     digitalDelivery: digitalDeliveryOf(row.digitalDelivery),
     digitalDescription: textOrNull(row.digitalDescription),
+    redeemDescription: textOrNull(row.redeemDescription),
+    prizeName: textOrNull(row.prizeName),
+    gainNodes: row.gainNodes == null ? null : numberOf(row.gainNodes),
+    gainAchievement: textOrNull(row.gainAchievement),
     completions: numberOf(row.completions),
     sponsorName: textOrNull(row.sponsorName),
     sponsorCompany: textOrNull(row.sponsorCompany),
@@ -203,6 +243,11 @@ export function feedCard(row: Record<string, unknown>): FeedCard {
     myAttemptId: textOrNull(row.myAttemptId),
     myStatus: textOrNull(row.myStatus),
     myDeadline: textOrNull(row.myDeadline),
+    myScore: row.myScore == null ? null : numberOf(row.myScore),
+    myPassed: row.myPassed == null ? null : row.myPassed === true || row.myPassed === 'true',
+    myReward: row.myReward == null ? null : numberOf(row.myReward),
+    promptKeys: row.promptKeys ? String(row.promptKeys).split(',').filter(Boolean) : [],
+    customKeys: row.customKeys ? String(row.customKeys).split(',').filter(Boolean) : [],
   }
 }
 
@@ -223,13 +268,53 @@ export async function readFeed(request: FeedRequest): Promise<QueryPage<FeedCard
       method: request.method ?? null, includeAnswered: request.includeAnswered ?? false,
       languages: request.languages && request.languages.length > 0 ? request.languages.join(',') : null,
       mainlandChina: request.mainlandChina ?? false, ...(request.shorts ? { shorts: true } : {}),
-      ...(request.push ? { push: true } : {}) },
+      ...(request.push ? { push: true } : {}), ...(request.prompts ? { prompts: true } : {}),
+      ...(request.customKeys ? { customKeys: true } : {}),
+      ...(request.sameSponsorAs ? { sameSponsorAs: request.sameSponsorAs } : {}) },
     filters: request.filters,
     sorts: request.sort ? [FEED_SORTS[request.sort]] : undefined,
     offset: request.offset,
     limit: request.limit,
+    ...(request.count ? { count: true } : {}),
   })
   return { ...page, items: page.items.map(feedCard) }
+}
+
+/** Q122a: a Sponsor found by the search (board ⑫'s tab "Sponsors"); its published page is `/s/{handle}`. */
+export interface SponsorHit {
+  handle: string
+  company: string
+  avatar: string | null
+  /** Its public publications live now (that the caller's region can answer). */
+  open: number
+}
+
+export interface SponsorSearchRequest {
+  at: string
+  q: string
+  mainlandChina?: boolean
+  offset?: number
+  limit?: number
+  count?: boolean
+}
+
+/** Q122a: the Sponsors whose published page matches the words, the most live publications first. */
+export async function searchSponsors(request: SponsorSearchRequest): Promise<QueryPage<SponsorHit>> {
+  const page = await runQuery<Record<string, unknown>>(PLAY.searchSponsors, {
+    params: { at: request.at, q: request.q.trim(), mainlandChina: request.mainlandChina ?? false },
+    offset: request.offset,
+    limit: request.limit,
+    count: request.count,
+  })
+  return {
+    ...page,
+    items: page.items.map((row) => ({
+      handle: String(row.handle),
+      company: String(row.company ?? ''),
+      avatar: textOrNull(row.avatar),
+      open: numberOf(row.open),
+    })),
+  }
 }
 
 // ---- a publication's page (qb.app.publication, qb.app.publication-tiers) ---------------------------------------
@@ -329,6 +414,8 @@ export interface PublicationView {
   /** How the reward reaches the taker (Q22), and the prize when it is collected at the sponsor's place. */
   rewardMethod: RewardMethod
   redeemDescription: string | null
+  /** Q123e: the prize's name, in the language shown (none on publications from before it). */
+  prizeName?: string | null
   /** Q33: how a digital prize is delivered and what it is; null for the other methods. */
   digitalDelivery: DigitalDelivery | null
   digitalDescription: string | null
@@ -384,6 +471,45 @@ export interface PublicationView {
    */
   nodeName?: I18nText | null
   nodeLit?: boolean
+  /**
+   * Q121b (board ②, the reward card): the bound node's map (its name in the version in effect), how many of its nodes
+   * there are and how many the caller has lit; the node's achievement, its name and its awarder; how many won and how
+   * many may; the points every question is worth (null when they differ); whether the questions are shuffled.
+   */
+  treeId?: string | null
+  treeName?: I18nText | null
+  nodesInTree?: number | null
+  litInTree?: number | null
+  /**
+   * Q123a (boards ㊹b ㉕b ㊹c ㉕c): who owns the bound node's map (`PLATFORM` for the platform's own quizzes, laid out
+   * as official), and the `qb.tree.gate.*` parameters that name the node (what lighting it opens).
+   */
+  treeOwnerKind?: 'PLATFORM' | 'OPERATOR' | 'SPONSOR' | null
+  nodeGates?: string[]
+  achievementId?: string | null
+  achievementName?: I18nText | null
+  achievementIssuer?: string | null
+  winners?: number | null
+  maxWinners?: number | null
+  pointsEach?: number | null
+  shuffleQuestions?: boolean | null
+}
+
+/** A text of the template that is an I18n JSON object (as text or parsed), or a plain text for every language. */
+export function i18nTextOf(value: unknown): I18nText | null {
+  if (value && typeof value === 'object') return value as I18nText
+  if (typeof value !== 'string' || value.trim() === '') return null
+  try {
+    const parsed: unknown = JSON.parse(value)
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed as I18nText
+  } catch {
+    // Not JSON: the same text in every language.
+  }
+  return { en: value, zh: value, ja: value }
+}
+
+function numberOrNull(value: unknown): number | null {
+  return value == null || value === '' ? null : numberOf(value)
 }
 
 export interface Tier {
@@ -467,6 +593,7 @@ export async function readPublication(request: PublicationRequest): Promise<Publ
     maxReward: row.maxReward,
     rewardMethod: methodOf(row.rewardMethod),
     redeemDescription: textOrNull(row.redeemDescription),
+    prizeName: textOrNull(row.prizeName),
     digitalDelivery: digitalDeliveryOf(row.digitalDelivery),
     digitalDescription: textOrNull(row.digitalDescription),
     sponsorName: textOrNull(row.sponsorName),
@@ -498,7 +625,28 @@ export async function readPublication(request: PublicationRequest): Promise<Publ
     displayLanguage: textOrNull(row.displayLanguage),
     nodeName: row.nodeName && typeof row.nodeName === 'object' ? (row.nodeName as I18nText) : null,
     nodeLit: row.nodeLit === true || row.nodeLit === 'true',
+    treeId: textOrNull(row.treeId),
+    treeName: i18nTextOf(row.treeName),
+    nodesInTree: numberOrNull(row.nodesInTree),
+    litInTree: numberOrNull(row.litInTree),
+    treeOwnerKind: row.treeOwnerKind === 'PLATFORM' || row.treeOwnerKind === 'OPERATOR' || row.treeOwnerKind === 'SPONSOR'
+      ? row.treeOwnerKind : null,
+    nodeGates: typeof row.nodeGates === 'string' && row.nodeGates ? row.nodeGates.split(',') : [],
+    achievementId: textOrNull(row.achievementId),
+    achievementName: i18nTextOf(row.achievementName),
+    achievementIssuer: textOrNull(row.achievementIssuer),
+    winners: numberOrNull(row.winners),
+    maxWinners: numberOrNull(row.maxWinners),
+    pointsEach: numberOrNull(row.pointsEach),
+    shuffleQuestions: row.shuffleQuestions == null ? null : row.shuffleQuestions === true || row.shuffleQuestions === 'true',
   }
+}
+
+/** Q121b: how many hold an achievement (anybody's lit records of it that are not revoked); null when unread. */
+export async function readAchievementHolders(achievementId: string): Promise<number | null> {
+  const page = await runQuery<Record<string, unknown>>(PLAY.achievementHolders, { params: { achievementId }, limit: 1 })
+  const row = page.items[0]
+  return row ? numberOrNull(row.holders) : null
 }
 
 /** Q73b: the referral offer with its description in the page's language, when the publication has it. */
@@ -595,8 +743,8 @@ export function unanswered(questions: readonly QuestionView[], answers: Readonly
  * new attempt answers in `language` (one the publication offers; its main one when none); one in progress keeps its own.
  */
 /**
- * `WatchRules.Playback` (Q75): what the App read from the video's player, sent with a start; the server refuses a new
- * start of a publication whose video must be watched without enough of it (`QB_ATTEMPT_WATCH_REQUIRED`).
+ * `WatchRules.Playback` (Q75): what the App read from the video's player, sent with a start and recorded on the attempt
+ * (Q121b, the requirement change of 2026-12: watching is no longer required before starting).
  */
 export interface Playback {
   status: 'REPORTED' | 'UNKNOWN'
@@ -636,6 +784,8 @@ export interface QuestionResult {
   correct: number[]
   points: number
   earned: number
+  /** Q119b: why the right answer is right (Markdown), in the attempt's language; only in a finished result. */
+  explanation?: string | null
 }
 
 /**
@@ -705,6 +855,48 @@ export interface AttemptResult {
   redeem: RedeemView | null
   /** Q33: the digital prize's record when there is one. */
   digital: DigitalView | null
+  /** Q121c: when the attempt started and was submitted (null before it is). */
+  startedAt: string | null
+  submittedAt: string | null
+  /** Q121c: what the pass lit (the bound node only); NONE for anything else. */
+  lighting: LightingView
+}
+
+/**
+ * `AttemptResults.LightingView` (Q121c, plan §2a): a pass of a publication bound to a node that was not lit lights it
+ * after the commit, so the result says PENDING until then and DONE with the node and its achievement after; NONE for
+ * every other attempt (failed, not bound, the node lit before, or its condition does not hold).
+ */
+export interface LightingView {
+  state: 'NONE' | 'PENDING' | 'DONE'
+  treeId: string | null
+  nodeId: string | null
+  /** The node's name, an I18n JSON text. */
+  nodeName: unknown
+  achievementId: string | null
+  /** The achievement's name, an I18n JSON text. */
+  achievementName: unknown
+  /**
+   * Q123e (③): the lighting the pass started, the bound node with the nodes lit after it in every graph and through
+   * achievements (`chainCount`), over how many levels (`chainDepth`, the bound node's the first); each node with its
+   * level (0 for the bound node). Read once the node is lit (DONE).
+   */
+  chainCount?: number
+  chainDepth?: number
+  chain?: ChainNode[]
+}
+
+/** Q123e: a node of the lighting a pass started, `depth` 0 for the bound node. */
+export interface ChainNode {
+  treeId: string
+  nodeId: string
+  depth: number
+  /** The node's name, an I18n JSON text. */
+  nodeName: unknown
+}
+
+export const NO_LIGHTING: LightingView = {
+  state: 'NONE', treeId: null, nodeId: null, nodeName: null, achievementId: null, achievementName: null,
 }
 
 /** `reward.CashRewardStatus` (dictionary `cash-reward-status`). */
@@ -737,6 +929,8 @@ export interface RedeemView {
   sponsorCompany: string | null
   confirmBy: string | null
   redeemedAt: string | null
+  /** Q123e: the prize's name (none on publications from before it). */
+  prizeName?: string | null
 }
 
 /**
@@ -763,6 +957,8 @@ export interface DigitalView {
   openedAt: string | null
   confirmedAt: string | null
   sponsorCompany: string | null
+  /** Q123e: the prize's name (none on publications from before it). */
+  prizeName?: string | null
 }
 
 /** `DigitalPrizeProcesses.OpenOutput` (Q33): the prize's content, read only when the winner taps "Show prize". */
@@ -794,6 +990,9 @@ export interface RedeemCheck {
   /** ROTATING (collected at once) or PRINTED (a claim the sponsor confirms). */
   kind: 'ROTATING' | 'PRINTED'
   prizes: RedeemPrize[]
+  /** Q121e (⑩): the sponsor's picture and published page ("看它的发布"), when it has them. */
+  sponsorAvatar: string | null
+  sponsorHandle: string | null
 }
 
 export interface RedeemPrize {
@@ -806,6 +1005,8 @@ export interface RedeemPrize {
   publicationName: string | null
   status: RedemptionStatus
   expiresAt: string | null
+  /** Q123e: the name the Sponsor gave the prize; none for a referral's or a publication from before it. */
+  prizeName?: string | null
 }
 
 export const checkRedeemCode = (scannedKey: string) =>
@@ -941,6 +1142,17 @@ export interface HistoryRow {
   digitalPrizeId: string | null
   digitalStatus: DigitalStatus | null
   digitalSendBy: string | null
+  /** Q121d: the prize's own description (to collect, digital); while answering, what passing offers. */
+  redeemDescription?: string | null
+  digitalDescription?: string | null
+  maxReward?: number | null
+  offerRedeem?: string | null
+  offerDigital?: string | null
+  /** Q123e: the prize's name, in the attempt's language (none on publications from before it). */
+  prizeName?: string | null
+  /** Q121d: how many questions have an answer, out of how many the attempt has. */
+  answeredCount?: number
+  questionTotal?: number
   startedAt: string
   submittedAt: string | null
   deadline: string
@@ -1011,6 +1223,14 @@ export async function readHistory(request: HistoryRequest): Promise<QueryPage<Hi
       digitalPrizeId: textOrNull(row.digitalPrizeId),
       digitalStatus: textOrNull(row.digitalStatus) as DigitalStatus | null,
       digitalSendBy: textOrNull(row.digitalSendBy),
+      redeemDescription: textOrNull(row.redeemDescription),
+      digitalDescription: textOrNull(row.digitalDescription),
+      maxReward: row.maxReward === null || row.maxReward === undefined ? null : numberOf(row.maxReward),
+      offerRedeem: textOrNull(row.offerRedeem),
+      prizeName: textOrNull(row.prizeName),
+      offerDigital: textOrNull(row.offerDigital),
+      answeredCount: numberOf(row.answeredCount ?? 0),
+      questionTotal: numberOf(row.questionTotal ?? 0),
       startedAt: String(row.startedAt ?? ''),
       submittedAt: textOrNull(row.submittedAt),
       deadline: String(row.deadline ?? ''),

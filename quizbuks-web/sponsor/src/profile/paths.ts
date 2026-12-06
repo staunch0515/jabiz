@@ -1,16 +1,18 @@
+import { COMPANY_PATH, PRODUCTS_PATH } from '../shell/paths'
+
 /**
- * The sponsor hub (Q79, docs/quizbuks/plans/Q79-sponsor-hub.md): one group of pages under `/profile` with a
- * sub-navigation. The pages that were spread over the settings menu (onboarding, shop page, products, staff, mail
- * server) live here; their old addresses lead to the new ones.
+ * The sponsor hub (Q79, docs/quizbuks/plans/Q79-sponsor-hub.md): since Q119a the pages under the Sponsor's name at
+ * the top right, under `/company`. The pages that were spread over the settings menu (onboarding, shop page, staff,
+ * mail server) live here; their old addresses (`/profile/**` and before) lead to the new ones.
  */
-export const PROFILE_PATH = '/profile'
+export const PROFILE_PATH = COMPANY_PATH
 
 // F-C1c (the requester, 2026-11-07): the products moved to the asset library's "products" tab (`MOVED_PATHS`).
 // F-S4c: the challenges of the Sponsor's operator, answered here (the plan's "challenges" tab of the hub).
 // F-M3: the company verification, beside the basics it verifies.
-// F-S5b: the certificates of the nodes the Sponsor lit.
-export const PROFILE_SECTIONS = ['overview', 'basics', 'verification', 'page', 'staff', 'mail-server', 'challenges',
-  'certificates'] as const
+// F-S5b: the certificates of the nodes the Sponsor lit (Q119g: on the challenges' page, board S37).
+// Q119g: `basics` is the onboarding application of a Sponsor not yet approved; approved, it leads to the public page.
+export const PROFILE_SECTIONS = ['overview', 'basics', 'verification', 'page', 'staff', 'mail-server', 'challenges'] as const
 export type ProfileSection = (typeof PROFILE_SECTIONS)[number]
 
 /** The address of a section; the overview is the hub's own. */
@@ -27,8 +29,7 @@ export function profileSectionOf(path: string): ProfileSection | null {
 }
 
 /**
- * The products' tab of the asset library (F-C1c, the requester 2026-11-07). The addresses the hub's pages had before
- * (Q79) and those of the pages that moved out of it are in the one list of old addresses (`shell/legacy-paths.json`,
- * F-F3).
+ * The products' tab (F-C1c; S1: under the Sponsor's name). The addresses the hub's pages had before (Q79) and those of
+ * the pages that moved out of it are in the one list of old addresses (`shell/legacy-paths.json`, F-F3).
  */
-export const PRODUCTS_TAB_PATH = '/assets/products'
+export const PRODUCTS_TAB_PATH = PRODUCTS_PATH

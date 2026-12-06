@@ -13,6 +13,8 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
+import { BrandMark } from '../qb/Illustrations'
+import { QB } from '../qb/messages'
 import { ACCOUNT_PATH } from '../pages/accountPaths'
 import { Avatar } from '../avatar/Avatar'
 import { useDrawer } from './Drawer'
@@ -83,8 +85,11 @@ export function usePageHasOwnHead(): boolean {
   return useContext(OwnHead).own
 }
 
-/** A page's head says so before it is painted, so the frame's head never shows above it. */
-function useClaimHead() {
+/**
+ * A page's head says so before it is painted, so the frame's head never shows above it. A page whose first row is its
+ * head (a Sponsor's questions, Q119d) calls it itself.
+ */
+export function useClaimHead() {
   const { claim } = useContext(OwnHead)
   useLayoutEffect(() => claim(), [claim])
 }
@@ -94,13 +99,14 @@ function useClaimHead() {
  * height. `bleed` takes it across the page's padding at the top and the sides (a head inside the page's column).
  */
 export function StickyHead({ children, tabs, bleed = false, testId }: {
-  children: ReactNode
+  /** The row of 53 px; none for a page whose first row is in the page (`PageLead`): its tabs alone stick. */
+  children?: ReactNode
   tabs?: ReactNode
   bleed?: boolean
   testId?: string
 }) {
   const offset = useChromeOffset()
-  const height = XSPEC.headerHeight + (tabs ? XSPEC.tabsHeight : 0)
+  const height = (children ? XSPEC.headerHeight : 0) + (tabs ? XSPEC.tabsHeight : 0)
   const style: CSSProperties = {
     transform: `translateY(-${Math.min(offset, height)}px)`,
     transition: 'transform var(--x-header-transition) cubic-bezier(0, 0, 0, 1)',
@@ -111,7 +117,7 @@ export function StickyHead({ children, tabs, bleed = false, testId }: {
   return (
     <header data-slot="x-head" data-testid={testId} style={style}
       className={cn('border-border sticky top-0 z-10 border-b', bleed && '-mx-4 -mt-4')}>
-      <div className="flex h-(--x-header) items-center">{children}</div>
+      {children && <div className="flex h-(--x-header) items-center">{children}</div>}
       {tabs}
     </header>
   )
@@ -172,6 +178,70 @@ export function TopHead({ title, id, note, actions, tabs, bleed, field }: {
             <div className="min-w-0 flex-1">{field}</div>
           </>
         ) : <HeadTitle id={id} title={title} note={note} />}
+        {actions}
+      </div>
+    </StickyHead>
+  )
+}
+
+/**
+ * The head of the home, and of every first-level page (Q120a; boards ⑥ ⑨ ⑪ and ⑦ TextRules "'已答'等页面的顶部与首页
+ * 相同"): the avatar that opens the drawer, the mark and the product's name in the middle, the page's own icon buttons
+ * at the right, the page's tabs under them. A first-level page gives its `title`: the page's heading, where the focus
+ * goes on a change of page, for assistive technology on a phone and in place of the mark on a wide screen (whose left
+ * column has the brand). The home is drawn by the frame (`claim` false) and stays pixel for pixel as it was.
+ */
+export function HomeHead({ avatar = true, markOnWide = false, title, id, actions, tabs, bleed, claim = true }: {
+  /** The avatar at the left (not on the welcome step, which has no drawer). */
+  avatar?: boolean
+  /** The mark stays on a wide screen too (the welcome step, which has no left column). */
+  markOnWide?: boolean
+  title?: string
+  id?: string
+  actions?: ReactNode
+  tabs?: ReactNode
+  bleed?: boolean
+  /** False for the frame's own head (it stands back for a page's). */
+  claim?: boolean
+}) {
+  const props = { avatar, markOnWide, title, id, actions, tabs, bleed }
+  return claim ? <ClaimedHomeHead {...props} /> : <HomeHeadBand {...props} testId="header" />
+}
+
+function ClaimedHomeHead(props: Omit<Parameters<typeof HomeHeadBand>[0], 'testId'>) {
+  useClaimHead()
+  return <HomeHeadBand {...props} testId="area-header" />
+}
+
+function HomeHeadBand({ avatar, markOnWide, title, id, actions, tabs, bleed, testId }: {
+  avatar: boolean
+  markOnWide: boolean
+  title?: string
+  id?: string
+  actions?: ReactNode
+  tabs?: ReactNode
+  bleed?: boolean
+  testId: string
+}) {
+  const { t } = useTranslation(QB)
+  return (
+    <StickyHead tabs={tabs} bleed={bleed} testId={testId}>
+      <div className="relative flex w-full items-center gap-1 pr-(--x-back-inset) pl-(--x-side)"
+        data-head={title ? 'top-home' : 'home'}>
+        {avatar && <TakerAvatar />}
+        {/* 2026-11-29 (the requester): the product's name beside the mark, in the page's language (BRAND.names). */}
+        <span className={cn('pointer-events-none absolute inset-x-0 flex items-center justify-center gap-2', !markOnWide && 'md:hidden')}
+          data-testid="head-mark">
+          <BrandMark className="size-(--x-head-mark) shrink-0" />
+          <span className="truncate text-[17px] leading-5 font-bold" data-testid="head-brand">{t('brand')}</span>
+        </span>
+        {title ? (
+          <h1 id={id} data-slot="page-title" tabIndex={-1}
+            className="sr-only outline-none md:not-sr-only md:mr-auto md:truncate md:text-(length:--x-title) md:leading-6 md:font-bold">
+            {title}
+          </h1>
+        ) : null}
+        <span className={cn('mr-auto', title && 'md:hidden')} />
         {actions}
       </div>
     </StickyHead>

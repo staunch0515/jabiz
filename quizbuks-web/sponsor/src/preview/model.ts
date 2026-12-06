@@ -2,7 +2,7 @@ import type { Material, PublicationView, Tier } from '../qb/play'
 import { trackable, verticalVideo, videoKind, videoPlayer } from '../qb/video'
 import type { Sponsor } from '../qb/api'
 import { choiceOf, type Draft, type Selection, type Snapshot } from '../content/api'
-import { COVER_KEY, optionImageKey, optionTextKey, questionImageKey, stemKey, translationsIn, variantOf } from '../content/languages'
+import { COVER_KEY, explanationKey, optionImageKey, optionTextKey, questionImageKey, stemKey, translationsIn, variantOf } from '../content/languages'
 import type { ContentLanguage } from '../qb/api'
 import type { Publication, Tier as SponsorTier } from '../publishing/api'
 
@@ -14,7 +14,10 @@ export interface PreviewQuestion {
   points: number
   /** Single or multiple choice, as the taker is told (a scored question by its correct options, D-Q5-2). */
   choice: Selection | null
-  options: { no: number; text: string | null; image: string | null }[]
+  /** Q119c (S14): which are right, shown only when the Sponsor asks to mark them (Takers never see it here). */
+  options: { no: number; text: string | null; image: string | null; correct: boolean }[]
+  /** Q119b: why the right answer is right, in the language shown; null when not written. */
+  explanation: string | null
 }
 
 /** What the preview draws: the publication as a taker's page reads it, its tiers, and the questions. */
@@ -30,6 +33,8 @@ export interface Preview {
   draft: boolean
   /** F-S7: each taker gets the questions in an order of their own (the preview keeps the quiz's order). */
   shuffled: boolean
+  /** How many questions each Taker is given when the publication draws some (F-S7); null: all of them. */
+  pick: number | null
 }
 
 type SnapshotMaterial = Snapshot['materials'][number]
@@ -111,6 +116,7 @@ export function publicationPreview(p: Publication, tiers: SponsorTier[], snapsho
   const video = videoOf(snapshot?.materials ?? [], p.sharedVideoId ? shared : null)
   return {
     draft: false,
+    pick: p.pickCount !== null && p.pickCount < questions.length ? p.pickCount : null,
     // F-S7: a survey is never shuffled; a version says "fixed" when its questions keep their order.
     shuffled: !!snapshot && snapshot.kind !== 'SURVEY' && snapshot.questionOrder !== 'fixed',
     video: video.player,
@@ -119,7 +125,8 @@ export function publicationPreview(p: Publication, tiers: SponsorTier[], snapsho
       reward: tier.reward })),
     questions: questions.map((q) => ({ no: q.no, stem: q.stem, image: q.image, points: q.points,
       choice: q.selection ?? choiceOf(q.options.filter((o) => o.correct).length),
-      options: q.options.map((o) => ({ no: o.no, text: o.text, image: o.image })) })),
+      options: q.options.map((o) => ({ no: o.no, text: o.text, image: o.image, correct: o.correct })),
+      explanation: q.explanation ?? null })),
     view: {
       ...base(sponsor),
       publicationId: p.publicationId,
@@ -158,6 +165,7 @@ export function draftPreview(draft: Draft, sponsor: Sponsor | null, now: Date = 
   const video = videoOf(draft.materials)
   return {
     draft: true,
+    pick: null,
     shuffled: q.kind !== 'SURVEY' && q.shuffleQuestions !== false,
     video: video.player,
     videoVertical: video.vertical,
@@ -165,7 +173,8 @@ export function draftPreview(draft: Draft, sponsor: Sponsor | null, now: Date = 
     questions: draft.questions.map((question, index) => ({ no: index + 1, stem: question.stem, image: question.image,
       points: question.points,
       choice: question.selection ?? choiceOf(question.options.filter((o) => o.correct).length),
-      options: question.options.map((o, i) => ({ no: i + 1, text: o.text, image: o.image })) })),
+      options: question.options.map((o, i) => ({ no: i + 1, text: o.text, image: o.image, correct: o.correct })),
+      explanation: question.explanation ?? null })),
     view: {
       ...base(sponsor),
       publicationId: q.quizId,
@@ -222,6 +231,7 @@ export function snapshotIn(snapshot: Snapshot, language: ContentLanguage): Snaps
       ...q,
       stem: text(`q${q.no}.stem`, q.stem),
       image: image(`q${q.no}.image`, q.image),
+      explanation: text(`q${q.no}.explanation`, q.explanation ?? null) ?? undefined,
       options: q.options.map((o) => ({ ...o, text: text(`q${q.no}.o${o.no}.text`, o.text),
         image: image(`q${q.no}.o${o.no}.image`, o.image) })),
     })),
@@ -246,8 +256,162 @@ export function draftIn(draft: Draft, language: ContentLanguage): Draft {
       ...q,
       stem: text(stemKey(q.questionId), q.stem),
       image: image(questionImageKey(q.questionId), q.image),
+      explanation: text(explanationKey(q.questionId), q.explanation ?? null),
       options: q.options.map((o) => ({ ...o, text: text(optionTextKey(o.optionId), o.text),
         image: image(optionImageKey(o.optionId), o.image) })),
     })),
   }
+}
+
+/**
+ * The preview's screens (Q119c; Q119o, board S14): before answering the home's card, the start page and the
+ * materials; answering the questions; after it the result, the answers explained and the reward.
+ */
+export const SCREENS = ['home', 'page', 'materials', 'questions', 'result', 'why', 'reward'] as const
+export type Screen = (typeof SCREENS)[number]
+
+/** A run of questions in the screens' list (S14 "第 1–6 题", "第 7 题 · 改过", "第 8–10 题"). */
+export interface QuestionRun {
+  from: number
+  to: number
+  /** The draft changed this question since the version (a changed one is a run of its own). */
+  changed: boolean
+}
+
+/**
+ * The questions as the list of screens groups them (S14): each question the draft changed since its version on its own
+ * line, the questions between them in one run.
+ */
+export function questionRuns(total: number, changed: readonly number[]): QuestionRun[] {
+  const marked = new Set(changed.filter((no) => no >= 1 && no <= total))
+  const runs: QuestionRun[] = []
+  let from = 1
+  for (let no = 1; no <= total; no++) {
+    if (!marked.has(no)) continue
+    if (from < no) runs.push({ from, to: no - 1, changed: false })
+    runs.push({ from: no, to: no, changed: true })
+    from = no + 1
+  }
+  if (from <= total) runs.push({ from, to: total, changed: false })
+  return runs
+}
+
+/**
+ * Something a Taker reading the preview's language will meet (Q119c, S14): a text the language does not have (the base
+ * language's is shown instead), or a scored question with no explanation on the result page. Images and materials of
+ * a language fall back to the base's without a word, so they are not counted here.
+ */
+export interface Gap {
+  screen: Screen
+  kind: 'translation' | 'explanation'
+  /** The question's number, from 1; none for the quiz's own texts. */
+  question: number | null
+}
+
+/**
+ * One gap as a line (`t` in the Sponsor's namespace): the language named in the interface's language, so a Chinese
+ * page says 标题没有英文译文 (board S14: 英文的第 7 题), never a language's own name run into the sentence.
+ */
+export function gapText(t: (key: string, values?: Record<string, unknown>) => string, gap: Gap,
+  language: ContentLanguage | null): string {
+  const name = language ? t(`preview.languageNames.${language}`) : ''
+  if (gap.kind === 'explanation') return t('preview.gap.explanation', { n: gap.question })
+  if (gap.question === null) return t(`preview.gap.${gap.screen === 'home' ? 'title' : 'intro'}`, { language: name })
+  return gap.screen === 'why' ? t('preview.gap.explanationText', { n: gap.question, language: name })
+    : t('preview.gap.question', { n: gap.question, language: name })
+}
+
+const blank = (value: string | null | undefined) => value == null || value.trim() === ''
+
+/** One question's gaps: in the base language only a missing explanation; in another one its untranslated texts. */
+function questionGaps(no: number, scored: boolean, base: { stem: string | null; explanation: string | null;
+  options: (string | null)[] }, shown: ((key: 'stem' | 'explanation' | number) => string | null) | null): Gap[] {
+  const gaps: Gap[] = []
+  if (shown) {
+    const missing = [!blank(base.stem) && blank(shown('stem')),
+      ...base.options.map((text, i) => !blank(text) && blank(shown(i)))]
+    if (missing.some(Boolean)) gaps.push({ screen: 'questions', kind: 'translation', question: no })
+  }
+  if (scored) {
+    if (blank(base.explanation)) gaps.push({ screen: 'why', kind: 'explanation', question: no })
+    else if (shown && blank(shown('explanation'))) gaps.push({ screen: 'why', kind: 'translation', question: no })
+  }
+  return gaps
+}
+
+/** A version's gaps in one of its languages. */
+export function snapshotGaps(snapshot: Snapshot, language: ContentLanguage | null, baseLanguage: ContentLanguage | null)
+  : Gap[] {
+  const t = language && language !== baseLanguage ? snapshot.translations?.[language] ?? null : null
+  const other = language !== null && language !== baseLanguage
+  const text = (key: string) => t?.texts[key] ?? null
+  const gaps: Gap[] = []
+  if (other && !blank(snapshot.title) && blank(text('title'))) gaps.push({ screen: 'home', kind: 'translation', question: null })
+  if (other && !blank(snapshot.intro) && blank(text('intro'))) gaps.push({ screen: 'page', kind: 'translation', question: null })
+  for (const q of snapshot.questions) {
+    gaps.push(...questionGaps(q.no, snapshot.kind !== 'SURVEY',
+      { stem: q.stem, explanation: q.explanation ?? null, options: q.options.map((o) => o.text) },
+      other ? (key) => text(key === 'stem' ? `q${q.no}.stem` : key === 'explanation' ? `q${q.no}.explanation`
+        : `q${q.no}.o${q.options[key].no}.text`) : null))
+  }
+  return gaps
+}
+
+/** A quiz draft's gaps in one of its languages. */
+export function draftGaps(draft: Draft, language: ContentLanguage): Gap[] {
+  const other = language !== draft.quiz.language
+  const t = other ? translationsIn(draft, language) : null
+  const text = (key: string) => t?.get(key)?.text ?? null
+  const gaps: Gap[] = []
+  if (other && !blank(draft.quiz.title) && blank(text('quiz.title'))) gaps.push({ screen: 'home', kind: 'translation', question: null })
+  if (other && !blank(draft.quiz.intro) && blank(text('quiz.intro'))) gaps.push({ screen: 'page', kind: 'translation', question: null })
+  draft.questions.forEach((q, i) => {
+    gaps.push(...questionGaps(i + 1, draft.quiz.kind !== 'SURVEY',
+      { stem: q.stem, explanation: q.explanation ?? null, options: q.options.map((o) => o.text) },
+      other ? (key) => text(key === 'stem' ? stemKey(q.questionId) : key === 'explanation'
+        ? explanationKey(q.questionId) : optionTextKey(q.options[key].optionId)) : null))
+  })
+  return gaps
+}
+
+/** How the result page is shown (Q119c, S14): as a Taker who just passed, did not pass, or got everything right. */
+export type Outcome = 'pass' | 'fail' | 'full'
+
+/**
+ * The answers behind an outcome, as the result page takes them: everything right for a full score; for a pass, wrong
+ * from the last question back while the score stays at the pass mark (so the page shows some wrong answers when it can);
+ * for a fail, right from the first question while the score stays within two thirds of the pass mark. A wrong answer chooses the first option that is not right (none when all are).
+ */
+export function outcomeAnswers(questions: PreviewQuestion[], outcome: Outcome, passScore: number)
+  : { no: number; selected: number[]; correct: number[]; points: number; earned: number; explanation: string | null }[] {
+  const right = new Set(questions.map((q) => q.no))
+  if (outcome === 'fail') {
+    // Board S14 (合格 · 45 分, 不合格 · 30 分 of 50, 5 a question): right from the first question while the score stays
+    // within two thirds of the pass mark, a clear fail; never a bare 0.
+    right.clear()
+    let score = 0
+    for (const q of questions) {
+      if ((score + q.points) * 3 > passScore * 2) break
+      right.add(q.no)
+      score += q.points
+    }
+  }
+  if (outcome === 'pass') {
+    let score = questions.reduce((sum, q) => sum + q.points, 0)
+    for (const q of [...questions].reverse()) {
+      if (score - q.points >= passScore && score - q.points >= 0 && right.size > 1) {
+        right.delete(q.no)
+        score -= q.points
+      }
+    }
+  }
+  return questions.map((q) => {
+    const correct = q.options.filter((o) => o.correct).map((o) => o.no)
+    const wrong = q.options.find((o) => !o.correct)
+    const ok = right.has(q.no)
+    // A survey's question has no right option: answered, it shows its first one chosen.
+    const answered = correct.length > 0 ? correct : q.options.slice(0, 1).map((o) => o.no)
+    return { no: q.no, correct, points: q.points, earned: ok ? q.points : 0, explanation: q.explanation,
+      selected: ok ? answered : wrong ? [wrong.no] : [] }
+  })
 }

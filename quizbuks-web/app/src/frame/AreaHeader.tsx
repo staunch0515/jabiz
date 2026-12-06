@@ -6,7 +6,7 @@ import { useConversationsUnreadShown } from '../inbox/useUnread'
 import { canGoBack, navigate, useLocation } from '../qb/router'
 import { AREA_TABS, BOTTOM_AREAS, type AreaKey } from './areas'
 import { FrameLink } from './FrameLink'
-import { SubHead, TopHead, type Back } from './Header'
+import { HomeHead, SubHead, type Back } from './Header'
 import { useOpenPrizes } from './prizes'
 import { upOf } from './up'
 import './messages'
@@ -55,9 +55,10 @@ export function historyBack() {
 }
 
 /**
- * The head of a page of the frame (F-F4 section 5.3, Q113 §9.1): a first-level page's (the avatar, the title, the
- * page's buttons, the area's tabs under them) or a page under another's (the way back to the page above it, or back,
- * then the title and a line under it). The title is where focus goes on a change of page (`data-slot="page-title"`).
+ * The head of a page of the frame (F-F4 section 5.3, Q113 §9.1): a first-level page's, the home's (Q120a: the avatar,
+ * the mark in the middle, the page's buttons, the area's tabs under them; the title for assistive technology on a
+ * phone, no line under it), or a page under another's (the way back to the page above it, or back, then the title and
+ * a line under it). The title is where focus goes on a change of page (`data-slot="page-title"`).
  */
 export function AreaHeader({ area, title, id = 'area-title', note, actions, tab }: {
   area: AreaKey
@@ -72,7 +73,7 @@ export function AreaHeader({ area, title, id = 'area-title', note, actions, tab 
   const { t } = useTranslation(APP)
   const { path } = useLocation()
   const tabs = tab ? <AreaTabs area={area} current={tab} /> : undefined
-  if (isFirstLevel(path)) return <TopHead title={title} id={id} note={note} actions={actions} tabs={tabs} bleed />
+  if (isFirstLevel(path)) return <HomeHead title={title} id={id} actions={actions} tabs={tabs} bleed />
   const up = upOf(path)
   const back: Back = up
     ? { to: up.path, label: t('nav.backTo', { name: t(up.name) }) }

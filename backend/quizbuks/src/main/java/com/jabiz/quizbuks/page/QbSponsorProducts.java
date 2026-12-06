@@ -79,6 +79,8 @@ public final class QbSponsorProducts {
         eb.field("status", f -> f.physicalColumn("status").required(true).processOnly()
             .asCode(STATUS_DICTIONARY, STATUSES.toArray(String[]::new)));
         eb.field("seq", f -> f.physicalColumn("seq").required(true).asNumeric(4, 0));
+        // Q119i: shown on the sponsor's public page while listed (false: only with the quizzes it is linked to).
+        eb.field("onPage", f -> f.physicalColumn("on_page").required(true).processOnly().asBool());
         eb.field("takenDownAt", f -> f.physicalColumn("taken_down_at").processOnly()
             .asTemporal(TemporalRole.EVENT_TIME));
         eb.field("takedownReason", f -> f.physicalColumn("takedown_reason").processOnly()

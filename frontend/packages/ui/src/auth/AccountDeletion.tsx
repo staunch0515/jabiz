@@ -87,6 +87,8 @@ export function AccountDeletion({
   const reload = () => setVersion((v) => v + 1)
   const notices = status?.notices ?? []
   const dateOf = (value: string | undefined) => formatDueDate(value, i18n.language)
+  // The entry's own waiting period, from the server (decision D88); the general words when not whole days.
+  const days = coolingOffDays(status?.coolingOffSeconds)
 
   const begin = () => {
     setError(null)
@@ -108,7 +110,8 @@ export function AccountDeletion({
     try {
       const answer = await request({ currentPassword, acknowledgedNotices: acknowledged })
       setOpen(false)
-      setStatus({ available: true, pending: { requestId: answer.requestId, dueTime: answer.dueTime }, notices: [] })
+      setStatus((was) => ({ ...was, available: true, pending: { requestId: answer.requestId, dueTime: answer.dueTime },
+        notices: [] }))
       onRequested?.(answer)
     } catch (e) {
       if (isProblem(e, 'REAUTHENTICATION_REQUIRED', 422)) {
@@ -195,7 +198,9 @@ export function AccountDeletion({
       )}
       {status && !pending && status.available && (
         <>
-          <p className="text-muted-foreground text-sm">{t('accountDeletion.hint')}</p>
+          <p className="text-muted-foreground text-sm" data-testid="account-deletion-hint">
+            {days ? t('accountDeletion.hintDays', { count: days }) : t('accountDeletion.hint')}
+          </p>
           <NoticeChecklist
             notices={notices}
             acknowledged={acknowledged}
@@ -223,7 +228,9 @@ export function AccountDeletion({
           >
             <DialogHeader>
               <DialogTitle>{t('accountDeletion.confirmTitle')}</DialogTitle>
-              <DialogDescription>{t('accountDeletion.confirmHint')}</DialogDescription>
+              <DialogDescription>
+                {days ? t('accountDeletion.confirmHintDays', { count: days }) : t('accountDeletion.confirmHint')}
+              </DialogDescription>
             </DialogHeader>
             {needPassword && (
               <div className="grid gap-2">
@@ -323,10 +330,28 @@ export function mergeNotices(shown: readonly AccountDeletionNotice[],
   ]
 }
 
-/** The day the account is deleted, in the interface language (or the application's region): "November 11, 2026". */
-export function formatDueDate(value: string | undefined, language: string): string {
+/**
+ * The day the account is deleted, in the interface language (or the application's region): "December 18" in the
+ * current year, "January 8, 2027" in another (phase 17zz37, board ㉖c: the year only where it says something).
+ */
+/**
+ * The waiting period before a requested deletion is carried out, in whole days (decision D88): as the server gives it
+ * (`coolingOffSeconds`, `accountDeletionCoolingOffSeconds`); undefined when unknown or not whole days, for the general
+ * words ("at the end of a waiting period").
+ */
+export function coolingOffDays(seconds: number | undefined | null): number | undefined {
+  if (!seconds || seconds <= 0 || seconds % 86400 !== 0) return undefined
+  return seconds / 86400
+}
+
+export function formatDueDate(value: string | undefined, language: string, now: Date = new Date()): string {
   if (!value) return ''
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat(displayLocale(language), { dateStyle: 'long' }).format(date)
+  const locale = displayLocale(language)
+  const thisYear = new Intl.DateTimeFormat(locale, { year: 'numeric' })
+  if (thisYear.format(date) === thisYear.format(now)) {
+    return new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric' }).format(date)
+  }
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(date)
 }

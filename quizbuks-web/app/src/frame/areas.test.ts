@@ -7,6 +7,7 @@ import {
   AREAS,
   areaOf,
   BOTTOM_AREAS,
+  BECOME_SPONSOR_PATH,
   DRAWER_MORE,
   DRAWER_ROWS,
   LEGACY_APP_PATHS,
@@ -14,6 +15,8 @@ import {
   ME_OWNED,
   ME_SETTINGS,
   MY_PASSES_PATH,
+  passShowOf,
+  passShowPath,
   OLD_ROUTES,
   PRIZES_PATH,
   routeOf,
@@ -73,11 +76,18 @@ describe('the areas of the taker app (F-F4, Q113 §9.2)', () => {
     for (const area of AREAS) expect(routeOf(area.path)?.area).toBe(area.key)
   })
 
-  it('give the drawer the prototype\'s rows: the taker\'s page, what they have, the settings, then the short ones', () => {
-    expect(DRAWER_ROWS.map((row) => row.key)).toEqual(['me', 'kudos', 'prizes', 'certificates', 'maps', 'referrals',
+  it('give the drawer board ⑭\'s rows: the profile, what they have, the settings, then the short ones', () => {
+    expect(DRAWER_ROWS.map((row) => row.key)).toEqual(['me', 'kudos', 'prizes', 'skills', 'achievements', 'share',
       'settings'])
-    expect(DRAWER_MORE.map((row) => row.key)).toEqual(['my-sponsor', 'staff', 'help'])
-    for (const row of [...DRAWER_ROWS, ...DRAWER_MORE]) expect(routeOf(row.path), row.path).not.toBeNull()
+    expect(DRAWER_ROWS.map((row) => row.title)).toEqual(['home', 'kudos', 'prizes', 'skills', 'achievements', 'share',
+      'settings'].map((key) => `frame.drawer.items.${key}`))
+    // Decision 10: the staff counter stays though ⑭ does not draw it.
+    expect(DRAWER_MORE.map((row) => row.key)).toEqual(['my-sponsor', 'become-sponsor', 'staff', 'help'])
+    expect(DRAWER_MORE.map((row) => row.only)).toEqual(['sponsor', 'notSponsor', 'staff', undefined])
+    expect(BECOME_SPONSOR_PATH).toBe('/become-sponsor')
+    for (const row of [...DRAWER_ROWS, ...DRAWER_MORE]) {
+      expect(routeOf(row.path.split('#')[0]), row.path).not.toBeNull()
+    }
   })
 })
 
@@ -116,11 +126,12 @@ describe('the old addresses (F-F4 section 3)', () => {
 
   it('that changed are found by path and query, nothing else', () => {
     expect(legacyTarget('/delete-account')).toBe('/auth/account-deletion')
-    expect(legacyTarget('/account', '?section=details')).toBe('/account/details')
-    expect(legacyTarget('/account', '?section=details&from=mail')).toBe('/account/details')
+    expect(legacyTarget('/account', '?section=details')).toBe('/account/profile')
+    expect(legacyTarget('/account', '?section=details&from=mail')).toBe('/account/profile')
     expect(legacyTarget('/account')).toBeNull()
     expect(legacyTarget('/account', '?section=security')).toBeNull()
-    expect(legacyTarget('/account/details')).toBeNull()
+    // Q121f (board ㉗): "About me" is on the profile now.
+    expect(legacyTarget('/account/details')).toBe('/account/profile')
     expect(legacyTarget('/delete-account/')).toBeNull()
   })
 
@@ -138,6 +149,14 @@ describe('the pages F-F4b adds', () => {
     expect(routeOf(MY_PASSES_PATH)).toEqual({ page: 'myPasses', area: 'scan', nav: true })
     expect(routeOf(ACCOUNT_BLOCKS_PATH)).toEqual({ page: 'accountBlocks', area: 'me', nav: true })
     for (const path of [PRIZES_PATH, MY_PASSES_PATH, ACCOUNT_BLOCKS_PATH]) expect(OLD_ROUTES).not.toContain(path)
+  })
+
+  it('give a prize\'s pass a page of its own under the passes (Q121e ㊶)', () => {
+    expect(passShowPath('r 1')).toBe('/scan/pass/r%201')
+    expect(passShowOf(passShowPath('r 1'))).toBe('r 1')
+    expect(passShowOf(MY_PASSES_PATH)).toBeNull()
+    expect(passShowOf('/scan/pass/r1/x')).toBeNull()
+    expect(routeOf(passShowPath('r1'))?.area).toBe('scan')
   })
 })
 
@@ -195,7 +214,7 @@ describe('the rows of "Me" (F-F4)', () => {
 
   it('hold every entry the old account menu and the top-right menu had', () => {
     const paths = rows.map((row) => row.path)
-    for (const old of ['/account/profile', '/account/details', '/account/certificates', '/account/security',
+    for (const old of ['/account/profile', '/account/certificates', '/account/security',
       '/account/mail', '/account/preferences', '/account/id', '/referrals', '/wallet', '/maps', '/help', '/about']) {
       expect(paths, old).toContain(old)
     }

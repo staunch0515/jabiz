@@ -1,10 +1,12 @@
 import { configureClient, session } from '@jabiz/client'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import '../messages'
+import { contentEn, contentJa, contentZh } from './messages'
+import { shellMessages } from '../shell/messages'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -12,6 +14,12 @@ function json(status: number, body: unknown) {
 
 const ENTRY = { name: 'sponsor', selfRegistration: true, requireVerifiedEmail: true, appPath: '/',
   sessionPersistence: 'tab' }
+
+/**
+ * The tests that draw a page of a large bank's rows (F-S6b, F-S6c, F-S6d): longer than the default 15 s when the whole suite runs in
+ * parallel on a busy machine (each passes in a few seconds alone).
+ */
+const HEAVY_TIMEOUT = 30_000
 
 const QUIZ = {
   quizId: 'q1', ownerId: 'u2', title: 'Coffee basics', language: 'zh', intro: 'About **coffee**.', cover: null, timeLimitSec: 300,
@@ -54,6 +62,9 @@ interface Server {
   imports?: Record<string, unknown>[]
   /** F-S6c: the rows of `qb.sponsor.quiz-translations` (else QUESTIONS and OPTIONS with `translations`). */
   translationBank?: Record<string, unknown>[]
+  /** Q119o: the rows of `qb.sponsor.quizzes` and of `qb.sponsor.quiz-changes` (else the default quiz, no changes). */
+  quizRows?: Record<string, unknown>[]
+  changes?: Record<string, unknown>[]
 }
 
 /** F-S6: the rows of `qb.sponsor.quiz-questions` of the default quiz: QUESTIONS in their order, numbered. */
@@ -159,7 +170,12 @@ function server(options: Server = {}) {
           .map((code) => ({ code, label: code === 'LINK' ? 'Web link' : code })))
       case '/api/queries/qb.sponsor.quizzes':
         return options.noQuizzes ? json(200, { items: [], offset: 0, limit: 20, total: 0 })
-          : json(200, { items: [{ ...QUIZ, publicationCount: 0, published: false }], offset: 0, limit: 20, total: 1 })
+          : json(200, { items: options.quizRows ?? [{ ...QUIZ, publicationCount: 0, published: false }], offset: 0,
+            limit: 20, total: (options.quizRows ?? [QUIZ]).length })
+      case '/api/queries/qb.sponsor.quiz-counts':
+        return json(200, { items: [{ allCount: 7, changedCount: 3, unpublishedCount: 1 }], offset: 0, limit: 1 })
+      case '/api/queries/qb.sponsor.quiz-changes':
+        return json(200, { items: options.changes ?? [], offset: 0, limit: 20 })
       case '/api/queries/qb.sponsor.quiz-questions': {
         // As the template answers: searched by text or number, then the page asked for, counted.
         const params = (body?.params ?? {}) as { q?: string; no?: number; difficulty?: string }
@@ -208,7 +224,10 @@ function server(options: Server = {}) {
           fullScore: bank.reduce((sum, row) => sum + Number(row.points ?? 1), 0),
           singleCount: bank.filter((row) => correct(row) === 1).length,
           multipleCount: bank.filter((row) => correct(row) > 1).length, unmarkedCount: unmarked.length,
-          firstUnmarkedId: unmarked[0]?.questionId ?? null, firstUnmarkedNo: unmarked[0]?.questionNo ?? null }],
+          firstUnmarkedId: unmarked[0]?.questionId ?? null, firstUnmarkedNo: unmarked[0]?.questionNo ?? null,
+          minPoints: Math.min(...bank.map((row) => Number(row.points ?? 1))),
+          maxPoints: Math.max(...bank.map((row) => Number(row.points ?? 1))),
+          unexplainedCount: bank.filter((row) => !row.explained).length }],
           offset: 0, limit: 1 })
       }
       case '/api/queries/qb.sponsor.quiz-limits':
@@ -248,17 +267,55 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('the quiz list', () => {
+  it('is titled with the area\'s name in each language (board S8: 知识问答, never the English word)', () => {
+    expect([contentEn, contentZh, contentJa].map((m) => m.quizzes.title))
+      .toEqual([shellMessages.en.shell.areas.quizzes, shellMessages.zh.shell.areas.quizzes, shellMessages.ja.shell.areas.quizzes])
+    expect(contentZh.quizzes.title).toBe('知识问答')
+  })
+
   it('lists the Sponsor\'s quizzes, searches by title and starts a new draft', async () => {
     const { posted, processCalls } = server({ processes: { QB_QUIZ_SAVE: [edit(1, { quizId: 'q9' })] } })
     window.history.replaceState(null, '', '/quizzes')
     render(<App />)
     const row = await screen.findByTestId('quiz-row')
     expect(within(row).getByRole('link', { name: 'Coffee basics' })).toHaveAttribute('href', '/quizzes/q1')
-    expect(row).toHaveTextContent('Draft')
+    // Q119a: one row, the version in words, its size, where it is used and how many answered.
+    // Q119o (S8): a draft never versioned says so and goes on being written; never published, nobody counted.
+    expect(within(row).getByTestId('quiz-state')).toHaveTextContent(/^Not saved as a version yet: draft of \d+ question/)
+    expect(within(row).getByTestId('quiz-used')).toHaveTextContent('Never published')
+    expect(within(row).getByTestId('quiz-answered')).toHaveTextContent('—')
+    expect(within(row).getByTestId('quiz-continue')).toHaveAttribute('href', '/quizzes/q1')
+    // The chips carry their counts ("全部" none), the search its board text.
+    expect(await screen.findByTestId('quiz-filter-changed')).toHaveTextContent('Draft changed 3')
+    expect(screen.getByTestId('quiz-filter-unpublished')).toHaveTextContent('Never published 1')
+    expect(screen.getByTestId('quiz-filter-all')).toHaveTextContent(/^All$/)
+    expect(screen.getByTestId('quiz-search')).toHaveAttribute('placeholder', 'Search titles or questions')
+    expect(screen.getByRole('searchbox', { name: 'Search quizzes' })).toBeInTheDocument()
+    // "···": copy, export, delete.
+    await userEvent.click(within(row).getByTestId('quiz-more'))
+    expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual(['Copy', 'Export', 'Delete'])
+    await userEvent.keyboard('{Escape}')
+    // The chips ask the server: the drafts changed since their version, then those never published.
+    await userEvent.click(screen.getByTestId('quiz-filter-changed'))
+    await waitFor(() => expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.quizzes'
+      && JSON.stringify(p.body.filters) === JSON.stringify([{ field: 'changedSinceVersion', op: 'eq', value: true },
+        { field: 'latestVersionNo', op: 'gt', value: 0 }])))
+      .toBe(true))
+    expect(screen.getByTestId('quiz-filter-changed')).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(screen.getByTestId('quiz-filter-unpublished'))
+    await waitFor(() => expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.quizzes'
+      && JSON.stringify(p.body.filters) === JSON.stringify([{ field: 'published', op: 'eq', value: false }])))
+      .toBe(true))
+    await userEvent.click(screen.getByTestId('quiz-filter-all'))
     await userEvent.type(screen.getByTestId('quiz-search'), 'cof')
     await waitFor(() => expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.quizzes'
       && (p.body.params as Record<string, unknown>)?.q === 'cof')).toBe(true))
 
+    // #901 check: 导入 then 新建知识问答, one button each, side by side in the head (no floating button on a phone).
+    expect(screen.getAllByTestId('new-quiz')).toHaveLength(1)
+    expect(screen.getByTestId('quiz-import').compareDocumentPosition(screen.getByTestId('new-quiz'))
+      & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByTestId('quiz-import').parentElement).toContainElement(screen.getByTestId('new-quiz'))
     await userEvent.click(screen.getByTestId('new-quiz'))
     await userEvent.type(await screen.findByTestId('new-quiz-title'), 'Tea time')
     await userEvent.click(screen.getByTestId('new-quiz-create'))
@@ -266,6 +323,47 @@ describe('the quiz list', () => {
     expect(processCalls('QB_QUIZ_SAVE')).toEqual([{ title: 'Tea time', intro: null, cover: null,
       timeLimitSec: null, kind: 'QUIZ', language: 'en' }])
   })
+
+  it('says a versioned quiz\'s state, size and publications as board S8, publishes with it, copies and deletes (Q119o)',
+    async () => {
+      const used = JSON.stringify([
+        { no: 1, status: 'LIVE', startAt: '2026-11-01T00:00:00Z', endAt: null, node: null },
+        { no: 2, status: 'DRAFT', startAt: '2026-12-10T00:00:00Z', endAt: null, node: null }])
+      const { processCalls } = server({
+        quizRows: [{ ...QUIZ, latestVersionNo: 3, versionLabel: 'v1.2', changedSinceVersion: true, questionCount: 10,
+          materialCount: 3, publicationCount: 1, published: true, livePublications: 1, answered: 312,
+          publications: used }],
+        changes: [{ quizId: 'q1', versionLabel: 'v1.2', versionedAt: '2026-11-25T00:00:00Z', titleChanged: false,
+          headingChanged: false, materialsChanged: false, changedNos: '7', removedCount: 0 }],
+        processes: { QB_QUIZ_CLONE: [{ status: 200, body: { output: { quizId: 'q5' } } }],
+          QB_QUIZ_DELETE: [edit(8)] },
+      })
+      window.history.replaceState(null, '', '/quizzes')
+      render(<App />)
+      const row = await screen.findByTestId('quiz-row')
+      await waitFor(() => expect(within(row).getByTestId('quiz-state'))
+        .toHaveTextContent('Version 3 in use · the draft changed question 7, not saved as a new version yet'))
+      expect(within(row).getByTestId('quiz-size')).toHaveTextContent('10 questions · 3 materials')
+      expect(within(row).getByTestId('quiz-used')).toHaveTextContent('2 publications: issue 1 running, issue 2 draft')
+      expect(within(row).getByRole('link', { name: /2 publications/ })).toHaveAttribute('href', '/publications')
+      expect(within(row).getByTestId('quiz-answered')).toHaveTextContent('312 Takers answered')
+      expect(within(row).getByTestId('quiz-publish')).toHaveAttribute('href', '/publications/new?quiz=q1')
+
+      await userEvent.click(within(row).getByTestId('quiz-more'))
+      await userEvent.click(await screen.findByTestId('quiz-copy'))
+      await userEvent.click(await screen.findByTestId('copy-confirm'))
+      await waitFor(() => expect(window.location.pathname).toBe('/quizzes/q5'))
+      expect(processCalls('QB_QUIZ_CLONE')).toEqual([{ quizId: 'q1', versionNo: null, title: 'Copy of Coffee basics' }])
+
+      window.history.replaceState(null, '', '/quizzes')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      const again = await screen.findByTestId('quiz-row')
+      await userEvent.click(within(again).getByTestId('quiz-more'))
+      await userEvent.click(await screen.findByTestId('quiz-delete'))
+      await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+      // The delete is of the draft as it is now: its revision read first.
+      await waitFor(() => expect(processCalls('QB_QUIZ_DELETE')).toEqual([{ quizId: 'q1', baseRevision: 7 }]))
+    })
 
   it('shows an illustrated empty state when the Sponsor has no quiz yet (Q32)', async () => {
     server({ noQuizzes: true })
@@ -308,6 +406,35 @@ describe('the quiz list', () => {
 
 describe('the quiz editor', () => {
   beforeEach(() => window.history.replaceState(null, '', '/quizzes/q1'))
+
+  it('is one page of sections, one open at a time, the list of them on the left and the Taker\'s card on the right (Q119b)', async () => {
+    server()
+    render(<App />)
+    const outline = await screen.findByTestId('editor-outline')
+    expect(within(outline).getAllByRole('link').map((link) => link.getAttribute('data-testid'))).toEqual([
+      'outline-quiz', 'outline-materials', 'outline-questions', 'outline-products', 'outline-topics', 'outline-versions'])
+    // The heading open first; no version yet: the versions need the Sponsor.
+    expect(screen.getByTestId('editor-section-quiz')).toHaveAttribute('data-open', 'true')
+    // Q119o (S9): a closed section is its name and a line of what it holds; under the outline, what the next version
+    // still lacks.
+    expect(screen.getByTestId('summary-versions')).toHaveTextContent('Not saved as a version yet')
+    expect(screen.getByTestId('summary-materials')).toHaveTextContent('1 link')
+    await waitFor(() => expect(screen.getByTestId('editor-before-version')).toHaveTextContent(
+      'Before version 1, still missing: the right answer of question 2. Changing the draft does not affect running publications.'))
+    expect(screen.getByTestId('save-version')).toHaveTextContent('Save as version 1')
+    expect(screen.getByTestId('editor-state')).toHaveTextContent('Not saved as a version yet')
+    expect(screen.getByTestId('taker-sees-title')).toHaveTextContent('Coffee basics')
+    // Opening another closes the heading; the outline opens a section too.
+    await userEvent.click(screen.getByTestId('tab-questions'))
+    expect(screen.getByTestId('editor-section-quiz')).toHaveAttribute('data-open', 'false')
+    expect(screen.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
+    await userEvent.click(within(outline).getByTestId('outline-versions'))
+    expect(screen.getByTestId('editor-section-versions')).toHaveAttribute('data-open', 'true')
+    expect(within(outline).getByTestId('outline-versions')).toHaveAttribute('aria-current', 'step')
+    // A quiz of one language has no language switch.
+    expect(screen.queryByTestId('editor-language')).toBeNull()
+    await expectAccessible()
+  })
 
   it('saves the heading with the revision it read', async () => {
     const { processCalls } = server({ processes: { QB_QUIZ_SAVE: [edit(8)] } })
@@ -389,86 +516,102 @@ describe('the quiz editor', () => {
     expect(processCalls('QB_QUIZ_SAVE').map((b) => b.baseRevision)).toEqual([7, 9])
   })
 
-  it('shows the questions folded in their order, opens one at a time, and moves one to another place', async () => {
+  it('shows the questions as rows (S9), opens one in place, folds the ones after it and moves one from its menu', async () => {
     const { processCalls } = server({ processes: { QB_QUESTION_MOVE: [edit(8)] } })
     render(<App />)
     await userEvent.click(await screen.findByTestId('tab-questions'))
     const questions = await screen.findAllByTestId('question')
     expect(questions.map((q) => q.getAttribute('data-question'))).toEqual(['k1', 'k2'])
-    // Q78: folded rows: the first line, the badge and the option count; the options only once opened.
+    // A row: its number, first line, single or multiple choice and whether it is explained; no options until opened.
     expect(within(questions[0]).getByTestId('question-first-line')).toHaveTextContent('First?')
-    expect(within(questions[0]).getByTestId('question-badge')).toHaveTextContent('Single choice · Points: 2')
-    expect(within(questions[0]).getByTestId('question-option-count')).toHaveTextContent('2 options')
-    expect(within(questions[1]).getByTestId('question-option-count')).toHaveTextContent('0 options')
-    expect(screen.queryByTestId('option-row')).toBeNull()
+    expect(within(questions[0]).getByTestId('question-kind')).toHaveTextContent('Single choice')
+    expect(within(questions[1]).getByTestId('question-kind')).toHaveTextContent('No right answer')
+    expect(within(questions[0]).getByTestId('question-unexplained')).toHaveTextContent('No explanation')
+    expect(screen.queryByTestId('question-editor')).toBeNull()
     // Q79, F-F3: the staff are a tab of the Sponsor hub, not an entry of the menu.
     expect(screen.queryByTestId('menu-staff')).toBeNull()
-    const summary = screen.getByTestId('questions-summary')
-    expect(summary).toHaveTextContent('2 / 1,000 questions')
-    expect(summary).toHaveTextContent('Full score 3')
-    expect(summary).toHaveTextContent('Single choice 1 · multiple choice 0')
-    expect(within(summary).getByTestId('questions-unmarked')).toHaveTextContent('1 question has no correct option')
-    const toggle = within(questions[0]).getByTestId('question-row-toggle')
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    await userEvent.click(toggle)
-    expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    const options = await within(questions[0]).findAllByTestId('option-row')
-    expect(options.map((o) => o.textContent)).toEqual(['1.Coffee(correct)', '2.Tea'])
+    expect(screen.getByTestId('questions-count')).toHaveTextContent(
+      '2 questions · full score 3 · single choice 1, multiple choice 0 · 2 questions without an explanation yet')
+    // Opened in place; the question after it folds into one line, and the right column shows it on a phone.
+    await userEvent.click(within(questions[0]).getByTestId('question-open'))
+    const editor = await within(screen.getAllByTestId('question')[0]).findByTestId('question-editor')
+    expect(within(editor).getByTestId('question-editing')).toHaveTextContent('Question 1 · editing')
+    expect(within(editor).getAllByTestId('option-text').map((input) => (input as HTMLInputElement).value))
+      .toEqual(['Coffee', 'Tea'])
+    expect(within(editor).getAllByTestId('option-correct').map((box) => box.getAttribute('aria-checked')))
+      .toEqual(['true', 'false'])
+    expect(screen.getByTestId('questions-folded')).toHaveTextContent('Question 2')
+    expect(screen.getByTestId('questions-folded')).toHaveTextContent('Second?')
+    // #901 check: the fold is its own card after the questions' section; adding stays possible while one is open;
+    // the image is one small control until used; no difficulty hint; 收起 is outlined.
+    const section = screen.getByTestId('editor-section-questions')
+    expect(section).not.toContainElement(screen.getByTestId('questions-folded'))
+    expect(section.compareDocumentPosition(screen.getByTestId('questions-folded')) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .toBeTruthy()
+    expect(screen.getByTestId('question-add')).toBeEnabled()
+    expect(within(editor).getByTestId('question-image-open')).toBeInTheDocument()
+    expect(within(editor).queryByTestId('question-image-library-pick')).toBeNull()
+    expect(within(editor).queryByText(/draw a number of questions of each difficulty/i)).toBeNull()
+    const phone = screen.getByTestId('editor-question-phone')
+    expect(phone.parentElement).not.toHaveTextContent(/⑧|③c/)
+    expect(within(phone).getByTestId('phone-progress')).toHaveTextContent('1 / 2')
+    expect(within(phone).getByTestId('phone-clock')).toHaveTextContent('5:00')
+    expect(within(phone).getByTestId('phone-stem')).toHaveTextContent('First?')
     await expectAccessible()
-    // Opening another closes it; the summary's link opens the unmarked one.
-    await userEvent.click(within(questions[1]).getByTestId('question-row-toggle'))
-    expect(within(questions[0]).queryByTestId('option-row')).toBeNull()
-    expect(within(questions[1]).getByTestId('question-row-toggle')).toHaveAttribute('aria-expanded', 'true')
-    await userEvent.click(within(questions[1]).getByTestId('question-row-toggle'))
-    expect(screen.queryByTestId('question-row-detail')).toBeNull()
-    await userEvent.click(within(summary).getByTestId('questions-unmarked'))
-    expect(within(questions[1]).getByTestId('question-row-toggle')).toHaveAttribute('aria-expanded', 'true')
-    // F-S6b: "Move to" moves the one question (`QB_QUESTION_MOVE`); past the last place it goes to the end.
-    await userEvent.click(screen.getByRole('combobox', { name: 'Move question 1 to' }))
-    await userEvent.click(await screen.findByRole('option', { name: 'Place 2' }))
+    // Closed unchanged: nothing saved; the fold opens again.
+    await userEvent.click(within(editor).getByTestId('question-save'))
+    await waitFor(() => expect(screen.queryByTestId('question-editor')).toBeNull())
+    expect(screen.queryByTestId('questions-folded')).toBeNull()
+    expect(screen.getByTestId('editor-taker-sees')).toBeInTheDocument()
+    expect(processCalls('QB_QUESTION_SAVE')).toEqual([])
+    // "···" → "Move to…" moves the one question (`QB_QUESTION_MOVE`); past the last place it goes to the end.
+    await userEvent.click(within(screen.getAllByTestId('question')[0]).getByTestId('question-more'))
+    await userEvent.click(await screen.findByTestId('question-move'))
+    const dialog = await screen.findByTestId('question-move-dialog')
+    await userEvent.clear(within(dialog).getByTestId('question-move-place-input'))
+    await userEvent.type(within(dialog).getByTestId('question-move-place-input'), '2')
+    await userEvent.click(within(dialog).getByTestId('question-move-confirm'))
     await waitFor(() => expect(processCalls('QB_QUESTION_MOVE')).toEqual([{ quizId: 'q1', questionId: 'k1',
       beforeQuestionId: null, baseRevision: 7 }]))
     expect(processCalls('QB_QUESTION_REORDER')).toEqual([])
   })
 
-  it('saves a new question with its options in their order', async () => {
+  it('saves a new question with its options in their order, written in place', async () => {
     const { processCalls } = server({ processes: { QB_QUESTION_SAVE: [edit(8, { itemId: 'k3' })] } })
     render(<App />)
     await userEvent.click(await screen.findByTestId('tab-questions'))
     await userEvent.click(await screen.findByTestId('question-add'))
-    const dialog = await screen.findByTestId('question-dialog')
-    await userEvent.type(within(dialog).getByTestId('question-stem'), 'Which is a bean?')
-    const texts = within(dialog).getAllByTestId('option-text')
+    const editor = await screen.findByTestId('question-editor')
+    expect(within(editor).getByTestId('question-editing')).toHaveTextContent('Question 3 · editing')
+    await userEvent.type(within(editor).getByTestId('question-stem'), 'Which is a bean?')
+    const texts = within(editor).getAllByTestId('option-text')
     await userEvent.type(texts[0], 'Rock')
     await userEvent.type(texts[1], 'Coffee')
-    // One correct option makes a single choice, two a multiple choice (D-Q5-2), said as the author marks them.
-    expect(within(dialog).getByTestId('question-choice')).toHaveAttribute('data-choice', 'none')
-    await userEvent.click(within(dialog).getAllByTestId('option-correct')[0])
-    await userEvent.click(within(dialog).getAllByTestId('option-correct')[1])
-    expect(within(dialog).getByTestId('question-choice')).toHaveAttribute('data-choice', 'MULTIPLE')
-    expect(within(dialog).getByTestId('question-choice')).toHaveTextContent('2 correct options')
-    await userEvent.click(within(dialog).getAllByTestId('option-correct')[0])
-    expect(within(dialog).getByTestId('question-choice')).toHaveAttribute('data-choice', 'SINGLE')
-    expect(within(dialog).getByTestId('question-choice')).toHaveTextContent('Single choice')
-    await userEvent.click(within(dialog).getByTestId('option-add'))
-    await userEvent.type(within(dialog).getAllByTestId('option-text')[2], 'Cocoa')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Move option 3 up' }))
-    await userEvent.click(within(dialog).getByTestId('question-save'))
-    await waitFor(() => expect(screen.queryByTestId('question-dialog')).toBeNull())
+    // Each option's circle marks it right; two marked make a multiple choice (D-Q5-2).
+    await userEvent.click(within(editor).getAllByTestId('option-correct')[1])
+    expect(within(screen.getByTestId('editor-question-phone')).getAllByTestId('phone-option')
+      .map((o) => o.textContent)).toEqual(['A　Rock', 'B　Coffee'])
+    await userEvent.click(within(editor).getByTestId('option-add'))
+    await userEvent.type(within(editor).getAllByTestId('option-text')[2], 'Cocoa')
+    // Its image and order are behind the option's "···".
+    await userEvent.click(within(editor).getAllByTestId('option-more')[2])
+    await userEvent.click(within(editor).getByRole('button', { name: 'Move option 3 up' }))
+    await userEvent.click(within(editor).getByTestId('question-save'))
+    await waitFor(() => expect(screen.queryByTestId('question-editor')).toBeNull())
     expect(processCalls('QB_QUESTION_SAVE')).toEqual([{ quizId: 'q1', questionId: null, stem: 'Which is a bean?',
-      image: null, points: 1, baseRevision: 7, difficulty: '', options: [
+      image: null, points: 1, baseRevision: 7, difficulty: '', explanation: '', options: [
         { optionId: null, text: 'Rock', image: null, correct: false },
         { optionId: null, text: 'Cocoa', image: null, correct: false },
         { optionId: null, text: 'Coffee', image: null, correct: true },
       ] }])
   })
 
-  it('saves a question\'s difficulty, chosen in its dialog (F-S7)', async () => {
+  it('saves a question\'s difficulty, chosen in the question open (F-S7)', async () => {
     const { processCalls } = server({ processes: { QB_QUESTION_SAVE: [edit(8, { itemId: 'k3' })] } })
     render(<App />)
     await userEvent.click(await screen.findByTestId('tab-questions'))
     await userEvent.click(await screen.findByTestId('question-add'))
-    const dialog = await screen.findByTestId('question-dialog')
+    const dialog = await screen.findByTestId('question-editor')
     await userEvent.type(within(dialog).getByTestId('question-stem'), 'Which is a bean?')
     await userEvent.type(within(dialog).getAllByTestId('option-text')[0], 'Coffee')
     await userEvent.type(within(dialog).getAllByTestId('option-text')[1], 'Rock')
@@ -477,7 +620,7 @@ describe('the quiz editor', () => {
     await userEvent.click(within(dialog).getByRole('combobox', { name: 'Difficulty' }))
     await userEvent.click(await screen.findByRole('option', { name: 'Medium' }))
     await userEvent.click(within(dialog).getByTestId('question-save'))
-    await waitFor(() => expect(screen.queryByTestId('question-dialog')).toBeNull())
+    await waitFor(() => expect(screen.queryByTestId('question-editor')).toBeNull())
     expect(processCalls('QB_QUESTION_SAVE')).toEqual([expect.objectContaining({ difficulty: 'MEDIUM' })])
   })
 
@@ -488,8 +631,11 @@ describe('the quiz editor', () => {
     expect(await screen.findByTestId('editor-survey')).toHaveTextContent('Survey')
     await userEvent.click(await screen.findByTestId('tab-questions'))
     expect(screen.queryByTestId('ai-panel')).toBeNull()
+    expect(screen.queryByTestId('ai-generate')).toBeNull()
     await userEvent.click(await screen.findByTestId('question-add'))
-    const dialog = await screen.findByTestId('question-dialog')
+    const dialog = await screen.findByTestId('question-editor')
+    // Q119b: a survey has no right answer to explain.
+    expect(within(dialog).queryByTestId('question-explanation')).toBeNull()
     expect(within(dialog).queryByTestId('question-points')).toBeNull()
     expect(within(dialog).queryByTestId('option-correct')).toBeNull()
     await userEvent.type(within(dialog).getByTestId('question-stem'), 'Which do you drink?')
@@ -498,7 +644,7 @@ describe('the quiz editor', () => {
     await userEvent.type(texts[1], 'Coffee')
     await userEvent.click(within(dialog).getByTestId('question-selection-MULTIPLE'))
     await userEvent.click(within(dialog).getByTestId('question-save'))
-    await waitFor(() => expect(screen.queryByTestId('question-dialog')).toBeNull())
+    await waitFor(() => expect(screen.queryByTestId('question-editor')).toBeNull())
     expect(processCalls('QB_QUESTION_SAVE')).toEqual([{ quizId: 'q1', questionId: null, stem: 'Which do you drink?',
       image: null, points: 1, baseRevision: 7, selection: 'MULTIPLE', options: [
         { optionId: null, text: 'Tea', image: null, correct: false },
@@ -756,6 +902,12 @@ describe('the quiz\'s other languages (Q73a)', () => {
   // The hash of "First?" (NFC, SHA-256, 16 hexadecimal characters), as languages.test.ts checks.
   const FIRST_HASH = '4a3c3009935c1351'
 
+  /** Q119b: a language is chosen at the top of the page, then a section shows its texts in it. */
+  async function inLanguage(language: string, section: 'quiz' | 'materials' | 'questions') {
+    await userEvent.click(await screen.findByTestId(`editor-language-${language}`))
+    if (section !== 'quiz') await userEvent.click(screen.getByTestId(`tab-${section}`))
+  }
+
   it('adds a language, shows the texts side by side and saves the changed ones', async () => {
     const { processCalls, posted } = server({
       quiz: { ...QUIZ, translationLanguages: 'en' },
@@ -768,38 +920,52 @@ describe('the quiz\'s other languages (Q73a)', () => {
       processes: { QB_TRANSLATION_SAVE: [edit(8)], QB_QUIZ_LANGUAGES_SET: [edit(8)] },
     })
     render(<App />)
-    await userEvent.click(await screen.findByTestId('tab-languages'))
-    const panel = await screen.findByTestId('translations')
-    expect(screen.getByTestId('tab-languages')).toHaveTextContent('(2)')
+    // Q119b: one switch at the top: the main language and English with how many texts it lacks.
+    const switcher = await screen.findByTestId('editor-language')
+    expect(within(switcher).getAllByRole('button').map((b) => b.getAttribute('data-testid')))
+      .toEqual(['editor-language-zh', 'editor-language-en'])
+    expect(within(switcher).getByTestId('editor-language-zh')).toHaveAttribute('aria-pressed', 'true')
     // F-S6c: the draft reads only the quiz's own translations, by key; the counts are the server's.
     const translationQueries = posted.filter((p) => p.path.endsWith(':QbContentTranslation/query'))
     expect(translationQueries.length).toBeGreaterThan(0)
     expect(translationQueries.every((p) => JSON.stringify(p.body.filters).includes(
       '{"field":"elementKey","op":"in","values":["quiz.title","quiz.intro","quiz.cover"]}'))).toBe(true)
     // English lacks: the title and introduction, question 2's text (out of date), and both options.
-    await waitFor(() => expect(within(panel).getByTestId('translation-language')).toHaveTextContent('English (5)'))
+    await waitFor(() => expect(screen.getByTestId('editor-language-en')).toHaveTextContent('English · 5 to do'))
     expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.quiz-translation-progress'
       && JSON.stringify(p.body.params) === '{"quizId":"q1"}')).toBe(true)
-    // Done, out of date and missing, by the base's hashes.
-    await waitFor(() => expect(within(panel).getAllByTestId('translation-text')
-      .find((row) => row.dataset.key === 'question:k1.stem')).toHaveAttribute('data-state', 'done'))
-    const rows = within(panel).getAllByTestId('translation-text')
-    expect(rows.find((row) => row.dataset.key === 'question:k2.stem')).toHaveAttribute('data-state', 'stale')
-    expect(rows.find((row) => row.dataset.key === 'option:o1.text')).toHaveAttribute('data-state', 'missing')
-    // The materials: the base's shown in its place.
-    expect(within(panel).getByTestId('translation-material')).toHaveAttribute('data-own', 'no')
-    // Q98b: the cover can be the language's own, first among the images.
+    await inLanguage('en', 'quiz')
+    expect(screen.getByTestId('editor-sections')).toHaveAttribute('data-language', 'en')
+    const panel = await screen.findByTestId('translations')
+    // Q98b: the cover can be the language's own, first among the heading's images.
     expect(within(panel).getAllByTestId('translation-image')[0]).toHaveAttribute('data-key', 'quiz.cover')
+    const title = within(panel).getAllByTestId('translation-text').find((row) => row.dataset.key === 'quiz.title')!
     await expectAccessible()
-
-    const title = rows.find((row) => row.dataset.key === 'quiz.title')!
     await userEvent.type(within(title).getByTestId('translation-input'), 'Coffee basics, in English')
     await userEvent.click(within(panel).getByTestId('translation-save'))
     await waitFor(() => expect(processCalls('QB_TRANSLATION_SAVE')).toEqual([{ quizId: 'q1', language: 'en',
       entries: [{ key: 'quiz.title', text: 'Coffee basics, in English' }], baseRevision: 7 }]))
 
-    // Another language.
-    await userEvent.click(within(panel).getByTestId('translation-language-ja'))
+    // The questions in English: done, out of date and missing, by the base's hashes.
+    await userEvent.click(screen.getByTestId('tab-questions'))
+    const questions = await screen.findByTestId('translation-questions')
+    await waitFor(() => expect(within(questions).getAllByTestId('translation-text')
+      .find((row) => row.dataset.key === 'question:k1.stem')).toHaveAttribute('data-state', 'done'))
+    const rows = within(questions).getAllByTestId('translation-text')
+    expect(rows.find((row) => row.dataset.key === 'question:k2.stem')).toHaveAttribute('data-state', 'stale')
+    expect(rows.find((row) => row.dataset.key === 'option:o1.text')).toHaveAttribute('data-state', 'missing')
+    // Pressing the language again goes to the first text it lacks.
+    await userEvent.click(screen.getByTestId('editor-language-en'))
+    expect(document.activeElement?.closest('[data-testid="translation-text"]')?.getAttribute('data-state'))
+      .toMatch(/^(missing|stale)$/)
+    // The materials: the base's shown in its place.
+    await userEvent.click(screen.getByTestId('tab-materials'))
+    expect(await screen.findByTestId('translation-material')).toHaveAttribute('data-own', 'no')
+
+    // Another language, from the heading in the main language.
+    await userEvent.click(screen.getByTestId('editor-language-zh'))
+    await userEvent.click(screen.getByTestId('tab-quiz'))
+    await userEvent.click(await screen.findByTestId('translation-language-ja'))
     await waitFor(() => expect(processCalls('QB_QUIZ_LANGUAGES_SET')).toEqual([{ quizId: 'q1',
       languages: ['en', 'ja'], baseRevision: 8 }]))
   })
@@ -816,20 +982,12 @@ describe('the quiz\'s other languages (Q73a)', () => {
       processes: { QB_AI_TRANSLATION_ACCEPT: [edit(8), edit(9)], QB_TRANSLATION_SAVE: [edit(10)] },
     })
     render(<App />)
-    await userEvent.click(await screen.findByTestId('tab-languages'))
+    await inLanguage('en', 'quiz')
+    expect(await screen.findByTestId('ai-translate-ready')).toHaveTextContent('2 AI translations')
     const panel = await screen.findByTestId('translations')
-    expect(await within(panel).findByTestId('ai-translate-ready')).toHaveTextContent('2 AI translations')
     const texts = within(panel).getByTestId('translation-texts')
     const title = within(texts).getAllByTestId('translation-text').find((row) => row.dataset.key === 'quiz.title')!
     expect(within(title).getByTestId('ai-suggestion')).toHaveTextContent('Coffee basics (AI)')
-    // F-S6c: the questions' suggestions are shown on their page.
-    const questions = within(panel).getByTestId('translation-questions')
-    await waitFor(() => expect(within(questions).getAllByTestId('translation-text').length).toBeGreaterThan(0))
-    const option = within(questions).getAllByTestId('translation-text')
-      .find((row) => row.dataset.key === 'option:o1.text')!
-    expect(within(option).getByTestId('ai-suggestion')).toHaveTextContent('Coffee (AI)')
-    await expectAccessible()
-
     // Every suggestion of the quiz's texts used at once; each must be checked before the save.
     await userEvent.click(within(texts).getByTestId('ai-translate-use-all'))
     expect(within(title).getByTestId('translation-input')).toHaveValue('Coffee basics (AI)')
@@ -840,6 +998,15 @@ describe('the quiz\'s other languages (Q73a)', () => {
     await userEvent.click(within(title).getByTestId('ai-suggestion-reviewed'))
     await userEvent.click(within(texts).getByTestId('translation-save'))
     await waitFor(() => expect(processCalls('QB_AI_TRANSLATION_ACCEPT')).toHaveLength(1))
+
+    // F-S6c: the questions' suggestions are shown on their page.
+    await userEvent.click(screen.getByTestId('tab-questions'))
+    const questions = await screen.findByTestId('translation-questions')
+    await waitFor(() => expect(within(questions).getAllByTestId('translation-text').length).toBeGreaterThan(0))
+    const option = within(questions).getAllByTestId('translation-text')
+      .find((row) => row.dataset.key === 'option:o1.text')!
+    expect(within(option).getByTestId('ai-suggestion')).toHaveTextContent('Coffee (AI)')
+    await expectAccessible()
 
     // On the page: every suggestion of the page used, the option changed, then checked; the question translated by
     // hand; saved together.
@@ -867,7 +1034,7 @@ describe('the quiz\'s other languages (Q73a)', () => {
       processes: { QB_AI_TRANSLATE_REQUEST: [{ status: 200, body: { output: { aiJobId: 'j2', externalJobId: 'x2',
         status: 'QUEUED', estimatedTokens: 1000 } } }] } })
     render(<App />)
-    await userEvent.click(await screen.findByTestId('tab-languages'))
+    await inLanguage('en', 'quiz')
     await userEvent.click(await screen.findByTestId('ai-translate-generate'))
     const dialog = await screen.findByTestId('ai-translate-dialog')
     expect(within(dialog).getByTestId('ai-translate-sent')).toHaveTextContent('Never which answers are correct')
@@ -880,7 +1047,7 @@ describe('the quiz\'s other languages (Q73a)', () => {
     const { processCalls } = server({ quiz: { ...QUIZ, translationLanguages: 'en' },
       processes: { QB_MATERIAL_SAVE: [edit(8, { itemId: 'm9' })] } })
     render(<App />)
-    await userEvent.click(await screen.findByTestId('tab-languages'))
+    await inLanguage('en', 'materials')
     await userEvent.click(await screen.findByTestId('translation-material-edit'))
     const dialog = await screen.findByTestId('material-dialog')
     expect(within(dialog).queryByTestId('material-kind')).not.toBeInTheDocument()
@@ -904,12 +1071,14 @@ describe('the quiz\'s other languages (Q73a)', () => {
     pending: i === 1 ? 0 : 3 }))
   const translationCalls = (posted: { path: string; body: Record<string, unknown> }[]) =>
     posted.filter((p) => p.path === '/api/queries/qb.sponsor.quiz-translations').map((p) => p.body)
+      // Q119o: the editor reads the first few questions each language lacks for its "still missing" line.
+      .filter((body) => body.limit !== 3)
 
   it('reads the questions a page at a time and saves a translation from the second page (F-S6c)', async () => {
     const { posted, processCalls } = server({ quiz: { ...QUIZ, translationLanguages: 'en', questionCount: 120 },
       translationBank: TRANSLATION_BANK, processes: { QB_TRANSLATION_SAVE: [edit(8)] } })
     render(<App />)
-    await userEvent.click(await screen.findByTestId('tab-languages'))
+    await inLanguage('en', 'questions')
     const questions = await screen.findByTestId('translation-questions')
     await waitFor(() => expect(within(questions).getAllByTestId('translation-text')).toHaveLength(150))
     expect(translationCalls(posted)[0]).toEqual({ params: { quizId: 'q1', language: 'en' }, offset: 0, limit: 50,
@@ -939,13 +1108,13 @@ describe('the quiz\'s other languages (Q73a)', () => {
     await userEvent.click(within(questions).getByTestId('translation-page-save'))
     await waitFor(() => expect(processCalls('QB_TRANSLATION_SAVE')).toEqual([{ quizId: 'q1', language: 'en',
       entries: [{ key: 'question:b51.stem', text: 'Frage 51?' }], baseRevision: 7 }]))
-  })
+  }, HEAVY_TIMEOUT)
 
   it('searches the questions and shows only what needs doing (F-S6c)', async () => {
     const { posted } = server({ quiz: { ...QUIZ, translationLanguages: 'en', questionCount: 120 },
       translationBank: TRANSLATION_BANK })
     render(<App />)
-    await userEvent.click(await screen.findByTestId('tab-languages'))
+    await inLanguage('en', 'questions')
     const questions = await screen.findByTestId('translation-questions')
     await waitFor(() => expect(within(questions).getAllByTestId('translation-text')).toHaveLength(150))
     await userEvent.click(within(questions).getByTestId('translations-next'))
@@ -972,7 +1141,7 @@ describe('the quiz\'s other languages (Q73a)', () => {
     await userEvent.type(within(questions).getByTestId('translations-search'), 'nothing like it')
     await userEvent.click(within(questions).getByTestId('translations-search-submit'))
     expect(await within(questions).findByTestId('translations-no-questions')).toHaveTextContent('No question matches')
-  })
+  }, HEAVY_TIMEOUT)
 
   it('reads every translation only for the preview, when it opens (F-S6c)', async () => {
     const { posted } = server({ quiz: { ...QUIZ, translationLanguages: 'en' }, translations: [
@@ -984,6 +1153,70 @@ describe('the quiz\'s other languages (Q73a)', () => {
     const filters = posted.filter((p) => p.path.endsWith(':QbContentTranslation/query')).map((p) => p.body.filters)
     expect(filters).toEqual([[{ field: 'quizId', op: 'eq', value: 'q1' }]])
   })
+
+  it('previews the draft as board S14: what it changed since its version, each language\'s gaps and the questions in runs (Q119o)',
+    async () => {
+      server({ quiz: { ...QUIZ, translationLanguages: 'en', latestVersionNo: 3, changedSinceVersion: true },
+        changes: [{ quizId: 'q1', versionLabel: 'v1.2', versionedAt: '2026-11-25T00:00:00Z', titleChanged: false,
+          headingChanged: false, materialsChanged: false, changedNos: '2', removedCount: 0 }],
+        translations: [{ translationId: 't1', quizId: 'q1', language: 'en', elementKey: 'question:k1.stem',
+          text: 'First, in English?', image: null, sourceHash: 'h' }] })
+      window.history.replaceState(null, '', '/quizzes/q1/preview')
+      render(<App />)
+      await waitFor(() => expect(screen.getByTestId('preview-line')).toHaveTextContent(
+        "Draft (changed question 2 since version 3) · drawn with the Taker app's own parts · not an attempt, Takers do not see it"))
+      expect(screen.getByTestId('preview-close')).toHaveAttribute('href', '/quizzes/q1')
+      // The base language first; another one says how much it lacks.
+      const languages = within(screen.getByRole('group', { name: "The preview's language" })).getAllByRole('button')
+      expect(languages.map((b) => b.textContent)).toEqual(['中文', 'English · 4 missing'])
+      expect(languages[0]).toHaveAttribute('aria-pressed', 'true')
+      // The changed question is a run of its own, the others around it.
+      const outline = screen.getByTestId('preview-screens')
+      expect(within(outline).getByTestId('preview-screen-q1')).toHaveTextContent('Question 1')
+      expect(within(outline).getByTestId('preview-screen-q1')).toHaveTextContent('1 without an explanation')
+      expect(within(outline).getByTestId('preview-screen-q2')).toHaveTextContent('Question 2')
+      expect(within(outline).getByTestId('preview-screen-q2')).toHaveTextContent('1 without an explanation')
+      expect(within(outline).getByTestId('preview-screen-materials')).toHaveTextContent('Materials: 1 link')
+      expect(within(outline).getByTestId('preview-shuffled'))
+        .toHaveTextContent("Each Taker gets the questions in an order of their own; here they are in the quiz's order.")
+      // A draft has no publication: no reward to show.
+      const gaps = screen.getByTestId('preview-gaps')
+      expect(gaps).toHaveAttribute('data-count', '6')
+      expect(within(gaps).getAllByTestId('preview-gap').map((line) => line.textContent)).toEqual([
+        '· The title is not written in English: Takers choosing English see it in Chinese.',
+        '· The introduction is not written in English: Takers choosing English read it in Chinese.',
+        '· Questions 1, 2 are not written in English: Takers choosing English see them in Chinese.',
+        '· Questions 1, 2 have no explanation: in the answers explained they show only right or wrong.'])
+      // The question: its texts in the draft, its points, the time limit, and the language it is missing in.
+      await userEvent.click(within(outline).getByTestId('preview-screen-q1'))
+      const sources = within(screen.getByTestId('preview-sources')).getAllByTestId('preview-source')
+      expect(sources.map((line) => line.textContent)).toEqual([
+        'The question and its 2 optionsQuiz › Questions › question 1 (draft)Edit',
+        'Single choice · 2 pointsQuiz › Questions: 2 points for this oneEdit',
+        'Time limit 5:00Quiz › Name, introduction and cover: 5 minutes to answerEdit',
+        'The question in EnglishNot written yetEdit'])
+      expect(within(screen.getByTestId('preview-frame')).getByTestId('preview-clock')).toHaveTextContent('5:00')
+      await userEvent.click(screen.getByTestId('preview-next'))
+      expect(within(outline).getByTestId('preview-screen-q2')).toHaveAttribute('aria-current', 'page')
+      expect(screen.getByTestId('preview-prev')).toHaveTextContent('‹ Question 1')
+      await userEvent.click(within(outline).getByTestId('preview-screen-reward'))
+      expect(within(screen.getByTestId('preview-frame')).getByTestId('preview-reward'))
+        .toHaveTextContent('The reward and the skill lit come from the publication.')
+      // #901 check: a draft's result has no 合格 badge; its home card says the reward comes from the publication,
+      // with no 最高 0 and no count of answers.
+      await userEvent.click(within(outline).getByTestId('preview-screen-result'))
+      expect(within(screen.getByTestId('preview-frame')).getByTestId('preview-result')).toBeInTheDocument()
+      expect(screen.queryByTestId('preview-passed')).toBeNull()
+      await userEvent.click(within(outline).getByTestId('preview-screen-home'))
+      const card = within(screen.getByTestId('preview-frame')).getByTestId('feed-card')
+      expect(within(card).getByTestId('feed-card-reward-text')).toHaveTextContent('Reward set by the publication')
+      expect(within(card).queryByTestId('feed-card-prize-value')).toBeNull()
+      expect(within(card).queryByTestId('feed-card-completions')).toBeNull()
+      // In English, the frame reads in English.
+      await userEvent.click(languages[1])
+      expect(screen.getByTestId('preview-frame')).toHaveAttribute('lang', 'en')
+      await expectAccessible()
+    })
 
   it('keeps the base language while the quiz has others', async () => {
     server({ quiz: { ...QUIZ, translationLanguages: 'en' } })
@@ -1061,16 +1294,18 @@ describe('the asset library in the quiz editor (F-C1)', () => {
       render(<App />)
       await userEvent.click(await screen.findByTestId('tab-questions'))
       await userEvent.click(await screen.findByTestId('question-add'))
-      const dialog = await screen.findByTestId('question-dialog')
+      const dialog = await screen.findByTestId('question-editor')
       await userEvent.type(within(dialog).getByTestId('question-stem'), 'Which is a bean?')
-      // The question's image from the library, then removed: no longer the asset's copy.
+      // The question's image from the library, then removed: no longer the asset's copy. (S9: one small control first.)
+      await userEvent.click(within(dialog).getByTestId('question-image-open'))
       await userEvent.click(within(dialog).getByTestId('question-image-library-pick'))
       const images = await screen.findAllByTestId('asset-picker-item')
       expect(images.map((item) => item.dataset.id)).toEqual(['a-cover', 'a-photo'])
       await userEvent.click(images[0])
       await userEvent.click(await within(dialog).findByTestId('question-image-remove'))
-      // Option 2's image with the keyboard: its own button (named by the option), the arrows, Enter.
-      const pick = within(dialog).getByRole('button', { name: 'Choose from the library: Image of option 2' })
+      // Option 2's image with the keyboard: behind its "···", its own button (named by the option), the arrows, Enter.
+      await userEvent.click(within(dialog).getAllByTestId('option-more')[1])
+      const pick = within(dialog).getByRole('button', { name: 'Choose from Media & texts: Image of option 2' })
       pick.focus()
       await userEvent.keyboard('{Enter}')
       const picker = await screen.findByTestId('asset-picker')
@@ -1082,6 +1317,7 @@ describe('the asset library in the quiz editor (F-C1)', () => {
       expect(picker).not.toBeInTheDocument()
       // A new option first: option 2 keeps its copy by its key, now in third place.
       await userEvent.click(within(dialog).getByTestId('option-add'))
+      await userEvent.click(within(dialog).getAllByTestId('option-more')[2])
       await userEvent.click(within(dialog).getByRole('button', { name: 'Move option 3 up' }))
       await userEvent.click(within(dialog).getByTestId('question-save'))
       await waitFor(() => expect(processCalls('QB_QUESTION_SAVE')).toHaveLength(1))
@@ -1102,11 +1338,12 @@ describe('the asset library in the quiz editor (F-C1)', () => {
     render(<App />)
     await userEvent.click(await screen.findByTestId('tab-questions'))
     await userEvent.click(await screen.findByTestId('question-add'))
-    const dialog = await screen.findByTestId('question-dialog')
+    const dialog = await screen.findByTestId('question-editor')
+    await userEvent.click(within(dialog).getAllByTestId('option-more')[0])
     await userEvent.click(within(dialog).getAllByTestId('option-image-library-pick')[0])
     await userEvent.click((await screen.findAllByTestId('asset-picker-item'))[0])
     await waitFor(() => expect(screen.queryByTestId('asset-picker')).toBeNull())
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save to the library: Image of option 1' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save to Media & texts: Image of option 1' }))
     const store = await screen.findByTestId('asset-store-dialog')
     await expectAccessible()
     await userEvent.click(within(store).getByTestId('asset-store-save'))
@@ -1150,41 +1387,37 @@ describe('the question bank (F-S6b)', () => {
   const queryCalls = (posted: { path: string; body: Record<string, unknown> }[]) =>
     posted.filter((p) => p.path === '/api/queries/qb.sponsor.quiz-questions').map((p) => p.body)
 
-  it('reads the list a page at a time, searches by text or number, and reads an opened question alone', async () => {
+  it('reads the list a page at a time and reads an opened question alone', async () => {
     const { posted } = server({ quiz: BIG, bank: BANK })
     render(<App />)
     await userEvent.click(await screen.findByTestId('tab-questions'))
     await waitFor(() => expect(screen.getAllByTestId('question')).toHaveLength(50))
     expect(queryCalls(posted)[0]).toEqual({ params: { quizId: 'q1' }, offset: 0, limit: 50, count: true })
-    expect(screen.getByTestId('questions-count')).toHaveTextContent('120 / 1,000 questions')
-    // The limits are the template's; one attempt's limit explains drawing.
-    expect(screen.getByTestId('questions-draw-hint')).toHaveTextContent('One attempt asks at most 100 questions')
+    expect(screen.getByTestId('questions-count')).toHaveTextContent('120 questions')
     expect(screen.getByTestId('questions-page')).toHaveTextContent('Page 1 of 3')
+    // Board S9 draws no search, filter or selection over the questions (Q119o).
+    expect(screen.queryByTestId('questions-search')).toBeNull()
+    expect(screen.queryByTestId('questions-difficulty-filter')).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: 'Select the questions on this page' })).toBeNull()
     await userEvent.click(screen.getByTestId('questions-next'))
     await waitFor(() => expect(screen.getAllByTestId('question')[0]).toHaveAttribute('data-no', '51'))
     expect(queryCalls(posted).at(-1)).toMatchObject({ offset: 50, limit: 50 })
     await expectAccessible()
-
-    await userEvent.type(screen.getByTestId('questions-search'), '7')
-    await userEvent.click(screen.getByTestId('questions-search-submit'))
-    await waitFor(() => expect(screen.getAllByTestId('question')).toHaveLength(1))
-    expect(queryCalls(posted).at(-1)).toEqual({ params: { quizId: 'q1', no: 7 }, offset: 0, limit: 50, count: true })
-    await userEvent.clear(screen.getByTestId('questions-search'))
-    await userEvent.type(screen.getByTestId('questions-search'), 'roast')
-    await userEvent.click(screen.getByTestId('questions-search-submit'))
-    await waitFor(() => expect(queryCalls(posted).at(-1)?.params).toEqual({ quizId: 'q1', q: 'roast' }))
-    expect(await screen.findByTestId('questions-found')).toHaveTextContent('1 question found')
-    const found = screen.getByTestId('question')
-    expect(found).toHaveAttribute('data-no', '7')
+    await userEvent.click(screen.getByTestId('questions-previous'))
+    await waitFor(() => expect(screen.getAllByTestId('question')[0]).toHaveAttribute('data-no', '1'))
 
     // Not in the draft: its options are read when it opens.
-    await userEvent.click(within(found).getByTestId('question-row-toggle'))
-    expect(await within(found).findByTestId('question-stem-text')).toHaveTextContent('Roast coffee?')
+    const seventh = screen.getAllByTestId('question').find((q) => q.dataset.no === '7')!
+    await userEvent.click(within(seventh).getByTestId('question-open'))
+    const editor = await screen.findByTestId('question-editor')
+    await waitFor(() => expect(within(editor).getByTestId('question-stem')).toHaveValue('Roast coffee?'))
     expect(posted.some((p) => p.path.endsWith(':QbOption/query')
       && JSON.stringify(p.body.filters).includes('"b7"'))).toBe(true)
-    await userEvent.click(screen.getByTestId('questions-search-clear'))
-    await waitFor(() => expect(screen.getAllByTestId('question')).toHaveLength(50))
-  })
+    // Questions 8 to 50 of the page fold into one line.
+    expect(screen.getByTestId('questions-folded')).toHaveTextContent('Questions 8 – 50')
+    await userEvent.click(screen.getByTestId('questions-folded'))
+    expect(screen.getAllByTestId('question')).toHaveLength(50)
+  }, HEAVY_TIMEOUT)
 
   it('opens with the same requests whatever the size of the bank, the summary counted by the server (F-S6d)',
     async () => {
@@ -1192,7 +1425,7 @@ describe('the question bank (F-S6b)', () => {
         const { posted } = server(options)
         const view = render(<App />)
         await userEvent.click(await screen.findByTestId('tab-questions'))
-        await waitFor(() => expect(screen.getByTestId('questions-score')).toBeInTheDocument())
+        await waitFor(() => expect(screen.getByTestId('questions-count')).toHaveTextContent('full score'))
         await waitFor(() => expect(screen.getAllByTestId('question').length).toBeGreaterThan(0))
         const paths = (vi.mocked(globalThis.fetch).mock.calls).map(([input]) => decodeURIComponent(new URL(
           input instanceof Request ? input.url : String(input), window.location.origin).pathname))
@@ -1213,42 +1446,38 @@ describe('the question bank (F-S6b)', () => {
       expect(big.paths.length).toBe(small.paths.length)
       expect(big.posted.find((p) => p.path === '/api/queries/qb.sponsor.quiz-question-summary')?.body)
         .toMatchObject({ params: { quizId: 'q1' } })
-      expect(big.summary).toContain('120 / 1,000 questions')
-      expect(big.summary).toContain('Full score 240')
-      expect(big.summary).toContain('Single choice 59 · multiple choice 60')
-      expect(big.summary).toContain('1 question has no correct option')
+      expect(big.summary).toContain('120 questions · 2 points each, full score 240 · single choice 59, multiple choice 60')
     })
 
-  it('goes to the first question without a correct option, on its page (F-S6d)', async () => {
-    const bank = BANK.map((row, i) => ({ ...row, correctCount: i === 76 ? 0 : 1 }))
+  it('names the first question without a right answer in the line before the next version (S9)', async () => {
+    const bank = BANK.map((row, i) => ({ ...row, correctCount: i === 76 ? 0 : 1, explained: true }))
     server({ quiz: BIG, bank })
     render(<App />)
+    await waitFor(() => expect(screen.getByTestId('editor-before-version')).toHaveTextContent(
+      'Before version 1, still missing: the right answer of question 77.'))
     await userEvent.click(await screen.findByTestId('tab-questions'))
-    await userEvent.click(await screen.findByTestId('questions-unmarked'))
-    await waitFor(() => expect(screen.getByTestId('questions-page')).toHaveTextContent('Page 2 of 3'))
+    await userEvent.click(await screen.findByTestId('questions-next'))
+    await waitFor(() => expect(screen.getAllByTestId('question')[0]).toHaveAttribute('data-no', '51'))
     const row = screen.getAllByTestId('question').find((q) => q.dataset.no === '77')!
-    expect(within(row).getByTestId('question-row-toggle')).toHaveAttribute('aria-expanded', 'true')
-    expect(within(row).getByTestId('question-unmarked')).toBeInTheDocument()
+    expect(within(row).getByTestId('question-kind')).toHaveTextContent('No right answer')
+    expect(within(row).getByTestId('question-explained')).toHaveTextContent('Explanation ✓')
     await expectAccessible()
-  })
+  }, HEAVY_TIMEOUT)
 
-  it('moves a question up or down with QB_QUESTION_MOVE and keeps the keyboard on it', async () => {
-    const { processCalls } = server({ processes: { QB_QUESTION_MOVE: [edit(8), edit(9)] } })
+  it('moves a question by dragging its ⋮⋮ onto another row, with QB_QUESTION_MOVE (S9)', async () => {
+    const { processCalls } = server({ processes: { QB_QUESTION_MOVE: [edit(8)] } })
     render(<App />)
     await userEvent.click(await screen.findByTestId('tab-questions'))
     const questions = await screen.findAllByTestId('question')
-    expect(within(questions[0]).getByRole('button', { name: 'Move question 1 up' })).toBeDisabled()
-    expect(within(questions[1]).getByRole('button', { name: 'Move question 2 down' })).toBeDisabled()
-    const up = within(questions[1]).getByRole('button', { name: 'Move question 2 up' })
-    await userEvent.click(up)
+    // Board S9 draws no ↑ ↓ on the rows: ⋮⋮ to drag, "···" to move to a typed place.
+    expect(within(questions[1]).queryByRole('button', { name: 'Move question 2 up' })).toBeNull()
+    const handle = within(questions[1]).getByTestId('question-drag')
+    expect(handle).toHaveAttribute('draggable', 'true')
+    fireEvent.dragStart(handle, { dataTransfer: { effectAllowed: 'none' } })
+    fireEvent.dragOver(questions[0])
+    fireEvent.drop(questions[0])
     await waitFor(() => expect(processCalls('QB_QUESTION_MOVE')).toEqual([{ quizId: 'q1', questionId: 'k2',
       beforeQuestionId: 'k1', baseRevision: 7 }]))
-    await waitFor(() => expect(document.activeElement?.getAttribute('data-move')).toMatch(/^k2:/))
-    await userEvent.click(within(screen.getAllByTestId('question')[0]).getByRole('button',
-      { name: 'Move question 1 down' }))
-    // Down from the place before last: to the end.
-    await waitFor(() => expect(processCalls('QB_QUESTION_MOVE')[1]).toEqual({ quizId: 'q1', questionId: 'k1',
-      beforeQuestionId: null, baseRevision: 8 }))
     // The whole-order reorder stays for others (the import tools, tests); the page no longer sends it.
     expect(processCalls('QB_QUESTION_REORDER')).toEqual([])
   })
@@ -1258,7 +1487,8 @@ describe('the question bank (F-S6b)', () => {
     render(<App />)
     await userEvent.click(await screen.findByTestId('tab-questions'))
     const first = (await screen.findAllByTestId('question'))[0]
-    await userEvent.click(within(first).getByRole('button', { name: 'Move question 1 to' }))
+    await userEvent.click(within(first).getByTestId('question-more'))
+    await userEvent.click(await screen.findByTestId('question-move'))
     const dialog = await screen.findByTestId('question-move-dialog')
     await userEvent.clear(within(dialog).getByTestId('question-move-place-input'))
     await userEvent.type(within(dialog).getByTestId('question-move-place-input'), '500')
@@ -1275,80 +1505,76 @@ describe('the question bank (F-S6b)', () => {
     await waitFor(() => expect(screen.getByTestId('questions-page')).toHaveTextContent('Page 2 of 3'))
   })
 
-  it('deletes the selected questions after confirming, and sets their points', async () => {
-    const { processCalls } = server({ processes: { QB_QUESTION_DELETE_MANY: [edit(8)],
-      QB_QUESTION_POINTS_SET: [edit(9)] } })
+  it('copies a question after itself and deletes one after confirming, from its "···" (S9)', async () => {
+    const { processCalls } = server({ processes: { QB_QUESTION_DELETE: [edit(9)],
+      QB_QUESTION_SAVE: [edit(8, { itemId: 'k3' })], QB_QUESTION_MOVE: [edit(9)] } })
     render(<App />)
     await userEvent.click(await screen.findByTestId('tab-questions'))
-    await screen.findAllByTestId('question')
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Select the questions on this page' }))
-    expect(screen.getByTestId('bank-selected')).toHaveTextContent('2 selected')
-    await userEvent.click(screen.getByTestId('bank-points'))
-    const points = await screen.findByTestId('bank-points-dialog')
-    await userEvent.clear(within(points).getByTestId('bank-points-input'))
-    await userEvent.type(within(points).getByTestId('bank-points-input'), '0')
-    await userEvent.click(within(points).getByTestId('bank-points-save'))
-    expect(within(points).getByText(/Points are a whole number from 1/)).toBeInTheDocument()
-    await userEvent.clear(within(points).getByTestId('bank-points-input'))
-    await userEvent.type(within(points).getByTestId('bank-points-input'), '5')
-    await userEvent.click(within(points).getByTestId('bank-points-save'))
-    await waitFor(() => expect(processCalls('QB_QUESTION_POINTS_SET')).toEqual([{ quizId: 'q1',
-      questionIds: ['k1', 'k2'], points: 5, baseRevision: 7 }]))
-    await waitFor(() => expect(screen.queryByTestId('bank-selection')).toBeNull())
+    const questions = await screen.findAllByTestId('question')
+    await userEvent.click(within(questions[0]).getByTestId('question-more'))
+    await userEvent.click(await screen.findByTestId('question-copy'))
+    // The same content as a new question, put right after the original (before question 2).
+    await waitFor(() => expect(processCalls('QB_QUESTION_MOVE')).toEqual([{ quizId: 'q1', questionId: 'k3',
+      beforeQuestionId: 'k2', baseRevision: 8 }]))
+    expect(processCalls('QB_QUESTION_SAVE')).toEqual([{ quizId: 'q1', questionId: null, stem: 'First?', image: null,
+      points: 2, baseRevision: 7, difficulty: '', explanation: '', options: [
+        { optionId: null, text: 'Coffee', image: null, correct: true },
+        { optionId: null, text: 'Tea', image: null, correct: false }] }])
 
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Select question 2' }))
-    await userEvent.click(screen.getByTestId('bank-delete'))
+    await userEvent.click(within(screen.getAllByTestId('question')[1]).getByTestId('question-more'))
+    await userEvent.click(await screen.findByTestId('question-delete'))
     const confirm = await screen.findByRole('alertdialog')
-    expect(confirm).toHaveTextContent('Delete 1 question?')
+    expect(confirm).toHaveTextContent('Delete question 2?')
     await expectAccessible()
-    expect(processCalls('QB_QUESTION_DELETE_MANY')).toEqual([])
+    expect(processCalls('QB_QUESTION_DELETE')).toEqual([])
     await userEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
-    await waitFor(() => expect(processCalls('QB_QUESTION_DELETE_MANY')).toEqual([{ quizId: 'q1',
-      questionIds: ['k2'], baseRevision: 9 }]))
+    await waitFor(() => expect(processCalls('QB_QUESTION_DELETE')).toEqual([{ quizId: 'q1', questionId: 'k2',
+      baseRevision: 9 }]))
   })
 
-  it('offers no batch points for a survey', async () => {
-    server({ quiz: { ...QUIZ, kind: 'SURVEY' } })
-    render(<App />)
-    await userEvent.click(await screen.findByTestId('tab-questions'))
-    await screen.findAllByTestId('question')
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Select question 1' }))
-    expect(screen.getByTestId('bank-delete')).toBeInTheDocument()
-    expect(screen.queryByTestId('bank-points')).toBeNull()
-    // F-S7: nor difficulty: a survey is never drawn by it.
-    expect(screen.queryByTestId('bank-difficulty')).toBeNull()
-    expect(screen.queryByTestId('questions-difficulty-filter')).toBeNull()
-  })
-
-  it('sets the selected questions\' difficulty, shows it on the rows and filters the list by it (F-S7)', async () => {
-    const bank = [
-      { questionId: 'd1', questionNo: 1, stem: 'Easy one?', image: null, points: 1, selection: null, difficulty: 'EASY',
-        optionCount: 2, translated: 0, correctCount: 1, optionImages: false },
-      { questionId: 'd2', questionNo: 2, stem: 'No level?', image: null, points: 1, selection: null, difficulty: null,
-        optionCount: 2, translated: 0, correctCount: 1, optionImages: false },
-    ]
-    const { processCalls, posted } = server({ bank, processes: { QB_QUESTION_DIFFICULTY_SET: [edit(8)] } })
+  it('says a survey\'s rows by single or multiple choice, without explanations or AI (Q12)', async () => {
+    server({ quiz: { ...QUIZ, kind: 'SURVEY' },
+      bank: bankOf(QUESTIONS, OPTIONS).map((row, i) => ({ ...row, selection: i === 0 ? 'MULTIPLE' : null })) })
     render(<App />)
     await userEvent.click(await screen.findByTestId('tab-questions'))
     const rows = await screen.findAllByTestId('question')
-    expect(within(rows[0]).getByTestId('question-difficulty-badge')).toHaveTextContent('Easy')
-    expect(within(rows[1]).queryByTestId('question-difficulty-badge')).toBeNull()
+    expect(within(rows[0]).getByTestId('question-kind')).toHaveTextContent('Multiple choice')
+    expect(within(rows[1]).getByTestId('question-kind')).toHaveTextContent('Choose single or multiple')
+    expect(screen.queryByTestId('question-unexplained')).toBeNull()
+    expect(screen.queryByTestId('question-explained')).toBeNull()
+    expect(screen.getByTestId('questions-count')).toHaveTextContent(/^2 questions$/)
+    expect(screen.queryByTestId('ai-generate')).toBeNull()
+  })
 
-    await userEvent.click(screen.getByRole('combobox', { name: 'Difficulty' }))
-    await userEvent.click(await screen.findByRole('option', { name: 'Not set' }))
-    await waitFor(() => expect(screen.getAllByTestId('question')).toHaveLength(1))
-    expect(queryCalls(posted).at(-1)).toMatchObject({ params: { quizId: 'q1', difficulty: 'NONE' } })
-    expect(screen.getByTestId('questions-found')).toHaveTextContent('1')
-
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Select question 2' }))
-    await userEvent.click(screen.getByTestId('bank-difficulty'))
-    const dialog = await screen.findByTestId('bank-difficulty-dialog')
-    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Difficulty' }))
-    await userEvent.click(await screen.findByRole('option', { name: 'Hard' }))
-    await userEvent.click(within(dialog).getByTestId('bank-difficulty-save'))
-    await waitFor(() => expect(processCalls('QB_QUESTION_DIFFICULTY_SET')).toEqual([{ quizId: 'q1',
-      questionIds: ['d2'], difficulty: 'HARD', baseRevision: 7 }]))
-    await waitFor(() => expect(screen.queryByTestId('bank-selection')).toBeNull())
+  it('writes a scored question\'s explanation, and marks the questions without one (Q119b)', async () => {
+    const bank = [
+      { questionId: 'e1', questionNo: 1, stem: 'Explained?', image: null, points: 1, selection: null, difficulty: null,
+        optionCount: 2, translated: 0, correctCount: 1, optionImages: false, explained: true },
+      { questionId: 'e2', questionNo: 2, stem: 'Not yet?', image: null, points: 1, selection: null, difficulty: null,
+        optionCount: 2, translated: 0, correctCount: 1, optionImages: false, explained: false },
+    ]
+    const { processCalls } = server({ bank, processes: { QB_QUESTION_SAVE: [edit(8, { itemId: 'k3' })] } })
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('tab-questions'))
+    const rows = await screen.findAllByTestId('question')
+    expect(within(rows[0]).getByTestId('question-explained')).toHaveTextContent('Explanation ✓')
+    expect(within(rows[1]).getByTestId('question-unexplained')).toHaveTextContent('No explanation')
+    expect(screen.getByTestId('questions-count')).toHaveTextContent('1 question without an explanation yet')
+    await userEvent.click(screen.getByTestId('question-add'))
+    const dialog = await screen.findByTestId('question-editor')
+    expect(within(dialog).getByTestId('question-explanation')).toHaveAccessibleName(
+      'Explanation Takers see it under "Answers explained" after answering')
+    await userEvent.type(within(dialog).getByTestId('question-stem'), 'Which is a bean?')
+    const texts = within(dialog).getAllByTestId('option-text')
+    await userEvent.type(texts[0], 'Rock')
+    await userEvent.type(texts[1], 'Coffee')
+    await userEvent.click(within(dialog).getAllByTestId('option-correct')[1])
+    expect(within(dialog).getByTestId('question-explanation')).toHaveAttribute('maxlength', '2000')
+    await userEvent.type(within(dialog).getByTestId('question-explanation'), 'Coffee **is** a bean.')
+    await expectAccessible()
+    await userEvent.click(within(dialog).getByTestId('question-save'))
+    await waitFor(() => expect(processCalls('QB_QUESTION_SAVE')).toHaveLength(1))
+    expect(processCalls('QB_QUESTION_SAVE')[0]).toMatchObject({ explanation: 'Coffee **is** a bean.' })
   })
 
   const FILE = {
@@ -1368,11 +1594,14 @@ describe('the question bank (F-S6b)', () => {
 
   it('imports a file\'s questions in batches of the limit, renumbered, with progress and the languages skipped',
     async () => {
-      const { processCalls } = server({ limits: { maxQuestions: 1000, maxPerAttempt: 100, importBatch: 2 },
+      const { posted, processCalls } = server({ limits: { maxQuestions: 1000, maxPerAttempt: 100, importBatch: 2 },
         processes: { QB_QUIZ_IMPORT_CHECK: [CHECKED], QB_QUIZ_IMPORT_QUESTIONS: [imported(8, 2), imported(9, 1)] } })
+      const summaryReads = () => posted.filter((call) => call.path.endsWith('qb.sponsor.quiz-question-summary')).length
       render(<App />)
       await userEvent.click(await screen.findByTestId('tab-questions'))
       await waitFor(() => expect(screen.getByTestId('bank-import')).toBeEnabled())
+      // The header and the questions' section share one read of the summary (F-S6d).
+      await waitFor(() => expect(summaryReads()).toBe(1))
       await userEvent.upload(screen.getByTestId('bank-import-file'), new File([JSON.stringify(FILE)], 'beans.json',
         { type: 'application/json' }))
       expect(await screen.findByTestId('bank-import-summary')).toHaveTextContent('3 questions in 2 batches, 0 files.')
@@ -1387,6 +1616,8 @@ describe('the question bank (F-S6b)', () => {
         hashes: { 'q1.stem': 'h3' } })
       // The whole file, then each batch, checked by the server.
       expect(processCalls('QB_QUIZ_IMPORT_CHECK')).toHaveLength(3)
+      // Read again once, after the last batch.
+      await waitFor(() => expect(summaryReads()).toBe(2))
       await expectAccessible()
     })
 

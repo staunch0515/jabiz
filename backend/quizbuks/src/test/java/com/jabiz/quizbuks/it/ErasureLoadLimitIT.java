@@ -9,6 +9,7 @@ import com.jabiz.quizbuks.setup.QbRoles;
 import com.jabiz.runtime.test.TestTokens;
 import com.jabiz.runtime.context.Actor;
 import com.jabiz.runtime.erasure.ErasureNotices;
+import com.jabiz.runtime.security.SignInEntries;
 import com.jabiz.security.erasure.ErasureNotice;
 import com.jabiz.security.erasure.ErasureSubject;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -47,6 +49,9 @@ class ErasureLoadLimitIT extends PlayItSupport {
     @Autowired
     ErasureNotices notices;
 
+    @Autowired
+    SignInEntries entries;
+
     @DynamicPropertySource
     static void deletion(DynamicPropertyRegistry registry) {
         // Sponsors may ask here (off by default: it needs the maintenance connection, given as in the erasure ITs).
@@ -54,6 +59,14 @@ class ErasureLoadLimitIT extends PlayItSupport {
         registry.add("jabiz.erasure.datasource.url", () -> DB.r2dbcUrl() + "?schema=" + schema());
         registry.add("jabiz.erasure.datasource.username", DB::username);
         registry.add("jabiz.erasure.datasource.password", DB::password);
+    }
+
+    @Test
+    void sponsorsHaveThirtyDaysToTakeItBackAndTakersTheGlobalFourteen() {
+        // 17zz41 (platform D88; board S38 「申请后有 30 天可以反悔」).
+        assertThat(entries.accountDeletionCoolingOff("sponsor")).isEqualTo(Duration.ofDays(30));
+        assertThat(entries.accountDeletionCoolingOff("app")).isEqualTo(Duration.ofDays(14));
+        assertThat(entries.accountDeletionCoolingOff()).isEqualTo(Duration.ofDays(14));
     }
 
     @Test

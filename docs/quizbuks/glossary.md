@@ -17,7 +17,8 @@ F-F5（`docs/quizbuks/first-launch-spec.md`）固定的用词。界面、邮件�
 | 奖励 / 奖品 / 奖赏 | 奖励：各种形式的奖赏（学分、现金、到店领取、电子奖品都算）；奖品：专指作为奖励的物品（到店领取的东西、电子奖品）；奖赏：奖励在句中有歧义（如可能被误读为 Kudos / 学分）时改用 | | | |
 | 上架的一次活动 | 发布 | 公開 | Publication | |
 | 知识的结构 | 知识结构图 | 知識マップ | knowledge map | |
-| 点亮节点得到的证明 | 证书（节点证书：点亮即有，不写有效期） | 証明書 | Certificate | |
+| 点亮节点或达到答题记录得到的表彰（Q118，需求方 2026-12-02） | 成就（界面统一叫成就） | 実績 | Achievement | |
+| 成就的凭证（核实页与下载的文件） | 证书（成就的内容就是证书；点亮即有，不写有效期） | 証明書 | Certificate | |
 | 核实证书的页面 | 核实页 | 確認ページ | verify page | |
 | 付平台费的账户 | 平台费账户 | プラットフォーム利用料アカウント | Platform fee account | |
 | 赠送的平台费额度 | 赠送额度 | 付与クレジット | Granted credit | |
@@ -62,23 +63,35 @@ F-F5（`docs/quizbuks/first-launch-spec.md`）固定的用词。界面、邮件�
 | 我的：两组 | 我拥有的 / 设置 | 持っているもの / 設定 | What I have / Settings | |
 | 设置中的新条目 | 屏蔽与主题 / 店员柜台 | ブロックとトピック / スタッフカウンター | Blocks and topics / Staff counter | |
 
-## 发起方页面的区域（F-F3，总控 2026-11-09）
+## 发起方页面的区域（F-F3；Q119a 改为顶部导航，需求方 2026-12-02；S1 按画板 D0 改名与排序）
 
-发起方页面的菜单是"首页 + 8 个区域"（`quizbuks-web/sponsor/src/shell/areas.ts`，文字在 `shell/messages.ts`）。下表是现在的叫法，需求方可以改（改时同时改 `shell/messages.ts` 与帮助）。底部菜单的短名在括号中。
+发起方页面顶部一行是 6 个区域，右上是发起方名菜单（`quizbuks-web/sponsor/src/shell/areas.ts`，文字在 `shell/messages.ts`）。下表是现在的叫法，需求方可以改（改时同时改 `shell/messages.ts` 与帮助）。
 
 | 区域 | 中文 | 日文 | 英文 |
 |---|---|---|---|
-| `home` | 首页 | ホーム | Home |
+| `home` | 今天 | 今日 | Today |
 | `quizzes` | 知识问答 | クイズ | Quizzes |
 | `publications` | 发布 | 公開 | Publications |
-| `prizes` | 奖品与兑换（兑换） | 景品と引き換え（引き換え） | Prizes (Redeem) |
-| `messages` | 客户与消息（消息） | お客様とメッセージ（メッセージ） | Customers & messages (Messages) |
-| `benefits` | 合作权益 | 協賛特典 | Sponsored benefits |
+| `scholars` | 学者 | テイカー | Takers |
+| `skills` | 技能 | スキル | Skills |
 | `money` | 资金 | 資金 | Money |
-| `assets` | 资源库 | リソースライブラリ | Asset library |
-| `hub` | 发起方中心 | 主催者センター | Sponsor hub |
+| `company`（发起方名菜单） | 发起方自己的名字 | 主催者の名前 | the Sponsor's name |
 
-资金区域的标签：交易 / 学分钱包 / 平台费账户 / AI 额度 / 账单（取引 / クドスウォレット / プラットフォーム利用料アカウント / AI クレジット / 請求書；Transactions / Kudos wallet / Platform fee account / AI credit / Invoices）。
+各区域的标签：
+
+| 区域 | 中文 | 日文 | 英文 |
+|---|---|---|---|
+| 知识问答 | 全部知识问答 | すべてのクイズ | All quizzes |
+| 发布 | 全部发布 | すべての公開 | All publications |
+| 技能 | 技能图 | スキルマップ | Skill maps |
+| 学者 | 领奖 / 对话 / 通知与公告 / 邀请名单 / 自定义项目 | 景品の受け取り / やり取り / お知らせ / 招待リスト / カスタム項目 | Prize claims / Conversations / Notices & announcements / Invitation lists / Custom items |
+| 资金 | 账户 / 交易 / 账单 | アカウント / 取引 / 請求書 | Accounts / Transactions / Invoices |
+| 发起方名菜单 | 平台的消息 / 公开主页 / 商品 / 素材库 / 店员 / 挑战与成就 / 发起方资料 / 邮件服务器 / 合作权益 | プラットフォームからのメッセージ / 公開ページ / 商品 / 素材ライブラリ / スタッフ / チャレンジと実績 / 主催者情報 / メールサーバー / 協賛特典 | Platform messages / Public page / Products / Asset library / Staff / Challenges & achievements / Sponsor profile / Mail server / Sponsored benefits |
+
+发起方名菜单的下半部分：账户与安全 / 语言与外观 / 退出登录（语言与外观是账户页的一节）。
+
+资金的"账户"下的视图：学分钱包 / 平台费账户 / AI 额度（クドスウォレット / プラットフォーム利用料アカウント / AI クレジット；Kudos wallet / Platform fee account / AI credit）。
+学者的"领奖"下的视图：到店 / 现金 / 电子（店頭 / 現金 / デジタル；In store / Cash / Digital）。
 
 ## 写法
 

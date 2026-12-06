@@ -46,20 +46,18 @@ test('a Sponsor saves a cover to the library, chooses it for another quiz and se
     await expect(page.getByTestId('heading-saved')).toBeVisible()
 
     // The library: the asset, changed; where it is used now says older content.
-    await openArea(page, 'assets')
+    await openArea(page, 'company', 'library')
     const row = page.getByTestId('asset-row').filter({ hasText: name })
     await expect(row).toBeVisible()
     await expectAccessible(page, 'sponsor asset library')
-    await row.getByTestId('asset-edit').click()
+    // Q119i (board S29): a row opens the asset in the panel beside the list; 修改 and 用在 N 处 are there.
+    await row.getByRole('button').first().click()
+    const panel = page.getByTestId('asset-panel')
+    await panel.getByTestId('asset-edit').click()
     await page.getByTestId('asset-description').fill('The square one')
     await page.getByTestId('asset-save').click()
     await expect(page.getByTestId('asset-dialog')).toHaveCount(0)
-    // The success notices (chosen, saved) sit at the bottom right, where the row is now that the usage card is above
-    // the list; a pointer resting on them keeps them open. Move away and let them close before clicking.
-    await page.mouse.move(0, 0)
-    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 })
-    await row.getByTestId('asset-uses').click()
-    const use = page.getByTestId('asset-use')
+    const use = panel.getByTestId('asset-use')
     await expect(use).toHaveCount(1)
     await expect(use.getByTestId('asset-use-stale')).toBeVisible()
     await expectAccessible(page, 'sponsor asset uses')
@@ -88,7 +86,7 @@ test('a Sponsor collects their content once, uses it, and support sees the libra
     await expect(page).not.toHaveURL(/\/login/)
 
     // Collected: the shared cover and the shared introduction once each.
-    await page.goto('/sponsor/assets')
+    await page.goto('/sponsor/company/library')
     await expect(page.getByTestId('assets-page')).toBeVisible()
     await page.getByTestId('asset-collect').click()
     const collect = page.getByTestId('asset-collect-dialog')
@@ -114,8 +112,9 @@ test('a Sponsor collects their content once, uses it, and support sees the libra
     // The collected image chosen for the question's image in the quiz editor, and saved.
     await page.goto(`/sponsor/quizzes/${first.quizId}`)
     await page.getByTestId('tab-questions').click()
-    await page.getByTestId('question-edit').first().click()
-    const question = page.getByTestId('question-dialog')
+    await page.getByTestId('question-open').first().click()
+    const question = page.getByTestId('question-editor')
+    await question.getByTestId('question-image-open').click()
     await question.getByTestId('question-image-library-pick').click()
     await expect(page.getByTestId('asset-picker')).toHaveAttribute('data-target', 'QUESTION_IMAGE')
     await page.getByTestId('asset-picker-search').fill(String(image.name))
@@ -138,16 +137,16 @@ test('a Sponsor collects their content once, uses it, and support sees the libra
     await expect(page.getByTestId('heading-saved')).toBeVisible()
 
     // The introduction asset changed: the quiz keeps its copy, and where it is used says older content.
-    await page.goto('/sponsor/assets')
+    await page.goto('/sponsor/company/library')
     const introRow = page.getByTestId('asset-row').filter({ hasText: introName })
-    await introRow.getByTestId('asset-edit').click()
+    await introRow.getByRole('button').first().click()
+    const panel = page.getByTestId('asset-panel')
+    await panel.getByTestId('asset-edit').click()
     await page.getByTestId('asset-body').fill(unique('Fresh every **evening** '))
     await page.getByTestId('asset-save').click()
     await expect(page.getByTestId('asset-dialog')).toHaveCount(0)
-    await introRow.getByTestId('asset-uses').click()
-    await expect(page.getByTestId('asset-use')).toHaveCount(1)
-    await expect(page.getByTestId('asset-use-stale')).toBeVisible()
-    await page.keyboard.press('Escape')
+    await expect(panel.getByTestId('asset-use')).toHaveCount(1)
+    await expect(panel.getByTestId('asset-use-stale')).toBeVisible()
     // Read by its key: the quiz dataset is not filtered by key (as transfer.spec.ts).
     const quiz = await request.get(`/api/datasets/${encodeURIComponent('urn:jabiz:dataset:sponsor:QbQuiz')}`
       + `/entities/${first.quizId}`, { headers: { Authorization: `Bearer ${token}` } })
@@ -155,10 +154,10 @@ test('a Sponsor collects their content once, uses it, and support sees the libra
     expect(((await quiz.json()) as { attributes: Record<string, unknown> }).attributes.intro).toBe(intro)
     // The image is used by the question, up to date.
     // By its id: the collected image and introduction both take the quiz's title as their name.
-    await page.locator(`[data-testid="asset-row"][data-id="${imageRow.id}"]`).getByTestId('asset-uses').click()
-    await expect(page.getByTestId('asset-use')).toHaveCount(1)
-    await expect(page.getByTestId('asset-use-stale')).toHaveCount(0)
-    await page.keyboard.press('Escape')
+    await page.locator(`[data-testid="asset-row"][data-id="${imageRow.id}"]`).getByRole('button').first().click()
+    await expect(panel).toHaveAttribute('data-id', imageRow.id)
+    await expect(panel.getByTestId('asset-use')).toHaveCount(1)
+    await expect(panel.getByTestId('asset-use-stale')).toHaveCount(0)
 
     // Support: the Sponsor's page in the management system lists the library read only.
     const admin = await context.newPage()

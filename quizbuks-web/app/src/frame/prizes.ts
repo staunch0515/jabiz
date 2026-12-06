@@ -26,12 +26,21 @@ export interface Prize {
   publicationId: string
   publicationName: string
   sponsorCompany: string | null
+  /** Q121e: the sponsor's picture and published page (㊵ ㊶). */
+  sponsorAvatar: string | null
+  sponsorHandle: string | null
   amount: unknown
   description: string | null
+  /** Q123e: the prize's name (none for cash, a referral's prize and publications from before it). */
+  prizeName?: string | null
   status: string
   dueAt: string | null
   expiresAt: string | null
   confirmBy: string | null
+  /** Q121e: when a prize to collect was handed over (㊶'s done state). */
+  redeemedAt: string | null
+  /** Q121d: while a digital prize is due, when the Sponsor must have sent it. */
+  sendBy: string | null
 }
 
 type Row = Record<string, unknown>
@@ -48,12 +57,17 @@ function prize(row: Row): Prize {
     publicationId: String(row.publicationId),
     publicationName: String(row.publicationName ?? ''),
     sponsorCompany: text(row.sponsorCompany),
+    sponsorAvatar: text(row.sponsorAvatar),
+    sponsorHandle: text(row.sponsorHandle),
     amount: row.amount,
     description: text(row.description),
+    prizeName: text(row.prizeName),
     status: String(row.status),
     dueAt: text(row.dueAt),
     expiresAt: text(row.expiresAt),
     confirmBy: text(row.confirmBy),
+    redeemedAt: text(row.redeemedAt),
+    sendBy: text(row.sendBy),
   }
 }
 
@@ -93,4 +107,14 @@ export const DUE_PASSES_QUERY = [...PRIZES_QUERY, 'due-passes'] as const
 export function useOpenPrizes(enabled = true): number | undefined {
   const count = useQuery({ queryKey: OPEN_COUNT_QUERY, queryFn: readOpenCount, enabled, staleTime: 60_000 })
   return count.data
+}
+
+/** Q121e ㊶: one of the caller's prizes by its id, whatever its state (collected ones too); null when not theirs. */
+export async function readPrize(prizeId: string): Promise<Prize | null> {
+  const page = await runQuery<Row>(PRIZES_TEMPLATE, {
+    params: { open: false },
+    filters: [{ field: 'kind', op: 'eq', value: 'REDEEM' }, { field: 'prizeId', op: 'eq', value: prizeId }],
+    limit: 1,
+  })
+  return page.items[0] ? prize(page.items[0]) : null
 }

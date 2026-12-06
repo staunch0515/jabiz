@@ -40,6 +40,12 @@ class ReferralIT extends TreeItSupport {
         return userId;
     }
 
+    /** Q121b: what the share card reads about the caller and the publication (qb.app.referrer-gate). */
+    private Map<String, Object> gate(String taker, String publicationId) {
+        return items("qb.app.referrer-gate", taker(taker), Map.of("params", Map.of("publicationId", publicationId)))
+            .getFirst();
+    }
+
     private static Map<String, Object> referral(String method, int amount, int quota, String requires,
         List<String> rules, String description) {
         Map<String, Object> referral = new LinkedHashMap<>();
@@ -114,7 +120,12 @@ class ReferralIT extends TreeItSupport {
         // The publication asks its referrers to have answered it first.
         assertThat(codes(refused(ReferralProcesses.LINK, taker(wang), body("publicationId", pub), 422)))
             .containsExactly(ReferralCodes.REQUIREMENT);
+        // Q121b: the share card knows why: the gate is open, the publication not answered yet.
+        assertThat(gate(wang, pub)).containsEntry("gateOpen", true).containsEntry("answered", false)
+            .containsEntry("passed", false);
         play(wang, pub, true, true);
+        assertThat(gate(wang, pub)).containsEntry("gateOpen", true).containsEntry("answered", true)
+            .containsEntry("passed", true);
         String key = link(wang, pub);
         assertThat(key).hasSize(32);
         // Asking again gives the same link.
@@ -124,6 +135,12 @@ class ReferralIT extends TreeItSupport {
         play(plain, pub, true, true);
         assertThat(codes(refused(ReferralProcesses.LINK, taker(plain), body("publicationId", pub), 422)))
             .containsExactly(ReferralCodes.NOT_REFERRER);
+        // Q121b: their share card names the node to light (its map's and its own names).
+        assertThat(gate(plain, pub)).containsEntry("gateOpen", false).containsEntry("passed", true)
+            .satisfies(row -> {
+                assertThat(row.get("treeName")).isNotNull();
+                assertThat(String.valueOf(row.get("nodeName"))).contains("Fair dealing");
+            });
         // Nor does the sponsor for their own.
         assertThat(codes(refused(ReferralProcesses.LINK, taker(sponsor), body("publicationId", pub), 422)))
             .containsExactly(ReferralCodes.OWN);
@@ -151,6 +168,14 @@ class ReferralIT extends TreeItSupport {
         assertThat(items("qb.app.referral-links", taker(wang), Map.of())).singleElement().satisfies(r ->
             assertThat(List.of(r.get("linkKey"), ((Number) r.get("broughtByMe")).intValue(),
                 ((Number) r.get("placesLeft")).intValue())).containsExactly(key, 1, 1));
+        // Q123b (board ⑳): nobody passed yet, nothing earned; the Sponsor is named.
+        assertThat(items("qb.app.referral-links", taker(wang), Map.of("params", Map.of("languages", "ja,en"))))
+            .singleElement().satisfies(r -> {
+                assertThat(((Number) r.get("passedByMe")).intValue()).isZero();
+                assertThat(((Number) r.get("rewardWorth")).intValue()).isZero();
+                assertThat(r.get("sponsorName")).isNotNull();
+                assertThat(r).containsKey("cover");
+            });
         assertThat(items("qb.sponsor.referrals", sponsorToken(sponsor), Map.of())).singleElement()
             .satisfies(r -> assertThat(r).containsEntry("publicationId", pub).doesNotContainKeys("refereeId"));
 
@@ -168,6 +193,11 @@ class ReferralIT extends TreeItSupport {
             .containsEntry("source_id", referralId);
         // Once only.
         assertThat(reward(referralId)).containsEntry("changed", false);
+        // Q123b: the friend passed, and what it earned the referrer is counted on the link.
+        assertThat(items("qb.app.referral-links", taker(wang), Map.of())).singleElement().satisfies(r -> {
+            assertThat(((Number) r.get("passedByMe")).intValue()).isEqualTo(1);
+            assertThat(((Number) r.get("rewardWorth")).intValue()).isEqualTo(300);
+        });
         assertThat(ledger("2120", wang).subtract(before)).isEqualByComparingTo("300");
         assertBooksBalance();
 
@@ -313,6 +343,9 @@ class ReferralIT extends TreeItSupport {
             // The referrer reads it as a result's reward; nobody else does.
             Map<String, Object> view = run(ReferralProcesses.VIEW, taker(wang), body("referralId", referralId));
             assertThat(view).containsEntry("status", QbReferrals.REWARDED).containsEntry("rewardMethod", method);
+            // Q123b (⑳b/⑳c): the page names the Sponsor and shows the card's cover.
+            assertThat(view.get("sponsorName")).as(method).isNotNull();
+            assertThat(view).containsKey("cover");
             String part = Map.of(RewardMethod.SPONSOR_CASH, "cash", RewardMethod.OFFLINE_REDEEM, "redeem",
                 RewardMethod.DIGITAL_PRIZE, "digital").get(method);
             assertThat(view.get(part)).as(method).isNotNull();

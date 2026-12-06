@@ -26,14 +26,16 @@ for (const appearance of ['light', 'dark'] as const) {
     const title = unique('AI quiz ')
     const quizId = await quizForAi(request, sponsor.token, title)
     await signIn(page, '/sponsor/', sponsor.email)
-    await expect(page.getByTestId('dashboard-status')).toBeVisible()
+    await expect(page.getByTestId('today-status')).toBeVisible()
     await page.goto(`/sponsor/quizzes/${quizId}`)
     await page.getByTestId('tab-questions').click()
-    const panel = page.getByTestId('ai-panel')
-    await expect(panel.getByTestId('ai-remaining')).toBeVisible()
+    // S9: one button in the questions' header that says how many questions the month still makes.
+    const generate = page.getByTestId('questions-panel').getByTestId('ai-generate')
+    await expect(generate).toBeEnabled()
+    await expect(generate).toContainText(/^AI questions/)
     await expectAccessible(page, at('sponsor AI panel'))
 
-    await panel.getByTestId('ai-generate').click()
+    await generate.click()
     const dialog = page.getByTestId('ai-dialog')
     await expect(dialog.getByTestId('ai-material')).toHaveCount(1)
     // The first request asks for the AI notice.
@@ -57,21 +59,22 @@ for (const appearance of ['light', 'dark'] as const) {
     await review.getByTestId('ai-accept').click()
     await expect(review).toBeHidden()
     await expect(page.getByTestId('questions-panel')).toContainText('Which city is the capital of France?')
-    await expect(page.getByTestId('tab-questions')).toContainText('1')
+    // S9: the open section's own line counts it (the 改 button is only on closed sections).
+    await expect(page.getByTestId('questions-count')).toContainText(/^1 question\b/)
 
     // Only the reviewed question was added, with its job; the quiz is AI generated (M-20).
     const quizzes = await query(request, sponsor.token, 'qb.sponsor.quizzes', {})
     expect(quizzes.find((row) => row.quizId === quizId)?.aiGenerated).toBe(true)
     await page.goto('/sponsor/quizzes')
-    // Q34b: a card by default (the table's row carries the same test id and data).
-    await expect(page.locator(`[data-testid="quiz-row"][data-quiz="${quizId}"]`)).toContainText('AI generated')
+    // Board S8 draws no 「AI 生成」 mark on a row (Q119o): the row is there, the flag is the template's (above).
+    await expect(page.locator(`[data-testid="quiz-row"][data-quiz="${quizId}"]`)).toContainText(title)
 
-    // The dashboard counts the month's usage (M-10).
-    await page.goto('/sponsor/')
+    // The AI credit's page counts the month's usage (M-10; the home's dashboard went with S1).
+    await page.goto('/sponsor/money/ai')
     const metric = page.getByTestId('metric-ai')
     await expect(metric).toBeVisible({ timeout: 30_000 })
     await expect(page.getByTestId('metric-ai-detail')).not.toContainText(' 0 requests')
-    await expectAccessible(page, at('sponsor dashboard with AI usage'))
+    await expectAccessible(page, at('sponsor AI credit with AI usage'))
 
     // The administration's AI page: the request, the usage, the switch on.
     await page.context().clearCookies()

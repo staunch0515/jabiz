@@ -220,13 +220,15 @@ class TreeLightingIT extends TreeItSupport {
         if (nodes.isEmpty() || !Boolean.TRUE.equals(nodes.getFirst().get("active"))) {
             return false;
         }
-        List<TreeLights.Lit> lits = query("SELECT lit_id, tree_id, node_id FROM qb_tree_lit_version WHERE "
-            + "subject_kind = 'USER' AND subject_id = ?", userId).stream().map(row -> new TreeLights.Lit(
-                String.valueOf(row.get("lit_id")), (String) row.get("tree_id"), (String) row.get("node_id"))).toList();
+        List<TreeLights.Lit> lits = query("SELECT lit_id, tree_id, node_id, achievement_id FROM qb_tree_lit_version "
+            + "WHERE subject_kind = 'USER' AND subject_id = ?", userId).stream().map(row -> new TreeLights.Lit(
+                String.valueOf(row.get("lit_id")), (String) row.get("tree_id"), (String) row.get("node_id"),
+                (String) row.get("achievement_id"))).toList();
         List<String> revoked = query("SELECT lit_id FROM qb_tree_lit_revocation_version WHERE subject_kind = 'USER' "
             + "AND subject_id = ?", userId).stream().map(row -> (String) row.get("lit_id")).toList();
         return TreeLights.unmet(TreeProcesses.nodeIds(nodes.getFirst().get("before_answer")),
-            TreeLights.litNow(lits, revoked)).isEmpty();
+            TreeLights.litNow(lits, revoked), TreeLights.held(awards("USER", userId), revokedAwards("USER", userId)))
+            .isEmpty();
     }
 
     /** A taker in Japan whose address is verified: a new version of the platform's user, as the verification writes. */

@@ -62,6 +62,7 @@ class SetupIT extends QbItSupport {
             com.jabiz.quizbuks.setup.QbApprovalRules.TREE_LIT_REVOKE_REVIEW.code(),
             com.jabiz.quizbuks.setup.QbApprovalRules.SHARED_VIDEO_REVIEW.code(),
             com.jabiz.quizbuks.setup.QbApprovalRules.VERIFICATION_REVIEW.code(),
+            com.jabiz.quizbuks.setup.QbApprovalRules.ACHIEVEMENT_REVOKE_REVIEW.code(),
             QbSodRules.CONTROL.code(), QbSodRules.SECURITY.code(), QbSodRules.MAIL_TEXTS.code()));
         assertThat((List<?>) first.get("proposals")).hasSize(QbParams.CONTROLLED.size() + QbApprovalRules.ALL.size()
             + QbSodRules.ALL.size());
@@ -106,6 +107,12 @@ class SetupIT extends QbItSupport {
             // In code-point order, whatever the database's collation ("qb.sponsor-…" before "qb.sponsor.…").
             + "FROM sys_approval_rule_version ORDER BY rule_code COLLATE \"C\""))
             .satisfiesExactly(
+                // Q118d-2: revoking an achievement someone got takes another member's approval, as a lit node does.
+                rule -> assertThat(rule).containsEntry("rule_code",
+                        com.jabiz.quizbuks.achievement.AchievementRevocations.RULE)
+                    .containsEntry("subject", com.jabiz.quizbuks.achievement.AchievementRevocations.SUBJECT)
+                    .containsEntry("enabled", true)
+                    .satisfies(r -> assertThat(r.get("levels").toString()).contains(QbPermissions.TREE_LIT_REVOKE)),
                 // Q87b: a fee by hand or an invoice voided takes another administrator's approval.
                 rule -> assertThat(rule).containsEntry("rule_code", com.jabiz.quizbuks.fee.QbFees.REVIEW_RULE)
                     .containsEntry("subject", com.jabiz.quizbuks.fee.QbFees.APPROVAL_SUBJECT)
@@ -460,7 +467,7 @@ class SetupIT extends QbItSupport {
         expected.put(QbParams.USAGE_FREE_BYTES, "524288000");
         expected.put(QbParams.USAGE_RETENTION_DAYS, "800");
         // F-C11: the most products of one sponsor (an ordinary parameter).
-        expected.put(QbParams.PRODUCTS_MAX, "50");
+        expected.put(QbParams.PRODUCTS_MAX, "12");
         // F-S11: unknown addresses count as mainland China; the sites mainland China plays (controlled).
         expected.put(QbParams.REGION_UNKNOWN_IP_COUNTRY, "CN");
         // F-S10: the home's shelves of short videos (ordinary parameters).
@@ -519,15 +526,16 @@ class SetupIT extends QbItSupport {
         expected.put(QbParams.FEE_CREDIT_GRANT_BASIC, "1000");
         expected.put(QbParams.FEE_CREDIT_GRANT_CERTIFIED, "10000");
         expected.put(QbParams.FEE_CREDIT_VALID_DAYS, "90");
-        // F-F3: the Sponsor app's bottom menu on a phone (ordinary).
-        expected.put(QbParams.SPONSOR_BOTTOM_BAR, "home,publications,prizes,messages");
+        // F-F3: the Sponsor app's bottom menu on a phone (ordinary; Q119a: home, publications, Takers, money).
+        expected.put(QbParams.SPONSOR_BOTTOM_BAR, "home,publications,scholars,money");
+        expected.put(QbParams.SPONSOR_WALLET_RUNWAY_DAYS, "7");
 
         expected.put(QbParams.VIDEO_MAINLAND_SITES, "bilibili,youku,tencent");
         // F-S2: the knowledge maps' limits and the review reminder (ordinary).
         expected.put(QbParams.TREE_MAX_NODES, "200");
         expected.put(QbParams.TREE_MAX_CONDITIONS, "20");
         expected.put(QbParams.TREE_MAX_DEPTH, "20");
-        expected.put(QbParams.TREE_SPONSOR_MAX_TREES, "1");
+        expected.put(QbParams.TREE_SPONSOR_MAX_TREES, "10");
         expected.put(QbParams.TREE_REVIEW_REMIND_AFTER, "3");
         // Q13a: bank top-ups' range, and the receiving account empty until finance sets it with four eyes.
         expected.put(QbParams.TOPUP_BANK_MIN, "1000");
@@ -633,6 +641,11 @@ class SetupIT extends QbItSupport {
             QbParams.ERASURE_CLOSE_REGISTER_DAYS, "30"));
         // Q114b: the takers' avatar photos (off, controlled; turned on once the privacy policy mentions them).
         expected.put(QbParams.AVATAR_PHOTO_ENABLED, "false");
+        expected.put(QbParams.ACHIEVEMENT_SPONSOR_MAX, "100");
+        // Q119d: how many custom items a Sponsor may have (ordinary).
+        expected.put(QbParams.CRITERION_CUSTOM_MAX, "10");
+        // Q119o: about how many AI tokens one question takes (ordinary; the editor's "本月还能出约 N 题").
+        expected.put(QbParams.AI_TOKENS_PER_QUESTION, "6000");
         assertThat(values).containsExactlyInAnyOrderEntriesOf(expected);
     }
 

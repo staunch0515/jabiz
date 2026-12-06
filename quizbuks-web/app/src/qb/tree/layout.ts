@@ -22,6 +22,8 @@ export interface Layout {
   layers: string[][]
   /** Lines from a named node (above) to the node naming it (below), in the same graph. */
   edges: { from: string; to: string }[]
+  /** Q122d: each node's nodes of the same graph its condition names (what it needs first), in the condition's order. */
+  parents: Map<string, string[]>
 }
 
 /** The node ids a condition names. */
@@ -81,5 +83,5 @@ export function layout(nodes: GraphNode[], treeId?: string): Layout {
     layer.forEach((id, order) => placed.set(id, { nodeId: id, layer: index, order }))
   })
   const edges = nodes.flatMap((node) => (parents.get(node.nodeId) ?? []).map((from) => ({ from, to: node.nodeId })))
-  return { placed, layers, edges }
+  return { placed, layers, edges, parents }
 }

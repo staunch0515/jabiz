@@ -7,6 +7,18 @@ import com.icegreen.greenmail.util.ServerSetup;
 import com.jabiz.job.JobDefinition;
 import com.jabiz.quizbuks.invitation.InvitationProcesses;
 import com.jabiz.runtime.job.JobRunner;
+import com.jabiz.runtime.task.MailMessage;
+import com.jabiz.mail.MailSenderSettings;
+import com.jabiz.runtime.task.MailSenderTimeouts;
+import com.jabiz.runtime.task.MailSenders;
+import jakarta.mail.Address;
+import jakarta.mail.SendFailedException;
+import jakarta.mail.internet.InternetAddress;
+import org.eclipse.angus.mail.smtp.SMTPAddressFailedException;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -39,7 +51,7 @@ import static org.assertj.core.api.Assertions.assertThat;
     "jabiz.security.entries.app.self-registration=true",
     "quizbuks.invitations.max-per-publication=4",
     "quizbuks.invitations.sends-per-day=3"})
-class InvitationIT extends PlayItSupport {
+class InvitationIT extends InboxItSupport {
 
     /**
      * How long a test mail server may take to start. GreenMail's default (2 s) is too short on a busy CI runner: the
@@ -68,6 +80,33 @@ class InvitationIT extends PlayItSupport {
             + "&lang=([a-z]{2})");
     static final Pattern UNSUBSCRIBE = Pattern.compile(
         "https://quizbuks\\.example\\.com/taker/mail/unsubscribe\\?token=([A-Za-z0-9_.-]+)");
+
+    /**
+     * Q119e-2: the sponsors' server answers RCPT TO for an address starting with "rejected" with 550 5.1.1, as Angus
+     * Mail reports it (platform decision D87); every other mail goes out as before.
+     */
+    @TestConfiguration
+    static class RefusingServer {
+
+        @Bean
+        @Primary
+        MailSenders refusingMailSenders(MailSenderTimeouts timeouts,
+            @Value("${jabiz.mail.senders.trust-all-for-tests:false}") boolean trustAll) {
+            return new MailSenders(timeouts, trustAll) {
+                @Override
+                public void send(MailSenderSettings settings, String password, MailMessage message) throws Exception {
+                    if (message.to().startsWith("rejected")) {
+                        InternetAddress address = new InternetAddress(message.to());
+                        throw new SendFailedException("Invalid Addresses",
+                            new SMTPAddressFailedException(address, "RCPT TO:<" + message.to() + ">", 550,
+                                "550 5.1.1 <" + message.to() + ">: Recipient address rejected: User unknown"),
+                            new Address[0], new Address[0], new Address[] {address});
+                    }
+                    super.send(settings, password, message);
+                }
+            };
+        }
+    }
 
     @Autowired
     @Qualifier("qbInvitationMailJob")
@@ -210,12 +249,13 @@ class InvitationIT extends PlayItSupport {
         client.get().uri("/api/public/queries/qb.public.publication?p.publicationId=" + publicationId).exchange()
             .expectStatus().isOk().expectBody().jsonPath("$.items").isEmpty();
 
-        // Nor the tiers, nor a sponsor notice about it (its card's GLOBAL stands in for no region, Q25 review M1).
+        // Nor the tiers (its card's GLOBAL stands in for no region, Q25 review M1).
         assertThat(items("qb.app.publication-tiers", stranger, Map.of("params", Map.of("publicationId", publicationId,
             "at", clock.instant().toString(), "country", "JP")))).isEmpty();
+        // Since Q119e (B2) the sponsor may pick it for a notice; who receives one is tested below.
         assertThat(items("qb.sponsor.broadcast-publications", sponsorToken(sponsor), Map.of("params",
-            Map.of("at", clock.instant().toString())))).extracting(row -> row.get("publicationId"))
-            .doesNotContain(publicationId);
+            Map.of("at", clock.instant().toString())))).filteredOn(row -> publicationId.equals(row.get("publicationId")))
+            .singleElement().satisfies(row -> assertThat(row).containsEntry("audience", "INVITED"));
         // An account that merely carries the invited address, without having verified it, is not the invitee.
         String claimantName = unique("claimant");
         String claimant = taker(newTaker(claimantName, "JP"));
@@ -336,6 +376,212 @@ class InvitationIT extends PlayItSupport {
         assertThat(send(sponsor, another)).containsEntry("queued", 1).containsEntry("remainingToday", 2);
         assertThat(query("SELECT day, sent FROM qb_invitation_quota WHERE sponsor_id = ? ORDER BY day", sponsor))
             .hasSize(2);
+    }
+
+    /**
+     * Q119e (S19b): a sent invitation is sent again only a day after the last time, three times at most, within the
+     * day's quota; the list groups its rows as the page's filters do, says who passed and who took the prize, and a
+     * bounced address (recorded by Q119e-2's delivery) is shown with its reason and may be removed.
+     */
+    @Test
+    void anInvitationIsResentADayLaterThreeTimesAtMost() {
+        String sponsor = newSponsor(unique("s-resend"));
+        shopServer(sponsor);
+        credit(sponsor, 100_000);
+        String publicationId = invitedPublication(sponsor, "Resent",
+            Map.of("endAt", clock.instant().plus(Duration.ofDays(10))));
+        String alice = email("r-alice");
+        String bob = email("r-bob");
+        add(sponsor, publicationId, List.of(alice, bob));
+        String aliceId = String.valueOf(invitation(publicationId, alice).get("invitation_id"));
+        String bobId = String.valueOf(invitation(publicationId, bob).get("invitation_id"));
+        // Not sent yet: there is nothing to send again.
+        assertThat(codes(refused(InvitationProcesses.RESEND, sponsorToken(sponsor), body("invitationId", aliceId), 422)))
+            .containsExactly("QB_INVITATION_STATE");
+        assertThat(send(sponsor, publicationId)).containsEntry("queued", 2).containsEntry("remainingToday", 1);
+        String day = String.valueOf(query("SELECT day FROM qb_invitation_quota WHERE sponsor_id = ?", sponsor)
+            .getFirst().get("day"));
+        assertThat(items("qb.sponsor.invitation-quota", sponsorToken(sponsor), Map.of("params", Map.of("day", day))))
+            .singleElement().satisfies(row -> assertThat(((Number) row.get("sent")).intValue()).isEqualTo(2));
+        runMailJob();
+        assertThat(mailsTo(alice)).isEqualTo(1);
+        // Too soon: a day must pass since the last send.
+        assertThat(codes(refused(InvitationProcesses.RESEND, sponsorToken(sponsor), body("invitationId", aliceId), 422)))
+            .containsExactly("QB_INVITATION_RESEND_TOO_SOON");
+
+        // The next day: sent again, counted in the day's quota; once it is used up, nothing more goes.
+        clock.advance(Duration.ofDays(1));
+        assertThat(run(InvitationProcesses.RESEND, sponsorToken(sponsor), body("invitationId", aliceId)))
+            .containsEntry("queued", 1).containsEntry("remainingToday", 2);
+        assertThat(invitation(publicationId, alice)).containsEntry("status", "QUEUED");
+        add(sponsor, publicationId, List.of(email("r-carol"), email("r-dave")));
+        assertThat(send(sponsor, publicationId)).containsEntry("queued", 2).containsEntry("remainingToday", 0);
+        assertThat(codes(refused(InvitationProcesses.RESEND, sponsorToken(sponsor), body("invitationId", bobId), 422)))
+            .containsExactly("QB_INVITATION_QUOTA");
+        runMailJob();
+        assertThat(mailsTo(alice)).isEqualTo(2);
+        assertThat(((Number) invitation(publicationId, alice).get("sent_count")).intValue()).isEqualTo(2);
+        clock.advance(Duration.ofDays(1));
+        run(InvitationProcesses.RESEND, sponsorToken(sponsor), body("invitationId", aliceId));
+        runMailJob();
+        assertThat(((Number) invitation(publicationId, alice).get("sent_count")).intValue()).isEqualTo(3);
+        clock.advance(Duration.ofDays(1));
+        assertThat(codes(refused(InvitationProcesses.RESEND, sponsorToken(sponsor), body("invitationId", aliceId), 422)))
+            .containsExactly("QB_INVITATION_RESEND_LIMIT");
+        // Another sponsor cannot send someone else's invitation.
+        refused(InvitationProcesses.RESEND, sponsorToken(sponsorB()), body("invitationId", bobId), 404);
+
+        // Bob's address bounces; the list shows it under 退回 with the reason, and it may be removed.
+        execute("UPDATE qb_invitation SET status = 'BOUNCED', bounced_at = ?, bounce_reason = ? "
+            + "WHERE CAST(invitation_id AS text) = ?", java.sql.Timestamp.from(clock.instant()),
+            "550 5.1.1 no such user", bobId);
+        assertThat(items("qb.sponsor.invitations", sponsorToken(sponsor), Map.of("params", Map.of("publicationId", publicationId,
+            "group", "BOUNCED")))).singleElement().satisfies(row -> {
+                assertThat(row).containsEntry("email", bob).containsEntry("status", "BOUNCED")
+                    .containsEntry("bounceReason", "550 5.1.1 no such user");
+                assertThat(row.get("bouncedAt")).isNotNull();
+            });
+        assertThat(items("qb.sponsor.invitations", sponsorToken(sponsor), Map.of("params", Map.of("publicationId", publicationId,
+            "group", "SENT")))).extracting(row -> row.get("email")).hasSize(3).doesNotContain(bob);
+        assertThat(items("qb.sponsor.invitations", sponsorToken(sponsor), Map.of("params", Map.of("publicationId", publicationId,
+            "group", "UNSENT")))).isEmpty();
+        assertThat(items("qb.sponsor.invitation-summary", sponsorToken(sponsor), Map.of("params",
+            Map.of("publicationId", publicationId)))).singleElement().satisfies(row -> {
+                assertThat(((Number) row.get("bounced")).intValue()).isEqualTo(1);
+                assertThat(((Number) row.get("passed")).intValue()).isZero();
+            });
+        assertThat(items("qb.sponsor.invited-publications", sponsorToken(sponsor), Map.of("params", Map.of())))
+            .filteredOn(row -> publicationId.equals(row.get("publicationId"))).singleElement()
+            .satisfies(row -> {
+                assertThat(((Number) row.get("listed")).intValue()).isEqualTo(4);
+                // Credits are no named prize: the page calls it 奖品.
+                assertThat(row.get("prize")).isNull();
+                assertThat(row.get("prizeName")).isNull();
+            });
+        run("QB_INVITATION_REMOVE", sponsorToken(sponsor), body("invitationId", bobId));
+        assertThat(invitations(publicationId)).extracting(row -> row.get("email")).doesNotContain(bob);
+
+        // Alice answers and passes: the list says so.
+        String aliceToken = openLink(alice);
+        run("QB_VIEW", aliceToken, body("publicationId", publicationId));
+        String attemptId = (String) start(aliceToken, publicationId).get("attemptId");
+        clock.advance(Duration.ofSeconds(1));
+        submit(aliceToken, attemptId, answers(true, true));
+        assertThat(items("qb.sponsor.invitations", sponsorToken(sponsor), Map.of("params", Map.of("publicationId", publicationId,
+            "group", "STARTED")))).singleElement().satisfies(row -> assertThat(row).containsEntry("email", alice)
+                .containsEntry("passed", true));
+        assertThat(items("qb.sponsor.invitation-summary", sponsorToken(sponsor), Map.of("params",
+            Map.of("publicationId", publicationId)))).singleElement()
+            .satisfies(row -> assertThat(((Number) row.get("passed")).intValue()).isEqualTo(1));
+    }
+
+    /**
+     * Q119e-2 (board S19b): when the receiving server refuses an invitation's address as it is sent, the platform's
+     * jabiz.mail.refused hands back the invitation's id and the invitation becomes BOUNCED with the reason: listed under
+     * 退回, never resent, and removable. The refused mail stays counted in the day's quota. Only a sent invitation of
+     * the template qb.invitation changes; a repeated delivery changes nothing.
+     */
+    @Test
+    void anAddressTheServerRefusesIsBouncedWithTheReason() {
+        String sponsor = newSponsor(unique("s-bounce"));
+        shopServer(sponsor);
+        credit(sponsor, 100_000);
+        String publicationId = invitedPublication(sponsor, "Bounced",
+            Map.of("endAt", clock.instant().plus(Duration.ofDays(10))));
+        String good = email("b-good");
+        String bad = "rejected-" + email("b-bad");
+        add(sponsor, publicationId, List.of(good, bad));
+        assertThat(send(sponsor, publicationId)).containsEntry("queued", 2);
+        String badId = String.valueOf(invitation(publicationId, bad).get("invitation_id"));
+        runMailJob();
+
+        // The good address got its mail; the bad one was refused once, finally (not retried), with the row's id.
+        assertThat(mailsTo(good)).isEqualTo(1);
+        assertThat(mailsTo(bad)).isZero();
+        assertThat(query("SELECT a.outcome FROM sys_mail_attempt a JOIN sys_mail_message m ON m.message_id = a.message_id "
+            + "WHERE m.source_key = ?", badId)).extracting(row -> row.get("outcome")).containsExactly("REFUSED");
+        assertThat(invitation(publicationId, good)).containsEntry("status", "SENT");
+        Map<String, Object> bounced = query("SELECT status, sent_count, bounced_at, bounce_reason FROM qb_invitation "
+            + "WHERE CAST(invitation_id AS text) = ?", badId).getFirst();
+        assertThat(bounced).containsEntry("status", "BOUNCED").containsEntry("bounce_reason", "MAILBOX_UNKNOWN");
+        assertThat(bounced.get("bounced_at")).isNotNull();
+        assertThat(((Number) bounced.get("sent_count")).intValue()).isEqualTo(1);
+        // Counted in the day's quota all the same: the server was tried.
+        assertThat(((Number) query("SELECT sent FROM qb_invitation_quota WHERE sponsor_id = ?", sponsor).getFirst()
+            .get("sent")).intValue()).isEqualTo(2);
+
+        // The page's 退回: the row with its reason, and the summary's count.
+        assertThat(items("qb.sponsor.invitations", sponsorToken(sponsor), Map.of("params", Map.of("publicationId",
+            publicationId, "group", "BOUNCED")))).singleElement().satisfies(row -> {
+                assertThat(row).containsEntry("email", bad).containsEntry("status", "BOUNCED")
+                    .containsEntry("bounceReason", "MAILBOX_UNKNOWN");
+                assertThat(row.get("bouncedAt")).isNotNull();
+            });
+        assertThat(items("qb.sponsor.invitation-summary", sponsorToken(sponsor), Map.of("params",
+            Map.of("publicationId", publicationId)))).singleElement()
+            .satisfies(row -> assertThat(((Number) row.get("bounced")).intValue()).isEqualTo(1));
+
+        // A repeated delivery, another template's refusal with the same key, and one without a key change nothing;
+        // neither does a refusal of a row that is not SENT (the good one, once started, below).
+        runAsSystem(InvitationProcesses.BOUNCE, body("template", "qb.invitation", "sourceKey", badId, "reason",
+            "POLICY"));
+        runAsSystem(InvitationProcesses.BOUNCE, body("template", "qb.other", "sourceKey",
+            String.valueOf(invitation(publicationId, good).get("invitation_id")), "reason", "POLICY"));
+        runAsSystem(InvitationProcesses.BOUNCE, body("template", "qb.invitation", "reason", "POLICY"));
+        runAsSystem(InvitationProcesses.BOUNCE, body("template", "qb.invitation", "sourceKey", "not-an-id", "reason",
+            "POLICY"));
+        assertThat(invitation(publicationId, good)).containsEntry("status", "SENT");
+        assertThat(query("SELECT bounce_reason FROM qb_invitation WHERE CAST(invitation_id AS text) = ?", badId)
+            .getFirst()).containsEntry("bounce_reason", "MAILBOX_UNKNOWN");
+        // Only the platform and its consumers run it.
+        refusedAsInternal(InvitationProcesses.BOUNCE, sponsorToken(sponsor), body("template", "qb.invitation",
+            "sourceKey", badId, "reason", "POLICY"));
+
+        // No 再发 for a bounced address, even a day later; it may be removed, and added again as a new row.
+        clock.advance(Duration.ofDays(1));
+        assertThat(codes(refused(InvitationProcesses.RESEND, sponsorToken(sponsor), body("invitationId", badId), 422)))
+            .containsExactly("QB_INVITATION_STATE");
+        run("QB_INVITATION_REMOVE", sponsorToken(sponsor), body("invitationId", badId));
+        assertThat(invitations(publicationId)).extracting(row -> row.get("email")).containsExactly(good);
+
+        // The good invitee starts: a late refusal of their row leaves it STARTED.
+        String goodId = String.valueOf(invitation(publicationId, good).get("invitation_id"));
+        String token = openLink(good);
+        run("QB_VIEW", token, body("publicationId", publicationId));
+        start(token, publicationId);
+        runAsSystem(InvitationProcesses.BOUNCE, body("template", "qb.invitation", "sourceKey", goodId, "reason",
+            "MAILBOX_UNKNOWN"));
+        assertThat(invitation(publicationId, good)).containsEntry("status", "STARTED");
+    }
+
+    /**
+     * Q119e B2 (refines D-Q25-8): a notice about an invited publication reaches only the invitees who opened their
+     * invitation with an account, whatever their region; it is counted so.
+     */
+    @Test
+    void aNoticeOfAnInvitedPublicationReachesItsInviteesOnly() {
+        String sponsor = newSponsor(unique("s-notice"));
+        shopServer(sponsor);
+        credit(sponsor, 100_000);
+        String publicationId = invitedPublication(sponsor, "Invited notice");
+        String alice = email("n-alice");
+        String bob = email("n-bob");
+        add(sponsor, publicationId, List.of(alice, bob));
+        send(sponsor, publicationId);
+        runMailJob();
+        String aliceToken = openLink(alice);
+        run("QB_VIEW", aliceToken, body("publicationId", publicationId));
+        String aliceId = String.valueOf(invitation(publicationId, alice).get("user_id"));
+        // Sponsors' notices are promotions: they reach a taker with a profile made before they were sent.
+        profile(aliceId, "JP");
+        String stranger = taker(newTaker(unique("n-stranger"), "JP"));
+
+        clock.advance(Duration.ofMinutes(1));
+        String id = notice(sponsor, publicationId, List.of("GLOBAL"));
+        assertThat(((Number) broadcast(id).get("audience_count")).longValue()).isEqualTo(1);
+                assertThat(itemIds(inbox(aliceToken))).contains(id);
+        assertThat(itemIds(inbox(stranger))).doesNotContain(id);
+        assertThat(count(unread(stranger), "broadcasts")).isZero();
     }
 
     @Test

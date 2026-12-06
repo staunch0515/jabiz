@@ -154,14 +154,16 @@ describe('the navigation (Q113 §9.2)', () => {
     expect(fab).toHaveAttribute('data-variant', 'timeline')
     expect(fab).toHaveClass('md:hidden')
     unmount()
-    window.history.replaceState(null, '', '/account/profile')
+    window.history.replaceState(null, '', '/account/id')
     render(<App />)
-    await screen.findByTestId('header-back')
+    await screen.findByTestId('page-lead')
     expect(screen.queryByTestId('page-fab')).toBeNull()
   })
 
-  it('opens the drawer from the avatar: who is signed in, the rows of "Me", and a row followed closes it', async () => {
-    frameServer()
+  it('opens the drawer from the avatar (⑭): who is signed in, the rows, and a row followed closes it', async () => {
+    frameServer({ createdAt: '2026-06-10T00:00:00Z', wallet: { available: '1440', pending: '0' },
+      prizes: [prize(), prize({ prizeId: 'r2' }), prize({ prizeId: 'r3' })],
+      certificates: [{ revokedAt: null }, { revokedAt: null }, { revokedAt: '2026-07-01T00:00:00Z' }] })
     window.history.replaceState(null, '', '/history')
     render(<App />)
     await screen.findByTestId('history')
@@ -170,20 +172,67 @@ describe('the navigation (Q113 §9.2)', () => {
     await userEvent.click(avatar)
     const drawer = await screen.findByTestId('drawer')
     expect(drawer).toHaveClass('w-(--x-drawer)')
-    for (const row of ['me', 'kudos', 'prizes', 'certificates', 'maps', 'referrals', 'help']) {
-      expect(screen.getByTestId(`drawer-${row}`)).toBeInTheDocument()
-    }
-    expect(screen.getByTestId('drawer-sign-out')).toBeInTheDocument()
-    // Q114 M22: the rows say what My page's tabs and the area's tabs say.
-    expect(screen.getByTestId('drawer-referrals')).toHaveTextContent('Referrals')
-    expect(screen.getByTestId('drawer-prizes')).toHaveTextContent('Prizes to collect')
-    // Q114 M23: signing out under a divider of its own, apart from help.
-    expect(screen.getByTestId('drawer-sign-out').previousElementSibling).toBe(screen.getByTestId('drawer-sign-out-divider'))
+    expect(screen.getByTestId('drawer-avatar')).toHaveAttribute('href', '/account')
+    expect(screen.getByTestId('drawer-name')).toHaveTextContent('Kai')
+    expect(screen.getByTestId('drawer-joined')).toHaveTextContent('Joined June 2026')
+    // Three numbers: Kudos, prizes to collect, achievements (a revoked certificate does not count).
+    await waitFor(() => expect(screen.getByTestId('drawer-count-achievements')).toHaveTextContent('2 achievements'))
+    await waitFor(() => expect(screen.getByTestId('drawer-counts')).toHaveTextContent('1,440 Kudos3 to collect2 achievements'))
+    // ⑭'s seven rows, in its order and words (the glossary ⑦b's "我的" menu).
+    const rows = ['me', 'kudos', 'prizes', 'skills', 'achievements', 'share', 'settings']
+    expect(rows.map((row) => screen.getByTestId(`drawer-${row}`).textContent))
+      .toEqual(['Profile', 'Kudos', 'Prizes', 'Skills', 'Achievements', 'Share', 'Settings'])
+    expect(screen.getByTestId('drawer-skills')).toHaveAttribute('href', '/maps')
+    expect(screen.getByTestId('drawer-achievements')).toHaveAttribute('href', '/account/certificates')
+    // Not a Sponsor: "Become a Sponsor" (to the settings' part); no staff counter; help.
+    await screen.findByTestId('drawer-become-sponsor')
+    expect(screen.getByTestId('drawer-become-sponsor')).toHaveAttribute('href', '/become-sponsor')
+    expect(screen.queryByTestId('drawer-my-sponsor')).toBeNull()
+    expect(screen.queryByTestId('drawer-staff')).toBeNull()
+    expect(screen.getByTestId('drawer-help')).toBeInTheDocument()
+    // Signing out at the foot, no divider before it.
+    const signOut = screen.getByTestId('drawer-sign-out')
+    expect(signOut).toHaveClass('mt-auto')
+    expect(signOut.previousElementSibling).toBe(screen.getByTestId('drawer-help'))
+    expect(screen.queryByTestId('drawer-sign-out-divider')).toBeNull()
     await expectAccessible()
     await userEvent.click(screen.getByTestId('drawer-me'))
     await screen.findByTestId('account')
     expect(window.location.pathname).toBe('/account')
     await waitFor(() => expect(screen.queryByTestId('drawer')).toBeNull())
+  })
+
+  it('writes a new taker\'s numbers as 0 (⑦c)', async () => {
+    frameServer({ wallet: { available: '0', pending: '0' } })
+    window.history.replaceState(null, '', '/history')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('head-avatar'))
+    await waitFor(() => expect(screen.getByTestId('drawer-counts')).toHaveTextContent('0 Kudos0 to collect0 achievements'))
+    expect(screen.queryByTestId('drawer-joined')).toBeNull()
+  })
+
+  it('gives a Sponsor their account with how many publications are live, and a staff member the counter', async () => {
+    frameServer({ sponsor: true, sponsorLive: 2, staff: true })
+    window.history.replaceState(null, '', '/history')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('head-avatar'))
+    const account = await screen.findByTestId('drawer-my-sponsor')
+    await waitFor(() => expect(screen.getByTestId('drawer-sponsor-live')).toHaveTextContent('2 live'))
+    expect(account).toHaveTextContent('Sponsor account')
+    expect(screen.queryByTestId('drawer-become-sponsor')).toBeNull()
+    // Decision 10: the staff counter stays, after the Sponsor's row and before help.
+    const staff = await screen.findByTestId('drawer-staff')
+    expect(account.nextElementSibling).toBe(staff)
+    expect(staff.nextElementSibling).toBe(screen.getByTestId('drawer-help'))
+  })
+
+  it('shows no "live" pill when none of the Sponsor\'s publications is live', async () => {
+    frameServer({ sponsor: true, sponsorLive: 0 })
+    window.history.replaceState(null, '', '/history')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('head-avatar'))
+    await screen.findByTestId('drawer-my-sponsor')
+    expect(screen.queryByTestId('drawer-sponsor-live')).toBeNull()
   })
 
   it('searches on a page of its own: a hint first, the results under the box', async () => {
@@ -194,24 +243,31 @@ describe('the navigation (Q113 §9.2)', () => {
     await userEvent.click(screen.getByTestId('bottom-bar-search'))
     await screen.findByTestId('search-hint')
     expect(screen.getByTestId('bottom-bar-search')).toHaveAttribute('aria-current', 'page')
-    await userEvent.type(screen.getByTestId('feed-search'), 'tea')
-    await userEvent.click(screen.getByTestId('feed-search-submit'))
+    await userEvent.type(screen.getByTestId('feed-search'), 'tea{Enter}')
     await screen.findByTestId('search-results')
     expect(window.location.pathname + window.location.search).toBe('/search?q=tea')
-    expect(screen.getByTestId('feed-searched')).toHaveTextContent('tea')
+    expect(screen.getByTestId('search-tab-quizzes')).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId('page-fab')).toBeInTheDocument()
   })
 })
 
 describe('the heads of the pages (Q113 §9.1, P4)', () => {
-  it('heads a first-level page with the avatar and the title, its tabs in the same sticky band', async () => {
+  it('heads a first-level page as the home: the avatar, the mark in the middle, its tabs in the same sticky band (Q120a, ⑥ ⑪)', async () => {
     frameServer()
     window.history.replaceState(null, '', '/history')
     render(<App />)
     const title = await screen.findByRole('heading', { level: 1, name: 'Answered' })
     const head = title.closest('[data-slot="x-head"]') as HTMLElement
     expect(head.tagName).toBe('HEADER')
-    expect(head.querySelector('[data-head="top"]')).not.toBeNull()
+    expect(head).toHaveAttribute('data-testid', 'area-header')
+    expect(head.querySelector('[data-head="top-home"]')).not.toBeNull()
+    expect(within(head).getByTestId('head-avatar')).toHaveAccessibleName('Open the menu')
+    expect(within(head).getByTestId('head-mark')).toHaveClass('md:hidden')
+    expect(within(head).getByTestId('head-brand')).toHaveTextContent('QuizBuks')
+    // ⑦: the page's name is not on a phone's head (the board's), but stays the heading for assistive technology.
+    expect(title).toHaveClass('sr-only', 'md:not-sr-only')
+    expect(title).toHaveAttribute('data-slot', 'page-title')
+    expect(within(head).queryByTestId('header-back')).toBeNull()
     expect(head.querySelector('[data-slot="page-tabs"]')).toHaveAttribute('data-indicator', 'label')
     expect(head).toHaveClass('sticky', 'top-0')
     // The frame's own head stands back: one head on the page.
@@ -219,15 +275,45 @@ describe('the heads of the pages (Q113 §9.1, P4)', () => {
     await expectAccessible()
   })
 
+  it('heads the notifications as the home too, its buttons at the right in ⑪\'s order', async () => {
+    frameServer()
+    window.history.replaceState(null, '', '/inbox')
+    render(<App />)
+    const title = await screen.findByRole('heading', { level: 1, name: 'Notifications' })
+    const head = title.closest('[data-slot="x-head"]') as HTMLElement
+    expect(head.querySelector('[data-head="top-home"]')).not.toBeNull()
+    expect(within(head).getByTestId('head-mark')).toBeInTheDocument()
+    // ⑪'s order: read all, the settings; the filter the requester kept comes after them.
+    const tools = [...within(head).getByTestId('inbox-tools').querySelectorAll('button')].map((b) => b.dataset.testid)
+    expect(tools).toEqual(['inbox-read-all', 'inbox-settings-open', 'inbox-filter-open'])
+  })
+
   it('heads a page under another with the way back to the page above it', async () => {
     frameServer()
-    window.history.replaceState(null, '', '/account/profile')
+    // The bank account still has the bar; the account's parts start with their title row (Q121f, Q122e2).
+    window.history.replaceState(null, '', '/wallet/bank')
     render(<App />)
     const back = await screen.findByTestId('header-back')
     expect(back.closest('[data-head="sub"]')).not.toBeNull()
-    expect(back).toHaveAttribute('href', '/settings')
-    expect(back).toHaveAccessibleName('Back to Settings')
+    expect(back).toHaveAttribute('href', '/wallet')
+    expect(back).toHaveAccessibleName(/^Back to /)
     expect(document.querySelectorAll('[data-slot="x-head"]')).toHaveLength(1)
+  })
+
+  it('starts the certificates and the staff counter with their own title row, no way back (Q122e2, as ㊼)', async () => {
+    frameServer()
+    for (const [path, title] of [['/account/certificates', 'Achievements'], ['/account/id', 'Staff counter']] as const) {
+      window.history.replaceState(null, '', path)
+      const { unmount } = render(<App />)
+      const lead = await screen.findByTestId('page-lead')
+      expect(within(lead).getByRole('heading', { level: 1 }), path).toHaveTextContent(title)
+      expect(within(lead).getByTestId('lead-icon'), path).toBeInTheDocument()
+      // ⑲ the drawer's medal; ㉝ a storefront.
+      expect(within(lead).getByTestId('lead-icon').getAttribute('class'), path)
+        .toContain(path === '/account/id' ? 'lucide-store' : 'lucide-x-certificate')
+      expect(screen.queryByTestId('header-back'), path).toBeNull()
+      unmount()
+    }
   })
 
   it('heads the home with the avatar and the mark in the middle, the filters at the right (search is a page)', async () => {
@@ -254,7 +340,7 @@ describe('the heads of the pages (Q113 §9.1, P4)', () => {
     expect(frame.style.getPropertyValue('--x-header')).toBe('53px')
     expect(frame.style.getPropertyValue('--x-back')).toBe('36px')
     expect(frame.style.getPropertyValue('--x-column')).toBe('600px')
-    expect(frame.style.getPropertyValue('--x-drawer')).toBe('280px')
+    expect(frame.style.getPropertyValue('--x-drawer')).toBe('300px')
     // At the top, the bar is all there; it takes the platform's fading (0.17 s).
     const bar = document.querySelector('[data-slot="bottom-bar"]')!
     expect(bar).toHaveStyle({ opacity: '1' })

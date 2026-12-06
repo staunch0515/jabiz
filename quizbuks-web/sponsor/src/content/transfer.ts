@@ -2,7 +2,8 @@ import { ApiError, fetchFileContent, runProcess, runQuery, uploadFile } from '@j
 import type { ContentLanguage } from '../qb/api'
 import { readMyProducts, readMyQuizLinks, type MyProduct, type QuizLink } from '../products/api'
 import { readDraft, type Draft, type Material, type VersionDetail } from './api'
-import { COVER_KEY, optionImageKey, optionTextKey, questionImageKey, stemKey, translationsIn, variantOf } from './languages'
+import { COVER_KEY, explanationKey, optionImageKey, optionTextKey, questionImageKey, stemKey, translationsIn,
+  variantOf } from './languages'
 import { CONTENT_FILE_POLICY, CONTENT_PROCESS } from './ids'
 
 /**
@@ -15,9 +16,10 @@ import { CONTENT_FILE_POLICY, CONTENT_PROCESS } from './ids'
 export const QUIZ_FILE_FORMAT = 'quizbuks.quiz'
 /**
  * The version this console writes (`QuizFileFormat.CURRENT`); the server says which versions it reads. Version 2
- * (Q73a) adds the base language and the other languages; version 3 (Q100e) the sponsor's products the quiz shows.
+ * (Q73a) adds the base language and the other languages; version 3 (Q100e) the sponsor's products the quiz shows;
+ * version 4 (Q119b) each question's explanation and its translations (`q3.explanation`).
  */
-export const QUIZ_FILE_VERSION = 3
+export const QUIZ_FILE_VERSION = 4
 /**
  * The declared value of `qb.package.confirm-bytes` (F-C4): above it an export asks before going on (base64 adds
  * about a third to the files). Only a fallback: the export reads the parameter ({@link readConfirmBytes}).
@@ -82,6 +84,8 @@ export interface QuizFileDocument {
     options: { text: string | null; image: string | null; correct: boolean }[]
     /** F-S7: present only when set. */
     difficulty?: string
+    /** Q119b (version 4): present only when written. */
+    explanation?: string
   }[]
   files: Record<string, QuizFileEntry>
   /** Present only when the quiz has other languages. */
@@ -168,6 +172,7 @@ export async function exportDraft(draft: Draft, onProgress?: Progress,
       stem: q.stem, image: key(q.image, 'image'), points: q.points, selection: q.selection,
       options: q.options.map((o) => ({ text: o.text, image: key(o.image, 'image'), correct: o.correct })),
       ...(q.difficulty ? { difficulty: q.difficulty } : {}),
+      ...(q.explanation ? { explanation: q.explanation } : {}),
     })),
     files: {},
   }
@@ -194,6 +199,8 @@ export async function exportDraft(draft: Draft, onProgress?: Progress,
       image(COVER_KEY, 'cover')
       draft.questions.forEach((q, i) => {
         text(stemKey(q.questionId), `q${i + 1}.stem`)
+        // Q119b: its explanation's translation (written only when the base has one).
+        if (q.explanation) text(explanationKey(q.questionId), `q${i + 1}.explanation`)
         image(questionImageKey(q.questionId), `q${i + 1}.image`)
         q.options.forEach((o, j) => {
           text(optionTextKey(o.optionId), `q${i + 1}.o${j + 1}.text`)
@@ -270,6 +277,7 @@ export async function exportVersion(version: VersionDetail, onProgress?: Progres
       stem: q.stem, image: key(q.image, 'image'), points: q.points, selection: q.selection ?? null,
       options: byNo(q.options).map((o) => ({ text: o.text, image: key(o.image, 'image'), correct: o.correct })),
       ...(q.difficulty ? { difficulty: q.difficulty } : {}),
+      ...(q.explanation ? { explanation: q.explanation } : {}),
     })),
     files: {},
   }

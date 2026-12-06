@@ -3,7 +3,7 @@ import { signInAdmin, submittedPublication } from './admin'
 import { bookingMonthOf, expectOverviewAccounts } from './finance'
 import { completeQuiz, sponsor } from './content'
 import { operatorWithLead, signInOperatorDesk, sponsorOfOperator } from './operators'
-import { approvedSponsor, livePublication } from './publishing'
+import { approvedSponsor, livePublication, openSection, saveAndCheck } from './publishing'
 import { rewardingPublication, startAttempt, submitRight } from './transactions'
 import { fundedSponsor, takerInJapan } from './wallet'
 import { contentAdmin, legalAdmin, publishVersion } from './legal'
@@ -113,11 +113,13 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByTestId('profile-form')).toBeVisible()
     await expect(page.getByTestId('profile-country')).not.toBeEmpty()
     await expectAccessible(page, at('app welcome'))
+    // The country's sheet (Q121f, board ㉟c).
     await page.getByTestId('profile-country').click()
-    await expect(page.getByRole('option').first()).toBeVisible()
+    await expect(page.getByTestId('country-sheet')).toBeVisible()
     await expectAccessible(page, at('app country picker'))
     await page.keyboard.press('Escape')
-    // F-F4: the welcome step has no menu, and signing out is in its header.
+    await expect(page.getByTestId('country-sheet')).toHaveCount(0)
+    // F-F4: the welcome step has no menu; signing out is at the end of its title row (Q121f, board ㉟b).
     await expect(page.getByTestId('app-menu')).toHaveCount(0)
     await expect(page.getByTestId('bottom-menu')).toHaveCount(0)
     await page.getByTestId('sign-out').click()
@@ -151,7 +153,8 @@ for (const appearance of ['light', 'dark'] as const) {
         ['/taker/account/preferences', 'app settings'],
       ]) {
         await page.goto(path)
-        await expect(page.locator('[data-slot="page-title"]').first()).toBeVisible()
+        // Q120a: a first-level page's name is for assistive technology only on a phone.
+        await expect(page.locator('[data-slot="page-title"]').first()).toBeAttached()
         await page.waitForLoadState('networkidle')
         await expectAccessible(page, at(`${name} ${width}px`))
       }
@@ -177,45 +180,67 @@ for (const appearance of ['light', 'dark'] as const) {
 
     const email = await verifiedUser(request, 'sponsor', 'Sam')
     await signIn(page, '/sponsor/', email)
+    // Q119h (board S5): not approved yet, the console leads to the application.
+    await expect(page.getByTestId('apply-form')).toBeVisible()
+    await expectAccessible(page, at('sponsor application'))
+    await page.goto('/sponsor/company/basics')
     await expect(page.getByTestId('onboarding-form')).toBeVisible()
+    // Disabled until the terms in effect are read: checked once it has faded in, not half-way (contrast).
+    await expect(page.getByTestId('onboarding-submit')).toBeEnabled()
     await expectAccessible(page, at('sponsor onboarding'))
     // The refusal of a form without the terms, next to its fields.
     await page.getByTestId('onboarding-company').fill('Access Co')
     await page.getByTestId('onboarding-submit').click()
     await expect(page.locator('form .text-destructive').first()).toBeVisible()
     await expectAccessible(page, at('sponsor onboarding refused'))
-    // F-F3: the home and every area of the menu, each with its first tab, then the hub's sections and the avatar menu.
+    // F-F3, Q119a: the home and every area of the top row, each with its first tab, then the pages under the name.
     await openArea(page, 'home')
-    await expect(page.getByTestId('dashboard-status')).toBeVisible()
-    // F-F3b: the list of what needs the Sponsor (a new Sponsor has the profile's parts to fill in) is part of the page.
+    await expect(page.getByTestId('today-status')).toBeVisible()
+    // F-F3b: the list of what needs the Sponsor is part of the page; before the approval only the application's row
+    // (S1, board D1b).
     await expect(page.getByTestId('todo')).toBeVisible()
-    await expect(page.getByTestId('todo-profileMissing')).toBeVisible()
+    await expect(page.getByTestId('todo').locator('[data-testid^="todo-onboarding"]')).toHaveCount(1)
     await expectAccessible(page, at('sponsor home'))
     // Q60a-2: the sponsor's page editor, a section of the hub since Q65b (no "My page" in the menu).
     await expect(page.getByRole('link', { name: 'My page' })).toHaveCount(0)
     for (const [area, ready] of [['quizzes', 'quiz-list'], ['publications', 'publication-list'],
-      ['prizes', 'redeem-page'], ['messages', 'messages-page'], ['money', 'transactions'],
-      ['assets', 'assets-page']] as const) {
+      ['skills', 'skills-page'], ['scholars', 'prizes-page']] as const) {
       await openArea(page, area)
       await expect(page.getByTestId('page-title')).toBeVisible()
       await expect(page.getByTestId(ready)).toBeVisible()
       await expectAccessible(page, at(`sponsor area ${area}`))
     }
-    // The money area's other tabs (the Kudos wallet only with Kudos; a new Sponsor has none), from the money area.
+    // Q119a: the Takers' other tabs, the quizzes' media and texts.
+    await openArea(page, 'scholars', 'notices')
+    await expect(page.getByTestId('notices-page')).toBeVisible()
+    await expectAccessible(page, at('sponsor scholars notices'))
+    await openArea(page, 'company', 'library')
+    await expect(page.getByTestId('assets-page')).toBeVisible()
+    await expectAccessible(page, at('sponsor company library'))
+    // The money area's accounts (Q119f, board S25; the Kudos wallet only with Kudos), the platform fee account's and
+    // the AI credit's detail pages under them, and its other tabs.
     await openArea(page, 'money')
-    await expect(page.getByTestId('transactions')).toBeVisible()
-    for (const tab of ['account', 'ai', 'bills']) {
+    await expect(page.getByTestId('money-accounts')).toBeVisible()
+    await expect(page.getByTestId('money-card-fee')).toBeVisible()
+    await expectAccessible(page, at('sponsor money accounts'))
+    // The detail pages have no entry on the accounts page (board S25); still reached by to-dos and links elsewhere.
+    await page.goto('/sponsor/money/account')
+    await expect(page.getByTestId('page-tab-accounts')).toHaveAttribute('aria-current', 'page')
+    await expectAccessible(page, at('sponsor money account'))
+    await page.goto('/sponsor/money/ai')
+    await expect(page).toHaveURL(/\/sponsor\/money\/ai$/)
+    await expectAccessible(page, at('sponsor money ai'))
+    for (const tab of ['transactions', 'bills']) {
       await page.getByTestId(`page-tab-${tab}`).click()
       await expect(page.getByTestId('page-tab-' + tab)).toHaveAttribute('aria-current', 'page')
       await expectAccessible(page, at(`sponsor money ${tab}`))
     }
-    // Q79: the sponsor hub: the overview, then its sections.
-    await openArea(page, 'hub')
-    await expect(page.getByTestId('profile-status')).toBeVisible()
-    await expectAccessible(page, at('sponsor profile overview'))
-    // F-C5: the prompt for another AI tool, with the parameters filled in.
-    await page.getByTestId('profile-transfer').click()
-    await expectAccessible(page, at('sponsor profile import and export menu'))
+    // Q119g (S30–S32): "Sponsor profile" under the Sponsor's name, the head and the row of the Sponsor's tabs.
+    await openArea(page, 'company', 'profile')
+    await expect(page.getByTestId('company-review-status')).toBeVisible()
+    await expect(page.getByTestId('company-methods')).toBeVisible()
+    await expectAccessible(page, at('sponsor profile'))
+    // F-C5: the prompt for another AI tool, with the parameters filled in (the package's line, S32).
     await page.getByTestId('profile-prompt').click()
     const prompt = page.getByTestId('profile-prompt-dialog')
     await expect(prompt).toBeVisible()
@@ -226,17 +251,15 @@ for (const appearance of ['light', 'dark'] as const) {
     await expectAccessible(page, at('sponsor profile prompt'))
     await page.keyboard.press('Escape')
     await expect(prompt).toBeHidden()
-    await page.getByTestId('page-tab-basics').click()
-    await expect(page.getByTestId('onboarding-basic')).toBeVisible()
-    await expectAccessible(page, at('sponsor basics'))
     await page.getByTestId('page-tab-page').click()
     await expect(page.getByTestId('sponsor-page-form')).toBeVisible()
     await expectAccessible(page, at('sponsor page editor'))
-    await page.getByTestId('page-part-stats').click()
+    await page.goto('/sponsor/company/page/stats')
     await expect(page.getByTestId('stats-page')).toBeVisible()
+    await expect(page.getByTestId('page-tab-page')).toHaveAttribute('aria-current', 'page')
     await expectAccessible(page, at('sponsor page statistics'))
     // Q60b-2: the sponsor's products, a tab of the asset library since F-C1c.
-    await openArea(page, 'assets', 'products')
+    await openArea(page, 'company', 'products')
     await expect(page.getByTestId('product-add')).toBeVisible()
     await expectAccessible(page, at('sponsor products'))
     // The sponsored benefits are no menu entry without a benefit role; their address still opens.
@@ -252,23 +275,34 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByTestId('avatar-account')).toBeVisible()
     await expectAccessible(page, at('sponsor avatar menu'))
     await page.getByTestId('avatar-account').click()
-    await expect(page.getByTestId('sign-in').first()).toBeVisible()
+    await expect(page.getByTestId('account-sign-in')).toBeVisible()
     await expectAccessible(page, at('sponsor account'))
     // F-F3d: at the widest screen the page's main button stays by the title (F-F1's rule on the Sponsor pages).
     await page.setViewportSize({ width: WIDE_SCREEN, height: 900 })
-    for (const [area, tab, button] of [['quizzes', undefined, 'new-quiz'], ['publications', undefined, 'new-publication'],
-      ['assets', undefined, 'asset-add'], ['assets', 'products', 'product-add'], ['messages', 'notices', 'notice-new'],
-      ['hub', 'staff', 'staff-add-open']] as const) {
-      await openArea(page, area, tab)
-      await expectBesideTitle(page, button)
+    await openArea(page, 'publications', undefined)
+    await expectBesideTitle(page, 'new-publication')
+    // Board S8 (#901 check): 导入 then 新建知识问答 at the head's right, at every width.
+    await openArea(page, 'quizzes', undefined)
+    await expect(page.getByTestId('quiz-import')).toBeVisible()
+    await expect(page.getByTestId('new-quiz')).toBeVisible()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(page.getByTestId('new-quiz')).toBeVisible()
+    await page.setViewportSize({ width: WIDE_SCREEN, height: 900 })
+    // Boards S29 / S29b: the library's and the products' add sit at the head's right, at every width (Q119n).
+    for (const [tab, button] of [['library', 'asset-add'], ['products', 'product-add']] as const) {
+      await openArea(page, 'company', tab)
+      await expect(page.getByTestId(button)).toBeVisible()
+      await page.setViewportSize({ width: 390, height: 844 })
+      await expect(page.getByTestId(button)).toBeVisible()
+      await page.setViewportSize({ width: WIDE_SCREEN, height: 900 })
     }
-    // At a phone's width (F-F3: 360 px): the bottom menu and "More"; every area opens without sideways scrolling and
-    // passes axe.
+    // At a phone's width (F-F3, Q119a: 360 px): the bottom menu and the drawer; every area, and the profile under the
+    // name, opens without sideways scrolling and passes axe.
     await page.setViewportSize({ width: 360, height: 780 })
     await expectAccessible(page, at('sponsor account 360px'))
     await expect(page.getByTestId('bottom-bar-home')).toBeVisible()
-    for (const area of ['home', 'quizzes', 'publications', 'prizes', 'messages', 'money', 'assets', 'hub']) {
-      await openArea(page, area)
+    for (const area of ['home', 'quizzes', 'publications', 'skills', 'scholars', 'money', 'company']) {
+      await openArea(page, area, area === 'company' ? 'profile' : undefined)
       // Each page's title (the home's is its banner's until F-F3b gives it the area's head).
       await expect(page.locator('h1').filter({ visible: true }).first()).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
@@ -283,7 +317,7 @@ for (const appearance of ['light', 'dark'] as const) {
     const { email, token } = await sponsor(request, 'Cleo')
     const quiz = await completeQuiz(request, token)
     await signIn(page, '/sponsor/', email)
-    await expect(page.getByTestId('onboarding-form')).toBeVisible()
+    await expect(page).toHaveURL(/\/sponsor\/apply$/)
 
     await page.goto('/sponsor/quizzes')
     await expect(page.getByTestId('quiz-row').first()).toBeVisible()
@@ -300,10 +334,10 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.getByTestId('tab-questions').click()
     await expect(page.getByTestId('question')).toHaveCount(2)
     await expectAccessible(page, at('sponsor questions'))
-    await page.getByTestId('question-edit').first().click()
+    await page.getByTestId('question-open').first().click()
     await expect(page.getByTestId('option-text')).toHaveCount(2)
-    await expectAccessible(page, at('sponsor question dialog'))
-    await page.keyboard.press('Escape')
+    await expectAccessible(page, at('sponsor question open'))
+    await page.getByTestId('question-save').click()
     await page.getByTestId('tab-materials').click()
     await page.getByTestId('material').first().locator('summary').click()
     await expectAccessible(page, at('sponsor materials'))
@@ -338,18 +372,18 @@ for (const appearance of ['light', 'dark'] as const) {
     const quiz = await completeQuiz(request, token)
     const live = await livePublication(request, token, quiz.quizId, `Access run ${quiz.title}`)
     await signIn(page, '/sponsor/', email)
-    await expect(page.getByTestId('dashboard-status')).toBeVisible()
+    await expect(page.getByTestId('today-status')).toBeVisible()
 
     await page.goto('/sponsor/publications')
-    await expect(page.getByTestId('publication-row').first()).toBeVisible()
-    await expect(page.getByTestId('publication-status').first()).toContainText('Live')
+    // Q119a: the running one under "Running", one row each.
+    await expect(page.getByTestId('publication-group-live').getByTestId('publication-row').first())
+      .toHaveAttribute('data-status', 'LIVE')
     await expectAccessible(page, at('sponsor publications'))
 
-    // The wizard's four steps, the quiz chooser open, and the problems of an incomplete draft.
+    // The draft's sections, the quiz chooser open, and the problems of an incomplete draft.
     await page.getByTestId('new-publication').click()
-    await expect(page.getByTestId('publication-name')).toBeVisible()
+    await expect(page.getByTestId('publication-quiz')).toBeVisible()
     await expectAccessible(page, at('sponsor new publication'))
-    await page.getByTestId('publication-name').fill('Access draft')
     await page.getByTestId('publication-quiz').click()
     // Checked once the search typed is answered (the choices before it stay until then): the first choices are
     // shown, so the next answer of the quizzes' template is the search's (the request's body is a stream, which
@@ -362,12 +396,6 @@ for (const appearance of ['light', 'dark'] as const) {
     await expectAccessible(page, at('sponsor publication quiz chooser'))
     await page.getByRole('option', { name: new RegExp(quiz.title) }).click()
     await expect(page.getByTestId('publication-version')).toContainText(quiz.label)
-    await page.getByTestId('publication-next').click()
-    await expect(page.getByTestId('publication-step-title')).toHaveText('Time and rewards')
-    await page.getByTestId('tier-add').click()
-    await page.getByTestId('tier-reward').fill('10')
-    await whereTheStepOpens(page)
-    await expectAccessible(page, at('sponsor publication audience and rewards'))
     // Typed wrong: the field is marked and says why.
     await page.getByTestId('publication-pass-score').fill('1.5')
     await page.getByTestId('publication-next').click()
@@ -376,12 +404,21 @@ for (const appearance of ['light', 'dark'] as const) {
     await expectAccessible(page, at('sponsor publication typed wrong'))
     await page.getByTestId('publication-pass-score').fill('')
     await page.getByTestId('publication-next').click()
+    // The first save made the draft and opened its next section.
+    await expect(page.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'name')
+    await page.getByTestId('publication-name').fill('Access draft')
+    await openSection(page, 'reward')
+    await page.getByTestId('tier-add').click()
+    await page.getByTestId('tier-reward').fill('10')
+    await whereTheStepOpens(page)
+    await expectAccessible(page, at('sponsor publication audience and rewards'))
     // Q47: who it is for, with a condition switched on.
-    await expect(page.getByTestId('publication-step-title')).toHaveText('Customer matching')
+    await openSection(page, 'audience')
     await page.getByTestId('audience-gender-on').click()
+    await whereTheStepOpens(page)
     await expectAccessible(page, at('sponsor publication customer matching'))
-    await page.getByTestId('audience-gender-on').click()
-    await page.getByTestId('publication-next').click()
+    await page.getByTestId('audience-gender-off').click()
+    await saveAndCheck(page)
     await expect(page.getByTestId('publication-problems')).toBeVisible()
     await expectAccessible(page, at('sponsor publication problems'))
     await page.setViewportSize({ width: 390, height: 844 })
@@ -397,16 +434,25 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.goto(`/sponsor/publications/${live}`)
     await expect(page.getByTestId('publication-view')).toHaveAttribute('data-status', 'LIVE')
     await expectAccessible(page, at('sponsor live publication'))
-    // F-F3c: each tab of the page once (the analytics have their own test below).
-    for (const tab of ['questions', 'audience', 'rewards', 'fees', 'share']) {
-      await page.getByTestId(`page-tab-${tab}`).click()
-      await expect(page.getByTestId(`page-tab-${tab}`)).toHaveAttribute('aria-current', 'page')
-      await expect(page).toHaveURL(new RegExp(`/sponsor/publications/${live}/${tab}$`))
-      if (tab === 'share') await expect(page.getByTestId('publication-qr-image')).toBeVisible()
-      await expectAccessible(page, at(`sponsor live publication ${tab} tab`))
+    // Q119c: the live figures open first, then each section of the page once (the analytics have their own test).
+    await expect(page.getByTestId('publication-live')).toBeVisible()
+    for (const section of ['overview', 'questions', 'audience', 'rewards', 'fees', 'share']) {
+      await page.getByTestId(`tab-${section}`).click()
+      await expect(page.getByTestId(`tab-${section}`)).toHaveAttribute('aria-expanded', 'true')
+      if (section === 'share') await expect(page.getByTestId('publication-qr-image')).toBeVisible()
+      await expectAccessible(page, at(`sponsor live publication ${section} tab`))
     }
-    await page.getByTestId('page-tab-overview').click()
-    await expect(page).toHaveURL(new RegExp(`/sponsor/publications/${live}$`))
+    // Q119c (S14): the preview, each screen once, the right answers marked and the result.
+    await page.goto(`/sponsor/publications/${live}/preview`)
+    for (const [key, screen] of [['home', 'home'], ['page', 'page'], ['q1', 'questions'], ['result', 'result'],
+      ['why', 'why'], ['reward', 'reward']]) {
+      await page.getByTestId(`preview-screen-${key}`).click()
+      await expect(page.getByTestId('preview-frame')).toHaveAttribute('data-screen', screen)
+      if (screen === 'questions') await page.getByTestId('preview-mark-correct').click()
+      await expectAccessible(page, at(`sponsor preview ${screen}`))
+    }
+    await page.goto(`/sponsor/publications/${live}`)
+    await expect(page.getByTestId('publication-view')).toHaveAttribute('data-status', 'LIVE')
     await page.getByTestId('publication-pause').click()
     await expect(page.getByRole('alertdialog')).toBeVisible()
     await expectAccessible(page, at('sponsor publication pause'))
@@ -435,19 +481,18 @@ for (const appearance of ['light', 'dark'] as const) {
     const answered = (page: Page, id: string) =>
       page.waitForResponse((response) => response.url().endsWith(`/api/queries/${id}`) && response.ok())
 
-    // The dashboard, once its three templates answered (charts drawn, tables open).
-    const read = Promise.all(['qb.sponsor.dashboard', 'qb.sponsor.analytics.top', 'qb.sponsor.analytics.trend']
+    // "Today" (S1, board D1: no charts on the home since the dashboard went), once its templates answered: the last
+    // seven days in the head, the running publication and the money.
+    const read = Promise.all(['qb.sponsor.today', 'qb.sponsor.publications', 'qb.sponsor.analytics.trend']
       .map((id) => answered(page, id)))
     await signIn(page, '/sponsor/', funded.email)
     await read
-    await expect(page.getByTestId('dashboard-metrics')).toBeVisible()
-    await expect(page.getByTestId('week')).toHaveAttribute('data-buckets', '7')
-    await expect(page.getByTestId('dashboard-top').getByTestId('top-empty').or(page.getByTestId('top-row')))
-      .toBeVisible()
-    await page.getByTestId('week-table').getByText('Show the data as a table').click()
-    await expectAccessible(page, at('sponsor dashboard analytics'))
+    await expect(page.locator(`[data-testid="today-live-row"][data-publication="${publicationId}"]`)).toBeVisible()
+    await expect(page.getByTestId('today-money-line')).toBeVisible()
+    await expect(page.getByTestId('today')).toHaveAttribute('aria-busy', 'false')
+    await expectAccessible(page, at('sponsor today'))
     await page.setViewportSize({ width: 390, height: 844 })
-    await expectAccessible(page, at('sponsor dashboard analytics 390px'))
+    await expectAccessible(page, at('sponsor today 390px'))
 
     // A publication's analytics: the minimum group holds the questions back.
     await page.setViewportSize({ width: 1280, height: 900 })
@@ -605,7 +650,8 @@ for (const appearance of ['light', 'dark'] as const) {
   })
 }
 
-// Q9b: the transactions page with a reward and a top-up, the filters open and one user chosen, at both widths.
+// Q119f (board S24; before it Q9b): the transactions with a reward and a top-up, the month chooser open and one Taker
+// chosen, at both widths.
 for (const appearance of ['light', 'dark'] as const) {
   const at = (name: string) => (appearance === 'light' ? name : `${name} (dark)`)
 
@@ -619,34 +665,23 @@ for (const appearance of ['light', 'dark'] as const) {
     expect(await submitRight(request, taker.token, await startAttempt(request, taker.token, publicationId)))
       .toBe('PAID')
     await signIn(page, '/sponsor/', sponsor.email)
-    await expect(page.getByTestId('dashboard-status')).toBeVisible()
+    await expect(page.getByTestId('today-status')).toBeVisible()
 
     await page.goto('/sponsor/money/transactions')
-    await expect(page.getByTestId('transaction-row')).toHaveCount(2)
-    await expect(page.getByTestId('summary-total')).toHaveText('2')
+    await expect(page.getByTestId('ledger-row')).toHaveCount(2)
+    await expect(page.getByTestId('ledger-sum-rewards')).toContainText('100 Kudos')
     await expectAccessible(page, at('sponsor transactions'))
-    await page.getByRole('combobox', { name: 'Status' }).click()
-    await expect(page.getByRole('option', { name: 'Completed' })).toBeVisible()
-    await expectAccessible(page, at('sponsor transactions status chooser'))
+    await page.getByTestId('ledger-month').click()
+    await expect(page.getByRole('menuitemradio').first()).toBeVisible()
+    await expectAccessible(page, at('sponsor transactions month chooser'))
     await page.keyboard.press('Escape')
-    await page.getByTestId('transaction-only-user').click()
-    await expect(page.getByTestId('transactions-user-filter')).toBeVisible()
-    await expect(page.getByTestId('transaction-row')).toHaveCount(1)
-    await expectAccessible(page, at('sponsor transactions of one user'))
     await page.setViewportSize({ width: 390, height: 844 })
-    // Q80: at a phone's width the list is cards by itself (17zc `cards="auto"`); the row keeps its test id.
-    await expect(page.locator('[data-slot="data-table"]')).toHaveAttribute('data-view', 'cards')
-    await expect(page.getByTestId('transaction-row')).toHaveAttribute('data-slot', 'data-table-card')
+    // Q119f (board S24): at a phone's width each row is a plain card (no table); the row keeps its test id.
+    await expect(page.locator('[data-slot="data-table"]')).toHaveCount(0)
+    await expect(page.getByTestId('ledger-row').first()).toHaveJSProperty('tagName', 'LI')
     await expectAccessible(page, at('sponsor transactions 390px'))
-    // Back on a desktop the table returns; the reader can still ask for cards, and the choice is kept.
     await page.setViewportSize({ width: 1280, height: 900 })
-    await expect(page.locator('[data-slot="data-table"]')).toHaveAttribute('data-view', 'table')
-    await page.getByTestId('data-table-view').getByRole('radio', { name: 'Cards' }).click()
-    await expect(page.locator('[data-slot="data-table"]')).toHaveAttribute('data-view', 'cards')
-    await expectAccessible(page, at('sponsor transactions cards'))
-    // The reload drops the one-user filter (it is the page's state), so every row is back: the first shows the mode.
-    await page.reload()
-    await expect(page.getByTestId('transaction-row').first()).toHaveAttribute('data-slot', 'data-table-card')
+    await expect(page.locator('[data-slot="data-table"]')).toBeVisible()
   })
 }
 
@@ -669,6 +704,13 @@ for (const appearance of ['light', 'dark'] as const) {
       await page.goto('/taker/about')
       await expect(page.getByTestId('about-version')).toBeVisible()
       await expectAccessible(page, at(`app about ${size}`))
+      // Boards ㊳b ㊳c (Q122b): the list the build wrote, and one licence.
+      await page.goto('/taker/about/licenses')
+      await expect(page.getByTestId('oss-package').first()).toBeVisible()
+      await expectAccessible(page, at(`app licences ${size}`))
+      await page.getByTestId('oss-package').filter({ hasText: /^react\d/ }).click()
+      await expect(page.getByTestId('oss-text')).toBeVisible()
+      await expectAccessible(page, at(`app licence ${size}`))
     }
     await page.setViewportSize({ width: 1280, height: 844 })
     await page.goto('/sponsor/help')
@@ -689,7 +731,6 @@ for (const appearance of ['light', 'dark'] as const) {
     await signIn(page, '/taker/', email)
     await expect(page.getByTestId('consent-gate')).toBeVisible()
     await expectAccessible(page, at('app consent prompt'))
-    await page.getByTestId('consent-agree').click()
     await page.getByTestId('consent-accept').click()
     await expect(page.getByTestId('home')).toBeVisible()
   })
@@ -727,19 +768,19 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByTestId('inbox-item')).toBeVisible()
     await expectAccessible(page, at('app inbox item'))
     await page.setViewportSize({ width: 1280, height: 844 })
-    await page.getByTestId('header-back').click()
+    await page.goBack()
     await expect(page.getByTestId('inbox-row')).toHaveCount(2)
     await page.waitForLoadState('networkidle')
     await expectAccessible(page, at('app inbox 1280px'))
 
     await signIn(page, '/sponsor/', sponsor.email)
-    await expect(page.getByTestId('dashboard-status')).toBeVisible()
-    await page.goto('/sponsor/messages/notices')
+    await expect(page.getByTestId('today-status')).toBeVisible()
+    await page.goto('/sponsor/scholars/notices')
     await expect(page.getByTestId('notice-row')).toHaveCount(1)
     await page.waitForLoadState('networkidle')
     await expectAccessible(page, at('sponsor message centre'))
     await page.getByTestId('notice-new').click()
-    await expect(page.getByTestId('notice-editor')).toBeVisible()
+    await expect(page.getByTestId('notice-composer')).toBeVisible()
     await page.waitForLoadState('networkidle')
     // The editor opens under the pointer: a hovered field is not the page's state.
     await page.mouse.move(0, 0)
@@ -765,10 +806,10 @@ for (const appearance of ['light', 'dark'] as const) {
 }
 
 /**
- * The page put back where a step of the wizard opens (its top) before axe looks. With a sticky header, a control is
+ * The page put back where a section of the draft opens (its top) before axe looks. With a sticky header, a control is
  * left partly under it at some scroll positions, and axe's target-size counts a partly covered target against it (a
  * wholly covered one is not checked): the result depends on where the test's last action stopped the scroll, not on
- * the step's layout (CI, F-F3a: the dates' calendar buttons at y 54-90 under the header at 32-80 after filling a
+ * the section's layout (CI, F-F3a: the dates' calendar buttons at y 54-90 under the header at 32-80 after filling a
  * reward, scrollY 454). The rule is unchanged and every target is checked; the page's scroll-padding-top keeps what
  * the browser scrolls to below the header (shell/stickyTop.ts).
  */

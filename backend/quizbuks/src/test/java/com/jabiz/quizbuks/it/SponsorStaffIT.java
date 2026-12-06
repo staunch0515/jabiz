@@ -6,6 +6,7 @@ import com.jabiz.quizbuks.publishing.RewardMethodProcesses;
 import com.jabiz.quizbuks.reward.QbRewards;
 import com.jabiz.quizbuks.reward.RedemptionProcesses;
 import com.jabiz.quizbuks.reward.RewardCodes;
+import com.jabiz.quizbuks.reward.StaffCodes;
 import com.jabiz.quizbuks.reward.StaffProcesses;
 import com.jabiz.runtime.test.TestTokens;
 import org.junit.jupiter.api.Test;
@@ -66,6 +67,33 @@ class SponsorStaffIT extends PlayItSupport {
     }
 
     @Test
+    void theSponsorNamesATakerByTheirStaffCode() {
+        String sponsor = newSponsor(unique("s-q121e-code"));
+        String sponsorToken = sponsorToken(sponsor);
+        String kai = newTaker(unique("t-q121e-kai"), "JP");
+
+        // Q121e (board ㉝): the code is made the first time it is asked for, and stays the same.
+        String code = (String) run(StaffCodes.GET, taker(kai), body()).get("code");
+        assertThat(code).matches("ST-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{2}");
+        assertThat(run(StaffCodes.GET, taker(kai), body())).containsEntry("code", code);
+        assertThat(query("SELECT code FROM qb_staff_code WHERE user_id = ?", kai)).singleElement()
+            .satisfies(row -> assertThat(row).containsEntry("code", code.replace("ST-", "").replace("-", "")));
+
+        // The sponsor finds them by it, typed in any case, with or without the dashes and the prefix, and names
+        // them by the id the finding gives.
+        for (String typed : List.of(code, code.toLowerCase(), " " + code.replace("-", " ") + " ",
+            code.substring(3).replace("-", ""))) {
+            assertThat(run(StaffProcesses.FIND, sponsorToken, body("userId", typed)))
+                .containsEntry("userId", kai).containsEntry("displayName", "Taker JP");
+        }
+        assertThat(run(StaffProcesses.ADD, sponsorToken, body("userId", kai))).containsEntry("changed", true);
+
+        // A code nobody has names nobody.
+        assertThat(codes(refused(StaffProcesses.FIND, sponsorToken, body("userId", "ST-2222-22"), 422)))
+            .containsExactly(RewardCodes.STAFF_NOT_A_TAKER);
+    }
+
+    @Test
     void theSponsorNamesATakerWhoGaveTheirId() {
         String sponsor = newSponsor(unique("s-q39-name"));
         String sponsorToken = sponsorToken(sponsor);
@@ -79,7 +107,7 @@ class SponsorStaffIT extends PlayItSupport {
         assertThat(run(StaffProcesses.FIND, sponsorToken, body("userId", kai))).containsEntry("onStaff", true);
         assertThat(query("SELECT sponsor_id, added_by FROM qb_sponsor_staff WHERE user_id = ?", kai)).singleElement()
             .satisfies(row -> assertThat(row).containsEntry("sponsor_id", sponsor).containsEntry("added_by", sponsor));
-        assertThat(rows("qb.sponsor.staff", sponsorToken, Map.of())).singleElement().satisfies(row ->
+        assertThat(rows("qb.sponsor.staff", sponsorToken, Map.of("at", clock.instant().toString()))).singleElement().satisfies(row ->
             assertThat(row).containsEntry("userId", kai).containsEntry("displayName", "Taker JP"));
         assertThat(rows("qb.app.staff-of", taker(kai), Map.of())).singleElement().satisfies(row ->
             assertThat(row).containsEntry("sponsorId", sponsor).containsKey("sponsorCompany"));
@@ -97,7 +125,7 @@ class SponsorStaffIT extends PlayItSupport {
         String other = sponsorToken(newSponsor(unique("s-q39-other")));
         assertThat(codes(refused(StaffProcesses.ADD, other, body("userId", kai), 422)))
             .containsExactly(RewardCodes.STAFF_ELSEWHERE);
-        assertThat(rows("qb.sponsor.staff", other, Map.of())).isEmpty();
+        assertThat(rows("qb.sponsor.staff", other, Map.of("at", clock.instant().toString()))).isEmpty();
         // Only a sponsor names staff; a taker's ID lookup is refused.
         refused(StaffProcesses.FIND, taker(kai), body("userId", sponsor), 403);
         refused(StaffProcesses.ADD, taker(kai), body("userId", kai), 403);
@@ -150,7 +178,7 @@ class SponsorStaffIT extends PlayItSupport {
             assertThat(row).containsEntry("status", "REDEEMED").containsEntry("redeemedByName", "Taker JP"));
         assertThat(rows("qb.app.staff-redemptions", kai, Map.of("since", clock.instant().toString())))
             .singleElement().satisfies(row -> assertThat(row).containsEntry("status", "REDEEMED")
-                .containsEntry("takerName", "Taker JP").doesNotContainKey("redeemedByName"));
+                .containsEntry("takerName", "T**").doesNotContainKey("redeemedByName"));
         // A taker on no staff reads nothing of anyone's counter.
         assertThat(rows("qb.app.staff-redemptions", mei.token(), Map.of())).isEmpty();
 
@@ -217,6 +245,20 @@ class SponsorStaffIT extends PlayItSupport {
         // Kai confirms Aki's and declines Ren's; the takers are told as by the sponsor.
         assertThat(run(StaffProcesses.CONFIRM, kai, body("redemptionId", akiPrize))).containsEntry("status", "REDEEMED");
         assertThat(redemption(aki.attemptId())).containsEntry("redeemed_by", kaiId);
+        // Q119g (board S34): the staff list says how many Kai handed over this month and when the last one was; the
+        // sponsor's own hand-overs are not Kai's, and a later month starts again at none.
+        Map<String, Object> thisMonth = rows("qb.sponsor.staff", sponsorToken, Map.of("at", clock.instant().toString()))
+            .getFirst();
+        assertThat(thisMonth).containsEntry("userId", kaiId).containsEntry("monthCount", 1);
+        assertThat(thisMonth.get("lastRedeemedAt")).isNotNull();
+        int month = ((Number) thisMonth.get("month")).intValue();
+        assertThat(month).isBetween(1, 12);
+        Map<String, Object> later = rows("qb.sponsor.staff", sponsorToken,
+            Map.of("at", clock.instant().plus(Duration.ofDays(40)).toString())).getFirst();
+        // The label names the month counted (the deployment's), which is not this one 40 days on.
+        assertThat(later).containsEntry("monthCount", 0);
+        assertThat(later.get("lastRedeemedAt")).isNotNull();
+        assertThat(((Number) later.get("month")).intValue()).isBetween(1, 12).isNotEqualTo(month);
         assertThat(run(StaffProcesses.DECLINE, kai, body("redemptionId", renPrize))).containsEntry("status", "DUE");
         deliverEvents();
         assertThat(InboxItSupport.kindsOf(aki.userId())).contains("REDEEM_REDEEMED");

@@ -62,6 +62,8 @@ public final class AiTranslations {
             options.stream().filter(option -> id.equals(String.valueOf((Object) option.get("questionId"))))
                 .sorted(Comparator.comparingLong(option -> QuizEditing.number(option.get("seq"))))
                 .forEach(option -> add(sources, ContentLanguages.optionText(option.id()), option.get("text"), false));
+            // Q119b: the explanation after the options, as the Taker reads it (Markdown).
+            add(sources, ContentLanguages.explanation(question.id()), question.get("explanation"), true);
         }
         return sources;
     }
@@ -162,13 +164,16 @@ public final class AiTranslations {
                     pair(pairs, com.jabiz.quizbuks.content.QuizSnapshot.optionTextKey(question.no(), option.no()),
                         option.text(), texts);
                 }
+                pair(pairs, com.jabiz.quizbuks.content.QuizSnapshot.explanationKey(question.no()),
+                    question.explanation(), texts);
             }
         }
         var stored = com.jabiz.quizbuks.publishing.PublicationLanguages.parse(publication.get("translations"))
             .getOrDefault(language, Map.of());
         Map<String, String> sources = com.jabiz.quizbuks.publishing.PublicationLanguages.sources(
             publication.get("name"), publication.get("redeemDescription"), publication.get("digitalDescription"),
-            com.jabiz.quizbuks.publishing.ReferralPolicy.fromJson(publication.get("referral")));
+            com.jabiz.quizbuks.publishing.ReferralPolicy.fromJson(publication.get("referral")),
+            publication.get("prizeName"));
         sources.forEach((field, source) -> {
             var text = stored.get(field);
             if (source != null && text != null && text.text() != null && !text.text().isBlank()) {

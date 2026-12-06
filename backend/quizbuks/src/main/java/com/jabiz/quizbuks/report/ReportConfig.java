@@ -50,7 +50,15 @@ public class ReportConfig {
             .item(QbReports.REWARD_NOT_GIVEN, "en", "Reward not given", "zh", "未兑现奖励", "ja", "報酬が支払われない")
             .item(QbReports.SPAM, "en", "Spam or advertising", "zh", "垃圾信息或广告", "ja", "スパム・宣伝")
             .item(QbReports.MESSAGE, "en", "A message from the sponsor", "zh", "发起方的留言", "ja", "主催者からのメッセージ")
+            .item(QbReports.IMPERSONATION, "en", "Impersonating someone", "zh", "冒充他人", "ja", "なりすまし")
             .item(QbReports.OTHER, "en", "Something else", "zh", "其他", "ja", "その他"));
+    }
+
+    @Bean
+    StaticDictionary qbReportSubjectDictionary() {
+        return StaticDictionary.define(QbReports.SUBJECT_DICTIONARY, d -> d
+            .item(QbReports.SUBJECT_PUBLICATION, "en", "The quiz", "zh", "知识问答", "ja", "クイズ")
+            .item(QbReports.SUBJECT_SPONSOR, "en", "The Sponsor", "zh", "发起方", "ja", "主催者"));
     }
 
     @Bean

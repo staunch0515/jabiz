@@ -1,6 +1,7 @@
 import { runProcess, runQuery } from '@jabiz/client'
 import { publicQuery, type I18nText } from '../legal'
 import { PLAY, TREE } from '../ids'
+import { feedCard, type FeedCard } from '../play'
 import { graphOf, type Graph } from './states'
 import type { Startable, UnlitCount } from './KnowledgeMap'
 
@@ -30,6 +31,9 @@ export interface MapSummary {
   ownerKind: 'PLATFORM' | 'SPONSOR'
   /** The Sponsor's company (an approved onboarding's); null for the platform's. */
   sponsorCompany: string | null
+  /** Q122d: the Sponsor's avatar (a file) and their published page's handle; null for the platform's. */
+  sponsorAvatar: string | null
+  sponsorHandle: string | null
   name: I18nText
   description: I18nText | null
   nodes: number
@@ -41,6 +45,8 @@ function summaryOf(row: Row): MapSummary {
     treeId: String(row.treeId),
     ownerKind: row.ownerKind === 'PLATFORM' ? 'PLATFORM' : 'SPONSOR',
     sponsorCompany: str(row.sponsorCompany),
+    sponsorAvatar: str(row.sponsorAvatar),
+    sponsorHandle: str(row.sponsorHandle),
     name: json<I18nText>(row.name, {}),
     description: json<I18nText | null>(row.description, null),
     nodes: num(row.nodes),
@@ -51,6 +57,15 @@ function summaryOf(row: Row): MapSummary {
 /** The caller's maps: the platform's and the Sponsors' they answered or lit something in; the platform's first. */
 export async function readMyMaps(): Promise<MapSummary[]> {
   return (await runQuery<Row>(TREE.myTrees, { params: {}, limit: 100 })).items.map(summaryOf)
+}
+
+/**
+ * Q122d: one map Takers light, in effect, by its id, whether or not the caller has touched it (the skills page opened
+ * at a map from a link); null when there is none the caller may see.
+ */
+export async function readMapSummary(treeId: string): Promise<MapSummary | null> {
+  const [row] = (await runQuery<Row>(TREE.myTrees, { params: { treeId }, limit: 1 })).items
+  return row ? summaryOf(row) : null
 }
 
 /** The maps in effect of the Sponsor whose published page has the handle (for the signed-in caller). */
@@ -78,9 +93,37 @@ export async function readStartable(request: { treeId: string; at: string; count
   return byNode
 }
 
-/** The map of a published Sponsor's page as anybody reads it (no lighting); null for none. */
-export async function readPublicPageMap(handle: string): Promise<Graph | null> {
-  return graphOf(await publicQuery<Row>(TREE.publicPageTree, { handle: handle.toLowerCase() }, 500))
+/** Q122d: the same as {@link readStartable}, each quiz as the feed's card (its end, reward and cover). */
+export async function readStartableCards(request: { treeId: string; at: string; country: string | null;
+  mainlandChina?: boolean }): Promise<Map<string, FeedCard[]>> {
+  const rows = (await runQuery<Row>(PLAY.feed, { params: { at: request.at, country: request.country,
+    tree: request.treeId, mainlandChina: request.mainlandChina ?? false }, limit: 200 })).items
+  const byNode = new Map<string, FeedCard[]>()
+  for (const row of rows) {
+    const node = str(row.treeNodeId)
+    if (!node) continue
+    byNode.set(node, [...(byNode.get(node) ?? []), feedCard(row)])
+  }
+  return byNode
+}
+
+/** Q122d: how many people have lit each node of the map (`qb.app.tree-lit-counts`; none under the minimum group). */
+export async function readLitCounts(treeId: string): Promise<Map<string, number>> {
+  const rows = (await runQuery<Row>(TREE.litCounts, { params: { treeId }, limit: 500 })).items
+  return new Map(rows.map((row) => [String(row.nodeId), num(row.litCount)]))
+}
+
+/**
+ * The maps of a published Sponsor's page as anybody reads them (no lighting), each on its own (Q118: a Sponsor has up
+ * to ten), in the order the rows first name them; none when there is none.
+ */
+export async function readPublicPageMaps(handle: string): Promise<Graph[]> {
+  const byTree = new Map<string, Row[]>()
+  for (const row of await publicQuery<Row>(TREE.publicPageTree, { handle: handle.toLowerCase() }, 500)) {
+    const treeId = String(row.treeId)
+    byTree.set(treeId, [...(byTree.get(treeId) ?? []), row])
+  }
+  return [...byTree.values()].map(graphOf).filter((graph): graph is Graph => graph !== null)
 }
 
 // ---- the Sponsor's own (qb.sponsor.trees / tree-versions / tree) -------------------------------------------------
@@ -136,6 +179,8 @@ export interface SponsorVersion {
   runningBound: Map<string, number>
   /** F-S5b: each node's certificate names as the version has them (null: none); the editor sends them back as read. */
   certificateNames: Map<string, I18nText | null>
+  /** Q118a2: the achievement each node grants (null: none); the editor sends it back as read. */
+  achievementIds: Map<string, string | null>
 }
 
 export async function readSponsorVersion(map: Pick<SponsorMap, 'treeId' | 'name' | 'description'>,
@@ -151,6 +196,7 @@ export async function readSponsorVersion(map: Pick<SponsorMap, 'treeId' | 'name'
       { count: row.answeredUnlit == null ? null : num(row.answeredUnlit), countedOn: String(row.countedOn) }])),
     runningBound: new Map(rows.map((row) => [String(row.nodeId), num(row.runningBound)])),
     certificateNames: new Map(rows.map((row) => [String(row.nodeId), json<I18nText | null>(row.certificateNames, null)])),
+    achievementIds: new Map(rows.map((row) => [String(row.nodeId), str(row.achievementId)])),
   }
 }
 
@@ -196,6 +242,24 @@ export async function readReferenceableNodes(): Promise<ReferenceableNode[]> {
     nodeId: String(row.nodeId),
     name: json<I18nText>(row.name, {}),
   }))
+}
+
+/** An achievement a condition of the Sponsor's graph may name (`qb.sponsor.condition-achievements`, Q118a2-2). */
+export interface ConditionAchievement {
+  achievementId: string
+  name: I18nText
+  /** The official Sponsor's (`qb.achievement.official-owner`), not the caller's own. */
+  official: boolean
+}
+
+/** The achievements in use the editor names (the caller's own and the official Sponsor's); none for another's graph. */
+export async function readConditionAchievements(treeId: string): Promise<ConditionAchievement[]> {
+  return (await runQuery<Row>(TREE.sponsorConditionAchievements, { params: { treeId }, limit: 1000 })).items
+    .map((row) => ({
+      achievementId: String(row.achievementId),
+      name: json<I18nText>(row.name, {}),
+      official: row.official === true,
+    }))
 }
 
 /** A version of the Sponsor's graph (`qb.sponsor.tree-versions`), newest first. */

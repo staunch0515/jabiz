@@ -25,14 +25,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * F-LAUNCH Q1 (plan test item 16): {@link PackagePlan} plans every shared case as the sponsor page's {@code planImport}
- * does. The cases ({@code package-plan-cases.json}) and the page's plans of them ({@code package-plan-expected.json},
- * the reference, written by {@code package.plan.cases.test.ts}) are in {@code quizbuks-web/sponsor/src/profile}; the
- * summary is made here as there: a document is its question count, its bytes in a request and a digest of its JSON
- * with the keys sorted, every other part is written out.
+ * did. The cases ({@code package-plan-cases.json}) and the page's plans of them ({@code package-plan-expected.json},
+ * written by {@code package.plan.cases.test.ts} before Q119g removed the page's package) are in
+ * {@code src/test/resources/sponsorpackage}; the summary is made here as it was there: a document is its question count,
+ * its bytes in a request and a digest of its JSON with the keys sorted, every other part is written out.
+ *
+ * <p>A deliberate change of the plan rewrites the expected plans from this side:
+ * {@code PACKAGE_PLAN_EXPECTED_UPDATE=1 ./gradlew :quizbuks:test --tests '*PackagePlanCasesTest'}; review the diff.
  */
 class PackagePlanCasesTest {
 
-    private static final Path DIR = Path.of("../../quizbuks-web/sponsor/src/profile");
+    static final Path DIR = Path.of("src/test/resources/sponsorpackage");
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     @TestFactory
@@ -42,8 +45,11 @@ class PackagePlanCasesTest {
         List<Object> expected = array(object(JSON.readValue(
             Files.readString(DIR.resolve("package-plan-expected.json")), Object.class)).get("cases"));
         List<Object> cases = array(file.get("cases"));
-        assertThat(expected).hasSize(cases.size());
         Map<String, Object> packages = object(file.get("packages"));
+        if ("1".equals(System.getenv("PACKAGE_PLAN_EXPECTED_UPDATE"))) {
+            expected = writeExpected(cases, packages);
+        }
+        assertThat(expected).hasSize(cases.size());
         List<DynamicTest> tests = new ArrayList<>();
         for (int i = 0; i < cases.size(); i++) {
             Map<String, Object> planCase = object(cases.get(i));
@@ -56,6 +62,24 @@ class PackagePlanCasesTest {
             }));
         }
         return tests.stream();
+    }
+
+    /** Writes the plans of the cases as this side makes them (only when asked: the page's plans are the reference). */
+    private static List<Object> writeExpected(List<Object> cases, Map<String, Object> packages) throws Exception {
+        List<Object> plans = new ArrayList<>();
+        for (Object planCase : cases) {
+            Map<String, Object> plan = new LinkedHashMap<>();
+            plan.put("name", object(planCase).get("name"));
+            plan.put("summary", summaryOf(object(planCase), packages));
+            plans.add(plan);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("about", "F-LAUNCH Q1: the plans of package-plan-cases.json, written by package.plan.cases.test.ts until "
+            + "Q119g; since then by PackagePlanCasesTest when PACKAGE_PLAN_EXPECTED_UPDATE=1.");
+        out.put("cases", plans);
+        Files.writeString(DIR.resolve("package-plan-expected.json"),
+            JSON.writerWithDefaultPrettyPrinter().writeValueAsString(out) + "\n");
+        return plans;
     }
 
     @Test

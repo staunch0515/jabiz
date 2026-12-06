@@ -5,7 +5,6 @@ import {
   EntryLayoutProvider,
   EnvironmentBadge,
   MAIL_LINK_PAGES,
-  ConfirmDialog,
   MailLinkPage,
   MailUnsubscribe,
   OfflineBanner,
@@ -22,12 +21,13 @@ import {
   useEntryNotices,
 } from '@jabiz/ui'
 import { QueryClientProvider, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, LogIn, LogOut, Store } from 'lucide-react'
+import { ArrowLeft, FileText, LogIn, LogOut, Store } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from './messages'
 import { takerHandleOf, TakerPage, verifyKeyOf, VerifyPage } from './certificates/PublicCertificates'
 import { ACCOUNT_SECURITY_PATH, AccountPage, isAccountPath, rememberLinked } from './pages/AccountPage'
+import './pages/account/authTexts'
 import { VideoStage } from './video/stage'
 import { UpdatePill } from './frame/TopPill'
 import { FeedControlsProvider, FeedFiltersButton, FeedPage } from './pages/FeedPage'
@@ -37,12 +37,15 @@ import { PlayPage } from './pages/PlayPage'
 import { PublicationPage } from './pages/PublicationPage'
 import { PROFILE_QUERY } from './pages/ProfileForm'
 import { ResultPage } from './pages/ResultPage'
+import { ReviewPage } from './pages/ReviewPage'
 import { RedeemPage } from './pages/RedeemPage'
 import { WelcomePage } from './pages/WelcomePage'
 import { AboutPage } from './pages/AboutPage'
+import { OssLicensePage, OssLicensesPage } from './pages/OssLicensesPage'
+import { OSS_LICENSES_PATH, ossLicenseOf } from './pages/ossPaths'
 import { IntroPage, introSeen, rememberSeen } from './pages/IntroPage'
 import { BrandMark, Wordmark } from './qb/Illustrations'
-import { StickyHead, SubHead, TakerAvatar, usePageHasOwnHead } from './frame/Header'
+import { HomeHead, SubHead, usePageHasOwnHead } from './frame/Header'
 import { inboxItemOf, INBOX_PATH } from './inbox/api'
 import { MY_SPONSOR_PATH, MY_SPONSOR_QUERY, readFigures, useMySponsor } from './mysponsor/api'
 import { MySponsorPage, SPONSOR_CONSOLE } from './mysponsor/MySponsorPage'
@@ -55,19 +58,21 @@ import { InboxPage } from './inbox/InboxPage'
 import { forgetAttempts } from './play/storage'
 import { itemPage } from './routes'
 import { AppFrame } from './frame/AppFrame'
-import { INBOX_REWARDS_PATH, legacyTarget, MY_PASSES_PATH, PRIZES_PATH, SEARCH_PATH, FINISHED_PATH, UNFINISHED_PATH } from './frame/areas'
+import { INBOX_REWARDS_PATH, legacyTarget, MY_PASSES_PATH, passShowOf, PRIZES_PATH, SEARCH_PATH, FINISHED_PATH, UNFINISHED_PATH, reviewOf } from './frame/areas'
 import { useSignOut } from './frame/signOut'
 import { PrizesPage } from './pages/PrizesPage'
 import { MyPassesPage } from './pass/MyPassesPage'
 import { pendingRedeem, redeemPath, rememberRedeem } from './redeemReturn'
 import { signInOrder, useUnifiedSignIn } from './signin'
+import { SignInAbove } from './signin/FromCard'
 import { InAppBrowserNotice, useInAppNotice } from './install'
 import { readMyProfile } from './qb/api'
 import { ConsentGate, LegalLink, newQbQueryClient } from './qb/ConsentGate'
-import { HelpPage } from './qb/HelpPage'
-import { AskPanel } from './help/AskPanel'
-import { AreaHeader, isFirstLevel } from './frame/AreaHeader'
-import { notePage } from './help/pages'
+import { HELP_THREAD_PARAM } from './qb/help'
+import { FaqAnswerPage, HelpAskPage, TakerHelpPage } from './help/TakerHelpPage'
+import { isFirstLevel } from './frame/AreaHeader'
+import { TitleLead } from './frame/PageLead'
+import { faqOf, HELP_ASK_PATH, helpThreadPath, notePage } from './help/pages'
 import { LEGAL } from './qb/ids'
 import { legalKindOf } from './qb/legal'
 import { EntryLegalLinks, LegalLinks } from './qb/LegalLinks'
@@ -88,11 +93,17 @@ import { HANDLED_PATH, STAFF_PATH } from './staff/api'
 import { SCAN_PATH, ScanPage } from './scan/ScanPage'
 import { StaffDeskPage } from './staff/StaffDeskPage'
 import { PassPage } from './pass/PassPage'
+import { PassShowPage } from './pass/PassShowPage'
 import { StaffHandledPage } from './staff/StaffHandledPage'
 import { PayoutPage } from './wallet/PayoutPage'
 import { WalletPage } from './wallet/WalletPage'
 import { MaintenanceRedirect } from './maintenance'
-import { MapPage, MapsPage } from './maps/MapsPage'
+import { BecomeSponsorPage } from './become/BecomeSponsorPage'
+import { BECOME_SCHOLAR_PATH, BECOME_SPONSOR_PATH } from './become/paths'
+import { ScholarIntro } from './become/ScholarIntro'
+import { MapsPage } from './maps/MapsPage'
+import { questionsOf } from './qb/customItems'
+import { QuestionsPage } from './questions/QuestionsPage'
 import { upOf } from './frame/up'
 import './frame/messages'
 import { SETTINGS_PATH } from './pages/accountPaths'
@@ -188,36 +199,22 @@ function Header({ search = false, welcome = false }: { search?: boolean; welcome
   const signOut = useSignOut()
   const { path } = useLocation()
   const own = usePageHasOwnHead()
-  const [leaving, setLeaving] = useState(false)
   if (own) return null
-  const mark = (
-    // 2026-11-29 (the requester): the product's name beside the mark, in the page's language (BRAND.names).
-    <span className={cn('pointer-events-none absolute inset-x-0 flex items-center justify-center gap-2', search && 'md:hidden')}
-      data-testid="head-mark">
-      <BrandMark className="size-(--x-head-mark) shrink-0" />
-      <span className="truncate text-[17px] leading-5 font-bold" data-testid="head-brand">{t('brand')}</span>
-    </span>
-  )
   if (path === HOME || welcome) {
     return (
-      <StickyHead testId="header">
-        <div className="relative flex w-full items-center gap-1 pr-(--x-back-inset) pl-(--x-side)" data-head="home">
-          {search && <TakerAvatar />}
-          {mark}
-          <span className="mr-auto" />
-          {/* Q64: on the home, its filters (the way a reward is paid and the others) beside the search. */}
-          {search && <FeedFiltersButton />}
-          {/* Q68: a sponsor's own account, for a sponsor only; a dot when something needs them. */}
-          {search && <SponsorEntry current={false} />}
-          {/* F-F4: the welcome step has no bottom menu and so no "Me": signing out is here. */}
-          {welcome && (
-            <Button variant="ghost" size="sm" onClick={signOut} data-testid="sign-out">
-              <LogOut aria-hidden />
-              {t('signOut')}
-            </Button>
-          )}
-        </div>
-      </StickyHead>
+      <HomeHead claim={false} avatar={search} markOnWide={!search} actions={<>
+        {/* Q64: on the home, its filters (the way a reward is paid and the others) beside the search. */}
+        {search && <FeedFiltersButton />}
+        {/* Q68: a sponsor's own account, for a sponsor only; a dot when something needs them. */}
+        {search && <SponsorEntry current={false} />}
+        {/* F-F4: the welcome step has no bottom menu and so no "Me": signing out is here. */}
+        {welcome && (
+          <Button variant="ghost" size="sm" onClick={signOut} data-testid="sign-out">
+            <LogOut aria-hidden />
+            {t('signOut')}
+          </Button>
+        )}
+      </>} />
     )
   }
   // 2026-11-29 (the requester): a Sponsor's page has no head bar; its cover meets the top of the screen, the way back
@@ -235,28 +232,15 @@ function Header({ search = false, welcome = false }: { search?: boolean; welcome
   }
   // Q64: a page opened from another (a quiz's start page, a result) goes back in the history; a page under "Me" up to
   // the page above it (`upOf`): one back button, always in this place.
-  const item = itemPage(path)
   const up = upOf(path)
   const back = backable(path) || !up
     ? { onClick: goBack, label: tApp('nav.back') }
     : { to: up.path, label: tApp('nav.backTo', { name: tApp(up.name) }) }
-  const title = item?.page === 'p' ? tApp('frame.heads.publication')
-    : item?.page === 'result' ? tApp('frame.heads.result') : undefined
-  // Q114 D8: the way out of a quiz being answered first says what leaving means (the time runs on; the answers chosen
-  // are submitted when it is up). Submitting leaves by itself, to the result.
-  if (item?.page === 'play') {
-    return (
-      <>
-        <SubHead claim={false} back={{ onClick: () => setLeaving(true), label: tApp('nav.back') }} title={title}
-          id="frame-head-title" />
-        <ConfirmDialog open={leaving} onOpenChange={setLeaving} title={tApp('frame.leave.title')}
-          description={tApp('frame.leave.text')} cancelLabel={tApp('frame.leave.stay')} confirmLabel={tApp('frame.leave.leave')}
-          onConfirm={goBack} />
-      </>
-    )
-  }
+  // Neither the start page (`p`, board ②, Q121b) nor the result (boards ③ ③b, Q121c) takes a title from the frame:
+  // each draws its own first row.
+  // The answering page draws its own first row (board ⑧, Q120b; PlayPage claims the head) and asks before leaving.
   return (
-    <SubHead claim={false} back={back} title={title} id="frame-head-title" />
+    <SubHead claim={false} back={back} id="frame-head-title" />
   )
 }
 
@@ -268,7 +252,6 @@ function Header({ search = false, welcome = false }: { search?: boolean; welcome
  */
 function SignedIn({ path }: { path: string }) {
   const { t } = useTranslation(QB)
-  const { t: tApp } = useTranslation(APP)
   // The app's entry never locks for idleness (idle-timeout 0); the hook follows whatever the server says.
   useSessionLock()
   // Q57: the sound effects follow the taker's switch.
@@ -301,11 +284,16 @@ function SignedIn({ path }: { path: string }) {
   const legalKind = legalKindOf(path)
   if (path === WELCOME) page = <WelcomePage profile={profile.data} />
   // Q113 (2026-11-29): the help, About and the texts in the three columns, under the head of a page under the settings.
-  else if (path === HELP) page = <HelpPage audience="APP" top={<AskPanel />}
-    head={<AreaHeader area="me" id="help-title" title={t('help.title')} />} />
-  else if (path === ABOUT) page = <AboutPage head={<AreaHeader area="me" id="about-title" title={tApp('about.title', { name: t('brand') })} />} />
+  // Q122b ㊲: the help, its questions and "Ask the AI" start with their own first row (no bar with a way back).
+  else if (path === HELP) page = <TakerHelpPage />
+  else if (path === HELP_ASK_PATH) page = <HelpAskPage />
+  else if (faqOf(path)) page = <FaqAnswerPage key={path} faqId={faqOf(path)!} />
+  else if (path === ABOUT) page = <AboutPage />
+  else if (path === OSS_LICENSES_PATH) page = <OssLicensesPage />
+  else if (ossLicenseOf(path)) page = <OssLicensePage key={path} id={ossLicenseOf(path)!} />
+  // Q122c (㊺): the first row in the page (no bar), the version line under the title.
   else if (legalKind) page = <LegalPage key={legalKind} kind={legalKind}
-    head={<AreaHeader area="me" id="legal-title" title={t(`legal.kinds.${legalKind}`)} />} />
+    lead={({ title, note }) => <TitleLead icon={FileText} id="legal-title" title={title} note={note} />} />
   else if (sponsorPageOf(path)) page = <SponsorPage key={sponsorPageOf(path)} handle={sponsorPageOf(path)!} signedIn />
   else if (path === HOME) page = <FeedPage name={complete?.displayName || displayName || ''} country={country} />
   else if (path === SEARCH_PATH) page = <SearchPage name={complete?.displayName || displayName || ''} country={country} />
@@ -314,6 +302,8 @@ function SignedIn({ path }: { path: string }) {
   else if (path === UNFINISHED_PATH) page = <HistoryPage tab="unfinished" />
   else if (path === PRIZES_PATH) page = <PrizesPage />
   else if (path === MY_PASSES_PATH) page = <MyPassesPage />
+  // Q121e ㊶: a prize's pass, a page of its own.
+  else if (passShowOf(path)) page = <PassShowPage key={path} redemptionId={passShowOf(path)!} />
   else if (path === PAYOUT_PATH) page = <PayoutPage />
   else if (path === BANK_PATH) page = <BankPage />
   else if (kudosMethodOf(path)) page = <KudosMethodPage key={path} method={kudosMethodOf(path)!} />
@@ -325,8 +315,12 @@ function SignedIn({ path }: { path: string }) {
   else if (path === STAFF_PATH) page = <StaffDeskPage />
   else if (path === HANDLED_PATH) page = <StaffHandledPage />
   else if (path === MY_SPONSOR_PATH) page = <MySponsorPage />
-  else if (path === MAPS_PATH) page = <MapsPage />
-  else if (mapOf(path)) page = <MapPage key={path} treeId={mapOf(path)!} country={country} />
+  else if (path === BECOME_SPONSOR_PATH) page = <BecomeSponsorPage country={country} />
+  else if (path === BECOME_SCHOLAR_PATH) page = <ScholarIntro country={country} />
+  else if (path === MAPS_PATH) page = <MapsPage country={country} />
+  else if (mapOf(path)) page = <MapsPage treeId={mapOf(path)!} country={country} />
+  // Q119d ㉑+: a Sponsor's own questions.
+  else if (questionsOf(path)) page = <QuestionsPage key={path} sponsor={questionsOf(path)!} country={country} />
   else if (path === REFERRALS_PATH) page = <ReferralsPage />
   else if (path === CONVERSATIONS_PATH) page = <ConversationsPage />
   else if (conversationOf(path)) page = <ConversationPage key={path} conversationId={conversationOf(path)!} />
@@ -337,13 +331,15 @@ function SignedIn({ path }: { path: string }) {
   }
   else if (item?.page === 'p') page = <PublicationPage key={item.id} publicationId={item.id} country={country} />
   else if (item?.page === 'play') page = <PlayPage key={item.id} attemptId={item.id} />
-  else if (item?.page === 'result') page = <ResultPage key={item.id} attemptId={item.id} />
+  else if (item?.page === 'result') page = <ResultPage key={item.id} attemptId={item.id} country={country} />
+  // Q120c ③c: a finished attempt's answers explained.
+  else if (reviewOf(path)) page = <ReviewPage key={path} attemptId={reviewOf(path)!} />
   else if (item?.page === 'referral') page = <ReferralPage key={item.id} referralId={item.id} />
   else if (item?.page === 'redeem') page = <RedeemPage key={item.id} scannedKey={item.id} />
   else if (item?.page === 'pass') page = <PassPage key={item.id} passKey={item.id} />
   else page = <PageState kind="notFound" titleAs="h1" description={t('notFound')} />
   // The navigation is the app's; the welcome step stands alone, and answering keeps the screen to the question.
-  const nav = path !== WELCOME && item?.page !== 'play'
+  const nav = path !== WELCOME && path !== SCAN_PATH && item?.page !== 'play'
   const pages = (
     <AppFrame nav={nav}>
       <Header search={nav} welcome={path === WELCOME} />
@@ -357,13 +353,16 @@ function SignedIn({ path }: { path: string }) {
         nav && 'pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom)+1rem)] md:pb-4',
         // Q114 M3: where the floating scan button is, the last row scrolls up clear of it too (its share, its picture).
         nav && isFirstLevel(path) && 'pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom)+var(--x-fab-room)+1rem)]',
-        (path === HOME || item?.page === 'p') && 'pt-0')}>
+        (path === HOME || item?.page === 'p') && 'pt-0', item?.page === 'play' && 'py-0',
+        // Board ③b: a short result keeps its two buttons at the bottom of the screen, right on the menu (Q121c2): the
+        // page fills the screen and leaves room for the menu only, not the 1rem under the last row (the buttons' own bar
+        // has its padding).
+        item?.page === 'result' && 'flex-1 pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom))]')}>
         <OfflineBanner />
         {/* 2026-11-28: a new version is a pill under the header (x.com's "Show new posts"), not a band. */}
         <UpdatePill />
         <VerifyEmailBanner />
         {page}
-        {publicPage && <LegalLinks kinds={LEGAL.appKinds} className="border-t pt-4" />}
       </main>
     </AppFrame>
   )
@@ -390,8 +389,12 @@ function PublicPage({ path, signedIn, sponsorSite = false, children }: { path: s
   const { t } = useTranslation(QB)
   const { t: tApp } = useTranslation(APP)
   const kind = legalKindOf(path)
-  const page = children ? children : path === HELP ? <HelpPage audience="APP" top={<AskPanel />} />
+  const faqId = faqOf(path)
+  const page = children ? children : path === HELP ? <TakerHelpPage />
+    : faqId ? <FaqAnswerPage key={faqId} faqId={faqId} />
     : path === ABOUT ? <AboutPage />
+    : path === OSS_LICENSES_PATH ? <OssLicensesPage />
+    : ossLicenseOf(path) ? <OssLicensePage key={path} id={ossLicenseOf(path)!} />
     : kind ? <LegalPage key={kind} kind={kind} />
     : null
   const back = signedIn ? HOME : itemPage(path) || sponsorPageOf(path) ? `/login?next=${encodeURIComponent(path)}`
@@ -440,15 +443,27 @@ function PublicPage({ path, signedIn, sponsorSite = false, children }: { path: s
       <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-4">
         <OfflineBanner />
         {page}
-        <LegalLinks kinds={LEGAL.appKinds} className="border-t pt-4" />
+        {/* Signed in, no page ends with the row of text links (Q122e): they are rows of Settings and About. */}
+        {!signedIn && hasLegalLinks(path) && <LegalLinks kinds={LEGAL.appKinds} className="border-t pt-4" />}
       </main>
     </div>
   )
 }
 
+/**
+ * Whether a public page read signed out ends with the row of text links to the help and the texts: the help and About
+ * and the pages under them have none (boards ㊲ ㊳ ㊳b ㊳c, Q122b2: About has the texts as rows of its own, and loose
+ * text links are not wanted); the texts themselves and a Sponsor's pages keep it. Signed in, no page has it (Q122e).
+ */
+function hasLegalLinks(path: string): boolean {
+  return !(path === HELP || faqOf(path) !== null || path === ABOUT || path === OSS_LICENSES_PATH
+    || ossLicenseOf(path) !== null)
+}
+
 /** Whether a path is one of the pages anybody may read. */
 function isPublic(path: string): boolean {
-  return path === HELP || path === ABOUT || legalKindOf(path) !== null
+  return path === HELP || path === ABOUT || path === OSS_LICENSES_PATH || ossLicenseOf(path) !== null
+    || faqOf(path) !== null || legalKindOf(path) !== null
 }
 
 /**
@@ -473,6 +488,8 @@ function EntryPages({ children }: { children: ReactNode }) {
   return (
     <EntryLayoutProvider
       look="open"
+      // Q122b (boards ㉞ ㉞c ㉞e): the fields' names above them, as on every entry page.
+      fieldLabels="above"
       mark={<BrandMark className="size-full" />}
       brand={t('brand')}
       notices={notices}
@@ -518,7 +535,14 @@ function Routes() {
   if (MAIL_PAGES.has(path)) {
     // A new address's link finishes signing up there (Q113f-2): its name, and where the texts are.
     return frame(<MailLinkPage {...navigation} page={path.slice('/auth/'.length)} brand={brand}
-      signInPath="/login" passwordResetPath="/password-reset" signUpNote={terms} />)
+      signInPath="/login" passwordResetPath="/password-reset" signUpNote={terms}
+      // ㉟j: where the passkeys are managed, the row under "Add a passkey".
+      passkeysPath={ACCOUNT_SECURITY_PATH}
+      // ㉖d: the board's words, and no way back to signing in (whoever has no app has nothing to sign in to here).
+      accountDeletionRequest={{
+        title: tApp('set.deletionRequest.title'), hint: tApp('set.deletionRequest.hint'),
+        submitLabel: tApp('set.deletionRequest.send'), below: tApp('set.deletionRequest.below'), back: false,
+      }} />)
   }
   if (path === '/login/oidc') {
     return frame(<OidcCallback brand={brand} fallbackPath={HOME}
@@ -535,13 +559,17 @@ function Routes() {
       onBack={() => navigate('/login', { replace: true })} />)
   }
   if (!ready) return <PageState kind="loading" />
+  // Q122b: the AI help moved to a page of its own; the inbox's older links (`/help?thread=`) open the conversation there.
+  const helpThread = path === HELP ? new URLSearchParams(search).get(HELP_THREAD_PARAM) : null
+  if (helpThread) return <Redirect to={helpThreadPath(helpThread)} />
+  // Signed out, "Ask the AI" asks to sign in first and comes back.
+  if (path === HELP_ASK_PATH && !signedIn) return <Redirect to={`/login?next=${encodeURIComponent(path + search)}`} />
   // Signed in, the help, About and the texts are pages of the app's frame (rows of the settings); signed out, their own.
   if (isPublic(path) && !signedIn) return <PublicPage path={path} signedIn={false} />
   // Q77: a certificate's verify page and a taker's public certification page, anybody's.
   const verifyKey = verifyKeyOf(path)
-  if (verifyKey) {
-    return <PublicPage path={path} signedIn={signedIn}><VerifyPage key={verifyKey} verifyKey={verifyKey} /></PublicPage>
-  }
+  // Q122c (㊻): a page of its own, signed in or not: the brand at the top, no bar, no way back but the gesture.
+  if (verifyKey) return <VerifyPage key={verifyKey} verifyKey={verifyKey} />
   const takerHandle = takerHandleOf(path)
   if (takerHandle) {
     return <PublicPage path={path} signedIn={signedIn}><TakerPage key={takerHandle} handle={takerHandle} /></PublicPage>
@@ -568,8 +596,9 @@ function Routes() {
   // Where signing in leads: a page of the app the person came from (a share link's), else home.
   const next = new URLSearchParams(search).get('next')
   const afterSignIn = next && next.startsWith('/') && !next.startsWith('//') ? next : HOME
-  // Signed in, the pages of signing up and asking for a new password lead home.
-  if (signedIn && (path === '/signup' || path === '/password-reset')) return <Redirect to={HOME} />
+  // Signed in, the page of signing up leads home. Asking for a password link stays open: an account that never set a
+  // password sets its first one there (board ㉙b leads to ㉞e).
+  if (signedIn && path === '/signup') return <Redirect to={HOME} />
   if (path === '/password-reset') {
     return frame(<PasswordResetRequest {...navigation} brand={brand} signInPath="/login" />)
   }
@@ -602,7 +631,14 @@ function Routes() {
       // link being its button, the texts under it; the tabs, the link's own button and the password form give way.
       // 2026-11-29 (platform 17zz33): the title shows, "Sign in or sign up" and the line under it, so that the page says
       // it is both (the requester could not tell which it was).
-      flow="continue" showTitle below={unified ? terms : undefined}
+      // Q122b (boards ㉞ ㉞b ㉞c, v144 and v197): no visible title, the slogan or the quiz the person came from above
+      // the form, what "continue" does between the address and the button, and on the password step how to get an
+      // account; the texts are accepted on the welcome step, linked in the footer (the sentence above them is gone).
+      flow="continue" above={<SignInAbove next={next} />} fieldHint={unified ? tApp('entry.fieldHint') : undefined}
+      below={unified ? (step) => (step === 'password'
+        // ㉞c only: once the password is refused (㉞d) the sentence goes (index.css, Q122b2).
+        ? <span data-qb="password-hint" data-testid="signin-password-hint">{tApp('entry.passwordHint')}</span>
+        : null) : undefined}
       order={(language) => signInOrder(language, !!unified)} oidcLayout="buttons" emailLink userNameLabel="email"
       passkey />)
   }

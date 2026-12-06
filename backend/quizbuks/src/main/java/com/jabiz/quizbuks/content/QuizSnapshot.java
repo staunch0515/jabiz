@@ -93,6 +93,11 @@ public record QuizSnapshot(String title, String intro, UUID cover, Integer timeL
         return "q" + question + ".stem";
     }
 
+    /** Q119b: the key of a question's explanation in a {@link Language}. */
+    public static String explanationKey(int question) {
+        return "q" + question + ".explanation";
+    }
+
     public static String questionImageKey(int question) {
         return "q" + question + ".image";
     }
@@ -173,11 +178,19 @@ public record QuizSnapshot(String title, String intro, UUID cover, Integer timeL
      * @param selection  a survey's question: {@code SINGLE} or {@code MULTIPLE} ({@link QbContent}); null for a scored
      *                   question (and for a survey's question not yet set, which a version does not accept)
      * @param difficulty F-S7: {@link QuestionDifficulty}'s code; null when not set
+     * @param explanation Q119b: why the right answer is right (Markdown), shown once the attempt is finished; null when
+     *                   not written
      */
     public record Question(int no, String stem, UUID image, int points, List<Option> options, String selection,
-        String difficulty) {
+        String difficulty, String explanation) {
         public Question {
             options = List.copyOf(Objects.requireNonNull(options, "options must not be null"));
+        }
+
+        /** As before Q119b: no explanation written. */
+        public Question(int no, String stem, UUID image, int points, List<Option> options, String selection,
+            String difficulty) {
+            this(no, stem, image, points, options, selection, difficulty, null);
         }
 
         /** As before F-S7: no difficulty set. */

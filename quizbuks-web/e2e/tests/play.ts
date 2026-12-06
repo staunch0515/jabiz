@@ -12,11 +12,11 @@ const SPONSOR_WALLETS = 'urn:jabiz:dataset:sponsor:QbWallet'
 const SPONSOR_TOPUPS = 'urn:jabiz:dataset:sponsor:QbTopUp'
 
 /** An approved sponsor with a balance: a top-up paid at the Stripe stub's checkout. */
-export async function fundedSponsor(request: APIRequestContext) {
+export async function fundedSponsor(request: APIRequestContext, company = unique('Quiz Co ')) {
   const email = await verifiedUser(request, 'sponsor', 'Sora')
   const token = await tokenOf(request, email, PASSWORD, 'sponsor')
   const applied = await run(request, token, 'QB_SPONSOR_APPLY', { displayName: 'Sora',
-    company: unique('Quiz Co '), acceptTerms: true })
+    company, acceptTerms: true })
   if (applied.approval === 'PENDING') {
     await run(request, await reviewerFor(request, token), 'APPROVAL_DECIDE', { requestId: applied.approvalRequestId,
       decision: 'APPROVE' })
@@ -68,12 +68,21 @@ export async function untilLive(request: APIRequestContext, token: string, publi
 
 
 /**
- * Searches the feed as a taker does (Q63, Q113 §9.2): the search's entry of the bottom menu (the left column on a wide
- * screen), the box in its head, and waits for the results (the home's cards, on the search's page).
+ * The home's feed searched (`/?q=`, the address the home still answers): the home's cards, with their menus and videos,
+ * of the test's own publications only. The search's page lists compact rows since Q122a (board ⑫): `searchQuizzes`.
  */
 export async function searchHome(page: Page, text: string) {
+  await page.goto(`/taker/?q=${encodeURIComponent(text)}`)
+  await expect(page.getByTestId('feed-searched')).toBeVisible()
+}
+
+/**
+ * Searches as a taker does (Q63, Q113 §9.2, Q122a): the search's entry of the bottom menu (the left column on a wide
+ * screen), the box in its head, Enter; waits for the tab of quizzes.
+ */
+export async function searchQuizzes(page: Page, text: string) {
   await takerArea(page, 'search').click()
   await page.getByTestId('feed-search').fill(text)
-  await page.getByTestId('feed-search-submit').click()
-  await expect(page.getByTestId('feed-searched')).toBeVisible()
+  await page.getByTestId('feed-search').press('Enter')
+  await expect(page.getByTestId('search-results')).toHaveAttribute('data-tab', 'quizzes')
 }

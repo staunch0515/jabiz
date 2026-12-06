@@ -29,7 +29,7 @@ test.beforeEach(async ({ request }) => {
 
 type Row = Record<string, unknown>
 
-test('a Taker lights a node: the certificate is in the app, its PDF is issued on the first download, anybody verifies it, the holder turns the link off and on, and a deleted account leaves nothing',
+test('a Taker lights a node: the achievement is in the app and leads to its certificate, its PDF is issued on the first request, anybody verifies it, the holder turns the link off and on, and a deleted account leaves nothing',
   async ({ page, browser, baseURL, request }) => {
     test.setTimeout(420_000)
     const certificate = unique('Fair dealing certificate ')
@@ -44,29 +44,27 @@ test('a Taker lights a node: the certificate is in the app, its PDF is issued on
     const key = String(issued.verifyKey)
     expect(issued).toMatchObject({ source: 'NODE', shared: true, revokedAt: null, runId: null, heldUntil: null })
 
-    // The app lists it; nothing is "paused" any more.
+    // ⑲ (Q123b): the app lists it as an achievement held, leading to its own page ⑲c.
     await signIn(page, '/taker/', me.email)
     await expect(page.getByTestId('home')).toBeVisible()
     await page.goto('/taker/account/certificates')
-    const item = page.getByTestId('certificate-item').filter({ hasText: certificate })
+    const item = page.getByTestId('achievement-held').filter({ hasText: certificate })
     await expect(item).toBeVisible()
-    await expect(page.getByTestId('certificates-paused')).toHaveCount(0)
-    await expect(item.getByTestId('certificate-issuer')).toBeVisible()
-    await expect(item.getByTestId('certificate-dates')).toContainText('Lit on')
-    // Q114 C9: the link is copied, not shown.
-    await expect(item.getByTestId('certificate-link')).toHaveCount(0)
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
-    await item.getByTestId('certificate-copy').click()
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain(`/taker/verify/${key}`)
-    await accessibleInBoth(page, 'app certificates')
+    await expect(item).toHaveAttribute('href', `/taker/account/certificates/${issued.certificateId}`)
+    await accessibleInBoth(page, 'app achievements')
 
-    // The first download issues the PDF (from the keyboard); it is a PDF.
+    // ⑲c: the check link (on), copy, and the PDF: the first download issues it; it is a PDF.
+    await item.click()
+    await expect(page.getByTestId('certificate-detail')).toBeVisible()
+    await expect(page.getByTestId('certificate-detail-name')).toHaveText(certificate)
+    await expect(page.getByTestId('certificate-share')).toBeChecked()
+    await expect(page.getByTestId('certificate-link-url')).toContainText(`/verify/${key}`)
+    await accessibleInBoth(page, 'app achievement detail')
     const downloading = page.waitForEvent('download')
-    await item.getByTestId('certificate-download').focus()
-    await page.keyboard.press('Enter')
+    await page.getByTestId('certificate-download').click()
     const download = await downloading
-    expect(download.suggestedFilename()).toMatch(/\.pdf$/i)
-    expect(readFileSync(await download.path()!).subarray(0, 4).toString()).toBe('%PDF')
+    const file = await download.path()
+    expect(readFileSync(file).subarray(0, 4).toString()).toBe('%PDF')
     // The row now has its document: it was issued once, by the holder.
     await expect.poll(async () => ((await run(request, me.token, 'QB_MY_CERTIFICATIONS', {}))
       .certificates as Row[])[0].runId, { message: 'the PDF is recorded', timeout: 30_000 }).not.toBeNull()
@@ -81,27 +79,23 @@ test('a Taker lights a node: the certificate is in the app, its PDF is issued on
     await accessibleInBoth(first.visitor, 'certificate verify page')
     await first.close()
 
-    // The holder turns the link off, with the keyboard: the page says only that.
-    const toggle = item.getByTestId('certificate-share')
-    await toggle.focus()
-    await page.keyboard.press('Space')
-    await expect(toggle).not.toBeChecked()
-    await expect(item.getByTestId('certificate-share-hint')).toContainText('turned off')
-    await expect(item.getByTestId('certificate-copy')).toHaveCount(0)
+    // The holder turns the link off on ⑲c: the link box folds; the verify page says only that it is off.
+    await page.getByTestId('certificate-share').click()
+    await expect(page.getByTestId('certificate-share')).not.toBeChecked()
+    await expect(page.getByTestId('certificate-link-box')).toHaveCount(0)
     await expect.poll(() => stateOfVerifyPage(browser, baseURL, key), { message: 'the page says it is turned off',
       timeout: 90_000 }).toBe('DISABLED')
     const off = await verifyPage(browser, baseURL, key)
-    await expect(off.visitor.getByTestId('verify-state')).toHaveText('Link turned off')
+    await expect(off.visitor.getByTestId('verify-state')).toHaveText('Link closed')
     await expect(off.visitor.getByTestId('verify-disabled')).toBeVisible()
     await expect(off.visitor.getByTestId('verify-holder')).toHaveCount(0)
     await expect(off.visitor.getByText(certificate)).toHaveCount(0)
     await accessibleInBoth(off.visitor, 'certificate verify page, link turned off')
     await off.close()
 
-    // Turned on again: the same number is valid.
-    await toggle.focus()
-    await page.keyboard.press('Space')
-    await expect(toggle).toBeChecked()
+    // Turned on again on ⑲c: the same number is valid.
+    await page.getByTestId('certificate-share').click()
+    await expect(page.getByTestId('certificate-link-box')).toBeVisible()
     await expect.poll(() => stateOfVerifyPage(browser, baseURL, key), { message: 'the page is valid again',
       timeout: 90_000 }).toBe('VALID')
 
@@ -154,16 +148,16 @@ test('a Sponsor lights an operator\'s copy on the challenges tab: the certificat
     // The operator's name is the issuer (the copy is the operator's).
     expect(String(issued.issuerName)).toContain('operator')
 
-    // The certificates tab of the Sponsor hub.
+    // The certificates, a card on the challenges page under the Sponsor's name (Q119g, board S37); the old address
+    // leads there.
     await signIn(page, '/sponsor/', sponsor.email)
-    await expect(page.getByTestId('dashboard-status')).toBeVisible()
-    await page.goto('/sponsor/profile')
-    await page.getByTestId('page-tab-certificates').focus()
-    await page.keyboard.press('Enter')
-    await expect(page).toHaveURL(/\/profile\/certificates$/)
+    await expect(page.getByTestId('today-status')).toBeVisible()
+    await page.goto('/sponsor/company/certificates')
+    await expect(page).toHaveURL(/\/company\/challenges$/)
+    await expect(page.getByTestId('s37-certificates')).toBeVisible()
     const item = page.getByTestId('certificate-item').filter({ hasText: certificate })
     await expect(item).toBeVisible()
-    await expect(item.getByTestId('certificate-issuer')).toContainText('operator')
+    await expect(item.getByTestId('certificate-from')).toContainText('operator')
     await expect(item.getByTestId('certificate-link')).toHaveCount(0)
     await expect(item.getByTestId('certificate-copy')).toBeVisible()
     await accessibleInBoth(page, 'sponsor certificates')
@@ -199,18 +193,20 @@ test('the public pages say there is nothing to verify for an unknown number, and
     await signIn(page, '/taker/', me.email)
     await expect(page.getByTestId('home')).toBeVisible()
     await page.goto('/taker/account/certificates')
-    await expect(page.getByTestId('certificates-none')).toBeVisible()
-    await accessibleInBoth(page, 'app certificates, none')
+    // ⑲b: none yet.
+    await expect(page.getByTestId('achievements-empty')).toBeVisible()
+    await accessibleInBoth(page, 'app achievements, none')
 
-    // The public page: a name of the taker's own, then on; with no certificate it is not available.
+    // The public page: turned on, it asks for an address first (the sheet), then it is on; with no certificate it is
+    // not available.
     const handle = unique('cert-').toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 30).replace(/-+$/, '')
-    await page.getByTestId('certificates-handle').fill(handle)
-    await page.getByTestId('certificates-handle-save').click()
     const on = page.getByTestId('certificates-page-on')
-    await expect(on).toBeEnabled()
     await on.focus()
     await page.keyboard.press('Space')
-    await expect(page.getByTestId('certificates-page-link')).toBeVisible()
+    await page.getByTestId('certificates-handle').fill(handle)
+    await page.getByTestId('certificates-handle-save').click()
+    await expect(on).toBeChecked()
+    await expect(page.getByTestId('certificates-page-url')).toContainText(`/u/${handle}`)
     const context = await browser.newContext({ baseURL })
     const visitor = await context.newPage()
     await visitor.goto(`/taker/u/${handle}`)
@@ -222,5 +218,5 @@ test('the public pages say there is nothing to verify for an unknown number, and
     await context.close()
     await on.focus()
     await page.keyboard.press('Space')
-    await expect(page.getByTestId('certificates-page-link')).toBeHidden()
+    await expect(page.getByTestId('certificates-page-address')).toBeHidden()
   })

@@ -67,6 +67,8 @@ public class TakerErasure {
                     // Found by who claimed them, not by who sent them as the sponsor's are (decision D62 item 8).
                     ErasedEntity.delete(QbInvitations.INVITATION, "userId", "email"),
                     ErasedEntity.delete(QbRewards.STAFF, "userId"),
+                    // Q121e: their staff code goes with them (a new account gets a new one).
+                    ErasedEntity.delete(com.jabiz.quizbuks.reward.StaffCodes.ENTITY, "userId"),
                     // Q89c: the taker's passes go with them (only hashes, but the rows say whose prize).
                     ErasedEntity.delete(QbRewards.PASS, "userId"),
                     // Q82: the sponsors they blocked (their conversations stay, holding only their id; what they wrote
@@ -92,7 +94,19 @@ public class TakerErasure {
                     // F-S2b1: the nodes they lit stay as records holding their id only (the nodes' counts rest on
                     // them); what lit them and why a lighting was revoked go.
                     ErasedEntity.keep(com.jabiz.quizbuks.tree.QbTrees.LIT, "subjectId", "basis"),
-                    ErasedEntity.keep(com.jabiz.quizbuks.tree.QbTrees.REVOCATION, "subjectId", "reason"));
+                    ErasedEntity.keep(com.jabiz.quizbuks.tree.QbTrees.REVOCATION, "subjectId", "reason"),
+                    // Q118d: the achievements they got stay as records holding their id only (holders are counted on
+                    // them), as the lit records do; what was counted, and why an award was revoked, go. What the
+                    // rules last counted of their answers goes with them.
+                    ErasedEntity.keep(com.jabiz.quizbuks.achievement.QbAchievements.AWARD, "subjectId", "basis"),
+                    ErasedEntity.keep(com.jabiz.quizbuks.achievement.QbAchievements.AWARD_REVOCATION,
+                        "subjectId", "reason"),
+                    ErasedEntity.delete(com.jabiz.quizbuks.achievement.QbAchievements.TALLY, "subjectId"),
+                    // Q118d-2: a request to revoke what they got stays for its review and the bar it set (their id
+                    // only); why it was asked or turned down goes. Who a "judge now" run judged goes.
+                    ErasedEntity.keep(com.jabiz.quizbuks.achievement.QbAchievements.REVOKE_REQUEST, "subjectId",
+                        "reason", "rejectReason"),
+                    ErasedEntity.delete(com.jabiz.quizbuks.achievement.QbAchievements.REAWARD_ITEM, "subjectId"));
             }
 
             @Override

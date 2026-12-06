@@ -67,8 +67,12 @@ export const PLAY = {
   digitalConfirm: 'QB_DIGITAL_PRIZE_CONFIRM',
   digitalDispute: 'QB_DIGITAL_PRIZE_DISPUTE',
   feed: 'qb.app.feed',
+  /** Q122a: the search's tab "Sponsors" (board ⑫). */
+  searchSponsors: 'qb.app.search-sponsors',
   publication: 'qb.app.publication',
   publicationTiers: 'qb.app.publication-tiers',
+  /** Q121b: how many hold an achievement (the start page's reward card). */
+  achievementHolders: 'qb.app.achievement-holders',
   history: 'qb.app.history',
 } as const
 
@@ -122,8 +126,6 @@ export const CODE = {
   attemptExpired: 'QB_ATTEMPT_EXPIRED',
   attemptNotInProgress: 'QB_ATTEMPT_NOT_IN_PROGRESS',
   attemptFinished: 'QB_ATTEMPT_FINISHED',
-  /** 422 (Q75): the video to watch was not watched enough before starting. */
-  attemptWatchRequired: 'QB_ATTEMPT_WATCH_REQUIRED',
   /** 422: the terms in effect are to be accepted first (the consent prompt shows them). */
   consentRequired: 'QB_CONSENT_REQUIRED',
   /** 422: the page showed versions no longer in effect (reload them). */
@@ -168,6 +170,8 @@ export const HELP_CODE = {
 export const TREE = {
   myTrees: 'qb.app.trees',
   tree: 'qb.app.tree',
+  /** Q122d: how many have lit each node (from the minimum group up). */
+  litCounts: 'qb.app.tree-lit-counts',
   publicPageTree: 'qb.public.sponsor-page-tree',
   sponsorTrees: 'qb.sponsor.trees',
   sponsorVersions: 'qb.sponsor.tree-versions',
@@ -175,6 +179,8 @@ export const TREE = {
   sponsorBindable: 'qb.sponsor.tree-bindable-nodes',
   /** F-S3e: the platform's nodes a Sponsor's map may name in its conditions. */
   sponsorReferenceable: 'qb.sponsor.tree-referenceable-nodes',
+  /** Q118a2-2: the achievements the conditions of the caller's graph may name. */
+  sponsorConditionAchievements: 'qb.sponsor.condition-achievements',
   /** F-S3d: the Sponsor's editor (`tree.TreeProcesses`). */
   create: 'QB_TREE_CREATE',
   save: 'QB_TREE_DRAFT_SAVE',

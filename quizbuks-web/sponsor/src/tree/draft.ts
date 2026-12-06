@@ -25,6 +25,8 @@ export interface DraftNode {
    * save sends it back as it is (a save that left it out would drop the certificate), whatever the editor changed.
    */
   certificateNames?: I18nText | null
+  /** Q118a2: the achievement lighting it grants (null: none), as read; a save sends it back as it is. */
+  achievementId?: string | null
 }
 
 export interface Draft {
@@ -63,6 +65,12 @@ export function references(condition: Condition): string[] {
   return 'node' in condition ? [condition.node] : []
 }
 
+/** Q118a2-2: the achievements the condition asks for (anywhere), once each, in order. */
+export function achievementsOf(condition: Condition): string[] {
+  if (isGroup(condition)) return [...new Set(condition.items.flatMap(achievementsOf))]
+  return 'achievement' in condition ? [condition.achievement] : []
+}
+
 /** Whether "before answering" may be set on an item of this group (only the outermost group, when it is "all"). */
 export function beforeAnswerAllowed(group: Group, outermost: boolean): boolean {
   return outermost && group.op === 'ALL'
@@ -97,7 +105,9 @@ function clamp(n: number, count: number): number {
 
 function clearBeforeAnswer(item: Item): Item {
   if (isGroup(item)) return item
-  return 'node' in item ? { node: item.node } : { passed: true }
+  if ('node' in item) return { node: item.node }
+  if ('achievement' in item) return { achievement: item.achievement }
+  return { passed: true }
 }
 
 /** The group with an item added (a pass only when the whole condition has none; never "before answering"). */
@@ -117,11 +127,14 @@ export function withItemAt(group: Group, index: number, item: Item): Group {
   return { ...group, items: group.items.map((old, i) => (i === index ? item : old)) }
 }
 
-/** A node item with "before answering" set or cleared (only where allowed; a pass never). */
+/** A node or achievement item with "before answering" set or cleared (only where allowed; a pass never). */
 export function withBeforeAnswer(item: Item, on: boolean, allowed: boolean): Item {
-  if (isGroup(item) || !('node' in item)) return item
-  if (on && allowed) return { node: item.node, beforeAnswer: true }
-  return { node: item.node }
+  if (isGroup(item)) return item
+  if ('node' in item) return on && allowed ? { node: item.node, beforeAnswer: true } : { node: item.node }
+  if ('achievement' in item) {
+    return on && allowed ? { achievement: item.achievement, beforeAnswer: true } : { achievement: item.achievement }
+  }
+  return item
 }
 
 function fitN(group: Group): Group {
@@ -183,7 +196,7 @@ export interface SaveInput {
   name: I18nText
   description: I18nText | null
   nodes: { nodeId: string | null; key: string | null; name: I18nText; description: I18nText | null;
-    condition: Condition; certificateNames: I18nText | null }[]
+    condition: Condition; certificateNames: I18nText | null; achievementId: string | null }[]
 }
 
 export function saveInputOf(draft: Draft): SaveInput {
@@ -193,7 +206,8 @@ export function saveInputOf(draft: Draft): SaveInput {
     name: draft.name,
     description: draft.description,
     nodes: draft.nodes.map((node) => ({ nodeId: node.nodeId, key: node.nodeId ? null : node.key, name: node.name,
-      description: node.description, condition: node.condition, certificateNames: node.certificateNames ?? null })),
+      description: node.description, condition: node.condition, certificateNames: node.certificateNames ?? null,
+      achievementId: node.achievementId ?? null })),
   }
 }
 

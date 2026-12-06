@@ -1,108 +1,50 @@
 import { QuizProductsPanel } from '../products/QuizProductsPanel'
-import { formatDateTime } from '@jabiz/client'
 import {
   Alert,
   AlertDescription,
   AlertTitle,
   Badge,
   Button,
-  ConfirmDialog,
-  DropdownMenuTrigger,
-  DropdownMenuItem,
-  DropdownMenuContent,
-  DropdownMenu,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Input,
-  Label,
+  cn,
   notify,
   PageHeader,
   PageState,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
 } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CircleCheck, Copy, MoreHorizontal, RefreshCw, Save, Trash2 } from 'lucide-react'
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
+import { CircleCheck, RefreshCw } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AiQuestionsPanel } from '../ai/AiQuestionsPanel'
 import { SPONSOR } from '../messages'
 import { QB } from '../qb/messages'
-import { fieldProblem } from '../qb/problems'
 import { Link, navigate } from '../qb/router'
-import { cloneQuiz, deleteQuiz, isStale, publishVersion, readDraft, type LanguageStatus, type Quiz } from './api'
-import { EditingProvider, failedRemoval, formProblem, ProblemList, type Editing } from './editing'
+import { isStale, publishVersion, readDraft, readQuestionRates, readQuizChanges, readVersions,
+  searchTranslations, type LanguageStatus, type QuizChanges } from './api'
+import { EditingProvider, formProblem, ProblemList, type Editing } from './editing'
 import { HeadingForm } from './HeadingForm'
 import { QuizTopicsField } from '../topics/QuizTopicsField'
-import { LIMITS } from './limits'
 import { MaterialsPanel } from './MaterialsPanel'
-import { draftQuery, quizPath, QUIZZES_PATH, QUIZZES_QUERY, versionsQuery } from './paths'
-import { QuestionsPanel } from './QuestionsPanel'
-import { TranslationsPanel } from './TranslationsPanel'
-import { useQuizStatusLabel } from './QuizListPage'
+import { draftQuery, QUIZZES_PATH, QUIZZES_QUERY, versionsQuery } from './paths'
+import { QuestionsPanel, type ShownQuestion, useQuestionSummary } from './QuestionsPanel'
+import { AiTranslationStrip, HeadingInLanguage, LanguagesForm, MaterialsInLanguage, QuestionsInLanguage,
+  useLanguagesLeft } from './TranslationsPanel'
+import { EditorLanguageProvider, LanguageSwitch, useEditorLanguage } from '../editor/EditorLanguage'
+import { SectionOutline, type EditorSection, type SectionMark } from '../editor/EditorSections'
+import { draftIn } from '../preview/model'
+import { Thumbnail } from './ContentImage'
+import type { Draft } from './api'
 import { VersionsPanel } from './VersionsPanel'
-import { PreviewButton } from '../preview/PreviewButton'
+import { beforeVersionLine, headerState, headingSummary, languageName, materialsSummary, optionLetter,
+  productsSummary, topicsSummary, versionsSummary, type LanguageGap } from './editorSummary'
+import { readMyProducts, readMyQuizLinks } from '../products/api'
+import { PRODUCTS_QUERY } from '../products/ProductsPage'
+import { useTopicList } from '../topics/TopicParts'
+import { topicName } from '../qb/topics'
+import type { ContentLanguage } from '../qb/api'
 import { previewOfQuiz } from '../preview/paths'
 
-/** A copy of the draft as a new quiz (M-28), under a title of the sponsor's choice. */
-function CopyDialog({ quiz, open, onOpenChange }: { quiz: Quiz; open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { t } = useTranslation(SPONSOR)
-  const queryClient = useQueryClient()
-  const id = useId()
-  const [title, setTitle] = useState(() => t('editor.copyOf', { title: quiz.title }).slice(0, LIMITS.title))
-  const copy = useMutation({
-    mutationFn: () => cloneQuiz(quiz.quizId, null, title.trim()),
-    onSuccess: async (output) => {
-      onOpenChange(false)
-      notify.success(t('editor.copied'))
-      await queryClient.invalidateQueries({ queryKey: QUIZZES_QUERY })
-      navigate(quizPath(output.quizId))
-    },
-  })
-  const problem = fieldProblem(copy.error, 'title')
-  return (
-    <Dialog open={open} onOpenChange={(next) => {
-      if (!copy.isPending) onOpenChange(next)
-    }}>
-      <DialogContent data-testid="copy-dialog">
-        <form noValidate className="flex flex-col gap-4" onSubmit={(event: FormEvent) => {
-          event.preventDefault()
-          copy.mutate()
-        }}>
-          <DialogHeader>
-            <DialogTitle>{t('editor.copyTitle')}</DialogTitle>
-            <DialogDescription>{t('editor.copyHint')}</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={`${id}-title`}>{t('editor.quizTitle')}</Label>
-            <Input id={`${id}-title`} value={title} maxLength={LIMITS.title} autoComplete="off"
-              aria-invalid={problem ? true : undefined} aria-describedby={problem ? `${id}-error` : undefined}
-              data-testid="copy-title" onChange={(event) => setTitle(event.target.value)} />
-            {problem && <p id={`${id}-error`} className="text-destructive text-sm">{problem}</p>}
-          </div>
-          <ProblemList problems={formProblem(copy.error, ['title'])} />
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={copy.isPending} onClick={() => onOpenChange(false)}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" disabled={copy.isPending} aria-busy={copy.isPending || undefined}
-              data-testid="copy-confirm">
-              {t('editor.copy')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-type Tab = 'quiz' | 'questions' | 'materials' | 'languages' | 'versions' | 'products'
+/** The editor's sections (Q119b, S9), in the page's order; their buttons keep the tabs' test ids (`tab-<key>`). */
+const EDITOR_SECTIONS = ['quiz', 'materials', 'questions', 'products', 'topics', 'versions'] as const
+type SectionKey = (typeof EDITOR_SECTIONS)[number]
 
 /**
  * One quiz's editor (M-21 – M-24, M-27, M-28): its heading, questions and materials, saved part by part, and its
@@ -114,14 +56,21 @@ export function QuizEditorPage({ quizId }: { quizId: string }) {
   const { t } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const queryClient = useQueryClient()
-  const statusLabel = useQuizStatusLabel()
   const draft = useQuery({ queryKey: draftQuery(quizId), queryFn: () => readDraft(quizId) })
-  const [tab, setTab] = useState<Tab>('quiz')
+  // Q119o (S9): what the draft changed since its version, for the header ("草稿改了 1 处") and the versions' line.
+  const versioned = (draft.data?.quiz.latestVersionNo ?? 0) > 0
+  const changes = useQuery({ queryKey: [...QUIZZES_QUERY, 'changes', [quizId]], queryFn: () => readQuizChanges([quizId]),
+    enabled: versioned })
+  // One section open at a time (Q119b): the heading first.
+  // Q119c (S14): the preview's "edit" links open the section they name (`?section=questions`).
+  const [open, setOpen] = useState<SectionKey | null>(() => {
+    const asked = new URLSearchParams(window.location.search).get('section')
+    return EDITOR_SECTIONS.includes(asked as SectionKey) ? asked as SectionKey : 'quiz'
+  })
+  const revealQuestions = useCallback(() => setOpen('questions'), [])
   const [stale, setStale] = useState(false)
   // Forms start from the quiz as read; a reload starts them again.
   const [generation, setGeneration] = useState(0)
-  const [copying, setCopying] = useState(false)
-  const [deleting, setDeleting] = useState(false)
   // The last "save version": the label saved, or the problems that stopped it.
   const [versionOutcome, setVersionOutcome] = useState<{ label?: string; problems?: string[];
     incomplete?: LanguageStatus[] } | null>(null)
@@ -189,15 +138,6 @@ export function QuizEditorPage({ quizId }: { quizId: string }) {
     },
   })
 
-  const remove = () => deleteQuiz(quizId, editing.revision()).then(
-    async () => {
-      notify.success(t('editor.deleted'))
-      navigate(QUIZZES_PATH)
-      await queryClient.invalidateQueries({ queryKey: QUIZZES_QUERY })
-    },
-    (error: unknown) => failedRemoval(editing, error),
-  )
-
   if (draft.isPending) return <PageState kind="loading" />
   if (draft.isError) {
     return <PageState kind="error" titleAs="h1" description={tQb('failed')}
@@ -207,11 +147,13 @@ export function QuizEditorPage({ quizId }: { quizId: string }) {
     return <PageState kind="notFound" titleAs="h1" description={t('editor.notFound')}
       action={<Button variant="outline" onClick={() => navigate(QUIZZES_PATH)}>{t('editor.backToList')}</Button>} />
   }
-  const { quiz, materials } = draft.data
+  const { quiz } = draft.data
   const versionProblems = versionOutcome?.problems ?? []
 
   return (
     <EditingProvider value={editing}>
+      {/* Q119b: the texts to do are mostly the questions': their section opens when none is on screen. */}
+      <LanguagesProvider draft={draft.data} reveal={revealQuestions}>
       <section className="flex flex-col gap-4" data-testid="quiz-editor" data-revision={quiz.revision}>
         <PageHeader
           breadcrumb={
@@ -228,56 +170,22 @@ export function QuizEditorPage({ quizId }: { quizId: string }) {
             </span>
           }
           description={
-            <span className="flex flex-wrap items-center gap-2" data-testid="editor-state">
-              <Badge variant={quiz.status === 'VERSIONED' ? 'secondary' : 'outline'}>{statusLabel(quiz.status)}</Badge>
-              {quiz.versionLabel && <Badge variant="outline" data-testid="editor-version">{quiz.versionLabel}</Badge>}
-              {quiz.versionLabel && quiz.changedSinceVersion && (
-                <span className="text-muted-foreground text-sm">{t('quizzes.changedSinceVersion')}</span>
-              )}
-              <span className="text-muted-foreground text-sm">
-                {t('editor.editedAt', { time: formatDateTime(quiz.editedAt) })}
-              </span>
+            <span className="text-muted-foreground text-sm" data-testid="editor-state"
+              data-changed={quiz.latestVersionNo > 0 && quiz.changedSinceVersion ? 'true' : undefined}>
+              {headerState(t, quiz, changes.data?.get(quiz.quizId))}
             </span>
           }
           actions={
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Q119b: the one switch of the texts' language, for every section. */}
+              <LanguageSwitch />
+              <Button asChild variant="outline">
+                <Link to={previewOfQuiz(quiz.quizId)} data-testid="preview-open">{t('quizEditor.preview')}</Link>
+              </Button>
               <Button disabled={version.isPending || stale} aria-busy={version.isPending || undefined}
                 data-testid="save-version" onClick={() => version.mutate()}>
-                <Save aria-hidden />
-                {t('editor.saveVersion')}
+                {t('quizEditor.saveAs', { no: quiz.latestVersionNo + 1 })}
               </Button>
-              <PreviewButton to={previewOfQuiz(quiz.quizId)} />
-              {/* Q78: copy and delete side by side from `sm` up, in a menu below it. */}
-              <div className="hidden gap-2 sm:flex">
-                <Button variant="outline" disabled={stale} data-testid="copy-quiz" onClick={() => setCopying(true)}>
-                  <Copy aria-hidden />
-                  {t('editor.copy')}
-                </Button>
-                <Button variant="outline" disabled={stale} data-testid="delete-quiz" onClick={() => setDeleting(true)}>
-                  <Trash2 aria-hidden />
-                  {t('editor.delete')}
-                </Button>
-              </div>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="sm:hidden" aria-label={t('editor.more')} data-testid="editor-more">
-                    <MoreHorizontal aria-hidden />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem disabled={stale} onSelect={() => setCopying(true)}>
-                    <Copy aria-hidden />
-                    {t('editor.copy')}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem disabled={stale} variant="destructive" onSelect={() => setDeleting(true)}>
-                    <Trash2 aria-hidden />
-                    {t('editor.delete')}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <ConfirmDialog destructive title={t('editor.deleteTitle')} description={t('editor.deleteText')}
-                confirmLabel={t('editor.delete')} cancelLabel={t('common.cancel')} onConfirm={remove}
-                open={deleting} onOpenChange={setDeleting} />
             </div>
           } />
         {/* Q78: one notice at a time, the most pressing first: out of date, a refused version, languages left out
@@ -317,50 +225,246 @@ export function QuizEditorPage({ quizId }: { quizId: string }) {
             {t('editor.versionSaved', { label: versionOutcome.label })}
           </p>
         ) : null}
-        <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
-          <TabsList className="flex-wrap">
-            <TabsTrigger value="quiz" data-testid="tab-quiz">{t('editor.tabs.quiz')}</TabsTrigger>
-            <TabsTrigger value="questions" data-testid="tab-questions">
-              {t('editor.tabs.questionsCount', { n: quiz.questionCount })}
-            </TabsTrigger>
-            <TabsTrigger value="materials" data-testid="tab-materials">
-              {t('editor.tabs.materialsCount', { n: materials.length })}
-            </TabsTrigger>
-            {/* Q73a: the quiz's other languages. */}
-            <TabsTrigger value="languages" data-testid="tab-languages">
-              {quiz.translationLanguages.length > 0
-                ? t('editor.tabs.languagesCount', { n: quiz.translationLanguages.length + 1 })
-                : t('editor.tabs.languages')}
-            </TabsTrigger>
-            <TabsTrigger value="versions" data-testid="tab-versions">{t('editor.tabs.versions')}</TabsTrigger>
-            {/* Q60b: the products the quiz shows, outside its versions. */}
-            <TabsTrigger value="products" data-testid="tab-products">{t('products.quiz.tab')}</TabsTrigger>
-          </TabsList>
-          <TabsContent value="quiz" className="flex flex-col gap-6 pt-4">
-            <HeadingForm key={generation} quiz={quiz} />
-            {/* F-S9: the quiz's topics, each change saved at once. */}
-            <QuizTopicsField quiz={quiz} />
-          </TabsContent>
-          <TabsContent value="questions" className="flex flex-col gap-4 pt-4">
-            {/* AI does not write a survey's questions (Q12, D-Q12-9). */}
-            {quiz.kind !== 'SURVEY' && <AiQuestionsPanel quiz={quiz} materials={materials} />}
-            <QuestionsPanel survey={quiz.kind === 'SURVEY'} language={quiz.language} count={quiz.questionCount} />
-          </TabsContent>
-          <TabsContent value="materials" className="pt-4">
-            <MaterialsPanel materials={materials} language={quiz.language} />
-          </TabsContent>
-          <TabsContent value="languages" className="pt-4">
-            <TranslationsPanel draft={draft.data} generation={generation} />
-          </TabsContent>
-          <TabsContent value="versions" className="pt-4">
-            <VersionsPanel quizId={quizId} stale={stale} />
-          </TabsContent>
-          <TabsContent value="products" className="pt-4">
-            <QuizProductsPanel quizId={quizId} />
-          </TabsContent>
-        </Tabs>
-        {copying && <CopyDialog quiz={quiz} open onOpenChange={setCopying} />}
+        <QuizEditorBody draft={draft.data} generation={generation} stale={stale} open={open} setOpen={setOpen}
+          changes={changes.data?.get(quiz.quizId)} />
       </section>
+      </LanguagesProvider>
     </EditingProvider>
+  )
+}
+
+/** Q119b: the quiz's languages for the page's switch, what each still lacks counted. */
+function LanguagesProvider({ draft, reveal, children }: { draft: Draft; reveal: () => void; children: ReactNode }) {
+  const left = useLanguagesLeft(draft)
+  return (
+    <EditorLanguageProvider base={draft.quiz.language} others={draft.quiz.translationLanguages} left={left}
+      revealPending={reveal}>
+      {children}
+    </EditorLanguageProvider>
+  )
+}
+
+/** The most questions the "still missing" line names in a language before it counts them instead. */
+const NAMED_QUESTIONS = 3
+
+/**
+ * Per other language, what it still lacks (S9 "英文的第 7 题"): the questions holding the gap when they are all of it
+ * and few, else only how many texts.
+ */
+function useLanguageGaps(draft: Draft): LanguageGap[] {
+  const left = useLanguagesLeft(draft)
+  const languages = draft.quiz.translationLanguages.filter((l) => (left[l] ?? 0) > 0)
+  const pages = useQuery({
+    queryKey: [...QUIZZES_QUERY, 'translation-gaps', draft.quiz.quizId, languages, left],
+    queryFn: () => Promise.all(languages.map((language) => searchTranslations({ quizId: draft.quiz.quizId, language,
+      untranslated: true, offset: 0, limit: NAMED_QUESTIONS }))),
+    enabled: languages.length > 0,
+  })
+  return languages.map((language, index) => {
+    const count = left[language] ?? 0
+    const page = pages.data?.[index]
+    const pending = page?.items.reduce((sum, row) => sum + row.pending, 0) ?? 0
+    const named = page && page.total <= NAMED_QUESTIONS && pending === count
+    return { language, count, questionNos: named ? page.items.map((row) => row.no) : [] }
+  })
+}
+
+/**
+ * A closed section (Q119o, board S9): its name, the line of what it holds, and "改"; the button keeps the tabs' test id
+ * (`tab-<key>`).
+ */
+function SummaryRow({ section, onOpen }: { section: EditorSection; onOpen: () => void }) {
+  const { t } = useTranslation(SPONSOR)
+  return (
+    <section id={`section-${section.key}`} data-testid={`editor-section-${section.key}`} data-open="false"
+      className="scroll-mt-24">
+      <h2 className="text-base">
+        <button type="button" aria-expanded={false} data-testid={`tab-${section.key}`} onClick={onOpen}
+          className={cn('bg-card hover:bg-accent/40 flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border px-5 py-4 text-left',
+            'focus-visible:ring-ring outline-none focus-visible:ring-2')}>
+          <span className="font-semibold">{section.title}</span>
+          {section.summary && (
+            <span className="text-muted-foreground min-w-0 flex-[1_1_16rem] text-sm font-normal"
+              data-testid={`summary-${section.key}`}>{section.summary}</span>
+          )}
+          <span aria-hidden className="ms-auto inline-flex h-8 items-center rounded-full border px-3 text-sm font-medium">
+            {t('quizEditor.edit')}
+          </span>
+        </button>
+      </h2>
+    </section>
+  )
+}
+
+/**
+ * The editor's three columns (Q119b; Q119o, board S9): on the left the sections with their marks (✓ nothing missing,
+ * ! the next version waits on it) and what saving the next version still lacks; in the middle the open section in full
+ * and the others as a line of what they hold with "改"; on the right what Takers see - the question open, on a phone,
+ * else the quiz's card. In the main language the sections change the content; in another one each text is written
+ * beside the original.
+ */
+function QuizEditorBody({ draft, generation, stale, open, setOpen, changes }: { draft: Draft; generation: number
+  stale: boolean; open: SectionKey | null; setOpen: (key: SectionKey | null) => void
+  changes: QuizChanges | undefined }) {
+  const { t, i18n: { language: uiLanguage } } = useTranslation(SPONSOR)
+  const { t: tQb } = useTranslation(QB)
+  const language = useEditorLanguage()
+  const current = language?.current ?? draft.quiz.language
+  const translating = current !== draft.quiz.language
+  const { quiz, materials } = draft
+  const [shown, setShown] = useState<ShownQuestion | null>(null)
+  const onShown = useCallback((next: ShownQuestion | null) => setShown(next), [])
+  // The place after the questions' section where its folded questions go (S9: "第 8 – 10 题" as a line of its own).
+  const [foldSlot, setFoldSlot] = useState<HTMLDivElement | null>(null)
+  const summary = useQuestionSummary(quiz.quizId)
+  const versions = useQuery({ queryKey: versionsQuery(quiz.quizId), queryFn: () => readVersions(quiz.quizId),
+    enabled: quiz.latestVersionNo > 0 })
+  const products = useQuery({ queryKey: PRODUCTS_QUERY, queryFn: readMyProducts })
+  const links = useQuery({ queryKey: ['qb', 'quiz-products', quiz.quizId], queryFn: () => readMyQuizLinks(quiz.quizId) })
+  // Only for a quiz with a version that ran; the figures need `qb.stats.read`, without which none is shown.
+  const rates = useQuery({ queryKey: [...QUIZZES_QUERY, 'question-rates', quiz.quizId],
+    queryFn: () => readQuestionRates(quiz.quizId), enabled: quiz.latestVersionNo > 0 && quiz.kind !== 'SURVEY',
+    retry: false })
+  const { words, language: topicLanguage } = useTopicList()
+  const gaps = useLanguageGaps(draft)
+
+  const linked = [...new Set((links.data ?? []).map((link) => link.productId))]
+  const productNames = linked.map((id) => products.data?.find((p) => p.productId === id)?.name).filter(Boolean) as string[]
+  const topicNames = [...(quiz.topics ?? []).map((code) => topicName(code, words, topicLanguage)),
+    ...(quiz.customTopics ?? [])]
+  const questions = summary.data?.questionCount ?? quiz.questionCount
+  const unmarked = quiz.kind === 'SURVEY' ? 0 : summary.data?.unmarked ?? 0
+  const gapsLeft = gaps.some((gap) => gap.count > 0)
+  const mark = (done: boolean, todo = false): SectionMark => (todo ? 'todo' : done ? 'done' : 'none')
+  const sections: (EditorSection & { key: SectionKey })[] = [
+    { key: 'quiz', title: t('quizEditor.sections.quiz'), mark: mark(true, quiz.title.trim() === ''),
+      summary: headingSummary(t, quiz) },
+    { key: 'materials', title: t('quizEditor.sections.materials'), mark: mark(materials.length > 0),
+      summary: materialsSummary(t, materials) },
+    { key: 'questions', title: t('quizEditor.sections.questions'),
+      mark: mark(true, questions === 0 || unmarked > 0 || gapsLeft) },
+    { key: 'products', title: t('quizEditor.sections.products'), mark: mark(linked.length > 0),
+      summary: productsSummary(t, productNames) },
+    { key: 'topics', title: t('quizEditor.sections.topics'), mark: mark(topicNames.length > 0),
+      summary: topicsSummary(t, topicNames) },
+    { key: 'versions', title: t('quizEditor.sections.versions'), mark: mark(quiz.latestVersionNo > 0),
+      summary: versionsSummary(t, quiz, versions.data ?? [], changes, uiLanguage) },
+  ]
+  const body = (key: SectionKey) => {
+    switch (key) {
+      case 'quiz':
+        return translating
+          ? <HeadingInLanguage draft={draft} language={current} generation={generation} />
+          : <><HeadingForm key={generation} quiz={quiz} /><LanguagesForm draft={draft} /></>
+      case 'materials':
+        return translating ? <MaterialsInLanguage draft={draft} language={current} />
+          : <MaterialsPanel materials={materials} language={quiz.language} />
+      case 'questions':
+        return translating ? <QuestionsInLanguage draft={draft} language={current} generation={generation} />
+          : <QuestionsPanel survey={quiz.kind === 'SURVEY'} language={quiz.language} count={quiz.questionCount}
+            quiz={quiz} materials={materials} rates={rates.data} onShown={onShown} foldSlot={foldSlot} />
+      case 'products':
+        return <QuizProductsPanel quizId={quiz.quizId} />
+      case 'topics':
+        return <QuizTopicsField quiz={quiz} />
+      case 'versions':
+        return <VersionsPanel quizId={quiz.quizId} stale={stale} />
+    }
+  }
+  const before = beforeVersionLine(t, quiz.latestVersionNo + 1, { questions,
+    summary: quiz.kind === 'SURVEY' ? undefined : summary.data, gaps, title: quiz.title })
+  // The questions' panel heads its own section ("题目" with its line and buttons, S9); the others carry their name.
+  const ownHeading = (key: SectionKey) => key === 'questions' && !translating
+  return (
+    <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)_18rem] lg:items-start xl:grid-cols-[14rem_minmax(0,1fr)_20rem]">
+      <aside className="flex flex-col gap-3 lg:sticky lg:top-[calc(var(--qb-sticky-top,4rem)+1rem)]">
+        <SectionOutline sections={sections} open={open} onOpen={(key) => setOpen(key as SectionKey)} />
+        <p className="text-muted-foreground px-3 text-xs leading-relaxed" data-testid="editor-before-version">{before}</p>
+      </aside>
+      <div className="flex min-w-0 flex-col gap-3" data-testid="editor-sections" data-language={current}>
+        {translating && (
+          <div className="flex flex-col gap-3" data-testid="editor-translating">
+            <p className="text-muted-foreground text-sm">
+              {t('editorPage.inLanguage', { language: tQb(`languages.${current}`) })}
+            </p>
+            <AiTranslationStrip draft={draft} language={current} />
+          </div>
+        )}
+        {sections.map((section) => open === section.key ? (
+          <section key={section.key} id={`section-${section.key}`} data-testid={`editor-section-${section.key}`}
+            data-open="true" aria-labelledby={`section-${section.key}-title`}
+            className="bg-card flex scroll-mt-24 flex-col gap-6 rounded-2xl border px-5 py-5">
+            {!ownHeading(section.key) && (
+              <h2 id={`section-${section.key}-title`} className="text-lg font-bold">{section.title}</h2>
+            )}
+            {body(section.key)}
+          </section>
+        ) : <SummaryRow key={section.key} section={section} onOpen={() => setOpen(section.key)} />).flatMap((node, index) =>
+          sections[index].key === 'questions' && open === 'questions' && !translating
+            ? [node, <div key="questions-fold" ref={setFoldSlot} className="contents" />] : [node])}
+      </div>
+      {shown && open === 'questions' && !translating
+        ? <QuestionPhone shown={shown} total={Math.max(questions, shown.no)} timeLimitSec={quiz.timeLimitSec}
+          language={current} />
+        : <TakerSees draft={draft} language={current} />}
+    </div>
+  )
+}
+
+/**
+ * The question open, as Takers see it while answering (Q119o, board S9's right column): on a phone, its place of how
+ * many, the time limit, its text and options, "下一题".
+ */
+function QuestionPhone({ shown, total, timeLimitSec, language }: { shown: ShownQuestion; total: number
+  timeLimitSec: number | null; language: ContentLanguage }) {
+  const { t } = useTranslation(SPONSOR)
+  const clock = timeLimitSec && timeLimitSec > 0
+    ? `${Math.floor(timeLimitSec / 60)}:${String(timeLimitSec % 60).padStart(2, '0')}` : null
+  return (
+    <aside aria-labelledby="question-phone-title" data-testid="editor-question-phone"
+      className="flex flex-col gap-3 lg:sticky lg:top-[calc(var(--qb-sticky-top,4rem)+1rem)]">
+      <h2 id="question-phone-title" className="text-muted-foreground text-sm font-semibold">
+        {t('quizEditor.phone.title', { no: shown.no, language: languageName(t, language) })}
+      </h2>
+      <div className="bg-background mx-auto flex w-full max-w-[18rem] flex-col gap-3 rounded-[2rem] border-4 p-4 shadow-sm"
+        lang={language}>
+        <div className="text-muted-foreground flex items-center justify-between text-xs font-semibold">
+          <span data-testid="phone-progress">{shown.no} / {total}</span>
+          {clock && <span data-testid="phone-clock">{clock}</span>}
+        </div>
+        <p className="font-semibold" data-testid="phone-stem">{shown.stem}</p>
+        {/* Plain rows with a thin line and a circle, as the Taker app draws options (S9, as S14's phone). */}
+        <ul className="flex flex-col border-t">
+          {shown.options.map((option, index) => (
+            <li key={index} className="flex items-center gap-2.5 border-b py-2.5 text-sm" data-testid="phone-option">
+              <span aria-hidden className="border-muted-foreground/60 size-4 shrink-0 rounded-full border-2" />
+              <span>{optionLetter(index)}{'　'}{option.text}</span>
+            </li>
+          ))}
+        </ul>
+        <span className="bg-primary text-primary-foreground mt-1 rounded-full py-2 text-center text-sm font-semibold">
+          {t('quizEditor.phone.next')}
+        </span>
+      </div>
+    </aside>
+  )
+}
+
+/** What Takers see of the quiz's card in the language shown (Q119b, the editor's right column). */
+function TakerSees({ draft, language }: { draft: Draft; language: Draft['quiz']['language'] }) {
+  const { t } = useTranslation(SPONSOR)
+  const shown = draftIn(draft, language)
+  return (
+    <aside aria-labelledby="taker-sees-title" data-testid="editor-taker-sees" data-language={language}
+      className="bg-card flex flex-col gap-3 rounded-2xl border p-4 lg:sticky lg:top-[calc(var(--qb-sticky-top,4rem)+1rem)]">
+      <h2 id="taker-sees-title" className="text-muted-foreground text-sm font-semibold">{t('editorPage.takerSees')}</h2>
+      <div className="overflow-hidden rounded-xl border">
+        {shown.quiz.cover && <Thumbnail fileId={shown.quiz.cover} width={480} className="aspect-video w-full" />}
+        <div className="flex flex-col gap-1.5 p-3" lang={language}>
+          <p className="font-semibold" data-testid="taker-sees-title">{shown.quiz.title}</p>
+          {shown.quiz.intro && <p className="text-muted-foreground line-clamp-4 text-sm whitespace-pre-line">{shown.quiz.intro}</p>}
+        </div>
+      </div>
+    </aside>
   )
 }

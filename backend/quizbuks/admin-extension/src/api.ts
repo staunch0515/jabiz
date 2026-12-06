@@ -154,6 +154,10 @@ export interface SponsorRow {
   reviewStatus: string
   submittedAt: string | null
   approvalRequestId: string | null
+  /** Q119k: waiting with a change of profile (approved already), not an application. */
+  change?: boolean
+  /** Since when they wait: the change's submission, else the application's. */
+  waitingSince?: string | null
   /** F-S1b: the Sponsor's operator now (the platform's lists). */
   operatorId?: string | null
   operatorName?: string | null
@@ -172,9 +176,13 @@ export const readPendingSponsors = (offset: number, limit: number, sorts?: SortS
     approvalRequestId: str(row.approvalRequestId),
     operatorId: str(row.operatorId),
     operatorName: str(row.operatorName),
+    change: row.reviewStatus === 'APPROVED' && row.changeStatus === 'PENDING',
+    waitingSince: str(row.waitingSince),
   }), {
-    filters: [{ field: 'reviewStatus', op: 'eq', value: 'PENDING' }, ...more ?? []],
-    sorts: sorts ?? [{ field: 'submittedAt', asc: true }],
+    // Q119k: applications and approved sponsors' changes of profile, the longest waiting first.
+    params: { waiting: true },
+    filters: more ?? [],
+    sorts: sorts ?? [{ field: 'waitingSince', asc: true }],
     offset,
     limit,
     count: true,
@@ -443,6 +451,35 @@ export interface Sponsor {
   submittedAt: string | null
   approvedAt: string | null
   rejectReason: string | null
+  /** Q119k (board S33): an approved sponsor's change of name, logo and introduction, waiting or sent back. */
+  change?: SponsorChange | null
+}
+
+/** Q119k: the proposed values of a change, and where its review stands (`PENDING` or `REJECTED`). */
+export interface SponsorChange {
+  company: string | null
+  intro: string | null
+  introTranslations: Record<string, Record<string, string>>
+  avatar: string | null
+  status: string
+  requestId: string | null
+  submittedAt: string | null
+  rejectReason: string | null
+}
+
+/** The change a row of the onboarding holds (`change*`), or null when none. */
+export function changeOf(row: Record<string, unknown>): SponsorChange | null {
+  if (!row.changeStatus) return null
+  return {
+    company: str(row.changeCompany),
+    intro: str(row.changeIntro),
+    introTranslations: storedTexts(row.changeIntroTranslations),
+    avatar: str(row.changeAvatar),
+    status: String(row.changeStatus),
+    requestId: str(row.changeRequestId),
+    submittedAt: str(row.changeSubmittedAt),
+    rejectReason: str(row.changeRejectReason),
+  }
 }
 
 /** A user's onboarding; null when they never applied. */
@@ -462,6 +499,7 @@ export async function readSponsor(userId: string): Promise<Sponsor | null> {
     submittedAt: str(row.submittedAt),
     approvedAt: str(row.approvedAt),
     rejectReason: str(row.rejectReason),
+    change: changeOf(row),
   }
 }
 

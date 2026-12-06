@@ -162,7 +162,7 @@ export const setPublicationSharedVideo = (publicationId: string, baseRevision: n
 export const standing = (status: SharedVideoStatus) => status === 'PENDING' || status === 'APPROVED'
 
 /**
- * F-C3: each asset's latest share (by when it was shared), from the provider's own list: what the asset library shows
+ * F-C3: each asset's latest share (by when it was shared), from the provider's own list: what Media & texts shows
  * on the asset's row. An asset is shared again only when its latest share no longer stands.
  */
 export function latestShares(shares: readonly MySharedVideo[]): Map<string, MySharedVideo> {

@@ -5,7 +5,7 @@ import type { Condition, GraphNode } from './states'
 function node(nodeId: string, condition: Condition, refsTree: string | null = null): GraphNode {
   const names = 'op' in condition ? condition.items.flatMap((i) => ('node' in i ? [i.node] : [])) : []
   return { nodeId, name: { en: nodeId }, description: null, condition, seq: 0, lit: false, unmet: [],
-    refs: names.map((n) => ({ node: n, tree: refsTree, name: null, lit: false })), gates: [] }
+    refs: names.map((n) => ({ node: n, tree: refsTree, name: null, lit: false })), gates: [], achievements: [] }
 }
 
 describe('the automatic layout', () => {

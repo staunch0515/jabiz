@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Condition } from '../qb/tree/states'
 import {
-  afterSave, outer, passAllowed, referrers, saveInputOf, withBeforeAnswer, withItem, withMoved, withN, withNewNode,
+  achievementsOf, afterSave, outer, passAllowed, referrers, saveInputOf, withBeforeAnswer, withItem, withMoved, withN, withNewNode,
   withOp, withoutItem, withoutNode, type Draft,
 } from './draft'
 
@@ -43,6 +43,24 @@ describe('the editor\'s condition rules (tree.TreeRules\' shape)', () => {
   })
 })
 
+describe('an achievement a condition asks for (Q118a2-2)', () => {
+  it('keeps the achievement when the outermost group stops being "all", and its "before answering" only there', () => {
+    const top = outer({ op: 'ALL', items: [{ achievement: 'x', beforeAnswer: true }, { node: 'a' }, { passed: true }] })
+    expect(withOp(top, 'ANY', true).items).toEqual([{ achievement: 'x' }, { node: 'a' }, { passed: true }])
+    expect(withBeforeAnswer({ achievement: 'x' }, true, false)).toEqual({ achievement: 'x' })
+    expect(withBeforeAnswer({ achievement: 'x' }, true, true)).toEqual({ achievement: 'x', beforeAnswer: true })
+    expect(achievementsOf({ op: 'ALL', items: [{ achievement: 'x' }, { op: 'ANY', items: [{ achievement: 'y' },
+      { achievement: 'x' }] }] })).toEqual(['x', 'y'])
+  })
+
+  it('goes back unchanged in the save', () => {
+    const asking: Draft = { ...draft(), nodes: [draft().nodes[0], { ...draft().nodes[1],
+      condition: { op: 'ALL', items: [{ achievement: 'x', beforeAnswer: true }, { passed: true }] } }] }
+    expect(saveInputOf(asking).nodes[1].condition).toEqual({ op: 'ALL', items: [
+      { achievement: 'x', beforeAnswer: true }, { passed: true }] })
+  })
+})
+
 describe('the certificate names (F-S5b)', () => {
   it('go back as the version read had them, none as null, whatever else the save changed', () => {
     const named: Draft = { ...draft(), nodes: [
@@ -51,6 +69,14 @@ describe('the certificate names (F-S5b)', () => {
     expect(input.nodes.map((n) => n.certificateNames)).toEqual([{ en: 'Baker', ja: 'パン職人' }, null, null])
     // The new node's name changed nothing of the others'.
     expect(saveInputOf(named).nodes[0].certificateNames).toEqual(named.nodes[0].certificateNames)
+  })
+})
+
+describe('the achievement a node grants (Q118a2)', () => {
+  it('goes back as the version read had it, none as null', () => {
+    const granting: Draft = { ...draft(), nodes: [{ ...draft().nodes[0], achievementId: 'a1' }, draft().nodes[1]] }
+    expect(saveInputOf(withNewNode(granting, { en: 'Rye' })).nodes.map((n) => n.achievementId))
+      .toEqual(['a1', null, null])
   })
 })
 

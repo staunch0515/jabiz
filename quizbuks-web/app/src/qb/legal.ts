@@ -226,3 +226,17 @@ export function pickText(text: I18nText | null | undefined, language: string):
   }
   return { text: '' }
 }
+
+/**
+ * A day as the legal pages and the certificate check write it (boards ㊺ ㊻: "2026年10月1日", "October 1, 2026"):
+ * the date only, never the time, in the reader's language and the device's time zone. With `shortWhenAhead`, a day
+ * still ahead in the current year leaves the year out ("12月15日起施行", the main session's decision 2026-12-03).
+ */
+export function formatDay(value: string | null | undefined, language: string,
+  { shortWhenAhead = false, now = serverNow() }: { shortWhenAhead?: boolean; now?: number } = {}): string {
+  const time = value ? new Date(value) : null
+  if (!time || Number.isNaN(time.getTime())) return value ?? ''
+  const short = shortWhenAhead && time.getTime() > now && time.getFullYear() === new Date(now).getFullYear()
+  return new Intl.DateTimeFormat(language,
+    short ? { month: 'long', day: 'numeric' } : { year: 'numeric', month: 'long', day: 'numeric' }).format(time)
+}

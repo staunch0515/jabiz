@@ -70,11 +70,21 @@ public final class QuestionProcesses {
      *                  none leaves the record of an existing question as it is
      * @param difficulty F-S7: {@code EASY}, {@code MEDIUM} or {@code HARD}; an empty one clears it, none leaves an
      *                  existing question's as it is (a new one has none)
+     * @param explanation Q119b: why the right answer is right (Markdown); an empty one clears it, none leaves an
+     *                  existing question's as it is (a new one has none)
      */
     public record QuestionInput(@NotNull UUID quizId, UUID questionId, String stem, UUID image, Integer points,
         @Size(max = ContentLimits.MAX_OPTIONS) List<@Valid @NotNull OptionInput> options, Long baseRevision,
         String selection, UUID imageAssetId,
-        @jakarta.validation.constraints.Pattern(regexp = "|EASY|MEDIUM|HARD") String difficulty) {
+        @jakarta.validation.constraints.Pattern(regexp = "|EASY|MEDIUM|HARD") String difficulty,
+        String explanation) {
+
+        /** A question as before Q119b: its explanation not given. */
+        public QuestionInput(UUID quizId, UUID questionId, String stem, UUID image, Integer points,
+            List<OptionInput> options, Long baseRevision, String selection, UUID imageAssetId, String difficulty) {
+            this(quizId, questionId, stem, image, points, options, baseRevision, selection, imageAssetId, difficulty,
+                null);
+        }
 
         /** A question as before F-S7: its difficulty not given. */
         public QuestionInput(UUID quizId, UUID questionId, String stem, UUID image, Integer points,
@@ -186,6 +196,9 @@ public final class QuestionProcesses {
         values.put("selection", survey ? input.selection() : null);
         if (input.difficulty() != null) {
             values.put("difficulty", input.difficulty().isEmpty() ? null : input.difficulty());
+        }
+        if (input.explanation() != null) {
+            values.put("explanation", text(input.explanation()));
         }
         boolean changed = false;
         Object questionId;

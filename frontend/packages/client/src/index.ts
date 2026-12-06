@@ -65,7 +65,7 @@ export type { QueryPage, QueryOptions, ProcessOptions, Filter, Sort } from './li
 export { AuthProvider, useAuth, useOptionalAuth, lastUserName } from './auth/AuthContext'
 export type { AuthState, SignInStep, DataPeriod } from './auth/AuthContext'
 export { useIdleLock } from './auth/useIdleLock'
-export { startProviderSignIn, startIdentityLink, takeBinder, pendingPurpose, takeReturnPath } from './auth/oidc'
+export { startProviderSignIn, startIdentityLink, takeBinder, pendingPurpose, pendingProvider, takeReturnPath } from './auth/oidc'
 export type { IdentityLinkOptions, OidcPurpose } from './auth/oidc'
 export { keepSignInStep, pendingSignInStep, forgetSignInStep } from './auth/signInStep'
 export type { PendingSignInStep } from './auth/signInStep'
@@ -78,6 +78,10 @@ export {
   lastSignInMethod,
   rememberSignInMethod,
   confirmPasswordReset,
+  checkPasswordReset,
+  keepResetAddress,
+  takeResetAddress,
+  problemEmail,
   acceptInvitation,
   resendVerification,
   checkVerificationLink,
@@ -98,6 +102,7 @@ export type {
   Registration,
   EmailLinkRequest,
   EmailLinkSignUp,
+  LinkRequested,
   RememberedSignIn,
   VerificationCheck,
   SessionList,

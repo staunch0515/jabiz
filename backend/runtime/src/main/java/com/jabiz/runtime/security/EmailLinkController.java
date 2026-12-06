@@ -5,6 +5,8 @@ import com.jabiz.entity.Violation;
 import com.jabiz.i18n.PlatformErrorCodes;
 import com.jabiz.i18n.PlatformLanguages;
 import com.jabiz.process.ProcessDefinition;
+import com.jabiz.runtime.BusinessRuleViolationException;
+import com.jabiz.runtime.mail.MailTokens;
 import com.jabiz.runtime.process.ExecutionOptions;
 import com.jabiz.runtime.process.ProcessExecutor;
 import com.jabiz.runtime.process.ProcessResult;
@@ -12,6 +14,7 @@ import com.jabiz.runtime.process.sponsor.SignInSource;
 import com.jabiz.runtime.process.sponsor.SponsorEmailLinkSignInInput;
 import com.jabiz.runtime.process.sponsor.SponsorEmailLinkSignInProcess;
 import com.jabiz.runtime.web.ClientAddresses;
+import com.jabiz.runtime.web.ClientAgentContext;
 import com.jabiz.security.Sensitive;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,8 +25,10 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Mono;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Signing in with a mailed one-time link over HTTP (docs/design/10-security.md section 15.11; decision D54).
@@ -71,8 +76,21 @@ class EmailLinkController {
      * What a link would do, told to whoever holds it (decision D84 item 4).
      *
      * @param signUp whether using it first needs the new account's name ({@code displayName} of the confirmation)
+     * @param join   whether it adds this entry to an account of another entry (D84 item 3), which the page says first
+     * @param email  the link's address (decision D86): its holder reads that mailbox already, and the mail says it
+     * @param requestedAt      when the link was asked for (decision D87)
+     * @param requestedBrowser the browser that asked for it ({@code CHROME}, … as for sessions), or null when not known
+     * @param requestedOs      its operating system ({@code MACOS}, …), or null when not known
      */
-    record EmailLinkCheck(boolean signUp) {}
+    record EmailLinkCheck(boolean signUp, boolean join, @Sensitive(returned = true) String email,
+        Instant requestedAt, String requestedBrowser, String requestedOs) {
+
+        @Override
+        public String toString() {
+            return "EmailLinkCheck[signUp=" + signUp + ", join=" + join + ", email=***, requestedAt=" + requestedAt
+                + "]";
+        }
+    }
 
     private final ProcessExecutor processes;
     private final SignInEntries entries;
@@ -83,12 +101,15 @@ class EmailLinkController {
     private final MfaSettings mfa;
     private final ProcessDefinition<EmailLinkProcesses.SendInput, SignUpProcesses.Done, AccountContext> send;
     private final ProcessDefinition<EmailLinkProcesses.OpenInput, EmailLinkProcesses.OpenOutput, AccountContext> open;
+    private final MailTokens<?> mailTokens;
 
     EmailLinkController(ProcessExecutor processes, SignInEntries entries, SignUpRateLimits limits,
         ClientAddresses clients, JwtService tokens, RefreshTokenStore refreshTokens, MfaSettings mfa,
         ProcessDefinition<EmailLinkProcesses.SendInput, SignUpProcesses.Done, AccountContext> send,
-        ProcessDefinition<EmailLinkProcesses.OpenInput, EmailLinkProcesses.OpenOutput, AccountContext> open) {
+        ProcessDefinition<EmailLinkProcesses.OpenInput, EmailLinkProcesses.OpenOutput, AccountContext> open,
+        MailTokens<?> mailTokens) {
         this.processes = processes;
+        this.mailTokens = mailTokens;
         this.entries = entries;
         this.limits = limits;
         this.clients = clients;
@@ -128,6 +149,8 @@ class EmailLinkController {
             String email = body.email().strip();
             limits.email(SignUpRateLimits.Kind.EMAIL_LINK, email);
             return processes.executeAtEntry(send, new EmailLinkProcesses.SendInput(entry.name(), email, to, locale))
+                // The browser asking (decision D87), told to the link's holder: coarse codes, not in the input.
+                .contextWrite(ClientAgentContext.of(http))
                 .thenReturn(SignUpController.accepted());
         });
     }
@@ -188,11 +211,30 @@ class EmailLinkController {
             limits.client(SignUpRateLimits.Kind.LINK, clients.clientOf(http));
             EmailLinkProcesses.OpenInput input = new EmailLinkProcesses.OpenInput(request == null ? null
                 : request.token(), null, null, true);
+            String token = request == null ? null : request.token();
             return processes.run(open, input, ExecutionOptions.DRY_RUN.atEntryOf(open))
                 .map(ProcessResult::output)
-                .map(opened -> new EmailLinkCheck(opened.created() && entries.find(opened.entry())
-                    .filter(SignInEntries.Entry::unifiedSignIn).isPresent()));
+                .flatMap(opened -> mailTokens.requestOf(EmailLinkProcesses.SIGN_IN, token)
+                    .map(Optional::of).defaultIfEmpty(Optional.empty())
+                    .map(requested -> {
+                        boolean unified = entries.find(opened.entry()).filter(SignInEntries.Entry::unifiedSignIn)
+                            .isPresent();
+                        MailTokens.Requested asked = requested.orElse(new MailTokens.Requested(null, null, null));
+                        return new EmailLinkCheck(opened.created() && unified, opened.joined() && unified,
+                            opened.email(), asked.at(), asked.browser(), asked.os());
+                    }))
+                // A link it knows that cannot be used: the same 422, with the address to send a new one to (D86).
+                .onErrorResume(EmailLinkController::tokenInvalid, e -> mailTokens.addressOf(EmailLinkProcesses.SIGN_IN,
+                        request == null ? null : request.token())
+                    .<EmailLinkCheck>flatMap(address -> Mono.error(new LinkInvalidException(
+                        ((BusinessRuleViolationException) e).violations(), address)))
+                    .switchIfEmpty(Mono.error(e)));
         });
+    }
+
+    private static boolean tokenInvalid(Throwable error) {
+        return error instanceof BusinessRuleViolationException b && b.violations().stream()
+            .anyMatch(violation -> PlatformErrorCodes.TOKEN_INVALID.equals(violation.ruleCode()));
     }
 
     private static boolean raceLost(Throwable error) {

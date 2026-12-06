@@ -686,6 +686,24 @@ describe('SponsorReviewPage', () => {
   })
 })
 
+describe('SponsorReviewPage, a change of profile (Q119k)', () => {
+  it('sets the proposed name, logo and introduction beside the approved ones and decides the change', async () => {
+    server.datasets.set(DATASET.sponsor, [{ ...SPONSOR, reviewStatus: 'APPROVED', approvalRequestId: 'onboarding',
+      approvedAt: '2026-10-15T00:00:00Z', changeStatus: 'PENDING', changeCompany: 'Rhea Quiz Co',
+      changeIntro: 'We ask **questions**.', changeAvatar: 'avatar-2', changeRequestId: 'change-request',
+      changeSubmittedAt: '2026-12-02T05:05:00Z' }])
+    renderAt(`/qb/reviews/sponsors/${SPONSOR_ID}`, '/qb/reviews/sponsors/:userId', <SponsorReviewPage />)
+    const change = await screen.findByTestId('sponsor-change')
+    expect(within(change).getByTestId('sponsor-change-company')).toHaveTextContent('Rhea Co')
+    expect(within(change).getByTestId('sponsor-change-company')).toHaveTextContent('Rhea Quiz Co')
+    expect(within(change).getByTestId('sponsor-change-company')).toHaveAttribute('data-changed', 'true')
+    expect(within(change).getByTestId('sponsor-change-intro')).toHaveTextContent('Unchanged')
+    expect(within(change).getByTestId('approval-panel')).toHaveAttribute('data-request', 'change-request')
+    // The application was decided long ago: no panel of its own.
+    expect(screen.getAllByTestId('approval-panel')).toHaveLength(1)
+  })
+})
+
 describe('UserSummaryPage', () => {
   const renderUser = () => renderAt(`/qb/users/${SPONSOR_ID}`, '/qb/users/:userId', <UserSummaryPage />)
 

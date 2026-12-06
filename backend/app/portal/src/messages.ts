@@ -5,6 +5,7 @@ export const PORTAL = 'portal'
 
 const en = {
   brand: 'Customer portal',
+  signInFieldHint: 'We mail a link to this address; open it to sign in, or to open your account.',
   nav: {
     label: 'Portal',
     quick: 'Quick menu',
@@ -65,10 +66,11 @@ const en = {
 
 const zh: typeof en = {
   brand: '客户门户',
+  signInFieldHint: '我们会给这个邮箱发一个链接，点开即可登录或开通账号。',
   nav: { label: '门户', quick: '快捷菜单', orders: '我的订单', order: '下单', account: '账户', signOut: '退出登录' },
   orders: {
     title: '我的订单',
-    empty: '您还没有订单。',
+    empty: '你还没有订单。',
     orderNo: '订单',
     status: '状态',
     orderedTime: '下单时间',
@@ -86,7 +88,7 @@ const zh: typeof en = {
     placed: '订单 {{orderNo}} 已提交。',
     none: '目前没有可订购的商品。',
     verifyFirst: '请先验证邮箱再下单。',
-    noCustomer: '您的账号尚未关联客户，请与我们联系。',
+    noCustomer: '你的账号尚未关联客户，请与我们联系。',
     howTo: [
       '## 如何下单',
       '',
@@ -99,17 +101,17 @@ const zh: typeof en = {
     title: '账户',
     mfa: '两步验证',
     deletion: '删除账号',
-    summary: '您的账户',
+    summary: '你的账户',
     email: '邮箱',
     verified: '已验证',
     unverified: '尚未验证',
   },
   entry: {
-    sentence: '随时向我们下单，跟踪您的订单。',
+    sentence: '随时向我们下单，跟踪你的订单。',
     point1: '查看现货，几步就能下单',
     point2: '每张订单直到发货都看得到',
     point3: '用通行密钥或邮件链接登录',
-    terms: '创建账号即表示您同意我们的销售条款与隐私声明。',
+    terms: '创建账号即表示你同意我们的销售条款与隐私声明。',
   },
   notFound: '页面不存在。',
   failed: '出错了，请重试。',
@@ -117,6 +119,7 @@ const zh: typeof en = {
 
 const ja: typeof en = {
   brand: '顧客ポータル',
+  signInFieldHint: 'このアドレスにリンクを送ります。開くとログイン、または口座の開設ができます。',
   nav: {
     label: 'ポータル',
     quick: 'クイックメニュー',

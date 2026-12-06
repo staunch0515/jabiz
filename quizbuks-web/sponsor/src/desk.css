@@ -1,0 +1,116 @@
+/*
+ * The Sponsor pages' look, direction A "案头" (S1, prototype 41HV3zq4YMVVomUoP9r9zM, board D0; the requester:
+ * "照画板，标志也换成衬线字"): a warm paper page, terracotta as the one accent (the current area's underline, the dots of who waits, a
+ * row's action, the count of unread messages, the first step), the main button in ink (`bg-foreground`), the headings
+ * and the name at the top in a serif. Only the Sponsor app imports this file, after the brand's and the shared
+ * QuizBuks theme, so the Takers' app keeps its look. It overrides the platform's tokens (decision D34 item 3) and adds
+ * the Sponsor's own (--qb-desk-*); nothing in the pages names a colour.
+ *
+ * Contrast (WCAG AA), light: text #1f1d1a on #f7f5f0 15.6:1; secondary #6b645a 5.3:1 (4.9:1 on the muted #efebe3);
+ * terracotta #964622 as text on the page 4.9:1, the paper on the ink panel 15.6:1, white on it 5.4:1; the avatar's #5a4630 on #d9cbb4 5.6:1.
+ * Dark: text #ece6dc on #161412 15:1; secondary #b3aa9c 8:1; terracotta #e08a5f on the page 7:1, ink on it 6.4:1;
+ * the avatar's #e8dcc6 on #4a3d2e 7.9:1.
+ */
+:root {
+  --background: #f7f5f0;
+  --card: #fffdf9;
+  --popover: #fffdf9;
+  --secondary: #efebe3;
+  --secondary-foreground: #1f1d1a;
+  --muted: #efebe3;
+  --foreground: #1f1d1a;
+  --card-foreground: #1f1d1a;
+  --popover-foreground: #1f1d1a;
+  --muted-foreground: #6b645a;
+  --border: #e6e0d4;
+  --sidebar-border: #e6e0d4;
+  --qb-outline: #d6cdbd;
+  --primary: #964622;
+  --primary-foreground: #ffffff;
+  --ring: #964622;
+  --accent: #f1e7de;
+  --accent-foreground: #1f1d1a;
+  --sidebar-primary: #964622;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-ring: #964622;
+  --sidebar-accent: #f1e7de;
+  --sidebar-accent-foreground: #1f1d1a;
+  --chart-1: #964622;
+  /* The Sponsor's initial (the name's menu, "Today"'s head). */
+  --qb-desk-avatar: #d9cbb4;
+  --qb-desk-avatar-foreground: #5a4630;
+  /* Q119j (S13, S13b): the achievements' gold (a medal, its chip); text #6e4d00 on #fbf3dd 7.6:1. */
+  --qb-desk-medal: #fbf3dd;
+  --qb-desk-medal-border: #c9a64a;
+  --qb-desk-medal-foreground: #6e4d00;
+  /*
+   * Q119h (boards S1 S4): the entry pages' full-height column and the trial's sign-up card are a dark panel; in this
+   * look, ink with the paper's colour on it (15.6:1).
+   */
+  --entry-panel: #1f1d1a;
+  --entry-panel-foreground: #f7f5f0;
+  /*
+   * Headings and the name at the top: system serif fonts only (F-F12), Noto Serif SC where it is installed. Latin,
+   * digits and "·" first from a Latin serif: a Chinese fallback such as Songti draws "·" full-width and its spaces
+   * wide, which left gaps in "要你处理的 · 3 件".
+   */
+  --qb-desk-serif: "QB Desk Latin Serif", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "Noto Serif JP", "Hiragino Mincho ProN",
+    "Yu Mincho", Georgia, serif;
+}
+
+.dark {
+  --background: #161412;
+  --card: #1d1a17;
+  --popover: #24201c;
+  --secondary: #2a2621;
+  --secondary-foreground: #ece6dc;
+  --muted: #2a2621;
+  --foreground: #ece6dc;
+  --card-foreground: #ece6dc;
+  --popover-foreground: #ece6dc;
+  --muted-foreground: #b3aa9c;
+  --border: #2e2a25;
+  --sidebar-border: #2e2a25;
+  --qb-outline: #453e36;
+  --primary: #e08a5f;
+  --primary-foreground: #1f1d1a;
+  --ring: #e08a5f;
+  --accent: #2a221c;
+  --accent-foreground: #ece6dc;
+  --sidebar-primary: #e08a5f;
+  --sidebar-primary-foreground: #1f1d1a;
+  --sidebar-ring: #e08a5f;
+  --sidebar-accent: #2a221c;
+  --sidebar-accent-foreground: #ece6dc;
+  --chart-1: #e08a5f;
+  --qb-desk-avatar: #4a3d2e;
+  --qb-desk-avatar-foreground: #e8dcc6;
+  /* #e6c878 on #2e2614 9.6:1. */
+  --qb-desk-medal: #2e2614;
+  --qb-desk-medal-border: #8a7334;
+  --qb-desk-medal-foreground: #e6c878;
+  /* The dark panel a step above the page (#ece6dc on #24201c, 13.4:1). */
+  --entry-panel: #24201c;
+  --entry-panel-foreground: #ece6dc;
+}
+
+/* The Latin part of the serif headings, from the system's own fonts (no download); lining figures first. */
+@font-face {
+  font-family: "QB Desk Latin Serif";
+  src: local("Times New Roman"), local("Noto Serif"), local("Liberation Serif"), local("Georgia");
+  unicode-range: U+0020-007E, U+00A0, U+00B7, U+2009, U+202F;
+}
+
+@theme inline {
+  --color-qb-desk-avatar: var(--qb-desk-avatar);
+  --color-qb-desk-avatar-foreground: var(--qb-desk-avatar-foreground);
+  --color-qb-desk-medal: var(--qb-desk-medal);
+  --color-qb-desk-medal-border: var(--qb-desk-medal-border);
+  --color-qb-desk-medal-foreground: var(--qb-desk-medal-foreground);
+  --font-desk-serif: var(--qb-desk-serif);
+}
+
+/* The page's title on every Sponsor page is a serif heading. */
+[data-slot='page-title'] {
+  font-family: var(--qb-desk-serif);
+}

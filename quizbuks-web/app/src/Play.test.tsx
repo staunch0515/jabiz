@@ -1,6 +1,6 @@
-import { configureClient, session } from '@jabiz/client'
+import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -11,6 +11,7 @@ import { placeholderIndex } from './qb/Illustrations'
 import './messages'
 import { stagedPlayer } from './video/stage'
 import { activeFilterCount, containsPattern, feedFilters, NO_FILTERS } from './pages/FeedPage'
+import { navigate } from './qb/router'
 import { forgetAttempts, storeResult, storeStart } from './play/storage'
 import { forgetPlayback } from './video/playback'
 import { resetVideoFailures } from './qb/videoFailures'
@@ -40,11 +41,11 @@ const MATERIALS = JSON.stringify([
     url: 'https://youtu.be/dQw4w9WgXcQ', pdf: null, audio: null, images: [] },
 ])
 
-/** Q113c: from the video mode a tap on the playing video opened, "Details" of the screen shown: the start page. */
+/** Q113c: from the video mode a tap on the playing video opened, "Start the challenge" of the page shown (Q120d): the start page. */
 async function detailsFromVideoMode() {
   const viewer = await screen.findByTestId('shorts-viewer')
   const shown = viewer.querySelector('[data-current]') as HTMLElement
-  await userEvent.click(within(shown).getByTestId('shorts-details'))
+  await userEvent.click(within(shown).getByTestId('shorts-start'))
 }
 
 function publication(mine: Record<string, unknown> = {}) {
@@ -94,14 +95,20 @@ interface Options {
   /** Answers each read of the publication's page (Q25: none until the view claimed the invitation). */
   publicationPage?: (body: unknown) => Response | Promise<Response>
   start?: () => Response
+  /** Answers QB_ATTEMPT_SAVE instead of the echo, when it returns one. */
+  save?: () => Response | undefined
   submit?: () => Response
   /** The answer of QB_ATTEMPT_RESULT; the finished quiz by default. */
   result?: () => Response
   history?: Record<string, unknown>[]
   emailVerified?: boolean
   feed?: Record<string, unknown>[]
+  /** Q122a: the search's Sponsors (`qb.app.search-sponsors`). */
+  sponsorHits?: Record<string, unknown>[]
   /** Q63: the feed's page at an offset (10 a page), in place of `feed`. */
   feedPage?: (offset: number) => Record<string, unknown>[]
+  /** Q121a: the answer to the feed's page at an offset in place of the rows (an error, none yet, or a throw for no network). */
+  feedAnswer?: (offset: number) => Response | Promise<Response> | undefined
   /** The taker's open cash rewards (Q22). */
   cashRewards?: Record<string, unknown>[]
   cash?: () => Response
@@ -153,7 +160,8 @@ function intersections() {
   }
 }
 const MIDDLE = '-40% 0px -40% 0px'
-const NEAR_END = '0px 0px 600px 0px'
+/** The frame's `LoadMore` asks a screen ahead. */
+const NEAR_END = '0px 0px 100% 0px'
 
 function server(options: Options = {}) {
   const calls: { path: string; body: unknown; key: string | null }[] = []
@@ -177,11 +185,27 @@ function server(options: Options = {}) {
       case '/api/datasets/urn:jabiz:dataset:me:QbProfileAttribute/query':
         return json(200, { items: (options.attributes ?? []).map((attributes, i) => ({ id: String(i), version: 1,
           attributes })), offset: 0, limit: 100 })
+      // The profile page's own parts (Q121f: the details are on it, saved with it).
+      case '/api/datasets/urn:jabiz:dataset:default:QbCountry/query':
+        return json(200, { items: [{ id: 'c1', attributes: { code: 'JP', name: { en: 'Japan' } } }], offset: 0,
+          limit: 500 })
+      case '/api/dictionaries/urn:jabiz:dict:quizbuks:currency':
+        return json(200, [{ code: 'JPY', label: 'Japanese yen' }])
+      case '/api/processes/QB_PROFILE_SAVE/latest':
+        return json(200, { output: { revision: 2 } })
       case '/api/processes/QB_PROFILE_ATTRIBUTES_SAVE/latest':
         return json(200, { output: { answered: (body as { profileAnswers: unknown[] }).profileAnswers.length } })
       case '/api/queries/qb.app.feed': {
         const offset = (body as { offset?: number } | null)?.offset ?? 0
-        return json(200, { items: options.feedPage ? options.feedPage(offset) : options.feed ?? [CARD], offset, limit: 10 })
+        const answer = (body as { params?: { prompts?: boolean } } | null)?.params?.prompts ? undefined
+          : options.feedAnswer?.(offset)
+        if (answer) return answer
+        const items = options.feedPage ? options.feedPage(offset) : options.feed ?? [CARD]
+        return json(200, { items, offset, limit: 10, ...((body as { count?: boolean } | null)?.count ? { total: items.length } : {}) })
+      }
+      case '/api/queries/qb.app.search-sponsors': {
+        const items = options.sponsorHits ?? []
+        return json(200, { items, offset: 0, limit: 20, ...((body as { count?: boolean } | null)?.count ? { total: items.length } : {}) })
       }
       case '/api/queries/qb.app.publication':
         return options.publicationPage ? options.publicationPage(body) : json(200, { items: [publication()], offset: 0, limit: 1 })
@@ -219,6 +243,8 @@ function server(options: Options = {}) {
       case '/api/processes/QB_ATTEMPT_START/latest':
         return options.start ? options.start() : json(200, { output: started() })
       case '/api/processes/QB_ATTEMPT_SAVE/latest': {
+        const refused = options.save?.()
+        if (refused) return refused
         const input = body as { currentIndex: number | null; answers: unknown[] }
         return json(200, { output: { attemptId: ATTEMPT, currentIndex: input.currentIndex ?? 0, answers: input.answers,
           deadline: started().deadline, serverTime: new Date().toISOString() } })
@@ -263,38 +289,48 @@ describe('the feed', () => {
     expect(card).toHaveTextContent('Capitals Inc')
     expect(card).toHaveTextContent('100 Kudos')
     expect(card).not.toHaveTextContent('JPY')
-    const feed = calls.find((c) => c.path === '/api/queries/qb.app.feed')!.body as { params: Record<string, unknown> }
+    const feed = calls.find((c) => c.path === '/api/queries/qb.app.feed'
+      && !(c.body as { params: { prompts?: boolean } }).params.prompts)!.body as { params: Record<string, unknown> }
     expect(feed.params).toMatchObject({ country: 'JP', q: null })
     expect(screen.getByTestId('bottom-bar-history')).toBeInTheDocument()
   })
 
-  it('shows each one as a post: the Sponsor, its age, the name and introduction, the picture, the facts (Q113b-1)', async () => {
+  it('shows each one as a post: the Sponsor, the time left, the name and introduction, the picture, the facts (Q121a ①)', async () => {
     window.sessionStorage.clear()
-    server({ feed: [{ ...CARD, introLead: 'Two capitals of the world.' },
-      { ...CARD, publicationId: 'pub-2', name: 'Rivers', cover: 'file-1', sponsorAvatar: null }] })
+    const fromNow = (ms: number) => new Date(Date.now() + ms).toISOString()
+    server({ feed: [{ ...CARD, introLead: 'Two capitals of the world.', endAt: fromNow((2 * 24 + 5) * 3_600_000 + 600_000) },
+      { ...CARD, publicationId: 'pub-2', name: 'Rivers', cover: 'file-1', sponsorAvatar: null, endAt: fromNow(6.5 * 3_600_000),
+        rewardMethod: 'OFFLINE_REDEEM', redeemDescription: 'A tasting pack. Collect it at our counter.', gainNodes: 1,
+        gainAchievement: 'Old-tree explorer' }] })
     render(<App />)
     const cards = await screen.findAllByTestId('feed-card')
     // Q113 §9.1: one post a row across the column, a divider between them, no gap and no card.
     expect(screen.getByTestId('feed-list')).toHaveClass('flex-col', 'border-t')
     expect(screen.getByTestId('feed-list')).not.toHaveClass('gap-4')
-    expect(cards[0]).toHaveClass('border-b', 'px-4', 'py-3', 'gap-2')
+    expect(cards[0]).toHaveClass('border-b', 'px-4', 'pt-3', 'gap-2')
     // 2026-11-30 (the requester): no cover and no video, no picture at all (no illustration in its place).
     expect(within(cards[0]).queryByTestId('feed-card-placeholder')).toBeNull()
     expect(within(cards[0]).queryByTestId('feed-card-picture')).toBeNull()
-    // The first line: the Sponsor and the post's age (a week and more: the date).
+    // The first line: the Sponsor and how long it is still open (under a day in the warning colour), not its age.
     expect(within(cards[0]).getByTestId('feed-card-sponsor')).toHaveTextContent('Capitals Inc')
-    expect(within(cards[0]).getByTestId('feed-card-age')).toHaveTextContent('Oct 1')
-    expect(within(cards[0]).getByTestId('feed-card-age')).toHaveAttribute('dateTime', CARD.startAt)
+    expect(within(cards[0]).getByTestId('feed-card-left')).toHaveTextContent('2d 5h left')
+    expect(within(cards[1]).getByTestId('feed-card-left')).toHaveTextContent('6h left')
+    expect(within(cards[1]).getByTestId('feed-card-left')).toHaveAttribute('data-soon', 'true')
+    expect(within(cards[0]).queryByTestId('feed-card-age')).toBeNull()
     // The name in bold, the introduction after it; one without an introduction has the name only.
     expect(within(cards[0]).getByTestId('feed-card-intro')).toHaveTextContent('Two capitals of the world.')
     expect(within(cards[1]).queryByTestId('feed-card-intro')).toBeNull()
-    // The facts: the reward in its colour with how it is paid, how many answered, the time limit, sharing.
+    // One row: the reward in its colour with how it is paid, how many answered, the time limit, sharing.
     expect(within(cards[0]).getByTestId('feed-card-reward')).toHaveTextContent('Up to 100 Kudos')
     expect(within(cards[0]).getByTestId('feed-card-reward')).toHaveClass('text-qb-reward-foreground')
     expect(within(cards[0]).getByTestId('feed-card-method')).toHaveAttribute('data-method', 'PLATFORM')
-    expect(within(cards[0]).getByTestId('feed-card-completions')).toHaveTextContent('2 answered')
-    expect(within(cards[0]).getByTestId('feed-card-time-limit')).toHaveTextContent('Time limit 5 min')
+    expect(within(cards[0]).getByTestId('feed-card-completions')).toHaveAccessibleName('2 answered')
+    expect(within(cards[0]).getByTestId('feed-card-time-limit')).toHaveAccessibleName('Time limit 5 min')
     expect(within(cards[0]).getByTestId('feed-card-share-button')).toHaveAccessibleName('Share')
+    // A prize by its name and what it is worth; what passing lights under the row.
+    expect(within(cards[1]).getByTestId('feed-card-reward')).toHaveTextContent('A tasting pack· worth 100 Kudos')
+    expect(within(cards[1]).getByTestId('feed-card-gains')).toHaveTextContent('Lights 1 node · Achievement “Old-tree explorer”')
+    expect(within(cards[0]).queryByTestId('feed-card-gains')).toBeNull()
     // §9.3: the name and the introduction go to the quiz, as one link; so does the picture, named by the name.
     expect(within(cards[0]).getByTestId('feed-card-link')).toHaveAccessibleName(/^Capitals week\s+Two capitals/)
     expect(within(cards[0]).getByTestId('feed-card-link')).toHaveAttribute('href', `/p/${PUB}`)
@@ -343,18 +379,92 @@ describe('the feed', () => {
     expect(activeFilterCount({ ...NO_FILTERS, sort: 'popular', includeAnswered: true, minCompletions: '3' })).toBe(3)
   })
 
-  it('shows the empty state with its illustration when nothing matches', async () => {
+  it('says nothing is open now, that the answered ones are not here, and offers them and the search (①b)', async () => {
+    await changeLanguage('zh')
+    try {
+      const { calls } = server({ feed: [] })
+      render(<App />)
+      const empty = await screen.findByTestId('home-empty')
+      expect(screen.queryByTestId('feed-list')).not.toBeInTheDocument()
+      expect(within(empty).getByRole('heading', { level: 1 })).toHaveTextContent('现在没有进行中的知识问答')
+      expect(empty).toHaveTextContent('适合你的知识问答会显示在这里。发起方发布新的，会出现在最上面。')
+      // Q34: the answered ones are hidden; the empty home says so and offers them, then the search.
+      const rest = screen.getByTestId('home-answered-hidden')
+      expect(rest).toHaveTextContent(/^答过的知识问答不在这里显示。显示答过的知识问答搜索知识问答或发起方$/)
+      expect(screen.getByTestId('home-show-answered')).toHaveClass('h-11', 'w-full', 'rounded-full')
+      expect(screen.getByTestId('home-search')).toHaveAttribute('href', '/search')
+      expect(screen.queryByTestId('list-end')).toBeNull()
+      await expectAccessible()
+      await userEvent.click(screen.getByTestId('home-show-answered'))
+      await waitFor(() => expect(calls.some((c) => c.path === '/api/queries/qb.app.feed'
+        && (c.body as { params: { includeAnswered?: boolean } }).params.includeAnswered === true)).toBe(true))
+      await waitFor(() => expect(screen.queryByTestId('home-show-answered')).toBeNull())
+      expect(screen.getByTestId('home-search')).toBeInTheDocument()
+    } finally {
+      await changeLanguage('en')
+    }
+  })
+
+  it('says what a search found nothing for and to try other words; no "清除筛选" without filters (⑦c)', async () => {
+    await changeLanguage('zh')
+    try {
+      server({ feed: [] })
+      window.history.replaceState(null, '', '/search?q=nothing')
+      render(<App />)
+      const empty = await screen.findByTestId('search-empty')
+      expect(within(empty).getByRole('heading')).toHaveTextContent('没有找到“nothing”的知识问答或发起方')
+      expect(empty).toHaveTextContent('换个说法试试。')
+      expect(empty).not.toHaveTextContent('没有符合的知识问答')
+      // The words are cleared by the box's own ✕; with no filter set there is nothing for "清除筛选" to clear.
+      expect(screen.queryByTestId('search-clear-filters')).toBeNull()
+      expect(screen.getByTestId('search-results')).toBeInTheDocument()
+      // As board ⑫ (the requester, 2026-12-04): no "显示答过的" under it.
+      expect(screen.queryByTestId('search-show-answered')).toBeNull()
+    } finally {
+      await changeLanguage('en')
+    }
+  })
+
+  it('keeps the search when "清除筛选" clears the filters of a search that found nothing (⑦c)', async () => {
+    await changeLanguage('zh')
+    try {
+      server({ feed: [] })
+      window.history.replaceState(null, '', '/search?q=nothing')
+      render(<App />)
+      await screen.findByTestId('search-empty')
+      await userEvent.click(screen.getByTestId('feed-filters-open'))
+      await userEvent.click(await screen.findByTestId('feed-method-PLATFORM'))
+      await userEvent.click(screen.getByTestId('feed-filters-apply'))
+      const clear = await screen.findByTestId('search-clear-filters')
+      expect(clear).toHaveTextContent('清除筛选')
+      expect(clear).toHaveClass('h-11', 'w-full', 'rounded-full')
+      expect(within(screen.getByTestId('search-empty')).getByRole('heading'))
+        .toHaveTextContent('没有找到“nothing”的知识问答或发起方')
+      await userEvent.click(clear)
+      await waitFor(() => expect(screen.queryByTestId('search-clear-filters')).toBeNull())
+      expect(window.location.pathname + window.location.search).toBe('/search?q=nothing')
+    } finally {
+      await changeLanguage('en')
+    }
+  })
+
+  it('says nothing matches the filters, and clears them in one tap (⑦c)', async () => {
     const { calls } = server({ feed: [] })
     render(<App />)
-    const empty = await screen.findByTestId('home-empty')
-    expect(empty).toBeInTheDocument()
-    expect(screen.queryByTestId('feed-list')).not.toBeInTheDocument()
-    // Q34: the answered ones are hidden; the empty home says so and offers them.
-    expect(screen.getByTestId('home-answered-hidden')).toHaveTextContent('Quizzes you have answered are not shown here.')
-    await userEvent.click(screen.getByTestId('home-show-answered'))
-    await waitFor(() => expect(calls.some((c) => c.path === '/api/queries/qb.app.feed'
-      && (c.body as { params: { includeAnswered?: boolean } }).params.includeAnswered === true)).toBe(true))
-    expect(screen.queryByTestId('home-answered-hidden')).toBeNull()
+    await screen.findByTestId('home-empty')
+    await userEvent.click(screen.getByTestId('feed-filters-open'))
+    await userEvent.click(await screen.findByTestId('feed-method-PLATFORM'))
+    await userEvent.click(screen.getByTestId('feed-filters-apply'))
+    const empty = await screen.findByText('No quizzes match')
+    expect(empty.closest('[data-testid="home-empty"]')).not.toBeNull()
+    // The answered ones stay on offer under it (Q34); the search is ①b's only.
+    expect(screen.getByTestId('home-show-answered')).toBeInTheDocument()
+    expect(screen.queryByTestId('home-search')).toBeNull()
+    await userEvent.click(screen.getByTestId('home-clear-filters'))
+    expect(await screen.findByTestId('home-search')).toBeInTheDocument()
+    expect(screen.queryByTestId('feed-filters-dot')).toBeNull()
+    expect(calls.some((c) => c.path === '/api/queries/qb.app.feed'
+      && (c.body as { params: { method?: string | null } }).params.method === 'PLATFORM')).toBe(true)
   })
 
   it('searches by text and turns the filters into the template\'s conditions', async () => {
@@ -363,21 +473,23 @@ describe('the feed', () => {
     await screen.findByTestId('feed-card')
     // Q63, Q113 §9.2: the search is the bottom menu's second entry, a page whose head is the box.
     await userEvent.click(screen.getByTestId('bottom-bar-search'))
-    await userEvent.type(await screen.findByTestId('feed-search'), 'capital')
-    await userEvent.click(screen.getByTestId('feed-search-submit'))
-    await waitFor(() => expect(calls.some((c) =>
-      (c.body as { params?: { q?: string } } | null)?.params?.q === 'capital')).toBe(true))
+    await userEvent.type(await screen.findByTestId('feed-search'), 'capital{Enter}')
+    await waitFor(() => expect(calls.some((c) => c.path === '/api/queries/qb.app.feed'
+      && (c.body as { params?: { q?: string } } | null)?.params?.q === 'capital'
+      && (c.body as { count?: boolean }).count === true)).toBe(true))
     expect(window.location.pathname + window.location.search).toBe('/search?q=capital')
-    expect(await screen.findByTestId('feed-searched')).toHaveTextContent('Results for “capital”')
-    // The box keeps the words searched.
+    // Q122a (⑫): the rows of the quizzes found, and both tabs.
+    expect(await screen.findAllByTestId('search-row')).toHaveLength(1)
+    expect(calls.some((c) => c.path === '/api/queries/qb.app.search-sponsors'
+      && (c.body as { params: { q: string } }).params.q === 'capital')).toBe(true)
+    // The box keeps the words searched; its ✕ empties it and leaves the results.
     expect(screen.getByTestId('feed-search')).toHaveValue('capital')
     await expectAccessible()
-    // Cleared, the search's page is empty again.
-    await userEvent.click(screen.getByTestId('feed-search-clear'))
-    expect(window.location.pathname + window.location.search).toBe('/search')
-    await waitFor(() => expect(screen.queryByTestId('feed-searched')).toBeNull())
-    expect(screen.getByTestId('search-hint')).toBeInTheDocument()
+    await userEvent.click(screen.getByTestId('feed-search-erase'))
     expect(screen.getByTestId('feed-search')).toHaveValue('')
+    expect(screen.getByTestId('feed-search')).toHaveFocus()
+    expect(window.location.pathname + window.location.search).toBe('/search?q=capital')
+    expect(screen.queryByTestId('feed-search-erase')).toBeNull()
     expect(feedFilters({ ...NO_FILTERS, sponsor: ' 50%_off ', rewardMin: '10', rewardMax: 'x', minCompletions: '3',
       sponsorCountry: 'FR' })).toEqual([
       { field: 'sponsorCompany', op: 'like', value: '%50\\%\\_off%' },
@@ -406,10 +518,10 @@ describe('the feed', () => {
     // Two searches, the same words again moving up.
     for (const words of ['capital', 'river', 'Capital']) {
       await userEvent.clear(screen.getByTestId('feed-search'))
-      await userEvent.type(screen.getByTestId('feed-search'), words)
-      await userEvent.click(screen.getByTestId('feed-search-submit'))
-      await screen.findByTestId('feed-searched')
-      await userEvent.click(screen.getByTestId('feed-search-clear'))
+      await userEvent.type(screen.getByTestId('feed-search'), `${words}{Enter}`)
+      await screen.findByTestId('search-results')
+      act(() => navigate('/search'))
+      await screen.findByTestId('search-hint')
     }
     const recent = await screen.findAllByTestId('search-recent-link')
     expect(recent.map((link) => link.textContent)).toEqual(['Capital', 'river'])
@@ -491,9 +603,10 @@ describe('the ways a reward is paid (Q22)', () => {
     window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     await screen.findByTestId('detail')
-    // The server's answer is the platform's: no note.
-    expect(screen.getByTestId('detail-method')).toHaveAttribute('data-method', 'PLATFORM')
-    expect(screen.queryByTestId('detail-method-note')).toBeNull()
+    // Q121b (board ②): no row of facts; the outcome says the Kudos and the bands how they are paid.
+    expect(screen.queryByTestId('detail-method')).toBeNull()
+    expect(screen.getByTestId('detail-outcome-prize-first')).toHaveTextContent('100 Kudos')
+    expect(screen.getByTestId('detail-how')).toBeInTheDocument()
   })
 
   it('shows a cash reward with its code, confirms it, and reports a problem with a note', async () => {
@@ -515,23 +628,21 @@ describe('the ways a reward is paid (Q22)', () => {
     await waitFor(() => expect(posted('QB_CASH_REWARD_CONFIRM')).toEqual([{ cashRewardId: 'c1' }]))
   })
 
-  it('leads to the Sponsor\'s page from the sponsor\'s row at the top of the result, passed or not (Q64, 2026-11-28)', async () => {
+  it('leads to the Sponsor\'s page from the sponsor\'s row at the top of the result, passed or not (Q64, Q121c)', async () => {
     server({ result: () => json(200, { output: finished({ score: 0, passed: false, reward: 0, rewardStatus: 'NONE' }) }),
       publicationPage: () => json(200, { items: [publication({ sponsorHandle: 'capitals',
         sponsorHeadline: 'Maps of every capital' })], offset: 0, limit: 1 }) })
     window.history.replaceState(null, '', `/result/${ATTEMPT}`)
     render(<App />)
-    expect(await screen.findByTestId('result-passed')).toHaveAttribute('data-passed', 'false')
-    // The row as the start page's: the name, the slogan under it, the whole row a link; the quiz's name under it.
-    const row = await screen.findByTestId('detail-author')
-    expect(row).toHaveAttribute('href', '/s/capitals')
-    expect(within(row).getByTestId('detail-sponsor')).toHaveTextContent('Capitals Inc')
-    expect(within(row).getByTestId('detail-sponsor-slogan')).toHaveTextContent('Maps of every capital')
-    expect(within(screen.getByTestId('result-summary')).getByTestId('result-name')).toHaveTextContent('Capitals week')
-    // No block for the sponsor's page further down any more.
+    expect(await screen.findByTestId('result-score')).toHaveAttribute('data-passed', 'false')
+    // Board ③b: the frame's first row is the Sponsor (the whole row a link), the quiz's name under it.
+    const lead = await screen.findByTestId('lead-link')
+    expect(lead).toHaveAttribute('href', '/s/capitals')
+    expect(lead).toHaveTextContent('Capitals Inc')
+    expect(screen.getByTestId('result-name')).toHaveTextContent('Capitals week')
+    // No block for the sponsor's page further down, and no back bar (gestures go back).
     expect(screen.queryByTestId('sponsor-visit')).toBeNull()
-    // Opened first (from the history's link or a mail), the header's arrow goes home.
-    expect(screen.getByTestId('header-back')).toBeInTheDocument()
+    expect(screen.queryByTestId('header-back')).toBeNull()
   })
 
   it('asks for no tree and offers no "what comes next" (Q85, removed by F-S2c2 until F-S3)', async () => {
@@ -543,27 +654,29 @@ describe('the ways a reward is paid (Q22)', () => {
       } })
     window.history.replaceState(null, '', `/result/${ATTEMPT}`)
     render(<App />)
-    expect(await screen.findByTestId('detail-author')).toHaveAttribute('href', '/s/capitals')
+    expect(await screen.findByTestId('lead-link')).toHaveAttribute('href', '/s/capitals')
     expect(screen.queryByTestId('result-next-step')).toBeNull()
     expect(asked).not.toContain('/api/queries/qb.app.sponsor-tree')
   })
 
-  it('shows a prize with what it is and until when', async () => {
+  it('shows a prize with what it is, how to collect it and until when (board ③)', async () => {
     server({ result: () => json(200, { output: finished({ score: 5, passed: true, reward: 100,
       rewardStatus: 'REDEEM', rewardMethod: 'OFFLINE_REDEEM', cash: null, redeem: { redemptionId: 'r1', status: 'DUE',
-      code: 'C-ABCD1234', amount: 100, description: 'A coffee at our counter, Shibuya', expiresAt: '2026-11-20T00:00:00Z',
+      code: 'C-ABCD1234', amount: 100, description: 'A coffee at our counter. Shibuya only.', expiresAt: '2099-11-20T00:00:00Z',
       sponsorCompany: 'Capitals Inc' } }) }) })
     window.history.replaceState(null, '', `/result/${ATTEMPT}`)
     render(<App />)
     const reward = await screen.findByTestId('result-reward')
     expect(reward).toHaveAttribute('data-status', 'REDEEM')
-    expect(within(reward).getByTestId('redeem-prize')).toHaveTextContent('A coffee at our counter, Shibuya')
-    expect(reward).toHaveTextContent("Collect it at Capitals Inc's place by")
-    // Q114 C8: the code and the time in the body's colour and bold, what to do next in grey.
-    expect(within(reward).getByTestId('reward-time')).toHaveClass('text-foreground', 'font-bold')
-    expect(within(reward).getByTestId('reward-time').textContent).not.toBe('')
-    expect(within(reward).getByTestId('redeem-code')).toHaveClass('text-foreground', 'font-bold')
-    expect(within(reward).getByTestId('redeem-hint')).toHaveClass('text-muted-foreground')
+    expect(within(reward).getByTestId('reward-name')).toHaveTextContent(/^A coffee at our counter…?$/)
+    expect(within(reward).getByTestId('reward-line')).toHaveTextContent('Collect in store · worth 100 Kudos')
+    expect(within(reward).getByTestId('reward-state')).toHaveTextContent('To collect')
+    expect(within(reward).getByTestId('reward-how')).toHaveTextContent('At Capitals Inc, use "Scan"')
+    expect(within(reward).getByTestId('reward-deadline')).toHaveTextContent(/days left · until Nov 20/)
+    // Board ③ (the requester, 2026-12-04): no code and no pass on the result; only "scan in store".
+    expect(within(reward).queryByTestId('redeem-code')).toBeNull()
+    expect(within(reward).queryByTestId('pass-show')).toBeNull()
+    expect(within(reward).getByTestId('reward-scan')).toHaveTextContent('Scan in store to collect')
     await expectAccessible()
   })
 })
@@ -580,17 +693,20 @@ describe('collecting a prize by the Sponsor\'s code (Q22b)', () => {
     render(<App />)
     const page = await screen.findByTestId('redeem-page')
     expect(page).toHaveAttribute('data-kind', 'ROTATING')
-    expect(page).toHaveTextContent('Collect your prize at Capitals Inc')
+    // Q121e ⑩: the Sponsor's counter as the lead, how many to collect, then a gold card per prize and "领取".
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Capitals Inc')
+    expect(screen.getByTestId('lead-note')).toHaveTextContent('Counter')
+    expect(screen.getByTestId('redeem-count')).toHaveTextContent('You have 1 prize to collect here')
     const prize = screen.getByTestId('redeem-prize')
-    expect(prize).toHaveTextContent('A coffee at our counter')
-    expect(prize).toHaveTextContent('Code C-ABCD1234')
-    await userEvent.click(within(prize).getByTestId('redeem-collect'))
+    expect(within(prize).getByTestId('redeem-prize-name')).toHaveTextContent('A coffee at our counter')
+    expect(within(prize).getByTestId('redeem-prize-worth')).toHaveTextContent('Worth 100')
+    expect(within(prize).getByTestId('redeem-prize-from')).toHaveTextContent('From “Capitals week”')
+    await userEvent.click(screen.getByTestId('redeem-collect'))
     await waitFor(() => expect(posted('QB_REDEMPTION_CLAIM')).toEqual([{ scannedKey: 'rot-key-1', redemptionId: 'r1' }]))
     const done = await screen.findByTestId('redeem-done')
     expect(done).toHaveAttribute('data-status', 'REDEEMED')
-    expect(done).toHaveTextContent('Collected!')
-    expect(within(done).getByTestId('redeem-code')).toHaveTextContent('C-ABCD1234')
-    expect(within(done).getByTestId('redeem-result-link')).toHaveAttribute('href', `/result/${ATTEMPT}`)
+    expect(done).toHaveTextContent('Collected')
+    expect(within(done).getByTestId('redeem-done-text')).toHaveTextContent('A coffee at our counter')
     expect(posted('QB_REDEEM_TOKEN_CHECK')).toEqual([{ scannedKey: 'rot-key-1' }])
   })
 
@@ -602,11 +718,12 @@ describe('collecting a prize by the Sponsor\'s code (Q22b)', () => {
       redeemClaim: () => json(200, { output: { redemptionId: 'r1', status: 'CLAIMED', revision: 2 } }) })
     window.history.replaceState(null, '', '/redeem/print-key-1')
     render(<App />)
-    expect(await screen.findByTestId('redeem-page')).toHaveTextContent('The Sponsor confirms it on their screen')
+    expect(await screen.findByTestId('redeem-page')).toHaveAttribute('data-kind', 'PRINTED')
     await userEvent.click(screen.getByTestId('redeem-collect'))
     const done = await screen.findByTestId('redeem-done')
     expect(done).toHaveAttribute('data-status', 'CLAIMED')
-    expect(done).toHaveTextContent('Waiting for the Sponsor')
+    expect(done).toHaveTextContent('Waiting for the staff to hand it over')
+    expect(done).toHaveTextContent('It is done once the staff tap “Handed to the Taker” at the counter.')
     cleanup()
     server({ redeemCheck: () => json(422, { title: 'Unprocessable', status: 422, violations: [{ ruleCode: 'QB_REDEEM_TOKEN_INVALID' }] }) })
     window.history.replaceState(null, '', '/redeem/old-key')
@@ -640,7 +757,7 @@ describe('collecting a prize by the Sponsor\'s code (Q22b)', () => {
     const prize = await screen.findByTestId('redeem-prize')
     expect(prize).toHaveAttribute('data-status', 'CLAIMED')
     expect(within(prize).queryByTestId('redeem-claimed')).toBeNull()
-    await userEvent.click(within(prize).getByTestId('redeem-collect'))
+    await userEvent.click(screen.getByTestId('redeem-collect'))
     await waitFor(() => expect(posted('QB_REDEMPTION_CLAIM')).toEqual([{ scannedKey: 'rot-key-2', redemptionId: 'r1' }]))
     expect(await screen.findByTestId('redeem-done')).toHaveAttribute('data-status', 'REDEEMED')
   })
@@ -672,6 +789,13 @@ describe('collecting a prize by the Sponsor\'s code (Q22b)', () => {
     render(<App />)
     const notice = await screen.findByTestId('home-redeem')
     expect(notice).toHaveTextContent('A prize is waiting for you')
+    // Q121a (①): the board writes the number, "有 1 份…", not "有一份…".
+    await changeLanguage('zh')
+    try {
+      await waitFor(() => expect(notice).toHaveTextContent('有 1 份奖品等你领取'))
+    } finally {
+      await changeLanguage('en')
+    }
     cleanup()
     server({ result: () => json(200, { output: finished({ score: 5, passed: true, reward: 100, rewardStatus: 'REDEEM',
       rewardMethod: 'OFFLINE_REDEEM', cash: null, redeem: { redemptionId: 'r1', status: 'CLAIMED', code: 'C-ABCD1234',
@@ -682,7 +806,8 @@ describe('collecting a prize by the Sponsor\'s code (Q22b)', () => {
     const reward = await screen.findByTestId('result-reward')
     expect(reward).toHaveAttribute('data-redeem-status', 'CLAIMED')
     expect(reward).toHaveTextContent("You scanned Capitals Inc's printed code")
-    expect(within(reward).getByTestId('redeem-code')).toHaveTextContent('C-ABCD1234')
+    expect(within(reward).queryByTestId('redeem-code')).toBeNull()
+    expect(within(reward).queryByTestId('reward-scan')).toBeNull()
   })
 })
 
@@ -779,14 +904,13 @@ describe('a digital prize (Q33)', () => {
   it('says how a quiz with a digital prize pays on its page, with what the prize is', async () => {
     server({ publicationPage: () => json(200, { items: [publication({ rewardMethod: 'DIGITAL_PRIZE',
       digitalDelivery: 'SHARED', digitalDescription: '10% off at our online shop' })], offset: 0, limit: 1 }) })
-    window.history.replaceState(null, '', `/p/${PUB}?tab=reward`)
+    window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     await screen.findByTestId('detail')
-    expect(screen.getByTestId('detail-method')).toHaveAttribute('data-method', 'DIGITAL_PRIZE')
-    const note = screen.getByTestId('detail-method-note')
-    expect(note).toHaveAttribute('data-method', 'DIGITAL_PRIZE')
-    expect(within(note).getByTestId('detail-prize')).toHaveTextContent('10% off at our online shop')
-    expect(screen.getByTestId('detail-facts')).toHaveTextContent('Value of the prize')
+    // Q121b (board ②): the prize named by its description, what it is worth, and how it comes.
+    expect(screen.getByTestId('detail-outcome-prize-first')).toHaveTextContent('10% off at our online s… · worth 100 Kudos')
+    expect(screen.getByTestId('detail-outcome-prize-second')).toHaveTextContent('opened in the app')
+    expect(screen.getByTestId('detail-how')).toHaveTextContent('Open the code, voucher or link right here in the app.')
   })
 
   it('says where a digital prize stands in the history', async () => {
@@ -797,9 +921,10 @@ describe('a digital prize (Q33)', () => {
       deadline: '2026-10-01T01:10:00Z' }] })
     window.history.replaceState(null, '', '/history')
     render(<App />)
-    const item = await screen.findByTestId('history-digital')
-    expect(item).toHaveAttribute('data-status', 'DELIVERED')
-    expect(item).toHaveTextContent('Digital prize worth 100 Kudos is ready: show it')
+    // Q121d (⑥): the line under the row says it was sent, with the way to see it.
+    const item = await screen.findByTestId('history-line-text')
+    expect(item).toHaveTextContent('Digital prize · worth 100 Kudos · sent')
+    expect(screen.getByTestId('history-action')).toHaveTextContent('View')
     await expectAccessible()
   })
 })
@@ -994,7 +1119,6 @@ describe('the video to watch (Q19, Q63)', () => {
     await waitFor(() => expect(within(hero).getByTestId('video-slot')).toHaveAttribute('data-mode', 'page'))
     // The card's player carries on (not a new one); the version's own video plays further down, in its own player.
     expect(screen.getByTestId('video-stage').querySelector('iframe')).toBe(frame)
-    await userEvent.click(screen.getByTestId('page-tab-materials'))
     const materials = screen.getByTestId('materials')
     expect(within(materials).getByText('Background')).toBeInTheDocument()
     expect(materials.querySelector('iframe')).toHaveAttribute('src', 'https://player.vimeo.com/video/76979871')
@@ -1108,15 +1232,16 @@ describe('the pages of the bottom bar (Q67)', () => {
       const heading = await screen.findByRole('heading', { level: 1 })
       expect(heading).toHaveAttribute('id', title)
       const head = heading.closest('[data-slot="x-head"]')!
-      expect(head.querySelector('[data-head="top"]')).not.toBeNull()
+      // Q120a: answered and notifications take the home's head; the search's head is its box.
+      expect(head.querySelector(area === 'search' ? '[data-head="top"]' : '[data-head="top-home"]')).not.toBeNull()
       // The avatar opens the drawer (Q113 §9.2), with the taker's initial.
       expect(within(head as HTMLElement).getByRole('button', { name: 'Open the menu' })).toHaveTextContent('M')
       expect(screen.queryByTestId('title-badge')).toBeNull()
     }
-    // Scanning and "Me" are reached from the floating button and the drawer: pages under another, the way back first.
+    // Scanning is reached from the floating button: full screen on the camera's black (Q121e ⑬), back by the gesture.
     await userEvent.click(screen.getByTestId('page-fab'))
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveAttribute('id', 'scan-title')
-    expect(screen.getByTestId('header-back').closest('[data-head="sub"]')).not.toBeNull()
+    expect(await screen.findByTestId('scan-page')).toBeInTheDocument()
+    expect(screen.queryByTestId('bottom-menu')).toBeNull()
   })
 })
 
@@ -1149,7 +1274,7 @@ describe('a card\'s progress and its Sponsor (Q64, Q66)', () => {
     await expectAccessible()
   })
 
-  it('goes back from the start page with the header\'s arrow; the Sponsor\'s page is the line at the top only', async () => {
+  it('shows no header on the start page (Q121b: back is the gesture); the Sponsor\'s page is the line at the top only', async () => {
     server({ publicationPage: () => json(200, { items: [publication({ sponsorHandle: 'capitals' })], offset: 0,
       limit: 1 }) })
     render(<App />)
@@ -1161,26 +1286,121 @@ describe('a card\'s progress and its Sponsor (Q64, Q66)', () => {
     expect(screen.getByTestId('detail-author')).toHaveAttribute('href', '/s/capitals')
     // 2026-11-29: no "Page" button in it: the row itself is the way.
     expect(within(screen.getByTestId('detail-author')).queryByTestId('detail-sponsor-page')).toBeNull()
-    await userEvent.click(screen.getByTestId('page-tab-materials'))
     expect(screen.queryByTestId('sponsor-visit')).toBeNull()
-    await userEvent.click(screen.getByTestId('header-back'))
-    await waitFor(() => expect(window.location.pathname).toBe('/'))
     expect(screen.queryByTestId('header-back')).toBeNull()
   })
 
-  it('goes home from a start page opened first, and shows no Sponsor page while there is none', async () => {
+  it('shows no Sponsor page on a start page opened first while there is none, and no back bar (Q121b)', async () => {
     server()
     window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     expect(await screen.findByTestId('detail-name')).toBeInTheDocument()
     expect(screen.queryByTestId('sponsor-visit')).toBeNull()
-    await userEvent.click(screen.getByTestId('header-back'))
-    await waitFor(() => expect(window.location.pathname).toBe('/'))
+    expect(screen.queryByTestId('header-back')).toBeNull()
+  })
+})
+
+describe('the home loading, failing and refreshed (Q121a ①c ①d)', () => {
+  // The device offline (as the browser says): no answer comes, and the platform does not take the service for down
+  // (`noteNetworkFailure`), so no maintenance page covers the home.
+  const offline = () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    throw new TypeError('Failed to fetch')
+  }
+  const online = () => vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+  const pull = (target: HTMLElement) => {
+    fireEvent.touchStart(target, { touches: [{ clientY: 10 }] })
+    fireEvent.touchMove(target, { touches: [{ clientY: 210 }] })
+    fireEvent.touchEnd(target, { touches: [] })
+  }
+
+  it('shows two posts in grey while the first page comes, no spinner (①c)', async () => {
+    server({ feedAnswer: () => new Promise<Response>(() => {}) })
+    render(<App />)
+    const loading = await screen.findByTestId('feed-loading')
+    expect(loading).toHaveAttribute('role', 'status')
+    await waitFor(() => expect(within(loading).getAllByTestId('post-placeholder')).toHaveLength(2))
+    expect(screen.queryByTestId('home-empty')).toBeNull()
+  })
+
+  it('says why the first page did not come, and tries again (①d)', async () => {
+    await changeLanguage('zh')
+    try {
+      let fail: (() => Response) | null = offline
+      server({ feedAnswer: () => fail?.() })
+      render(<App />)
+      const error = await screen.findByTestId('home-error', undefined, { timeout: 10_000 })
+      expect(error).toHaveAttribute('data-reason', 'offline')
+      expect(within(error).getByRole('heading', { level: 2 })).toHaveTextContent('没能加载')
+      expect(error).toHaveTextContent('网络好像断了。连上之后点"重试"，或者往下拉刷新。')
+      expect(screen.getByTestId('home-retry')).toHaveTextContent('重试')
+      expect(screen.getByTestId('home-retry')).toHaveClass('h-11', 'w-full', 'rounded-full')
+      await expectAccessible()
+      // The server's error says so (⑦d 9; the board draws the network's only).
+      online()
+      fail = () => json(500, { title: 'Internal' })
+      await userEvent.click(screen.getByTestId('home-retry'))
+      await waitFor(() => expect(screen.getByTestId('home-error')).toHaveAttribute('data-reason', 'server'), { timeout: 10_000 })
+      expect(screen.getByTestId('home-error')).toHaveTextContent('服务器出错了。稍后点"重试"。')
+      fail = null
+      await userEvent.click(screen.getByTestId('home-retry'))
+      expect(await screen.findByTestId('feed-card', undefined, { timeout: 10_000 })).toBeInTheDocument()
+      expect(screen.queryByTestId('home-error')).toBeNull()
+    } finally {
+      await changeLanguage('en')
+    }
+  })
+
+  it('keeps the posts when the next page fails, and retries from the last row (⑦d 9)', { timeout: 60_000 }, async () => {
+    const io = intersections()
+    let fail = true
+    server({ feedPage: (offset) => (offset >= 20 ? [] : Array.from({ length: 10 }, (_, i) => ({ ...CARD,
+      publicationId: `pub-${offset + i}`, name: `Quiz ${offset + i}` }))),
+    feedAnswer: (offset) => (offset === 10 && fail ? offline() : undefined) })
+    render(<App />)
+    await waitFor(() => expect(screen.getAllByTestId('feed-card')).toHaveLength(10), { timeout: 10_000 })
+    io.fire(screen.getByTestId('load-more').firstElementChild!, true, NEAR_END)
+    expect(await screen.findByTestId('load-more-error', undefined, { timeout: 10_000 })).toHaveAttribute('data-reason', 'offline')
+    expect(screen.getAllByTestId('feed-card')).toHaveLength(10)
+    fail = false
+    online()
+    await userEvent.click(screen.getByTestId('load-more-retry'))
+    await waitFor(() => expect(screen.getAllByTestId('feed-card')).toHaveLength(20), { timeout: 10_000 })
+  })
+
+  it('reads the feed of now when pulled at the top, the posts shown staying until it comes (⑦d 5)', async () => {
+    let round = 0
+    const { calls } = server({ feedPage: () => [{ ...CARD, publicationId: `pub-r${round}`, name: `Round ${round}` }],
+      feedAnswer: () => (round === 2 ? offline() : undefined) })
+    render(<App />)
+    expect(await screen.findByText('Round 0')).toBeInTheDocument()
+    const ats = () => calls.filter((c) => c.path === '/api/queries/qb.app.feed'
+      && !(c.body as { params: { prompts?: boolean } }).params.prompts)
+      .map((c) => (c.body as { params: { at: string } }).params.at)
+    const first = ats()[0]
+    round = 1
+    // A pull in the middle of the page scrolls, as ever.
+    window.scrollY = 300
+    pull(screen.getByTestId('home-pull'))
+    expect(screen.getByTestId('home-pull')).toHaveAttribute('data-state', 'idle')
+    window.scrollY = 0
+    pull(screen.getByTestId('home-pull'))
+    expect(await screen.findByText('Round 1')).toBeInTheDocument()
+    expect(screen.queryByText('Round 0')).toBeNull()
+    expect(new Set(ats()).size).toBe(2)
+    expect(ats().at(-1)! > first).toBe(true)
+    // A refresh that fails keeps what is shown, and says why.
+    round = 2
+    pull(screen.getByTestId('home-pull'))
+    expect(await screen.findByText("Couldn't refresh: The network seems to be down", undefined, { timeout: 10_000 }))
+      .toBeInTheDocument()
+    expect(screen.getByText('Round 1')).toBeInTheDocument()
+    expect(screen.queryByTestId('home-error')).toBeNull()
   })
 })
 
 describe('the feed as the screen scrolls (Q63)', () => {
-  it('reads ten at first and the next ten as the end of the list comes near, until there are no more', async () => {
+  it('reads ten at first and the next ten as the end of the list comes near, until "No more" (①, decision 4)', async () => {
     const io = intersections()
     const page = (offset: number) => (offset >= 20 ? [] : Array.from({ length: 10 }, (_, i) => ({ ...CARD,
       publicationId: `pub-${offset + i}`, name: `Quiz ${offset + i}` })))
@@ -1188,19 +1408,23 @@ describe('the feed as the screen scrolls (Q63)', () => {
     render(<App />)
     await waitFor(() => expect(screen.getAllByTestId('feed-card')).toHaveLength(10))
     // F-S10: the shelf of short videos asks the same template once with `shorts`, F-S13 the vertical mode's pushes
-    // once with `push`; the pages are the others.
+    // once with `push`, Q119d the home's line once with `prompts`; the pages are the others.
     const reads = () => calls.filter((c) => c.path === '/api/queries/qb.app.feed'
       && !(c.body as { params: { shorts?: boolean; push?: boolean } }).params.shorts
-      && !(c.body as { params: { push?: boolean } }).params.push).map((c) =>
+      && !(c.body as { params: { push?: boolean } }).params.push
+      && !(c.body as { params: { prompts?: boolean } }).params.prompts).map((c) =>
       (c.body as { offset: number; limit: number }))
     expect(reads()).toEqual([expect.objectContaining({ offset: 0, limit: 10 })])
-    io.fire(screen.getByTestId('feed-end'), true, NEAR_END)
+    // No "show more" button: the end of the list asks (the frame's `LoadMore`).
+    expect(screen.queryByTestId('feed-more')).toBeNull()
+    const end = () => screen.getByTestId('load-more').firstElementChild!
+    io.fire(end(), true, NEAR_END)
     await waitFor(() => expect(screen.getAllByTestId('feed-card')).toHaveLength(20))
     expect(reads().at(-1)).toMatchObject({ offset: 10, limit: 10 })
-    io.fire(screen.getByTestId('feed-end'), true, NEAR_END)
+    io.fire(end(), true, NEAR_END)
     await waitFor(() => expect(reads().at(-1)).toMatchObject({ offset: 20 }))
-    await waitFor(() => expect(screen.queryByTestId('feed-more')).toBeNull())
-    io.fire(screen.getByTestId('feed-end'), true, NEAR_END)
+    expect(await screen.findByTestId('list-end')).toHaveTextContent('No more')
+    io.fire(end(), true, NEAR_END)
     expect(reads()).toHaveLength(3)
   })
 })
@@ -1211,9 +1435,8 @@ describe('a publication\'s page', () => {
     window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     expect(await screen.findByTestId('detail-name')).toHaveTextContent('Capitals week')
-    // Q113b-2: the materials are the first tab (no tab in the address), the tiers under the rules.
-    expect(await screen.findByTestId('detail-tab-materials')).toBeInTheDocument()
-    expect(window.location.search).toBe('')
+    // Q121b (board ②): one page, no tabs.
+    expect(screen.queryByRole('tablist')).toBeNull()
     const materials = screen.getByTestId('materials')
     // Q34: a row per material with its title and its description on one line; the article opens on a sheet.
     // Q63: the video the app plays leads the page, playing muted as it opens; it is not among the materials again.
@@ -1224,8 +1447,10 @@ describe('a publication\'s page', () => {
     expect(within(hero).getByTestId('video-slot')).toHaveAttribute('data-mode', 'page')
     expect(screen.getByTestId('detail-name')).toHaveTextContent('Capitals week')
     expect(screen.getByTestId('detail-name').tagName).toBe('H1')
+    // One material shown, "1 more material" for the rest (board ②).
     const rows = within(materials).getAllByTestId('material')
-    expect(rows.map((row) => row.getAttribute('data-kind'))).toEqual(['ARTICLE', 'VIDEO_LINK'])
+    expect(rows.map((row) => row.getAttribute('data-kind'))).toEqual(['ARTICLE'])
+    expect(within(materials).getByTestId('materials-more')).toHaveTextContent('1 more material')
     expect(within(rows[0]).getByTestId('material-title')).toHaveTextContent('Read first')
     expect(within(rows[0]).getByTestId('material-description')).toHaveTextContent('Two lines on France')
     expect(within(materials).queryByText('the capital')).toBeNull()
@@ -1237,47 +1462,61 @@ describe('a publication\'s page', () => {
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByTestId('material-sheet')).toBeNull())
     // A video the app cannot play (F-S15: not https) is a row that goes to its site in a new tab.
-    const link = within(materials).getByTestId('material-link')
+    await userEvent.click(within(materials).getByTestId('materials-more'))
+    expect(within(screen.getByTestId('materials')).getAllByTestId('material').map((row) => row.dataset.kind))
+      .toEqual(['ARTICLE', 'VIDEO_LINK'])
+    const link = within(screen.getByTestId('materials')).getByTestId('material-link')
     expect(link).toHaveAttribute('href', 'http://video.example.com/tour')
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-    expect(within(materials).queryByTitle('On YouTube')).toBeNull()
-    await userEvent.click(screen.getByTestId('page-tab-rules'))
+    expect(within(screen.getByTestId('materials')).queryByTitle('On YouTube')).toBeNull()
     expect(await screen.findByTestId('detail-tiers')).toHaveTextContent('100 Kudos')
     await waitFor(() => expect(posted('QB_VIEW')).toEqual([{ publicationId: PUB }]))
   })
 
-  it('links the official rules of a quiz with a reward, and reports the quiz with a reason and a note (Q49a)',
+  it('links the official rules of a quiz with a reward, and reports its Sponsor from the menu (Q49a, Q121b board ㉓)',
     async () => {
       let refuse = true
       const { posted } = server({ report: () => refuse
         ? json(422, { status: 422, code: 'QB_REPORT_ALREADY_REPORTED',
-          detail: 'You reported this quiz already; we are looking into it.' })
+          detail: 'You reported this Sponsor already; we are looking into it.' })
         : json(200, { output: { reportId: 'r1' } }) })
-      window.history.replaceState(null, '', `/p/${PUB}?tab=rules`)
+      window.history.replaceState(null, '', `/p/${PUB}`)
       render(<App />)
-      const footer = await screen.findByTestId('detail-footer')
-      expect(await within(footer).findByTestId('detail-contest-rules')).toHaveAttribute('href', '/legal/contest-rules')
-      expect(within(footer).getByTestId('detail-contest-rules')).toHaveTextContent('Official rules of reward campaigns')
+      const rules = await screen.findByTestId('detail-rules-section')
+      expect(await within(rules).findByTestId('detail-contest-rules')).toHaveAttribute('href', '/legal/contest-rules')
+      expect(within(rules).getByTestId('detail-contest-rules')).toHaveTextContent('Official rules of reward campaigns')
 
-      await userEvent.click(within(footer).getByTestId('report-open'))
-      const dialog = await screen.findByTestId('report-dialog')
-      expect(within(dialog).getByTestId('report-send')).toBeDisabled()
-      await userEvent.click(within(dialog).getByTestId('report-reason-INAPPROPRIATE'))
-      await userEvent.type(within(dialog).getByTestId('report-note'), '  Rude words  ')
+      // The "···" at the end of the author row: the three rows of board ㉓ and a cancel.
+      await userEvent.click(within(screen.getByTestId('detail-author-row')).getByTestId('detail-more'))
+      const menu = await screen.findByTestId('detail-menu')
+      expect(within(menu).getAllByRole('button').map((b) => b.textContent)).toEqual(
+        ['Not interested in this quiz', 'Block Capitals Inc', 'Report', 'Cancel'])
+      expect(within(menu).getByTestId('detail-menu-report')).toHaveClass('text-destructive')
+      await userEvent.click(within(menu).getByTestId('detail-menu-report'))
+      const sheet = await screen.findByTestId('report-sheet')
+      expect(within(sheet).getByRole('heading')).toHaveTextContent('Report Capitals Inc')
+      expect(sheet).toHaveTextContent('The Sponsor is not told who reported it.')
+      expect(within(sheet).getAllByRole('radio').map((r) => r.textContent)).toEqual([
+        'False or misleading information', 'The prize was not given', 'Inappropriate questions or content',
+        'Impersonating someone', 'Something else'])
+      expect(within(sheet).getByTestId('report-send')).toBeDisabled()
+      await userEvent.click(within(sheet).getByTestId('report-reason-INAPPROPRIATE'))
+      expect(within(sheet).getByTestId('report-reason-INAPPROPRIATE')).toHaveAttribute('aria-checked', 'true')
       await expectAccessible()
-      await userEvent.click(within(dialog).getByTestId('report-send'))
-      expect(await within(dialog).findByTestId('report-error')).toHaveTextContent('reported this quiz already')
+      await userEvent.click(within(sheet).getByTestId('report-send'))
+      expect(await within(sheet).findByTestId('report-error')).toHaveTextContent('reported this Sponsor already')
       refuse = false
-      await userEvent.click(within(dialog).getByTestId('report-send'))
-      await waitFor(() => expect(screen.queryByTestId('report-dialog')).toBeNull())
+      await userEvent.click(within(sheet).getByTestId('report-send'))
+      await waitFor(() => expect(screen.queryByTestId('report-sheet')).toBeNull())
       expect(posted('QB_REPORT_SUBMIT')).toEqual([
-        { publicationId: PUB, reason: 'INAPPROPRIATE', note: 'Rude words' },
-        { publicationId: PUB, reason: 'INAPPROPRIATE', note: 'Rude words' }])
+        { publicationId: PUB, reason: 'INAPPROPRIATE', subject: 'SPONSOR' },
+        { publicationId: PUB, reason: 'INAPPROPRIATE', subject: 'SPONSOR' }])
     })
 
-  it('opens a long introduction in place, and a link with a description on the sheet (Q34)', async () => {
-    // jsdom lays nothing out: the introduction's content says it is taller than three lines.
+  it('shows the whole introduction, and a link with a description on the sheet (Q34, Q121b)', async () => {
+    // jsdom lays nothing out: the introduction's content says it is taller than three lines; it is shown whole all
+    // the same (board ②: no "show more").
     const height = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(400)
     try {
       server({ publicationPage: () => json(200, { items: [publication({ materials: JSON.stringify([
@@ -1285,17 +1524,9 @@ describe('a publication\'s page', () => {
           url: 'https://example.com/origins', pdf: null, audio: null, images: [] }]) })], offset: 0, limit: 1 }) })
       window.history.replaceState(null, '', `/p/${PUB}`)
       render(<App />)
-      const toggle = await screen.findByTestId('detail-intro-text-toggle')
-      expect(toggle).toHaveAttribute('aria-expanded', 'false')
-      expect(toggle).toHaveAttribute('aria-controls')
-      await userEvent.click(toggle)
-      expect(toggle).toHaveAttribute('aria-expanded', 'true')
-      expect(toggle).toHaveTextContent('Show less')
-      await userEvent.click(toggle)
-      // Still more to show after closing it again.
-      expect(toggle).toHaveTextContent('Show more')
+      expect(await screen.findByTestId('detail-intro')).toHaveTextContent('Two easy questions.')
+      expect(screen.queryByTestId('detail-intro-text-toggle')).toBeNull()
       // The link has a description: its row opens the sheet with the description in full and the link.
-      await userEvent.click(screen.getByTestId('page-tab-materials'))
       await userEvent.click(screen.getByTestId('material-open'))
       const sheet = await screen.findByTestId('material-sheet')
       expect(within(sheet).getByText(/And who grows them/)).toBeInTheDocument()
@@ -1310,13 +1541,11 @@ describe('a publication\'s page', () => {
       offset: 0, limit: 1 }) })
     window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
-    // The row of facts says how many a Taker answers; the rules say how they are drawn.
-    expect(await screen.findByTestId('detail-facts')).toHaveTextContent('1 questions')
-    // No materials: the rules stand alone (Q114 C12).
-    expect(screen.getByTestId('detail-rules')).toHaveTextContent('1 of 2 questions, drawn at random')
+    // Q121b: the rules say how many a Taker answers and that they are drawn.
+    expect(await screen.findByTestId('detail-rule-questions')).toHaveTextContent('1 of 2 questions, drawn at random')
   })
 
-  it('lays the page out as x.com\'s post detail: the author, the text, the picture, the line, the facts (Q113b-2)', async () => {
+  it('lays the page out as board ② does: the author, the text, the line, the reward, the rules (Q121b)', async () => {
     // Without the embedded video: axe cannot look into a frame in jsdom.
     server({ publicationPage: () => json(200, { items: [publication({ quizTitle: 'World capitals',
       sponsorIntro: 'A shop by the river.', materials: JSON.stringify(JSON.parse(MATERIALS).slice(0, 2)) })],
@@ -1333,20 +1562,14 @@ describe('a publication\'s page', () => {
     expect(screen.getByTestId('detail-intro')).toHaveAccessibleName('About this quiz')
     // 2026-11-30 (the requester): no video and no cover, no picture (no illustration in its place).
     expect(screen.queryByTestId('detail-hero')).toBeNull()
-    // The line under the picture: how many answered and when it ends (the counts by the hour are gone, P8).
-    expect(screen.getByTestId('detail-published')).toHaveTextContent('2 answered')
+    // The time line: how many answered and when it ends (the counts by the hour are gone, P8).
+    expect(screen.getByTestId('detail-time')).toHaveTextContent('2 answered')
     expect(screen.queryByTestId('detail-stats')).toBeNull()
-    // The four facts between two dividers, each saying what it is (the term for assistive technology).
-    const facts = screen.getByTestId('detail-facts')
-    expect(facts.querySelectorAll('dt')).toHaveLength(4)
-    expect(facts).toHaveTextContent('Up to 100 Kudos')
-    expect(facts).toHaveTextContent('2 questions')
-    expect(facts).toHaveTextContent('3 to pass')
-    // The reward is under the rules.
-    expect(screen.queryByTestId('detail-reward')).toBeNull()
-    await userEvent.click(screen.getByTestId('page-tab-rules'))
-    expect(screen.getByTestId('detail-reward-line')).toHaveTextContent('Your reward: Kudos')
-    expect(screen.getByTestId('detail-reward')).toHaveTextContent('Kudos paid by QuizBuks')
+    // Q121b (board ②): no row of facts; the reward card, the bands and how to collect, then the rules.
+    expect(screen.queryByTestId('detail-facts')).toBeNull()
+    expect(screen.getByTestId('detail-outcome-prize-first')).toHaveTextContent('100 Kudos')
+    expect(screen.getByTestId('detail-how')).toHaveTextContent('Your Kudos arrive as soon as you pass.')
+    expect(screen.getByTestId('detail-rule-pass')).toHaveTextContent('3 points (out of 5)')
     // The sponsor's introduction is on their own page, not on the start page.
     expect(screen.queryByTestId('detail-sponsor-intro')).toBeNull()
     expect(screen.queryByText('A shop by the river.')).toBeNull()
@@ -1366,7 +1589,7 @@ describe('a publication\'s page', () => {
     await waitFor(() => expect(posted('QB_VIEW')).toHaveLength(1))
     expect(screen.queryByTestId('detail-not-found')).toBeNull()
     claim(json(200, { output: { publicationId: PUB, firstView: true } }))
-    expect(await screen.findByTestId('detail-invited')).toHaveTextContent('By invitation')
+    expect(await screen.findByTestId('detail-invited')).toHaveTextContent('by invitation only')
     expect(screen.getByTestId('detail-start')).toBeInTheDocument()
     expect(posted('QB_VIEW')).toEqual([{ publicationId: PUB }])
     expect(reads).toBe(2)
@@ -1417,7 +1640,8 @@ describe('foreign videos and mainland China (F-S11)', () => {
     const { calls } = server({ extra: mainland })
     render(<App />)
     await screen.findByTestId('feed-card')
-    const feed = calls.find((c) => c.path === '/api/queries/qb.app.feed')!.body as { params: Record<string, unknown> }
+    const feed = calls.find((c) => c.path === '/api/queries/qb.app.feed'
+      && !(c.body as { params: { prompts?: boolean } }).params.prompts)!.body as { params: Record<string, unknown> }
     expect(feed.params).toMatchObject({ mainlandChina: true })
     // The region is asked before the feed, so a card that cannot be played there never shows for a moment.
     const region = calls.findIndex((c) => c.path === '/api/client/region')
@@ -1429,7 +1653,8 @@ describe('foreign videos and mainland China (F-S11)', () => {
     const { calls } = server()
     render(<App />)
     await screen.findByTestId('feed-card')
-    const feed = calls.find((c) => c.path === '/api/queries/qb.app.feed')!.body as { params: Record<string, unknown> }
+    const feed = calls.find((c) => c.path === '/api/queries/qb.app.feed'
+      && !(c.body as { params: { prompts?: boolean } }).params.prompts)!.body as { params: Record<string, unknown> }
     expect(feed.params).toMatchObject({ mainlandChina: false })
   })
 
@@ -1463,7 +1688,8 @@ describe('referrals (Q70)', () => {
     window.history.replaceState(null, '', `/p/${PUB}?tab=reward`)
     render(<App />)
     expect(await screen.findByTestId('referral-offer')).toHaveTextContent('you get 300 Kudos')
-    await userEvent.click(screen.getByTestId('referral-make'))
+    // The gate unread (no answer here): the button, and the link's process says why not if it must.
+    await userEvent.click(await screen.findByTestId('referral-make'))
     expect(await screen.findByTestId('referral-url')).toHaveValue(`http://localhost:3000/p/${PUB}?ref=${KEY}`)
     expect(screen.getByTestId('referral-link')).toHaveTextContent('Referral places left: 19')
     expect(posted('QB_REFERRAL_LINK')).toEqual([{ publicationId: PUB }])
@@ -1502,12 +1728,12 @@ describe('referrals (Q70)', () => {
     expect(await screen.findByTestId('referral-referred')).toHaveTextContent('A friend referred you')
   })
 
-  it('lists the referrer\'s links and friends without names, and a rewarded one\'s cash reward', async () => {
+  it('lists the referrer\'s links by quiz without names (⑳), and a rewarded one\'s cash reward (⑳b)', async () => {
     server({ extra: (path) => {
       if (path === '/api/queries/qb.app.referral-links') {
         return json(200, { items: [{ linkId: 'l1', linkKey: KEY, publicationId: PUB, publicationName: 'Capitals week',
           referral: JSON.stringify(POLICY), status: 'LIVE', endAt: '2026-11-20T00:00:00Z', createdAt:
-          '2026-10-20T00:00:00Z', placesLeft: 18, broughtByMe: 2 }], offset: 0, limit: 100 })
+          '2026-10-20T00:00:00Z', placesLeft: 18, broughtByMe: 2, passedByMe: 1, rewardWorth: 300 }], offset: 0, limit: 100 })
       }
       if (path === '/api/queries/qb.app.referrals') {
         return json(200, { items: [
@@ -1524,20 +1750,106 @@ describe('referrals (Q70)', () => {
           rewardMethod: 'SPONSOR_CASH', amount: 300, rewardedAt: '2026-10-22T00:00:00Z', endedAt: null,
           cash: { cashRewardId: 'c1', status: 'MARKED_PAID', code: 'C-ABCD1234', amount: 300,
             markedPaidAt: '2026-10-23T00:00:00Z', confirmBy: '2026-10-30T00:00:00Z', sponsorCompany: 'Capitals Inc' },
-          redeem: null, digital: null } })
+          redeem: null, digital: null, sponsorName: 'Capitals Inc', cover: null } })
       }
       return undefined
     } })
     window.history.replaceState(null, '', '/referrals')
     render(<App />)
-    expect(await screen.findByTestId('referral-link-row')).toHaveTextContent('Friends who came: 2')
-    const rows = await screen.findAllByTestId('referral-row')
-    expect(rows.map((r) => r.dataset.status)).toEqual(['REWARDED', 'REFERRED'])
+    const row = await screen.findByTestId('referral-link-row')
+    expect(row).toHaveTextContent('2 came · 1 passed')
+    // Q123b: no list of friends one by one, no link to a reward from here (the row leads nowhere).
+    expect(screen.queryByTestId('referral-row')).toBeNull()
+    expect(within(row).queryByRole('link')).toBeNull()
     await expectAccessible()
-    await userEvent.click(within(rows[0]).getByRole('link'))
+    cleanup()
+    window.history.replaceState(null, '', '/referral/r1')
+    render(<App />)
     expect(await screen.findByTestId('cash-code')).toHaveTextContent('C-ABCD1234')
     await userEvent.click(screen.getByTestId('cash-confirm'))
     await waitFor(() => expect(screen.getByTestId('referral-page')).toBeInTheDocument())
+  })
+
+  // Q121b (board ②): the share card's grey line while the caller cannot share yet, and no button.
+  const GATE = '/api/queries/qb.app.referrer-gate'
+  const REDEEM = { ...POLICY, method: 'OFFLINE_REDEEM', amount: '100', description: 'A tasting pack', referrerRequires: 'PASSED' }
+  const gate = (row: Record<string, unknown>) => (path: string) => path === GATE
+    ? json(200, { items: [{ treeName: JSON.stringify({ en: 'Study Well', zh: '好好学习吧' }),
+      nodeName: { en: 'Share with friends', zh: '分享给朋友' }, answered: false, passed: false, ...row }], offset: 0,
+    limit: 1 }) : undefined
+
+  it('says what to do first while the caller cannot share yet, as board ② draws it, with no button (Q121b)', async () => {
+    server({ publicationPage: () => json(200, { items: [publication({ referral: JSON.stringify(REDEEM) })], offset: 0,
+      limit: 1 }), extra: gate({ gateOpen: false }) })
+    window.history.replaceState(null, '', `/p/${PUB}`)
+    render(<App />)
+    expect(await screen.findByTestId('referral-offer')).toHaveTextContent(
+      'When a friend comes through your link and passes within 7 days, you get A tasting pack · worth 100 Kudos too, collected at the shop.')
+    expect(await screen.findByTestId('referral-locked')).toHaveTextContent(
+      'Pass this quiz yourself and light "Share with friends" on the Study Well skill map first, then you can share.')
+    expect(screen.queryByTestId('referral-make')).toBeNull()
+    await expectAccessible()
+  })
+
+  it('names only what is missing: the node once passed, the pass once the node is lit; the button once both (Q121b)',
+    async () => {
+      server({ publicationPage: () => json(200, { items: [publication({ referral: JSON.stringify(REDEEM) })],
+        offset: 0, limit: 1 }), extra: gate({ gateOpen: false, answered: true, passed: true }) })
+      window.history.replaceState(null, '', `/p/${PUB}`)
+      const first = render(<App />)
+      expect(await screen.findByTestId('referral-locked')).toHaveTextContent(
+        'Light "Share with friends" on the Study Well skill map first, then you can share.')
+      first.unmount()
+      server({ publicationPage: () => json(200, { items: [publication({ referral: JSON.stringify(REDEEM) })],
+        offset: 0, limit: 1 }), extra: gate({ gateOpen: true }) })
+      const second = render(<App />)
+      expect(await screen.findByTestId('referral-locked')).toHaveTextContent('Pass this quiz yourself first, then you can share.')
+      second.unmount()
+      server({ publicationPage: () => json(200, { items: [publication({ referral: JSON.stringify(REDEEM) })],
+        offset: 0, limit: 1 }), extra: gate({ gateOpen: true, answered: true, passed: true }) })
+      render(<App />)
+      expect(await screen.findByTestId('referral-make')).toHaveTextContent('Make my share link')
+      expect(screen.queryByTestId('referral-locked')).toBeNull()
+    })
+
+  it('writes the share card in the board\'s Chinese words (Q121b)', async () => {
+    await changeLanguage('zh')
+    try {
+      server({ publicationPage: () => json(200, { items: [publication({ referral: JSON.stringify({ ...REDEEM,
+        description: '古树普洱试饮装 1 份' }) })], offset: 0, limit: 1 }), extra: gate({ gateOpen: false }) })
+      window.history.replaceState(null, '', `/p/${PUB}`)
+      render(<App />)
+      expect(await screen.findByTestId('referral-offer'))
+        .toHaveTextContent('朋友经你的链接来，7 天内答题合格，你也得到古树普洱试饮装 1 份 · 值 100 学分，到店领取。')
+      expect(await screen.findByTestId('referral-locked'))
+        .toHaveTextContent('先自己合格，并点亮好好学习吧技能图上的「分享给朋友」，才能分享。')
+    } finally {
+      await changeLanguage('en')
+    }
+  })
+
+  it('names a cash referral reward as a cash reward worth its Kudos, never in yen, in each language (Q121b)', async () => {
+    const cash = { ...REDEEM, method: 'SPONSOR_CASH', amount: '500', description: null }
+    const words = {
+      en: 'When a friend comes through your link and passes within 7 days, you get Cash reward · worth 500 Kudos too.',
+      zh: '朋友经你的链接来，7 天内答题合格，你也得到现金奖励 · 值 500 学分。',
+      ja: '友だちがあなたのリンクから来て 7 日以内に合格すると、あなたも現金の報酬 · 500 クドス相当を受け取れます。',
+    }
+    try {
+      for (const [language, text] of Object.entries(words)) {
+        await changeLanguage(language as 'en' | 'zh' | 'ja')
+        server({ publicationPage: () => json(200, { items: [publication({ referral: JSON.stringify(cash) })],
+          offset: 0, limit: 1 }), extra: gate({ gateOpen: false }) })
+        window.history.replaceState(null, '', `/p/${PUB}`)
+        const view = render(<App />)
+        const offer = await screen.findByTestId('referral-offer')
+        expect(offer).toHaveTextContent(text)
+        expect(offer.textContent).not.toMatch(/[¥￥]|JPY/)
+        view.unmount()
+      }
+    } finally {
+      await changeLanguage('en')
+    }
   })
 })
 
@@ -1552,7 +1864,7 @@ describe('customer matching (Q47)', () => {
     expect(screen.queryByTestId('detail-start')).toBeNull()
     expect(screen.queryByTestId('detail-unavailable')).toBeNull()
     await userEvent.click(screen.getByTestId('detail-complete-profile'))
-    await waitFor(() => expect(window.location.pathname).toMatch(/\/account\/details$/))
+    await waitFor(() => expect(window.location.pathname).toMatch(/\/account\/profile$/))
     expect(posted('QB_ATTEMPT_START')).toEqual([])
   })
 
@@ -1560,23 +1872,21 @@ describe('customer matching (Q47)', () => {
     const { posted } = server({ attributes: [
       { criterionKey: 'interest', valueCode: 'PETS' }, { criterionKey: 'gender', valueCode: 'FEMALE' },
       { criterionKey: 'occupation', valueCode: 'STUDENT' }] })
-    window.history.replaceState(null, '', '/account/details')
+    window.history.replaceState(null, '', '/account/profile')
     render(<App />)
     const details = await screen.findByTestId('profile-details')
-    // The single choices and the birth year fill their columns, so they line up whatever their text is (were the
-    // choices only as wide as their text, the year alone would have stretched across the page).
-    for (const key of ['gender', 'occupation', 'age']) {
-      expect(within(details).getByTestId(`details-${key}`)).toHaveClass('w-full')
-    }
-    expect(within(details).getByTestId('details-interest-PETS')).toBeChecked()
-    expect(within(details).getByTestId('details-gender')).toHaveTextContent('Female')
+    // Every choice a chip (board ㉗b): the ones told are pressed, a single choice as much as a multiple one.
+    expect(within(details).getByTestId('details-interest-PETS')).toHaveAttribute('aria-pressed', 'true')
+    expect(within(details).getByTestId('details-gender-FEMALE')).toHaveAttribute('aria-pressed', 'true')
+    expect(within(details).getByTestId('details-gender-MALE')).toHaveAttribute('aria-pressed', 'false')
     await userEvent.type(within(details).getByTestId('details-age'), '19x95')
     expect(within(details).getByTestId('details-age')).toHaveValue('1995')
     await userEvent.click(within(details).getByTestId('details-interest-FOOD'))
     await userEvent.click(within(details).getByTestId('details-interest-PETS'))
     await expectAccessible()
-    await userEvent.click(within(details).getByTestId('details-save'))
-    expect(await within(details).findByTestId('details-saved')).toBeInTheDocument()
+    // One "Save" for the whole profile (Q121f, board ㉗b): the details are saved with it.
+    await userEvent.click(screen.getByTestId('profile-save'))
+    expect(await screen.findByTestId('profile-saved')).toBeInTheDocument()
     expect(posted('QB_PROFILE_ATTRIBUTES_SAVE')).toEqual([{ profileAnswers: [
       { key: 'gender', options: ['FEMALE'] }, { key: 'age', number: 1995 }, { key: 'occupation', options: ['STUDENT'] },
       { key: 'interest', options: ['FOOD'] }] }])
@@ -1584,22 +1894,14 @@ describe('customer matching (Q47)', () => {
 })
 
 describe('answering', () => {
-  it('reads a publication in several languages in the one chosen and starts it in that one (Q73b)', async () => {
-    const { posted } = server({ publicationPage: (body) => {
-      const languages = String((body as { params: { languages?: string } }).params.languages ?? '')
-      const zh = languages.startsWith('zh')
-      return json(200, { items: [publication({ name: zh ? '首都' : 'Capitals', languages: 'en,zh',
-        displayLanguage: zh ? 'zh' : 'en' })], offset: 0, limit: 1 })
-    } })
+  it('offers no language to choose and starts in the language the page reads in (Q121b)', async () => {
+    const { posted } = server({ publicationPage: () => json(200, { items: [publication({ name: 'Capitals',
+      languages: 'en,zh', displayLanguage: 'en' })], offset: 0, limit: 1 }) })
     window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
-    const choice = await screen.findByTestId('detail-languages')
-    expect(within(choice).getByTestId('detail-language-en')).toHaveAttribute('aria-pressed', 'true')
-    await userEvent.click(within(choice).getByTestId('detail-language-zh'))
-    await waitFor(() => expect(screen.getByTestId('detail-language-zh')).toHaveAttribute('aria-pressed', 'true'))
-    expect(screen.getByTestId('detail')).toHaveTextContent('首都')
-    await userEvent.click(screen.getByTestId('detail-start'))
-    await waitFor(() => expect(posted('QB_ATTEMPT_START')).toEqual([{ publicationId: PUB, language: 'zh' }]))
+    await userEvent.click(await screen.findByTestId('detail-start'))
+    expect(screen.queryByTestId('detail-languages')).toBeNull()
+    await waitFor(() => expect(posted('QB_ATTEMPT_START')).toEqual([{ publicationId: PUB, language: 'en' }]))
   })
 
   it('opens a start page at its top, however far the page it was reached from was scrolled', async () => {
@@ -1612,36 +1914,36 @@ describe('answering', () => {
     scrollTo.mockRestore()
   })
 
-  it('names the knowledge map node a publication is bound to, open to be lit or lit (F-S2d)', async () => {
-    const node = { treeId: 'tree-1', treeNodeId: 'node-1',
-      nodeName: { en: 'Latte art', zh: '拉花', ja: 'ラテアート' } }
+  it('says the skill point a publication lights while its node is not lit, and nothing once it is (Q121b, board ②)',
+    async () => {
+    const node = { treeId: 'tree-1', treeNodeId: 'node-1', treeName: { en: 'Coffee', zh: '咖啡', ja: 'コーヒー' },
+      nodeName: { en: 'Latte art', zh: '拉花', ja: 'ラテアート' }, litInTree: 2, nodesInTree: 9 }
     server({ publicationPage: () => json(200, { items: [publication({ ...node, nodeLit: false })], offset: 0,
       limit: 1 }) })
-    window.history.replaceState(null, '', `/p/${PUB}?tab=rules`)
+    window.history.replaceState(null, '', `/p/${PUB}`)
     const { unmount } = render(<App />)
-    // Q113b-2: on a line under the row of facts, whichever tab is open.
-    const open = await screen.findByTestId('detail-node-state')
-    expect(open).toHaveAttribute('data-lit', 'false')
-    expect(open).toHaveTextContent('Latte art · lit it by passing')
+    const row = await screen.findByTestId('detail-outcome-skills')
+    expect(row).toHaveTextContent('Coffee: Latte art')
+    expect(row).toHaveTextContent('2/9')
+    expect(row.closest('a') ?? row.querySelector('a')).toHaveAttribute('href', '/maps/tree-1')
     unmount()
     vi.restoreAllMocks()
 
     server({ publicationPage: () => json(200, { items: [publication({ ...node, nodeLit: true })], offset: 0,
       limit: 1 }) })
-    window.history.replaceState(null, '', `/p/${PUB}?tab=rules`)
+    window.history.replaceState(null, '', `/p/${PUB}`)
     const { unmount: again } = render(<App />)
-    const lit = await screen.findByTestId('detail-node-state')
-    expect(lit).toHaveAttribute('data-lit', 'true')
-    expect(lit).toHaveTextContent('Latte art · lit')
+    expect(await screen.findByTestId('detail-name')).toBeInTheDocument()
+    expect(screen.queryByTestId('detail-outcome-skills')).toBeNull()
     again()
     vi.restoreAllMocks()
 
-    // Bound to no node: no such line.
+    // Bound to no node: no such row.
     server({ publicationPage: () => json(200, { items: [publication()], offset: 0, limit: 1 }) })
-    window.history.replaceState(null, '', `/p/${PUB}?tab=rules`)
+    window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     expect(await screen.findByTestId('detail-name')).toBeInTheDocument()
-    expect(screen.queryByTestId('detail-node')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('detail-outcome-skills')).toBeNull()
   })
 
   it('says how much is missing for an entry fee, and asks before paying one (Q88b)', async () => {
@@ -1651,7 +1953,7 @@ describe('answering', () => {
         inTransfer: '0', held, heldOpen: '0', heldUntil: null }], offset: 0, limit: 1 }) : undefined
     // Rewards just won are held back: 20 can be spent, 10 more are needed.
     server({ publicationPage: page, extra: wallet('80') })
-    window.history.replaceState(null, '', `/p/${PUB}?tab=rules`)
+    window.history.replaceState(null, '', `/p/${PUB}`)
     const { unmount } = render(<App />)
     expect(await screen.findByTestId('detail-entry-fee')).toHaveTextContent('30 Kudos')
     const short = await screen.findByTestId('detail-entry-fee-short')
@@ -1662,11 +1964,11 @@ describe('answering', () => {
     vi.restoreAllMocks()
 
     const { posted } = server({ publicationPage: page, extra: wallet('0') })
-    window.history.replaceState(null, '', `/p/${PUB}?tab=rules`)
+    window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     const start = await screen.findByTestId('detail-start')
     await waitFor(() => expect(start).toBeEnabled())
-    expect(start).toHaveTextContent('Pay 30 Kudos and start')
+    expect(start).toHaveTextContent('Start the challenge · entry fee 30 Kudos')
     await userEvent.click(start)
     const dialog = await screen.findByRole('alertdialog')
     expect(dialog).toHaveTextContent('100 Kudos now')
@@ -1695,7 +1997,7 @@ describe('answering', () => {
     expect(posted('QB_ATTEMPT_START')).toEqual([{ publicationId: PUB }])
 
     // One question per page, its options in the attempt's order, without any sign of the correct ones.
-    expect(await screen.findByTestId('play-progress')).toHaveTextContent('Question 1 of 2')
+    expect(await screen.findByTestId('play-progress')).toHaveTextContent('Question 1 of 2 · 0 answered')
     expect(screen.getByTestId('play-question')).toHaveTextContent('Capital of France?')
     const options = screen.getAllByTestId('play-option')
     expect(options.map((o) => o.textContent)).toEqual(['ALyon', 'BParis'])
@@ -1704,17 +2006,29 @@ describe('answering', () => {
     expect(screen.getByTestId('play-previous')).toHaveClass('invisible')
     // Only the taker's bottom navigation is gone while answering.
     expect(screen.queryByRole('navigation', { name: 'App' })).toBeNull()
-    // Q114 D5: the countdown larger and bold. D8: the way back first says what leaving means; staying stays.
-    expect(screen.getByTestId('play-timer')).toHaveClass('text-[17px]', 'font-bold')
+    // Board ⑧: the first row is the Sponsor and the quiz, then the countdown; no head bar, no way back on screen.
+    expect(await screen.findByTestId('play-sponsor-name')).toHaveTextContent('Alice')
+    expect(screen.getByTestId('play-title')).toHaveTextContent('Capitals week')
+    expect(screen.queryByTestId('header')).toBeNull()
+    expect(screen.queryByTestId('header-back')).toBeNull()
+    expect(within(screen.getByTestId('play-head')).queryByRole('button')).toBeNull()
+    expect(screen.getByTestId('play-timer')).toHaveClass('text-[15px]', 'font-bold')
     // Q114 D4: as wide as the home's column, not the narrow one of the welcome step.
     expect(screen.getByRole('main')).toHaveClass('max-w-(--x-column)')
     expect(screen.getByRole('main')).not.toHaveClass('max-w-md')
-    await userEvent.click(screen.getByTestId('header-back'))
+    // Q114 D8: going back (the gesture, the browser's back) first says what leaving means; staying stays.
+    act(() => window.history.back())
     const leave = await screen.findByRole('alertdialog', { name: 'Leave the quiz?' })
     expect(leave).toHaveTextContent('The time does not stop.')
     await userEvent.click(within(leave).getByRole('button', { name: 'Keep answering' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     expect(window.location.pathname).toBe(`/play/${ATTEMPT}`)
+    expect(screen.getByTestId('play-question')).toHaveTextContent('Capital of France?')
+    // Asked again on the next back.
+    act(() => window.history.back())
+    expect(await screen.findByRole('alertdialog', { name: 'Leave the quiz?' })).toBeInTheDocument()
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Keep answering' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
 
     await userEvent.click(screen.getByRole('checkbox', { name: /Paris/ }))
     await waitFor(() => expect(posted('QB_ATTEMPT_SAVE')).toEqual([
@@ -1729,28 +2043,23 @@ describe('answering', () => {
 
     await userEvent.click(screen.getByRole('checkbox', { name: /Osaka/ }))
     await userEvent.click(screen.getByTestId('play-submit'))
-    expect(await screen.findByRole('alertdialog')).toHaveTextContent('Submit your answers?')
-    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Submit answers' }))
+    const confirm = await screen.findByTestId('play-confirm')
+    expect(confirm).toHaveTextContent('Submit your answers?')
+    expect(screen.getByTestId('play-confirm-text')).toHaveTextContent('You cannot change them afterwards.')
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Submit answers' }))
 
     await waitFor(() => expect(window.location.pathname).toBe(`/result/${ATTEMPT}`))
     expect(posted('QB_ATTEMPT_SUBMIT')).toEqual([{ attemptId: ATTEMPT, publicationId: PUB, currentIndex: 1,
       answers: [{ questionNo: 1, selected: [1] }, { questionNo: 2, selected: [2] }] }])
-    expect(await screen.findByTestId('result-score')).toHaveTextContent('2 / 5')
-    expect(screen.getByTestId('result-pass-score')).toHaveTextContent('3')
-    expect(screen.getByTestId('result-passed')).toHaveTextContent('Not passed')
-    const reward = screen.getByTestId('result-reward')
-    expect(reward).toHaveAttribute('data-status', 'PENDING')
-    expect(reward).toHaveTextContent('The Sponsor is topping up.')
-    const questions = screen.getAllByTestId('result-question')
-    expect(questions[0]).toHaveAttribute('data-correct', 'true')
-    expect(within(questions[0]).getByTestId('result-mine')).toHaveTextContent('B. Paris')
-    // Q65: a right answer once; the right one besides only where the taker's differs.
-    expect(within(questions[0]).queryByTestId('result-correct')).toBeNull()
-    expect(questions[1]).toHaveAttribute('data-correct', 'false')
-    expect(within(questions[1]).getByTestId('result-mine')).toHaveTextContent('B. Osaka')
-    expect(within(questions[1]).getByTestId('result-correct')).toHaveTextContent('A. Tokyo')
-    // Back to the quiz's own page.
-    expect(screen.getByTestId('result-publication')).toHaveAttribute('href', `/p/${PUB}`)
+    // Board ③b: the score with the right answers and the pass mark; nothing to collect; the answers on the review page.
+    expect(await screen.findByTestId('result-score')).toHaveTextContent('2 / 5 points · not passed')
+    expect(screen.getByTestId('result-score')).toHaveAttribute('data-passed', 'false')
+    expect(screen.getByTestId('result-score-line')).toHaveTextContent(/^1 right · pass mark 3/)
+    expect(screen.getByTestId('result-none')).toBeInTheDocument()
+    expect(screen.queryByTestId('result-reward')).toBeNull()
+    expect(screen.queryByTestId('result-question')).toBeNull()
+    expect(screen.getByTestId('result-review')).toHaveAttribute('href', `/result/${ATTEMPT}/review`)
+    expect(screen.getByTestId('result-feed')).toHaveAttribute('href', '/')
   })
 
   it('stays on the question when submitting fails, saves the answers again and can submit again', async () => {
@@ -1766,7 +2075,7 @@ describe('answering', () => {
     await userEvent.click(screen.getByTestId('play-next'))
     const submitOnce = async () => {
       await userEvent.click(screen.getByTestId('play-submit'))
-      await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Submit answers' }))
+      await userEvent.click(within(await screen.findByTestId('play-confirm')).getByRole('button', { name: 'Submit answers' }))
     }
     await submitOnce()
     expect(await screen.findByTestId('play-submit-error')).toBeInTheDocument()
@@ -1800,7 +2109,7 @@ describe('answering', () => {
     await screen.findByTestId('play-progress')
     await userEvent.click(screen.getByTestId('play-next'))
     await userEvent.click(screen.getByTestId('play-submit'))
-    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Submit answers' }))
+    await userEvent.click(within(await screen.findByTestId('play-confirm')).getByRole('button', { name: 'Submit answers' }))
     await waitFor(() => expect(screen.getByTestId('play-submitting')).toHaveAttribute('data-busy', 'true'))
     expect(screen.getByTestId('play-submitting')).toHaveTextContent('trying again')
     await waitFor(() => expect(window.location.pathname).toBe(`/result/${ATTEMPT}`), { timeout: 4000 })
@@ -1827,7 +2136,7 @@ describe('answering', () => {
       await screen.findByTestId('play-progress')
       await userEvent.click(screen.getByTestId('play-next'))
       await userEvent.click(screen.getByTestId('play-submit'))
-      await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button',
+      await userEvent.click(within(await screen.findByTestId('play-confirm')).getByRole('button',
         { name: 'Submit answers' }))
       for (let i = 0; i < 6 && !screen.queryByTestId('play-submit-error'); i++) {
         await act(async () => {
@@ -1837,7 +2146,7 @@ describe('answering', () => {
       expect(await screen.findByTestId('play-submit-error')).toHaveTextContent('Please try again in a moment')
       expect(keys('QB_ATTEMPT_SUBMIT')).toHaveLength(6)
       await userEvent.click(screen.getByTestId('play-submit'))
-      await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button',
+      await userEvent.click(within(await screen.findByTestId('play-confirm')).getByRole('button',
         { name: 'Submit answers' }))
       await waitFor(() => expect(window.location.pathname).toBe(`/result/${ATTEMPT}`))
       expect(new Set(keys('QB_ATTEMPT_SUBMIT')).size).toBe(1)
@@ -1959,6 +2268,195 @@ describe('answering', () => {
   })
 })
 
+describe('answering as the boards draw it (⑧ ⑧b ⑧c, Q120b)', () => {
+  afterEach(async () => {
+    await changeLanguage('en')
+  })
+
+  const busy = () => json(503, { status: 503, title: 'Busy', reason: 'QUEUE_FULL', retryAfter: 1,
+    violations: [{ field: null, ruleCode: 'PROCESS_BUSY', message: 'Busy' }] })
+
+  it('⑧: the first row, the progress, the kind above the question, the option rows and the bottom bar', async () => {
+    await changeLanguage('zh')
+    const { posted } = server()
+    storeStart(started())
+    window.history.replaceState(null, '', `/play/${ATTEMPT}`)
+    render(<App />)
+    // The first row in the board's order: the Sponsor, the quiz's title, the countdown; nothing to go back with.
+    await screen.findByTestId('play-question')
+    const head = screen.getByTestId('play-head')
+    expect(await within(head).findByTestId('play-sponsor-name')).toHaveTextContent('Alice')
+    expect(within(head).getByTestId('play-title')).toHaveTextContent('Capitals week')
+    const order = [...head.querySelectorAll('[data-testid]')].map((e) => e.getAttribute('data-testid'))
+    expect(order.indexOf('play-sponsor-name')).toBeLessThan(order.indexOf('play-title'))
+    expect(order.indexOf('play-title')).toBeLessThan(order.indexOf('play-timer'))
+    expect(within(head).queryByRole('button')).toBeNull()
+    expect(screen.queryByTestId('header')).toBeNull()
+
+    // The progress row: the number, the count and how many are answered, "题号" opening the numbers.
+    expect(screen.getByTestId('play-progress')).toHaveTextContent('第 1 题 / 共 2 题 · 已答 0')
+    const grid = screen.getByTestId('play-grid-open')
+    expect(grid).toHaveTextContent('题号')
+    expect(grid).toHaveAccessibleName('题目列表：第 1 题，共 2 题，已答 0 题')
+    expect(screen.getByTestId('play-progress-bar')).toHaveAttribute('data-done', '0')
+
+    // The kind, the points and what to choose, before the question.
+    const choice = screen.getByTestId('play-choice')
+    expect(choice).toHaveTextContent('多选 · 2 分 · 选出所有正确的选项')
+    expect(choice.compareDocumentPosition(screen.getByTestId('play-question')) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .toBeTruthy()
+
+    // Options are full-width rows, not framed cards; chosen, the whole row is marked.
+    const rows = screen.getAllByTestId('play-option')
+    rows.forEach((row) => {
+      expect(row).toHaveAttribute('data-row')
+      expect(row.className).not.toMatch(/rounded-\[16px\]/)
+    })
+    await userEvent.click(screen.getByRole('checkbox', { name: /Paris/ }))
+    expect(screen.getAllByTestId('play-option')[1]).toHaveAttribute('data-checked', 'true')
+    expect(screen.getAllByTestId('play-option')[1]).toHaveClass('bg-accent', 'font-bold')
+    expect(screen.getByTestId('play-progress')).toHaveTextContent('已答 1')
+    expect(screen.getByTestId('play-progress-bar')).toHaveAttribute('data-done', '50')
+
+    // The bottom bar: saved automatically; no previous on the first question; next, then submit on the last.
+    await waitFor(() => expect(posted('QB_ATTEMPT_SAVE')).toHaveLength(1), { timeout: 3000 })
+    await waitFor(() => expect(screen.getByTestId('play-save-state')).toHaveTextContent('答案已自动保存'))
+    expect(screen.getByTestId('play-previous')).toHaveClass('invisible')
+    expect(screen.getByTestId('play-next')).toHaveTextContent('下一题')
+    await userEvent.click(screen.getByTestId('play-next'))
+    expect(screen.getByTestId('play-previous')).not.toHaveClass('invisible')
+    expect(screen.getByTestId('play-previous')).toHaveTextContent('上一题')
+    expect(screen.getByTestId('play-submit')).toHaveTextContent('提交答案')
+    expect(screen.queryByTestId('play-next')).toBeNull()
+    expect(screen.getByTestId('play-choice')).toHaveTextContent('多选 · 3 分 · 选出所有正确的选项')
+  })
+
+  it('⑧: says when saving fails and when it is saving', async () => {
+    await changeLanguage('zh')
+    let fail = true
+    server({ save: () => (fail ? json(500, { title: 'Internal Server Error', status: 500 }) : undefined) })
+    storeStart(started())
+    window.history.replaceState(null, '', `/play/${ATTEMPT}`)
+    render(<App />)
+    expect(await screen.findByTestId('play-save-state')).toHaveTextContent('答案已自动保存')
+    await userEvent.click(screen.getByRole('checkbox', { name: /Paris/ }))
+    await waitFor(() => expect(screen.getByTestId('play-save-state')).toHaveAttribute('data-state', 'failed'),
+      { timeout: 4000 })
+    expect(screen.getByTestId('play-save-state')).toHaveTextContent('尚未保存')
+    fail = false
+  })
+
+  it('⑧b: the numbers, five to a row, answered and current marked; a tap goes to the question', async () => {
+    await changeLanguage('zh')
+    server()
+    storeStart(started())
+    window.history.replaceState(null, '', `/play/${ATTEMPT}`)
+    render(<App />)
+    await userEvent.click(await screen.findByRole('checkbox', { name: /Paris/ }))
+    await userEvent.click(screen.getByTestId('play-grid-open'))
+    const sheet = await screen.findByTestId('play-grid')
+    expect(sheet).toHaveAccessibleName('共 2 题')
+    expect(within(sheet).getByTestId('play-grid-legend')).toHaveTextContent('共 2 题已答 1没答 1')
+    const cells = within(sheet).getAllByTestId('play-grid-cell')
+    expect(cells.map((c) => c.textContent)).toEqual(['1', '2'])
+    expect(cells[0]).toHaveAttribute('data-current', 'true')
+    expect(cells[0]).toHaveAttribute('data-answered', 'true')
+    expect(cells[0]).toHaveAccessibleName('第 1 题，已答')
+    expect(cells[1]).not.toHaveAttribute('data-answered')
+    expect(cells[1]).toHaveAccessibleName('第 2 题，未答')
+    expect(sheet.querySelector('.grid-cols-5')).not.toBeNull()
+    await userEvent.click(cells[1])
+    await waitFor(() => expect(screen.queryByTestId('play-grid')).toBeNull())
+    expect(screen.getByTestId('play-question')).toHaveTextContent('Capital of Japan?')
+    expect(screen.getByTestId('play-progress')).toHaveTextContent('第 2 题 / 共 2 题 · 已答 1')
+  })
+
+  it('⑧c: before submitting, names the questions not answered; keep answering, or submit', async () => {
+    await changeLanguage('zh')
+    const { posted } = server()
+    window.history.replaceState(null, '', `/p/${PUB}`)
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('detail-start'))
+    await waitFor(() => expect(window.location.pathname).toBe(`/play/${ATTEMPT}`))
+    await screen.findByTestId('play-question')
+    await userEvent.click(screen.getByTestId('play-next'))
+    await userEvent.click(screen.getByTestId('play-submit'))
+    const confirm = await screen.findByTestId('play-confirm')
+    expect(confirm).toHaveAccessibleName('提交答案吗？')
+    expect(within(confirm).getByTestId('play-confirm-text'))
+      .toHaveTextContent('还有 2 题没答：第 1 题、第 2 题。没答的不得分，提交后不能再修改。')
+    const buttons = within(confirm).getAllByRole('button').map((b) => b.textContent)
+    expect(buttons).toEqual(['继续答题', '提交答案'])
+    await userEvent.click(within(confirm).getByTestId('play-confirm-cancel'))
+    await waitFor(() => expect(screen.queryByTestId('play-confirm')).toBeNull())
+    expect(posted('QB_ATTEMPT_SUBMIT')).toEqual([])
+
+    // One answered: the other one named alone, by its number on the page.
+    await userEvent.click(screen.getByRole('checkbox', { name: /Tokyo/ }))
+    await userEvent.click(screen.getByTestId('play-submit'))
+    expect(await screen.findByTestId('play-confirm-text'))
+      .toHaveTextContent('还有 1 题没答：第 1 题。没答的不得分，提交后不能再修改。')
+    await userEvent.click(screen.getByTestId('play-confirm-submit'))
+    await waitFor(() => expect(window.location.pathname).toBe(`/result/${ATTEMPT}`))
+    expect(posted('QB_ATTEMPT_SUBMIT')).toHaveLength(1)
+    // The entry that asked before leaving is gone: back from the result goes to the quiz's page, not the answering.
+    act(() => window.history.back())
+    await waitFor(() => expect(window.location.pathname).toBe(`/p/${PUB}`))
+  })
+
+  it('⑧: leaving by back asks first; leaving goes back to the page before', async () => {
+    server()
+    window.history.replaceState(null, '', `/p/${PUB}`)
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('detail-start'))
+    await screen.findByTestId('play-question')
+    act(() => window.history.back())
+    const leave = await screen.findByRole('alertdialog', { name: 'Leave the quiz?' })
+    expect(window.location.pathname).toBe(`/play/${ATTEMPT}`)
+    await userEvent.click(within(leave).getByRole('button', { name: 'Leave' }))
+    await waitFor(() => expect(window.location.pathname).toBe(`/p/${PUB}`))
+  })
+
+  it('⑦d: grey placeholders while the attempt is read, with the busy note; no spinner', async () => {
+    let startBusy = 1
+    server({ start: () => (startBusy-- > 0 ? busy() : json(200, { output: started() })) })
+    storeStart(started())
+    window.history.replaceState(null, '', `/play/${ATTEMPT}`)
+    render(<App />)
+    const loading = await screen.findByTestId('play-loading')
+    expect(loading.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(4)
+    expect(loading.querySelector('svg.animate-spin')).toBeNull()
+    await waitFor(() => expect(screen.getByTestId('play-loading')).toHaveTextContent('Many people'))
+    expect(await screen.findByTestId('play-question', {}, { timeout: 4000 })).toBeInTheDocument()
+  })
+
+  it('⑧: the first row keeps the countdown alone when the publication cannot be read', async () => {
+    server({ publicationPage: () => json(404, { title: 'Not Found', status: 404 }) })
+    storeStart(started())
+    window.history.replaceState(null, '', `/play/${ATTEMPT}`)
+    render(<App />)
+    expect(await screen.findByTestId('play-head-loading')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByTestId('play-head-loading')).toBeNull())
+    expect(screen.queryByTestId('play-sponsor-name')).toBeNull()
+    expect(within(screen.getByTestId('play-head')).getByTestId('play-timer')).toBeInTheDocument()
+  })
+
+  it('is accessible while answering, with the numbers and the confirmation open', async () => {
+    server()
+    storeStart(started())
+    window.history.replaceState(null, '', `/play/${ATTEMPT}`)
+    render(<App />)
+    await screen.findByTestId('play-sponsor-name')
+    await expectAccessible()
+    await userEvent.click(screen.getByTestId('play-grid-open'))
+    await expectAccessible(await screen.findByTestId('play-grid'))
+    await userEvent.click(screen.getAllByTestId('play-grid-cell')[1])
+    await waitFor(() => expect(screen.queryByTestId('play-grid')).toBeNull())
+    await userEvent.click(screen.getByTestId('play-submit'))
+    await expectAccessible(await screen.findByTestId('play-confirm'))
+  }, 60_000)
+})
+
 describe('a survey', () => {
   /** A survey's start (Q12): a single choice and a multiple choice, a point each, nothing correct. */
   const survey = (): StartOutput => started({ kind: 'SURVEY', questions: [
@@ -1983,8 +2481,8 @@ describe('a survey', () => {
       render(<App />)
       await userEvent.click(await screen.findByTestId('detail-start'))
       expect(await screen.findByTestId('play-question')).toHaveTextContent('How often?')
-      expect(screen.getByText('Choose one answer.')).toBeInTheDocument()
-      expect(screen.queryByText(/Points/)).toBeNull()
+      expect(screen.getByTestId('play-choice')).toHaveTextContent('Single choice · Choose one')
+      expect(screen.queryByText(/points/)).toBeNull()
       await userEvent.click(screen.getByRole('radio', { name: /Daily/ }))
       await userEvent.click(screen.getByRole('radio', { name: /Weekly/ }))
       // One option holds: the second replaces the first.
@@ -1992,7 +2490,7 @@ describe('a survey', () => {
       expect(screen.getByRole('radio', { name: /Daily/ })).not.toBeChecked()
 
       await userEvent.click(screen.getByTestId('play-next'))
-      expect(screen.getByText('Choose one or more answers.')).toBeInTheDocument()
+      expect(screen.getByTestId('play-choice')).toHaveTextContent('Multiple choice · Choose one or more')
       expect(screen.getByTestId('play-submit')).toHaveAttribute('aria-disabled', 'true')
       expect(screen.getByTestId('play-incomplete')).toHaveTextContent('1 still open')
       await userEvent.click(screen.getByRole('checkbox', { name: /Tea/ }))
@@ -2000,7 +2498,7 @@ describe('a survey', () => {
       expect(screen.getByTestId('play-submit')).not.toHaveAttribute('aria-disabled')
       expect(screen.queryByTestId('play-incomplete')).toBeNull()
       await userEvent.click(screen.getByTestId('play-submit'))
-      await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button',
+      await userEvent.click(within(await screen.findByTestId('play-confirm')).getByRole('button',
         { name: 'Submit answers' }))
 
       await waitFor(() => expect(window.location.pathname).toBe(`/result/${ATTEMPT}`))
@@ -2035,23 +2533,37 @@ describe('a result read later', () => {
         rewardStatus: 'NONE', deadline: '2026-10-01T00:05:00Z' }) }) })
       window.history.replaceState(null, '', `/result/${ATTEMPT}`)
       render(<App />)
-      expect(await screen.findByTestId('result-score')).toHaveTextContent('2 / 5')
+      expect(await screen.findByTestId('result-score')).toHaveTextContent('2 / 5 points · not passed')
       expect(screen.getByTestId('result-automatic')).toBeInTheDocument()
-      expect(screen.getByTestId('result-reward')).toHaveAttribute('data-status', 'NONE')
-      const questions = screen.getAllByTestId('result-question')
-      expect(questions.map((q) => q.getAttribute('data-correct'))).toEqual(['true', 'false'])
-      // The texts, in the order that attempt showed the options (Q20): from the server, not from this tab.
-      expect(questions[0]).toHaveTextContent('Capital of France?')
-      expect(within(questions[0]).getByTestId('result-mine')).toHaveTextContent('B. Paris')
-      expect(within(questions[1]).getByTestId('result-mine')).toHaveTextContent('B. Osaka')
-      expect(within(questions[1]).getByTestId('result-correct')).toHaveTextContent('A. Tokyo')
-      expect(screen.queryByText(/shown only right after/)).toBeNull()
-      expect(await screen.findByTestId('result-pass-score')).toHaveTextContent('3')
-      expect(screen.getByTestId('result-name')).toHaveTextContent('Capitals week')
+      expect(screen.getByTestId('result-none')).toBeInTheDocument()
+      expect(screen.getByTestId('result-score-line')).toHaveTextContent(/^1 right · pass mark 3/)
+      expect(await screen.findByTestId('result-name')).toHaveTextContent('Capitals week')
+      // Q121c: the questions are on the review page; the texts there come from the server, not from this tab (Q20).
+      expect(screen.queryByTestId('result-question')).toBeNull()
       expect(posted('QB_ATTEMPT_RESULT')).toEqual([{ attemptId: ATTEMPT }])
+      await userEvent.click(screen.getByTestId('result-review'))
+      const questions = await screen.findAllByTestId('review-question')
+      expect(questions).toHaveLength(2)
+      expect(questions[0]).toHaveTextContent('Capital of France?')
+      expect(questions[0]).toHaveTextContent('Paris')
+      expect(questions[1]).toHaveTextContent('Tokyo')
       // Texts only: no message key looked up in the wrong namespace shows through.
       expect(rawKeysIn(document.body.textContent ?? '')).toEqual([])
     })
+
+  it('shows the Sponsor\'s explanation under a question once finished, as Markdown (Q119b)', async () => {
+    server({ result: () => json(200, { output: finished({ result: SUBMITTED.questions.map((q, i) => ({ ...q,
+      explanation: i === 0 ? 'Paris has been the **capital** since 987.' : null })) }) }) })
+    window.history.replaceState(null, '', `/result/${ATTEMPT}`)
+    render(<App />)
+    // Q121c: under the question on the review page, which the result leads to.
+    await userEvent.click(await screen.findByTestId('result-review'))
+    const questions = await screen.findAllByTestId('review-question')
+    const explanation = within(questions[0]).getByTestId('review-explanation')
+    expect(explanation.querySelector('strong')).toHaveTextContent('capital')
+    expect(within(questions[1]).queryByTestId('review-explanation')).toBeNull()
+    await expectAccessible()
+  })
 
   it('waits while the server finishes an attempt whose time ran out', async () => {
     server({ result: () => json(200, { output: finished({ status: 'IN_PROGRESS', deadline: '2026-10-01T00:05:00Z',
@@ -2078,9 +2590,8 @@ describe('a result read later', () => {
     storeResult({ ...SUBMITTED, kind: 'QUIZ' } as SubmitOutput)
     window.history.replaceState(null, '', `/result/${ATTEMPT}`)
     render(<App />)
-    expect(await screen.findByTestId('result-score')).toHaveTextContent('2 / 5')
-    expect(screen.getByTestId('result-reward')).toHaveTextContent('The Sponsor is topping up.')
-    expect(within(screen.getAllByTestId('result-question')[0]).getByTestId('result-mine')).toHaveTextContent('B. Paris')
+    expect(await screen.findByTestId('result-score')).toHaveTextContent('2 / 5 points')
+    expect(screen.getByTestId('result-score-line')).toHaveTextContent(/^1 right/)
   })
 
   it('says when there is no such attempt, whatever this tab kept', async () => {
@@ -2105,25 +2616,20 @@ describe('the history', () => {
     window.history.replaceState(null, '', '/history')
     render(<App />)
     const item = await screen.findByTestId('history-row')
-    // Q114 C11: no cover, no picture beside the name (the drawn one stood in for it before).
-    expect(within(item).queryByTestId('history-cover')).toBeNull()
-    expect(item).toHaveTextContent('Passed')
-    expect(item).toHaveTextContent('Score 5 / 5')
-    expect(item).toHaveTextContent('Earned 100 Kudos')
-    // Q66: the name leads back to the start page; the round arrow at the end, to the result.
-    expect(within(item).getByTestId('history-name')).toHaveAttribute('href', `/p/${PUB}`)
+    // Q121d (⑥): the score on the cover, the state in the main colour with the reward paid.
+    expect(within(item).getByTestId('history-badge')).toHaveTextContent('5/5')
+    expect(within(item).getByTestId('history-state')).toHaveTextContent('Passed · 100 Kudos received')
+    expect(within(item).getByTestId('history-state')).toHaveClass('text-primary')
+    // The row is one link, to the result.
     expect(within(item).getByTestId('history-open')).toHaveAttribute('href', `/result/${ATTEMPT}`)
-    expect(within(item).getByTestId('history-open')).toHaveAccessibleName('See the result: Capitals week')
-    expect(within(item).getByTestId('history-open')).toHaveTextContent('')
+    expect(within(item).queryByTestId('history-line')).toBeNull()
     await expectAccessible()
     expect(screen.getByTestId('bottom-bar-history')).toHaveAttribute('aria-current', 'page')
-    // Q113d-1: the sponsor's name beside their picture, the category as a gold pill. Q114 C15: "Finished" is a tab
-    // of its own (the switch under "All" before), at its own address.
-    expect(within(item).getByTestId('history-category')).toHaveClass('text-qb-reward-foreground')
+    // Q114 C15: "Finished" is a tab of its own, at its own address.
     expect(screen.queryByRole('radio', { name: 'Finished' })).toBeNull()
     await userEvent.click(screen.getByTestId('page-tab-finished'))
     expect(window.location.pathname).toBe('/history/finished')
-    await waitFor(() => expect(calls.some((c) => JSON.stringify(c.body).includes('"values":["PASSED","FAILED"]')))
+    await waitFor(() => expect(calls.some((c) => JSON.stringify(c.body).includes('"values":["PASSED","FAILED","TIMED_OUT"]')))
       .toBe(true))
     // The search opens from the header's button.
     expect(screen.queryByTestId('history-search')).toBeNull()
@@ -2136,48 +2642,47 @@ describe('the history', () => {
     window.history.replaceState(null, '', '/history/unfinished')
     render(<App />)
     const item = await screen.findByTestId('history-row')
-    expect(within(item).getByTestId('history-sponsor')).toHaveTextContent('Capitals Inc')
+    expect(within(item).getByTestId('history-meta')).toHaveTextContent(/^Capitals Inc · /)
     expect(screen.getByTestId('page-tab-unfinished')).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByTestId('history-show')).toBeNull()
-    expect(calls.some((c) => JSON.stringify(c.body).includes('"values":["IN_PROGRESS","TIMED_OUT"]'))).toBe(true)
+    expect(calls.some((c) => JSON.stringify(c.body).includes('"values":["IN_PROGRESS"]'))).toBe(true)
     await expectAccessible()
   })
 
-  it('shows a prize to collect as a box under its row, leading to the result (Q113d-1)', async () => {
-    server({ history: [row({ rewardStatus: 'REDEEM', rewardMethod: 'OFFLINE_REDEEM', redeemStatus: 'DUE' })] })
+  it('shows a prize to collect as a line under its row, leading to the result (⑥)', async () => {
+    server({ history: [row({ rewardStatus: 'REDEEM', rewardMethod: 'OFFLINE_REDEEM', redeemStatus: 'DUE',
+      redeemDescription: 'A bowl of noodles', redeemExpiresAt: (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 3, 12).toISOString() })() })] })
     window.history.replaceState(null, '', '/history')
     render(<App />)
-    const prize = await screen.findByTestId('history-prize')
-    expect(prize).toHaveAttribute('href', `/result/${ATTEMPT}`)
-    expect(prize).toHaveTextContent('A prize worth 100 Kudos to collect')
-    // Q114 M18: the box shows the short line, the whole one is read out.
-    expect(within(prize).getByTestId('history-prize-short')).toHaveTextContent('100 Kudos · collect')
-    expect(within(prize).getByTestId('history-prize-short')).toHaveAttribute('aria-hidden', 'true')
-    expect(prize).toHaveAccessibleName(/^A prize worth 100\sKudos to collect$/)
-    // Q114 C5: waiting, it is the box in the reward's colour.
-    expect(prize).toHaveClass('border-qb-reward', 'rounded-[16px]')
-    expect(prize).not.toHaveAttribute('data-settled')
+    const line = await screen.findByTestId('history-line')
+    expect(line).toHaveAttribute('href', `/result/${ATTEMPT}`)
+    expect(within(line).getByTestId('history-line-text')).toHaveTextContent('A bowl of noodles · worth 100 Kudos · 3 days left')
+    expect(within(line).getByTestId('history-action')).toHaveTextContent('Collect')
+    // In the reward's colour, the pill near-black.
+    expect(line).toHaveClass('text-qb-reward-foreground')
+    expect(within(line).getByTestId('history-action')).toHaveClass('bg-foreground', 'h-8', 'rounded-full')
+    expect(screen.getByTestId('history-state')).toHaveTextContent(/^Passed$/)
     await expectAccessible()
   })
 
-  it('shows the cover beside the name only where the publication has one (Q114 C11)', async () => {
-    server({ history: [row({ cover: 'cover-1' })] })
+  it('shows the cover on the left, and a drawn one where the publication has none (⑥)', async () => {
+    server({ history: [row({ cover: 'cover-1' }), row({ attemptId: 'other', cover: null })] })
     window.history.replaceState(null, '', '/history')
     render(<App />)
-    const item = await screen.findByTestId('history-row')
-    expect(within(item).getByTestId('history-cover')).toHaveAttribute('href', `/p/${PUB}`)
-    expect(within(item).getByTestId('history-cover').querySelector('svg')).toBeNull()
+    const [first, second] = await screen.findAllByTestId('history-row')
+    expect(within(first).getByTestId('history-cover').querySelector('svg')).toBeNull()
+    expect(within(second).getByTestId('history-cover').querySelector('svg')).not.toBeNull()
+    // The cover comes first in the row, before the name.
+    const open = within(first).getByTestId('history-open')
+    expect(open.firstElementChild).toBe(within(first).getByTestId('history-cover'))
   })
 
-  it('shows a prize already collected as a grey line, no box (Q114 C5)', async () => {
+  it('says a prize already collected in the state line, with no line under it (⑥)', async () => {
     server({ history: [row({ rewardStatus: 'REDEEM', rewardMethod: 'OFFLINE_REDEEM', redeemStatus: 'REDEEMED' })] })
     window.history.replaceState(null, '', '/history')
     render(<App />)
-    const prize = await screen.findByTestId('history-prize')
-    expect(prize).toHaveAttribute('data-settled', 'true')
-    expect(prize).toHaveTextContent('Prize worth 100 Kudos collected')
-    expect(prize).toHaveClass('text-muted-foreground')
-    expect(prize).not.toHaveClass('border')
+    expect(await screen.findByTestId('history-state')).toHaveTextContent('Passed · prize received')
+    expect(screen.queryByTestId('history-line')).toBeNull()
     await expectAccessible()
   })
 
@@ -2186,7 +2691,8 @@ describe('the history', () => {
       cashStatus: 'MARKED_PAID', cashCode: 'C-ABCD1234' })] })
     window.history.replaceState(null, '', '/history')
     render(<App />)
-    expect(await screen.findByTestId('history-cash')).toHaveTextContent('The Sponsor paid 100 Kudos: confirm it')
+    expect(await screen.findByTestId('history-line-text')).toHaveTextContent('Cash reward · worth 100 Kudos · code C-ABCD1234')
+    expect(screen.getByTestId('history-action')).toHaveTextContent('Confirm receipt')
   })
 
   it('continues an attempt in progress where it was left', async () => {
@@ -2196,10 +2702,11 @@ describe('the history', () => {
     start: () => json(200, { output: started({ resumed: true, currentIndex: 1 }) }) })
     window.history.replaceState(null, '', '/history')
     render(<App />)
-    const button = await screen.findByTestId('history-continue')
-    // Q66: a round button at the row's end, named for assistive technology.
-    expect(button).toHaveAccessibleName(expect.stringContaining('minutes left: 2'))
-    expect(screen.queryByTestId('history-open')).toBeNull()
+    const button = await screen.findByTestId('history-line')
+    // Q121d (⑥): the line under the row continues answering; the row itself leads to the start page (Q5).
+    expect(button).toHaveAccessibleName('Continue: Capitals week')
+    expect(screen.getByTestId('history-state')).toHaveTextContent('In progress · 2 min left')
+    expect(screen.getByTestId('history-open')).toHaveAttribute('href', `/p/${PUB}`)
     await act(async () => userEvent.click(button))
     await waitFor(() => expect(window.location.pathname).toBe(`/play/${ATTEMPT}`))
     expect(await screen.findByTestId('play-progress')).toHaveTextContent('Question 2 of 2')
@@ -2215,7 +2722,7 @@ describe('the history', () => {
       violations: [{ field: null, ruleCode: 'PROCESS_BUSY', message: 'Busy' }] }) })
     window.history.replaceState(null, '', '/history')
     render(<App />)
-    await act(async () => userEvent.click(await screen.findByTestId('history-continue')))
+    await act(async () => userEvent.click(await screen.findByTestId('history-line')))
     expect(await screen.findByTestId('history-continue-busy')).toHaveTextContent('Many people are answering')
     // Away to the home page: no more tries, and no late start takes the user back to the quiz.
     await userEvent.click(screen.getByTestId('bottom-bar-home'))
@@ -2243,8 +2750,8 @@ describe('single and multiple choice in a scored quiz', () => {
       expect(await screen.findByTestId('play-choice')).toHaveAttribute('data-choice', 'single')
       expect(screen.getByTestId('play-choice')).toHaveTextContent('Single choice')
       // Q114 D9: the kind as a label; "multiple" (below) the stronger one.
-      expect(screen.getByTestId('play-choice')).toHaveClass('rounded-full', 'bg-secondary')
-      expect(screen.getByText(/Choose the correct option\./)).toBeInTheDocument()
+      // Board ⑧: one line above the question, the kind, the points and what to choose (no label pill).
+      expect(screen.getByTestId('play-choice')).toHaveTextContent(/^Single choice · \d+ points · Choose the correct option$/)
       expect(screen.queryByRole('checkbox')).toBeNull()
       await userEvent.click(screen.getByRole('radio', { name: /Paris/ }))
       await userEvent.click(screen.getByRole('radio', { name: /Lyon/ }))
@@ -2256,8 +2763,7 @@ describe('single and multiple choice in a scored quiz', () => {
       await userEvent.click(screen.getByTestId('play-next'))
       expect(screen.getByTestId('play-choice')).toHaveAttribute('data-choice', 'multiple')
       expect(screen.getByTestId('play-choice')).toHaveTextContent('Multiple choice')
-      expect(screen.getByTestId('play-choice')).toHaveClass('rounded-full', 'bg-primary')
-      expect(screen.getByText(/Choose every correct option\./)).toBeInTheDocument()
+      expect(screen.getByTestId('play-choice')).toHaveTextContent(/^Multiple choice · \d+ points · Choose every correct option$/)
       expect(screen.queryByRole('radio')).toBeNull()
       expect(screen.getAllByRole('checkbox')).toHaveLength(2)
     })
@@ -2271,19 +2777,17 @@ describe("the Sponsor's products (Q60b)", () => {
       currency: 'JPY', shopUrl: 'https://shop.example/butter' },
   ]
 
-  it("shows a question's product under it in the result", async () => {
+  it("shows no products on the result any more (removed by Q121c, decision 4)", async () => {
     server({ publicationProducts: products })
     window.history.replaceState(null, '', `/result/${ATTEMPT}`)
     render(<App />)
-    await waitFor(() => expect(screen.getAllByTestId('result-question').length).toBeGreaterThan(1))
-    const questions = screen.getAllByTestId('result-question')
-    expect(await within(questions[1]).findByTestId('result-product-item')).toHaveTextContent('Butter')
-    expect(within(questions[0]).queryByTestId('result-product-item')).toBeNull()
+    expect(await screen.findByTestId('result-score')).toBeInTheDocument()
+    expect(screen.queryByTestId('result-product-item')).toBeNull()
   })
 
   it("shows the quiz's products on its page", async () => {
     server({ publicationProducts: products })
-    window.history.replaceState(null, '', `/p/${PUB}?tab=materials`)
+    window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     const items = await screen.findAllByTestId('publication-products-item')
     expect(items).toHaveLength(1)
@@ -2293,21 +2797,23 @@ describe("the Sponsor's products (Q60b)", () => {
     // "View in the shop" of its own.
     expect(screen.getByRole('heading', { name: 'Related products' })).toBeInTheDocument()
     expect(within(items[0]).getByTestId('publication-products-shop')).toHaveTextContent('Rye loaf')
-    expect(within(items[0]).getByTestId('publication-products-shop-mark')).toBeInTheDocument()
+    // Q121b (board ②): a compact row, the price under the name.
+    expect(screen.getByTestId('publication-products-list')).toHaveAttribute('data-compact', 'true')
+    expect(within(items[0]).getByTestId('publication-products-price')).toBeInTheDocument()
     expect(items[0]).not.toHaveTextContent('View in the shop')
     await expectAccessible()
   })
 
-  it("shows the products' pictures large on the quiz's page (2026-11-29)", async () => {
+  it("shows the products' pictures at 72 px on the quiz's page (Q121b, board ②)", async () => {
     server({ publicationProducts: [{ ...products[0], image: 'file-rye' }] })
-    window.history.replaceState(null, '', `/p/${PUB}?tab=materials`)
+    window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     const item = await screen.findByTestId('publication-products-item')
-    await waitFor(() => expect(item.querySelector('.size-28')).not.toBeNull())
+    await waitFor(() => expect(item.querySelector('.size-\\[72px\\]')).not.toBeNull())
   })
 })
 
-describe('the video to watch first (Q75)', () => {
+describe('how much of the video was played, recorded only (Q75; Q121b: nothing waits for it)', () => {
   const PLAYER = 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'
   const WATCH = JSON.stringify([{ no: 1, kind: 'VIDEO_LINK', title: 'Watch first', description: null, body: null,
     url: 'https://youtu.be/dQw4w9WgXcQ', pdf: null, audio: null, images: [], watchToAnswer: true, durationSec: 100 }])
@@ -2323,32 +2829,26 @@ describe('the video to watch first (Q75)', () => {
 
   afterEach(() => forgetPlayback())
 
-  it('waits for the video to be watched before the start and reports the watching (D-Q75-2, D-Q75-4)', async () => {
+  it('lets the start through at once and reports the watching (D-Q75-4; Q121b)', async () => {
     const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
     const { posted } = server({ publicationPage: required })
     window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     const frame = await screen.findByTitle('Watch first') as HTMLIFrameElement
     const start = await screen.findByTestId('detail-start')
-    expect(start).toBeDisabled()
-    expect(screen.getByTestId('detail-watch')).toHaveTextContent('Watch the video first: 0:00 of 1:40 watched, 90 s to go.')
-    // Q114 C6: the button itself says how long is left to watch, as the video mode's does.
-    expect(start).toHaveTextContent('90 s to watch')
+    expect(start).toBeEnabled()
+    expect(screen.queryByTestId('detail-watch')).toBeNull()
+    expect(start).toHaveTextContent('Start the challenge')
     // Sixty seconds of the video over sixty seconds: counted, not yet enough.
     hear(frame, { event: 'infoDelivery', info: { playerState: 1, currentTime: 0, duration: 100 } })
     now.mockReturnValue(1_060_000)
     hear(frame, { event: 'infoDelivery', info: { currentTime: 60 } })
-    expect(screen.getByTestId('detail-watch')).toHaveTextContent('1:00 of 1:40 watched, 30 s to go')
-    expect(start).toBeDisabled()
     // A jump back is not watching: counting goes on from there.
     now.mockReturnValue(1_061_000)
     hear(frame, { event: 'infoDelivery', info: { currentTime: 20 } })
-    expect(screen.getByTestId('detail-watch')).toHaveTextContent('1:00 of 1:40')
     // Thirty more seconds at pace: nine tenths, enough.
     now.mockReturnValue(1_091_000)
     hear(frame, { event: 'infoDelivery', info: { currentTime: 50 } })
-    expect(screen.getByTestId('detail-watch')).toHaveTextContent('Video watched: you can start.')
-    expect(start).toBeEnabled()
     // (No axe here: it cannot look into the player's frame in jsdom; the start page is checked without one above.)
     await userEvent.click(start)
     await waitFor(() => expect(posted('QB_ATTEMPT_START')).toHaveLength(1))
@@ -2361,9 +2861,8 @@ describe('the video to watch first (Q75)', () => {
     window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     const frame = await screen.findByTitle('Watch first') as HTMLIFrameElement
-    expect(await screen.findByTestId('detail-start')).toBeDisabled()
+    expect(await screen.findByTestId('detail-start')).toBeEnabled()
     hear(frame, { event: 'onStateChange', info: 0 })
-    expect(screen.getByTestId('detail-start')).toBeEnabled()
     await userEvent.click(screen.getByTestId('detail-start'))
     await waitFor(() => expect(posted('QB_ATTEMPT_START')).toHaveLength(1))
     expect(posted('QB_ATTEMPT_START')[0]).toMatchObject({ playback: { status: 'REPORTED', watchedSec: 0, ended: true } })
@@ -2372,7 +2871,8 @@ describe('the video to watch first (Q75)', () => {
   it("does not count the home card's muted playback; the start page's counts (D-Q75-3)", async () => {
     const io = intersections()
     const now = vi.spyOn(Date, 'now').mockReturnValue(2_000_000)
-    server({ feed: [{ ...CARD, video: PLAYER, watchRequired: true, videoDurationSec: 100 }], publicationPage: required })
+    const { posted } = server({ feed: [{ ...CARD, video: PLAYER, watchRequired: true, videoDurationSec: 100 }],
+      publicationPage: required })
     render(<App />)
     const card = await screen.findByTestId('feed-card')
     // The card does not say the video must be watched (no line about it on the home).
@@ -2390,36 +2890,19 @@ describe('the video to watch first (Q75)', () => {
     // Q113c: the tap opens the video mode; its "Details" goes on to the start page, the player with it.
     await detailsFromVideoMode()
     await waitFor(() => expect(window.location.pathname).toBe(`/p/${PUB}`))
-    expect(await screen.findByTestId('detail-watch')).toHaveTextContent('0:00 of 1:40 watched')
+    expect(await screen.findByTestId('detail-start')).toBeEnabled()
     // From here it counts: fifty more seconds, then forty, make ninety.
     now.mockReturnValue(2_051_000)
     hear(frame, { event: 'infoDelivery', info: { currentTime: 51 } })
     now.mockReturnValue(2_141_000)
     hear(frame, { event: 'infoDelivery', info: { currentTime: 141 } })
-    expect(screen.getByTestId('detail-watch')).toHaveTextContent('Video watched')
-    expect(screen.getByTestId('detail-start')).toBeEnabled()
-  })
-
-  it('lets the start through, marked, when the player is never heard from (D-Q75-6)', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    try {
-      const { posted } = server({ publicationPage: required })
-      window.history.replaceState(null, '', `/p/${PUB}`)
-      render(<App />)
-      await screen.findByTitle('Watch first')
-      expect(await screen.findByTestId('detail-start')).toBeDisabled()
-      await act(async () => {
-        vi.advanceTimersByTime(8_500)
-      })
-      expect(screen.getByTestId('detail-watch')).toHaveTextContent("Your browser does not report the video's progress")
-      expect(screen.getByTestId('detail-start')).toBeEnabled()
-      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-      await user.click(screen.getByTestId('detail-start'))
-      await waitFor(() => expect(posted('QB_ATTEMPT_START')).toHaveLength(1))
-      expect(posted('QB_ATTEMPT_START')[0]).toMatchObject({ playback: { status: 'UNKNOWN' } })
-    } finally {
-      vi.useRealTimers()
-    }
+    await userEvent.click(screen.getByTestId('detail-start'))
+    await waitFor(() => expect(posted('QB_ATTEMPT_START')).toHaveLength(1))
+    const sent = posted('QB_ATTEMPT_START')[0] as { playback: { status: string; watchedSec: number } }
+    expect(sent.playback.status).toBe('REPORTED')
+    expect(sent.playback.watchedSec).toBeGreaterThanOrEqual(90)
+    // The fifty seconds played muted on the card are not in it.
+    expect(sent.playback.watchedSec).toBeLessThan(100)
   })
 
   it('asks nothing of a publication whose video is not the one to watch, nor of an attempt in progress', async () => {
@@ -2429,7 +2912,6 @@ describe('the video to watch first (Q75)', () => {
     render(<App />)
     const start = await screen.findByTestId('detail-start')
     expect(start).toBeEnabled()
-    expect(screen.queryByTestId('detail-watch')).toBeNull()
     await userEvent.click(start)
     await waitFor(() => expect(posted('QB_ATTEMPT_START')).toHaveLength(1))
     expect(posted('QB_ATTEMPT_START')[0]).not.toHaveProperty('playback')
@@ -2525,13 +3007,12 @@ describe('a video file on any https address (F-S15)', () => {
     expect(play).toHaveBeenCalled()
     expect(toggle).toHaveAccessibleName('Pause')
     const start = await screen.findByTestId('detail-start')
-    expect(start).toBeDisabled()
+    expect(start).toBeEnabled()
     media(video, 'durationchange', { duration: 30 })
     media(video, 'play', { paused: false })
     media(video, 'timeupdate', { currentTime: 0, paused: false })
     now.mockReturnValue(1_028_000)
     media(video, 'timeupdate', { currentTime: 28 })
-    expect(screen.getByTestId('detail-watch')).toHaveTextContent('Video watched: you can start.')
     await userEvent.click(start)
     await waitFor(() => expect(posted('QB_ATTEMPT_START')).toHaveLength(1))
     expect(posted('QB_ATTEMPT_START')[0]).toMatchObject({ publicationId: PUB,
@@ -2603,126 +3084,70 @@ describe('a video file on any https address (F-S15)', () => {
     await userEvent.click(within(card).getByTestId('feed-card-link'))
     await screen.findByTestId('detail-name')
     expect(screen.queryByTestId('detail-hero')).toBeNull()
-    await userEvent.click(screen.getByTestId('page-tab-materials'))
     expect(within(screen.getByTestId('materials')).getAllByTestId('material').length).toBeGreaterThan(0)
   })
 })
 
-describe("a publication's tabs (F-F4c)", () => {
+describe("the start page as board ② draws it (Q121b)", () => {
   const PRODUCTS = [{ questionNo: 0, seq: 0, productId: 'p1', name: 'Rye loaf', description: null, image: null,
     price: '1200', currency: 'JPY', shopUrl: 'https://shop.example/rye' }]
-  const open = async (search = '', over: Record<string, unknown> = {}, extra: { publicationProducts?: Record<string, unknown>[] } = {}) => {
-    server({ publicationPage: () => json(200, { items: [publication({ sponsorHandle: 'capitals',
+  const open = async (search = '', over: Record<string, unknown> = {}, extra: Partial<Options> = {}) => {
+    const api = server({ publicationPage: () => json(200, { items: [publication({ sponsorHandle: 'capitals',
       referral: JSON.stringify({ reward: 300, quota: 20, maxPerFriend: 1, days: 30, enabled: true }), ...over })],
     offset: 0, limit: 1 }), publicationProducts: PRODUCTS, ...extra })
     window.history.replaceState(null, '', `/p/${PUB}${search}`)
     render(<App />)
     await screen.findByTestId('detail-name')
+    return api
   }
 
-  it('opens on the materials without a tab in the address, with the two tabs as links that keep the page (Q113b-2)', async () => {
-    await open()
-    expect(screen.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'materials')
-    // The introduction is the post's text, above the tabs; the counts by the hour are gone (P8).
-    expect(screen.getByTestId('detail-intro')).toBeInTheDocument()
-    expect(screen.queryByTestId('detail-stats')).toBeNull()
-    expect(screen.getByTestId('page-tab-materials')).toHaveAttribute('href', `/p/${PUB}`)
-    expect(screen.getByTestId('page-tab-rules')).toHaveAttribute('href', `/p/${PUB}?tab=rules`)
-    for (const id of ['page-tab-about', 'page-tab-reward', 'detail-footer', 'detail-reward']) {
-      expect(screen.queryByTestId(id)).toBeNull()
-    }
-    // The picture stays above whichever tab.
-    expect(screen.getByTestId('detail-hero')).toBeInTheDocument()
-    await expectAccessible()
-  })
-
-  it('switches by replacing the history entry, so back leaves the page and not the last tab', async () => {
-    await open()
-    const length = window.history.length
-    await userEvent.click(screen.getByTestId('page-tab-rules'))
-    expect(window.location.pathname).toBe(`/p/${PUB}`)
-    expect(window.location.search).toBe('?tab=rules')
-    expect(window.history.length).toBe(length)
-    expect(screen.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'rules')
-    await userEvent.click(screen.getByTestId('page-tab-materials'))
-    expect(window.location.search).toBe('')
-    expect(screen.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'materials')
-  })
-
-  it('treats an unknown tab as the materials, and the tabs of before as where their content is now', async () => {
-    await open('?tab=nonsense')
-    expect(screen.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'materials')
-    cleanup()
-    // F-F4c's "about" (the introduction) is above the tabs now; its "reward" is under the rules.
-    await open('?tab=about')
-    expect(screen.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'materials')
-    cleanup()
-    await open('?tab=reward')
-    expect(screen.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'rules')
-    expect(screen.getByTestId('detail-reward')).toBeInTheDocument()
-  })
-
-  it('has the reward, the tiers and the referral under the rules (the tab "Reward" of before)', async () => {
-    await open('?tab=rules')
-    const tab = screen.getByTestId('detail-tab-rules')
-    expect(within(tab).getByTestId('detail-reward')).toHaveTextContent('Kudos paid by QuizBuks')
-    expect(await within(tab).findByTestId('detail-tiers')).toBeInTheDocument()
-    expect(await within(within(tab).getByTestId('detail-reward')).findByTestId('referral-offer')).toBeInTheDocument()
-    await expectAccessible()
-  })
-
-  it('has the materials and the products under the materials tab, not the sponsor visit (the line at the top has it)', async () => {
-    await open('?tab=materials')
-    const tab = screen.getByTestId('detail-tab-materials')
-    expect(within(tab).getByTestId('materials')).toBeInTheDocument()
-    expect((await within(tab).findAllByTestId('publication-products-item'))).toHaveLength(1)
-    expect(within(tab).queryByTestId('sponsor-visit')).toBeNull()
-    await expectAccessible()
-  })
-
-  it('has the rules, the contest rules, the report and the block menu under the rules tab', async () => {
-    await open('?tab=rules')
-    const tab = screen.getByTestId('detail-tab-rules')
-    expect(within(tab).getByTestId('detail-rules')).toHaveTextContent('Pass')
-    const footer = within(tab).getByTestId('detail-footer')
-    expect(await within(footer).findByTestId('detail-contest-rules')).toBeInTheDocument()
-    expect(within(footer).getByTestId('report-open')).toBeInTheDocument()
-    expect(within(footer).getByTestId('block-menu')).toBeInTheDocument()
-    await expectAccessible()
-  })
-
-  it('has no materials tab when there is nothing for it: the rules stand alone (Q114 C12)', async () => {
-    await open('', { materials: '[]', sponsorHandle: null, sponsorIntro: null }, { publicationProducts: [] })
-    await waitFor(() => expect(screen.getByTestId('detail-tabs')).toHaveAttribute('data-tab', 'rules'))
-    expect(screen.queryByTestId('page-tab-materials')).toBeNull()
-    expect(screen.queryByTestId('page-tab-rules')).toBeNull()
-    expect(screen.queryByText('This quiz has no materials.')).toBeNull()
-    expect(screen.getByTestId('detail-rules-title')).toHaveTextContent('Rules')
-    expect(within(screen.getByTestId('detail-tab-rules')).getByTestId('detail-rules')).toBeInTheDocument()
-    await expectAccessible()
-  })
-
-  it('keeps the start in a bar at the foot on every tab, in the flow after the content, fading with the menu', async () => {
-    await open()
-    for (const tab of ['materials', 'rules']) {
-      await userEvent.click(screen.getByTestId(`page-tab-${tab}`))
-      const bar = screen.getByTestId('detail-start-bar')
-      expect(within(bar).getByTestId('detail-start')).toBeInTheDocument()
-      // The prototype's button: a near-black pill at the right of the bar, the hint at its left.
-      expect(within(bar).getByTestId('detail-start')).toHaveClass('rounded-full', 'bg-foreground')
-      expect(bar).toHaveClass('sticky', 'opacity-(--start-bar-dim)')
-      expect(bar.style.getPropertyValue('--start-bar-dim')).toBe('1')
-      expect(bar.className).toContain('var(--bottom-bar-height)')
-      // After the tab's content, so that the last line is never behind it.
-      expect(screen.getByTestId('detail-tabs').compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING)
-        .toBeTruthy()
+  it('has no tabs: one page, whatever the address asked for', async () => {
+    for (const search of ['', '?tab=rules', '?tab=materials', '?tab=reward']) {
+      await open(search)
+      expect(screen.queryByTestId('detail-tabs')).toBeNull()
+      expect(screen.queryByRole('tablist')).toBeNull()
+      expect(screen.getByTestId('detail-rules-section')).toBeInTheDocument()
+      cleanup()
+      vi.restoreAllMocks()
     }
   })
 
-  it('keeps the focus clear of the bar by the page\'s scroll padding, and gives it back on leaving', async () => {
+  it('shows the parts in the board\'s order, the start in the flow after the rules, no bar at the foot', async () => {
     await open()
-    expect(document.documentElement.style.scrollPaddingBottom).toContain('var(--bottom-bar-height')
-    cleanup()
-    expect(document.documentElement.style.scrollPaddingBottom).toBe('')
+    await screen.findAllByTestId('publication-products-item')
+    const order = ['detail-author-row', 'detail-name', 'detail-intro', 'detail-time', 'detail-outcome',
+      'detail-rules-section', 'detail-action']
+    const nodes = order.map((id) => screen.getByTestId(id))
+    for (let i = 1; i < nodes.length; i++) {
+      expect(nodes[i - 1].compareDocumentPosition(nodes[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+    expect(within(screen.getByTestId('detail-action')).getByTestId('detail-start')).toHaveTextContent('Start the challenge')
+    expect(screen.queryByTestId('detail-start-bar')).toBeNull()
+    // No header of the frame's: the page has its own row at the top (and back is the gesture).
+    expect(screen.queryByTestId('header-back')).toBeNull()
+    expect(await screen.findByTestId('detail-contest-rules')).toBeInTheDocument()
+    expect(await screen.findByTestId('referral-offer')).toBeInTheDocument()
+    await expectAccessible()
+  })
+
+  it('has the menu ··· with not interested, block the Sponsor and report (board ㉓)', async () => {
+    const { posted } = await open('', {}, { extra: (path: string) => path === '/api/processes/QB_BLOCK_ADD/latest'
+      ? json(200, { output: { blockId: 'b-1', created: true } }) : undefined })
+    await userEvent.click(screen.getByTestId('detail-more'))
+    const menu = await screen.findByTestId('detail-menu')
+    expect(within(menu).getAllByRole('button').map((b) => b.textContent))
+      .toEqual(['Not interested in this quiz', 'Block Capitals Inc', 'Report', 'Cancel'])
+    await userEvent.click(within(menu).getByTestId('detail-menu-not-interested'))
+    await waitFor(() => expect(posted('QB_BLOCK_ADD')).toEqual([{ publicationId: PUB, kind: 'PUBLICATION' }]))
+  })
+
+  it('shows grey placeholders and a start that cannot be pressed while the page loads (board ②b)', async () => {
+    server({ publicationPage: () => new Promise<Response>(() => {}) })
+    window.history.replaceState(null, '', `/p/${PUB}`)
+    render(<App />)
+    const loading = await screen.findByTestId('detail-loading')
+    expect(within(loading).queryByRole('progressbar')).toBeNull()
+    expect(await screen.findByTestId('detail-loading-start')).toBeDisabled()
+    expect(screen.queryByTestId('detail-start')).toBeNull()
   })
 })

@@ -44,6 +44,16 @@ public final class SponsorApprovals {
      */
     public static Map<String, Object> content(String contactName, String company, String intro, UUID avatar,
         Instant termsAcceptedAt, Integer termsVersionNo, Object introTranslations) {
+        return content(contactName, company, intro, avatar, termsAcceptedAt, termsVersionNo, introTranslations, null,
+            null);
+    }
+
+    /**
+     * Q119h (board S5): with the website and the main language applied with; each left out when none, so that an
+     * onboarding without them hashes as before.
+     */
+    public static Map<String, Object> content(String contactName, String company, String intro, UUID avatar,
+        Instant termsAcceptedAt, Integer termsVersionNo, Object introTranslations, Object website, Object language) {
         Map<String, Object> content = new LinkedHashMap<>();
         content.put("contactName", contactName);
         content.put("company", company);
@@ -59,6 +69,27 @@ public final class SponsorApprovals {
         if (introTranslations != null) {
             content.put("introTranslations", introTranslations.toString());
         }
+        if (website != null) {
+            content.put("website", website.toString());
+        }
+        if (language != null) {
+            content.put("language", language.toString());
+        }
+        return content;
+    }
+
+    /**
+     * Q119k (board S33): the content of an approved sponsor's change of name, logo and introduction. Marked as a change
+     * so that it never hashes as an onboarding; the avatar as its key and the translations as stored, as above.
+     */
+    public static Map<String, Object> changeContent(String company, String intro, UUID avatar,
+        Object introTranslations) {
+        Map<String, Object> content = new LinkedHashMap<>();
+        content.put("change", true);
+        content.put("company", company);
+        content.put("intro", intro);
+        content.put("avatar", avatar == null ? null : avatar.toString());
+        content.put("introTranslations", introTranslations == null ? null : introTranslations.toString());
         return content;
     }
 

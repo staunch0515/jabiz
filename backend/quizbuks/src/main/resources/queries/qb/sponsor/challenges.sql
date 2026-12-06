@@ -7,7 +7,7 @@ description: >-
   template's node, and the platform fee Kudos its template's node grants now) and the challenges bound to it the caller
   can start or has answered. One rule with QB_SPONSOR_ATTEMPT_START (startable: the caller is an approved Sponsor of
   the operator, the card a live challenge of it in its time, and no finished attempt of the caller's).
-entities: [SysParam, QbSponsor, QbSponsorOperator, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeNodeRef, QbTreeLit, QbTreeLitRevocation, QbPublicationCard, QbAttempt]
+entities: [SysParam, QbSponsor, QbSponsorOperator, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeNodeRef, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation, QbPublicationCard, QbAttempt]
 datasets:
   SysParam: urn:jabiz:dataset:now:SysParam
   QbSponsor: urn:jabiz:dataset:sponsor:QbSponsor
@@ -19,6 +19,8 @@ datasets:
   QbTreeNodeRef: urn:jabiz:dataset:default:QbTreeNodeRef
   QbTreeLit: urn:jabiz:dataset:me-sponsor:QbTreeLit
   QbTreeLitRevocation: urn:jabiz:dataset:me-sponsor:QbTreeLitRevocation
+  QbAchievementAward: urn:jabiz:dataset:me-sponsor:QbAchievementAward
+  QbAchievementAwardRevocation: urn:jabiz:dataset:me-sponsor:QbAchievementAwardRevocation
   QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
   QbAttempt: urn:jabiz:dataset:taker:QbAttempt
 params:
@@ -51,8 +53,9 @@ permissions: [qb.sponsor.challenge]
 -- by graph and node together, as qb.app.tree. gates and grantAmount are the template's node's (a copy keeps its
 -- template's node ids, LightGrants): the same node lit in another operator's copy opens the same and is granted once.
 -- publications are the live challenges bound to the node (cards of the caller's operator, forSponsors, in their time),
--- each {publicationId, name, endAt, attemptId, status, deadline, startable}; a challenge the caller finished is listed
--- (its result) but not startable.
+-- each {publicationId, name, endAt, questionCount, pickCount, passScore, timeLimitSec, attemptId, status, deadline,
+-- score, startable} (Q119g, board S36: how many questions, the pass mark and the time; the caller's score once the
+-- attempt is over); a challenge the caller finished is listed (its result) but not startable.
 WITH op AS (
     SELECT a.{{QbSponsorOperator.operatorId}} AS operatorId
     FROM {{QbSponsorOperator}} a
@@ -74,6 +77,13 @@ lit AS (
     WHERE NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} r
                       WHERE r.{{QbTreeLitRevocation.litId}} = CAST(l.{{QbTreeLit.litId}} AS text))
     GROUP BY l.{{QbTreeLit.treeId}}, l.{{QbTreeLit.nodeId}}
+),
+-- Q118a2-2: the achievements held (tree.TreeLights#held; Q118d: the awards not revoked): a beforeAnswer entry a:<achievement> is met by one.
+held AS (
+    SELECT DISTINCT w.{{QbAchievementAward.achievementId}} AS achievementId
+    FROM {{QbAchievementAward}} w
+    WHERE NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} r
+                      WHERE r.{{QbAchievementAwardRevocation.awardId}} = CAST(w.{{QbAchievementAward.awardId}} AS text))
 ),
 gate AS (
     SELECT CAST(p.{{SysParam.value}} AS text) AS target,
@@ -98,7 +108,9 @@ SELECT coalesce((SELECT approved FROM me), false) AS approved,
                   WITH ORDINALITY AS ba(node, ord)
              WHERE NOT EXISTS (SELECT 1 FROM lit
                                WHERE lit.treeId = split_part(ba.node, '/', 1)
-                                 AND lit.nodeId = split_part(ba.node, '/', 2))) AS text) AS unmet,
+                                 AND lit.nodeId = split_part(ba.node, '/', 2))
+               AND NOT EXISTS (SELECT 1 FROM held
+                               WHERE left(ba.node, 2) = 'a:' AND held.achievementId = substr(ba.node, 3))) AS text) AS unmet,
        CAST((SELECT coalesce(jsonb_agg(jsonb_build_object(
                      'node', r.{{QbTreeNodeRef.refNodeId}}, 'tree', r.{{QbTreeNodeRef.refTreeId}},
                      'name', (SELECT CAST(rd.{{QbTreeNodeDef.name}} AS jsonb)
@@ -120,6 +132,11 @@ SELECT coalesce((SELECT approved FROM me), false) AS approved,
                      'name', c.{{QbPublicationCard.name}},
                      'translations', CAST(c.{{QbPublicationCard.translations}} AS jsonb),
                      'endAt', c.{{QbPublicationCard.endAt}},
+                     'questionCount', c.{{QbPublicationCard.questionCount}},
+                     'pickCount', c.{{QbPublicationCard.pickCount}},
+                     'passScore', c.{{QbPublicationCard.passScore}},
+                     'timeLimitSec', c.{{QbPublicationCard.timeLimitSec}},
+                     'score', CASE WHEN m.{{QbAttempt.status}} <> 'IN_PROGRESS' THEN m.{{QbAttempt.score}} END,
                      'attemptId', CAST(m.{{QbAttempt.attemptId}} AS text),
                      'status', m.{{QbAttempt.status}},
                      'deadline', m.{{QbAttempt.deadline}},

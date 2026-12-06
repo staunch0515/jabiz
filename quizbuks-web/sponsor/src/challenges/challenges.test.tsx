@@ -1,14 +1,18 @@
-import { configureClient, session } from '@jabiz/client'
+import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import '../messages'
 import { SPONSOR } from '../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { challengePath, challengeResultPath, challengeRouteOf, challengesOf, CHALLENGES_PATH } from './api'
+import { ChallengesPage } from './ChallengesPage'
 import { challengesMessages } from './messages'
+import { s36Messages } from './s36Messages'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -70,6 +74,7 @@ function server(options: { rows?: () => unknown[]; passed?: boolean } = {}) {
         case 'QB_SPONSOR_ATTEMPT_SAVE': return json(200, { output: { attemptId: ATTEMPT, savedAt: new Date().toISOString() } })
         case 'QB_SPONSOR_ATTEMPT_SUBMIT': return json(200, { output: { attemptId: ATTEMPT, status: 'SUBMITTED' } })
         case 'QB_SPONSOR_ATTEMPT_RESULT': return json(200, { output: finished(options.passed ?? true) })
+        case 'QB_SPONSOR_MY_CERTIFICATES': return json(200, { output: { certificates: [] } })
         default: return json(404, {})
       }
     }
@@ -96,12 +101,19 @@ function server(options: { rows?: () => unknown[]; passed?: boolean } = {}) {
   return { sent }
 }
 
+function wrap(children: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(<QueryClientProvider client={client}>{children}</QueryClientProvider>)
+}
+
 beforeAll(() => configureClient({ entry: 'sponsor' }))
 beforeEach(() => {
   session.clear()
   session.store('access', 'refresh')
 })
-afterEach(() => {
+afterEach(async () => {
+  document.documentElement.classList.remove('dark')
+  await changeLanguage('en')
   vi.restoreAllMocks()
   cleanup()
   window.history.replaceState(null, '', '/')
@@ -114,6 +126,11 @@ describe('the Sponsor\'s challenges (F-S4c)', () => {
       expect(keyPaths(challengesMessages[lng]), lng).toEqual(english)
       expect(keyPaths(bundle(SPONSOR, lng)), lng).toEqual(expect.arrayContaining(english))
       expect(emptyTexts(SPONSOR, lng), lng).toEqual([])
+    }
+    const board = keyPaths(s36Messages.en)
+    for (const lng of LANGUAGES) {
+      expect(keyPaths(s36Messages[lng]), lng).toEqual(board)
+      expect(keyPaths(bundle(SPONSOR, lng)), lng).toEqual(expect.arrayContaining(board))
     }
     expect(challengeRouteOf(challengePath('p 1'))).toEqual({ publicationId: 'p 1' })
     expect(challengeRouteOf(challengeResultPath('a1'))).toEqual({ attemptId: 'a1' })
@@ -131,23 +148,71 @@ describe('the Sponsor\'s challenges (F-S4c)', () => {
     expect(maps[0].publications.get('start')?.[0]).toMatchObject({ publicationId: PUB, startable: true })
   })
 
-  it('lists the operator\'s copy with a challenge to answer, what the node opens and grants', async () => {
-    server()
-    window.history.replaceState(null, '', CHALLENGES_PATH)
-    render(<App />)
+  it('lists the operator\'s copy as drawn: the strip with the counts, a row per node and its state', async () => {
+    await changeLanguage('zh')
+    server({ rows: () => [
+      row({ nodeId: 'basics', seq: 1, name: JSON.stringify({ zh: '发起方基础' }), lit: true,
+        litAt: '2026-09-05T03:00:00Z', gates: 'qb.tree.gate.sponsor-apply-node', grantAmount: null,
+        publications: JSON.stringify([{ publicationId: 'p0', name: 'Basics', translations: null, endAt: null,
+          attemptId: 'a0', status: 'SUBMITTED', deadline: null, pickCount: 10, questionCount: 20, passScore: 40,
+          timeLimitSec: 600, score: 46, startable: false }]) }),
+      row({ nodeId: 'start', seq: 2, name: JSON.stringify({ zh: '电子奖品' }), grantAmount: 4000,
+        publications: JSON.stringify([{ publicationId: PUB, name: 'First steps', translations: null, endAt: null,
+          attemptId: null, status: null, deadline: null, pickCount: null, questionCount: 10, passScore: 40,
+          timeLimitSec: 270, score: null, startable: true }]) }),
+      row({ nodeId: 'store', seq: 3, name: JSON.stringify({ zh: '到店兑换' }), gates: 'qb.tree.gate.offline-redeem-node',
+        grantAmount: null, unmet: JSON.stringify(['c1/start']),
+        refs: JSON.stringify([{ node: 'start', tree: TREE, name: { zh: '电子奖品' }, lit: false }]), publications: '[]' }),
+      row({ nodeId: 'ai', seq: 4, name: JSON.stringify({ zh: 'AI 出题' }), gates: null, grantAmount: null,
+        publications: '[]' }),
+    ] })
+    const { container } = wrap(<ChallengesPage />)
     const map = await screen.findByTestId('challenge-map')
-    expect(map).toHaveAttribute('data-tree', TREE)
-    await userEvent.click(within(map).getAllByTestId('knowledge-map-node')[0])
-    expect(within(map).getByTestId('knowledge-map-grant')).toHaveTextContent('200')
-    expect(within(map).getByTestId('knowledge-map-gives')).toHaveTextContent('digital prizes')
-    expect(within(map).getByTestId('challenge-start')).toHaveAttribute('href', expect.stringContaining(challengePath(PUB)))
-    await expectAccessible()
+    expect(screen.getByTestId('s36-strip')).toHaveTextContent(
+      '运营商在平台的「发起方之路」上出的挑战。和学者一样答题，合格就点亮一个点，开通一项功能，一直有效。')
+    expect(within(screen.getByTestId('s36-strip')).getByText('开通一项功能').tagName).toBe('STRONG')
+    expect(screen.getByTestId('s36-counts')).toHaveTextContent('已点亮 1 · 可挑战 1')
+    expect(within(map).getByRole('heading', { level: 2 })).toHaveTextContent('发起方之路')
+    const nodes = within(map).getAllByTestId('challenge-node')
+    expect(nodes.map((n) => n.getAttribute('data-state'))).toEqual(['LIT', 'OPEN', 'LOCKED', 'WAITING'])
+    expect(nodes.map((n) => within(n).getByTestId('challenge-node-name').textContent))
+      .toEqual(['发起方基础', '电子奖品', '到店兑换', 'AI 出题'])
+    expect(within(nodes[0]).getByTestId('challenge-node-how')).toHaveTextContent('10 题 · 9月5日点亮 46 分')
+    expect(within(nodes[0]).getByTestId('challenge-node-opens')).toHaveTextContent('开通：申请成为发起方')
+    expect(within(nodes[0]).getByTestId('challenge-node-state')).toHaveTextContent('已点亮')
+    expect(within(nodes[0]).queryByTestId('challenge-start')).toBeNull()
+    expect(within(nodes[1]).getByTestId('challenge-node-how')).toHaveTextContent('10 题，约 5 分钟 · 40 分合格')
+    expect(within(nodes[1]).getByTestId('challenge-node-opens')).toHaveTextContent('开通：电子奖品；赠送额度 4,000')
+    expect(within(nodes[1]).getByTestId('challenge-node-state')).toHaveTextContent('可挑战')
+    expect(within(nodes[1]).getByTestId('challenge-start')).toHaveTextContent('开始挑战')
+    expect(within(nodes[1]).getByTestId('challenge-start')).toHaveAttribute('href', expect.stringContaining(challengePath(PUB)))
+    expect(within(nodes[2]).getByTestId('challenge-node-needs')).toHaveTextContent('要先点亮「电子奖品」')
+    expect(within(nodes[2]).getByTestId('challenge-node-opens')).toHaveTextContent('开通：到店兑换')
+    expect(within(nodes[3]).queryByTestId('challenge-node-opens')).toBeNull()
+    // No map view and no result link any more.
+    expect(screen.queryByTestId('knowledge-map-node')).toBeNull()
+    expect(screen.queryByTestId('challenge-result-link')).toBeNull()
+    expect(await screen.findByTestId('certificates-none')).toBeInTheDocument()
+    await expectAccessible(container)
+    document.documentElement.classList.add('dark')
+    await expectAccessible(container)
+  })
+
+  it('names each map when the operator has more than one', async () => {
+    server({ rows: () => [row(), row({ treeId: 'c2', treeName: JSON.stringify({ en: 'Second path' }) })] })
+    wrap(<ChallengesPage />)
+    const maps = await screen.findAllByTestId('challenge-map')
+    expect(maps.map((m) => within(m).getByRole('heading', { level: 2 }).textContent))
+      .toEqual(['Sponsor skills', 'Second path'])
   })
 
   it('says when there is none, and when the Sponsor is not approved yet', async () => {
+    server({ rows: () => [] })
+    const { unmount } = wrap(<ChallengesPage />)
+    expect(await screen.findByTestId('challenges-none')).toBeInTheDocument()
+    unmount()
     server({ rows: () => [row({ approved: false, publications: '[]' })] })
-    window.history.replaceState(null, '', CHALLENGES_PATH)
-    render(<App />)
+    wrap(<ChallengesPage />)
     expect(await screen.findByTestId('challenges-not-approved')).toBeInTheDocument()
   })
 
@@ -159,10 +224,16 @@ describe('the Sponsor\'s challenges (F-S4c)', () => {
     window.history.replaceState(null, '', challengePath(PUB))
     render(<App />)
     expect(await screen.findByTestId('play-question')).toHaveTextContent('What lights a node?')
+    // Q120b: the Sponsor's page has its own head; the player's first row keeps the countdown alone.
+    expect(within(screen.getByTestId('play-head')).getByTestId('play-timer')).toBeInTheDocument()
+    expect(screen.queryByTestId('play-sponsor-name')).toBeNull()
+    expect(screen.getByTestId('play-progress')).toHaveTextContent('Question 1 of 1 · 0 answered')
     await userEvent.click(screen.getAllByTestId('play-option')[0])
     lit = true
     await userEvent.click(screen.getByTestId('play-submit'))
-    await userEvent.click(await screen.findByRole('button', { name: 'Submit answers' }))
+    const confirm = await screen.findByTestId('play-confirm')
+    expect(within(confirm).getByTestId('play-confirm-text')).toHaveTextContent('You cannot change them afterwards.')
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Submit answers' }))
     const result = await screen.findByTestId('challenge-result')
     expect(result).toHaveAttribute('data-passed', 'true')
     expect(await within(result).findByTestId('challenge-grant')).toHaveTextContent('200')

@@ -118,16 +118,22 @@ function Shell({ path }: { path: string }) {
 
 /**
  * Phase 17zz30 (12 §13.1): `?look=open` shows the timeline look (the open entry pages, the bottom menu of icons) for
- * the rest of the tab's visit; `?look=card` goes back.
+ * the rest of the tab's visit; `?look=card` goes back. Phase 17zz39: `?look=panel` shows the entry pages' panel look
+ * (the brand's full-height column, the languages side by side); the signed-in pages stay as the card look's.
  */
-function openLook(): boolean {
+function askedLook(): 'card' | 'open' | 'panel' {
   try {
     const asked = new URLSearchParams(window.location.search).get('look')
-    if (asked === 'open' || asked === 'card') window.sessionStorage.setItem('portal.look', asked)
-    return window.sessionStorage.getItem('portal.look') === 'open'
+    if (asked === 'open' || asked === 'card' || asked === 'panel') window.sessionStorage.setItem('portal.look', asked)
+    const kept = window.sessionStorage.getItem('portal.look')
+    return kept === 'open' || kept === 'panel' ? kept : 'card'
   } catch {
-    return false
+    return 'card'
   }
+}
+
+function openLook(): boolean {
+  return askedLook() === 'open'
 }
 
 /** The portal's mark in the open look: decorative. */
@@ -149,7 +155,8 @@ function EntryPages({ children }: { children: ReactNode }) {
   const notices = useEntryNotices()
   return (
     <EntryLayoutProvider
-      look={openLook() ? 'open' : 'card'}
+      look={askedLook()}
+      languageChoice={askedLook() === 'panel' ? 'links' : 'select'}
       mark={<PortalMark />}
       brand={t('brand')}
       intro={{
@@ -225,7 +232,8 @@ function Routes() {
           signInPath="/login" signUpPath="/signup" tabs emailLink passkey userNameLabel="email"
           // One "continue" where the portal's entry has it (JABIZ_PORTAL_UNIFIED_SIGN_IN; decision D84), else as before.
           // 17zz33: the first step says it signs in and signs up, on the open look too.
-          flow="continue" showTitle />
+          // 17zz36: what "continue" does, between the address and the button.
+          flow="continue" showTitle fieldHint={t('signInFieldHint')} />
       </EntryPages>
     )
   }

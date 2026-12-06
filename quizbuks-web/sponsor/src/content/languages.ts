@@ -14,6 +14,8 @@ export const INTRO_KEY = 'quiz.intro'
 export const COVER_KEY = 'quiz.cover'
 export const stemKey = (questionId: string) => `question:${questionId}.stem`
 export const questionImageKey = (questionId: string) => `question:${questionId}.image`
+/** Q119b: a question's explanation (`ContentLanguages.explanation`). */
+export const explanationKey = (questionId: string) => `question:${questionId}.explanation`
 export const optionTextKey = (optionId: string) => `option:${optionId}.text`
 export const optionImageKey = (optionId: string) => `option:${optionId}.image`
 
@@ -40,11 +42,13 @@ export interface SourceText {
   markdown: boolean
   /** The most characters of its translation: the base field's. */
   maxLength: number
+  /** Q119b: a question's explanation (Markdown), after its options. */
+  explanation?: boolean
 }
 
 /** Every text of the draft that can be translated, in the base's order. */
-export function sourceTexts(draft: Draft, limits: { title: number; intro: number; stem: number; option: number })
-  : SourceText[] {
+export function sourceTexts(draft: Draft, limits: { title: number; intro: number; stem: number; option: number;
+  explanation: number }): SourceText[] {
   const texts: SourceText[] = [
     { key: TITLE_KEY, text: draft.quiz.title, question: null, option: null, markdown: false, maxLength: limits.title },
     { key: INTRO_KEY, text: draft.quiz.intro, question: null, option: null, markdown: true, maxLength: limits.intro },
@@ -54,6 +58,11 @@ export function sourceTexts(draft: Draft, limits: { title: number; intro: number
       maxLength: limits.stem })
     q.options.forEach((o, j) => texts.push({ key: optionTextKey(o.optionId), text: o.text, question: i + 1,
       option: j + 1, markdown: false, maxLength: limits.option }))
+    // Q119b: an explanation is translated as the stem is; a question without one has nothing more to translate.
+    if (!blank(q.explanation)) {
+      texts.push({ key: explanationKey(q.questionId), text: q.explanation ?? null, question: i + 1, option: null,
+        markdown: true, maxLength: limits.explanation, explanation: true })
+    }
   })
   return texts
 }

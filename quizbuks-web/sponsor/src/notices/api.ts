@@ -2,7 +2,6 @@ import { runProcess, runQuery } from '@jabiz/client'
 import { readDictionary, type DictionaryItem } from '../qb/api'
 import type { I18nText } from '../qb/legal'
 import { NOTICE_DICTIONARY, NOTICE_PROCESS, NOTICE_TEMPLATE } from './ids'
-import { MESSAGES_PATH } from '../shell/paths'
 
 /*
  * The message centre's calls, typed by hand after the Java records and templates of backend/quizbuks `messaging`
@@ -90,6 +89,11 @@ export interface PublicationOption {
   name: string
   status: string
   regions: string[]
+  /**
+   * Who sees it: `INVITED` for a publication only for the people the Sponsor invited (Q25); a notice about it reaches
+   * only the invitees who opened their invitation with an account (Q119e §3 B2), in the card's regions.
+   */
+  audience: string | null
   startAt: string
   endAt: string
   notices: number
@@ -106,7 +110,7 @@ export interface Announcement {
   body: I18nText
   markdown: boolean
   /**
-   * Where a message leads: the cash rewards or the redeem page (Q22), the asset library (F-C2), the AI help's
+   * Where a message leads: the cash rewards or the redeem page (Q22), Media & texts (F-C2), the AI help's
    * conversation (F-C10c, `actionId`); null for an announcement.
    */
   action: 'CASH' | 'REDEEM' | 'ASSETS' | 'VERIFICATION' | 'HELP' | null
@@ -117,7 +121,6 @@ export interface Announcement {
   unread: boolean
 }
 
-export { MESSAGES_PATH }
 export const NOTICES_QUERY = ['qb', 'notices'] as const
 export const ANNOUNCEMENTS_QUERY = ['qb', 'announcements'] as const
 
@@ -171,15 +174,24 @@ export async function readPublicationOptions(): Promise<PublicationOption[]> {
     name: String(row.name),
     status: String(row.status),
     regions: regionsOf(row.regions),
+    audience: str(row.audience),
     startAt: String(row.startAt),
     endAt: String(row.endAt),
     notices: Number(row.notices ?? 0),
   }))
 }
 
-export async function readAnnouncements(): Promise<Announcement[]> {
+/** The unread ones (S1: the count on the name's menu, the to-dos of "Today"), under the announcements' key. */
+export const UNREAD_ANNOUNCEMENTS_QUERY = [...ANNOUNCEMENTS_QUERY, 'unread'] as const
+
+export const readAnnouncements = (): Promise<Announcement[]> => readInbox({})
+
+/** At most 100 unread: the menu says "99+" beyond 99. */
+export const readUnreadAnnouncements = (): Promise<Announcement[]> => readInbox({ unread: true })
+
+async function readInbox(params: Record<string, unknown>): Promise<Announcement[]> {
   // The server's now (review L1): the device's clock is no parameter.
-  const page = await runQuery<Row>(NOTICE_TEMPLATE.inbox, { params: {}, limit: 100 })
+  const page = await runQuery<Row>(NOTICE_TEMPLATE.inbox, { params, limit: 100 })
   return page.items.map((row) => ({
     itemKind: row.itemKind === 'MESSAGE' ? 'MESSAGE' : 'BROADCAST',
     itemId: String(row.itemId),

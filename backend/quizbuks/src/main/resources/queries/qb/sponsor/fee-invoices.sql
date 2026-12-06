@@ -19,6 +19,7 @@ results:
   issuedOn:      { from: QbFeeInvoice.issuedOn }
   dueOn:         { from: QbFeeInvoice.dueOn }
   paidAt:        { from: QbFeeInvoice.paidAt }
+  autoPaid:      { from: QbFeeInvoice.autoPaid }
   voidedAt:      { from: QbFeeInvoice.voidedAt }
   documentRunId: { from: QbFeeInvoice.documentRunId }
 list:
@@ -43,6 +44,7 @@ SELECT
     i.{{QbFeeInvoice.issuedOn}}      AS issuedOn,
     i.{{QbFeeInvoice.dueOn}}         AS dueOn,
     i.{{QbFeeInvoice.paidAt}}        AS paidAt,
+    i.{{QbFeeInvoice.autoPaid}}      AS autoPaid,
     i.{{QbFeeInvoice.voidedAt}}      AS voidedAt,
     i.{{QbFeeInvoice.documentRunId}} AS documentRunId
 FROM {{QbFeeInvoice}} i

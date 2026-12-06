@@ -24,7 +24,10 @@ test('a quiz is exported to a file and imported back as a new draft', async ({ p
 
   await signIn(page, '/sponsor/', me.email)
   // Signed in once the console leads to the onboarding (not approved yet; the quizzes are open).
-  await expect(page).toHaveURL(/\/sponsor\/profile\/basics$/)
+  // Q119h (board S5): not approved yet, the console leads to the application.
+  await expect(page).toHaveURL(/\/sponsor\/apply$/)
+  // Its narrow header has no areas: the hub's basics, as before, for what follows.
+  await page.goto('/sponsor/company/basics')
   await openArea(page, 'quizzes')
   await expect(page.getByTestId('quiz-list')).toBeVisible()
   // Other tests' quizzes share the database: find this one by its title.
@@ -32,12 +35,14 @@ test('a quiz is exported to a file and imported back as a new draft', async ({ p
   const row = page.locator(`[data-testid="quiz-row"][data-quiz="${quizId}"]`)
   await expect(row).toBeVisible()
   const downloaded = page.waitForEvent('download')
-  await row.getByTestId('quiz-export').click()
+  // Q119o (S8): export is in the row's "···".
+  await row.getByTestId('quiz-more').click()
+  await page.getByTestId('quiz-export').click()
   const file = await downloaded
   expect(file.suggestedFilename()).toMatch(/\.quizbuks\.json$/)
   const path = await file.path()
   const document = JSON.parse(await readFile(path, 'utf8'))
-  expect(document).toMatchObject({ format: 'quizbuks.quiz', formatVersion: 3, quiz: { title, cover: 'f1' } })
+  expect(document).toMatchObject({ format: 'quizbuks.quiz', formatVersion: 4, quiz: { title, cover: 'f1' } })
   expect(Object.keys(document.files)).toEqual(['f1', 'f2'])
 
   await page.getByTestId('quiz-import-file').setInputFiles(path)

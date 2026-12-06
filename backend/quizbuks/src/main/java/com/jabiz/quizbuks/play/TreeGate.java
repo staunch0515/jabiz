@@ -5,6 +5,7 @@ import com.jabiz.process.ProcessContext;
 import com.jabiz.process.ProcessDefinitionBuilder;
 import com.jabiz.query.EntityQuery;
 import com.jabiz.query.QueryPredicate;
+import com.jabiz.quizbuks.achievement.QbAchievements;
 import com.jabiz.quizbuks.tree.QbTrees;
 import com.jabiz.quizbuks.tree.TreeLights;
 import com.jabiz.quizbuks.tree.TreeProcesses;
@@ -24,7 +25,8 @@ import java.util.function.Function;
  * only by whoever has lit, now, the nodes its node's condition wants lit before answering (or has an attempt of it),
  * and started only while the node is in effect ({@link TreeLights}). The node's row (with what
  * it wants lit before answering, written when its version went into effect) and the caller's lit records and
- * revocations are read in one statement before the lock, only for a bound card: an ordinary publication's queries are
+ * revocations are read in one statement, with the caller's awards and their revocations (the achievements held,
+ * Q118d) before the lock, only for a bound card: an ordinary publication's queries are
  * empty and send nothing, so its statement budget is unchanged.
  */
 public final class TreeGate {
@@ -32,6 +34,8 @@ public final class TreeGate {
     static final String NODE = "play.treeNode";
     static final String LITS = "play.treeLits";
     static final String REVOCATIONS = "play.treeRevocations";
+    static final String AWARDS = "play.awards";
+    static final String AWARD_REVOCATIONS = "play.awardRevocations";
     /** The most lit records and revocations a person is read with (a graph has at most a few hundred nodes). */
     static final int MAX_ROWS = 5000;
 
@@ -51,7 +55,13 @@ public final class TreeGate {
                 .limit(MAX_ROWS).build(), LITS),
             QueryEntities.query(QbTrees.MY_REVOCATIONS, ctx -> EntityQuery.builder().where(new QueryPredicate.In(
                 "subjectKind", bound(card.apply(ctx)) == null ? List.of() : List.of(QbTrees.USER)))
-                .limit(MAX_ROWS).build(), REVOCATIONS)));
+                .limit(MAX_ROWS).build(), REVOCATIONS),
+            QueryEntities.query(QbAchievements.MY_AWARDS, ctx -> EntityQuery.builder().where(new QueryPredicate.In(
+                "subjectKind", bound(card.apply(ctx)) == null ? List.of() : List.of(QbTrees.USER)))
+                .limit(MAX_ROWS).build(), AWARDS),
+            QueryEntities.query(QbAchievements.MY_AWARD_REVOCATIONS, ctx -> EntityQuery.builder().where(
+                new QueryPredicate.In("subjectKind", bound(card.apply(ctx)) == null ? List.of()
+                    : List.of(QbTrees.USER))).limit(MAX_ROWS).build(), AWARD_REVOCATIONS)));
     }
 
     /**
@@ -74,7 +84,8 @@ public final class TreeGate {
                 + "is bound to is no longer in effect", Map.of()));
             return;
         }
-        List<String> unmet = TreeLights.unmet(TreeProcesses.nodeIds(node.get("beforeAnswer")), litNow(ctx));
+        List<String> unmet = TreeLights.unmet(TreeProcesses.nodeIds(node.get("beforeAnswer")), litNow(ctx),
+            held(ctx));
         if (!unmet.isEmpty()) {
             Map<String, Object> params = new LinkedHashMap<>();
             params.put("nodes", unmet);
@@ -94,15 +105,30 @@ public final class TreeGate {
         }
         EntityInstance node = PlaySteps.first(ctx, NODE);
         return node == null || TreeLights.visible(TreeProcesses.nodeIds(node.get("beforeAnswer")), litNow(ctx),
-            attempted);
+            held(ctx), attempted);
     }
 
     /** The nodes the caller has lit now, from what was read. */
     static Set<TreeLights.NodeRef> litNow(ProcessContext ctx) {
-        return TreeLights.litNow(PlaySteps.list(ctx, LITS).stream().map(row -> new TreeLights.Lit(
-                String.valueOf(row.id()), String.valueOf((Object) row.get("treeId")),
-                String.valueOf((Object) row.get("nodeId")))).toList(),
-            PlaySteps.list(ctx, REVOCATIONS).stream().map(row -> String.valueOf((Object) row.get("litId"))).toList());
+        return TreeLights.litNow(lits(ctx), revoked(ctx));
+    }
+
+    /** Q118d: the achievements the caller holds now, from the awards read in the same statement. */
+    static Set<String> held(ProcessContext ctx) {
+        return TreeLights.held(PlaySteps.list(ctx, AWARDS).stream().map(row -> new TreeLights.Award(
+            String.valueOf(row.id()), String.valueOf((Object) row.get("achievementId")))).toList(),
+            PlaySteps.list(ctx, AWARD_REVOCATIONS).stream().map(row -> String.valueOf((Object) row.get("awardId")))
+                .toList());
+    }
+
+    private static List<TreeLights.Lit> lits(ProcessContext ctx) {
+        return PlaySteps.list(ctx, LITS).stream().map(row -> new TreeLights.Lit(String.valueOf(row.id()),
+            String.valueOf((Object) row.get("treeId")), String.valueOf((Object) row.get("nodeId")),
+            row.get("achievementId") == null ? null : String.valueOf((Object) row.get("achievementId")))).toList();
+    }
+
+    private static List<String> revoked(ProcessContext ctx) {
+        return PlaySteps.list(ctx, REVOCATIONS).stream().map(row -> String.valueOf((Object) row.get("litId"))).toList();
     }
 
     private static EntityInstance bound(EntityInstance card) {

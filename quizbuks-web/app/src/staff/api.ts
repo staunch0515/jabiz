@@ -26,6 +26,9 @@ export function redeemLink(redeemKey: string, origin: string = window.location.o
 export interface StaffOf {
   sponsorId: string
   sponsorCompany: string | null
+  /** Q121e (㉝): the sponsor's picture and published page. */
+  sponsorAvatar: string | null
+  sponsorHandle: string | null
   addedAt: string
 }
 
@@ -36,6 +39,7 @@ const text = (value: unknown) => (value == null ? null : String(value))
 export async function readStaffOf(): Promise<StaffOf | null> {
   const row = (await runQuery<Row>(STAFF_TEMPLATE.staffOf, { limit: 1 })).items[0]
   return row ? { sponsorId: String(row.sponsorId), sponsorCompany: text(row.sponsorCompany),
+    sponsorAvatar: text(row.sponsorAvatar), sponsorHandle: text(row.sponsorHandle),
     addedAt: String(row.addedAt) } : null
 }
 
@@ -58,6 +62,8 @@ export interface CounterPrize {
   publicationName: string | null
   takerName: string | null
   description: string
+  /** Q123e: the name the Sponsor gave the prize; none for a referral's or a publication from before it. */
+  prizeName: string | null
   status: CounterStatus
   claimedAt: string | null
   confirmBy: string | null
@@ -77,6 +83,7 @@ export async function readCounter({ status, since }: { status: CounterStatus; si
     publicationName: text(row.publicationName),
     takerName: text(row.takerName),
     description: String(row.description ?? ''),
+    prizeName: text(row.prizeName),
     status: String(row.status) as CounterStatus,
     claimedAt: text(row.claimedAt),
     confirmBy: text(row.confirmBy),
@@ -110,6 +117,8 @@ export interface HandledPrize {
   publicationName: string | null
   takerName: string | null
   description: string
+  /** Q123e: the name the Sponsor gave the prize. */
+  prizeName: string | null
   amount: unknown
   redeemedAt: string
 }
@@ -128,6 +137,7 @@ export async function readHandled(period: HandledPeriod, offset: number, limit: 
       publicationName: text(row.publicationName),
       takerName: text(row.takerName),
       description: String(row.description ?? ''),
+      prizeName: text(row.prizeName),
       amount: row.amount,
       redeemedAt: String(row.redeemedAt ?? ''),
     })),
@@ -182,9 +192,14 @@ export interface PassPrize {
   publicationName: string | null
   description: string | null
   amount: unknown
+  /** A staff member sees only its first character and "**" (Q121e). */
   takerName: string | null
   status: CounterStatus
   passExpiresAt: string
+  /** The score of the answering that won it (㊱b); none for a referral's prize. */
+  score: unknown
+  /** Q123e: the name the Sponsor gave the prize; none for a referral's. */
+  prizeName?: string | null
 }
 
 export const checkPass = (read: PassRead) => runProcess<PassPrize>(STAFF_PROCESS.passCheck, read)
@@ -196,3 +211,7 @@ export function digitsOf(text: string): string | null {
   const digits = text.replace(/[\s-]/g, '')
   return /^\d{6}$/.test(digits) ? digits : null
 }
+
+/** Q121e (㉝): the caller's staff code, `ST-XXXX-XX`, which a sponsor names them to their staff by; made the first time. */
+export const STAFF_CODE_QUERY = ['qb', 'staff-own-code'] as const
+export const readStaffCode = () => runProcess<{ code: string }>(STAFF_PROCESS.code, {}).then((out) => out.code)

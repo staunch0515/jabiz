@@ -122,7 +122,7 @@ public final class PublicationPrepayments {
                         FeeGate.ids(reads.test(ctx) ? publication.apply(ctx).id() : null)))
                     .limit(QbAudience.MAX_ROWS).build(), CRITERIA),
                 QueryEntities.query(QbAudiencePricing.defaultDataset(QbAudiencePricing.RULE), ctx -> reads.test(ctx)
-                    ? EntityQuery.builder().limit(com.jabiz.quizbuks.audience.AudienceCriteria.ALL.size() + 1).build()
+                    ? EntityQuery.builder().limit(com.jabiz.quizbuks.audience.AudienceCriteria.RULE_KEYS.size() + 1).build()
                     : EntityQuery.builder().where(new QueryPredicate.In("ruleKey", List.of())).limit(1).build(),
                     RULES),
                 QueryEntities.query(QbOperators.defaultDataset(QbOperators.ASSIGNMENT), ctx -> EntityQuery.builder()
@@ -289,6 +289,7 @@ public final class PublicationPrepayments {
         String operator = operatorOf(ctx);
         Map<String, AudienceBilling.PriceList> lists = AudiencePricingProcesses.priceLists(FeeGate.list(ctx, LISTS),
             FeeGate.list(ctx, PRICES));
+        // Q119d §9: each criterion a line of its own, a custom item priced as the rule `custom`.
         List<String> used = FeeGate.list(ctx, CRITERIA).stream()
             .map(row -> String.valueOf((Object) row.get("criterionKey"))).toList();
         AudienceBilling.Quote quote = AudienceBilling.quote(enabled, used,
@@ -345,6 +346,7 @@ public final class PublicationPrepayments {
         for (int i = 0; i < quote.items().size(); i++) {
             AudienceBilling.Item item = quote.items().get(i);
             json.append(i == 0 ? "" : ",").append("{\"ruleKey\":\"").append(item.ruleKey())
+                .append("\",\"criterionKey\":\"").append(item.criterionKey())
                 .append("\",\"dailyPrice\":").append(item.dailyPrice().toPlainString()).append('}');
         }
         return json.append("],\"subtotal\":").append(quote.subtotal().toPlainString())

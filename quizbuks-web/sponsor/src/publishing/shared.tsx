@@ -17,6 +17,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Globe } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { isCustomKey, optionName, textIn, useCustomItems } from '../criteria/api'
 import { DIFFICULTIES, readVersions, type Difficulty } from '../content/api'
 import { Thumbnail } from '../content/ContentImage'
 import { versionsQuery } from '../content/paths'
@@ -219,6 +220,8 @@ export interface SummaryValues {
   /** Q22: how the reward reaches the taker, and the prize when it is collected at the sponsor's place. */
   rewardMethod?: RewardMethod
   redeemDescription?: string | null
+  /** Q123e: the prize's name, with a prize collected at the Sponsor's place or a digital one. */
+  prizeName?: string | null
   /** Q33: a digital prize's delivery, what the winner gets, and the days a sponsor has to send one by hand. */
   digitalDelivery?: DigitalDelivery | null
   digitalDescription?: string | null
@@ -232,9 +235,20 @@ export interface SummaryValues {
 /** What a publication is: its version, audience, time, marks and money, and its tiers. Amounts in Kudos. */
 /** The conditions in a line each criterion: "Gender: Female, Other · Age: 20–39 years"; none is everybody. */
 export function useConditionsText(): (conditions: readonly Condition[]) => string {
-  const { t } = useTranslation(SPONSOR)
+  const { t, i18n } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
+  // Q119d: a custom item's condition reads by its question and options' names (read once, shared).
+  const items = useCustomItems(true).data
   return (conditions) => conditions.length === 0 ? t('publishing.audience.everybody') : conditions.map((condition) => {
+    const item = items?.find((i) => i.criterionKey === condition.key)
+    if (isCustomKey(condition.key)) {
+      const question = item ? textIn(item.question, i18n.language) : tQb('audience.custom')
+      const shown = item?.answerKind === 'NUMBER' || condition.options == null
+        ? `${condition.min ?? ''}–${condition.max ?? ''}${item ? ` ${textIn(item.unit, i18n.language)}`.trimEnd() : ''}`
+        : (condition.options ?? []).map((option) => (item ? optionName(item, option, i18n.language) : option))
+          .join(', ')
+      return `${question}: ${shown}`
+    }
     const label = tQb(`audience.${condition.key}`)
     const shown = criterionOf(condition.key)?.kind === 'RANGE'
       ? tQb('audience.years', { min: condition.min, max: condition.max })
@@ -317,6 +331,8 @@ function useSummaryItems(values: SummaryValues): DescriptionItem[] {
     { key: 'maxWinners', label: t('publishing.field.maxWinners'), value: values.maxWinners ?? noLimit },
     { key: 'rewardMethod', label: t('publishing.field.rewardMethod'),
       value: <span data-testid="summary-reward-method">{methodLabel(method)}</span> },
+    ...(method === 'OFFLINE_REDEEM' || method === 'DIGITAL_PRIZE' ? [{ key: 'prizeName', label: t('publishing.field.prizeName'),
+      value: <span data-testid="summary-prize-name">{values.prizeName || notSet}</span> }] : []),
     ...(method === 'OFFLINE_REDEEM' ? [{ key: 'redeemDescription', label: t('publishing.field.redeemDescription'),
       value: <span className="whitespace-pre-line" data-testid="summary-redeem">{values.redeemDescription || notSet}</span> }] : []),
     ...(method === 'DIGITAL_PRIZE' ? [

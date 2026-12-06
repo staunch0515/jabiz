@@ -48,7 +48,7 @@ QuizBuks 是**一个镜像、一个服务**（`<APP_NAME>-app`，容器内端口
 
 - **Require a pull request before merging**（直接推送只留给计划文档这类不跑代码的改动时也可不勾，但下面的检查照样要）。
 - **Require status checks to pass before merging**，勾上 **Require branches to be up to date**，检查选这些作业（名字取自 workflow）：
-  平台 `ci.yml` 的 `scope`、`build-application`、`app-paths`、`migration-order`、`e2e`；QuizBuks `quizbuks.yml` 的 `web`、`package`、`e2e`、`local-demo`（`e2e` 是三个分片的汇总，分片名带 `(1/3)`，不用选）。
+  平台 `ci.yml` 的 `scope`、`build-application`、`app-paths`、`migration-order`；QuizBuks `quizbuks.yml` 的 `quizbuks-scope`、`docs`、`web`、`deploy`、`package`、`quizbuks-e2e`、`e2e (first launch)`、`local-demo`（`quizbuks-e2e` 是三个分片与首发用例的汇总，分片名带 `(1/3)`，不用选；不选平台的 `e2e`：它在应用分支上总是跳过，而两个同名的检查会让自动合并不动作）。
 - `1.3/quizbuks-release` 只由 `1.3/quizbuks` 合并进来（上文第 3 步），同样勾 Require status checks。
 
 红的不合：CI 失败的 PR 先修到绿再合（修法与本机复现：`README.md` "本机 e2e"）。这些设置改不动 workflow，只在 GitHub 的仓库设置里。
@@ -103,7 +103,7 @@ JABIZ_ERASURE_DATASOURCE_PASSWORD=<输出的密码>
 URL 是 **R2DBC** 格式（与 `SPRING_R2DBC_URL` 相同），不是 `SPRING_FLYWAY_URL` 的 `jdbc:`：写成 JDBC 时应用拒绝启动（检查报 `ERASURE | jabiz.erasure.datasource.url`），部署回滚。
 还没有开启账号删除时可以不设这三行（`docs/quizbuks/operations.md` §1.1）。
 
-设好这三行后，以 `QB_SPONSOR_ACCOUNT_DELETION=true` 开启商家账号的删除（Q72，`docs/quizbuks/plans/Q72-sponsor-erasure.md`）：商家后台的账户页出现"删除账号"，冷静期后执行。没有维护连接时开启，应用拒绝启动。
+设好这三行后，以 `QB_SPONSOR_ACCOUNT_DELETION=true` 开启商家账号的删除（Q72，`docs/quizbuks/plans/Q72-sponsor-erasure.md`）：商家后台的账户页出现"删除账号"，冷静期后执行。商家的冷静期是 30 天（`QB_SPONSOR_ACCOUNT_DELETION_COOLING_OFF`，缺省 `P30D`，至多 365 天；平台决策 D88），答题者用平台的全局值 14 天。没有维护连接时开启，应用拒绝启动。
 答题者 App 的删除以 `QB_APP_ACCOUNT_DELETION=true` 开启（Q71，`docs/quizbuks/plans/Q71-taker-erasure.md`）：App 账户页出现"删除账号"，不装 App 的申请页为 `https://<域名>/taker/delete-account`（填写 Google Play 的"删除账号网址"）。**提交 App Store 与 Google Play 审核前必须开启。**
 
 ### 2. `/opt/apps/quizbuks/.env`
@@ -468,6 +468,15 @@ Run workflow，分支选该环境的分支，`image-tag` 留空。第一次启�
 7. **外部的旧测试数据**：Stripe（测试模式）中旧的顾客与 Connect 账户还在，可在 Developers 中"删除所有测试数据"（端点与签名密钥不受影响）；
    登录过 staging 的浏览器与已安装的 App 的会话都已失效，清掉 `staging.<基础域名>` 的站点数据再开始。
 
+**以首发配置恢复样板**（`operations.md` §7.49，Q119m）：第 5 步改为下面的做法，第 6 步照旧。
+
+5'. **首发配置代替首个管理员**：把仓库的 `docs/quizbuks/first-launch-samples/`（`first-launch.yml` 与 `sponsors/`）复制到服务器的
+   `/opt/apps/quizbuks-staging/first-launch/`（`compose.yaml` 以只读挂到容器的 `/var/lib/jabiz/first-launch`），按测试系统改其中账号的邮箱（须能收信、在 `allowedEmailDomains` 中）。
+   在 `.env` 中**删去** `JABIZ_BOOTSTRAP_ADMIN_USER` 与 `JABIZ_BOOTSTRAP_ADMIN_PASSWORD`、删去 `QB_BOOTSTRAP_ADMIN_DONE=true`，加
+   `JABIZ_FIRST_LAUNCH_CONFIG=/var/lib/jabiz/first-launch/first-launch.yml`，先再加 `JABIZ_FIRST_LAUNCH_DRY_RUN=true` 部署一次（试运行：日志列出问题或步骤后退出；容器会被重启而反复列出，看完即 `docker stop`），
+   核对后删去 `JABIZ_FIRST_LAUNCH_DRY_RUN` 再部署（第 6 步）。邮件须已开启（`JABIZ_MAIL_ENABLED=true`）。首发完成（`DONE` 或 `EXPIRED`）后删去 `JABIZ_FIRST_LAUNCH_CONFIG`、
+   加 `QB_BOOTSTRAP_ADMIN_DONE=true`、清空 `first-launch/`，再部署。内容阶段出错即从第 2 步（停应用、删库、清文件）重来。
+
 然后从"5. 首次启动之后"（`operations.md` §3）开始演练；首个管理员开启两步验证、`QB_SETUP` 的提案发布之后，照第 3 步改回 `.env`
 （删 `JABIZ_BOOTSTRAP_ADMIN_PASSWORD`、加 `QB_BOOTSTRAP_ADMIN_DONE=true`）并重新部署，这一步本身也是演练的一部分。
 
@@ -526,6 +535,8 @@ Run workflow，分支选该环境的分支，`image-tag` 留空。第一次启�
 APP=quizbuks-staging          # production 为 quizbuks
 # 开启
 touch /opt/apps/$APP/maintenance/maintenance.lock
+# 或者开启并写上预计恢复的时刻（ISO 8601，带时区；维护页显示"预计 今天 10:30 恢复"，按访问者的时区）
+echo 2026-12-04T01:30:00Z > /opt/apps/$APP/maintenance/maintenance.lock
 # 关闭
 rm /opt/apps/$APP/maintenance/maintenance.lock
 ```
@@ -533,9 +544,11 @@ rm /opt/apps/$APP/maintenance/maintenance.lock
 - **应用不在时自动显示**：没有锁文件、但 Caddy 连不上应用（`docker stop "$APP-app"`、重启、部署中的替换、尚未开始监听、崩溃）时，
   同样返回维护页（503、`Retry-After: 60`、`Cache-Control: no-store`）。只有 Caddy 连不上应用才算（它自己的 502）；应用自己回答的 503
   （`PROCESS_BUSY`、`QUERY_TIMEOUT` 等）照原样转发。计划内的维护仍先建锁文件：锁文件期间应用健康也不接请求，且 `Retry-After` 更长。
-- **维护页**（Q55，`docs/quizbuks/plans/Q55-maintenance-page.md`）：由 `node quizbuks-web/maintenance/build.mjs` 按品牌档案生成（名称、标志、配色、插画，全部内联），
+- **预计恢复的时刻**（Q122b，画板 ㊴）：锁文件存在时，Caddy 把它的内容以 `/.maintenance/until`（纯文本、不缓存）交给维护页；内容是一个将来的 ISO 8601 时刻时，
+  维护页写"预计 今天 10:30 恢复"（明天、其他日子同理），空文件、看不懂的内容或已过的时刻什么也不写。**锁文件的内容任何人都读得到**：只写时刻。
+- **维护页**（Q55，`docs/quizbuks/plans/Q55-maintenance-page.md`；Q122b 照画板 ㊴：标志、"正在维护"、预计恢复、"你的答题进度和奖品都不会丢。"、"再试一次"）：由 `node quizbuks-web/maintenance/build.mjs` 按品牌档案生成（名称、标志、配色，全部内联），
   只显示一种语言（链接的 `?lang=`，否则此浏览器在 App 中选过的语言，否则按时区：日本→日语，中国大陆、港澳台→中文，否则浏览器语言，否则英语），
-  并每 10 秒请求一次访问者原来打开的地址，不再是 503 即自动回到那个页面。改了品牌档案或维护页后重新生成并提交（CI 检查）。
+  并每 10 秒请求一次访问者原来打开的地址（页面上不显示倒数），不再是 503 即自动回到那个页面。改了品牌档案或维护页后重新生成并提交（CI 检查）。
 - 两个环境各有自己的开关，互不影响；同一服务器上的其他应用不受影响。
 - 维护页由每次部署上传（`maintenance/maintenance.html`），锁文件 workflow 从不创建或删除：维护期间照常部署（例如修复后重新部署），维护页一直显示到手工关闭，
   可以先在服务器上确认应用健康（`docker logs "$APP-app"`）再关闭。

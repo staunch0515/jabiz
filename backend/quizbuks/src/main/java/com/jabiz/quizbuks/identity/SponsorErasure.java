@@ -152,6 +152,11 @@ public class SponsorErasure {
                         "translations", "tags", "image", "pdf", "audio", "url", "body", "prizeDescription"),
                     // F-C2: the daily usage snapshots (numbers only).
                     ErasedEntity.delete(com.jabiz.quizbuks.usage.QbUsage.DAY, "sponsorId"),
+                    // Q119d: their custom items (the questions they wrote) and the items' daily figures. The takers'
+                    // answers to them are the takers' own rows and go with the takers' accounts (TakerErasure).
+                    ErasedEntity.delete(com.jabiz.quizbuks.criterion.QbSponsorCriteria.ITEM, "ownerId", "question",
+                        "unit", "options"),
+                    ErasedEntity.delete(com.jabiz.quizbuks.criterion.QbSponsorCriteria.STAT, "ownerId"),
                     // F-C4: the records of their sponsor packages' imports.
                     ErasedEntity.delete(com.jabiz.quizbuks.sponsorpackage.QbPackageImports.IMPORT, "sponsorId"),
                     // F-M3: their company verifications (the address the link went to masked in the audit records);
@@ -199,7 +204,13 @@ public class SponsorErasure {
                     ErasedEntity.keep(com.jabiz.quizbuks.videouse.QbVideoUses.USE, "providerId", "rejectReason"),
                     // The onboarding: tombstoned; the purge overwrites who they are in every version.
                     ErasedEntity.delete(QbAccounts.SPONSOR, "userId", "contactName", "company", "intro", "avatar",
-                        "introTranslations"),
+                        "introTranslations", "website",
+                        // Q119k: a change waiting for review, or sent back, and the reviewer's reason.
+                        "changeCompany", "changeIntro", "changeIntroTranslations", "changeAvatar",
+                        "changeRejectReason"),
+                    // Q119h: the application's draft (an ordinary table, one row per person): deleted.
+                    ErasedEntity.delete(SponsorDrafts.DRAFT, "userId", "contactName", "company", "website", "intro",
+                        "avatar"),
                     // Money stays (ten years): only who paid a bank transfer and why one was entered by hand
                     // (F-M15 a0) are overwritten. The fees' texts: FeeErasure.
                     ErasedEntity.keep(QbTopUps.TOPUP, "sponsorId", "payerName", "manualReason"),

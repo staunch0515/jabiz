@@ -1,17 +1,22 @@
 /*---
 id: qb.admin.tree-health
-description: "F-S2b2: what is wrong with the knowledge maps' lighting and review, one row a kind of problem: passes of bound publications that lit nothing (the daily recheck evaluates them), lit records naming no node, versions waiting for review past the reminder, gate parameters naming no node to light (F-S2c), nodes in effect naming a node no single graph has (F-S2d), lit records whose certificate was not written (F-S5a); empty when all is well"
-entities: [QbAttempt, QbPublicationCard, QbTree, QbTreeNode, QbTreeNodeRef, QbTreeLit, QbTreeLitRevocation, QbTreeVersion, QbCertificate, Erasure, SysParam]
+description: "F-S2b2: what is wrong with the knowledge maps' lighting and review, one row a kind of problem: passes of bound publications that lit nothing (the daily recheck evaluates them), lit records naming no node, versions waiting for review past the reminder, gate parameters naming no node to light (F-S2c), nodes in effect naming a node no single graph has (F-S2d), lit records whose certificate was not written (F-S5a), nodes in effect naming an achievement no catalog has (Q118a2-2), lit records of a node's achievement with no award held for it (Q118d), reawards running for more than a day (Q118d-2); empty when all is well"
+entities: [QbAttempt, QbPublicationCard, QbTree, QbTreeNode, QbTreeNodeRef, QbTreeAchievementRef, QbAchievement, QbTreeLit, QbTreeLitRevocation, QbTreeVersion, QbCertificate, QbAchievementAward, QbAchievementAwardRevocation, QbAchievementReaward, Erasure, SysParam]
 datasets:
   QbAttempt: urn:jabiz:dataset:default:QbAttempt
   QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
   QbTree: urn:jabiz:dataset:default:QbTree
   QbTreeNode: urn:jabiz:dataset:default:QbTreeNode
   QbTreeNodeRef: urn:jabiz:dataset:default:QbTreeNodeRef
+  QbTreeAchievementRef: urn:jabiz:dataset:default:QbTreeAchievementRef
+  QbAchievement: urn:jabiz:dataset:default:QbAchievement
   QbTreeLit: urn:jabiz:dataset:default:QbTreeLit
   QbTreeLitRevocation: urn:jabiz:dataset:default:QbTreeLitRevocation
   QbTreeVersion: urn:jabiz:dataset:default:QbTreeVersion
   QbCertificate: urn:jabiz:dataset:default:QbCertificate
+  QbAchievementAward: urn:jabiz:dataset:default:QbAchievementAward
+  QbAchievementAwardRevocation: urn:jabiz:dataset:default:QbAchievementAwardRevocation
+  QbAchievementReaward: urn:jabiz:dataset:default:QbAchievementReaward
   Erasure: urn:jabiz:dataset:platform:Erasure
   SysParam: urn:jabiz:dataset:now:SysParam
 params:
@@ -78,7 +83,8 @@ SELECT CAST('GATE_INVALID' AS varchar(30)), CAST(count(*) AS numeric)
 FROM {{SysParam}} p
 WHERE p.{{SysParam.paramKey}} IN ('qb.tree.gate.sponsor-apply-node', 'qb.tree.gate.referrer-node',
                                   'qb.tree.gate.benefit-provider-node', 'qb.tree.gate.benefit-sponsor-node',
-                                  'qb.tree.gate.digital-prize-node', 'qb.tree.gate.offline-redeem-node')
+                                  'qb.tree.gate.digital-prize-node', 'qb.tree.gate.offline-redeem-node',
+                                  'qb.tree.gate.scholar-node')
   AND NOT EXISTS (
       SELECT 1 FROM {{QbTree}} t
       JOIN {{QbTreeNode}} tn ON tn.{{QbTreeNode.treeId}} = CAST(t.{{QbTree.treeId}} AS text)
@@ -101,7 +107,18 @@ WHERE tn.{{QbTreeNode.active}}
                WHERE r.{{QbTreeNodeRef.treeId}} = tn.{{QbTreeNode.treeId}} AND r.{{QbTreeNodeRef.nodeId}} = tn.{{QbTreeNode.nodeId}}
                  AND r.{{QbTreeNodeRef.refTreeId}} IS NULL)
        OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(CAST(coalesce(tn.{{QbTreeNode.beforeAnswer}}, '[]') AS jsonb)) AS ba(node)
-                  WHERE strpos(ba.node, '/') = 0))
+                  WHERE strpos(ba.node, '/') = 0 AND left(ba.node, 2) <> 'a:'))
+HAVING count(*) > 0
+UNION ALL
+-- ACHIEVEMENT_MISSING (Q118a2-2): a node in effect whose condition names an achievement that is not in any catalog
+-- (written around the processes: they only take known ones): the achievement can never be held, so the condition
+-- cannot hold through it. Not repaired automatically.
+SELECT CAST('ACHIEVEMENT_MISSING' AS varchar(30)), CAST(count(*) AS numeric)
+FROM {{QbTreeAchievementRef}} ar
+JOIN {{QbTreeNode}} tn ON tn.{{QbTreeNode.treeId}} = ar.{{QbTreeAchievementRef.treeId}}
+    AND tn.{{QbTreeNode.nodeId}} = ar.{{QbTreeAchievementRef.nodeId}} AND tn.{{QbTreeNode.active}}
+WHERE NOT EXISTS (SELECT 1 FROM {{QbAchievement}} a
+                  WHERE CAST(a.{{QbAchievement.achievementId}} AS text) = ar.{{QbTreeAchievementRef.achievementId}})
 HAVING count(*) > 0
 UNION ALL
 -- CERTIFICATE_MISSING (F-S5a): a lit record that froze the names of a certificate, was not revoked and has none written
@@ -123,4 +140,34 @@ SELECT CAST('CERTIFICATE_OF_ERASED' AS varchar(30)), CAST(count(*) AS numeric)
 FROM {{QbCertificate}} c
 WHERE c.{{QbCertificate.source}} = 'NODE'
   AND EXISTS (SELECT 1 FROM {{Erasure}} e WHERE CAST(e.{{Erasure.userId}} AS text) = c.{{QbCertificate.userId}})
+HAVING count(*) > 0
+UNION ALL
+-- AWARD_MISSING: a lit record not revoked whose node gave an achievement, with no award of it to its subject that is not
+-- revoked (Q118d): QB_ACHIEVEMENT_EVALUATE writes it within minutes (the jobs qb.achievement-records and its daily run);
+-- one found here the jobs have not written.
+SELECT CAST('AWARD_MISSING' AS varchar(30)), CAST(count(*) AS numeric)
+FROM {{QbTreeLit}} l
+WHERE l.{{QbTreeLit.achievementId}} IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} r WHERE r.{{QbTreeLitRevocation.litId}} = CAST(l.{{QbTreeLit.litId}} AS text))
+  AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAward}} w
+                  WHERE w.{{QbAchievementAward.subjectKind}} = l.{{QbTreeLit.subjectKind}}
+                    AND w.{{QbAchievementAward.subjectId}} = l.{{QbTreeLit.subjectId}}
+                    AND w.{{QbAchievementAward.achievementId}} = l.{{QbTreeLit.achievementId}}
+                    AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} v
+                                    WHERE v.{{QbAchievementAwardRevocation.awardId}} = CAST(w.{{QbAchievementAward.awardId}} AS text)))
+  -- Q118d-2: not when the achievement was revoked by hand (a bar, AchievementBars): it is never given again.
+  AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} b
+                  WHERE b.{{QbAchievementAwardRevocation.subjectKind}} = l.{{QbTreeLit.subjectKind}}
+                    AND b.{{QbAchievementAwardRevocation.subjectId}} = l.{{QbTreeLit.subjectId}}
+                    AND b.{{QbAchievementAwardRevocation.achievementId}} = l.{{QbTreeLit.achievementId}}
+                    AND b.{{QbAchievementAwardRevocation.kind}} = 'MANUAL')
+  AND NOT EXISTS (SELECT 1 FROM {{Erasure}} e WHERE CAST(e.{{Erasure.userId}} AS text) = l.{{QbTreeLit.subjectId}})
+HAVING count(*) > 0
+UNION ALL
+-- REAWARD_STUCK (Q118d-2): a reaward still running a day after it was asked for; the minute's job qb.achievement-reaward
+-- judges a few thousand people a minute, so one running that long is stuck (operations.md, the job's failures).
+SELECT CAST('REAWARD_STUCK' AS varchar(30)), CAST(count(*) AS numeric)
+FROM {{QbAchievementReaward}} r
+WHERE r.{{QbAchievementReaward.status}} = 'RUNNING'
+  AND r.{{QbAchievementReaward.requestedAt}} < CAST(:at AS timestamptz) - interval '1 day'
 HAVING count(*) > 0

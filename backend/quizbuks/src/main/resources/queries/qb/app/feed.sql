@@ -1,7 +1,7 @@
 /*---
 id: qb.app.feed
 description: The publications a taker can answer now (U-10 – U-14), newest first; searched by name and title
-entities: [SysParam, QbRegionException, QbUserSettings, QbTopic, QbBlock, QbExposure, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbPublicationOwner, QbAttempt, QbProfileAttribute, QbPublicationCriterion, QbTreeNode, QbTreeLit, QbTreeLitRevocation]
+entities: [SysParam, QbRegionException, QbUserSettings, QbTopic, QbBlock, QbExposure, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbPublicationOwner, QbAttempt, QbProfileAttribute, QbPublicationCriterion, QbSponsorCriterion, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation]
 datasets:
   SysParam: urn:jabiz:dataset:now:SysParam
   QbRegionException: urn:jabiz:dataset:public:QbRegionException
@@ -20,8 +20,11 @@ datasets:
   QbAttempt: urn:jabiz:dataset:taker:QbAttempt
   QbProfileAttribute: urn:jabiz:dataset:me:QbProfileAttribute
   QbPublicationCriterion: urn:jabiz:dataset:default:QbPublicationCriterion
+  QbSponsorCriterion: urn:jabiz:dataset:default:QbSponsorCriterion
   QbTreeNode: urn:jabiz:dataset:default:QbTreeNode
   QbTreeLit: urn:jabiz:dataset:me:QbTreeLit
+  QbAchievementAward: urn:jabiz:dataset:me:QbAchievementAward
+  QbAchievementAwardRevocation: urn:jabiz:dataset:me:QbAchievementAwardRevocation
   QbTreeLitRevocation: urn:jabiz:dataset:me:QbTreeLitRevocation
 params:
   at:      { kind: { type: temporal, role: EVENT_TIME }, required: true, description: The time the feed is for (the client's now) }
@@ -33,6 +36,9 @@ params:
   shorts:  { kind: { type: bool }, description: "F-S10: if true, only the publications whose video is vertical (QbPublicationCard.videoVertical), for the home's shelf of shorts and its full-screen vertical mode; the same conditions as the feed otherwise" }
   push:    { kind: { type: bool }, description: "F-S13: if true, only the pushes of the vertical mode: publications whose vertical video is another's shared video (its provider is not its publisher) that the caller never opened; the same conditions as the feed otherwise (blocks, strict mode, region)" }
   tree:    { kind: { type: text, maxLength: 36 }, description: "F-S3: only publications bound to a node of this knowledge graph (QbPublicationCard.treeId): what the caller can start now to light its nodes, under every other condition of the feed" }
+  prompts: { kind: { type: bool }, description: "Q119d: if true, instead the publications the caller misses only for not having answered a Sponsor's custom items (every condition they do not meet is such an item), under every other condition of the feed; promptKeys names those items (the home's line 'Answer N questions of …')" }
+  customKeys: { kind: { type: bool }, description: "Q119d: if true, customKeys names the Sponsors' custom items among each publication's conditions (the page of a Sponsor's questions counts the quizzes its answers open, and those clearing them would hide)" }
+  sameSponsorAs: { kind: { type: text, maxLength: 36 }, description: "Q121c: only the other publications of the Sponsor who published this one (a publication id; the result page's 'this Sponsor has N more in progress'), under every other condition of the feed; the Sponsor's id is never sent to the page" }
   languages: { kind: { type: text, maxLength: 20 }, description: "Only publications offering one of these languages (Q59a, Q73b), comma-separated in the taker's order (ja, zh, en): their switches, or their interface language; each shown in the first of them it offers; all when not given" }
 results:
   publicationId:  { from: QbPublicationCard.publicationId }
@@ -58,9 +64,15 @@ results:
   displayLanguage: { kind: { type: text, maxLength: 2 } }
   referralDescription: { kind: { type: text, maxLength: 500 } }
   maxReward:      { from: QbPublicationCard.maxReward }
+  promptKeys:     { kind: { type: text } }
+  customKeys:     { kind: { type: text } }
   rewardMethod:   { from: QbPublicationCard.rewardMethod }
   digitalDelivery: { from: QbPublicationCard.digitalDelivery }
   digitalDescription: { from: QbPublicationCard.digitalDescription }
+  redeemDescription: { from: QbPublicationCard.redeemDescription }
+  prizeName: { from: QbPublicationCard.prizeName }
+  gainNodes:      { kind: { type: numeric, precision: 3, scale: 0 } }
+  gainAchievement: { kind: { type: text, maxLength: 200 } }
   referral:       { from: QbPublicationCard.referral }
   completions:    { from: QbPublicationCounter.completions }
   sponsorName:    { from: QbSponsor.contactName }
@@ -80,6 +92,9 @@ results:
   myAttemptId:    { from: QbAttempt.attemptId }
   myStatus:       { from: QbAttempt.status }
   myDeadline:     { from: QbAttempt.deadline }
+  myScore:        { from: QbAttempt.score }
+  myPassed:       { from: QbAttempt.passed }
+  myReward:       { from: QbAttempt.reward }
 list:
   filters: [sponsorCountry, sponsorName, sponsorCompany, maxReward, rewardMethod, completions, startAt]
   sorts:   [startAt, maxReward, completions, pushTurn, pushRank]
@@ -151,10 +166,41 @@ SELECT
     dl.lang                                AS displayLanguage,
     CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'referralDescription' AS referralDescription,
     c.{{QbPublicationCard.maxReward}}      AS maxReward,
+    -- Q119d: with prompts, the custom items of the publication's conditions the caller has not answered.
+    CASE WHEN CAST(:prompts AS boolean) IS TRUE
+         THEN (SELECT string_agg(DISTINCT pc.{{QbPublicationCriterion.criterionKey}}, ',')
+               FROM {{QbPublicationCriterion}} pc
+               WHERE pc.{{QbPublicationCriterion.publicationId}} = c.{{QbPublicationCard.publicationId}}
+                 AND pc.{{QbPublicationCriterion.criterionKey}} LIKE 'c-%'
+                 AND NOT EXISTS (SELECT 1 FROM {{QbProfileAttribute}} pa
+                                 WHERE pa.{{QbProfileAttribute.criterionKey}} = pc.{{QbPublicationCriterion.criterionKey}})
+                 AND EXISTS (SELECT 1 FROM {{QbSponsorCriterion}} si
+                             WHERE si.{{QbSponsorCriterion.criterionKey}} = pc.{{QbPublicationCriterion.criterionKey}}
+                               AND si.{{QbSponsorCriterion.status}} = 'ACTIVE'))
+         END AS promptKeys,
+    -- Q119d: with customKeys, every custom item among the publication's conditions (answered or not).
+    CASE WHEN CAST(:customKeys AS boolean) IS TRUE
+         THEN (SELECT string_agg(DISTINCT pc.{{QbPublicationCriterion.criterionKey}}, ',')
+               FROM {{QbPublicationCriterion}} pc
+               WHERE pc.{{QbPublicationCriterion.publicationId}} = c.{{QbPublicationCard.publicationId}}
+                 AND pc.{{QbPublicationCriterion.criterionKey}} LIKE 'c-%')
+         END AS customKeys,
     c.{{QbPublicationCard.rewardMethod}}   AS rewardMethod,
     c.{{QbPublicationCard.digitalDelivery}} AS digitalDelivery,
     coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'digitalDescription',
              c.{{QbPublicationCard.digitalDescription}}) AS digitalDescription,
+    -- Q121a (①): a prize to collect, in the language shown; the card names it by its first sentence.
+    CASE WHEN c.{{QbPublicationCard.rewardMethod}} = 'OFFLINE_REDEEM'
+         THEN coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'redeemDescription',
+                       c.{{QbPublicationCard.redeemDescription}}) END AS redeemDescription,
+    -- Q123e: the prize's name, in the language shown (none on cards from before it: the page takes the description's).
+    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'prizeName',
+             c.{{QbPublicationCard.prizeName}}) AS prizeName,
+    -- Q121a (①, the requester 2026-12-03): what passing lights: the node the publication is bound to, while the caller
+    -- has not lit it (the lighting that follows on its own is the graph's to say, ⑱), and the achievement or certificate
+    -- lighting it gives, in the language shown.
+    gn.nodes                               AS gainNodes,
+    gn.achievement                         AS gainAchievement,
     c.{{QbPublicationCard.referral}}       AS referral,
     n.{{QbPublicationCounter.completions}} AS completions,
     sp.{{QbSponsor.contactName}}           AS sponsorName,
@@ -174,7 +220,12 @@ SELECT
     -- whether it starts, resumes or shows the result.
     m.{{QbAttempt.attemptId}}              AS myAttemptId,
     m.{{QbAttempt.status}}                 AS myStatus,
-    m.{{QbAttempt.deadline}}               AS myDeadline
+    m.{{QbAttempt.deadline}}               AS myDeadline,
+    -- Q120d: the video mode's "Passed 45/50" and "You got 45 Kudos" on an answered card: the score, the verdict and
+    -- the reward once answered, never while in progress.
+    CASE WHEN m.{{QbAttempt.status}} <> 'IN_PROGRESS' THEN m.{{QbAttempt.score}} END  AS myScore,
+    CASE WHEN m.{{QbAttempt.status}} <> 'IN_PROGRESS' THEN m.{{QbAttempt.passed}} END AS myPassed,
+    CASE WHEN m.{{QbAttempt.status}} <> 'IN_PROGRESS' THEN m.{{QbAttempt.reward}} END AS myReward
 FROM {{QbPublicationCard}} c
 -- Q73b: the language the card is shown in: the first of the taker's it offers, else its main one.
 CROSS JOIN LATERAL (
@@ -199,6 +250,22 @@ LEFT JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = c.{{QbPublicationCard.pu
 LEFT JOIN {{QbSponsorPage}} sp_page ON sp_page.{{QbSponsorPage.userId}} = sp.{{QbSponsor.userId}}
 LEFT JOIN {{QbSponsor}} vp ON vp.{{QbSponsor.userId}} = c.{{QbPublicationCard.videoProviderId}}
 LEFT JOIN {{QbAttempt}} m ON m.{{QbAttempt.publicationId}} = c.{{QbPublicationCard.publicationId}}
+LEFT JOIN LATERAL (
+    -- The node row's certificate is what lighting freezes: a Sponsor's map's names it after the achievement granted.
+    SELECT 1 AS nodes,
+           coalesce(CAST(g.{{QbTreeNode.certificateNames}} AS jsonb) ->> dl.lang,
+                    CAST(g.{{QbTreeNode.certificateNames}} AS jsonb) ->> 'en',
+                    CAST(g.{{QbTreeNode.certificateNames}} AS jsonb) ->> 'ja',
+                    CAST(g.{{QbTreeNode.certificateNames}} AS jsonb) ->> 'zh') AS achievement
+    FROM {{QbTreeNode}} g
+    WHERE g.{{QbTreeNode.treeId}} = c.{{QbPublicationCard.treeId}}
+      AND g.{{QbTreeNode.nodeId}} = c.{{QbPublicationCard.treeNodeId}}
+      AND g.{{QbTreeNode.active}}
+      AND NOT EXISTS (
+          SELECT 1 FROM {{QbTreeLit}} gl
+          WHERE gl.{{QbTreeLit.treeId}} = g.{{QbTreeNode.treeId}} AND gl.{{QbTreeLit.nodeId}} = g.{{QbTreeNode.nodeId}}
+            AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} gr
+                            WHERE gr.{{QbTreeLitRevocation.litId}} = CAST(gl.{{QbTreeLit.litId}} AS text)))) gn ON true
 WHERE c.{{QbPublicationCard.status}} = 'LIVE'
   -- S0 (D-S0-4): the App lists the sponsors' publications; a shop's (S2) are answered in its storefront.
   AND c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
@@ -235,6 +302,13 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
   -- F-S3: the graph page asks for the publications bound to one graph's nodes, under every other condition of the feed
   -- (tree.TreeNodeStates: a node with a row here is CAN_ANSWER for the caller).
   AND (CAST(:tree AS text) IS NULL OR c.{{QbPublicationCard.treeId}} = CAST(:tree AS text))
+  -- Q121c: the result page's other publications of the same Sponsor (by a publication of theirs, not by their id).
+  AND (CAST(:sameSponsorAs AS text) IS NULL
+       OR (CAST(c.{{QbPublicationCard.publicationId}} AS text) <> CAST(:sameSponsorAs AS text)
+           AND EXISTS (SELECT 1 FROM {{QbPublicationCard}} same
+                       WHERE CAST(same.{{QbPublicationCard.publicationId}} AS text) = CAST(:sameSponsorAs AS text)
+                         AND same.{{QbPublicationCard.publisherKind}} = c.{{QbPublicationCard.publisherKind}}
+                         AND same.{{QbPublicationCard.publisherId}} = c.{{QbPublicationCard.publisherId}})))
   -- Q59a: publications of different languages are not listed together; the client says which the taker sees. Q73b:
   -- one offering several is listed when it offers one of them, once, in the first of them it offers.
   AND (CAST(:languages AS text) IS NULL
@@ -248,12 +322,14 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
                       WHERE a.{{QbAttempt.publicationId}} = c.{{QbPublicationCard.publicationId}}
                         AND (a.{{QbAttempt.status}} <> 'IN_PROGRESS' OR a.{{QbAttempt.deadline}} <= :at)))
   -- Q47: the caller's profile meets every condition of the publication (qb.system.audience-count, the same; the
-  -- view holds the caller's own attributes only).
-  AND NOT EXISTS (
-      SELECT 1 FROM {{QbPublicationCriterion}} pc
-      WHERE pc.{{QbPublicationCriterion.publicationId}} = c.{{QbPublicationCard.publicationId}}
-      GROUP BY pc.{{QbPublicationCriterion.criterionKey}}
-      HAVING NOT bool_or(EXISTS (
+  -- view holds the caller's own attributes only). Q119d: with prompts, instead at least one is not met and every one
+  -- not met is a custom item the caller has not answered at all.
+  AND (CASE WHEN CAST(:prompts AS boolean) IS TRUE
+       THEN EXISTS (
+          SELECT 1 FROM {{QbPublicationCriterion}} pc
+          WHERE pc.{{QbPublicationCriterion.publicationId}} = c.{{QbPublicationCard.publicationId}}
+          GROUP BY pc.{{QbPublicationCriterion.criterionKey}}
+          HAVING NOT bool_or(EXISTS (
           SELECT 1 FROM {{QbProfileAttribute}} pa
           WHERE pa.{{QbProfileAttribute.criterionKey}} = pc.{{QbPublicationCriterion.criterionKey}}
             AND (pa.{{QbProfileAttribute.valueCode}} = pc.{{QbPublicationCriterion.valueCode}}
@@ -263,6 +339,44 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
                                  - pa.{{QbProfileAttribute.valueNumber}}
                              ELSE pa.{{QbProfileAttribute.valueNumber}} END
                          BETWEEN pc.{{QbPublicationCriterion.minValue}} AND pc.{{QbPublicationCriterion.maxValue}})))))
+        AND NOT EXISTS (
+          SELECT 1 FROM {{QbPublicationCriterion}} pc
+          WHERE pc.{{QbPublicationCriterion.publicationId}} = c.{{QbPublicationCard.publicationId}}
+          GROUP BY pc.{{QbPublicationCriterion.criterionKey}}
+          HAVING NOT bool_or(EXISTS (
+          SELECT 1 FROM {{QbProfileAttribute}} pa
+          WHERE pa.{{QbProfileAttribute.criterionKey}} = pc.{{QbPublicationCriterion.criterionKey}}
+            AND (pa.{{QbProfileAttribute.valueCode}} = pc.{{QbPublicationCriterion.valueCode}}
+                 OR (pc.{{QbPublicationCriterion.minValue}} IS NOT NULL
+                     AND CASE pc.{{QbPublicationCriterion.measure}}
+                             WHEN 'YEARS_SINCE' THEN EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC')
+                                 - pa.{{QbProfileAttribute.valueNumber}}
+                             ELSE pa.{{QbProfileAttribute.valueNumber}} END
+                         BETWEEN pc.{{QbPublicationCriterion.minValue}} AND pc.{{QbPublicationCriterion.maxValue}}))))
+                 AND NOT (pc.{{QbPublicationCriterion.criterionKey}} LIKE 'c-%'
+                          AND NOT EXISTS (SELECT 1 FROM {{QbProfileAttribute}} pa
+                                          WHERE pa.{{QbProfileAttribute.criterionKey}}
+                                                = pc.{{QbPublicationCriterion.criterionKey}})
+                          -- Only an item the caller can still answer (a disabled one cannot be, Q119d §3.1).
+                          AND EXISTS (SELECT 1 FROM {{QbSponsorCriterion}} si
+                                      WHERE si.{{QbSponsorCriterion.criterionKey}}
+                                            = pc.{{QbPublicationCriterion.criterionKey}}
+                                        AND si.{{QbSponsorCriterion.status}} = 'ACTIVE')))
+       ELSE NOT EXISTS (
+          SELECT 1 FROM {{QbPublicationCriterion}} pc
+          WHERE pc.{{QbPublicationCriterion.publicationId}} = c.{{QbPublicationCard.publicationId}}
+          GROUP BY pc.{{QbPublicationCriterion.criterionKey}}
+          HAVING NOT bool_or(EXISTS (
+          SELECT 1 FROM {{QbProfileAttribute}} pa
+          WHERE pa.{{QbProfileAttribute.criterionKey}} = pc.{{QbPublicationCriterion.criterionKey}}
+            AND (pa.{{QbProfileAttribute.valueCode}} = pc.{{QbPublicationCriterion.valueCode}}
+                 OR (pc.{{QbPublicationCriterion.minValue}} IS NOT NULL
+                     AND CASE pc.{{QbPublicationCriterion.measure}}
+                             WHEN 'YEARS_SINCE' THEN EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC')
+                                 - pa.{{QbProfileAttribute.valueNumber}}
+                             ELSE pa.{{QbProfileAttribute.valueNumber}} END
+                         BETWEEN pc.{{QbPublicationCriterion.minValue}} AND pc.{{QbPublicationCriterion.maxValue}})))))
+       END)
   -- F-S2b1: a publication bound to a knowledge graph's node is for whoever has lit, now, every node it wants lit before
   -- answering, while the node is in effect (tree.TreeLights and play.TreeGate are the definition; TreeLightsIT compares).
   AND (c.{{QbPublicationCard.treeNodeId}} IS NULL OR EXISTS (
@@ -275,7 +389,13 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
                 SELECT 1 FROM {{QbTreeLit}} tl
                 WHERE tl.{{QbTreeLit.treeId}} = split_part(ba.node, '/', 1) AND tl.{{QbTreeLit.nodeId}} = split_part(ba.node, '/', 2)
                   AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} tr
-                                  WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text))))))
+                                  WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text))
+                UNION ALL
+                -- Q118d: an achievement is held through its award (tree.TreeLights#held).
+                SELECT 1 FROM {{QbAchievementAward}} aw
+                WHERE left(ba.node, 2) = 'a:' AND aw.{{QbAchievementAward.achievementId}} = substr(ba.node, 3)
+                  AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} ar
+                                  WHERE ar.{{QbAchievementAwardRevocation.awardId}} = CAST(aw.{{QbAchievementAward.awardId}} AS text))))))
   -- F-S11: from mainland China (the page passes what the platform's clientRegion() said; the start checks the address
   -- itself), a publication whose card has a foreign video, or none recorded yet, is not for the caller unless an exception
   -- of headquarters is in force (the public dataset holds those not revoked; region.RegionRules is the one definition).
@@ -321,6 +441,8 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
   AND (CAST(:q AS text) IS NULL
        OR strpos(lower(c.{{QbPublicationCard.name}}), lower(CAST(:q AS text))) > 0
        OR strpos(lower(c.{{QbPublicationCard.quizTitle}}), lower(CAST(:q AS text))) > 0
+       -- Q122a: also by the Sponsor's company (the search's hint: "by name, Sponsor or topic").
+       OR strpos(lower(coalesce(sp.{{QbSponsor.company}}, '')), lower(CAST(:q AS text))) > 0
        OR EXISTS (SELECT 1
                   FROM unnest(string_to_array(c.{{QbPublicationCard.topics}}, ',')) AS qt(code)
                   JOIN {{QbTopic}} qw ON qw.{{QbTopic.topicId}} = qt.code

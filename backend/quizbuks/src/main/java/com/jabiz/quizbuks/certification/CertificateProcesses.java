@@ -66,7 +66,8 @@ public final class CertificateProcesses {
     /**
      * One certificate, of either source.
      *
-     * @param source        {@code NODE} (a lit node's) or {@code CERTIFICATION} (Q77's)
+     * @param source        {@code NODE} (a lit node's), {@code RECORD} (Q118d: an achievement got from the answers) or
+     *                      {@code CERTIFICATION} (Q77's)
      * @param names         the certificate's name by language (a Q77 Sponsor's certification's; none for the catalog's,
      *                      whose names are the App's texts)
      * @param issuerName    who vouches for it (a Q77 Sponsor's certification: their company; none for the catalog's)
@@ -76,10 +77,12 @@ public final class CertificateProcesses {
      * @param runId         the PDF once issued (a node's; Q77's PDF is found by its subject)
      * @param heldUntil     Q77: the end of the holding (a node's has none)
      * @param certification Q77: the certification
+     * @param nodeNames     the lit node's name by language, as the newest version of its graph has it (Q119g board S37:
+     *                      "点亮「…」"); only in a Sponsor's list, none elsewhere
      */
     public record Certificate(String source, String certificateId, String verifyKey, Map<String, String> names,
         String issuerName, Instant litAt, Instant revokedAt, boolean shared, String runId, Instant heldUntil,
-        String certification) {}
+        String certification, Map<String, String> nodeNames) {}
 
     public record MineOutput(List<Certificate> certificates) {}
 
@@ -107,6 +110,9 @@ public final class CertificateProcesses {
     static final String SPONSOR_ROWS = "certSponsorRows";
     static final String SPONSORS = "certSponsors";
     static final String ISSUED = "issued";
+    static final String NODE_TREES = "certNodeTrees";
+    static final String NODE_VERSIONS = "certNodeVersions";
+    static final String NODE_DEFS = "certNodeDefs";
 
     // ---- the lists -------------------------------------------------------------------------------------------------
 
@@ -132,11 +138,66 @@ public final class CertificateProcesses {
                 .outputMapper(ctx -> ctx.get(OUTPUT, MineOutput.class))
                 .step("Load the certificates", QueryEntities.<ProcessContext>of(QbCertificates.MY_SPONSOR_DATASET,
                     ctx -> EntityQuery.builder().limit(MAX_ROWS).build(), CERTIFICATES))
-                .step("Load their revocations", QueryEntities.<ProcessContext>of(
-                    QbTrees.defaultDataset(QbTrees.REVOCATION), CertificateProcesses::nodeRevocations,
-                    NODE_REVOCATIONS))
+                .step("Load their revocations and the nodes' names", QueryEntities.<ProcessContext>all(
+                    QueryEntities.query(QbTrees.defaultDataset(QbTrees.REVOCATION),
+                        CertificateProcesses::nodeRevocations, NODE_REVOCATIONS),
+                    QueryEntities.query(QbTrees.defaultDataset(QbTrees.TREE), ctx -> EntityQuery.builder()
+                        .where(new QueryPredicate.In("treeId", certificateValues(ctx, "treeId")))
+                        .limit(MAX_ROWS).build(), NODE_TREES),
+                    QueryEntities.query(QbTrees.defaultDataset(QbTrees.VERSION), ctx -> EntityQuery.builder()
+                        .where(new QueryPredicate.In("treeId", certificateValues(ctx, "treeId")))
+                        .limit(MAX_ROWS).build(), NODE_VERSIONS),
+                    QueryEntities.query(QbTrees.defaultDataset(QbTrees.NODE_DEF), ctx -> EntityQuery.builder()
+                        .where(new QueryPredicate.In("nodeId", certificateValues(ctx, "nodeId")))
+                        .limit(MAX_ROWS).build(), NODE_DEFS)))
                 .compute("Find the certificates", (metadata, ctx) -> ctx.put(OUTPUT,
-                    new MineOutput(certificates(ctx)))));
+                    new MineOutput(withNodeNames(ctx, certificates(ctx))))));
+    }
+
+    /** Orders a node's definitions: the version in effect first, then the newest. */
+    private static String rank(EntityInstance def, String current) {
+        String version = String.valueOf((Object) def.get("versionId"));
+        return (version.equals(current) ? "1" : "0") + version;
+    }
+
+    /** The distinct values of a field of the caller's certificates (one placeholder when none: a query needs one). */
+    private static List<Object> certificateValues(ProcessContext ctx, String field) {
+        List<Object> values = list(ctx, CERTIFICATES).stream().map(c -> c.get(field)).filter(java.util.Objects::nonNull)
+            .map(v -> (Object) String.valueOf(v)).distinct().toList();
+        return values.isEmpty() ? List.of("-") : values;
+    }
+
+    /**
+     * The certificates with the names of the nodes they came from: the node's definition in the version of its graph in
+     * effect, as the road of S36 names it; for a node that version no longer has, the newest version that has it (version
+     * ids are UUIDv7, so the greatest is the newest); none when neither is found.
+     */
+    private static List<Certificate> withNodeNames(ProcessContext ctx, List<Certificate> certificates) {
+        Map<String, String> currentOf = new LinkedHashMap<>();
+        list(ctx, NODE_TREES).forEach(t -> {
+            Object current = t.get("currentVersionId");
+            if (current != null) currentOf.put(String.valueOf(t.id()), String.valueOf(current));
+        });
+        Map<String, String> treeOfVersion = new LinkedHashMap<>();
+        list(ctx, NODE_VERSIONS).forEach(v -> treeOfVersion.put(String.valueOf(v.id()),
+            String.valueOf((Object) v.get("treeId"))));
+        Map<String, EntityInstance> newest = new LinkedHashMap<>();
+        list(ctx, NODE_DEFS).forEach(def -> {
+            String version = String.valueOf((Object) def.get("versionId"));
+            String tree = treeOfVersion.get(version);
+            if (tree == null) return;
+            newest.merge(tree + "/" + def.get("nodeId"), def, (a, b) -> rank(b, currentOf.get(tree))
+                .compareTo(rank(a, currentOf.get(tree))) > 0 ? b : a);
+        });
+        Map<String, String> nodeOf = new LinkedHashMap<>();
+        list(ctx, CERTIFICATES).forEach(c -> nodeOf.put(String.valueOf(c.id()),
+            c.get("treeId") + "/" + c.get("nodeId")));
+        return certificates.stream().map(c -> {
+            EntityInstance def = newest.get(nodeOf.get(c.certificateId()));
+            return def == null ? c : new Certificate(c.source(), c.certificateId(), c.verifyKey(), c.names(),
+                c.issuerName(), c.litAt(), c.revokedAt(), c.shared(), c.runId(), c.heldUntil(), c.certification(),
+                SponsorCertifications.texts(def.get("name")));
+        }).toList();
     }
 
     /**
@@ -206,18 +267,18 @@ public final class CertificateProcesses {
         list(ctx, NODE_REVOCATIONS).forEach(row -> revokedAt.merge(String.valueOf((Object) row.get("litId")),
             instant(row.get("revokedAt")), (a, b) -> a.isAfter(b) ? a : b));
         List<Certificate> all = new ArrayList<>();
-        list(ctx, CERTIFICATES).stream().filter(c -> QbCertificates.NODE.equals(c.get("source"))).forEach(c ->
-            all.add(new Certificate(QbCertificates.NODE, String.valueOf(c.id()), c.get("verifyKey"),
+        list(ctx, CERTIFICATES).stream().filter(c -> QbCertificates.issued(c.get("source"))).forEach(c ->
+            all.add(new Certificate(String.valueOf((Object) c.get("source")), String.valueOf(c.id()), c.get("verifyKey"),
                 SponsorCertifications.texts(c.get("certificateNames")), c.get("issuerName"),
                 instant(c.get("heldFrom")), revokedAt.get(String.valueOf((Object) c.get("litId"))),
-                !Boolean.FALSE.equals(c.get("shared")), c.get("runId"), null, null)));
+                !Boolean.FALSE.equals(c.get("shared")), c.get("runId"), null, null, null)));
         for (EntityInstance certificate : valid(ctx)) {
             String key = String.valueOf((Object) certificate.get("certification"));
             EntityInstance row = sponsorRow(ctx, key);
             all.add(new Certificate(QbCertificates.CERTIFICATION, String.valueOf(certificate.id()),
                 certificate.get("verifyKey"), row == null ? null : SponsorCertifications.texts(row.get("name")),
                 row == null ? null : sponsorName(ctx, row), instant(certificate.get("heldFrom")), null, true, null,
-                instant(certificate.get("validUntil")), key));
+                instant(certificate.get("validUntil")), key, null));
         }
         all.sort(Comparator.comparing(Certificate::litAt).reversed());
         return List.copyOf(all);
@@ -301,7 +362,7 @@ public final class CertificateProcesses {
 
     static void check(ProcessContext ctx) {
         EntityInstance certificate = ctx.get(CERTIFICATE, EntityInstance.class);
-        if (!QbCertificates.NODE.equals(certificate.get("source"))) {
+        if (!QbCertificates.issued(certificate.get("source"))) {
             throw new BusinessRuleViolationException(new Violation("certificateId", NOT_NODE,
                 "Only a certificate of a lit node has a PDF to issue", Map.of()));
         }
@@ -400,7 +461,7 @@ public final class CertificateProcesses {
             .step("Load the certificate", LoadEntity.by(dataset, CERT_ID, CERTIFICATE))
             .compute("Set the sharing", (metadata, ctx) -> {
                 EntityInstance certificate = ctx.get(CERTIFICATE, EntityInstance.class);
-                if (!QbCertificates.NODE.equals(certificate.get("source"))) {
+                if (!QbCertificates.issued(certificate.get("source"))) {
                     throw new BusinessRuleViolationException(new Violation("certificateId", NOT_NODE,
                         "Only a certificate of a lit node has a sharing to set", Map.of()));
                 }

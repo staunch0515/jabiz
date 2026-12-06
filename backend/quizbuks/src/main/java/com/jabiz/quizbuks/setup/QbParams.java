@@ -108,6 +108,11 @@ public final class QbParams {
     public static final String AI_SPONSOR_DAILY_JOBS = "qb.ai.sponsor.daily-jobs";
     public static final String AI_SPONSOR_MONTHLY_TOKENS = "qb.ai.sponsor.monthly-tokens";
     public static final String AI_GLOBAL_MONTHLY_TOKENS = "qb.ai.global.monthly-tokens";
+    /**
+     * Q119o (S9, "AI 出题 · 本月还能出约 300 题"): about how many tokens one AI question takes, only to say the month's
+     * remaining tokens as questions (an estimate: the limit itself stays in tokens).
+     */
+    public static final String AI_TOKENS_PER_QUESTION = "qb.ai.question.tokens-per-question";
     /** Days candidates wait for the sponsor's review before they are cleared (A-6). Not controlled. */
     public static final String AI_EXPIRE_DAYS = "qb.ai.candidates.expire-days";
     /** Dollars per million tokens, only for the administrators' estimate (A-8: nothing is billed). Not controlled. */
@@ -436,6 +441,10 @@ public final class QbParams {
     public static final String TREE_MAX_DEPTH = "qb.tree.max-depth";
     /** F-S2: how many graphs of their own one Sponsor has (not controlled). */
     public static final String TREE_SPONSOR_MAX_TREES = "qb.tree.sponsor.max-trees";
+    /** Q118a2: how many achievements one Sponsor's catalog has (ordinary). */
+    public static final String ACHIEVEMENT_SPONSOR_MAX = "qb.achievement.sponsor.max";
+    /** Q119d: how many custom items (questions of their own for matching) one Sponsor has (ordinary). */
+    public static final String CRITERION_CUSTOM_MAX = "qb.criterion.custom.max";
     /** F-S2: after how many days a version waiting for review is reminded to its reviewers once (not controlled). */
     public static final String TREE_REVIEW_REMIND_AFTER = "qb.tree.review.remind-after";
     /**
@@ -449,8 +458,14 @@ public final class QbParams {
     public static final String TREE_GATE_REFERRER = "qb.tree.gate.referrer-node";
     public static final String TREE_GATE_BENEFIT_PROVIDER = "qb.tree.gate.benefit-provider-node";
     public static final String TREE_GATE_BENEFIT_SPONSOR = "qb.tree.gate.benefit-sponsor-node";
+    /**
+     * Q123a (board ㊸, "正式身份"): the node that makes a Taker a scholar, who may answer Sponsors' quizzes
+     * ({@code play.ScholarGate}). Unlike the other gates, an absent parameter means the gate is off: everyone answers
+     * (the requester's decision of 2026-12-05); a malformed one, or one naming no node in effect, closes it to everyone.
+     */
+    public static final String TREE_GATE_SCHOLAR = "qb.tree.gate.scholar-node";
     public static final List<String> TREE_GATES = List.of(TREE_GATE_SPONSOR_APPLY, TREE_GATE_REFERRER,
-        TREE_GATE_BENEFIT_PROVIDER, TREE_GATE_BENEFIT_SPONSOR);
+        TREE_GATE_BENEFIT_PROVIDER, TREE_GATE_BENEFIT_SPONSOR, TREE_GATE_SCHOLAR);
     /**
      * F-S4b: the reward methods a Sponsor unlocks by lighting a node of a platform template Sponsors light, in any
      * operator's copy of it ({@code tree.SponsorGates}): {@code DIGITAL_PRIZE} and {@code OFFLINE_REDEEM}. As
@@ -465,6 +480,14 @@ public final class QbParams {
      * {@link #FEE_CREDIT_MANUAL_MAX}).
      */
     public static final String TREE_GRANT_MAX_PER_NODE = "qb.tree.grant.max-per-node";
+    /**
+     * Q118a2-2: the user id of the official Sponsor, whose achievements every graph may name as a condition (platform
+     * templates and copies name only these). As {@link #TREE_GATES}: controlled, not created by {@code QB_SETUP}, read as
+     * optional; absent = there are no official achievements.
+     */
+    public static final String ACHIEVEMENT_OFFICIAL_OWNER = "qb.achievement.official-owner";
+    /** The kind the controlled change that creates {@link #ACHIEVEMENT_OFFICIAL_OWNER} gives: one UUID. */
+    public static final Map<String, Object> ACHIEVEMENT_OFFICIAL_OWNER_KIND = Map.of("type", "text", "maxLength", 36);
     /** The kind the controlled change that creates a gate parameter gives: two UUIDs and a slash. */
     public static final Map<String, Object> TREE_GATE_KIND = Map.of("type", "text", "maxLength", 73);
     /** The oldest version of the app that may still be used. */
@@ -675,13 +698,19 @@ public final class QbParams {
         HELP_POLL_MAX_MINUTES, HELP_ESCALATION_REMIND_DAYS, HELP_AUTO_CLOSE_DAYS, HELP_QUESTION_MAX_LENGTH,
         HELP_ANSWER_MAX_LENGTH, HELP_MAX_LINKS, HELP_CACHE_READ_WEIGHT, HELP_GLOBAL_MONTHLY_USD_ALERT);
     /**
-     * F-F3: the areas of the Sponsor app's bottom menu on a phone, comma-separated area keys (home, quizzes,
-     * publications, prizes, messages, benefits, money, assets, hub; "More" follows them); not controlled. The Sponsor app
+     * F-F3: the areas of the Sponsor app's bottom menu on a phone, comma-separated keys of the top row's areas (Q119a:
+     * home, quizzes, publications, skills, scholars, money; the keys before it are read as today's, so a stored value
+     * needs no change); not controlled. The Sponsor app
      * reads it through {@code qb.sponsor.layout}, leaves out unknown keys and repeats, and starts from the same list as
      * the declared value ({@code quizbuks-web/sponsor/src/shell/bottom-bar.default.json}, {@code
      * SponsorLayoutParamsTest}). Changing it means changing the help's sentence about the bottom menu.
      */
     public static final String SPONSOR_BOTTOM_BAR = "qb.sponsor.bottom-bar";
+    /**
+     * S1 (docs/quizbuks/plans/impl/S1.md section 3): "Today" warns that the Kudos wallet runs low when, at the last seven
+     * days' pace, it lasts at most this many days (ordinary; template {@code qb.sponsor.today}).
+     */
+    public static final String SPONSOR_WALLET_RUNWAY_DAYS = "qb.sponsor.wallet-runway-notice-days";
 
     /** Q87a: the cash account's switches and the transfers' rate (controlled, last, in this order). */
     public static final List<String> CASH_ACCOUNT_PARAMS = List.of(TOPUP_TARGETS, TOPUP_DEFAULT_TARGET,
@@ -874,6 +903,8 @@ public final class QbParams {
         new Param(AI_SPONSOR_MONTHLY_TOKENS, TOKENS, "2000000",
             "AI tokens (input and output) one sponsor may use a month"),
         new Param(AI_GLOBAL_MONTHLY_TOKENS, TOKENS, "50000000", "AI tokens all sponsors together may use a month"),
+        new Param(AI_TOKENS_PER_QUESTION, TOKENS, "6000",
+            "About how many AI tokens one question takes (the editor says the month's remaining tokens as questions)"),
         // Q48c: AI prospecting.
         new Param(PROSPECT_ENABLED, BOOL, false, "Whether AI prospecting runs (finding and researching businesses)"),
         new Param(PROSPECT_MODEL, Map.of("type", "code", "dictUrn", "urn:jabiz:dict:quizbuks:ai-model",
@@ -961,7 +992,8 @@ public final class QbParams {
         new Param(USAGE_RETENTION_DAYS, Map.of("type", "numeric", "precision", 5, "scale", 0), "800",
             "How many days the daily usage snapshots are kept"),
         // F-C11: the products' limit (ordinary; last after F-C2, so that the setup's earlier keys stay as they were).
-        new Param(PRODUCTS_MAX, Map.of("type", "numeric", "precision", 6, "scale", 0), "50",
+        // Q119i (board S29b, 「至多 12 件」): 12 by default; a sponsor who has more keeps them, only adding is refused.
+        new Param(PRODUCTS_MAX, Map.of("type", "numeric", "precision", 6, "scale", 0), "12",
             "The most products one sponsor has, on the products page and in a profile package"),
         // F-S11: foreign videos and mainland China (the controlled one last, in the order of CONTROLLED).
         new Param(REGION_UNKNOWN_IP_COUNTRY, Map.of("type", "text", "maxLength", 2), "CN",
@@ -985,7 +1017,7 @@ public final class QbParams {
             "The most items one node's condition names"),
         new Param(TREE_MAX_DEPTH, Map.of("type", "numeric", "precision", 3, "scale", 0), "20",
             "The longest chain of nodes that name nodes"),
-        new Param(TREE_SPONSOR_MAX_TREES, Map.of("type", "numeric", "precision", 3, "scale", 0), "1",
+        new Param(TREE_SPONSOR_MAX_TREES, Map.of("type", "numeric", "precision", 3, "scale", 0), "10",
             "How many knowledge graphs of their own one Sponsor has"),
         new Param(TREE_REVIEW_REMIND_AFTER, Map.of("type", "numeric", "precision", 3, "scale", 0), "3",
             "After how many days a knowledge graph's version waiting for review is reminded to its reviewers"),
@@ -1055,6 +1087,10 @@ public final class QbParams {
         new Param(PACKAGE_CONFIRM_BYTES, Map.of("type", "numeric", "precision", 12, "scale", 0), "104857600",
             "Above how many bytes the export of a sponsor package or a quiz file asks before it is saved (100 MB by "
                 + "default)"),
+        // S1: "Today"'s warning of the Kudos wallet (ordinary; after the bottom menu).
+        new Param(SPONSOR_WALLET_RUNWAY_DAYS, DAYS, "7",
+            "Today warns that the Kudos wallet runs low when, at the last 7 days' pace, it lasts at most this many days "
+                + "(1 to 365)"),
         new Param(PACKAGE_IMPORT_RETENTION_DAYS, Map.of("type", "numeric", "precision", 5, "scale", 0), "90",
             "Days the record of a sponsor package's import is kept after its last change"),
         // F-C10: the AI help (the ordinary ones, then the controlled ones in the order of HELP_CONTROLLED; last).
@@ -1103,7 +1139,7 @@ public final class QbParams {
         new Param(FEE_CREDIT_VALID_DAYS, DAYS, "90",
             "How many days a lot of platform fee Kudos is valid for from when it is granted (1 to 999)"),
         // F-F3: the Sponsor app's bottom menu (ordinary; last).
-        new Param(SPONSOR_BOTTOM_BAR, Map.of("type", "text", "maxLength", 200), "home,publications,prizes,messages",
+        new Param(SPONSOR_BOTTOM_BAR, Map.of("type", "text", "maxLength", 200), "home,publications,scholars,money",
             "The areas of the Sponsor app's bottom menu on a phone, comma-separated (home, quizzes, publications, "
                 + "prizes, messages, benefits, money, assets, hub; at most four, \"More\" follows; empty: this "
                 + "default)"),
@@ -1283,7 +1319,13 @@ public final class QbParams {
         // Q114b: the takers' avatar photos (controlled; the last of CONTROLLED).
         new Param(AVATAR_PHOTO_ENABLED, BOOL, false,
             "Whether takers may use a photo of their own as their avatar (turn on once the privacy policy that "
-                + "mentions the photo is in effect; off: existing photos still show, none can be newly chosen)"));
+                + "mentions the photo is in effect; off: existing photos still show, none can be newly chosen)"),
+        // Q118a2: a Sponsor's catalog of achievements (ordinary; last, so that the setup's earlier keys stay).
+        new Param(ACHIEVEMENT_SPONSOR_MAX, Map.of("type", "numeric", "precision", 4, "scale", 0), "100",
+            "How many achievements one Sponsor's catalog has"),
+        // Q119d: a Sponsor's custom items (ordinary; last, so that the setup's earlier keys stay).
+        new Param(CRITERION_CUSTOM_MAX, Map.of("type", "numeric", "precision", 4, "scale", 0), "10",
+            "How many custom items (questions of their own for matching) one Sponsor has"));
 
     /** The declared value of a parameter: what {@code QB_SETUP} writes. */
     public static String defaultOf(String key) {

@@ -50,9 +50,9 @@ public final class ContentLanguages {
 
     /**
      * What a key names: the quiz's title, introduction or own cover (Q98b), or a question's or an option's text or own
-     * image.
+     * image, or (Q119b) a question's explanation.
      */
-    public enum Part { TITLE, INTRO, COVER, STEM, QUESTION_IMAGE, OPTION_TEXT, OPTION_IMAGE }
+    public enum Part { TITLE, INTRO, COVER, STEM, QUESTION_IMAGE, OPTION_TEXT, OPTION_IMAGE, EXPLANATION }
 
     /** A parsed key: its part and, for a question's or an option's, the item's key. */
     public record Element(Part part, UUID item) {
@@ -68,6 +68,7 @@ public final class ContentLanguages {
                 case TITLE -> ContentLimits.TITLE_LENGTH;
                 case INTRO -> ContentLimits.INTRO_LENGTH;
                 case STEM -> ContentLimits.STEM_LENGTH;
+                case EXPLANATION -> ContentLimits.EXPLANATION_LENGTH;
                 case OPTION_TEXT -> ContentLimits.OPTION_LENGTH;
                 case COVER, QUESTION_IMAGE, OPTION_IMAGE -> 0;
             };
@@ -75,10 +76,15 @@ public final class ContentLanguages {
     }
 
     private static final Pattern ITEM = Pattern.compile(
-        "(question|option):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\.(stem|text|image)");
+        "(question|option):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\.(stem|text|image|explanation)");
 
     public static String stem(Object questionId) {
         return "question:" + questionId + ".stem";
+    }
+
+    /** Q119b: a question's explanation. */
+    public static String explanation(Object questionId) {
+        return "question:" + questionId + ".explanation";
     }
 
     public static String questionImage(Object questionId) {
@@ -95,7 +101,8 @@ public final class ContentLanguages {
 
     /** The keys of a question's own elements and of its options'. */
     public static List<String> keysOf(Object questionId, List<?> optionIds) {
-        List<String> keys = new ArrayList<>(List.of(stem(questionId), questionImage(questionId)));
+        List<String> keys = new ArrayList<>(List.of(stem(questionId), questionImage(questionId),
+            explanation(questionId)));
         for (Object optionId : optionIds) {
             keys.add(optionText(optionId));
             keys.add(optionImage(optionId));
@@ -122,6 +129,7 @@ public final class ContentLanguages {
         boolean question = "question".equals(m.group(1));
         return switch (m.group(3)) {
             case "stem" -> question ? Optional.of(new Element(Part.STEM, item)) : Optional.empty();
+            case "explanation" -> question ? Optional.of(new Element(Part.EXPLANATION, item)) : Optional.empty();
             case "text" -> question ? Optional.empty() : Optional.of(new Element(Part.OPTION_TEXT, item));
             default -> Optional.of(new Element(question ? Part.QUESTION_IMAGE : Part.OPTION_IMAGE, item));
         };

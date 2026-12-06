@@ -1,39 +1,47 @@
-import { configureClient, session } from '@jabiz/client'
+import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import App from '../App'
 import '../messages'
 import { SPONSOR } from '../messages'
+import { newQbQueryClient } from '../qb/ConsentGate'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { pageEn, pageJa, pageZh } from './messages'
+import { s33En, s33Ja, s33Q119k, s33Zh } from './s33Messages'
+import { SPONSOR_PAGE_PATH, SponsorPagePage } from './SponsorPageEditor'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 }
 
-const ENTRY = { name: 'sponsor', selfRegistration: true, requireVerifiedEmail: true, appPath: '/',
-  sessionPersistence: 'tab' }
-
 const DRAFT = { userId: 's1', handle: 'acme-bakery', language: 'en', headline: 'Fresh bread', cover: null,
   website: null, status: 'DRAFT', rejectReason: null, takedownReason: null, takenDownAt: null, publishedAt: null,
   reviewRequired: false, revision: 1 }
+const PUBLISHED = { ...DRAFT, status: 'PUBLISHED', publishedAt: '2026-10-30T00:00:00Z', website: 'https://acme.example',
+  revision: 4 }
 
-/** The approved onboarding: the basic profile, whose logo and introduction the shop page shows (Q65b). */
-const SPONSOR_ROW = { contactName: 'Sara', company: 'Acme Bakery', intro: 'Since **1990**.', avatar: null,
+/** The approved onboarding: the name, logo and introduction the page shows (Q65b). */
+const APPROVED = { contactName: 'Sara', company: 'Acme Bakery', intro: 'Since 1990.', avatar: null,
   reviewStatus: 'APPROVED', approvedAt: '2026-10-14T00:00:00Z', revision: 2 }
+const PRODUCT = { productId: 'pr1', name: 'Rye', description: null, image: null, price: null, currency: null,
+  shopUrl: null, seq: 0, status: 'LISTED', revision: 1 }
+const VERIFIED = { verificationId: 'v1', companyName: 'Acme Bakery K.K.', domain: 'acme.example', status: 'APPROVED',
+  verifiedAt: '2026-10-12T00:00:00Z', verified: true }
 
-/** The sponsor hub (Q79): the basic profile and the shop page are two of its sections; the old addresses lead there. */
-const HUB_PATH = '/profile'
-const BASICS_PATH = '/profile/basics'
-const PAGE_PATH = '/profile/page'
-const OLD_PAGE_PATH = '/page'
+interface Options {
+  page?: Record<string, unknown> | null
+  sponsor?: Record<string, unknown>
+  products?: Record<string, unknown>[]
+  views?: number[]
+  answers?: Record<string, () => Response>
+}
 
-/** The server as the page editor sees it, for an approved sponsor. Records what the page sent. */
-function server(initial: Record<string, unknown> | null, answers: Record<string, () => Response> = {}) {
+/** The server as the public page sees it. Records what the page sent. */
+function server(options: Options = {}) {
   const posted: { path: string; body: Record<string, unknown> }[] = []
-  let page = initial
+  let page = options.page === undefined ? DRAFT : options.page
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin), init)
     const url = new URL(request.url, window.location.origin)
@@ -41,28 +49,34 @@ function server(initial: Record<string, unknown> | null, answers: Record<string,
     const body = request.method === 'POST' ? await request.clone().json().catch(() => null) : null
     if (request.method === 'POST') posted.push({ path, body })
     const name = /^\/api\/processes\/([A-Z_]+)\/latest$/.exec(path)?.[1]
-    if (name && answers[name]) return answers[name]()
+    if (name && options.answers?.[name]) return options.answers[name]()
+    // Q119k: a file's own record (the cover's size).
+    if (/^\/api\/files\/[^/]+$/.test(path)) return json(200, { fileId: path.slice(11), width: 1600, height: 600, variants: [] })
     switch (path) {
-      case '/api/auth/entries/sponsor':
-        return json(200, ENTRY)
-      case '/api/auth/oidc/providers':
-        return json(200, [])
-      case '/api/auth/me':
-        return json(200, { userId: 's1', displayName: 'Sara', email: 'sara@example.com', roles: ['QB_SPONSOR'],
-          permissions: ['qb.sponsor.me'], emailVerified: true, idleTimeoutSeconds: 1800 })
       case '/api/datasets/urn:jabiz:dataset:sponsor:QbSponsor/query':
-        return json(200, { items: [{ id: 's', version: 1, attributes: SPONSOR_ROW }] })
+        return json(200, { items: [{ id: 's', version: 1, attributes: options.sponsor ?? APPROVED }] })
+      case '/api/datasets/urn:jabiz:dataset:me:QbSponsorPage/query':
+        return json(200, { items: page ? [{ id: 's1', version: 1, attributes: page }] : [], offset: 0, limit: 1 })
+      case '/api/datasets/urn:jabiz:dataset:me:QbSponsorProduct/query':
+        return json(200, { items: (options.products ?? []).map((p, i) => ({ id: `p${i}`, version: 1, attributes: p })),
+          offset: 0, limit: 100 })
+      case '/api/queries/qb.sponsor.verification':
+        return json(200, { items: [VERIFIED], offset: 0, limit: 1 })
+      case '/api/queries/qb.sponsor.page-stats':
+        return json(200, { items: (options.views ?? [3, 4]).map((views, i) => ({ day: `2026-12-0${i + 1}`, views,
+          clicks: 0 })), offset: 0, limit: 400 })
+      case '/api/public/queries/qb.public.sponsor-page-publications':
+        return json(200, { items: [{ publicationId: 'pub1', name: 'Bread basics', endAt: '2026-12-02T11:00:00Z' }],
+          offset: 0, limit: 3 })
       case '/api/processes/QB_SPONSOR_PROFILE_SAVE/latest':
         return json(200, { output: { userId: 's1', onboardingId: 'o1', reviewStatus: 'APPROVED', revision: 3,
           approval: null, approvalRequestId: null } })
-      case '/api/datasets/urn:jabiz:dataset:me:QbSponsorPage/query':
-        return json(200, { items: page ? [{ id: 's1', version: 1, attributes: page }] : [], offset: 0, limit: 1 })
-      case '/api/queries/qb.me.consents':
-        return json(200, { items: [], offset: 0, limit: 20 })
       case '/api/processes/QB_SPONSOR_PAGE_SAVE/latest': {
         const was = page?.status
         const saved: Record<string, unknown> = { ...DRAFT, ...page, ...body,
           status: was === 'PENDING' || !was ? 'DRAFT' : was, revision: Number(page?.revision ?? 0) + 1 }
+        // Stored as the column holds them (Q119k).
+        if (Array.isArray(saved.socials)) saved.socials = JSON.stringify(saved.socials)
         page = saved
         return json(200, { output: { userId: 's1', handle: saved.handle, status: saved.status,
           revision: saved.revision, approval: null, approvalRequestId: null } })
@@ -81,215 +95,381 @@ function server(initial: Record<string, unknown> | null, answers: Record<string,
   })
   const calls = (process: string) => posted.filter((p) => p.path === `/api/processes/${process}/latest`)
     .map((p) => p.body)
-  return { calls }
+  return { calls, posted }
 }
+
+function renderPage() {
+  return render(<QueryClientProvider client={newQbQueryClient()}><SponsorPagePage /></QueryClientProvider>)
+}
+
+const marks = () => within(screen.getByTestId('editor-outline')).getAllByRole('link').map((link) =>
+  within(link).queryByRole('img')?.getAttribute('aria-label') ?? '')
 
 beforeAll(() => configureClient({ entry: 'sponsor' }))
 beforeEach(() => {
   session.clear()
   session.store('access', 'refresh')
 })
-afterEach(() => {
+afterEach(async () => {
   vi.restoreAllMocks()
-  window.history.replaceState(null, '', '/')
+  await changeLanguage('en')
 })
 
-describe("the Sponsor's page editor (Q60a), a section of the Sponsor profile (Q65b)", () => {
+describe('the public page (Q119g, board S33)', () => {
   it('has every text in every language', () => {
-    const english = keyPaths(pageEn)
-    for (const [lng, texts] of [['zh', pageZh], ['ja', pageJa]] as const) expect(keyPaths(texts), lng).toEqual(english)
-    for (const lng of LANGUAGES) {
-      expect(keyPaths(bundle(SPONSOR, lng)), lng).toEqual(expect.arrayContaining(english))
-      expect(emptyTexts(SPONSOR, lng), lng).toEqual([])
+    for (const [english, others] of [[pageEn, [pageZh, pageJa]], [s33En, [s33Zh, s33Ja]],
+      [s33Q119k.en, [s33Q119k.zh, s33Q119k.ja]]] as const) {
+      const keys = keyPaths(english)
+      for (const texts of others) expect(keyPaths(texts)).toEqual(keys)
+      for (const lng of LANGUAGES) expect(keyPaths(bundle(SPONSOR, lng)), lng).toEqual(expect.arrayContaining(keys))
     }
+    for (const lng of LANGUAGES) expect(emptyTexts(SPONSOR, lng), lng).toEqual([])
   })
 
-  it('is a section of the Sponsor hub, reached from the one menu entry; the old address leads to it (Q79)', async () => {
-    server(DRAFT)
-    // The old address of "My page" leads to the hub's shop page.
-    window.history.replaceState(null, '', OLD_PAGE_PATH)
-    render(<App />)
-    await waitFor(() => expect(window.location.pathname).toBe(PAGE_PATH))
-    const nav = screen.getByRole('navigation', { name: 'Areas' })
-    expect(within(nav).getByRole('link', { name: 'Sponsor hub' })).toHaveAttribute('href', HUB_PATH)
-    expect(within(nav).queryByRole('link', { name: 'My page' })).toBeNull()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Shop page')
-    // F-F3: the hub's sections are the area's tabs; the page has its two parts, editing and statistics.
-    const sections = screen.getByRole('navigation', { name: 'Sponsor hub' })
-    expect(within(sections).getByTestId('page-tab-page')).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByTestId('page-part-stats')).toHaveAttribute('href', '/profile/page/stats')
-    expect(await screen.findByRole('heading', { level: 2, name: 'Shop page' })).toBeInTheDocument()
-    // The page's logo and "About us" are the basic profile's: the shop page has no fields of its own for them.
-    expect(screen.getByTestId('sponsor-page-from-profile')).toHaveTextContent('from the basic profile')
-    expect(within(screen.getByTestId('sponsor-page-from-profile')).getByRole('link')).toHaveAttribute('href', BASICS_PATH)
-    expect(screen.queryByTestId('sponsor-page-story')).toBeNull()
-    expect(screen.queryByTestId('sponsor-page-logo')).toBeNull()
-    expect(screen.getByTestId('sponsor-page-cover')).toBeInTheDocument()
-    // The preview beside the form follows what is typed.
-    expect(screen.getByTestId('profile-page-preview-company')).toHaveTextContent('Acme Bakery')
-    expect(screen.getByTestId('profile-page-preview-headline')).toHaveTextContent('Fresh bread')
-    await expectAccessible()
-    // The basics: the introduction takes up to 5,000 characters (the page's "About us").
-    await userEvent.click(within(sections).getByTestId('page-tab-basics'))
-    expect(window.location.pathname).toBe(BASICS_PATH)
-    expect(await screen.findByTestId('onboarding-intro')).toHaveAttribute('maxlength', '5000')
-    expect(screen.getByText('Up to 5,000 characters. Markdown is allowed (no HTML).')).toBeInTheDocument()
+  it('lives under the name menu', () => {
+    expect(SPONSOR_PAGE_PATH).toBe('/company/page')
+  })
+
+  it('shows the line, the outline, the five sections, this month\'s views and the preview as drawn', async () => {
+    await changeLanguage('zh')
+    server({ page: PUBLISHED, products: [PRODUCT], views: [3, 4, 5] })
+    renderPage()
+    // The line: where the page stands, then the link and its QR code.
+    const status = await screen.findByTestId('sponsor-page-status')
+    expect(status).toHaveAttribute('data-status', 'PUBLISHED')
+    expect(status).toHaveTextContent('已发布，改了立即生效；名字、标志、简介要先经运营商审核。')
+    expect(screen.getByTestId('sponsor-page-copy')).toHaveTextContent('复制主页链接')
+    expect(screen.getByTestId('sponsor-page-qr')).toHaveTextContent('二维码')
+    expect(screen.queryByTestId('sponsor-page-submit')).toBeNull()
+
+    // The five sections in the board's order, the first open.
+    expect(within(screen.getByTestId('editor-outline')).getAllByRole('link').map((a) => a.textContent))
+      .toEqual(['名字、标志与简介', '封面', '主页地址与语言', '网站与社交账号', '主页上的商品'])
+    expect(screen.getByTestId('editor-section-basics')).toHaveAttribute('data-open', 'true')
+    for (const key of ['cover', 'address', 'website', 'products']) {
+      expect(screen.getByTestId(`editor-section-${key}`)).toHaveAttribute('data-open', 'false')
+      expect(screen.getByTestId(`tab-${key}`)).toHaveTextContent('改')
+    }
+    expect(screen.getByTestId('s33-summary-website')).toHaveTextContent('acme.example')
+    await waitFor(() => expect(screen.getByTestId('s33-summary-products'))
+      .toHaveTextContent('显示 1 件：Rye。商品本身在「知识问答 › 商品」里改'))
+    // The basics: the name, the tagline, the introduction. Their footer waits for a change, and never says it takes
+    // effect at once (Q119k: they are reviewed); the other sections' footer does.
+    expect(screen.getByTestId('s33-company')).toHaveValue('Acme Bakery')
+    expect(screen.getByTestId('s33-headline')).toHaveValue('Fresh bread')
+    expect(screen.getByTestId('s33-intro')).toHaveValue('Since 1990.')
+    expect(screen.queryByTestId('s33-footer')).toBeNull()
+    expect(within(screen.getByTestId('editor-section-basics')).getByText('上传')).toBeInTheDocument()
+    expect(screen.queryByTestId('s33-basics-apply')).toBeNull()
+
+    // This month's views, summed, and the statistics.
+    expect(await screen.findByTestId('s33-month-views-count')).toHaveTextContent('12 次')
+    expect(screen.getByTestId('s33-month-views')).toHaveTextContent('本月主页打开')
+    expect(screen.getByTestId('s33-stats-link')).toHaveTextContent('看统计')
+
+    // The preview follows what is typed and lists the open challenges.
+    const preview = screen.getByTestId('s33-preview')
+    expect(within(preview).getByTestId('s33-preview-company')).toHaveTextContent('Acme Bakery')
+    expect(await within(preview).findByTestId('s33-preview-verified')).toHaveTextContent('已实名认证 · acme.example')
+    expect(await within(preview).findByTestId('s33-preview-challenge')).toHaveTextContent('Bread basics')
+    await userEvent.type(screen.getByTestId('s33-headline'), '!')
+    expect(within(preview).getByTestId('s33-preview-headline')).toHaveTextContent('Fresh bread!')
     await expectAccessible()
   })
 
-  it('saves the basic profile and the shop page each with its own process', async () => {
-    const { calls } = server(DRAFT)
-    window.history.replaceState(null, '', BASICS_PATH)
-    render(<App />)
-    const intro = await screen.findByTestId('onboarding-intro')
+  it('marks what is missing in the outline', async () => {
+    server({ page: { ...DRAFT, headline: '' } })
+    renderPage()
+    await screen.findByTestId('editor-outline')
+    // Basics lack a tagline (!), no cover, the address is set, no website, no products.
+    await waitFor(() => expect(marks()).toEqual(['Needs you', '', 'Complete', '', '']))
+    await userEvent.type(screen.getByTestId('s33-headline'), 'Fresh')
+    expect(marks()[0]).toBe('Complete')
+  })
+
+  it('opens one section at a time', async () => {
+    server()
+    renderPage()
+    await userEvent.click(await screen.findByTestId('tab-website'))
+    expect(screen.getByTestId('editor-section-website')).toHaveAttribute('data-open', 'true')
+    expect(screen.getByTestId('editor-section-basics')).toHaveAttribute('data-open', 'false')
+    expect(screen.getByTestId('s33-website')).toBeInTheDocument()
+  })
+
+  it('saves the tagline with the page and the name, logo and introduction with the profile', async () => {
+    const { calls } = server()
+    renderPage()
+    const intro = await screen.findByTestId('s33-intro')
     await userEvent.clear(intro)
     await userEvent.type(intro, 'Bread since 1990.')
-    await userEvent.click(screen.getByTestId('onboarding-submit'))
+    await userEvent.type(screen.getByTestId('s33-headline'), '!')
+    await userEvent.click(screen.getByTestId('s33-save'))
     await waitFor(() => expect(calls('QB_SPONSOR_PROFILE_SAVE')).toHaveLength(1))
-    expect(calls('QB_SPONSOR_PROFILE_SAVE')[0]).toMatchObject({ company: 'Acme Bakery', intro: 'Bread since 1990.' })
-    expect(calls('QB_SPONSOR_PAGE_SAVE')).toEqual([])
-
-    await userEvent.click(screen.getByTestId('page-tab-page'))
-    await userEvent.type(await screen.findByTestId('sponsor-page-headline'), '!')
-    await userEvent.click(screen.getByTestId('sponsor-page-save'))
-    await waitFor(() => expect(calls('QB_SPONSOR_PAGE_SAVE')).toHaveLength(1))
-    const saved = calls('QB_SPONSOR_PAGE_SAVE')[0]
-    expect(saved).toMatchObject({ handle: 'acme-bakery', headline: 'Fresh bread!', baseRevision: 1 })
-    expect(Object.keys(saved)).not.toContain('story')
-    expect(Object.keys(saved)).not.toContain('logo')
-    expect(calls('QB_SPONSOR_PROFILE_SAVE')).toHaveLength(1)
+    expect(calls('QB_SPONSOR_PAGE_SAVE')).toHaveLength(1)
+    expect(calls('QB_SPONSOR_PAGE_SAVE')[0]).toMatchObject({ handle: 'acme-bakery', headline: 'Fresh bread!',
+      baseRevision: 1 })
+    expect(calls('QB_SPONSOR_PROFILE_SAVE')[0]).toMatchObject({ company: 'Acme Bakery', intro: 'Bread since 1990.',
+      baseRevision: 2, displayName: 'Sara' })
+    expect(await screen.findByTestId('sponsor-page-done')).toHaveTextContent('Saved. Takers see it now.')
   })
 
-  it('offers the page in more languages, its headline and the introduction in each (Q73c)', async () => {
-    const { calls } = server(DRAFT)
-    window.history.replaceState(null, '', BASICS_PATH)
-    render(<App />)
-    // The introduction in Chinese too (optional), sent with the basic profile.
-    await userEvent.click(await screen.findByTestId('onboarding-intro-language-zh'))
-    const introZh = within(screen.getByTestId('onboarding-intro-translations-zh'))
-      .getByTestId('onboarding-intro-translations-input')
-    await userEvent.type(introZh, '面包')
-    await userEvent.click(screen.getByTestId('onboarding-submit'))
-    await waitFor(() => expect(calls('QB_SPONSOR_PROFILE_SAVE')).toHaveLength(1))
-    expect(calls('QB_SPONSOR_PROFILE_SAVE')[0]).toMatchObject({ introTranslations: { zh: { intro: '面包' } },
-      introConfirmed: [] })
-
-    // The page in Chinese as well, Chinese its main language, with its headline.
-    await userEvent.click(screen.getByTestId('page-tab-page'))
-    await userEvent.click(await screen.findByTestId('sponsor-page-offer-zh'))
-    const headlineZh = within(screen.getByTestId('sponsor-page-translations-zh'))
-      .getByTestId('sponsor-page-translations-input')
-    await userEvent.type(headlineZh, '新鲜面包')
-    await userEvent.click(screen.getByTestId('sponsor-page-main-zh'))
-    await userEvent.click(screen.getByTestId('sponsor-page-save'))
+  it('saves only the page when only the tagline changed, and says it shows at once', async () => {
+    await changeLanguage('zh')
+    const { calls } = server()
+    renderPage()
+    await userEvent.type(await screen.findByTestId('s33-headline'), '!')
+    // The tagline is saved at once, beside fields that are reviewed: it says so, like the other sections.
+    expect(screen.getByTestId('s33-basics-footer')).toHaveTextContent('保存后立即生效。')
+    expect(screen.getByTestId('s33-discard')).toHaveTextContent('放弃改动')
+    expect(screen.getByTestId('s33-save')).toHaveTextContent('保存')
+    expect(screen.getByTestId('s33-save')).not.toHaveTextContent('提交审核')
+    await userEvent.click(screen.getByTestId('s33-save'))
     await waitFor(() => expect(calls('QB_SPONSOR_PAGE_SAVE')).toHaveLength(1))
-    expect(calls('QB_SPONSOR_PAGE_SAVE')[0]).toMatchObject({ languages: ['zh', 'en'],
-      translations: { zh: { headline: '新鲜面包' } }, confirmed: [] })
+    expect(calls('QB_SPONSOR_PROFILE_SAVE')).toEqual([])
+  })
+
+  it('tells the review when the tagline and a reviewed field both changed', async () => {
+    await changeLanguage('zh')
+    server()
+    renderPage()
+    await userEvent.type(await screen.findByTestId('s33-headline'), '!')
+    await userEvent.type(screen.getByTestId('s33-company'), ' Co')
+    expect(screen.getByTestId('s33-basics-footer'))
+      .toHaveTextContent('提交后，学者照旧看到现在的版本，审核通过才换上新的（一般一个工作日）。')
+    expect(screen.getByTestId('s33-basics-footer')).not.toHaveTextContent('保存后立即生效')
+    expect(screen.getByTestId('s33-discard')).toHaveTextContent('放弃改动')
+    expect(screen.getByTestId('s33-save')).toHaveTextContent('提交审核')
+  })
+
+  it('discards the basics\' changes', async () => {
+    server()
+    renderPage()
+    const company = await screen.findByTestId('s33-company')
+    await userEvent.type(company, ' Co')
+    await userEvent.click(screen.getByTestId('s33-discard'))
+    expect(company).toHaveValue('Acme Bakery')
+  })
+
+  it('leads a Sponsor not approved yet to the application for the basics', async () => {
+    server({ sponsor: { ...APPROVED, reviewStatus: 'PENDING', approvedAt: null } })
+    renderPage()
+    expect(await screen.findByTestId('s33-basics-apply')).toHaveTextContent('being reviewed')
+    expect(screen.getByTestId('s33-basics-open-apply')).toHaveAttribute('href', '/company/basics')
+    expect(screen.queryByTestId('s33-company')).toBeNull()
+    expect(screen.queryByTestId('s33-basics-footer')).toBeNull()
+    expect(screen.getByTestId('sponsor-page-status')).toHaveTextContent('reviewed by your operator first')
     await expectAccessible()
   })
 
-  it('creates the draft, then publishes it once saved', async () => {
-    const { calls } = server(null)
-    window.history.replaceState(null, '', PAGE_PATH)
-    render(<App />)
+  it('offers the page in more languages and takes the tagline in each through the one switch (Q73c, Q119b)',
+    async () => {
+      const { calls } = server()
+      renderPage()
+      await userEvent.click(await screen.findByTestId('tab-address'))
+      expect(screen.queryByTestId('editor-language')).toBeNull()
+      await userEvent.click(screen.getByTestId('sponsor-page-offer-zh'))
+      // The switch says what is left in Chinese; the address is to do until then.
+      expect(screen.getByTestId('editor-language-zh')).toHaveAttribute('data-left', '1')
+      expect(marks()[2]).toBe('Needs you')
+      await userEvent.click(screen.getByTestId('sponsor-page-main-zh'))
+      await userEvent.click(screen.getByTestId('tab-basics'))
+      await userEvent.click(screen.getByTestId('editor-language-zh'))
+      const headline = within(screen.getByTestId('s33-headline-translations-zh'))
+        .getByTestId('s33-headline-translations-input')
+      await userEvent.type(headline, '新鲜面包')
+      expect(screen.getByTestId('editor-language-zh')).toHaveAttribute('data-left', '0')
+      await userEvent.click(screen.getByTestId('s33-save'))
+      await waitFor(() => expect(calls('QB_SPONSOR_PAGE_SAVE')).toHaveLength(1))
+      expect(calls('QB_SPONSOR_PAGE_SAVE')[0]).toMatchObject({ languages: ['zh', 'en'],
+        translations: { zh: { headline: '新鲜面包' } } })
+      await expectAccessible()
+    })
+
+  it('creates the page, then sends it for review once saved', async () => {
+    const { calls } = server({ page: null })
+    renderPage()
     expect(await screen.findByTestId('sponsor-page-status')).toHaveAttribute('data-status', 'NONE')
-    // Nothing to publish before the first save.
     expect(screen.queryByTestId('sponsor-page-submit')).toBeNull()
+    await userEvent.type(screen.getByTestId('s33-headline'), 'Fresh bread daily')
+    await userEvent.click(screen.getByTestId('tab-address'))
     await userEvent.type(screen.getByTestId('sponsor-page-handle'), 'Acme-Bakery')
-    await userEvent.type(screen.getByTestId('sponsor-page-headline'), 'Fresh bread daily')
-    await userEvent.type(screen.getByTestId('sponsor-page-website'), 'https://example.com')
-    await userEvent.click(screen.getByTestId('sponsor-page-save'))
+    await userEvent.click(screen.getByTestId('s33-save'))
     await waitFor(() => expect(screen.getByTestId('sponsor-page-status')).toHaveAttribute('data-status', 'DRAFT'))
-    // The message outlives the form's new start from the saved revision.
-    expect(await screen.findByTestId('sponsor-page-done')).toHaveTextContent('Saved.')
     expect(calls('QB_SPONSOR_PAGE_SAVE')[0]).toMatchObject({ handle: 'acme-bakery', headline: 'Fresh bread daily',
-      website: 'https://example.com', cover: null, baseRevision: null })
+      baseRevision: null })
 
     await userEvent.click(await screen.findByTestId('sponsor-page-submit'))
     await waitFor(() => expect(screen.getByTestId('sponsor-page-status')).toHaveAttribute('data-status', 'PENDING'))
     expect(calls('QB_SPONSOR_PAGE_SUBMIT')).toEqual([{ baseRevision: 1 }])
     expect(await screen.findByTestId('sponsor-page-done')).toHaveTextContent('Sent for review.')
-    expect(screen.getByTestId('sponsor-page-unpublish')).toBeInTheDocument()
-    await expectAccessible()
   })
 
-  it('says a pasted address is not a link name and applies the suggested name and website in one click (F-F9)',
-    async () => {
-      const { calls } = server(null)
-      window.history.replaceState(null, '', PAGE_PATH)
-      render(<App />)
-      const handle = await screen.findByTestId('sponsor-page-handle')
-      // Pasted whole, not cut at the name's 30 characters.
-      await userEvent.click(handle)
-      await userEvent.paste('https://www.aini-helmet-official.com/shop')
-      expect(handle).toHaveValue('https://www.aini-helmet-official.com/shop')
-      expect(screen.getByTestId('sponsor-page-handle-address')).toHaveTextContent('looks like a website')
-      await expectAccessible()
-      await userEvent.click(screen.getByTestId('sponsor-page-handle-suggest'))
-      expect(handle).toHaveValue('aini-helmet-official')
-      expect(screen.getByTestId('sponsor-page-website')).toHaveValue('https://www.aini-helmet-official.com/shop')
-      expect(screen.queryByTestId('sponsor-page-handle-address')).toBeNull()
-      // Nothing is saved before the person saves.
-      expect(calls('QB_SPONSOR_PAGE_SAVE')).toEqual([])
-
-      // A website already filled in is kept; a domain not in Latin letters suggests no name.
-      await userEvent.clear(handle)
-      await userEvent.type(handle, 'aini-helmet.co.jp')
-      expect(screen.getByTestId('sponsor-page-handle-suggest')).toHaveTextContent('Use “aini-helmet”')
-      await userEvent.click(screen.getByTestId('sponsor-page-handle-suggest'))
-      expect(handle).toHaveValue('aini-helmet')
-      expect(screen.getByTestId('sponsor-page-website')).toHaveValue('https://www.aini-helmet-official.com/shop')
-      await userEvent.clear(handle)
-      await userEvent.type(handle, '爱你头盔.com')
-      expect(screen.getByTestId('sponsor-page-handle-address')).toBeInTheDocument()
-      expect(screen.queryByTestId('sponsor-page-handle-suggest')).toBeNull()
-    })
-
-  it('asks to save before publishing changes', async () => {
-    server(DRAFT)
-    window.history.replaceState(null, '', PAGE_PATH)
-    render(<App />)
+  it('asks to save before sending changes for review', async () => {
+    server()
+    renderPage()
     const submit = await screen.findByTestId('sponsor-page-submit')
     expect(submit).toBeEnabled()
-    await userEvent.type(screen.getByTestId('sponsor-page-headline'), '!')
+    await userEvent.type(screen.getByTestId('s33-headline'), '!')
     expect(submit).toBeDisabled()
-    expect(screen.getByText('Save your changes before publishing.')).toBeInTheDocument()
+  })
+
+  it('says a pasted address is not a link name and applies the suggested name and website (F-F9)', async () => {
+    const { calls } = server({ page: null })
+    renderPage()
+    await userEvent.click(await screen.findByTestId('tab-address'))
+    const handle = screen.getByTestId('sponsor-page-handle')
+    await userEvent.click(handle)
+    await userEvent.paste('https://www.aini-helmet-official.com/shop')
+    expect(handle).toHaveValue('https://www.aini-helmet-official.com/shop')
+    expect(screen.getByTestId('sponsor-page-handle-address')).toHaveTextContent('looks like a website')
+    await userEvent.click(screen.getByTestId('sponsor-page-handle-suggest'))
+    expect(handle).toHaveValue('aini-helmet-official')
+    expect(calls('QB_SPONSOR_PAGE_SAVE')).toEqual([])
+    await userEvent.click(screen.getByTestId('tab-website'))
+    expect(screen.getByTestId('s33-website')).toHaveValue('https://www.aini-helmet-official.com/shop')
+  })
+
+  it('offers to replace a logo there is, and to upload one only when there is none (board S33)', async () => {
+    await changeLanguage('zh')
+    server({ page: PUBLISHED, sponsor: { ...APPROVED, avatar: 'file-logo' } })
+    renderPage()
+    await screen.findByTestId('s33-logo-upload')
+    expect(within(screen.getByTestId('editor-section-basics')).getByText('换一张')).toBeInTheDocument()
+    expect(within(screen.getByTestId('editor-section-basics')).queryByText('上传')).toBeNull()
+  })
+
+  describe('a change of the name, logo and introduction goes to the operator (Q119k, board S33)', () => {
+    const CHANGE = { changeStatus: 'PENDING', changeCompany: 'Acme Bread', changeIntro: 'Bread since 1990.',
+      changeAvatar: null, changeIntroTranslations: null, changeRequestId: 'r9',
+      changeSubmittedAt: '2026-12-02T05:05:00Z', changeRejectReason: null }
+
+    it('says so by the section, and submits a change of them for review as the board draws', async () => {
+      await changeLanguage('zh')
+      const { calls } = server({ page: PUBLISHED, answers: { QB_SPONSOR_PROFILE_SAVE: () => json(200, { output: {
+        userId: 's1', onboardingId: 'o1', reviewStatus: 'APPROVED', revision: 3, approval: 'PENDING',
+        approvalRequestId: 'r9' } }) } })
+      renderPage()
+      expect(await screen.findByTestId('s33-basics-reviewed')).toHaveTextContent('改动要经运营商审核')
+      expect(screen.queryByTestId('s33-footer')).toBeNull()
+      await userEvent.type(screen.getByTestId('s33-company'), ' Co')
+      expect(screen.getByTestId('s33-discard')).toHaveTextContent('放弃改动')
+      expect(screen.getByTestId('s33-basics-footer'))
+        .toHaveTextContent('提交后，学者照旧看到现在的版本，审核通过才换上新的（一般一个工作日）。')
+      expect(screen.getByTestId('s33-save')).toHaveTextContent('提交审核')
+      // Takers keep the approved name meanwhile, and so does the preview.
+      expect(within(screen.getByTestId('s33-preview')).getByTestId('s33-preview-company')).toHaveTextContent('Acme Bakery')
+      await userEvent.click(screen.getByTestId('s33-save'))
+      await waitFor(() => expect(calls('QB_SPONSOR_PROFILE_SAVE')).toHaveLength(1))
+      expect(calls('QB_SPONSOR_PROFILE_SAVE')[0]).toMatchObject({ company: 'Acme Bakery Co' })
+      expect(calls('QB_SPONSOR_PAGE_SAVE')).toEqual([])
+      expect(await screen.findByTestId('sponsor-page-done')).toHaveTextContent('已提交审核')
+    })
+
+    it('edits a change in review, while the preview keeps what Takers see', async () => {
+      server({ page: PUBLISHED, sponsor: { ...APPROVED, ...CHANGE } })
+      renderPage()
+      expect(await screen.findByTestId('s33-company')).toHaveValue('Acme Bread')
+      expect(screen.getByTestId('s33-intro')).toHaveValue('Bread since 1990.')
+      expect(screen.getByTestId('s33-change-pending')).toHaveTextContent('In review')
+      expect(within(screen.getByTestId('s33-preview')).getByTestId('s33-preview-company')).toHaveTextContent('Acme Bakery')
+      // Nothing typed: the change stays as it is, and the section has no footer.
+      expect(screen.queryByTestId('s33-footer')).toBeNull()
+      await expectAccessible()
+    })
+
+    it('shows the reason of a change sent back', async () => {
+      server({ page: PUBLISHED, sponsor: { ...APPROVED, ...CHANGE, changeStatus: 'REJECTED',
+        changeRejectReason: 'Use the registered name.' } })
+      renderPage()
+      expect(await screen.findByTestId('s33-change-rejected')).toHaveTextContent('Use the registered name.')
+      expect(screen.queryByTestId('s33-change-pending')).toBeNull()
+    })
+  })
+
+  it('takes the social accounts and the cover\'s description, and sums them up as the board does (Q119k)', async () => {
+    await changeLanguage('zh')
+    const { calls } = server({ page: { ...PUBLISHED, cover: 'file-cover', coverAlt: '茶山的照片' } })
+    renderPage()
+    await waitFor(() => expect(screen.getByTestId('s33-summary-cover'))
+      .toHaveTextContent('茶山的照片 · 1600×600，学者在主页顶上看到'))
+    await userEvent.click(screen.getByTestId('tab-website'))
+    // The other sections take effect at once, and say so.
+    expect(screen.getByTestId('s33-basics-footer')).toHaveTextContent('保存后立即生效。')
+    expect(screen.getByTestId('s33-social-add')).toHaveTextContent('＋ 加一个账号')
+    await userEvent.click(screen.getByTestId('s33-social-add'))
+    await userEvent.type(screen.getByTestId('s33-social-handle'), '@acme_bakery')
+    await userEvent.click(screen.getByTestId('s33-save'))
+    await waitFor(() => expect(calls('QB_SPONSOR_PAGE_SAVE')).toHaveLength(1))
+    expect(calls('QB_SPONSOR_PAGE_SAVE')[0]).toMatchObject({ socials: [{ kind: 'INSTAGRAM', handle: 'acme_bakery' }],
+      coverAlt: '茶山的照片' })
+    await userEvent.click(screen.getByTestId('tab-basics'))
+    await waitFor(() => expect(screen.getByTestId('s33-summary-website'))
+      .toHaveTextContent('acme.example · Instagram @acme_bakery'))
   })
 
   it('shows the reasons of a takedown and of a review that sent it back', async () => {
-    server({ ...DRAFT, status: 'TAKEN_DOWN', takedownReason: 'QB_ACCOUNT_SUSPENDED', reviewRequired: true })
-    window.history.replaceState(null, '', PAGE_PATH)
-    const { unmount } = render(<App />)
+    server({ page: { ...DRAFT, status: 'TAKEN_DOWN', takedownReason: 'QB_ACCOUNT_SUSPENDED', reviewRequired: true } })
+    const { unmount } = renderPage()
     expect(await screen.findByTestId('sponsor-page-takedown-reason')).toHaveTextContent('Your account was suspended.')
     unmount()
     vi.restoreAllMocks()
-    server({ ...DRAFT, status: 'REJECTED', rejectReason: 'Tone it down' })
-    render(<App />)
+    server({ page: { ...DRAFT, status: 'REJECTED', rejectReason: 'Tone it down' } })
+    renderPage()
     expect(await screen.findByTestId('sponsor-page-reject-reason')).toHaveTextContent('Tone it down')
   })
 
-  it('offers the link of a published page, and unpublishes it on confirmation', async () => {
-    const { calls } = server({ ...DRAFT, status: 'PUBLISHED', publishedAt: '2026-10-30T00:00:00Z', revision: 4 })
-    window.history.replaceState(null, '', PAGE_PATH)
-    render(<App />)
-    expect(await screen.findByTestId('sponsor-page-open'))
-      .toHaveAttribute('href', `${window.location.origin}/taker/s/acme-bakery`)
-    expect(screen.queryByTestId('sponsor-page-submit')).toBeNull()
+  it('opens the QR code and unpublishes a published page on confirmation', async () => {
+    const { calls } = server({ page: PUBLISHED })
+    renderPage()
+    await userEvent.click(await screen.findByTestId('sponsor-page-qr'))
+    expect(await screen.findByTestId('s33-qr-dialog')).toHaveTextContent(`${window.location.origin}/taker/s/acme-bakery`)
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(screen.getByTestId('tab-address'))
     await userEvent.click(screen.getByTestId('sponsor-page-unpublish'))
     await userEvent.click(await screen.findByRole('button', { name: 'Unpublish' }))
     await waitFor(() => expect(calls('QB_SPONSOR_PAGE_UNPUBLISH')).toEqual([{ baseRevision: 4 }]))
   })
 
+  it('saves the whole page with the one 保存 and says which section a refusal stopped at', async () => {
+    const { calls } = server({ answers: {
+      QB_SPONSOR_PROFILE_SAVE: () => json(422, { title: 'Unprocessable', status: 422, violations: [{ field: 'intro',
+        ruleCode: 'QB_SPONSOR_INTRO', message: 'No web addresses.' }] }),
+    } })
+    renderPage()
+    await userEvent.type(await screen.findByTestId('s33-intro'), ' www.x.example')
+    await userEvent.click(screen.getByTestId('tab-website'))
+    await userEvent.clear(screen.getByTestId('s33-website'))
+    await userEvent.type(screen.getByTestId('s33-website'), 'https://acme.example/shop')
+    expect(screen.getAllByTestId('s33-save')).toHaveLength(1)
+    await userEvent.click(screen.getByTestId('s33-save'))
+    await waitFor(() => expect(calls('QB_SPONSOR_PROFILE_SAVE')).toHaveLength(1))
+    expect(calls('QB_SPONSOR_PAGE_SAVE')[0]).toMatchObject({ website: 'https://acme.example/shop' })
+    expect(await screen.findByTestId('s33-save-failed')).toHaveTextContent('Name, logo')
+  })
+
   it("shows the server's refusal at the field", async () => {
-    server(DRAFT, {
-      QB_SPONSOR_PAGE_SAVE: () => json(422, { title: 'Unprocessable', status: 422, violations: [{ field: 'handle',
-        ruleCode: 'QB_SPONSOR_PAGE_HANDLE_TAKEN', message: 'This link name is taken. Choose another.' }] }),
-    })
-    window.history.replaceState(null, '', PAGE_PATH)
-    render(<App />)
-    await userEvent.click(await screen.findByTestId('sponsor-page-save'))
-    expect(await screen.findByText('This link name is taken. Choose another.')).toBeInTheDocument()
-    expect(screen.getByTestId('sponsor-page-handle')).toHaveAttribute('aria-invalid', 'true')
+    server({ answers: {
+      QB_SPONSOR_PAGE_SAVE: () => json(422, { title: 'Unprocessable', status: 422, violations: [{ field: 'website',
+        ruleCode: 'QB_SPONSOR_PAGE_WEBSITE', message: 'Use an https address.' }] }),
+    } })
+    renderPage()
+    await userEvent.click(await screen.findByTestId('tab-website'))
+    await userEvent.type(screen.getByTestId('s33-website'), 'http://x')
+    await userEvent.click(screen.getByTestId('s33-save'))
+    expect(await screen.findByText('Use an https address.')).toBeInTheDocument()
+    expect(screen.getByTestId('s33-website')).toHaveAttribute('aria-invalid', 'true')
     await expectAccessible()
+  })
+
+  it('passes axe in the dark too', async () => {
+    document.documentElement.classList.add('dark')
+    try {
+      server({ page: PUBLISHED, products: [PRODUCT] })
+      renderPage()
+      await screen.findByTestId('s33-company')
+      await expectAccessible()
+    } finally {
+      document.documentElement.classList.remove('dark')
+    }
   })
 })

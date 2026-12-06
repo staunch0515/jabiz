@@ -1,6 +1,6 @@
 import type { APIRequestContext } from '@playwright/test'
 import { completeQuiz, query } from './content'
-import { decideReview, publicationOf } from './publishing'
+import { decideReview, publicationOf, saveAndCheck } from './publishing'
 import { fundedSponsor, taker } from './play'
 import { expect, expectAccessible, prepareQuizbuks, rememberParams, run, runJobNow, setControlledParam, signIn, signOut,
   test, unique } from './support'
@@ -61,12 +61,11 @@ test('a quiz charges an entry fee from transferable Kudos, settled into the Spon
   const charging = await draft(request, sponsor.token, quiz.quizId, name, [{ fromScore: 0, toScore: 2, reward: 10 }])
   await signIn(page, '/sponsor/', sponsor.email)
   await expect(page).not.toHaveURL(/\/login/)
-  await page.goto(`/sponsor/publications/${charging}?step=1`)
-  await expect(page.getByTestId('publication-step-title')).toHaveText('Time and rewards')
+  await page.goto(`/sponsor/publications/${charging}?section=reward`)
+  await expect(page.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'reward')
   await page.getByTestId('publication-entry-fee').fill('30')
   await expectAccessible(page, 'publication wizard with an entry fee')
-  await page.getByTestId('publication-next').click()
-  await page.getByTestId('publication-next').click()
+  await saveAndCheck(page)
   await expect(page.getByTestId('summary-entry-fee')).toHaveText('30 Kudos')
   await goLive(request, sponsor.token, charging)
 
@@ -92,7 +91,7 @@ test('a quiz charges an entry fee from transferable Kudos, settled into the Spon
   await page.goto(`/taker/p/${charging}`)
   const start = page.getByTestId('detail-start')
   await expect(start).toBeEnabled()
-  await expect(start).toContainText('Pay 30 Kudos and start')
+  await expect(start).toContainText('Start the challenge · entry fee 30 Kudos')
   await start.click()
   const dialog = page.getByRole('alertdialog')
   await expect(dialog).toContainText('not refunded')
@@ -118,5 +117,7 @@ test('a quiz charges an entry fee from transferable Kudos, settled into the Spon
     .trim(), { message: 'the fee is settled into the cash account' }).toBe('30 Kudos')
   await expect(page.getByTestId('wallet-entry-fees')).toHaveCount(0)
   await page.goto(`/sponsor/publications/${charging}`)
+  // Q119c: a live publication opens at its live figures; the fees collected are in its overview.
+  await page.getByTestId('tab-overview').click()
   await expect(page.getByTestId('publication-entry-fees')).toContainText('collected so far 30 Kudos')
 })

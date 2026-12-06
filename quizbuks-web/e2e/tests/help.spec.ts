@@ -38,6 +38,9 @@ test('a Taker asks the AI a question the FAQ answers and follows the link in the
   await signIn(page, '/taker/', email)
   await expect(page.getByTestId('home')).toBeVisible()
   await page.goto('/taker/help')
+  // Board ㊲: "Ask the AI" is a row of the help leading to its own page (Q122b).
+  await page.getByTestId('help-ask-row').click()
+  await expect(page).toHaveURL(/\/taker\/help\/ask$/)
   const ask = page.getByTestId('help-ask')
   // The first question is preceded by the privacy notice, once.
   await expect(ask.getByTestId('help-ai-notice')).toBeVisible()
@@ -92,12 +95,13 @@ test('a Sponsor hands a question to a person, the operator replies, and the Spon
     const member = await operatorMemberFor(request, sponsor.token)
     const question = `Can I move my publication to another quiz? ${Date.now()}`
     await signIn(page, '/sponsor/', sponsor.email)
-    await expect(page.getByTestId('dashboard-status')).toBeVisible()
-    await page.getByTestId('help-open').click()
+    await expect(page.getByTestId('today-status')).toBeVisible()
+    // S1, board D0: "?" asks straight away; the panel opens with the first question's notice.
+    await page.getByTestId('shell-help').click()
+    await page.getByTestId('help-menu').getByTestId('help-ask').fill(question)
+    await page.getByTestId('help-menu').getByTestId('help-ask').press('Enter')
     const panel = page.getByTestId('help-panel')
     await panel.getByTestId('help-ai-notice-ok').click()
-    await panel.getByTestId('help-ai-text').fill(question)
-    await panel.getByTestId('help-ai-submit').click()
     // Not in the materials: the AI is not sure, and the Sponsor says it did not help.
     const answer = panel.locator('[data-testid="help-ai-message"][data-kind="ANSWER"]')
     await expect(answer).toBeVisible({ timeout: 60_000 })
@@ -139,7 +143,7 @@ test('a Sponsor hands a question to a person, the operator replies, and the Spon
     await operator.close()
 
     // The Sponsor's inbox has the reply (delivered by the event), which opens the conversation in the panel.
-    await page.goto('/sponsor/messages')
+    await page.goto('/sponsor/scholars/notices')
     await page.getByTestId('messages-tab-inbox').click()
     const reply = page.getByTestId('announcement').filter({ hasText: 'The help desk replied' })
     await expect.poll(async () => {
@@ -157,7 +161,8 @@ test('a Sponsor hands a question to a person, the operator replies, and the Spon
     await expectAccessible(page, 'sponsor help panel, the reply')
     await setAppearance(page, 'dark')
     await page.reload()
-    await page.getByTestId('help-open').click()
-    await expect(page.getByTestId('help-panel').getByTestId('help-ai-form')).toBeVisible()
-    await expectAccessible(page, 'sponsor help panel (dark)')
+    // S1, board D0: "?" opens a small window (ask, the help centre, the texts); the panel opens from a question.
+    await page.getByTestId('shell-help').click()
+    await expect(page.getByTestId('help-menu').getByTestId('help-ask')).toBeVisible()
+    await expectAccessible(page, 'sponsor help menu (dark)')
   })

@@ -5821,6 +5821,182 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 
 **17zz34 状态**：17zz34a 已合并（#812）；17zz34b 格式已定稿，PR 待合并。
 
+### 17zz35 "继续"的寄出页、密码一步、加入与通行密钥的邮件页按学者画板；中文用"你"（2026-12-03，QuizBuks Q120e）
+
+**缘由**：需求方 2026-12-03 确认了学者 App 的登录画板（原型 `1JTTSLyfTm81D6mgTVG5V1` v197：㉟ MailSent、㉞c PasswordStep、㉞d PasswordWrong、㉟i JoinEntry、㉟j PasskeyAdd；
+差异见 QuizBuks 分支 `docs/quizbuks/plans/impl/QP2-board-gaps.md` G4 的 P1、P5 与第 0 节）。文字由应用以 `addMessages(AUTH_NAMESPACE, …)` 覆盖；平台只补应用覆盖不了的结构：
+寄出页的正文结构、"打开邮箱"、重寄的倒数、垃圾邮件提示，密码一步的地址行、框外标签、本步专用的说明、密码错误的位置，加入链接显示地址与"用别的邮箱"，通行密钥邮件页多出的两行。
+另把平台 `auth/messages.ts` 的中文从"您"改为"你"（49 行）。
+**不在本阶段**（等需求方定）：打开邮件链接自动登录（㉟e）、设好新密码即登录（㉟m）、本人换邮箱（㉟g ㉟h）、找回密码的预填与重设页（㉞e ㉞f ㉟m，第 2 批）。
+
+**逐个画板怎么做**
+
+1. **㉟ 寄出页**（`SignInForm` `flow="continue"` 的 `sent` 一步）
+   - 正文改为三段：`continue.sentLead`（"我们发了一封邮件到"一类，缺省仍是不透露的说法："如果这个邮箱可以在这里登录或注册，我们已寄出链接到"）、粗体的地址独占一行、
+     `continue.sentNext`（"点邮件里的链接回到这里"一类；有效期的分钟数由应用写进文字，平台不读服务器的 `ttl`）。去掉现在的绿色 `Outcome` 框；旧键 `continue.sent` 删除。
+   - 按钮依次（都占满一行）："打开邮箱"（主按钮，有网址时才有）→"改用密码登录"（`continue.usePassword`）→"重新发送"（倒数中为 `continue.sendAgainIn` "重新发送（{{seconds}} 秒后）"，禁用）
+     →"换一个邮箱"（`continue.otherAddress`）。现在后两个是文字链接，改成描边按钮。
+   - **打开邮箱**：新导出 `mailboxUrl(email)`（`@jabiz/ui`，同步、无网络）：按地址的域名给出常见网页邮箱的收件箱地址（gmail/googlemail、outlook/hotmail/live/msn、yahoo、icloud/me/mac、
+     qq/foxmail、163/126/yeah、sina、sohu、aliyun、naver、yahoo.co.jp），不认识的域名不显示按钮。`SignInForm` 新属性 `mailbox?: false | ((email) => string | null)`：
+     缺省用 `mailboxUrl`，`false` 关掉，函数由应用自己给（如在原生外壳中打开邮件 App）。新标签页打开，`rel="noopener noreferrer"`，地址只在本机拼出、不发给服务器。
+   - **重寄倒数**：新属性 `resendAfter?: number`（秒，缺省 60；0 为现在的行为）：每次寄出后本机计时，与 429 的 `Retry-After` 取较长者（`useRetryWait` 加一个本地起点）。
+     不改服务器的限流（按邮箱每小时 3 次，D47）。
+   - **没收到？**：`continue.checkSpam` 一行，在本步最下方（次要色）；应用把它覆盖为空字符串即不显示。
+2. **㉞c 密码一步**
+   - 地址行：地址与"换一个邮箱"（`continue.otherAddress`，文字按钮）放在一个细边框的行里，位于标题下、密码框上；去掉现在页底的"使用其他邮箱"。
+   - **框外标签**：`EntryLayoutSettings` 新增 `fieldLabels?: 'inside' | 'above'`（只对 `look="open"`，缺省 `inside` 即 17zz30 的框内标签）：`above` 时 `AuthField` 在框上方画 `<label>`、
+     框高 48px、不用占位字。设在 `EntryLayoutProvider` 上，所有入口页的字段（登录、注册、找回、设新密码、完成注册）一起变，与 ㉞ ㉟m 的画板一致。
+   - "忘记密码"在 `continue` 中改为占满一行的描边按钮，位于"登录"与"改用邮件链接登录"之间（顺序同画板，现在是居中的文字链接）。
+   - **本步专用的说明**：`below` 可以是函数 `(step: 'start' | 'sent' | 'password') => ReactNode`（仍可给节点，各步都显示，同现在）；应用在 `password` 一步给"还没有账号的，用邮件链接登录……"，
+     在第一步给条款句，`sent` 一步不给。
+3. **㉞d 密码不对**：`continue` 的密码一步收到 401 `LOGIN_FAILED` 时，不再在上方弹红框，而是作为密码框的错误显示在框下、"登录"按钮上方（`aria-invalid`、红框），
+   文字为新键 `continue.passwordWrong`（中文缺省"邮箱或密码不对。"）。不存在的地址、没有密码与密码错误仍是同一句（D84 第 1 条）。其他失败（429、`SIGN_IN_REFUSED`、邮箱未验证）照旧在上方。
+   普通登录表单不变（仍显示服务器的 `LOGIN_FAILED`）。
+4. **㉟i 加入**（统一入口上，加入链接打开的是 `email-link` 页，D84 第 3 条）
+   - **服务器**：`POST /api/auth/email-link/check` 的答复由 `{signUp}` 扩为 `{signUp, join, email?}`：`join` 为真表示这是加入链接（已有账号、还没有该入口的注册角色）；
+     `email` **只在 `join` 时**给出（令牌对应的地址，持有令牌即能读该邮箱的人，邮件本身就写着它）。仍是试运行、不消费令牌、限流计 `LINK`。
+     `EmailLinkProcesses.OpenOutput` 增加 `joining`；地址经 `@Sensitive(returned = true)` 只给调用者，不进 `op_process` 的记录（试运行本也不写）。`@jabiz/client` 的 `checkEmailLink` 随之返回三项。
+   - **页面**：`EmailLinkPanel` 在 `join` 时：标题 `emailLink.joinTitle`、正文 `emailLink.joinHint`（以 `<b>{{email}}</b>` 加粗地址，`Trans`）、次要的 `emailLink.joinNote`、
+     主按钮"继续"（`account.continue`，即现在的登录点击）、描边按钮"用别的邮箱"（`emailLink.joinOtherAddress`，到 `signInPath`，没有则到入口的 `app-path`）。
+     登录链接与开户链接的页面不变。
+   - 非统一入口的 `/auth/join`（`JoinPanel`）只加"用别的邮箱"按钮；它的令牌没有试运行，显示地址要新接口，不在本阶段。
+5. **㉟j 通行密钥邮件页**（`PasskeyConfirmPanel` 的可添加状态）：说明下加次要色的第二段 `passkeys.confirmPageDetail`；按钮下加一整行可点的
+   "以后在……里管理"（`passkeys.manageRow` 与小字 `passkeys.manageRowHint`，右侧 ›），到 `MailLinkPageBase` 新属性 `passkeysPath`（不给即不显示这一行）；
+   页底 `passkeys.confirmPageNotYou`（"不是你要加的？不用理会这封邮件……"）。
+6. **"你"**：`auth/messages.ts` 的中文 49 行全部改为"你"（含 banner、install、sessions、unsubscribe、account deletion 等），其余语言不变。
+
+**对其他应用与示范的影响**
+
+- 所有用 `@jabiz/ui` 登录积木的前端（通用后台、示范门户、QuizBuks 学者与发起方 App、其他应用分支）的中文从"您"变"你"。通用后台自己的文字（`frontend/src/i18n/resources.ts`）、
+  示范门户的文字、服务器的消息（`core/.../messages_zh.properties` 46 行，如 `LOGIN_FAILED`）与平台邮件模板仍用"您"：同一页上会两种并存。建议另起一个平台小阶段统一，本阶段不改（见下"请确认"）。
+- 只影响开启了 `unified-sign-in` 的入口（示范门户 `JABIZ_PORTAL_UNIFIED_SIGN_IN`、QuizBuks 学者入口）：寄出页的结构、按钮样式、60 秒重寄倒数、"打开邮箱"、密码错误的位置。普通登录表单不变。
+- `fieldLabels` 缺省不变；`below` 给节点时不变；`mailbox` 与 `resendAfter` 有缺省值。删除的键：`continue.sent`（覆盖过它的应用要改用新键；QuizBuks 当前只覆盖了 `entry.emailLink`）。
+- `check` 的答复只增加字段，旧客户端不受影响；OpenAPI 快照与 `pnpm gen:api` 一起提交。
+- 示范门户：开启 `fieldLabels: 'above'` 不做（保持框内），只在测试中覆盖；门户的统一入口自动得到新结构。
+
+| # | 内容 |
+|---|---|
+| 17zz35-1 | 设计：10 §15.19（`check` 答 `join` 与 `email`）、12"登录与账户的积木"（寄出页、密码一步、`fieldLabels`、`below` 的函数、`mailbox`、`resendAfter`、`passkeysPath`）；D84 第 4 条补一句"细化：`check` 也答是否加入及加入时的地址" |
+| 17zz35-2 | runtime：`EmailLinkProcesses.OpenOutput.joining`、`EmailLinkController.EmailLinkCheck(signUp, join, email)`；`EmailLinkIT` 三种链接的 `check` 答复（加入时有地址，登录与开户时没有，`check` 后令牌仍可用） |
+| 17zz35-3 | `@jabiz/client`：`checkEmailLink` 的类型；`@jabiz/ui`：`SignInForm`（寄出页、密码一步、`passwordWrong`、`mailbox`、`resendAfter`、`below` 的函数）、`mailboxUrl`、`AuthField` 与 `EntryLayout` 的 `fieldLabels`、`EmailLinkPanel` 的加入、`JoinPanel` 的"用别的邮箱"、`PasskeyConfirmPanel` 的两行与 `passkeysPath` |
+| 17zz35-4 | `auth/messages.ts`：新键三种语言；中文"您"→"你"；`AuthPages.test.tsx` 随之改 |
+| 17zz35-5 | 测试（Vitest，每例亮暗两种外观过 axe）：`Continue.test.tsx`（寄出页的三段与按钮顺序、打开邮箱有无、倒数与 429 取长者、垃圾邮件提示可关、地址行与"换一个邮箱"、"忘记密码"按钮、`LOGIN_FAILED` 在密码框下而其他失败在上方、`below` 按步）；`mailboxUrl` 单元测试；`entry-open.test.tsx`（`fieldLabels: 'above'`）；`EmailLink.test.tsx`（加入页的地址与"用别的邮箱"，登录与开户不变）；`Passkeys.test.tsx`（两行、无 `passkeysPath` 时没有管理行）；一条测试断言中文消息里没有"您" |
+| 17zz35-6 | OpenAPI 快照与 `pnpm gen:api`；`frontend/` 的 `pnpm lint && pnpm typecheck && pnpm test`、`pnpm check:api`；`./gradlew :runtime:test --tests '*EmailLinkIT'` 与 `:app:test --tests '*OpenApiSnapshotIT'` |
+
+**风险**：`check` 给出地址是新的暴露面（只给加入链接的持有人；链接被转发时对方能看到地址，与邮件本身相同）；`fieldLabels: 'above'` 只在开放式外观中实现，卡片外观忽略；
+"打开邮箱"的网址表要维护，不认识的域名不显示；改中文语气后，同一页上平台积木与应用、服务器文字的语气可能暂时不一致。
+
+**请确认**（主会话转需求方或代批）：
+1. "打开邮箱"按域名给出网页邮箱的地址，不认识的不显示按钮——可以吗？（另一种是始终显示、用 `mailto:`，但那会打开写信而不是收件箱。）
+2. 重寄倒数缺省 60 秒（画板为"42 秒后"，是倒数中的样子）。
+3. ㉞c 的框外标签作为入口页的外观选项（`fieldLabels: 'above'`），影响该应用所有入口页的字段，与 17zz30 的框内标签并存。
+4. 加入链接的 `check` 答复给出地址（只在加入时）：需要一句对 D84 第 4 条的细化。
+5. "你"只改 `auth/messages.ts`；服务器消息、平台邮件与通用后台的"您"另起阶段，还是本阶段一并改？
+6. 阶段号用 17zz35（与 Q120 其他工作包若也开平台阶段请主会话协调编号）。
+
+**确认**（2026-12-03，主会话代需求方）：第 1、2、3、5、6 条照建议；第 4 条（`check` 给出加入链接的地址）是对 D84 的细化，需求方 2026-12-03 同意（"Yes, show it"）：
+地址（runtime、09 D84 第 4 条与 10 §15.19 的细化、页面上的地址）在单独的提交中，保留。服务器消息、平台邮件与通用后台的"您"另起阶段。
+
+**17zz35 状态**：已合并（#830，2026-12-03）。
+
+### 17zz36 找回密码、设新密码、邮件链接与外部账号的页面按学者画板（2026-12-03，QuizBuks Q121g）
+
+**缘由**：需求方 2026-12-03 "开始第 2 批"：原型 `1JTTSLyfTm81D6mgTVG5V1` v209 的 ㉞e 找回密码、㉞f 已寄出、㉟m 设新密码、㉟e 正在登录、㉟f 链接用不了、
+㉟k 已有账号、㉟l 没能登录，以及 ㉙b 所需的数据（差异见 QuizBuks 分支 `docs/quizbuks/plans/impl/QP2-board-gaps.md` G4 的 P2–P4）。
+遵守 QP2 第 12 条（打开邮件链接不自动登录，保留再点一下）；第 14 条（设好即登录）与第 15 条（本人换邮箱）以后再做。新决策 D86。
+
+| # | 内容 |
+|---|---|
+| 17zz36-1 | 设计：D86（取代 D84 第 4 条 17zz35 细化中的"登录与开户链接不答地址"与 D67 的取消静默回登录页）；10 §12、§15、§15.19；12"找回与链接的页面" |
+| 17zz36-2 | runtime：`SPONSOR_PASSWORD_RESET_CHECK` 与 `POST /api/auth/password-reset/check`；`email-link/check` 三种链接都答地址，认得而用不了的登录链接 422 带 `email`（`MailTokens.addressOf`、`LinkInvalidException`）；`OIDC_ACCOUNT_EXISTS` 带 `email`（`ReturnedEmail`，`GlobalExceptionHandler`）；入口信息加 `emailLinkTtlSeconds`、`passwordResetTtlSeconds`、`passwordMinLength`；`Me.passwordSet` |
+| 17zz36-3 | `@jabiz/client`：`checkPasswordReset`、`keepResetAddress` / `takeResetAddress`、`problemEmail`、`pendingProvider`、`passwordSet`；`@jabiz/ui`：`PasswordResetRequest`、`PasswordResetConfirm`、`EmailLinkPanel`、`OidcCallback`、`ChangePasswordForm`、`MailSent`、`AuthField` 的 `hint`、`SignInForm` 的 `above` 与 `fieldHint`（主会话 2026-12-03 追加，供 Q122b 的 ㉞ ㉞b；示范门户用 `fieldHint`）；新键三种语言（中文用"你"） |
+| 17zz36-4 | 测试：`PasswordResetIT`（check 答地址且不用掉、记录中没有、`passwordSet`）、`UnifiedSignInIT`（三种链接答地址、用不了的登录链接带地址而不认得的不带、记录中没有、入口的三个值）、`OidcProvisionIT`（problem 带地址、`detail` 不带）、`OpenApiSnapshotIT`；Vitest（各画板的文字与按钮、交接读一次、`initialEmail` 优先、预填、提供方名与再试一次、取消不再静默、"还没设过"，新页面亮暗两种过 axe） |
+
+**与计划的不同**：邮件链接的 `check` 仍只在统一入口上问（未改为各入口都问），地址因此只在统一入口的"正在登录"页显示；QuizBuks 的学者入口是统一入口。
+
+**17zz36 状态**：已合并（#843，2026-12-04）；应用接上（㉙b 等）由 QuizBuks Q121f 做。
+
+### 17zz37 学者设置页在平台积木中的遗留：删除日期、凭邮件申请删除的文字、推送不可用、服务器中文用"你"（2026-12-05，QuizBuks Q123p）
+
+**缘由**：QuizBuks 设置页（Q121f，#849、#861）的原型核对发现几处只能在平台改的：㉖c 删除日期带着今年的年份；㉖d 凭邮件申请删除的页面不能用画板的文字
+（`accountDeletion.requestTitle` 同时是确认页的标题），末尾是零散的文字链接"返回登录"；㉚ 推送不可用时的"此处不提供通知。"生硬，应用也无从得知该不该显示整节；
+服务器的中文消息（错误与平台邮件的缺省文字）仍用"您"（登录页面在 17zz35 已改"你"）。线内兼容：只加可选属性，没有迁移，不新增决策。
+
+| # | 内容 |
+|---|---|
+| 17zz37-1 | `formatDueDate`：与今天同一年时不写年（`AccountDeletion` 的状态与 `AccountDeletionConfirm` 的"已申请"）。10 §17 |
+| 17zz37-2 | `AccountDeletionRequest` 的 `title`、`hint`、`submitLabel`、`below`、`back`（缺省为整行的描边按钮，`false` 不显示；原为文字链接），`MailLinkPage.accountDeletionRequest` 原样转交（类型 `AccountDeletionRequestWords`）。10 §17 |
+| 17zz37-3 | `PushPreferences` 的 `whenUnavailable="hide"`，`pushAvailability`、`usePushAvailability`；`pushPreferences.disabled` / `unsupported` 三种语言的新文字（中文"这个 App 暂时不发通知。"）。18 §5.7 |
+| 17zz37-4 | `jabiz/messages_zh.properties`（错误码与平台邮件的缺省文字）、示范应用的中文消息与门户的文字、通用后台的一处："您"→"你"。已经在线上改过的邮件文字（`MailText`）不受影响 |
+| 17zz37-5 | 测试：`AccountDeletion.test.tsx`（同年无年份、跨年带年份三种语言；应用的文字、页下说明、没有返回按钮、确认页标题不变；缺省的返回是按钮；axe）、`PushPreferences.test.tsx`（新文字、`hide` 不画、`pushAvailability` 与 `usePushAvailability`）、`MessageCatalogTest.platformChineseSaysNi`、`MailIT` |
+
+**17zz37 状态**：已合并（#863，2026-12-04）；应用接上（㉖d、㉚ 与测试的新文字）由同步 PR 做。
+
+### 17zz38 合并读取不超过选择列表的上限（2026-12-05，QuizBuks Q118d-2 报告）
+
+**缘由**：QuizBuks 的统计任务（`QB_PUBLICATION_STATS_CHUNK`）一次插入 24 行，每行引用一个 76 列的 `QbPublication`；插入的引用检查把 24 个目标合成一条读取，
+选择列表 1 + 24 × 76 = 1824 项，超过 PostgreSQL 的上限 1664（"target lists can have at most 1664 entries"），整块失败。`R2dbcStorageEngine.executeQueries` 合并读取时不看列数。
+线内兼容：没有迁移（只有测试迁移），不新增决策（D46 后加带日期的说明）。
+
+| # | 内容 |
+|---|---|
+| 17zz38-1 | `executeQueries` 按读取的顺序分组，每组的选择列表（每个读取：列数 + 行号一项；语句另加两项）不超过 `MAX_SELECT_LIST` = 1664，每组一条语句、依次发出，结果按读取的顺序。一个读取至多 1600 列，总能单独成组；常见的读取仍是一条语句（`StatementBudgetIT` 不变）。03 §3.1、D46 |
+| 17zz38-2 | 测试：`CombinedReadWidthIT`（测试迁移 `V1022__it_wide_row.sql`、`ItWideFixtures`：402 列的实体；6 个读取修改前 1664 的错误，修改后两条语句、每个读取的行都在；4 个读取正好一条语句）；`CombinedReadCostIT`、`StatementBudgetIT`、`WriteCombiningIT` 照旧通过 |
+
+**17zz38 状态**：已合并（#881，2026-12-05）；QuizBuks 经同步 PR #890 接上。
+
+### 17zz39 入口页的品牌栏样式（2026-12-05，QuizBuks Q119h）
+
+**缘由**：QuizBuks 发起方页面的入口页画板 S1（登录、注册）与 S2（邮件链接页）是左边整高的品牌栏（品牌、作为页面标题的一句话、要点、应用自己的一块如"成为发起方要四步"、
+底部"我是学者 · 打开 App"），右边右上是并排的语言、中间一张卡、卡下是页脚链接。`look` 的 `card` 与 `open` 都排不出来（品牌在顶栏、左栏不是整高、另一方入口在卡下、
+语言是下拉框、没有放应用那一块的位置）。线内兼容：只加可选属性，没有迁移，不新增决策。
+
+| # | 内容 |
+|---|---|
+| 17zz39-1 | `EntryLook` 加 `panel`：宽屏左边整高的品牌栏（颜色取 `--entry-panel` / `--entry-panel-foreground`，未设时为主色），有 `intro` 时那句话是页面的 `h1`、品牌是栏顶的一行；右边是提示区、语言、卡片（标签、表单、`below` 为卡内的浅底说明）、页脚。手机上品牌栏只剩品牌与那句话，表单仍在第一屏，另一方入口在卡下。表单的字段与按钮同 `card`（标签在框上），整行按钮与标签为胶囊。12 §14.1 |
+| 17zz39-2 | `EntryIntro.aside`：要点之下应用自己的一块（只在宽屏）；`card` 与 `panel` 都画。12 §14 |
+| 17zz39-3 | `EntryLayoutSettings.languageChoice`：`select`（缺省）或 `links`（各语言并排，当前的加粗、`aria-pressed`）。12 §14.1 |
+| 17zz39-4 | 示范：门户 `?look=panel` 显示品牌栏样式与并排的语言。测试：`entry-panel.test.tsx`（栏内的品牌、标题、要点、应用的一块、另一方入口；卡内的标签与说明；并排的语言与切换；没有 `intro` 时品牌为标题；登录表单同 `card`；亮暗 axe）；`entry.test.tsx`、`entry-open.test.tsx` 照旧通过 |
+| 17zz39-5 | 各块的可选项（S1b、S2 的画板；缺省全部关闭，原有的块照旧）：`EntryLayoutSettings.titleIcons` 与各状态的 `titleIcon`（`ok` ✓、`mail` ✉、`alert` !，标题上方的圆；有标签时不画），`Outcome` 在开启时为平文的一段。12 §14.2 |
+| 17zz39-6 | `SignUpForm`：`lead`（引导句）、`providersFirst`（第三方在前，之后"或者用邮箱"）、`nameFirst`、`confirmPassword={false}`、`mailLanguage={false}`（邮件语言即页面语言，不问）、`emailHint`、`passwordRule`（入口策略的最短长度）、`sentActions="buttons"`（已寄出的一张卡：图标、"再寄一次"与"换个邮箱"两个按钮）。12 §14.2 |
+| 17zz39-7 | `SignInForm.passkeyHint`：通行密钥按钮下一行说明（`aria-describedby`）。`MailLinkPage`：`confirmPassword={false}`（设新密码只输一次，地址写在说明里 `reset.forBefore` / `forAfter`）、`otherAddress={false}`（加入时不显示"用别的邮箱"）、`invalidLink="signIn"`（不能用的链接只说明并回到登录，不放重寄表单）、`notMe`（邮件登录页的"不是我"）；验证成功的标题与下一步按钮为 `account.verifiedTitle` / `verifiedNext`。测试：`entry-options.test.tsx`（各选项、axe、缺省不变） |
+
+**17zz39 状态**：已合并（#882，2026-12-05；编号原为 17zz38，与 #881 重复，改为 17zz39）；QuizBuks 经同步 PR #890 接上。
+
+### 17zz40 发送时被拒收的邮件与请求链接的浏览器（2026-12-06，QuizBuks Q119 §3.3、§6 第 4 条；画板 S19b、S2⑤）
+
+**缘由**：邀请寄往不存在的地址时发起方要看到"退回"，平台只记失败并重试；邮件链接页要显示是哪个浏览器请求的。线内兼容：只加列、事件与可选属性。决策 D87，迁移 `db/jabiz/V70`。
+
+| # | 内容 |
+|---|---|
+| 17zz40-1 | `DeliverMail`：发送时收件人被 5xx 拒绝（`MailRefusals`）→ `REFUSED` 尝试与事件 `jabiz.mail.refused`（模板、来源键、原因，不含地址），同一事务、不重试；计数器 `jabiz.mail.refused`（模板、原因）。18 §5.6 |
+| 17zz40-2 | `SendMail.source(ctx -> 键)`：来源键记在 `sys_mail_message.source_key`，超过 100 字符 422 `MAIL_SOURCE_INVALID`。18 §5.6 |
+| 17zz40-3 | 登录链接的邮件记下请求的浏览器与系统的代码（`ClientAgentContext`、`UserAgentLabels`）；`POST /api/auth/email-link/check` 答 `requestedAt`、`requestedBrowser`、`requestedOs`；`ErasurePurger` 清空。10 §15.11、§17 |
+| 17zz40-4 | `EmailLinkPanel`：地址下一行「12:58 从 Chrome 请求的」（`requestedLine`，缺省显示）；`checkEmailLink` 带回 `requested`。12 |
+| 17zz40-5 | 测试：`MailRefusalsTest`、`MailRefusedIT`、`EmailLinkIT`、`ErasureIT`、`StatementBudgetIT`；OpenAPI 快照；Vitest `EmailLink.test.tsx`、`account.test.tsx` |
+
+**17zz40 状态**：开发中（`1.3/phase-17zz40-mail-refused`）。
+
+### 17zz41 账号删除的冷静期按登录入口设定（2026-12-06，QuizBuks：发起方 30 天、学者 14 天；画板 S38）
+
+**缘由**：只有一个全局冷静期，发起方要等更久；页面说不出天数。线内兼容：只加可选配置与回答的字段。决策 D88（修订 D62 第 2 条），无迁移。
+
+| # | 内容 |
+|---|---|
+| 17zz41-1 | `jabiz.security.entries.<名>.account-deletion-cooling-off`，缺省为全局 `jabiz.security.account-deletion.cooling-off`；启动检查：大于 0、至多 365 天，只在开启 `account-deletion` 的入口上（全局值同样检查）。`SignInEntries.accountDeletionCoolingOff(入口)` / `accountDeletionCoolingOffFor(角色)`。10 §17.5 |
+| 17zz41-2 | 到期时间：本人登录用会话的入口，邮件链接用寄出时的入口，管理员安排用全局值与接受该用户角色、开启删除的入口中最长的。10 §17.5 |
+| 17zz41-3 | `DeletionStatus.coolingOffSeconds`、`EntryInfo.accountDeletionCoolingOffSeconds`；OpenAPI 快照与 `pnpm gen:api` |
+| 17zz41-4 | `AccountDeletion`、`AccountDeletionRequest`、确认页：整天数时写「N 天后删除」（三种语言），否则照旧 |
+| 17zz41-5 | 测试：`SignInEntriesTest`、`AccountDeletionCoolingOffIT`（两个入口 30 / 14 天：本人、邮件链接、管理员、状态与入口）、`AccountDeletionIT`；Vitest `AccountDeletion.test.tsx` |
+
+**17zz41 状态**：开发中（`1.3/phase-17zz41-deletion-cooling-off`）。
+
+| # | 内容 |
+|---|---|
+| 17zz41b-1 | 在没有开启 `account-deletion` 的入口上设冷静期由启动错误改为警告（QuizBuks 的发起方入口缺省关闭删除、按部署开启，冷静期 P30D 写在应用配置中）；时长的范围仍是错误。D88 第 2 条、10 §17.5；测试 `SignInEntriesTest` |
+
+**17zz41b 状态**：开发中（`1.3/phase-17zz41b-cooling-off-warning`）。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |
@@ -5828,4 +6004,5 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 | 补投放弃的事件 | 事件消费者用满 `jabiz.events.delivery.max-attempts`（缺省 10）后只记 error 日志，11 §2 写"由运维处理"却没有工具（2026-11-08 staging 的邮件因出站 465 被封全部放弃）。做法：受保护的权限、必填原因、按消费者与时间范围补投；邮件另有年龄限制（发信时才生成令牌的旧消息记为 `SKIPPED`，不在几小时后寄出登录链接）；`DeliverMail` 已跳过 `SENT` 的消息，不会重复 | 约 2 天 |
 | 经 HTTPS 发信 API 发信（如 Cloudflare Email Sending） | 服务器的出站 SMTP 端口被托管商封锁时不依赖端口。`NotificationSender` 的第二个实现，`jabiz.mail.transport` 选择；令牌只取自环境变量、出站主机白名单、4xx 不重试；附件视 API 而定（不支持则 `DOCUMENT_SEND` 明确拒绝）；应用登记的发信服务器（D56）仍走 SMTP。设计 18 §5.6 增节，可能需要新决策 | 约 1.5–2 天 |
 | 升级 Playwright 前：axe 与沙箱 frame | 2026-11-12 查明：Playwright 1.56.1 配 Chromium 153（build 1243，非配套）时，`sandbox=""` 的邮件预览 frame 中注入的定时器永不触发，`AxeBuilder.analyze()` 挂到超时（QuizBuks `mail-layout.spec.ts` 本机复现，CI 用配套的 build 1194 通过）。升级到自带 Chromium ≥ 153 的 Playwright 时 CI 也会挂。做法：升级时先把管理系统的 `/mail/layout` 与 `/mail/texts/edit` 加进平台的 `e2e/a11y.spec.ts`（亮暗两种），让平台 CI 先发现；遇到沙箱 frame 用哪种办法（等 Playwright / axe 修复，或 `accessibilityViolations` 不进入不允许脚本的 frame，与 Vitest 版的 `iframes: false` 一致，属于改变 axe 的检查范围），到那时再决定。本机规避见 `docs/guide/app-spa.md` §4 "浏览器的版本" | 约 0.5 天（不含所选办法） |
+| 合并读取关掉 JIT | 17zz38 中实测（本机 PostgreSQL 16，`jit` 缺省开）：合并许多窄读取的语句估计代价过了 `jit_above_cost` 后，JIT 编译本身要几秒——165 个 7 列的读取执行 2.5 秒，`SET LOCAL jit = off` 时 0.17 秒；150 个时 0.12 秒。流程中一次读上百个目标（批量插入引用上百个不同的目标）会碰到查询时限。做法：合并读取的语句前 `SET LOCAL jit = off`（多一条语句，`StatementBudgetIT` 要改），或限制一条语句的读取个数，或部署关掉 `jit`；先在 `CombinedReadCostIT` 加 150–200 个读取的用例量一下 | 约 0.5 天 |
 | 审批人的应用层检查接入点 | 被封禁的用户在访问令牌到期之前（缺省 15 分钟）仍能用平台的 `APPROVAL_DECIDE` 审批：应用的封禁（如 QuizBuks）写在 `SignInGuard` 中，只在登录与刷新时检查；审批决定上平台只有自用的 `ApprovalDecisionCheck`（runtime、返回 `Mono`），应用插不进自己的检查（2026-11-13 总控）。做法：core 加同步、声明式的 `ApprovalGuard`（同 `SignInGuard`：`loads()` 以 `SignInLoad` 预读、`check` 返回拒绝或放行，可按审批对象限定），平台以一个 `ApprovalDecisionCheck` 在记录决定之前对审批人（与可选的对象）逐个运行，拒绝为 403、写入审计；启动检查同 `SignInGuard` 的预读；示范应用的封禁客户不能审批；文档 18 §3.4、10 §15.3、决策 D23 后加带日期的说明。在此之前的应急办法：封禁时同时吊销其会话（`SEC_USER_SESSIONS_REVOKE`），刷新令牌立即失效，剩余的访问令牌至多 15 分钟 | 约 1–1.5 天 |

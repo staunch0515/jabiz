@@ -1,3 +1,4 @@
+import type { I18nText } from '../qb/legal'
 import { api, ApiError, runProcess, runQuery, toApiError, unwrap, type Sort } from '@jabiz/client'
 import { CONTENT_LANGUAGES, contentLanguageOf, readDictionary, type ContentLanguage, type DictionaryItem }
   from '../qb/api'
@@ -61,6 +62,36 @@ export interface QuizRow {
   editedAt: string
   publicationCount: number
   published: boolean
+  /** Q119a: its publications running now, and the completions of all its publications. */
+  livePublications: number
+  answered: number
+  /** Q119o (S8): every publication of it, drafts too, in the order they were made. */
+  publications: QuizPublication[]
+}
+
+/** One publication of a quiz as the list's "used" column says it (Q119o, S8). */
+export interface QuizPublication {
+  /** The Nth publication made from the quiz ("第 N 期"). */
+  no: number
+  status: string
+  startAt: string | null
+  endAt: string | null
+  /** The name, in each language, of the node passing it lights; null when it lights none. */
+  node: I18nText | null
+}
+
+/** What a draft changed since its latest version (Q119o, `qb.sponsor.quiz-changes`). */
+export interface QuizChanges {
+  quizId: string
+  versionLabel: string
+  versionedAt: string
+  titleChanged: boolean
+  headingChanged: boolean
+  materialsChanged: boolean
+  /** The numbers (in the draft) of its questions edited or added. */
+  changedNos: number[]
+  /** How many of the version's questions the draft no longer has. */
+  removedCount: number
 }
 
 /** The quiz's own row (`QbQuiz`, the sponsor's dataset). */
@@ -109,6 +140,8 @@ export interface Question {
   selection: Selection | null
   /** F-S7: its difficulty; null when not set. */
   difficulty?: Difficulty | null
+  /** Q119b: why the right answer is right (Markdown), shown to Takers once they finished; null when not written. */
+  explanation?: string | null
 }
 
 export interface MaterialImage {
@@ -217,6 +250,8 @@ export interface QuestionInput {
   selection?: Selection | null
   /** F-S7: its difficulty; an empty one clears it, none leaves it as it is. */
   difficulty?: Difficulty | ''
+  /** Q119b: its explanation; an empty one clears it, none leaves it as it is. */
+  explanation?: string
 }
 
 /** `MaterialProcesses.MaterialInput`: only the content field of the kind is given. */
@@ -367,6 +402,8 @@ export interface Snapshot {
     selection?: Selection
     /** F-S7: only a question with a difficulty. */
     difficulty?: Difficulty
+    /** Q119b: only a question with an explanation. */
+    explanation?: string
   }[]
   /** F-S7: only a quiz whose questions keep their order says so; without it they are shuffled. */
   questionOrder?: 'fixed'
@@ -477,6 +514,7 @@ export function assembleDraft(quiz: Row, questions: Row[], options: Row[], mater
       options: optionsOf.get(String(q.questionId)) ?? [],
       selection: selectionOf(q.selection),
       difficulty: difficultyOf(q.difficulty),
+      explanation: str(q.explanation),
     })),
     materials: [...materials].filter((m) => m.variantOf == null).sort(bySeq).map(toMaterial),
     variants: materials.filter((m) => m.variantOf != null).map(toMaterial),
@@ -554,6 +592,10 @@ export interface QuestionSummary {
   /** Questions with no correct option, and the first of them. */
   unmarked: number
   firstUnmarked: { questionId: string; no: number } | null
+  /** Q119o (S9): the fewest and most points of a question, and how many have no explanation. */
+  minPoints: number
+  maxPoints: number
+  unexplained: number
 }
 
 export async function readQuestionSummary(quizId: string): Promise<QuestionSummary> {
@@ -564,6 +606,7 @@ export async function readQuestionSummary(quizId: string): Promise<QuestionSumma
     multiple: num(row.multipleCount), unmarked: num(row.unmarkedCount),
     firstUnmarked: row.firstUnmarkedId == null ? null
       : { questionId: String(row.firstUnmarkedId), no: num(row.firstUnmarkedNo) },
+    minPoints: num(row.minPoints), maxPoints: num(row.maxPoints), unexplained: num(row.unexplainedCount),
   }
 }
 
@@ -593,16 +636,26 @@ async function readQuizRow(quizId: string): Promise<Row | null> {
 
 export interface QuizSearch {
   q?: string
+  /** Q119a: only those whose draft changed since their version (true), or only those never published (false). */
+  changed?: boolean
+  published?: boolean
   sorts?: Sort[]
   offset: number
   limit: number
 }
 
 /** The sponsor's quizzes (not removed), one page, counted. */
-export async function searchQuizzes({ q, sorts, offset, limit }: QuizSearch) {
+export async function searchQuizzes({ q, changed, published, sorts, offset, limit }: QuizSearch) {
   const text = q?.trim()
+  const filters = [
+    // A new quiz starts "changed" with no version: the drafts changed since a version have one (Q119a).
+    ...(changed === undefined ? [] : [{ field: 'changedSinceVersion', op: 'eq', value: changed },
+      { field: 'latestVersionNo', op: 'gt', value: 0 }]),
+    ...(published === undefined ? [] : [{ field: 'published', op: 'eq', value: published }]),
+  ]
   const page = await runQuery<Row>(CONTENT_TEMPLATE.quizzes, {
     params: text ? { q: text } : {},
+    ...(filters.length > 0 ? { filters } : {}),
     sorts,
     offset,
     limit,
@@ -626,8 +679,65 @@ export async function searchQuizzes({ q, sorts, offset, limit }: QuizSearch) {
       editedAt: String(row.editedAt ?? ''),
       publicationCount: num(row.publicationCount),
       published: bool(row.published),
+      livePublications: num(row.livePublications),
+      answered: num(row.answered),
+      publications: publicationsOf(row.publications),
     })),
   }
+}
+
+const textsOf = (value: unknown): I18nText | null =>
+  value && typeof value === 'object' && !Array.isArray(value) ? value as I18nText : null
+
+/** The list's JSON of a quiz's publications (Q119o); none when unreadable. */
+export function publicationsOf(value: unknown): QuizPublication[] {
+  let list: unknown = value
+  if (typeof value === 'string') {
+    try {
+      list = JSON.parse(value)
+    } catch {
+      return []
+    }
+  }
+  if (!Array.isArray(list)) return []
+  return list.filter((item): item is Row => !!item && typeof item === 'object').map((item) => ({
+    no: num(item.no),
+    status: String(item.status ?? ''),
+    startAt: str(item.startAt),
+    endAt: str(item.endAt),
+    node: textsOf(item.node),
+  }))
+}
+
+/** Q119o (S8): how many quizzes each chip holds. */
+export async function readQuizCounts(): Promise<{ all: number; changed: number; unpublished: number }> {
+  const page = await runQuery<Row>(CONTENT_TEMPLATE.quizCounts, { params: {} })
+  const row = page.items[0] ?? {}
+  return { all: num(row.allCount), changed: num(row.changedCount), unpublished: num(row.unpublishedCount) }
+}
+
+/** Q119o: what the drafts of these quizzes changed since their versions (no entry: no version). */
+export async function readQuizChanges(quizIds: readonly string[]): Promise<Map<string, QuizChanges>> {
+  if (quizIds.length === 0) return new Map()
+  const page = await runQuery<Row>(CONTENT_TEMPLATE.quizChanges, { params: { quizIds: [...quizIds] },
+    limit: quizIds.length })
+  return new Map(page.items.map((row) => [String(row.quizId), {
+    quizId: String(row.quizId),
+    versionLabel: String(row.versionLabel ?? ''),
+    versionedAt: String(row.versionedAt ?? ''),
+    titleChanged: bool(row.titleChanged),
+    headingChanged: bool(row.headingChanged),
+    materialsChanged: bool(row.materialsChanged),
+    changedNos: row.changedNos == null || row.changedNos === '' ? []
+      : String(row.changedNos).split(',').map(Number).filter((n) => Number.isFinite(n)),
+    removedCount: num(row.removedCount),
+  }]))
+}
+
+/** Q119o (S9): the share answered right of each question of the quiz's latest version, by its number. */
+export async function readQuestionRates(quizId: string): Promise<Map<number, number>> {
+  const page = await runQuery<Row>(CONTENT_TEMPLATE.quizQuestionRates, { params: { quizId }, limit: 1000 })
+  return new Map(page.items.map((row) => [num(row.questionNo), Number(row.correctRate)]))
 }
 
 function toVersionRow(row: Row): VersionRow {
@@ -793,6 +903,8 @@ export interface QuestionRow {
   correctCount: number
   /** F-S6d: whether any of its options has an image. */
   optionImages: boolean
+  /** Q119b: whether it has an explanation (the list marks the ones without). */
+  explained: boolean
 }
 
 function toQuestionRow(row: Row): QuestionRow {
@@ -808,6 +920,7 @@ function toQuestionRow(row: Row): QuestionRow {
     translated: num(row.translated),
     correctCount: num(row.correctCount),
     optionImages: bool(row.optionImages),
+    explained: bool(row.explained),
   }
 }
 
@@ -873,7 +986,12 @@ export interface TranslationRow {
   stemBy: string | null
   ownImage: string | null
   options: TranslatedOption[]
-  /** How many of its texts (its own and its options') are missing or out of date. */
+  /** Q119b: its explanation, and the explanation's translation and state as the stem's. */
+  explanation: string | null
+  explanationText: string | null
+  explanationState: TranslationState
+  explanationBy: string | null
+  /** How many of its texts (its own, its explanation's and its options') are missing or out of date. */
   pending: number
 }
 
@@ -920,6 +1038,10 @@ export async function searchTranslations({ quizId, language, search = '', untran
     stemBy: str(row.stemBy),
     ownImage: str(row.ownImage),
     options: translatedOptions(row.options),
+    explanation: str(row.explanation),
+    explanationText: str(row.explanationText),
+    explanationState: stateOf(row.explanationState),
+    explanationBy: str(row.explanationBy),
     pending: num(row.pending),
   }))
   return { items, total: page.total ?? items.length }
@@ -966,6 +1088,7 @@ export async function readQuestion(questionId: string): Promise<Question | null>
       correct: bool(o.correct) })),
     selection: selectionOf(row.selection),
     difficulty: difficultyOf(row.difficulty),
+    explanation: str(row.explanation),
   }
 }
 

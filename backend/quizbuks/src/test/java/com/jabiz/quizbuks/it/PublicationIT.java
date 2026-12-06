@@ -307,7 +307,9 @@ class PublicationIT extends PublicationItSupport {
 
         assertThat(items("qb.sponsor.quizzes", sponsorB(), body())).filteredOn(item -> "Listed quiz"
             .equals(item.get("title"))).singleElement().satisfies(item -> assertThat(item)
-                .containsEntry("publicationCount", 1).containsEntry("published", true));
+                .containsEntry("publicationCount", 1).containsEntry("published", true)
+                // Q119a: scheduled, not running yet, and nobody answered.
+                .containsEntry("livePublications", 0).containsEntry("answered", 0));
         String unpublished = newQuiz(sponsorB(), "Not published");
         assertThat(items("qb.sponsor.quizzes", sponsorB(), body("filters", List.of(Map.of("field", "published",
             "op", "eq", "value", false))))).extracting(item -> item.get("quizId")).contains(unpublished)

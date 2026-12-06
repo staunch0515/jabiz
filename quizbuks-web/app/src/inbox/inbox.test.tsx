@@ -9,6 +9,11 @@ import { APP } from '../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { badgeText, dayEnd, dayStart, inboxItemOf, itemPath, targetOf, UNREAD_INTERVAL } from './api'
 import { inboxMessages } from './messages'
+import { BRAND } from '../qb/brand'
+import { FIXED_DAY, fixDay } from '../test/fixedDay'
+
+// The dates these rows show hold on one day, not on the day the tests run (Q123d).
+fixDay()
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -216,6 +221,7 @@ describe('the badge', () => {
 
   it('asks on entering, on coming back to the front and every five minutes, not more often', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(FIXED_DAY)
     const { queryBodies } = server()
     window.history.replaceState(null, '', '/history')
     render(<App />)
@@ -254,17 +260,19 @@ describe('the inbox', () => {
     const rows = await screen.findAllByTestId('inbox-row')
     expect(rows).toHaveLength(3)
     expect(rows[0]).toHaveTextContent('You received 100 Kudos')
-    // Q113d-1: the sender's name beside its picture, the kind's icon in the first column.
-    expect(rows[0]).toHaveTextContent('QuizBuks')
-    expect(within(rows[0]).getByTestId('inbox-icon')).toHaveAttribute('data-category', 'REWARD')
-    expect(within(rows[0]).getByTestId('inbox-unread')).toBeInTheDocument()
+    // Q121d (⑪): the sender's picture (the product's mark for its own), no column of icons; the body as the row's text;
+    // a dot for unread.
+    expect(within(rows[0]).getByTestId('inbox-sender')).toHaveTextContent('QuizBuks')
+    expect(within(rows[0]).getByTestId('inbox-brand')).toBeInTheDocument()
+    expect(within(rows[0]).getByTestId('inbox-text')).toHaveTextContent('Your reward for "Capitals')
+    expect(within(rows[0]).getByTestId('inbox-unread')).toHaveAccessibleName('Unread')
     // A notice written in Japanese only is shown so, marked as Japanese.
     expect(rows[1]).toHaveTextContent('新しいクイズ')
     expect(rows[1]).toHaveTextContent('Capitals Inc')
     expect(rows[1].querySelector('[lang="ja"]')).not.toBeNull()
-    // Q114 M8: the date it holds until is on the first line, beside the age, never cut with the text.
-    expect(within(rows[1]).getByTestId('inbox-until')).toHaveTextContent('Until Oct 25')
-    expect(within(rows[0]).queryByTestId('inbox-until')).toBeNull()
+    // Q121d (Q2): the date it holds until is the note under the text.
+    expect(within(rows[1]).getByTestId('inbox-note')).toHaveTextContent('Valid until Oct 25')
+    expect(within(rows[0]).queryByTestId('inbox-note')).toBeNull()
     expect(within(rows[2]).queryByTestId('inbox-unread')).toBeNull()
     expect(screen.getByTestId('bottom-bar-messages')).toHaveAttribute('aria-current', 'page')
     expect(queryBodies('qb.app.inbox').at(-1)).toMatchObject({ params: { lang: 'en' } })
@@ -337,7 +345,7 @@ describe('the inbox', () => {
     server({ items: [] })
     window.history.replaceState(null, '', '/inbox')
     render(<App />)
-    expect(await screen.findByTestId('inbox-empty')).toHaveTextContent('Rewards, transfers and news appear here.')
+    expect(await screen.findByTestId('inbox-empty')).toHaveTextContent('Rewards, transfers and Sponsors\' messages appear here.')
   })
 })
 
@@ -353,7 +361,9 @@ describe('an item', () => {
     expect(row()).toHaveAttribute('data-unread', 'true')
     await user.click(within(row()).getByRole('link'))
     await waitFor(() => expect(processCalls('QB_MESSAGE_MARK')).toHaveLength(1))
-    await user.click(await screen.findByTestId('header-back'))
+    // ⑪e (Q121d): no bar; back is the system's gesture.
+    await screen.findByTestId('inbox-item')
+    act(() => { window.history.back() })
     // The list asked for before the mark was written still has it unread ...
     await screen.findAllByTestId('inbox-row')
     expect(row()).toHaveAttribute('data-unread', 'true')
@@ -391,7 +401,9 @@ describe('an item', () => {
     expect(plain.textContent).toBe('**太字** <script>alert(1)</script>\n二行目')
     expect(plain.querySelector('script, strong')).toBeNull()
     expect(screen.queryByTestId('markdown-view')).toBeNull()
-    expect(screen.getByTestId('inbox-item-sender')).toHaveTextContent('From Capitals Inc')
+    // ⑪f: the first row is the Sponsor; the way on is "Challenge".
+    expect(screen.getByRole('heading', { level: 1, name: 'Capitals Inc' })).toBeInTheDocument()
+    expect(screen.getByTestId('inbox-item-go')).toHaveTextContent('Challenge')
     expect(screen.queryAllByRole('link').filter((link) => link.getAttribute('href')?.startsWith('http'))).toEqual([])
     await user.click(screen.getByTestId('inbox-item-go'))
     await waitFor(() => expect(window.location.pathname).toBe('/p/p2'))
@@ -411,6 +423,65 @@ describe('an item', () => {
     server()
     window.history.replaceState(null, '', '/inbox/broadcast/withdrawn')
     render(<App />)
-    expect(await screen.findByTestId('inbox-item-gone')).toHaveTextContent('This message is no longer in your inbox.')
+    // ⑪g: said in the middle, with the way back to the notifications.
+    const gone = await screen.findByTestId('inbox-item-gone')
+    expect(within(gone).getByRole('heading', { level: 1, name: 'This notification is gone' })).toBeInTheDocument()
+    expect(gone).toHaveTextContent('The Sponsor took it down, or it has expired.')
+    expect(within(gone).getByTestId('inbox-item-back')).toHaveAttribute('href', '/inbox')
+  })
+})
+
+describe('通知 ⑪ ⑪b ⑪c (Q121d), in the board\'s words', () => {
+  beforeEach(async () => {
+    const { changeLanguage } = await import('@jabiz/client')
+    await changeLanguage('zh')
+  })
+  afterEach(async () => {
+    const { changeLanguage } = await import('@jabiz/client')
+    await changeLanguage('en')
+  })
+  const now = Date.now()
+  const REDEEM = { ...MESSAGE, itemId: 'm2', kind: 'REDEEM_DUE', sponsorName: '云岭茶舍（样板）',
+    body: { zh: '你在「一片叶子背后的山」合格了，奖品古树普洱试饮装 1 份待领取。' }, title: { zh: '你赢得了奖品' },
+    at: new Date(now - 60_000).toISOString(), prizeKind: 'REDEEM', prizeStatus: 'DUE',
+    prizeExpiresAt: (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 28, 12).toISOString() })() }
+  const CASH = { ...MESSAGE, itemId: 'm3', kind: 'CASH_DUE', sponsorName: '老街面馆（样板）', unread: false,
+    readAt: '2026-11-29T02:00:00Z', body: { zh: '「一碗面的讲究」合格：发起方将付你现金奖励（值 500 学分），编码 7K2F，收到后请确认。' },
+    title: { zh: '现金奖励' }, at: '2026-11-29T01:00:00Z', prizeKind: 'CASH', prizeStatus: 'DUE' }
+  const PAID = { ...MESSAGE, itemId: 'm4', unread: false, readAt: '2026-11-28T02:00:00Z',
+    body: { zh: '50 学分已到账，来自「辣度、分量、浇头，你怎么选？」。' }, title: { zh: '你收到了 50 学分' },
+    at: '2026-11-28T01:00:00Z' }
+
+  it('draws the rows: who from and when, the dot while unread, the text, and the note in colour', async () => {
+    server({ items: [REDEEM, CASH, PAID] })
+    window.history.replaceState(null, '', '/inbox')
+    render(<App />)
+    const rows = await screen.findAllByTestId('inbox-row', {}, { timeout: 10_000 })
+    const text = (id: string) => rows.map((row) => within(row).queryByTestId(id)?.textContent?.replace(/\s/g, ' ') ?? null)
+    expect(text('inbox-sender')).toEqual(['云岭茶舍（样板）', '老街面馆（样板）', BRAND.names.zh])
+    expect(text('inbox-age').slice(1)).toEqual(['· 11月29日', '· 11月28日'])
+    expect(text('inbox-text')).toEqual([REDEEM.body.zh, CASH.body.zh, PAID.body.zh])
+    expect(text('inbox-note')[0]).toMatch(/^还剩 28 天 · (\d+年)?\d+月\d+日截止$/)
+    expect(text('inbox-note').slice(1)).toEqual(['待收', null])
+    expect(rows.map((row) => within(row).queryByTestId('inbox-note')?.dataset.tone ?? null))
+      .toEqual(['reward', 'warning', null])
+    expect(within(rows[0]).getByTestId('inbox-unread')).toHaveAccessibleName('未读')
+    expect(within(rows[1]).queryByTestId('inbox-unread')).toBeNull()
+    await expectAccessible()
+  })
+
+  it('says there is nothing (⑪b), and the rewards\' tab says so in a sentence (⑪c, 画板未画)', async () => {
+    server({ items: [] })
+    window.history.replaceState(null, '', '/inbox')
+    const { unmount } = render(<App />)
+    const empty = await screen.findByTestId('inbox-empty', {}, { timeout: 10_000 })
+    expect(within(empty).getByRole('heading', { name: '还没有消息' })).toBeInTheDocument()
+    expect(empty).toHaveTextContent('奖励、转账和发起方的消息会显示在这里。')
+    expect(within(empty).queryByRole('link')).toBeNull()
+    unmount()
+    window.history.replaceState(null, '', '/inbox/rewards')
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: '还没有奖励' }, { timeout: 10_000 })).toBeInTheDocument()
+    expect(screen.getByTestId('inbox-empty')).toHaveTextContent('合格、到账和现金待收的消息会显示在这里。')
   })
 })

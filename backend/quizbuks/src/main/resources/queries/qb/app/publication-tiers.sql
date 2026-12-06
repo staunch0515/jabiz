@@ -1,7 +1,7 @@
 /*---
 id: qb.app.publication-tiers
 description: The reward tiers of a publication a taker can see (U-21), lowest first
-entities: [QbPublicationCard, QbCountry, QbAttempt, QbInvitation, QbTreeNode, QbTreeLit, QbTreeLitRevocation]
+entities: [QbPublicationCard, QbCountry, QbAttempt, QbInvitation, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation]
 datasets:
   QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
   QbCountry: urn:jabiz:dataset:default:QbCountry
@@ -9,6 +9,8 @@ datasets:
   QbInvitation: urn:jabiz:dataset:me:QbInvitation
   QbTreeNode: urn:jabiz:dataset:default:QbTreeNode
   QbTreeLit: urn:jabiz:dataset:me:QbTreeLit
+  QbAchievementAward: urn:jabiz:dataset:me:QbAchievementAward
+  QbAchievementAwardRevocation: urn:jabiz:dataset:me:QbAchievementAwardRevocation
   QbTreeLitRevocation: urn:jabiz:dataset:me:QbTreeLitRevocation
 params:
   publicationId: { like: QbPublicationCard.publicationId, required: true, description: The publication }
@@ -59,4 +61,10 @@ WHERE c.{{QbPublicationCard.publicationId}} = :publicationId
                 SELECT 1 FROM {{QbTreeLit}} tl
                 WHERE tl.{{QbTreeLit.treeId}} = split_part(ba.node, '/', 1) AND tl.{{QbTreeLit.nodeId}} = split_part(ba.node, '/', 2)
                   AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} tr
-                                  WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text))))))
+                                  WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text))
+                UNION ALL
+                -- Q118d: an achievement is held through its award (tree.TreeLights#held).
+                SELECT 1 FROM {{QbAchievementAward}} aw
+                WHERE left(ba.node, 2) = 'a:' AND aw.{{QbAchievementAward.achievementId}} = substr(ba.node, 3)
+                  AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} ar
+                                  WHERE ar.{{QbAchievementAwardRevocation.awardId}} = CAST(aw.{{QbAchievementAward.awardId}} AS text))))))

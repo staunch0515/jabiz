@@ -85,6 +85,14 @@ public class MailTokens<C extends ProcessContext> implements StepHandler<MailTok
                                OR (t.user_id IS NULL AND n.user_id IS NULL AND n.address = t.address))) AS sibling_used
         FROM sys_mail_token t WHERE t.token_hash = :hash""";
 
+    private static final String REQUESTED = """
+        SELECT m.created_time, m.requested_browser, m.requested_os
+        FROM sys_mail_token t JOIN sys_mail_message m ON m.message_id = t.message_id
+        WHERE t.token_hash = :hash AND t.purpose = :purpose""";
+
+    private static final String ADDRESS = """
+        SELECT t.address FROM sys_mail_token t WHERE t.token_hash = :hash AND t.purpose = :purpose""";
+
     /** Not a plain insert: a key violation would abort the process's transaction. */
     private static final String USE = """
         INSERT INTO sys_mail_token_use (token_hash, used_time, process_seq_id) VALUES (:hash, :time, :seq)
@@ -147,6 +155,46 @@ public class MailTokens<C extends ProcessContext> implements StepHandler<MailTok
                 });
         });
     }
+
+    /**
+     * The address a token of the purpose was mailed to, whether or not it can still be used (decision D86: the page of
+     * a link that cannot be used offers a new one to the same address); empty for a token nobody issued. Outside any
+     * process, and reads only: nothing is used or recorded.
+     */
+    public Mono<String> addressOf(String purpose, String token) {
+        return Mono.defer(() -> {
+            if (token == null || token.isBlank() || token.length() > MAX_TOKEN_LENGTH) {
+                return Mono.empty();
+            }
+            return storages.getEngine(poolRef)
+                .select(ADDRESS, Map.of("hash", BoundValue.of(SingleUseSecrets.sha256Hex(token)),
+                    "purpose", BoundValue.of(purpose)))
+                .next()
+                .mapNotNull(row -> Rows.string(row.get("address")));
+        });
+    }
+
+    /**
+     * When the mail of a token of the purpose was asked for, and from which browser and operating system (decision
+     * D87: codes of {@code UserAgentLabels}, null when the mail was not sent for a request); empty for a token nobody
+     * issued. Outside any process, and reads only.
+     */
+    public Mono<Requested> requestOf(String purpose, String token) {
+        return Mono.defer(() -> {
+            if (token == null || token.isBlank() || token.length() > MAX_TOKEN_LENGTH) {
+                return Mono.empty();
+            }
+            return storages.getEngine(poolRef)
+                .select(REQUESTED, Map.of("hash", BoundValue.of(SingleUseSecrets.sha256Hex(token)),
+                    "purpose", BoundValue.of(purpose)))
+                .next()
+                .map(row -> new Requested(Rows.instant(row.get("created_time")),
+                    Rows.string(row.get("requested_browser")), Rows.string(row.get("requested_os"))));
+        });
+    }
+
+    /** When a token's mail was asked for and from which browser and system (codes; null when not known). */
+    public record Requested(java.time.Instant at, String browser, String os) {}
 
     private static Mono<Void> invalid(ProcessContext ctx, String why) {
         // Why it is invalid stays in the operation record: the caller learns no more than that it is.

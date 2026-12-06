@@ -17,6 +17,7 @@ import com.jabiz.quizbuks.publishing.Audience;
 import com.jabiz.quizbuks.publishing.PublicationStatus;
 import com.jabiz.quizbuks.publishing.QbPublications;
 import com.jabiz.runtime.EntityInstance;
+import com.jabiz.runtime.mail.MailProcesses;
 import com.jabiz.runtime.mail.SendMail;
 import com.jabiz.runtime.process.steps.HoldLock;
 import com.jabiz.runtime.process.steps.LoadEntity;
@@ -47,9 +48,15 @@ import java.util.UUID;
  *   <li>{@code QB_INVITATION_SEND}: queues the mail of every invitation not yet sent, within the sponsor's daily quota
  *       ({@code quizbuks.invitations.sends-per-day}, days in {@code jabiz.fiscal-year-zone}); refused without a
  *       verified mail server of the sponsor's own (Q29, {@code QB_INVITATION_NO_MAIL_SERVER});</li>
+ *   <li>{@code QB_INVITATION_RESEND} (Q119e §3 B3): queues the mail of one invitation sent before and not started,
+ *       {@link QbInvitations#RESEND_AFTER} after its last mail at the soonest and up to {@link QbInvitations#MAX_SENDS}
+ *       mails an address, counted in the daily quota like any other;</li>
  *   <li>{@code QB_INVITATION_MAIL} (internal, the job {@code qb.invitation-mail}, one transaction per invitation):
  *       sends one queued invitation's mail with its one-time sign-in link (platform decision D55) through the
- *       sponsor's own server ({@code SendMail.via}, platform decision D56), never the platform's.</li>
+ *       sponsor's own server ({@code SendMail.via}, platform decision D56), never the platform's, with the
+ *       invitation's id as the mail's source key (D87);</li>
+ *   <li>{@code QB_INVITATION_BOUNCE} (internal, Q119e-2, on the platform's {@code jabiz.mail.refused}): a sent
+ *       invitation whose address the receiving server refused becomes {@code BOUNCED} with the reason.</li>
  * </ul>
  * The invitee's side (claiming, starting, answering) is in the answering processes through {@link Invitations}.
  */
@@ -59,6 +66,10 @@ public final class InvitationProcesses {
     public static final String REMOVE = "QB_INVITATION_REMOVE";
     public static final String SEND = "QB_INVITATION_SEND";
     public static final String MAIL = "QB_INVITATION_MAIL";
+    public static final String RESEND = "QB_INVITATION_RESEND";
+    public static final String BOUNCE = "QB_INVITATION_BOUNCE";
+    /** The subscription of {@value #BOUNCE} to the platform's {@value MailProcesses#REFUSED_EVENT}. */
+    public static final String BOUNCE_SUBSCRIPTION = "qb.invitation-bounced";
 
     public static final String MAIL_JOB = "qb.invitation-mail";
     public static final String QUEUED_TEMPLATE = "qb.system.invitations-queued";
@@ -81,6 +92,28 @@ public final class InvitationProcesses {
     public record SendOutput(UUID publicationId, int queued, int remainingToday) {}
 
     public record MailOutput(String invitationId, String status) {}
+
+    /**
+     * A mail the receiving server refused (the platform's {@link MailProcesses.Refused}, never the address).
+     *
+     * @param template  the mail's template: only {@code qb.invitation} is ours
+     * @param sourceKey the invitation's id, as {@code QB_INVITATION_MAIL} gave it
+     * @param reason    the platform's coarse reason ({@code MAILBOX_UNKNOWN} …), kept as the row's reason
+     */
+    public record BounceInput(@Size(max = 100) String template, @Size(max = 100) String sourceKey,
+        @Size(max = QbInvitations.BOUNCE_REASON_LENGTH) String reason) {
+
+        /** From the event's payload. */
+        public static BounceInput of(com.jabiz.event.DomainEvent event) {
+            Map<String, Object> payload = event.payload();
+            return new BounceInput(text(payload.get("template")), text(payload.get("sourceKey")),
+                text(payload.get("reason")));
+        }
+
+        private static String text(Object value) {
+            return value == null ? null : String.valueOf(value);
+        }
+    }
 
     static final String INPUT = "invitation.input";
     static final String OUTPUT = "invitation.output";
@@ -308,6 +341,103 @@ public final class InvitationProcesses {
             (int) (remaining - waiting.size())));
     }
 
+    // ---- resend ----------------------------------------------------------------------------------------------------
+
+    public static ProcessDefinition<InvitationRef, SendOutput, ProcessContext> resend(Limits limits) {
+        return ProcessDefinition.define(RESEND, 1, InvitationRef.class, SendOutput.class, ProcessContext.class,
+            pb -> pb
+                .description("Sends one invitation's mail again to an address that has not started.")
+                .permissions(QbPermissions.PUBLICATION_WRITE)
+                .requiresVerifiedEmail()
+                .steps(CallerChecks::refuseBanned)
+                .contextFactory((start, input) -> {
+                    ProcessContext ctx = context(start, input, null);
+                    ctx.put(ID, input.invitationId());
+                    return ctx;
+                })
+                .outputMapper(ctx -> ctx.get(OUTPUT, SendOutput.class))
+                // The sponsor's own (404 otherwise); then the list's lock and the quota's, in the order of the send.
+                .step("Load the invitation", LoadEntity.by(QbInvitations.SPONSOR_DATASET, ID, INVITATION))
+                .compute("Note its publication", (metadata, ctx) -> ctx.put(PUBLICATION_ID,
+                    uuid(ctx.get(INVITATION, EntityInstance.class).get("publicationId"))))
+                .step("Lock the list", HoldLock.<ProcessContext>exclusive(
+                    ctx -> QbInvitations.listLockName(ctx.get(PUBLICATION_ID))))
+                .step("Load the invitation again", LoadEntity.by(QbInvitations.SPONSOR_DATASET, ID, INVITATION))
+                .step("Load the publication", LoadEntity.by(QbPublications.sponsorDataset(QbPublications.PUBLICATION),
+                    PUBLICATION_ID, PUBLICATION))
+                .step("Lock the sponsor's quota", HoldLock.<ProcessContext>exclusive(
+                    ctx -> QbInvitations.quotaLockName(ctx.request().actorId())))
+                .step("Load the quota and the mail server", QueryEntities.<ProcessContext>all(
+                    QueryEntities.query(QbInvitations.QUOTA_DATASET, ctx -> EntityQuery.builder()
+                        .where(new QueryPredicate.And(List.of(
+                            new QueryPredicate.Eq("sponsorId", ctx.request().actorId()),
+                            new QueryPredicate.Eq("day", limits.day(ctx.opTime()))))).limit(1).build(), QUOTA),
+                    QueryEntities.query(QbMailServers.DEFAULT_DATASET,
+                        ctx -> QbMailServers.bySponsor(ctx.request().actorId()), MAIL_SERVER)))
+                .compute("Queue the mail again", (metadata, ctx) -> resend(ctx, limits)));
+    }
+
+    static void resend(ProcessContext ctx, Limits limits) {
+        EntityInstance publication = ctx.get(PUBLICATION, EntityInstance.class);
+        EntityInstance invitation = ctx.get(INVITATION, EntityInstance.class);
+        if (!invited(ctx, publication)) {
+            return;
+        }
+        Object status = invitation.get("status");
+        if (!InvitationStatus.SENT.equals(status)) {
+            // Only a mail that went out and was not acted on: one not sent yet goes with "send", one started stays.
+            ctx.reject(new Violation("invitationId", InvitationCodes.STATE, "The invitation is " + status,
+                Map.of("status", String.valueOf(status))));
+            return;
+        }
+        if (!PublicationStatus.LIVE.equals(publication.get("status"))) {
+            ctx.reject(new Violation("invitationId", InvitationCodes.NOT_OPEN, "The publication is "
+                + publication.get("status") + ": invitations are sent while it is live",
+                Map.of("status", String.valueOf((Object) publication.get("status")))));
+            return;
+        }
+        if (!QbMailServers.usable(Invitations.first(ctx, MAIL_SERVER))) {
+            ctx.reject(new Violation("invitationId", InvitationCodes.NO_MAIL_SERVER, "The sponsor has no verified "
+                + "mail server: invitations are sent through it", Map.of()));
+            return;
+        }
+        long sends = number(invitation.get("sentCount"));
+        if (sends >= QbInvitations.MAX_SENDS) {
+            ctx.reject(new Violation("invitationId", InvitationCodes.RESEND_LIMIT, "The address had " + sends
+                + " mails already", Map.of("max", String.valueOf(QbInvitations.MAX_SENDS))));
+            return;
+        }
+        Instant last = instant(invitation.get("lastSentAt"));
+        Instant after = last == null ? null : last.plus(QbInvitations.RESEND_AFTER);
+        if (after != null && ctx.opTime().isBefore(after)) {
+            ctx.reject(new Violation("invitationId", InvitationCodes.RESEND_TOO_SOON, "The last mail went out at "
+                + last + "; the next one can go at " + after, Map.of("after", after.toString())));
+            return;
+        }
+        EntityInstance quota = Invitations.first(ctx, QUOTA);
+        long sent = quota == null ? 0 : number(quota.get("sent"));
+        long remaining = limits.sendsPerDay() - sent;
+        if (remaining < 1) {
+            ctx.reject(new Violation("invitationId", InvitationCodes.QUOTA, "1 invitation to send, none left of "
+                + "today's " + limits.sendsPerDay(), Map.of("waiting", "1", "remaining", "0",
+                    "perDay", String.valueOf(limits.sendsPerDay()))));
+            return;
+        }
+        ctx.changes().update(QbInvitations.INVITATION, invitation.id(), invitation.version(),
+            Map.of("status", InvitationStatus.QUEUED));
+        if (quota == null) {
+            Map<String, Object> values = new LinkedHashMap<>();
+            values.put("sponsorId", ctx.request().actorId());
+            values.put("day", limits.day(ctx.opTime()));
+            values.put("sent", BigDecimal.ONE);
+            ctx.changes().insert(QbInvitations.QUOTA, values);
+        } else {
+            ctx.changes().update(QbInvitations.QUOTA, quota.id(), quota.version(),
+                Map.of("sent", BigDecimal.valueOf(sent + 1)));
+        }
+        ctx.put(OUTPUT, new SendOutput(uuid(publication.id()), 1, (int) (remaining - 1)));
+    }
+
     // ---- mail (the job's item) ---------------------------------------------------------------------------------------
 
     public static ProcessDefinition<InvitationRef, MailOutput, ProcessContext> mail(MailValues values, String appPath) {
@@ -352,10 +482,78 @@ public final class InvitationProcesses {
             // platform's.
             .step("Send the invitation", SendMail.<ProcessContext>via(ctx -> sending(ctx)
                     ? String.valueOf((Object) Invitations.first(ctx, LIST).get("publisherId")) : null)
+                // Q119e-2 (platform decision D87): the row's id comes back with jabiz.mail.refused.
+                .source(ctx -> sending(ctx) ? String.valueOf(Invitations.first(ctx, LIST).id()) : null)
                 .when(ctx -> sending(ctx) && live(ctx) && serverUsable(ctx), InvitationMails.INVITATION,
                     ctx -> MailRecipient.address(Invitations.first(ctx, LIST).get("email"), null),
                     mailParams(values, appPath)))
             .compute("Record the send", (metadata, ctx) -> recordSend(ctx)));
+    }
+
+    // ---- bounce (the platform's jabiz.mail.refused) ------------------------------------------------------------------
+
+    /**
+     * Q119e-2: the receiving server refused an invitation's address when it was sent (platform decision D87). A row
+     * still {@code SENT} becomes {@code BOUNCED} with the reason; anything else is left as it is: a removed row, one
+     * the invitee started through an earlier mail, one queued again, one bounced already (a repeated delivery).
+     * The mail counted in the day's quota and in {@code sentCount}: the server was tried, so nothing is given back.
+     */
+    public static ProcessDefinition<BounceInput, MailOutput, ProcessContext> bounce() {
+        return ProcessDefinition.define(BOUNCE, 1, BounceInput.class, MailOutput.class, ProcessContext.class, pb -> pb
+            .description("Marks an invitation bounced when the receiving server refused its address.")
+            .permissions(QbPermissions.PUBLICATION_SYSTEM)
+            .internal()
+            .contextFactory((start, input) -> {
+                ProcessContext ctx = context(start, input, null);
+                ctx.put(ID, ours(input));
+                return ctx;
+            })
+            .outputMapper(ctx -> ctx.get(OUTPUT, MailOutput.class))
+            .step("Load the invitation", QueryEntities.<ProcessContext>of(QbInvitations.DEFAULT_DATASET,
+                ctx -> byId(ctx.get(ID)), LIST))
+            .step("Lock the list", HoldLock.<ProcessContext>exclusive(ctx -> {
+                EntityInstance invitation = Invitations.first(ctx, LIST);
+                return invitation == null ? null : QbInvitations.listLockName(invitation.get("publicationId"));
+            }))
+            .step("Load the invitation again", QueryEntities.<ProcessContext>of(QbInvitations.DEFAULT_DATASET,
+                ctx -> byId(Invitations.first(ctx, LIST) == null ? null : ctx.get(ID)), LIST))
+            .compute("Record the bounce", (metadata, ctx) -> recordBounce(ctx)));
+    }
+
+    /**
+     * The invitation's id (as the job hands it to {@code QB_INVITATION_MAIL}: text) when the refused mail is an
+     * invitation with a key that is one; otherwise null.
+     */
+    static String ours(BounceInput input) {
+        if (input == null || !InvitationMails.INVITATION.name().equals(input.template())
+            || input.sourceKey() == null) {
+            return null;
+        }
+        try {
+            return UUID.fromString(input.sourceKey()).toString();
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    static void recordBounce(ProcessContext ctx) {
+        EntityInstance invitation = Invitations.first(ctx, LIST);
+        if (invitation == null) {
+            Object id = ctx.get(ID);
+            ctx.put(OUTPUT, new MailOutput(id == null ? null : String.valueOf(id), null));
+            return;
+        }
+        if (InvitationStatus.SENT.equals(invitation.get("status"))) {
+            BounceInput input = ctx.get(INPUT, BounceInput.class);
+            Map<String, Object> next = new LinkedHashMap<>();
+            next.put("status", InvitationStatus.BOUNCED);
+            next.put("bouncedAt", ctx.opTime());
+            next.put("bounceReason", input.reason() == null || input.reason().isBlank() ? "OTHER" : input.reason());
+            ctx.changes().update(QbInvitations.INVITATION, invitation.id(), invitation.version(), next);
+            ctx.put(OUTPUT, new MailOutput(String.valueOf(invitation.id()), InvitationStatus.BOUNCED));
+            return;
+        }
+        ctx.put(OUTPUT, new MailOutput(String.valueOf(invitation.id()), invitation.get("status")));
     }
 
     private static EntityQuery byId(Object invitationId) {
@@ -465,6 +663,11 @@ public final class InvitationProcesses {
 
     static long number(Object value) {
         return value == null ? 0 : new BigDecimal(value.toString()).longValueExact();
+    }
+
+    static Instant instant(Object value) {
+        return value == null ? null : value instanceof java.time.OffsetDateTime time ? time.toInstant()
+            : value instanceof Instant time ? time : Instant.parse(value.toString());
     }
 
     static UUID uuid(Object value) {

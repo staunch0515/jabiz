@@ -2,6 +2,7 @@ package com.jabiz.quizbuks.invitation;
 
 import com.jabiz.dataset.DatasetDefinition;
 import com.jabiz.entity.EntityDefinition;
+import com.jabiz.event.EventSubscription;
 import com.jabiz.job.JobDefinition;
 import com.jabiz.job.JobItems;
 import com.jabiz.mail.MailTemplate;
@@ -13,6 +14,7 @@ import com.jabiz.quizbuks.publishing.PublisherKind;
 import com.jabiz.quizbuks.messaging.MailValues;
 import com.jabiz.quizbuks.operator.OperatorScopes;
 import com.jabiz.context.RequestContext;
+import com.jabiz.runtime.mail.MailProcesses;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -83,6 +85,17 @@ public class InvitationConfig {
                 .fixed("publisherKind", PublisherKind.SPONSOR)));
     }
 
+    /** Q119e (board S19b): the sponsor's own daily counts, read only, for "今天还能发 N 封". */
+    @Bean
+    DatasetDefinition qbSponsorInvitationQuotaDataset() {
+        return DatasetDefinition.define(QbInvitations.SPONSOR_QUOTA_DATASET, d -> d
+            .targetEntityType(QbInvitations.QUOTA)
+            .permissions(QbPermissions.PUBLICATION_WRITE, QbPermissions.SPONSOR_VIEW_WRITE)
+            .policy(p -> p.readOnly(true).allowTimeTravel(false))
+            .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef))
+            .scope(s -> s.fromContext("sponsorId", "actorId", RequestContext::actorId)));
+    }
+
     /** The invitations a taker's account claimed, read only: the publication page shows an invited publication by them. */
     @Bean
     DatasetDefinition qbMyInvitationDataset() {
@@ -112,7 +125,8 @@ public class InvitationConfig {
             .item(InvitationStatus.QUEUED, "en", "Sending", "zh", "发送中", "ja", "送信中")
             .item(InvitationStatus.SENT, "en", "Sent", "zh", "已发送", "ja", "送信済み")
             .item(InvitationStatus.STARTED, "en", "Started", "zh", "已开始答题", "ja", "回答開始")
-            .item(InvitationStatus.ANSWERED, "en", "Answered", "zh", "已答题", "ja", "回答済み"));
+            .item(InvitationStatus.ANSWERED, "en", "Answered", "zh", "已答题", "ja", "回答済み")
+            .item(InvitationStatus.BOUNCED, "en", "Bounced", "zh", "邮件退回", "ja", "メール不達"));
     }
 
     @Bean
@@ -138,10 +152,31 @@ public class InvitationConfig {
     }
 
     @Bean
+    ProcessDefinition<InvitationProcesses.InvitationRef, InvitationProcesses.SendOutput, ProcessContext>
+        qbInvitationResend() {
+        return InvitationProcesses.resend(limits);
+    }
+
+    @Bean
     ProcessDefinition<InvitationProcesses.InvitationRef, InvitationProcesses.MailOutput, ProcessContext>
         qbInvitationMailProcess(MailValues values,
             @Value("${jabiz.security.entries.app.app-path:/}") String appPath) {
         return InvitationProcesses.mail(values, appPath);
+    }
+
+    /** Q119e-2: an invitation whose address the receiving server refused (platform decision D87). */
+    @Bean
+    ProcessDefinition<InvitationProcesses.BounceInput, InvitationProcesses.MailOutput, ProcessContext>
+        qbInvitationBounceProcess() {
+        return InvitationProcesses.bounce();
+    }
+
+    @Bean
+    EventSubscription<InvitationProcesses.BounceInput> qbInvitationBouncedSubscription(
+        ProcessDefinition<InvitationProcesses.BounceInput, InvitationProcesses.MailOutput, ProcessContext>
+            qbInvitationBounceProcess) {
+        return EventSubscription.of(InvitationProcesses.BOUNCE_SUBSCRIPTION, MailProcesses.REFUSED_EVENT,
+            qbInvitationBounceProcess, InvitationProcesses.BounceInput::of);
     }
 
     /** Every minute: the queued invitations, each mail in a transaction of its own (platform decision D42). */

@@ -17,6 +17,13 @@ import { PUBLISHING_CODE, PUBLISHING_DATASET, PUBLISHING_DICTIONARY, PUBLISHING_
 export type RewardMethod = 'PLATFORM' | 'SPONSOR_CASH' | 'OFFLINE_REDEEM' | 'DIGITAL_PRIZE'
 export const REWARD_METHODS: readonly RewardMethod[] = ['PLATFORM', 'SPONSOR_CASH', 'OFFLINE_REDEEM', 'DIGITAL_PRIZE']
 export const REDEEM_DESCRIPTION_LENGTH = 500
+/** Q123e: the longest prize name (`PrizeNames.LENGTH`). */
+export const PRIZE_NAME_LENGTH = 40
+
+/** Q123e: whether the method has a prize with a name of its own: collected at the Sponsor's place, or digital. */
+export function namedPrizeMethod(method: RewardMethod): boolean {
+  return method === 'OFFLINE_REDEEM' || method === 'DIGITAL_PRIZE'
+}
 
 /**
  * `publishing.DigitalDelivery` (Q33, dictionary `digital-delivery`): how a digital prize reaches the winner. A pool
@@ -93,6 +100,8 @@ export interface Publication {
   /** How the reward reaches the taker (Q22); a prize at the sponsor's place is described. */
   rewardMethod: RewardMethod
   redeemDescription: string | null
+  /** Q123e: the prize's name the takers see ("古树普洱试饮装 1 份"); none for the Kudos and cash. */
+  prizeName: string | null
   /** Q89b-1: the confirmed purchase of another sponsor's goods the prize is (none: the sponsor's own prize). */
   benefitPurchaseId: string | null
   /** A digital prize (Q33): how it reaches the winner, what it is, and the days a sponsor has to send one by hand. */
@@ -190,8 +199,12 @@ export interface PublicationRow {
   regions: string[]
   starts: number
   completions: number
+  /** Q119a: the completions that passed (the rows show answered and passed). */
+  passes: number
   winners: number
   maxWinners: number | null
+  /** S1: what one winner's reward is worth (the publication's highest reward); absent where not read. */
+  rewardValue?: string | null
   spent: string
   /** Q88b: the entry fees its takers paid. */
   entryFees: string
@@ -245,6 +258,8 @@ export interface SaveInput {
   baseRevision: number | null
   rewardMethod: RewardMethod
   redeemDescription: string | null
+  /** Q123e: the prize's name, with a prize collected at the Sponsor's place or a digital one only. */
+  prizeName?: string | null
   /**
    * Q33, with a digital prize only. The shared content is a secret the server seals and never reads back: left out
    * (blank in the form), the one saved stays.
@@ -278,8 +293,9 @@ export interface PublicationAssets {
 
 /** Q73b: the publication's own texts that are translated (`PublicationLanguages.FIELDS`). */
 export type PublicationTextField = 'name' | 'redeemDescription' | 'digitalDescription' | 'referralDescription'
+  | 'prizeName'
 export const PUBLICATION_TEXT_FIELDS: readonly PublicationTextField[] = ['name', 'redeemDescription',
-  'digitalDescription', 'referralDescription']
+  'digitalDescription', 'referralDescription', 'prizeName']
 
 /** The languages of a column (`zh,en`), the platform's only, in its order. */
 export function languagesOf(value: unknown): ContentLanguage[] {
@@ -431,6 +447,7 @@ export function toPublication(row: Row): Publication {
     exposureRequested: numOrNull(row.exposureRequested),
     rewardMethod: methodOf(row.rewardMethod),
     redeemDescription: str(row.redeemDescription),
+    prizeName: str(row.prizeName),
     benefitPurchaseId: str(row.benefitPurchaseId),
     digitalDelivery: deliveryOf(row.digitalDelivery),
     digitalDescription: str(row.digitalDescription),
@@ -511,6 +528,8 @@ async function readTierRows(publicationId: string): Promise<Row[]> {
 export interface PublicationSearch {
   q?: string
   status?: PublicationStatus | null
+  /** Q119a: only these states (a group of the list: running, scheduled and in review, …); with `status`, both apply. */
+  statuses?: readonly PublicationStatus[]
   /** Only the running publications whose exposures bought are running low (the home's to-do item). */
   exposureLow?: boolean
   sorts?: Sort[]
@@ -519,9 +538,10 @@ export interface PublicationSearch {
 }
 
 /** The sponsor's publications, one page, counted. */
-export async function searchPublications({ q, status, exposureLow, sorts, offset, limit }: PublicationSearch) {
+export async function searchPublications({ q, status, statuses, exposureLow, sorts, offset, limit }: PublicationSearch) {
   const text = q?.trim()
   const filters: Filter[] = status ? [{ field: 'status', op: 'eq', value: status }] : []
+  if (statuses) filters.push({ field: 'status', op: 'in', values: [...statuses] })
   const page = await runQuery<Row>(PUBLISHING_TEMPLATE.publications, {
     params: { ...(text ? { q: text } : {}), ...(exposureLow ? { exposureLow: true } : {}) },
     filters,
@@ -544,8 +564,10 @@ export async function searchPublications({ q, status, exposureLow, sorts, offset
       regions: regionsOf(row.regions),
       starts: num(row.starts),
       completions: num(row.completions),
+      passes: num(row.passes),
       winners: num(row.winners),
       maxWinners: numOrNull(row.maxWinners),
+      rewardValue: str(row.rewardValue),
       spent: String(row.spent ?? '0'),
       entryFees: String(row.entryFees ?? '0'),
       budgetCap: str(row.budgetCap),
@@ -1009,6 +1031,8 @@ export interface PublicationForm {
   tiers: TierDraft[]
   rewardMethod: RewardMethod
   redeemDescription: string
+  /** Q123e: the prize's name as typed. */
+  prizeName: string
   /** Q89b-1: the purchase the prize is ('' for the sponsor's own prize). */
   benefitPurchaseId: string
   /** Q33: the digital prize's delivery, description and send days as typed; the shared content as typed now only. */
@@ -1071,6 +1095,7 @@ export function formOf(detail: PublicationDetail | null): PublicationForm {
     exposureRequested: text(p?.exposureRequested),
     rewardMethod: p?.rewardMethod ?? 'PLATFORM',
     redeemDescription: p?.redeemDescription ?? '',
+    prizeName: p?.prizeName ?? '',
     benefitPurchaseId: p?.benefitPurchaseId ?? '',
     digitalDelivery: p?.digitalDelivery ?? null,
     digitalDescription: p?.digitalDescription ?? '',
@@ -1198,6 +1223,9 @@ export function inputOf(form: PublicationForm, publicationId: string | null, bas
       rewardMethod: form.rewardMethod,
       redeemDescription: form.rewardMethod === 'OFFLINE_REDEEM' && form.redeemDescription.trim()
         ? form.redeemDescription.trim() : null,
+      // Q123e: the name travels only with a prize that has one; blank is none (the server then takes the description's
+      // first sentence, and asks for it on submitting).
+      ...(namedPrizeMethod(form.rewardMethod) ? { prizeName: form.prizeName.trim() || null } : {}),
       // Q89b-1, Q89b-2: a prize collected at a provider's place or a digital prize draws on a purchase.
       ...((form.rewardMethod === 'OFFLINE_REDEEM' || form.rewardMethod === 'DIGITAL_PRIZE') && form.benefitPurchaseId
         ? { benefitPurchaseId: form.benefitPurchaseId } : {}),
@@ -1275,7 +1303,7 @@ export function nextTier(tiers: readonly TierDraft[], fullScore: number | null):
 
 /** The fields of the publication the pages name (`entity.QbPublication.<field>` on the server). */
 export const PUBLICATION_FIELDS = ['name', 'versionId', 'regions', 'startAt', 'endAt', 'timeLimitSec', 'passScore',
-  'pickCount', 'pickByDifficulty', 'entryFee', 'budgetCap', 'maxWinners', 'rewardMethod', 'redeemDescription', 'digitalDelivery', 'digitalDescription',
+  'pickCount', 'pickByDifficulty', 'entryFee', 'budgetCap', 'maxWinners', 'rewardMethod', 'redeemDescription', 'prizeName', 'digitalDelivery', 'digitalDescription',
   'digitalSendDays', 'digitalContent', 'audience', 'referral', 'benefitPurchaseId'] as const
 export type PublicationField = (typeof PUBLICATION_FIELDS)[number]
 
@@ -1454,6 +1482,11 @@ export interface StaffMember {
   userId: string
   displayName: string | null
   addedAt: string
+  /** Q119g (S34): the sponsor's prizes they handed over this month (the deployment's zone), and when they last did. */
+  monthCount: number
+  lastRedeemedAt: string | null
+  /** The month monthCount counts (1–12, the deployment's zone). */
+  month: number
 }
 
 type StaffOutput = { userId: string; changed: boolean }
@@ -1465,20 +1498,30 @@ export const addStaff = (userId: string) => runProcess<StaffOutput>(PUBLISHING_P
 
 export const removeStaff = (userId: string) => runProcess<StaffOutput>(PUBLISHING_PROCESS.staffRemove, { userId })
 
+/** The counts cover the month of the server's now (`minuteNow()`). */
 export async function readStaff(): Promise<StaffMember[]> {
-  const page = await runQuery<Row>(PUBLISHING_TEMPLATE.staff, { limit: 100 })
+  const page = await runQuery<Row>(PUBLISHING_TEMPLATE.staff, { params: { at: minuteNow() }, limit: 100 })
   return page.items.map((row) => ({
     userId: String(row.userId),
     displayName: row.displayName == null ? null : String(row.displayName),
     addedAt: String(row.addedAt),
+    monthCount: Number(row.monthCount ?? 0),
+    lastRedeemedAt: row.lastRedeemedAt == null ? null : String(row.lastRedeemedAt),
+    month: Number(row.month),
   }))
 }
 
 // ---- the invitation list (Q25) -------------------------------------------------------------------------------------
 
-/** `invitation.InvitationStatus`. */
-export type InvitationStatus = 'ADDED' | 'QUEUED' | 'SENT' | 'STARTED' | 'ANSWERED'
-export const INVITATION_STATUSES: readonly InvitationStatus[] = ['ADDED', 'QUEUED', 'SENT', 'STARTED', 'ANSWERED']
+/** `invitation.InvitationStatus` (Q119e B1: `BOUNCED`, the mail came back). */
+export type InvitationStatus = 'ADDED' | 'QUEUED' | 'SENT' | 'STARTED' | 'ANSWERED' | 'BOUNCED'
+export const INVITATION_STATUSES: readonly InvitationStatus[] = ['ADDED', 'QUEUED', 'SENT', 'STARTED', 'ANSWERED',
+  'BOUNCED']
+/**
+ * The list's filters (Q119e, board S19b; the template's `group`): not sent yet (added or sending), sent and not
+ * started, started or answered, came back.
+ */
+export type InvitationGroup = 'UNSENT' | 'SENT' | 'STARTED' | 'BOUNCED'
 /** How many addresses one call of `QB_INVITATION_ADD` takes (`QbInvitations.MAX_PER_CALL`). */
 export const INVITATIONS_PER_CALL = 500
 
@@ -1494,6 +1537,12 @@ export interface InvitationRow {
   answeredAt: string | null
   score: number | null
   reward: string | null
+  /** Q119e: whether the answer passed, and whether its prize was collected. */
+  passed: boolean | null
+  prizeTaken: boolean
+  /** Q119e B1: when and why the mail came back. */
+  bouncedAt: string | null
+  bounceReason: string | null
 }
 
 export interface InvitationSummary {
@@ -1503,21 +1552,26 @@ export interface InvitationSummary {
   sent: number
   started: number
   answered: number
+  /** Q119e: of the answered, how many passed; how many mails came back. */
+  passed: number
+  bounced: number
 }
 
 export interface InvitationSearch {
   publicationId: string
   q?: string
   status?: InvitationStatus | null
+  group?: InvitationGroup | null
   offset: number
   limit: number
 }
 
-export async function searchInvitations({ publicationId, q, status, offset, limit }: InvitationSearch) {
+export async function searchInvitations({ publicationId, q, status, group, offset, limit }: InvitationSearch) {
   const params: Record<string, unknown> = { publicationId }
   const text = q?.trim()
   if (text) params.q = text
   if (status) params.status = status
+  if (group) params.group = group
   const page = await runQuery<Row>(PUBLISHING_TEMPLATE.invitations, { params, offset, limit, count: true })
   return {
     total: page.total,
@@ -1532,6 +1586,10 @@ export async function searchInvitations({ publicationId, q, status, offset, limi
       answeredAt: str(row.answeredAt),
       score: numOrNull(row.score),
       reward: str(row.reward),
+      passed: row.passed == null ? null : bool(row.passed),
+      prizeTaken: bool(row.prizeTaken),
+      bouncedAt: str(row.bouncedAt),
+      bounceReason: str(row.bounceReason),
     })),
   }
 }
@@ -1540,7 +1598,7 @@ export async function readInvitationSummary(publicationId: string): Promise<Invi
   const page = await runQuery<Row>(PUBLISHING_TEMPLATE.invitationSummary, { params: { publicationId }, limit: 1 })
   const row = page.items[0] ?? {}
   return { total: num(row.total), added: num(row.added), queued: num(row.queued), sent: num(row.sent),
-    started: num(row.started), answered: num(row.answered) }
+    started: num(row.started), answered: num(row.answered), passed: num(row.passed), bounced: num(row.bounced) }
 }
 
 /** The addresses typed or pasted, one per line or separated by commas, semicolons or spaces; duplicates kept once. */
@@ -1557,6 +1615,12 @@ export const removeInvitation = (invitationId: string) =>
   runProcess<{ invitationId: string }>(PUBLISHING_PROCESS.invitationRemove, { invitationId })
 export const sendInvitations = (publicationId: string) =>
   runProcess<SendInvitationsOutput>(PUBLISHING_PROCESS.invitationSend, { publicationId })
+/**
+ * Q119e §3 B3: one sent invitation's mail once more. The server refuses it within 24 hours of the last mail
+ * (`QB_INVITATION_RESEND_TOO_SOON`), after three mails (`QB_INVITATION_RESEND_LIMIT`) or past the day's quota.
+ */
+export const resendInvitation = (invitationId: string) =>
+  runProcess<SendInvitationsOutput>(PUBLISHING_PROCESS.invitationResend, { invitationId })
 
 // ---- the sponsor's own mail server (Q29) -----------------------------------------------------------------------------
 
@@ -1627,6 +1691,14 @@ export interface AudienceCount {
   /** The count rounded down to tens; null when fewer than `fewerThan`. */
   count: number | null
   fewerThan: number | null
+  /** Q119d: with the order given, the takers meeting each condition and those before it, rounded the same way. */
+  steps?: AudienceStep[]
+}
+
+export interface AudienceStep {
+  key: string
+  count: number | null
+  fewerThan: number | null
 }
 
 /** The query of a publication's conditions: apart from the publications' (a draft's save sets it from what it sent). */
@@ -1654,13 +1726,17 @@ export function conditionsOf(rows: readonly Row[]): Condition[] {
     }
     byKey.set(key, condition)
   }
-  return CRITERIA.flatMap((criterion) => {
+  const builtIn = CRITERIA.flatMap((criterion) => {
     const condition = byKey.get(criterion.key)
     if (!condition) return []
     return [condition.options
       ? { ...condition, options: criterion.options.filter((option) => condition.options!.includes(option)) }
       : condition]
   })
+  // Q119d: the Sponsor's custom items' conditions (c-…), after the built-in ones; their options as stored.
+  const custom = [...byKey.values()].filter((condition) => condition.key.startsWith('c-'))
+    .map((condition) => (condition.options ? { ...condition, options: [...condition.options].sort() } : condition))
+  return [...builtIn, ...custom]
 }
 
 /** Replaces a draft's conditions with these (none: everybody in its regions). */
@@ -1668,14 +1744,19 @@ export const saveConditions = (publicationId: string, baseRevision: number | nul
   runProcess<PublicationOutput>(AUDIENCE.conditionsSave, { publicationId, baseRevision, criteria })
 
 /** How many takers the saved regions and conditions reach now, rounded. */
-export const countAudience = (publicationId: string) =>
-  runProcess<AudienceCount>(AUDIENCE.count, { publicationId })
+export const countAudience = (publicationId: string, order: readonly string[] = []) =>
+  runProcess<AudienceCount>(AUDIENCE.count, { publicationId, order: [...order] })
 
 // ---- Q47c: rule fees ----------------------------------------------------------------------------------------------
 
-/** `AudienceBilling.Item`: a charged rule the draft uses, at the daily price that applies to the sponsor. */
+/**
+ * `AudienceBilling.Item`: a charged criterion the draft uses, at its rule's daily price for the sponsor. Each custom
+ * item is a line of its own (Q119d §9), priced as the rule `custom`.
+ */
 export interface FeeItem {
   ruleKey: string
+  /** Absent in a quote made before Q119d §9 (a rule's line). */
+  criterionKey?: string
   dailyPrice: number
 }
 

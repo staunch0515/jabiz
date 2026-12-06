@@ -316,7 +316,7 @@ params:
 
 | 项目 | 处理 | 理由 |
 |---|---|---|
-| 奖励方式 | 只允许线下兑换 `OFFLINE_REDEEM`，须写 `redeemDescription`；其余一律拒绝：<br>• Kudos（`PLATFORM`）<br>• 数字奖品（`DIGITAL_PRIZE`）<br>• 发起方现金（`SPONSOR_CASH`）| 未写奖励方式按 PLATFORM，送审时被 `REWARD_KUDOS_DISABLED` 拒绝（`PublicationEditing:307-321`），所以每个发布都必须写 `rewardMethod`。数字奖品排除：码是秘密，"由发起方发送"的方式也要发起方在场 |
+| 奖励方式 | **Q119m 起另允许数字奖品 `DIGITAL_PRIZE`**（不动钱；码池与共用码的码只由测试系统的样板以 `sampleDigital` 编出，正式系统拒绝；档位奖励额对线下与数字奖品只是"值多少"，不再要求为 0；`plans/impl/Q119m.md`）。原定：只允许线下兑换 `OFFLINE_REDEEM`，须写 `redeemDescription`；其余一律拒绝：<br>• Kudos（`PLATFORM`）<br>• 数字奖品（`DIGITAL_PRIZE`）<br>• 发起方现金（`SPONSOR_CASH`）| 未写奖励方式按 PLATFORM，送审时被 `REWARD_KUDOS_DISABLED` 拒绝（`PublicationEditing:307-321`），所以每个发布都必须写 `rewardMethod`。数字奖品排除：码是秘密，"由发起方发送"的方式也要发起方在场 |
 | 档位奖励额与 `budgetCap` | 只允许 0 | 非 0 只对 Kudos 有意义 |
 | 预付款（受众费、分发费、曝光费，F-M5） | 运营商不设价格（分发费无价即为 0）；拒绝要付费的受众规则与他人视频（`sharedVideo`） | 不产生预留 |
 | 报名费、加值、赠送额度（`QB_FEE_CREDIT_ONBOARDING`）、运营商价格、银行设定 | 不在配置中 | 以后由人照常办理（报告列出） |

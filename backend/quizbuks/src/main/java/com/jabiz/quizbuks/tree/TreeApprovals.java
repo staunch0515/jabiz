@@ -44,6 +44,12 @@ public final class TreeApprovals {
         content.put("versionNo", String.valueOf((Object) version.get("versionNo")));
         content.put("name", text(version.get("name")));
         content.put("description", text(version.get("description")));
+        // Q118a2-2: the kind is reviewed with the version; written only when not the default, so a knowledge graph's
+        // version hashes as before.
+        String kind = TreeProcesses.kindOf(version);
+        if (!TreeRules.KIND_KNOWLEDGE.equals(kind)) {
+            content.put("kind", kind);
+        }
         List<Map<String, Object>> nodes = new ArrayList<>();
         defs.stream().sorted(Comparator.comparing(def -> String.valueOf((Object) def.get("nodeId")))).forEach(def -> {
             Map<String, Object> node = new LinkedHashMap<>();
@@ -62,6 +68,11 @@ public final class TreeApprovals {
             Map<String, String> certificate = TreeProcesses.certificateOf(def);
             if (certificate != null) {
                 node.put("certificateNames", new java.util.TreeMap<>(certificate).toString());
+            }
+            // Q118a2: the achievement it grants, likewise (written only when set: a version without one hashes as
+            // before).
+            if (def.get("achievementId") != null) {
+                node.put("achievementId", String.valueOf((Object) def.get("achievementId")));
             }
             nodes.add(node);
         });
@@ -90,7 +101,7 @@ public final class TreeApprovals {
         return shown + " v" + version.get("versionNo");
     }
 
-    static TreeProcesses.ApprovalResultInput resultInput(DomainEvent event) {
+    public static TreeProcesses.ApprovalResultInput resultInput(DomainEvent event) {
         Map<String, Object> payload = event.payload();
         return new TreeProcesses.ApprovalResultInput(text(payload, "subject"), text(payload, "entityId"),
             text(payload, "status"), text(payload, "requestId"), text(payload, "preparerId"),

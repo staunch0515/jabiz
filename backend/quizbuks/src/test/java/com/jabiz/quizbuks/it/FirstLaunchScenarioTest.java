@@ -3,6 +3,7 @@ package com.jabiz.quizbuks.it;
 import com.jabiz.context.RequestContext;
 import com.jabiz.quizbuks.QuizbuksApp;
 import com.jabiz.runtime.context.RequestContexts;
+import com.jabiz.runtime.event.OutboxDeliverer;
 import com.jabiz.runtime.firstlaunch.FirstLaunchExit;
 import com.jabiz.runtime.firstlaunch.FirstLaunchRun;
 import com.jabiz.runtime.firstlaunch.FirstLaunchRuns;
@@ -12,6 +13,7 @@ import com.jabiz.runtime.test.scenario.ScenarioReplay;
 import com.jabiz.runtime.test.scenario.ScenarioRunner;
 import com.jabiz.runtime.test.scenario.SnapshotStore;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -23,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -39,6 +42,7 @@ class FirstLaunchScenarioTest {
     /** The sample, from the module's directory (where Gradle runs the tests). */
     static final Path SAMPLE = Path.of("../../docs/quizbuks/first-launch-sample/first-launch.yml");
     static final Duration CONTENT_PHASE = Duration.ofMinutes(3);
+    static final Duration DELIVERY = Duration.ofMinutes(1);
     static final List<Integer> EXITS = new CopyOnWriteArrayList<>();
 
     /** A failed run ends the application ({@code System.exit} without this): the test records the code instead. */
@@ -53,6 +57,7 @@ class FirstLaunchScenarioTest {
     private static final RequestContext SYSTEM = RequestContext.system(Locale.ENGLISH, "first-launch-scenario");
 
     @Test
+    @Timeout(value = 10, unit = TimeUnit.MINUTES)
     void theSampleLaunchesAndExpiresWithItsReport() throws Exception {
         assertThat(Files.isRegularFile(SAMPLE)).as("the sample " + SAMPLE.toAbsolutePath()).isTrue();
         Scenario scenario = ScenarioReplay.load(SCENARIO);
@@ -63,10 +68,30 @@ class FirstLaunchScenarioTest {
             FirstLaunchRuns runs = started.context().getBean(FirstLaunchRuns.class);
             FirstLaunchRun run = awaitContent(runs);
             assertThat(run.state()).as("the content phase").isEqualTo(FirstLaunchRun.State.CONTENT_DONE);
+            // The content phase's events (the approvals, then the publications going live) are delivered in the
+            // background; delivering what is left now, on the content phase's clock, keeps the mails they send (the
+            // publication's approval) from landing at whichever step of the replay the poll happens to meet.
+            OutboxDeliverer deliverer = started.context().getBean(OutboxDeliverer.class);
+            deliverRemaining(deliverer);
             ScenarioRunner.Result result = new ScenarioRunner(started.context()).run(scenario);
             assertThat(current(runs).state()).as("after the deadline").isEqualTo(FirstLaunchRun.State.EXPIRED);
             assertThat(EXITS).isEmpty();
             SnapshotStore.verify(result);
+        }
+    }
+
+    /**
+     * Delivers until nothing is due. Bounded: an attempt refused as busy does not count towards the attempts, so a
+     * consumer that stays busy would otherwise keep the loop going (CI's shard would hang rather than fail).
+     */
+    private static void deliverRemaining(OutboxDeliverer deliverer) {
+        long end = System.nanoTime() + DELIVERY.toNanos();
+        int rounds = 0;
+        while (deliverer.deliverPending().block() > 0) {
+            rounds++;
+            if (System.nanoTime() > end) {
+                throw new AssertionError("Events were still due after " + rounds + " rounds of delivery");
+            }
         }
     }
 

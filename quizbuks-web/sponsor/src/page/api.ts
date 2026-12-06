@@ -15,6 +15,28 @@ export const HANDLE_PATTERN = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/
 export const HANDLE_LENGTH = 30
 export const HEADLINE_LENGTH = 120
 export const WEBSITE_LENGTH = 300
+/** Q119k: `QbSponsorPages.COVER_ALT_LENGTH`, `SOCIAL_KINDS` and `SOCIAL_HANDLE_PATTERN`. */
+export const COVER_ALT_LENGTH = 120
+export const SOCIAL_KINDS = ['INSTAGRAM', 'X', 'FACEBOOK', 'YOUTUBE', 'TIKTOK', 'LINE'] as const
+export type SocialKind = (typeof SOCIAL_KINDS)[number]
+export const SOCIAL_HANDLE_PATTERN = /^[A-Za-z0-9._-]{1,50}$/
+
+/** A social account of the page: its kind and its name without the `@`. */
+export interface Social {
+  kind: SocialKind
+  handle: string
+}
+
+/** The stored accounts (`[{kind, handle}]` as JSON), the known kinds only. */
+export function socialsOf(value: unknown): Social[] {
+  try {
+    const parsed: unknown = typeof value === 'string' && value ? JSON.parse(value) : []
+    return Array.isArray(parsed) ? parsed.filter((s): s is Social => !!s && typeof s.handle === 'string'
+      && (SOCIAL_KINDS as readonly string[]).includes(s.kind)).map((s) => ({ kind: s.kind, handle: s.handle })) : []
+  } catch {
+    return []
+  }
+}
 
 /** The sponsor's own page as stored. */
 export interface MySponsorPage {
@@ -23,6 +45,9 @@ export interface MySponsorPage {
   headline: string
   cover: string | null
   website: string | null
+  /** Q119k: the social accounts and the cover's description. */
+  socials: Social[]
+  coverAlt: string | null
   status: SponsorPageStatus
   rejectReason: string | null
   takedownReason: string | null
@@ -44,6 +69,9 @@ export interface SponsorPageInput {
   headline: string
   cover: string | null
   website: string | null
+  /** Q119k: left out, the stored ones stay. */
+  socials?: Social[]
+  coverAlt?: string | null
   baseRevision: number | null
   /** Q73c: the languages offered, the main one first; none: its own language only. */
   languages?: ContentLanguage[]
@@ -85,6 +113,8 @@ export async function readMySponsorPage(): Promise<MySponsorPage | null> {
     headline: String(row.headline ?? ''),
     cover: text(row.cover),
     website: text(row.website),
+    socials: socialsOf(row.socials),
+    coverAlt: text(row.coverAlt),
     status: row.status as SponsorPageStatus,
     rejectReason: text(row.rejectReason),
     takedownReason: text(row.takedownReason),

@@ -1,15 +1,22 @@
 /*---
 id: qb.sponsor.quizzes
 description: >-
-  The sponsor's own quizzes, not removed (M-20), and whether published; searched by title, by the names (in any
-  language) of their topics of the word list and by their custom words, ignoring case (F-S6)
-entities: [QbQuiz, QbPublication, QbTopic]
+  The sponsor's own quizzes, not removed (M-20), and whether published, with how many of their publications run and
+  how many Takers completed them (Q119a); searched by title, by the names (in any language) of their topics of the word
+  list, by their custom words and, Q119o (S8), by their questions' stems, ignoring case (F-S6); Q119o: each of their
+  publications, drafts too, as the list's "used" column says them
+entities: [QbQuiz, QbPublication, QbPublicationCounter, QbTopic, QbQuestion, QbTree, QbTreeNode, QbTreeNodeDef]
 datasets:
   QbQuiz: urn:jabiz:dataset:sponsor:QbQuiz
   QbPublication: urn:jabiz:dataset:sponsor:QbPublication
+  QbPublicationCounter: urn:jabiz:dataset:default:QbPublicationCounter
   QbTopic: urn:jabiz:dataset:default:QbTopic
+  QbQuestion: urn:jabiz:dataset:sponsor:QbQuestion
+  QbTree: urn:jabiz:dataset:default:QbTree
+  QbTreeNode: urn:jabiz:dataset:default:QbTreeNode
+  QbTreeNodeDef: urn:jabiz:dataset:default:QbTreeNodeDef
 params:
-  q: { kind: { type: text, maxLength: 100 }, description: "Only quizzes whose title, a topic name or a custom word contains this text" }
+  q: { kind: { type: text, maxLength: 100 }, description: "Only quizzes whose title, a topic name, a custom word or a question's stem contains this text" }
 results:
   quizId:              { from: QbQuiz.quizId }
   title:               { from: QbQuiz.title }
@@ -26,17 +33,22 @@ results:
   editedAt:            { from: QbQuiz.editedAt }
   publicationCount:    { kind: { type: numeric, precision: 9, scale: 0 } }
   published:           { kind: { type: bool } }
+  livePublications:    { kind: { type: numeric, precision: 9, scale: 0 } }
+  answered:            { kind: { type: numeric, precision: 12, scale: 0 } }
+  publications:        { kind: { type: text } }
 list:
-  filters: [status, aiGenerated, editedAt, published]
+  filters: [status, aiGenerated, editedAt, published, changedSinceVersion, latestVersionNo]
   sorts:   [editedAt, title, questionCount]
   defaultSort: { field: editedAt, asc: false }
   key: [quizId]
 permissions: [qb.content.write]
+personal: none
 ---*/
 -- The text is found as written: strpos takes it literally, so % _ and \ match themselves. F-S6: also in the names of
 -- the quiz's topics (a word list's word, by its code in the comma-separated column; any of its languages) and in its
 -- custom words (a JSON array). A quiz is published once a
--- publication of it was submitted (any state but a draft; Q4, M-20).
+-- publication of it was submitted (any state but a draft; Q4, M-20). Q119a: its running publications and the completions
+-- of all its publications (the counters the publications' list shows, summed; a draft has none).
 SELECT
     z.{{QbQuiz.quizId}}              AS quizId,
     z.{{QbQuiz.title}}               AS title,
@@ -52,10 +64,32 @@ SELECT
     z.{{QbQuiz.timeLimitSec}}        AS timeLimitSec,
     z.{{QbQuiz.editedAt}}            AS editedAt,
     CAST(coalesce(n.submitted, 0) AS numeric(9, 0)) AS publicationCount,
-    coalesce(n.submitted, 0) > 0     AS published
+    coalesce(n.submitted, 0) > 0     AS published,
+    CAST(coalesce(n.live, 0) AS numeric(9, 0)) AS livePublications,
+    CAST(coalesce(n.answered, 0) AS numeric(12, 0)) AS answered,
+    -- Q119o (S8): every publication of the quiz, drafts too, in the order they were made (their keys are UUIDv7, so
+    -- "第 N 期" is the Nth made from it): its state, when it starts and ends, and the name (in each language) of the node
+    -- passing it lights. The board's 「专享」 tag waits for the tier condition (deferred; Q119o PR).
+    CAST((SELECT jsonb_agg(jsonb_build_object(
+                     'no', pp.no, 'status', pp.status, 'startAt', pp.startAt, 'endAt', pp.endAt,
+                     'node', (SELECT CAST(nd.{{QbTreeNodeDef.name}} AS jsonb) FROM {{QbTree}} t
+                              JOIN {{QbTreeNodeDef}} nd ON nd.{{QbTreeNodeDef.versionId}} = t.{{QbTree.currentVersionId}}
+                              WHERE CAST(t.{{QbTree.treeId}} AS text) = pp.treeId AND nd.{{QbTreeNodeDef.nodeId}} = pp.nodeId))
+                 ORDER BY pp.no)
+          FROM (SELECT row_number() OVER (ORDER BY CAST(p.{{QbPublication.publicationId}} AS text)) AS no,
+                       p.{{QbPublication.status}} AS status, p.{{QbPublication.startAt}} AS startAt,
+                       p.{{QbPublication.endAt}} AS endAt, p.{{QbPublication.treeId}} AS treeId,
+                       p.{{QbPublication.treeNodeId}} AS nodeId
+                FROM {{QbPublication}} p
+                WHERE p.{{QbPublication.quizId}} = z.{{QbQuiz.quizId}}) pp) AS text) AS publications
 FROM {{QbQuiz}} z
-LEFT JOIN (SELECT p.{{QbPublication.quizId}} AS of_quiz, count(*) AS submitted
+LEFT JOIN (SELECT p.{{QbPublication.quizId}} AS of_quiz,
+                  count(*) AS submitted,
+                  count(*) FILTER (WHERE p.{{QbPublication.status}} = 'LIVE') AS live,
+                  sum(coalesce(c.{{QbPublicationCounter.completions}}, 0)) AS answered
            FROM {{QbPublication}} p
+           LEFT JOIN {{QbPublicationCounter}} c
+                  ON c.{{QbPublicationCounter.publicationId}} = p.{{QbPublication.publicationId}}
            WHERE p.{{QbPublication.status}} <> 'DRAFT'
            GROUP BY p.{{QbPublication.quizId}}) n ON n.of_quiz = z.{{QbQuiz.quizId}}
 WHERE (CAST(:q AS text) IS NULL
@@ -67,4 +101,7 @@ WHERE (CAST(:q AS text) IS NULL
                   WHERE strpos(lower(n.name), lower(CAST(:q AS text))) > 0)
        OR EXISTS (SELECT 1
                   FROM jsonb_array_elements_text(CAST(coalesce(z.{{QbQuiz.customTopics}}, '[]') AS jsonb)) AS w(word)
-                  WHERE strpos(lower(w.word), lower(CAST(:q AS text))) > 0))
+                  WHERE strpos(lower(w.word), lower(CAST(:q AS text))) > 0)
+       OR EXISTS (SELECT 1 FROM {{QbQuestion}} qq
+                  WHERE qq.{{QbQuestion.quizId}} = z.{{QbQuiz.quizId}}
+                    AND strpos(lower(qq.{{QbQuestion.stem}}), lower(CAST(:q AS text))) > 0))

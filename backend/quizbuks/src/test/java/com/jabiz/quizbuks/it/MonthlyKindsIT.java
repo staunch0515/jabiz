@@ -179,6 +179,12 @@ class MonthlyKindsIT extends PayoutItSupport {
         String bankSponsor = newSponsor(unique("s-mk-bank"));
         bankTopUp(bankSponsor, 50_000, "KUDOS", "ST-MK-1");
         bankTopUp(bankSponsor, 20_000, "CASH", "ST-MK-2");
+        // Q119n (S24): the money page's 进账 keeps each unit apart: the Kudos top-up as Kudos, the cash one in yen.
+        Map<String, Object> bankSums = items("qb.sponsor.money-ledger-summary", sponsorToken(bankSponsor),
+            Map.of("params", Map.of("from", now().minus(Duration.ofDays(1)).toString(),
+                "to", now().plus(Duration.ofDays(1)).toString()), "limit", 1)).getFirst();
+        assertThat(((Number) bankSums.get("incoming")).longValue()).isEqualTo(50_000);
+        assertThat(((Number) bankSums.get("incomingYen")).longValue()).isEqualTo(20_000);
 
         // MANUAL_TOPUP (money received outside, credited by hand) and GRANT (Kudos given by hand), both approved.
         String manualSponsor = newSponsor(unique("s-mk-manual"));

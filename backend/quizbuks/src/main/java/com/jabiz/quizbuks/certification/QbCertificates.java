@@ -29,9 +29,14 @@ public final class QbCertificates {
     public static final String OPERATOR_DATASET = "urn:jabiz:dataset:operator:" + CERTIFICATE;
     /** Who revoked which lit record when, for the verify page's state (no reason, no actor, no subject). */
     public static final String PUBLIC_REVOCATION_DATASET = "urn:jabiz:dataset:public:QbTreeLitRevocation";
+    /** Q118d-2: which award was revoked when, for a RECORD certificate's state (no reason, kind or subject). */
+    public static final String PUBLIC_AWARD_REVOCATION_DATASET =
+        "urn:jabiz:dataset:public:QbAchievementAwardRevocation";
 
     /** F-S5a: a node's certificate, issued by the lighting (no end). */
     public static final String NODE = "NODE";
+    /** Q118d: an achievement got from the answers (its award; no lit record, map or node). */
+    public static final String RECORD = "RECORD";
     /** Q77's: a certification held, with its end. */
     public static final String CERTIFICATION = "CERTIFICATION";
     public static final String USER = "USER";
@@ -79,6 +84,9 @@ public final class QbCertificates {
         eb.field("litId", f -> f.physicalColumn("lit_id").immutable(true).asText(36));
         eb.field("treeId", f -> f.physicalColumn("tree_id").immutable(true).asText(36));
         eb.field("nodeId", f -> f.physicalColumn("node_id").immutable(true).asText(36));
+        // Q118d: an achievement got from the answers names its award (one certificate an award) and the achievement.
+        eb.field("awardId", f -> f.physicalColumn("award_id").immutable(true).asText(36));
+        eb.field("achievementId", f -> f.physicalColumn("achievement_id").immutable(true).asText(36));
         eb.field("certificateNames", f -> f.physicalColumn("certificate_names").immutable(true)
             .apply(I18nText.of(QbTrees.NAME_LENGTH)));
         eb.field("issuerName", f -> f.physicalColumn("issuer_name").immutable(true).asText(200));
@@ -89,13 +97,20 @@ public final class QbCertificates {
         eb.field("version", f -> f.physicalColumn("version").asVersion());
         eb.unique("uk_qb_certificate_holding", "userId", "certification", "validUntil");
         eb.unique("uk_qb_certificate_lit", "litId");
+        eb.unique("uk_qb_certificate_award", "awardId");
         eb.unique("uk_qb_certificate_key", "verifyKey");
         eb.listView("default", lv -> lv
             .columns("userId", "source", "certification", "heldFrom", "validUntil", "issuedAt")
-            .filters("userId", "source", "subjectKind", "certification", "verifyKey", "litId", "treeId")
+            .filters("userId", "source", "subjectKind", "certification", "verifyKey", "litId", "treeId",
+                "awardId", "achievementId")
             .sorts("issuedAt")
             .defaultSort("issuedAt", false));
     });
 
     private QbCertificates() {}
+
+    /** Q118d: whether a certificate is one the platform issued (a node's or an achievement got from the answers). */
+    public static boolean issued(Object source) {
+        return NODE.equals(source) || RECORD.equals(source);
+    }
 }

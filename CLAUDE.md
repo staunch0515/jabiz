@@ -63,7 +63,7 @@ jabiz 是一个**元数据驱动的业务应用平台**：开发者声明实体�
 - **待办与通知**（见 18 §5）：需要人去做的事用步骤 `CreateTask`（指派给用户或权限，带来源键）登记、`CloseTasks` 关闭；不另建待办表。
   邮件只经待办的通知、单据的发送（`DOCUMENT_SEND`，22 §5）与事务邮件（流程步骤 `SendMail`，模板为 `MailTemplate` Bean 与消息 `mail.<名>.subject|body`，
   验证与重置链接用发送时才生成的一次性令牌：模板 `.token(用途, 有效期)`、流程中以 `MailTokens.consume` 使用，18 §5.6、决策 D35）；
-  `jabiz.mail.enabled` 缺省关闭；不在流程中直接发邮件。邮件文字（含待办通知与单据邮件）的在线修改只经平台的 `MailText` 流程（`MAIL_TEXT_SAVE` / `MAIL_TEXT_RESET` / `MAIL_TEXT_TEST_SEND`，带令牌、登录链接或 `t.protectedText()` 的经受控变更 `MailText` 由另一位管理员发布），
+  `jabiz.mail.enabled` 缺省关闭；不在流程中直接发邮件。发送时被服务器拒收的收件人（5xx）只经平台事件 `jabiz.mail.refused` 得知（以 `SendMail.source(ctx -> 键)` 给出自己的来源键，事件不含地址；18 §5.6、决策 D87），不自己读平台的尝试表。邮件文字（含待办通知与单据邮件）的在线修改只经平台的 `MailText` 流程（`MAIL_TEXT_SAVE` / `MAIL_TEXT_RESET` / `MAIL_TEXT_TEST_SEND`，带令牌、登录链接或 `t.protectedText()` 的经受控变更 `MailText` 由另一位管理员发布），
   规则只在 `MailTextRules`，示例值以 `t.sample(…)` 声明，不自建文字的存储或编辑页（18 §5.6、决策 D72）。所有邮件共用的信纸（页眉、页脚）的缺省值只在 `jabiz.mail.layout.<语言>.*`，
   修改只经受控变更 `MailLayout`（另一位管理员发布）与 `MAIL_LAYOUT_RESET`，规则只在 `MailLayoutRules`（标志只用本站的图片），不自写邮件的 HTML 外框或页脚（17zh-b）。要经应用自己登记的服务器发出的邮件用 `SendMail.via(ctx -> 键)`，服务器由应用的一个 `MailSenderSource` Bean 给出（18 §5.6、决策 D56），
   其密码只以 `SealedSecrets` 密封保存（步骤 `SealSecret`，密钥 `JABIZ_SEAL_KEY`；保存密封值的字段都在 `SealedFields` Bean 中以 `SealedField.of(实体, 字段, 上下文)` 声明，换密钥时平台据此重新加密，决策 D78），失败绝不改经平台的服务器。可退订的模板（`NOTIFICATION`）以 `.entries(入口…)` 声明给哪些登录入口的用户（缺省全部，偏好只列令牌入口的；只寄给不是账号的地址的通知另加 `.addressesOnly()`，不在任何人的偏好中，17r），
@@ -208,7 +208,7 @@ jabiz 是一个**元数据驱动的业务应用平台**：开发者声明实体�
   已合并的迁移（及其 `.sql.conf`）不再修改（CI `migration-order` 检查；尚未上线的只可经 `.jabiz-migration-exceptions` 原样改名，见 `docs/guide/version-lines.md`）；大表上建索引不阻塞写入时用 `CREATE INDEX ${concurrently} IF NOT EXISTS` 加脚本旁 `.sql.conf` 的 `executeInTransaction=false`，
   平台脚本由 `PlatformSchemaMigration` 以 Flyway 的会话级咨询锁运行（决策 D81，运维要点 §6）。
 - **账号删除与个人信息抹除**（见 10 §17、21 §2.5 与决策 D62）：申请删除只经入口的 `account-deletion` 与平台接口（本人 `/api/auth/account/deletion`，
-  不装 App 的 `/api/auth/account-deletion` 邮件链接，管理员 `SEC_USER_DELETION_SCHEDULE`；冷静期 `jabiz.security.account-deletion.cooling-off`，
+  不装 App 的 `/api/auth/account-deletion` 邮件链接，管理员 `SEC_USER_DELETION_SCHEDULE`；冷静期 `jabiz.security.account-deletion.cooling-off`，入口可另设 `jabiz.security.entries.<入口>.account-deletion-cooling-off`（决策 D88），
   到期由定时任务 `jabiz.account-deletion` 执行；前端积木 `AccountDeletion`、`AccountDeletionRequest` 与 `MailLinkPage` 的 `account-deletion` 页，10 §17.5），不自写删除申请或"注销"页。
   删除账号只经 `ACCOUNT_ERASE`（停用、清空、墓碑、结束会话，普通事务）与 `ERASURE_PURGE`
   （在维护连接上覆盖只追加表中的个人字段，`jabiz.erasure.datasource.*`，凭据只来自环境变量，登录属于 `jabiz_maintenance`；应用自己的登录绝不属于它），

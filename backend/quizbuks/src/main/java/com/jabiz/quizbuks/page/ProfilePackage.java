@@ -55,7 +55,14 @@ public record ProfilePackage(List<String> languages, Basics basics, Page page, L
      * @param code      the sponsor's own code of the product (Q100e); the product is found by it first
      */
     public record Product(String productId, String code, Map<String, String> name, Map<String, String> description,
-        BigDecimal price, String currency, String shopUrl, boolean listed, Image image) {}
+        BigDecimal price, String currency, String shopUrl, boolean listed, Image image, boolean onPage) {
+
+        /** Q119i: a product from a package without the page's tick (written before it) is on the page. */
+        public Product(String productId, String code, Map<String, String> name, Map<String, String> description,
+            BigDecimal price, String currency, String shopUrl, boolean listed, Image image) {
+            this(productId, code, name, description, price, currency, shopUrl, listed, image, true);
+        }
+    }
 
     /** The settings of a mail server, never its password. */
     public record MailServer(String host, int port, String tls, String username, String fromAddress,
@@ -318,7 +325,7 @@ public record ProfilePackage(List<String> languages, Basics basics, Page page, L
                     texts(map.get("name"), path + ".name", true), texts(map.get("description"),
                     path + ".description", false), price, text(map.get("currency"), path + ".currency", true),
                     text(map.get("shopUrl"), path + ".shopUrl", true), !Boolean.FALSE.equals(listed),
-                    image(map, "image", path + ".image")));
+                    image(map, "image", path + ".image"), !Boolean.FALSE.equals(map.get("onPage"))));
             }
             return products;
         }

@@ -194,8 +194,13 @@ describe('a Sponsor in the app (Q68)', () => {
     const api = server({ account: null, refuseJoin: true })
     window.history.replaceState(null, '', '/settings')
     render(<App />)
-    const section = await screen.findByTestId('become-sponsor')
-    expect(within(section).getByTestId('become-sponsor-needed')).toHaveTextContent('knowledge map')
+    // Q123a (Q4, a move): the settings have a row to "成为发起方" (㉕), where applying now is.
+    const row = await screen.findByTestId('account-menu-become-sponsor')
+    expect(row).toHaveAttribute('href', '/become-sponsor')
+    await userEvent.click(row)
+    const section = await screen.findByTestId('become-sponsor-page')
+    // No gate set up (the gates are not read here): applying is offered as before, the guard deciding.
+    expect(await within(section).findByTestId('become-sponsor-not-open')).toBeInTheDocument()
     await userEvent.click(within(section).getByTestId('become-sponsor-apply'))
     expect(await within(section).findByTestId('become-sponsor-refused')).toBeInTheDocument()
     expect(within(section).queryByTestId('become-sponsor-onboarding')).toBeNull()
@@ -205,7 +210,7 @@ describe('a Sponsor in the app (Q68)', () => {
 
   it('applies once the gate is open: the Sponsor sign-in is added and the console is linked', async () => {
     const api = server({ account: null })
-    window.history.replaceState(null, '', '/settings')
+    window.history.replaceState(null, '', '/become-sponsor')
     render(<App />)
     await userEvent.click(await screen.findByTestId('become-sponsor-apply'))
     expect(await screen.findByTestId('become-sponsor-onboarding')).toHaveAttribute('href', '/sponsor/onboarding')
@@ -217,6 +222,6 @@ describe('a Sponsor in the app (Q68)', () => {
     window.history.replaceState(null, '', '/account')
     render(<App />)
     expect(await screen.findByTestId('account')).toBeInTheDocument()
-    await waitFor(() => expect(screen.queryByTestId('become-sponsor')).toBeNull())
+    await waitFor(() => expect(screen.queryByTestId('account-menu-become-sponsor')).toBeNull())
   })
 })

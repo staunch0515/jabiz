@@ -442,6 +442,17 @@ jabizApp {
   登录第一步的标题缺省只给读屏（品牌标题已经说明是哪里）；`SignInForm` 的 `showTitle` 让它显示出来（31px、字重 800，在品牌标题之下），
   `flow="continue"` 时标题为"登录或注册"，下面再加一行说明（"输入邮箱以登录，或创建账号"，次要色），让人看得出这一页既是登录也是注册（17zz33）。
   有页内标签（`tabs`）时标签已经说明，`showTitle` 不起作用。
+  `fieldLabels: 'above'`（`EntryLayoutSettings`，只对 `look="open"`；缺省 `inside`）：入口页的字段（`AuthField`）把标签画在框上方（14px、字重 700），框高 48px，不用框内标签（17zz35）。
+- **"继续"的第二步**（`SignInForm` 的 `flow="continue"`，17zz35）：
+  寄出一步是 `continue.sentLead`、粗体的地址独占一行、`continue.sentNext` 三段，按钮依次（都占满一行）"打开邮箱"（`mailbox`：缺省 `mailboxUrl` 按域名给出常见网页邮箱的收件箱，
+  不认识的域名不显示；`false` 关掉；函数由应用给出；新标签页打开，地址只在本机拼出）、"改用密码登录"、"重新发送"（每次寄出后本机倒数 `resendAfter` 秒，缺省 60，0 即不倒数；
+  与 429 的 `Retry-After` 取较长者）、"换一个邮箱"，最下方一行 `continue.checkSpam`（覆盖为空即不显示）。
+  密码一步：地址与"换一个邮箱"在一个细边框的行里（标题下、密码框上）；"登录"、"忘记密码"、"改用邮件链接登录"都占满一行；401 `LOGIN_FAILED` 作为密码框的错误显示在框下、
+  "登录"上方（`continue.passwordWrong`，各种原因同一句），其他失败照旧在上方。
+  `below` 可以是函数 `(step: 'start' | 'sent' | 'password') => ReactNode`，按步给出不同的说明（给节点时各步相同）。
+- **邮件链接页**（17zz35）：统一入口的加入链接（`check` 答 `join`）在 `email-link` 页显示 `emailLink.joinTitle`、`emailLink.joinHint`、`emailLink.joinNote`、"继续"与"用别的邮箱"
+  （到 `signInPath`，没有则到入口的 `app-path`）；`JoinPanel` 同样有"用别的邮箱"。`PasskeyConfirmPanel` 在可添加时另有次要的第二段 `passkeys.confirmPageDetail`、
+  一整行"以后在……里管理"（`MailLinkPageBase.passkeysPath`，不给即没有）与页底 `passkeys.confirmPageNotYou`。
 - **`FloatingInput`**（`@jabiz/ui`）：上述的框内标签输入框；`<label>` 包住输入框，名称即标签文字，错误时 `aria-invalid` 与说明照旧。
 - **测试**：`bottom-bar.test.tsx`（只有图标、名称、实心当前项、`dim` 的不透明度与仍可点按、"更多"）、`page-action.test.tsx`（`Fab` 的 20px、`dim`、缺省不变）、
   `app-frame.test.tsx`（`AppShell` 按菜单的版式设置留给它的高度）、门户 e2e（`?look=open` 的手机：菜单 53px、按钮距右边与菜单各 20px、页面末尾的留白）、`page-tabs.test.tsx`（指示条与文字同宽、至少 56px、等分、键盘）、
@@ -459,7 +470,7 @@ jabizApp {
     只展开第一条 `active` 的，其余 `active` 的收成一行（`<details>`，点开即看全文）；宽屏全部展开；没有一条 `active` 时不占位置。`useEntryNotices()` 给出平台的两条：离线（服务不答是页面上的对话框，不占位置）
     与新版本（PWA）。内置浏览器提示等由应用加入。
   - **顶栏**：左边品牌（`brand`，页面的 `h1`，长名字换行），右边语言选择（多于一种语言时；从原来卡片下方移来，建议⑤）。
-  - **左栏**（`intro`：一句话 `sentence`、要点 `points`、示意图 `illustration`，文字由应用以自己的三语消息给出；建议②）：宽屏（`lg`）在表单左侧；
+  - **左栏**（`intro`：一句话 `sentence`、要点 `points`、应用自己的一块 `aside`（17zz39）、示意图 `illustration`，文字由应用以自己的三语消息给出；建议②）：宽屏（`lg`）在表单左侧；
     手机上只剩一行（那句话，截断），表单仍在第一屏。没有 `intro` 时卡片单独居中（通用后台照旧）。
   - **表单卡片**：标题（`h2`）或标签（内容自带标题时 `ownHeading`）；内容；`below`（表单下的说明，如发起方的"已经在答题？"）。`className` 照旧加在 `<main>` 上。
   - **另一方入口**（`otherEntry`：`text`、`href`、`link`，文字来自应用的消息，不写死"后台"之类；建议①、缺口 7）：只在登录与注册表单下显示（`showOtherEntry`），整页载入。
@@ -479,8 +490,24 @@ jabizApp {
   即服务器 `jabiz.security.mfa.challenge-ttl` 的缺省值）；照旧交给登录页的 `initialStep`（内存中）优先，存储只是刷新后的后备。`SignInForm` 的 `resumeStep`（缺省关，前端自己开启：
   示范门户开，通用后台不开）在没有 `initialStep`、也不是闲置退出后的页面时接着这一步，登录后去记下的地址；登录成功或返回密码步骤即忘掉（`forgetSignInStep`）；
   接着的挑战服务器已不接受（401，过期）时丢掉它，回到密码步骤并显示服务器的原文。
-- **回调页**（缺口 4）：`OidcCallback` 在模板中（品牌、语言、环境横条），新增 `brand`、`appearance`；失败照旧是带警告图标的 `PageState`，其标题是卡片唯一的 `h2`；
-  处理中的标题为"登录"，关联账号时为中性的"加载中"。
+- **回调页**（缺口 4）：`OidcCallback` 在模板中（品牌、语言、环境横条），新增 `brand`、`appearance`；关联账号的失败照旧是带警告图标的 `PageState`，其标题是卡片唯一的 `h2`；
+  处理中的标题为"正在登录…"（17zz36，此前为"登录"），关联账号时为中性的"加载中"；登录的失败见下"找回与链接的页面"。
+- **找回与链接的页面（17zz36，D86；QuizBuks ㉞e ㉞f ㉟m ㉟e ㉟f ㉟k ㉟l ㉙b）**：
+  - `PasswordResetRequest`：标题"找回密码"，按钮"寄重设链接"与描边的"想起来了，回去登录"；`initialEmail`（本人设第一个密码时给自己的地址）；没给时取登录页"忘记密码"
+    以 `keepResetAddress` 交来的地址（本标签页 `sessionStorage`、按入口、`takeResetAddress` 读一次即删，不进地址栏）；`below` 是页底的说明（缺省"用邮件链接……设第一个密码"，`null` 不显示）。
+    寄出后：标题"去邮箱点重设链接"，"如果 **地址** 有账号……"（地址在两段消息之间加粗，消息里不放标记）、有效期（入口的 `passwordResetTtlSeconds`）、"打开邮箱"、"回到登录"、垃圾邮件提示。
+  - `MailSent`（内部）：寄出页的共同部分（状态、"打开邮箱"、其他按钮、垃圾邮件提示），"继续"的寄出步、重设链接寄出、`EmailLinkPanel` 的重寄与 `OidcCallback` 的寄出共用。
+  - `PasswordResetConfirm`：打开即以 `checkPasswordReset` 问链接的地址（不用掉），标题"设新密码"、地址、"新密码"下有提示"至少 N 个字"（`AuthField` 的 `hint`，入口的 `passwordMinLength`）、
+    "再输一次"，页底"设好后，这个账号在其他设备上的登录都会退出"；链接无效时立即显示，不等提交。设好后照旧去登录（不自动登录）。
+  - `EmailLinkPanel`：询问期间是灰色占位（不显示"加载中"）；就绪时显示链接的地址与"登录"（仍要点一下）；失效时标题"这个链接用不了了"、有效期、已预填地址（`problemEmail`）的
+    `EmailLinkForm`（"重新发送登录链接"，寄出后是 `MailSent`）、"用别的方式登录"与页底"在另一台设备上已经点过的……"。
+  - `OidcCallback`：等待时标题"正在登录…"与灰色占位，不转圈；`OIDC_ACCOUNT_EXISTS` 是单独一页（"这个邮箱已经有账号"、地址、"给 地址 发登录链接"、"回到登录"）；
+    其他失败与在提供方那边的取消是"没能用 {提供方} 登录"（固定原因、"再试一次"、"用邮箱登录"），提供方名由 `pendingProvider()` 与入口的提供方列表得出；关联账号的失败照旧。
+    新属性 `pendingProvider`、`providers`、`start`、`requestLink`、`mailbox`（测试与应用替换用）。
+  - `SignInForm` 的 `above`（第一步表单上方、标题之下的应用内容：口号、从别处带来的卡片）与 `fieldHint`（`continue` 中地址框与"继续"之间的说明句）；缺省都没有（QuizBuks ㉞ ㉞b）。
+  - `ChangePasswordForm`：会话的 `passwordSet` 为假时（`useAuth().passwordSet`，或属性 `passwordSet`）不问当前密码，改为一行"还没设过 · 设一个密码"：有 `setPasswordPath` 时带上本人地址去那一页，否则就地寄链接。
+    `layout="row"` 时是账户列表中普通的一行（左"密码"、右"还没设过 · 设一个密码"与 ›，无框、无说明，QuizBuks ㉙b）；应用也可以只读 `useAuth().passwordSet` 自己画行，链接到自己的找回页前以 `keepResetAddress(本人地址)` 交出地址。
+  - `EmailLinkPanel` 就绪时显示了地址，就不再显示"以此邮箱所有者的身份继续登录"（没有地址时照旧）。
 - **邮件链接页**：`MAIL_LINK_PAGES` 列出 `MailLinkPage` 的全部页面供前端挂载（缺口 3）；"确认通行密钥"未登录时给出登录链接（`signInPath`，否则入口的前端；缺口 10）。
 - **内置浏览器提示**（缺口 11）：`PwaInstallBanner` 在其他 App 的浏览器中（`in-app`）的关闭另记在 `rememberAs` + `.in-app`，不用掉安装提示的次数；
   新键还没有记录时从原来合记的记录照搬一次（`keepInstallDismissals`），已永久关掉的提示不再出现。
@@ -492,6 +519,28 @@ jabizApp {
 - **测试**：`entry.test.tsx`（槽位、手机与宽屏的类、提示的收起、提供者的设置、标签与查询参数、按语言的顺序、方式不丢、429 的倒计时与停用（登录、注册、邮件链接、
   找回密码、第三方）、第二步的返回地址与刷新、回调页在模板中、确认通行密钥的登录链接、内置浏览器提示分开计数），每例 `expectAccessible`（亮暗）；
   `problem.test.ts`（`Retry-After`）、`signInStep.test.ts`；原有的 `blocks.test.tsx` 等照旧通过；门户 `App.test.tsx`（模板、标签、条款说明、已登录转走）；后台的回调页与确认通行密钥。
+
+### 14.1 品牌栏样式 `look="panel"`（17zz39，QuizBuks Q119h）
+
+- **排列**：宽屏左边一栏整高（`flex 1 1 520px`），自上而下是品牌（一行）、`intro.sentence`（页面的 `h1`，40px）、`points`、`intro.aside`（应用自己的一块，如"成为发起方要四步"）、
+  `illustration`，栏底是另一方入口（`showOtherEntry` 时）；右边一栏是提示区、右上的语言、居中的卡片（至多 420px，圆角 16px：`tabs` 或标题、表单、`below` 为卡内浅底的说明）、
+  卡下居中的页脚（`links`、亮暗切换（`appearance=false` 时没有）、`footer`）。没有 `intro` 时品牌就是 `h1`。
+- **手机**：品牌栏缩为顶部一条（品牌与那句话），要点与应用的一块不显示，表单仍在第一屏；另一方入口移到卡下。
+- **颜色**：品牌栏取 `--entry-panel` 与 `--entry-panel-foreground`（应用的主题给出，亮暗各一），未设时为 `--primary` / `--primary-foreground`。
+- **表单**：字段与 `card` 相同（标签在框上，不用 `FloatingInput`）；卡内整行的按钮至少 44px、胶囊；登录与注册的标签为胶囊，当前项加粗。
+- **语言**：`languageChoice: 'links'`（各样式都可用）把语言并排写出（`role="group"`，每种语言一个按钮、`lang`、当前的 `aria-pressed`），缺省 `select` 照旧。
+- 槽位、行为与 `card` 相同（模板只管排列的原则不变）；缺省仍是 `card`。
+
+### 14.2 各块的可选项（17zz39，QuizBuks Q119h S1b、S2）
+
+都缺省关闭，只改排列与文字，不改行为（校验、令牌、限流照旧在服务端）：
+
+- **标题的图标**：`EntryLayoutProvider titleIcons` 时，各卡以 `titleIcon`（`ok` / `mail` / `alert`）在标题上方画一个圆；有标签的卡不画。开启时成功的结果（`Outcome`）是平文的一段，不是提示框。
+- **注册**（`SignUpForm`）：`lead` 引导句；`providersFirst` 第三方在前、其后一行"或者用邮箱"；`nameFirst` 名字在邮箱前；`confirmPassword={false}` 只输一次密码；
+  `mailLanguage={false}` 不问邮件语言（即页面语言）；`emailHint` 邮箱下的提示；`passwordRule` 写出入口策略的最短长度；`sentActions="buttons"` 寄出后是一张卡，带"再寄一次"（同一地址）与"换个邮箱"（回到表单）。
+- **登录**（`SignInForm`）：`passkeyHint` 通行密钥按钮下的一行说明。
+- **邮件链接页**（`MailLinkPage`）：`confirmPassword={false}`（设新密码与接受邀请只输一次；重设时地址写在说明句中）；`otherAddress={false}`（加入时没有"用别的邮箱"）；
+  `invalidLink="signIn"`（不能用的链接只说明原因并给"回到登录"，不放重寄表单）；`notMe`（邮件登录页"不是我"，回到登录）。验证成功的标题与按钮为 `account.verifiedTitle` / `verifiedNext`，应用可以覆盖。
 
 ## 15. 后台描述：供外部客户端生成后台（17zz34b，D85 第 6 条）
 

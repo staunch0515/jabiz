@@ -9,7 +9,7 @@ import type { MySponsorPage } from '../page/api'
 import type { MyProduct } from '../products/api'
 import { PRODUCT_LIMIT_QUERY, PRODUCTS_QUERY } from '../products/ProductsPage'
 import type { Sponsor } from '../qb/api'
-import { TransferMenu, TransferTools } from './TransferMenu'
+import { TransferTools, useTransferTools } from './TransferTools'
 import { exportProfile, keepApplyDraft, packageFileName, takeApplyDraft, type ImportPlan } from './transfer'
 
 function json(status: number, body: unknown) {
@@ -25,11 +25,11 @@ const PAGE: MySponsorPage = {
   handle: 'acme-tea', language: 'ja', headline: 'おいしいお茶', cover: 'file-cover', website: 'https://acme.example',
   status: 'PUBLISHED', rejectReason: null, takedownReason: null, takenDownAt: null, publishedAt: null,
   reviewRequired: false, revision: 3, languages: ['ja', 'en'], translations: { en: { headline: 'Good tea' } },
-  translationHashes: {},
+  translationHashes: {}, socials: [], coverAlt: null,
 }
 const PRODUCT: MyProduct = {
   productId: 'pr1', code: 'TEA-1', name: '緑茶', description: null, image: 'file-logo', price: '1200', currency: 'JPY',
-  shopUrl: 'https://acme.example/green', status: 'UNLISTED', seq: 1, takedownReason: null, revision: 1,
+  shopUrl: 'https://acme.example/green', status: 'UNLISTED', onPage: true, seq: 1, takedownReason: null, revision: 1,
   translations: { en: { name: 'Green tea' } }, translationHashes: {},
 }
 
@@ -111,8 +111,14 @@ function server(importAnswer: Answer = { status: 200, body: { output: { plan: PL
 }
 
 
+/** The profile package card's (Q119g) prompt button; the file choice is the hidden input {@link TransferTools} mounts. */
+function Controls() {
+  const tools = useTransferTools()
+  return <button type="button" data-testid="profile-prompt" onClick={() => tools?.profile.current?.openPrompt()}>prompt</button>
+}
+
 function renderCard(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
-  return render(<QueryClientProvider client={client}><TransferTools><TransferMenu /></TransferTools></QueryClientProvider>)
+  return render(<QueryClientProvider client={client}><TransferTools><Controls /></TransferTools></QueryClientProvider>)
 }
 
 const FILE = new File([JSON.stringify({ format: 'quizbuks-profile', schema: 1, languages: ['ja'],
@@ -205,8 +211,7 @@ describe('the prompt for another AI tool', () => {
     })
     const writeText = clipboard()
     renderCard()
-    await userEvent.click(screen.getByTestId('profile-transfer'))
-    await userEvent.click(await screen.findByTestId('profile-prompt'))
+    await userEvent.click(screen.getByTestId('profile-prompt'))
     const dialog = await screen.findByTestId('profile-prompt-dialog')
     const copy = within(dialog).getByTestId('profile-prompt-copy')
     // No website and no name yet (the server knows neither): nothing to copy.

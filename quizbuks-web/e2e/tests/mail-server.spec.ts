@@ -14,9 +14,9 @@ test('a Sponsor sets up the mail server: the test mail arrives, a wrong port is 
   test.setTimeout(180_000)
   const sponsor = await approvedSponsor(request, 'Mia')
   await signIn(page, '/sponsor/', sponsor.email)
-  await expect(page.getByTestId('dashboard-status')).toBeVisible()
+  await expect(page.getByTestId('today-status')).toBeVisible()
   // Q79: a section of the sponsor hub.
-  await openArea(page, 'hub', 'mail-server')
+  await openArea(page, 'company', 'mail-server')
   await expect(page.getByTestId('mail-server-status')).toHaveAttribute('data-status', 'NONE')
   await expectAccessible(page, 'mail server, empty')
 
@@ -46,6 +46,6 @@ test('a Sponsor sets up the mail server: the test mail arrives, a wrong port is 
 
   // Removed: back to none.
   await page.getByTestId('mail-server-remove').click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove the mail server' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click()
   await expect(page.getByTestId('mail-server-status')).toHaveAttribute('data-status', 'NONE')
 })

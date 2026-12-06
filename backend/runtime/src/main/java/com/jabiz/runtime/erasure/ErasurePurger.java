@@ -324,6 +324,9 @@ public class ErasurePurger {
         Map<String, String> params = new LinkedHashMap<>();
         params.put("address", null);
         params.put("params", "'" + ErasureValues.JSON_MARK + "'");
+        // The browser that asked for a sign-in link (decision D87 item 8).
+        params.put("requested_browser", null);
+        params.put("requested_os", null);
         // Mail of the user, and mail of nobody's to one of its addresses (another user's mail is theirs).
         String mail = "t.user_id = :user OR (t.user_id IS NULL AND lower(t.address) = ANY(:addresses))";
         targets.add(new Target("sys_mail_message", mail, user, params));

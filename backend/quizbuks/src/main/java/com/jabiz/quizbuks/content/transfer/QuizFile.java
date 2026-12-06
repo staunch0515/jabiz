@@ -128,11 +128,18 @@ public record QuizFile(String kind, String title, String intro, String cover, In
      * @param selection  a survey's {@code SINGLE} or {@code MULTIPLE}; null for a scored question
      * @param difficulty F-S7 (optional in version 3: older readers skip it): {@code EASY}, {@code MEDIUM} or
      *                   {@code HARD}; null when not set
+     * @param explanation Q119b (version 4): why the right answer is right (Markdown); null when not written
      */
     public record Question(String stem, String image, Integer points, String selection, List<Option> options,
-        String difficulty) {
+        String difficulty, String explanation) {
         public Question {
             options = List.copyOf(Objects.requireNonNull(options, "options must not be null"));
+        }
+
+        /** Without an explanation (before version 4). */
+        public Question(String stem, String image, Integer points, String selection, List<Option> options,
+            String difficulty) {
+            this(stem, image, points, selection, options, difficulty, null);
         }
 
         /** Without a difficulty (before F-S7). */

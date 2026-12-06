@@ -1,15 +1,17 @@
 import { ApiError } from '@jabiz/client'
-import { Button, PageState } from '@jabiz/ui'
+import { Button, ConfirmDialog, PageState } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useClaimHead } from '../frame/Header'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { clockOffset } from '../play/countdown'
 import { markAutoSubmitted, storedStart, storeResult, storeStart, takeHandedOver, type Started } from '../play/storage'
-import { Player, refusedWith, type AnswerFlow } from '../qb/answer/Player'
+import { useLeaveGuard } from '../play/leaveGuard'
+import { Player, PlayPlaceholder, refusedWith, type AnswerFlow, type PlayHead } from '../qb/answer/Player'
 import { CODE } from '../qb/ids'
 import { QB } from '../qb/messages'
-import { readAttemptResult, saveAttempt, startAttempt, submitAttempt } from '../qb/play'
+import { readAttemptResult, readPublication, saveAttempt, startAttempt, submitAttempt } from '../qb/play'
 import { Link, Redirect } from '../qb/router'
 import { playProblemText, retryWhenBusy } from '../play/busy'
 
@@ -66,10 +68,12 @@ export function PlayPage({ attemptId }: { attemptId: string }) {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   const [busy, setBusy] = useState(false)
+  // Board ⑧: the page draws its own first row; the frame's head stands back.
+  useClaimHead()
   const resolved = useQuery({ queryKey: ['qb', 'play', attemptId], queryFn: ({ signal }) => resolve(attemptId, setBusy, signal),
     staleTime: Infinity, gcTime: 0 })
   if (resolved.isPending) {
-    return <PageState kind="loading" title={busy ? t('play.busy') : undefined} data-testid="play-loading" />
+    return <PlayPlaceholder note={busy ? t('play.busy') : undefined} data-testid="play-loading" />
   }
   if (resolved.isError) {
     if (resolved.error instanceof ApiError && resolved.error.status === 404) {
@@ -88,6 +92,36 @@ export function PlayPage({ attemptId }: { attemptId: string }) {
         action={<Button asChild><Link to={`/result/${data.expired}`}>{t('play.toResult')}</Link></Button>} />
     )
   }
-  return <Player key={attemptId} started={data.started} flow={TAKER_FLOW} />
+  return <Playing key={attemptId} started={data.started} />
+}
+
+/**
+ * The attempt being answered, with board ⑧'s first row (the sponsor and the quiz's title, read from the publication
+ * as the result page reads it: the start's output has neither) and the question before leaving by the back gesture.
+ */
+function Playing({ started }: { started: Started }) {
+  const { t } = useTranslation(APP)
+  const publicationId = started.output.publicationId
+  const [at] = useState(() => new Date().toISOString())
+  const publication = useQuery({ queryKey: ['qb', 'play-publication', publicationId],
+    queryFn: () => readPublication({ publicationId, at, country: null }), staleTime: Infinity, retry: false })
+  const head: PlayHead = publication.isPending ? 'loading' : publication.data
+    ? { sponsorName: publication.data.sponsorName ?? '', sponsorAvatar: publication.data.sponsorAvatar ?? null,
+      title: publication.data.name }
+    : null
+  const [leaving, setLeaving] = useState(false)
+  const guard = useLeaveGuard(() => setLeaving(true))
+  const flow = useMemo<AnswerFlow>(() => ({ ...TAKER_FLOW, beforeLeave: guard.release }), [guard.release])
+  return (
+    <>
+      <Player started={started} flow={flow} head={head} />
+      {/* Q114 D8: leaving first says what it means (the time runs on; the answers chosen are submitted when it is up). */}
+      <ConfirmDialog open={leaving} onOpenChange={(open) => {
+        setLeaving(open)
+        if (!open) guard.stay()
+      }} title={t('frame.leave.title')} description={t('frame.leave.text')} cancelLabel={t('frame.leave.stay')}
+        confirmLabel={t('frame.leave.leave')} onConfirm={guard.leave} />
+    </>
+  )
 }
 

@@ -30,6 +30,7 @@ results:
   passes:            { from: QbPublicationCounter.passes }
   winners:       { from: QbPublicationCounter.winners }
   maxWinners:    { from: QbPublication.maxWinners }
+  rewardValue:   { from: QbPublication.maxReward }
   spent:         { from: QbPublicationCounter.spent }
   entryFees:     { kind: { type: monetary, currency: JPY, scale: 0 } }
   fundsShort:        { kind: { type: bool } }
@@ -44,7 +45,7 @@ results:
   editedAt:      { from: QbPublication.editedAt }
 list:
   filters: [status, startAt, fundsShort, publicationId]
-  sorts:   [editedAt, startAt, name]
+  sorts:   [editedAt, startAt, endAt, name]
   defaultSort: { field: editedAt, asc: false }
   key: [publicationId]
 permissions: [qb.publication.write]
@@ -70,6 +71,8 @@ SELECT
     coalesce(c.{{QbPublicationCounter.passes}}, 0) AS passes,
     coalesce(c.{{QbPublicationCounter.winners}}, 0) AS winners,
     p.{{QbPublication.maxWinners}}          AS maxWinners,
+    -- S1: what one winner's reward is worth ("值 N 学分" on Today's running rows).
+    p.{{QbPublication.maxReward}}           AS rewardValue,
     coalesce(c.{{QbPublicationCounter.spent}}, 0)   AS spent,
     coalesce(ef.ef_total, 0)                        AS entryFees,
     (p.{{QbPublication.status}} = 'FUNDS_SHORT'

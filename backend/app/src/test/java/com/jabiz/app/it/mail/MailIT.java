@@ -26,6 +26,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.test.web.reactive.server.WebTestClient;
 
 import java.time.Duration;
 import java.util.Arrays;
@@ -93,6 +94,15 @@ class MailIT extends SecurityItSupport {
 
                 @Override
                 public void send(MailMessage message) throws Exception {
+                    // As Spring's sender reports Angus Mail's answer to RCPT TO (decision D87): 5xx refused, 4xx later.
+                    if (message.to().startsWith("rejected")) {
+                        throw rcpt(message.to(), 550, "550 5.1.1 <" + message.to()
+                            + ">: Recipient address rejected: User unknown in virtual mailbox table");
+                    }
+                    // Once only: a mail failing for good would hold up the outbox's later deliveries in this class.
+                    if (message.to().startsWith("deferred") && FAILED.add(message.to())) {
+                        throw rcpt(message.to(), 450, "450 4.2.1 <" + message.to() + ">: Mailbox busy, try later");
+                    }
                     if (message.to().startsWith("flaky") && FAILED.add(message.to())) {
                         throw new IllegalStateException("mail server busy");
                     }
@@ -106,6 +116,15 @@ class MailIT extends SecurityItSupport {
                 }
             };
         }
+    }
+
+    /** What JavaMailSenderImpl throws when the server answers RCPT TO with {@code code}. */
+    static org.springframework.mail.MailSendException rcpt(String to, int code, String said) throws Exception {
+        jakarta.mail.internet.InternetAddress address = new jakarta.mail.internet.InternetAddress(to);
+        jakarta.mail.SendFailedException invalid = new jakarta.mail.SendFailedException("Invalid Addresses",
+            new org.eclipse.angus.mail.smtp.SMTPAddressFailedException(address, "RCPT TO:<" + to + ">", code, said),
+            new jakarta.mail.Address[0], new jakarta.mail.Address[0], new jakarta.mail.Address[] {address});
+        return new org.springframework.mail.MailSendException(Map.of(to, invalid));
     }
 
     @Autowired
@@ -646,7 +665,7 @@ class MailIT extends SecurityItSupport {
             .expectStatus().isOk();
         send("verify", user, "Gu");
         deliver();
-        assertThat(to(address)).extracting(MailIT::subject).containsExactly("Gu，请验证您的邮箱");
+        assertThat(to(address)).extracting(MailIT::subject).containsExactly("Gu，请验证你的邮箱");
         // Only the platform's languages.
         post("/api/auth/account/locale", TestTokens.bearer(jwt, user), Map.of("locale", "fr"))
             .expectStatus().isBadRequest();
@@ -750,6 +769,127 @@ class MailIT extends SecurityItSupport {
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** A prospecting mail (it.prospect, to a plain address) with the process's own key for it (decision D87). */
+    private WebTestClient.ResponseSpec prospect(String address, String source, String userAgent) {
+        Map<String, Object> input = new LinkedHashMap<>();
+        input.put("template", "prospect");
+        input.put("address", address);
+        input.put("locale", "en");
+        input.put("value", "the spring fair");
+        input.put("source", source);
+        return client.post().uri("/api/processes/IT_MAIL_SEND/latest")
+            .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+            .header("Authorization", caller()).header("User-Agent", userAgent).bodyValue(input).exchange();
+    }
+
+    private static List<Map<String, Object>> refusedEvents(String messageId) {
+        return query("SELECT payload::text AS payload FROM sys_outbox_event WHERE event_type = 'jabiz.mail.refused'"
+            + " AND payload->>'messageId' = ?", messageId);
+    }
+
+    private static String messageOf(String address) {
+        return String.valueOf(query("SELECT message_id FROM sys_mail_message WHERE address = ?", address).getFirst()
+            .get("message_id"));
+    }
+
+    /**
+     * A recipient the server refuses when the mail is sent (decision D87) is final: REFUSED, never retried, and the
+     * event jabiz.mail.refused hands the application its own key and the reason, never the address.
+     */
+    @Test
+    void aRecipientTheServerRefusesIsFinalAndTheApplicationIsTold() {
+        String address = address("rejected");
+        prospect(address, "invitation-42", CHROME_MAC).expectStatus().isOk();
+        String messageId = messageOf(address);
+        deliver();
+
+        assertThat(attempts(address)).singleElement().satisfies(row -> {
+            assertThat(row).containsEntry("outcome", "REFUSED");
+            assertThat(String.valueOf(row.get("detail"))).startsWith("550 5.1.1: ")
+                .contains("Recipient address rejected").doesNotContain(address).doesNotContain("@");
+        });
+        assertThat(refusedEvents(messageId)).singleElement().satisfies(row -> assertThat(
+            String.valueOf(row.get("payload"))).doesNotContain(address).doesNotContain("@"));
+
+        deliver();
+        assertThat(ItMailFixtures.REFUSED).filteredOn(payload -> messageId.equals(payload.get("messageId")))
+            .singleElement().satisfies(payload -> assertThat(payload)
+                .containsEntry("template", "it.prospect").containsEntry("sourceKey", "invitation-42")
+                .containsEntry("userId", null).containsEntry("reason", "MAILBOX_UNKNOWN")
+                .containsEntry("smtpCode", 550).containsEntry("status", "5.1.1"));
+
+        // Done: neither the outbox nor a later delivery sends it again.
+        clock.advance(Duration.ofMinutes(5));
+        deliver();
+        assertThat(attempts(address)).hasSize(1);
+        assertThat(refusedEvents(messageId)).hasSize(1);
+    }
+
+    /** A temporary answer (4xx) is no refusal: the attempt fails and the retry goes out; nobody is told (D87). */
+    @Test
+    void aTemporaryAnswerIsRetriedAndPublishesNothing() {
+        String address = address("deferred");
+        prospect(address, "invitation-43", CHROME_MAC).expectStatus().isOk();
+        String messageId = messageOf(address);
+        deliver();
+        clock.advance(Duration.ofSeconds(10));
+        deliver();
+        assertThat(attempts(address)).extracting(row -> row.get("outcome")).containsExactly("FAILED", "SENT");
+        assertThat(refusedEvents(messageId)).isEmpty();
+    }
+
+    /** The source key is the application's own and at most 100 characters; blank is none (D87). */
+    @Test
+    void aSourceKeyIsRecordedWithTheMessageAndALongOneRefused() {
+        String address = address("sourced");
+        prospect(address, "invitation-44", CHROME_MAC).expectStatus().isOk();
+        assertThat(query("SELECT source_key FROM sys_mail_message WHERE address = ?", address)).singleElement()
+            .satisfies(row -> assertThat(row).containsEntry("source_key", "invitation-44"));
+        String blank = address("sourced-blank");
+        prospect(blank, " ", CHROME_MAC).expectStatus().isOk();
+        assertThat(query("SELECT source_key FROM sys_mail_message WHERE address = ?", blank)).singleElement()
+            .satisfies(row -> assertThat(row).containsEntry("source_key", null));
+        assertThat(ruleCode(prospect(address("sourced-long"), "k".repeat(101), CHROME_MAC).expectStatus()
+            .isEqualTo(422).expectBody(MAP).returnResult().getResponseBody())).isEqualTo("MAIL_SOURCE_INVALID");
+    }
+
+    private static final String CHROME_MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"
+        + " (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+    /**
+     * A mail with a sign-in link asked for over HTTP records the requesting browser and system as codes (D87), not
+     * the User-Agent, and not in the operation's input; other mail records none.
+     */
+    @Test
+    void aSignInLinkRecordsTheRequestingBrowserAsCodesOnly() {
+        String address = address("invited-browser");
+        Map<String, Object> input = new LinkedHashMap<>();
+        input.put("template", "invite");
+        input.put("address", address);
+        input.put("locale", "en");
+        input.put("value", "the quiz");
+        input.put("entry", "portal");
+        input.put("to", "");
+        Map<String, Object> result = client.post().uri("/api/processes/IT_MAIL_SEND/latest")
+            .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+            .header("Authorization", caller()).header("User-Agent", CHROME_MAC).bodyValue(input).exchange()
+            .expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
+        assertThat(query("SELECT requested_browser, requested_os FROM sys_mail_message WHERE address = ?", address))
+            .singleElement().satisfies(row -> assertThat(row).containsEntry("requested_browser", "CHROME")
+                .containsEntry("requested_os", "MACOS"));
+        assertThat(query("SELECT input_summary::text AS s FROM op_process WHERE process_seq_id = ?",
+            ((Number) result.get("processSeqId")).longValue())).singleElement()
+            .satisfies(row -> assertThat(String.valueOf(row.get("s"))).doesNotContain("Chrome")
+                .doesNotContain("CHROME").doesNotContain("Macintosh"));
+
+        // No sign-in link: nothing recorded.
+        String plain = address("prospect-browser");
+        prospect(plain, null, CHROME_MAC).expectStatus().isOk();
+        assertThat(query("SELECT requested_browser, requested_os FROM sys_mail_message WHERE address = ?", plain))
+            .singleElement().satisfies(row -> assertThat(row).containsEntry("requested_browser", null)
+                .containsEntry("requested_os", null));
     }
 
     /** An application's mail carries a one-time sign-in link (decision D55): the platform's processes open it. */

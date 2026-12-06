@@ -192,19 +192,19 @@ describe('the share link before signing in', () => {
 describe('a new Taker from a share link', () => {
   beforeEach(() => session.store('access', 'refresh'))
 
-  it('gives only the country and goes on to the publication', async () => {
+  it('gives the name and the country (board ㉟b) and goes on to the publication', async () => {
     const { posted } = server({ me: { displayName: 'mei.tanaka@example.com', email: 'mei.tanaka@example.com' } })
     window.history.replaceState(null, '', '/p/pub1')
     render(<App />)
     await waitFor(() => expect(window.location.pathname).toBe('/welcome'))
     expect(await screen.findByTestId('profile-country')).toHaveTextContent('Japan')
-    expect(screen.queryByTestId('profile-name')).toBeNull()
-    expect(screen.queryByTestId('profile-city')).toBeNull()
-    expect(screen.queryByTestId('profile-currency')).toBeNull()
+    // The name is never made from the address: it starts empty.
+    expect(screen.getByTestId('profile-name')).toHaveValue('')
+    await userEvent.type(screen.getByTestId('profile-name'), 'Mei')
     await userEvent.click(screen.getByTestId('profile-save'))
     await waitFor(() => expect(window.location.pathname).toBe('/p/pub1'))
     expect(posted).toContainEqual({ path: '/api/processes/QB_PROFILE_SAVE/latest', body: {
-      displayName: 'mei.tanaka', countryCode: 'JP', city: null, preferredCurrency: 'JPY', baseRevision: null } })
+      displayName: 'Mei', countryCode: 'JP', city: null, preferredCurrency: 'JPY', baseRevision: null } })
     expect(shareNext()).toBeNull()
   })
 })

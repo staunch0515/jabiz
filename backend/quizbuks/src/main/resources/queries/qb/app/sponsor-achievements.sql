@@ -1,0 +1,107 @@
+/*---
+id: qb.app.sponsor-achievements
+description: "Q118d (board ㉑d): one Sponsor's achievements as the caller sees them - those in use, and a retired one the caller holds: whether the caller holds it and since when, how many hold it, the nodes in effect that grant it, its rule on the answers with the caller's progress, and the nodes in effect whose condition names it"
+entities: [QbProfile, QbAchievement, QbAchievementAward, QbAchievementAwardRevocation, QbAchievementTally, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeAchievementRef]
+datasets:
+  QbProfile: urn:jabiz:dataset:me:QbProfile
+  QbAchievement: urn:jabiz:dataset:default:QbAchievement
+  QbAchievementAward: urn:jabiz:dataset:default:QbAchievementAward
+  QbAchievementAwardRevocation: urn:jabiz:dataset:default:QbAchievementAwardRevocation
+  QbAchievementTally: urn:jabiz:dataset:me:QbAchievementTally
+  QbTree: urn:jabiz:dataset:default:QbTree
+  QbTreeVersion: urn:jabiz:dataset:default:QbTreeVersion
+  QbTreeNode: urn:jabiz:dataset:default:QbTreeNode
+  QbTreeNodeDef: urn:jabiz:dataset:default:QbTreeNodeDef
+  QbTreeAchievementRef: urn:jabiz:dataset:default:QbTreeAchievementRef
+params:
+  sponsorId: { like: QbAchievement.ownerId, required: true, description: The Sponsor whose achievements to show }
+results:
+  achievementId: { from: QbAchievement.achievementId }
+  name:          { kind: { type: text } }
+  description:   { kind: { type: text } }
+  status:        { from: QbAchievement.status }
+  held:          { kind: { type: bool } }
+  heldAt:        { from: QbAchievementAward.awardedAt }
+  holders:       { kind: { type: numeric, precision: 9, scale: 0 } }
+  grantedBy:     { kind: { type: text } }
+  recordRule:    { from: QbAchievement.recordRule }
+  progress:      { kind: { type: text } }
+  conditionOf:   { kind: { type: text } }
+  createdAt:     { from: QbAchievement.createdAt }
+list:
+  sorts: [createdAt]
+  defaultSort: { field: createdAt, asc: true }
+  key: [achievementId]
+permissions: [qb.play]
+---*/
+-- The caller is the one row of their own profile (me: view). The awards are read through the default dataset for the
+-- count of holders (a count only, never who; qb.app.achievement-holders, the same rule: people counted once) and the
+-- caller's own among them. grantedBy and conditionOf are JSON arrays of {tree, treeName, node, nodeName} of the maps in
+-- effect. progress is the fragment of qb.app.achievements's close rows by the answers (change both), none for a rule the caller has not
+-- started on.
+WITH me AS (
+    SELECT p.{{QbProfile.userId}} AS userId FROM {{QbProfile}} p
+),
+held AS (
+    SELECT w.{{QbAchievementAward.achievementId}} AS achievementId, w.{{QbAchievementAward.subjectKind}} AS subjectKind,
+           w.{{QbAchievementAward.subjectId}} AS subjectId, w.{{QbAchievementAward.awardedAt}} AS awardedAt
+    FROM {{QbAchievementAward}} w
+    WHERE w.{{QbAchievementAward.ownerId}} = :sponsorId
+      AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} r
+                      WHERE r.{{QbAchievementAwardRevocation.awardId}} = CAST(w.{{QbAchievementAward.awardId}} AS text))
+),
+nodes AS (
+    SELECT n.{{QbTreeNode.treeId}} AS treeId, n.{{QbTreeNode.nodeId}} AS nodeId,
+           n.{{QbTreeNode.achievementId}} AS achievementId,
+           CAST(v.{{QbTreeVersion.name}} AS text) AS treeName, CAST(d.{{QbTreeNodeDef.name}} AS text) AS nodeName
+    FROM {{QbTreeNode}} n
+    JOIN {{QbTree}} t ON CAST(t.{{QbTree.treeId}} AS text) = n.{{QbTreeNode.treeId}} AND t.{{QbTree.status}} = 'ACTIVE'
+    JOIN {{QbTreeVersion}} v ON v.{{QbTreeVersion.versionId}} = t.{{QbTree.currentVersionId}}
+    JOIN {{QbTreeNodeDef}} d ON d.{{QbTreeNodeDef.versionId}} = t.{{QbTree.currentVersionId}}
+        AND d.{{QbTreeNodeDef.nodeId}} = n.{{QbTreeNode.nodeId}}
+    WHERE n.{{QbTreeNode.active}}
+)
+SELECT CAST(a.{{QbAchievement.achievementId}} AS text) AS achievementId,
+       CAST(a.{{QbAchievement.name}} AS text) AS name, CAST(a.{{QbAchievement.description}} AS text) AS description,
+       a.{{QbAchievement.status}} AS status,
+       mh.awardedAt IS NOT NULL AS held,
+       mh.awardedAt AS heldAt,
+       (SELECT count(DISTINCT (h.subjectKind, h.subjectId)) FROM held h
+        WHERE h.achievementId = CAST(a.{{QbAchievement.achievementId}} AS text)) AS holders,
+       CAST(coalesce((SELECT jsonb_agg(jsonb_build_object('tree', g.treeId, 'treeName', g.treeName, 'node', g.nodeId,
+                                                          'nodeName', g.nodeName) ORDER BY g.treeId, g.nodeId)
+                      FROM nodes g WHERE g.achievementId = CAST(a.{{QbAchievement.achievementId}} AS text)), '[]'::jsonb)
+            AS text) AS grantedBy,
+       a.{{QbAchievement.recordRule}} AS recordRule,
+       CAST((SELECT jsonb_agg(jsonb_build_object('item', i.item, 'done', i.done, 'need', i.need) ORDER BY i.ord)
+             FROM (VALUES
+                 (1, 'finished', t.{{QbAchievementTally.finished}}, CAST(r.rule ->> 'finished' AS numeric)),
+                 (2, 'passed', t.{{QbAchievementTally.passed}}, CAST(r.rule ->> 'passed' AS numeric)),
+                 (3, 'perfect', t.{{QbAchievementTally.perfect}}, CAST(r.rule ->> 'perfect' AS numeric)),
+                 (4, 'averageMin', t.{{QbAchievementTally.finished}}, CAST(r.rule ->> 'averageMin' AS numeric)),
+                 (5, 'averagePercent', CASE WHEN t.{{QbAchievementTally.finished}} = 0 THEN 0
+                     ELSE floor(t.{{QbAchievementTally.percentSum}} / t.{{QbAchievementTally.finished}}) END,
+                     CAST(r.rule ->> 'averagePercent' AS numeric)),
+                 (6, 'kudos', floor(t.{{QbAchievementTally.kudos}}), CAST(r.rule ->> 'kudos' AS numeric))
+             ) AS i(ord, item, done, need)
+             WHERE i.need IS NOT NULL AND t.{{QbAchievementTally.tallyId}} IS NOT NULL) AS text) AS progress,
+       CAST(coalesce((SELECT jsonb_agg(DISTINCT jsonb_build_object('tree', g.treeId, 'treeName', g.treeName,
+                                                                   'node', g.nodeId, 'nodeName', g.nodeName))
+                      FROM {{QbTreeAchievementRef}} ar
+                      JOIN nodes g ON g.treeId = ar.{{QbTreeAchievementRef.treeId}}
+                          AND g.nodeId = ar.{{QbTreeAchievementRef.nodeId}}
+                      WHERE ar.{{QbTreeAchievementRef.achievementId}} = CAST(a.{{QbAchievement.achievementId}} AS text)),
+                     '[]'::jsonb) AS text) AS conditionOf,
+       a.{{QbAchievement.createdAt}} AS createdAt
+FROM {{QbAchievement}} a
+CROSS JOIN LATERAL (SELECT CAST(a.{{QbAchievement.recordRule}} AS jsonb) AS rule) r
+LEFT JOIN LATERAL (
+    SELECT min(h.awardedAt) AS awardedAt FROM held h
+    WHERE h.achievementId = CAST(a.{{QbAchievement.achievementId}} AS text)
+      AND h.subjectKind = 'USER' AND h.subjectId = (SELECT me.userId FROM me)
+) mh ON true
+LEFT JOIN {{QbAchievementTally}} t
+    ON t.{{QbAchievementTally.ownerId}} = a.{{QbAchievement.ownerId}}
+   AND t.{{QbAchievementTally.scopeKey}} = concat_ws('|', 'tree:' || (r.rule ->> 'treeId'), 'since:' || (r.rule ->> 'since'))
+WHERE a.{{QbAchievement.ownerId}} = :sponsorId
+  AND (a.{{QbAchievement.status}} = 'ACTIVE' OR mh.awardedAt IS NOT NULL)

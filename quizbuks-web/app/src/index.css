@@ -73,3 +73,11 @@ ul.divide-y.rounded-md.border {
   border-right-width: 0;
   border-radius: 0;
 }
+
+/*
+ * Q122b2: board ㉞d (the password refused) has no "还没有账号的…" under the form, ㉞c (the password step) has. The
+ * platform's `below` knows the step only, so the sentence goes while the password field is marked invalid.
+ */
+[data-slot='entry-form']:has([data-testid='continue-password'][aria-invalid='true']) [data-qb='password-hint'] {
+  display: none;
+}

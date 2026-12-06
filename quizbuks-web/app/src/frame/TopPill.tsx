@@ -22,13 +22,16 @@ export function TopPill({ icon, label, onClick, testId }: {
     <div role="status" className="pointer-events-none sticky top-[4.25rem] z-20 flex h-0 justify-center"
       data-testid={`${testId}-place`}>
       <button type="button" onClick={onClick} data-testid={testId}
-        className="bg-primary text-primary-foreground focus-visible:ring-ring pointer-events-auto flex h-9 max-w-[calc(100%-2rem)] items-center gap-2 rounded-full px-4 text-[15px] leading-5 font-bold shadow-md outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2 [&_svg]:size-4 [&_svg]:shrink-0">
+        className={PILL}>
         {icon}
         <span className="truncate">{label}</span>
       </button>
     </div>
   )
 }
+
+/** The pill's look, shared with the notice of a list that could not load more (`LoadMore`, ⑦d 9). */
+export const PILL = 'bg-primary text-primary-foreground focus-visible:ring-ring pointer-events-auto flex h-9 max-w-[calc(100%-2rem)] items-center gap-2 rounded-full px-4 text-[15px] leading-5 font-bold shadow-md outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2 [&_svg]:size-4 [&_svg]:shrink-0'
 
 /** How far down the page is scrolled before the pill goes: past the head's own 20 px (§9.1a), a scroll meant. */
 export const PILL_SCROLL_AWAY = 80

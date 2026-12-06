@@ -1,51 +1,50 @@
-import { formatDateTime, i18n } from '@jabiz/client'
+import { i18n } from '@jabiz/client'
 import {
   Alert,
   AlertDescription,
-  Badge,
   Button,
-  DataTable,
+  ConfirmDialog,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   Input,
   Label,
   PageState,
   RadioGroup,
   RadioGroupItem,
-  type ColumnDef,
-  type PaginationState,
-  type SortingState,
+  notify,
 } from '@jabiz/ui'
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
-import { useEffect, useId, useMemo, useState, type FormEvent } from 'react'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Copy, Download, MoreHorizontal, Plus, Trash2 } from 'lucide-react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { EmptyState } from '../EmptyState'
 import { contentLanguageOf, type ContentLanguage } from '../qb/api'
 import { QB } from '../qb/messages'
-import { fieldProblem, generalProblem } from '../qb/problems'
+import { fieldProblem, generalProblem, problemText } from '../qb/problems'
 import { Link, navigate } from '../qb/router'
-import { readQuizStatuses, saveQuiz, searchQuizzes, type QuizKind, type QuizRow } from './api'
+import { deleteQuiz, readDraft, readQuizChanges, readQuizCounts, saveQuiz, searchQuizzes,
+  type QuizChanges, type QuizKind, type QuizRow } from './api'
+import { CopyQuizDialog } from './CopyQuizDialog'
+import { answeredLine, hasUnsavedChanges, rowAction, sizeLine, stateLine, usedLine } from './library'
 import { Thumbnail } from './ContentImage'
 import { LIMITS } from './limits'
-import { quizPath, QUIZZES_QUERY } from './paths'
+import { publishFromQuizPath, quizPath, QUIZZES_QUERY } from './paths'
+import { PUBLICATIONS_PATH } from '../publishing/paths'
 import { QuizLanguageField } from './QuizLanguageField'
-import { ExportQuizButton, ImportQuizButton } from './QuizTransfer'
-import { CardGrid, Pager, useListView, ViewSwitch } from '../ListView'
+import { ImportQuizButton, useQuizExport } from './QuizTransfer'
+import { FilterChips, Row, RowList, RowMain, RowPager, RowsLoading } from '../rows/RowList'
+import '../rows/messages'
 import { CoverPlaceholder } from '../qb/Illustrations'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
-import { mainAction } from '../shell/mainAction'
-
-/** The labels of the quiz states, from the server's dictionary (the code until it answered). */
-export function useQuizStatusLabel() {
-  const statuses = useQuery({ queryKey: ['qb', 'dict', 'quiz-status'], queryFn: readQuizStatuses, staleTime: Infinity })
-  return (code: string) => statuses.data?.find((item) => item.code === code)?.label ?? code
-}
 
 /** Waits until typing paused before searching. */
 function useDebounced<T>(value: T, ms: number): T {
@@ -140,207 +139,195 @@ function NewQuizDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
 
 const PAGE_SIZE = 20
 
+type QuizFilter = 'all' | 'changed' | 'unpublished'
+
 /**
- * The sponsor's quizzes (M-20): cover, title, version, number of questions, state and last change, searched by title
- * and sorted by the server (`qb.sponsor.quizzes`, the sponsor's own and not removed). "New quiz" starts a draft.
+ * A quiz as one row (Q119a; Q119o, board S8): its cover; its title (the link to its editor) with the version in use
+ * and what the draft changed since, in words; its size; which publications use it (a link to them); how many
+ * answered; "用它发布" (a new publication of it) or, without a version, "接着写"; and "···" with copy, export, delete.
  */
-/**
- * A quiz as a card (Q34b): the cover large on top (the brand's pattern without one), the title, its badges, and the
- * version, questions and materials under it. The same test ids and data as a row of the table.
- */
-function QuizCard({ quiz, statusLabel }: { quiz: QuizRow; statusLabel: (status: QuizRow['status']) => string }) {
-  const { t } = useTranslation(SPONSOR)
+function QuizRowItem({ quiz, changes }: { quiz: QuizRow; changes: QuizChanges | undefined }) {
+  const { t, i18n: { language } } = useTranslation(SPONSOR)
+  const queryClient = useQueryClient()
+  const [copying, setCopying] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const exporting = useQuizExport(quiz.quizId)
+  const changed = hasUnsavedChanges(quiz)
+  const action = rowAction(quiz)
+  const remove = async () => {
+    try {
+      // The list does not carry the draft's revision: the delete is of the draft as it is now.
+      const draft = await readDraft(quiz.quizId)
+      if (draft) await deleteQuiz(quiz.quizId, draft.quiz.revision)
+      notify.success(t('editor.deleted'))
+    } catch (error) {
+      notify.error(problemText(error))
+    } finally {
+      await queryClient.invalidateQueries({ queryKey: QUIZZES_QUERY })
+    }
+  }
   return (
-    <li className="bg-card group relative flex flex-col overflow-hidden border shadow-xs transition-shadow hover:shadow-md"
-      data-testid="quiz-row" data-quiz={quiz.quizId}>
-      <div className="relative block aspect-video overflow-hidden">
+    <Row testId="quiz-row" data={{ quiz: quiz.quizId }}>
+      <span className="h-10 w-14 shrink-0 overflow-hidden rounded-md">
         {quiz.cover
-          ? <Thumbnail fileId={quiz.cover} width={480} className="size-full transition-transform duration-300 group-hover:scale-105" />
+          ? <Thumbnail fileId={quiz.cover} width={112} className="size-full" />
           : <CoverPlaceholder seed={quiz.quizId} className="size-full" />}
-        <span className="absolute top-2 left-2 flex flex-wrap gap-1">
-          <Badge variant={quiz.status === 'VERSIONED' ? 'secondary' : 'outline'} className="bg-background/90">
-            {statusLabel(quiz.status)}
-          </Badge>
-          {quiz.published && <Badge variant="success">{t('quizzes.published')}</Badge>}
-        </span>
-      </div>
-      <div className="flex flex-1 flex-col gap-2 p-3">
-        <Link to={quizPath(quiz.quizId)} className="line-clamp-2 font-semibold underline-offset-4 after:absolute after:inset-0 hover:underline"
-          data-testid="quiz-link">
-          {quiz.title}
-        </Link>
-        <span className="flex flex-wrap gap-1 empty:hidden">
-          {quiz.kind === 'SURVEY' && <Badge variant="secondary" data-testid="quiz-survey">{t('quizzes.kinds.SURVEY')}</Badge>}
-          {quiz.aiGenerated && <Badge variant="outline">{t('quizzes.ai')}</Badge>}
-          {quiz.versionLabel && quiz.changedSinceVersion && <Badge variant="outline">{t('quizzes.changedSinceVersion')}</Badge>}
-        </span>
-        <dl className="text-muted-foreground mt-auto grid grid-cols-3 gap-2 border-t pt-2 text-xs">
-          <div><dt>{t('quizzes.version')}</dt><dd className="text-foreground font-medium">{quiz.versionLabel ?? t('quizzes.noVersion')}</dd></div>
-          <div><dt>{t('quizzes.questions')}</dt><dd className="text-foreground font-medium">{quiz.questionCount}</dd></div>
-          <div><dt>{t('quizzes.materials')}</dt><dd className="text-foreground font-medium">{quiz.materialCount}</dd></div>
-        </dl>
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-muted-foreground text-xs">{formatDateTime(quiz.editedAt)}</span>
-          {/* Above the card's link, which covers the whole card. */}
-          <span className="relative z-10"><ExportQuizButton quizId={quiz.quizId} title={quiz.title} /></span>
-        </div>
-      </div>
-    </li>
+      </span>
+      <RowMain
+        title={(
+          <Link to={quizPath(quiz.quizId)} data-testid="quiz-link"
+            className="underline-offset-4 outline-none after:absolute after:inset-0 hover:underline focus-visible:underline">
+            {quiz.title}
+          </Link>
+        )}
+        sub={(
+          <span data-testid="quiz-state" data-changed={changed ? 'true' : undefined}
+            className={changed || quiz.latestVersionNo === 0 ? 'text-warning' : undefined}>
+            {stateLine(t, quiz, changes)}
+          </span>
+        )} />
+      <span className="flex-[0_0_8rem] text-sm" data-testid="quiz-size">{sizeLine(t, quiz)}</span>
+      <span className="relative z-10 flex-[0_0_14rem] text-sm" data-testid="quiz-used">
+        {quiz.publications.length === 0 ? usedLine(t, quiz.publications, language)
+          : <Link to={PUBLICATIONS_PATH} className="underline-offset-4 hover:underline">
+            {usedLine(t, quiz.publications, language)}
+          </Link>}
+      </span>
+      <span className="text-muted-foreground flex-[0_0_7rem] text-sm" data-testid="quiz-answered">
+        {answeredLine(t, quiz, language)}
+      </span>
+      <span className="relative z-10 ms-auto flex items-center gap-1">
+        {/* One width for 用它发布 and 接着写, so every row's columns line up (S8). */}
+        <Button asChild variant="outline" size="sm" className="w-24 rounded-full">
+          <Link to={action === 'publish' ? publishFromQuizPath(quiz.quizId) : quizPath(quiz.quizId)}
+            data-testid={action === 'publish' ? 'quiz-publish' : 'quiz-continue'}>
+            {t(`rows.quizzes.${action}`)}
+          </Link>
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="icon" className="size-[38px] rounded-full"
+              aria-label={t('rows.quizzes.more', { title: quiz.title })}
+              disabled={exporting.progress !== null} aria-busy={exporting.progress !== null || undefined}
+              data-testid="quiz-more">
+              <MoreHorizontal aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => setCopying(true)} data-testid="quiz-copy">
+              <Copy aria-hidden />
+              {t('rows.quizzes.copy')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={exporting.start} data-testid="quiz-export">
+              <Download aria-hidden />
+              {t('rows.quizzes.export')}
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(true)} data-testid="quiz-delete">
+              <Trash2 aria-hidden />
+              {t('rows.quizzes.delete')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </span>
+      {exporting.dialog}
+      {copying && <CopyQuizDialog quizId={quiz.quizId} title={quiz.title} open onOpenChange={setCopying} />}
+      <ConfirmDialog destructive title={t('editor.deleteTitle')} description={t('editor.deleteText')}
+        confirmLabel={t('editor.delete')} cancelLabel={t('common.cancel')} onConfirm={remove}
+        open={deleting} onOpenChange={setDeleting} />
+    </Row>
   )
 }
 
+/**
+ * The sponsor's quizzes (M-20; Q119a, docs/quizbuks/plans/Q119-sponsor-pages.md S8): one row each, the last changed
+ * first, a page at a time; chips for the drafts that changed since their version and those never published, and the
+ * search by title, topic or word (`qb.sponsor.quizzes`). "New quiz" starts a draft.
+ */
 export function QuizListPage({ adding = false }: { adding?: boolean } = {}) {
   const { t } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const id = useId()
-  const statusLabel = useQuizStatusLabel()
   const [search, setSearch] = useState('')
   const q = useDebounced(search, 300)
-  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: PAGE_SIZE })
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'editedAt', desc: true }])
+  const [filter, setFilter] = useState<QuizFilter>('all')
+  const [pageIndex, setPageIndex] = useState(0)
   // The global "+ New" opens the dialog (`?new=1`, F-F3).
   const [creating, setCreating] = useState(adding)
-  const [view, setView] = useListView('quizzes')
 
   const quizzes = useQuery({
-    queryKey: [...QUIZZES_QUERY, 'list', q, pagination, sorting],
+    queryKey: [...QUIZZES_QUERY, 'list', q, filter, pageIndex],
     queryFn: () => searchQuizzes({
       q,
-      offset: pagination.pageIndex * pagination.pageSize,
-      limit: pagination.pageSize,
-      sorts: sorting.map((s) => ({ field: s.id, asc: !s.desc })),
+      changed: filter === 'changed' ? true : undefined,
+      published: filter === 'unpublished' ? false : undefined,
+      offset: pageIndex * PAGE_SIZE,
+      limit: PAGE_SIZE,
+      sorts: [{ field: 'editedAt', asc: false }],
     }),
     placeholderData: keepPreviousData,
   })
 
-  const columns = useMemo<ColumnDef<QuizRow, unknown>[]>(() => [
-    {
-      id: 'cover',
-      header: () => <span className="sr-only">{t('quizzes.cover')}</span>,
-      enableSorting: false,
-      meta: { className: 'w-20' },
-      cell: ({ row }) => row.original.cover
-        ? <Thumbnail fileId={row.original.cover} width={64} className="h-10 w-16 rounded-sm" />
-        : <span aria-hidden className="bg-muted inline-block h-10 w-16 rounded-sm" />,
-    },
-    {
-      id: 'title',
-      header: t('quizzes.titleColumn'),
-      cell: ({ row }) => (
-        <span className="flex flex-col gap-1">
-          <Link to={quizPath(row.original.quizId)} className="font-medium underline-offset-4 hover:underline"
-            data-testid="quiz-link">
-            {row.original.title}
-          </Link>
-          <span className="flex flex-wrap gap-1">
-            {row.original.kind === 'SURVEY' && (
-              <Badge variant="secondary" className="w-fit" data-testid="quiz-survey">{t('quizzes.kinds.SURVEY')}</Badge>
-            )}
-            {row.original.aiGenerated && <Badge variant="outline" className="w-fit">{t('quizzes.ai')}</Badge>}
-          </span>
-        </span>
-      ),
-    },
-    {
-      id: 'version',
-      header: t('quizzes.version'),
-      enableSorting: false,
-      cell: ({ row }) => (
-        <span className="flex flex-wrap items-center gap-1">
-          <span>{row.original.versionLabel ?? t('quizzes.noVersion')}</span>
-          {row.original.versionLabel && row.original.changedSinceVersion && (
-            <Badge variant="outline">{t('quizzes.changedSinceVersion')}</Badge>
-          )}
-        </span>
-      ),
-    },
-    {
-      id: 'status',
-      header: t('quizzes.status'),
-      enableSorting: false,
-      cell: ({ row }) => (
-        <span className="flex flex-wrap gap-1">
-          <Badge variant={row.original.status === 'VERSIONED' ? 'secondary' : 'outline'}>
-            {statusLabel(row.original.status)}
-          </Badge>
-          {row.original.published && <Badge variant="success">{t('quizzes.published')}</Badge>}
-        </span>
-      ),
-    },
-    {
-      id: 'questionCount',
-      header: t('quizzes.questions'),
-      meta: { className: 'text-right' },
-      cell: ({ row }) => row.original.questionCount,
-    },
-    {
-      id: 'materialCount',
-      header: t('quizzes.materials'),
-      enableSorting: false,
-      meta: { className: 'text-right' },
-      cell: ({ row }) => row.original.materialCount,
-    },
-    {
-      id: 'editedAt',
-      header: t('quizzes.editedAt'),
-      cell: ({ row }) => formatDateTime(row.original.editedAt),
-    },
-    {
-      id: 'actions',
-      header: () => <span className="sr-only">{t('quizzes.transfer.export')}</span>,
-      enableSorting: false,
-      meta: { className: 'text-right' },
-      cell: ({ row }) => <ExportQuizButton quizId={row.original.quizId} title={row.original.title} />,
-    },
-  ], [t, statusLabel])
-
   const rows = quizzes.data?.items ?? []
-  const empty = q ? t('quizzes.noMatch') : <EmptyState testId="quizzes-empty">{t('quizzes.none')}</EmptyState>
+  // Q119o (S8): the chips' counts, and what each shown draft changed since its version (only those with changes).
+  const counts = useQuery({ queryKey: [...QUIZZES_QUERY, 'counts'], queryFn: readQuizCounts })
+  const changedIds = rows.filter(hasUnsavedChanges).map((quiz) => quiz.quizId)
+  const changes = useQuery({
+    queryKey: [...QUIZZES_QUERY, 'changes', changedIds],
+    queryFn: () => readQuizChanges(changedIds),
+    enabled: changedIds.length > 0,
+  })
+  const label = t('quizzes.table')
+  const chips = (['all', 'changed', 'unpublished'] as const).map((key) => {
+    const count = counts.data?.[key]
+    // "全部" carries no number on the board.
+    return { key, label: key === 'all' || count === undefined ? t(`rows.quizzes.${key}`)
+      : t('rows.quizzes.count', { label: t(`rows.quizzes.${key}`), count }) }
+  })
 
+  // S8: 导入, then 新建知识问答, both at the right of the head, on a phone too (no floating button).
   return (
     <section className="flex flex-col gap-4" data-testid="quiz-list">
       <AreaPageHeader title={t('quizzes.title')} description={t('quizzes.intro')}
-        primaryAction={mainAction({ label: t('quizzes.new'), icon: Plus, testId: 'new-quiz',
-          onClick: () => setCreating(true) })}
-        actions={<ImportQuizButton />} />
+        actions={(
+          <>
+            <ImportQuizButton />
+            <Button data-testid="new-quiz" onClick={() => setCreating(true)}>
+              <Plus aria-hidden />
+              {t('quizzes.new')}
+            </Button>
+          </>
+        )} />
       <div className="flex flex-wrap items-end justify-between gap-4">
-      <form role="search" className="flex w-full max-w-sm flex-col gap-2" onSubmit={(event) => event.preventDefault()}>
-        <Label htmlFor={`${id}-search`}>{t('quizzes.search')}</Label>
-        <Input id={`${id}-search`} type="search" value={search} maxLength={LIMITS.title} autoComplete="off"
-          data-testid="quiz-search" onChange={(event) => {
-            setSearch(event.target.value)
-            // A new search starts on the first page.
-            setPagination((p) => (p.pageIndex === 0 ? p : { ...p, pageIndex: 0 }))
-          }} />
-      </form>
-      <ViewSwitch value={view} onChange={setView} testId="quiz-view" />
+        <FilterChips chips={chips} value={filter} testId="quiz-filter" onChange={(next) => {
+          setFilter(next)
+          setPageIndex(0)
+        }} />
+        <form role="search" className="flex w-full max-w-xs flex-col gap-2" onSubmit={(event) => event.preventDefault()}>
+          <Label htmlFor={`${id}-search`} className="sr-only">{t('quizzes.searchLabel')}</Label>
+          <Input id={`${id}-search`} type="search" value={search} maxLength={LIMITS.title} autoComplete="off"
+            placeholder={t('quizzes.search')} data-testid="quiz-search" onChange={(event) => {
+              setSearch(event.target.value)
+              // A new search starts on the first page.
+              setPageIndex(0)
+            }} />
+        </form>
       </div>
       {quizzes.isError
         ? <PageState kind="error" description={tQb('failed')}
           action={<Button variant="outline" onClick={() => void quizzes.refetch()}>{tQb('retry')}</Button>} />
-        : view === 'cards' ? (
-          quizzes.isPending ? <PageState kind="loading" />
-            : rows.length === 0 ? <div className="py-6 text-center">{empty}</div>
+        : quizzes.isPending ? <RowsLoading label={label} />
+          : rows.length === 0
+            ? <div className="py-6 text-center">
+              {q || filter !== 'all' ? t('quizzes.noMatch') : <EmptyState testId="quizzes-empty">{t('quizzes.none')}</EmptyState>}
+            </div>
             : (
               <>
-                <CardGrid label={t('quizzes.table')} testId="quiz-cards">
-                  {rows.map((quiz) => <QuizCard key={quiz.quizId} quiz={quiz} statusLabel={statusLabel} />)}
-                </CardGrid>
-                <Pager pageIndex={pagination.pageIndex} pageSize={pagination.pageSize} total={quizzes.data?.total}
-                  onPage={(pageIndex) => setPagination((p) => ({ ...p, pageIndex }))} />
+                <RowList label={label} testId="quiz-rows" className={quizzes.isPlaceholderData ? 'opacity-60' : undefined}>
+                  {rows.map((quiz) => <QuizRowItem key={quiz.quizId} quiz={quiz} changes={changes.data?.get(quiz.quizId)} />)}
+                </RowList>
+                <RowPager pageIndex={pageIndex} pageSize={PAGE_SIZE} total={quizzes.data?.total} onPage={setPageIndex} />
               </>
-            )
-        ) : (
-          <DataTable label={t('quizzes.table')} columns={columns} data={rows}
-            getRowId={(row) => row.quizId} loading={quizzes.isPending}
-            stale={quizzes.isPlaceholderData} empty={empty}
-            pagination={pagination} onPaginationChange={setPagination} rowCount={quizzes.data?.total}
-            sorting={sorting} onSortingChange={(next) => {
-              setSorting(next)
-              setPagination((p) => ({ ...p, pageIndex: 0 }))
-            }}
-            rowProps={(row) => ({ 'data-testid': 'quiz-row', 'data-quiz': row.quizId })} />
-        )}
+            )}
       <NewQuizDialog open={creating} onOpenChange={setCreating} />
     </section>
   )

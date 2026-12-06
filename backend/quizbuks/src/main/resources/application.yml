@@ -98,11 +98,6 @@ jabiz:
       # package's check page checks every quiz file it carries (each version and the current content) once.
       "[QB_QUIZ_IMPORT_CHECK]": { per-user: 300, period: 1h }
       "[QB_QUIZ_IMPORT]": { per-user: 20, period: 1h }
-      # F-C4: a sponsor package is imported step by step (each step one transaction of the pages' processes); a large
-      # package has hundreds of steps, its start and giving up happen a few times.
-      "[QB_PACKAGE_IMPORT_START]": { per-user: 30, period: 1h }
-      "[QB_PACKAGE_IMPORT_STEP]": { per-user: 3000, period: 1h }
-      "[QB_PACKAGE_IMPORT_ABANDON]": { per-user: 30, period: 1h }
       "[QB_TOPUP_START]": { per-user: 20, period: 1h }
       "[QB_JOURNAL_PREVIEW]": { per-user: 10, period: 1m }
       # Q20: the result page polls it every 5 s while an expired attempt is finished; a script could loop on it.
@@ -245,10 +240,17 @@ jabiz:
         self-registration: ${QB_SPONSOR_SELF_REGISTRATION:true}
         registration-roles: QB_SPONSOR
         require-verified-email: false
+        # Q119h (board S2): a mailed sign-in link, as the app's (D54), so that the mail-link page's "在这台设备上登录？"
+        # has a link to confirm; the sign-in card itself keeps the passkey, the providers and the password (board S1).
+        # QB_SPONSOR_EMAIL_LINK=false turns it off.
+        email-link: ${QB_SPONSOR_EMAIL_LINK:true}
         # Q72: sponsors may ask for the deletion of their account in the console or from a mailed link (platform
         # D62). Off by default: it needs the maintenance connection that purges personal data
         # (JABIZ_ERASURE_DATASOURCE_URL / _USERNAME / _PASSWORD, a login of the role jabiz_maintenance; deploy/quizbuks/DEPLOY.md).
         account-deletion: ${QB_SPONSOR_ACCOUNT_DELETION:false}
+        # 17zz41 (platform D88; board S38 「申请后有 30 天可以反悔」): sponsors have 30 days to take the request back,
+        # takers the platform's global 14. Waits unused (a startup warning) while the deletion is off.
+        account-deletion-cooling-off: ${QB_SPONSOR_ACCOUNT_DELETION_COOLING_OFF:P30D}
         app-path: /sponsor/
         passkeys: ${QB_PASSKEYS:${quizbuks.passkeys.default:false}}
         session:
@@ -451,6 +453,11 @@ jabiz:
       - path: /sponsor
         entry: sponsor
         pwa: "off"
+        # Q119e (board S19b): the invitation page's "今天还能发 N 封" before a send: the daily allowance and the zone
+        # its days are counted in (the count itself is qb.sponsor.invitation-quota). Public values, no secret.
+        index-values:
+          invitation-sends-per-day: ${quizbuks.invitations.sends-per-day}
+          fiscal-zone: ${jabiz.fiscal-year-zone}
         # Q75: the material dialog previews the video to watch to read its duration from the player. Google AdSense as
         # in the app. F-S15: frames and video files from any https address, as in the app (the dialog previews them).
         content-security-policy: "default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.google.co.jp https://*.gstatic.com https://*.adtrafficquality.google; img-src 'self' blob: data: https:; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.adtrafficquality.google; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'; frame-src https:; media-src 'self' https:"

@@ -90,11 +90,13 @@ export function answersOf(rows: readonly Row[]): Answer[] {
   })
 }
 
-/** The caller's own answers (the `me:` dataset holds nothing else; at most every option of every criterion). */
+/** The caller's own answers to the built-in criteria (the `me:` dataset holds the caller's rows only). */
 export async function readMyAnswers(): Promise<Answer[]> {
   const page = await unwrap(api.POST('/api/datasets/{resourceId}/query', {
     params: { path: { resourceId: AUDIENCE.myAttributes } },
-    body: { limit: 100 },
+    // Q119d: the built-in criteria only; the answers to Sponsors' custom items are in the same view.
+    body: { filters: [{ field: 'criterionKey', op: 'in', values: CRITERIA.map((criterion) => criterion.key) }],
+      limit: 100 },
   }))
   return answersOf((page.items ?? []).map((item) => (item.attributes ?? {}) as Row))
 }

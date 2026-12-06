@@ -48,7 +48,7 @@ for (const appearance of ['light', 'dark'] as const) {
     const sponsor = await approvedSponsor(request)
     await signIn(page, '/sponsor/', sponsor.email)
     await expect(page).toHaveURL(/\/sponsor\/home$/)
-    await openArea(page, 'money', 'wallet')
+    await openArea(page, 'money', 'accounts', 'wallet')
     await expect(page).toHaveURL(/\/sponsor\/money\/wallet$/)
     await expect(page.getByTestId('wallet-available')).toContainText('0 Kudos')
     await expect(page.getByTestId('topup-row')).toHaveCount(0)
@@ -80,8 +80,10 @@ for (const appearance of ['light', 'dark'] as const) {
 
     // The console's account page lists its four notifications, which the sponsor may turn off (D49; F-M2 the
     // granted platform fee Kudos expiring; F-M8 the exposures nearly used up).
+    // S38 (Q119g): the reminders row's 改 opens the platform's preferences in a dialog.
     await page.goto('/sponsor/account')
-    const preferences = page.getByTestId('account-mail')
+    await page.getByTestId('account-mail-reminders-change').click()
+    const preferences = page.getByTestId('account-mail-reminders-change-dialog')
     // Each of them once, by name (a notification added later adds a row, not a failure here).
     for (const name of ['Publications short of funds', 'Publication ended', 'Platform fee Kudos expiring',
       'Exposures nearly used up']) {
@@ -96,7 +98,7 @@ test('the browser\'s return credits nothing; a cancelled checkout expires', asyn
   const sponsor = await approvedSponsor(request)
   await signIn(page, '/sponsor/', sponsor.email)
   await expect(page).toHaveURL(/\/sponsor\/home$/)
-  await openArea(page, 'money', 'wallet')
+  await openArea(page, 'money', 'accounts', 'wallet')
 
   // An amount outside the range: the server's own words, next to the field.
   await page.getByTestId('topup-open').click()

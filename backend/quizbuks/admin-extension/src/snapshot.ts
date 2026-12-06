@@ -22,6 +22,8 @@ export interface SnapshotQuestion {
   selection: 'SINGLE' | 'MULTIPLE' | null
   /** F-S7: the difficulty the sponsor set; null when none. */
   difficulty?: 'EASY' | 'MEDIUM' | 'HARD' | null
+  /** Q119b: why the right answer is right (Markdown), shown to Takers once finished; null when none. */
+  explanation?: string | null
 }
 
 export interface SnapshotMaterial {
@@ -132,6 +134,7 @@ export function parseSnapshot(content: unknown): Snapshot {
       points: whole(q.points),
       selection: q.selection === 'SINGLE' || q.selection === 'MULTIPLE' ? q.selection : null,
       difficulty: q.difficulty === 'EASY' || q.difficulty === 'MEDIUM' || q.difficulty === 'HARD' ? q.difficulty : null,
+      explanation: text(q.explanation),
       options: list(q.options).map((o) => ({
         no: whole(o.no),
         text: text(o.text),
@@ -162,6 +165,7 @@ export function snapshotIn(snapshot: Snapshot, language: string): Snapshot {
       ...q,
       stem: t.texts[`q${q.no}.stem`] ?? q.stem,
       image: t.images[`q${q.no}.image`] ?? q.image,
+      explanation: q.explanation ? t.texts[`q${q.no}.explanation`] ?? q.explanation : q.explanation,
       options: q.options.map((o) => ({ ...o, text: t.texts[`q${q.no}.o${o.no}.text`] ?? o.text,
         image: t.images[`q${q.no}.o${o.no}.image`] ?? o.image })),
     })),

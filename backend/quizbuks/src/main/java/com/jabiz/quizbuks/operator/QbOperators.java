@@ -35,6 +35,11 @@ public final class QbOperators {
     public static final String BY_DEFAULT = "auto:default";
     /** Who made the fixed assignment of an operator's own sponsor (F-S1): the operator's creation or its first lead. */
     public static final String BY_DIRECT = "auto:direct";
+    /**
+     * Who made the assignment of an operator's other sponsor the first launch makes (Q119m, the samples): the run, from
+     * its configuration. Not fixed; a prospecting claim does not replace it (only {@link #BY_DEFAULT} is replaced).
+     */
+    public static final String BY_FIRST_LAUNCH = "auto:first-launch";
     /** The kind of publisher a sponsor is ({@code PublisherKind.SPONSOR}); the only one operators take for now. */
     public static final String SPONSOR_KIND = "SPONSOR";
     public static final String SPOT_CHECK = "QbReviewSpotCheck";
@@ -110,6 +115,9 @@ public final class QbOperators {
     public static String assignmentLockName(Object sponsorId) {
         return sponsorId == null ? null : "qb.sponsor-operator:" + sponsorId;
     }
+
+    /** Q119h: operators' names, for the public trial page only. */
+    public static final String PUBLIC_DATASET = "urn:jabiz:dataset:public:" + OPERATOR;
 
     public static final EntityDefinition OPERATOR_ENTITY = EntityDefinition.define(OPERATOR, eb -> {
         eb.physicalTable("qb_operator");

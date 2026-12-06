@@ -1,5 +1,5 @@
 /**
- * The names the Sponsor app calls on the server for the asset library (F-C1, backend `asset.AssetProcesses`,
+ * The names the Sponsor app calls on the server for Media & texts (F-C1, backend `asset.AssetProcesses`,
  * `AssetConfig`, the templates `qb.sponsor.asset-candidates` and `qb.sponsor.asset-uses`;
  * docs/quizbuks/plans/impl/F-C1.md). Only the Sponsor app uses them, so they live here rather than in the shared
  * `src/qb/ids.ts` (backend/quizbuks/CLAUDE.md section 5).

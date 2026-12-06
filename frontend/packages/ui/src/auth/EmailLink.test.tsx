@@ -18,18 +18,23 @@ function refused(status: number, ruleCode: string) {
   return new ApiError(status, { status, violations: [{ field: null, ruleCode, message: `${ruleCode} message` }] })
 }
 
-/** Answers the entry's settings and accepts every request for a link. Returns the posts made. */
-function server() {
+/**
+ * Answers the entry's settings and accepts every request for a link; with `check`, the entry has one "continue" and
+ * the link's check answers it. Returns the posts made.
+ */
+function server(check?: Response | (() => Response)) {
   const posts: { path: string; body: unknown }[] = []
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = input instanceof Request ? input : new Request(new URL(String(input), 'http://localhost'), init)
     const path = new URL(request.url).pathname
     if (request.method === 'GET' && path.startsWith('/api/auth/entries/')) {
-      return json(200, { name: path.split('/').pop(), selfRegistration: true, emailLink: true, appPath: '/portal/' })
+      return json(200, { name: path.split('/').pop(), selfRegistration: true, emailLink: true, appPath: '/portal/',
+        unifiedSignIn: check !== undefined, emailLinkTtlSeconds: 900 })
     }
     const text = await request.text()
     posts.push({ path, body: text ? JSON.parse(text) : undefined })
     if (path === '/api/auth/email-link') return new Response(null, { status: 202, headers: { 'Content-Length': '0' } })
+    if (path === '/api/auth/email-link/check' && check) return typeof check === 'function' ? check() : check.clone()
     return json(500, {})
   }))
   return posts
@@ -143,11 +148,108 @@ describe('EmailLinkPanel', () => {
     render(<EmailLinkPanel brand="Portal" link={link('old')} to="/portal/p/7"
       auth={{ signInWithEmailLink: () => Promise.reject(refused(422, 'TOKEN_INVALID')), verify: vi.fn() }} />)
     await user().click(screen.getByTestId('email-link-start'))
-    expect(await screen.findByTestId('email-link-state')).toHaveTextContent('invalid')
+    expect(await screen.findByTestId('email-link-state')).toHaveAttribute('data-state', 'invalid')
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('This link no longer works')
     await expectAccessible()
-    await user().type(screen.getByTestId('email-link-email'), 'ann@example.com{Enter}')
-    await screen.findByTestId('email-link-sent')
+    await user().type(screen.getByTestId('email-link-email'), 'ann@example.com')
+    await user().click(screen.getByRole('button', { name: 'Send a new sign-in link' }))
+    // Sent (17zz36): where it went, as the "continue" page says it.
+    expect(await screen.findByTestId('email-link-resent')).toHaveTextContent('ann@example.com')
     expect(posts.at(-1)?.body).toEqual({ email: 'ann@example.com', entry: 'portal', to: '/portal/p/7', locale: 'en' })
+    await expectAccessible()
+  })
+
+  it("shows the link's address before the click (decision D86)", async () => {
+    server(json(200, { signUp: false, join: false, email: 'ann@example.com' }))
+    render(<EmailLinkPanel brand="Portal" link={link('t1')}
+      auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
+    expect(await screen.findByTestId('email-link-address')).toHaveTextContent('ann@example.com')
+    expect(screen.getByTestId('email-link-start')).toBeInTheDocument()
+    // The address says whose it is: no line about the mailbox's owner (㉟e).
+    expect(screen.queryByText('Continue to sign in as the owner of this mailbox.')).toBeNull()
+    await expectAccessible()
+  })
+
+  // Decision D87, board S2 ⑤: when and from which browser the link was asked for, the time and the browser only.
+  const today = (hours: number, minutes: number) => {
+    const at = new Date()
+    at.setHours(hours, minutes, 0, 0)
+    return at.toISOString()
+  }
+
+  it('says when and from which browser the link was asked for (decision D87)', async () => {
+    server(json(200, { signUp: false, join: false, email: 'ann@example.com', requestedAt: today(12, 58),
+      requestedBrowser: 'CHROME', requestedOs: 'MACOS' }))
+    render(<EmailLinkPanel brand="Portal" link={link('t1')}
+      auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
+    // The system is kept for other pages; the line names the browser only.
+    expect(await screen.findByTestId('email-link-requested')).toHaveTextContent(/^Requested at 12:58 from Chrome$/)
+    await expectAccessible()
+  })
+
+  it('says it in the interface language, with the date on another day and without an unknown browser', async () => {
+    await act(() => i18n.changeLanguage('zh'))
+    server(json(200, { signUp: false, join: false, email: 'ann@example.com', requestedAt: today(12, 58),
+      requestedBrowser: 'FIREFOX' }))
+    const { unmount } = render(<EmailLinkPanel brand="Portal" link={link('t1')}
+      auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
+    expect(await screen.findByTestId('email-link-requested')).toHaveTextContent(/^12:58 从 Firefox 请求的$/)
+    unmount()
+
+    await act(() => i18n.changeLanguage('en'))
+    const earlier = new Date(today(9, 5))
+    earlier.setDate(earlier.getDate() - 3)
+    server(json(200, { signUp: false, join: false, email: 'ann@example.com', requestedAt: earlier.toISOString(),
+      requestedBrowser: 'OTHER', requestedOs: 'OTHER' }))
+    render(<EmailLinkPanel brand="Portal" link={link('t2')}
+      auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
+    const line = await screen.findByTestId('email-link-requested')
+    expect(line).toHaveTextContent(`Requested at ${earlier.toLocaleString('en', { month: 'numeric', day: 'numeric',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`)
+    expect(line).not.toHaveTextContent('browser')
+  })
+
+  it('shows the line when joining too, and not at all when hidden or not told', async () => {
+    server(json(200, { signUp: false, join: true, email: 'ann@example.com', requestedAt: today(8, 7),
+      requestedBrowser: 'SAFARI', requestedOs: 'IOS' }))
+    const { unmount } = render(<EmailLinkPanel brand="Portal" link={link('t1')}
+      auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
+    expect(await screen.findByTestId('email-link-requested')).toHaveTextContent('Requested at 08:07 from Safari')
+    unmount()
+
+    server(json(200, { signUp: false, join: false, email: 'ann@example.com', requestedAt: today(8, 7),
+      requestedBrowser: 'SAFARI' }))
+    const hidden = render(<EmailLinkPanel brand="Portal" link={link('t2')} requestedLine={false}
+      auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
+    expect(await screen.findByTestId('email-link-address')).toBeInTheDocument()
+    expect(screen.queryByTestId('email-link-requested')).toBeNull()
+    hidden.unmount()
+
+    server(json(200, { signUp: false, join: false, email: 'ann@example.com' }))
+    render(<EmailLinkPanel brand="Portal" link={link('t3')}
+      auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
+    expect(await screen.findByTestId('email-link-address')).toBeInTheDocument()
+    expect(screen.queryByTestId('email-link-requested')).toBeNull()
+  })
+
+  it('fills in the address of a link that no longer works, and says what else there is', async () => {
+    server(json(422, { status: 422, email: 'ann@example.com',
+      violations: [{ field: null, ruleCode: 'TOKEN_INVALID', message: 'Invalid token' }] }))
+    render(<EmailLinkPanel brand="Portal" link={link('old')} signInPath="/login"
+      auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
+    expect(await screen.findByTestId('email-link-state')).toHaveTextContent(
+      'A sign-in link holds for 15 minutes and works once. It may have expired, or been used already.')
+    expect(screen.getByTestId('email-link-email')).toHaveValue('ann@example.com')
+    expect(screen.getByTestId('email-link-other-ways')).toHaveAttribute('href', '/login')
+    expect(screen.getByTestId('email-link-other-device')).toHaveTextContent('That device is signed in.')
+    expect(screen.queryByTestId('email-link-start')).toBeNull()
+    await expectAccessible()
+  })
+
+  it('leaves the address empty when the server does not know the link', async () => {
+    server(json(422, { status: 422, violations: [{ field: null, ruleCode: 'TOKEN_INVALID', message: 'Invalid token' }] }))
+    render(<EmailLinkPanel brand="Portal" link={link('x')} auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
+    expect(await screen.findByTestId('email-link-email')).toHaveValue('')
   })
 
   it('may be tried again after a failure that is not the link', async () => {

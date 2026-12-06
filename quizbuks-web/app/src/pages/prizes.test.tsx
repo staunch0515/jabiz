@@ -33,12 +33,16 @@ describe('the tab "To collect" (F-F4)', () => {
     render(<App />)
     const rows = await screen.findAllByTestId('prize-row')
     expect(rows.map((row) => row.dataset.kind)).toEqual(['REDEEM', 'CASH', 'DIGITAL'])
-    expect(within(rows[0]).getByTestId('prize-status')).toHaveTextContent('A prize worth 100 Kudos to collect')
-    expect(within(rows[1]).getByTestId('prize-status')).toHaveTextContent('The Sponsor paid 100 Kudos: confirm it')
-    expect(within(rows[2]).getByTestId('prize-status')).toHaveTextContent('Digital prize worth 100 Kudos is ready')
-    // Q114 C17: the Sponsor's own title says what it is; the kind only where there is none (else read out only).
-    expect(within(rows[2]).getByTestId('prize-kind')).toHaveClass('sr-only')
-    expect(within(rows[1]).getByTestId('prize-kind')).not.toHaveClass('sr-only')
+    // Q121d (⑨): the status pill with what it is worth, the sentence beside it.
+    expect(within(rows[0]).getByTestId('prize-status')).toHaveTextContent('To collect · worth 100 Kudos')
+    expect(within(rows[0]).getByTestId('prize-when')).toHaveTextContent(/^Collect by /)
+    expect(within(rows[1]).getByTestId('prize-status')).toHaveTextContent('Sponsor paid · worth 100 Kudos · code C-ABCD1234')
+    expect(within(rows[1]).getByTestId('prize-when')).toHaveTextContent('Confirm on the result once received')
+    expect(within(rows[2]).getByTestId('prize-status')).toHaveTextContent('Sent · worth 100 Kudos')
+    // The prize's own name; a cash reward's is "Cash reward"; the kind is read out only (the icon shows it).
+    expect(within(rows[0]).getByTestId('prize-name')).toHaveTextContent('A bowl of noodles')
+    expect(within(rows[1]).getByTestId('prize-name')).toHaveTextContent('Cash reward')
+    expect(within(rows[1]).getByTestId('prize-kind')).toHaveClass('sr-only')
     expect(within(rows[0]).getByTestId('prize-open')).toHaveAttribute('href', '/result/a1')
     expect(within(rows[1]).getByTestId('prize-open')).toHaveAttribute('href', '/result/a2')
     // The pass is for the prize to collect at the Sponsor's only.
@@ -96,5 +100,63 @@ describe('the tab "To collect" (F-F4)', () => {
     window.history.replaceState(null, '', '/history/prizes')
     render(<App />)
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+})
+
+describe('待领奖 ⑨ ⑨b (Q121d), in the board\'s words', () => {
+  beforeEach(async () => {
+    // The prototype's today (12月2日 14:00 in China): the dates read "12月5日前", not "今天前", whatever day it runs.
+    // Only the clock is fixed; the timers stay real, so the page's requests and retries run as usual.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(Date.parse('2026-12-02T06:00:00Z'))
+    const { changeLanguage } = await import('@jabiz/client')
+    await changeLanguage('zh')
+  })
+  afterEach(async () => {
+    vi.useRealTimers()
+    const { changeLanguage } = await import('@jabiz/client')
+    await changeLanguage('en')
+  })
+
+  it('draws the three rows: name, quiz and Sponsor, the pill and the sentence beside it, the pass under the one to collect', async () => {
+    frameServer({ prizes: [
+      prize({ kind: 'CASH', prizeId: 'c1', attemptId: 'a2', code: '7K2F', description: null, status: 'DUE', amount: 500,
+        expiresAt: null, publicationName: '一碗面的讲究', sponsorCompany: '老街面馆（样板）' }),
+      prize({ prizeId: 'r1', description: '古树普洱试饮装 1 份', publicationName: '一片叶子背后的山',
+        sponsorCompany: '云岭茶舍（样板）', expiresAt: '2026-12-31T08:00:00Z' }),
+      prize({ kind: 'DIGITAL', prizeId: 'd1', attemptId: 'a3', code: null, status: 'DUE', amount: 120, expiresAt: null,
+        description: '雪乡电子门票 1 张', publicationName: '冬天去雪乡要注意什么', sponsorCompany: '雪乡文旅（样板）',
+        sendBy: '2026-12-05T08:00:00Z' }),
+    ] })
+    window.history.replaceState(null, '', '/history/prizes')
+    render(<App />)
+    const rows = await screen.findAllByTestId('prize-row', {}, { timeout: 10_000 })
+    const text = (id: string) => rows.map((row) => within(row).queryByTestId(id)?.textContent?.replace(/\s/g, ' ') ?? null)
+    expect(screen.getByTestId('prizes-intro')).toHaveTextContent('你赢得、还要处理的奖品：到发起方那里领取、确认收到，或等发起方发来。')
+    expect(screen.getByRole('switch', { name: '包括已处理的奖品' })).not.toBeChecked()
+    expect(text('prize-name')).toEqual(['现金奖励', '古树普洱试饮装 1 份', '雪乡电子门票 1 张'])
+    expect(rows[1]).toHaveTextContent('一片叶子背后的山 · 云岭茶舍（样板）')
+    expect(text('prize-status')).toEqual(['待收 · 值 500 学分 · 编码 7K2F', '待领取 · 值 100 学分', '待发来 · 值 120 学分'])
+    expect(text('prize-when')).toEqual(['收到后到结果页确认', '领取期限 12月31日', '发起方 12月5日前发来'])
+    // The whole row is the link; the pass is a near-black row under the prize to collect only.
+    expect(within(rows[1]).getByTestId('prize-open')).toHaveAttribute('href', '/result/a1')
+    expect(within(rows[1]).getByTestId('pass-show')).toHaveTextContent('出示领奖码')
+    expect(within(rows[1]).getByTestId('pass-show')).toHaveClass('bg-foreground', 'h-10', 'ml-[50px]')
+    expect(within(rows[0]).queryByTestId('pass-show')).toBeNull()
+    expect(within(rows[2]).queryByTestId('pass-show')).toBeNull()
+    expect(await screen.findByText('没有更多了')).toBeInTheDocument()
+    await expectAccessible()
+  })
+
+  it('says there is nothing to collect (⑨b), and with the settled ones too, ⑦c\'s sentence (画板未画)', async () => {
+    frameServer({ prizes: [] })
+    window.history.replaceState(null, '', '/history/prizes')
+    render(<App />)
+    const empty = await screen.findByTestId('prizes-empty', {}, { timeout: 10_000 })
+    expect(within(empty).getByRole('heading', { name: '没有待领的奖品' })).toBeInTheDocument()
+    expect(empty).toHaveTextContent('你赢得的奖品会显示在这里，直到领取或处理完。')
+    expect(within(empty).getByRole('link', { name: '去首页找知识问答' })).toHaveAttribute('href', '/')
+    await userEvent.click(screen.getByRole('switch', { name: '包括已处理的奖品' }))
+    expect(await screen.findByRole('heading', { name: '你还没有赢得奖品' })).toBeInTheDocument()
   })
 })

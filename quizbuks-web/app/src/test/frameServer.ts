@@ -21,6 +21,22 @@ export interface FrameServer {
   wallet?: Record<string, unknown>
   certificates?: unknown[]
   sponsor?: boolean
+  /** When an issued pass runs out (Q121e ㊶): far ahead unless given. */
+  passExpiresAt?: () => string
+  /** Answers a call the cases here do not (Q121f's settings pages); undefined to fall through to them. */
+  extra?: (path: string, body: Record<string, unknown> | null) => Response | undefined
+  /** Q122a: the Sponsor's live publications (`qb.sponsor.dashboard`'s `live`). */
+  sponsorLive?: number
+  /** Q122a: when the profile was made. */
+  createdAt?: string
+  /** Q122a: the taker is a staff member of a Sponsor. */
+  staff?: boolean
+  /** Q122a: the quizzes the search finds (`qb.app.feed`); none when absent. */
+  feed?: Record<string, unknown>[]
+  /** Q122a: the Sponsors the search finds (`qb.app.search-sponsors`); none when absent. */
+  sponsorHits?: Record<string, unknown>[]
+  /** Q121d: the rows `qb.app.history` answers (its `category` filter applied here as the server would). */
+  history?: Record<string, unknown>[]
 }
 
 export const OPEN_STATUSES: Record<string, string[]> = {
@@ -42,6 +58,8 @@ export function frameServer(options: FrameServer = {}) {
     const path = decodeURIComponent(new URL(request.url, window.location.origin).pathname)
     const body = request.method === 'POST' ? await request.clone().json().catch(() => null) : null
     if (request.method === 'POST') posted.push({ path, body })
+    const answer = options.extra?.(path, body)
+    if (answer) return answer
     switch (path) {
       case '/api/auth/entries/app':
         return json(200, ENTRY)
@@ -52,13 +70,16 @@ export function frameServer(options: FrameServer = {}) {
           permissions: ['qb.me', 'qb.account.read'], emailVerified: true, idleTimeoutSeconds: 0 })
       case '/api/datasets/urn:jabiz:dataset:me:QbProfile/query':
         return json(200, { items: [{ id: 'p1', version: 1, attributes: { displayName: 'Kai', countryCode: 'JP',
-          city: null, preferredCurrency: 'JPY', revision: 1 } }], offset: 0, limit: 1 })
+          city: null, preferredCurrency: 'JPY', revision: 1, createdAt: options.createdAt ?? null } }], offset: 0, limit: 1 })
       case '/api/queries/qb.app.inbox-unread':
         return json(200, { items: [{ messages: 0, broadcasts: 0 }], offset: 0, limit: 1 })
       case '/api/queries/qb.me.consents':
         return json(200, { items: [], offset: 0, limit: 20 })
       case '/api/queries/qb.app.staff-of':
-        return json(200, { items: [], offset: 0, limit: 1 })
+        return json(200, { items: options.staff ? [{ sponsorId: 's2', sponsorCompany: 'Tea House', addedAt: '2026-01-01T00:00:00Z' }] : [],
+          offset: 0, limit: 1 })
+      case '/api/queries/qb.sponsor.dashboard':
+        return json(200, { items: [{ live: options.sponsorLive ?? 0 }], offset: 0, limit: 1 })
       case '/api/queries/qb.app.prizes': {
         if (options.prizesFail) return json(500, { status: 500, title: 'Failed' })
         const params = (body?.params ?? {}) as { open?: boolean }
@@ -72,8 +93,15 @@ export function frameServer(options: FrameServer = {}) {
           ...(body?.count ? { total: rows.length } : {}) })
       }
       // Q113d-2: My page's latest answers and their number (none here).
-      case '/api/queries/qb.app.history':
-        return json(200, { items: [], offset: 0, limit: Number(body?.limit ?? 20), ...(body?.count ? { total: 0 } : {}) })
+      case '/api/queries/qb.app.history': {
+        const filters = (body?.filters ?? []) as { field: string; values?: string[] }[]
+        const rows = (options.history ?? []).filter((row) => filters.every((f) => !f.values
+          || f.values.includes(String(row[f.field]))))
+        const limit = Number(body?.limit ?? 20)
+        const offset = Number(body?.offset ?? 0)
+        return json(200, { items: rows.slice(offset, offset + limit), offset, limit,
+          ...(body?.count ? { total: rows.length } : {}) })
+      }
       case '/api/queries/qb.app.wallet':
         return options.wallet ? json(200, { items: [options.wallet], offset: 0, limit: 1 })
           : json(500, { status: 500, title: 'Failed' })
@@ -84,7 +112,13 @@ export function frameServer(options: FrameServer = {}) {
           offset: 0, limit: 1 })
       case '/api/processes/QB_REDEMPTION_PASS_ISSUE/latest':
         return json(200, { output: { redemptionId: 'r1', passKey: 'pass-key-1', passDigits: '123456',
-          expiresAt: '2099-01-01T00:01:00Z' } })
+          expiresAt: options.passExpiresAt?.() ?? '2099-01-01T00:01:00Z' } })
+      case '/api/queries/qb.app.feed':
+      case '/api/queries/qb.app.search-sponsors': {
+        if (path.endsWith('feed') ? !options.feed : !options.sponsorHits) return json(404, {})
+        const items = (path.endsWith('feed') ? options.feed : options.sponsorHits) ?? []
+        return json(200, { items, offset: 0, limit: 20, ...(body?.count ? { total: items.length } : {}) })
+      }
       default:
         return json(404, {})
     }

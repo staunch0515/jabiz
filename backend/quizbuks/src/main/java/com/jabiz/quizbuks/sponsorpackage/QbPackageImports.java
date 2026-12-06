@@ -5,9 +5,9 @@ import com.jabiz.entity.TemporalRole;
 import com.jabiz.quizbuks.identity.AccountLimits;
 
 /**
- * The imports of sponsor packages (F-C4, docs/quizbuks/plans/impl/F-C4.md): {@value #IMPORT}, one row per import a
- * Sponsor starts: the package's hash, how it imports ({@value #FULL} or only the profile, {@value #PROFILE}), its state,
- * and every step done with what it made (a JSON object: step key to result). An ordinary table written only by the
+ * The imports of sponsor packages (F-C4, docs/quizbuks/plans/impl/F-C4.md): {@value #IMPORT}, one row per import the
+ * first launch makes for a Sponsor (Q119l): the package's hash, how it imports ({@value #FULL} or only the profile,
+ * {@value #PROFILE}), its state, and every step done with what it made (a JSON object: step key to result). An ordinary table written only by the
  * package's processes ({@code processOnlyWrites}), every change audited by the platform; deleted after
  * {@code qb.package.import-retention-days} and with the Sponsor's account.
  */
@@ -15,8 +15,6 @@ public final class QbPackageImports {
 
     public static final String IMPORT = "QbPackageImport";
     public static final String DEFAULT_DATASET = "urn:jabiz:dataset:default:" + IMPORT;
-    /** The Sponsor's own imports (read only): the console's "go on or give up". */
-    public static final String MY_DATASET = "urn:jabiz:dataset:me:" + IMPORT;
 
     public static final String MODE_DICTIONARY = "urn:jabiz:dict:quizbuks:package-import-mode";
     public static final String STATUS_DICTIONARY = "urn:jabiz:dict:quizbuks:package-import-status";
@@ -28,6 +26,7 @@ public final class QbPackageImports {
 
     public static final String RUNNING = "RUNNING";
     public static final String DONE = "DONE";
+    /** Given up on the Sponsor page before Q119g removed the package; kept for the records made then. */
     public static final String ABANDONED = "ABANDONED";
 
     private QbPackageImports() {}

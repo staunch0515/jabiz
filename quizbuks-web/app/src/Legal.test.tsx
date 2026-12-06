@@ -1,9 +1,10 @@
 import { changeLanguage, configureClient, session } from '@jabiz/client'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { withoutLeadingHeading } from './qb/LegalPage'
 import './messages'
 import { APP_VERSION } from './pages/AboutPage'
 
@@ -48,6 +49,13 @@ const TERMS_V3_WITHDRAWN = { versionNo: 3, title: { en: 'Terms of use', ja: '利
  * The server as the app sees it; `me` absent: nobody is signed in. Records what was asked and posted. With
  * `withdrawn`, the history has a withdrawn version 3.
  */
+/** The licences the build would write (㊳b): one with a home page and a text, one scoped without either. */
+const OSS = [
+  { name: '@radix-ui/react-dialog', version: '1.1.2', license: 'MIT', homepage: null, text: '' },
+  { name: 'react', version: '19.3.0', license: 'MIT', homepage: 'https://github.com/facebook/react',
+    text: 'MIT License\n\nCopyright (c) Meta Platforms, Inc. and affiliates.' },
+]
+
 function server(me?: Me, withdrawn = false) {
   const asked: string[] = []
   const posted: { path: string; body: Record<string, unknown> }[] = []
@@ -66,6 +74,8 @@ function server(me?: Me, withdrawn = false) {
         return json(200, ENTRY)
       case '/api/auth/oidc/providers':
         return json(200, [])
+      case '/oss-licenses.json':
+        return json(200, OSS)
       case '/api/auth/me':
         return me ? json(200, { userId: 'u1', displayName: 'Mei', email: 'mei@example.com', roles: ['QB_TAKER'],
           permissions: ['qb.me', 'qb.account.read'], emailVerified: me.emailVerified ?? true,
@@ -135,24 +145,75 @@ afterEach(async () => {
 })
 
 describe('a visitor', () => {
-  it('reads the help by category and searches it, without the contact', async () => {
+  it('reads the help as board ㊲ draws it: one list of questions, each on its own page; asked to sign in to mail', async () => {
     const { asked } = server()
     window.history.replaceState(null, '', '/help')
     render(<App />)
-    const account = await screen.findByTestId('help-category-ACCOUNT')
-    const rewards = screen.getByTestId('help-category-REWARDS')
-    // In the categories' order, whatever the questions' order.
-    expect(account.compareDocumentPosition(rewards) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(within(rewards).getByTestId('faq-answer').innerHTML).not.toContain('<img')
-    expect(screen.getByTestId('help-contact')).toHaveTextContent('Sign in to contact us.')
-    expect(screen.queryByTestId('help-mail')).toBeNull()
+    const help = await screen.findByTestId('help')
+    expect(within(help).getByRole('heading', { level: 1 })).toHaveTextContent('Help')
+    // The board's order: the title, the search, "Ask the AI", the questions' heading, the questions, the mail button.
+    const order = ['page-lead', 'help-search', 'help-ask-row', 'help-faq-title', 'faq-entry', 'help-mail']
+    await screen.findAllByTestId('faq-entry')
+    const nodes = order.map((id) => within(help).getAllByTestId(id)[0])
+    for (let i = 1; i < nodes.length; i++) {
+      expect(nodes[i - 1].compareDocumentPosition(nodes[i]) & Node.DOCUMENT_POSITION_FOLLOWING, order[i]).toBeTruthy()
+    }
+    expect(screen.getByTestId('help-search')).toHaveAttribute('placeholder', 'Search the help')
+    // No row of text links at the bottom (Q122b2): the board draws none.
+    expect(screen.queryByTestId('legal-links')).toBeNull()
+    expect(screen.getByTestId('help-ask-row')).toHaveTextContent('Ask the AI')
+    expect(screen.getByTestId('help-ask-row')).toHaveAttribute('href', '/login?next=%2Fhelp%2Fask')
+    expect(screen.getByTestId('help-faq-title')).toHaveTextContent('Frequently asked questions')
+    // One list in the categories' order, whatever the questions' order; no category headings, no folded answers.
+    expect(screen.getAllByTestId('faq-entry').map((row) => row.textContent))
+      .toEqual(['How do I sign up?', 'When are rewards paid?'])
+    expect(screen.queryByTestId('help-category-ACCOUNT')).toBeNull()
+    expect(screen.queryByTestId('faq-answer')).toBeNull()
+    expect(screen.getAllByTestId('faq-entry')[1]).toHaveAttribute('href', '/help/q/f1')
+    // Signed out, the mail button asks to sign in first (the address is for signed-in users, Q7-8).
+    expect(screen.getByTestId('help-mail')).toHaveTextContent('Still stuck? Email us')
+    expect(screen.getByTestId('help-mail')).toHaveAttribute('href', '/login?next=%2Fhelp')
     await userEvent.type(screen.getByTestId('help-search'), 'sign')
-    // The search is asked once the typing settles; until its answer the old results give way to the loading state.
     await waitFor(() =>
       expect(asked).toContain('/api/public/queries/qb.public.faq?p.audience=APP&p.q=sign&limit=100&count=false'))
-    expect(await screen.findByTestId('help-category-ACCOUNT')).toBeInTheDocument()
-    expect(screen.queryByTestId('help-category-REWARDS')).toBeNull()
+    await waitFor(() => expect(screen.getAllByTestId('faq-entry').map((row) => row.textContent))
+      .toEqual(['How do I sign up?']))
     expect(screen.getByTestId('public-back')).toHaveAttribute('href', '/login')
+  })
+
+  it('opens a question on its own page, the answer without raw HTML; an unknown one says so', async () => {
+    server()
+    window.history.replaceState(null, '', '/help/q/f1')
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'When are rewards paid?' })).toBeInTheDocument()
+    expect(screen.getByTestId('faq-answer')).toHaveTextContent('At once.')
+    expect(screen.getByTestId('faq-answer').innerHTML).not.toContain('<img')
+    cleanup()
+    window.history.replaceState(null, '', '/help/q/nope')
+    render(<App />)
+    expect(await screen.findByTestId('faq-missing')).toHaveTextContent('This question isn’t here')
+    expect(screen.getByTestId('empty-action')).toHaveAttribute('href', '/help')
+  })
+
+  it('in Chinese, reads the help in board ㊲\'s words', async () => {
+    server()
+    await changeLanguage('zh')
+    window.history.replaceState(null, '', '/help')
+    render(<App />)
+    await screen.findAllByTestId('faq-entry')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('帮助')
+    expect(screen.getByTestId('help-search')).toHaveAttribute('placeholder', '搜索帮助')
+    expect(screen.getByTestId('help-ask-row')).toHaveTextContent('问 AI只回答怎样使用，随时可以转人工')
+    expect(screen.getByTestId('help-faq-title')).toHaveTextContent('常见问题')
+    expect(screen.getByTestId('help-mail')).toHaveTextContent('还没解决？发邮件给我们')
+  })
+
+  it('signed out, "Ask the AI" asks to sign in and comes back', async () => {
+    server()
+    window.history.replaceState(null, '', '/help/ask')
+    render(<App />)
+    await waitFor(() => expect(window.location.pathname).toBe('/login'))
+    expect(new URLSearchParams(window.location.search).get('next')).toBe('/help/ask')
   })
 
   it('reads the terms in effect with the announced version and every version', async () => {
@@ -163,13 +224,21 @@ describe('a visitor', () => {
     expect(text).toHaveAttribute('data-version', '1')
     // Raw HTML in the text is never rendered.
     expect(text.querySelector('script')).toBeNull()
-    expect(screen.getByTestId('legal-governing')).toHaveTextContent('The Japanese text governs')
-    expect(screen.getByTestId('legal-upcoming')).toHaveTextContent('version 2')
+    expect(screen.getByTestId('legal-governing')).toHaveTextContent('The Japanese version governs')
+    expect(screen.getByTestId('legal-upcoming')).toHaveTextContent('Version 2')
     expect(screen.getByTestId('legal-history-2')).toHaveTextContent('Announced')
     expect(screen.getByTestId('legal-history-1')).toHaveTextContent('In effect')
-    await userEvent.click(within(screen.getByTestId('legal-upcoming')).getByRole('link'))
+    // Signed out, the texts keep the row of links at the bottom; the help and About have none (Q122b2).
+    expect(screen.getByTestId('legal-links')).toBeInTheDocument()
+    // Q122c ㊺: the yellow row is itself the link.
+    await userEvent.click(screen.getByTestId('legal-upcoming'))
     await waitFor(() => expect(screen.getByTestId('legal-text')).toHaveAttribute('data-version', '2'))
     expect(window.location.search).toBe('?v=2')
+    // ㊺b: one version alone, with the way back to the one in effect.
+    expect(screen.queryByTestId('legal-history')).toBeNull()
+    expect(screen.queryByTestId('legal-upcoming')).toBeNull()
+    await userEvent.click(screen.getByTestId('legal-back-current'))
+    await waitFor(() => expect(screen.getByTestId('legal-text')).toHaveAttribute('data-version', '1'))
   })
 
   it('sees a withdrawn version marked in the history and on its page (review M1)', async () => {
@@ -206,17 +275,97 @@ describe('a visitor', () => {
     expect(screen.queryByTestId('legal-governing')).toBeNull()
   })
 
-  it('reads about the app: its version and the texts', async () => {
+  it('reads about the app as board ㊳ draws it: the title, the brand, the version, the rows, DB-IP as text', async () => {
     server()
+    await changeLanguage('zh')
     window.history.replaceState(null, '', '/about')
     render(<App />)
-    expect(await screen.findByTestId('about-version')).toHaveTextContent(APP_VERSION)
-    expect(screen.getByTestId('about-built')).not.toHaveTextContent('')
-    // The IP address database's attribution (CC BY 4.0, F-S11).
-    expect(screen.getByTestId('about-third-party')).toHaveTextContent('DB-IP')
-    expect(screen.getByTestId('about-db-ip')).toHaveAttribute('href', 'https://db-ip.com')
-    expect(screen.getByTestId('legal-links').querySelector('a[href="/legal/privacy"]')).not.toBeNull()
+    const about = await screen.findByTestId('about')
+    const title = within(about).getByRole('heading', { level: 1 })
+    expect(title).toHaveTextContent('关于本 App')
+    expect(title).toBeVisible()
+    expect(within(title).getByTestId('lead-icon')).toBeInTheDocument()
+    expect(within(screen.getByTestId('about-brand')).getByTestId('brand-mark')).toBeInTheDocument()
+    expect(screen.getByTestId('about-tagline')).toHaveTextContent('回答知识问答，赚学分和奖品')
+    expect(screen.getByTestId('about-version')).toHaveTextContent(new RegExp(`^${APP_VERSION.replace(/\./g, '\\.')}( · \\d+月\\d+日更新)?$`))
+    const rows = ['about-row-terms', 'about-row-privacy', 'about-row-contest', 'about-row-licenses']
+      .map((id) => screen.getByTestId(id))
+    expect(rows.map((row) => row.textContent)).toEqual(['用户条款', '隐私政策', '有奖活动规则', '开源软件许可'])
+    expect(rows.map((row) => row.getAttribute('href')))
+      .toEqual(['/legal/terms', '/legal/privacy', '/legal/contest-rules', '/about/licenses'])
+    // The rows have no ›: the board draws none.
+    expect(rows.every((row) => row.querySelector('svg') === null)).toBe(true)
+    // The IP address database's attribution (CC BY 4.0, F-S11), plain text: its link is ㊳b's "Data" row (v211).
+    const note = screen.getByTestId('about-third-party')
+    expect(note).toHaveTextContent('按网络地址判断地区使用 DB-IP 的数据（CC BY 4.0）。')
+    expect(note.querySelector('a')).toBeNull()
     expect(screen.queryByTestId('about-sign-out')).toBeNull()
+    // No row of text links at the bottom (Q122b2): the texts are rows of the page.
+    expect(screen.queryByTestId('legal-links')).toBeNull()
+    await expectAccessible()
+    // The licences' row opens ㊳b.
+    await userEvent.click(rows[3])
+    expect(await screen.findByTestId('oss-licenses')).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/about/licenses')
+  })
+
+  it('lists the open-source licences as board ㊳b draws them: the data with its source, then the software', async () => {
+    server()
+    await changeLanguage('zh')
+    window.history.replaceState(null, '', '/about/licenses')
+    render(<App />)
+    const page = await screen.findByTestId('oss-licenses')
+    expect(within(page).getByRole('heading', { level: 1 })).toHaveTextContent('开源软件许可')
+    expect(screen.getByTestId('lead-note')).toHaveTextContent('这个 App 用到的开源软件，点一项看许可全文')
+    expect(screen.getByTestId('oss-data-title')).toHaveTextContent('数据')
+    const dbIp = screen.getByTestId('oss-db-ip')
+    expect(dbIp).toHaveAttribute('href', 'https://db-ip.com')
+    expect(dbIp).toHaveTextContent('DB-IP 地址库按网络地址判断地区 · db-ip.comCC BY 4.0')
+    expect(await screen.findByTestId('oss-software-title')).toHaveTextContent('软件 · 2 个')
+    const rows = screen.getAllByTestId('oss-package')
+    expect(rows.map((row) => row.textContent)).toEqual(['@radix-ui/react-dialog1.1.2MIT', 'react19.3.0MIT'])
+    expect(rows[0]).toHaveAttribute('href', '/about/licenses/%40radix-ui%2Freact-dialog%401.1.2')
+    expect(screen.getByTestId('oss-footer')).toHaveTextContent('列表随每个版本生成，与这个版本实际带的软件一致。')
+    // The order of the board: title, data, the software, the footer.
+    const order = ['page-lead', 'oss-data-title', 'oss-db-ip', 'oss-software-title', 'oss-footer']
+      .map((id) => screen.getByTestId(id))
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+    await expectAccessible()
+    await userEvent.click(rows[1])
+    expect(await screen.findByTestId('oss-license')).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/about/licenses/react%4019.3.0')
+  })
+
+  it('reads one licence as board ㊳c draws it: version and licence, home page, the text verbatim in English', async () => {
+    server()
+    await changeLanguage('zh')
+    window.history.replaceState(null, '', '/about/licenses/react%4019.3.0')
+    render(<App />)
+    const page = await screen.findByTestId('oss-license')
+    expect(within(page).getByRole('heading', { level: 1 })).toHaveTextContent('react')
+    expect(screen.getByTestId('lead-note')).toHaveTextContent('19.3.0 · MIT 许可')
+    const home = screen.getByTestId('oss-homepage')
+    expect(home).toHaveAttribute('href', 'https://github.com/facebook/react')
+    expect(home).toHaveTextContent('项目主页github.com/facebook/react')
+    expect(within(page).getByRole('heading', { level: 2 })).toHaveTextContent('许可全文（原文）')
+    const text = screen.getByTestId('oss-text')
+    expect(text.tagName).toBe('PRE')
+    expect(text).toHaveAttribute('lang', 'en')
+    expect(text.textContent).toBe('MIT License\n\nCopyright (c) Meta Platforms, Inc. and affiliates.')
+    // No grey placeholder on this page (㊳c).
+    expect(screen.queryByTestId('row-placeholder')).toBeNull()
+    await expectAccessible()
+  })
+
+  it('says so when a licence is not in this version\'s list, and leads back to the list', async () => {
+    server()
+    await changeLanguage('zh')
+    window.history.replaceState(null, '', '/about/licenses/left-pad%401.0.0')
+    render(<App />)
+    expect(await screen.findByTestId('oss-missing')).toHaveTextContent('找不到这个软件')
+    expect(screen.getByTestId('empty-action')).toHaveAttribute('href', '/about/licenses')
   })
 
   it('sees where to read the terms when signing up', async () => {
@@ -232,9 +381,9 @@ describe('a visitor', () => {
     expect(await within(sheet).findByTestId('legal-text')).toHaveAttribute('data-version', '1')
     expect(window.location.pathname).toBe('/signup')
     await expectAccessible()
-    // Another version shows in the sheet, the address stays.
-    await userEvent.click(within(within(sheet).getByTestId('legal-upcoming')).getByRole('button'))
-    await waitFor(() => expect(within(sheet).getByTestId('legal-text')).toHaveAttribute('data-version', '2'))
+    // ㊺d: the version alone, no other versions, the address stays.
+    expect(within(sheet).queryByTestId('legal-upcoming')).toBeNull()
+    expect(within(sheet).queryByTestId('legal-history')).toBeNull()
     expect(window.location.search).toBe('')
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByTestId('legal-sheet')).toBeNull())
@@ -266,12 +415,21 @@ describe('a signed-in Taker', () => {
     render(<App />)
     expect(await screen.findByTestId('consent-gate')).toHaveTextContent('TERMS_APP changed.')
     expect(screen.queryByRole('navigation', { name: 'App' })).toBeNull()
-    await userEvent.click(screen.getByTestId('consent-agree'))
+    // ㊺c: no box to tick, the button is the agreement.
+    expect(screen.queryByTestId('consent-agree')).toBeNull()
     await userEvent.click(screen.getByTestId('consent-accept'))
     await waitFor(() => expect(screen.queryByTestId('consent-gate')).toBeNull())
     expect(screen.getByRole('navigation', { name: 'App' })).toBeInTheDocument()
     expect(posted.find((p) => p.path === '/api/processes/QB_CONSENT_ACCEPT/latest')?.body).toEqual({
       items: [{ kind: 'TERMS_APP', versionNo: 3 }] })
+  })
+
+  it('reads a text without the row of text links at the bottom (Q122e: none on a signed-in page)', async () => {
+    server({ profile: { displayName: 'Mei', countryCode: 'JP', city: null, preferredCurrency: 'JPY', revision: 1 } })
+    window.history.replaceState(null, '', '/legal/terms')
+    render(<App />)
+    expect(await screen.findByTestId('legal-text')).toBeInTheDocument()
+    expect(screen.queryByTestId('legal-links')).toBeNull()
   })
 
   it('reads the very version the prompt names (review L6)', async () => {
@@ -282,18 +440,15 @@ describe('a signed-in Taker', () => {
     expect(item.getByTestId('legal-link-TERMS_APP')).toHaveAttribute('href', '/legal/terms?v=3')
   })
 
-  it('told a newer version took effect, shows it and accepts that one, once agreed again (review M2)', async () => {
+  it('told a newer version took effect, shows it and accepts that one with another click (review M2)', async () => {
     const { posted } = server({ profile: { displayName: 'Mei', countryCode: 'JP', city: null,
       preferredCurrency: 'JPY', revision: 1 }, consents: [consent('TERMS_APP', 3, true)], outdatedOnce: true })
     render(<App />)
-    expect(await screen.findByTestId('consent-item-TERMS_APP')).toHaveTextContent(/(Version 3|第 3 版)/)
-    await userEvent.click(screen.getByTestId('consent-agree'))
+    expect(await screen.findByTestId('consent-item-TERMS_APP')).toHaveTextContent(/(version 3|第 3 版)/)
     await userEvent.click(screen.getByTestId('consent-accept'))
-    await waitFor(() => expect(screen.getByTestId('consent-item-TERMS_APP')).toHaveTextContent(/(Version 4|第 4 版)/))
+    await waitFor(() => expect(screen.getByTestId('consent-item-TERMS_APP')).toHaveTextContent(/(version 4|第 4 版)/))
     expect(screen.getByTestId('consent-error')).toBeInTheDocument()
-    // What the user agreed to was version 3: they agree again before version 4 is accepted.
-    expect(screen.getByTestId('consent-accept')).toBeDisabled()
-    await userEvent.click(screen.getByTestId('consent-agree'))
+    // What the user agreed to was version 3: version 4 is accepted only with another click, on what is shown now.
     await userEvent.click(screen.getByTestId('consent-accept'))
     await waitFor(() => expect(screen.queryByTestId('consent-gate')).toBeNull())
     expect(posted.filter((p) => p.path === '/api/processes/QB_CONSENT_ACCEPT/latest').map((p) => p.body)).toEqual([
@@ -315,15 +470,163 @@ describe('a signed-in Taker', () => {
     window.history.replaceState(null, '', '/settings')
     render(<App />)
     await userEvent.click(await screen.findByTestId('account-about'))
-    expect(await screen.findByTestId('about-sign-out')).toBeInTheDocument()
+    expect(await screen.findByTestId('about-version')).toBeInTheDocument()
+    // Signing out is in the settings (㉖), not on About (board ㊳).
+    expect(screen.queryByTestId('about-sign-out')).toBeNull()
     window.history.replaceState(null, '', '/help')
     window.dispatchEvent(new PopStateEvent('popstate'))
     expect(await screen.findByTestId('help-mail')).toHaveAttribute('href', 'mailto:help@quizbuks.example')
-    // Signed in, the help is a row of the settings (Q113d-2), in the app's frame (2026-11-29): the frame's back button
-    // goes up to them, the app's navigation stays, and the band of the pages before signing in is not there.
-    expect(screen.getByTestId('header-back')).toHaveAttribute('href', '/settings')
-    expect(screen.getByTestId('header-back')).toHaveAccessibleName('Back to Settings')
+    // Signed in, the help is a page of the app's frame (2026-11-29) whose first row is its title (Q120a, board ㊲): no
+    // bar with a way back; the app's navigation stays, and the band of the pages before signing in is not there.
+    expect(screen.queryByTestId('header-back')).toBeNull()
+    expect(screen.getByTestId('page-lead')).toHaveTextContent('Help')
     expect(screen.getByRole('navigation', { name: 'App' })).toBeInTheDocument()
     expect(screen.queryByTestId('public-header')).toBeNull()
+  })
+})
+
+/*
+ * The boards ㊺ ㊺b ㊺c ㊺d (Q122c, prototype v204/v208) in Chinese: the user terms with versions 1 to 4, version 3 in
+ * effect since 2026-10-01 and version 4 announced for 12-15, on 2026-12-02 (the prototype's today).
+ */
+describe('the legal texts as the boards ㊺ draw them', () => {
+  const body = { en: '# Terms of Use\n\n## 1. About these terms\n\nThese terms apply.', ja: '# 利用規約\n\n本規約。' }
+  const title = { en: 'Terms of Use', ja: '利用規約' }
+  const V = (versionNo: number, effectiveAt: string, summary: string | null) => ({ kind: 'TERMS_APP', versionNo, title,
+    body, changeSummary: summary ? { zh: summary } : null, requiresConsent: true, effectiveAt, withdrawn: false })
+  // Noon in Japan: the same day where the tests run (CI in UTC, here in JST); dates are shown in the viewer's zone.
+  const versions = [V(4, '2026-12-15T12:00:00+09:00', '加了有奖活动中奖品退换的说明。'),
+    V(3, '2026-10-01T12:00:00+09:00', '学分转出改为只限日本的银行账户。'), V(2, '2026-06-01T12:00:00+09:00', null),
+    V(1, '2026-03-01T12:00:00+09:00', null)]
+  const due = [
+    { kind: 'TERMS_APP', versionId: 't4', versionNo: 4, title, changeSummary: { zh: '加了有奖活动中奖品退换的说明。' },
+      requiresConsent: true, effectiveAt: '2026-12-15T12:00:00+09:00', toAccept: 4, accepted: 3, mustAccept: true },
+    { kind: 'PRIVACY', versionId: 'p3', versionNo: 3, title, changeSummary: { zh: '写明转出学分时银行信息交给谁。' },
+      requiresConsent: true, effectiveAt: '2026-12-15T12:00:00+09:00', toAccept: 3, accepted: 2, mustAccept: true }]
+
+  function boardServer(consents: Record<string, unknown>[] = []) {
+    let rows = consents
+    const posted: unknown[] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
+      const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin))
+      const url = new URL(request.url, window.location.origin)
+      const path = decodeURIComponent(url.pathname)
+      const signedIn = rows.length > 0
+      switch (path) {
+        case '/api/auth/entries/app':
+          return json(200, ENTRY)
+        case '/api/auth/oidc/providers':
+          return json(200, [])
+        case '/api/auth/me':
+          return signedIn ? json(200, { userId: 'u1', displayName: '林小雨', email: 'xy@example.com',
+            roles: ['QB_TAKER'], permissions: ['qb.me'], emailVerified: true, idleTimeoutSeconds: 0 }) : json(401, {})
+        case '/api/datasets/urn:jabiz:dataset:me:QbProfile/query':
+          return json(200, { items: [{ id: 'p1', version: 1, attributes: { displayName: '林小雨', countryCode: 'JP',
+            city: null, preferredCurrency: 'JPY', revision: 1 } }], offset: 0, limit: 1 })
+        case '/api/queries/qb.me.consents':
+          return json(200, { items: rows, offset: 0, limit: 20 })
+        case '/api/processes/QB_CONSENT_ACCEPT/latest':
+          posted.push(await request.clone().json())
+          rows = rows.map((row) => ({ ...row, mustAccept: false }))
+          return json(200, { output: { recorded: ['TERMS_APP', 'PRIVACY'] } })
+        case '/api/public/queries/qb.public.legal':
+          return json(200, { items: [{ ...versions[1], upcomingVersionNo: 4, upcomingEffectiveAt: versions[0].effectiveAt }],
+            offset: 0, limit: 100 })
+        case '/api/public/queries/qb.public.legal-version':
+          return json(200, { items: versions.filter((v) => String(v.versionNo) === url.searchParams.get('p.versionNo')),
+            offset: 0, limit: 100 })
+        case '/api/public/queries/qb.public.legal-history':
+          return json(200, { items: versions, offset: 0, limit: 100 })
+        default:
+          return json(200, { items: [], offset: 0, limit: 20, total: 0 })
+      }
+    })
+    return { posted }
+  }
+
+  beforeEach(async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-02T14:00:00+09:00'))
+    await changeLanguage('zh')
+  })
+
+  it('㊺: the title and its version line, the yellow row, the note, the text and every version', async () => {
+    boardServer()
+    window.history.replaceState(null, '', '/legal/terms')
+    render(<App />)
+    expect(await screen.findByTestId('legal-version')).toHaveTextContent('第 3 版 · 2026年10月1日起施行')
+    expect(document.getElementById('legal-title')).toHaveTextContent('用户条款')
+    const upcoming = screen.getByTestId('legal-upcoming')
+    expect(upcoming).toHaveTextContent('第 4 版 12月15日 起施行点这里先看新版')
+    expect(upcoming).toHaveAttribute('href', '/legal/terms?v=4')
+    expect(screen.getByTestId('legal-governing'))
+      .toHaveTextContent('这份文件还没有中文版，下面是英文版。以日文版为准，其他语言的版本只供参考。看日文原文')
+    expect(within(screen.getByTestId('legal-text')).getAllByRole('heading')[0]).toHaveTextContent('Terms of Use')
+    expect(screen.getByRole('heading', { name: '全部版本' })).toBeInTheDocument()
+    const rows = within(screen.getByTestId('legal-history')).getAllByRole('listitem')
+    expect(rows.map((row) => row.textContent)).toEqual([
+      '第 4 版预告12月15日起施行加了有奖活动中奖品退换的说明。',
+      '第 3 版施行中2026年10月1日起施行学分转出改为只限日本的银行账户。',
+      '第 2 版2026年6月1日起施行',
+      '第 1 版2026年3月1日起施行'])
+    // Each row is one link, no loose "read version N".
+    expect(rows.map((row) => within(row).getAllByRole('link').length)).toEqual([1, 1, 1, 1])
+    expect(within(rows[1]).getByRole('link')).toHaveAttribute('href', '/legal/terms')
+    await userEvent.click(screen.getByTestId('legal-original'))
+    expect(screen.getByTestId('legal-original')).toHaveTextContent('看译文')
+  })
+
+  it('㊺b: an older version, replaced, with the way back and nothing else', async () => {
+    boardServer()
+    window.history.replaceState(null, '', '/legal/terms?v=2')
+    render(<App />)
+    expect(await screen.findByTestId('legal-version')).toHaveTextContent('第 2 版 · 2026年6月1日起施行 · 已由第 3 版取代')
+    expect(screen.getByTestId('legal-back-current')).toHaveTextContent('回到施行中的第 3 版')
+    expect(screen.getByTestId('legal-back-current')).toHaveAttribute('href', '/legal/terms')
+    expect(screen.getByTestId('legal-governing')).toBeInTheDocument()
+    expect(screen.queryByTestId('legal-upcoming')).toBeNull()
+    expect(screen.queryByTestId('legal-history')).toBeNull()
+  })
+
+  it('㊺c ㊺d: what changed, a row per text opening its sheet, then 同意并继续 with no box to tick', async () => {
+    session.store('access', 'refresh')
+    const { posted } = boardServer(due)
+    render(<App />)
+    const gate = await screen.findByTestId('consent-gate')
+    expect(within(gate).getByRole('heading', { level: 1 })).toHaveTextContent('条款更新了')
+    expect(screen.getByTestId('consent-intro')).toHaveTextContent('12月15日起施行新版。看一下改了什么，同意后继续使用。')
+    expect(within(screen.getByTestId('consent-changes')).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      '用户条款：加了有奖活动中奖品退换的说明。', '隐私政策：写明转出学分时银行信息交给谁。'])
+    expect(screen.getByTestId('consent-changes')).toHaveTextContent(/^改了什么/)
+    expect(screen.getByTestId('consent-item-TERMS_APP')).toHaveTextContent('用户条款 · 第 4 版12月15日起施行')
+    expect(screen.getByTestId('consent-item-PRIVACY')).toHaveTextContent('隐私政策 · 第 3 版12月15日起施行')
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.getByTestId('consent-accept')).toHaveTextContent('同意并继续')
+    expect(screen.getByTestId('consent-sign-out')).toHaveTextContent('退出登录')
+
+    // ㊺d: the sheet with the version asked, no × to see, closed by a swipe down.
+    await userEvent.click(within(screen.getByTestId('consent-item-TERMS_APP')).getByRole('link'))
+    const sheet = await screen.findByTestId('legal-sheet')
+    expect(within(sheet).getByRole('heading', { name: '用户条款' })).toBeInTheDocument()
+    expect(await within(sheet).findByTestId('legal-version')).toHaveTextContent('第 4 版 · 12月15日起施行')
+    expect(within(sheet).getByTestId('legal-governing')).toBeInTheDocument()
+    expect(within(sheet).queryByTestId('legal-history')).toBeNull()
+    expect(within(sheet).getByTestId('legal-sheet-close')).toHaveClass('sr-only')
+    const handle = within(sheet).getByTestId('legal-sheet-handle')
+    fireEvent.pointerDown(handle, { clientY: 100 })
+    fireEvent.pointerUp(handle, { clientY: 300 })
+    await waitFor(() => expect(screen.queryByTestId('legal-sheet')).toBeNull())
+
+    await userEvent.click(screen.getByTestId('consent-accept'))
+    await waitFor(() => expect(screen.queryByTestId('consent-gate')).toBeNull())
+    expect(posted).toEqual([{ items: [{ kind: 'TERMS_APP', versionNo: 4 }, { kind: 'PRIVACY', versionNo: 3 }] }])
+  })
+})
+
+describe('the text under its title', () => {
+  it('drops the heading the text starts with, which only repeats the title', () => {
+    expect(withoutLeadingHeading('# 利用規約\n\n本規約は…')).toBe('本規約は…')
+    expect(withoutLeadingHeading('## Terms of Use\n\n### 1. About\n\nText')).toBe('### 1. About\n\nText')
+    expect(withoutLeadingHeading('### 1. About\n\nText')).toBe('### 1. About\n\nText')
+    expect(withoutLeadingHeading('Text first\n\n# Later')).toBe('Text first\n\n# Later')
   })
 })

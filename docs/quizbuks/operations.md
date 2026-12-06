@@ -21,6 +21,7 @@
 | `SPRING_R2DBC_URL` / `_USERNAME`、`SPRING_FLYWAY_URL` / `_USER`、`DB_PASSWORD`（或 `SPRING_R2DBC_PASSWORD` / `SPRING_FLYWAY_PASSWORD`） | 是 | 数据库 | 换密码：先在库中加新密码可用的窗口（`ALTER ROLE`），改环境变量、滚动重启 | 连不上库，启动失败 |
 | `JABIZ_ERASURE_DATASOURCE_URL` / `_USERNAME` / `_PASSWORD` | 开启账号删除时（平台 17i：账号删除的申请入口 `account-deletion`）；否则可不设 | `deploy/quizbuks/server/create-maintenance-login.sh <库名>` 的输出（`DEPLOY.md`"1a"）：**R2DBC** URL（`r2dbc:postgresql://…`，与 `SPRING_R2DBC_URL` 相同，**不是** Flyway 的 JDBC URL）与一个单独的维护登录（属于角色 `jabiz_maintenance`；应用自己的登录绝不能属于它） | 再运行一次脚本即给同一登录换新密码，改 `.env` 后重新部署 | 不设：抹除账号照常完成，个人信息的清除 422 `ERASURE_PURGE_UNAVAILABLE`，有入口开启账号删除时启动失败。写成 JDBC 格式：启动失败，检查报一行 `ERASURE \| jabiz.erasure.datasource.url`（平台 17q 之前是一大段堆栈，部署回滚） |
 | `QB_APP_ACCOUNT_DELETION` / `QB_SPONSOR_ACCOUNT_DELETION` | 学者的设为 `true` 是上架 App Store 与 Google Play 的前提（Q71）；发起方的可选（Q72） | 设为 `true` 即开启该入口的账号删除：App 与发起方页面的账户页出现"删除账号"，学者另有不装 App 的申请页 `/taker/delete-account` | — | 缺省 `false`：没有删除入口。开启而没有上一行的维护连接：启动失败 |
+| `QB_SPONSOR_ACCOUNT_DELETION_COOLING_OFF` | 否 | 发起方申请删除后可以撤回的时间（17zz41，平台 D88；画板 S38「30 天」），ISO-8601 时长，缺省 `P30D`；学者用平台的全局值（`JABIZ_SECURITY_ACCOUNT_DELETION_COOLING_OFF`，缺省 14 天） | 改后重新部署；已有的申请不变（到期时间在申请时算定） | 不大于 0 或超过 365 天：启动失败（`SECURITY`）。发起方删除未开启时只是启动警告 |
 | `JABIZ_GEOIP_DATABASE` | 正式模式必需（F-S11） | IP 地址库文件的路径（DB-IP "IP to Country Lite" 的 CSV，可为 `.gz`；服务器上放在卷 `geoip`，`/var/lib/jabiz/geoip/…`，§7.24） | 每月换文件（同一路径覆盖即可，平台一分钟内读入新文件，无需重启；新文件读不懂即继续用旧的） | 正式模式下启动失败（`QUIZBUKS \| jabiz.geoip.database`），其他模式警告：所有地址查不到、按 `qb.region.unknown-ip-country`（缺省中国大陆）处理，含境外视频的发布谁也不能答。设了而读不了：启动失败（`GEOIP`）。文件旧于 `JABIZ_GEOIP_MAX_AGE`（缺省 45 天）：启动检查与每日检查告警 |
 | `JABIZ_TRUSTED_PROXIES` | 在代理之后必需 | 代理的地址或网段 | 代理变化时 | 登录记录的 IP 都是代理的；入站 Webhook 按地址的限流把 Stripe 全部投递算成一个客户端（每分钟 120 次） |
 | `JABIZ_REPORTS_PDF_FONTS` | 镜像已设 | 镜像中的 IPA Gothic、Droid Sans Fallback | — | 镜像外运行时收据与月报的中日文为 `?`；设了读不到的文件即启动失败 |
@@ -216,7 +217,7 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20;
 
 **首发配置**（F-LAUNCH，平台 23、D82，`docs/guide/first-launch.md`；给需求方的一页说明 `first-launch-guide.md`；可改的示例 `first-launch-sample/`）：正式系统用一个配置目录初始化，代替下面第 2–6 步中由首个管理员与两位管理员手工做的部分（账号、`QB_SETUP`、受控参数与审批规则的首个值（职责分离规则除外）、默认运营商与负责人、直营发起方的内容与发布）。两账号的人数与角色照 `two-account-setup.md`，只是由配置建立。
 
-1. **准备**：复制 `first-launch-sample/`，按注释改 `first-launch.yml`（账号、`allowedEmailDomains`、运营商、直营发起方的包与发布的设置、首发可设的参数 `setup.FirstLaunchParams.SETTABLE`）；包在测试系统的发起方页面"概况 → 导入与导出 → 导出发起方包"导出。不写密码与兑换码（键名中带 password、secret、token、codes 等的一律被拒）。首发只允许线下兑换（兑换说明至多 500 字），发布的期间至多 366 天（`PublishingLimits.MAX_RUNNING`），发布须绑定知识结构图的节点，不能动钱。
+1. **准备**：复制 `first-launch-sample/`，按注释改 `first-launch.yml`（账号、`allowedEmailDomains`、运营商、发起方（直营发起方，与 `account` 写出的运营商的其他发起方，Q119m）的包与发布的设置、首发可设的参数 `setup.FirstLaunchParams.SETTABLE`）；包是已有的发起方包文件（格式 `quizbuks.sponsor-package` 第 2 版；发起方页面自 Q119g 起不再导出发起方包，§7.33）。不写密码与兑换码（键名中带 password、secret、token、codes 等的一律被拒）。首发只允许线下兑换（兑换说明至多 500 字）与电子奖品（码池与共用码只限测试系统的样板，§7.49），发布的期间至多 366 天（`PublishingLimits.MAX_RUNNING`），发布须绑定知识结构图的节点，不能动钱。
 2. **试运行**：空库上加 `JABIZ_FIRST_LAUNCH_DRY_RUN=true` 启动：有问题即启动失败，日志逐条写"位置 | 问题 | 怎么改"；没有问题即列出步骤后退出，什么也不写。核对日志中的每个邮箱。
 3. **正式运行**：全新的空库与空的文件卷（`/var/lib/jabiz/files`），设 `JABIZ_FIRST_LAUNCH_CONFIG`（容器中的路径，目录以只读卷挂进容器），**不设** `JABIZ_BOOTSTRAP_ADMIN_USER` / `_PASSWORD`（镜像的入口脚本与平台都拒绝两者同时出现；入口脚本此时自己给平台入口脚本一个不打印的密码与空的首个管理员名）；四把密钥（§1.1）与邮件（§1.2，`JABIZ_MAIL_ENABLED=true`）照常。内容就位之前对外 503（`FIRST_LAUNCH_IN_PROGRESS`），完成时日志"首发：内容已就位，开始对外服务"。
 4. **出错即重来**：内容阶段任一步失败时日志写出步骤与原因并退出，之后每次启动同样失败（首发不续做）。按日志改配置（或程序）→ **清空数据库与文件卷** → 重新启动。
@@ -225,7 +226,7 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20;
    - **可疑的账号**：在平台管理系统中停用它，首发即不再为它邀请或授予，报告列出它。
    - 未接受的账号 3 天后再邀请一次（`JABIZ_FIRST_LAUNCH_REMIND_AFTER`）。
    - `members` 中的账号在得到角色之后才加入运营商（`QB_LAUNCH_MEMBER_ADD`，见下面"以首发配置初始化时的人工处理"）。
-6. **结束**：全部授予即 `DONE`；自内容阶段完成起 14 天（`JABIZ_FIRST_LAUNCH_DEADLINE`）仍未完成即 `EXPIRED`（待命角色 `FIRST_LAUNCH_PENDING` 停用）。两种结局都给 `report: true` 的账号寄报告 `jabiz.first-launch.report`，列出未完成的账号与剩下的人工事项：正式法律文本（`QB_LEGAL_PUBLISH`）、负责人自己在发起方页面"加入"、三条职责分离规则、等前提的参数（`FirstLaunchSwitches` 的 `prerequisite`）、剩下的金额类提议、公司认证、运营商价格、银行设定、赠送额度与其他奖励方式。
+6. **结束**：全部授予即 `DONE`；自内容阶段完成起 14 天（`JABIZ_FIRST_LAUNCH_DEADLINE`）仍未完成即 `EXPIRED`（待命角色 `FIRST_LAUNCH_PENDING` 停用）。两种结局都给 `report: true` 的账号寄报告 `jabiz.first-launch.report`，列出未完成的账号与剩下的人工事项：正式法律文本（`QB_LEGAL_PUBLISH`）、负责人与其他发起方账号自己在发起方页面"加入"、三条职责分离规则、等前提的参数（`FirstLaunchSwitches` 的 `prerequisite`）、剩下的金额类提议、公司认证、运营商价格、银行设定、赠送额度与其他奖励方式。
 7. **之后**：撤下配置目录与 `JABIZ_FIRST_LAUNCH_CONFIG`（留着只得到一行警告，有用户的库永不再执行），设 `QB_BOOTSTRAP_ADMIN_DONE=true`（没有首个管理员的密码时入口脚本要它）。部署新版本后照常执行 `QB_SETUP`（下面第 8 步）。
 
 | 变量 | 何时 | 说明 |
@@ -414,7 +415,7 @@ DATABASE_URL=postgres://<只读账号>@<库>/quizbuks BASE_URL=https://quizbuks.
 | 安全 | 平台 `jabiz-refresh-reuse-granted`、`jabiz-refresh-reuse-revoked`（F-F6） | |
 | 地址库 | 平台 `jabiz-geoip-stale`、`jabiz-geoip-empty`（P5） | |
 | 境外视频（F-S11，§7.24） | 平台 `jabiz-job-failed`（`qb.region-check`、`qb.region-refusals`）；地址库的待办 `qb.region-check`（权限 `qb.admin.region.monitor`，只有总部）；被拒次数在 `/admin/qb/region` | 地址库的待办出现（缺失、读不了或过旧）；某天被拒次数突然上升（地址库误判，或发布方大量用了境外视频；`jabiz.process{process="QB_ATTEMPT_START", outcome="rejected"}` 在仪表盘上看） |
-| 知识结构图（F-S2，§7.27） | 平台 `jabiz-job-failed`（`qb.tree-check`、`qb.tree-recheck`、`qb.tree-review-remind`、`qb.tree-node-counts`、F-S4b 的 `qb.tree-grant-retry`，§7.41、F-S5 的 `qb.tree-certificate-retry`）；每日核对的待办 `qb.tree-health`（权限 `qb.admin.trees.read`）；审核提醒的待办 `qb.tree-review` | `UNLIT_PASS` 连续两天出现（点亮的事件消费或 `QB_TREE_EVALUATE` 一直失败）；`ORPHAN_LIT` 出现；`REVIEW_OVERDUE` 持续增加（审核方人手不足）；`GATE_INVALID` 出现（门槛参数指不到可点亮的节点，功能对所有人关闭）；`CERTIFICATE_MISSING` 出现（有证书名称、没有撤销的点亮没有证书，每日补发之后仍缺：补发任务一直失败）；`CERTIFICATE_OF_ERASED` 出现（已删除账号被写入了证书行，下一次任务会删除） |
+| 知识结构图（F-S2，§7.27） | 平台 `jabiz-job-failed`（`qb.tree-check`、`qb.tree-recheck`、`qb.tree-review-remind`、`qb.tree-node-counts`、Q118d 的 `qb.achievement-records` 与 `qb.achievement-records-daily`、Q118d-2 的 `qb.achievement-reaward`、F-S4b 的 `qb.tree-grant-retry`，§7.41、F-S5 的 `qb.tree-certificate-retry`）；每日核对的待办 `qb.tree-health`（权限 `qb.admin.trees.read`）；审核提醒的待办 `qb.tree-review` | `UNLIT_PASS` 连续两天出现（点亮的事件消费或 `QB_TREE_EVALUATE` 一直失败）；`ORPHAN_LIT` 出现；`REVIEW_OVERDUE` 持续增加（审核方人手不足）；`GATE_INVALID` 出现（门槛参数指不到可点亮的节点，功能对所有人关闭）；`CERTIFICATE_MISSING` 出现（有证书名称、没有撤销的点亮没有证书，每日补发之后仍缺：补发任务一直失败）；`CERTIFICATE_OF_ERASED` 出现（已删除账号被写入了证书行，下一次任务会删除）；Q118d 的 `AWARD_MISSING` 出现（颁发成就的点亮没有得到记录，`qb.achievement-records` 一直失败，§7.62）；Q118d-2 的 `REAWARD_STUCK` 出现（"现在就判断"一天未结束，`qb.achievement-reaward` 一直失败，§7.62） |
 | 题库（F-S6，§7.37） | 平台 `jabiz-job-failed`（`qb.content-check`）；每日核对的待办 `qb.content-health`（权限 `qb.admin.quiz.read`） | `SNAPSHOT_NEAR_LIMIT` 出现（某个版本的快照超过上限的 80 %，题库再增长即不能保存下一个版本） |
 | 应用的磁盘 | 平台 `jabiz-disk-usage`（`JABIZ_ALERT_DISK_PERCENT`，缺省 80，F-F13）；应用停止时没有这个指标，由 `jabiz-metrics-absent` 告警 | 应用测量两个文件系统：工作目录 `/app`（在容器的文件系统上，也就是服务器上存放 Docker 镜像与容器日志的那块盘，T8 满的就是它）与上传文件的卷。处理：`df -h /`、`docker system df` 看占用；旧镜像部署时自动只留最近几个（`DEPLOY.md`"旧镜像的清理"，`QB_DEPLOY_KEEP_IMAGES`），仍不够时删不用的镜像与已停止的容器（`docker image prune`、`docker container prune`，只删没有容器在用的），再看日志与上传文件；扩容。试发：`tools/ops/alert-fire-test.sh disk <目录>` |
 | 数据库主机 | **托管方或主机监控的告警**（不由应用测量；pgBackRest 的备份与 WAL 归档见 `deploy/quizbuks/DEPLOY.md`"备份"，失败由死人开关与邮件通知） | WAL 归档延迟 > 15 分钟、最近的基础备份超过 26 小时、数据库所在磁盘 > 80 %、连接数、死锁 > 0、`pg_stat_statements` 的前几名 |
@@ -610,7 +611,7 @@ DATABASE_URL=postgres://<只读账号>@<库>/quizbuks BASE_URL=https://quizbuks.
 
 ### 7.12 发起方的邮件服务器（Q29）
 
-邀请邮件只经发起方在发起方页面「发起方中心 → 邮件服务器」验证过的 SMTP 服务器、以发起方的名义发出（平台决策 D56）；平台自己的邮件（验证、重置、欢迎、给发起方的通知）仍经 `SPRING_MAIL_*`。
+邀请邮件只经发起方在发起方页面右上角发起方名下的「邮件服务器」验证过的 SMTP 服务器、以发起方的名义发出（平台决策 D56）；平台自己的邮件（验证、重置、欢迎、给发起方的通知）仍经 `SPRING_MAIL_*`。
 保存即经该服务器给发起方自己的地址发测试邮件：寄出即"已验证"，否则页面显示服务器或连接的回答（`qb_sponsor_mail_server.last_error`），邀请在验证之前被拒（422 `QB_INVITATION_NO_MAIL_SERVER`）。
 平台拒绝的设置（主机不是公开域名、端口不在 25 / 465 / 587 / 2525、没有 TLS）在保存时按字段报错，不会保存。
 
@@ -900,7 +901,7 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
 - **撤销点亮**：运营商成员（本运营商的发起方的图与副本）或平台（任何图）以 `QB_TREE_LIT_REVOKE` 填写原因申请（持 `qb.tree.lit.revoke`；本人的点亮不能自己申请），另一位成员或管理员在审批中批准后才写撤销记录（只追加），学者收到站内信（`TREE_LIT_REVOKED`，含原因）；驳回则点亮照旧、记下驳回理由。撤销后，原来那次合格不再点亮它；之后新的合格照常点亮（新的一条记录）。撤销**不连带下游**：已经因它点亮的节点照旧点亮；前置因此不再满足的发布按上面的规则对这个人不可见（已有答题记录的仍能看自己的结果）。节点证书随之作废：核实页与持有人的证书列表读撤销记录，撤销一提交即生效（证书行不改，不依赖事件；核实页有最长 60 秒的缓存，见下）；赠送剩余部分的扣回见 §7.41。
 - **每日核对**（任务 `qb.tree-check`，每天 19:23 UTC，模板 `qb.admin.tree-health`）：合格了却没有点亮的（`UNLIT_PASS`：事件丢失或判断失败）、点亮记录指向不存在的节点（`ORPHAN_LIT`：绕过流程写入的数据）、等待审核过久的版本（`REVIEW_OVERDUE`）、门槛参数指不到可点亮的节点（`GATE_INVALID`，见下）、生效的节点引用了没有唯一一张图的节点（`BEFORE_ANSWER_UNRESOLVED`：这个引用永远不算点亮，绑定的发布对所有人不可见）。有问题即给持 `qb.admin.trees.read` 的人一个待办（每天一个）。`UNLIT_PASS` 由随后的任务 `qb.tree-recheck`（19:33 UTC，逐项）自动重新判断；次日仍有即查 `QB_TREE_EVALUATE` 的失败记录（平台的操作记录）。`ORPHAN_LIT` 不自动处理：查是谁写入的，按撤销点亮的流程更正。`BEFORE_ANSWER_UNRESOLVED` 不自动处理：引用的节点所在的图停用、去掉了该节点或出现了同编号的另一张图；改图后重新提交审核。 节点证书的两类见下（`CERTIFICATE_MISSING`、`CERTIFICATE_OF_ERASED`）。
 - **答过未点亮的人数**（F-S3f，任务 `qb.tree-node-counts`，每天 00:53 UTC，逐项：每张生效的、点亮者为学者的图一项，流程 `QB_TREE_NODE_COUNT`，模板 `qb.system.tree-node-unlit`）：按节点数出在绑定它的发布上答完（合格与否）、此刻没有点亮的人，只算前一天（UTC）结束前提交的答题，写入 `qb_tree_node_count`（迁移 `V108`，每个节点一行、就地更新，不在生效版本中的节点的行删去）。发起方的图与管理系统的审核页显示这一数和"截至"的日期，少于统计下限 `qb.stats.min-group` 不显示人数。任务失败只是数字停在上一天（平台 `jabiz-job-failed`）；补跑用 `JOB_RUN_REQUEST`（`POST /api/jobs/qb.tree-node-counts/runs`，`job.run`），同一天再跑不改变已写的行。
-- **指定门槛节点**（F-S2c）：点亮平台图上指定的节点即开放的平台功能，由四个受控参数各指一个节点：`qb.tree.gate.referrer-node`（推荐朋友）、`qb.tree.gate.benefit-provider-node`（提供权益）、`qb.tree.gate.benefit-sponsor-node`（赞助权益）、`qb.tree.gate.sponsor-apply-node`（在 App 中申请成为发起方，F-S2c2b）。**缺省没有参数 = 关闭**（谁也不能推荐、不能上架或赞助权益，学者不能从 App 申请成为发起方；在发起方页面注册照旧），`QB_SETUP` 不建立它们。
+- **指定门槛节点**（F-S2c）：点亮平台图上指定的节点即开放的平台功能，由四个受控参数各指一个节点：`qb.tree.gate.referrer-node`（推荐朋友）、`qb.tree.gate.benefit-provider-node`（提供权益）、`qb.tree.gate.benefit-sponsor-node`（赞助权益）、`qb.tree.gate.sponsor-apply-node`（在 App 中申请成为发起方，F-S2c2b）。另有 Q123a 的 `qb.tree.gate.scholar-node`（成为学者），它**没有即不启用、人人能答**，见 §7.64。以上四个**缺省没有参数 = 关闭**（谁也不能推荐、不能上架或赞助权益，学者不能从 App 申请成为发起方；在发起方页面注册照旧），`QB_SETUP` 不建立它们。
   - 指定：内容管理员先建好、审核通过一张**平台图、点亮者为学者**，节点要求合格（`bindable`），并请运营商的直营发起方发布一个绑定该节点的发布（可以不设奖励档位）；然后一位管理员以受控变更提出 `SysParam`：`paramKey` 为上述键、`value` 为 `<图编号>/<节点编号>`（小写，如管理系统的知识结构图页所示）、第一次另给 `valueKind` `{type: text, maxLength: 73}`，另一位管理员发布。改指另一个节点、关闭（删除该参数）照样是受控变更。
   - 判断（`tree.TreeGates`，流程与发起方页面的模板同一规则）：参数指向生效的、点亮者为学者的平台图中生效的节点，且本人此刻点亮了它（点亮记录没有撤销）。撤销点亮即关闭；图停用、节点去掉或参数写错即对所有人关闭，并由每日核对报 `GATE_INVALID`：改正参数或节点。已生成的推荐链接照旧有效。
   - 申请成为发起方由平台的注册守卫判断（`tree.SponsorApplyGuard`，同一规则；平台决策 D80：按参数的值预读节点与图、本人的点亮与撤销）：只管已登录学者加入发起方入口；运营商自己的发起方（其第一位负责人）照旧不受门槛限制。被拒时 App 显示原因"先点亮……的节点"。
@@ -967,7 +968,7 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
   | `qb.block.max-per-user` | `1000` | 一个学者最多的屏蔽数（四种合计，最多 10000） | 满了的学者再屏蔽被拒（`QB_BLOCK_LIMIT`）；调低后已有的照常生效 |
   | `qb.block.count-min-group` | `20` | 屏蔽人数少于它时发起方只看到"少于 N"（下限 5） | 达到时向下取整到 10 的倍数（不小于 N）；调低会让人数更早出现，不要低于 20 除非需求方同意 |
 
-- **发起方**：发起方页面首页的"屏蔽你的学者"一格（模板 `qb.sponsor.blockers`）：屏蔽了它、它的 Quiz 或发布、或它作为视频制作方的不同学者，取整；看不到是谁、屏蔽了什么。
+- **发起方**：模板 `qb.sponsor.blockers`（原发起方首页的"屏蔽你的学者"一格；S1 的"今天"不再显示它，模板保留）：屏蔽了它、它的 Quiz 或发布、或它作为视频制作方的不同学者，取整；看不到是谁、屏蔽了什么。
 - **总部**：平台管理系统的"屏蔽"页（`/qb/blocks`，平台组，`qb.admin.block.read`，内容管理员与超级管理员有，运营商没有）：按种类的屏蔽数与学者数、有屏蔽的学者总数、被屏蔽最多的发起方（取整，少于 N 不列）。**只有汇总**：屏蔽表的数据视图没有角色能读；排查个别学者时只在数据库中查（下面），不对发起方透露。
 - **删除账号**：学者的屏蔽随之删除（`PersonalDataEraser`）；被屏蔽的发起方删除账号时，别人屏蔽它的行保留（只有编号）。
 - **审计**：屏蔽与解除都经平台的写入路径（`GET /api/audit/records?entityType=QbBlock`，只有持 `audit.read` 的人）。
@@ -1033,35 +1034,24 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
   2. 按截止重算：`SELECT count(*) FILTER (WHERE counted_at <= '<截止>') AS successes, count(*) FILTER (WHERE went_to_answer_at <= '<截止>') AS goes FROM qb_exposure WHERE publication_id = '<发布>'`。
   3. 台账的全部版本：`SELECT version_no, status, pricing, price, period_from, period_to, reject_reason, created_time FROM qb_video_use_version WHERE publication_id = '<发布>' ORDER BY version_no`。
 
-### 7.33 发起方包与测试期的导回（F-C4）
+### 7.33 发起方包与测试期的导回（F-C4；Q119g / Q119l 起只经首发配置）
 
-发起方包（`docs/quizbuks/plans/impl/F-C4.md`）把一个发起方的资料、Quiz（含没结束的发布用到的版本）、没结束的发布与知识结构图写进一个文件（格式 `quizbuks.sponsor-package` 第 2 版，第 1 版照旧能读），再导入另一个账户或环境。只带内容与设置，不带状态、记录、钱、店员、密码、码与邀请名单、资源库。导入以后一切照常审核（入驻、主页、图、发布），没有免审。给用户的帮助文案在 `docs/quizbuks/help/sponsor-package.md`。
+发起方包（`docs/quizbuks/plans/impl/F-C4.md`）把一个发起方的资料、Quiz（含没结束的发布用到的版本）、没结束的发布与知识结构图写进一个文件（格式 `quizbuks.sponsor-package` 第 2 版，第 1 版照旧能读）。只带内容与设置，不带状态、记录、钱、店员、密码、码与邀请名单、资源库。
 
-- **部署**：迁移 `V102` 建普通表 `qb_package_import`。部署后运行一次 `QB_SETUP`：建两个普通参数（下表）。任务 `qb.package-import-expire`（每天 UTC 18:53，逐项）。没有新的环境变量、新角色权限。
+**发起方页面已没有发起方包**（需求方确认照原型删掉：Q119g 删了页面的导出、导入与"从网站起草"，Q119l 删了只供页面的后端）。现在**只有首发配置**（§3"首发配置"）导入发起方包：它以代行运行 `QB_PACKAGE_IMPORT_START` 与 `QB_PACKAGE_IMPORT_STEP`，两者是 `subProcessOnly()`，经流程接口调用一律 403 `PROCESS_INTERNAL`。已有的包文件（仓库中的样板包 `first-launch-samples/sponsors/`、示例 `first-launch-sample/`）照旧能读；新的包不再由页面导出。帮助文案 `help/sponsor-package.md` 已撤下（合并 Q119l 后由内容管理员撤下对应的 FAQ）。
+
+- **部署**：迁移 `V102` 建普通表 `qb_package_import`（V118 加 `batch_bytes`）。任务 `qb.package-import-expire`（每天 UTC 18:53，逐项）。没有新的环境变量、新角色权限。
 - **参数**（普通参数，`PARAM_SET`）：
 
   | 参数 | 缺省 | 作用 |
   |---|---|---|
-  | `qb.package.confirm-bytes` | `104857600`（100 MB） | 发起方包与 Quiz 文件的导出超过它即先问发起方再保存 |
-  | `qb.package.import-retention-days` | `90` | 导入记录在最后一次更新后保留的天数；过期即由任务删除（未完成的也删除，已生成的草稿留下，成为普通草稿） |
+  | `qb.package.confirm-bytes` | `104857600`（100 MB） | Quiz 文件的导出超过它即先问发起方再保存 |
+  | `qb.package.import-retention-days` | `90` | 导入记录在最后一次更新后保留的天数；过期即由任务删除（已生成的内容留下） |
 
-  大题库按 `qb.content.import.batch-size` 分批导入、总数受 `qb.content.max-questions` 限制（§7.37）；一次导入开始时记下当时的每批题数，继续时沿用。
-- **限流**（`application.yml`）：`QB_PACKAGE_IMPORT_START` 每人每小时 30 次、`QB_PACKAGE_IMPORT_STEP` 3000 次、`QB_PACKAGE_IMPORT_ABANDON` 30 次；检查页逐个检查包里的每个 Quiz 文件，`QB_QUIZ_IMPORT_CHECK` 因此放宽到每人每小时 300 次。
-- **导入记录**：每次导入（包括"只导入资料部分"）记一行：发起方、包的 SHA-256、方式（`FULL` / `PROFILE`）、状态（`RUNNING` 未完成 / `DONE` 完成 / `ABANDONED` 已放弃）、已完成的步数与每一步生成的编号。每个发起方同时只有一个未完成的导入。每一步与记录在同一个事务中提交，所以继续不会重做、不会生成两份。总部与运营商在平台管理系统的发起方详情页（"发起方包的导入记录"，`qb.admin.publication.read`）只读查看，运营商只看到自己的发起方；删除账号时一并删除。
-- **排查**：
-  1. 发起方说"导入停在某一步"：看详情页的"最后完成的一步"与状态；页面上显示的拒绝原因就是那一步的流程的原文（例如入场费开关关着时 `QB_ENTRY_FEE_OFF`、图超过上限 `QB_TREE_LIMIT`）。排除原因后请发起方选同一个文件"继续"；也可以"放弃"。
-  2. "另一个包的导入还没有完成"（`QB_PACKAGE_IMPORT_OPEN`）：同一个账户有未完成的导入，先在概况页继续完成或放弃它。
-  3. "只能导入资料部分"（`QB_PACKAGE_SUBMITTED`）：账户提交过发布（有发布不是草稿或有提交时间）。整个包只能导入新账户或从未提交过发布的账户。
-  4. 记录的细节：`SELECT status, mode, steps_done, steps_total, last_step, started_at, updated_at, done FROM qb_package_import WHERE sponsor_id = '<用户编号>' ORDER BY started_at DESC`（`done` 只有编号，没有内容与秘密）。
-- **放弃**删除这次导入生成的草稿（图以退役代替删除，仍是草稿的发布删除，没有被已提交的发布用着的 Quiz 移除），资料部分不还原。审计由各现有流程照常记录（`GET /api/audit/records`）。
-- **测试期重置数据库之后的导回**（需求方 2026-11-05：测试期反复重置数据库；样板发起方的完整恢复步骤、用时与包不带的东西见 §7.49）：
-  1. 重置**之前**：每个要保留的发起方登录发起方页面，在"概况"页"导出发起方包"，把文件存好（每个发起方一个文件；文件含图片，可能较大）。运营商的直营发起方（样板间）同样导出。
-  2. 重置数据库并部署（§2），运行 `QB_SETUP` 并由另一位管理员发布受控参数的首个值（§1）。
-  3. 重新建立账户：发起方重新注册（或由运营商为直营发起方建立），验证邮箱。
-  4. 每个发起方在"概况"页"导入发起方包"，选第 1 步的文件：检查页列出全部问题与将要生成的内容，确认导入。邮件服务器需要重新输入密码（包里从不带密码）。
-  5. 入驻还没通过时，基本信息填进入驻申请表：打开申请表，同意条款后提交，由运营商审核。
-  6. 导入完成后点"提交全部草稿"：知识结构图进入运营商另一位成员的审核；绑定在图上的发布要等图生效后再点一次。不绑定的发布照常进入审核（资金不足的会列出原因，先充值）。
-  7. 共享视频在新库中要由提供方重新共享并审核通过；列为"请重新选择"的发布在共享通过后到发布向导中重新选。
+  大题库按 `qb.content.import.batch-size` 分批导入、总数受 `qb.content.max-questions` 限制（§7.37）。
+- **导入记录**：首发为每个直营发起方的包记一行：发起方、包的 SHA-256、方式、状态（`RUNNING` / `DONE`；`ABANDONED` 只出现在 Q119g 之前页面放弃的旧记录中）、已完成的步数与每一步生成的编号。每一步与记录在同一个事务中提交。总部与运营商在平台管理系统的发起方详情页（"发起方包的导入记录"，`qb.admin.publication.read`）只读查看，运营商只看到自己的发起方；删除账号时一并删除。
+- **排查**：首发的某一步失败时，首发记录并退出（§3"首发配置"：修改后清空数据库与文件目录重来）；拒绝原因是那一步的流程的原文（例如图超过上限 `QB_TREE_LIMIT`）。记录的细节：`SELECT status, mode, steps_done, steps_total, last_step, started_at, updated_at, done FROM qb_package_import WHERE sponsor_id = '<用户编号>' ORDER BY started_at DESC`（`done` 只有编号，没有内容与秘密）。
+- **测试期重置数据库之后**：页面不再导出、导入发起方包，原来"重置前导出、重置后在概况页导入"的步骤已不可用。样板以首发配置恢复（§7.49，Q119m）。不在样板之列的发起方重置后从空开始。
 
 ### 7.34 AI 问题解答（F-C10）
 
@@ -1345,49 +1335,32 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
 - **差异的处理**：`DISTRIBUTION_UNSETTLED` / `DISTRIBUTION_FINAL_MISSING` 多半是任务没有运行或该项失败：看任务的运行与失败的项，修好原因后补跑该时刻。补跑哪一个时刻：`DISTRIBUTION_UNSETTLED` 的月份 M 补跑 `qb.distribution-fee` 在 M 的次月 2 日 00:37 的计划时刻（`POST /api/jobs/qb.distribution-fee/runs`，带该时刻与原因；同一时刻幂等，已结的项不再写）；几个月都缺时从最早的月份起逐月补跑，一次只补一个月（期间由时刻决定）。`DISTRIBUTION_FINAL_MISSING` 补跑 `qb.distribution-final` 最近一次的计划时刻（任何一天的都结所有已过宽限的结束发布）。后付发起方的账单在补上之后的下一次 01:17 开出。`DISTRIBUTION_DEPOSITS` 有差异同 §7.47 的 `PREPAYMENTS`，报开发。不手工写结算行（只追加、只写一次）、分录或改表。
 - **常见询问**：发起方问配送费怎么算——发布页的"配送费"写明单价、上次结算以来开始的人数与目前约多少；"学者得到的奖励就是您设定的全部，配送费另由平台按开始答题的人数收取"。
 
-### 7.49 样板发起方与重置后的恢复（F-F11）
+### 7.49 样板发起方与重置后的恢复（F-F11；Q119m 起经首发配置）
 
-样板发起方（`docs/quizbuks/plans/impl/F-F11.md`）：5 个发起方，共 15 套 Quiz、30 个发布，其中"安全生产知识库"一套 1000 题（6 个选项、三语），每人抽 20 题；公司名带"（样板）"，电子奖品的码是编出来的。**样板只在测试系统**（需求方 2026-11-12）：正式系统从空开始，不导入样板、没有"样板"标记。测试期数据库会被重置，样板靠发起方包（§7.33）恢复；本节写包带什么、不带什么、恢复的顺序与用时。
+样板发起方（`docs/quizbuks/plans/impl/F-F11.md`）：5 个发起方，共 15 套 Quiz、30 个发布，其中"安全生产知识库"一套 1000 题（6 个选项、三语），每人抽 20 题；公司名带"（样板）"，电子奖品的码是编出来的。**样板只在测试系统**（需求方 2026-11-12）：正式系统从空开始，不导入样板、没有"样板"标记。
 
-- **样板包的保管**：由内容管理员保存在私有存储（不进仓库；含图片，可能较大），每个发起方一个文件，文件名带导出日期（如 `sample-safety-2026-11-12.json`）。包的内容是虚构的，但仍按普通文件保管，不贴到聊天或工单里。
-- **重置之前**：每个样板发起方登录发起方页面，"概况 → 导入与导出 → 导出发起方包"；另记下各自所属的运营商、联系邮箱，并导出邮件服务器设置（密码本来就不在包里）。
-- **包不带的东西**（所以恢复时要另做，见下面的顺序）：状态与审核结果；钱（充值、赠送额度）；店员；邮件服务器的密码；电子奖品的码与共用码；领奖码；邀请名单；资源库；发布封面与福利购买；**运营商归属、发起方可用的奖品方式、境外视频的例外、入驻赠送**——这些不是发起方的内容，而是运营商或总部的决定（包只带内容与设置，Q103 的原则）。
-- **恢复的顺序**（用时见下表；每一步的责任人在括号中）：
-  1. （总部管理员两位）部署、运行 `QB_SETUP`，由另一位管理员发布受控参数的首个值（§1）。赠送开关 `qb.fee-credit.grant.enabled` 没发布时，第 3 步会被拒（`QB_FEE_CREDIT_OFF`）。
-  2. （运营商两位成员 + 5 位发起方）建立运营商（至少两位成员：图与发布的审核要另一位成员）与 5 个发起方账户，验证邮箱，提交入驻申请并**审核通过**。
-  3. （运营商负责人）在发起方详情页确认"资料完整"，发放入驻赠送（`QB_FEE_CREDIT_ONBOARDING`，每个发起方一生一次；总部的内容管理员没有此权限）。F-F11b 起运营商的发起方列表可以勾选多个、逐个确认。
-  4. （发起方）"概况 → 导入与导出 → 导入发起方包"：检查页 → 逐步显示进度；中断后选同一个文件"继续"，不会做两遍。中断后某套 Quiz 的草稿可能是空的或只剩一部分（停在替换内容前的"清除"步之间，F-F11a），继续导入即补齐，或放弃导入（删除这次导入生成的草稿）即可；不要手工编辑这样的草稿。
-  5. （发起方）重新输入**邮件服务器的密码**（Q29，包里从不带）并验证。
-  6. （运营商）为每个样板发起方**允许奖品方式**（到店兑换、电子奖品；包不带，缺省见 `PublicationEditing.allowedMethods`）。
-  7. （发起方）电子奖品的**码 / 共用码**重新录入（包不带）；忘了的话，含码池的发布在提交时被拒（`DIGITAL_POOL_SHORT`），"提交全部草稿"会逐个列出原因，不会静默跳过。
-  8. （发起方 + 运营商另一位成员）"提交全部草稿"：知识结构图进入运营商另一位成员的审核；图生效后**再点一次**提交绑定节点的发布（§7.33 第 6 步）。
-  9. （运营商另一位成员）逐个审核发布（30 个）；没有免审的特例，每项都要另一位成员做出决定。唯一的例外是正式系统的**首发配置**（§3"首发配置"，平台 D82）：它导入的直营发起方内容由平台以 `APPROVAL_FIRST_LAUNCH_DECIDE` 批准，只限这次运行自己提出的请求；测试系统的重置与恢复不用首发配置，照本步审核。
-  10. （总部或运营商）含 YouTube 等境外视频的发布 / 发起方设**中国大陆例外**（§7.24；包不带例外；原因写"样板：测试中国大陆访问"）。设了例外才能在中国大陆答；不设就是规则本意：被拒。F-F11b 起发起方 / 发布详情页有"设中国大陆例外"的链接并预填，之前要粘贴发起方编号或发布编号。
-  11. （视频提供方 + 总部）共享视频由提供方重新共享并审核（§7.33 第 7 步）。
-- **用时**：半小时指**人在系统里的操作时间**（账户、审核、确认、导入、提交），不是机器时间。机器时间已在测试中量过（`SampleRestoreIT`，本机、PostgreSQL 16 同机；见下面"实测"）；人的步骤数才是风险：
+> **样板配置还没有进仓库**（Q119m 的后续 PR，等需求方的 5 个包文件）：`docs/quizbuks/first-launch-samples/` 与 `SampleFirstLaunchIT` 都还不存在，所以本节的首发恢复与 DEPLOY"重置 staging"的第 5' 步**暂时不能用**。在此之前重置后**手工重建样板**：照 DEPLOY 原来的第 5 步以首个管理员部署、运行 `QB_SETUP`，建立运营商与 5 个发起方账户并审核入驻，由各发起方在发起方页面重新做内容与发布（奖励方式、电子奖品的码由运营商与发起方照常设定），由运营商的另一位成员逐个审核；境外视频的例外等照下面"首发不做、恢复后按需由人做的事"。样板配置进仓库时删去这段提示。
 
-  | 步骤 | 谁 | 操作次数（按样板形状） | 参考用时 |
-  |---|---|---|---|
-  | 1 部署、`QB_SETUP`、受控参数首个值 | 总部两位管理员 | 视首次启动的做法（§1） | 单独计时，不在下面的合计里 |
-  | 2 账户、邮箱、入驻申请与审核 | 运营商成员 + 5 位发起方 | 5 × 4（注册、验证、提交、审核）= 20 | 每次 20–30 秒 |
-  | 3 确认入驻赠送 | 运营商负责人 | 5（F-F11b 起可勾选一次） | 每次 20–30 秒 |
-  | 4 导入发起方包 | 发起方 | 5 × 3（选文件、看检查页、确认）= 15 | 点击每次 20–30 秒；机器时间见下 |
-  | 5 邮件服务器密码 | 发起方 | 至多 5 | 每次 30–60 秒 |
-  | 6 奖品方式 | 运营商 | 5 | 每次 20–30 秒 |
-  | 7 电子奖品的码 | 发起方 | 按含电子奖品的发布数（演练样板：4） | 每次 30–60 秒 |
-  | 8 提交全部草稿与图的审核 | 发起方 + 运营商另一位成员 | 5 + 1 + 1 = 7 | 每次 20–30 秒 |
-  | 9 审核发布 | 运营商另一位成员 | 30 | 每次 10–20 秒（列表内决定） |
-  | 10 境外视频的例外 | 总部 / 运营商 | 含境外视频的发起方数（≤ 5） | 每次 20–30 秒 |
-  | 11 共享视频 | 提供方 + 总部 | 按需 | 视情况 |
+测试期数据库会被重置。**重置后以首发配置恢复样板**（需求方 2026-12-05，`plans/impl/Q119m.md`）：发起方页面自 Q119g 起没有发起方包的导出与导入，首发是全新系统唯一的导入途径（§3"首发配置"、§7.33）。样板配置与 5 个包将放在仓库 `docs/quizbuks/first-launch-samples/`（待补，见上面的提示；`first-launch.yml` 与 `sponsors/*.json`；内容是虚构的，不含秘密与真实的个人信息，提交前逐个核对过），测试 `SampleFirstLaunchIT` 以它原样首发，所以程序改了而样板不再能导入时 CI 即失败。包已是最终版本：页面不再导出新包，要改样板就改这些文件。
 
-  步骤 2–10 合计约 100 次操作，按上面的参考用时是 **35–55 分钟（估计，没有实测）**，高于半小时：表里的次数按最细的操作算，勾选、批量确认与列表内决定会更快，但**是否做得到半小时要靠演练**（计划 §6.4）。演练时用秒表记下每步，把实测写回这张表；超过 30 分钟时再讨论审核的批量化（计划问题 2，**不削弱审核**：每项仍须另一位成员逐项做出决定）。
-- **实测（机器时间，`SampleRestoreIT`，本机，PostgreSQL 同机）**：5 个样板共 125 步（15 套 Quiz、30 个发布；其中 35 步是下面的"清除"步），机器时间合计约 2.4 分钟，其中第一个样板（含 1000 题 × 6 选项 × 三语的题库，当前内容加 2 个版本）53 步约 2 分钟，其余四个各 18 步 4–8 秒。**每一步都很短：最长一步 5.4 秒（清除步），千题库的批（每批 200 题）和保存版本每步 1–2.3 秒，中位数 1.5 秒；其余样板的最长一步 1.1–1.9 秒、中位数不到 0.2 秒**。所以反向代理或 CDN 对 `/api/processes/QB_PACKAGE_IMPORT_STEP` 的响应时限不必特别放宽（常见的 100 秒时限远够）。"用后面的内容整体替换前面已导入的内容"（`intoQuizId`，包里的版本一个接一个重建）要先删掉旧内容：平台逐行删除（每行三条语句，约 2 毫秒），一个 1000 题 × 6 选项 × 三语的库约 1.9 万行，一个请求要近 40 秒，所以页面在每个这样的内容步之前排若干个"清除"步（`QB_QUIZ_CLEAR_CONTENT`，每步最多删 2000 行，3–5 秒），内容步本身只写新的一批（1.5–2 秒）。读题目、选项、翻译的查询用平台缺省的 5 秒时限（`SampleRestoreIT` 即回归测试）。最大的一批（200 题 × 题干 1000 字 + 6 个选项各 300 字 × 三语，全是三字节字符）约 5.1 MB，不按字节切会被框架以 413 拒绝，按 3 MiB 切成 2 批（123 + 77 题）就都能导入。从 1000 题中每人抽 20 题：开始答题的语句数与 `AttemptStatementBudgetIT` 的预算相同（`SampleDrawBudgetIT`，不随题库大小变化）。人的操作时间还没有实测，等 §6.4 的演练。
-- **测试系统的地址库**：要验证"在中国的手机上能答设了例外的 YouTube 发布"，测试系统须放 IP 地址库（§7.24 第 1–4 步）。没放时所有地址按 `qb.region.unknown-ip-country`（缺省中国大陆）处理：含境外视频且没有例外的发布谁也答不了、有例外的谁都能答，**不能证明地址库工作**。验收用手机的做法见 `china-access-check.md`：设了例外的 YouTube 发布能答，没设的显示"该内容在你所在的地区不可用"，`/api/client/region` 显示 `CN`。
-- **赠送 90 天到期**：入驻赠送的有效期是 `qb.fee-credit.valid-days`（缺省 90 天），测试系统放久了额度作废。需要时由总部以 `MANUAL`（四眼：财务管理员提出、内容管理员批准，可另定有效期）追加（§7.39）；入驻赠送一个账户一生一次，重置后是新账户，再领一次。**不要为此调长 `qb.fee-credit.valid-days`**：它是全局受控参数，影响所有发起方。
-- **配送费**（§7.48）：样板的发布是否收配送费取决于提交时的开关。`qb.distribution.billing.enabled` 打开时提交，"提交全部草稿"除了原有的预付，每个发布还多一项用途 `DISTRIBUTION` 的预付（按名额与单价冻结，没有名额上限的发布冻结最低预付）；只有入驻赠送、没有充值的样板发起方，预付先用赠送额度，不够才用现金，再不够即被拒，所以测试系统想让样板不受影响时，在开关关闭时提交，或为样板运营商不设价目（没有价目不收配送费）。赠送额度先于现金：平台费由 `SampleSponsorFeesIT` 证明（只有入驻赠送的发起方，手工费从赠送额度付，现金不动，不够时记未付）；配送费由 `DistributionIT` 证明（`theDepositIsSetAsideTheFeeCreditFirstAndSettledAMonthAtATimeThenGivenBack`：预付与结算都是赠送先、现金后；`beyondTheDepositTheFeeCreditThenCashPayAndTheRestIsOwedPartlyThenWhole`：超出预付的部分赠送、现金、未付依次）；0 人不记费由 `aZeroAmountWritesTheRowWithoutACharge` 证明。
+- **配置写了什么**：样板运营商（负责人 + 一位审核成员）；5 个样板发起方账号，每个是 `sponsors[]` 的一项 `account`（Q119m：一个运营商下多个发起方；不写 `account` 的一项是负责人自己的直营发起方，至多一项）；各包的发布的奖励方式、兑换说明、期间。账号的邮箱在 `example.com` 之下（或按测试系统改成能收信的地址，须在 `allowedEmailDomains` 中）。样板发起方的账号只写最小的角色 `QB_TAKER`：发起方角色只由本人加入发起方入口取得（对条款的同意不能代做）。
+- **首发为样板做的事**（内容阶段，几分钟）：`QB_SETUP` 与参数、审批规则的首个值；样板运营商；每个样板发起方一份**已通过的入驻**与**不固定的归属**（`QB_FIRST_LAUNCH_SPONSOR`，系统运行，只对本运行建的账号、只在内容阶段；归属记为 `auto:first-launch`，总部以后可照常改派）；各自的奖励方式；以本人代行导入各自的包、提交页面与图、提交发布；页面、图与发布由首发审批（`APPROVAL_FIRST_LAUNCH_DECIDE`，只批本运行的请求）。
+- **电子奖品**（Q119m，需求方 2026-12-06 选 A）：配置的发布写 `rewardMethod: DIGITAL_PRIZE`，发放方式与说明不写即取包里的。码池（`POOL`）与共用码（`SHARED`）的码不能写进配置（首发配置不含秘密），所以样板的这两种发布写 `sampleDigital: true`：首发编出形如 `SAMPLE-S2P1-0001` 的码（码池按中奖人数，每次至多 1000 个以 `QB_DIGITAL_CODES_LOAD` 代行装入并密封；共用码一个，`…-SHARED`），恢复后可以直接开奖。`jabiz.web.environment = production` 时检查拒绝 `sampleDigital`（`sampleProduction`）；`SPONSOR_SENT` 不需要码，不写它。编出的码不进运行的记录（装入的输入是敏感字段，遮蔽）。
+- **恢复的步骤**：
+  1. （运维）测试系统停下应用，**清空数据库与文件卷**（首发只在从未有过用户的库上执行；§3"首发配置"第 3、4 步）。
+  2. （运维）把 `docs/quizbuks/first-launch-samples/` 以只读卷挂进容器，设 `JABIZ_FIRST_LAUNCH_CONFIG` 指向其中的 `first-launch.yml`，不设首个管理员；先加 `JABIZ_FIRST_LAUNCH_DRY_RUN=true` 试运行，核对日志中的每个邮箱与步骤，再去掉它正式运行。内容就位之前对外 503；完成时日志"首发：内容已就位，开始对外服务"。出错即按日志改配置（或程序）、清空、重来。
+  3. （账号本人）收邀请、设密码、在 `/admin/` 登录并绑定二次验证，一分钟内得到配置的角色（管理员另须运维核对指纹，§3"首发配置"第 5 步）。审核成员得到角色后由首发加入运营商。
+  4. （负责人与 5 位样板发起方）各自在发起方页面登录并"加入"发起方入口（同意条款），照常验证公司。加入之前他们的内容已上线，只是本人还不能在发起方页面管理。
+  5. 首发的报告（寄给 `report: true` 的账号）列出剩下的人工事项；与样板有关的是下面几项。
+- **首发不做、恢复后按需由人做的事**：入驻赠送（`QB_FEE_CREDIT_ONBOARDING`，动钱）与充值；邮件服务器的密码（包里从不带，发起方在 `/sponsor/profile/mail-server` 重新输入）；含境外视频的发布 / 发起方的**中国大陆例外**（§7.24；原因写"样板：测试中国大陆访问"）；共享视频（由提供方重新共享并审核，§7.33；首发拒绝用他人视频的发布）；店员、邀请名单、资源库、发布封面与福利购买；领奖码。首发同样拒绝预算、报名费、推荐与付费的受众条件（不动钱，F-LAUNCH §4）；档位的奖励额照包写入，它只说明奖励"值多少"，奖励方式是线下或电子奖品，不动钱（Q119m）。
+- **用时**：人的操作只剩第 3、4 步（每个账号一次邀请、一次绑定、一次加入）与上面按需的几项；审核由首发代做，不再逐个审核 30 个发布。机器时间以 `SampleFirstLaunchIT` 实测（本机、PostgreSQL 同机；写在下面"实测"）。内容阶段时限 `JABIZ_FIRST_LAUNCH_CONTENT_TIMEOUT` 缺省 10 分钟；千题库的包若超过单个文件上限（`jabiz.first-launch.max-file-bytes`，缺省 20 MiB）或总量上限（`max-total-bytes`，缺省 200 MiB），在测试系统调高它们（运维设置，不改代码）。
+- **实测（机器时间）**：包导入本身以 `SampleRestoreIT` 量过（本机，PostgreSQL 同机）：5 个样板共 125 步（15 套 Quiz、30 个发布；其中 35 步是清除旧内容的"清除"步），合计约 2.4 分钟，其中千题库的样板（1000 题 × 6 选项 × 三语，当前内容加 2 个版本）53 步约 2 分钟，其余四个各 18 步 4–8 秒；最长一步 5.4 秒（清除步），千题库每批（200 题，按 3 MiB 再切）1–2.3 秒。首发整体（含审批与等待）的用时在样板包进仓库后由 `SampleFirstLaunchIT` 量出写在这里。从 1000 题中每人抽 20 题：开始答题的语句数与 `AttemptStatementBudgetIT` 的预算相同（`SampleDrawBudgetIT`）。
+- **测试系统的地址库**：要验证"在中国的手机上能答设了例外的 YouTube 发布"，测试系统须放 IP 地址库（§7.24 第 1–4 步）。没放时所有地址按 `qb.region.unknown-ip-country`（缺省中国大陆）处理：含境外视频且没有例外的发布谁也答不了、有例外的谁都能答，**不能证明地址库工作**。验收用手机的做法见 `china-access-check.md`。
+- **赠送 90 天到期**：入驻赠送的有效期是 `qb.fee-credit.valid-days`（缺省 90 天）。需要时由总部以 `MANUAL`（四眼）追加（§7.39）；入驻赠送一个账户一生一次，重置后是新账户，再领一次。**不要为此调长 `qb.fee-credit.valid-days`**：它是全局受控参数。
+- **配送费**（§7.48）：首发时配送费的开关不生效（它等需求方确认最低单价，`FirstLaunchSwitches` 的 `prerequisite`），运营商也没有价目，所以首发提交的样板发布不收配送费；之后打开开关再提交的发布照 §7.48 收取。赠送额度先于现金由 `SampleSponsorFeesIT` 与 `DistributionIT` 证明。
 - **自动收尾**：样板中已经结束的发布照常结算，没有人付费的部分为 0（`SampleRestoreIT`：奖励在实物、电子奖品与绑定节点的发布，到期结束后账本与费用表都没有新行）。样板人员的问题记录即验收材料，由需求方保管，本系统不另建。
-- **千题库的 AI 生成**：站内 AI 每个作业至多 20 题、同时至多 2 个未完成、每人每天 20 个作业（`qb.ai.sponsor.daily-jobs`，受控），缺省每天至多 400 题，所以 1000 题的题库用外部 AI 按 `quiz-file-prompts.md` 生成 Quiz 文件再导入；必要时由总部在测试系统临时调高 `qb.ai.sponsor.daily-jobs`（四眼），用完调回。样板做成后靠发起方包恢复，不需要反复生成。
-- **部署**：迁移 V118（`qb_package_import.batch_bytes`）；部署后运行一次 `QB_SETUP`（新的普通参数 `qb.content.import.batch-bytes`，§7.37）。没有新的环境变量、角色权限、任务。
+- **千题库的 AI 生成**：站内 AI 每天至多 400 题（`qb.ai.sponsor.daily-jobs`，受控），1000 题的题库用外部 AI 按 `quiz-file-prompts.md` 生成 Quiz 文件再导入；样板做成后靠仓库中的包恢复，不需要反复生成。
+- **部署**：Q119m 没有迁移、环境变量、角色权限或任务；新的系统流程 `QB_FIRST_LAUNCH_SPONSOR`（`internal()`，经流程接口一律 403 `PROCESS_INTERNAL`）。
 
 ### 7.50 受众规则费的退回与贷项凭证（F-M7）
 
@@ -1728,6 +1701,47 @@ FROM per_attempt WHERE calls > 0;
 - **开关**：受控参数 `qb.avatar.photo.enabled`（缺省与首次上线都是 `false`，`QB_SETUP` 提出，另一位管理员发布）。**提到头像照片的隐私政策新版本（`docs/quizbuks/legal/` 第2条"学者"的个人资料一行）生效之后才打开**：一位管理员以 `CONTROL_CHANGE_PROPOSE` 提出 `true`，另一位发布。关着时"上传照片"不出现，服务器拒绝新选照片（422 `QB_AVATAR_PHOTO_DISABLED`）；已选的照片照常显示、可以移除，关掉不会删除它们。
 - **部署**：迁移 `V136` 给 `qb_taker_avatar` 加 `photo` 列并换检查约束；部署后运行一次 `QB_SETUP` 提出开关（另一位管理员发布 `false` 的提案即可）。没有任务、告警或核对项。
 - **学者说照片不见了**：多半是换了预设或首字（照片随即删除），或照片读不出来时页面改显示首字；平台管理系统的数据浏览 `QbTakerAvatar` 里看得到种类与文件编号，看不到照片本身。
+
+### 7.62 发起方的多张知识结构图（Q118a1）
+
+`docs/quizbuks/plans/Q118-multiple-trees.md`。
+
+- **上限**：普通参数 `qb.tree.sponsor.max-trees`，缺省 10（以前 1）。`QB_SETUP` 不改已建立的值：已有的安装在平台管理系统的参数中把它改成 10 一次（`PARAM_SET`），对之后的新建立即生效。到上限时新建报 422 `QB_TREE_LIMIT`；调低不影响已有的图。
+- **跨图引用**：发起方图的条件只引用本图的节点。保存或提交草稿时，新加的跨图引用报 `QB_TREE_OTHER_GRAPH`（与其他问题一起按节点列出），草稿不能提交；已生效版本中原有的引用（引用学者平台图的节点）照旧有效，沿用到新版本也可以。不迁移、不告警；发起方问起时，说明改成本图的节点（Q118a2 之后可改成"有成就"）。平台模板与运营商副本的引用规则不变。
+- **页面**：发起方页面的条件编辑器只列本图的节点；原有的跨图引用照旧显示名称（"…（平台的图 …）"）并可删除。
+- **成就目录**（Q118a2-1）：每个发起方的成就在普通表 `qb_achievement`，只经 `QB_ACHIEVEMENT_SAVE` / `QB_ACHIEVEMENT_RETIRE`（发起方本人）写入，数量上限是普通参数 `qb.achievement.sponsor.max`（缺省 100，`QB_SETUP` 新建；已有的安装执行一次 `QB_SETUP` 即补上）。停用的成就不再能被新版本选用，已点亮的照旧有效。发起方图的节点选了成就，证书名称就是成就的名称；只有证书名称、没有成就的旧节点照旧签发证书。客服按发起方查目录读默认数据视图 `QbAchievement`（`qb.admin.trees.read`）。
+
+- **按答题记录得到的成就**（Q118d，`docs/quizbuks/plans/impl/Q118d.md`）：成就可带一条规则（答完、合格、满分、平均得分率（至少 M 次）、学分，可限一张图与一个起始时刻），只经 `QB_ACHIEVEMENT_SAVE` 设定（`QB_ACHIEVEMENT_RULE_INVALID` / `QB_ACHIEVEMENT_RULE_TREE`）。"有成就" = 有一条没有撤销的得到记录（只追加的 `qb_achievement_award_version`，来源 `NODE` 或 `RECORD`；撤销 `qb_achievement_award_revocation_version`）；节点颁发的照旧在点亮时当即写入，按记录的由 `QB_ACHIEVEMENT_EVALUATE`（`internal()`，锁同 `QB_TREE_EVALUATE`）写入：每分钟的逐项任务 `qb.achievement-records`（取前 5 分钟有答题或奖励变化、其主人有规则的人）与每天 04:23 UTC 的 `qb.achievement-records-daily`（全部，补上失败或停机错过的），撤销点亮后经事件 `qb.achievement.recheck` 重算。每次从答题记录重算，累计表 `qb_achievement_tally` 只是页面读进度的缓存，重跑不会重复得到。按记录得到的成就另有证书（`qb_certificate.source = RECORD`，一次得到一张）。每日核对的 `AWARD_MISSING`：颁发成就的点亮没有得到记录（每分钟的任务一直失败）：查 `QB_ACHIEVEMENT_EVALUATE` 的失败记录，修好后等下一次每日任务。任务失败由平台的 `jabiz-job-failed` 覆盖，不另加告警规则。
+- **撤销成就与"现在就判断"**（Q118d-2，`docs/quizbuks/plans/impl/Q118d-2.md`）：撤销某人得到的成就只经 `QB_ACHIEVEMENT_REVOKE`（权限同撤销点亮 `qb.tree.lit.revoke`，四眼：审批规则 `qb.achievement.revoke.review`，审批人须是另一位成员），批准后由 `QB_ACHIEVEMENT_REVOKE_APPROVAL_RESULT` 写入 `kind = MANUAL` 的撤销：此人永远不能再得到这个成就（每分钟、每日的判断与点亮都跳过），没有解除的途径；随点亮撤销的记 `kind = LIT`（旧行没有 `kind`，同 `LIT`）。名单见模板 `qb.admin.achievement-awards` / `qb.operator.achievement-awards`。发起方改了规则后可 `QB_ACHIEVEMENT_REAWARD`（"现在就判断"）：登记一次 `qb_achievement_reaward`（`RUNNING`，一个成就同时一次），由每分钟的逐项任务 `qb.achievement-reaward` 逐人判断（只判断申请之前答过题的人，`qb_achievement_reaward_item` 一人一行，重跑不重复），全部判断完时同一任务结束它（`DONE`，判断与得到的人数）并通知发起方。每日核对的 `REAWARD_STUCK`：一次判断开始一天后仍未结束（任务一直失败）：查 `QB_ACHIEVEMENT_REAWARD_ITEM` 的失败记录。
+
+### 7.63 发起方的自定义项目（Q119d）
+
+`docs/quizbuks/plans/impl/Q119d.md`。
+
+- **部署**：迁移 `V140` 建普通表 `qb_sponsor_criterion`（项目）与 `qb_sponsor_criterion_stat`（每日人数），并把 `qb_profile_attribute`、`qb_publication_criterion` 的 `criterion_key` 放宽到 40 字符（只放宽 varchar，不重写表与索引）。部署后执行一次 `QB_SETUP`：新建普通参数 `qb.criterion.custom.max`（每个发起方的项目数，缺省 10）。没有新的环境变量与权限。
+- **是什么**：发起方自己写的问题（单选、多选或填一个数），学者在资料里给这个发起方答一次，只用于"谁能看、谁能答"。每个项目有自己的键（`c-` 加 32 位十六进制），学者的回答与发布的条件仍是 `qb_profile_attribute` / `qb_publication_criterion` 的普通行，匹配的定义不变（`AudienceMatch` 与三处模板）。
+- **改动的限制**：有人答过的项目只能加选项、改文字，不能删选项（422 `QB_CRITERION_OPTION_IN_USE`）；数字题的上下限在新建时定下。停用（`QB_SPONSOR_CRITERION_DISABLE`）后不能选入新发布、学者不能再答；已提交的发布照冻结的条件判断，学者的答案保留。发起方问"怎么改问题的意思"：新建一个项目。
+- **人数**：发起方看不到谁答了什么。分布来自每日任务 `qb.criterion-stats`（UTC 18:41，逐项，每个发起方一项 `QB_CRITERION_STATS_REFRESH`，只取 `qb.criteria:<发起方>` 锁），少于 5 的格子为空；按条件的人数（`QB_AUDIENCE_COUNT` 的 `steps`）与总数一样取整到 10、不足 20 不给数。任务失败由平台的任务告警覆盖；补跑用 `JOB_RUN_REQUEST`。
+- **计费**：每个自定义项目一条、各自计费、合计（与性别、年龄等规则一样，Q47c）。平台管理系统「受众规则」中多出一行 `custom`，管所有自定义项目的开放与是否计费；运营商价目表里 `custom` 是"自定义项目（每条）"的日价（没设即 0），一个发布用了 3 个即 3 × 日价 × 天数。发起方问"为什么收了三份"：费用一节与收据逐条列出每个项目。
+- **学者的回答**：每人所有发起方合计至多 900 行（`QB_CRITERION_ANSWERS_TOO_MANY`），以保证开始答题时一次读到全部。删除学者账号时随资料删除；删除发起方账号时删除其项目与人数（学者的回答随学者自己的账号）。
+- **学者在哪里答**（App）：首页最上面一行"回答<发起方>的 N 个问题"（只在某个进行中的发布只因没答而看不到时出现，`qb.app.feed` 的 `prompts`）、发起方主页"知识问答"标签上的一行、"关于我"下的"给发起方的回答"（模板 `qb.app.criterion-sponsors`）；都去 `/taker/questions/s/<主页名>` 或 `/taker/questions/p/<发布>`（学者看不到发起方的编号）。开始答题时不拦着问。学者问"为什么首页让我答问题"：答案只用来决定能看到它的哪些知识问答，发起方看不到；不想答可以不答。
+
+### 7.64 成为学者、成为发起方（Q123a）
+
+平台图（㊸）上两个节点是"门槛"：点亮「成为学者」才是正式学者，点亮「成为发起方」才能在 App 中申请成为发起方。
+
+- **成为学者的门槛**：受控参数 `qb.tree.gate.scholar-node`（值 `<图编号>/<节点编号>`，同其他门槛参数，§7.27）。**与其他门槛相反，没有这个参数 = 不启用，人人能答**（需求方 2026-12-05，Q123a 决定 Q1）；`QB_SETUP` 不建立它。发布即启用：从此新的开始若是发起方的知识问答、调用者没有点亮该节点（或点亮被撤销）即 422 `QB_NOT_SCHOLAR`；进行中的答题不受影响；门槛所在平台图上的知识问答照常能答（那就是成为学者的路）。参数写错（指不到生效的、点亮者为学者的平台图中的节点）即对所有人关闭：谁也不能开始发起方的知识问答，每日核对报 `GATE_INVALID`——**发布前先在平台管理系统的知识结构图页核对图与节点编号**。要停用就以受控变更删除参数值（发布空值）。
+- **成为发起方的门槛**：沿用 `qb.tree.gate.sponsor-apply-node`（§7.27，没有即关闭）。App 的"成为发起方"页（`/become-sponsor`，设置与抽屉里各有一行进入）显示该节点的条件与点亮情况；点亮后在该页申请。没有参数时该页照旧给出申请按钮，由注册守卫决定（不变）。
+- **官方的知识问答**：页面经模板 `qb.app.platform-gates` 找到门槛节点上此刻接受新答题的发布（"开始挑战"去那里）；没有即显示"还没有开放"。这样的发布由运营商的直营发起方绑定到平台图的节点（F-S2b1），没有奖励时页面写"这个知识问答没有奖励。"，作者行写品牌名与"官方 · 平台的技能图"。
+- 一人一次照旧（"机会：每人 1 次"）；没合格的重答是另一包 Q123c。
+- 答题路径：只在参数有值、新开始、卡片不在门槛的图上时锁外多读一条（节点、图与本人的点亮、撤销）；`AttemptStatementBudgetIT` 不变（它不设参数）。
+
+### 7.65 学者区域：领奖、邀请名单的再发与退信（Q119e）
+
+- **领奖**是一页（`/sponsor/scholars/prizes`）：等发起方处理的到店领取、现金与电子奖品在一列（`qb.sponsor.prize-queue`）。旧地址 `/scholars/prizes/cash`、`/digital` 转到 `?filter=cash|digital`。到店领取过了确认期限由任务 `qb.redemption-lapse` 照旧收走。
+- **邀请名单**是学者区域的标签（`/sponsor/scholars/invitations`）。发起方可以对已寄出的一行"再发"（`QB_INVITATION_RESEND`）：距上次寄出满 24 小时、每个地址至多寄 3 次，计入每天的上限 `quizbuks.invitations.sends-per-day`。页面写"今天还能发 N 封"，上限与日期取自 SPA 入口页的值（`invitation-sends-per-day`、`fiscal-zone`，即 `jabiz.fiscal-year-zone`）。
+- **退信**（Q119e-2）：发起方的邮件服务器在寄出时当场拒收收件地址（SMTP 5xx）时，平台把这封邮件记为 `REFUSED`、不再重试，并发出事件 `jabiz.mail.refused`（平台决策 D87）。邀请邮件带着邀请行的编号作来源键，订阅 `qb.invitation-bounced` 据此运行内部流程 `QB_INVITATION_BOUNCE`：还是 `SENT` 的行改为 `BOUNCED`，记下时间和平台给的原因码（`MAILBOX_UNKNOWN` / `MAILBOX_UNAVAILABLE` / `DOMAIN_UNKNOWN` / `POLICY` / `OTHER`），页面译成三语（"地址不存在"等）。其他状态的行不变（已删、已开始、已经是退回）。退回的行不能再发（`QB_INVITATION_STATE`），可以删掉；同一地址再加时是新的一行，照常计入上限。被拒收的那封照旧计入当天的上限与寄出次数，不退还；也没有不再寄送的名单（按建议先做，待需求方看过再调）。先接受、事后才寄回的退信不会出现在这里（平台不收邮件）。查原因：`sys_mail_attempt.detail` 有服务器的回答（不含地址），`sys_mail_message.source_key` 是邀请的编号。
+- **只给受邀者看的发布也可以发通知**：通知只到达用账号打开过邀请的学者（名单中 `user_id` 不为空的行），人数也只算他们。
 
 ## 8. 升级到线 1.3（S0 的迁移 V29、V30）
 

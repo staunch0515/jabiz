@@ -1,76 +1,74 @@
 import { uploadFile } from '@jabiz/client'
-import { useHostedAdd, type HostedAdd } from '../shell/mainAction'
 import {
   Alert,
   AlertDescription,
-  Badge,
   Button,
   Checkbox,
   ConfirmDialog,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  FileUpload,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   Input,
   Label,
-  PageState,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Textarea,
   notify,
+  PageState,
+  Skeleton,
+  Textarea,
 } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, Plus } from 'lucide-react'
-import { useId, useState, type FormEvent } from 'react'
-import type { TFunction } from 'i18next'
+import { Ellipsis, GripVertical, ImageIcon, Plus } from 'lucide-react'
+import { useId, useState, type DragEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { neutralName } from '../content/api'
+import { neutralName, searchQuizzes } from '../content/api'
 import { TextTranslationsFields, type TextsByLanguage } from '../content/TextTranslationsFields'
+import { EditorLanguageProvider, LanguageSwitch, useEditorLanguage } from '../editor/EditorLanguage'
 import { SPONSOR } from '../messages'
-import { PRODUCTS_TAB_PATH } from '../profile/paths'
-import { FileImage } from '../qb/FileImage'
-import { QB } from '../qb/messages'
 import { readMySponsorPage } from '../page/api'
 import { SPONSOR_PAGE } from '../page/ids'
 import { SPONSOR_PAGE_QUERY } from '../page/SponsorPageEditor'
+import { PRODUCTS_TAB_PATH } from '../profile/paths'
+import type { ContentLanguage } from '../qb/api'
+import { FileImage } from '../qb/FileImage'
 import { formatPrice } from '../qb/products'
-import { fieldProblem, generalProblem } from '../qb/problems'
+import { fieldProblem, generalProblem, problemText } from '../qb/problems'
+import { AreaPageHeader } from '../shell/AreaPageHeader'
 import {
   deleteProduct,
+  MAX_QUIZ_PRODUCTS,
+  placeProduct,
   PRODUCT_CODE_LENGTH,
-  PRODUCT_CURRENCIES,
   PRODUCT_DESCRIPTION_LENGTH,
   PRODUCT_NAME_LENGTH,
+  readAllMyQuizLinks,
   readMyProducts,
   readProductLimit,
   saveProduct,
   SHOP_URL_LENGTH,
   type MyProduct,
   type ProductInput,
+  type QuizLink,
 } from './api'
+import './placementMessages'
 
-/** F-C1c: the products are a tab of the asset library. */
+/** F-C1c: the products' page (S1: under the Sponsor's name). */
 export const PRODUCTS_PATH = PRODUCTS_TAB_PATH
 export const PRODUCTS_QUERY = ['qb', 'my-products'] as const
 /** F-C11: the products' limit (`qb.products.max`), read from the server. */
 export const PRODUCT_LIMIT_QUERY = ['qb', 'product-limit'] as const
+/** Q119i: the links of all the sponsor's quizzes, for where each product shows. */
+export const ALL_LINKS_QUERY = ['qb', 'quiz-products', '*'] as const
+const QUIZ_CHOICES_QUERY = ['qb', 'product-quiz-choices'] as const
 
 const FIELDS = ['name', 'description', 'image', 'price', 'currency', 'shopUrl', 'code', 'baseRevision'] as const
 const IMAGE_TYPES = 'image/jpeg,image/png'
 const IMAGE_BYTES = 5 * 1024 * 1024
+/** The quizzes offered as ticks: the sponsor's, newest change first (a sponsor has a few dozen). */
+const QUIZ_CHOICES = 200
 
-/** The page's introduction, with the limit when the server gave one. */
-function introOf(t: TFunction, max: number | null): string {
-  return max == null ? t('products.introAny') : t('products.intro', { max })
-}
+type Link = QuizLink & { quizId: string }
 
-/** What a product's form starts from: the product, or a new one in the reader's likely currency. */
+/** What a product's form starts from: the product, or a new one. */
 function inputOf(product: MyProduct | null): ProductInput {
   return {
     productId: product?.productId ?? null,
@@ -87,299 +85,491 @@ function inputOf(product: MyProduct | null): ProductInput {
   }
 }
 
+/** The quizzes a product shows with: those whose whole-quiz list has it. */
+export function quizzesOf(productId: string, links: readonly Link[]): string[] {
+  return [...new Set(links.filter((link) => link.questionNo === 0 && link.productId === productId)
+    .map((link) => link.quizId))]
+}
+
+/** Where a row says the product shows: "主页 · 1 个知识问答", "主页", or nowhere when it is not listed. */
+export function shownParts(product: Pick<MyProduct, 'status' | 'onPage'>, quizzes: number):
+  { page: boolean; quizzes: number } | null {
+  if (product.status !== 'LISTED' || (!product.onPage && quizzes === 0)) return null
+  return { page: product.onPage, quizzes }
+}
+
+/** A currency's own sign ("¥", "$"), the code itself where it has none. */
+export function currencySign(currency: string): string {
+  try {
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' })
+      .formatToParts(0).find((part) => part.type === 'currency')?.value ?? currency
+  } catch {
+    return currency
+  }
+}
+
 /**
- * The sponsor's products (Q60b; docs/quizbuks/plans/Q60-sponsor-page.md §5): each with its image, price in its
- * currency and shop link, in the sponsor's order; added, changed, moved and deleted here (`QB_PRODUCT_SAVE`,
- * `QB_PRODUCT_DELETE`). A product taken down shows why and stays hidden whatever is saved.
+ * A typed price with its thousands grouped ("2800" → "2,800"; board S29b), shown while the field is not being edited;
+ * anything that is not a plain number is shown as typed, for the save to report.
  */
-export function ProductsPage({ onAdd }: {
-  /** Hosted under a page head (the asset library): "Add" is that head's main button, not one of this section's. */
-  onAdd?: (add: HostedAdd | null) => void
-} = {}) {
+export function groupedPrice(price: string): string {
+  const match = /^(\d+)(\.\d*)?$/.exec(price.trim())
+  if (!match) return price
+  return match[1].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (match[2] ?? '')
+}
+
+/** A product's state as the board colours it: 上架 green, taken down red, unlisted grey. */
+function stateClass(status: MyProduct['status']): string {
+  return status === 'TAKEN_DOWN' ? 'text-destructive' : status === 'LISTED' ? 'text-success' : 'text-muted-foreground'
+}
+
+/** The new order after moving the product at `from` to `to`. */
+export function moved<T>(list: readonly T[], from: number, to: number): T[] {
+  const order = [...list]
+  const [item] = order.splice(from, 1)
+  order.splice(to, 0, item)
+  return order
+}
+
+/**
+ * The sponsor's products as board S29b draws them (Q119i): "N 件 · 至多 M 件", one product a row in the order of the
+ * public page (dragged, or moved with the arrow keys on its handle), where it shows and whether it is listed, "···"
+ * to unlist or delete; on the right the chosen product with the page's language switch on top, its fields and the
+ * ticks of where it shows (the public page, each quiz), saved together (`QB_PRODUCT_PLACEMENT_SET`). Ticked nowhere,
+ * it is not listed. A product taken down by the platform says why.
+ */
+export function ProductsPage({ adding = false }: { adding?: boolean } = {}) {
   const { t, i18n } = useTranslation(SPONSOR)
-  const { t: tQb } = useTranslation(QB)
   const queryClient = useQueryClient()
   const products = useQuery({ queryKey: PRODUCTS_QUERY, queryFn: readMyProducts })
-  // F-C11: the limit as the save reads it; unknown (not set, or not read), the page sets none and the save decides.
+  const links = useQuery({ queryKey: ALL_LINKS_QUERY, queryFn: readAllMyQuizLinks })
   const limit = useQuery({ queryKey: PRODUCT_LIMIT_QUERY, queryFn: readProductLimit })
   const max = limit.data ?? null
-  const full = max != null && (products.data ?? []).length >= max
-  const [editing, setEditing] = useState<MyProduct | 'new' | null>(null)
-  useHostedAdd(onAdd, () => setEditing('new'), full)
-  const refresh = () => queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY })
-  const remove = useMutation({
-    mutationFn: (productId: string) => deleteProduct(productId),
-    onSuccess: async () => {
-      notify.success(t('products.deleted'))
-      await refresh()
-    },
-  })
-  // Moving swaps two neighbours and numbers the list again from 0, saving each product whose place changed (with the
-  // revision the page read): places stay distinct even after deletions and additions.
-  const move = useMutation({
-    mutationFn: async ({ list, from, to }: { list: MyProduct[]; from: number; to: number }) => {
-      const order = [...list]
-      ;[order[from], order[to]] = [order[to], order[from]]
+  const list = products.data ?? []
+  const full = max != null && list.length >= max
+  const [chosenId, setChosenId] = useState<string | 'new' | null>(adding ? 'new' : null)
+  const [dragging, setDragging] = useState<number | null>(null)
+  // An id rather than a ref: `choose` is handed to the header while rendering.
+  const panelId = useId()
+  const chosen = chosenId === 'new' ? 'new' as const
+    : list.find((product) => product.productId === chosenId) ?? (chosenId === null ? list[0] ?? null : null)
+  const refresh = () => Promise.all([PRODUCTS_QUERY, ['qb', 'quiz-products']]
+    .map((queryKey) => queryClient.invalidateQueries({ queryKey }))).then(() => undefined)
+  const choose = (id: string | 'new') => {
+    setChosenId(id)
+    if (window.matchMedia?.('(max-width: 1023px)').matches) {
+      requestAnimationFrame(() => document.getElementById(panelId)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }))
+    }
+  }
+
+  // Each product whose place changed is saved with its new place (numbered again from 0, with the revision read).
+  const reorder = useMutation({
+    mutationFn: async (order: MyProduct[]) => {
       for (const [place, product] of order.entries()) {
         if (product.seq !== place) await saveProduct({ ...inputOf(product), seq: place })
       }
     },
+    onError: (error) => notify.error(problemText(error)),
     onSettled: refresh,
   })
+  const move = (from: number, to: number) => {
+    if (to < 0 || to >= list.length || from === to || reorder.isPending) return
+    reorder.mutate(moved(list, from, to))
+  }
+  const remove = useMutation({
+    mutationFn: (productId: string) => deleteProduct(productId),
+    onSuccess: async () => {
+      notify.success(t('products.deleted'))
+      setChosenId(null)
+      await refresh()
+    },
+    onError: (error) => notify.error(problemText(error)),
+  })
+  const unlist = useMutation({
+    mutationFn: (product: MyProduct) => placeProduct({ ...inputOf(product) }, false, []),
+    onSuccess: async () => {
+      notify.success(t('products.board.unlisted'))
+      await refresh()
+    },
+    onError: (error) => notify.error(problemText(error)),
+  })
 
-  const list = products.data ?? []
   return (
-    <section className="flex max-w-3xl flex-col gap-6" aria-labelledby="products-title" data-testid="products">
-      <div className="flex flex-col gap-2">
-        <h2 id="products-title" className="text-xl font-semibold">{t('products.title')}</h2>
-        <p className="text-muted-foreground text-sm" data-testid="products-intro">{introOf(t, max)}</p>
-      </div>
-      {products.isPending && <PageState kind="loading" />}
-      {products.isError && <PageState kind="error" description={tQb('failed')} />}
-      {products.isSuccess && (
-        <>
-          <div className="flex flex-wrap items-center gap-3">
-            {!onAdd && (
-              <Button disabled={full} data-testid="product-add" onClick={() => setEditing('new')}>
-                <Plus aria-hidden />{t('products.add')}
-              </Button>
-            )}
-            {full && (
-              <span className="text-muted-foreground text-sm" data-testid="products-full">{t('products.full', { max })}</span>
-            )}
+    <section className="flex flex-col gap-4" data-testid="products">
+      <AreaPageHeader title={t('products.board.title')} description={t('products.board.intro')}
+        // Board S29b: 添加商品 at the head's right, at every width (no floating button at 390).
+        actions={(
+          <Button className="rounded-full" data-testid="product-add" disabled={full} onClick={() => choose('new')}>
+            <Plus aria-hidden />{t('products.board.add')}
+          </Button>
+        )} />
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="bg-card flex min-w-0 flex-col overflow-hidden rounded-2xl border">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-4 py-3">
+            <span className="font-medium" data-testid="products-count">
+              {products.data ? (max != null ? t('products.board.count', { count: list.length, max })
+                : t('products.board.countAny', { count: list.length })) : <Skeleton className="h-4 w-24" />}
+            </span>
+            <span className="text-muted-foreground text-sm">{t('products.board.dragNote')}</span>
           </div>
-          {(remove.error || move.error) && (
-            <Alert variant="destructive" data-testid="products-error">
-              <AlertDescription>{generalProblem(remove.error ?? move.error, [])}</AlertDescription>
-            </Alert>
+          {products.isPending && <ProductsLoading label={t('products.board.list')} />}
+          {products.isError && <PageState kind="error" description={t('products.board.failed')} />}
+          {products.data && (list.length === 0
+            ? <p className="text-muted-foreground px-4 py-8 text-center text-sm" data-testid="products-none">
+              {t('products.board.empty')}</p>
+            : (
+              <ul aria-label={t('products.board.list')} className="divide-border flex flex-col divide-y">
+                {list.map((product, index) => {
+                  const shown = shownParts(product, quizzesOf(product.productId, links.data ?? []).length)
+                  const selected = chosen !== 'new' && chosen?.productId === product.productId
+                  return (
+                    <li key={product.productId} data-testid="product" data-status={product.status}
+                      data-id={product.productId}
+                      className={`flex items-center gap-3 px-3 py-3 ${selected ? 'bg-accent' : ''}
+                        ${dragging === index ? 'opacity-50' : ''}`}
+                      onDragOver={(event: DragEvent) => event.preventDefault()}
+                      onDrop={(event: DragEvent) => {
+                        event.preventDefault()
+                        if (dragging !== null) move(dragging, index)
+                        setDragging(null)
+                      }}>
+                      <button type="button" draggable data-testid="product-drag"
+                        aria-label={t('products.board.drag', { name: product.name })}
+                        className="text-muted-foreground hover:text-foreground cursor-grab rounded p-1"
+                        onDragStart={(event: DragEvent) => {
+                          event.dataTransfer.effectAllowed = 'move'
+                          setDragging(index)
+                        }}
+                        onDragEnd={() => setDragging(null)}
+                        onKeyDown={(event: KeyboardEvent) => {
+                          if (event.key === 'ArrowUp') { event.preventDefault(); move(index, index - 1) }
+                          if (event.key === 'ArrowDown') { event.preventDefault(); move(index, index + 1) }
+                        }}>
+                        <GripVertical className="size-4" aria-hidden />
+                      </button>
+                      <button type="button" aria-pressed={selected} onClick={() => choose(product.productId)}
+                        className="flex min-w-0 flex-1 items-center gap-3 text-left" data-testid="product-open">
+                        {product.image
+                          ? <FileImage fileId={product.image} variant="w256" alt=""
+                            className="bg-muted size-16 shrink-0 rounded-md object-cover" />
+                          : <span className="bg-muted text-muted-foreground flex size-16 shrink-0 items-center justify-center rounded-md"
+                            aria-hidden><ImageIcon className="size-5" /></span>}
+                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <span className="truncate font-medium" data-testid="product-name-cell">{product.name}</span>
+                          <span className="text-muted-foreground truncate text-sm tabular-nums" data-testid="product-code-price">
+                            {[product.code, formatPrice(product.price, product.currency, i18n.language, true)].filter(Boolean).join(' · ')}
+                          </span>
+                          {/* Board S29b at 390: where it shows and its state on one line. */}
+                          <span className="text-muted-foreground truncate text-sm sm:hidden" data-testid="product-shown-narrow">
+                            <ShownText shown={shown} />
+                            <span className={stateClass(product.status)} data-testid="product-state-narrow">
+                              {' · '}{t(`products.board.status.${product.status}`)}
+                            </span>
+                          </span>
+                        </span>
+                        <span className="text-muted-foreground hidden w-44 truncate text-sm sm:block" data-testid="product-shown">
+                          <ShownText shown={shown} />
+                        </span>
+                        <span className={`hidden w-20 text-sm sm:block ${stateClass(product.status)}`} data-testid="product-state">
+                          {t(`products.board.status.${product.status}`)}
+                        </span>
+                      </button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" data-testid="product-more"
+                            aria-label={t('products.board.more', { name: product.name })}>
+                            <Ellipsis aria-hidden />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {product.status === 'LISTED' && (
+                            <DropdownMenuItem data-testid="product-unlist" disabled={unlist.isPending}
+                              onSelect={() => unlist.mutate(product)}>
+                              {t('products.board.unlist')}
+                            </DropdownMenuItem>
+                          )}
+                          <ConfirmDialog destructive title={t('products.deleteTitle')} description={t('products.deleteText')}
+                            confirmLabel={t('products.board.delete')} cancelLabel={t('products.cancel')}
+                            onConfirm={() => remove.mutate(product.productId)}
+                            trigger={<DropdownMenuItem data-testid="product-delete" variant="destructive"
+                              onSelect={(event) => event.preventDefault()}>{t('products.board.delete')}</DropdownMenuItem>} />
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </li>
+                  )
+                })}
+              </ul>
+            ))}
+        </div>
+        <aside id={panelId} className="lg:sticky lg:top-4" aria-label={chosen === 'new' ? t('products.board.newTitle')
+          : chosen?.name}>
+          {chosen && links.isPending ? <PanelLoading /> : chosen ? (
+            <ProductPanel key={chosen === 'new' ? 'new' : `${chosen.productId}:${chosen.revision}`}
+              product={chosen === 'new' ? null : chosen} links={links.data ?? []}
+              seq={Math.max(-1, ...list.map((p) => p.seq)) + 1} currency={list[0]?.currency ?? 'JPY'}
+              onCancel={() => setChosenId(null)}
+              onSaved={async (productId) => {
+                notify.success(t('products.board.saved'))
+                setChosenId(productId)
+                await refresh()
+              }} />
+          ) : products.data && list.length > 0 ? null : products.data && (
+            <p className="text-muted-foreground rounded-2xl border border-dashed p-6 text-sm">{t('products.board.pick')}</p>
           )}
-          {list.length === 0 ? <p className="text-muted-foreground text-sm" data-testid="products-none">{t('products.none')}</p> : (
-            <ul className="flex flex-col gap-2">
-              {list.map((product, index) => (
-                <li key={product.productId} className="bg-card flex gap-3 border p-3" data-testid="product"
-                  data-status={product.status}>
-                  {product.image && <FileImage fileId={product.image} variant="w256" alt=""
-                    className="size-16 shrink-0 border object-cover" />}
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium">{product.name}</span>
-                      <Badge variant={product.status === 'LISTED' ? 'success'
-                        : product.status === 'TAKEN_DOWN' ? 'destructive' : 'secondary'}>
-                        {t(`products.status.${product.status}`)}
-                      </Badge>
-                    </div>
-                    <span className="text-sm tabular-nums">{formatPrice(product.price, product.currency, i18n.language)}</span>
-                    {product.code && (
-                      <span className="text-muted-foreground text-sm" data-testid="product-code-shown">
-                        {t('products.code')}: {product.code}
-                      </span>
-                    )}
-                    <span className="text-muted-foreground text-sm break-all">{product.shopUrl}</span>
-                    {product.status === 'TAKEN_DOWN' && product.takedownReason && (
-                      <span className="text-destructive text-sm" data-testid="product-takedown">
-                        {t('products.takedownReason', { reason: product.takedownReason })}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1">
-                    <div className="flex gap-1">
-                      <Button variant="ghost" size="icon" disabled={index === 0 || move.isPending}
-                        aria-label={t('products.up', { name: product.name })}
-                        onClick={() => move.mutate({ list, from: index, to: index - 1 })}>
-                        <ArrowUp aria-hidden />
-                      </Button>
-                      <Button variant="ghost" size="icon" disabled={index === list.length - 1 || move.isPending}
-                        aria-label={t('products.down', { name: product.name })}
-                        onClick={() => move.mutate({ list, from: index, to: index + 1 })}>
-                        <ArrowDown aria-hidden />
-                      </Button>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button variant="outline" size="sm" data-testid="product-edit" onClick={() => setEditing(product)}>
-                        {t('products.edit')}
-                      </Button>
-                      <ConfirmDialog destructive title={t('products.deleteTitle')} description={t('products.deleteText')}
-                        confirmLabel={t('products.delete')} cancelLabel={t('products.cancel')}
-                        onConfirm={() => remove.mutate(product.productId)}
-                        trigger={<Button variant="outline" size="sm" disabled={remove.isPending}
-                          data-testid="product-delete">{t('products.delete')}</Button>} />
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
-      {editing && (
-        <ProductDialog key={editing === 'new' ? 'new' : editing.productId}
-          product={editing === 'new' ? null : editing} seq={Math.max(-1, ...list.map((p) => p.seq)) + 1} max={max}
-          onClose={() => setEditing(null)} onSaved={async () => {
-            setEditing(null)
-            notify.success(t('products.saved'))
-            await refresh()
-          }} />
-      )}
+        </aside>
+      </div>
     </section>
   )
 }
 
-function ProductDialog({ product, seq, max, onClose, onSaved }: {
+function ShownText({ shown }: { shown: { page: boolean; quizzes: number } | null }) {
+  const { t } = useTranslation(SPONSOR)
+  if (!shown) return t('products.board.nowhere')
+  return [shown.page ? t('products.board.shownPage') : null,
+    shown.quizzes > 0 ? t('products.board.shownQuizzes', { count: shown.quizzes }) : null].filter(Boolean).join(' · ')
+}
+
+function ProductsLoading({ label }: { label: string }) {
+  return (
+    <div aria-busy="true" aria-label={label} role="status" data-testid="products-loading"
+      className="divide-border flex flex-col divide-y">
+      {Array.from({ length: 3 }, (_, i) => (
+        <div key={i} className="flex items-center gap-3 px-3 py-3">
+          <Skeleton className="size-16 rounded-md" />
+          <div className="flex flex-1 flex-col gap-2">
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-3 w-1/3" />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function PanelLoading() {
+  return (
+    <div className="bg-card flex flex-col gap-3 rounded-2xl border p-4" aria-busy="true" data-testid="product-panel-loading">
+      <Skeleton className="h-6 w-1/2" />
+      <Skeleton className="h-28 w-28" />
+      <Skeleton className="h-9 w-full" />
+      <Skeleton className="h-9 w-full" />
+      <Skeleton className="h-20 w-full" />
+    </div>
+  )
+}
+
+/** The chosen product: the page's languages around its form (the switch at the top). */
+function ProductPanel(props: PanelProps) {
+  const page = useQuery({ queryKey: SPONSOR_PAGE_QUERY, queryFn: readMySponsorPage })
+  // The form starts from the page's languages and the links: placeholders until they are read.
+  if (page.isPending) return <PanelLoading />
+  const base = (page.data?.language ?? 'ja') as ContentLanguage
+  const others = ((page.data?.languages ?? []) as ContentLanguage[]).filter((l) => l !== base)
+  return (
+    <EditorLanguageProvider base={base} others={others} left={{}}>
+      <ProductForm {...props} others={others} />
+    </EditorLanguageProvider>
+  )
+}
+
+interface PanelProps {
+  /** A new product's currency: the Sponsor's, as its products have it (JPY before the first). */
+  currency: string
   product: MyProduct | null
+  links: readonly Link[]
   /** A new product's place: last. */
   seq: number
-  /** The products' limit from the server; null when unknown. */
-  max: number | null
-  onClose: () => void
-  onSaved: () => void
-}) {
+  onCancel: () => void
+  onSaved: (productId: string) => Promise<void>
+}
+
+function ProductForm({ product, links, seq, currency, onCancel, onSaved, others }: PanelProps & { others: ContentLanguage[] }) {
   const { t } = useTranslation(SPONSOR)
   const id = useId()
-  const [form, setForm] = useState<ProductInput>(() => ({ ...inputOf(product), seq: product ? product.seq : seq }))
-  // Q73c: the page's other languages, into which the product may be translated (optional).
-  const page = useQuery({ queryKey: SPONSOR_PAGE_QUERY, queryFn: readMySponsorPage })
-  const others = (page.data?.languages ?? []).filter((l) => l !== page.data?.language)
+  const language = useEditorLanguage()
+  const inBase = !language || language.current === language.base
+  const [form, setForm] = useState<ProductInput>(() => ({ ...inputOf(product), seq: product ? product.seq : seq,
+    currency: product ? product.currency : currency }))
+  const [onPage, setOnPage] = useState(product ? product.status === 'LISTED' && product.onPage : true)
+  const [quizIds, setQuizIds] = useState<string[]>(() => product && product.status === 'LISTED'
+    ? quizzesOf(product.productId, links) : [])
   const [translations, setTranslations] = useState<TextsByLanguage>(product?.translations ?? {})
   const [confirmed, setConfirmed] = useState<string[]>([])
   const [uploading, setUploading] = useState(0)
+  const [editingPrice, setEditingPrice] = useState(false)
+  const quizzes = useQuery({ queryKey: QUIZ_CHOICES_QUERY, queryFn: () => searchQuizzes({ offset: 0, limit: QUIZ_CHOICES }) })
   const set = <K extends keyof ProductInput>(key: K, value: ProductInput[K]) =>
     setForm((current) => ({ ...current, [key]: value }))
   const save = useMutation({
-    mutationFn: () => saveProduct({ ...form, name: form.name.trim(), price: form.price.trim(),
+    mutationFn: () => placeProduct({ ...form, listed: true, name: form.name.trim(), price: form.price.trim(),
       shopUrl: form.shopUrl.trim(), description: form.description?.trim() ? form.description.trim() : null,
       code: form.code?.trim() ? form.code.trim() : null,
-      // The page's languages' translations given, others (of languages the page no longer offers) kept as stored.
       translations: { ...product?.translations, ...Object.fromEntries(others.map((l) => [l, translations[l] ?? {}])) },
-      confirmed }),
-    onSuccess: onSaved,
+      confirmed }, onPage, quizIds),
+    onSuccess: (out) => onSaved(out.productId),
   })
-  const problem = (field: string) => fieldProblem(save.error, field)
+  const problem = (field: string) => fieldProblem(save.error, field) ?? fieldProblem(save.error, `product.${field}`)
   const errorOf = (field: string) => problem(field)
     && <p id={`${id}-${field}-error`} className="text-destructive text-sm">{problem(field)}</p>
   const describedBy = (field: string, hint?: string) =>
     [hint, problem(field) ? `${id}-${field}-error` : undefined].filter(Boolean).join(' ') || undefined
   const invalid = (field: string) => (problem(field) ? true : undefined)
-  const general = generalProblem(save.error, [...FIELDS, ...others.flatMap((l) =>
-    [`translations.${l}.name`, `translations.${l}.description`])])
+  const general = generalProblem(save.error, [...FIELDS, ...FIELDS.map((f) => `product.${f}`),
+    ...others.flatMap((l) => [`translations.${l}.name`, `translations.${l}.description`,
+      `product.translations.${l}.name`, `product.translations.${l}.description`])])
+  // A quiz with its whole list full of other products cannot take this one.
+  const othersOn = (quizId: string) => links.filter((link) => link.quizId === quizId && link.questionNo === 0
+    && link.productId !== product?.productId).length
   const submit = (event: FormEvent) => {
     event.preventDefault()
     save.mutate()
   }
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-lg" data-testid="product-dialog">
-        <DialogHeader>
-          <DialogTitle>{product ? t('products.dialogEdit') : t('products.dialogNew')}</DialogTitle>
-          <DialogDescription>{introOf(t, max)}</DialogDescription>
-        </DialogHeader>
-        <form id={`${id}-form`} noValidate onSubmit={submit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={`${id}-name`}>{t('products.name')}</Label>
+    <form noValidate onSubmit={submit} className="bg-card flex flex-col gap-4 rounded-2xl border p-4"
+      data-testid="product-panel">
+      <LanguageSwitch className="self-start" />
+      <h2 className="font-desk-serif text-lg font-semibold" data-testid="product-panel-name">
+        {product ? product.name : t('products.board.newTitle')}
+      </h2>
+      {product?.status === 'TAKEN_DOWN' && product.takedownReason && (
+        <p className="text-destructive text-sm" data-testid="product-takedown">
+          {t('products.takedownReason', { reason: product.takedownReason })}
+        </p>
+      )}
+      {inBase ? (
+        <>
+          {/* Board S29b: the image left of 名称; 价格 and 商品编号 side by side. */}
+          <div className="flex items-start gap-4" data-testid="product-image-row">
+          <div className="flex shrink-0 flex-col items-start gap-2">
+            {form.image
+              ? <FileImage fileId={form.image} variant="w256" alt={t('products.imageAlt')}
+                className="bg-muted size-[110px] rounded-lg object-cover" />
+              : <span className="bg-muted text-muted-foreground flex size-[110px] items-center justify-center rounded-lg"
+                aria-hidden><ImageIcon className="size-6" /></span>}
+            <div className="flex flex-col gap-1">
+              <Label htmlFor={`${id}-image`} className="sr-only">{t('products.image')}</Label>
+              <Button type="button" variant="outline" size="sm" className="border-qb-outline rounded-full" disabled={uploading > 0} data-testid="product-image-change"
+                onClick={() => document.getElementById(`${id}-image`)?.click()}>
+                {form.image ? t('products.board.changeImage') : t('products.board.addImage')}
+              </Button>
+              <input id={`${id}-image`} type="file" accept={IMAGE_TYPES} className="sr-only" tabIndex={-1}
+                data-testid="product-image" onChange={async (event) => {
+                  const file = event.target.files?.[0]
+                  event.target.value = ''
+                  if (!file) return
+                  if (file.size > IMAGE_BYTES) {
+                    notify.error(t('products.imageHint'))
+                    return
+                  }
+                  setUploading((count) => count + 1)
+                  try {
+                    const uploaded = await uploadFile(SPONSOR_PAGE.imagePolicy, file, neutralName('image', file.name))
+                    set('image', uploaded.fileId ?? null)
+                  } catch (error) {
+                    notify.error(problemText(error))
+                  } finally {
+                    setUploading((count) => count - 1)
+                  }
+                }} />
+              {errorOf('image')}
+            </div>
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <Label htmlFor={`${id}-name`}>{t('products.board.name')}</Label>
             <Input id={`${id}-name`} value={form.name} required maxLength={PRODUCT_NAME_LENGTH}
               aria-invalid={invalid('name')} aria-describedby={describedBy('name')} data-testid="product-name"
               onChange={(event) => set('name', event.target.value)} />
             {errorOf('name')}
           </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={`${id}-description`}>{t('products.description')}</Label>
+          </div>
+          <div className="grid grid-cols-2 gap-3" data-testid="product-price-code">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Label htmlFor={`${id}-price`}>{t('products.board.price')}</Label>
+            {/* Board S29b: the price alone, in the Sponsor's currency (a product keeps its own); its sign before it. */}
+            <div className="relative">
+              <span className="text-muted-foreground pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm"
+                data-testid="product-currency" aria-hidden>{currencySign(form.currency)}</span>
+              <Input id={`${id}-price`} value={editingPrice ? form.price : groupedPrice(form.price)} inputMode="decimal"
+                onFocus={() => setEditingPrice(true)} onBlur={() => setEditingPrice(false)} className="pl-8" required
+                aria-invalid={invalid('price')} aria-describedby={describedBy('price')}
+                aria-label={`${t('products.board.price')} (${form.currency})`}
+                data-testid="product-price" onChange={(event) => set('price', event.target.value)} />
+            </div>
+            {errorOf('price')}
+          </div>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Label htmlFor={`${id}-code`}>{t('products.board.code')}</Label>
+            <Input id={`${id}-code`} value={form.code ?? ''} maxLength={PRODUCT_CODE_LENGTH} autoComplete="off"
+              aria-invalid={invalid('code')} aria-describedby={describedBy('code')}
+              data-testid="product-code" onChange={(event) => set('code', event.target.value)} />
+            {errorOf('code')}
+          </div>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`${id}-description`}>{t('products.board.description')}</Label>
             <Textarea id={`${id}-description`} value={form.description ?? ''} rows={3}
               maxLength={PRODUCT_DESCRIPTION_LENGTH} aria-describedby={describedBy('description', `${id}-description-hint`)}
               data-testid="product-description" onChange={(event) => set('description', event.target.value)} />
-            <p id={`${id}-description-hint`} className="text-muted-foreground text-sm">{t('products.descriptionHint')}</p>
+            <p id={`${id}-description-hint`} className="text-muted-foreground text-xs">{t('products.board.descriptionHint')}</p>
           </div>
-          {others.length > 0 && (
-            <div className="flex flex-col gap-2" data-testid="product-languages">
-              <p className="text-muted-foreground text-sm">{t('pageLanguages.productHint')}</p>
-              <TextTranslationsFields id={`${id}-tr`} languages={others} value={translations}
-                hashes={product?.translationHashes ?? {}} confirmed={confirmed} onChange={setTranslations}
-                onConfirmed={setConfirmed} problemOf={problem} testId="product-translations"
-                fields={[
-                  { field: 'name', label: t('products.name'), source: form.name, maxLength: PRODUCT_NAME_LENGTH },
-                  { field: 'description', label: t('products.description'), source: form.description ?? '',
-                    maxLength: PRODUCT_DESCRIPTION_LENGTH, multiline: true },
-                ]} />
-            </div>
-          )}
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={`${id}-image`}>{t('products.image')}</Label>
-            {form.image && (
-              <div className="flex items-center gap-3">
-                <FileImage fileId={form.image} variant="w256" alt={t('products.imageAlt')}
-                  className="size-16 border object-cover" />
-                <Button type="button" variant="outline" size="sm" onClick={() => set('image', null)}>
-                  {t('products.removeImage')}
-                </Button>
-              </div>
-            )}
-            <FileUpload id={`${id}-image`} accept={IMAGE_TYPES} maxSize={IMAGE_BYTES} maxSizeText="5 MB"
-              label={t('products.upload')} hint={t('products.imageHint')} aria-invalid={invalid('image')}
-              aria-describedby={describedBy('image')} data-testid="product-image"
-              onUpload={async (file) => {
-                setUploading((count) => count + 1)
-                try {
-                  const uploaded = await uploadFile(SPONSOR_PAGE.imagePolicy, file, neutralName('image', file.name))
-                  set('image', uploaded.fileId ?? null)
-                } finally {
-                  setUploading((count) => count - 1)
-                }
-              }} />
-            {errorOf('image')}
-          </div>
-          <div className="flex flex-wrap gap-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor={`${id}-price`}>{t('products.price')}</Label>
-              <Input id={`${id}-price`} value={form.price} inputMode="decimal" className="w-36" required
-                aria-invalid={invalid('price')} aria-describedby={describedBy('price', `${id}-price-hint`)}
-                data-testid="product-price" onChange={(event) => set('price', event.target.value)} />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor={`${id}-currency`}>{t('products.currency')}</Label>
-              <Select value={form.currency} onValueChange={(value) => set('currency', value)}>
-                <SelectTrigger id={`${id}-currency`} className="w-32" data-testid="product-currency">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PRODUCT_CURRENCIES.map((code) => <SelectItem key={code} value={code}>{code}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <p id={`${id}-price-hint`} className="text-muted-foreground -mt-2 text-sm">{t('products.priceHint')}</p>
-          {errorOf('price')}
-          {/* Q100e (D-Q100-12): the sponsor's own code, optional; packages and quiz files find the product by it. */}
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={`${id}-code`}>{t('products.code')}</Label>
-            <Input id={`${id}-code`} value={form.code ?? ''} maxLength={PRODUCT_CODE_LENGTH} autoComplete="off"
-              className="max-w-60" aria-invalid={invalid('code')} aria-describedby={describedBy('code', `${id}-code-hint`)}
-              data-testid="product-code" onChange={(event) => set('code', event.target.value)} />
-            <p id={`${id}-code-hint`} className="text-muted-foreground text-sm">{t('products.codeHint')}</p>
-            {errorOf('code')}
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={`${id}-shop`}>{t('products.shopUrl')}</Label>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`${id}-shop`}>{t('products.board.shopUrl')}</Label>
             <Input id={`${id}-shop`} type="url" inputMode="url" value={form.shopUrl} required maxLength={SHOP_URL_LENGTH}
-              placeholder="https://" aria-invalid={invalid('shopUrl')}
-              aria-describedby={describedBy('shopUrl', `${id}-shop-hint`)} data-testid="product-shop"
-              onChange={(event) => set('shopUrl', event.target.value)} />
-            <p id={`${id}-shop-hint`} className="text-muted-foreground text-sm">{t('products.shopUrlHint')}</p>
+              placeholder="https://" aria-invalid={invalid('shopUrl')} aria-describedby={describedBy('shopUrl')}
+              data-testid="product-shop" onChange={(event) => set('shopUrl', event.target.value)} />
             {errorOf('shopUrl')}
           </div>
-          <div className="flex items-center gap-2">
-            <Checkbox id={`${id}-listed`} checked={form.listed} data-testid="product-listed"
-              disabled={product?.status === 'TAKEN_DOWN'}
-              onCheckedChange={(value) => set('listed', value === true)} />
-            <Label htmlFor={`${id}-listed`} className="font-normal">{t('products.listed')}</Label>
-          </div>
-          {general && (
-            <Alert variant="destructive" data-testid="product-error"><AlertDescription>{general}</AlertDescription></Alert>
-          )}
-        </form>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>{t('products.cancel')}</Button>
-          <Button type="submit" form={`${id}-form`} disabled={save.isPending || uploading > 0}
-            aria-busy={save.isPending || undefined} data-testid="product-save">{t('products.save')}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </>
+      ) : (
+        <TextTranslationsFields id={`${id}-tr`} languages={[language.current]} value={translations}
+          hashes={product?.translationHashes ?? {}} confirmed={confirmed} onChange={setTranslations}
+          onConfirmed={setConfirmed} problemOf={problem} testId="product-translations"
+          fields={[
+            { field: 'name', label: t('products.board.name'), source: form.name, maxLength: PRODUCT_NAME_LENGTH },
+            { field: 'description', label: t('products.board.description'), source: form.description ?? '',
+              maxLength: PRODUCT_DESCRIPTION_LENGTH, multiline: true },
+          ]} />
+      )}
+      <fieldset className="flex flex-col gap-2" data-testid="product-placement"
+        disabled={product?.status === 'TAKEN_DOWN'}>
+        <legend className="mb-1 text-sm font-medium">{t('products.board.shownIn')}</legend>
+        <div className="flex items-center gap-2">
+          <Checkbox id={`${id}-page`} checked={onPage} data-testid="product-on-page"
+            onCheckedChange={(value) => setOnPage(value === true)} />
+          <Label htmlFor={`${id}-page`} className="font-normal">{t('products.board.onPage')}</Label>
+        </div>
+        {quizzes.isPending && <Skeleton className="h-4 w-2/3" />}
+        {quizzes.data && quizzes.data.items.length === 0 && (
+          <p className="text-muted-foreground text-sm">{t('products.board.noQuizzes')}</p>
+        )}
+        {quizzes.data?.items.map((quiz) => {
+          const ticked = quizIds.includes(quiz.quizId)
+          const quizFull = !ticked && othersOn(quiz.quizId) >= MAX_QUIZ_PRODUCTS
+          return (
+            <div key={quiz.quizId} className="flex items-center gap-2" data-testid="product-quiz">
+              <Checkbox id={`${id}-q-${quiz.quizId}`} checked={ticked} disabled={quizFull}
+                data-testid="product-quiz-check" aria-describedby={quizFull ? `${id}-q-${quiz.quizId}-full` : undefined}
+                onCheckedChange={(value) => setQuizIds((current) => value === true
+                  ? [...current, quiz.quizId] : current.filter((quizId) => quizId !== quiz.quizId))} />
+              <Label htmlFor={`${id}-q-${quiz.quizId}`} className="font-normal">
+                {t('products.board.quiz', { name: quiz.title })}
+              </Label>
+              {quizFull && <span id={`${id}-q-${quiz.quizId}-full`} className="text-muted-foreground text-xs">
+                {t('products.board.quizFull', { max: MAX_QUIZ_PRODUCTS })}</span>}
+            </div>
+          )
+        })}
+        <p className="text-muted-foreground text-xs">{t('products.board.footnote')}</p>
+      </fieldset>
+      {general && (
+        <Alert variant="destructive" data-testid="product-error"><AlertDescription>{general}</AlertDescription></Alert>
+      )}
+      <div className="flex justify-end gap-2 border-t pt-3">
+        <Button type="button" variant="outline" className="border-qb-outline rounded-full" onClick={onCancel}>
+          {t('products.board.cancel')}</Button>
+        <Button type="submit" className="rounded-full" disabled={save.isPending || uploading > 0} aria-busy={save.isPending || undefined}
+          data-testid="product-save">{t('products.board.save')}</Button>
+      </div>
+    </form>
   )
 }

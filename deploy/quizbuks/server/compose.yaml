@@ -43,6 +43,10 @@ services:
       # F-S11: the IP address database (operations.md §7.24), put here by the operator every month; the .env names it
       # (JABIZ_GEOIP_DATABASE=/var/lib/jabiz/geoip/dbip-country-lite.csv.gz).
       - geoip:/var/lib/jabiz/geoip
+      # The first launch's configuration directory (operations.md section 3, "首发配置"; the samples of a reset test
+      # system, section 7.49), copied by the operator into /opt/apps/<APP_NAME>/first-launch and read only here. Used
+      # only while the .env sets JABIZ_FIRST_LAUNCH_CONFIG=/var/lib/jabiz/first-launch/first-launch.yml; empty otherwise.
+      - ./first-launch:/var/lib/jabiz/first-launch:ro
     # telemetry: the environment's own LGTM below (profile "observability"), at http://lgtm:4318 for the OTLP settings
     # of the .env (docs/quizbuks/operations.md section 1.5).
     networks: [proxy, db, telemetry]

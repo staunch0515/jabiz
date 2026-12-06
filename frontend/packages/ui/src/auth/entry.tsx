@@ -1,5 +1,5 @@
 import { ApiError, changeLanguage, languages, LANGUAGE_NAMES, type Language } from '@jabiz/client'
-import { Check } from 'lucide-react'
+import { Check, Mail } from 'lucide-react'
 import {
   createContext, useContext, useEffect, useState, useSyncExternalStore, type ComponentProps, type MouseEvent,
   type ReactNode,
@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
 import { useIsMobile } from '../hooks/use-mobile'
 import { cn } from '../lib/utils'
-import { EntryLookContext, type EntryLook } from './look'
+import { EntryFieldLabelsContext, EntryLookContext, useEntryLook, type EntryFieldLabels, type EntryLook } from './look'
 import { AUTH_NAMESPACE } from './messages'
 
 /**
@@ -27,6 +27,11 @@ export interface EntryIntro {
   points?: readonly ReactNode[]
   /** A picture (an <img> with its alternative text, or a decorative one with an empty one); wide screens only. */
   illustration?: ReactNode
+  /**
+   * A block of the application's own under the points (phase 17zz39): the steps of becoming someone, say; wide screens
+   * only. A page's own intro gives its own (the sign-up page's steps, not the sign-in page's).
+   */
+  aside?: ReactNode
 }
 
 /**
@@ -78,9 +83,27 @@ export interface EntryLayoutSettings {
    * buttons and fields labelled inside. `card` (the default) is the look of before.
    */
   look?: EntryLook
+  /**
+   * How the language is chosen (phase 17zz39): a `select` (the default) or the languages side by side as `links`, the
+   * current one marked.
+   */
+  languageChoice?: EntryLanguageChoice
+  /**
+   * With the `open` look, where the fields have their label (phase 17zz35): `inside` the box (the default) or `above`
+   * it, the box then 48 px high.
+   */
+  fieldLabels?: EntryFieldLabels
   /** The application's mark (its logo, decorative): beside the name on a phone, large beside the column on a wide screen (`open`). */
   mark?: ReactNode
+  /**
+   * With the `panel` look, a round sign above each card's title saying how things stand (phase 17zz39, QuizBuks board
+   * S2): done ✓, look in the mailbox ✉, the link is no good !. The blocks say which (`titleIcon`); off by default.
+   */
+  titleIcons?: boolean
 }
+
+/** The sign above a card's title (`titleIcons`): done, mailed, or a problem. */
+export type EntryTitleIcon = 'ok' | 'mail' | 'alert'
 
 const EntryLayoutContext = createContext<EntryLayoutSettings>({})
 
@@ -93,6 +116,9 @@ export function EntryLayoutProvider({ children, ...settings }: EntryLayoutSettin
   const outer = useContext(EntryLayoutContext)
   return <EntryLayoutContext.Provider value={{ ...outer, ...settings }}>{children}</EntryLayoutContext.Provider>
 }
+
+/** How the entry pages offer the language: a select, or the languages side by side (phase 17zz39). */
+export type EntryLanguageChoice = 'select' | 'links'
 
 /** The shared settings of the entry pages around this one. */
 export function useEntryLayout(): EntryLayoutSettings {
@@ -117,6 +143,20 @@ export interface EntryLayoutProps extends EntryLayoutSettings {
   ownHeading?: boolean
   /** With the `open` look: the page's title is for screen readers only (the first step of signing in, as the brand says it). */
   quietTitle?: boolean
+  /** How things stand, drawn above the title where the frontend asks for it (`titleIcons`). */
+  titleIcon?: EntryTitleIcon
+}
+
+/** The round sign above a card's title (phase 17zz39): decorative, the title says it in words. */
+function TitleIcon({ icon }: { icon: EntryTitleIcon }) {
+  return (
+    <span aria-hidden data-slot="entry-title-icon" data-icon={icon}
+      className={cn('flex size-12 shrink-0 items-center justify-center rounded-full text-[1.375rem] font-extrabold',
+        icon === 'ok' ? 'bg-primary/10 text-primary' : icon === 'alert' ? 'bg-destructive/10 text-destructive'
+          : 'bg-muted text-foreground')}>
+      {icon === 'ok' ? <Check className="size-6" /> : icon === 'mail' ? <Mail className="size-6" /> : '!'}
+    </span>
+  )
 }
 
 /**
@@ -142,7 +182,10 @@ export function EntryLayout(props: EntryLayoutProps) {
   const expanded = phone ? notices.find((n) => n.active !== false)?.key : undefined
   const anyActive = notices.some((n) => n.active !== false)
   const look = props.look ?? shared.look ?? 'card'
+  const fieldLabels = props.fieldLabels ?? shared.fieldLabels ?? 'inside'
   const mark = props.mark ?? shared.mark
+  const titleIcon = (props.titleIcons ?? shared.titleIcons) && props.titleIcon && !tabs && !props.quietTitle
+    ? <TitleIcon icon={props.titleIcon} /> : null
 
   const noticesStrip = (
     <div data-slot="entry-notices" className="flex flex-col">
@@ -161,7 +204,23 @@ export function EntryLayout(props: EntryLayoutProps) {
       )}
     </div>
   )
-  const languageChoice = languages.length > 1 && (
+  const languageLinks = (props.languageChoice ?? shared.languageChoice) === 'links'
+  const languageChoice = languages.length > 1 && (languageLinks ? (
+    <div role="group" aria-label={t('common.language')} data-testid="entry-language" data-slot="entry-language-links"
+      className="flex shrink-0 flex-wrap gap-0.5 text-[0.8125rem]">
+      {languages.map((lang) => {
+        const current = lang === i18n.language
+        return (
+          <button key={lang} type="button" lang={lang} aria-pressed={current} data-testid={`entry-language-${lang}`}
+            onClick={() => void changeLanguage(lang as Language)}
+            className={cn('focus-visible:ring-ring/50 rounded-md px-2 py-1 outline-none focus-visible:ring-[3px]',
+              current ? 'font-extrabold' : 'text-muted-foreground hover:text-foreground')}>
+            {LANGUAGE_NAMES[lang]}
+          </button>
+        )
+      })}
+    </div>
+  ) : (
     <Select value={i18n.language} onValueChange={(lang) => void changeLanguage(lang as Language)}>
       <SelectTrigger size="sm" aria-label={t('common.language')} data-testid="entry-language" className="shrink-0">
         <SelectValue />
@@ -174,12 +233,105 @@ export function EntryLayout(props: EntryLayoutProps) {
         ))}
       </SelectContent>
     </Select>
-  )
+  ))
+
+  if (look === 'panel') {
+    // Phase 17zz39 (QuizBuks board S1): a full-height column of the brand on a wide screen — the name, the sentence as
+    // the page's heading, the points, the application's own block, the way to the other side at its foot — and beside
+    // it the language, the form's card and the footer's links. On a phone the column is a strip with the name and the
+    // sentence above the card (the form stays on the first screen); the points and the block are wide screens' only.
+    const other = showOtherEntry && otherEntry && (
+      <p data-testid="entry-other" className="text-sm">
+        {otherEntry.text}{' · '}
+        <a href={otherEntry.href} className="font-bold underline underline-offset-4">
+          {otherEntry.link ?? t('entry.goThere')}
+        </a>
+      </p>
+    )
+    return (
+      <EntryLookContext.Provider value="panel">
+        <div data-slot="entry-layout" data-look="panel" data-layout={intro ? 'columns' : 'single'}
+          className="bg-background text-foreground flex min-h-screen flex-col lg:flex-row">
+          <EnvironmentBadge />
+          <section data-slot="entry-panel" aria-label={t('entry.about')}
+            className={cn('flex flex-col gap-2 px-5 py-4 lg:min-h-screen lg:flex-[1_1_520px] lg:gap-7 lg:px-14 lg:py-10',
+              'bg-[var(--entry-panel,var(--primary))] text-[var(--entry-panel-foreground,var(--primary-foreground))]')}>
+            {intro
+              ? <p data-slot="entry-brand" className="flex min-w-0 items-center gap-2 text-[0.9375rem] font-extrabold break-words">{brand}</p>
+              : <h1 data-slot="entry-brand" className="flex min-w-0 items-center gap-2 text-[0.9375rem] font-extrabold break-words">{brand}</h1>}
+            {intro && (
+              <div className="flex flex-col gap-5 lg:max-w-[520px] lg:flex-1 lg:justify-center">
+                <h1 data-slot="entry-intro-sentence"
+                  className="text-lg leading-snug font-extrabold lg:text-[2.5rem] lg:leading-tight">
+                  {intro.sentence}
+                </h1>
+                {intro.points && intro.points.length > 0 && (
+                  <ul data-slot="entry-intro-points" className="hidden flex-col gap-3.5 text-[1.0625rem] leading-relaxed lg:flex">
+                    {intro.points.map((point, index) => (
+                      <li key={index} className="flex items-start gap-2">
+                        <Check aria-hidden className="mt-1 size-4 shrink-0" />
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {intro.aside && <div data-slot="entry-intro-aside" className="hidden lg:block">{intro.aside}</div>}
+                {intro.illustration && (
+                  <div data-slot="entry-intro-illustration" className="hidden lg:block">{intro.illustration}</div>
+                )}
+              </div>
+            )}
+            {other && <div className="hidden opacity-90 lg:block">{other}</div>}
+          </section>
+          <div data-slot="entry-side" className="flex min-w-0 flex-1 flex-col lg:flex-[1_1_560px]">
+            <header data-slot="entry-header" className="flex flex-col">
+              {noticesStrip}
+              <div data-slot="entry-top" className="flex min-h-12 items-center justify-end px-3 pt-2 lg:px-14 lg:pt-8">
+                {languageChoice}
+              </div>
+            </header>
+            <main data-slot="entry-main"
+              className={cn('flex flex-1 flex-col items-center gap-4 px-4 pb-6 lg:justify-center lg:px-14', className)}>
+              <Card data-testid={testId}
+                className={cn('w-full max-w-[420px] gap-0 rounded-2xl py-0',
+                  '[&_[data-slot=button].w-full]:min-h-11 [&_[data-slot=button].w-full]:rounded-full [&_[data-slot=button].w-full]:font-bold')}>
+                <CardContent className="flex flex-col gap-4 p-5 sm:p-7">
+                  {tabs}
+                  {!ownHeading && titleIcon}
+                  {!ownHeading && (
+                    <h2 data-slot="entry-title" className={cn('text-xl font-extrabold', (props.quietTitle || tabs) && 'sr-only')}>
+                      {title}
+                    </h2>
+                  )}
+                  {children}
+                  {below && (
+                    <div data-slot="entry-below" className="bg-muted/60 text-muted-foreground rounded-xl px-3.5 py-3 text-sm leading-relaxed">
+                      {below}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+              {other && <div className="text-muted-foreground w-full max-w-[420px] text-center lg:hidden">{other}</div>}
+            </main>
+            {(links || offerAppearance || footer) && (
+              <footer data-slot="entry-footer"
+                className="text-muted-foreground flex w-full flex-wrap items-center justify-center gap-x-[18px] gap-y-1 px-4 pt-2 pb-8 text-[0.8125rem]">
+                {links && <nav aria-label={t('entry.links')} data-testid="entry-links" className="flex flex-wrap justify-center gap-x-[18px] gap-y-1">{links}</nav>}
+                {offerAppearance && <ThemeToggle />}
+                {footer && <p className="text-xs" data-testid="auth-footer">{footer}</p>}
+              </footer>
+            )}
+          </div>
+        </div>
+      </EntryLookContext.Provider>
+    )
+  }
 
   if (look === 'open') {
     // Q113 §9.4 as measured on x.com: no card; pills 46 px, the main one near black; the column 384 px wide, 36 px in.
     return (
       <EntryLookContext.Provider value="open">
+        <EntryFieldLabelsContext.Provider value={fieldLabels}>
         <div data-slot="entry-layout" data-look="open" data-layout={intro ? 'columns' : 'single'}
           className="bg-background text-foreground flex min-h-screen flex-col">
           <EnvironmentBadge />
@@ -234,6 +386,7 @@ export function EntryLayout(props: EntryLayoutProps) {
             </footer>
           )}
         </div>
+        </EntryFieldLabelsContext.Provider>
       </EntryLookContext.Provider>
     )
   }
@@ -277,6 +430,7 @@ export function EntryLayout(props: EntryLayoutProps) {
                 ))}
               </ul>
             )}
+            {intro.aside && <div data-slot="entry-intro-aside" className="hidden lg:block">{intro.aside}</div>}
             {intro.illustration && (
               <div data-slot="entry-intro-illustration" className="hidden lg:block">{intro.illustration}</div>
             )}
@@ -345,6 +499,10 @@ export interface EntryTabsProps {
  */
 export function EntryTabs({ current, signInPath, signUpPath, onNavigate, hrefOf }: EntryTabsProps) {
   const { t } = useTranslation(AUTH_NAMESPACE)
+  // Phase 17zz39: the panel look's tabs are pills, the current one bold.
+  const look = useEntryLook()
+  const shared = useEntryLayout()
+  const pill = look === 'panel' || shared.look === 'panel'
   const query = currentQuery()
   const tab = (which: 'signIn' | 'signUp', path: string | undefined, label: string, testId: string) => {
     const active = which === current
@@ -363,7 +521,9 @@ export function EntryTabs({ current, signInPath, signUpPath, onNavigate, hrefOf 
     return (
       <a href={href} onClick={follow} aria-current={active ? 'page' : undefined}
         data-testid={testId} data-state={active ? 'active' : 'inactive'}
-        className={cn('flex-1 rounded-md px-3 py-1.5 text-center text-sm font-medium transition-colors',
+        className={cn('flex-1 text-center transition-colors',
+          pill ? 'flex h-10 items-center justify-center rounded-full text-[0.9375rem]' : 'rounded-md px-3 py-1.5 text-sm',
+          pill && active ? 'font-extrabold' : 'font-medium',
           'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
           active ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
         {label}
@@ -371,7 +531,8 @@ export function EntryTabs({ current, signInPath, signUpPath, onNavigate, hrefOf 
     )
   }
   return (
-    <nav aria-label={t('entry.tabs')} data-slot="entry-tabs" className="bg-muted flex w-full gap-1 rounded-lg p-1">
+    <nav aria-label={t('entry.tabs')} data-slot="entry-tabs"
+      className={cn('bg-muted flex w-full gap-1 p-1', pill ? 'rounded-full' : 'rounded-lg')}>
       {tab('signIn', signInPath, t('entry.signInTab'), 'sign-in-link')}
       {tab('signUp', signUpPath, t('entry.signUpTab'), 'sign-up-link')}
     </nav>

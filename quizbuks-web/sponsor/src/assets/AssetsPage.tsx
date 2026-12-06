@@ -1,10 +1,7 @@
-import { formatDateTime } from '@jabiz/client'
 import {
-  Badge,
   Button,
   Checkbox,
   ConfirmDialog,
-  DataTable,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -20,27 +17,35 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  type ColumnDef,
-  type SortingState,
+  Skeleton,
 } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FolderInput, Plus } from 'lucide-react'
-import { useId, useMemo, useState } from 'react'
+import { FileText, FolderInput, Gift, Image as ImageIcon, Link2, Music, Play, Plus, TriangleAlert, Type, Video } from 'lucide-react'
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formProblem, ProblemList } from '../content/editing'
-import { quizPath } from '../content/paths'
 import { EmptyState } from '../EmptyState'
 import { SPONSOR } from '../messages'
-import { ProductsPage } from '../products/ProductsPage'
-import { publicationPath } from '../publishing/paths'
+import { readMySponsorPage } from '../page/api'
+import { SPONSOR_PAGE_QUERY } from '../page/SponsorPageEditor'
+import type { ContentLanguage } from '../qb/api'
+import { FileImage } from '../qb/FileImage'
 import { QB } from '../qb/messages'
 import { problemText } from '../qb/problems'
 import { Link, navigate } from '../qb/router'
+import { videoHost, videoSiteName } from '../qb/video'
+import { FilterChips, shortDate } from '../rows/RowList'
+import { CATALOG_QUERY, latestShares, MY_SHARED_QUERY, readCatalog, readMySharedVideos, standing, titleIn,
+  withdrawSharedVideo, type MySharedVideo } from '../sharedvideos/api'
+import { ShareVideoDialog } from '../sharedvideos/Sharing'
+import { AreaPageHeader } from '../shell/AreaPageHeader'
+import { PROVIDED_QUERY, readProvidedUses } from '../videouses/api'
+import { VideoUsesProvided } from '../videouses/VideoUsesProvided'
 import {
   ASSET_TABS,
-  isAssetTab,
   ASSETS_PATH,
   ASSETS_QUERY,
+  ASSET_USES_PREFIX,
   assetUsesQuery,
   collectAssets,
   deleteAsset,
@@ -48,6 +53,7 @@ import {
   readAssetUses,
   readCandidates,
   readMyAssets,
+  saveAsset,
   TAB_KINDS,
   useAssetKindLabel,
   useTextUsageLabel,
@@ -55,224 +61,156 @@ import {
   type Asset,
   type AssetKind,
   type AssetTab,
+  type AssetUse,
   type Candidate,
   type CollectOutput,
 } from './api'
 import { AssetDialog } from './AssetDialog'
-import { latestShares, MY_SHARED_QUERY, readMySharedVideos, standing } from '../sharedvideos/api'
-import { MySharedVideos, SharedStatus, ShareVideoDialog } from '../sharedvideos/Sharing'
-import { VideoUsesProvided } from '../videouses/VideoUsesProvided'
 import { ASSET_LIMITS } from './ids'
+import { clock, noteOf, placePath, spokenDuration, titleLanguages, usesOf } from './library'
+import './libraryMessages'
 import './messages'
-import { UsageCard } from './UsageCard'
-import { AreaPageHeader } from '../shell/AreaPageHeader'
-import { mainAction, type HostedAdd } from '../shell/mainAction'
-import { ASSET_STATS_QUERY, formatBytes, readAssetStats, sizeOf, USAGE_QUERY } from './usage'
+import { ASSET_STATS_QUERY, formatBytes, readAssetStats, readUsage, USAGE_QUERY, type AssetStats } from './usage'
 
 const ALL = '*'
 
-/** The tab's address (F-F3: tabs of the area, `/assets/<tab>`; the prizes' tab is `/assets/prizes`). */
+/** The view's address: `/company/library` for all, then `/media`, `/text`, `/prizes` and `/shared` (Q119i, S29). */
 export const assetTabPath = (tab: AssetTab) => tab === 'all' ? ASSETS_PATH
   : `${ASSETS_PATH}/${tab === 'prize' ? 'prizes' : tab}`
 
-/** The tab of a path of the library; null for a path that is no tab of it. */
+/** The view of a path of the library; null for a path that is none of them. */
 export function tabOf(path: string): AssetTab | null {
-  return ASSET_TABS.find((tab) => assetTabPath(tab) === path.replace(/\/+$/, '') ) ?? null
+  return ASSET_TABS.find((tab) => assetTabPath(tab) === path.replace(/\/+$/, '')) ?? null
 }
 
+const KIND_ICONS: Record<AssetKind, typeof Video> = { IMAGE: ImageIcon, PDF: FileText, AUDIO: Music, VIDEO_LINK: Video,
+  LINK: Link2, ARTICLE: FileText, TEXT: Type, PRIZE: Gift }
+
 /**
- * The sponsor's asset library (F-C1, docs/quizbuks/plans/impl/F-C1.md F-C1c): every asset of theirs in tabs by what
- * it is (all, media, texts, prizes), searched by name, description or tag and filtered by kind and tag on the page
- * (the library is bounded by `qb.assets.max-count`; tags are stored as JSON text, which the server cannot filter).
- * Each asset is edited, deleted (after confirming) or looked up where it was copied to ("older content" marked);
- * "Collect" takes what the sponsor's quizzes and publications already have.
- *
- * F-C2: the usage card on top (the latest daily snapshot against the free amount, a banner above it), each asset's
- * size (its file as uploaded and its texts, `qb.sponsor.asset-stats`) to sort by, and "only the unused assets" (copied
- * nowhere) to clean up with.
- *
- * F-C3: a video link's row shows how its latest share stands (`qb.sponsor.my-shared-videos`); "Share" is offered while
- * no share stands (never shared, or the last one sent back, withdrawn or taken down).
+ * The asset library as board S29 draws it (Q119i): a row of views with their counts, a search and a tag, one asset a
+ * row (what it is, where it is used, what needs doing, when it changed) and on the right the chosen asset: its
+ * preview, tags, title languages, every place it is used (older copies marked, linked to replace them), its sharing
+ * with other Sponsors and its ledger, delete and edit. The last view is the catalog of the videos others share.
+ * Above the free storage, one line says so (F-C2); "Collect from my content" and the global "+ New" (`?new=1`) stay.
  */
 export function AssetsPage({ tab, adding = false }: { tab: AssetTab; adding?: boolean }) {
   const { t } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const id = useId()
   const queryClient = useQueryClient()
-  const kindLabel = useAssetKindLabel()
-  const assets = useQuery({ queryKey: ASSETS_QUERY, queryFn: readMyAssets, enabled: isAssetTab(tab) })
+  const assets = useQuery({ queryKey: ASSETS_QUERY, queryFn: readMyAssets })
+  const stats = useQuery({ queryKey: ASSET_STATS_QUERY, queryFn: readAssetStats })
+  const usage = useQuery({ queryKey: USAGE_QUERY, queryFn: readUsage })
+  const page = useQuery({ queryKey: SPONSOR_PAGE_QUERY, queryFn: readMySponsorPage })
   const [search, setSearch] = useState('')
-  // The products tab hands up its "Add" for this head (F-F3d).
-  const [productAdd, setProductAdd] = useState<HostedAdd | null>(null)
-  const [kind, setKind] = useState<string>(ALL)
   const [tag, setTag] = useState<string>(ALL)
-  const [unusedOnly, setUnusedOnly] = useState(false)
-  const [sorting, setSorting] = useState<SortingState>([])
-  const stats = useQuery({ queryKey: ASSET_STATS_QUERY, queryFn: readAssetStats, enabled: isAssetTab(tab) })
-  // The global "+ New" opens the library with the new asset's dialog (`?new=1`, F-F3).
-  const [editing, setEditing] = useState<Asset | 'new' | null>(adding && isAssetTab(tab) ? 'new' : null)
-  const [usesOf, setUsesOf] = useState<Asset | null>(null)
+  const [chosenId, setChosenId] = useState<string | null>(null)
+  const [editing, setEditing] = useState<Asset | 'new' | null>(adding ? 'new' : null)
   const [collecting, setCollecting] = useState(false)
-  // F-S12: the video link being shared with other Sponsors.
-  const [sharing, setSharing] = useState<Asset | null>(null)
-  const shares = useQuery({ queryKey: MY_SHARED_QUERY, queryFn: readMySharedVideos, enabled: isAssetTab(tab) })
-  const latest = useMemo(() => latestShares(shares.data ?? []), [shares.data])
-  const refresh = () => Promise.all([ASSETS_QUERY, ASSET_STATS_QUERY, USAGE_QUERY]
+  const panel = useRef<HTMLElement>(null)
+  // The panel's 用在 N 处 too: a changed asset turns its places "older" (every asset's, by the key's prefix).
+  const refresh = () => Promise.all([ASSETS_QUERY, ASSET_STATS_QUERY, USAGE_QUERY, ASSET_USES_PREFIX]
     .map((queryKey) => queryClient.invalidateQueries({ queryKey }))).then(() => undefined)
-  const remove = useMutation({
-    mutationFn: (asset: Asset) => deleteAsset(asset.assetId, asset.revision),
-    onSuccess: async () => {
-      notify.success(t('assets.deleted'))
-      await refresh()
-    },
-    onError: (error) => notify.error(problemText(error)),
-  })
 
-  // Stable for the columns: cells built anew on each render would be mounted anew, losing what is open in them.
-  const removeAsset = remove.mutate
-  const removing = remove.isPending
-
-  const kinds = TAB_KINDS[tab]
-  const inTab = (assets.data ?? []).filter((asset) => kinds.includes(asset.kind))
-  const tags = [...new Set(inTab.flatMap((asset) => asset.tags))].sort((a, b) => a.localeCompare(b))
-  const shownKind = kind !== ALL && kinds.includes(kind as AssetKind) ? kind : ALL
+  const all = assets.data ?? []
+  const count = (view: AssetTab) => all.filter((asset) => TAB_KINDS[view].includes(asset.kind)).length
+  const inView = all.filter((asset) => TAB_KINDS[tab].includes(asset.kind))
+  const tags = [...new Set(inView.flatMap((asset) => asset.tags))].sort((a, b) => a.localeCompare(b))
   const shownTag = tag !== ALL && tags.includes(tag) ? tag : ALL
-  const statsOf = stats.data
-  const filtered = inTab.filter((asset) => (shownKind === ALL || asset.kind === shownKind)
-    && (shownTag === ALL || asset.tags.includes(shownTag)) && matches(asset, search)
-    && (!unusedOnly || (statsOf?.get(asset.assetId)?.uses ?? 0) === 0))
-  // Sorted here: the page holds the whole library (at most qb.assets.max-count).
-  const bySize = sorting.find((sort) => sort.id === 'size')
-  const rows = bySize ? [...filtered].sort((a, b) => (sizeOf(statsOf?.get(a.assetId)) - sizeOf(statsOf?.get(b.assetId)))
-    * (bySize.desc ? -1 : 1)) : filtered
-  const showUnused = () => {
-    setUnusedOnly(true)
-    if (!isAssetTab(tab)) navigate(ASSETS_PATH, { replace: true })
+  // Newest change first, as the footer says.
+  const rows = inView.filter((asset) => (shownTag === ALL || asset.tags.includes(shownTag)) && matches(asset, search))
+    .sort((a, b) => b.editedAt.localeCompare(a.editedAt))
+  const chosen = rows.find((asset) => asset.assetId === chosenId) ?? (chosenId === null ? rows[0] : undefined)
+  const pageLanguages = (page.data?.languages ?? []) as ContentLanguage[]
+  const choose = (asset: Asset) => {
+    setChosenId(asset.assetId)
+    // On a phone the panel is under the list: bring it into view.
+    if (window.matchMedia?.('(max-width: 1023px)').matches) {
+      requestAnimationFrame(() => panel.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }))
+    }
   }
 
-  const columns = useMemo<ColumnDef<Asset, unknown>[]>(() => [
-    { id: 'name', header: t('assets.columns.name'), enableSorting: false, meta: { card: 'title' },
-      cell: ({ row }) => <span className="font-medium" data-testid="asset-name-cell">{row.original.name}</span> },
-    { id: 'kind', header: t('assets.columns.kind'), enableSorting: false, meta: { card: 'subtitle' },
-      cell: ({ row }) => <KindOf asset={row.original} /> },
-    { id: 'tags', header: t('assets.columns.tags'), enableSorting: false, meta: { card: 'badge' },
-      cell: ({ row }) => row.original.tags.length > 0 && (
-        <span className="flex flex-wrap gap-1">
-          {row.original.tags.map((value) => <Badge key={value} variant="outline">{value}</Badge>)}
-        </span>
-      ) },
-    { id: 'sharing', header: t('sharedVideos.column'), enableSorting: false,
-      cell: ({ row }) => {
-        if (row.original.kind !== 'VIDEO_LINK') return ''
-        const share = latest.get(row.original.assetId)
-        return share ? <SharedStatus status={share.status} />
-          : <span className="text-muted-foreground text-sm" data-testid="shared-video-status" data-status="NONE">
-            {t('sharedVideos.columnNone')}</span>
-      } },
-    { id: 'edited', header: t('assets.columns.edited'), enableSorting: false,
-      cell: ({ row }) => (row.original.editedAt ? formatDateTime(row.original.editedAt) : '') },
-    { id: 'size', header: t('assets.columns.size'), enableSorting: true, sortDescFirst: true,
-      accessorFn: (asset) => sizeOf(statsOf?.get(asset.assetId)),
-      cell: ({ row }) => (statsOf ? <span data-testid="asset-size">{formatBytes(sizeOf(statsOf.get(row.original.assetId)))}</span>
-        : '') },
-    { id: 'actions', header: t('assets.columns.actions'), enableSorting: false, meta: { card: 'actions' },
-      cell: ({ row }) => (
-        <span className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" data-testid="asset-edit"
-            aria-label={t('assets.editNamed', { name: row.original.name })} onClick={() => setEditing(row.original)}>
-            {t('assets.edit')}
-          </Button>
-          <Button variant="ghost" size="sm" data-testid="asset-uses"
-            aria-label={t('assets.uses.openNamed', { name: row.original.name })} onClick={() => setUsesOf(row.original)}>
-            {t('assets.uses.open')}
-          </Button>
-          {/* F-S12: a video link with its duration may be shared with other Sponsors (F-C3: while no share of it
-              stands; again after one was sent back, withdrawn or taken down; the server refuses a second one anyway). */}
-          {row.original.kind === 'VIDEO_LINK' && !standing(latest.get(row.original.assetId)?.status ?? 'WITHDRAWN') && (
-            <Button variant="ghost" size="sm" data-testid="asset-share"
-              aria-label={t('sharedVideos.shareNamed', { name: row.original.name })}
-              onClick={() => setSharing(row.original)}>
-              {t('sharedVideos.share')}
-            </Button>
-          )}
-          <ConfirmDialog destructive title={t('assets.deleteTitle')} description={t('assets.deleteText')}
-            confirmLabel={t('assets.delete')} cancelLabel={t('assets.cancel')}
-            onConfirm={() => removeAsset(row.original)}
-            trigger={<Button variant="ghost" size="sm" disabled={removing} data-testid="asset-delete"
-              aria-label={t('assets.deleteNamed', { name: row.original.name })}>{t('assets.delete')}</Button>} />
-        </span>
-      ) },
-  ], [t, removeAsset, removing, statsOf, latest])
+  // While the library loads the chips say no count (not "0").
+  const views = ASSET_TABS.map((view) => ({ key: view,
+    label: view === 'shared' ? t('assets.library.views.shared')
+      : t(`assets.library.views.${view}`, { count: assets.data ? count(view) : '' as unknown as number }).trim() }))
 
   return (
     <section className="flex flex-col gap-4" data-testid="assets-page">
-      <AreaPageHeader title={t('assets.title')} description={t('assets.intro')}
-        primaryAction={isAssetTab(tab) ? mainAction({ label: t('assets.add'), icon: Plus, testId: 'asset-add',
-          onClick: () => setEditing('new') })
-          : tab === 'products' && productAdd ? mainAction({ label: t('products.add'), icon: Plus, testId: 'product-add',
-            onClick: productAdd.open, disabled: productAdd.disabled }) : undefined}
-        actions={isAssetTab(tab) && (
-          <Button variant="outline" data-testid="asset-collect" onClick={() => setCollecting(true)}>
-            <FolderInput aria-hidden />{t('assets.collect')}
-          </Button>
+      <AreaPageHeader title={t('assets.library.title')} description={t('assets.library.intro')}
+        // Board S29: 新建 and 收进来 both at the head's right, at every width (no floating button at 390).
+        actions={(
+          <>
+            <Button className="rounded-full" data-testid="asset-add" onClick={() => setEditing('new')}>
+              <Plus aria-hidden />{t('assets.library.add')}
+            </Button>
+            <Button variant="outline" className="rounded-full" data-testid="asset-collect" onClick={() => setCollecting(true)}>
+              <FolderInput aria-hidden />{t('assets.library.collect')}
+            </Button>
+          </>
         )} />
-      <UsageCard onShowUnused={showUnused} />
-      {tab === 'products' && <ProductsPage onAdd={setProductAdd} />}
-      {isAssetTab(tab) && <div className="flex flex-col gap-4" data-testid={`assets-tab-content-${tab}`}>
-          <div className="flex flex-wrap items-end gap-3" role="search" aria-label={t('assets.search')}>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor={`${id}-search`}>{t('assets.search')}</Label>
-              <Input id={`${id}-search`} type="search" value={search} className="w-64" autoComplete="off"
-                placeholder={t('assets.searchPlaceholder')} data-testid="assets-search"
-                onChange={(event) => setSearch(event.target.value)} />
-            </div>
-            {kinds.length > 1 && (
-              <div className="flex flex-col gap-1">
-                <Label htmlFor={`${id}-kind`}>{t('assets.kindFilter')}</Label>
-                <Select value={shownKind} onValueChange={setKind}>
-                  <SelectTrigger id={`${id}-kind`} className="w-44" data-testid="assets-kind"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={ALL}>{t('assets.allKinds')}</SelectItem>
-                    {kinds.map((code) => <SelectItem key={code} value={code}>{kindLabel(code)}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+      {usage.data?.overFree && (
+        <p role="status" data-testid="usage-banner"
+          className="bg-card text-foreground border-l-primary flex items-start gap-2 rounded-lg border border-l-4 px-4 py-2 text-sm">
+          <TriangleAlert className="text-primary mt-0.5 size-4 shrink-0" aria-hidden />
+          {t('assets.library.overFree', { used: formatBytes(usage.data.storageBytes),
+            free: formatBytes(usage.data.freeBytes) })}
+        </p>
+      )}
+      <nav aria-label={t('assets.library.views.label')}>
+        <FilterChips chips={views} value={tab} testId="assets-view"
+          onChange={(view) => navigate(assetTabPath(view))} />
+      </nav>
+      {tab === 'shared' ? <SharedCatalog /> : (
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]" data-testid={`assets-tab-content-${tab}`}>
+          <div className="flex min-w-0 flex-col gap-3">
+            <div className="flex flex-wrap items-end gap-3" role="search" aria-label={t('assets.library.search')}>
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <Label htmlFor={`${id}-search`} className="sr-only">{t('assets.library.search')}</Label>
+                <Input id={`${id}-search`} type="search" value={search} autoComplete="off" className="rounded-full px-4"
+                  placeholder={t('assets.library.searchPlaceholder')} data-testid="assets-search"
+                  onChange={(event) => setSearch(event.target.value)} />
               </div>
-            )}
-            <div className="flex items-center gap-2 self-center pt-5">
-              <Checkbox id={`${id}-unused`} checked={unusedOnly} data-testid="assets-unused"
-                onCheckedChange={(checked) => setUnusedOnly(checked === true)} />
-              <Label htmlFor={`${id}-unused`}>{t('assets.unusedFilter')}</Label>
-            </div>
-            {tags.length > 0 && (
               <div className="flex flex-col gap-1">
-                <Label htmlFor={`${id}-tag`}>{t('assets.tagFilter')}</Label>
+                <Label htmlFor={`${id}-tag`} className="sr-only">{t('assets.library.tag')}</Label>
                 <Select value={shownTag} onValueChange={setTag}>
-                  <SelectTrigger id={`${id}-tag`} className="w-44" data-testid="assets-tag"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id={`${id}-tag`} className="w-40 rounded-full px-4" data-testid="assets-tag"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={ALL}>{t('assets.allTags')}</SelectItem>
+                    <SelectItem value={ALL}>{t('assets.library.allTags')}</SelectItem>
                     {tags.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
-            )}
+            </div>
+            {assets.isPending && <ListLoading label={t('assets.library.list')} />}
+            {assets.isError && <PageState kind="error" description={t('assets.library.failed')}
+              action={<Button variant="outline" onClick={() => void assets.refetch()}>{tQb('retry')}</Button>} />}
+            {assets.data && (rows.length === 0
+              ? <EmptyState testId={all.length === 0 ? 'assets-empty' : 'assets-none'}>
+                {all.length === 0 ? t('assets.library.empty') : t('assets.library.none')}
+              </EmptyState>
+              : (
+                <>
+                  <ul aria-label={t('assets.library.list')} data-testid="assets-list"
+                    className="bg-card divide-border flex flex-col divide-y overflow-hidden rounded-2xl border">
+                    {rows.map((asset) => (
+                      <AssetRow key={asset.assetId} asset={asset} stats={stats.data?.get(asset.assetId)}
+                        pageLanguages={pageLanguages} chosen={chosen?.assetId === asset.assetId}
+                        onChoose={() => choose(asset)} />
+                    ))}
+                  </ul>
+                  <p className="text-muted-foreground text-sm" data-testid="assets-count">
+                    {t('assets.library.footer', { count: rows.length })}
+                  </p>
+                </>
+              ))}
           </div>
-          {assets.isPending && <PageState kind="loading" />}
-          {assets.isError && <PageState kind="error" description={problemText(assets.error)}
-            action={<Button variant="outline" onClick={() => void assets.refetch()}>{tQb('retry')}</Button>} />}
-          {assets.data && (
-            <>
-              <p className="text-muted-foreground text-sm" data-testid="assets-count">
-                {t('assets.count', { count: assets.data.length })}
-              </p>
-              <DataTable label={t('assets.title')} columns={columns} data={rows} storageKey="qb.sponsor.assets"
-                getRowId={(row) => row.assetId} sorting={sorting} onSortingChange={setSorting}
-                empty={<EmptyState testId={assets.data.length === 0 ? 'assets-empty' : 'assets-none'}>
-                  {assets.data.length === 0 ? t('assets.empty') : t('assets.emptyFiltered')}
-                </EmptyState>}
-                rowProps={(row) => ({ 'data-testid': 'asset-row', 'data-id': row.assetId, 'data-kind': row.kind })} />
-            </>
-          )}
-        </div>}
+          <aside ref={panel} aria-label={chosen?.name} className="lg:sticky lg:top-4" data-testid="asset-panel-slot">
+            {chosen && <AssetPanel key={chosen.assetId} asset={chosen} stats={stats.data?.get(chosen.assetId)}
+              onEdit={() => setEditing(chosen)} onDeleted={refresh} />}
+          </aside>
+        </div>
+      )}
       {editing && (
         <AssetDialog key={editing === 'new' ? 'new' : editing.assetId} asset={editing === 'new' ? null : editing}
           onClose={() => setEditing(null)}
@@ -282,68 +220,396 @@ export function AssetsPage({ tab, adding = false }: { tab: AssetTab; adding?: bo
             await refresh()
           }} />
       )}
-      {usesOf && <UsesDialog asset={usesOf} onClose={() => setUsesOf(null)} />}
-      {sharing && <ShareVideoDialog asset={sharing} onClose={() => setSharing(null)} onShared={() => setSharing(null)} />}
-      {/* F-S12: the videos the Sponsor shares, with the review's result, on the tabs that hold video links. */}
-      {(tab === 'all' || tab === 'media') && <MySharedVideos />}
-      {/* F-S14: the uses of those videos: the ledger entries to confirm and the figures. */}
-      {(tab === 'all' || tab === 'media') && <VideoUsesProvided />}
       {collecting && <CollectDialog onClose={() => setCollecting(false)} onCollected={refresh} />}
     </section>
   )
 }
 
-/** An asset's kind, and a text's use. */
-export function KindOf({ asset }: { asset: Pick<Asset, 'kind' | 'usage'> }) {
+/** Grey rows in place of the list while it loads. */
+function ListLoading({ label }: { label: string }) {
+  return (
+    <div aria-busy="true" aria-label={label} role="status" data-testid="assets-loading"
+      className="bg-card divide-border flex flex-col divide-y overflow-hidden rounded-2xl border">
+      {Array.from({ length: 5 }, (_, i) => (
+        <div key={i} className="flex items-center gap-4 px-4 py-3">
+          <Skeleton className="size-11 rounded-md" />
+          <div className="flex flex-1 flex-col gap-2">
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-3 w-1/3" />
+          </div>
+          <Skeleton className="hidden h-4 w-20 sm:block" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** What an asset is in a few words: "视频 6:20", "PDF 2.1 MB", "文字 · 用途：奖品说明", "奖品卡片 · 到店兑换". */
+export function useKindDetail() {
   const { t } = useTranslation(SPONSOR)
   const kindLabel = useAssetKindLabel()
   const usageLabel = useTextUsageLabel()
-  return asset.usage ? t('assets.kindWithUsage', { kind: kindLabel(asset.kind), usage: usageLabel(asset.usage) })
-    : kindLabel(asset.kind)
+  return (asset: Asset, stats: AssetStats | undefined) => {
+    const kind = kindLabel(asset.kind)
+    if (asset.kind === 'VIDEO_LINK' && asset.durationSec != null) {
+      return t('assets.library.kindDetail', { kind, detail: clock(asset.durationSec) })
+    }
+    if ((asset.kind === 'IMAGE' || asset.kind === 'PDF' || asset.kind === 'AUDIO') && stats && stats.fileBytes > 0) {
+      return t('assets.library.kindDetail', { kind, detail: formatBytes(stats.fileBytes) })
+    }
+    if (asset.kind === 'TEXT' && asset.usage) return t('assets.library.textUsage', { kind, usage: usageLabel(asset.usage) })
+    if (asset.kind === 'PRIZE' && asset.prizeMethod) {
+      return t('assets.library.prizeMethod', { kind, method: t(`assets.library.prizeMethods.${asset.prizeMethod}`) })
+    }
+    return kind
+  }
 }
 
-/** Where an asset was copied to (`qb.sponsor.asset-uses`), each place linked, those copied before its change marked. */
-function UsesDialog({ asset, onClose }: { asset: Asset; onClose: () => void }) {
+function Thumb({ asset, large = false }: { asset: Asset; large?: boolean }) {
   const { t } = useTranslation(SPONSOR)
-  const targetLabel = useUseTargetLabel()
-  const uses = useQuery({ queryKey: assetUsesQuery(asset.assetId), queryFn: () => readAssetUses(asset.assetId) })
+  const Icon = KIND_ICONS[asset.kind]
+  const box = large ? 'aspect-video w-full rounded-xl' : 'size-11 shrink-0 rounded-md'
+  if (asset.kind === 'IMAGE' && asset.image) {
+    return <FileImage fileId={asset.image} variant="w256" alt="" className={`${box} bg-muted object-cover`} />
+  }
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-lg" data-testid="asset-uses-dialog">
+    <span className={`${box} bg-muted text-muted-foreground flex items-center justify-center`} aria-hidden={!large}
+      data-testid={large ? 'asset-preview-none' : undefined}>
+      {asset.kind === 'VIDEO_LINK' ? <Play className={large ? 'size-8' : 'size-4'} aria-hidden />
+        : <Icon className={large ? 'size-8' : 'size-4'} aria-hidden />}
+      {large && asset.kind !== 'VIDEO_LINK' && <span className="sr-only">{t('assets.library.panel.noPreview')}</span>}
+    </span>
+  )
+}
+
+function UsesLabel({ asset, stats }: { asset: Asset; stats: AssetStats | undefined }) {
+  const { t } = useTranslation(SPONSOR)
+  const uses = usesOf(asset, stats)
+  return uses.key === 'unused' ? t('assets.library.unused') : t(`assets.library.${uses.key}`, { count: uses.count })
+}
+
+function AssetRow({ asset, stats, pageLanguages, chosen, onChoose }: { asset: Asset; stats: AssetStats | undefined;
+  pageLanguages: readonly ContentLanguage[]; chosen: boolean; onChoose: () => void }) {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const { t: tQb } = useTranslation(QB)
+  const kindDetail = useKindDetail()
+  const note = noteOf(asset, stats, pageLanguages)
+  const uses = usesOf(asset, stats)
+  return (
+    <li data-testid="asset-row" data-id={asset.assetId} data-kind={asset.kind}>
+      <button type="button" aria-pressed={chosen} onClick={onChoose}
+        className={`hover:bg-accent/60 grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3
+          text-left md:grid-cols-[auto_minmax(0,1fr)_8rem_14rem_5rem] ${chosen ? 'bg-accent' : ''}`}>
+        <Thumb asset={asset} />
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate font-medium" data-testid="asset-name-cell">{asset.name}</span>
+          <span className="text-muted-foreground truncate text-xs" data-testid="asset-kind-detail">
+            {kindDetail(asset, stats)}
+            {/* Board S29: the tags follow on the same line, "视频 6:20 · 茶山 · 临沧". */}
+            <span data-testid="asset-tags">{asset.tags.length > 0 && ` · ${asset.tags.join(' · ')}`}</span>
+          </span>
+        </span>
+        <span className={`text-sm ${uses.key === 'unused' ? 'text-muted-foreground' : ''}`} data-testid="asset-uses-count">
+          <UsesLabel asset={asset} stats={stats} />
+        </span>
+        <span className={`col-span-2 col-start-2 text-xs md:col-span-1 md:col-start-auto md:truncate md:text-sm
+          ${note ? 'text-warning' : 'text-muted-foreground hidden md:block'}`} data-testid="asset-note">
+          {note === null ? null : note.key === 'staleNote' ? t('assets.library.staleNote', { count: note.count })
+            : t('assets.library.untranslated', { languages: note.languages.map((l) => tQb(`languages.${l}`)).join('、') })}
+        </span>
+        <span className="text-muted-foreground hidden text-right text-sm md:block" data-testid="asset-edited">
+          {shortDate(new Date(asset.editedAt), i18n.language)}
+        </span>
+      </button>
+    </li>
+  )
+}
+
+/** The chosen asset, as the right of board S29 draws it. */
+function AssetPanel({ asset, stats, onEdit, onDeleted }: { asset: Asset; stats: AssetStats | undefined;
+  onEdit: () => void; onDeleted: () => Promise<void> }) {
+  const { t } = useTranslation(SPONSOR)
+  const { t: tQb } = useTranslation(QB)
+  const kindDetail = useKindDetail()
+  const kindLabel = useAssetKindLabel()
+  const site = asset.kind === 'VIDEO_LINK' || asset.kind === 'LINK' ? videoSiteName(asset.url) : null
+  // Board S29: "视频 · 6 分 20 秒 · YouTube" for a video; what the row says otherwise, then the site of a link.
+  const meta = asset.kind === 'VIDEO_LINK'
+    ? [kindLabel(asset.kind), asset.durationSec != null ? spokenDuration(asset.durationSec, t) : null, site]
+    : [kindDetail(asset, stats), site]
+  const remove = useMutation({
+    mutationFn: () => deleteAsset(asset.assetId, asset.revision),
+    onSuccess: async () => {
+      notify.success(t('assets.deleted'))
+      await onDeleted()
+    },
+    onError: (error) => notify.error(problemText(error)),
+  })
+  return (
+    <div className="bg-card flex flex-col gap-4 rounded-2xl border p-4" data-testid="asset-panel" data-id={asset.assetId}>
+      <Thumb asset={asset} large />
+      <div className="flex flex-col gap-1">
+        <h2 className="font-desk-serif text-lg font-semibold" data-testid="asset-panel-name">{asset.name}</h2>
+        <p className="text-muted-foreground text-sm" data-testid="asset-panel-kind">
+          {meta.filter(Boolean).join(' · ')}
+        </p>
+      </div>
+      <TagEditor asset={asset} />
+      <p className="text-muted-foreground text-sm" data-testid="asset-panel-languages">
+        {t('assets.library.panel.titlesIn', { languages: titleLanguages(asset).map((l) => tQb(`languages.${l}`)).join(' · ') })}
+      </p>
+      <PlacesList asset={asset} />
+      {asset.kind === 'VIDEO_LINK' && <ShareBox asset={asset} />}
+      <div className="flex justify-end gap-2 border-t pt-3">
+        <ConfirmDialog destructive title={t('assets.library.panel.deleteTitle')}
+          description={t('assets.library.panel.deleteText')}
+          confirmLabel={t('assets.library.panel.delete')} cancelLabel={t('assets.library.panel.cancel')}
+          onConfirm={() => remove.mutate()}
+          trigger={<Button variant="outline" className="border-qb-outline rounded-full" disabled={remove.isPending}
+            data-testid="asset-delete">
+            {t('assets.library.panel.delete')}</Button>} />
+        <Button className="rounded-full" data-testid="asset-edit" onClick={onEdit}>{t('assets.library.panel.edit')}</Button>
+      </div>
+    </div>
+  )
+}
+
+/** The asset's tags, and "＋ 标签" to add one where it is (saved at once with the asset's revision). */
+function TagEditor({ asset }: { asset: Asset }) {
+  const { t } = useTranslation(SPONSOR)
+  const id = useId()
+  const queryClient = useQueryClient()
+  const [adding, setAdding] = useState(false)
+  const [value, setValue] = useState('')
+  const add = useMutation({
+    mutationFn: (tag: string) => saveAsset({ ...asset, translations: undefined, tags: [...asset.tags, tag],
+      baseRevision: asset.revision }),
+    onSuccess: async () => {
+      notify.success(t('assets.library.panel.tagAdded'))
+      setAdding(false)
+      setValue('')
+      await queryClient.invalidateQueries({ queryKey: ASSETS_QUERY })
+    },
+  })
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    const tag = value.trim()
+    if (tag === '' || asset.tags.includes(tag)) {
+      setAdding(false)
+      return
+    }
+    add.mutate(tag)
+  }
+  return (
+    <div className="flex flex-col gap-2" data-testid="asset-panel-tags">
+      <div className="flex flex-wrap items-center gap-2">
+        {asset.tags.map((tag) => (
+          <span key={tag} className="bg-muted rounded-full px-2.5 py-0.5 text-xs">{tag}</span>
+        ))}
+        {!adding && (
+          <Button type="button" variant="outline" size="sm" className="h-6 rounded-full px-2.5 text-xs"
+            data-testid="asset-tag-add" onClick={() => setAdding(true)}>
+            {t('assets.library.panel.addTag')}
+          </Button>
+        )}
+      </div>
+      {adding && (
+        <form className="flex items-center gap-2" onSubmit={submit}>
+          <Label htmlFor={`${id}-tag`} className="sr-only">{t('assets.library.panel.tagNew')}</Label>
+          <Input id={`${id}-tag`} value={value} autoFocus className="h-8" maxLength={ASSET_LIMITS.tagLength}
+            data-testid="asset-tag-input" onChange={(event) => setValue(event.target.value)} />
+          <Button type="submit" size="sm" className="rounded-full" disabled={add.isPending} data-testid="asset-tag-save">
+            {t('assets.library.panel.tagSave')}
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => setAdding(false)}>
+            {t('assets.library.panel.tagCancel')}
+          </Button>
+        </form>
+      )}
+      <ProblemList problems={formProblem(add.error, [])} testId="asset-tag-error" />
+    </div>
+  )
+}
+
+/** Every place the asset was copied to: the quiz (draft or not) or the publication (and its state), new or older. */
+function PlacesList({ asset }: { asset: Asset }) {
+  const { t } = useTranslation(SPONSOR)
+  const uses = useQuery({ queryKey: assetUsesQuery(asset.assetId), queryFn: () => readAssetUses(asset.assetId) })
+  const title = (use: AssetUse) => {
+    const name = use.targetName
+    if (use.publicationId) {
+      return t('assets.library.panel.publication', { name, status: use.publicationStatus
+        ? t(`assets.library.publicationStatus.${use.publicationStatus}`, { defaultValue: use.publicationStatus }) : '' })
+    }
+    if (!name) return t('assets.library.panel.removedQuiz')
+    return use.quizStatus === 'DRAFT' ? t('assets.library.panel.quizDraft', { name })
+      : t('assets.library.panel.quiz', { name })
+  }
+  return (
+    <section className="flex flex-col gap-2" aria-labelledby={`uses-${asset.assetId}`} data-testid="asset-uses">
+      <h3 id={`uses-${asset.assetId}`} className="text-sm font-semibold">
+        {uses.data && uses.data.length === 0 ? t('assets.library.panel.unused')
+          : t('assets.library.panel.usedIn', { count: uses.data?.length ?? 0 })}
+      </h3>
+      {uses.isPending && <div aria-busy="true" className="flex flex-col gap-2">
+        <Skeleton className="h-4 w-4/5" /><Skeleton className="h-4 w-3/5" /></div>}
+      {uses.isError && <p className="text-destructive text-sm" role="alert">{problemText(uses.error)}</p>}
+      {uses.data && uses.data.length > 0 && (
+        <ul className="divide-border flex flex-col divide-y rounded-lg border text-sm">
+          {uses.data.map((use) => {
+            const to = placePath(use)
+            return (
+              <li key={use.useId} className="flex items-start justify-between gap-3 px-3 py-2" data-testid="asset-use"
+                data-stale={String(use.stale)}>
+                <span className="min-w-0">{title(use)}</span>
+                {use.stale
+                  ? (to ? <Link to={to} className="text-warning shrink-0 underline-offset-4 hover:underline"
+                    data-testid="asset-use-stale">{t('assets.library.panel.stale')}</Link>
+                    : <span className="text-warning shrink-0" data-testid="asset-use-stale">{t('assets.library.panel.stale')}</span>)
+                  : (to ? <Link to={to} className="text-muted-foreground shrink-0 underline-offset-4 hover:underline">
+                    {t('assets.library.panel.current')}</Link>
+                    : <span className="text-muted-foreground shrink-0">{t('assets.library.panel.current')}</span>)}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {uses.data && uses.data.length > 0 && (
+        <p className="text-muted-foreground text-xs" data-testid="asset-uses-footnote">{t('assets.library.panel.footnote')}</p>
+      )}
+    </section>
+  )
+}
+
+/** "共享给其他发起方": how the latest share stands, with "看台账" (the entries and the withdrawal), or "共享". */
+function ShareBox({ asset }: { asset: Asset }) {
+  const { t } = useTranslation(SPONSOR)
+  const shares = useQuery({ queryKey: MY_SHARED_QUERY, queryFn: readMySharedVideos })
+  const ledger = useQuery({ queryKey: PROVIDED_QUERY, queryFn: () => readProvidedUses() })
+  const [sharing, setSharing] = useState(false)
+  const [open, setOpen] = useState(false)
+  const latest = useMemo(() => latestShares(shares.data ?? []).get(asset.assetId), [shares.data, asset.assetId])
+  const mine = useMemo(() => (shares.data ?? []).filter((share) => share.assetId === asset.assetId)
+    .map((share) => share.sharedVideoId), [shares.data, asset.assetId])
+  const waiting = (ledger.data ?? []).filter((row) => row.sharedVideoId != null && mine.includes(row.sharedVideoId)
+    && row.use?.status === 'SUBMITTED').length
+  const stands = latest != null && standing(latest.status)
+  // Why the latest share was sent back or taken down: the Sponsor reads it here (and in the inbox).
+  const reason = latest?.status === 'TAKEN_DOWN' ? latest.takedownReason
+    : latest?.status === 'REJECTED' ? latest.rejectReason : null
+  return (
+    <section className="bg-muted/50 flex flex-col gap-2 rounded-lg p-3" data-testid="asset-share-box">
+      <h3 className="text-sm font-semibold">{t('assets.library.panel.share')}</h3>
+      {shares.isPending ? <Skeleton className="h-4 w-3/4" /> : (
+        <p className="text-muted-foreground text-sm" data-testid="shared-video-status"
+          data-status={latest?.status ?? 'NONE'}>
+          {stands ? t('assets.library.panel.shareStanding', { status: latest.status === 'APPROVED'
+            ? t('assets.library.panel.shared') : t(`sharedVideos.status.${latest.status}`),
+            uses: latest.usesRunning, waiting }) : t('assets.library.panel.shareNone')}
+        </p>
+      )}
+      {reason && (
+        <p className="text-sm" data-testid="shared-video-reason">{t('assets.library.panel.shareReason', { reason })}</p>
+      )}
+      <div>
+        {stands ? (
+          <Button variant="outline" size="sm" className="rounded-full" data-testid="asset-ledger" onClick={() => setOpen(true)}>
+            {t('assets.library.panel.ledger')}
+          </Button>
+        ) : shares.data && (
+          <Button variant="outline" size="sm" className="rounded-full" data-testid="asset-share" onClick={() => setSharing(true)}>
+            {t('assets.library.panel.shareButton')}
+          </Button>
+        )}
+      </div>
+      {sharing && <ShareVideoDialog asset={asset} onClose={() => setSharing(false)} onShared={() => setSharing(false)} />}
+      {open && latest && <LedgerDialog asset={asset} share={latest} sharedVideoIds={mine} onClose={() => setOpen(false)} />}
+    </section>
+  )
+}
+
+/** The video's ledger entries (F-S14) and its withdrawal (F-S12), in one dialog from the panel. */
+function LedgerDialog({ asset, share, sharedVideoIds, onClose }: { asset: Asset; share: MySharedVideo;
+  sharedVideoIds: readonly string[]; onClose: () => void }) {
+  const { t } = useTranslation(SPONSOR)
+  const queryClient = useQueryClient()
+  const withdraw = useMutation({
+    mutationFn: () => withdrawSharedVideo(share.sharedVideoId),
+    onSuccess: async () => {
+      notify.success(t('sharedVideos.withdrawn'))
+      await Promise.all([MY_SHARED_QUERY, CATALOG_QUERY].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
+      onClose()
+    },
+    onError: (error) => notify.error(problemText(error)),
+  })
+  return (
+    <Dialog open onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className="sm:max-w-3xl" data-testid="asset-ledger-dialog">
         <DialogHeader>
-          <DialogTitle>{t('assets.uses.title', { name: asset.name })}</DialogTitle>
-          <DialogDescription>{t('assets.uses.hint')}</DialogDescription>
+          <DialogTitle>{t('assets.library.panel.ledgerTitle', { name: asset.name })}</DialogTitle>
+          <DialogDescription>
+            {t(`sharedVideos.status.${share.status}`)}
+          </DialogDescription>
         </DialogHeader>
-        {uses.isPending && <PageState kind="loading" />}
-        {uses.isError && <p className="text-destructive text-sm" role="alert">{problemText(uses.error)}</p>}
-        {uses.data && (uses.data.length === 0
-          ? <p className="text-muted-foreground text-sm" data-testid="asset-uses-none">{t('assets.uses.none')}</p>
-          : (
-            <ul className="flex flex-col gap-2">
-              {uses.data.map((use) => {
-                const to = use.publicationId ? publicationPath(use.publicationId) : use.quizId ? quizPath(use.quizId) : null
-                const name = use.targetName ?? t('assets.uses.removedQuiz')
-                return (
-                  <li key={use.useId} className="flex flex-wrap items-center gap-2 rounded-md border p-2"
-                    data-testid="asset-use" data-stale={String(use.stale)}>
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      {to ? <Link to={to} className="text-primary truncate underline underline-offset-4"
-                        onNavigate={onClose}>{name}</Link> : <span className="truncate">{name}</span>}
-                      <span className="text-muted-foreground text-xs">{targetLabel(use.targetKind)}</span>
-                    </span>
-                    {use.stale
-                      ? <Badge variant="warning" data-testid="asset-use-stale">{t('assets.uses.stale')}</Badge>
-                      : <Badge variant="outline">{t('assets.uses.current')}</Badge>}
-                  </li>
-                )
-              })}
-            </ul>
-          ))}
+        <VideoUsesProvided sharedVideoIds={sharedVideoIds} />
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>{t('assets.uses.close')}</Button>
+          <ConfirmDialog destructive title={t('sharedVideos.withdrawTitle')} description={t('sharedVideos.withdrawText')}
+            confirmLabel={t('sharedVideos.withdraw')} cancelLabel={t('assets.library.panel.cancel')}
+            onConfirm={() => withdraw.mutate()}
+            trigger={<Button variant="ghost" disabled={withdraw.isPending} data-testid="shared-video-withdraw">
+              {t('sharedVideos.withdraw')}</Button>} />
+          <Button variant="outline" onClick={onClose}>{t('assets.library.panel.close')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** "别人共享的视频": the catalog of approved videos others share (F-S12), picked in a draft publication. */
+function SharedCatalog() {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const id = useId()
+  const [q, setQ] = useState('')
+  const [query, setQuery] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(q), 300)
+    return () => clearTimeout(timer)
+  }, [q])
+  const catalog = useQuery({ queryKey: [...CATALOG_QUERY, query], queryFn: () => readCatalog({ q: query }) })
+  return (
+    <section className="flex flex-col gap-3" data-testid="assets-tab-content-shared">
+      <p className="text-muted-foreground text-sm">{t('assets.library.shared.intro')}</p>
+      <div role="search">
+        <Label htmlFor={`${id}-q`} className="sr-only">{t('assets.library.search')}</Label>
+        <Input id={`${id}-q`} type="search" value={q} autoComplete="off" data-testid="shared-search"
+          placeholder={t('assets.library.searchPlaceholder')} onChange={(event) => setQ(event.target.value)} />
+      </div>
+      {catalog.isPending && <ListLoading label={t('assets.library.views.shared')} />}
+      {catalog.isError && <p className="text-destructive text-sm" role="alert">{problemText(catalog.error)}</p>}
+      {catalog.data && (catalog.data.length === 0
+        ? <EmptyState testId="shared-empty">{t('assets.library.shared.empty')}</EmptyState>
+        : (
+          <ul className="bg-card divide-border flex flex-col divide-y overflow-hidden rounded-2xl border"
+            data-testid="shared-list">
+            {catalog.data.map((video) => (
+              <li key={video.sharedVideoId} className="flex items-center gap-4 px-4 py-3" data-testid="shared-row">
+                <span className="bg-muted text-muted-foreground flex size-11 shrink-0 items-center justify-center rounded-md"
+                  aria-hidden><Play className="size-4" /></span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate font-medium">{titleIn(video.titles, i18n.language)}</span>
+                  <span className="text-muted-foreground truncate text-xs">
+                    {[clock(video.durationSec), videoHost(video.url),
+                      video.providerCompany ? t('assets.library.shared.by', { company: video.providerCompany }) : null]
+                      .filter(Boolean).join(' · ')}
+                  </span>
+                </span>
+                {video.approvedAt && <span className="text-muted-foreground hidden text-sm md:block">
+                  {shortDate(new Date(video.approvedAt), i18n.language)}</span>}
+              </li>
+            ))}
+          </ul>
+        ))}
+    </section>
   )
 }
 

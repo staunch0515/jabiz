@@ -11,7 +11,6 @@ import {
   Network,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
   Ban,
   UserRound,
   UserRoundPlus,
@@ -19,9 +18,12 @@ import {
 } from 'lucide-react'
 import { verifyKeyOf, takerHandleOf } from '../certificates/PublicCertificates'
 import { conversationOf, CONVERSATIONS_PATH } from '../conversation/api'
+import { faqOf, HELP_ASK_PATH } from '../help/pages'
+import { OSS_LICENSES_PATH, ossLicenseOf } from '../pages/ossPaths'
 import { inboxItemOf, INBOX_PATH } from '../inbox/api'
 import { mapOf, MAPS_PATH } from '../maps/paths'
 import { MY_SPONSOR_PATH } from '../mysponsor/api'
+import { BECOME_SCHOLAR_PATH, BECOME_SPONSOR_PATH } from '../become/paths'
 import {
   ACCOUNT_BLOCKS_PATH,
   ACCOUNT_DELETION_PATH,
@@ -29,6 +31,7 @@ import {
   ACCOUNT_PARTS,
   ACCOUNT_PATH,
   SETTINGS_PATH,
+  securityRowOf,
 } from '../pages/accountPaths'
 import { legalKindOf, legalPath } from '../qb/legal'
 import { REFERRALS_PATH } from '../referral/api'
@@ -47,10 +50,10 @@ import {
   KudosIcon,
   MapIcon,
   PersonIcon,
-  ReferIcon,
   ScanIcon,
   SearchIcon,
   SettingsIcon,
+  ShareIcon,
   SolidBellIcon,
   SolidHomeIcon,
 } from './icons'
@@ -83,6 +86,29 @@ export interface Area {
   solidIcon?: LucideIcon
 }
 
+/**
+ * The answer review of a finished attempt (Q120c, boards ③c ③d ③e): `/result/<attempt>/review`, with `?show=wrong`
+ * for its second tab (only the questions answered wrong or not at all).
+ */
+const REVIEW_PAGE = /^\/result\/([^/]+)\/review$/
+
+/** The address of an attempt's answer review; `wrong` opens it on the wrong and unanswered questions. */
+export function reviewPath(attemptId: string, wrong = false): string {
+  return `/result/${encodeURIComponent(attemptId)}/review${wrong ? '?show=wrong' : ''}`
+}
+
+/** The attempt whose answer review a path is, or null for any other path. */
+export function reviewOf(path: string): string | null {
+  const match = REVIEW_PAGE.exec(path)
+  if (!match) return null
+  try {
+    return decodeURIComponent(match[1])
+  } catch {
+    // A malformed escape: no such page.
+    return null
+  }
+}
+
 /** The search's page (Q113 §9.2): the box, and the results under it (`/search?q=`). */
 export const SEARCH_PATH = '/search'
 
@@ -98,6 +124,17 @@ export const FINISHED_PATH = '/history/finished'
 /** The inbox's rewards (Q113d-1: a tab of "Notifications", the kind `REWARD`). */
 export const INBOX_REWARDS_PATH = '/inbox/rewards'
 export const MY_PASSES_PATH = '/scan/pass'
+
+/** Q121e (board ㊶): a prize's pass shown at the counter, `/scan/pass/<redemptionId>`. */
+export function passShowPath(redemptionId: string): string {
+  return `${MY_PASSES_PATH}/${encodeURIComponent(redemptionId)}`
+}
+
+/** The prize whose pass an address shows (㊶), or null. */
+export function passShowOf(path: string): string | null {
+  const match = /^\/scan\/pass\/([^/]+)$/.exec(path)
+  return match ? decodeURIComponent(match[1]) : null
+}
 export { ACCOUNT_BLOCKS_PATH }
 
 /**
@@ -168,46 +205,71 @@ export const ME_OWNED: readonly MeRow[] = [
 ]
 
 /**
- * The drawer the avatar opens (Q113 §9.1 "侧边抽屉", §9.2; the prototype's Drawer): the taker's page, what they have,
- * the settings, in rows of 20 px; under a divider the short rows of `DRAWER_MORE` and signing out.
+ * The drawer the avatar opens (Q113 §9.1 "侧边抽屉", §9.2; board ⑭ Drawer, Q122a): the taker's profile, what they have,
+ * the settings, named as the glossary ⑦b's "我的" menu (no "my", 页名同菜单名); under a divider the short rows of
+ * `DRAWER_MORE` and signing out. The titles are the drawer's own keys (`frame.drawer.items.*`): My page uses `me.*`.
  */
 export const DRAWER_ROWS: readonly MeRow[] = [
-  { key: 'me', path: ACCOUNT_PATH, icon: PersonIcon, title: 'frame.drawer.rows.me' },
-  { key: 'kudos', path: WALLET_PATH, icon: KudosIcon, title: 'me.numbers.kudos' },
-  { key: 'prizes', path: PRIZES_PATH, icon: GiftIcon, title: 'me.rows.prizes' },
-  { key: 'certificates', path: `${ACCOUNT_PATH}/certificates`, icon: CertificateIcon, title: 'me.numbers.certificates' },
-  { key: 'maps', path: MAPS_PATH, icon: MapIcon, title: 'maps.menu' },
-  { key: 'referrals', path: REFERRALS_PATH, icon: ReferIcon, title: 'frame.drawer.rows.referrals' },
-  SETTINGS_ROW,
+  { key: 'me', path: ACCOUNT_PATH, icon: PersonIcon, title: 'frame.drawer.items.home' },
+  { key: 'kudos', path: WALLET_PATH, icon: KudosIcon, title: 'frame.drawer.items.kudos' },
+  { key: 'prizes', path: PRIZES_PATH, icon: GiftIcon, title: 'frame.drawer.items.prizes' },
+  { key: 'skills', path: MAPS_PATH, icon: MapIcon, title: 'frame.drawer.items.skills' },
+  { key: 'achievements', path: `${ACCOUNT_PATH}/certificates`, icon: CertificateIcon, title: 'frame.drawer.items.achievements' },
+  { key: 'share', path: REFERRALS_PATH, icon: ShareIcon, title: 'frame.drawer.items.share' },
+  { ...SETTINGS_ROW, title: 'frame.drawer.items.settings' },
 ]
 
+/** Where the drawer's "Become a Sponsor" leads: its own page (Q123a, boards ㉕ ㉕d; before, a part of the settings). */
+export { BECOME_SPONSOR_PATH }
+
 /**
- * The drawer's short rows (15 px, no icon): the Sponsor account (a Sponsor's), the staff counter (a staff member's)
- * and help; the drawer adds signing out.
+ * The drawer's short rows (15 px, no icon): the Sponsor account (a Sponsor's, with how many of their publications are
+ * live), "Become a Sponsor" (everybody else's), the staff counter (a staff member's; kept by decision 10 though ⑭ does
+ * not draw it) and help; the drawer adds signing out at its foot.
  */
-export const DRAWER_MORE: readonly (Omit<MeRow, 'icon'> & { only?: 'sponsor' | 'staff' })[] = [
+export const DRAWER_MORE: readonly (Omit<MeRow, 'icon'> & { only?: 'sponsor' | 'notSponsor' | 'staff' })[] = [
   { key: 'my-sponsor', path: MY_SPONSOR_PATH, title: 'frame.drawer.more.sponsor', only: 'sponsor' },
+  { key: 'become-sponsor', path: BECOME_SPONSOR_PATH, title: 'frame.drawer.more.becomeSponsor', only: 'notSponsor' },
   { key: 'staff', path: STAFF_PATH, title: 'frame.drawer.more.staff', only: 'staff' },
   { key: 'help', path: '/help', ns: 'qb', title: 'help.title' },
 ]
 
-/** "Settings": the account's parts, then help and the texts (public pages, readable without signing in too). */
-export const ME_SETTINGS: readonly MeRow[] = [
-  { key: 'profile', path: `${ACCOUNT_PATH}/profile`, icon: UserRound, title: 'profile.title', hint: 'account.hints.profile' },
-  { key: 'details', path: ACCOUNT_DETAILS_PATH, icon: Sparkles, title: 'details.title', hint: 'account.hints.details' },
-  { key: 'security', path: `${ACCOUNT_PATH}/security`, icon: ShieldCheck, title: 'account.titles.security',
-    hint: 'account.hints.security' },
-  { key: 'mail', path: `${ACCOUNT_PATH}/mail`, icon: Mail, title: 'account.titles.mail', hint: 'account.hints.mail' },
-  { key: 'blocks', path: ACCOUNT_BLOCKS_PATH, icon: Ban, title: 'account.titles.blocks', hint: 'account.hints.blocks' },
-  { key: 'preferences', path: `${ACCOUNT_PATH}/preferences`, icon: SlidersHorizontal,
-    title: 'account.titles.preferences', hint: 'account.hints.preferences' },
-  { key: 'id', path: `${ACCOUNT_PATH}/id`, icon: IdCard, title: 'account.titles.id', hint: 'account.hints.id' },
-  { key: 'help', path: '/help', icon: CircleHelp, ns: 'qb', title: 'help.title' },
-  { key: 'terms', path: legalPath('TERMS_APP'), icon: FileText, ns: 'qb', title: 'legal.kinds.TERMS_APP' },
-  { key: 'privacy', path: legalPath('PRIVACY'), icon: FileText, ns: 'qb', title: 'legal.kinds.PRIVACY' },
-  { key: 'contest', path: legalPath('CONTEST_RULES'), icon: FileText, ns: 'qb', title: 'legal.kinds.CONTEST_RULES' },
-  { key: 'about', path: '/about', icon: Info, title: 'account.about' },
+/** A group of the settings (㉖): its name (`set.groups.<key>`) and its rows. */
+export interface SettingsGroup {
+  key: 'account' | 'use' | 'about'
+  rows: readonly MeRow[]
+}
+
+/**
+ * "Settings" as board ㉖ (Q121f) groups them: the account (the profile, which took in "About me", signing in and
+ * security, the notifications), using the app (blocks and topics, the app's settings, the staff counter) and about
+ * (help and the texts, public pages, readable without signing in too). The page adds the Sponsor account, becoming a
+ * Sponsor, signing out and deleting the account (the requester's decision 10, 2026-12-03).
+ */
+export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
+  { key: 'account', rows: [
+    { key: 'profile', path: `${ACCOUNT_PATH}/profile`, icon: UserRound, title: 'set.rows.profile', hint: 'set.rows.profileHint' },
+    { key: 'security', path: `${ACCOUNT_PATH}/security`, icon: ShieldCheck, title: 'set.rows.security',
+      hint: 'set.rows.securityHint' },
+    { key: 'mail', path: `${ACCOUNT_PATH}/mail`, icon: Mail, title: 'set.rows.mail', hint: 'set.rows.mailHint' },
+  ] },
+  { key: 'use', rows: [
+    { key: 'blocks', path: ACCOUNT_BLOCKS_PATH, icon: Ban, title: 'set.rows.blocks', hint: 'set.rows.blocksHint' },
+    { key: 'preferences', path: `${ACCOUNT_PATH}/preferences`, icon: SlidersHorizontal, title: 'set.rows.preferences',
+      hint: 'set.rows.preferencesHint' },
+    { key: 'id', path: `${ACCOUNT_PATH}/id`, icon: IdCard, title: 'set.rows.id', hint: 'set.rows.idHint' },
+  ] },
+  { key: 'about', rows: [
+    { key: 'help', path: '/help', icon: CircleHelp, title: 'set.rows.help' },
+    { key: 'terms', path: legalPath('TERMS_APP'), icon: FileText, title: 'set.rows.terms' },
+    { key: 'privacy', path: legalPath('PRIVACY'), icon: FileText, title: 'set.rows.privacy' },
+    { key: 'contest', path: legalPath('CONTEST_RULES'), icon: FileText, title: 'set.rows.contest' },
+    { key: 'about', path: '/about', icon: Info, title: 'set.rows.about' },
+  ] },
 ]
+
+/** Every row of the settings, in the order of their groups. */
+export const ME_SETTINGS: readonly MeRow[] = SETTINGS_GROUPS.flatMap((group) => group.rows)
 
 /**
  * The pages of the app. `entry`: the platform's entry pages (17zk) and the mailed links; `public`: readable without
@@ -219,16 +281,17 @@ export type PageName =
   // Search
   | 'search'
   // Answered
-  | 'history' | 'finished' | 'unfinished' | 'prizes' | 'play' | 'result'
+  | 'history' | 'finished' | 'unfinished' | 'prizes' | 'play' | 'result' | 'review'
   // Scan
-  | 'scan' | 'myPasses' | 'redeem' | 'pass'
+  | 'scan' | 'myPasses' | 'passShow' | 'redeem' | 'pass'
   // Messages
   | 'inbox' | 'inboxRewards' | 'inboxItem' | 'conversations' | 'conversation'
   // Me
   | 'account' | 'settings' | 'accountPart' | 'accountBlocks' | 'accountDeletion' | 'wallet' | 'walletPart' | 'kudosMethod'
   | 'payout' | 'bank' | 'referrals' | 'referral' | 'mySponsor' | 'staffDesk' | 'staffHandled' | 'maps' | 'map'
+  | 'becomeSponsor'
   // Outside the areas
-  | 'welcome' | 'help' | 'legal' | 'about' | 'verify' | 'takerPage' | 'sponsorPage'
+  | 'welcome' | 'becomeScholar' | 'help' | 'helpAsk' | 'faq' | 'ossLicenses' | 'ossLicense' | 'legal' | 'about' | 'verify' | 'takerPage' | 'sponsorPage'
   | 'signIn' | 'signUp' | 'passwordReset' | 'mailLink' | 'oidcCallback' | 'unsubscribe'
 
 export interface Route {
@@ -267,9 +330,16 @@ const FIXED: Readonly<Record<string, Route>> = {
   [HANDLED_PATH]: route('staffHandled', 'me'),
   // F-S3c: the knowledge maps, a row of "Me".
   [MAPS_PATH]: route('maps', 'me'),
+  // Q123a: becoming a Sponsor (㉕ ㉕d), a page of "Me"; becoming a scholar (㊹) right after the welcome step.
+  [BECOME_SPONSOR_PATH]: route('becomeSponsor', 'me'),
   '/welcome': route('welcome', null),
+  [BECOME_SCHOLAR_PATH]: route('becomeScholar', null),
   '/help': route('help', null),
+  // Q122b: board ㊲'s "Ask the AI" row and a question's answer, pages of their own.
+  [HELP_ASK_PATH]: route('helpAsk', null),
   '/about': route('about', null),
+  // Q122b: boards ㊳b and ㊳c.
+  [OSS_LICENSES_PATH]: route('ossLicenses', null),
   '/login': route('signIn', null),
   '/signup': route('signUp', null),
   '/password-reset': route('passwordReset', null),
@@ -300,6 +370,8 @@ export function routeOf(path: string, search = ''): Route | null {
   if (fixed) return fixed
   const item = itemPage(path)
   if (item) return ITEM_ROUTES[item.page]
+  if (reviewOf(path)) return route('review', 'history')
+  if (passShowOf(path)) return route('passShow', 'scan')
   if (inboxItemOf(path)) return route('inboxItem', 'messages')
   if (conversationOf(path)) return route('conversation', 'messages')
   if (kudosMethodOf(path)) return route('kudosMethod', 'me')
@@ -309,9 +381,12 @@ export function routeOf(path: string, search = ''): Route | null {
     && (ACCOUNT_PARTS as readonly string[]).includes(path.slice(ACCOUNT_PATH.length + 1))) {
     return route('accountPart', 'me')
   }
+  if (securityRowOf(path)) return route('accountPart', 'me')
   if (path.startsWith('/auth/') && (MAIL_LINK_PAGES as readonly string[]).includes(path.slice('/auth/'.length))) {
     return route('mailLink', null)
   }
+  if (faqOf(path)) return route('faq', null)
+  if (ossLicenseOf(path)) return route('ossLicense', null)
   if (legalKindOf(path)) return route('legal', null)
   if (verifyKeyOf(path)) return route('verify', null)
   if (takerHandleOf(path)) return route('takerPage', null)
@@ -338,6 +413,8 @@ export const LEGACY_APP_PATHS: readonly LegacyPath[] = [
     reason: 'Q71: the address given to the stores for a deletion without the app (Google Play\'s policy)' },
   { from: `${ACCOUNT_PATH}?section=details`, to: ACCOUNT_DETAILS_PATH,
     reason: 'Q56: the details were a section of the account page before each part had its own page' },
+  { from: `${ACCOUNT_PATH}/details`, to: ACCOUNT_DETAILS_PATH,
+    reason: 'Q121f (board ㉗): "About me" is part of the profile now, one page with one "Save"' },
 ]
 
 /** Where an old address leads now, or null when it is not one. A `from` with a query matches when `search` has it. */

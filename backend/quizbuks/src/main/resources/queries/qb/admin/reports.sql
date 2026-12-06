@@ -1,7 +1,7 @@
 /*---
 id: qb.admin.reports
 description: >-
-  Takers' reports (Q49a), one row per reported publication: its name, state and sponsor, how many reports are open and
+  Takers' reports (Q49a), one row per publication reported (Q121b: or whose Sponsor was reported from it): its name, state and sponsor, how many reports are open and
   in all, by reason, and the latest; the reviewers' list to dismiss or act on. An operator's session sees its own
   sponsors' only
 entities: [QbReport, QbPublication, QbSponsor, QbSponsorOperator, QbOperator]
@@ -27,7 +27,10 @@ results:
   rewardNotGiven:  { kind: { type: numeric, precision: 9, scale: 0 } }
   spam:            { kind: { type: numeric, precision: 9, scale: 0 } }
   message:         { kind: { type: numeric, precision: 9, scale: 0 } }
+  impersonation:   { kind: { type: numeric, precision: 9, scale: 0 } }
   other:           { kind: { type: numeric, precision: 9, scale: 0 } }
+  # Q121b: how many of them report the publication's Sponsor rather than the publication.
+  ofSponsor:       { kind: { type: numeric, precision: 9, scale: 0 } }
   lastReportedAt:  { from: QbReport.createdAt }
   # F-S1b: the sponsor's operator now (every sponsor has one), for the platform's filter by operator.
   operatorId:   { from: QbSponsorOperator.operatorId }
@@ -55,7 +58,9 @@ SELECT
     r.reward_not_given       AS rewardNotGiven,
     r.spam                   AS spam,
     r.message                AS message,
+    r.impersonation          AS impersonation,
     r.other                  AS other,
+    r.of_sponsor             AS ofSponsor,
     r.last_reported_at       AS lastReportedAt,
     qso.{{QbSponsorOperator.operatorId}} AS operatorId,
     qop.{{QbOperator.name}}               AS operatorName
@@ -71,7 +76,9 @@ FROM (
         count(*) FILTER (WHERE x.{{QbReport.reason}} = 'REWARD_NOT_GIVEN')    AS reward_not_given,
         count(*) FILTER (WHERE x.{{QbReport.reason}} = 'SPAM')                AS spam,
         count(*) FILTER (WHERE x.{{QbReport.reason}} = 'MESSAGE')             AS message,
+        count(*) FILTER (WHERE x.{{QbReport.reason}} = 'IMPERSONATION')       AS impersonation,
         count(*) FILTER (WHERE x.{{QbReport.reason}} = 'OTHER')               AS other,
+        count(*) FILTER (WHERE x.{{QbReport.subject}} = 'SPONSOR')            AS of_sponsor,
         max(x.{{QbReport.createdAt}})                                         AS last_reported_at
     FROM {{QbReport}} x
     GROUP BY x.{{QbReport.publicationId}}

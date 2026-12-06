@@ -134,7 +134,7 @@ class AudiencePricingIT extends PlayItSupport {
         assertThat(quote(token, publicationId)).containsEntry("enabled", false).satisfies(q ->
             assertThat(number(q.get("fee"))).isZero());
         assertThat(rulePrices(token, publicationId)).extracting(r -> r.get("ruleKey"))
-            .containsExactly("gender", "age", "occupation", "interest");
+            .containsExactly("gender", "age", "occupation", "interest", "custom");
 
         param(QbParams.AUDIENCE_BILLING_ENABLED, "true");
         Map<String, Object> q = quote(token, publicationId);
@@ -188,6 +188,41 @@ class AudiencePricingIT extends PlayItSupport {
     }
 
     @Test
+    void eachCustomItemIsChargedAsALineOfItsOwn() {
+        // Q119d §9 (Q47c D-Q47c-3): two custom items are two lines at the list's price of one custom item.
+        String sponsor = newSponsor(unique("s-q119d-fee"));
+        String token = sponsorToken(sponsor);
+        String teas = (String) run("QB_SPONSOR_CRITERION_SAVE", token, customItem("Which teas?")).get("criterionKey");
+        String cups = (String) run("QB_SPONSOR_CRITERION_SAVE", token, customItem("Which cups?")).get("criterionKey");
+        String publicationId = draft(token, version(token, "Q119d fee quiz"), "Q119d fee");
+        run("QB_PUBLICATION_AUDIENCE_SAVE", token, body("publicationId", publicationId, "criteria", new ArrayList<>(
+            List.of(condition("gender", List.of("FEMALE"), null, null), condition(teas, List.of("o1"), null, null),
+                condition(cups, List.of("o1", "o2"), null, null)))));
+        run(AudiencePricingProcesses.RULES_SET, rulesAdmin(), body("rules", List.of(
+            body("ruleKey", "gender", "enabled", true, "billable", true, "sortOrder", 10),
+            body("ruleKey", "custom", "enabled", true, "billable", true, "sortOrder", 50))));
+        param(QbParams.AUDIENCE_BILLING_ENABLED, "true");
+        String operator = newOperator(unique("Custom"));
+        run(OperatorProcesses.ASSIGN, hq(), body("userId", sponsor, "operatorId", operator, "reason", "Q119d"));
+        run(AudiencePricingProcesses.PRICES_SET, prices(), priceList(operator, 0, Map.of("gender", 100L, "custom", 30L)));
+
+        Map<String, Object> q = quote(token, publicationId);
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> lines = (List<Map<String, Object>>) q.get("items");
+        assertThat(lines).extracting(line -> line.get("criterionKey")).containsExactlyInAnyOrder("gender", teas, cups);
+        assertThat(lines).filteredOn(line -> !"gender".equals(line.get("criterionKey")))
+            .extracting(line -> line.get("ruleKey")).containsExactly("custom", "custom");
+        // (100 + 30 + 30) × 7 days.
+        assertThat(number(q.get("fee"))).isEqualTo(1120);
+    }
+
+    private static Map<String, Object> customItem(String question) {
+        return body("answerKind", "MULTI", "name", Map.of("en", question), "question", Map.of("en", question),
+            "options", List.of(
+            body("code", null, "name", Map.of("en", "One")), body("code", null, "name", Map.of("en", "Two"))));
+    }
+
+    @Test
     void headquartersCloseRulesAndSayWhichAreChargedFor() {
         String sponsor = newSponsor(unique("s-q47c-rules"));
         String token = sponsorToken(sponsor);
@@ -202,7 +237,8 @@ class AudiencePricingIT extends PlayItSupport {
             body("ruleKey", "interest", "enabled", false, "billable", true, "sortOrder", 40))));
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> states = (List<Map<String, Object>>) saved.get("rules");
-        assertThat(states).extracting(r -> r.get("ruleKey")).containsExactly("age", "gender", "occupation", "interest");
+        assertThat(states).extracting(r -> r.get("ruleKey")).containsExactly("age", "gender", "occupation", "interest",
+            "custom");
         // Age is no longer charged for: only gender's 100 a day.
         assertThat(number(quote(token, publicationId).get("fee"))).isEqualTo(700);
         // A closed rule cannot be chosen.

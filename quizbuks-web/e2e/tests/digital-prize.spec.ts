@@ -116,18 +116,23 @@ test('a shared link is handed to the winner, shown on request, copied and confir
   await expect(reward.getByTestId('digital-confirm')).toHaveCount(0)
   // The history agrees.
   await takerArea(page, 'history').click()
-  await expect(page.getByTestId('history-row').filter({ hasText: draft.name }).getByTestId('history-digital'))
-    .toHaveAttribute('data-status', 'CONFIRMED')
+  await expect(page.getByTestId('history-row').filter({ hasText: draft.name }).getByTestId('history-state'))
+    .toHaveText('Passed · prize received')
 
   // The console lists the prize as confirmed, with the taker and without the content.
   await signOut(page)
   await signIn(page, '/sponsor/', draft.sponsor.email)
-  await expect(page.getByTestId('dashboard-status')).toBeVisible()
-  await openArea(page, 'prizes', 'digital')
-  await expect(page).toHaveURL(/\/sponsor\/prizes\/digital$/)
-  const row = page.getByTestId('digital-row').filter({ hasText: 'Mei' })
-  await expect(row).toHaveAttribute('data-status', 'CONFIRMED')
+  await expect(page.getByTestId('today-status')).toBeVisible()
+  // Q119e (S15–17): sent at once, so among today's done, not waiting.
+  await openArea(page, 'scholars', 'prizes')
+  await expect(page).toHaveURL(/\/sponsor\/scholars\/prizes$/)
+  const row = page.getByTestId('prizes-done').getByTestId('prize-done-row').filter({ hasText: 'Mei' })
+  await expect(row).toHaveAttribute('data-kind', 'DIGITAL')
+  await expect(row).toHaveAttribute('data-how', 'SENT')
   await expect(row).not.toContainText('WELCOME')
+  await page.getByTestId('prizes-filter-digital').click()
+  await expect(page).toHaveURL(/\/sponsor\/scholars\/prizes\?filter=digital$/)
+  await expect(page.getByTestId('prize-row')).toHaveCount(0)
   await expectAccessible(page, 'sponsor digital prizes')
 })
 
@@ -142,7 +147,7 @@ test('codes are loaded into the pool in the console and handed out one each', as
 
   // The console's pool panel: two codes pasted, counted; the codes themselves are not listed.
   await signIn(page, '/sponsor/', draft.sponsor.email)
-  await expect(page.getByTestId('dashboard-status')).toBeVisible()
+  await expect(page.getByTestId('today-status')).toBeVisible()
   await page.goto(`/sponsor/publications/${draft.publicationId}`)
   const pool = page.getByTestId('digital-pool')
   await expect(pool).toBeVisible()
@@ -179,7 +184,7 @@ test('codes are loaded into the pool in the console and handed out one each', as
   // The pool is used up; the administrator's list has both prizes with their hints.
   await signOut(page)
   await signIn(page, '/sponsor/', draft.sponsor.email)
-  await expect(page.getByTestId('dashboard-status')).toBeVisible()
+  await expect(page.getByTestId('today-status')).toBeVisible()
   await page.goto(`/sponsor/publications/${draft.publicationId}/rewards`)
   await expect(page.getByTestId('digital-pool-available')).toHaveText(/0/)
   await expect(page.getByTestId('digital-pool-issued')).toHaveText(/2/)

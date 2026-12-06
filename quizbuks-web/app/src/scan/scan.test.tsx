@@ -2,16 +2,21 @@ import { configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import i18next from 'i18next'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { APP } from '../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
-import { createDecoder } from './decoder'
+import { createDecoder, decodeImage } from './decoder'
 import { CAMERA } from './ScanPage'
 import { scanMessages } from './messages'
 import { scanTarget, targetPath } from './target'
+import { fixDay } from '../test/fixedDay'
 
-vi.mock('./decoder', () => ({ createDecoder: vi.fn() }))
+// The dates these rows show hold on one day, not on the day the tests run (Q123d).
+fixDay()
+
+vi.mock('./decoder', () => ({ createDecoder: vi.fn(), decodeImage: vi.fn() }))
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -54,15 +59,19 @@ function server() {
   return { posted }
 }
 
-/** A camera whose stream's tracks record being stopped, and a decoder reading `texts` one picture after another. */
-function camera(texts: (string | null)[], getUserMedia?: () => Promise<MediaStream>) {
+/**
+ * A camera whose stream's tracks record being stopped (with a torch when `torch`), and a decoder reading `texts` one
+ * picture after another.
+ */
+function camera(texts: (string | null)[], getUserMedia?: () => Promise<MediaStream>, torch = false) {
   const stopTrack = vi.fn()
-  const stream = { getTracks: () => [{ stop: stopTrack }] } as unknown as MediaStream
+  const track = { stop: stopTrack, getCapabilities: () => ({ torch }), applyConstraints: vi.fn(async () => undefined) }
+  const stream = { getTracks: () => [track], getVideoTracks: () => [track] } as unknown as MediaStream
   Object.defineProperty(navigator, 'mediaDevices', { configurable: true,
     value: { getUserMedia: vi.fn(getUserMedia ?? (async () => stream)) } })
   const queue = [...texts]
   vi.mocked(createDecoder).mockResolvedValue({ decode: vi.fn(async () => (queue.length ? queue.shift()! : null)) })
-  return { stopTrack, getUserMedia: navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn> }
+  return { stopTrack, track, getUserMedia: navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn> }
 }
 
 beforeAll(() => configureClient({ entry: 'app' }))
@@ -120,6 +129,9 @@ describe('the scanner (Q52)', () => {
     await userEvent.click(await screen.findByTestId('page-fab'))
     expect(window.location.pathname).toBe('/scan')
     expect(await screen.findByTestId('scan-page')).toBeInTheDocument()
+    // Board ⑬: no way back on the screen (back by the gesture), not even the frame's head behind the camera.
+    expect(screen.queryByTestId('header-back')).toBeNull()
+    expect(screen.queryByTestId('header')).toBeNull()
     // The back camera, no sound.
     expect(getUserMedia).toHaveBeenCalledWith({ video: CAMERA, audio: false })
     expect(CAMERA).toMatchObject({ width: { ideal: 1920 }, height: { ideal: 1080 } })
@@ -154,21 +166,21 @@ describe('the scanner (Q52)', () => {
     render(<App />)
     expect(await screen.findByTestId('scan-denied')).toHaveTextContent('Allow it in your phone\'s settings')
     // The pass is one tap away without the camera (F-F4).
-    expect(screen.getByTestId('page-tab-pass')).toHaveAttribute('href', '/scan/pass')
+    expect(screen.getByTestId('scan-tab-pass')).toHaveAttribute('href', '/scan/pass')
     await expectAccessible()
     await userEvent.click(screen.getByTestId('scan-again'))
     await waitFor(() => expect(getUserMedia).toHaveBeenCalledTimes(2))
   })
 
-  it('says so where the browser has no camera access, and closes back home', async () => {
+  it('says so where the browser has no camera access, and leads to the passes, which need none', async () => {
     server()
     vi.mocked(createDecoder).mockReset()
     window.history.replaceState(null, '', '/scan')
     render(<App />)
     expect(await screen.findByTestId('scan-unavailable')).toHaveTextContent('camera app')
     expect(screen.queryByTestId('scan-again')).toBeNull()
-    await userEvent.click(screen.getByTestId('scan-close'))
-    await waitFor(() => expect(window.location.pathname).toBe('/'))
+    await userEvent.click(screen.getByTestId('scan-tab-pass'))
+    await waitFor(() => expect(window.location.pathname).toBe('/scan/pass'))
   })
 
   it('stops the camera when the person leaves the scanner', async () => {
@@ -176,8 +188,71 @@ describe('the scanner (Q52)', () => {
     const { stopTrack } = camera([])
     window.history.replaceState(null, '', '/scan')
     render(<App />)
-    expect(await screen.findByText('Looking for a code…')).toBeInTheDocument()
-    await userEvent.click(screen.getByTestId('scan-close'))
+    await screen.findByTestId('scan-page')
+    await waitFor(() => expect(createDecoder).toHaveBeenCalled())
+    await userEvent.click(screen.getByTestId('scan-tab-pass'))
     await waitFor(() => expect(stopTrack).toHaveBeenCalled())
+  })
+
+  it('is the whole screen as board ⑬ draws it: the two tabs, what to aim at and "从相册选图"', async () => {
+    server()
+    camera([])
+    await i18next.changeLanguage('zh')
+    try {
+      window.history.replaceState(null, '', '/scan')
+      render(<App />)
+      const page = await screen.findByTestId('scan-page')
+      // No bottom menu, no header: the camera is the screen.
+      expect(document.querySelector('[data-slot="bottom-bar"]')).toBeNull()
+      // Board ⑬ v117: nothing at the top left, no "关闭", no × or ‹ (back by the gesture).
+      expect(screen.queryByTestId('scan-close')).toBeNull()
+      expect(page).not.toHaveTextContent('关闭')
+      expect(page.textContent).not.toMatch(/[×‹]/)
+      // The frame: 24px corners, everything around it dimmed.
+      expect(screen.getByTestId('scan-frame').className).toMatch(/rounded-\[24px\]/)
+      expect(screen.getByTestId('scan-frame').className).toMatch(/shadow-\[0_0_0_100vmax/)
+      expect(screen.getByTestId('scan-tab-scan')).toHaveTextContent('扫码')
+      expect(screen.getByTestId('scan-tab-scan')).toHaveAttribute('aria-current', 'page')
+      // No pass to show: no number on the tab.
+      expect(screen.getByTestId('scan-tab-pass')).toHaveTextContent(/^出示领奖码$/)
+      expect(page).toHaveTextContent('对准二维码')
+      expect(screen.getByTestId('scan-aims').textContent).toBe('柜台上的码：领奖品海报、包装上的码：打开知识问答')
+      expect(screen.getByTestId('scan-from-photo')).toHaveTextContent('从相册选图')
+      // The requester 2026-12-03: no "输入码" for now; no shortcut to a pass above the camera.
+      expect(page).not.toHaveTextContent('输入码')
+      expect(screen.queryByTestId('pass-show')).toBeNull()
+      // A camera without a torch shows no torch button.
+      await waitFor(() => expect(createDecoder).toHaveBeenCalled())
+      expect(screen.queryByTestId('scan-torch')).toBeNull()
+    } finally {
+      await i18next.changeLanguage('en')
+    }
+  })
+
+  it('turns the torch on and off where the camera has one', async () => {
+    server()
+    const { track } = camera([], undefined, true)
+    window.history.replaceState(null, '', '/scan')
+    render(<App />)
+    const torch = await screen.findByTestId('scan-torch')
+    expect(torch).toHaveAccessibleName('Turn the torch on')
+    await userEvent.click(torch)
+    await waitFor(() => expect(torch).toHaveAttribute('aria-pressed', 'true'))
+    expect(track.applyConstraints).toHaveBeenCalledWith({ advanced: [{ torch: true }] })
+    expect(torch).toHaveAccessibleName('Turn the torch off')
+  })
+
+  it("reads a code in a photo: this site's code opens, a photo with none says so", async () => {
+    server()
+    camera([])
+    window.history.replaceState(null, '', '/scan')
+    render(<App />)
+    const input = await screen.findByTestId('scan-photo-input')
+    vi.mocked(decodeImage).mockResolvedValueOnce(null)
+    await userEvent.upload(input, new File(['x'], 'a.png', { type: 'image/png' }))
+    expect(await screen.findByText(/No code was found in this photo/)).toBeInTheDocument()
+    vi.mocked(decodeImage).mockResolvedValueOnce(`${ORIGIN}/p/pub-1`)
+    await userEvent.upload(input, new File(['y'], 'b.png', { type: 'image/png' }))
+    await waitFor(() => expect(window.location.pathname).toBe('/p/pub-1'))
   })
 })

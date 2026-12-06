@@ -31,9 +31,19 @@ export const XSPEC = {
   /** §9.1 "悬浮按钮": 56 px round, 20 px from the side and from the bottom menu (the platform's `Fab` `timeline`). */
   fab: 56,
   fabInset: 20,
-  /** §9.1 "侧边抽屉": from the left, about 280 px wide; its rows' text 20 px bold. */
-  drawer: 280,
-  drawerText: 20,
+  /**
+   * §9.1 "侧边抽屉", board ⑭ (Q122a): from the left, 300 px wide, 18 px from its sides and 16 from its top; the avatar
+   * 48 and the name 18 px; its rows 54 px high, the icon 22 and the text 19 px bold, 18 apart.
+   */
+  drawer: 300,
+  drawerSide: 18,
+  drawerTop: 16,
+  drawerAvatar: 48,
+  drawerName: 18,
+  drawerRow: 54,
+  drawerIcon: 22,
+  drawerText: 19,
+  drawerGap: 18,
   /** §9.1 "宽屏": the left column, the middle column, the right one and the gap between the two. */
   rail: 275,
   column: 600,
@@ -52,6 +62,29 @@ export const XSPEC = {
   railButtonWidth: 233,
   railButtonHeight: 52,
   railButtonText: 17,
+  /**
+   * Q120a: the first row of a page under another, in the page and not a bar (boards ㉖ ㉗: a 26 px icon and a title of
+   * 26 px, 20 px from the top and 16 from the sides; ⑩: a picture of 52 px and a name of 19 px, the line under it 14 px).
+   */
+  leadTop: 20,
+  leadIcon: 26,
+  leadTitle: 26,
+  leadNote: 13,
+  leadAvatar: 52,
+  leadName: 19,
+  leadEntityNote: 14,
+  /** Q120a (⑦d, ⑨b): a placeholder's picture, its bars' heights and corners, a video's frame's corners; an empty page's top. */
+  boneAvatar: 40,
+  boneBar: 12,
+  boneTitle: 14,
+  boneBarRadius: 6,
+  boneMediaRadius: 16,
+  /** Q121d (⑥): the answered row's cover, 136 × 77 with corners of 12; ⑪e: the mark's square corners in the first row. */
+  answeredCoverWidth: 136,
+  answeredCoverHeight: 77,
+  answeredCoverRadius: 12,
+  leadMarkRadius: 13,
+  emptyTop: 56,
 } as const
 
 /** §9.1a: how the header and the bottom menu answer the page's scrolling on a phone (`scrollChrome.ts`). */
@@ -94,6 +127,13 @@ export function xspecVariables(): CSSProperties {
     '--x-header-transition': `${XSCROLL.headerTransition}s`,
     '--x-drawer': `${XSPEC.drawer}px`,
     '--x-drawer-text': `${XSPEC.drawerText}px`,
+    '--x-drawer-side': `${XSPEC.drawerSide}px`,
+    '--x-drawer-top': `${XSPEC.drawerTop}px`,
+    '--x-drawer-avatar': `${XSPEC.drawerAvatar}px`,
+    '--x-drawer-name': `${XSPEC.drawerName}px`,
+    '--x-drawer-row': `${XSPEC.drawerRow}px`,
+    '--x-drawer-icon': `${XSPEC.drawerIcon}px`,
+    '--x-drawer-gap': `${XSPEC.drawerGap}px`,
     '--x-rail': `${XSPEC.rail}px`,
     '--x-rail-compact': `${XSPEC.railCompact}px`,
     '--x-column': `${XSPEC.column}px`,
@@ -109,5 +149,22 @@ export function xspecVariables(): CSSProperties {
     '--x-rail-button-width': `${XSPEC.railButtonWidth}px`,
     '--x-rail-button-height': `${XSPEC.railButtonHeight}px`,
     '--x-rail-button-text': `${XSPEC.railButtonText}px`,
+    '--x-lead-top': `${XSPEC.leadTop}px`,
+    '--x-lead-icon': `${XSPEC.leadIcon}px`,
+    '--x-lead-title': `${XSPEC.leadTitle}px`,
+    '--x-lead-note': `${XSPEC.leadNote}px`,
+    '--x-lead-avatar': `${XSPEC.leadAvatar}px`,
+    '--x-lead-name': `${XSPEC.leadName}px`,
+    '--x-lead-entity-note': `${XSPEC.leadEntityNote}px`,
+    '--x-bone-avatar': `${XSPEC.boneAvatar}px`,
+    '--x-bone-bar': `${XSPEC.boneBar}px`,
+    '--x-bone-title': `${XSPEC.boneTitle}px`,
+    '--x-bone-bar-radius': `${XSPEC.boneBarRadius}px`,
+    '--x-bone-media-radius': `${XSPEC.boneMediaRadius}px`,
+    '--x-answered-cover-width': `${XSPEC.answeredCoverWidth}px`,
+    '--x-answered-cover-height': `${XSPEC.answeredCoverHeight}px`,
+    '--x-answered-cover-radius': `${XSPEC.answeredCoverRadius}px`,
+    '--x-lead-mark-radius': `${XSPEC.leadMarkRadius}px`,
+    '--x-empty-top': `${XSPEC.emptyTop}px`,
   } as CSSProperties
 }

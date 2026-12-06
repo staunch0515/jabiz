@@ -122,14 +122,31 @@ public final class PublicationProcesses {
         @Size(max = PublishingLimits.REDEEM_DESCRIPTION_LENGTH) String digitalDescription, Integer digitalSendDays,
         @Sensitive @Size(max = PublishingLimits.DIGITAL_CONTENT_LENGTH) String digitalContent, UUID cover,
         @Valid ReferralInput referral, @Size(max = 3) List<@NotNull @Size(max = 2) String> languages,
-        @Size(max = 3) Map<@NotNull @Size(max = 2) String, @Size(max = 4) Map<@NotNull @Size(max = 30) String,
+        @Size(max = 3) Map<@NotNull @Size(max = 2) String, @Size(max = 5) Map<@NotNull @Size(max = 30) String,
             @Size(max = PublishingLimits.REDEEM_DESCRIPTION_LENGTH + 1) String>> translations,
-        @Size(max = 12) List<@NotNull @Size(max = 40) String> confirmed, Integer pickCount,
+        @Size(max = 15) List<@NotNull @Size(max = 40) String> confirmed, Integer pickCount,
         @Size(max = 36) String benefitPurchaseId, BigDecimal entryFee,
         @Size(max = 3) Map<@NotNull @Size(max = 2) String, UUID> covers, PublicationAssets assets,
         @Size(max = 36) String treeId, @Size(max = 36) String treeNodeId,
         @Size(max = 3) Map<@NotNull @Size(max = 8) String, Integer> pickByDifficulty,
-        @Min(1) @Max(PublicationExposure.MAX_PURCHASED) Long exposureRequested) {
+        @Min(1) @Max(PublicationExposure.MAX_PURCHASED) Long exposureRequested,
+        @Size(max = PrizeNames.LENGTH) String prizeName) {
+
+        /** As before Q123e: the prize's name taken from its description ({@link PrizeNames#of}). */
+        public SaveInput(UUID publicationId, UUID versionId, String name, List<String> regions, Instant startAt,
+            Instant endAt, Integer timeLimitSec, Integer passScore, BigDecimal budgetCap, Integer maxWinners,
+            List<TierInput> tiers, Long baseRevision, String rewardMethod, String redeemDescription, String audience,
+            String digitalDelivery, String digitalDescription, Integer digitalSendDays, String digitalContent,
+            UUID cover, ReferralInput referral, List<String> languages,
+            Map<String, Map<String, String>> translations, List<String> confirmed, Integer pickCount,
+            String benefitPurchaseId, BigDecimal entryFee, Map<String, UUID> covers, PublicationAssets assets,
+            String treeId, String treeNodeId, Map<String, Integer> pickByDifficulty, Long exposureRequested) {
+            this(publicationId, versionId, name, regions, startAt, endAt, timeLimitSec, passScore, budgetCap,
+                maxWinners, tiers, baseRevision, rewardMethod, redeemDescription, audience, digitalDelivery,
+                digitalDescription, digitalSendDays, digitalContent, cover, referral, languages, translations,
+                confirmed, pickCount, benefitPurchaseId, entryFee, covers, assets, treeId, treeNodeId,
+                pickByDifficulty, exposureRequested, null);
+        }
 
         /** As before F-M8: asks for no exposures. */
         public SaveInput(UUID publicationId, UUID versionId, String name, List<String> regions, Instant startAt,
@@ -543,16 +560,26 @@ public final class PublicationProcesses {
         values.put("sealedDigitalContent", !digital || !DigitalDelivery.SHARED.equals(delivery) ? null
             : sealed != null ? sealed : publication == null ? null : publication.get("sealedDigitalContent"));
         values.put("referral", ReferralPolicy.toJson(referral));
+        // Q123e: the prize's name, as the Sponsor wrote it, else the first sentence of its description.
+        String prizeDescription = (String) values.get(RewardMethod.OFFLINE_REDEEM.equals(method)
+            ? "redeemDescription" : "digitalDescription");
+        boolean prizeNameWritten = input.prizeName() != null && !input.prizeName().isBlank();
+        values.put("prizeName", !PrizeNames.named(method) ? null : PrizeNames.of(input.prizeName(), prizeDescription));
         // Q73b: the languages offered and the texts in the other ones, each keeping the base hash it was made from
         // while it is unchanged (a changed base text leaves its translations out of date).
         String base = version == null ? null : String.valueOf((Object) version.get("language"));
         List<String> offered = input.languages() == null || input.languages().isEmpty() ? List.of()
             : input.languages().stream().distinct().toList();
         values.put("languages", com.jabiz.quizbuks.content.ContentLanguages.joinList(offered));
-        values.put("translations", PublicationLanguages.toJson(PublicationLanguages.merge(input.translations(),
+        // A name taken from the description is translated with it (PrizeNames.withNames).
+        Map<String, Map<String, String>> givenTexts = prizeNameWritten || !PrizeNames.named(method)
+            ? input.translations() : PrizeNames.withNames(input.translations(),
+                RewardMethod.OFFLINE_REDEEM.equals(method) ? PublicationLanguages.REDEEM_DESCRIPTION
+                    : PublicationLanguages.DIGITAL_DESCRIPTION);
+        values.put("translations", PublicationLanguages.toJson(PublicationLanguages.merge(givenTexts,
             PublicationLanguages.parse(publication == null ? null : publication.get("translations")),
             PublicationLanguages.sources((String) values.get("name"), (String) values.get("redeemDescription"),
-                (String) values.get("digitalDescription"), referral),
+                (String) values.get("digitalDescription"), referral, (String) values.get("prizeName")),
             offered.isEmpty() && base != null ? List.of(base) : offered, base, input.confirmed())));
         values.put("startAt", input.startAt());
         values.put("endAt", input.endAt());

@@ -1,4 +1,4 @@
-import { decideReview, publicationOf } from './publishing'
+import { decideReview, publicationOf, saveAndCheck } from './publishing'
 import { fundedSponsor, taker } from './play'
 import { expect, expectAccessible, prepareQuizbuks, run, signIn, test, unique } from './support'
 
@@ -28,11 +28,11 @@ test('a Sponsor aims a quiz at a profile; a Taker who matches it can start it', 
     tiers: [{ fromScore: 0, toScore: 0, reward: 0 }, { fromScore: 1, toScore: 1, reward: 10 }] })
   const publicationId = saved.publicationId as string
 
-  // The sponsor: the step "Customer matching", a condition, its count, and the summary.
+  // The sponsor: the section "Customer matching", a condition, its count, and the summary.
   await signIn(page, '/sponsor/', sponsor.email)
   await expect(page).not.toHaveURL(/\/login/)
-  await page.goto(`/sponsor/publications/${publicationId}?step=2`)
-  await expect(page.getByTestId('publication-step-title')).toHaveText('Customer matching')
+  await page.goto(`/sponsor/publications/${publicationId}?section=audience`)
+  await expect(page.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'audience')
   await expect(page.getByTestId('publication-regions')).toBeVisible()
   await page.getByTestId('audience-interest-on').click()
   await page.getByTestId('audience-interest-PETS').click()
@@ -41,7 +41,7 @@ test('a Sponsor aims a quiz at a profile; a Taker who matches it can start it', 
   // Rounded, never a small exact number: other runs may have added takers who like pets.
   await expect(page.getByTestId('audience-count-result')).toHaveText(/Fewer than 20 Takers|About \d[\d,]* Takers/,
     { timeout: 30_000 })
-  await page.getByTestId('publication-next').click()
+  await saveAndCheck(page)
   await expect(page.getByTestId('summary-conditions')).toHaveText('Interests: Pets')
   await expect(page.getByTestId('publication-ready')).toBeVisible()
 
@@ -61,13 +61,93 @@ test('a Sponsor aims a quiz at a profile; a Taker who matches it can start it', 
 
   // Telling the app they like pets.
   await page.getByTestId('detail-complete-profile').click()
-  await expect(page).toHaveURL(/\/taker\/account\/details$/)
+  // Q121f (board ㉗b): the details are part of the profile, saved with its one "Save".
+  await expect(page).toHaveURL(/\/taker\/account\/profile$/)
   const details = page.getByTestId('profile-details')
   await details.getByTestId('details-interest-PETS').click()
-  await details.getByTestId('details-save').click()
-  await expect(details.getByTestId('details-saved')).toBeVisible()
+  await page.getByTestId('profile-save').click()
+  await expect(page.getByTestId('profile-saved')).toBeVisible()
   await expectAccessible(page, 'app profile details')
 
+  await page.goto(`/taker/p/${publicationId}`)
+  await page.getByTestId('detail-start').click()
+  await expect(page).toHaveURL(/\/play\/[^/]+$/)
+})
+
+/**
+ * Custom items (Q119d, docs/quizbuks/plans/impl/Q119d.md): the Sponsor makes a question of their own on "Takers ›
+ * Custom items" and aims a quiz at one of its answers; a Taker who has not answered it is prompted on the home, answers
+ * on the Sponsor's page of questions, and can then start the quiz. The answer is never asked at the start.
+ */
+test('a Sponsor aims a quiz at a custom item; a Taker answers it and can start the quiz', async ({ page, request }) => {
+  test.setTimeout(240_000)
+  const sponsor = await fundedSponsor(request)
+  const quiz = await run(request, sponsor.token, 'QB_QUIZ_SAVE', { title: 'Tea basics', intro: null,
+    timeLimitSec: 300 })
+  const quizId = quiz.quizId as string
+  await run(request, sponsor.token, 'QB_QUESTION_SAVE', { quizId, stem: 'Which tea is not fermented?',
+    points: 1, options: [{ text: 'Green tea', correct: true }, { text: 'Black tea' }] })
+  const version = await run(request, sponsor.token, 'QB_QUIZ_PUBLISH_VERSION', { quizId })
+  const now = Date.now()
+  const saved = await run(request, sponsor.token, 'QB_PUBLICATION_SAVE', { versionId: version.versionId,
+    name: unique('Tea '), regions: ['GLOBAL'], startAt: new Date(now - 60_000).toISOString(),
+    endAt: new Date(now + 7 * 86_400_000).toISOString(), timeLimitSec: 300, passScore: 1,
+    tiers: [{ fromScore: 0, toScore: 0, reward: 0 }, { fromScore: 1, toScore: 1, reward: 10 }] })
+  const publicationId = saved.publicationId as string
+
+  // The Sponsor's item, made on its page.
+  await signIn(page, '/sponsor/', sponsor.email)
+  await expect(page).not.toHaveURL(/\/login/)
+  await page.goto('/sponsor/scholars/custom-items')
+  await page.getByTestId('custom-item-new').click()
+  // Q119q (board S19c): the editor's title is the item's short name; the list names the item by it.
+  await page.getByTestId('custom-item-name-input').fill('Tea drunk most')
+  await page.getByTestId('custom-item-question').fill('Which tea do you drink most?')
+  const options = page.getByTestId('custom-item-option')
+  await options.nth(0).fill('Green')
+  await options.nth(1).fill('Black')
+  await expect(page.getByTestId('custom-item-preview')).toContainText('Which tea do you drink most?')
+  await expectAccessible(page, 'sponsor custom item')
+  await page.getByTestId('custom-item-save').click()
+  const row = page.getByTestId('custom-item').filter({ hasText: 'Tea drunk most' })
+  await expect(row).toBeVisible()
+  const key = await row.getAttribute('data-key')
+  expect(key).toMatch(/^c-[0-9a-f]{32}$/)
+
+  // The condition: the item's first option ("Green", o1), in the group of custom items.
+  await page.goto(`/sponsor/publications/${publicationId}?section=audience`)
+  await expect(page.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'audience')
+  await page.getByTestId('audience-add-custom').getByTestId(`audience-${key}-on`).click()
+  await page.getByTestId(`audience-${key}-o1`).click()
+  await expect(page.getByTestId('audience-prompt-note')).toBeVisible()
+  await page.getByTestId('audience-count-button').click()
+  await expect(page.getByTestId('audience-count-result')).toHaveText(/Fewer than 20 Takers|About \d[\d,]* Takers/,
+    { timeout: 30_000 })
+  await saveAndCheck(page)
+  await expect(page.getByTestId('summary-conditions')).toContainText('Which tea do you drink most?')
+  const submitted = await run(request, sponsor.token, 'QB_PUBLICATION_SUBMIT', { publicationId })
+  if (submitted.approval === 'PENDING') await decideReview(request, sponsor.token, publicationId, 'APPROVE')
+  await expect.poll(async () => (await publicationOf(request, sponsor.token, publicationId)).status,
+    { message: 'the publication is live', timeout: 60_000 }).toBe('LIVE')
+
+  // The Taker: prompted on the home (other runs' Sponsors may come first: the line is the quiz ending first).
+  const me = await taker(request, 'Tam')
+  await signIn(page, '/taker/', me.email)
+  await expect(page).not.toHaveURL(/\/login/)
+  await expect(page.getByTestId('home-prompt')).toBeVisible({ timeout: 30_000 })
+  await page.goto(`/taker/questions/p/${publicationId}`)
+  const question = page.getByTestId('custom-question').filter({ hasText: 'Which tea do you drink most?' })
+  await expect(question.getByTestId('questions-opens')).toBeVisible()
+  await expectAccessible(page, 'app sponsor questions')
+  await question.getByText('Green').click()
+  await page.getByTestId('questions-save').click()
+  // The save says the quiz it opened, and leads home to take it on.
+  await expect(page.getByTestId('questions-state')).toContainText('Saved · 1 more quiz you can take on')
+  await expect(page.getByTestId('questions-home')).toBeVisible()
+
+  // Answered: listed in the profile, and the quiz starts.
+  await page.goto('/taker/account/profile')
+  await expect(page.getByTestId('answered-sponsor').first()).toBeVisible()
   await page.goto(`/taker/p/${publicationId}`)
   await page.getByTestId('detail-start').click()
   await expect(page).toHaveURL(/\/play\/[^/]+$/)

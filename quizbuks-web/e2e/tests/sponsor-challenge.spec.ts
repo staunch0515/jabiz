@@ -99,21 +99,22 @@ test('a Sponsor passes a challenge: the node is lit, digital prizes open, the gr
     // The Sponsor finds it on the challenges tab, by the node.
     await signIn(page, '/sponsor/', sponsor.email)
     // Signed in once the home is drawn (the session is kept only then).
-    await expect(page.getByTestId('dashboard-status')).toBeVisible()
-    await page.goto('/sponsor/profile/challenges')
+    await expect(page.getByTestId('today-status')).toBeVisible()
+    await page.goto('/sponsor/company/challenges')
     const map = page.locator(`[data-testid="challenge-map"][data-tree="${copy.treeId}"]`)
     await expect(map).toBeVisible()
-    await map.locator(`[data-testid="knowledge-map-node"][data-node-id="${made.node}"]`).click()
-    await expect(map.getByTestId('knowledge-map-grant')).toBeVisible()
+    // Q119g (S36): the road's rows, one per node; the node's row starts its challenge.
+    const node = map.locator(`[data-testid="challenge-node"][data-node="${made.node}"]`)
+    await expect(node.getByTestId('challenge-start')).toBeVisible()
     await expectAccessible(page, 'sponsor challenges')
-    await map.getByTestId('challenge-start').click()
+    await node.getByTestId('challenge-start').click()
 
     // Answered with the shared player, from the keyboard.
     await expect(page.getByTestId('play-question')).toContainText('Capital of France?')
     await page.getByTestId('play-option').filter({ hasText: 'Paris' }).click()
     await page.getByTestId('play-submit').focus()
     await page.keyboard.press('Enter')
-    await page.getByRole('button', { name: 'Submit answers' }).last().click()
+    await page.getByTestId('play-confirm').getByRole('button', { name: 'Submit answers' }).click()
 
     // Passed: the node is lit (after the answer), the digital prizes and the granted credit are said.
     const result = page.getByTestId('challenge-result')
@@ -137,8 +138,8 @@ test('a Sponsor passes a challenge: the node is lit, digital prizes open, the gr
         selected: q.options.filter((o) => o.text !== 'Paris').map((o) => o.no) })) })
     await signOut(page)
     await signIn(page, '/sponsor/', other.email)
-    await expect(page.getByTestId('dashboard-status')).toBeVisible()
-    await page.goto(`/sponsor/profile/challenges/results/${started.attemptId}`)
+    await expect(page.getByTestId('today-status')).toBeVisible()
+    await page.goto(`/sponsor/company/challenges/results/${started.attemptId}`)
     await expect(page.getByTestId('challenge-result')).toHaveAttribute('data-passed', 'false')
     await expect(page.getByTestId('challenge-next')).toBeVisible()
   })

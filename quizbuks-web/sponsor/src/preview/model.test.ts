@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { draftPreview, publicationPreview } from './model'
+import { i18n } from '@jabiz/client'
+import { SPONSOR } from '../messages'
+import { draftPreview, gapText, outcomeAnswers, publicationPreview, snapshotGaps, type PreviewQuestion } from './model'
 import { previewOf, previewOfPublication, previewOfQuiz } from './paths'
 import type { Draft, Snapshot } from '../content/api'
 import { toPublication } from '../publishing/api'
@@ -45,8 +47,9 @@ describe('the preview (Q34b)', () => {
       fullScore: 5, timeLimitSec: 120, rewardMethod: 'PLATFORM', canStart: false })
     expect(preview.view.materials).toEqual([{ no: 1, kind: 'LINK', title: 'Site', description: null, body: null,
       url: 'https://example.com', pdf: null, audio: null, images: [], watchToAnswer: false, durationSec: null }])
-    expect(preview.questions[0].options).toEqual([{ no: 1, text: 'Yes', image: null }, { no: 2, text: 'No', image: null }])
-    expect(JSON.stringify(preview.questions)).not.toContain('correct')
+    // Q119c: which is right comes along for the Sponsor's "mark the right answers"; the screen shows it only then.
+    expect(preview.questions[0].options).toEqual([{ no: 1, text: 'Yes', image: null, correct: true },
+      { no: 2, text: 'No', image: null, correct: false }])
     // Single or multiple choice, as the taker will be told (D-Q5-2); none while no option is correct.
     expect(preview.questions.map((q) => q.choice)).toEqual(['SINGLE', null])
   })
@@ -141,5 +144,66 @@ describe('the preview (Q34b)', () => {
     expect(previewOf(previewOfPublication('p 1'))).toEqual({ kind: 'publication', id: 'p 1' })
     expect(previewOf(previewOfQuiz('q1'))).toEqual({ kind: 'quiz', id: 'q1' })
     expect(previewOf('/publications/p1')).toBeNull()
+  })
+})
+
+describe('what Takers will meet, and the results (Q119c, S14)', () => {
+  const VERSION: Snapshot = { title: 'Beans', intro: 'About beans', cover: null, timeLimitSec: null, materials: [],
+    questions: [
+      { no: 1, stem: 'One?', image: null, points: 1, explanation: 'Because.',
+        options: [{ no: 1, text: 'Yes', image: null, correct: true }, { no: 2, text: 'No', image: null, correct: false }] },
+      { no: 2, stem: 'Two?', image: null, points: 1,
+        options: [{ no: 1, text: 'A', image: null, correct: false }, { no: 2, text: 'B', image: null, correct: true }] }],
+    translations: { ja: { texts: { title: 'まめ', 'q1.stem': '一？', 'q1.o1.text': 'はい', 'q1.o2.text': 'いいえ' },
+      images: {}, materials: [] } } }
+
+  it('counts the explanations not written, and in another language each text it lacks', () => {
+    expect(snapshotGaps(VERSION, 'en', 'en')).toEqual([{ screen: 'why', kind: 'explanation', question: 2 }])
+    expect(snapshotGaps(VERSION, 'ja', 'en')).toEqual([
+      { screen: 'page', kind: 'translation', question: null },
+      { screen: 'why', kind: 'translation', question: 1 },
+      { screen: 'questions', kind: 'translation', question: 2 },
+      { screen: 'why', kind: 'explanation', question: 2 }])
+    // A survey has no right answers to explain.
+    expect(snapshotGaps({ ...VERSION, kind: 'SURVEY' }, 'en', 'en')).toEqual([])
+  })
+
+  const QUESTIONS: PreviewQuestion[] = [1, 2, 3].map((no) => ({ no, stem: `Q${no}`, image: null, points: 1,
+    choice: 'SINGLE', explanation: null, options: [{ no: 1, text: 'R', image: null, correct: true },
+      { no: 2, text: 'W', image: null, correct: false }] }))
+  const score = (rows: { earned: number }[]) => rows.reduce((sum, row) => sum + row.earned, 0)
+
+  it('answers as a full score, a bare pass (wrong from the last question back) and a fail', () => {
+    expect(score(outcomeAnswers(QUESTIONS, 'full', 2))).toBe(3)
+    const pass = outcomeAnswers(QUESTIONS, 'pass', 2)
+    expect(score(pass)).toBe(2)
+    expect(pass[2]).toMatchObject({ selected: [2], correct: [1], earned: 0 })
+    expect(outcomeAnswers(QUESTIONS, 'fail', 2).map((row) => row.selected)).toEqual([[1], [2], [2]])
+  })
+
+  it('fails clearly: board S14 不合格 · 30 分 of 50 with the pass mark 45 (10 questions of 5, six right)', () => {
+    const ten = Array.from({ length: 10 }, (_, i) => ({ ...QUESTIONS[0], no: i + 1, points: 5 }))
+    const fail = outcomeAnswers(ten, 'fail', 45)
+    expect(score(fail)).toBe(30)
+    expect(fail.map((row) => row.earned > 0)).toEqual([true, true, true, true, true, true, false, false, false, false])
+  })
+
+  it('answers a survey\'s question with its first option (none is right)', () => {
+    const survey = QUESTIONS.map((q) => ({ ...q, options: q.options.map((o) => ({ ...o, correct: false })) }))
+    expect(outcomeAnswers(survey, 'full', 0).map((row) => row.selected)).toEqual([[1], [1], [1]])
+  })
+})
+
+describe('gapText', () => {
+  const lines = (lng: 'zh' | 'ja' | 'en') => {
+    const t = i18n.getFixedT(lng, SPONSOR) as (key: string, values?: Record<string, unknown>) => string
+    return [gapText(t, { screen: 'home', kind: 'translation', question: null }, 'en'),
+      gapText(t, { screen: 'questions', kind: 'translation', question: 7 }, 'ja')]
+  }
+
+  it('names the missing language in the page\'s language (board S14: 英文的第 7 题, not 没有English译文)', () => {
+    expect(lines('zh')).toEqual(['标题没有英文译文', '第 7 题有文字没有日文译文'])
+    expect(lines('ja')).toEqual(['タイトルに英語訳がありません', '問題 7 に日本語訳のない文章があります'])
+    expect(lines('en')).toEqual(['The title is not in English', expect.stringContaining('Japanese')])
   })
 })

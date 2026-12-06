@@ -67,7 +67,7 @@ const zh: typeof en = {
   transactions: {
     nav: '交易',
     title: '交易',
-    intro: '您的发布已支付或待支付的奖励，以及您的充值。可以筛选，并导出所见的内容。',
+    intro: '你的发布已支付或待支付的奖励，以及你的充值。可以筛选，并导出所见的内容。',
     summary: {
       label: '所示交易的汇总',
       total: '交易笔数',
@@ -92,7 +92,7 @@ const zh: typeof en = {
     },
     types: { REWARD: '奖励', TOPUP: '充值' },
     statuses: { COMPLETED: '已完成', PROCESSING: '处理中', FAILED: '失败' },
-    table: '您的交易',
+    table: '你的交易',
     occurredAt: '时间',
     type: '类型',
     user: '用户',

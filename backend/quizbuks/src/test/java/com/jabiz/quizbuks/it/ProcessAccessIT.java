@@ -60,6 +60,8 @@ class ProcessAccessIT extends QbItSupport {
         Map.entry("QB_FIRST_LAUNCH_READY", ProcessAccess.INTERNAL),
         Map.entry("QB_FIRST_LAUNCH_LEAD", ProcessAccess.SUB_PROCESS_ONLY),
         Map.entry("QB_LAUNCH_MEMBER_ADD", ProcessAccess.SUB_PROCESS_ONLY),
+        // Q119m: another account of the run made one of an operator's sponsors.
+        Map.entry("QB_FIRST_LAUNCH_SPONSOR", ProcessAccess.INTERNAL),
         Map.entry("QB_FEE_CREDIT_VOID_LOT", ProcessAccess.SUB_PROCESS_ONLY),
         Map.entry("QB_FEE_CREDIT_NOTE_GIVE_BACK", ProcessAccess.SUB_PROCESS_ONLY),
         Map.entry("QB_SPONSOR_MONEY_CLOSE", ProcessAccess.INTERNAL),
@@ -136,6 +138,9 @@ class ProcessAccessIT extends QbItSupport {
         Map.entry("QB_AI_JOB_ERASED_CANCEL", ProcessAccess.SUB_PROCESS_ONLY),
         Map.entry("QB_AI_EXPIRE", ProcessAccess.INTERNAL),
         Map.entry("QB_AI_FEE_SETTLE", ProcessAccess.INTERNAL),
+        Map.entry("QB_ACHIEVEMENT_EVALUATE", ProcessAccess.INTERNAL),
+        Map.entry("QB_ACHIEVEMENT_REVOKE_APPROVAL_RESULT", ProcessAccess.INTERNAL),
+        Map.entry("QB_ACHIEVEMENT_REAWARD_ITEM", ProcessAccess.INTERNAL),
         Map.entry("QB_AI_ABSORBED_CHECK", ProcessAccess.INTERNAL),
         Map.entry("QB_AI_JOB_CANCELLED", ProcessAccess.INTERNAL),
         // Mail (Q7a): the consumers of the transfer, payout account, top-up and publication events, and the items of the
@@ -164,9 +169,11 @@ class ProcessAccessIT extends QbItSupport {
         // F-S6: the daily content check (job qb.content-check).
         Map.entry("QB_CONTENT_CHECK_RUN", ProcessAccess.INTERNAL),
         Map.entry("QB_CONVERSATION_EXPIRE", ProcessAccess.INTERNAL),
+        Map.entry("QB_CRITERION_STATS_REFRESH", ProcessAccess.INTERNAL),
         Map.entry("QB_CASH_REWARD_REMIND", ProcessAccess.INTERNAL),
         Map.entry("QB_REDEMPTION_EXPIRE", ProcessAccess.INTERNAL),
         Map.entry("QB_REDEMPTION_SUSPEND_VOID", ProcessAccess.INTERNAL),
+        Map.entry("QB_INVITATION_BOUNCE", ProcessAccess.INTERNAL),
         Map.entry("QB_INVITATION_MAIL", ProcessAccess.INTERNAL),
         Map.entry("QB_REDEMPTION_LAPSE", ProcessAccess.INTERNAL),
         // Q87: the platform fees' charge (a sub-process), its job items, the approval result and the invoice mails.
@@ -255,7 +262,10 @@ class ProcessAccessIT extends QbItSupport {
         Map.entry("QB_HELP_OPERATOR_MOVE", ProcessAccess.SUB_PROCESS_ONLY),
 
         // F-C4: the retention job's item deleting an old record of a sponsor package's import.
-        Map.entry("QB_PACKAGE_IMPORT_EXPIRE", ProcessAccess.INTERNAL));
+        Map.entry("QB_PACKAGE_IMPORT_EXPIRE", ProcessAccess.INTERNAL),
+        // Q119l: a sponsor package is imported only by the first launch, acting as the Sponsor.
+        Map.entry("QB_PACKAGE_IMPORT_START", ProcessAccess.SUB_PROCESS_ONLY),
+        Map.entry("QB_PACKAGE_IMPORT_STEP", ProcessAccess.SUB_PROCESS_ONLY));
 
     @Autowired
     ProcessRegistry registry;

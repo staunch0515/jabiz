@@ -1,19 +1,21 @@
-import { Button, notify, PageState } from '@jabiz/ui'
+import { Button, cn, notify } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { Loading, RowPlaceholder } from '../frame/Placeholder'
 import { APP } from '../messages'
+import '../pages/account/messages'
 import { QB } from '../qb/messages'
 import { problemText } from '../qb/problems'
 import { Link } from '../qb/router'
 import { BLOCKS_QUERY, readBlocks, refreshAfterBlocking, removeBlock, type BlockRow } from './api'
 
 /**
- * Everything the taker blocked (F-S8), newest first, in the app's settings: what each is (a quiz, every round of a
- * quiz, a Sponsor, a video provider) and its name, each unblocked on its own. A blocked quiz links to its page, which
+ * Everything the taker blocked (F-S8; board ㉛, Q121f), newest first: the first character, the name and what it is (a
+ * quiz, every round of a quiz, a Sponsor, a video provider), each unblocked on its own. A blocked quiz links to its page, which
  * says it is blocked.
  */
-export function BlockList() {
-  const { t, i18n } = useTranslation(APP)
+export function BlockList({ labelledBy }: { labelledBy?: string } = {}) {
+  const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   const queryClient = useQueryClient()
   const blocks = useQuery({ queryKey: BLOCKS_QUERY, queryFn: readBlocks })
@@ -26,39 +28,47 @@ export function BlockList() {
     onError: (error) => notify.error(problemText(error)),
   })
   const name = (row: BlockRow) => row.name ?? t('blocks.gone')
-  const date = (row: BlockRow) => {
-    const time = Date.parse(row.createdAt)
-    return Number.isFinite(time) ? new Date(time).toLocaleDateString(i18n.language) : ''
-  }
   return (
-    <div className="flex flex-col gap-3" data-testid="block-list">
-      <p className="text-muted-foreground text-[15px] leading-5">{t('blocks.hint')}</p>
+    <div className="flex flex-col" data-testid="block-list">
       {blocks.isPending ? (
-        <PageState kind="loading" />
+        <Loading data-testid="block-list-loading"><RowPlaceholder count={2} /></Loading>
       ) : blocks.isError ? (
-        <PageState kind="error" description={problemText(blocks.error)}
-          action={<Button variant="outline" onClick={() => void blocks.refetch()}>{tQb('retry')}</Button>} />
+        <div className="flex flex-col items-start gap-2 py-2" role="alert">
+          <p className="text-destructive text-sm">{problemText(blocks.error)}</p>
+          <Button variant="outline" size="sm" onClick={() => void blocks.refetch()}>{tQb('retry')}</Button>
+        </div>
       ) : blocks.data.length === 0 ? (
-        <p className="text-muted-foreground text-[15px] leading-5" data-testid="block-list-empty">{t('blocks.empty')}</p>
+        <p className="text-muted-foreground py-2.5 text-[15px]" data-testid="block-list-empty">{t('set.blocks.empty')}</p>
       ) : (
-        <ul className="divide-border border-border -mx-4 flex flex-col divide-y border-y" aria-label={t('blocks.title')}>
-          {blocks.data.map((row) => (
-            <li key={row.blockId} className="flex items-center justify-between gap-3 px-4 py-3"
-              data-testid="block-list-item" data-kind={row.kind} data-object={row.objectId}>
-              <span className="flex min-w-0 flex-col text-[15px] leading-5">
-                <span className="text-muted-foreground text-[13px] leading-4">{t(`blocks.kinds.${row.kind}`)}</span>
-                {row.kind === 'PUBLICATION' && row.publicationId
-                  ? <Link to={`/p/${row.publicationId}`} className="truncate underline-offset-4 hover:underline"
-                    data-testid="block-list-name">{name(row)}</Link>
-                  : <span className="truncate" data-testid="block-list-name">{name(row)}</span>}
-                <span className="text-muted-foreground text-[13px] leading-4">{t('blocks.since', { date: date(row) })}</span>
-              </span>
-              <Button size="sm" variant="outline" disabled={unblock.isPending} data-testid="block-list-unblock"
-                aria-label={t('blocks.unblockOf', { name: name(row) })} onClick={() => unblock.mutate(row.blockId)}>
-                {t('blocks.unblock')}
-              </Button>
-            </li>
-          ))}
+        <ul className="flex flex-col" aria-labelledby={labelledBy}>
+          {blocks.data.map((row) => {
+            const someone = row.kind === 'SPONSOR' || row.kind === 'PROVIDER'
+            // A whole quiz (every round) says so after its name (board ㉛: "（全部期）"); its kind is just "quiz".
+            const label = row.kind === 'QUIZ' ? `${name(row)}${t('blocks.allRounds')}` : name(row)
+            const title = row.kind === 'PUBLICATION' && row.publicationId
+              ? <Link to={`/p/${row.publicationId}`} className="block truncate" data-testid="block-list-name">{label}</Link>
+              : <span className="truncate" data-testid="block-list-name">{label}</span>
+            return (
+              <li key={row.blockId} className="-mx-4 flex items-center gap-3 px-4 py-2.5"
+                data-testid="block-list-item" data-kind={row.kind} data-object={row.objectId}>
+                {/* The first character on a plain ground: round for a Sponsor or a provider, square for a quiz. */}
+                <span aria-hidden data-testid="block-list-initial"
+                  className={cn('flex size-10 shrink-0 items-center justify-center text-[15px] font-semibold',
+                    someone ? 'bg-primary text-primary-foreground rounded-full' : 'bg-muted-foreground text-background rounded-[10px]')}>
+                  {Array.from(name(row))[0]}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-px">
+                  <span className="text-[15px] font-bold">{title}</span>
+                  <span className="text-muted-foreground text-[13px]" data-testid="block-list-kind">{t(`blocks.kinds.${row.kind}`)}</span>
+                </span>
+                <Button size="sm" variant="outline" disabled={unblock.isPending} data-testid="block-list-unblock"
+                  className="h-8 rounded-full px-3.5 font-bold"
+                  aria-label={t('blocks.unblockOf', { name: name(row) })} onClick={() => unblock.mutate(row.blockId)}>
+                  {t('set.blocks.unblock')}
+                </Button>
+              </li>
+            )
+          })}
         </ul>
       )}
     </div>

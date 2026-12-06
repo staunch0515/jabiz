@@ -21,9 +21,10 @@ import static com.jabiz.quizbuks.sponsorpackage.PackageJson.truthy;
  * untyped JSON) and gives the steps, each with the key the import record knows it by ({@code QB_PACKAGE_IMPORT_STEP})
  * and, for a content, the quiz file cut for its request.
  *
- * <p>The two are kept the same by the cases both sides run ({@code quizbuks-web/sponsor/src/profile/
- * package-plan-cases.json}, {@code PackagePlanCasesTest} and {@code package.plan.cases.test.ts}): a change of the
- * package's format or of the plan is made in both, each naming the other.
+ * <p>The page's side was removed with the Sponsor page's package (Q119g); the plans it made of the shared cases are
+ * kept as the expected plans ({@code src/test/resources/sponsorpackage/package-plan-*.json}, {@code
+ * PackagePlanCasesTest}), so that the first launch plans a package as the page did. A change of the plan changes the
+ * expected plans on purpose.
  */
 public final class PackagePlan {
 
@@ -233,7 +234,7 @@ public final class PackagePlan {
     /** The import's way: the whole package, or only its profile part (an account that submitted a publication). */
     public enum Mode { FULL, PROFILE }
 
-    /** What the import needs to know of the account ({@code qb.sponsor.package-state}). */
+    /** What the import knows of the account (the first launch: a new one, {@link #fresh}). */
     public record AccountState(boolean submittedPublication, boolean submittedTree, int activeTrees, int maxTrees) {
         /** A new account: nothing submitted, no map, room for {@code maxTrees}. */
         public static AccountState fresh(int maxTrees) {

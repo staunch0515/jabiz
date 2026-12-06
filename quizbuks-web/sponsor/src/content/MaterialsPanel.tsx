@@ -200,7 +200,7 @@ export function MaterialDialog({ material, number, open, onOpenChange, variant, 
   const [images, setImages] = useState<ImageDraft[]>(() => (material?.images ?? []).map((i) => ({
     key: i.imageId, imageId: i.imageId, image: i.image, caption: i.caption ?? '' })))
   const imagesRef = useRef<HTMLOListElement>(null)
-  // F-C1: a base material chosen from the asset library names the asset with its save while unchanged.
+  // F-C1: a base material chosen from Media & texts names the asset with its save while unchanged.
   const copy = useAssetCopy<ReturnType<typeof copiedShape>>()
   const pick = (asset: Asset) => {
     const next = materialKindOf(asset.kind) ?? kind

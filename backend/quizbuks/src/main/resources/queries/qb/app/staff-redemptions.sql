@@ -16,6 +16,7 @@ results:
   sourceKind:      { from: QbRedemption.sourceKind }
   takerName:       { from: QbProfile.displayName }
   description:     { from: QbRedemption.description }
+  prizeName:       { from: QbPublicationCard.prizeName }
   status:          { from: QbRedemption.status }
   claimedAt:       { from: QbRedemption.claimedAt }
   confirmBy:       { from: QbRedemption.confirmBy }
@@ -36,8 +37,11 @@ SELECT
     r.{{QbRedemption.redemptionId}}  AS redemptionId,
     r.{{QbRedemption.code}}          AS code,
     c.{{QbPublicationCard.name}}     AS publicationName,
-    p.{{QbProfile.displayName}}      AS takerName,
+    -- Q121e (the requester 2026-12-03): a staff member sees the taker's name as its first character and "**".
+    left(p.{{QbProfile.displayName}}, 1) || '**' AS takerName,
     r.{{QbRedemption.description}}   AS description,
+    -- Q123e: the prize's name (a referral's prize is described by the referral).
+    CASE WHEN r.{{QbRedemption.sourceKind}} IS DISTINCT FROM 'REFERRAL' THEN c.{{QbPublicationCard.prizeName}} END AS prizeName,
     r.{{QbRedemption.status}}        AS status,
     r.{{QbRedemption.claimedAt}}     AS claimedAt,
     r.{{QbRedemption.confirmBy}}     AS confirmBy,

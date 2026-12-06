@@ -372,7 +372,7 @@ BCrypt 有意很慢（每次数十到数百毫秒 CPU）。登录洪峰时若不
 2. **答复以表单回传给服务器**：要姓名或邮箱时 Apple 只能 `response_mode=form_post`，单页应用收不到 POST。授权请求的 `redirect_uri` 因此是 `apple.form-post-uri`（换令牌时同样以它为准），
    `POST /api/auth/oidc/{id}/form-post`（公开，按客户端地址限流 `OIDC_FORM_POST`）以 state 找到尚未使用、未过期、属于该提供方的一轮（不消费它），
    以 303 把浏览器送到**该轮所记入口的回调**（`redirect-uris.<入口>`），查询中带 `state` 与 `code`（同其他提供方回到回调的样子）；之后照常由页面以 binder 调回调或关联的回调。
-   只转到配置中的回调，请求中的任何地址都不算；Apple 的拒绝（`error`，如用户取消）带 `error` 转过去、不带 `code`（不是 RFC 6749 形式的错误码一律为 `access_denied`；`OidcCallback` 遇到 Apple 的取消 `user_cancelled_authorize` 直接回到登录页，不显示失败）；
+   只转到配置中的回调，请求中的任何地址都不算；Apple 的拒绝（`error`，如用户取消）带 `error` 转过去、不带 `code`（不是 RFC 6749 形式的错误码一律为 `access_denied`；`OidcCallback` 遇到 Apple 的取消 `user_cancelled_authorize` 与其他取消一样显示"没能用 Apple 登录"与"再试一次"，D86 第 5 条取代原来的直接回到登录页）；
    state 未知、过期、用过或属于别的提供方即 401 `LOGIN_FAILED`。响应带 `Cache-Control: no-store` 与 `Referrer-Policy: no-referrer`。
 3. **姓名只在首次授权的表单中**（`user` 字段的 `name.firstName` / `lastName`，不在 ID 令牌中）：记在该轮名下的 `sec_oidc_state_name`（只记第一次、只记在属于该提供方的一轮上；回调用掉该轮时即删除，没用完的随过期的一轮在下一次发起或回传时删除；另建一表，使 `sec_oidc_state` 照旧只插入；不与用户关联、用完即删，不在抹除的清除范围中），
    回调时 ID 令牌没有 `name` 即以它作显示名（开户时，清理与截断同令牌的 `name`）。名与姓之间空一格；任一含汉字、假名或谚文时姓在前、不空格。`user` 中的邮箱不用（以签名的 ID 令牌为准）。
@@ -422,7 +422,7 @@ Apple 的邮箱由 Apple 验证（`email_verified` 为 `true` 或文本 `"true"`
   `locale` 取请求的语言（平台语言之一，否则不写）；授予入口的注册角色（缺少或停用即不开户）；建 `SecUserIdentity`（带邮箱）。之后照常运行 `SPONSOR_OIDC_SIGN_IN`：
   写登录记录，受入口、`SignInGuard`、锁定与二次验证规则约束（角色要求二次验证即 `MFA_ENROLLMENT_REQUIRED`）。邮箱受担保时开户不发邮件（用户刚刚亲自登录）。
 - **邮箱已被使用**（任何用户，含可预占的账号与禁用的账号）：不开户、不关联，403 `OIDC_ACCOUNT_EXISTS`（"请用原来的方式登录，再在账户设置中关联"）。提供方刚向请求者证明了邮箱，
-  只对他区分这种情况（同 D36 实现说明第 2 条）；可预占账号的主人照常经找回密码接管。其他不满足的情况一律 401 `LOGIN_FAILED`，不建用户、不写记录，原因只记日志。
+  只对他区分这种情况（同 D36 实现说明第 2 条），problem 另带属性 `email`（该地址，页面据此给出"给它发登录链接"；不进 `detail`、日志与记录，D86 第 3 条）；可预占账号的主人照常经找回密码接管。其他不满足的情况一律 401 `LOGIN_FAILED`，不建用户、不写记录，原因只记日志。
 - **限流**：开户按客户端地址（`SignUpRateLimits` 的 `OIDC_SIGN_UP`，沿用 `jabiz.security.sign-up.rate-limit.per-address`，缺省每小时 20 次），超限 429，不建用户。
 - **并发**：同一 subject 或同一邮箱同时开户时，`(provider, subject)` 与邮箱的唯一约束保证只建一个用户；输的一方再问一次（这时得到已关联或邮箱已被使用）。
   同一用户两个登录同时写登录记录时，后者再登录一次（OIDC 登录不猜密码，重试不影响锁定计数）。
@@ -532,6 +532,7 @@ eb.field("bankAccount", f -> f.physicalColumn("bank_account").asText(34)
 
 数据只存操作人的用户编号（准备人、审批人、操作记录、审计、历史）；手写的页面与应用扩展显示其显示名，不显示编号。
 
+- `GET /api/auth/me` 返回 `passwordSet`（17zz36，D86 第 6 条）：本人是否设过密码（只凭邮件链接、OIDC 或外部令牌开户的为假）；不回任何哈希信息。
 - `GET /api/auth/me` 返回本人的 `displayName`（没有显示名时为本人的用户名；开发用请求头的操作人不是用户，为空）；页头显示它。
 - `GET /api/users/names?ids=…&ids=…` → `{names: {编号: 显示名}}`，只要求已认证（与 `/api/auth/me`、`/api/tasks/mine` 同类）：任何登录用户都可以查任何编号
   （编号是 UUIDv7，不能枚举），得到的只有显示名。**不返回别人的登录名**（它是登录凭据的一半，知道它就能故意输错密码锁定对方，§5），没有显示名的用户因此显示编号；
@@ -675,8 +676,9 @@ class PortalSignInGuard implements SignInGuard {
 | `POST /api/auth/verify-email/resend {email, entry}`（匿名） | `SPONSOR_EMAIL_VERIFY_SEND` | 202，对任何邮箱相同；只给启用、可预占的账号发信 |
 | `POST /api/auth/account/verify-email`（已登录） | 同上（本人、会话的入口） | 202；给启用、邮箱未验证的本人发信 |
 | `POST /api/auth/password-reset/request {email, entry?}`（匿名） | `SPONSOR_PASSWORD_RESET_REQUEST` | 202，对任何邮箱相同；只给启用、邮箱可信的用户发信 |
+| `POST /api/auth/password-reset/check {token}`（匿名，17zz36） | `SPONSOR_PASSWORD_RESET_CHECK`（试运行，不使用令牌，限流计 `LINK`） | `{email}`：链接的地址，`@Sensitive(returned = true)`（D86）；链接无效 422 `TOKEN_INVALID`，不带地址 |
 | `POST /api/auth/password-reset/confirm {token, password}`（匿名） | `SPONSOR_PASSWORD_RESET_CONFIRM` | 204，不自动登录；链接无效 422 `TOKEN_INVALID` |
-| `GET /api/auth/entries/{name}`（匿名） | — | `{name, selfRegistration, requireVerifiedEmail, appPath, sessionPersistence, emailLink, environment}`（`tab` / `device`，§15.1；`environment` 为 `production` 或测试系统的名字，17 §3.2）；未知 404 |
+| `GET /api/auth/entries/{name}`（匿名） | — | `{name, selfRegistration, requireVerifiedEmail, appPath, sessionPersistence, emailLink, environment, emailLinkTtlSeconds, passwordResetTtlSeconds, passwordMinLength}`（`tab` / `device`，§15.1；`environment` 为 `production` 或测试系统的名字，17 §3.2；后三项是公开的配置值，页面上的有效期与密码长度取自它们，17zz36）；未知 404 |
 
 `SIGN_UP_DISABLED` 一律是 422（入口的配置不是秘密）：入口不存在或不允许注册，或注册角色不存在、已停用；被拒的加入不消费令牌。
 
@@ -853,6 +855,12 @@ jabiz:
 - **应用邮件中的登录链接**（16ze，决策 D55）：应用模板以 `signInLink(有效期)` 声明后，自己的流程可把登录链接寄给任何地址（`SendMail`，收件人为地址或用户）；
   有效期至多 `jabiz.security.email-link.max-ttl`（缺省 30 天）。发送时检查入口开启了 `email-link`、`to` 在该入口前端之内（422 `MAIL_SIGN_IN_LINK`）；
   打开链接与上面完全相同（`SPONSOR_EMAIL_LINK_OPEN` 再 `SPONSOR_EMAIL_LINK_SIGN_IN`）。
+
+- **请求链接的浏览器**（17zz40，决策 D87）：寄出登录链接的邮件（平台的链接与 D55 的应用登录链接）若由 HTTP 请求发起（`POST /api/auth/email-link` 或流程接口），
+  以 `UserAgentLabels` 把请求的 `User-Agent` 归为浏览器与系统的代码（`CHROME`、`MACOS`…，不存原文），记在 `sys_mail_message.requested_browser` /
+  `requested_os`；经 Reactor 上下文（`ClientAgentContext`）交给 `SendMail`，不进流程输入与 `input_summary`、观测标签。事件、定时任务与应用代理运行的为空。
+  `POST /api/auth/email-link/check` 的答复加 `requestedAt`（邮件的记录时间）、`requestedBrowser`、`requestedOs`（没有即省略），`EmailLinkPanel` 据此显示
+  「12:58 从 Chrome 请求的」（只显示时刻与浏览器，`requestedLine={false}` 不显示）。这是客户端自称的，只作提示。抹除时随邮件的其他个人列一起清空（§17）。
 
 ### 15.12 凭外部平台签发的令牌登录（阶段 17b，决策 D59）
 
@@ -1188,7 +1196,10 @@ jabiz:
 - **完成注册**：`POST /api/auth/email-link/check {token}` 是试运行（不使用令牌、不改变任何东西），答 `{signUp}`：为真时页面先请用户填显示名（必填，规则同注册）并显示应用的条款说明，
   再以 `POST /api/auth/email-link/confirm {token, displayName, locale?}` 开户并登录（已验证、没有密码、入口的注册角色；邮件语言取 `locale`，没有则不设，同注册）。
   开户链接缺显示名即 422 `REQUIRED`（`field: displayName`），**令牌不消费**；登录与加入链接不需要也不使用这两个值。
-  `check` 只回答令牌的持有人（能读该邮箱的人），与 §15.7 的 `verify-email/check` 相同；限流计 `LINK`。应用邮件中的登录链接（D55）打开到这样的入口时同样先完成注册。
+  `check` 只回答令牌的持有人（能读该邮箱的人），与 §15.7 的 `verify-email/check` 相同；限流计 `LINK`。
+  `check` 同时答 `join`：为真时这是加入链接（已有账号、还没有该入口的注册角色），页面先说"这个邮箱已经有账号"再继续（17zz35）；这时还答 `email`（令牌的地址，只给持有令牌即能读该邮箱的人，邮件本身就写着它；
+  登录与开户链接不给），页面显示它。**D86（17zz36）**：登录与开户链接同样答 `email`，页面（"正在登录"）显示它；认得、只是用不了的登录链接（过期、用过、作废）的
+  422 `TOKEN_INVALID` 带 problem 属性 `email`（不带原因），页面以它预填"重新发送登录链接"；不认得的令牌不带。应用邮件中的登录链接（D55）打开到这样的入口时同样先完成注册。
 - **不透露**："继续"、改用密码与重寄的答复与耗时同 §15.11 与 §15.2；地址是新是旧只在链接处（邮件的收件人）才看得出。
 - **限流**：不新增种类。"继续"计 `EMAIL_LINK`（按地址与邮箱，§15.7），密码一步同登录（§4.1，口令哈希的上限 §4.2），`check` 与 `confirm` 计 `LINK`。
 - **前端**（12"登录与账户的积木"）：`SignInForm` 的 `flow="continue"`（入口 `unifiedSignIn` 时才可用）；`MailLinkPage` 的 `email-link` 页在 `signUp` 时显示 `CompleteSignUp`
@@ -1399,7 +1410,7 @@ SEC_PROTECTED_CHANGE_APPLY（internal，事件消费者）──► 再经 Requi
 | `sec_user_identity_version`、`sec_user_mfa_version` | 用户的 | 主体、邮箱；密钥、恢复码 |
 | `sec_login_record_version`、`sec_refresh_token` | 用户的 | 用户名副本、地址、浏览器 |
 | `sec_protected_change_version` | 针对用户的 | 邮箱、主体、密码 |
-| `sys_mail_message`、`sys_mail_token` | 用户的，或不属于任何用户、寄往用户地址的 | 地址、参数 |
+| `sys_mail_message`、`sys_mail_token` | 用户的，或不属于任何用户、寄往用户地址的 | 地址、参数；请求链接的浏览器与系统（17zz40） |
 | `sys_notification` | 发给用户的 | 地址、标题、正文 |
 | `sys_document_delivery` | 寄往用户地址的 | 地址、标题、正文 |
 | `sys_external_job`、`sys_external_job_outcome` | 用户请求的 | 输入、结果 |
@@ -1468,6 +1479,17 @@ class CustomerPersonalData implements PersonalDataEraser {
 
 - **冷静期** `jabiz.security.account-deletion.cooling-off`（缺省 `P14D`）：到期时间 = 申请时间 + 冷静期。期间账号照常可用，本人登录后撤回（不论哪种途径的申请），管理员也可撤回。
   申请后寄 `jabiz.auth.account-deletion-requested`（执行日，UTC）；执行后不再寄信（地址已抹除）。
+- **按入口的冷静期**（17zz41，决策 D88）：入口可设 `jabiz.security.entries.<名>.account-deletion-cooling-off`（如 `P30D`），没有设即用全局值。
+
+  | 途径 | 所用的冷静期 |
+  |---|---|
+  | 本人，已登录（`APP`） | 会话的入口的 |
+  | 本人，邮件链接（`WEB`） | 链接寄出时的入口的（邮件参数） |
+  | 管理员（`ADMIN`） | 全局值与"开启删除、接受该用户此刻持有的某个角色"的入口中最长的：代为安排不比本人申请给得更短 |
+
+  到期时间在申请时算定（`sys_account_deletion.due_time`），之后修改配置不改变已有的申请。启动检查（`SECURITY`，错误）：入口的与全局的冷静期都须大于 0、至多 365 天；
+  在没有开启 `account-deletion` 的入口上设冷静期只是警告（17zz41b：应用一次设好入口的冷静期、按部署开启删除，开启前它不起作用）。页面从服务器取天数：状态 `GET /api/auth/account/deletion` 的 `coolingOffSeconds`（调用者的入口此刻申请所用的），
+  入口 `GET /api/auth/entries/{名}` 的 `accountDeletionCoolingOffSeconds`（不开启删除的入口为全局值）；`AccountDeletion`、`AccountDeletionRequest` 与确认页在整天数时写「N 天后删除」，否则写"等待期结束时"。
 - **提示**：本人申请时须列出已读的提示代码（`acknowledgedNotices`）。应用的提示（`PersonalDataEraser.notices`，按 `loads()` 读数据，`ErasureNotices`）
   有未确认的即 422 `ACCOUNT_DELETION_NOTICES`，其后每条提示是一个违规（代码 `erasure.notice.<代码>`，文字即提示）；邮件链接此时仍然有效（拒绝即回滚，令牌未用）。
 - **拒绝**：持有受保护权限（含已安排生效的，同重设凭据，D48）的用户每条途径都 422 `ACCOUNT_DELETION_PROTECTED`，须先经四眼撤销这些权限；已有待执行的申请 422
@@ -1479,6 +1501,8 @@ class CustomerPersonalData implements PersonalDataEraser {
   应用 `loads()` 的数据视图或字段不存在、同名加载含义不同也报告。
 - **前端**：`@jabiz/ui` 的 `AccountDeletion`（账户页：状态、提示、确认身份、申请与撤回）、`AccountDeletionRequest`（不装 App 的网页：填邮箱）与
   `MailLinkPage` 的 `account-deletion` 页（用链接，必要时先确认提示）；示范门户挂在账户页与 `/portal/auth/account-deletion`。
+  删除的日期与今天同一年时不写年（"12月18日"），别的年份带年（17zz37）。`AccountDeletionRequest` 的标题、说明、按钮文字与页下的说明（`title`、`hint`、`submitLabel`、`below`）
+  由应用给出（缺省为平台的文字；确认页的标题不受影响），经 `MailLinkPage` 时为 `accountDeletionRequest`；"返回登录"是整行的按钮，`back={false}` 不显示（17zz37）。
 
 
 ## 18. 按客户端地址的国家【决策 D74，阶段 17zl】

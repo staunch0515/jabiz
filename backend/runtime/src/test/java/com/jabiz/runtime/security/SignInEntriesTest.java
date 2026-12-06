@@ -250,6 +250,92 @@ class SignInEntriesTest {
         return new SignInEntries.Config(accepted, null, null, null, null, null, null, null, true);
     }
 
+    private static SignInEntries.Config accountDeletion(List<String> accepted, Boolean on, Duration coolingOff) {
+        return new SignInEntries.Config(accepted, null, null, null, null, null, null, null, on, null, null,
+            coolingOff);
+    }
+
+    @Test
+    void eachEntryMaySetItsOwnWaitingPeriodBeforeADeletionAndFallsBackToTheGlobalOne() {
+        MockEnvironment environment = new MockEnvironment()
+            .withProperty("jabiz.security.account-deletion.cooling-off", "P10D")
+            .withProperty("jabiz.security.entries.admin.accepted-roles", "ADMIN")
+            .withProperty("jabiz.security.entries.sponsor.accepted-roles", "SPONSOR")
+            .withProperty("jabiz.security.entries.sponsor.account-deletion", "true")
+            .withProperty("jabiz.security.entries.sponsor.account-deletion-cooling-off", "30d")
+            .withProperty("jabiz.security.entries.taker.accepted-roles", "TAKER")
+            .withProperty("jabiz.security.entries.taker.account-deletion", "true");
+        SignInEntries entries = new SignInEntries(environment, null);
+
+        assertThat(entries.check()).filteredOn(CheckProblem::isError).isEmpty();
+        assertThat(entries.accountDeletionCoolingOff("sponsor")).isEqualTo(Duration.ofDays(30));
+        assertThat(entries.accountDeletionCoolingOff("taker")).isEqualTo(Duration.ofDays(10));
+        // Where users cannot ask (the administration, an entry that went away): the global value.
+        assertThat(entries.accountDeletionCoolingOff(null)).isEqualTo(Duration.ofDays(10));
+        assertThat(entries.accountDeletionCoolingOff("gone")).isEqualTo(Duration.ofDays(10));
+        assertThat(entries.accountDeletionCoolingOff()).isEqualTo(Duration.ofDays(10));
+        // Unconfigured, the global value is 14 days.
+        assertThat(new SignInEntries(new MockEnvironment(), null).accountDeletionCoolingOff("x"))
+            .isEqualTo(Duration.ofDays(14));
+    }
+
+    @Test
+    void anAdministratorsRequestWaitsTheLongestPeriodOfTheEntriesTheUserMayAskAt() {
+        SignInEntries entries = new SignInEntries(Map.of(
+            "sponsor", accountDeletion(List.of("SPONSOR"), true, Duration.ofDays(30)),
+            "taker", accountDeletion(List.of("TAKER"), true, Duration.ofDays(7)),
+            "staff", accountDeletion(List.of("STAFF"), null, null)), false, null,
+            SignInEntries.Session.DEFAULT, Duration.ofDays(14));
+
+        assertThat(entries.accountDeletionCoolingOffFor(Set.of("SPONSOR", "TAKER"))).isEqualTo(Duration.ofDays(30));
+        // Never shorter than the global value: a shorter entry does not shorten it.
+        assertThat(entries.accountDeletionCoolingOffFor(Set.of("TAKER"))).isEqualTo(Duration.ofDays(14));
+        assertThat(entries.accountDeletionCoolingOffFor(Set.of("STAFF"))).isEqualTo(Duration.ofDays(14));
+        assertThat(entries.accountDeletionCoolingOffFor(Set.of())).isEqualTo(Duration.ofDays(14));
+    }
+
+    @Test
+    void aWaitingPeriodMustBePositiveAtMostAYearAndOnlyWhereUsersMayAsk() {
+        SignInEntries entries = new SignInEntries(Map.of(
+            "zero", accountDeletion(List.of("A"), true, Duration.ZERO),
+            "long", accountDeletion(List.of("A"), true, Duration.ofDays(366)),
+            "off", accountDeletion(List.of("A"), null, Duration.ofDays(30)),
+            "year", accountDeletion(List.of("A"), true, Duration.ofDays(365))), false, null,
+            SignInEntries.Session.DEFAULT, Duration.ofDays(-1));
+
+        assertThat(entries.check()).filteredOn(CheckProblem::isError).extracting(p -> p.location() + ": "
+            + p.message()).containsExactlyInAnyOrder(
+                "jabiz.security.entries.zero: account-deletion-cooling-off must be positive and at most 365 days, not"
+                    + " PT0S",
+                "jabiz.security.entries.long: account-deletion-cooling-off must be positive and at most 365 days, not"
+                    + " PT8784H",
+                "jabiz.security.account-deletion.cooling-off: must be positive and at most 365 days, not PT-24H");
+        // Entries with errors are not offered.
+        assertThat(entries.find("zero")).isEmpty();
+        assertThat(entries.find("year")).isPresent();
+    }
+
+    @Test
+    void aPeriodWhereUsersMayNotAskIsAWarningAndWaitsUnused() {
+        SignInEntries entries = new SignInEntries(Map.of(
+            "off", accountDeletion(List.of("A"), null, Duration.ofDays(30)),
+            "off-too-long", accountDeletion(List.of("A"), false, Duration.ofDays(400))), false, null,
+            SignInEntries.Session.DEFAULT, Duration.ofDays(14));
+
+        // An application sets its period once and turns the deletion on per deployment (decision D88).
+        assertThat(entries.check()).filteredOn(p -> !p.isError()).extracting(p -> p.location() + ": " + p.message())
+            .contains("jabiz.security.entries.off: account-deletion-cooling-off is set, but account-deletion is not "
+                + "on: the period applies once it is");
+        assertThat(entries.find("off")).isPresent();
+        assertThat(entries.accountDeletionCoolingOff("off")).isEqualTo(Duration.ofDays(14));
+        assertThat(entries.accountDeletionCoolingOffFor(Set.of("A"))).isEqualTo(Duration.ofDays(14));
+        // The bounds stay errors even where it is off.
+        assertThat(entries.check()).filteredOn(CheckProblem::isError).extracting(p -> p.location() + ": "
+            + p.message()).containsExactly("jabiz.security.entries.off-too-long: account-deletion-cooling-off must be "
+                + "positive and at most 365 days, not PT9600H");
+        assertThat(entries.find("off-too-long")).isEmpty();
+    }
+
     @Test
     void oneContinueNeedsSignInByLinkAndWarnsWithoutRegistration() {
         SignInEntries entries = new SignInEntries(Map.of(

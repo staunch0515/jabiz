@@ -1,30 +1,51 @@
+import { Button } from '@jabiz/ui'
+import { Hand, LogOut } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Profile } from '../qb/api'
+import { TitleLead } from '../frame/PageLead'
+import { useSignOut } from '../frame/signOut'
 import { APP } from '../messages'
+import type { Profile } from '../qb/api'
+import { QB } from '../qb/messages'
 import { navigate } from '../qb/router'
 import { forgetShareNext, shareNext } from '../share/share'
+import { PLATFORM_GATES_QUERY, readPlatformGates, welcomeNext } from '../become/api'
+import './account/messages'
 import { ProfileForm } from './ProfileForm'
 
 /**
- * Registration's second step (U-02; D-Q2-2): a signed-in taker without a complete profile comes here first. Saving it
- * (`QB_PROFILE_SAVE`, which needs a verified address) completes registration and sends the welcome mail; then home.
- * A profile may exist already with the name only (a sponsor's, when the same person signs up for the app). The
- * takers' terms and the privacy policy in effect are accepted here (Q7-3; with Google sign-up too). After a share
- * link (Q15) the step is the short one, country and terms, and leads to the publication.
+ * Registration's second step (U-02; D-Q2-2; board ㉟b, v208): a signed-in taker without a complete profile comes here
+ * first. "Welcome", what is left to do, then the name, where they live, and at the bottom the texts in effect accepted
+ * in one line (Q7-3) and "Start". Saving it (`QB_PROFILE_SAVE`, which needs a verified address) completes registration
+ * and sends the welcome mail; then home, or the publication a share link led from (Q15). The board shows the name
+ * after a share link too (the requester's approval, 2026-12-03): the short step without it is gone. Q123a (board ㊹):
+ * without a share link, while the scholar gate is on, the next page is "先成为学者" instead of home (the gates not
+ * read, home as before).
  */
 export function WelcomePage({ profile }: { profile: Profile | null }) {
   const { t } = useTranslation(APP)
+  const { t: tQb } = useTranslation(QB)
   const [next] = useState(shareNext)
+  const signOut = useSignOut()
+  const queryClient = useQueryClient()
+  const afterSaving = async () => {
+    forgetShareNext()
+    const gates = next ? null : await queryClient.fetchQuery({ queryKey: PLATFORM_GATES_QUERY,
+      queryFn: readPlatformGates }).catch(() => null)
+    navigate(welcomeNext(next, gates), { replace: true })
+  }
   return (
-    <section className="flex flex-col gap-4" aria-labelledby="welcome-title" data-testid="welcome">
-      <h1 id="welcome-title" className="text-xl font-semibold">{t('welcome.title')}</h1>
-      <p className="text-muted-foreground text-sm">{next ? t('welcome.briefIntro') : t('welcome.intro')}</p>
-      <ProfileForm profile={profile} submitLabel={t('welcome.save')} consent brief={next !== null}
-        onSaved={() => {
-          forgetShareNext()
-          navigate(next ?? '/', { replace: true })
-        }} />
+    <section className="flex flex-col" aria-labelledby="welcome-title" data-testid="welcome">
+      <TitleLead icon={Hand} id="welcome-title" title={t('set.welcome.title')} actions={(
+        // The welcome step has no "Me" (F-F4): signing out is here, at the end of its first row.
+        <Button variant="ghost" size="sm" onClick={signOut} data-testid="sign-out">
+          <LogOut aria-hidden />
+          {tQb('signOut')}
+        </Button>
+      )} />
+      <p className="text-muted-foreground text-[15px] leading-relaxed" data-testid="welcome-intro">{t('set.welcome.intro')}</p>
+      <ProfileForm profile={profile} mode="welcome" onSaved={() => void afterSaving()} />
     </section>
   )
 }

@@ -264,6 +264,27 @@ public class RewardConfig {
         return QbRewards.STAFF_ENTITY;
     }
 
+    /** Q121e: the takers' staff codes; read by the processes only (granted to no role). */
+    @Bean
+    EntityDefinition qbStaffCodeEntity() {
+        return StaffCodes.ENTITY_DEFINITION;
+    }
+
+    @Bean
+    DatasetDefinition qbStaffCodeDataset() {
+        return DatasetDefinition.define(QbRewards.defaultDataset(StaffCodes.ENTITY), d -> d
+            .targetEntityType(StaffCodes.ENTITY)
+            .asDefault()
+            .permissions(QbPermissions.SPONSOR_SYSTEM, QbPermissions.SPONSOR_VIEW_WRITE)
+            .policy(p -> p.processOnlyWrites().maxWriteBatchSize(1))
+            .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));
+    }
+
+    @Bean
+    ProcessDefinition<StaffCodes.CodeInput, StaffCodes.CodeOutput, ProcessContext> qbStaffCodeGet() {
+        return StaffCodes.get();
+    }
+
     @Bean
     DatasetDefinition qbSponsorStaffDataset() {
         return defaultDataset(QbRewards.STAFF);

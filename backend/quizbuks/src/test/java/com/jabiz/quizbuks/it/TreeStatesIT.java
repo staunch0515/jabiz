@@ -6,6 +6,7 @@ import com.jabiz.quizbuks.page.QbSponsorPages;
 import com.jabiz.quizbuks.page.SponsorPageProcesses;
 import com.jabiz.quizbuks.tree.TreeNodeStates;
 import com.jabiz.quizbuks.tree.TreeProcesses;
+import com.jabiz.quizbuks.tree.TreeRules;
 import com.jabiz.quizbuks.tree.TreeSupport;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -45,9 +46,23 @@ class TreeStatesIT extends TreeItSupport {
             Map<String, Object> condition = JSON.readValue(String.valueOf(row.get("condition")), Map.class);
             states.put(String.valueOf(row.get("nodeId")), TreeNodeStates.of(new TreeNodeStates.Facts(
                 Boolean.TRUE.equals(row.get("lit")), unmet, startable.contains(row.get("nodeId")),
-                com.jabiz.quizbuks.tree.TreeCondition.parse(condition), Set.copyOf(litRefs))).name());
+                com.jabiz.quizbuks.tree.TreeCondition.parse(condition), Set.copyOf(litRefs),
+                heldAchievements(row.get("achievements")))).name());
         }
         return states;
+    }
+
+    /** Q118a2-2: the achievements the condition names that the person holds, as the pages read them. */
+    @SuppressWarnings("unchecked")
+    private static Set<String> heldAchievements(Object column) {
+        if (column == null) {
+            return Set.of();
+        }
+        List<Map<String, Object>> achievements = JSON.readValue(String.valueOf(column), List.class);
+        Set<String> held = new java.util.LinkedHashSet<>();
+        achievements.stream().filter(a -> Boolean.TRUE.equals(a.get("held")))
+            .forEach(a -> held.add(String.valueOf(a.get("achievement"))));
+        return held;
     }
 
     @Test
@@ -71,6 +86,13 @@ class TreeStatesIT extends TreeItSupport {
             });
         // "My graphs" lists a Sponsor's graph once the person has answered or lit something in it.
         assertThat(myTrees(mine)).doesNotContain(map.treeId());
+        // Q122d: asked by its id (the skills page opened at it from a link), the graph is answered all the same,
+        // nothing lit yet; an id that is no graph Takers light answers nothing.
+        assertThat(items("qb.app.trees", mine, Map.of("params", Map.of("treeId", map.treeId()), "limit", 10)))
+            .singleElement().satisfies(row -> assertThat(row).containsEntry("treeId", map.treeId())
+                .containsEntry("nodes", 3).containsEntry("litNodes", 0));
+        assertThat(items("qb.app.trees", mine, Map.of("params", Map.of("treeId", UUID.randomUUID().toString()),
+            "limit", 10))).isEmpty();
         // The feed's tree parameter lists only the graph's publications the person can start.
         assertThat(feed(mine, "JP", Map.of("tree", map.treeId()))).extracting(row -> row.get("publicationId"))
             .containsExactly(basics);
@@ -185,24 +207,49 @@ class TreeStatesIT extends TreeItSupport {
     }
 
     @Test
-    void anySponsorsEditorOffersThePlatformsNodesTheRulesAccept() {
+    @SuppressWarnings("unchecked")
+    void aSponsorsDraftKeepsTheReferencesToThePlatformsNodesItHasButAddsNone() {
         Gate gate = gate();
         String sponsor = newSponsor(unique("s-fs3e-ref"));
         String token = sponsorToken(sponsor);
         Map3 own = map(sponsor);
         List<Map<String, Object>> offered = items("qb.sponsor.tree-referenceable-nodes", token, Map.of("limit", 500));
-        // The platform's graph Takers light, in effect, for any Sponsor (no operator needed); never a Sponsor's graph.
+        // The platform's graph Takers light, in effect, for any Sponsor: the editor reads it for the names of the
+        // references a version in effect has (Q118: it no longer offers them); never a Sponsor's graph.
         assertThat(offered).filteredOn(row -> gate.treeId().equals(row.get("treeId"))).singleElement()
             .satisfies(row -> assertThat(row).containsEntry("nodeId", gate.nodeId()));
         assertThat(offered).noneMatch(row -> own.treeId().equals(row.get("treeId")));
-        // What it offers the draft's rules accept: a draft naming the node saves without problems.
-        String other = sponsorToken(newSponsor(unique("s-fs3e-ref-draft")));
-        Map<String, Object> tree = run(TreeProcesses.CREATE, other, body("ownerKind", "SPONSOR", "name", name("Ref")));
-        assertThat(items("qb.sponsor.tree-referenceable-nodes", other, Map.of("limit", 500)))
-            .extracting(row -> row.get("nodeId")).contains(gate.nodeId());
-        Map<String, Object> saved = save(other, tree, List.of(node(null, "after", "After the gate",
+
+        // Q118: a new reference to another graph's node is a problem; the draft cannot be submitted with it.
+        Map<String, Object> tree = run(TreeProcesses.CREATE, token, body("ownerKind", "SPONSOR", "name", name("Ref")));
+        Map<String, Object> saved = save(token, tree, List.of(node(null, "after", "After the gate",
             all(lit(gate.nodeId(), true), passed()))));
-        assertThat((List<?>) saved.get("problems")).isEmpty();
+        assertThat((List<?>) saved.get("problems")).singleElement().satisfies(problem -> assertThat(
+            (Map<String, Object>) problem).containsEntry("code", TreeRules.OTHER_GRAPH).containsEntry("params",
+            Map.of("node", gate.nodeId())));
+        assertThat(codes(refused(TreeProcesses.SUBMIT, token, body("treeId", tree.get("treeId"), "baseRevision",
+            saved.get("revision")), 422))).contains(TreeRules.OTHER_GRAPH);
+
+        // A version in effect that names it (made before Q118) keeps it: the same condition saves and submits.
+        execute("UPDATE qb_tree_node_def SET condition = ? WHERE version_id::text = (SELECT current_version_id::text "
+            + "FROM qb_tree WHERE tree_id::text = ?) AND node_id::text = ?", "{\"op\":\"ALL\",\"items\":[{\"node\":\""
+            + gate.nodeId() + "\",\"beforeAnswer\":true},{\"passed\":true}]}", own.treeId(), own.basics());
+        Map<String, Object> ownTree = body("treeId", own.treeId(), "revision", query("SELECT revision FROM qb_tree "
+            + "WHERE tree_id::text = ?", own.treeId()).getFirst().get("revision"));
+        Map<String, Object> kept = save(token, ownTree, List.of(
+            node(own.basics(), null, "Basics", all(lit(gate.nodeId(), true), passed())),
+            node(own.advanced(), null, "Advanced", all(lit(own.basics(), true), passed())),
+            node(own.expert(), null, "Expert", all(lit(own.basics(), false), lit(own.advanced(), false)))));
+        assertThat((List<?>) kept.get("problems")).isEmpty();
+        // Naming it from another node is new.
+        Map<String, Object> added = save(token, body("treeId", own.treeId(), "revision", kept.get("revision")),
+            List.of(node(own.basics(), null, "Basics", all(lit(gate.nodeId(), true), passed())),
+                node(own.advanced(), null, "Advanced", all(lit(own.basics(), true), lit(gate.nodeId(), true),
+                    passed())),
+                node(own.expert(), null, "Expert", all(lit(own.basics(), false), lit(own.advanced(), false)))));
+        assertThat((List<?>) added.get("problems")).singleElement().satisfies(problem -> assertThat(
+            (Map<String, Object>) problem).containsEntry("nodeId", own.advanced())
+            .containsEntry("code", TreeRules.OTHER_GRAPH));
     }
 
     @Test
@@ -238,6 +285,46 @@ class TreeStatesIT extends TreeItSupport {
     }
 
     @Test
+    void theMapsPageReadsHowManyHaveLitEachNodeFromTheMinimumGroupUp() {
+        String sponsor = newSponsor(unique("s-q122d-count"));
+        credit(sponsor, 10_000);
+        Map3 map = map(sponsor);
+        String basics = liveBound(sponsor, "Count basics", map.treeId(), map.basics());
+        List<String> takers = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            String userId = newTaker(unique("t-q122d-count-" + i), "JP");
+            assertThat(play(userId, basics, true, true)).containsEntry("passed", true);
+            takers.add(userId);
+        }
+        deliverEvents();
+        String mine = taker(takers.getFirst());
+        // Under the minimum group (5): no count at all.
+        assertThat(litCounts(mine, map.treeId())).isEmpty();
+        setParam(com.jabiz.quizbuks.setup.QbParams.STATS_MIN_GROUP, "3");
+        try {
+            // From it up: the lit node only, by person.
+            assertThat(litCounts(mine, map.treeId())).singleElement().satisfies(row -> {
+                assertThat(row).containsEntry("nodeId", map.basics());
+                assertThat(((Number) row.get("litCount")).intValue()).isEqualTo(3);
+            });
+            // A graph that is not one Takers see in effect has none.
+            assertThat(litCounts(mine, UUID.randomUUID().toString())).isEmpty();
+        } finally {
+            setParam(com.jabiz.quizbuks.setup.QbParams.STATS_MIN_GROUP, "5");
+        }
+        // The node rows carry the achievement columns (none granted here) and the map row the Sponsor's page handle.
+        assertThat(graph(mine, map.treeId())).allSatisfy(row -> assertThat(row)
+            .containsKeys("achievementId", "achievementName").containsEntry("achievementId", null));
+        assertThat(items("qb.app.trees", mine, Map.of("limit", 500)))
+            .filteredOn(row -> map.treeId().equals(row.get("treeId"))).singleElement()
+            .satisfies(row -> assertThat(row).containsKeys("sponsorAvatar", "sponsorHandle"));
+    }
+
+    private List<Map<String, Object>> litCounts(String token, String treeId) {
+        return items("qb.app.tree-lit-counts", token, Map.of("params", Map.of("treeId", treeId), "limit", 500));
+    }
+
+    @Test
     void theSponsorsPageListsItsGraphsToAnyoneSignedInOncePublished() {
         String sponsor = newSponsor(unique("s-fs3-page"));
         Map3 map = map(sponsor);
@@ -266,7 +353,7 @@ class TreeStatesIT extends TreeItSupport {
             .containsExactlyInAnyOrder(map.basics(), map.advanced(), map.expert());
         assertThat(publicTree(handle)).allSatisfy(row -> assertThat(row)
             .containsOnlyKeys("treeId", "ownerKind", "treeName", "treeDescription", "nodeId", "name", "description",
-                "condition", "seq", "refs")
+                "condition", "seq", "refs", "achievements")
             .containsEntry("treeId", map.treeId()));
         assertThat(publicTree(handle)).filteredOn(row -> map.expert().equals(row.get("nodeId"))).singleElement()
             .satisfies(row -> assertThat(String.valueOf(row.get("refs"))).contains(map.basics())

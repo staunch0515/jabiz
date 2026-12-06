@@ -23,6 +23,11 @@ public final class QbTrees {
     public static final String NODE_COUNT = "QbTreeNodeCount";
     /** Which nodes a node's condition in effect names (F-S2b1): who to evaluate when a node is lit. */
     public static final String NODE_REF = "QbTreeNodeRef";
+    /**
+     * Q118a2-2: which achievements a node's condition in effect asks for: who to evaluate when a person gets an
+     * achievement.
+     */
+    public static final String ACHIEVEMENT_REF = "QbTreeAchievementRef";
     /** A node lit by a person or a Sponsor (F-S2b1, written once). */
     public static final String LIT = "QbTreeLit";
     /** A lit record revoked (F-S2b, written once; the revocation itself comes in F-S2b2). */
@@ -43,6 +48,9 @@ public final class QbTrees {
     public static final String PUBLIC_VERSIONS = "urn:jabiz:dataset:public:" + VERSION;
     public static final String PUBLIC_NODE_DEFS = "urn:jabiz:dataset:public:" + NODE_DEF;
     public static final String PUBLIC_NODE_REFS = "urn:jabiz:dataset:public:" + NODE_REF;
+    /** Q118a2-2: the achievements the conditions in effect name, and their names (the Sponsor's page shows them). */
+    public static final String PUBLIC_ACHIEVEMENT_REFS = "urn:jabiz:dataset:public:" + ACHIEVEMENT_REF;
+    public static final String PUBLIC_ACHIEVEMENTS = "urn:jabiz:dataset:public:QbAchievement";
     public static final String MY_REVOCATIONS = "urn:jabiz:dataset:me:" + REVOCATION;
     /** F-S4b: a Sponsor's own lit records and revocations (the subject is the caller as a Sponsor), read only. */
     public static final String MY_SPONSOR_LITS = "urn:jabiz:dataset:me-sponsor:" + LIT;
@@ -58,6 +66,7 @@ public final class QbTrees {
     public static final String SUBJECT_DICTIONARY = "urn:jabiz:dict:quizbuks:tree-subject";
     public static final String STATUS_DICTIONARY = "urn:jabiz:dict:quizbuks:tree-status";
     public static final String VERSION_STATUS_DICTIONARY = "urn:jabiz:dict:quizbuks:tree-version-status";
+    public static final String KIND_DICTIONARY = "urn:jabiz:dict:quizbuks:tree-kind";
     public static final String LIT_SUBJECT_DICTIONARY = "urn:jabiz:dict:quizbuks:tree-lit-subject";
     public static final String REVOKE_STATUS_DICTIONARY = "urn:jabiz:dict:quizbuks:tree-revoke-status";
 
@@ -168,6 +177,9 @@ public final class QbTrees {
         eb.field("remindedAt", f -> f.physicalColumn("reminded_at").processOnly()
             .asTemporal(TemporalRole.EVENT_TIME));
         eb.field("rejectReason", f -> f.physicalColumn("reject_reason").processOnly().asText(REASON_LENGTH, true));
+        // Q118a2-2: how the Takers' page lays the graph out (TreeRules.KINDS; a tier graph is a Sponsor's own only).
+        eb.field("kind", f -> f.physicalColumn("kind").required(true).processOnly()
+            .asCode(KIND_DICTIONARY, TreeRules.KINDS.toArray(String[]::new)));
         eb.field("editedAt", f -> f.physicalColumn("edited_at").required(true).processOnly()
             .asTemporal(TemporalRole.EVENT_TIME));
         eb.field("version", f -> f.physicalColumn("version").asVersion());
@@ -203,6 +215,8 @@ public final class QbTrees {
         // F-S5a: the version in effect's certificate lighting the node issues (its name by language); none for none.
         eb.field("certificateNames", f -> f.physicalColumn("certificate_names").processOnly()
             .apply(I18nText.of(NAME_LENGTH)));
+        // Q118a2: the version in effect's achievement lighting the node grants (a Sponsor's graph's); none for none.
+        eb.field("achievementId", f -> f.physicalColumn("achievement_id").processOnly().asText(ID_LENGTH));
         // F-S2b1: the version in effect's condition (TreeCondition#toMap as JSON), which lighting evaluates.
         eb.field("condition", f -> f.physicalColumn("condition").processOnly().asText(null, true));
         eb.field("version", f -> f.physicalColumn("version").asVersion());
@@ -255,6 +269,9 @@ public final class QbTrees {
         // F-S5a: the name of the certificate lighting the node issues, by language (a platform template's or a Sponsor's
         // own graph's; a copy keeps its template's); none for no certificate.
         eb.field("certificateNames", f -> f.physicalColumn("certificate_names").apply(I18nText.of(NAME_LENGTH)));
+        // Q118a2: the achievement lighting the node grants, from the Sponsor's catalog (a Sponsor's own graph only); its
+        // name is then the certificate's (certificateNames, written from it); none for none.
+        eb.field("achievementId", f -> f.physicalColumn("achievement_id").asText(ID_LENGTH));
         eb.field("version", f -> f.physicalColumn("version").asVersion());
         eb.unique("uk_qb_tree_node_def", "versionId", "nodeId");
         eb.listView("default", lv -> lv
@@ -286,6 +303,25 @@ public final class QbTrees {
             .defaultSort("nodeId", true));
     });
 
+    public static final EntityDefinition ACHIEVEMENT_REF_ENTITY = EntityDefinition.define(ACHIEVEMENT_REF, eb -> {
+        eb.physicalTable("qb_tree_achievement_ref");
+        eb.primaryKey("rowId");
+        eb.field("rowId", f -> f.physicalColumn("row_id").immutable(true).required(true).generated(true)
+            .asSemanticIdentity("urn:jabiz:entity:quizbuks:tree-achievement-ref"));
+        eb.field("treeId", f -> f.physicalColumn("tree_id").immutable(true).required(true).asText(ID_LENGTH));
+        eb.field("nodeId", f -> f.physicalColumn("node_id").immutable(true).required(true).asText(ID_LENGTH));
+        // An achievement the condition asks for (the owner's or the official Sponsor's).
+        eb.field("achievementId", f -> f.physicalColumn("achievement_id").immutable(true).required(true)
+            .asText(ID_LENGTH));
+        eb.field("version", f -> f.physicalColumn("version").asVersion());
+        eb.unique("uk_qb_tree_achievement_ref", "treeId", "nodeId", "achievementId");
+        eb.listView("default", lv -> lv
+            .columns("treeId", "nodeId", "achievementId")
+            .filters("treeId", "nodeId", "achievementId")
+            .sorts("nodeId")
+            .defaultSort("nodeId", true));
+    });
+
     public static final EntityDefinition LIT_ENTITY = EntityDefinition.define(LIT, eb -> {
         eb.physicalTable("qb_tree_lit_version");
         eb.primaryKey("litId");
@@ -308,6 +344,8 @@ public final class QbTrees {
         // none for no certificate.
         eb.field("certificateNames", f -> f.physicalColumn("certificate_names").immutable(true)
             .apply(I18nText.of(NAME_LENGTH)));
+        // Q118a2: the achievement the lighting earns, frozen when lit (the node row's); none for none.
+        eb.field("achievementId", f -> f.physicalColumn("achievement_id").immutable(true).asText(ID_LENGTH));
         eb.temporal(t -> t.allowScheduled(false).writeOnce());
         eb.listView("default", lv -> lv
             .columns("subjectKind", "subjectId", "treeId", "nodeId", "litAt")

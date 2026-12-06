@@ -3,7 +3,7 @@ import { signInAdmin } from './admin'
 import { completeQuiz } from './content'
 import { contentAdmin } from './legal'
 import { fundedSponsor, searchHome, taker, untilLive } from './play'
-import { decideReview, livePublication, publicationOf } from './publishing'
+import { decideReview, livePublication, publicationOf, saveAndCheck } from './publishing'
 import {
   expect,
   expectAccessible,
@@ -100,8 +100,10 @@ test('headquarters add topics, a sponsor uses them, and strict mode keeps only t
   const base = unique('Topics run ')
   const quiz = await completeQuiz(request, sponsor.token, { title: unique('Topical quiz ') })
   await signIn(page, '/sponsor/', sponsor.email)
-  await expect(page.getByTestId('dashboard-status')).toBeVisible()
+  await expect(page.getByTestId('today-status')).toBeVisible()
   await page.goto(`/sponsor/quizzes/${quiz.quizId}`)
+  // Q119b: the topics are a section of the editor of their own.
+  await page.getByTestId('tab-topics').click()
   const quizTopics = page.getByTestId('quiz-topics')
   await expect(quizTopics).toBeVisible()
   await pickWord(page, 'quiz-topics-add', first.english)
@@ -125,9 +127,9 @@ test('headquarters add topics, a sponsor uses them, and strict mode keeps only t
     endAt: new Date(now + 7 * 86_400_000).toISOString(), passScore: 1, budgetCap: 500, maxWinners: 5,
     tiers: [{ fromScore: 0, toScore: 0, reward: 0 }, { fromScore: 1, toScore: 2, reward: 20 }] })
   const matchingId = draft.publicationId as string
-  await page.goto(`/sponsor/publications/${matchingId}`)
+  await page.goto(`/sponsor/publications/${matchingId}?section=name`)
   const wizard = page.getByTestId('publication-wizard')
-  await expect(wizard).toHaveAttribute('data-step', '0')
+  await expect(wizard).toHaveAttribute('data-section', 'name')
   const field = page.getByTestId('publication-topics')
   await expect(field.getByTestId(`publication-topic-${first.code}`)).toContainText(first.english)
   await expect(field.getByTestId('publication-version-custom-0')).toContainText('homemade lemonade')
@@ -135,10 +137,7 @@ test('headquarters add topics, a sponsor uses them, and strict mode keeps only t
   await expect(field.getByTestId(`publication-topic-${second.code}`)).toContainText(second.english)
   await expect(page.getByTestId('publication-topics-count')).toContainText('3')
   await expectAccessible(page, 'console publication topics')
-  for (const step of ['1', '2', '3']) {
-    await page.getByTestId('publication-next').click()
-    await expect(wizard).toHaveAttribute('data-step', step)
-  }
+  await saveAndCheck(page)
   // Saved with the draft (the column holds the changes' JSON).
   const changes = (await publicationOf(request, sponsor.token, matchingId)).topicChanges
   expect(JSON.parse(String(changes))).toMatchObject({ add: [second.code] })
@@ -171,10 +170,11 @@ test('headquarters add topics, a sponsor uses them, and strict mode keeps only t
   const strict = section.getByTestId('strict-topics-switch')
   // Strict mode needs a liked topic first.
   await expect(strict).toBeDisabled()
-  await expect(section.getByTestId('strict-topics-needs')).toBeVisible()
+  // Said under the switch (board ㉛), the topics pills that are pressed.
+  await expect(section.getByTestId('strict-topics')).toContainText('Choose at least one topic first.')
   const liked = section.getByTestId(`liked-topic-${second.code}`)
   await liked.click()
-  await expect(liked).toBeChecked()
+  await expect(liked).toHaveAttribute('aria-pressed', 'true')
   await expect(strict).toBeEnabled()
   await strict.click()
   await expect(strict).toBeChecked()

@@ -691,7 +691,7 @@ final class PublicationEditing {
         card.put("publisherId", publication.get("publisherId"));
         card.put("status", status);
         for (String field : List.of("regions", "startAt", "endAt", "name", "versionId", "maxReward", "fullScore",
-            "passScore", "timeLimitSec", "budgetCap", "maxWinners", "redeemDescription", "digitalDelivery",
+            "passScore", "timeLimitSec", "budgetCap", "maxWinners", "redeemDescription", "prizeName", "digitalDelivery",
             "digitalDescription", "digitalSendDays", "sealedDigitalContent", "referral", "pickCount",
             // F-S7: and how many of each difficulty.
             "pickByDifficulty",
@@ -835,7 +835,8 @@ final class PublicationEditing {
             (String) values.get("digitalDescription"), values.get("sealedDigitalContent") != null,
             ReferralPolicy.fromJson(values.get("referral")), integer(values.get("pickCount")),
             money(values.get("entryFee")),
-            com.jabiz.quizbuks.content.QuestionDifficulty.parseQuotas(values.get("pickByDifficulty")));
+            com.jabiz.quizbuks.content.QuestionDifficulty.parseQuotas(values.get("pickByDifficulty")),
+            (String) values.get("prizeName"));
     }
 
     /**
@@ -863,7 +864,8 @@ final class PublicationEditing {
         return PublicationLanguages.problems(PublicationLanguages.offered(values.get("languages"), base),
             PublicationLanguages.parse(values.get("translations")),
             PublicationLanguages.sources((String) values.get("name"), (String) values.get("redeemDescription"),
-                (String) values.get("digitalDescription"), ReferralPolicy.fromJson(values.get("referral"))),
+                (String) values.get("digitalDescription"), ReferralPolicy.fromJson(values.get("referral")),
+                (String) values.get("prizeName")),
             String.valueOf(base), PublicationLanguages.ofVersion(version.get("languages"), base));
     }
 

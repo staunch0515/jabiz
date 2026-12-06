@@ -2,7 +2,7 @@ import { runQuery } from '@jabiz/client'
 import { ASSET_TEMPLATE } from './ids'
 
 /*
- * The usage shown on the asset library (F-C2, docs/quizbuks/plans/impl/F-C2.md): the latest daily snapshot of what the
+ * The usage shown on Media & texts (F-C2, docs/quizbuks/plans/impl/F-C2.md): the latest daily snapshot of what the
  * sponsor occupies (`qb.sponsor.usage`), and each asset's size and places (`qb.sponsor.asset-stats`). Only shown and
  * noticed: nothing is refused or charged in the first launch.
  */
@@ -43,6 +43,9 @@ export interface AssetStats {
   fileBytes: number
   textBytes: number
   uses: number
+  /** Q119i: of those, the places holding a copy older than the asset, and the publications (a prize card's places). */
+  staleUses: number
+  publicationUses: number
 }
 
 /** By asset id. A library holds at most `qb.assets.max-count` (1,000 by default) assets: read a page at a time. */
@@ -56,6 +59,8 @@ export async function readAssetStats(): Promise<Map<string, AssetStats>> {
         fileBytes: Number(row.fileBytes) || 0,
         textBytes: Number(row.textBytes) || 0,
         uses: Number(row.uses) || 0,
+        staleUses: Number(row.staleUses) || 0,
+        publicationUses: Number(row.publicationUses) || 0,
       })
     }
     if (items.length < page) break

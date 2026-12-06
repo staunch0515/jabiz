@@ -186,7 +186,8 @@ public final class QuizEditing {
                     Boolean.TRUE.equals(option.get("correct"))));
             }
             q.add(new QuizSnapshot.Question(q.size() + 1, question.get("stem"), uuid(question.get("image")),
-                (int) number(question.get("points")), list, question.get("selection"), question.get("difficulty")));
+                (int) number(question.get("points")), list, question.get("selection"), question.get("difficulty"),
+                question.get("explanation")));
         }
         Object limit = quiz.get("timeLimitSec");
         // F-S7: a quiz is shuffled unless set otherwise (a quiz read without the setting is shuffled too).

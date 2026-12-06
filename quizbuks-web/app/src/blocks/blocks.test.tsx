@@ -120,15 +120,19 @@ describe('blocking (F-S8)', () => {
     expect(await screen.findByTestId('feed-card')).toBeInTheDocument()
   })
 
-  it('offers the same menu in the vertical mode, which moves on (here: closes) after a block', async () => {
+  it('offers not interested and the Sponsor in the video mode\'s menu (Q120d), which moves on (here: closes) after a block', async () => {
     const vertical = { ...CARD, video: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', videoVertical: true }
     const { calls } = server({ card: vertical })
     window.history.replaceState(null, '', '/?shorts=p-1')
     render(<App />)
     const viewer = await screen.findByTestId('shorts-viewer')
-    await userEvent.click(within(viewer).getByTestId('block-menu'))
-    await userEvent.click(await screen.findByTestId('block-PROVIDER'))
-    await waitFor(() => expect(calls('QB_BLOCK_ADD')).toEqual([{ publicationId: 'p-1', kind: 'PROVIDER' }]))
+    await userEvent.click(within(viewer).getByTestId('shorts-more'))
+    const menu = await screen.findByTestId('shorts-menu')
+    expect(within(menu).getByTestId('shorts-menu-block-sponsor')).toHaveTextContent('Block Neko Co')
+    // Board ⑤ has these two; the quiz's rounds and the video provider stay on the card's and the start page's menu.
+    expect(within(menu).queryByTestId('block-PROVIDER')).toBeNull()
+    await userEvent.click(within(menu).getByTestId('shorts-menu-not-interested'))
+    await waitFor(() => expect(calls('QB_BLOCK_ADD')).toEqual([{ publicationId: 'p-1', kind: 'PUBLICATION' }]))
     await waitFor(() => expect(screen.queryByTestId('shorts-viewer')).toBeNull())
     document.body.style.overflow = ''
   })
@@ -176,7 +180,8 @@ describe('blocking (F-S8)', () => {
     const { container } = render(<App />)
     const section = await screen.findByTestId('account-blocks')
     expect(section).toHaveTextContent('Blocked')
-    const items = await within(section).findAllByTestId('block-list-item')
+    const list = screen.getByTestId('block-list')
+    const items = await within(list).findAllByTestId('block-list-item')
     expect(items.map((item) => item.dataset.kind)).toEqual(['SPONSOR', 'PUBLICATION', 'QUIZ'])
     expect(items[0]).toHaveTextContent('Neko Co')
     expect(within(items[1]).getByTestId('block-list-name')).toHaveAttribute('href', expect.stringContaining('/p/p-2'))
@@ -184,14 +189,14 @@ describe('blocking (F-S8)', () => {
     await expectAccessible(container)
     await userEvent.click(within(items[1]).getByRole('button', { name: 'Unblock Dogs' }))
     await waitFor(() => expect(calls('QB_BLOCK_REMOVE')).toEqual([{ blockId: 'b-2' }]))
-    await waitFor(() => expect(within(section).getAllByTestId('block-list-item')).toHaveLength(2))
+    await waitFor(() => expect(within(list).getAllByTestId('block-list-item')).toHaveLength(2))
   })
 
   it('says when nothing is blocked', async () => {
     server()
     window.history.replaceState(null, '', '/account/blocks')
     render(<App />)
-    expect(await screen.findByTestId('block-list-empty')).toHaveTextContent('You have not blocked anything.')
+    expect(await screen.findByTestId('block-list-empty')).toHaveTextContent('Nothing blocked.')
   })
 })
 

@@ -105,13 +105,13 @@ test.describe.serial('the first launch\'s loop', () => {
 
     // Sora's page shows the whole map.
     await signIn(page, '/sponsor/', sora.email)
-    await expect(page.getByTestId('dashboard-status')).toBeVisible()
-    await openArea(page, 'publications', 'map')
-    const map = page.getByTestId('tree-map').getByTestId('knowledge-map')
+    await expect(page.getByTestId('today-status')).toBeVisible()
+    await openArea(page, 'skills')
+    const map = page.getByTestId('skill-canvas')
     await expect(map).toBeVisible()
-    await expect(map.locator('[data-testid="knowledge-map-node"]')).toHaveCount(2)
-    await expect(map.getByText('Coffee basics')).toBeVisible()
-    await expect(map.getByText('Latte art')).toBeVisible()
+    await expect(map.locator('[data-testid="skill-node"]:visible')).toHaveCount(2)
+    await expect(map.locator('[data-testid="skill-node"]:visible', { hasText: 'Coffee basics' })).toBeVisible()
+    await expect(map.locator('[data-testid="skill-node"]:visible', { hasText: 'Latte art' })).toBeVisible()
     await accessibleInBoth(page, 'sponsor map in effect')
   })
 
@@ -213,7 +213,7 @@ test.describe.serial('the first launch\'s loop', () => {
         expect(mail.subject).toBe(`Your publication "${name}" is approved`)
       }
       await signIn(page, '/sponsor/', sora.email)
-      await expect(page.getByTestId('dashboard-status')).toBeVisible()
+      await expect(page.getByTestId('today-status')).toBeVisible()
       await page.goto('/sponsor/publications')
       for (const made of [basics, advanced]) {
         await expect(page.locator(`[data-testid="publication-row"][data-publication="${made.publicationId}"]`))
@@ -237,53 +237,53 @@ test.describe.serial('the first launch\'s loop', () => {
         await page.goto(`/taker/p/${advanced!.publicationId}`)
         await expect(page.getByTestId('detail-not-found')).toBeVisible()
 
-        // The map: the basics can be answered, the advanced node is locked and says what it waits for.
+        // The skills (Q122d ⑱): the basics can be challenged, the advanced skill is locked and says what it waits for.
         await page.goto(`/taker/maps/${map!.treeId}`)
-        const graph = page.getByTestId('knowledge-map')
-        const basicsNode = graph.locator(`[data-testid="knowledge-map-node"][data-node-id="${map!.basics}"]`)
-        const advancedNode = graph.locator(`[data-testid="knowledge-map-node"][data-node-id="${map!.advanced}"]`)
-        await expect(basicsNode).toHaveAttribute('data-state', 'CAN_ANSWER')
-        await expect(advancedNode).toHaveAttribute('data-state', 'LOCKED')
-        await advancedNode.click()
-        await expect(page.getByTestId('knowledge-map-unmet')).toContainText('Coffee basics')
-        await expect(page.getByTestId('knowledge-map-startable')).toHaveCount(0)
-        await accessibleInBoth(page, 'app map with a locked node')
+        const rowOf = (node: string) => page.locator(`[data-testid="node-row"][data-node="${node}"]`)
+        await expect(rowOf(map!.basics)).toHaveAttribute('data-state', 'CAN_ANSWER')
+        await expect(rowOf(map!.advanced)).toHaveAttribute('data-state', 'LOCKED')
+        await expect(rowOf(map!.advanced).getByTestId('node-row-summary')).toContainText('Coffee basics')
+        await expect(page.getByText(advanced!.name)).toHaveCount(0)
+        await accessibleInBoth(page, 'app skills with a locked one')
 
-        // From the basics node to its publication, and through it from the page.
-        await basicsNode.click()
-        await page.getByTestId('map-publication').filter({ hasText: basics!.name }).click()
+        // From the basics skill (the centre view) to its publication, and through it from the page.
+        await rowOf(map!.basics).getByRole('button').click()
+        await expect(page.getByTestId('center-view')).toHaveAttribute('data-center', map!.basics)
+        await page.getByTestId('node-publication').filter({ hasText: basics!.name }).click()
         await expect(page.getByTestId('detail-name')).toHaveText(basics!.name)
-        await expect(page.getByTestId('detail-node-state')).toHaveAttribute('data-lit', 'false')
+        // Q121b (board ②): the skill point it lights, while the node is not lit.
+        await expect(page.getByTestId('detail-outcome-skills')).toBeVisible()
         await page.getByTestId('detail-start').click()
         await expect(page).toHaveURL(/\/play\/[^/]+$/)
-        await expect(page.getByTestId('play-progress')).toHaveText('Question 1 of 3')
+        await expect(page.getByTestId('play-progress')).toHaveText('Question 1 of 3 · 0 answered')
         await accessibleInBoth(page, 'app play, first question')
         const first = await answerQuiz(page, 3)
         basics!.attemptId = first.attemptId
         await expect(page.getByTestId('result-reward')).toHaveAttribute('data-status', 'DIGITAL')
         await accessibleInBoth(page, 'app result, basics passed')
 
-        // "Me", then the maps: Sora's map is in the list, one node lit; its map has the basics lit and the advanced
-        // node open (the lighting follows the answering by an event).
+        // "Me", then the skills: Sora's map is one of the maps, one node lit ("1/2" on its tab); the basics lit and
+        // the advanced skill open (the lighting follows the answering by an event).
         await openTakerArea(page, 'me')
-        // Q113d-2: a tab of My page, which leads to the maps' own page.
+        // Q113d-2: a tab of My page, which leads to the skills' own page.
         await page.getByTestId('page-tab-maps').click()
         await page.getByTestId('me-maps-all').click()
         await expect(page).toHaveURL(/\/taker\/maps$/)
-        const item = page.locator(`[data-testid="maps-item"][data-tree="${map!.treeId}"]`)
+        const tab = page.locator(`[data-testid="map-tab"][data-tree="${map!.treeId}"]`)
         await expect.poll(async () => {
           await page.reload()
-          return (await item.getByTestId('maps-progress').textContent({ timeout: 5_000 }).catch(() => '')) ?? ''
-        }, { message: 'one node lit', timeout: 30_000 }).toContain('1 of 2 nodes lit')
-        await item.click()
-        await expect(basicsNode).toHaveAttribute('data-state', 'LIT')
-        await expect(advancedNode).toHaveAttribute('data-state', 'CAN_ANSWER')
-        await advancedNode.click()
-        await expect(page.getByTestId('knowledge-map-startable')).toContainText(advanced!.name)
-        await accessibleInBoth(page, 'app map, basics lit')
+          return (await tab.textContent({ timeout: 5_000 }).catch(() => '')) ?? ''
+        }, { message: 'one node lit', timeout: 30_000 }).toMatch(/1\/2$/)
+        await tab.click()
+        // The page remembers the centre view opened above: back to the list.
+        await page.getByTestId('map-view-list').click()
+        await expect(rowOf(map!.advanced)).toHaveAttribute('data-state', 'CAN_ANSWER')
+        await page.getByTestId('node-lit-toggle').click()
+        await expect(rowOf(map!.basics)).toHaveAttribute('data-state', 'LIT')
+        await accessibleInBoth(page, 'app skills, basics lit')
 
-        // The advanced one, from its node.
-        await page.getByTestId('map-publication').filter({ hasText: advanced!.name }).click()
+        // The advanced one, from its row's "Challenge".
+        await rowOf(map!.advanced).getByTestId('node-challenge').click()
         await expect(page.getByTestId('detail-name')).toHaveText(advanced!.name)
         await page.getByTestId('detail-start').click()
         const second = await answerQuiz(page, 3)
@@ -292,10 +292,12 @@ test.describe.serial('the first launch\'s loop', () => {
         await page.goto(`/taker/maps/${map!.treeId}`)
         await expect.poll(async () => {
           await page.reload()
-          return (await advancedNode.getAttribute('data-state', { timeout: 5_000 }).catch(() => '')) ?? ''
-        }, { message: 'the whole map is lit', timeout: 30_000 }).toBe('LIT')
-        await expect(basicsNode).toHaveAttribute('data-state', 'LIT')
-        await accessibleInBoth(page, 'app map, all lit')
+          return (await page.getByTestId('map-progress').textContent({ timeout: 5_000 }).catch(() => '')) ?? ''
+        }, { message: 'the whole map is lit', timeout: 30_000 }).toMatch(/^2 lit/)
+        await page.getByTestId('node-lit-toggle').click()
+        await expect(rowOf(map!.basics)).toHaveAttribute('data-state', 'LIT')
+        await expect(rowOf(map!.advanced)).toHaveAttribute('data-state', 'LIT')
+        await accessibleInBoth(page, 'app skills, all lit')
         // The same two attempts, as the server has them (the questions were each Rin's own order).
         expect(first.order.slice().sort()).toEqual(CAPITALS.map((question) => question.stem).sort())
         expect(await run(request, rin.token, 'QB_ATTEMPT_RESULT', { attemptId: first.attemptId }))
@@ -340,13 +342,15 @@ test.describe.serial('the first launch\'s loop', () => {
 
         // Sora makes Kai her staff member (his ID is the one "Me" shows him).
         await signIn(page, '/sponsor/', sora.email)
-        await expect(page.getByTestId('dashboard-status')).toBeVisible()
-        await openArea(page, 'hub', 'staff')
-        await page.getByTestId('staff-id').fill(kai.userId)
+        await expect(page.getByTestId('today-status')).toBeVisible()
+        await openArea(page, 'company', 'staff')
+        // Q121e ㉝: by his short staff code, the one "Me" shows him.
+        const kaiCode = (await run(request, kai.token, 'QB_STAFF_CODE_GET', {})).code as string
+        await page.getByTestId('staff-id').fill(kaiCode)
         await page.getByTestId('staff-find').click()
         await expect(page.getByTestId('staff-candidate')).toContainText('Kai')
         await page.getByTestId('staff-add-confirm').click()
-        await expect(page.getByTestId('staff-row').filter({ hasText: kai.userId })).toBeVisible()
+        await expect(page.getByTestId('staff-row').filter({ hasText: 'Kai' })).toBeVisible()
 
         // Kai at the counter; Rin shows her pass, and Kai types the digits read out.
         await signIn(staff.page, '/taker/', kai.email)
@@ -355,33 +359,38 @@ test.describe.serial('the first launch\'s loop', () => {
         await expect(staff.page.getByTestId('staff-desk')).toBeVisible()
         await accessibleInBoth(staff.page, 'app staff counter')
         await openTakerArea(taker.page, 'scan')
+        await taker.page.getByTestId('scan-tab-pass').click()
         await taker.page.getByTestId('pass-show').click()
-        await expect(taker.page.getByTestId('pass-dialog')).toBeVisible()
-        const digits = (await taker.page.getByTestId('pass-digits').textContent())!.trim()
-        expect(digits).toMatch(/^\d{3} \d{3}$/)
+        await expect(taker.page.getByTestId('pass-page')).toBeVisible()
+        await expect(taker.page.getByTestId('pass-digits')).toHaveText(/\d{3} \d{3}$/)
+        const digits = (await taker.page.getByTestId('pass-digits').textContent())!.match(/\d{3} \d{3}/)![0]
         await accessibleInBoth(taker.page, 'app pass')
+        // ㊱b: the counter's "看领奖码" tab takes the digits read out.
+        await staff.page.getByTestId('staff-tab-look').click()
         await staff.page.getByTestId('staff-pass-digits').fill(digits)
         await staff.page.getByTestId('staff-pass-read').click()
         const prize = staff.page.getByTestId('pass-prize')
         await expect(prize).toContainText('A latte at our counter')
-        await expect(prize.getByTestId('pass-prize-taker')).toHaveText('Rin')
+        // A staff member sees only the name's first character (Q121e).
+        await expect(prize.getByTestId('pass-prize-taker')).toHaveText('R**')
         await accessibleInBoth(staff.page, 'app counter, prize read')
         await staff.page.getByTestId('pass-hand-over').click()
         await expect(staff.page.getByTestId('pass-next')).toBeVisible()
         await expect(staff.page.getByTestId('pass-hand-over')).toHaveCount(0)
 
-        // Handed over: Rin's result and Sora's list agree, and the list has Kai's name.
-        await taker.page.keyboard.press('Escape')
+        // Handed over: Rin's pass page says so (㊶), her result and Sora's list agree, and the list has Kai's name.
+        await expect(taker.page.getByTestId('pass-collected')).toBeVisible({ timeout: 15_000 })
         await expect.poll(async () => {
           await taker.page.goto(`/taker/result/${advanced!.attemptId}`)
           return taker.page.getByTestId('result-reward').getAttribute('data-redeem-status')
         }, { message: 'the prize is handed over', timeout: 30_000 }).toBe('REDEEMED')
-        const code = ((await run(request, rin.token, 'QB_ATTEMPT_RESULT', { attemptId: advanced!.attemptId }))
-          .redeem as { code: string }).code
-        await page.goto('/sponsor/prizes/redeem')
-        const row = page.getByTestId('redemption-row').filter({ hasText: code })
-        await expect(row).toHaveAttribute('data-status', 'REDEEMED')
-        await expect(row.getByTestId('redemption-staff')).toContainText('Kai')
+        await page.goto('/sponsor/scholars/prizes')
+        // Q119e (S15–17): among today's done, handed over by Kai.
+        // Rin's digital prize is done today too: the row handed over at the counter is the store one.
+        const row = page.getByTestId('prizes-done').locator('[data-testid="prize-done-row"][data-kind="STORE"]')
+          .filter({ hasText: 'Rin' })
+        await expect(row).toHaveAttribute('data-how', 'STAFF')
+        await expect(row).toContainText('Kai')
         await accessibleInBoth(page, 'sponsor redeemed prizes')
       } finally {
         await taker.close()
@@ -402,16 +411,19 @@ test.describe.serial('the first launch\'s loop', () => {
         await signIn(page, '/taker/', rin.email)
         await expect(page.getByTestId('home')).toBeVisible()
         await page.goto('/taker/account/certificates')
-        const item = page.getByTestId('certificate-item').filter({ hasText: certificate })
+        // ⑲ (Q123b): an achievement held, with how it was earned and who issues it, leading to its own page ⑲c.
+        const item = page.getByTestId('achievement-held').filter({ hasText: certificate })
         await expect(item).toBeVisible()
-        await expect(item.getByTestId('certificate-issuer')).toContainText(sora.company)
-        await expect(item.getByTestId('certificate-dates')).toContainText('Lit on')
-        await accessibleInBoth(page, 'app certificates')
+        await expect(item).toContainText(sora.company)
+        await expect(item).toHaveAttribute('href', `/taker/account/certificates/${issued.certificateId}`)
+        await accessibleInBoth(page, 'app achievements')
+        // ⑲c: the PDF is issued by its first download.
+        await item.click()
+        await expect(page.getByTestId('certificate-detail-issuer')).toContainText(sora.company)
         const downloading = page.waitForEvent('download')
-        await item.getByTestId('certificate-download').click()
-        const download = await downloading
-        expect(download.suggestedFilename()).toMatch(/\.pdf$/i)
-        expect(readFileSync(await download.path()!).subarray(0, 4).toString()).toBe('%PDF')
+        await page.getByTestId('certificate-download').click()
+        const file = await (await downloading).path()
+        expect(readFileSync(file).subarray(0, 4).toString()).toBe('%PDF')
       } finally {
         await close()
       }
@@ -445,13 +457,16 @@ test.describe.serial('the first launch\'s loop', () => {
         await signIn(page, '/taker/', rin.email)
         await expect(page.getByTestId('home')).toBeVisible()
         await page.goto(`/taker/maps/${platform.treeId}`)
-        const node = page.locator(`[data-testid="knowledge-map-node"][data-node-id="${platform.node}"]`)
+        const node = page.locator(`[data-testid="node-row"][data-node="${platform.node}"]`)
         await expect(node).toHaveAttribute('data-state', 'CAN_ANSWER')
         await pass(request, rin.token, publication.publicationId)
+        // Lit skills are folded under "已点亮": the owner's line says it first.
         await expect.poll(async () => {
           await page.reload()
-          return (await node.getAttribute('data-state', { timeout: 5_000 }).catch(() => '')) ?? ''
-        }, { message: 'the platform node is lit', timeout: 30_000 }).toBe('LIT')
+          return (await page.getByTestId('map-progress').textContent({ timeout: 5_000 }).catch(() => '')) ?? ''
+        }, { message: 'the platform node is lit', timeout: 30_000 }).toMatch(/^1 lit/)
+        await page.getByTestId('node-lit-toggle').click()
+        await expect(node).toHaveAttribute('data-state', 'LIT')
         await accessibleInBoth(page, 'app platform map, lit')
       } finally {
         await close()
@@ -506,19 +521,20 @@ test.describe.serial('the first launch\'s loop', () => {
 
         // Chika answers it on the challenges tab, from the keyboard, and passes.
         await signIn(page, '/sponsor/', chika.email)
-        await expect(page.getByTestId('dashboard-status')).toBeVisible()
-        await page.goto('/sponsor/profile/challenges')
+        await expect(page.getByTestId('today-status')).toBeVisible()
+        await page.goto('/sponsor/company/challenges')
         const map = page.locator(`[data-testid="challenge-map"][data-tree="${copy.treeId}"]`)
         await expect(map).toBeVisible()
-        await map.locator(`[data-testid="knowledge-map-node"][data-node-id="${template.node}"]`).click()
-        await expect(map.getByTestId('knowledge-map-grant')).toBeVisible()
+        // Q119g (S36): the road's rows, one per node; the node's row starts its challenge.
+        const node = map.locator(`[data-testid="challenge-node"][data-node="${template.node}"]`)
+        await expect(node.getByTestId('challenge-start')).toBeVisible()
         await accessibleInBoth(page, 'sponsor challenges')
-        await map.getByTestId('challenge-start').click()
+        await node.getByTestId('challenge-start').click()
         await expect(page.getByTestId('play-question')).toContainText('Capital of France?')
         await page.getByTestId('play-option').filter({ hasText: 'Paris' }).click()
         await page.getByTestId('play-submit').focus()
         await page.keyboard.press('Enter')
-        await page.getByRole('button', { name: 'Submit answers' }).last().click()
+        await page.getByTestId('play-confirm').getByRole('button', { name: 'Submit answers' }).click()
         const result = page.getByTestId('challenge-result')
         await expect(result).toHaveAttribute('data-passed', 'true')
         await expect(result.getByTestId('challenge-grant')).toBeVisible({ timeout: 60_000 })
@@ -542,8 +558,8 @@ test.describe.serial('the first launch\'s loop', () => {
             selected: q.options.filter((o) => o.text !== 'Paris').map((o) => o.no) })) })
         await signOut(page)
         await signIn(page, '/sponsor/', kei.email)
-        await expect(page.getByTestId('dashboard-status')).toBeVisible()
-        await page.goto(`/sponsor/profile/challenges/results/${started.attemptId}`)
+        await expect(page.getByTestId('today-status')).toBeVisible()
+        await page.goto(`/sponsor/company/challenges/results/${started.attemptId}`)
         await expect(page.getByTestId('challenge-result')).toHaveAttribute('data-passed', 'false')
         await expect(page.getByTestId('challenge-next')).toBeVisible()
       } finally {
@@ -650,7 +666,7 @@ test.describe.serial('the first launch\'s loop', () => {
 
       // Her publication's page lists it.
       await signIn(page, '/sponsor/', sora.email)
-      await expect(page.getByTestId('dashboard-status')).toBeVisible()
+      await expect(page.getByTestId('today-status')).toBeVisible()
       await page.goto(`/sponsor/publications/${made.publicationId}/fees`)
       await expect(page.getByTestId('publication-credit-note-number')).toHaveText(String(note!.creditNoteNo))
     } finally {
@@ -744,7 +760,7 @@ test.describe.serial('the first launch\'s loop', () => {
         await run(request, await adminToken(request), 'PARAM_SET', { key: 'qb.exposure.low-ratio', value: '0.5' })
         await signIn(page, '/sponsor/', sora.email)
         // Signed in first (the sign-in is not over when the form is sent), as step 7b does.
-        await expect(page.getByTestId('dashboard-status')).toBeVisible()
+        await expect(page.getByTestId('today-status')).toBeVisible()
         await page.goto(`/sponsor/publications/${slow.publicationId}/fees`)
         await expect(page.getByTestId('exposure-fee-price')).toContainText('20')
         await expect(page.getByTestId('exposure-fee-left')).toContainText('1 of 3 left')
@@ -778,7 +794,7 @@ test.describe.serial('the first launch\'s loop', () => {
       const restore = await rememberParams(request, [{ key: 'qb.fee.auto-pay.enabled', absent: 'false' }])
       try {
         await signIn(page, '/sponsor/', sora.email)
-        await expect(page.getByTestId('dashboard-status')).toBeVisible()
+        await expect(page.getByTestId('today-status')).toBeVisible()
         await page.goto('/sponsor/money/account')
         await expect(page.getByTestId('fee-account-total')).toBeVisible()
         // Off at the first launch: nothing is said.

@@ -4,11 +4,11 @@ import com.jabiz.job.JobDefinition;
 import com.jabiz.quizbuks.content.ContentCodes;
 import com.jabiz.quizbuks.sponsorpackage.PackageImportCodes;
 import com.jabiz.quizbuks.sponsorpackage.PackageImportProcesses;
-import com.jabiz.quizbuks.tree.TreeProcesses;
 import com.jabiz.runtime.job.JobRunner;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Import;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -20,11 +20,12 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Importing a sponsor package (F-C4, docs/quizbuks/plans/impl/F-C4.md): the record of each import, the steps run as the
- * pages' processes in the same transaction as their record (going on never makes anything twice), only the profile
- * part for an account that submitted a publication, one open import at a time, giving up removing the drafts made,
- * {@code intoQuizId} only for the caller's own quiz without publications, and the records' retention.
+ * Importing a sponsor package (F-C4, docs/quizbuks/plans/impl/F-C4.md): the record of each import, the steps (run,
+ * as the first launch runs them, as sub-processes: {@link PackageImportRelays}) in the same transaction as their record
+ * (going on never makes anything twice), only the profile part for an account that submitted a publication, one open
+ * import at a time, {@code intoQuizId} only for the caller's own quiz without publications, and the records' retention.
  */
+@Import(PackageImportRelays.class)
 class PackageImportIT extends TreeItSupport {
 
     private static final String HASH_A = "a".repeat(64);
@@ -47,7 +48,7 @@ class PackageImportIT extends TreeItSupport {
     }
 
     private Map<String, Object> start(String token, String hash, String mode, int steps) {
-        return run(PackageImportProcesses.START, token, body("packageHash", hash, "formatVersion", 2, "mode", mode,
+        return run(PackageImportRelays.START, token, body("packageHash", hash, "formatVersion", 2, "mode", mode,
             "batchSize", 2, "stepsTotal", steps));
     }
 
@@ -56,7 +57,7 @@ class PackageImportIT extends TreeItSupport {
         body.put("importId", importId);
         body.put("step", step);
         body.put(action, input);
-        return run(PackageImportProcesses.STEP, token, body);
+        return run(PackageImportRelays.STEP, token, body);
     }
 
     @SuppressWarnings("unchecked")
@@ -108,7 +109,7 @@ class PackageImportIT extends TreeItSupport {
             .containsEntry("status", "ACTIVE").containsEntry("current_version_id", null);
 
         // 2. The first version's content (a batch of two) with its topics; 3. a further batch; 4. the version.
-        Map<String, Object> content = run(PackageImportProcesses.STEP, token, body("importId", importId,
+        Map<String, Object> content = run(PackageImportRelays.STEP, token, body("importId", importId,
             "step", "quiz:q1:v:v1:content", "quiz", body("document", quizFile("Coffee quiz", "One?", "Two?"),
                 "files", body()), "quizTopics", body("topics", List.of(), "customTopics", List.of("coffee"))));
         String quizId = (String) result(content).get("quizId");
@@ -157,11 +158,9 @@ class PackageImportIT extends TreeItSupport {
         assertThat(record(importId)).containsEntry("status", "DONE").containsEntry("mode", "FULL")
             .containsEntry("last_step", "publication:1");
 
-        // A step after the last is refused; another Sponsor finds no such import.
-        assertThat(codes(refused(PackageImportProcesses.STEP, token, body("importId", importId, "step", "late",
+        // A step after the last is refused.
+        assertThat(codes(refused(PackageImportRelays.STEP, token, body("importId", importId, "step", "late",
             "version", body("quizId", quizId)), 422))).containsExactly(PackageImportCodes.CLOSED);
-        refused(PackageImportProcesses.ABANDON, sponsorToken(newSponsor(unique("s-fc4-other"))),
-            body("importId", importId), 404);
     }
 
     @Test
@@ -170,12 +169,12 @@ class PackageImportIT extends TreeItSupport {
         String token = sponsorToken(sponsor);
         credit(sponsor, 20_000);
         submit(token, draft(token, version(token, "Submitted quiz"), "Submitted"));
-        assertThat(codes(refused(PackageImportProcesses.START, token, body("packageHash", HASH_A, "formatVersion", 2,
+        assertThat(codes(refused(PackageImportRelays.START, token, body("packageHash", HASH_A, "formatVersion", 2,
             "mode", "FULL", "batchSize", 200, "stepsTotal", 3), 422))).containsExactly(PackageImportCodes.SUBMITTED);
         Map<String, Object> started = start(token, HASH_A, "PROFILE", 1);
         assertThat(started).containsEntry("mode", "PROFILE");
         // A profile-only import takes no other step.
-        assertThat(codes(refused(PackageImportProcesses.STEP, token, body("importId", started.get("importId"), "step",
+        assertThat(codes(refused(PackageImportRelays.STEP, token, body("importId", started.get("importId"), "step",
             "quiz:q1:c:content", "quiz", body("document", quizFile("No", "One?"), "files", body())), 422)))
             .containsExactly(PackageImportCodes.STEP_INVALID);
         Map<String, Object> profile = step(token, started.get("importId"), "profile", "profile", body("document",
@@ -183,67 +182,25 @@ class PackageImportIT extends TreeItSupport {
                 "basics", body("contactName", "Ann", "company", "Package Tea", "intro", body("en", "Tea.")),
                 "products", List.of()), "files", body()));
         assertThat(profile).containsEntry("status", "DONE");
+        // Q119k: the sponsor is approved, so the basics wait for the operator's review as on the page.
         assertThat(latest("qb_sponsor_version", "onboarding_id", "user_id = '" + sponsor + "'").getFirst())
-            .containsEntry("company", "Package Tea");
+            .containsEntry("change_company", "Package Tea").containsEntry("change_status", "PENDING")
+            .containsEntry("review_status", "APPROVED");
     }
 
     @Test
     void oneImportIsOpenAtATimeAndTheSamePackageGoesOn() {
         String token = sponsorToken(newSponsor(unique("s-fc4-open")));
         Object importId = start(token, HASH_A, "FULL", 3).get("importId");
-        assertThat(codes(refused(PackageImportProcesses.START, token, body("packageHash", HASH_B, "formatVersion", 2,
+        assertThat(codes(refused(PackageImportRelays.START, token, body("packageHash", HASH_B, "formatVersion", 2,
             "mode", "FULL", "batchSize", 2, "stepsTotal", 3), 422))).containsExactly(PackageImportCodes.OPEN);
         assertThat(start(token, HASH_A, "FULL", 3)).containsEntry("importId", importId).containsEntry("resumed", true);
         // A step naming two actions is refused, as one naming none.
-        assertThat(codes(refused(PackageImportProcesses.STEP, token, body("importId", importId, "step", "x",
+        assertThat(codes(refused(PackageImportRelays.STEP, token, body("importId", importId, "step", "x",
             "version", body("quizId", java.util.UUID.randomUUID()), "tree", treeStep()), 422)))
             .containsExactly(PackageImportCodes.STEP_INVALID);
-        assertThat(codes(refused(PackageImportProcesses.STEP, token, body("importId", importId, "step", "x"), 422)))
+        assertThat(codes(refused(PackageImportRelays.STEP, token, body("importId", importId, "step", "x"), 422)))
             .containsExactly(PackageImportCodes.STEP_INVALID);
-    }
-
-    @Test
-    @SuppressWarnings("unchecked")
-    void theGraphGoesToReviewAndGivingUpRemovesWhatTheImportMade() {
-        String sponsor = newSponsor(unique("s-fc4-abandon"));
-        String token = sponsorToken(sponsor);
-        Object importId = start(token, HASH_A, "FULL", 10).get("importId");
-        Map<String, Object> tree = step(token, importId, "tree:t1", "tree", treeStep());
-        String treeId = (String) result(tree).get("treeId");
-        String quizId = (String) result(step(token, importId, "quiz:q1:v:v1:content", "quiz",
-            body("document", quizFile("Tea quiz", "One?"), "files", body()))).get("quizId");
-        String versionId = (String) result(step(token, importId, "quiz:q1:v:v1:version", "version",
-            body("quizId", quizId))).get("versionId");
-        Map<String, String> nodeIds = (Map<String, String>) result(tree).get("nodeIds");
-        String publicationId = (String) result(step(token, importId, "publication:1", "publication", body("save",
-            bound(versionId, "Tea", treeId, nodeIds.get("src-basics"))))).get("publicationId");
-
-        // The imported graph is a draft reviewed as any: submitted, it waits for the operator's other member.
-        Map<String, Object> treeRow = query("SELECT revision FROM qb_tree WHERE tree_id = ?", treeId).getFirst();
-        Map<String, Object> submitted = run(TreeProcesses.SUBMIT, token, body("treeId", treeId, "baseRevision",
-            treeRow.get("revision")));
-        assertThat(submitted).containsEntry("status", "REVIEW");
-        assertThat(submitted.get("approvalRequestId")).isNotNull();
-        // A publication bound to it cannot be submitted before the graph is in effect (skipped by "submit all").
-        assertThat(codes(refused("QB_PUBLICATION_SUBMIT", token, body("publicationId", publicationId), 422)))
-            .contains("QB_PUBLICATION_NODE_UNKNOWN");
-
-        Map<String, Object> abandoned = run(PackageImportProcesses.ABANDON, token, body("importId", importId));
-        assertThat(abandoned).containsEntry("status", "ABANDONED");
-        assertThat((List<Object>) abandoned.get("retiredTrees")).containsExactly(treeId);
-        assertThat((List<Object>) abandoned.get("deletedPublications")).containsExactly(publicationId);
-        assertThat((List<Object>) abandoned.get("removedQuizzes")).containsExactly(quizId);
-        assertThat(query("SELECT status FROM qb_tree WHERE tree_id = ?", treeId).getFirst())
-            .containsEntry("status", "RETIRED");
-        assertThat(latest("qb_publication_version", "publication_id", "publication_id = '" + publicationId + "'")
-            .getFirst().get("is_deleted")).isEqualTo(true);
-        assertThat(latest("qb_quiz_version", "quiz_id", "quiz_id = '" + quizId + "'").getFirst())
-            .containsEntry("removed", true);
-        assertThat(record(importId)).containsEntry("status", "ABANDONED");
-        assertThat(codes(refused(PackageImportProcesses.ABANDON, token, body("importId", importId), 422)))
-            .containsExactly(PackageImportCodes.CLOSED);
-        // A new import may start now.
-        assertThat(start(token, HASH_B, "FULL", 1)).containsEntry("resumed", false);
     }
 
     @Test
@@ -373,10 +330,10 @@ class PackageImportIT extends TreeItSupport {
         // Only a quiz the import made is cleared or replaced (review L3): another of the sponsor's own is not.
         String own = newQuiz(token, "Not the package's");
         question(token, own, "Mine?");
-        assertThat(codes(refused(PackageImportProcesses.STEP, token, body("importId", importId, "step",
+        assertThat(codes(refused(PackageImportRelays.STEP, token, body("importId", importId, "step",
             "quiz:q2:c:clear:1", "clear", body("quizId", own, "rows", 4)), 422)))
             .containsExactly(PackageImportCodes.STEP_INVALID);
-        assertThat(codes(refused(PackageImportProcesses.STEP, token, body("importId", importId, "step",
+        assertThat(codes(refused(PackageImportRelays.STEP, token, body("importId", importId, "step",
             "quiz:q2:c:content", "quiz", body("document", quizFile("Taken", "Over?"), "files", body(),
                 "intoQuizId", own)), 422))).containsExactly(PackageImportCodes.STEP_INVALID);
         assertThat(stemsOf(own)).containsExactly("Mine?");
@@ -387,16 +344,16 @@ class PackageImportIT extends TreeItSupport {
         // the limit: 400; a quiz with a publication: refused.
         String other = sponsorToken(newSponsor(unique("s-ff11-clear-other")));
         Object othersImport = start(other, HASH_A, "FULL", 20).get("importId");
-        refused(PackageImportProcesses.STEP, token, body("importId", othersImport, "step", "quiz:q1:c3:clear:1",
+        refused(PackageImportRelays.STEP, token, body("importId", othersImport, "step", "quiz:q1:c3:clear:1",
             "clear", body("quizId", quizId, "rows", 4)), 404);
-        assertThat(codes(refused(PackageImportProcesses.STEP, other, body("importId", othersImport, "step",
+        assertThat(codes(refused(PackageImportRelays.STEP, other, body("importId", othersImport, "step",
             "quiz:q1:c:clear:1", "clear", body("quizId", quizId, "rows", 4)), 422)))
             .containsExactly(PackageImportCodes.STEP_INVALID);
-        refused(PackageImportProcesses.STEP, token, body("importId", importId, "step", "quiz:q1:c3:clear:1",
+        refused(PackageImportRelays.STEP, token, body("importId", importId, "step", "quiz:q1:c3:clear:1",
             "clear", body("quizId", quizId, "rows", 2001)), 400);
         String versionId = (String) run("QB_QUIZ_PUBLISH_VERSION", token, body("quizId", quizId)).get("versionId");
         draft(token, versionId, "Cleared's draft");
-        assertThat(codes(refused(PackageImportProcesses.STEP, token, body("importId", importId, "step",
+        assertThat(codes(refused(PackageImportRelays.STEP, token, body("importId", importId, "step",
             "quiz:q1:c3:clear:1", "clear", body("quizId", quizId, "rows", 4)), 422)))
             .containsExactly(ContentCodes.IMPORT_HAS_PUBLICATIONS);
         assertThat(stemsOf(quizId)).containsExactly("Only?");
@@ -428,7 +385,7 @@ class PackageImportIT extends TreeItSupport {
             .containsEntry("repeated", true);
         // A clearing step not done whose content is (a plan that gained clearing steps after the content was brought,
         // F-F11b review H1): refused, the content it would empty stays.
-        assertThat(codes(refused(PackageImportProcesses.STEP, token, body("importId", importId, "step",
+        assertThat(codes(refused(PackageImportRelays.STEP, token, body("importId", importId, "step",
             "quiz:q1:v:v2:clear:2", "clear", body("quizId", quizId, "rows", 2000)), 422)))
             .containsExactly(PackageImportCodes.STEP_INVALID);
         assertThat(stemsOf(quizId)).containsExactly("A?", "B?", "C?");
@@ -473,7 +430,7 @@ class PackageImportIT extends TreeItSupport {
         // F-F11a: the plan of a large bank (its batches' number) is kept with the import, so that going on cuts it as the
         // first run did even after the parameter was changed.
         String token = sponsorToken(newSponsor(unique("s-ff11-bytes")));
-        Map<String, Object> started = run(PackageImportProcesses.START, token, body("packageHash", HASH_A,
+        Map<String, Object> started = run(PackageImportRelays.START, token, body("packageHash", HASH_A,
             "formatVersion", 2, "mode", "FULL", "batchSize", 200, "batchBytes", 3_000_000, "stepsTotal", 5));
         assertThat(started).containsEntry("batchSize", 200).containsEntry("batchBytes", 3_000_000)
             .containsEntry("resumed", false);
@@ -483,7 +440,7 @@ class PackageImportIT extends TreeItSupport {
             setParam(com.jabiz.quizbuks.setup.QbParams.CONTENT_IMPORT_BATCH_BYTES, "70000");
             setParam(com.jabiz.quizbuks.setup.QbParams.CONTENT_IMPORT_BATCH, "3");
             // Going on answers what the import started with, whatever the console now plans or the parameters now say.
-            Map<String, Object> resumed = run(PackageImportProcesses.START, token, body("packageHash", HASH_A,
+            Map<String, Object> resumed = run(PackageImportRelays.START, token, body("packageHash", HASH_A,
                 "formatVersion", 2, "mode", "FULL", "batchSize", 3, "batchBytes", 70_000, "stepsTotal", 9));
             assertThat(resumed).containsEntry("resumed", true).containsEntry("batchSize", 200)
                 .containsEntry("batchBytes", 3_000_000).containsEntry("stepsTotal", 9);
@@ -497,13 +454,13 @@ class PackageImportIT extends TreeItSupport {
         String oldToken = sponsorToken(newSponsor(unique("s-ff11-old")));
         Object oldId = start(oldToken, HASH_B, "FULL", 4).get("importId");
         assertThat(record(oldId)).containsEntry("batch_bytes", null);
-        Map<String, Object> goneOn = run(PackageImportProcesses.START, oldToken, body("packageHash", HASH_B,
+        Map<String, Object> goneOn = run(PackageImportRelays.START, oldToken, body("packageHash", HASH_B,
             "formatVersion", 2, "mode", "FULL", "batchSize", 2, "batchBytes", 3_000_000, "stepsTotal", 4));
         assertThat(goneOn).containsEntry("resumed", true).containsEntry("batchSize", 2)
             .containsEntry("batchBytes", null);
 
         // The field takes the technical limits only.
-        assertThat(codes(refused(PackageImportProcesses.START, sponsorToken(newSponsor(unique("s-ff11-range"))),
+        assertThat(codes(refused(PackageImportRelays.START, sponsorToken(newSponsor(unique("s-ff11-range"))),
             body("packageHash", HASH_A, "formatVersion", 2, "mode", "FULL", "batchSize", 2, "batchBytes", 3_500_001,
                 "stepsTotal", 1), 400))).isNotEmpty();
     }
