@@ -566,6 +566,8 @@ describe('the preview (Q34b)', () => {
         .toHaveTextContent('1 without an explanation')
       const gaps = screen.getByTestId('preview-gaps')
       expect(gaps).toHaveAttribute('data-count', '1')
+      // #901 check: the places Takers will meet are on the orange caution panel.
+      expect(gaps).toHaveClass('bg-qb-caution', 'text-qb-caution-foreground')
       expect(within(gaps).getByRole('heading')).toHaveTextContent('Takers will meet 1 thing')
       expect(within(gaps).getByTestId('preview-gap'))
         .toHaveTextContent('· Question 1 has no explanation: in the answers explained it shows only right or wrong.')

@@ -311,6 +311,11 @@ describe('the quiz list', () => {
     await waitFor(() => expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.quizzes'
       && (p.body.params as Record<string, unknown>)?.q === 'cof')).toBe(true))
 
+    // #901 check: 导入 then 新建知识问答, one button each, side by side in the head (no floating button on a phone).
+    expect(screen.getAllByTestId('new-quiz')).toHaveLength(1)
+    expect(screen.getByTestId('quiz-import').compareDocumentPosition(screen.getByTestId('new-quiz'))
+      & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByTestId('quiz-import').parentElement).toContainElement(screen.getByTestId('new-quiz'))
     await userEvent.click(screen.getByTestId('new-quiz'))
     await userEvent.type(await screen.findByTestId('new-quiz-title'), 'Tea time')
     await userEvent.click(screen.getByTestId('new-quiz-create'))
@@ -537,7 +542,18 @@ describe('the quiz editor', () => {
       .toEqual(['true', 'false'])
     expect(screen.getByTestId('questions-folded')).toHaveTextContent('Question 2')
     expect(screen.getByTestId('questions-folded')).toHaveTextContent('Second?')
+    // #901 check: the fold is its own card after the questions' section; adding stays possible while one is open;
+    // the image is one small control until used; no difficulty hint; 收起 is outlined.
+    const section = screen.getByTestId('editor-section-questions')
+    expect(section).not.toContainElement(screen.getByTestId('questions-folded'))
+    expect(section.compareDocumentPosition(screen.getByTestId('questions-folded')) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .toBeTruthy()
+    expect(screen.getByTestId('question-add')).toBeEnabled()
+    expect(within(editor).getByTestId('question-image-open')).toBeInTheDocument()
+    expect(within(editor).queryByTestId('question-image-library-pick')).toBeNull()
+    expect(within(editor).queryByText(/draw a number of questions of each difficulty/i)).toBeNull()
     const phone = screen.getByTestId('editor-question-phone')
+    expect(phone.parentElement).not.toHaveTextContent(/⑧|③c/)
     expect(within(phone).getByTestId('phone-progress')).toHaveTextContent('1 / 2')
     expect(within(phone).getByTestId('phone-clock')).toHaveTextContent('5:00')
     expect(within(phone).getByTestId('phone-stem')).toHaveTextContent('First?')
@@ -1186,6 +1202,16 @@ describe('the quiz\'s other languages (Q73a)', () => {
       await userEvent.click(within(outline).getByTestId('preview-screen-reward'))
       expect(within(screen.getByTestId('preview-frame')).getByTestId('preview-reward'))
         .toHaveTextContent('The reward and the skill lit come from the publication.')
+      // #901 check: a draft's result has no 合格 badge; its home card says the reward comes from the publication,
+      // with no 最高 0 and no count of answers.
+      await userEvent.click(within(outline).getByTestId('preview-screen-result'))
+      expect(within(screen.getByTestId('preview-frame')).getByTestId('preview-result')).toBeInTheDocument()
+      expect(screen.queryByTestId('preview-passed')).toBeNull()
+      await userEvent.click(within(outline).getByTestId('preview-screen-home'))
+      const card = within(screen.getByTestId('preview-frame')).getByTestId('feed-card')
+      expect(within(card).getByTestId('feed-card-reward-text')).toHaveTextContent('Reward set by the publication')
+      expect(within(card).queryByTestId('feed-card-prize-value')).toBeNull()
+      expect(within(card).queryByTestId('feed-card-completions')).toBeNull()
       // In English, the frame reads in English.
       await userEvent.click(languages[1])
       expect(screen.getByTestId('preview-frame')).toHaveAttribute('lang', 'en')
@@ -1270,7 +1296,8 @@ describe('the asset library in the quiz editor (F-C1)', () => {
       await userEvent.click(await screen.findByTestId('question-add'))
       const dialog = await screen.findByTestId('question-editor')
       await userEvent.type(within(dialog).getByTestId('question-stem'), 'Which is a bean?')
-      // The question's image from the library, then removed: no longer the asset's copy.
+      // The question's image from the library, then removed: no longer the asset's copy. (S9: one small control first.)
+      await userEvent.click(within(dialog).getByTestId('question-image-open'))
       await userEvent.click(within(dialog).getByTestId('question-image-library-pick'))
       const images = await screen.findAllByTestId('asset-picker-item')
       expect(images.map((item) => item.dataset.id)).toEqual(['a-cover', 'a-photo'])

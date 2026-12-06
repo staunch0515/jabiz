@@ -45,7 +45,6 @@ import { FilterChips, Row, RowList, RowMain, RowPager, RowsLoading } from '../ro
 import '../rows/messages'
 import { CoverPlaceholder } from '../qb/Illustrations'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
-import { mainAction } from '../shell/mainAction'
 
 /** Waits until typing paused before searching. */
 function useDebounced<T>(value: T, ms: number): T {
@@ -198,7 +197,8 @@ function QuizRowItem({ quiz, changes }: { quiz: QuizRow; changes: QuizChanges | 
         {answeredLine(t, quiz, language)}
       </span>
       <span className="relative z-10 ms-auto flex items-center gap-1">
-        <Button asChild variant="outline" size="sm" className="rounded-full">
+        {/* One width for 用它发布 and 接着写, so every row's columns line up (S8). */}
+        <Button asChild variant="outline" size="sm" className="w-24 rounded-full">
           <Link to={action === 'publish' ? publishFromQuizPath(quiz.quizId) : quizPath(quiz.quizId)}
             data-testid={action === 'publish' ? 'quiz-publish' : 'quiz-continue'}>
             {t(`rows.quizzes.${action}`)}
@@ -206,7 +206,8 @@ function QuizRowItem({ quiz, changes }: { quiz: QuizRow; changes: QuizChanges | 
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-sm" aria-label={t('rows.quizzes.more', { title: quiz.title })}
+            <Button variant="outline" size="icon" className="size-[38px] rounded-full"
+              aria-label={t('rows.quizzes.more', { title: quiz.title })}
               disabled={exporting.progress !== null} aria-busy={exporting.progress !== null || undefined}
               data-testid="quiz-more">
               <MoreHorizontal aria-hidden />
@@ -283,12 +284,19 @@ export function QuizListPage({ adding = false }: { adding?: boolean } = {}) {
       : t('rows.quizzes.count', { label: t(`rows.quizzes.${key}`), count }) }
   })
 
+  // S8: 导入, then 新建知识问答, both at the right of the head, on a phone too (no floating button).
   return (
     <section className="flex flex-col gap-4" data-testid="quiz-list">
       <AreaPageHeader title={t('quizzes.title')} description={t('quizzes.intro')}
-        primaryAction={mainAction({ label: t('quizzes.new'), icon: Plus, testId: 'new-quiz',
-          onClick: () => setCreating(true) })}
-        actions={<ImportQuizButton />} />
+        actions={(
+          <>
+            <ImportQuizButton />
+            <Button data-testid="new-quiz" onClick={() => setCreating(true)}>
+              <Plus aria-hidden />
+              {t('quizzes.new')}
+            </Button>
+          </>
+        )} />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <FilterChips chips={chips} value={filter} testId="quiz-filter" onChange={(next) => {
           setFilter(next)

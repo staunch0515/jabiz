@@ -117,7 +117,6 @@ const en = {
     phone: {
       title: 'Question {{no}} as Takers see it while answering ({{language}})',
       next: 'Next',
-      note: 'As the Taker app\'s ⑧ answering; the explanation appears in its ③c answers explained',
     },
   },
 }
@@ -233,7 +232,6 @@ const zh: typeof en = {
     phone: {
       title: '学者答题时看到的第 {{no}} 题（{{language}}）',
       next: '下一题',
-      note: '对应学者端 ⑧ 答题；解析在学者端 ③c 答案解析里出现',
     },
   },
 }
@@ -349,7 +347,6 @@ const ja: typeof en = {
     phone: {
       title: 'テイカーが回答中に見る第 {{no}} 問（{{language}}）',
       next: '次へ',
-      note: 'テイカー App の ⑧ 回答に対応。解説は ③c 解答と解説に表示されます',
     },
   },
 }

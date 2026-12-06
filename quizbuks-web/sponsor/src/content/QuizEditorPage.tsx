@@ -284,7 +284,7 @@ function SummaryRow({ section, onOpen }: { section: EditorSection; onOpen: () =>
             'focus-visible:ring-ring outline-none focus-visible:ring-2')}>
           <span className="font-semibold">{section.title}</span>
           {section.summary && (
-            <span className="text-muted-foreground min-w-0 flex-[1_1_16rem] truncate text-sm font-normal"
+            <span className="text-muted-foreground min-w-0 flex-[1_1_16rem] text-sm font-normal"
               data-testid={`summary-${section.key}`}>{section.summary}</span>
           )}
           <span aria-hidden className="ms-auto inline-flex h-8 items-center rounded-full border px-3 text-sm font-medium">
@@ -314,6 +314,8 @@ function QuizEditorBody({ draft, generation, stale, open, setOpen, changes }: { 
   const { quiz, materials } = draft
   const [shown, setShown] = useState<ShownQuestion | null>(null)
   const onShown = useCallback((next: ShownQuestion | null) => setShown(next), [])
+  // The place after the questions' section where its folded questions go (S9: "第 8 – 10 题" as a line of its own).
+  const [foldSlot, setFoldSlot] = useState<HTMLDivElement | null>(null)
   const summary = useQuestionSummary(quiz.quizId)
   const versions = useQuery({ queryKey: versionsQuery(quiz.quizId), queryFn: () => readVersions(quiz.quizId),
     enabled: quiz.latestVersionNo > 0 })
@@ -360,7 +362,7 @@ function QuizEditorBody({ draft, generation, stale, open, setOpen, changes }: { 
       case 'questions':
         return translating ? <QuestionsInLanguage draft={draft} language={current} generation={generation} />
           : <QuestionsPanel survey={quiz.kind === 'SURVEY'} language={quiz.language} count={quiz.questionCount}
-            quiz={quiz} materials={materials} rates={rates.data} onShown={onShown} />
+            quiz={quiz} materials={materials} rates={rates.data} onShown={onShown} foldSlot={foldSlot} />
       case 'products':
         return <QuizProductsPanel quizId={quiz.quizId} />
       case 'topics':
@@ -397,7 +399,9 @@ function QuizEditorBody({ draft, generation, stale, open, setOpen, changes }: { 
             )}
             {body(section.key)}
           </section>
-        ) : <SummaryRow key={section.key} section={section} onOpen={() => setOpen(section.key)} />)}
+        ) : <SummaryRow key={section.key} section={section} onOpen={() => setOpen(section.key)} />).flatMap((node, index) =>
+          sections[index].key === 'questions' && open === 'questions' && !translating
+            ? [node, <div key="questions-fold" ref={setFoldSlot} className="contents" />] : [node])}
       </div>
       {shown && open === 'questions' && !translating
         ? <QuestionPhone shown={shown} total={Math.max(questions, shown.no)} timeLimitSec={quiz.timeLimitSec}
@@ -409,7 +413,7 @@ function QuizEditorBody({ draft, generation, stale, open, setOpen, changes }: { 
 
 /**
  * The question open, as Takers see it while answering (Q119o, board S9's right column): on a phone, its place of how
- * many, the time limit, its text and options, "下一题"; and where it is in the Taker app.
+ * many, the time limit, its text and options, "下一题".
  */
 function QuestionPhone({ shown, total, timeLimitSec, language }: { shown: ShownQuestion; total: number
   timeLimitSec: number | null; language: ContentLanguage }) {
@@ -429,10 +433,11 @@ function QuestionPhone({ shown, total, timeLimitSec, language }: { shown: ShownQ
           {clock && <span data-testid="phone-clock">{clock}</span>}
         </div>
         <p className="font-semibold" data-testid="phone-stem">{shown.stem}</p>
-        <ul className="flex flex-col gap-2">
+        {/* Plain rows with a thin line and a circle, as the Taker app draws options (S9, as S14's phone). */}
+        <ul className="flex flex-col border-t">
           {shown.options.map((option, index) => (
-            <li key={index} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm" data-testid="phone-option">
-              <span aria-hidden className="size-3.5 shrink-0 rounded-full border" />
+            <li key={index} className="flex items-center gap-2.5 border-b py-2.5 text-sm" data-testid="phone-option">
+              <span aria-hidden className="border-muted-foreground/60 size-4 shrink-0 rounded-full border-2" />
               <span>{optionLetter(index)}{'　'}{option.text}</span>
             </li>
           ))}
@@ -441,7 +446,6 @@ function QuestionPhone({ shown, total, timeLimitSec, language }: { shown: ShownQ
           {t('quizEditor.phone.next')}
         </span>
       </div>
-      <p className="text-muted-foreground text-xs">{t('quizEditor.phone.note')}</p>
     </aside>
   )
 }

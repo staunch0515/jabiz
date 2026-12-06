@@ -114,6 +114,7 @@ test('a Sponsor collects their content once, uses it, and support sees the libra
     await page.getByTestId('tab-questions').click()
     await page.getByTestId('question-open').first().click()
     const question = page.getByTestId('question-editor')
+    await question.getByTestId('question-image-open').click()
     await question.getByTestId('question-image-library-pick').click()
     await expect(page.getByTestId('asset-picker')).toHaveAttribute('data-target', 'QUESTION_IMAGE')
     await page.getByTestId('asset-picker-search').fill(String(image.name))

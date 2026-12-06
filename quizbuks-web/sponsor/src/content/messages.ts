@@ -211,7 +211,6 @@ export const contentEn = {
   },
   difficulty: {
     label: 'Difficulty',
-    hint: 'Used to draw a number of questions of each difficulty when publishing.',
     none: 'Not set',
     levels: { EASY: 'Easy', MEDIUM: 'Medium', HARD: 'Hard' },
     filter: 'Difficulty',
@@ -269,7 +268,7 @@ export const contentEn = {
     moveRange: 'Choose a whole number from 1 to {{max}}.',
     moveSave: 'Move',
     import: {
-      button: 'Import questions',
+      button: 'Import',
       title: 'Import questions into this quiz',
       hint: 'Choose a quiz file. Its questions are added after the last question, up to {{batch}} at a time; each batch is saved on its own and can be undone.',
       checking: 'Checking the file…',
@@ -667,7 +666,6 @@ export const contentZh: typeof contentEn = {
   },
   difficulty: {
     label: '难度',
-    hint: '发布时可以按难度从各档抽取一定数量的题。',
     none: '不设',
     levels: { EASY: '易', MEDIUM: '中', HARD: '难' },
     filter: '难度',
@@ -725,7 +723,7 @@ export const contentZh: typeof contentEn = {
     moveRange: '请填 1 到 {{max}} 之间的整数。',
     moveSave: '移动',
     import: {
-      button: '导入题目',
+      button: '导入',
       title: '把题目导入这个知识问答',
       hint: '选择一个知识问答文件。文件中的题目加在最后一题之后，每批最多 {{batch}} 道；每批单独保存，可以撤销。',
       checking: '正在检查文件…',
@@ -1122,7 +1120,6 @@ export const contentJa: typeof contentEn = {
   },
   difficulty: {
     label: '難易度',
-    hint: '公開時に難易度ごとに決まった数の問題を出題するのに使います。',
     none: '設定しない',
     levels: { EASY: 'やさしい', MEDIUM: 'ふつう', HARD: 'むずかしい' },
     filter: '難易度',
@@ -1180,7 +1177,7 @@ export const contentJa: typeof contentEn = {
     moveRange: '1〜{{max}} の整数を入力してください。',
     moveSave: '移動',
     import: {
-      button: '問題をインポート',
+      button: 'インポート',
       title: 'このクイズに問題をインポート',
       hint: 'クイズファイルを選んでください。ファイルの問題が最後の問題の後に、一度に {{batch}} 問ずつ追加されます。各回は個別に保存され、取り消せます。',
       checking: 'ファイルを確認しています…',

@@ -105,7 +105,9 @@ function QuestionScreen({ question, total, clock, markCorrect }: { question: Pre
             )
           })}
         </ul>
-        <Button className="h-[46px] rounded-full text-[15px] font-bold" disabled data-testid="preview-taker-next">
+        {/* Drawn as the Taker sees it (solid), though it does nothing in a preview (S14). */}
+        <Button className="h-[46px] rounded-full text-[15px] font-bold disabled:opacity-100" disabled
+          data-testid="preview-taker-next">
           {t('previewPage.next')}
         </Button>
       </div>
@@ -125,7 +127,8 @@ function ResultScreen({ preview, outcome }: { preview: Preview; outcome: Outcome
       data-outcome={survey ? 'survey' : outcome}>
       <div className="flex flex-wrap items-center gap-2">
         <h2 id="preview-result-title" className="text-base font-semibold">{t('preview.resultTitle')}</h2>
-        {!survey && (
+        {/* A draft has no pass mark yet: no 合格 / 不合格 (its publication sets one). */}
+        {!survey && !preview.draft && (
           <Badge variant={passed ? 'default' : 'outline'} data-testid="preview-passed">
             {passed ? t('preview.passed') : t('preview.notPassed')}
           </Badge>
@@ -449,7 +452,8 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
             {place.screen === 'home' && (
               // Q63: one card a row, as on the app's home; the video's play mark, the video not started.
               <ul className="flex flex-col p-3" aria-label={t('previewPage.screen.home')}>
-                <FeedCardView card={{ ...preview.view, video: preview.video, videoVertical: preview.videoVertical }} href={null} />
+                <FeedCardView card={{ ...preview.view, video: preview.video, videoVertical: preview.videoVertical }} href={null}
+                  draftNote={preview.draft ? t('previewPage.reward.cardNote') : undefined} />
               </ul>
             )}
             {place.screen === 'page' && (
@@ -535,7 +539,8 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
             </section>
           )}
           <section aria-labelledby={`${id}-gaps`} data-testid="preview-gaps" data-count={met.count}
-            className={cn('flex flex-col gap-2 rounded-2xl px-[18px] py-4', met.count > 0 ? 'bg-warning/15' : 'bg-card')}>
+            className={cn('flex flex-col gap-2 rounded-2xl px-[18px] py-4',
+              met.count > 0 ? 'bg-qb-caution text-qb-caution-foreground' : 'bg-card')}>
             <h2 id={`${id}-gaps`} className="text-base font-extrabold">
               {met.count > 0 ? t('previewPage.warnings', { count: met.count }) : t('previewPage.noWarnings')}
             </h2>

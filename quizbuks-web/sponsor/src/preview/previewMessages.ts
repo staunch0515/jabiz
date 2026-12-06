@@ -101,6 +101,7 @@ const en = {
     nos: ', ',
     reward: {
       fromPublication: 'The reward and the skill lit come from the publication.',
+      cardNote: 'Reward set by the publication',
       none: 'Not passed: no reward and no skill lit.',
       prize: 'Reward',
       skill: 'Skill lit',
@@ -204,6 +205,7 @@ const zh: typeof en = {
     nos: '、',
     reward: {
       fromPublication: '奖励与点亮的技能由发布决定。',
+      cardNote: '奖励由发布决定',
       none: '不合格：没有奖励，也不点亮技能。',
       prize: '奖励',
       skill: '点亮的技能',
@@ -307,6 +309,7 @@ const ja: typeof en = {
     nos: '、',
     reward: {
       fromPublication: '報酬と点灯するスキルは公開で決まります。',
+      cardNote: '報酬は公開で決まります',
       none: '不合格：報酬はなく、スキルも点灯しません。',
       prize: '報酬',
       skill: '点灯するスキル',

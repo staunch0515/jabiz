@@ -69,6 +69,7 @@ test('a Sponsor makes a quiz with questions, images and materials, and saves ver
   await page.getByTestId('question-add').click()
   let dialog = page.getByTestId('question-editor')
   await fillQuestion(dialog, 'Which is a coffee bean?', [{ text: 'Arabica', correct: true }, { text: 'Granite' }])
+  await dialog.getByTestId('question-image-open').click()
   await dialog.getByTestId('question-image-upload').setInputFiles(image())
   await expect(dialog.getByTestId('question-image-current')).toBeVisible()
   await dialog.getByTestId('option-more').nth(1).click()

@@ -21,8 +21,9 @@ import {
   cn,
 } from '@jabiz/ui'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Copy, MoreHorizontal, MoveVertical, Plus, Trash2, X } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Copy, ImagePlus, MoreHorizontal, MoveVertical, Plus, Trash2, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { fieldProblem } from '../qb/problems'
@@ -119,6 +120,8 @@ function QuestionEditor({ question, number, survey, language = 'ja', rate, onClo
       correct: o.correct }))
     : [blankOption(), blankOption()])
   const [opened, setOpened] = useState<string | null>(null)
+  // S9: the question's image is one small control until it has one or it is asked for, so stem and options sit together.
+  const [imageOpen, setImageOpen] = useState(false)
   const [dirty, setDirty] = useState(question === null)
   const [local, setLocal] = useState<string | null>(null)
   const optionsRef = useRef<HTMLDivElement>(null)
@@ -209,6 +212,13 @@ function QuestionEditor({ question, number, survey, language = 'ja', rate, onClo
           aria-describedby={problem('stem') ? `${id}-stem-error` : undefined}
           data-testid="question-stem" onChange={(event) => changed(setStem)(event.target.value)} />
         {problem('stem') && <p id={`${id}-stem-error`} className="text-destructive text-sm">{problem('stem')}</p>}
+        {!image && !imageOpen ? (
+          <Button type="button" variant="ghost" size="sm" className="self-start" data-testid="question-image-open"
+            onClick={() => setImageOpen(true)}>
+            <ImagePlus aria-hidden />
+            {t('questions.image')}
+          </Button>
+        ) : (
         <div className="flex flex-wrap items-start gap-3">
           <FileField kind="image" label={t('questions.image')}
             uploadLabel={image ? t('questions.replaceImage') : t('questions.uploadImage')}
@@ -221,6 +231,7 @@ function QuestionEditor({ question, number, survey, language = 'ja', rate, onClo
             }}
             onStored={(assetId) => imageCopy.chose(assetId, image)} />
         </div>
+        )}
       </div>
       {survey && (
         <fieldset className="flex flex-col gap-2">
@@ -247,7 +258,8 @@ function QuestionEditor({ question, number, survey, language = 'ja', rate, onClo
               <div key={option.key} data-testid="option"
                 className={cn('flex flex-col gap-2 rounded-lg border px-3 py-2',
                   option.correct && 'border-primary bg-primary/5')}>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex min-w-[15rem] flex-1 items-center gap-2">
                   {!survey && (
                     <Checkbox className="size-5 rounded-full" checked={option.correct} data-testid="option-correct"
                       aria-label={t('quizEditor.question.markRight', { letter })}
@@ -257,6 +269,9 @@ function QuestionEditor({ question, number, survey, language = 'ja', rate, onClo
                   <Input value={option.text} maxLength={LIMITS.option} autoComplete="off" data-option-text
                     aria-label={t('quizEditor.question.option', { letter })} data-testid="option-text"
                     className="min-w-0 flex-1" onChange={(event) => change(option.key, { text: event.target.value })} />
+                  </div>
+                  {/* Under the text on a phone, so the text keeps its width (S9 at 390). */}
+                  <div className="ms-auto flex items-center gap-1">
                   <Button type="button" variant="ghost" size="icon-sm" aria-expanded={opened === option.key}
                     aria-label={t('quizEditor.question.optionMore', { letter })} data-testid="option-more"
                     onClick={() => setOpened(opened === option.key ? null : option.key)}>
@@ -271,6 +286,7 @@ function QuestionEditor({ question, number, survey, language = 'ja', rate, onClo
                     }}>
                     <X aria-hidden />
                   </Button>
+                  </div>
                 </div>
                 {opened === option.key && (
                   <div className="flex flex-wrap items-start gap-3 ps-8">
@@ -345,7 +361,7 @@ function QuestionEditor({ question, number, survey, language = 'ja', rate, onClo
               data-testid="question-points" onChange={(event) => changed(setPoints)(event.target.value)} />
           </div>
         )}
-        <Button type="submit" className="ms-auto" disabled={save.isPending || editing.stale}
+        <Button type="submit" variant="outline" className="ms-auto" disabled={save.isPending || editing.stale}
           aria-busy={save.isPending || undefined} data-testid="question-save">
           {t('quizEditor.question.close')}
         </Button>
@@ -421,7 +437,7 @@ const questionQuery = (questionId: string) => [...QUIZZES_QUERY, 'question', que
  * Pressing a row opens it in place; the questions after the one open fold into one line ("第 8 – 10 题") until pressed.
  * A move is one question to another place (`QB_QUESTION_MOVE`). A survey's (Q12) say single or multiple choice.
  */
-export function QuestionsPanel({ survey = false, language, count: quizCount, quiz, materials, rates, onShown }: {
+export function QuestionsPanel({ survey = false, language, count: quizCount, quiz, materials, rates, onShown, foldSlot }: {
   survey?: boolean
   /** The quiz's language (an image saved to Media & texts is in it, F-C1). */
   language?: ContentLanguage
@@ -434,10 +450,16 @@ export function QuestionsPanel({ survey = false, language, count: quizCount, qui
   rates?: ReadonlyMap<number, number>
   /** What the right column shows of the question open (null: none open). */
   onShown: (shown: ShownQuestion | null) => void
+  /**
+   * Where the questions folded after the open one go: the page's place after the section (S9 draws "第 8 – 10 题" as a
+   * line like the closed sections); in the panel itself without one.
+   */
+  foldSlot?: HTMLElement | null
 }) {
   const { t } = useTranslation(SPONSOR)
   const editing = useEditing()
   const queryClient = useQueryClient()
+  const inSlot = (node: ReactNode) => (foldSlot ? createPortal(node, foldSlot) : node)
   // The question open in place: an existing one by its id (read on its own), or a new one at the end.
   const [opened, setOpened] = useState<{ questionId: string | null; no: number } | null>(null)
   // The questions after the open one are folded into a line until it is pressed.
@@ -559,12 +581,17 @@ export function QuestionsPanel({ survey = false, language, count: quizCount, qui
         <div className="flex min-w-0 flex-[1_1_18rem] flex-col gap-0.5">
           <h2 id="section-questions-title" className="text-lg font-bold">{t('quizEditor.sections.questions')}</h2>
           <span className="text-muted-foreground text-sm" data-testid="questions-summary">
-            <span data-testid="questions-count">{questionsLine(t, count, summary.data, survey)}</span>
+            {/* Each part on one line when it fits ("2 题还没写解析" not split), the parts wrapping between them. */}
+            <span data-testid="questions-count">
+              {questionsLine(t, count, summary.data, survey).split(' · ').map((part, index) => (
+                <span key={index}>{index > 0 && ' · '}<span className="whitespace-nowrap">{part}</span></span>
+              ))}
+            </span>
           </span>
         </div>
         {!survey && <AiQuestionsPanel quiz={quiz} materials={materials} part="button" />}
         <ImportQuestionsButton limits={limits.data} count={count} />
-        <Button disabled={full || editing.stale || opened !== null} data-testid="question-add"
+        <Button disabled={full || editing.stale} data-testid="question-add"
           onClick={() => setOpened({ questionId: null, no: count + 1 })}>
           <Plus aria-hidden />
           {t('quizEditor.questions.add')}
@@ -604,10 +631,11 @@ export function QuestionsPanel({ survey = false, language, count: quizCount, qui
                             setDragged(row)
                           }}
                           onDragEnd={() => setDragged(null)}>⋮⋮</span>
-                        <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left outline-none focus-visible:underline"
+                        {/* The stem takes its own line on a phone (S9 at 390), beside the number elsewhere. */}
+                        <button type="button" className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-left outline-none focus-visible:underline"
                           disabled={editing.stale} data-testid="question-open" onClick={() => open(row)}>
                           <span className="shrink-0 text-sm font-semibold">{t('quizEditor.questions.no', { no: row.no })}</span>
-                          <span className="min-w-0 flex-1 truncate" data-testid="question-first-line">
+                          <span className="min-w-0 flex-[1_1_260px]" data-testid="question-first-line">
                             {row.stem ?? <span className="text-muted-foreground">{t('quizEditor.questions.noStem')}</span>}
                           </span>
                           <span className={cn('shrink-0 text-sm', !survey && row.correctCount === 0
@@ -654,20 +682,20 @@ export function QuestionsPanel({ survey = false, language, count: quizCount, qui
                 </li>
               )}
             </ol>
-            {folded.length > 0 && (
+            {folded.length > 0 && inSlot(
               <button type="button" data-testid="questions-folded" onClick={() => setUnfolded(true)}
                 className="bg-card hover:bg-accent/40 focus-visible:ring-ring flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border px-5 py-4 text-left outline-none focus-visible:ring-2">
                 <span className="font-semibold">
                   {folded.length === 1 ? t('quizEditor.questions.foldOne', { no: folded[0].no })
                     : t('quizEditor.questions.fold', { from: folded[0].no, to: folded[folded.length - 1].no })}
                 </span>
-                <span className="text-muted-foreground min-w-0 flex-[1_1_16rem] truncate text-sm">
+                <span className="text-muted-foreground min-w-0 flex-[1_1_16rem] text-sm">
                   {folded.map((r) => r.stem ?? t('quizEditor.questions.noStem')).join(' · ')}
                 </span>
                 <span aria-hidden className="ms-auto inline-flex h-8 items-center rounded-full border px-3 text-sm font-medium">
                   {t('quizEditor.edit')}
                 </span>
-              </button>
+              </button>,
             )}
             {pages > 1 && (
               <nav aria-label={t('bank.pages')} className="flex flex-wrap items-center justify-center gap-2"

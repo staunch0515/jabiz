@@ -48,6 +48,8 @@ const TEXT: [string, string][] = [
   ['qb-ink', 'qb-sky'],
   // The reward's text (Q113 P6) on the page.
   ['qb-reward-foreground', 'background'],
+  // A caution panel's text on its fill (S14).
+  ['qb-caution-foreground', 'qb-caution'],
   // Secondary text on a quiet fill (a badge, a secondary button) and in a popover.
   ['muted-foreground', 'secondary'],
   ['muted-foreground', 'popover'],

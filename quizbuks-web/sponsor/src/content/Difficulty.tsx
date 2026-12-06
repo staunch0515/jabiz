@@ -24,7 +24,7 @@ export function DifficultyField({ value, onChange }: { value: Difficulty | null;
     <div className="flex flex-col gap-2">
       <Label htmlFor={`${id}-difficulty`}>{t('difficulty.label')}</Label>
       <Select value={value ?? NONE} onValueChange={(next) => onChange(next === NONE ? null : next as Difficulty)}>
-        <SelectTrigger id={`${id}-difficulty`} className="w-48" aria-describedby={`${id}-difficulty-hint`}
+        <SelectTrigger id={`${id}-difficulty`} className="w-48"
           data-testid="question-difficulty">
           <SelectValue />
         </SelectTrigger>
@@ -33,7 +33,6 @@ export function DifficultyField({ value, onChange }: { value: Difficulty | null;
           {DIFFICULTIES.map((level) => <SelectItem key={level} value={level}>{t(`difficulty.levels.${level}`)}</SelectItem>)}
         </SelectContent>
       </Select>
-      <p id={`${id}-difficulty-hint`} className="text-muted-foreground text-sm">{t('difficulty.hint')}</p>
     </div>
   )
 }
