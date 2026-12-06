@@ -172,7 +172,8 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByRole('button', { name: 'Create the account' })).toBeVisible()
     await expectAccessible(page, at('sponsor sign-up'))
     await page.goto('/sponsor/auth/password-reset?entry=sponsor')
-    await expect(page.getByPlaceholder('E-mail address', { exact: true })).toBeVisible()
+    // The Sponsor pages' fields are labelled above their boxes (17zz42).
+    await expect(page.getByLabel('E-mail address', { exact: true })).toBeVisible()
     await expectAccessible(page, at('sponsor password reset'))
     await page.goto('/sponsor/mail/unsubscribe')
     await expect(page.getByTestId('unsubscribe-state')).toHaveAttribute('data-state', 'invalid')
