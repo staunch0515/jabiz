@@ -5504,6 +5504,7 @@ QuizBuks 的 #545、#546、#547 用了 43.5–45 分钟，#545 到点被取消�
 | 17zz13-2 | `tools/ci/test-timings.py`：由一次运行的 JUnit 结果写出 `test-timings.txt`（jqwik 容器的时长跨整个运行，改计其测试之和）；离线测试 `tools/test/test-timings.test.sh`（`app-paths` 作业） |
 | 17zz13-3 | `ci.yml`：`build-application-shard` 三片（matrix，`fail-fast: false`）；第 1 片跑应用模块的 `check`（含 `platformCheck`、`spaCheck`），其余跑 `test`；报告的 artifact 按片命名；汇总作业 `build-application` 在全部分片成功时成功、分片被跳过时跳过，分支保护的必需检查名不变 |
 | 17zz13-4 | 时限：各片暂留 75 分钟；分片稳定后改为 40 分钟（另一个 PR） |
+| 17zz13-5 | （2026-12-07 补）`ci.yml`：每片无论成败都上传各类的 JUnit 结果（`test-results-shard-<i>`，只含 `TEST-*.xml`，留 7 天）：`test-timings.txt` 由一次绿的运行的三个 artifact 重新生成。缘由：QuizBuks 的时间表停在 11 月 12 日（387 / 537 个类），其余按类名分配，分片漂到 24–37 分钟并数次撞上 40 分钟时限；本机的用时是 CI 的 0.6–5.8 倍，不能用来分片，而 CI 此前只在失败时留下结果 |
 
 **验收**：平台分支上 `build-application` 不运行，分片在应用分支上验证：QuizBuks 的同步 PR（带 `backend/quizbuks/test-timings.txt`）三片都绿、各约 15–20 分钟，汇总检查名为 `build-application`；
 `TestShardsTest`（解析、读表、分配、每个类恰在一片、嵌套类）；本地 `:core:test` 分三片跑出的类与不分片完全相同。
