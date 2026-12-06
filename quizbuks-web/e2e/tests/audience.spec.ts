@@ -127,7 +127,8 @@ test('a Sponsor aims a quiz at a custom item; a Taker answers it and can start t
   await expect(page.getByTestId('audience-count-result')).toHaveText(/Fewer than 20 Takers|About \d[\d,]* Takers/,
     { timeout: 30_000 })
   await saveAndCheck(page)
-  await expect(page.getByTestId('summary-conditions')).toContainText('Which tea do you drink most?')
+  // The Sponsor's pages name the item by its short name (Q119q); Takers are asked the question.
+  await expect(page.getByTestId('summary-conditions')).toContainText('Tea drunk most: Green')
   const submitted = await run(request, sponsor.token, 'QB_PUBLICATION_SUBMIT', { publicationId })
   if (submitted.approval === 'PENDING') await decideReview(request, sponsor.token, publicationId, 'APPROVE')
   await expect.poll(async () => (await publicationOf(request, sponsor.token, publicationId)).status,
