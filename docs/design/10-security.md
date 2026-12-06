@@ -1488,7 +1488,7 @@ class CustomerPersonalData implements PersonalDataEraser {
   | 管理员（`ADMIN`） | 全局值与"开启删除、接受该用户此刻持有的某个角色"的入口中最长的：代为安排不比本人申请给得更短 |
 
   到期时间在申请时算定（`sys_account_deletion.due_time`），之后修改配置不改变已有的申请。启动检查（`SECURITY`，错误）：入口的与全局的冷静期都须大于 0、至多 365 天；
-  没有开启 `account-deletion` 的入口不能设冷静期。页面从服务器取天数：状态 `GET /api/auth/account/deletion` 的 `coolingOffSeconds`（调用者的入口此刻申请所用的），
+  在没有开启 `account-deletion` 的入口上设冷静期只是警告（17zz41b：应用一次设好入口的冷静期、按部署开启删除，开启前它不起作用）。页面从服务器取天数：状态 `GET /api/auth/account/deletion` 的 `coolingOffSeconds`（调用者的入口此刻申请所用的），
   入口 `GET /api/auth/entries/{名}` 的 `accountDeletionCoolingOffSeconds`（不开启删除的入口为全局值）；`AccountDeletion`、`AccountDeletionRequest` 与确认页在整天数时写「N 天后删除」，否则写"等待期结束时"。
 - **提示**：本人申请时须列出已读的提示代码（`acknowledgedNotices`）。应用的提示（`PersonalDataEraser.notices`，按 `loads()` 读数据，`ErasureNotices`）
   有未确认的即 422 `ACCOUNT_DELETION_NOTICES`，其后每条提示是一个违规（代码 `erasure.notice.<代码>`，文字即提示）；邮件链接此时仍然有效（拒绝即回滚，令牌未用）。
