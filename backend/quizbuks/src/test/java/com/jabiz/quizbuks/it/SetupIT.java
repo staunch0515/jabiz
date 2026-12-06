@@ -644,6 +644,8 @@ class SetupIT extends QbItSupport {
         expected.put(QbParams.ACHIEVEMENT_SPONSOR_MAX, "100");
         // Q119d: how many custom items a Sponsor may have (ordinary).
         expected.put(QbParams.CRITERION_CUSTOM_MAX, "10");
+        // Q119o: about how many AI tokens one question takes (ordinary; the editor's "本月还能出约 N 题").
+        expected.put(QbParams.AI_TOKENS_PER_QUESTION, "6000");
         assertThat(values).containsExactlyInAnyOrderEntriesOf(expected);
     }
 

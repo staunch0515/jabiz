@@ -794,6 +794,17 @@ describe('the publication wizard', () => {
       name: 'Coffee basics' })
   })
 
+  it('opens with the quiz of the library\'s "用它发布" chosen (Q119o, S8: ?quiz=)', async () => {
+    const { processCalls } = server({ processes: { QB_PUBLICATION_SAVE: [saved(1, { publicationId: 'p9' })] } })
+    window.history.replaceState(null, '', '/publications/new?quiz=q1')
+    render(<App />)
+    await waitFor(() => expect(screen.getByTestId('publication-version'))
+      .toHaveTextContent('v1.0: 2 questions, full score 2'))
+    await userEvent.click(screen.getByTestId('publication-next'))
+    await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
+    expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ versionId: 'v1', name: 'Coffee basics' })
+  })
+
   it('keeps the quizzes shown while a search is on its way: the open list never holds anything else', async () => {
     let answer = () => {}
     server({ quizSearch: new Promise<void>((resolve) => { answer = resolve }) })

@@ -409,6 +409,15 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     setDirty(true)
   }
 
+  // Q119o (S8, "用它发布"): the quiz library opens a new draft at `?quiz=<id>`, with that quiz chosen.
+  const quizOfAddress = useRef(detail ? null : new URLSearchParams(window.location.search).get('quiz'))
+  useEffect(() => {
+    const quizId = quizOfAddress.current
+    quizOfAddress.current = null
+    if (quizId) void chooseQuiz(quizId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const save = useMutation({
     mutationFn: async ({ input, criteria, topics, shared }: { input: SaveInput; keys: string[];
       then: 'stay' | 'next' | 'count'; quiet?: boolean; criteria: Condition[] | null; topics: TopicChanges | null;

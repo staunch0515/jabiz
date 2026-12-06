@@ -11,34 +11,24 @@ import {
   DropdownMenuItem,
   DropdownMenuContent,
   DropdownMenu,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Input,
-  Label,
   notify,
   PageHeader,
   PageState,
 } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleCheck, Copy, MoreHorizontal, RefreshCw, Save, Trash2 } from 'lucide-react'
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AiQuestionsPanel } from '../ai/AiQuestionsPanel'
 import { SPONSOR } from '../messages'
 import { QB } from '../qb/messages'
-import { fieldProblem } from '../qb/problems'
 import { Link, navigate } from '../qb/router'
-import { cloneQuiz, deleteQuiz, isStale, publishVersion, readDraft, type LanguageStatus, type Quiz } from './api'
+import { deleteQuiz, isStale, publishVersion, readDraft, type LanguageStatus } from './api'
 import { EditingProvider, failedRemoval, formProblem, ProblemList, type Editing } from './editing'
 import { HeadingForm } from './HeadingForm'
 import { QuizTopicsField } from '../topics/QuizTopicsField'
-import { LIMITS } from './limits'
 import { MaterialsPanel } from './MaterialsPanel'
-import { draftQuery, quizPath, QUIZZES_PATH, QUIZZES_QUERY, versionsQuery } from './paths'
+import { draftQuery, QUIZZES_PATH, QUIZZES_QUERY, versionsQuery } from './paths'
 import { QuestionsPanel } from './QuestionsPanel'
 import { AiTranslationStrip, HeadingInLanguage, LanguagesForm, MaterialsInLanguage, QuestionsInLanguage,
   useLanguagesLeft } from './TranslationsPanel'
@@ -49,60 +39,9 @@ import { Thumbnail } from './ContentImage'
 import type { Draft } from './api'
 import { useQuizStatusLabel } from './QuizListPage'
 import { VersionsPanel } from './VersionsPanel'
+import { CopyQuizDialog } from './CopyQuizDialog'
 import { PreviewButton } from '../preview/PreviewButton'
 import { previewOfQuiz } from '../preview/paths'
-
-/** A copy of the draft as a new quiz (M-28), under a title of the sponsor's choice. */
-function CopyDialog({ quiz, open, onOpenChange }: { quiz: Quiz; open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { t } = useTranslation(SPONSOR)
-  const queryClient = useQueryClient()
-  const id = useId()
-  const [title, setTitle] = useState(() => t('editor.copyOf', { title: quiz.title }).slice(0, LIMITS.title))
-  const copy = useMutation({
-    mutationFn: () => cloneQuiz(quiz.quizId, null, title.trim()),
-    onSuccess: async (output) => {
-      onOpenChange(false)
-      notify.success(t('editor.copied'))
-      await queryClient.invalidateQueries({ queryKey: QUIZZES_QUERY })
-      navigate(quizPath(output.quizId))
-    },
-  })
-  const problem = fieldProblem(copy.error, 'title')
-  return (
-    <Dialog open={open} onOpenChange={(next) => {
-      if (!copy.isPending) onOpenChange(next)
-    }}>
-      <DialogContent data-testid="copy-dialog">
-        <form noValidate className="flex flex-col gap-4" onSubmit={(event: FormEvent) => {
-          event.preventDefault()
-          copy.mutate()
-        }}>
-          <DialogHeader>
-            <DialogTitle>{t('editor.copyTitle')}</DialogTitle>
-            <DialogDescription>{t('editor.copyHint')}</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={`${id}-title`}>{t('editor.quizTitle')}</Label>
-            <Input id={`${id}-title`} value={title} maxLength={LIMITS.title} autoComplete="off"
-              aria-invalid={problem ? true : undefined} aria-describedby={problem ? `${id}-error` : undefined}
-              data-testid="copy-title" onChange={(event) => setTitle(event.target.value)} />
-            {problem && <p id={`${id}-error`} className="text-destructive text-sm">{problem}</p>}
-          </div>
-          <ProblemList problems={formProblem(copy.error, ['title'])} />
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={copy.isPending} onClick={() => onOpenChange(false)}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" disabled={copy.isPending} aria-busy={copy.isPending || undefined}
-              data-testid="copy-confirm">
-              {t('editor.copy')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
-}
 
 /** The editor's sections (Q119b, S9), in the page's order; their buttons keep the tabs' test ids (`tab-<key>`). */
 const EDITOR_SECTIONS = ['quiz', 'materials', 'questions', 'products', 'topics', 'versions'] as const
@@ -332,7 +271,7 @@ export function QuizEditorPage({ quizId }: { quizId: string }) {
           </p>
         ) : null}
         <QuizEditorBody draft={draft.data} generation={generation} stale={stale} open={open} setOpen={setOpen} />
-        {copying && <CopyDialog quiz={quiz} open onOpenChange={setCopying} />}
+        {copying && <CopyQuizDialog quizId={quiz.quizId} title={quiz.title} open onOpenChange={setCopying} />}
       </section>
       </LanguagesProvider>
     </EditingProvider>

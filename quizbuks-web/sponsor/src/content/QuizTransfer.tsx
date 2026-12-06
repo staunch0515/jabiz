@@ -39,9 +39,9 @@ import {
 /**
  * A quiz's "Export" (Q16; docs/quizbuks/plans/Q16-quiz-transfer.md): the draft and every file it uses into one JSON
  * file the browser downloads. Fetching the files shows how far it got; a file over `qb.package.confirm-bytes` (100 MB
- * by default) is downloaded after asking.
+ * by default) is downloaded after asking. Q119o: a hook, so S8's row menu starts it and keeps its question.
  */
-export function ExportQuizButton({ quizId, title }: { quizId: string; title: string }) {
+export function useQuizExport(quizId: string) {
   const { t } = useTranslation(SPONSOR)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const [large, setLarge] = useState<ExportFile | null>(null)
@@ -66,24 +66,34 @@ export function ExportQuizButton({ quizId, title }: { quizId: string; title: str
     }
   }
 
+  const dialog = (
+    <ConfirmDialog open={large !== null} onOpenChange={(open) => !open && setLarge(null)}
+      title={t('quizzes.transfer.largeTitle')}
+      description={large ? t('quizzes.transfer.largeText', { size: formatBytes(large.size) }) : undefined}
+      confirmLabel={t('quizzes.transfer.largeConfirm')} cancelLabel={t('quizzes.transfer.cancel')}
+      onConfirm={() => {
+        if (large) download(large)
+        setLarge(null)
+      }} />
+  )
+  return { start: () => void run(), progress, dialog }
+}
+
+/** The export as a button of its own (Q16), on the export's hook. */
+export function ExportQuizButton({ quizId, title }: { quizId: string; title: string }) {
+  const { t } = useTranslation(SPONSOR)
+  const { start, progress, dialog } = useQuizExport(quizId)
   return (
     <>
       <Button variant="outline" size="sm" disabled={progress !== null} aria-busy={progress !== null || undefined}
         aria-label={t('quizzes.transfer.exportNamed', { title })} data-testid="quiz-export"
-        onClick={() => void run()}>
+        onClick={start}>
         <Download aria-hidden />
         {progress && progress.total > 0
           ? t('quizzes.transfer.exporting', progress)
           : t('quizzes.transfer.export')}
       </Button>
-      <ConfirmDialog open={large !== null} onOpenChange={(open) => !open && setLarge(null)}
-        title={t('quizzes.transfer.largeTitle')}
-        description={large ? t('quizzes.transfer.largeText', { size: formatBytes(large.size) }) : undefined}
-        confirmLabel={t('quizzes.transfer.largeConfirm')} cancelLabel={t('quizzes.transfer.cancel')}
-        onConfirm={() => {
-          if (large) download(large)
-          setLarge(null)
-        }} />
+      {dialog}
     </>
   )
 }

@@ -62,6 +62,9 @@ interface Server {
   imports?: Record<string, unknown>[]
   /** F-S6c: the rows of `qb.sponsor.quiz-translations` (else QUESTIONS and OPTIONS with `translations`). */
   translationBank?: Record<string, unknown>[]
+  /** Q119o: the rows of `qb.sponsor.quizzes` and of `qb.sponsor.quiz-changes` (else the default quiz, no changes). */
+  quizRows?: Record<string, unknown>[]
+  changes?: Record<string, unknown>[]
 }
 
 /** F-S6: the rows of `qb.sponsor.quiz-questions` of the default quiz: QUESTIONS in their order, numbered. */
@@ -167,7 +170,12 @@ function server(options: Server = {}) {
           .map((code) => ({ code, label: code === 'LINK' ? 'Web link' : code })))
       case '/api/queries/qb.sponsor.quizzes':
         return options.noQuizzes ? json(200, { items: [], offset: 0, limit: 20, total: 0 })
-          : json(200, { items: [{ ...QUIZ, publicationCount: 0, published: false }], offset: 0, limit: 20, total: 1 })
+          : json(200, { items: options.quizRows ?? [{ ...QUIZ, publicationCount: 0, published: false }], offset: 0,
+            limit: 20, total: (options.quizRows ?? [QUIZ]).length })
+      case '/api/queries/qb.sponsor.quiz-counts':
+        return json(200, { items: [{ allCount: 7, changedCount: 3, unpublishedCount: 1 }], offset: 0, limit: 1 })
+      case '/api/queries/qb.sponsor.quiz-changes':
+        return json(200, { items: options.changes ?? [], offset: 0, limit: 20 })
       case '/api/queries/qb.sponsor.quiz-questions': {
         // As the template answers: searched by text or number, then the page asked for, counted.
         const params = (body?.params ?? {}) as { q?: string; no?: number; difficulty?: string }
@@ -269,10 +277,21 @@ describe('the quiz list', () => {
     const row = await screen.findByTestId('quiz-row')
     expect(within(row).getByRole('link', { name: 'Coffee basics' })).toHaveAttribute('href', '/quizzes/q1')
     // Q119a: one row, the version in words, its size, where it is used and how many answered.
-    expect(within(row).getByTestId('quiz-state')).toHaveTextContent('No version saved yet')
+    // Q119o (S8): a draft never versioned says so and goes on being written; never published, nobody counted.
+    expect(within(row).getByTestId('quiz-state')).toHaveTextContent(/^Not saved as a version yet: draft of \d+ question/)
     expect(within(row).getByTestId('quiz-used')).toHaveTextContent('Never published')
-    expect(within(row).getByTestId('quiz-answered')).toHaveTextContent('Nobody answered yet')
-    expect(within(row).getByTestId('quiz-export')).toBeInTheDocument()
+    expect(within(row).getByTestId('quiz-answered')).toHaveTextContent('—')
+    expect(within(row).getByTestId('quiz-continue')).toHaveAttribute('href', '/quizzes/q1')
+    // The chips carry their counts ("全部" none), the search its board text.
+    expect(await screen.findByTestId('quiz-filter-changed')).toHaveTextContent('Draft changed 3')
+    expect(screen.getByTestId('quiz-filter-unpublished')).toHaveTextContent('Never published 1')
+    expect(screen.getByTestId('quiz-filter-all')).toHaveTextContent(/^All$/)
+    expect(screen.getByTestId('quiz-search')).toHaveAttribute('placeholder', 'Search titles or questions')
+    expect(screen.getByRole('searchbox', { name: 'Search quizzes' })).toBeInTheDocument()
+    // "···": copy, export, delete.
+    await userEvent.click(within(row).getByTestId('quiz-more'))
+    expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual(['Copy', 'Export', 'Delete'])
+    await userEvent.keyboard('{Escape}')
     // The chips ask the server: the drafts changed since their version, then those never published.
     await userEvent.click(screen.getByTestId('quiz-filter-changed'))
     await waitFor(() => expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.quizzes'
@@ -296,6 +315,47 @@ describe('the quiz list', () => {
     expect(processCalls('QB_QUIZ_SAVE')).toEqual([{ title: 'Tea time', intro: null, cover: null,
       timeLimitSec: null, kind: 'QUIZ', language: 'en' }])
   })
+
+  it('says a versioned quiz\'s state, size and publications as board S8, publishes with it, copies and deletes (Q119o)',
+    async () => {
+      const used = JSON.stringify([
+        { no: 1, status: 'LIVE', startAt: '2026-11-01T00:00:00Z', endAt: null, node: null, gates: [] },
+        { no: 2, status: 'DRAFT', startAt: '2026-12-10T00:00:00Z', endAt: null, node: null, gates: [] }])
+      const { processCalls } = server({
+        quizRows: [{ ...QUIZ, latestVersionNo: 3, versionLabel: 'v1.2', changedSinceVersion: true, questionCount: 10,
+          materialCount: 3, publicationCount: 1, published: true, livePublications: 1, answered: 312,
+          publications: used }],
+        changes: [{ quizId: 'q1', versionLabel: 'v1.2', versionedAt: '2026-11-25T00:00:00Z', titleChanged: false,
+          headingChanged: false, materialsChanged: false, changedNos: '7', removedCount: 0 }],
+        processes: { QB_QUIZ_CLONE: [{ status: 200, body: { output: { quizId: 'q5' } } }],
+          QB_QUIZ_DELETE: [edit(8)] },
+      })
+      window.history.replaceState(null, '', '/quizzes')
+      render(<App />)
+      const row = await screen.findByTestId('quiz-row')
+      await waitFor(() => expect(within(row).getByTestId('quiz-state'))
+        .toHaveTextContent('Version 3 in use · the draft changed question 7, not saved as a new version yet'))
+      expect(within(row).getByTestId('quiz-size')).toHaveTextContent('10 questions · 3 materials')
+      expect(within(row).getByTestId('quiz-used')).toHaveTextContent('2 publications: issue 1 running, issue 2 draft')
+      expect(within(row).getByRole('link', { name: /2 publications/ })).toHaveAttribute('href', '/publications')
+      expect(within(row).getByTestId('quiz-answered')).toHaveTextContent('312 Takers answered')
+      expect(within(row).getByTestId('quiz-publish')).toHaveAttribute('href', '/publications/new?quiz=q1')
+
+      await userEvent.click(within(row).getByTestId('quiz-more'))
+      await userEvent.click(await screen.findByTestId('quiz-copy'))
+      await userEvent.click(await screen.findByTestId('copy-confirm'))
+      await waitFor(() => expect(window.location.pathname).toBe('/quizzes/q5'))
+      expect(processCalls('QB_QUIZ_CLONE')).toEqual([{ quizId: 'q1', versionNo: null, title: 'Copy of Coffee basics' }])
+
+      window.history.replaceState(null, '', '/quizzes')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      const again = await screen.findByTestId('quiz-row')
+      await userEvent.click(within(again).getByTestId('quiz-more'))
+      await userEvent.click(await screen.findByTestId('quiz-delete'))
+      await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+      // The delete is of the draft as it is now: its revision read first.
+      await waitFor(() => expect(processCalls('QB_QUIZ_DELETE')).toEqual([{ quizId: 'q1', baseRevision: 7 }]))
+    })
 
   it('shows an illustrated empty state when the Sponsor has no quiz yet (Q32)', async () => {
     server({ noQuizzes: true })

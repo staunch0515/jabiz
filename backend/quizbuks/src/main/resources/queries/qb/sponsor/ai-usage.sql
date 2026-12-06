@@ -27,6 +27,7 @@ results:
   dayEnds:         { kind: { type: temporal, role: EVENT_TIME } }
   maxCount:        { kind: { type: numeric, precision: 4, scale: 0 } }
   siteProfileEnabled: { kind: { type: bool } }
+  questionsLeft:   { kind: { type: numeric, precision: 12, scale: 0 } }
 permissions: [qb.ai.use]
 ---*/
 -- One row. The rules are QB_AI_QUESTIONS_REQUEST's (content.ai.AiLimits decides; this is for the page): the month's
@@ -57,17 +58,21 @@ params AS (
             AS p_monthly,
         max(CASE WHEN p.{{SysParam.paramKey}} = 'qb.ai.sponsor.daily-jobs' THEN p.{{SysParam.value}} END) AS p_daily,
         max(CASE WHEN p.{{SysParam.paramKey}} = 'qb.ai.effort' THEN p.{{SysParam.value}} END) AS p_effort,
-        max(CASE WHEN p.{{SysParam.paramKey}} = 'qb.ai.site-profile.enabled' THEN p.{{SysParam.value}} END) AS p_site
+        max(CASE WHEN p.{{SysParam.paramKey}} = 'qb.ai.site-profile.enabled' THEN p.{{SysParam.value}} END) AS p_site,
+        max(CASE WHEN p.{{SysParam.paramKey}} = 'qb.ai.question.tokens-per-question' THEN p.{{SysParam.value}} END)
+            AS p_per_question
     FROM {{SysParam}} p
     WHERE p.{{SysParam.paramKey}} IN ('qb.ai.enabled', 'qb.ai.sponsor.monthly-tokens', 'qb.ai.sponsor.daily-jobs',
-        'qb.ai.effort', 'qb.ai.site-profile.enabled')),
+        'qb.ai.effort', 'qb.ai.site-profile.enabled', 'qb.ai.question.tokens-per-question')),
 checked AS (
     SELECT
         p_enabled = 'true' AS v_enabled,
         p_site = 'true' AS v_site,
         CASE WHEN p_monthly ~ '^[0-9]{1,15}$' THEN CAST(p_monthly AS numeric) END AS v_monthly,
         CASE WHEN p_daily ~ '^[0-9]{1,9}$' THEN CAST(p_daily AS numeric) END AS v_daily,
-        CASE WHEN p_effort = 'high' THEN 10 ELSE 20 END AS v_max_count
+        CASE WHEN p_effort = 'high' THEN 10 ELSE 20 END AS v_max_count,
+        CASE WHEN p_per_question ~ '^[0-9]{1,12}$' AND CAST(p_per_question AS numeric) > 0
+             THEN CAST(p_per_question AS numeric) END AS v_per_question
     FROM params),
 used AS (
     SELECT
@@ -105,7 +110,11 @@ SELECT
     c.day_end AS dayEnds,
     CAST(k.v_max_count AS numeric(4, 0)) AS maxCount,
     coalesce(k.v_enabled, false) AND coalesce(k.v_site, false) AND k.v_monthly IS NOT NULL AND k.v_daily IS NOT NULL
-        AS siteProfileEnabled
+        AS siteProfileEnabled,
+    -- Q119o (S9): the remaining tokens as questions, rounded down to tens ("约 300 题"); none without the estimate.
+    CAST(CASE WHEN k.v_monthly IS NOT NULL AND k.v_per_question IS NOT NULL
+              THEN floor(greatest(k.v_monthly - u.v_in - u.v_out - j.v_reserved, 0) / k.v_per_question / 10) * 10
+         END AS numeric(12, 0)) AS questionsLeft
 FROM clock c
 CROSS JOIN checked k
 CROSS JOIN used u

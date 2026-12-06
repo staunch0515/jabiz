@@ -38,6 +38,12 @@ export const CONTENT_PROCESS = {
 /** SQL templates (`queries/qb/sponsor`). */
 export const CONTENT_TEMPLATE = {
   quizzes: 'qb.sponsor.quizzes',
+  /** Q119o (S8): how many quizzes each chip of the list holds. */
+  quizCounts: 'qb.sponsor.quiz-counts',
+  /** Q119o (S8, S9, S14): what each draft changed since its version. */
+  quizChanges: 'qb.sponsor.quiz-changes',
+  /** Q119o (S9): the share of Takers who answered each question right, in the latest version. */
+  quizQuestionRates: 'qb.sponsor.quiz-question-rates',
   quizVersions: 'qb.sponsor.quiz-versions',
   quizVersion: 'qb.sponsor.quiz-version',
   /** F-S6: a page of a quiz's questions, searched by text or number; the bank's limits in effect. */

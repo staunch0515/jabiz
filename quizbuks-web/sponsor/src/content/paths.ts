@@ -1,6 +1,8 @@
 /** The content workshop's pages and the keys of what they read (invalidated together after an edit). */
 export const QUIZZES_PATH = '/quizzes'
 export const quizPath = (quizId: string) => `${QUIZZES_PATH}/${quizId}`
+/** Q119o (S8, "用它发布"): a new publication with this quiz chosen (the wizard reads `?quiz=`). */
+export const publishFromQuizPath = (quizId: string) => `/publications/new?quiz=${encodeURIComponent(quizId)}`
 
 /** The quizzes' tabs under their address (Q119a): never a quiz's id. */
 const RESERVED: readonly string[] = ['library', 'products']
