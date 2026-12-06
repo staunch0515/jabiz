@@ -1,0 +1,231 @@
+import { changeLanguage, configureClient, session } from '@jabiz/client'
+import { expectAccessible } from '@jabiz/ui/testing'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import App from '../App'
+import '../messages'
+
+/**
+ * Q119p: the draft's page as board S11 draws it (canvas MoDRs v30), in Chinese: 「草稿 · 已自动保存」 and 「提交审核」 in the
+ * head (no save, preview, copy, export or delete), the marks and 「还差 3 项才能提交：时间、奖励、英文的名称」 from the check
+ * when it opens, the closed sections' lines, and 谁能看、谁能答's rows, 「剩 N」, the count by itself and the note naming the
+ * item and the Sponsor.
+ */
+function json(status: number, body: unknown) {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+}
+const rows = (items: Record<string, unknown>[]) =>
+  json(200, { items: items.map((attributes, i) => ({ id: String(i), version: 1, attributes })), offset: 0, limit: 100 })
+
+const DRAFT = {
+  publicationId: 'p4', publisherKind: 'SPONSOR', publisherId: 'u2', quizId: 'q1', versionId: 'v3', versionLabel: '第 3 版',
+  name: '遮阴树与生物多样性 · 第 4 期', regions: 'JP,CN', startAt: null, endAt: null, timeLimitSec: 300, passScore: 40,
+  budgetCap: null, maxWinners: null, fullScore: 50, maxReward: null, maxSpend: null, tierCount: 0, status: 'DRAFT',
+  rejectReason: null, rejectCode: null, revision: 3, editedAt: '2026-12-02T04:52:00Z', languages: 'zh,ja,en',
+  translations: JSON.stringify({ ja: { name: { text: '遮光樹と生物多様性' } } }), treeId: 'tea', treeNodeId: 'shade',
+}
+const CUPS = { itemId: 'i1', criterionKey: 'c-cups', answerKind: 'NUMBER', name: JSON.stringify({ zh: '每周喝几次茶' }),
+  question: JSON.stringify({ zh: '你平时一周大概喝几次茶？' }),
+  unit: JSON.stringify({ zh: '次' }), options: '[]', minValue: 0, maxValue: 50, breaks: null, status: 'ACTIVE',
+  sortOrder: 10, revision: 1, figures: null, countedAt: null, usedBy: null }
+const CHECK = { publicationId: 'p4', status: 'DRAFT', revision: 3, editedAt: DRAFT.editedAt, fullScore: 50, maxReward: null,
+  maxSpend: null, tierIds: [], problems: ['startAt', 'endAt', 'tiers', 'translations.en.name']
+    .map((field) => ({ field, code: 'QB_X', message: 'x', params: null })) }
+
+function server() {
+  const posted: { path: string; body: Record<string, unknown> }[] = []
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
+    const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin))
+    const path = decodeURIComponent(new URL(request.url, window.location.origin).pathname)
+    const body = request.method === 'POST' ? await request.clone().json().catch(() => null) : null
+    if (request.method === 'POST') posted.push({ path, body })
+    switch (path) {
+      case '/api/auth/entries/sponsor':
+        return json(200, { name: 'sponsor', selfRegistration: true, requireVerifiedEmail: true, appPath: '/',
+          sessionPersistence: 'tab' })
+      case '/api/auth/oidc/providers':
+        return json(200, [])
+      case '/api/auth/me':
+        return json(200, { userId: 'u2', displayName: 'Sara', email: 'sara@example.com', roles: ['QB_SPONSOR'],
+          permissions: ['qb.publication.write'], emailVerified: true, idleTimeoutSeconds: 1800 })
+      case '/api/datasets/urn:jabiz:dataset:sponsor:QbSponsor/query':
+        return rows([{ contactName: 'Sara', company: '云岭茶舍', reviewStatus: 'APPROVED', revision: 1 }])
+      case '/api/datasets/urn:jabiz:dataset:sponsor:QbPublication/entities/p4':
+        return json(200, { id: 'p4', version: 1, attributes: DRAFT })
+      case '/api/datasets/urn:jabiz:dataset:sponsor:QbRewardTier/query':
+        return rows([])
+      case '/api/datasets/urn:jabiz:dataset:sponsor:QbPublicationCriterion/query':
+        return rows([
+          { publicationId: 'p4', criterionKey: 'age', minValue: 20, maxValue: 45 },
+          { publicationId: 'p4', criterionKey: 'interest', valueCode: 'FOOD' },
+          { publicationId: 'p4', criterionKey: 'interest', valueCode: 'TRAVEL' },
+          { publicationId: 'p4', criterionKey: 'c-cups', minValue: 3, maxValue: 50 },
+        ])
+      case '/api/queries/qb.sponsor.criteria':
+        return json(200, { items: [CUPS], offset: 0, limit: 100 })
+      case '/api/queries/qb.sponsor.reward-methods':
+        return json(200, { items: [{ methods: 'PLATFORM,OFFLINE_REDEEM', own: true, maxRewardPerAttempt: null,
+          entryFeeEnabled: false }], offset: 0, limit: 1 })
+      case '/api/dictionaries/urn:jabiz:dict:quizbuks:region':
+        return json(200, [{ code: 'JP', label: '日本' }, { code: 'CN', label: '中国' }])
+      case '/api/dictionaries/urn:jabiz:dict:quizbuks:reward-method':
+        return json(200, [{ code: 'PLATFORM', label: '平台支付学分' }, { code: 'OFFLINE_REDEEM', label: '到店兑换' }])
+      case '/api/queries/qb.sponsor.quiz-versions':
+        return json(200, { items: [{ versionId: 'v3', versionNo: 3, label: '第 3 版', title: '一片叶子背后的山',
+          questionCount: 10, fullScore: 50, versionedAt: '2026-11-20T00:00:00Z', contentHash: 'h', languages: 'zh,ja,en',
+          language: 'zh' }], offset: 0, limit: 100 })
+      case '/api/queries/qb.sponsor.quizzes':
+        return json(200, { items: [{ quizId: 'q1', title: '一片叶子背后的山', versionLabel: '第 3 版', latestVersionNo: 3,
+          status: 'VERSIONED' }], offset: 0, limit: 20, total: 1 })
+      case '/api/queries/qb.sponsor.tree-bindable-nodes':
+        return json(200, { items: [{ treeId: 'tea', ownerKind: 'SPONSOR', subjectKind: 'TAKER',
+          treeName: JSON.stringify({ zh: '茶山' }), nodeId: 'shade', name: JSON.stringify({ zh: '遮阴树与生物多样性' }) }],
+        offset: 0, limit: 500 })
+      case '/api/queries/qb.sponsor.publications':
+        return json(200, { items: [{ publicationId: 'p4', name: DRAFT.name, status: 'DRAFT', waiting: 23,
+          treeName: JSON.stringify({ zh: '茶山' }), nodeName: JSON.stringify({ zh: '遮阴树与生物多样性' }) }], offset: 0,
+        limit: 1, total: 1 })
+      case '/api/processes/QB_PUBLICATION_CHECK/latest':
+        return json(200, { output: CHECK })
+      case '/api/processes/QB_AUDIENCE_FEE_QUOTE/latest':
+        return json(200, { output: { quote: { enabled: false, owner: 'direct', days: 0, items: [], subtotal: 0,
+          minimumFee: 0, fee: 0 }, rules: [
+          { ruleKey: 'age', enabled: true, billable: true, sortOrder: 20, dailyPrice: 0 },
+          { ruleKey: 'interest', enabled: true, billable: true, sortOrder: 40, dailyPrice: 0 },
+          { ruleKey: 'custom', enabled: true, billable: true, sortOrder: 90, dailyPrice: 0 }] } })
+      case '/api/processes/QB_AUDIENCE_COUNT/latest':
+        return json(200, { output: { count: 640, fewerThan: null, reached: { key: 'regions', count: 9600, fewerThan: null },
+          steps: [{ key: 'age', count: 5100, fewerThan: null }, { key: 'interest', count: 1830, fewerThan: null },
+            { key: 'c-cups', count: 640, fewerThan: null }] } })
+      case '/api/processes/QB_PUBLICATION_SAVE/latest':
+        return json(200, { output: { ...CHECK, revision: 4 } })
+      default:
+        return path.startsWith('/api/queries/') ? json(200, { items: [], offset: 0, limit: 100, total: 0 })
+          : path.startsWith('/api/dictionaries/') ? json(200, []) : json(404, {})
+    }
+  })
+  return { processCalls: (name: string) => posted.filter((p) => p.path === `/api/processes/${name}/latest`) }
+}
+
+beforeAll(async () => {
+  configureClient({ entry: 'sponsor' })
+  await changeLanguage('zh')
+})
+afterAll(async () => { await changeLanguage('en') })
+beforeEach(() => {
+  session.clear()
+  session.store('access', 'refresh')
+})
+afterEach(() => vi.restoreAllMocks())
+
+describe('board S11 编辑发布（草稿）', () => {
+  it('heads the draft with 「草稿 · 已自动保存」 and 「提交审核」, and marks it from the check when it opens', async () => {
+    const { processCalls } = server()
+    window.history.replaceState(null, '', '/publications/p4?section=audience')
+    await act(async () => { render(<App />) })
+    expect(await screen.findByTestId('publication-title')).toHaveTextContent('遮阴树与生物多样性 · 第 4 期')
+    expect(await screen.findByTestId('publication-saved-at')).toHaveTextContent('草稿 · 已自动保存')
+    expect(screen.getByTestId('publication-submit')).toHaveTextContent('提交审核')
+    // Not in the head any more (they are in the list's 「···」): no save, preview, copy, export, delete or 修改于.
+    for (const gone of ['publication-save', 'publication-next', 'preview-button', 'publication-copy',
+      'publication-export', 'publication-delete']) expect(screen.queryByTestId(gone)).toBeNull()
+    expect(screen.queryByText(/修改于/)).toBeNull()
+
+    // The check's marks: ✓ / ! as the board, and nothing on 分享与推广, 费用, 检查并提交.
+    const outline = screen.getByTestId('editor-outline')
+    await waitFor(() => expect(within(screen.getByTestId('outline-time')).getByRole('img')).toHaveAccessibleName('要你处理'))
+    expect(within(screen.getByTestId('outline-quiz')).getByRole('img')).toHaveAccessibleName('已完成')
+    expect(within(screen.getByTestId('outline-name')).getByRole('img')).toHaveAccessibleName('要你处理')
+    expect(within(screen.getByTestId('outline-gain')).getByRole('img')).toHaveAccessibleName('已完成')
+    for (const key of ['share', 'fees', 'check']) expect(within(screen.getByTestId(`outline-${key}`)).queryByRole('img')).toBeNull()
+    expect(within(outline.parentElement!).getByTestId('publication-todo'))
+      .toHaveTextContent('还差 3 项才能提交：时间、奖励、英文的名称')
+    expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(0)
+    // The status a pill by the title; the marks only in the outline: none on the cards, and the open section is its
+    // heading alone (no mark, no 「收起」); 检查并提交 is an entry of the outline, not a card.
+    expect(screen.getByRole('heading', { level: 1 })).toContainElement(screen.getByTestId('publication-saved-at'))
+    for (const key of ['quiz', 'name', 'time', 'reward', 'gain', 'share', 'fees']) {
+      expect(within(screen.getByTestId(`tab-${key}`)).queryByRole('img')).toBeNull()
+    }
+    const open = screen.getByTestId('editor-section-audience')
+    expect(within(open).getByRole('heading', { level: 2 })).toHaveTextContent(/^谁能看、谁能答$/)
+    expect(within(open).queryByText('收起')).toBeNull()
+    expect(screen.queryByTestId('editor-section-check')).toBeNull()
+    expect(screen.getAllByTestId(/^editor-section-/).map((card) => card.dataset.testid?.slice(15)))
+      .toEqual(['quiz', 'name', 'time', 'reward', 'gain', 'audience', 'share', 'fees'])
+
+    // The closed sections' lines, the ones not done orange.
+    expect(screen.getByTestId('publication-summary-quiz'))
+      .toHaveTextContent('「一片叶子背后的山」第 3 版 · 10 题、每题 5 分 · 40 分合格（满分 50）')
+    expect(screen.getByTestId('publication-summary-name')).toHaveTextContent(/^中文、日文已写；英文的名称还没写$/)
+    expect(screen.getByTestId('publication-summary-name')).toHaveClass('text-warning')
+    expect(screen.getByTestId('publication-summary-time')).toHaveTextContent(/^还没设：开始和截止$/)
+    expect(screen.getByTestId('publication-summary-reward')).toHaveTextContent(/^还没设：奖励方式、分数档位、份数$/)
+    await waitFor(() => expect(screen.getByTestId('publication-summary-gain'))
+      .toHaveTextContent(/^点亮「茶山」的「遮阴树与生物多样性」（23 人在等）；奖励在上一节$/))
+    expect(screen.getByTestId('publication-summary-share')).toHaveTextContent(/^不开分享奖励 · 不用共享视频$/)
+    expect(screen.getByTestId('publication-summary-fees'))
+      .toHaveTextContent('按条件计费的项目 3 个（年龄、兴趣、每周喝几次茶），提交时算出金额；平台还没开始收')
+  })
+
+  it('draws 谁能看、谁能答 as the board: the pills, 「满足以下全部」, the rows with 「剩 N」, the count and the note', async () => {
+    server()
+    window.history.replaceState(null, '', '/publications/p4?section=audience')
+    await act(async () => { render(<App />) })
+    const section = await screen.findByTestId('editor-section-audience')
+    expect(section).toHaveTextContent('满足下面全部条件的学者，首页上才看得到这个发布，也才能答。没有条件就是所有学者。')
+    expect(within(section).getByTestId('publication-audience-PUBLIC')).toHaveTextContent('按条件')
+    expect(within(section).getByTestId('publication-audience-INVITED')).toHaveTextContent('只给我邀请的人')
+    const list = await within(section).findByRole('list', { name: '满足以下全部' })
+    await waitFor(() => expect(within(list).getByTestId('audience-c-cups-left')).toHaveTextContent('剩 约 640'))
+    const items = within(list).getAllByRole('listitem')
+    // What a row shows (the comparison's hidden native select left out).
+    const shown = (item: HTMLElement) => {
+      const copy = item.cloneNode(true) as HTMLElement
+      copy.querySelectorAll('select').forEach((select) => select.remove())
+      return copy.textContent
+    }
+    expect(items.map(shown)).toEqual([
+      '居住的国家或地区学者资料是其中之一日本中国剩 9,600',
+      '年龄学者资料在之间20 – 45 岁剩 5,100',
+      '兴趣学者资料包含任一美食旅行剩 1,830',
+      '每周喝几次茶自定义项目至少3 次剩 约 640',
+    ])
+    expect(within(section).getByTestId('audience-count')).toHaveTextContent('现在满足条件的学者约 640 人')
+    expect(within(section).queryByRole('button', { name: /统计/ })).toBeNull()
+    expect(within(section).getByTestId('audience-prompt-note')).toHaveTextContent(
+      '没回答「每周喝几次茶」的学者看不到这个发布；他们在首页会看到"回答云岭茶舍的 1 个问题，就能看到更多"。')
+    // The comparisons are not drawn disabled, whatever their choices.
+    for (const select of within(list).getAllByRole('combobox')) expect(select).toBeEnabled()
+    // The count first, in the pale panel, the note beside it.
+    const panel = within(section).getByTestId('audience-count-panel')
+    expect(panel.firstElementChild).toBe(within(panel).getByTestId('audience-count'))
+    expect(within(panel).getByTestId('audience-count-result')).toHaveTextContent('约 640 人')
+    expect(panel).toContainElement(within(section).getByTestId('audience-prompt-note'))
+    // 「＋ 加条件」, always open under the conditions: 「找条件项目」 beside it, then every item in its group's column,
+    // those in use too.
+    const add = within(section).getByTestId('audience-add')
+    expect(list.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(add).toHaveTextContent(/^＋ 加条件/)
+    expect(within(add).getByTestId('audience-find')).toHaveAttribute('placeholder', '找条件项目')
+    const profile = within(add).getByRole('group', { name: '学者资料' })
+    // In headquarters' order of the rules.
+    expect(within(profile).getAllByRole('button').map((b) => b.textContent))
+      .toEqual(['居住的国家或地区', '性别', '职业', '年龄', '兴趣'])
+    expect(within(add).getByTestId('audience-add-custom')).toHaveTextContent('每周喝几次茶新建一个项目')
+    await expectAccessible()
+  })
+
+  it('saves by itself after a change, and 「提交审核」 with something still to do opens the check', async () => {
+    const { processCalls } = server()
+    window.history.replaceState(null, '', '/publications/p4?section=time')
+    await act(async () => { render(<App />) })
+    await userEvent.type(await screen.findByTestId('publication-time-limit'), '0')
+    await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1), { timeout: 4000 })
+    await waitFor(() => expect(screen.getByTestId('publication-saved-at')).toHaveTextContent('草稿 · 已自动保存'))
+    await userEvent.click(screen.getByTestId('publication-submit'))
+    expect(screen.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'check')
+    expect(processCalls('QB_PUBLICATION_SUBMIT')).toHaveLength(0)
+  })
+})

@@ -33,12 +33,14 @@ test('a Sponsor aims a quiz at a profile; a Taker who matches it can start it', 
   await expect(page).not.toHaveURL(/\/login/)
   await page.goto(`/sponsor/publications/${publicationId}?section=audience`)
   await expect(page.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'audience')
-  await expect(page.getByTestId('publication-regions')).toBeVisible()
+  // Q119p (S11): the regions are the first row; a condition is added from 「＋ 加条件」 and its values from its chip.
+  await expect(page.getByTestId('audience-regions')).toBeVisible()
   await page.getByTestId('audience-interest-on').click()
+  await page.getByTestId('audience-interest-values').click()
   await page.getByTestId('audience-interest-PETS').click()
+  await page.keyboard.press('Escape')
   await expectAccessible(page, 'sponsor customer matching')
-  await page.getByTestId('audience-count-button').click()
-  // Rounded, never a small exact number: other runs may have added takers who like pets.
+  // Counted by itself (no button). Rounded, never a small exact number: other runs may have added takers who like pets.
   await expect(page.getByTestId('audience-count-result')).toHaveText(/Fewer than 20 Takers|About \d[\d,]* Takers/,
     { timeout: 30_000 })
   await saveAndCheck(page)
@@ -118,13 +120,15 @@ test('a Sponsor aims a quiz at a custom item; a Taker answers it and can start t
   await page.goto(`/sponsor/publications/${publicationId}?section=audience`)
   await expect(page.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'audience')
   await page.getByTestId('audience-add-custom').getByTestId(`audience-${key}-on`).click()
+  await page.getByTestId(`audience-${key}-values`).click()
   await page.getByTestId(`audience-${key}-o1`).click()
+  await page.keyboard.press('Escape')
   await expect(page.getByTestId('audience-prompt-note')).toBeVisible()
-  await page.getByTestId('audience-count-button').click()
   await expect(page.getByTestId('audience-count-result')).toHaveText(/Fewer than 20 Takers|About \d[\d,]* Takers/,
     { timeout: 30_000 })
   await saveAndCheck(page)
-  await expect(page.getByTestId('summary-conditions')).toContainText('Which tea do you drink most?')
+  // The Sponsor's pages name the item by its short name (Q119q); Takers are asked the question.
+  await expect(page.getByTestId('summary-conditions')).toContainText('Tea drunk most: Green')
   const submitted = await run(request, sponsor.token, 'QB_PUBLICATION_SUBMIT', { publicationId })
   if (submitted.approval === 'PENDING') await decideReview(request, sponsor.token, publicationId, 'APPROVE')
   await expect.poll(async () => (await publicationOf(request, sponsor.token, publicationId)).status,

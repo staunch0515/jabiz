@@ -284,7 +284,9 @@ public final class PublicationAudience {
         Object steps = rows == null || rows.isEmpty() ? null : rows.getFirst().get("steps");
         List<Long> counts = steps == null || String.valueOf(steps).isBlank() ? List.of()
             : java.util.Arrays.stream(String.valueOf(steps).split(",")).map(Long::valueOf).toList();
-        ctx.put(OUTPUT, AudienceCount.of(exact, keysOf(ctx), counts));
+        Object reached = rows == null || rows.isEmpty() ? null : rows.getFirst().get("reached");
+        ctx.put(OUTPUT, AudienceCount.of(exact, keysOf(ctx), counts,
+            reached instanceof Number n ? n.longValue() : 0L));
     }
 
     private PublicationAudience() {}

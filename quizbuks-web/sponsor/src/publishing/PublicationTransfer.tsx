@@ -230,7 +230,20 @@ export function CopyDialog({ publication, open, onOpenChange }: {
 /** "Export settings" (Q102): the publication's settings into a JSON file the browser downloads. */
 export function ExportSettingsButton({ publicationId }: { publicationId: string }) {
   const { t } = useTranslation(SPONSOR)
-  const run = useMutation({
+  const run = useExportSettings(publicationId)
+  return (
+    <Button variant="outline" disabled={run.isPending} aria-busy={run.isPending || undefined}
+      data-testid="publication-export" onClick={() => run.mutate()}>
+      <Download aria-hidden />
+      {t('publishing.transfer.export')}
+    </Button>
+  )
+}
+
+/** Q119p: the settings' export as an action (the button above, and S10's row menu). */
+export function useExportSettings(publicationId: string) {
+  const { t } = useTranslation(SPONSOR)
+  return useMutation({
     mutationFn: () => exportSettings(publicationId),
     onSuccess: (settings) => {
       if (!settings) {
@@ -242,11 +255,4 @@ export function ExportSettingsButton({ publicationId }: { publicationId: string 
     },
     onError: () => notify.error(t('publishing.transfer.exportFailed')),
   })
-  return (
-    <Button variant="outline" disabled={run.isPending} aria-busy={run.isPending || undefined}
-      data-testid="publication-export" onClick={() => run.mutate()}>
-      <Download aria-hidden />
-      {t('publishing.transfer.export')}
-    </Button>
-  )
 }

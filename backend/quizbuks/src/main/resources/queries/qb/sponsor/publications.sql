@@ -1,7 +1,7 @@
 /*---
 id: qb.sponsor.publications
-description: The sponsor's own publications (M-34) with their quiz, state, regions and counts; searched by name
-entities: [QbPublication, QbQuizVersion, QbPublicationCounter, QbPublicationStartCounter, QbWallet, QbAttempt, QbPublicationCard, QbExposure, SysParam]
+description: "The sponsor's own publications (M-34) with their quiz, state, regions and counts; searched by name or the quiz's title. Q119p (S10): the prize's name, the knowledge-graph node it is bound to (graph and node names) and, for a node of the caller's own graph, how many have answered and not lit it (the daily count, none under the minimum group)"
+entities: [QbPublication, QbQuizVersion, QbPublicationCounter, QbPublicationStartCounter, QbWallet, QbAttempt, QbPublicationCard, QbExposure, SysParam, QbTree, QbTreeVersion, QbTreeNodeDef, QbTreeNodeCount]
 datasets:
   QbAttempt: urn:jabiz:dataset:default:QbAttempt
   QbPublication: urn:jabiz:dataset:sponsor:QbPublication
@@ -12,8 +12,12 @@ datasets:
   QbPublicationCard: urn:jabiz:dataset:sponsor:QbPublicationCard
   QbExposure: urn:jabiz:dataset:default:QbExposure
   SysParam: urn:jabiz:dataset:now:SysParam
+  QbTree: urn:jabiz:dataset:default:QbTree
+  QbTreeVersion: urn:jabiz:dataset:default:QbTreeVersion
+  QbTreeNodeDef: urn:jabiz:dataset:default:QbTreeNodeDef
+  QbTreeNodeCount: urn:jabiz:dataset:default:QbTreeNodeCount
 params:
-  q: { kind: { type: text, maxLength: 100 }, description: Only publications whose name contains this text }
+  q: { kind: { type: text, maxLength: 100 }, description: "Only publications whose name or quiz title contains this text" }
   exposureLow: { kind: { type: bool }, description: "When true, only the running publications that bought exposures and have few left (the home's to-do item exposureLow counts the same)" }
 results:
   publicationId: { from: QbPublication.publicationId }
@@ -31,6 +35,10 @@ results:
   winners:       { from: QbPublicationCounter.winners }
   maxWinners:    { from: QbPublication.maxWinners }
   rewardValue:   { from: QbPublication.maxReward }
+  prizeName:     { from: QbPublication.prizeName }
+  treeName:      { kind: { type: text } }
+  nodeName:      { kind: { type: text } }
+  waiting:       { kind: { type: numeric, precision: 9, scale: 0 } }
   spent:         { from: QbPublicationCounter.spent }
   entryFees:     { kind: { type: monetary, currency: JPY, scale: 0 } }
   fundsShort:        { kind: { type: bool } }
@@ -73,6 +81,11 @@ SELECT
     p.{{QbPublication.maxWinners}}          AS maxWinners,
     -- S1: what one winner's reward is worth ("值 N 学分" on Today's running rows).
     p.{{QbPublication.maxReward}}           AS rewardValue,
+    -- Q119p (S10): "试饮装还剩 38 / 50 份", "绑定茶山「遮阴树与生物多样性」", "23 人在等这一场".
+    p.{{QbPublication.prizeName}}           AS prizeName,
+    node.treeName                           AS treeName,
+    node.nodeName                           AS nodeName,
+    node.waiting                            AS waiting,
     coalesce(c.{{QbPublicationCounter.spent}}, 0)   AS spent,
     coalesce(ef.ef_total, 0)                        AS entryFees,
     (p.{{QbPublication.status}} = 'FUNDS_SHORT'
@@ -99,7 +112,28 @@ LEFT JOIN LATERAL (
     SELECT sum(m.{{QbAttempt.entryFee}}) AS ef_total
     FROM {{QbAttempt}} m
     WHERE m.{{QbAttempt.publicationId}} = p.{{QbPublication.publicationId}} AND m.{{QbAttempt.entryFee}} > 0) ef ON true
-WHERE (CAST(:q AS text) IS NULL OR strpos(lower(p.{{QbPublication.name}}), lower(CAST(:q AS text))) > 0)
+-- Q119p: the node it is bound to as the graph's current version names it; the waiting count (the daily job's people
+-- who answered and have not lit, qb.sponsor.tree's answeredUnlit) only for the caller's own graph and only at the
+-- minimum group or more (stats.MinGroup), so that it never tells one person's progress.
+LEFT JOIN LATERAL (
+    SELECT CAST(tv.{{QbTreeVersion.name}} AS text) AS treeName, CAST(d.{{QbTreeNodeDef.name}} AS text) AS nodeName,
+           CASE WHEN t.{{QbTree.ownerKind}} = 'SPONSOR'
+                     AND CAST(t.{{QbTree.ownerId}} AS text) = CAST(p.{{QbPublication.publisherId}} AS text)
+                     AND nc.{{QbTreeNodeCount.answeredUnlit}} >= (
+                         SELECT greatest(3, coalesce(max(CASE WHEN m.{{SysParam.value}} ~ '^[0-9]{1,9}$'
+                                                              THEN CAST(m.{{SysParam.value}} AS int) END), 5))
+                         FROM {{SysParam}} m WHERE m.{{SysParam.paramKey}} = 'qb.stats.min-group')
+                THEN nc.{{QbTreeNodeCount.answeredUnlit}} END AS waiting
+    FROM {{QbTree}} t
+    JOIN {{QbTreeVersion}} tv ON tv.{{QbTreeVersion.versionId}} = t.{{QbTree.currentVersionId}}
+    JOIN {{QbTreeNodeDef}} d ON d.{{QbTreeNodeDef.versionId}} = t.{{QbTree.currentVersionId}}
+        AND d.{{QbTreeNodeDef.nodeId}} = p.{{QbPublication.treeNodeId}}
+    LEFT JOIN {{QbTreeNodeCount}} nc ON nc.{{QbTreeNodeCount.treeId}} = CAST(t.{{QbTree.treeId}} AS text)
+        AND nc.{{QbTreeNodeCount.nodeId}} = p.{{QbPublication.treeNodeId}}
+    WHERE CAST(t.{{QbTree.treeId}} AS text) = CAST(p.{{QbPublication.treeId}} AS text)
+    LIMIT 1) node ON true
+WHERE (CAST(:q AS text) IS NULL OR strpos(lower(p.{{QbPublication.name}}), lower(CAST(:q AS text))) > 0
+       OR strpos(lower(coalesce(CAST(v.{{QbQuizVersion.title}} AS text), '')), lower(CAST(:q AS text))) > 0)
   AND (CAST(:exposureLow AS boolean) IS NOT TRUE OR EXISTS (
     SELECT 1 FROM {{QbPublicationCard}} c
       CROSS JOIN LATERAL (SELECT count(*) AS n FROM {{QbExposure}} e

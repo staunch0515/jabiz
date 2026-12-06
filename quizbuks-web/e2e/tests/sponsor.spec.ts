@@ -19,7 +19,9 @@ async function untilStatus(page: Page, status: string) {
     await page.reload()
     const shown = page.getByTestId('publication-view').or(page.getByTestId('publication-wizard'))
     await expect(shown).toBeVisible()
-    return page.getByTestId('publication-status').first().getAttribute('data-status')
+    // Q119p (S11): a draft's head says 「草稿 · 已自动保存」, not a state badge; the page itself is the draft's.
+    if (await page.getByTestId('publication-wizard').isVisible()) return 'DRAFT'
+    return page.getByTestId('publication-view').getAttribute('data-status')
   }, { message: `the publication is ${status}`, timeout: 30_000 }).toBe(status)
 }
 
@@ -49,12 +51,10 @@ test('a Sponsor publishes a quiz version through review and runs the publication
   await page.getByRole('option', { name: new RegExp(quiz.title) }).click()
   await expect(page.getByTestId('publication-version')).toContainText(`${quiz.label}: 2 questions, full score 2`)
   await page.getByTestId('publication-pass-score').fill('2')
-  await page.getByTestId('publication-next').click()
-
-  // The first save created the draft and opened it at its own address, on the next section.
-  await expect(page).toHaveURL(/\/sponsor\/publications\/[^/]+\?section=name$/)
+  // Q119p (S11): the draft saves by itself; the first save opens it at its own address.
+  await expect(page).toHaveURL(/\/sponsor\/publications\/[^/?]+\?section=/, { timeout: 10_000 })
   const publicationId = publicationIdIn(page)
-  await expect(page.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'name')
+  await openSection(page, 'name')
   await page.getByTestId('publication-name').fill(name)
 
   // 2. From a minute ago for a week.
@@ -77,12 +77,20 @@ test('a Sponsor publishes a quiz version through review and runs the publication
 
   // 4. Everyone, with no matching conditions (Q47).
   await openSection(page, 'audience')
+  // Q119p (S11): the regions are a condition row, added from 「＋ 加条件」 and ticked from its chip.
+  await page.getByTestId('audience-regions-on').click()
+  await page.getByTestId('audience-regions-values').click()
   await page.getByTestId('publication-regions').getByRole('checkbox', { name: 'Global' }).click()
+  await page.keyboard.press('Escape')
 
   // 5. Every problem at once (here: the gap), and no submitting until it is gone.
   await saveAndCheck(page)
   await expect(page.getByTestId('publication-problems')).toContainText('No tier covers the scores 1 to 1')
-  await expect(page.getByTestId('publication-submit')).toBeDisabled()
+  // Q119p (S11): 「提交审核」 with something still to do opens the check rather than submitting.
+  await expect(page.getByTestId('publication-ready')).toHaveCount(0)
+  await page.getByTestId('publication-submit').click()
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(page.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'check')
   await openSection(page, 'reward')
   await tiers.nth(0).getByTestId('tier-to').fill('1')
   await saveAndCheck(page)
@@ -151,9 +159,16 @@ test('a Sponsor publishes a quiz version through review and runs the publication
   expect(copy.status).toBe('DRAFT')
   expect(Number(copy.passScore)).toBe(2)
   expect(Date.parse(String(copy.startAt))).toBeGreaterThan(Date.now())
-  await page.getByTestId('publication-delete').click()
+  // Q119p (S10): a draft is deleted from its row's 「···」 on the list.
+  await page.goto('/sponsor/publications')
+  await page.getByTestId('publication-search').fill(`${name} again`)
+  // The search refreshes the list after a pause: wait for it, or the refresh closes the menu.
+  await expect(page.getByTestId('publication-row')).toHaveCount(1)
+  const copyRow = page.locator(`[data-testid="publication-row"][data-publication="${copyId}"]`)
+  await copyRow.getByTestId('publication-menu').click()
+  await page.getByTestId('publication-menu-delete').click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
-  await expect(page.getByTestId('publication-list')).toBeVisible()
+  await expect(copyRow).toHaveCount(0)
   await page.getByTestId('publication-search').fill(name)
   await expect(page.getByTestId('publication-row')).toHaveCount(1)
   await expect(page.getByTestId('publication-row')).toHaveAttribute('data-publication', publicationId)

@@ -4,7 +4,7 @@ import { completeQuiz, query } from './content'
 import { contentAdmin } from './legal'
 import { reviewerFor } from './operators'
 import { fundedSponsor, searchHome, taker, untilLive } from './play'
-import { approvedSponsor, decideReview, publicationOf } from './publishing'
+import { approvedSponsor, decideReview, openSection, publicationOf } from './publishing'
 import {
   expect,
   expectAccessible,
@@ -194,9 +194,8 @@ test('a provider shares a video, its operator reviews it once, another Sponsor u
     await expect(picker).toHaveCount(0)
     await expect(field.getByTestId('publication-shared-video-picked')).toHaveAttribute('data-id', sharedVideoId)
     await expectAccessible(page, 'console publication with a shared video')
-    // Saved with the draft by the section's next.
-    await page.getByTestId('publication-next').click()
-    await expect(wizard).toHaveAttribute('data-section', 'fees')
+    // Saved with the draft (Q119p, S11: it saves by itself; leaving the section saves at once).
+    await openSection(page, 'fees')
     await expect.poll(async () => (await publicationOf(request, user.token, publicationId)).sharedVideoId,
       { message: 'the draft keeps the pick' }).toBe(sharedVideoId)
 
@@ -214,8 +213,7 @@ test('a provider shares a video, its operator reviews it once, another Sponsor u
 
     // Submitted, reviewed as a publication (the video itself is not reviewed again) and live.
     await page.goto(`/sponsor/publications/${publicationId}?section=fees`)
-    await page.getByTestId('publication-next').click()
-    await expect(wizard).toHaveAttribute('data-section', 'check')
+    await openSection(page, 'check')
     await expect(page.getByTestId('publication-ready')).toBeVisible()
     await page.getByTestId('publication-submit').click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Submit' }).click()

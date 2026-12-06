@@ -235,6 +235,12 @@ class TreeUpkeepIT extends TreeItSupport {
         Map<String, Object> shown = byKey(items("qb.sponsor.tree", token, Map.of("params",
             Map.of("versionId", versionId))), "nodeId", map.basics());
         assertThat(shown.get("answeredUnlit")).isNull();
+        // Q119p (S10): the list names the graph and node it is bound to; the waiting count only from the minimum group.
+        assertThat(listRow(token, basics)).satisfies(row -> {
+            assertThat(String.valueOf(row.get("treeName"))).isNotBlank().isNotEqualTo("null");
+            assertThat(String.valueOf(row.get("nodeName"))).isNotBlank().isNotEqualTo("null");
+            assertThat(row.get("waiting")).isNull();
+        });
         assertThat(String.valueOf(shown.get("countedOn"))).isEqualTo(day);
 
         // From the minimum group up, the Sponsor's page and the review page show it; the same run again changes nothing.
@@ -246,6 +252,11 @@ class TreeUpkeepIT extends TreeItSupport {
             assertThat(byKey(items("qb.admin.tree-version", admin(), Map.of("params", Map.of("versionId",
                 versionId))), "nodeId", map.basics()).get("answeredUnlit")).satisfies(n ->
                     assertThat(((Number) n).intValue()).isEqualTo(3));
+            assertThat(listRow(token, basics).get("waiting")).satisfies(n ->
+                assertThat(((Number) n).intValue()).isEqualTo(3));
+            // Another Sponsor's list never has the row (the sponsor: view), so never its count.
+            assertThat(items("qb.sponsor.publications", sponsorToken(newSponsor(unique("s-q119p-other"))),
+                Map.of("limit", 100))).noneMatch(row -> basics.equals(row.get("publicationId")));
         } finally {
             setParam(QbParams.STATS_MIN_GROUP, "5");
         }
@@ -277,5 +288,11 @@ class TreeUpkeepIT extends TreeItSupport {
         decide(platformOperatorMember(), submitted.get("approvalRequestId"), "APPROVE", null);
         assertThat(openTasks(TreeUpkeep.REMIND_TASK_TYPE).stream().filter(task ->
             TreeUpkeep.reminderSource(submitted.get("versionId")).equals(task.get("source_key")))).isEmpty();
+    }
+
+    /** The publication's row of the Sponsor's list (qb.sponsor.publications). */
+    private Map<String, Object> listRow(String token, String publicationId) {
+        return items("qb.sponsor.publications", token, Map.of("limit", 100)).stream()
+            .filter(row -> publicationId.equals(row.get("publicationId"))).findFirst().orElseThrow();
     }
 }

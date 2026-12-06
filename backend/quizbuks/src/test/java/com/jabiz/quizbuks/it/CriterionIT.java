@@ -223,6 +223,14 @@ class CriterionIT extends PlayItSupport {
         long genderOnly = javaCount(all.stream().filter(row -> row.key().equals("gender")).toList(), sponsor, year);
         assertThat(((Number) exact.get("takers")).longValue()).isEqualTo(total);
         assertThat(String.valueOf(exact.get("steps"))).isEqualTo(genderOnly + "," + total);
+        // Q119p: the regions' row's count, before any condition: at least those meeting the first, rounded.
+        long reached = ((Number) exact.get("reached")).longValue();
+        assertThat(reached).isGreaterThanOrEqualTo(Math.max(total, genderOnly));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> regions = (Map<String, Object>) count.get("reached");
+        assertThat(regions.get("key")).isEqualTo("regions");
+        assertThat(regions.get("count") == null ? regions.get("fewerThan") : regions.get("count"))
+            .isEqualTo(reached < 20 ? 20 : (int) (reached - reached % 10));
     }
 
     @Test
