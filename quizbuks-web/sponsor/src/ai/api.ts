@@ -153,6 +153,8 @@ export interface AiUsage {
   monthlyTokens: number | null
   reservedTokens: number
   remainingTokens: number | null
+  /** Q119o (S9): about how many questions the month's remaining tokens still make, rounded down to tens. */
+  questionsLeft: number | null
   dailyJobs: number | null
   jobsToday: number
   monthEnds: string | null
@@ -176,6 +178,7 @@ export function toAiUsage(row: Row | undefined): AiUsage {
     monthlyTokens: orNull(r.monthlyTokens),
     reservedTokens: num(r.reservedTokens),
     remainingTokens: orNull(r.remainingTokens),
+    questionsLeft: orNull(r.questionsLeft),
     dailyJobs: orNull(r.dailyJobs),
     jobsToday: num(r.jobsToday),
     monthEnds: str(r.monthEnds),

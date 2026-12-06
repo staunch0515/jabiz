@@ -1,5 +1,4 @@
 import {
-  Badge,
   Button,
   Checkbox,
   ConfirmDialog,
@@ -9,33 +8,28 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   Input,
   Label,
   notify,
   RadioGroup,
   RadioGroupItem,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Textarea,
+  cn,
 } from '@jabiz/ui'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, Image as ImageIcon, Pencil, Plus, Search, Trash2, X,
-} from 'lucide-react'
-import { useId, useRef, useState, type FormEvent } from 'react'
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Copy, ImagePlus, MoreHorizontal, MoveVertical, Plus, Trash2, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
-import { QB } from '../qb/messages'
 import { fieldProblem } from '../qb/problems'
-import { Link } from '../qb/router'
 import {
   choiceOf,
   deleteQuestion,
-  deleteQuestions,
-  MAX_BATCH,
   moved,
   moveQuestion,
   questionAt,
@@ -44,14 +38,13 @@ import {
   readQuestionSummary,
   saveQuestion,
   searchQuestions,
-  setQuestionPoints,
+  type Material,
   type Question,
-  type QuestionSummary,
   type QuestionRow,
+  type Quiz,
   type Selection,
 } from './api'
 import { ImportBatches, ImportQuestionsButton } from './BankImport'
-import { Disclosure } from './Disclosure'
 import {
   failedRemoval,
   FileField,
@@ -62,14 +55,15 @@ import {
   useEditing,
   wholeOrNull,
 } from './editing'
-import { ContentImage } from './ContentImage'
-import { LIMITS, MOVE_LIST_MAX, QUESTION_PAGE } from './limits'
-import { useMoveFocus, useMoveToFocus } from './moving'
+import { LIMITS, QUESTION_PAGE } from './limits'
 import { BANK_LIMITS_QUERY, QUIZZES_QUERY } from './paths'
 import type { ContentLanguage } from '../qb/api'
 import { copiedAssetId, useAssetCopy, withAssets, type AssetCopy } from '../assets/copy'
 import { LibraryActions } from '../assets/LibraryActions'
-import { DifficultyDialog, DifficultyField, DifficultyFilter, setQuestionDifficulty, type Difficulty } from './Difficulty'
+import { DifficultyField, type Difficulty } from './Difficulty'
+import { AiQuestionsPanel } from '../ai/AiQuestionsPanel'
+import { optionLetter, questionsLine, rateLine } from './editorSummary'
+import './editorMessages'
 
 interface OptionDraft {
   key: string
@@ -83,23 +77,34 @@ const blankOption = (): OptionDraft => ({ key: newKey(), optionId: null, text: '
 
 const FIELDS = ['stem', 'image', 'points', 'options', 'selection', 'explanation'] as const
 
+/** What the editor's right column shows of the question open (Q119o, S9: the phone). */
+export interface ShownQuestion {
+  no: number
+  stem: string
+  options: { text: string; correct: boolean }[]
+  points: number
+  survey: boolean
+}
+
 /**
- * One question with all its options (M-24), saved at once with `QB_QUESTION_SAVE` (the options are the whole list in
- * their order). A draft may be incomplete: two to six options with at least one correct are checked when a version
- * is saved. A survey's question (Q12) has no points and no correct option: it is single or multiple choice.
+ * One question open in place (Q119o, board S9 "第 7 题 · 正在改"; it was a dialog): its text, the options with a
+ * circle to mark each right one (several make it multiple choice), the explanation Takers read after answering, the
+ * difficulty, and "收起", which saves what changed (M-24: the whole question at once, `QB_QUESTION_SAVE`) and closes it.
+ * The board leaves out the points, the images and the options' order; they stay, compact (nothing is taken away).
  */
-function QuestionDialog({ question, number, survey, open, onOpenChange, onSaved, language = 'ja' }: {
+function QuestionEditor({ question, number, survey, language = 'ja', rate, onClosed, onShown }: {
   /** The question to change; a new one at the end when null. */
   question: Question | null
   /** Its place, from 1. */
   number: number
   survey: boolean
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  /** The saved question's id (a new one's from the output), to show it open. */
-  onSaved?: (questionId: string | null) => void
   /** The quiz's language: an image saved to Media & texts is in it (F-C1). */
   language?: ContentLanguage
+  /** The share of Takers who answered it right, when known (`qb.sponsor.quiz-question-rates`). */
+  rate: number | undefined
+  /** Closed: the saved question's id (a new one's from the output), none when nothing was saved. */
+  onClosed: (questionId: string | null) => void
+  onShown: (shown: ShownQuestion | null) => void
 }) {
   const { t } = useTranslation(SPONSOR)
   const editing = useEditing()
@@ -108,19 +113,18 @@ function QuestionDialog({ question, number, survey, open, onOpenChange, onSaved,
   const [image, setImage] = useState<string | null>(question?.image ?? null)
   const [points, setPoints] = useState(String(question?.points ?? 1))
   const [selection, setSelection] = useState<Selection>(question?.selection ?? 'SINGLE')
-  // F-S7: a scored question's difficulty (a survey's questions are never drawn by it).
   const [difficulty, setDifficulty] = useState<Difficulty | null>(question?.difficulty ?? null)
-  // Q119b: why the right answer is right, for Takers once they finished (a scored question's; optional).
   const [explanation, setExplanation] = useState(question?.explanation ?? '')
   const [options, setOptions] = useState<OptionDraft[]>(() => question
     ? question.options.map((o) => ({ key: o.optionId, optionId: o.optionId, text: o.text ?? '', image: o.image,
       correct: o.correct }))
     : [blankOption(), blankOption()])
+  const [opened, setOpened] = useState<string | null>(null)
+  // S9: the question's image is one small control until it has one or it is asked for, so stem and options sit together.
+  const [imageOpen, setImageOpen] = useState(false)
+  const [dirty, setDirty] = useState(question === null)
   const [local, setLocal] = useState<string | null>(null)
-  const optionsRef = useRef<HTMLOListElement>(null)
-  // F-C1: the question's image and each option's (by the option's key, which stays while the dialog is open, a new
-  // option's too) chosen from Media & texts name their asset with the save while unchanged. The dialog closes on
-  // saving, so the copies are recorded once.
+  const optionsRef = useRef<HTMLDivElement>(null)
   const imageCopy = useAssetCopy<string | null>()
   const [optionCopies, setOptionCopies] = useState<Record<string, AssetCopy<string | null>>>({})
   const choseOption = (key: string, assetId: string, value: string | null) =>
@@ -129,6 +133,18 @@ function QuestionDialog({ question, number, survey, open, onOpenChange, onSaved,
   const storeImage = (value: string | null, n?: number) => (value ? { kind: 'IMAGE' as const,
     name: (stem.trim() ? `${stem.trim().slice(0, 80)} · ${imageName(n)}` : imageName(n)), language,
     content: { image: value } } : null)
+
+  // The phone of the right column follows what is typed.
+  useEffect(() => {
+    onShown({ no: number, stem, options: options.map((o) => ({ text: o.text, correct: o.correct })),
+      points: wholeOrNull(points) ?? 1, survey })
+  }, [number, stem, options, points, survey, onShown])
+  useEffect(() => () => onShown(null), [onShown])
+
+  const changed = <T,>(set: (value: T) => void) => (value: T) => {
+    set(value)
+    setDirty(true)
+  }
 
   const save = useMutation({
     mutationFn: () => saveQuestion({
@@ -145,16 +161,19 @@ function QuestionDialog({ question, number, survey, open, onOpenChange, onSaved,
       ...(survey ? { selection } : { difficulty: difficulty ?? '', explanation: explanation.trim() }),
     }),
     onSuccess: async (output) => {
-      onOpenChange(false)
       notify.success(t('questions.saved', { number }))
-      onSaved?.(question?.questionId ?? output.itemId)
+      onClosed(question?.questionId ?? output.itemId)
       await editing.edited(output)
     },
     onError: editing.failed,
   })
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
+  const close = (event?: FormEvent) => {
+    event?.preventDefault()
+    if (!dirty) {
+      onClosed(null)
+      return
+    }
     const n = wholeOrNull(points)
     if (!survey && (n === null || n < LIMITS.minPoints || n > LIMITS.maxPoints)) {
       setLocal(t('questions.pointsRange', { min: LIMITS.minPoints, max: LIMITS.maxPoints.toLocaleString() }))
@@ -164,108 +183,130 @@ function QuestionDialog({ question, number, survey, open, onOpenChange, onSaved,
     save.mutate()
   }
 
-  const change = (key: string, patch: Partial<OptionDraft>) =>
+  const change = (key: string, patch: Partial<OptionDraft>) => {
     setOptions((list) => list.map((o) => (o.key === key ? { ...o, ...patch } : o)))
+    setDirty(true)
+  }
   const focusOption = (index: number) => requestAnimationFrame(() =>
     optionsRef.current?.querySelectorAll<HTMLInputElement>('input[data-option-text]')[index]?.focus())
 
   const problem = (field: string) => fieldProblem(save.error, field)
   const pointsProblem = local ?? problem('points')
   return (
-    <Dialog open={open} onOpenChange={(next) => {
-      if (!save.isPending) onOpenChange(next)
-    }}>
-      <DialogContent className="sm:max-w-2xl" data-testid="question-dialog">
-        <form noValidate onSubmit={submit} className="flex flex-col gap-5">
-          <DialogHeader>
-            <DialogTitle>
-              {question ? t('questions.editTitle', { number }) : t('questions.newTitle', { number })}
-            </DialogTitle>
-            <DialogDescription>{survey ? t('questions.surveyDialogHint') : t('questions.dialogHint')}</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={`${id}-stem`}>{t('questions.stem')}</Label>
-            <Textarea id={`${id}-stem`} value={stem} rows={3} maxLength={LIMITS.stem}
-              aria-invalid={problem('stem') ? true : undefined}
-              aria-describedby={problem('stem') ? `${id}-stem-error` : undefined}
-              data-testid="question-stem" onChange={(event) => setStem(event.target.value)} />
-            {problem('stem') && <p id={`${id}-stem-error`} className="text-destructive text-sm">{problem('stem')}</p>}
-          </div>
+    <form noValidate onSubmit={close} className="flex flex-col gap-4 p-4" data-testid="question-editor"
+      aria-labelledby={`${id}-title`}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span aria-hidden className="text-muted-foreground select-none">⋮⋮</span>
+        <h3 id={`${id}-title`} className="font-semibold" data-testid="question-editing">
+          {t('quizEditor.question.editing', { no: number })}
+        </h3>
+        {!survey && rate !== undefined && (
+          <span className={cn('text-sm', rate < 0.5 ? 'text-warning' : 'text-muted-foreground')}
+            data-testid="question-rate">{rateLine(t, rate)}</span>
+        )}
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={`${id}-stem`}>{t('quizEditor.question.stem')}</Label>
+        <Textarea id={`${id}-stem`} value={stem} rows={2} maxLength={LIMITS.stem}
+          aria-invalid={problem('stem') ? true : undefined}
+          aria-describedby={problem('stem') ? `${id}-stem-error` : undefined}
+          data-testid="question-stem" onChange={(event) => changed(setStem)(event.target.value)} />
+        {problem('stem') && <p id={`${id}-stem-error`} className="text-destructive text-sm">{problem('stem')}</p>}
+        {!image && !imageOpen ? (
+          <Button type="button" variant="ghost" size="sm" className="self-start" data-testid="question-image-open"
+            onClick={() => setImageOpen(true)}>
+            <ImagePlus aria-hidden />
+            {t('questions.image')}
+          </Button>
+        ) : (
+        <div className="flex flex-wrap items-start gap-3">
           <FileField kind="image" label={t('questions.image')}
             uploadLabel={image ? t('questions.replaceImage') : t('questions.uploadImage')}
-            value={image} onChange={setImage} error={problem('image')} testId="question-image" />
+            value={image} onChange={changed(setImage)} error={problem('image')} testId="question-image" />
           <LibraryActions target="QUESTION_IMAGE" disabled={editing.stale} testId="question-image-library"
             name={imageName()} store={storeImage(image)}
             onPick={(asset) => {
-              setImage(asset.image)
+              changed(setImage)(asset.image)
               imageCopy.chose(asset.assetId, asset.image)
             }}
             onStored={(assetId) => imageCopy.chose(assetId, image)} />
-          {survey ? (
-            <fieldset className="flex flex-col gap-2">
-              <legend className="mb-2 text-sm font-medium">{t('questions.selection')}</legend>
-              <RadioGroup value={selection} onValueChange={(next) => setSelection(next as Selection)}
-                className="flex flex-wrap gap-4" data-testid="question-selection">
-                {(['SINGLE', 'MULTIPLE'] as const).map((value) => (
-                  <div key={value} className="flex items-center gap-2">
-                    <RadioGroupItem id={`${id}-${value}`} value={value} data-testid={`question-selection-${value}`} />
-                    <Label htmlFor={`${id}-${value}`}>{t(`questions.selections.${value}`)}</Label>
-                  </div>
-                ))}
-              </RadioGroup>
-            </fieldset>
-          ) : (
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={`${id}-points`}>{t('questions.points')}</Label>
-            <Input id={`${id}-points`} type="number" inputMode="numeric" className="w-32" value={points}
-              min={LIMITS.minPoints} max={LIMITS.maxPoints} step={1} required
-              aria-invalid={pointsProblem ? true : undefined}
-              aria-describedby={pointsProblem ? `${id}-points-error` : undefined}
-              data-testid="question-points" onChange={(event) => setPoints(event.target.value)} />
-            {pointsProblem && <p id={`${id}-points-error`} className="text-destructive text-sm">{pointsProblem}</p>}
-          </div>
-          )}
-          {!survey && <DifficultyField value={difficulty} onChange={setDifficulty} />}
-          <fieldset className="flex flex-col gap-3">
-            <legend className="mb-2 text-sm font-medium">{t('questions.options')}</legend>
-            <p className="text-muted-foreground text-sm">
-              {t(survey ? 'questions.surveyOptionsHint' : 'questions.optionsHint', { min: LIMITS.minOptions, max: LIMITS.options })}
-            </p>
-            {!survey && <ChoiceHint correct={options.filter((o) => o.correct).length} />}
-            <ol ref={optionsRef} className="flex flex-col gap-3">
-              {options.map((option, index) => (
-                <li key={option.key} className="flex flex-col gap-3 rounded-md border p-3" data-testid="option">
-                  <div className="flex flex-col gap-2">
-                    <Label htmlFor={`${id}-${option.key}-text`}>{t('questions.option', { number: index + 1 })}</Label>
-                    <Input id={`${id}-${option.key}-text`} value={option.text} maxLength={LIMITS.option}
-                      autoComplete="off" data-option-text data-testid="option-text"
-                      onChange={(event) => change(option.key, { text: event.target.value })} />
-                  </div>
+        </div>
+        )}
+      </div>
+      {survey && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-sm font-medium">{t('questions.selection')}</legend>
+          <RadioGroup value={selection} onValueChange={(next) => changed(setSelection)(next as Selection)}
+            className="flex flex-wrap gap-4" data-testid="question-selection">
+            {(['SINGLE', 'MULTIPLE'] as const).map((value) => (
+              <div key={value} className="flex items-center gap-2">
+                <RadioGroupItem id={`${id}-${value}`} value={value} data-testid={`question-selection-${value}`} />
+                <Label htmlFor={`${id}-${value}`}>{t(`questions.selections.${value}`)}</Label>
+              </div>
+            ))}
+          </RadioGroup>
+        </fieldset>
+      )}
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-2 text-sm font-medium">
+          {survey ? t('quizEditor.question.surveyOptions') : t('quizEditor.question.options')}
+        </legend>
+        <div ref={optionsRef} className="flex flex-col gap-2">
+          {options.map((option, index) => {
+            const letter = optionLetter(index)
+            return (
+              <div key={option.key} data-testid="option"
+                className={cn('flex flex-col gap-2 rounded-lg border px-3 py-2',
+                  option.correct && 'border-primary bg-primary/5')}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex min-w-[15rem] flex-1 items-center gap-2">
                   {!survey && (
-                    <div className="flex items-center gap-2">
-                      <Checkbox id={`${id}-${option.key}-correct`} checked={option.correct} data-testid="option-correct"
-                        onCheckedChange={(checked) => change(option.key, { correct: checked === true })} />
-                      <Label htmlFor={`${id}-${option.key}-correct`}>{t('questions.correct')}</Label>
-                    </div>
+                    <Checkbox className="size-5 rounded-full" checked={option.correct} data-testid="option-correct"
+                      aria-label={t('quizEditor.question.markRight', { letter })}
+                      onCheckedChange={(checked) => change(option.key, { correct: checked === true })} />
                   )}
-                  <FileField kind="image" label={t('questions.optionImage', { number: index + 1 })}
-                    uploadLabel={option.image ? t('questions.replaceOptionImage', { number: index + 1 })
-                      : t('questions.uploadOptionImage', { number: index + 1 })}
-                    value={option.image} onChange={(fileId) => change(option.key, { image: fileId })}
-                    testId="option-image" />
-                  <LibraryActions target="OPTION_IMAGE" disabled={editing.stale} testId="option-image-library"
-                    name={imageName(index + 1)} store={storeImage(option.image, index + 1)}
-                    onPick={(asset) => {
-                      change(option.key, { image: asset.image })
-                      choseOption(option.key, asset.assetId, asset.image)
-                    }}
-                    onStored={(assetId) => choseOption(option.key, assetId, option.image)} />
-                  <div className="flex flex-wrap gap-2">
+                  <span aria-hidden className="w-4 text-sm font-semibold">{letter}</span>
+                  <Input value={option.text} maxLength={LIMITS.option} autoComplete="off" data-option-text
+                    aria-label={t('quizEditor.question.option', { letter })} data-testid="option-text"
+                    className="min-w-0 flex-1" onChange={(event) => change(option.key, { text: event.target.value })} />
+                  </div>
+                  {/* Under the text on a phone, so the text keeps its width (S9 at 390). */}
+                  <div className="ms-auto flex items-center gap-1">
+                  <Button type="button" variant="ghost" size="icon-sm" aria-expanded={opened === option.key}
+                    aria-label={t('quizEditor.question.optionMore', { letter })} data-testid="option-more"
+                    onClick={() => setOpened(opened === option.key ? null : option.key)}>
+                    <MoreHorizontal aria-hidden />
+                  </Button>
+                  <Button type="button" variant="ghost" size="icon-sm" data-testid="option-remove"
+                    aria-label={t('questions.optionRemove', { number: index + 1 })}
+                    onClick={() => {
+                      setOptions((list) => list.filter((o) => o.key !== option.key))
+                      setDirty(true)
+                      focusOption(Math.max(0, index - 1))
+                    }}>
+                    <X aria-hidden />
+                  </Button>
+                  </div>
+                </div>
+                {opened === option.key && (
+                  <div className="flex flex-wrap items-start gap-3 ps-8">
+                    <FileField kind="image" label={t('questions.optionImage', { number: index + 1 })}
+                      uploadLabel={option.image ? t('questions.replaceOptionImage', { number: index + 1 })
+                        : t('questions.uploadOptionImage', { number: index + 1 })}
+                      value={option.image} onChange={(fileId) => change(option.key, { image: fileId })}
+                      testId="option-image" />
+                    <LibraryActions target="OPTION_IMAGE" disabled={editing.stale} testId="option-image-library"
+                      name={imageName(index + 1)} store={storeImage(option.image, index + 1)}
+                      onPick={(asset) => {
+                        change(option.key, { image: asset.image })
+                        choseOption(option.key, asset.assetId, asset.image)
+                      }}
+                      onStored={(assetId) => choseOption(option.key, assetId, option.image)} />
                     <Button type="button" variant="outline" size="sm" disabled={index === 0}
                       aria-label={t('questions.optionUp', { number: index + 1 })}
                       onClick={() => {
                         setOptions((list) => moved(list, index, -1))
-                        focusOption(index - 1)
+                        setDirty(true)
                       }}>
                       <ArrowUp aria-hidden />
                     </Button>
@@ -273,59 +314,61 @@ function QuestionDialog({ question, number, survey, open, onOpenChange, onSaved,
                       aria-label={t('questions.optionDown', { number: index + 1 })}
                       onClick={() => {
                         setOptions((list) => moved(list, index, 1))
-                        focusOption(index + 1)
+                        setDirty(true)
                       }}>
                       <ArrowDown aria-hidden />
                     </Button>
-                    <Button type="button" variant="outline" size="sm" data-testid="option-remove"
-                      aria-label={t('questions.optionRemove', { number: index + 1 })}
-                      onClick={() => {
-                        setOptions((list) => list.filter((o) => o.key !== option.key))
-                        focusOption(Math.max(0, index - 1))
-                      }}>
-                      <X aria-hidden />
-                      {t('editor.remove')}
-                    </Button>
                   </div>
-                </li>
-              ))}
-            </ol>
-            <Button type="button" variant="outline" className="self-start" disabled={options.length >= LIMITS.options}
-              data-testid="option-add" onClick={() => {
-                setOptions((list) => [...list, blankOption()])
-                focusOption(options.length)
-              }}>
-              <Plus aria-hidden />
-              {t('questions.addOption')}
-            </Button>
-          </fieldset>
-          {!survey && (
-            <div className="flex flex-col gap-2">
-              <Label htmlFor={`${id}-explanation`}>{t('questions.explanation')}</Label>
-              <p id={`${id}-explanation-hint`} className="text-muted-foreground text-sm">{t('questions.explanationHint')}</p>
-              <Textarea id={`${id}-explanation`} value={explanation} rows={4} maxLength={LIMITS.explanation}
-                aria-invalid={problem('explanation') ? true : undefined}
-                aria-describedby={problem('explanation') ? `${id}-explanation-hint ${id}-explanation-error`
-                  : `${id}-explanation-hint`}
-                data-testid="question-explanation" onChange={(event) => setExplanation(event.target.value)} />
-              {problem('explanation') && (
-                <p id={`${id}-explanation-error`} className="text-destructive text-sm">{problem('explanation')}</p>
-              )}
-            </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+        <Button type="button" variant="ghost" className="self-start" disabled={options.length >= LIMITS.options}
+          data-testid="option-add" onClick={() => {
+            setOptions((list) => [...list, blankOption()])
+            setDirty(true)
+            focusOption(options.length)
+          }}>
+          <Plus aria-hidden />
+          {t('quizEditor.question.addOption')}
+        </Button>
+      </fieldset>
+      {!survey && (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`${id}-explanation`}>
+            {t('quizEditor.question.explanation')}{' '}
+            <span className="text-muted-foreground font-normal">{t('quizEditor.question.explanationHint')}</span>
+          </Label>
+          <Textarea id={`${id}-explanation`} value={explanation} rows={3} maxLength={LIMITS.explanation}
+            aria-invalid={problem('explanation') ? true : undefined}
+            aria-describedby={problem('explanation') ? `${id}-explanation-error` : undefined}
+            data-testid="question-explanation" onChange={(event) => changed(setExplanation)(event.target.value)} />
+          {problem('explanation') && (
+            <p id={`${id}-explanation-error`} className="text-destructive text-sm">{problem('explanation')}</p>
           )}
-          <ProblemList problems={formProblem(save.error, FIELDS)} testId="question-error" />
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={save.isPending} onClick={() => onOpenChange(false)}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" disabled={save.isPending || editing.stale} aria-busy={save.isPending || undefined}
-              data-testid="question-save">
-              {t('questions.save')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+        </div>
+      )}
+      <div className="flex flex-wrap items-end gap-4">
+        {!survey && <DifficultyField value={difficulty} onChange={changed(setDifficulty)} />}
+        {!survey && (
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={`${id}-points`}>{t('quizEditor.question.points')}</Label>
+            <Input id={`${id}-points`} type="number" inputMode="numeric" className="w-24" value={points}
+              min={LIMITS.minPoints} max={LIMITS.maxPoints} step={1} required
+              aria-invalid={pointsProblem ? true : undefined}
+              aria-describedby={pointsProblem ? `${id}-points-error` : undefined}
+              data-testid="question-points" onChange={(event) => changed(setPoints)(event.target.value)} />
+          </div>
+        )}
+        <Button type="submit" variant="outline" className="ms-auto" disabled={save.isPending || editing.stale}
+          aria-busy={save.isPending || undefined} data-testid="question-save">
+          {t('quizEditor.question.close')}
+        </Button>
+      </div>
+      {pointsProblem && <p id={`${id}-points-error`} className="text-destructive text-sm">{pointsProblem}</p>}
+      <ProblemList problems={formProblem(save.error, FIELDS)} testId="question-error" />
+    </form>
   )
 }
 
@@ -339,50 +382,6 @@ export function useScoredBadge(): (correct: number, points: number) => string {
   }
 }
 
-/** Under a scored question's options: single or multiple choice as the correct options marked make it. */
-function ChoiceHint({ correct }: { correct: number }) {
-  const { t } = useTranslation(SPONSOR)
-  const choice = choiceOf(correct)
-  return (
-    <p className="text-sm font-medium" data-testid="question-choice" data-choice={choice ?? 'none'} aria-live="polite">
-      {choice ? t(`questions.choiceHint.${choice}`, { count: correct }) : t('questions.choiceHint.none')}
-    </p>
-  )
-}
-
-/**
- * Q78: the summary line over the list: how many, the full score, how many of each choice, how many unmarked (F-S6d:
- * counted by the server, `qb.sponsor.quiz-question-summary`, so the editor reads no question for it).
- */
-function QuestionsSummary({ summary, count, max, survey, onUnmarked }: { summary: QuestionSummary | undefined
-  /** The quiz's questions (F-S6: counted by the server, not by what the page holds). */
-  count: number
-  /** The bank's limit (F-S6), once read. */
-  max: number | undefined
-  survey: boolean
-  onUnmarked: (questionId: string, no: number) => void }) {
-  const { t } = useTranslation(SPONSOR)
-  const first = summary?.firstUnmarked
-  return (
-    <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-testid="questions-summary">
-      <span data-testid="questions-count">
-        {max ? t('questions.summary.count', { count, max: max.toLocaleString() }) : t('bank.countOnly', { count })}
-      </span>
-      {!survey && summary && (
-        <span data-testid="questions-score">{t('questions.summary.score', { score: summary.fullScore })}</span>
-      )}
-      {!survey && summary && (
-        <span>{t('questions.summary.choices', { single: summary.single, multiple: summary.multiple })}</span>
-      )}
-      {!survey && summary && summary.unmarked > 0 && first && (
-        <Button type="button" variant="link" size="sm" className="text-destructive h-auto p-0"
-          data-testid="questions-unmarked" onClick={() => onUnmarked(first.questionId, first.no)}>
-          {t('questions.summary.unmarked', { count: summary.unmarked })}
-        </Button>
-      )}
-    </p>
-  )
-}
 
 /** F-S6b: "move to" a typed place, for a quiz too large to list every place. */
 function MoveDialog({ number, max, onMove, onClose }: { number: number; max: number
@@ -426,199 +425,115 @@ function MoveDialog({ number, max, onMove, onClose }: { number: number; max: num
   )
 }
 
-/** F-S6b: the same points for every selected question (`QB_QUESTION_POINTS_SET`). */
-function PointsDialog({ count, onClose, onSave, error, pending }: { count: number; onClose: () => void
-  onSave: (points: number) => void; error: unknown; pending: boolean }) {
-  const { t } = useTranslation(SPONSOR)
-  const id = useId()
-  const [value, setValue] = useState('1')
-  const [local, setLocal] = useState<string | null>(null)
-  const problem = local ?? fieldProblem(error, 'points')
-  return (
-    <Dialog open onOpenChange={(open) => !open && !pending && onClose()}>
-      <DialogContent data-testid="bank-points-dialog">
-        <form noValidate className="flex flex-col gap-4" onSubmit={(event) => {
-          event.preventDefault()
-          const n = wholeOrNull(value)
-          if (n === null || n < LIMITS.minPoints || n > LIMITS.maxPoints) {
-            setLocal(t('questions.pointsRange', { min: LIMITS.minPoints, max: LIMITS.maxPoints.toLocaleString() }))
-            return
-          }
-          setLocal(null)
-          onSave(n)
-        }}>
-          <DialogHeader>
-            <DialogTitle>{t('bank.pointsTitle', { count })}</DialogTitle>
-            <DialogDescription>{t('bank.pointsHint')}</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={`${id}-points`}>{t('questions.points')}</Label>
-            <Input id={`${id}-points`} type="number" inputMode="numeric" className="w-32" value={value}
-              min={LIMITS.minPoints} max={LIMITS.maxPoints} step={1} aria-invalid={problem ? true : undefined}
-              aria-describedby={problem ? `${id}-error` : undefined} data-testid="bank-points-input"
-              onChange={(event) => setValue(event.target.value)} />
-            {problem && <p id={`${id}-error`} className="text-destructive text-sm">{problem}</p>}
-          </div>
-          <ProblemList problems={formProblem(error, ['points'])} />
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={pending} onClick={onClose}>{t('common.cancel')}</Button>
-            <Button type="submit" disabled={pending} aria-busy={pending || undefined} data-testid="bank-points-save">
-              {t('bank.pointsSave')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
-}
 
 /** The key of one question read on its own (F-S6b), under the quizzes' key so that an edit reads it again. */
 const questionQuery = (questionId: string) => [...QUIZZES_QUERY, 'question', questionId] as const
 
-/** An open question's options, read for it alone when it opens (F-S6b; F-S6d: the editor's draft has none). */
-function QuestionDetail({ row }: { row: QuestionRow }) {
-  const { t } = useTranslation(SPONSOR)
-  const { t: tQb } = useTranslation(QB)
-  const read = useQuery({ queryKey: questionQuery(row.questionId), queryFn: () => readQuestion(row.questionId) })
-  const question = read.data ?? null
-  if (!question) {
-    return read.isError ? <p className="text-destructive text-sm">{tQb('failed')}</p>
-      : <p role="status" className="text-muted-foreground text-sm">{t('bank.loading')}</p>
-  }
-  return (
-    <div className="flex flex-col gap-3">
-      <p className="whitespace-pre-wrap" data-testid="question-stem-text">
-        {question.stem ?? <span className="text-muted-foreground">{t('questions.noStem')}</span>}
-      </p>
-      {question.image && <ContentImage fileId={question.image} width={160} />}
-      {question.options.length === 0
-        ? <p className="text-muted-foreground text-sm">{t('questions.noOptions')}</p>
-        : (
-          <ol className="flex flex-col gap-1 text-sm">
-            {question.options.map((option, n) => (
-              <li key={option.optionId} className="flex items-center gap-2" data-testid="option-row"
-                data-correct={option.correct}>
-                {option.correct
-                  ? <Check aria-hidden className="text-success size-4 shrink-0" />
-                  : <span aria-hidden className="size-4 shrink-0" />}
-                <span>{n + 1}.</span>
-                <span>{option.text ?? (option.image ? t('questions.imageOnly') : t('questions.emptyOption'))}</span>
-                {option.correct && <span className="sr-only">{t('questions.correctMark')}</span>}
-                {option.image && <ContentImage fileId={option.image} width={64} />}
-              </li>
-            ))}
-          </ol>
-        )}
-    </div>
-  )
-}
-
 /**
- * The questions of the quiz in their order (M-24), a page at a time (F-S6b: `qb.sponsor.quiz-questions`, 50 a page,
- * searched by text or number): each a row (Q78: number, first line, points, single or multiple choice, option count)
- * that opens into its options with the correct ones marked; added, changed, moved and deleted from the row. A move is
- * one question to another place (`QB_QUESTION_MOVE`): up, down, or to any place. Several selected questions are
- * deleted or given points at once; a quiz file's questions are imported in batches, each of which can be undone. A
- * survey's (Q12) say single or multiple choice instead of points and correct options. One question is open at a
- * time; the one just added, changed or moved opens.
+ * The questions of the quiz in their order (M-24; Q119o, board S9), a page at a time (F-S6b: `qb.sponsor.quiz-questions`,
+ * 50 a page): above them "题目" with their line (how many, the points, single and multiple choice, how many without an
+ * explanation), "AI 出题 · 本月还能出约 N 题", "导入" and "＋ 加一题"; each a row - ⋮⋮ to drag it to another place, its
+ * number, its first line, single or multiple choice, whether it has an explanation, and "···" (copy, move to…, delete).
+ * Pressing a row opens it in place; the questions after the one open fold into one line ("第 8 – 10 题") until pressed.
+ * A move is one question to another place (`QB_QUESTION_MOVE`). A survey's (Q12) say single or multiple choice.
  */
-export function QuestionsPanel({ survey = false, language, count: quizCount }: {
+export function QuestionsPanel({ survey = false, language, count: quizCount, quiz, materials, rates, onShown, foldSlot }: {
   survey?: boolean
   /** The quiz's language (an image saved to Media & texts is in it, F-C1). */
   language?: ContentLanguage
   /** The quiz's questions as its row counts them, until the summary is read. */
-  count: number }) {
+  count: number
+  /** For AI's questions (none for a survey: Q12, D-Q12-9). */
+  quiz: Quiz
+  materials: Material[]
+  /** The share of Takers who answered each question right, by its number (S9 "学者答对的只有 18%"). */
+  rates?: ReadonlyMap<number, number>
+  /** What the right column shows of the question open (null: none open). */
+  onShown: (shown: ShownQuestion | null) => void
+  /**
+   * Where the questions folded after the open one go: the page's place after the section (S9 draws "第 8 – 10 题" as a
+   * line like the closed sections); in the panel itself without one.
+   */
+  foldSlot?: HTMLElement | null
+}) {
   const { t } = useTranslation(SPONSOR)
-  const scoredBadge = useScoredBadge()
   const editing = useEditing()
   const queryClient = useQueryClient()
-  const searchId = useId()
-  const [editingQuestion, setEditingQuestion] = useState<{ question: Question | null; number: number } | null>(null)
-  const [expanded, setExpanded] = useState<string | null>(null)
-  const [typed, setTyped] = useState('')
-  const [search, setSearch] = useState('')
+  const inSlot = (node: ReactNode) => (foldSlot ? createPortal(node, foldSlot) : node)
+  // The question open in place: an existing one by its id (read on its own), or a new one at the end.
+  const [opened, setOpened] = useState<{ questionId: string | null; no: number } | null>(null)
+  // The questions after the open one are folded into a line until it is pressed.
+  const [unfolded, setUnfolded] = useState(false)
   const [page, setPage] = useState(0)
-  const [selected, setSelected] = useState<string[]>([])
   const [moving, setMoving] = useState<QuestionRow | null>(null)
-  const [pointing, setPointing] = useState(false)
-  // F-S7: the list's filter by difficulty, and the dialog setting the selected questions' difficulty.
-  const [level, setLevel] = useState<Difficulty | 'NONE' | null>(null)
-  const [grading, setGrading] = useState(false)
+  const [deleting, setDeleting] = useState<QuestionRow | null>(null)
+  const [dragged, setDragged] = useState<QuestionRow | null>(null)
   const [announcement, setAnnouncement] = useState('')
-  const addRef = useRef<HTMLButtonElement>(null)
-  const rowRefs = useRef(new Map<string, HTMLLIElement>())
   const limits = useQuery({ queryKey: BANK_LIMITS_QUERY, queryFn: readBankLimits, staleTime: 60_000 })
   const list = useQuery({
-    queryKey: [...QUIZZES_QUERY, 'questions', editing.quizId, search, page, level],
-    queryFn: () => searchQuestions({ quizId: editing.quizId, search, offset: page * QUESTION_PAGE,
-      limit: QUESTION_PAGE, difficulty: level }),
+    queryKey: [...QUIZZES_QUERY, 'questions', editing.quizId, '', page, null],
+    queryFn: () => searchQuestions({ quizId: editing.quizId, search: '', offset: page * QUESTION_PAGE,
+      limit: QUESTION_PAGE, difficulty: null }),
     placeholderData: keepPreviousData,
   })
   const rows = list.data?.items ?? []
   const total = list.data?.total ?? 0
   const pages = Math.max(1, Math.ceil(total / QUESTION_PAGE))
-  // F-S6d: the summary line from the server; the editor holds no question of its own.
-  const summary = useQuery({ queryKey: [...QUIZZES_QUERY, 'question-summary', editing.quizId],
-    queryFn: () => readQuestionSummary(editing.quizId) })
+  const summary = useQuestionSummary(editing.quizId)
   const count = summary.data?.questionCount ?? quizCount
   const max = limits.data?.maxQuestions
   const full = max !== undefined && count >= max
+  const openQuestion = useQuery({
+    queryKey: questionQuery(opened?.questionId ?? ''),
+    queryFn: () => readQuestion(opened!.questionId!),
+    enabled: !!opened?.questionId,
+  })
 
   // A page emptied by deletions shows the last one there is (adjusted while rendering, as React advises).
   if (list.data && !list.isPlaceholderData && rows.length === 0 && page > 0 && page > pages - 1) setPage(pages - 1)
 
+  const open = (row: { questionId: string; no: number }) => {
+    setUnfolded(false)
+    setOpened({ questionId: row.questionId, no: row.no })
+  }
+
   const move = useMutation({
-    mutationFn: async ({ row, to }: { row: QuestionRow; to: number; by?: -1 | 1 }) => {
+    mutationFn: async ({ row, to }: { row: QuestionRow; to: number }) => {
       // Before the question now at the place (going up) or after it (going down); past the last, at the end.
       const place = to < row.no ? to : to + 1
       const before = place > count ? null
         : rows.find((r) => r.no === place) ?? await questionAt(editing.quizId, place)
       return moveQuestion(editing.quizId, row.questionId, before?.questionId ?? null, editing.revision())
     },
-    onSuccess: async (output, { row, to, by }) => {
-      setExpanded(row.questionId)
-      // Unsearched, the list follows the question to its new page.
-      if (!search) setPage(Math.floor((to - 1) / QUESTION_PAGE))
-      const text = t('questions.moved', { number: to })
-      setAnnouncement(text)
-      if (by) movedBy(row.questionId, by, text)
-      else movedTo(row.questionId, text)
+    onSuccess: async (output, { to }) => {
+      setPage(Math.floor((to - 1) / QUESTION_PAGE))
+      setAnnouncement(t('questions.moved', { number: to }))
       await editing.edited(output)
     },
     onError: editing.failed,
   })
-  // The keyboard goes back to the moved question's control once its new page is read.
-  const focusBusy = move.isPending || list.isFetching
-  const { moved: movedBy } = useMoveFocus(focusBusy)
-  const { moved: movedTo } = useMoveToFocus(focusBusy)
 
-  const removeSelected = (ids: string[]) =>
-    deleteQuestions(editing.quizId, ids, editing.revision()).then(
-      async (output) => {
-        notify.success(t('bank.deletedMany', { count: ids.length }))
-        setSelected([])
-        await editing.edited(output)
-      },
-      (error: unknown) => failedRemoval(editing, error),
-    )
-  const grade = useMutation({
-    mutationFn: ({ ids, value }: { ids: string[]; value: Difficulty | '' }) =>
-      setQuestionDifficulty(editing.quizId, ids, value, editing.revision()),
-    onSuccess: async (output, { ids }) => {
-      setGrading(false)
-      notify.success(t('bank.difficultySet', { count: ids.length }))
-      setSelected([])
-      await editing.edited(output)
+  // A copy is a new question with the same content, put right after the original.
+  const copy = useMutation({
+    mutationFn: async (row: QuestionRow) => {
+      const question = await queryClient.fetchQuery({ queryKey: questionQuery(row.questionId),
+        queryFn: () => readQuestion(row.questionId) })
+      if (!question) throw new Error('not found')
+      const saved = await saveQuestion({
+        quizId: editing.quizId, questionId: null, stem: question.stem, image: question.image, points: question.points,
+        options: question.options.map((o) => ({ optionId: null, text: o.text, image: o.image, correct: o.correct })),
+        baseRevision: editing.revision(),
+        ...(survey ? { selection: question.selection } : { difficulty: question.difficulty ?? '',
+          explanation: question.explanation ?? '' }),
+      })
+      await editing.edited(saved)
+      const next = row.no + 1 > count ? null
+        : rows.find((r) => r.no === row.no + 1) ?? await questionAt(editing.quizId, row.no + 1)
+      if (!next || !saved.itemId) return saved
+      return moveQuestion(editing.quizId, saved.itemId, next.questionId, editing.revision())
     },
-    onError: editing.failed,
-  })
-  const points = useMutation({
-    mutationFn: ({ ids, value }: { ids: string[]; value: number }) =>
-      setQuestionPoints(editing.quizId, ids, value, editing.revision()),
-    onSuccess: async (output, { ids }) => {
-      setPointing(false)
-      notify.success(t('bank.pointsSet', { count: ids.length }))
-      setSelected([])
+    onSuccess: async (output, row) => {
+      notify.success(t('quizEditor.questions.copied', { no: row.no }))
       await editing.edited(output)
     },
     onError: editing.failed,
@@ -628,321 +543,200 @@ export function QuestionsPanel({ survey = false, language, count: quizCount }: {
     deleteQuestion(editing.quizId, row.questionId, editing.revision()).then(
       async (output) => {
         notify.success(t('questions.deleted', { number: row.no }))
-        setSelected((ids) => ids.filter((id) => id !== row.questionId))
+        if (opened?.questionId === row.questionId) setOpened(null)
         await editing.edited(output)
       },
       (error: unknown) => failedRemoval(editing, error),
     )
 
-  /** Opens a question at its place (from 1): its page (unsearched), the row, scrolled to. */
-  const open = (questionId: string, no: number) => {
-    const index = no - 1
-    if (index >= 0 && (search || level || Math.floor(index / QUESTION_PAGE) !== page)) {
-      setLevel(null)
-      setSearch('')
-      setTyped('')
-      setPage(Math.floor(index / QUESTION_PAGE))
+  const openIndex = opened?.questionId ? rows.findIndex((r) => r.questionId === opened.questionId) : -1
+  const folded = openIndex >= 0 && !unfolded ? rows.slice(openIndex + 1) : []
+  const shownRows = folded.length > 0 ? rows.slice(0, openIndex + 1) : rows
+  const busy = move.isPending || copy.isPending
+
+  const kindOf = (row: QuestionRow) => survey
+    ? row.selection ? t(`quizEditor.questions.${row.selection === 'MULTIPLE' ? 'multiple' : 'single'}`)
+      : t('questions.noSelection')
+    : choiceOf(row.correctCount) === 'MULTIPLE' ? t('quizEditor.questions.multiple')
+      : choiceOf(row.correctCount) === 'SINGLE' ? t('quizEditor.questions.single') : t('quizEditor.questions.unmarked')
+
+  const editorOf = (questionId: string | null, no: number) => {
+    const question = questionId ? openQuestion.data ?? null : null
+    if (questionId && !question) {
+      return <p role="status" className="text-muted-foreground p-4 text-sm">{t('bank.loading')}</p>
     }
-    setExpanded(questionId)
-    requestAnimationFrame(() => rowRefs.current.get(questionId)?.scrollIntoView?.({ block: 'nearest' }))
+    return (
+      <QuestionEditor key={questionId ?? 'new'} question={question} number={no} survey={survey} language={language}
+        rate={rates?.get(no)} onShown={onShown} onClosed={(savedId) => {
+          setOpened(null)
+          // A new question is the last: its page.
+          if (questionId === null && savedId) setPage(Math.floor(count / QUESTION_PAGE))
+        }} />
+    )
   }
-  const edit = async (row: QuestionRow) => {
-    const question = await queryClient.fetchQuery({ queryKey: questionQuery(row.questionId), queryFn: () => readQuestion(row.questionId) })
-    if (question) setEditingQuestion({ question, number: row.no })
-  }
-  const toggle = (questionId: string, on: boolean) => setSelected((ids) => on
-    ? ids.includes(questionId) || ids.length >= MAX_BATCH ? ids : [...ids, questionId]
-    : ids.filter((id) => id !== questionId))
-  const pageIds = rows.map((r) => r.questionId)
-  const pageSelected = pageIds.filter((id) => selected.includes(id)).length
-  const busy = move.isPending || points.isPending
 
   return (
     <div className="flex flex-col gap-4" data-testid="questions-panel">
-      <div className="bg-background sticky top-0 z-10 flex flex-col gap-2 border-b py-2" data-testid="questions-toolbar">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-muted-foreground flex flex-col gap-1 text-sm" data-testid="questions-hint">
-            <p>{max ? t('questions.hint', { max: max.toLocaleString() }) : t('bank.limitsLoading')}</p>
-            {limits.data && (
-              <p data-testid="questions-draw-hint">
-                {t('bank.drawHint', { perAttempt: limits.data.maxPerAttempt })}{' '}
-                <Link to="/help" className="underline underline-offset-4">{t('bank.helpLink')}</Link>
-              </p>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <ImportQuestionsButton limits={limits.data} count={count} />
-            <Button ref={addRef} disabled={full || editing.stale} data-testid="question-add"
-              onClick={() => setEditingQuestion({ question: null, number: count + 1 })}>
-              <Plus aria-hidden />
-              {t('questions.add')}
-            </Button>
-          </div>
-        </div>
-        {count > 0 && <QuestionsSummary summary={summary.data} count={count} max={max} survey={survey} onUnmarked={open} />}
-      </div>
-      <p role="status" className="sr-only">{announcement}</p>
-      <ProblemList problems={formProblem(move.error, [])} />
-      <ImportBatches />
-      {count > 0 && (
-        <form role="search" className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
-          event.preventDefault()
-          setSearch(typed.trim())
-          setPage(0)
-        }}>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor={`${searchId}-q`}>{t('bank.search')}</Label>
-            <Input id={`${searchId}-q`} type="search" className="w-64" value={typed} maxLength={100}
-              placeholder={t('bank.searchHint')} aria-describedby={`${searchId}-hint`} data-testid="questions-search"
-              onChange={(event) => setTyped(event.target.value)} />
-            <span id={`${searchId}-hint`} className="sr-only">{t('bank.searchHint')}</span>
-          </div>
-          <Button type="submit" variant="outline" data-testid="questions-search-submit">
-            <Search aria-hidden />
-            {t('bank.searchButton')}
-          </Button>
-          {!survey && (
-            <DifficultyFilter value={level} onChange={(next) => {
-              setLevel(next)
-              setPage(0)
-            }} />
-          )}
-          {search && (
-            <Button type="button" variant="ghost" data-testid="questions-search-clear" onClick={() => {
-              setTyped('')
-              setSearch('')
-              setPage(0)
-            }}>
-              {t('bank.clearSearch')}
-            </Button>
-          )}
-          {(search || level) && list.data && (
-            <span role="status" className="text-muted-foreground text-sm" data-testid="questions-found">
-              {t('bank.found', { count: total })}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="questions-toolbar">
+        <div className="flex min-w-0 flex-[1_1_18rem] flex-col gap-0.5">
+          <h2 id="section-questions-title" className="text-lg font-bold">{t('quizEditor.sections.questions')}</h2>
+          <span className="text-muted-foreground text-sm" data-testid="questions-summary">
+            {/* Each part on one line when it fits ("2 题还没写解析" not split), the parts wrapping between them. */}
+            <span data-testid="questions-count">
+              {questionsLine(t, count, summary.data, survey).split(' · ').map((part, index) => (
+                <span key={index}>{index > 0 && ' · '}<span className="whitespace-nowrap">{part}</span></span>
+              ))}
             </span>
-          )}
-        </form>
-      )}
-      {selected.length > 0 && (
-        <div className="bg-muted/50 flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm"
-          role="region" aria-label={t('bank.selected', { count: selected.length })} data-testid="bank-selection">
-          <span className="font-medium" data-testid="bank-selected">{t('bank.selected', { count: selected.length })}</span>
-          {selected.length >= MAX_BATCH && (
-            <span className="text-muted-foreground">{t('bank.selectionMax', { max: MAX_BATCH })}</span>
-          )}
-          <div className="ml-auto flex flex-wrap gap-2">
-            {!survey && (
-              <Button variant="outline" size="sm" disabled={busy || editing.stale} data-testid="bank-points"
-                onClick={() => {
-                  points.reset()
-                  setPointing(true)
-                }}>
-                {t('bank.pointsSelected')}
-              </Button>
-            )}
-            {!survey && (
-              <Button variant="outline" size="sm" disabled={busy || grade.isPending || editing.stale}
-                data-testid="bank-difficulty" onClick={() => {
-                  grade.reset()
-                  setGrading(true)
-                }}>
-                {t('bank.difficultySelected')}
-              </Button>
-            )}
-            <ConfirmDialog destructive title={t('bank.deleteManyTitle', { count: selected.length })}
-              description={t('bank.deleteManyText')} confirmLabel={t('editor.delete')} cancelLabel={t('common.cancel')}
-              returnFocus={() => addRef.current} onConfirm={() => removeSelected(selected)}
-              trigger={
-                <Button variant="outline" size="sm" disabled={busy || editing.stale} data-testid="bank-delete">
-                  <Trash2 aria-hidden />
-                  {t('bank.deleteSelected')}
-                </Button>
-              } />
-            <Button variant="ghost" size="sm" data-testid="bank-clear" onClick={() => setSelected([])}>
-              {t('bank.clearSelection')}
-            </Button>
-          </div>
+          </span>
         </div>
-      )}
-      {count === 0 && !list.data?.items.length
+        {!survey && <AiQuestionsPanel quiz={quiz} materials={materials} part="button" />}
+        <ImportQuestionsButton limits={limits.data} count={count} />
+        <Button disabled={full || editing.stale} data-testid="question-add"
+          onClick={() => setOpened({ questionId: null, no: count + 1 })}>
+          <Plus aria-hidden />
+          {t('quizEditor.questions.add')}
+        </Button>
+      </div>
+      {!survey && <AiQuestionsPanel quiz={quiz} materials={materials} part="card" />}
+      <p role="status" className="sr-only">{announcement}</p>
+      <ProblemList problems={formProblem(move.error ?? copy.error, [])} />
+      <ImportBatches />
+      {count === 0 && !opened
         ? <p className="text-muted-foreground text-sm" data-testid="questions-empty">{t('questions.none')}</p>
-        : (search || level) && list.data && rows.length === 0
-          ? <p className="text-muted-foreground text-sm" data-testid="questions-no-match">{t('bank.noMatch')}</p>
-          : (
-            <>
-              {rows.length > 1 && (
-                <div className="flex items-center gap-2 px-1">
-                  <Checkbox id={`${searchId}-all`} data-testid="bank-select-page"
-                    checked={pageSelected === 0 ? false : pageSelected === pageIds.length ? true : 'indeterminate'}
-                    onCheckedChange={(checked) => {
-                      if (checked === true) {
-                        setSelected((ids) => [...ids, ...pageIds.filter((id) => !ids.includes(id))].slice(0, MAX_BATCH))
-                      } else setSelected((ids) => ids.filter((id) => !pageIds.includes(id)))
-                    }} />
-                  <Label htmlFor={`${searchId}-all`} className="text-sm font-normal">{t('bank.selectPage')}</Label>
-                </div>
-              )}
-              <ol className="flex flex-col gap-2" data-testid="questions-list">
-                {rows.map((row) => {
-                  const correct = row.correctCount
-                  const badge = survey ? row.selection ? t(`questions.selections.${row.selection}`)
-                    : t('questions.noSelection')
-                    : scoredBadge(correct, row.points)
-                  const isOpen = expanded === row.questionId
-                  const isSelected = selected.includes(row.questionId)
-                  return (
-                    <li key={row.questionId} className="flex items-start gap-2" data-testid="question"
-                      data-question={row.questionId} data-no={row.no}
-                      ref={(node) => {
-                        if (node) rowRefs.current.set(row.questionId, node)
-                        else rowRefs.current.delete(row.questionId)
-                      }}>
-                      <Checkbox className="mt-4" checked={isSelected} data-testid="question-select"
-                        disabled={!isSelected && selected.length >= MAX_BATCH}
-                        aria-label={t('bank.select', { number: row.no })}
-                        onCheckedChange={(checked) => toggle(row.questionId, checked === true)} />
-                      <div className="min-w-0 flex-1">
-                        <Disclosure expanded={isOpen} testId="question-row"
-                          label={t(isOpen ? 'questions.collapse' : 'questions.expand', { number: row.no })}
-                          onToggle={() => setExpanded(isOpen ? null : row.questionId)}
-                          summary={
-                            <>
-                              <span className="font-medium">{t('questions.number', { number: row.no })}</span>
-                              <span className="text-foreground line-clamp-1 min-w-0 flex-1 basis-40" data-testid="question-first-line">
-                                {row.stem?.split('\n')[0] ?? <span className="text-muted-foreground">{t('questions.noStem')}</span>}
-                              </span>
-                              <Badge variant="outline" data-testid="question-badge">{badge}</Badge>
-                              {!survey && row.difficulty && (
-                                <Badge variant="secondary" data-testid="question-difficulty-badge">
-                                  {t(`difficulty.levels.${row.difficulty}`)}
-                                </Badge>
-                              )}
-                              <span className="text-muted-foreground text-xs" data-testid="question-option-count">
-                                {t('questions.optionCount', { count: row.optionCount })}
-                              </span>
-                              {!survey && correct === 0 && row.optionCount > 0 && (
-                                <Badge variant="destructive" data-testid="question-unmarked">{t('questions.unmarked')}</Badge>
-                              )}
-                              {/* Q119b: optional, but marked so that none is left out by mistake. */}
-                              {!survey && !row.explained && (
-                                <Badge variant="outline" data-testid="question-unexplained">{t('questions.unexplained')}</Badge>
-                              )}
-                              {(row.image || row.optionImages) && (
-                                <ImageIcon aria-label={t('questions.hasImage')} className="text-muted-foreground size-4" />
-                              )}
-                            </>
-                          }
-                          actions={
-                            <>
-                              <Button variant="outline" size="sm" disabled={editing.stale} data-testid="question-edit"
-                                aria-label={t('questions.edit', { number: row.no })} onClick={() => void edit(row)}>
-                                <Pencil aria-hidden />
-                                {t('editor.edit')}
-                              </Button>
-                              <Button variant="outline" size="sm" disabled={busy || editing.stale || row.no <= 1}
-                                aria-label={t('questions.up', { number: row.no })} data-move={`${row.questionId}:-1`}
-                                data-testid="question-up" onClick={() => move.mutate({ row, to: row.no - 1, by: -1 })}>
-                                <ArrowUp aria-hidden />
-                              </Button>
-                              <Button variant="outline" size="sm" disabled={busy || editing.stale || row.no >= count}
-                                aria-label={t('questions.down', { number: row.no })} data-move={`${row.questionId}:1`}
-                                data-testid="question-down" onClick={() => move.mutate({ row, to: row.no + 1, by: 1 })}>
-                                <ArrowDown aria-hidden />
-                              </Button>
-                              {count <= MOVE_LIST_MAX ? (
-                                <Select value={String(row.no)} disabled={busy || editing.stale || count < 2}
-                                  onValueChange={(value) => {
-                                    if (value && Number(value) !== row.no) move.mutate({ row, to: Number(value) })
-                                  }}>
-                                  <SelectTrigger size="sm" className="w-auto" aria-label={t('questions.moveTo', { number: row.no })}
-                                    data-move={row.questionId} data-testid="question-move">
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {Array.from({ length: count }, (_, place) => (
-                                      <SelectItem key={place} value={String(place + 1)} data-testid="question-move-place">
-                                        {t('questions.place', { number: place + 1 })}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              ) : (
-                                <Button variant="outline" size="sm" disabled={busy || editing.stale}
-                                  aria-label={t('questions.moveTo', { number: row.no })} data-move={row.questionId}
-                                  data-testid="question-move" onClick={() => setMoving(row)}>
-                                  {t('bank.moveToButton')}
-                                </Button>
-                              )}
-                              <ConfirmDialog destructive title={t('questions.deleteTitle', { number: row.no })}
-                                description={t('questions.deleteText')} confirmLabel={t('editor.delete')}
-                                cancelLabel={t('common.cancel')} returnFocus={() => addRef.current}
-                                onConfirm={() => remove(row)}
-                                trigger={
-                                  <Button variant="outline" size="sm" disabled={editing.stale} data-testid="question-delete"
-                                    aria-label={t('questions.delete', { number: row.no })}>
-                                    <Trash2 aria-hidden />
-                                    <span className="sr-only sm:not-sr-only">{t('editor.delete')}</span>
-                                  </Button>
-                                } />
-                            </>
-                          }>
-                          <QuestionDetail row={row} />
-                        </Disclosure>
+        : (
+          <>
+            <ol className={cn('flex flex-col rounded-xl border', list.isPlaceholderData && 'opacity-60')}
+              data-testid="questions-list">
+              {shownRows.map((row, index) => {
+                const isOpen = opened?.questionId === row.questionId
+                return (
+                  <li key={row.questionId} data-testid="question" data-question={row.questionId} data-no={row.no}
+                    data-open={isOpen ? 'true' : undefined}
+                    className={cn(index > 0 && 'border-t', isOpen && 'bg-secondary/40',
+                      dragged?.questionId === row.questionId && 'opacity-50')}
+                    onDragOver={(event) => {
+                      if (dragged && dragged.questionId !== row.questionId) event.preventDefault()
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault()
+                      if (dragged && dragged.questionId !== row.questionId) move.mutate({ row: dragged, to: row.no })
+                      setDragged(null)
+                    }}>
+                    {isOpen ? editorOf(row.questionId, row.no) : (
+                      <div className="flex items-center gap-3 px-3 py-2.5">
+                        <span draggable={!editing.stale && !busy} aria-hidden title={t('quizEditor.questions.drag', { no: row.no })}
+                          className="text-muted-foreground cursor-grab select-none" data-testid="question-drag"
+                          onDragStart={(event) => {
+                            event.dataTransfer.effectAllowed = 'move'
+                            setDragged(row)
+                          }}
+                          onDragEnd={() => setDragged(null)}>⋮⋮</span>
+                        {/* The stem takes its own line on a phone (S9 at 390), beside the number elsewhere. */}
+                        <button type="button" className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-left outline-none focus-visible:underline"
+                          disabled={editing.stale} data-testid="question-open" onClick={() => open(row)}>
+                          <span className="shrink-0 text-sm font-semibold">{t('quizEditor.questions.no', { no: row.no })}</span>
+                          <span className="min-w-0 flex-[1_1_260px]" data-testid="question-first-line">
+                            {row.stem ?? <span className="text-muted-foreground">{t('quizEditor.questions.noStem')}</span>}
+                          </span>
+                          <span className={cn('shrink-0 text-sm', !survey && row.correctCount === 0
+                            ? 'text-warning' : 'text-muted-foreground')} data-testid="question-kind">{kindOf(row)}</span>
+                          {!survey && (
+                            <span className={cn('w-20 shrink-0 text-sm', row.explained ? 'text-muted-foreground' : 'text-warning')}
+                              data-testid={row.explained ? 'question-explained' : 'question-unexplained'}>
+                              {row.explained ? t('quizEditor.questions.explained') : t('quizEditor.questions.unexplained')}
+                            </span>
+                          )}
+                        </button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon-sm" disabled={editing.stale || busy}
+                              aria-label={t('quizEditor.questions.more', { no: row.no })} data-testid="question-more">
+                              <MoreHorizontal aria-hidden />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem disabled={full} data-testid="question-copy" onSelect={() => copy.mutate(row)}>
+                              <Copy aria-hidden />
+                              {t('quizEditor.questions.copy')}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem data-testid="question-move" onSelect={() => setMoving(row)}>
+                              <MoveVertical aria-hidden />
+                              {t('quizEditor.questions.move')}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem variant="destructive" data-testid="question-delete"
+                              onSelect={() => setDeleting(row)}>
+                              <Trash2 aria-hidden />
+                              {t('quizEditor.questions.delete')}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
-                    </li>
-                  )
-                })}
-              </ol>
-              {pages > 1 && (
-                <nav aria-label={t('bank.pages')} className="flex flex-wrap items-center justify-center gap-2"
-                  data-testid="questions-pages">
-                  <Button variant="outline" size="sm" disabled={page === 0} data-testid="questions-previous"
-                    onClick={() => setPage((p) => Math.max(0, p - 1))}>
-                    <ChevronLeft aria-hidden />
-                    {t('bank.previous')}
-                  </Button>
-                  <span className="text-sm" aria-live="polite" data-testid="questions-page">
-                    {t('bank.pageOf', { page: page + 1, pages })}
-                  </span>
-                  <Button variant="outline" size="sm" disabled={page + 1 >= pages} data-testid="questions-next"
-                    onClick={() => setPage((p) => Math.min(pages - 1, p + 1))}>
-                    {t('bank.next')}
-                    <ChevronRight aria-hidden />
-                  </Button>
-                </nav>
+                    )}
+                  </li>
+                )
+              })}
+              {opened && opened.questionId === null && (
+                <li className={cn('bg-secondary/40', shownRows.length > 0 && 'border-t')} data-testid="question"
+                  data-open="true" data-no={opened.no}>
+                  {editorOf(null, opened.no)}
+                </li>
               )}
-            </>
-          )}
-      {editingQuestion && (
-        <QuestionDialog key={editingQuestion.question?.questionId ?? 'new'} question={editingQuestion.question}
-          number={editingQuestion.number} survey={survey} language={language} open onSaved={(id) => {
-            if (!id) return
-            if (editingQuestion.question === null) {
-              // A new question is the last: its page, unsearched.
-              setSearch('')
-              setLevel(null)
-              setTyped('')
-              setPage(Math.floor(count / QUESTION_PAGE))
-              setExpanded(id)
-            } else open(id, editingQuestion.number)
-          }} onOpenChange={(open) => {
-            if (!open) setEditingQuestion(null)
-          }} />
-      )}
+            </ol>
+            {folded.length > 0 && inSlot(
+              <button type="button" data-testid="questions-folded" onClick={() => setUnfolded(true)}
+                className="bg-card hover:bg-accent/40 focus-visible:ring-ring flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border px-5 py-4 text-left outline-none focus-visible:ring-2">
+                <span className="font-semibold">
+                  {folded.length === 1 ? t('quizEditor.questions.foldOne', { no: folded[0].no })
+                    : t('quizEditor.questions.fold', { from: folded[0].no, to: folded[folded.length - 1].no })}
+                </span>
+                <span className="text-muted-foreground min-w-0 flex-[1_1_16rem] text-sm">
+                  {folded.map((r) => r.stem ?? t('quizEditor.questions.noStem')).join(' · ')}
+                </span>
+                <span aria-hidden className="ms-auto inline-flex h-8 items-center rounded-full border px-3 text-sm font-medium">
+                  {t('quizEditor.edit')}
+                </span>
+              </button>,
+            )}
+            {pages > 1 && (
+              <nav aria-label={t('bank.pages')} className="flex flex-wrap items-center justify-center gap-2"
+                data-testid="questions-pages">
+                <Button variant="outline" size="sm" disabled={page === 0} data-testid="questions-previous"
+                  onClick={() => setPage((p) => Math.max(0, p - 1))}>
+                  <ChevronLeft aria-hidden />
+                  {t('bank.previous')}
+                </Button>
+                <span className="text-sm" aria-live="polite" data-testid="questions-page">
+                  {t('bank.pageOf', { page: page + 1, pages })}
+                </span>
+                <Button variant="outline" size="sm" disabled={page + 1 >= pages} data-testid="questions-next"
+                  onClick={() => setPage((p) => Math.min(pages - 1, p + 1))}>
+                  {t('bank.next')}
+                  <ChevronRight aria-hidden />
+                </Button>
+              </nav>
+            )}
+          </>
+        )}
       {moving && (
         <MoveDialog number={moving.no} max={count} onClose={() => setMoving(null)}
           onMove={(to) => {
             if (to !== moving.no) move.mutate({ row: moving, to })
           }} />
       )}
-      {grading && (
-        <DifficultyDialog count={selected.length} error={grade.error} pending={grade.isPending}
-          onClose={() => setGrading(false)} onSave={(value) => grade.mutate({ ids: selected, value })} />
-      )}
-      {pointing && (
-        <PointsDialog count={selected.length} error={points.error} pending={points.isPending}
-          onClose={() => setPointing(false)} onSave={(value) => points.mutate({ ids: selected, value })} />
-      )}
+      <ConfirmDialog destructive open={deleting !== null} onOpenChange={(next) => !next && setDeleting(null)}
+        title={deleting ? t('questions.deleteTitle', { number: deleting.no }) : ''}
+        description={t('questions.deleteText')} confirmLabel={t('quizEditor.questions.delete')}
+        cancelLabel={t('common.cancel')} onConfirm={() => (deleting ? remove(deleting) : undefined)} />
     </div>
   )
+}
+
+/**
+ * The questions' summary (`qb.sponsor.quiz-question-summary`), read by the editor's header and the questions' section.
+ * Fresh until an edit invalidates the quizzes' queries: the second reader does not read it again (F-S6d: opening the
+ * editor costs the same requests whatever the size).
+ */
+export function useQuestionSummary(quizId: string) {
+  return useQuery({ queryKey: [...QUIZZES_QUERY, 'question-summary', quizId], queryFn: () => readQuestionSummary(quizId),
+    staleTime: Infinity })
 }

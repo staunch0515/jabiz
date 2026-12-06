@@ -40,15 +40,6 @@ test.beforeEach(async ({ request }) => {
 /** The widest screen F-F1's rule is checked on (F-F3d): a main button is still beside its title. */
 const WIDE_SCREEN = 1920
 
-/** The main button is beside the title: no farther from it than one button's width, however wide the screen. */
-async function expectBesideTitle(page: Page, testId: string) {
-  const title = await page.getByTestId('page-title').boundingBox()
-  const button = await page.getByTestId(testId).boundingBox()
-  expect(title, 'the title is drawn').not.toBeNull()
-  expect(button, `${testId} is drawn`).not.toBeNull()
-  expect(button!.x - (title!.x + title!.width), `${testId} beside the title`).toBeLessThanOrEqual(button!.width)
-}
-
 /** A taker with a complete profile, signed in at the app. */
 async function takerWithProfile(page: Page, request: APIRequestContext) {
   const email = await verifiedUser(request, 'app', 'Aiko')
@@ -279,16 +270,19 @@ for (const appearance of ['light', 'dark'] as const) {
     await expectAccessible(page, at('sponsor account'))
     // F-F3d: at the widest screen the page's main button stays by the title (F-F1's rule on the Sponsor pages).
     await page.setViewportSize({ width: WIDE_SCREEN, height: 900 })
-    for (const [area, tab, button] of [['quizzes', undefined, 'new-quiz']] as const) {
-      await openArea(page, area, tab)
-      await expectBesideTitle(page, button)
-    }
     // Board S10 (Q119p): 新建发布 at the head's right with 提交全部草稿, in the head on a phone too.
     await openArea(page, 'publications')
     await expect(page.getByTestId('new-publication')).toBeVisible()
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(page.getByTestId('new-publication')).toBeVisible()
     await expect(page.getByTestId('page-fab')).toHaveCount(0)
+    await page.setViewportSize({ width: WIDE_SCREEN, height: 900 })
+    // Board S8 (#901 check): 导入 then 新建知识问答 at the head's right, at every width.
+    await openArea(page, 'quizzes', undefined)
+    await expect(page.getByTestId('quiz-import')).toBeVisible()
+    await expect(page.getByTestId('new-quiz')).toBeVisible()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(page.getByTestId('new-quiz')).toBeVisible()
     await page.setViewportSize({ width: WIDE_SCREEN, height: 900 })
     // Boards S29 / S29b: the library's and the products' add sit at the head's right, at every width (Q119n).
     for (const [tab, button] of [['library', 'asset-add'], ['products', 'product-add']] as const) {
@@ -336,10 +330,10 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.getByTestId('tab-questions').click()
     await expect(page.getByTestId('question')).toHaveCount(2)
     await expectAccessible(page, at('sponsor questions'))
-    await page.getByTestId('question-edit').first().click()
+    await page.getByTestId('question-open').first().click()
     await expect(page.getByTestId('option-text')).toHaveCount(2)
-    await expectAccessible(page, at('sponsor question dialog'))
-    await page.keyboard.press('Escape')
+    await expectAccessible(page, at('sponsor question open'))
+    await page.getByTestId('question-save').click()
     await page.getByTestId('tab-materials').click()
     await page.getByTestId('material').first().locator('summary').click()
     await expectAccessible(page, at('sponsor materials'))
@@ -452,8 +446,9 @@ for (const appearance of ['light', 'dark'] as const) {
     }
     // Q119c (S14): the preview, each screen once, the right answers marked and the result.
     await page.goto(`/sponsor/publications/${live}/preview`)
-    for (const screen of ['home', 'page', 'questions', 'result']) {
-      await page.getByTestId(`preview-screen-${screen}`).click()
+    for (const [key, screen] of [['home', 'home'], ['page', 'page'], ['q1', 'questions'], ['result', 'result'],
+      ['why', 'why'], ['reward', 'reward']]) {
+      await page.getByTestId(`preview-screen-${key}`).click()
       await expect(page.getByTestId('preview-frame')).toHaveAttribute('data-screen', screen)
       if (screen === 'questions') await page.getByTestId('preview-mark-correct').click()
       await expectAccessible(page, at(`sponsor preview ${screen}`))

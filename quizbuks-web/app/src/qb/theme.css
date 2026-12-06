@@ -24,6 +24,8 @@
   --color-qb-outline: var(--qb-outline);
   --color-qb-reward: var(--qb-reward);
   --color-qb-reward-foreground: var(--qb-reward-foreground);
+  --color-qb-caution: var(--qb-caution);
+  --color-qb-caution-foreground: var(--qb-caution-foreground);
 }
 
 /*

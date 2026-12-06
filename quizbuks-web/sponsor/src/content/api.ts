@@ -1,3 +1,4 @@
+import type { I18nText } from '../qb/legal'
 import { api, ApiError, runProcess, runQuery, toApiError, unwrap, type Sort } from '@jabiz/client'
 import { CONTENT_LANGUAGES, contentLanguageOf, readDictionary, type ContentLanguage, type DictionaryItem }
   from '../qb/api'
@@ -64,6 +65,33 @@ export interface QuizRow {
   /** Q119a: its publications running now, and the completions of all its publications. */
   livePublications: number
   answered: number
+  /** Q119o (S8): every publication of it, drafts too, in the order they were made. */
+  publications: QuizPublication[]
+}
+
+/** One publication of a quiz as the list's "used" column says it (Q119o, S8). */
+export interface QuizPublication {
+  /** The Nth publication made from the quiz ("第 N 期"). */
+  no: number
+  status: string
+  startAt: string | null
+  endAt: string | null
+  /** The name, in each language, of the node passing it lights; null when it lights none. */
+  node: I18nText | null
+}
+
+/** What a draft changed since its latest version (Q119o, `qb.sponsor.quiz-changes`). */
+export interface QuizChanges {
+  quizId: string
+  versionLabel: string
+  versionedAt: string
+  titleChanged: boolean
+  headingChanged: boolean
+  materialsChanged: boolean
+  /** The numbers (in the draft) of its questions edited or added. */
+  changedNos: number[]
+  /** How many of the version's questions the draft no longer has. */
+  removedCount: number
 }
 
 /** The quiz's own row (`QbQuiz`, the sponsor's dataset). */
@@ -564,6 +592,10 @@ export interface QuestionSummary {
   /** Questions with no correct option, and the first of them. */
   unmarked: number
   firstUnmarked: { questionId: string; no: number } | null
+  /** Q119o (S9): the fewest and most points of a question, and how many have no explanation. */
+  minPoints: number
+  maxPoints: number
+  unexplained: number
 }
 
 export async function readQuestionSummary(quizId: string): Promise<QuestionSummary> {
@@ -574,6 +606,7 @@ export async function readQuestionSummary(quizId: string): Promise<QuestionSumma
     multiple: num(row.multipleCount), unmarked: num(row.unmarkedCount),
     firstUnmarked: row.firstUnmarkedId == null ? null
       : { questionId: String(row.firstUnmarkedId), no: num(row.firstUnmarkedNo) },
+    minPoints: num(row.minPoints), maxPoints: num(row.maxPoints), unexplained: num(row.unexplainedCount),
   }
 }
 
@@ -648,8 +681,63 @@ export async function searchQuizzes({ q, changed, published, sorts, offset, limi
       published: bool(row.published),
       livePublications: num(row.livePublications),
       answered: num(row.answered),
+      publications: publicationsOf(row.publications),
     })),
   }
+}
+
+const textsOf = (value: unknown): I18nText | null =>
+  value && typeof value === 'object' && !Array.isArray(value) ? value as I18nText : null
+
+/** The list's JSON of a quiz's publications (Q119o); none when unreadable. */
+export function publicationsOf(value: unknown): QuizPublication[] {
+  let list: unknown = value
+  if (typeof value === 'string') {
+    try {
+      list = JSON.parse(value)
+    } catch {
+      return []
+    }
+  }
+  if (!Array.isArray(list)) return []
+  return list.filter((item): item is Row => !!item && typeof item === 'object').map((item) => ({
+    no: num(item.no),
+    status: String(item.status ?? ''),
+    startAt: str(item.startAt),
+    endAt: str(item.endAt),
+    node: textsOf(item.node),
+  }))
+}
+
+/** Q119o (S8): how many quizzes each chip holds. */
+export async function readQuizCounts(): Promise<{ all: number; changed: number; unpublished: number }> {
+  const page = await runQuery<Row>(CONTENT_TEMPLATE.quizCounts, { params: {} })
+  const row = page.items[0] ?? {}
+  return { all: num(row.allCount), changed: num(row.changedCount), unpublished: num(row.unpublishedCount) }
+}
+
+/** Q119o: what the drafts of these quizzes changed since their versions (no entry: no version). */
+export async function readQuizChanges(quizIds: readonly string[]): Promise<Map<string, QuizChanges>> {
+  if (quizIds.length === 0) return new Map()
+  const page = await runQuery<Row>(CONTENT_TEMPLATE.quizChanges, { params: { quizIds: [...quizIds] },
+    limit: quizIds.length })
+  return new Map(page.items.map((row) => [String(row.quizId), {
+    quizId: String(row.quizId),
+    versionLabel: String(row.versionLabel ?? ''),
+    versionedAt: String(row.versionedAt ?? ''),
+    titleChanged: bool(row.titleChanged),
+    headingChanged: bool(row.headingChanged),
+    materialsChanged: bool(row.materialsChanged),
+    changedNos: row.changedNos == null || row.changedNos === '' ? []
+      : String(row.changedNos).split(',').map(Number).filter((n) => Number.isFinite(n)),
+    removedCount: num(row.removedCount),
+  }]))
+}
+
+/** Q119o (S9): the share answered right of each question of the quiz's latest version, by its number. */
+export async function readQuestionRates(quizId: string): Promise<Map<number, number>> {
+  const page = await runQuery<Row>(CONTENT_TEMPLATE.quizQuestionRates, { params: { quizId }, limit: 1000 })
+  return new Map(page.items.map((row) => [num(row.questionNo), Number(row.correctRate)]))
 }
 
 function toVersionRow(row: Row): VersionRow {

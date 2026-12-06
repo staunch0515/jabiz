@@ -1,21 +1,21 @@
 import {
-  Alert,
-  AlertDescription,
   Badge,
   Button,
+  Checkbox,
   cn,
   Label,
-  PageHeader,
   PageState,
-  SegmentedControl,
-  Switch,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
-import { Check, ChevronLeft, ChevronRight, Eye } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { readDraft, readVersion } from '../content/api'
-import { draftQuery, quizPath } from '../content/paths'
+import { readDraft, readQuizChanges, readVersion, type QuizChanges } from '../content/api'
+import { draftQuery, quizPath, QUIZZES_QUERY } from '../content/paths'
 import { SPONSOR } from '../messages'
 import { readPublication } from '../publishing/api'
 import { PUBLICATIONS_PATH, publicationPath, publicationQuery, publicationTabPath, type PublicationTab }
@@ -23,180 +23,183 @@ import { PUBLICATIONS_PATH, publicationPath, publicationQuery, publicationTabPat
 import { SPONSOR_QUERY } from '../profile/api'
 import { readMySponsor } from '../qb/api'
 import { FileImage } from '../qb/FileImage'
+import { formatKudos } from '../qb/kudos'
+import { pickText } from '../qb/legal'
 import { QB } from '../qb/messages'
 import { Link } from '../qb/router'
 import { FeedCardView } from '../qb/view/FeedCard'
+import { Materials } from '../qb/view/Materials'
 import { PublicationContent } from '../qb/view/PublicationContent'
+import { scoreBands } from '../qb/view/startPage'
 import { QuestionRow, SurveyRow } from '../qb/answer/QuestionReview'
 import { profilePath } from '../profile/paths'
-import { draftGaps, draftIn, draftPreview, outcomeAnswers, publicationPreview, snapshotGaps, snapshotIn,
-  gapText, type Gap, type Outcome, type Preview, type PreviewQuestion, type Screen } from './model'
+import { draftGaps, draftIn, draftPreview, outcomeAnswers, publicationPreview, questionRuns, snapshotGaps, snapshotIn,
+  type Gap, type Outcome, type Preview, type PreviewQuestion, type Screen } from './model'
 import { CONTENT_LANGUAGES, type ContentLanguage } from '../qb/api'
 import type { PreviewTarget } from './paths'
 import { useSharedVideo } from '../sharedvideos/SharedVideoField'
+import { clockOf, headerLine, materialsScreen, runName, warnings, type LanguageGaps } from './words'
 
-/** One question as a taker reads it: no timer, nothing to choose, no right answer shown. */
-function QuestionScreen({ questions, markCorrect }: { questions: PreviewQuestion[]; markCorrect: boolean }) {
+/** Where the preview is: a screen, and on the questions' one which question. */
+interface Place { screen: Screen; no: number }
+
+/** The questions a Taker of a drawn publication answers (F-S7): the first so many; all of them otherwise. */
+const drawnOf = (preview: Preview) => (preview.pick !== null ? preview.questions.slice(0, preview.pick) : preview.questions)
+
+/** Each outcome's answers and score, as the result page takes them. */
+function outcomesOf(preview: Preview) {
+  const drawn = drawnOf(preview)
+  const score = (outcome: Outcome) => outcomeAnswers(drawn, outcome, preview.view.passScore)
+    .reduce((sum, row) => sum + row.earned, 0)
+  const full = drawn.reduce((sum, q) => sum + q.points, 0)
+  const pass = preview.view.passScore
+  // Only the outcomes this quiz can have: a pass mark of 0 cannot be missed, one above the full score cannot be met.
+  const outcomes: Outcome[] = preview.view.kind === 'SURVEY' ? []
+    : [...(pass > 0 && pass <= full ? ['pass' as const, 'fail' as const] : []), 'full']
+  return { outcomes, score, full }
+}
+
+/**
+ * One question as a Taker answers it, on the phone (board S14): ‹, how far along, the clock, single or multiple choice
+ * and the points, the question and its options as rows (the right ones marked only when asked), and "下一题". Nothing
+ * can be chosen.
+ */
+function QuestionScreen({ question, total, clock, markCorrect }: { question: PreviewQuestion; total: number
+  clock: string | null; markCorrect: boolean }) {
   const { t } = useTranslation(SPONSOR)
-  const [index, setIndex] = useState(0)
-  if (questions.length === 0) return <p className="text-muted-foreground text-sm">{t('preview.noQuestions')}</p>
-  const q = questions[Math.min(index, questions.length - 1)]
-  const letter = (i: number) => String.fromCharCode(65 + i)
+  const multiple = question.choice === 'MULTIPLE'
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="preview-question" data-testid="preview-question">
-      <p className="text-muted-foreground text-sm" data-testid="preview-progress">
-        {t('preview.progress', { n: index + 1, total: questions.length })}
-      </p>
-      <div className="bg-card flex flex-col gap-3 border p-4">
-        <h2 id="preview-question" className="text-base font-semibold whitespace-pre-line">{q.stem}</h2>
-        {q.image && <FileImage fileId={q.image} variant="w640" alt={t('preview.questionImage')} className="w-full" />}
-        <ul className="flex flex-col gap-2">
-          {q.options.map((o, i) => (
-            <li key={o.no} data-testid="preview-option" data-correct={markCorrect ? String(o.correct) : undefined}
-              className={cn('flex items-center gap-3 border px-3 py-2', markCorrect && o.correct && 'border-success bg-success/10')}>
-              <span aria-hidden className="bg-muted flex size-7 shrink-0 items-center justify-center text-sm font-semibold">
-                {letter(i)}
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-1">
-                {o.text && <span>{o.text}</span>}
-                {o.image && <FileImage fileId={o.image} variant="w320" alt={t('preview.optionImage', { letter: letter(i) })}
-                  className="max-h-32 w-auto self-start" />}
-              </span>
-              {markCorrect && o.correct && (
-                <span className="text-success flex shrink-0 items-center gap-1 text-xs font-semibold">
-                  <Check aria-hidden className="size-4" />{t('preview.correct')}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-        <p className="text-muted-foreground text-xs" data-testid="preview-choice" data-choice={q.choice ?? 'none'}>
-          {q.choice && <>{t(`questions.selections.${q.choice}`)} · </>}{t('preview.points', { count: q.points })}
-        </p>
+    <section className="flex flex-col" aria-labelledby="preview-question" data-testid="preview-question">
+      <div className="flex items-center gap-2.5 px-[18px] pt-4 pb-2.5">
+        <span aria-hidden className="text-lg">‹</span>
+        <span aria-hidden className="bg-muted h-1.5 flex-1 overflow-hidden rounded-full">
+          <span className="bg-primary block h-1.5" style={{ width: `${Math.round((question.no / total) * 100)}%` }} />
+        </span>
+        <span className="text-muted-foreground text-[13px]" data-testid="preview-progress">{question.no} / {total}</span>
+        {clock && <span className="text-[13px] font-bold" data-testid="preview-clock">{clock}</span>}
       </div>
-      <div className="flex items-center justify-between">
-        <Button variant="outline" disabled={index === 0} onClick={() => setIndex(index - 1)} data-testid="preview-prev">
-          <ChevronLeft aria-hidden />{t('preview.previous')}
-        </Button>
-        <Button variant="outline" disabled={index + 1 >= questions.length} onClick={() => setIndex(index + 1)}
-          data-testid="preview-next">
-          {t('preview.next')}<ChevronRight aria-hidden />
+      <div className="flex flex-col gap-3.5 px-[18px] pt-2 pb-[18px]">
+        <span className="text-muted-foreground text-xs" data-testid="preview-choice" data-choice={question.choice ?? 'none'}>
+          {question.choice
+            ? t('previewPage.points', { kind: t(`previewPage.kind.${question.choice}`), count: question.points })
+            : t('previewPage.points', { kind: t('previewPage.kind.none'), count: question.points })}
+        </span>
+        <h2 id="preview-question" className="text-[19px] leading-normal font-extrabold whitespace-pre-line">{question.stem}</h2>
+        {question.image && <FileImage fileId={question.image} variant="w640" alt="" className="w-full" />}
+        <ul className="flex flex-col border-t">
+          {question.options.map((o) => {
+            const right = markCorrect && o.correct
+            return (
+              <li key={o.no} data-testid="preview-option" data-correct={markCorrect ? String(o.correct) : undefined}
+                className={cn('flex items-center gap-3 border-b px-2 py-[13px]', right && 'bg-primary/10')}>
+                <span aria-hidden className={cn('flex size-5 flex-none items-center justify-center border-2',
+                  multiple ? 'rounded-[4px]' : 'rounded-full', right ? 'border-primary' : 'border-muted-foreground/60')}>
+                  {right && <span className={cn('bg-primary size-2.5', multiple ? 'rounded-[2px]' : 'rounded-full')} />}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-1 text-[15px] leading-normal">
+                  {o.text && <span>{o.text}</span>}
+                  {o.image && <FileImage fileId={o.image} variant="w320" alt="" className="max-h-32 w-auto self-start" />}
+                </span>
+                {right && <span className="text-primary text-xs font-extrabold">{t('previewPage.right')}</span>}
+              </li>
+            )
+          })}
+        </ul>
+        {/* Drawn as the Taker sees it (solid), though it does nothing in a preview (S14). */}
+        <Button className="h-[46px] rounded-full text-[15px] font-bold disabled:opacity-100" disabled
+          data-testid="preview-taker-next">
+          {t('previewPage.next')}
         </Button>
       </div>
     </section>
   )
 }
 
-/** The result page a Taker sees once finished (Q119c, S14): the score, passed or not, and each question explained. */
+/** The result page's head a Taker sees once finished: passed or not, and the score. */
 function ResultScreen({ preview, outcome }: { preview: Preview; outcome: Outcome }) {
   const { t } = useTranslation(SPONSOR)
   const survey = preview.view.kind === 'SURVEY'
-  // F-S7: a Taker of a drawn publication answers only so many of them: the result shows the first ones.
-  const drawn = preview.pick !== null ? preview.questions.slice(0, preview.pick) : preview.questions
-  const rows = outcomeAnswers(drawn, survey ? 'full' : outcome, preview.view.passScore)
-  const score = rows.reduce((sum, row) => sum + row.earned, 0)
-  const full = drawn.reduce((sum, q) => sum + q.points, 0)
-  const passed = score >= preview.view.passScore
-  const views = new Map(preview.questions.map((q) => [q.no, { no: q.no, stem: q.stem, image: q.image, points: q.points,
-    selection: q.choice, options: q.options.map((o) => ({ no: o.no, text: o.text, image: o.image })) }]))
-  if (preview.questions.length === 0) return <p className="text-muted-foreground text-sm">{t('preview.noQuestions')}</p>
+  const { score, full } = outcomesOf(preview)
+  const scored = score(outcome)
+  const passed = scored >= preview.view.passScore
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="preview-result-title" data-testid="preview-result"
+    <section className="flex flex-col gap-3 p-[18px]" aria-labelledby="preview-result-title" data-testid="preview-result"
       data-outcome={survey ? 'survey' : outcome}>
       <div className="flex flex-wrap items-center gap-2">
         <h2 id="preview-result-title" className="text-base font-semibold">{t('preview.resultTitle')}</h2>
-        {!survey && (
+        {/* A draft has no pass mark yet: no 合格 / 不合格 (its publication sets one). */}
+        {!survey && !preview.draft && (
           <Badge variant={passed ? 'default' : 'outline'} data-testid="preview-passed">
             {passed ? t('preview.passed') : t('preview.notPassed')}
           </Badge>
         )}
       </div>
-      {!survey && (
-        <p data-testid="preview-score">{t('preview.score', { score, full })}</p>
-      )}
+      {!survey && <p data-testid="preview-score">{t('preview.score', { score: scored, full })}</p>}
       {preview.pick !== null && (
         <p className="text-muted-foreground text-xs" data-testid="preview-drawn">
           {t('preview.drawnNote', { count: preview.pick, total: preview.questions.length })}
         </p>
       )}
-      <ol className="border-border -mx-4 flex flex-col border-t" aria-label={t('preview.questions')}>
-        {rows.map((row, i) => survey
-          ? <SurveyRow key={row.no} result={row} question={views.get(row.no)} index={i} />
-          : <QuestionRow key={row.no} result={row} question={views.get(row.no)} index={i} />)}
-      </ol>
     </section>
   )
 }
 
-/** The screens grouped as a Taker meets them, each marked with what a Taker in this language will meet there. */
-function ScreenOutline({ screen, onScreen, gaps }: { screen: Screen; onScreen: (screen: Screen) => void; gaps: Gap[] }) {
+/** The answers explained, as the result page lists them: each question, the answer given, the right one and why. */
+function WhyScreen({ preview, outcome }: { preview: Preview; outcome: Outcome }) {
   const { t } = useTranslation(SPONSOR)
-  const groups: { key: string; screens: Screen[] }[] = [
-    { key: 'before', screens: ['home', 'page'] }, { key: 'answering', screens: ['questions'] },
-    { key: 'after', screens: ['result'] }]
+  const survey = preview.view.kind === 'SURVEY'
+  const rows = outcomeAnswers(drawnOf(preview), survey ? 'full' : outcome, preview.view.passScore)
+  const views = new Map(preview.questions.map((q) => [q.no, { no: q.no, stem: q.stem, image: q.image, points: q.points,
+    selection: q.choice, options: q.options.map((o) => ({ no: o.no, text: o.text, image: o.image })) }]))
   return (
-    <nav aria-label={t('preview.screens')} data-testid="preview-screens" className="flex flex-col gap-3">
-      {groups.map((group) => (
-        <div key={group.key} className="flex flex-col gap-0.5">
-          <p className="text-muted-foreground px-3 text-xs font-semibold">{t(`preview.groups.${group.key}`)}</p>
-          {group.screens.map((key) => {
-            const here = gaps.filter((gap) => gap.screen === key)
-            const unexplained = here.filter((gap) => gap.kind === 'explanation').length
-            const untranslated = here.filter((gap) => gap.kind === 'translation').length
-            return (
-              <button key={key} type="button" data-testid={`preview-screen-${key}`}
-                aria-current={screen === key ? 'page' : undefined} onClick={() => onScreen(key)}
-                className={cn('hover:bg-accent flex flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-start text-sm',
-                  'focus-visible:ring-ring outline-none focus-visible:ring-2', screen === key && 'bg-secondary font-semibold')}>
-                <span>{t(`preview.${key}`)}</span>
-                {(unexplained > 0 || untranslated > 0) && (
-                  <span className="text-warning text-xs font-normal" data-testid="preview-screen-mark">
-                    {[unexplained > 0 && t('preview.marks.unexplained', { count: unexplained }),
-                      untranslated > 0 && t('preview.marks.untranslated', { count: untranslated })]
-                      .filter(Boolean).join(' · ')}
-                  </span>
-                )}
-              </button>
-            )
-          })}
-        </div>
-      ))}
-    </nav>
+    <ol className="flex flex-col border-t" aria-label={t('previewPage.screen.why')} data-testid="preview-why">
+      {rows.map((row, i) => survey
+        ? <SurveyRow key={row.no} result={row} question={views.get(row.no)} index={i} />
+        : <QuestionRow key={row.no} result={row} question={views.get(row.no)} index={i} />)}
+    </ol>
   )
 }
 
-/** Where a screen's texts come from, each with the page where it is changed (or, once submitted, read). */
-interface Source { key: string; to: string }
+/** The reward and the skill lit for the outcome shown; a draft's come from its publication. */
+function RewardScreen({ preview, outcome, language }: { preview: Preview; outcome: Outcome; language: string }) {
+  const { t } = useTranslation(SPONSOR)
+  const { score } = outcomesOf(preview)
+  const p = preview.view
+  const line = 'flex gap-4 border-b py-3 text-[15px] last:border-b-0'
+  if (preview.draft) {
+    return <p className="text-muted-foreground p-[18px] text-sm" data-testid="preview-reward">{t('previewPage.reward.fromPublication')}</p>
+  }
+  const scored = score(outcome)
+  if (p.kind !== 'SURVEY' && scored < p.passScore) {
+    return <p className="text-muted-foreground p-[18px] text-sm" data-testid="preview-reward">{t('previewPage.reward.none')}</p>
+  }
+  const band = scoreBands(preview.tiers, p.pointsEach).find((b) => scored >= b.fromScore && scored <= b.toScore)
+  const node = p.nodeName ? pickText(p.nodeName, language).text : ''
+  return (
+    <dl className="flex flex-col px-[18px] py-2" data-testid="preview-reward">
+      <div className={line}>
+        <dt className="text-muted-foreground w-24 shrink-0">{t('previewPage.reward.prize')}</dt>
+        <dd className="font-medium" data-testid="preview-reward-prize">
+          {band?.reward != null && Number(band.reward) > 0 ? formatKudos(band.reward) : t('previewPage.reward.noPrize')}
+        </dd>
+      </div>
+      {node && (
+        <div className={line}>
+          <dt className="text-muted-foreground w-24 shrink-0">{t('previewPage.reward.skill')}</dt>
+          <dd className="font-medium" data-testid="preview-reward-skill">{node}</dd>
+        </div>
+      )}
+    </dl>
+  )
+}
+
+/** Where a screen's text comes from: what it is, where it is written, and the page where it is changed. */
+interface Source { key: string; what: string; from: string; to: string; missing?: boolean }
 
 /** A submitted publication's tab holding what a draft's section changes (its content is frozen once submitted). */
 const TAB_OF_SECTION: Record<string, PublicationTab> = { name: 'overview', time: 'overview', reward: 'rewards',
   quiz: 'questions' }
 
-function sourcesOf(screen: Screen, target: PreviewTarget, quizId: string | null, draft: boolean): Source[] {
-  const publication = target.kind !== 'publication' ? null
-    : draft ? (section: string) => `${publicationPath(target.id)}?section=${section}`
-      : (section: string) => publicationTabPath(target.id, TAB_OF_SECTION[section] ?? 'overview')
-  const quiz = quizId ? (section: string) => `${quizPath(quizId)}?section=${section}` : null
-  const list: (Source | null)[] = (() => {
-    switch (screen) {
-      case 'home': return [publication && { key: 'name', to: publication('name') },
-        quiz && { key: 'quizTitle', to: quiz('quiz') }, quiz && { key: 'video', to: quiz('materials') }]
-      case 'page': return [quiz && { key: 'intro', to: quiz('quiz') }, quiz && { key: 'materials', to: quiz('materials') },
-        publication && { key: 'reward', to: publication('reward') }, publication && { key: 'time', to: publication('time') },
-        { key: 'sponsor', to: profilePath('basics') }]
-      case 'questions': return [quiz && { key: 'questionTexts', to: quiz('questions') }]
-      case 'result': return [publication && { key: 'passScore', to: publication('quiz') },
-        quiz && { key: 'explanations', to: quiz('questions') }]
-    }
-  })()
-  return list.filter((source): source is Source => !!source)
-}
-
-/** One gap as a line: what is missing, and on which screen. */
-function useGapText() {
-  const { t } = useTranslation(SPONSOR)
-  return (gap: Gap, language: ContentLanguage | null) => gapText(t, gap, language)
-}
 function usePreview(target: PreviewTarget, chosen: ContentLanguage | null) {
   const sponsor = useQuery({ queryKey: SPONSOR_QUERY, queryFn: readMySponsor })
   const publication = useQuery({ queryKey: publicationQuery(target.id), queryFn: () => readPublication(target.id),
@@ -207,6 +210,11 @@ function usePreview(target: PreviewTarget, chosen: ContentLanguage | null) {
   // F-S6c: with all its translations, read when the preview opens (the editor's draft has only the quiz's own).
   const draft = useQuery({ queryKey: [...draftQuery(target.id), 'all'], queryFn: () => readDraft(target.id, 'all'),
     enabled: target.kind === 'quiz' })
+  // Q119o (S14): what the draft changed since its version, for the header's line and the questions' runs.
+  const versioned = target.kind === 'quiz' && (draft.data?.quiz.latestVersionNo ?? 0) > 0
+    && !!draft.data?.quiz.changedSinceVersion
+  const changes = useQuery({ queryKey: [...QUIZZES_QUERY, 'changes', [target.id]],
+    queryFn: () => readQuizChanges([target.id]), enabled: versioned })
   // F-S12: the shared video the publication picked, which takes its card's video as on the App.
   const sharedVideoId = target.kind === 'publication' ? publication.data?.publication.sharedVideoId ?? null : null
   const shared = useSharedVideo(sharedVideoId)
@@ -214,12 +222,16 @@ function usePreview(target: PreviewTarget, chosen: ContentLanguage | null) {
     if (draft.isPending || sponsor.isPending) return { state: 'loading' as const }
     if (draft.isError) return { state: 'error' as const, retry: () => void draft.refetch() }
     if (!draft.data) return { state: 'missing' as const }
+    const data = draft.data
     // Q73a: the draft in any of its languages.
-    const languages = [draft.data.quiz.language, ...draft.data.quiz.translationLanguages]
+    const languages = [data.quiz.language, ...data.quiz.translationLanguages]
     const language = chosen && languages.includes(chosen) ? chosen : languages[0]
-    return { state: 'ready' as const, preview: draftPreview(draftIn(draft.data, language), sponsor.data ?? null),
-      title: draft.data.quiz.title, back: quizPath(target.id), languages, language,
-      gaps: draftGaps(draft.data, language), quizId: target.id, editable: true }
+    const quizChanges: QuizChanges | undefined = versioned ? changes.data?.get(target.id) : undefined
+    return { state: 'ready' as const, preview: draftPreview(draftIn(data, language), sponsor.data ?? null),
+      title: data.quiz.title, back: quizPath(target.id), languages, language, base: data.quiz.language,
+      gapsIn: (l: ContentLanguage) => draftGaps(data, l), quizId: target.id, editable: true,
+      draftState: { latestVersionNo: data.quiz.latestVersionNo, changedSinceVersion: data.quiz.changedSinceVersion },
+      changes: quizChanges, timeLimitSec: data.quiz.timeLimitSec }
   }
   if (publication.isPending || sponsor.isPending || (versionId && version.isPending)
     || (sharedVideoId && shared.isPending)) return { state: 'loading' as const }
@@ -232,33 +244,37 @@ function usePreview(target: PreviewTarget, chosen: ContentLanguage | null) {
   const { publication: p, tiers } = publication.data
   // Q73a: the version in any of its languages.
   const content = version.data?.content ?? null
-  const base = version.data?.language
+  const base = version.data?.language ?? null
   const languages = base ? [base, ...CONTENT_LANGUAGES.filter((l) => l !== base && content?.translations?.[l])]
     : []
   const language = chosen && languages.includes(chosen) ? chosen : languages[0] ?? null
   return { state: 'ready' as const,
     preview: publicationPreview(p, tiers, content && language ? snapshotIn(content, language) : content,
       sponsor.data ?? null, undefined, shared.data ?? null),
-    title: p.name, back: publicationPath(target.id), languages, language, editable: p.status === 'DRAFT',
-    gaps: content ? snapshotGaps(content, language, base ?? null) : [], quizId: p.quizId }
+    title: p.name, back: publicationPath(target.id), languages, language, base,
+    editable: p.status === 'DRAFT',
+    gapsIn: (l: ContentLanguage): Gap[] => (content ? snapshotGaps(content, l, base) : []), quizId: p.quizId,
+    draftState: null, changes: undefined, timeLimitSec: content?.timeLimitSec ?? null }
 }
 
 /**
- * The preview of what takers see (Q34b; Q119c, S14): on the left the screens as a Taker meets them (before answering,
- * answering, after), each marked with what a Taker of the language shown will meet; in the middle the screen, drawn by
- * the taker app's own components from the Sponsor's saved data; on the right whom it is shown as (the language, and the
- * result as passed, not passed or a full score), the right answers marked (Takers never see them), where the screen's
- * texts come from with a link to change each, and the gaps a Taker will meet. Nothing is started or counted.
+ * The preview of what Takers see (Q34b; Q119c; Q119o, board S14), a page of its own without the app's frame: a dark
+ * header ("关闭预览", "预览 · 名", the draft's line, the language with what each other one lacks, phone or tablet); on the
+ * left the screens as a Taker meets them (before answering, the questions in runs split at the ones the draft changed,
+ * after), each marked with what is missing; in the middle the screen on a phone, drawn by the Taker app's own
+ * components from the saved data, with the question before and after; on the right whom it is shown as (the right
+ * answers marked, the result as passed, not passed or a full score), where the screen's texts come from with "去改",
+ * and what Takers will meet. Nothing is started or counted.
  */
 export function PreviewPage({ target }: { target: PreviewTarget }) {
-  const { t } = useTranslation(SPONSOR)
+  const { t, i18n: { language: uiLanguage } } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const id = useId()
-  const gapText = useGapText()
   const [chosen, setChosen] = useState<ContentLanguage | null>(null)
-  const [screen, setScreen] = useState<Screen>('page')
+  const [place, setPlace] = useState<Place>({ screen: 'page', no: 1 })
   const [outcome, setOutcome] = useState<Outcome>('pass')
   const [markCorrect, setMarkCorrect] = useState(false)
+  const [tablet, setTablet] = useState(false)
   const result = usePreview(target, chosen)
   if (result.state === 'loading') return <PageState kind="loading" />
   if (result.state === 'error') {
@@ -266,42 +282,182 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
       action={<Button variant="outline" onClick={result.retry}>{tQb('retry')}</Button>} />
   }
   if (result.state === 'missing') return <PageState kind="notFound" titleAs="h1" description={t('preview.missing')} />
-  const { preview, gaps, language } = result
+  const { preview, language, base } = result
   const survey = preview.view.kind === 'SURVEY'
-  const full = preview.view.fullScore
-  const pass = preview.view.passScore
-  // Only the outcomes this quiz can have: a pass mark of 0 cannot be missed, one above the full score cannot be met.
-  const outcomes: Outcome[] = survey ? [] : [
-    ...(pass > 0 && pass <= full ? ['pass' as const, 'fail' as const] : []), 'full']
+  const { outcomes, score } = outcomesOf(preview)
   const shownOutcome = outcomes.includes(outcome) ? outcome : 'full'
-  const sources = sourcesOf(screen, target, result.quizId, result.editable)
+  const total = preview.questions.length
+  const runs = questionRuns(total, result.changes?.changedNos ?? [])
+  const clock = clockOf(result.timeLimitSec)
+  const baseGaps = base ? result.gapsIn(base) : []
+  const others: LanguageGaps[] = result.languages.filter((l) => l !== base)
+    .map((l) => ({ language: l, gaps: result.gapsIn(l) }))
+  const met = base ? warnings(t, (l) => tQb(`languages.${l}`), base, baseGaps, others) : { count: 0, lines: [] }
+  const unexplained = baseGaps.filter((gap) => gap.kind === 'explanation')
+  const unexplainedIn = (from: number, to: number) =>
+    unexplained.filter((gap) => gap.question !== null && gap.question >= from && gap.question <= to).length
+  const question = preview.questions.find((q) => q.no === place.no) ?? preview.questions[0]
+  const sources = sourcesOf(place, question, others)
+
+  const go = (screen: Screen, no = place.no) => setPlace({ screen, no })
+  const runOf = (no: number) => runs.find((run) => no >= run.from && no <= run.to)
+
+  // Where each source is changed: a draft publication's section, a submitted one's tab, the quiz's section.
+  function sourcesOf(at: Place, q: PreviewQuestion | undefined, otherGaps: LanguageGaps[]): Source[] {
+    const draftPublication = result.state === 'ready' && result.editable
+    const publication = target.kind !== 'publication' ? null
+      : draftPublication ? (section: string) => `${publicationPath(target.id)}?section=${section}`
+        : (section: string) => publicationTabPath(target.id, TAB_OF_SECTION[section] ?? 'overview')
+    const quizId = result.state === 'ready' ? result.quizId : null
+    const quiz = quizId ? (section: string) => `${quizPath(quizId)}?section=${section}` : null
+    const plain = (key: string, to: string | null): Source | null => to
+      ? { key, what: t(`previewPage.source.${key}`), from: t(`previewPage.source.${key}From`), to } : null
+    const list: (Source | null)[] = (() => {
+      switch (at.screen) {
+        case 'home': return [plain('name', publication?.('name') ?? null), plain('quizTitle', quiz?.('quiz') ?? null),
+          plain('video', quiz?.('materials') ?? null)]
+        case 'page': return [plain('intro', quiz?.('quiz') ?? null), plain('materials', quiz?.('materials') ?? null),
+          plain('reward', publication?.('reward') ?? null), plain('time', publication?.('time') ?? null),
+          plain('sponsor', profilePath('basics'))]
+        case 'materials': return [plain('materials', quiz?.('materials') ?? null)]
+        case 'questions': {
+          if (!q || !quiz) return []
+          const points = preview.questions.every((other) => other.points === q.points)
+            ? t('previewPage.source.pointsEach', { count: q.points })
+            : t('previewPage.source.pointsThis', { count: q.points })
+          const limit = result.state === 'ready' && result.timeLimitSec && result.timeLimitSec > 0
+            ? result.timeLimitSec % 60 === 0 ? t('quizEditor.summary.limit', { minutes: result.timeLimitSec / 60 })
+              : t('quizEditor.summary.limitSeconds', { minutes: Math.floor(result.timeLimitSec / 60),
+                seconds: result.timeLimitSec % 60 })
+            : null
+          return [
+            { key: 'questionTexts', what: t('previewPage.source.questionTexts', { count: q.options.length }),
+              from: t(preview.draft ? 'previewPage.source.questionTextsDraft' : 'previewPage.source.questionTextsFrom',
+                { no: q.no }), to: quiz('questions') },
+            { key: 'points', what: t('previewPage.points', { kind: t(`previewPage.kind.${q.choice ?? 'none'}`),
+              count: q.points }), from: t('previewPage.source.points', { points }), to: quiz('questions') },
+            ...(clock && limit ? [{ key: 'limit', what: t('previewPage.source.limit', { clock }),
+              from: t('previewPage.source.limitFrom', { limit }), to: quiz('quiz') }] : []),
+            ...otherGaps.filter((other) => other.gaps.some((gap) => gap.kind === 'translation'
+              && gap.screen === 'questions' && gap.question === q.no))
+              .map((other) => ({ key: `language-${other.language}`, missing: true, to: quiz('questions'),
+                what: t('previewPage.source.inLanguage', { language: t(`quizEditor.languageNames.${other.language}`) }),
+                from: t('previewPage.notWritten') })),
+          ]
+        }
+        case 'result': return [plain('passScore', publication?.('quiz') ?? null)]
+        case 'why': return [plain('explanations', quiz?.('questions') ?? null)]
+        case 'reward': return [plain('reward', publication?.('reward') ?? null)]
+      }
+    })()
+    return list.filter((source): source is Source => !!source)
+  }
+
+  const item = (key: string, name: string, on: boolean, onClick: () => void, note?: string, warn = false) => (
+    <button key={key} type="button" data-testid={`preview-screen-${key}`} aria-current={on ? 'page' : undefined}
+      onClick={onClick}
+      className={cn('hover:bg-accent flex items-center gap-2 rounded-[10px] px-2.5 py-2 text-start',
+        'focus-visible:ring-ring outline-none focus-visible:ring-2', on && 'bg-secondary')}>
+      <span className={cn('flex-1 text-sm', on ? 'font-extrabold' : 'font-medium')}>{name}</span>
+      {note && <span className={cn('text-xs font-bold', warn ? 'text-warning' : 'text-muted-foreground')}
+        data-testid="preview-screen-mark">{note}</span>}
+    </button>
+  )
+  const head = (text: string) => <span className="text-muted-foreground px-2.5 pt-2.5 pb-1 text-xs font-extrabold">{text}</span>
+  const resultName = survey ? t('previewPage.screen.resultSurvey')
+    : t('previewPage.screen.result', { outcome: t(`previewPage.outcomeNames.${shownOutcome}`) })
+  const materials = preview.view.materials ?? []
+  const current = place.screen === 'questions' ? runOf(place.no) : undefined
+  const prev = question ? preview.questions.find((q) => q.no === question.no - 1) : undefined
+  const next = question ? preview.questions.find((q) => q.no === question.no + 1) : undefined
+  const toggle = (on: boolean) => cn('h-[30px] rounded-full px-3 text-[13px]',
+    'focus-visible:ring-ring outline-none focus-visible:ring-2',
+    on ? 'bg-background text-foreground font-bold' : 'text-background hover:bg-background/15')
+
   return (
-    <section className="flex flex-col gap-4" data-testid="preview">
-      <PageHeader title={t('preview.title', { name: result.title })}
-        description={<span className="flex items-center gap-1.5"><Eye aria-hidden className="size-4" />{t('preview.intro')}</span>}
-        actions={<Button asChild variant="outline"><Link to={result.back}>{t('preview.back')}</Link></Button>} />
-      {preview.draft && (
-        <Alert data-testid="preview-draft"><AlertDescription>{t('preview.draftNote')}</AlertDescription></Alert>
-      )}
-      {preview.shuffled && (
-        <Alert data-testid="preview-shuffled"><AlertDescription>{t('preview.shuffledNote')}</AlertDescription></Alert>
-      )}
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)_18rem] lg:items-start xl:grid-cols-[14rem_minmax(0,1fr)_20rem]">
-        <aside className="lg:sticky lg:top-[calc(var(--qb-sticky-top,4rem)+1rem)]">
-          <ScreenOutline screen={screen} onScreen={setScreen} gaps={gaps} />
-        </aside>
-        {/* The taker's phone (and the phone-sized window): 468 pixels wide at most. */}
-        <div className="flex justify-center">
-          <div className="bg-background w-full max-w-[468px] border p-4 shadow-sm" data-testid="preview-frame"
-            data-screen={screen}>
-            {screen === 'home' && (
+    <div className="bg-muted/40 min-h-dvh" data-testid="preview">
+      <header className="bg-foreground text-background">
+        <div className="mx-auto flex min-h-16 max-w-[1360px] flex-wrap items-center gap-x-[18px] gap-y-2 px-4 py-2 sm:px-7">
+          <Link to={result.back} data-testid="preview-close"
+            className="border-background/40 flex h-[38px] items-center rounded-full border px-3.5 text-sm font-bold focus-visible:ring-2">
+            {t('previewPage.close')}
+          </Link>
+          <span className="flex flex-[1_1_360px] flex-col gap-0.5">
+            <h1 className="text-base font-extrabold">{t('previewPage.title', { name: result.title })}</h1>
+            <span className="text-[13px] opacity-80" data-testid="preview-line">
+              {headerLine(t, result.draftState, result.changes)}
+            </span>
+          </span>
+          {result.languages.length > 1 && language && (
+            <div role="group" aria-label={t('previewPage.language')} data-testid="preview-language"
+              className="bg-background/10 flex flex-wrap items-center gap-1 rounded-full p-1">
+              {result.languages.map((l) => {
+                const left = l === base ? 0 : others.find((o) => o.language === l)?.gaps
+                  .filter((gap) => gap.kind === 'translation').length ?? 0
+                return (
+                  <button key={l} type="button" aria-pressed={l === language} className={toggle(l === language)}
+                    data-testid={`preview-language-${l}`} onClick={() => setChosen(l)}>
+                    {left > 0 ? t('previewPage.languageLeft', { name: tQb(`languages.${l}`), count: left })
+                      : tQb(`languages.${l}`)}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+          <div role="group" aria-label={t('previewPage.device')} data-testid="preview-device"
+            className="bg-background/10 flex items-center gap-1 rounded-full p-1">
+            <button type="button" aria-pressed={!tablet} className={toggle(!tablet)} onClick={() => setTablet(false)}>
+              {t('previewPage.phone')}
+            </button>
+            <button type="button" aria-pressed={tablet} className={toggle(tablet)} onClick={() => setTablet(true)}
+              data-testid="preview-tablet">
+              {t('previewPage.tablet')}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto flex max-w-[1360px] flex-wrap items-start gap-6 px-4 pt-6 pb-14 sm:px-7">
+        <nav aria-label={t('previewPage.screens')} data-testid="preview-screens"
+          className="bg-card flex flex-[0_1_260px] flex-col gap-0.5 rounded-2xl p-2.5">
+          {head(t('previewPage.groups.before'))}
+          {item('home', t('previewPage.screen.home'), place.screen === 'home', () => go('home'))}
+          {item('page', t('previewPage.screen.page'), place.screen === 'page', () => go('page'))}
+          {materials.length > 0
+            && item('materials', materialsScreen(t, materials), place.screen === 'materials', () => go('materials'))}
+          {total > 0 && head(t('previewPage.groups.answering', { count: total }))}
+          {runs.map((run) => {
+            const missing = survey ? 0 : unexplainedIn(run.from, run.to)
+            return item(`q${run.from}`, runName(t, run), current === run, () => go('questions', run.from),
+              missing > 0 ? t('previewPage.unexplained', { count: missing }) : run.changed ? t('previewPage.changed') : undefined,
+              missing > 0)
+          })}
+          {head(t('previewPage.groups.after'))}
+          {item('result', resultName, place.screen === 'result', () => go('result'))}
+          {!survey && item('why', t('previewPage.screen.why'), place.screen === 'why', () => go('why'),
+            unexplained.length > 0 ? t('previewPage.unexplained', { count: unexplained.length }) : undefined, true)}
+          {item('reward', t('previewPage.screen.reward'), place.screen === 'reward', () => go('reward'))}
+          {preview.shuffled && (
+            <span className="text-muted-foreground p-2.5 text-[13px] leading-relaxed" data-testid="preview-shuffled">
+              {t('previewPage.shuffled')}
+            </span>
+          )}
+        </nav>
+
+        <main aria-label={place.screen === 'questions' && question ? t('previewPage.screen.question', { no: question.no })
+          : undefined} className="flex flex-[1_1_380px] flex-col items-center gap-3.5">
+          <div className={cn('bg-background flex max-w-full flex-col overflow-hidden rounded-[40px] border-[10px] border-foreground shadow-xl',
+            tablet ? 'w-[720px]' : 'w-[360px]')} data-testid="preview-frame" data-screen={place.screen}
+            data-device={tablet ? 'tablet' : 'phone'} lang={language ?? undefined}>
+            {place.screen === 'home' && (
               // Q63: one card a row, as on the app's home; the video's play mark, the video not started.
-              <ul className="flex flex-col" aria-label={t('preview.home')}>
-                <FeedCardView card={{ ...preview.view, video: preview.video, videoVertical: preview.videoVertical }} href={null} />
+              <ul className="flex flex-col p-3" aria-label={t('previewPage.screen.home')}>
+                <FeedCardView card={{ ...preview.view, video: preview.video, videoVertical: preview.videoVertical }} href={null}
+                  draftNote={preview.draft ? t('previewPage.reward.cardNote') : undefined} />
               </ul>
             )}
-            {screen === 'page' && (
-              <article className="flex flex-col gap-3" aria-labelledby="detail-title" data-testid="detail">
+            {place.screen === 'page' && (
+              <article className="flex flex-col gap-3 p-[18px]" aria-labelledby="detail-title" data-testid="detail">
                 <PublicationContent publication={preview.view} tiers={preview.tiers} titleAs="h2" draft={preview.draft} />
                 {/* Q121b (board ②): the start as the App's, at the end of the page. */}
                 <Button className="h-[52px] w-full rounded-full text-[17px] font-bold" disabled data-testid="preview-start">
@@ -309,73 +465,91 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
                 </Button>
               </article>
             )}
-            {screen === 'questions' && <QuestionScreen questions={preview.questions} markCorrect={markCorrect} />}
-            {screen === 'result' && <ResultScreen preview={preview} outcome={shownOutcome} />}
-          </div>
-        </div>
-        <aside className="bg-card flex flex-col gap-5 rounded-[16px] border p-4 lg:sticky lg:top-[calc(var(--qb-sticky-top,4rem)+1rem)]"
-          data-testid="preview-panel">
-          <div className="flex flex-col gap-2">
-            <h2 className="text-sm font-semibold">{t('preview.viewAs')}</h2>
-            {result.languages.length > 1 && language && (
-              <SegmentedControl<ContentLanguage> value={language} onChange={setChosen}
-                aria-label={t('translations.choose')} data-testid="preview-language"
-                options={result.languages.map((l) => ({ value: l, label: tQb(`languages.${l}`) }))} />
-            )}
-            {screen === 'result' && outcomes.length > 1 && (
-              <SegmentedControl<Outcome> value={shownOutcome} onChange={setOutcome} aria-label={t('preview.outcome')}
-                data-testid="preview-outcome"
-                options={outcomes.map((o) => ({ value: o, label: t(`preview.outcomes.${o}`) }))} />
-            )}
-            {!survey && (
-              <div className="flex items-center gap-2">
-                <Switch id={`${id}-correct`} checked={markCorrect} onCheckedChange={setMarkCorrect}
-                  data-testid="preview-mark-correct" />
-                <Label htmlFor={`${id}-correct`} className="font-normal">{t('preview.markCorrect')}</Label>
+            {place.screen === 'materials' && (
+              <div className="flex flex-col gap-3 p-[18px]" data-testid="preview-materials">
+                <Materials materials={materials} />
               </div>
             )}
+            {place.screen === 'questions' && (question
+              ? <QuestionScreen question={question} total={total} clock={clock} markCorrect={markCorrect} />
+              : <p className="text-muted-foreground p-[18px] text-sm">{t('preview.noQuestions')}</p>)}
+            {place.screen === 'result' && <ResultScreen preview={preview} outcome={shownOutcome} />}
+            {place.screen === 'why' && <WhyScreen preview={preview} outcome={shownOutcome} />}
+            {place.screen === 'reward' && <RewardScreen preview={preview} outcome={shownOutcome} language={language ?? uiLanguage} />}
           </div>
+          {place.screen === 'questions' && (prev || next) && (
+            <div className="flex gap-2">
+              {prev && (
+                <Button variant="outline" className="rounded-full font-bold" data-testid="preview-prev"
+                  onClick={() => go('questions', prev.no)}>{t('previewPage.previous', { no: prev.no })}</Button>
+              )}
+              {next && (
+                <Button variant="outline" className="rounded-full font-bold" data-testid="preview-next"
+                  onClick={() => go('questions', next.no)}>{t('previewPage.following', { no: next.no })}</Button>
+              )}
+            </div>
+          )}
+        </main>
+
+        <aside aria-label={t('previewPage.panel')} className="flex flex-[0_1_380px] flex-col gap-3.5" data-testid="preview-panel">
+          {!survey && (
+            <section aria-labelledby={`${id}-as`} className="bg-card flex flex-col gap-2.5 rounded-2xl p-[18px]">
+              <h2 id={`${id}-as`} className="text-base font-extrabold">{t('previewPage.viewAs')}</h2>
+              <div className="flex items-center gap-2.5">
+                <Checkbox id={`${id}-correct`} checked={markCorrect} onCheckedChange={(on) => setMarkCorrect(on === true)}
+                  data-testid="preview-mark-correct" />
+                <Label htmlFor={`${id}-correct`} className="font-normal">{t('previewPage.markCorrect')}</Label>
+              </div>
+              {outcomes.length > 0 && (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor={`${id}-outcome`} className="font-bold">{t('previewPage.outcome')}</Label>
+                  <Select value={shownOutcome} onValueChange={(value) => setOutcome(value as Outcome)}>
+                    <SelectTrigger id={`${id}-outcome`} data-testid="preview-outcome"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {outcomes.map((o) => (
+                        <SelectItem key={o} value={o}>{t(`previewPage.outcomes.${o}`, { score: score(o) })}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </section>
+          )}
           {sources.length > 0 && (
-            <section className="flex flex-col gap-2" aria-labelledby={`${id}-sources`} data-testid="preview-sources">
-              <h2 id={`${id}-sources`} className="text-sm font-semibold">{t('preview.sources')}</h2>
-              <ul className="divide-border flex flex-col divide-y">
+            <section aria-labelledby={`${id}-sources`} className="bg-card overflow-hidden rounded-2xl" data-testid="preview-sources">
+              <h2 id={`${id}-sources`} className="px-[18px] pt-4 pb-2 text-base font-extrabold">{t('previewPage.sources')}</h2>
+              <ul className="flex flex-col">
                 {sources.map((source) => (
-                  <li key={source.key} data-testid="preview-source">
+                  <li key={source.key} data-testid="preview-source" className="border-t">
                     {/* The whole line goes where it is changed (no loose text links). */}
-                    <Link to={source.to} className="hover:bg-accent -mx-2 flex items-center gap-2 rounded-md px-2 py-2 text-sm">
-                      <span className="min-w-0 flex-1">{t(`preview.source.${source.key}`)}</span>
-                      <span className="text-muted-foreground shrink-0 text-xs">
-                        {result.editable || !source.to.startsWith(PUBLICATIONS_PATH) ? t('preview.edit') : t('preview.see')}
+                    <Link to={source.to} className="hover:bg-accent flex items-baseline gap-2.5 px-[18px] py-2.5">
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="text-sm font-bold">{source.what}</span>
+                        <span className={cn('text-[13px]', source.missing ? 'text-warning' : 'text-muted-foreground')}>
+                          {source.from}
+                        </span>
                       </span>
-                      <ChevronRight aria-hidden className="text-muted-foreground size-4 shrink-0" />
+                      <span className="text-primary shrink-0 text-[13px] font-bold">
+                        {result.editable || !source.to.startsWith(PUBLICATIONS_PATH) ? t('previewPage.edit') : t('previewPage.see')}
+                      </span>
                     </Link>
                   </li>
                 ))}
               </ul>
-              {preview.draft && <p className="text-muted-foreground text-xs">{t('preview.fromPublication')}</p>}
             </section>
           )}
-          <section className="flex flex-col gap-2" aria-labelledby={`${id}-gaps`} data-testid="preview-gaps"
-            data-count={gaps.length}>
-            <h2 id={`${id}-gaps`} className="text-sm font-semibold">{t('preview.gaps', { count: gaps.length })}</h2>
-            {gaps.length === 0
-              ? <p className="text-muted-foreground text-sm">{t('preview.noGaps')}</p>
-              : (
-                <ul className="divide-border flex flex-col divide-y">
-                  {gaps.map((gap, i) => (
-                    <li key={i}>
-                      <button type="button" data-testid="preview-gap" onClick={() => setScreen(gap.screen)}
-                        className="hover:bg-accent -mx-2 flex w-[calc(100%+1rem)] items-center gap-2 rounded-md px-2 py-2 text-start text-sm">
-                        <span className="min-w-0 flex-1">{gapText(gap, language)}</span>
-                        <span className="text-muted-foreground shrink-0 text-xs">{t(`preview.${gap.screen}`)}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
+          <section aria-labelledby={`${id}-gaps`} data-testid="preview-gaps" data-count={met.count}
+            className={cn('flex flex-col gap-2 rounded-2xl px-[18px] py-4',
+              met.count > 0 ? 'bg-qb-caution text-qb-caution-foreground' : 'bg-card')}>
+            <h2 id={`${id}-gaps`} className="text-base font-extrabold">
+              {met.count > 0 ? t('previewPage.warnings', { count: met.count }) : t('previewPage.noWarnings')}
+            </h2>
+            {met.lines.map((line, i) => (
+              <p key={i} className="text-sm leading-relaxed" data-testid="preview-gap">· {line}</p>
+            ))}
           </section>
         </aside>
       </div>
-    </section>
+    </div>
   )
 }

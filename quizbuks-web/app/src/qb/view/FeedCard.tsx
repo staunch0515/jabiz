@@ -107,7 +107,7 @@ export function GainMark() {
  * picture and name to their page; the name, the introduction and the picture to the quiz (`href`; the picture goes to
  * the video mode once Q113c makes it). `onOpen` is told of a tap that opens it. A preview (`href` null) leads nowhere.
  */
-export function FeedCardView({ card, href, videoHref, playing = false, badge, video, onOpen, menu, at, share }: {
+export function FeedCardView({ card, href, videoHref, playing = false, badge, video, onOpen, menu, at, share, draftNote }: {
   card: FeedCard
   href: string | null
   /**
@@ -128,7 +128,12 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
   /** The home's now, for how long it is still open; none in a preview. */
   at?: string
   /** The app's way to share the post, at the end of its reward row; none in a preview. */
-  share?: ReactNode }) {
+  share?: ReactNode
+  /**
+   * A quiz's draft in the Sponsor's preview (S14): its reward and its Takers are its publication's, not yet known; this
+   * says so in the reward's place and no count of Takers is shown (not "最高 0 学分 · 0").
+   */
+  draftNote?: string }) {
   const { t } = useTranslation(QBVIEW)
   const sponsor = card.sponsorCompany ?? card.sponsorName
   const MethodIcon = REWARD_METHOD_ICONS[card.rewardMethod]
@@ -261,19 +266,22 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
               <span className="sr-only">{t(`methods.${card.rewardMethod}Short`)}</span>
             </span>
             {card.kind === 'SURVEY' && <span className="sr-only" data-testid="feed-card-survey">{t('feed.survey')}</span>}
-            <span className="min-w-0 truncate font-bold" data-testid="feed-card-reward-text">
-              {reward}
+            <span className={cn('min-w-0 truncate', draftNote ? 'text-muted-foreground' : 'font-bold')}
+              data-testid="feed-card-reward-text">
+              {draftNote ?? reward}
             </span>
-            {after.length > 0 && (
+            {!draftNote && after.length > 0 && (
               // The worth is never cut: the name gives way (Q123e, decision 1).
               <span className="shrink-0 whitespace-nowrap" data-testid="feed-card-prize-value">· {after.join(' · ')}</span>
             )}
           </span>
-          <span className="text-muted-foreground ml-1.5 flex shrink-0 items-center gap-0.5" data-testid="feed-card-completions"
-            role="img" aria-label={t('feed.answeredBy', { count: card.completions })}>
-            <Users aria-hidden className="size-3.5" />
-            <span className="tabular-nums">{card.completions.toLocaleString()}</span>
-          </span>
+          {!draftNote && (
+            <span className="text-muted-foreground ml-1.5 flex shrink-0 items-center gap-0.5" data-testid="feed-card-completions"
+              role="img" aria-label={t('feed.answeredBy', { count: card.completions })}>
+              <Users aria-hidden className="size-3.5" />
+              <span className="tabular-nums">{card.completions.toLocaleString()}</span>
+            </span>
+          )}
           <span className="text-muted-foreground ml-1 flex shrink-0 items-center gap-0.5" data-testid="feed-card-time-limit"
             role="img" aria-label={t('feed.timeLimitMinutes', { count: minutes })}>
             <Timer aria-hidden className="size-3.5" />

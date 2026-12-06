@@ -30,6 +30,9 @@
   --qb-outline: #d4d4e8;
   --qb-reward: #e3b23c;
   --qb-reward-foreground: #6e4d00;
+  /* A caution panel (S14 "学者会碰到的 3 处"): a warm fill and the text that reads on it. */
+  --qb-caution: #fbe9d6;
+  --qb-caution-foreground: #5a2a00;
   /* Q114a: the initial's backgrounds, one taken from the taker's id (avatar/colour.ts); white text on each
      ≥ 6:1. The same in both appearances. */
   --qb-avatar-1: #0f6b5c;
@@ -69,6 +72,8 @@
   --qb-outline: #3f3f46;
   --qb-reward: #e3b23c;
   --qb-reward-foreground: #f0c75e;
+  --qb-caution: #3a2412;
+  --qb-caution-foreground: #f8d3ad;
   /* Q114a: the initial's backgrounds are the same in both appearances. */
   --qb-avatar-1: #0f6b5c;
   --qb-avatar-2: #1d4ed8;

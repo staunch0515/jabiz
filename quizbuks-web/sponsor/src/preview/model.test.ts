@@ -158,12 +158,12 @@ describe('what Takers will meet, and the results (Q119c, S14)', () => {
       images: {}, materials: [] } } }
 
   it('counts the explanations not written, and in another language each text it lacks', () => {
-    expect(snapshotGaps(VERSION, 'en', 'en')).toEqual([{ screen: 'result', kind: 'explanation', question: 2 }])
+    expect(snapshotGaps(VERSION, 'en', 'en')).toEqual([{ screen: 'why', kind: 'explanation', question: 2 }])
     expect(snapshotGaps(VERSION, 'ja', 'en')).toEqual([
       { screen: 'page', kind: 'translation', question: null },
-      { screen: 'result', kind: 'translation', question: 1 },
+      { screen: 'why', kind: 'translation', question: 1 },
       { screen: 'questions', kind: 'translation', question: 2 },
-      { screen: 'result', kind: 'explanation', question: 2 }])
+      { screen: 'why', kind: 'explanation', question: 2 }])
     // A survey has no right answers to explain.
     expect(snapshotGaps({ ...VERSION, kind: 'SURVEY' }, 'en', 'en')).toEqual([])
   })

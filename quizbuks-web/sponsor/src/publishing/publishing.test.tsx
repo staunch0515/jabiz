@@ -584,57 +584,94 @@ describe('the preview (Q34b)', () => {
     expect(within(card).getByTestId('feed-card-prize-value')).toHaveTextContent(/^· worth /)
     expect(within(card).queryByTestId('feed-card-left')).toBeNull()
     // The questions: the options, never which is right.
-    await userEvent.click(screen.getByTestId('preview-screen-questions'))
+    await userEvent.click(screen.getByTestId('preview-screen-q1'))
     const question = within(screen.getByTestId('preview-frame')).getByTestId('preview-question')
     expect(question).toHaveTextContent('Which bean is sweeter?')
-    expect(within(question).getAllByTestId('preview-option').map((o) => o.textContent)).toEqual(['AArabica', 'BRobusta'])
+    expect(within(question).getAllByTestId('preview-option').map((o) => o.textContent)).toEqual(['Arabica', 'Robusta'])
     expect(question).not.toHaveTextContent(/right/i)
   })
 
-  it('lists the screens with what Takers will meet, marks the right answers on request and shows each result (Q119c)',
+  it('is a page of its own as board S14: the screens, the question on a phone, whom it is shown as, where each text comes from and what Takers meet (Q119o)',
     async () => {
       server({ publication: { ...DRAFT, status: 'LIVE' } })
       window.history.replaceState(null, '', '/publications/p1/preview')
       render(<App />)
       await screen.findByTestId('preview-frame')
-      const outline = screen.getByRole('navigation', { name: 'Screen' })
+      // Without the app's frame: the dark header closes the preview.
+      expect(screen.queryByTestId('wordmark')).toBeNull()
+      expect(screen.getByTestId('preview-close')).toHaveAttribute('href', '/publications/p1')
+      expect(screen.getByTestId('preview-close')).toHaveTextContent('Close the preview')
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Preview · Coffee week')
+      expect(screen.getByTestId('preview-line'))
+        .toHaveTextContent("drawn with the Taker app's own parts · not an attempt, Takers do not see it")
+      const outline = screen.getByRole('navigation', { name: 'The screens Takers see' })
       expect(within(outline).getAllByRole('button').map((b) => b.dataset.testid)).toEqual(['preview-screen-home',
-        'preview-screen-page', 'preview-screen-questions', 'preview-screen-result'])
+        'preview-screen-page', 'preview-screen-materials', 'preview-screen-q1', 'preview-screen-result',
+        'preview-screen-why', 'preview-screen-reward'])
+      expect(outline).toHaveTextContent('Before answering')
+      expect(outline).toHaveTextContent('Answering · 1 questions')
+      expect(within(outline).getByTestId('preview-screen-q1')).toHaveTextContent('Question 1')
       expect(screen.getByTestId('preview-screen-page')).toHaveAttribute('aria-current', 'page')
-      // The one question has no explanation: the result screen says so, and so does the list of what Takers meet.
-      expect(within(screen.getByTestId('preview-screen-result')).getByTestId('preview-screen-mark'))
+      // The one question has no explanation: its run and the answers explained say so, and what Takers will meet.
+      expect(within(screen.getByTestId('preview-screen-why')).getByTestId('preview-screen-mark'))
         .toHaveTextContent('1 without an explanation')
       const gaps = screen.getByTestId('preview-gaps')
       expect(gaps).toHaveAttribute('data-count', '1')
-      expect(within(gaps).getByTestId('preview-gap')).toHaveTextContent('Question 1 has no explanation')
-      // Where the texts come from: each line goes where it is changed.
-      // Submitted, its content is frozen: the line leads to where it is read.
+      // #901 check: the places Takers will meet are on the orange caution panel.
+      expect(gaps).toHaveClass('bg-qb-caution', 'text-qb-caution-foreground')
+      expect(within(gaps).getByRole('heading')).toHaveTextContent('Takers will meet 1 thing')
+      expect(within(gaps).getByTestId('preview-gap'))
+        .toHaveTextContent('· Question 1 has no explanation: in the answers explained it shows only right or wrong.')
+      // Where the texts come from: each line goes where it is changed; submitted, where it is read.
       const reward = within(screen.getByTestId('preview-sources')).getByRole('link', { name: /Reward and prizes/ })
       expect(reward).toHaveAttribute('href', '/publications/p1/rewards')
+      expect(reward).toHaveTextContent('Publication › Reward')
       expect(reward).toHaveTextContent('View')
 
-      // The questions, the right answers marked only when asked.
-      await userEvent.click(screen.getByTestId('preview-screen-questions'))
+      // The question on a phone, with the questions before and after it; the right answers marked only when asked.
+      await userEvent.click(screen.getByTestId('preview-screen-q1'))
+      expect(screen.getByTestId('preview-screen-q1')).toHaveAttribute('aria-current', 'page')
+      const frame = screen.getByTestId('preview-frame')
+      expect(within(frame).getByTestId('preview-progress')).toHaveTextContent('1 / 1')
+      expect(within(frame).getByTestId('preview-choice')).toHaveTextContent('Single choice · 2 points')
+      expect(within(frame).getByTestId('preview-taker-next')).toBeDisabled()
+      expect(screen.queryByTestId('preview-prev')).toBeNull()
       const options = () => within(screen.getByTestId('preview-frame')).getAllByTestId('preview-option')
       expect(options()[0]).not.toHaveAttribute('data-correct')
-      await userEvent.click(screen.getByTestId('preview-mark-correct'))
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Mark the right answers (Takers do not see this)' }))
       expect(options().map((o) => o.dataset.correct)).toEqual(['true', 'false'])
       expect(options()[0]).toHaveTextContent('Right')
-      expect(within(screen.getByTestId('preview-sources')).getByRole('link', { name: /Questions and options/ }))
-        .toHaveAttribute('href', '/quizzes/q1?section=questions')
+      const texts = within(screen.getByTestId('preview-sources')).getAllByTestId('preview-source')
+      expect(texts[0]).toHaveTextContent('The question and its 2 options')
+      expect(texts[0]).toHaveTextContent('Quiz › Questions › question 1')
+      expect(within(texts[0]).getByRole('link')).toHaveAttribute('href', '/quizzes/q1?section=questions')
+      expect(texts[1]).toHaveTextContent('Single choice · 2 points')
+      expect(texts[1]).toHaveTextContent('Quiz › Questions: 2 points each')
+      // The tablet's width.
+      await userEvent.click(screen.getByTestId('preview-tablet'))
+      expect(screen.getByTestId('preview-frame')).toHaveAttribute('data-device', 'tablet')
       await expectAccessible()
 
-      // The result, by the gap's line: passed first, then not passed and a full score.
-      await userEvent.click(within(gaps).getByTestId('preview-gap'))
+      // The result: passed first, then as chosen; the answers explained and the reward follow it.
+      await userEvent.click(screen.getByTestId('preview-screen-result'))
+      expect(screen.getByTestId('preview-screen-result')).toHaveTextContent('Result: passed')
       const result = within(screen.getByTestId('preview-frame')).getByTestId('preview-result')
       expect(result).toHaveAttribute('data-outcome', 'pass')
       expect(within(result).getByTestId('preview-passed')).toHaveTextContent('Passed')
       expect(within(result).getByTestId('preview-score')).toHaveTextContent('Score 2 / 2')
-      await userEvent.click(within(screen.getByTestId('preview-outcome')).getByRole('radio', { name: 'Not passed' }))
-      const failed = within(screen.getByTestId('preview-frame')).getByTestId('preview-result')
-      expect(within(failed).getByTestId('preview-score')).toHaveTextContent('Score 0 / 2')
-      expect(within(failed).getByTestId('result-correct')).toHaveTextContent('A. Arabica')
-      expect(within(failed).getByTestId('result-mine')).toHaveTextContent('B. Robusta')
+      await userEvent.click(screen.getByRole('combobox', { name: 'Result page as' }))
+      expect((await screen.findAllByRole('option')).map((o) => o.textContent))
+        .toEqual(['Passed · 2 points', 'Not passed · 0 points', 'Full score · 2 points'])
+      await userEvent.click(screen.getByRole('option', { name: 'Not passed · 0 points' }))
+      expect(screen.getByTestId('preview-screen-result')).toHaveTextContent('Result: not passed')
+      expect(within(screen.getByTestId('preview-frame')).getByTestId('preview-score')).toHaveTextContent('Score 0 / 2')
+      await userEvent.click(screen.getByTestId('preview-screen-why'))
+      const why = within(screen.getByTestId('preview-frame')).getByTestId('preview-why')
+      expect(within(why).getByTestId('result-correct')).toHaveTextContent('A. Arabica')
+      expect(within(why).getByTestId('result-mine')).toHaveTextContent('B. Robusta')
+      await userEvent.click(screen.getByTestId('preview-screen-reward'))
+      expect(within(screen.getByTestId('preview-frame')).getByTestId('preview-reward'))
+        .toHaveTextContent('Not passed: no reward and no skill lit.')
       await expectAccessible()
     })
 })
@@ -844,6 +881,17 @@ describe('the publication wizard', () => {
     // The server makes a draft only with a name, which is a later section (Q119c).
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ publicationId: null, versionId: 'v1',
       name: 'Coffee basics' })
+  })
+
+  it('opens with the quiz of the library\'s "用它发布" chosen (Q119o, S8: ?quiz=)', async () => {
+    const { processCalls } = server({ processes: { QB_PUBLICATION_SAVE: [saved(1, { publicationId: 'p9' })] } })
+    window.history.replaceState(null, '', '/publications/new?quiz=q1')
+    render(<App />)
+    await waitFor(() => expect(screen.getByTestId('publication-version'))
+      .toHaveTextContent('v1.0: 2 questions, full score 2'))
+    await next()
+    await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
+    expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ versionId: 'v1', name: 'Coffee basics' })
   })
 
   it('keeps the quizzes shown while a search is on its way: the open list never holds anything else', async () => {

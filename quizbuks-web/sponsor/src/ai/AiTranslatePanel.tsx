@@ -1,4 +1,4 @@
-import { ApiError, formatDateTime } from '@jabiz/client'
+import { ApiError, formatDateTime, i18n } from '@jabiz/client'
 import {
   Alert,
   AlertDescription,
@@ -89,7 +89,7 @@ export function TranslateDialog({ language, onOpenChange, send, sent, quote: quo
   const [agreed, setAgreed] = useState(false)
   const [local, setLocal] = useState<string | null>(null)
   const notice = useAiNotice(true)
-  const name = tQb(`languages.${language}`)
+  const name = spacedName(tQb(`languages.${language}`), i18n.language)
 
   const asked = quoteOf ? quoteOf(scope === 'all') : { process: AI_CREDIT_PROCESS.translateQuote,
     input: { quizId: editing.quizId, language, all: scope === 'all' } }
@@ -167,6 +167,14 @@ export function TranslateDialog({ language, onOpenChange, send, sent, quote: quo
 }
 
 /** The text of a failed translation job: the questions' texts, except where translations differ. */
+/**
+ * A language's name inside a Chinese sentence: a Latin one takes a space before it ("翻译成 English", Q119o walk S9),
+ * a Chinese or Japanese one none ("翻译成日本語").
+ */
+export function spacedName(name: string, uiLanguage: string): string {
+  return uiLanguage.startsWith('zh') && /^[A-Za-z]/.test(name) ? ` ${name}` : name
+}
+
 function translationFailure(t: (key: string) => string, code: string | null): string {
   return code === 'QB_AI_NO_CANDIDATES' ? t('ai.translate.noCandidates') : failureText(t, code)
 }
@@ -199,7 +207,7 @@ export function AiTranslatePanel({ language, job }: { language: ContentLanguage;
   const running = job?.status === 'QUEUED'
   const ready = job?.status === 'READY'
   const mine = job?.language === language
-  const name = tQb(`languages.${language}`)
+  const name = spacedName(tQb(`languages.${language}`), i18n.language)
 
   return (
     <section className="flex flex-col gap-3 rounded-md border p-3" aria-label={t('ai.translate.title')}
