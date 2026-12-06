@@ -6,6 +6,7 @@ import {
   Button,
   Checkbox,
   Combobox,
+  cn,
   ConfirmDialog,
   DateTimePicker,
   Input,
@@ -23,7 +24,7 @@ import {
   Textarea,
 } from '@jabiz/ui'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, CircleCheck, RefreshCw, Save, Send } from 'lucide-react'
+import { CircleCheck, RefreshCw } from 'lucide-react'
 import { SectionCard, SectionOutline, type EditorSection, type SectionMark } from '../editor/EditorSections'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -38,7 +39,11 @@ import { fieldProblem, problemText } from '../qb/problems'
 import { Link, navigate } from '../qb/router'
 import { WALLET_PATH } from '../wallet/api'
 import type { Condition } from '../qb/audience'
-import { AudienceConditions, AudienceCountPanel, AudienceFeePanel, conditionOrder } from './AudienceConditions'
+import { AudienceConditions, AudienceCountLine, AudienceFeePanel, conditionOrder, PillRadios, ruleKeyOf,
+  useConditionLine } from './AudienceConditions'
+import { useMySponsor } from '../profile/api'
+import { missingItems, useMissingText } from './missing'
+import { useDraftSummaries } from './draftSummaries'
 import { useCustomItems } from '../criteria/api'
 import { FundsPanel } from './FundsPanel'
 import { PUBLISHING_CODE } from './ids'
@@ -48,6 +53,8 @@ import { ReferralFields } from './ReferralFields'
 import {
   asChallenge,
   asSurvey,
+  checkPublication,
+  searchPublications,
   conditionsQuery,
   countAudience,
   feeQuoteQuery,
@@ -84,7 +91,7 @@ import {
   type SaveOutput,
 } from './api'
 import { publicationPath, PUBLICATIONS_QUERY } from './paths'
-import { LabelledProblems, PublicationSummary, useAudienceLabel, useDebounced, useDigitalDeliveryLabel, useRegionLabel,
+import { LabelledProblems, PublicationSummary, useDebounced, useDigitalDeliveryLabel, useRegionLabel,
   useRewardMethodLabel, useVersionOf, MainlandNotice, reachesMainland } from './shared'
 import { TiersEditor } from './TiersEditor'
 import { playSound } from '../qb/sound'
@@ -209,6 +216,8 @@ function Field({ id, label, hint, problem, shown, children }: {
 
 /** The server's rule code of an unpaid platform invoice (backend `fee.FeeCodes`, Q87). */
 const FEE_UNPAID = 'QB_FEE_UNPAID'
+/** The pause in the changes after which the draft saves itself (Q119p). */
+const AUTOSAVE_MS = 1200
 
 /** Whether a refusal carries the rule. */
 function hasRule(error: unknown, ruleCode: string): boolean {
@@ -240,20 +249,32 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   /** The publication changed elsewhere: the page holds edits until reloaded. */
   onStale: () => void
   stale: boolean
-  /** The page's heading, given the revision the wizard last saw (for the actions). */
-  header: (revision: number) => ReactNode
+  /**
+   * The page's heading (Q119p, S11): given the revision the wizard last saw, the line of what is saved
+   * (「草稿 · 已自动保存」) and 「提交审核」.
+   */
+  header: (head: { revision: number; status: ReactNode; submit: ReactNode }) => ReactNode
 }) {
   const { t, i18n } = useTranslation(SPONSOR)
   const queryClient = useQueryClient()
   const id = useId()
   const regionLabel = useRegionLabel()
-  const audienceLabel = useAudienceLabel()
   const publicationId = detail?.publication.publicationId ?? null
   const [form, setForm] = useState<PublicationForm>(() => formOf(detail))
   // Q119c: one section open at a time; what was typed is saved when it closes.
   const [open, setOpen] = useState<DraftSection | null>(initialSection)
   const [dirty, setDirty] = useState(false)
-  const [savedAt, setSavedAt] = useState<Date | null>(null)
+  // Q119p (S11 「草稿 · 已自动保存」): every change counts; a save clears "dirty" only if nothing changed while it ran,
+  // and the next save follows a pause in the typing.
+  const edits = useRef(0)
+  const [edited, setEdited] = useState(0)
+  const touch = () => {
+    edits.current += 1
+    setEdited(edits.current)
+    setDirty(true)
+  }
+  // A change that cannot be sent yet (a field typed wrong, a condition without a value): marked, not saved.
+  const [blocked, setBlocked] = useState(false)
   // After "save and go on", the focus moves to the heading of the section opened (the button pressed is gone).
   const focusOpened = useRef(false)
   useEffect(() => {
@@ -277,7 +298,10 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   const conditions = editedConditions ?? savedConditions.data ?? []
   // Q119d: the Sponsor's custom items, which the conditions may use.
   const customItems = useCustomItems()
-  const [count, setCount] = useState<AudienceCount | null>(null)
+  const sponsor = useMySponsor()
+  const conditionLine = useConditionLine(customItems.data)
+  const summariesOf = useDraftSummaries()
+  const missingText = useMissingText()
   // Q47c: the rules' states and prices, and the fee of what is saved (read again after each save).
   const feeQuote = useQuery({
     queryKey: feeQuoteQuery(publicationId),
@@ -360,6 +384,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       prizeCopy.chose(asset.assetId, prizeShape(next))
       return next
     })
+    touch()
   }
   const storedPrize: StoredContent | null = (PRIZE_METHODS as readonly string[]).includes(rewardMethod)
     ? { kind: 'PRIZE', name: form.name.trim() || methodLabel(rewardMethod), language: baseLanguage, content: {
@@ -374,8 +399,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
 
   const set = <K extends keyof PublicationForm>(field: K, value: PublicationForm[K]) => {
     // Q47: a count was of the regions and the audience it was made for.
-    if (field === 'regions' || field === 'audience') setCount(null)
-    setDirty(true)
+    touch()
     setForm((f) => ({ ...f, [field]: value }))
   }
 
@@ -387,13 +411,13 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     // Q119c: the name is a later section, and a draft is only made with one: an empty name takes the quiz's title.
     setForm((f) => (f.quizId === quizId && !f.versionId ? { ...f, versionId: found[0]?.versionId ?? null,
       name: f.name.trim() === '' ? (found[0]?.title ?? '').slice(0, PUBLISHING_LIMITS.name) : f.name } : f))
-    setDirty(true)
+    touch()
   }
 
   const save = useMutation({
     mutationFn: async ({ input, criteria, topics, shared }: { input: SaveInput; keys: string[];
-      then: 'stay' | 'next' | 'count'; quiet?: boolean; criteria: Condition[] | null; topics: TopicChanges | null;
-      shared: string | null | undefined }) => {
+      then: 'stay' | 'next'; quiet?: boolean; criteria: Condition[] | null; topics: TopicChanges | null;
+      shared: string | null | undefined; at: number }) => {
       const saved = await savePublication(input)
       // The draft is saved whatever happens to its conditions next: the page knows its new revision.
       setRevision(saved.revision)
@@ -417,16 +441,16 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       return { saved: { ...saved, revision }, counted: null }
     },
     onMutate: () => setSubmitError(null),
-    onSuccess: async ({ saved }, { input, keys, then, quiet, criteria, topics, shared }) => {
-      setDirty(false)
-      setSavedAt(new Date())
+    onSuccess: async ({ saved }, { input, keys, then, quiet, criteria, topics, shared, at }) => {
+      // Changed while it saved: still to save (the next pause saves it).
+      if (edits.current === at) setDirty(false)
       if (topics !== null && input.versionId) {
         setSavedTopics(topics)
-        setEditedTopics(null)
+        setEditedTopics((current) => (current === topics ? null : current))
       }
       if (shared !== undefined) {
         setSavedShared(shared)
-        setEditedShared(undefined)
+        setEditedShared((current) => (current === shared ? undefined : current))
       }
       // The copies are recorded; a later save names no asset unless one is chosen again.
       if (input.assets) [coverCopy, redeemCopy, digitalCopy, prizeCopy, referralCopy].forEach((copy) => copy.saved())
@@ -436,7 +460,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
         // What was just stored, without waiting for a read (an invited one's are cleared).
         queryClient.setQueryData(conditionsQuery(saved.publicationId),
           audienceOfSave === 'INVITED' ? [] : criteria)
-        setEditedConditions(null)
+        setEditedConditions((current) => (current === criteria ? null : current))
       }
       setOutput(saved)
       void queryClient.invalidateQueries({ queryKey: feeQuoteQuery(saved.publicationId) })
@@ -445,10 +469,6 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       setForm((f) => ({ ...f, tiers: f.tiers.map((tier) => ({ ...tier, tierId: ids.get(tier.key) ?? tier.tierId })) }))
       await queryClient.invalidateQueries({ queryKey: PUBLICATIONS_QUERY })
       const next = then === 'next' && open ? nextSection(open) : open
-      if (then === 'count') {
-        counter.mutate(saved.publicationId)
-        return
-      }
       if (!publicationId) {
         notify.success(t('publishing.wizard.created'))
         navigate(`${publicationPath(saved.publicationId)}?section=${next ?? 'quiz'}`, { replace: true })
@@ -465,16 +485,8 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     },
   })
 
-  // Counts what was just saved: the regions and the conditions as stored.
-  // Q119d: in the order shown, so that each row gets the takers left after it ("N left").
-  const counter = useMutation({
-    mutationFn: (id: string) => countAudience(id, conditionOrder(feeQuote.data?.rules, customItems.data, conditions)),
-    onMutate: () => setCount(null),
-    onSuccess: setCount,
-  })
-
   /** Saves the whole draft when what is typed can be sent; marks what cannot (and says false). */
-  const run = (then: 'stay' | 'next' | 'count', { quiet = false }: { quiet?: boolean } = {}): boolean => {
+  const run = (then: 'stay' | 'next', { quiet = false }: { quiet?: boolean } = {}): boolean => {
     const chosen = rewardMethod === form.rewardMethod ? form : { ...form, rewardMethod }
     const shaped = challenge && fullScore !== null ? asChallenge(chosen, fullScore)
       : survey && fullScore !== null ? asSurvey(chosen, fullScore, surveyReward(chosen)) : chosen
@@ -482,15 +494,18 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     const built = inputOf(shaped, publicationId, revision)
     setTyped(built.errors ?? {})
     if (built.errors || badTimes.startAt || badTimes.endAt) {
-      notify.error(t('publishing.wizard.fixTyping'))
+      if (!quiet) notify.error(t('publishing.wizard.fixTyping'))
+      setBlocked(true)
       return false
     }
     // Q47: a criterion switched on needs an option or both bounds (the server would refuse it as well).
     if (shaped.audience === 'PUBLIC' && editedConditions?.some((condition) => condition.options
       ? condition.options.length === 0 : condition.min == null || condition.max == null)) {
-      notify.error(t('publishing.audience.incomplete'))
+      if (!quiet) notify.error(t('publishing.audience.incomplete'))
+      setBlocked(true)
       return false
     }
+    setBlocked(false)
     const assets = {
       coverAssetId: coverCopy.idFor(shaped.cover),
       redeemAssetId: shaped.rewardMethod === 'OFFLINE_REDEEM' ? redeemCopy.idFor(shaped.redeemDescription) : null,
@@ -501,7 +516,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     }
     // Only a save with a copy says so: the others send what they always did.
     const input = Object.values(assets).some((assetId) => assetId !== null) ? { ...built.input, assets } : built.input
-    save.mutate({ input, keys: shaped.tiers.map((tier) => tier.key), then, quiet,
+    save.mutate({ input, keys: shaped.tiers.map((tier) => tier.key), then, quiet, at: edits.current,
       criteria: editedConditions ?? (shaped.audience === 'INVITED' && conditions.length > 0 ? [] : null),
       topics: editedTopics, shared: editedShared })
     return true
@@ -534,9 +549,44 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     return isStale(save.error) ? undefined : fieldProblem(save.error, field)
   }
 
-  const locked = stale || save.isPending
+  // Q119p: saved in the background, the fields stay open while it saves.
+  const locked = stale
   const saveProblems = refusalProblems(save.error)
-  const problems = output?.problems ?? []
+
+  // Q119p (S11): saved by itself after a pause in the changes, as the board's 「草稿 · 已自动保存」 says.
+  useEffect(() => {
+    if (!dirty || stale || save.isPending) return
+    // A refused save is not tried again by itself: the next change (or leaving the section) tries it.
+    if (save.isError && save.variables?.at === edits.current) return
+    const timer = window.setTimeout(() => { run('stay', { quiet: true }) }, AUTOSAVE_MS)
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `run` reads this render's draft; a change renders again
+  }, [edited, dirty, stale, save.isPending, save.isError])
+
+  // Q119p: what a save would refuse, read when the draft opens (without saving it), until a save says it itself.
+  const check = useQuery({
+    queryKey: ['qb', 'publication-check', publicationId, revision],
+    queryFn: () => checkPublication(publicationId!),
+    enabled: publicationId !== null && output === null,
+  })
+  const latest = output ?? check.data ?? null
+  const problems = latest?.problems ?? []
+
+  // Q119p (S11 「现在满足条件的学者 约 640 人」): counted by itself for each saved revision, in the rows' order (each row's
+  // "N left"); the count button goes.
+  const counted = useQuery({
+    queryKey: ['qb', 'audience-count', publicationId, revision],
+    queryFn: () => countAudience(publicationId!, conditionOrder(feeQuote.data?.rules, customItems.data, conditions)),
+    enabled: publicationId !== null && form.audience === 'PUBLIC' && !challenge && !savedConditions.isPending
+      && !feeQuote.isPending && customItems.data !== undefined,
+  })
+  const count: AudienceCount | null = counted.data ?? null
+  // The bound node's Takers waiting, as the list counts them (the closed 合格后得到's 「（23 人在等）」).
+  const listed = useQuery({
+    queryKey: ['qb', 'publication-row', publicationId],
+    queryFn: () => searchPublications({ publicationId: publicationId!, offset: 0, limit: 1 }),
+    enabled: publicationId !== null,
+  })
   /** The section after one, skipping those a challenge has not. */
   const nextSection = (key: DraftSection): DraftSection | null => {
     const shown = DRAFT_SECTIONS.filter((k) => !(challenge && (k === 'share' || k === 'fees')))
@@ -670,7 +720,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       {/* F-S9: the version's topics, some left out and others added. */}
       {form.versionId ? (
         <PublicationTopicsField version={version} changes={topicChanges} disabled={locked}
-          onChange={(changes) => { setEditedTopics(changes); setDirty(true) }} />
+          onChange={(changes) => { setEditedTopics(changes); touch() }} />
       ) : (
         <p className="text-muted-foreground text-sm" data-testid="publication-topics-version-first">
           {t('topics.chooseVersion')}</p>
@@ -873,7 +923,11 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
             {(aria) => (
               <MoneyInput {...aria} value={surveyReward(form)} scale={0} allowNegative={false} unit={kudosName()}
                 autoComplete="off" disabled={locked || fullScore === null} data-testid="publication-survey-reward"
-                onChange={(value) => fullScore !== null && setForm((f) => asSurvey(f, fullScore, value))} />
+                onChange={(value) => {
+                  if (fullScore === null) return
+                  setForm((f) => asSurvey(f, fullScore, value))
+                  touch()
+                }} />
             )}
           </Field>
         )}
@@ -919,51 +973,37 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       </div>
     ),
     audience: (
-      <div className="flex flex-col gap-6">
-      {!challenge && <fieldset className="flex flex-col gap-2" data-testid="publication-audience"
-        aria-describedby={[`${id}-audience-hint`, problemOf('audience') ? `${id}-audience-error` : undefined]
-          .filter(Boolean).join(' ')}>
-        <legend className="text-sm font-medium">{t('publishing.field.audience')}</legend>
-        <p id={`${id}-audience-hint`} className="text-muted-foreground text-sm">{t('publishing.field.audienceHint')}</p>
-        <RadioGroup value={form.audience} disabled={locked} onValueChange={(value) => set('audience', value as Audience)}>
-          {AUDIENCES.map((audience) => (
-            <div key={audience} className="flex items-start gap-2">
-              <RadioGroupItem id={`${id}-audience-${audience}`} value={audience}
-                aria-describedby={`${id}-audience-${audience}-hint`} data-testid={`publication-audience-${audience}`} />
-              <div className="flex flex-col">
-                <Label htmlFor={`${id}-audience-${audience}`} className="font-normal">{audienceLabel(audience)}</Label>
-                <span id={`${id}-audience-${audience}-hint`} className="text-muted-foreground text-xs">
-                  {t(`publishing.audiences.${audience}`)}
-                </span>
-              </div>
-            </div>
-          ))}
-        </RadioGroup>
-        {problemOf('audience') && (
-          <p id={`${id}-audience-error`} className="text-destructive text-sm">{problemOf('audience')}</p>
-        )}
-      </fieldset>}
+      <div className="flex flex-col gap-4">
+      {!challenge && (
+        <div className="flex flex-col gap-3">
+          <p id={`${id}-audience-hint`} className="text-muted-foreground text-sm">{t('publishing.audience.scopeHint')}</p>
+          <PillRadios label={t('publishing.field.audience')} describedBy={`${id}-audience-hint`} value={form.audience}
+            disabled={locked} testId="publication-audience"
+            options={AUDIENCES.map((audience) => ({ value: audience, label: t(`publishing.audience.scopes.${audience}`) }))}
+            onChange={(value) => set('audience', value as Audience)} />
+          {problemOf('audience') && (
+            <p id={`${id}-audience-error`} className="text-destructive text-sm">{problemOf('audience')}</p>
+          )}
+        </div>
+      )}
       {form.audience === 'PUBLIC' && challenge && regionsRow}
       {form.audience === 'PUBLIC' && !challenge && (
-        <div className="flex flex-col gap-3" data-testid="publication-conditions">
-          <div className="flex flex-col gap-1">
-            <h3 className="text-sm font-medium">{t('publishing.audience.title')}</h3>
-            <p className="text-muted-foreground text-sm">{t('publishing.audience.hint')}</p>
-          </div>
+        <div className="flex flex-col gap-4" data-testid="publication-conditions">
           {publicationId && savedConditions.isPending
             ? <p className="text-muted-foreground text-sm">{t('publishing.audience.loading')}</p>
-            : <AudienceConditions value={conditions} disabled={locked} rules={feeQuote.data?.rules} lead={regionsRow}
-              items={customItems.data} steps={count?.steps}
+            : <AudienceConditions value={conditions} disabled={locked} rules={feeQuote.data?.rules}
+              regions={{ value: form.regions, options: REGIONS, label: regionLabel, problem: problemOf('regions'),
+                onChange: (regions) => set('regions', regions) }}
+              items={customItems.data} steps={count?.steps} reached={count?.reached}
+              sponsorName={sponsor.data?.company}
               charged={feeQuote.data?.quote.enabled ?? false} onChange={(next) => {
               setEditedConditions(next)
-              setDirty(true)
-              setCount(null)
+              touch()
             }} />}
-          <AudienceCountPanel count={count} pending={counter.isPending || (save.isPending
-            && save.variables?.then === 'count')} disabled={locked} onCount={() => run('count')} />
-          {counter.isError && <p className="text-destructive text-sm" role="alert">{problemText(counter.error)}</p>}
-          <AudienceFeePanel quote={feeQuote.data?.quote ?? null} pending={feeQuote.isFetching && !feeQuote.data}
-          items={customItems.data} />
+          {publicationId && (
+            <AudienceCountLine count={count} pending={counted.isFetching || dirty || save.isPending} />
+          )}
+          {counted.isError && <p className="text-destructive text-sm" role="alert">{problemText(counted.error)}</p>}
         </div>
       )}
       {/* F-S11: the quiz's video cannot be played in mainland China, which these regions reach (a notice only). */}
@@ -976,7 +1016,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       <div className="flex flex-col gap-6">
       {/* F-S12: a video another Sponsor shares, shown by this publication. */}
       {!challenge && <SharedVideoField value={sharedVideoId} disabled={locked}
-        onChange={(video) => { setEditedShared(video); setDirty(true) }} />}
+        onChange={(video) => { setEditedShared(video); touch() }} />}
       {/* F-M8: with another Sponsor's video the platform may charge for exposures: how many to buy (the server checks the least). */}
       {!challenge && sharedVideoId !== null && (
         <Field id={`${id}-exposure`} label={t('publishing.field.exposureRequested')}
@@ -1025,7 +1065,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
             <LabelledProblems problems={problems} testId="publication-problems" />
           </div>
         )
-        : output && (
+        : latest && (
           <p className="text-success flex items-center gap-2 text-sm" data-testid="publication-ready">
             <CircleCheck aria-hidden className="size-4" />
             {t('publishing.wizard.ready')}
@@ -1090,46 +1130,95 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   }
 
   const titleOf = (key: DraftSection) => t(`publishing.sections.${key}`)
-  // Each section's mark from the last save's problems (the server's, the same as submitting checks): one of its
-  // fields refused is "needs you"; saved without one, complete; not saved on this visit, nothing yet (the problems
-  // come only from a save, so a draft just opened is not marked complete).
+  // Each section's mark from what a save would refuse (the check when the draft opens, then each save's own answer,
+  // the same as submitting checks): one of its fields refused is "needs you", otherwise complete. Q119p (S11): sharing,
+  // fees and the check carry no mark, as the board greys them.
   const problemSections = new Set(problems.map((problem) => sectionOfField(problem.field)))
-  const markOf = (key: DraftSection): SectionMark => key === 'check'
-    ? (output && problems.length === 0 ? 'done' : 'none')
-    : problemSections.has(key) ? 'todo' : output ? 'done' : 'none'
+  const markOf = (key: DraftSection): SectionMark => key === 'share' || key === 'fees' || key === 'check' ? 'none'
+    : problemSections.has(key) ? 'todo' : latest ? 'done' : 'none'
+  const missing = missingItems(problems)
+  const node = form.treeNode ? bindable.data?.find((n) => n.treeId === form.treeNode!.treeId
+    && n.nodeId === form.treeNode!.nodeId) : undefined
+  const listedRow = listed.data?.items?.[0]
+  const summaries = summariesOf({
+    form, rewardMethod, quizTitle, versionLabel: version?.label ?? detail?.publication.versionLabel ?? null,
+    // A draw asks its count of the version's questions, each worth the same.
+    questionCount: pick !== null && Number.isInteger(pick) && pick >= 1 ? pick : version?.questionCount ?? null,
+    points,
+    fullScore,
+    missing,
+    node: node ? { tree: node.treeName, name: node.name } : null,
+    waiting: listedRow && listedRow.treeName ? listedRow.waiting ?? null : null,
+    conditions: form.audience === 'PUBLIC' ? conditions : [],
+    conditionLine,
+    regions: REGIONS.filter((region) => form.regions.includes(region)).map(regionLabel)
+      .join(t('rows.publication.itemsJoin')),
+    sharedVideo: sharedVideoId !== null,
+    billable: feeQuote.data ? feeQuote.data.rules.filter((rule) => rule.billable && rule.enabled !== false
+      && conditions.some((condition) => ruleKeyOf(condition.key) === rule.ruleKey))
+      .flatMap((rule) => conditions.filter((condition) => ruleKeyOf(condition.key) === rule.ruleKey))
+      .map((condition) => conditionLine(condition).split(/[:：]/)[0]) : publicationId ? null : [],
+    charged: feeQuote.data?.quote.enabled ?? false,
+  })
   const sections: (EditorSection & { key: DraftSection })[] = DRAFT_SECTIONS
     .filter((key) => !(challenge && (key === 'share' || key === 'fees')))
-    .map((key) => ({ key, title: titleOf(key), mark: markOf(key) }))
-  const todo = sections.filter((section) => section.mark === 'todo')
-  const nextOf = (key: DraftSection) => sections[sections.findIndex((section) => section.key === key) + 1]?.key ?? null
+    .map((key) => {
+      const mark = markOf(key)
+      const line = summaries[key]
+      return { key, title: titleOf(key), mark, summary: line && (
+        <span className={mark === 'todo' ? 'text-warning' : undefined} data-testid={`publication-summary-${key}`}>{line}</span>
+      ) }
+    })
   /** Opens a section; what was typed in the one left is saved first (Q119c: saved when a section closes). */
   const openSection = (key: DraftSection | null) => {
     // What cannot be sent stays open with its marks, rather than closing on them.
-    if (dirty && !locked && !run('stay', { quiet: true })) return
+    // Only leaving a section saves (nothing is typed while every section is closed), one save at a time.
+    if (open !== null && dirty && !locked && !save.isPending && !run('stay', { quiet: true })) return
     setOpen(key)
   }
+  const openCheck = () => {
+    openSection('check')
+    requestAnimationFrame(() => document.getElementById('section-check')?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+  }
+
+  const status = publicationId && (
+    <span className={cn('text-sm', blocked ? 'text-warning' : 'text-muted-foreground')} role="status"
+      data-testid="publication-saved-at">
+      {save.isPending ? t('publishing.wizard.autosaving') : blocked ? t('publishing.wizard.notSaved')
+        : dirty ? t('publishing.wizard.autosaving') : t('publishing.wizard.autosaved')}
+    </span>
+  )
+  // 「提交审核」: with something still to do, it opens the check, which lists it; otherwise it asks, then submits.
+  const ready = !!latest && problems.length === 0 && !dirty && !save.isPending
+  const submitButton = publicationId && (ready
+    ? (
+      <ConfirmDialog title={t('publishing.wizard.submitTitle')} description={t('publishing.wizard.submitText')}
+        confirmLabel={t('publishing.wizard.submitForReview')} cancelLabel={t('common.cancel')} onConfirm={submit}
+        trigger={
+          <Button type="button" disabled={stale} data-testid="publication-submit">
+            {t('publishing.wizard.submitForReview')}
+          </Button>
+        } />
+    )
+    : (
+      <Button type="button" disabled={stale} data-testid="publication-submit" onClick={openCheck}>
+        {t('publishing.wizard.submitForReview')}
+      </Button>
+    ))
 
   return (
     <section className="flex flex-col gap-4" data-testid="publication-wizard" data-section={open ?? ''}>
-      {header(revision ?? 0)}
+      {header({ revision: revision ?? 0, status, submit: submitButton })}
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start">
         <aside className="flex flex-col gap-4 lg:sticky lg:top-[calc(var(--qb-sticky-top,4rem)+1rem)]">
           <SectionOutline sections={sections} open={open} onOpen={(key) => openSection(key as DraftSection)} />
-          {todo.length > 0 && (
+          {missing.length > 0 && (
             <p className="text-warning text-sm" data-testid="publication-todo">
-              {t('publishing.sections.todo', { count: todo.length, sections: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(todo.map((s) => s.title)) })}
+              {t('publishing.missing.todo', { count: missing.length, items: missingText(missing) })}
             </p>
           )}
-          <p className="text-muted-foreground text-xs" role="status" data-testid="publication-saved-at">
-            {save.isPending ? t('publishing.sections.saving')
-              : savedAt ? t('publishing.sections.savedAt', { time: savedAt.toLocaleTimeString(i18n.language,
-                { hour: '2-digit', minute: '2-digit', hour12: false }) }) : null}
-          </p>
         </aside>
-        <form noValidate className="flex min-w-0 flex-col gap-3" onSubmit={(event) => {
-          event.preventDefault()
-          if (open && open !== 'check') run('next')
-        }}>
+        <form noValidate className="flex min-w-0 flex-col gap-3" onSubmit={(event) => event.preventDefault()}>
           {sections.map((section) => (
             <SectionCard key={section.key} section={section} open={open === section.key}
               onToggle={() => openSection(open === section.key ? null : section.key)}>
@@ -1140,34 +1229,6 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
                   <LabelledProblems problems={saveProblems} testId="publication-save-problems" />
                 </div>
               )}
-              <div className="flex flex-wrap gap-2 border-t pt-4">
-                {section.key !== 'check' ? (
-                  <>
-                    <Button type="button" variant="outline" disabled={locked} aria-busy={save.isPending || undefined}
-                      data-testid="publication-save" onClick={() => run('stay')}>
-                      <Save aria-hidden />
-                      {t('publishing.wizard.saveDraft')}
-                    </Button>
-                    {nextOf(section.key) && (
-                      <Button type="submit" disabled={locked} aria-busy={save.isPending || undefined}
-                        data-testid="publication-next">
-                        {t('publishing.sections.next', { section: titleOf(nextOf(section.key)!) })}
-                        <ArrowRight aria-hidden />
-                      </Button>
-                    )}
-                  </>
-                ) : publicationId && (
-                  <ConfirmDialog title={t('publishing.wizard.submitTitle')} description={t('publishing.wizard.submitText')}
-                    confirmLabel={t('publishing.wizard.submit')} cancelLabel={t('common.cancel')} onConfirm={submit}
-                    trigger={
-                      <Button type="button" disabled={stale || !output || problems.length > 0}
-                        data-testid="publication-submit">
-                        <Send aria-hidden />
-                        {t('publishing.wizard.submit')}
-                      </Button>
-                    } />
-                )}
-              </div>
             </SectionCard>
           ))}
         </form>

@@ -1,0 +1,120 @@
+import { useTranslation } from 'react-i18next'
+import { SPONSOR } from '../messages'
+import { pickText, type I18nText } from '../qb/legal'
+import { formatKudos } from '../qb/kudos'
+import type { Condition } from '../qb/audience'
+import type { MissingItem } from './missing'
+import type { DraftSection } from './sections'
+import type { PublicationForm, RewardMethod } from './api'
+
+/** What the draft page knows besides the form, for the lines of its closed sections. */
+export interface SummaryFacts {
+  form: PublicationForm
+  rewardMethod: RewardMethod
+  quizTitle: string | null
+  versionLabel: string | null
+  questionCount: number | null
+  /** Each question's points when all are equal; null otherwise. */
+  points: number | null
+  fullScore: number | null
+  /** What the check found missing, by item. */
+  missing: readonly MissingItem[]
+  /** The bound node's names, as the page has read them. */
+  node: { tree: I18nText; name: I18nText } | null
+  /** The Takers waiting on the bound node (under the minimum group: null). */
+  waiting: number | null
+  conditions: readonly Condition[]
+  /** A condition's line: its item and its values ("年龄：20 – 45 岁"). */
+  conditionLine: (condition: Condition) => string
+  regions: string
+  sharedVideo: boolean
+  /** The items charged for by condition (their names); null while not read. */
+  billable: readonly string[] | null
+  /** Whether the platform charges for conditions now. */
+  charged: boolean
+}
+
+/**
+ * Q119p (board S11): the line each closed section of a draft shows, built from the draft as typed:
+ * 「「一片叶子背后的山」第 3 版 · 10 题、每题 5 分 · 40 分合格（满分 50）」, 「中文、日文已写；英文的名称还没写」,
+ * 「还没设：开始和截止」, 「点亮「茶山」的「…」（23 人在等）；奖励在上一节」, 「不开分享奖励 · 不用共享视频」,
+ * 「按条件计费的项目 3 个（…），提交时算出金额；平台还没开始收」. The check's section has none.
+ */
+export function useDraftSummaries() {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const lang = i18n.language
+  const join = (parts: readonly string[]) => parts.join(t('rows.publication.itemsJoin'))
+  const when = (iso: string) => new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', hour: '2-digit',
+    minute: '2-digit', hour12: false }).format(new Date(iso))
+  const language = (code: string) => t(`publishing.missing.languages.${code}`, { defaultValue: code })
+
+  return (facts: SummaryFacts): Record<DraftSection, string | null> => {
+    const { form } = facts
+    const quiz = !form.quizId || !facts.quizTitle ? t('publishing.sectionLine.noQuiz')
+      : [
+        t('publishing.sectionLine.quizTitle', { title: facts.quizTitle, version: facts.versionLabel ?? '' }).trim(),
+        facts.questionCount != null
+          ? (facts.points != null
+            ? t('publishing.sectionLine.questionsPoints', { count: facts.questionCount, points: facts.points })
+            : t('publishing.sectionLine.questions', { count: facts.questionCount }))
+          : null,
+        form.passScore.trim() !== '' && facts.fullScore != null
+          ? t('publishing.sectionLine.pass', { pass: form.passScore.trim(), full: facts.fullScore }) : null,
+      ].filter((part): part is string => !!part).join(' · ')
+
+    const unwritten = facts.missing.filter((item): item is Extract<MissingItem, { kind: 'translation' }> =>
+      item.kind === 'translation')
+    const languages = form.languages.length > 0 ? form.languages : []
+    const written = languages.filter((code) => !unwritten.some((item) => item.language === code))
+    const name = form.name.trim() === '' ? t('publishing.sectionLine.noName')
+      : unwritten.length === 0
+        ? (written.length > 1 ? t('publishing.sectionLine.written', { languages: join(written.map(language)) }) : form.name.trim())
+        : t('publishing.sectionLine.writtenBut', { languages: join(written.map(language)),
+          missing: join(unwritten.map((item) => t(`publishing.missing.${item.field === 'name' ? 'nameIn' : 'textIn'}`,
+            { language: language(item.language) }))) })
+
+    const unset = [!form.startAt && t('publishing.sectionLine.start'), !form.endAt && t('publishing.sectionLine.end')]
+      .filter((part): part is string => !!part)
+    const time = unset.length > 0
+      ? t('publishing.sectionLine.notSet', { items: unset.length === 2 ? t('publishing.sectionLine.startAndEnd') : unset[0] })
+      : t('publishing.sectionLine.period', { start: when(form.startAt!), end: when(form.endAt!) })
+
+    const prize = facts.rewardMethod !== 'PLATFORM' && facts.rewardMethod !== 'SPONSOR_CASH'
+    const tiers = form.tiers.filter((tier) => tier.fromScore.trim() !== '' && tier.toScore.trim() !== '')
+    const count = prize ? form.maxWinners.trim() : form.budgetCap.trim()
+    const untouched = tiers.length === 0 && count === '' && form.prizeName.trim() === ''
+    const rewardUnset = [untouched && t('publishing.sectionLine.method'), tiers.length === 0 && t('publishing.sectionLine.tiers'),
+      count === '' && (prize ? t('publishing.sectionLine.copies') : t('publishing.sectionLine.budget'))]
+      .filter((part): part is string => !!part)
+    const reward = rewardUnset.length > 0 ? t('publishing.sectionLine.notSet', { items: join(rewardUnset) })
+      : [
+        t(`publishing.sectionLine.methods.${facts.rewardMethod}`, { defaultValue: facts.rewardMethod }),
+        ...tiers.map((tier) => t('publishing.sectionLine.tier', { from: tier.fromScore, to: tier.toScore,
+          reward: prize ? t('publishing.sectionLine.prizeOne', { prize: form.prizeName.trim() || t('publishing.sectionLine.prize') })
+            : formatKudos(tier.reward || '0') })),
+        prize ? t('publishing.sectionLine.copiesOf', { count: Number(count) })
+          : t('publishing.sectionLine.budgetOf', { budget: formatKudos(count) }),
+      ].join(' · ')
+
+    const gain = facts.node
+      ? t(facts.waiting != null ? 'publishing.sectionLine.lightsWaiting' : 'publishing.sectionLine.lights', {
+        tree: pickText(facts.node.tree, lang).text, node: pickText(facts.node.name, lang).text,
+        waiting: facts.waiting?.toLocaleString(lang) })
+      : t('publishing.sectionLine.noNode')
+
+    const audience = form.audience === 'INVITED' ? t('publishing.audience.scopes.INVITED')
+      : [facts.conditions.length === 0 ? t('publishing.sectionLine.everyone') : t('publishing.audience.scopes.PUBLIC'),
+        ...(facts.regions ? [t('publishing.sectionLine.regions', { regions: facts.regions })] : []),
+        ...facts.conditions.map(facts.conditionLine)].join(' · ')
+
+    const share = [form.referralEnabled ? t('publishing.sectionLine.referralOn') : t('publishing.sectionLine.referralOff'),
+      facts.sharedVideo ? t('publishing.sectionLine.sharedOn') : t('publishing.sectionLine.sharedOff')].join(' · ')
+
+    const fees = facts.billable === null ? null
+      : facts.billable.length === 0 ? t('publishing.sectionLine.noBillable')
+        : t(facts.charged ? 'publishing.sectionLine.billable' : 'publishing.sectionLine.billableNotYet',
+          { count: facts.billable.length, items: join(facts.billable) })
+
+    return { quiz, name, time, reward, gain, audience, share, fees, check: null }
+  }
+}

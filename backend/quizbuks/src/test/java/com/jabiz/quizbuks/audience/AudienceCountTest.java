@@ -26,4 +26,13 @@ class AudienceCountTest {
         assertThat(count.steps()).containsExactly(new AudienceCount.Step("gender", 1230L, null),
             new AudienceCount.Step("c-ab", null, 20));
     }
+
+    @org.junit.jupiter.api.Test
+    void theRegionsReachIsRoundedAsTheStepsAre() {
+        assertThat(AudienceCount.of(25, java.util.List.of(), java.util.List.of(), 9_612L).reached())
+            .isEqualTo(new AudienceCount.Step("regions", 9_610L, null));
+        assertThat(AudienceCount.of(5, java.util.List.of(), java.util.List.of(), 7L).reached())
+            .isEqualTo(new AudienceCount.Step("regions", null, 20));
+        assertThat(AudienceCount.of(5).reached()).isNull();
+    }
 }

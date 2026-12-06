@@ -542,6 +542,8 @@ export interface PublicationSearch {
   sorts?: Sort[]
   offset: number
   limit: number
+  /** Q119p: only this publication. */
+  publicationId?: string
 }
 
 /** A text in each language as a template gives it (JSON as text, or the object); null when none. */
@@ -557,9 +559,12 @@ function i18nOf(value: unknown): I18nText | null {
 }
 
 /** The sponsor's publications, one page, counted. */
-export async function searchPublications({ q, status, statuses, exposureLow, sorts, offset, limit }: PublicationSearch) {
+export async function searchPublications({ q, status, statuses, exposureLow, sorts, offset, limit,
+  publicationId }: PublicationSearch) {
   const text = q?.trim()
   const filters: Filter[] = status ? [{ field: 'status', op: 'eq', value: status }] : []
+  // Q119p: one publication's row (the draft page's 「（23 人在等）」).
+  if (publicationId) filters.push({ field: 'publicationId', op: 'eq', value: publicationId })
   if (statuses) filters.push({ field: 'status', op: 'in', values: [...statuses] })
   const page = await runQuery<Row>(PUBLISHING_TEMPLATE.publications, {
     params: { ...(text ? { q: text } : {}), ...(exposureLow ? { exposureLow: true } : {}) },
@@ -1723,6 +1728,8 @@ export interface AudienceCount {
   fewerThan: number | null
   /** Q119d: with the order given, the takers meeting each condition and those before it, rounded the same way. */
   steps?: AudienceStep[]
+  /** Q119p: the takers the regions reach before any condition (the regions' row's "N left"). */
+  reached?: AudienceStep | null
 }
 
 export interface AudienceStep {

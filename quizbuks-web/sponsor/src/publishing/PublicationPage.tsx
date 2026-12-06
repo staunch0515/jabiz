@@ -328,23 +328,15 @@ export function PublicationPage({ publicationId, tab = 'overview' }: {
   }
   const banner = stale ? <StaleBanner onReload={() => void reload()} /> : null
 
-  const draftHeader = (detail: PublicationDetail | null) => (revision: number): ReactNode => (
+  // Q119p (S11): the draft's head is its name, 「草稿 · 已自动保存」 and 「提交审核」; its preview, copy, export and delete
+  // are in its row's 「···」 on the list (S10).
+  const draftHeader = (detail: PublicationDetail | null) => ({ status, submit }: { revision: number
+    status: ReactNode; submit: ReactNode }): ReactNode => (
     <>
       <PageHeader breadcrumb={<Breadcrumb />}
         title={<span data-testid="publication-title">{detail?.publication.name || t('publishing.wizard.newTitle')}</span>}
-        description={detail && (
-          <span className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={detail.publication.status} startAt={null} endAt={null} />
-            <span className="text-muted-foreground text-sm">
-              {t('publishing.detail.edited', { time: formatDateTime(detail.publication.editedAt) })}
-            </span>
-          </span>
-        )}
-        actions={detail && <div className="flex flex-wrap gap-2">
-          <PreviewButton to={previewOfPublication(detail.publication.publicationId)} />
-          <PublicationActions publication={detail.publication} revision={revision}
-            disabled={stale} onStale={() => setStale(true)} />
-        </div>} />
+        description={status}
+        actions={submit} />
       {banner}
       {detail && <SentBack publication={detail.publication} />}
     </>
