@@ -80,6 +80,11 @@ export interface SignUpFormProps extends AuthNavigation {
   /** The entry's rule for passwords said under the password field ("at least 10 characters", phase 17zz39). */
   passwordRule?: boolean
   /**
+   * The password field's name (phase 17zz42): `new` ("New password", the default) or `password` ("Password"), for a
+   * page where the account has no password before.
+   */
+  passwordLabel?: 'new' | 'password'
+  /**
    * After signing up: `link` (the default) is "didn't get the mail?" and back to signing in, under the tabs;
    * `buttons` (phase 17zz39, QuizBuks board S2 ①) is a card of its own titled for the mailbox, with "send it again"
    * (to the same address, answered alike for every address) and "use another address" (back to the form).
@@ -94,7 +99,7 @@ export interface SignUpFormProps extends AuthNavigation {
  */
 export function SignUpForm({ brand, appearance, signInPath, extra, onSubmitted, submit = registerAccount, oidc, note, onNavigate,
   hrefOf, tabs: withTabs, signUpPath, lead, providersFirst, nameFirst, confirmPassword = true, mailLanguage = true,
-  emailHint, passwordRule, sentActions = 'link' }: SignUpFormProps) {
+  emailHint, passwordRule, passwordLabel = 'new', sentActions = 'link' }: SignUpFormProps) {
   const { t, i18n } = useTranslation(AUTH_NAMESPACE)
   const languageId = useId()
   const [sent, setSent] = useState<string | null>(null)
@@ -191,7 +196,8 @@ export function SignUpForm({ brand, appearance, signInPath, extra, onSubmitted, 
         />
         {!nameFirst && nameField}
         <NewPasswordFields form={form as unknown as UseFormReturn<NewPassword>} serverError={fieldError}
-          confirm={confirmPassword} minLength={minLength} />
+          confirm={confirmPassword} minLength={minLength}
+          label={passwordLabel === 'password' ? t('login.password') : undefined} />
         {mailLanguage && languages.length > 1 && (
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={languageId}>{t('signUp.language')}</Label>
