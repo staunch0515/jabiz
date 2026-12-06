@@ -340,7 +340,7 @@ function ItemForm({ draft, setDraft, item, company, onSaved }: { draft: Draft; s
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${id}-kind`}>{t('customItems.kind')}</Label>
         <Select value={draft.kind} onValueChange={(value) => setKind(value as ItemKind)}>
-          <SelectTrigger id={`${id}-kind`} data-testid="custom-item-kind"><SelectValue /></SelectTrigger>
+          <SelectTrigger id={`${id}-kind`} data-testid="custom-item-kind" className="w-full"><SelectValue /></SelectTrigger>
           <SelectContent>
             {ITEM_KINDS.map((kind) => (
               <SelectItem key={kind} value={kind} disabled={!allowed(kind)} data-testid={`custom-item-kind-${kind}`}>
@@ -416,13 +416,13 @@ function ItemForm({ draft, setDraft, item, company, onSaved }: { draft: Draft; s
         <div className="border-foreground bg-card flex w-[200px] flex-none flex-col gap-1.5 overflow-hidden rounded-[20px] border-[6px] py-3"
           role="group" aria-label={t('customItems.preview')} lang={current}>
           <span className="text-muted-foreground px-3 text-[10px]">{t('customItems.previewAsks', { company })}</span>
-          <div className="[zoom:0.8]">
+          <div className="[zoom:0.75]">
             <PreviewQuestion draft={draft} language={current} />
           </div>
           <span aria-hidden className="bg-foreground text-background mx-3 flex h-7 items-center justify-center rounded-full text-[11px] font-bold">
             {t('customItems.previewSave')}</span>
         </div>
-        <p className="text-muted-foreground min-w-0 flex-[1_1_10rem] text-[13px] leading-relaxed">
+        <p className="text-muted-foreground min-w-0 flex-[1_1_7rem] text-[13px] leading-relaxed">
           {t('customItems.previewNote', { company })}</p>
       </div>
       {error && !['name', 'question', 'answerKind', 'options', 'min', 'breaks'].some((field) => fieldProblem(error, field)) && (
