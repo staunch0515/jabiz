@@ -1,6 +1,6 @@
 import { configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
@@ -1316,6 +1316,23 @@ describe('the reward method (Q22)', () => {
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(2), { timeout: 4000 })
     expect(processCalls('QB_PUBLICATION_SAVE')[1]).toMatchObject({ publicationId: 'p1', name: 'Cash week two' })
   }, 30_000)
+
+  it('gives the opened section\'s heading the focus, but not from a field clicked before it moves (Q119p)', async () => {
+    server({})
+    window.history.replaceState(null, '', '/publications/new')
+    render(<App />)
+    await openSection('name')
+    await waitFor(() => expect(screen.getByTestId('tab-name')).toHaveFocus())
+    await openSection('time')
+    // Clicked at once, before the next frame: what is typed goes to the field (CI typed into the heading).
+    fireEvent.click(screen.getByTestId('outline-name'))
+    const name = screen.getByTestId('publication-name')
+    name.focus()
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    expect(name).toHaveFocus()
+    await userEvent.type(name, 'Cash week')
+    expect(name).toHaveValue('Cash week')
+  })
 
   it('starts a new draft with the first method allowed when the platform\'s is not', async () => {
     const { processCalls } = server({ methods: 'SPONSOR_CASH', processes: { QB_PUBLICATION_SAVE: [saved(4)] } })

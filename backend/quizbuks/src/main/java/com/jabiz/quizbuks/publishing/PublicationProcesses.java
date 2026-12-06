@@ -898,6 +898,8 @@ public final class PublicationProcesses {
             .description("Says what a draft publication as stored would be refused for at submission, as a save "
                 + "would, without changing it.")
             .permissions(QbPermissions.PUBLICATION_WRITE)
+            // As the save it mirrors (an unverified Sponsor has no draft to check).
+            .requiresVerifiedEmail()
             .actsOn(QbPublications.PUBLICATION, "publicationId",
                 a -> a.whenField("status", PublicationStatus.DRAFT))
             .contextFactory((start, input) -> PublicationEditing.start(start, input, input.publicationId()))

@@ -267,7 +267,6 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   const regionLabel = useRegionLabel()
   const publicationId = detail?.publication.publicationId ?? null
   const [carried] = useState(() => (publicationId ? carriedForms.get(publicationId) ?? null : null))
-  useEffect(() => { if (publicationId) carriedForms.delete(publicationId) }, [publicationId])
   const [form, setForm] = useState<PublicationForm>(() => carried ?? formOf(detail))
   const formNow = useRef(form)
   useEffect(() => { formNow.current = form })
@@ -463,6 +462,9 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     onSuccess: async ({ saved }, { input, keys, then, quiet, criteria, topics, shared, at }) => {
       // Changed while it saved: still to save (the next pause saves it).
       if (edits.current === at) setDirty(false)
+      // What a new draft carried here is saved now: a later mount reads the draft. Kept until then, as the page may
+      // mount this wizard more than once while the saved draft loads.
+      if (publicationId) carriedForms.delete(publicationId)
       if (topics !== null && input.versionId) {
         setSavedTopics(topics)
         setEditedTopics((current) => (current === topics ? null : current))
@@ -1198,7 +1200,13 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     if (open !== null && dirty && !locked && !save.isPending && !run('stay', { quiet: true })) return
     setOpen(key)
     // The card's button gives way to the open section's heading: the focus goes there, not to the page.
-    if (key) requestAnimationFrame(() => document.getElementById(`section-${key}-title`)?.focus({ preventScroll: true }))
+    // Only if nothing took the focus meanwhile (a field clicked at once keeps it, and what is typed goes there).
+    const from = document.activeElement
+    if (key) requestAnimationFrame(() => {
+      if (document.activeElement === from || document.activeElement === document.body) {
+        document.getElementById(`section-${key}-title`)?.focus({ preventScroll: true })
+      }
+    })
   }
   const openCheck = () => {
     openSection('check')
