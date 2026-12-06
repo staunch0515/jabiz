@@ -527,7 +527,7 @@ jabizApp {
   卡下居中的页脚（`links`、亮暗切换（`appearance=false` 时没有）、`footer`）。没有 `intro` 时品牌就是 `h1`。
 - **手机**：品牌栏缩为顶部一条（品牌与那句话），要点与应用的一块不显示，表单仍在第一屏；另一方入口移到卡下。
 - **颜色**：品牌栏取 `--entry-panel` 与 `--entry-panel-foreground`（应用的主题给出，亮暗各一），未设时为 `--primary` / `--primary-foreground`。
-- **表单**：字段与 `card` 相同（标签在框上，不用 `FloatingInput`）；卡内整行的按钮至少 44px、胶囊；登录与注册的标签为胶囊，当前项加粗。
+- **表单**：字段与 `card` 相同（图标与框内的提示文字，不用 `FloatingInput`）；`fieldLabels="above"`（17zz42）时标签写在框上方、框高 44px、圆角 10px、不带图标；卡内整行的按钮至少 44px、胶囊；登录与注册的标签为胶囊，当前项加粗。
 - **语言**：`languageChoice: 'links'`（各样式都可用）把语言并排写出（`role="group"`，每种语言一个按钮、`lang`、当前的 `aria-pressed`），缺省 `select` 照旧。
 - 槽位、行为与 `card` 相同（模板只管排列的原则不变）；缺省仍是 `card`。
 
@@ -541,6 +541,23 @@ jabizApp {
 - **登录**（`SignInForm`）：`passkeyHint` 通行密钥按钮下的一行说明。
 - **邮件链接页**（`MailLinkPage`）：`confirmPassword={false}`（设新密码与接受邀请只输一次；重设时地址写在说明句中）；`otherAddress={false}`（加入时没有"用别的邮箱"）；
   `invalidLink="signIn"`（不能用的链接只说明原因并给"回到登录"，不放重寄表单）；`notMe`（邮件登录页"不是我"，回到登录）。验证成功的标题与按钮为 `account.verifiedTitle` / `verifiedNext`，应用可以覆盖。
+
+### 14.3 更多的呈现选项（17zz42，QuizBuks 画板 S1a、S1b、S2）
+
+同 §14.2：都缺省关闭，缺省时与之前完全相同（后台、示范门户与其他应用不变）；只改排列、样式与所用的已有文字，不删任何行为。颜色只用主题 token。
+
+| 块 | 选项 | 缺省 | 开启时 |
+|---|---|---|---|
+| `SignInForm` | `primary: 'password' \| 'passkey'` | `password` | `passkey`：通行密钥按钮为实心的主按钮（`data-primary`），密码表单的"登录"改为近黑（`bg-foreground`）。通行密钥按钮不显示时（入口未开启、浏览器不支持）照 `password` |
+| `SignInForm` | `forgotPassword: 'below' \| 'field'` | `below` | `field`：「忘了密码」在密码字段的标签行末（`fieldLabels="above"` 时），否则紧贴在密码框下右对齐；同一个链接与 `forgot-password` 测试编号。只用于普通表单（"继续"的密码一步照旧） |
+| `EntryLayoutProvider` | `fieldLabels` 在 `panel` 样式中 | `inside` | `above`：见 §14.1 |
+| `SignUpForm` | `passwordLabel: 'new' \| 'password'` | `new` | `password`：密码字段名为 `login.password`（"密码"）而不是 `account.newPassword` |
+| `MailLinkPage` | `passwordRule` | `true` | `false`：新密码下不写入口的最短长度；服务端拒绝时的消息照旧写在字段下 |
+| `MailLinkPage` | `text: 'auto' \| 'even'` | `auto` | `even`：各页卡片中的句子一律 15px、宽松行距 |
+| `MailLinkPage` | `actions: 'stacked' \| 'inline'` | `stacked` | `inline`：卡片的按钮（继续、登录 / 不是我、回到登录、提交等）并排、按文字宽度，窄时换行（`data-slot="entry-actions"`） |
+
+`MailLinkPage` 的三项经上下文交给它显示的每一页（验证、加入、重设、邮件登录、邀请、通行密钥确认、删除确认），不在各页上另设参数。
+测试：Vitest `entry-form-options.test.tsx`（每项及其缺省，亮暗两种外观的 axe）。
 
 ## 15. 后台描述：供外部客户端生成后台（17zz34b，D85 第 6 条）
 

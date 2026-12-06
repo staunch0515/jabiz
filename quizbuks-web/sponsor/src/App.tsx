@@ -211,7 +211,7 @@ function SignUpPage() {
         // S1b: the providers first, then the name, the address and one password with the entry's rule; the mails
         // are in the page's language, asked of nobody. S2 ①: the mailed card with its two buttons.
         lead={t('public.signUpLead')} providersFirst nameFirst confirmPassword={false} mailLanguage={false}
-        emailHint={t('public.signUpEmailHint')} passwordRule sentActions="buttons"
+        emailHint={t('public.signUpEmailHint')} passwordRule passwordLabel="password" sentActions="buttons"
         note={<span data-testid="signup-terms">
           {t('public.signUpTermsBefore')}<LegalLink kind="TERMS_SPONSOR" />{t('public.signUpTermsAnd')}
           <LegalLink kind="PRIVACY" />{t('public.signUpTermsAfter')}
@@ -240,7 +240,9 @@ function Routes() {
     // in (⑥), and "not me" beside signing in with a mailed link (⑤).
     return frame(<MailLinkPage {...navigation} page={path.slice('/auth/'.length)} brand={brand}
       signInPath="/login" passwordResetPath="/password-reset" confirmPassword={false} otherAddress={false}
-      invalidLink="signIn" notMe />)
+      invalidLink="signIn" notMe
+      // S2 (17zz42): no rule line on the new password, every sentence 15 px, the buttons side by side.
+      passwordRule={false} text="even" actions="inline" />)
   }
   // No identity provider is offered to sponsors by default (Q-6); a deployment that configures one gets its return.
   if (path === '/login/oidc') {
@@ -287,6 +289,8 @@ function Routes() {
         }} passwordResetPath="/password-reset" signInPath="/login" signUpPath="/signup" tabs
         // Suggestion ③ and S1a: passkeys first, then the providers, the address and password last.
         order={['passkey', 'providers', 'password']} oidcLayout="buttons" userNameLabel="email" passkey
+        // S1a (17zz42): the passkey is the filled main button, "forgot your password" in the password's label row.
+        primary="passkey" forgotPassword="field"
         passkeyHint={t('public.passkeyHint')}
         // A taker's account (with a password or Google alone) has no sponsor role yet: the Sponsor app refuses it
         // until the account joins by signing up with its address (Q37). S1a: the grey note at the card's foot.

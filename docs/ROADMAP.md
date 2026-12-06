@@ -5997,6 +5997,23 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 
 **17zz41b 状态**：开发中（`1.3/phase-17zz41b-cooling-off-warning`）。
 
+### 17zz42 入口页各块的呈现选项（2026-12-07，QuizBuks Q119n 走查：画板 S1a、S1b、S2）
+
+**缘由**：发起方的登录、注册与邮件链接页与已确认的画板只差在平台的块里（主按钮是哪种方式、「忘了密码」的位置、密码字段的名字、邮件链接页的规则行、字号与按钮排列），应用改不了。
+线内兼容：只加可选项，缺省不变；不改约定，无新决策、无迁移、无接口变化。
+
+| # | 内容 |
+|---|---|
+| 17zz42-1 | `SignInForm`：`primary="passkey"`（通行密钥为主按钮，"登录"近黑）、`forgotPassword="field"`（在密码的标签行末或框下）；`AuthField` 的 `labelEnd`，`AuthSubmit` 的 `tone`。12 §14.3 |
+| 17zz42-2 | `fieldLabels="above"` 在 `panel` 样式中生效（标签在框上、44px）。12 §14.1 |
+| 17zz42-3 | `SignUpForm passwordLabel="password"`；`NewPasswordFields` 的 `label`。12 §14.3 |
+| 17zz42-4 | `MailLinkPage`：`passwordRule={false}`、`text="even"`、`actions="inline"`，经 `MailLinkCardLookProvider` 交给各页（`card.tsx`）。12 §14.3 |
+| 17zz42-5 | 测试：Vitest `entry-form-options.test.tsx`（每项与缺省、亮暗 axe）；已有的入口与块的测试不变 |
+
+未包括：S1a ③ 手机上品牌栏不显示要点（`panel` 样式手机条的既定排列，17zz39）；QuizBuks 使用这些选项（同步后应用另做）。
+
+**17zz42 状态**：开发中（`1.3/phase-17zz42-entry-form-options`）。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |

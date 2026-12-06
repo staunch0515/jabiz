@@ -16,8 +16,8 @@ export function useEntryLook(): EntryLook {
 }
 
 /**
- * Where the fields of the entry pages in the `open` look have their label (phase 17zz35): `inside` the box (the
- * default, 12 §13.1) or `above` it.
+ * Where the fields of the entry pages have their label (phase 17zz35; with the `panel` look since 17zz42): `inside`
+ * the box (the default, 12 §13.1; the icon and placeholder of the `panel` look) or `above` it.
  */
 export type EntryFieldLabels = 'inside' | 'above'
 

@@ -85,6 +85,22 @@ describe('S1 in the boards\' words', () => {
     expect((await screen.findByTestId('oidc-buttons')).previousElementSibling).toHaveTextContent(/^或者$/)
   })
 
+  it('S1a (17zz42): the passkey is the filled button, 登录 near black, 忘了密码 at the end of the 密码 label row', async () => {
+    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {})
+    Object.defineProperty(navigator, 'credentials', { value: {}, configurable: true })
+    window.history.replaceState(null, '', '/login')
+    const { container } = render(<App />)
+    expect(await screen.findByTestId('login-passkey')).toHaveAttribute('data-primary', 'true')
+    expect(screen.getByRole('button', { name: '登录' })).toHaveClass('bg-foreground')
+    // The fields are labelled above their boxes, as drawn: 邮箱, then 密码 with 忘了密码 at its end.
+    expect(screen.getByLabelText('邮箱')).toBe(screen.getByTestId('login-user-name'))
+    const row = screen.getByTestId('forgot-password').closest('[data-slot="entry-field-label-row"]') as HTMLElement
+    expect(row).toHaveTextContent(/^密码忘了密码$/)
+    expect(screen.getByTestId('forgot-password')).toHaveAttribute('href', '/password-reset')
+    expect(screen.getByLabelText('密码')).toHaveAttribute('type', 'password')
+    await expectAccessible(container)
+  })
+
   it('S1b: the providers first, then the name, the address and one password, the three lines, no language', async () => {
     window.history.replaceState(null, '', '/signup')
     const { container } = render(<App />)
@@ -95,6 +111,8 @@ describe('S1 in the boards\' words', () => {
       .toEqual(['name', 'email', 'new-password'])
     expect(within(card).getByText('用公司的邮箱更好：之后的企业实名认证要用公司的域名。')).toBeInTheDocument()
     expect(await within(card).findByText('至少 10 个字符。')).toBeInTheDocument()
+    // The password's label is 密码 (17zz42), above its box like the others.
+    expect(within(card).getByLabelText('密码')).toBe(within(card).getByTestId('new-password'))
     expect(card).not.toHaveTextContent('邮件语言')
     await expectAccessible(container)
   })
@@ -105,8 +123,8 @@ describe('S2 in the boards\' words', () => {
     window.history.replaceState(null, '', '/signup')
     render(<App />)
     const card = await screen.findByTestId('sign-up')
-    await userEvent.type(within(card).getByPlaceholderText('你的名字'), '陈静')
-    await userEvent.type(within(card).getByPlaceholderText('邮箱'), 'chen@yunling-tea.jp')
+    await userEvent.type(within(card).getByLabelText('你的名字'), '陈静')
+    await userEvent.type(within(card).getByLabelText('邮箱'), 'chen@yunling-tea.jp')
     await userEvent.type(within(card).getByTestId('new-password'), 'long-enough-1')
     await userEvent.click(card.querySelector('form button[type=submit]')!)
     const sent = await screen.findByTestId('sign-up-sent')
@@ -136,6 +154,12 @@ describe('S2 in the boards\' words', () => {
       .toHaveTextContent('给 chen@yunling-tea.jp 设新密码。设好后，其他设备上的登录都会退出。')
     expect(screen.getByTestId('new-password')).toBeInTheDocument()
     expect(screen.queryByTestId('new-password-confirm')).toBeNull()
+    // 17zz42: no rule line under 新密码 (the board draws none), the sentence 15 px, the button a pill of its own width.
+    expect(screen.getByLabelText('新密码')).toBe(screen.getByTestId('new-password'))
+    expect(screen.queryByText('至少 10 个字符。')).toBeNull()
+    expect(screen.getByTestId('reset-for')).toHaveClass('text-[0.9375rem]')
+    expect(screen.getByRole('button', { name: '保存新密码' }).closest('[data-slot="entry-actions"]'))
+      .toHaveAttribute('data-layout', 'inline')
   })
 
   it('⑤ "不是我" beside signing in with a mailed link', async () => {
@@ -143,6 +167,10 @@ describe('S2 in the boards\' words', () => {
     render(<App />)
     expect(await screen.findByTestId('email-link-not-me')).toHaveTextContent('不是我')
     expect(screen.getByTestId('email-link-not-me')).toHaveAttribute('href', '/login')
+    // 17zz42: 登录 and 不是我 side by side.
+    const actions = screen.getByTestId('email-link-not-me').closest('[data-slot="entry-actions"]')
+    expect(actions).toHaveAttribute('data-layout', 'inline')
+    expect(actions).toContainElement(screen.getByTestId('email-link-start'))
   })
 
   it('⑥ a link that is no good: "这个链接不能用了" under !, back to signing in', async () => {
@@ -156,7 +184,7 @@ describe('S2 in the boards\' words', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('这个链接不能用了')
     expect(container).toHaveTextContent('链接只能用一次，30 分钟内有效。回到登录页重新要一封就行。')
     expect(sign(container)).toBe('alert')
-    await waitFor(() => expect(screen.queryByPlaceholderText('邮箱')).toBeNull())
+    await waitFor(() => expect(screen.queryByLabelText('邮箱')).toBeNull())
   })
 })
 

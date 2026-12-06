@@ -28,6 +28,7 @@ import type { MailLinkInfo, MailLinkPageBase } from './MailLinkPage'
 import { MailSent, useDuration } from './MailSent'
 import { MfaCodeStep } from './MfaCodeStep'
 import { MfaEnrollment } from './MfaEnrollment'
+import { CardActions, useCardTextClass } from './card'
 import { useRetryWait } from './entry'
 import { AUTH_NAMESPACE } from './messages'
 import { useEntryValues } from './PasswordResetRequest'
@@ -262,6 +263,11 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
   }
 
   const again = <EmailLinkForm entry={entry} to={path ?? undefined} />
+  // The card's sentences, 15 px where the cards' text is even (17zz42).
+  const mainText = useCardTextClass('text-base leading-relaxed')
+  const smallText = useCardTextClass('text-sm')
+  const noteText = useCardTextClass('text-muted-foreground text-sm leading-relaxed')
+  const requestedText = useCardTextClass('text-muted-foreground text-sm')
   // When and from which browser the link was asked for (decision D87; board S2 ⑤): the time and the browser only.
   const requestedLine = (requested: LinkRequested | undefined) => {
     if (!requested || props.requestedLine === false) return null
@@ -270,7 +276,7 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
     const browser = requested.browser && requested.browser !== 'OTHER'
       ? t(`sessions.browser.${requested.browser}`, { defaultValue: '' }) : ''
     return (
-      <p className="text-muted-foreground text-sm" data-testid="email-link-requested">
+      <p className={requestedText} data-testid="email-link-requested">
         {browser ? t('emailLink.requestedFrom', { time: at, browser }) : t('emailLink.requestedAt', { time: at })}
       </p>
     )
@@ -317,7 +323,7 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
       {state.kind === 'join' && (
         <>
           <div className="flex flex-col gap-2.5" data-testid="email-link-join">
-            <p className="text-base leading-relaxed">
+            <p className={mainText}>
               {state.email ? (
                 // The address first, then the words (17zz35): no markup inside the messages.
                 <>
@@ -327,15 +333,17 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
               ) : t('emailLink.joinHint')}
             </p>
             {requestedLine(state.requested)}
-            <p className="text-muted-foreground text-sm leading-relaxed">{t('emailLink.joinNote')}</p>
+            <p className={noteText}>{t('emailLink.joinNote')}</p>
           </div>
           <div className="flex flex-col gap-2.5">
-            <Button size="lg" className={mainButton} disabled={busy} aria-busy={busy || undefined}
-              data-testid="email-link-start" onClick={() => void start()}>
-              {t('account.continue')}
-            </Button>
-            <OtherAddressButton signInPath={props.signInPath} appPath={appPath} onNavigate={onNavigate} hrefOf={hrefOf}
-              testId="email-link-other-address" />
+            <CardActions>
+              <Button size="lg" className={mainButton} disabled={busy} aria-busy={busy || undefined}
+                data-testid="email-link-start" onClick={() => void start()}>
+                {t('account.continue')}
+              </Button>
+              <OtherAddressButton signInPath={props.signInPath} appPath={appPath} onNavigate={onNavigate} hrefOf={hrefOf}
+                testId="email-link-other-address" />
+            </CardActions>
           </div>
         </>
       )}
@@ -345,8 +353,9 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
             {state.email && <p className="font-bold break-all" data-testid="email-link-address">{state.email}</p>}
             {requestedLine(state.requested)}
             {/* With the address shown, the line about its owner says nothing more (17zz36, ㉟e). */}
-            {!state.email && <p className="text-sm">{t('emailLink.signInHint')}</p>}
+            {!state.email && <p className={smallText}>{t('emailLink.signInHint')}</p>}
           </div>
+          <CardActions>
           <Button size="lg" className={mainButton} disabled={busy} aria-busy={busy || undefined}
             data-testid="email-link-start" onClick={() => void start()}>
             {t('emailLink.signIn')}
@@ -363,6 +372,7 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
               )}
             </Button>
           )}
+          </CardActions>
         </>
       )}
       {state.kind === 'code' && (
@@ -443,7 +453,7 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
       )}
       {state.kind === 'invalid' && !backOnly && (
         <>
-          <p className="text-base leading-relaxed" data-testid="email-link-state" data-state="invalid">
+          <p className={mainText} data-testid="email-link-state" data-state="invalid">
             {t('emailLink.invalidBody', { duration: duration(info?.emailLinkTtlSeconds ?? 900) })}
           </p>
           <div className="flex flex-col gap-2.5">

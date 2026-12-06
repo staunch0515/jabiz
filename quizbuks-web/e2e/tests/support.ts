@@ -344,7 +344,8 @@ export async function signUp(page: Page, base: string, email: string, name: stri
   // By the field's name, not its placeholder: the app's open entry look (Q113f) labels the field inside its box.
   await page.getByLabel('E-mail address', { exact: true }).fill(email)
   await page.getByLabel('Your name', { exact: true }).fill(name)
-  await page.getByLabel('New password', { exact: true }).fill(PASSWORD)
+  // The Sponsor console names it "Password" (17zz42, board S1b); the app "New password".
+  await page.getByLabel('New password', { exact: true }).or(page.getByLabel('Password', { exact: true })).fill(PASSWORD)
   // The Sponsor console asks for the password once (Q119h, board S1b).
   const repeat = page.getByLabel('Repeat the new password', { exact: true })
   if (await repeat.count()) await repeat.fill(PASSWORD)
