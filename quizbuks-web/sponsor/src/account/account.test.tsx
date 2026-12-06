@@ -141,9 +141,9 @@ describe('the account and its security (S38)', () => {
     expect(within(screen.getByTestId('account-email')).queryByRole('button')).toBeNull()
     expect(valueOf('account-password')).toBe('已设置')
     await waitFor(() => expect(valueOf('account-mfa')).toBe('已开启 · 手机上的验证器 · 恢复码还剩 8 个'))
-    // S38 at 390: the line wraps only between its parts, "恢复码还剩 8 个" stays whole (no "个" alone).
-    expect([...screen.getByTestId('account-mfa-value').querySelectorAll('.whitespace-nowrap')].map((part) => part.textContent))
-      .toEqual(['已开启', '手机上的验证器', '恢复码还剩 8 个'])
+    // S38 at 390: the line wraps only after a "·", "恢复码还剩 8 个" stays whole (no "个" alone, no line starting "·").
+    expect([...screen.getByTestId('account-mfa-value').querySelectorAll('[data-part]')].map((part) => part.textContent))
+      .toEqual(['已开启 ·', '手机上的验证器 ·', '恢复码还剩 8 个'])
     expect(valueOf('account-mail-always')).toBe('充值、发布的审核结果、发布被停止')
     await waitFor(() => expect(valueOf('account-mail-reminders')).toBe('发布余额不足、发布结束 · 部分开'))
     await waitFor(() => expect(valueOf('account-mail-language')).toBe('中文'))

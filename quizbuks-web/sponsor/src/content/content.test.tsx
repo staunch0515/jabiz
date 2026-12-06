@@ -419,11 +419,12 @@ describe('the quiz editor', () => {
     // still lacks.
     expect(screen.getByTestId('summary-versions')).toHaveTextContent('Not saved as a version yet')
     expect(screen.getByTestId('summary-materials')).toHaveTextContent('1 link')
-    // S9: the questions closed show the same line their open section heads with, each part on one line.
+    // S9: the questions closed show the same line their open section heads with, each part on one line with its "·"
+    // (the line breaks after a "·", never before one).
     await waitFor(() => expect(screen.getByTestId('summary-questions')).toHaveTextContent(
       '2 questions · full score 3 · single choice 1, multiple choice 0 · 2 questions without an explanation yet'))
-    expect([...screen.getByTestId('summary-questions').querySelectorAll('.whitespace-nowrap')].map((part) => part.textContent))
-      .toEqual(['2 questions', 'full score 3', 'single choice 1, multiple choice 0', '2 questions without an explanation yet'])
+    expect([...screen.getByTestId('summary-questions').querySelectorAll('[data-part]')].map((part) => part.textContent))
+      .toEqual(['2 questions ·', 'full score 3 ·', 'single choice 1, multiple choice 0 ·', '2 questions without an explanation yet'])
     await waitFor(() => expect(screen.getByTestId('editor-before-version')).toHaveTextContent(
       'Before version 1, still missing: the right answer of question 2. Changing the draft does not affect running publications.'))
     expect(screen.getByTestId('save-version')).toHaveTextContent('Save as version 1')
