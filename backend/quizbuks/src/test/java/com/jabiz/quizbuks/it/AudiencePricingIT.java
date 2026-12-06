@@ -217,7 +217,8 @@ class AudiencePricingIT extends PlayItSupport {
     }
 
     private static Map<String, Object> customItem(String question) {
-        return body("answerKind", "MULTI", "question", Map.of("en", question), "options", List.of(
+        return body("answerKind", "MULTI", "name", Map.of("en", question), "question", Map.of("en", question),
+            "options", List.of(
             body("code", null, "name", Map.of("en", "One")), body("code", null, "name", Map.of("en", "Two"))));
     }
 
