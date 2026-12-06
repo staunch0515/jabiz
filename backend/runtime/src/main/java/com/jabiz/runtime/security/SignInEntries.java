@@ -208,17 +208,32 @@ public class SignInEntries implements PlatformCheck {
         }
     }
 
+    /** The global waiting period before a requested deletion is carried out, unconfigured (decision D62 item 2). */
+    public static final Duration DEFAULT_ACCOUNT_DELETION_COOLING_OFF = Duration.ofDays(14);
+
+    /** Longest waiting period before a requested deletion is carried out, globally or for an entry (decision D88). */
+    public static final Duration MAX_ACCOUNT_DELETION_COOLING_OFF = Duration.ofDays(365);
+
+    static final String COOLING_OFF_PROPERTY = "jabiz.security.account-deletion.cooling-off";
+
     /** Longest refresh token lifetime an entry may set (decision D43 item 2). */
     public static final Duration MAX_REFRESH_TOKEN_TTL = Duration.ofDays(90);
 
     /** An entry as configured; every item optional. */
     public record Config(List<String> acceptedRoles, Boolean selfRegistration, List<String> registrationRoles,
         Boolean requireVerifiedEmail, String appPath, SessionConfig session, Boolean emailLink, String externalToken,
-        Boolean accountDeletion, Boolean passkeys, Boolean unifiedSignIn) {
+        Boolean accountDeletion, Boolean passkeys, Boolean unifiedSignIn, Duration accountDeletionCoolingOff) {
 
         /** Binding takes this one (a second constructor would leave the binder without a choice). */
         @ConstructorBinding
         public Config {
+        }
+
+        public Config(List<String> acceptedRoles, Boolean selfRegistration, List<String> registrationRoles,
+            Boolean requireVerifiedEmail, String appPath, SessionConfig session, Boolean emailLink,
+            String externalToken, Boolean accountDeletion, Boolean passkeys, Boolean unifiedSignIn) {
+            this(acceptedRoles, selfRegistration, registrationRoles, requireVerifiedEmail, appPath, session, emailLink,
+                externalToken, accountDeletion, passkeys, unifiedSignIn, null);
         }
 
         public Config(List<String> acceptedRoles, Boolean selfRegistration, List<String> registrationRoles,
@@ -262,6 +277,7 @@ public class SignInEntries implements PlatformCheck {
     private final boolean mailEnabled;
     private final Supplier<Collection<String>> roleCodes;
     private final Session defaults;
+    private final Duration coolingOff;
     private final Map<String, Entry> usable = new LinkedHashMap<>();
     /** The SPAs served, to check the entries' app-paths against; null: not checked. */
     private volatile JabizWebProperties web;
@@ -274,7 +290,8 @@ public class SignInEntries implements PlatformCheck {
             new Session(Binder.get(environment).bind("jabiz.security.refresh-token-ttl", Duration.class)
                 .orElse(Session.DEFAULT.refreshTokenTtl()), Binder.get(environment)
                 .bind("jabiz.security.session.idle-timeout", Duration.class).orElse(Session.DEFAULT.idleTimeout()),
-                Persistence.TAB));
+                Persistence.TAB), Binder.get(environment).bind(COOLING_OFF_PROPERTY, Duration.class)
+                .orElse(DEFAULT_ACCOUNT_DELETION_COOLING_OFF));
     }
 
     /**
@@ -292,6 +309,16 @@ public class SignInEntries implements PlatformCheck {
      */
     SignInEntries(Map<String, Config> configured, boolean mailEnabled, Supplier<Collection<String>> roleCodes,
         Session defaults) {
+        this(configured, mailEnabled, roleCodes, defaults, DEFAULT_ACCOUNT_DELETION_COOLING_OFF);
+    }
+
+    /**
+     * @param coolingOff the global waiting period before a requested deletion is carried out
+     *                   ({@value #COOLING_OFF_PROPERTY}), for entries that set none
+     */
+    SignInEntries(Map<String, Config> configured, boolean mailEnabled, Supplier<Collection<String>> roleCodes,
+        Session defaults, Duration coolingOff) {
+        this.coolingOff = Objects.requireNonNull(coolingOff, "coolingOff must not be null");
         this.configured = new TreeMap<>(configured);
         this.mailEnabled = mailEnabled;
         this.roleCodes = roleCodes;
@@ -368,6 +395,44 @@ public class SignInEntries implements PlatformCheck {
         return defaults;
     }
 
+    /**
+     * The waiting period before a deletion asked for at the entry of that name is carried out (decision D88): the
+     * entry's own {@code account-deletion-cooling-off}, else the global {@value #COOLING_OFF_PROPERTY}. An entry that
+     * does not let users ask (or does not exist) has the global value.
+     */
+    public Duration accountDeletionCoolingOff(String name) {
+        Entry entry = usable.get(key(name));
+        Config config = configured.get(key(name));
+        if (entry == null || !entry.accountDeletion() || config == null
+            || config.accountDeletionCoolingOff() == null) {
+            return coolingOff;
+        }
+        return config.accountDeletionCoolingOff();
+    }
+
+    /**
+     * The waiting period of a deletion an administrator schedules for a user holding these roles (decision D88): the
+     * longest of the global value and those of the entries letting users ask that accept one of the roles, so that the
+     * user never gets less time to change their mind than asking at an entry they use.
+     */
+    public Duration accountDeletionCoolingOffFor(Collection<String> roleCodes) {
+        Duration longest = coolingOff;
+        for (Entry entry : usable.values()) {
+            if (entry.accountDeletion() && roleCodes.stream().anyMatch(entry::accepts)) {
+                Duration own = accountDeletionCoolingOff(entry.name());
+                if (own.compareTo(longest) > 0) {
+                    longest = own;
+                }
+            }
+        }
+        return longest;
+    }
+
+    /** The global waiting period ({@value #COOLING_OFF_PROPERTY}). */
+    public Duration accountDeletionCoolingOff() {
+        return coolingOff;
+    }
+
     /** A requested entry's name: none (null or blank) is the administration's. */
     private static String key(String name) {
         return name == null || name.isBlank() ? RequestContext.DEFAULT_ENTRY : name;
@@ -399,6 +464,8 @@ public class SignInEntries implements PlatformCheck {
         });
         problems.addAll(administrationProblems());
         problems.addAll(appPathProblems());
+        coolingOffError(coolingOff).ifPresent(error -> problems.add(CheckProblem.error(SessionChecks.CATEGORY,
+            COOLING_OFF_PROPERTY, error)));
         if (!referenced.isEmpty() && roleCodes != null) {
             try {
                 Set<String> existing = new java.util.HashSet<>(roleCodes.get());
@@ -537,12 +604,29 @@ public class SignInEntries implements PlatformCheck {
                 + entry.appPath() + "'");
         }
         errors.addAll(sessionErrors(name, config == null ? null : config.session(), entry.session()));
+        Duration ownCoolingOff = config == null ? null : config.accountDeletionCoolingOff();
+        if (ownCoolingOff != null) {
+            // A period that would do nothing is a mistake in the configuration (decision D88).
+            if (!entry.accountDeletion()) {
+                errors.add("account-deletion-cooling-off is set, but account-deletion is not on");
+            }
+            coolingOffError(ownCoolingOff).ifPresent(error -> errors.add("account-deletion-cooling-off " + error));
+        }
         if (entry.session().longLived() && entry.acceptedRoles().contains(ALL_ROLES)) {
             // Long sessions are for the application's own front ends (decision D43 item 2), never every role.
             errors.add("accepted-roles cannot be " + ALL_ROLES + " for an entry with long sessions (persistence device "
                 + "or idle-timeout 0): list its roles");
         }
         return errors;
+    }
+
+    /** Why a waiting period is not one: not positive, or longer than {@link #MAX_ACCOUNT_DELETION_COOLING_OFF}. */
+    private static Optional<String> coolingOffError(Duration period) {
+        if (!period.isPositive() || period.compareTo(MAX_ACCOUNT_DELETION_COOLING_OFF) > 0) {
+            return Optional.of("must be positive and at most " + MAX_ACCOUNT_DELETION_COOLING_OFF.toDays()
+                + " days, not " + period);
+        }
+        return Optional.empty();
     }
 
     /**
@@ -578,7 +662,7 @@ public class SignInEntries implements PlatformCheck {
     }
 
     private Entry entry(String name, Config config) {
-        Config c = config == null ? new Config(null, null, null, null, null, null, null, null, null, null, null) : config;
+        Config c = config == null ? new Config(null, null, null, null, null, null, null, null, null, null, null, null) : config;
         SessionConfig s = c.session() == null ? new SessionConfig(null, null, null) : c.session();
         Session session = new Session(s.refreshTokenTtl() == null ? defaults.refreshTokenTtl() : s.refreshTokenTtl(),
             s.idleTimeout() == null ? defaults.idleTimeout() : s.idleTimeout(),

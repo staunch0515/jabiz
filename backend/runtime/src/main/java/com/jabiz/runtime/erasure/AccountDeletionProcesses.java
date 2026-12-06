@@ -21,6 +21,7 @@ import com.jabiz.runtime.process.entity.EntityIdGenerator;
 import com.jabiz.runtime.process.steps.CallProcess;
 import com.jabiz.runtime.process.steps.HoldLock;
 import com.jabiz.runtime.process.steps.LoadEntity;
+import com.jabiz.runtime.process.steps.QueryEntities;
 import com.jabiz.runtime.entity.EntityDefinitionRegistry;
 import com.jabiz.runtime.security.LoadUserByEmail;
 import com.jabiz.runtime.security.Rbac;
@@ -54,7 +55,8 @@ import java.util.UUID;
 
 /**
  * Requests to delete an account (docs/design/10-security.md section 17.5; decision D62 item 2). A request waits out the
- * cooling-off period ({@code jabiz.security.account-deletion.cooling-off}, 14 days), during which the account works as
+ * cooling-off period ({@code jabiz.security.account-deletion.cooling-off}, 14 days, or the entry's own
+ * {@code account-deletion-cooling-off}, decision D88), during which the account works as
  * before and the request can be withdrawn; the daily job {@value #JOB} then runs {@code ACCOUNT_ERASE} for it.
  * <ul>
  *   <li>{@value #REQUEST} / {@value #CANCEL}: the signed-in user, at an entry with {@code account-deletion}, after
@@ -160,10 +162,14 @@ public class AccountDeletionProcesses {
     static final String REQUEST_ID = "request_id";
     static final String PENDING = "pending";
     static final String ERASED = "erased";
+    static final String COOLING_OFF = "cooling_off";
+    static final String ASSIGNMENTS = "assignments";
+    static final String HELD_ROLES = "held_roles";
 
     // ---- the user's own -------------------------------------------------------------------------------------------
 
-    static ProcessDefinition<RequestInput, DeletionRequested, ProcessContext> request(MailTemplate requested) {
+    static ProcessDefinition<RequestInput, DeletionRequested, ProcessContext> request(MailTemplate requested,
+        SignInEntries entries) {
         return ProcessDefinition.define(REQUEST, 1, RequestInput.class, DeletionRequested.class, ProcessContext.class,
             pb -> pb
                 .description("Asks for the deletion of the signed-in user's own account, after the cooling-off"
@@ -179,6 +185,9 @@ public class AccountDeletionProcesses {
                 })
                 .outputMapper(ctx -> ctx.get(REQUESTED, DeletionRequested.class))
                 .compute("Check the caller", (metadata, ctx) -> checkOwn(ctx))
+                // The waiting period of the entry the caller is signed in at (decision D88).
+                .compute("Find the waiting period", (metadata, ctx) -> ctx.put(COOLING_OFF,
+                    entries.accountDeletionCoolingOff(ctx.request().entry())))
                 .step("One request at a time", HoldLock.<ProcessContext>exclusive(ctx -> LOCK + ctx.get(USER_ID)))
                 .step("Load the user", LoadEntity.by(SecurityEntities.USER_DATASET, USER_ID, USER))
                 .step("Record the request", AccountDeletionStep.request(Channel.APP))
@@ -260,7 +269,8 @@ public class AccountDeletionProcesses {
 
     // ---- by an administrator ---------------------------------------------------------------------------------------
 
-    static ProcessDefinition<UserInput, DeletionRequested, ProcessContext> schedule(MailTemplate requested) {
+    static ProcessDefinition<UserInput, DeletionRequested, ProcessContext> schedule(MailTemplate requested,
+        SignInEntries entries) {
         return ProcessDefinition.define(SCHEDULE, 1, UserInput.class, DeletionRequested.class, ProcessContext.class,
             pb -> pb
                 .description("Schedules the deletion of a user's account, after the cooling-off period.")
@@ -270,6 +280,14 @@ public class AccountDeletionProcesses {
                 .outputMapper(ctx -> ctx.get(REQUESTED, DeletionRequested.class))
                 .step("One request at a time", HoldLock.<ProcessContext>exclusive(ctx -> LOCK + ctx.get(USER_ID)))
                 .step("Load the user", LoadEntity.by(SecurityEntities.USER_DATASET, USER_ID, USER))
+                // The longest waiting period of the entries the user may ask at (decision D88): an administrator acting
+                // for the user never gives less time to change their mind than asking there would.
+                .step("Load the role assignments", QueryEntities.<ProcessContext>of(SecurityEntities.USER_ROLE_DATASET,
+                    ctx -> Rbac.assignmentsOf(ctx.get(USER_ID)), ASSIGNMENTS))
+                .step("Load the roles", QueryEntities.<ProcessContext>of(SecurityEntities.ROLE_DATASET,
+                    ctx -> Rbac.rolesOf(rows(ctx, ASSIGNMENTS)), HELD_ROLES))
+                .compute("Find the waiting period", (metadata, ctx) -> ctx.put(COOLING_OFF,
+                    entries.accountDeletionCoolingOffFor(Rbac.access(rows(ctx, HELD_ROLES), List.of()).roles())))
                 .step("Record the request", AccountDeletionStep.request(Channel.ADMIN))
                 .step("Tell the user", requestedMail(requested)));
     }
@@ -354,7 +372,15 @@ public class AccountDeletionProcesses {
                 user.get("email"), consumed.address())) {
             ctx.reject(new Violation(null, PlatformErrorCodes.TOKEN_INVALID, "Invalid token (user, address or entry"
                 + " changed)"));
+            return;
         }
+        // The waiting period of the entry the link was sent for (decision D88).
+        ctx.put(COOLING_OFF, entries.accountDeletionCoolingOff(entry.toString()));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<EntityInstance> rows(ProcessContext ctx, String key) {
+        return ctx.get(key) instanceof List<?> list ? (List<EntityInstance>) list : List.of();
     }
 
     /** Tells the user about the request, when the account has an address to tell. */
@@ -418,17 +444,14 @@ public class AccountDeletionProcesses {
         private final ErasureNotices notices;
         private final EntityIdGenerator ids;
         private final EntityDefinitionRegistry entities;
-        private final Duration coolingOff;
 
         public AccountDeletionStep(AccountDeletions deletions, ProtectedGrants grants, ErasureNotices notices,
-            EntityIdGenerator ids, EntityDefinitionRegistry entities,
-            @Value("${jabiz.security.account-deletion.cooling-off:P14D}") Duration coolingOff) {
+            EntityIdGenerator ids, EntityDefinitionRegistry entities) {
             this.deletions = deletions;
             this.grants = grants;
             this.notices = notices;
             this.ids = ids;
             this.entities = entities;
-            this.coolingOff = coolingOff;
         }
 
         @Override
@@ -502,7 +525,7 @@ public class AccountDeletionProcesses {
                             UUID requestId = UUID.fromString(String.valueOf(ids.next(
                                 entities.getOrThrow(AccountDeletionEntities.DELETION))));
                             AccountDeletions.Request request = new AccountDeletions.Request(requestId, userId,
-                                ctx.opTime(), ctx.opTime().plus(coolingOff), channel.name(),
+                                ctx.opTime(), ctx.opTime().plus(coolingOff(ctx)), channel.name(),
                                 ctx.request().actorId());
                             return deletions.insert(request, ctx.processSeqId()).then(Mono.fromRunnable(() ->
                                 ctx.put(REQUESTED, new DeletionRequested(requestId.toString(), request.dueTime()))));
@@ -554,6 +577,11 @@ public class AccountDeletionProcesses {
             }
             return deletions.end(request.requestId(), AccountDeletions.Outcome.ERASED, UUID.fromString(erasureId),
                 ctx.request().actorId(), ctx.opTime(), ctx.processSeqId());
+        }
+
+        /** The waiting period the process found for this request (decision D88); never guessed. */
+        private static Duration coolingOff(ProcessContext ctx) {
+            return Objects.requireNonNull(ctx.get(COOLING_OFF, Duration.class), "the waiting period was not found");
         }
 
         @SuppressWarnings("unchecked")
@@ -673,8 +701,9 @@ public class AccountDeletionProcesses {
     }
 
     @Bean
-    ProcessDefinition<RequestInput, DeletionRequested, ProcessContext> secAccountDeletionRequestProcess() {
-        return request(REQUESTED_MAIL);
+    ProcessDefinition<RequestInput, DeletionRequested, ProcessContext> secAccountDeletionRequestProcess(
+        SignInEntries entries) {
+        return request(REQUESTED_MAIL, entries);
     }
 
     @Bean
@@ -695,8 +724,9 @@ public class AccountDeletionProcesses {
     }
 
     @Bean
-    ProcessDefinition<UserInput, DeletionRequested, ProcessContext> secUserDeletionScheduleProcess() {
-        return schedule(REQUESTED_MAIL);
+    ProcessDefinition<UserInput, DeletionRequested, ProcessContext> secUserDeletionScheduleProcess(
+        SignInEntries entries) {
+        return schedule(REQUESTED_MAIL, entries);
     }
 
     @Bean

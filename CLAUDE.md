@@ -208,7 +208,7 @@ jabiz 是一个**元数据驱动的业务应用平台**：开发者声明实体�
   已合并的迁移（及其 `.sql.conf`）不再修改（CI `migration-order` 检查；尚未上线的只可经 `.jabiz-migration-exceptions` 原样改名，见 `docs/guide/version-lines.md`）；大表上建索引不阻塞写入时用 `CREATE INDEX ${concurrently} IF NOT EXISTS` 加脚本旁 `.sql.conf` 的 `executeInTransaction=false`，
   平台脚本由 `PlatformSchemaMigration` 以 Flyway 的会话级咨询锁运行（决策 D81，运维要点 §6）。
 - **账号删除与个人信息抹除**（见 10 §17、21 §2.5 与决策 D62）：申请删除只经入口的 `account-deletion` 与平台接口（本人 `/api/auth/account/deletion`，
-  不装 App 的 `/api/auth/account-deletion` 邮件链接，管理员 `SEC_USER_DELETION_SCHEDULE`；冷静期 `jabiz.security.account-deletion.cooling-off`，
+  不装 App 的 `/api/auth/account-deletion` 邮件链接，管理员 `SEC_USER_DELETION_SCHEDULE`；冷静期 `jabiz.security.account-deletion.cooling-off`，入口可另设 `jabiz.security.entries.<入口>.account-deletion-cooling-off`（决策 D88），
   到期由定时任务 `jabiz.account-deletion` 执行；前端积木 `AccountDeletion`、`AccountDeletionRequest` 与 `MailLinkPage` 的 `account-deletion` 页，10 §17.5），不自写删除申请或"注销"页。
   删除账号只经 `ACCOUNT_ERASE`（停用、清空、墓碑、结束会话，普通事务）与 `ERASURE_PURGE`
   （在维护连接上覆盖只追加表中的个人字段，`jabiz.erasure.datasource.*`，凭据只来自环境变量，登录属于 `jabiz_maintenance`；应用自己的登录绝不属于它），
