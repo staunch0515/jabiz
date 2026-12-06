@@ -103,6 +103,8 @@ test('a Sponsor aims a quiz at a custom item; a Taker answers it and can start t
   await expect(page).not.toHaveURL(/\/login/)
   await page.goto('/sponsor/scholars/custom-items')
   await page.getByTestId('custom-item-new').click()
+  // Q119q (board S19c): the editor's title is the item's short name; the list names the item by it.
+  await page.getByTestId('custom-item-name-input').fill('Tea drunk most')
   await page.getByTestId('custom-item-question').fill('Which tea do you drink most?')
   const options = page.getByTestId('custom-item-option')
   await options.nth(0).fill('Green')
@@ -110,7 +112,7 @@ test('a Sponsor aims a quiz at a custom item; a Taker answers it and can start t
   await expect(page.getByTestId('custom-item-preview')).toContainText('Which tea do you drink most?')
   await expectAccessible(page, 'sponsor custom item')
   await page.getByTestId('custom-item-save').click()
-  const row = page.getByTestId('custom-item').filter({ hasText: 'Which tea do you drink most?' })
+  const row = page.getByTestId('custom-item').filter({ hasText: 'Tea drunk most' })
   await expect(row).toBeVisible()
   const key = await row.getAttribute('data-key')
   expect(key).toMatch(/^c-[0-9a-f]{32}$/)

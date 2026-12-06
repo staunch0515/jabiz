@@ -60,6 +60,12 @@ class CriterionIT extends PlayItSupport {
         removing.put("itemId", itemId);
         assertThat(codes(refused("QB_SPONSOR_CRITERION_SAVE", token, removing, 422)))
             .containsExactly(CriterionCodes.OPTION_IN_USE);
+        // Q119q: answered, several options no longer become one (an answer may hold several).
+        Map<String, Object> toSingle = new HashMap<>(change);
+        toSingle.put("answerKind", "SINGLE");
+        toSingle.put("baseRevision", null);
+        assertThat(codes(refused("QB_SPONSOR_CRITERION_SAVE", token, toSingle, 422)))
+            .containsExactly(CriterionCodes.KIND);
         // Disabled: not chosen for new publications, nor answered; the live one keeps its condition.
         run("QB_SPONSOR_CRITERION_DISABLE", token, body("itemId", itemId));
         String draft = draft(token, version(token, "Tea draft quiz"), "Tea draft");
@@ -246,11 +252,71 @@ class CriterionIT extends PlayItSupport {
         Map<String, Object> row = items("qb.sponsor.criteria", token, Map.of()).getFirst();
         String figures = String.valueOf(row.get("figures"));
         assertThat(figures).contains("\"*\": 6", "\"o1\": 5", "\"o2\": null");
-        assertThat(String.valueOf(row.get("usedBy"))).isEqualTo(publicationId);
+        // Q119q (board S19c): each use named, with its state and the options its condition chose.
+        assertThat(String.valueOf(row.get("usedBy"))).contains("\"id\": \"" + publicationId + "\"",
+            "\"name\": \"Stats\"", "\"codes\": [\"o1\"]").containsPattern("\"status\": \"(LIVE|SCHEDULED)\"");
+        assertThat(row.get("name")).asString().contains("Morning or evening?");
         // Nobody but the process reads the figures' dataset or the items' one.
         for (String reader : List.of(token, taker(u1()))) {
             queryDataset("urn:jabiz:dataset:default:QbSponsorCriterionStat", reader).expectStatus().isForbidden();
         }
+    }
+
+    @Test
+    void anItemHasAShortNameAndChangesKindOnlyWhereTheAnswersStayValid() {
+        String sponsor = newSponsor("s-crit-kind");
+        credit(sponsor, 1_000);
+        String token = sponsorToken(sponsor);
+        // The short name: required, at most 30 characters, returned beside the question.
+        Map<String, Object> nameless = item("SINGLE", "How often do you drink tea?", List.of(option(null, "Daily"),
+            option(null, "Weekly")), null, null);
+        nameless.remove("name");
+        assertThat(codes(refused("QB_SPONSOR_CRITERION_SAVE", token, nameless, 422)))
+            .containsExactly(CriterionCodes.NAME_REQUIRED);
+        Map<String, Object> tooLong = new HashMap<>(nameless);
+        tooLong.put("name", Map.of("en", "x".repeat(31)));
+        assertThat(codes(refused("QB_SPONSOR_CRITERION_SAVE", token, tooLong, 422)))
+            .containsExactly(CriterionCodes.NAME_REQUIRED);
+        Map<String, Object> single = new HashMap<>(nameless);
+        single.put("name", Map.of("en", "Tea habit", "zh", "喝茶习惯"));
+        Map<String, Object> saved = run("QB_SPONSOR_CRITERION_SAVE", token, single);
+        String itemId = (String) saved.get("itemId");
+        String key = (String) saved.get("criterionKey");
+        Map<String, Object> row = items("qb.sponsor.criteria", token, Map.of()).getFirst();
+        assertThat(String.valueOf(row.get("name"))).contains("\"zh\": \"喝茶习惯\"", "\"en\": \"Tea habit\"");
+        assertThat(row.get("usedBy")).isNull();
+        // Nobody answered: one option becomes several and back.
+        Map<String, Object> change = new HashMap<>(single);
+        change.put("itemId", itemId);
+        change.put("options", List.of(option("o1", "Daily"), option("o2", "Weekly")));
+        change.put("answerKind", "MULTI");
+        assertThat(run("QB_SPONSOR_CRITERION_SAVE", token, change)).containsEntry("revision", 2);
+        change.put("answerKind", "SINGLE");
+        assertThat(run("QB_SPONSOR_CRITERION_SAVE", token, change)).containsEntry("revision", 3);
+        // Options never become a number, nor a number options.
+        change.put("answerKind", "NUMBER");
+        change.put("options", List.of());
+        change.put("min", 0);
+        change.put("max", 10);
+        assertThat(codes(refused("QB_SPONSOR_CRITERION_SAVE", token, change, 422))).contains(CriterionCodes.KIND);
+        Map<String, Object> cups = run("QB_SPONSOR_CRITERION_SAVE", token, item("NUMBER", "Cups a week?", List.of(),
+            0, 50));
+        Map<String, Object> cupsToOptions = item("SINGLE", "Cups a week?", List.of(option(null, "Few"),
+            option(null, "Many")), null, null);
+        cupsToOptions.put("itemId", cups.get("itemId"));
+        assertThat(codes(refused("QB_SPONSOR_CRITERION_SAVE", token, cupsToOptions, 422)))
+            .contains(CriterionCodes.KIND);
+        // Answered: one option still becomes several (every answer given is one of them).
+        String publicationId = liveWith(sponsor, "Tea habits", condition(key, List.of("o1"), null, null));
+        String taker = taker(newTaker("t-crit-kind-" + UUID.randomUUID(), "JP"));
+        run("QB_CRITERION_ANSWERS_SAVE", taker, customAnswers(publicationId, answer(key, List.of("o1"), null)));
+        change.put("answerKind", "MULTI");
+        change.put("options", List.of(option("o1", "Daily"), option("o2", "Weekly")));
+        change.remove("min");
+        change.remove("max");
+        assertThat(run("QB_SPONSOR_CRITERION_SAVE", token, change)).containsEntry("revision", 4);
+        assertThat(items("qb.sponsor.criteria", token, Map.of()).getFirst()).containsEntry("answerKind", "MULTI");
+        assertThat(feedIds(taker)).contains(publicationId);
     }
 
     // ---- helpers -------------------------------------------------------------------------------------------------
@@ -319,6 +385,7 @@ class CriterionIT extends PlayItSupport {
         Integer min, Integer max) {
         Map<String, Object> item = new HashMap<>();
         item.put("answerKind", kind);
+        item.put("name", Map.of("en", question.length() > 30 ? question.substring(0, 30) : question));
         item.put("question", Map.of("en", question));
         item.put("options", options);
         item.put("min", min);

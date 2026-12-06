@@ -49,6 +49,8 @@ public final class QbSponsorCriteria {
     public static final int KEY_LENGTH = 40;
     public static final int OWNER_LENGTH = 128;
     public static final int QUESTION_LENGTH = 200;
+    /** A short name the Sponsor knows the item by (Q119q, board S19c: 「每周喝几次茶」), by language. */
+    public static final int NAME_LENGTH = 30;
     public static final int UNIT_LENGTH = 20;
     public static final int OPTION_LENGTH = 60;
     /** The JSON of the options: at most {@link CriterionRules#MAX_OPTIONS} with three languages each. */
@@ -74,8 +76,10 @@ public final class QbSponsorCriteria {
         eb.field("ownerId", f -> f.physicalColumn("owner_id").immutable(true).required(true).asText(OWNER_LENGTH));
         eb.field("criterionKey", f -> f.physicalColumn("criterion_key").immutable(true).required(true)
             .asText(KEY_LENGTH));
-        eb.field("answerKind", f -> f.physicalColumn("answer_kind").immutable(true).required(true)
+        // Q119q: one option ↔ several may change (CriterionRules.kindChange); a number never becomes options or back.
+        eb.field("answerKind", f -> f.physicalColumn("answer_kind").required(true).processOnly()
             .asCode(KIND_DICTIONARY, KINDS.toArray(String[]::new)));
+        eb.field("name", f -> f.physicalColumn("name").required(true).apply(I18nText.of(NAME_LENGTH)));
         eb.field("question", f -> f.physicalColumn("question").required(true).apply(I18nText.of(QUESTION_LENGTH)));
         eb.field("unit", f -> f.physicalColumn("unit").apply(I18nText.of(UNIT_LENGTH)));
         eb.field("options", f -> f.physicalColumn("options").required(true).processOnly().asText(OPTIONS_LENGTH));

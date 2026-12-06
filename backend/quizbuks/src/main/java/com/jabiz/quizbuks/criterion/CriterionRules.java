@@ -105,7 +105,7 @@ public final class CriterionRules {
             problems.add(violation("unit", CriterionCodes.BOUNDS, "The unit is too long"));
         }
         if (kind == null || !QbSponsorCriteria.KINDS.contains(kind)
-            || (existing != null && !existing.kind().equals(kind))) {
+            || (existing != null && !kindChange(existing.kind(), kind, answered))) {
             problems.add(violation("answerKind", CriterionCodes.KIND, "Not a kind of item, or not this item's"));
             return new Saved(List.copyOf(problems), List.of(), List.of());
         }
@@ -172,6 +172,31 @@ public final class CriterionRules {
             }
         }
         return new Saved(List.copyOf(problems), List.copyOf(stored), List.of());
+    }
+
+    /**
+     * Whether a saved item may change from one kind to another (Q119q, board S19c: 怎么答 stays open). One option to
+     * several always: every answer given is still one. Several to one only while nobody answered: an answer may hold
+     * several. A number never becomes options nor back: its bounds and ranges are set when made, and the publications'
+     * conditions on it are ranges, not codes.
+     */
+    public static boolean kindChange(String from, String to, boolean answered) {
+        if (from.equals(to)) {
+            return true;
+        }
+        if (QbSponsorCriteria.SINGLE.equals(from) && QbSponsorCriteria.MULTI.equals(to)) {
+            return true;
+        }
+        return QbSponsorCriteria.MULTI.equals(from) && QbSponsorCriteria.SINGLE.equals(to) && !answered;
+    }
+
+    /** The short name's problem (Q119q): blank in every language, or longer than its length in one; none when fine. */
+    public static Violation name(Map<String, String> name) {
+        Map<String, String> kept = texts(name);
+        if (kept == null || kept.values().stream().anyMatch(t -> t.length() > QbSponsorCriteria.NAME_LENGTH)) {
+            return violation("name", CriterionCodes.NAME_REQUIRED, "The short name is blank or too long");
+        }
+        return null;
     }
 
     private static int number(String code) {
