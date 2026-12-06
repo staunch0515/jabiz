@@ -309,11 +309,31 @@ class SignInEntriesTest {
                     + " PT0S",
                 "jabiz.security.entries.long: account-deletion-cooling-off must be positive and at most 365 days, not"
                     + " PT8784H",
-                "jabiz.security.entries.off: account-deletion-cooling-off is set, but account-deletion is not on",
                 "jabiz.security.account-deletion.cooling-off: must be positive and at most 365 days, not PT-24H");
         // Entries with errors are not offered.
         assertThat(entries.find("zero")).isEmpty();
         assertThat(entries.find("year")).isPresent();
+    }
+
+    @Test
+    void aPeriodWhereUsersMayNotAskIsAWarningAndWaitsUnused() {
+        SignInEntries entries = new SignInEntries(Map.of(
+            "off", accountDeletion(List.of("A"), null, Duration.ofDays(30)),
+            "off-too-long", accountDeletion(List.of("A"), false, Duration.ofDays(400))), false, null,
+            SignInEntries.Session.DEFAULT, Duration.ofDays(14));
+
+        // An application sets its period once and turns the deletion on per deployment (decision D88).
+        assertThat(entries.check()).filteredOn(p -> !p.isError()).extracting(p -> p.location() + ": " + p.message())
+            .contains("jabiz.security.entries.off: account-deletion-cooling-off is set, but account-deletion is not "
+                + "on: the period applies once it is");
+        assertThat(entries.find("off")).isPresent();
+        assertThat(entries.accountDeletionCoolingOff("off")).isEqualTo(Duration.ofDays(14));
+        assertThat(entries.accountDeletionCoolingOffFor(Set.of("A"))).isEqualTo(Duration.ofDays(14));
+        // The bounds stay errors even where it is off.
+        assertThat(entries.check()).filteredOn(CheckProblem::isError).extracting(p -> p.location() + ": "
+            + p.message()).containsExactly("jabiz.security.entries.off-too-long: account-deletion-cooling-off must be "
+                + "positive and at most 365 days, not PT9600H");
+        assertThat(entries.find("off-too-long")).isEmpty();
     }
 
     @Test
