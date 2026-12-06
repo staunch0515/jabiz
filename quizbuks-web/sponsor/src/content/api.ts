@@ -594,6 +594,10 @@ export interface QuestionSummary {
   /** Questions with no correct option, and the first of them. */
   unmarked: number
   firstUnmarked: { questionId: string; no: number } | null
+  /** Q119o (S9): the fewest and most points of a question, and how many have no explanation. */
+  minPoints: number
+  maxPoints: number
+  unexplained: number
 }
 
 export async function readQuestionSummary(quizId: string): Promise<QuestionSummary> {
@@ -604,6 +608,7 @@ export async function readQuestionSummary(quizId: string): Promise<QuestionSumma
     multiple: num(row.multipleCount), unmarked: num(row.unmarkedCount),
     firstUnmarked: row.firstUnmarkedId == null ? null
       : { questionId: String(row.firstUnmarkedId), no: num(row.firstUnmarkedNo) },
+    minPoints: num(row.minPoints), maxPoints: num(row.maxPoints), unexplained: num(row.unexplainedCount),
   }
 }
 

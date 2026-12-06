@@ -279,6 +279,12 @@ describe('the quiz file helpers', () => {
   })
 })
 
+/** Q119o (S8): export is in the row's 「···」 menu. */
+async function exportFrom(row: HTMLElement) {
+  await userEvent.click(within(row).getByTestId('quiz-more'))
+  await userEvent.click(await screen.findByTestId('quiz-export'))
+}
+
 describe('the quiz list', () => {
   it('exports a quiz as a downloaded file', async () => {
     server()
@@ -292,7 +298,7 @@ describe('the quiz list', () => {
     window.history.replaceState(null, '', '/quizzes')
     render(<App />)
     const row = await screen.findByTestId('quiz-row')
-    await userEvent.click(within(row).getByRole('button', { name: 'Export Coffee basics' }))
+    await exportFrom(row)
     await waitFor(() => expect(click).toHaveBeenCalled())
     // The list's cover thumbnail makes an object URL too: the download is the JSON one.
     const document = JSON.parse(await created.find((blob) => blob.type === 'application/json')!.text())
@@ -310,7 +316,7 @@ describe('the quiz list', () => {
     window.history.replaceState(null, '', '/quizzes')
     render(<App />)
     const row = await screen.findByTestId('quiz-row')
-    await userEvent.click(within(row).getByRole('button', { name: 'Export Coffee basics' }))
+    await exportFrom(row)
     const confirm = await screen.findByRole('alertdialog')
     expect(click).not.toHaveBeenCalled()
     await userEvent.click(within(confirm).getByRole('button', { name: 'Download' }))
@@ -335,7 +341,7 @@ describe('the quiz list', () => {
     const row = await screen.findByTestId('quiz-row')
     const translationQueries = () => posted.filter((p) => p.path.endsWith(':QbContentTranslation/query'))
     expect(translationQueries()).toEqual([])
-    await userEvent.click(within(row).getByRole('button', { name: 'Export Coffee basics' }))
+    await exportFrom(row)
     await waitFor(() => expect(click).toHaveBeenCalled())
     // All of them: not only the quiz's own keys.
     expect(translationQueries().map((p) => (p.body as { filters: unknown }).filters)).toEqual([

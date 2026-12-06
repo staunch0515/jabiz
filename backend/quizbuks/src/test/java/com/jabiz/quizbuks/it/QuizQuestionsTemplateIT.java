@@ -108,6 +108,14 @@ class QuizQuestionsTemplateIT extends ContentItSupport {
         assertThat(number(summary.get("unmarkedCount"))).isEqualTo(2);
         assertThat(summary).containsEntry("firstUnmarkedId", unmarked);
         assertThat(number(summary.get("firstUnmarkedNo"))).isEqualTo(3);
+        // Q119o (S9): the points' spread ("每题 N 分" only when equal) and the questions without an explanation.
+        assertThat(number(summary.get("minPoints"))).isEqualTo(1);
+        assertThat(number(summary.get("maxPoints"))).isEqualTo(3);
+        assertThat(number(summary.get("unexplainedCount"))).isEqualTo(4);
+        run("QB_QUESTION_SAVE", sponsorA(), body("quizId", quizId, "questionId", single, "stem", "One", "points", 2,
+            "explanation", "Because.", "options", List.of(body("text", "a", "correct", true), body("text", "b"))));
+        assertThat(number(items("qb.sponsor.quiz-question-summary", sponsorA(),
+            body("params", Map.of("quizId", quizId))).getFirst().get("unexplainedCount"))).isEqualTo(3);
         // The first one unmarked follows the order.
         run("QB_QUESTION_MOVE", sponsorA(), body("quizId", quizId, "questionId", unmarked, "beforeQuestionId", null));
         Map<String, Object> moved = items("qb.sponsor.quiz-question-summary", sponsorA(),
@@ -191,7 +199,7 @@ class QuizQuestionsTemplateIT extends ContentItSupport {
         run(com.jabiz.quizbuks.content.QuizTopics.SET, sponsorA(), body("quizId", byWord, "topics",
             List.of("volcano"), "customTopics", List.of("Lava flows")));
         String byTitle = newQuiz(sponsorA(), "Volcanoes of Japan");
-        String other = newQuiz(sponsorA(), "Rivers");
+        String other = newQuiz(sponsorA(), "Fjords");
 
         java.util.function.Function<String, List<Object>> search = q -> items("qb.sponsor.quizzes", sponsorA(),
             body("params", Map.of("q", q))).stream().map(row -> row.get("quizId")).toList();
@@ -200,6 +208,11 @@ class QuizQuestionsTemplateIT extends ContentItSupport {
         assertThat(search.apply("lava")).containsExactly(byWord);
         // Not a piece of the JSON the custom words are kept in.
         assertThat(search.apply("\",\"")).isEmpty();
-        assertThat(search.apply("river")).containsExactly(other);
+        assertThat(search.apply("fjord")).containsExactly(other);
+        // Q119o (S8): and by its questions' stems.
+        String byStem = newQuiz(sponsorA(), "Tea");
+        run("QB_QUESTION_SAVE", sponsorA(), body("quizId", byStem, "stem", "Why do shade trees help old Glaciers?",
+            "points", 1, "options", List.of(body("text", "a", "correct", true), body("text", "b"))));
+        assertThat(search.apply("glacier")).containsExactly(byStem);
     }
 }

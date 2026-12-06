@@ -13,7 +13,7 @@ import {
   notify,
 } from '@jabiz/ui'
 import { useQueryClient } from '@tanstack/react-query'
-import { Download, Upload } from 'lucide-react'
+import { Upload } from 'lucide-react'
 import { useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
@@ -77,25 +77,6 @@ export function useQuizExport(quizId: string) {
       }} />
   )
   return { start: () => void run(), progress, dialog }
-}
-
-/** The export as a button of its own (Q16), on the export's hook. */
-export function ExportQuizButton({ quizId, title }: { quizId: string; title: string }) {
-  const { t } = useTranslation(SPONSOR)
-  const { start, progress, dialog } = useQuizExport(quizId)
-  return (
-    <>
-      <Button variant="outline" size="sm" disabled={progress !== null} aria-busy={progress !== null || undefined}
-        aria-label={t('quizzes.transfer.exportNamed', { title })} data-testid="quiz-export"
-        onClick={start}>
-        <Download aria-hidden />
-        {progress && progress.total > 0
-          ? t('quizzes.transfer.exporting', progress)
-          : t('quizzes.transfer.export')}
-      </Button>
-      {dialog}
-    </>
-  )
 }
 
 type ImportState =

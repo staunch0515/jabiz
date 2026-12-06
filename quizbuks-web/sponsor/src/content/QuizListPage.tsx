@@ -31,7 +31,7 @@ import { contentLanguageOf, type ContentLanguage } from '../qb/api'
 import { QB } from '../qb/messages'
 import { fieldProblem, generalProblem, problemText } from '../qb/problems'
 import { Link, navigate } from '../qb/router'
-import { deleteQuiz, readDraft, readQuizChanges, readQuizCounts, readQuizStatuses, saveQuiz, searchQuizzes,
+import { deleteQuiz, readDraft, readQuizChanges, readQuizCounts, saveQuiz, searchQuizzes,
   type QuizChanges, type QuizKind, type QuizRow } from './api'
 import { CopyQuizDialog } from './CopyQuizDialog'
 import { answeredLine, hasUnsavedChanges, rowAction, sizeLine, stateLine, usedLine } from './library'
@@ -46,12 +46,6 @@ import '../rows/messages'
 import { CoverPlaceholder } from '../qb/Illustrations'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
 import { mainAction } from '../shell/mainAction'
-
-/** The labels of the quiz states, from the server's dictionary (the code until it answered). */
-export function useQuizStatusLabel() {
-  const statuses = useQuery({ queryKey: ['qb', 'dict', 'quiz-status'], queryFn: readQuizStatuses, staleTime: Infinity })
-  return (code: string) => statuses.data?.find((item) => item.code === code)?.label ?? code
-}
 
 /** Waits until typing paused before searching. */
 function useDebounced<T>(value: T, ms: number): T {
