@@ -7,7 +7,7 @@ export const contentEn = {
   common: { cancel: 'Cancel' },
   quizzes: {
     title: 'Quizzes',
-    intro: 'Your quiz templates. Edit a draft as often as you like; save a version when it is complete, and publish versions.',
+    intro: 'Takers answer a saved version. Changing the draft does not affect running publications; once saved as a new version, the next publication uses it.',
     new: 'New quiz',
     newHint: 'Start with a title. You can add everything else later: drafts may be incomplete.',
     kind: 'What it is',
@@ -17,7 +17,8 @@ export const contentEn = {
       SURVEY: 'Questions without right or wrong; one reward for answering every question.',
     },
     create: 'Create',
-    search: 'Search by title',
+    search: 'Search titles or questions',
+    searchLabel: 'Search quizzes',
     table: 'Your quizzes',
     cover: 'Cover',
     titleColumn: 'Title',
@@ -210,7 +211,6 @@ export const contentEn = {
   },
   difficulty: {
     label: 'Difficulty',
-    hint: 'Used to draw a number of questions of each difficulty when publishing.',
     none: 'Not set',
     levels: { EASY: 'Easy', MEDIUM: 'Medium', HARD: 'Hard' },
     filter: 'Difficulty',
@@ -268,7 +268,7 @@ export const contentEn = {
     moveRange: 'Choose a whole number from 1 to {{max}}.',
     moveSave: 'Move',
     import: {
-      button: 'Import questions',
+      button: 'Import',
       title: 'Import questions into this quiz',
       hint: 'Choose a quiz file. Its questions are added after the last question, up to {{batch}} at a time; each batch is saved on its own and can be undone.',
       checking: 'Checking the file…',
@@ -462,7 +462,7 @@ export const contentZh: typeof contentEn = {
   common: { cancel: '取消' },
   quizzes: {
     title: '知识问答',
-    intro: '你的知识问答。草稿可以随时修改；内容完整后保存版本，再发布版本。',
+    intro: '学者答的是保存好的版本。改草稿不影响正在进行的发布，存成新版本后，下一个发布才用它。',
     new: '新建知识问答',
     newHint: '先写一个标题，其他内容可以以后再补：草稿可以不完整。',
     kind: '类型',
@@ -472,7 +472,8 @@ export const contentZh: typeof contentEn = {
       SURVEY: '题目没有对错，回答全部题目即得同一笔奖励。',
     },
     create: '创建',
-    search: '按标题搜索',
+    search: '搜索标题或题目',
+    searchLabel: '搜索知识问答',
     table: '你的知识问答',
     cover: '封面',
     titleColumn: '标题',
@@ -665,7 +666,6 @@ export const contentZh: typeof contentEn = {
   },
   difficulty: {
     label: '难度',
-    hint: '发布时可以按难度从各档抽取一定数量的题。',
     none: '不设',
     levels: { EASY: '易', MEDIUM: '中', HARD: '难' },
     filter: '难度',
@@ -723,7 +723,7 @@ export const contentZh: typeof contentEn = {
     moveRange: '请填 1 到 {{max}} 之间的整数。',
     moveSave: '移动',
     import: {
-      button: '导入题目',
+      button: '导入',
       title: '把题目导入这个知识问答',
       hint: '选择一个知识问答文件。文件中的题目加在最后一题之后，每批最多 {{batch}} 道；每批单独保存，可以撤销。',
       checking: '正在检查文件…',
@@ -916,7 +916,7 @@ export const contentJa: typeof contentEn = {
   common: { cancel: 'キャンセル' },
   quizzes: {
     title: 'クイズ',
-    intro: 'クイズのテンプレートです。下書きは何度でも編集できます。完成したらバージョンを保存し、バージョンを公開します。',
+    intro: 'テイカーが答えるのは保存した版です。下書きを変えても実施中の公開には影響せず、新しい版にすると次の公開からそれを使います。',
     new: '新しいクイズ',
     newHint: 'まずタイトルを入力してください。ほかは後から追加できます（下書きは未完成でも構いません）。',
     kind: '種類',
@@ -926,7 +926,8 @@ export const contentJa: typeof contentEn = {
       SURVEY: '正解・不正解のない問題。すべて回答すると同じ報酬を出します。',
     },
     create: '作成',
-    search: 'タイトルで検索',
+    search: 'タイトルや問題を検索',
+    searchLabel: 'クイズを検索',
     table: 'あなたのクイズ',
     cover: 'カバー',
     titleColumn: 'タイトル',
@@ -1119,7 +1120,6 @@ export const contentJa: typeof contentEn = {
   },
   difficulty: {
     label: '難易度',
-    hint: '公開時に難易度ごとに決まった数の問題を出題するのに使います。',
     none: '設定しない',
     levels: { EASY: 'やさしい', MEDIUM: 'ふつう', HARD: 'むずかしい' },
     filter: '難易度',
@@ -1177,7 +1177,7 @@ export const contentJa: typeof contentEn = {
     moveRange: '1〜{{max}} の整数を入力してください。',
     moveSave: '移動',
     import: {
-      button: '問題をインポート',
+      button: 'インポート',
       title: 'このクイズに問題をインポート',
       hint: 'クイズファイルを選んでください。ファイルの問題が最後の問題の後に、一度に {{batch}} 問ずつ追加されます。各回は個別に保存され、取り消せます。',
       checking: 'ファイルを確認しています…',

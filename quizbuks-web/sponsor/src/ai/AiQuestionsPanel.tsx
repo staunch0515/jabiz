@@ -62,6 +62,7 @@ import {
 } from './api'
 import { AI_CODE, AI_KINDS, AI_LANGUAGES, AI_LIMITS, DIFFICULTIES } from './ids'
 import './messages'
+import '../content/editorMessages'
 import { playSound } from '../qb/sound'
 
 export const AI_QUERY = ['qb', 'ai'] as const
@@ -454,7 +455,12 @@ export function failureText(t: (key: string) => string, code: string | null): st
  * runs (looked at every five seconds for at most five minutes, and not after the page is left), its candidates to
  * review, or why it failed.
  */
-export function AiQuestionsPanel({ quiz, materials }: { quiz: Quiz; materials: Material[] }) {
+export function AiQuestionsPanel({ quiz, materials, part = 'whole' }: { quiz: Quiz; materials: Material[]
+  /**
+   * Q119o (S9): the editor draws the button in the questions' header ("AI 出题 · 本月还能出约 300 题", `button`) and
+   * the job's card under it (`card`, only while there is a job); `whole` is both, as before.
+   */
+  part?: 'whole' | 'button' | 'card' }) {
   const { t } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const queryClient = useQueryClient()
@@ -479,7 +485,25 @@ export function AiQuestionsPanel({ quiz, materials }: { quiz: Quiz; materials: M
   // Q78: nothing going on (no job, or one already closed): one line with the button; the card opens for a job.
   const busy = running || (latest != null && ['READY', 'FAILED', 'EXPIRED'].includes(latest.status))
     || (latest?.status === 'CANCELLED' && !latest.finishedAt)
-  const request = (
+  const questionsLeft = usage.data?.questionsLeft
+  if (part === 'button') {
+    if (usage.isSuccess && !enabled) {
+      return <span className="text-muted-foreground text-sm" data-testid="ai-off">{t('ai.off')}</span>
+    }
+    return (
+      <>
+        <Button variant="outline" disabled={!usage.isSuccess || running || editing.stale || remaining === 0}
+          data-testid="ai-generate" onClick={() => setAsking(true)}>
+          <Sparkles aria-hidden />
+          {questionsLeft != null ? t('quizEditor.questions.ai', { count: questionsLeft })
+            : t('quizEditor.questions.aiPlain')}
+        </Button>
+        {asking && <RequestDialog quiz={quiz} materials={materials}
+          maxCount={usage.data?.maxCount ?? AI_LIMITS.maxCount} open onOpenChange={setAsking} />}
+      </>
+    )
+  }
+  const request = part === 'card' ? null : (
     <>
       {usage.isError && <p className="text-destructive text-sm">{tQb('failed')}</p>}
       {usage.isSuccess && !enabled && <p className="text-muted-foreground text-sm" data-testid="ai-off">{t('ai.off')}</p>}
@@ -504,6 +528,7 @@ export function AiQuestionsPanel({ quiz, materials }: { quiz: Quiz; materials: M
     maxCount={usage.data?.maxCount ?? AI_LIMITS.maxCount} open onOpenChange={setAsking} />
 
   if (!busy) {
+    if (part === 'card') return null
     return (
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="ai-panel" data-status={latest?.status ?? 'NONE'}
         data-collapsed="true">

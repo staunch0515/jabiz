@@ -166,6 +166,21 @@ class AiCostControlIT extends AiItSupport {
     }
 
     @Test
+    void theMonthsRemainingTokensAreSaidAsQuestionsRoundedDownToTens() {
+        // Q119o (S9, "AI 出题 · 本月还能出约 300 题"): remaining ÷ qb.ai.question.tokens-per-question, down to tens.
+        String token = sponsorFull(SPONSOR_A);
+        setParam(QbParams.AI_TOKENS_PER_QUESTION, "6000");
+        Map<String, Object> usage = items("qb.sponsor.ai-usage", token, body("params",
+            Map.of("at", clock.instant().toString()))).getFirst();
+        long remaining = number(usage.get("remainingTokens"));
+        assertThat(number(usage.get("questionsLeft"))).isEqualTo(remaining / 6000 / 10 * 10);
+        setParam(QbParams.AI_TOKENS_PER_QUESTION, "7");
+        assertThat(number(items("qb.sponsor.ai-usage", token, body("params", Map.of("at", clock.instant().toString())))
+            .getFirst().get("questionsLeft"))).isEqualTo(remaining / 7 / 10 * 10);
+        setParam(QbParams.AI_TOKENS_PER_QUESTION, "6000");
+    }
+
+    @Test
     void switchingOffStopsNewRequestsAndAnOperatorStopsTheQueuedOnes() {
         String sponsor = newSponsor("ai-stop-" + UUID.randomUUID());
         String token = sponsorFull(sponsor);

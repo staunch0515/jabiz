@@ -39,6 +39,9 @@
   --qb-outline: #cfd9d6;
   --qb-reward: #e3b23c;
   --qb-reward-foreground: #6e4d00;
+  /* A caution panel (S14 "学者会碰到的 3 处"): a warm fill and the text that reads on it. */
+  --qb-caution: #fbe9d6;
+  --qb-caution-foreground: #5a2a00;
   /* The first chart series is the brand green; the second the coin amber, so two series stay apart (also for
      colour-vision deficiency, where the platform's two greens would not). */
   --chart-1: #0f6b5c;
@@ -93,6 +96,8 @@
   --qb-outline: #3a4240;
   --qb-reward: #e3b23c;
   --qb-reward-foreground: #f0c75e;
+  --qb-caution: #3a2412;
+  --qb-caution-foreground: #f8d3ad;
   --primary: #36ad91;
   --primary-foreground: #04201a;
   --ring: #36ad91;

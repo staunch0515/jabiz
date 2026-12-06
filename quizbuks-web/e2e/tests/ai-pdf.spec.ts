@@ -32,7 +32,7 @@ for (const appearance of ['light', 'dark'] as const) {
 
     // Questions from the article and the PDF: the PDF goes as the file itself.
     await page.getByTestId('tab-questions').click()
-    await page.getByTestId('ai-panel').getByTestId('ai-generate').click()
+    await page.getByTestId('questions-panel').getByTestId('ai-generate').click()
     const ask = page.getByTestId('ai-dialog')
     const materials = ask.getByTestId('ai-material')
     await expect(materials).toHaveCount(2)

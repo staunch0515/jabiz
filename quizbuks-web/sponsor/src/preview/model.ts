@@ -263,9 +263,38 @@ export function draftIn(draft: Draft, language: ContentLanguage): Draft {
   }
 }
 
-/** The preview's screens (Q119c, S14): before answering, answering, and after. */
-export const SCREENS = ['home', 'page', 'questions', 'result'] as const
+/**
+ * The preview's screens (Q119c; Q119o, board S14): before answering the home's card, the start page and the
+ * materials; answering the questions; after it the result, the answers explained and the reward.
+ */
+export const SCREENS = ['home', 'page', 'materials', 'questions', 'result', 'why', 'reward'] as const
 export type Screen = (typeof SCREENS)[number]
+
+/** A run of questions in the screens' list (S14 "第 1–6 题", "第 7 题 · 改过", "第 8–10 题"). */
+export interface QuestionRun {
+  from: number
+  to: number
+  /** The draft changed this question since the version (a changed one is a run of its own). */
+  changed: boolean
+}
+
+/**
+ * The questions as the list of screens groups them (S14): each question the draft changed since its version on its own
+ * line, the questions between them in one run.
+ */
+export function questionRuns(total: number, changed: readonly number[]): QuestionRun[] {
+  const marked = new Set(changed.filter((no) => no >= 1 && no <= total))
+  const runs: QuestionRun[] = []
+  let from = 1
+  for (let no = 1; no <= total; no++) {
+    if (!marked.has(no)) continue
+    if (from < no) runs.push({ from, to: no - 1, changed: false })
+    runs.push({ from: no, to: no, changed: true })
+    from = no + 1
+  }
+  if (from <= total) runs.push({ from, to: total, changed: false })
+  return runs
+}
 
 /**
  * Something a Taker reading the preview's language will meet (Q119c, S14): a text the language does not have (the base
@@ -288,7 +317,7 @@ export function gapText(t: (key: string, values?: Record<string, unknown>) => st
   const name = language ? t(`preview.languageNames.${language}`) : ''
   if (gap.kind === 'explanation') return t('preview.gap.explanation', { n: gap.question })
   if (gap.question === null) return t(`preview.gap.${gap.screen === 'home' ? 'title' : 'intro'}`, { language: name })
-  return gap.screen === 'result' ? t('preview.gap.explanationText', { n: gap.question, language: name })
+  return gap.screen === 'why' ? t('preview.gap.explanationText', { n: gap.question, language: name })
     : t('preview.gap.question', { n: gap.question, language: name })
 }
 
@@ -304,8 +333,8 @@ function questionGaps(no: number, scored: boolean, base: { stem: string | null; 
     if (missing.some(Boolean)) gaps.push({ screen: 'questions', kind: 'translation', question: no })
   }
   if (scored) {
-    if (blank(base.explanation)) gaps.push({ screen: 'result', kind: 'explanation', question: no })
-    else if (shown && blank(shown('explanation'))) gaps.push({ screen: 'result', kind: 'translation', question: no })
+    if (blank(base.explanation)) gaps.push({ screen: 'why', kind: 'explanation', question: no })
+    else if (shown && blank(shown('explanation'))) gaps.push({ screen: 'why', kind: 'translation', question: no })
   }
   return gaps
 }

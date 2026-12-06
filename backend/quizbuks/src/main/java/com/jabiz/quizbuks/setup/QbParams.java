@@ -108,6 +108,11 @@ public final class QbParams {
     public static final String AI_SPONSOR_DAILY_JOBS = "qb.ai.sponsor.daily-jobs";
     public static final String AI_SPONSOR_MONTHLY_TOKENS = "qb.ai.sponsor.monthly-tokens";
     public static final String AI_GLOBAL_MONTHLY_TOKENS = "qb.ai.global.monthly-tokens";
+    /**
+     * Q119o (S9, "AI 出题 · 本月还能出约 300 题"): about how many tokens one AI question takes, only to say the month's
+     * remaining tokens as questions (an estimate: the limit itself stays in tokens).
+     */
+    public static final String AI_TOKENS_PER_QUESTION = "qb.ai.question.tokens-per-question";
     /** Days candidates wait for the sponsor's review before they are cleared (A-6). Not controlled. */
     public static final String AI_EXPIRE_DAYS = "qb.ai.candidates.expire-days";
     /** Dollars per million tokens, only for the administrators' estimate (A-8: nothing is billed). Not controlled. */
@@ -898,6 +903,8 @@ public final class QbParams {
         new Param(AI_SPONSOR_MONTHLY_TOKENS, TOKENS, "2000000",
             "AI tokens (input and output) one sponsor may use a month"),
         new Param(AI_GLOBAL_MONTHLY_TOKENS, TOKENS, "50000000", "AI tokens all sponsors together may use a month"),
+        new Param(AI_TOKENS_PER_QUESTION, TOKENS, "6000",
+            "About how many AI tokens one question takes (the editor says the month's remaining tokens as questions)"),
         // Q48c: AI prospecting.
         new Param(PROSPECT_ENABLED, BOOL, false, "Whether AI prospecting runs (finding and researching businesses)"),
         new Param(PROSPECT_MODEL, Map.of("type", "code", "dictUrn", "urn:jabiz:dict:quizbuks:ai-model",
