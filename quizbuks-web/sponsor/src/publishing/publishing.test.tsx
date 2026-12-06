@@ -1807,7 +1807,7 @@ describe('customer matching (Q47)', () => {
     // 「＋ 加条件」 is always open: every item under where it comes from, those in use too, found by its name.
     const offered = within(screen.getByTestId('audience-add')).getByRole('group', { name: "From the Taker's profile" })
     expect(within(offered).getAllByRole('button').map((b) => b.textContent))
-      .toEqual(['Country or region of residence', 'Gender', 'Age', 'Occupation', 'Interests'])
+      .toEqual(['Country or region of residence', 'Gender', 'Age', 'Occupation', 'Interests', 'City', 'Language used'])
     expect(screen.getByTestId('audience-age-on')).toHaveAttribute('data-added', 'true')
     await userEvent.type(screen.getByTestId('audience-find'), 'gen')
     expect(within(offered).getAllByRole('button').map((b) => b.textContent)).toEqual(['Gender'])

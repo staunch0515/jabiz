@@ -1766,8 +1766,10 @@ export function conditionsOf(rows: readonly Row[]): Condition[] {
   const builtIn = CRITERIA.flatMap((criterion) => {
     const condition = byKey.get(criterion.key)
     if (!condition) return []
+    // Q119r: an open set's options (cities, achievements) as stored, in a steady order.
     return [condition.options
-      ? { ...condition, options: criterion.options.filter((option) => condition.options!.includes(option)) }
+      ? { ...condition, options: criterion.open ? [...condition.options].sort()
+        : criterion.options.filter((option) => condition.options!.includes(option)) }
       : condition]
   })
   // Q119d: the Sponsor's custom items' conditions (c-…), after the built-in ones; their options as stored.

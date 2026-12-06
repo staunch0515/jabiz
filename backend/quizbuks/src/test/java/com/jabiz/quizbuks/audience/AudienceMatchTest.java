@@ -51,4 +51,17 @@ class AudienceMatchTest {
         // The same birth year is a year older a year later.
         assertThat(AudienceMatch.matches(twenties, List.of(new ProfileRow("age", null, 1997)), YEAR + 1)).isFalse();
     }
+
+    @Test
+    void q119rMonthsSinceReadsTheMonthNumberAtTheMonth() {
+        // Became a scholar in 2026-06: in 2026-12 that is 6 months.
+        int june = AudienceCriterion.monthNumber(java.time.YearMonth.of(2026, 6));
+        List<ConditionRow> atLeastSix = List.of(new ConditionRow("tenure", null, 6, AudienceCriteria.MAX_TENURE_MONTHS));
+        List<ProfileRow> taker = List.of(new ProfileRow("tenure", null, june));
+        assertThat(AudienceMatch.matches(atLeastSix, taker, java.time.YearMonth.of(2026, 12))).isTrue();
+        assertThat(AudienceMatch.matches(atLeastSix, taker, java.time.YearMonth.of(2026, 11))).isFalse();
+        // Across a year.
+        assertThat(AudienceMatch.matches(List.of(new ConditionRow("tenure", null, 7, 7)), taker,
+            java.time.YearMonth.of(2027, 1))).isTrue();
+    }
 }

@@ -1,10 +1,14 @@
 import { Button, Checkbox, cn, Input, Label, Popover, PopoverContent, PopoverTrigger, Select, SelectContent, SelectItem,
   SelectTrigger, SelectValue } from '@jabiz/ui'
 import { Plus, X } from 'lucide-react'
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { criterionOfItem, CUSTOM_ITEMS_PATH, isCustomKey, itemName, optionName, textIn, type CustomItem } from '../criteria/api'
 import { CRITERIA, type Condition, type Criterion } from '../qb/audience'
+import { CITIES, cityKey, cityName, cityOfKey } from '../qb/cities'
+import { useBuiltInValues } from './conditionValues'
+// The values' join (rows.publication.itemsJoin).
+import '../rows/messages'
 import { QB } from '../qb/messages'
 import { Link } from '../qb/router'
 import { SPONSOR } from '../messages'
@@ -103,15 +107,20 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
   }))
   const turnOn = (criterion: Criterion) => put(criterion.key, criterion.kind === 'RANGE'
     ? (isCustomKey(criterion.key) ? { key: criterion.key, min: criterion.min, max: criterion.max }
-      : { key: criterion.key, min: 20, max: 39 })
+      // Q119r: 「至少 N」 (成为学者多久, 一共合格几次): the least, up to the criterion's bound.
+      : criterion.atLeast ? { key: criterion.key, min: 1, max: criterion.max }
+        : { key: criterion.key, min: 20, max: 39 })
     : { key: criterion.key, options: [] })
+  // Q119r: the platform's achievements, read once a condition names them (their names, and the editor's list).
+  const builtIn = useBuiltInValues(value.some((condition) => condition.key === 'platformAchievement'))
+  const achievements = builtIn.achievements
   const labelOf = (key: string) => {
     const item = itemOf(key)
     return item ? itemName(item, lang) : tQb(`audience.${key}`)
   }
   const optionLabel = (key: string, option: string) => {
     const item = itemOf(key)
-    return item ? optionName(item, option, lang) : tQb(`audience.${key}Options.${option}`)
+    return item ? optionName(item, option, lang) : builtIn.option(key, option)
   }
   const ruleOf = (key: string) => rules?.find((rule) => rule.ruleKey === ruleKeyOf(key))
   const priceOf = (criterion: Criterion) => {
@@ -126,6 +135,9 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
       </span>
     ) : null
   }
+  const addable = (criterion: Criterion): Addable => ({
+    key: criterion.key, label: labelOf(criterion.key), price: priceOf(criterion),
+    closed: ruleOf(criterion.key)?.enabled === false, added: !!find(criterion.key), onAdd: () => turnOn(criterion) })
   const active = all.filter((criterion) => find(criterion.key))
   // The last row leaves what the count says, 「约 640 人」: 「剩 约 640」 (board S11).
   const lastKey = active.length > 0 ? active[active.length - 1].key : 'regions'
@@ -137,7 +149,8 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
   const valuesOf = (criterion: Criterion, condition: Condition, comparison: Comparison): string[] => {
     if (criterion.kind === 'SET') return (condition.options ?? []).map((option) => optionLabel(criterion.key, option))
     const item = itemOf(criterion.key)
-    const unit = item ? textIn(item.unit, lang) : t('publishing.audience.years')
+    const unit = item ? textIn(item.unit, lang)
+      : criterion.atLeast ? t(`publishing.audience.${criterion.atLeast}`) : t('publishing.audience.years')
     if (comparison === 'atLeast') return condition.min == null ? [] : [t('publishing.audience.oneValue', { n: condition.min, unit })]
     if (comparison === 'atMost') return condition.max == null ? [] : [t('publishing.audience.oneValue', { n: condition.max, unit })]
     return condition.min == null || condition.max == null ? []
@@ -227,13 +240,26 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
     const item = itemOf(criterion.key)
     const closed = ruleOf(criterion.key)?.enabled === false
     const comparison: Comparison = criterion.kind === 'SET' ? (criterion.multiple ? 'anyOf' : 'oneOf')
-      : custom ? comparisonOf(condition, criterion) : 'between'
-    const comparisons: Comparison[] = criterion.kind === 'SET' ? [comparison]
+      : custom ? comparisonOf(condition, criterion) : criterion.atLeast ? 'atLeast' : 'between'
+    const comparisons: Comparison[] = criterion.kind === 'SET' || (!custom && criterion.atLeast) ? [comparison]
       : custom ? ['atLeast', 'atMost', 'between'] : ['between']
-    const unit = item ? textIn(item.unit, lang) : ''
-    const editor = criterion.kind === 'SET'
+    const unit = item ? textIn(item.unit, lang) : criterion.atLeast ? t(`publishing.audience.${criterion.atLeast}`) : ''
+    const pickOptions = (options: string[]) => put(criterion.key, { key: criterion.key, options })
+    // Q119r: the values of the new items are not drawn (S11 draws the chips only): built like the others' popovers.
+    const editor = criterion.key === 'city'
+      ? <CityPicker label={label} chosen={condition.options ?? []} disabled={disabled} onPick={pickOptions} />
+      : criterion.key === 'platformAchievement'
+        ? (achievements.data === undefined
+          ? <p className="text-muted-foreground text-sm">{t('publishing.audience.loadingAchievements')}</p>
+          : achievements.data.length === 0 && (condition.options ?? []).length === 0
+            ? <p className="text-muted-foreground text-sm" data-testid="audience-platformAchievement-none">
+              {t('publishing.audience.noAchievements')}</p>
+            : checkboxes(criterion.key, label, [...new Set([...achievements.data.map((a) => a.achievementId),
+              ...(condition.options ?? [])])], condition.options ?? [], (option) => optionLabel(criterion.key, option),
+            pickOptions))
+      : criterion.kind === 'SET'
       ? checkboxes(criterion.key, label, criterion.options, condition.options ?? [],
-        (option) => optionLabel(criterion.key, option), (options) => put(criterion.key, { key: criterion.key, options }))
+        (option) => optionLabel(criterion.key, option), pickOptions)
       : (
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-end gap-3">
@@ -243,7 +269,8 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
                   <Label htmlFor={`${id}-${criterion.key}-${bound}`} className="font-normal">
                     {comparison === 'between' ? t(`publishing.audience.${bound}`) : label}
                   </Label>
-                  <Input id={`${id}-${criterion.key}-${bound}`} inputMode="numeric" maxLength={custom ? 6 : 3}
+                  <Input id={`${id}-${criterion.key}-${bound}`} inputMode="numeric"
+                    maxLength={custom ? 6 : String(criterion.max ?? 999).length}
                     className="w-24" disabled={disabled} data-testid={`audience-${criterion.key}-${bound}`}
                     value={condition[bound] == null ? '' : String(condition[bound])}
                     onChange={(event) => {
@@ -255,12 +282,14 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
           </div>
           <p className="text-muted-foreground text-xs">
             {custom ? t('publishing.audience.numberHint', { min: criterion.min, max: criterion.max, unit })
-              : t('publishing.audience.rangeHint', { min: criterion.min, max: criterion.max })}
+              : criterion.atLeast ? t('publishing.audience.atLeastHint', { min: criterion.min, max: criterion.max, unit })
+                : t('publishing.audience.rangeHint', { min: criterion.min, max: criterion.max })}
           </p>
         </div>
       )
     rows.push(row({ key: criterion.key, label,
-      source: custom ? t('publishing.audience.fromCustom') : t('publishing.audience.fromProfile'),
+      source: custom ? t('publishing.audience.fromCustom')
+        : criterion.group === 'platform' ? t('publishing.audience.fromPlatform') : t('publishing.audience.fromProfile'),
       comparison, comparisons, values: valuesOf(criterion, condition, comparison), editor,
       onComparison: (next) => {
         const lo = criterion.min ?? 0
@@ -295,14 +324,11 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
         profile={[
           ...(regions ? [{ key: 'regions', label: t('publishing.audience.regionsItem'), price: null, closed: false,
             added: showRegions, onAdd: () => setRegionsOn(true) }] : []),
-          ...all.filter((criterion) => !isCustomKey(criterion.key)).map((criterion) => ({
-            key: criterion.key, label: labelOf(criterion.key), price: priceOf(criterion),
-            closed: ruleOf(criterion.key)?.enabled === false, added: !!find(criterion.key), onAdd: () => turnOn(criterion) })),
+          ...all.filter((criterion) => !isCustomKey(criterion.key) && criterion.group !== 'platform').map(addable),
         ]}
+        platform={all.filter((criterion) => !isCustomKey(criterion.key) && criterion.group === 'platform').map(addable)}
         custom={all.filter((criterion) => isCustomKey(criterion.key)
-          && (itemOf(criterion.key)?.status === 'ACTIVE' || !!find(criterion.key))).map((criterion) => ({
-          key: criterion.key, label: labelOf(criterion.key), price: priceOf(criterion),
-          closed: ruleOf(criterion.key)?.enabled === false, added: !!find(criterion.key), onAdd: () => turnOn(criterion) }))} />
+          && (itemOf(criterion.key)?.status === 'ACTIVE' || !!find(criterion.key))).map(addable)} />
       {(countLine || used.length > 0) && (
         <div className="bg-primary/10 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-4 py-3.5"
           data-testid="audience-count-panel">
@@ -329,16 +355,20 @@ interface Addable { key: string; label: string; price: ReactNode; closed: boolea
  * 「＋ 加条件」 as board S11 draws it: a box always open under the conditions, 「找条件项目」 beside its title, then every
  * item in its group's column (those in use too: pressed, they go to their row's values).
  */
-function AddCondition({ disabled, profile, custom, items }: { disabled: boolean; profile: Addable[]; custom: Addable[]
-  items?: readonly CustomItem[] }) {
+function AddCondition({ disabled, profile, platform, custom, items }: { disabled: boolean; profile: Addable[]
+  platform: Addable[]; custom: Addable[]; items?: readonly CustomItem[] }) {
   const { t } = useTranslation(SPONSOR)
   const id = useId()
   const [q, setQ] = useState('')
   const match = (item: Addable) => item.label.toLowerCase().includes(q.trim().toLowerCase())
+  const searching = q.trim() !== ''
+  // Board S11's groups (在我这里 waits for its items, #827). Q119r: while searching, a group with no item found goes with
+  // its heading (the custom items' 「＋ 新建一个项目」 too).
   const groups = [
     { key: 'profile', name: t('publishing.audience.groups.profile'), list: profile.filter(match) },
+    { key: 'platform', name: t('publishing.audience.groups.platform'), list: platform.filter(match) },
     ...(items !== undefined ? [{ key: 'custom', name: t('publishing.audience.groups.custom'), list: custom.filter(match) }] : []),
-  ]
+  ].filter((group) => group.list.length > 0 || (!searching && (group.key !== 'platform' || platform.length > 0)))
   const pick = (item: Addable) => {
     if (!item.added) item.onAdd()
     // Added (now or before): on to its row's values, to set or change them.
@@ -376,9 +406,72 @@ function AddCondition({ disabled, profile, custom, items }: { disabled: boolean;
           </div>
         ))}
       </div>
-      {groups.every((group) => group.list.length === 0) && q.trim() !== '' && (
+      {groups.length === 0 && searching && (
         <p className="text-muted-foreground text-sm">{t('publishing.audience.notFound')}</p>
       )}
+    </div>
+  )
+}
+
+/**
+ * Q119r: the cities a condition 「城市」 names (not drawn on S11; built like the other values' popovers): the chosen ones,
+ * then, while nothing is searched, each country's popular cities; a search finds any city of the list by any of its
+ * names. A city is named by `cityKey`, as the profile save writes it.
+ */
+function CityPicker({ label, chosen, disabled, onPick }: { label: string; chosen: readonly string[]; disabled: boolean
+  onPick: (keys: string[]) => void }) {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const id = useId()
+  const lang = i18n.language
+  const [q, setQ] = useState('')
+  const countryName = useMemo(() => {
+    const names = new Intl.DisplayNames([lang], { type: 'region' })
+    return (code: string) => names.of(code) ?? code
+  }, [lang])
+  const wanted = q.trim().toLocaleLowerCase()
+  const shown = Object.entries(CITIES).map(([country, list]) => ({
+    country,
+    cities: (wanted === ''
+      ? list.hot.map((zh) => list.cities.find((city) => city.zh === zh)!).filter(Boolean)
+      : list.cities.filter((city) => [city.zh, city.en, city.ja].some((name) => name.toLocaleLowerCase().includes(wanted))))
+      .map((city) => ({ key: cityKey(country, city), name: cityName(city, lang) })),
+  }))
+  const found = shown.some((group) => group.cities.length > 0)
+  // The chosen ones are listed first: a country whose cities found are all chosen goes with its heading.
+  const groups = shown.map((group) => ({ ...group, cities: group.cities.filter((city) => !chosen.includes(city.key)) }))
+    .filter((group) => group.cities.length > 0)
+  const nameOf = (key: string) => {
+    const city = cityOfKey(key)
+    return city ? cityName(city, lang) : key.slice(key.indexOf(':') + 1)
+  }
+  const box = (key: string, name: string) => (
+    <div key={key} className="flex items-center gap-2">
+      <Checkbox id={`${id}-${key}`} checked={chosen.includes(key)} disabled={disabled} data-testid={`audience-city-${key}`}
+        onCheckedChange={(checked) => onPick(checked === true ? [...chosen.filter((k) => k !== key), key]
+          : chosen.filter((k) => k !== key))} />
+      <Label htmlFor={`${id}-${key}`} className="font-normal">{name}</Label>
+    </div>
+  )
+  return (
+    <div role="group" aria-label={label} className="flex w-[min(28rem,calc(100vw-4rem))] flex-col gap-3">
+      <Input value={q} onChange={(event) => setQ(event.target.value)} placeholder={t('publishing.audience.findCity')}
+        aria-label={t('publishing.audience.findCity')} data-testid="audience-city-find" className="h-9 rounded-full" />
+      <div className="flex max-h-72 flex-col gap-3 overflow-y-auto">
+        {chosen.length > 0 && (
+          <div className="flex flex-wrap gap-x-5 gap-y-2" data-testid="audience-city-chosen">
+            {chosen.map((key) => box(key, nameOf(key)))}
+          </div>
+        )}
+        {groups.map((group) => (
+          <div key={group.country} role="group" aria-label={countryName(group.country)} className="flex flex-col gap-1.5">
+            <span className="text-muted-foreground text-xs font-semibold">{countryName(group.country)}</span>
+            <div className="grid grid-cols-2 gap-x-5 gap-y-2 sm:grid-cols-3">
+              {group.cities.map((city) => box(city.key, city.name))}
+            </div>
+          </div>
+        ))}
+        {!found && <p className="text-muted-foreground text-sm">{t('publishing.audience.noCity')}</p>}
+      </div>
     </div>
   )
 }
@@ -454,15 +547,16 @@ export function useConditionLine(items: readonly CustomItem[] | undefined) {
   const { t, i18n } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const lang = i18n.language
+  const builtIn = useBuiltInValues()
   return (condition: Condition) => {
     const item = items?.find((i) => i.criterionKey === condition.key)
     const label = item ? itemName(item, lang) : tQb(`audience.${condition.key}`)
-    const unit = item ? textIn(item.unit, lang) : t('publishing.audience.years')
-    const values = condition.options
-      ? condition.options.map((option) => (item ? optionName(item, option, lang) : tQb(`audience.${condition.key}Options.${option}`)))
-        .join(t('rows.publication.itemsJoin'))
-      : condition.min != null && condition.max != null
-        ? t('publishing.audience.rangeValue', { min: condition.min, max: condition.max, unit }) : ''
+    const unit = item ? textIn(item.unit, lang) : ''
+    const values = !item ? builtIn.values(condition).join(t('rows.publication.itemsJoin'))
+      : condition.options
+        ? condition.options.map((option) => optionName(item, option, lang)).join(t('rows.publication.itemsJoin'))
+        : condition.min != null && condition.max != null
+          ? t('publishing.audience.rangeValue', { min: condition.min, max: condition.max, unit }) : ''
     return values ? t('publishing.sectionLine.condition', { item: label, values }) : label
   }
 }

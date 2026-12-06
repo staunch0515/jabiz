@@ -1,8 +1,10 @@
 /*---
 id: qb.app.feed
 description: The publications a taker can answer now (U-10 – U-14), newest first; searched by name and title
-entities: [SysParam, QbRegionException, QbUserSettings, QbTopic, QbBlock, QbExposure, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbPublicationOwner, QbAttempt, QbProfileAttribute, QbPublicationCriterion, QbSponsorCriterion, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation]
+entities: [SysParam, QbRegionException, QbUserSettings, QbTopic, QbBlock, QbExposure, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbPublicationOwner, QbAttempt, QbProfileAttribute, QbPublicationCriterion, QbSponsorCriterion, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation, SecUser, QbProfile]
 datasets:
+  QbProfile: urn:jabiz:dataset:me:QbProfile
+  SecUser: urn:jabiz:dataset:me:SecUser
   SysParam: urn:jabiz:dataset:now:SysParam
   QbRegionException: urn:jabiz:dataset:public:QbRegionException
   QbUserSettings: urn:jabiz:dataset:me:QbUserSettings
@@ -113,6 +115,54 @@ permissions: [qb.play]
 -- The counters are two rows (Q10a4): the starts' side s and the completions' side n, read here in one statement, so
 -- that they come from one snapshot (never fewer starts than completions): in progress s.starts - n.completions,
 -- reserved s.reservedTotal - n.released.
+-- Q119r: the rows matching reads: what takers told (and their city), and the derived criteria worked out from their
+-- account and what they did (audience.AudienceDerived is the one definition; AudienceIT compares): the account's
+-- language (else the application's default, AudienceCriteria.FALLBACK_LANGUAGE), the month they became a scholar (the
+-- first lighting not revoked of the node qb.tree.gate.scholar-node names, else their profile's creation; year * 12 +
+-- month - 1 in UTC), the publications they passed (their own attempts, at most 1000) and the official Sponsor's
+-- achievements they hold. Stored rows of those keys are never written; they are left out all the same.
+WITH official AS (
+    SELECT nullif(trim(CAST(op.{{SysParam.value}} AS text)), '') AS o_owner
+    FROM {{SysParam}} op
+    WHERE op.{{SysParam.paramKey}} = 'qb.achievement.official-owner'
+), scholar_gate AS (
+    SELECT split_part(gp.{{SysParam.value}}, '/', 1) AS g_tree, split_part(gp.{{SysParam.value}}, '/', 2) AS g_node
+    FROM {{SysParam}} gp
+    WHERE gp.{{SysParam.paramKey}} = 'qb.tree.gate.scholar-node'
+      AND gp.{{SysParam.value}} ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+), mr AS (
+    SELECT pa.{{QbProfileAttribute.criterionKey}} AS m_key, pa.{{QbProfileAttribute.valueCode}} AS m_code,
+           pa.{{QbProfileAttribute.valueNumber}} AS m_number
+    FROM {{QbProfileAttribute}} pa
+    WHERE pa.{{QbProfileAttribute.criterionKey}} NOT IN ('language', 'tenure', 'passes', 'platformAchievement')
+    UNION ALL
+    SELECT 'language', lower(split_part(replace(coalesce(nullif(trim(au.{{SecUser.locale}}), ''), 'en'), '_', '-'), '-', 1)),
+           NULL
+    FROM {{SecUser}} au
+    UNION ALL
+    SELECT 'tenure', NULL,
+           CAST(EXTRACT(YEAR FROM s.since AT TIME ZONE 'UTC') * 12 + EXTRACT(MONTH FROM s.since AT TIME ZONE 'UTC') - 1
+                AS numeric)
+    FROM (SELECT coalesce((SELECT min(gl.{{QbTreeLit.litAt}})
+                           FROM {{QbTreeLit}} gl
+                           JOIN scholar_gate sg ON gl.{{QbTreeLit.treeId}} = sg.g_tree AND gl.{{QbTreeLit.nodeId}} = sg.g_node
+                           WHERE gl.{{QbTreeLit.subjectKind}} = 'USER'
+                             AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} gr
+                                             WHERE gr.{{QbTreeLitRevocation.litId}} = CAST(gl.{{QbTreeLit.litId}} AS text))),
+                          mp.{{QbProfile.createdAt}}) AS since
+          FROM {{QbProfile}} mp) s
+    UNION ALL
+    SELECT 'passes', NULL, CAST(least(count(DISTINCT pt.{{QbAttempt.publicationId}}), 1000) AS numeric)
+    FROM {{QbAttempt}} pt
+    WHERE pt.{{QbAttempt.passed}} IS TRUE AND pt.{{QbAttempt.onBehalfOf}} IS NULL
+    UNION ALL
+    SELECT 'platformAchievement', CAST(oa.{{QbAchievementAward.achievementId}} AS text), NULL
+    FROM {{QbAchievementAward}} oa
+    JOIN official o ON o.o_owner = oa.{{QbAchievementAward.ownerId}}
+    WHERE oa.{{QbAchievementAward.subjectKind}} = 'USER'
+      AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} orv
+                      WHERE orv.{{QbAchievementAwardRevocation.awardId}} = CAST(oa.{{QbAchievementAward.awardId}} AS text))
+)
 SELECT
     c.{{QbPublicationCard.publicationId}}  AS publicationId,
     -- Q73b: the texts in the language shown (the card's translations), else the card's own.
@@ -172,8 +222,8 @@ SELECT
                FROM {{QbPublicationCriterion}} pc
                WHERE pc.{{QbPublicationCriterion.publicationId}} = c.{{QbPublicationCard.publicationId}}
                  AND pc.{{QbPublicationCriterion.criterionKey}} LIKE 'c-%'
-                 AND NOT EXISTS (SELECT 1 FROM {{QbProfileAttribute}} pa
-                                 WHERE pa.{{QbProfileAttribute.criterionKey}} = pc.{{QbPublicationCriterion.criterionKey}})
+                 AND NOT EXISTS (SELECT 1 FROM mr pa
+                                 WHERE pa.m_key = pc.{{QbPublicationCriterion.criterionKey}})
                  AND EXISTS (SELECT 1 FROM {{QbSponsorCriterion}} si
                              WHERE si.{{QbSponsorCriterion.criterionKey}} = pc.{{QbPublicationCriterion.criterionKey}}
                                AND si.{{QbSponsorCriterion.status}} = 'ACTIVE'))
@@ -330,32 +380,36 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
           WHERE pc.{{QbPublicationCriterion.publicationId}} = c.{{QbPublicationCard.publicationId}}
           GROUP BY pc.{{QbPublicationCriterion.criterionKey}}
           HAVING NOT bool_or(EXISTS (
-          SELECT 1 FROM {{QbProfileAttribute}} pa
-          WHERE pa.{{QbProfileAttribute.criterionKey}} = pc.{{QbPublicationCriterion.criterionKey}}
-            AND (pa.{{QbProfileAttribute.valueCode}} = pc.{{QbPublicationCriterion.valueCode}}
+          SELECT 1 FROM mr pa
+          WHERE pa.m_key = pc.{{QbPublicationCriterion.criterionKey}}
+            AND (pa.m_code = pc.{{QbPublicationCriterion.valueCode}}
                  OR (pc.{{QbPublicationCriterion.minValue}} IS NOT NULL
                      AND CASE pc.{{QbPublicationCriterion.measure}}
                              WHEN 'YEARS_SINCE' THEN EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC')
-                                 - pa.{{QbProfileAttribute.valueNumber}}
-                             ELSE pa.{{QbProfileAttribute.valueNumber}} END
+                                 - pa.m_number
+                             WHEN 'MONTHS_SINCE' THEN EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC') * 12
+                                 + EXTRACT(MONTH FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC') - 1 - pa.m_number
+                             ELSE pa.m_number END
                          BETWEEN pc.{{QbPublicationCriterion.minValue}} AND pc.{{QbPublicationCriterion.maxValue}})))))
         AND NOT EXISTS (
           SELECT 1 FROM {{QbPublicationCriterion}} pc
           WHERE pc.{{QbPublicationCriterion.publicationId}} = c.{{QbPublicationCard.publicationId}}
           GROUP BY pc.{{QbPublicationCriterion.criterionKey}}
           HAVING NOT bool_or(EXISTS (
-          SELECT 1 FROM {{QbProfileAttribute}} pa
-          WHERE pa.{{QbProfileAttribute.criterionKey}} = pc.{{QbPublicationCriterion.criterionKey}}
-            AND (pa.{{QbProfileAttribute.valueCode}} = pc.{{QbPublicationCriterion.valueCode}}
+          SELECT 1 FROM mr pa
+          WHERE pa.m_key = pc.{{QbPublicationCriterion.criterionKey}}
+            AND (pa.m_code = pc.{{QbPublicationCriterion.valueCode}}
                  OR (pc.{{QbPublicationCriterion.minValue}} IS NOT NULL
                      AND CASE pc.{{QbPublicationCriterion.measure}}
                              WHEN 'YEARS_SINCE' THEN EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC')
-                                 - pa.{{QbProfileAttribute.valueNumber}}
-                             ELSE pa.{{QbProfileAttribute.valueNumber}} END
+                                 - pa.m_number
+                             WHEN 'MONTHS_SINCE' THEN EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC') * 12
+                                 + EXTRACT(MONTH FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC') - 1 - pa.m_number
+                             ELSE pa.m_number END
                          BETWEEN pc.{{QbPublicationCriterion.minValue}} AND pc.{{QbPublicationCriterion.maxValue}}))))
                  AND NOT (pc.{{QbPublicationCriterion.criterionKey}} LIKE 'c-%'
-                          AND NOT EXISTS (SELECT 1 FROM {{QbProfileAttribute}} pa
-                                          WHERE pa.{{QbProfileAttribute.criterionKey}}
+                          AND NOT EXISTS (SELECT 1 FROM mr pa
+                                          WHERE pa.m_key
                                                 = pc.{{QbPublicationCriterion.criterionKey}})
                           -- Only an item the caller can still answer (a disabled one cannot be, Q119d §3.1).
                           AND EXISTS (SELECT 1 FROM {{QbSponsorCriterion}} si
@@ -367,14 +421,16 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
           WHERE pc.{{QbPublicationCriterion.publicationId}} = c.{{QbPublicationCard.publicationId}}
           GROUP BY pc.{{QbPublicationCriterion.criterionKey}}
           HAVING NOT bool_or(EXISTS (
-          SELECT 1 FROM {{QbProfileAttribute}} pa
-          WHERE pa.{{QbProfileAttribute.criterionKey}} = pc.{{QbPublicationCriterion.criterionKey}}
-            AND (pa.{{QbProfileAttribute.valueCode}} = pc.{{QbPublicationCriterion.valueCode}}
+          SELECT 1 FROM mr pa
+          WHERE pa.m_key = pc.{{QbPublicationCriterion.criterionKey}}
+            AND (pa.m_code = pc.{{QbPublicationCriterion.valueCode}}
                  OR (pc.{{QbPublicationCriterion.minValue}} IS NOT NULL
                      AND CASE pc.{{QbPublicationCriterion.measure}}
                              WHEN 'YEARS_SINCE' THEN EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC')
-                                 - pa.{{QbProfileAttribute.valueNumber}}
-                             ELSE pa.{{QbProfileAttribute.valueNumber}} END
+                                 - pa.m_number
+                             WHEN 'MONTHS_SINCE' THEN EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC') * 12
+                                 + EXTRACT(MONTH FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC') - 1 - pa.m_number
+                             ELSE pa.m_number END
                          BETWEEN pc.{{QbPublicationCriterion.minValue}} AND pc.{{QbPublicationCriterion.maxValue}})))))
        END)
   -- F-S2b1: a publication bound to a knowledge graph's node is for whoever has lit, now, every node it wants lit before

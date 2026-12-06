@@ -678,7 +678,7 @@ describe('a signed-in Taker', () => {
 
     await waitFor(() => expect(window.location.pathname).toBe('/'))
     expect(posted).toContainEqual({ path: '/api/processes/QB_PROFILE_SAVE/latest', body: {
-      displayName: 'Mei Tanaka', countryCode: 'JP', city: 'Osaka', preferredCurrency: 'JPY', baseRevision: null } })
+      displayName: 'Mei Tanaka', countryCode: 'JP', city: 'Osaka', cityKey: 'JP:大阪', preferredCurrency: 'JPY', baseRevision: null } })
     expect(await screen.findByTestId('home')).toHaveTextContent('Mei Tanaka')
     expect(screen.getByRole('navigation', { name: 'App' })).toBeInTheDocument()
     expect(screen.getByTestId('bottom-bar-home')).toHaveAttribute('aria-current', 'page')
@@ -882,7 +882,7 @@ describe('a signed-in Taker', () => {
     await userEvent.click(screen.getByTestId('profile-save'))
     expect(await screen.findByTestId('profile-saved')).toBeInTheDocument()
     expect(posted).toContainEqual({ path: '/api/processes/QB_PROFILE_SAVE/latest', body: {
-      displayName: 'Mei', countryCode: 'JP', city: 'Kyoto', preferredCurrency: 'EUR', baseRevision: 3 } })
+      displayName: 'Mei', countryCode: 'JP', city: 'Kyoto', cityKey: 'JP:京都', preferredCurrency: 'EUR', baseRevision: 3 } })
   })
 
   it('ties a refusal to the field it names', async () => {

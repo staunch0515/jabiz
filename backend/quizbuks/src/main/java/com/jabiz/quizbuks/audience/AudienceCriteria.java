@@ -24,6 +24,29 @@ public final class AudienceCriteria {
     public static final String AGE = "age";
     public static final String OCCUPATION = "occupation";
     public static final String INTEREST = "interest";
+    /**
+     * Q119r: the taker's city, as the code of the city list's entry ({@code CN:上海}: the country, then the list's
+     * Chinese name, unique in its country where the English is not), written with the profile.
+     */
+    public static final String CITY = "city";
+    /** Q119r: the language of the taker's account (its mail language, else the application's default). */
+    public static final String LANGUAGE = "language";
+    /** Q119r: the months since the taker became a scholar (lit the scholar gate's node, else made their profile). */
+    public static final String TENURE = "tenure";
+    /** Q119r: how many publications the taker has passed, on the whole platform. */
+    public static final String PASSES = "passes";
+    /** Q119r: the platform's achievements (the official Sponsor's) the taker holds now. */
+    public static final String PLATFORM_ACHIEVEMENT = "platformAchievement";
+
+    /**
+     * Q119r: the language an account without one counts as: the application's default
+     * ({@code jabiz.i18n.default-locale}, which {@code AudienceLanguageCheck} compares at startup); the templates
+     * write the same.
+     */
+    public static final String FALLBACK_LANGUAGE = "en";
+    /** Q119r: the most months and passes a condition names; a taker's number above it counts as it. */
+    public static final int MAX_TENURE_MONTHS = 1200;
+    public static final int MAX_PASSES = 1000;
 
     /** The youngest age a taker's birth year may give (the terms' minimum age). */
     public static final int MIN_AGE = 13;
@@ -39,8 +62,23 @@ public final class AudienceCriteria {
         AudienceCriterion.range(AGE, MIN_AGE, 100, AudienceCriterion.Measure.YEARS_SINCE, "audience.age"),
         AudienceCriterion.options(OCCUPATION, false, "audience.occupation", "STUDENT", "EMPLOYEE", "CIVIL_SERVANT",
             "SELF_EMPLOYED", "PART_TIME", "HOMEMAKER", "RETIRED", "OTHER"),
-        AudienceCriterion.options(INTEREST, true, "audience.interest", "FOOD", "TRAVEL", "TECHNOLOGY", "CULTURE",
-            "SPORTS", "FASHION", "BEAUTY", "FINANCE", "PARENTING", "GAMES", "MUSIC", "BOOKS", "OUTDOORS", "PETS"));
+        // Q119r: TEA (board S11's 茶).
+        AudienceCriterion.options(INTEREST, true, "audience.interest", "FOOD", "TEA", "TRAVEL", "TECHNOLOGY",
+            "CULTURE", "SPORTS", "FASHION", "BEAUTY", "FINANCE", "PARENTING", "GAMES", "MUSIC", "BOOKS", "OUTDOORS", "PETS"),
+        // Q119r (board S11): a city of the city list, its country first (the code fits value_code's 64).
+        AudienceCriterion.open(CITY, "[A-Z]{2}:[^:,]{1,61}", AudienceCriterion.Source.PROFILE, "audience.city"),
+        AudienceCriterion.options(LANGUAGE, false, "audience.language", "zh", "ja", "en")
+            .from(AudienceCriterion.Source.DERIVED),
+        AudienceCriterion.range(TENURE, 0, MAX_TENURE_MONTHS, AudienceCriterion.Measure.MONTHS_SINCE,
+            "audience.tenure").from(AudienceCriterion.Source.DERIVED),
+        AudienceCriterion.range(PASSES, 0, MAX_PASSES, AudienceCriterion.Measure.VALUE, "audience.passes")
+            .from(AudienceCriterion.Source.DERIVED),
+        AudienceCriterion.open(PLATFORM_ACHIEVEMENT, "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+            AudienceCriterion.Source.DERIVED, "audience.platformAchievement"));
+
+    /** Q119r: the keys a taker answers ({@code QB_PROFILE_ATTRIBUTES_SAVE} replaces these rows only). */
+    public static final List<String> ANSWERED_KEYS = ALL.stream()
+        .filter(c -> c.source() == AudienceCriterion.Source.ANSWER).map(AudienceCriterion::key).toList();
 
     private static final Map<String, AudienceCriterion> BY_KEY;
 
@@ -61,9 +99,13 @@ public final class AudienceCriteria {
     /** Q119d: the key every custom item is managed and charged as (criterion.QbSponsorCriteria.RULE_KEY). */
     public static final String CUSTOM_RULE = "custom";
 
-    /** The rules headquarters manage and price (Q47c): each built-in criterion, and the custom items as one. */
-    public static final List<String> RULE_KEYS = java.util.stream.Stream.concat(ALL.stream().map(AudienceCriterion::key),
-        java.util.stream.Stream.of(CUSTOM_RULE)).toList();
+    /**
+     * The rules headquarters manage and price (Q47c): each built-in criterion, and the custom items as one. Their order
+     * is the default one (until headquarters set their own), and is board S11's 「加条件」: 城市 · 年龄 · 性别 · 使用的语言 ·
+     * 职业 · 兴趣, then 在好好学习吧's three, then the custom items (Q119r). Every criterion of {@link #ALL} is in it.
+     */
+    public static final List<String> RULE_KEYS = List.of(CITY, AGE, GENDER, LANGUAGE, OCCUPATION, INTEREST,
+        TENURE, PASSES, PLATFORM_ACHIEVEMENT, CUSTOM_RULE);
 
     /** Whether a key is a rule's (a built-in criterion's, or the custom items'). */
     public static boolean isRule(String key) {
@@ -104,6 +146,15 @@ public final class AudienceCriteria {
      */
     public static List<Violation> conditionProblems(List<ConditionInput> conditions,
         Map<String, AudienceCriterion> custom) {
+        return conditionProblems(conditions, custom, Map.of());
+    }
+
+    /**
+     * The same, where {@code allowed} names, for a criterion of open options, the only options that may be chosen now
+     * (Q119r: the platform's achievements in use); a criterion it does not name takes any option of its form.
+     */
+    public static List<Violation> conditionProblems(List<ConditionInput> conditions,
+        Map<String, AudienceCriterion> custom, Map<String, Set<String>> allowed) {
         List<Violation> problems = new ArrayList<>();
         if (conditions == null) {
             return problems;
@@ -132,8 +183,9 @@ public final class AudienceCriteria {
                     problems.add(violation(path + ".options", AudienceCodes.OPTIONS_REQUIRED, "Choose at least one "
                         + "option", Map.of("key", criterion.get().key())));
                 }
+                Set<String> known = allowed.get(criterion.get().key());
                 for (String option : options) {
-                    if (option == null || !criterion.get().options().contains(option)) {
+                    if (!criterion.get().allows(option) || (known != null && !known.contains(option))) {
                         problems.add(violation(path + ".options", AudienceCodes.OPTION, "Not an option of the "
                             + "criterion", Map.of("key", criterion.get().key(), "option", String.valueOf(option))));
                     }
@@ -171,7 +223,9 @@ public final class AudienceCriteria {
         for (int i = 0; i < answers.size(); i++) {
             AnswerInput answer = answers.get(i);
             String path = "profileAnswers[" + i + "]";
-            Optional<AudienceCriterion> criterion = find(answer == null ? null : answer.key());
+            // Q119r: a city comes with the profile, the derived ones from what the taker did: never told here.
+            Optional<AudienceCriterion> criterion = find(answer == null ? null : answer.key())
+                .filter(c -> c.source() == AudienceCriterion.Source.ANSWER);
             if (criterion.isEmpty()) {
                 problems.add(violation(path + ".key", AudienceCodes.UNKNOWN, "No criterion of this name",
                     Map.of("key", String.valueOf(answer == null ? null : answer.key()))));
@@ -189,7 +243,7 @@ public final class AudienceCriteria {
                         Map.of("key", criterion.get().key())));
                 }
                 for (String option : options) {
-                    if (option == null || !criterion.get().options().contains(option)) {
+                    if (!criterion.get().allows(option)) {
                         problems.add(violation(path + ".options", AudienceCodes.OPTION, "Not an option of the "
                             + "criterion", Map.of("key", criterion.get().key(), "option", String.valueOf(option))));
                     }

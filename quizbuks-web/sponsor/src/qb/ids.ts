@@ -86,6 +86,8 @@ export const AUDIENCE = {
   conditionsSave: 'QB_PUBLICATION_AUDIENCE_SAVE',
   count: 'QB_AUDIENCE_COUNT',
   sponsorConditions: 'urn:jabiz:dataset:sponsor:QbPublicationCriterion',
+  /** Q119r: the platform's achievements a condition may name. */
+  platformAchievements: 'qb.sponsor.platform-achievements',
   /** 422: the caller's profile does not meet the publication's conditions. */
   notMatched: 'QB_AUDIENCE_NOT_MATCHED',
   /**

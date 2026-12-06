@@ -1,4 +1,4 @@
-import { api, runProcess, unwrap } from '@jabiz/client'
+import { api, runProcess, runQuery, unwrap } from '@jabiz/client'
 import { AUDIENCE } from './ids'
 
 /*
@@ -10,6 +10,16 @@ import { AUDIENCE } from './ids'
 
 export type CriterionKind = 'SET' | 'RANGE'
 
+/**
+ * Q119r (`AudienceCriterion.Source`): where a taker's value comes from. `ANSWER`: they tell it (the profile's questions);
+ * `PROFILE`: the profile itself (the city picked from the list); `DERIVED`: worked out from the account and what they
+ * did, never asked.
+ */
+export type CriterionSource = 'ANSWER' | 'PROFILE' | 'DERIVED'
+
+/** Board S11's group of 「＋ 加条件」 a built-in criterion is in: 学者资料, or 在好好学习吧 (what they did on the platform). */
+export type CriterionGroup = 'profile' | 'platform'
+
 export interface Criterion {
   key: string
   kind: CriterionKind
@@ -20,6 +30,14 @@ export interface Criterion {
   /** A range's bounds (an age). */
   min?: number
   max?: number
+  /** Q119r: where the value comes from (absent: `ANSWER`; custom items are answers too). */
+  source?: CriterionSource
+  /** Q119r: the group of 「＋ 加条件」 (absent: `profile`). */
+  group?: CriterionGroup
+  /** Q119r: a set whose options are not a fixed list (cities, achievements): `options` is empty. */
+  open?: boolean
+  /** Q119r: a range a condition gives the least of (「至少 N 个月」), in this unit (`audience.units.<unit>`). */
+  atLeast?: 'months' | 'times'
 }
 
 /** The youngest age a birth year may give (the terms' minimum) and the earliest birth year. */
@@ -36,10 +54,25 @@ export const CRITERIA: readonly Criterion[] = [
   },
   {
     key: 'interest', kind: 'SET', multiple: true,
-    options: ['FOOD', 'TRAVEL', 'TECHNOLOGY', 'CULTURE', 'SPORTS', 'FASHION', 'BEAUTY', 'FINANCE', 'PARENTING',
+    // Q119r: 茶 (board S11's 「兴趣 · 茶 旅行」), after 美食.
+    options: ['FOOD', 'TEA', 'TRAVEL', 'TECHNOLOGY', 'CULTURE', 'SPORTS', 'FASHION', 'BEAUTY', 'FINANCE', 'PARENTING',
       'GAMES', 'MUSIC', 'BOOKS', 'OUTDOORS', 'PETS'],
   },
+  // Q119r (board S11): the city picked from the list (`qb/cities.ts`, `cityKey`), written with the profile.
+  { key: 'city', kind: 'SET', options: [], multiple: false, source: 'PROFILE', open: true },
+  // The account's language (its mail language, else the default), never asked.
+  { key: 'language', kind: 'SET', options: ['zh', 'ja', 'en'], multiple: false, source: 'DERIVED' },
+  // 在好好学习吧: months since becoming a scholar, publications passed, the platform's achievements held.
+  { key: 'tenure', kind: 'RANGE', options: [], multiple: false, min: 0, max: 1200, source: 'DERIVED', group: 'platform',
+    atLeast: 'months' },
+  { key: 'passes', kind: 'RANGE', options: [], multiple: false, min: 0, max: 1000, source: 'DERIVED', group: 'platform',
+    atLeast: 'times' },
+  { key: 'platformAchievement', kind: 'SET', options: [], multiple: true, source: 'DERIVED', group: 'platform',
+    open: true },
 ]
+
+/** The criteria a taker answers themselves (`AudienceCriteria.ANSWERED_KEYS`): what their answers' page saves. */
+export const ANSWERED_CRITERIA: readonly Criterion[] = CRITERIA.filter((criterion) => (criterion.source ?? 'ANSWER') === 'ANSWER')
 
 export function criterionOf(key: string): Criterion | undefined {
   return CRITERIA.find((criterion) => criterion.key === key)
@@ -80,7 +113,7 @@ export function answersOf(rows: readonly Row[]): Answer[] {
     }
     byKey.set(key, answer)
   }
-  return CRITERIA.flatMap((criterion) => {
+  return ANSWERED_CRITERIA.flatMap((criterion) => {
     const answer = byKey.get(criterion.key)
     if (!answer) return []
     const options = answer.options
@@ -95,7 +128,7 @@ export async function readMyAnswers(): Promise<Answer[]> {
   const page = await unwrap(api.POST('/api/datasets/{resourceId}/query', {
     params: { path: { resourceId: AUDIENCE.myAttributes } },
     // Q119d: the built-in criteria only; the answers to Sponsors' custom items are in the same view.
-    body: { filters: [{ field: 'criterionKey', op: 'in', values: CRITERIA.map((criterion) => criterion.key) }],
+    body: { filters: [{ field: 'criterionKey', op: 'in', values: ANSWERED_CRITERIA.map((criterion) => criterion.key) }],
       limit: 100 },
   }))
   return answersOf((page.items ?? []).map((item) => (item.attributes ?? {}) as Row))
@@ -104,3 +137,25 @@ export async function readMyAnswers(): Promise<Answer[]> {
 /** Saves the whole of what the caller tells: a criterion left out is cleared. */
 export const saveMyAnswers = (answers: Answer[]) =>
   runProcess<AttributesOutput>(AUDIENCE.attributesSave, { profileAnswers: answers })
+
+/** Q119r: an achievement of the platform a condition 「有平台的某个成就」 may name (`qb.sponsor.platform-achievements`). */
+export interface PlatformAchievement {
+  achievementId: string
+  name: Record<string, string>
+}
+
+function names(value: unknown): Record<string, string> {
+  if (value && typeof value === 'object') return value as Record<string, string>
+  try {
+    const parsed: unknown = JSON.parse(String(value ?? '{}'))
+    return parsed && typeof parsed === 'object' ? parsed as Record<string, string> : {}
+  } catch {
+    return {}
+  }
+}
+
+/** The platform's achievements in use (the official Sponsor's); none while headquarters name no official Sponsor. */
+export async function readPlatformAchievements(): Promise<PlatformAchievement[]> {
+  return (await runQuery<Row>(AUDIENCE.platformAchievements, { params: {}, limit: 1000 })).items
+    .map((row) => ({ achievementId: String(row.achievementId), name: names(row.name) }))
+}

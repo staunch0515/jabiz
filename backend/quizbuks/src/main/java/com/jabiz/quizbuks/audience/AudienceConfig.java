@@ -59,6 +59,21 @@ public class AudienceConfig {
             .scope(s -> s.fromContext("userId", "actorId", RequestContext::actorId)));
     }
 
+    /**
+     * Q119r: the caller's own account, read only: the language matching reads (the feed, the publication page and the
+     * start). Sensitive fields stay out of every read, as the platform's entity says.
+     */
+    @Bean
+    DatasetDefinition qbMyAccountDataset() {
+        return DatasetDefinition.define(QbAudience.MY_ACCOUNT_DATASET, d -> d
+            .targetEntityType(com.jabiz.runtime.security.SecurityEntities.USER)
+            .permissions(QbPermissions.ME, QbPermissions.SPONSOR_VIEW_WRITE)
+            .policy(p -> p.readOnly(true).allowTimeTravel(false))
+            .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef))
+            .scope(s -> s.fromContext("userId", "actorId",
+                request -> com.jabiz.quizbuks.identity.AccountEditing.uuidOrNull(request.actorId()))));
+    }
+
     /** Written by the processes only; the administration reads every publication's conditions. */
     @Bean
     DatasetDefinition qbPublicationCriterionDataset() {

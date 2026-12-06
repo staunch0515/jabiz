@@ -23,6 +23,7 @@ import { Thumbnail } from '../content/ContentImage'
 import { versionsQuery } from '../content/paths'
 import { SPONSOR } from '../messages'
 import { criterionOf, type Condition } from '../qb/audience'
+import { useBuiltInValues } from './conditionValues'
 import { formatKudos } from '../qb/kudos'
 import { QB } from '../qb/messages'
 import {
@@ -254,6 +255,7 @@ export function useConditionsText(): (conditions: readonly Condition[]) => strin
   const { t: tQb } = useTranslation(QB)
   // Q119d: a custom item's condition reads by its question and options' names (read once, shared).
   const items = useCustomItems(true).data
+  const builtIn = useBuiltInValues()
   return (conditions) => conditions.length === 0 ? t('publishing.audience.everybody') : conditions.map((condition) => {
     const item = items?.find((i) => i.criterionKey === condition.key)
     if (isCustomKey(condition.key)) {
@@ -265,9 +267,10 @@ export function useConditionsText(): (conditions: readonly Condition[]) => strin
       return `${question}: ${shown}`
     }
     const label = tQb(`audience.${condition.key}`)
-    const shown = criterionOf(condition.key)?.kind === 'RANGE'
+    // Q119r: 「至少 N」, cities and achievements read as in the builder.
+    const shown = criterionOf(condition.key)?.kind === 'RANGE' && !criterionOf(condition.key)?.atLeast
       ? tQb('audience.years', { min: condition.min, max: condition.max })
-      : (condition.options ?? []).map((option) => tQb(`audience.${condition.key}Options.${option}`)).join(', ')
+      : builtIn.values(condition).join(', ')
     return `${label}: ${shown}`
   }).join(' · ')
 }

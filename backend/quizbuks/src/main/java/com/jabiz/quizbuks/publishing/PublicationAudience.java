@@ -56,6 +56,9 @@ public final class PublicationAudience {
     static final String RULES = "audienceRules";
     /** Q119d: the publisher's custom items, which their conditions may name by key. */
     static final String ITEMS = "audienceItems";
+    /** Q119r: the achievements the conditions name, and the official Sponsor's parameter. */
+    static final String ACHIEVEMENTS = "audienceAchievements";
+    static final String OFFICIAL = "audienceOfficialOwner";
 
     /**
      * @param criteria     the whole of the draft's conditions: those not given are removed, none means everybody
@@ -87,7 +90,15 @@ public final class PublicationAudience {
                         com.jabiz.quizbuks.audience.AudiencePricingProcesses.loadRules(RULES),
                         QueryEntities.query(QbSponsorCriteria.ITEM_DATASET, ctx -> EntityQuery.builder()
                             .where(new QueryPredicate.In("ownerId", publisherOf(ctx))).limit(Integer.MAX_VALUE)
-                            .build(), ITEMS)))
+                            .build(), ITEMS),
+                        // Q119r: the platform's achievements the conditions name, and who the official Sponsor is.
+                        QueryEntities.query(com.jabiz.quizbuks.achievement.QbAchievements.DEFAULT_DATASET,
+                            ctx -> EntityQuery.builder().where(new QueryPredicate.In("achievementId",
+                                achievementIds(ctx))).limit(AudienceCriteria.MAX_CONDITIONS).build(), ACHIEVEMENTS),
+                        QueryEntities.query(com.jabiz.quizbuks.wallet.QbWallets.PARAMS_NOW, ctx -> EntityQuery.builder()
+                            .where(new QueryPredicate.In("paramKey", achievementIds(ctx).isEmpty() ? List.of()
+                                : List.of(com.jabiz.quizbuks.setup.QbParams.ACHIEVEMENT_OFFICIAL_OWNER)))
+                            .limit(1).build(), OFFICIAL)))
                     .compute("Save the conditions", (metadata, ctx) -> save(ctx));
             });
     }
@@ -155,7 +166,8 @@ public final class PublicationAudience {
                     "The item is disabled", Map.of()));
             }
         }
-        AudienceCriteria.conditionProblems(input.criteria(), custom).forEach(ctx::reject);
+        AudienceCriteria.conditionProblems(input.criteria(), custom,
+            Map.of(AudienceCriteria.PLATFORM_ACHIEVEMENT, platformAchievements(ctx))).forEach(ctx::reject);
         if (ctx.hasViolations()) {
             return;
         }
@@ -173,6 +185,38 @@ public final class PublicationAudience {
         }
         replace(ctx, publication, rowsOf(input.criteria(), custom));
         PublicationEditing.write(ctx, publication, Map.of());
+    }
+
+    /** Q119r: the achievement ids the conditions name (those of the form only; the checks report the others). */
+    static List<Object> achievementIds(ProcessContext ctx) {
+        AudienceInput input = ctx.get(INPUT, AudienceInput.class);
+        List<Object> ids = new java.util.ArrayList<>();
+        AudienceCriterion criterion = AudienceCriteria.find(AudienceCriteria.PLATFORM_ACHIEVEMENT).orElseThrow();
+        for (AudienceCriteria.ConditionInput condition : input.criteria()) {
+            if (condition != null && AudienceCriteria.PLATFORM_ACHIEVEMENT.equals(condition.key())
+                && condition.options() != null) {
+                condition.options().stream().filter(criterion::allows).distinct()
+                    .forEach(ids::add);
+            }
+        }
+        return ids;
+    }
+
+    /** Q119r: of those, the official Sponsor's in use: the only ones a condition may name. */
+    static Set<String> platformAchievements(ProcessContext ctx) {
+        String official = null;
+        for (EntityInstance row : PublicationEditing.list(ctx, OFFICIAL)) {
+            Object value = row.get("value");
+            official = value == null ? null : String.valueOf(value).trim();
+        }
+        Set<String> found = new HashSet<>();
+        for (EntityInstance row : PublicationEditing.list(ctx, ACHIEVEMENTS)) {
+            if (official != null && !official.isEmpty() && official.equals(row.get("ownerId"))
+                && "ACTIVE".equals(row.get("status"))) {
+                found.add(String.valueOf(row.id()));
+            }
+        }
+        return found;
     }
 
     /** The publication's publisher (none before it is read: no item then). */
