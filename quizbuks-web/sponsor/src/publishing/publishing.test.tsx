@@ -127,7 +127,8 @@ function server(options: Server = {}) {
       const answers = asked?.length ? asked : [{ status: 404, body: {} }]
       const turn = turns.get(process[1]) ?? 0
       turns.set(process[1], turn + 1)
-      const answer = answers[Math.min(turn, answers.length - 1)]
+      const answer: { status: number; body: unknown; wait?: Promise<void> } = answers[Math.min(turn, answers.length - 1)]
+      if (answer.wait) await answer.wait
       return json(answer.status, answer.body)
     }
     // A content image's record: no variants (a small picture), as the server says of one.
@@ -1247,6 +1248,26 @@ describe('the reward method (Q22)', () => {
     expect(screen.queryByTestId('publication-method')).toBeNull()
   })
 
+  it('keeps what is typed while a new draft\'s first save runs, and saves it on the saved draft\'s page', async () => {
+    let answer = () => {}
+    const first = { ...saved(4), wait: new Promise<void>((resolve) => { answer = resolve }) }
+    const { processCalls } = server({ processes: { QB_PUBLICATION_SAVE: [first, saved(5)] } })
+    window.history.replaceState(null, '', '/publications/new')
+    render(<App />)
+    await openSection('name')
+    await userEvent.type(screen.getByTestId('publication-name'), 'Cash week')
+    await next()
+    await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1), { timeout: 4000 })
+    // Typed while it saves; then the saved draft opens at its own address.
+    await openSection('name')
+    await userEvent.type(screen.getByTestId('publication-name'), ' two')
+    answer()
+    await waitFor(() => expect(window.location.pathname).toBe('/publications/p1'))
+    expect(await screen.findByTestId('publication-name')).toHaveValue('Cash week two')
+    await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(2), { timeout: 4000 })
+    expect(processCalls('QB_PUBLICATION_SAVE')[1]).toMatchObject({ publicationId: 'p1', name: 'Cash week two' })
+  }, 15_000)
+
   it('starts a new draft with the first method allowed when the platform\'s is not', async () => {
     const { processCalls } = server({ methods: 'SPONSOR_CASH', processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
     window.history.replaceState(null, '', '/publications/new')
@@ -1254,9 +1275,9 @@ describe('the reward method (Q22)', () => {
     await openSection('name')
     await userEvent.type(screen.getByTestId('publication-name'), 'Cash week')
     await next()
-    await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
+    await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1), { timeout: 4000 })
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ rewardMethod: 'SPONSOR_CASH' })
-  })
+  }, 15_000)
 
   it('saves a draft from its first page with an allowed method when the one it keeps is no longer allowed', async () => {
     // A draft saved while the platform's Kudos was allowed; the method is chosen on the policy step, which the first

@@ -241,6 +241,12 @@ function refusalProblems(error: unknown): Pick<Problem, 'field' | 'message'>[] {
  * page last saw); a draft may be incomplete. A new publication is created by its first save and opened at its address.
  * A survey's (Q12) asks for its one reward instead of a pass mark and tiers.
  */
+/**
+ * A new draft's form as typed while its first save ran: the page then opens the saved draft at its own address (a new
+ * wizard), which starts from this instead of the draft as saved, so nothing typed meanwhile is lost (and saves it).
+ */
+const carriedForms = new Map<string, PublicationForm>()
+
 export function PublicationWizard({ detail, initialSection, onStale, stale, header }: {
   /** The draft as read; null for a new publication. */
   detail: PublicationDetail | null
@@ -260,10 +266,14 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   const id = useId()
   const regionLabel = useRegionLabel()
   const publicationId = detail?.publication.publicationId ?? null
-  const [form, setForm] = useState<PublicationForm>(() => formOf(detail))
+  const [carried] = useState(() => (publicationId ? carriedForms.get(publicationId) ?? null : null))
+  useEffect(() => { if (publicationId) carriedForms.delete(publicationId) }, [publicationId])
+  const [form, setForm] = useState<PublicationForm>(() => carried ?? formOf(detail))
+  const formNow = useRef(form)
+  useEffect(() => { formNow.current = form })
   // Q119c: one section open at a time; what was typed is saved when it closes.
   const [open, setOpen] = useState<DraftSection | null>(initialSection)
-  const [dirty, setDirty] = useState(false)
+  const [dirty, setDirty] = useState(carried !== null)
   // Q119p (S11 「草稿 · 已自动保存」): every change counts; a save clears "dirty" only if nothing changed while it ran,
   // and the next save follows a pause in the typing.
   const edits = useRef(0)
@@ -466,7 +476,11 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       void queryClient.invalidateQueries({ queryKey: feeQuoteQuery(saved.publicationId) })
       // New tiers get their keys: the next save sends them as the same tiers.
       const ids = new Map(keys.map((key, i) => [key, saved.tierIds[i]]))
-      setForm((f) => ({ ...f, tiers: f.tiers.map((tier) => ({ ...tier, tierId: ids.get(tier.key) ?? tier.tierId })) }))
+      const withIds = (f: PublicationForm) => ({ ...f,
+        tiers: f.tiers.map((tier) => ({ ...tier, tierId: ids.get(tier.key) ?? tier.tierId })) })
+      setForm(withIds)
+      // A new draft changed while its first save ran: the saved draft's page goes on from what is typed.
+      if (!publicationId && edits.current !== at) carriedForms.set(saved.publicationId, withIds(formNow.current))
       await queryClient.invalidateQueries({ queryKey: PUBLICATIONS_QUERY })
       const next = then === 'next' && open ? nextSection(open) : open
       if (!publicationId) {
