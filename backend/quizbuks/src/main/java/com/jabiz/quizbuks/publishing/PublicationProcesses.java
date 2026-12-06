@@ -56,7 +56,9 @@ import static com.jabiz.quizbuks.publishing.PublicationEditing.uuid;
  *       the policy, the tiers. A draft may be incomplete; the output lists what submitting it would be refused for;</li>
  *   <li>{@code QB_PUBLICATION_DELETE}: deletes a draft with its tiers;</li>
  *   <li>{@code QB_PUBLICATION_COPY}: a new draft with the policy and tiers of any of the caller's publications,
- *       another version or other times if given.</li>
+ *       another version or other times if given;</li>
+ *   <li>{@code QB_PUBLICATION_CHECK}: what a draft as stored would be refused for, the same output as a save of it,
+ *       writing nothing (Q119p: the list and the editor say what is missing when they open).</li>
  * </ul>
  * Only a draft changes (D-Q4-2): once submitted, the content and the whole policy are frozen; to change them, copy.
  */
@@ -65,6 +67,7 @@ public final class PublicationProcesses {
     public static final String SAVE = "QB_PUBLICATION_SAVE";
     public static final String DELETE = "QB_PUBLICATION_DELETE";
     public static final String COPY = "QB_PUBLICATION_COPY";
+    public static final String CHECK = "QB_PUBLICATION_CHECK";
 
     /** A tier: an existing one by {@code tierId}, a new one without. Its place is its place in the list. */
     public record TierInput(UUID tierId, @NotNull Integer fromScore, @NotNull Integer toScore,
@@ -877,6 +880,50 @@ public final class PublicationProcesses {
                     ctx.put(OUTPUT, new PublicationOutput(uuid(publication.id()), PublicationStatus.DRAFT,
                         number(publication.get("revision")), null, null));
                 }));
+    }
+
+    // ---- check -----------------------------------------------------------------------------------------------------
+
+    /** Q119p: the draft whose problems are asked for. */
+    public record CheckInput(@NotNull UUID publicationId) {}
+
+    /**
+     * Q119p (S10, S11): a draft's problems as stored, read when the list or the editor opens, by the same code as a
+     * save's output; nothing is written, so "last changed" stays. Another's publication is 404, a submitted one 422
+     * {@code QB_PUBLICATION_NOT_DRAFT}.
+     */
+    public static ProcessDefinition<CheckInput, SaveOutput, ProcessContext> check(MessageCatalog messages,
+        boolean firstLaunch) {
+        return ProcessDefinition.define(CHECK, 1, CheckInput.class, SaveOutput.class, ProcessContext.class, pb -> pb
+            .description("Says what a draft publication as stored would be refused for at submission, as a save "
+                + "would, without changing it.")
+            .permissions(QbPermissions.PUBLICATION_WRITE)
+            .actsOn(QbPublications.PUBLICATION, "publicationId",
+                a -> a.whenField("status", PublicationStatus.DRAFT))
+            .contextFactory((start, input) -> PublicationEditing.start(start, input, input.publicationId()))
+            .outputMapper(ctx -> ctx.get(OUTPUT, SaveOutput.class))
+            .step("Load the publication", LoadEntity.by(QbPublications.sponsorDataset(QbPublications.PUBLICATION),
+                PUB_ID, PUBLICATION))
+            .steps(PublicationEditing::loadTiers)
+            .steps(b -> PublicationNodes.load(b, ctx -> PublicationNodes.binding(PublicationEditing.publication(ctx))))
+            .steps(PublicationEditing::loadSponsor)
+            .steps(b -> PublicationEditing.loadSponsorMethods(b, firstLaunch))
+            .steps(b -> PublicationEditing.loadVersion(b, ctx -> PublicationEditing.publication(ctx).get("versionId"),
+                true))
+            .compute("Check the publication", (metadata, ctx) -> {
+                EntityInstance publication = PublicationEditing.publication(ctx);
+                if (!PublicationEditing.draft(ctx, publication)) {
+                    return;
+                }
+                List<EntityInstance> rows = PublicationEditing.ordered(list(ctx, TIERS));
+                List<TierPlan> tiers = rows.stream()
+                    .map(row -> new TierPlan(row, PublicationEditing.tiersOf(List.of(row)).getFirst())).toList();
+                Object versionId = publication.get("versionId");
+                EntityInstance version = versionId == null ? null : first(ctx, PublicationEditing.VERSIONS);
+                ctx.put(OUTPUT, output(ctx, messages, uuid(publication.id()), number(publication.get("revision")),
+                    (Instant) publication.get("editedAt"), new LinkedHashMap<>(publication.attributes()), tiers,
+                    version, rows.stream().map(row -> uuid(row.id())).toList()));
+            }));
     }
 
     // ---- copy ------------------------------------------------------------------------------------------------------

@@ -96,8 +96,11 @@ import { contentLanguageOf } from '../qb/api'
 import { PublicationTopicsField } from '../topics/PublicationTopicsField'
 import { setPublicationSharedVideo } from '../sharedvideos/api'
 import { NodeField } from './NodeField'
+import { DRAFT_SECTIONS, sectionOfField, type DraftSection } from './sections'
 import { isChallengeNode, readBindableNodes } from '../qb/tree/api'
 import { SharedVideoField, sharedVideoForeign, useSharedVideo } from '../sharedvideos/SharedVideoField'
+
+export { DRAFT_SECTIONS, SECTION_OF_STEP, sectionOfField, type DraftSection } from './sections'
 
 /** What of a prize the library copies (F-C1): the method and the fields of that method, compared before naming it. */
 function prizeShape(form: Pick<PublicationForm, 'rewardMethod' | 'redeemDescription' | 'digitalDescription'
@@ -125,28 +128,6 @@ function prizeOf(asset: Asset): Pick<PublicationForm, 'rewardMethod' | 'redeemDe
     digitalDelivery: method === 'DIGITAL_PRIZE' ? asset.digitalDelivery : null,
     digitalSendDays: asset.digitalSendDays != null ? String(asset.digitalSendDays) : '',
   }
-}
-
-/** Q119c (S11): the draft's sections, in the page's order. */
-export const DRAFT_SECTIONS = ['quiz', 'name', 'time', 'reward', 'gain', 'audience', 'share', 'fees', 'check'] as const
-export type DraftSection = (typeof DRAFT_SECTIONS)[number]
-
-/** The section the old wizard's step opened at (`?step=N` in links and bookmarks before Q119c). */
-export const SECTION_OF_STEP: readonly DraftSection[] = ['quiz', 'reward', 'audience', 'check']
-
-/** The section a refused field belongs to (the save's problems name fields); the rest is the check's. */
-export function sectionOfField(field: string | null | undefined): DraftSection {
-  const f = field ?? ''
-  const head = f.split(/[.[]/)[0]
-  if (['versionId', 'passScore', 'pickCount', 'pickByDifficulty', 'quizId'].includes(head)) return 'quiz'
-  if (['name', 'cover', 'covers', 'languages', 'translations', 'topics'].includes(head)) return 'name'
-  if (['startAt', 'endAt', 'timeLimitSec'].includes(head)) return 'time'
-  if (['rewardMethod', 'tiers', 'budgetCap', 'maxWinners', 'entryFee', 'redeemDescription', 'prizeName', 'digitalDelivery',
-    'digitalDescription', 'digitalContent', 'digitalSendDays', 'benefitPurchaseId'].includes(head)) return 'reward'
-  if (['treeNodeId', 'treeId'].includes(head)) return 'gain'
-  if (['audience', 'regions', 'criteria'].includes(head)) return 'audience'
-  if (head.startsWith('referral') || ['exposureRequested', 'sharedVideoId'].includes(head)) return 'share'
-  return 'check'
 }
 
 /** A field with its label, hint and problem, the problem tied to it by `aria-describedby`. */

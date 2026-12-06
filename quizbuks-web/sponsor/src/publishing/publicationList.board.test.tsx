@@ -1,0 +1,174 @@
+import { changeLanguage, configureClient, session } from '@jabiz/client'
+import { expectAccessible } from '@jabiz/ui/testing'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import App from '../App'
+import { missingItems } from './missing'
+import '../messages'
+
+/**
+ * Q119p: the publication list as board S10 draws it (canvas MoDRs v30), in Chinese: the rows of each state, the
+ * drafts' 「还差 N 项 · …」 and 「23 人在等这一场」, the named prize, the chips' counts, the 「···」 and the texts.
+ */
+function json(status: number, body: unknown) {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+}
+
+const name = (text: string) => JSON.stringify({ zh: text, en: text })
+const base = { regions: 'JP', starts: 0, completions: 0, passes: 0, winners: 0, maxWinners: null, spent: '0',
+  fundsShort: false, budgetCap: null, maxSpend: null, rejectReason: null, rejectCode: null, rewardMethod: 'PLATFORM',
+  editedAt: '2026-11-30T03:00:00Z', startAt: null, endAt: null }
+const ROWS = [
+  { ...base, publicationId: 'p3', name: '一片叶子背后的山', quizTitle: '一片叶子背后的山', versionLabel: '第 3 版',
+    status: 'LIVE', rewardMethod: 'OFFLINE_REDEEM', prizeName: '试饮装', completions: 41, passes: 12, winners: 12,
+    maxWinners: 50, startAt: '2026-11-26T01:00:00Z', endAt: '2099-12-02T11:00:00Z' },
+  { ...base, publicationId: 'p5', name: '台地茶和古树茶，喝得出来吗', quizTitle: '台地茶与古树茶', versionLabel: '第 2 版',
+    status: 'LIVE', completions: 12, passes: 7, budgetCap: '5000', spent: '420', startAt: '2026-11-20T01:00:00Z',
+    endAt: '2099-12-22T11:00:00Z' },
+  { ...base, publicationId: 'p6', name: '秋茶上市：滇红的三种喝法', quizTitle: '滇红的三种喝法', versionLabel: '第 1 版',
+    status: 'SCHEDULED', budgetCap: '3000', startAt: '2099-12-05T01:00:00Z', endAt: '2099-12-20T11:00:00Z' },
+  { ...base, publicationId: 'p4', name: '遮阴树与生物多样性 · 第 4 期', quizTitle: '一片叶子背后的山', versionLabel: '第 3 版',
+    status: 'DRAFT', treeName: name('茶山'), nodeName: name('遮阴树与生物多样性'), waiting: 23 },
+  { ...base, publicationId: 'p7', name: '冷泡入门', quizTitle: null, versionLabel: null, status: 'DRAFT',
+    rewardMethod: 'OFFLINE_REDEEM', editedAt: '2026-11-21T03:00:00Z' },
+  ...Array.from({ length: 14 }, (_, i) => ({ ...base, publicationId: `e${i}`, name: `旧 ${i}`, status: 'ENDED',
+    endAt: '2026-10-01T00:00:00Z' })),
+]
+const problem = (field: string) => ({ field, code: 'QB_X', message: 'x', params: null })
+const CHECKS: Record<string, unknown[]> = {
+  p4: [problem('startAt'), problem('endAt'), problem('tiers'), problem('maxWinners'), problem('translations.en.name')],
+  p7: [problem('versionId'), problem('startAt'), problem('tiers'), problem('regions')],
+}
+
+function server() {
+  const posted: { path: string; body: Record<string, unknown> }[] = []
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
+    const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin))
+    const path = decodeURIComponent(new URL(request.url, window.location.origin).pathname)
+    const body = request.method === 'POST' ? await request.clone().json().catch(() => null) : null
+    if (request.method === 'POST') posted.push({ path, body })
+    if (path === '/api/processes/QB_PUBLICATION_CHECK/latest') {
+      const id = String((body as { publicationId: string }).publicationId)
+      return json(200, { output: { publicationId: id, status: 'DRAFT', revision: 1, editedAt: base.editedAt,
+        fullScore: 50, maxReward: null, maxSpend: null, tierIds: [], problems: CHECKS[id] ?? [] } })
+    }
+    if (path === '/api/auth/entries/sponsor') {
+      return json(200, { name: 'sponsor', selfRegistration: true, requireVerifiedEmail: true, appPath: '/',
+        sessionPersistence: 'tab' })
+    }
+    if (path === '/api/auth/oidc/providers') return json(200, [])
+    if (path === '/api/auth/me') {
+      return json(200, { userId: 'u2', displayName: 'Sara', email: 'sara@example.com', roles: ['QB_SPONSOR'],
+        permissions: ['qb.publication.write'], emailVerified: true, idleTimeoutSeconds: 1800 })
+    }
+    if (path === '/api/datasets/urn:jabiz:dataset:sponsor:QbSponsor/query') {
+      return json(200, { items: [{ id: 's', version: 1, attributes: { contactName: 'Sara', company: '云岭茶舍',
+        reviewStatus: 'APPROVED', revision: 1 } }], offset: 0, limit: 100 })
+    }
+    if (path === '/api/dictionaries/urn:jabiz:dict:quizbuks:reward-method') {
+      return json(200, [{ code: 'PLATFORM', label: '平台支付学分' }, { code: 'OFFLINE_REDEEM', label: '到店兑换' }])
+    }
+    if (path === '/api/dictionaries/urn:jabiz:dict:quizbuks:region') return json(200, [{ code: 'JP', label: '日本' }])
+    if (path === '/api/queries/qb.sponsor.publications') {
+      const states = ((body as { filters?: { op: string; values?: string[] }[] } | null)?.filters ?? [])
+        .find((filter) => filter.op === 'in')?.values
+      const items = ROWS.filter((row) => !states || states.includes(row.status))
+      const limit = Number((body as { limit?: number } | null)?.limit ?? 20)
+      return json(200, { items: items.slice(0, limit), offset: 0, limit, total: items.length })
+    }
+    return json(404, {})
+  })
+  return posted
+}
+
+beforeAll(async () => {
+  configureClient({ entry: 'sponsor' })
+  await changeLanguage('zh')
+})
+afterAll(async () => { await changeLanguage('en') })
+beforeEach(() => {
+  session.clear()
+  session.store('access', 'refresh')
+})
+afterEach(() => vi.restoreAllMocks())
+
+describe('board S10 发布列表', () => {
+  it('says the drafts lack, the named prize, the budget once, with the chips counted and a 「···」 on every row', async () => {
+    const posted = server()
+    window.history.replaceState(null, '', '/publications')
+    await act(async () => { render(<App />) })
+    expect(await screen.findByText('把知识问答的一个版本放给学者答，定好时间、奖励和谁能答。')).toBeInTheDocument()
+    expect(screen.getByTestId('publication-search')).toHaveAttribute('placeholder', '搜索发布或知识问答')
+    // The chips with how many each holds (全部 20 · 进行中 3 …, here 19 · 2 · 1 · 2 · 14).
+    await waitFor(() => expect(screen.getByTestId('publication-filter-all-count')).toHaveTextContent('19'))
+    expect(screen.getByTestId('publication-filter-live-count')).toHaveTextContent('2')
+    expect(screen.getByTestId('publication-filter-scheduled-count')).toHaveTextContent('1')
+    expect(screen.getByTestId('publication-filter-draft-count')).toHaveTextContent('2')
+    expect(screen.getByTestId('publication-filter-ended-count')).toHaveTextContent('14')
+
+    const live = await screen.findByTestId('publication-group-live')
+    const [leaf, terrace] = within(live).getAllByTestId('publication-row')
+    expect(within(leaf).getByTestId('publication-sub')).toHaveTextContent('知识问答「一片叶子背后的山」第 3 版 · 到店兑换')
+    expect(within(leaf).getByTestId('publication-answered')).toHaveTextContent('41 人答12 人合格')
+    expect(within(leaf).getByTestId('publication-left')).toHaveTextContent(/^试饮装还剩 38 \/ 50 份$/)
+    // The unit once: 「预算还剩 4,580 / 5,000 学分」.
+    expect(within(terrace).getByTestId('publication-left')).toHaveTextContent(/^预算还剩 4,580 \/ 5,000 学分$/)
+
+    const scheduled = screen.getByTestId('publication-group-scheduled')
+    expect(scheduled).toHaveTextContent('审核通过，到时间自动开始')
+    expect(within(scheduled).getByTestId('publication-left')).toHaveTextContent(/^预算 3,000 学分$/)
+
+    const drafts = screen.getByTestId('publication-group-draft')
+    const [fourth, cold] = within(drafts).getAllByTestId('publication-row')
+    expect(within(fourth).getByTestId('publication-sub'))
+      .toHaveTextContent(/^知识问答「一片叶子背后的山」第 3 版 · 绑定茶山「遮阴树与生物多样性」$/)
+    await waitFor(() => expect(within(fourth).getByTestId('publication-answered'))
+      .toHaveTextContent('还差 3 项时间、奖励、英文的名称'))
+    expect(within(fourth).getByTestId('publication-left')).toHaveTextContent(/^23 人在等这一场$/)
+    expect(within(cold).getByTestId('publication-sub')).toHaveTextContent(/^还没选知识问答$/)
+    await waitFor(() => expect(within(cold).getByTestId('publication-answered'))
+      .toHaveTextContent('还差 4 项知识问答、时间、奖励、受众'))
+    expect(within(cold).getByTestId('publication-left')).toHaveTextContent(/^$/)
+    expect(drafts).not.toHaveTextContent('已发出')
+    // The check reads each draft without saving it.
+    expect(posted.filter((p) => p.path === '/api/processes/QB_PUBLICATION_SAVE/latest')).toHaveLength(0)
+
+    // 「···」 on every row, named with it.
+    expect(screen.getAllByTestId('publication-menu')).toHaveLength(5)
+    expect(screen.getByRole('button', { name: '「冷泡入门」的更多操作' })).toBeInTheDocument()
+    expect(screen.getByTestId('publication-show-ended')).toHaveTextContent(/^看已结束的 14 个发布$/)
+    await expectAccessible()
+  })
+
+  it('offers a draft\'s preview, copy, settings export and delete in its 「···」, and a running one\'s without delete', async () => {
+    server()
+    window.history.replaceState(null, '', '/publications')
+    await act(async () => { render(<App />) })
+    const drafts = await screen.findByTestId('publication-group-draft')
+    await userEvent.click(within(drafts).getAllByTestId('publication-menu')[0])
+    expect(screen.getByTestId('publication-menu-preview')).toHaveTextContent('预览')
+    expect(screen.getByTestId('publication-menu-copy')).toHaveTextContent('复制')
+    expect(screen.getByTestId('publication-menu-export')).toHaveTextContent('导出设置')
+    expect(screen.getByTestId('publication-menu-delete')).toHaveTextContent('删除')
+    await userEvent.keyboard('{Escape}')
+    const live = screen.getByTestId('publication-group-live')
+    await userEvent.click(within(live).getAllByTestId('publication-menu')[0])
+    expect(screen.getByTestId('publication-menu-copy')).toBeInTheDocument()
+    expect(screen.queryByTestId('publication-menu-delete')).toBeNull()
+  })
+})
+
+describe('the missing items', () => {
+  it('name a section once each, in the page\'s order, then a language\'s missing name by its language', () => {
+    expect(missingItems([problem('tiers'), problem('startAt'), problem('translations.en.name'), problem('endAt'),
+      problem('versionId'), problem('translations.en.intro'), problem('maxWinners')])).toEqual([
+      { kind: 'section', section: 'quiz' },
+      { kind: 'section', section: 'time' },
+      { kind: 'section', section: 'reward' },
+      { kind: 'translation', language: 'en', field: 'name' },
+      { kind: 'translation', language: 'en', field: 'text' },
+    ])
+    expect(missingItems([])).toEqual([])
+  })
+})

@@ -32,6 +32,55 @@ class PublicationIT extends PublicationItSupport {
     }
 
     @Test
+    void theCheckSaysWhatASaveWouldSayAndWritesNothing() {
+        Map<String, Object> saved = run("QB_PUBLICATION_SAVE", sponsorA(), body("name", "Checked only"));
+        String id = (String) saved.get("publicationId");
+        Map<String, Object> before = row(id);
+        long auditBefore = ((Number) query("SELECT count(*) AS n FROM sys_audit_record").getFirst().get("n"))
+            .longValue();
+
+        // Q119p (S10, S11): the stored draft's problems, as its save gave them, when the pages open.
+        Map<String, Object> checked = run("QB_PUBLICATION_CHECK", sponsorA(), body("publicationId", id));
+        assertThat(checked.get("problems")).isEqualTo(saved.get("problems"));
+        assertThat(checked).containsEntry("publicationId", id).containsEntry("revision", 1)
+            .containsEntry("status", PublicationStatus.DRAFT).containsEntry("tierIds", List.of());
+        // Nothing written: the row and its "last changed" stay, nothing is audited.
+        assertThat(row(id)).isEqualTo(before);
+        assertThat(((Number) query("SELECT count(*) AS n FROM sys_audit_record").getFirst().get("n")).longValue())
+            .isEqualTo(auditBefore);
+
+        // Complete, it has none; its tiers are named as the save names them.
+        String versionId = version(sponsorA(), "Checked quiz");
+        Map<String, Object> full = complete(versionId, "Checked only", clock.instant().plus(Duration.ofDays(1)),
+            clock.instant().plus(Duration.ofDays(8)));
+        full.put("publicationId", id);
+        full.put("baseRevision", 1);
+        Map<String, Object> complete = run("QB_PUBLICATION_SAVE", sponsorA(), full);
+        Map<String, Object> again = run("QB_PUBLICATION_CHECK", sponsorA(), body("publicationId", id));
+        assertThat(again).containsEntry("problems", List.of()).containsEntry("revision", 2)
+            .containsEntry("tierIds", complete.get("tierIds")).containsEntry("maxSpend", complete.get("maxSpend"));
+
+        // Another Sponsor's is not found; a submitted one is no draft.
+        refused("QB_PUBLICATION_CHECK", sponsorB(), body("publicationId", id), 404);
+        submit(sponsorA(), id);
+        assertThat(codes(refused("QB_PUBLICATION_CHECK", sponsorA(), body("publicationId", id), 422)))
+            .contains(PublishingCodes.NOT_DRAFT);
+    }
+
+    @Test
+    void theListIsSearchedByNameOrQuizTitle() {
+        String sponsorC = sponsor("sponsor-q119p");
+        String versionId = version(sponsorC, "Oolong origins");
+        draft(sponsorC, versionId, "Q119p spring");
+        // Q119p (S10, 「搜索发布或知识问答」): the quiz's title finds it too.
+        assertThat(items("qb.sponsor.publications", sponsorC, body("params", Map.of("q", "oolong ORIGINS"))))
+            .extracting(item -> item.get("name")).contains("Q119p spring");
+        assertThat(items("qb.sponsor.publications", sponsorC, body("params", Map.of("q", "Q119p spring"))))
+            .singleElement().satisfies(item -> assertThat(item).containsEntry("quizTitle", "Oolong origins")
+                .containsEntry("treeName", null).containsEntry("nodeName", null).containsEntry("waiting", null));
+    }
+
+    @Test
     void aDraftNeedsOnlyANameAndListsWhatSubmittingItWouldNeed() {
         Map<String, Object> saved = run("QB_PUBLICATION_SAVE", sponsorA(), body("name", "Only a name"));
         assertThat(saved).containsEntry("status", PublicationStatus.DRAFT).containsEntry("revision", 1);

@@ -386,6 +386,12 @@ public class PublishingConfig {
     }
 
     @Bean
+    ProcessDefinition<PublicationProcesses.CheckInput, SaveOutput, ProcessContext> qbPublicationCheck(
+        MessageCatalog messages, JabizWebProperties web) {
+        return PublicationProcesses.check(messages, FirstLaunchSwitches.appliesTo(web.environment()));
+    }
+
+    @Bean
     ProcessDefinition<PublicationProcesses.CopyInput, SaveOutput, ProcessContext> qbPublicationCopy(
         MessageCatalog messages, JabizWebProperties web) {
         return PublicationProcesses.copy(messages, FirstLaunchSwitches.appliesTo(web.environment()));

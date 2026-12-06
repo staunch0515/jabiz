@@ -288,7 +288,7 @@ describe('the publication list', () => {
     const group = await screen.findByTestId('publication-group-live')
     const row = await within(group).findByTestId('publication-row')
     expect(within(row).getByRole('link', { name: 'Coffee week' })).toHaveAttribute('href', '/publications/p1')
-    expect(row).toHaveTextContent('Coffee basics v1.0')
+    expect(row).toHaveTextContent('Quiz “Coffee basics” v1.0')
     expect(within(row).getByTestId('publication-answered')).toHaveTextContent('10 answered6 passed')
     expect(within(row).getByTestId('publication-left')).toHaveTextContent('45 of 50 prizes left')
     expect(within(row).getByTestId('publication-funds-short')).toBeInTheDocument()
