@@ -60,8 +60,11 @@ class AccountDeletionController {
      * @param available whether the caller's entry lets them ask here
      * @param pending   the pending request, or null
      * @param notices   what the application wants the caller to know first (when available and nothing pending)
+     * @param coolingOffSeconds how long after a request made now from the caller's entry the account is deleted
+     *                  (decision D88)
      */
-    record DeletionStatus(boolean available, DeletionPending pending, List<ErasureNotices.NoticeView> notices) {}
+    record DeletionStatus(boolean available, DeletionPending pending, List<ErasureNotices.NoticeView> notices,
+        long coolingOffSeconds) {}
 
     /**
      * @param currentPassword     the caller's password, needed unless the session passed a second factor recently
@@ -140,15 +143,16 @@ class AccountDeletionController {
             .then(Mono.defer(() -> {
                 UUID user = requireUser(context);
                 boolean available = available(context);
+                long coolingOff = entries.accountDeletionCoolingOff(context.entry()).toSeconds();
                 Locale locale = context.locale() == null ? Locale.ENGLISH : context.locale();
                 return deletions.pending(user).flatMap(pending -> {
                     DeletionPending view = pending.map(found -> new DeletionPending(found.requestId().toString(),
                         found.requestedTime(), found.dueTime(), found.channel())).orElse(null);
                     if (!available || view != null) {
-                        return Mono.just(new DeletionStatus(available, view, List.of()));
+                        return Mono.just(new DeletionStatus(available, view, List.of(), coolingOff));
                     }
                     return notices.of(user.toString())
-                        .map(found -> new DeletionStatus(true, null, notices.views(found, locale)));
+                        .map(found -> new DeletionStatus(true, null, notices.views(found, locale), coolingOff));
                 });
             })));
     }

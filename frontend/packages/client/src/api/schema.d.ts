@@ -2455,6 +2455,8 @@ export interface components {
         };
         DeletionStatus: {
             available?: boolean;
+            /** Format: int64 */
+            coolingOffSeconds?: number;
             notices?: components["schemas"]["NoticeView"][];
             pending?: components["schemas"]["DeletionPending"];
         };
@@ -2622,6 +2624,8 @@ export interface components {
             version?: number;
         };
         EntryInfo: {
+            /** Format: int64 */
+            accountDeletionCoolingOffSeconds?: number;
             appPath?: string;
             emailLink?: boolean;
             /** Format: int64 */

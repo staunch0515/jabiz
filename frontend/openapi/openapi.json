@@ -478,6 +478,10 @@
           "available" : {
             "type" : "boolean"
           },
+          "coolingOffSeconds" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
           "notices" : {
             "items" : {
               "$ref" : "#/components/schemas/NoticeView"
@@ -911,6 +915,10 @@
       },
       "EntryInfo" : {
         "properties" : {
+          "accountDeletionCoolingOffSeconds" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
           "appPath" : {
             "type" : "string"
           },
