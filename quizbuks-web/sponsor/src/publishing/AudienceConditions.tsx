@@ -3,7 +3,7 @@ import { Button, Checkbox, cn, Input, Label, Popover, PopoverContent, PopoverTri
 import { Plus, X } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { criterionOfItem, CUSTOM_ITEMS_PATH, isCustomKey, optionName, textIn, type CustomItem } from '../criteria/api'
+import { criterionOfItem, CUSTOM_ITEMS_PATH, isCustomKey, itemName, optionName, textIn, type CustomItem } from '../criteria/api'
 import { CRITERIA, type Condition, type Criterion } from '../qb/audience'
 import { QB } from '../qb/messages'
 import { Link } from '../qb/router'
@@ -105,7 +105,7 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
     : { key: criterion.key, options: [] })
   const labelOf = (key: string) => {
     const item = itemOf(key)
-    return item ? textIn(item.question, lang) : tQb(`audience.${key}`)
+    return item ? itemName(item, lang) : tQb(`audience.${key}`)
   }
   const optionLabel = (key: string, option: string) => {
     const item = itemOf(key)
@@ -393,7 +393,7 @@ export function AudienceFeePanel({ quote, pending, items }: { quote: FeeQuote | 
     const key = item.criterionKey ?? item.ruleKey
     if (!isCustomKey(key)) return tQb(`audience.${key}`)
     const custom = items?.find((i) => i.criterionKey === key)
-    const question = custom ? textIn(custom.question, i18n.language) : ''
+    const question = custom ? itemName(custom, i18n.language) : ''
     return question ? `${tQb('audience.custom')} · ${question}` : tQb('audience.custom')
   }
   if (!pending && !quote?.enabled) return null
@@ -438,7 +438,7 @@ export function useConditionLine(items: readonly CustomItem[] | undefined) {
   const lang = i18n.language
   return (condition: Condition) => {
     const item = items?.find((i) => i.criterionKey === condition.key)
-    const label = item ? textIn(item.question, lang) : tQb(`audience.${condition.key}`)
+    const label = item ? itemName(item, lang) : tQb(`audience.${condition.key}`)
     const unit = item ? textIn(item.unit, lang) : t('publishing.audience.years')
     const values = condition.options
       ? condition.options.map((option) => (item ? optionName(item, option, lang) : tQb(`audience.${condition.key}Options.${option}`)))

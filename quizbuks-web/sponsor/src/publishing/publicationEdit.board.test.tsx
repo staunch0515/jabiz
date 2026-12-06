@@ -25,7 +25,8 @@ const DRAFT = {
   rejectReason: null, rejectCode: null, revision: 3, editedAt: '2026-12-02T04:52:00Z', languages: 'zh,ja,en',
   translations: JSON.stringify({ ja: { name: { text: '遮光樹と生物多様性' } } }), treeId: 'tea', treeNodeId: 'shade',
 }
-const CUPS = { itemId: 'i1', criterionKey: 'c-cups', answerKind: 'NUMBER', question: JSON.stringify({ zh: '每周喝几次茶' }),
+const CUPS = { itemId: 'i1', criterionKey: 'c-cups', answerKind: 'NUMBER', name: JSON.stringify({ zh: '每周喝几次茶' }),
+  question: JSON.stringify({ zh: '你平时一周大概喝几次茶？' }),
   unit: JSON.stringify({ zh: '次' }), options: '[]', minValue: 0, maxValue: 50, breaks: null, status: 'ACTIVE',
   sortOrder: 10, revision: 1, figures: null, countedAt: null, usedBy: null }
 const CHECK = { publicationId: 'p4', status: 'DRAFT', revision: 3, editedAt: DRAFT.editedAt, fullScore: 50, maxReward: null,

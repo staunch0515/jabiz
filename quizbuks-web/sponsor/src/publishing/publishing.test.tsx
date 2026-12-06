@@ -1897,11 +1897,11 @@ describe('condition fees (Q47c)', () => {
     expect(processCalls('QB_AUDIENCE_FEE_QUOTE')).toEqual([{ publicationId: 'p1' }, { publicationId: 'p1' }])
   })
 
-  it('charges each custom item as a line of its own, named by its question (Q119d §9)', async () => {
+  it('charges each custom item as a line of its own, named by its short name or else its question (Q119d §9, Q119q)', async () => {
     const cups = { itemId: 'i1', criterionKey: 'c-cups', answerKind: 'NUMBER', question: JSON.stringify({ en: 'Cups a week?' }),
       unit: null, options: '[]', minValue: 0, maxValue: 50, breaks: null, status: 'ACTIVE', sortOrder: 10, revision: 1,
       figures: null, countedAt: null, usedBy: null }
-    const teas = { ...cups, itemId: 'i2', criterionKey: 'c-teas', answerKind: 'MULTI',
+    const teas = { ...cups, itemId: 'i2', criterionKey: 'c-teas', answerKind: 'MULTI', name: JSON.stringify({ en: 'Usual teas' }),
       question: JSON.stringify({ en: 'Which teas?' }), maxValue: null, sortOrder: 20,
       options: JSON.stringify([{ code: 'o1', name: { en: 'Green' } }]) }
     server({ customItems: [cups, teas], processes: { QB_AUDIENCE_FEE_QUOTE: [quote({ items: [
@@ -1914,7 +1914,7 @@ describe('condition fees (Q47c)', () => {
     const lines = screen.getAllByTestId('audience-fee-line')
     expect(lines[0]).toHaveTextContent('Gender: 100 Kudos × 7 days')
     expect(lines[1]).toHaveTextContent('Custom items · Cups a week?: 30 Kudos × 7 days')
-    expect(lines[2]).toHaveTextContent('Custom items · Which teas?: 30 Kudos × 7 days')
+    expect(lines[2]).toHaveTextContent('Custom items · Usual teas: 30 Kudos × 7 days')
     expect(screen.getByTestId('audience-fee-total')).toHaveTextContent('1,120')
   })
 

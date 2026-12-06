@@ -17,7 +17,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Globe } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { isCustomKey, optionName, textIn, useCustomItems } from '../criteria/api'
+import { isCustomKey, itemName, optionName, textIn, useCustomItems } from '../criteria/api'
 import { DIFFICULTIES, readVersions, type Difficulty } from '../content/api'
 import { Thumbnail } from '../content/ContentImage'
 import { versionsQuery } from '../content/paths'
@@ -245,7 +245,7 @@ export function useConditionsText(): (conditions: readonly Condition[]) => strin
   return (conditions) => conditions.length === 0 ? t('publishing.audience.everybody') : conditions.map((condition) => {
     const item = items?.find((i) => i.criterionKey === condition.key)
     if (isCustomKey(condition.key)) {
-      const question = item ? textIn(item.question, i18n.language) : tQb('audience.custom')
+      const question = item ? itemName(item, i18n.language) : tQb('audience.custom')
       const shown = item?.answerKind === 'NUMBER' || condition.options == null
         ? `${condition.min ?? ''}–${condition.max ?? ''}${item ? ` ${textIn(item.unit, i18n.language)}`.trimEnd() : ''}`
         : (condition.options ?? []).map((option) => (item ? optionName(item, option, i18n.language) : option))
