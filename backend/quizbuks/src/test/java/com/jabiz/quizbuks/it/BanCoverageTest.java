@@ -56,6 +56,7 @@ class BanCoverageTest extends PlayItSupport {
         // F-M9b: the caller's own AI credit at a glance (buying is refused while banned; the return is too).
         Map.entry("QB_AI_CREDIT_STANDING", READ_ONLY + "：自己的 AI 额度一览，购买与退回在封禁期间照常被拒"),
         Map.entry("QB_PUBLICATION_FUNDS_CHECK", READ_ONLY + "：向导最后一步的试算，不写任何东西"),
+        Map.entry("QB_PUBLICATION_CHECK", READ_ONLY + "：发布列表中草稿还差的项，与保存同样的问题，不写任何东西（Q119p）"),
         Map.entry("QB_MY_CERTIFICATIONS", READ_ONLY),
         Map.entry("QB_SPONSOR_MY_CERTIFICATES", READ_ONLY),
         Map.entry("QB_REFERRAL_VIEW", READ_ONLY),

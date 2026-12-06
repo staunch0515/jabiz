@@ -117,7 +117,7 @@ test('a quiz charges an entry fee from transferable Kudos, settled into the Spon
     .trim(), { message: 'the fee is settled into the cash account' }).toBe('30 Kudos')
   await expect(page.getByTestId('wallet-entry-fees')).toHaveCount(0)
   await page.goto(`/sponsor/publications/${charging}`)
-  // Q119c: a live publication opens at its live figures; the fees collected are in its overview.
-  await page.getByTestId('tab-overview').click()
+  // Q119c: a live publication opens at its live figures; Q119p (S12): the fees collected are under its rewards.
+  await page.getByTestId('tab-reward').click()
   await expect(page.getByTestId('publication-entry-fees')).toContainText('collected so far 30 Kudos')
 })

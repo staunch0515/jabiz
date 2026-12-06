@@ -163,6 +163,14 @@ export function criterionOfItem(item: CustomItem): Criterion {
 
 export const textIn = (texts: Texts | null | undefined, language: string) => pickText(texts ?? null, language).text
 
+/**
+ * What a custom item is called on the Sponsor's pages (Q119q, board S11's 「每周喝几次茶」 / 「常买的茶」): its short name, or
+ * its question while it has none in the language.
+ */
+export function itemName(item: Pick<CustomItem, 'name' | 'question'>, language: string): string {
+  return textIn(item.name, language) || textIn(item.question, language)
+}
+
 export function optionName(item: CustomItem, code: string, language: string): string {
   const option = item.options.find((o) => o.code === code)
   return option ? textIn(option.name, language) || code : code

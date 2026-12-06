@@ -24,6 +24,7 @@ params:
 results:
   takers: { kind: { type: numeric, precision: 9, scale: 0 } }
   steps:  { kind: { type: text } }
+  reached: { kind: { type: numeric, precision: 9, scale: 0 } }
 permissions: [qb.audience.system]
 ---*/
 -- The takers who can answer (an enabled account with a verified address, as every QuizBuks write needs) with a
@@ -90,5 +91,7 @@ WHERE string_to_array(coalesce(CAST(:regions AS text), 'GLOBAL'), ',') && string
 SELECT count(*) FILTER (WHERE r.ff IS NULL) AS takers,
        (SELECT string_agg(CAST((SELECT count(*) FROM reach r2 WHERE r2.ff IS NULL OR r2.ff > o.i) AS text), ','
                           ORDER BY o.i)
-        FROM ord o) AS steps
+        FROM ord o) AS steps,
+       -- Q119p: everybody the regions and the node reach, before any condition (the regions' row's "N left").
+       count(*) AS reached
 FROM reach r

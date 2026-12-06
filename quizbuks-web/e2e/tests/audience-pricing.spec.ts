@@ -74,7 +74,8 @@ test('headquarters manage the rules and their prices; the wizard stays free whil
   await signIn(page, '/sponsor/', sponsor.email)
   await expect(page).not.toHaveURL(/\/login/)
   await page.goto(`/sponsor/publications/${saved.publicationId}?section=audience`)
-  await expect(page.getByTestId('audience-gender')).toBeVisible()
+  // Q119p (S11): 「＋ 加条件」 is always open and lists every rule.
+  await expect(page.getByTestId('audience-gender-on')).toBeVisible()
   await expect(page.getByTestId('audience-gender-price')).toHaveCount(0)
   await expect(page.getByTestId('audience-fee')).toHaveCount(0)
 })

@@ -37,6 +37,8 @@ export const PUBLISHING_PROCESS = {
   staffRemove: 'QB_SPONSOR_STAFF_REMOVE',
   delete: 'QB_PUBLICATION_DELETE',
   copy: 'QB_PUBLICATION_COPY',
+  /** Q119p: a stored draft's problems, as its save gives them, writing nothing. */
+  check: 'QB_PUBLICATION_CHECK',
   submit: 'QB_PUBLICATION_SUBMIT',
   /** F-M5: what submitting would set aside, and whether the account holds it (writes nothing). */
   fundsCheck: 'QB_PUBLICATION_FUNDS_CHECK',

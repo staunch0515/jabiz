@@ -1,0 +1,173 @@
+import { changeLanguage, configureClient, session } from '@jabiz/client'
+import { expectAccessible } from '@jabiz/ui/testing'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import App from '../App'
+import '../messages'
+
+/**
+ * Q119p: a running publication's page as board S12 draws it (canvas MoDRs v30), in Chinese, at the board's 「今天」
+ * (12月2日 14:00): 「进行中 · 今天 20:00 截止」 by the title, no 修改于; the sections 实况 · 知识问答 · 名称与封面 · 时间 · 奖励 ·
+ * 合格后得到 · 谁能看、谁能答 · 分享与推广 · 费用 (no 概况), each closed one with its line and 「看」; the live figures
+ * 「12 / 50 份试饮装已送出」, 「合格率 29%」, 「6 小时 后截止 今天 20:00」 and 「14:00 更新」; the ways on as buttons.
+ */
+function json(status: number, body: unknown) {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+}
+const rows = (items: Record<string, unknown>[]) =>
+  json(200, { items: items.map((attributes, i) => ({ id: String(i), version: 1, attributes })), offset: 0, limit: 100 })
+const T = JSON.stringify
+
+const NOW = new Date(2026, 11, 2, 14, 0)
+const at = (month: number, day: number, hour: number) => new Date(2026, month - 1, day, hour, 0).toISOString()
+
+const LIVE = {
+  publicationId: 'p3', publisherKind: 'SPONSOR', publisherId: 'u2', quizId: 'q1', versionId: 'v3', versionLabel: '第 3 版',
+  name: '一片叶子背后的山 · 第 3 期', regions: 'JP,CN', startAt: at(11, 26, 10), endAt: at(12, 2, 20), timeLimitSec: 300,
+  passScore: 40, budgetCap: null, maxWinners: 50, fullScore: 50, maxReward: '100', maxSpend: null, tierCount: 1,
+  status: 'LIVE', rewardMethod: 'OFFLINE_REDEEM', prizeName: '试饮装', redeemDescription: '到店出示领奖码',
+  audience: 'PUBLIC', revision: 6, editedAt: at(11, 24, 18), submittedAt: at(11, 24, 18), approvedAt: at(11, 25, 9),
+  languages: 'zh,ja,en', translations: T({ ja: { name: { text: '一枚の葉の向こうの山' } }, en: { name: { text: 'The mountain' } } }),
+  referral: T({ quota: 3, method: 'OFFLINE_REDEEM', amount: 0, description: null, referrerRequires: 'NONE',
+    refereeRules: [], days: 7 }),
+  treeId: 'tea', treeNodeId: 'ancient',
+}
+const node = (nodeId: string, name: string, condition: unknown, achievementId: string | null = null) => ({
+  nodeId, name: T({ zh: name }), description: null, condition: T(condition), certificateNames: null, achievementId,
+  litCount: 0, runningBound: 0, bound: '[]' })
+
+function server() {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin), init)
+    const path = decodeURIComponent(new URL(request.url, window.location.origin).pathname)
+    switch (path) {
+      case '/api/auth/entries/sponsor':
+        return json(200, { name: 'sponsor', selfRegistration: true, requireVerifiedEmail: true, appPath: '/',
+          sessionPersistence: 'tab' })
+      case '/api/auth/oidc/providers':
+        return json(200, [])
+      case '/api/auth/me':
+        return json(200, { userId: 'u2', displayName: 'Sara', email: 'sara@example.com', roles: ['QB_SPONSOR'],
+          permissions: ['qb.publication.write'], emailVerified: true, idleTimeoutSeconds: 1800 })
+      case '/api/datasets/urn:jabiz:dataset:sponsor:QbSponsor/query':
+        return rows([{ contactName: 'Sara', company: '云岭茶舍', reviewStatus: 'APPROVED', revision: 1 }])
+      case '/api/datasets/urn:jabiz:dataset:sponsor:QbPublication/entities/p3':
+        return json(200, { id: 'p3', version: 1, attributes: LIVE })
+      case '/api/datasets/urn:jabiz:dataset:sponsor:QbRewardTier/query':
+        return rows([{ tierId: 't1', publicationId: 'p3', seq: 1, fromScore: 40, toScore: 50, reward: '100' }])
+      case '/api/dictionaries/urn:jabiz:dict:quizbuks:region':
+        return json(200, [{ code: 'JP', label: '日本' }, { code: 'CN', label: '中国' }])
+      case '/api/dictionaries/urn:jabiz:dict:quizbuks:publication-status':
+        return json(200, [{ code: 'LIVE', label: '进行中' }])
+      case '/api/dictionaries/urn:jabiz:dict:quizbuks:reward-method':
+        return json(200, [{ code: 'OFFLINE_REDEEM', label: '到店兑换' }])
+      case '/api/queries/qb.sponsor.quiz-versions':
+        return json(200, { items: [{ versionId: 'v3', versionNo: 3, label: '第 3 版', title: '一片叶子背后的山',
+          questionCount: 10, fullScore: 50, versionedAt: '2026-11-20T00:00:00Z', contentHash: 'h', languages: 'zh,ja,en',
+          language: 'zh' }], offset: 0, limit: 100 })
+      case '/api/queries/qb.sponsor.analytics.overview':
+        return json(200, { items: [{ publicationId: 'p3', name: LIVE.name, status: 'LIVE', views: 380, starts: 45,
+          completions: 41, passes: 12, winners: 12, funnelViews: 380, basedOn: 41, minGroup: 5, suppressed: false }],
+        offset: 0, limit: 1 })
+      case '/api/queries/qb.sponsor.referrals':
+        return json(200, { items: ['r1', 'r2', 'r3'].map((referralId) => ({ referralId, status: 'REFERRED',
+          referredAt: at(11, 27, 19), expiresAt: at(12, 4, 19), amount: 0, rewardedAt: null, fundsShort: false })),
+        offset: 0, limit: 200 })
+      case '/api/queries/qb.sponsor.trees':
+        return json(200, { items: [{ treeId: 'tea', status: 'ACTIVE', revision: 1, currentVersionId: 'tv1',
+          currentVersionNo: 1, name: T({ zh: '茶山' }), description: null, openVersionId: null, openVersionNo: null,
+          openStatus: null, rejectReason: null, submittedAt: null, editedAt: null, nodes: 4, runningBound: 1 }],
+        offset: 0, limit: 50 })
+      case '/api/queries/qb.sponsor.tree':
+        return json(200, { items: [
+          node('ancient', '古茶树', { op: 'ALL', items: [{ passed: true }] }),
+          node('altitude', '海拔与气候', { op: 'ALL', items: [{ node: 'ancient' }] }),
+          node('season', '采摘季节', { op: 'ALL', items: [{ node: 'altitude' }] }, 'a1'),
+          // Needs a pass of its own: not lit by this one.
+          node('roots', '根系', { op: 'ALL', items: [{ node: 'ancient' }, { passed: true }] }),
+        ], offset: 0, limit: 500 })
+      case '/api/queries/qb.sponsor.achievements':
+        return json(200, { items: [{ achievementId: 'a1', name: T({ zh: '古树茶寻访者' }), description: null,
+          status: 'ACTIVE', revision: 1, holders: 0, recordRule: null, ruleRevision: 0 }], offset: 0, limit: 1000 })
+      case '/api/processes/QB_AUDIENCE_FEE_QUOTE/latest':
+        return json(200, { output: { quote: { enabled: false, owner: 'direct', days: 0, items: [], subtotal: 0,
+          minimumFee: 0, fee: 0 }, rules: [] } })
+      default:
+        return path.startsWith('/api/queries/') ? json(200, { items: [], offset: 0, limit: 100, total: 0 })
+          : path.startsWith('/api/dictionaries/') ? json(200, []) : json(404, {})
+    }
+  })
+}
+
+beforeAll(async () => {
+  configureClient({ entry: 'sponsor' })
+  await changeLanguage('zh')
+})
+afterAll(async () => { await changeLanguage('en') })
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(NOW)
+  session.clear()
+  session.store('access', 'refresh')
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+describe('board S12 进行中的发布', () => {
+  it('heads it with its state and end, lists the board\'s sections with their lines and 「看」, and the live figures', async () => {
+    server()
+    window.history.replaceState(null, '', '/publications/p3')
+    await act(async () => { render(<App />) })
+    expect(await screen.findByTestId('publication-title')).toHaveTextContent('一片叶子背后的山 · 第 3 期')
+    expect(screen.getByTestId('publication-status')).toHaveTextContent('进行中')
+    expect(screen.getByTestId('publication-when')).toHaveTextContent(/^今天 20:00 截止$/)
+    expect(screen.queryByText(/修改于/)).toBeNull()
+
+    const outline = screen.getByTestId('editor-outline')
+    expect(within(outline).getAllByRole('link').map((link) => link.textContent)).toEqual(['实况', '知识问答', '名称与封面',
+      '时间', '奖励', '合格后得到', '谁能看、谁能答', '分享与推广', '费用'])
+    expect(screen.getByTestId('tab-quiz')).toHaveTextContent(/看$/)
+
+    // 实况: the four figures, read at 14:00.
+    const live = await screen.findByTestId('publication-live')
+    await waitFor(() => expect(within(live).getByTestId('live-answered')).toHaveTextContent('41人答了看过的 380 人'))
+    expect(within(live).getByTestId('live-passed')).toHaveTextContent('12人合格合格率 29%')
+    expect(within(live).getByTestId('live-prizes')).toHaveTextContent('12 / 50份试饮装已送出')
+    expect(within(live).getByTestId('live-when')).toHaveTextContent('6 小时后截止今天 20:00')
+    expect(within(live).getByTestId('live-updated')).toHaveTextContent('14:00 更新')
+
+    // The closed sections' lines, as the board.
+    const line = (key: string) => screen.getByTestId(`publication-summary-${key}`)
+    await waitFor(() => expect(line('quiz'))
+      .toHaveTextContent(/^「一片叶子背后的山」第 3 版 · 10 题、每题 5 分 · 40 分合格（满分 50）$/))
+    expect(line('name')).toHaveTextContent(/^中文、日文、英文都有$/)
+    expect(line('time')).toHaveTextContent(/^11月26日 10:00 开始 · 12月2日 20:00 截止$/)
+    await waitFor(() => expect(line('reward'))
+      .toHaveTextContent(/^到店兑换 · 40–50 分得试饮装 1 份（值 100 学分） · 共 50 份$/))
+    await waitFor(() => expect(line('gain'))
+      .toHaveTextContent(/^点亮「茶山」的古茶树、海拔与气候、采摘季节 · 成就「古树茶寻访者」$/))
+    await waitFor(() => expect(line('audience')).toHaveTextContent(/^所有学者 · 居住的国家或地区：日本、中国$/))
+    await waitFor(() => expect(line('share'))
+      .toHaveTextContent(/^分享奖励开：朋友 7 天内合格，分享的人也得试饮装 1 份 · 已有 3 位朋友来过$/))
+    await waitFor(() => expect(line('fees')).toHaveTextContent(/^没有按条件计费的项目 · 预付 0$/))
+
+    // 实况 is always open, with no 「收起」; 每天答题的人 above 最难的 3 道题 at any width.
+    const liveCard = screen.getByTestId('editor-section-live')
+    expect(within(liveCard).getByRole('heading', { level: 2 })).toHaveTextContent(/^实况$/)
+    expect(within(liveCard).queryByText('收起')).toBeNull()
+    expect(within(live).getByTestId('live-hardest').parentElement).toHaveClass('flex-col')
+    // 分享与推广 open: the prize named, with what it is worth, as the closed line names it.
+    await userEvent.click(screen.getByTestId('tab-share'))
+    await waitFor(() => expect(screen.getByTestId('summary-referral')).toHaveTextContent('试饮装 1 份（值 100 学分）'))
+    expect(screen.getByTestId('editor-section-live')).toHaveAttribute('data-open', 'true')
+
+    // The ways on: buttons, not underlined links.
+    for (const id of ['publication-analytics-link', 'publication-transactions', 'publication-tree']) {
+      expect(screen.getByTestId(id)).toHaveAttribute('data-slot', 'button')
+    }
+    await expectAccessible()
+  })
+})

@@ -1,6 +1,6 @@
 import { api, ApiError, runProcess, runQuery, toApiError, unwrap, type Filter, type Sort } from '@jabiz/client'
 import { CONTENT_LANGUAGES, readDictionary, type ContentLanguage, type DictionaryItem } from '../qb/api'
-import { minuteNow } from '../qb/legal'
+import { minuteNow, type I18nText } from '../qb/legal'
 import { CRITERIA, type Condition } from '../qb/audience'
 import { AUDIENCE } from '../qb/ids'
 import { referralPolicy, type ReferralPolicy } from '../qb/play'
@@ -205,6 +205,13 @@ export interface PublicationRow {
   maxWinners: number | null
   /** S1: what one winner's reward is worth (the publication's highest reward); absent where not read. */
   rewardValue?: string | null
+  /** Q119p (S10): the prize's name (「试饮装还剩 38 / 50 份」); none for points or cash. */
+  prizeName?: string | null
+  /** Q119p: the graph and node it is bound to, in each language (「绑定茶山「遮阴树与生物多样性」」). */
+  treeName?: I18nText | null
+  nodeName?: I18nText | null
+  /** Q119p: how many answered and have not lit its node (the daily count, the caller's own graph, from the minimum group). */
+  waiting?: number | null
   spent: string
   /** Q88b: the entry fees its takers paid. */
   entryFees: string
@@ -535,12 +542,29 @@ export interface PublicationSearch {
   sorts?: Sort[]
   offset: number
   limit: number
+  /** Q119p: only this publication. */
+  publicationId?: string
+}
+
+/** A text in each language as a template gives it (JSON as text, or the object); null when none. */
+function i18nOf(value: unknown): I18nText | null {
+  if (value == null || value === '') return null
+  if (typeof value === 'object') return value as I18nText
+  try {
+    const parsed = JSON.parse(String(value)) as unknown
+    return parsed && typeof parsed === 'object' ? parsed as I18nText : null
+  } catch {
+    return null
+  }
 }
 
 /** The sponsor's publications, one page, counted. */
-export async function searchPublications({ q, status, statuses, exposureLow, sorts, offset, limit }: PublicationSearch) {
+export async function searchPublications({ q, status, statuses, exposureLow, sorts, offset, limit,
+  publicationId }: PublicationSearch) {
   const text = q?.trim()
   const filters: Filter[] = status ? [{ field: 'status', op: 'eq', value: status }] : []
+  // Q119p: one publication's row (the draft page's 「（23 人在等）」).
+  if (publicationId) filters.push({ field: 'publicationId', op: 'eq', value: publicationId })
   if (statuses) filters.push({ field: 'status', op: 'in', values: [...statuses] })
   const page = await runQuery<Row>(PUBLISHING_TEMPLATE.publications, {
     params: { ...(text ? { q: text } : {}), ...(exposureLow ? { exposureLow: true } : {}) },
@@ -568,6 +592,10 @@ export async function searchPublications({ q, status, statuses, exposureLow, sor
       winners: num(row.winners),
       maxWinners: numOrNull(row.maxWinners),
       rewardValue: str(row.rewardValue),
+      prizeName: str(row.prizeName),
+      treeName: i18nOf(row.treeName),
+      nodeName: i18nOf(row.nodeName),
+      waiting: numOrNull(row.waiting),
       spent: String(row.spent ?? '0'),
       entryFees: String(row.entryFees ?? '0'),
       budgetCap: str(row.budgetCap),
@@ -917,6 +945,13 @@ export const copyPublication = async (publicationId: string, name?: string | nul
   startAt: changes.startAt ?? null,
   endAt: changes.endAt ?? null,
 }))
+
+/**
+ * Q119p (S10, S11): what a stored draft would be refused for, as its save says it, without saving (so its "last
+ * changed" stays): the list's 「还差 N 项」 and the editor's marks when it opens.
+ */
+export const checkPublication = async (publicationId: string): Promise<SaveOutput> =>
+  toSaveOutput(await runProcess<Row>(PUBLISHING_PROCESS.check, { publicationId }))
 
 export const deletePublication = (publicationId: string, baseRevision: number) =>
   runProcess<PublicationOutput>(PUBLISHING_PROCESS.delete, { publicationId, baseRevision })
@@ -1693,6 +1728,8 @@ export interface AudienceCount {
   fewerThan: number | null
   /** Q119d: with the order given, the takers meeting each condition and those before it, rounded the same way. */
   steps?: AudienceStep[]
+  /** Q119p: the takers the regions reach before any condition (the regions' row's "N left"). */
+  reached?: AudienceStep | null
 }
 
 export interface AudienceStep {

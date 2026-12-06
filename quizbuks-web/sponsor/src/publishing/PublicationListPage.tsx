@@ -1,5 +1,5 @@
 import { Button, Input, Label, PageState } from '@jabiz/ui'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -13,8 +13,8 @@ import { PUBLICATION_STATUSES, PUBLISHING_LIMITS, searchPublications, type Publi
 import { NEW_PUBLICATION, publicationPath, PUBLICATIONS_QUERY } from './paths'
 import { useDebounced } from './shared'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
-import { mainAction } from '../shell/mainAction'
 import { SubmitAllDraftsButton } from './SubmitAllDrafts'
+import { PublicationRowMenu } from './PublicationRowMenu'
 
 const PAGE_SIZE = 20
 /** A group's rows when the list shows the groups: a Sponsor has few publications that are not ended. */
@@ -29,6 +29,7 @@ export const PUBLICATION_GROUPS = {
 } as const satisfies Record<string, readonly PublicationStatus[]>
 export type PublicationGroup = keyof typeof PUBLICATION_GROUPS
 type Chip = 'all' | PublicationGroup
+const CHIPS: readonly Chip[] = ['all', 'live', 'scheduled', 'draft', 'ended']
 
 const groupOf = (status: PublicationStatus): PublicationGroup =>
   (Object.keys(PUBLICATION_GROUPS) as PublicationGroup[])
@@ -62,7 +63,8 @@ function Group({ group, q, now, onAll }: { group: Exclude<PublicationGroup, 'end
         </span>
       </div>
       <RowList label={label}>
-        {items.map((row) => <PublicationRowItem key={row.publicationId} publication={row} now={now} />)}
+        {items.map((row) => <PublicationRowItem key={row.publicationId} publication={row} now={now}
+          menu={<PublicationRowMenu row={row} />} />)}
       </RowList>
       {total > items.length && (
         <Button variant="outline" className="self-start" data-testid={`publication-group-${group}-all`} onClick={onAll}>
@@ -113,45 +115,48 @@ export function PublicationListPage() {
     placeholderData: keepPreviousData,
     enabled: !grouped,
   })
-  // Whether there is anything at all, and how many ended (the way to them under the groups).
-  const ended = useQuery({
-    queryKey: [...PUBLICATIONS_QUERY, 'count', 'ended'],
-    queryFn: () => searchPublications({ statuses: PUBLICATION_GROUPS.ended, offset: 0, limit: 1 }),
-    enabled: grouped,
+  // How many each chip holds (S10 「全部 20 · 进行中 3 …」); the ended count is also the way to them under the groups,
+  // and all of them whether there is anything at all.
+  const counts = useQueries({
+    queries: CHIPS.map((key) => ({
+      queryKey: [...PUBLICATIONS_QUERY, 'count', key],
+      queryFn: () => searchPublications({ statuses: key === 'all' ? undefined : PUBLICATION_GROUPS[key], offset: 0,
+        limit: 1 }),
+    })),
   })
-  const any = useQuery({
-    queryKey: [...PUBLICATIONS_QUERY, 'count', 'all'],
-    queryFn: () => searchPublications({ offset: 0, limit: 1 }),
-    enabled: grouped,
-  })
+  const countOf = (key: Chip) => counts[CHIPS.indexOf(key)].data?.total ?? null
+  const endedCount = countOf('ended') ?? 0
+  const allCount = countOf('all')
 
   const choose = (next: Chip) => {
     setChip(next)
     setExact(null)
     setPageIndex(0)
   }
-  const chips = (['all', 'live', 'scheduled', 'draft', 'ended'] as const).map((key) => ({
-    key, label: t(`rows.publications.${key}`) }))
+  const chips = CHIPS.map((key) => ({ key, label: t(`rows.publications.${key}`), count: countOf(key) }))
   const rows = flat.data?.items ?? []
   const label = t('publishing.list.table')
 
   return (
     <section className="flex flex-col gap-4" data-testid="publication-list">
       <AreaPageHeader title={t('publishing.list.title')} description={t('publishing.list.intro')}
-        primaryAction={mainAction({ label: t('publishing.list.new'), icon: Plus, testId: 'new-publication',
-          onClick: () => navigate(publicationPath(NEW_PUBLICATION)) })}
         actions={
+          // Q119p (S10): both at the head's right, 新建发布 last; on a phone too (not a floating button).
           <div className="flex flex-wrap gap-2">
             {/* D-Q103-5: every draft into review, one by one; those refused are listed with the reasons. */}
             <SubmitAllDraftsButton />
+            <Button className="rounded-full" data-testid="new-publication"
+              onClick={() => navigate(publicationPath(NEW_PUBLICATION))}>
+              <Plus aria-hidden />{t('publishing.list.new')}
+            </Button>
           </div>
         } />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <FilterChips chips={chips} value={chip} onChange={choose} testId="publication-filter" />
-        <form role="search" className="flex w-full max-w-xs flex-col gap-2" onSubmit={(event) => event.preventDefault()}>
+        <form role="search" className="flex w-full flex-col gap-2 sm:max-w-xs" onSubmit={(event) => event.preventDefault()}>
           <Label htmlFor={`${id}-search`} className="sr-only">{t('publishing.list.search')}</Label>
           <Input id={`${id}-search`} type="search" value={search} maxLength={PUBLISHING_LIMITS.name} autoComplete="off"
-            placeholder={t('publishing.list.search')} data-testid="publication-search" onChange={(event) => {
+            className="rounded-full" placeholder={t('publishing.list.search')} data-testid="publication-search" onChange={(event) => {
               setSearch(event.target.value)
               setPageIndex(0)
             }} />
@@ -167,17 +172,17 @@ export function PublicationListPage() {
         </p>
       )}
       {grouped ? (
-        any.data && any.data.total === 0
+        allCount === 0
           ? <div className="py-6 text-center"><EmptyState testId="publications-empty">{t('publishing.list.none')}</EmptyState></div>
           : (
             <div className="flex flex-col gap-6" data-testid="publication-groups">
               <Group group="live" q={q} now={now} onAll={() => choose('live')} />
               <Group group="scheduled" q={q} now={now} onAll={() => choose('scheduled')} />
               <Group group="draft" q={q} now={now} onAll={() => choose('draft')} />
-              {(ended.data?.total ?? 0) > 0 && (
-                <Button variant="outline" className="self-start" data-testid="publication-show-ended"
+              {endedCount > 0 && (
+                <Button variant="outline" className="self-start rounded-full" data-testid="publication-show-ended"
                   onClick={() => choose('ended')}>
-                  {t('rows.publications.showEnded')} ({ended.data!.total!.toLocaleString()})
+                  {t('rows.publications.showEnded', { count: endedCount })}
                 </Button>
               )}
             </div>
@@ -190,7 +195,8 @@ export function PublicationListPage() {
             : (
               <>
                 <RowList label={label} testId="publication-rows" className={flat.isPlaceholderData ? 'opacity-60' : undefined}>
-                  {rows.map((row) => <PublicationRowItem key={row.publicationId} publication={row} now={now} />)}
+                  {rows.map((row) => <PublicationRowItem key={row.publicationId} publication={row} now={now}
+                    menu={<PublicationRowMenu row={row} />} />)}
                 </RowList>
                 <RowPager pageIndex={pageIndex} pageSize={PAGE_SIZE} total={flat.data?.total} onPage={setPageIndex} />
               </>

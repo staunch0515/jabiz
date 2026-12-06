@@ -1,12 +1,16 @@
 import { Badge } from '@jabiz/ui'
+import { useQuery } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Thumbnail } from '../content/ContentImage'
 import { SPONSOR } from '../messages'
-import type { PublicationRow as Publication } from '../publishing/api'
-import { publicationPath } from '../publishing/paths'
+import { checkPublication, type PublicationRow as Publication } from '../publishing/api'
+import { missingItems, useMissingText } from '../publishing/missing'
+import { publicationPath, PUBLICATIONS_QUERY } from '../publishing/paths'
 import { useRewardMethodLabel } from '../publishing/shared'
 import { CoverPlaceholder } from '../qb/Illustrations'
 import { formatKudos } from '../qb/kudos'
+import { pickText } from '../qb/legal'
 import { Link } from '../qb/router'
 import { Row, RowFigure, RowMain, RowMeter, RowWhen, shortDate, shortTime } from './RowList'
 import { whenOf, type WhenText } from './when'
@@ -29,28 +33,50 @@ export function useWhenLabel() {
 
 /**
  * A publication as one row (Q119a, S7 and S10): its quiz's cover, its name (the link to its page) with what needs
- * saying (sent back, wallet too low, a reward method other than the platform's), its quiz and version and how it
- * rewards; how many answered and passed; what is left of its prizes or budget; and its time.
+ * saying (sent back, wallet too low), its quiz and version and how it rewards; how many answered and passed; what is
+ * left of its prize (named) or budget; its time; and its 「···」. Q119p (S10): a draft says what it lacks before it can
+ * be submitted (「还差 2 项 · 时间、奖励」, from `QB_PUBLICATION_CHECK`), the node it is bound to and how many wait for it
+ * (「23 人在等这一场」).
  */
-export function PublicationRowItem({ publication: p, now }: { publication: Publication; now: Date }) {
+export function PublicationRowItem({ publication: p, now, menu }: { publication: Publication; now: Date
+  /** The row's 「···」 (S10); none where the list does not draw it. */
+  menu?: ReactNode }) {
   const { t, i18n } = useTranslation(SPONSOR)
   const methodLabel = useRewardMethodLabel()
   const whenLabel = useWhenLabel()
+  const missingText = useMissingText()
   const lang = i18n.language
   const n = (value: number) => value.toLocaleString(lang)
   const when = whenOf(p, now)
+  const draft = p.status === 'DRAFT'
   const started = p.status === 'LIVE' || p.status === 'PAUSED' || p.status === 'FUNDS_SHORT' || p.status === 'ENDED'
+  const check = useQuery({
+    queryKey: [...PUBLICATIONS_QUERY, 'check', p.publicationId, p.editedAt],
+    queryFn: () => checkPublication(p.publicationId),
+    enabled: draft,
+    staleTime: 60_000,
+    retry: false,
+  })
+  const missing = check.data ? missingItems(check.data.problems) : null
   const cap = p.budgetCap ?? p.maxSpend
   const quiz = p.versionLabel ? t('rows.publication.quiz', { title: p.quizTitle, version: p.versionLabel })
-    : t('publishing.list.noQuiz')
-  // Board S10: a draft has sent nothing and its prizes or budget are not set yet; its column says nothing.
-  const left = p.status === 'DRAFT' ? { text: null, used: null }
+    : t('rows.publication.noQuiz')
+  const node = p.nodeName ? pickText(p.nodeName, lang).text : ''
+  const bound = node ? t('rows.publication.bound', { tree: pickText(p.treeName, lang).text, node }) : null
+  const prize = p.prizeName?.trim() || null
+  // Board S10: a draft has sent nothing; its column says who is waiting for it, when its node is counted.
+  const left = draft
+    ? { text: p.waiting ? t('rows.publication.waiting', { count: p.waiting, formatted: n(p.waiting) }) : null, used: null }
     : p.maxWinners !== null
-    ? { text: t('rows.publication.prizesLeft', { left: n(Math.max(0, p.maxWinners - p.winners)), max: n(p.maxWinners) }),
+    ? { text: prize
+      ? t('rows.publication.namedLeft', { prize, left: n(Math.max(0, p.maxWinners - p.winners)), max: n(p.maxWinners) })
+      : t('rows.publication.prizesLeft', { left: n(Math.max(0, p.maxWinners - p.winners)), max: n(p.maxWinners) }),
       used: p.maxWinners > 0 ? p.winners / p.maxWinners : null }
     : cap !== null
-      ? { text: t('rows.publication.budgetLeft', { left: formatKudos(Math.max(0, Number(cap) - Number(p.spent))),
-        max: formatKudos(cap) }), used: Number(cap) > 0 ? Number(p.spent) / Number(cap) : null }
+      ? started
+        ? { text: t('rows.publication.budgetLeft', { left: n(Math.max(0, Number(cap) - Number(p.spent))),
+          max: formatKudos(cap) }), used: Number(cap) > 0 ? Number(p.spent) / Number(cap) : null }
+        : { text: t('rows.publication.budget', { amount: formatKudos(cap) }), used: null }
       : { text: t('rows.publication.paidOut', { amount: formatKudos(p.spent) }), used: null }
   return (
     <Row testId="publication-row" data={{ publication: p.publicationId, status: p.status }}>
@@ -67,7 +93,7 @@ export function PublicationRowItem({ publication: p, now }: { publication: Publi
           </Link>
         )}
         badges={<>
-          {p.status === 'DRAFT' && (p.rejectReason || p.rejectCode) && (
+          {draft && (p.rejectReason || p.rejectCode) && (
             <Badge variant="destructive" data-testid="publication-sent-back">{t('publishing.list.sentBack')}</Badge>
           )}
           {p.status === 'PAUSED' && <Badge variant="outline">{t('rows.publication.paused')}</Badge>}
@@ -76,24 +102,37 @@ export function PublicationRowItem({ publication: p, now }: { publication: Publi
           )}
         </>}
         sub={(
-          <>
+          <span data-testid="publication-sub">
             {quiz}
-            {' · '}
-            {/* The test id only on a method other than the platform's, as the list's badge was (Q34b). */}
-            <span data-testid={p.rewardMethod === 'PLATFORM' ? undefined : 'publication-method-badge'}
-              data-method={p.rewardMethod}>
-              {methodLabel(p.rewardMethod)}
-            </span>
-          </>
+            {draft
+              // S10: a draft says the node it is bound to, not yet how it rewards (「还没选知识问答」 alone).
+              ? p.versionLabel && bound && <>{' · '}{bound}</>
+              : (
+                <>
+                  {' · '}
+                  {/* The test id only on a method other than the platform's, as the list's badge was (Q34b). */}
+                  <span data-testid={p.rewardMethod === 'PLATFORM' ? undefined : 'publication-method-badge'}
+                    data-method={p.rewardMethod}>
+                    {methodLabel(p.rewardMethod)}
+                  </span>
+                </>
+              )}
+          </span>
         )} />
       {started
         ? <RowFigure testId="publication-answered" value={t('rows.publication.answered', { count: n(p.completions) })}
           label={t('rows.publication.passed', { count: n(p.passes) })} />
-        : <RowFigure testId="publication-answered" className="[&>span:first-child]:text-muted-foreground [&>span:first-child]:text-sm"
-          value={p.status === 'DRAFT' ? t('rows.publication.draft')
-            : p.status === 'PENDING_REVIEW' ? t('rows.publication.inReview') : t('rows.publication.notStarted')} />}
+        : draft && missing && missing.length > 0
+          // S10: the items still to do run under 「还差 3 项」 in a column wide enough not to leave a character alone.
+          ? <RowFigure testId="publication-answered" className="flex-[0_0_11rem]"
+            value={t('rows.publication.missing', { count: missing.length })} label={missingText(missing)} />
+          : <RowFigure testId="publication-answered"
+            className="[&>span:first-child]:text-muted-foreground [&>span:first-child]:text-sm"
+            value={draft ? t('rows.publication.draft')
+              : p.status === 'PENDING_REVIEW' ? t('rows.publication.inReview') : t('rows.publication.notStarted')} />}
       <RowMeter testId="publication-left" text={left.text} used={started ? left.used : null} />
       <RowWhen testId="publication-when" soon={when.soon}>{whenLabel(when)}</RowWhen>
+      {menu}
     </Row>
   )
 }
