@@ -16,6 +16,7 @@ import { ResultView } from './ResultPage'
 import { correctCount, daysLeft, durationSec, litCount, litOpened, monthDay } from './result/model'
 import { prizeNamed } from '../qb/view/prize'
 import { SponsorMoreView } from './result/SponsorMore'
+import { LitMiniMap } from './result/LitMiniMap'
 
 /*
  * Q121c: the boards ③ Result (v180) and ③b ResultFail (v174) of artifact 1JTTSLyfTm81D6mgTVG5V1 as assertions: their
@@ -377,6 +378,16 @@ describe('Q123a ㊹c ㉕c: the platform\'s own quiz passed', () => {
     const foot = screen.getByTestId('result-actions')
     expect(within(foot).getAllByRole('link').map((link) => link.textContent)).toEqual(['看答案解析', '看技能图'])
     expect(within(foot).getByTestId('result-map')).toHaveAttribute('href', '/maps/t-1')
+  })
+
+  it('㊹c\'s small map: "刚点亮" and "打开了 N 个" in the board\'s grey (the muted token), not the reward\'s (#924)', () => {
+    render(<LitMiniMap official lit={{ nodeId: 'n-1', name: '成为学者' }}
+      opened={[{ nodeId: 'n-2', name: '学者基本功' }, { nodeId: 'n-3', name: '答题入门' }]} />)
+    for (const label of [screen.getByText('刚点亮'), screen.getByTestId('result-lit-map-opened-count')]) {
+      expect(label).toHaveClass('fill-muted-foreground')
+      expect(label).not.toHaveClass('fill-qb-reward-foreground')
+    }
+    expect(screen.getByTestId('result-lit-map-opened-count')).toHaveTextContent('打开了 2 个')
   })
 
   it('㊹c stands alone: no bottom menu', async () => {

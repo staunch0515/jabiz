@@ -5,8 +5,8 @@ import { answerQuiz } from './launch-loop'
 import { operatorWithLead } from './operators'
 import { taker } from './play'
 import { boundPublicationOf } from './tree'
-import { adminToken, expect, PASSWORD, prepareQuizbuks, run, setControlledParam, signIn, test, tokenOf, unique }
-  from './support'
+import { adminToken, expect, PASSWORD, prepareQuizbuks, run, setControlledParam, setDark, signIn,
+  test, tokenOf, unique } from './support'
 
 /*
  * T2 (boards ㊹ ㊹b ㊹c, without stand-ins): becoming a scholar on the platform's own map. The administrators put a
@@ -26,9 +26,9 @@ const GATE = 'qb.tree.gate.scholar-node'
 /** The board's screenshot in the light appearance, then the dark (T2: both for the pull request's table). */
 async function shots(page: Page, name: string, file: string) {
   await boardShot(page, name, `${file}-390.png`, { fullPage: true })
-  await page.evaluate(() => document.documentElement.classList.add('dark'))
+  await setDark(page, true)
   await boardShot(page, `${name} (dark)`, `${file}-dark-390.png`, { fullPage: true })
-  await page.evaluate(() => document.documentElement.classList.remove('dark'))
+  await setDark(page, false)
 }
 const GATE_KIND = { type: 'text', maxLength: 73 }
 const NEXT = ['学者基本功', '读懂知识问答', '奖励与学分', '技能图怎么看']

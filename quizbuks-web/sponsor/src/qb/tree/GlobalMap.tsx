@@ -245,7 +245,9 @@ export function GlobalMap({ map, direction, onDirection, onPick, from }: {
       state: say({ key: point.medal.held ? 'global.held' : 'global.notHeld' }) } })
 
   return (
-    <div className="flex flex-col" data-testid="global-view" data-direction={direction}>
+    <div className="flex flex-col" data-testid="global-view" data-direction={direction}
+      // Settled once a pull-out or a change of direction has ended (the tests wait for it before a picture).
+      data-state={morph || appear < 1 ? 'moving' : 'still'}>
       <div className="flex items-center gap-2 pt-2.5 pb-1.5">
         <div role="radiogroup" aria-label={say({ key: 'direction.label' })} data-testid="global-direction"
           className="bg-muted flex rounded-xl p-[3px]">

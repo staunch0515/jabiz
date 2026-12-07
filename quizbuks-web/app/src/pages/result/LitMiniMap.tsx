@@ -171,9 +171,9 @@ function OfficialMiniMap({ lit, opened }: { lit: MiniNode; opened: readonly Mini
   return (
     <svg viewBox={`0 0 ${width} ${height}`} width="100%" role="img" aria-label={label} data-testid="result-lit-map"
       data-chain={1} data-official className="block max-w-[340px]">
-      <text x={2} y={14} className="fill-qb-reward-foreground text-[11px]">{t('result.mapJust')}</text>
+      <text x={2} y={14} className="fill-muted-foreground text-[11px]">{t('result.mapJust')}</text>
       {shown.length > 0 && (
-        <text x={width - 2} y={14} textAnchor="end" className="fill-qb-reward-foreground text-[11px]"
+        <text x={width - 2} y={14} textAnchor="end" className="fill-muted-foreground text-[11px]"
           data-testid="result-lit-map-opened-count">{t('result.mapOpenedCount', { count: shown.length })}</text>
       )}
       {shown.map((node, i) => {

@@ -4,7 +4,7 @@ import { reviewerFor } from './operators'
 import { fundedSponsor, taker } from './play'
 import { allowRewardMethods } from './publishing'
 import { boundPublicationOf, operatorTree, pass, type BoundOptions } from './tree'
-import { accessibleInBoth, expect, prepareQuizbuks, run, signIn, test } from './support'
+import { accessibleInBoth, expect, prepareQuizbuks, run, setDark, signIn, test } from './support'
 
 /*
  * Q122d-1 (boards ⑱ Skills, ⑱b SkillsEmpty, ⑱c SkillCenter, ⑱c2 SkillCenterFirst, ⑱c3 SkillCenterLocked): the Taker's
@@ -58,6 +58,8 @@ async function teaMountain(request: APIRequestContext, token: string) {
 async function shot(page: Page, name: string, file: string) {
   // Nothing caught half-way (the "已点亮" arrow turning, a sheet sliding in).
   await animationsSettled(page)
+  // #924 round 2: nor the whole map half-way through a pull-out or a change of direction (⑱d2).
+  await expect(page.locator('[data-testid="global-view"][data-state="moving"]')).toHaveCount(0)
   const path = test.info().outputPath(file)
   await page.screenshot({ path })
   await test.info().attach(name, { path, contentType: 'image/png' })
@@ -65,9 +67,9 @@ async function shot(page: Page, name: string, file: string) {
 
 /** The same screen in the dark appearance, for the pull request's table (T2: light and dark). */
 async function darkShot(page: Page, name: string, file: string) {
-  await page.evaluate(() => document.documentElement.classList.add('dark'))
+  await setDark(page, true)
   await shot(page, `${name} (dark)`, file)
-  await page.evaluate(() => document.documentElement.classList.remove('dark'))
+  await setDark(page, false)
 }
 
 const TREES = '**/api/queries/qb.app.trees*'
@@ -188,6 +190,7 @@ test.describe('the skills boards at 390 px, in Chinese (screenshots for the pull
     // ⑱d2: down.
     await page.getByRole('radio', { name: '纵向' }).click()
     await expect(page.getByTestId('global-view')).toHaveAttribute('data-direction', 'down')
+    await expect(page.getByTestId('global-view')).toHaveAttribute('data-state', 'still')
     await shot(page, '⑱d2 MapsGlobalV', 'MapsGlobalV-390.png')
     await darkShot(page, '⑱d2 MapsGlobalV', 'MapsGlobalV-dark-390.png')
 
