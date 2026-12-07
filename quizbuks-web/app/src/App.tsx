@@ -6,7 +6,6 @@ import {
   EnvironmentBadge,
   MAIL_LINK_PAGES,
   MailLinkPage,
-  MailUnsubscribe,
   OfflineBanner,
   OidcCallback,
   PageState,
@@ -28,6 +27,7 @@ import { APP } from './messages'
 import { takerHandleOf, TakerPage, verifyKeyOf, VerifyPage } from './certificates/PublicCertificates'
 import { ACCOUNT_SECURITY_PATH, AccountPage, isAccountPath, rememberLinked } from './pages/AccountPage'
 import './pages/account/authTexts'
+import { UnsubscribePage } from './pages/account/UnsubscribePage'
 import { VideoStage } from './video/stage'
 import { UpdatePill } from './frame/TopPill'
 import { FeedControlsProvider, FeedFiltersButton, FeedPage } from './pages/FeedPage'
@@ -84,7 +84,7 @@ import { useSoundSetting } from './qb/SoundSettings'
 import { useSessionLock } from './qb/session'
 import { BANK_PATH, isWalletPath, PAYOUT_PATH, WALLET_PATH } from './wallet/api'
 import { kudosMethodOf } from './wallet/kudos'
-import { KudosMethodPage } from './wallet/KudosOverview'
+import { KudosMethodPage } from './wallet/KudosMethodPage'
 import { BankPage } from './wallet/BankPage'
 import { rememberShareNext } from './share/share'
 import { SharePage } from './share/SharePage'
@@ -507,7 +507,7 @@ function Routes() {
     || path === UNSUBSCRIBE_PATH) rememberSeen()
   // The blocks of mailed links and of the identity provider's return read the address themselves, once: the token
   // and the code are removed from it right away.
-  if (path === UNSUBSCRIBE_PATH) return frame(<MailUnsubscribe brand={brand} search={search} />)
+  if (path === UNSUBSCRIBE_PATH) return frame(<UnsubscribePage search={search} />)
   // F-F4: an address that changed leads to its page now (the one list, `LEGACY_APP_PATHS`): the stores' address of a
   // deletion without the app (Q71), the account's old section of the details (Q56).
   const legacy = legacyTarget(path, search)

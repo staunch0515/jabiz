@@ -1,0 +1,85 @@
+import { addMessages } from '@jabiz/client'
+import { APP } from '../../messages'
+
+/**
+ * The texts of board ㉚b 退订 (taker canvas, `Unsubscribe.dc.html`), in the app's namespace under `unsub`. The Chinese
+ * is the board's own words; the states the board does not draw (waiting, a link that is no good, the undo past its
+ * seven days, a failure) say what happened and where the settings are, in the same voice.
+ */
+addMessages(APP, {
+  en: {
+    unsub: {
+      workingTitle: 'Unsubscribe',
+      offTitle: 'We won\'t send these any more',
+      offNamed: '“{{name}}” will no longer be sent to <b>{{address}}</b>.',
+      offNamedNoAddress: '“{{name}}” will no longer be sent.',
+      off: 'This mail will no longer be sent to you.',
+      undo: 'That was a mistake, keep sending',
+      onTitle: 'We\'ll keep sending these',
+      onNamed: '“{{name}}” will be sent to <b>{{address}}</b> again.',
+      onNamedNoAddress: '“{{name}}” will be sent again.',
+      on: 'This mail will be sent to you again.',
+      invalidTitle: 'This link doesn\'t work',
+      invalid: 'It may be incomplete. Sign in and manage every mail under Settings › Notifications.',
+      failedTitle: 'Couldn\'t unsubscribe',
+      failed: 'Something went wrong. Open the link in the mail again a little later.',
+      restoreExpiredTitle: 'This can no longer be undone',
+      restoreExpired: 'It is more than 7 days since you unsubscribed. Sign in and turn it on under Settings › Notifications.',
+      restoreFailedTitle: 'Couldn\'t turn it back on',
+      restoreFailed: 'Something went wrong. Try again a little later, or turn it on under Settings › Notifications.',
+      settings: 'Manage all mail and push',
+      settingsHint: 'After signing in, under Settings › Notifications',
+      foot: 'Mail about your account — prizes, payouts, signing in — is always sent and cannot be unsubscribed.',
+    },
+  },
+  zh: {
+    unsub: {
+      workingTitle: '退订',
+      offTitle: '不再寄这类邮件了',
+      offNamed: '「{{name}}」不再寄到 <b>{{address}}</b>。',
+      offNamedNoAddress: '「{{name}}」不再寄了。',
+      off: '这类邮件不再寄给你了。',
+      undo: '点错了，继续寄',
+      onTitle: '会继续寄这类邮件',
+      onNamed: '「{{name}}」会继续寄到 <b>{{address}}</b>。',
+      onNamedNoAddress: '「{{name}}」会继续寄。',
+      on: '这类邮件会继续寄给你。',
+      invalidTitle: '这个链接用不了',
+      invalid: '链接可能不完整。登录后可以在「设置」的「通知」里管理全部邮件。',
+      failedTitle: '没有退订成功',
+      failed: '出了点问题，请稍后再打开邮件里的链接。',
+      restoreExpiredTitle: '已经不能撤销了',
+      restoreExpired: '退订已经超过 7 天。登录后可以在「设置」的「通知」里重新打开。',
+      restoreFailedTitle: '没有恢复成功',
+      restoreFailed: '出了点问题，请稍后再试，或在「设置」的「通知」里重新打开。',
+      settings: '管理全部邮件和推送',
+      settingsHint: '登录后在「设置」的「通知」里',
+      foot: '奖品、到账、登录这类和账号有关的邮件照常寄，不能退订。',
+    },
+  },
+  ja: {
+    unsub: {
+      workingTitle: '配信停止',
+      offTitle: 'このメールはもう送りません',
+      offNamed: '「{{name}}」を <b>{{address}}</b> に送るのをやめました。',
+      offNamedNoAddress: '「{{name}}」を送るのをやめました。',
+      off: 'このメールはもう送りません。',
+      undo: '間違えました、送り続ける',
+      onTitle: 'このメールを送り続けます',
+      onNamed: '「{{name}}」を <b>{{address}}</b> にまた送ります。',
+      onNamedNoAddress: '「{{name}}」をまた送ります。',
+      on: 'このメールをまた送ります。',
+      invalidTitle: 'このリンクは使えません',
+      invalid: 'リンクが途中で切れているかもしれません。ログインして「設定」の「通知」ですべてのメールを管理できます。',
+      failedTitle: '配信を止められませんでした',
+      failed: '問題が起きました。少し時間をおいて、メールのリンクをもう一度開いてください。',
+      restoreExpiredTitle: 'もう取り消せません',
+      restoreExpired: '配信停止から 7 日を過ぎました。ログインして「設定」の「通知」でオンにできます。',
+      restoreFailedTitle: '元に戻せませんでした',
+      restoreFailed: '問題が起きました。少し時間をおいて試すか、「設定」の「通知」でオンにしてください。',
+      settings: 'すべてのメールとプッシュを管理',
+      settingsHint: 'ログイン後、「設定」の「通知」で',
+      foot: '賞品、入金、ログインなどアカウントに関するメールはいつも届き、配信停止できません。',
+    },
+  },
+})
