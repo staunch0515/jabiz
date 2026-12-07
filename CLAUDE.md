@@ -69,7 +69,7 @@ jabiz 是一个**元数据驱动的业务应用平台**：开发者声明实体�
   其密码只以 `SealedSecrets` 密封保存（步骤 `SealSecret`，密钥 `JABIZ_SEAL_KEY`；保存密封值的字段都在 `SealedFields` Bean 中以 `SealedField.of(实体, 字段, 上下文)` 声明，换密钥时平台据此重新加密，决策 D78），失败绝不改经平台的服务器。可退订的模板（`NOTIFICATION`）以 `.entries(入口…)` 声明给哪些登录入口的用户（缺省全部，偏好只列令牌入口的；只寄给不是账号的地址的通知另加 `.addressesOnly()`，不在任何人的偏好中，17r；只寄给自己开启了的人的通知（资讯、优惠）加 `.offByDefault()`，推送模板同样，投递时由平台判断，流程不自己查"开启名单"，决策 D90），
   显示名写在消息 `mail.<名>.name`；收件偏好与邮件语言只经平台接口与积木 `MailPreferences`，切换界面语言只询问、不静默改邮件语言（`offerMailLanguage`，18 §5.6、决策 D49）。
   应用的前端要有自己的退订页时，挂载积木 `MailUnsubscribe` 并配置 `jabiz.mail.unsubscribe-paths.<入口>`（相对该入口 `app-path`；声明了该入口的通知链接到它，D52 第 3 条），
-  不自写退订页或拼退订链接。
+  不自写退订页或拼退订链接；退订后的撤销只经 `POST /api/auth/mail/resubscribe`（同一令牌、只撤销该链接 7 天内做的那一次退订，积木的 `undo`，答复只有显示名与遮蔽的地址，决策 D92），不自己写"重新订阅"。
   推送通知只经 `PushTemplate` Bean 与流程步骤 `SendPush`（提交后由平台推送，消息 `push.<名>.title|body|name`，`jabiz.push.enabled` 缺省关闭）；设备只经平台接口登记（随会话，
   `@jabiz/client` 的 `enablePush`，积木 `PushPreferences`），推送服务只限 `jabiz.push.web-push.allowed-hosts`；iOS 外壳经 `configureClient({ nativePush })` 交出 Apple 的设备令牌，服务器以 `jabiz.push.apns.*`（`.p8` 只来自环境变量）发往 APNs（18 §5.7、决策 D69）；不在流程中直接调用推送服务，不自建设备表。
 - **不可变数据**：优先使用 `record` 和不可变集合（`List.copyOf` / `Map.copyOf`）。

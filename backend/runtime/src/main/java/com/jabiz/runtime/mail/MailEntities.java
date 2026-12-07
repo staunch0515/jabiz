@@ -27,6 +27,8 @@ public class MailEntities {
     public static final String ADDRESS_OPT_OUT = "MailAddressOptOut";
     public static final String ADDRESS_OPT_OUT_DATASET = "urn:jabiz:dataset:platform:MailAddressOptOut";
     public static final String ATTEMPT_DATASET = "urn:jabiz:dataset:platform:MailAttempt";
+    public static final String UNSUBSCRIBE_LINK = "MailUnsubscribeLink";
+    public static final String UNSUBSCRIBE_LINK_DATASET = "urn:jabiz:dataset:platform:MailUnsubscribeLink";
 
     static final String CATEGORIES = "urn:jabiz:dict:mail:category";
     static final String OUTCOMES = "urn:jabiz:dict:mail:outcome";
@@ -124,6 +126,43 @@ public class MailEntities {
             .sorts("optedOutTime")
             .defaultSort("optedOutTime", false));
     });
+
+    /**
+     * An unsubscribe link that turned its template off (decision D92): one row per link, by the SHA-256 of its token,
+     * written by {@code SEC_MAIL_PREFERENCE_SET} and {@code SEC_MAIL_ADDRESS_OPT_OUT} only. The same link undoes the
+     * opt-out within {@code jabiz.mail.unsubscribe.undo-window} of {@code unsubscribedTime} (each use of the link to
+     * unsubscribe again starts it anew); no row, no undo. Holds the user, never an address.
+     */
+    public static final EntityDefinition UNSUBSCRIBE_LINK_ENTITY = EntityDefinition.define(UNSUBSCRIBE_LINK, eb -> {
+        eb.physicalTable("sys_mail_unsubscribe_link");
+        eb.primaryKey("linkId");
+        eb.field("linkId", f -> f.physicalColumn("link_id").immutable(true).required(true).generated(true)
+            .asSemanticIdentity("urn:jabiz:entity:platform:mail-unsubscribe-link"));
+        // A hash of a credential: kept out of the audit records as well.
+        eb.field("tokenHash", f -> f.physicalColumn("token_hash").immutable(true).required(true).asText(64)
+            .auditMasked());
+        eb.field("userId", f -> f.physicalColumn("user_id").immutable(true).asReference(SecurityEntities.USER));
+        eb.field("template", f -> f.physicalColumn("template").immutable(true).required(true).asText(100));
+        eb.field("unsubscribedTime", f -> f.physicalColumn("unsubscribed_time").required(true)
+            .asTemporal(TemporalRole.EVENT_TIME));
+        eb.field("version", f -> f.physicalColumn("version").asVersion());
+        eb.unique("uk_sys_mail_unsubscribe_link", "tokenHash");
+        eb.listView("default", lv -> lv
+            .columns("userId", "template", "unsubscribedTime")
+            .filters("userId", "template")
+            .sorts("unsubscribedTime")
+            .defaultSort("unsubscribedTime", false));
+    });
+
+    @Bean
+    EntityDefinition mailUnsubscribeLinkEntity() {
+        return UNSUBSCRIBE_LINK_ENTITY;
+    }
+
+    @Bean
+    DatasetDefinition mailUnsubscribeLinkDataset(@Value("${jabiz.storage.default-pool-ref:default}") String poolRef) {
+        return dataset(UNSUBSCRIBE_LINK_DATASET, UNSUBSCRIBE_LINK, false, poolRef);
+    }
 
     @Bean
     EntityDefinition mailMessageEntity() {

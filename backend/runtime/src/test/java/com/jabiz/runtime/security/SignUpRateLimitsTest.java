@@ -90,6 +90,19 @@ class SignUpRateLimitsTest {
     }
 
     @Test
+    void unsubscribeLinksAndTheirUndoShareABucketOfTheirOwn() {
+        SignUpRateLimits limits = new SignUpRateLimits(20, 3, 2, 60, 2, Duration.ofHours(1), () -> 0L);
+        limits.mailUnsubscribe("192.0.2.1");
+        limits.mailUnsubscribe("192.0.2.1");
+        assertThatThrownBy(() -> limits.mailUnsubscribe("192.0.2.1")).isInstanceOf(RateLimitedException.class);
+        // Other addresses and the address's other requests count apart.
+        limits.mailUnsubscribe("192.0.2.2");
+        limits.client(SignUpRateLimits.Kind.LINK, "192.0.2.1");
+        assertThatThrownBy(() -> new SignUpRateLimits(1, 1, 1, 1, 0, Duration.ofHours(1), () -> 0L))
+            .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void limitsArePositive() {
         assertThatThrownBy(() -> new SignUpRateLimits(0, 1, Duration.ofHours(1)))
             .isInstanceOf(IllegalArgumentException.class);

@@ -74,6 +74,8 @@ public class AccountErasure {
     static final String DEVICES = "devices";
     static final String PUSH_PREFERENCES = "push_preferences";
     static final String PASSKEYS = "passkeys";
+    /** The unsubscribe links the user used (decision D92): deleted with the account, so none undoes anything after. */
+    static final String UNSUBSCRIBE_LINKS = "unsubscribe_links";
     static final String ERASURE_ID = "erasure_id";
 
     /** The user's personal fields that a version clears now; the purge overwrites them in every version. */
@@ -109,7 +111,9 @@ public class AccountErasure {
                 QueryEntities.query(com.jabiz.runtime.push.PushEntities.PREFERENCE_DATASET, AccountErasure::ofUser,
                     PUSH_PREFERENCES),
                 QueryEntities.query(com.jabiz.runtime.security.PasskeyEntities.PASSKEY_DATASET, AccountErasure::ofUser,
-                    PASSKEYS)))
+                    PASSKEYS),
+                QueryEntities.query(MailEntities.UNSUBSCRIBE_LINK_DATASET, AccountErasure::ofUser,
+                    UNSUBSCRIBE_LINKS)))
             .step("Erase the account", EraseAccountStep.class, new EraseAccountStep.Metadata())
             .step("End the user's sessions", RevokeSessionsStep.class,
                 new RevokeSessionsStep.Metadata(USER, RefreshTokenStore.REASON_ERASED))
@@ -191,7 +195,7 @@ public class AccountErasure {
             USER_FIELDS.forEach(field -> cleared.put(field, null));
             ctx.changes().update(SecurityEntities.USER, user.id(), user.version(), cleared);
             for (String rows : List.of(IDENTITIES, FACTORS, ROLES, PREFERENCES, DEVICES, PUSH_PREFERENCES,
-                PASSKEYS)) {
+                PASSKEYS, UNSUBSCRIBE_LINKS)) {
                 for (EntityInstance row : instances(ctx, rows)) {
                     ctx.changes().delete(row.entityType(), row.id(), row.version());
                 }

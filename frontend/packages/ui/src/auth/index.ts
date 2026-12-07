@@ -61,7 +61,7 @@ export { PushPreferences, pushAvailability, usePushAvailability } from './PushPr
 export type { PushAvailability, PushPreferencesProps } from './PushPreferences'
 export { offerMailLanguage } from './offerMailLanguage'
 export { MailUnsubscribe } from './MailUnsubscribe'
-export type { MailUnsubscribeProps, MailUnsubscribeState } from './MailUnsubscribe'
+export type { MailUnsubscribeProps, MailUnsubscribeResult, MailUnsubscribeState } from './MailUnsubscribe'
 export { Passkeys, PasskeyConfirmPanel, passkeyDeviceName, useEntryPasskeys } from './Passkeys'
 export type { PasskeysProps } from './Passkeys'
 export { LinkedIdentities } from './LinkedIdentities'

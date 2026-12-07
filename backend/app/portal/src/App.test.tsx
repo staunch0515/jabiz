@@ -1,5 +1,5 @@
 import { configureClient, session } from '@jabiz/client'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -79,9 +79,9 @@ describe('the portal', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
       const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin))
       const url = new URL(request.url, window.location.origin)
-      if (url.pathname === '/api/auth/mail/unsubscribe') {
-        posted.push(await request.json())
-        return new Response(null, { status: 204 })
+      if (url.pathname === '/api/auth/mail/unsubscribe' || url.pathname === '/api/auth/mail/resubscribe') {
+        posted.push({ path: url.pathname, ...(await request.json() as object) })
+        return json(200, { displayName: 'Offers', address: 'c***@example.com' })
       }
       if (url.pathname === '/api/auth/entries/portal') {
         return json(200, { name: 'portal', selfRegistration: true, requireVerifiedEmail: true, appPath: '/portal/',
@@ -92,9 +92,15 @@ describe('the portal', () => {
     window.history.replaceState(null, '', '/mail/unsubscribe?token=t1')
     render(<App />)
     await waitFor(() => expect(screen.getByTestId('unsubscribe-state').dataset.state).toBe('done'))
-    expect(posted).toEqual([{ token: 't1' }])
+    expect(posted).toEqual([{ path: '/api/auth/mail/unsubscribe', token: 't1' }])
     expect(window.location.pathname).toBe('/mail/unsubscribe')
     expect(window.location.search).not.toContain('token')
+    // It names what is off and where, and the same link turns it on again (decision D92).
+    expect(screen.getByTestId('unsubscribe-state')).toHaveTextContent('c***@example.com')
+    expect(screen.getByTestId('unsubscribe-settings')).toBeInTheDocument()
+    act(() => screen.getByTestId('unsubscribe-undo').click())
+    await waitFor(() => expect(screen.getByTestId('unsubscribe-state').dataset.state).toBe('restored'))
+    expect(posted[1]).toEqual({ path: '/api/auth/mail/resubscribe', token: 't1' })
   })
 
   it('keeps its pages to itself: a signed-out visitor of a page goes to the sign-in', async () => {

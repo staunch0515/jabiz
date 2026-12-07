@@ -74,9 +74,10 @@ public class SecurityConfig {
         // Signing in with a passkey (decision D71): the passkey's answer is the credential.
         ServerWebExchangeMatchers.pathMatchers(HttpMethod.POST, PasskeyController.SIGN_IN,
             PasskeyController.SIGN_IN + "/options"),
-        // The unsubscribe link of a notification mail: its signed token is the credential
-        // (docs/design/18-numbering-approvals-tasks.md section 5.6).
-        ServerWebExchangeMatchers.pathMatchers(HttpMethod.POST, MailUnsubscribeController.UNSUBSCRIBE),
+        // The unsubscribe link of a notification mail and its undo: its signed token is the credential
+        // (docs/design/18-numbering-approvals-tasks.md section 5.6; decision D92). Neither opens a session.
+        ServerWebExchangeMatchers.pathMatchers(HttpMethod.POST, MailUnsubscribeController.UNSUBSCRIBE,
+            MailUnsubscribeController.RESUBSCRIBE),
         // Self-registration, the links of its mail and password reset (decision D36): rate limited, and telling
         // nothing about which addresses have accounts. Asking for one's own verification mail needs a session.
         ServerWebExchangeMatchers.pathMatchers(HttpMethod.POST, SignUpController.REGISTER, SignUpController.JOIN,

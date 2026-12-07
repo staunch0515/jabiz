@@ -185,7 +185,7 @@ class MailPreferencesIT extends SecurityItSupport {
         String user = user();
         // A link of the portal's notification, used anonymously.
         post("/api/auth/mail/unsubscribe", null, Map.of("token", jwt.issueUnsubscribe(user, "it.offers")))
-            .expectStatus().isNoContent();
+            .expectStatus().isOk();
         assertThat(preferences(at("portal", user), "en")).contains(preference("it.offers", false,
             "Offers for customers"));
         // Also where the template is not offered: what the user turned off is listed at every entry.
