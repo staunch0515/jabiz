@@ -13,6 +13,7 @@ const en = {
     record: {
       label: 'Me and {{company}}',
       since: 'You first answered here on {{date}}',
+      sinceToday: 'You first answered here today',
       answered: 'Answered',
       passed: 'Passed',
       kudos: 'Kudos earned',
@@ -87,6 +88,7 @@ const zh: typeof en = {
     record: {
       label: '我和{{company}}',
       since: '你 {{date}}第一次在这里答题',
+      sinceToday: '你今天第一次在这里答题',
       answered: '答过',
       passed: '合格',
       kudos: '得到学分',
@@ -161,6 +163,7 @@ const ja: typeof en = {
     record: {
       label: 'わたしと{{company}}',
       since: '{{date}}にここで初めて回答しました',
+      sinceToday: '今日ここで初めて回答しました',
       answered: '回答',
       passed: '合格',
       kudos: '獲得クドス',
