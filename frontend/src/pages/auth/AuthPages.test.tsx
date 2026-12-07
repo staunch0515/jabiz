@@ -73,7 +73,13 @@ describe('account pages', () => {
   })
 
   describe('VerifyEmailPage', () => {
-    it('sends nothing until asked, keeps the token out of the address bar and sends no referrer', async () => {
+    // The page checks the link on opening (decision D89): the button is there once that answered.
+    const startVerifying = async () => {
+      await waitFor(() => expect((screen.getByTestId('verify-start') as HTMLButtonElement).disabled).toBe(false))
+      fireEvent.click(screen.getByTestId('verify-start'))
+    }
+
+    it('uses nothing until asked, keeps the token out of the address bar and sends no referrer', async () => {
       window.history.replaceState(null, '', '/auth/verify-email?entry=portal&token=tok-1')
       const posts = server({
         '/api/auth/verify-email/check': { status: 200, body: { passwordRequired: false } },
@@ -82,12 +88,14 @@ describe('account pages', () => {
       const { container, unmount } = page('/auth/verify-email?entry=portal&token=tok-1')
       expect(window.location.search).toBe('?entry=portal')
       expect(document.querySelector('meta[name="referrer"]')?.getAttribute('content')).toBe('no-referrer')
-      await new Promise((resolve) => setTimeout(resolve, 20))
-      expect(posts).toHaveLength(0)
+      // Only checked (a dry run) on opening.
+      await waitFor(() => expect(posts).toHaveLength(1))
+      expect(posts).toEqual([{ path: '/api/auth/verify-email/check', body: { token: 'tok-1' } }])
 
-      fireEvent.click(screen.getByTestId('verify-start'))
+      await startVerifying()
       await waitFor(() => expect(screen.getByTestId('verify-state').textContent).toContain('is verified'))
       expect(posts).toEqual([
+        { path: '/api/auth/verify-email/check', body: { token: 'tok-1' } },
         { path: '/api/auth/verify-email/check', body: { token: 'tok-1' } },
         { path: '/api/auth/verify-email', body: { token: 'tok-1' } },
       ])
@@ -104,7 +112,7 @@ describe('account pages', () => {
         '/api/auth/verify-email': [problem(422, 'PASSWORD_INCORRECT', 'password'), { status: 204 }],
       })
       const { container } = page('/auth/verify-email?entry=portal&token=t2')
-      fireEvent.click(screen.getByTestId('verify-start'))
+      await startVerifying()
       expect(await screen.findByTestId('verify-password-hint')).toBeTruthy()
       await expectAccessible(container)
 
@@ -117,7 +125,7 @@ describe('account pages', () => {
       type('Repeat the new password', 'correct horse battery')
       fireEvent.click(screen.getByRole('button', { name: 'Verify my address' }))
       await waitFor(() => expect(screen.getByTestId('verify-state').textContent).toContain('is verified'))
-      expect(posts.slice(1)).toEqual([
+      expect(posts.slice(2)).toEqual([
         { path: '/api/auth/verify-email', body: { token: 't2', password: 'wrong one' } },
         { path: '/api/auth/verify-email', body: { token: 't2', newPassword: 'correct horse battery' } },
       ])
@@ -129,7 +137,7 @@ describe('account pages', () => {
         '/api/auth/verify-email/resend': { status: 202 },
       })
       page('/auth/verify-email?entry=portal&token=old')
-      fireEvent.click(screen.getByTestId('verify-start'))
+      // Said on opening, without a click.
       await waitFor(() => expect(screen.getByTestId('verify-state').textContent).toContain('invalid'))
       type('E-mail address', ' ann@example.com ')
       fireEvent.click(screen.getByRole('button', { name: 'Send a new link' }))
@@ -139,16 +147,16 @@ describe('account pages', () => {
 
     it('lets the person try again after a failure that is not the link', async () => {
       const posts = server({
-        '/api/auth/verify-email/check': [{ status: 503, body: { status: 503 } },
-          { status: 200, body: { passwordRequired: false } }],
+        '/api/auth/verify-email/check': [{ status: 200, body: { passwordRequired: false } },
+          { status: 503, body: { status: 503 } }, { status: 200, body: { passwordRequired: false } }],
         '/api/auth/verify-email': { status: 204 },
       })
       page('/auth/verify-email?entry=portal&token=t3')
-      fireEvent.click(screen.getByTestId('verify-start'))
+      await startVerifying()
       fireEvent.click(await screen.findByTestId('verify-retry'))
-      fireEvent.click(screen.getByTestId('verify-start'))
+      await startVerifying()
       await waitFor(() => expect(screen.getByTestId('verify-state').textContent).toContain('is verified'))
-      expect(posts).toHaveLength(3)
+      expect(posts).toHaveLength(4)
     })
 
     it('sends nothing without a token and keeps to entries of a proper name', async () => {

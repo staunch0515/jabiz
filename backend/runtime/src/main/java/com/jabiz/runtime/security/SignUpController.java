@@ -9,6 +9,7 @@ import com.jabiz.process.ProcessDefinition;
 import com.jabiz.resource.ResourceNotFoundException;
 import com.jabiz.runtime.PermissionDeniedException;
 import com.jabiz.runtime.context.RequestContexts;
+import com.jabiz.runtime.mail.MailTokens;
 import com.jabiz.runtime.process.ExecutionOptions;
 import com.jabiz.runtime.process.ProcessExecutor;
 import com.jabiz.runtime.process.ProcessResult;
@@ -27,6 +28,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Mono;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,6 +59,8 @@ class SignUpController {
     /** The same link's check and use in the signed-in user's own session (decision D61 item 4). */
     static final String ACCOUNT_VERIFY_CHECK = "/api/auth/account/verify-email/check";
     static final String ACCOUNT_VERIFY_CONFIRM = "/api/auth/account/verify-email/confirm";
+    /** Whether a link opened in another tab is the signed-in user's own, told by its token's hash (decision D89). */
+    static final String ACCOUNT_VERIFY_OWN = "/api/auth/account/verify-email/own";
     static final String RESET_REQUEST = "/api/auth/password-reset/request";
     static final String RESET_CONFIRM = "/api/auth/password-reset/confirm";
     static final String RESET_CHECK = "/api/auth/password-reset/check";
@@ -120,6 +124,21 @@ class SignUpController {
      */
     record EmailRequest(String email, String entry) {}
 
+    /**
+     * @param proof   HMAC-SHA256 of {@code binding}, keyed with the SHA-256 of a verification link's token (lowercase
+     *                hex), base64url without padding: never the token itself (decision D89)
+     * @param binding what the proof is over: the asking tab's request and public key
+     */
+    record VerifyOwnRequest(@Sensitive String proof, String binding) {
+        @Override
+        public String toString() {
+            return "VerifyOwnRequest[***]";
+        }
+    }
+
+    /** @param ownSession whether the proof is of a live verification link of the signed-in user */
+    record VerifyOwn(boolean ownSession) {}
+
     record ResetCheckRequest(@Sensitive String token) {
         @Override
         public String toString() {
@@ -177,6 +196,8 @@ class SignUpController {
     private final Duration passwordResetTtl;
     private final ProcessDefinition<SignUpProcesses.AccountJoinInput, SignUpProcesses.Done, AccountContext>
         accountJoin;
+    private final MailTokens<?> mailTokens;
+    private final Clock clock;
 
     SignUpController(ProcessExecutor processes, SignInEntries entries, SignUpRateLimits limits,
         ClientAddresses clients, PasswordHasher hasher, JabizWebProperties web,
@@ -190,7 +211,8 @@ class SignUpController {
         ProcessDefinition<SignUpProcesses.AccountJoinInput, SignUpProcesses.Done, AccountContext> accountJoin,
         ProcessDefinition<SignUpProcesses.ResetCheckInput, SignUpProcesses.ResetCheck, AccountContext> resetCheck,
         @Value("${jabiz.security.email-link.ttl:PT15M}") Duration emailLinkTtl,
-        @Value("${jabiz.security.password-reset.ttl:PT1H}") Duration passwordResetTtl) {
+        @Value("${jabiz.security.password-reset.ttl:PT1H}") Duration passwordResetTtl,
+        MailTokens<?> mailTokens, Clock clock) {
         this.processes = processes;
         this.entries = entries;
         this.limits = limits;
@@ -208,6 +230,8 @@ class SignUpController {
         this.resetCheck = resetCheck;
         this.emailLinkTtl = emailLinkTtl;
         this.passwordResetTtl = passwordResetTtl;
+        this.mailTokens = mailTokens;
+        this.clock = clock;
     }
 
     /**
@@ -321,6 +345,27 @@ class SignUpController {
     Mono<SignUpProcesses.VerifyCheck> verifyCheckOwn(@RequestBody(required = false) TokenRequest request,
         ServerHttpRequest http) {
         return verifyCheck(request, http);
+    }
+
+    /**
+     * Whether the signed-in user holds a live verification link (unexpired, unused) whose token's hash keys the proof
+     * (decision D89): a tab of the user answers a page that opened the link in another tab, which keeps the token and
+     * sends only the proof. Reads only; says nothing of other users' links. Counted as a link's check.
+     */
+    @PostMapping(ACCOUNT_VERIFY_OWN)
+    Mono<VerifyOwn> verifyOwnSession(@RequestBody(required = false) VerifyOwnRequest request,
+        ServerHttpRequest http) {
+        return RequestContexts.current().flatMap(context -> {
+            UUID user = ActingUser.userId(context).orElseThrow(() -> new PermissionDeniedException(
+                SecurityPermissions.ACCOUNT, "Only users of the platform have links to verify"));
+            limits.client(SignUpRateLimits.Kind.LINK, clients.clientOf(http));
+            if (request == null) {
+                return Mono.just(new VerifyOwn(false));
+            }
+            return mailTokens.heldBy(AuthMailTemplates.VERIFY, user, clock.instant(), request.proof(),
+                    request.binding())
+                .map(VerifyOwn::new);
+        });
     }
 
     /** As {@value #VERIFY}, in a session: 204 (see {@link #verifyCheckOwn}). */
