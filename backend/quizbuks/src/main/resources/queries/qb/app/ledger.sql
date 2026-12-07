@@ -1,11 +1,12 @@
 /*---
 id: qb.app.ledger
-description: The taker's transactions (U-51, U-52), newest first - rewards paid and pending, transfers to their Stripe account, and (Q88b) entry fees paid
-entities: [QbAttempt, QbPublicationCard, QbTransfer]
+description: "The taker's transactions (U-51, U-52), newest first - rewards paid and pending (T1, ⑯ - with the Sponsor who paid them), transfers to their Stripe account or (Q13b) bank account (T1 - which, the bank's name and the number masked), and (Q88b) entry fees paid"
+entities: [QbAttempt, QbPublicationCard, QbTransfer, QbSponsor]
 datasets:
   QbAttempt: urn:jabiz:dataset:taker:QbAttempt
   QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
   QbTransfer: urn:jabiz:dataset:taker:QbTransfer
+  QbSponsor: urn:jabiz:dataset:default:QbSponsor
 params:
   q: { kind: { type: text, maxLength: 100 }, description: Only transactions whose publication's name or quiz title contains this text }
 results:
@@ -17,6 +18,11 @@ results:
   publicationId: { from: QbAttempt.publicationId }
   name:          { from: QbPublicationCard.name }
   quizTitle:     { from: QbPublicationCard.quizTitle }
+  sponsorCompany: { from: QbSponsor.company }
+  sponsorAvatar: { from: QbSponsor.avatar }
+  method:        { from: QbTransfer.method }
+  bankName:      { from: QbTransfer.bankName }
+  accountNumber: { from: QbTransfer.accountNumber }
 list:
   filters: [type, status, occurredAt, amount]
   sorts:   [occurredAt, amount]
@@ -40,9 +46,15 @@ SELECT
     coalesce(m.{{QbAttempt.rewardPaidAt}}, m.{{QbAttempt.submittedAt}}) AS occurredAt,
     m.{{QbAttempt.publicationId}}                 AS publicationId,
     c.{{QbPublicationCard.name}}                  AS name,
-    c.{{QbPublicationCard.quizTitle}}             AS quizTitle
+    c.{{QbPublicationCard.quizTitle}}             AS quizTitle,
+    sp.{{QbSponsor.company}}                      AS sponsorCompany,
+    sp.{{QbSponsor.avatar}}                       AS sponsorAvatar,
+    CAST(NULL AS varchar(20))                     AS method,
+    CAST(NULL AS varchar(100))                    AS bankName,
+    CAST(NULL AS varchar(7))                      AS accountNumber
 FROM {{QbAttempt}} m
 JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = m.{{QbAttempt.publicationId}}
+LEFT JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = c.{{QbPublicationCard.publisherId}}
 WHERE m.{{QbAttempt.rewardStatus}} IN ('PAID', 'PENDING')
   AND m.{{QbAttempt.reward}} > 0
   AND (CAST(:q AS text) IS NULL
@@ -60,7 +72,12 @@ SELECT
     coalesce(t.{{QbTransfer.sentAt}}, t.{{QbTransfer.createdAt}}) AS occurredAt,
     CAST(NULL AS uuid)                              AS publicationId,
     CAST(NULL AS varchar(100))                      AS name,
-    CAST(NULL AS varchar(100))                      AS quizTitle
+    CAST(NULL AS varchar(100))                      AS quizTitle,
+    CAST(NULL AS varchar(200))                      AS sponsorCompany,
+    CAST(NULL AS uuid)                              AS sponsorAvatar,
+    t.{{QbTransfer.method}}                         AS method,
+    t.{{QbTransfer.bankName}}                       AS bankName,
+    t.{{QbTransfer.accountNumber}}                  AS accountNumber
 FROM {{QbTransfer}} t
 WHERE CAST(:q AS text) IS NULL
 UNION ALL
@@ -74,9 +91,15 @@ SELECT
     m.{{QbAttempt.startedAt}}                     AS occurredAt,
     m.{{QbAttempt.publicationId}}                 AS publicationId,
     c.{{QbPublicationCard.name}}                  AS name,
-    c.{{QbPublicationCard.quizTitle}}             AS quizTitle
+    c.{{QbPublicationCard.quizTitle}}             AS quizTitle,
+    sp.{{QbSponsor.company}}                      AS sponsorCompany,
+    sp.{{QbSponsor.avatar}}                       AS sponsorAvatar,
+    CAST(NULL AS varchar(20))                     AS method,
+    CAST(NULL AS varchar(100))                    AS bankName,
+    CAST(NULL AS varchar(7))                      AS accountNumber
 FROM {{QbAttempt}} m
 JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = m.{{QbAttempt.publicationId}}
+LEFT JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = c.{{QbPublicationCard.publisherId}}
 WHERE m.{{QbAttempt.entryFee}} > 0
   AND (CAST(:q AS text) IS NULL
        OR strpos(lower(c.{{QbPublicationCard.name}}), lower(CAST(:q AS text))) > 0

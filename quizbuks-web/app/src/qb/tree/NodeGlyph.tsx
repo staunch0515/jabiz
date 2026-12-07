@@ -27,14 +27,15 @@ export function NodeGlyph({ cx, cy, r, state, missing = 0, auto = false, gold = 
   const stroke = Math.max(1.2, r / 12)
   return (
     <g data-glyph={state}>
-      {gold && <circle cx={cx} cy={cy} r={r * 1.18} fill="none" className="stroke-qb-reward" strokeWidth={stroke * 1.5}
-        data-testid="glyph-gold" />}
       {state === 'CAN_ANSWER' && (
         <>
           <circle cx={cx} cy={cy} r={r * 1.3} className="fill-primary" opacity={0.1} />
-          <circle cx={cx} cy={cy} r={r * 1.15} fill="none" className="stroke-primary" strokeWidth={2} opacity={0.35} />
+          {/* With the gold ring, the gold takes the halo's place (⑱e 金色外圈; boards ㊹ ㊹b). */}
+          {!gold && <circle cx={cx} cy={cy} r={r * 1.15} fill="none" className="stroke-primary" strokeWidth={2} opacity={0.35} />}
         </>
       )}
+      {gold && <circle cx={cx} cy={cy} r={r * 1.18} fill="none" className="stroke-qb-reward" strokeWidth={stroke * 1.5}
+        data-testid="glyph-gold" />}
       <circle cx={cx} cy={cy} r={r} strokeWidth={1.6} strokeDasharray={state === 'WAITING' ? '3.5 2.5' : undefined}
         className={cn(
           state === 'LIT' && 'fill-primary/50 stroke-primary/50',
@@ -76,13 +77,15 @@ export function NodeGlyph({ cx, cy, r, state, missing = 0, auto = false, gold = 
 }
 
 /** The glyph on its own (a list row 36 px, the legend 20 px), decorative: the row or legend says the state. */
-export function StateIcon({ state, missing, auto, gold, size = 36 }: Omit<GlyphProps, 'cx' | 'cy' | 'r'> & {
-  size?: number }) {
+export function StateIcon({ state, missing, auto, gold, size = 36, r }: Omit<GlyphProps, 'cx' | 'cy' | 'r'> & {
+  size?: number
+  /** The node's radius; by default the legend's (8 in 36 px, else 7). */
+  r?: number }) {
   const half = size / 2
   return (
     <svg width={size} height={size} aria-hidden className="shrink-0 overflow-visible" data-testid="state-icon"
       data-state={state}>
-      <NodeGlyph cx={half} cy={half} r={size === 36 ? 8 : 7} state={state} missing={missing} auto={auto}
+      <NodeGlyph cx={half} cy={half} r={r ?? (size === 36 ? 8 : 7)} state={state} missing={missing} auto={auto}
         gold={gold} />
     </svg>
   )

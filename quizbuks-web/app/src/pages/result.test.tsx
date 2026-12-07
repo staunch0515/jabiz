@@ -4,13 +4,19 @@ import { act, render, screen, within } from '@testing-library/react'
 import i18next from 'i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../messages'
-import { HeadsProvider } from '../frame/Header'
+import { HeadsProvider, useNavHidden } from '../frame/Header'
+
+/** The frame's question: does the page hide the bottom menu. */
+function NavProbe() {
+  return useNavHidden() ? null : <div data-testid="frame-nav" />
+}
 import type { AttemptResult, FeedCard, LightingView, PublicationView, RedeemView } from '../qb/play'
 import type { Graph, GraphNode } from '../qb/tree/states'
 import { ResultView } from './ResultPage'
 import { correctCount, daysLeft, durationSec, litCount, litOpened, monthDay } from './result/model'
 import { prizeNamed } from '../qb/view/prize'
 import { SponsorMoreView } from './result/SponsorMore'
+import { LitMiniMap } from './result/LitMiniMap'
 
 /*
  * Q121c: the boards ③ Result (v180) and ③b ResultFail (v174) of artifact 1JTTSLyfTm81D6mgTVG5V1 as assertions: their
@@ -360,7 +366,38 @@ describe('Q123a ㊹c ㉕c: the platform\'s own quiz passed', () => {
     const action = screen.getByTestId('result-gate-action')
     expect(action).toHaveTextContent('去首页挑战')
     expect(action).toHaveAttribute('href', '/')
-    expect(screen.getByTestId('result-review')).toHaveTextContent('看答案解析')
+    // T2: the board's box: "点亮了「X」" with the brand's count, the way on inside it, no extra sentence.
+    const box = screen.getByTestId('result-reward-box')
+    expect(box).toContainElement(action)
+    expect(screen.getByTestId('result-lit-count')).toHaveTextContent(/^点亮了「古茶树」$/)
+    expect(screen.queryByTestId('result-lit-note')).toBeNull()
+    // The head is the platform's brand, not the Sponsor account behind the quiz; no share, no contact.
+    expect(screen.getByTestId('page-lead')).toHaveTextContent('好好学习吧')
+    expect(screen.queryByTestId('result-share')).toBeNull()
+    // The foot: 看答案解析 and 看技能图 (the platform's map), nothing else.
+    const foot = screen.getByTestId('result-actions')
+    expect(within(foot).getAllByRole('link').map((link) => link.textContent)).toEqual(['看答案解析', '看技能图'])
+    expect(within(foot).getByTestId('result-map')).toHaveAttribute('href', '/maps/t-1')
+  })
+
+  it('㊹c\'s small map: "刚点亮" and "打开了 N 个" in the board\'s grey (the muted token), not the reward\'s (#924)', () => {
+    render(<LitMiniMap official lit={{ nodeId: 'n-1', name: '成为学者' }}
+      opened={[{ nodeId: 'n-2', name: '学者基本功' }, { nodeId: 'n-3', name: '答题入门' }]} />)
+    for (const label of [screen.getByText('刚点亮'), screen.getByTestId('result-lit-map-opened-count')]) {
+      expect(label).toHaveClass('fill-muted-foreground')
+      expect(label).not.toHaveClass('fill-qb-reward-foreground')
+    }
+    expect(screen.getByTestId('result-lit-map-opened-count')).toHaveTextContent('打开了 2 个')
+  })
+
+  it('㊹c stands alone: no bottom menu', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}><HeadsProvider><NavProbe />
+      <ResultView data={attempt({ right: 4, score: 40, passed: true, redeem: null, lighting: DONE })}
+        publication={official('qb.tree.gate.scholar-node')} submitted={null} slow={false} automatic={false} country="JP" />
+    </HeadsProvider></QueryClientProvider>)
+    expect(await screen.findByTestId('result-gate-opened')).toBeInTheDocument()
+    expect(screen.queryByTestId('frame-nav')).toBeNull()
   })
 
   it('㉕c: the way on is applying to become a Sponsor', async () => {
@@ -371,6 +408,8 @@ describe('Q123a ㊹c ㉕c: the platform\'s own quiz passed', () => {
     const action = screen.getByTestId('result-gate-action')
     expect(action).toHaveTextContent('申请成为发起方')
     expect(action).toHaveAttribute('href', '/become-sponsor')
+    expect(screen.getByTestId('result-reward-box')).toContainElement(action)
+    expect(within(screen.getByTestId('result-actions')).getByTestId('result-map')).toHaveTextContent('看技能图')
   })
 
   it('a Sponsor\'s quiz keeps its own foot', () => {
