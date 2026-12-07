@@ -24,6 +24,7 @@ import { versionsQuery } from '../content/paths'
 import { SPONSOR } from '../messages'
 import { criterionOf, type Condition } from '../qb/audience'
 import { useBuiltInValues } from './conditionValues'
+import { useRewardMethodName, useVersionName } from './naming'
 import { formatKudos } from '../qb/kudos'
 import { QB } from '../qb/messages'
 import {
@@ -32,9 +33,7 @@ import {
   readEndReasons,
   readInvitationStatuses,
   type Audience,
-  readPublicationStatuses,
   readRegions,
-  readRewardMethods,
   readCashStatuses,
   readDigitalCodeStatuses,
   readDigitalDeliveries,
@@ -64,10 +63,18 @@ function useLabels(key: string, read: () => Promise<{ code: string; label: strin
   return (code: string) => items.data?.find((item) => item.code === code)?.label ?? code
 }
 
-export const useStatusLabel = () => useLabels('publication-status', readPublicationStatuses)
+/**
+ * A publication's state in the Sponsor's own words (the server dictionary's labels, kept in the messages): never the
+ * raw code while a dictionary is still on its way (CI showed 「LIVE」 on S12 when it had not answered yet).
+ */
+export function useStatusLabel() {
+  const { t } = useTranslation(SPONSOR)
+  return (code: string) => t(`publishing.naming.statuses.${code}`, { defaultValue: code })
+}
 export const useEndReasonLabel = () => useLabels('publication-end-reason', readEndReasons)
 export const useRegionLabel = () => useLabels('region', readRegions)
-export const useRewardMethodLabel = () => useLabels('reward-method', readRewardMethods)
+/** S-4: the Sponsor's own words for a reward method (D1), not the dictionary's label. */
+export const useRewardMethodLabel = useRewardMethodName
 export const useCashStatusLabel = () => useLabels('cash-reward-status', readCashStatuses)
 export const useRedemptionStatusLabel = () => useLabels('redemption-status', readRedemptionStatuses)
 export const useDigitalDeliveryLabel = () => useLabels('digital-delivery', readDigitalDeliveries)
@@ -294,6 +301,7 @@ function useSummaryItems(values: SummaryValues): DescriptionItem[] {
   const notSet = t('publishing.notSet')
   const noLimit = t('publishing.noLimit')
   const methodLabel = useRewardMethodLabel()
+  const versionName = useVersionName()
   const prizeWorth = usePrizeWorth()
   const audienceLabel = useAudienceLabel()
   const deliveryLabel = useDigitalDeliveryLabel()
@@ -314,7 +322,7 @@ function useSummaryItems(values: SummaryValues): DescriptionItem[] {
       key: 'version',
       label: t('publishing.summary.quiz'),
       value: values.versionLabel
-        ? t('publishing.summary.quizValue', { title: values.quizTitle ?? '', label: values.versionLabel })
+        ? t('publishing.summary.quizValue', { title: values.quizTitle ?? '', label: versionName(values.versionLabel) })
         : notSet,
     },
     { key: 'audience', label: t('publishing.field.audience'),

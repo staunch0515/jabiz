@@ -402,7 +402,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByRole('option', { name: new RegExp(quiz.title) })).toBeVisible()
     await expectAccessible(page, at('sponsor publication quiz chooser'))
     await page.getByRole('option', { name: new RegExp(quiz.title) }).click()
-    await expect(page.getByTestId('publication-version')).toContainText(quiz.label)
+    await expect(page.getByTestId('publication-version')).toContainText(`Version ${quiz.versionNo}`)
     // Typed wrong: the field is marked and says why.
     await page.getByTestId('publication-pass-score').fill('1.5')
     // Q119p (S11): the draft saves by itself; the refused field is marked.
@@ -469,6 +469,9 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByRole('alertdialog')).toBeVisible()
     await expectAccessible(page, at('sponsor publication pause'))
     await page.keyboard.press('Escape')
+    // S-4 (S12): a copy is in the head's 「···」; opened once the pause dialog has gone (a closing dialog dismisses it).
+    await expect(page.getByRole('alertdialog')).toBeHidden()
+    await page.getByTestId('publication-more').click()
     await page.getByTestId('publication-copy').click()
     await expect(page.getByTestId('publication-copy-dialog')).toBeVisible()
     await expectAccessible(page, at('sponsor publication copy'))

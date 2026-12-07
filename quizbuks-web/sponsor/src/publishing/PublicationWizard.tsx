@@ -94,6 +94,7 @@ import {
 import { publicationPath, publicationQuery, PUBLICATIONS_QUERY } from './paths'
 import { LabelledProblems, PublicationSummary, useDebounced, useDigitalDeliveryLabel, useRegionLabel,
   useRewardMethodLabel, useVersionOf, MainlandNotice, reachesMainland } from './shared'
+import { useVersionName, versionNo } from './naming'
 import { TiersEditor } from './TiersEditor'
 import { playSound } from '../qb/sound'
 import { BenefitPurchaseField } from '../benefits/BenefitPurchaseField'
@@ -291,6 +292,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   header: (head: { revision: number; status: ReactNode; submit: ReactNode }) => ReactNode
 }) {
   const { t, i18n } = useTranslation(SPONSOR)
+  const versionName = useVersionName()
   const queryClient = useQueryClient()
   const id = useId()
   const regionLabel = useRegionLabel()
@@ -724,7 +726,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
             options={(quizzes.data?.items ?? []).map((quiz) => ({
               value: quiz.quizId,
               label: quiz.title,
-              description: quiz.versionLabel ?? t('publishing.field.quizNoVersion'),
+              description: quiz.versionLabel ? versionName(quiz.versionLabel) : t('publishing.field.quizNoVersion'),
               disabled: quiz.latestVersionNo === 0,
             }))}
             placeholder={t('publishing.field.quizPlaceholder')} searchPlaceholder={t('publishing.field.quizSearch')}
@@ -747,7 +749,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
               <SelectContent>
                 {(versions.data ?? []).map((v) => (
                   <SelectItem key={v.versionId} value={v.versionId}>
-                    {t('publishing.field.versionValue', { label: v.label, questions: v.questionCount,
+                    {t('publishing.field.versionValue', { label: versionName(v.label), n: versionNo(v.label), questions: v.questionCount,
                       fullScore: v.fullScore })}
                   </SelectItem>
                 ))}
@@ -1315,9 +1317,14 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start">
         <aside className="flex flex-col gap-4 lg:sticky lg:top-[calc(var(--qb-sticky-top,4rem)+1rem)]">
           <SectionOutline sections={sections} open={open} onOpen={(key) => openSection(key as DraftSection)} />
-          {missing.length > 0 && (
+          {missing.length > 0 ? (
             <p className="text-warning text-sm" data-testid="publication-todo">
               {t('publishing.missing.todo', { count: missing.length, items: missingText(missing) })}
+            </p>
+          ) : latest && (
+            // S-4: a draft with nothing missing says so (the board draws 「还差 3 项才能提交：…」 only).
+            <p className="text-muted-foreground text-sm" data-testid="publication-todo" data-ready="true">
+              {t('publishing.missing.ready')}
             </p>
           )}
         </aside>

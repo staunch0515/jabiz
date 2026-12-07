@@ -238,7 +238,7 @@ const zh: typeof en = {
     noReward: '没有奖励',
     howLabel: '怎么领',
     collect: {
-      PLATFORM: '合格后学分立即进入"学分"。',
+      PLATFORM: '合格后学分立即进入「学分」。',
       SPONSOR_CASH: '发起方当面给你现金，你再在这里确认收到。',
       OFFLINE_REDEEM: '到店扫柜台二维码，或出示领奖码',
       DIGITAL_PRIZE: '合格后在 App 里打开兑换码、券或链接，不用去领。',
@@ -268,7 +268,7 @@ const zh: typeof en = {
     all: '全部',
     PLATFORM: '平台支付学分',
     PLATFORMShort: '学分',
-    PLATFORMHint: '通过后学分立即存入“学分”。',
+    PLATFORMHint: '通过后学分立即存入「学分」。',
     SPONSOR_CASH: '发起方直接付现金',
     SPONSOR_CASHShort: '现金',
     SPONSOR_CASHHint: '发起方亲自把现金交给你。通过后你会得到一个编码出示给发起方，收到后在这里确认。',
