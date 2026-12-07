@@ -22,6 +22,7 @@ export const s36Messages = {
       needs: 'Light “{{names}}” first',
       opens: 'Opens: {{what}}',
       grant: 'granted credit {{amount}}',
+      aiAvailable: ' ({{amount}} credit available)',
       gates: {
         'sponsor-apply': 'applying to be a Sponsor',
         referrer: 'recommending quizzes',
@@ -69,6 +70,7 @@ export const s36Messages = {
       needs: '要先点亮「{{names}}」',
       opens: '开通：{{what}}',
       grant: '赠送额度 {{amount}}',
+      aiAvailable: '（额度已有 {{amount}}）',
       gates: {
         'sponsor-apply': '申请成为发起方',
         referrer: '推荐知识问答',
@@ -116,6 +118,7 @@ export const s36Messages = {
       needs: '先に「{{names}}」を点灯',
       opens: '開放：{{what}}',
       grant: '付与クレジット {{amount}}',
+      aiAvailable: '（利用可能 {{amount}}）',
       gates: {
         'sponsor-apply': '主催者への申し込み',
         referrer: 'Quiz の推薦',
