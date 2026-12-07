@@ -44,9 +44,12 @@ import java.util.regex.Pattern;
  *                 a parameter without one is shown as {@code [name]}
  * @param protectedText whether changing the texts needs a second administrator although the mail carries no token
  *                 (security notices such as "your password was changed"; decision D72 item 3)
+ * @param offByDefault a notification its recipients receive only once they turn it on among their preferences
+ *                 (decision D90): without a choice of theirs it is not sent
  */
 public record MailTemplate(String name, MailCategory category, List<String> params, Map<String, Duration> tokens,
-    Set<String> entries, boolean addressesOnly, Map<String, String> samples, boolean protectedText) {
+    Set<String> entries, boolean addressesOnly, Map<String, String> samples, boolean protectedText,
+    boolean offByDefault) {
 
     /** Names of templates: as event names. */
     public static final Pattern NAME = Pattern.compile("[A-Za-z0-9._:-]{1,100}");
@@ -118,6 +121,10 @@ public record MailTemplate(String name, MailCategory category, List<String> para
                     + " needs a positive validity");
             }
         }
+        if (offByDefault && (category != MailCategory.NOTIFICATION || addressesOnly)) {
+            throw new IllegalArgumentException("Mail template " + name + " is off by default, which only a "
+                + "notification among users' preferences can be: nobody could turn it on");
+        }
         if (addressesOnly && category != MailCategory.NOTIFICATION) {
             throw new IllegalArgumentException("Mail template " + name + " is for addresses only, which only a "
                 + "notification can be: other mail is among nobody's preferences anyway");
@@ -161,6 +168,20 @@ public record MailTemplate(String name, MailCategory category, List<String> para
     public MailTemplate(String name, MailCategory category, List<String> params, Map<String, Duration> tokens,
         Set<String> entries, boolean addressesOnly) {
         this(name, category, params, tokens, entries, addressesOnly, Map.of(), false);
+    }
+
+    /** A template every recipient receives until they turn it off (before D90). */
+    public MailTemplate(String name, MailCategory category, List<String> params, Map<String, Duration> tokens,
+        Set<String> entries, boolean addressesOnly, Map<String, String> samples, boolean protectedText) {
+        this(name, category, params, tokens, entries, addressesOnly, samples, protectedText, false);
+    }
+
+    /**
+     * Whether a recipient who has made no choice receives it (decision D90): a notification declared
+     * {@link Builder#offByDefault()} is sent only to those who turned it on; every other mail is.
+     */
+    public boolean subscribedByDefault() {
+        return !offByDefault;
     }
 
     /**
@@ -211,7 +232,7 @@ public record MailTemplate(String name, MailCategory category, List<String> para
         Builder builder = new Builder();
         Objects.requireNonNull(spec, "spec must not be null").accept(builder);
         return new MailTemplate(name, builder.category, builder.params, builder.tokens, builder.entries,
-            builder.addressesOnly, builder.samples, builder.protectedText);
+            builder.addressesOnly, builder.samples, builder.protectedText, builder.offByDefault);
     }
 
     /** Message code of the subject. */
@@ -298,8 +319,20 @@ public record MailTemplate(String name, MailCategory category, List<String> para
         private final Map<String, String> samples = new LinkedHashMap<>();
         private boolean addressesOnly;
         private boolean protectedText;
+        private boolean offByDefault;
 
         private Builder() {}
+
+        /**
+         * A notification its recipients receive only once they turn it on among their mail preferences (decision
+         * D90), such as news and offers a user should ask for: listed there as off, not sent while they have made no
+         * choice. Turning it off again, in the preferences or by its unsubscribe link, works as for every
+         * notification. Only for notifications among users' preferences (not {@link #addressesOnly}).
+         */
+        public Builder offByDefault() {
+            offByDefault = true;
+            return this;
+        }
 
         /**
          * An example value of the parameter {@code param}, which the preview and the test send of the texts show

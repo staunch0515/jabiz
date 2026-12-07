@@ -406,7 +406,17 @@ HTML 部分转义全部文本与正文中的原始 HTML，纯文本部分为原�
   `jabiz.mail.unsubscribe-path`。令牌与接口不变，退订不看入口；通用后台的页保留，之前发出的链接照常有效。页面是 `@jabiz/ui` 的 `MailUnsubscribe`（12 §12），
   应用在配置的路径挂载它（示范门户：`/portal/mail/unsubscribe`）。启动检查 `MAIL`（错误）：路径是相对路径（字母、数字与 `. _ ~ -` 组成的段，不含 `..`、协议与主机）、
   入口可用、`app-path` 加路径位于本应用提供的某个 SPA（`jabiz.web.spa`）之下。链接只由配置组成，从不取请求中的值。
-- `POST /api/auth/mail/unsubscribe {token}`：匿名（令牌即凭证）、幂等，204；篡改或其他类型的令牌、非 NOTIFICATION 模板 → 422 `TOKEN_INVALID`。
+- `POST /api/auth/mail/unsubscribe {token}`：匿名（令牌即凭证）、幂等，200 `{displayName, address}`（模板的显示名，按请求的语言；收件地址遮蔽为 `y***@example.com`，
+  用户已没有地址时为 null；17zz47 之前为 204，决策 D92）；篡改或其他类型的令牌、非 NOTIFICATION 模板 → 422 `TOKEN_INVALID`。
+  以客户端地址限流（`jabiz.mail.unsubscribe.rate-limit.per-address`，缺省每小时 60 次，与撤销共用，429 `RATE_LIMITED`；客户端地址经 `jabiz.security.trusted-proxies`，
+  反向代理未配置时所有访客算作一个地址）。已删除的账号的链接 → 422 `TOKEN_INVALID`。
+- **退订后的撤销**（17zz47，决策 D92）：`POST /api/auth/mail/resubscribe {token}`，同一个令牌。只有**这个链接**曾为**它的用户**（或地址）退订**它的模板**、
+  且距最近一次退订不超过 `jabiz.mail.unsubscribe.undo-window`（缺省与上限 7 天：令牌本身不过期）时，把这一个偏好改回接收（地址：删除那一行退订）；
+  其他一律 422 `TOKEN_INVALID`（从未用来退订的链接、别的模板或别人的链接、过了期限、已删除的账号）。幂等，答复同退订；不开会话、不登录。
+  退订时平台在 `sys_mail_unsubscribe_link`（平台实体 `MailUnsubscribeLink`，普通表，`db/jabiz/V71`）按令牌的 SHA-256 记一行（用户、模板、退订时刻；
+  不存令牌与地址），同一链接再次退订只更新时刻；`ACCOUNT_ERASE` 删除用户的这些行。两者都在 `SEC_MAIL_PREFERENCE_SET` / `SEC_MAIL_ADDRESS_OPT_OUT` 中
+  （输入的 `linkHash` 为 `@Sensitive`），同一用户与模板的两次点击以命名锁排队。积木 `MailUnsubscribe` 显示名称与遮蔽的地址，并以 `undo`（缺省开）给出"继续接收"；
+  应用以 `children` 加自己的内容，或以 `render` 自己画整页（积木仍负责令牌与两个接口）。
 - **按地址退订**（16ze，决策 D55 第 4 条）：发给没有用户的地址的通知，其 `{unsubscribeUrl}` 的令牌主体是地址（声明 `adr`）；同一接口以系统身份运行 `SEC_MAIL_ADDRESS_OPT_OUT`
   （`internal()`），在 `sys_mail_address_optout`（平台实体 `MailAddressOptOut`：地址小写 × 模板唯一，普通表，`db/jabiz/V44`）记一行；`MAIL_SEND` 对该模板发往该地址
   （不分大小写）的通知记 `SKIPPED`（`UNSUBSCRIBED`）。地址之后开了账号，账号的偏好另算。
@@ -429,6 +439,10 @@ HTML 部分转义全部文本与正文中的原始 HTML，纯文本部分为原�
 - **只寄给地址的通知**（17r）：`.addressesOnly()` 声明只寄给不是任何账号的地址的通知（如应用向商户的获客邮件）。它不在任何用户的偏好中，登录的会话也不能设置它（与不是通知的名字同样拒绝）；
   收件地址只经邮件中的退订链接退订（按地址，D55）。`.entries(...)` 这时只决定退订链接指向哪个入口的退订页。流程把它寄给用户（`MailRecipient.user`）是缺陷：流程失败、不寄出。
   不需要显示名 `mail.<名>.name`。只能用于 NOTIFICATION。
+- **缺省不寄的通知**（17zz45，决策 D90）：`.offByDefault()` 声明只寄给自己开启了它的用户的通知（如资讯、优惠）。偏好中照常列出，用户没有选择过时显示为关；
+  投递（`MAIL_SEND`）在用户没有选择过时跳过（`SKIPPED`，`UNSUBSCRIBED`），与关闭了的相同。偏好仍按用户 × 模板保存：只有与模板缺省不同的选择才写一行
+  （`subscribed = true` 表示开启），删除的行视为没有选择；退订链接照常写入"关"。其他入口的模板只列出用户自己关闭的（缺省为关的不算）。
+  只能用于列在用户偏好中的 NOTIFICATION（不是 `addressesOnly`），否则定义即失败。推送模板同样以 `PushTemplate…offByDefault()` 声明（5.7）。无迁移。
 - `GET /api/auth/account/locale`（16s）：本人的邮件语言 `{locale, effective, languages, defaultLocale}`——`locale` 为所选（未选为 null），`effective` 为邮件实际使用的语言
   （所选且在应用语言中，否则缺省语言，同 `SendMail`），`languages` 为应用语言，`defaultLocale` 为应用的缺省语言。只读调用者自己的用户；开发请求头的操作人不是用户，403。
   积木的语言选择含"默认（…）"一项（`locale: null`）。
@@ -548,6 +562,7 @@ NOTIFICATION 缺 `{unsubscribeUrl}`；`{entryUrl}` 而模板没有参数 `entry`
   `POST …/devices/remove`（按编号或端点，`SEC_DEVICE_REMOVE`）；`GET /api/auth/account/push` 给出是否开启、VAPID 公钥、该入口的模板与本人的选择、本人的设备。
   端点必须是 `jabiz.push.web-push.allowed-hosts` 中的推送服务（缺省 Chrome / Android、Firefox、Safari、Edge 的），否则 422 `PUSH_SUBSCRIPTION_INVALID`：服务器要向它发请求。
 - **投递**：用户关闭了该模板（`SecUserPushPreference`，同邮件偏好，`POST /api/auth/account/push/preferences`，`SEC_PUSH_PREFERENCE_SET`）即不推送；
+  以 `.offByDefault()` 声明的模板（17zz45，决策 D90）只推送给自己开启了它的用户，没有选择过的显示为关、不推送（同 5.6 的缺省不寄的通知）；
   只推给模板适用的入口的设备；登记它的会话已结束（退出、吊销、过期、超过入口的闲置时长，同刷新时的判断）的设备与推送服务答 404 / 410 的设备随之删除。
   内容按用户的语言为 `{title, body, url, tag}`，至多 3993 字节（任何推送服务都接受的 4096 字节正文减去加密的开销），过长时先截短正文、再截短标题（按字符，带省略号）；
   `tag` 与请求头 `Topic` 是这条通知自己的编号（事件编号），重试时再发的一份取代先到的，不显示两条。

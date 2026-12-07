@@ -3,6 +3,7 @@ import { Alert, AlertDescription, Button, Spinner } from '@jabiz/ui'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Check, ExternalLink, Flag, Play, Store } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { TitleLead } from '../frame/PageLead'
 import { Bone, Loading } from '../frame/Placeholder'
 import { APP } from '../messages'
 import { MY_SPONSOR_PATH, useMySponsor } from '../mysponsor/api'
@@ -35,11 +36,9 @@ export function BecomeSponsorPage({ country }: { country: string | null }) {
   const points = t('become.sponsor.points', { returnObjects: true }) as { title: string; text: string }[]
   const gate = gates.data?.['sponsor-apply']
   return (
-    <section className="flex min-h-full flex-col" aria-labelledby="become-sponsor-title" data-testid="become-sponsor-page">
-      <h1 id="become-sponsor-title" className="flex items-center gap-2.5 pt-1 text-[26px] font-extrabold">
-        <Flag aria-hidden className="text-primary size-[26px]" />
-        {t('become.sponsor.title')}
-      </h1>
+    <section className="flex flex-1 flex-col" aria-labelledby="become-sponsor-title" data-testid="become-sponsor-page">
+      {/* T2: the first row in the page, as every page under another (no bar with ←, ㉕). */}
+      <TitleLead icon={Flag} id="become-sponsor-title" title={t('become.sponsor.title')} />
       <div className="flex flex-col gap-2 pt-2 pb-[18px]">
         <span className="text-[24px] leading-[1.35] font-extrabold whitespace-pre-line">{t('become.sponsor.headline')}</span>
         <span className="text-muted-foreground text-[15px] leading-[1.6]">{t('become.sponsor.lead')}</span>

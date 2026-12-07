@@ -1,4 +1,4 @@
-import { expect, expectAccessible, prepareQuizbuks, rows, signIn, test, setAppearance, openTakerArea } from './support'
+import { expect, expectAccessible, prepareQuizbuks, rows, signIn, test, setAppearance } from './support'
 import { earnReward, takerInJapan } from './wallet'
 
 /**
@@ -28,32 +28,28 @@ for (const appearance of ['light', 'dark'] as const) {
 
     await signIn(page, '/taker/', me.email)
     await expect(page.getByTestId('home')).toBeVisible()
-    await openTakerArea(page, 'me')
-    await page.getByTestId('me-number-kudos').click()
+    // T1 (⑯): Kudos is one page; the profile has no Kudos number now, the drawer's row leads here.
+    await page.goto('/taker/wallet')
     await expect(page).toHaveURL(/\/wallet$/)
-    // The reward less the commission is the taker's: some Kudos, never more than the reward.
-    const available = page.getByTestId('wallet-available')
-    await expect(available).toHaveText(/^[\d,]+\sKudos$/)
-    const kudos = Number((await available.textContent())!.replace(/[^\d]/g, ''))
+    // The reward less the commission is the taker's: some Kudos here, never more than the reward.
+    const owed = page.getByTestId('kudos-PLATFORM-owed')
+    await expect(owed).toHaveText(/^Here [\d,]+$/)
+    const kudos = Number((await owed.textContent())!.replace(/[^\d]/g, ''))
     expect(kudos).toBeGreaterThan(0)
     expect(kudos).toBeLessThanOrEqual(reward)
     await expect(page.getByTestId('wallet')).not.toContainText('JPY')
-    await expect(page.getByTestId('wallet-payout')).toHaveAttribute('data-status', 'NONE')
+    await expect(page.getByTestId('wallet-method-sub')).toHaveText('Not set up yet; set it up to pay out to the bank')
+    // The records of the Kudos the platform paid are on the same page.
+    const entry = page.getByTestId('ledger-row').filter({ hasText: name })
+    await expect(entry).toHaveAttribute('data-status', 'COMPLETED')
+    await expect(entry.getByTestId('ledger-amount')).toHaveText(`+${kudos.toLocaleString('en-US')}`)
+    await expect(page.getByTestId('ledger')).not.toContainText('JPY')
     await expectAccessible(page, at('app wallet'))
     await page.setViewportSize({ width: 1280, height: 844 })
     await expectAccessible(page, at('app wallet 1280px'))
     await page.setViewportSize({ width: 390, height: 844 })
-    // Q62: the transactions are a page of My Kudos.
-    await page.getByTestId('wallet-menu-history').click()
-    await expect(page).toHaveURL(/\/wallet\/history$/)
-    const entry = page.getByTestId('ledger-row').filter({ hasText: name })
-    await expect(entry).toHaveAttribute('data-status', 'COMPLETED')
-    await expect(entry.getByTestId('ledger-amount')).toHaveText(`+${kudos.toLocaleString('en-US')} Kudos`)
-    await expect(page.getByTestId('ledger')).not.toContainText('JPY')
-    await expectAccessible(page, at('app transactions'))
-    await page.getByTestId('header-back').click()
 
-    await page.getByTestId('wallet-payout').click()
+    await page.getByTestId('wallet-method').click()
     await expect(page).toHaveURL(/\/wallet\/payout$/)
     await expect(page.getByTestId('payout-status')).toHaveAttribute('data-status', 'NONE')
     await expectAccessible(page, at('app payout account'))
@@ -71,7 +67,7 @@ for (const appearance of ['light', 'dark'] as const) {
     expect((await rows(request, me.token, MY_PAYOUT_ACCOUNT, []))[0]?.attributes.status).toBe('ENABLED')
 
     await page.getByTestId('header-back').click()
-    await expect(page.getByTestId('wallet-payout')).toHaveAttribute('data-status', 'ENABLED')
+    await expect(page.getByTestId('wallet-method-sub')).toHaveText('Withdraw to your Stripe account')
   })
 }
 

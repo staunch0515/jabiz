@@ -350,7 +350,7 @@ describe('the platform\'s announcements', () => {
     const usage = items[2]
     await user.click(within(usage).getByTestId('announcement-open'))
     expect(within(usage).getByTestId('announcement-action')).toHaveAttribute('href', '/company/library')
-    expect(within(usage).getByTestId('announcement-action')).toHaveTextContent('Open Media & texts')
+    expect(within(usage).getByTestId('announcement-action')).toHaveTextContent('Open the asset library')
     // F-C10c: a person's reply in the AI help opens the help's panel on its conversation.
     const reply = items[3]
     await user.click(within(reply).getByTestId('announcement-open'))

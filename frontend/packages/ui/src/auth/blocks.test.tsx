@@ -1,5 +1,5 @@
-import { addMessages, ApiError, AuthProvider, configureClient, i18n, keepResetAddress, runProcess, sessionFetch, session,
-  takeResetAddress } from '@jabiz/client'
+import { addMessages, ApiError, AuthProvider, configureClient, i18n, keepResetAddress, listenForSessionHandoff, runProcess,
+  sessionFetch, session, takeResetAddress } from '@jabiz/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -342,6 +342,52 @@ describe('SignUpForm', () => {
     expect(posts[1]).toEqual(expect.objectContaining({ body: { email: 'ann@example.com', entry: 'portal' } }))
   })
 
+  it('signs the registrant in after signing up when asked, the mailbox card staying (D89)', async () => {
+    const posts = server({
+      '/api/auth/register': { status: 202 },
+      '/api/auth/login': { status: 200, body: { status: 'SIGNED_IN', accessToken: 'a1', refreshToken: 'r1' } },
+    })
+    render(<QueryClientProvider client={new QueryClient()}><AuthProvider>
+      <SignUpForm brand="Portal" signInAfter sentActions="buttons" /></AuthProvider></QueryClientProvider>)
+    await user().type(screen.getByRole('textbox', { name: 'E-mail address' }), 'ann@example.com')
+    await user().type(screen.getByLabelText('New password'), 'correct horse battery')
+    await user().type(screen.getByLabelText('Repeat the new password'), 'correct horse battery')
+    await user().click(screen.getByRole('button', { name: 'Create the account' }))
+    await waitFor(() => expect(session.refreshToken()).toBe('r1'))
+    expect(screen.getByTestId('sign-up-sent')).toBeInTheDocument()
+    expect(posts.find((p) => p.path === '/api/auth/login')?.body)
+      .toMatchObject({ userName: 'ann@example.com', password: 'correct horse battery', entry: 'portal' })
+  })
+
+  it('stays signed out, saying nothing, when that sign-in is refused (an address in use)', async () => {
+    const posts = server({
+      '/api/auth/register': { status: 202 },
+      '/api/auth/login': problem(401, 'LOGIN_FAILED'),
+    })
+    render(<QueryClientProvider client={new QueryClient()}><AuthProvider>
+      <SignUpForm brand="Portal" signInAfter sentActions="buttons" /></AuthProvider></QueryClientProvider>)
+    await user().type(screen.getByRole('textbox', { name: 'E-mail address' }), 'taken@example.com')
+    await user().type(screen.getByLabelText('New password'), 'correct horse battery')
+    await user().type(screen.getByLabelText('Repeat the new password'), 'correct horse battery')
+    await user().click(screen.getByRole('button', { name: 'Create the account' }))
+    await waitFor(() => expect(posts.map((p) => p.path)).toContain('/api/auth/login'))
+    expect(await screen.findByTestId('sign-up-sent')).toBeInTheDocument()
+    expect(session.refreshToken()).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('does not sign in after signing up unless asked', async () => {
+    const posts = server({ '/api/auth/register': { status: 202 } })
+    render(<QueryClientProvider client={new QueryClient()}><AuthProvider>
+      <SignUpForm brand="Portal" /></AuthProvider></QueryClientProvider>)
+    await user().type(screen.getByRole('textbox', { name: 'E-mail address' }), 'ann@example.com')
+    await user().type(screen.getByLabelText('New password'), 'correct horse battery')
+    await user().type(screen.getByLabelText('Repeat the new password'), 'correct horse battery')
+    await user().click(screen.getByRole('button', { name: 'Create the account' }))
+    expect(await screen.findByTestId('sign-up-sent')).toBeInTheDocument()
+    expect(posts.map((p) => p.path)).toEqual(['/api/auth/register'])
+  })
+
   it('checks the repeated password and shows the rules of the server under it', async () => {
     const posts = server({ '/api/auth/register': problem(400, 'PASSWORD_TOO_SHORT', 'password') })
     render(<SignUpForm brand="Portal" />)
@@ -359,6 +405,12 @@ describe('SignUpForm', () => {
   })
 })
 
+/** The page checks the link on opening and asks the tabs of this browser (decision D89) before its button works. */
+async function startVerifying() {
+  await waitFor(() => expect(screen.getByTestId('verify-start')).toBeEnabled(), { timeout: 4000 })
+  await user().click(screen.getByTestId('verify-start'))
+}
+
 describe('MailLinkPage', () => {
   it("finds its page in the address, without a router, and keeps the token out of the address bar", async () => {
     window.history.replaceState(null, '', '/portal/auth/verify-email?entry=portal&token=t1')
@@ -369,11 +421,71 @@ describe('MailLinkPage', () => {
     render(<MailLinkPage brand="Portal" />)
     expect(window.location.search).toBe('?entry=portal')
     expect(document.querySelector('meta[name="referrer"]')?.getAttribute('content')).toBe('no-referrer')
-    await user().click(screen.getByTestId('verify-start'))
+    await startVerifying()
     await waitFor(() => expect(screen.getByTestId('verify-state')).toHaveTextContent('is verified'))
-    expect(posts.map((p) => p.body)).toEqual([{ token: 't1' }, { token: 't1' }])
+    // Checked on opening (nothing used), checked again and used on the click.
+    expect(posts.map((p) => p.body)).toEqual([{ token: 't1' }, { token: 't1' }, { token: 't1' }])
     await waitFor(() => expect(screen.getByTestId('auth-continue')).toHaveAttribute('href', '/portal/'))
     await expectAccessible()
+  })
+
+  it('takes the session of the registrant\'s own tab of this browser, then verifies in it, without a click (D89)',
+    async () => {
+      window.history.replaceState(null, '', '/portal/auth/verify-email?entry=portal&token=t-own')
+      const posts = server({
+        '/api/auth/verify-email/check': { status: 200, body: { passwordRequired: true, ownSession: false } },
+        '/api/auth/refresh': { status: 200, body: { accessToken: 'access-moved', refreshToken: 'refresh-next' } },
+        '/api/auth/account/verify-email/check': { status: 200, body: { passwordRequired: false, ownSession: true } },
+        '/api/auth/account/verify-email/confirm': { status: 204 },
+      })
+      // The registrant's signed-in tab, on the real channel of the entry: its server answers for the proof.
+      const proofs: Array<{ proof: string; binding: string }> = []
+      const used: string[] = []
+      const stop = listenForSessionHandoff({
+        open: () => new BroadcastChannel('jabiz.session.portal.handoff'),
+        signedIn: () => true,
+        checkOwn: async (proof, binding) => {
+          proofs.push({ proof, binding })
+          return true
+        },
+        confirmOwn: async (token) => {
+          used.push(token)
+        },
+        takeRefresh: async () => 'refresh-moved',
+        restore: () => {},
+        adopt: async () => false,
+        ownToken: async () => false,
+        discard: () => {},
+      })
+      try {
+        render(<MailLinkPage brand="Portal" />)
+        await waitFor(() => expect(screen.getByTestId('verify-state')).toHaveTextContent('is verified'),
+          { timeout: 4000 })
+        // The other tab saw a proof, never the link's token, and did not use the link.
+        expect(used).toEqual([])
+        expect(proofs).toHaveLength(1)
+        expect(JSON.stringify(proofs)).not.toContain('t-own')
+        expect(screen.queryByTestId('verify-password-hint')).toBeNull()
+        expect(screen.queryByTestId('verify-start')).toBeNull()
+        // Signed in here with the moved token, refreshed once, and the link used in that session, never anonymously.
+        expect(posts.find((p) => p.path === '/api/auth/refresh')?.body).toMatchObject({ refreshToken: 'refresh-moved' })
+        const confirm = posts.find((p) => p.path === '/api/auth/account/verify-email/confirm')
+        expect(confirm?.body).toEqual({ token: 't-own' })
+        expect(confirm?.headers.get('Authorization')).toBe('Bearer access-moved')
+        expect(session.refreshToken()).toBe('refresh-next')
+        expect(session.accessToken()).toBe('access-moved')
+        expect(posts.map((p) => p.path)).not.toContain('/api/auth/verify-email')
+      } finally {
+        stop()
+      }
+    })
+
+  it('says at once that a used link is no good, before any click (QuizBuks board S2 ⑥)', async () => {
+    window.history.replaceState(null, '', '/portal/auth/verify-email?entry=portal&token=t-used')
+    server({ '/api/auth/verify-email/check': problem(422, 'TOKEN_INVALID') })
+    render(<MailLinkPage brand="Portal" signInPath="/login" invalidLink="signIn" />)
+    expect(await screen.findByTestId('invalid-link-back')).toHaveAttribute('href', '/login')
+    expect(screen.queryByTestId('verify-start')).toBeNull()
   })
 
   it("verifies in the account's own session when signed in, so an account without a password is kept", async () => {
@@ -384,9 +496,10 @@ describe('MailLinkPage', () => {
       '/api/auth/account/verify-email/confirm': { status: 204 },
     })
     render(<MailLinkPage brand="Portal" />)
-    await user().click(screen.getByTestId('verify-start'))
+    await startVerifying()
     await waitFor(() => expect(screen.getByTestId('verify-state')).toHaveTextContent('is verified'))
-    expect(posts.map((p) => p.path)).toEqual(['/api/auth/account/verify-email/check', '/api/auth/account/verify-email/confirm'])
+    expect(posts.map((p) => p.path)).toEqual(['/api/auth/account/verify-email/check',
+      '/api/auth/account/verify-email/check', '/api/auth/account/verify-email/confirm'])
     expect(posts[0].headers.get('Authorization')).toBe('Bearer access')
   })
 
@@ -399,7 +512,7 @@ describe('MailLinkPage', () => {
       '/api/auth/verify-email/check': { status: 200, body: { passwordRequired: true } },
     })
     render(<MailLinkPage brand="Portal" />)
-    await user().click(screen.getByTestId('verify-start'))
+    await startVerifying()
     expect(await screen.findByTestId('verify-session-hint')).toHaveTextContent('Open this link in the browser')
     expect(posts.map((p) => p.path)).toContain('/api/auth/verify-email/check')
     await expectAccessible()

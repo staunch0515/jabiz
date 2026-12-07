@@ -541,8 +541,8 @@ class MailIT extends SecurityItSupport {
         String token = link(UNSUBSCRIBE_LINK, news);
 
         // Anonymous; repeating it changes nothing.
-        post("/api/auth/mail/unsubscribe", null, Map.of("token", token)).expectStatus().isNoContent();
-        post("/api/auth/mail/unsubscribe", null, Map.of("token", token)).expectStatus().isNoContent();
+        post("/api/auth/mail/unsubscribe", null, Map.of("token", token)).expectStatus().isOk();
+        post("/api/auth/mail/unsubscribe", null, Map.of("token", token)).expectStatus().isOk();
         assertThat(query("SELECT subscribed FROM sec_user_mail_preference_version WHERE user_id = ?::uuid",
             user)).extracting(row -> row.get("subscribed")).containsExactly(false);
 
@@ -590,7 +590,7 @@ class MailIT extends SecurityItSupport {
         assertThat(part(offers, "text/plain")).contains("https://app.example.com/portal/mail/unsubscribe?token=");
         // The same token and the same endpoint as every unsubscribe link: the page only posts it.
         post("/api/auth/mail/unsubscribe", null, Map.of("token", link(UNSUBSCRIBE_LINK, offers)))
-            .expectStatus().isNoContent();
+            .expectStatus().isOk();
         assertThat(query("SELECT template, subscribed FROM sec_user_mail_preference_version WHERE user_id = ?::uuid",
             user)).singleElement().satisfies(row -> assertThat(row).containsEntry("template", "it.offers")
                 .containsEntry("subscribed", false));
@@ -610,7 +610,7 @@ class MailIT extends SecurityItSupport {
     void anOldLinkStillUnsubscribes() {
         String user = user(address("old-link"), "en");
         post("/api/auth/mail/unsubscribe", null, Map.of("token", jwt.issueUnsubscribe(user, "it.offers")))
-            .expectStatus().isNoContent();
+            .expectStatus().isOk();
         assertThat(query("SELECT subscribed FROM sec_user_mail_preference_version WHERE user_id = ?::uuid"
             + " AND template = 'it.offers'", user)).extracting(row -> row.get("subscribed")).containsExactly(false);
     }
@@ -634,6 +634,44 @@ class MailIT extends SecurityItSupport {
             .containsExactly(org.assertj.core.groups.Tuple.tuple("SENT", null),
                 org.assertj.core.groups.Tuple.tuple("SKIPPED", "UNSUBSCRIBED"));
         assertThat(to(address)).extracting(MailIT::subject).containsExactly("Offers for tea");
+    }
+
+    /**
+     * A notification off by default (decision D90): not sent while the user has made no choice, sent once they turn it
+     * on, and turned off again by its own link like every notification.
+     */
+    @Test
+    void aNotificationOffByDefaultIsSentOnlyOnceTurnedOn() throws Exception {
+        String address = address("off-by-default");
+        String user = user(address, "en");
+        send("commerce-offers", user, "Tea, 20% off");
+        deliver();
+        assertThat(attempts(address)).extracting(row -> row.get("outcome"), row -> row.get("detail"))
+            .containsExactly(org.assertj.core.groups.Tuple.tuple("SKIPPED", "UNSUBSCRIBED"));
+        // No choice, no row.
+        assertThat(query("SELECT 1 FROM sec_user_mail_preference_version WHERE user_id = ?::uuid", user)).isEmpty();
+
+        String portal = "Bearer " + jwt.issue(new com.jabiz.runtime.context.Actor(user, null, Set.of(), Set.of(),
+            jwt.clock().instant(), null, "portal", true)).token();
+        // Turning it off while off by default records nothing either.
+        post("/api/auth/mail/preferences", portal, Map.of("template", "commerce.offers", "subscribed", false))
+            .expectStatus().isOk();
+        assertThat(query("SELECT 1 FROM sec_user_mail_preference_version WHERE user_id = ?::uuid", user)).isEmpty();
+        post("/api/auth/mail/preferences", portal, Map.of("template", "commerce.offers", "subscribed", true))
+            .expectStatus().isOk();
+        assertThat(query("SELECT subscribed FROM sec_user_mail_preference_version WHERE user_id = ?::uuid", user))
+            .extracting(row -> row.get("subscribed")).containsExactly(true);
+        send("commerce-offers", user, "Cake, 10% off");
+        deliver();
+        assertThat(to(address)).extracting(MailIT::subject).containsExactly("Offers: Cake, 10% off");
+
+        // Its link turns it off again.
+        post("/api/auth/mail/unsubscribe", null, Map.of("token", link(UNSUBSCRIBE_LINK, to(address).getFirst())))
+            .expectStatus().isOk();
+        send("commerce-offers", user, "Jam, 5% off");
+        deliver();
+        assertThat(to(address)).hasSize(1);
+        assertThat(attempts(address)).extracting(row -> row.get("detail")).last().isEqualTo("UNSUBSCRIBED");
     }
 
     @Test
@@ -754,7 +792,7 @@ class MailIT extends SecurityItSupport {
         deliver();
         assertThat(attempts(address)).extracting(row -> row.get("outcome")).containsExactly("FAILED", "SENT");
         post("/api/auth/mail/unsubscribe", null, Map.of("token", jwt.issueUnsubscribe(user, "it.news")))
-            .expectStatus().isNoContent();
+            .expectStatus().isOk();
         assertThat(SqlStatementLog.STATEMENTS).noneMatch(sql -> sql.matches(
             "(?is).*(UPDATE|DELETE FROM)\\s+(sys_mail_\\w+|sec_user_mail_preference_version)\\b.*"));
         assertThatThrownBy(() -> execute("UPDATE sys_mail_attempt SET outcome = 'SENT' WHERE detail IS NOT NULL"))
@@ -947,8 +985,8 @@ class MailIT extends SecurityItSupport {
         MimeMessage first = to(address).getFirst();
         String token = link(UNSUBSCRIBE_LINK, first);
         // Anonymous; repeating it changes nothing.
-        post("/api/auth/mail/unsubscribe", null, Map.of("token", token)).expectStatus().isNoContent();
-        post("/api/auth/mail/unsubscribe", null, Map.of("token", token)).expectStatus().isNoContent();
+        post("/api/auth/mail/unsubscribe", null, Map.of("token", token)).expectStatus().isOk();
+        post("/api/auth/mail/unsubscribe", null, Map.of("token", token)).expectStatus().isOk();
         assertThat(query("SELECT address, template FROM sys_mail_address_optout WHERE address = ?",
             address.toLowerCase(java.util.Locale.ROOT))).singleElement()
             .satisfies(row -> assertThat(row).containsEntry("template", "it.invite"));
@@ -978,7 +1016,7 @@ class MailIT extends SecurityItSupport {
         send("prospect", null, address, "en", "the shop", false, 200);
         deliver();
         String token = link(UNSUBSCRIBE_LINK, to(address).getFirst());
-        post("/api/auth/mail/unsubscribe", null, Map.of("token", token)).expectStatus().isNoContent();
+        post("/api/auth/mail/unsubscribe", null, Map.of("token", token)).expectStatus().isOk();
         assertThat(query("SELECT template FROM sys_mail_address_optout WHERE address = ?",
             address.toLowerCase(java.util.Locale.ROOT))).singleElement()
             .satisfies(row -> assertThat(row).containsEntry("template", "it.prospect"));

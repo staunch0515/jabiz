@@ -66,10 +66,10 @@ jabiz 是一个**元数据驱动的业务应用平台**：开发者声明实体�
   `jabiz.mail.enabled` 缺省关闭；不在流程中直接发邮件。发送时被服务器拒收的收件人（5xx）只经平台事件 `jabiz.mail.refused` 得知（以 `SendMail.source(ctx -> 键)` 给出自己的来源键，事件不含地址；18 §5.6、决策 D87），不自己读平台的尝试表。邮件文字（含待办通知与单据邮件）的在线修改只经平台的 `MailText` 流程（`MAIL_TEXT_SAVE` / `MAIL_TEXT_RESET` / `MAIL_TEXT_TEST_SEND`，带令牌、登录链接或 `t.protectedText()` 的经受控变更 `MailText` 由另一位管理员发布），
   规则只在 `MailTextRules`，示例值以 `t.sample(…)` 声明，不自建文字的存储或编辑页（18 §5.6、决策 D72）。所有邮件共用的信纸（页眉、页脚）的缺省值只在 `jabiz.mail.layout.<语言>.*`，
   修改只经受控变更 `MailLayout`（另一位管理员发布）与 `MAIL_LAYOUT_RESET`，规则只在 `MailLayoutRules`（标志只用本站的图片），不自写邮件的 HTML 外框或页脚（17zh-b）。要经应用自己登记的服务器发出的邮件用 `SendMail.via(ctx -> 键)`，服务器由应用的一个 `MailSenderSource` Bean 给出（18 §5.6、决策 D56），
-  其密码只以 `SealedSecrets` 密封保存（步骤 `SealSecret`，密钥 `JABIZ_SEAL_KEY`；保存密封值的字段都在 `SealedFields` Bean 中以 `SealedField.of(实体, 字段, 上下文)` 声明，换密钥时平台据此重新加密，决策 D78），失败绝不改经平台的服务器。可退订的模板（`NOTIFICATION`）以 `.entries(入口…)` 声明给哪些登录入口的用户（缺省全部，偏好只列令牌入口的；只寄给不是账号的地址的通知另加 `.addressesOnly()`，不在任何人的偏好中，17r），
+  其密码只以 `SealedSecrets` 密封保存（步骤 `SealSecret`，密钥 `JABIZ_SEAL_KEY`；保存密封值的字段都在 `SealedFields` Bean 中以 `SealedField.of(实体, 字段, 上下文)` 声明，换密钥时平台据此重新加密，决策 D78），失败绝不改经平台的服务器。可退订的模板（`NOTIFICATION`）以 `.entries(入口…)` 声明给哪些登录入口的用户（缺省全部，偏好只列令牌入口的；只寄给不是账号的地址的通知另加 `.addressesOnly()`，不在任何人的偏好中，17r；只寄给自己开启了的人的通知（资讯、优惠）加 `.offByDefault()`，推送模板同样，投递时由平台判断，流程不自己查"开启名单"，决策 D90），
   显示名写在消息 `mail.<名>.name`；收件偏好与邮件语言只经平台接口与积木 `MailPreferences`，切换界面语言只询问、不静默改邮件语言（`offerMailLanguage`，18 §5.6、决策 D49）。
   应用的前端要有自己的退订页时，挂载积木 `MailUnsubscribe` 并配置 `jabiz.mail.unsubscribe-paths.<入口>`（相对该入口 `app-path`；声明了该入口的通知链接到它，D52 第 3 条），
-  不自写退订页或拼退订链接。
+  不自写退订页或拼退订链接；退订后的撤销只经 `POST /api/auth/mail/resubscribe`（同一令牌、只撤销该链接 7 天内做的那一次退订，积木的 `undo`，答复只有显示名与遮蔽的地址，决策 D92），不自己写"重新订阅"。
   推送通知只经 `PushTemplate` Bean 与流程步骤 `SendPush`（提交后由平台推送，消息 `push.<名>.title|body|name`，`jabiz.push.enabled` 缺省关闭）；设备只经平台接口登记（随会话，
   `@jabiz/client` 的 `enablePush`，积木 `PushPreferences`），推送服务只限 `jabiz.push.web-push.allowed-hosts`；iOS 外壳经 `configureClient({ nativePush })` 交出 Apple 的设备令牌，服务器以 `jabiz.push.apns.*`（`.p8` 只来自环境变量）发往 APNs（18 §5.7、决策 D69）；不在流程中直接调用推送服务，不自建设备表。
 - **不可变数据**：优先使用 `record` 和不可变集合（`List.copyOf` / `Map.copyOf`）。
@@ -94,7 +94,7 @@ jabiz 是一个**元数据驱动的业务应用平台**：开发者声明实体�
   自助注册、邮箱验证、找回密码、本人改密码只经平台接口与流程（`SPONSOR_SIGN_UP` 等、`SEC_ACCOUNT_PASSWORD_CHANGE`），不另写；
   管理员建的账号由本人经邀请设定密码（`SEC_USER_INVITE` 或建号时 `invite`，只寄到建号时填写、未验证的邮箱，前端 `MailLinkPage` 的 `invitation` 页，10 §15.14、决策 D63），不给管理员设的密码；需要已验证邮箱的操作声明 `requiresVerifiedEmail()`；封禁等应用规则写成 `SignInGuard`。
   已登录、邮箱已验证的用户加入另一个入口只经 `POST /api/auth/account/entries/{entry}/join`（前端 `joinEntry`，只加该入口的注册角色，受保护的照旧须审批）；给出注册角色之前的应用规则（每条途径都问，按 `SignUpAttempt.Path` 区分；注册时没有用户编号，不泄露地址）只写成 `SignUpGuard`（10 §15.15、决策 D66），不自己拦注册或加入的接口；登录与注册守卫要读的业务参数（开关、阈值）以 `params()`（`GuardParam.required/optional`）声明、从尝试的 `params()` 读，不自己调 `ParamService`（10 §15.17、决策 D79）；预读要按参数的值取行（本人在参数所指对象上的行，或与用户无关的 `SignInLoad.global`）只以 `.whereParam(字段, 参数键[, 取值函数])` 声明，条件只来自参数与用户编号、预读之间不互相引用（10 §15.18、决策 D80）。
-  只凭邮箱登录（寄出一次性链接）只经入口的 `email-link` 与平台接口（`/api/auth/email-link`，前端积木 `EmailLinkForm` 与 `MailLinkPage` 的 `email-link` 页；`admin` 与接受 `*` 的入口不能开启，10 §15.11、决策 D54），不自写"输入邮箱即登录"。登录与注册统一为一个"继续"只经入口的 `unified-sign-in`（须开启 `email-link`；新地址点链接后经 `CompleteSignUp` 完成注册，已有账号缺该入口角色的经加入链接，10 §15.19、决策 D84），不按地址是否存在分流。
+  只凭邮箱登录（寄出一次性链接）只经入口的 `email-link` 与平台接口（`/api/auth/email-link`，前端积木 `EmailLinkForm` 与 `MailLinkPage` 的 `email-link` 页；`admin` 与接受 `*` 的入口不能开启，10 §15.11、决策 D54），不自写"输入邮箱即登录"。登录与注册统一为一个"继续"只经入口的 `unified-sign-in`（须开启 `email-link`；新地址点链接后经 `CompleteSignUp` 完成注册，或由应用以 `MailLinkPage` 的 `signUpForm` 自己画这一步、开户后以 `afterSignIn` 保存自己的资料（D91），已有账号缺该入口角色的经加入链接，10 §15.19、决策 D84），不按地址是否存在分流。
   被另一个平台内嵌、以其签发的短时令牌登录（如 Shopify 的会话令牌）只经入口的 `external-token` 与提供方 `jabiz.security.external-tokens.<名>`（密钥只取自环境变量）、平台接口 `/api/auth/external-token`（前端 `signInWithExternalToken`）；
   身份是租户中的一个人（`SecUserIdentity(ext:<名>, <租户>/<sub>)`），流程中核对店员递来的令牌只用步骤 `VerifyExternalToken`；页面要被该租户内嵌时 SPA 声明 `embedding`，不自己改 CSP 或 `X-Frame-Options`（10 §15.12、决策 D59）。
   会话的有效期、闲置时长与存放方式按入口配置（`jabiz.security.entries.<名>.session.*`，D43）；`admin` 入口不能用 `device`。

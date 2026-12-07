@@ -46,14 +46,19 @@ class PrizePushIT extends InboxItSupport {
         Map<String, Object> submitted = play(taker, publicationId, true, true);
         deliverEvents();
         assertThat(pushesOf(taker)).containsExactly("qb.prize-won result/" + submitted.get("attemptId"));
+        // T2 (board ㉚): and one mail of the same, a notification the Taker may turn off.
+        assertThat(mailTo(taker)).filteredOn(m -> "qb.prize-won".equals(m.get("template"))).singleElement()
+            .satisfies(m -> assertThat(m.get("category")).isEqualTo("NOTIFICATION"));
 
         // Nothing more for the same event, nor for a quiz without a reward.
         deliverEvents();
         assertThat(pushesOf(taker)).hasSize(1);
+        assertThat(templatesTo(taker)).filteredOn("qb.prize-won"::equals).hasSize(1);
         String failed = newTaker(unique("t-push-none"), "JP");
         play(failed, publicationId, false, false);
         deliverEvents();
         assertThat(pushesOf(failed)).isEmpty();
+        assertThat(templatesTo(failed)).doesNotContain("qb.prize-won");
     }
 
     @Test
@@ -77,5 +82,6 @@ class PrizePushIT extends InboxItSupport {
         deliverEvents();
         assertThat(kindsOf(second)).containsExactlyInAnyOrder("REWARD_PENDING", "REWARD_PAID");
         assertThat(pushesOf(second)).hasSize(1);
+        assertThat(templatesTo(second)).filteredOn("qb.prize-won"::equals).hasSize(1);
     }
 }

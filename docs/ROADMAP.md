@@ -6030,6 +6030,62 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 
 **17zz43 状态**：开发中（`1.3/phase-17zz43-entry-warn`）。
 
+### 17zz44 邮件验证链接在新标签页中取得注册人标签页的会话（2026-12-07，QuizBuks S-1：画板 S2 ② ⑥）
+
+**缘由**：真实系统的走查中，新注册的发起方点验证邮件（新标签页）要输入密码、读到"已有人用此邮箱注册了账号"，验证后仍未登录，「继续申请」回到登录页。
+原因：注册不建立会话；发起方入口的会话只在标签页中（`persistence: tab`）；D61 第 4 条在会话之外要密码。用过的链接要先点确认才说不能用。决策 D89（保留 D61、D43，不取代任何决策）；线内兼容；无迁移。
+
+| # | 内容 |
+|---|---|
+| 17zz44-1 | `VerifyCheck` 另答 `ownSession`（会话中且为链接的用户时为真；匿名与别人的会话为假）；会话中的 `POST /api/auth/account/verify-email/own` 以绑定在请求者公钥上的令牌散列的证明（HMAC-SHA256）回答 `ownSession`（`MailTokens.heldBy`，只读）。`SignUpIT` 加两例（别的用户、换了公钥的证明、不是散列做密钥、未登录 401、用过后为假）。OpenAPI 快照与 `schema.d.ts`。10 §15.7 |
+| 17zz44-2 | `@jabiz/client`：`requestVerificationHandoff` / `listenForSessionHandoff`（`auth/handoff.ts`：同源按入口的 `BroadcastChannel`，ask（公钥与证明，不含验证令牌）→ offer → take → give/fail/cancel，ECDH + AES-GCM 加密的刷新令牌，落地页取得会话后自己用掉链接，时限、只取第一个应答、每分钟至多 5 个请求，`admin` 与设备上的会话不参与）；`AuthProvider` 安装应答；`session.adopt`、`refreshSettled`。D89 |
+| 17zz44-3 | `@jabiz/ui`：验证页打开即 `check`（不能用的链接当即说明），没有会话时向标签页要会话，取得即"已验证"、已登录；`SignUpForm signInAfter`。12 §14.2 |
+| 17zz44-4 | 测试：Vitest `handoff.test.ts`（频道上没有验证令牌及其散列、证明与服务器的算法一致、偷听的证明换了公钥不成立、本人的标签页移交、别的用户的标签页不应答、两个标签页只有一个交出、没有标签页、密文、超时保留、`cancel`、重复与格式不对的消息、每分钟上限、`admin` 与设备不参与）；`blocks.test.tsx`（真实频道上的移交、用过的链接、`signInAfter` 三例）；`entry-options.test.tsx` 改为打开即检查 |
+
+未包括：QuizBuks 开启 `signInAfter` 与真实流程的 e2e（同步后的合并 PR 中做）；平台的 e2e 没有会话在标签页中的示范入口（示范门户为 `device`），真实浏览器中的验证由 QuizBuks 的 `sponsor-verify.spec.ts` 覆盖。
+
+**17zz44 状态**：开发中（`1.3/phase-17zz44-signup-session-handoff`）。
+
+### 17zz45 缺省不寄的通知（2026-12-07，QuizBuks 画板 ㉚：学者的"答过的发起方"与"平台消息"缺省为关）
+
+**缘由**：通知的偏好只记"关闭"，没有办法声明一种只寄给自己开启了的人的通知。决策 D90（不取代任何决策）；线内兼容；无迁移。
+
+| # | 内容 |
+|---|---|
+| 17zz45-1 | core：`MailTemplate.Builder.offByDefault()`（只限列在偏好中的 NOTIFICATION）、`PushTemplate.Builder.offByDefault()`，`subscribedByDefault()`；旧的构造函数照旧为缺省开启。`MailTemplateTest`、`PushTemplateTest` |
+| 17zz45-2 | runtime：偏好的读出（邮件与推送）没有选择时给出模板的缺省、删除的行视为没有选择；`SEC_MAIL_PREFERENCE_SET` / `SEC_PUSH_PREFERENCE_SET` 只写与缺省不同的选择；`DeliverMail`、`DeliverPush` 按"选择，否则缺省"跳过。18 §5.6、§5.7 |
+| 17zz45-3 | 示范：`commerce.offers`（邮件与推送，门户，缺省为关；三语消息）。测试：`MailIT`（没有选择即跳过、开启后寄出、退订链接再关）、`PushIT`（列为关、开启后推送、再关）、`MailPreferencesIT` 的列出 |
+
+未包括：QuizBuks 的"答过的发起方"与"平台消息"（同步后的 QuizBuks PR 中做）。
+
+**17zz45 状态**：开发中（`1.3/phase-17zz45-off-by-default`）。
+
+### 17zz46 应用自己画"完成注册"（2026-12-08，QuizBuks 画板 ㉟b：名字只问一次）
+
+**缘由**：开户链接先经平台的"完成注册"问名字，学者 App 的欢迎页 ㉟b 又问一次。决策 D91（细化 D84 第 4 条）；线内兼容；无迁移，服务端不变。
+
+| # | 内容 |
+|---|---|
+| 17zz46-1 | `@jabiz/ui`：`MailLinkPage` / `EmailLinkPanel` 的 `signUpForm(step)` 与 `signUpTitle`；`SignUpStep`（`email`、`error`、`complete(displayName, afterSignIn?)`），`afterSignIn` 在离开之前运行（第二步之后亦然），失败不拦页面。10 §15.19 |
+| 17zz46-2 | 测试：`Continue.test.tsx`（应用的一步代替 `CompleteSignUp`、标题、地址、拒绝由应用显示且不运行 `afterSignIn`、开户后先运行再离开、它失败照常离开） |
+
+未包括：QuizBuks 以 ㉟b 作这一步（同步后的 QuizBuks PR 中做，含真实流程的 e2e）。
+
+**17zz46 状态**：开发中（`1.3/phase-17zz46-sign-up-form`）。
+
+### 17zz47 退订后的撤销（2026-12-08，QuizBuks 画板 ㉚b：说出哪一类、哪个地址，"点错了，继续寄"）
+
+**缘由**：退订链接只答 204，页面说不出退订了什么，误点无法撤销。决策 D92（细化 D35 第 4 条、D52 第 3 条、D55）；线内兼容（退订的答复由 204 改为 200 带正文）；迁移 `db/jabiz/V71`。
+
+| # | 内容 |
+|---|---|
+| 17zz47-1 | `sys_mail_unsubscribe_link`（`MailUnsubscribeLink`，按令牌的 SHA-256）；`SEC_MAIL_PREFERENCE_SET` / `SEC_MAIL_ADDRESS_OPT_OUT` 的 `@Sensitive linkHash`：退订时记下，撤销时核对用户、模板与 `jabiz.mail.unsubscribe.undo-window`（缺省与上限 7 天）；同一用户与模板以命名锁排队；`ACCOUNT_ERASE` 删除用户的记录。18 §5.6 |
+| 17zz47-2 | `POST /api/auth/mail/resubscribe`；两个接口答 200 `{displayName, address}`（地址遮蔽），按客户端地址限流（`jabiz.mail.unsubscribe.rate-limit.per-address`，60/小时） |
+| 17zz47-3 | `@jabiz/ui` 的 `MailUnsubscribe`：名称与遮蔽的地址、`undo`、`children`、`render`；三种语言的消息。12 §12 |
+| 17zz47-4 | 测试：`MailUnsubscribeUndoIT`（重复使用、期限、别的模板、别人的令牌、地址令牌、遮蔽、删除的账号）、`MailUnsubscribeLinkTest`、`SignUpRateLimitsTest`、`MailUnsubscribe.test.tsx`；既有退订的 IT 改为 200 |
+
+**17zz47 状态**：开发中（`1.3/phase-17zz47-unsubscribe-undo`）。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |

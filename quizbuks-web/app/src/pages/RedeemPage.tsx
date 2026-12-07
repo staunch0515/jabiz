@@ -22,6 +22,7 @@ import { dayAndTime } from '../staff/format'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { forgetRedeem } from '../redeemReturn'
 import { SCAN_PATH } from '../scan/path'
+import { sitePath } from '../share/site/paths'
 
 /** How often the page asks whether the staff handed over a claim from the printed code. */
 const WAIT_POLL = 4_000
@@ -175,7 +176,7 @@ export function RedeemPage({ scannedKey }: { scannedKey: string }) {
         <EmptyState title={t('redeemPage.noneTitle')} description={t('redeemPage.none')}
           action={handle ? (
             <Button asChild className="h-13 w-full rounded-full text-[17px] font-bold">
-              <Link to={sponsorPagePath(handle)} data-testid="redeem-see-publications">{t('redeemPage.seePublications')}</Link>
+              <Link to={sitePath(handle, 'publications')} data-testid="redeem-see-publications">{t('redeemPage.seePublications')}</Link>
             </Button>
           ) : undefined} />
       ) : (

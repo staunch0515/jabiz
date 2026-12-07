@@ -105,16 +105,18 @@ class MailPreferencesIT extends SecurityItSupport {
         // The administration: the notification for every entry, not the portal's (commerce.order-shipped, it.offers).
         assertThat(preferences(at("admin", user), "en")).containsExactly(preference("it.news", true, "News"));
         // The portal: its own and the one for every entry, in the request's language.
+        // The demo's offers are off until the customer turns them on (decision D90).
         assertThat(preferences(at("portal", user), "ja")).containsExactly(
+            preference("commerce.offers", false, "お得な情報"),
             preference("commerce.order-shipped", true, "発送のお知らせ"),
             preference("it.invite", true, "招待"),
             preference("it.news", true, "お知らせ"),
             preference("it.offers", true, "お客様向けのご案内"));
         assertThat(preferences(at("portal", user), "zh")).extracting(row -> row.get("displayName"))
-            .containsExactly("发货通知", "邀请", "消息", "给客户的优惠");
+            .containsExactly("优惠信息", "发货通知", "邀请", "消息", "给客户的优惠");
         // A language the application does not have: its default (en).
         assertThat(preferences(at("portal", user), "fr")).extracting(row -> row.get("displayName"))
-            .containsExactly("Shipment notices", "Invitations", "News", "Offers for customers");
+            .containsExactly("Offers", "Shipment notices", "Invitations", "News", "Offers for customers");
         // An entry no template is declared for sees the ones for every entry only.
         assertThat(preferences(at("shop", user), "en")).extracting(row -> row.get("template"))
             .containsExactly("it.news");
@@ -183,7 +185,7 @@ class MailPreferencesIT extends SecurityItSupport {
         String user = user();
         // A link of the portal's notification, used anonymously.
         post("/api/auth/mail/unsubscribe", null, Map.of("token", jwt.issueUnsubscribe(user, "it.offers")))
-            .expectStatus().isNoContent();
+            .expectStatus().isOk();
         assertThat(preferences(at("portal", user), "en")).contains(preference("it.offers", false,
             "Offers for customers"));
         // Also where the template is not offered: what the user turned off is listed at every entry.

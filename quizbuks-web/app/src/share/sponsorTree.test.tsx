@@ -82,7 +82,7 @@ function server(options: { signedIn?: boolean; twoMaps?: boolean } = {}) {
       case '/api/queries/qb.app.trees': {
         const maps = [{ treeId: TREE, ownerKind: 'SPONSOR', ownerId: 's1', sponsorCompany: 'Acme',
           name: NAME, description: null, nodes: 2, litNodes: 1 }, { treeId: LEVELS, ownerKind: 'SPONSOR',
-          ownerId: 's1', sponsorCompany: 'Acme', name: JSON.stringify({ en: 'Tea levels' }), description: null,
+          ownerId: 's1', sponsorCompany: 'Acme', name: JSON.stringify({ en: 'Tea levels' }), description: null, kind: 'TIERS',
           nodes: 1, litNodes: 0 }]
         // Q122d: one map by its id (the skills page opened from a link), touched or not; else the Taker's.
         return json(200, { items: params.treeId ? maps.filter((map) => map.treeId === params.treeId)
@@ -91,6 +91,8 @@ function server(options: { signedIn?: boolean; twoMaps?: boolean } = {}) {
       case '/api/queries/qb.app.tree':
         return json(200, { items: params.treeId === TREE ? NODES : params.treeId === LEVELS ? LEVEL_NODES : [],
           offset: 0, limit: 500 })
+      case '/api/queries/qb.app.sponsor-achievements':
+        return json(200, { items: [], offset: 0, limit: 200 })
       case '/api/queries/qb.app.feed':
         return json(200, { items: params.tree === TREE ? [{ ...LIVE, publicationId: 'pub2', name: 'Sourdough',
           treeId: TREE, treeNodeId: 'n2' }] : [], offset: 0, limit: 200 })
@@ -113,25 +115,23 @@ afterEach(() => {
 })
 
 describe('a Sponsor\'s knowledge map on their page (F-S3c)', () => {
-  it('shows the signed-in Taker\'s states and what they can answer, from their own reads', async () => {
+  it('shows the signed-in Taker how much of each map they lit, from their own reads (T4b ㉑d)', async () => {
     const { asked } = server()
-    window.history.replaceState(null, '', '/s/acme-bakery')
+    window.history.replaceState(null, '', '/s/acme-bakery?tab=system')
     render(<App />)
-    expect(await screen.findAllByTestId('sponsor-page-publication')).toHaveLength(2)
-    const map = await screen.findByTestId('sponsor-page-map')
-    expect(await within(map).findByTestId('map-title')).toHaveTextContent('Baking')
+    const map = await screen.findByTestId('site-system-map')
+    expect(within(map).getByRole('heading', { level: 2 })).toHaveTextContent('Baking')
+    expect(await within(map).findByTestId('site-system-map-lit')).toHaveTextContent('You lit 1, 1 to go')
+    expect(within(map).getByTestId('site-system-map-open')).toHaveAttribute('href', '/maps/t1')
     expect(asked.find((q) => q.path === '/api/queries/qb.app.trees')?.params).toEqual({ handle: 'acme-bakery' })
     expect(asked.some((q) => q.path === '/api/public/queries/qb.public.sponsor-page-tree')).toBe(false)
-    await userEvent.click(within(map).getByTestId('knowledge-map-view-list'))
-    expect(within(map).getAllByTestId('knowledge-map-list-node').map((node) => node.getAttribute('data-state')))
-      .toEqual(['LIT', 'CAN_ANSWER'])
     await expectAccessible()
   })
 
   it('shows anybody the names and conditions, asking them to sign in for the rest', async () => {
     const { asked } = server({ signedIn: false })
     session.clear()
-    window.history.replaceState(null, '', '/s/acme-bakery')
+    window.history.replaceState(null, '', '/s/acme-bakery?tab=system')
     render(<App />)
     const map = await screen.findByTestId('sponsor-page-map')
     expect(within(map).getByTestId('sponsor-page-map-sign-in')).toHaveTextContent('Sign in')
@@ -144,11 +144,12 @@ describe('a Sponsor\'s knowledge map on their page (F-S3c)', () => {
 
   it('shows each of the Sponsor\'s maps on its own, signed in or not (Q118)', async () => {
     server({ twoMaps: true })
-    window.history.replaceState(null, '', '/s/acme-bakery')
+    window.history.replaceState(null, '', '/s/acme-bakery?tab=system')
     const signedIn = render(<App />)
-    const map = await screen.findByTestId('sponsor-page-map')
-    await vi.waitFor(() => expect(within(map).getAllByTestId('map-title').map((title) => title.textContent))
-      .toEqual(['Baking', 'Tea levels']))
+    await screen.findByTestId('site-system')
+    // ㉑d: a tier map is a ladder, a knowledge map its own section.
+    expect((await screen.findByTestId('site-system-tiers')).querySelector('h2')?.textContent).toBe('Tea levels')
+    expect(screen.getByTestId('site-system-map').querySelector('h2')?.textContent).toBe('Baking')
     signedIn.unmount()
     vi.restoreAllMocks()
 
@@ -165,37 +166,26 @@ describe('a Sponsor\'s knowledge map on their page (F-S3c)', () => {
   })
 
   it('lists the quizzes on their own (the old levels are gone)', async () => {
-    server()
-    window.history.replaceState(null, '', '/s/acme-bakery')
+    server({ signedIn: false })
+    session.clear()
+    window.history.replaceState(null, '', '/s/acme-bakery?tab=publications')
     render(<App />)
-    expect(await screen.findAllByTestId('sponsor-page-publication')).toHaveLength(2)
+    expect(await screen.findAllByTestId('site-publication')).toHaveLength(2)
     expect(screen.queryByTestId('sponsor-page-level')).toBeNull()
     expect(screen.queryByTestId('sponsor-page-tree-soon')).toBeNull()
   })
 })
 
 describe('my knowledge maps (F-S3c)', () => {
-  it('lists the maps on My page with what the Taker lit, and opens one', async () => {
+  it('opens the skills page on a map, with what the Taker lit (T1: from the drawer\'s 技能 or the profile)', async () => {
     const { asked } = server()
-    window.history.replaceState(null, '', '/account')
+    window.history.replaceState(null, '', '/maps/t1')
     render(<App />)
-    // Q113d-2: a tab of My page.
-    await userEvent.click(await screen.findByTestId('page-tab-maps'))
-    const item = await screen.findByTestId('maps-item')
-    expect(item).toHaveTextContent('Baking')
-    expect(item).toHaveTextContent('By Acme')
-    expect(within(item).getByTestId('maps-progress')).toHaveTextContent('1 of 2 nodes lit')
-    // Q114 D11: and as a bar, half full.
-    expect(within(item).getByTestId('maps-bar').firstElementChild).toHaveStyle({ width: '50%' })
-    expect(asked.find((q) => q.path === '/api/queries/qb.app.trees')?.params).toEqual({})
-    // The bottom menu keeps "Me" marked.
-    // "Me" is the drawer's (Q113 §9.2): the left column of a wide screen marks it.
-    expect(screen.getByTestId('side-rail-me')).toHaveAttribute('aria-current', 'page')
-    await expectAccessible()
-    await userEvent.click(item)
     // Q122d ⑱: the skills page, the map's tab chosen and its skills as a list.
     expect(await screen.findByRole('tab', { selected: true })).toHaveTextContent('Baking 1/2')
-    expect(window.location.pathname).toBe('/maps/t1')
+    expect(asked.find((q) => q.path === '/api/queries/qb.app.trees')?.params).toEqual({})
+    // "Me" is the drawer's (Q113 §9.2): the left column of a wide screen marks it.
+    expect(screen.getByTestId('side-rail-me')).toHaveAttribute('aria-current', 'page')
     // The feed's tree parameter says what can be started: the sourdough quiz from its skill.
     const sourdough = await screen.findByTestId('node-challenge')
     expect(asked.find((q) => q.path === '/api/queries/qb.app.feed')?.params).toMatchObject({ tree: TREE })

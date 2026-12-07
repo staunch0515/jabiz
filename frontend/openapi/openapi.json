@@ -2316,6 +2316,17 @@
         },
         "type" : "object"
       },
+      "LinkAnswer" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "displayName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "LinkResult" : {
         "properties" : {
           "provider" : {
@@ -4024,8 +4035,30 @@
       },
       "VerifyCheck" : {
         "properties" : {
+          "ownSession" : {
+            "type" : "boolean"
+          },
           "passwordRequired" : {
             "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "VerifyOwn" : {
+        "properties" : {
+          "ownSession" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "VerifyOwnRequest" : {
+        "properties" : {
+          "binding" : {
+            "type" : "string"
+          },
+          "proof" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -4999,6 +5032,33 @@
         "tags" : [ "sign-up-controller" ]
       }
     },
+    "/api/auth/account/verify-email/own" : {
+      "post" : {
+        "operationId" : "verifyOwnSession",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VerifyOwnRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VerifyOwn"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sign-up-controller" ]
+      }
+    },
     "/api/auth/challenge/enroll" : {
       "post" : {
         "operationId" : "enrollUnderChallenge",
@@ -5445,6 +5505,33 @@
         "tags" : [ "mail-unsubscribe-controller" ]
       }
     },
+    "/api/auth/mail/resubscribe" : {
+      "post" : {
+        "operationId" : "resubscribe",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UnsubscribeRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LinkAnswer"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "mail-unsubscribe-controller" ]
+      }
+    },
     "/api/auth/mail/unsubscribe" : {
       "post" : {
         "operationId" : "unsubscribe",
@@ -5458,8 +5545,15 @@
           }
         },
         "responses" : {
-          "204" : {
-            "description" : "No Content"
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LinkAnswer"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "mail-unsubscribe-controller" ]

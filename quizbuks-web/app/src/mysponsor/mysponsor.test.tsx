@@ -219,9 +219,9 @@ describe('a Sponsor in the app (Q68)', () => {
 
   it('shows nothing of it to a Sponsor', async () => {
     server()
-    window.history.replaceState(null, '', '/account')
+    window.history.replaceState(null, '', '/settings')
     render(<App />)
-    expect(await screen.findByTestId('account')).toBeInTheDocument()
+    expect(await screen.findByTestId('me-settings')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByTestId('account-menu-become-sponsor')).toBeNull())
   })
 })

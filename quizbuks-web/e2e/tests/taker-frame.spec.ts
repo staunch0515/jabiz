@@ -1,4 +1,4 @@
-import { expect, expectAccessible, prepareQuizbuks, signIn, takerArea, test, type TakerArea, openTakerArea, openTakerSettings } from './support'
+import { expect, expectAccessible, prepareQuizbuks, signIn, takerArea, test, type TakerArea, openTakerArea, openTakerDrawerRow, openTakerSettings } from './support'
 import { takerInJapan } from './wallet'
 
 /*
@@ -56,7 +56,9 @@ test('a phone has the bottom menu of four icons, scanning floating, "Me" in the 
   expect(await overflow(page), 'scan fits 360 px').toBeLessThanOrEqual(0)
   await page.goBack()
   await openTakerArea(page, 'me')
-  await expect(page.getByTestId('header-back')).toBeVisible()
+  // T1 (⑮): the profile starts with its banner, no way back.
+  await expect(page.getByTestId('profile')).toBeVisible()
+  await expect(page.getByTestId('header-back')).toHaveCount(0)
   await expect(bar.locator('[aria-current="page"]')).toHaveCount(0)
   await page.waitForLoadState('networkidle')
   expect(await overflow(page), 'me fits 360 px').toBeLessThanOrEqual(0)
@@ -124,7 +126,17 @@ const OLD_ROUTES: [string, TakerArea | null][] = [
   ['/history/prizes', 'history'], ['/scan/pass', 'scan'], ['/account/blocks', 'me'],
   // Q113d-1's tabs.
   ['/history/unfinished', 'history'], ['/inbox/rewards', 'messages'],
+  // My page's tabs, before T1 made it the profile (⑮).
+  ['/account?tab=answered', 'history'], ['/account?tab=kudos', 'me'], ['/account?tab=certificates', 'me'],
+  ['/account?tab=maps', 'me'], ['/account?tab=referrals', 'me'],
 ]
+
+/** The addresses of `OLD_ROUTES` that `LEGACY_APP_PATHS` sends to another page, and where (T1, boards ⑮ ⑯). */
+const MOVED: Record<string, string> = {
+  '/wallet/balance': '/wallet', '/wallet/rewards': '/wallet', '/wallet/history': '/wallet',
+  '/account?tab=answered': '/history', '/account?tab=kudos': '/wallet', '/account?tab=certificates': '/account/certificates',
+  '/account?tab=maps': '/maps', '/account?tab=referrals': '/referrals',
+}
 
 test('every address the app had is still a page, in the area that marks it', async ({ page, request }) => {
   test.setTimeout(420_000)
@@ -134,7 +146,9 @@ test('every address the app had is still a page, in the area that marks it', asy
   await expect(page.getByTestId('home')).toBeVisible()
   for (const [path, area] of OLD_ROUTES) {
     await page.goto(`/taker${path}`)
-    await expect(page, path).toHaveURL(new RegExp(`/taker${path.replace(/[?/]/g, (c) => `\\${c}`)}$`))
+    // An address `LEGACY_APP_PATHS` moved leads to its page now (T1: the wallet's parts and My page's tabs).
+    const now = MOVED[path] ?? path
+    await expect(page, path).toHaveURL(new RegExp(`/taker${now.replace(/[?/]/g, (c) => `\\${c}`)}$`))
     if (path === '/scan') {
       // Q121e ⑬: the scanner is the whole screen, no menu.
       await expect(page.getByTestId('scan-page'), path).toBeVisible()
@@ -206,22 +220,21 @@ test('an address that changed leads to its page now', async ({ page, request }) 
   }
 })
 
-test('what cannot be used yet is said on the wallet, not beside the Kudos on "Me" (Q114 C4)', async ({ page, request }) => {
+test('the profile\'s four numbers are one row; Kudos is the drawer\'s, its page the board\'s (T1, ⑮ ⑯)', async ({ page, request }) => {
   const me = await takerInJapan(request, 'Soon')
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page, '/taker/', me.email)
   await openTakerArea(page, 'me')
-  await expect(page.getByTestId('me-number-kudos-value')).not.toHaveText('–')
-  await expect(page.getByTestId('me-number-kudos-note')).toHaveCount(0)
-  // Q114 M16: the three numbers in one row, none on a second line.
-  const tops = await page.getByTestId('me-numbers').locator('a').evaluateAll((links) =>
-    links.map((link) => Math.round(link.getBoundingClientRect().top)))
+  // ⑮: answered, passed, skills lit, achievements in one row, none on a second line.
+  const numbers = page.getByTestId('profile-numbers').locator('a')
+  await expect(numbers).toHaveCount(4)
+  const tops = await numbers.evaluateAll((links) => links.map((link) => Math.round(link.getBoundingClientRect().top)))
   expect(new Set(tops).size).toBe(1)
-  await page.getByTestId('me-number-kudos').click()
+  await openTakerDrawerRow(page, 'kudos', '/wallet')
   await expect(page).toHaveURL(/\/taker\/wallet$/)
-  await expect(page.getByTestId('wallet-available')).toBeVisible()
-  const soon = page.getByTestId('wallet-soon')
-  if (await soon.count()) await expect(soon).not.toHaveText(/^\s*(Coming soon|即将开放|近日公開)\s*$/)
+  await expect(page.getByTestId('wallet-total')).toBeVisible()
+  // ⑯: what cannot be paid out yet is not a button; how you are paid leads to setting it up.
+  await expect(page.getByTestId('wallet-method')).toBeVisible()
 })
 
 test('the old menu is gone, and each of its entries has a place', async ({ page, request }) => {
@@ -230,11 +243,9 @@ test('the old menu is gone, and each of its entries has a place', async ({ page,
   await signIn(page, '/taker/', me.email)
   await expect(page.getByTestId('home')).toBeVisible()
   await expect(page.getByTestId('app-menu')).toHaveCount(0)
-  // Scanning: the floating button. Referrals: a tab of My page (Q113d-2). Appearance: App settings. Signing out: the
+  // Scanning: the floating button. Referrals: the drawer's "share" (T1). Appearance: App settings. Signing out: the
   // drawer, and the bottom of the settings.
-  await openTakerArea(page, 'me')
-  await page.getByTestId('page-tab-referrals').click()
-  await page.getByTestId('me-referrals-all').click()
+  await openTakerDrawerRow(page, 'share', '/referrals')
   await expect(page).toHaveURL(/\/taker\/referrals$/)
   await openTakerSettings(page)
   await page.getByTestId('account-menu-preferences').click()

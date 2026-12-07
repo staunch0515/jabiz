@@ -194,12 +194,13 @@ class DeliverMail implements StepHandler<DeliverMail.Metadata, ProcessContext> {
                        (SELECT count(*) FROM sys_mail_attempt a WHERE a.message_id = m.message_id) AS attempts,
                        EXISTS (SELECT 1 FROM sys_mail_attempt a WHERE a.message_id = m.message_id
                                AND a.outcome IN ('SENT', 'SKIPPED', 'REFUSED')) AS done,
-                       m.category = 'NOTIFICATION' AND (COALESCE(
-                           (SELECT NOT p.subscribed AND NOT p.is_deleted FROM sec_user_mail_preference_version p
-                             WHERE p.user_id = m.user_id AND p.template = m.template
-                             ORDER BY p.row_id DESC LIMIT 1), false)
-                           OR (m.user_id IS NULL AND EXISTS (SELECT 1 FROM sys_mail_address_optout o
-                               WHERE lower(o.address) = lower(m.address) AND o.template = m.template))) AS unsubscribed
+                       m.category = 'NOTIFICATION' AS notification,
+                       (SELECT CASE WHEN p.is_deleted THEN NULL ELSE p.subscribed END
+                          FROM sec_user_mail_preference_version p
+                         WHERE p.user_id = m.user_id AND p.template = m.template
+                         ORDER BY p.row_id DESC LIMIT 1) AS chosen,
+                       m.user_id IS NULL AND EXISTS (SELECT 1 FROM sys_mail_address_optout o
+                           WHERE lower(o.address) = lower(m.address) AND o.template = m.template) AS opted_out
                 FROM sys_mail_message m WHERE m.message_id = :id""", Map.of("id", BoundValue.of(messageId)))
             .next()
             .switchIfEmpty(Mono.error(() -> new IllegalStateException("No mail message " + messageId)))
@@ -209,11 +210,18 @@ class DeliverMail implements StepHandler<DeliverMail.Metadata, ProcessContext> {
                 MailRenderer.Rendered rendered = renderedSubject == null ? null : new MailRenderer.Rendered(
                     renderedSubject, Objects.requireNonNullElse(Rows.string(row.get("rendered_text")), ""),
                     Objects.requireNonNullElse(Rows.string(row.get("rendered_html")), ""));
-                return new Pending(messageId, templates.find(name).orElse(null), name, Rows.uuid(row.get("user_id")),
+                MailTemplate template = templates.find(name).orElse(null);
+                // A user's choice, else the template's default (decision D90); a plain address's opt-out (D55).
+                Object chosen = row.get("chosen");
+                boolean unsubscribed = Boolean.TRUE.equals(row.get("notification")) && (chosen != null
+                    ? Boolean.FALSE.equals(chosen)
+                    : row.get("user_id") != null && template != null && !template.subscribedByDefault()
+                        || Boolean.TRUE.equals(row.get("opted_out")));
+                return new Pending(messageId, template, name, Rows.uuid(row.get("user_id")),
                     Rows.string(row.get("address")), Locale.of(Rows.string(row.get("locale"))),
                     json.readValue(Rows.string(row.get("params")), PARAMS),
                     Math.toIntExact(Rows.longValue(row.get("attempts"))) + 1,
-                    Boolean.TRUE.equals(row.get("done")), Boolean.TRUE.equals(row.get("unsubscribed")),
+                    Boolean.TRUE.equals(row.get("done")), unsubscribed,
                     Rows.string(row.get("sender_key")), rendered, Rows.string(row.get("process_name")),
                     Rows.string(row.get("source_key")));
             });

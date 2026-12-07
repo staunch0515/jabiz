@@ -3,7 +3,7 @@ import { taker } from './play'
 
 /*
  * Q113 §10.0 (2026-11-28, the requester: every inner page as the home, after x.com): one language of shapes in the
- * taker app (P2: pills for buttons and choices, 16 px for what floats), menus of plain rows under a 20 px heading
+ * taker app (P2: pills for buttons and choices, 16 px for what floats), menus of plain rows
  * with no box (P1, X8), and an empty page as ⑦c / ⑨b draw one (Q120a: in the middle; was x.com's X12, P9). The
  * sponsor console keeps its square corners.
  */
@@ -39,14 +39,13 @@ test('pills for buttons and choices, plain menu rows, an empty page in the middl
   expect(way.height).toBeCloseTo(44, 0)
   await expectAccessible(page, 'app prizes, none yet')
 
-  // My Kudos: the menus are rows across the column, under a 20 px heading, no box around them.
-  await page.goto('/taker/wallet')
-  const menu = page.getByRole('navigation', { name: /./ }).filter({ has: page.locator('h2') }).first()
-  await expect(menu.locator('h2')).toHaveCSS('font-size', '20px')
-  await expect(menu.locator('ul')).toHaveCSS('border-top-width', '0px')
-  await expect(menu.locator('ul')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-  const row = (await menu.locator('li a').first().boundingBox())!
+  // The settings (㉖): plain rows across the column, no box around them (T1 took the old Kudos menu away).
+  await page.goto('/taker/settings')
+  const menu = page.getByTestId('me-settings')
+  await expect(menu).toHaveCSS('border-top-width', '0px')
+  await expect(menu).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  const row = (await menu.locator('a').first().boundingBox())!
   expect(row.x, 'across the column').toBeLessThan(1)
-  expect(row.height).toBeGreaterThanOrEqual(52)
-  await expectAccessible(page, 'app my kudos, plain menu rows')
+  expect(row.height).toBeGreaterThanOrEqual(46)
+  await expectAccessible(page, 'app settings, plain menu rows')
 })

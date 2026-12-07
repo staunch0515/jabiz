@@ -79,6 +79,12 @@ function server(me?: Me, providers: unknown[] = []) {
           idleTimeoutSeconds: me.idleTimeoutSeconds ?? 1800 }) : json(401, {})
       case '/api/auth/logout':
         return json(204, {})
+      case '/api/auth/register':
+        return new Response(null, { status: 202 })
+      // Signing in right after signing up (S-1, signInAfter): a sponsor is let in unverified (Q40).
+      case '/api/auth/login':
+        return me ? json(200, { status: 'SIGNED_IN', accessToken: 'a1', refreshToken: 'r1' })
+          : json(401, { status: 401, code: 'LOGIN_FAILED' })
       case '/api/datasets/urn:jabiz:dataset:sponsor:QbSponsor/query':
         return json(200, { items: sponsor ? [{ id: 's1', version: 1, attributes: sponsor }] : [],
           offset: 0, limit: 1 })
@@ -252,6 +258,32 @@ describe('a visitor', () => {
     expect(signUp.compareDocumentPosition(or) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByTestId('sign-up')).toContainElement(screen.getByTestId('signup-terms'))
     expect(await within(signUp).findByRole('button', { name: /LINE/ })).toHaveAttribute('data-kind', 'line')
+  })
+
+  it('S2 ①: signing up signs this tab in and keeps "look in your mailbox", for the mailed link to take over (S-1)',
+    async () => {
+      const { posted } = server({ emailVerified: false })
+      window.history.replaceState(null, '', '/signup')
+      render(<App />)
+      await userEvent.type(await screen.findByLabelText('Your name', { exact: true }), 'Sara')
+      await userEvent.type(screen.getByLabelText('E-mail address', { exact: true }), 'sara@example.com')
+      await userEvent.type(screen.getByLabelText('Password', { exact: true }), 'correct horse battery')
+      await userEvent.click(screen.getByRole('button', { name: 'Create the account' }))
+      await waitFor(() => expect(session.refreshToken()).toBe('r1'))
+      expect(posted.find((p) => p.path === '/api/auth/login')?.body)
+        .toMatchObject({ userName: 'sara@example.com', password: 'correct horse battery', entry: 'sponsor' })
+      // Signed in, the card stays: no way home from a sign-up just sent.
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      expect(screen.getByTestId('sign-up-sent')).toBeInTheDocument()
+      expect(window.location.pathname).toBe('/signup')
+    })
+
+  it('a signed-in visit to the sign-up page still leads home', async () => {
+    session.store('a1', 'r1')
+    server({ sponsor: null })
+    window.history.replaceState(null, '', '/signup')
+    render(<App />)
+    await waitFor(() => expect(window.location.pathname).not.toBe('/signup'))
   })
 
   it('opens the pages of mailed links without signing in', async () => {

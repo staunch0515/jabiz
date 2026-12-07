@@ -84,6 +84,11 @@ describe('the quiz editor\'s words (board S9)', () => {
     expect(questionsLine(t, 3, summary({ minPoints: 1, maxPoints: 3, fullScore: 6, unexplained: 0 }), false))
       .toBe('3 题 · 满分 6 · 单选 9、多选 1')
     expect(questionsLine(t, 4, summary(), true)).toBe('4 题')
+    // A count of none is left out (board S9).
+    expect(questionsLine(t, 10, summary({ single: 10, multiple: 0, unexplained: 0 }), false))
+      .toBe('10 题 · 每题 5 分，满分 50 · 单选 10')
+    expect(questionsLine(t, 2, summary({ single: 0, multiple: 2, unexplained: 0, fullScore: 10 }), false))
+      .toBe('2 题 · 每题 5 分，满分 10 · 多选 2')
     expect(rateLine(t, 0.18)).toBe('学者答对的只有 18%')
     expect(t('quizEditor.questions.ai', { count: 300 })).toBe('AI 出题 · 本月还能出约 300 题')
     expect(t('quizEditor.question.editing', { no: 7 })).toBe('第 7 题 · 正在改')

@@ -118,7 +118,10 @@ describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
     for (const lng of LANGUAGES) expect(emptyTexts(SPONSOR, lng), lng).toEqual([])
     expect(priceScale('JPY')).toBe(0)
     expect(priceScale('USD')).toBe(2)
-    expect(formatPrice('1200', 'JPY', 'en')).toMatch(/1,200/)
+    expect(formatPrice('1200', 'JPY', 'en')).toBe('¥1,200')
+    // T4 (㉑e): the yen is "¥" in every language, never "JP¥".
+    expect(formatPrice('168', 'JPY', 'zh')).toBe('¥168')
+    expect(formatPrice('168', 'JPY', 'ja')).toBe('¥168')
     expect(formatPrice('9.5', 'USD', 'en')).toBe('$9.50')
   })
 

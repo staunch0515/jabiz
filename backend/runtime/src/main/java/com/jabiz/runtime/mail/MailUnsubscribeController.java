@@ -15,18 +15,23 @@ import com.jabiz.runtime.process.ProcessExecutor;
 import com.jabiz.runtime.process.ProcessInputs;
 import com.jabiz.runtime.security.ActingUser;
 import com.jabiz.runtime.security.JwtService;
+import com.jabiz.runtime.security.SignUpRateLimits;
+import com.jabiz.runtime.web.ClientAddresses;
+import org.springframework.http.server.reactive.ServerHttpRequest;
 import com.jabiz.runtime.storage.Rows;
 import com.jabiz.runtime.storage.StorageAdapterRegistry;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Mono;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -50,6 +55,8 @@ import java.util.UUID;
 public class MailUnsubscribeController {
 
     public static final String UNSUBSCRIBE = "/api/auth/mail/unsubscribe";
+    /** The undo of an unsubscribe link, with the same token (decision D92). */
+    public static final String RESUBSCRIBE = "/api/auth/mail/resubscribe";
     static final String PREFERENCES = "/api/auth/mail/preferences";
 
     /** @param token the token of the link ({@code ?token=} of the unsubscribe page) */
@@ -59,6 +66,15 @@ public class MailUnsubscribeController {
             return "UnsubscribeRequest[***]";
         }
     }
+
+    /**
+     * What the link did, for its page (decision D92): never more than this.
+     *
+     * @param displayName the template's name for people in the request's language ({@code mail.<template>.name})
+     * @param address     the address concerned, masked ({@code y***@example.com}): the plain address of the link, or
+     *                    the user's address; null when the user has none any more
+     */
+    public record LinkAnswer(String displayName, String address) {}
 
     /**
      * One notification template and whether the user receives it.
@@ -100,14 +116,19 @@ public class MailUnsubscribeController {
     private final MailTemplates templates;
     private final StorageAdapterRegistry storages;
     private final MessageCatalog messages;
+    private final SignUpRateLimits limits;
+    private final ClientAddresses clients;
     private final String poolRef;
 
     MailUnsubscribeController(ProcessExecutor processes, ProcessInputs inputs,
         ProcessDefinition<MailProcesses.PreferenceInput, MailProcesses.PreferenceOutput, ProcessContext> preferenceSet,
         ProcessDefinition<MailProcesses.OptOutInput, MailProcesses.OptOutOutput, ProcessContext> addressOptOut,
         JwtService tokens, MailTemplates templates, StorageAdapterRegistry storages, MessageCatalog messages,
+        SignUpRateLimits limits, ClientAddresses clients,
         @Value("${jabiz.storage.default-pool-ref:default}") String poolRef) {
         this.messages = messages;
+        this.limits = limits;
+        this.clients = clients;
         this.processes = processes;
         this.inputs = inputs;
         this.preferenceSet = preferenceSet;
@@ -118,11 +139,30 @@ public class MailUnsubscribeController {
         this.poolRef = poolRef;
     }
 
-    /** Turns the template of the link off for its user. A forged, altered or foreign token: 422 TOKEN_INVALID. */
+    /**
+     * Turns the template of the link off for its user (or its plain address), and records the link so that it can undo
+     * that for a while (decision D92). A forged, altered or foreign token: 422 TOKEN_INVALID. Repeating it changes
+     * nothing but the start of the undo window. Counted per client address with {@value #RESUBSCRIBE}.
+     */
     @PostMapping(UNSUBSCRIBE)
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    Mono<Void> unsubscribe(@RequestBody(required = false) UnsubscribeRequest request) {
+    Mono<LinkAnswer> unsubscribe(@RequestBody(required = false) UnsubscribeRequest request, ServerHttpRequest http) {
+        return link(request, http, false);
+    }
+
+    /**
+     * The undo of {@value #UNSUBSCRIBE} with the same token (decision D92): turns that one template on again for that
+     * user (or removes that address's opt-out), only if this very link turned it off no longer than
+     * {@code jabiz.mail.unsubscribe.undo-window} ago (at most seven days). Repeating it changes nothing. Any other
+     * token, a link that never unsubscribed, or one past the window: 422 TOKEN_INVALID. Signs nobody in.
+     */
+    @PostMapping(RESUBSCRIBE)
+    Mono<LinkAnswer> resubscribe(@RequestBody(required = false) UnsubscribeRequest request, ServerHttpRequest http) {
+        return link(request, http, true);
+    }
+
+    private Mono<LinkAnswer> link(UnsubscribeRequest request, ServerHttpRequest http, boolean undo) {
         return Mono.defer(() -> {
+            limits.mailUnsubscribe(clients.clientOf(http));
             if (request == null || request.token() == null || request.token().isBlank()) {
                 return Mono.error(tokenInvalid());
             }
@@ -138,17 +178,64 @@ public class MailUnsubscribeController {
             if (templates.find(link.template()).filter(MailTemplate::unsubscribable).isEmpty()) {
                 return Mono.error(tokenInvalid());
             }
+            String hash = hash(request.token());
             if (link.userId() == null) {
                 // A mail to a plain address (decision D55): the address opts out, as the system, since there is no
                 // user to act as; the signed token is the credential, as for a user's link.
                 return RequestContexts.current().flatMap(started -> processes.execute(addressOptOut,
-                        new MailProcesses.OptOutInput(link.address(), link.template()))
+                        new MailProcesses.OptOutInput(link.address(), link.template(), hash, undo))
                     .contextWrite(view -> RequestContexts.put(view, RequestContext.system(started.locale(),
-                        started.requestId())))).then();
+                        started.requestId())))
+                    .then(Mono.just(new LinkAnswer(displayName(link.template(), started.locale()),
+                        maskAddress(link.address())))));
             }
-            return ActingUser.as(link.userId(), processes.executeAtEntry(preferenceSet,
-                new MailProcesses.PreferenceInput(link.userId(), link.template(), false))).then();
+            // An erased account's links do nothing (decision D92 item 5): no preference, no link row comes back.
+            return account(link.userId()).flatMap(account -> account.erased() ? Mono.<LinkAnswer>error(tokenInvalid())
+                : ActingUser.as(link.userId(), processes.executeAtEntry(preferenceSet,
+                        new MailProcesses.PreferenceInput(link.userId(), link.template(), undo, hash)))
+                    .then(RequestContexts.current())
+                    .map(started -> new LinkAnswer(displayName(link.template(), started.locale()),
+                        maskAddress(account.email()))))
+                .switchIfEmpty(Mono.error(tokenInvalid()));
         });
+    }
+
+    /** The user's latest address (or none) and whether the account was erased. */
+    private record Account(String email, boolean erased) {}
+
+    /** The account of a link's user; empty when there is none. */
+    private Mono<Account> account(String userId) {
+        return storages.getEngine(poolRef).select("""
+                SELECT email, erased_at FROM sec_user_version WHERE user_id = :user ORDER BY version_no DESC LIMIT 1""",
+                Map.of("user", BoundValue.of(UUID.fromString(userId))))
+            .next()
+            .map(row -> new Account(row.get("email") == null ? null : Rows.string(row.get("email")),
+                row.get("erased_at") != null));
+    }
+
+    /**
+     * The address as a link's page shows it (decision D92): the first character of the local part and the domain,
+     * {@code y***@example.com}; never the whole address, since whoever holds the link may not be its owner.
+     */
+    static String maskAddress(String address) {
+        if (address == null || address.isBlank()) {
+            return null;
+        }
+        int at = address.lastIndexOf('@');
+        if (at <= 0) {
+            return "***";
+        }
+        return address.substring(0, address.offsetByCodePoints(0, 1)) + "***" + address.substring(at);
+    }
+
+    /** The SHA-256 of the token, hex: the link's key in sys_mail_unsubscribe_link. */
+    static String hash(String token) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                .digest(token.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @GetMapping(PREFERENCES)
@@ -169,11 +256,14 @@ public class MailUnsubscribeController {
                     ORDER BY template, row_id DESC""", Map.of("user", BoundValue.of(user)))
                 .collectList()
                 .map(rows -> {
+                    // A deleted choice is no choice: the template's default (decision D90).
                     Map<String, Boolean> chosen = new HashMap<>();
-                    rows.forEach(row -> chosen.put(Rows.string(row.get("template")),
-                        Boolean.TRUE.equals(row.get("is_deleted")) || Boolean.TRUE.equals(row.get("subscribed"))));
+                    rows.stream().filter(row -> !Boolean.TRUE.equals(row.get("is_deleted")))
+                        .forEach(row -> chosen.put(Rows.string(row.get("template")),
+                            Boolean.TRUE.equals(row.get("subscribed"))));
                     List<TemplatePreference> listed = new ArrayList<>(notifications.stream()
-                        .map(name -> new TemplatePreference(name, chosen.getOrDefault(name, true),
+                        .map(name -> new TemplatePreference(name, chosen.getOrDefault(name,
+                                templates.find(name).map(MailTemplate::subscribedByDefault).orElse(true)),
                             displayName(name, context.locale()))).toList());
                     others.stream().filter(name -> Boolean.FALSE.equals(chosen.get(name)))
                         .forEach(name -> listed.add(new TemplatePreference(name, false,

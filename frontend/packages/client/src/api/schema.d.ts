@@ -500,6 +500,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/account/verify-email/own": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["verifyOwnSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/challenge/enroll": {
         parameters: {
             query?: never;
@@ -766,6 +782,22 @@ export interface paths {
         get: operations["preferences"];
         put?: never;
         post: operations["setPreference"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/mail/resubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resubscribe"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3165,6 +3197,10 @@ export interface components {
             /** Format: int32 */
             maxLineLength?: number;
         };
+        LinkAnswer: {
+            address?: string;
+            displayName?: string;
+        };
         LinkResult: {
             provider?: string;
             status?: string;
@@ -3787,7 +3823,15 @@ export interface components {
             verdict?: string;
         };
         VerifyCheck: {
+            ownSession?: boolean;
             passwordRequired?: boolean;
+        };
+        VerifyOwn: {
+            ownSession?: boolean;
+        };
+        VerifyOwnRequest: {
+            binding?: string;
+            proof?: string;
         };
         VerifyRequest: {
             newPassword?: string;
@@ -4581,6 +4625,30 @@ export interface operations {
             };
         };
     };
+    verifyOwnSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["VerifyOwnRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerifyOwn"];
+                };
+            };
+        };
+    };
     enrollUnderChallenge: {
         parameters: {
             query?: never;
@@ -4999,6 +5067,30 @@ export interface operations {
             };
         };
     };
+    resubscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UnsubscribeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkAnswer"];
+                };
+            };
+        };
+    };
     unsubscribe: {
         parameters: {
             query?: never;
@@ -5012,12 +5104,14 @@ export interface operations {
             };
         };
         responses: {
-            /** @description No Content */
-            204: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["LinkAnswer"];
+                };
             };
         };
     };

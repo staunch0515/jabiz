@@ -99,22 +99,19 @@ describe('the frame of the signed-in pages (F-F4)', () => {
   })
 })
 
-describe('a Sponsor\'s page signed in (Q114 C14)', () => {
-  it('is a page of the frame: the bottom menu, the left column, the way back in the head, no floating controls', async () => {
+describe('a Sponsor\'s page signed in (Q114 C14; T4)', () => {
+  it('is a page of the frame: the bottom menu, the left column; no bar and no way back but the gesture', async () => {
     frameServer()
     window.history.replaceState(null, '', '/s/acme-bakery')
     render(<App />)
-    expect(await screen.findByTestId('header-back')).toHaveAccessibleName('Back')
-    expect(screen.getByTestId('x-column')).toBeInTheDocument()
+    expect(await screen.findByTestId('x-column')).toBeInTheDocument()
     expect(screen.getByTestId('side-rail')).toBeInTheDocument()
     expect(screen.queryByTestId('sponsor-site-controls')).toBeNull()
     expect(screen.queryByTestId('public-header')).toBeNull()
-    // 2026-11-29 (the requester): no head bar; the cover meets the top, the way back round over it, staying there.
-    expect(screen.getByTestId('header')).toHaveAttribute('data-head', 'sponsor-page')
-    expect(screen.getByTestId('header')).toHaveClass('sticky', 'h-0')
+    // Boards ㉑ (the requester, 2026-12-01 and 12-03): the page's first row is its own; no ← anywhere.
+    expect(screen.queryByTestId('header')).toBeNull()
+    expect(screen.queryByTestId('header-back')).toBeNull()
     expect(screen.queryByRole('banner')).toBeNull()
-    await userEvent.click(screen.getByTestId('header-back'))
-    expect(window.location.pathname).toBe('/')
   })
 })
 
@@ -197,7 +194,7 @@ describe('the navigation (Q113 §9.2)', () => {
     expect(screen.queryByTestId('drawer-sign-out-divider')).toBeNull()
     await expectAccessible()
     await userEvent.click(screen.getByTestId('drawer-me'))
-    await screen.findByTestId('account')
+    await screen.findByTestId(/^profile(-error|-loading)?$/)
     expect(window.location.pathname).toBe('/account')
     await waitFor(() => expect(screen.queryByTestId('drawer')).toBeNull())
   })

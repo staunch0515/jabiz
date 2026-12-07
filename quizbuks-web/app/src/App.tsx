@@ -21,7 +21,7 @@ import {
   useEntryNotices,
 } from '@jabiz/ui'
 import { QueryClientProvider, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, FileText, LogIn, LogOut, Store } from 'lucide-react'
+import { ArrowLeft, FileText, LogOut, Store } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from './messages'
@@ -82,7 +82,7 @@ import { canGoBack, currentPath, Link, navigate, navigation, Redirect, useLocati
 import { resultPublication } from './pages/resultPublication'
 import { useSoundSetting } from './qb/SoundSettings'
 import { useSessionLock } from './qb/session'
-import { BANK_PATH, isWalletPath, PAYOUT_PATH } from './wallet/api'
+import { BANK_PATH, isWalletPath, PAYOUT_PATH, WALLET_PATH } from './wallet/api'
 import { kudosMethodOf } from './wallet/kudos'
 import { KudosMethodPage } from './wallet/KudosOverview'
 import { BankPage } from './wallet/BankPage'
@@ -217,19 +217,9 @@ function Header({ search = false, welcome = false }: { search?: boolean; welcome
       </>} />
     )
   }
-  // 2026-11-29 (the requester): a Sponsor's page has no head bar; its cover meets the top of the screen, the way back
-  // round and see-through over it (as on the page outside the frame), staying at the top while scrolling.
-  if (sponsorPageOf(path)) {
-    return (
-      <div className="sticky top-0 z-20 h-0 w-full" data-testid="header" data-head="sponsor-page">
-        <div className="flex items-center pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))]">
-          <button type="button" onClick={goBack} aria-label={tApp('nav.back')} data-testid="header-back" className={FLOATING}>
-            <ArrowLeft aria-hidden className="size-5" />
-          </button>
-        </div>
-      </div>
-    )
-  }
+  // T4 (boards ㉑): a Sponsor's site starts with its own first row (the picture, the name, ···), loading or not; no
+  // bar and no way back but the gesture (the requester, 2026-12-01).
+  if (sponsorPageOf(path)) return null
   // Q64: a page opened from another (a quiz's start page, a result) goes back in the history; a page under "Me" up to
   // the page above it (`upOf`): one back button, always in this place.
   const up = upOf(path)
@@ -294,7 +284,7 @@ function SignedIn({ path }: { path: string }) {
   // Q122c (㊺): the first row in the page (no bar), the version line under the title.
   else if (legalKind) page = <LegalPage key={legalKind} kind={legalKind}
     lead={({ title, note }) => <TitleLead icon={FileText} id="legal-title" title={title} note={note} />} />
-  else if (sponsorPageOf(path)) page = <SponsorPage key={sponsorPageOf(path)} handle={sponsorPageOf(path)!} signedIn />
+  else if (sponsorPageOf(path)) page = <SponsorPage key={sponsorPageOf(path)} handle={sponsorPageOf(path)!} signedIn country={country} />
   else if (path === HOME) page = <FeedPage name={complete?.displayName || displayName || ''} country={country} />
   else if (path === SEARCH_PATH) page = <SearchPage name={complete?.displayName || displayName || ''} country={country} />
   else if (path === HISTORY) page = <HistoryPage tab="answered" />
@@ -307,7 +297,9 @@ function SignedIn({ path }: { path: string }) {
   else if (path === PAYOUT_PATH) page = <PayoutPage />
   else if (path === BANK_PATH) page = <BankPage />
   else if (kudosMethodOf(path)) page = <KudosMethodPage key={path} method={kudosMethodOf(path)!} />
-  else if (isWalletPath(path)) page = <WalletPage path={path} />
+  else if (path === WALLET_PATH) page = <WalletPage />
+  // No other page under the wallet: an address that is none of them goes to the wallet itself.
+  else if (isWalletPath(path)) page = <Redirect to={WALLET_PATH} />
   else if (path === SETTINGS_PATH) page = <SettingsPage />
   else if (isAccountPath(path)) page = <AccountPage path={path} />
   else if (path === INBOX_PATH) page = <InboxPage tab="inbox" />
@@ -339,7 +331,10 @@ function SignedIn({ path }: { path: string }) {
   else if (item?.page === 'pass') page = <PassPage key={item.id} passKey={item.id} />
   else page = <PageState kind="notFound" titleAs="h1" description={t('notFound')} />
   // The navigation is the app's; the welcome step stands alone, and answering keeps the screen to the question.
-  const nav = path !== WELCOME && path !== SCAN_PATH && item?.page !== 'play'
+  // T2 (㊹ ㉕): becoming a scholar or a Sponsor stands alone too, as the boards draw them (no bottom menu), with the
+  // page filling the screen so that their buttons sit at its foot.
+  const becoming = path === BECOME_SCHOLAR_PATH || path === BECOME_SPONSOR_PATH
+  const nav = path !== WELCOME && path !== SCAN_PATH && item?.page !== 'play' && !becoming
   const pages = (
     <AppFrame nav={nav}>
       <Header search={nav} welcome={path === WELCOME} />
@@ -357,7 +352,8 @@ function SignedIn({ path }: { path: string }) {
         // Board ③b: a short result keeps its two buttons at the bottom of the screen, right on the menu (Q121c2): the
         // page fills the screen and leaves room for the menu only, not the 1rem under the last row (the buttons' own bar
         // has its padding).
-        item?.page === 'result' && 'flex-1 pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom))]')}>
+        item?.page === 'result' && 'flex-1 pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom))]',
+        becoming && 'flex-1 pb-0')}>
         <OfflineBanner />
         {/* 2026-11-28: a new version is a pill under the header (x.com's "Show new posts"), not a band. */}
         <UpdatePill />
@@ -375,14 +371,11 @@ function SignedIn({ path }: { path: string }) {
 }
 
 /** A round see-through button floating over a Sponsor's cover (from the theme's tokens, readable on any cover). */
-const FLOATING = 'bg-background/80 text-foreground hover:bg-background focus-visible:ring-ring flex size-10 items-center '
-  + 'justify-center rounded-full border shadow-md backdrop-blur focus-visible:ring-2 focus-visible:outline-none'
-
 /**
  * The help centre, the legal texts and the About page (Q7b): readable without signing in, in a frame of their own
  * with the way back (to the app, or to signing in). A Sponsor's page (`sponsorSite`) has the whole top to itself (the
- * requester, 2026-11-21): no app bar and no appearance switch; the way back is a round see-through button floating
- * over the top left of the Sponsor's cover.
+ * requester, 2026-11-21): no app bar and no appearance switch; signing in is a round button at the end of the page's
+ * first row (T4: where the signed-in taker's ··· is; floating over the top left it covered the Sponsor's picture).
  */
 function PublicPage({ path, signedIn, sponsorSite = false, children }: { path: string; signedIn: boolean;
   sponsorSite?: boolean; children?: ReactNode }) {
@@ -426,19 +419,6 @@ function PublicPage({ path, signedIn, sponsorSite = false, children }: { path: s
             )}
           </div>
         </header>
-      )}
-      {sponsorSite && (
-        // Over the Sponsor's cover, not in the page: a row of no height that stays at the top while scrolling, with the
-        // way back on the left (round, see-through, clear of a phone's notch). No appearance switch here: the
-        // requester agreed to drop it from this page (2026-11-21); the app's settings have it.
-        <div className="sticky top-0 z-20 mx-auto h-0 w-full max-w-md" data-testid="sponsor-site-controls">
-          <div className={'flex items-center pt-[max(0.75rem,env(safe-area-inset-top))] '
-            + 'pl-[max(0.75rem,env(safe-area-inset-left))]'}>
-            <Link to={back} aria-label={backLabel} data-testid="public-back" className={FLOATING}>
-              {signedIn ? <ArrowLeft aria-hidden className="size-5" /> : <LogIn aria-hidden className="size-5" />}
-            </Link>
-          </div>
-        </div>
       )}
       <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-4">
         <OfflineBanner />

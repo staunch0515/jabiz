@@ -5,7 +5,7 @@ import { reviewerFor } from './operators'
 import { fundedSponsor, taker, untilLive } from './play'
 import { livePublication } from './sponsor-pages'
 import { boundPublicationOf, operatorTree } from './tree'
-import { expect, prepareQuizbuks, run, signIn, test } from './support'
+import { expect, prepareQuizbuks, run, setDark, signIn, test } from './support'
 
 /*
  * Q123a: becoming a scholar (boards ㊹ ㊹b ㊹c ㊹d ㊹e ㊹f) and becoming a Sponsor (㉕ ㉕b ㉕c ㉕d ㉕e ㉕f) at 390 px in
@@ -92,7 +92,11 @@ test('boards ㊹ ㊹b–㊹f and ㉕ ㉕b–㉕f at 390 px (Q123a)', async ({ pa
   // ㊹: right after the welcome step.
   await page.goto('/taker/become-scholar')
   await expect(page.getByTestId('scholar-intro-video')).toBeVisible()
+  await expect(page.getByTestId('bottom-menu')).toHaveCount(0)
   await boardShot(page, '㊹ ScholarIntro', 'ScholarIntro-390.png', { fullPage: true })
+  await setDark(page, true)
+  await boardShot(page, '㊹ ScholarIntro (dark)', 'ScholarIntro-dark-390.png', { fullPage: true })
+  await setDark(page, false)
 
   // ㊹d: the home's first row.
   await page.goto('/taker/')
@@ -115,6 +119,9 @@ test('boards ㊹ ㊹b–㊹f and ㉕ ㉕b–㉕f at 390 px (Q123a)', async ({ pa
   await expect(page.getByTestId('result-lit')).toHaveAttribute('data-state', 'DONE', { timeout: 60_000 })
   await expect(page.getByTestId('result-gate-opened')).toBeVisible()
   await boardShot(page, '㊹c ScholarResult', 'ScholarResult-390.png', { fullPage: true })
+  await setDark(page, true)
+  await boardShot(page, '㊹c ScholarResult (dark)', 'ScholarResult-dark-390.png', { fullPage: true })
+  await setDark(page, false)
 
   // ㊹f: the review.
   await page.goto(`/taker/result/${scholarAttempt.attemptId}/review`)
@@ -125,7 +132,18 @@ test('boards ㊹ ㊹b–㊹f and ㉕ ㉕b–㉕f at 390 px (Q123a)', async ({ pa
   gates.scholar.open = true
   await page.goto('/taker/become-sponsor')
   await expect(page.getByTestId('become-sponsor-condition-3')).toBeVisible()
+  // #924: ㉕ stands alone, no tab bar.
+  await expect(page.getByTestId('bottom-menu')).toHaveCount(0)
   await boardShot(page, '㉕ BecomeSponsor', 'BecomeSponsor-390.png', { fullPage: true })
+  // T2: ㉕ in the dark appearance too.
+  await setDark(page, true)
+  // #924 round 2: the brand's dark primary, as ㊹'s (teal, dark text: white on it would fail AA), not a disabled grey.
+  const challenge = page.getByTestId('become-sponsor-challenge')
+  await expect(challenge).toHaveCSS('background-color', 'rgb(54, 173, 145)')
+  await expect(challenge).toHaveCSS('color', 'rgb(4, 32, 26)')
+  await expect(challenge).toHaveCSS('opacity', '1')
+  await boardShot(page, '㉕ BecomeSponsor (dark)', 'BecomeSponsor-dark-390.png', { fullPage: true })
+  await setDark(page, false)
 
   // ㉕e: the platform map centred on 成为发起方 (Q122d's `?node=`).
   await page.goto(`/taker/maps/${map.treeId}?node=${map.sponsor}`)
@@ -154,4 +172,6 @@ test('boards ㊹ ㊹b–㊹f and ㉕ ㉕b–㉕f at 390 px (Q123a)', async ({ pa
   await page.goto('/taker/become-sponsor')
   await expect(page.getByTestId('become-sponsor-lit')).toBeVisible()
   await boardShot(page, '㉕d BecomeSponsorOk', 'BecomeSponsorOk-390.png', { fullPage: true })
+  // The stand-in answers may still be fetching when the test ends: let them go rather than fail on the closed page.
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
 })

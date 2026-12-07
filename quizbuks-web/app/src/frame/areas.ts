@@ -39,7 +39,7 @@ import { itemPage } from '../routes'
 import { SCAN_PATH } from '../scan/path'
 import { sponsorPageOf } from '../share/SponsorPage'
 import { HANDLED_PATH, STAFF_PATH } from '../staff/api'
-import { BANK_PATH, PAYOUT_PATH, WALLET_PATH, walletPartOf } from '../wallet/api'
+import { BANK_PATH, OLD_WALLET_PARTS, PAYOUT_PATH, WALLET_PATH } from '../wallet/api'
 import { kudosMethodOf } from '../wallet/kudos'
 import {
   BellIcon,
@@ -287,7 +287,7 @@ export type PageName =
   // Messages
   | 'inbox' | 'inboxRewards' | 'inboxItem' | 'conversations' | 'conversation'
   // Me
-  | 'account' | 'settings' | 'accountPart' | 'accountBlocks' | 'accountDeletion' | 'wallet' | 'walletPart' | 'kudosMethod'
+  | 'account' | 'settings' | 'accountPart' | 'accountBlocks' | 'accountDeletion' | 'wallet' | 'kudosMethod'
   | 'payout' | 'bank' | 'referrals' | 'referral' | 'mySponsor' | 'staffDesk' | 'staffHandled' | 'maps' | 'map'
   | 'becomeSponsor'
   // Outside the areas
@@ -375,7 +375,6 @@ export function routeOf(path: string, search = ''): Route | null {
   if (inboxItemOf(path)) return route('inboxItem', 'messages')
   if (conversationOf(path)) return route('conversation', 'messages')
   if (kudosMethodOf(path)) return route('kudosMethod', 'me')
-  if (walletPartOf(path)) return route('walletPart', 'me')
   if (mapOf(path)) return route('map', 'me')
   if (path.startsWith(`${ACCOUNT_PATH}/`)
     && (ACCOUNT_PARTS as readonly string[]).includes(path.slice(ACCOUNT_PATH.length + 1))) {
@@ -415,6 +414,16 @@ export const LEGACY_APP_PATHS: readonly LegacyPath[] = [
     reason: 'Q56: the details were a section of the account page before each part had its own page' },
   { from: `${ACCOUNT_PATH}/details`, to: ACCOUNT_DETAILS_PATH,
     reason: 'Q121f (board ㉗): "About me" is part of the profile now, one page with one "Save"' },
+  // T1 (board ⑮): My page's tabs are gone; each was a page of its own already.
+  { from: `${ACCOUNT_PATH}?tab=answered`, to: '/history', reason: 'T1 (⑮): the tabs of My page became the profile' },
+  { from: `${ACCOUNT_PATH}?tab=kudos`, to: WALLET_PATH, reason: 'T1 (⑮): the tabs of My page became the profile' },
+  { from: `${ACCOUNT_PATH}?tab=certificates`, to: `${ACCOUNT_PATH}/certificates`,
+    reason: 'T1 (⑮): the tabs of My page became the profile' },
+  { from: `${ACCOUNT_PATH}?tab=maps`, to: '/maps', reason: 'T1 (⑮): the tabs of My page became the profile' },
+  { from: `${ACCOUNT_PATH}?tab=referrals`, to: '/referrals', reason: 'T1 (⑮): the tabs of My page became the profile' },
+  // T1 (board ⑯): the parts of My Kudos are one page.
+  ...OLD_WALLET_PARTS.map((part) => ({ from: `${WALLET_PATH}/${part}`, to: WALLET_PATH,
+    reason: 'T1 (⑯): the balance, the Kudos by reward and the transactions are one page' })),
 ]
 
 /** Where an old address leads now, or null when it is not one. A `from` with a query matches when `search` has it. */
@@ -452,6 +461,11 @@ export const OLD_ROUTES: readonly string[] = [
   '/conversations/sample',
   '/account',
   '/account?section=details',
+  '/account?tab=answered',
+  '/account?tab=kudos',
+  '/account?tab=certificates',
+  '/account?tab=maps',
+  '/account?tab=referrals',
   '/account/profile',
   '/account/details',
   '/account/certificates',
