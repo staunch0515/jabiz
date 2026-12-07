@@ -962,6 +962,7 @@ describe('the quiz editor as a real quiz opens it (S-2, board S9)', () => {
     server()
     render(<App />)
     expect(await screen.findByTestId('editor-state')).toHaveAttribute('data-slot', 'badge')
+    expect(screen.getByTestId('editor-state').closest('h1')).toHaveTextContent('Coffee basics')
   })
 
   it('shows the Taker\'s start page on a phone, the introduction rendered as Markdown, never its marks or raw HTML',

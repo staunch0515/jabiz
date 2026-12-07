@@ -177,14 +177,12 @@ export function QuizEditorPage({ quizId }: { quizId: string }) {
             <span className="flex flex-wrap items-center gap-2">
               <span data-testid="editor-title">{quiz.title}</span>
               {quiz.kind === 'SURVEY' && <Badge variant="secondary" data-testid="editor-survey">{t('quizzes.kinds.SURVEY')}</Badge>}
+              {/* S-2 (board S9): the state is a tag beside the title. */}
+              <Badge variant="secondary" className="rounded-full font-sans text-sm" data-testid="editor-state"
+                data-changed={quiz.latestVersionNo > 0 && quiz.changedSinceVersion ? 'true' : undefined}>
+                {headerState(t, quiz, changes.data?.get(quiz.quizId))}
+              </Badge>
             </span>
-          }
-          description={
-            // S-2 (board S9): the state is a tag.
-            <Badge variant="secondary" className="rounded-full" data-testid="editor-state"
-              data-changed={quiz.latestVersionNo > 0 && quiz.changedSinceVersion ? 'true' : undefined}>
-              {headerState(t, quiz, changes.data?.get(quiz.quizId))}
-            </Badge>
           }
           actions={
             <div className="flex flex-wrap items-center gap-2">
