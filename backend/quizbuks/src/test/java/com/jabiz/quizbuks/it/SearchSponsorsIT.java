@@ -16,7 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * The search's tab "Sponsors" (Q122a, board ⑫; docs/quizbuks/plans/impl/Q122a.md §3.1): {@code qb.app.search-sponsors}
  * finds the Sponsors whose published page matches the words, by the company, the headline or the handle, in any
  * case; not a page that is not published, nor a Sponsor the taker blocked; each with how many of its public
- * publications are live, the most first; and counts them all for the tab.
+ * publications are live, the most first; and counts them all for the tab. T3: a Sponsor without a published page is
+ * found by its company too while it has a live public publication (the name on its cards).
  */
 class SearchSponsorsIT extends PlayItSupport {
 
@@ -82,7 +83,7 @@ class SearchSponsorsIT extends PlayItSupport {
         // By the company (in another case) and by the headline; the one with more live publications first.
         assertThat(found(taker, word)).extracting(row -> row.get("handle")).containsExactly(busyHandle, quietHandle);
         assertThat(found(taker, word).getFirst()).containsEntry("company", "Tea House " + word.toUpperCase())
-            .containsEntry("open", 2).containsOnlyKeys("handle", "company", "avatar", "open");
+            .containsEntry("open", 2).containsEntry("sponsorId", busy).containsOnlyKeys("sponsorId", "handle", "company", "avatar", "open");
         assertThat(found(taker, word).get(1)).containsEntry("open", 0);
         // By the handle.
         assertThat(found(taker, busyHandle)).extracting(row -> row.get("handle")).containsExactly(busyHandle);
@@ -101,6 +102,26 @@ class SearchSponsorsIT extends PlayItSupport {
         String other = taker(newTaker(unique("t-q122-other"), "JP"));
         assertThat(found(other, word)).extracting(row -> row.get("handle"))
             .containsExactlyInAnyOrder(busyHandle, quietHandle);
+    }
+
+    /** T3 (walk 2026-12-07): the company on the cards finds its Sponsor, with or without a published page. */
+    @Test
+    void findsASponsorWithoutAPageByTheCompanyOnItsCards() {
+        String word = word();
+        String live = newSponsor(unique("s-t3-live"));
+        String idle = newSponsor(unique("s-t3-idle"));
+        saveSponsorProfile(sponsorToken(live), body("displayName", "Ann", "company", "Demo " + word + " Co", "intro", "Hi"));
+        saveSponsorProfile(sponsorToken(idle), body("displayName", "Bo", "company", "Idle " + word, "intro", "Hi"));
+        credit(live, 20_000);
+        livePublication(live, "Plain name");
+        String taker = taker(newTaker(unique("t-t3"), "JP"));
+
+        // No page: found by the company while something is live, with no handle; the one with nothing live is not.
+        List<Map<String, Object>> rows = found(taker, word.toUpperCase());
+        assertThat(rows).extracting(row -> row.get("sponsorId")).containsExactly(live);
+        assertThat(rows.getFirst()).containsEntry("company", "Demo " + word + " Co").containsEntry("open", 1)
+            .containsEntry("handle", null);
+        assertThat(search(taker, word, true)).containsEntry("total", 1);
     }
 
     /** Q122a (decision 5): the tab "Quizzes" finds a Sponsor's publications by its company too (`qb.app.feed`'s `q`). */

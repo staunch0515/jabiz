@@ -13,6 +13,7 @@ import { CODE } from '../qb/ids'
 import { QB } from '../qb/messages'
 import { readAttemptResult, readPublication, saveAttempt, startAttempt, submitAttempt } from '../qb/play'
 import { Link, Redirect } from '../qb/router'
+import { sponsorShown } from '../qb/sponsorShown'
 import { playProblemText, retryWhenBusy } from '../play/busy'
 
 export { letter, SUBMIT_GRACE_MS } from '../qb/answer/Player'
@@ -100,13 +101,15 @@ export function PlayPage({ attemptId }: { attemptId: string }) {
  * as the result page reads it: the start's output has neither) and the question before leaving by the back gesture.
  */
 function Playing({ started }: { started: Started }) {
-  const { t } = useTranslation(APP)
+  const { t, i18n } = useTranslation(APP)
   const publicationId = started.output.publicationId
   const [at] = useState(() => new Date().toISOString())
   const publication = useQuery({ queryKey: ['qb', 'play-publication', publicationId],
     queryFn: () => readPublication({ publicationId, at, country: null }), staleTime: Infinity, retry: false })
   const head: PlayHead = publication.isPending ? 'loading' : publication.data
-    ? { sponsorName: publication.data.sponsorName ?? '', sponsorAvatar: publication.data.sponsorAvatar ?? null,
+    // T3: the company (or, for the platform's own quizzes, the brand), as on every other page; never the contact person.
+    ? { sponsorName: sponsorShown(publication.data, i18n.language) ?? '',
+      sponsorAvatar: publication.data.treeOwnerKind === 'PLATFORM' ? null : publication.data.sponsorAvatar ?? null,
       title: publication.data.name }
     : null
   const [leaving, setLeaving] = useState(false)

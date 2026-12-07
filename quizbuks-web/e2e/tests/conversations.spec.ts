@@ -6,7 +6,7 @@ import { reviewerFor } from './operators'
 
 /*
  * Conversations between takers and sponsors (docs/quizbuks/plans/Q82-conversations.md): a taker who completed a quiz
- * writes to its sponsor from the result page; the sponsor finds it waiting in the console's message centre (with the
+ * writes to its sponsor; the sponsor finds it waiting in the console's message centre (with the
  * menu's badge), answers; the taker's inbox tells them, and the conversation shows the reply. axe checks the new
  * pages.
  */
@@ -42,7 +42,7 @@ async function liveQuiz(request: APIRequestContext, sponsorToken: string, takerT
   return { publicationId, name }
 }
 
-test('a Taker writes to the Sponsor from a result, the Sponsor answers, the Taker reads it', async ({ browser,
+test('a Taker writes to the Sponsor, the Sponsor answers, the Taker reads it', async ({ browser,
   baseURL, request }) => {
   test.setTimeout(240_000)
   const company = unique('Talk Co ')
@@ -54,24 +54,19 @@ test('a Taker writes to the Sponsor from a result, the Sponsor answers, the Take
   await run(request, taker.token, 'QB_ATTEMPT_SUBMIT', { attemptId: started.attemptId,
     publicationId: quiz.publicationId, answers: [] })
 
-  // The taker: the result page's "Contact the sponsor", a first message, the conversation.
+  // The taker writes first. T3: boards ③ ③b have no "联系发起方", and no board draws where a taker starts one, so the
+  // first message goes by the process; the page shows the conversation (㉒).
+  // Plain text: an address is refused with the server's reason.
+  const refused = await request.post('/api/processes/QB_CONVERSATION_OPEN/latest', { headers: { Authorization: `Bearer ${taker.token}`, 'Idempotency-Key': crypto.randomUUID() },
+    data: { publicationId: quiz.publicationId, body: 'Write to me at kai@example.com' } })
+  expect(refused.ok()).toBe(false)
+  const opened = await run(request, taker.token, 'QB_CONVERSATION_OPEN', { publicationId: quiz.publicationId,
+    body: 'Is there a prize next time?' })
   const takerContext = await browser.newContext({ baseURL })
   const app = await takerContext.newPage()
   await signIn(app, '/taker/', taker.email)
   await expect(app).not.toHaveURL(/\/login/)
-  await app.goto(`/taker/result/${started.attemptId}`)
-  const contact = app.getByTestId('result-contact-sponsor')
-  await expect(contact).toBeVisible()
-  await contact.click()
-  const dialog = app.getByTestId('contact-sponsor-dialog')
-  await expect(dialog).toContainText(company)
-  await expectAccessible(app, 'app contact the Sponsor')
-  // Plain text: an address is refused with the server's reason.
-  await dialog.getByTestId('contact-sponsor-body').fill('Write to me at kai@example.com')
-  await dialog.getByTestId('contact-sponsor-send').click()
-  await expect(dialog.getByTestId('contact-sponsor-error')).toBeVisible()
-  await dialog.getByTestId('contact-sponsor-body').fill('Is there a prize next time?')
-  await dialog.getByTestId('contact-sponsor-send').click()
+  await app.goto(`/taker/conversations/${opened.conversationId as string}`)
   await expect(app).toHaveURL(/\/taker\/conversations\//)
   await expect(app.getByTestId('conversation-message')).toHaveCount(1)
   await expectAccessible(app, 'app conversation')

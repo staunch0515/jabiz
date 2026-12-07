@@ -4,6 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import '../messages'
+import { brandNameIn } from '../qb/sponsorShown'
 import { frameServer } from '../test/frameServer'
 import { fixDay } from '../test/fixedDay'
 
@@ -86,6 +87,17 @@ describe('已答 ⑥ (Q121d)', () => {
     // Decision 4: the end of the list says so.
     expect(await screen.findByText('没有更多了', {}, { timeout: 5_000 })).toBeInTheDocument()
     await expectAccessible()
+  })
+
+  it('names an official quiz by the brand and others by the company on their cards, never the contact person (T3)', async () => {
+    frameServer({ history: [
+      attempt({ attemptId: 'c1', sponsorName: '林小姐', sponsorCompany: '云岭茶舍（样板）' }),
+      attempt({ attemptId: 'c2', sponsorName: '平台', sponsorCompany: null, treeOwnerKind: 'PLATFORM' }),
+    ] })
+    window.history.replaceState(null, '', '/history')
+    render(<App />)
+    const rows = await screen.findAllByTestId('history-row', {}, { timeout: 10_000 })
+    expect(texts(rows, 'history-meta')).toEqual(['云岭茶舍（样板） · 今天', `${brandNameIn('zh')} · 今天`])
   })
 
   it('writes the states the board does not draw in the same words (Q6, 画板未画)', async () => {

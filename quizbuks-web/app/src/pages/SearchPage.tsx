@@ -18,7 +18,7 @@ import { problemText } from '../qb/problems'
 import { useMainlandChina } from '../qb/region'
 import { Link, navigate, useLocation } from '../qb/router'
 import { useSoundSetting } from '../qb/SoundSettings'
-import { activeFilterCount, FEED_PAGE, FeedFiltersButton, feedFilters, FiltersSheet, NO_FILTERS, searchOf, searchPath, useFeedControls,
+import { activeFilterCount, FEED_PAGE, feedFilters, NO_FILTERS, searchOf, searchPath, useFeedControls,
   type FeedFilters, type MethodChoice } from './FeedPage'
 import { SearchResultRow, SearchRowsPlaceholder, SearchSponsorRow } from './SearchResultRow'
 import '../frame/messages'
@@ -94,12 +94,12 @@ export function SearchPage({ country }: { name: string; country: string | null }
   return (
     <section className="flex flex-col" aria-labelledby="search-title" data-testid="search">
       {/* The key: a new search (from the right column, the history) starts the box again with its words. */}
-      <TopHead title={t('frame.search.title')} id="search-title" bleed actions={q ? <FeedFiltersButton /> : undefined}
+      {/* Board ⑫: the head is the avatar and the box, no filters' button (T3); the filters stay the home's. */}
+      <TopHead title={t('frame.search.title')} id="search-title" bleed
         field={<SearchForm key={q} initial={q} autoFocus={!q} />} />
       {q ? (
         <>
           <SearchResults q={q} tab={searchTabOf(location)} country={country} />
-          <SearchFiltersSheet />
         </>
       ) : (
         <>
@@ -127,13 +127,6 @@ function useSearchFilters(): { method: MethodChoice; filters: FeedFilters; activ
       chooseMethod('ALL')
     },
   }
-}
-
-/** The filters' panel of the search's page (the home draws its own while it is shown). */
-function SearchFiltersSheet() {
-  const { method, chooseMethod, filters, setFilters, open, setOpen } = useFeedControls()
-  return <FiltersSheet open={open} onOpenChange={setOpen} value={filters} onApply={setFilters} method={method}
-    onMethod={chooseMethod} />
 }
 
 /** The results of a search: both tabs' first pages are read at once, for their numbers and the empty state. */
@@ -199,7 +192,7 @@ function SearchResults({ q, tab, country }: { q: string; tab: SearchTab; country
             <ul className="-mx-4 flex flex-col" data-testid={`search-${tab}-list`}>
               {tab === 'quizzes'
                 ? quizRows.map((card) => <SearchResultRow key={card.publicationId} card={card} at={at} />)
-                : sponsorRows.map((sponsor) => <SearchSponsorRow key={sponsor.handle} sponsor={sponsor} />)}
+                : sponsorRows.map((sponsor) => <SearchSponsorRow key={sponsor.sponsorId} sponsor={sponsor} />)}
             </ul>
             <LoadMore hasMore={current.hasNextPage} loading={current.isFetchingNextPage} error={current.isFetchNextPageError}
               cause={current.error} onMore={() => void current.fetchNextPage()} />

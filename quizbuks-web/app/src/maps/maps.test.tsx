@@ -38,6 +38,8 @@ function card(node: string, name: string) {
     rewardMethod: 'PLATFORM', treeId: TEA, treeNodeId: node, cover: null, completions: 3, ...PRIZES[node] }
 }
 
+const feedParams: Record<string, unknown>[] = []
+
 function server(options: { rows?: Record<string, unknown>[]; startable?: Record<string, string>;
   maps?: unknown[] } = {}) {
   const rows = options.rows ?? TEA_ROWS
@@ -75,6 +77,7 @@ function server(options: { rows?: Record<string, unknown>[]; startable?: Record<
         return json(200, { items: [{ nodeId: 'sc', litCount: 37 }, { nodeId: 'gt', litCount: 412 }], offset: 0,
           limit: 500 })
       case '/api/queries/qb.app.feed':
+        feedParams.push(params)
         return json(200, { items: params.tree === TEA
           ? Object.entries(startable).map(([node, name]) => card(node, name)) : [], offset: 0, limit: 200 })
       default:
@@ -85,6 +88,7 @@ function server(options: { rows?: Record<string, unknown>[]; startable?: Record<
 
 beforeAll(() => configureClient({ entry: 'app' }))
 beforeEach(async () => {
+  feedParams.length = 0
   session.clear()
   session.store('access', 'refresh')
   window.localStorage.clear()
@@ -100,6 +104,16 @@ afterEach(async () => {
 const texts = (elements: HTMLElement[]) => elements.map((element) => element.textContent)
 
 describe('技能 ⑱: the maps and the list', () => {
+  it('asks for the skills one can challenge in the languages the taker sees, as the home does (T3)', async () => {
+    server()
+    window.history.replaceState(null, '', '/maps')
+    render(<App />)
+    await screen.findAllByTestId('node-group', {}, { timeout: 10_000 })
+    expect(await screen.findAllByTestId('node-challenge', {}, { timeout: 10_000 })).toHaveLength(2)
+    expect(feedParams.length).toBeGreaterThan(0)
+    for (const params of feedParams) expect(params.languages).toBe('zh')
+  })
+
   it('shows the maps, who drew the chosen one and its skills grouped by state', async () => {
     server()
     window.history.replaceState(null, '', '/maps')

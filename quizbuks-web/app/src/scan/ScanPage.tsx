@@ -1,6 +1,6 @@
-import { Button, cn } from '@jabiz/ui'
+import { Button, cn, Input, Label, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@jabiz/ui'
 import { Flashlight, FlashlightOff } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useClaimHead } from '../frame/Header'
 import { APP } from '../messages'
@@ -76,6 +76,7 @@ export function ScanPage() {
   const [problem, setProblem] = useState<Problem | null>(null)
   // Trying again starts the camera anew.
   const [attempt, setAttempt] = useState(0)
+  const [typing, setTyping] = useState(false)
 
   useEffect(() => {
     let stopped = false
@@ -192,10 +193,17 @@ export function ScanPage() {
               {t('scan.again')}
             </Button>
           )}
-          <Button variant="outline" onClick={() => photo.current?.click()} data-testid="scan-from-photo"
-            className="h-12 rounded-full border-white/70 bg-transparent text-[16px] font-bold text-white hover:bg-white/10 hover:text-white">
-            {t('scan.fromPhoto')}
-          </Button>
+          {/* Board ⑬: "从相册选图" and "输入码" side by side. */}
+          <div className="flex gap-2.5">
+            <Button variant="outline" onClick={() => photo.current?.click()} data-testid="scan-from-photo"
+              className="h-12 flex-1 rounded-full border-white/70 bg-transparent text-[15px] font-bold text-white hover:bg-white/10 hover:text-white">
+              {t('scan.fromPhoto')}
+            </Button>
+            <Button variant="outline" onClick={() => setTyping(true)} data-testid="scan-type-code"
+              className="h-12 flex-1 rounded-full border-white/70 bg-transparent text-[15px] font-bold text-white hover:bg-white/10 hover:text-white">
+              {t('scan.typeCode')}
+            </Button>
+          </div>
           <input ref={photo} type="file" accept="image/*" hidden data-testid="scan-photo-input"
             onChange={(event) => {
               void fromPhoto(event.target.files?.[0])
@@ -203,6 +211,55 @@ export function ScanPage() {
             }} />
         </div>
       </div>
+      <TypeCode open={typing} onOpenChange={setTyping} />
     </section>
+  )
+}
+
+/**
+ * "输入码" (board ⑬, T3): where the camera cannot read a code, the link printed under it is typed or pasted here. It
+ * opens what a scan of it would (`scanTarget`: only this site's publication, prize and pass links); anything else gets
+ * the scanner's own sentence and stays.
+ */
+export function TypeCode({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { t } = useTranslation(APP)
+  const id = useId()
+  const [text, setText] = useState('')
+  const [foreign, setForeign] = useState(false)
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    if (go(text)) return
+    setForeign(true)
+  }
+  return (
+    <Sheet open={open} onOpenChange={(next) => {
+      onOpenChange(next)
+      if (!next) setForeign(false)
+    }}>
+      <SheetContent side="bottom" className="mx-auto w-full max-w-[600px] gap-4 rounded-t-[16px] pb-6"
+        data-testid="scan-code-sheet">
+        <SheetHeader className="pb-0">
+          <SheetTitle>{t('scan.typeCode')}</SheetTitle>
+          <SheetDescription>{t('scan.typeHint')}</SheetDescription>
+        </SheetHeader>
+        <form noValidate onSubmit={submit} className="flex flex-col gap-3 px-4">
+          <Label htmlFor={`${id}-code`} className="text-[15px] font-bold">{t('scan.typeLabel')}</Label>
+          <Input id={`${id}-code`} value={text} inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false}
+            className="h-11" data-testid="scan-code-input" aria-invalid={foreign || undefined}
+            aria-describedby={foreign ? `${id}-foreign` : undefined}
+            onChange={(event) => {
+              setText(event.target.value)
+              setForeign(false)
+            }} />
+          {foreign && (
+            <p id={`${id}-foreign`} role="alert" className="text-destructive text-sm" data-testid="scan-code-foreign">
+              {t('scan.typedForeign')}
+            </p>
+          )}
+          <Button type="submit" disabled={!text.trim()} className="h-12 rounded-full text-base font-bold"
+            data-testid="scan-code-open">{t('scan.typeOpen')}</Button>
+        </form>
+      </SheetContent>
+    </Sheet>
   )
 }

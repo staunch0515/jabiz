@@ -11,6 +11,7 @@ import { Gift, Search } from 'lucide-react'
 import { dayText, daysLeft } from '../frame/days'
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { sponsorShown } from '../qb/sponsorShown'
 import '../frame/messages'
 import { APP } from '../messages'
 import { playProblemText } from '../play/busy'
@@ -150,7 +151,7 @@ export function answeredRow(row: HistoryRow, at: string, t: (key: string, option
  */
 export function HistoryItem({ row, at, onContinue, starting }: { row: HistoryRow; at: string; onContinue: () => void; starting: boolean }) {
   const { t, i18n: { language } } = useTranslation(APP)
-  const sponsor = row.sponsorCompany ?? row.sponsorName ?? null
+  const sponsor = sponsorShown(row, language)
   const view = answeredRow(row, at, t, language)
   const line = view.line
   const day = dayText(row.submittedAt ?? row.startedAt, at, language, t('history.row.today'))

@@ -1,6 +1,6 @@
 import { configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18next from 'i18next'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -218,12 +218,39 @@ describe('the scanner (Q52)', () => {
       expect(page).toHaveTextContent('对准二维码')
       expect(screen.getByTestId('scan-aims').textContent).toBe('柜台上的码：领奖品海报、包装上的码：打开知识问答')
       expect(screen.getByTestId('scan-from-photo')).toHaveTextContent('从相册选图')
-      // The requester 2026-12-03: no "输入码" for now; no shortcut to a pass above the camera.
-      expect(page).not.toHaveTextContent('输入码')
+      // T3: "输入码" beside it, as board ⑬ draws; no shortcut to a pass above the camera.
+      expect(screen.getByTestId('scan-type-code')).toHaveTextContent('输入码')
+      expect(screen.getByTestId('scan-from-photo').parentElement).toBe(screen.getByTestId('scan-type-code').parentElement)
       expect(screen.queryByTestId('pass-show')).toBeNull()
       // A camera without a torch shows no torch button.
       await waitFor(() => expect(createDecoder).toHaveBeenCalled())
       expect(screen.queryByTestId('scan-torch')).toBeNull()
+    } finally {
+      await i18next.changeLanguage('en')
+    }
+  })
+
+  it('"输入码" opens what a scan of the typed link would, and says so for anything else (T3)', async () => {
+    server()
+    camera([])
+    await i18next.changeLanguage('zh')
+    try {
+      window.history.replaceState(null, '', '/scan')
+      render(<App />)
+      await userEvent.click(await screen.findByTestId('scan-type-code'))
+      const sheet = await screen.findByTestId('scan-code-sheet')
+      expect(within(sheet).getByRole('heading')).toHaveTextContent('输入码')
+      expect(sheet).toHaveTextContent('输入或粘贴码下面印的链接。')
+      const input = within(sheet).getByTestId('scan-code-input')
+      await userEvent.type(input, 'https://example.com/p/pub-1')
+      await userEvent.click(within(sheet).getByTestId('scan-code-open'))
+      expect(await within(sheet).findByTestId('scan-code-foreign')).toHaveTextContent('的码。请核对后再试。')
+      await expectAccessible(sheet)
+      await userEvent.clear(input)
+      expect(within(sheet).queryByTestId('scan-code-foreign')).toBeNull()
+      await userEvent.type(input, `${ORIGIN}/p/pub-1`)
+      await userEvent.click(within(sheet).getByTestId('scan-code-open'))
+      await waitFor(() => expect(window.location.pathname).toBe('/p/pub-1'))
     } finally {
       await i18next.changeLanguage('en')
     }
