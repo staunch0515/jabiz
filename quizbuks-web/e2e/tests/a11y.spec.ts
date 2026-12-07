@@ -469,7 +469,8 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByRole('alertdialog')).toBeVisible()
     await expectAccessible(page, at('sponsor publication pause'))
     await page.keyboard.press('Escape')
-    // S-4 (S12): a copy is in the head's 「···」.
+    // S-4 (S12): a copy is in the head's 「···」; opened once the pause dialog has gone (a closing dialog dismisses it).
+    await expect(page.getByRole('alertdialog')).toBeHidden()
     await page.getByTestId('publication-more').click()
     await page.getByTestId('publication-copy').click()
     await expect(page.getByTestId('publication-copy-dialog')).toBeVisible()
