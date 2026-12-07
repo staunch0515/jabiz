@@ -56,10 +56,14 @@ export function usePeriod(): [Period, (period: Period) => void] {
   }]
 }
 
+/** ⑯'s segmented controls: across the column in equal parts (#925 review), not a small group at the left. */
+export const FULL_WIDTH_SEGMENTS = 'grid w-full auto-cols-fr grid-flow-col rounded-xl'
+
 export function PeriodSwitch({ period, onChange }: { period: Period; onChange: (period: Period) => void }) {
   const { t } = useTranslation(APP)
   return (
     <SegmentedControl value={period} onChange={onChange} aria-label={t('kudos.period')} data-testid="kudos-period"
+      className={FULL_WIDTH_SEGMENTS}
       options={PERIODS.map((value) => ({ value, label: t(`kudos.periods.${value}`) }))} />
   )
 }

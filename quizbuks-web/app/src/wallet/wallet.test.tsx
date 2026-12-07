@@ -231,6 +231,8 @@ describe('the Kudos page (T1, boards ⑯ ⑯b)', () => {
       const page = await screen.findByTestId('wallet')
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^学分$/)
       expect(within(page).getByTestId('kudos-period')).toHaveTextContent('累计今年本月')
+      // Across the column in three equal parts (#925 review), as are the records' choices below.
+      expect(within(page).getByTestId('kudos-period')).toHaveClass('grid', 'w-full', 'auto-cols-fr', 'grid-flow-col')
       expect(await within(page).findByTestId('wallet-total')).toHaveTextContent('1,950 学分')
       expect(within(page).getByTestId('wallet-rewards-count')).toHaveTextContent('奖励 6 份')
       expect(page).toHaveTextContent('全部奖励折合')
@@ -256,6 +258,7 @@ describe('the Kudos page (T1, boards ⑯ ⑯b)', () => {
       expect(await within(page).findByTestId('wallet-method-sub')).toHaveTextContent('提现到招商银行 尾号 1234')
       expect(page).toHaveTextContent('平台支付学分的记录')
       expect(within(page).getByTestId('ledger-show')).toHaveTextContent('全部奖励转出')
+      expect(within(page).getByTestId('ledger-show')).toHaveClass('grid', 'w-full', 'auto-cols-fr', 'grid-flow-col')
       const records = await within(page).findAllByTestId('ledger-row')
       expect(records.map((row) => [within(row).getByTestId('ledger-title').textContent,
         within(row).getByTestId('ledger-sub').textContent, within(row).getByTestId('ledger-amount').textContent])).toEqual([

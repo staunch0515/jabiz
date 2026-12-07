@@ -220,8 +220,10 @@ describe('the profile (⑮)', () => {
     expect(rows.map((row) => row.textContent)).toEqual(['云云岭茶舍（样板）中级茶客答过 6 次', '晨晨光咖啡（样板）答过 4 次',
       '雪雪乡文旅（样板）答过 3 次'])
     expect(rows[0]).toHaveAttribute('href', '/s/s1')
-    // No published page: the row leads nowhere.
-    expect(rows[2].tagName).toBe('DIV')
+    // Every row opens and ends in › (#925 review); with no published page, the search for the Sponsor's name.
+    expect(rows.map((row) => row.tagName)).toEqual(['A', 'A', 'A'])
+    for (const row of rows) expect(row.querySelector('svg.lucide-chevron-right')).not.toBeNull()
+    expect(rows[2]).toHaveAttribute('href', `/search?q=${encodeURIComponent('雪乡文旅（样板）')}`)
     await userEvent.click(within(section).getByTestId('profile-sponsors-more'))
     expect(screen.queryByText('还有 2 个发起方')).toBeNull()
     rows = within(section).getAllByTestId('profile-sponsor')
