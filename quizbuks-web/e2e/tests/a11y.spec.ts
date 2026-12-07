@@ -126,10 +126,10 @@ for (const appearance of ['light', 'dark'] as const) {
     await takerWithProfile(page, request)
     await expect(page.getByTestId('environment-badge')).toBeVisible()
     await expectAccessible(page, at('app home'))
-    // Q113d-2: My page, then the settings (a page per part, Q56) and the sign-in and security page.
+    // T1 ⑮: the profile, then the settings (a page per part, Q56) and the sign-in and security page.
     await openTakerArea(page, 'me')
-    await expect(page.getByTestId('me-numbers')).toBeVisible()
-    await expectAccessible(page, at('app my page'))
+    await expect(page.getByTestId('profile-numbers')).toBeVisible()
+    await expectAccessible(page, at('app profile'))
     await openTakerSettings(page)
     await expectAccessible(page, at('app settings'))
     await page.getByTestId('account-menu-security').click()

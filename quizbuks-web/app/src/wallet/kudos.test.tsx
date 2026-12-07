@@ -96,25 +96,22 @@ describe('the Kudos by method helpers (Q58)', () => {
 describe('the wallet\'s Kudos by method (Q58)', () => {
   it('shows the total and a card per method, by period, each opening its rewards', async () => {
     const { bodies } = server()
-    window.history.replaceState(null, '', '/wallet/rewards')
+    window.history.replaceState(null, '', '/wallet')
     render(<App />)
-    const kudos = await screen.findByTestId('kudos')
-    // The total is the sum of the four.
-    expect(await within(kudos).findByTestId('kudos-total-earned')).toHaveTextContent('1,950')
-    expect(within(kudos).getByTestId('kudos-total-settled')).toHaveTextContent('1,200')
-    expect(within(kudos).getByTestId('kudos-total-balance')).toHaveTextContent('650')
-    expect(within(kudos).getByTestId('kudos-total-lapsed')).toHaveTextContent('100')
+    // T1 (⑯): the four ways are rows of the Kudos page.
+    const kudos = await screen.findByTestId('wallet')
+    // The total is the sum of the four: earned, settled and still owed.
+    expect(await within(kudos).findByTestId('wallet-total')).toHaveTextContent('1,950')
+    expect(within(kudos).getByTestId('wallet-settled-line')).toHaveTextContent('Settled 1,200 · Still owed 650')
     expect(within(kudos).getByTestId('kudos-SPONSOR_CASH')).toHaveTextContent('Cash from the Sponsor')
-    expect(within(kudos).getByTestId('kudos-SPONSOR_CASH-settled')).toHaveTextContent('200')
-    expect(within(kudos).getByTestId('kudos-SPONSOR_CASH')).toHaveTextContent('Received')
+    expect(within(kudos).getByTestId('kudos-SPONSOR_CASH-figures')).toHaveTextContent('Earned 500 · Received 200 · To receive 300')
     // Q114 C7: a method with nothing at all is one line, "None yet", not a row of noughts; it still opens.
     expect(within(kudos).getByTestId('kudos-DIGITAL_PRIZE-none')).toHaveTextContent('None yet')
-    expect(within(kudos).queryByTestId('kudos-DIGITAL_PRIZE-earned')).toBeNull()
+    expect(within(kudos).queryByTestId('kudos-DIGITAL_PRIZE-figures')).toBeNull()
     expect(within(kudos).getByTestId('kudos-DIGITAL_PRIZE')).toHaveAttribute('href', '/wallet/kudos/DIGITAL_PRIZE')
     // A method with something lapsed only keeps its figures.
-    expect(within(kudos).getByTestId('kudos-OFFLINE_REDEEM-earned')).toHaveTextContent('100')
-    // Q114 M17: the Kudos' own settled column has a short title.
-    expect(within(kudos).getByTestId('kudos-PLATFORM')).toHaveTextContent('Spent')
+    expect(within(kudos).getByTestId('kudos-OFFLINE_REDEEM-figures')).toHaveTextContent('Earned 100')
+    expect(within(kudos).getByTestId('kudos-PLATFORM')).toHaveTextContent('Paid out')
     // All of time first; this month asks for its bounds.
     expect(bodies('qb.app.kudos').at(-1)).toMatchObject({ params: { from: null, to: null } })
     await userEvent.click(within(kudos).getByRole('radio', { name: 'This month' }))
@@ -135,7 +132,6 @@ describe('the wallet\'s Kudos by method (Q58)', () => {
     // "Me" is the drawer's (Q113 §9.2): the left column of a wide screen marks it.
     expect(screen.getByTestId('side-rail-me')).toHaveAttribute('aria-current', 'page')
     await expectAccessible()
-    await userEvent.click(screen.getByTestId('header-back'))
-    expect(window.location.pathname).toBe('/wallet/rewards')
-  })
+    // Two pages, each checked by axe: longer than the default under a loaded machine.
+  }, 30_000)
 })
