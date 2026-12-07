@@ -33,18 +33,23 @@ function Mark({ mark, className }: { mark: SectionMark; className?: string }) {
 }
 
 /** The list of the sections on the left: each opens and scrolls to its section. */
-export function SectionOutline({ sections, open, onOpen, plain }: { sections: readonly EditorSection[]; open: string | null
+export function SectionOutline({ sections, open, onOpen, plain, chips }: { sections: readonly EditorSection[]
+  open: string | null
   onOpen: (key: string) => void
   /** Q119p (S12): a page that cannot be changed draws its sections without marks. */
-  plain?: boolean }) {
+  plain?: boolean
+  /** Q119v (S12 at 390): below the wide layout, a row of chips that wraps instead of a column. */
+  chips?: boolean }) {
   const { t } = useTranslation(SPONSOR)
   return (
-    <nav aria-label={t('editorPage.outline')} data-testid="editor-outline" className="flex flex-col gap-0.5">
+    <nav aria-label={t('editorPage.outline')} data-testid="editor-outline"
+      className={cn('flex flex-col gap-0.5', chips && 'max-lg:flex-row max-lg:flex-wrap max-lg:gap-2')}>
       {sections.map((section) => (
         <a key={section.key} href={`#section-${section.key}`} data-testid={`outline-${section.key}`}
           aria-current={open === section.key ? 'step' : undefined}
           className={cn('hover:bg-accent flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm outline-none',
-            'focus-visible:ring-ring focus-visible:ring-2', open === section.key && 'bg-secondary font-semibold')}
+            'focus-visible:ring-ring focus-visible:ring-2', open === section.key && 'bg-secondary font-semibold',
+            chips && 'max-lg:rounded-full max-lg:border max-lg:px-3 max-lg:py-1')}
           onClick={(event) => {
             event.preventDefault()
             onOpen(section.key)
@@ -52,7 +57,7 @@ export function SectionOutline({ sections, open, onOpen, plain }: { sections: re
               ?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
           }}>
           {!plain && <Mark mark={section.mark} />}
-          <span className="min-w-0 flex-1 truncate">{section.title}</span>
+          <span className={cn('min-w-0 flex-1 truncate', chips && 'max-lg:flex-none')}>{section.title}</span>
         </a>
       ))}
     </nav>

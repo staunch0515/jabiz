@@ -203,7 +203,8 @@ function RewardScreen({ preview, outcome, language }: { preview: Preview; outcom
         <div className={line}>
           <dt className="text-muted-foreground w-24 shrink-0">{t('previewPage.reward.skill')}</dt>
           <dd className="font-medium" data-testid="preview-reward-skill">
-            {gain ? t('publishing.sectionLine.gainChain', { tree: text(gain.tree), nodes: join(nodes) }) : nodes[0]}
+            {/* Q119v check: under the label 点亮的技能 the value does not say 点亮 again (「「茶山」的「遮阴树与生物多样性」」). */}
+            {gain ? t('previewPage.reward.skillValue', { tree: text(gain.tree), nodes: join(nodes) }) : nodes[0]}
           </dd>
         </div>
       )}

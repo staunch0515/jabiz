@@ -133,6 +133,21 @@ describe('board S12 进行中的发布', () => {
     const outline = screen.getByTestId('editor-outline')
     expect(within(outline).getAllByRole('link').map((link) => link.textContent)).toEqual(['实况', '知识问答', '名称与封面',
       '时间', '奖励', '合格后得到', '谁能看、谁能答', '分享与推广', '费用'])
+    // Q119v A12: the state and its end on the title's line.
+    const titleLine = screen.getByTestId('publication-title-line')
+    expect(titleLine).toContainElement(screen.getByTestId('publication-title'))
+    expect(titleLine).toContainElement(screen.getByTestId('publication-status'))
+    // Q119v A10: the outline and the note in a left column, the sections, then the actions and the start page.
+    const columns = screen.getByTestId('publication-columns')
+    expect(columns).toHaveClass('lg:grid-cols-[11rem_minmax(0,1fr)_20rem]')
+    expect([...columns.children].map((child) => child.getAttribute('data-testid')))
+      .toEqual(['publication-outline-column', 'publication-sections', 'publication-aside'])
+    expect(screen.getByTestId('publication-outline-column')).toContainElement(outline)
+    expect(screen.getByTestId('publication-frozen-note')).toHaveTextContent('已提交的发布不能修改')
+    expect(within(screen.getByTestId('publication-aside')).getByTestId('publication-analytics-link')).toBeInTheDocument()
+    // Q119v A11: narrow, the outline is a row of chips; 实况 comes before the actions (document order above).
+    expect(outline).toHaveClass('max-lg:flex-row', 'max-lg:flex-wrap')
+    expect(within(outline).getAllByRole('link')[0]).toHaveClass('max-lg:rounded-full')
     expect(screen.getByTestId('tab-quiz')).toHaveTextContent(/看$/)
 
     // 实况: the four figures, read at 14:00.

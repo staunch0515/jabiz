@@ -1,5 +1,5 @@
 import { formatDateTime } from '@jabiz/client'
-import { Alert, AlertDescription, AlertTitle, Button, DescriptionList, DetailPage, PageHeader, PageState, Skeleton } from '@jabiz/ui'
+import { Alert, AlertDescription, AlertTitle, Button, DescriptionList, PageContent, PageHeader, PageState, Skeleton } from '@jabiz/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -23,7 +23,7 @@ import { InvitationsRow } from '../scholars/invitations/InvitationsRow'
 import { PublicationActions, usePublicationLanguage } from './PublicationActions'
 import { PublicationQrPanel } from './PublicationQrDialog'
 import { LiveFigures } from './LiveFigures'
-import { StartPagePanel, useAsideBeside } from './StartPagePanel'
+import { StartPagePanel } from './StartPagePanel'
 import { SectionCard, SectionOutline, type EditorSection } from '../editor/EditorSections'
 import { DRAFT_SECTIONS, PublicationWizard, SECTION_OF_STEP, StaleBanner, type DraftSection } from './PublicationWizard'
 import { CreditNotesSection, DistributionSection, PrepaymentsSection } from './FundsPanel'
@@ -153,8 +153,6 @@ function PublicationView({ detail, stale, onStale, tab }: {
   const summaries = usePublicationLines(detail, version, conditions.data)
   // Q119c (S12): the sections of a submitted publication, read only; the live figures first once it went out.
   const live = publication.status !== 'PENDING_REVIEW'
-  // Q119s: where 学者看到的开始答题页 goes (beside on wide screens, after the sections on narrow ones).
-  const beside = useAsideBeside()
   const sections: (EditorSection & { key: ViewSection })[] = VIEW_SECTIONS
     .filter((key) => key !== 'live' || live)
     .map((key) => {
@@ -168,109 +166,127 @@ function PublicationView({ detail, stale, onStale, tab }: {
   })
   return (
     <div data-testid="publication-view" data-status={publication.status} data-tab={open ?? ''}>
-      <DetailPage breadcrumb={<Breadcrumb />} title={<span data-testid="publication-title">{publication.name}</span>}
-        // Q119p (S12): the state and its time by the title (「进行中 · 今天 20:00 截止」).
-        description={<StatusBadge status={publication.status} startAt={publication.startAt} endAt={publication.endAt}
-          when={whenLabel(whenOf(publication, now))} />}
-        asideLabel={t('publishing.tabs.aside')}
-        aside={<>
-          {/* Q119c: the page's sections, the live figures first (S12); nothing to mark on a page that cannot change. */}
-          <SectionOutline sections={sections} open={open} onOpen={(key) => setOpen(key as ViewSection)} plain />
-          <p className="text-muted-foreground text-sm">
-            {publication.status === 'PENDING_REVIEW' ? t('publishing.detail.inReview') : t('publishing.detail.frozen')}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <PreviewButton to={previewOfPublication(id)} />
-            <PublicationActions publication={publication} revision={publication.revision} disabled={stale}
-              onStale={onStale} />
+      <PageContent>
+        <PageHeader breadcrumb={<Breadcrumb />}
+          // Q119v (S12, A12): the state and its time on the title's line (「… · 第 3 期 · 进行中 · 今天 20:00 截止」).
+          title={<span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="publication-title-line">
+            <span data-testid="publication-title">{publication.name}</span>
+            <span className="font-sans text-sm font-normal tracking-normal">
+              <StatusBadge status={publication.status} startAt={publication.startAt} endAt={publication.endAt}
+                when={whenLabel(whenOf(publication, now))} />
+            </span>
+          </span>} />
+        {/* Q119v (S12, A10–A11): three columns on wide screens — the sections' outline and the note on the left, the
+            sections, the actions and the start page Takers see on the right. Narrow, the outline is a row of chips and
+            实况 comes before the actions. */}
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[11rem_minmax(0,1fr)_20rem] lg:items-start"
+          data-testid="publication-columns">
+          <div className="flex flex-col gap-4 lg:sticky lg:top-16" data-testid="publication-outline-column">
+            {/* Q119c: the page's sections, the live figures first (S12); nothing to mark on a page that cannot change. */}
+            <SectionOutline sections={sections} open={open} onOpen={(key) => setOpen(key as ViewSection)} plain chips />
+            <p className="text-muted-foreground text-sm max-lg:hidden" data-testid="publication-frozen-note">
+              {publication.status === 'PENDING_REVIEW' ? t('publishing.detail.inReview') : t('publishing.detail.frozen')}
+            </p>
           </div>
-          {publication.status !== 'PENDING_REVIEW' && (
-            // Q119p (S12): buttons, not loose links (no-loose-text-links).
-            <nav aria-label={t('publishing.tabs.links')} className="flex flex-wrap gap-2">
-              <Button asChild variant="outline" size="sm">
-                <Link to={analyticsPath(id)} data-testid="publication-analytics-link">{t('analytics.publication.link')}</Link>
-              </Button>
-              <Button asChild variant="outline" size="sm">
-                <Link to={transactionsOf(id)} data-testid="publication-transactions">{t('transactions.publicationLink')}</Link>
-              </Button>
-              {publication.treeNodeId && (
-                <Button asChild variant="outline" size="sm">
-                  <Link to={treePathOf(publication.treeNodeId)} data-testid="publication-tree">{t('tree.onTree')}</Link>
-                </Button>
-              )}
-            </nav>
-          )}
-          {/* Q119s (S12): the start page Takers see, beside the sections on wide screens (after them on narrow ones). */}
-          {live && beside && <StartPagePanel publication={publication} className="mt-2" />}
-        </>}>
-        {/* What needs saying whichever section is open: an administrator's pause or end, a wallet too low. */}
-        {publication.status === 'FUNDS_SHORT' && (
-          <Alert variant="warning"><AlertDescription>{t('publishing.detail.fundsShort')}</AlertDescription></Alert>
-        )}
-        <AdminNotice publication={publication} />
-        {sections.map((section) => (
-          <SectionCard key={section.key} section={section} open={open === section.key} readOnly fixed={section.key === 'live'}
-            onToggle={() => setOpen(open === section.key ? null : section.key)}>
-            {section.key === 'live' && <LiveFigures publication={publication} now={now} />}
-            {section.key === 'quiz' && (
-              <>
-                <SummaryBlock values={values} part="quiz" />
-                <VersionNotice publication={publication} disabled={stale} onStale={onStale} />
-              </>
+          <div className="flex min-w-0 flex-col gap-4" data-testid="publication-sections">
+            {/* What needs saying whichever section is open: an administrator's pause or end, a wallet too low. */}
+            {publication.status === 'FUNDS_SHORT' && (
+              <Alert variant="warning"><AlertDescription>{t('publishing.detail.fundsShort')}</AlertDescription></Alert>
             )}
-            {section.key === 'name' && <SummaryBlock values={values} part="name" />}
-            {section.key === 'time' && <TimeSection publication={publication} values={values} />}
-            {section.key === 'reward' && (
-              <>
-                <SummaryBlock values={values} part="rewards" />
-                {publication.entryFee > 0 && (
-                  <EntryFeesCollected publicationId={id} fee={publication.entryFee} />
+            <AdminNotice publication={publication} />
+            {sections.map((section) => (
+              <SectionCard key={section.key} section={section} open={open === section.key} readOnly fixed={section.key === 'live'}
+                onToggle={() => setOpen(open === section.key ? null : section.key)}>
+                {section.key === 'live' && <LiveFigures publication={publication} now={now} />}
+                {section.key === 'quiz' && (
+                  <>
+                    <SummaryBlock values={values} part="quiz" />
+                    <VersionNotice publication={publication} disabled={stale} onStale={onStale} />
+                  </>
                 )}
-                {pooled(publication) && <DigitalPoolSection publicationId={id} status={publication.status}
-                  mode={poolMode(publication)} />}
-              </>
-            )}
-            {section.key === 'gain' && <GainSection publication={publication} />}
-            {section.key === 'audience' && (
-              <>
-                {reaches && version?.foreignVideo && <MainlandNotice testId="publication-mainland" />}
-                {reaches && !version?.foreignVideo && pendingVersion?.foreignVideo && (
-                  <MainlandNotice testId="publication-mainland-pending" pending />
+                {section.key === 'name' && <SummaryBlock values={values} part="name" />}
+                {section.key === 'time' && <TimeSection publication={publication} values={values} />}
+                {section.key === 'reward' && (
+                  <>
+                    <SummaryBlock values={values} part="rewards" />
+                    {publication.entryFee > 0 && (
+                      <EntryFeesCollected publicationId={id} fee={publication.entryFee} />
+                    )}
+                    {pooled(publication) && <DigitalPoolSection publicationId={id} status={publication.status}
+                      mode={poolMode(publication)} />}
+                  </>
                 )}
-                <SummaryBlock values={values} part="audience" />
-                {publication.audience === 'INVITED' && (
-                  <InvitationsRow publicationId={id} />
+                {section.key === 'gain' && <GainSection publication={publication} />}
+                {section.key === 'audience' && (
+                  <>
+                    {reaches && version?.foreignVideo && <MainlandNotice testId="publication-mainland" />}
+                    {reaches && !version?.foreignVideo && pendingVersion?.foreignVideo && (
+                      <MainlandNotice testId="publication-mainland-pending" pending />
+                    )}
+                    <SummaryBlock values={values} part="audience" />
+                    {publication.audience === 'INVITED' && (
+                      <InvitationsRow publicationId={id} />
+                    )}
+                  </>
                 )}
-              </>
-            )}
-            {section.key === 'share' && (
-              <>
-                <SummaryBlock values={values} part="share" />
-                {/* Q119p (S12): who came by a share is the sharing's, not the reward's. */}
-                {publication.referral && <ReferralsSection publication={publication} />}
-                <ShareTab publication={publication} />
-              </>
-            )}
-            {section.key === 'fees' && (
-              <>
-                <p className="text-muted-foreground text-sm" data-testid="publication-fees-hint">
-                  {t('publishing.tabs.feesHint')}
-                </p>
-                {/* F-S13: the exposures of another Sponsor's shared video it uses (nothing for its own videos). */}
-                <ExposureSection publicationId={id} />
-                {/* F-S14: the ledger of that shared video and both sides' figures (nothing for its own videos). */}
-                <VideoUseSection publicationId={id} />
-                {/* F-M5: what its submission set aside, and what became of it (nothing while there are no rows). */}
-                <PrepaymentsSection publicationId={id} />
-                {/* F-M7: the credit notes of its audience fee (nothing while there are none). */}
-                <CreditNotesSection publicationId={id} />
-                <DistributionSection publicationId={id} />
-              </>
-            )}
-          </SectionCard>
+                {section.key === 'share' && (
+                  <>
+                    <SummaryBlock values={values} part="share" />
+                    {/* Q119p (S12): who came by a share is the sharing's, not the reward's. */}
+                    {publication.referral && <ReferralsSection publication={publication} />}
+                    <ShareTab publication={publication} />
+                  </>
+                )}
+                {section.key === 'fees' && (
+                  <>
+                    <p className="text-muted-foreground text-sm" data-testid="publication-fees-hint">
+                      {t('publishing.tabs.feesHint')}
+                    </p>
+                    {/* F-S13: the exposures of another Sponsor's shared video it uses (nothing for its own videos). */}
+                    <ExposureSection publicationId={id} />
+                    {/* F-S14: the ledger of that shared video and both sides' figures (nothing for its own videos). */}
+                    <VideoUseSection publicationId={id} />
+                    {/* F-M5: what its submission set aside, and what became of it (nothing while there are no rows). */}
+                    <PrepaymentsSection publicationId={id} />
+                    {/* F-M7: the credit notes of its audience fee (nothing while there are none). */}
+                    <CreditNotesSection publicationId={id} />
+                    <DistributionSection publicationId={id} />
+                  </>
+                )}
+              </SectionCard>
         ))}
-        {live && !beside && <StartPagePanel publication={publication} />}
-      </DetailPage>
+          </div>
+          <aside aria-label={t('publishing.tabs.aside')} data-testid="publication-aside"
+            className="bg-card text-card-foreground flex flex-col gap-3 rounded-lg border p-4 lg:sticky lg:top-16">
+            <p className="text-muted-foreground text-sm lg:hidden">
+              {publication.status === 'PENDING_REVIEW' ? t('publishing.detail.inReview') : t('publishing.detail.frozen')}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <PreviewButton to={previewOfPublication(id)} />
+              <PublicationActions publication={publication} revision={publication.revision} disabled={stale}
+                onStale={onStale} />
+            </div>
+            {publication.status !== 'PENDING_REVIEW' && (
+              // Q119p (S12): buttons, not loose links (no-loose-text-links).
+              <nav aria-label={t('publishing.tabs.links')} className="flex flex-wrap gap-2">
+                <Button asChild variant="outline" size="sm">
+                  <Link to={analyticsPath(id)} data-testid="publication-analytics-link">{t('analytics.publication.link')}</Link>
+                </Button>
+                <Button asChild variant="outline" size="sm">
+                  <Link to={transactionsOf(id)} data-testid="publication-transactions">{t('transactions.publicationLink')}</Link>
+                </Button>
+                {publication.treeNodeId && (
+                  <Button asChild variant="outline" size="sm">
+                    <Link to={treePathOf(publication.treeNodeId)} data-testid="publication-tree">{t('tree.onTree')}</Link>
+                  </Button>
+                )}
+              </nav>
+            )}
+            {/* Q119s (S12): the start page Takers see, in the right column (after the sections on narrow screens). */}
+            {live && <StartPagePanel publication={publication} className="mt-2" />}
+          </aside>
+        </div>
+      </PageContent>
     </div>
   )
 }
