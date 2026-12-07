@@ -18,6 +18,9 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class AudienceConfig {
 
+    /** The nil UUID: no user's id (they are UUIDv7), the account scope of a caller who is no platform user. */
+    static final java.util.UUID NO_USER = new java.util.UUID(0L, 0L);
+
     private final String poolRef;
 
     AudienceConfig(@Value("${jabiz.storage.default-pool-ref:default}") String poolRef) {
@@ -61,7 +64,9 @@ public class AudienceConfig {
 
     /**
      * Q119r: the caller's own account, read only: the language matching reads (the feed, the publication page and the
-     * start). Sensitive fields stay out of every read, as the platform's entity says.
+     * start). Sensitive fields stay out of every read, as the platform's entity says. A caller whose id is no UUID
+     * (an installer, a replayed scenario's actor) is no platform user and has no account: the scope is {@link #NO_USER},
+     * which no user's id is (UUIDv7), so the templates read no row of theirs instead of failing for want of a value.
      */
     @Bean
     DatasetDefinition qbMyAccountDataset() {
@@ -71,7 +76,9 @@ public class AudienceConfig {
             .policy(p -> p.readOnly(true).allowTimeTravel(false))
             .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef))
             .scope(s -> s.fromContext("userId", "actorId",
-                request -> com.jabiz.quizbuks.identity.AccountEditing.uuidOrNull(request.actorId()))));
+                request -> request.actorId() == null ? null
+                    : java.util.Objects.requireNonNullElse(
+                        com.jabiz.quizbuks.identity.AccountEditing.uuidOrNull(request.actorId()), NO_USER))));
     }
 
     /** Written by the processes only; the administration reads every publication's conditions. */

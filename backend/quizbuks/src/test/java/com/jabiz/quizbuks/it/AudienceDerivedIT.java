@@ -245,6 +245,23 @@ class AudienceDerivedIT extends TreeItSupport {
         return input;
     }
 
+    /**
+     * A caller who is not a platform user (an id that is no UUID: an installer, a replayed scenario's actor) has no
+     * account: the feed and the page read as before, with no derived rows, instead of failing for want of a scope.
+     */
+    @Test
+    void aCallerWithoutAnAccountStillReadsTheFeedAndThePage() {
+        String sponsor = newSponsor(unique("s-q119r-noacc"));
+        credit(sponsor, 100_000);
+        String open = liveWith(sponsor, "Open to all");
+        String caller = TestTokens.bearer(tokens, "q119r-installer", "*");
+        Map<String, Object> params = Map.of("publicationId", open, "at", clock.instant().toString(), "country", "JP");
+        assertThat(items("qb.app.publication", caller, Map.of("params", params))).singleElement()
+            .satisfies(row -> assertThat(row).containsEntry("canStart", true));
+        assertThat(items("qb.app.feed", caller, Map.of("params", Map.of("at", clock.instant().toString(),
+            "country", "JP")))).extracting(row -> row.get("publicationId")).contains(open);
+    }
+
     private void locale(String userId, String locale) {
         client.post().uri("/api/auth/account/locale").contentType(MediaType.APPLICATION_JSON)
             .header(HttpHeaders.AUTHORIZATION, taker(userId)).bodyValue(Map.of("locale", locale)).exchange()
