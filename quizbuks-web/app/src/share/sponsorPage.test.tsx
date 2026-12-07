@@ -294,9 +294,8 @@ describe('the verified company mark (F-M3)', () => {
     server({ page: { ...PAGE, verifiedDomain: 'acme.example' } })
     window.history.replaceState(null, '', '/s/acme-bakery?tab=about')
     render(<App />)
-    const mark = await screen.findByTestId('sponsor-verified')
+    const mark = await screen.findByTestId('site-about-verified')
     expect(mark).toHaveTextContent('Verified company · acme.example')
-    expect(mark).toHaveAttribute('aria-label', 'Verified company · acme.example')
     await expectAccessible()
   })
 
@@ -305,7 +304,7 @@ describe('the verified company mark (F-M3)', () => {
     window.history.replaceState(null, '', '/s/acme-bakery?tab=about')
     render(<App />)
     await screen.findByTestId('site-about-story')
-    expect(screen.queryByTestId('sponsor-verified')).toBeNull()
+    expect(screen.queryByTestId('site-about-verified')).toBeNull()
   })
 })
 

@@ -1,13 +1,13 @@
 import { MarkdownView } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRight, ExternalLink, MessageSquare } from 'lucide-react'
+import { ChevronRight, ExternalLink, MessageSquare, ShieldCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { conversationPath } from '../../conversation/api'
 import { EmptyState } from '../../frame/EmptyState'
 import { APP } from '../../messages'
 import { Link } from '../../qb/router'
-import { VerifiedMark } from '../../qb/VerifiedMark'
+import { QB } from '../../qb/messages'
 import type { PublicSponsorPage } from '../api'
 import { readReplyTime, readSponsorRecord } from './api'
 import { SITE_QUERIES } from './RecordTab'
@@ -56,6 +56,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
 export function AboutTab({ page, handle, signedIn, at }: { page: PublicSponsorPage; handle: string; signedIn: boolean
   at: string }) {
   const { t } = useTranslation(APP)
+  const { t: tq } = useTranslation(QB)
   const record = useQuery({ queryKey: SITE_QUERIES.record(handle), queryFn: () => readSponsorRecord(handle),
     enabled: signedIn })
   const reply = useQuery({ queryKey: SITE_QUERIES.replyTime(handle), queryFn: () => readReplyTime(handle, at),
@@ -100,7 +101,13 @@ export function AboutTab({ page, handle, signedIn, at }: { page: PublicSponsorPa
         </Section>
       )}
       {page.verifiedDomain && (
-        <div className="px-3.5 pt-4" data-testid="site-about-verified"><VerifiedMark domain={page.verifiedDomain} /></div>
+        // ㉑f (v228): plain small text in the secondary colour after a green shield, no pill (the shared VerifiedMark's
+        // badge stays as it is elsewhere).
+        <p className="text-muted-foreground flex items-center gap-1.5 px-3.5 pt-4 text-[13px]"
+          data-testid="site-about-verified">
+          <ShieldCheck aria-hidden className="text-primary size-4 shrink-0" />
+          <span>{tq('verifiedCompany', { domain: page.verifiedDomain })}</span>
+        </p>
       )}
     </div>
   )
