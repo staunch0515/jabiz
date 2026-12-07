@@ -144,6 +144,15 @@ jobs:
             backend/*/build/reports/tests/
             backend/*/build/test-results/
           retention-days: 7
+      # Each class's time, of every run: a module's test-timings.txt is regenerated from one green run's three
+      # artifacts (tools/ci/test-timings.py); times measured on another machine do not split CI's shards evenly (17zz13-5).
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-results-shard-${{ matrix.shard }}
+          path: backend/*/build/test-results/test/TEST-*.xml
+          if-no-files-found: ignore
+          retention-days: 7
 
   # The check branch protection requires: green when every shard is, skipped when they are (as before the split).
   build-application:
