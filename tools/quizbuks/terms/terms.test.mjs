@@ -15,7 +15,8 @@ export const STOP_WORDS = [
   { word: /商户/g, use: '发起方' },
   { word: /商家/g, use: '发起方' },
   { word: /答题者/g, use: '学者' },
-  { word: /答题人/g, use: '学者' },
+  // 「答题人次」 is 答题 + the count unit 人次 (person-times, board ㉑c), not the replaced name 答题人.
+  { word: /答题人(?!次)/g, use: '学者' },
   { word: /回答者/g, use: 'テイカー（日文）/ 学者（中文）' },
   { word: /スポンサー/g, use: '主催者' },
   { word: /加盟店/g, use: '主催者' },
@@ -191,6 +192,10 @@ test('the scan finds a replaced word where it is (the test itself works)', () =>
   assert.equal([...'联系商家'.matchAll(word)].length, 1)
   assert.equal([...'Contact the merchant'.matchAll(STOP_WORDS.find((w) => w.use === 'Sponsor').word)].length, 1)
   assert.equal([...'a quiz taker'.matchAll(STOP_WORDS.find((w) => w.use === 'Taker').word)].length, 1)
+  // 答题人 is refused, 答题人次 (the count unit 人次, board ㉑c) is not.
+  const taker = STOP_WORDS.find((w) => w.use === '学者' && w.word.source.startsWith('答题人')).word
+  assert.equal([...'联系答题人'.matchAll(taker)].length, 1)
+  assert.equal([...'每月答题人次'.matchAll(taker)].length, 0)
   // 2026-11-29: "Quiz" is refused in a Chinese line only; the brand and code words are not the word.
   const quiz = STOP_WORDS.find((w) => w.use === '知识问答（中文）')
   assert.equal([...'打开这个 Quiz'.matchAll(quiz.word)].length, 1)
