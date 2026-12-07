@@ -525,8 +525,8 @@ jabizApp {
 - **排列**：宽屏左边一栏整高（`flex 1 1 520px`），自上而下是品牌（一行）、`intro.sentence`（页面的 `h1`，40px）、`points`、`intro.aside`（应用自己的一块，如"成为发起方要四步"）、
   `illustration`，栏底是另一方入口（`showOtherEntry` 时）；右边一栏是提示区、右上的语言、居中的卡片（至多 420px，圆角 16px：`tabs` 或标题、表单、`below` 为卡内浅底的说明）、
   卡下居中的页脚（`links`、亮暗切换（`appearance=false` 时没有）、`footer`）。没有 `intro` 时品牌就是 `h1`。
-- **手机**：品牌栏缩为顶部一条（品牌与那句话），要点与应用的一块不显示，表单仍在第一屏；另一方入口移到卡下。
-- **颜色**：品牌栏取 `--entry-panel` 与 `--entry-panel-foreground`（应用的主题给出，亮暗各一），未设时为 `--primary` / `--primary-foreground`。
+- **手机**：品牌栏缩为顶部一条（品牌与那句话），要点与应用的一块不显示，表单仍在第一屏；另一方入口移到卡下。`phonePoints`（17zz43）时条中也列出要点（15px），应用的一块与插图仍不显示。
+- **颜色**：品牌栏取 `--entry-panel` 与 `--entry-panel-foreground`（应用的主题给出，亮暗各一），未设时为 `--primary` / `--primary-foreground`。`alertTone="warning"`（17zz43）时 `alert` 标题图标取 `--entry-warn` / `--entry-warn-foreground`（同样亮暗各一），未设时底为 `--warning` 的 12% 色调、字为 `--warning`。
 - **表单**：字段与 `card` 相同（图标与框内的提示文字，不用 `FloatingInput`）；`fieldLabels="above"`（17zz42）时标签写在框上方、框高 44px、圆角 10px、不带图标；卡内整行的按钮至少 44px、胶囊；登录与注册的标签为胶囊，当前项加粗。
 - **语言**：`languageChoice: 'links'`（各样式都可用）把语言并排写出（`role="group"`，每种语言一个按钮、`lang`、当前的 `aria-pressed`），缺省 `select` 照旧。
 - 槽位、行为与 `card` 相同（模板只管排列的原则不变）；缺省仍是 `card`。
@@ -558,6 +558,17 @@ jabizApp {
 
 `MailLinkPage` 的三项经上下文交给它显示的每一页（验证、加入、重设、邮件登录、邀请、通行密钥确认、删除确认），不在各页上另设参数。
 测试：Vitest `entry-form-options.test.tsx`（每项及其缺省，亮暗两种外观的 axe）。
+
+### 14.4 警示色与手机上的要点（17zz43，QuizBuks 画板 S2-6、S1a）
+
+同 §14.3：缺省关闭，缺省时与之前完全相同。
+
+| 块 | 选项 | 缺省 | 开启时 |
+|---|---|---|---|
+| `EntryLayoutProvider`（或页面） | `alertTone: 'destructive' \| 'warning'` | `destructive` | `warning`：`alert` 标题图标（链接不能用、失败、被拒）用警示色：`--entry-warn` / `--entry-warn-foreground`，未设时为主题的 `--warning`（`data-tone`）；`ok`、`mail` 不变 |
+| `EntryLayoutProvider`（或页面） | `phonePoints` | `false` | 只对 `panel` 样式：手机上品牌条在那句话下列出 `intro.points`，卡片在其下（画板 S1a 390 宽）；宽屏不变 |
+
+测试：Vitest `entry-tone-points.test.tsx`（每项及其缺省；亮暗两种外观、有无品牌色的 axe）。
 
 ## 15. 后台描述：供外部客户端生成后台（17zz34b，D85 第 6 条）
 

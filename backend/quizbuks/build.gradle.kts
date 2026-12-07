@@ -79,6 +79,9 @@ tasks.named<Test>("test") {
     useJUnitPlatform {
         excludeTags("perf")
     }
+    // One JVM runs every class of a shard and keeps Spring's cached contexts: with Gradle's default 512 MB a shard
+    // of 282 classes ran out of memory after twenty minutes and hung until CI's 40-minute limit (#916, twice).
+    maxHeapSize = "2g"
     // F-LAUNCH Q1: the package plan's cases are test resources (src/test/resources/sponsorpackage, Q119l); the case
     // writer and the rewriting of the expected plans run only when their variables ask for it.
     inputs.property("packagePlanCasesWrite", providers.environmentVariable("PACKAGE_PLAN_CASES_WRITE").orElse(""))

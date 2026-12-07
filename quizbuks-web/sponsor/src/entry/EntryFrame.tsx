@@ -62,6 +62,10 @@ export function EntryPages({ children }: { children: ReactNode }) {
       appearance={false}
       // S2: the ✓ ✉ ! above each card's title.
       titleIcons
+      // S2-6: the ! of a link that is no good in the board's warm orange, not red (17zz43; colours in desk.css).
+      alertTone="warning"
+      // S1a ③: on a phone the dark column stacks above the card with the three ✓ points (17zz43).
+      phonePoints
       brand={<Wordmark name={t('brand')} compact />}
       intro={useEntryIntro()}
       notices={notices}
