@@ -602,10 +602,11 @@ describe('a signed-in Sponsor', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/home'))
     await userEvent.click(await screen.findByTestId('avatar-menu-open'))
     const menu = await screen.findByTestId('avatar-menu')
-    // S1, board D0: the name's pages, the platform's messages first, then who is signed in and the account's items.
+    // S1, board D0: the platform's messages first; the name's pages in board S6a's order (v1796630019-7cc7), then who
+    // is signed in and the account's items.
     expect(within(menu).getAllByRole('menuitem').map((item) => item.getAttribute('data-testid'))).toEqual([
-      'name-menu-inbox', 'name-menu-page', 'name-menu-products', 'name-menu-library', 'name-menu-staff',
-      'name-menu-challenges', 'name-menu-profile', 'name-menu-mail-server', 'avatar-account', 'avatar-appearance',
+      'name-menu-inbox', 'name-menu-page', 'name-menu-products', 'name-menu-library', 'name-menu-profile',
+      'name-menu-staff', 'name-menu-challenges', 'name-menu-mail-server', 'avatar-account', 'avatar-appearance',
       'sign-out'])
     expect(screen.getByTestId('sponsor-user')).toBeInTheDocument()
     // Without a benefit role, no benefits under the name.

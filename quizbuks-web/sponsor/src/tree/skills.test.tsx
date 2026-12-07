@@ -1,4 +1,4 @@
-import { configureClient, session } from '@jabiz/client'
+import { configureClient, i18n, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -203,6 +203,11 @@ describe('the skill maps (S13)', () => {
     expect(screen.getByTestId('skill-map-create')).toHaveTextContent('+ Another map')
     expect(screen.getByRole('region', { name: 'The map of Tea guests (scrolls both ways)' })).toHaveAttribute('tabindex', '0')
     expect(screen.getByTestId('skill-legend')).toHaveTextContent('Brown: publications bound')
+    // Board S13 (v1796630019-7cc7): 「＋ 加一个点」 is a 36px rounded button at the right above the map.
+    const add = screen.getByTestId('skill-add-node-card')
+    expect(add).toHaveClass('h-9', 'rounded-full')
+    expect(add.parentElement).toHaveClass('flex', 'justify-end')
+    expect(i18n.getFixedT('zh', SPONSOR)('skills.addNode')).toBe('＋ 加一个点')
   })
 
   it('saves the draft a second after the last change, then submits it', async () => {

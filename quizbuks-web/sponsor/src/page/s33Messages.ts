@@ -71,8 +71,8 @@ const en = {
     },
     website: { none: 'No website yet' },
     products: {
-      summary: 'Shows {{count}}: {{names}}. The products themselves are changed in “Quizzes › Products”',
-      none: 'No products listed. The products themselves are changed in “Quizzes › Products”',
+      summary: 'Shows {{count}}: {{names}}. The products themselves are changed in “{{menu}} › Products”',
+      none: 'No products listed. The products themselves are changed in “{{menu}} › Products”',
       open: 'Change the products',
     },
     section: { save: 'Save', discard: 'Discard changes', saved: 'Saved.' },
@@ -152,8 +152,8 @@ const zh: Texts = {
     },
     website: { none: '还没有网站' },
     products: {
-      summary: '显示 {{count}} 件：{{names}}。商品本身在「知识问答 › 商品」里改',
-      none: '还没有上架的商品。商品本身在「知识问答 › 商品」里改',
+      summary: '显示 {{count}} 件：{{names}}。商品本身在「{{menu}} › 商品」里改',
+      none: '还没有上架的商品。商品本身在「{{menu}} › 商品」里改',
       open: '去改商品',
     },
     section: { save: '保存', discard: '放弃改动', saved: '已保存。' },
@@ -232,8 +232,8 @@ const ja: Texts = {
     },
     website: { none: 'ウェブサイトはまだありません' },
     products: {
-      summary: '{{count}} 件を表示：{{names}}。商品そのものは「クイズ › 商品」で変更します',
-      none: '公開中の商品はありません。商品そのものは「クイズ › 商品」で変更します',
+      summary: '{{count}} 件を表示：{{names}}。商品そのものは「{{menu}} › 商品」で変更します',
+      none: '公開中の商品はありません。商品そのものは「{{menu}} › 商品」で変更します',
       open: '商品を変更',
     },
     section: { save: '保存', discard: '変更を破棄', saved: '保存しました。' },

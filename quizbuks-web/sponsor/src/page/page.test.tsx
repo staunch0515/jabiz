@@ -152,7 +152,7 @@ describe('the public page (Q119g, board S33)', () => {
     }
     expect(screen.getByTestId('s33-summary-website')).toHaveTextContent('acme.example')
     await waitFor(() => expect(screen.getByTestId('s33-summary-products'))
-      .toHaveTextContent('显示 1 件：Rye。商品本身在「知识问答 › 商品」里改'))
+      .toHaveTextContent('显示 1 件：Rye。商品本身在「Acme Bakery › 商品」里改'))
     // The basics: the name, the tagline, the introduction. Their footer waits for a change, and never says it takes
     // effect at once (Q119k: they are reviewed); the other sections' footer does.
     expect(screen.getByTestId('s33-company')).toHaveValue('Acme Bakery')
