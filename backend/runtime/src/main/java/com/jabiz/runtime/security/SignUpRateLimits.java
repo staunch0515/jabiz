@@ -55,18 +55,27 @@ public class SignUpRateLimits {
          */
         ACCOUNT_DELETION,
         /** A signed-in user joining another entry (section 15.15; decision D66): counted per user. */
-        ENTRY_JOIN
+        ENTRY_JOIN,
+        /**
+         * The unsubscribe link of a notification and its undo (18 section 5.6; decision D92), anonymous: counted per
+         * client address, both in one bucket, with a limit of their own ({@code
+         * jabiz.mail.unsubscribe.rate-limit.per-address}, 60): many people behind one address may unsubscribe.
+         */
+        MAIL_UNSUBSCRIBE
     }
 
     /** Default of {@code jabiz.security.account.rate-limit.per-user}. */
     static final int DEFAULT_PER_USER = 10;
     /** Default of {@code jabiz.security.oidc.rate-limit.per-address}. */
     static final int DEFAULT_OIDC_START_PER_ADDRESS = 60;
+    /** Default of {@code jabiz.mail.unsubscribe.rate-limit.per-address}. */
+    static final int DEFAULT_MAIL_UNSUBSCRIBE_PER_ADDRESS = 60;
 
     private final TokenBucketLimiter perAddress;
     private final TokenBucketLimiter perEmail;
     private final TokenBucketLimiter perUser;
     private final TokenBucketLimiter oidcStart;
+    private final TokenBucketLimiter mailUnsubscribe;
 
     @Autowired
     public SignUpRateLimits(@Value("${jabiz.security.sign-up.rate-limit.per-address:20}") int perAddress,
@@ -74,8 +83,11 @@ public class SignUpRateLimits {
         @Value("${jabiz.security.sign-up.rate-limit.period:PT1H}") Duration period,
         @Value("${jabiz.security.account.rate-limit.per-user:" + DEFAULT_PER_USER + "}") int perUser,
         @Value("${jabiz.security.oidc.rate-limit.per-address:" + DEFAULT_OIDC_START_PER_ADDRESS + "}")
-        int oidcStartPerAddress) {
-        this(perAddress, perEmail, perUser, oidcStartPerAddress, period, System::nanoTime);
+        int oidcStartPerAddress,
+        @Value("${jabiz.mail.unsubscribe.rate-limit.per-address:" + DEFAULT_MAIL_UNSUBSCRIBE_PER_ADDRESS + "}")
+        int mailUnsubscribePerAddress) {
+        this(perAddress, perEmail, perUser, oidcStartPerAddress, mailUnsubscribePerAddress, period,
+            System::nanoTime);
     }
 
     /** As above, with the default limit of starts through identity providers. */
@@ -107,13 +119,25 @@ public class SignUpRateLimits {
      */
     public SignUpRateLimits(int perAddress, int perEmail, int perUser, int oidcStartPerAddress, Duration period,
         LongSupplier nanoTime) {
-        if (perAddress <= 0 || perEmail <= 0 || perUser <= 0 || oidcStartPerAddress <= 0) {
+        this(perAddress, perEmail, perUser, oidcStartPerAddress, DEFAULT_MAIL_UNSUBSCRIBE_PER_ADDRESS, period,
+            nanoTime);
+    }
+
+    /**
+     * @param mailUnsubscribePerAddress uses of unsubscribe links and their undo per client address and period
+     *                                  ({@code jabiz.mail.unsubscribe.rate-limit.per-address}; decision D92)
+     */
+    public SignUpRateLimits(int perAddress, int perEmail, int perUser, int oidcStartPerAddress,
+        int mailUnsubscribePerAddress, Duration period, LongSupplier nanoTime) {
+        if (perAddress <= 0 || perEmail <= 0 || perUser <= 0 || oidcStartPerAddress <= 0
+            || mailUnsubscribePerAddress <= 0) {
             throw new IllegalArgumentException("Sign-up rate limits must be positive");
         }
         this.perAddress = new TokenBucketLimiter(perAddress, period, MAX_KEYS, nanoTime);
         this.perEmail = new TokenBucketLimiter(perEmail, period, MAX_KEYS, nanoTime);
         this.perUser = new TokenBucketLimiter(perUser, period, MAX_KEYS, nanoTime);
         this.oidcStart = new TokenBucketLimiter(oidcStartPerAddress, period, MAX_KEYS, nanoTime);
+        this.mailUnsubscribe = new TokenBucketLimiter(mailUnsubscribePerAddress, period, MAX_KEYS, nanoTime);
     }
 
     /**
@@ -140,6 +164,14 @@ public class SignUpRateLimits {
 
     public void identityLink(String userId) {
         acquire(perUser, Kind.IDENTITY_LINK + " user:" + Objects.requireNonNull(userId, "userId"));
+    }
+
+    /**
+     * Counts a use of an unsubscribe link or its undo from {@code client} (decision D92), with a limit of its own;
+     * 429 {@code RATE_LIMITED} beyond it.
+     */
+    public void mailUnsubscribe(String client) {
+        acquire(mailUnsubscribe, Kind.MAIL_UNSUBSCRIBE + " " + Objects.requireNonNullElse(client, "unknown"));
     }
 
     /** Counts a request of {@code client} (its address as text); 429 {@code RATE_LIMITED} beyond the limit. */
