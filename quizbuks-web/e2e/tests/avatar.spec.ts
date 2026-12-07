@@ -40,9 +40,9 @@ test('a taker chooses a preset avatar and sees it in the four places, after sign
     .toBe(true)
   await page.keyboard.press('Escape')
 
-  // "Me", a first-level page's head and the drawer it opens.
+  // The profile (T1 ⑮), a first-level page's head and the drawer it opens.
   await page.goto('/taker/account')
-  await expect(page.getByTestId('me-avatar')).toHaveAttribute('data-avatar', 'p09')
+  await expect(page.getByTestId('profile-avatar')).toHaveAttribute('data-avatar', 'p09')
   await page.goto('/taker/history')
   await expect(page.getByTestId('head-avatar').locator('[data-avatar="p09"]')).toBeVisible()
   await page.getByTestId('head-avatar').click()
@@ -103,7 +103,7 @@ test('a taker uses their own photo while photos are on, sees it in the four plac
     await page.keyboard.press('Escape')
 
     await page.goto('/taker/account')
-    await expect(page.getByTestId('me-avatar')).toHaveAttribute('data-avatar', 'photo')
+    await expect(page.getByTestId('profile-avatar')).toHaveAttribute('data-avatar', 'photo')
     await page.goto('/taker/history')
     await expect(page.getByTestId('head-avatar').locator('[data-avatar="photo"] img')).toBeVisible()
     await page.getByTestId('head-avatar').click()

@@ -390,7 +390,7 @@ describe('the asset library (F-C1)', () => {
     await expectAccessible()
     await userEvent.click(within(dialog).getByTestId('asset-collect-run'))
     expect(await within(dialog).findByTestId('asset-collect-done'))
-      .toHaveTextContent('1 added to Media & texts; 1 skipped as already there.')
+      .toHaveTextContent('1 added to the asset library; 1 skipped as already there.')
     expect(calls('QB_ASSET_COLLECT')).toEqual([{ items: [
       { kind: 'IMAGE', name: 'Coffee quiz', description: null, language: 'en', tags: [], image: 'f9' },
       // Without a name of its own, the candidate is named by its place.

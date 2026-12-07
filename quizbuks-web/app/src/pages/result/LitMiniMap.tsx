@@ -30,8 +30,13 @@ const LAST_R = 24
  * mark (⚡), the last is one size up, and each line to an opened node carries a lock (what passing unlocked), the
  * opened nodes ringed in a halo. Decorative figures; what it says is in its label. Colours are the theme's tokens only.
  */
-export function LitMiniMap({ lit, opened }: { lit: MiniNode | readonly MiniNode[]; opened: readonly MiniNode[] }) {
+export function LitMiniMap({ lit, opened, official = false }: { lit: MiniNode | readonly MiniNode[]
+  opened: readonly MiniNode[]
+  /** T2 (㊹c ㉕c): the platform's own map, drawn as those boards draw it ({@link OfficialMiniMap}). */
+  official?: boolean }) {
   const { t } = useTranslation(APP)
+  const single = Array.isArray(lit) ? lit[0] : lit as MiniNode
+  if (official && single) return <OfficialMiniMap lit={single} opened={opened} />
   const chain = (Array.isArray(lit) ? lit : [lit as MiniNode]).slice(0, CHAIN_SHOWN)
   const first = chain[0]
   if (!first) return null
@@ -137,6 +142,76 @@ export function LitMiniMap({ lit, opened }: { lit: MiniNode | readonly MiniNode[
             <text x={OPEN_X} y={y + (many ? 53.5 : 28.5)} textAnchor="middle" className="fill-primary-foreground text-[10px] font-extrabold">
               {t('result.challenge')}
             </text>
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
+/** ㊹c's box: the lit node big on the left, the nodes it opened (at most four) in a column, their names on the right. */
+const OFFICIAL = { width: 340, top: 28, row: 46, litX: 62, litR: 30, openX: 236, openR: 14, lockX: 180 }
+
+/**
+ * The small map of the platform's own quiz (T2, boards ㊹c ㉕c): "刚点亮" and "打开了 N 个" over it; the node this pass
+ * lit, big, ringed in the reward's colour, its name under it, no number (it is the only one); the nodes it opened as
+ * a column of challenge marks with their names on their right and no pills, each joined by a line with a lock. The
+ * figures are decorative; what it says is in its label.
+ */
+function OfficialMiniMap({ lit, opened }: { lit: MiniNode; opened: readonly MiniNode[] }) {
+  const { t } = useTranslation(APP)
+  const shown = opened.slice(0, 4)
+  const { width, top, row, litX, litR, openX, openR, lockX } = OFFICIAL
+  const rows = Math.max(1, shown.length)
+  const height = Math.max(top + rows * row + 4, top + 2 * litR + 40)
+  const litY = top + (rows * row) / 2
+  const label = shown.length === 0
+    ? t('result.mapLabel', { node: lit.name })
+    : t('result.mapLabelOpened', { node: lit.name, opened: shown.map((n) => n.name).join(t('result.separator')) })
+  return (
+    <svg viewBox={`0 0 ${width} ${height}`} width="100%" role="img" aria-label={label} data-testid="result-lit-map"
+      data-chain={1} data-official className="block max-w-[340px]">
+      <text x={2} y={14} className="fill-muted-foreground text-[11px]">{t('result.mapJust')}</text>
+      {shown.length > 0 && (
+        <text x={width - 2} y={14} textAnchor="end" className="fill-muted-foreground text-[11px]"
+          data-testid="result-lit-map-opened-count">{t('result.mapOpenedCount', { count: shown.length })}</text>
+      )}
+      {shown.map((node, i) => {
+        const y = top + i * row + row / 2
+        const fromX = litX + litR + 4
+        const midX = (fromX + openX - openR - 6) / 2
+        // The lock sits on the line where it passes lockX (the cubic's x is symmetric about midX).
+        const lockY = y + (litY - y) * (lockX < midX ? 0.75 : 0.25)
+        return (
+          <g key={node.nodeId}>
+            <path fill="none" strokeWidth={2} className="stroke-primary/45"
+              d={`M${fromX} ${litY}C${midX} ${litY} ${midX} ${y} ${openX - openR - 6} ${y}`} />
+            <g data-testid="result-lit-map-lock">
+              <circle cx={lockX} cy={lockY} r={8.5} strokeWidth={1.2} className="fill-background stroke-primary" />
+              <path d={`M${lockX - 3.5} ${lockY}h7v5.5h-7zM${lockX - 2.2} ${lockY}v-1.7a2.2 2.2 0 0 1 4.4 0v1.7`}
+                fill="none" strokeWidth={1.3} className="stroke-primary" />
+            </g>
+          </g>
+        )
+      })}
+      <g data-node="lit" data-testid="result-lit-map-lit">
+        <circle cx={litX} cy={litY} r={litR + 8} className="fill-qb-reward/20" />
+        <circle cx={litX} cy={litY} r={litR + 3} fill="none" strokeWidth={3} className="stroke-qb-reward" />
+        <circle cx={litX} cy={litY} r={litR} className="fill-primary/55" />
+        <path d={`M${litX - 11} ${litY + 1}l7.5 7.5 14.5 -15.5`} fill="none" strokeWidth={3.4} strokeLinecap="round"
+          strokeLinejoin="round" className="stroke-primary-foreground" />
+        <text x={litX} y={litY + litR + 22} textAnchor="middle" className="fill-foreground text-[13px] font-extrabold"
+          data-testid="result-lit-map-node">{lit.name}</text>
+      </g>
+      {shown.map((node, i) => {
+        const y = top + i * row + row / 2
+        return (
+          <g key={node.nodeId} data-node="opened" data-testid="result-lit-opened">
+            <circle cx={openX} cy={y} r={openR + 6} className="fill-primary/10" />
+            <circle cx={openX} cy={y} r={openR + 3} fill="none" strokeWidth={1.6} className="stroke-primary/35" />
+            <circle cx={openX} cy={y} r={openR} className="fill-primary" />
+            <path d={`M${openX - 3.6} ${y - 5.8}l9.6 5.8-9.6 5.8z`} className="fill-primary-foreground" />
+            <text x={openX + openR + 9} y={y + 4} className="fill-foreground text-[12px] font-extrabold">{node.name}</text>
           </g>
         )
       })}

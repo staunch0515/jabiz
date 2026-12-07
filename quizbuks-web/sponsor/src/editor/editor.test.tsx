@@ -63,6 +63,12 @@ describe('the editor\'s language switch (Q119b)', () => {
         <LanguageSwitch />
       </EditorLanguageProvider>)
     expect(screen.queryByTestId('editor-language')).toBeNull()
+    // S-2 (board S9): the quiz editor shows its one language, marked main.
+    render(
+      <EditorLanguageProvider base="ja" others={[]} left={{}}>
+        <LanguageSwitch single />
+      </EditorLanguageProvider>)
+    expect(screen.getByTestId('editor-language-ja')).toHaveAttribute('aria-pressed', 'true')
     render(<Shown />)
     expect(screen.getAllByTestId('shown').at(-1)).toHaveAttribute('data-base', 'yes')
   })

@@ -72,7 +72,8 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page).toHaveURL(/\/sponsor\/quizzes\/[0-9a-f-]{36}$/)
     const quizId = page.url().split('/').pop()!
     await expect(page.getByTestId('editor-survey')).toBeVisible()
-    await page.getByTestId('tab-questions').click()
+    // S-2 (board S9): the editor opens on the questions.
+    await expect(page.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
     await page.getByTestId('question-add').click()
     // A survey's question: single or multiple choice, no points and no correct options.
     await expect(page.getByTestId('question-selection')).toBeVisible()

@@ -31,7 +31,8 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.goto(`/sponsor/quizzes/${quizId}`)
 
     // Questions from the article and the PDF: the PDF goes as the file itself.
-    await page.getByTestId('tab-questions').click()
+    // S-2 (board S9): the editor opens on the questions.
+    await expect(page.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
     await page.getByTestId('questions-panel').getByTestId('ai-generate').click()
     const ask = page.getByTestId('ai-dialog')
     const materials = ask.getByTestId('ai-material')

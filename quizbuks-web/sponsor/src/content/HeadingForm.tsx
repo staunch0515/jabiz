@@ -1,10 +1,8 @@
 import { Button, Input, Label, Switch } from '@jabiz/ui'
 import { useMutation } from '@tanstack/react-query'
-import { CircleCheck } from 'lucide-react'
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent, type MutableRefObject, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
-import { ShownAt } from './ShownAt'
 import { fieldProblem } from '../qb/problems'
 import { saveQuiz, type Quiz } from './api'
 import { FileField, formProblem, MarkdownField, ProblemList, textOrNull, useEditing, wholeOrNull } from './editing'
@@ -17,11 +15,20 @@ import { LibraryActions } from '../assets/LibraryActions'
 const FIELDS = ['title', 'intro', 'cover', 'timeLimitSec'] as const
 
 /**
+ * Saves the open heading when it was changed, before the editor opens another section (S-2): resolves whether the
+ * section may close (false: the save was refused and the form shows why).
+ */
+export type LeaveHeading = () => Promise<boolean>
+
+/**
  * The quiz's heading (M-21, M-22): title, language (Q59a), introduction (Markdown), cover image, time limit and (F-S7, a scored
  * quiz only) whether the questions are shuffled, saved together with `QB_QUIZ_SAVE`. A draft may be incomplete; only the title
- * is required.
+ * is required. S-2 (board S9): no button of its own to save: "收起" saves it when changed and closes it, and so does
+ * opening another section (`leaveRef`); what Takers see is the phone on the right, not a line under each field. The
+ * quiz's other languages are the last row (`languages`).
  */
-export function HeadingForm({ quiz }: { quiz: Quiz }) {
+export function HeadingForm({ quiz, onClose, leaveRef, languages }: { quiz: Quiz; onClose: () => void
+  leaveRef: MutableRefObject<LeaveHeading | null>; languages?: ReactNode }) {
   const { t } = useTranslation(SPONSOR)
   const editing = useEditing()
   const id = useId()
@@ -39,7 +46,6 @@ export function HeadingForm({ quiz }: { quiz: Quiz }) {
   const [shuffle, setShuffle] = useState(quiz.shuffleQuestions)
   const survey = quiz.kind === 'SURVEY'
   const [local, setLocal] = useState<string | null>(null)
-  const [done, setDone] = useState(false)
   // F-C1: the cover and the introduction chosen from Media & texts (or saved to it) name their asset with the
   // next save while unchanged.
   const coverCopy = useAssetCopy<string | null>()
@@ -62,28 +68,50 @@ export function HeadingForm({ quiz }: { quiz: Quiz }) {
     onSuccess: async (output) => {
       coverCopy.saved()
       introCopy.saved()
-      setDone(true)
       await editing.edited(output)
     },
     onError: editing.failed,
   })
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    setDone(false)
+  const changed = title !== quiz.title || intro !== (quiz.intro ?? '') || cover !== quiz.cover
+    || timeLimit !== (quiz.timeLimitSec == null ? '' : String(quiz.timeLimitSec)) || language !== quiz.language
+    || (!survey && shuffle !== quiz.shuffleQuestions)
+    || coverCopy.idFor(cover) != null || introCopy.idFor(intro) != null
+
+  // Saves when changed; true when the section may close. Out of date, nothing can be saved: it closes as it is (a
+  // reload starts the form again anyway).
+  const saveIfChanged = async (): Promise<boolean> => {
+    if (!changed || editing.stale) return true
     if (timeLimit.trim() !== '' && wholeOrNull(timeLimit) === null) {
       setLocal(t('editor.wholeNumber'))
-      return
+      return false
     }
     setLocal(null)
-    save.mutate()
+    try {
+      await save.mutateAsync()
+      return true
+    } catch {
+      return false
+    }
+  }
+  // The editor asks before it opens another section; the latest values each render.
+  useEffect(() => {
+    leaveRef.current = saveIfChanged
+    return () => {
+      if (leaveRef.current === saveIfChanged) leaveRef.current = null
+    }
+  })
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (await saveIfChanged()) onClose()
   }
 
   const problem = (field: string) => fieldProblem(save.error, field)
   const timeProblem = local ?? problem('timeLimitSec')
   return (
-    <form noValidate onSubmit={submit} className="flex max-w-2xl flex-col gap-5" data-testid="heading-form"
-      onChange={() => setDone(false)}>
+    <form noValidate onSubmit={(event) => void submit(event)} className="flex max-w-2xl flex-col gap-5"
+      data-testid="heading-form">
       <div className="flex flex-col gap-2">
         <Label htmlFor={`${id}-title`}>{t('editor.quizTitle')}</Label>
         <Input id={`${id}-title`} value={title} required maxLength={LIMITS.title} autoComplete="off"
@@ -91,39 +119,30 @@ export function HeadingForm({ quiz }: { quiz: Quiz }) {
           aria-describedby={problem('title') ? `${id}-title-error` : undefined}
           data-testid="heading-title" onChange={(event) => setTitle(event.target.value)} />
         {problem('title') && <p id={`${id}-title-error`} className="text-destructive text-sm">{problem('title')}</p>}
-        <ShownAt field="quizTitle" />
       </div>
-      <QuizLanguageField value={language} locked={quiz.translationLanguages.length > 0} onChange={(next) => {
-        setDone(false)
-        setLanguage(next)
-      }} testId="heading-language" />
       <div className="flex flex-col gap-2">
         <MarkdownField label={t('editor.intro')} value={intro} onChange={setIntro} maxLength={LIMITS.intro}
           error={problem('intro')} testId="heading-intro" />
         <LibraryActions target="QUIZ_INTRO" disabled={editing.stale} testId="heading-intro-library"
           onPick={(asset) => {
-            setDone(false)
             setIntro(asset.body ?? '')
             introCopy.chose(asset.assetId, asset.body ?? '')
           }}
           store={intro.trim() ? { kind: 'TEXT', name: title.trim() || t('editor.intro'), language,
             content: { body: intro, usage: 'QUIZ_INTRO' } } : null}
           onStored={(assetId) => introCopy.chose(assetId, intro)} />
-        <ShownAt field="intro" />
       </div>
       <div className="flex flex-col gap-2">
         <FileField kind="image" label={t('editor.cover')} uploadLabel={cover ? t('editor.replaceCover') : t('editor.uploadCover')}
           value={cover} onChange={setCover} error={problem('cover')} testId="heading-cover" />
         <LibraryActions target="QUIZ_COVER" disabled={editing.stale} testId="heading-cover-library"
           onPick={(asset) => {
-            setDone(false)
             setCover(asset.image)
             coverCopy.chose(asset.assetId, asset.image)
           }}
           store={cover ? { kind: 'IMAGE', name: title.trim() || t('editor.cover'), language, content: { image: cover } }
             : null}
           onStored={(assetId) => coverCopy.chose(assetId, cover)} />
-        <ShownAt field="cover" />
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor={`${id}-time`}>{t('editor.timeLimit')}</Label>
@@ -141,26 +160,25 @@ export function HeadingForm({ quiz }: { quiz: Quiz }) {
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-3">
             <Switch id={`${id}-shuffle`} checked={shuffle} aria-describedby={`${id}-shuffle-hint`}
-              data-testid="heading-shuffle" onCheckedChange={(next) => {
-                setDone(false)
-                setShuffle(next)
-              }} />
+              data-testid="heading-shuffle" onCheckedChange={setShuffle} />
             <Label htmlFor={`${id}-shuffle`}>{t('editor.shuffleQuestions')}</Label>
           </div>
           <p id={`${id}-shuffle-hint`} className="text-muted-foreground text-sm">{t('editor.shuffleQuestionsHint')}</p>
         </div>
       )}
+      {/* S-2: the languages in one row, the base language's select and the others' boxes. */}
+      <div className="flex flex-col gap-2" data-testid="heading-languages">
+        <QuizLanguageField value={language} locked={quiz.translationLanguages.length > 0} onChange={setLanguage}
+          testId="heading-language" inline />
+        {languages}
+      </div>
       <ProblemList problems={formProblem(save.error, FIELDS)} testId="heading-error" />
-      {done && !save.isPending && (
-        <p role="status" className="text-success flex items-center gap-2 text-sm" data-testid="heading-saved">
-          <CircleCheck aria-hidden className="size-4" />
-          {t('editor.saved')}
-        </p>
-      )}
-      <Button type="submit" className="self-start" disabled={save.isPending || editing.stale}
-        aria-busy={save.isPending || undefined} data-testid="heading-save">
-        {t('editor.saveHeading')}
-      </Button>
+      <div className="flex justify-end">
+        <Button type="submit" variant="outline" disabled={save.isPending || editing.stale}
+          aria-busy={save.isPending || undefined} data-testid="heading-save">
+          {t('editor.closeHeading')}
+        </Button>
+      </div>
     </form>
   )
 }

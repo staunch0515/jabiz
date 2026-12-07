@@ -34,7 +34,10 @@ const EXPECTED_AREAS: Readonly<Record<string, AreaKey | null>> = {
   '/scan': 'scan', '/redeem/sample': 'scan', '/pass/sample': 'scan',
   '/inbox': 'messages', '/inbox/message/sample': 'messages', '/inbox/broadcast/sample': 'messages',
   '/conversations': 'messages', '/conversations/sample': 'messages',
-  '/account': 'me', '/account?section=details': 'me', '/account/profile': 'me', '/account/details': 'me',
+  '/account': 'me', '/account?section=details': 'me',
+  // T1 (⑮): My page's old tabs, at their own pages.
+  '/account?tab=answered': 'history', '/account?tab=kudos': 'me', '/account?tab=certificates': 'me',
+  '/account?tab=maps': 'me', '/account?tab=referrals': 'me', '/account/profile': 'me', '/account/details': 'me',
   '/account/certificates': 'me', '/account/security': 'me', '/account/mail': 'me', '/account/preferences': 'me',
   '/account/id': 'me', '/account/delete': 'me',
   '/wallet': 'me', '/wallet/balance': 'me', '/wallet/rewards': 'me', '/wallet/history': 'me',
