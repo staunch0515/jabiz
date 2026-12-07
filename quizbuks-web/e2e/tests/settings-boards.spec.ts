@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { accessibleInBoth, address, expect, linkIn, mailTo, prepareQuizbuks, signIn, test, verifiedUser } from './support'
+import { accessibleInBoth, address, expect, linkIn, mailTo, prepareQuizbuks, setDark, signIn, test, verifiedUser } from './support'
 import { taker } from './play'
 
 /*
@@ -78,12 +78,16 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
     const prizesMail = page.getByTestId('notify-mail-prizes')
     await expect(prizesMail).toHaveAttribute('aria-checked', 'true')
     await expect(page.getByTestId('notify-mail-invitations')).toBeEnabled()
+    // The board draws these mail cells off until the Taker turns them on (D90).
+    for (const kind of ['replies', 'sponsors', 'platform']) {
+      await expect(page.getByTestId(`notify-mail-${kind}`)).toHaveAttribute('aria-checked', 'false')
+    }
     await shot(page, '㉚ SetNotify', '30-notify-390.png')
     await shot(page, '㉚ SetNotify（整页）', '30-notify-full-390.png', true)
     await accessibleInBoth(page, '㉚ SetNotify')
-    await page.evaluate(() => document.documentElement.classList.add('dark'))
+    await setDark(page, true)
     await shot(page, '㉚ SetNotify（暗）', '30-notify-dark-390.png')
-    await page.evaluate(() => document.documentElement.classList.remove('dark'))
+    await setDark(page, false)
     await prizesMail.click()
     await expect(prizesMail).toHaveAttribute('aria-checked', 'false')
     await page.reload()
