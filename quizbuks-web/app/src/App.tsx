@@ -21,7 +21,7 @@ import {
   useEntryNotices,
 } from '@jabiz/ui'
 import { QueryClientProvider, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, FileText, LogIn, LogOut, Store } from 'lucide-react'
+import { ArrowLeft, FileText, LogIn, Store } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from './messages'
@@ -43,12 +43,12 @@ import { WelcomePage } from './pages/WelcomePage'
 import { AboutPage } from './pages/AboutPage'
 import { OssLicensePage, OssLicensesPage } from './pages/OssLicensesPage'
 import { OSS_LICENSES_PATH, ossLicenseOf } from './pages/ossPaths'
-import { IntroPage, introSeen, rememberSeen } from './pages/IntroPage'
 import { BrandMark, Wordmark } from './qb/Illustrations'
 import { HomeHead, SubHead, usePageHasOwnHead } from './frame/Header'
 import { inboxItemOf, INBOX_PATH } from './inbox/api'
 import { MY_SPONSOR_PATH, MY_SPONSOR_QUERY, readFigures, useMySponsor } from './mysponsor/api'
 import { MySponsorPage } from './mysponsor/MySponsorPage'
+import { afterSignUp, SignUpWelcome } from './pages/SignUpWelcome'
 import { ReferralPage, ReferralsPage } from './referral/ReferralsPage'
 import { ConversationPage, ConversationsPage } from './conversation/ConversationPages'
 import { conversationOf, CONVERSATIONS_PATH } from './conversation/api'
@@ -59,7 +59,6 @@ import { forgetAttempts } from './play/storage'
 import { itemPage } from './routes'
 import { AppFrame } from './frame/AppFrame'
 import { INBOX_REWARDS_PATH, legacyTarget, MY_PASSES_PATH, passShowOf, PRIZES_PATH, SEARCH_PATH, FINISHED_PATH, UNFINISHED_PATH, reviewOf } from './frame/areas'
-import { useSignOut } from './frame/signOut'
 import { PrizesPage } from './pages/PrizesPage'
 import { MyPassesPage } from './pass/MyPassesPage'
 import { pendingRedeem, redeemPath, rememberRedeem } from './redeemReturn'
@@ -189,14 +188,12 @@ function SponsorEntry({ current }: { current: boolean }) {
 /**
  * The frame's head (Q62; Q113 §9.1, P4) for the pages that draw none of their own: the home's (the avatar, the mark in
  * the middle, the filters, a Sponsor's own page and the search at the right), a quiz's start page and a result (the
- * way back and the page's name), the welcome step (the mark, and signing out: it has no "Me"), and the other pages
+ * way back and the page's name), the welcome step (the mark alone, board ㉟b), and the other pages
  * (the way back). A page with an `AreaHeader` draws its own, and this one stands back. The menu that was at its right
  * end is gone (F-F4): scanning is in the bottom menu, the referrals, the appearance and signing out are in "Me".
  */
 function Header({ search = false, welcome = false }: { search?: boolean; welcome?: boolean }) {
-  const { t } = useTranslation(QB)
   const { t: tApp } = useTranslation(APP)
-  const signOut = useSignOut()
   const { path } = useLocation()
   const own = usePageHasOwnHead()
   if (own) return null
@@ -207,13 +204,7 @@ function Header({ search = false, welcome = false }: { search?: boolean; welcome
         {search && <FeedFiltersButton />}
         {/* Q68: a sponsor's own account, for a sponsor only; a dot when something needs them. */}
         {search && <SponsorEntry current={false} />}
-        {/* F-F4: the welcome step has no bottom menu and so no "Me": signing out is here. */}
-        {welcome && (
-          <Button variant="ghost" size="sm" onClick={signOut} data-testid="sign-out">
-            <LogOut aria-hidden />
-            {t('signOut')}
-          </Button>
-        )}
+        {/* Board ㉟b (T3): the welcome step has no 退出登录; signing up is finished there, not left. */}
       </>} />
     )
   }
@@ -520,10 +511,6 @@ function Routes() {
   // way out of another app's browser).
   const frame = (content: ReactNode) => <EntryPages>{content}</EntryPages>
 
-  // Whoever reaches a sign-in, sign-up or mailed-link page knows the app: no introduction afterwards (a verified
-  // address continues to the root and must land on the sign-in, as before Q32).
-  if (path === '/login' || path === '/signup' || path === '/password-reset' || MAIL_PAGES.has(path)
-    || path === UNSUBSCRIBE_PATH) rememberSeen()
   // The blocks of mailed links and of the identity provider's return read the address themselves, once: the token
   // and the code are removed from it right away.
   if (path === UNSUBSCRIBE_PATH) return frame(<MailUnsubscribe brand={brand} search={search} />)
@@ -532,9 +519,12 @@ function Routes() {
   const legacy = legacyTarget(path, search)
   if (legacy) return <Redirect to={legacy} />
   if (MAIL_PAGES.has(path)) {
-    // A new address's link finishes signing up there (Q113f-2): its name, and where the texts are.
+    // A new address's link finishes signing up there (Q113f-2) on board ㉟b itself (T3, platform 17zz46 / D91): the
+    // name asked once, with where one lives and the texts; then the welcome step's own next page.
     return frame(<MailLinkPage {...navigation} page={path.slice('/auth/'.length)} brand={brand}
-      signInPath="/login" passwordResetPath="/password-reset" signUpNote={terms}
+      signInPath="/login" passwordResetPath="/password-reset"
+      signUpTitle={tApp('set.welcome.title')} signUpForm={(step) => <SignUpWelcome step={step} />}
+      onSignedIn={(to) => navigate(afterSignUp(to), { replace: true })}
       // ㉟j: where the passkeys are managed, the row under "Add a passkey".
       passkeysPath={ACCOUNT_SECURITY_PATH}
       // ㉖d: the board's words, and no way back to signing in (whoever has no app has nothing to sign in to here).
@@ -620,8 +610,6 @@ function Routes() {
       initialStep={pending?.step} resumeStep
       onSignedIn={(to) => {
         pendingStep = undefined
-        // Someone who signed in knows the app: no introduction when the session later expires (Q32).
-        rememberSeen()
         navigate(to, { replace: true })
       }} passwordResetPath="/password-reset" signInPath="/login" signUpPath="/signup" tabs
       // Q50 and gap 1: in Chinese the mailed link first (Google, Facebook and LINE do not open in mainland China); in
@@ -641,8 +629,6 @@ function Routes() {
       order={(language) => signInOrder(language, !!unified)} oidcLayout="buttons" emailLink userNameLabel="email"
       passkey />)
   }
-  // A visitor's first time at the root: the introduction (Q32), remembered on the device; then the sign-in.
-  if (!signedIn && path === HOME && !introSeen()) return <IntroPage />
   if (!signedIn) return <Redirect to="/login" />
   return (
     <StepUpProvider {...navigation} securityPath={ACCOUNT_SECURITY_PATH}>

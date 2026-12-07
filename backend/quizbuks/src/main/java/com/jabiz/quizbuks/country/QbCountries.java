@@ -21,6 +21,8 @@ public class QbCountries {
 
     public static final String COUNTRY = "QbCountry";
     public static final String DATASET = "urn:jabiz:dataset:default:QbCountry";
+    /** Every country's code and name, for anybody: the welcome step asks where one lives before the account exists (T3). */
+    public static final String PUBLIC_DATASET = "urn:jabiz:dataset:public:QbCountry";
 
     public static final String CODE_FORMAT = "QB_COUNTRY_CODE_FORMAT";
     public static final String REGIONS_FORMAT = "QB_COUNTRY_REGIONS_FORMAT";
@@ -49,6 +51,20 @@ public class QbCountries {
     @Bean
     EntityDefinition qbCountryEntity() {
         return COUNTRY_ENTITY;
+    }
+
+    /**
+     * The countries as anybody reads them (T3, board ㉟b at the sign-up link, platform 17zz46): the code and the name
+     * only; the regions stay with the signed-in dataset.
+     */
+    @Bean
+    DatasetDefinition qbPublicCountryDataset(@Value("${jabiz.storage.default-pool-ref:default}") String poolRef) {
+        return DatasetDefinition.define(PUBLIC_DATASET, d -> d
+            .targetEntityType(COUNTRY)
+            .publicRead(p -> p.allRows().fields("code", "name"))
+            .permissions(QbPermissions.COUNTRY_READ, QbPermissions.SETUP)
+            .policy(p -> p.readOnly(true).allowTimeTravel(false))
+            .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));
     }
 
     @Bean

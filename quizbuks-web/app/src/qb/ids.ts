@@ -110,6 +110,8 @@ export const LEGAL = {
   accept: 'QB_CONSENT_ACCEPT',
   /** Anonymous (`GET /api/public/queries/{id}`). */
   publicLegal: 'qb.public.legal',
+  /** Every country's code and name, for the welcome step at the sign-up link (T3, ㉟b). */
+  publicCountries: 'qb.public.countries',
   publicLegalVersion: 'qb.public.legal-version',
   publicLegalHistory: 'qb.public.legal-history',
   publicFaq: 'qb.public.faq',

@@ -45,17 +45,24 @@ test('a new Taker continues with the address and finishes signing up at the link
   expect(link.pathname).toBe('/taker/auth/email-link')
   expect(link.searchParams.get('to')).toBe('/taker/history')
   await page.goto(link.pathname + link.search)
-  const finish = page.getByTestId('complete-sign-up')
-  await expect(finish).toBeVisible()
-  await expect(page.getByTestId('complete-sign-up-note')).toContainText(/accept these/i)
+  // T3 (board ㉟b at the link, platform D91): the welcome step is signing up's last step, so the name is asked once;
+  // no 完成注册 of the platform's own.
+  await expect(page.getByTestId('welcome')).toBeVisible()
+  await expect(page.getByTestId('complete-sign-up')).toHaveCount(0)
+  await expect(page.getByTestId('profile-name')).toHaveCount(1)
+  await expect(page.getByTestId('sign-out')).toHaveCount(0)
   await accessibleInBoth(page, 'app finish signing up')
-  // A name is needed; nothing is opened without it (the link stays good).
-  await finish.locator('button[type="submit"]').click()
-  await expect(page.getByText('Enter a name')).toBeVisible()
-  await page.getByTestId('complete-sign-up-name').fill('Nao')
-  await finish.locator('button[type="submit"]').click()
-  // Signed in: the welcome step first (country and terms), with the name given.
-  await expect(page).toHaveURL(/\/welcome/)
+  // A name and the texts are needed; nothing is opened without them (the link stays good).
+  await expect(page.getByTestId('profile-save')).toBeDisabled()
+  await page.getByTestId('profile-name').fill('Nao')
+  if (await page.getByTestId('profile-terms').count()) {
+    await expect(page.getByTestId('profile-save')).toBeDisabled()
+    await page.getByTestId('profile-terms').click()
+  }
+  await page.getByTestId('profile-save').click()
+  // Signed in and the profile saved: the link's own page, not the welcome step again.
+  await expect(page).toHaveURL(/\/history$/)
+  await page.goto('/taker/account/profile')
   await expect(page.getByTestId('profile-name')).toHaveValue('Nao')
 })
 

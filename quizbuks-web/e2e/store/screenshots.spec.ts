@@ -154,10 +154,10 @@ async function photograph(chromium: Browser, request: APIRequestContext, languag
   const page = await context.newPage()
   const home = `/taker/?shell=${device.shell}`
 
-  // The introduction a newcomer sees first (Q32), in the phone's language.
+  // What a newcomer sees first: the sign-in (㉞; the introduction's slides are gone, T3), in the phone's language.
   await page.goto(home)
-  await expect(page.getByTestId('intro')).toBeVisible()
-  await shoot(page, dir, '1-intro')
+  await expect(page.getByTestId('continue-email')).toBeVisible()
+  await shoot(page, dir, '1-sign-in')
 
   // The sign-in page is English (signIn's placeholders); the app is then switched to the language and reopened
   // as the store app opens it.
