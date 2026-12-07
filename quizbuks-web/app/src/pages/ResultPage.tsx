@@ -26,6 +26,10 @@ import { useTranslation } from 'react-i18next'
 import { ContactSponsor } from '../conversation/ConversationPages'
 import { reviewPath } from '../frame/areas'
 import { EntityLead } from '../frame/PageLead'
+import { useHideNav } from '../frame/Header'
+import { mapPath } from '../maps/paths'
+import { BrandMark } from '../qb/Illustrations'
+import { brandName } from '../become/messages'
 import { ResultInstallOffer } from '../install'
 import { APP } from '../messages'
 import { PassButton } from '../pass/PassDialog'
@@ -450,6 +454,8 @@ export function DigitalPrize({ digital, attemptId, outcome }: { digital: Digital
 
 /** The gold card of the reward (board ③): 16 px corners, the reward's colour for its edge and a tint of it behind. */
 const CARD = 'border-qb-reward bg-qb-reward/10 flex flex-col gap-3 rounded-[16px] border p-3.5'
+/** T2 (㊹c ㉕c): the platform's own quiz pays nothing: its box is the quiet ground of the boards, not the prize's beige. */
+const OFFICIAL_CARD = 'bg-primary/5 flex flex-col gap-3 rounded-[16px] p-3.5'
 
 /**
  * A prize to collect at the Sponsor's place, as board ③ draws it: its name (the first sentence of what the Sponsor
@@ -549,7 +555,7 @@ function OtherReward({ outcome, survey, attemptId, lit, official = false }: { ou
     return <p className="text-sm font-bold" data-testid="result-reward" data-status="NONE">{t('result.nonePassed')}</p>
   }
   return (
-    <div className={cn(CARD, inner)} data-testid="result-reward-card">
+    <div className={cn(official && !body ? OFFICIAL_CARD : CARD, inner)} data-testid="result-reward-card">
       {body ?? (official ? null : (
         <p className="text-sm font-bold" data-testid="result-reward" data-status="NONE">{t('result.nonePassed')}</p>
       ))}
@@ -798,7 +804,23 @@ export function ResultView({ data, submitted, publication, country, slow, automa
     ? (publication?.nodeGates ?? []).map(gateOfParam).filter((gate) => gate !== null) : []
   const gateRows = gates.map((gate) => ({ title: t('become.gates.opened', { what: t(`become.gates.${gate}`) }),
     hint: t(`become.gates.${gate}Hint`) }))
-  const lit = lighting.state === 'NONE' ? null : <LitGains lighting={lighting} slow={slow} gates={gateRows} />
+  // T2 (㊹c ㉕c): the platform's own quiz stands alone (no bottom menu) and reads as the platform's, the way on inside
+  // its box; the foot is the explanations and the platform's map.
+  useHideNav(official)
+  const brand = brandName(i18n.language)
+  const gateAction = gates.includes('sponsor-apply') ? (
+    <Link to={BECOME_SPONSOR_PATH} data-testid="result-gate-action"
+      className="bg-foreground text-background dark:bg-primary dark:text-primary-foreground mt-1 flex h-[46px] items-center justify-center rounded-full text-base font-bold no-underline">
+      {t('become.gates.apply')}
+    </Link>
+  ) : gates.includes('scholar') ? (
+    <Link to="/" data-testid="result-gate-action"
+      className="bg-foreground text-background dark:bg-primary dark:text-primary-foreground mt-1 flex h-[46px] items-center justify-center rounded-full text-base font-bold no-underline">
+      {t('become.gates.goHome')}
+    </Link>
+  ) : null
+  const lit = lighting.state === 'NONE' ? null : <LitGains lighting={lighting} slow={slow} gates={gateRows}
+    official={official ? { brand, action: gateAction } : undefined} />
   const failed = !survey && !outcome.passed
   // Q57: a sound for the result just submitted in this tab (not for an old result opened from the history).
   const cue: SoundCue | null = !submitted ? null
@@ -809,12 +831,17 @@ export function ResultView({ data, submitted, publication, country, slow, automa
   return (
     <section className="flex flex-1 flex-col" aria-labelledby="result-title" data-testid="result">
       <SoundOnce cue={cue} />
-      <EntityLead id="result-title" avatar={<LeadAvatar avatar={publication?.sponsorAvatar ?? null}
-        name={sponsor ?? name ?? '?'} />} name={sponsor ?? name ?? t('result.title')}
-        note={data.submittedAt ? t('result.lead', { when: monthDay(data.submittedAt, i18n.language, true) }) : undefined}
-        to={publication?.sponsorHandle ? sponsorPagePath(publication.sponsorHandle) : undefined}
-        actions={data.publicationId ? <ShareButton publicationId={data.publicationId} name={name} /> : undefined} />
-      {sponsor && name && (
+      {official ? (
+        <EntityLead id="result-title" square avatar={<BrandMark className="size-full" />} name={brand}
+          note={data.submittedAt ? t('result.lead', { when: monthDay(data.submittedAt, i18n.language, true) }) : undefined} />
+      ) : (
+        <EntityLead id="result-title" avatar={<LeadAvatar avatar={publication?.sponsorAvatar ?? null}
+          name={sponsor ?? name ?? '?'} />} name={sponsor ?? name ?? t('result.title')}
+          note={data.submittedAt ? t('result.lead', { when: monthDay(data.submittedAt, i18n.language, true) }) : undefined}
+          to={publication?.sponsorHandle ? sponsorPagePath(publication.sponsorHandle) : undefined}
+          actions={data.publicationId ? <ShareButton publicationId={data.publicationId} name={name} /> : undefined} />
+      )}
+      {(sponsor || official) && name && (
         <p className="mt-1.5 text-[17px] leading-snug font-bold" data-testid="result-name">{name}</p>
       )}
       <div className="border-border mt-3.5 border-t" aria-hidden />
@@ -879,15 +906,15 @@ export function ResultView({ data, submitted, publication, country, slow, automa
           </ol>
         </section>
       )}
-      {publication && !failed && <div className="pb-3"><ShareCard publication={publication} /></div>}
-      {publication && sponsor && data.publicationId && (
+      {publication && !failed && !official && <div className="pb-3"><ShareCard publication={publication} /></div>}
+      {publication && sponsor && data.publicationId && !official && (
         <SponsorMore publicationId={data.publicationId} now={now} sponsor={sponsor} handle={publication.sponsorHandle ?? null}
           country={country} />
       )}
       <div className="flex flex-col gap-3 pt-4 pb-4">
         <ResultInstallOffer />
         {/* Q82: a completed attempt may write to the Sponsor about it. */}
-        {publication && <ContactSponsor publicationId={data.publicationId} company={publication.sponsorCompany ?? null} />}
+        {publication && !official && <ContactSponsor publicationId={data.publicationId} company={publication.sponsorCompany ?? null} />}
       </div>
       {/* The foot (decision 5): right on the bottom menu (its height is `--bottom-bar-offset`); on a short page (③b) at the bottom of the
           screen all the same (`mt-auto` in a page as tall as the screen), not right under the content. */}
@@ -899,15 +926,16 @@ export function ResultView({ data, submitted, publication, country, slow, automa
             {t('result.review')}
           </Link>
         )}
-        {gates.includes('sponsor-apply') ? (
-          <Link to={BECOME_SPONSOR_PATH} data-testid="result-gate-action"
-            className="bg-foreground text-background flex h-12 flex-1 items-center justify-center rounded-full text-base font-bold no-underline">
-            {t('become.gates.apply')}
+        {official ? (
+          // T2 (㊹c ㉕c): the way on is inside the box; the foot leads to the platform's map.
+          <Link to={mapPath(lighting.treeId ?? publication?.treeId ?? '')} data-testid="result-map"
+            className="border-qb-outline bg-background text-foreground flex h-12 flex-1 items-center justify-center rounded-full border text-base font-bold no-underline">
+            {t('result.seeMap')}
           </Link>
         ) : (
-          <Link to="/" data-testid={gates.includes('scholar') ? 'result-gate-action' : 'result-feed'}
+          <Link to="/" data-testid="result-feed"
             className="bg-foreground text-background flex h-12 flex-1 items-center justify-center rounded-full text-base font-bold no-underline">
-            {gates.includes('scholar') ? t('become.gates.goHome') : t('result.feed')}
+            {t('result.feed')}
           </Link>
         )}
       </div>
