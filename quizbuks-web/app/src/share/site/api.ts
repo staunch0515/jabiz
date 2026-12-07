@@ -14,6 +14,7 @@ export const SITE_TEMPLATE = {
   replyTime: 'qb.app.sponsor-reply-time',
   contrib: 'qb.app.sponsor-contrib',
   achievements: 'qb.app.sponsor-achievements',
+  tierLocked: 'qb.app.sponsor-tier-locked',
 } as const
 
 const num = (value: unknown) => {
@@ -221,4 +222,18 @@ export async function readSiteAchievements(handle: string): Promise<SiteAchievem
     progress: list(row.progress, (p) => ({ item: String(p.item ?? ''), done: num(p.done), need: num(p.need) })),
     conditionOf: list(row.conditionOf, nodeOf),
   }))
+}
+
+/** ㉑d: what a level opens, as two numbers only (the quizzes in progress that want it lit before answering, their highest reward). */
+export interface LevelQuizzes {
+  going: number
+  topReward: number
+}
+
+/** ㉑d: by node of one of the Sponsor's maps, the quizzes in progress it opens, counted on the server. */
+export async function readLevelQuizzes(request: { handle: string; treeId: string; at: string
+  country: string | null }): Promise<Map<string, LevelQuizzes>> {
+  const rows = (await runQuery<Record<string, unknown>>(SITE_TEMPLATE.tierLocked, { params: { handle: request.handle,
+    treeId: request.treeId, at: request.at, country: request.country }, limit: 200 })).items
+  return new Map(rows.map((row) => [String(row.nodeId), { going: num(row.going), topReward: num(row.topReward) }]))
 }

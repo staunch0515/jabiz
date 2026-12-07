@@ -63,13 +63,21 @@ function ContribPlaceholder() {
   )
 }
 
+/** ㉑c: the month the Sponsor joined, without the year when it is this year (in the reader's zone): "12月", else "2025年3月". */
+export function joinedText(joinedAt: string, at: string, language: string, zone = pageZone()): string {
+  const year = (iso: string) => new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: zone }).format(new Date(iso))
+  const thisYear = year(joinedAt) === year(at)
+  // Chinese and Japanese say the month by its number ("12月", not "十二月"); English by its name.
+  const month = language.startsWith('en') || !thisYear ? 'long' : 'numeric'
+  return new Intl.DateTimeFormat(language, { ...(thisYear ? {} : { year: 'numeric' }), month, timeZone: zone })
+    .format(new Date(joinedAt))
+}
+
 export function ContribView({ handle, at, contrib }: { handle: string; at: string; contrib: SponsorContrib }) {
   const { t } = useTranslation(APP)
   const language = i18n.language
   const brand = BRAND.names[language.slice(0, 2) as 'en' | 'zh' | 'ja'] ?? BRAND.name
-  const joined = contrib.joinedAt
-    ? new Intl.DateTimeFormat(language, { year: 'numeric', month: 'long' }).format(new Date(contrib.joinedAt))
-    : null
+  const joined = contrib.joinedAt ? joinedText(contrib.joinedAt, at, language) : null
   const nums: { key: string; value: string; label: string; tone?: 'pass' | 'gold' }[] = [
     { key: 'attempts', value: bigNumber(contrib.attempts, language), label: t('site.contrib.attempts') },
     { key: 'passes', value: bigNumber(contrib.passes, language), label: t('site.contrib.passes'), tone: 'pass' },

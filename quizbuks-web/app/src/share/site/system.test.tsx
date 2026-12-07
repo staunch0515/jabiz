@@ -8,7 +8,7 @@ import '../../messages'
 import type { FeedCard } from '../../qb/play'
 import { skillMap } from '../../qb/tree/skill'
 import { graphOf, statesOf } from '../../qb/tree/states'
-import { bigNumber, ContribView, monthLabel } from './ContribTab'
+import { bigNumber, ContribView, joinedText, monthLabel } from './ContribTab'
 import { howOf, ladderOf, SystemTab } from './SystemTab'
 import type { SiteAchievement, SponsorContrib } from './api'
 
@@ -68,7 +68,6 @@ describe('board ㉑d 体系: the ladder (pure)', () => {
   it('names a level of the ladder as one to be, and counts what is missing as achievements only when all are', () => {
     expect(ladder.tiers[1].condition.map((w) => w.key)).toEqual(['cond.tier', 'cond.achievement', 'cond.achievement'])
     expect(ladder.tiers[2].missing).toEqual({ key: 'missingAchievements', params: { count: 1 } })
-    expect(ladder.tiers.map((tier) => tier.going)).toEqual([2, 1, 1])
   })
 })
 
@@ -99,8 +98,10 @@ function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 }
 
+const LOCKED: Rows = [{ nodeId: 'basic', going: 2, topReward: 300 }, { nodeId: 'high', going: 2, topReward: 800 }]
+
 function server(achievements: Rows, maps: Rows = [{ treeId: 'tiers', ownerKind: 'SPONSOR', name: zh('茶客层级'),
-  nodes: 3, litNodes: 2, kind: 'TIERS' }]) {
+  nodes: 3, litNodes: 2, kind: 'TIERS' }], locked: Rows = LOCKED) {
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
     const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin))
     const path = decodeURIComponent(new URL(request.url, window.location.origin).pathname)
@@ -114,6 +115,8 @@ function server(achievements: Rows, maps: Rows = [{ treeId: 'tiers', ownerKind: 
       case '/api/queries/qb.app.feed':
         return json(200, { items: [{ publicationId: 'p1', name: '古树茶入门', treeNodeId: 'basic' },
           { publicationId: 'p2', name: '滇红', treeNodeId: 'basic' }], offset: 0, limit: 200 })
+      case '/api/queries/qb.app.sponsor-tier-locked':
+        return json(200, { items: locked, offset: 0, limit: 200 })
       case '/api/queries/qb.app.sponsor-achievements':
         return json(200, { items: achievements, offset: 0, limit: 200 })
       default:
@@ -157,20 +160,64 @@ describe('board ㉑d 体系', () => {
     server(ACHIEVEMENTS)
     render(wrap(<SystemTab handle={HANDLE} company={COMPANY} country="JP" at={AT} />))
     const tiers = await screen.findByTestId('site-system-tiers')
-    expect(within(tiers).getByRole('heading', { level: 2 })).toHaveTextContent('茶客层级')
-    expect(tiers).toHaveTextContent('技能树 · 3 个点，决定你能看、能答哪些')
-    expect(within(tiers).getByTestId('site-system-current')).toHaveTextContent('你现在是中级茶客')
+    // The title and its line on one line (wrapping when long).
+    const head = within(tiers).getByTestId('site-system-head')
+    expect(within(head).getByRole('heading', { level: 2 })).toHaveTextContent('茶客层级')
+    expect(head).toHaveTextContent('茶客层级技能树 · 3 个点，决定你能看、能答哪些')
+    expect(head).toHaveClass('flex-wrap', 'items-baseline')
+    // The level card: 你现在是 and the level large in the main colour, the bar one piece per level.
+    const current = within(tiers).getByTestId('site-system-current')
+    expect(current).toHaveTextContent('你现在是中级茶客')
+    expect(within(current).getByTestId('site-system-current-name')).toHaveClass('text-primary')
+    expect(within(current).getByTestId('site-system-progress').querySelectorAll('[data-lit]'))
+      .toHaveLength(3)
+    expect(within(current).getByTestId('site-system-progress').querySelectorAll('[data-lit="true"]')).toHaveLength(2)
     expect(screen.getByTestId('site-system-next')).toHaveTextContent('得到成就「茶园半熟人」，然后答这里的知识问答合格，就是高级茶客。')
     const rows = within(tiers).getAllByTestId('site-system-tier')
     expect(rows.map((row) => within(row).getByRole('heading').textContent)).toEqual(['初级茶客', '中级茶客', '高级茶客'])
     expect(within(rows[0]).getByTestId('site-system-tier-state')).toHaveTextContent('9月18日点亮')
     expect(within(rows[0]).getByTestId('site-system-tier-going')).toHaveTextContent('初级茶客以上能答 · 2 个进行中')
+    expect(within(rows[0]).getByTestId('site-system-tier-going')).toHaveAttribute('href',
+      `/s/${HANDLE}?tab=publications&filter=live`)
+    expect(rows.map((row) => row.dataset.state)).toEqual(['lit', 'lit', 'missing'])
+    // 差条件: the ring with the number still missing, not the lock.
+    expect(within(rows[2]).getByTestId('site-system-tier-mark').querySelector('[data-state]'))
+      .toHaveAttribute('data-state', 'MISSING')
+    expect(within(rows[2]).getByTestId('glyph-missing')).toHaveTextContent('1')
     expect(within(rows[1]).getByTestId('site-system-tier-condition'))
       .toHaveTextContent('条件：是初级茶客，有成就「普洱茶入门」，有成就「滇红入门」')
     expect(within(rows[2]).getByTestId('site-system-tier-state')).toHaveTextContent('差 1 个成就')
     expect(within(rows[2]).getByTestId('site-system-tier-exclusive'))
-      .toHaveTextContent('高级茶客专享。成为高级茶客后才能看到、才能答。')
+      .toHaveTextContent('高级茶客专享 2 个进行中，最高值 800 学分。成为高级茶客后才能看到、才能答。')
+    expect(within(rows[2]).getByTestId('site-system-tier-exclusive')).toHaveClass('border-dashed')
     await expectAccessible(tiers)
+  })
+
+  it('says only how to see them when nothing is going at a level not reached', async () => {
+    server(ACHIEVEMENTS, undefined, [])
+    render(wrap(<SystemTab handle={HANDLE} company={COMPANY} country="JP" at={AT} />))
+    const rows = within(await screen.findByTestId('site-system-tiers')).getAllByTestId('site-system-tier')
+    expect(within(rows[2]).getByTestId('site-system-tier-exclusive'))
+      .toHaveTextContent(/^成为高级茶客后才能看到、才能答。$/)
+  })
+
+  it('draws a knowledge map at the page\'s width, one link to its page, with the legend and the marks\' help', async () => {
+    server(ACHIEVEMENTS, [{ treeId: 'mountain', ownerKind: 'SPONSOR', name: zh('茶山'), nodes: 3, litNodes: 2,
+      kind: 'KNOWLEDGE' }])
+    render(wrap(<SystemTab handle={HANDLE} company={COMPANY} country="JP" at={AT} />))
+    const section = await screen.findByTestId('site-system-map')
+    expect(within(section).getByTestId('site-system-head')).toHaveTextContent('茶山技能树 · 3 个技能点')
+    const tree = await within(section).findByTestId('site-system-map-tree')
+    expect(tree).toHaveAttribute('href', '/maps/mountain')
+    expect(tree.querySelector('svg')).toHaveAttribute('width', '100%')
+    expect(within(tree).getAllByTestId('site-system-map-node').filter((n) => n.dataset.kind === 'node')).toHaveLength(3)
+    // Nothing to move, zoom or turn here: that is the map's page.
+    expect(within(section).queryByTestId('global-zoom-controls')).toBeNull()
+    expect(within(section).queryByTestId('global-direction')).toBeNull()
+    expect(within(section).queryByTestId('global-hint')).toBeNull()
+    expect(within(section).getByTestId('state-legend')).toBeInTheDocument()
+    expect(within(section).getByTestId('site-system-map-marks')).toHaveAccessibleName('图上的记号是什么意思')
+    await expectAccessible(section)
   })
 
   it('lists the achievements: how many, which the reader has, how each is got and which level asks for it', async () => {
@@ -181,11 +228,23 @@ describe('board ㉑d 体系', () => {
     expect(section).toHaveTextContent('点亮哪张图的技能点得到的、按答题记录得到的都算，都可以是任何一张图的条件。')
     const [puer, old] = within(section).getAllByTestId('site-system-achievement')
     expect(within(puer).getByTestId('site-system-achievement-state')).toHaveTextContent('你已得到')
+    // Earned: a pale gold fill in a gold ring, not solid gold.
+    expect(within(puer).getByTestId('site-system-achievement-mark')).toHaveClass('bg-qb-reward/15', 'border-qb-reward')
+    expect(within(puer).getByTestId('site-system-achievement-mark')).not.toHaveClass('bg-qb-reward')
     expect(within(puer).getByTestId('site-system-achievement-how')).toHaveTextContent('点亮「普洱生茶与熟茶」')
     expect(within(puer).getByTestId('site-system-achievement-condition')).toHaveTextContent('中级茶客的条件')
     expect(within(old).getByTestId('site-system-achievement-state')).toHaveTextContent('21 人得到')
     expect(within(old).getByTestId('site-system-achievement-how'))
-      .toHaveTextContent('答题记录：在云岭茶舍（样板）答完 20 次（你 6）')
+      .toHaveTextContent('答题记录：在云岭茶舍（样板）答完 20 次（你 6 次）')
+  })
+
+  it('says the reader\'s own count only on an achievement not yet earned', async () => {
+    server([{ achievementId: 'regular', name: zh('常客'), held: true, holders: 3, grantedBy: '[]',
+      recordRule: JSON.stringify({ finished: 5 }), progress: JSON.stringify([{ item: 'finished', done: 7, need: 5 }]),
+      conditionOf: '[]' }], [])
+    render(wrap(<SystemTab handle={HANDLE} company={COMPANY} country="JP" at={AT} />))
+    const row = await screen.findByTestId('site-system-achievement')
+    expect(within(row).getByTestId('site-system-achievement-how')).toHaveTextContent(/^答题记录：在云岭茶舍（样板）答完 5 次$/)
   })
 
   it('says so when the Sponsor has no map and no achievement', async () => {
@@ -211,6 +270,11 @@ const CONTRIB: SponsorContrib = {
 }
 
 describe('board ㉑c 贡献', () => {
+  it('says the year only when the Sponsor joined before this one', () => {
+    expect(joinedText(local(12, 1), AT, 'zh')).toBe('12月')
+    expect(joinedText(local(3, 10).replace('2026', '2025'), AT, 'zh')).toBe('2025年3月')
+  })
+
   it('colours a number only when it is not 0', () => {
     render(wrap(<ContribView handle={HANDLE} at={AT} contrib={{ ...CONTRIB, prizes: 0, passes: 0 }} />))
     expect(screen.getByTestId('site-contrib-prizes').querySelector('.text-qb-reward-foreground')).toBeNull()
@@ -219,7 +283,8 @@ describe('board ㉑c 贡献', () => {
 
   it('draws when it joined, the six numbers, the months with the busiest, and the publications answered most', async () => {
     render(wrap(<ContribView handle={HANDLE} at={AT} contrib={CONTRIB} />))
-    expect(screen.getByTestId('site-contrib-since')).toHaveTextContent('12')
+    // This year's month without the year (the board: 12月加入…).
+    expect(screen.getByTestId('site-contrib-since')).toHaveTextContent(/^3月加入.* · 发布了 12 次$/)
     const numbers = screen.getByTestId('site-contrib-numbers')
     expect(within(numbers).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       '28.6 万答题人次', '1,204合格人次', '5.8 万奖励折合学分', '310送出奖品', '96颁发成就', '3,400点亮技能'])

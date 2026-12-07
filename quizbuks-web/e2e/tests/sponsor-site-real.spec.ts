@@ -6,7 +6,7 @@ import { operatorTree } from './tree'
 import { png, query, upload } from './content'
 import { fundedSponsor, taker, untilLive } from './play'
 import { livePublication, publishedPage, savedBasics } from './sponsor-pages'
-import { expect, expectAccessible, prepareQuizbuks, run, signIn, test } from './support'
+import { expect, expectAccessible, linkIn, mailTo, prepareQuizbuks, run, signIn, test, unique } from './support'
 
 /*
  * T4 (boards ㉑ ㉑b ㉑e ㉑f ㉑g, taker canvas v226): a Sponsor's site walked in the real app, no route mocked. The
@@ -36,7 +36,7 @@ const zh = (text: string) => ({ zh: text })
 
 /** A graph of the Sponsor's, put in effect as the editor does: saved, submitted, approved by its operator. */
 async function inEffect(request: APIRequestContext, token: string, name: string, kind: 'TIERS' | 'KNOWLEDGE',
-  nodes: object[]): Promise<string> {
+  nodes: object[]): Promise<{ treeId: string; nodeIds: Record<string, string> }> {
   const tree = await run(request, token, 'QB_TREE_CREATE', { ownerKind: 'SPONSOR', name: zh(name) })
   const saved = await run(request, token, 'QB_TREE_DRAFT_SAVE', { treeId: tree.treeId, baseRevision: tree.revision,
     name: zh(name), kind, nodes })
@@ -46,7 +46,7 @@ async function inEffect(request: APIRequestContext, token: string, name: string,
   await run(request, reviewer, 'APPROVAL_DECIDE', { requestId: submitted.approvalRequestId, decision: 'APPROVE' })
   await expect.poll(async () => (await operatorTree(request, reviewer, String(tree.treeId)))?.currentVersionId ?? null,
     { message: `${name} is in effect`, timeout: 30_000 }).not.toBeNull()
-  return String(tree.treeId)
+  return { treeId: String(tree.treeId), nodeIds: saved.nodeIds as Record<string, string> }
 }
 
 /**
@@ -75,6 +75,18 @@ test('boards ㉑ ㉑b ㉑e ㉑f: a taker comes from the result to the Sponsor\'s
   await savedBasics(request, sponsor.token, { displayName: '林', company: '云岭茶舍（样板）',
     intro: '我们在西双版纳的布朗山下做茶十二年，只收自家合作茶农的古树和台地鲜叶。', avatar: null })
   const handle = await publishedPage(request, sponsor.token, '山头的味道，寄到你手上。')
+  // ㉑f: the company verified by its mail domain (F-M3), approved by the Sponsor's operator: 已实名认证 · <域名>.
+  const domain = `${unique('yunling-').toLowerCase().replace(/[^a-z0-9-]/g, '')}.example`
+  await run(request, sponsor.token, 'QB_SPONSOR_VERIFICATION_SUBMIT', { companyName: '云岭茶舍', domain,
+    confirmAddress: `info@${domain}` })
+  const confirmMail = await mailTo(request, `info@${domain}`, /./)
+  await run(request, sponsor.token, 'QB_SPONSOR_VERIFICATION_CONFIRM', {
+    token: linkIn(confirmMail.text, '/company/verification/confirm').searchParams.get('token') })
+  const verifier = await reviewerFor(request, sponsor.token)
+  const [verification] = await query(request, verifier, 'qb.admin.sponsor-verifications', { domain })
+  await run(request, verifier, 'APPROVAL_DECIDE', { requestId: verification.approvalRequestId, decision: 'APPROVE' })
+  await expect.poll(async () => (await query(request, verifier, 'qb.admin.sponsor-verifications', { domain }))[0]
+    ?.status, { message: 'the company is verified', timeout: 30_000 }).toBe('APPROVED')
   const image = await upload(request, sponsor.token, 'qb.sponsor-page-image', 'image.png', 'image/png',
     png(256, [200, 170, 120]))
   for (const [name, price] of [['2024 春茶 · 古树普洱饼 357g', 168], ['品鉴杯 · 白瓷 2 只装', 39]] as const) {
@@ -90,16 +102,25 @@ test('boards ㉑ ㉑b ㉑e ㉑f: a taker comes from the result to the Sponsor\'s
     description: zh('在云岭茶舍答完一次'), recordRule: { finished: 1 } })
   const old = await run(request, sponsor.token, 'QB_ACHIEVEMENT_SAVE', { name: zh('老茶客'),
     description: zh('在云岭茶舍答完 20 次'), recordRule: { finished: 20 } })
-  await inEffect(request, sponsor.token, '茶客层级', 'TIERS', [
+  const ladder = await inEffect(request, sponsor.token, '茶客层级', 'TIERS', [
     { key: 'basic', name: zh('初级茶客'), description: zh('知道普洱、滇红是怎么来的。'),
       condition: { op: 'ALL', items: [{ achievement: regular.achievementId }] } },
     { key: 'middle', name: zh('中级茶客'), description: zh('分得清古树与台地、生茶与熟茶。'),
       condition: { op: 'ALL', items: [{ node: 'basic' }, { achievement: old.achievementId }] } },
+    { key: 'high', name: zh('高级茶客'), description: zh('能说出山头、年份和仓储的门道。'),
+      condition: { op: 'ALL', items: [{ node: 'middle', beforeAnswer: true }, { passed: true }] } },
   ])
   await inEffect(request, sponsor.token, '茶山', 'KNOWLEDGE', [
     { key: 'gt', name: zh('古树茶'), condition: { op: 'ALL', items: [{ passed: true }] } },
     { key: 'tr', name: zh('土壤'), condition: { op: 'ALL', items: [{ passed: true }] } },
+    { key: 'hb', name: zh('海拔与气候'), condition: { op: 'ALL', items: [{ node: 'gt', beforeAnswer: true }, { passed: true }] } },
+    { key: 'cz', name: zh('采摘季节'), condition: { op: 'ALL', items: [{ node: 'hb' }, { passed: true }] } },
+    { key: 'nf', name: zh('茶农的一天'), condition: { op: 'ALL', items: [{ node: 'tr', beforeAnswer: true }, { passed: true }] } },
   ])
+  // A quiz for 中级茶客 and up (高级's, which wants 中级 lit before answering): the taker below sees only how many are
+  // going and the highest reward.
+  await livePublication(request, sponsor, '高级茶客品鉴', { treeId: ladder.treeId, treeNodeId: ladder.nodeIds.high },
+    { language: 'zh' })
   const me = await taker(request, '林')
   await untilLive(request, me.token, leaf)
   await untilLive(request, me.token, habits)
@@ -176,14 +197,33 @@ test('boards ㉑ ㉑b ㉑e ㉑f: a taker comes from the result to the Sponsor\'s
   // ㉑d 体系: the ladder (初级 lit by the achievement the pass gave), the knowledge map, the achievements.
   await site.getByTestId('site-tab-system').click()
   const tiers = site.getByTestId('site-system-tier')
-  await expect(tiers).toHaveCount(2)
+  await expect(tiers).toHaveCount(3)
   await expect(tiers.first()).toHaveAttribute('data-state', 'lit')
-  await expect(site.getByTestId('site-system-current')).toContainText('初级茶客')
+  await expect(site.getByTestId('site-system-current')).toContainText('你现在是初级茶客')
+  await expect(tiers.nth(1)).toHaveAttribute('data-state', 'missing')
+  await expect(tiers.nth(1).getByTestId('glyph-missing')).toHaveText('1')
+  await expect(tiers.nth(1).getByTestId('site-system-tier-exclusive'))
+    .toHaveText(/^中级茶客专享\s1\s个进行中，最高值\s[\d,]+\s学分。成为中级茶客后才能看到、才能答。$/)
+  // 高级: the level before is not lit, so the lock; nothing wants it lit yet.
+  await expect(tiers.nth(2)).toHaveAttribute('data-state', 'locked')
+  await expect(tiers.nth(2).getByTestId('site-system-tier-exclusive')).toHaveText('成为高级茶客后才能看到、才能答。')
+  // The bound quiz's name never reaches the page of a taker below the level.
+  await expect(site).not.toContainText('高级茶客品鉴')
   await expect(site.getByTestId('site-system-next')).toContainText('得到成就「老茶客」，就是中级茶客。')
-  await expect(site.getByTestId('site-system-map-lit')).toHaveText('你点亮了 0 个，还差 2 个')
+  await expect(site.getByTestId('site-system-map-lit')).toHaveText('你点亮了 0 个，还差 5 个')
+  // The whole map at the page's width, nothing cut off at 390 px, one link to its page.
+  const tree = site.getByTestId('site-system-map-tree')
+  await expect(tree.getByTestId('site-system-map-node')).toHaveCount(5)
+  const box = (await tree.boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(390)
+  const help = (await site.getByTestId('site-system-map-marks').boundingBox())!
+  expect(help.x + help.width).toBeLessThanOrEqual(390)
   await expect(site.getByTestId('site-system-achievements')).toContainText('颁发 2 种，你得到 1 种')
   await expect(site.getByTestId('site-system-achievement').filter({ hasText: '老茶客' }))
-    .toContainText('答题记录：在云岭茶舍（样板）答完 20 次（你 1）')
+    .toContainText('答题记录：在云岭茶舍（样板）答完 20 次（你 1 次）')
+  await expect(site.getByTestId('site-system-achievement').filter({ hasText: '常客' }).first()
+    .getByTestId('site-system-achievement-how')).toHaveText('答题记录：在云岭茶舍（样板）答完 1 次')
   await expectAccessible(page, 'app sponsor site ㉑d')
   await shots(page, '㉑d SponsorSystem', 'SponsorSystem')
 
@@ -191,6 +231,7 @@ test('boards ㉑ ㉑b ㉑e ㉑f: a taker comes from the result to the Sponsor\'s
   await site.getByTestId('site-tab-about').click()
   await expect(site.getByTestId('site-about-story')).toContainText('布朗山')
   await expect(site.getByTestId('site-about-website')).toContainText('example.com')
+  await expect(site.getByTestId('site-about-verified')).toContainText(`已实名认证 · ${domain}`)
   await expectAccessible(page, 'app sponsor site ㉑f')
   await shots(page, '㉑f SponsorAbout', 'SponsorAbout')
   await site.getByTestId('site-about-message').click()
