@@ -6046,6 +6046,20 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 
 **17zz44 状态**：开发中（`1.3/phase-17zz44-signup-session-handoff`）。
 
+### 17zz45 缺省不寄的通知（2026-12-07，QuizBuks 画板 ㉚：学者的"答过的发起方"与"平台消息"缺省为关）
+
+**缘由**：通知的偏好只记"关闭"，没有办法声明一种只寄给自己开启了的人的通知。决策 D90（不取代任何决策）；线内兼容；无迁移。
+
+| # | 内容 |
+|---|---|
+| 17zz45-1 | core：`MailTemplate.Builder.offByDefault()`（只限列在偏好中的 NOTIFICATION）、`PushTemplate.Builder.offByDefault()`，`subscribedByDefault()`；旧的构造函数照旧为缺省开启。`MailTemplateTest`、`PushTemplateTest` |
+| 17zz45-2 | runtime：偏好的读出（邮件与推送）没有选择时给出模板的缺省、删除的行视为没有选择；`SEC_MAIL_PREFERENCE_SET` / `SEC_PUSH_PREFERENCE_SET` 只写与缺省不同的选择；`DeliverMail`、`DeliverPush` 按"选择，否则缺省"跳过。18 §5.6、§5.7 |
+| 17zz45-3 | 示范：`commerce.offers`（邮件与推送，门户，缺省为关；三语消息）。测试：`MailIT`（没有选择即跳过、开启后寄出、退订链接再关）、`PushIT`（列为关、开启后推送、再关）、`MailPreferencesIT` 的列出 |
+
+未包括：QuizBuks 的"答过的发起方"与"平台消息"（同步后的 QuizBuks PR 中做）。
+
+**17zz45 状态**：开发中（`1.3/phase-17zz45-off-by-default`）。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |
