@@ -547,8 +547,8 @@ steps:
 
   - note: >-
       Board ㉚ (T2): Sponsor A sends a notice to the takers of the publication in Japan. The minute's job tells the
-      takers who submitted one of A's publications (U1 and U2), once each; U3, whose attempt was only expired, is not
-      among them, nor is A.
+      takers who finished an attempt of one of A's publications, once each: U1 and U2 submitted, and U3's attempt was
+      finished by the expiry with its saved answer. A, the sender, is not told.
     verifyEmail: "${a}"
   - actor: { id: "${a}", permissions: [qb.broadcast.write] }
     process: QB_BROADCAST_SAVE@latest
@@ -560,7 +560,7 @@ steps:
     input: { broadcastId: "${notice}", baseRevision: "${noticeRevision}" }
     expectOutput: { status: SENT }
   - advanceClock: PT1M
-  - runJob: { job: qb.broadcast-notify, items: { succeeded: 2 } }
+  - runJob: { job: qb.broadcast-notify, items: { succeeded: 3 } }
   - note: The next minute tells nobody again.
     advanceClock: PT1M
   - runJob: { job: qb.broadcast-notify, items: { succeeded: 0 } }

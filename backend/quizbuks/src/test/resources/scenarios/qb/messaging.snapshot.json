@@ -1,6 +1,6 @@
 {
   "scenario" : "Announcements",
-  "asOf" : "2026-10-01T03:00:00Z",
+  "asOf" : "2026-10-01T03:02:00Z",
   "entities" : {
     "QbBroadcast" : [ {
       "broadcastId" : "#uuid:1",
@@ -68,6 +68,38 @@
       "effectStartTime" : "2026-10-01T01:00:00Z",
       "createdTime" : "2026-10-01T01:00:00Z",
       "processSeqId" : "#op:1"
+    }, {
+      "broadcastId" : "#uuid:3",
+      "senderKind" : "PLATFORM",
+      "senderId" : "content-admin",
+      "audience" : "APP",
+      "type" : "NOTICE",
+      "title" : {
+        "en" : "New feature"
+      },
+      "body" : {
+        "en" : "Skill maps."
+      },
+      "targetMode" : "ALL",
+      "regions" : null,
+      "targetCount" : null,
+      "publicationId" : null,
+      "scheduledAt" : null,
+      "expiresAt" : "2026-10-31T03:00:00Z",
+      "status" : "SENT",
+      "sentAt" : "2026-10-01T03:00:00Z",
+      "audienceCount" : "2",
+      "cancelReason" : null,
+      "withdrawnAt" : null,
+      "withdrawnBy" : null,
+      "withdrawReason" : null,
+      "sourceKey" : null,
+      "revision" : "2",
+      "editedAt" : "2026-10-01T03:00:00Z",
+      "versionNo" : 2,
+      "effectStartTime" : "2026-10-01T03:00:00Z",
+      "createdTime" : "2026-10-01T03:00:00Z",
+      "processSeqId" : "#op:3"
     } ],
     "QbBroadcastFeed" : [ {
       "broadcastId" : "#uuid:1",
@@ -109,34 +141,72 @@
       "expiresAt" : "2026-10-31T01:00:00Z",
       "live" : true,
       "version" : 1
+    }, {
+      "broadcastId" : "#uuid:3",
+      "senderKind" : "PLATFORM",
+      "senderId" : "content-admin",
+      "audience" : "APP",
+      "type" : "NOTICE",
+      "targetMode" : "ALL",
+      "regions" : null,
+      "publicationId" : null,
+      "title" : {
+        "en" : "New feature"
+      },
+      "body" : {
+        "en" : "Skill maps."
+      },
+      "sentAt" : "2026-10-01T03:00:00Z",
+      "expiresAt" : "2026-10-31T03:00:00Z",
+      "live" : true,
+      "version" : 1
     } ],
     "QbBroadcastSchedule" : [ ],
     "QbBroadcastReceipt" : [ {
-      "receiptId" : "#uuid:3",
-      "userId" : "#uuid:4",
+      "receiptId" : "#uuid:4",
+      "userId" : "#uuid:5",
       "broadcastId" : "#uuid:1",
       "readAt" : "2026-10-01T03:00:00Z",
       "clickedAt" : null,
       "version" : 1
     }, {
-      "receiptId" : "#uuid:5",
-      "userId" : "#uuid:4",
+      "receiptId" : "#uuid:6",
+      "userId" : "#uuid:5",
       "broadcastId" : "#uuid:2",
       "readAt" : "2026-10-01T03:00:00Z",
       "clickedAt" : null,
       "version" : 1
     } ],
     "QbInboxState" : [ {
-      "userId" : "#uuid:4",
+      "userId" : "#uuid:5",
       "readAllBefore" : null,
       "readThrough" : "2026-10-01T02:50:00Z",
       "promoOff" : false,
       "version" : 2
     }, {
-      "userId" : "#uuid:6",
+      "userId" : "#uuid:7",
       "readAllBefore" : null,
       "readThrough" : null,
       "promoOff" : true,
+      "version" : 1
+    } ],
+    "QbBroadcastNotified" : [ {
+      "notifiedId" : "#uuid:8",
+      "broadcastId" : "#uuid:3",
+      "userId" : "#uuid:7",
+      "notifiedAt" : "2026-10-01T03:01:00Z",
+      "version" : 1
+    }, {
+      "notifiedId" : "#uuid:9",
+      "broadcastId" : "#uuid:2",
+      "userId" : "#uuid:5",
+      "notifiedAt" : "2026-10-01T03:01:00Z",
+      "version" : 1
+    }, {
+      "notifiedId" : "#uuid:10",
+      "broadcastId" : "#uuid:3",
+      "userId" : "#uuid:5",
+      "notifiedAt" : "2026-10-01T03:01:00Z",
       "version" : 1
     } ]
   }
