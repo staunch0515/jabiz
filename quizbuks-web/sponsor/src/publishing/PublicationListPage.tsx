@@ -40,12 +40,11 @@ const groupOf = (status: PublicationStatus): PublicationGroup =>
  * first; the others the last changed first); nothing when it has none. Past {@link GROUP_SIZE} rows, a button shows
  * the whole group page by page.
  */
-function Group({ group, q, now, onAll }: { group: Exclude<PublicationGroup, 'ended'>; q: string; now: Date;
-  onAll: () => void }) {
+function Group({ group, now, onAll }: { group: Exclude<PublicationGroup, 'ended'>; now: Date; onAll: () => void }) {
   const { t } = useTranslation(SPONSOR)
   const rows = useQuery({
-    queryKey: [...PUBLICATIONS_QUERY, 'group', group, q],
-    queryFn: () => searchPublications({ q, statuses: PUBLICATION_GROUPS[group], offset: 0, limit: GROUP_SIZE,
+    queryKey: [...PUBLICATIONS_QUERY, 'group', group],
+    queryFn: () => searchPublications({ statuses: PUBLICATION_GROUPS[group], offset: 0, limit: GROUP_SIZE,
       sorts: [group === 'live' ? { field: 'endAt', asc: true } : { field: 'editedAt', asc: false }] }),
   })
   const label = t(`rows.publications.${group}`)
@@ -135,6 +134,10 @@ export function PublicationListPage() {
   }
   const chips = CHIPS.map((key) => ({ key, label: t(`rows.publications.${key}`), count: countOf(key) }))
   const rows = flat.data?.items ?? []
+  // Q119w: a search's first rows replace the groups only once they come (no empty list meanwhile); until the rows
+  // shown are the ones asked for, the results say they are busy.
+  const showGroups = grouped || (flat.isPending && chip === 'all' && !exposureLow && !exact)
+  const busy = search !== q || (!grouped && (flat.isPending || flat.isPlaceholderData))
   const label = t('publishing.list.table')
 
   return (
@@ -171,36 +174,38 @@ export function PublicationListPage() {
           </Button>
         </p>
       )}
-      {grouped ? (
-        allCount === 0
-          ? <div className="py-6 text-center"><EmptyState testId="publications-empty">{t('publishing.list.none')}</EmptyState></div>
-          : (
-            <div className="flex flex-col gap-6" data-testid="publication-groups">
-              <Group group="live" q={q} now={now} onAll={() => choose('live')} />
-              <Group group="scheduled" q={q} now={now} onAll={() => choose('scheduled')} />
-              <Group group="draft" q={q} now={now} onAll={() => choose('draft')} />
-              {endedCount > 0 && (
-                <Button variant="outline" className="self-start rounded-full" data-testid="publication-show-ended"
-                  onClick={() => choose('ended')}>
-                  {t('rows.publications.showEnded', { count: endedCount })}
-                </Button>
-              )}
-            </div>
-          )
-      ) : flat.isError
-        ? <PageState kind="error" description={tQb('failed')}
-          action={<Button variant="outline" onClick={() => void flat.refetch()}>{tQb('retry')}</Button>} />
-        : flat.isPending ? <RowsLoading label={label} />
-          : rows.length === 0 ? <p className="text-muted-foreground py-6 text-center">{t('publishing.list.noMatch')}</p>
+      <div className="flex flex-col gap-4" aria-busy={busy} data-testid="publication-results">
+        {showGroups ? (
+          allCount === 0
+            ? <div className="py-6 text-center"><EmptyState testId="publications-empty">{t('publishing.list.none')}</EmptyState></div>
             : (
-              <>
-                <RowList label={label} testId="publication-rows" className={flat.isPlaceholderData ? 'opacity-60' : undefined}>
-                  {rows.map((row) => <PublicationRowItem key={row.publicationId} publication={row} now={now}
-                    menu={<PublicationRowMenu row={row} />} />)}
-                </RowList>
-                <RowPager pageIndex={pageIndex} pageSize={PAGE_SIZE} total={flat.data?.total} onPage={setPageIndex} />
-              </>
-            )}
+              <div className="flex flex-col gap-6" data-testid="publication-groups">
+                <Group group="live" now={now} onAll={() => choose('live')} />
+                <Group group="scheduled" now={now} onAll={() => choose('scheduled')} />
+                <Group group="draft" now={now} onAll={() => choose('draft')} />
+                {endedCount > 0 && (
+                  <Button variant="outline" className="self-start rounded-full" data-testid="publication-show-ended"
+                    onClick={() => choose('ended')}>
+                    {t('rows.publications.showEnded', { count: endedCount })}
+                  </Button>
+                )}
+              </div>
+            )
+        ) : flat.isError
+          ? <PageState kind="error" description={tQb('failed')}
+            action={<Button variant="outline" onClick={() => void flat.refetch()}>{tQb('retry')}</Button>} />
+          : flat.isPending ? <RowsLoading label={label} />
+            : rows.length === 0 ? <p className="text-muted-foreground py-6 text-center">{t('publishing.list.noMatch')}</p>
+              : (
+                <>
+                  <RowList label={label} testId="publication-rows" className={flat.isPlaceholderData ? 'opacity-60' : undefined}>
+                    {rows.map((row) => <PublicationRowItem key={row.publicationId} publication={row} now={now}
+                      menu={<PublicationRowMenu row={row} />} />)}
+                  </RowList>
+                  <RowPager pageIndex={pageIndex} pageSize={PAGE_SIZE} total={flat.data?.total} onPage={setPageIndex} />
+                </>
+              )}
+      </div>
     </section>
   )
 }

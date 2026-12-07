@@ -58,9 +58,10 @@ test('a Sponsor builds a map, its operator approves it, and a Taker lights a nod
   await item.getByTestId('skill-before-answer').focus()
   await page.keyboard.press('Space')
   await expect(item.getByTestId('skill-before-answer')).toHaveAttribute('aria-pressed', 'true')
+  // Saved first (Q119w): checked while the draft saves, 「提交审核」 was caught fading in from disabled (dark: 4.49).
+  await expect(page.getByTestId('skill-submit')).toBeEnabled({ timeout: 15_000 })
   await accessibleInBoth(page, 'sponsor map editor')
   await picture(page, 'sponsor-editor')
-  await expect(page.getByTestId('skill-submit')).toBeEnabled({ timeout: 15_000 })
   await expect(panel.getByTestId('skill-node-problems')).toHaveCount(0)
   await page.getByTestId('skill-submit').click()
   await expect(page.getByTestId('skill-withdraw')).toBeVisible()

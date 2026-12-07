@@ -26,7 +26,7 @@ import {
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleCheck, RefreshCw } from 'lucide-react'
 import { SectionCard, SectionOutline, type EditorSection, type SectionMark } from '../editor/EditorSections'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DIFFICULTIES, readVersions, searchQuizzes, type Difficulty } from '../content/api'
 import { QUIZZES_QUERY, versionsQuery } from '../content/paths'
@@ -269,7 +269,6 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   const [carried] = useState(() => (publicationId ? carriedForms.get(publicationId) ?? null : null))
   const [form, setForm] = useState<PublicationForm>(() => carried ?? formOf(detail))
   const formNow = useRef(form)
-  useEffect(() => { formNow.current = form })
   // Q119c: one section open at a time; what was typed is saved when it closes.
   const [open, setOpen] = useState<DraftSection | null>(initialSection)
   const [dirty, setDirty] = useState(carried !== null)
@@ -277,6 +276,14 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   // and the next save follows a pause in the typing.
   const edits = useRef(0)
   const [edited, setEdited] = useState(0)
+  // A new draft once its first save answered (its id, and the change count it saved): until the page opens the saved
+  // draft, every change is carried there too, as typing goes on while the list is read again (Q119w, CI 「Access draft」).
+  const created = useRef<{ publicationId: string; at: number } | null>(null)
+  useLayoutEffect(() => {
+    formNow.current = form
+    const made = created.current
+    if (made && edits.current !== made.at) carriedForms.set(made.publicationId, form)
+  })
   const touch = () => {
     edits.current += 1
     setEdited(edits.current)
@@ -491,7 +498,10 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
         tiers: f.tiers.map((tier) => ({ ...tier, tierId: ids.get(tier.key) ?? tier.tierId })) })
       setForm(withIds)
       // A new draft changed while its first save ran: the saved draft's page goes on from what is typed.
-      if (!publicationId && edits.current !== at) carriedForms.set(saved.publicationId, withIds(formNow.current))
+      if (!publicationId) {
+        created.current = { publicationId: saved.publicationId, at }
+        if (edits.current !== at) carriedForms.set(saved.publicationId, withIds(formNow.current))
+      }
       await queryClient.invalidateQueries({ queryKey: PUBLICATIONS_QUERY })
       const next = then === 'next' && open ? nextSection(open) : open
       if (!publicationId) {

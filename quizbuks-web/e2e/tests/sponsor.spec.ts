@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { completeQuiz } from './content'
 import { approvedSponsor, decideReview, openSection, publicationIdIn, publicationOf, saveAndCheck, typeTime } from './publishing'
-import { expect, openArea, prepareQuizbuks, signIn, test, unique } from './support'
+import { expect, openArea, prepareQuizbuks, searchPublications, signIn, test, unique } from './support'
 
 /**
  * Publishing in the sponsor console (docs/quizbuks/plans/QP-pages.md, QP3b): an approved sponsor's quiz version through
@@ -161,15 +161,14 @@ test('a Sponsor publishes a quiz version through review and runs the publication
   expect(Date.parse(String(copy.startAt))).toBeGreaterThan(Date.now())
   // Q119p (S10): a draft is deleted from its row's 「···」 on the list.
   await page.goto('/sponsor/publications')
-  await page.getByTestId('publication-search').fill(`${name} again`)
-  // The search refreshes the list after a pause: wait for it, or the refresh closes the menu.
+  await searchPublications(page, `${name} again`)
   await expect(page.getByTestId('publication-row')).toHaveCount(1)
   const copyRow = page.locator(`[data-testid="publication-row"][data-publication="${copyId}"]`)
   await copyRow.getByTestId('publication-menu').click()
   await page.getByTestId('publication-menu-delete').click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
   await expect(copyRow).toHaveCount(0)
-  await page.getByTestId('publication-search').fill(name)
+  await searchPublications(page, name)
   await expect(page.getByTestId('publication-row')).toHaveCount(1)
   await expect(page.getByTestId('publication-row')).toHaveAttribute('data-publication', publicationId)
 

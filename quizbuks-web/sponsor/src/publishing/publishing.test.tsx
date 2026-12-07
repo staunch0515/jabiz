@@ -1,11 +1,12 @@
 import { configureClient, session } from '@jabiz/client'
+import { QueryClient } from '@tanstack/react-query'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { DRAFT_SECTIONS, type DraftSection } from './sections'
-import { shareLink } from './paths'
+import { PUBLICATIONS_QUERY, shareLink } from './paths'
 import '../messages'
 
 // The QR code (Q21) is drawn by `qrcode`; jsdom has no canvas, so the drawing is mocked and the files are checked.
@@ -54,6 +55,8 @@ interface Server {
   tiers?: Record<string, unknown>[]
   /** Holds the answers to searches of the quizzes (with `q`) until it resolves. */
   quizSearch?: Promise<void>
+  /** Q119w: held answers of the publications searched by name. */
+  publicationSearch?: Promise<void>
   versions?: Record<string, unknown>[]
   /** The sponsor's reward methods setting (Q22); none means the platform's Kudos only. */
   methods?: string
@@ -235,6 +238,7 @@ function server(options: Server = {}) {
       case '/api/dictionaries/urn:jabiz:dict:quizbuks:publication-end-reason':
         return json(200, [{ code: 'EXPIRED', label: 'End time reached' }])
       case '/api/queries/qb.sponsor.publications': {
+        if ((body as { params?: { q?: string } } | null)?.params?.q) await options.publicationSearch
         // Q119a: the list asks by a group of states (`in`); the rows of those states answer.
         const states = ((body as { filters?: { op: string; values?: string[] }[] } | null)?.filters ?? [])
           .find((filter) => filter.op === 'in')?.values
@@ -357,6 +361,28 @@ describe('the publication list', () => {
     await userEvent.type(screen.getByTestId('publication-search'), 'cof')
     await waitFor(() => expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.publications'
       && (p.body.params as Record<string, unknown>)?.q === 'cof')).toBe(true))
+  })
+
+  it('keeps the groups while a search runs, and says the results are busy until its rows come (Q119w)', async () => {
+    // CI (sponsor.spec): a row's menu was opened on the groups before the search had applied, then replaced.
+    let answer = () => {}
+    server({ publicationSearch: new Promise<void>((resolve) => { answer = resolve }) })
+    window.history.replaceState(null, '', '/publications')
+    render(<App />)
+    const results = await screen.findByTestId('publication-results')
+    await within(await screen.findByTestId('publication-group-live')).findByTestId('publication-row')
+    expect(results).toHaveAttribute('aria-busy', 'false')
+    await userEvent.type(screen.getByTestId('publication-search'), 'cof')
+    // Typed, then asked: busy throughout, the groups' rows on screen (never an empty list).
+    expect(results).toHaveAttribute('aria-busy', 'true')
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    expect(results).toHaveAttribute('aria-busy', 'true')
+    expect(screen.getByTestId('publication-groups')).toBeInTheDocument()
+    expect(screen.getAllByTestId('publication-row')).toHaveLength(1)
+    answer()
+    await waitFor(() => expect(results).toHaveAttribute('aria-busy', 'false'))
+    expect(screen.queryByTestId('publication-groups')).toBeNull()
+    expect(within(screen.getByTestId('publication-rows')).getAllByTestId('publication-row')).toHaveLength(1)
   })
 
   it('groups the running, scheduled and draft ones, each saying its time, with the ended a press away', async () => {
@@ -1311,6 +1337,42 @@ describe('the reward method (Q22)', () => {
     await openSection('name')
     await userEvent.type(screen.getByTestId('publication-name'), ' two')
     answer()
+    await waitFor(() => expect(window.location.pathname).toBe('/publications/p1'))
+    expect(await screen.findByTestId('publication-name')).toHaveValue('Cash week two')
+    await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(2), { timeout: 4000 })
+    expect(processCalls('QB_PUBLICATION_SAVE')[1]).toMatchObject({ publicationId: 'p1', name: 'Cash week two' })
+  }, 30_000)
+
+  it('keeps what is typed after a new draft\'s first save answers, before its page opens (Q119w)', async () => {
+    // CI (a11y, 「Access draft」): the name typed between the save's answer and the saved draft's page was lost.
+    let release = () => {}
+    let held = false
+    const invalidate = QueryClient.prototype.invalidateQueries
+    vi.spyOn(QueryClient.prototype, 'invalidateQueries').mockImplementation(async function (this: QueryClient,
+      ...args: Parameters<QueryClient['invalidateQueries']>) {
+      const done = invalidate.apply(this, args)
+      // The list read again after the first save: held, so the page stays the new draft's meanwhile.
+      if (!held && JSON.stringify(args[0]?.queryKey) === JSON.stringify(PUBLICATIONS_QUERY)) {
+        held = true
+        await new Promise<void>((resolve) => { release = resolve })
+      }
+      return done
+    })
+    let answer = () => {}
+    const first = { ...saved(4), wait: new Promise<void>((resolve) => { answer = resolve }) }
+    const { processCalls } = server({ processes: { QB_PUBLICATION_SAVE: [first, saved(5)] } })
+    window.history.replaceState(null, '', '/publications/new')
+    render(<App />)
+    await openSection('name')
+    await userEvent.type(screen.getByTestId('publication-name'), 'Cash week')
+    await next()
+    await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1), { timeout: 10_000 })
+    await openSection('name')
+    answer()
+    await waitFor(() => expect(held).toBe(true))
+    expect(window.location.pathname).toBe('/publications/new')
+    await userEvent.type(screen.getByTestId('publication-name'), ' two')
+    release()
     await waitFor(() => expect(window.location.pathname).toBe('/publications/p1'))
     expect(await screen.findByTestId('publication-name')).toHaveValue('Cash week two')
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(2), { timeout: 4000 })
