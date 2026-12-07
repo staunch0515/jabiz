@@ -103,7 +103,8 @@ export function BillsSection({ focus = false }: { focus?: boolean }) {
                   ? t('money.bills.unpaid', { amount: formatYen(month.owed, lang) })
                   : t(`money.bills.states.${month.state}`)}
               </span>
-              <span className="col-start-2 row-start-3 flex items-center justify-end gap-1">
+              {/* Fixed widths for the state (120px, as the board) and the buttons, so the totals stay in one column whether or not 付清 is shown. */}
+              <span className="col-start-2 row-start-3 flex items-center justify-end gap-1 md:flex-[0_0_8rem]">
                 {month.state === 'UNPAID' && month.openInvoices > 0 && (
                   <Button size="sm" className="rounded-full" disabled={pay.isPending}
                     aria-busy={pay.isPending && pay.variables === month.period ? true : undefined}

@@ -55,12 +55,18 @@ test('a month owed is one row with its total and kind, paid with 付清, and has
   await expect(page.getByTestId('wallet-credit-notes')).toHaveCount(0)
   await accessibleInBoth(page, 'sponsor bills, a month owed')
   if (SHOTS) await billShots(page, SHOTS, 'S28-unpaid')
+  // The totals stay in one column at 1440 whether or not the row has 付清 (the state and buttons have fixed widths).
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const amount = row.getByTestId('money-bill-amount')
+  const xWithPay = (await amount.boundingBox())!.x
 
   // Cash in the fee account (the automatic payment is off at first launch): 付清 pays the month.
   await fund(request, sponsor.token, 2000)
   await row.getByTestId('money-bill-pay').click()
   await expect(row.getByTestId('money-bill-state')).toHaveText('已付')
   await expect(row.getByTestId('money-bill-pay')).toHaveCount(0)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  expect((await amount.boundingBox())!.x).toBeCloseTo(xWithPay, 0)
   expect((await months(request, sponsor.token, next))[0]).toMatchObject({ state: 'PAID', owed: 0 })
   if (SHOTS) await billShots(page, SHOTS, 'S28-paid')
 })
