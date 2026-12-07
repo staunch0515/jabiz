@@ -160,6 +160,11 @@ class RedemptionIT extends PlayItSupport {
                 .containsEntry("takerName", "Taker JP"));
         assertThat(rows("qb.app.redemptions", mei.token(), Map.of("open", true))).isEmpty();
         assertThat(rows("qb.app.redemptions", mei.token(), Map.of())).hasSize(1);
+        // T1 ⑯e: the history says the day it was collected ("11月2日已领").
+        assertThat(rows("qb.app.history", mei.token(), Map.of("at", clock.instant().toString()))).anySatisfy(row -> {
+            assertThat(row).containsEntry("attemptId", mei.attemptId()).containsEntry("redeemStatus", "REDEEMED");
+            assertThat(at(row.get("redeemedAt"))).isEqualTo(clock.instant());
+        });
         assertThat(rows("qb.admin.redemptions", methodsAdmin(), Map.of("q", "Taker JP"))).hasSizeGreaterThanOrEqualTo(1);
 
         // Expired: the scan says so; the next code issued drops the expired one.

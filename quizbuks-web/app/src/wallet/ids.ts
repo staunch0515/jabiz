@@ -21,6 +21,8 @@ export const WALLET_TEMPLATE = {
   bankAccount: 'qb.app.bank-account',
   /** Q58: the Kudos by reward method. */
   kudos: 'qb.app.kudos',
+  /** T1 ⑯c: where each reward paid by the platform stands (held, free to transfer, transferred). */
+  platformRewardStates: 'qb.app.platform-reward-states',
 } as const
 
 /** Dictionaries, labelled by the server in the request's language. */

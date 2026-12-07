@@ -31,7 +31,7 @@ import {
   type LedgerRow,
   type TakerWallet,
 } from './api'
-import { KUDOS_QUERY, PeriodSwitch, usePeriod } from './KudosOverview'
+import { KUDOS_QUERY, PeriodSwitch, usePeriod } from './KudosMethodPage'
 import { kudosPath, readKudos, totalOf, type KudosRow } from './kudos'
 import './messages'
 import './pageMessages'

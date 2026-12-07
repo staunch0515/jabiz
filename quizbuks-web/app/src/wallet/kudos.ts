@@ -73,3 +73,26 @@ export function kudosMethodOf(path: string): RewardMethod | null {
   const match = /^\/wallet\/kudos\/([A-Z_]+)$/.exec(path)
   return match && (METHODS as readonly string[]).includes(match[1]) ? (match[1] as RewardMethod) : null
 }
+
+/** Where a reward paid by the platform stands (T1 ⑯c; template `qb.app.platform-reward-states`). */
+export type PlatformRewardState = 'HELD' | 'TRANSFERABLE' | 'TRANSFERRED'
+
+export interface PlatformReward {
+  /** What came into the wallet: the reward less the commission. */
+  amount: number
+  state: PlatformRewardState
+  /** HELD by its age: when it is free; null when a dispute holds it. */
+  freeFrom: string | null
+}
+
+/** The states of these attempts' rewards paid by the platform, by attempt; one not paid yet is absent. */
+export async function readPlatformRewards(attempts: string[], at: string): Promise<Map<string, PlatformReward>> {
+  if (attempts.length === 0) return new Map()
+  const page = await runQuery<Record<string, unknown>>(WALLET_TEMPLATE.platformRewardStates,
+    { params: { at, attempts }, limit: attempts.length })
+  return new Map(page.items.map((row) => [String(row.attemptId), {
+    amount: number(row.amount),
+    state: String(row.state) as PlatformRewardState,
+    freeFrom: row.freeFrom === null || row.freeFrom === undefined ? null : String(row.freeFrom),
+  }]))
+}

@@ -59,5 +59,18 @@ for (const appearance of ['light', 'dark'] as const) {
     const row = wallet.getByTestId('ledger-row').filter({ hasText: name })
     await expect(row.getByTestId('ledger-amount')).toHaveText('+500')
     await expectAccessible(page, at('app Kudos (T1 ⑯)'))
+
+    // ⑯c: the platform's row opens its page; the reward is there with where it stands, the row to its result.
+    await wallet.getByTestId('kudos-PLATFORM').click()
+    await expect(page).toHaveURL(/\/taker\/wallet\/kudos\/PLATFORM$/)
+    const method = page.getByTestId('kudos-method')
+    await expect(method.getByRole('heading', { level: 1 })).toHaveText('Kudos paid by the platform')
+    await expect(page.getByTestId('header-back')).toHaveCount(0)
+    await expect(method.getByTestId('kudos-method-earned')).toHaveText('500')
+    const reward = method.getByTestId('kudos-reward').filter({ hasText: name })
+    await expect(reward.getByTestId('kudos-reward-line'))
+      .toHaveText(/^500\sKudos · (Held, can be paid out from .+|Can be paid out|Here)$/)
+    await expect(reward.getByTestId('kudos-reward-open')).toHaveAttribute('href', /\/taker\/result\//)
+    await expectAccessible(page, at('app Kudos paid by the platform (T1 ⑯c)'))
   })
 }

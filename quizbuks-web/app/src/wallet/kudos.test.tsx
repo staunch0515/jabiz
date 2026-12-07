@@ -124,7 +124,8 @@ describe('the wallet\'s Kudos by method (Q58)', () => {
     const page = await screen.findByTestId('kudos-method')
     expect(within(page).getByRole('heading', { level: 1 })).toHaveTextContent('Cash from the Sponsor')
     expect(await within(page).findByTestId('kudos-reward')).toHaveTextContent('Cash quiz')
-    expect(within(page).getByTestId('history-cash')).toHaveAttribute('data-status', 'CONFIRMED')
+    expect(within(page).getByTestId('kudos-reward')).toHaveAttribute('data-state', 'CONFIRMED')
+    expect(within(page).getByTestId('kudos-reward-line')).toHaveTextContent('Received ¥200 (worth 200 Kudos)')
     // Only this method's rewards, and the period chosen stays.
     expect(bodies('qb.app.history').at(-1)).toMatchObject({
       filters: [{ field: 'rewardStatus', op: 'in', values: ['CASH'] }] })
