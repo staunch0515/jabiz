@@ -156,8 +156,10 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
     await page.route('**/api/auth/mail/unsubscribe', (route) => route.fulfill({ json: answer }))
     await page.route('**/api/auth/mail/resubscribe', (route) => route.fulfill({ json: answer }))
     for (const appearance of ['light', 'dark'] as const) {
-      await page.goto('/taker/mail/unsubscribe?token=board-unsubscribe-token')
+      // Read when the page loads: set before going there.
       await setAppearance(page, appearance)
+      await page.goto('/taker/mail/unsubscribe?token=board-unsubscribe-token')
+      await expect(page.locator('html')).toHaveClass(appearance === 'dark' ? /dark/ : /^(?!.*dark)/)
       await expect(page.getByTestId('unsubscribe-state')).toHaveAttribute('data-state', 'done')
       await expect(page.getByRole('heading', { level: 2 })).toHaveText('不再寄这类邮件了')
       await expect(page.getByTestId('unsubscribe-text')).toHaveText('「发起方的新知识问答」不再寄到 y***@example.com。')
@@ -169,6 +171,7 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
         appearance === 'light' ? '30b-unsubscribe-390.png' : '30b-unsubscribe-dark-390.png')
     }
     await setAppearance(page, 'light')
+    await page.goto('/taker/mail/unsubscribe?token=board-unsubscribe-token')
     await page.getByTestId('unsubscribe-undo').click()
     await expect(page.getByTestId('unsubscribe-state')).toHaveAttribute('data-state', 'restored')
     await expect(page.getByRole('heading', { level: 2 })).toHaveText('会继续寄这类邮件')

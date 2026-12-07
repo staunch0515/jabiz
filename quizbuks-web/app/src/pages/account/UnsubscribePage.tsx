@@ -3,7 +3,8 @@ import { Button, EntryLayout, MailUnsubscribe, type MailUnsubscribeResult } from
 import { Trans, useTranslation } from 'react-i18next'
 import { Bone, Loading } from '../../frame/Placeholder'
 import { APP } from '../../messages'
-import { LinkRow } from './SettingsRow'
+import { ChevronRight } from 'lucide-react'
+import { Link } from '../../qb/router'
 import './unsubscribeTexts'
 
 /** ㉚ 通知: where the row under the answer leads; signed out, through the sign-in and back. */
@@ -58,12 +59,18 @@ function Answer({ state, displayName, address, undo }: MailUnsubscribeResult) {
         </Button>
       )}
       {state !== 'working' && (
-        <div className="border-border border-t">
-          <LinkRow ruled testId="unsubscribe-settings" title={t('unsub.settings')} hint={t('unsub.settingsHint')}
-            to={signedIn ? NOTIFY_PATH : `/login?next=${encodeURIComponent(NOTIFY_PATH)}`} />
-        </div>
+        // ㉚b: one row between two lines, as wide as the text; the whole row is the link (no loose text links).
+        <Link to={signedIn ? NOTIFY_PATH : `/login?next=${encodeURIComponent(NOTIFY_PATH)}`}
+          data-testid="unsubscribe-settings"
+          className="border-border hover:bg-accent/60 flex items-center gap-3 border-y py-3.5">
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="text-[15px] leading-snug font-bold">{t('unsub.settings')}</span>
+            <span className="text-muted-foreground text-[13px] leading-snug">{t('unsub.settingsHint')}</span>
+          </span>
+          <ChevronRight aria-hidden className="text-muted-foreground size-[18px] shrink-0" />
+        </Link>
       )}
-      <p className="text-muted-foreground mt-auto pt-6 text-[13px] leading-normal" data-testid="unsubscribe-foot">
+      <p className="text-muted-foreground text-[13px] leading-normal" data-testid="unsubscribe-foot">
         {t('unsub.foot')}
       </p>
     </EntryLayout>
