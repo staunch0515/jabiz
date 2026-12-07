@@ -63,6 +63,7 @@ import { LibraryActions } from '../assets/LibraryActions'
 import { DifficultyField, type Difficulty } from './Difficulty'
 import { AiQuestionsPanel } from '../ai/AiQuestionsPanel'
 import { optionLetter, questionsLine, rateLine } from './editorSummary'
+import { DotParts } from '../rows/DotParts'
 import './editorMessages'
 
 interface OptionDraft {
@@ -583,9 +584,7 @@ export function QuestionsPanel({ survey = false, language, count: quizCount, qui
           <span className="text-muted-foreground text-sm" data-testid="questions-summary">
             {/* Each part on one line when it fits ("2 题还没写解析" not split), the parts wrapping between them. */}
             <span data-testid="questions-count">
-              {questionsLine(t, count, summary.data, survey).split(' · ').map((part, index) => (
-                <span key={index}>{index > 0 && ' · '}<span className="whitespace-nowrap">{part}</span></span>
-              ))}
+              <DotParts line={questionsLine(t, count, summary.data, survey)} />
             </span>
           </span>
         </div>

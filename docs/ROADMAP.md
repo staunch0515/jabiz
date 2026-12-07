@@ -5504,6 +5504,7 @@ QuizBuks 的 #545、#546、#547 用了 43.5–45 分钟，#545 到点被取消�
 | 17zz13-2 | `tools/ci/test-timings.py`：由一次运行的 JUnit 结果写出 `test-timings.txt`（jqwik 容器的时长跨整个运行，改计其测试之和）；离线测试 `tools/test/test-timings.test.sh`（`app-paths` 作业） |
 | 17zz13-3 | `ci.yml`：`build-application-shard` 三片（matrix，`fail-fast: false`）；第 1 片跑应用模块的 `check`（含 `platformCheck`、`spaCheck`），其余跑 `test`；报告的 artifact 按片命名；汇总作业 `build-application` 在全部分片成功时成功、分片被跳过时跳过，分支保护的必需检查名不变 |
 | 17zz13-4 | 时限：各片暂留 75 分钟；分片稳定后改为 40 分钟（另一个 PR） |
+| 17zz13-5 | （2026-12-07 补）`ci.yml`：每片无论成败都上传各类的 JUnit 结果（`test-results-shard-<i>`，只含 `TEST-*.xml`，留 7 天）：`test-timings.txt` 由一次绿的运行的三个 artifact 重新生成。缘由：QuizBuks 的时间表停在 11 月 12 日（387 / 537 个类），其余按类名分配，分片漂到 24–37 分钟并数次撞上 40 分钟时限；本机的用时是 CI 的 0.6–5.8 倍，不能用来分片，而 CI 此前只在失败时留下结果 |
 
 **验收**：平台分支上 `build-application` 不运行，分片在应用分支上验证：QuizBuks 的同步 PR（带 `backend/quizbuks/test-timings.txt`）三片都绿、各约 15–20 分钟，汇总检查名为 `build-application`；
 `TestShardsTest`（解析、读表、分配、每个类恰在一片、嵌套类）；本地 `:core:test` 分三片跑出的类与不分片完全相同。
@@ -6012,7 +6013,22 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 
 未包括：S1a ③ 手机上品牌栏不显示要点（`panel` 样式手机条的既定排列，17zz39）；QuizBuks 使用这些选项（同步后应用另做）。
 
-**17zz42 状态**：开发中（`1.3/phase-17zz42-entry-form-options`）。
+**17zz42 状态**：完成（#906）。
+
+### 17zz43 入口页的警示色与手机上的要点（2026-12-07，QuizBuks Q119t：画板 S2-6、S1a ③）
+
+**缘由**：17zz42 之后发起方入口页与画板只差两处，都在平台的模板里：链接不能用时标题上的「!」画板为暖橙（`#fbe9d6` 底、`#8a3b00`），平台固定为红色；
+画板 S1a 在 390 宽时品牌栏叠在卡片上方并列出三条 ✓ 要点，`panel` 样式的手机条不显示要点（17zz39）。线内兼容：只加可选项，缺省不变；不改约定，无新决策、无迁移、无接口变化。
+
+| # | 内容 |
+|---|---|
+| 17zz43-1 | `EntryLayoutProvider alertTone: 'destructive' \| 'warning'`：`warning` 时 `alert` 标题图标取品牌变量 `--entry-warn` / `--entry-warn-foreground`（亮暗各一），未设时为主题的 `--warning`（底为其 12% 的色调）。12 §14.1、§14.3 |
+| 17zz43-2 | `EntryLayoutProvider phonePoints`：`panel` 样式在手机上也在品牌条中列出 `intro.points`（15px），卡片在其下；应用的一块与插图仍只在宽屏。12 §14.1、§14.3 |
+| 17zz43-3 | 测试：Vitest `entry-tone-points.test.tsx`（每项与缺省、页面自己的值优先、其他图标与样式不变；亮暗两种外观、有无品牌色的 axe） |
+
+未包括：QuizBuks 开启这两项（同步后的合并 PR 中做）。
+
+**17zz43 状态**：开发中（`1.3/phase-17zz43-entry-warn`）。
 
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 

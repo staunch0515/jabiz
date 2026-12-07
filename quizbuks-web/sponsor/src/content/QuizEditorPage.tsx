@@ -34,7 +34,8 @@ import { Thumbnail } from './ContentImage'
 import type { Draft } from './api'
 import { VersionsPanel } from './VersionsPanel'
 import { beforeVersionLine, headerState, headingSummary, languageName, materialsSummary, optionLetter,
-  productsSummary, topicsSummary, versionsSummary, type LanguageGap } from './editorSummary'
+  productsSummary, questionsLine, topicsSummary, versionsSummary, type LanguageGap } from './editorSummary'
+import { DotParts } from '../rows/DotParts'
 import { readMyProducts, readMyQuizLinks } from '../products/api'
 import { PRODUCTS_QUERY } from '../products/ProductsPage'
 import { useTopicList } from '../topics/TopicParts'
@@ -342,7 +343,9 @@ function QuizEditorBody({ draft, generation, stale, open, setOpen, changes }: { 
     { key: 'materials', title: t('quizEditor.sections.materials'), mark: mark(materials.length > 0),
       summary: materialsSummary(t, materials) },
     { key: 'questions', title: t('quizEditor.sections.questions'),
-      mark: mark(true, questions === 0 || unmarked > 0 || gapsLeft) },
+      mark: mark(true, questions === 0 || unmarked > 0 || gapsLeft),
+      // S9: closed, the same line the open section heads with ("10 题 · 每题 5 分，满分 50 · …").
+      summary: <DotParts line={questionsLine(t, questions, summary.data, quiz.kind === 'SURVEY')} /> },
     { key: 'products', title: t('quizEditor.sections.products'), mark: mark(linked.length > 0),
       summary: productsSummary(t, productNames) },
     { key: 'topics', title: t('quizEditor.sections.topics'), mark: mark(topicNames.length > 0),

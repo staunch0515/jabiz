@@ -54,6 +54,7 @@ import { problemText } from '../qb/problems'
 import { navigate } from '../qb/router'
 import { SoundSwitch, useSoundToggle } from '../qb/SoundSettings'
 import { formatWhen } from '../qb/when'
+import { DotParts } from '../rows/DotParts'
 import '../shell/messages'
 
 export const ACCOUNT_PATH = '/account'
@@ -315,7 +316,9 @@ function SecurityGroup() {
   })
   return (
     <AccountGroup id={idOf('security')} title={t('s38.groups.security')} testId="account-security">
-      <AccountRow testId="account-mfa" name={t('s38.mfa.label')} value={mfaValue} loading={mfa.isPending}
+      {/* S38 at 390: the line wraps between its parts only ("恢复码还剩 8 个" never leaves "个" alone). */}
+      <AccountRow testId="account-mfa" name={t('s38.mfa.label')} value={<DotParts line={mfaValue} />}
+        loading={mfa.isPending}
         action={<RowDialog testId="account-mfa-manage" label={t('s38.manage')} title={t('s38.mfa.label')}
           onOpenChange={refresh}><MfaSettings /></RowDialog>} />
       {/* Q97: only where this front end's entry takes passkeys (platform decision D71). */}

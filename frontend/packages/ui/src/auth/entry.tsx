@@ -101,7 +101,21 @@ export interface EntryLayoutSettings {
    * S2): done ✓, look in the mailbox ✉, the link is no good !. The blocks say which (`titleIcon`); off by default.
    */
   titleIcons?: boolean
+  /**
+   * The colour of the `alert` title icon (phase 17zz43, QuizBuks board S2-6): `destructive` (the default, red as
+   * before) or `warning` — the brand's `--entry-warn` / `--entry-warn-foreground` (light and dark each), else a tint of
+   * the theme's `--warning` and `--warning` itself. The icon is decorative; the title says it in words.
+   */
+  alertTone?: EntryAlertTone
+  /**
+   * With the `panel` look, the intro's points also on a phone (phase 17zz43, QuizBuks board S1a): the brand strip
+   * above the card then holds the name, the sentence and the ✓ points. Off by default (17zz39: wide screens only).
+   */
+  phonePoints?: boolean
 }
+
+/** The colour of the `alert` title icon: red (`destructive`, the default) or the warning colours. */
+export type EntryAlertTone = 'destructive' | 'warning'
 
 /** The sign above a card's title (`titleIcons`): done, mailed, or a problem. */
 export type EntryTitleIcon = 'ok' | 'mail' | 'alert'
@@ -149,12 +163,14 @@ export interface EntryLayoutProps extends EntryLayoutSettings {
 }
 
 /** The round sign above a card's title (phase 17zz39): decorative, the title says it in words. */
-function TitleIcon({ icon }: { icon: EntryTitleIcon }) {
+function TitleIcon({ icon, tone }: { icon: EntryTitleIcon; tone: EntryAlertTone }) {
+  const alert = tone === 'warning'
+    ? 'bg-[var(--entry-warn,color-mix(in_oklab,var(--warning)_12%,transparent))] text-[var(--entry-warn-foreground,var(--warning))]'
+    : 'bg-destructive/10 text-destructive'
   return (
-    <span aria-hidden data-slot="entry-title-icon" data-icon={icon}
+    <span aria-hidden data-slot="entry-title-icon" data-icon={icon} data-tone={icon === 'alert' ? tone : undefined}
       className={cn('flex size-12 shrink-0 items-center justify-center rounded-full text-[1.375rem] font-extrabold',
-        icon === 'ok' ? 'bg-primary/10 text-primary' : icon === 'alert' ? 'bg-destructive/10 text-destructive'
-          : 'bg-muted text-foreground')}>
+        icon === 'ok' ? 'bg-primary/10 text-primary' : icon === 'alert' ? alert : 'bg-muted text-foreground')}>
       {icon === 'ok' ? <Check className="size-6" /> : icon === 'mail' ? <Mail className="size-6" /> : '!'}
     </span>
   )
@@ -186,7 +202,8 @@ export function EntryLayout(props: EntryLayoutProps) {
   const fieldLabels = props.fieldLabels ?? shared.fieldLabels ?? 'inside'
   const mark = props.mark ?? shared.mark
   const titleIcon = (props.titleIcons ?? shared.titleIcons) && props.titleIcon && !tabs && !props.quietTitle
-    ? <TitleIcon icon={props.titleIcon} /> : null
+    ? <TitleIcon icon={props.titleIcon} tone={props.alertTone ?? shared.alertTone ?? 'destructive'} /> : null
+  const phonePoints = props.phonePoints ?? shared.phonePoints ?? false
 
   const noticesStrip = (
     <div data-slot="entry-notices" className="flex flex-col">
@@ -240,7 +257,8 @@ export function EntryLayout(props: EntryLayoutProps) {
     // Phase 17zz39 (QuizBuks board S1): a full-height column of the brand on a wide screen — the name, the sentence as
     // the page's heading, the points, the application's own block, the way to the other side at its foot — and beside
     // it the language, the form's card and the footer's links. On a phone the column is a strip with the name and the
-    // sentence above the card (the form stays on the first screen); the points and the block are wide screens' only.
+    // sentence above the card (the form stays on the first screen); the points and the block are wide screens' only,
+    // unless the frontend asks for the points there too (`phonePoints`, 17zz43).
     const other = showOtherEntry && otherEntry && (
       <p data-testid="entry-other" className="text-sm">
         {otherEntry.text}{' · '}
@@ -268,7 +286,10 @@ export function EntryLayout(props: EntryLayoutProps) {
                   {intro.sentence}
                 </h1>
                 {intro.points && intro.points.length > 0 && (
-                  <ul data-slot="entry-intro-points" className="hidden flex-col gap-3.5 text-[1.0625rem] leading-relaxed lg:flex">
+                  <ul data-slot="entry-intro-points"
+                    className={phonePoints
+                      ? 'flex flex-col gap-2 text-[0.9375rem] leading-normal lg:gap-3.5 lg:text-[1.0625rem] lg:leading-relaxed'
+                      : 'hidden flex-col gap-3.5 text-[1.0625rem] leading-relaxed lg:flex'}>
                     {intro.points.map((point, index) => (
                       <li key={index} className="flex items-start gap-2">
                         <Check aria-hidden className="mt-1 size-4 shrink-0" />

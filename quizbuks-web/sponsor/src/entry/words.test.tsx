@@ -101,6 +101,17 @@ describe('S1 in the boards\' words', () => {
     await expectAccessible(container)
   })
 
+  it('S1a ③ (17zz43): on a phone the three ✓ points show in the column above the card', async () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 })
+    window.history.replaceState(null, '', '/login')
+    const { container } = render(<App />)
+    await screen.findByTestId('login-user-name')
+    const points = container.querySelector('[data-slot="entry-intro-points"]') as HTMLElement
+    expect(points).not.toHaveClass('hidden')
+    expect(points.querySelectorAll('li')).toHaveLength(3)
+    expect(points.closest('[data-slot="entry-panel"]')).not.toBeNull()
+  })
+
   it('S1b: the providers first, then the name, the address and one password, the three lines, no language', async () => {
     window.history.replaceState(null, '', '/signup')
     const { container } = render(<App />)
@@ -184,6 +195,8 @@ describe('S2 in the boards\' words', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('这个链接不能用了')
     expect(container).toHaveTextContent('链接只能用一次，30 分钟内有效。回到登录页重新要一封就行。')
     expect(sign(container)).toBe('alert')
+    // 17zz43: the board's warm orange, not red.
+    expect(container.querySelector('[data-slot="entry-title-icon"]')).toHaveAttribute('data-tone', 'warning')
     await waitFor(() => expect(screen.queryByLabelText('邮箱')).toBeNull())
   })
 })
