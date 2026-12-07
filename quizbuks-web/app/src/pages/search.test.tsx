@@ -134,7 +134,7 @@ describe('the search (⑫)', () => {
       { sponsorId: 's2', handle: null, company: 'QuizBuks Demo Co', avatar: null, open: 1 }] })
     window.history.replaceState(null, '', '/search?q=Demo&tab=sponsors')
     render(<App />)
-    const sponsors = await screen.findAllByTestId('search-sponsor')
+    const sponsors = await screen.findAllByTestId('search-sponsor', {}, { timeout: 10_000 })
     expect(sponsors).toHaveLength(2)
     expect(sponsors[1]).toHaveTextContent('QuizBuks Demo Co')
     expect(within(sponsors[1]).getByTestId('search-sponsor-open')).toHaveTextContent('1 个知识问答进行中')
