@@ -179,7 +179,20 @@ function Routes() {
   const { path, search } = useLocation()
   const brand = t('brand')
 
-  if (path === UNSUBSCRIBE_PATH) return <EntryPages><MailUnsubscribe brand={brand} search={search} /></EntryPages>
+  if (path === UNSUBSCRIBE_PATH) {
+    // The block names the notification and the masked address and offers its undo (decision D92); the portal adds
+    // the way to all its mail settings, behind the sign-in.
+    return (
+      <EntryPages>
+        <MailUnsubscribe brand={brand} search={search}>
+          <Button variant="ghost" className="mt-2 w-full" data-testid="unsubscribe-settings"
+            onClick={() => navigate(ACCOUNT_PATH)}>
+            {t('unsubscribeSettings')}
+          </Button>
+        </MailUnsubscribe>
+      </EntryPages>
+    )
+  }
   if (MAIL_PAGES.has(path)) {
     return (
       <EntryPages>

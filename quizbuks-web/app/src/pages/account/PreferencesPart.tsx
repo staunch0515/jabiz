@@ -43,7 +43,7 @@ import { ControlRow } from './SettingsRow'
 type OpenSheet = 'language' | 'currency' | 'install' | null
 
 /** A row that opens a sheet: ㉜'s language, currency and install rows (a button, the whole row). */
-function SheetRow({ title, hint, onOpen, testId }: { title: string; hint: ReactNode; onOpen: () => void; testId: string }) {
+export function SheetRow({ title, hint, onOpen, testId }: { title: string; hint: ReactNode; onOpen: () => void; testId: string }) {
   return (
     <button type="button" onClick={onOpen} data-testid={testId} aria-haspopup="dialog"
       className="hover:bg-accent/60 border-border -mx-4 flex min-h-[60px] items-center gap-3 border-b px-4 text-start">
@@ -57,7 +57,7 @@ function SheetRow({ title, hint, onOpen, testId }: { title: string; hint: ReactN
 }
 
 /** A sheet from the bottom with a list to choose from. */
-function ChoiceSheet({ open, onOpenChange, title, testId, children }: {
+export function ChoiceSheet({ open, onOpenChange, title, testId, children }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string

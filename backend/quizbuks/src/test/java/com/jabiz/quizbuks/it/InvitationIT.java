@@ -7,6 +7,7 @@ import com.icegreen.greenmail.util.ServerSetup;
 import com.jabiz.job.JobDefinition;
 import com.jabiz.quizbuks.invitation.InvitationProcesses;
 import com.jabiz.runtime.job.JobRunner;
+import com.jabiz.runtime.test.TestPushService;
 import com.jabiz.runtime.task.MailMessage;
 import com.jabiz.mail.MailSenderSettings;
 import com.jabiz.runtime.task.MailSenderTimeouts;
@@ -26,6 +27,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 import java.time.Duration;
 import java.util.Arrays;
@@ -50,8 +53,32 @@ import static org.assertj.core.api.Assertions.assertThat;
     "spring.mail.host=localhost", "spring.mail.port=3048",
     "jabiz.security.entries.app.self-registration=true",
     "quizbuks.invitations.max-per-publication=4",
-    "quizbuks.invitations.sends-per-day=3"})
+    "quizbuks.invitations.sends-per-day=3",
+    // T2 (board ㉚): the invitation's push to an invitee who has an account.
+    "spring.profiles.active=push", "JABIZ_PUSH_SUBJECT=mailto:push@example.com"})
 class InvitationIT extends InboxItSupport {
+
+    static final String[] VAPID = TestPushService.vapidKeys();
+
+    @DynamicPropertySource
+    static void pushKeys(DynamicPropertyRegistry registry) {
+        registry.add("JABIZ_PUSH_PUBLIC_KEY", () -> VAPID[0]);
+        registry.add("JABIZ_PUSH_PRIVATE_KEY", () -> VAPID[1]);
+    }
+
+    /** The push notifications queued for a user: their template and link. */
+    private static List<String> pushesOf(String userId) {
+        return query("""
+            SELECT payload->>'template' AS template, payload->>'link' AS link FROM sys_outbox_event
+            WHERE event_type = 'jabiz.push.queued' AND payload->>'userId' = ? ORDER BY event_seq""", userId).stream()
+            .map(row -> row.get("template") + " " + row.get("link")).toList();
+    }
+
+    private static String userIdOf(String email) {
+        List<Map<String, Object>> rows = query("SELECT DISTINCT ON (user_id) user_id::text AS id FROM "
+            + "sec_user_version WHERE lower(email) = lower(?) ORDER BY user_id, version_no DESC", email);
+        return rows.isEmpty() ? null : String.valueOf(rows.getFirst().get("id"));
+    }
 
     /**
      * How long a test mail server may take to start. GreenMail's default (2 s) is too short on a busy CI runner: the
@@ -333,6 +360,18 @@ class InvitationIT extends InboxItSupport {
         refused("QB_INVITATION_REMOVE", sponsorToken(other), body("invitationId", aliceInvitation), 404);
         assertThat(items("qb.sponsor.invitations", sponsorToken(other), Map.of("params", Map.of("publicationId",
             publicationId)))).isEmpty();
+
+        // T2 (board ㉚): the first mails had no account to push to; Alice, now with an account on her verified
+        // address, gets a push beside the next invitation's mail, leading to the publication.
+        String aliceId = userIdOf(alice);
+        // Alice also won prizes above (qb.prize-won): only the invitations are looked at here.
+        assertThat(pushesOf(aliceId)).filteredOn(push -> push.startsWith("qb.invitation")).isEmpty();
+        String next = invitedPublication(sponsor, "Invited again");
+        add(sponsor, next, List.of(alice));
+        assertThat(send(sponsor, next)).containsEntry("queued", 1);
+        assertThat(runMailJob().items().succeeded()).isEqualTo(1);
+        assertThat(pushesOf(aliceId)).filteredOn(push -> push.startsWith("qb.invitation"))
+            .containsExactly("qb.invitation p/" + next);
     }
 
     @Test
