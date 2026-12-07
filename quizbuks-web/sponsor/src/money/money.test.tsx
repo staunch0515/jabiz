@@ -463,7 +463,7 @@ describe('the bills, one row a month (S-3, board S28)', () => {
       .toEqual({ invoiceId: 'i9' }))
     const search = asked.find((call) => call.path === '/api/queries/qb.sponsor.fee-invoices')
     expect(search?.body?.filters).toEqual([{ field: 'period', op: 'eq', value: '2026-11' },
-      { field: 'status', op: 'in', value: ['OPEN', 'PARTIAL', 'OVERDUE'] }])
+      { field: 'status', op: 'in', values: ['OPEN', 'PARTIAL', 'OVERDUE'] }])
   })
 
   it('say there are none yet, and the bills tab opens the accounts page at them', async () => {

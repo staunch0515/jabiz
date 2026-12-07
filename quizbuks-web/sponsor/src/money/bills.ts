@@ -85,7 +85,7 @@ export async function downloadStatement(period: string, language: string | undef
  */
 export async function payMonth(period: string): Promise<number> {
   const page = await runQuery<Row>(INVOICES_TEMPLATE, {
-    filters: [{ field: 'period', op: 'eq', value: period }, { field: 'status', op: 'in', value: ['OPEN', 'PARTIAL', 'OVERDUE'] }],
+    filters: [{ field: 'period', op: 'eq', value: period }, { field: 'status', op: 'in', values: ['OPEN', 'PARTIAL', 'OVERDUE'] }],
     sorts: [{ field: 'issuedAt', asc: true }], limit: 100 })
   let paid = 0
   for (const row of page.items) {

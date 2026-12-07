@@ -57,8 +57,10 @@ async function shots(page: Page, name: string) {
     for (const appearance of ['light', 'dark'] as const) {
       await setAppearance(page, appearance)
       await page.evaluate((chosen) => document.documentElement.classList.toggle('dark', chosen === 'dark'), appearance)
-      await page.getByTestId('money-bills').scrollIntoViewIfNeeded()
-      await page.screenshot({ path: `${SHOTS}/${name}-${width}-${appearance}.png`, fullPage: true })
+      // The viewport with the bills in its middle (a full-page shot catches the sticky header half way down; the
+      // phone's bottom bar covers the page's last lines).
+      await page.getByTestId('money-bills').evaluate((section) => section.scrollIntoView({ block: 'center' }))
+      await page.screenshot({ path: `${SHOTS}/${name}-${width}-${appearance}.png` })
     }
   }
   await page.evaluate(() => document.documentElement.classList.remove('dark'))
