@@ -169,11 +169,14 @@ public class MailUnsubscribeController {
                     ORDER BY template, row_id DESC""", Map.of("user", BoundValue.of(user)))
                 .collectList()
                 .map(rows -> {
+                    // A deleted choice is no choice: the template's default (decision D90).
                     Map<String, Boolean> chosen = new HashMap<>();
-                    rows.forEach(row -> chosen.put(Rows.string(row.get("template")),
-                        Boolean.TRUE.equals(row.get("is_deleted")) || Boolean.TRUE.equals(row.get("subscribed"))));
+                    rows.stream().filter(row -> !Boolean.TRUE.equals(row.get("is_deleted")))
+                        .forEach(row -> chosen.put(Rows.string(row.get("template")),
+                            Boolean.TRUE.equals(row.get("subscribed"))));
                     List<TemplatePreference> listed = new ArrayList<>(notifications.stream()
-                        .map(name -> new TemplatePreference(name, chosen.getOrDefault(name, true),
+                        .map(name -> new TemplatePreference(name, chosen.getOrDefault(name,
+                                templates.find(name).map(MailTemplate::subscribedByDefault).orElse(true)),
                             displayName(name, context.locale()))).toList());
                     others.stream().filter(name -> Boolean.FALSE.equals(chosen.get(name)))
                         .forEach(name -> listed.add(new TemplatePreference(name, false,
