@@ -135,7 +135,7 @@ export function KudosMethodPage({ method }: { method: RewardMethod }) {
         {rewards.hasNextPage && (
           <Button variant="outline" disabled={rewards.isFetchingNextPage} onClick={() => void rewards.fetchNextPage()}>
             {rewards.isFetchingNextPage && <Spinner aria-hidden />}
-            {t('wallet.ledger.more')}
+            {t('kudos.more')}
           </Button>
         )}
       </section>

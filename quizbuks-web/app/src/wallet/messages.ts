@@ -88,6 +88,7 @@ const en = {
     empty: 'No rewards of this kind yet.',
     platformNote: 'Payouts are listed under Kudos, Transactions.',
     seeResult: 'See the result',
+    more: 'Show more',
   },
   payout: {
     title: 'Payout account',
@@ -194,6 +195,7 @@ const zh: typeof en = {
     empty: '还没有这种奖励。',
     platformNote: '转出的记录在“学分”的交易明细中。',
     seeResult: '查看结果',
+    more: '显示更多',
   },
   payout: {
     title: '收款账户',
@@ -300,6 +302,7 @@ const ja: typeof en = {
     empty: 'この種類の報酬はまだありません。',
     platformNote: '送金はクドスの取引履歴に表示されます。',
     seeResult: '結果を見る',
+    more: 'さらに表示',
   },
   payout: {
     title: '受け取り口座',
