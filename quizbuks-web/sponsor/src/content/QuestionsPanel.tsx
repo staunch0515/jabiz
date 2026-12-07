@@ -271,7 +271,7 @@ function QuestionEditor({ question, number, survey, language = 'ja', rate, onClo
                     data-testid="option-letter">{letter}</span>
                   <Textarea value={option.text} maxLength={LIMITS.option} autoComplete="off" data-option-text rows={1}
                     aria-label={t('quizEditor.question.option', { letter })} data-testid="option-text"
-                    className="min-h-9 min-w-0 flex-1 resize-none py-1.5"
+                    className="min-h-9 min-w-0 flex-1 resize-none py-1.5 max-sm:px-2"
                     onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }}
                     onChange={(event) => change(option.key, { text: event.target.value.replace(/\r?\n/g, ' ') })} />
                   <div className="flex shrink-0 items-center gap-1 pt-0.5 max-sm:gap-0" data-testid="option-controls">

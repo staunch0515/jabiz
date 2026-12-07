@@ -552,6 +552,7 @@ describe('the quiz editor', () => {
     // Q119v check: on a phone the letter and ··· / × take less room, so the text box is wider.
     expect(within(editor).getAllByTestId('option-row')[0]).toHaveClass('max-sm:gap-1.5')
     expect(within(editor).getAllByTestId('option-letter')[0]).toHaveClass('max-sm:w-3')
+    expect(within(editor).getAllByTestId('option-text')[0]).toHaveClass('max-sm:px-2')
     expect(within(editor).getAllByTestId('option-controls')[0]).toHaveClass('max-sm:gap-0')
     expect(within(editor).getAllByTestId('option-more')[0]).toHaveClass('max-sm:size-7')
     expect(within(editor).getAllByTestId('option-remove')[0]).toHaveClass('max-sm:size-7')
