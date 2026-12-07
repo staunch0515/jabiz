@@ -123,6 +123,8 @@ test('boards ㉑ ㉑b ㉑e ㉑f: a taker comes from the result to the Sponsor\'s
   await site.getByTestId('site-tab-about').click()
   await expect(site.getByTestId('site-about-story')).toContainText('布朗山')
   await expect(site.getByTestId('site-about-website')).toContainText('example.com')
+  // v230: 「联系」 with 发消息 as its only row (no 门店).
+  await expect(site.getByRole('region', { name: '联系' }).getByRole('link')).toHaveCount(1)
   await expectAccessible(page, 'app sponsor site ㉑f')
   await shots(page, '㉑f SponsorAbout', 'SponsorAbout')
   await site.getByTestId('site-about-message').click()

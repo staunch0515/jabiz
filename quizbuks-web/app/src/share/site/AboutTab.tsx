@@ -75,7 +75,7 @@ export function AboutTab({ page, handle, signedIn, at }: { page: PublicSponsorPa
         </div>
       )}
       {signedIn && (
-        <Section id="site-about-visit" title={t('site.about.visit')}>
+        <Section id="site-about-contact" title={t('site.about.contact')}>
           {conversationId ? (
             <Link to={conversationPath(conversationId)} className={ROW} data-testid="site-about-message">
               <MessageSquare aria-hidden className="text-primary size-5 shrink-0" />

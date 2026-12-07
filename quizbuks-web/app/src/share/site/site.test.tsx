@@ -330,6 +330,9 @@ describe('board ㉑f 介绍 (T4)', () => {
     render(wrap(<AboutTab page={PAGE} handle={HANDLE} signedIn at={AT} />))
     const message = await screen.findByTestId('site-about-message')
     await waitFor(() => expect(message).toHaveTextContent('发消息一般一天内回复'))
+    // v230: the section is 「联系」, its only row 发消息 (no 门店: no address, hours, photos or official account).
+    const contact = screen.getByRole('region', { name: '联系' })
+    expect(within(contact).getAllByRole('link')).toEqual([message])
     expect(asked.find((a) => a.path.endsWith('qb.app.sponsor-reply-time'))?.body?.params)
       .toEqual({ handle: HANDLE, at: AT })
     expect(screen.getByTestId('site-about-website')).toHaveTextContent('网店yunling-tea.example.com')
