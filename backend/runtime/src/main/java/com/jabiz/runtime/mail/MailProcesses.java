@@ -81,12 +81,12 @@ public class MailProcesses {
     public record SendOutput(String outcome) {}
 
     /**
-     * @param link the SHA-256 (hex) of the unsubscribe link's token when the link is used (decision D92), else null:
+     * @param linkHash the SHA-256 (hex) of the unsubscribe link's token when the link is used (decision D92), else null:
      *             turning off records the link; turning on is then the link's undo, refused (TOKEN_INVALID) unless
      *             that link turned this user's template off within the undo window
      */
     public record PreferenceInput(@NotNull String userId, @NotBlank String template, @NotNull Boolean subscribed,
-        @Sensitive String link) {
+        @Sensitive String linkHash) {
 
         /** A choice made in the account's settings. */
         public PreferenceInput(String userId, String template, Boolean subscribed) {
@@ -96,19 +96,19 @@ public class MailProcesses {
         @Override
         public String toString() {
             return "PreferenceInput[userId=" + userId + ", template=" + template + ", subscribed=" + subscribed
-                + (link == null ? "" : ", link=***") + "]";
+                + (linkHash == null ? "" : ", linkHash=***") + "]";
         }
     }
 
     public record PreferenceOutput(String template, boolean subscribed) {}
 
     /**
-     * @param address the address, as the mail was sent to it (matched in lower case)
-     * @param link    the SHA-256 (hex) of the link's token (decision D92), recorded with the opt-out; null for none
-     * @param undo    whether this is the link's undo: the opt-out is removed, refused (TOKEN_INVALID) unless that link
+     * @param address  the address, as the mail was sent to it (matched in lower case)
+     * @param linkHash the SHA-256 (hex) of the link's token (decision D92), recorded with the opt-out; null for none
+     * @param undo     whether this is the link's undo: the opt-out is removed, refused (TOKEN_INVALID) unless that link
      *                made it within the undo window
      */
-    public record OptOutInput(@NotBlank String address, @NotBlank String template, @Sensitive String link,
+    public record OptOutInput(@NotBlank String address, @NotBlank String template, @Sensitive String linkHash,
         boolean undo) {
 
         public OptOutInput(String address, String template) {
@@ -118,7 +118,7 @@ public class MailProcesses {
         @Override
         public String toString() {
             return "OptOutInput[address=" + address + ", template=" + template + ", undo=" + undo
-                + (link == null ? "" : ", link=***") + "]";
+                + (linkHash == null ? "" : ", linkHash=***") + "]";
         }
     }
 
@@ -179,7 +179,7 @@ public class MailProcesses {
                             new QueryPredicate.Eq("template", input.template()))), "template");
                     }, PREFERENCES))
                 .step("Load the link", QueryEntities.of(MailEntities.UNSUBSCRIBE_LINK_DATASET,
-                    ctx -> linkQuery(ctx.get(INPUT, PreferenceInput.class).link()), LINKS))
+                    ctx -> linkQuery(ctx.get(INPUT, PreferenceInput.class).linkHash()), LINKS))
                 .compute("Record the choice", (metadata, ctx) -> {
                     PreferenceInput input = ctx.get(INPUT, PreferenceInput.class);
                     // The undo of a link (D92) is checked before anything is written; the owner check comes first.
@@ -187,14 +187,14 @@ public class MailProcesses {
                         throw new PermissionDeniedException(MailPermissions.PREFERENCE,
                             "Mail preferences are set by their own user only");
                     }
-                    if (input.link() != null && input.subscribed()
+                    if (input.linkHash() != null && input.subscribed()
                         && !undoable(ctx, input.userId(), input.template(), undoWindow)) {
                         ctx.reject(linkInvalid());
                         return;
                     }
                     setPreference(ctx, templates);
-                    if (input.link() != null && !input.subscribed() && !ctx.hasViolations()) {
-                        recordLink(ctx, input.link(), input.userId(), input.template());
+                    if (input.linkHash() != null && !input.subscribed() && !ctx.hasViolations()) {
+                        recordLink(ctx, input.linkHash(), input.userId(), input.template());
                     }
                 }));
     }
@@ -213,13 +213,13 @@ public class MailProcesses {
                 .contextFactory((start, input) -> {
                     ProcessContext ctx = new ProcessContext(start);
                     ctx.put(INPUT, new OptOutInput(input.address().trim().toLowerCase(java.util.Locale.ROOT),
-                        input.template(), input.link(), input.undo()));
+                        input.template(), input.linkHash(), input.undo()));
                     return ctx;
                 })
                 .outputMapper(ctx -> new OptOutOutput(ctx.get(INPUT, OptOutInput.class).template(),
                     !ctx.hasViolations() && !ctx.get(INPUT, OptOutInput.class).undo()))
                 // Two clicks of the same link at once (a double click, a mail client's prefetch) would both insert:
-                // the lock makes the second see the first's row and change nothing, as the link promises (204).
+                // the lock makes the second see the first's row and change nothing, as the link promises.
                 .step("Lock the address", HoldLock.<ProcessContext>exclusive(ctx -> "mail.opt-out:" + ctx.get(INPUT, OptOutInput.class)
                     .template() + ":" + ctx.get(INPUT, OptOutInput.class).address()))
                 .step("Load the opt-out", QueryEntities.of(MailEntities.ADDRESS_OPT_OUT_DATASET, ctx -> {
@@ -229,7 +229,7 @@ public class MailProcesses {
                         new QueryPredicate.Eq("template", input.template()))), "template");
                 }, PREFERENCES))
                 .step("Load the link", QueryEntities.of(MailEntities.UNSUBSCRIBE_LINK_DATASET,
-                    ctx -> linkQuery(ctx.get(INPUT, OptOutInput.class).link()), LINKS))
+                    ctx -> linkQuery(ctx.get(INPUT, OptOutInput.class).linkHash()), LINKS))
                 .compute("Record the opt-out", (metadata, ctx) -> {
                     OptOutInput input = ctx.get(INPUT, OptOutInput.class);
                     if (templates.find(input.template()).filter(MailTemplate::unsubscribable).isEmpty()) {
@@ -239,7 +239,7 @@ public class MailProcesses {
                     @SuppressWarnings("unchecked")
                     List<EntityInstance> existing = (List<EntityInstance>) ctx.get(PREFERENCES);
                     if (input.undo()) {
-                        if (input.link() == null || !undoable(ctx, null, input.template(), undoWindow)) {
+                        if (input.linkHash() == null || !undoable(ctx, null, input.template(), undoWindow)) {
                             ctx.reject(linkInvalid());
                             return;
                         }
@@ -250,8 +250,8 @@ public class MailProcesses {
                         }
                         return;
                     }
-                    if (input.link() != null) {
-                        recordLink(ctx, input.link(), null, input.template());
+                    if (input.linkHash() != null) {
+                        recordLink(ctx, input.linkHash(), null, input.template());
                     }
                     if (existing != null && !existing.isEmpty()) {
                         // Repeating the link changes nothing.

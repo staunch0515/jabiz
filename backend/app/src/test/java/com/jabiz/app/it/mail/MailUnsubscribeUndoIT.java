@@ -156,9 +156,13 @@ class MailUnsubscribeUndoIT extends SecurityItSupport {
         User other = user();
         link(UNSUBSCRIBE, token(user.id(), "it.offers"));
 
-        // The same user's link of another template, used to unsubscribe that one: it undoes its own only.
+        // The same user's link of another template: before and after it unsubscribed that one, it never turns this
+        // one on.
         String news = token(user.id(), "it.news");
         assertThat(refused(RESUBSCRIBE, news)).isEqualTo("TOKEN_INVALID");
+        link(UNSUBSCRIBE, news);
+        link(RESUBSCRIBE, news);
+        assertThat(subscribed(user.id(), "it.news")).isEqualTo(true);
         assertThat(subscribed(user.id(), "it.offers")).isEqualTo(false);
 
         // Another user's link of the same template, used by them: it undoes theirs, never this user's.
@@ -208,5 +212,11 @@ class MailUnsubscribeUndoIT extends SecurityItSupport {
             new AccountErasure.EraseInput(UUID.fromString(user.id()), "it-support"))).block();
         assertThat(query("SELECT 1 FROM sys_mail_unsubscribe_link WHERE user_id = ?::uuid", user.id())).isEmpty();
         assertThat(refused(RESUBSCRIBE, offers)).isEqualTo("TOKEN_INVALID");
+        // Nor does the link unsubscribe again: nothing of the account comes back.
+        assertThat(refused(UNSUBSCRIBE, offers)).isEqualTo("TOKEN_INVALID");
+        assertThat(query("SELECT 1 FROM sys_mail_unsubscribe_link WHERE user_id = ?::uuid", user.id())).isEmpty();
+        assertThat(query("SELECT 1 FROM sec_user_mail_preference_version WHERE user_id = ?::uuid"
+            + " AND NOT is_deleted AND row_id > (SELECT max(row_id) FROM sec_user_mail_preference_version"
+            + " WHERE user_id = ?::uuid AND is_deleted)", user.id(), user.id())).isEmpty();
     }
 }

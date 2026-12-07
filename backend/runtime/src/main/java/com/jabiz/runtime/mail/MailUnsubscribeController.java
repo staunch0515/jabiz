@@ -189,23 +189,28 @@ public class MailUnsubscribeController {
                     .then(Mono.just(new LinkAnswer(displayName(link.template(), started.locale()),
                         maskAddress(link.address())))));
             }
-            return ActingUser.as(link.userId(), processes.executeAtEntry(preferenceSet,
-                    new MailProcesses.PreferenceInput(link.userId(), link.template(), undo, hash)))
-                .then(RequestContexts.current())
-                .flatMap(started -> userAddress(link.userId())
-                    .map(address -> new LinkAnswer(displayName(link.template(), started.locale()),
-                        maskAddress(address)))
-                    .defaultIfEmpty(new LinkAnswer(displayName(link.template(), started.locale()), null)));
+            // An erased account's links do nothing (decision D92 item 5): no preference, no link row comes back.
+            return account(link.userId()).flatMap(account -> account.erased() ? Mono.<LinkAnswer>error(tokenInvalid())
+                : ActingUser.as(link.userId(), processes.executeAtEntry(preferenceSet,
+                        new MailProcesses.PreferenceInput(link.userId(), link.template(), undo, hash)))
+                    .then(RequestContexts.current())
+                    .map(started -> new LinkAnswer(displayName(link.template(), started.locale()),
+                        maskAddress(account.email()))))
+                .switchIfEmpty(Mono.error(tokenInvalid()));
         });
     }
 
-    /** The user's current address, if any. */
-    private Mono<String> userAddress(String userId) {
+    /** The user's latest address (or none) and whether the account was erased. */
+    private record Account(String email, boolean erased) {}
+
+    /** The account of a link's user; empty when there is none. */
+    private Mono<Account> account(String userId) {
         return storages.getEngine(poolRef).select("""
-                SELECT email FROM sec_user_version WHERE user_id = :user ORDER BY version_no DESC LIMIT 1""",
+                SELECT email, erased_at FROM sec_user_version WHERE user_id = :user ORDER BY version_no DESC LIMIT 1""",
                 Map.of("user", BoundValue.of(UUID.fromString(userId))))
             .next()
-            .mapNotNull(row -> row.get("email") == null ? null : Rows.string(row.get("email")));
+            .map(row -> new Account(row.get("email") == null ? null : Rows.string(row.get("email")),
+                row.get("erased_at") != null));
     }
 
     /**

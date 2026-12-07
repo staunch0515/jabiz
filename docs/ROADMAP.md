@@ -6079,7 +6079,7 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 
 | # | 内容 |
 |---|---|
-| 17zz47-1 | `sys_mail_unsubscribe_link`（`MailUnsubscribeLink`，按令牌的 SHA-256）；`SEC_MAIL_PREFERENCE_SET` / `SEC_MAIL_ADDRESS_OPT_OUT` 的 `@Sensitive link`：退订时记下，撤销时核对用户、模板与 `jabiz.mail.unsubscribe.undo-window`（缺省与上限 7 天）；同一用户与模板以命名锁排队；`ACCOUNT_ERASE` 删除用户的记录。18 §5.6 |
+| 17zz47-1 | `sys_mail_unsubscribe_link`（`MailUnsubscribeLink`，按令牌的 SHA-256）；`SEC_MAIL_PREFERENCE_SET` / `SEC_MAIL_ADDRESS_OPT_OUT` 的 `@Sensitive linkHash`：退订时记下，撤销时核对用户、模板与 `jabiz.mail.unsubscribe.undo-window`（缺省与上限 7 天）；同一用户与模板以命名锁排队；`ACCOUNT_ERASE` 删除用户的记录。18 §5.6 |
 | 17zz47-2 | `POST /api/auth/mail/resubscribe`；两个接口答 200 `{displayName, address}`（地址遮蔽），按客户端地址限流（`jabiz.mail.unsubscribe.rate-limit.per-address`，60/小时） |
 | 17zz47-3 | `@jabiz/ui` 的 `MailUnsubscribe`：名称与遮蔽的地址、`undo`、`children`、`render`；三种语言的消息。12 §12 |
 | 17zz47-4 | 测试：`MailUnsubscribeUndoIT`（重复使用、期限、别的模板、别人的令牌、地址令牌、遮蔽、删除的账号）、`MailUnsubscribeLinkTest`、`SignUpRateLimitsTest`、`MailUnsubscribe.test.tsx`；既有退订的 IT 改为 200 |

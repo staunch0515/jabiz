@@ -3287,7 +3287,8 @@ OneDesk 可以把数据留在本人的工作区，需求方 2026-11-30 定个人
 3. 期限：自最近一次用该链接退订起 `jabiz.mail.unsubscribe.undo-window`，缺省与上限 7 天（令牌不过期，取两者中短的即 7 天）；设为 0、负数或超过 7 天即启动失败。
 4. 幂等（再撤销一次不写入）；所有拒绝都是 422 `TOKEN_INVALID`，不区分原因；与退订共用按客户端地址的限流（`jabiz.mail.unsubscribe.rate-limit.per-address`，缺省每小时 60 次）。
    两者都不开会话、不登录，答复只有第 1 条的两项。
-5. 记录与检查都在原有的流程中（`SEC_MAIL_PREFERENCE_SET` 以本人身份、`SEC_MAIL_ADDRESS_OPT_OUT` 以系统身份；输入新增 `@Sensitive link`），同一用户与模板以命名锁排队；`ACCOUNT_ERASE` 删除用户的记录。
+5. 记录与检查都在原有的流程中（`SEC_MAIL_PREFERENCE_SET` 以本人身份、`SEC_MAIL_ADDRESS_OPT_OUT` 以系统身份；输入新增 `@Sensitive linkHash`），同一用户与模板以命名锁排队；`ACCOUNT_ERASE` 删除用户的记录；已删除的账号的链接退订与撤销都答 422 `TOKEN_INVALID`（不再写入任何行）。
+   撤销的资格只看这个链接最近一次退订的时刻：其间用户在设置中改过同一模板也不影响（撤销把它改为接收，与本人在设置中开启相同）。
 6. 积木 `MailUnsubscribe` 显示名称与遮蔽的地址并给出撤销（`undo`，缺省开）；应用以 `children` 加自己的行与脚注，或以 `render` 画整页，令牌的读取、去除与两个接口仍在积木中。
 
 **理由**：撤销的权限来自"这个链接刚才做了这件事"，而不是"持有一个有效令牌"：转发或预取的链接不能打开从未关闭的通知，也不能改别的模板、别的人。
