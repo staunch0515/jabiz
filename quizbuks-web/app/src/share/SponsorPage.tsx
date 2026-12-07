@@ -37,6 +37,8 @@ import { QB } from '../qb/messages'
 import { readPageProducts, readPagePublications, readPublicSponsorPage, type PublicSponsorPage } from './api'
 import { countPageView } from './counting'
 import { AboutTab } from './site/AboutTab'
+import { ContribTab } from './site/ContribTab'
+import { SystemTab } from './site/SystemTab'
 import { readPastPublications } from './site/api'
 import { publicationFilterOf, siteTabOf, SITE_TABS, type SiteTab } from './site/paths'
 import { PublicationsTab, PublicPublications } from './site/PublicationsTab'
@@ -63,8 +65,8 @@ export function sponsorPageOf(path: string): string | null {
  * the caller's own).
  */
 export function offeredTabs(signedIn: boolean): SiteTab[] {
-  // T4a: 贡献 comes with T4b (its numbers are every taker's, a template of their own).
-  return SITE_TABS.filter((tab) => tab !== 'contrib' && (signedIn || tab !== 'record'))
+  // Signed out: no 学历 (the caller's own) and no 贡献 (its totals are read signed in, qb.app.sponsor-contrib).
+  return SITE_TABS.filter((tab) => signedIn || (tab !== 'record' && tab !== 'contrib'))
 }
 
 /**
@@ -129,7 +131,7 @@ export function SponsorPage({ handle, signedIn = false, country = null }: { hand
         <StickyHead testId="sponsor-page-tabs" tabs={
           <PageTabs label={t('site.tabs')} current={tab} indicator="label"
             tabs={offered.map((key) => ({ key, path: `${path}?tab=${key}`, label: t(`site.tab.${key}`) }))}
-            fill
+            fill className="[&_[data-slot=page-tab-label]]:min-w-0"
             renderLink={(item, props) => <FrameLink to={item.path} replace {...props} data-testid={`site-tab-${item.key}`} />} />
         } />
       </div>
@@ -151,15 +153,15 @@ function SiteTabContent({ tab, page, handle, signedIn, country, at, search, prod
       return signedIn
         ? <PublicationsTab handle={handle} country={country} at={at} filter={publicationFilterOf(search)} />
         : <PublicPublications handle={handle} at={at} />
+    case 'contrib':
+      return <ContribTab handle={handle} at={at} />
     case 'system':
-      // T4b replaces this with ㉑d (the tiers, the skill map's summary, the achievements).
-      return <div className="px-4 pt-4"><SponsorMap handle={page.handle} signedIn={signedIn} /></div>
+      return signedIn ? <SystemTab handle={handle} company={page.company} country={country} at={at} />
+        : <div className="px-4 pt-4"><SponsorMap handle={page.handle} signedIn={false} /></div>
     case 'shop':
       return <ShopTab company={page.company} products={products} />
     case 'about':
       return <AboutTab page={page} handle={handle} signedIn={signedIn} at={at} />
-    case 'contrib':
-      return null
   }
 }
 

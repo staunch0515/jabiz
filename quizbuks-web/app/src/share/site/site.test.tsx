@@ -343,6 +343,17 @@ describe('board ㉑f 介绍 (T4)', () => {
     await waitFor(() => expect(message).toHaveTextContent('发消息你和它的对话'))
     expect(message).not.toHaveTextContent('回复')
   })
+
+  it('says the verified company as plain small text after a green shield, not a pill (v228)', async () => {
+    server({ record: RECORD, replyBucket: null })
+    render(wrap(<AboutTab page={{ ...PAGE, verifiedDomain: 'yunling-tea.com' }} handle={HANDLE} signedIn at={AT} />))
+    const line = await screen.findByTestId('site-about-verified')
+    expect(line).toHaveTextContent(/^已实名认证 · yunling-tea\.com$/)
+    expect(line).toHaveClass('text-muted-foreground', 'text-[13px]')
+    expect(line.querySelector('svg')).toHaveClass('text-primary')
+    expect(screen.queryByTestId('sponsor-verified')).toBeNull()
+    await expectAccessible(screen.getByTestId('site-about'))
+  })
 })
 
 describe('board ㉑e 商品 (T4)', () => {

@@ -1,5 +1,6 @@
 import { runQuery } from '@jabiz/client'
-import type { RewardMethod, QuizKind } from '../../qb/play'
+import type { I18nText } from '../../qb/legal'
+import { i18nTextOf, type RewardMethod, type QuizKind } from '../../qb/play'
 
 /*
  * What a taker's view of one Sponsor's site reads (T4, boards ㉑ ㉑b), by the page's handle; the Sponsor's id never
@@ -11,6 +12,9 @@ export const SITE_TEMPLATE = {
   events: 'qb.app.sponsor-events',
   past: 'qb.app.sponsor-past-publications',
   replyTime: 'qb.app.sponsor-reply-time',
+  contrib: 'qb.app.sponsor-contrib',
+  achievements: 'qb.app.sponsor-achievements',
+  tierLocked: 'qb.app.sponsor-tier-locked',
 } as const
 
 const num = (value: unknown) => {
@@ -123,4 +127,113 @@ export async function readReplyTime(handle: string, at: string): Promise<ReplyBu
     limit: 1 })).items
   const bucket = row?.bucket
   return bucket === 'HOUR' || bucket === 'DAY' || bucket === 'DAYS' ? bucket : null
+}
+
+/** ㉑c 贡献: the Sponsor's totals over every 学者 (only totals leave the server). */
+export interface SponsorContrib {
+  joinedAt: string | null
+  publications: number
+  attempts: number
+  passes: number
+  kudos: number
+  prizes: number
+  achievements: number
+  lit: number
+  /** The 12 months before this one, oldest first (`YYYY-MM`). */
+  months: { month: string; count: number }[]
+  /** The three publications answered most. */
+  top: { publicationId: string; name: string; cover: string | null; attempts: number; passes: number }[]
+}
+
+function list<T>(value: unknown, map: (row: Record<string, unknown>) => T): T[] {
+  try {
+    const rows = typeof value === 'string' ? JSON.parse(value) : value
+    return Array.isArray(rows) ? rows.map((row) => map(row as Record<string, unknown>)) : []
+  } catch {
+    return []
+  }
+}
+
+export async function readSponsorContrib(handle: string, at: string, zone: string): Promise<SponsorContrib> {
+  const [row] = (await runQuery<Record<string, unknown>>(SITE_TEMPLATE.contrib, { params: { handle, at, zone },
+    limit: 1 })).items
+  return {
+    joinedAt: str(row?.joinedAt), publications: num(row?.publications), attempts: num(row?.attempts),
+    passes: num(row?.passes), kudos: num(row?.kudos), prizes: num(row?.prizes), achievements: num(row?.achievements),
+    lit: num(row?.lit),
+    months: list(row?.months, (m) => ({ month: String(m.month ?? ''), count: num(m.count) })),
+    top: list(row?.top, (p) => ({ publicationId: String(p.publicationId ?? ''), name: String(p.name ?? ''),
+      cover: str(p.cover), attempts: num(p.attempts), passes: num(p.passes) })),
+  }
+}
+
+/** A node of a map in effect, as `qb.app.sponsor-achievements` names it (where an achievement comes from or is asked). */
+export interface AchievementNode {
+  treeId: string
+  treeName: I18nText | null
+  nodeId: string
+  nodeName: I18nText | null
+}
+
+/** ㉑d 成就: one of the Sponsor's achievements as the caller sees it. */
+export interface SiteAchievement {
+  achievementId: string
+  name: I18nText | null
+  held: boolean
+  holders: number
+  /** The nodes lighting which grants it. */
+  grantedBy: AchievementNode[]
+  /** Its rule on the answers here (`{finished, passed, perfect, averagePercent, kudos}`); null: none. */
+  recordRule: Record<string, number> | null
+  /** The caller's progress on the rule, item by item; empty: not started. */
+  progress: { item: string; done: number; need: number }[]
+  /** The nodes whose condition names it ("中级茶客的条件"). */
+  conditionOf: AchievementNode[]
+}
+
+const nodeOf = (row: Record<string, unknown>): AchievementNode => ({ treeId: String(row.tree ?? ''),
+  treeName: i18nTextOf(row.treeName), nodeId: String(row.node ?? ''), nodeName: i18nTextOf(row.nodeName) })
+
+function ruleOf(value: unknown): Record<string, number> | null {
+  try {
+    const rule = typeof value === 'string' ? JSON.parse(value) : value
+    if (!rule || typeof rule !== 'object') return null
+    const numbers: Record<string, number> = {}
+    for (const [key, item] of Object.entries(rule as Record<string, unknown>)) {
+      if (typeof item === 'number') numbers[key] = item
+    }
+    return numbers
+  } catch {
+    return null
+  }
+}
+
+/** The Sponsor's achievements in use (and a retired one the caller holds), oldest first. */
+export async function readSiteAchievements(handle: string): Promise<SiteAchievement[]> {
+  const rows = (await runQuery<Record<string, unknown>>(SITE_TEMPLATE.achievements, { params: { handle },
+    limit: 200 })).items
+  return rows.map((row) => ({
+    achievementId: String(row.achievementId),
+    name: i18nTextOf(row.name),
+    held: row.held === true,
+    holders: num(row.holders),
+    grantedBy: list(row.grantedBy, nodeOf),
+    recordRule: ruleOf(row.recordRule),
+    progress: list(row.progress, (p) => ({ item: String(p.item ?? ''), done: num(p.done), need: num(p.need) })),
+    conditionOf: list(row.conditionOf, nodeOf),
+  }))
+}
+
+/** ㉑d: what a level opens, as two numbers only (the quizzes in progress that want it lit before answering, their highest reward). */
+export interface LevelQuizzes {
+  going: number
+  topReward: number
+}
+
+/** ㉑d: by node of one of the Sponsor's maps, the quizzes in progress it opens, counted on the server. */
+export async function readLevelQuizzes(request: { handle: string; treeId: string; at: string
+  country: string | null }): Promise<Map<string, LevelQuizzes>> {
+  const rows = (await runQuery<Record<string, unknown>>(SITE_TEMPLATE.tierLocked, { params: { handle: request.handle,
+    treeId: request.treeId, at: request.at, country: request.country }, limit: 200 })).items
+  return new Map(rows.map((row) => [String(row.nodeId), { going: num(row.going), topReward: num(row.topReward) }]))
 }
