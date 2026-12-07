@@ -145,8 +145,11 @@ test('a Taker who forgot the password gets a link to the app\'s own page and sig
 test('a Sponsor registers, verifies at the console\'s own page, applies and is approved', async ({ page, request }) => {
   const email = address('sponsor')
   await signUp(page, '/sponsor/', email, 'Sara')
-  // The console signs the sponsor in unverified (Q40) and says to verify; applying waits for it.
-  await signIn(page, '/sponsor/', email)
+  // Signing up signs the sponsor in, unverified (Q40; S-1, platform D89); the console says to verify, and applying
+  // waits for it. The sign-in follows card ①: wait for its session before leaving the page.
+  await expect.poll(() => page.evaluate(() => window.sessionStorage.getItem('jabiz.session.sponsor.refresh')))
+    .not.toBeNull()
+  await page.goto('/sponsor/')
   // Q119h (board S5): not approved yet, the console leads to the application.
   await expect(page).toHaveURL(/\/sponsor\/apply$/)
   // Its narrow header has no areas: the hub's basics, as before, for what follows.

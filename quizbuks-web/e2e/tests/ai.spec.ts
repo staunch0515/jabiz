@@ -28,7 +28,8 @@ for (const appearance of ['light', 'dark'] as const) {
     await signIn(page, '/sponsor/', sponsor.email)
     await expect(page.getByTestId('today-status')).toBeVisible()
     await page.goto(`/sponsor/quizzes/${quizId}`)
-    await page.getByTestId('tab-questions').click()
+    // S-2 (board S9): the editor opens on the questions.
+    await expect(page.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
     // S9: one button in the questions' header that says how many questions the month still makes.
     const generate = page.getByTestId('questions-panel').getByTestId('ai-generate')
     await expect(generate).toBeEnabled()

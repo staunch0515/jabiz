@@ -23,7 +23,7 @@ public final class ItPushFixtures {
         .entries("portal"));
 
     /**
-     * @param template {@code ping} or {@code portal}
+     * @param template {@code ping}, {@code portal} or {@code offers} (the demo's, off by default: decision D90)
      * @param link     the page a tap opens, relative to the entry's frontend
      * @param fail     whether the process fails after the push step
      */
@@ -47,6 +47,9 @@ public final class ItPushFixtures {
                 ctx -> input(ctx).userId(), Map.of("item", ctx -> input(ctx).value()), ctx -> input(ctx).link()))
             .step("Push the portal's ping", SendPush.when(ctx -> "portal".equals(input(ctx).template()), PORTAL,
                 ctx -> input(ctx).userId(), Map.of("item", ctx -> input(ctx).value()), ctx -> input(ctx).link()))
+            .step("Push the demo's offers", SendPush.when(ctx -> "offers".equals(input(ctx).template()),
+                com.jabiz.app.commerce.CommerceProcesses.OFFERS_PUSH, ctx -> input(ctx).userId(),
+                Map.of("item", ctx -> input(ctx).value()), ctx -> input(ctx).link()))
             .compute("Fail if asked", (metadata, ctx) -> {
                 if (Boolean.TRUE.equals(input(ctx).fail())) {
                     throw new IllegalStateException("failing after the push, as asked");

@@ -315,6 +315,15 @@ export const session = {
     accessToken = access
     notify()
   },
+  /**
+   * Takes up a refresh token another tab of this browser moved here (decision D89): kept in this tab as the entry
+   * keeps it, without an access token until the next refresh. Only for a tab without a session of its own.
+   */
+  adopt(refresh: string) {
+    accessToken = null
+    write(store(), refreshKey(), refresh)
+    notify()
+  },
   /** Ends the session here: the access token, and the entry's refresh token wherever it is kept. */
   clear() {
     accessToken = null

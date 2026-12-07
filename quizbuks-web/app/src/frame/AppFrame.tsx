@@ -145,7 +145,7 @@ function RailAccount() {
   const kudos = useKudosAtHand()
   const name = profile.data?.displayName || email || ''
   return (
-    <FrameLink to={areaOf('me').path} aria-label={t('frame.drawer.rows.me')} data-testid="side-rail-account"
+    <FrameLink to={areaOf('me').path} aria-label={t('frame.drawer.items.home')} data-testid="side-rail-account"
       className="hover:bg-accent focus-visible:ring-ring flex items-center gap-3 rounded-full p-(--x-rail-pill-inset) text-left outline-none focus-visible:ring-2">
       <Avatar className="size-10 text-[15px]" />
       <span className="hidden min-w-0 flex-1 flex-col xl:flex">
@@ -184,7 +184,7 @@ function SideRail({ badges }: { badges: Badges }) {
           <RailEntry key={area.key} area={area} label={t(`frame.areas.${area.key}`)} active={area.key === current}
             count={badges[area.key]} name={nameOf(area.key)} testId={`side-rail-${area.key}`} />
         ))}
-        <RailEntry area={areaOf('me')} label={t('frame.drawer.rows.me')} active={current === 'me'} testId="side-rail-me" />
+        <RailEntry area={areaOf('me')} label={t('frame.drawer.items.home')} active={current === 'me'} testId="side-rail-me" />
         <RailEntry area={SETTINGS_ROW} label={t(SETTINGS_ROW.title)} active={false} testId="side-rail-settings" />
       </ul>
       <FrameLink to={scan.path} aria-label={t('frame.areas.scan')} data-testid="side-rail-scan"

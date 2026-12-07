@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -54,6 +55,27 @@ class MailTemplateTest {
         assertThat(app.nameKey()).isEqualTo("mail.shop.offers.name");
         // The constructor of before phase 16s: every entry.
         assertThat(new MailTemplate("a.b", MailCategory.NOTIFICATION, List.of(), Map.of()).entries()).isEmpty();
+    }
+
+    /** Decision D90: a notification its recipients receive only once they turn it on. */
+    @Test
+    void aNotificationMayBeOffByDefault() {
+        MailTemplate offers = MailTemplate.define("app.offers", t -> t.category(MailCategory.NOTIFICATION)
+            .entries("app").offByDefault());
+        assertThat(offers.offByDefault()).isTrue();
+        assertThat(offers.subscribedByDefault()).isFalse();
+        assertThat(offers.listedAmongPreferences()).isTrue();
+        assertThat(MailTemplate.define("app.news", t -> t.category(MailCategory.NOTIFICATION)).subscribedByDefault())
+            .isTrue();
+        // Nobody could turn on transactional mail or mail to plain addresses only.
+        assertThatThrownBy(() -> MailTemplate.define("app.receipt", t -> t.category(MailCategory.TRANSACTIONAL)
+            .offByDefault())).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("off by default");
+        assertThatThrownBy(() -> MailTemplate.define("app.prospect", t -> t.category(MailCategory.NOTIFICATION)
+            .addressesOnly().offByDefault())).isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("off by default");
+        // The constructor of before D90: on by default.
+        assertThat(new MailTemplate("a.b", MailCategory.NOTIFICATION, List.of(), Map.of(), Set.of(), false, Map.of(),
+            false).subscribedByDefault()).isTrue();
     }
 
     @Test

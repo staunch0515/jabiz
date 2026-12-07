@@ -93,8 +93,10 @@ for (const appearance of ['light', 'dark'] as const) {
       await page.goto('/taker/password-reset')
       await expect(page.getByLabel('E-mail address', { exact: true })).toBeVisible()
       await expectAccessible(page, at(`app password reset ${size}`))
+      // A token nobody issued: the page checks it on opening and says at once that it cannot be used (platform D89).
       await page.goto('/taker/auth/verify-email?entry=app&token=not-a-real-token')
-      await expect(page.getByTestId('verify-start')).toBeVisible()
+      await expect(page.getByTestId('verify-state')).toBeVisible()
+      await expect(page.getByTestId('verify-start')).toHaveCount(0)
       await expectAccessible(page, at(`app verification link ${size}`))
       // The app's own unsubscribe page (platform decision D52); without a token it says the link is no good.
       await page.goto('/taker/mail/unsubscribe')
@@ -124,10 +126,10 @@ for (const appearance of ['light', 'dark'] as const) {
     await takerWithProfile(page, request)
     await expect(page.getByTestId('environment-badge')).toBeVisible()
     await expectAccessible(page, at('app home'))
-    // Q113d-2: My page, then the settings (a page per part, Q56) and the sign-in and security page.
+    // T1 ⑮: the profile, then the settings (a page per part, Q56) and the sign-in and security page.
     await openTakerArea(page, 'me')
-    await expect(page.getByTestId('me-numbers')).toBeVisible()
-    await expectAccessible(page, at('app my page'))
+    await expect(page.getByTestId('profile-numbers')).toBeVisible()
+    await expectAccessible(page, at('app profile'))
     await openTakerSettings(page)
     await expectAccessible(page, at('app settings'))
     await page.getByTestId('account-menu-security').click()
@@ -330,6 +332,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.keyboard.press('Escape')
 
     await page.getByRole('link', { name: quiz.title }).click()
+    await page.getByTestId('tab-quiz').click()
     await expect(page.getByTestId('heading-cover-current').getByRole('img')).toBeVisible()
     await page.getByTestId('heading-intro-preview-toggle').click()
     await expectAccessible(page, at('sponsor quiz editor'))
@@ -360,6 +363,8 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByTestId('version-problems')).toBeVisible()
     await run(request, token, 'QB_QUIZ_SAVE', { quizId: quiz.quizId, title: `${quiz.title} 2` })
     await page.getByTestId('tab-quiz').click()
+    // S-2: "收起" saves only a changed heading.
+    await page.getByTestId('heading-title').fill(`${quiz.title} 3`)
     await page.getByTestId('heading-save').click()
     await expect(page.getByTestId('stale')).toBeVisible()
     await expectAccessible(page, at('sponsor quiz refused'))

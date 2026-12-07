@@ -539,6 +539,34 @@ export async function openTakerArea(page: Page, area: TakerArea) {
 }
 
 /**
+ * Opens the drawer from the avatar. A drawer just followed to a page is still fading out (`data-state="closed"`) for a
+ * moment, and a tap on the avatar then is lost with it (seen locally coming back to the home from ⑮): wait until it is
+ * gone, and tap again if the drawer still does not open.
+ */
+async function openTakerDrawer(page: Page) {
+  await expect(page.locator('[role="dialog"][data-state="closed"]')).toHaveCount(0)
+  await expect(async () => {
+    if (await page.locator('[role="dialog"][data-state="open"]').count() === 0) await page.getByTestId('head-avatar').click()
+    await expect(page.getByTestId('drawer-settings')).toBeVisible({ timeout: 2_000 })
+  }).toPass({ timeout: 15_000 })
+}
+
+/**
+ * Opens a row of the taker app's drawer (⑭; T1: Kudos is the drawer's `kudos`, sharing its `share`) from the home on a
+ * phone; a wide screen has no drawer and these rows no entry of the left column: their address.
+ */
+export async function openTakerDrawerRow(page: Page, row: 'kudos' | 'share', path: string) {
+  if (await page.getByTestId('head-avatar').count() === 0 && await takerArea(page, 'home').isVisible()) {
+    await takerArea(page, 'home').click()
+  }
+  if (await page.getByTestId('head-avatar').isVisible().catch(() => false)) {
+    await openTakerDrawer(page)
+    return page.getByTestId(`drawer-${row}`).click()
+  }
+  return page.goto(`/taker${path}`)
+}
+
+/**
  * Opens the taker app's settings (Q113d-2): the drawer's "Settings" on a phone (from the home, which has the avatar);
  * a wide screen has no drawer, and the settings no entry of the left column: its address.
  */
@@ -547,7 +575,7 @@ export async function openTakerSettings(page: Page) {
     await takerArea(page, 'home').click()
   }
   if (await page.getByTestId('head-avatar').isVisible().catch(() => false)) {
-    await page.getByTestId('head-avatar').click()
+    await openTakerDrawer(page)
     await page.getByTestId('drawer-settings').click()
   } else {
     await page.goto('/taker/settings')
