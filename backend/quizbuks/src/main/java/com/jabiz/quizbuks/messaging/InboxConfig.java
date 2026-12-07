@@ -61,6 +61,32 @@ public class InboxConfig {
         return MessageProcesses.CONVERSATION_REPLY;
     }
 
+    /** Board ㉚: a Sponsor's notice and the platform's news, by push and by mail (off until the taker turns them on). */
+    @Bean
+    com.jabiz.push.PushTemplate qbSponsorNewsPush() {
+        return BroadcastNotify.SPONSOR_NEWS_PUSH;
+    }
+
+    @Bean
+    com.jabiz.push.PushTemplate qbPlatformNewsPush() {
+        return BroadcastNotify.PLATFORM_NEWS_PUSH;
+    }
+
+    @Bean
+    com.jabiz.mail.MailTemplate qbSponsorNewsMail() {
+        return BroadcastNotify.SPONSOR_NEWS_MAIL;
+    }
+
+    @Bean
+    com.jabiz.mail.MailTemplate qbPlatformNewsMail() {
+        return BroadcastNotify.PLATFORM_NEWS_MAIL;
+    }
+
+    @Bean
+    EntityDefinition qbBroadcastNotifiedEntity() {
+        return BroadcastNotify.NOTIFIED_ENTITY;
+    }
+
     @Bean
     EntityDefinition qbMessageEntity() {
         return QbInbox.MESSAGE_ENTITY;
@@ -161,6 +187,12 @@ public class InboxConfig {
     @Bean
     DatasetDefinition qbBroadcastStatsDataset() {
         return processWritten(QbInbox.STATS, QbPermissions.MESSAGING_SYSTEM, 10);
+    }
+
+    /** Board ㉚: written one row at a time by QB_BROADCAST_NOTIFY, read by the job's template. */
+    @Bean
+    DatasetDefinition qbBroadcastNotifiedDataset() {
+        return processWritten(BroadcastNotify.NOTIFIED, QbPermissions.MESSAGING_SYSTEM, 10);
     }
 
     @Bean
@@ -454,6 +486,31 @@ public class InboxConfig {
                     UUID.fromString(String.valueOf(row.get("broadcastId"))), count(row.get("reads")),
                     count(row.get("clicks")), count(row.get("conversions"))))
             .maxItems(BroadcastProcesses.STATS_BATCH);
+    }
+
+    /** Board ㉚: tells one taker of one notice, in a transaction of its own. */
+    @Bean
+    ProcessDefinition<BroadcastNotify.NotifyInput, BroadcastNotify.NotifyOutput, ProcessContext> qbBroadcastNotify() {
+        return BroadcastNotify.notifyProcess();
+    }
+
+    /**
+     * Every minute (board ㉚): each taker a notice sent in the last day reaches and who was not told yet
+     * ({@value BroadcastNotify#DUE_TEMPLATE}) is told by {@value BroadcastNotify#NOTIFY} in a transaction of its own
+     * (decision D42), at most {@link BroadcastNotify#BATCH} a run.
+     */
+    @Bean
+    JobDefinition<BroadcastNotify.NotifyInput> qbBroadcastNotifyJob(
+        @Value("${quizbuks.messaging.notify-cron:15 * * * * *}") String cron,
+        ProcessDefinition<BroadcastNotify.NotifyInput, BroadcastNotify.NotifyOutput, ProcessContext>
+            qbBroadcastNotify) {
+        return JobDefinition.forEach(BroadcastNotify.JOB, cron, ZoneOffset.UTC,
+                JobItems.template(BroadcastNotify.DUE_TEMPLATE, scheduledTime -> Map.of("at", scheduledTime),
+                    "itemKey"),
+                qbBroadcastNotify, (scheduledTime, row) -> new BroadcastNotify.NotifyInput(
+                    UUID.fromString(String.valueOf(row.get("broadcastId"))), String.valueOf(row.get("userId")),
+                    String.valueOf(row.get("kind"))))
+            .maxItems(BroadcastNotify.BATCH);
     }
 
     private static Long count(Object value) {

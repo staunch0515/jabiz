@@ -180,6 +180,8 @@ public class SponsorErasure {
                     ErasedEntity.delete(QbSettings.SETTINGS, "userId", "publicHandle", "likedTopics"),
 
                     ErasedEntity.delete(QbInbox.STATE, "userId"),
+                    // Board ㉚: whom a notice was pushed and mailed to.
+                    ErasedEntity.delete(com.jabiz.quizbuks.messaging.BroadcastNotify.NOTIFIED, "userId"),
                     ErasedEntity.delete(QbInbox.MESSAGE, "recipientId", "title", "body"),
                     ErasedEntity.delete(QbMessaging.NOTICE, "recipientId"),
                     // Q82: what the user wrote in conversations, as a taker or as a sponsor: the rows stay (the other
