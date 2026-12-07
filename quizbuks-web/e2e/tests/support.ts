@@ -539,13 +539,14 @@ export async function openTakerArea(page: Page, area: TakerArea) {
 }
 
 /**
- * Taps the avatar until the drawer is open. Locally (not on CI) a tap right after coming back to the home sometimes
- * left the drawer shut with the avatar focused, in about half the runs of taker-frame.spec.ts as a whole and never
- * alone; a person taps again, and so does the test.
+ * Opens the drawer from the avatar. A drawer just followed to a page is still fading out (`data-state="closed"`) for a
+ * moment, and a tap on the avatar then is lost with it (seen locally coming back to the home from ⑮): wait until it is
+ * gone, and tap again if the drawer still does not open.
  */
 async function openTakerDrawer(page: Page) {
+  await expect(page.locator('[role="dialog"][data-state="closed"]')).toHaveCount(0)
   await expect(async () => {
-    if (!await page.getByTestId('drawer-settings').isVisible()) await page.getByTestId('head-avatar').click()
+    if (await page.locator('[role="dialog"][data-state="open"]').count() === 0) await page.getByTestId('head-avatar').click()
     await expect(page.getByTestId('drawer-settings')).toBeVisible({ timeout: 2_000 })
   }).toPass({ timeout: 15_000 })
 }
