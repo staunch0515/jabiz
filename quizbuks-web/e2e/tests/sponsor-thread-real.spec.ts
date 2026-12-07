@@ -131,6 +131,13 @@ test('boards ㉑+ ㉑+b ㉑+c: the Sponsor\'s questions saved, seen again saved,
   await expect(page.getByTestId('questions-save')).toHaveText('保存')
   const shopQuestion = page.getByTestId('custom-question').filter({ hasText: '平时在哪里买茶？' })
   await expect(shopQuestion.getByTestId('questions-opens')).toHaveText('1 个可挑战的知识问答要用到')
+  // The line sits right under its question's heading (the board), and only there.
+  await expect(page.getByTestId('questions-opens')).toHaveCount(1)
+  const heading = (await shopQuestion.getByTestId('custom-question-text').boundingBox())!
+  const line = (await shopQuestion.getByTestId('questions-opens').boundingBox())!
+  expect(line.y).toBeGreaterThan(heading.y + heading.height - 1)
+  expect(line.y - (heading.y + heading.height)).toBeLessThan(12)
+  await shots(page, '㉑+ SponsorAsk (a question a quiz needs)', 'SponsorAskNeeds')
   // With an answer, 保存 is the solid black button (the board).
   await shopQuestion.getByText('茶叶店').click()
   await expect(page.getByTestId('questions-save')).toBeEnabled()

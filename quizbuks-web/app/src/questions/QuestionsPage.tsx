@@ -1,7 +1,7 @@
 import { i18n, useAuth } from '@jabiz/client'
 import { Alert, AlertDescription, Button, cn, PageState, Sheet, SheetContent, SheetDescription, SheetTitle } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CircleCheck } from 'lucide-react'
+import { CircleCheck, Loader } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
@@ -167,7 +167,9 @@ function QuestionsForm({ sponsor, asking, company, country, done, setDone }: { s
                 setValues((current) => ({ ...current, [item.key]: answer }))
               }}
               note={opens > 0 && !answered(values[item.key]) && (
-                <p className="text-primary text-[13px] leading-4 font-medium" data-testid="questions-opens">
+                // ㉑+: a small green line with ✻ (the board's eight-ray mark) under the question.
+                <p className="text-primary flex items-center gap-1 text-[13px] leading-4 font-bold" data-testid="questions-opens">
+                  <Loader aria-hidden strokeWidth={2.4} className="size-3.5 shrink-0" />
                   {t('questions.opens', { count: opens })}
                 </p>
               )} />
