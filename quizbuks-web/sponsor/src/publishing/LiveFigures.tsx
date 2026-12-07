@@ -8,7 +8,7 @@ import { SPONSOR } from '../messages'
 import { useWhenLabel } from '../rows/PublicationRow'
 import { shortDate, shortTime } from '../rows/RowList'
 import { whenOf } from '../rows/when'
-import type { Publication } from './api'
+import { publicationPrizesQuery, readPublicationPrizes, type Publication } from './api'
 import './messages'
 
 /** How often the live figures are read again (the analytics job counts every few minutes). */
@@ -69,6 +69,11 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
   const trend = useTrend('DAYS_7', id)
   const questions = useQuery({ queryKey: [...ANALYTICS_QUERY, 'questions', id, null],
     queryFn: () => readQuestions(id) })
+  // Q119s (S12): of a prize collected at the counter, how many were handed over and how many claims wait for the
+  // sponsor (「9 份已领 · 3 份等你确认」); read as often as the figures.
+  const atCounter = publication.rewardMethod === 'OFFLINE_REDEEM'
+  const prizes = useQuery({ queryKey: publicationPrizesQuery(id), queryFn: () => readPublicationPrizes(id),
+    enabled: atCounter, refetchInterval: LIVE_REFRESH_MS })
   const o = overview.data
   const n = (value: number) => value.toLocaleString(lang)
   const when = whenOf(publication, now)
@@ -97,6 +102,9 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
         <Figure testId="live-prizes" label={publication.prizeName?.trim()
           ? t('publishing.live.prizesNamed', { prize: publication.prizeName.trim() }) : t('publishing.live.prizes')}
           value={o ? (publication.maxWinners !== null ? `${n(o.winners)} / ${n(publication.maxWinners)}` : n(o.winners))
+            : undefined}
+          sub={prizes.data && prizes.data.collected + prizes.data.waiting > 0
+            ? t('publishing.live.claims', { collected: n(prizes.data.collected), waiting: n(prizes.data.waiting) })
             : undefined} />
         {/* Q119p (S12): running, how long is left and when it ends (「6 小时 / 后截止 / 今天 20:00」). */}
         {left && end

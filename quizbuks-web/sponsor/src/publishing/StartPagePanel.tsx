@@ -1,0 +1,130 @@
+import { Skeleton } from '@jabiz/ui'
+import { useQuery } from '@tanstack/react-query'
+import { useState, useSyncExternalStore } from 'react'
+import { useTranslation } from 'react-i18next'
+import { ANALYTICS_QUERY, readOverview } from '../analytics/api'
+import { readVersion } from '../content/api'
+import { SPONSOR } from '../messages'
+import { readMySponsorPage } from '../page/api'
+import { SPONSOR_PAGE_QUERY } from '../page/SponsorPageEditor'
+import { SPONSOR_QUERY } from '../profile/api'
+import { readMySponsor } from '../qb/api'
+import { FileImage } from '../qb/FileImage'
+import { CoverPlaceholder } from '../qb/Illustrations'
+import { formatKudos } from '../qb/kudos'
+import { pickText } from '../qb/legal'
+import { QBVIEW } from '../qb/view/messages'
+import { prizeOf } from '../qb/view/prize'
+import { timeLeft } from '../qb/view/startPage'
+import type { Publication } from './api'
+import { useGain } from './viewSummaries'
+
+const positive = (value: unknown) => Number(value ?? 0) > 0
+
+/** The `lg` breakpoint, where `DetailPage` sets its aside beside the content. */
+const WIDE = 1024
+
+function subscribe(onChange: () => void) {
+  if (typeof window.matchMedia !== 'function') return () => {}
+  const query = window.matchMedia(`(min-width: ${WIDE}px)`)
+  query.addEventListener?.('change', onChange)
+  return () => query.removeEventListener?.('change', onChange)
+}
+
+/**
+ * Whether the panel goes in the aside (beside the sections, wide screens) or after the sections (narrow ones, where the
+ * aside comes first): one panel in the document, not one hidden by CSS.
+ */
+export function useAsideBeside(): boolean {
+  return useSyncExternalStore(subscribe, () => window.innerWidth >= WIDE, () => true)
+}
+
+/**
+ * Q119s (board S12's right column 「学者看到的开始答题页（中文）」): the head of the start page a Taker opens (App ②),
+ * drawn small from the same data — the cover, the Sponsor and their page's headline, the name, the time left and how
+ * many answered, 「合格后你会得到」 with the prize and the skills a pass lights, and the start. A picture, not the page:
+ * nothing in it is a control.
+ */
+export function StartPagePanel({ publication: p, className }: { publication: Publication; className?: string }) {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const { t: tv } = useTranslation(QBVIEW)
+  const lang = i18n.language
+  const sponsor = useQuery({ queryKey: SPONSOR_QUERY, queryFn: readMySponsor })
+  const page = useQuery({ queryKey: SPONSOR_PAGE_QUERY, queryFn: readMySponsorPage })
+  const version = useQuery({ queryKey: ['qb', 'quiz-version', p.versionId], queryFn: () => readVersion(p.versionId!),
+    enabled: !!p.versionId, staleTime: Infinity })
+  // The same read as 实况's figures (one request): how many answered.
+  const overview = useQuery({ queryKey: [...ANALYTICS_QUERY, 'overview', p.publicationId],
+    queryFn: () => readOverview(p.publicationId) })
+  const gain = useGain(p)
+  // The time is read once when the page opens (a render must not read the clock).
+  const [openedAt] = useState(() => Date.now())
+
+  const language = version.data?.language ?? p.languages[0] ?? null
+  const languageName = language ? t(`publishing.missing.languages.${language}`, { defaultValue: language }) : ''
+  const cover = p.cover ?? version.data?.content.cover ?? null
+  // As Takers see it: the company once approved, the page's headline once the page is published.
+  const company = sponsor.data?.reviewStatus === 'APPROVED' ? sponsor.data.company : null
+  const headline = page.data?.status === 'PUBLISHED' ? page.data.headline.trim() : ''
+  const author = [company, headline].filter(Boolean).join(' · ')
+  const left = p.endAt ? timeLeft(p.endAt, openedAt) : null
+  const answered = overview.data?.completions
+
+  // 「古树普洱试饮装 1 份 · 值 100 学分」: the prize named one at a time (as S12's 奖励 line), the Kudos alone, or cash.
+  const prize = prizeOf(p)
+  const what = p.rewardMethod === 'PLATFORM' ? null
+    : prize ? t('publishing.sectionLine.prizeOne', { prize })
+      : p.rewardMethod === 'SPONSOR_CASH' ? tv('feed.cashReward') : t('publishing.sectionLine.prizeOne', { prize: t('publishing.sectionLine.prize') })
+  const reward = !positive(p.maxReward) ? null
+    : what ? tv('start.outcome.prize', { prize: what, amount: formatKudos(p.maxReward) }) : formatKudos(p.maxReward)
+  // 「点亮 3 个技能点 · 成就「古树茶寻访者」」: the skills a pass lights at once (S12's 合格后得到) and their achievements.
+  const gains = gain ? [
+    ...(gain.nodes.length > 0 ? [tv('start.outcome.skills', { count: gain.nodes.length })] : []),
+    ...gain.achievements.map((name) => tv('start.outcome.achievement', { name: pickText(name, lang).text })),
+  ].join(' · ') : ''
+
+  return (
+    <figure className={['flex flex-col items-center gap-3', className].filter(Boolean).join(' ')}
+      data-testid="start-page-panel">
+      <figcaption className="text-muted-foreground text-sm" data-testid="start-page-panel-label">
+        {t('publishing.startPanel.label', { language: languageName })}
+      </figcaption>
+      <div className="bg-foreground w-full max-w-[280px] rounded-[1.875rem] p-2">
+        <div className="bg-card text-card-foreground flex flex-col overflow-hidden rounded-[1.375rem]" lang={language ?? undefined}>
+          <div className="bg-muted relative h-[150px]">
+            {cover ? <FileImage fileId={cover} variant="w640" alt="" className="size-full object-cover" />
+              : !version.isPending && <CoverPlaceholder seed={p.publicationId} className="size-full" />}
+          </div>
+          <div className="flex flex-col gap-2 p-3.5">
+            {sponsor.isPending || page.isPending ? <Skeleton className="h-4 w-40" />
+              : author && <p className="text-muted-foreground text-xs" data-testid="start-page-panel-author">{author}</p>}
+            <p className="text-[17px] leading-[1.35] font-extrabold" data-testid="start-page-panel-name">{p.name}</p>
+            {answered === undefined ? <Skeleton className="h-4 w-32" /> : (
+              // The time left in the warning colour under a day, as ② says it.
+              <p className={left?.soon ? 'text-warning text-xs font-bold' : 'text-xs font-bold'}
+                data-testid="start-page-panel-time">
+                {[...(left ? [tv(`start.left.${left.unit}`, { count: left.count })] : []),
+                  tv('start.answered', { count: answered })].join(' · ')}
+              </p>
+            )}
+            {(reward || gain !== null) && (
+              <div className="bg-muted flex flex-col gap-1 rounded-[10px] p-2.5 text-xs" data-testid="start-page-panel-outcome">
+                <p className="font-bold">{tv('start.outcome.title')}</p>
+                {reward && <p data-testid="start-page-panel-prize">{reward}</p>}
+                {gain === undefined ? <Skeleton className="h-4 w-36" />
+                  : gains && <p data-testid="start-page-panel-gains">{gains}</p>}
+              </div>
+            )}
+            {/* Drawn, not a button: the start is the App's. */}
+            <span className="bg-foreground text-background flex h-10 items-center justify-center rounded-full text-sm font-bold">
+              {t('publishing.startPanel.start')}
+            </span>
+          </div>
+        </div>
+      </div>
+      <p className="text-muted-foreground max-w-[280px] text-center text-[13px] leading-relaxed" data-testid="start-page-panel-note">
+        {t('publishing.startPanel.note')}
+      </p>
+    </figure>
+  )
+}

@@ -70,6 +70,10 @@ function server() {
         return json(200, { items: [{ publicationId: 'p3', name: LIVE.name, status: 'LIVE', views: 380, starts: 45,
           completions: 41, passes: 12, winners: 12, funnelViews: 380, basedOn: 41, minGroup: 5, suppressed: false }],
         offset: 0, limit: 1 })
+      case '/api/datasets/urn:jabiz:dataset:me:QbSponsorPage/query':
+        return rows([{ handle: 'yunling', language: 'zh', headline: '一叶一山', status: 'PUBLISHED', revision: 3 }])
+      case '/api/queries/qb.sponsor.publication-prizes':
+        return json(200, { items: [{ collected: 9, waiting: 3 }], offset: 0, limit: 1 })
       case '/api/queries/qb.sponsor.referrals':
         return json(200, { items: ['r1', 'r2', 'r3'].map((referralId) => ({ referralId, status: 'REFERRED',
           referredAt: at(11, 27, 19), expiresAt: at(12, 4, 19), amount: 0, rewardedAt: null, fundsShort: false })),
@@ -135,7 +139,9 @@ describe('board S12 进行中的发布', () => {
     const live = await screen.findByTestId('publication-live')
     await waitFor(() => expect(within(live).getByTestId('live-answered')).toHaveTextContent('41人答了看过的 380 人'))
     expect(within(live).getByTestId('live-passed')).toHaveTextContent('12人合格合格率 29%')
-    expect(within(live).getByTestId('live-prizes')).toHaveTextContent('12 / 50份试饮装已送出')
+    // Q119s: of them, handed over and waiting for the Sponsor at the counter.
+    await waitFor(() => expect(within(live).getByTestId('live-prizes'))
+      .toHaveTextContent(/^12 \/ 50份试饮装已送出9 份已领 · 3 份等你确认$/))
     expect(within(live).getByTestId('live-when')).toHaveTextContent('6 小时后截止今天 20:00')
     expect(within(live).getByTestId('live-updated')).toHaveTextContent('14:00 更新')
 
@@ -162,7 +168,27 @@ describe('board S12 进行中的发布', () => {
     // 分享与推广 open: the prize named, with what it is worth, as the closed line names it.
     await userEvent.click(screen.getByTestId('tab-share'))
     await waitFor(() => expect(screen.getByTestId('summary-referral')).toHaveTextContent('试饮装 1 份（值 100 学分）'))
+    // Q119s: the 推荐 table names the reward as the line does, not its worth.
+    const rewards = await screen.findAllByTestId('publication-referral-reward')
+    expect(rewards.map((cell) => cell.textContent?.trim())).toEqual(['试饮装 1 份', '试饮装 1 份', '试饮装 1 份'])
     expect(screen.getByTestId('editor-section-live')).toHaveAttribute('data-open', 'true')
+
+    // Q119s: 学者看到的开始答题页（中文）, drawn from the same data as the App's start page (beside the sections on wide
+    // screens, after them on narrow ones).
+    const panel = screen.getByTestId('start-page-panel')
+    expect(within(screen.getByRole('complementary', { name: '状态与下一步' })).getByTestId('start-page-panel')).toBe(panel)
+    expect(within(panel).getByTestId('start-page-panel-label')).toHaveTextContent(/^学者看到的开始答题页（中文）$/)
+    await waitFor(() => expect(within(panel).getByTestId('start-page-panel-author')).toHaveTextContent(/^云岭茶舍 · 一叶一山$/))
+    expect(within(panel).getByTestId('start-page-panel-name')).toHaveTextContent(/^一片叶子背后的山 · 第 3 期$/)
+    expect(within(panel).getByTestId('start-page-panel-time')).toHaveTextContent(/^还剩 6小时 · 41 人已答$/)
+    const outcome = within(panel).getByTestId('start-page-panel-outcome')
+    expect(outcome).toHaveTextContent(/^合格后你会得到/)
+    expect(within(panel).getByTestId('start-page-panel-prize')).toHaveTextContent(/^试饮装 1 份 · 值 100 学分$/)
+    await waitFor(() => expect(within(panel).getByTestId('start-page-panel-gains'))
+      .toHaveTextContent(/^点亮 3 个技能点 · 成就「古树茶寻访者」$/))
+    expect(panel).toHaveTextContent('开始挑战')
+    expect(within(panel).queryByRole('button')).toBeNull()
+    expect(within(panel).getByTestId('start-page-panel-note')).toHaveTextContent(/^和学者端的开始答题页同一套数据$/)
 
     // The ways on: buttons, not underlined links.
     for (const id of ['publication-analytics-link', 'publication-transactions', 'publication-tree']) {
