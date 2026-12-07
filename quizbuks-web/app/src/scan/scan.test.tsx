@@ -1,6 +1,6 @@
 import { configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18next from 'i18next'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -241,6 +241,10 @@ describe('the scanner (Q52)', () => {
       const sheet = await screen.findByTestId('scan-code-sheet')
       expect(within(sheet).getByRole('heading')).toHaveTextContent('输入码')
       expect(sheet).toHaveTextContent('输入或粘贴码下面印的链接。')
+      // The sheet of ⑲d (board check 2026-12-08): no corner ×, 「码」 only for screen readers.
+      expect(sheet.querySelector('svg.lucide-x')).toBeNull()
+      expect(within(sheet).getByText('码')).toHaveClass('sr-only')
+      expect(within(sheet).getByTestId('scan-code-close')).toHaveClass('sr-only')
       const input = within(sheet).getByTestId('scan-code-input')
       await userEvent.type(input, 'https://example.com/p/pub-1')
       await userEvent.click(within(sheet).getByTestId('scan-code-open'))
@@ -254,6 +258,18 @@ describe('the scanner (Q52)', () => {
     } finally {
       await i18next.changeLanguage('en')
     }
+  })
+
+  it('closes "输入码" with a swipe down, as the other sheets (board check 2026-12-08)', async () => {
+    server()
+    camera([])
+    window.history.replaceState(null, '', '/scan')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('scan-type-code'))
+    const sheet = await screen.findByTestId('scan-code-sheet')
+    fireEvent.pointerDown(sheet, { clientY: 100 })
+    fireEvent.pointerUp(sheet, { clientY: 200 })
+    await waitFor(() => expect(screen.queryByTestId('scan-code-sheet')).toBeNull())
   })
 
   it('turns the torch on and off where the camera has one', async () => {

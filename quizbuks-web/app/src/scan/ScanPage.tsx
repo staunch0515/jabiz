@@ -1,14 +1,18 @@
-import { Button, cn, Input, Label, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@jabiz/ui'
+import { Button, cn, Input, Label, Sheet, SheetContent, SheetDescription, SheetTitle } from '@jabiz/ui'
 import { Flashlight, FlashlightOff } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useClaimHead } from '../frame/Header'
 import { APP } from '../messages'
 import { navigate } from '../qb/router'
+import { SHEET_CLASS, SheetHandle } from '../report/ReportSheet'
 import { createDecoder, decodeImage } from './decoder'
 import './messages'
 import { SCAN_PATH } from './path'
 import { ScanTabs } from './ScanTabs'
+
+/** How far down a swipe on the sheet closes it (as ㊺d's and Q120d's sheets). */
+const SWIPE_CLOSE = 60
 import { scanTarget, targetPath } from './target'
 
 export { SCAN_PATH }
@@ -219,13 +223,15 @@ export function ScanPage() {
 /**
  * "输入码" (board ⑬, T3): where the camera cannot read a code, the link printed under it is typed or pasted here. It
  * opens what a scan of it would (`scanTarget`: only this site's publication, prize and pass links); anything else gets
- * the scanner's own sentence and stays.
+ * the scanner's own sentence and stays. The sheet of ⑲d and ㉓ (the main session's board check, 2026-12-08): a handle
+ * and no ×; a swipe down, a tap outside or Escape closes it, a close button only for screen readers.
  */
 export function TypeCode({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { t } = useTranslation(APP)
   const id = useId()
   const [text, setText] = useState('')
   const [foreign, setForeign] = useState(false)
+  const swipeFrom = useRef<number | null>(null)
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (go(text)) return
@@ -236,14 +242,23 @@ export function TypeCode({ open, onOpenChange }: { open: boolean; onOpenChange: 
       onOpenChange(next)
       if (!next) setForeign(false)
     }}>
-      <SheetContent side="bottom" className="mx-auto w-full max-w-[600px] gap-4 rounded-t-[16px] pb-6"
-        data-testid="scan-code-sheet">
-        <SheetHeader className="pb-0">
-          <SheetTitle>{t('scan.typeCode')}</SheetTitle>
-          <SheetDescription>{t('scan.typeHint')}</SheetDescription>
-        </SheetHeader>
-        <form noValidate onSubmit={submit} className="flex flex-col gap-3 px-4">
-          <Label htmlFor={`${id}-code`} className="text-[15px] font-bold">{t('scan.typeLabel')}</Label>
+      <SheetContent side="bottom" showCloseButton={false} className={SHEET_CLASS} data-testid="scan-code-sheet"
+        onPointerDown={(event) => {
+          // Not from the field: a drag there selects its text.
+          swipeFrom.current = (event.target as HTMLElement).closest('input') ? null : event.clientY
+        }}
+        onPointerUp={(event) => {
+          const from = swipeFrom.current
+          swipeFrom.current = null
+          if (from !== null && event.clientY - from > SWIPE_CLOSE) onOpenChange(false)
+        }}
+        onPointerCancel={() => { swipeFrom.current = null }}>
+        <SheetHandle />
+        <SheetTitle className="text-[19px] font-extrabold">{t('scan.typeCode')}</SheetTitle>
+        <SheetDescription className="text-muted-foreground mt-1 text-[14px]">{t('scan.typeHint')}</SheetDescription>
+        <form noValidate onSubmit={submit} className="mt-4 flex flex-col gap-3">
+          {/* ⑬: the field's name only for screen readers. */}
+          <Label htmlFor={`${id}-code`} className="sr-only">{t('scan.typeLabel')}</Label>
           <Input id={`${id}-code`} value={text} inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false}
             className="h-11" data-testid="scan-code-input" aria-invalid={foreign || undefined}
             aria-describedby={foreign ? `${id}-foreign` : undefined}
@@ -259,6 +274,9 @@ export function TypeCode({ open, onOpenChange }: { open: boolean; onOpenChange: 
           <Button type="submit" disabled={!text.trim()} className="h-12 rounded-full text-base font-bold"
             data-testid="scan-code-open">{t('scan.typeOpen')}</Button>
         </form>
+        <Button variant="ghost" className="sr-only" data-testid="scan-code-close" onClick={() => onOpenChange(false)}>
+          {t('scan.typeClose')}
+        </Button>
       </SheetContent>
     </Sheet>
   )
