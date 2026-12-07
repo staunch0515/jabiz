@@ -84,7 +84,12 @@ FROM {{SysParam}} p
 WHERE p.{{SysParam.paramKey}} IN ('qb.tree.gate.sponsor-apply-node', 'qb.tree.gate.referrer-node',
                                   'qb.tree.gate.benefit-provider-node', 'qb.tree.gate.benefit-sponsor-node',
                                   'qb.tree.gate.digital-prize-node', 'qb.tree.gate.offline-redeem-node',
-                                  'qb.tree.gate.scholar-node')
+                                  'qb.tree.gate.platform-kudos-node', 'qb.tree.gate.cash-node',
+                                  'qb.tree.gate.ai-node', 'qb.tree.gate.scholar-node')
+  -- Q119v: a blank one of the gates an unset parameter leaves open is unset, not invalid.
+  AND NOT (p.{{SysParam.paramKey}} IN ('qb.tree.gate.platform-kudos-node', 'qb.tree.gate.cash-node',
+                                      'qb.tree.gate.ai-node')
+           AND btrim(coalesce(CAST(p.{{SysParam.value}} AS text), '')) = '')
   AND NOT EXISTS (
       SELECT 1 FROM {{QbTree}} t
       JOIN {{QbTreeNode}} tn ON tn.{{QbTreeNode.treeId}} = CAST(t.{{QbTree.treeId}} AS text)
@@ -93,7 +98,9 @@ WHERE p.{{SysParam.paramKey}} IN ('qb.tree.gate.sponsor-apply-node', 'qb.tree.ga
         AND tn.{{QbTreeNode.nodeId}} = split_part(p.{{SysParam.value}}, '/', 2)
         AND t.{{QbTree.ownerKind}} = 'PLATFORM'
         AND t.{{QbTree.subjectKind}} = CASE WHEN p.{{SysParam.paramKey}} IN ('qb.tree.gate.digital-prize-node',
-                                            'qb.tree.gate.offline-redeem-node') THEN 'SPONSOR' ELSE 'TAKER' END
+                                            'qb.tree.gate.offline-redeem-node', 'qb.tree.gate.platform-kudos-node',
+                                            'qb.tree.gate.cash-node', 'qb.tree.gate.ai-node')
+                                       THEN 'SPONSOR' ELSE 'TAKER' END
         AND t.{{QbTree.status}} = 'ACTIVE' AND tn.{{QbTreeNode.active}})
 HAVING count(*) > 0
 UNION ALL

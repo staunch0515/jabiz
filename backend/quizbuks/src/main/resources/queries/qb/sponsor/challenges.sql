@@ -54,8 +54,10 @@ permissions: [qb.sponsor.challenge]
 -- template's node ids, LightGrants): the same node lit in another operator's copy opens the same and is granted once.
 -- publications are the live challenges bound to the node (cards of the caller's operator, forSponsors, in their time),
 -- each {publicationId, name, endAt, questionCount, pickCount, passScore, timeLimitSec, attemptId, status, deadline,
--- score, startable} (Q119g, board S36: how many questions, the pass mark and the time; the caller's score once the
--- attempt is over); a challenge the caller finished is listed (its result) but not startable.
+-- score, hasVideo, startable} (Q119g, board S36: how many questions, the pass mark and the time; the caller's score
+-- once the attempt is over; Q119v R1b: hasVideo, the card has a video, which is one of its quiz's materials (a challenge
+-- uses no shared video, F-S4a), so the row reads 「看官方视频答题」); a challenge the caller finished is listed (its
+-- result) but not startable.
 WITH op AS (
     SELECT a.{{QbSponsorOperator.operatorId}} AS operatorId
     FROM {{QbSponsorOperator}} a
@@ -137,6 +139,7 @@ SELECT coalesce((SELECT approved FROM me), false) AS approved,
                      'passScore', c.{{QbPublicationCard.passScore}},
                      'timeLimitSec', c.{{QbPublicationCard.timeLimitSec}},
                      'score', CASE WHEN m.{{QbAttempt.status}} <> 'IN_PROGRESS' THEN m.{{QbAttempt.score}} END,
+                     'hasVideo', c.{{QbPublicationCard.video}} IS NOT NULL,
                      'attemptId', CAST(m.{{QbAttempt.attemptId}} AS text),
                      'status', m.{{QbAttempt.status}},
                      'deadline', m.{{QbAttempt.deadline}},

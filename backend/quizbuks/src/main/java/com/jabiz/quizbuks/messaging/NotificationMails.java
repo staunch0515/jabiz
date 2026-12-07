@@ -155,9 +155,24 @@ public final class NotificationMails {
             // text another administrator publishes (F-M8c review L5).
             .protectedText());
 
+    /**
+     * Q119v (ruling R2, board S38 「有学者等你确认领奖、有新对话时」): a Scholar claimed an in-store prize from the Sponsor
+     * and waits for them to confirm it. At most one an hour per Sponsor ({@link #WAITING_INTERVAL}); the Sponsor
+     * console's, opted out of in its preferences.
+     */
+    public static final MailTemplate PRIZE_CLAIM_WAITING = MailTemplate.define("qb.prize-claim.waiting", t -> t
+        .category(MailCategory.NOTIFICATION).entries("sponsor"));
+
+    /** Q119v (R2): a Scholar started a conversation with the Sponsor (or wrote into a closed one). As above. */
+    public static final MailTemplate CONVERSATION_NEW = MailTemplate.define("qb.conversation.new", t -> t
+        .category(MailCategory.NOTIFICATION).entries("sponsor"));
+
+    /** The two of the S38 row 「待办提醒」, in the order the row names them. */
+    public static final List<MailTemplate> WAITING = List.of(PRIZE_CLAIM_WAITING, CONVERSATION_NEW);
+
     public static final List<MailTemplate> ALL = List.of(TRANSFER_SENT, TRANSFER_FAILED, PAYOUT_ACTION_NEEDED,
         TOPUP_PAID, TOPUP_PAID_CASH, TOPUP_GRANTED, FEE_INVOICE_ISSUED, FEE_INVOICE_OVERDUE, FEE_AUTO_PAID, FEE_INVOICE_VOIDED, FEE_CREDIT_EXPIRING, PUBLICATION_APPROVED, PUBLICATION_REJECTED, PUBLICATION_TAKEN_DOWN, PUBLICATION_FUNDS_SHORT,
-        PUBLICATION_ENDED, PUBLICATION_EXPOSURE_LOW);
+        PUBLICATION_ENDED, PUBLICATION_EXPOSURE_LOW, PRIZE_CLAIM_WAITING, CONVERSATION_NEW);
 
     /**
      * At most one throttled notice per user and kind in this time: a sponsor's "short of funds" (a wallet may run dry
@@ -165,6 +180,12 @@ public final class NotificationMails {
      * to its end) and a taker's "payout account needs information" (an account may flip between enabled and held back).
      */
     public static final Duration NOTICE_INTERVAL = Duration.ofHours(24);
+
+    /**
+     * Q119v (R2): at most one of each of {@link #WAITING} per Sponsor in this time; one that comes within it is deferred
+     * to its end (and sent then only while something still waits).
+     */
+    public static final Duration WAITING_INTERVAL = Duration.ofHours(1);
 
     /**
      * Notifications for events older than this are not mailed: a consumer subscribed later receives every earlier

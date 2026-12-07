@@ -82,6 +82,8 @@ public final class ConversationProcesses {
     static final String SENT_TODAY = "sentToday";
     static final String THEIRS = "theirConversations";
     static final String EVENT = "event";
+    /** Q119v: the payload of {@link QbConversations#OPENED_EVENT}, when the open made the conversation new. */
+    static final String OPENED = "opened";
 
     /** The most conversations a taker has with one sponsor that a block closes in one go (one per publication). */
     static final int MAX_PER_SPONSOR = 10_000;
@@ -182,7 +184,9 @@ public final class ConversationProcesses {
                             new QueryPredicate.Eq("publicationId", openInput(ctx).publicationId()))))
                         .limit(1).build(), CONVERSATION))
                 .step("Load the caller's messages of the day", sentToday())
-                .compute("Write", (metadata, ctx) -> open(ctx));
+                .compute("Write", (metadata, ctx) -> open(ctx))
+                .step("Tell the sponsor of a new conversation", PublishEvent.<ProcessContext>when(
+                    ctx -> ctx.contains(OPENED), QbConversations.OPENED_EVENT, ctx -> ctx.get(OPENED, Map.class)));
         });
     }
 
@@ -240,6 +244,15 @@ public final class ConversationProcesses {
         }
         Object messageId = insertMessage(ctx, conversationId, card.get(PublisherKind.KIND_FIELD),
             card.get(PublisherKind.ID_FIELD), QbConversations.TAKER, input.body());
+        // Q119v (R2): a conversation new to the sponsor (started, or open again): they are mailed.
+        if (created || !QbConversations.OPEN.equals(existing.get("status"))) {
+            Map<String, Object> event = new LinkedHashMap<>();
+            event.put("conversationId", String.valueOf(conversationId));
+            event.put("publicationId", String.valueOf(input.publicationId()));
+            event.put(PublisherKind.KIND_FIELD, card.get(PublisherKind.KIND_FIELD));
+            event.put(PublisherKind.ID_FIELD, String.valueOf((Object) card.get(PublisherKind.ID_FIELD)));
+            ctx.put(OPENED, event);
+        }
         ctx.put(OUTPUT, new MessageOutput(String.valueOf(conversationId), String.valueOf(messageId), created));
     }
 

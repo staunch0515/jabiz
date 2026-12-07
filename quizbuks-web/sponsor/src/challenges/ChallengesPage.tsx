@@ -3,7 +3,9 @@ import { Alert, AlertDescription, Button, cn, Skeleton } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Check, Lock } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
+import { AI_CREDIT_STANDING_QUERY, readAiCreditStanding } from '../aicredit/api'
 import { CertificateCards, monthDay } from '../certificates/CertificateCards'
+import { keepBracketsWhole } from '../preview/words'
 import { SPONSOR } from '../messages'
 import { minuteNow, pickText } from '../qb/legal'
 import { Link } from '../qb/router'
@@ -51,6 +53,11 @@ export function ChallengesPage() {
   const rows = challenges.data?.maps.map((map) => ({ map, rows: pathRows(map) })) ?? []
   const lit = rows.reduce((n, m) => n + m.rows.filter((r) => r.state === 'LIT').length, 0)
   const open = rows.reduce((n, m) => n + m.rows.filter((r) => r.state === 'OPEN').length, 0)
+  // Q119v (S36 「用 AI 额度出题和翻译（额度已有 2,000）」, the requester's ruling): the AI credit available now, as the
+  // AI credit page shows it; asked only when a node opens AI, left out while unknown.
+  const opensAi = rows.some((m) => m.rows.some((r) => r.node.gates.some((g) => gateKey(g) === 'ai')))
+  const standing = useQuery({ queryKey: AI_CREDIT_STANDING_QUERY, queryFn: readAiCreditStanding, enabled: opensAi })
+  const aiAvailable = opensAi ? standing.data?.available ?? null : null
   return (
     <div className="flex min-w-0 flex-col gap-6" data-testid="challenges-page">
       <div className="bg-card flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border px-[18px] py-3.5"
@@ -95,7 +102,7 @@ export function ChallengesPage() {
       ) : rows.map(({ map, rows: mapRows }) => (
         <PathCard key={map.graph.treeId} testId="challenge-map" tree={map.graph.treeId}
           title={rows.length > 1 ? pickText(map.graph.name, i18n.language).text || t('s36.path') : t('s36.path')}>
-          {mapRows.map((row) => <PathRowView key={row.node.nodeId} row={row} />)}
+          {mapRows.map((row) => <PathRowView key={row.node.nodeId} row={row} aiAvailable={aiAvailable} />)}
         </PathCard>
       ))}
       <CertificateCards />
@@ -120,12 +127,12 @@ function PathCard({ title, testId, tree, children }: {
   )
 }
 
-function PathRowView({ row }: { row: PathRow }) {
+function PathRowView({ row, aiAvailable }: { row: PathRow; aiAvailable: number | null }) {
   const { t } = useTranslation(SPONSOR)
   const language = i18n.language
   const { node, state, publication } = row
   const how = howLine(row, t, language)
-  const opens = opensLine(row, t)
+  const opens = opensLine(row, t, aiAvailable)
   const needs = state === 'LOCKED'
     ? node.refs.filter((ref) => !ref.lit).map((ref) => pickText(ref.name, language).text || ref.node).join('、')
     : ''
@@ -145,7 +152,12 @@ function PathRowView({ row }: { row: PathRow }) {
           {t('s36.needs', { names: needs })}</p>}
       </div>
       {/* Board S36: 开通 in its own column, then the state, then the button's column. */}
-      <p className="min-w-0 text-sm sm:flex-[0_0_16rem]" data-testid="challenge-node-opens">{opens}</p>
+      <p className="min-w-0 text-sm sm:flex-[0_0_16rem]" data-testid="challenge-node-opens">
+        {/* A bracket (「（额度已有 2,000）」) breaks as one piece: CJK text may otherwise break between any two characters. */}
+        {opens.split(/([（(][^）)]*[）)])/).map((part, i) => i % 2 === 1
+          ? <span key={i} className="whitespace-nowrap" data-testid="challenge-node-opens-bracket">{part}</span>
+          : part)}
+      </p>
       <span className={cn('text-sm font-bold sm:flex-[0_0_9rem]', state === 'LIT' ? 'text-primary' : 'text-muted-foreground')}
         data-testid="challenge-node-state">{t(`s36.states.${state}`)}</span>
       <span className="flex justify-end sm:flex-[0_0_7rem]" data-testid="challenge-node-action">
@@ -166,7 +178,7 @@ function questionsOf(p: ChallengePublication | null): number | null {
   return p ? p.pickCount ?? p.questionCount : null
 }
 
-/** "10 题 · 9月5日点亮 · 46 分" for a lit node, "10 题，约 5 分钟 · 40 分合格" for one to start. */
+/** "10 题 · 9月5日点亮 46 分" (or "看官方视频答题 · 9月5日点亮") for a lit node, "10 题，约 5 分钟 · 40 分合格" for one to start. */
 export function howLine(row: PathRow, t: T, language: string): string {
   const p = row.publication
   const count = questionsOf(p)
@@ -175,10 +187,15 @@ export function howLine(row: PathRow, t: T, language: string): string {
     // Board S36 (提供权益): a node lit after another keeps 「要先点亮「…」」 before its date.
     const needs = row.node.refs.map((ref) => pickText(ref.name, language).text || ref.node).join('、')
     if (needs) parts.push(t('s36.needs', { names: needs }))
-    if (count != null) parts.push(t('s36.questions', { count }))
+    // Q119v (ruling R1b): a challenge whose quiz's materials have a video reads 「看官方视频答题 · 9月5日点亮」, no
+    // count and no score.
+    const video = p?.hasVideo === true
+    if (video) parts.push(t('s36.videoAnswer'))
+    else if (count != null) parts.push(t('s36.questions', { count }))
     else if (!needs) { const d = pickText(row.node.description, language).text; if (d) parts.push(d) }
     const date = monthDay(row.node.litAt, language)
-    const litPart = [date ? t('s36.litOn', { date }) : '', p?.score != null ? t('s36.score', { score: p.score }) : '']
+    const litPart = [date ? t('s36.litOn', { date }) : '',
+      !video && p?.score != null ? t('s36.score', { score: p.score }) : '']
       .filter(Boolean).join(' ')
     if (litPart) parts.push(litPart)
     return parts.join(' · ')
@@ -192,10 +209,27 @@ export function howLine(row: PathRow, t: T, language: string): string {
   return pickText(row.node.description, language).text
 }
 
-/** "开通：电子奖品；赠送额度 4,000": the features the node's lighting opens and the credit it grants. */
-export function opensLine(row: PathRow, t: T): string {
+/**
+ * The order the features are named in (board S36 「开通：学分、到店兑换、电子奖品」): the server lists a node's gate
+ * parameters by key; a key not here (none today) comes last.
+ */
+const GATE_ORDER = ['sponsor-apply', 'referrer', 'benefit-provider', 'benefit-sponsor', 'platform-kudos', 'cash',
+  'offline-redeem', 'digital-prize', 'ai']
+
+const gateRank = (key: string) => {
+  const rank = GATE_ORDER.indexOf(key)
+  return rank < 0 ? GATE_ORDER.length : rank
+}
+
+/**
+ * "开通：学分、到店兑换、电子奖品；赠送额度 4,000": the features the node's lighting opens and the credit it grants; the AI
+ * gate carries the AI credit available now (「用 AI 额度出题和翻译（额度已有 2,000）」) when it is known.
+ */
+export function opensLine(row: PathRow, t: T, aiAvailable: number | null = null): string {
   const gates = row.node.gates.map(gateKey).filter((key): key is string => key != null)
-    .map((key) => t(`s36.gates.${key}`))
+    .sort((a, b) => gateRank(a) - gateRank(b))
+    .map((key) => t(`s36.gates.${key}`) + (key === 'ai' && aiAvailable != null
+      ? keepBracketsWhole(t('s36.aiAvailable', { amount: aiAvailable.toLocaleString(i18n.language) })) : ''))
   const what = [gates.join('、'), row.grant != null && row.grant > 0
     ? t('s36.grant', { amount: row.grant.toLocaleString(i18n.language) }) : '']
     .filter(Boolean).join('；')

@@ -39,7 +39,8 @@ const zh = {
     },
     mail: {
       always: { label: '必收', value: '充值、发布的审核结果、发布被停止' },
-      reminders: { label: '待办提醒', on: '开', off: '关', some: '部分开', none: '没有可以关掉的提醒' },
+      reminders: { label: '待办提醒', on: '开', off: '关', some: '部分开', none: '没有可以关掉的提醒',
+        when: '{{names}}时', separator: '、' },
       language: { label: '邮件语言', dialog: '邮件语言' },
     },
     look: {
@@ -94,7 +95,8 @@ const ja: typeof zh = {
     },
     mail: {
       always: { label: '必ず届く', value: 'チャージ、公開の審査結果、公開の停止' },
-      reminders: { label: 'やることのお知らせ', on: 'オン', off: 'オフ', some: '一部オン', none: 'オフにできるお知らせはありません' },
+      reminders: { label: 'やることのお知らせ', on: 'オン', off: 'オフ', some: '一部オン', none: 'オフにできるお知らせはありません',
+        when: '{{names}}とき', separator: '、' },
       language: { label: 'メールの言語', dialog: 'メールの言語' },
     },
     look: {
@@ -150,7 +152,8 @@ const en: typeof zh = {
     },
     mail: {
       always: { label: 'Always sent', value: 'Top-ups, the reviews of your publications, publications stopped' },
-      reminders: { label: 'Reminders', on: 'on', off: 'off', some: 'some on', none: 'No reminders to turn off' },
+      reminders: { label: 'Reminders', on: 'on', off: 'off', some: 'some on', none: 'No reminders to turn off',
+        when: 'When: {{names}}', separator: '; ' },
       language: { label: 'Mail language', dialog: 'Mail language' },
     },
     look: {

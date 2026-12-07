@@ -45,6 +45,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccountGroup, AccountRow, RowButton, RowDialog } from '../account/AccountRows'
 import { browserKey, deviceKey, deviceWhen } from '../account/devices'
+import { remindersLine } from '../account/reminders'
 import '../account/s38Messages'
 import { SPONSOR } from '../messages'
 import { SPONSOR_QUERY, useMySponsor } from '../profile/api'
@@ -399,11 +400,7 @@ function MailGroup() {
   useEffect(() => onMailLanguageChange(() => {
     void queryClient.invalidateQueries({ queryKey: MAIL_LANGUAGE_QUERY })
   }), [queryClient])
-  const own = (preferences.data ?? []).filter((p) => !p.otherEntry)
-  const on = own.filter((p) => p.subscribed).length
-  const reminders = own.length === 0 ? t('s38.mail.reminders.none')
-    : `${own.map((p) => p.displayName).join('、')} · ${on === own.length ? t('s38.mail.reminders.on')
-      : on === 0 ? t('s38.mail.reminders.off') : t('s38.mail.reminders.some')}`
+  const reminders = remindersLine(preferences.data ?? [], t)
   return (
     <AccountGroup id={idOf('mail')} title={t('s38.groups.mail')} testId="account-mail">
       <AccountRow testId="account-mail-always" name={t('s38.mail.always.label')} value={t('s38.mail.always.value')} />

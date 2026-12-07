@@ -59,7 +59,7 @@ function finished(passed: boolean) {
 }
 
 /** The server as the challenges see it: an approved Sponsor of an operator with one copy and one challenge. */
-function server(options: { rows?: () => unknown[]; passed?: boolean } = {}) {
+function server(options: { rows?: () => unknown[]; passed?: boolean; aiAvailable?: number | null } = {}) {
   const sent: { name: string; input: Record<string, unknown> }[] = []
   const rows = options.rows ?? (() => [row()])
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -75,6 +75,9 @@ function server(options: { rows?: () => unknown[]; passed?: boolean } = {}) {
         case 'QB_SPONSOR_ATTEMPT_SUBMIT': return json(200, { output: { attemptId: ATTEMPT, status: 'SUBMITTED' } })
         case 'QB_SPONSOR_ATTEMPT_RESULT': return json(200, { output: finished(options.passed ?? true) })
         case 'QB_SPONSOR_MY_CERTIFICATES': return json(200, { output: { certificates: [] } })
+        case 'QB_AI_CREDIT_STANDING': return json(200, { output: { feeOn: options.aiAvailable != null, remaining: 2500,
+          reserved: 500, unbilledWithTax: 0, available: options.aiAvailable ?? null, returnable: null, minPurchase: null,
+          lowAmount: null, low: false } })
         default: return json(404, {})
       }
     }
@@ -206,6 +209,51 @@ describe('the Sponsor\'s challenges (F-S4c)', () => {
     await expectAccessible(container)
     document.documentElement.classList.add('dark')
     await expectAccessible(container)
+  })
+
+  it('names the gates of Kudos, cash and AI, and a video challenge without count or score (Q119v)', async () => {
+    await changeLanguage('zh')
+    server({ rows: () => [
+      row({ nodeId: 'video', seq: 1, name: JSON.stringify({ zh: '看官方视频' }), lit: true,
+        litAt: '2026-09-05T03:00:00Z', grantAmount: 4000,
+        gates: 'qb.tree.gate.digital-prize-node,qb.tree.gate.offline-redeem-node,qb.tree.gate.platform-kudos-node',
+        publications: JSON.stringify([{ publicationId: 'p0', name: 'Video', translations: null, endAt: null,
+          attemptId: 'a0', status: 'SUBMITTED', deadline: null, pickCount: null, questionCount: 3, passScore: 3,
+          timeLimitSec: 600, score: 3, hasVideo: true, startable: false }]) }),
+      row({ nodeId: 'cash', seq: 2, name: JSON.stringify({ zh: '现金' }), gates: 'qb.tree.gate.cash-node',
+        grantAmount: null, publications: '[]' }),
+      row({ nodeId: 'ai', seq: 3, name: JSON.stringify({ zh: 'AI' }), gates: 'qb.tree.gate.ai-node',
+        grantAmount: null, publications: '[]' }),
+    ], aiAvailable: 2000 })
+    wrap(<ChallengesPage />)
+    const map = await screen.findByTestId('challenge-map')
+    const nodes = within(map).getAllByTestId('challenge-node')
+    expect(within(nodes[0]).getByTestId('challenge-node-how')).toHaveTextContent(/^看官方视频答题 · 9月5日点亮$/)
+    expect(within(nodes[0]).getByTestId('challenge-node-opens'))
+      .toHaveTextContent(/^开通：学分、到店兑换、电子奖品；赠送额度 4,000$/)
+    expect(within(nodes[1]).getByTestId('challenge-node-opens')).toHaveTextContent(/^开通：现金奖励$/)
+    // The requester's ruling: the AI credit available now, as the AI credit page shows it.
+    await waitFor(() => expect(within(nodes[2]).getByTestId('challenge-node-opens'))
+      .toHaveTextContent(/^开通：用 AI 额度出题和翻译（额度已有 2,000）$/))
+    // The bracket stays whole on its line (no break between 已有 and the amount).
+    expect(within(nodes[2]).getByTestId('challenge-node-opens').textContent).toContain('（额度已有\u00a02,000）')
+    expect(within(nodes[2]).getByTestId('challenge-node-opens-bracket')).toHaveClass('whitespace-nowrap')
+    expect(within(nodes[2]).getByTestId('challenge-node-opens-bracket')).toHaveTextContent(/^（额度已有 2,000）$/)
+  })
+
+  it('leaves the AI credit out while the server cannot say what is available, and asks only when AI is opened', async () => {
+    await changeLanguage('zh')
+    const { sent } = server({ rows: () => [row({ nodeId: 'ai', seq: 1, name: JSON.stringify({ zh: 'AI' }),
+      gates: 'qb.tree.gate.ai-node', grantAmount: null, publications: '[]' })], aiAvailable: null })
+    wrap(<ChallengesPage />)
+    const map = await screen.findByTestId('challenge-map')
+    await waitFor(() => expect(sent.map((s) => s.name)).toContain('QB_AI_CREDIT_STANDING'))
+    expect(within(map).getByTestId('challenge-node-opens')).toHaveTextContent(/^开通：用 AI 额度出题和翻译$/)
+    cleanup()
+    const other = server()
+    wrap(<ChallengesPage />)
+    await screen.findByTestId('challenge-map')
+    expect(other.sent.map((s) => s.name)).not.toContain('QB_AI_CREDIT_STANDING')
   })
 
   it('names each map when the operator has more than one', async () => {

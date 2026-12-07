@@ -261,6 +261,67 @@ class MessagingConfig {
                 String.valueOf(row.get("sponsorId"))));
     }
 
+    // ---- Q119v (ruling R2): what waits for a Sponsor -----------------------------------------------------------------
+
+    @Bean
+    MailTemplate qbPrizeClaimWaitingMail() {
+        return NotificationMails.PRIZE_CLAIM_WAITING;
+    }
+
+    @Bean
+    MailTemplate qbConversationNewMail() {
+        return NotificationMails.CONVERSATION_NEW;
+    }
+
+    @Bean
+    ProcessDefinition<MailProcesses.PrizeClaimMailInput, MailProcesses.MailOutput, ProcessContext> qbMailPrizeClaim(
+        MessageCatalog messages) {
+        return MailProcesses.prizeClaim(messages);
+    }
+
+    @Bean
+    EventSubscription<MailProcesses.PrizeClaimMailInput> qbMailPrizeClaimSubscription(
+        ProcessDefinition<MailProcesses.PrizeClaimMailInput, MailProcesses.MailOutput, ProcessContext> qbMailPrizeClaim) {
+        return EventSubscription.of(MailProcesses.PRIZE_CLAIM_CONSUMER,
+            com.jabiz.quizbuks.reward.RedemptionProcesses.CLAIMED_EVENT, qbMailPrizeClaim, MailProcesses::prizeClaimInput);
+    }
+
+    @Bean
+    ProcessDefinition<MailProcesses.ConversationMailInput, MailProcesses.MailOutput, ProcessContext>
+        qbMailConversation(MessageCatalog messages) {
+        return MailProcesses.conversation(messages);
+    }
+
+    @Bean
+    EventSubscription<MailProcesses.ConversationMailInput> qbMailConversationSubscription(
+        ProcessDefinition<MailProcesses.ConversationMailInput, MailProcesses.MailOutput, ProcessContext>
+            qbMailConversation) {
+        return EventSubscription.of(MailProcesses.CONVERSATION_CONSUMER,
+            com.jabiz.quizbuks.conversation.QbConversations.OPENED_EVENT, qbMailConversation,
+            MailProcesses::conversationInput);
+    }
+
+    @Bean
+    ProcessDefinition<MailProcesses.WaitingDueInput, MailProcesses.MailOutput, ProcessContext> qbMailWaitingDue(
+        MessageCatalog messages) {
+        return MailProcesses.waitingDue(messages);
+    }
+
+    /**
+     * Every ten minutes, each Sponsor and kind whose "waiting for you" mail was deferred within the hour and whose hour
+     * has passed, in a transaction of its own (platform decision D42): the mail goes when something still waits.
+     */
+    @Bean
+    JobDefinition<MailProcesses.WaitingDueInput> qbMailWaitingDueJob(
+        @Value("${quizbuks.mail.waiting-due-cron:0 */10 * * * *}") String cron,
+        ProcessDefinition<MailProcesses.WaitingDueInput, MailProcesses.MailOutput, ProcessContext> qbMailWaitingDue) {
+        return JobDefinition.forEach(MailProcesses.WAITING_JOB, cron, ZoneOffset.UTC,
+            JobItems.template(MailProcesses.WAITING_DUE_TEMPLATE, scheduledTime -> Map.of("before",
+                scheduledTime.minus(NotificationMails.WAITING_INTERVAL)), "noticeId"),
+            qbMailWaitingDue, (scheduledTime, row) -> new MailProcesses.WaitingDueInput(
+                String.valueOf(row.get("sponsorId")), String.valueOf(row.get("kind"))));
+    }
+
     @Bean
     EventSubscription<MailProcesses.TransferMailInput> qbMailTransferSentSubscription(
         ProcessDefinition<MailProcesses.TransferMailInput, MailProcesses.MailOutput, ProcessContext> qbMailTransfer) {

@@ -473,7 +473,24 @@ public final class QbParams {
      */
     public static final String TREE_GATE_DIGITAL_PRIZE = "qb.tree.gate.digital-prize-node";
     public static final String TREE_GATE_OFFLINE_REDEEM = "qb.tree.gate.offline-redeem-node";
-    public static final List<String> SPONSOR_TREE_GATES = List.of(TREE_GATE_DIGITAL_PRIZE, TREE_GATE_OFFLINE_REDEEM);
+    /**
+     * Q119v (the requester's ruling R1, boards S36–S37 「开通：学分」「开通：现金奖励」「开通：用 AI 额度出题和翻译」): the
+     * Sponsor features a node of a platform template Sponsors light may hold back: the reward methods {@code PLATFORM}
+     * (Kudos) and {@code SPONSOR_CASH}, and AI questions and translations. Unlike the gates above, an absent or blank
+     * parameter means <em>open</em> (nothing held back: the default methods, the Sponsor's own setting and the AI
+     * settings decide as before); named, the feature needs the node lit ({@code tree.SponsorGates}, the same rule as
+     * {@link #TREE_GATE_DIGITAL_PRIZE}), and a lit node opens the method besides the default. Controlled, not created
+     * by {@code QB_SETUP}, read as optional.
+     */
+    public static final String TREE_GATE_PLATFORM_KUDOS = "qb.tree.gate.platform-kudos-node";
+    public static final String TREE_GATE_CASH = "qb.tree.gate.cash-node";
+    public static final String TREE_GATE_AI = "qb.tree.gate.ai-node";
+    /** The reward methods' gates: the two that open a method, and the two that may hold one back (Q119v). */
+    public static final List<String> SPONSOR_TREE_GATES = List.of(TREE_GATE_DIGITAL_PRIZE, TREE_GATE_OFFLINE_REDEEM,
+        TREE_GATE_PLATFORM_KUDOS, TREE_GATE_CASH);
+    /** Q119v: the gates an absent or blank parameter leaves open. */
+    public static final List<String> OPEN_WHEN_UNSET_GATES = List.of(TREE_GATE_PLATFORM_KUDOS, TREE_GATE_CASH,
+        TREE_GATE_AI);
     /**
      * F-S4b: the most platform-fee Kudos one node of a platform template Sponsors light may grant for lighting it.
      * Controlled (money), not created by {@code QB_SETUP}, read as optional: absent, no grant can be set (as

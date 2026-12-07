@@ -64,7 +64,10 @@ function server({ sponsor = SPONSOR, passwordSet = true, sessions = SESSIONS,
       case '/api/auth/mail/preferences':
         return request.method === 'POST' ? new Response(null, { status: 204 }) : json(200, { templates: [
           { template: 'qb.publication.funds-short', subscribed: true, displayName: '发布余额不足', otherEntry: false },
-          { template: 'qb.publication.ended', subscribed: false, displayName: '发布结束', otherEntry: false }] })
+          { template: 'qb.publication.ended', subscribed: false, displayName: '发布结束', otherEntry: false },
+          { template: 'qb.conversation.new', subscribed: true, displayName: '有新对话', otherEntry: false },
+          { template: 'qb.prize-claim.waiting', subscribed: true, displayName: '有学者等你确认领奖',
+            otherEntry: false }] })
       case '/api/auth/account/locale':
         return request.method === 'POST' ? new Response(null, { status: 204 }) : json(200, { locale: null,
           effective: 'zh', languages: ['en', 'zh', 'ja'], defaultLocale: 'en' })
@@ -145,7 +148,8 @@ describe('the account and its security (S38)', () => {
     expect([...screen.getByTestId('account-mfa-value').querySelectorAll('[data-part]')].map((part) => part.textContent))
       .toEqual(['已开启 ·', '手机上的验证器 ·', '恢复码还剩 8 个'])
     expect(valueOf('account-mail-always')).toBe('充值、发布的审核结果、发布被停止')
-    await waitFor(() => expect(valueOf('account-mail-reminders')).toBe('发布余额不足、发布结束 · 部分开'))
+    // Q119v (R2, board S38): the row names the two "waiting for you" kinds, in the board's order.
+    await waitFor(() => expect(valueOf('account-mail-reminders')).toBe('有学者等你确认领奖、有新对话时 · 开'))
     await waitFor(() => expect(valueOf('account-mail-language')).toBe('中文'))
 
     const opens = async (button: string, block: string) => {

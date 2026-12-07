@@ -24,8 +24,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK, properties = "it.sql-log.enabled=true")
 class AiCreditStatementBudgetIT extends AiItSupport {
 
-    /** A request of two questions on one article: measured, then fixed here on purpose. */
-    static final int REQUEST = 20;
+    /**
+     * A request of two questions on one article: measured, then fixed here on purpose. 21 since Q119v (R1): one read of
+     * the gate {@code qb.tree.gate.ai-node} ({@code AiGate}); unset here, so its lighting reads send nothing.
+     */
+    static final int REQUEST = 21;
     /** A purchase that raises the credit (the second): the lock, one read, the top-up's sub-process, the movement. */
     static final int BUY = 10;
     /** A return of part of the credit (measured, then fixed here). */

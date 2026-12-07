@@ -48,6 +48,12 @@ public final class QbConversations {
 
     /** The event of a sponsor's reply: the taker's message in the inbox and the push (D-Q82-9). */
     public static final String MESSAGE_EVENT = "qb.conversation.message";
+    /**
+     * Q119v (ruling R2): a Taker started a conversation with a Sponsor, or wrote into one that was closed (it is open
+     * again): the Sponsor is mailed 「有新对话」 ({@code messaging.MailProcesses}, at most one an hour). Its payload names
+     * the conversation and its publisher; the mail reads the conversation again.
+     */
+    public static final String OPENED_EVENT = "qb.conversation.opened";
 
     public static String defaultDataset(String entity) {
         return "urn:jabiz:dataset:default:" + entity;

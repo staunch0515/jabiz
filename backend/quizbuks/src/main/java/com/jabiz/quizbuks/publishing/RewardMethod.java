@@ -44,15 +44,34 @@ public final class RewardMethod {
      * {@code tree.SponsorGates}), besides the default and their own setting.
      */
     public static final java.util.Map<String, String> GATES = java.util.Map.of(
-        DIGITAL_PRIZE, QbParams.TREE_GATE_DIGITAL_PRIZE, OFFLINE_REDEEM, QbParams.TREE_GATE_OFFLINE_REDEEM);
+        DIGITAL_PRIZE, QbParams.TREE_GATE_DIGITAL_PRIZE, OFFLINE_REDEEM, QbParams.TREE_GATE_OFFLINE_REDEEM,
+        PLATFORM, QbParams.TREE_GATE_PLATFORM_KUDOS, SPONSOR_CASH, QbParams.TREE_GATE_CASH);
 
     /**
      * F-S4b (the requester, 2026-11-10): the methods a Sponsor may publish with: the default parameter's, their own
      * setting's (none without a row) and those a lit gate opens; in the order of {@link #ALL}.
      */
     public static List<String> available(List<String> defaults, List<String> own, java.util.Collection<String> openGates) {
-        return ALL.stream().filter(method -> defaults.contains(method) || own.contains(method)
-            || openGates.contains(GATES.get(method))).toList();
+        return available(defaults, own, openGates, java.util.Set.of());
+    }
+
+    /**
+     * As {@link #available(List, List, java.util.Collection)}, and (Q119v, ruling R1) a method whose gate leaves it
+     * open while unset ({@code QbParams.OPEN_WHEN_UNSET_GATES}: {@link #PLATFORM}, {@link #SPONSOR_CASH}) is held back
+     * when that gate is set ({@code setGates}) and not open to the Sponsor, whoever gives it by default or setting.
+     */
+    public static List<String> available(List<String> defaults, List<String> own, java.util.Collection<String> openGates,
+        java.util.Collection<String> setGates) {
+        return ALL.stream().filter(method -> {
+            String gate = GATES.get(method);
+            if (gate != null && openGates.contains(gate)) {
+                return true;
+            }
+            if (gate != null && QbParams.OPEN_WHEN_UNSET_GATES.contains(gate) && setGates.contains(gate)) {
+                return false;
+            }
+            return defaults.contains(method) || own.contains(method);
+        }).toList();
     }
 
     /** The methods a sponsor without a setting may use when the parameter is not readable: the platform's only. */

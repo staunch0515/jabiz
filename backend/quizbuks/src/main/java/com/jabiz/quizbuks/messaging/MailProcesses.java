@@ -114,6 +114,17 @@ public final class MailProcesses {
     public static final String SENT = "SENT";
     public static final String FAILED = "FAILED";
 
+    /** Q119v (R2): the two "something waits for you" mails of a Sponsor, and the job of the deferred ones. */
+    public static final String PRIZE_CLAIM = "QB_MAIL_PRIZE_CLAIM";
+    public static final String CONVERSATION = "QB_MAIL_CONVERSATION";
+    public static final String WAITING_DUE = "QB_MAIL_WAITING_DUE";
+    public static final String PRIZE_CLAIM_CONSUMER = "qb.mail-prize-claim";
+    public static final String CONVERSATION_CONSUMER = "qb.mail-conversation";
+    public static final String WAITING_JOB = "qb.mail-waiting-due";
+    public static final String WAITING_DUE_TEMPLATE = "qb.system.mail-waiting-due";
+    public static final String PRIZE_CLAIM_NOTICE = "PRIZE_CLAIM";
+    public static final String CONVERSATION_NOTICE = "CONVERSATION";
+
     /** The kinds of throttled notice ({@link QbMessaging#NOTICE}'s {@code kind}). */
     public static final String FUNDS_SHORT_NOTICE = PublicationNotices.FUNDS_SHORT;
     public static final String PAYOUT_NOTICE = "PAYOUT_ACTION_NEEDED";
@@ -164,6 +175,18 @@ public final class MailProcesses {
 
     /** The input of {@value #FUNDS_SHORT_DUE}: the sponsor, from the job's template. */
     public record SponsorRef(@NotBlank @Size(max = 128) String sponsorId) {}
+
+    /** Q119v: {@code qb.redemption.claimed}: the redemption claimed, and when. */
+    public record PrizeClaimMailInput(@NotBlank String redemptionId, @NotNull Instant occurredAt) {}
+
+    /** Q119v: {@link com.jabiz.quizbuks.conversation.QbConversations#OPENED_EVENT}: the conversation, and when. */
+    public record ConversationMailInput(@NotBlank String conversationId, @NotNull Instant occurredAt) {}
+
+    /**
+     * The input of {@value #WAITING_DUE}: the Sponsor and the kind of the deferred mail ({@value #PRIZE_CLAIM_NOTICE}
+     * or {@value #CONVERSATION_NOTICE}), from the job's template.
+     */
+    public record WaitingDueInput(@NotBlank @Size(max = 128) String sponsorId, @NotBlank @Size(max = 30) String kind) {}
 
     /** @param template the template mailed; null when none was */
     public record MailOutput(String template) {}
@@ -779,6 +802,188 @@ public final class MailProcesses {
             }, messages, NotificationMails.PUBLICATION_FUNDS_SHORT);
     }
 
+    // ---- what waits for a Sponsor (Q119v, ruling R2) ---------------------------------------------------------------
+
+    static final String WAITING = "waiting";
+    static final String WAITING_HANDLED = "waitingHandled";
+
+    /**
+     * {@value #PRIZE_CLAIM}: {@code qb.redemption.claimed}, to whoever hands the prize over ({@code QbRewards#handlerOf}:
+     * the Sponsor, or the provider of another Sponsor's benefit) while the claim still waits ({@code CLAIMED}): at most
+     * one in {@link NotificationMails#WAITING_INTERVAL} under their notices' lock, one within it deferred to
+     * {@value #WAITING_DUE}.
+     */
+    public static ProcessDefinition<PrizeClaimMailInput, MailOutput, ProcessContext> prizeClaim(MessageCatalog messages) {
+        return define(PRIZE_CLAIM, "Mails a Sponsor that a Scholar waits for them to confirm a prize claim.",
+            PrizeClaimMailInput.class, PrizeClaimMailInput::occurredAt, pb -> pb
+                // The handler is immutable: read before the lock, read again by nothing else.
+                .step("Load the redemption", QueryEntities.<ProcessContext>of(
+                    com.jabiz.quizbuks.reward.QbRewards.defaultDataset(com.jabiz.quizbuks.reward.QbRewards.REDEMPTION),
+                    ctx -> byId("redemptionId", uuid(input(ctx, PrizeClaimMailInput.class).redemptionId())), RECORD))
+                .step("Lock the sponsor's notices", HoldLock.<ProcessContext>exclusive(
+                    ctx -> QbMessaging.noticeLock(claimHandler(ctx))))
+                .step("Load the last notice", loadNotice(MailProcesses::claimHandler, PRIZE_CLAIM_NOTICE))
+                .step("Load the sponsor", loadUser(MailProcesses::claimHandler)),
+            ctx -> {
+                EntityInstance redemption = record(ctx);
+                if (redemption == null || !"CLAIMED".equals(redemption.get("status"))) {
+                    return;
+                }
+                waitingMail(ctx, claimHandler(ctx), PRIZE_CLAIM_NOTICE, NotificationMails.PRIZE_CLAIM_WAITING);
+            }, messages, NotificationMails.PRIZE_CLAIM_WAITING);
+    }
+
+    private static Object claimHandler(ProcessContext ctx) {
+        EntityInstance redemption = record(ctx);
+        return redemption == null || !PublisherKind.sponsor(redemption.get(PublisherKind.KIND_FIELD)) ? null
+            : com.jabiz.quizbuks.reward.QbRewards.handlerOf(redemption.attributes());
+    }
+
+    static PrizeClaimMailInput prizeClaimInput(DomainEvent event) {
+        return new PrizeClaimMailInput(text(event, "redemptionId"), event.createdTime());
+    }
+
+    /**
+     * {@value #CONVERSATION}: {@code qb.conversation.opened}, to the Sponsor of the conversation while it is open and
+     * the Scholar's message the last: at most one in {@link NotificationMails#WAITING_INTERVAL}, as {@link #prizeClaim}.
+     */
+    public static ProcessDefinition<ConversationMailInput, MailOutput, ProcessContext> conversation(
+        MessageCatalog messages) {
+        return define(CONVERSATION, "Mails a Sponsor that a Scholar started a conversation with them.",
+            ConversationMailInput.class, ConversationMailInput::occurredAt, pb -> pb
+                .step("Load the conversation", QueryEntities.<ProcessContext>of(
+                    com.jabiz.quizbuks.conversation.QbConversations.defaultDataset(
+                        com.jabiz.quizbuks.conversation.QbConversations.CONVERSATION),
+                    ctx -> byId("conversationId", input(ctx, ConversationMailInput.class).conversationId()), RECORD))
+                .step("Lock the sponsor's notices", HoldLock.<ProcessContext>exclusive(
+                    ctx -> QbMessaging.noticeLock(conversationSponsor(ctx))))
+                .step("Load the last notice", loadNotice(MailProcesses::conversationSponsor, CONVERSATION_NOTICE))
+                .step("Load the sponsor", loadUser(MailProcesses::conversationSponsor)),
+            ctx -> {
+                EntityInstance conversation = record(ctx);
+                if (conversation == null || !waitsForSponsor(conversation)) {
+                    return;
+                }
+                waitingMail(ctx, conversationSponsor(ctx), CONVERSATION_NOTICE, NotificationMails.CONVERSATION_NEW);
+            }, messages, NotificationMails.CONVERSATION_NEW);
+    }
+
+    private static Object conversationSponsor(ProcessContext ctx) {
+        EntityInstance conversation = record(ctx);
+        return conversation == null || !PublisherKind.sponsor(conversation.get(PublisherKind.KIND_FIELD)) ? null
+            : conversation.get(PublisherKind.ID_FIELD);
+    }
+
+    private static boolean waitsForSponsor(EntityInstance conversation) {
+        return com.jabiz.quizbuks.conversation.QbConversations.OPEN.equals(conversation.get("status"))
+            && com.jabiz.quizbuks.conversation.QbConversations.TAKER.equals(conversation.get("lastSender"));
+    }
+
+    static ConversationMailInput conversationInput(DomainEvent event) {
+        return new ConversationMailInput(text(event, "conversationId"), event.createdTime());
+    }
+
+    /**
+     * The mail of something waiting for the Sponsor, under their notices' lock: sent when none of its kind went within
+     * {@link NotificationMails#WAITING_INTERVAL}, otherwise the notice is marked pending for {@value #WAITING_DUE}.
+     */
+    private static void waitingMail(ProcessContext ctx, Object sponsorId, String kind, MailTemplate template) {
+        if (sponsorId == null || !freshNotification(ctx) || !addressed(ctx)) {
+            return;
+        }
+        if (withinWindow(ctx, NotificationMails.WAITING_INTERVAL)) {
+            EntityInstance notice = first(ctx, NOTICE);
+            if (!Boolean.TRUE.equals(notice.get("pending"))) {
+                ctx.changes().update(QbMessaging.NOTICE, notice.id(), notice.version(), Map.of("pending", true));
+            }
+            return;
+        }
+        sent(ctx, String.valueOf(sponsorId), kind);
+        decide(ctx, template, Map.of());
+    }
+
+    /**
+     * {@value #WAITING_DUE}, one Sponsor and kind of the job {@value #WAITING_JOB}: under the Sponsor's notices' lock,
+     * the notice read again; when it is still pending and its hour has passed, the mail goes if something of its kind
+     * still waits for them (a claim not handled yet; a conversation open whose last message is the Scholar's), else
+     * only the mark is cleared.
+     */
+    public static ProcessDefinition<WaitingDueInput, MailOutput, ProcessContext> waitingDue(MessageCatalog messages) {
+        return define(WAITING_DUE, "Mails a Sponsor the reminder of what waits for them deferred within the hour.",
+            WaitingDueInput.class, input -> null, pb -> pb
+                .step("Lock the sponsor's notices", HoldLock.<ProcessContext>exclusive(
+                    ctx -> QbMessaging.noticeLock(input(ctx, WaitingDueInput.class).sponsorId())))
+                .step("Load the last notice", loadNotice(ctx -> input(ctx, WaitingDueInput.class).sponsorId(),
+                    ctx -> input(ctx, WaitingDueInput.class).kind()))
+                .step("Load what still waits and the sponsor", QueryEntities.<ProcessContext>all(
+                    QueryEntities.query(com.jabiz.quizbuks.reward.QbRewards.defaultDataset(
+                        com.jabiz.quizbuks.reward.QbRewards.REDEMPTION), ctx -> waitingClaims(ctx, false), WAITING),
+                    QueryEntities.query(com.jabiz.quizbuks.reward.QbRewards.defaultDataset(
+                        com.jabiz.quizbuks.reward.QbRewards.REDEMPTION), ctx -> waitingClaims(ctx, true),
+                        WAITING_HANDLED),
+                    QueryEntities.query(com.jabiz.quizbuks.conversation.QbConversations.defaultDataset(
+                        com.jabiz.quizbuks.conversation.QbConversations.CONVERSATION), MailProcesses::waitingConversations,
+                        CARD),
+                    QueryEntities.query(SecurityEntities.USER_DATASET, ctx -> byId("userId",
+                        uuid(input(ctx, WaitingDueInput.class).sponsorId())), USER))),
+            ctx -> {
+                WaitingDueInput input = input(ctx, WaitingDueInput.class);
+                EntityInstance notice = first(ctx, NOTICE);
+                if (notice == null || !Boolean.TRUE.equals(notice.get("pending"))
+                    || withinWindow(ctx, NotificationMails.WAITING_INTERVAL)) {
+                    return;
+                }
+                boolean prize = PRIZE_CLAIM_NOTICE.equals(input.kind());
+                boolean waits = prize ? !list(ctx, WAITING).isEmpty() || !list(ctx, WAITING_HANDLED).isEmpty()
+                    : !list(ctx, CARD).isEmpty();
+                if (!waits || !addressed(ctx)) {
+                    ctx.changes().update(QbMessaging.NOTICE, notice.id(), notice.version(), Map.of("pending", false));
+                    return;
+                }
+                sent(ctx, input.sponsorId(), input.kind());
+                decide(ctx, prize ? NotificationMails.PRIZE_CLAIM_WAITING : NotificationMails.CONVERSATION_NEW,
+                    Map.of());
+            }, messages, NotificationMails.PRIZE_CLAIM_WAITING, NotificationMails.CONVERSATION_NEW);
+    }
+
+    /**
+     * One claim still waiting for the Sponsor of {@value #WAITING_DUE} (none when the kind is not a claim): of their own
+     * publications without a provider ({@code fulfilled = false}), or of another Sponsor's that they provide.
+     */
+    private static EntityQuery waitingClaims(ProcessContext ctx, boolean fulfilled) {
+        WaitingDueInput input = input(ctx, WaitingDueInput.class);
+        List<Object> sponsors = new ArrayList<>();
+        if (PRIZE_CLAIM_NOTICE.equals(input.kind())) {
+            sponsors.add(input.sponsorId());
+        }
+        List<QueryPredicate> where = new ArrayList<>(List.of(
+            new QueryPredicate.Eq("status", "CLAIMED"),
+            new QueryPredicate.Gt("confirmBy", ctx.opTime())));
+        if (fulfilled) {
+            where.add(new QueryPredicate.In("fulfillerId", sponsors));
+        } else {
+            where.add(new QueryPredicate.Eq(PublisherKind.KIND_FIELD, PublisherKind.SPONSOR));
+            where.add(new QueryPredicate.In(PublisherKind.ID_FIELD, sponsors));
+            where.add(new QueryPredicate.IsNull("fulfillerId"));
+        }
+        return EntityQuery.builder().where(new QueryPredicate.And(where)).limit(1).build();
+    }
+
+    /** One conversation still waiting for the Sponsor of {@value #WAITING_DUE} (none when the kind is not one). */
+    private static EntityQuery waitingConversations(ProcessContext ctx) {
+        WaitingDueInput input = input(ctx, WaitingDueInput.class);
+        List<Object> sponsors = new ArrayList<>();
+        if (CONVERSATION_NOTICE.equals(input.kind())) {
+            sponsors.add(input.sponsorId());
+        }
+        return EntityQuery.builder().where(new QueryPredicate.And(List.of(
+            new QueryPredicate.Eq(PublisherKind.KIND_FIELD, PublisherKind.SPONSOR),
+            new QueryPredicate.In(PublisherKind.ID_FIELD, sponsors),
+            new QueryPredicate.Eq("status", com.jabiz.quizbuks.conversation.QbConversations.OPEN),
+            new QueryPredicate.Eq("lastSender", com.jabiz.quizbuks.conversation.QbConversations.TAKER))))
+            .limit(1).build();
+    }
+
     // ---- shared ----------------------------------------------------------------------------------------------------
 
     /**
@@ -868,9 +1073,14 @@ public final class MailProcesses {
 
     /** Whether the last throttled notice ({@link #NOTICE}) went within {@link NotificationMails#NOTICE_INTERVAL}. */
     private static boolean withinWindow(ProcessContext ctx) {
+        return withinWindow(ctx, NotificationMails.NOTICE_INTERVAL);
+    }
+
+    /** Whether the last throttled notice ({@link #NOTICE}) went within {@code interval}. */
+    private static boolean withinWindow(ProcessContext ctx, Duration interval) {
         EntityInstance notice = first(ctx, NOTICE);
         Instant last = notice == null ? null : instant(notice.get("lastSentAt"));
-        return last != null && ctx.opTime().isBefore(last.plus(NotificationMails.NOTICE_INTERVAL));
+        return last != null && ctx.opTime().isBefore(last.plus(interval));
     }
 
     /** Records that a throttled notice goes now: the window starts again, nothing pending. */
@@ -894,7 +1104,13 @@ public final class MailProcesses {
     /** The recipient's throttled notice of {@code kind}; none when there is no recipient. */
     private static StepSpec<QueryEntities.Metadata<ProcessContext>, ProcessContext> loadNotice(
         Function<ProcessContext, Object> recipientId, String kind) {
+        return loadNotice(recipientId, ctx -> kind);
+    }
+
+    private static StepSpec<QueryEntities.Metadata<ProcessContext>, ProcessContext> loadNotice(
+        Function<ProcessContext, Object> recipientId, Function<ProcessContext, String> kindOf) {
         return QueryEntities.<ProcessContext>of(QbMessaging.defaultDataset(QbMessaging.NOTICE), ctx -> {
+            String kind = kindOf.apply(ctx);
             List<Object> ids = new ArrayList<>();
             Object id = recipientId.apply(ctx);
             if (id != null) {
