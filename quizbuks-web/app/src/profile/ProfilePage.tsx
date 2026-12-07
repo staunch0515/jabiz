@@ -8,7 +8,7 @@ import { Avatar } from '../avatar/Avatar'
 import { appUrl, readHeldAchievements, takerPagePath, type HeldAchievement } from '../certificates/api'
 import { certificateDetailPath } from '../certificates/CertificateDetailPage'
 import { ACHIEVEMENTS_QUERY } from '../certificates/CertificatesPart'
-import { FINISHED_PATH } from '../frame/areas'
+import { FINISHED_PATH, SEARCH_PATH } from '../frame/areas'
 import { Bone, Loading } from '../frame/Placeholder'
 import { dayText } from '../frame/days'
 import { useClaimHead } from '../frame/Header'
@@ -328,14 +328,15 @@ function Sponsors() {
             </span>
           </>
         )
-        return row.handle ? (
-          <Link key={row.sponsorId} to={sponsorPagePath(row.handle)} className="text-foreground flex items-center gap-3 py-2"
+        // Every row opens (board ⑮, with its ›): the Sponsor's page, or, before they published one, the search for
+        // their name (it finds their open quizzes).
+        const to = row.handle ? sponsorPagePath(row.handle) : `${SEARCH_PATH}?q=${encodeURIComponent(row.company)}`
+        return (
+          <Link key={row.sponsorId} to={to} className="text-foreground flex items-center gap-3 py-2"
             data-testid="profile-sponsor">
             {body}
             <ChevronRight aria-hidden className="text-muted-foreground size-[18px] shrink-0" />
           </Link>
-        ) : (
-          <div key={row.sponsorId} className="flex items-center gap-3 py-2" data-testid="profile-sponsor">{body}</div>
         )
       })}
       {more > 0 && (

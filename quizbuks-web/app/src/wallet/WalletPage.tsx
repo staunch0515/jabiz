@@ -31,7 +31,7 @@ import {
   type LedgerRow,
   type TakerWallet,
 } from './api'
-import { KUDOS_QUERY, PeriodSwitch, usePeriod } from './KudosOverview'
+import { FULL_WIDTH_SEGMENTS, KUDOS_QUERY, PeriodSwitch, usePeriod } from './KudosOverview'
 import { kudosPath, readKudos, totalOf, type KudosRow } from './kudos'
 import './messages'
 import './pageMessages'
@@ -232,6 +232,7 @@ function Records() {
       </h2>
       <div className="mx-4 my-1">
         <SegmentedControl value={show} onChange={setShow} aria-label={t('kudosPage.records.show')} data-testid="ledger-show"
+          className={FULL_WIDTH_SEGMENTS}
           options={[
             { value: 'all', label: t('kudosPage.records.all') },
             { value: 'REWARD', label: t('kudosPage.records.rewards') },
