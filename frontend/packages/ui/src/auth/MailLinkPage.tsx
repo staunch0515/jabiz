@@ -20,7 +20,7 @@ import {
 } from './frame'
 import { CardActions, MailLinkCardLookProvider, useCardTextClass, useMailLinkCardLook } from './card'
 import { AccountDeletionConfirm, AccountDeletionRequest, type AccountDeletionRequestWords } from './AccountDeletionLink'
-import { EmailLinkPanel } from './EmailLink'
+import { EmailLinkPanel, type SignUpStep } from './EmailLink'
 import { AUTH_NAMESPACE } from './messages'
 import { PasskeyConfirmPanel } from './Passkeys'
 import { PasswordResetRequest, useEntryValues } from './PasswordResetRequest'
@@ -67,6 +67,14 @@ export interface MailLinkPageBase extends AuthNavigation {
    */
   signUpNote?: ReactNode
   signUpExtra?: ReactNode
+  /**
+   * The application's own last step of signing up by link (phase 17zz46, decision D91): drawn in place of
+   * `CompleteSignUp` (and its `signUpNote` / `signUpExtra`), so that an application asking for its own profile there asks
+   * for the name once. The step still opens the account only with a name (D84); the token stays in the page (D89).
+   */
+  signUpForm?(step: SignUpStep): ReactNode
+  /** The title over that step; the platform's ("Finish signing up") when absent. */
+  signUpTitle?: string
   /** A new password is typed twice (the default); `false` asks for it once (phase 17zz39, QuizBuks board S2 ③). */
   confirmPassword?: boolean
   /** The joining page offers "use another address" (the default; phase 17zz39). */
