@@ -538,9 +538,12 @@ jabizApp {
 - **标题的图标**：`EntryLayoutProvider titleIcons` 时，各卡以 `titleIcon`（`ok` / `mail` / `alert`）在标题上方画一个圆；有标签的卡不画。开启时成功的结果（`Outcome`）是平文的一段，不是提示框。
 - **注册**（`SignUpForm`）：`lead` 引导句；`providersFirst` 第三方在前、其后一行"或者用邮箱"；`nameFirst` 名字在邮箱前；`confirmPassword={false}` 只输一次密码；
   `mailLanguage={false}` 不问邮件语言（即页面语言）；`emailHint` 邮箱下的提示；`passwordRule` 写出入口策略的最短长度；`sentActions="buttons"` 寄出后是一张卡，带"再寄一次"（同一地址）与"换个邮箱"（回到表单）。
+  `signInAfter`（17zz44，D89）：注册被接受后以刚输入的地址与密码登录，卡片照旧；任何拒绝（地址已被使用、第二步、守卫、限流）都不说、照旧未登录。
+  这一项改变行为（建立会话），只给会话在标签页中、允许未验证用户登录的入口：注册的标签页由此能把会话交给邮件链接打开的新标签页（10 §15.7）。
 - **登录**（`SignInForm`）：`passkeyHint` 通行密钥按钮下的一行说明。
 - **邮件链接页**（`MailLinkPage`）：`confirmPassword={false}`（设新密码与接受邀请只输一次；重设时地址写在说明句中）；`otherAddress={false}`（加入时没有"用别的邮箱"）；
   `invalidLink="signIn"`（不能用的链接只说明原因并给"回到登录"，不放重寄表单）；`notMe`（邮件登录页"不是我"，回到登录）。验证成功的标题与按钮为 `account.verifiedTitle` / `verifiedNext`，应用可以覆盖。
+  验证页打开即检查链接（不用掉），不能用的当即说明；没有会话时向本浏览器的标签页要会话、取得后在其中自己用掉链接（D89：验证令牌不离开本页，只发绑定公钥的证明；不是选项，`admin` 与会话在设备上的入口不参与）。
 
 ### 14.3 更多的呈现选项（17zz42，QuizBuks 画板 S1a、S1b、S2）
 

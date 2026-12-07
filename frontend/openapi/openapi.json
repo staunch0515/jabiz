@@ -4024,8 +4024,30 @@
       },
       "VerifyCheck" : {
         "properties" : {
+          "ownSession" : {
+            "type" : "boolean"
+          },
           "passwordRequired" : {
             "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "VerifyOwn" : {
+        "properties" : {
+          "ownSession" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "VerifyOwnRequest" : {
+        "properties" : {
+          "binding" : {
+            "type" : "string"
+          },
+          "proof" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -4994,6 +5016,33 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        },
+        "tags" : [ "sign-up-controller" ]
+      }
+    },
+    "/api/auth/account/verify-email/own" : {
+      "post" : {
+        "operationId" : "verifyOwnSession",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VerifyOwnRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VerifyOwn"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "sign-up-controller" ]
