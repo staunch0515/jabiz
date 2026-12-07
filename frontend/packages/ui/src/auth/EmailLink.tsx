@@ -106,6 +106,22 @@ export function EmailLinkForm({ entry, to, initialEmail = '', submitLabel, hint,
   )
 }
 
+/**
+ * The last step of signing up by link as the application draws it (`signUpForm`, phase 17zz46, decision D91).
+ */
+export interface SignUpStep {
+  /** The link's address, when the check told it (decision D86). */
+  email?: string
+  /** What went wrong opening the account, in the platform's words; null before and after a good try. */
+  error: string | null
+  /**
+   * Opens the account with the name (required, decision D84) and signs in with the link. `afterSignIn` runs once the
+   * session exists and before the page leaves (after a second step, when one is asked); its failure is the
+   * application's to show later: the page goes on all the same. Resolves when the try is over; a failure is in `error`.
+   */
+  complete(displayName: string, afterSignIn?: () => Promise<void>): Promise<void>
+}
+
 export interface EmailLinkPanelProps extends MailLinkPageBase {
   link: MailLinkInfo
   /** The path the link leads back to (its `to`): followed only within the entry's front end (`app-path`). */
@@ -122,10 +138,11 @@ type PanelState =
   /** The click signs in; the link's address, when the check told it (decision D86), and who asked for it (D87). */
   | { kind: 'ready'; email?: string; requested?: LinkRequested }
   /** The link opens an account that needs its name first (decision D84). */
-  | { kind: 'signUp' }
+  | { kind: 'signUp'; email?: string }
   /** The link adds this entry to an account of another entry (decision D84 item 3): said before the click (17zz35). */
   | { kind: 'join'; email?: string; requested?: LinkRequested }
-  | { kind: 'code'; challenge: string }
+  /** The second step; `after` is the application's work once signed in (`SignUpStep.complete`). */
+  | { kind: 'code'; challenge: string; after?: () => Promise<void> }
   | { kind: 'enroll'; challenge: string }
   | { kind: 'enrolled' }
   /** Back from the second step: asking for a new link (this one is used). */
@@ -171,7 +188,8 @@ function withinFrontEnd(to: string | null | undefined, appPath: string): string 
  * the path of the link. The link is used by the click whatever comes of it: a link that is no good, or a sign-in that
  * was refused or not finished, offers to send a new one for the same path.
  */
-export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf, signUpNote, signUpExtra, ...props }:
+export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf, signUpNote, signUpExtra, signUpForm,
+  signUpTitle, ...props }:
   EmailLinkPanelProps) {
   const { t, i18n } = useTranslation(AUTH_NAMESPACE)
   const session = useOptionalAuth()
@@ -198,7 +216,7 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
         const { signUp, join, email, requested } = await checkEmailLink(token)
         if (live) {
           setState((now) => (now.kind === 'checking'
-            ? (signUp ? { kind: 'signUp' } : join ? { kind: 'join', email, requested } : { kind: 'ready', email, requested })
+            ? (signUp ? { kind: 'signUp', email } : join ? { kind: 'join', email, requested } : { kind: 'ready', email, requested })
             : now))
         }
       })
@@ -220,15 +238,19 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entry, token])
 
-  const signedIn = () => {
+  // `after`: the application's work once the account it asked for is signed in (`SignUpStep.complete`), run before
+  // leaving. Its failure is the application's: the account exists and is signed in, so the page goes on.
+  const signedIn = async (after?: () => Promise<void>) => {
+    if (after) await after().catch(() => undefined)
     // Only the way, never the address: this device's next "continue" mails a link again (decision D84).
     rememberSignInMethod('link', entry)
     if (props.onSignedIn) props.onSignedIn(returnTo)
     else navigateTo({ onNavigate, hrefOf }, returnTo)
   }
-  const next = (step: SignInStep) => {
-    if (step.status === 'SIGNED_IN') signedIn()
-    else setState({ kind: step.status === 'MFA_REQUIRED' ? 'code' : 'enroll', challenge: step.challenge })
+  const next = async (step: SignInStep, after?: () => Promise<void>) => {
+    if (step.status === 'SIGNED_IN') await signedIn(after)
+    else if (step.status === 'MFA_REQUIRED') setState({ kind: 'code', challenge: step.challenge, after })
+    else setState({ kind: 'enroll', challenge: step.challenge })
   }
   const refused = (e: unknown) =>
     isProblem(e, 'SIGN_IN_REFUSED') ? t('login.refused') : refusal(e, t('common.error'))
@@ -236,7 +258,7 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
   const start = async () => {
     setBusy(true)
     try {
-      next(await auth.signInWithEmailLink(token!))
+      await next(await auth.signInWithEmailLink(token!))
     } catch (e) {
       // Clicked before the check answered: the link opens an account that needs its name first, and is still unused.
       if (isProblem(e, 'REQUIRED')) setState({ kind: 'signUp' })
@@ -249,17 +271,20 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
     }
   }
 
-  const finish = async (displayName: string) => {
+  const finish = async (displayName: string, after?: () => Promise<void>) => {
     setError(null)
+    let step: SignInStep
     try {
       const locale = (languages as readonly string[]).includes(i18n.language) ? i18n.language : undefined
-      next(await auth.signInWithEmailLink(token!, { displayName, locale }))
+      step = await auth.signInWithEmailLink(token!, { displayName, locale })
     } catch (e) {
       if (invalidLink(e)) setState({ kind: 'invalid' })
       else if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
         setState({ kind: 'refused', message: refused(e) })
       } else setError(failure(e, t('account.failed')))
+      return
     }
+    await next(step, after)
   }
 
   const again = <EmailLinkForm entry={entry} to={path ?? undefined} />
@@ -283,7 +308,7 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
   }
   const title = state.kind === 'code' ? t('login.codeTitle')
     : state.kind === 'enroll' ? t('login.enrollTitle')
-      : state.kind === 'signUp' ? t('continue.finishTitle')
+      : state.kind === 'signUp' ? signUpTitle ?? t('continue.finishTitle')
         : state.kind === 'join' ? t('emailLink.joinTitle')
           : state.kind === 'invalid' ? t('emailLink.invalidTitle')
             : state.kind === 'resent' ? t('continue.sentTitle') : t('emailLink.title')
@@ -318,7 +343,8 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
         </div>
       )}
       {state.kind === 'signUp' && (
-        <CompleteSignUp onSubmit={finish} note={signUpNote} extra={signUpExtra} error={error} />
+        signUpForm ? signUpForm({ email: state.email, error, complete: finish })
+          : <CompleteSignUp onSubmit={finish} note={signUpNote} extra={signUpExtra} error={error} />
       )}
       {state.kind === 'join' && (
         <>
@@ -386,7 +412,7 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
             setError(null)
             try {
               await auth.verify(state.challenge, code)
-              signedIn()
+              await signedIn(state.after)
             } catch (e) {
               setError(refused(e))
             }
