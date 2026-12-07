@@ -18,7 +18,9 @@ import java.util.List;
  *       {@link #NOTICE_INTERVAL}, naming all of them; one within the window is deferred to its end) and a publication ended. They are the sponsor console's
  *       ({@code entries("sponsor")}): a taker's mail preferences never list them.</li>
  * </ul>
- * No mail for rewards, announcements or changed terms: those are in the app only (Q7-12). Links go to each entry's
+ * Board ㉚ (T2) supersedes Q7-12's "the app only": prizes and a Sponsor's replies have mail ({@link #PRIZE_WON},
+ * {@link #CONVERSATION_REPLY}), sent beside the inbox message, and so do a Sponsor's news and the platform's notices
+ * and offers, which a taker receives only once they turn them on. Changed terms stay in the app only. Links go to each entry's
  * front end by {@code {entryUrl.app}} / {@code {entryUrl.sponsor}} (decision D43 item 4); amounts ("1,234 Kudos") and
  * times (in {@code jabiz.fiscal-year-zone}, labelled with the zone's short name, "JST") are formatted by the process,
  * the parameters being stored as text ({@link MailValues}).
@@ -166,6 +168,21 @@ public final class NotificationMails {
     /** Q119v (R2): a Scholar started a conversation with the Sponsor (or wrote into a closed one). As above. */
     public static final MailTemplate CONVERSATION_NEW = MailTemplate.define("qb.conversation.new", t -> t
         .category(MailCategory.NOTIFICATION).entries("sponsor"));
+
+    /**
+     * T2 (board ㉚ 通知): a Taker's mail of a prize won, beside the push {@code qb.prize-won} and the inbox message, once
+     * per prize. The app's ({@code entries("app")}); without parameters, like the push: the mail only says there is a
+     * prize and leads to the inbox, so no Sponsor's text is in it.
+     */
+    public static final MailTemplate PRIZE_WON = MailTemplate.define("qb.prize-won", t -> t
+        .category(MailCategory.NOTIFICATION).entries("app"));
+
+    /**
+     * T2 (board ㉚): a Taker's mail of a Sponsor's reply, as the push (at most one an hour per conversation); off until
+     * the Taker turns it on, as the board draws it (D90).
+     */
+    public static final MailTemplate CONVERSATION_REPLY = MailTemplate.define("qb.conversation-reply", t -> t
+        .category(MailCategory.NOTIFICATION).entries("app").offByDefault());
 
     /** The two of the S38 row 「待办提醒」, in the order the row names them. */
     public static final List<MailTemplate> WAITING = List.of(PRIZE_CLAIM_WAITING, CONVERSATION_NEW);

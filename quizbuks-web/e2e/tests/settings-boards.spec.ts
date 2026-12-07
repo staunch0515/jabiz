@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { address, expect, expectAccessible, linkIn, mailTo, prepareQuizbuks, setAppearance, signIn, test, verifiedUser } from './support'
+import { accessibleInBoth, address, expect, expectAccessible, linkIn, mailTo, prepareQuizbuks, setAppearance, setDark, signIn, test, verifiedUser } from './support'
 import { taker } from './play'
 
 /*
@@ -74,8 +74,45 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
 
     await page.goto('/taker/account/mail')
     await expect(page.getByTestId('mail-footnote')).toBeVisible()
+    // T2: the table of kinds by push and mail, each cell the server's preference; a mail cell round-trips.
+    await expect(page.getByTestId('notify-row')).toHaveCount(5)
+    const prizesMail = page.getByTestId('notify-mail-prizes')
+    await expect(prizesMail).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('notify-mail-invitations')).toBeEnabled()
+    // The board draws these mail cells off until the Taker turns them on (D90).
+    for (const kind of ['replies', 'sponsors', 'platform']) {
+      await expect(page.getByTestId(`notify-mail-${kind}`)).toHaveAttribute('aria-checked', 'false')
+    }
+    // The board's row: the account's mail language in Chinese reads 「中文（和界面一样）」.
+    await page.getByTestId('notify-language').click()
+    const sheet = page.getByTestId('notify-language-sheet')
+    await expect(sheet).toBeVisible()
+    await expect(sheet.getByRole('button', { name: /close|关闭/i })).toHaveCount(0)
+    await sheet.getByTestId('notify-language-zh').click()
+    await expect(sheet).toHaveCount(0)
+    await expect(page.getByTestId('notify-language')).toContainText('中文（和界面一样）')
+    // Off cells are the pale outline; the push cells, with no push service here, are fainter still.
+    await expect(page.getByTestId('notify-mail-replies')).toHaveAttribute('data-state', 'off')
+    await expect(page.getByTestId('notify-push-prizes')).toHaveAttribute('data-state', 'disabled')
     await shot(page, '㉚ SetNotify', '30-notify-390.png')
     await shot(page, '㉚ SetNotify（整页）', '30-notify-full-390.png', true)
+    await accessibleInBoth(page, '㉚ SetNotify')
+    await setDark(page, true)
+    await shot(page, '㉚ SetNotify（暗）', '30-notify-dark-390.png')
+    await setDark(page, false)
+    await prizesMail.click()
+    await expect(prizesMail).toHaveAttribute('aria-checked', 'false')
+    await page.reload()
+    await expect(page.getByTestId('notify-mail-prizes')).toHaveAttribute('aria-checked', 'false')
+    await page.getByTestId('notify-mail-prizes').click()
+    await expect(page.getByTestId('notify-mail-prizes')).toHaveAttribute('aria-checked', 'true')
+    await page.getByTestId('notify-language').click()
+    await expect(page.getByTestId('notify-language-sheet')).toBeVisible()
+    await shot(page, '㉚ SetNotify 邮件语言', '30-notify-language-390.png')
+    await setDark(page, true)
+    await shot(page, '㉚ SetNotify 邮件语言（暗）', '30-notify-language-dark-390.png')
+    await setDark(page, false)
+    await page.keyboard.press('Escape')
 
     await page.goto('/taker/account/blocks')
     await expect(page.getByTestId('block-list-item').first()).toBeVisible()
