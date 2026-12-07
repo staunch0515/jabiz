@@ -5,6 +5,9 @@
 # button (only read: it names no quiz to click through to); the statistics count them. The administrator withdraws the announcement with a reason.
 # A draft that is not ready says why when saved and cannot be sent.
 name: Announcements
+# The notify job runs twice within the replay's few seconds: the cluster lock must not outlast a run.
+properties:
+  jabiz.jobs.lock-at-least-for: 0s
 clock: 2026-10-01T00:00:00Z
 actor: { id: installer, permissions: ["*"] }
 steps:
@@ -119,6 +122,25 @@ steps:
       process: QB_MESSAGE_MARK@latest
       input: { kind: BROADCAST, id: "${b1}", action: READ }
       status: 404
+
+  - note: >-
+      Board ㉚ (T2): the platform's news is pushed and mailed by the minute's job, once to each taker it reached. The
+      promotion reached the taker in Japan only; the withdrawn system message is never told. A notice to everyone
+      reaches both.
+    actor: { id: content-admin, permissions: [qb.admin.content.write] }
+    process: QB_ADMIN_BROADCAST_SAVE@latest
+    input: { audience: APP, type: NOTICE, targetMode: ALL, title: { en: New feature }, body: { en: Skill maps. } }
+    expectOutput: { status: DRAFT, problems: [] }
+    save: { b3: $.broadcastId }
+  - actor: { id: content-admin, permissions: [qb.admin.content.write], mfa: true }
+    process: QB_ADMIN_BROADCAST_SEND@latest
+    input: { broadcastId: "${b3}", baseRevision: 1 }
+    expectOutput: { status: SENT, audienceCount: 2 }
+  - advanceClock: PT1M
+  - runJob: { job: qb.broadcast-notify, items: { succeeded: 3 } }
+  - note: Once each.
+    advanceClock: PT1M
+  - runJob: { job: qb.broadcast-notify, items: { succeeded: 0 } }
 snapshot:
-  entities: [QbBroadcast, QbBroadcastFeed, QbBroadcastSchedule, QbBroadcastReceipt, QbInboxState]
+  entities: [QbBroadcast, QbBroadcastFeed, QbBroadcastSchedule, QbBroadcastReceipt, QbInboxState, QbBroadcastNotified]
   asOf: end

@@ -487,8 +487,14 @@ export function AiQuestionsPanel({ quiz, materials, part = 'whole' }: { quiz: Qu
     || (latest?.status === 'CANCELLED' && !latest.finishedAt)
   const questionsLeft = usage.data?.questionsLeft
   if (part === 'button') {
+    // S-2 (board S9): AI off keeps the button's place in the head, disabled and saying so, not a loose sentence.
     if (usage.isSuccess && !enabled) {
-      return <span className="text-muted-foreground text-sm" data-testid="ai-off">{t('ai.off')}</span>
+      return (
+        <Button variant="outline" disabled data-testid="ai-off">
+          <Sparkles aria-hidden />
+          {t('quizEditor.questions.aiOff')}
+        </Button>
+      )
     }
     return (
       <>

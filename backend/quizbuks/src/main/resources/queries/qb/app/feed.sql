@@ -41,6 +41,7 @@ params:
   prompts: { kind: { type: bool }, description: "Q119d: if true, instead the publications the caller misses only for not having answered a Sponsor's custom items (every condition they do not meet is such an item), under every other condition of the feed; promptKeys names those items (the home's line 'Answer N questions of …')" }
   customKeys: { kind: { type: bool }, description: "Q119d: if true, customKeys names the Sponsors' custom items among each publication's conditions (the page of a Sponsor's questions counts the quizzes its answers open, and those clearing them would hide)" }
   sameSponsorAs: { kind: { type: text, maxLength: 36 }, description: "Q121c: only the other publications of the Sponsor who published this one (a publication id; the result page's 'this Sponsor has N more in progress'), under every other condition of the feed; the Sponsor's id is never sent to the page" }
+  sponsor: { like: QbSponsorPage.handle, description: "T4 (board ㉑b): only the publications of the Sponsor whose page has this handle (lowercase), under every other condition of the feed" }
   languages: { kind: { type: text, maxLength: 20 }, description: "Only publications offering one of these languages (Q59a, Q73b), comma-separated in the taker's order (ja, zh, en): their switches, or their interface language; each shown in the first of them it offers; all when not given" }
 results:
   publicationId:  { from: QbPublicationCard.publicationId }
@@ -359,6 +360,11 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
                        WHERE CAST(same.{{QbPublicationCard.publicationId}} AS text) = CAST(:sameSponsorAs AS text)
                          AND same.{{QbPublicationCard.publisherKind}} = c.{{QbPublicationCard.publisherKind}}
                          AND same.{{QbPublicationCard.publisherId}} = c.{{QbPublicationCard.publisherId}})))
+  -- T4 (㉑b): one Sponsor's site lists what that Sponsor has in progress, by their page's handle.
+  AND (CAST(:sponsor AS text) IS NULL
+       OR (c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
+           AND c.{{QbPublicationCard.publisherId}} = (SELECT pg.{{QbSponsorPage.userId}} FROM {{QbSponsorPage}} pg
+                                                      WHERE pg.{{QbSponsorPage.handle}} = CAST(:sponsor AS text))))
   -- Q59a: publications of different languages are not listed together; the client says which the taker sees. Q73b:
   -- one offering several is listed when it offers one of them, once, in the first of them it offers.
   AND (CAST(:languages AS text) IS NULL

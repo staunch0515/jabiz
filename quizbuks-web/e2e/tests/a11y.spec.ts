@@ -332,6 +332,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.keyboard.press('Escape')
 
     await page.getByRole('link', { name: quiz.title }).click()
+    await page.getByTestId('tab-quiz').click()
     await expect(page.getByTestId('heading-cover-current').getByRole('img')).toBeVisible()
     await page.getByTestId('heading-intro-preview-toggle').click()
     await expectAccessible(page, at('sponsor quiz editor'))
@@ -362,6 +363,8 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByTestId('version-problems')).toBeVisible()
     await run(request, token, 'QB_QUIZ_SAVE', { quizId: quiz.quizId, title: `${quiz.title} 2` })
     await page.getByTestId('tab-quiz').click()
+    // S-2: "收起" saves only a changed heading.
+    await page.getByTestId('heading-title').fill(`${quiz.title} 3`)
     await page.getByTestId('heading-save').click()
     await expect(page.getByTestId('stale')).toBeVisible()
     await expectAccessible(page, at('sponsor quiz refused'))

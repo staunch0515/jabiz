@@ -15,6 +15,7 @@ import { BecomeSponsorPage } from './BecomeSponsorPage'
 import { conditionLines, litWhen, questionsAnswered, summaryOf, wholeMinutes } from './model'
 import { BecomeScholarFirst, FeedScholarNotice, notScholar } from './scholar'
 import { ScholarIntro } from './ScholarIntro'
+import { HeadsProvider, useNavHidden, usePageHasOwnHead } from '../frame/Header'
 
 /*
  * Q123a: the boards ㊹ (ScholarIntro v?), ㊹d (FeedGuest v163), ㊹e (MainGuest v179), ㉕ (BecomeSponsor v163) and ㉕d
@@ -53,6 +54,22 @@ function platformMap(lit = false): Graph {
   } as unknown as GraphNode
   return { treeId: 'platform', kind: 'KNOWLEDGE', ownerKind: 'PLATFORM', ownerId: null, name: { zh: '好好学习吧的技能图' },
     description: null, nodes: [node] } as unknown as Graph
+}
+
+/** ㊹: the platform map's first node 成为学者 and the four after it, which name it (all locked for a newcomer). */
+function scholarMap(after = ['怎么答题', '学分与奖励', '安全领奖', '账号与隐私']): Graph {
+  const first = { nodeId: 'scholar', name: { zh: '成为学者' }, description: null, seq: 0, lit: false, unmet: [],
+    gates: ['scholar'], achievements: [], achievementId: 'c', condition: { passed: true }, refs: [] }
+  const next = after.map((name, i) => ({ nodeId: `n${i}`, name: { zh: name }, description: null, seq: i + 1, lit: false,
+    unmet: [], gates: [], achievements: [], condition: { op: 'ALL', items: [{ node: 'scholar' }, { passed: true }] },
+    refs: [] }))
+  return { treeId: 'platform', kind: 'KNOWLEDGE', ownerKind: 'PLATFORM', ownerId: null, name: { zh: '好好学习吧的技能图' },
+    description: null, nodes: [first, ...next] } as unknown as Graph
+}
+
+/** The frame's two questions, as the frame asks them: does the page draw its own head, does it hide the navigation. */
+function FrameProbe() {
+  return <>{!usePageHasOwnHead() && <div data-testid="frame-head" />}{!useNavHidden() && <div data-testid="frame-nav" />}</>
 }
 
 let client: QueryClient
@@ -115,15 +132,25 @@ describe('㊹ 先成为学者', () => {
     expect(welcomeNext(null, null)).toBe('/')
   })
 
-  it('says what it takes, the node, the quiz as a row, then "开始挑战" and "先看看"', async () => {
+  it('says what it takes, the small map, the quiz as a row, then "开始挑战" and "先看看"', async () => {
+    readMap.mockResolvedValue(scholarMap())
     const { container } = draw(<ScholarIntro country="JP" />, { scholar: gate('scholar'), 'sponsor-apply': OFF('sponsor-apply') })
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('先成为学者')
     expect(await screen.findByTestId('scholar-intro-text')).toHaveTextContent(
       '看一段 2 分钟的视频，答 5 道题。合格以后你就是正式学者：可以答发起方的知识问答、领奖、记学分，点亮技能、得到成就。')
-    expect(screen.getByTestId('scholar-intro-node')).toHaveTextContent('成为学者')
-    expect(screen.getByTestId('scholar-intro-node')).toHaveTextContent('点亮后，后面的点才打开')
+    // The board's small map: 成为学者 (can be challenged, the gold ring of its achievement) and the four after it, locked.
+    const map = await screen.findByTestId('scholar-intro-map')
+    expect(map).toHaveAttribute('aria-label', '好好学习吧的技能图：第一个点是成为学者，后面4个点都锁着')
+    expect(map.querySelectorAll('[data-glyph="CAN_ANSWER"]')).toHaveLength(1)
+    expect(map.querySelectorAll('[data-glyph="LOCKED"]')).toHaveLength(4)
+    expect(map.querySelector('[data-testid="glyph-gold"]')).not.toBeNull()
+    expect(map).toHaveTextContent('成为学者')
+    expect(map).toHaveTextContent('点亮后，后面的点才打开')
+    expect(screen.queryByTestId('scholar-intro-node')).toBeNull()
     expect(screen.getByTestId('scholar-intro-video')).toHaveTextContent('成为学者')
     expect(screen.getByTestId('scholar-intro-video')).toHaveTextContent('2:10')
+    expect(screen.getByTestId('scholar-intro-video')).toHaveTextContent('好好学习吧 · 5 题')
+    expect(within(screen.getByTestId('scholar-intro-video')).getByTestId('row-more')).toBeInTheDocument()
     expect(screen.getByTestId('scholar-intro-guest')).toHaveTextContent('还没成为学者也可以先看看')
     expect(screen.getByTestId('scholar-intro-start')).toHaveTextContent('开始挑战')
     expect(screen.getByTestId('scholar-intro-start')).toHaveAttribute('href', '/p/p-scholar')
@@ -131,6 +158,25 @@ describe('㊹ 先成为学者', () => {
     expect(screen.getByTestId('scholar-intro-later')).toHaveAttribute('href', '/')
     expect(document.body).not.toHaveTextContent(/重答|‹/)
     await expectAccessible(container)
+  })
+
+  it('stands alone: its own first row (no bar with ←) and no bottom menu', async () => {
+    readMap.mockResolvedValue(scholarMap())
+    client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
+    client.setQueryData(PLATFORM_GATES_QUERY, { scholar: gate('scholar'), 'sponsor-apply': OFF('sponsor-apply') })
+    render(<QueryClientProvider client={client}><HeadsProvider><FrameProbe /><ScholarIntro country="JP" /></HeadsProvider>
+    </QueryClientProvider>)
+    expect(await screen.findByTestId('scholar-intro-map')).toBeInTheDocument()
+    expect(screen.queryByTestId('frame-head')).toBeNull()
+    expect(screen.queryByTestId('frame-nav')).toBeNull()
+  })
+
+  it('draws the first node alone when nothing follows it yet', async () => {
+    readMap.mockResolvedValue(scholarMap([]))
+    draw(<ScholarIntro country="JP" />, { scholar: gate('scholar'), 'sponsor-apply': OFF('sponsor-apply') })
+    const map = await screen.findByTestId('scholar-intro-map')
+    expect(map.querySelectorAll('[data-glyph]')).toHaveLength(1)
+    expect(map).not.toHaveTextContent('点亮后，后面的点才打开')
   })
 
   it('goes home once a scholar, and while the gate is off', () => {
@@ -196,6 +242,16 @@ describe('㉕ 成为发起方 before the node is lit, ㉕d once it is', () => {
     expect(screen.getByTestId('become-sponsor-page')).toHaveTextContent('点亮以后，这里换成「申请成为发起方」')
     expect(screen.queryByTestId('become-sponsor-apply')).toBeNull()
     await expectAccessible(container)
+  })
+
+  it('㉕: its first row is its own title (no bar with ←), as every page under another', () => {
+    client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
+    client.setQueryData(PLATFORM_GATES_QUERY, { scholar: OFF('scholar'), 'sponsor-apply': gate('sponsor-apply') })
+    client.setQueryData([...MY_SPONSOR_QUERY, 'account'], null)
+    render(<QueryClientProvider client={client}><HeadsProvider><FrameProbe /><BecomeSponsorPage country="JP" />
+    </HeadsProvider></QueryClientProvider>)
+    expect(screen.queryByTestId('frame-head')).toBeNull()
+    expect(screen.getByTestId('page-lead')).toHaveTextContent('成为发起方')
   })
 
   it('㉕d: lit, "申请成为发起方" joins the Sponsor sign-in and links the console', async () => {

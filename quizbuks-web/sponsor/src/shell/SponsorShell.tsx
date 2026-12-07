@@ -72,6 +72,11 @@ export function SponsorShell({ path, state, sponsorName, displayName, unread, on
   useEffect(() => {
     if (path === shownRoute.current) return
     shownRoute.current = path
+    // A field of the new page focused already was put there by it (a new draft opening at its address keeps the
+    // field typed in, S-2): typing goes on there instead of to the title.
+    const focused = document.activeElement
+    if (focused instanceof HTMLElement && content.current?.contains(focused)
+      && focused.matches('input, textarea, select, [contenteditable="true"]')) return
     content.current?.querySelector<HTMLElement>('[data-slot="page-title"]')?.focus()
   }, [path])
   const layout = useQuery({ queryKey: LAYOUT_QUERY, queryFn: readLayout, staleTime: Infinity, retry: false })

@@ -2,6 +2,7 @@ package com.jabiz.quizbuks.invitation;
 
 import com.jabiz.mail.MailCategory;
 import com.jabiz.mail.MailTemplate;
+import com.jabiz.push.PushTemplate;
 
 import java.time.Duration;
 
@@ -26,6 +27,13 @@ public final class InvitationMails {
             .sample("maxReward", "100")
             .sample("endAt", "2026-01-31")
             .sample("lang", "en"));
+
+    /**
+     * T2 (board ㉚ 邀请): the push beside the mail, to the account whose verified address is the invited one (the
+     * mail goes to that address already, so the Sponsor learns nothing more). Without parameters, leading to the
+     * publication; off until the Taker turns it on, as board ㉚ draws it (D90). To the app only.
+     */
+    public static final PushTemplate INVITATION_PUSH = PushTemplate.define("qb.invitation", t -> t.entries("app").offByDefault());
 
     private InvitationMails() {}
 }

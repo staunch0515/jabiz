@@ -1,7 +1,7 @@
 import { i18n } from '@jabiz/client'
 import { Button, cn, PageState, Sheet, SheetContent, SheetDescription, SheetTitle } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, Network } from 'lucide-react'
+import { ChevronDown, Crosshair, Network, Share2 } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EmptyState } from '../frame/EmptyState'
@@ -9,13 +9,17 @@ import { TitleLead } from '../frame/PageLead'
 import { Bone, Loading, RowPlaceholder } from '../frame/Placeholder'
 import { APP } from '../messages'
 import { BRAND } from '../qb/brand'
-import { pickText } from '../qb/legal'
+import { pickText, type I18nText } from '../qb/legal'
 import { appPublicationPath, sponsorPagePath } from '../qb/page'
 import { problemText } from '../qb/problems'
 import { useMainlandChina } from '../qb/region'
 import { Link, navigate, useLocation } from '../qb/router'
 import { readLitCounts, readMap, readMapSummary, readMyMaps, readStartable, readStartableCards, type MapSummary } from '../qb/tree/api'
 import { CenterView } from '../qb/tree/CenterView'
+import { GlobalMap } from '../qb/tree/GlobalMap'
+import type { Direction } from '../qb/tree/globalLayout'
+import { MarksHelp } from '../qb/tree/MarksHelp'
+import { useSay } from '../qb/tree/say'
 import { KnowledgeMap, type Startable } from '../qb/tree/KnowledgeMap'
 import { NodeList } from '../qb/tree/NodeList'
 import { defaultCenter, skillMap } from '../qb/tree/skill'
@@ -29,13 +33,19 @@ import '../frame/messages'
  * (each with lit / all) and "全部 N" for all of them; who drew the chosen one and how far the Taker is; then the map as
  * a list grouped by state (the default) or as a tree centred on one skill. The map, the view and the centre are
  * remembered on the device; the centre is also the address's `?node=`, so the back gesture returns to the last one.
+ * T2 (⑱c ⑱d ⑱d2 ⑱e ⑱f ⑱g): the tree is seen centred on one skill or whole ("看法"), whole across or down; "?" opens
+ * the marks. The way of seeing and the direction are remembered too, the whole map is also the address's
+ * `?mode=global`; a tap on a skill of the whole map centres on it.
  */
 
 const TREE_KEY = 'qb.maps.tree'
 const VIEW_KEY = 'qb.maps.view'
+const MODE_KEY = 'qb.maps.mode'
+const DIRECTION_KEY = 'qb.maps.direction'
 const centerKey = (treeId: string) => `qb.maps.center.${treeId}`
 
 type View = 'tree' | 'list'
+type Mode = 'center' | 'global'
 
 function stored(key: string): string | null {
   try {
@@ -194,8 +204,18 @@ function MapOwner({ map }: { map: MapSummary }) {
 function MapView({ map, country }: { map: MapSummary; country: string | null }) {
   const { t } = useTranslation(APP)
   const { search } = useLocation()
-  const asked = new URLSearchParams(search).get('node')
-  const [view, setView] = useState<View>(() => (asked ? 'tree' : stored(VIEW_KEY) === 'tree' ? 'tree' : 'list'))
+  const query = new URLSearchParams(search)
+  const asked = query.get('node')
+  const askedGlobal = query.get('mode') === 'global'
+  const [view, setView] = useState<View>(() => (asked || askedGlobal ? 'tree'
+    : stored(VIEW_KEY) === 'tree' ? 'tree' : 'list'))
+  // The address says the way of seeing when it says one (back returns to it); else the one last chosen.
+  const mode: Mode = askedGlobal ? 'global' : asked ? 'center' : stored(MODE_KEY) === 'global' ? 'global' : 'center'
+  const [, remembered] = useState(0)
+  const [direction, setDirection] = useState<Direction>(() => (stored(DIRECTION_KEY) === 'down' ? 'down' : 'across'))
+  const [marks, setMarks] = useState(false)
+  // ⑱f: the skill the centre view showed when 全局 was tapped: the whole map pulls out from it.
+  const [pullFrom, setPullFrom] = useState<string | null>(null)
   const [at] = useState(() => new Date().toISOString())
   const region = useMainlandChina()
   const graph = useQuery({ queryKey: ['qb', 'map', map.treeId], queryFn: () => readMap(map.treeId) })
@@ -212,8 +232,20 @@ function MapView({ map, country }: { map: MapSummary; country: string | null }) 
   }
   const open = (nodeId: string) => {
     store(centerKey(map.treeId), nodeId)
+    store(MODE_KEY, 'center')
     pickView('tree')
     navigate(`${mapPath(map.treeId)}?node=${encodeURIComponent(nodeId)}`)
+  }
+  const pickMode = (next: Mode, center: string | null) => {
+    store(MODE_KEY, next)
+    remembered((n) => n + 1)
+    setPullFrom(next === 'global' ? center : null)
+    if (next === 'global') navigate(`${mapPath(map.treeId)}?mode=global`)
+    else navigate(center ? `${mapPath(map.treeId)}?node=${encodeURIComponent(center)}` : mapPath(map.treeId))
+  }
+  const pickDirection = (next: Direction) => {
+    setDirection(next)
+    store(DIRECTION_KEY, next)
   }
   const switcher = (
     <div role="radiogroup" aria-label={t('maps.view')} data-testid="map-view"
@@ -237,15 +269,60 @@ function MapView({ map, country }: { map: MapSummary; country: string | null }) 
   else if (view === 'list') body = <NodeList map={skills} cards={cards.data} onOpen={open} />
   else {
     const center = defaultCenter(skills, asked, stored(centerKey(map.treeId)))
-    body = center
-      ? <CenterView map={skills} center={center} cards={cards.data} litCounts={counts.data ?? new Map()}
-        now={Date.parse(at)} onPick={open} />
-      : null
+    const seeing = (
+      <>
+        <SeeingRow mode={mode} center={center ? skills.nodes.get(center)!.node.name : null}
+          onMode={(next) => pickMode(next, center)} onHelp={() => setMarks(true)} />
+        <MarksHelp open={marks} onOpenChange={setMarks} />
+      </>
+    )
+    body = mode === 'global'
+      ? <>{seeing}<GlobalMap map={skills} direction={direction} onDirection={pickDirection} onPick={open}
+        from={pullFrom} /></>
+      : center
+        ? <>{seeing}<CenterView map={skills} center={center} cards={cards.data} litCounts={counts.data ?? new Map()}
+          now={Date.parse(at)} onPick={open} head={null} /></>
+        : null
   }
   return (
     <div className="flex flex-col" data-testid="map-view-body" data-view={view}>
       {switcher}
       {body}
+    </div>
+  )
+}
+
+/** ⑱c ⑱d: "看法" — centred on one skill or the whole map — and "?" for the marks (⑱e). */
+function SeeingRow({ mode, center, onMode, onHelp }: {
+  mode: Mode
+  center: I18nText | null
+  onMode: (mode: Mode) => void
+  onHelp: () => void
+}) {
+  const { say, text } = useSay()
+  const option = (value: Mode) => cn('flex h-[30px] min-w-0 items-center justify-center gap-[5px] rounded-[9px] px-1.5 text-[13.5px]',
+    mode === value && 'bg-background font-bold')
+  return (
+    <div className="flex items-center gap-2 pt-3" data-testid="map-seeing">
+      <div role="radiogroup" aria-label={say({ key: 'view.label' })}
+        className="bg-muted grid flex-1 grid-cols-2 rounded-xl p-[3px]">
+        <button type="button" role="radio" aria-checked={mode === 'center'} onClick={() => onMode('center')}
+          className={option('center')} data-testid="map-mode-center">
+          <Crosshair aria-hidden className="size-[15px] shrink-0" />
+          <span className="truncate" data-testid="center-title">
+            {say({ key: 'center.title', params: { name: center ? text(center) : '' } })}</span>
+        </button>
+        <button type="button" role="radio" aria-checked={mode === 'global'} onClick={() => onMode('global')}
+          className={option('global')} data-testid="map-mode-global">
+          <Share2 aria-hidden className="size-[15px] shrink-0" />
+          {say({ key: 'view.global' })}
+        </button>
+      </div>
+      <button type="button" onClick={onHelp} aria-label={say({ key: 'view.help' })} aria-haspopup="dialog"
+        data-testid="map-help"
+        className="border-input bg-background flex size-[34px] shrink-0 items-center justify-center rounded-full border text-[15px] font-extrabold">
+        ?
+      </button>
     </div>
   )
 }

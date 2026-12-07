@@ -1,6 +1,8 @@
 import { Button } from '@jabiz/ui'
-import { Play } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { ChevronRight, Play } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useClaimHead, useHideNav } from '../frame/Header'
 import { Bone, Loading } from '../frame/Placeholder'
 import { APP } from '../messages'
 import { BrandMark } from '../qb/Illustrations'
@@ -8,6 +10,10 @@ import { pickText, type I18nText } from '../qb/legal'
 import { Link, Redirect } from '../qb/router'
 import { videoLength } from '../qb/view/FeedCard'
 import { FileImage } from '../qb/FileImage'
+import { readMap } from '../qb/tree/api'
+import { named } from '../qb/tree/layout'
+import { NodeGlyph } from '../qb/tree/NodeGlyph'
+import type { Graph } from '../qb/tree/states'
 import { i18nOf } from '../pages/result/LitGains'
 import { needsScholar, usePlatformGates } from './api'
 import { useScholarQuiz } from './scholar'
@@ -27,10 +33,15 @@ export const publicationHref = (publicationId: string) => `/p/${encodeURICompone
 export function ScholarIntro({ country }: { country: string | null }) {
   const { t, i18n } = useTranslation(APP)
   const language = i18n.language
+  // T2 (㊹): the page stands alone, its own first row (the brand), no bar with ← (the frame's head stands back).
+  useClaimHead()
+  useHideNav()
   const gates = usePlatformGates()
   const gate = gates.data?.scholar
   const publicationId = gate?.publicationId ?? null
   const publication = useScholarQuiz(gate, country)
+  const map = useQuery({ queryKey: ['qb', 'tree', 'map', gate?.treeId ?? null], queryFn: () => readMap(gate!.treeId!),
+    enabled: !!gate?.treeId, retry: false })
   if (gates.isSuccess && !needsScholar(gate)) return <Redirect to="/" />
   const brand = brandName(language)
   const loading = gates.isPending || (!!publicationId && publication.isPending)
@@ -39,7 +50,7 @@ export function ScholarIntro({ country }: { country: string | null }) {
   const minutes = wholeMinutes(quiz?.videoDurationSec)
   const count = quiz ? questionsAnswered(quiz) : 0
   return (
-    <section className="flex min-h-full flex-col" aria-labelledby="scholar-intro-title" data-testid="scholar-intro">
+    <section className="flex flex-1 flex-col" aria-labelledby="scholar-intro-title" data-testid="scholar-intro">
       <div className="flex items-center gap-2.5 pt-1">
         <BrandMark className="size-10 shrink-0" />
         <span className="text-[18px] font-extrabold">{brand}</span>
@@ -63,16 +74,10 @@ export function ScholarIntro({ country }: { country: string | null }) {
               : t('become.scholar.introNoVideo', { count })}
           </p>
           {nodeName && (
-            <div className="border-border mt-4 flex items-center gap-3 rounded-[18px] border px-3 py-3"
-              data-testid="scholar-intro-node">
-              <span aria-hidden className="border-primary/35 bg-primary/10 flex size-10 shrink-0 items-center justify-center rounded-full border-2">
-                <span className="bg-primary size-5 rounded-full" />
-              </span>
-              <span className="flex min-w-0 flex-col">
-                <b className="text-[16px]">{nodeName}</b>
-                <span className="text-muted-foreground text-[13px]">{t('become.scholar.nodeHint')}</span>
-              </span>
-            </div>
+            <section aria-label={t('become.scholar.mapTitle')} className="border-border -mx-0.5 mt-4 rounded-[18px] border px-2 pt-3 pb-1.5">
+              <ScholarMiniMap graph={map.data ?? null} nodeId={gate?.nodeId ?? null} nodeName={nodeName} brand={brand}
+                language={language} />
+            </section>
           )}
           <Link to={publicationHref(quiz.publicationId)} data-testid="scholar-intro-video"
             className="bg-muted/60 text-foreground mt-3.5 flex items-center gap-2.5 rounded-xl p-2 no-underline">
@@ -84,10 +89,11 @@ export function ScholarIntro({ country }: { country: string | null }) {
                 </span>
               )}
             </span>
-            <span className="flex min-w-0 flex-col">
+            <span className="flex min-w-0 flex-1 flex-col">
               <b className="truncate text-[15px]">{quiz.name}</b>
               <span className="text-muted-foreground text-[12.5px]">{t('become.scholar.quizMeta', { brand, count })}</span>
             </span>
+            <ChevronRight aria-hidden data-testid="row-more" className="text-muted-foreground size-[18px] shrink-0" />
           </Link>
         </>
       )}
@@ -103,10 +109,59 @@ export function ScholarIntro({ country }: { country: string | null }) {
             </Link>
           </Button>
         )}
-        <Button asChild variant="outline" className="border-qb-outline h-[46px] rounded-full text-[15px]">
-          <Link to="/" data-testid="scholar-intro-later">{t('become.scholar.later')}</Link>
-        </Button>
+        {/* The outline of the page's other buttons, the same in the dark (T2: not the platform's light-filled one). */}
+        <Link to="/" data-testid="scholar-intro-later"
+          className="border-qb-outline bg-background text-foreground flex h-[46px] items-center justify-center rounded-full border text-[15px] font-bold no-underline">
+          {t('become.scholar.later')}
+        </Link>
       </div>
     </section>
+  )
+}
+
+/** The board's box: 358 × 124, the first node on the left, the nodes after it in two columns of two on the right. */
+const MAP_W = 358
+const MAP_H = 124
+const FIRST = { x: 70, y: 70, r: 22 }
+const NEXT = [{ x: 200, y: 22 }, { x: 200, y: 70 }, { x: 300, y: 22 }, { x: 300, y: 70 }]
+const NEXT_R = 12
+
+/**
+ * ㊹'s small map (T2): the gate's node of the platform map, to be challenged (the gold ring when lighting it grants an
+ * achievement), and the nodes right after it (those whose condition names it), at most four, locked for someone who
+ * is not a scholar yet; under them the first node's name and why the others are shut. Decorative figures, said in
+ * the label; colours are the theme's tokens.
+ */
+export function ScholarMiniMap({ graph, nodeId, nodeName, brand, language }: { graph: Graph | null
+  nodeId: string | null; nodeName: string; brand: string; language: string }) {
+  const { t } = useTranslation(APP)
+  const first = graph?.nodes.find((node) => node.nodeId === nodeId) ?? null
+  const after = !graph || !nodeId ? []
+    : graph.nodes.filter((node) => node.nodeId !== nodeId && named(node.condition).includes(nodeId)).slice(0, NEXT.length)
+  const label = after.length > 0
+    ? t('become.scholar.mapLabel', { brand, node: nodeName, count: after.length })
+    : t('become.scholar.mapLabelAlone', { brand, node: nodeName })
+  return (
+    <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} width="100%" role="img" aria-label={label} data-testid="scholar-intro-map"
+      className="block">
+      {after.map((node, i) => {
+        const to = NEXT[i]!
+        const fromX = FIRST.x + FIRST.r
+        const midX = (fromX + to.x - 16) / 2
+        return <path key={node.nodeId} fill="none" strokeWidth={1.4} className="stroke-border"
+          d={`M${fromX} ${FIRST.y}C${midX} ${FIRST.y} ${midX} ${to.y} ${to.x - 16} ${to.y}`} />
+      })}
+      {/* The gate node wears the gold ring (board ㊹, as ㉕'s): lighting it opens the scholar's status. */}
+      <NodeGlyph cx={FIRST.x} cy={FIRST.y} r={FIRST.r} state="CAN_ANSWER" gold />
+      {after.map((node, i) => <NodeGlyph key={node.nodeId} cx={NEXT[i]!.x} cy={NEXT[i]!.y} r={NEXT_R} state="LOCKED" />)}
+      <text x={FIRST.x} y={114} textAnchor="middle" fontSize={12.5} fontWeight={800} className="fill-foreground">
+        {first ? pickText(i18nOf(first.name) as I18nText | null, language).text || nodeName : nodeName}
+      </text>
+      {after.length > 0 && (
+        <text x={250} y={114} textAnchor="middle" fontSize={11.5} className="fill-muted-foreground">
+          {t('become.scholar.nodeHint')}
+        </text>
+      )}
+    </svg>
   )
 }
