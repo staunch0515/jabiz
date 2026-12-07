@@ -146,7 +146,9 @@ test('a Sponsor registers, verifies at the console\'s own page, applies and is a
   const email = address('sponsor')
   await signUp(page, '/sponsor/', email, 'Sara')
   // Signing up signs the sponsor in, unverified (Q40; S-1, platform D89); the console says to verify, and applying
-  // waits for it.
+  // waits for it. The sign-in follows card ①: wait for its session before leaving the page.
+  await expect.poll(() => page.evaluate(() => window.sessionStorage.getItem('jabiz.session.sponsor.refresh')))
+    .not.toBeNull()
   await page.goto('/sponsor/')
   // Q119h (board S5): not approved yet, the console leads to the application.
   await expect(page).toHaveURL(/\/sponsor\/apply$/)
