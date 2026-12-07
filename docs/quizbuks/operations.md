@@ -293,6 +293,7 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20;
    公告的缺省有效期 `qb.broadcast.expires-days`（30）、收款提醒的间隔 `qb.payout.reminder-days`（30）。发起方通知不预审（Q7-10）：内容有问题时由内容管理员撤回；封禁发起方即撤回其全部通知。
    任务：`qb.broadcast-dispatch`（每分钟，定时发送；`quizbuks.messaging.dispatch-cron`）、`qb.broadcast-expire`（每分钟第 30 秒，把过期的与发布已结束的通知移出收件箱；`quizbuks.messaging.expire-cron`；停了它，过期的公告与已结束发布的通知会留在收件箱中直到它恢复，读取也随之变慢；恢复后一次补做）、
    `qb.broadcast-stats`（每日 04:47 UTC，发起方通知统计的快照；`quizbuks.messaging.stats-cron`）、`qb.payout-reminder`（每日 03:17 UTC；`quizbuks.messaging.payout-reminder-cron`）。
+   画板 ㉚（T2）的推送与邮件：任务 `qb.broadcast-notify`（每分钟第 15 秒；`quizbuks.messaging.notify-cron`）把一天内发出的发起方通告告诉答过该发起方的学者（`qb.sponsor-news`），把平台的公告与推广（不含系统消息）告诉其对象（`qb.platform-news`），每人每条一次（`qb_broadcast_notified`），每次至多 2,000 人、其余下一分钟；两种都缺省关闭，学者在“通知”中开启（平台 D90）。停了它不超过一天，恢复后补做；超过一天的不再补发（收件箱中照常可见）。
    发起方看到的统计的下限 `qb.broadcast.stats.min-audience`（50，普通参数）：到达不足它时不显示点击与开始答题（评审 M2）。
    限流（`application.yml` 的 `jabiz.process.rate-limits`）：已读与点击每人每分钟 120 次、全部已读与推广开关各 30 次、发起方保存通知 60 次、发送每小时 10 次。
    对话（Q82，`plans/Q82-conversations.md`）：任务 `qb.conversation-expire`（每日 03:41 UTC，关闭 `qb.conversation.close-days`（90，普通参数）天无消息的对话；`quizbuks.conversations.expire-cron`；停了它只是安静的对话不自动关闭，恢复后一次补做）；每侧每对话每日条数 `qb.conversation.daily-cap`（20，普通参数）；限流：发送每人每小时 30 次、开启 10 次。发起方的回复经消费者 `qb.msg-conversation-reply` 写站内信并推送。对话内容的纠纷由内容管理员（与运营商，限其发起方）在管理系统扩展的举报页经“查看对话”只读查看。
