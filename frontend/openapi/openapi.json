@@ -4024,6 +4024,9 @@
       },
       "VerifyCheck" : {
         "properties" : {
+          "ownSession" : {
+            "type" : "boolean"
+          },
           "passwordRequired" : {
             "type" : "boolean"
           }

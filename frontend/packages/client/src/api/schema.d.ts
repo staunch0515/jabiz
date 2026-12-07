@@ -3787,6 +3787,7 @@ export interface components {
             verdict?: string;
         };
         VerifyCheck: {
+            ownSession?: boolean;
             passwordRequired?: boolean;
         };
         VerifyRequest: {

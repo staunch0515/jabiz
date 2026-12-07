@@ -97,6 +97,13 @@ export {
   isProblem,
   useOnline,
 } from './auth/account'
+export {
+  requestVerificationHandoff,
+  listenForSessionHandoff,
+  HANDOFF_OFFER_WAIT_MS,
+  HANDOFF_GIVE_WAIT_MS,
+} from './auth/handoff'
+export type { HandoffDeps, HandoffOutcome, HandoffPort } from './auth/handoff'
 export type {
   EntryInfo,
   Registration,

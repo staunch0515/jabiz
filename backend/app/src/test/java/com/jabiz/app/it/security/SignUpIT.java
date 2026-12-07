@@ -269,6 +269,33 @@ class SignUpIT extends SignUpItSupport {
         assertThat(userOf(email)).containsEntry("verified_email", email);
     }
 
+    /**
+     * Decision D89: a signed-in tab hands its session to a mail-link page only for a link of its own user. The check
+     * says so in that session alone: anonymously and in anybody else's session the answer is false.
+     */
+    @Test
+    void theCheckInTheAccountsOwnSessionSaysTheLinkIsItsOwn() {
+        String email = address("own-check");
+        register(PORTAL, email, PASSWORD).expectStatus().isAccepted();
+        deliver();
+        String token = token(VERIFY_LINK, email);
+        String own = bearerOf(session(email, PASSWORD, LOOSE));
+        String otherEmail = address("other-check");
+        register(PORTAL, otherEmail, PASSWORD).expectStatus().isAccepted();
+        String other = bearerOf(session(otherEmail, PASSWORD, LOOSE));
+
+        assertThat(check(token)).containsEntry("passwordRequired", true).containsEntry("ownSession", false);
+        assertThat(post("/api/auth/account/verify-email/check", own, Map.of("token", token)).expectStatus().isOk()
+            .expectBody(MAP).returnResult().getResponseBody())
+            .containsEntry("passwordRequired", false).containsEntry("ownSession", true);
+        assertThat(post("/api/auth/account/verify-email/check", other, Map.of("token", token)).expectStatus().isOk()
+            .expectBody(MAP).returnResult().getResponseBody())
+            .containsEntry("passwordRequired", true).containsEntry("ownSession", false);
+        // Checking used nothing: the registrant's session still verifies with the link.
+        post("/api/auth/account/verify-email/confirm", own, Map.of("token", token)).expectStatus().isNoContent();
+        assertThat(userOf(email)).containsEntry("verified_email", email);
+    }
+
     @Test
     @SuppressWarnings("unchecked")
     void anAddressRegisteredBySomebodyElseIsTakenOverByJoining() {
