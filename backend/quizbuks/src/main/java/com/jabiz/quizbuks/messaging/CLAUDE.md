@@ -25,3 +25,4 @@
   撤回记录只记谁撤回的种类（`SENDER` / `ADMIN` / `SYSTEM`，评审 L3），是哪位管理员看审计；撤回法律文本的预告版本时同时撤回它的公告（`sourceKey` = `legal:<版本>`，评审 L2，锁序 `qb.legal` → `qb.broadcast`）。
   规则只写在纯 Java 的 `BroadcastRules`（上限、长度、链接、时刻），保存即给出发送会遇到的全部问题；商家通知只给本人进行中的发布、纯文本无链接、条数与间隔是普通参数；不预审，管理员撤回（理由商家可见），封禁商家时 `QB_USER_BAN` 以子流程 `QB_BROADCAST_BAN_WITHDRAW` 撤回。
   锁的顺序：`qb.account:<商家>` → `qb.broadcast:<编号>`；已读另取 `qb.inbox:<用户>`。任何统计都不给出是谁。推广只能退订（`QbInboxState.promoOff`，Q7-11）。
+  **通告的推送与邮件**（画板 ㉚，T2，取代 Q7-12 的"公告只在站内"）：只经逐项任务 `qb.broadcast-notify`（模板 `qb.system.broadcast-notify-due`，每人每条一个 `internal()` 的 `QB_BROADCAST_NOTIFY`，`messaging.BroadcastNotify`）：发起方通告给收件箱匹配到、且提交过该发起方任一发布的学者（`qb.sponsor-news`），平台的 `NOTICE` / `PROMO` 给其对象（`qb.platform-news`，推广照 `promoOff`，从不发 `SYSTEM`）；`qb_broadcast_notified`（唯一（通告，用户））保证一次；画板画成关的五格 `offByDefault()`（平台 D90：回复的邮件、答过的发起方的邮件、邀请的推送、平台消息的推送与邮件；答过的发起方的推送缺省开），流程不读偏好；文字不含通告的原文。改收件箱的匹配时同时看这个模板（它比收件箱严：节点有前置条件即要求答过该发布）。

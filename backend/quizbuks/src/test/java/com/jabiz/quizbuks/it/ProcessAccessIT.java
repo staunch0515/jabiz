@@ -169,6 +169,7 @@ class ProcessAccessIT extends QbItSupport {
         Map.entry("QB_BROADCAST_BAN_WITHDRAW", ProcessAccess.SUB_PROCESS_ONLY),
         // Q7c review: the expiry and the daily statistics.
         Map.entry("QB_BROADCAST_EXPIRE", ProcessAccess.INTERNAL),
+        Map.entry("QB_BROADCAST_NOTIFY", ProcessAccess.INTERNAL),
         Map.entry("QB_BROADCAST_STATS", ProcessAccess.INTERNAL),
         Map.entry("QB_CASH_REWARD_OVERDUE", ProcessAccess.INTERNAL),
         // F-S6: the daily content check (job qb.content-check).

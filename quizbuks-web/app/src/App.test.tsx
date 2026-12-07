@@ -95,6 +95,7 @@ function server(me?: Me, providers: unknown[] = []) {
       case '/api/auth/mail/preferences':
         // The app's own notifications only (decision D49): the platform filters by the token's entry.
         return request.method === 'POST' ? new Response(null, { status: 204 }) : json(200, { templates: [
+          { template: 'qb.prize-won', subscribed: true, displayName: 'Prizes and Kudos', otherEntry: false },
           { template: 'qb.welcome', subscribed: true, displayName: 'Welcome after registration', otherEntry: false }] })
       case '/api/auth/account/push':
         return json(200, { enabled: true, webPushKey: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4',
@@ -917,19 +918,22 @@ describe('a signed-in Taker', () => {
       preferredCurrency: 'JPY', revision: 1 } })
     window.history.replaceState(null, '', '/account/mail')
     render(<App />)
-    const section = await screen.findByTestId('account-mail')
-    expect(await within(section).findByTestId('mail-preference')).toHaveTextContent('Welcome after registration')
+    // ㉚: the board's table of five kinds, push and mail; the welcome mail has no row (decided 2026-12-08).
+    const table = await screen.findByTestId('notify-table')
+    expect(within(table).getAllByTestId('notify-row')).toHaveLength(5)
     expect(screen.getByTestId('mail-footnote')).toHaveTextContent('is always sent')
-    await userEvent.click(within(section).getByTestId('mail-preference-qb.welcome'))
+    const prizes = within(table).getByTestId('notify-mail-prizes')
+    await waitFor(() => expect(prizes).toBeEnabled())
+    await userEvent.click(prizes)
     await waitFor(() => expect(posted).toContainEqual({ path: '/api/auth/mail/preferences',
-      body: { template: 'qb.welcome', subscribed: false } }))
+      body: { template: 'qb.prize-won', subscribed: false } }))
+    // A cell whose template the server does not list is off and cannot be turned on.
+    expect(within(table).getByTestId('notify-mail-replies')).toBeDisabled()
     // Push notifications on the same page (platform 17k); this test browser has no Push API, so the section is left
     // out (㉚, platform 17zz37: whenUnavailable="hide").
     expect(screen.getByRole('heading', { level: 1, name: 'Notifications' })).toBeInTheDocument()
-    const push = screen.getByTestId('account-push')
-    await waitFor(() => expect(within(push).queryByTestId('push-preferences')).toBeNull())
-    expect(push).toBeEmptyDOMElement()
-    expect(screen.queryByTestId('push-preferences-unavailable')).toBeNull()
+    // This test browser has no Push API: every push cell is off and cannot be turned on.
+    expect(within(table).getByTestId('notify-push-prizes')).toBeDisabled()
   })
 
   it('turns the sound effects off and on from the app\'s settings, saved to the account (Q57)', async () => {

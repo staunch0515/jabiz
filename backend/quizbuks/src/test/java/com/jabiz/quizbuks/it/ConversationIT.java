@@ -138,6 +138,8 @@ class ConversationIT extends InboxItSupport {
             .singleElement().satisfies(m -> assertThat(m).containsEntry("action", QbInbox.ACTION_CONVERSATION)
                 .containsEntry("action_id", id));
         assertThat(pushesOf(s.taker())).contains("qb.conversation-reply conversations/" + id);
+        // T2 (board ㉚): one mail of the same, within the same hour.
+        assertThat(templatesTo(s.taker())).filteredOn("qb.conversation-reply"::equals).hasSize(1);
         assertThat(unread("qb.app.conversations-unread", taker(s.taker())).get("unread")).isEqualTo(1);
         assertThat(items("qb.sponsor.conversations", sponsor, Map.of("params", Map.of("waiting", true)))).isEmpty();
         run(ConversationProcesses.READ, taker(s.taker()), body("conversationId", id));
