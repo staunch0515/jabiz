@@ -161,6 +161,9 @@ public final class ItMailFixtures {
                 ItMailFixtures::recipient, Map.of("item", ctx -> input(ctx).value())))
             .step("Send the offers", SendMail.when(ctx -> "offers".equals(input(ctx).template()), OFFERS,
                 ItMailFixtures::recipient, Map.of("item", ctx -> input(ctx).value())))
+            .step("Send the demo's offers", SendMail.when(ctx -> "commerce-offers".equals(input(ctx).template()),
+                com.jabiz.app.commerce.CommerceProcesses.OFFERS_MAIL, ItMailFixtures::recipient,
+                Map.of("item", ctx -> input(ctx).value())))
             .step("Send the invitation", SendMail.when(ctx -> "invite".equals(input(ctx).template()), INVITE,
                 ItMailFixtures::recipient, Map.of("item", ctx -> input(ctx).value(),
                     MailTemplate.ENTRY_PARAM, ctx -> input(ctx).entry(), MailTemplate.RETURN_PARAM,
