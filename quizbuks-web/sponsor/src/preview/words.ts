@@ -102,3 +102,8 @@ export function clockOf(seconds: number | null | undefined): string | null {
   if (!seconds || seconds <= 0) return null
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
+
+/** 「（值 30 学分）」 stays on one line (S14 check): the spaces inside a bracket become non-breaking. */
+export function keepBracketsWhole(text: string): string {
+  return text.replace(/[（(][^）)]*[）)]/g, (part) => part.replace(/ /g, '\u00a0'))
+}
