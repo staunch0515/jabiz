@@ -115,9 +115,9 @@ afterEach(() => {
 describe('a Sponsor\'s knowledge map on their page (F-S3c)', () => {
   it('shows the signed-in Taker\'s states and what they can answer, from their own reads', async () => {
     const { asked } = server()
-    window.history.replaceState(null, '', '/s/acme-bakery')
+    // T4: the maps are the tab 体系 (until ㉑d replaces them).
+    window.history.replaceState(null, '', '/s/acme-bakery?tab=system')
     render(<App />)
-    expect(await screen.findAllByTestId('sponsor-page-publication')).toHaveLength(2)
     const map = await screen.findByTestId('sponsor-page-map')
     expect(await within(map).findByTestId('map-title')).toHaveTextContent('Baking')
     expect(asked.find((q) => q.path === '/api/queries/qb.app.trees')?.params).toEqual({ handle: 'acme-bakery' })
@@ -131,7 +131,7 @@ describe('a Sponsor\'s knowledge map on their page (F-S3c)', () => {
   it('shows anybody the names and conditions, asking them to sign in for the rest', async () => {
     const { asked } = server({ signedIn: false })
     session.clear()
-    window.history.replaceState(null, '', '/s/acme-bakery')
+    window.history.replaceState(null, '', '/s/acme-bakery?tab=system')
     render(<App />)
     const map = await screen.findByTestId('sponsor-page-map')
     expect(within(map).getByTestId('sponsor-page-map-sign-in')).toHaveTextContent('Sign in')
@@ -144,7 +144,7 @@ describe('a Sponsor\'s knowledge map on their page (F-S3c)', () => {
 
   it('shows each of the Sponsor\'s maps on its own, signed in or not (Q118)', async () => {
     server({ twoMaps: true })
-    window.history.replaceState(null, '', '/s/acme-bakery')
+    window.history.replaceState(null, '', '/s/acme-bakery?tab=system')
     const signedIn = render(<App />)
     const map = await screen.findByTestId('sponsor-page-map')
     await vi.waitFor(() => expect(within(map).getAllByTestId('map-title').map((title) => title.textContent))
@@ -165,10 +165,11 @@ describe('a Sponsor\'s knowledge map on their page (F-S3c)', () => {
   })
 
   it('lists the quizzes on their own (the old levels are gone)', async () => {
-    server()
-    window.history.replaceState(null, '', '/s/acme-bakery')
+    server({ signedIn: false })
+    session.clear()
+    window.history.replaceState(null, '', '/s/acme-bakery?tab=publications')
     render(<App />)
-    expect(await screen.findAllByTestId('sponsor-page-publication')).toHaveLength(2)
+    expect(await screen.findAllByTestId('site-publication')).toHaveLength(2)
     expect(screen.queryByTestId('sponsor-page-level')).toBeNull()
     expect(screen.queryByTestId('sponsor-page-tree-soon')).toBeNull()
   })

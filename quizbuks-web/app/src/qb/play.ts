@@ -190,6 +190,8 @@ export interface FeedRequest {
    * Sponsor's id never reaches the page.
    */
   sameSponsorAs?: string
+  /** T4 (㉑b): only the publications of the Sponsor whose page has this handle. */
+  sponsor?: string
   sort?: FeedSort
   filters?: Filter[]
   offset?: number
@@ -270,7 +272,8 @@ export async function readFeed(request: FeedRequest): Promise<QueryPage<FeedCard
       mainlandChina: request.mainlandChina ?? false, ...(request.shorts ? { shorts: true } : {}),
       ...(request.push ? { push: true } : {}), ...(request.prompts ? { prompts: true } : {}),
       ...(request.customKeys ? { customKeys: true } : {}),
-      ...(request.sameSponsorAs ? { sameSponsorAs: request.sameSponsorAs } : {}) },
+      ...(request.sameSponsorAs ? { sameSponsorAs: request.sameSponsorAs } : {}),
+      ...(request.sponsor ? { sponsor: request.sponsor } : {}) },
     filters: request.filters,
     sorts: request.sort ? [FEED_SORTS[request.sort]] : undefined,
     offset: request.offset,
