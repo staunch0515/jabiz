@@ -200,7 +200,9 @@ public class TreeConfig {
     @Bean
     DatasetDefinition qbPublicAchievementDataset() {
         return publicDataset(QbTrees.PUBLIC_ACHIEVEMENTS, com.jabiz.quizbuks.achievement.QbAchievements.ACHIEVEMENT,
-            d -> d.publicRead(p -> p.allRows().fields("achievementId", "ownerId", "name", "status")));
+            // T1 ⑮d: an achievement's public page says how it is earned, its answer record rule included (the
+            // Sponsor's catalog: the items and the numbers, nothing of anybody's answers).
+            d -> d.publicRead(p -> p.allRows().fields("achievementId", "ownerId", "name", "status", "recordRule")));
     }
 
     /** A public view: read through the public templates only (the dataset API is closed to everybody). */

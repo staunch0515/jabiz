@@ -1,16 +1,32 @@
-import { formatDate } from '@jabiz/client'
+import { formatDate, useOptionalAuth } from '@jabiz/client'
 import { Button, cn, EnvironmentBadge, PageState } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
-import { Award, Check, Clock, Link2Off, X, type LucideIcon } from 'lucide-react'
+import { Award, Check, ChevronRight, Clock, Link2Off, ShieldCheck, X, type LucideIcon } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { QB } from '../qb/messages'
 import { Link } from '../qb/router'
 import { BrandMark } from '../qb/Illustrations'
-import { formatDay } from '../qb/legal'
+import { formatDay, pickText, type I18nText } from '../qb/legal'
 import { Bone, Loading } from '../frame/Placeholder'
-import { nameOf, readTakerPage, readVerifiedCertificate, stateOf, verifyPath, type CertificateState } from './api'
+import { initialBackground } from '../avatar/colour'
+import { CertificateIcon } from '../frame/icons'
+import { FileImage } from '../qb/FileImage'
+import { CoverPlaceholder } from '../qb/Illustrations'
+import { sitePath } from '../share/site/paths'
+import '../share/site/messages'
+import {
+  nameOf,
+  readEarnedHow,
+  readTakerPage,
+  readVerifiedCertificate,
+  stateOf,
+  verifyPath,
+  type CertificateState,
+  type EarnedHow,
+  type VerifiedCertificate,
+} from './api'
 
 const VERIFY_PAGE = /^\/verify\/([^/]+)$/
 const TAKER_PAGE = /^\/u\/([^/]+)$/
@@ -138,6 +154,10 @@ export function VerifyPage({ verifyKey }: { verifyKey: string }) {
   }
   const c = certificate.data
   const state = stateOf(c)
+  // T1 ⑮d (BadgePublic, BadgePublicIn): a valid achievement's page; Q77's certifications and the other states stay ㊻'s.
+  if (state === 'VALID' && (c.source === 'NODE' || c.source === 'RECORD')) {
+    return <BadgePage verifyKey={verifyKey} certificate={c} />
+  }
   const { icon: Icon, tone } = STATE_LOOK[state]
   const day = (value: string | null) => formatDay(value, language)
   return (
@@ -184,6 +204,153 @@ export function VerifyPage({ verifyKey }: { verifyKey: string }) {
         )}
       </article>
     </VerifyFrame>
+  )
+}
+
+const TEXT = (value: I18nText | null, language: string) => (value ? pickText(value, language).text : '')
+
+/**
+ * T1 ⑮d (boards BadgePublic, signed out, and BadgePublicIn, signed in): one achievement of somebody's, at its check
+ * link: the gold badge and its name, the holder's name and day, who issues it, how it is earned (a node of a map and
+ * the quiz lighting it, or the record rule), the record line, and at the bottom the way to earn it too. Nothing of the
+ * holder beyond the certificate's own: the lit nodes and the holder's skills wait for the requester's decision on
+ * public profiles (T1 PR C, point 1). No row with ←: back is the gesture.
+ */
+function BadgePage({ verifyKey, certificate: c }: { verifyKey: string; certificate: VerifiedCertificate }) {
+  const { t, i18n: { language } } = useTranslation(APP)
+  const { t: tQb } = useTranslation(QB)
+  const signedIn = !!useOptionalAuth()?.signedIn
+  const how = useQuery({ queryKey: ['qb', 'verify-earned', verifyKey, language],
+    queryFn: () => readEarnedHow(verifyKey, language) })
+  const earned: EarnedHow | null = how.data ?? null
+  const name = nameOf(c, tQb)
+  const holder = c.holderName ?? ''
+  const issuer = c.issuerName ?? ''
+  const node = TEXT(earned?.nodeName ?? null, language)
+  const map = TEXT(earned?.treeName ?? null, language)
+  const quiz = earned?.publicationName ?? null
+  const rule = earned?.recordRule ?? null
+  const ruleItems = rule ? (['finished', 'passed', 'perfect', 'averagePercent', 'kudos'] as const)
+    .filter((item) => rule[item] != null).map((item) => t(`site.system.rule.${item}`, { n: rule[item] }))
+    .join(t('site.system.and')) : ''
+  return (
+    <main className="bg-background mx-auto flex min-h-dvh w-full max-w-md flex-col pb-28" data-testid="badge-page"
+      data-signed-in={signedIn}>
+      <EnvironmentBadge />
+      <header className="from-qb-reward/15 to-background flex flex-col items-center gap-2.5 bg-gradient-to-b px-4 pt-9
+        pb-[18px] text-center">
+        <span className="bg-qb-reward/15 border-qb-reward text-qb-reward-foreground flex size-[104px] items-center
+          justify-center rounded-full border-[3px] shadow-lg" aria-hidden data-testid="badge-medal">
+          <CertificateIcon className="size-[52px]" />
+        </span>
+        <h1 className="mt-1 text-[24px] font-extrabold" data-testid="badge-name">{name}</h1>
+        <div className="flex items-center gap-2">
+          <span aria-hidden className={cn(initialBackground(holder), 'text-qb-avatar-foreground flex size-[22px]',
+            'items-center justify-center rounded-full text-[11px] font-bold')}>{Array.from(holder)[0] ?? ''}</span>
+          <span className="text-muted-foreground text-[14px]" data-testid="badge-holder">
+            {t('certificates.badge.gotOn', { name: holder, date: formatDay(c.heldFrom, language) })}</span>
+        </div>
+      </header>
+      {issuer && <BadgeIssuer issuer={issuer} logo={earned?.issuerLogo ?? null} handle={earned?.issuerHandle ?? null} />}
+      {(node || ruleItems) && (
+        <section className="flex flex-col gap-1.5 px-4 pt-4" data-testid="badge-how">
+          <h2 className="text-[15px] font-extrabold">{t('certificates.detail.how')}</h2>
+          {node ? (
+            <>
+              <span className="text-[15px] leading-[1.6]" data-testid="badge-how-node">
+                {t('certificates.gotten.lit', { map, node })}</span>
+              {quiz && (
+                <span className="text-muted-foreground text-[13px] leading-normal" data-testid="badge-how-quiz">
+                  {t('certificates.badge.nodePass', { node, quiz })}</span>
+              )}
+            </>
+          ) : (
+            <span className="text-[15px] leading-[1.6]" data-testid="badge-how-rule">
+              {t('site.system.how.rule', { company: issuer, items: ruleItems })}</span>
+          )}
+        </section>
+      )}
+      <section className="bg-muted mx-4 mt-5 flex items-center gap-3 rounded-xl px-3.5 py-3" data-testid="badge-record">
+        <ShieldCheck aria-hidden className="text-primary size-[22px] shrink-0" />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-[14px] font-bold">{t('certificates.badge.recorded')}</span>
+          <span className="text-muted-foreground text-[13px]">{t('certificates.badge.proof')}</span>
+        </span>
+      </section>
+      {signedIn
+        ? earned?.publicationId && <ChallengeBar earned={earned} />
+        : <JoinBar quiz={quiz} next={earned?.publicationId ? `/p/${encodeURIComponent(earned.publicationId)}`
+          : verifyPath(verifyKey)} />}
+    </main>
+  )
+}
+
+/** "<issuer> · 颁发这个成就": to the issuer's page when it has a published one. */
+function BadgeIssuer({ issuer, logo, handle }: { issuer: string; logo: string | null; handle: string | null }) {
+  const { t } = useTranslation(APP)
+  const body = (
+    <>
+      <span aria-hidden className="bg-primary text-primary-foreground flex size-10 shrink-0 items-center justify-center
+        overflow-hidden rounded-full text-[16px] font-semibold">
+        {logo ? <FileImage fileId={logo} variant="w256" alt="" publicFile className="size-full object-cover"
+          fallback={Array.from(issuer)[0]} />
+          : Array.from(issuer)[0]}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate text-[15px] font-bold">{issuer}</span>
+        <span className="text-muted-foreground text-[13px]">{t('certificates.detail.issuer')}</span>
+      </span>
+    </>
+  )
+  const classes = 'text-foreground border-border mx-4 flex items-center gap-3 border-y py-3 no-underline'
+  return handle ? (
+    <Link to={sitePath(handle, 'system')} className={classes} data-testid="badge-issuer">
+      {body}
+      <ChevronRight aria-hidden className="text-muted-foreground size-[18px] shrink-0" />
+    </Link>
+  ) : <div className={classes} data-testid="badge-issuer">{body}</div>
+}
+
+const BAR = 'bg-background border-border fixed inset-x-0 bottom-0 mx-auto flex w-full max-w-md items-center gap-3 border-t px-4 pt-3 pb-[calc(22px+env(safe-area-inset-bottom))]'
+const BAR_BUTTON = 'bg-foreground text-background hover:bg-foreground/90 h-[42px] shrink-0 rounded-full px-[18px] text-[15px] font-bold'
+
+/** Signed out: the brand, "你也能得到这个成就", the quiz to pass, and signing in to answer it. */
+function JoinBar({ quiz, next }: { quiz: string | null; next: string }) {
+  const { t } = useTranslation(APP)
+  return (
+    <div className={BAR} data-testid="badge-join">
+      <BrandMark className="size-10 shrink-0" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[15px] font-bold">{t('certificates.badge.youToo')}</span>
+        {quiz && <span className="text-muted-foreground truncate text-[13px]">{t('certificates.badge.passIt', { quiz })}</span>}
+      </span>
+      <Button asChild className={BAR_BUTTON}>
+        <Link to={`/login?next=${encodeURIComponent(next)}`} data-testid="badge-join-button">
+          {t('certificates.badge.challenge')}</Link>
+      </Button>
+    </div>
+  )
+}
+
+/** Signed in: the quiz lighting it, its cover, and "挑战" to its page. */
+function ChallengeBar({ earned }: { earned: EarnedHow }) {
+  const { t } = useTranslation(APP)
+  const id = earned.publicationId!
+  return (
+    <div className={BAR} data-testid="badge-challenge">
+      <span className="bg-muted relative h-10 w-14 shrink-0 overflow-hidden rounded-lg" aria-hidden>
+        {earned.cover ? <FileImage fileId={earned.cover} variant="w256" alt="" publicFile
+          className="absolute inset-0 size-full object-cover" />
+          : <CoverPlaceholder seed={id} className="absolute inset-0 size-full" />}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-[15px] font-bold" data-testid="badge-challenge-quiz">{earned.publicationName}</span>
+        <span className="text-muted-foreground text-[13px]">{t('certificates.badge.passToGet')}</span>
+      </span>
+      <Button asChild className={BAR_BUTTON}>
+        <Link to={`/p/${encodeURIComponent(id)}`} data-testid="badge-challenge-button">{t('certificates.badge.go')}</Link>
+      </Button>
+    </div>
   )
 }
 
