@@ -6,8 +6,12 @@ import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
-/** Measured at S4b: 186 KB (React, the platform's packages and the overview, 13 KB of it the stylesheet); a little room. */
-export const BUDGET = 200 * 1024
+/**
+ * Measured at S4b: 186 KB (React, the platform's packages and the overview, 13 KB of it the stylesheet); a little room.
+ * 204,891 bytes at the sync of platform 17zz44 (December 2026): the platform's own growth since S4b (the session's
+ * handoff between tabs, D89, is in @jabiz/client's AuthProvider), not the embedded pages'; raised to keep the same room.
+ */
+export const BUDGET = 208 * 1024
 
 /** What a page loads at once from its own origin: module scripts, preloaded modules and stylesheets, by path. */
 export function firstLoad(html) {

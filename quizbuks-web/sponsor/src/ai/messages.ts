@@ -80,6 +80,7 @@ const en = {
       expired: 'The AI\'s questions were not reviewed in time and can no longer be added. Ask again if you still need them.',
     },
     translate: {
+      off: 'AI translation · not available right now',
       title: 'AI translation',
       intro: 'Let the AI translate the texts into {{language}}. Nothing is saved until you check each one below.',
       generate: 'Translate with AI',
@@ -190,6 +191,7 @@ const zh: typeof en = {
       expired: 'AI 生成的题目未在期限内校对，已不能加入题库。如仍需要请重新生成。',
     },
     translate: {
+      off: 'AI 翻译 · 暂时不可用',
       title: 'AI 翻译',
       intro: '让 AI 把文字翻译成{{language}}。在下面逐段确认之前，什么都不会保存。',
       generate: '用 AI 翻译',
@@ -300,6 +302,7 @@ const ja: typeof en = {
       expired: 'AI の問題は期限内に確認されなかったため、追加できなくなりました。必要ならもう一度作成してください。',
     },
     translate: {
+      off: 'AI 翻訳 · 現在ご利用いただけません',
       title: 'AI 翻訳',
       intro: 'AI に文言を{{language}}へ翻訳させます。下で一つずつ確認するまで何も保存されません。',
       generate: 'AI で翻訳',

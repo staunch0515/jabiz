@@ -4,7 +4,7 @@ import { reviewerFor } from './operators'
 import { fundedSponsor, taker } from './play'
 import { allowRewardMethods } from './publishing'
 import { boundPublicationOf, operatorTree, pass, type BoundOptions } from './tree'
-import { expect, prepareQuizbuks, run, signIn, test } from './support'
+import { accessibleInBoth, expect, prepareQuizbuks, run, setDark, signIn, test } from './support'
 
 /*
  * Q122d-1 (boards ⑱ Skills, ⑱b SkillsEmpty, ⑱c SkillCenter, ⑱c2 SkillCenterFirst, ⑱c3 SkillCenterLocked): the Taker's
@@ -12,6 +12,7 @@ import { expect, prepareQuizbuks, run, signIn, test } from './support'
  * API: the starts 古树茶 土壤 茶农的一天 passed (海拔与气候 and 采摘季节 light with 古树茶), 台地茶 and 山头与产区 open.
  * Only this map is in the answer of `qb.app.trees` (the other tests' maps would add tabs). 压饼 asks for 盖碗 rather
  * than the boards' medal: achievements as conditions come with Q118a2-2.
+ * T2 (⑱d ⑱d2 ⑱e ⑱f ⑱g): the same map whole, across and down, the marks behind "?", and a tap back to the centre.
  */
 test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
@@ -57,9 +58,18 @@ async function teaMountain(request: APIRequestContext, token: string) {
 async function shot(page: Page, name: string, file: string) {
   // Nothing caught half-way (the "已点亮" arrow turning, a sheet sliding in).
   await animationsSettled(page)
+  // #924 round 2: nor the whole map half-way through a pull-out or a change of direction (⑱d2).
+  await expect(page.locator('[data-testid="global-view"][data-state="moving"]')).toHaveCount(0)
   const path = test.info().outputPath(file)
   await page.screenshot({ path })
   await test.info().attach(name, { path, contentType: 'image/png' })
+}
+
+/** The same screen in the dark appearance, for the pull request's table (T2: light and dark). */
+async function darkShot(page: Page, name: string, file: string) {
+  await setDark(page, true)
+  await shot(page, `${name} (dark)`, file)
+  await setDark(page, false)
 }
 
 const TREES = '**/api/queries/qb.app.trees*'
@@ -132,6 +142,70 @@ test.describe('the skills boards at 390 px, in Chinese (screenshots for the pull
     await shot(page, '⑱c3 SkillCenterLocked', 'SkillCenterLocked-390.png')
     await page.getByTestId('node-detail').scrollIntoViewIfNeeded()
     await shot(page, '⑱c3 卡片', 'SkillCenterLocked-card-390.png')
+
+    // ⑱e: "?" beside the view switch opens the marks.
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.getByRole('button', { name: '图上的记号是什么意思' }).click()
+    await expect(page.getByTestId('marks-row')).toHaveCount(12)
+    await shot(page, '⑱e MapsHelp', 'MapsHelp-390.png')
+    await darkShot(page, '⑱e MapsHelp', 'MapsHelp-dark-390.png')
+    await accessibleInBoth(page, 'skills: the marks')
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('marks-help')).toHaveCount(0)
+
+    // ⑱d: the whole map, across.
+    await page.getByRole('radio', { name: '全局' }).click()
+    await expect(page).toHaveURL(/\?mode=global$/)
+    await expect(page.getByTestId('global-summary')).toHaveText('茶山 · 点亮 5 / 12')
+    await expect(page.getByRole('group', { name: '茶山的全局技能图：点亮 5 个，共 12 个，可以拖动和缩放' })).toBeVisible()
+    await expect(page.getByTestId('global-node')).toHaveCount(12)
+    await expect(page.getByTestId('global-badge')).toHaveText(['至少2'])
+    // #924: zoom buttons (+ / % / − / fit) and the minimap; the whole page with the legend and the hint.
+    await expect(page.getByTestId('global-zoom-controls')).toBeVisible()
+    await expect(page.getByTestId('global-minimap')).toBeVisible()
+    // The view opens pushed in on the centre view's skill and pulls out to the fit: read the scale once it is still.
+    await expect(page.getByTestId('global-view')).toHaveAttribute('data-state', 'still')
+    const zoom = await page.getByTestId('global-zoom').textContent()
+    await page.getByTestId('global-zoom-in').click()
+    await expect(page.getByTestId('global-zoom')).not.toHaveText(zoom!)
+    await page.getByTestId('global-fit').click()
+    await expect(page.getByTestId('global-zoom')).toHaveText(zoom!)
+    await shot(page, '⑱d MapsBranch', 'MapsBranch-390.png')
+    await animationsSettled(page)
+    const full = test.info().outputPath('MapsBranch-full-390.png')
+    await page.screenshot({ path: full, fullPage: true })
+    await test.info().attach('⑱d MapsBranch (full page)', { path: full, contentType: 'image/png' })
+    await darkShot(page, '⑱d MapsBranch', 'MapsBranch-dark-390.png')
+    await accessibleInBoth(page, 'skills: the whole map')
+
+    // Dragging moves the map; a drag is not a tap.
+    const graph = page.getByTestId('global-graph')
+    const box = (await graph.boundingBox())!
+    const before = await page.locator('[data-testid="global-graph"] svg > g').getAttribute('transform')
+    await page.mouse.move(box.x + 300, box.y + 400)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 200, box.y + 350, { steps: 5 })
+    await page.mouse.up()
+    expect(await page.locator('[data-testid="global-graph"] svg > g').getAttribute('transform')).not.toBe(before)
+    await expect(page.getByTestId('global-view')).toBeVisible()
+
+    // ⑱d2: down.
+    await page.getByRole('radio', { name: '纵向' }).click()
+    await expect(page.getByTestId('global-view')).toHaveAttribute('data-direction', 'down')
+    await expect(page.getByTestId('global-view')).toHaveAttribute('data-state', 'still')
+    await shot(page, '⑱d2 MapsGlobalV', 'MapsGlobalV-390.png')
+    await darkShot(page, '⑱d2 MapsGlobalV', 'MapsGlobalV-dark-390.png')
+
+    // ⑱f ⑱g: a tap on 山头与产区 pushes in and centres on it; back returns to the whole map.
+    await page.getByRole('link', { name: '山头与产区：可挑战' }).click()
+    await expect(page.getByTestId('center-view')).toHaveAttribute('data-center', ids.sc)
+    await expect(page.getByRole('radio', { name: '以山头与产区为中心' })).toHaveAttribute('aria-checked', 'true')
+    await shot(page, '⑱f MapsLive', 'MapsLive-390.png')
+    await darkShot(page, '⑱f MapsLive', 'MapsLive-dark-390.png')
+    await page.goBack()
+    await expect(page.getByTestId('global-view')).toBeVisible()
+    await page.getByRole('radio', { name: '以山头与产区为中心' }).click()
+    await expect(page.getByTestId('center-view')).toBeVisible()
 
     // ⑱c2: a Taker who has only begun one of the starts; the centre view starts at 古树茶.
     const first = await taker(request, 'First')

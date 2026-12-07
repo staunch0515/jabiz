@@ -72,6 +72,11 @@ function publicPage(path: string): ReactNode | null {
 let pendingStep: { step: SignInStep; to: string } | undefined
 /** Set when the session was locked for idleness, for the sign-in page to say so once. */
 let lockedIdle = false
+/**
+ * S2 ① after signing up: the form signed in (`signInAfter`), and the page stays on "look in your mailbox" instead of
+ * leading home like a signed-in visit to the sign-up page. Until the sign-up page goes away.
+ */
+let justSignedUp = false
 
 /**
  * Every page of a mailed link the platform has (`MAIL_LINK_PAGES`, gap 3), each at `/auth/<page>`: the account's
@@ -204,12 +209,20 @@ function PublicPage({ page, path }: { page: ReactNode; path: string }) {
 function SignUpPage() {
   const { t } = useTranslation(SPONSOR)
   const intro = useEntryIntro()
+  useEffect(() => () => {
+    justSignedUp = false
+  }, [])
   return (
     <EntryLayoutProvider intro={{ ...intro, aside: <BecomingSteps /> }}>
       <SignUpForm {...navigation} brand={<Wordmark name={t('brand')} />} signInPath="/login" signUpPath="/signup" tabs
         oidc={{ returnTo: '/', layout: 'buttons' }}
         // S1b: the providers first, then the name, the address and one password with the entry's rule; the mails
         // are in the page's language, asked of nobody. S2 ①: the mailed card with its two buttons.
+        // S-1 (platform D89): signed in right after the 202, so this tab has the session that the mailed link, opened
+        // in a new tab, takes over: ② verified and signed in, without a password. The card stays (justSignedUp).
+        signInAfter onSubmitted={() => {
+          justSignedUp = true
+        }}
         lead={t('public.signUpLead')} providersFirst nameFirst confirmPassword={false} mailLanguage={false}
         emailHint={t('public.signUpEmailHint')} passwordRule passwordLabel="password" sentActions="buttons"
         note={<span data-testid="signup-terms">
@@ -259,8 +272,8 @@ function Routes() {
   if (!ready) return <PageState kind="loading" />
   const open = signedIn ? null : publicPage(path)
   if (open) return <PublicPage page={open} path={path} />
-  // Signed in, the pages of signing up and asking for a new password lead home.
-  if (signedIn && (path === '/signup' || path === '/password-reset')) return <Redirect to="/" />
+  // Signed in, the pages of signing up and asking for a new password lead home; not the card of a sign-up just sent.
+  if (signedIn && ((path === '/signup' && !justSignedUp) || path === '/password-reset')) return <Redirect to="/" />
   if (path === '/password-reset') {
     return frame(<PasswordResetRequest {...navigation} brand={brand} signInPath="/login" />)
   }

@@ -265,9 +265,8 @@ test.describe.serial('the first launch\'s loop', () => {
         // "Me", then the skills: Sora's map is one of the maps, one node lit ("1/2" on its tab); the basics lit and
         // the advanced skill open (the lighting follows the answering by an event).
         await openTakerArea(page, 'me')
-        // Q113d-2: a tab of My page, which leads to the skills' own page.
-        await page.getByTestId('page-tab-maps').click()
-        await page.getByTestId('me-maps-all').click()
+        // T1 ⑮: the profile's "skills lit" leads to the skills' own page.
+        await page.getByTestId('profile-number-lit').click()
         await expect(page).toHaveURL(/\/taker\/maps$/)
         const tab = page.locator(`[data-testid="map-tab"][data-tree="${map!.treeId}"]`)
         await expect.poll(async () => {

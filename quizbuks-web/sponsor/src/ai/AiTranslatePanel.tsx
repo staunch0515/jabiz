@@ -221,7 +221,10 @@ export function AiTranslatePanel({ language, job }: { language: ContentLanguage;
       </div>
       {usage.isError && <p className="text-destructive text-sm">{tQb('failed')}</p>}
       {usage.isSuccess && !enabled && (
-        <p className="text-muted-foreground text-sm" data-testid="ai-translate-off">{t('ai.off')}</p>
+        <Button variant="outline" className="w-fit" disabled data-testid="ai-translate-off">
+          <Languages aria-hidden />
+          {t('ai.translate.off')}
+        </Button>
       )}
       {usage.isSuccess && enabled && !running && !(ready && mine) && (
         <Button variant="outline" className="w-fit" disabled={editing.stale || usage.data.remainingTokens === 0}
