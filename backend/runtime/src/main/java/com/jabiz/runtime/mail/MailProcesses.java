@@ -193,13 +193,14 @@ public class MailProcesses {
             return;
         }
         if (existing == null || existing.isEmpty()) {
-            if (input.subscribed()) {
+            // No choice yet: the template's default (decision D90) needs no row.
+            if (input.subscribed() == template.get().subscribedByDefault()) {
                 return;
             }
             Map<String, Object> preference = new LinkedHashMap<>();
             preference.put("userId", input.userId());
             preference.put("template", input.template());
-            preference.put("subscribed", false);
+            preference.put("subscribed", input.subscribed());
             ctx.changes().insert(SecurityEntities.USER_MAIL_PREFERENCE, preference);
             return;
         }

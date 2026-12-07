@@ -10,7 +10,7 @@ import { EditingProvider, type Editing } from '../content/editing'
 import '../messages'
 import { resetServerClock } from '../qb/legal'
 import { AiQuestionsPanel } from './AiQuestionsPanel'
-import { TranslateDialog } from './AiTranslatePanel'
+import { AiTranslatePanel, TranslateDialog } from './AiTranslatePanel'
 import { AiUsageMetric } from './AiUsageMetric'
 import { materialBytes, parseCandidates, stillPolling, toAiJob } from './api'
 
@@ -284,6 +284,25 @@ describe('the AI questions panel', () => {
     expect(await screen.findByTestId('ai-off')).toBeInTheDocument()
     expect(screen.queryByTestId('ai-generate')).toBeNull()
     await expectAccessible()
+  })
+
+  it('keeps the button in the questions\' head when AI is off, disabled and saying so (S-2, board S9)', async () => {
+    server({ jobs: [[]], usage: { ...USAGE, enabled: false } })
+    wrap(<AiQuestionsPanel quiz={QUIZ} materials={MATERIALS} part="button" />)
+    const off = await screen.findByTestId('ai-off')
+    expect(off.tagName).toBe('BUTTON')
+    expect(off).toBeDisabled()
+    expect(off).toHaveTextContent('AI questions · not available right now')
+  })
+
+  it('shows AI translation, when AI is off, as the same disabled button (S-2, board S9)', async () => {
+    server({ jobs: [[]], usage: { ...USAGE, enabled: false } })
+    wrap(<AiTranslatePanel language="en" job={null} />)
+    const off = await screen.findByTestId('ai-translate-off')
+    expect(off.tagName).toBe('BUTTON')
+    expect(off).toBeDisabled()
+    expect(off).toHaveTextContent('AI translation · not available right now')
+    expect(screen.queryByTestId('ai-translate-generate')).toBeNull()
   })
 
   it('says that a queued job waits while AI is paused, and can still be cancelled', async () => {

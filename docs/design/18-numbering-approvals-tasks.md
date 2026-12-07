@@ -429,6 +429,10 @@ HTML 部分转义全部文本与正文中的原始 HTML，纯文本部分为原�
 - **只寄给地址的通知**（17r）：`.addressesOnly()` 声明只寄给不是任何账号的地址的通知（如应用向商户的获客邮件）。它不在任何用户的偏好中，登录的会话也不能设置它（与不是通知的名字同样拒绝）；
   收件地址只经邮件中的退订链接退订（按地址，D55）。`.entries(...)` 这时只决定退订链接指向哪个入口的退订页。流程把它寄给用户（`MailRecipient.user`）是缺陷：流程失败、不寄出。
   不需要显示名 `mail.<名>.name`。只能用于 NOTIFICATION。
+- **缺省不寄的通知**（17zz45，决策 D90）：`.offByDefault()` 声明只寄给自己开启了它的用户的通知（如资讯、优惠）。偏好中照常列出，用户没有选择过时显示为关；
+  投递（`MAIL_SEND`）在用户没有选择过时跳过（`SKIPPED`，`UNSUBSCRIBED`），与关闭了的相同。偏好仍按用户 × 模板保存：只有与模板缺省不同的选择才写一行
+  （`subscribed = true` 表示开启），删除的行视为没有选择；退订链接照常写入"关"。其他入口的模板只列出用户自己关闭的（缺省为关的不算）。
+  只能用于列在用户偏好中的 NOTIFICATION（不是 `addressesOnly`），否则定义即失败。推送模板同样以 `PushTemplate…offByDefault()` 声明（5.7）。无迁移。
 - `GET /api/auth/account/locale`（16s）：本人的邮件语言 `{locale, effective, languages, defaultLocale}`——`locale` 为所选（未选为 null），`effective` 为邮件实际使用的语言
   （所选且在应用语言中，否则缺省语言，同 `SendMail`），`languages` 为应用语言，`defaultLocale` 为应用的缺省语言。只读调用者自己的用户；开发请求头的操作人不是用户，403。
   积木的语言选择含"默认（…）"一项（`locale: null`）。
@@ -548,6 +552,7 @@ NOTIFICATION 缺 `{unsubscribeUrl}`；`{entryUrl}` 而模板没有参数 `entry`
   `POST …/devices/remove`（按编号或端点，`SEC_DEVICE_REMOVE`）；`GET /api/auth/account/push` 给出是否开启、VAPID 公钥、该入口的模板与本人的选择、本人的设备。
   端点必须是 `jabiz.push.web-push.allowed-hosts` 中的推送服务（缺省 Chrome / Android、Firefox、Safari、Edge 的），否则 422 `PUSH_SUBSCRIPTION_INVALID`：服务器要向它发请求。
 - **投递**：用户关闭了该模板（`SecUserPushPreference`，同邮件偏好，`POST /api/auth/account/push/preferences`，`SEC_PUSH_PREFERENCE_SET`）即不推送；
+  以 `.offByDefault()` 声明的模板（17zz45，决策 D90）只推送给自己开启了它的用户，没有选择过的显示为关、不推送（同 5.6 的缺省不寄的通知）；
   只推给模板适用的入口的设备；登记它的会话已结束（退出、吊销、过期、超过入口的闲置时长，同刷新时的判断）的设备与推送服务答 404 / 410 的设备随之删除。
   内容按用户的语言为 `{title, body, url, tag}`，至多 3993 字节（任何推送服务都接受的 4096 字节正文减去加密的开销），过长时先截短正文、再截短标题（按字符，带省略号）；
   `tag` 与请求头 `Topic` 是这条通知自己的编号（事件编号），重试时再发的一份取代先到的，不显示两条。

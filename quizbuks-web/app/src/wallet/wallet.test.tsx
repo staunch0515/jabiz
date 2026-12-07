@@ -1,4 +1,4 @@
-import { configureClient, session } from '@jabiz/client'
+import { configureClient, i18n, session } from '@jabiz/client'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,6 +7,7 @@ import App from '../App'
 import '../messages'
 import { freshLink, onboardingReturn, type PayoutAccount } from './api'
 import { walletMessages } from './messages'
+import { kudosPageMessages } from './pageMessages'
 import { APP } from '../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { goToStripe } from './stripePage'
@@ -41,7 +42,23 @@ interface Server {
   wallet?: Record<string, unknown>
   /** The rows of `qb.me.consents` once onboarding was asked for (a new version took effect meanwhile). */
   consentsAfterOnboard?: Record<string, unknown>[]
+  /** T1: the rows of `qb.app.kudos` (by method); the four of KUDOS when absent. */
+  kudos?: Record<string, unknown>[]
+  /** T1: the row of `qb.app.bank-account` (withdrawals to a bank); none when absent. */
+  bank?: Record<string, unknown>
 }
+
+const WALLET = { available: '1250', totalEarned: '1500', pendingCount: 1, pendingAmount: '300', inTransfer: '250',
+  held: '0', heldOpen: '0', heldUntil: null, usable: false }
+
+const KUDOS = [
+  { method: 'PLATFORM', earned: '1350', settled: '1000', lapsed: 0, balance: '350', rewards: 3, pendingCount: 1,
+    pendingAmount: '300' },
+  { method: 'SPONSOR_CASH', earned: '500', settled: '200', lapsed: 0, balance: '300', rewards: 2, pendingCount: 0,
+    pendingAmount: 0 },
+  { method: 'OFFLINE_REDEEM', earned: '100', settled: '0', lapsed: '100', balance: '0', rewards: 1, pendingCount: 0,
+    pendingAmount: 0 },
+]
 
 /** The server as the wallet pages see them, for a verified taker in Japan. Records what was posted. */
 function server(options: Server = {}) {
@@ -81,6 +98,10 @@ function server(options: Server = {}) {
           { entryId: 't1', type: 'TRANSFER', status: 'FAILED', amount: '100', occurredAt: '2026-10-12T01:00:00Z',
             publicationId: null, name: null, quizTitle: null },
         ], offset: 0, limit: 20 })
+      case '/api/queries/qb.app.kudos':
+        return json(200, { items: options.kudos ?? KUDOS, offset: 0, limit: 10 })
+      case '/api/queries/qb.app.bank-account':
+        return json(200, { items: options.bank ? [options.bank] : [], offset: 0, limit: 1 })
       case '/api/queries/qb.app.payout-account': {
         const row = accounts[Math.min(accountReads++, accounts.length - 1)]
         return json(200, { items: row ? [row] : [], offset: 0, limit: 1 })
@@ -128,17 +149,19 @@ describe('the wallet helpers', () => {
   })
 
   it('has every text in every language, naming no currency but Kudos', () => {
-    const english = keyPaths(walletMessages.en)
-    for (const lng of LANGUAGES) {
-      expect(keyPaths(walletMessages[lng]), lng).toEqual(english)
-      expect(keyPaths(bundle(APP, lng)), lng).toEqual(expect.arrayContaining(english))
-      expect(emptyTexts(APP, lng), lng).toEqual([])
-      expect(JSON.stringify(walletMessages[lng]), lng).not.toMatch(/JPY|yen|円|日元|USD|\$/i)
+    for (const messages of [walletMessages, kudosPageMessages]) {
+      const english = keyPaths(messages.en)
+      for (const lng of LANGUAGES) {
+        expect(keyPaths(messages[lng]), lng).toEqual(english)
+        expect(keyPaths(bundle(APP, lng)), lng).toEqual(expect.arrayContaining(english))
+        expect(emptyTexts(APP, lng), lng).toEqual([])
+        expect(JSON.stringify(messages[lng]), lng).not.toMatch(/JPY|yen|円|日元|USD|\$/i)
+      }
     }
   })
 })
 
-describe('the wallet', () => {
+describe('the Kudos page (T1, boards ⑯ ⑯b)', () => {
   it('goes to the maintenance page when the service goes into maintenance with the page open', async () => {
     server()
     const answer = vi.mocked(globalThis.fetch).getMockImplementation()!
@@ -152,11 +175,11 @@ describe('the wallet', () => {
       : answer(input, init))
     window.history.replaceState(null, '', '/wallet')
     render(<App />)
-    expect(await screen.findByTestId('wallet-available')).toHaveTextContent('Kudos')
+    expect(await screen.findByTestId('wallet-total')).toHaveTextContent('1,950')
     expect(open).not.toHaveBeenCalled()
     down = true
-    // The transactions' page: a read while the service is down.
-    await userEvent.click(screen.getByTestId('wallet-menu-history'))
+    // A read while the service is down: the records shown as payouts only.
+    await userEvent.click(within(screen.getByTestId('ledger-show')).getByRole('radio', { name: 'Payouts' }))
     await waitFor(() => expect(open).toHaveBeenCalledTimes(1))
     // What it asked for is the page's own address, past the HTTP cache.
     expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledWith(window.location.href,
@@ -175,137 +198,183 @@ describe('the wallet', () => {
     })
     window.history.replaceState(null, '', '/wallet')
     render(<App />)
-    expect(await screen.findByTestId('wallet-available')).toHaveTextContent('Kudos')
+    expect(await screen.findByTestId('wallet-total')).toHaveTextContent('1,950')
     down = true
-    // The transactions' page: a read while the service is down.
-    await userEvent.click(screen.getByTestId('wallet-menu-history'))
+    await userEvent.click(within(screen.getByTestId('ledger-show')).getByRole('radio', { name: 'Payouts' }))
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('Down for maintenance')
     expect(screen.getAllByTestId('service-unavailable')).toHaveLength(1)
     down = false
     await userEvent.click(screen.getByTestId('service-unavailable-retry'))
     await waitFor(() => expect(screen.queryByTestId('service-unavailable')).toBeNull())
-    expect(screen.getByTestId('wallet-history-page')).toBeInTheDocument()
+    expect(screen.getByTestId('wallet')).toBeInTheDocument()
     expect(open).not.toHaveBeenCalled()
   })
 
-  it('shows what is held back from transfers and until when (Q10b)', async () => {
-    const { queryBodies } = server({ wallet: { available: '1250', totalEarned: '1500', pendingCount: 0,
-      pendingAmount: '0', inTransfer: '0', held: '450', heldOpen: '150', heldUntil: '2026-10-21T01:00:00Z' } })
-    window.history.replaceState(null, '', '/wallet/balance')
-    render(<App />)
-    expect(await screen.findByTestId('wallet-transferable')).toHaveTextContent('800 Kudos')
-    expect(screen.getByTestId('wallet-held')).toHaveTextContent('450 Kudos')
-    expect(screen.getByTestId('wallet-held-until')).toHaveTextContent('Can be transferred from')
-    expect(screen.getByTestId('wallet-held-open')).toBeInTheDocument()
-    // The server is asked as of now: what was paid within the hold period before it is held.
-    expect(queryBodies('qb.app.wallet').at(-1)).toMatchObject({ params: { at: expect.any(String) } })
-  })
-
-  it('says nothing of holds when nothing is held', async () => {
-    server()
-    window.history.replaceState(null, '', '/wallet/balance')
-    render(<App />)
-    expect(await screen.findByTestId('wallet-balance-available')).toHaveTextContent('1,250 Kudos')
-    expect(screen.queryByTestId('wallet-transferable')).toBeNull()
-    expect(screen.queryByTestId('wallet-held')).toBeNull()
-  })
-
-  it('says transfers and payouts are coming soon under the Kudos only while neither is on (F-F4; Q114 C4)', async () => {
-    server({ wallet: { available: '1250', totalEarned: '1500', pendingCount: 0, pendingAmount: '0', inTransfer: '0',
-      held: '0', heldOpen: '0', heldUntil: null, usable: false } })
-    window.history.replaceState(null, '', '/wallet')
-    render(<App />)
-    expect(await screen.findByTestId('wallet-soon')).toHaveTextContent('Transfers and payouts are coming soon')
-    cleanup()
-    server({ wallet: { available: '1250', totalEarned: '1500', pendingCount: 0, pendingAmount: '0', inTransfer: '0',
-      held: '0', heldOpen: '0', heldUntil: null, usable: true } })
-    render(<App />)
-    expect(await screen.findByTestId('wallet-available')).toHaveTextContent('1,250 Kudos')
-    expect(screen.queryByTestId('wallet-soon')).toBeNull()
-  })
-
-  it('shows the Kudos at hand and earned in all, and a menu of its pages (Q62)', async () => {
-    server()
-    window.history.replaceState(null, '', '/wallet')
-    const user = userEvent.setup()
-    render(<App />)
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(/^Kudos$/)
-    expect(await screen.findByTestId('wallet-available')).toHaveTextContent('1,250 Kudos')
-    expect(screen.getByTestId('wallet-earned')).toHaveTextContent('1,500 Kudos')
-    // The rest is on pages of their own.
-    expect(screen.queryByTestId('wallet-pending')).toBeNull()
-    expect(screen.queryByTestId('ledger-list')).toBeNull()
-    expect(screen.queryByTestId('kudos')).toBeNull()
-    expect(await screen.findByTestId('wallet-payout')).toHaveAttribute('data-status', 'NONE')
-    expect(screen.getByTestId('wallet-payout')).toHaveAttribute('href', '/wallet/payout')
-    expect(screen.getByTestId('side-rail-me')).toHaveAccessibleName('My page')
-    // "Me" is the drawer's (Q113 §9.2): the left column of a wide screen marks it.
-    expect(screen.getByTestId('side-rail-me')).toHaveAttribute('aria-current', 'page')
-    await expectAccessible()
-
-    for (const [part, testId] of [['balance', 'wallet-balance'], ['rewards', 'kudos'], ['history', 'ledger']]) {
-      await user.click(screen.getByTestId(`wallet-menu-${part}`))
-      expect(window.location.pathname).toBe(`/wallet/${part}`)
-      expect(await screen.findByTestId(testId)).toBeInTheDocument()
-      // "Me" is the drawer's (Q113 §9.2): the left column of a wide screen marks it.
-    expect(screen.getByTestId('side-rail-me')).toHaveAttribute('aria-current', 'page')
-      await user.click(screen.getByTestId('header-back'))
-      expect(await screen.findByTestId('wallet-summary')).toBeInTheDocument()
+  it('is ⑯ word for word: the title, the period, the total, the four ways, the hint, how paid and the records', async () => {
+    await i18n.changeLanguage('zh')
+    try {
+      server({ wallet: { ...WALLET, available: '120', held: '50', heldUntil: '2026-12-03T01:00:00Z', usable: true },
+        bank: { enabled: true, payoutMethod: 'BANK', bankCode: '0001', bankName: '招商银行', accountNumber: '•••1234' },
+        ledger: [
+          { entryId: 'a1', type: 'REWARD', status: 'COMPLETED', amount: '50', occurredAt: '2026-11-28T01:00:00Z',
+            publicationId: 'p1', name: '辣度、分量、浇头，你怎么选？', quizTitle: 'x', sponsorCompany: '老街面馆（样板）',
+            sponsorAvatar: null },
+          { entryId: 't1', type: 'TRANSFER', status: 'COMPLETED', amount: '200', occurredAt: '2026-11-25T01:00:00Z',
+            publicationId: null, name: null, quizTitle: null, method: 'BANK', bankName: '招商银行', accountNumber: '•••1234' },
+          { entryId: 'a2', type: 'REWARD', status: 'PROCESSING', amount: '45', occurredAt: '2026-11-20T01:00:00Z',
+            publicationId: 'p2', name: '一本书怎么读三遍', quizTitle: 'x', sponsorCompany: '山野书屋（样板）', sponsorAvatar: null },
+          { entryId: 't2', type: 'TRANSFER', status: 'FAILED', amount: '100', occurredAt: '2026-11-10T01:00:00Z',
+            publicationId: null, name: null, quizTitle: null, method: 'STRIPE', bankName: null, accountNumber: null },
+        ] })
+      window.history.replaceState(null, '', '/wallet')
+      render(<App />)
+      const page = await screen.findByTestId('wallet')
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^学分$/)
+      expect(within(page).getByTestId('kudos-period')).toHaveTextContent('累计今年本月')
+      // Across the column in three equal parts (#925 review), as are the records' choices below.
+      expect(within(page).getByTestId('kudos-period')).toHaveClass('grid', 'w-full', 'auto-cols-fr', 'grid-flow-col')
+      expect(await within(page).findByTestId('wallet-total')).toHaveTextContent('1,950 学分')
+      expect(within(page).getByTestId('wallet-rewards-count')).toHaveTextContent('奖励 6 份')
+      expect(page).toHaveTextContent('全部奖励折合')
+      expect(within(page).getByTestId('wallet-settled-line')).toHaveTextContent('已兑现 1,200 · 待兑现 650')
+      const rows = within(page).getAllByTestId('wallet-method-row')
+      expect(rows.map((row) => within(row).getAllByRole('link')[0].textContent)).toEqual([
+        '平台支付学分获得 1,350 · 已转出 1,000 · 在这里 350',
+        '发起方直接付现金获得 500 · 已收到 200 · 待收 300',
+        '到店兑换奖品获得 100 · 已领取 0 · 待领取 0',
+        '电子奖品暂无',
+      ])
+      // Owed: bold and dark when there is any.
+      expect(within(page).getByTestId('kudos-PLATFORM-owed')).toHaveClass('text-foreground')
+      expect(within(page).getByTestId('kudos-OFFLINE_REDEEM-owed')).toHaveClass('text-muted-foreground')
+      // Under the platform's: what can go now, what is held and from when, and the button.
+      expect(within(rows[0]).getByTestId('wallet-payout-line'))
+        .toHaveTextContent('可转出 70 · 保留中 50（新到的奖励先保留几天，12月3日起可转）')
+      expect(within(rows[0]).getByTestId('wallet-payout')).toHaveTextContent('转出 70 学分到银行')
+      expect(within(rows[0]).getByTestId('wallet-payout')).toHaveAttribute('href', '/wallet/payout')
+      expect(within(page).getByTestId('wallet-hint')).toHaveTextContent(
+        '每份奖励都折合成学分。只有平台支付的学分留在这里、可以转到银行；现金、到店兑换和电子奖品在发起方那里兑现。')
+      await waitFor(() => expect(within(page).getByTestId('wallet-method')).toHaveAttribute('href', '/wallet/bank'))
+      expect(await within(page).findByTestId('wallet-method-sub')).toHaveTextContent('提现到招商银行 尾号 1234')
+      expect(page).toHaveTextContent('平台支付学分的记录')
+      expect(within(page).getByTestId('ledger-show')).toHaveTextContent('全部奖励转出')
+      expect(within(page).getByTestId('ledger-show')).toHaveClass('grid', 'w-full', 'auto-cols-fr', 'grid-flow-col')
+      const records = await within(page).findAllByTestId('ledger-row')
+      expect(records.map((row) => [within(row).getByTestId('ledger-title').textContent,
+        within(row).getByTestId('ledger-sub').textContent, within(row).getByTestId('ledger-amount').textContent])).toEqual([
+        ['辣度、分量、浇头，你怎么选？', '老街面馆（样板） · 11月28日到账', '+50'],
+        ['转到 招商银行 尾号 1234', '11月25日 · 已完成', '−200'],
+        ['一本书怎么读三遍', '山野书屋（样板） · 等发起方付款', '+45'],
+        ['转到 Stripe 账户', '11月10日 · 没成功，已退回', '−100'],
+      ])
+      // No back bar, no ‹, no 我的, no old search box, no "coming soon".
+      expect(screen.queryByTestId('header-back')).toBeNull()
+      expect(screen.queryByTestId('ledger-search')).toBeNull()
+      expect(screen.queryByTestId('wallet-soon')).toBeNull()
+      expect(document.body.textContent).not.toContain('我的')
+      expect(document.body).not.toHaveTextContent('JPY')
+      await expectAccessible()
+      document.documentElement.classList.add('dark')
+      try {
+        await expectAccessible()
+      } finally {
+        document.documentElement.classList.remove('dark')
+      }
+    } finally {
+      await i18n.changeLanguage('en')
     }
   })
 
-  it('opens the menu for an address of no part', async () => {
-    server()
-    window.history.replaceState(null, '', '/wallet/nothing')
-    render(<App />)
-    expect(await screen.findByTestId('wallet-summary')).toBeInTheDocument()
-    expect(window.location.pathname).toBe('/wallet')
+  it('is ⑯b with nothing yet: the sentence, "暂无" for each way, how paid not set up, and no records', async () => {
+    await i18n.changeLanguage('zh')
+    try {
+      server({ kudos: [], wallet: { ...WALLET, available: '0', totalEarned: '0', pendingCount: 0, pendingAmount: '0',
+        inTransfer: '0', usable: true }, ledger: [] })
+      window.history.replaceState(null, '', '/wallet')
+      render(<App />)
+      const page = await screen.findByTestId('wallet')
+      expect(await within(page).findByTestId('wallet-total')).toHaveTextContent('0 学分')
+      expect(within(page).getByTestId('wallet-rewards-count')).toHaveTextContent('奖励 0 份')
+      expect(within(page).getByTestId('wallet-settled-line')).toHaveTextContent('答题合格，奖励会折合成学分记在这里')
+      for (const method of ['PLATFORM', 'SPONSOR_CASH', 'OFFLINE_REDEEM', 'DIGITAL_PRIZE']) {
+        expect(within(page).getByTestId(`kudos-${method}-none`)).toHaveTextContent('暂无')
+      }
+      // Nothing to pay out: neither the line nor the button.
+      expect(within(page).queryByTestId('wallet-payout-line')).toBeNull()
+      expect(within(page).queryByTestId('wallet-payout')).toBeNull()
+      expect(await within(page).findByTestId('wallet-method-sub')).toHaveTextContent('还没开通，开通后才能转到银行')
+      expect(within(page).getByTestId('wallet-method')).toHaveAttribute('href', '/wallet/payout')
+      expect(await within(page).findByTestId('ledger-empty')).toHaveTextContent('还没有记录，答题合格就有。')
+      await expectAccessible()
+    } finally {
+      await i18n.changeLanguage('en')
+    }
   })
 
-  it('shows what waits and is on the way out', async () => {
-    server()
-    window.history.replaceState(null, '', '/wallet/balance')
+  it('shows what is held with no button while nothing can go yet, and nothing of payouts while they are closed', async () => {
+    server({ wallet: { ...WALLET, available: '50', held: '50', heldUntil: null, usable: true } })
+    window.history.replaceState(null, '', '/wallet')
     render(<App />)
-    expect(await screen.findByTestId('wallet-pending')).toHaveTextContent('300 Kudos (rewards: 1)')
-    expect(screen.getByTestId('wallet-in-transfer')).toHaveTextContent('250 Kudos')
-    expect(document.body).not.toHaveTextContent('JPY')
-    await expectAccessible()
+    expect(await screen.findByTestId('wallet-payout-line'))
+      .toHaveTextContent('Can be paid out 0 · Held 50（new rewards are held for a few days）')
+    expect(screen.queryByTestId('wallet-payout')).toBeNull()
+    cleanup()
+    server({ wallet: { ...WALLET, available: '1250', held: '0', usable: false } })
+    render(<App />)
+    expect(await screen.findByTestId('wallet-total')).toBeInTheDocument()
+    expect(screen.queryByTestId('wallet-payout-line')).toBeNull()
+    expect(screen.queryByTestId('wallet-payout')).toBeNull()
+  })
+
+  it('asks the server as of now, and shows the payouts only when chosen', async () => {
+    const { queryBodies } = server()
+    window.history.replaceState(null, '', '/wallet')
+    render(<App />)
+    await screen.findAllByTestId('ledger-row')
+    expect(queryBodies('qb.app.wallet').at(-1)).toMatchObject({ params: { at: expect.any(String) } })
+    await userEvent.click(within(screen.getByTestId('ledger-show')).getByRole('radio', { name: 'Payouts' }))
+    await waitFor(() => expect(queryBodies('qb.app.ledger').at(-1)).toMatchObject({
+      filters: [{ field: 'type', op: 'eq', value: 'TRANSFER' }] }))
   })
 
   it('lists an entry fee paid as money out, by the quiz it was paid for (Q88b)', async () => {
     server({ ledger: [{ entryId: 'fee:a3', type: 'ENTRY_FEE', status: 'COMPLETED', amount: '30',
-      occurredAt: '2026-10-15T01:00:00Z', publicationId: 'p3', name: 'Keyboard expert exam', quizTitle: 'Keyboards' }] })
-    window.history.replaceState(null, '', '/wallet/history')
+      occurredAt: '2026-10-15T01:00:00Z', publicationId: 'p3', name: 'Keyboard expert exam', quizTitle: 'Keyboards',
+      sponsorCompany: 'Keys Inc', sponsorAvatar: null }] })
+    window.history.replaceState(null, '', '/wallet')
     render(<App />)
     const [row] = await screen.findAllByTestId('ledger-row')
     expect(row).toHaveAttribute('data-type', 'ENTRY_FEE')
-    expect(row).toHaveTextContent('Entry fee')
     expect(row).toHaveTextContent('Keyboard expert exam')
-    expect(within(row).getByTestId('ledger-amount')).toHaveTextContent('−30 Kudos')
+    expect(within(row).getByTestId('ledger-sub')).toHaveTextContent('Keys Inc · ')
+    expect(within(row).getByTestId('ledger-sub')).toHaveTextContent('Entry fee')
+    expect(within(row).getByTestId('ledger-amount')).toHaveTextContent('−30')
   })
 
-  it('shows the transactions and searches them', async () => {
-    const { queryBodies } = server()
-    window.history.replaceState(null, '', '/wallet/history')
-    const user = userEvent.setup()
-    render(<App />)
-    const rows = await screen.findAllByTestId('ledger-row')
-    expect(rows).toHaveLength(3)
-    expect(rows[0]).toHaveTextContent('Capitals week')
-    expect(within(rows[0]).getByTestId('ledger-amount')).toHaveTextContent('+1,350 Kudos')
-    expect(within(rows[1]).getByTestId('ledger-status')).toHaveTextContent('Processing')
-    expect(rows[2]).toHaveTextContent('Payout to your bank account')
-    expect(rows[2]).toHaveTextContent('back in Kudos')
-    expect(document.body).not.toHaveTextContent('JPY')
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Transactions')
-    // "Me" is the drawer's (Q113 §9.2): the left column of a wide screen marks it.
-    expect(screen.getByTestId('side-rail-me')).toHaveAttribute('aria-current', 'page')
+  it('takes the old addresses of its parts, and any other under it, to the page', async () => {
+    for (const path of ['/wallet/balance', '/wallet/rewards', '/wallet/history', '/wallet/nothing']) {
+      server()
+      window.history.replaceState(null, '', path)
+      render(<App />)
+      await waitFor(() => expect(window.location.pathname).toBe('/wallet'))
+      expect(await screen.findByTestId('wallet')).toBeInTheDocument()
+      cleanup()
+      vi.restoreAllMocks()
+    }
+  })
 
-    await user.click(screen.getByRole('radio', { name: 'Payouts' }))
-    await waitFor(() => expect(queryBodies('qb.app.ledger').at(-1)).toMatchObject({
-      filters: [{ field: 'type', op: 'eq', value: 'TRANSFER' }] }))
-    await user.type(screen.getByTestId('ledger-search'), 'Capitals{Enter}')
-    await waitFor(() => expect(queryBodies('qb.app.ledger').at(-1)).toMatchObject({ params: { q: 'Capitals' } }))
+  it('names the side column\'s row for the profile 主页, not 我的主页', async () => {
+    await i18n.changeLanguage('zh')
+    try {
+      server()
+      window.history.replaceState(null, '', '/wallet')
+      render(<App />)
+      expect(await screen.findByTestId('side-rail-me')).toHaveAccessibleName('主页')
+      // The profile's area: the left column of a wide screen marks it.
+      expect(screen.getByTestId('side-rail-me')).toHaveAttribute('aria-current', 'page')
+    } finally {
+      await i18n.changeLanguage('en')
+    }
   })
 })
 

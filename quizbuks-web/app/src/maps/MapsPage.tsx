@@ -1,5 +1,5 @@
 import { i18n } from '@jabiz/client'
-import { Badge, Button, cn, PageState, Sheet, SheetContent, SheetDescription, SheetTitle } from '@jabiz/ui'
+import { Button, cn, PageState, Sheet, SheetContent, SheetDescription, SheetTitle } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDown, Crosshair, Network, Share2 } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
@@ -10,7 +10,6 @@ import { Bone, Loading, RowPlaceholder } from '../frame/Placeholder'
 import { APP } from '../messages'
 import { BRAND } from '../qb/brand'
 import { pickText, type I18nText } from '../qb/legal'
-import { QB } from '../qb/messages'
 import { appPublicationPath, sponsorPagePath } from '../qb/page'
 import { problemText } from '../qb/problems'
 import { useMainlandChina } from '../qb/region'
@@ -330,48 +329,6 @@ function SeeingRow({ mode, center, onMode, onHelp }: {
 
 // ---- kept for "Me" (⑮, not in this package) and the Sponsor's page ----------------------------------------------
 
-/** The maps' list (Q113d-2: a tab of "My page"). */
-export function MapsList() {
-  const { t } = useTranslation(APP)
-  const { t: tQb } = useTranslation(QB)
-  const maps = useQuery({ queryKey: ['qb', 'maps'], queryFn: readMyMaps })
-  return maps.isPending ? <PageState kind="loading" />
-    : maps.isError ? <PageState kind="error" description={tQb('failed')}
-      action={<Button variant="outline" onClick={() => void maps.refetch()}>{tQb('retry')}</Button>} />
-    : maps.data.length === 0 ? <EmptyState title={t('maps.empty')} data-testid="maps-empty" />
-    : (
-      <ul className="divide-border border-border -mx-4 flex flex-col divide-y border-y" data-testid="maps-list">
-        {maps.data.map((map) => <MapRow key={map.treeId} map={map} />)}
-      </ul>
-    )
-}
-
-function MapRow({ map }: { map: MapSummary }) {
-  const { t } = useTranslation(APP)
-  const { t: tQb } = useTranslation(QB)
-  const name = pickText(map.name, i18n.language)
-  return (
-    <li>
-      <Link to={mapPath(map.treeId)} className="hover:bg-accent/60 flex flex-col gap-1 px-4 py-3 text-[15px] leading-5"
-        data-testid="maps-item" data-tree={map.treeId}>
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="font-bold" lang={name.lang}>{name.text}</span>
-          <Badge variant={map.ownerKind === 'PLATFORM' ? 'default' : 'secondary'}>{tQb(`tree.kinds.${map.ownerKind}`)}</Badge>
-        </span>
-        {map.sponsorCompany && (
-          <span className="text-muted-foreground">{t('maps.by', { company: map.sponsorCompany })}</span>
-        )}
-        <span className="text-muted-foreground text-sm" data-testid="maps-progress">
-          {t('maps.progress', { lit: map.litNodes, nodes: map.nodes })}
-        </span>
-        <span aria-hidden className="bg-muted mt-1 block h-1.5 w-full overflow-hidden rounded-full" data-testid="maps-bar">
-          <span className="bg-primary block h-full rounded-full"
-            style={{ width: `${map.nodes > 0 ? Math.min(100, (map.litNodes / map.nodes) * 100) : 0}%` }} />
-        </span>
-      </Link>
-    </li>
-  )
-}
 
 /**
  * A map with the signed-in Taker's states (`qb.app.tree`) and what they can start now (`qb.app.feed` with `tree`);

@@ -175,27 +175,15 @@ describe('a Sponsor\'s knowledge map on their page (F-S3c)', () => {
 })
 
 describe('my knowledge maps (F-S3c)', () => {
-  it('lists the maps on My page with what the Taker lit, and opens one', async () => {
+  it('opens the skills page on a map, with what the Taker lit (T1: from the drawer\'s 技能 or the profile)', async () => {
     const { asked } = server()
-    window.history.replaceState(null, '', '/account')
+    window.history.replaceState(null, '', '/maps/t1')
     render(<App />)
-    // Q113d-2: a tab of My page.
-    await userEvent.click(await screen.findByTestId('page-tab-maps'))
-    const item = await screen.findByTestId('maps-item')
-    expect(item).toHaveTextContent('Baking')
-    expect(item).toHaveTextContent('By Acme')
-    expect(within(item).getByTestId('maps-progress')).toHaveTextContent('1 of 2 nodes lit')
-    // Q114 D11: and as a bar, half full.
-    expect(within(item).getByTestId('maps-bar').firstElementChild).toHaveStyle({ width: '50%' })
-    expect(asked.find((q) => q.path === '/api/queries/qb.app.trees')?.params).toEqual({})
-    // The bottom menu keeps "Me" marked.
-    // "Me" is the drawer's (Q113 §9.2): the left column of a wide screen marks it.
-    expect(screen.getByTestId('side-rail-me')).toHaveAttribute('aria-current', 'page')
-    await expectAccessible()
-    await userEvent.click(item)
     // Q122d ⑱: the skills page, the map's tab chosen and its skills as a list.
     expect(await screen.findByRole('tab', { selected: true })).toHaveTextContent('Baking 1/2')
-    expect(window.location.pathname).toBe('/maps/t1')
+    expect(asked.find((q) => q.path === '/api/queries/qb.app.trees')?.params).toEqual({})
+    // "Me" is the drawer's (Q113 §9.2): the left column of a wide screen marks it.
+    expect(screen.getByTestId('side-rail-me')).toHaveAttribute('aria-current', 'page')
     // The feed's tree parameter says what can be started: the sourdough quiz from its skill.
     const sourdough = await screen.findByTestId('node-challenge')
     expect(asked.find((q) => q.path === '/api/queries/qb.app.feed')?.params).toMatchObject({ tree: TREE })

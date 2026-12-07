@@ -165,7 +165,7 @@ export function TakerAvatar() {
   const classes = 'focus-visible:ring-ring shrink-0 rounded-full outline-none focus-visible:ring-2 md:hidden'
   const initial = <Avatar className="size-(--x-avatar) text-sm" />
   if (!drawer) {
-    return <FrameLink to={ACCOUNT_PATH} aria-label={t('frame.areas.me')} data-testid="head-avatar" className={classes}>{initial}</FrameLink>
+    return <FrameLink to={ACCOUNT_PATH} aria-label={t('frame.drawer.items.home')} data-testid="head-avatar" className={classes}>{initial}</FrameLink>
   }
   return (
     <button type="button" aria-label={t('frame.heads.avatar')} aria-haspopup="dialog" aria-expanded={drawer.open}

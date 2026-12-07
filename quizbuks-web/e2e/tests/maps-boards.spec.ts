@@ -163,6 +163,8 @@ test.describe('the skills boards at 390 px, in Chinese (screenshots for the pull
     // #924: zoom buttons (+ / % / − / fit) and the minimap; the whole page with the legend and the hint.
     await expect(page.getByTestId('global-zoom-controls')).toBeVisible()
     await expect(page.getByTestId('global-minimap')).toBeVisible()
+    // The view opens pushed in on the centre view's skill and pulls out to the fit: read the scale once it is still.
+    await expect(page.getByTestId('global-view')).toHaveAttribute('data-state', 'still')
     const zoom = await page.getByTestId('global-zoom').textContent()
     await page.getByTestId('global-zoom-in').click()
     await expect(page.getByTestId('global-zoom')).not.toHaveText(zoom!)
