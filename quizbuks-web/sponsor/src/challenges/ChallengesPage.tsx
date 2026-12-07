@@ -166,7 +166,7 @@ function questionsOf(p: ChallengePublication | null): number | null {
   return p ? p.pickCount ?? p.questionCount : null
 }
 
-/** "10 题 · 9月5日点亮 · 46 分" for a lit node, "10 题，约 5 分钟 · 40 分合格" for one to start. */
+/** "10 题 · 9月5日点亮 46 分" (or "看官方视频答题 · 9月5日点亮") for a lit node, "10 题，约 5 分钟 · 40 分合格" for one to start. */
 export function howLine(row: PathRow, t: T, language: string): string {
   const p = row.publication
   const count = questionsOf(p)
@@ -175,10 +175,15 @@ export function howLine(row: PathRow, t: T, language: string): string {
     // Board S36 (提供权益): a node lit after another keeps 「要先点亮「…」」 before its date.
     const needs = row.node.refs.map((ref) => pickText(ref.name, language).text || ref.node).join('、')
     if (needs) parts.push(t('s36.needs', { names: needs }))
-    if (count != null) parts.push(t('s36.questions', { count }))
+    // Q119v (ruling R1b): a challenge whose quiz's materials have a video reads 「看官方视频答题 · 9月5日点亮」, no
+    // count and no score.
+    const video = p?.hasVideo === true
+    if (video) parts.push(t('s36.videoAnswer'))
+    else if (count != null) parts.push(t('s36.questions', { count }))
     else if (!needs) { const d = pickText(row.node.description, language).text; if (d) parts.push(d) }
     const date = monthDay(row.node.litAt, language)
-    const litPart = [date ? t('s36.litOn', { date }) : '', p?.score != null ? t('s36.score', { score: p.score }) : '']
+    const litPart = [date ? t('s36.litOn', { date }) : '',
+      !video && p?.score != null ? t('s36.score', { score: p.score }) : '']
       .filter(Boolean).join(' ')
     if (litPart) parts.push(litPart)
     return parts.join(' · ')
@@ -192,9 +197,22 @@ export function howLine(row: PathRow, t: T, language: string): string {
   return pickText(row.node.description, language).text
 }
 
-/** "开通：电子奖品；赠送额度 4,000": the features the node's lighting opens and the credit it grants. */
+/**
+ * The order the features are named in (board S36 「开通：学分、到店兑换、电子奖品」): the server lists a node's gate
+ * parameters by key; a key not here (none today) comes last.
+ */
+const GATE_ORDER = ['sponsor-apply', 'referrer', 'benefit-provider', 'benefit-sponsor', 'platform-kudos', 'cash',
+  'offline-redeem', 'digital-prize', 'ai']
+
+const gateRank = (key: string) => {
+  const rank = GATE_ORDER.indexOf(key)
+  return rank < 0 ? GATE_ORDER.length : rank
+}
+
+/** "开通：学分、到店兑换、电子奖品；赠送额度 4,000": the features the node's lighting opens and the credit it grants. */
 export function opensLine(row: PathRow, t: T): string {
   const gates = row.node.gates.map(gateKey).filter((key): key is string => key != null)
+    .sort((a, b) => gateRank(a) - gateRank(b))
     .map((key) => t(`s36.gates.${key}`))
   const what = [gates.join('、'), row.grant != null && row.grant > 0
     ? t('s36.grant', { amount: row.grant.toLocaleString(i18n.language) }) : '']

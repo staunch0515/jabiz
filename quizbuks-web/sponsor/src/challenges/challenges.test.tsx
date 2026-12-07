@@ -208,6 +208,30 @@ describe('the Sponsor\'s challenges (F-S4c)', () => {
     await expectAccessible(container)
   })
 
+  it('names the gates of Kudos, cash and AI, and a video challenge without count or score (Q119v)', async () => {
+    await changeLanguage('zh')
+    server({ rows: () => [
+      row({ nodeId: 'video', seq: 1, name: JSON.stringify({ zh: '看官方视频' }), lit: true,
+        litAt: '2026-09-05T03:00:00Z', grantAmount: 4000,
+        gates: 'qb.tree.gate.digital-prize-node,qb.tree.gate.offline-redeem-node,qb.tree.gate.platform-kudos-node',
+        publications: JSON.stringify([{ publicationId: 'p0', name: 'Video', translations: null, endAt: null,
+          attemptId: 'a0', status: 'SUBMITTED', deadline: null, pickCount: null, questionCount: 3, passScore: 3,
+          timeLimitSec: 600, score: 3, hasVideo: true, startable: false }]) }),
+      row({ nodeId: 'cash', seq: 2, name: JSON.stringify({ zh: '现金' }), gates: 'qb.tree.gate.cash-node',
+        grantAmount: null, publications: '[]' }),
+      row({ nodeId: 'ai', seq: 3, name: JSON.stringify({ zh: 'AI' }), gates: 'qb.tree.gate.ai-node',
+        grantAmount: null, publications: '[]' }),
+    ] })
+    wrap(<ChallengesPage />)
+    const map = await screen.findByTestId('challenge-map')
+    const nodes = within(map).getAllByTestId('challenge-node')
+    expect(within(nodes[0]).getByTestId('challenge-node-how')).toHaveTextContent(/^看官方视频答题 · 9月5日点亮$/)
+    expect(within(nodes[0]).getByTestId('challenge-node-opens'))
+      .toHaveTextContent(/^开通：学分、到店兑换、电子奖品；赠送额度 4,000$/)
+    expect(within(nodes[1]).getByTestId('challenge-node-opens')).toHaveTextContent(/^开通：现金奖励$/)
+    expect(within(nodes[2]).getByTestId('challenge-node-opens')).toHaveTextContent(/^开通：用 AI 额度出题和翻译$/)
+  })
+
   it('names each map when the operator has more than one', async () => {
     server({ rows: () => [row(), row({ treeId: 'c2', treeName: JSON.stringify({ en: 'Second path' }) })] })
     wrap(<ChallengesPage />)

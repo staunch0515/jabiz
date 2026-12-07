@@ -39,6 +39,9 @@ const en = {
       'benefit-sponsor': 'You can buy sponsored benefits.',
       'digital-prize': 'You can give digital prizes.',
       'offline-redeem': 'You can give prizes collected in person.',
+      'platform-kudos': 'You can reward in Kudos.',
+      cash: 'You can give cash rewards.',
+      ai: 'You can use AI credit to write questions and translate.',
     },
     grant: 'Granted credit {{amount}} (once)',
     condition: {
@@ -186,6 +189,9 @@ const zh: typeof en = {
       'benefit-sponsor': '可以购买赞助权益。',
       'digital-prize': '可以用电子奖品作奖励。',
       'offline-redeem': '可以用到店领取的奖品作奖励。',
+      'platform-kudos': '可以用学分作奖励。',
+      cash: '可以用现金作奖励。',
+      ai: '可以用 AI 额度出题和翻译。',
     },
     grant: '赠送额度 {{amount}}（一次）',
     condition: {
@@ -335,6 +341,9 @@ const ja: typeof en = {
       'benefit-sponsor': '協賛特典を購入できます。',
       'digital-prize': 'デジタル賞品を報酬にできます。',
       'offline-redeem': '店頭で受け取る賞品を報酬にできます。',
+      'platform-kudos': 'クドスを報酬にできます。',
+      cash: '現金を報酬にできます。',
+      ai: 'AI クレジットで作問と翻訳ができます。',
     },
     grant: '付与クレジット {{amount}}（1 回）',
     condition: {

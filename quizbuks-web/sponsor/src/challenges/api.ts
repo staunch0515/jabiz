@@ -28,6 +28,8 @@ export interface ChallengePublication {
   timeLimitSec: number | null
   /** The caller's score once their attempt is over. */
   score: number | null
+  /** Q119v (R1b): the challenge's quiz has a video among its materials (the card's video). */
+  hasVideo: boolean
   /** The caller can start (or continue) it now: one rule with `QB_SPONSOR_ATTEMPT_START`. */
   startable: boolean
 }
@@ -91,6 +93,7 @@ export function challengesOf(rows: Row[]): Challenges {
         passScore: num(p.passScore),
         timeLimitSec: num(p.timeLimitSec),
         score: num(p.score),
+        hasVideo: p.hasVideo === true,
         startable: p.startable === true,
       })))
     }

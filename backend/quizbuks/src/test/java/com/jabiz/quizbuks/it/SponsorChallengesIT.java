@@ -60,7 +60,13 @@ class SponsorChallengesIT extends TreeItSupport {
         assertThat(String.valueOf(before.get("gates"))).contains(QbParams.TREE_GATE_DIGITAL_PRIZE);
         assertThat(publications(before)).singleElement().satisfies(p -> assertThat(p)
             .containsEntry("publicationId", publicationId).containsEntry("startable", true)
-            .containsKeys("questionCount", "passScore", "timeLimitSec", "pickCount").containsEntry("score", null));
+            .containsKeys("questionCount", "passScore", "timeLimitSec", "pickCount").containsEntry("score", null)
+            .containsEntry("hasVideo", false));
+        // Q119v (R1b): a challenge whose quiz has a video material (the card's video) says so, for 「看官方视频答题」.
+        execute("UPDATE qb_publication_card SET video = ? WHERE publication_id = ?::uuid",
+            "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ", publicationId);
+        assertThat(publications(row(sponsor, copy.treeId(), copy.start()))).singleElement()
+            .satisfies(p -> assertThat(p).containsEntry("hasVideo", true));
         // The other node has no challenge bound to it.
         assertThat(publications(row(sponsor, copy.treeId(), copy.next()))).isEmpty();
 

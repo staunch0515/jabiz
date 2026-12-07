@@ -377,6 +377,7 @@ public final class AiProcesses {
             .steps(b -> ConsentChecks.load(b, "Load the AI notice", List.of(QbLegal.AI_NOTICE),
                 ctx -> ctx.request().actorId()))
             .step("Load the settings", loadSettings())
+            .steps(AiGate::load)
             .step("Load the quiz", LoadEntity.by(QbContent.sponsorDataset(QbContent.QUIZ),
                 QuizEditing.QUIZ_ID, QuizEditing.QUIZ));
         if (loads == Loads.TRANSLATION) {
@@ -517,6 +518,8 @@ public final class AiProcesses {
         List<Violation> problems = new ArrayList<>(SponsorChecks.problems(ctx));
         AiSettings settings = settings(ctx);
         problems.addAll(settings.problems());
+        // Q119v: the node a Sponsor must light first, when the gate names one.
+        problems.addAll(AiGate.problems(ctx));
         ConsentChecks.State notice = ConsentChecks.states(ctx).get(QbLegal.AI_NOTICE);
         List<ConsentChecks.State> accept = List.of();
         if (notice == null) {

@@ -66,6 +66,7 @@
 |---|---|---|
 | 学者 | 转账已发出 `qb.transfer.sent`、转账失败 `qb.transfer.failed`（只在转账仍是该状态时发）、收款账户需补资料 `qb.payout.action-needed`（每人 24 小时内至多一封） | 否 |
 | 发起方 | 充值到账 `qb.topup.paid`、发布通过 / 驳回 / 被下架 `qb.publication.approved` / `.rejected` / `.taken-down` | 否 |
+| 发起方 | 有学者等你确认领奖 `qb.prize-claim.waiting`（学者以印出的码申领、待发起方确认时）、有新对话 `qb.conversation.new`（学者开启或重开对话时）：每个发起方每种每小时至多一封，小时内的再次发生记为待发（`qb_mail_notice`），由每 10 分钟的任务 `qb.mail-waiting-due`（`quizbuks.mail.waiting-due-cron`，缺省 `0 */10 * * * *`，UTC）在小时过后仍有待确认的申领或学者最后发言的未关闭对话时补发（Q119v） | 是（同下） |
 | 发起方 | 发布预算不足 `qb.publication.funds-short`（每个发起方 24 小时内至多一封，列出当时全部预算不足的发布；窗口内的再次不足记为待发，由每小时 11 分的任务 `qb.mail-funds-short-due` 在窗口过后仍不足时补发）、发布已结束 `qb.publication.ended`（下架后或发起方被封禁时不发） | 是（邮件中的链接，或发起方页面"账户 → 邮件"） |
 
 邮件中的时刻按日本时间、标为 `JST`（取自 `jabiz.fiscal-year-zone`）。`JABIZ_MAIL_ENABLED` 未开时这些邮件同样只记为 `SKIPPED`（`sys_mail_message` / `sys_mail_attempt`），不会补发。事件太晚才被消费（投递积压、或新消费者收到历史事件）时不发信：通知（可退订的两种）超过 3 天、事务邮件（转账、收款账户、充值、发布的审核结果与下架）超过 14 天（`NotificationMails.MAX_AGE` / `TRANSACTIONAL_MAX_AGE`）。补发任务的时间可以 `quizbuks.mail.funds-short-due-cron`（Spring 的六段 cron，缺省 `0 11 * * * *`，UTC）改；它只读待发的行（`qb_mail_notice` 的部分索引）。

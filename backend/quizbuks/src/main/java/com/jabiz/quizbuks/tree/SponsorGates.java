@@ -105,6 +105,38 @@ public final class SponsorGates {
         return open;
     }
 
+    /**
+     * Q119v: the gates among {@code gateKeys} whose parameter is set (not absent, not blank), whatever it names. For the
+     * gates an unset parameter leaves open ({@code QbParams.OPEN_WHEN_UNSET_GATES}): set and not {@link #open}, the
+     * feature is held back; a malformed value names no node and so holds it back from everyone (fail closed).
+     */
+    public static Set<String> set(ProcessContext ctx, String paramsKey, List<String> gateKeys) {
+        Set<String> set = new LinkedHashSet<>();
+        ParamValues params = ctx.contains(paramsKey) ? ctx.get(paramsKey, ParamValues.class) : null;
+        if (params == null) {
+            return set;
+        }
+        for (String key : gateKeys) {
+            Object value = params.find(key, Object.class).orElse(null);
+            if (value != null && !value.toString().isBlank()) {
+                set.add(key);
+            }
+        }
+        return set;
+    }
+
+    /**
+     * Q119v: whether a gate an unset parameter leaves open lets the caller through: unset, or set and open to them.
+     * The step before must have read the parameter under {@code paramsKey} (absent from the context: refused).
+     */
+    public static boolean allows(ProcessContext ctx, String paramsKey, String gateKey, String prefix) {
+        if (!ctx.contains(paramsKey)) {
+            throw new IllegalStateException("The gate " + gateKey + " was not read");
+        }
+        return !set(ctx, paramsKey, List.of(gateKey)).contains(gateKey)
+            || open(ctx, paramsKey, List.of(gateKey), prefix).contains(gateKey);
+    }
+
     private static List<TreeGates.GateNode> gates(ProcessContext ctx, String paramsKey, List<String> gateKeys) {
         ParamValues params = ctx.contains(paramsKey) ? ctx.get(paramsKey, ParamValues.class) : null;
         if (params == null) {

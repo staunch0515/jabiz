@@ -12,6 +12,11 @@ public final class AiCodes {
     /** AI generation is switched off ({@code qb.ai.enabled}), or its parameters cannot be used. */
     public static final String UNAVAILABLE = "QB_AI_UNAVAILABLE";
     /**
+     * Q119v (ruling R1): the gate {@code qb.tree.gate.ai-node} names a node the Sponsor has not lit (unset, AI is open
+     * to every Sponsor as before).
+     */
+    public static final String GATE_CLOSED = "QB_AI_GATE_CLOSED";
+    /**
      * F-M9: the sponsor's AI credit cannot hold what the request may cost (details {@code needed}, {@code available} and
      * {@code minPurchase}: the page offers a purchase).
      */
@@ -103,7 +108,7 @@ public final class AiCodes {
     public static final String SITE_QUIZ_MADE = "QB_AI_SITE_QUIZ_MADE";
     public static final String SITE_NO_QUIZ = "QB_AI_SITE_NO_QUIZ";
 
-    public static final List<String> ALL = List.of(UNAVAILABLE, NOTICE_MISSING, NOTICE_REQUIRED, INPUT_TOO_LARGE, NO_SOURCE,
+    public static final List<String> ALL = List.of(UNAVAILABLE, GATE_CLOSED, NOTICE_MISSING, NOTICE_REQUIRED, INPUT_TOO_LARGE, NO_SOURCE,
         MATERIAL_NOT_IN_QUIZ, QUIZ_BUSY, TOO_MANY_OPEN, DAILY_LIMIT, MONTHLY_LIMIT, GLOBAL_LIMIT, JOB_NOT_READY,
         JOB_EXPIRED, CANDIDATE_UNKNOWN, NOT_REVIEWED, TEXT_TOO_LONG, RATE_LIMITED, PROVIDER_UNAVAILABLE, AUTH,
         REQUEST_INVALID, BAD_RESPONSE, REFUSED, TRUNCATED, NO_CANDIDATES, COUNT_TOO_HIGH, STOPPED,

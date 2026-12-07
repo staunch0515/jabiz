@@ -151,6 +151,7 @@ public final class SiteProfileProcesses {
             .steps(b -> ConsentChecks.load(b, "Load the AI notice", List.of(QbLegal.AI_NOTICE),
                 ctx -> ctx.request().actorId()))
             .step("Load the settings", AiProcesses.loadSettings())
+            .steps(AiGate::load)
             .step("Load the parameters", LoadParams.<ProcessContext>of(ProcessContext::opTime, PARAMS,
                 QbParams.SITE_PROFILE_ENABLED, QbParams.SITE_PROFILE_MONTHLY, QbParams.SITE_PROFILE_DAILY,
                 QbParams.SITE_PROFILE_MAX_PAGES, QbParams.SITE_PROFILE_QUESTIONS,
