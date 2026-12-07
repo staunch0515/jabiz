@@ -350,7 +350,7 @@ describe('certificates (Q77, F-S5b)', () => {
       const issuer = screen.getByTestId('certificate-detail-issuer')
       expect(issuer).toHaveTextContent('云岭茶舍（样板）')
       expect(issuer).toHaveTextContent('颁发这个成就')
-      expect(issuer).toHaveAttribute('href', '/s/yunling')
+      expect(issuer).toHaveAttribute('href', '/s/yunling?tab=system')
       const how = screen.getByTestId('certificate-detail-how')
       expect(how).toHaveTextContent('怎么得到的')
       expect(how).toHaveTextContent('点亮「茶山」的「古茶树」')

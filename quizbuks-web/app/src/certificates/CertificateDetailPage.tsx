@@ -19,11 +19,11 @@ import {
   type Certificate,
 } from '../qb/certificates'
 import { pickText, type I18nText } from '../qb/legal'
-import { sponsorPagePath } from '../qb/page'
 import { QB } from '../qb/messages'
 import { problemText } from '../qb/problems'
 import { appUrl, readHeldAchievements, verifyPath, type HeldAchievement } from './api'
 import { ACHIEVEMENTS_QUERY, CERTIFICATIONS_QUERY, monthDay, shownAddress } from './CertificatesPart'
+import { sitePath } from '../share/site/paths'
 
 /** ⑲c's address: one of the caller's achievements, by its certificate. */
 export function certificateDetailPath(certificateId: string): string {
@@ -123,7 +123,7 @@ function IssuerRow({ row, issuer }: { row: HeldAchievement; issuer: string }) {
   )
   const classes = 'text-foreground border-border mx-4 flex items-center gap-3 border-y py-3 no-underline'
   return row.issuerHandle ? (
-    <FrameLink to={sponsorPagePath(row.issuerHandle)} className={classes} data-testid="certificate-detail-issuer">
+    <FrameLink to={sitePath(row.issuerHandle, 'system')} className={classes} data-testid="certificate-detail-issuer">
       {body}
       <ChevronRight aria-hidden className="text-muted-foreground size-[18px] shrink-0" />
     </FrameLink>

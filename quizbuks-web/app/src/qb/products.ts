@@ -31,15 +31,20 @@ export interface PublicationProduct extends PublicProduct {
  * the platform does not handle (the one exception to showing amounts as points, backend/quizbuks/CLAUDE.md).
  */
 export function formatPrice(price: unknown, currency: string, locale?: string,
-  /** Q119i (board S29b): the short sign ("¥2,800", not "JP¥2,800") where the currency is plain from the context. */
+  /**
+   * Q119i (board S29b): the short sign ("¥2,800", not "JP¥2,800") where the currency is plain from the context. The yen
+   * always has it (T4, board ㉑e: "¥168" in every language).
+   */
   narrow = false): string {
   const amount = Number(price)
   if (!Number.isFinite(amount)) return `${String(price)} ${currency}`
   const digits = priceScale(currency)
   try {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: digits,
-      currencyDisplay: narrow ? 'narrowSymbol' : 'symbol',
+    const text = new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: digits,
+      currencyDisplay: narrow || currency === 'JPY' ? 'narrowSymbol' : 'symbol',
       maximumFractionDigits: digits }).format(amount)
+    // Japanese writes the full-width "￥"; the board's sign is "¥" in every language.
+    return currency === 'JPY' ? text.replace('￥', '¥') : text
   } catch {
     return `${amount.toFixed(digits)} ${currency}`
   }
