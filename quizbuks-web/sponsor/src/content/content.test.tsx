@@ -436,9 +436,9 @@ describe('the quiz editor', () => {
     // S9: the questions closed show the same line their open section heads with, each part on one line with its "·"
     // (the line breaks after a "·", never before one).
     await waitFor(() => expect(screen.getByTestId('summary-questions')).toHaveTextContent(
-      '2 questions · full score 3 · single choice 1, multiple choice 0 · 2 questions without an explanation yet'))
+      '2 questions · full score 3 · single choice 1 · 2 questions without an explanation yet'))
     expect([...screen.getByTestId('summary-questions').querySelectorAll('[data-part]')].map((part) => part.textContent))
-      .toEqual(['2 questions ·', 'full score 3 ·', 'single choice 1, multiple choice 0 ·', '2 questions without an explanation yet'])
+      .toEqual(['2 questions ·', 'full score 3 ·', 'single choice 1 ·', '2 questions without an explanation yet'])
     await userEvent.click(within(outline).getByTestId('outline-versions'))
     await waitFor(() => expect(screen.getByTestId('editor-section-versions')).toHaveAttribute('data-open', 'true'))
     expect(within(outline).getByTestId('outline-versions')).toHaveAttribute('aria-current', 'step')
@@ -552,7 +552,7 @@ describe('the quiz editor', () => {
     // Q79, F-F3: the staff are a tab of the Sponsor hub, not an entry of the menu.
     expect(screen.queryByTestId('menu-staff')).toBeNull()
     expect(screen.getByTestId('questions-count')).toHaveTextContent(
-      '2 questions · full score 3 · single choice 1, multiple choice 0 · 2 questions without an explanation yet')
+      '2 questions · full score 3 · single choice 1 · 2 questions without an explanation yet')
     // Opened in place; the question after it folds into one line, and the right column shows it on a phone.
     await userEvent.click(within(questions[0]).getByTestId('question-open'))
     const editor = await within(screen.getAllByTestId('question')[0]).findByTestId('question-editor')
@@ -1446,7 +1446,7 @@ describe('the asset library in the quiz editor (F-C1)', () => {
       await userEvent.click(await within(dialog).findByTestId('question-image-remove'))
       // Option 2's image with the keyboard: behind its "···", its own button (named by the option), the arrows, Enter.
       await userEvent.click(within(dialog).getAllByTestId('option-more')[1])
-      const pick = within(dialog).getByRole('button', { name: 'Choose from Media & texts: Image of option 2' })
+      const pick = within(dialog).getByRole('button', { name: 'Choose from the asset library: Image of option 2' })
       pick.focus()
       await userEvent.keyboard('{Enter}')
       const picker = await screen.findByTestId('asset-picker')
@@ -1484,7 +1484,7 @@ describe('the asset library in the quiz editor (F-C1)', () => {
     await userEvent.click(within(dialog).getAllByTestId('option-image-library-pick')[0])
     await userEvent.click((await screen.findAllByTestId('asset-picker-item'))[0])
     await waitFor(() => expect(screen.queryByTestId('asset-picker')).toBeNull())
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save to Media & texts: Image of option 1' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save to the asset library: Image of option 1' }))
     const store = await screen.findByTestId('asset-store-dialog')
     await expectAccessible()
     await userEvent.click(within(store).getByTestId('asset-store-save'))

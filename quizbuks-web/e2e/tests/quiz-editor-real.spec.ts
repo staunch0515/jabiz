@@ -79,6 +79,9 @@ test('a real quiz of ten questions in two languages opens as board S9 draws it (
   await expect(heading.getByTestId('heading-title')).toHaveValue(title)
   await expect(heading.locator('[data-testid^="shown-at-"]')).toHaveCount(0)
   await expect(heading.getByTestId('heading-languages').getByTestId('translation-language-en')).toBeChecked()
+  // The bin beside a language says what it removes.
+  await expect(heading.getByTestId('heading-languages').getByTestId('translation-language-remove-en'))
+    .toHaveAccessibleName('Remove English')
   await heading.getByTestId('heading-time-limit').fill('240')
   await heading.getByTestId('heading-save').click()
   await expect(heading).toHaveAttribute('data-open', 'false')
