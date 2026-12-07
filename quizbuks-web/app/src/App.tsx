@@ -339,7 +339,8 @@ function SignedIn({ path }: { path: string }) {
   else if (item?.page === 'pass') page = <PassPage key={item.id} passKey={item.id} />
   else page = <PageState kind="notFound" titleAs="h1" description={t('notFound')} />
   // The navigation is the app's; the welcome step stands alone, and answering keeps the screen to the question.
-  const nav = path !== WELCOME && path !== SCAN_PATH && item?.page !== 'play'
+  // T2 (㊹): becoming a scholar stands alone too, as the board draws it (no bottom menu).
+  const nav = path !== WELCOME && path !== SCAN_PATH && item?.page !== 'play' && path !== BECOME_SCHOLAR_PATH
   const pages = (
     <AppFrame nav={nav}>
       <Header search={nav} welcome={path === WELCOME} />
