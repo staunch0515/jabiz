@@ -30,6 +30,7 @@ import { readPublicSponsorPage } from '../share/api'
 import { reportConversation } from '../report/api'
 import { REPORT_NOTE_LENGTH } from '../report/ids'
 import { SheetHandle, SHEET_CLASS } from '../report/ReportSheet'
+import { OUTLINE_PILL } from '../share/site/style'
 import {
   blockSponsor,
   closeConversation,
@@ -335,7 +336,8 @@ type Step = 'menu' | 'block' | 'close' | 'report' | null
 
 /**
  * ···: a sheet from the bottom (as ㉓'s menu): 屏蔽 the Sponsor, 关闭对话 while the latest one is open (kept from the
- * old page), 举报 in red; each of the three asks again in the same sheet before it acts.
+ * old page), 举报 in red; each of the three asks again in the same sheet before it acts. No 取消 (the board has
+ * none): the sheet closes by a tap outside it or a swipe down.
  */
 function ThreadMenu({ latest, company, onDone }: { latest: Conversation; company: string; onDone: () => void }) {
   const { t } = useTranslation(APP)
@@ -390,10 +392,6 @@ function ThreadMenu({ latest, company, onDone }: { latest: Conversation; company
                 data-testid="conversation-report-open">
                 <Flag aria-hidden className="size-[22px]" />{t('conversation.thread.reportMenu')}
               </button>
-              <div className="px-4 pt-2.5">
-                <Button type="button" variant="outline" className={pill} onClick={() => setStep(null)}>
-                  {t('conversation.thread.cancel')}</Button>
-              </div>
             </>
           ) : step === 'block' || step === 'close' ? (
             <>
@@ -406,7 +404,8 @@ function ThreadMenu({ latest, company, onDone }: { latest: Conversation; company
                   disabled={block.isPending || close.isPending} data-testid={`conversation-${step}-confirm`}
                   onClick={() => (step === 'block' ? block.mutate() : close.mutate())}>
                   {step === 'block' ? t('conversation.block') : t('conversation.close')}</Button>
-                <Button type="button" variant="outline" className={pill} onClick={() => setStep('menu')}>
+                <Button type="button" variant="outline" className={cn(OUTLINE_PILL, 'h-12 text-[16px]')}
+                  onClick={() => setStep('menu')}>
                   {t('report.back')}</Button>
               </div>
             </>
@@ -422,7 +421,7 @@ function ThreadMenu({ latest, company, onDone }: { latest: Conversation; company
                 onChange={(event) => setNote(event.target.value)} data-testid="conversation-report-note" />
               {report.isError && <p className="text-destructive mt-2 text-sm" role="alert">{problemText(report.error)}</p>}
               <div className="mt-4 flex gap-3">
-                <Button type="button" variant="outline" className="h-12 w-[100px] rounded-full text-[16px] font-bold"
+                <Button type="button" variant="outline" className={cn(OUTLINE_PILL, 'h-12 w-[100px] text-[16px]')}
                   onClick={() => setStep('menu')}>{t('report.back')}</Button>
                 <Button type="submit" disabled={report.isPending} data-testid="conversation-report-send"
                   className="bg-foreground text-background hover:bg-foreground/90 h-12 flex-1 rounded-full text-[16px] font-bold">

@@ -1,5 +1,5 @@
 import { i18n, useAuth } from '@jabiz/client'
-import { Alert, AlertDescription, Button, PageState, Sheet, SheetContent, SheetDescription, SheetTitle } from '@jabiz/ui'
+import { Alert, AlertDescription, Button, cn, PageState, Sheet, SheetContent, SheetDescription, SheetTitle } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleCheck } from 'lucide-react'
 import { useState } from 'react'
@@ -23,6 +23,7 @@ import {
 import { useClaimHead, useHideNav } from '../frame/Header'
 import { Loading, RowPlaceholder } from '../frame/Placeholder'
 import { SheetHandle, SHEET_CLASS } from '../report/ReportSheet'
+import { OUTLINE_PILL } from '../share/site/style'
 import { FileImage } from '../qb/FileImage'
 import { Link } from '../qb/router'
 import { ANSWERS_QUERY } from '../pages/ProfileDetails'
@@ -198,8 +199,9 @@ function QuestionsForm({ sponsor, asking, company, country, done, setDone }: { s
           </Alert>
         )}
         <p className="text-center text-[13px] leading-5" role="status" data-testid="questions-state">
-          {shown ? <span className="inline-flex items-center gap-1.5">
-            <CircleCheck aria-hidden className="text-primary size-4 shrink-0" />
+          {/* ㉑+b: 「✓ 已保存」 in the brand's green, with 「· 多了 N 个…」 when the save opened quizzes. */}
+          {shown ? <span className="text-primary inline-flex items-center gap-1.5 font-medium" data-testid="questions-saved">
+            <CircleCheck aria-hidden className="size-4 shrink-0" />
             {shown === 'cleared' ? t('questions.cleared')
               : shown.saved > 0 ? t('questions.savedOpened', { count: shown.saved }) : t('questions.saved')}</span>
             : missing > 0 ? <span className="text-muted-foreground">{t('questions.unanswered', { count: missing })}</span>
@@ -216,7 +218,7 @@ function QuestionsForm({ sponsor, asking, company, country, done, setDone }: { s
             {t('questions.save')}
           </Button>}
         {hadAnswers && (
-          <Button type="button" variant="outline" className="h-11 w-full rounded-full text-[15px] font-bold"
+          <Button type="button" variant="outline" className={cn(OUTLINE_PILL, 'w-full')}
             disabled={clear.isPending || !emailVerified}
             onClick={() => setClearing(true)} data-testid="questions-clear">{t('questions.clear')}</Button>
         )}
@@ -227,14 +229,15 @@ function QuestionsForm({ sponsor, asking, company, country, done, setDone }: { s
           <SheetHandle />
           <SheetTitle className="text-[20px] leading-[1.35] font-extrabold">{t('questions.clearTitle', { company })}</SheetTitle>
           <SheetDescription className="text-muted-foreground mt-3 text-[15px] leading-[1.6]">
-            {hidden == null ? t('questions.clearText') : t('questions.clearTextCount', { count: hidden })}
+            {hidden == null ? t('questions.clearText')
+              : hidden === 0 ? t('questions.clearTextNone') : t('questions.clearTextCount', { count: hidden })}
           </SheetDescription>
           <div className="mt-[18px] flex flex-col gap-3">
             <Button type="button" variant="destructive" className="h-12 rounded-full text-[16px] font-bold"
               data-testid="questions-clear-confirm"
               onClick={() => { setClearing(false); setDone(null); setChanged(false); clear.mutate() }}>
               {t('questions.clearConfirm')}</Button>
-            <Button type="button" variant="outline" className="h-12 rounded-full text-[16px] font-bold"
+            <Button type="button" variant="outline" className={cn(OUTLINE_PILL, 'h-12 text-[16px]')}
               data-testid="questions-clear-keep" onClick={() => setClearing(false)}>{t('questions.keep')}</Button>
           </div>
         </SheetContent>

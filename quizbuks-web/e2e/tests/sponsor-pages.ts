@@ -60,7 +60,8 @@ export async function untilOnPage(request: APIRequestContext, handle: string, na
  * row's length, which the card keeps only for a video to watch before answering, `watchToAnswer`).
  */
 export async function livePublication(request: APIRequestContext, sponsor: { token: string; balance: number }, name: string,
-  extra: Record<string, unknown> = {}, quizExtra: Record<string, unknown> = {}, video?: { url: string; durationSec: number; watchToAnswer?: boolean }) {
+  extra: Record<string, unknown> = {}, quizExtra: Record<string, unknown> = {}, video?: { url: string; durationSec: number; watchToAnswer?: boolean },
+  audience?: Record<string, unknown>[]) {
   const quiz = await run(request, sponsor.token, 'QB_QUIZ_SAVE', { title: `${name} quiz`, timeLimitSec: 300, ...quizExtra })
   const quizId = quiz.quizId as string
   if (video) {
@@ -78,6 +79,8 @@ export async function livePublication(request: APIRequestContext, sponsor: { tok
     ...extra,
   })
   const publicationId = saved.publicationId as string
+  // Who may see it (Q47, Q119d): the conditions, set on the draft before it is submitted.
+  if (audience) await run(request, sponsor.token, 'QB_PUBLICATION_AUDIENCE_SAVE', { publicationId, criteria: audience })
   const submitted = await run(request, sponsor.token, 'QB_PUBLICATION_SUBMIT', { publicationId })
   if (submitted.approval === 'PENDING') {
     await run(request, await adminToken(request), 'APPROVAL_DECIDE', { requestId: submitted.approvalRequestId,

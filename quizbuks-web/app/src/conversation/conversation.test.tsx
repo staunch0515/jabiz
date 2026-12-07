@@ -218,11 +218,11 @@ describe('conversations (Q82)', () => {
     await waitFor(() => expect(processCalls('QB_CONVERSATION_SEND')).toEqual([
       { conversationId: ID, body: 'Thank you!' }]))
     await waitFor(() => expect(screen.getByTestId('conversation-body')).toHaveValue(''))
-    // ···: block, close, report (red), and cancel; in a sheet from the bottom.
+    // ···: block, close, report (red); in a sheet from the bottom, with no 取消 (㉓'s menu has none).
     await userEvent.click(screen.getByTestId('conversation-more'))
     const menu = await screen.findByTestId('conversation-menu')
     expect(within(menu).getAllByRole('button').map((b) => b.textContent))
-      .toEqual(['Block Acme Tea', 'Close conversation', 'Report', 'Cancel'])
+      .toEqual(['Block Acme Tea', 'Close conversation', 'Report'])
     expect(within(menu).getByTestId('conversation-report-open')).toHaveClass('text-destructive')
     await expectAccessible(container.ownerDocument.body)
     await userEvent.click(within(menu).getByTestId('conversation-report-open'))

@@ -142,6 +142,8 @@ describe('a Sponsor\'s questions (Q119d)', () => {
       { key: 'c-teas', options: ['o2'], number: null }, { key: 'c-cups', options: null, number: 1 }] }]))
     // The quiz the answers open is one shown after the save and not before.
     expect(await screen.findByTestId('questions-state')).toHaveTextContent('Saved · 1 more quiz you can take on')
+    // ㉑+b: the saved line in the brand's green.
+    expect(screen.getByTestId('questions-saved')).toHaveClass('text-primary')
     expect(screen.getByTestId('questions-home')).toHaveAttribute('href', '/')
     expect(screen.queryByTestId('questions-save')).toBeNull()
   })
@@ -189,8 +191,15 @@ describe('a Sponsor\'s questions (Q119d)', () => {
     expect(within(cups).getByTestId('custom-question-number')).toHaveValue('50')
     expect(within(cups).getByTestId('custom-question-more')).toBeDisabled()
     expect(within(cups).getByText('Between 0 and 50')).toBeInTheDocument()
+    // ㉑+: − and ＋ are 44 px circles, the field 44 px high with 「—」 while empty.
+    expect(within(cups).getByTestId('custom-question-less')).toHaveClass('size-11', 'rounded-full')
+    expect(within(cups).getByTestId('custom-question-number')).toHaveClass('h-11')
+    expect(within(cups).getByTestId('custom-question-number')).toHaveAttribute('placeholder', '—')
     expect(screen.queryByTestId('questions-opens')).toBeNull()
     await userEvent.click(screen.getByTestId('questions-clear'))
+    // ㉑+c with none of their quizzes shown needing the answers.
+    expect(await screen.findByTestId('questions-clear-sheet')).toHaveTextContent(
+      'No quiz uses these answers now. You can answer again any time.')
     await userEvent.click(await screen.findByTestId('questions-clear-confirm'))
     await waitFor(() => expect(calls('QB_CRITERION_ANSWERS_CLEAR')).toEqual([{ publicationId: 'p-1' }]))
   })

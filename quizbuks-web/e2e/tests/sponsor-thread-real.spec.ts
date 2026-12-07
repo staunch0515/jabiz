@@ -98,7 +98,7 @@ test('board ㉒: one thread with the Sponsor across two quizzes, written to from
   // ···: a sheet from the bottom with 屏蔽 / 关闭对话 / 举报.
   await page.getByTestId('conversation-more').click()
   const menu = page.getByTestId('conversation-menu')
-  await expect(menu.getByRole('button')).toHaveText(['屏蔽云岭茶舍（样板）', '关闭对话', '举报', '取消'])
+  await expect(menu.getByRole('button')).toHaveText(['屏蔽云岭茶舍（样板）', '关闭对话', '举报'])
   await expectAccessible(page, 'app conversation ㉒ menu')
   await shots(page, '㉒ Conversation ···', 'ConversationMenu')
 })
@@ -109,9 +109,17 @@ test('boards ㉑+ ㉑+b ㉑+c: the Sponsor\'s questions saved, seen again saved,
   const { sponsor, handle } = await sponsorWithPage(request)
   await run(request, sponsor.token, 'QB_SPONSOR_CRITERION_SAVE', { answerKind: 'NUMBER', name: { zh: '每周喝茶' },
     question: { zh: '每周喝几次茶？' }, unit: { zh: '次' }, options: [], min: 0, max: 30 })
-  await run(request, sponsor.token, 'QB_SPONSOR_CRITERION_SAVE', { answerKind: 'SINGLE', name: { zh: '买茶' },
-    question: { zh: '平时在哪里买茶？' }, options: [{ code: null, name: { zh: '茶叶店' } }, { code: null,
-      name: { zh: '网店' } }] })
+  const shop = await run(request, sponsor.token, 'QB_SPONSOR_CRITERION_SAVE', { answerKind: 'SINGLE',
+    name: { zh: '买茶' }, question: { zh: '平时在哪里买茶？' }, options: [{ code: null, name: { zh: '茶叶店' } },
+      { code: null, name: { zh: '网店' } }] })
+  // A quiz for those who buy at a tea shop (the item's first option): the answer opens it (㉑+'s "要用到", ㉑+b's "多了").
+  const shopQuiz = await livePublication(request, sponsor, '茶叶店里的门道', {}, { language: 'zh' },
+    undefined, [{ key: shop.criterionKey, options: ['o1'], min: null, max: null }])
+  // Live once a 学者 who buys at a tea shop can start it.
+  const other = await taker(request, '周')
+  await run(request, other.token, 'QB_CRITERION_ANSWERS_SAVE', { handle, customAnswers: [
+    { key: shop.criterionKey, options: ['o1'], number: null }] })
+  await untilLive(request, other.token, shopQuiz)
   const me = await taker(request, '林')
 
   await signIn(page, '/taker/', me.email)
@@ -121,12 +129,18 @@ test('boards ㉑+ ㉑+b ㉑+c: the Sponsor\'s questions saved, seen again saved,
   // ㉑+: no bottom menu over 保存; 保存 is black (the board), pinned at the bottom.
   await expect(page.getByTestId('bottom-menu')).toBeHidden()
   await expect(page.getByTestId('questions-save')).toHaveText('保存')
+  const shopQuestion = page.getByTestId('custom-question').filter({ hasText: '平时在哪里买茶？' })
+  await expect(shopQuestion.getByTestId('questions-opens')).toHaveText('1 个可挑战的知识问答要用到')
+  // With an answer, 保存 is the solid black button (the board).
+  await shopQuestion.getByText('茶叶店').click()
+  await expect(page.getByTestId('questions-save')).toBeEnabled()
+  await expect(page.getByTestId('questions-state')).toHaveText('还有 1 个问题没答 · 没答的也可以先保存')
   await expectAccessible(page, 'app questions ㉑+')
   await shots(page, '㉑+ SponsorAsk', 'SponsorAsk')
-  await page.getByTestId('custom-question').filter({ hasText: '平时在哪里买茶？' }).getByText('茶叶店').click()
   await page.getByTestId('questions-save').click()
-  await expect(page.getByTestId('questions-state')).toContainText('已保存')
+  await expect(page.getByTestId('questions-saved')).toHaveText('已保存 · 多了 1 个可挑战的知识问答')
   await expect(page.getByTestId('questions-home')).toHaveText('去首页挑战')
+  await shots(page, '㉑+b SponsorAskSaved (right after saving)', 'SponsorAskSavedNow')
 
   // ㉑+b: coming back shows the answers saved, as right after saving.
   await page.goto(`/taker/s/${handle}`)
@@ -145,6 +159,7 @@ test('boards ㉑+ ㉑+b ㉑+c: the Sponsor\'s questions saved, seen again saved,
   const sheet = page.getByTestId('questions-clear-sheet')
   await expect(sheet.getByRole('heading')).toHaveText('清掉给云岭茶舍（样板）的回答？')
   await expect(sheet.getByRole('button')).toHaveText(['清掉', '保留'])
+  await expect(sheet).toContainText('要用到这些回答的知识问答将不再显示给你，现在是 1 个。随时可以再答。')
   await expectAccessible(page, 'app questions ㉑+c')
   await shots(page, '㉑+c SponsorAskClear', 'SponsorAskClear')
   await sheet.getByTestId('questions-clear-confirm').click()

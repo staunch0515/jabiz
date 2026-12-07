@@ -10,7 +10,8 @@ export const CARD = 'border-border rounded-[12px] border'
 export const PICTURE = 'rounded-[10px]'
 
 /**
- * A full-width outline button (看全部…, 看它的发布): a border and no fill in both appearances. The platform's outline
- * fills itself in the dark one, where it reads as a disabled button.
+ * A full-width outline button (看全部…, 看它的发布, 清掉我的回答, 保留): the boards' outline line (#cfd9d6,
+ * `--qb-outline`) and no fill in both appearances. The platform's outline fills itself in the dark one, where it reads
+ * as a disabled button.
  */
-export const OUTLINE_PILL = 'border-border text-foreground h-11 rounded-full bg-transparent text-[15px] font-bold dark:bg-transparent dark:hover:bg-accent'
+export const OUTLINE_PILL = 'border-(--qb-outline) text-foreground h-11 rounded-full bg-transparent text-[15px] font-bold dark:border-(--qb-outline) dark:bg-transparent dark:hover:bg-accent'

@@ -5,6 +5,9 @@ import { useTranslation } from 'react-i18next'
 import { textIn, type AskedItem, type CustomAnswer } from './customItems'
 import { QB } from './messages'
 
+/** ㉑+'s − and ＋: 44 px circles in the boards' outline line, unfilled in both appearances. */
+const STEP = 'size-11 rounded-full border-(--qb-outline) bg-transparent text-[22px] dark:border-(--qb-outline) dark:bg-transparent [&_svg]:size-5'
+
 /**
  * One of a Sponsor's custom items as a taker answers it (Q119d ㉑+): the question, then its options as rows across
  * the column with a thin line between them, a radio button or a check box at the start and the chosen rows tinted
@@ -37,13 +40,15 @@ export function CustomItemQuestion({ item, value, onChange, language, note }: {
     return (
       <section aria-labelledby={`${id}-q`} className="flex flex-col" data-testid="custom-question" data-key={item.key}>
         {head}
-        <div className="flex items-center gap-2 px-4">
-          <Button type="button" variant="outline" size="icon" aria-label={t('customAnswer.less')}
+        {/* ㉑+: − and ＋ are 44 px circles in the outline line, the field 44 px high with 「—」 while empty. */}
+        <div className="flex items-center gap-2.5 px-4">
+          <Button type="button" variant="outline" size="icon" aria-label={t('customAnswer.less')} className={STEP}
             disabled={number != null && number <= item.min} onClick={() => set((number ?? item.min + 1) - 1)}
             data-testid="custom-question-less">
             <Minus aria-hidden />
           </Button>
-          <Input id={`${id}-n`} inputMode="numeric" className="w-24 text-center" aria-labelledby={`${id}-q`}
+          <Input id={`${id}-n`} inputMode="numeric" placeholder="—"
+            className="h-11 w-20 rounded-[8px] text-center text-[20px] font-bold md:text-[20px]" aria-labelledby={`${id}-q`}
             aria-describedby={`${id}-range`} value={number == null ? '' : String(number)}
             data-testid="custom-question-number"
             onChange={(event) => {
@@ -51,12 +56,12 @@ export function CustomItemQuestion({ item, value, onChange, language, note }: {
               onChange({ key: item.key, options: null, number: digits === '' ? null : Number(digits) })
             }}
             onBlur={() => { if (number != null) set(number) }} />
-          <Button type="button" variant="outline" size="icon" aria-label={t('customAnswer.more')}
+          <Button type="button" variant="outline" size="icon" aria-label={t('customAnswer.more')} className={STEP}
             disabled={number != null && number >= item.max} onClick={() => set(number == null ? item.min : number + 1)}
             data-testid="custom-question-more">
             <Plus aria-hidden />
           </Button>
-          {unit && <span className="text-sm">{unit}</span>}
+          {unit && <span className="text-muted-foreground text-[15px]">{unit}</span>}
         </div>
         <p id={`${id}-range`} className="text-muted-foreground px-4 pt-2 text-[13px] leading-4">
           {t('customAnswer.range', { min: item.min, max: item.max })}
@@ -74,8 +79,10 @@ export function CustomItemQuestion({ item, value, onChange, language, note }: {
         <label htmlFor={optionId} data-testid="custom-question-option" data-checked={checked || undefined}
           className={cn('flex min-h-12 cursor-pointer items-center gap-3 px-4 py-3 text-[15px] leading-5',
             checked ? 'bg-accent' : 'hover:bg-accent/60')}>
-          {item.kind === 'SINGLE' ? <RadioGroupItem id={optionId} value={option.code} />
-            : <Checkbox id={optionId} checked={checked} onCheckedChange={(next) => onChange({ key: item.key, number: null,
+          {/* 20 px marks, as the answer page's option rows (㉑+). */}
+          {item.kind === 'SINGLE' ? <RadioGroupItem id={optionId} value={option.code}
+            className="data-[state=checked]:border-primary size-5 border-2 [&_svg]:size-2.5" />
+            : <Checkbox id={optionId} checked={checked} className="size-5 rounded-[5px] border-2" onCheckedChange={(next) => onChange({ key: item.key, number: null,
                 options: next === true ? item.options.map((o) => o.code).filter((c) => c === option.code || chosen.includes(c))
                   : chosen.filter((c) => c !== option.code) })} />}
           <span className="min-w-0 flex-1">{textIn(option.name, language) || option.code}</span>
