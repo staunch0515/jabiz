@@ -154,15 +154,30 @@ describe('a Sponsor\'s questions (Q119d)', () => {
     expect(await screen.findAllByTestId('custom-question')).toHaveLength(1)
     const kept = screen.getByTestId('questions-kept')
     expect(within(kept).getByTestId('questions-kept-item')).toHaveTextContent('Cups a week?7 cups')
+    // ㉑+b (T4c): coming back to saved answers shows them saved, as right after saving, until one changes.
+    expect(screen.getByTestId('questions-state')).toHaveTextContent('Saved')
+    expect(screen.getByTestId('questions-home')).toHaveAttribute('href', '/')
+    expect(screen.queryByTestId('questions-save')).toBeNull()
+    // A sub page with its buttons pinned at the bottom: no bottom menu over them.
+    expect(screen.queryByTestId('bottom-menu')).toBeNull()
     await expectAccessible(container.ownerDocument.body)
+    const [teas] = screen.getAllByTestId('custom-question')
+    await userEvent.click(within(teas).getByText('Black'))
+    await userEvent.click(within(teas).getByText('Green'))
+    expect(screen.queryByTestId('questions-home')).toBeNull()
+    // ㉑+: the main button is black (the board), not the brand's green.
+    expect(screen.getByTestId('questions-save')).toHaveClass('bg-foreground')
     await userEvent.click(screen.getByTestId('questions-save'))
     await waitFor(() => expect(calls('QB_CRITERION_ANSWERS_SAVE')).toEqual([{ handle: 'cha', customAnswers: [
       { key: 'c-teas', options: ['o1'], number: null }] }]))
     await userEvent.click(screen.getByTestId('questions-clear'))
-    // The confirmation says how many quizzes shown now need the answers.
-    expect(await screen.findByRole('alertdialog')).toHaveTextContent('Clear your answers to Cha Co?')
-    expect(screen.getByRole('alertdialog')).toHaveTextContent('no longer be shown to you: 1 now')
-    await userEvent.click(await screen.findByRole('button', { name: 'Clear' }))
+    // ㉑+c: a sheet from the bottom, saying how many quizzes shown now need the answers; 清掉 over 保留.
+    const sheet = await screen.findByTestId('questions-clear-sheet')
+    expect(sheet).toHaveTextContent('Clear your answers to Cha Co?')
+    expect(sheet).toHaveTextContent('no longer be shown to you: 1 now')
+    expect(within(sheet).getAllByRole('button').map((b) => b.textContent)).toEqual(['Clear', 'Keep'])
+    await expectAccessible(container.ownerDocument.body)
+    await userEvent.click(within(sheet).getByTestId('questions-clear-confirm'))
     await waitFor(() => expect(calls('QB_CRITERION_ANSWERS_CLEAR')).toEqual([{ handle: 'cha' }]))
   })
 
@@ -173,9 +188,10 @@ describe('a Sponsor\'s questions (Q119d)', () => {
     const [, cups] = await screen.findAllByTestId('custom-question')
     expect(within(cups).getByTestId('custom-question-number')).toHaveValue('50')
     expect(within(cups).getByTestId('custom-question-more')).toBeDisabled()
+    expect(within(cups).getByText('Between 0 and 50')).toBeInTheDocument()
     expect(screen.queryByTestId('questions-opens')).toBeNull()
     await userEvent.click(screen.getByTestId('questions-clear'))
-    await userEvent.click(await screen.findByRole('button', { name: 'Clear' }))
+    await userEvent.click(await screen.findByTestId('questions-clear-confirm'))
     await waitFor(() => expect(calls('QB_CRITERION_ANSWERS_CLEAR')).toEqual([{ publicationId: 'p-1' }]))
   })
 

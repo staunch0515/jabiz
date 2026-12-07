@@ -9,6 +9,7 @@ import '../messages'
 import { targetOf } from '../inbox/api'
 import { conversationOf, conversationPath } from './api'
 import { ContactSponsor } from './ConversationPages'
+import { dayLabel } from './ThreadPage'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -19,14 +20,29 @@ const ENTRY = { name: 'app', selfRegistration: true, requireVerifiedEmail: false
 const USER = '01a0f4fe-4660-7000-8000-0000000000dd'
 const PUBLICATION = '01a0f4fe-4660-7000-8000-0000000000p1'
 const ID = '01a0f4fe-4660-7000-8000-0000000000c1'
+const ID2 = '01a0f4fe-4660-7000-8000-0000000000c2'
+const PUBLICATION2 = '01a0f4fe-4660-7000-8000-0000000000p2'
 
 const CONVERSATION = { conversationId: ID, publicationId: PUBLICATION, publicationName: 'Capitals',
-  sponsorCompany: 'Acme Tea', status: 'OPEN', closedBy: null, openedAt: '2026-11-01T00:00:00Z',
+  sponsorCompany: 'Acme Tea', sponsorAvatar: null, sponsorHandle: 'acme', status: 'OPEN', closedBy: null, openedAt: '2026-11-01T00:00:00Z',
   lastMessageAt: '2026-11-02T00:00:00Z', lastSender: 'SPONSOR', lastBody: 'At the counter', unread: true }
 
-const MESSAGES = [
-  { messageId: 'm1', sender: 'TAKER', body: 'Where is my prize?', createdAt: '2026-11-01T00:00:00Z' },
-  { messageId: 'm2', sender: 'SPONSOR', body: 'At the counter', createdAt: '2026-11-02T00:00:00Z' },
+/** ㉒'s thread (T4c): the same Sponsor about two quizzes, newest first as the template gives it. */
+const OLDER = { ...CONVERSATION, conversationId: ID2, publicationId: PUBLICATION2, publicationName: 'Leaves',
+  lastMessageAt: '2026-11-20T10:00:00', unread: true }
+const ABOUT = (id: string, publicationId: string, publicationName: string) =>
+  ({ conversationId: id, publicationId, publicationName, cover: null })
+const THREAD = [
+  { messageId: 'm5', ...ABOUT(ID, PUBLICATION, 'Capitals'), sender: 'SPONSOR', body: 'Fewer people after noon.',
+    createdAt: '2026-12-01T18:42:00' },
+  { messageId: 'm4', ...ABOUT(ID, PUBLICATION, 'Capitals'), sender: 'SPONSOR', body: 'At the counter',
+    createdAt: '2026-12-01T18:41:00' },
+  { messageId: 'm3', ...ABOUT(ID, PUBLICATION, 'Capitals'), sender: 'TAKER', body: 'Where is my prize?',
+    createdAt: '2026-12-01T18:30:00' },
+  { messageId: 'm2', ...ABOUT(ID2, PUBLICATION2, 'Leaves'), sender: 'SPONSOR', body: 'About 90 degrees.',
+    createdAt: '2026-11-20T10:00:00' },
+  { messageId: 'm1', ...ABOUT(ID2, PUBLICATION2, 'Leaves'), sender: 'TAKER', body: 'Which water?',
+    createdAt: '2026-11-20T09:00:00' },
 ]
 
 interface Server {
@@ -67,15 +83,19 @@ function server(options: Server = {}) {
           && (!params.publicationId || c.publicationId === params.publicationId))
         return json(200, { items, offset: 0, limit: 100 })
       }
-      case '/api/queries/qb.app.conversation-messages':
-        return json(200, { items: MESSAGES, offset: 0, limit: 500 })
+      case '/api/queries/qb.app.sponsor-thread':
+        return json(200, { items: params.before ? [] : THREAD, offset: 0, limit: 30 })
+      case '/api/public/queries/qb.public.sponsor-page':
+        return json(200, { items: [{ handle: 'acme', headline: 'Tea from the hills, to your door.',
+          company: 'Acme Tea' }] })
       case '/api/queries/qb.app.conversation-blocks':
         return json(200, { items: blocks, offset: 0, limit: 100 })
       case '/api/queries/qb.app.conversations-unread':
         return json(200, { items: [{ unread: conversations.filter((c) => c.unread).length }], offset: 0, limit: 1 })
       case '/api/processes/QB_CONVERSATION_READ/latest':
-        conversations = conversations.map((c) => ({ ...c, unread: false }))
-        return json(200, { output: { conversationId: ID, status: 'OPEN' } })
+        conversations = conversations.map((c) => (c.conversationId === body?.conversationId ? { ...c, unread: false }
+          : c))
+        return json(200, { output: { conversationId: body?.conversationId, status: 'OPEN' } })
       case '/api/processes/QB_CONVERSATION_SEND/latest':
         if (options.refusal) return json(422, options.refusal)
         return json(200, { output: { conversationId: ID, messageId: 'm3', created: false } })
@@ -159,20 +179,77 @@ describe('conversations (Q82)', () => {
     expect(within(empty).queryByRole('link')).toBeNull()
   })
 
-  it('shows a conversation, marks it read and sends a message', async () => {
-    const { processCalls } = server()
-    window.history.replaceState(null, '', conversationPath(ID))
-    render(<App />)
-    const messages = await screen.findAllByTestId('conversation-message')
-    expect(messages.map((m) => m.getAttribute('data-sender'))).toEqual(['TAKER', 'SPONSOR'])
+  it('shows every conversation with the Sponsor as one thread (㉒), reads them all and writes to the latest', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-02T14:00:00'))
+    const { processCalls } = server({ conversations: [CONVERSATION, OLDER] })
+    window.history.replaceState(null, '', conversationPath(ID2))
+    const { container } = render(<App />)
+    const list = await screen.findByTestId('conversation-messages')
+    // The head is the Sponsor, to their page: name and headline; no bar, no ‹, no bottom menu.
     expect(screen.getByTestId('conversation-sponsor')).toHaveTextContent('Acme Tea')
-    await waitFor(() => expect(processCalls('QB_CONVERSATION_READ')).toEqual([{ conversationId: ID }]))
+    expect(await screen.findByTestId('conversation-headline')).toHaveTextContent('Tea from the hills, to your door.')
+    expect(screen.getByTestId('conversation-head')).toHaveAttribute('href', '/s/acme')
+    expect(screen.queryByTestId('header-back')).toBeNull()
+    expect(screen.queryByTestId('bottom-menu')).toBeNull()
+    // Oldest first: a date between days, "about" where the talk turns to another quiz, the time under the last.
+    expect([...list.children].map((li) => li.getAttribute('data-testid') ?? li.firstElementChild?.getAttribute('data-testid')))
+      .toEqual(['conversation-day', 'conversation-about', 'conversation-message', 'conversation-message',
+        'conversation-day', 'conversation-about', 'conversation-message', 'conversation-message',
+        'conversation-message', 'conversation-time'])
+    expect(screen.getAllByTestId('conversation-day').map((d) => d.textContent)).toEqual(['Nov 20', 'Yesterday'])
+    const about = screen.getAllByTestId('conversation-about')
+    expect(about.map((a) => a.textContent)).toEqual(['About "Leaves"', 'About "Capitals"'])
+    expect(about[0]).toHaveAttribute('href', `/p/${PUBLICATION2}`)
+    const bubbles = screen.getAllByTestId('conversation-message')
+    expect(bubbles.map((m) => m.getAttribute('data-sender'))).toEqual(['TAKER', 'SPONSOR', 'TAKER', 'SPONSOR', 'SPONSOR'])
+    // The taker's are the brand's dark green on the right, the Sponsor's grey on the left.
+    expect(bubbles[0]).toHaveClass('bg-primary', 'self-end')
+    expect(bubbles[1]).toHaveClass('bg-muted', 'self-start')
+    expect(screen.getByTestId('conversation-time')).toHaveTextContent('18:42')
+    // Reading the page reads every conversation of the thread.
+    await waitFor(() => expect(processCalls('QB_CONVERSATION_READ').map((b) => b.conversationId).sort())
+      .toEqual([ID, ID2]))
+    // "发消息" and a round send, pinned; the message goes to the latest conversation (Capitals), though opened on Leaves.
+    expect(screen.getByTestId('conversation-body')).toHaveAttribute('placeholder', 'Message')
+    expect(screen.getByTestId('conversation-send')).toHaveAccessibleName('Send')
     await userEvent.type(screen.getByTestId('conversation-body'), 'Thank you!')
     await userEvent.click(screen.getByTestId('conversation-send'))
     await waitFor(() => expect(processCalls('QB_CONVERSATION_SEND')).toEqual([
       { conversationId: ID, body: 'Thank you!' }]))
     await waitFor(() => expect(screen.getByTestId('conversation-body')).toHaveValue(''))
-    await expectAccessible()
+    // ···: block, close, report (red), and cancel; in a sheet from the bottom.
+    await userEvent.click(screen.getByTestId('conversation-more'))
+    const menu = await screen.findByTestId('conversation-menu')
+    expect(within(menu).getAllByRole('button').map((b) => b.textContent))
+      .toEqual(['Block Acme Tea', 'Close conversation', 'Report', 'Cancel'])
+    expect(within(menu).getByTestId('conversation-report-open')).toHaveClass('text-destructive')
+    await expectAccessible(container.ownerDocument.body)
+    await userEvent.click(within(menu).getByTestId('conversation-report-open'))
+    await userEvent.type(await screen.findByTestId('conversation-report-note'), 'Rude')
+    expect(screen.getByTestId('conversation-report-dialog')).toHaveTextContent('Report Acme Tea')
+    vi.useRealTimers()
+  })
+
+  it('writes again into a closed latest conversation by opening it again', async () => {
+    const { processCalls } = server({ conversations: [{ ...CONVERSATION, status: 'CLOSED', closedBy: 'SYSTEM',
+      unread: false }] })
+    window.history.replaceState(null, '', conversationPath(ID))
+    render(<App />)
+    expect(await screen.findByTestId('conversation-closed')).toHaveTextContent('closed after a long time')
+    await userEvent.type(screen.getByTestId('conversation-body'), 'Still there?')
+    await userEvent.click(screen.getByTestId('conversation-send'))
+    await waitFor(() => expect(processCalls('QB_CONVERSATION_OPEN')).toEqual([
+      { publicationId: PUBLICATION, body: 'Still there?' }]))
+  })
+
+  it('names a day as 今天, 昨天, a date this year or one with its year', () => {
+    const at = '2026-12-02T14:00:00'
+    expect(dayLabel('2026-12-02T09:00:00', at, 'zh', '今天', '昨天')).toBe('今天')
+    expect(dayLabel('2026-12-01T23:00:00', at, 'zh', '今天', '昨天')).toBe('昨天')
+    expect(dayLabel('2026-11-20T10:00:00', at, 'zh', '今天', '昨天')).toBe('11月20日')
+    expect(dayLabel('2026-11-20T10:00:00', at, 'ja', '今日', '昨日')).toBe('11月20日')
+    expect(dayLabel('2025-03-04T10:00:00', at, 'zh', '今天', '昨天')).toBe('2025年3月4日')
   })
 
   it('shows the server\'s reason when a message is refused', async () => {
@@ -189,6 +266,7 @@ describe('conversations (Q82)', () => {
     const { processCalls } = server()
     window.history.replaceState(null, '', conversationPath(ID))
     render(<App />)
+    await userEvent.click(await screen.findByTestId('conversation-more'))
     await userEvent.click(await screen.findByTestId('conversation-block-open'))
     await userEvent.click(await screen.findByTestId('conversation-block-confirm'))
     await waitFor(() => expect(processCalls('QB_CONVERSATION_BLOCK')).toEqual([{ conversationId: ID }]))
