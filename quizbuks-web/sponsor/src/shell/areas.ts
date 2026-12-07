@@ -121,11 +121,13 @@ export const AREAS: readonly Area[] = [
     { key: 'products', path: PRODUCTS_PATH },
     // Q119i (board S29): the library's kinds are a row of chips on its page, with their counts.
     { key: 'library', path: ASSETS_PATH },
+    // Q119v (board S6a, v1796630019-7cc7): the Sponsor's details follow the library, the benefits come before the
+    // mail server, as in the row of the Sponsor's own pages.
+    { key: 'profile', path: PROFILE_PATH, row: true },
     { key: 'staff', path: profilePath('staff'), row: true },
     { key: 'challenges', path: profilePath('challenges'), row: true },
-    { key: 'profile', path: PROFILE_PATH, row: true },
-    { key: 'mail-server', path: profilePath('mail-server'), row: true },
     { key: 'benefits', path: BENEFITS_PATH, row: true, when: (state) => state.benefits },
+    { key: 'mail-server', path: profilePath('mail-server'), row: true },
   ] },
 ]
 

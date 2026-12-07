@@ -352,7 +352,7 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
             onSelect={onSelectNode} achievementName={achievementName}
             label={t('skills.graphOf', { name: shown(draft.name, unnamed) })}
             action={<Button type="button" variant="outline" disabled={locked} data-testid="skill-add-node-card"
-              className="h-8.5 rounded-full" onClick={addNode}>{t('skills.addNode')}</Button>} />
+              className="h-9 rounded-full" onClick={addNode}>{t('skills.addNode')}</Button>} />
         </div>
         <div className="flex-[1_1_380px]">
           {mapPanel || !selected ? (
