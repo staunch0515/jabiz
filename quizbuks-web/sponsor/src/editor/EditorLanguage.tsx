@@ -80,13 +80,14 @@ function findPending(reveal: (() => void) | undefined) {
 
 /**
  * The switch at the top of an editor: each language, the base marked, another one with how many texts it lacks.
- * Nothing for an editor of one language.
+ * Nothing for an editor of one language, unless it asks for its one language shown (`single`; S-2, board S9: the quiz
+ * editor's switch is always at the top).
  */
-export function LanguageSwitch({ className }: { className?: string }) {
+export function LanguageSwitch({ className, single = false }: { className?: string; single?: boolean }) {
   const { t } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const value = useEditorLanguage()
-  if (!value || value.languages.length < 2) return null
+  if (!value || (value.languages.length < 2 && !single)) return null
   const { base, languages, current, setCurrent, left, revealPending } = value
   return (
     <div role="group" aria-label={t('editorLanguage.label')} data-testid="editor-language"

@@ -6,13 +6,14 @@ import {
   Badge,
   Button,
   cn,
+  MarkdownView,
   notify,
   PageHeader,
   PageState,
 } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleCheck, RefreshCw } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { QB } from '../qb/messages'
@@ -20,7 +21,7 @@ import { Link, navigate } from '../qb/router'
 import { isStale, publishVersion, readDraft, readQuestionRates, readQuizChanges, readVersions,
   searchTranslations, type LanguageStatus, type QuizChanges } from './api'
 import { EditingProvider, formProblem, ProblemList, type Editing } from './editing'
-import { HeadingForm } from './HeadingForm'
+import { HeadingForm, type LeaveHeading } from './HeadingForm'
 import { QuizTopicsField } from '../topics/QuizTopicsField'
 import { MaterialsPanel } from './MaterialsPanel'
 import { draftQuery, QUIZZES_PATH, QUIZZES_QUERY, versionsQuery } from './paths'
@@ -62,13 +63,21 @@ export function QuizEditorPage({ quizId }: { quizId: string }) {
   const versioned = (draft.data?.quiz.latestVersionNo ?? 0) > 0
   const changes = useQuery({ queryKey: [...QUIZZES_QUERY, 'changes', [quizId]], queryFn: () => readQuizChanges([quizId]),
     enabled: versioned })
-  // One section open at a time (Q119b): the heading first.
+  // One section open at a time (Q119b). S-2 (board S9): the questions first, as the board draws the page; the heading
+  // is one line until opened.
   // Q119c (S14): the preview's "edit" links open the section they name (`?section=questions`).
-  const [open, setOpen] = useState<SectionKey | null>(() => {
+  const [open, setShown] = useState<SectionKey | null>(() => {
     const asked = new URLSearchParams(window.location.search).get('section')
-    return EDITOR_SECTIONS.includes(asked as SectionKey) ? asked as SectionKey : 'quiz'
+    return EDITOR_SECTIONS.includes(asked as SectionKey) ? asked as SectionKey : 'questions'
   })
-  const revealQuestions = useCallback(() => setOpen('questions'), [])
+  // S-2: the heading open and changed is saved before another section opens; refused, it stays open with the reason.
+  const leaveHeading = useRef<LeaveHeading | null>(null)
+  const setOpen = useCallback(async (key: SectionKey | null) => {
+    const leave = leaveHeading.current
+    if (leave && key !== 'quiz' && !(await leave())) return
+    setShown(key)
+  }, [])
+  const revealQuestions = useCallback(() => void setOpen('questions'), [setOpen])
   const [stale, setStale] = useState(false)
   // Forms start from the quiz as read; a reload starts them again.
   const [generation, setGeneration] = useState(0)
@@ -168,18 +177,17 @@ export function QuizEditorPage({ quizId }: { quizId: string }) {
             <span className="flex flex-wrap items-center gap-2">
               <span data-testid="editor-title">{quiz.title}</span>
               {quiz.kind === 'SURVEY' && <Badge variant="secondary" data-testid="editor-survey">{t('quizzes.kinds.SURVEY')}</Badge>}
-            </span>
-          }
-          description={
-            <span className="text-muted-foreground text-sm" data-testid="editor-state"
-              data-changed={quiz.latestVersionNo > 0 && quiz.changedSinceVersion ? 'true' : undefined}>
-              {headerState(t, quiz, changes.data?.get(quiz.quizId))}
+              {/* S-2 (board S9): the state is a tag beside the title. */}
+              <Badge variant="secondary" className="rounded-full font-sans text-sm" data-testid="editor-state"
+                data-changed={quiz.latestVersionNo > 0 && quiz.changedSinceVersion ? 'true' : undefined}>
+                {headerState(t, quiz, changes.data?.get(quiz.quizId))}
+              </Badge>
             </span>
           }
           actions={
             <div className="flex flex-wrap items-center gap-2">
-              {/* Q119b: the one switch of the texts' language, for every section. */}
-              <LanguageSwitch />
+              {/* Q119b: the one switch of the texts' language, for every section; S-2: also for one language. */}
+              <LanguageSwitch single />
               <Button asChild variant="outline">
                 <Link to={previewOfQuiz(quiz.quizId)} data-testid="preview-open">{t('quizEditor.preview')}</Link>
               </Button>
@@ -227,7 +235,7 @@ export function QuizEditorPage({ quizId }: { quizId: string }) {
           </p>
         ) : null}
         <QuizEditorBody draft={draft.data} generation={generation} stale={stale} open={open} setOpen={setOpen}
-          changes={changes.data?.get(quiz.quizId)} />
+          changes={changes.data?.get(quiz.quizId)} leaveHeading={leaveHeading} />
       </section>
       </LanguagesProvider>
     </EditingProvider>
@@ -308,9 +316,9 @@ function SummaryRow({ section, onOpen }: { section: EditorSection; onOpen: () =>
  * else the quiz's card. In the main language the sections change the content; in another one each text is written
  * beside the original.
  */
-function QuizEditorBody({ draft, generation, stale, open, setOpen, changes }: { draft: Draft; generation: number
-  stale: boolean; open: SectionKey | null; setOpen: (key: SectionKey | null) => void
-  changes: QuizChanges | undefined }) {
+function QuizEditorBody({ draft, generation, stale, open, setOpen, changes, leaveHeading }: { draft: Draft
+  generation: number; stale: boolean; open: SectionKey | null; setOpen: (key: SectionKey | null) => Promise<void>
+  changes: QuizChanges | undefined; leaveHeading: MutableRefObject<LeaveHeading | null> }) {
   const { t, i18n: { language: uiLanguage } } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const language = useEditorLanguage()
@@ -362,7 +370,12 @@ function QuizEditorBody({ draft, generation, stale, open, setOpen, changes }: { 
       case 'quiz':
         return translating
           ? <HeadingInLanguage draft={draft} language={current} generation={generation} />
-          : <><HeadingForm key={generation} quiz={quiz} /><LanguagesForm draft={draft} /></>
+          : <HeadingForm key={generation} quiz={quiz} leaveRef={leaveHeading} languages={<LanguagesForm draft={draft} />}
+            onClose={() => {
+              // Closed by its own "收起": saved already, nothing to ask again.
+              leaveHeading.current = null
+              void setOpen(null)
+            }} />
       case 'materials':
         return translating ? <MaterialsInLanguage draft={draft} language={current} />
           : <MaterialsPanel materials={materials} language={quiz.language} />
@@ -385,7 +398,7 @@ function QuizEditorBody({ draft, generation, stale, open, setOpen, changes }: { 
   return (
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)_18rem] lg:items-start xl:grid-cols-[14rem_minmax(0,1fr)_20rem]">
       <aside className="flex flex-col gap-3 lg:sticky lg:top-[calc(var(--qb-sticky-top,4rem)+1rem)]">
-        <SectionOutline sections={sections} open={open} onOpen={(key) => setOpen(key as SectionKey)} />
+        <SectionOutline sections={sections} open={open} onOpen={(key) => void setOpen(key as SectionKey)} />
         <p className="text-muted-foreground px-3 text-xs leading-relaxed" data-testid="editor-before-version">{before}</p>
       </aside>
       <div className="flex min-w-0 flex-col gap-3" data-testid="editor-sections" data-language={current}>
@@ -406,7 +419,7 @@ function QuizEditorBody({ draft, generation, stale, open, setOpen, changes }: { 
             )}
             {body(section.key)}
           </section>
-        ) : <SummaryRow key={section.key} section={section} onOpen={() => setOpen(section.key)} />).flatMap((node, index) =>
+        ) : <SummaryRow key={section.key} section={section} onOpen={() => void setOpen(section.key)} />).flatMap((node, index) =>
           sections[index].key === 'questions' && open === 'questions' && !translating
             ? [node, <div key="questions-fold" ref={setFoldSlot} className="contents" />] : [node])}
       </div>
@@ -415,6 +428,23 @@ function QuizEditorBody({ draft, generation, stale, open, setOpen, changes }: { 
           language={current} />
         : <TakerSees draft={draft} language={current} />}
     </div>
+  )
+}
+
+/**
+ * The phone of the right column (board S9: a dark frame, 280 px wide): what Takers see in the Taker app.
+ */
+function Phone({ titleId, title, language, testId, children }: { titleId: string; title: string
+  language: ContentLanguage; testId: string; children: ReactNode }) {
+  return (
+    <aside aria-labelledby={titleId} data-testid={testId} data-language={language}
+      className="flex flex-col items-center gap-3 lg:sticky lg:top-[calc(var(--qb-sticky-top,4rem)+1rem)]">
+      <h2 id={titleId} className="text-muted-foreground self-stretch text-center text-sm font-semibold">{title}</h2>
+      <div className="bg-background border-foreground flex w-full max-w-[17.5rem] flex-col overflow-hidden rounded-[1.875rem]
+        border-8" lang={language}>
+        {children}
+      </div>
+    </aside>
   )
 }
 
@@ -428,50 +458,56 @@ function QuestionPhone({ shown, total, timeLimitSec, language }: { shown: ShownQ
   const clock = timeLimitSec && timeLimitSec > 0
     ? `${Math.floor(timeLimitSec / 60)}:${String(timeLimitSec % 60).padStart(2, '0')}` : null
   return (
-    <aside aria-labelledby="question-phone-title" data-testid="editor-question-phone"
-      className="flex flex-col gap-3 lg:sticky lg:top-[calc(var(--qb-sticky-top,4rem)+1rem)]">
-      <h2 id="question-phone-title" className="text-muted-foreground text-sm font-semibold">
-        {t('quizEditor.phone.title', { no: shown.no, language: languageName(t, language) })}
-      </h2>
-      <div className="bg-background mx-auto flex w-full max-w-[18rem] flex-col gap-3 rounded-[2rem] border-4 p-4 shadow-sm"
-        lang={language}>
-        <div className="text-muted-foreground flex items-center justify-between text-xs font-semibold">
-          <span data-testid="phone-progress">{shown.no} / {total}</span>
-          {clock && <span data-testid="phone-clock">{clock}</span>}
-        </div>
-        <p className="font-semibold" data-testid="phone-stem">{shown.stem}</p>
-        {/* Plain rows with a thin line and a circle, as the Taker app draws options (S9, as S14's phone). */}
-        <ul className="flex flex-col border-t">
-          {shown.options.map((option, index) => (
-            <li key={index} className="flex items-center gap-2.5 border-b py-2.5 text-sm" data-testid="phone-option">
-              <span aria-hidden className="border-muted-foreground/60 size-4 shrink-0 rounded-full border-2" />
-              <span>{optionLetter(index)}{'　'}{option.text}</span>
-            </li>
-          ))}
-        </ul>
-        <span className="bg-primary text-primary-foreground mt-1 rounded-full py-2 text-center text-sm font-semibold">
+    <Phone titleId="question-phone-title" testId="editor-question-phone" language={language}
+      title={t('quizEditor.phone.title', { no: shown.no, language: languageName(t, language) })}>
+      <div className="text-muted-foreground flex items-center justify-between border-b px-3.5 pt-3.5 pb-2 text-xs font-semibold">
+        <span data-testid="phone-progress">{shown.no} / {total}</span>
+        {clock && <span data-testid="phone-clock">{clock}</span>}
+      </div>
+      <p className="p-3.5 font-semibold" data-testid="phone-stem">{shown.stem}</p>
+      {/* Plain rows with a thin line and a circle, as the Taker app draws options (S9, as S14's phone). */}
+      <ul className="flex flex-col">
+        {shown.options.map((option, index) => (
+          <li key={index} className="flex items-center gap-2.5 border-t px-3.5 py-3 text-sm" data-testid="phone-option">
+            <span aria-hidden className="border-muted-foreground/60 size-4 shrink-0 rounded-full border-2" />
+            <span>{optionLetter(index)}{'\u3000'}{option.text}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="border-t px-3.5 pt-3 pb-4">
+        <span className="bg-primary text-primary-foreground block rounded-full py-2 text-center text-sm font-semibold">
           {t('quizEditor.phone.next')}
         </span>
       </div>
-    </aside>
+    </Phone>
   )
 }
 
-/** What Takers see of the quiz's card in the language shown (Q119b, the editor's right column). */
+/**
+ * What Takers see of the quiz on its start page, in the language shown (S-2, the editor's right column while no
+ * question is open): on the same phone, the cover, the title and the introduction rendered from its Markdown (never
+ * its marks; raw HTML dropped), three lines as the start page shows before "展开全文".
+ */
 function TakerSees({ draft, language }: { draft: Draft; language: Draft['quiz']['language'] }) {
   const { t } = useTranslation(SPONSOR)
   const shown = draftIn(draft, language)
   return (
-    <aside aria-labelledby="taker-sees-title" data-testid="editor-taker-sees" data-language={language}
-      className="bg-card flex flex-col gap-3 rounded-2xl border p-4 lg:sticky lg:top-[calc(var(--qb-sticky-top,4rem)+1rem)]">
-      <h2 id="taker-sees-title" className="text-muted-foreground text-sm font-semibold">{t('editorPage.takerSees')}</h2>
-      <div className="overflow-hidden rounded-xl border">
-        {shown.quiz.cover && <Thumbnail fileId={shown.quiz.cover} width={480} className="aspect-video w-full" />}
-        <div className="flex flex-col gap-1.5 p-3" lang={language}>
-          <p className="font-semibold" data-testid="taker-sees-title">{shown.quiz.title}</p>
-          {shown.quiz.intro && <p className="text-muted-foreground line-clamp-4 text-sm whitespace-pre-line">{shown.quiz.intro}</p>}
-        </div>
+    <Phone titleId="taker-sees-title-label" testId="editor-taker-sees" language={language}
+      title={t('quizEditor.phone.start', { language: languageName(t, language) })}>
+      {shown.quiz.cover && <Thumbnail fileId={shown.quiz.cover} width={480} className="aspect-video w-full" />}
+      <div className="flex flex-col gap-1.5 p-3.5">
+        <p className="font-semibold" data-testid="taker-sees-title">{shown.quiz.title}</p>
+        {shown.quiz.intro && (
+          <div className="text-muted-foreground line-clamp-3 text-sm" data-testid="taker-sees-intro">
+            <MarkdownView text={shown.quiz.intro} lang={language} />
+          </div>
+        )}
       </div>
-    </aside>
+      <div className="px-3.5 pt-1 pb-4">
+        <span className="bg-primary text-primary-foreground block rounded-full py-2 text-center text-sm font-semibold">
+          {t('quizEditor.phone.startButton')}
+        </span>
+      </div>
+    </Phone>
   )
 }
