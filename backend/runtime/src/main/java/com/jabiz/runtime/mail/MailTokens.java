@@ -193,6 +193,57 @@ public class MailTokens<C extends ProcessContext> implements StepHandler<MailTok
         });
     }
 
+    private static final String LIVE_OF_USER = """
+        SELECT t.token_hash FROM sys_mail_token t
+        WHERE t.purpose = :purpose AND t.user_id = :user AND t.expires_time > :now
+          AND NOT EXISTS (SELECT 1 FROM sys_mail_token_use u WHERE u.token_hash = t.token_hash)
+        ORDER BY t.issue_seq DESC LIMIT 20""";
+
+    /** Longest binding a {@link #heldBy} proof is over. */
+    static final int MAX_BINDING_LENGTH = 512;
+
+    /**
+     * Whether {@code user} holds an unexpired, unused token of the purpose whose hash keys {@code proof}: an HMAC-SHA256
+     * of {@code binding} with the token's SHA-256 (as stored: lowercase hex, its UTF-8 bytes) as the key, in base64url
+     * without padding. Decision D89: a tab proves to its server that a link opened in another tab is for its own user
+     * without the link's token ever leaving that tab; the binding (the asking tab's request and public key) keeps a
+     * proof that was overheard from standing for another request. Outside any process, and reads only; the user's most
+     * recent tokens are tried, in constant time each.
+     */
+    public Mono<Boolean> heldBy(String purpose, UUID user, java.time.Instant now, String proof, String binding) {
+        return Mono.defer(() -> {
+            if (user == null || proof == null || proof.isBlank() || proof.length() > MAX_TOKEN_LENGTH
+                || binding == null || binding.isBlank() || binding.length() > MAX_BINDING_LENGTH) {
+                return Mono.just(false);
+            }
+            byte[] claimed;
+            try {
+                claimed = java.util.Base64.getUrlDecoder().decode(proof);
+            } catch (IllegalArgumentException e) {
+                return Mono.just(false);
+            }
+            Map<String, BoundValue> params = new LinkedHashMap<>();
+            params.put("purpose", BoundValue.of(purpose));
+            params.put("user", BoundValue.of(user));
+            params.put("now", BoundValue.of(now));
+            return storages.getEngine(poolRef).select(LIVE_OF_USER, params)
+                .map(row -> java.security.MessageDigest.isEqual(claimed,
+                    hmac(Rows.string(row.get("token_hash")), binding)))
+                .any(Boolean::booleanValue);
+        });
+    }
+
+    private static byte[] hmac(String key, String data) {
+        try {
+            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(new javax.crypto.spec.SecretKeySpec(key.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "HmacSHA256"));
+            return mac.doFinal(data.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (java.security.GeneralSecurityException e) {
+            throw new IllegalStateException("HmacSHA256 is not available", e);
+        }
+    }
+
     /** When a token's mail was asked for and from which browser and system (codes; null when not known). */
     public record Requested(java.time.Instant at, String browser, String os) {}
 

@@ -334,7 +334,7 @@ jabizApp {
   在密码之上给"用通行密钥登录"，名字一栏 `autocomplete="username webauthn"` 并以浏览器的建议（conditional mediation）等待通行密钥（按钮或提交密码先停下它），
   二次验证码一步与绑定一步各有"改用通行密钥"；在微信、QQ 与安卓网页视图中只说"在浏览器打开"；`auth` 属性的 `signInWithPasskey` / `verifyWithPasskey` 可选；身份提供方始终在最后；17zz32：`flow="continue"` 在入口 `unifiedSignIn` 时只有邮箱与"继续"（寄链接后"请查收邮件"，同一步"改用密码"；本机上次用密码时直接到密码一步、可"改为寄链接"），见 10 §15.19）、
   `SignUpForm` + `SignUpSent`（邮箱、两次密码、显示名、邮件语言，应用的附加字段经 `extra` 插槽；202 后一律提示查收邮件并可重发）、
-  `CompleteSignUp`（邮件链接开户前的"完成注册"：显示名、`note` 为条款说明、`extra` 插槽；`MailLinkPage` 的 `email-link` 页在 `check` 答 `signUp` 时显示，17zz32）、
+  `CompleteSignUp`（邮件链接开户前的"完成注册"：显示名、`note` 为条款说明、`extra` 插槽；`MailLinkPage` 的 `email-link` 页在 `check` 答 `signUp` 时显示，17zz32；应用要在这一步问自己的资料时以 `signUpForm(step)` / `signUpTitle` 代替它，名字只问一次，17zz46、决策 D91）、
   `MailLinkPage`（按路径末段分派到 `VerifyEmailPanel`、`JoinPanel`、`PasswordResetConfirm`，无令牌的 `password-reset` 为 `PasswordResetRequest`）、
   `MfaCodeStep`、`MfaEnrollment`、`MfaSettings`（本人的两步验证：状态与剩余恢复码数，未绑定时绑定；默认调用 `/api/auth/mfa*`，可经属性替换；`refreshKey` 改变即重读；15c-2，后台安全设置与示范门户共用）、`StepUpProvider`、
   `OidcButtons`（按提供方的 `kind` 画标志，Google 为品牌指南的四色"G"（D44），16f-1；Facebook 与 LINE 的标志与 `layout="icons"`（"其他方式登录"下的一排圆形图标按钮，`SignInForm` 的 `oidcLayout`）见 D61 第 5 条，16zk；`purpose="signUp"` 时写作"其他方式注册"，`SignUpForm` 的 `oidc` 把它放进注册卡片，`note` 是卡片底部的小字，17u）、`OidcCallback`（登录与本人关联共用：按
@@ -538,9 +538,12 @@ jabizApp {
 - **标题的图标**：`EntryLayoutProvider titleIcons` 时，各卡以 `titleIcon`（`ok` / `mail` / `alert`）在标题上方画一个圆；有标签的卡不画。开启时成功的结果（`Outcome`）是平文的一段，不是提示框。
 - **注册**（`SignUpForm`）：`lead` 引导句；`providersFirst` 第三方在前、其后一行"或者用邮箱"；`nameFirst` 名字在邮箱前；`confirmPassword={false}` 只输一次密码；
   `mailLanguage={false}` 不问邮件语言（即页面语言）；`emailHint` 邮箱下的提示；`passwordRule` 写出入口策略的最短长度；`sentActions="buttons"` 寄出后是一张卡，带"再寄一次"（同一地址）与"换个邮箱"（回到表单）。
+  `signInAfter`（17zz44，D89）：注册被接受后以刚输入的地址与密码登录，卡片照旧；任何拒绝（地址已被使用、第二步、守卫、限流）都不说、照旧未登录。
+  这一项改变行为（建立会话），只给会话在标签页中、允许未验证用户登录的入口：注册的标签页由此能把会话交给邮件链接打开的新标签页（10 §15.7）。
 - **登录**（`SignInForm`）：`passkeyHint` 通行密钥按钮下的一行说明。
 - **邮件链接页**（`MailLinkPage`）：`confirmPassword={false}`（设新密码与接受邀请只输一次；重设时地址写在说明句中）；`otherAddress={false}`（加入时没有"用别的邮箱"）；
   `invalidLink="signIn"`（不能用的链接只说明原因并给"回到登录"，不放重寄表单）；`notMe`（邮件登录页"不是我"，回到登录）。验证成功的标题与按钮为 `account.verifiedTitle` / `verifiedNext`，应用可以覆盖。
+  验证页打开即检查链接（不用掉），不能用的当即说明；没有会话时向本浏览器的标签页要会话、取得后在其中自己用掉链接（D89：验证令牌不离开本页，只发绑定公钥的证明；不是选项，`admin` 与会话在设备上的入口不参与）。
 
 ### 14.3 更多的呈现选项（17zz42，QuizBuks 画板 S1a、S1b、S2）
 

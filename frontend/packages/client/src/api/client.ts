@@ -145,6 +145,11 @@ export function refreshSession(options: RefreshOptions = {}): Promise<boolean> {
   return refreshing
 }
 
+/** Waits for a refresh this tab has under way (if any): its outcome, or nothing. */
+export async function refreshSettled(): Promise<void> {
+  await refreshing?.catch(() => false)
+}
+
 async function authFetch(request: Request): Promise<Response> {
   const path = new URL(request.url).pathname
   const retry = request.clone()

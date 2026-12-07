@@ -700,7 +700,8 @@ class PortalSignInGuard implements SignInGuard {
   即该入口自己的前端（后台为 `{baseUrl}/auth/…`，示范门户为 `{baseUrl}/portal/auth/…`），由 `@jabiz/ui` 的 `MailLinkPage` 处理（12 §12）；
   后台的落地页 `/auth/*` 保留并照常接受任何入口，16c-2 之前发出的链接（`{baseUrl}/auth/…?entry=portal`）仍可用；完成后到入口的 `app-path`。
   落地页读出令牌后即用 `history.replaceState`
-  从地址栏去掉它，打开期间 `<meta name="referrer" content="no-referrer">`，并且只在点击后才提交（邮件扫描器打开链接不改变任何东西）。
+  从地址栏去掉它，打开期间 `<meta name="referrer" content="no-referrer">`，并且只在点击后才提交（邮件扫描器打开链接不改变任何东西）；
+  打开时只做不用掉链接的 `check`。例外是本浏览器中注册人自己已登录的标签页代为提交（D89，见"验证"）：扫描器没有这样的标签页。
   令牌只存 SHA-256，同一用户同一用途只有最新的有效（重发即作废旧的），用一次即失效。
 - **不可枚举**：注册、重发、找回密码先检查请求的每个值（邮箱格式与长度、密码规则、显示名、语言、入口），再计数限流，最后运行流程；
   因此值错误对任何邮箱都一样（400），回答是 202 与相同的响应头（`Content-Length: 0`）、空正文。注册的两种情况**都计算 BCrypt**（`HashPasswordStep`）；
@@ -718,7 +719,14 @@ class PortalSignInGuard implements SignInGuard {
   **账号本人的会话**代替当前密码（决策 D61 第 4 条，16zk）：在已登录的接口 `/api/auth/account/verify-email/check|confirm` 上、会话的用户就是链接所属的用户时，
   不需要密码、不接管，账号、关联与会话都保留——经身份提供方开的、没有密码的账号由此验证；别人的会话不算（照常要求密码）。公开接口从不认证访问令牌，所以这是另外两个接口。
   落地页先用 `check` 问清是否需要密码；有会话时先在会话中问（`@jabiz/client` 的 `checkVerificationLink` / `confirmVerificationLink`，会话已不被接受（401）时改为匿名），
-  需要密码时提示"在已登录的浏览器中打开此链接"。
+  需要密码时提示"在已登录的浏览器中打开此链接"。`check` 另答 `ownSession`：只在会话中、只对会话用户自己的链接为真（匿名与别人的会话一律为假），不透露别人的任何信息。
+  **会话在标签页中的入口**（`persistence: tab`）里，邮件客户端打开的新标签页没有会话（决策 D89，17zz44）：落地页打开即 `check`（不用掉链接；不能用的链接当即说明），
+  自己没有会话时经同源的 `BroadcastChannel`（`jabiz.session.<入口>.handoff`）问本浏览器的标签页。验证令牌不出落地页：请求只带一次性 ECDH 公钥与证明
+  （以令牌的 SHA-256 为密钥、对请求编号与公钥算的 HMAC-SHA256）。已登录的标签页在自己的会话中以 `POST /api/auth/account/verify-email/own` 问服务器证明是否属于会话用户
+  未过期、未用过的验证链接（只读，按链接限流），是才应答；它把刷新令牌加密（AES-GCM）交给落地页并立刻丢掉自己的会话——会话仍只在一个标签页中；
+  落地页取得后刷新一次，再在这个会话中用掉链接（`ownSession`，不要密码），显示"已验证"、已登录，不用点击。
+  只取第一个应答；应答、交接各有时限，迟到与重复的消息忽略，落地页放弃时发 `cancel`，标签页超过自己更短的时限即保留会话。没有标签页应答（另一个浏览器或设备）时照旧（点击、D61 的密码）。
+  `admin` 入口与会话保存在设备上的入口不参与。注册页 `SignUpForm` 的 `signInAfter` 在注册被接受后以刚输入的地址与密码登录（任何拒绝都不说），使注册的标签页有会话可交。
 - **找回密码**：设置新密码（只用 OIDC 的用户也可）、写验证字段、吊销全部令牌族（原因 `PASSWORD_RESET`）、写登录记录 `PASSWORD_RESET`
   （清零失败计数并解锁，带入口、地址与 UA）。**二次验证保留**：重置证明的是邮箱，不是认证器，下次登录照常要求第二步；只有可预占的账号被接管时才删除。
   不自动登录。密码不合规则（400）时令牌不消费。
@@ -1203,7 +1211,8 @@ jabiz:
 - **不透露**："继续"、改用密码与重寄的答复与耗时同 §15.11 与 §15.2；地址是新是旧只在链接处（邮件的收件人）才看得出。
 - **限流**：不新增种类。"继续"计 `EMAIL_LINK`（按地址与邮箱，§15.7），密码一步同登录（§4.1，口令哈希的上限 §4.2），`check` 与 `confirm` 计 `LINK`。
 - **前端**（12"登录与账户的积木"）：`SignInForm` 的 `flow="continue"`（入口 `unifiedSignIn` 时才可用）；`MailLinkPage` 的 `email-link` 页在 `signUp` 时显示 `CompleteSignUp`
-  （显示名、`note` 为条款说明、`extra` 插槽）；`@jabiz/client` 的 `checkEmailLink(token)`、`signInWithEmailLink(token, { displayName, locale })`。
+  （显示名、`note` 为条款说明、`extra` 插槽），或应用自己的 `signUpForm(step)` 与 `signUpTitle`（17zz46、决策 D91：`step.complete(显示名, afterSignIn?)` 开户并登录，
+  `afterSignIn` 在离开之前以本人的会话保存应用自己的资料，失败不拦页面）；`@jabiz/client` 的 `checkEmailLink(token)`、`signInWithEmailLink(token, { displayName, locale })`。
 - **测试**：`SignInEntriesTest`（配置与启动检查）、`EmailLinkIT`（三种链接；`check` 不消费；开户缺显示名 422 且链接仍可用；加入经守卫与受保护的授权；注册接口 422；
   未开启的入口一切照旧）、`SignUpGuardIT`（加入链接的途径与用户编号）、前端 `SignInForm` 与 `MailLinkPage` 的 Vitest 与 axe（亮暗）、`@jabiz/client` 的测试；OpenAPI 快照。
 
