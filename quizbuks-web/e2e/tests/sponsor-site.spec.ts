@@ -37,7 +37,7 @@ test('the site: its first row is its own, the tabs in the board\'s order, 介绍
   const cover = (await site.getByTestId('sponsor-page-cover-frame').boundingBox())!
   expect(lead.y, 'the name above the banner').toBeLessThan(cover.y)
   // Every tab, whatever it holds; 学历 first.
-  await expect(site.getByTestId(/^site-tab-/)).toHaveCount(5)
+  await expect(site.getByTestId(/^site-tab-/)).toHaveCount(6)
   await expect(site.getByTestId('site-tab-record')).toHaveAttribute('aria-current', 'page')
   await site.getByTestId('site-tab-about').click()
   await expect(page).toHaveURL(/\?tab=about$/)

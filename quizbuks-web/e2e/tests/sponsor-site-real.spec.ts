@@ -1,6 +1,8 @@
 import type { APIRequestContext, Page } from '@playwright/test'
 import { boardShot } from './boards'
-import { png, upload } from './content'
+import { reviewerFor } from './operators'
+import { operatorTree } from './tree'
+import { png, query, upload } from './content'
 import { fundedSponsor, taker, untilLive } from './play'
 import { livePublication, publishedPage, savedBasics } from './sponsor-pages'
 import { expect, expectAccessible, prepareQuizbuks, run, signIn, test } from './support'
@@ -29,6 +31,23 @@ async function pass(request: APIRequestContext, token: string, publicationId: st
   return String(started.attemptId)
 }
 
+const zh = (text: string) => ({ zh: text })
+
+/** A graph of the Sponsor's, put in effect as the editor does: saved, submitted, approved by its operator. */
+async function inEffect(request: APIRequestContext, token: string, name: string, kind: 'TIERS' | 'KNOWLEDGE',
+  nodes: object[]): Promise<string> {
+  const tree = await run(request, token, 'QB_TREE_CREATE', { ownerKind: 'SPONSOR', name: zh(name) })
+  const saved = await run(request, token, 'QB_TREE_DRAFT_SAVE', { treeId: tree.treeId, baseRevision: tree.revision,
+    name: zh(name), kind, nodes })
+  expect(saved.problems).toEqual([])
+  const submitted = await run(request, token, 'QB_TREE_SUBMIT', { treeId: tree.treeId, baseRevision: saved.revision })
+  const reviewer = await reviewerFor(request, token)
+  await run(request, reviewer, 'APPROVAL_DECIDE', { requestId: submitted.approvalRequestId, decision: 'APPROVE' })
+  await expect.poll(async () => (await operatorTree(request, reviewer, String(tree.treeId)))?.currentVersionId ?? null,
+    { message: `${name} is in effect`, timeout: 30_000 }).not.toBeNull()
+  return String(tree.treeId)
+}
+
 /** Both appearances of the page as it is now, after the transitions settle. */
 async function shots(page: Page, board: string, file: string) {
   await page.emulateMedia({ colorScheme: 'light' })
@@ -54,6 +73,22 @@ test('boards ㉑ ㉑b ㉑e ㉑f: a taker comes from the result to the Sponsor\'s
   // In Chinese: the feed lists only the languages the taker reads (Q59a).
   const leaf = await livePublication(request, sponsor, '一片叶子背后的山', {}, { language: 'zh' })
   const habits = await livePublication(request, sponsor, '饮茶习惯与选茶指南', {}, { language: 'zh' })
+  // ㉑d: two achievements by the answers here (one the taker gets by passing once, one 20 answers away), a tier ladder
+  // that asks for them, and a small knowledge map.
+  const regular = await run(request, sponsor.token, 'QB_ACHIEVEMENT_SAVE', { name: zh('常客'),
+    description: zh('在云岭茶舍答完一次'), recordRule: { finished: 1 } })
+  const old = await run(request, sponsor.token, 'QB_ACHIEVEMENT_SAVE', { name: zh('老茶客'),
+    description: zh('在云岭茶舍答完 20 次'), recordRule: { finished: 20 } })
+  await inEffect(request, sponsor.token, '茶客层级', 'TIERS', [
+    { key: 'basic', name: zh('初级茶客'), description: zh('知道普洱、滇红是怎么来的。'),
+      condition: { op: 'ALL', items: [{ achievement: regular.achievementId }] } },
+    { key: 'middle', name: zh('中级茶客'), description: zh('分得清古树与台地、生茶与熟茶。'),
+      condition: { op: 'ALL', items: [{ node: 'basic' }, { achievement: old.achievementId }] } },
+  ])
+  await inEffect(request, sponsor.token, '茶山', 'KNOWLEDGE', [
+    { key: 'gt', name: zh('古树茶'), condition: { op: 'ALL', items: [{ passed: true }] } },
+    { key: 'tr', name: zh('土壤'), condition: { op: 'ALL', items: [{ passed: true }] } },
+  ])
   const me = await taker(request, '林')
   await untilLive(request, me.token, leaf)
   await untilLive(request, me.token, habits)
@@ -61,6 +96,12 @@ test('boards ㉑ ㉑b ㉑e ㉑f: a taker comes from the result to the Sponsor\'s
   const opened = await run(request, me.token, 'QB_CONVERSATION_OPEN', { publicationId: leaf, body: '周末营业吗？' })
   await run(request, sponsor.token, 'QB_CONVERSATION_SEND', { conversationId: opened.conversationId,
     body: '周末也营业，到店报领奖码就行。' })
+
+  // The pass gives 常客 by the minute's job (qb.achievement-records), and that lights 初级茶客.
+  await expect.poll(async () => {
+    const maps = await query(request, me.token, 'qb.app.trees', { handle })
+    return Number(maps.find((map) => map.kind === 'TIERS')?.litNodes ?? 0)
+  }, { message: '初级茶客 is lit', timeout: 180_000, intervals: [5_000] }).toBe(1)
 
   await signIn(page, '/taker/', me.email)
   // ③ → ㉑b: the result's "看全部" opens the Sponsor's publications.
@@ -72,7 +113,7 @@ test('boards ㉑ ㉑b ㉑e ㉑f: a taker comes from the result to the Sponsor\'s
   await expect(site.getByTestId('page-lead')).toContainText('山头的味道，寄到你手上。')
   // No bar and no ← (the requester, 2026-12-01): the first row is the page's own.
   await expect(page.getByTestId('header-back')).toHaveCount(0)
-  await expect(site.getByTestId(/^site-tab-/)).toHaveText(['学历', '发布', '体系', '商品', '介绍'])
+  await expect(site.getByTestId(/^site-tab-/)).toHaveText(['学历', '发布', '贡献', '体系', '商品', '介绍'])
   // Every tab on the screen at 390 px, none scrolled off.
   const last = (await site.getByTestId('site-tab-about').boundingBox())!
   expect(last.x + last.width).toBeLessThanOrEqual(390)
@@ -92,7 +133,10 @@ test('boards ㉑ ㉑b ㉑e ㉑f: a taker comes from the result to the Sponsor\'s
     await expect(site.getByTestId(`site-record-${key}`)).toContainText('1')
     await expect(site.getByTestId(`site-record-${key}`)).toContainText(label)
   }
-  await expect(site.getByTestId('site-event').first()).toContainText('云岭茶舍（样板）回复了你：周末也营业，到店报领奖码就行。')
+  // Newest first: the achievement the pass gave came after the Sponsor's reply.
+  await expect(site.getByTestId('site-event').first()).toContainText('获得成就「常客」')
+  await expect(site.getByTestId('site-event').filter({ hasText: '云岭茶舍（样板）回复了你：周末也营业，到店报领奖码就行。' }))
+    .toHaveCount(1)
   await expect(site.getByTestId('site-event').filter({ hasText: '「一片叶子背后的山」合格' })).toHaveAttribute('href',
     `/taker/result/${attempt}`)
   await expect(site.getByTestId('site-record-live-new')).toHaveText('还有 1 个进行中的没答过')
@@ -107,6 +151,30 @@ test('boards ㉑ ㉑b ㉑e ㉑f: a taker comes from the result to the Sponsor\'s
   await expect(first.getByTestId('site-product-shop')).toHaveAttribute('href', 'https://example.com/shop/tea')
   await expectAccessible(page, 'app sponsor site ㉑e')
   await shots(page, '㉑e SponsorShop', 'SponsorShop')
+
+  // ㉑c 贡献: every taker's answers here, the month's bars, the publication answered most.
+  await site.getByTestId('site-tab-contrib').click()
+  await expect(site.getByTestId('site-contrib-attempts')).toContainText('1')
+  await expect(site.getByTestId('site-contrib-passes')).toContainText('1')
+  await expect(site.getByTestId('site-contrib-bar')).toHaveCount(12)
+  await expect(site.getByTestId('site-contrib-publication').first()).toContainText('一片叶子背后的山')
+  await expect(site.getByTestId('site-contrib-all')).toHaveAttribute('href', `/taker/s/${handle}?tab=publications`)
+  await expectAccessible(page, 'app sponsor site ㉑c')
+  await shots(page, '㉑c SponsorContrib', 'SponsorContrib')
+
+  // ㉑d 体系: the ladder (初级 lit by the achievement the pass gave), the knowledge map, the achievements.
+  await site.getByTestId('site-tab-system').click()
+  const tiers = site.getByTestId('site-system-tier')
+  await expect(tiers).toHaveCount(2)
+  await expect(tiers.first()).toHaveAttribute('data-state', 'lit')
+  await expect(site.getByTestId('site-system-current')).toContainText('初级茶客')
+  await expect(site.getByTestId('site-system-next')).toContainText('得到成就「老茶客」，就是中级茶客。')
+  await expect(site.getByTestId('site-system-map-lit')).toHaveText('你点亮了 0 个，还差 2 个')
+  await expect(site.getByTestId('site-system-achievements')).toContainText('颁发 2 种，你得到 1 种')
+  await expect(site.getByTestId('site-system-achievement').filter({ hasText: '老茶客' }))
+    .toContainText('答题记录：在云岭茶舍（样板）答完 20 次（你 1）')
+  await expectAccessible(page, 'app sponsor site ㉑d')
+  await shots(page, '㉑d SponsorSystem', 'SponsorSystem')
 
   // ㉑f 介绍 → ㉒: the story, 发消息 to the conversation, the website as 网店.
   await site.getByTestId('site-tab-about').click()

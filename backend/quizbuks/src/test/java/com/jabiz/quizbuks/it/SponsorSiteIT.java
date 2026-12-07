@@ -227,4 +227,53 @@ class SponsorSiteIT extends PayoutItSupport {
         assertThat(number(replyTime(taker(takerId), handle, Duration.ofDays(91)), "replies")).isZero();
         assertThat(replyTime(taker(takerId), handle, Duration.ofDays(91)).get("bucket")).isNull();
     }
+
+    private Map<String, Object> contrib(String token, String handle) {
+        return items("qb.app.sponsor-contrib", token, Map.of("params",
+            Map.of("handle", handle, "at", clock.instant().toString(), "zone", "Asia/Tokyo"))).getFirst();
+    }
+
+    /** ㉑c 贡献: the Sponsor's totals over every 学者, the months before this one, the three answered most. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void theContributionCountsEveryTakersFinishedAttempts() {
+        String tea = newSponsor(unique("s-t4-contrib"));
+        credit(tea, 50_000);
+        String handle = publishedPage(tea);
+        String leaf = publication(tea, unique("T4 contrib leaf"), RewardMethod.PLATFORM, Map.of());
+        String brew = publication(tea, unique("T4 contrib brew"), RewardMethod.PLATFORM, Map.of());
+        String ann = newTaker(unique("t-t4-ann"), "JP");
+        String bob = newTaker(unique("t-t4-bob"), "JP");
+
+        Map<String, Object> none = contrib(taker(ann), handle);
+        assertThat(none.get("joinedAt")).isNotNull();
+        assertThat(number(none, "publications")).isEqualTo(2);
+        assertThat(number(none, "attempts")).isZero();
+        assertThat((String) none.get("top")).isEqualTo("[]");
+
+        play(ann, leaf, true, true);
+        play(bob, leaf, false, false);
+        play(ann, brew, true, true);
+        Map<String, Object> row = contrib(taker(bob), handle);
+        assertThat(number(row, "attempts")).isEqualTo(3);
+        assertThat(number(row, "passes")).isEqualTo(2);
+        assertThat(number(row, "kudos")).isPositive();
+        var json = tools.jackson.databind.json.JsonMapper.builder().build();
+        List<Map<String, Object>> top = json.readValue((String) row.get("top"), List.class);
+        assertThat(top).extracting(p -> p.get("publicationId")).containsExactly(leaf, brew);
+        assertThat(top.getFirst()).containsEntry("attempts", 2).containsEntry("passes", 1);
+        // This month's attempts are not in the months (the board: up to last month).
+        List<Map<String, Object>> months = json.readValue((String) row.get("months"), List.class);
+        assertThat(months).hasSize(12);
+        assertThat(months).allSatisfy(m -> assertThat(m.get("count")).isEqualTo(0));
+
+        // Five weeks on, they are in one of the months before.
+        clock.advance(Duration.ofDays(35));
+        months = json.readValue((String) contrib(taker(bob), handle).get("months"), List.class);
+        assertThat(months).hasSize(12);
+        assertThat(months.stream().mapToInt(m -> ((Number) m.get("count")).intValue()).sum()).isEqualTo(3);
+
+        // An unknown handle: zeros, never an error.
+        assertThat(number(contrib(taker(bob), "t4-nobody"), "attempts")).isZero();
+    }
 }
