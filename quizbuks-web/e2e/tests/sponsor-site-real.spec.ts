@@ -1,4 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test'
+import { animationsSettled } from '@jabiz/ui/testing/playwright'
 import { boardShot } from './boards'
 import { reviewerFor } from './operators'
 import { operatorTree } from './tree'
@@ -48,11 +49,21 @@ async function inEffect(request: APIRequestContext, token: string, name: string,
   return String(tree.treeId)
 }
 
+/**
+ * The colours change with a transition (the buttons' `transition-all`) that starts a frame after the appearance
+ * does: wait two frames, then for every animation to finish, so that a shot is never taken half-way.
+ */
+async function appearance(page: Page, colorScheme: 'light' | 'dark') {
+  await page.emulateMedia({ colorScheme })
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  await animationsSettled(page)
+}
+
 /** Both appearances of the page as it is now, after the transitions settle. */
 async function shots(page: Page, board: string, file: string) {
-  await page.emulateMedia({ colorScheme: 'light' })
+  await appearance(page, 'light')
   await boardShot(page, `${board} (light)`, `${file}-390.png`, { fullPage: true })
-  await page.emulateMedia({ colorScheme: 'dark' })
+  await appearance(page, 'dark')
   await boardShot(page, `${board} (dark)`, `${file}-dark-390.png`, { fullPage: true })
   await page.emulateMedia({ colorScheme: 'light' })
 }

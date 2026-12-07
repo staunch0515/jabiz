@@ -1,3 +1,4 @@
+import { ExternalLink } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { EmptyState } from '../../frame/EmptyState'
 import { Bone, Loading } from '../../frame/Placeholder'
@@ -23,7 +24,7 @@ export function ShopTab({ company, products }: { company: string
       <Loading className="grid grid-cols-2 gap-x-3 gap-y-4 px-3.5 pt-5" data-testid="site-shop-loading">
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className="flex flex-col gap-1.5">
-            <Bone.Media className="aspect-square rounded-xl" /><Bone.Bar width={80} /><Bone.Bar width={30} title />
+            <Bone.Media className="aspect-square rounded-[10px]" /><Bone.Bar width={80} /><Bone.Bar width={30} title />
           </div>
         ))}
       </Loading>
@@ -32,7 +33,9 @@ export function ShopTab({ company, products }: { company: string
   if (!products || products.length === 0) return <EmptyState title={t('site.shop.none')} data-testid="site-shop-empty" />
   return (
     <section aria-label={t('site.tab.shop')} className="flex flex-col" data-testid="site-shop">
-      <p className="text-muted-foreground px-3.5 pt-3.5 pb-1.5 text-[13px]" data-testid="site-shop-count">
+      <p className="text-muted-foreground flex items-center gap-1.5 px-3.5 pt-3.5 pb-1.5 text-[13px]"
+        data-testid="site-shop-count">
+        <ExternalLink aria-hidden className="size-3.5 shrink-0" />
         {t('site.shop.count', { count: products.length, company })}
       </p>
       <ul className="grid grid-cols-2 gap-x-3 gap-y-4 px-3.5 pt-1.5 pb-4">
@@ -41,8 +44,8 @@ export function ShopTab({ company, products }: { company: string
           const body = (
             <>
               {product.image
-                ? <FileImage fileId={product.image} variant="w640" alt="" className="aspect-square w-full rounded-xl object-cover" />
-                : <span aria-hidden className="bg-muted aspect-square w-full rounded-xl" />}
+                ? <FileImage fileId={product.image} variant="w640" alt="" className="aspect-square w-full rounded-[10px] object-cover" />
+                : <span aria-hidden className="bg-muted aspect-square w-full rounded-[10px]" />}
               <span className="line-clamp-2 text-sm leading-[1.4]" lang={product.textLanguage ?? undefined}>{product.name}</span>
               <span className="text-[15px] font-extrabold tabular-nums">
                 {formatPrice(product.price, product.currency, i18n.language)}

@@ -23,6 +23,7 @@ import { WALLET_PATH } from '../../wallet/api'
 import { readSponsorEvents, readSponsorRecord, type SponsorEvent, type SponsorRecord } from './api'
 import { sitePath } from './paths'
 import './messages'
+import { CARD, OUTLINE_PILL } from './style'
 import '../../questions/messages'
 
 /** How many of the 往来 ㉑ lists before "看全部往来". */
@@ -142,17 +143,17 @@ function RecordView({ handle, company, at, country, record }: { handle: string; 
       <section aria-label={t('site.record.label', { company })} className="flex flex-col gap-3 px-3.5 pt-4 pb-1.5">
         {record?.firstAt && (
           <span className="text-muted-foreground text-sm" data-testid="site-record-since">
-            {t('site.record.since', { date: dayText(record.firstAt, at, language, t('site.record.today')) })}
+            {sinceText(record.firstAt, at, language, t)}
           </span>
         )}
         {record && (
-          <ul className="border-border grid grid-cols-3 rounded-2xl border" data-testid="site-record-numbers">
+          <ul className={cn(CARD, 'grid grid-cols-3')} data-testid="site-record-numbers">
             {nums.map((n, i) => (
               <li key={n.key} className={cn('border-border', i % 3 !== 2 && 'border-r', i < 3 && 'border-b')}>
                 <Link to={n.to} data-testid={`site-record-${n.key}`}
                   className="text-foreground flex flex-col items-center gap-0.5 px-1.5 py-3 no-underline">
                   <span className={cn('text-xl font-extrabold', n.tone === 'pass' && 'text-primary',
-                    n.tone === 'due' && 'text-warning')}>{n.value}</span>
+                    n.tone === 'due' && n.value !== '0' && 'text-warning')}>{n.value}</span>
                   <span className="text-muted-foreground text-xs">{n.label}</span>
                 </Link>
               </li>
@@ -168,15 +169,23 @@ function RecordView({ handle, company, at, country, record }: { handle: string; 
   )
 }
 
+/** "你 9月18日第一次在这里答题", or "你今天第一次……" (no space before 今天, as the board writes it). */
+export function sinceText(firstAt: string, at: string, language: string,
+  t: (key: string, options?: Record<string, unknown>) => string): string {
+  const today = t('site.record.today')
+  const date = dayText(firstAt, at, language, today)
+  return date === today ? t('site.record.sinceToday') : t('site.record.since', { date })
+}
+
 /** ㉑g: signed in, never answered here. */
 function NeverAnswered({ handle, company }: { handle: string; company: string }) {
   const { t } = useTranslation(APP)
   return (
-    <section aria-labelledby="site-new-title" className="flex flex-col items-center gap-2 px-6 pt-12 text-center"
+    <section aria-labelledby="site-new-title" className="flex flex-col items-center gap-2 px-3.5 pt-12 text-center"
       data-testid="site-record-new">
       <h2 id="site-new-title" className="text-xl font-extrabold">{t('site.new.title')}</h2>
       <p className="text-muted-foreground text-[15px] leading-relaxed">{t('site.new.text', { company })}</p>
-      <Button asChild className="mt-3 h-11 rounded-full px-6 text-[15px] font-bold">
+      <Button asChild variant="outline" className={cn(OUTLINE_PILL, 'mt-3 w-full')}>
         <Link to={sitePath(handle, 'publications')} data-testid="site-record-new-action">{t('site.new.action')}</Link>
       </Button>
     </section>
@@ -194,7 +203,7 @@ function DuePrize({ handle, at }: { handle: string; at: string }) {
   const name = prizeNamed(due.prizeName, due.description) ?? due.publicationName
   return (
     <Link to={passShowPath(due.prizeId)} data-testid="site-record-prize"
-      className="text-foreground border-qb-reward bg-qb-reward/15 flex items-center gap-2.5 rounded-2xl border p-3 no-underline">
+      className="text-foreground border-qb-reward bg-qb-reward/15 flex items-center gap-2.5 rounded-[12px] border p-3 no-underline">
       <Gift aria-hidden className="text-qb-reward-foreground size-5 shrink-0" />
       <span className="flex min-w-0 flex-1 flex-col gap-px">
         <span className="truncate text-[15px] font-bold">{t('site.record.prizeDue', { prize: name })}</span>
@@ -219,7 +228,7 @@ function QuestionsCard({ handle }: { handle: string }) {
   const open = items.filter((item) => !hasAnswer(item)).length
   return (
     <Link to={questionsPath(ref)} data-testid="sponsor-questions"
-      className="text-foreground border-input flex items-center gap-2.5 rounded-2xl border p-3 no-underline">
+      className="text-foreground border-input flex items-center gap-2.5 rounded-[12px] border p-3 no-underline">
       <CircleHelp aria-hidden className="text-primary size-5 shrink-0" />
       <span className="flex min-w-0 flex-1 flex-col gap-px">
         <span className="text-[15px] font-bold">
@@ -281,7 +290,7 @@ function Events({ handle, company, at }: { handle: string; company: string; at: 
       </ul>
       {!all && total > items.length && (
         <Button type="button" variant="outline" onClick={() => setAll(true)} data-testid="site-events-all"
-          className="mx-3.5 mt-2.5 h-11 w-[calc(100%-1.75rem)] rounded-full text-[15px] font-bold">
+          className={cn(OUTLINE_PILL, 'mx-3.5 mt-2.5 w-[calc(100%-1.75rem)]')}>
           {t('site.record.allEvents', { count: total })}
         </Button>
       )}
@@ -303,7 +312,7 @@ function LiveNew({ handle, country, at }: { handle: string; country: string | nu
     }, enabled: !region.pending, retry: false })
   if (!count.data) return null
   return (
-    <Button asChild variant="outline" className="mx-3.5 my-2.5 h-11 rounded-full text-[15px] font-bold">
+    <Button asChild variant="outline" className={cn(OUTLINE_PILL, 'mx-3.5 my-2.5')}>
       <Link to={sitePath(handle, 'publications', 'new')} data-testid="site-record-live-new">
         {t('site.record.liveNew', { count: count.data })}
       </Link>

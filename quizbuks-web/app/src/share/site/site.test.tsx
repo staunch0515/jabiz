@@ -13,6 +13,7 @@ import { publicationFilterOf, sitePath, siteTabOf, SITE_TABS } from './paths'
 import { keepRow, PublicationsTab, stateText, type SiteRow } from './PublicationsTab'
 import { eventWhen, RecordTab } from './RecordTab'
 import { AboutTab } from './AboutTab'
+import { ShopTab } from './ShopTab'
 import type { PublicSponsorPage } from '../api'
 
 /*
@@ -217,6 +218,15 @@ describe('board ㉑ 学历', () => {
     expect(screen.queryByTestId('sponsor-questions')).toBeNull()
     expect(screen.queryByTestId('site-events')).toBeNull()
     expect(screen.queryByTestId('site-record-live-new')).toBeNull()
+    // Amber only when a prize waits: 待领奖品 0 is plain.
+    expect(screen.getByTestId('site-record-prizesOpen').querySelector('.text-warning')).toBeNull()
+  })
+
+  it('says 今天 with no space after 你, and colours 待领奖品 amber when one waits', async () => {
+    server({ record: { ...RECORD, firstAt: local(12, 2, 9) } })
+    render(wrap(<RecordTab handle={HANDLE} company={COMPANY} country="JP" at={AT} />))
+    expect(await screen.findByTestId('site-record-since')).toHaveTextContent(/^你今天第一次在这里答题$/)
+    expect(screen.getByTestId('site-record-prizesOpen').querySelector('.text-warning')).toHaveTextContent('1')
   })
 
   it('is grey shapes while read (⑦d), no spinner', async () => {
@@ -332,5 +342,18 @@ describe('board ㉑f 介绍 (T4)', () => {
     const message = await screen.findByTestId('site-about-message')
     await waitFor(() => expect(message).toHaveTextContent('发消息你和它的对话'))
     expect(message).not.toHaveTextContent('回复')
+  })
+})
+
+describe('board ㉑e 商品 (T4)', () => {
+  it('says the count after the outward mark, and prices in yen as ¥ (never JP¥)', () => {
+    render(wrap(<ShopTab company={COMPANY} products={[{ productId: 'x1', name: '2024 春茶 · 古树普洱饼 357g',
+      description: null, image: null, price: 168, currency: 'JPY', shopUrl: 'https://example.com/shop', code: null,
+    } as never]} />))
+    const count = screen.getByTestId('site-shop-count')
+    expect(count.querySelector('svg')).not.toBeNull()
+    expect(count).toHaveTextContent(`1 件 · 点了去${COMPANY}的网店购买`)
+    expect(screen.getByTestId('site-product')).toHaveTextContent('¥168')
+    expect(screen.getByTestId('site-product')).not.toHaveTextContent('JP¥')
   })
 })

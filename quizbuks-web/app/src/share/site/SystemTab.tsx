@@ -20,6 +20,7 @@ import { conditionItems, skillMap, type ConditionItem, type SkillMap, type Skill
 import { statesOf } from '../../qb/tree/states'
 import { readSiteAchievements, type SiteAchievement } from './api'
 import './messages'
+import { OUTLINE_PILL } from './style'
 
 /** A text to say under `site.system`, with its values (names by language are said in the reader's). */
 export interface Words {
@@ -181,7 +182,7 @@ function SystemPlaceholder() {
     <Loading>
       <div className="flex flex-col gap-3 px-3.5 pt-4" data-testid="site-system-loading">
         <Bone.Bar width={40} />
-        <Bone.Media className="h-[96px] w-full rounded-2xl" />
+        <Bone.Media className="h-[96px] w-full rounded-[12px]" />
         <Bone.Media className="h-[180px] w-full" />
       </div>
     </Loading>
@@ -220,7 +221,7 @@ function TierSection({ map, country, at }: { map: MapSummary; country: string | 
   return (
     <section aria-labelledby={id} className="flex flex-col" data-testid="site-system-tiers">
       <SectionHead id={id} name={text(map.name)} line={t('site.system.tiersLine', { count: ladder.tiers.length })} />
-      <div className="bg-muted/60 mx-3.5 flex flex-col gap-2 rounded-2xl p-3.5" data-testid="site-system-current">
+      <div className="bg-muted/60 mx-3.5 flex flex-col gap-2 rounded-[12px] p-3.5" data-testid="site-system-current">
         <span className="text-muted-foreground text-xs">{t('site.system.youAre')}</span>
         <span className="text-lg font-extrabold">{ladder.current ? name(ladder.current) : t('site.system.notYet')}</span>
         <div role="progressbar" aria-valuemin={0} aria-valuemax={ladder.tiers.length} aria-valuenow={litCount}
@@ -320,7 +321,7 @@ function KnowledgeSection({ map, country, at }: { map: MapSummary; country: stri
           <span className="text-sm" data-testid="site-system-map-lit">
             {t('site.system.litOf', { lit, left: total - lit })}
           </span>
-          <Button asChild variant="outline" className="h-9 self-start rounded-full font-bold">
+          <Button asChild variant="outline" className={cn(OUTLINE_PILL, 'h-9 self-start text-sm')}>
             <Link to={mapPath(map.treeId)} data-testid="site-system-map-open">{t('site.system.openMap')}</Link>
           </Button>
         </div>

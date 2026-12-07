@@ -79,13 +79,13 @@ export function AboutTab({ page, handle, signedIn, at }: { page: PublicSponsorPa
         <Section id="site-about-visit" title={t('site.about.visit')}>
           {conversationId ? (
             <Link to={conversationPath(conversationId)} className={ROW} data-testid="site-about-message">
-              <MessageSquare aria-hidden className="text-muted-foreground size-5 shrink-0" />
+              <MessageSquare aria-hidden className="text-primary size-5 shrink-0" />
               <RowText title={t('site.about.message')} sub={replyLine ?? t('site.about.messageOpen')} />
               <ChevronRight aria-hidden className="text-muted-foreground size-[18px] shrink-0" />
             </Link>
           ) : (
             <div className={ROW} data-testid="site-about-message-none">
-              <MessageSquare aria-hidden className="text-muted-foreground size-5 shrink-0" />
+              <MessageSquare aria-hidden className="text-primary size-5 shrink-0" />
               <RowText title={t('site.about.message')} sub={t('site.about.messageHint')} />
             </div>
           )}
@@ -95,7 +95,7 @@ export function AboutTab({ page, handle, signedIn, at }: { page: PublicSponsorPa
         <Section id="site-about-other" title={t('site.about.other')}>
           <a href={website} target="_blank" rel="noopener noreferrer nofollow ugc" className={ROW}
             data-testid="site-about-website">
-            <ExternalLink aria-hidden className="text-muted-foreground size-5 shrink-0" />
+            <ExternalLink aria-hidden className="text-primary size-5 shrink-0" />
             <RowText title={t('site.about.shop')} sub={hostOf(website)} />
           </a>
         </Section>

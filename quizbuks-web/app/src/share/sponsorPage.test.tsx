@@ -114,7 +114,7 @@ describe("a Sponsor's page (Q60a; T4's frame, signed out)", () => {
     expect(screen.getByTestId('sponsor-page-headline')).toHaveTextContent('Fresh bread daily')
     // No logo: the company's first letter in the circle of 52 px.
     expect(screen.getByTestId('lead-avatar')).toHaveTextContent('A')
-    expect(screen.getByTestId('sponsor-page-cover-frame')).toHaveClass('h-[120px]', 'rounded-2xl')
+    expect(screen.getByTestId('sponsor-page-cover-frame')).toHaveClass('h-[120px]', 'rounded-[12px]', 'border')
     // Signed out: no 学历 (a record is one's own) and, until T4b, no 贡献; the first tab is 发布.
     expect(screen.getAllByTestId(/^site-tab-/).map((tab) => tab.dataset.testid))
       .toEqual(['site-tab-publications', 'site-tab-system', 'site-tab-shop', 'site-tab-about'])

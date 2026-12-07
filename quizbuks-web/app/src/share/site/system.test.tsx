@@ -211,12 +211,19 @@ const CONTRIB: SponsorContrib = {
 }
 
 describe('board ㉑c 贡献', () => {
+  it('colours a number only when it is not 0', () => {
+    render(wrap(<ContribView handle={HANDLE} at={AT} contrib={{ ...CONTRIB, prizes: 0, passes: 0 }} />))
+    expect(screen.getByTestId('site-contrib-prizes').querySelector('.text-qb-reward-foreground')).toBeNull()
+    expect(screen.getByTestId('site-contrib-passes').querySelector('.text-primary')).toBeNull()
+  })
+
   it('draws when it joined, the six numbers, the months with the busiest, and the publications answered most', async () => {
     render(wrap(<ContribView handle={HANDLE} at={AT} contrib={CONTRIB} />))
     expect(screen.getByTestId('site-contrib-since')).toHaveTextContent('12')
     const numbers = screen.getByTestId('site-contrib-numbers')
     expect(within(numbers).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       '28.6 万答题人次', '1,204合格人次', '5.8 万奖励折合学分', '310送出奖品', '96颁发成就', '3,400点亮技能'])
+    expect(within(numbers).getByTestId('site-contrib-prizes').querySelector('.text-qb-reward-foreground')).not.toBeNull()
     expect(screen.getAllByTestId('site-contrib-bar')).toHaveLength(12)
     expect(screen.getByTestId('site-contrib-most')).toHaveTextContent('10月')
     const top = screen.getAllByTestId('site-contrib-publication')

@@ -12,6 +12,7 @@ import { LazyImage } from '../../qb/view/LazyImage'
 import { readSponsorContrib, type SponsorContrib } from './api'
 import { sitePath } from './paths'
 import './messages'
+import { CARD, OUTLINE_PILL } from './style'
 
 /** The page's time zone, where its months begin. */
 export function pageZone(): string {
@@ -55,7 +56,7 @@ function ContribPlaceholder() {
     <Loading>
       <div className="flex flex-col gap-3 px-3.5 pt-4" data-testid="site-contrib-loading">
         <Bone.Bar width={66} />
-        <Bone.Media className="h-[136px] w-full rounded-2xl" />
+        <Bone.Media className="h-[136px] w-full rounded-[12px]" />
         <Bone.Media className="h-[120px] w-full" />
       </div>
     </Loading>
@@ -85,12 +86,13 @@ export function ContribView({ handle, at, contrib }: { handle: string; at: strin
             {t('site.contrib.since', { date: joined, brand, count: contrib.publications })}
           </span>
         )}
-        <ul className="border-border grid grid-cols-3 rounded-2xl border" data-testid="site-contrib-numbers">
+        <ul className={cn(CARD, 'grid grid-cols-3')} data-testid="site-contrib-numbers">
           {nums.map((n, i) => (
             <li key={n.key} className={cn('border-border flex flex-col items-center gap-0.5 px-1.5 py-3',
               i % 3 !== 2 && 'border-r', i < 3 && 'border-b')} data-testid={`site-contrib-${n.key}`}>
-              <span className={cn('text-xl font-extrabold tabular-nums', n.tone === 'pass' && 'text-primary',
-                n.tone === 'gold' && 'text-qb-reward-foreground')}>{n.value}</span>
+              {/* Coloured only when there is something to count: a 0 is plain (as ㉑'s 待领奖品). */}
+              <span className={cn('text-xl font-extrabold tabular-nums', n.value !== '0' && n.tone === 'pass'
+                && 'text-primary', n.value !== '0' && n.tone === 'gold' && 'text-qb-reward-foreground')}>{n.value}</span>
               <span className="text-muted-foreground text-xs">{n.label}</span>
             </li>
           ))}
@@ -173,7 +175,7 @@ function Top({ handle, contrib }: { handle: string; contrib: SponsorContrib }) {
           </li>
         ))}
       </ol>
-      <Button asChild variant="outline" className="mx-3.5 my-2.5 h-11 rounded-full text-[15px] font-bold">
+      <Button asChild variant="outline" className={cn(OUTLINE_PILL, 'mx-3.5 my-2.5')}>
         <Link to={sitePath(handle, 'publications')} data-testid="site-contrib-all">
           {t('site.contrib.all', { count: contrib.publications })}
         </Link>

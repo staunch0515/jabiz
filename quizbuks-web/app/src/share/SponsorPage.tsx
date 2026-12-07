@@ -28,6 +28,7 @@ import { linkLanguageOf } from '../linkLanguage'
 import { APP } from '../messages'
 import { FileImage } from '../qb/FileImage'
 import { CoverPlaceholder } from '../qb/Illustrations'
+import { CARD } from './site/style'
 import { readFeed } from '../qb/play'
 import { useMainlandChina } from '../qb/region'
 import { Link, useLocation } from '../qb/router'
@@ -117,7 +118,7 @@ export function SponsorPage({ handle, signedIn = false, country = null }: { hand
         note={<span lang={shownIn} data-testid="sponsor-page-headline">{p.headline}</span>}
         actions={signedIn ? <SiteMenu handle={handle} company={p.company} country={country} at={at} />
           : <SignInButton path={path} />} />
-      <div className="bg-muted relative mx-[-2px] mt-3 h-[120px] overflow-hidden rounded-2xl"
+      <div className={cn(CARD, 'bg-muted relative mx-[-2px] mt-3 h-[120px] overflow-hidden')}
         data-testid="sponsor-page-cover-frame">
         {p.cover ? (
           <FileImage fileId={p.cover} variant="w640" alt="" className="absolute inset-0 size-full object-cover"
@@ -205,7 +206,7 @@ function SitePlaceholder() {
         <Bone.Circle className="size-[52px]" />
         <div className="flex flex-1 flex-col gap-1.5"><Bone.Bar width={50} title /><Bone.Bar width={70} /></div>
       </div>
-      <Bone.Media className="aspect-auto h-[120px] rounded-2xl" />
+      <Bone.Media className="aspect-auto h-[120px] rounded-[12px]" />
       <div className="flex justify-between gap-3">{Array.from({ length: 6 }, (_, i) => <Bone.Bar key={i} width={12} />)}</div>
       {Array.from({ length: 3 }, (_, i) => <Bone.Bar key={i} width={90 - i * 15} />)}
     </Loading>
