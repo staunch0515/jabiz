@@ -820,10 +820,6 @@ const en = {
     menu: 'Skills',
     menuHint: 'The nodes you have lit and what comes next',
     group: 'Learning',
-    intro: 'Pass quizzes to light the nodes. The platform\'s maps are everyone\'s; a Sponsor\'s map shows here once you have answered one of its quizzes.',
-    progress: '{{lit}} of {{nodes}} nodes lit',
-    by: 'By {{company}}',
-    empty: 'No maps yet.',
     notFound: 'This is not a map you can see.',
     back: 'All my maps',
     // Q122d (⑱ ⑱b): the skills page.
@@ -1753,10 +1749,6 @@ const zh: typeof en = {
     menu: '技能',
     menuHint: '已点亮的节点与下一步',
     group: '学习',
-    intro: '合格知识问答即可点亮节点。平台的图人人可见；发起方的图在你答过它的知识问答后出现在这里。',
-    progress: '已点亮 {{lit}} / {{nodes}} 个节点',
-    by: '{{company}} 的图',
-    empty: '还没有图。',
     notFound: '你看不到这张图。',
     back: '我的全部图',
     // Q122d（⑱ ⑱b）：技能页。
@@ -2685,10 +2677,6 @@ const ja: typeof en = {
     menu: 'スキル',
     menuHint: '点灯したノードと次のステップ',
     group: '学び',
-    intro: 'Quiz に合格するとノードが点灯します。プラットフォームのマップは誰でも見られます。主催者のマップは、その Quiz に回答するとここに表示されます。',
-    progress: '{{nodes}} 個中 {{lit}} 個のノードを点灯',
-    by: '{{company}} のマップ',
-    empty: 'まだマップはありません。',
     notFound: 'このマップは表示できません。',
     back: 'マイ知識マップ一覧',
     // Q122d（⑱ ⑱b）：スキルのページ。

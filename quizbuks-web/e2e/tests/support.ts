@@ -539,6 +539,21 @@ export async function openTakerArea(page: Page, area: TakerArea) {
 }
 
 /**
+ * Opens a row of the taker app's drawer (⑭; T1: Kudos is the drawer's `kudos`, sharing its `share`) from the home on a
+ * phone; a wide screen has no drawer and these rows no entry of the left column: their address.
+ */
+export async function openTakerDrawerRow(page: Page, row: 'kudos' | 'share', path: string) {
+  if (await page.getByTestId('head-avatar').count() === 0 && await takerArea(page, 'home').isVisible()) {
+    await takerArea(page, 'home').click()
+  }
+  if (await page.getByTestId('head-avatar').isVisible().catch(() => false)) {
+    await page.getByTestId('head-avatar').click()
+    return page.getByTestId(`drawer-${row}`).click()
+  }
+  return page.goto(`/taker${path}`)
+}
+
+/**
  * Opens the taker app's settings (Q113d-2): the drawer's "Settings" on a phone (from the home, which has the avatar);
  * a wide screen has no drawer, and the settings no entry of the left column: its address.
  */

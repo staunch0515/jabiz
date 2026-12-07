@@ -447,23 +447,21 @@ async ({ page, request }) => {
   await expectAccessible(page, 'app result (Q113d-1)')
 })
 
-test('My page and the settings at 390 px: a banner of 3:1, the picture of 93 px over its edge, the tabs of 53 px; the '
-  + 'settings\' rows of 46 and 58 px (Q113d-2, Q121f)', async ({ page, request }) => {
+test('The profile and the settings at 390 px: a banner of 120 px, the picture of 88 px over its edge by 44 px; the '
+  + 'settings\' rows of 46 and 58 px (T1 ⑮, Q121f)', async ({ page, request }) => {
   const me = await takerInJapan(request, 'Profile')
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page, '/taker/', me.email)
   await page.goto('/taker/account')
-  const banner = (await page.getByTestId('me-banner').boundingBox())!
+  const banner = (await page.getByTestId('profile-banner').boundingBox())!
   expect(banner.width, 'the banner spans the screen').toBeCloseTo(390, 0)
-  expect(banner.height, 'at 3:1').toBeCloseTo(130, 0)
-  const avatar = (await page.getByTestId('me-avatar').boundingBox())!
-  expect(avatar.width).toBeCloseTo(93, 0)
+  expect(banner.height, '⑮: 120 px').toBeCloseTo(120, 0)
+  const avatar = (await page.getByTestId('profile-avatar').boundingBox())!
+  expect(avatar.width).toBeCloseTo(88, 0)
   expect(avatar.x, '16 px in').toBeCloseTo(16, 0)
-  expect(banner.y + banner.height - avatar.y, 'over the banner\'s edge by 43 px').toBeCloseTo(43, 0)
-  await expect(page.getByTestId('me-joined')).toBeVisible()
-  const tab = page.locator('[data-slot="page-tab"][aria-current="page"]').first()
-  expect((await tab.boundingBox())!.height).toBeCloseTo(53, 0)
-  await expectAccessible(page, 'app my page (Q113d-2)')
+  expect(banner.y + banner.height - avatar.y, 'over the banner\'s edge by 44 px').toBeCloseTo(44, 0)
+  await expect(page.getByTestId('profile-meta')).toBeVisible()
+  await expectAccessible(page, 'app profile (T1 ⑮)')
 
   // The settings (Q121f, board ㉖): no search; a row of plain words is 46 px, one with its line of hint under it 58 px.
   await page.goto('/taker/settings')

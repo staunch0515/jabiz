@@ -2,13 +2,13 @@ import { CertificateDetailPage } from '../certificates/CertificateDetailPage'
 import { CertificatesPart } from '../certificates/CertificatesPart'
 import { Store, type LucideIcon } from 'lucide-react'
 import { CertificateIcon } from '../frame/icons'
-import { MePage } from '../frame/MePage'
 import '../frame/messages'
 import { TitleLead } from '../frame/PageLead'
 import { Redirect } from '../qb/router'
 import { StaffAccount } from '../staff/StaffAccount'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
+import { ProfilePage } from '../profile/ProfilePage'
 import { BlocksPart } from './account/BlocksPart'
 import { DeletionPart } from './account/DeletionPart'
 import { MailPart } from './account/MailPart'
@@ -55,7 +55,7 @@ function partOf(path: string): AccountPart | null | undefined {
  * "Me" and the parts of the account under it (U-70, U-71; Q56, F-F4; the boards of Q121f): the profile (㉗), sign-in
  * and security (㉙, a page per row under it), notifications (㉚), blocks and topics (㉛), the app's settings (㉜),
  * deleting the account (㉖b ㉖c), the certificates and the staff counter. The settings that lead here are
- * `frame/SettingsPage.tsx`; "Me" itself is `frame/MePage.tsx`.
+ * `frame/SettingsPage.tsx`; the profile itself (T1, ⑮) is `profile/ProfilePage.tsx`.
  */
 export function AccountPage({ path }: { path: string }) {
   if (path === ACCOUNT_DELETION_PATH) return <DeletionPart />
@@ -66,7 +66,7 @@ export function AccountPage({ path }: { path: string }) {
   if (row) return <SecurityRowPage row={row} />
   const part = partOf(path)
   if (part === undefined) return <Redirect to={ACCOUNT_PATH} />
-  if (part === null) return <MePage />
+  if (part === null) return <ProfilePage />
   switch (part) {
     case 'profile': return <ProfilePart />
     case 'security': return <SecurityPart />
