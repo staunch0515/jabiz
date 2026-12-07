@@ -302,14 +302,15 @@ function LiveRow({ row, now }: { row: PublicationRow; now: Date }) {
   )
   return (
     <RowLink to={publicationPath(row.publicationId)} data-testid="today-live-row" data-publication={row.publicationId}
-      className="hover:bg-accent/40 focus-visible:ring-ring grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5 px-[18px] py-4 outline-none focus-visible:ring-2 focus-visible:ring-inset">
-      <span className="truncate font-bold">{row.name}</span>
+      className="hover:bg-accent/40 focus-visible:ring-ring grid grid-cols-1 gap-x-4 gap-y-1.5 px-[18px] py-4 outline-none focus-visible:ring-2 focus-visible:ring-inset sm:grid-cols-[minmax(0,1fr)_auto]">
+      {/* S-4: narrow, the whole name on its line and the time under it (no 「…」 at 390). */}
+      <span className="font-bold break-words sm:truncate" data-testid="today-live-name">{row.name}</span>
       <span className="text-muted-foreground text-[13px]" data-testid="today-live-ends">
         {row.endAt && left !== null && (left === 0 ? t('today.live.endsToday', { time: shortTime(new Date(row.endAt), lang) })
           : t('today.live.ends', { date: shortDate(new Date(row.endAt), lang), count: n(left) }))}
       </span>
-      <span className="text-muted-foreground col-span-2 text-[13px]" data-testid="today-live-method">{line}</span>
-      <span className="col-span-2 flex flex-wrap gap-x-6 text-sm">
+      <span className="text-muted-foreground text-[13px] sm:col-span-2" data-testid="today-live-method">{line}</span>
+      <span className="flex flex-wrap gap-x-6 text-sm sm:col-span-2">
         {figure(t('today.live.starts'), n(row.starts))}
         {figure(t('today.live.passes'), n(row.passes))}
         {platform
@@ -333,7 +334,8 @@ function MoneyBlock({ wallet, loading, failed, onRetry }: {
   const { kudos } = useShellState()
   const movements = useQuery({ queryKey: [...AI_CREDIT_QUERY, 'movements', 'today'], retry: false,
     queryFn: () => readAiCreditMovements(0, 50) })
-  const share = movements.data ? aiCreditShare(movements.data.items) : null
+  // S-4 (D1): the AI credit is always on the line, 「还剩 0%」 when nothing was bought (or it ran out).
+  const share = movements.data ? aiCreditShare(movements.data.items) ?? 0 : null
   const n = (value: number) => value.toLocaleString(lang)
   return (
     <Block title={t('today.money.title')} testId="today-money" loading={loading} failed={failed} onRetry={onRetry}

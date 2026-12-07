@@ -27,6 +27,7 @@ const en = {
       notStarted: 'Not started yet',
       inReview: 'In review',
       draft: 'Draft',
+      ready: 'Ready to submit',
       paused: 'Paused',
       prizesLeft: '{{left}} of {{max}} prizes left',
       /** Q119p (S10): the prize named (「试饮装还剩 38 / 50 份」). */
@@ -154,6 +155,7 @@ const zh: typeof en = {
       notStarted: '还没开始',
       inReview: '审核中',
       draft: '草稿',
+      ready: '可以提交',
       paused: '已暂停',
       prizesLeft: '奖品还剩 {{left}} / {{max}} 份',
       namedLeft: '{{prize}}还剩 {{left}} / {{max}} 份',
@@ -280,6 +282,7 @@ const ja: typeof en = {
       notStarted: 'まだ始まっていません',
       inReview: '審査中',
       draft: '下書き',
+      ready: '提出できます',
       paused: '一時停止中',
       prizesLeft: '景品の残り {{left}} / {{max}}',
       namedLeft: '{{prize}}の残り {{left}} / {{max}}',

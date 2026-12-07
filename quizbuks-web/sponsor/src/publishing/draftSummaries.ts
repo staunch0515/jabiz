@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { useVersionName } from './naming'
 import { SPONSOR } from '../messages'
 import { pickText, type I18nText } from '../qb/legal'
 import { formatKudos } from '../qb/kudos'
@@ -42,6 +43,13 @@ export interface SummaryFacts {
  * 「还没设：开始和截止」, 「点亮「茶山」的「…」（23 人在等）；奖励在上一节」, 「不开分享奖励 · 不用共享视频」,
  * 「按条件计费的项目 3 个（…），提交时算出金额；平台还没开始收」. The check's section has none.
  */
+/** A tier's scores as the board writes them: 「40–50」, or one number when it is one score (「4」). */
+export function scoreRange(from: string | number, to: string | number): string {
+  const a = String(from).trim()
+  const b = String(to).trim()
+  return a === b ? a : `${a}–${b}`
+}
+
 export function useDraftSummaries() {
   const { t, i18n } = useTranslation(SPONSOR)
   const lang = i18n.language
@@ -49,12 +57,13 @@ export function useDraftSummaries() {
   const when = (iso: string) => new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', hour: '2-digit',
     minute: '2-digit', hour12: false }).format(new Date(iso))
   const language = (code: string) => t(`publishing.missing.languages.${code}`, { defaultValue: code })
+  const versionName = useVersionName()
 
   return (facts: SummaryFacts): Record<DraftSection, string | null> => {
     const { form } = facts
     const quiz = !form.quizId || !facts.quizTitle ? t('publishing.sectionLine.noQuiz')
       : [
-        t('publishing.sectionLine.quizTitle', { title: facts.quizTitle, version: facts.versionLabel ?? '' }).trim(),
+        t('publishing.sectionLine.quizTitle', { title: facts.quizTitle, version: facts.versionLabel ? versionName(facts.versionLabel) : '' }).trim(),
         facts.questionCount != null
           ? (facts.points != null
             ? t('publishing.sectionLine.questionsPoints', { count: facts.questionCount, points: facts.points })
@@ -92,7 +101,9 @@ export function useDraftSummaries() {
     const reward = rewardUnset.length > 0 ? t('publishing.sectionLine.notSet', { items: join(rewardUnset) })
       : [
         t(`publishing.sectionLine.methods.${facts.rewardMethod}`, { defaultValue: facts.rewardMethod }),
-        ...tiers.map((tier) => t('publishing.sectionLine.tier', { from: tier.fromScore, to: tier.toScore,
+        // S-4: a tier that gives nothing is left out; a single score is one number (「4 分得 50 学分」, S11).
+        ...tiers.filter((tier) => Number(tier.reward || '0') > 0).map((tier) => t(prize ? 'publishing.sectionLine.tier'
+          : 'publishing.sectionLine.tierAmount', { range: scoreRange(tier.fromScore, tier.toScore),
           reward: prize ? t(facts.worth ? 'publishing.sectionLine.prizeWorth' : 'publishing.sectionLine.prizeOne', {
             prize: form.prizeName.trim() || t('publishing.sectionLine.prize'), amount: formatKudos(tier.reward || '0') })
             : formatKudos(tier.reward || '0') })),

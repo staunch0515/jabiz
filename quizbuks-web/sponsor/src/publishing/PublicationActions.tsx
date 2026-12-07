@@ -1,6 +1,10 @@
-import { Button, ConfirmDialog, notify } from '@jabiz/ui'
+import {
+  Button, ConfirmDialog, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, notify,
+} from '@jabiz/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy, Link2, Pause, Play, QrCode, Trash2, Undo2 } from 'lucide-react'
+import {
+  ChartColumn, Copy, Download, Ellipsis, Eye, Link2, Network, Pause, Play, QrCode, ReceiptText, Trash2, Undo2,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
@@ -18,7 +22,11 @@ import {
 import { PUBLICATIONS_PATH, PUBLICATIONS_QUERY, shareLink } from './paths'
 import { readVersion } from '../content/api'
 import { PublicationQrDialog } from './PublicationQrDialog'
-import { CopyDialog, ExportSettingsButton } from './PublicationTransfer'
+import { CopyDialog, useExportSettings } from './PublicationTransfer'
+import { analyticsPath } from '../analytics/api'
+import { previewOfPublication } from '../preview/paths'
+import { transactionsOf } from '../transactions/api'
+import { treePathOf } from '../tree/api'
 
 /**
  * The language of the publication's quiz (Q59b), which its links carry: its version's. Null while it is read, or
@@ -58,8 +66,10 @@ export function PublicationActions({ publication, revision, disabled, onStale }:
   const queryClient = useQueryClient()
   const [copying, setCopying] = useState(false)
   const [showingQr, setShowingQr] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const can = actionsOf(publication.status, publication.pausedBy, publication.endReason)
   const id = publication.publicationId
+  const exporting = useExportSettings(id)
   // Q73b: the links carry the publication's main language when it offers several of its version's.
   const versionLanguage = usePublicationLanguage(publication.versionId)
   const language = publication.languages[0] ?? versionLanguage
@@ -83,7 +93,14 @@ export function PublicationActions({ publication, revision, disabled, onStale }:
   )
 
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label={t('publishing.actions.label')}>
+    // S-4 (board S12): the head's buttons — 「分享与二维码」, the state's change (暂停 / 恢复 / 撤回), and the rest in 「···」.
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('publishing.actions.label')}>
+      {shareable && (
+        <Button variant="outline" data-testid="publication-qr" onClick={() => setShowingQr(true)}>
+          <QrCode aria-hidden />
+          {t('publishing.actions.shareQr')}
+        </Button>
+      )}
       {can.withdraw && (
         <ConfirmDialog title={t('publishing.actions.withdrawTitle')} description={t('publishing.actions.withdrawText')}
           confirmLabel={t('publishing.actions.withdraw')} cancelLabel={t('common.cancel')}
@@ -117,38 +134,63 @@ export function PublicationActions({ publication, revision, disabled, onStale }:
             </Button>
           } />
       )}
-      {shareable && (
-        <Button variant="outline" data-testid="publication-share" onClick={() => void copyShareLink(id, language, t)}>
-          <Link2 aria-hidden />
-          {t('publishing.actions.share')}
-        </Button>
-      )}
-      {shareable && (
-        <Button variant="outline" data-testid="publication-qr" onClick={() => setShowingQr(true)}>
-          <QrCode aria-hidden />
-          {t('publishing.actions.qr')}
-        </Button>
-      )}
-      {can.copy && (
-        <Button variant="outline" disabled={disabled} data-testid="publication-copy" onClick={() => setCopying(true)}>
-          <Copy aria-hidden />
-          {t('publishing.actions.copy')}
-        </Button>
-      )}
-      <ExportSettingsButton publicationId={id} />
-      {can.delete && (
-        <ConfirmDialog destructive title={t('publishing.actions.deleteTitle')}
-          description={t('publishing.actions.deleteText')} confirmLabel={t('publishing.actions.delete')}
-          cancelLabel={t('common.cancel')}
-          onConfirm={() => change(() => deletePublication(id, revision), t('publishing.actions.deleted'),
-            () => navigate(PUBLICATIONS_PATH))}
-          trigger={
-            <Button variant="outline" disabled={disabled} data-testid="publication-delete">
-              <Trash2 aria-hidden />
-              {t('publishing.actions.delete')}
-            </Button>
-          } />
-      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="icon" className="rounded-full" aria-label={t('publishing.actions.more')}
+            data-testid="publication-more">
+            <Ellipsis aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem data-testid="preview-open" onSelect={() => navigate(previewOfPublication(id))}>
+            <Eye aria-hidden />{t('preview.open')}
+          </DropdownMenuItem>
+          {shareable && (
+            <DropdownMenuItem data-testid="publication-share" onSelect={() => void copyShareLink(id, language, t)}>
+              <Link2 aria-hidden />{t('publishing.actions.share')}
+            </DropdownMenuItem>
+          )}
+          {can.copy && (
+            <DropdownMenuItem data-testid="publication-copy" disabled={disabled} onSelect={() => setCopying(true)}>
+              <Copy aria-hidden />{t('publishing.actions.copyNew')}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem data-testid="publication-export" disabled={exporting.isPending}
+            onSelect={() => exporting.mutate()}>
+            <Download aria-hidden />{t('publishing.transfer.export')}
+          </DropdownMenuItem>
+          {publication.status !== 'PENDING_REVIEW' && (
+            <>
+              <DropdownMenuItem data-testid="publication-analytics-link" onSelect={() => navigate(analyticsPath(id))}>
+                <ChartColumn aria-hidden />{t('analytics.publication.link')}
+              </DropdownMenuItem>
+              <DropdownMenuItem data-testid="publication-transactions" onSelect={() => navigate(transactionsOf(id))}>
+                <ReceiptText aria-hidden />{t('transactions.publicationLink')}
+              </DropdownMenuItem>
+              {publication.treeNodeId && (
+                <DropdownMenuItem data-testid="publication-tree"
+                  onSelect={() => navigate(treePathOf(publication.treeNodeId!))}>
+                  <Network aria-hidden />{t('tree.onTree')}
+                </DropdownMenuItem>
+              )}
+            </>
+          )}
+          {can.delete && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem data-testid="publication-delete" variant="destructive" disabled={disabled}
+                onSelect={() => setDeleting(true)}>
+                <Trash2 aria-hidden />{t('publishing.actions.delete')}
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <ConfirmDialog destructive open={deleting} onOpenChange={setDeleting} title={t('publishing.actions.deleteTitle')}
+        description={t('publishing.actions.deleteText')} confirmLabel={t('publishing.actions.delete')}
+        cancelLabel={t('common.cancel')}
+        onConfirm={() => change(() => deletePublication(id, revision), t('publishing.actions.deleted'),
+          () => navigate(PUBLICATIONS_PATH))} />
       {copying && <CopyDialog publication={publication} open onOpenChange={setCopying} />}
       {showingQr && (
         <PublicationQrDialog publicationId={id} language={language} languages={publication.languages}

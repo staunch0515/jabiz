@@ -132,7 +132,7 @@ function server({ status = 'APPROVED', intro = '一家在云岭的小茶舍', co
       case '/api/queries/qb.sponsor.ai-credit-movements':
         return page(movements)
       case '/api/dictionaries/urn:jabiz:dict:quizbuks:reward-method':
-        return json(200, [{ code: 'PLATFORM', label: '平台支付学分' }, { code: 'OFFLINE_REDEEM', label: '到店兑换奖品' }])
+        return json(200, [{ code: 'PLATFORM', label: '平台支付 Kudos' }, { code: 'OFFLINE_REDEEM', label: '发起方线下兑付' }])
       default:
         if (path.startsWith('/api/datasets/')) return json(200, { items: [] })
         if (path.startsWith('/api/queries/')) return page([])

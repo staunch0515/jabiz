@@ -190,7 +190,8 @@ describe('the skill maps (S13)', () => {
     window.history.replaceState(null, '', '/skills')
     render(<App />)
     const tabs = await screen.findAllByTestId('skill-map-tab')
-    expect(tabs.map((tab) => tab.textContent)).toEqual(['Tea guests · 3 nodes', 'Tea mountain · 32 nodes'])
+    // S-4: the count is of the version shown (w1 has one point), not the list's summary.
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['Tea guests · 3 nodes', 'Tea mountain · 1 node'])
     expect(tabs[0]).toHaveAttribute('aria-pressed', 'true')
     expect(await screen.findByTestId('page-tab-count-maps')).toHaveTextContent('2 / 10')
     expect(await screen.findByTestId('page-tab-count-achievements')).toHaveTextContent('2')

@@ -19,7 +19,7 @@ const rows = (items: Record<string, unknown>[]) =>
   json(200, { items: items.map((attributes, i) => ({ id: String(i), version: 1, attributes })), offset: 0, limit: 100 })
 
 const DRAFT = {
-  publicationId: 'p4', publisherKind: 'SPONSOR', publisherId: 'u2', quizId: 'q1', versionId: 'v3', versionLabel: '第 3 版',
+  publicationId: 'p4', publisherKind: 'SPONSOR', publisherId: 'u2', quizId: 'q1', versionId: 'v3', versionLabel: 'v1.2',
   name: '遮阴树与生物多样性 · 第 4 期', regions: 'JP,CN', startAt: null, endAt: null, timeLimitSec: 300, passScore: 40,
   budgetCap: null, maxWinners: null, fullScore: 50, maxReward: null, maxSpend: null, tierCount: 0, status: 'DRAFT',
   rejectReason: null, rejectCode: null, revision: 3, editedAt: '2026-12-02T04:52:00Z', languages: 'zh,ja,en',
@@ -70,13 +70,13 @@ function server() {
       case '/api/dictionaries/urn:jabiz:dict:quizbuks:region':
         return json(200, [{ code: 'JP', label: '日本' }, { code: 'CN', label: '中国' }])
       case '/api/dictionaries/urn:jabiz:dict:quizbuks:reward-method':
-        return json(200, [{ code: 'PLATFORM', label: '平台支付学分' }, { code: 'OFFLINE_REDEEM', label: '到店兑换' }])
+        return json(200, [{ code: 'PLATFORM', label: '平台支付 Kudos' }, { code: 'OFFLINE_REDEEM', label: '发起方线下兑付' }])
       case '/api/queries/qb.sponsor.quiz-versions':
-        return json(200, { items: [{ versionId: 'v3', versionNo: 3, label: '第 3 版', title: '一片叶子背后的山',
+        return json(200, { items: [{ versionId: 'v3', versionNo: 3, label: 'v1.2', title: '一片叶子背后的山',
           questionCount: 10, fullScore: 50, versionedAt: '2026-11-20T00:00:00Z', contentHash: 'h', languages: 'zh,ja,en',
           language: 'zh' }], offset: 0, limit: 100 })
       case '/api/queries/qb.sponsor.quizzes':
-        return json(200, { items: [{ quizId: 'q1', title: '一片叶子背后的山', versionLabel: '第 3 版', latestVersionNo: 3,
+        return json(200, { items: [{ quizId: 'q1', title: '一片叶子背后的山', versionLabel: 'v1.2', latestVersionNo: 3,
           status: 'VERSIONED' }], offset: 0, limit: 20, total: 1 })
       case '/api/queries/qb.sponsor.tree-bindable-nodes':
         return json(200, { items: [{ treeId: 'tea', ownerKind: 'SPONSOR', subjectKind: 'TAKER',

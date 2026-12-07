@@ -520,10 +520,12 @@ export async function readPublication(publicationId: string): Promise<Publicatio
 export async function readLatestPublicationOf(quizId: string): Promise<PublicationDetail | null> {
   const page = await unwrap(api.POST('/api/datasets/{resourceId}/query', {
     params: { path: { resourceId: PUBLISHING_DATASET.publication } },
-    body: { limit: 1, filters: [{ field: 'quizId', op: 'eq', value: quizId }],
+    body: { limit: 10, filters: [{ field: 'quizId', op: 'eq', value: quizId }],
       sorts: [{ field: 'publicationId', asc: false }] },
   }))
-  const row = page.items?.[0]
+  // S-4 (A14): the newest one that has a pass mark (a newer draft may not have one yet), else the newest.
+  const items = page.items ?? []
+  const row = items.find((item) => (item.attributes as Row | undefined)?.passScore != null) ?? items[0]
   if (!row) return null
   return { publication: toPublication((row.attributes ?? {}) as Row), tiers: toTiers(await readTierRows(String(row.id))) }
 }

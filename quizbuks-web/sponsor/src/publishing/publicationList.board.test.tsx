@@ -20,15 +20,15 @@ const base = { regions: 'JP', starts: 0, completions: 0, passes: 0, winners: 0, 
   fundsShort: false, budgetCap: null, maxSpend: null, rejectReason: null, rejectCode: null, rewardMethod: 'PLATFORM',
   editedAt: '2026-11-30T03:00:00Z', startAt: null, endAt: null }
 const ROWS = [
-  { ...base, publicationId: 'p3', name: '一片叶子背后的山', quizTitle: '一片叶子背后的山', versionLabel: '第 3 版',
+  { ...base, publicationId: 'p3', name: '一片叶子背后的山', quizTitle: '一片叶子背后的山', versionLabel: 'v1.2',
     status: 'LIVE', rewardMethod: 'OFFLINE_REDEEM', prizeName: '试饮装', completions: 41, passes: 12, winners: 12,
     maxWinners: 50, startAt: '2026-11-26T01:00:00Z', endAt: '2099-12-02T11:00:00Z' },
-  { ...base, publicationId: 'p5', name: '台地茶和古树茶，喝得出来吗', quizTitle: '台地茶与古树茶', versionLabel: '第 2 版',
+  { ...base, publicationId: 'p5', name: '台地茶和古树茶，喝得出来吗', quizTitle: '台地茶与古树茶', versionLabel: 'v1.1',
     status: 'LIVE', completions: 12, passes: 7, budgetCap: '5000', spent: '420', startAt: '2026-11-20T01:00:00Z',
     endAt: '2099-12-22T11:00:00Z' },
-  { ...base, publicationId: 'p6', name: '秋茶上市：滇红的三种喝法', quizTitle: '滇红的三种喝法', versionLabel: '第 1 版',
+  { ...base, publicationId: 'p6', name: '秋茶上市：滇红的三种喝法', quizTitle: '滇红的三种喝法', versionLabel: 'v1.0',
     status: 'SCHEDULED', budgetCap: '3000', startAt: '2099-12-05T01:00:00Z', endAt: '2099-12-20T11:00:00Z' },
-  { ...base, publicationId: 'p4', name: '遮阴树与生物多样性 · 第 4 期', quizTitle: '一片叶子背后的山', versionLabel: '第 3 版',
+  { ...base, publicationId: 'p4', name: '遮阴树与生物多样性 · 第 4 期', quizTitle: '一片叶子背后的山', versionLabel: 'v1.2',
     status: 'DRAFT', treeName: name('茶山'), nodeName: name('遮阴树与生物多样性'), waiting: 23 },
   { ...base, publicationId: 'p7', name: '冷泡入门', quizTitle: null, versionLabel: null, status: 'DRAFT',
     rewardMethod: 'OFFLINE_REDEEM', editedAt: '2026-11-21T03:00:00Z' },
@@ -67,7 +67,7 @@ function server() {
         reviewStatus: 'APPROVED', revision: 1 } }], offset: 0, limit: 100 })
     }
     if (path === '/api/dictionaries/urn:jabiz:dict:quizbuks:reward-method') {
-      return json(200, [{ code: 'PLATFORM', label: '平台支付学分' }, { code: 'OFFLINE_REDEEM', label: '到店兑换' }])
+      return json(200, [{ code: 'PLATFORM', label: '平台支付 Kudos' }, { code: 'OFFLINE_REDEEM', label: '发起方线下兑付' }])
     }
     if (path === '/api/dictionaries/urn:jabiz:dict:quizbuks:region') return json(200, [{ code: 'JP', label: '日本' }])
     if (path === '/api/queries/qb.sponsor.publications') {

@@ -1,6 +1,6 @@
 import { ApiError, i18n } from '@jabiz/client'
 import { Button, cn, Input, notify, Skeleton, Textarea } from '@jabiz/ui'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
@@ -81,11 +81,19 @@ export function SkillsPage() {
     navigate(`${MAP_PATH}?map=${encodeURIComponent(map.treeId)}`)
   }
   const atLimit = max != null && own.length >= max
+  // S-4 (S13 「茶山 · 32 个点」): a tab counts the points of the version its editor opens (the draft being changed, else
+  // the one in effect), the same read as the editor's; the list's count until it is read.
+  const startNodes = useQueries({ queries: own.map((map) => {
+    const version = startingVersion(map)
+    return { queryKey: [...SKILLS_QUERY, 'version', version], queryFn: () => readSkillVersion(version!),
+      enabled: !!version }
+  }) })
 
   const tabs = (
     <>
-      {own.map((map) => {
+      {own.map((map, i) => {
         const on = map.treeId === chosen?.treeId
+        const points = startNodes[i]?.data?.length ?? map.nodes
         return (
           // The chosen pill is not an outline one: its dark-mode background would cover the ink colour.
           <Button key={map.treeId} type="button" variant={on ? 'default' : 'outline'} aria-pressed={on}
@@ -93,7 +101,7 @@ export function SkillsPage() {
             data-tree={map.treeId} onClick={() => choose(map)}
             className={cn('h-9.5 rounded-full px-3.5 text-sm font-bold',
               on && 'bg-foreground text-background hover:bg-foreground/90 border-foreground border')}>
-            {t('skills.mapTab', { name: shown(map.name, t('tree.edit.unnamed')), count: map.nodes })}
+            {t('skills.mapTab', { name: shown(map.name, t('tree.edit.unnamed')), count: points })}
           </Button>
         )
       })}

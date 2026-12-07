@@ -5,6 +5,7 @@ import { ArrowRightLeft, Layers, Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { readVersions } from '../content/api'
 import { quizPath, versionsQuery } from '../content/paths'
+import { versionNo } from './naming'
 import { SPONSOR } from '../messages'
 import { problemText } from '../qb/problems'
 import { Link } from '../qb/router'
@@ -66,10 +67,10 @@ export function VersionNotice({ publication, disabled, onStale }: {
   if (pending) {
     offer = (
       <span className="flex flex-wrap items-center gap-2" data-testid="publication-switch-pending">
-        <span>{t('publishing.version.pending', { label: pending, current: versionLabel,
+        <span>{t('publishing.version.pending', { label: versionNo(pending), current: versionNo(versionLabel),
           time: publication.pendingSince ? formatDateTime(publication.pendingSince) : '' })}</span>
-        <ConfirmDialog title={t('publishing.version.withdrawTitle', { label: pending })}
-          description={t('publishing.version.withdrawText', { current: versionLabel })}
+        <ConfirmDialog title={t('publishing.version.withdrawTitle', { label: versionNo(pending) })}
+          description={t('publishing.version.withdrawText', { current: versionNo(versionLabel) })}
           confirmLabel={t('publishing.version.withdraw')} cancelLabel={t('common.cancel')}
           onConfirm={() => change(() => withdrawSwitch(publicationId, revision), t('publishing.version.withdrawn'))}
           trigger={
@@ -83,16 +84,16 @@ export function VersionNotice({ publication, disabled, onStale }: {
   } else if (newer && canSwitch && newer.fullScore === fullScore) {
     offer = (
       <span className="flex flex-wrap items-center gap-2" data-testid="publication-version-newer">
-        <span>{t('publishing.version.newerSwitch', { label: newer.label, current: versionLabel })}</span>
-        <ConfirmDialog title={t('publishing.version.switchTitle', { label: newer.label })}
-          description={t('publishing.version.switchText', { label: newer.label, current: versionLabel })}
-          confirmLabel={t('publishing.version.switch', { label: newer.label })} cancelLabel={t('common.cancel')}
+        <span>{t('publishing.version.newerSwitch', { label: versionNo(newer.label), current: versionNo(versionLabel) })}</span>
+        <ConfirmDialog title={t('publishing.version.switchTitle', { label: versionNo(newer.label) })}
+          description={t('publishing.version.switchText', { label: versionNo(newer.label), current: versionNo(versionLabel) })}
+          confirmLabel={t('publishing.version.switch', { label: versionNo(newer.label) })} cancelLabel={t('common.cancel')}
           onConfirm={() => change(() => switchVersion(publicationId, newer.versionId, revision),
-            t('publishing.version.switchSent', { label: newer.label }))}
+            t('publishing.version.switchSent', { label: versionNo(newer.label) }))}
           trigger={
             <Button size="sm" disabled={disabled} data-testid="publication-switch">
               <ArrowRightLeft aria-hidden />
-              {t('publishing.version.switch', { label: newer.label })}
+              {t('publishing.version.switch', { label: versionNo(newer.label) })}
             </Button>
           } />
       </span>
@@ -102,8 +103,8 @@ export function VersionNotice({ publication, disabled, onStale }: {
     offer = (
       <span data-testid="publication-version-newer">
         {canSwitch
-          ? t('publishing.version.otherScore', { label: newer.label, newFullScore: newer.fullScore, fullScore })
-          : t('publishing.version.newer', { label: newer.label })}{' '}
+          ? t('publishing.version.otherScore', { label: versionNo(newer.label), newFullScore: newer.fullScore, fullScore })
+          : t('publishing.version.newer', { label: versionNo(newer.label) })}{' '}
         {openQuiz}
       </span>
     )
@@ -113,7 +114,7 @@ export function VersionNotice({ publication, disabled, onStale }: {
       data-newer={!!newer || undefined}>
       <Layers aria-hidden />
       <AlertDescription className="text-current flex flex-col gap-2">
-        <span>{t('publishing.version.uses', { label: versionLabel })}</span>
+        <span>{t('publishing.version.uses', { label: versionNo(versionLabel) })}</span>
         {offer}
         {!pending && (publication.switchRejectReason || publication.switchRejectCode) && (
           <span data-testid="publication-switch-rejected">

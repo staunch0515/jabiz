@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { QB } from '../qb/messages'
 import { Link, navigate, Redirect, useLocation } from '../qb/router'
-import { treePathOf } from '../tree/api'
 import '../tree/messages'
 import { conditionsQuery, feeQuoteQuery, formOf, prepaymentsQuery, readConditions, readEntryFeesCollected, readFeeQuote,
   readPublicationPrepayments, REGIONS,
@@ -14,9 +13,7 @@ import { conditionsQuery, feeQuoteQuery, formOf, prepaymentsQuery, readCondition
 import { formatKudos } from '../qb/kudos'
 import { NEW_PUBLICATION, publicationPath, publicationQuery, PUBLICATIONS_PATH, PUBLICATIONS_QUERY,
   type PageOfPublicationTab } from './paths'
-import { analyticsPath } from '../analytics/api'
 import '../analytics/messages'
-import { transactionsOf } from '../transactions/api'
 import '../transactions/messages'
 import { DigitalPoolSection } from './DigitalPool'
 import { InvitationsRow } from '../scholars/invitations/InvitationsRow'
@@ -41,8 +38,8 @@ import { VideoUseSection } from '../videouses/VideoUseSection'
 import '../sharedvideos/messages'
 import { MainlandNotice, reachesMainland, StatusBadge, SummaryBlock, useEndReasonLabel, useRegionLabel, useVersionOf,
   type SummaryValues } from './shared'
-import { PreviewButton } from '../preview/PreviewButton'
-import { previewOfPublication } from '../preview/paths'
+import { EditorLanguageProvider, LanguageSwitch } from '../editor/EditorLanguage'
+import type { ContentLanguage } from '../qb/api'
 import { VersionNotice } from './VersionNotice'
 
 /** The way back to the list, above a publication's title. */
@@ -122,6 +119,9 @@ type ViewSection = (typeof VIEW_SECTIONS)[number]
 const SECTION_OF_TAB: Record<PageOfPublicationTab, ViewSection> = { overview: 'live', questions: 'quiz',
   rewards: 'reward', audience: 'audience', share: 'share', fees: 'fees' }
 
+/** A frozen page has no texts to do in any language. */
+const NOTHING_LEFT: Partial<Record<ContentLanguage, number>> = {}
+
 /** A submitted publication: frozen (D-Q4-2), shown as it is with what can still be done in its state. */
 function PublicationView({ detail, stale, onStale, tab }: {
   detail: PublicationDetail
@@ -148,6 +148,8 @@ function PublicationView({ detail, stale, onStale, tab }: {
     conditions: conditions.data,
   }
   const id = publication.publicationId
+  const versionLanguage = usePublicationLanguage(publication.versionId)
+  const baseLanguage = (publication.languages[0] ?? versionLanguage ?? 'zh') as ContentLanguage
   const [now] = useState(() => new Date())
   const whenLabel = useWhenLabel()
   const summaries = usePublicationLines(detail, version, conditions.data)
@@ -166,6 +168,8 @@ function PublicationView({ detail, stale, onStale, tab }: {
   })
   return (
     <div data-testid="publication-view" data-status={publication.status} data-tab={open ?? ''}>
+      {/* S-4 (S12): the head's language switch; the start page Takers see follows it. */}
+      <EditorLanguageProvider base={baseLanguage} others={publication.languages as ContentLanguage[]} left={NOTHING_LEFT}>
       <PageContent>
         <PageHeader breadcrumb={<Breadcrumb />}
           // Q119v (S12, A12): the state and its time on the title's line (「… · 第 3 期 · 进行中 · 今天 20:00 截止」).
@@ -175,7 +179,13 @@ function PublicationView({ detail, stale, onStale, tab }: {
               <StatusBadge status={publication.status} startAt={publication.startAt} endAt={publication.endAt}
                 when={whenLabel(whenOf(publication, now))} />
             </span>
-          </span>} />
+          </span>}
+          // S-4 (board S12): 语言 + 分享与二维码 + 暂停 + ···, the rest in 「···」.
+          actions={<div className="flex flex-wrap items-center gap-2" data-testid="publication-head-actions">
+            <LanguageSwitch />
+            <PublicationActions publication={publication} revision={publication.revision} disabled={stale}
+              onStale={onStale} />
+          </div>} />
         {/* Q119v (S12, A10–A11): three columns on wide screens — the sections' outline and the note on the left, the
             sections, the actions and the start page Takers see on the right. Narrow, the outline is a row of chips and
             实况 comes before the actions. */}
@@ -183,8 +193,11 @@ function PublicationView({ detail, stale, onStale, tab }: {
           data-testid="publication-columns">
           <div className="flex flex-col gap-4 lg:sticky lg:top-16" data-testid="publication-outline-column">
             {/* Q119c: the page's sections, the live figures first (S12); nothing to mark on a page that cannot change. */}
-            <SectionOutline sections={sections} open={open} onOpen={(key) => setOpen(key as ViewSection)} plain chips />
-            <p className="text-muted-foreground text-sm max-lg:hidden" data-testid="publication-frozen-note">
+            {/* S-4: narrow, no outline (the sections below are its rows), only the note. */}
+            <div className="max-lg:hidden">
+              <SectionOutline sections={sections} open={open} onOpen={(key) => setOpen(key as ViewSection)} plain />
+            </div>
+            <p className="text-muted-foreground text-sm" data-testid="publication-frozen-note">
               {publication.status === 'PENDING_REVIEW' ? t('publishing.detail.inReview') : t('publishing.detail.frozen')}
             </p>
           </div>
@@ -256,37 +269,15 @@ function PublicationView({ detail, stale, onStale, tab }: {
               </SectionCard>
         ))}
           </div>
+          {/* S-4 (S12): the right column is the start page Takers see (after the sections on narrow screens); the actions
+              are in the head. */}
           <aside aria-label={t('publishing.tabs.aside')} data-testid="publication-aside"
-            className="bg-card text-card-foreground flex flex-col gap-3 rounded-lg border p-4 lg:sticky lg:top-16">
-            <p className="text-muted-foreground text-sm lg:hidden">
-              {publication.status === 'PENDING_REVIEW' ? t('publishing.detail.inReview') : t('publishing.detail.frozen')}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <PreviewButton to={previewOfPublication(id)} />
-              <PublicationActions publication={publication} revision={publication.revision} disabled={stale}
-                onStale={onStale} />
-            </div>
-            {publication.status !== 'PENDING_REVIEW' && (
-              // Q119p (S12): buttons, not loose links (no-loose-text-links).
-              <nav aria-label={t('publishing.tabs.links')} className="flex flex-wrap gap-2">
-                <Button asChild variant="outline" size="sm">
-                  <Link to={analyticsPath(id)} data-testid="publication-analytics-link">{t('analytics.publication.link')}</Link>
-                </Button>
-                <Button asChild variant="outline" size="sm">
-                  <Link to={transactionsOf(id)} data-testid="publication-transactions">{t('transactions.publicationLink')}</Link>
-                </Button>
-                {publication.treeNodeId && (
-                  <Button asChild variant="outline" size="sm">
-                    <Link to={treePathOf(publication.treeNodeId)} data-testid="publication-tree">{t('tree.onTree')}</Link>
-                  </Button>
-                )}
-              </nav>
-            )}
-            {/* Q119s (S12): the start page Takers see, in the right column (after the sections on narrow screens). */}
-            {live && <StartPagePanel publication={publication} className="mt-2" />}
+            className="flex flex-col gap-3 lg:sticky lg:top-16">
+            {live && <StartPagePanel publication={publication} />}
           </aside>
         </div>
       </PageContent>
+      </EditorLanguageProvider>
     </div>
   )
 }
