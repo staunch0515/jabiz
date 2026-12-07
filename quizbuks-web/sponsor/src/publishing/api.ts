@@ -2025,3 +2025,18 @@ export function passDigitsOf(text: string): string | null {
   const digits = text.replace(/[\s-]/g, '')
   return /^\d{6}$/.test(digits) ? digits : null
 }
+
+/** Q119s (S12 「9 份已领 · 3 份等你确认」): of one publication's prizes won by a pass, handed over and claimed. */
+export interface PublicationPrizes {
+  collected: number
+  waiting: number
+}
+
+export const publicationPrizesQuery = (publicationId: string) => ['qb', 'publication-prizes', publicationId] as const
+
+export async function readPublicationPrizes(publicationId: string): Promise<PublicationPrizes> {
+  const page = await runQuery<Record<string, unknown>>(PUBLISHING_TEMPLATE.publicationPrizes,
+    { params: { publicationId }, limit: 1 })
+  const row = page.items[0] ?? {}
+  return { collected: Number(row.collected ?? 0), waiting: Number(row.waiting ?? 0) }
+}

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { formatKudos } from '../qb/kudos'
@@ -63,6 +64,17 @@ export interface ViewFacts {
 }
 
 /**
+ * Q119s (S12): what a share earns the sharer, as the 分享与推广 line and the 推荐 table both say it: a prize collected
+ * or sent (「试饮装 1 份」, the prize's name, else 奖品), otherwise the Kudos of the referral reward.
+ */
+export function referralRewardText(t: TFunction, publication: Pick<Publication, 'prizeName'>,
+  referral: { method: string; amount: unknown }): string {
+  return referral.method === 'OFFLINE_REDEEM' || referral.method === 'DIGITAL_PRIZE'
+    ? t('publishing.sectionLine.prizeOne', { prize: publication.prizeName?.trim() || t('publishing.sectionLine.prize') })
+    : formatKudos(referral.amount)
+}
+
+/**
  * Q119p (board S12): the lines of a submitted publication's sections where they differ from a draft's —
  * 「中文、日文、英文都有」, 「11月26日 10:00 开始 · 12月2日 20:00 截止」, 「点亮「茶山」的古茶树、海拔与气候、采摘季节 · 成就「古树茶寻访者」」,
  * 「分享奖励开：朋友 7 天内合格，分享的人也得试饮装 1 份 · 已有 3 位朋友来过」, 「没有按条件计费的项目 · 预付 0」.
@@ -91,9 +103,7 @@ export function useViewSummaries() {
     const referral = p.referral
     const share = !referral ? t('publishing.sectionLine.referralOff')
       : [t('publishing.sectionLine.referralPolicy', { days: referral.days,
-        reward: referral.method === 'OFFLINE_REDEEM' || referral.method === 'DIGITAL_PRIZE'
-          ? t('publishing.sectionLine.prizeOne', { prize: p.prizeName?.trim() || t('publishing.sectionLine.prize') })
-          : formatKudos(referral.amount) }),
+        reward: referralRewardText(t, p, referral) }),
       ...(facts.visits === undefined ? [] : [facts.visits === 0 ? t('publishing.sectionLine.referralNoVisits')
         : t('publishing.sectionLine.referralVisits', { count: facts.visits })])].join(' · ')
     const fees = draft.fees === null || facts.prepaid === undefined ? draft.fees
