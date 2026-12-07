@@ -122,7 +122,11 @@ test('a Sponsor makes a quiz with questions, images and materials, and saves ver
   const materials = page.getByTestId('material')
   await expect(materials).toHaveCount(4)
   await expect(materials.nth(1).getByRole('img')).toBeVisible()
-  await expect(materials.nth(3).getByRole('link', { name: /example\.com\/origins/ })).toHaveAttribute('target', '_blank')
+  // Board S9 (Q119v A7): the address is plain text, no link; the row's actions are 改 and 「···」.
+  await expect(materials.nth(3).getByTestId('material-url')).toHaveText('https://example.com/origins')
+  await expect(materials.nth(3).getByRole('link')).toHaveCount(0)
+  await expect(materials.nth(3).getByTestId('material-edit')).toBeVisible()
+  await expect(materials.nth(3).getByTestId('material-more')).toBeVisible()
 
   // Version 1.0, then a change and 1.1; the first stays as it was.
   await page.getByTestId('save-version').click()
