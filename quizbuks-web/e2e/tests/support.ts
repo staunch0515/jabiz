@@ -635,12 +635,29 @@ export async function expectAccessible(page: Page, name: string) {
 export async function accessibleInBoth(page: Page, name: string) {
   for (const appearance of ['light', 'dark'] as const) {
     await setAppearance(page, appearance)
-    await page.evaluate((chosen) => document.documentElement.classList.toggle('dark', chosen === 'dark'), appearance)
+    await setDark(page, appearance === 'dark')
     await expectAccessible(page, `${name} (${appearance})`)
   }
-  await page.evaluate(() => document.documentElement.classList.remove('dark'))
+  await setDark(page, false)
   await setAppearance(page, 'light')
 }
 
 /** Chooses the appearance before any page loads (the platform keeps it in localStorage as `jabiz.appearance`). */
 export { setAppearance }
+
+/**
+ * Switches the dark appearance as the appearance provider does (the `dark` class of <html>), with transitions off so a
+ * picture or a check never catches colours half-way (#924 round 2: a dark button caught mid-fade looked disabled).
+ */
+export async function setDark(page: Page, dark: boolean) {
+  await page.evaluate((on) => {
+    if (!document.getElementById('e2e-still')) {
+      const style = document.createElement('style')
+      style.id = 'e2e-still'
+      style.textContent = '*, *::before, *::after { transition: none !important }'
+      document.head.append(style)
+    }
+    document.documentElement.classList.toggle('dark', on)
+    void getComputedStyle(document.body).color
+  }, dark)
+}
