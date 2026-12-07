@@ -93,8 +93,10 @@ for (const appearance of ['light', 'dark'] as const) {
       await page.goto('/taker/password-reset')
       await expect(page.getByLabel('E-mail address', { exact: true })).toBeVisible()
       await expectAccessible(page, at(`app password reset ${size}`))
+      // A token nobody issued: the page checks it on opening and says at once that it cannot be used (platform D89).
       await page.goto('/taker/auth/verify-email?entry=app&token=not-a-real-token')
-      await expect(page.getByTestId('verify-start')).toBeVisible()
+      await expect(page.getByTestId('verify-state')).toBeVisible()
+      await expect(page.getByTestId('verify-start')).toHaveCount(0)
       await expectAccessible(page, at(`app verification link ${size}`))
       // The app's own unsubscribe page (platform decision D52); without a token it says the link is no good.
       await page.goto('/taker/mail/unsubscribe')
