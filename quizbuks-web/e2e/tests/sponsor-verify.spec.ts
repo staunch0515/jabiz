@@ -45,6 +45,8 @@ test('S2: a new Sponsor verifies from the mail in a new tab and continues the ap
     await expect(tab.locator('input[type="password"]')).toHaveCount(0)
     const next = tab.getByTestId('auth-continue')
     await expect(next).toHaveText('继续申请')
+    // The session moved: the sign-up tab no longer holds it (it lives in one tab, platform D43).
+    expect(await page.evaluate(() => window.sessionStorage.getItem('jabiz.session.sponsor.refresh'))).toBeNull()
 
     // 「继续申请」 leads to the application, signed in, with the address verified.
     await next.click()
