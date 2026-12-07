@@ -103,6 +103,7 @@ export function AssetsPage({ tab, adding = false }: { tab: AssetTab; adding?: bo
   const usage = useQuery({ queryKey: USAGE_QUERY, queryFn: readUsage })
   const page = useQuery({ queryKey: SPONSOR_PAGE_QUERY, queryFn: readMySponsorPage })
   const [search, setSearch] = useState('')
+  const [sharedSearch, setSharedSearch] = useState('')
   const [tag, setTag] = useState<string>(ALL)
   const [chosenId, setChosenId] = useState<string | null>(null)
   const [editing, setEditing] = useState<Asset | 'new' | null>(adding ? 'new' : null)
@@ -138,14 +139,14 @@ export function AssetsPage({ tab, adding = false }: { tab: AssetTab; adding?: bo
   return (
     <section className="flex flex-col gap-4" data-testid="assets-page">
       <AreaPageHeader title={t('assets.library.title')} description={t('assets.library.intro')}
-        // Board S29: 新建 and 收进来 both at the head's right, at every width (no floating button at 390).
+        // Board S29: 收进来 then 新建, both at the head's right, at every width (no floating button at 390).
         actions={(
           <>
-            <Button className="rounded-full" data-testid="asset-add" onClick={() => setEditing('new')}>
-              <Plus aria-hidden />{t('assets.library.add')}
-            </Button>
             <Button variant="outline" className="rounded-full" data-testid="asset-collect" onClick={() => setCollecting(true)}>
               <FolderInput aria-hidden />{t('assets.library.collect')}
+            </Button>
+            <Button className="rounded-full" data-testid="asset-add" onClick={() => setEditing('new')}>
+              <Plus aria-hidden />{t('assets.library.add')}
             </Button>
           </>
         )} />
@@ -157,31 +158,36 @@ export function AssetsPage({ tab, adding = false }: { tab: AssetTab; adding?: bo
             free: formatBytes(usage.data.freeBytes) })}
         </p>
       )}
-      <nav aria-label={t('assets.library.views.label')}>
-        <FilterChips chips={views} value={tab} testId="assets-view"
-          onChange={(view) => navigate(assetTabPath(view))} />
-      </nav>
-      {tab === 'shared' ? <SharedCatalog /> : (
+      {/* Board S29: the search pill and 全部标签 at the right end of the chip row; the shared videos' view keeps the
+          same pill (they carry no tags, so no 全部标签 there). */}
+      <div className="flex flex-wrap items-center gap-2" data-testid="assets-chip-row">
+        <nav aria-label={t('assets.library.views.label')} className="min-w-0">
+          <FilterChips chips={views} value={tab} testId="assets-view"
+            onChange={(view) => navigate(assetTabPath(view))} />
+        </nav>
+        <div className="ms-auto flex flex-wrap items-center gap-2" role="search" aria-label={t('assets.library.search')}>
+          <Label htmlFor={`${id}-search`} className="sr-only">{t('assets.library.search')}</Label>
+          <Input id={`${id}-search`} type="search" value={tab === 'shared' ? sharedSearch : search} autoComplete="off"
+            className="h-[38px] w-60 rounded-full px-3.5" placeholder={t('assets.library.searchPlaceholder')}
+            data-testid={tab === 'shared' ? 'shared-search' : 'assets-search'}
+            onChange={(event) => (tab === 'shared' ? setSharedSearch : setSearch)(event.target.value)} />
+          {tab !== 'shared' && (
+            <>
+              <Label htmlFor={`${id}-tag`} className="sr-only">{t('assets.library.tag')}</Label>
+              <Select value={shownTag} onValueChange={setTag}>
+                <SelectTrigger id={`${id}-tag`} className="w-40 rounded-full px-4" data-testid="assets-tag"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>{t('assets.library.allTags')}</SelectItem>
+                  {tags.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </>
+          )}
+        </div>
+      </div>
+      {tab === 'shared' ? <SharedCatalog q={sharedSearch} /> : (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]" data-testid={`assets-tab-content-${tab}`}>
           <div className="flex min-w-0 flex-col gap-3">
-            <div className="flex flex-wrap items-end gap-3" role="search" aria-label={t('assets.library.search')}>
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <Label htmlFor={`${id}-search`} className="sr-only">{t('assets.library.search')}</Label>
-                <Input id={`${id}-search`} type="search" value={search} autoComplete="off" className="rounded-full px-4"
-                  placeholder={t('assets.library.searchPlaceholder')} data-testid="assets-search"
-                  onChange={(event) => setSearch(event.target.value)} />
-              </div>
-              <div className="flex flex-col gap-1">
-                <Label htmlFor={`${id}-tag`} className="sr-only">{t('assets.library.tag')}</Label>
-                <Select value={shownTag} onValueChange={setTag}>
-                  <SelectTrigger id={`${id}-tag`} className="w-40 rounded-full px-4" data-testid="assets-tag"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={ALL}>{t('assets.library.allTags')}</SelectItem>
-                    {tags.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
             {assets.isPending && <ListLoading label={t('assets.library.list')} />}
             {assets.isError && <PageState kind="error" description={t('assets.library.failed')}
               action={<Button variant="outline" onClick={() => void assets.refetch()}>{tQb('retry')}</Button>} />}
@@ -299,7 +305,7 @@ function AssetRow({ asset, stats, pageLanguages, chosen, onChoose }: { asset: As
     <li data-testid="asset-row" data-id={asset.assetId} data-kind={asset.kind}>
       <button type="button" aria-pressed={chosen} onClick={onChoose}
         className={`hover:bg-accent/60 grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3
-          text-left md:grid-cols-[auto_minmax(0,1fr)_8rem_14rem_5rem] ${chosen ? 'bg-accent' : ''}`}>
+          text-left md:grid-cols-[auto_minmax(0,1fr)_13rem_5.5rem] ${chosen ? 'bg-accent' : ''}`}>
         <Thumb asset={asset} />
         <span className="flex min-w-0 flex-col">
           <span className="truncate font-medium" data-testid="asset-name-cell">{asset.name}</span>
@@ -309,13 +315,18 @@ function AssetRow({ asset, stats, pageLanguages, chosen, onChoose }: { asset: As
             <span data-testid="asset-tags">{asset.tags.length > 0 && ` · ${asset.tags.join(' · ')}`}</span>
           </span>
         </span>
-        <span className={`text-sm ${uses.key === 'unused' ? 'text-muted-foreground' : ''}`} data-testid="asset-uses-count">
-          <UsesLabel asset={asset} stats={stats} />
-        </span>
-        <span className={`col-span-2 col-start-2 text-xs md:col-span-1 md:col-start-auto md:truncate md:text-sm
-          ${note ? 'text-warning' : 'text-muted-foreground hidden md:block'}`} data-testid="asset-note">
-          {note === null ? null : note.key === 'staleNote' ? t('assets.library.staleNote', { count: note.count })
-            : t('assets.library.untranslated', { languages: note.languages.map((l) => tQb(`languages.${l}`)).join('、') })}
+        {/* Board S29: the note (「1 处用的是旧的」) stacks under 「用在 N 处」 in one column. */}
+        <span className="col-span-2 col-start-2 flex min-w-0 flex-col gap-0.5 md:col-span-1 md:col-start-auto"
+          data-testid="asset-uses">
+          <span className={`text-sm ${uses.key === 'unused' ? 'text-muted-foreground' : ''}`} data-testid="asset-uses-count">
+            <UsesLabel asset={asset} stats={stats} />
+          </span>
+          {note && (
+            <span className="text-warning text-[0.8125rem] font-bold md:truncate" data-testid="asset-note">
+              {note.key === 'staleNote' ? t('assets.library.staleNote', { count: note.count })
+                : t('assets.library.untranslated', { languages: note.languages.map((l) => tQb(`languages.${l}`)).join('、') })}
+            </span>
+          )}
         </span>
         <span className="text-muted-foreground hidden text-right text-sm md:block" data-testid="asset-edited">
           {shortDate(new Date(asset.editedAt), i18n.language)}
@@ -365,7 +376,7 @@ function AssetPanel({ asset, stats, onEdit, onDeleted }: { asset: Asset; stats: 
           description={t('assets.library.panel.deleteText')}
           confirmLabel={t('assets.library.panel.delete')} cancelLabel={t('assets.library.panel.cancel')}
           onConfirm={() => remove.mutate()}
-          trigger={<Button variant="outline" className="border-qb-outline rounded-full" disabled={remove.isPending}
+          trigger={<Button variant="outline" className="border-qb-outline text-warning rounded-full" disabled={remove.isPending}
             data-testid="asset-delete">
             {t('assets.library.panel.delete')}</Button>} />
         <Button className="rounded-full" data-testid="asset-edit" onClick={onEdit}>{t('assets.library.panel.edit')}</Button>
@@ -566,10 +577,8 @@ function LedgerDialog({ asset, share, sharedVideoIds, onClose }: { asset: Asset;
 }
 
 /** "别人共享的视频": the catalog of approved videos others share (F-S12), picked in a draft publication. */
-function SharedCatalog() {
+function SharedCatalog({ q }: { q: string }) {
   const { t, i18n } = useTranslation(SPONSOR)
-  const id = useId()
-  const [q, setQ] = useState('')
   const [query, setQuery] = useState('')
   useEffect(() => {
     const timer = setTimeout(() => setQuery(q), 300)
@@ -579,11 +588,6 @@ function SharedCatalog() {
   return (
     <section className="flex flex-col gap-3" data-testid="assets-tab-content-shared">
       <p className="text-muted-foreground text-sm">{t('assets.library.shared.intro')}</p>
-      <div role="search">
-        <Label htmlFor={`${id}-q`} className="sr-only">{t('assets.library.search')}</Label>
-        <Input id={`${id}-q`} type="search" value={q} autoComplete="off" data-testid="shared-search"
-          placeholder={t('assets.library.searchPlaceholder')} onChange={(event) => setQ(event.target.value)} />
-      </div>
       {catalog.isPending && <ListLoading label={t('assets.library.views.shared')} />}
       {catalog.isError && <p className="text-destructive text-sm" role="alert">{problemText(catalog.error)}</p>}
       {catalog.data && (catalog.data.length === 0

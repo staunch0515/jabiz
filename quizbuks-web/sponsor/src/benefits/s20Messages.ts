@@ -21,6 +21,8 @@ export const s20Messages = {
       },
       filtersLabel: 'Show',
       allKinds: 'All kinds',
+      search: 'Search by name or provider',
+      kindLabel: 'Kind',
       kinds: { GOODS: 'Goods', SERVICE: 'Service', DIGITAL: 'Digital product' },
       how: {
         DIGITAL: 'Redemption code, sent to the Taker automatically on passing',
@@ -64,6 +66,8 @@ export const s20Messages = {
       },
       filtersLabel: '显示',
       allKinds: '全部种类',
+      search: '按名称或提供方找',
+      kindLabel: '种类',
       kinds: { GOODS: '实物', SERVICE: '服务', DIGITAL: '数字产品' },
       how: {
         DIGITAL: '兑换码，合格后自动发给学者',
@@ -107,6 +111,8 @@ export const s20Messages = {
       },
       filtersLabel: '表示',
       allKinds: 'すべての種類',
+      search: '名前または提供者で探す',
+      kindLabel: '種類',
       kinds: { GOODS: '商品', SERVICE: 'サービス', DIGITAL: 'デジタル製品' },
       how: {
         DIGITAL: '引き換えコード。合格するとテイカーに自動で届きます',

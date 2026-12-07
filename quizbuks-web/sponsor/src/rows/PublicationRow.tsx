@@ -1,4 +1,4 @@
-import { Badge } from '@jabiz/ui'
+import { Badge, cn } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -15,6 +15,9 @@ import { Link } from '../qb/router'
 import { Row, RowFigure, RowMain, RowMeter, RowWhen, shortDate, shortTime } from './RowList'
 import { whenOf, type WhenText } from './when'
 import './messages'
+
+/** The figure column's width, the same in every group of S10. */
+const FIGURE = 'flex-[0_0_11rem]'
 
 /** The words of a row's time. */
 export function useWhenLabel() {
@@ -119,15 +122,17 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
               )}
           </span>
         )} />
+      {/* S10: one column width in every group (wide enough for 「还差 3 项」's items without leaving a character alone), so
+          「41 人答」, 「还没开始」 and 「还差 N 项」 line up. */}
       {started
-        ? <RowFigure testId="publication-answered" value={t('rows.publication.answered', { count: n(p.completions) })}
+        ? <RowFigure testId="publication-answered" className={FIGURE}
+          value={t('rows.publication.answered', { count: n(p.completions) })}
           label={t('rows.publication.passed', { count: n(p.passes) })} />
         : draft && missing && missing.length > 0
-          // S10: the items still to do run under 「还差 3 项」 in a column wide enough not to leave a character alone.
-          ? <RowFigure testId="publication-answered" className="flex-[0_0_11rem]"
+          ? <RowFigure testId="publication-answered" className={FIGURE}
             value={t('rows.publication.missing', { count: missing.length })} label={missingText(missing)} />
           : <RowFigure testId="publication-answered"
-            className="[&>span:first-child]:text-muted-foreground [&>span:first-child]:text-sm"
+            className={cn(FIGURE, '[&>span:first-child]:text-muted-foreground [&>span:first-child]:text-sm')}
             value={draft ? t('rows.publication.draft')
               : p.status === 'PENDING_REVIEW' ? t('rows.publication.inReview') : t('rows.publication.notStarted')} />}
       <RowMeter testId="publication-left" text={left.text} used={started ? left.used : null} />

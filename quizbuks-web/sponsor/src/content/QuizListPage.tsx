@@ -193,7 +193,7 @@ function QuizRowItem({ quiz, changes }: { quiz: QuizRow; changes: QuizChanges | 
             {usedLine(t, quiz.publications, language)}
           </Link>}
       </span>
-      <span className="text-muted-foreground flex-[0_0_7rem] text-sm" data-testid="quiz-answered">
+      <span className="text-muted-foreground flex-[0_0_7rem] text-sm md:text-end" data-testid="quiz-answered">
         {answeredLine(t, quiz, language)}
       </span>
       <span className="relative z-10 ms-auto flex items-center gap-1">

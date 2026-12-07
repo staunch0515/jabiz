@@ -9,6 +9,8 @@ import { spaLink } from './links'
 import { WRAPPING_TABS } from './tabRow'
 import './messages'
 
+const UNROWED: ReadonlySet<string> = new Set(['library', 'products'])
+
 /**
  * The head of a page that is a tab of an area (F-F3; Q119a, docs/quizbuks/plans/Q119-sponsor-pages.md section 2.2):
  * the page's title with the main action beside it, the description, the area's tabs (links with addresses of their
@@ -26,7 +28,9 @@ export function AreaPageHeader({ tabCounts, ...props }: Omit<PageHeaderProps, 'i
   const badges = useTabBadges(place?.area.key ?? '')
   if (!place) return <PageHeader {...props} />
   // Q119n (S29): the Sponsor's own pages have one row everywhere, the boards' six (S20, S30–S37).
-  const tabs = place.area.key === 'company' ? companyRow(state) : shownTabs(place.area, state)
+  // Q119v (S29, S29b): the library and the products draw no row of the Sponsor's own pages above their content.
+  const tabs = place.area.key !== 'company' ? shownTabs(place.area, state)
+    : UNROWED.has(place.tab.key) ? [] : companyRow(state)
   const area = place.area.key
   const withViews = place.view !== undefined && shownViews(place.tab, state).length > 1
   return (

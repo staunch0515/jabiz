@@ -149,11 +149,9 @@ describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
     expect(rows.map((row) => row.dataset.status)).toEqual(['LISTED', 'TAKEN_DOWN'])
     expect(within(rows[1]).getByTestId('product-state')).toHaveTextContent('Taken down by the platform')
     expect(screen.getByTestId('products-count')).toHaveTextContent('2 · at most 50')
-    // Q119n (S29b): the same row of the Sponsor's own pages as everywhere (S20, S30–S37), wrapping on a phone.
-    const row = screen.getByRole('navigation', { name: 'Your Sponsor pages' })
-    expect(within(row).getAllByRole('link').map((link) => link.dataset.testid)).toEqual(['page-tab-page',
-      'page-tab-profile', 'page-tab-staff', 'page-tab-challenges', 'page-tab-mail-server'])
-    expect(row).toHaveClass('[&>ul]:flex-wrap')
+    // Q119v (S29b): no row of the Sponsor's own pages above the products (approved Q119v plan, A25).
+    expect(screen.queryByRole('navigation', { name: 'Your Sponsor pages' })).toBeNull()
+    expect(screen.queryByTestId('page-tab-page')).toBeNull()
     // The first is open at the start.
     expect(await screen.findByTestId('product-panel-name')).toHaveTextContent('Rye loaf')
     // It starts from the links read: Rye shows with Bread.
@@ -185,6 +183,9 @@ describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
       expect(within(within(panel).getByTestId('product-image-row')).getByTestId('product-name')).toBeInTheDocument()
       const pair = within(panel).getByTestId('product-price-code')
       expect(pair).toHaveClass('grid-cols-2')
+      // Board S29b: the pair sits under 名称, beside the image; the hint points at the switch above (R4).
+      expect(within(panel).getByTestId('product-image-row')).toContainElement(pair)
+      expect(panel).toHaveTextContent('with the language switch above')
       expect(within(pair).getByTestId('product-price')).toBeInTheDocument()
       expect(within(pair).getByTestId('product-code')).toBeInTheDocument()
     } finally {

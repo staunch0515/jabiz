@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next'
 import { readDraft, readQuizChanges, readVersion, type QuizChanges } from '../content/api'
 import { draftQuery, quizPath, QUIZZES_QUERY } from '../content/paths'
 import { SPONSOR } from '../messages'
-import { readPublication } from '../publishing/api'
+import { readLatestPublicationOf, readPublication } from '../publishing/api'
 import { PUBLICATIONS_PATH, publicationPath, publicationQuery, publicationTabPath, type PublicationTab }
   from '../publishing/paths'
 import { SPONSOR_QUERY } from '../profile/api'
@@ -38,7 +38,8 @@ import { draftGaps, draftIn, draftPreview, outcomeAnswers, publicationPreview, q
 import { CONTENT_LANGUAGES, type ContentLanguage } from '../qb/api'
 import type { PreviewTarget } from './paths'
 import { useSharedVideo } from '../sharedvideos/SharedVideoField'
-import { clockOf, headerLine, materialsScreen, runName, warnings, type LanguageGaps } from './words'
+import { useGain } from '../publishing/viewSummaries'
+import { clockOf, headerLine, keepBracketsWhole, materialsScreen, runName, warnings, type LanguageGaps } from './words'
 
 /** Where the preview is: a screen, and on the questions' one which question. */
 interface Place { screen: Screen; no: number }
@@ -127,8 +128,8 @@ function ResultScreen({ preview, outcome }: { preview: Preview; outcome: Outcome
       data-outcome={survey ? 'survey' : outcome}>
       <div className="flex flex-wrap items-center gap-2">
         <h2 id="preview-result-title" className="text-base font-semibold">{t('preview.resultTitle')}</h2>
-        {/* A draft has no pass mark yet: no 合格 / 不合格 (its publication sets one). */}
-        {!survey && !preview.draft && (
+        {/* No pass mark (a draft never published): no 合格 / 不合格 (its publication sets one). */}
+        {!survey && preview.view.passScore > 0 && (
           <Badge variant={passed ? 'default' : 'outline'} data-testid="preview-passed">
             {passed ? t('preview.passed') : t('preview.notPassed')}
           </Badge>
@@ -160,13 +161,18 @@ function WhyScreen({ preview, outcome }: { preview: Preview; outcome: Outcome })
   )
 }
 
-/** The reward and the skill lit for the outcome shown; a draft's come from its publication. */
+/**
+ * What a pass earns for the outcome shown (S14 奖励与点亮的技能, as the Taker's result shows it in full): the reward (a
+ * prize by its name and worth, else the amount), the skills it lights and the achievements. A draft's come from the
+ * latest publication made from its quiz; never published, it says the publication decides.
+ */
 function RewardScreen({ preview, outcome, language }: { preview: Preview; outcome: Outcome; language: string }) {
   const { t } = useTranslation(SPONSOR)
   const { score } = outcomesOf(preview)
   const p = preview.view
+  const gain = useGain({ treeId: preview.outcome?.treeId ?? null, treeNodeId: preview.outcome?.treeNodeId ?? null })
   const line = 'flex gap-4 border-b py-3 text-[15px] last:border-b-0'
-  if (preview.draft) {
+  if (preview.draft && !preview.outcome) {
     return <p className="text-muted-foreground p-[18px] text-sm" data-testid="preview-reward">{t('previewPage.reward.fromPublication')}</p>
   }
   const scored = score(outcome)
@@ -174,19 +180,37 @@ function RewardScreen({ preview, outcome, language }: { preview: Preview; outcom
     return <p className="text-muted-foreground p-[18px] text-sm" data-testid="preview-reward">{t('previewPage.reward.none')}</p>
   }
   const band = scoreBands(preview.tiers, p.pointsEach).find((b) => scored >= b.fromScore && scored <= b.toScore)
-  const node = p.nodeName ? pickText(p.nodeName, language).text : ''
+  const amount = band?.reward != null && Number(band.reward) > 0 ? band.reward : null
+  const prizeName = preview.outcome?.prizeName?.trim()
+  const prize = p.rewardMethod === 'OFFLINE_REDEEM' || p.rewardMethod === 'DIGITAL_PRIZE'
+  const reward = amount === null ? t('previewPage.reward.noPrize')
+    : prize && prizeName ? keepBracketsWhole(t('publishing.sectionLine.prizeWorth', { prize: prizeName,
+      amount: formatKudos(amount) }))
+      : formatKudos(amount)
+  const text = (value: Parameters<typeof pickText>[0]) => pickText(value, language).text
+  const nodes = gain ? gain.nodes.map(text).filter(Boolean)
+    : p.nodeName ? [pickText(p.nodeName, language).text] : []
+  const achievements = gain?.achievements.map(text).filter(Boolean) ?? []
+  const join = (names: string[]) => names.map((name) => t('publishing.sectionLine.quoted', { name }))
+    .join(t('rows.publication.itemsJoin'))
   return (
     <dl className="flex flex-col px-[18px] py-2" data-testid="preview-reward">
       <div className={line}>
         <dt className="text-muted-foreground w-24 shrink-0">{t('previewPage.reward.prize')}</dt>
-        <dd className="font-medium" data-testid="preview-reward-prize">
-          {band?.reward != null && Number(band.reward) > 0 ? formatKudos(band.reward) : t('previewPage.reward.noPrize')}
-        </dd>
+        <dd className="font-medium" data-testid="preview-reward-prize">{reward}</dd>
       </div>
-      {node && (
+      {nodes.length > 0 && (
         <div className={line}>
           <dt className="text-muted-foreground w-24 shrink-0">{t('previewPage.reward.skill')}</dt>
-          <dd className="font-medium" data-testid="preview-reward-skill">{node}</dd>
+          <dd className="font-medium" data-testid="preview-reward-skill">
+            {gain ? t('publishing.sectionLine.gainChain', { tree: text(gain.tree), nodes: join(nodes) }) : nodes[0]}
+          </dd>
+        </div>
+      )}
+      {achievements.length > 0 && (
+        <div className={line}>
+          <dt className="text-muted-foreground w-24 shrink-0">{t('previewPage.reward.achievement')}</dt>
+          <dd className="font-medium" data-testid="preview-reward-achievement">{join(achievements)}</dd>
         </div>
       )}
     </dl>
@@ -210,6 +234,9 @@ function usePreview(target: PreviewTarget, chosen: ContentLanguage | null) {
   // F-S6c: with all its translations, read when the preview opens (the editor's draft has only the quiz's own).
   const draft = useQuery({ queryKey: [...draftQuery(target.id), 'all'], queryFn: () => readDraft(target.id, 'all'),
     enabled: target.kind === 'quiz' })
+  // S14: a draft's pass mark and what a pass earns, from the latest publication made from the quiz.
+  const latest = useQuery({ queryKey: [...draftQuery(target.id), 'latest-publication'],
+    queryFn: () => readLatestPublicationOf(target.id), enabled: target.kind === 'quiz' })
   // Q119o (S14): what the draft changed since its version, for the header's line and the questions' runs.
   const versioned = target.kind === 'quiz' && (draft.data?.quiz.latestVersionNo ?? 0) > 0
     && !!draft.data?.quiz.changedSinceVersion
@@ -219,7 +246,7 @@ function usePreview(target: PreviewTarget, chosen: ContentLanguage | null) {
   const sharedVideoId = target.kind === 'publication' ? publication.data?.publication.sharedVideoId ?? null : null
   const shared = useSharedVideo(sharedVideoId)
   if (target.kind === 'quiz') {
-    if (draft.isPending || sponsor.isPending) return { state: 'loading' as const }
+    if (draft.isPending || sponsor.isPending || latest.isPending) return { state: 'loading' as const }
     if (draft.isError) return { state: 'error' as const, retry: () => void draft.refetch() }
     if (!draft.data) return { state: 'missing' as const }
     const data = draft.data
@@ -227,7 +254,8 @@ function usePreview(target: PreviewTarget, chosen: ContentLanguage | null) {
     const languages = [data.quiz.language, ...data.quiz.translationLanguages]
     const language = chosen && languages.includes(chosen) ? chosen : languages[0]
     const quizChanges: QuizChanges | undefined = versioned ? changes.data?.get(target.id) : undefined
-    return { state: 'ready' as const, preview: draftPreview(draftIn(data, language), sponsor.data ?? null),
+    return { state: 'ready' as const, preview: draftPreview(draftIn(data, language), sponsor.data ?? null, undefined,
+      latest.data ?? null),
       title: data.quiz.title, back: quizPath(target.id), languages, language, base: data.quiz.language,
       gapsIn: (l: ContentLanguage) => draftGaps(data, l), quizId: target.id, editable: true,
       draftState: { latestVersionNo: data.quiz.latestVersionNo, changedSinceVersion: data.quiz.changedSinceVersion },
@@ -419,7 +447,7 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
 
       <div className="mx-auto flex max-w-[1360px] flex-wrap items-start gap-6 px-4 pt-6 pb-14 sm:px-7">
         <nav aria-label={t('previewPage.screens')} data-testid="preview-screens"
-          className="bg-card flex flex-[0_1_260px] flex-col gap-0.5 rounded-2xl p-2.5">
+          className="bg-card flex flex-[0_1_260px] flex-col max-lg:basis-full gap-0.5 rounded-2xl p-2.5">
           {head(t('previewPage.groups.before'))}
           {item('home', t('previewPage.screen.home'), place.screen === 'home', () => go('home'))}
           {item('page', t('previewPage.screen.page'), place.screen === 'page', () => go('page'))}
@@ -491,7 +519,7 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
           )}
         </main>
 
-        <aside aria-label={t('previewPage.panel')} className="flex flex-[0_1_380px] flex-col gap-3.5" data-testid="preview-panel">
+        <aside aria-label={t('previewPage.panel')} className="flex flex-[0_1_380px] flex-col max-lg:basis-full gap-3.5" data-testid="preview-panel">
           {!survey && (
             <section aria-labelledby={`${id}-as`} className="bg-card flex flex-col gap-2.5 rounded-2xl p-[18px]">
               <h2 id={`${id}-as`} className="text-base font-extrabold">{t('previewPage.viewAs')}</h2>

@@ -347,6 +347,8 @@ describe('the quiz list', () => {
       expect(within(row).getByTestId('quiz-used')).toHaveTextContent('2 publications: issue 1 running, issue 2 draft')
       expect(within(row).getByRole('link', { name: /2 publications/ })).toHaveAttribute('href', '/publications')
       expect(within(row).getByTestId('quiz-answered')).toHaveTextContent('312 Takers answered')
+      // Q119v (S8): the answered column keeps its width and aligns right from md.
+      expect(within(row).getByTestId('quiz-answered')).toHaveClass('flex-[0_0_7rem]', 'md:text-end')
       expect(within(row).getByTestId('quiz-publish')).toHaveAttribute('href', '/publications/new?quiz=q1')
 
       await userEvent.click(within(row).getByTestId('quiz-more'))
@@ -419,6 +421,9 @@ describe('the quiz editor', () => {
     // still lacks.
     expect(screen.getByTestId('summary-versions')).toHaveTextContent('Not saved as a version yet')
     expect(screen.getByTestId('summary-materials')).toHaveTextContent('1 link')
+    // Q119v (S9 at 390): the summary wraps under the name in the same column, 改 stays at the right.
+    expect(screen.getByTestId('summary-materials')).toHaveClass('break-words')
+    expect(screen.getByTestId('summary-materials').parentElement).toHaveClass('min-w-0', 'flex-1')
     // S9: the questions closed show the same line their open section heads with, each part on one line with its "·"
     // (the line breaks after a "·", never before one).
     await waitFor(() => expect(screen.getByTestId('summary-questions')).toHaveTextContent(
@@ -542,6 +547,8 @@ describe('the quiz editor', () => {
     await userEvent.click(within(questions[0]).getByTestId('question-open'))
     const editor = await within(screen.getAllByTestId('question')[0]).findByTestId('question-editor')
     expect(within(editor).getByTestId('question-editing')).toHaveTextContent('Question 1 · editing')
+    // Q119v (S9 at 390): an option's text wraps in place (nothing cut), its controls stay on its first line.
+    expect(within(editor).getAllByTestId('option-text')[0].tagName).toBe('TEXTAREA')
     expect(within(editor).getAllByTestId('option-text').map((input) => (input as HTMLInputElement).value))
       .toEqual(['Coffee', 'Tea'])
     expect(within(editor).getAllByTestId('option-correct').map((box) => box.getAttribute('aria-checked')))
@@ -555,6 +562,8 @@ describe('the quiz editor', () => {
     expect(section.compareDocumentPosition(screen.getByTestId('questions-folded')) & Node.DOCUMENT_POSITION_FOLLOWING)
       .toBeTruthy()
     expect(screen.getByTestId('question-add')).toBeEnabled()
+    // Q119v (S9 at 390): AI 出题, 导入 and ＋ 加一题 wrap together as one group.
+    expect(screen.getByTestId('questions-actions')).toContainElement(screen.getByTestId('question-add'))
     expect(within(editor).getByTestId('question-image-open')).toBeInTheDocument()
     expect(within(editor).queryByTestId('question-image-library-pick')).toBeNull()
     expect(within(editor).queryByText(/draw a number of questions of each difficulty/i)).toBeNull()
@@ -658,13 +667,19 @@ describe('the quiz editor', () => {
       ] }])
   })
 
-  it('sends only the content field of a material\'s kind, and links only to http(s)', async () => {
+  it('sends only the content field of a material\'s kind, and shows its address as text', async () => {
     const { processCalls } = server({ processes: { QB_MATERIAL_SAVE: [edit(8, { itemId: 'm2' })] } })
     render(<App />)
     await userEvent.click(await screen.findByTestId('tab-materials'))
-    const link = await screen.findByRole('link', { name: /example\.com\/coffee/ })
-    expect(link).toHaveAttribute('target', '_blank')
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    // Board S9: the address is plain text under the title, with 改 and ··· (上移 / 下移 / 删除) at the right.
+    const url = (await screen.findAllByTestId('material-url')).find((el) => /example\.com\/coffee/.test(el.textContent ?? ''))!
+    expect(url.tagName).toBe('SPAN')
+    expect(screen.queryByRole('link', { name: /example\.com\/coffee/ })).toBeNull()
+    expect(screen.getAllByTestId('material-edit')[0]).toHaveTextContent('Edit')
+    await userEvent.click(screen.getAllByTestId('material-more')[0])
+    expect(await screen.findByTestId('material-delete')).toBeInTheDocument()
+    expect(screen.getByTestId('material-up')).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
     await userEvent.click(screen.getByTestId('material-add'))
     const dialog = await screen.findByTestId('material-dialog')
     await userEvent.click(within(dialog).getByRole('radio', { name: 'VIDEO_LINK' }))

@@ -206,4 +206,17 @@ describe('gapText', () => {
     expect(lines('ja')).toEqual(['タイトルに英語訳がありません', '問題 7 に日本語訳のない文章があります'])
     expect(lines('en')).toEqual(['The title is not in English', expect.stringContaining('Japanese')])
   })
+
+  it('takes the reward, the pass mark and what passing gives from the quiz\'s latest publication (Q119v, S14)', () => {
+    const latest = { publication: { publicationId: 'p9', passScore: 4, maxReward: 300, rewardMethod: 'OFFLINE_REDEEM',
+      prizeName: 'Tea sampler', treeId: 't1', treeNodeId: 'n1' }, tiers: [{ fromScore: 4, toScore: 5, reward: 300 }] }
+    const preview = draftPreview(DRAFT, null, new Date('2026-10-26T00:00:00Z'), latest as never)
+    expect(preview.draft).toBe(true)
+    expect(preview.view.passScore).toBe(4)
+    expect(preview.view.maxReward).toBe(300)
+    expect(preview.tiers).toEqual([{ seq: 1, fromScore: 4, toScore: 5, reward: 300 }])
+    expect(preview.outcome).toEqual({ prizeName: 'Tea sampler', treeId: 't1', treeNodeId: 'n1' })
+    // Without a publication there is nothing to show yet.
+    expect(draftPreview(DRAFT, null, new Date('2026-10-26T00:00:00Z')).outcome).toBeNull()
+  })
 })

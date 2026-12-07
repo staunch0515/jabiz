@@ -30,9 +30,9 @@ import {
   cn,
   notify,
 } from '@jabiz/ui'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Plus } from 'lucide-react'
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useDeferredValue, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { neutralName } from '../content/api'
 import { SPONSOR } from '../messages'
@@ -131,6 +131,10 @@ export function BenefitsListPage({ filter, search }: { filter: BenefitsFilter; s
   const sold = useQuery({ queryKey: [...BENEFITS_QUERY, 'purchases', 'PROVIDER'], queryFn: () => readPurchases('PROVIDER') })
   const unread = [...(asked.data ?? []), ...(askedOfMe.data ?? [])].filter((c) => c.unread).length
   const purchases = (bought.data?.length ?? 0) + (sold.data?.length ?? 0)
+  // S20: the name / provider search and 全部种类 sit at the right end of the tab row, on 其他发起方提供的.
+  const [kind, setKind] = useState<BenefitKind | 'ALL'>('ALL')
+  const [q, setQ] = useState('')
+  const deferredQ = useDeferredValue(q.trim())
   const pills: { key: BenefitsFilter; label: string }[] = [
     { key: 'catalog', label: t('s20.filters.catalog') },
     { key: 'offers', label: t('s20.filters.offers', { count: offers.data?.length ?? 0 }) },
@@ -141,6 +145,7 @@ export function BenefitsListPage({ filter, search }: { filter: BenefitsFilter; s
   return (
     <section className="flex min-w-0 flex-col gap-4" data-testid="benefits-list" data-filter={filter}>
       <AccessStrip />
+      <div className="flex flex-wrap items-center gap-2" data-testid="benefits-filter-row">
       <nav aria-label={t('s20.filtersLabel')} className="flex flex-wrap gap-2" data-testid="benefits-filters">
         {pills.map((pill) => (
           <Link key={pill.key} to={FILTER_PATHS[pill.key]} current={pill.key === filter}
@@ -151,7 +156,24 @@ export function BenefitsListPage({ filter, search }: { filter: BenefitsFilter; s
           </Link>
         ))}
       </nav>
-      {filter === 'catalog' ? <CatalogRows own={new Set((offers.data ?? []).map((o) => o.offerId))} />
+        {filter === 'catalog' && (
+          <div className="ms-auto flex flex-wrap items-center gap-2">
+            <Input type="search" value={q} onChange={(event) => setQ(event.target.value)} maxLength={100}
+              aria-label={t('s20.search')} placeholder={t('s20.search')} data-testid="benefit-catalog-search"
+              className="h-[38px] w-60 rounded-full px-3.5" />
+            <Select value={kind} onValueChange={(value) => setKind(value as BenefitKind | 'ALL')}>
+              <SelectTrigger className="w-40 rounded-full" aria-label={t('s20.kindLabel')} data-testid="benefit-catalog-kind">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">{t('s20.allKinds')}</SelectItem>
+                {BENEFIT.kinds.map((k) => <SelectItem key={k} value={k}>{t(`s20.kinds.${k}`)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+      </div>
+      {filter === 'catalog' ? <CatalogRows kind={kind} q={deferredQ} own={new Set((offers.data ?? []).map((o) => o.offerId))} />
         : filter === 'offers' ? <OfferRows offers={offers} />
           : filter === 'conversations' ? <ConversationRows side={side} list={side === 'PROVIDER' ? askedOfMe : asked} />
             : <PurchaseRows side={side} list={side === 'PROVIDER' ? sold : bought} />}
@@ -214,10 +236,15 @@ function BenefitRow({ image, kind, title, sub, how, figure, actions, unread, ...
         <p className="text-muted-foreground text-sm break-words">{sub}</p>
         {how && <p className="text-muted-foreground text-sm break-words" data-testid="benefit-row-how">{how}</p>}
       </div>
-      {figure && <div className="shrink-0 text-right text-sm">{figure}</div>}
-      {/* Board S20: the buttons in a fixed 220px column from sm, so 每份值 lines up row under row. */}
-      {actions && <div className="flex shrink-0 flex-wrap gap-2 sm:w-[220px] sm:justify-end" data-testid="benefit-row-actions">
-        {actions}</div>}
+      {(figure || actions) && (
+        // Board S20 at 390: 每份值 and the buttons share one line under the text, value right-aligned before the buttons.
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-4 gap-y-2 max-sm:w-full" data-testid="benefit-row-end">
+          {figure && <div className="shrink-0 text-right text-sm" data-testid="benefit-row-figure">{figure}</div>}
+          {/* Board S20: the buttons in a fixed 220px column from sm, so 每份值 lines up row under row. */}
+          {actions && <div className="flex shrink-0 flex-wrap gap-2 sm:w-[220px] sm:justify-end" data-testid="benefit-row-actions">
+            {actions}</div>}
+        </div>
+      )}
     </li>
   )
 }
@@ -270,26 +297,13 @@ function Value({ amount }: { amount: number }) {
   )
 }
 
-function CatalogRows({ own }: { own: ReadonlySet<string> }) {
+function CatalogRows({ own, kind, q }: { own: ReadonlySet<string>; kind: BenefitKind | 'ALL'; q: string }) {
   const { t } = useTranslation(SPONSOR)
-  const [kind, setKind] = useState<BenefitKind | 'ALL'>('ALL')
   const [asking, setAsking] = useState<Offer | null>(null)
-  // S20 draws the tabs and 全部种类 only: no search by name.
-  const catalog = useQuery({ queryKey: [...BENEFITS_QUERY, 'catalog', kind],
-    queryFn: () => readCatalog({ kind: kind === 'ALL' ? null : kind, q: '' }) })
+  const catalog = useQuery({ queryKey: [...BENEFITS_QUERY, 'catalog', kind, q],
+    queryFn: () => readCatalog({ kind: kind === 'ALL' ? null : kind, q }), placeholderData: keepPreviousData })
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        <Select value={kind} onValueChange={(value) => setKind(value as BenefitKind | 'ALL')}>
-          <SelectTrigger className="w-40 rounded-full" aria-label={t('s20.allKinds')} data-testid="benefit-catalog-kind">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">{t('s20.allKinds')}</SelectItem>
-            {BENEFIT.kinds.map((k) => <SelectItem key={k} value={k}>{t(`s20.kinds.${k}`)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </div>
       <RowsState query={catalog} empty={catalog.data?.length === 0 ? (
         <div className="bg-card rounded-xl border px-[18px] py-4" data-testid="benefit-catalog-empty">
           <p className="font-medium">{t('s20.empty')}</p>

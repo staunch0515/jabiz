@@ -11,6 +11,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   FilePreview,
   Input,
   Label,
@@ -21,7 +25,7 @@ import {
   Textarea,
 } from '@jabiz/ui'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, ExternalLink, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, MoreHorizontal, Plus, Trash2, X } from 'lucide-react'
 import { useCallback, useId, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
@@ -101,19 +105,14 @@ export function useKindLabel() {
   return (code: string) => kinds.data?.find((item) => item.code === code)?.label ?? code
 }
 
-/** A link a taker opens in a new tab (videos are links too, Q-3): only http(s), never as the page's own. */
+/**
+ * A material's link as the Sponsor reads it in the editor: the address as plain text, never a loose link in the row (the
+ * Taker app opens it; S9). Only http(s) is shown as an address at all.
+ */
 export function ExternalAnchor({ url }: { url: string | null }) {
-  const { t } = useTranslation(SPONSOR)
   const href = safeHttpUrl(url)
-  if (!href) return url ? <span className="break-all">{url}</span> : null
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer"
-      className="text-primary inline-flex items-center gap-1 break-all underline underline-offset-4">
-      {url}
-      <ExternalLink aria-hidden className="size-3 shrink-0" />
-      <span className="sr-only">{t('materials.newTab')}</span>
-    </a>
-  )
+  if (!url) return null
+  return <span className="text-muted-foreground text-sm break-all" data-testid="material-url">{href ?? url}</span>
 }
 
 interface ImageDraft {
@@ -597,6 +596,7 @@ export function MaterialsPanel({ materials, language }: {
   const kindLabel = useKindLabel()
   const [editingMaterial, setEditingMaterial] = useState<{ material: Material | null; number: number } | null>(null)
   const addRef = useRef<HTMLButtonElement>(null)
+  const [deleting, setDeleting] = useState<{ material: Material; number: number } | null>(null)
 
   const reorder = useMutation({
     mutationFn: ({ ids }: { ids: string[]; id: string; to: number; by: -1 | 1 }) =>
@@ -662,35 +662,39 @@ export function MaterialsPanel({ materials, language }: {
                     </div>
                     {material.description && <p className="text-muted-foreground text-sm">{material.description}</p>}
                     <MaterialContent material={material} />
-                    <div className="flex flex-wrap gap-2">
-                      <Button variant="outline" size="sm" disabled={editing.stale} data-testid="material-edit"
-                        aria-label={t('materials.edit', { number: index + 1 })}
+                    {/* 改 and 「···」 (上移、下移、删除), as the questions' rows (S9). */}
+                    <div className="flex items-center gap-2">
+                      <Button variant="outline" size="sm" className="rounded-full" disabled={editing.stale}
+                        data-testid="material-edit" aria-label={t('materials.edit', { number: index + 1 })}
                         onClick={() => setEditingMaterial({ material, number: index + 1 })}>
-                        <Pencil aria-hidden />
-                        {t('editor.edit')}
+                        {t('quizEditor.edit')}
                       </Button>
-                      <Button variant="outline" size="sm" disabled={index === 0 || reorder.isPending || editing.stale}
-                        aria-label={t('materials.up', { number: index + 1 })} data-move={`${material.materialId}:-1`}
-                        data-testid="material-up" onClick={() => move(index, -1)}>
-                        <ArrowUp aria-hidden />
-                      </Button>
-                      <Button variant="outline" size="sm"
-                        disabled={index === materials.length - 1 || reorder.isPending || editing.stale}
-                        aria-label={t('materials.down', { number: index + 1 })} data-move={`${material.materialId}:1`}
-                        data-testid="material-down" onClick={() => move(index, 1)}>
-                        <ArrowDown aria-hidden />
-                      </Button>
-                      <ConfirmDialog destructive title={t('materials.deleteTitle', { number: index + 1 })}
-                        description={t('materials.deleteText')} confirmLabel={t('editor.delete')}
-                        cancelLabel={t('common.cancel')} returnFocus={() => addRef.current}
-                        onConfirm={() => remove(material, index + 1)}
-                        trigger={
-                          <Button variant="outline" size="sm" disabled={editing.stale} data-testid="material-delete"
-                            aria-label={t('materials.delete', { number: index + 1 })}>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon-sm" disabled={editing.stale || reorder.isPending}
+                            aria-label={t('materials.more', { number: index + 1 })} data-testid="material-more">
+                            <MoreHorizontal aria-hidden />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem disabled={index === 0} data-move={`${material.materialId}:-1`}
+                            data-testid="material-up" onSelect={() => move(index, -1)}>
+                            <ArrowUp aria-hidden />
+                            {t('materials.moveUp')}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem disabled={index === materials.length - 1}
+                            data-move={`${material.materialId}:1`} data-testid="material-down"
+                            onSelect={() => move(index, 1)}>
+                            <ArrowDown aria-hidden />
+                            {t('materials.moveDown')}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem variant="destructive" data-testid="material-delete"
+                            onSelect={() => setDeleting({ material, number: index + 1 })}>
                             <Trash2 aria-hidden />
                             {t('editor.delete')}
-                          </Button>
-                        } />
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   </CardContent>
                 </Card>
@@ -698,6 +702,11 @@ export function MaterialsPanel({ materials, language }: {
             ))}
           </ol>
         )}
+      <ConfirmDialog destructive open={deleting !== null} onOpenChange={(next) => !next && setDeleting(null)}
+        title={deleting ? t('materials.deleteTitle', { number: deleting.number }) : ''}
+        description={t('materials.deleteText')} confirmLabel={t('editor.delete')} cancelLabel={t('common.cancel')}
+        returnFocus={() => addRef.current}
+        onConfirm={() => (deleting ? remove(deleting.material, deleting.number) : undefined)} />
       {editingMaterial && (
         <MaterialDialog key={editingMaterial.material?.materialId ?? 'new'} material={editingMaterial.material}
           number={editingMaterial.number} language={language} open onOpenChange={(open) => {

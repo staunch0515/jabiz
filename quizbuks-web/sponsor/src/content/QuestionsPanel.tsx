@@ -189,7 +189,7 @@ function QuestionEditor({ question, number, survey, language = 'ja', rate, onClo
     setDirty(true)
   }
   const focusOption = (index: number) => requestAnimationFrame(() =>
-    optionsRef.current?.querySelectorAll<HTMLInputElement>('input[data-option-text]')[index]?.focus())
+    optionsRef.current?.querySelectorAll<HTMLTextAreaElement>('textarea[data-option-text]')[index]?.focus())
 
   const problem = (field: string) => fieldProblem(save.error, field)
   const pointsProblem = local ?? problem('points')
@@ -259,20 +259,20 @@ function QuestionEditor({ question, number, survey, language = 'ja', rate, onClo
               <div key={option.key} data-testid="option"
                 className={cn('flex flex-col gap-2 rounded-lg border px-3 py-2',
                   option.correct && 'border-primary bg-primary/5')}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="flex min-w-[15rem] flex-1 items-center gap-2">
+                {/* One row at every width (S9 at 390): the text wraps inside its field, never cut; ··· and × stay beside it. */}
+                <div className="flex items-start gap-2">
                   {!survey && (
-                    <Checkbox className="size-5 rounded-full" checked={option.correct} data-testid="option-correct"
+                    <Checkbox className="mt-2 size-5 shrink-0 rounded-full" checked={option.correct} data-testid="option-correct"
                       aria-label={t('quizEditor.question.markRight', { letter })}
                       onCheckedChange={(checked) => change(option.key, { correct: checked === true })} />
                   )}
-                  <span aria-hidden className="w-4 text-sm font-semibold">{letter}</span>
-                  <Input value={option.text} maxLength={LIMITS.option} autoComplete="off" data-option-text
+                  <span aria-hidden className="mt-2 w-4 shrink-0 text-sm font-semibold">{letter}</span>
+                  <Textarea value={option.text} maxLength={LIMITS.option} autoComplete="off" data-option-text rows={1}
                     aria-label={t('quizEditor.question.option', { letter })} data-testid="option-text"
-                    className="min-w-0 flex-1" onChange={(event) => change(option.key, { text: event.target.value })} />
-                  </div>
-                  {/* Under the text on a phone, so the text keeps its width (S9 at 390). */}
-                  <div className="ms-auto flex items-center gap-1">
+                    className="min-h-9 min-w-0 flex-1 resize-none py-1.5"
+                    onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }}
+                    onChange={(event) => change(option.key, { text: event.target.value.replace(/\r?\n/g, ' ') })} />
+                  <div className="flex shrink-0 items-center gap-1 pt-0.5">
                   <Button type="button" variant="ghost" size="icon-sm" aria-expanded={opened === option.key}
                     aria-label={t('quizEditor.question.optionMore', { letter })} data-testid="option-more"
                     onClick={() => setOpened(opened === option.key ? null : option.key)}>
@@ -579,7 +579,7 @@ export function QuestionsPanel({ survey = false, language, count: quizCount, qui
   return (
     <div className="flex flex-col gap-4" data-testid="questions-panel">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="questions-toolbar">
-        <div className="flex min-w-0 flex-[1_1_18rem] flex-col gap-0.5">
+        <div className="flex min-w-0 flex-[1_1_12rem] flex-col gap-0.5">
           <h2 id="section-questions-title" className="text-lg font-bold">{t('quizEditor.sections.questions')}</h2>
           <span className="text-muted-foreground text-sm" data-testid="questions-summary">
             {/* Each part on one line when it fits ("2 题还没写解析" not split), the parts wrapping between them. */}
@@ -588,13 +588,16 @@ export function QuestionsPanel({ survey = false, language, count: quizCount, qui
             </span>
           </span>
         </div>
-        {!survey && <AiQuestionsPanel quiz={quiz} materials={materials} part="button" />}
-        <ImportQuestionsButton limits={limits.data} count={count} />
-        <Button disabled={full || editing.stale} data-testid="question-add"
-          onClick={() => setOpened({ questionId: null, no: count + 1 })}>
-          <Plus aria-hidden />
-          {t('quizEditor.questions.add')}
-        </Button>
+        {/* AI 出题 · 导入 · ＋ 加一题 stay together in one row at the right of the count line (S9). */}
+        <div className="flex flex-wrap items-center gap-2" data-testid="questions-actions">
+          {!survey && <AiQuestionsPanel quiz={quiz} materials={materials} part="button" />}
+          <ImportQuestionsButton limits={limits.data} count={count} />
+          <Button disabled={full || editing.stale} data-testid="question-add"
+            onClick={() => setOpened({ questionId: null, no: count + 1 })}>
+            <Plus aria-hidden />
+            {t('quizEditor.questions.add')}
+          </Button>
+        </div>
       </div>
       {!survey && <AiQuestionsPanel quiz={quiz} materials={materials} part="card" />}
       <p role="status" className="sr-only">{announcement}</p>

@@ -110,8 +110,8 @@ describe('the Sponsor\'s certificates (F-S5b; Q119g board S37)', () => {
     expect(within(cards[0]).getByTestId('certificate-download')).toHaveTextContent('下载 PDF')
     expect(within(cards[0]).getByTestId('certificate-share')).toHaveTextContent('停止分享')
     expect(within(cards[1]).getByTestId('certificate-share')).toHaveTextContent('分享')
-    // The link is copied while shared, not shown.
-    expect(within(cards[0]).getByTestId('certificate-copy')).toBeInTheDocument()
+    // Board S36: 下载 PDF and 分享 / 停止分享 only; no separate 复制链接, and the link is not shown.
+    expect(within(cards[0]).queryByTestId('certificate-copy')).toBeNull()
     expect(within(cards[1]).queryByTestId('certificate-copy')).toBeNull()
     expect(within(cards[0]).queryByTestId('certificate-link')).toBeNull()
     await expectAccessible(container)
@@ -128,9 +128,13 @@ describe('the Sponsor\'s certificates (F-S5b; Q119g board S37)', () => {
     await userEvent.click(await screen.findByTestId('certificate-share'))
     await waitFor(() => expect(calls('QB_SPONSOR_CERTIFICATE_SHARE_SET')).toEqual([{ certificateId: 'c1', shared: false }]))
     await waitFor(() => expect(screen.getByTestId('certificate-share-state')).toHaveTextContent('Not shared'))
+    const writeText = vi.fn(async () => undefined)
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
     await userEvent.click(screen.getByTestId('certificate-share'))
     await waitFor(() => expect(calls('QB_SPONSOR_CERTIFICATE_SHARE_SET'))
       .toContainEqual({ certificateId: 'c1', shared: true }))
+    // Sharing again copies the verification link (Q119v: in place of the 复制链接 button).
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining('/verify')))
   })
 
   it('marks a revoked certificate and says when there is none', async () => {

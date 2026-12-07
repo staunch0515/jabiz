@@ -115,7 +115,7 @@ function server({ held = true, digital = false, confirmed = false, offers = [] }
     }
   })
   const calls = (name: string) => posted.filter((p) => p.path === `/api/processes/${name}/latest`).map((p) => p.body)
-  return { calls }
+  return { calls, posted }
 }
 
 beforeAll(() => configureClient({ entry: 'sponsor' }))
@@ -246,7 +246,7 @@ describe('benefit partners (S20–S23)', () => {
 
   it('shows what others offer as drawn: the strip, the four filters with their counts, search, kind and the rows', async () => {
     await changeLanguage('zh')
-    const { calls } = server({ offers: [MY_OFFER] })
+    const { calls, posted } = server({ offers: [MY_OFFER] })
     const { container } = wrap(<BenefitsListPage filter="catalog" search="" />)
     const offer = await screen.findByTestId('benefit-offer')
     const strip = screen.getByTestId('benefit-access')
@@ -263,12 +263,19 @@ describe('benefit partners (S20–S23)', () => {
     expect(pills[0]).toHaveAttribute('aria-current', 'page')
     expect(pills.map((p) => p.getAttribute('href'))).toEqual(
       ['/benefits', '/benefits/offers', '/benefits/conversations', '/benefits/purchases'])
-    // The board draws the tabs and 全部种类 only: no search box.
-    expect(screen.queryByTestId('benefit-catalog-search')).toBeNull()
-    expect(screen.getByTestId('benefit-catalog-kind')).toHaveTextContent('全部种类')
+    // Board S20: the search pill and 全部种类 at the right end of the tab row.
+    const row = screen.getByTestId('benefits-filter-row')
+    const search = within(row).getByTestId('benefit-catalog-search')
+    expect(search).toHaveAttribute('placeholder', '按名称或提供方找')
+    expect(search).toHaveClass('rounded-full')
+    expect(within(row).getByTestId('benefit-catalog-kind')).toHaveTextContent('全部种类')
+    expect(screen.getByTestId('benefits-filters').compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // Board S20: 全部种类 a pill; the buttons in a fixed 220px column so 每份值 lines up.
     expect(screen.getByTestId('benefit-catalog-kind')).toHaveClass('rounded-full')
     expect(within(offer).getByTestId('benefit-row-actions')).toHaveClass('sm:w-[220px]')
+    // At 390 the value sits right-aligned on the buttons' line, not under the thumbnail.
+    expect(within(offer).getByTestId('benefit-row-end')).toHaveClass('max-sm:w-full', 'justify-end')
+    expect(within(within(offer).getByTestId('benefit-row-end')).getByTestId('benefit-row-figure')).toHaveTextContent('每份值')
     expect(offer).toHaveTextContent('Beef noodles')
     expect(offer).toHaveTextContent('Ramen B · 实物')
     expect(within(offer).getByTestId('benefit-row-how')).toHaveTextContent('学者到店领取 · Ramen B, Shibuya · 11:00-21:00')
@@ -280,7 +287,10 @@ describe('benefit partners (S20–S23)', () => {
     await expectAccessible(container)
     document.documentElement.classList.add('dark')
     await expectAccessible(container)
-    await userEvent.click(within(offer).getByTestId('benefit-ask'))
+    await userEvent.type(search, 'Ramen')
+    await waitFor(() => expect(posted.some((p) => p.path === '/api/queries/qb.sponsor.benefit-catalog'
+      && (p.body.params as Record<string, unknown>)?.q === 'Ramen')).toBe(true))
+    await userEvent.click(within(await screen.findByTestId('benefit-offer')).getByTestId('benefit-ask'))
     await userEvent.type(await screen.findByTestId('benefit-ask-body'), 'How much for 100?')
     await userEvent.click(screen.getByTestId('benefit-ask-send'))
     await waitFor(() => expect(calls('QB_BENEFIT_CONVERSATION_OPEN')).toEqual([

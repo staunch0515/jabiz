@@ -55,7 +55,8 @@ export function ChallengesPage() {
     <div className="flex min-w-0 flex-col gap-6" data-testid="challenges-page">
       <div className="bg-card flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border px-[18px] py-3.5"
         data-testid="s36-strip">
-        <p className="min-w-0 flex-1 text-[15px] leading-6">
+        {/* Board S36: the intro takes the line (flex 1 1 520px); at 390 the counts wrap under it. */}
+        <p className="min-w-0 flex-[1_1_20rem] text-[15px] leading-6" data-testid="s36-intro">
           <Trans t={t} i18nKey="s36.strip" components={[<strong key="b" />]} />
         </p>
         {challenges.isSuccess && (
@@ -110,9 +111,11 @@ function PathCard({ title, testId, tree, children }: {
 }) {
   const id = `${testId}-${tree ?? 'x'}-title`
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-2.5" data-testid={testId} data-tree={tree}>
-      <h2 id={id} className="font-desk-serif text-[22px] leading-7 font-bold">{title}</h2>
-      <ul className="bg-card divide-border divide-y rounded-xl border">{children}</ul>
+    // Board S36: the title inside the card, the rows under it.
+    <section aria-labelledby={id} className="bg-card overflow-hidden rounded-2xl border" data-testid={testId}
+      data-tree={tree}>
+      <h2 id={id} className="px-5 py-4 text-lg font-extrabold">{title}</h2>
+      <ul className="divide-border divide-y border-t">{children}</ul>
     </section>
   )
 }
@@ -127,29 +130,32 @@ function PathRowView({ row }: { row: PathRow }) {
     ? node.refs.filter((ref) => !ref.lit).map((ref) => pickText(ref.name, language).text || ref.node).join('、')
     : ''
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-[18px] py-3.5" data-testid="challenge-node"
+    <li className="flex flex-wrap items-center gap-x-[18px] gap-y-2 px-5 py-3.5" data-testid="challenge-node"
       data-node={node.nodeId} data-state={state}>
-      <span aria-hidden className={cn('flex size-7 shrink-0 items-center justify-center rounded-full border-2',
+      <span aria-hidden className={cn('flex size-10 shrink-0 items-center justify-center rounded-full border-2',
         state === 'LIT' ? 'bg-primary border-primary text-primary-foreground' : 'border-border text-muted-foreground')}>
         {state === 'LIT' ? <Check className="size-4" /> : state === 'LOCKED' ? <Lock className="size-3.5" /> : null}
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className="text-[15px] leading-5 font-bold break-words" data-testid="challenge-node-name">
+      <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-0.5">
+        <p className="text-base leading-5 font-extrabold break-words" data-testid="challenge-node-name">
           {pickText(node.name, language).text}
         </p>
-        {how && <p className="text-muted-foreground text-sm" data-testid="challenge-node-how">{how}</p>}
-        {needs && <p className="text-muted-foreground text-sm" data-testid="challenge-node-needs">
+        {how && <p className="text-muted-foreground text-[0.8125rem]" data-testid="challenge-node-how">{how}</p>}
+        {needs && <p className="text-muted-foreground text-[0.8125rem]" data-testid="challenge-node-needs">
           {t('s36.needs', { names: needs })}</p>}
-        {opens && <p className="text-sm" data-testid="challenge-node-opens">{opens}</p>}
       </div>
-      <span className={cn('shrink-0 text-sm', state === 'LIT' ? 'text-primary font-semibold' : 'text-muted-foreground')}
+      {/* Board S36: 开通 in its own column, then the state, then the button's column. */}
+      <p className="min-w-0 text-sm sm:flex-[0_0_16rem]" data-testid="challenge-node-opens">{opens}</p>
+      <span className={cn('text-sm font-bold sm:flex-[0_0_9rem]', state === 'LIT' ? 'text-primary' : 'text-muted-foreground')}
         data-testid="challenge-node-state">{t(`s36.states.${state}`)}</span>
-      {state === 'OPEN' && publication && (
-        <Button asChild size="sm" className={cn('rounded-full', INK)}>
-          <Link to={challengePath(publication.publicationId)} data-testid="challenge-start"
-            data-publication={publication.publicationId}>{t('s36.start')}</Link>
-        </Button>
-      )}
+      <span className="flex justify-end sm:flex-[0_0_7rem]" data-testid="challenge-node-action">
+        {state === 'OPEN' && publication && (
+          <Button asChild size="sm" className={cn('rounded-full', INK)}>
+            <Link to={challengePath(publication.publicationId)} data-testid="challenge-start"
+              data-publication={publication.publicationId}>{t('s36.start')}</Link>
+          </Button>
+        )}
+      </span>
     </li>
   )
 }
@@ -166,8 +172,11 @@ export function howLine(row: PathRow, t: T, language: string): string {
   const count = questionsOf(p)
   if (row.state === 'LIT') {
     const parts: string[] = []
+    // Board S36 (提供权益): a node lit after another keeps 「要先点亮「…」」 before its date.
+    const needs = row.node.refs.map((ref) => pickText(ref.name, language).text || ref.node).join('、')
+    if (needs) parts.push(t('s36.needs', { names: needs }))
     if (count != null) parts.push(t('s36.questions', { count }))
-    else { const d = pickText(row.node.description, language).text; if (d) parts.push(d) }
+    else if (!needs) { const d = pickText(row.node.description, language).text; if (d) parts.push(d) }
     const date = monthDay(row.node.litAt, language)
     const litPart = [date ? t('s36.litOn', { date }) : '', p?.score != null ? t('s36.score', { score: p.score }) : '']
       .filter(Boolean).join(' ')

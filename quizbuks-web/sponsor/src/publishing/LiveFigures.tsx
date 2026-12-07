@@ -27,6 +27,12 @@ function Figure({ value, label, sub, testId }: { value: string | undefined; labe
   )
 }
 
+/** A day of the chart as the board writes it, month and day without a leading zero ("2026-12-02" → "12/2", S12). */
+export function dayLabel(day: string): string {
+  const [, month, date] = day.split('-')
+  return `${Number(month)}/${Number(date)}`
+}
+
 /** How long a running publication has left: minutes under an hour, hours under a day, otherwise days. */
 export function timeLeft(publication: Pick<Publication, 'status' | 'endAt'>, now: Date):
   { unit: 'minutes' | 'hours' | 'days'; count: number } | null {
@@ -116,11 +122,11 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
           <ol className="flex h-28 items-end gap-2">
             {days.map((d, i) => (
               <li key={d.bucketStart} className="flex flex-1 flex-col items-center gap-1"
-                aria-label={t('publishing.live.day', { day: d.day.slice(5).replace('-', '/'), count: d.completions })}>
+                aria-label={t('publishing.live.day', { day: dayLabel(d.day), count: d.completions })}>
                 <span aria-hidden className="text-xs tabular-nums">{d.completions}</span>
                 <span aria-hidden className={i === days.length - 1 ? 'bg-primary w-full rounded-t' : 'bg-primary/40 w-full rounded-t'}
                   style={{ height: `${Math.round((d.completions / most) * 72)}px` }} />
-                <span aria-hidden className="text-muted-foreground text-[0.6875rem]">{d.day.slice(5).replace('-', '/')}</span>
+                <span aria-hidden className="text-muted-foreground text-[0.6875rem]">{dayLabel(d.day)}</span>
               </li>
             ))}
           </ol>

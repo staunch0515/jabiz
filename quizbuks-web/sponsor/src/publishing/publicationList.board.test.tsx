@@ -115,6 +115,8 @@ describe('board S10 发布列表', () => {
     const [leaf, terrace] = within(live).getAllByTestId('publication-row')
     expect(within(leaf).getByTestId('publication-sub')).toHaveTextContent('知识问答「一片叶子背后的山」第 3 版 · 到店兑换')
     expect(within(leaf).getByTestId('publication-answered')).toHaveTextContent('41 人答12 人合格')
+    // Q119v (S10): the figure column has one width in every group, so the figures line up under each other.
+    expect(within(leaf).getByTestId('publication-answered')).toHaveClass('flex-[0_0_11rem]')
     expect(within(leaf).getByTestId('publication-left')).toHaveTextContent(/^试饮装还剩 38 \/ 50 份$/)
     // The unit once: 「预算还剩 4,580 / 5,000 学分」.
     expect(within(terrace).getByTestId('publication-left')).toHaveTextContent(/^预算还剩 4,580 \/ 5,000 学分$/)
@@ -125,6 +127,7 @@ describe('board S10 发布列表', () => {
 
     const drafts = screen.getByTestId('publication-group-draft')
     const [fourth, cold] = within(drafts).getAllByTestId('publication-row')
+    for (const row of [fourth, cold]) expect(within(row).getByTestId('publication-answered')).toHaveClass('flex-[0_0_11rem]')
     expect(within(fourth).getByTestId('publication-sub'))
       .toHaveTextContent(/^知识问答「一片叶子背后的山」第 3 版 · 绑定茶山「遮阴树与生物多样性」$/)
     await waitFor(() => expect(within(fourth).getByTestId('publication-answered'))
