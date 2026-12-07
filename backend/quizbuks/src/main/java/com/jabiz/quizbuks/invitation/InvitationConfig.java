@@ -6,6 +6,7 @@ import com.jabiz.event.EventSubscription;
 import com.jabiz.job.JobDefinition;
 import com.jabiz.job.JobItems;
 import com.jabiz.mail.MailTemplate;
+import com.jabiz.push.PushTemplate;
 import com.jabiz.dictionary.StaticDictionary;
 import com.jabiz.process.ProcessContext;
 import com.jabiz.process.ProcessDefinition;
@@ -132,6 +133,11 @@ public class InvitationConfig {
     @Bean
     MailTemplate qbInvitationMail() {
         return InvitationMails.INVITATION;
+    }
+
+    @Bean
+    PushTemplate qbInvitationPush() {
+        return InvitationMails.INVITATION_PUSH;
     }
 
     @Bean

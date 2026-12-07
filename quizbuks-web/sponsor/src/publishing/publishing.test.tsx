@@ -1379,6 +1379,37 @@ describe('the reward method (Q22)', () => {
     expect(processCalls('QB_PUBLICATION_SAVE')[1]).toMatchObject({ publicationId: 'p1', name: 'Cash week two' })
   }, 30_000)
 
+  it('keeps the field typed in, and its selection, when a new draft\'s page opens at its address (S-2, CI 「Access draft」)', async () => {
+    // CI (a11y dark, run 47841208160): the name field was focused and selected on the new draft's page as its first
+    // save answered; the page then showed a spinner and a new wizard, and the text typed next went nowhere.
+    let answer = () => {}
+    const first = { ...saved(4), wait: new Promise<void>((resolve) => { answer = resolve }) }
+    const { processCalls } = server({ processes: { QB_PUBLICATION_SAVE: [first, saved(5)] } })
+    window.history.replaceState(null, '', '/publications/new')
+    render(<App />)
+    await openSection('name')
+    await userEvent.type(screen.getByTestId('publication-name'), 'Cash week')
+    await next()
+    await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1), { timeout: 10_000 })
+    await openSection('name')
+    const before = screen.getByTestId<HTMLInputElement>('publication-name')
+    before.focus()
+    before.setSelectionRange(0, 4)
+    answer()
+    await waitFor(() => expect(window.location.pathname).toBe('/publications/p1'))
+    // No spinner in between: the saved draft's field is there at once, focused, with the same selection.
+    const after = screen.getByTestId<HTMLInputElement>('publication-name')
+    expect(after).toHaveFocus()
+    expect([after.selectionStart, after.selectionEnd]).toEqual([0, 4])
+    // As a browser types into the focused field over its selection (user-event keeps its own record of selections).
+    // Nothing changed since the save: the draft as read (the mock's 「Coffee week」), typed over where it was selected.
+    expect(after).toHaveValue('Coffee week')
+    await userEvent.type(after, 'Fund', { skipClick: true, initialSelectionStart: 0, initialSelectionEnd: 4 })
+    expect(after).toHaveValue('Fundee week')
+    await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(2), { timeout: 4000 })
+    expect(processCalls('QB_PUBLICATION_SAVE')[1]).toMatchObject({ publicationId: 'p1', name: 'Fundee week' })
+  }, 30_000)
+
   it('gives the opened section\'s heading the focus, but not from a field clicked before it moves (Q119p)', async () => {
     server({})
     window.history.replaceState(null, '', '/publications/new')

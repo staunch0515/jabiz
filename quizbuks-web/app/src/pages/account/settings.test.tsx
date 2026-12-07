@@ -160,13 +160,89 @@ describe('㉙b Sign-in and security, no password yet', () => {
 })
 
 describe('㉚ Notifications', () => {
-  it('has the platform\'s mail and push blocks and the board\'s footnote', async () => {
-    serve({ '/api/auth/mail/preferences': () => json(200, { templates: [] }) })
+  const MAIL = [
+    { template: 'qb.prize-won', displayName: '中奖', subscribed: true },
+    { template: 'qb.conversation-reply', displayName: '发起方的回复', subscribed: false },
+    { template: 'qb.invitation', displayName: '邀请', subscribed: true },
+  ]
+  const PUSH = { enabled: true, apns: false, webPushKey: 'key', devices: [], templates: [
+    { template: 'qb.prize-won', displayName: '中奖通知', subscribed: true },
+    { template: 'qb.conversation-reply', displayName: '发起方的回复', subscribed: true },
+    { template: 'qb.invitation', displayName: '邀请', subscribed: false }] }
+  const LANGUAGE = { defaultLocale: 'en', effective: 'zh', locale: 'zh', languages: ['en', 'zh', 'ja'] }
+
+  it('is one table of the five kinds by push and mail, then the mail language and the footnote, in the board\'s words', async () => {
+    const saved: unknown[] = []
+    serve({
+      '/api/auth/mail/preferences': (body) => {
+        if (body) saved.push(body)
+        return json(200, body ? {} : { templates: MAIL })
+      },
+      '/api/auth/account/push': () => json(200, PUSH),
+      '/api/auth/account/locale': () => json(200, LANGUAGE),
+    })
     window.history.replaceState(null, '', '/account/mail')
-    render(<App />)
+    const { container } = render(<App />)
     expect(await screen.findByRole('heading', { level: 1, name: '通知' })).toBeInTheDocument()
+    const table = await screen.findByRole('table', { name: '通知方式' })
+    expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['收到什么', '推送', '邮件'])
+    const rows = within(table).getAllByTestId('notify-row')
+    expect(rows.map((row) => within(row).getByRole('rowheader').textContent)).toEqual([
+      '奖品与学分获奖、待领取、快到期、到账', '发起方的回复对话里有新消息', '答过的发起方有新的知识问答',
+      '知识问答邀请发起方邀请你来答', '平台消息新功能与活动'])
+
+    // Mail: each cell is the template's preference; a kind the server does not list yet is off and cannot be turned on.
+    const mail = (kind: string) => screen.getByTestId(`notify-mail-${kind}`)
+    expect(mail('prizes')).toHaveAttribute('aria-checked', 'true')
+    expect(mail('prizes')).toHaveAccessibleName('奖品与学分：邮件')
+    expect(mail('replies')).toHaveAttribute('aria-checked', 'false')
+    expect(mail('invitations')).toHaveAttribute('aria-checked', 'true')
+    expect(mail('sponsors')).toBeDisabled()
+    // The board's tracks: on is the primary, off the pale outline, and a disabled one is fainter still.
+    expect(mail('prizes')).toHaveAttribute('data-state', 'on')
+    expect(mail('prizes')).toHaveClass('bg-primary')
+    expect(mail('replies')).toHaveAttribute('data-state', 'off')
+    expect(mail('replies')).toHaveClass('bg-qb-outline')
+    expect(mail('replies')).not.toHaveClass('bg-input')
+    expect(mail('sponsors')).toHaveAttribute('data-state', 'disabled')
+    expect(mail('sponsors')).toHaveClass('bg-qb-outline', 'disabled:opacity-40')
+    // Push cannot be had in this browser: every push cell is off and disabled.
+    for (const kind of ['prizes', 'replies', 'sponsors', 'invitations', 'platform']) {
+      const cell = screen.getByTestId(`notify-push-${kind}`)
+      expect(cell).toHaveAttribute('aria-checked', 'false')
+      expect(cell).toBeDisabled()
+    }
+
+    mail('replies').click()
+    await waitFor(() => expect(saved).toEqual([{ template: 'qb.conversation-reply', subscribed: true }]))
+
+    expect(screen.getByTestId('notify-language')).toHaveTextContent('邮件语言中文（和界面一样）')
     expect(screen.getByTestId('mail-footnote')).toHaveTextContent(
       '验证邮箱、重设密码、转账这类和账号有关的邮件总会发送。推送只在装了 App 或把网页加到主屏幕后才有。')
+    await expectAccessible(container)
+  })
+
+  it('changes the mail language in a sheet, and says another language without "as the app"', async () => {
+    const saved: unknown[] = []
+    serve({
+      '/api/auth/mail/preferences': () => json(200, { templates: MAIL }),
+      '/api/auth/account/push': () => json(200, PUSH),
+      '/api/auth/account/locale': (body) => {
+        if (body) saved.push(body)
+        return json(200, body ? {} : { ...LANGUAGE, effective: 'ja', locale: 'ja' })
+      },
+    })
+    window.history.replaceState(null, '', '/account/mail')
+    render(<App />)
+    const row = await screen.findByTestId('notify-language')
+    await waitFor(() => expect(row).toHaveTextContent('邮件语言日本語'))
+    row.click()
+    const sheet = await screen.findByTestId('notify-language-sheet')
+    // As ⑬ and ⑲d: a handle, no × in the corner.
+    expect(within(sheet).queryByRole('button', { name: /close|关闭/i })).toBeNull()
+    expect(within(sheet).getByTestId('notify-language-ja')).toHaveAttribute('aria-current', 'true')
+    within(sheet).getByTestId('notify-language-zh').click()
+    await waitFor(() => expect(saved).toEqual([{ locale: 'zh' }]))
   })
 })
 

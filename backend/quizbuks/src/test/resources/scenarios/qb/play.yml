@@ -544,7 +544,27 @@ steps:
   - expect: { entity: QbAttempt, id: "${t3}", fields: { status: EXPIRED, score: 2, rewardStatus: NONE } }
   - note: Nothing is due any more.
     runJob: { job: qb.attempt-expire, items: { succeeded: 0 } }
+
+  - note: >-
+      Board ㉚ (T2): Sponsor A sends a notice to the takers of the publication in Japan. The minute's job tells the
+      takers who finished an attempt of one of A's publications, once each: U1 and U2 submitted, and U3's attempt was
+      finished by the expiry with its saved answer. A, the sender, is not told.
+    verifyEmail: "${a}"
+  - actor: { id: "${a}", permissions: [qb.broadcast.write] }
+    process: QB_BROADCAST_SAVE@latest
+    input: { publicationId: "${pub}", regions: [JP], title: { en: New round }, body: { en: Come and play again. } }
+    expectOutput: { problems: [] }
+    save: { notice: $.broadcastId, noticeRevision: $.revision }
+  - actor: { id: "${a}", permissions: [qb.broadcast.write] }
+    process: QB_BROADCAST_SEND@latest
+    input: { broadcastId: "${notice}", baseRevision: "${noticeRevision}" }
+    expectOutput: { status: SENT }
+  - advanceClock: PT1M
+  - runJob: { job: qb.broadcast-notify, items: { succeeded: 3 } }
+  - note: The next minute tells nobody again.
+    advanceClock: PT1M
+  - runJob: { job: qb.broadcast-notify, items: { succeeded: 0 } }
 snapshot:
   entities: [QbAttempt, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbPublicationStats,
-    QbPublicationView, QbWallet, LedgerTransaction, LedgerEntry]
+    QbPublicationView, QbWallet, LedgerTransaction, LedgerEntry, QbBroadcastNotified]
   asOf: end

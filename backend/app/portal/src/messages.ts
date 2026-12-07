@@ -5,6 +5,7 @@ export const PORTAL = 'portal'
 
 const en = {
   brand: 'Customer portal',
+  unsubscribeSettings: 'Choose which mail you get',
   signInFieldHint: 'We mail a link to this address; open it to sign in, or to open your account.',
   nav: {
     label: 'Portal',
@@ -66,6 +67,7 @@ const en = {
 
 const zh: typeof en = {
   brand: '客户门户',
+  unsubscribeSettings: '选择要收哪些邮件',
   signInFieldHint: '我们会给这个邮箱发一个链接，点开即可登录或开通账号。',
   nav: { label: '门户', quick: '快捷菜单', orders: '我的订单', order: '下单', account: '账户', signOut: '退出登录' },
   orders: {
@@ -119,6 +121,7 @@ const zh: typeof en = {
 
 const ja: typeof en = {
   brand: '顧客ポータル',
+  unsubscribeSettings: '受け取るメールを選ぶ',
   signInFieldHint: 'このアドレスにリンクを送ります。開くとログイン、または口座の開設ができます。',
   nav: {
     label: 'ポータル',

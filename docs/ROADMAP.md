@@ -6073,6 +6073,19 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 
 **17zz46 状态**：开发中（`1.3/phase-17zz46-sign-up-form`）。
 
+### 17zz47 退订后的撤销（2026-12-08，QuizBuks 画板 ㉚b：说出哪一类、哪个地址，"点错了，继续寄"）
+
+**缘由**：退订链接只答 204，页面说不出退订了什么，误点无法撤销。决策 D92（细化 D35 第 4 条、D52 第 3 条、D55）；线内兼容（退订的答复由 204 改为 200 带正文）；迁移 `db/jabiz/V71`。
+
+| # | 内容 |
+|---|---|
+| 17zz47-1 | `sys_mail_unsubscribe_link`（`MailUnsubscribeLink`，按令牌的 SHA-256）；`SEC_MAIL_PREFERENCE_SET` / `SEC_MAIL_ADDRESS_OPT_OUT` 的 `@Sensitive linkHash`：退订时记下，撤销时核对用户、模板与 `jabiz.mail.unsubscribe.undo-window`（缺省与上限 7 天）；同一用户与模板以命名锁排队；`ACCOUNT_ERASE` 删除用户的记录。18 §5.6 |
+| 17zz47-2 | `POST /api/auth/mail/resubscribe`；两个接口答 200 `{displayName, address}`（地址遮蔽），按客户端地址限流（`jabiz.mail.unsubscribe.rate-limit.per-address`，60/小时） |
+| 17zz47-3 | `@jabiz/ui` 的 `MailUnsubscribe`：名称与遮蔽的地址、`undo`、`children`、`render`；三种语言的消息。12 §12 |
+| 17zz47-4 | 测试：`MailUnsubscribeUndoIT`（重复使用、期限、别的模板、别人的令牌、地址令牌、遮蔽、删除的账号）、`MailUnsubscribeLinkTest`、`SignUpRateLimitsTest`、`MailUnsubscribe.test.tsx`；既有退订的 IT 改为 200 |
+
+**17zz47 状态**：开发中（`1.3/phase-17zz47-unsubscribe-undo`）。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |

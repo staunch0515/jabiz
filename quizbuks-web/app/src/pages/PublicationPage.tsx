@@ -39,7 +39,7 @@ import { StartPageExposure } from '../exposure/ExposureWatch'
 import { queueReport } from '../exposure/reporter'
 import { toInput, usePlayback } from '../video/playback'
 import { PublicationContent } from '../qb/view/PublicationContent'
-import { useClaimHead } from '../frame/Header'
+import { useClaimHead, useHideNav } from '../frame/Header'
 import { Bone, Loading } from '../frame/Placeholder'
 import { formatKudos } from '../qb/kudos'
 import { readWallet, transferable, WALLET_QUERY } from '../wallet/api'
@@ -52,6 +52,7 @@ import { useBlock } from '../blocks/BlockMenu'
 import { BlockedNotice } from '../blocks/BlockedNotice'
 import { mapPath } from '../maps/paths'
 import { gateOfParam } from '../become/api'
+import { BECOME_SPONSOR_PATH } from '../become/paths'
 import { brandName } from '../become/messages'
 import { BecomeScholarFirst, notScholar, useScholarNeeded } from '../become/scholar'
 import type { OfficialView } from '../qb/view/PublicationContent'
@@ -212,8 +213,10 @@ function useOfficial(publication: PublicationView | null): OfficialView | undefi
     tagline: t('become.official.author'),
     openEnded: t('become.official.openEnded', { count: publication.completions }),
     noReward: t('become.official.noReward'),
-    gates: gates.map((gate) => ({ title: t('become.gates.opened', { what: t(`become.gates.${gate}`) }),
-      hint: t(`become.gates.${gate}Hint`) })),
+    // ㊹b ㉕b: "开放：…" (the result says "开放了"), what it means before passing, and the row on to it.
+    gates: gates.map((gate) => ({ title: t('become.gates.opens', { what: t(`become.gates.${gate}`) }),
+      hint: t(gate === 'sponsor-apply' ? 'become.gates.sponsor-applyStartHint' : `become.gates.${gate}Hint`),
+      to: gate === 'sponsor-apply' ? BECOME_SPONSOR_PATH : '/' })),
   }
 }
 
@@ -376,6 +379,8 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
 
   // Q123a (boards ㊹b ㉕b): a quiz on the platform's own map reads as the platform's, with what passing opens.
   const official = useOfficial(publication.data ?? null)
+  // T2 (㊹b ㉕b): the platform's own quiz stands alone, without the bottom menu, as the boards draw it.
+  useHideNav(publication.data?.treeOwnerKind === 'PLATFORM')
   const achievementId = publication.data?.achievementId ?? null
   const holders = useQuery({ queryKey: ['qb', 'achievement-holders', achievementId],
     queryFn: () => readAchievementHolders(achievementId!), enabled: !!achievementId && !publication.data?.nodeLit,
@@ -420,7 +425,8 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
       {/* Q65: the home's player carries on here, its sound on from the tap that opened the page; a viewer who
           asked for less motion gets a player that waits for their own tap. */}
       <PublicationContent publication={p} tiers={tiers.data ?? []} linkSponsor autoplay={!prefersStillVideo()}
-        more={<PublicationMenu publication={p} />}
+        // T2 (㊹b): the platform's own quiz has no ··· (nothing to block or report of the platform).
+        more={official ? undefined : <PublicationMenu publication={p} />}
         achievementHolders={holders.data ?? null}
         official={official}
         links={{ skills: map, achievement: map }}
@@ -446,7 +452,8 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
           // Q70: the share card (decision 5 of 2026-12-03; not drawn on board ②).
           share: <ReferralPanel publication={p} />,
           // Q49a: the official rules of a quiz with a reward (Apple 5.3, Google Play's contest policy), a full row.
-          rules: (tiers.data ?? []).length > 0 ? (
+          // T2 (㊹b ㉕b): the platform's own quiz has no prize, so no contest rules.
+          rules: (tiers.data ?? []).length > 0 && !official ? (
             <Link to={legalPath('CONTEST_RULES')} data-testid="detail-contest-rules"
               className="flex h-12 items-center justify-between text-[15px]">
               {t('contestRules')}
