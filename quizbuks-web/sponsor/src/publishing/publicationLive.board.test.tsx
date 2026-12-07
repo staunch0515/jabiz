@@ -143,7 +143,7 @@ describe('board S12 进行中的发布', () => {
     expect([...columns.children].map((child) => child.getAttribute('data-testid')))
       .toEqual(['publication-outline-column', 'publication-sections', 'publication-aside'])
     expect(screen.getByTestId('publication-outline-column')).toContainElement(outline)
-    expect(screen.getByTestId('publication-frozen-note')).toHaveTextContent('已提交的发布不能修改')
+    expect(screen.getByTestId('publication-frozen-note')).toHaveTextContent(/^提交后内容不再改。要改，在「···」里复制成新发布。$/)
     // S-4: the header as drawn: 语言 · 分享与二维码 · 暂停 · ···; the rest of the ways in 「···」, the aside is the start page.
     const head = screen.getByTestId('publication-head-actions')
     expect(within(head).getByTestId('editor-language')).toBeInTheDocument()
