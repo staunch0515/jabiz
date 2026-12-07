@@ -48,7 +48,9 @@ test('a Sponsor makes a quiz with questions, images and materials, and saves ver
   const quizId = page.url().split('/').pop()!
   await expect(page.getByTestId('editor-title')).toHaveText(title)
 
-  // The heading: a Markdown introduction (previewed as takers see it), a cover and a time limit.
+  // The heading: a Markdown introduction (previewed as takers see it), a cover and a time limit. S-2 (board S9): the
+  // editor opens on the questions; the heading is a line until opened, and "收起" saves it.
+  await page.getByTestId('tab-quiz').click()
   await page.getByTestId('heading-intro').fill('Learn your **beans**.')
   await page.getByTestId('heading-intro-preview-toggle').click()
   await expect(page.getByTestId('heading-intro-preview').locator('strong')).toHaveText('beans')
@@ -56,9 +58,10 @@ test('a Sponsor makes a quiz with questions, images and materials, and saves ver
   await expect(page.getByTestId('heading-cover-current').getByRole('img')).toBeVisible()
   await page.getByTestId('heading-time-limit').fill('120')
   await page.getByTestId('heading-save').click()
-  await expect(page.getByTestId('heading-saved')).toBeVisible()
+  await expect(page.getByTestId('editor-section-quiz')).toHaveAttribute('data-open', 'false')
 
   // A file the image policy refuses by its content, whatever its name says.
+  await page.getByTestId('tab-quiz').click()
   await page.getByTestId('heading-cover-upload').setInputFiles({ name: 'fake.png', mimeType: 'image/png',
     buffer: Buffer.from('not an image at all') })
   await expect(page.getByTestId('heading-cover').getByRole('alert')).toBeVisible()
@@ -225,6 +228,7 @@ test('an edit of a quiz changed elsewhere asks to reload first', async ({ page, 
   // Q119h (board S5): not approved yet, the console leads to the application.
   await expect(page).toHaveURL(/\/sponsor\/apply$/)
   await page.goto(`/sponsor/quizzes/${quizId}`)
+  await page.getByTestId('tab-quiz').click()
   await expect(page.getByTestId('heading-title')).toHaveValue(title)
 
   // Another window renames it.
@@ -239,7 +243,7 @@ test('an edit of a quiz changed elsewhere asks to reload first', async ({ page, 
   await expect(page.getByTestId('heading-title')).toHaveValue(`${title} renamed`)
   await page.getByTestId('heading-intro').fill('Mine, after reading theirs')
   await page.getByTestId('heading-save').click()
-  await expect(page.getByTestId('heading-saved')).toBeVisible()
+  await expect(page.getByTestId('editor-section-quiz')).toHaveAttribute('data-open', 'false')
 
   // Another sponsor's quiz is not found.
   const other = await sponsor(request, 'Olga')

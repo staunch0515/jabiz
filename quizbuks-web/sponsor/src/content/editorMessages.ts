@@ -81,6 +81,7 @@ const en = {
       unmarked_other: '{{count}} questions without their right answer marked',
       ai: 'AI questions · about {{count}} more this month',
       aiPlain: 'AI questions',
+      aiOff: 'AI questions · not available right now',
       add: 'Add a question',
       no: 'Question {{no}}',
       single: 'Single choice',
@@ -117,6 +118,8 @@ const en = {
     phone: {
       title: 'Question {{no}} as Takers see it while answering ({{language}})',
       next: 'Next',
+      start: 'The start page as Takers see it ({{language}})',
+      startButton: 'Start the challenge',
     },
   },
 }
@@ -196,6 +199,7 @@ const zh: typeof en = {
       unmarked_other: '{{count}} 题没标正确答案',
       ai: 'AI 出题 · 本月还能出约 {{count}} 题',
       aiPlain: 'AI 出题',
+      aiOff: 'AI 出题 · 暂时不可用',
       add: '加一题',
       no: '第 {{no}} 题',
       single: '单选',
@@ -232,6 +236,8 @@ const zh: typeof en = {
     phone: {
       title: '学者答题时看到的第 {{no}} 题（{{language}}）',
       next: '下一题',
+      start: '学者在开始挑战页看到的（{{language}}）',
+      startButton: '开始挑战',
     },
   },
 }
@@ -311,6 +317,7 @@ const ja: typeof en = {
       unmarked_other: '{{count}} 問は正解が未設定',
       ai: 'AI で作問 · 今月あと約 {{count}} 問',
       aiPlain: 'AI で作問',
+      aiOff: 'AI で作問 · 現在ご利用いただけません',
       add: '問題を追加',
       no: '第 {{no}} 問',
       single: '単一選択',
@@ -347,6 +354,8 @@ const ja: typeof en = {
     phone: {
       title: 'テイカーが回答中に見る第 {{no}} 問（{{language}}）',
       next: '次へ',
+      start: 'テイカーが挑戦開始ページで見るもの（{{language}}）',
+      startButton: '挑戦を始める',
     },
   },
 }

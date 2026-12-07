@@ -286,6 +286,15 @@ describe('the AI questions panel', () => {
     await expectAccessible()
   })
 
+  it('keeps the button in the questions\' head when AI is off, disabled and saying so (S-2, board S9)', async () => {
+    server({ jobs: [[]], usage: { ...USAGE, enabled: false } })
+    wrap(<AiQuestionsPanel quiz={QUIZ} materials={MATERIALS} part="button" />)
+    const off = await screen.findByTestId('ai-off')
+    expect(off.tagName).toBe('BUTTON')
+    expect(off).toBeDisabled()
+    expect(off).toHaveTextContent('AI questions · not available right now')
+  })
+
   it('says that a queued job waits while AI is paused, and can still be cancelled', async () => {
     server({ jobs: [[job('QUEUED', { requestedAt: new Date().toISOString() })]], usage: { ...USAGE, enabled: false } })
     wrap(<AiQuestionsPanel quiz={QUIZ} materials={MATERIALS} />)
