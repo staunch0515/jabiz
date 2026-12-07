@@ -7,12 +7,6 @@ import { QB } from '../qb/messages'
 import './account/messages'
 import { Chip } from './location/Chip'
 
-/**
- * Q119r: options the Sponsor side has that board ㉗ does not draw yet (茶: whether Takers are offered it waits for the
- * requester), so the form leaves them out; a stored one stays told.
- */
-const NOT_ON_THE_FORM: Readonly<Record<string, readonly string[]>> = { interest: ['TEA'] }
-
 /** The query of the caller's own answers. */
 export const ANSWERS_QUERY = ['qb', 'audience', 'answers'] as const
 
@@ -94,8 +88,7 @@ export function DetailsFields({ values, onChange, disabled = false }: {
                 the group above. */}
             <legend className="float-left w-full text-[15px] font-bold">{title}</legend>
             <div className="flex flex-wrap gap-2">
-              {criterion.options.filter((option) => !NOT_ON_THE_FORM[criterion.key]?.includes(option)
-                || chosen.includes(option)).map((option) => (
+              {criterion.options.map((option) => (
                 <Chip key={option} on={chosen.includes(option)} disabled={disabled} onClick={() => choose(criterion, option)}
                   data-testid={`details-${criterion.key}-${option}`}>
                   {tQb(`audience.${criterion.key}Options.${option}`)}
