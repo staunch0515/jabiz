@@ -1,29 +1,51 @@
-import { readPageProducts } from './api'
-import { formatWhen } from '../qb/when'
-import { ProductCards } from '../qb/view/ProductCards'
-import { QBVIEW } from '../qb/view/messages'
-import { i18n } from '@jabiz/client'
-import { Button, MarkdownView, PageState, PageTabs, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@jabiz/ui'
+import { i18n, useAuth } from '@jabiz/client'
+import {
+  Button,
+  cn,
+  PageTabs,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from '@jabiz/ui'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { Ban, Ellipsis, Flag, LogIn } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { CalendarClock, Clock, Globe, ListChecks } from 'lucide-react'
-import { REWARD_METHOD_ICONS } from '../qb/view/FeedCard'
-import { LazyImage } from '../qb/view/LazyImage'
 import { useTranslation } from 'react-i18next'
+import { initialBackground } from '../avatar/colour'
+import { useBlock } from '../blocks/BlockMenu'
+import { EmptyState } from '../frame/EmptyState'
+import { FrameLink } from '../frame/FrameLink'
+import { StickyHead } from '../frame/Header'
+import { EntityLead } from '../frame/PageLead'
+import { Bone, Loading } from '../frame/Placeholder'
+import { linkLanguageOf } from '../linkLanguage'
 import { APP } from '../messages'
 import { FileImage } from '../qb/FileImage'
-import { formatKudos } from '../qb/kudos'
-import { QB } from '../qb/messages'
-import { VerifiedMark } from '../qb/VerifiedMark'
-import { readPagePublications, readPublicSponsorPage } from './api'
-import { Link, useLocation } from '../qb/router'
-import { FrameLink } from '../frame/FrameLink'
-import { sharePath } from './share'
-import { SponsorMap } from './SponsorMap'
-import { countPageView, countProductClick } from './counting'
-import { linkLanguageOf } from '../linkLanguage'
+import { CoverPlaceholder } from '../qb/Illustrations'
+import { CARD } from './site/style'
+import { readFeed } from '../qb/play'
 import { useMainlandChina } from '../qb/region'
-import { SponsorQuestionsRow } from '../questions/Entries'
+import { Link, useLocation } from '../qb/router'
+import { ReportSheet, SHEET_CLASS, SheetHandle } from '../report/ReportSheet'
+import { QB } from '../qb/messages'
+import { readPageProducts, readPagePublications, readPublicSponsorPage, type PublicSponsorPage } from './api'
+import { countPageView } from './counting'
+import { AboutTab } from './site/AboutTab'
+import { ContribTab } from './site/ContribTab'
+import { SystemTab } from './site/SystemTab'
+import { readPastPublications } from './site/api'
+import { publicationFilterOf, siteTabOf, SITE_TABS, type SiteTab } from './site/paths'
+import { PublicationsTab, PublicPublications } from './site/PublicationsTab'
+import { RecordTab } from './site/RecordTab'
+import { ShopTab } from './site/ShopTab'
+import { SponsorMap } from './SponsorMap'
+import './site/messages'
 
 const SPONSOR_PAGE = /^\/s\/([^/]+)$/
 
@@ -38,219 +60,222 @@ export function sponsorPageOf(path: string): string | null {
   }
 }
 
-/** Only an https link is ever made a link (the server accepts no other, this is the second line). */
-function httpsUrl(url: string | null): string | null {
-  return url && /^https:\/\/[^\s"'<>]+$/.test(url) ? url : null
-}
-
-/** The page's tabs (2026-11-28, the requester: x.com's profile tabs), in this order. */
-export const SPONSOR_PAGE_TABS = ['about', 'products', 'quizzes'] as const
-export type SponsorPageTab = (typeof SPONSOR_PAGE_TABS)[number]
-
 /**
- * The tab an address asks for (`?tab=`) among those the page has; else the first it has (the introduction, else the
- * products, else the quizzes, which every page has).
+ * The tabs a visitor is offered. Signed in, the boards' six less those still to come; signed out, no 学历 (a record is
+ * the caller's own).
  */
-export function sponsorTabOf(search: string, has: readonly SponsorPageTab[]): SponsorPageTab {
-  const asked = new URLSearchParams(search).get('tab')
-  return has.find((tab) => tab === asked) ?? has[0] ?? 'quizzes'
+export function offeredTabs(signedIn: boolean): SiteTab[] {
+  // Signed out: no 学历 (the caller's own) and no 贡献 (its totals are read signed in, qb.app.sponsor-contrib).
+  return SITE_TABS.filter((tab) => signedIn || (tab !== 'record' && tab !== 'contrib'))
 }
 
 /**
- * A sponsor's page (Q60a; docs/quizbuks/plans/Q60-sponsor-page.md), for anybody, signed in or not: the cover, the
- * logo, the company, the headline, the story (Markdown, no HTML), the website, and the sponsor's quizzes open now,
- * each leading to its own page (the share page before signing in). From the public templates only.
+ * A Sponsor's site on the taker's side (T4; boards ㉑ ㉑b ㉑d ㉑e ㉑f ㉑g; Q60's page before it): the Sponsor's picture,
+ * name and headline with the ㉓ menu, the banner (the page's cover), and the tabs 学历 · 发布 · 贡献 · 体系 · 商品 · 介绍,
+ * each in the address (`?tab=`). For anybody: signed out from the public templates only, without 学历.
  */
-export function SponsorPage({ handle, signedIn = false }: { handle: string; signedIn?: boolean }) {
+export function SponsorPage({ handle, signedIn = false, country = null }: { handle: string; signedIn?: boolean
+  country?: string | null }) {
   const { t } = useTranslation(APP)
-  const { t: tQb } = useTranslation(QB)
   // Q73c: in the language chosen on the page (a link's ?lang= first), else the interface's, else the page's main one.
   const [chosen, setChosen] = useState<string | null>(() => linkLanguageOf(window.location.pathname))
   const languages = [chosen, i18n.language.slice(0, 2)].filter((l, i, all): l is string => !!l && all.indexOf(l) === i)
   const page = useQuery({ queryKey: ['qb', 'sponsor-page', handle, languages],
     queryFn: () => readPublicSponsorPage(handle, languages), placeholderData: keepPreviousData })
-  // Q60b: the page's listed products, in the sponsor's order.
   const products = useQuery({ queryKey: ['qb', 'sponsor-page-products', handle, languages],
     queryFn: () => readPageProducts(handle, languages), enabled: !!page.data, retry: false,
     placeholderData: keepPreviousData })
-  const { t: tView } = useTranslation(QBVIEW)
   const { path, search } = useLocation()
-  // F-S11: from mainland China, without what has a video that cannot be played there.
-  const region = useMainlandChina()
-  // Q115: the covers in the language the page is read in.
-  const coverLanguage = languages[0]
-  const publications = useQuery({
-    queryKey: ['qb', 'sponsor-page-publications', handle, region.mainlandChina, coverLanguage],
-    queryFn: () => readPagePublications(handle, region.mainlandChina, coverLanguage),
-    enabled: !!page.data && !region.pending, placeholderData: keepPreviousData })
+  // The page's now, fixed while it is open: the lists and their counts agree.
+  const [at] = useState(() => new Date().toISOString())
   // Q60c: a view of a page that exists (published), once per page shown; the server counts a visitor once a day.
   const shown = page.data ? page.data.handle : null
   useEffect(() => {
     if (shown) countPageView(shown)
   }, [shown])
 
-  if (page.isPending) return <PageState kind="loading" />
-  if (page.isError) return <PageState kind="error" description={tQb('failed')} />
+  if (page.isPending) return <SitePlaceholder />
+  if (page.isError) return <EmptyState titleAs="h1" title={t('sponsorPage.notFound')} data-testid="sponsor-page-error" />
   const p = page.data
   if (!p) {
     return (
-      <PageState kind="notFound" titleAs="h1" title={t('sponsorPage.notFound')} description={t('sponsorPage.notFoundHint')}
-        action={<Link to="/" className="text-primary text-sm underline" data-testid="sponsor-page-home">
-          {t('sponsorPage.home')}</Link>} />
+      <EmptyState titleAs="h1" title={t('sponsorPage.notFound')} description={t('sponsorPage.notFoundHint')}
+        action={{ label: t('sponsorPage.home'), to: '/' }} data-testid="sponsor-page-not-found" />
     )
   }
-  const website = httpsUrl(p.website)
-  // The tabs it has: the introduction when written, the products when listed, the quizzes always.
-  // (An address asking for the products keeps that tab while they are read, rather than showing another first.)
-  const askedProducts = new URLSearchParams(search).get('tab') === 'products'
-  const has: SponsorPageTab[] = SPONSOR_PAGE_TABS.filter((key) => key === 'quizzes' || (key === 'about' && !!p.story)
-    || (key === 'products' && ((products.data?.length ?? 0) > 0 || (products.isPending && askedProducts))))
-  const tab = sponsorTabOf(search, has)
-  const offered = String(p.languages ?? p.language).split(',').filter(Boolean)
+  const offered = offeredTabs(signedIn)
+  const tab = siteTabOf(search, offered)
   const shownIn = p.displayLanguage ?? p.language
+  const pageLanguages = String(p.languages ?? p.language).split(',').filter(Boolean)
+  const avatar = p.logo
+    ? <FileImage fileId={p.logo} variant="w256" alt="" className="size-full object-cover" data-testid="sponsor-page-logo" />
+    : <span aria-hidden className={cn(initialBackground(handle),
+      'text-qb-avatar-foreground flex size-full items-center justify-center text-xl font-bold')}>
+      {Array.from(p.company)[0] ?? ''}</span>
   return (
-    <article className="flex flex-col gap-6" aria-labelledby="sponsor-page-title" data-testid="sponsor-page">
-      <header className="flex flex-col gap-3">
-        {/* The cover meets the top bar: the page's top padding (main's py-4) is taken back. */}
-        {/* 2026-11-30 (the requester): no illustration; without a cover the banner is the muted ground (x.com's). */}
-        <div className="bg-muted relative -mx-4 -mt-4 aspect-video overflow-hidden sm:mx-0 sm:border sm:border-t-0"
-          data-testid="sponsor-page-cover-frame">
-          {p.cover && (
-            <FileImage fileId={p.cover} variant="w640" alt="" className="absolute inset-0 size-full object-cover"
-              data-testid="sponsor-page-cover" />
-          )}
-          {/* Q114 M10: the language choice floats over the cover's top right (it crowded the name onto two lines and
-              the tabs to the screen's edge), the way back being at its top left when signed out. */}
-          {offered.length > 1 && (
-            <Select value={shownIn} onValueChange={setChosen}>
-              <SelectTrigger size="sm" className="bg-background/80 text-foreground hover:bg-background dark:bg-background/80 dark:hover:bg-background absolute top-3 right-3 rounded-full shadow-md backdrop-blur" aria-label={t('sponsorPage.language')}
-                data-testid="sponsor-page-languages">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {offered.map((language) => (
-                  <SelectItem key={language} value={language} lang={language}
-                    data-testid={`sponsor-page-language-${language}`}>
-                    {tQb(`languages.${language}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        </div>
-        {/* The logo, the company and the website's button share one row. */}
-        <div className="flex items-start gap-3">
-          {p.logo && <FileImage fileId={p.logo} variant="w256" alt="" className="size-14 shrink-0 rounded-full border object-cover"
-            data-testid="sponsor-page-logo" />}
-          <div className="flex min-w-0 flex-1 flex-col">
-            <h1 id="sponsor-page-title" className="text-xl font-semibold" data-testid="sponsor-page-company">{p.company}</h1>
-            {p.verifiedDomain && <VerifiedMark domain={p.verifiedDomain} />}
-            {/* The sponsor's own words are in the page's language; the rest is the interface's. */}
-            <p className="text-muted-foreground text-sm" lang={shownIn} data-testid="sponsor-page-headline">
-              {p.headline}</p>
-          </div>
-          {/* 2026-11-28 (the requester): the sponsor's own website is a round button at the row's end, not a line of
-              its own. */}
-          {website && (
-            <Button asChild variant="ghost" size="icon" className="shrink-0 rounded-full">
-              <a href={website} target="_blank" rel="noopener noreferrer nofollow ugc" data-testid="sponsor-page-website"
-                aria-label={t('sponsorPage.websiteOf', { company: p.company })} title={t('sponsorPage.website')}>
-                <Globe aria-hidden />
-              </a>
-            </Button>
-          )}
-        </div>
-      </header>
-      {/* 2026-11-28 (the requester): the introduction, the products and the quizzes open now are tabs (x.com's
-          profile), each in the address (`?tab=`); a tab with nothing in it is not offered. */}
-      <div className="-mx-4 flex flex-col">
-        <PageTabs label={t('sponsorPage.tabs')} current={tab} indicator="label" fill className="border-b"
-          tabs={has.map((key) => ({ key, path: `${path}?tab=${key}`, label: t(`sponsorPage.tab.${key}`) }))}
-          renderLink={(item, props) => <FrameLink to={item.path} replace {...props} />} />
-        <div className="flex flex-col gap-3 px-4 pt-4" data-testid={`sponsor-page-tab-${tab}`}>
-          {tab === 'about' && p.story && (
-            <section aria-labelledby="sponsor-page-story" className="flex flex-col gap-2">
-              <h2 id="sponsor-page-story" className="sr-only">{t('sponsorPage.story')}</h2>
-              <div lang={shownIn} data-testid="sponsor-page-story"><MarkdownView text={p.story} /></div>
-            </section>
-          )}
-          {/* 2026-11-29 (the requester): the tab names them; no line "From the Sponsor" over them. */}
-          {tab === 'products' && (
-            <ProductCards products={products.data ?? []} label={tView('products.title')} testId="sponsor-page-products"
-              onOpen={countProductClick} />
-          )}
-          {tab === 'quizzes' && (
-            <>
-              {/* Q119d: the Sponsor's own questions, for a signed-in Taker while they have any. */}
-              {signedIn && <SponsorQuestionsRow handle={p.handle} />}
-              <section aria-labelledby="sponsor-page-quizzes" className="flex flex-col gap-3">
-                <h2 id="sponsor-page-quizzes" className="sr-only">{t('sponsorPage.quizzes')}</h2>
-                {publications.isPending && <PageState kind="loading" />}
-                {publications.isError && <PageState kind="error" description={tQb('failed')} />}
-                {publications.isSuccess && publications.data.length === 0 && (
-                  <p className="text-muted-foreground text-sm" data-testid="sponsor-page-none">{t('sponsorPage.none')}</p>
-                )}
-                {publications.isSuccess && publications.data.length > 0 && (
-                  // 2026-11-29 (the requester): rows across the column between dividers, as the answered ones (no
-                  // boxes): the name with the cover beside it at the right (where there is one), then the reward and
-                  // its kind, how many questions, the time to answer and the day it ends.
-                  <ul className="border-border -mx-4 flex flex-col border-b" data-testid="sponsor-page-publications">
-                    {publications.data.map((publication) => {
-                      const MethodIcon = REWARD_METHOD_ICONS[publication.rewardMethod]
-                      const minutes = tView('detail.minutes', { count: Math.ceil(publication.timeLimitSec / 60) })
-                      return (
-                        <li key={publication.publicationId} className="border-border border-t first:border-t-0">
-                          <Link to={sharePath(publication.publicationId)}
-                            className="hover:bg-accent/60 flex flex-col gap-1 px-4 py-3 text-[15px] leading-5"
-                            data-testid="sponsor-page-publication">
-                            <span className="flex gap-3">
-                              <span className="line-clamp-2 min-w-0 flex-1 font-bold">{publication.name}</span>
-                              {publication.cover && (
-                                <span className="bg-muted border-qb-outline relative aspect-video w-16 shrink-0 self-start overflow-hidden rounded-[8px] border"
-                                  data-testid="sponsor-page-publication-cover">
-                                  <LazyImage fileId={publication.cover} variant="w320" alt="" publicFile
-                                    className="absolute inset-0 size-full" />
-                                </span>
-                              )}
-                            </span>
-                            <span className="text-qb-reward-foreground flex items-start gap-1 text-[13px] font-bold"
-                              data-testid="sponsor-page-publication-reward">
-                              <MethodIcon aria-hidden className="size-[18px] shrink-0" />
-                              <span className="sr-only">{tView(`methods.${publication.rewardMethod}Short`)}</span>
-                              <span className="min-w-0 break-words">
-                                {publication.kind === 'SURVEY'
-                                  ? tView('feed.surveyReward', { amount: formatKudos(publication.maxReward) })
-                                  : tView('feed.upTo', { amount: formatKudos(publication.maxReward) })}
-                              </span>
-                            </span>
-                            <span className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]"
-                              data-testid="sponsor-page-publication-facts">
-                              <span className="inline-flex items-center gap-1" data-testid="sponsor-page-publication-questions">
-                                <ListChecks aria-hidden className="size-4" />
-                                {tView('detail.questionCount', { count: publication.pickCount ?? publication.questionCount })}
-                              </span>
-                              <span className="inline-flex items-center gap-1">
-                                <Clock aria-hidden className="size-4" />{minutes}
-                              </span>
-                              <span className="inline-flex items-center gap-1">
-                                <CalendarClock aria-hidden className="size-4" />
-                                {t('sponsorPage.endsAt', { time: formatWhen(publication.endAt) })}
-                              </span>
-                            </span>
-                          </Link>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )}
-              </section>
-              {/* F-S3c: the Sponsor's knowledge map, with the quizzes it leads to (the signed-in Taker's states, or
-                  anybody's names and conditions). */}
-              <SponsorMap handle={p.handle} signedIn={signedIn} />
-            </>
-          )}
-        </div>
+    <article className="flex flex-col" aria-labelledby="sponsor-page-title" data-testid="sponsor-page" data-tab={tab}>
+      <EntityLead id="sponsor-page-title" avatar={avatar} name={p.company}
+        note={<span lang={shownIn} data-testid="sponsor-page-headline">{p.headline}</span>}
+        actions={signedIn ? <SiteMenu handle={handle} company={p.company} country={country} at={at} />
+          : <SignInButton path={path} />} />
+      <div className={cn(CARD, 'bg-muted relative mx-[-2px] mt-3 h-[120px] overflow-hidden')}
+        data-testid="sponsor-page-cover-frame">
+        {p.cover ? (
+          <FileImage fileId={p.cover} variant="w640" alt="" className="absolute inset-0 size-full object-cover"
+            data-testid="sponsor-page-cover" />
+        ) : <CoverPlaceholder seed={handle} aria-hidden className="absolute inset-0 size-full" />}
+        {/* Q73c: the page's languages, over the banner's top right (the boards draw a page in one language). */}
+        {pageLanguages.length > 1 && <LanguageChoice offered={pageLanguages} shownIn={shownIn} onChange={setChosen} />}
+      </div>
+      <div className="-mx-4 mt-3">
+        <StickyHead testId="sponsor-page-tabs" tabs={
+          <PageTabs label={t('site.tabs')} current={tab} indicator="label"
+            tabs={offered.map((key) => ({ key, path: `${path}?tab=${key}`, label: t(`site.tab.${key}`) }))}
+            fill className="[&_[data-slot=page-tab-label]]:min-w-0"
+            renderLink={(item, props) => <FrameLink to={item.path} replace {...props} data-testid={`site-tab-${item.key}`} />} />
+        } />
+      </div>
+      <div className="-mx-4 flex flex-col" data-testid={`sponsor-page-tab-${tab}`}>
+        <SiteTabContent tab={tab} page={p} handle={handle} signedIn={signedIn} country={country} at={at} search={search}
+          products={products.isError ? null : products.data} />
       </div>
     </article>
   )
 }
+
+function SiteTabContent({ tab, page, handle, signedIn, country, at, search, products }: { tab: SiteTab
+  page: PublicSponsorPage; handle: string; signedIn: boolean; country: string | null; at: string; search: string
+  products: Parameters<typeof ShopTab>[0]['products'] }) {
+  switch (tab) {
+    case 'record':
+      return <RecordTab handle={handle} company={page.company} country={country} at={at} />
+    case 'publications':
+      return signedIn
+        ? <PublicationsTab handle={handle} country={country} at={at} filter={publicationFilterOf(search)} />
+        : <PublicPublications handle={handle} at={at} />
+    case 'contrib':
+      return <ContribTab handle={handle} at={at} />
+    case 'system':
+      return signedIn ? <SystemTab handle={handle} company={page.company} country={country} at={at} />
+        : <div className="px-4 pt-4"><SponsorMap handle={page.handle} signedIn={false} /></div>
+    case 'shop':
+      return <ShopTab company={page.company} products={products} />
+    case 'about':
+      return <AboutTab page={page} handle={handle} signedIn={signedIn} at={at} />
+  }
+}
+
+function LanguageChoice({ offered, shownIn, onChange }: { offered: string[]; shownIn: string
+  onChange: (language: string) => void }) {
+  const { t } = useTranslation(APP)
+  const { t: tQb } = useTranslation(QB)
+  return (
+    <Select value={shownIn} onValueChange={onChange}>
+      <SelectTrigger size="sm" className="bg-background/80 text-foreground hover:bg-background dark:bg-background/80 dark:hover:bg-background absolute top-3 right-3 rounded-full shadow-md backdrop-blur" aria-label={t('sponsorPage.language')}
+        data-testid="sponsor-page-languages">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {offered.map((language) => (
+          <SelectItem key={language} value={language} lang={language} data-testid={`sponsor-page-language-${language}`}>
+            {tQb(`languages.${language}`)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+/** Signed out: signing in, and back to this page (Q60a), a round button at the end of the first row. */
+function SignInButton({ path }: { path: string }) {
+  const { t } = useTranslation(APP)
+  return (
+    <Button asChild variant="outline" size="icon" className="size-9 shrink-0 rounded-full">
+      <Link to={`/login?next=${encodeURIComponent(path)}`} aria-label={t('public.signIn')} data-testid="public-back">
+        <LogIn aria-hidden className="size-[18px]" />
+      </Link>
+    </Button>
+  )
+}
+
+/** The page in grey while it is read (⑦d): the head row, the banner, the tabs, three rows. */
+function SitePlaceholder() {
+  return (
+    <Loading className="gap-3" data-testid="sponsor-page-loading">
+      <div className="flex items-center gap-2">
+        <Bone.Circle className="size-[52px]" />
+        <div className="flex flex-1 flex-col gap-1.5"><Bone.Bar width={50} title /><Bone.Bar width={70} /></div>
+      </div>
+      <Bone.Media className="aspect-auto h-[120px] rounded-[12px]" />
+      <div className="flex justify-between gap-3">{Array.from({ length: 6 }, (_, i) => <Bone.Bar key={i} width={12} />)}</div>
+      {Array.from({ length: 3 }, (_, i) => <Bone.Bar key={i} width={90 - i * 15} />)}
+    </Loading>
+  )
+}
+
+/**
+ * The ··· of the head (㉓, as the start page's): 屏蔽 the Sponsor, 举报. Both act through one of the Sponsor's
+ * publications (what a block and a report are about): the first of those going now, else the last ended. Without
+ * any, or before the e-mail address is verified, there is no menu.
+ */
+function SiteMenu({ handle, company, country, at }: { handle: string; company: string; country: string | null
+  at: string }) {
+  const { t } = useTranslation(APP)
+  const { emailVerified } = useAuth()
+  const block = useBlock()
+  const region = useMainlandChina()
+  const [open, setOpen] = useState(false)
+  const [reporting, setReporting] = useState(false)
+  const about = useQuery({
+    queryKey: ['qb', 'sponsor-site', handle, 'menu', at, country],
+    queryFn: async () => {
+      const live = await readFeed({ at, country, mainlandChina: region.mainlandChina, sponsor: handle,
+        includeAnswered: true, limit: 1 })
+      if (live.items[0]) return live.items[0].publicationId
+      const past = await readPastPublications(handle, at, i18n.language, 0, 1)
+      if (past.items[0]) return past.items[0].publicationId
+      // Signed out the public list is what there is; signed in the two above cover it.
+      const listed = await readPagePublications(handle)
+      return listed[0]?.publicationId ?? null
+    },
+    enabled: emailVerified && !region.pending,
+    retry: false,
+  })
+  const publicationId = about.data ?? null
+  if (!emailVerified || !publicationId) return null
+  const act = (then: () => void) => () => {
+    setOpen(false)
+    then()
+  }
+  return (
+    <>
+      <Button type="button" variant="ghost" size="icon" className="text-muted-foreground size-9 shrink-0 rounded-full"
+        aria-label={t('site.more')} disabled={block.isPending} onClick={() => setOpen(true)} data-testid="sponsor-page-more">
+        <Ellipsis aria-hidden className="size-[18px]" />
+      </Button>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="bottom" showCloseButton={false} className={SHEET_CLASS} data-testid="sponsor-page-menu">
+          <SheetHandle />
+          <SheetTitle className="sr-only">{t('site.more')}</SheetTitle>
+          <SheetDescription className="sr-only">{company}</SheetDescription>
+          <button type="button" className={MENU_ROW}
+            onClick={act(() => block.mutate({ publicationId, kind: 'SPONSOR' }))} data-testid="sponsor-page-menu-block">
+            <Ban aria-hidden className="size-[22px] shrink-0" />
+            <span className="truncate">{t('shorts.menu.block', { name: company })}</span>
+          </button>
+          <button type="button" className={cn(MENU_ROW, 'text-destructive')} onClick={act(() => setReporting(true))}
+            data-testid="sponsor-page-menu-report">
+            <Flag aria-hidden className="size-[22px] shrink-0" />
+            {t('shorts.menu.report')}
+          </button>
+          <Button type="button" variant="outline" className="mt-3 h-12 w-full rounded-full text-[16px] font-bold"
+            onClick={() => setOpen(false)} data-testid="sponsor-page-menu-cancel">{t('report.cancel')}</Button>
+        </SheetContent>
+      </Sheet>
+      <ReportSheet publicationId={publicationId} sponsor={company} open={reporting} onOpenChange={setReporting} />
+    </>
+  )
+}
+
+/** A row of the ㉓ menu: 56 px, 16/700, a 22 px icon. */
+const MENU_ROW = 'flex h-14 w-full items-center gap-3 text-left text-[16px] font-bold'

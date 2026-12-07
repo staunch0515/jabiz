@@ -254,7 +254,7 @@ describe('③ Result: passed, a prize to collect, a node lit', () => {
     expect(rows[0]).toHaveTextContent('饮茶习惯与选茶指南最高 50 学分 · 还剩 6 天')
     expect(rows[1]).toHaveTextContent('一杯好茶的水温与时间品鉴杯 1 只 · 值 200 学分 · 还剩 12 天')
     expect(within(more).getByTestId('result-more-all')).toHaveTextContent('看全部 8 个')
-    expect(within(more).getByTestId('result-more-all')).toHaveAttribute('href', expect.stringContaining('yunling'))
+    expect(within(more).getByTestId('result-more-all')).toHaveAttribute('href', '/s/yunling?tab=publications')
     expect(readFeed).toHaveBeenCalledWith(expect.objectContaining({ sameSponsorAs: 'p-1', limit: 2, count: true }))
     const foot = screen.getByTestId('result-actions')
     expect(within(foot).getAllByRole('link').map((a) => a.textContent)).toEqual(['看答案解析', '更多知识问答'])

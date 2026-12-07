@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next'
 import { APP } from '../../messages'
 import { shownLanguages } from '../../qb/api'
 import { formatKudos } from '../../qb/kudos'
-import { sponsorPagePath } from '../../qb/page'
 import { readFeed, type FeedCard } from '../../qb/play'
 import { useMainlandChina } from '../../qb/region'
 import { Link } from '../../qb/router'
@@ -16,6 +15,7 @@ import { CoverPlaceholder } from '../../qb/Illustrations'
 import { LazyImage } from '../../qb/view/LazyImage'
 import { daysLeft } from './model'
 import { prizeOf } from '../../qb/view/prize'
+import { sitePath } from '../../share/site/paths'
 
 /** How many of the Sponsor's other publications the section lists (board ③). */
 export const MORE_ROWS = 2
@@ -100,7 +100,7 @@ export function SponsorMoreView({ sponsor, handle, total, cards, now = new Date(
         })}
       </ul>
       {handle && (
-        <Link to={sponsorPagePath(handle)} data-testid="result-more-all"
+        <Link to={sitePath(handle, 'publications')} data-testid="result-more-all"
           className="border-qb-outline bg-background text-foreground mt-1.5 flex h-11 items-center justify-center rounded-full border text-[15px] font-bold no-underline">
           {t('result.moreAll', { count: total })}
         </Link>
