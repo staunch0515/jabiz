@@ -474,9 +474,10 @@ export async function openArea(page: Page, area: string, tab?: string, view?: st
     await avatar.click()
     await page.getByTestId(`name-menu-${tab ?? 'profile'}`).click()
   } else {
-    const entry = page.getByTestId(`menu-${area}`)
-    if (await entry.isVisible()) {
-      await entry.click()
+    // Q119w: chosen by the width, not by what is drawn: just after a resize the frame may still show the other layout
+    // (it follows the width a render later), so the drawer's button may be about to go (CI a11y: 90 s on a gone button).
+    if ((page.viewportSize()?.width ?? PHONE_BREAKPOINT) >= PHONE_BREAKPOINT) {
+      await page.getByTestId(`menu-${area}`).click()
     } else {
       await page.getByTestId('shell-drawer-open').click()
       await page.getByTestId('shell-drawer').getByTestId(`drawer-${area}`).click()
@@ -489,6 +490,18 @@ export async function openArea(page: Page, area: string, tab?: string, view?: st
   } else if (view) {
     await page.getByTestId(`page-view-${view}`).click()
   }
+}
+
+/** Narrower than this the Sponsor app's frame is a phone's, its areas in the drawer (`useIsMobile` of @jabiz/ui). */
+const PHONE_BREAKPOINT = 768
+
+/**
+ * Searches the Sponsor's publications by name and waits until the rows shown are the search's (Q119w): the list asks
+ * after a pause in the typing and keeps what it showed meanwhile, saying it is busy. A menu opened before would close.
+ */
+export async function searchPublications(page: Page, text: string) {
+  await page.getByTestId('publication-search').fill(text)
+  await expect(page.getByTestId('publication-results')).toHaveAttribute('aria-busy', 'false')
 }
 
 /** The five areas of the taker app (F-F4). */

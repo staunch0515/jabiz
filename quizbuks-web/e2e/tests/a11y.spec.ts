@@ -18,6 +18,7 @@ import {
   prepareQuizbuks,
   rows,
   run,
+  searchPublications,
   setAppearance,
   signIn,
   takerArea,
@@ -59,6 +60,10 @@ for (const appearance of ['light', 'dark'] as const) {
       const size = `${width}px`
       // A first visit of the root: the introduction (Q32), each slide; skipped, it leads to the sign-in.
       await page.goto('/taker/')
+      // Q119w: once the app has drawn its first page (the sign-in remembers the introduction as seen while it is drawn),
+      // or the removal below is undone at once (CI: the sign-in at 1280 px instead of the introduction).
+      await expect(page.getByTestId('intro').or(page.getByRole('button', { name: 'Continue', exact: true })))
+        .toBeVisible()
       await page.evaluate(() => window.localStorage.removeItem('qb.intro.seen'))
       await page.goto('/taker/')
       await expect(page.getByTestId('intro')).toHaveAttribute('data-slide', 'answer')
@@ -422,8 +427,7 @@ for (const appearance of ['light', 'dark'] as const) {
     // Q119p (S10): a draft is deleted from its row's 「···」 on the list.
     const draftId = decodeURIComponent(/\/publications\/([^/?]+)/.exec(page.url())![1])
     await page.goto('/sponsor/publications')
-    await page.getByTestId('publication-search').fill('Access draft')
-    // The search refreshes the list after a pause: wait for it, or the refresh closes the menu.
+    await searchPublications(page, 'Access draft')
     await expect(page.getByTestId('publication-row')).toHaveCount(1)
     const draftRow = page.locator(`[data-testid="publication-row"][data-publication="${draftId}"]`)
     await draftRow.getByTestId('publication-menu').click()
