@@ -429,35 +429,49 @@ describe('MailLinkPage', () => {
     await expectAccessible()
   })
 
-  it('takes the session of the registrant\'s own tab of this browser: verified and signed in, without a click (D89)',
+  it('takes the session of the registrant\'s own tab of this browser, then verifies in it, without a click (D89)',
     async () => {
       window.history.replaceState(null, '', '/portal/auth/verify-email?entry=portal&token=t-own')
       const posts = server({
         '/api/auth/verify-email/check': { status: 200, body: { passwordRequired: true, ownSession: false } },
         '/api/auth/refresh': { status: 200, body: { accessToken: 'access-moved', refreshToken: 'refresh-next' } },
+        '/api/auth/account/verify-email/check': { status: 200, body: { passwordRequired: false, ownSession: true } },
+        '/api/auth/account/verify-email/confirm': { status: 204 },
       })
-      // The registrant's signed-in tab, on the real channel of the entry.
+      // The registrant's signed-in tab, on the real channel of the entry: its server answers for the proof.
+      const proofs: Array<{ proof: string; binding: string }> = []
       const used: string[] = []
       const stop = listenForSessionHandoff({
         open: () => new BroadcastChannel('jabiz.session.portal.handoff'),
         signedIn: () => true,
-        checkOwn: async (token) => token === 't-own',
+        checkOwn: async (proof, binding) => {
+          proofs.push({ proof, binding })
+          return true
+        },
         confirmOwn: async (token) => {
           used.push(token)
         },
         takeRefresh: async () => 'refresh-moved',
         restore: () => {},
         adopt: async () => false,
+        ownToken: async () => false,
+        discard: () => {},
       })
       try {
         render(<MailLinkPage brand="Portal" />)
         await waitFor(() => expect(screen.getByTestId('verify-state')).toHaveTextContent('is verified'),
           { timeout: 4000 })
-        expect(used).toEqual(['t-own'])
+        // The other tab saw a proof, never the link's token, and did not use the link.
+        expect(used).toEqual([])
+        expect(proofs).toHaveLength(1)
+        expect(JSON.stringify(proofs)).not.toContain('t-own')
         expect(screen.queryByTestId('verify-password-hint')).toBeNull()
         expect(screen.queryByTestId('verify-start')).toBeNull()
-        // Signed in here with the moved token, refreshed once; the link was never used anonymously.
+        // Signed in here with the moved token, refreshed once, and the link used in that session, never anonymously.
         expect(posts.find((p) => p.path === '/api/auth/refresh')?.body).toMatchObject({ refreshToken: 'refresh-moved' })
+        const confirm = posts.find((p) => p.path === '/api/auth/account/verify-email/confirm')
+        expect(confirm?.body).toEqual({ token: 't-own' })
+        expect(confirm?.headers.get('Authorization')).toBe('Bearer access-moved')
         expect(session.refreshToken()).toBe('refresh-next')
         expect(session.accessToken()).toBe('access-moved')
         expect(posts.map((p) => p.path)).not.toContain('/api/auth/verify-email')

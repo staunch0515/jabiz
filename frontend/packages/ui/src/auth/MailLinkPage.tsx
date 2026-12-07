@@ -239,7 +239,7 @@ export function VerifyEmailPanel({ link, brand, appearance, confirmPassword, inv
     void (async () => {
       try {
         const check = await checkVerificationLink(token)
-        if (!check.inSession && (await requestVerificationHandoff(token)) !== 'none') {
+        if (!check.inSession && (await requestVerificationHandoff(token)) === 'moved') {
           setState('done')
           return
         }

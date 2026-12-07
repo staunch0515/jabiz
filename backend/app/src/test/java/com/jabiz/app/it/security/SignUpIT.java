@@ -296,6 +296,53 @@ class SignUpIT extends SignUpItSupport {
         assertThat(userOf(email)).containsEntry("verified_email", email);
     }
 
+    /**
+     * Decision D89: a tab of the user proves a link opened in another tab is its own from a proof keyed with the hash
+     * of the link's token, bound to the asking tab's request; the token never reaches the answering tab. A proof
+     * holds only for the user's own live link and for the binding it was made over.
+     */
+    @Test
+    void aProofKeyedWithTheLinksHashSaysTheLinkIsTheSessionsOwn() throws Exception {
+        String email = address("own-proof");
+        register(PORTAL, email, PASSWORD).expectStatus().isAccepted();
+        deliver();
+        String token = token(VERIFY_LINK, email);
+        String own = bearerOf(session(email, PASSWORD, LOOSE));
+        String otherEmail = address("other-proof");
+        register(PORTAL, otherEmail, PASSWORD).expectStatus().isAccepted();
+        String other = bearerOf(session(otherEmail, PASSWORD, LOOSE));
+        String binding = "jabiz.verify-handoff.v1|ask-0123456789abcdef|P-256|x-of-the-asker|y-of-the-asker";
+        String proof = proof(SingleUseSecrets.sha256Hex(token), binding);
+
+        assertThat(ownByProof(own, proof, binding)).isTrue();
+        assertThat(ownByProof(other, proof, binding)).isFalse();
+        // Overheard and sent again for another asker, or made with something else than the token's hash: no good.
+        assertThat(ownByProof(own, proof, binding.replace("x-of-the-asker", "x-of-a-listener"))).isFalse();
+        assertThat(ownByProof(own, proof(token, binding), binding)).isFalse();
+        assertThat(ownByProof(own, "not base64 !", binding)).isFalse();
+        assertThat(ownByProof(own, proof, "")).isFalse();
+        post("/api/auth/account/verify-email/own", null, Map.of("proof", proof, "binding", binding)).expectStatus()
+            .isUnauthorized();
+        // Nothing was used: the link still verifies; used, it proves nothing more.
+        post("/api/auth/account/verify-email/confirm", own, Map.of("token", token)).expectStatus().isNoContent();
+        assertThat(ownByProof(own, proof, binding)).isFalse();
+    }
+
+    private boolean ownByProof(String bearer, String proof, String binding) {
+        Map<String, Object> answer = post("/api/auth/account/verify-email/own", bearer,
+            Map.of("proof", proof, "binding", binding)).expectStatus().isOk().expectBody(MAP).returnResult()
+            .getResponseBody();
+        return Boolean.TRUE.equals(answer.get("ownSession"));
+    }
+
+    private static String proof(String key, String binding) throws Exception {
+        javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(new javax.crypto.spec.SecretKeySpec(key.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+            "HmacSHA256"));
+        return java.util.Base64.getUrlEncoder().withoutPadding()
+            .encodeToString(mac.doFinal(binding.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
     @Test
     @SuppressWarnings("unchecked")
     void anAddressRegisteredBySomebodyElseIsTakenOverByJoining() {

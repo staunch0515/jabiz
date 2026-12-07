@@ -721,8 +721,10 @@ class PortalSignInGuard implements SignInGuard {
   落地页先用 `check` 问清是否需要密码；有会话时先在会话中问（`@jabiz/client` 的 `checkVerificationLink` / `confirmVerificationLink`，会话已不被接受（401）时改为匿名），
   需要密码时提示"在已登录的浏览器中打开此链接"。`check` 另答 `ownSession`：只在会话中、只对会话用户自己的链接为真（匿名与别人的会话一律为假），不透露别人的任何信息。
   **会话在标签页中的入口**（`persistence: tab`）里，邮件客户端打开的新标签页没有会话（决策 D89，17zz44）：落地页打开即 `check`（不用掉链接；不能用的链接当即说明），
-  自己没有会话时经同源的 `BroadcastChannel`（`jabiz.session.<入口>.handoff`）问本浏览器的标签页；只有 `ownSession` 为真的已登录标签页应答，它在自己的会话中用掉链接，
-  把刷新令牌加密（一次性 ECDH 密钥，AES-GCM）交给落地页并立刻丢掉自己的会话——会话仍只在一个标签页中；落地页取得后刷新一次即已登录，显示"已验证"，不用点击、不用密码。
+  自己没有会话时经同源的 `BroadcastChannel`（`jabiz.session.<入口>.handoff`）问本浏览器的标签页。验证令牌不出落地页：请求只带一次性 ECDH 公钥与证明
+  （以令牌的 SHA-256 为密钥、对请求编号与公钥算的 HMAC-SHA256）。已登录的标签页在自己的会话中以 `POST /api/auth/account/verify-email/own` 问服务器证明是否属于会话用户
+  未过期、未用过的验证链接（只读，按链接限流），是才应答；它把刷新令牌加密（AES-GCM）交给落地页并立刻丢掉自己的会话——会话仍只在一个标签页中；
+  落地页取得后刷新一次，再在这个会话中用掉链接（`ownSession`，不要密码），显示"已验证"、已登录，不用点击。
   只取第一个应答；应答、交接各有时限，迟到与重复的消息忽略，落地页放弃时发 `cancel`，标签页超过自己更短的时限即保留会话。没有标签页应答（另一个浏览器或设备）时照旧（点击、D61 的密码）。
   `admin` 入口与会话保存在设备上的入口不参与。注册页 `SignUpForm` 的 `signInAfter` 在注册被接受后以刚输入的地址与密码登录（任何拒绝都不说），使注册的标签页有会话可交。
 - **找回密码**：设置新密码（只用 OIDC 的用户也可）、写验证字段、吊销全部令牌族（原因 `PASSWORD_RESET`）、写登录记录 `PASSWORD_RESET`
