@@ -1,5 +1,6 @@
 import { cn } from '@jabiz/ui'
 import { Crosshair, Play } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Trans } from 'react-i18next'
 import type { FeedCard } from '../play'
 import { CenterGraph } from './CenterGraph'
@@ -11,15 +12,17 @@ import { StateLegend } from './StateLegend'
 /**
  * Q122d ⑱c ⑱c2 ⑱c3: the map's centre view. "以…为中心"; the skills that can be challenged now, a tap putting one in the
  * middle; where the middle one is ("茶山 · 第 5 层，共 6 层"); the graph around it; the legend; its conditions and what
- * lighting it does. The whole map and "?" come with Q122d-2.
+ * lighting it does. A page offering the whole map too gives its own first row above it ("以…为中心 | 全局", "?") and `head={null}` in
+ * place of the title; it rises into place as the push-in of ⑱g ends.
  */
-export function CenterView({ map, center, cards, litCounts, now, onPick }: {
+export function CenterView({ map, center, cards, litCounts, now, onPick, head }: {
   map: SkillMap
   center: string
   cards: ReadonlyMap<string, FeedCard[]>
   litCounts: ReadonlyMap<string, number>
   now: number
   onPick: (nodeId: string) => void
+  head?: ReactNode
 }) {
   const { say, text, t } = useSay()
   const middle = map.nodes.get(center)
@@ -27,14 +30,17 @@ export function CenterView({ map, center, cards, litCounts, now, onPick }: {
   const name = text(middle.node.name)
   const startable = map.order.map((id) => map.nodes.get(id)!).filter((skill) => skill.state === 'CAN_ANSWER')
   return (
-    <div className="flex flex-col" data-testid="center-view" data-center={center}>
-      <div className="bg-muted mt-3 rounded-xl p-[3px]">
-        <h2 className="bg-background flex h-[30px] items-center justify-center gap-1.5 rounded-[9px] text-[13.5px] font-bold"
-          data-testid="center-title">
-          <Crosshair aria-hidden className="size-[15px]" />
-          {say({ key: 'center.title', params: { name } })}
-        </h2>
-      </div>
+    <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 flex flex-col motion-safe:duration-300"
+      data-testid="center-view" data-center={center}>
+      {head !== undefined ? head : (
+        <div className="bg-muted mt-3 rounded-xl p-[3px]">
+          <h2 className="bg-background flex h-[30px] items-center justify-center gap-1.5 rounded-[9px] text-[13.5px] font-bold"
+            data-testid="center-title">
+            <Crosshair aria-hidden className="size-[15px]" />
+            {say({ key: 'center.title', params: { name } })}
+          </h2>
+        </div>
+      )}
       {startable.length > 0 && (
         <>
           <div className="flex items-baseline justify-between pt-3">

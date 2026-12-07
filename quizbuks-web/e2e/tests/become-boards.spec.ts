@@ -126,6 +126,10 @@ test('boards ㊹ ㊹b–㊹f and ㉕ ㉕b–㉕f at 390 px (Q123a)', async ({ pa
   await page.goto('/taker/become-sponsor')
   await expect(page.getByTestId('become-sponsor-condition-3')).toBeVisible()
   await boardShot(page, '㉕ BecomeSponsor', 'BecomeSponsor-390.png', { fullPage: true })
+  // T2: ㉕ in the dark appearance too.
+  await page.evaluate(() => document.documentElement.classList.add('dark'))
+  await boardShot(page, '㉕ BecomeSponsor (dark)', 'BecomeSponsor-dark-390.png', { fullPage: true })
+  await page.evaluate(() => document.documentElement.classList.remove('dark'))
 
   // ㉕e: the platform map centred on 成为发起方 (Q122d's `?node=`).
   await page.goto(`/taker/maps/${map.treeId}?node=${map.sponsor}`)
@@ -154,4 +158,6 @@ test('boards ㊹ ㊹b–㊹f and ㉕ ㉕b–㉕f at 390 px (Q123a)', async ({ pa
   await page.goto('/taker/become-sponsor')
   await expect(page.getByTestId('become-sponsor-lit')).toBeVisible()
   await boardShot(page, '㉕d BecomeSponsorOk', 'BecomeSponsorOk-390.png', { fullPage: true })
+  // The stand-in answers may still be fetching when the test ends: let them go rather than fail on the closed page.
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
