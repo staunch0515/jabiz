@@ -1,10 +1,11 @@
 import { useAuth } from '@jabiz/client'
-import { Button, EntryLayout, MailUnsubscribe, type MailUnsubscribeResult } from '@jabiz/ui'
+import { Button, cn, EntryLayout, MailUnsubscribe, type MailUnsubscribeResult } from '@jabiz/ui'
 import { Trans, useTranslation } from 'react-i18next'
 import { Bone, Loading } from '../../frame/Placeholder'
 import { APP } from '../../messages'
 import { ChevronRight } from 'lucide-react'
 import { Link } from '../../qb/router'
+import { OUTLINE_PILL } from '../../share/site/style'
 import './unsubscribeTexts'
 
 /** ㉚ 通知: where the row under the answer leads; signed out, through the sign-in and back. */
@@ -53,7 +54,10 @@ function Answer({ state, displayName, address, undo }: MailUnsubscribeResult) {
         )}
       </div>
       {off && (
-        <Button type="button" variant="outline" className="w-full" onClick={undo} disabled={state === 'restoring'}
+        // Unfilled in both appearances (the platform's outline fills itself in dark, where it reads as disabled); the
+        // board's pill has the darker outline line (#cfd9d6, `--qb-outline`).
+        <Button type="button" variant="outline" className={cn(OUTLINE_PILL, 'w-full border-(--qb-outline)')}
+          onClick={undo} disabled={state === 'restoring'}
           data-testid="unsubscribe-undo">
           {t('unsub.undo')}
         </Button>
