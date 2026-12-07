@@ -34,7 +34,7 @@ export {
 } from './MailLinkPage'
 export type { MailLinkPageProps, MailLinkPageBase, MailLinkInfo, NewPassword } from './MailLinkPage'
 export { EmailLinkForm, EmailLinkPanel } from './EmailLink'
-export type { EmailLinkFormProps, EmailLinkPanelProps } from './EmailLink'
+export type { EmailLinkFormProps, EmailLinkPanelProps, SignUpStep } from './EmailLink'
 export { CompleteSignUp } from './CompleteSignUp'
 export type { CompleteSignUpProps } from './CompleteSignUp'
 export { PasswordResetRequest } from './PasswordResetRequest'

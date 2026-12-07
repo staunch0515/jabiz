@@ -1211,7 +1211,8 @@ jabiz:
 - **不透露**："继续"、改用密码与重寄的答复与耗时同 §15.11 与 §15.2；地址是新是旧只在链接处（邮件的收件人）才看得出。
 - **限流**：不新增种类。"继续"计 `EMAIL_LINK`（按地址与邮箱，§15.7），密码一步同登录（§4.1，口令哈希的上限 §4.2），`check` 与 `confirm` 计 `LINK`。
 - **前端**（12"登录与账户的积木"）：`SignInForm` 的 `flow="continue"`（入口 `unifiedSignIn` 时才可用）；`MailLinkPage` 的 `email-link` 页在 `signUp` 时显示 `CompleteSignUp`
-  （显示名、`note` 为条款说明、`extra` 插槽）；`@jabiz/client` 的 `checkEmailLink(token)`、`signInWithEmailLink(token, { displayName, locale })`。
+  （显示名、`note` 为条款说明、`extra` 插槽），或应用自己的 `signUpForm(step)` 与 `signUpTitle`（17zz46、决策 D91：`step.complete(显示名, afterSignIn?)` 开户并登录，
+  `afterSignIn` 在离开之前以本人的会话保存应用自己的资料，失败不拦页面）；`@jabiz/client` 的 `checkEmailLink(token)`、`signInWithEmailLink(token, { displayName, locale })`。
 - **测试**：`SignInEntriesTest`（配置与启动检查）、`EmailLinkIT`（三种链接；`check` 不消费；开户缺显示名 422 且链接仍可用；加入经守卫与受保护的授权；注册接口 422；
   未开启的入口一切照旧）、`SignUpGuardIT`（加入链接的途径与用户编号）、前端 `SignInForm` 与 `MailLinkPage` 的 Vitest 与 axe（亮暗）、`@jabiz/client` 的测试；OpenAPI 快照。
 

@@ -6060,6 +6060,19 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 
 **17zz45 状态**：开发中（`1.3/phase-17zz45-off-by-default`）。
 
+### 17zz46 应用自己画"完成注册"（2026-12-08，QuizBuks 画板 ㉟b：名字只问一次）
+
+**缘由**：开户链接先经平台的"完成注册"问名字，学者 App 的欢迎页 ㉟b 又问一次。决策 D91（细化 D84 第 4 条）；线内兼容；无迁移，服务端不变。
+
+| # | 内容 |
+|---|---|
+| 17zz46-1 | `@jabiz/ui`：`MailLinkPage` / `EmailLinkPanel` 的 `signUpForm(step)` 与 `signUpTitle`；`SignUpStep`（`email`、`error`、`complete(displayName, afterSignIn?)`），`afterSignIn` 在离开之前运行（第二步之后亦然），失败不拦页面。10 §15.19 |
+| 17zz46-2 | 测试：`Continue.test.tsx`（应用的一步代替 `CompleteSignUp`、标题、地址、拒绝由应用显示且不运行 `afterSignIn`、开户后先运行再离开、它失败照常离开） |
+
+未包括：QuizBuks 以 ㉟b 作这一步（同步后的 QuizBuks PR 中做，含真实流程的 e2e）。
+
+**17zz46 状态**：开发中（`1.3/phase-17zz46-sign-up-form`）。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |
