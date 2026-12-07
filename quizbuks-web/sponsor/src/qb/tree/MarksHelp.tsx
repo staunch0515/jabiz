@@ -63,8 +63,9 @@ export function MarksHelp({ open, onOpenChange }: { open: boolean; onOpenChange:
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       {/* The board's bottom sheet: a rounded top with a handle, closed by a swipe or a tap outside (no ×). */}
-      <SheetContent side="bottom" showCloseButton={false}
-        className="max-h-[85dvh] gap-0 overflow-y-auto rounded-t-[20px] border-t-0 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+      {/* It scrolls on a short screen with nothing focusable in it: the sheet itself takes the keyboard (axe). */}
+      <SheetContent side="bottom" showCloseButton={false} tabIndex={0}
+        className="max-h-[85dvh] gap-0 overflow-y-auto outline-none rounded-t-[20px] border-t-0 pb-[calc(1rem+env(safe-area-inset-bottom))]"
         data-testid="marks-help">
         <div aria-hidden className="bg-border mx-auto mt-2 h-1 w-10 shrink-0 rounded-full" data-testid="marks-handle" />
         <SheetTitle className="px-4 pt-3 pb-1 text-lg font-extrabold">{say({ key: 'marks.title' })}</SheetTitle>
