@@ -198,6 +198,14 @@ describe('㉚ Notifications', () => {
     expect(mail('replies')).toHaveAttribute('aria-checked', 'false')
     expect(mail('invitations')).toHaveAttribute('aria-checked', 'true')
     expect(mail('sponsors')).toBeDisabled()
+    // The board's tracks: on is the primary, off the pale outline, and a disabled one is fainter still.
+    expect(mail('prizes')).toHaveAttribute('data-state', 'on')
+    expect(mail('prizes')).toHaveClass('bg-primary')
+    expect(mail('replies')).toHaveAttribute('data-state', 'off')
+    expect(mail('replies')).toHaveClass('bg-qb-outline')
+    expect(mail('replies')).not.toHaveClass('bg-input')
+    expect(mail('sponsors')).toHaveAttribute('data-state', 'disabled')
+    expect(mail('sponsors')).toHaveClass('bg-qb-outline', 'disabled:opacity-40')
     // Push cannot be had in this browser: every push cell is off and disabled.
     for (const kind of ['prizes', 'replies', 'sponsors', 'invitations', 'platform']) {
       const cell = screen.getByTestId(`notify-push-${kind}`)
@@ -230,6 +238,8 @@ describe('㉚ Notifications', () => {
     await waitFor(() => expect(row).toHaveTextContent('邮件语言日本語'))
     row.click()
     const sheet = await screen.findByTestId('notify-language-sheet')
+    // As ⑬ and ⑲d: a handle, no × in the corner.
+    expect(within(sheet).queryByRole('button', { name: /close|关闭/i })).toBeNull()
     expect(within(sheet).getByTestId('notify-language-ja')).toHaveAttribute('aria-current', 'true')
     within(sheet).getByTestId('notify-language-zh').click()
     await waitFor(() => expect(saved).toEqual([{ locale: 'zh' }]))

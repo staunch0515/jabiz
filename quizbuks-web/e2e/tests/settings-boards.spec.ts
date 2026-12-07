@@ -82,6 +82,17 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
     for (const kind of ['replies', 'sponsors', 'platform']) {
       await expect(page.getByTestId(`notify-mail-${kind}`)).toHaveAttribute('aria-checked', 'false')
     }
+    // The board's row: the account's mail language in Chinese reads 「中文（和界面一样）」.
+    await page.getByTestId('notify-language').click()
+    const sheet = page.getByTestId('notify-language-sheet')
+    await expect(sheet).toBeVisible()
+    await expect(sheet.getByRole('button', { name: /close|关闭/i })).toHaveCount(0)
+    await sheet.getByTestId('notify-language-zh').click()
+    await expect(sheet).toHaveCount(0)
+    await expect(page.getByTestId('notify-language')).toContainText('中文（和界面一样）')
+    // Off cells are the pale outline; the push cells, with no push service here, are fainter still.
+    await expect(page.getByTestId('notify-mail-replies')).toHaveAttribute('data-state', 'off')
+    await expect(page.getByTestId('notify-push-prizes')).toHaveAttribute('data-state', 'disabled')
     await shot(page, '㉚ SetNotify', '30-notify-390.png')
     await shot(page, '㉚ SetNotify（整页）', '30-notify-full-390.png', true)
     await accessibleInBoth(page, '㉚ SetNotify')
@@ -97,6 +108,9 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
     await page.getByTestId('notify-language').click()
     await expect(page.getByTestId('notify-language-sheet')).toBeVisible()
     await shot(page, '㉚ SetNotify 邮件语言', '30-notify-language-390.png')
+    await setDark(page, true)
+    await shot(page, '㉚ SetNotify 邮件语言（暗）', '30-notify-language-dark-390.png')
+    await setDark(page, false)
     await page.keyboard.press('Escape')
 
     await page.goto('/taker/account/blocks')

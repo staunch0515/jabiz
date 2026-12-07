@@ -2,7 +2,7 @@ import {
   enablePush, getMailLanguage, getMailPreferences, LANGUAGE_NAMES, pushEnabledHere, pushSettings, setMailLanguage,
   setMailPreference, setPushPreference, type Language,
 } from '@jabiz/client'
-import { cn, pushAvailability } from '@jabiz/ui'
+import { cn, pushAvailability, Sheet, SheetContent, SheetDescription, SheetTitle } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell } from 'lucide-react'
 import { useState } from 'react'
@@ -14,7 +14,8 @@ import { PickRow } from '../location/PickSheet'
 import './authTexts'
 import './messages'
 import { NOTIFY_ROWS, type NotifyRow } from './notifyKinds'
-import { ChoiceSheet, SheetRow } from './PreferencesPart'
+import { SHEET_CLASS, SheetHandle } from '../../report/ReportSheet'
+import { SheetRow } from './PreferencesPart'
 
 const MAIL_KEY = ['qb', 'notify', 'mail'] as const
 const PUSH_KEY = ['qb', 'notify', 'push'] as const
@@ -27,7 +28,10 @@ async function readPush() {
   return { settings, available: pushAvailability(settings) === 'available', here }
 }
 
-/** A switch of the board's: 44 × 26, round, the primary colour when on. */
+/**
+ * A switch of the board's: 44 × 26, round, the primary colour when on and the pale grey-green outline when off (the
+ * board's track, `--qb-outline` light and dark); a disabled one is fainter still, so off and disabled differ.
+ */
 function Toggle({ checked, disabled, label, onChange, testId }: {
   checked: boolean
   disabled: boolean
@@ -38,9 +42,10 @@ function Toggle({ checked, disabled, label, onChange, testId }: {
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled}
       data-testid={testId} onClick={() => onChange(!checked)}
-      className={cn('flex h-[26px] w-11 rounded-full p-[3px] transition-colors disabled:opacity-50',
+      data-state={disabled ? 'disabled' : checked ? 'on' : 'off'}
+      className={cn('flex h-[26px] w-11 rounded-full p-[3px] transition-colors disabled:opacity-40',
         'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
-        checked ? 'bg-primary justify-end' : 'bg-input justify-start')}>
+        checked ? 'bg-primary justify-end' : 'bg-qb-outline justify-start')}>
       <span aria-hidden className="bg-background size-5 rounded-full shadow-sm" />
     </button>
   )
@@ -159,14 +164,22 @@ export function MailPart() {
       )}
       <p className="text-muted-foreground py-3 text-[13px] leading-relaxed" data-testid="mail-footnote">{t('set.mail.footnote')}</p>
 
-      <ChoiceSheet open={sheet} onOpenChange={setSheet} title={t('set.mail.language')} testId="notify-language-sheet">
-        {(language.data?.languages ?? []).map((each) => (
-          <PickRow key={each} lang={each} chosen={effective === each} testId={`notify-language-${each}`}
-            onPick={() => { setSheet(false); if (effective !== each) saveLanguage.mutate(each as Language) }}>
-            {LANGUAGE_NAMES[each as Language] ?? each}
-          </PickRow>
-        ))}
-      </ChoiceSheet>
+      {/* As ⑬ and ⑲d: a handle and no ×; it closes, as they do, by a tap outside or Escape. */}
+      <Sheet open={sheet} onOpenChange={setSheet}>
+        <SheetContent side="bottom" showCloseButton={false} className={SHEET_CLASS} data-testid="notify-language-sheet">
+          <SheetHandle />
+          <SheetTitle className="pb-2 text-lg font-extrabold">{t('set.mail.language')}</SheetTitle>
+          <SheetDescription className="sr-only">{t('set.mail.language')}</SheetDescription>
+          <div className="flex max-h-[70dvh] flex-col overflow-y-auto">
+            {(language.data?.languages ?? []).map((each) => (
+              <PickRow key={each} lang={each} chosen={effective === each} testId={`notify-language-${each}`}
+                onPick={() => { setSheet(false); if (effective !== each) saveLanguage.mutate(each as Language) }}>
+                {LANGUAGE_NAMES[each as Language] ?? each}
+              </PickRow>
+            ))}
+          </div>
+        </SheetContent>
+      </Sheet>
     </section>
   )
 }
