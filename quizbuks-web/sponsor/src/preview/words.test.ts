@@ -7,7 +7,7 @@ import type { QuizChanges } from '../content/api'
 import { emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { questionRuns } from './model'
 import { previewPageMessages } from './previewMessages'
-import { clockOf, headerLine, materialsScreen, runName, warnings } from './words'
+import { clockOf, headerLine, keepBracketsWhole, materialsScreen, runName, warnings } from './words'
 
 /** Q119o: the preview says what board S14 (MoDRs 1796438545-b8a9) says, word for word. */
 
@@ -93,5 +93,12 @@ describe('the preview\'s words (board S14)', () => {
     // The board's order: the language's line first, then the explanations.
     expect(met.lines).toEqual(['英文的第 7 题没写：选 English 的学者在这一题看到中文。',
       '第 3、6 题没写解析：答案解析里这两题只有对错。'])
+  })
+})
+
+describe('the reward line (Q119v, S14 check)', () => {
+  it('keeps the worth in its brackets on one line', () => {
+    expect(keepBracketsWhole('古树普洱试饮装 1 份（值 30 学分）')).toBe('古树普洱试饮装 1 份（值\u00a030\u00a0学分）')
+    expect(keepBracketsWhole('Tea ×1 (worth 30 Kudos)')).toBe('Tea ×1 (worth\u00a030\u00a0Kudos)')
   })
 })

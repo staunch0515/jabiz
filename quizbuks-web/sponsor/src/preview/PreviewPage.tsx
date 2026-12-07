@@ -39,7 +39,7 @@ import { CONTENT_LANGUAGES, type ContentLanguage } from '../qb/api'
 import type { PreviewTarget } from './paths'
 import { useSharedVideo } from '../sharedvideos/SharedVideoField'
 import { useGain } from '../publishing/viewSummaries'
-import { clockOf, headerLine, materialsScreen, runName, warnings, type LanguageGaps } from './words'
+import { clockOf, headerLine, keepBracketsWhole, materialsScreen, runName, warnings, type LanguageGaps } from './words'
 
 /** Where the preview is: a screen, and on the questions' one which question. */
 interface Place { screen: Screen; no: number }
@@ -184,7 +184,8 @@ function RewardScreen({ preview, outcome, language }: { preview: Preview; outcom
   const prizeName = preview.outcome?.prizeName?.trim()
   const prize = p.rewardMethod === 'OFFLINE_REDEEM' || p.rewardMethod === 'DIGITAL_PRIZE'
   const reward = amount === null ? t('previewPage.reward.noPrize')
-    : prize && prizeName ? t('publishing.sectionLine.prizeWorth', { prize: prizeName, amount: formatKudos(amount) })
+    : prize && prizeName ? keepBracketsWhole(t('publishing.sectionLine.prizeWorth', { prize: prizeName,
+      amount: formatKudos(amount) }))
       : formatKudos(amount)
   const text = (value: Parameters<typeof pickText>[0]) => pickText(value, language).text
   const nodes = gain ? gain.nodes.map(text).filter(Boolean)
