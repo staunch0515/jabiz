@@ -17,5 +17,7 @@ list:
   defaultSort: { field: code, asc: true }
   key: [code]
 ---*/
-SELECT c.code, c.name
-FROM QbCountry c
+SELECT
+    c.{{QbCountry.code}} AS code,
+    c.{{QbCountry.name}} AS name
+FROM {{QbCountry}} c
