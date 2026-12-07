@@ -25,7 +25,7 @@ list:
   key: [chargeId]
 permissions: [qb.sponsor.finance.read]
 ---*/
--- A prepaid charge's invoice is its own; a postpaid charge's is its month's (none until the month is invoiced).
+-- A prepaid charge's invoice is its own; a postpaid charge's is its month's (none until the month is invoiced). qb.sponsor.fee-months finds a charge's invoice the same way: change both.
 SELECT
     c.{{QbFeeCharge.chargeId}}    AS chargeId,
     c.{{QbFeeCharge.kind}}        AS kind,

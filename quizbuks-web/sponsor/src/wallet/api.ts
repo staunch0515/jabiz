@@ -576,7 +576,7 @@ export async function payEarly(): Promise<EarlyPayOutput> {
 }
 
 /** Hands the PDF kept for a document run to the browser, under the name the server gave it. */
-async function saveDocumentPdf(documentRunId: string, fallbackName: string) {
+export async function saveDocumentPdf(documentRunId: string, fallbackName: string) {
   const response = await sessionFetch(`/api/documents/runs/${encodeURIComponent(documentRunId)}/pdf`)
   if (!response.ok) throw await toApiError(response)
   const blob = await response.blob()

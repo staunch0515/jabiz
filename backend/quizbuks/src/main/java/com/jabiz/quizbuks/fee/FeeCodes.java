@@ -100,6 +100,8 @@ public final class FeeCodes {
      * would overwrite its reason and its approval could not land. Asked for again once the purge is done.
      */
     public static final String FEE_ERASURE_PENDING = "QB_FEE_ERASURE_PENDING";
+    /** S-3: a month's statement is issued only once the month is over, and only for a month with platform fees. */
+    public static final String FEE_STATEMENT_MONTH = "QB_FEE_STATEMENT_MONTH";
     /** F-M7: an invoice with a credit note on a fee of it, or paid by one, is not voided: credit it instead. */
     public static final String INVOICE_HAS_CREDIT_NOTE = "QB_FEE_INVOICE_HAS_CREDIT_NOTE";
 
@@ -111,7 +113,7 @@ public final class FeeCodes {
         AUDIENCE_REFUND_NOT_OPEN, EXPOSURE_PRICE_REQUIRED, EXPOSURE_PRICE_RANGE, EXPOSURE_RANGE_MISSING,
         EXPOSURE_DEPOSIT_RANGE, EXPOSURE_PURCHASE_REQUIRED, EXPOSURE_PURCHASED_CHANGED, EXPOSURE_PREPAYMENT_CLOSED,
         EXPOSURE_TOP_UP_RANGE, EXPOSURE_NOT_BOUGHT, EXPOSURE_PARTS_LIMIT, AI_FEE_OFF, AI_CREDIT_MIN, AI_CREDIT_REPEATED,
-        AI_CREDIT_FUNDS_SHORT, AI_CREDIT_RETURN_ABOVE, AI_FEE_TAX_UNSET, FEE_ERASURE_PENDING);
+        AI_CREDIT_FUNDS_SHORT, AI_CREDIT_RETURN_ABOVE, AI_FEE_TAX_UNSET, FEE_ERASURE_PENDING, FEE_STATEMENT_MONTH);
 
     private FeeCodes() {}
 }
