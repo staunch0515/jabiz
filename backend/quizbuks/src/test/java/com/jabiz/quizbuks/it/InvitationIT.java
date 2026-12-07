@@ -364,12 +364,14 @@ class InvitationIT extends InboxItSupport {
         // T2 (board ㉚): the first mails had no account to push to; Alice, now with an account on her verified
         // address, gets a push beside the next invitation's mail, leading to the publication.
         String aliceId = userIdOf(alice);
-        assertThat(pushesOf(aliceId)).isEmpty();
+        // Alice also won prizes above (qb.prize-won): only the invitations are looked at here.
+        assertThat(pushesOf(aliceId)).filteredOn(push -> push.startsWith("qb.invitation")).isEmpty();
         String next = invitedPublication(sponsor, "Invited again");
         add(sponsor, next, List.of(alice));
         assertThat(send(sponsor, next)).containsEntry("queued", 1);
         assertThat(runMailJob().items().succeeded()).isEqualTo(1);
-        assertThat(pushesOf(aliceId)).containsExactly("qb.invitation p/" + next);
+        assertThat(pushesOf(aliceId)).filteredOn(push -> push.startsWith("qb.invitation"))
+            .containsExactly("qb.invitation p/" + next);
     }
 
     @Test

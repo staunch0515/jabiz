@@ -18,8 +18,9 @@ import java.util.List;
  *       {@link #NOTICE_INTERVAL}, naming all of them; one within the window is deferred to its end) and a publication ended. They are the sponsor console's
  *       ({@code entries("sponsor")}): a taker's mail preferences never list them.</li>
  * </ul>
- * No mail for announcements or changed terms: those are in the app only (Q7-12). Prizes and a Sponsor's replies have
- * mail since board ㉚ (T2, {@link #PRIZE_WON}, {@link #CONVERSATION_REPLY}), sent beside the inbox message. Links go to each entry's
+ * Board ㉚ (T2) supersedes Q7-12's "the app only": prizes and a Sponsor's replies have mail ({@link #PRIZE_WON},
+ * {@link #CONVERSATION_REPLY}), sent beside the inbox message, and so do a Sponsor's news and the platform's notices
+ * and offers, which a taker receives only once they turn them on. Changed terms stay in the app only. Links go to each entry's
  * front end by {@code {entryUrl.app}} / {@code {entryUrl.sponsor}} (decision D43 item 4); amounts ("1,234 Kudos") and
  * times (in {@code jabiz.fiscal-year-zone}, labelled with the zone's short name, "JST") are formatted by the process,
  * the parameters being stored as text ({@link MailValues}).
