@@ -22,7 +22,7 @@ import { DrawerProvider, useKudosAtHand } from './Drawer'
 import { Avatar } from '../avatar/Avatar'
 import { FabScanIcon, GiftIcon } from './icons'
 import { FrameLink } from './FrameLink'
-import { HeadsProvider, useChromeOffset } from './Header'
+import { HeadsProvider, useChromeOffset, useNavHidden } from './Header'
 import { chromeOpacity } from './scrollChrome'
 import { xspecVariables } from './xspec'
 import { PRIZES_QUERY, readPrizes, useOpenPrizes, type Prize } from './prizes'
@@ -296,6 +296,21 @@ const ASIDE_LINKS = [
  * new page's title.
  */
 export function AppFrame({ nav, children }: { nav: boolean; children: ReactNode }) {
+  return (
+    // The spec's lengths (`xspec.ts`) as the variables of the frame's classes; the heads, the scrolling, the drawer.
+    // The room the bottom menu takes, for the page's end and the floating button: the bar of icons and its border.
+    <HeadsProvider>
+      <DrawerProvider>
+        <FrameBody nav={nav}>{children}</FrameBody>
+      </DrawerProvider>
+    </HeadsProvider>
+  )
+}
+
+/** The frame inside its providers: a page may leave out the navigation (`useHideNav`). */
+function FrameBody({ nav: wanted, children }: { nav: boolean; children: ReactNode }) {
+  const hidden = useNavHidden()
+  const nav = wanted && !hidden
   const { path, search } = useLocation()
   const queryClient = useQueryClient()
   const content = useRef<HTMLDivElement>(null)
@@ -313,27 +328,24 @@ export function AppFrame({ nav, children }: { nav: boolean; children: ReactNode 
     content.current?.querySelector<HTMLElement>('[data-slot="page-title"]')?.focus()
   }, [path, search, queryClient])
   return (
-    // The spec's lengths (`xspec.ts`) as the variables of the frame's classes; the heads, the scrolling, the drawer.
-    // The room the bottom menu takes, for the page's end and the floating button: the bar of icons and its border.
-    <HeadsProvider>
-      <DrawerProvider>
-        <div style={xspecVariables()} data-slot="x-frame"
-          className={cn('flex min-h-full justify-center [--bottom-bar-offset:calc(var(--bottom-bar-icons-height)+1px)]')}>
-          {/* A test system's mark (platform 17zz27): a corner badge, clear of the bottom menu and the floating
-              button of a phone and of the left column of a wide screen. */}
-          <EnvironmentBadge className={nav
-            ? 'bottom-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom,0px)+0.5rem)] md:right-3 md:bottom-3 md:left-auto'
-            : undefined} />
-          <div ref={content} data-testid="x-column"
-            className={cn('flex min-h-dvh w-full min-w-0 flex-col', nav && 'md:w-(--x-column) md:shrink-0 md:border-x')}>
-            {children}
-          </div>
-          {nav && <SideRail badges={badges} />}
-          {nav && <Aside />}
-          {nav && <BottomMenu badges={badges} />}
-          {nav && isFirstLevel(path) && <ScanButton />}
-        </div>
-      </DrawerProvider>
-    </HeadsProvider>
+    <div style={xspecVariables()} data-slot="x-frame"
+      className={cn('flex min-h-full justify-center',
+        // Without the bottom menu there is no room to keep for it (the sticky feet of ㊹b ㊹c sit on the screen's edge).
+        nav ? '[--bottom-bar-offset:calc(var(--bottom-bar-icons-height)+1px)]' : '[--bottom-bar-offset:0px]')}>
+      {/* A test system's mark (platform 17zz27): a corner badge, clear of the bottom menu and the floating
+          button of a phone and of the left column of a wide screen. */}
+      <EnvironmentBadge className={nav
+        ? 'bottom-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom,0px)+0.5rem)] md:right-3 md:bottom-3 md:left-auto'
+        : undefined} />
+      <div ref={content} data-testid="x-column"
+        className={cn('flex min-h-dvh w-full min-w-0 flex-col', wanted && 'md:w-(--x-column) md:shrink-0',
+          nav && 'md:border-x')}>
+        {children}
+      </div>
+      {nav && <SideRail badges={badges} />}
+      {nav && <Aside />}
+      {nav && <BottomMenu badges={badges} />}
+      {nav && isFirstLevel(path) && <ScanButton />}
+    </div>
   )
 }

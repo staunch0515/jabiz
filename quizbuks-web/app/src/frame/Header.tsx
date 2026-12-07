@@ -73,11 +73,34 @@ export function HeadsProvider({ children }: { children: ReactNode }) {
     return () => setClaims((n) => n - 1)
   }, [])
   const own = useMemo(() => ({ own: claims > 0, claim }), [claims, claim])
+  const [navClaims, setNavClaims] = useState(0)
+  const hideNav = useCallback(() => {
+    setNavClaims((n) => n + 1)
+    return () => setNavClaims((n) => n - 1)
+  }, [])
+  const noNav = useMemo(() => ({ hidden: navClaims > 0, claim: hideNav }), [navClaims, hideNav])
   return (
     <ChromeOffset.Provider value={offset}>
-      <OwnHead.Provider value={own}>{children}</OwnHead.Provider>
+      <OwnHead.Provider value={own}><NoNav.Provider value={noNav}>{children}</NoNav.Provider></OwnHead.Provider>
     </ChromeOffset.Provider>
   )
+}
+
+/** Whether the page shown stands without the app's navigation (T2: the official quiz's pages, ㊹b ㊹c). */
+const NoNav = createContext<{ hidden: boolean; claim: () => () => void }>({ hidden: false, claim: () => () => {} })
+
+/** Whether the page shown asked to stand without the bottom menu and the side columns. */
+export function useNavHidden(): boolean {
+  return useContext(NoNav).hidden
+}
+
+/**
+ * A page that learns only once its data is in that it stands alone (the platform's own quiz, boards ㊹b ㊹c draw no
+ * bottom menu) says so; the frame then leaves out its navigation while the page is shown. `when` false: no claim.
+ */
+export function useHideNav(when = true) {
+  const { claim } = useContext(NoNav)
+  useLayoutEffect(() => (when ? claim() : undefined), [claim, when])
 }
 
 /** Whether the page shown draws its own head. */

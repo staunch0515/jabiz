@@ -267,3 +267,133 @@ describe('技能 ⑱c ⑱c2 ⑱c3: the centre view', () => {
     expect(await screen.findByTestId('maps-not-found')).toHaveTextContent('你看不到这张图。')
   })
 })
+
+describe('技能 ⑱c ⑱d ⑱d2 ⑱e ⑱f ⑱g: centred or whole, and the marks', () => {
+  const lessMotion = (reduce: boolean) => {
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: reduce && query.includes('reduce'), media: query, onchange: null, addListener: () => {},
+      removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+    }) as MediaQueryList)
+  }
+  beforeEach(() => {
+    if (typeof window.matchMedia !== 'function') {
+      Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: () => null })
+    }
+  })
+
+  it('⑱c: "看法" — centred on the skill or whole — and "?" beside it', async () => {
+    server()
+    window.history.replaceState(null, '', '/maps/tea?node=sc')
+    render(<App />)
+    const seeing = await screen.findByRole('radiogroup', { name: '看法' })
+    expect(within(seeing).getAllByRole('radio').map((radio) => [radio.textContent, radio.getAttribute('aria-checked')]))
+      .toEqual([['以山头与产区为中心', 'true'], ['全局', 'false']])
+    expect(screen.getByRole('button', { name: '图上的记号是什么意思' })).toHaveTextContent('?')
+    // The switch replaces the old title: one "以…为中心" on the page.
+    expect(screen.getAllByText('以山头与产区为中心')).toHaveLength(1)
+    // It sits between "树 / 列表" and the centre view.
+    const body = screen.getByTestId('map-view-body')
+    const order = [screen.getByTestId('map-view'), screen.getByTestId('map-seeing'), screen.getByTestId('center-view')]
+    expect(order.every((element) => body.contains(element))).toBe(true)
+    expect(order[0].compareDocumentPosition(order[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(order[1].compareDocumentPosition(order[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('⑱e: "?" opens the marks, twelve rows in the board\'s order', async () => {
+    server()
+    window.history.replaceState(null, '', '/maps/tea?node=sc')
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: '图上的记号是什么意思' }))
+    const sheet = await screen.findByTestId('marks-help')
+    expect(within(sheet).getByRole('heading', { name: '图上的记号' })).toBeInTheDocument()
+    expect(texts(within(sheet).getAllByTestId('marks-row')).map((text) => text?.replace(/^\d/, ''))).toEqual([
+      '已点亮：浅绿实心，打勾',
+      '可挑战：深绿，外面一圈光，点它开始挑战',
+      '等下一场：条件够了，知识问答还没开',
+      '差条件：角上的数字是还差几条',
+      '锁定：答之前要先点亮前面的，现在看不到它的知识问答',
+      '自动点亮：角上的闪电，前面的点亮了它就亮',
+      expect.stringMatching(/^奖章：成就条件，先有这个成就才算（成就可以在任何一张图或答题中得到，比如.+颁发的）$/),
+      '金色外圈：点亮后得到成就',
+      '至少2至少 2：连进来的几个里，点亮够数就行',
+      '任一任一：连进来的点亮一个就行',
+      '锁：答之前要先点亮这条线另一头的',
+      '绿色的线：已经满足；灰色的线：还没满足',
+    ])
+    await expectAccessible()
+  })
+
+  it('⑱d ⑱d2: the whole map, its count, every skill and medal named, 横向 and 纵向', async () => {
+    server()
+    window.history.replaceState(null, '', '/maps/tea?node=sc')
+    render(<App />)
+    await userEvent.click(await screen.findByRole('radio', { name: '全局' }))
+    expect(window.location.search).toBe('?mode=global')
+    expect(window.localStorage.getItem('qb.maps.mode')).toBe('global')
+    expect(screen.getByRole('radio', { name: '全局' })).toHaveAttribute('aria-checked', 'true')
+    const view = await screen.findByTestId('global-view')
+    expect(within(view).getByTestId('global-summary')).toHaveTextContent('茶山 · 点亮 5 / 12')
+    const graph = within(view).getByRole('group', { name: '茶山的全局技能图：点亮 5 个，共 12 个，可以拖动和缩放' })
+    const links = within(graph).getAllByRole('link').map((link) => link.getAttribute('aria-label'))
+    expect(links).toHaveLength(13)
+    expect(links).toEqual(expect.arrayContaining(['古茶树：已点亮', '台地茶：可挑战', '山头与产区：可挑战',
+      '盖碗：等下一场', '压饼：差条件', '古树茶的年份：锁定', '成就「茶叶加工安全」：还没得到']))
+    expect(texts(within(graph).getAllByTestId('global-badge'))).toEqual(['至少2'])
+    expect(within(graph).getAllByTestId('global-lock')).toHaveLength(3)
+    expect(within(view).getByTestId('state-legend')).toHaveTextContent('已点亮可挑战等下一场1差条件锁定')
+    expect(within(view).getByTestId('global-hint')).toHaveTextContent('拖动、双指缩放；点一个技能点，以它为中心')
+    const direction = within(view).getByRole('radiogroup', { name: '方向' })
+    expect(within(direction).getAllByRole('radio').map((radio) => [radio.getAttribute('aria-label'),
+      radio.getAttribute('aria-checked')])).toEqual([['横向', 'true'], ['纵向', 'false']])
+    await expectAccessible()
+
+    await userEvent.click(within(direction).getByRole('radio', { name: '纵向' }))
+    expect(screen.getByTestId('global-view')).toHaveAttribute('data-direction', 'down')
+    expect(window.localStorage.getItem('qb.maps.direction')).toBe('down')
+    // Zoom with the keyboard.
+    const zoom = within(screen.getByTestId('global-view')).getByTestId('global-zoom').textContent
+    screen.getByTestId('global-graph').focus()
+    await userEvent.keyboard('+')
+    expect(screen.getByTestId('global-zoom').textContent).not.toBe(zoom)
+  })
+
+  it('remembers the whole map and its direction on the device', async () => {
+    server()
+    window.localStorage.setItem('qb.maps.view', 'tree')
+    window.localStorage.setItem('qb.maps.mode', 'global')
+    window.localStorage.setItem('qb.maps.direction', 'down')
+    window.history.replaceState(null, '', '/maps')
+    render(<App />)
+    expect(await screen.findByTestId('global-view')).toHaveAttribute('data-direction', 'down')
+  })
+
+  it('⑱f ⑱g: a tap on a skill centres on it, at once with less motion', async () => {
+    lessMotion(true)
+    server()
+    window.history.replaceState(null, '', '/maps/tea?mode=global')
+    render(<App />)
+    await userEvent.click(await screen.findByRole('link', { name: '古树茶的年份：锁定' }))
+    expect(window.location.search).toBe('?node=gn')
+    expect(screen.getByRole('radio', { name: '以古树茶的年份为中心' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByTestId('center-view')).toHaveAttribute('data-center', 'gn')
+    expect(window.localStorage.getItem('qb.maps.mode')).toBe('center')
+    // A medal leads to the skill naming it.
+    await userEvent.click(screen.getByRole('radio', { name: '全局' }))
+    await userEvent.click(await screen.findByRole('link', { name: '成就「茶叶加工安全」：还没得到' }))
+    expect(screen.getByTestId('center-view')).toHaveAttribute('data-center', 'yb')
+  })
+
+  it('⑱g: with motion, unrelated skills fade during the 0.3 s push-in, then the centre view', async () => {
+    lessMotion(false)
+    server()
+    window.history.replaceState(null, '', '/maps/tea?mode=global')
+    render(<App />)
+    await userEvent.click(await screen.findByRole('link', { name: '山头与产区：可挑战' }))
+    const faded = screen.getAllByTestId('global-node').filter((node) => node.classList.contains('opacity-0'))
+      .map((node) => node.dataset.node)
+    expect(faded).toEqual(expect.arrayContaining(['gw', 'yb', 'hb', 'td', 'zy']))
+    expect(faded).not.toContain('cz')
+    expect(faded).not.toContain('gn')
+    expect(await screen.findByTestId('center-view', {}, { timeout: 2000 })).toHaveAttribute('data-center', 'sc')
+  })
+})
