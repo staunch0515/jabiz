@@ -354,6 +354,76 @@ describe('EmailLinkPanel at an entry with one "continue"', () => {
     expect(lastSignInMethod(entry)).toBe('link')
   })
 
+  it('draws the application\'s own last step in place of the platform\'s (17zz46, D91): the name once, then its work', async () => {
+    const entry = entryNamed('one')
+    configureClient({ entry })
+    server(() => json(200, { signUp: true, email: 'sora@example.com' }))
+    const order: string[] = []
+    let fail = true
+    const signInWithEmailLink = vi.fn(async () => {
+      order.push('signIn')
+      if (fail) {
+        fail = false
+        throw new ApiError(422, { status: 422, violations: [{ field: null, ruleCode: 'X', message: 'Not now' }] })
+      }
+      return { status: 'SIGNED_IN' as const }
+    })
+    const onSignedIn = vi.fn(() => order.push('left'))
+    const afterSignIn = vi.fn(async () => {
+      order.push('after')
+      throw new Error('the application\'s own failure')
+    })
+    render(<EmailLinkPanel brand="Shop" link={{ entry, token: 't1', appPath: '/app/' }} signUpTitle="Welcome"
+      signUpNote="never shown" auth={{ signInWithEmailLink, verify: vi.fn() }} onSignedIn={onSignedIn}
+      signUpForm={(step) => (
+        <div data-testid="own-step">
+          <span data-testid="own-email">{step.email}</span>
+          {step.error && <span data-testid="own-error">{step.error}</span>}
+          <button type="button" onClick={() => void step.complete('Sora', afterSignIn)}>Start</button>
+        </div>
+      )} />)
+
+    expect(await screen.findByTestId('own-step', {}, { timeout: 10_000 })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Welcome' })).toBeInTheDocument()
+    expect(screen.getByTestId('own-email')).toHaveTextContent('sora@example.com')
+    expect(screen.queryByTestId('complete-sign-up')).toBeNull()
+    expect(screen.queryByText('never shown')).toBeNull()
+    // A refusal is the step's to show; nothing ran after it.
+    await user().click(screen.getByRole('button', { name: 'Start' }))
+    expect(await screen.findByTestId('own-error')).toHaveTextContent('Not now')
+    expect(afterSignIn).not.toHaveBeenCalled()
+    // The application's work runs once signed in and before the page leaves; its failure does not hold the page.
+    await user().click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(onSignedIn).toHaveBeenCalledWith('/app/'))
+    expect(signInWithEmailLink).toHaveBeenLastCalledWith('t1', expect.objectContaining({ displayName: 'Sora' }))
+    expect(order).toEqual(['signIn', 'signIn', 'after', 'left'])
+  })
+
+  it('runs the application\'s work only once a second step asked for is done (17zz46, D91)', async () => {
+    const entry = entryNamed('one')
+    configureClient({ entry })
+    server(() => json(200, { signUp: true }))
+    const order: string[] = []
+    const signInWithEmailLink = vi.fn(async () => ({ status: 'MFA_REQUIRED' as const, challenge: 'c1' }))
+    const verify = vi.fn(async () => {
+      order.push('verified')
+    })
+    const onSignedIn = vi.fn(() => order.push('left'))
+    render(<EmailLinkPanel brand="Shop" link={{ entry, token: 't2', appPath: '/app/' }}
+      auth={{ signInWithEmailLink, verify }} onSignedIn={onSignedIn}
+      signUpForm={(step) => (
+        <button type="button" onClick={() => void step.complete('Sora', async () => {
+          order.push('after')
+        })}>Start</button>
+      )} />)
+    await user().click(await screen.findByRole('button', { name: 'Start' }, { timeout: 10_000 }))
+    await screen.findByRole('heading', { name: 'Two-step verification' })
+    expect(order).toEqual([])
+    await user().type(screen.getByRole('textbox'), '123456{Enter}')
+    await waitFor(() => expect(onSignedIn).toHaveBeenCalledWith('/app/'))
+    expect(order).toEqual(['verified', 'after', 'left'])
+  })
+
   it('signs in on the click when the link is an account\'s, and shows a guard\'s refusal before any name', async () => {
     const entry = entryNamed('one')
     configureClient({ entry })
