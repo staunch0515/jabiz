@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { listenForSessionHandoff } from './handoff'
 import { api, endSession, refreshSession as refreshTokens, unwrap, type RefreshOptions } from '../api/client'
 import { session } from '../api/session'
 import { loadSessionSettings, type EmailLinkSignUp } from './account'
@@ -126,6 +127,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true
     }
   }, [])
+
+  // Decision D89: a mail-link page of this browser may ask for this tab's session (its own user's link only).
+  useEffect(() => listenForSessionHandoff(), [])
 
   // Who the token belongs to: asked from the server rather than decoded, so the UI never trusts unverified claims.
   const me = useQuery({

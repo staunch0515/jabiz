@@ -500,6 +500,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/account/verify-email/own": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["verifyOwnSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/challenge/enroll": {
         parameters: {
             query?: never;
@@ -3787,7 +3803,15 @@ export interface components {
             verdict?: string;
         };
         VerifyCheck: {
+            ownSession?: boolean;
             passwordRequired?: boolean;
+        };
+        VerifyOwn: {
+            ownSession?: boolean;
+        };
+        VerifyOwnRequest: {
+            binding?: string;
+            proof?: string;
         };
         VerifyRequest: {
             newPassword?: string;
@@ -4578,6 +4602,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    verifyOwnSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["VerifyOwnRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerifyOwn"];
+                };
             };
         };
     };

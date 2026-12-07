@@ -139,7 +139,9 @@ describe('the mail-link pages\' options', () => {
   it('says a good outcome in plain words under a ✓, and names the next step', async () => {
     window.history.replaceState(null, '', '/auth/verify-email?entry=x&token=t1')
     const { container } = render(<Panel><MailLinkPage page="verify-email" brand="Sponsors" /></Panel>)
-    await userEvent.click(await screen.findByTestId('verify-start'))
+    // Checked on opening and nobody's tab took it (decision D89): the button works then.
+    await waitFor(() => expect(screen.getByTestId('verify-start')).toBeEnabled(), { timeout: 4000 })
+    await userEvent.click(screen.getByTestId('verify-start'))
     const state = await screen.findByTestId('verify-state')
     expect(state.tagName).toBe('P')
     expect(container.querySelector('[data-slot="entry-title-icon"]')).toHaveAttribute('data-icon', 'ok')
@@ -152,11 +154,12 @@ describe('the mail-link pages\' options', () => {
     window.history.replaceState(null, '', '/auth/verify-email?entry=x&token=t1')
     const { container } = render(
       <Panel><MailLinkPage page="verify-email" brand="Sponsors" signInPath="/login" invalidLink="signIn" /></Panel>)
-    await userEvent.click(await screen.findByTestId('verify-start'))
+    // Said on opening, without a click first (QuizBuks board S2 ⑥): the check uses nothing.
     expect(await screen.findByTestId('invalid-link-back')).toHaveAttribute('href', '/login')
     expect(screen.getByTestId('verify-state')).toHaveTextContent('A link works once')
     expect(container.querySelector('[data-slot="entry-title-icon"]')).toHaveAttribute('data-icon', 'alert')
     expect(screen.queryByPlaceholderText('E-mail address')).toBeNull()
+    expect(screen.queryByTestId('verify-start')).toBeNull()
     await expectAccessible(container)
   })
 

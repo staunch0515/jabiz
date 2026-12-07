@@ -76,8 +76,10 @@ public class DeliverPush<C extends ProcessContext> implements StepHandler<NoMeta
             Optional<PushTemplate> template = templates.find(input.template());
             List<EntityInstance> preferences = PushProcesses.list(ctx, PushProcesses.PREFERENCES);
             List<EntityInstance> users = PushProcesses.list(ctx, PushProcesses.USER);
-            boolean off = !preferences.isEmpty() && Boolean.FALSE.equals(preferences.getFirst().get("subscribed"));
-            if (template.isEmpty() || off || users.isEmpty()) {
+            // The user's choice, else the template's default (decision D90).
+            boolean off = template.isEmpty() || (preferences.isEmpty() ? !template.get().subscribedByDefault()
+                : Boolean.FALSE.equals(preferences.getFirst().get("subscribed")));
+            if (off || users.isEmpty()) {
                 ctx.put(PushProcesses.RESULT, new PushProcesses.DeliverOutput(0, 0, true));
                 return Mono.empty();
             }
