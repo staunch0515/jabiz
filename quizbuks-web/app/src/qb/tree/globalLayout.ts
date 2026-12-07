@@ -36,6 +36,11 @@ export interface GlobalLine {
   dashed: boolean
   /** Light the far end before answering (the lock on the line). */
   lock: boolean
+  /**
+   * T2 (#924): a line that would pass through a skill between its ends runs along the gap between two rows instead:
+   * that gap's place across the map (y in 横向, x in 纵向). Absent: the plain curve.
+   */
+  via?: number
 }
 
 export interface GlobalBadge {
@@ -55,8 +60,14 @@ export interface GlobalLayout {
 }
 
 /** Between columns, between rows (横向); 纵向 swaps them with its own steps, since names sit under the circles. */
-const ACROSS = { col: 92, row: 64 }
-const DOWN = { col: 84, row: 84 }
+const ACROSS = { col: 104, row: 64 }
+const DOWN = { col: 96, row: 84 }
+/** A group's badge sits this share of a column before its skill, clear of the locks on the lines into it. */
+const BADGE_BACK = 0.58
+/** A lock sits this far before the skill its line leads into. */
+const LOCK_BACK = 24
+/** How close (map units) a line may pass a skill's centre: its circle and a little room. */
+const CLEAR = 19
 const MARGIN = { x: 44, y: 32 }
 /** Room for the name under the last row. */
 const TAIL = 36
@@ -179,7 +190,7 @@ export function globalLayout(map: SkillMap, direction: Direction): GlobalLayout 
   // Lines; those of one group meet at its badge, halfway back from the skill, and one line goes on from there.
   const lines: GlobalLine[] = []
   const badges: GlobalBadge[] = []
-  const half = steps.col / 2
+  const back = steps.col * BADGE_BACK
   for (const skill of skills) {
     const to = at(skill.node.nodeId)
     const groups = new Map<string, { label: Piece; members: string[] }>()
@@ -197,7 +208,7 @@ export function globalLayout(map: SkillMap, direction: Direction): GlobalLayout 
       group.members.push(parent)
     }
     for (const [key, group] of groups) {
-      const badge = direction === 'across' ? { x: to.x - half, y: to.y } : { x: to.x, y: to.y - half }
+      const badge = direction === 'across' ? { x: to.x - back, y: to.y } : { x: to.x, y: to.y - back }
       const lit = group.members.filter((id) => map.nodes.get(id)!.node.lit).length
       const met = lit >= Number(group.label.params?.n ?? 1)
       for (const parent of group.members) {
@@ -217,14 +228,69 @@ export function globalLayout(map: SkillMap, direction: Direction): GlobalLayout 
     }
   }
 
+  const routed = lines.map((line) => route(line, points, direction, steps))
   const maxX = Math.max(0, ...points.map((point) => point.x))
   const maxY = Math.max(0, ...points.map((point) => point.y))
-  return { points, lines, badges, width: maxX + MARGIN.x, height: maxY + TAIL }
+  return { points, lines: routed, badges, width: maxX + MARGIN.x, height: maxY + TAIL }
+}
+
+/** Along the map's direction (u) and across it (v). */
+const uv = (x: number, y: number, direction: Direction) => (direction === 'across' ? { u: x, v: y } : { u: y, v: x })
+
+/** Where the plain curve is across the map (v) when it reaches `u` along it, found by halving (u rises with t). */
+function curveAt(u1: number, v1: number, u2: number, v2: number, u: number): number {
+  let lo = 0
+  let hi = 1
+  for (let i = 0; i < 30; i++) {
+    const t = (lo + hi) / 2
+    const m = (u1 + u2) / 2
+    // u(t) of C(m,v1)(m,v2): control points at the middle along the direction.
+    const ut = (1 - t) ** 3 * u1 + 3 * (1 - t) ** 2 * t * m + 3 * (1 - t) * t ** 2 * m + t ** 3 * u2
+    if (ut < u) lo = t
+    else hi = t
+  }
+  const t = (lo + hi) / 2
+  return (1 - t) ** 3 * v1 + 3 * (1 - t) ** 2 * t * v1 + 3 * (1 - t) * t ** 2 * v2 + t ** 3 * v2
+}
+
+/**
+ * T2 (#924): a line passing through a skill (or a medal) that stands between its ends is routed along the gap between
+ * rows next to its start, on the side of its end: it leaves along the direction, turns into the gap within the first
+ * column, runs along it, and turns into its end within the last.
+ */
+function route(line: GlobalLine, points: readonly GlobalPoint[], direction: Direction,
+  steps: { col: number; row: number }): GlobalLine {
+  const a = uv(line.x1, line.y1, direction)
+  const b = uv(line.x2, line.y2, direction)
+  if (b.u - a.u <= steps.col * 1.05) return line
+  const between = points.map((point) => uv(point.x, point.y, direction))
+    .filter((point) => point.u > a.u + 1 && point.u < b.u - 1)
+  const hit = between.some((point) => Math.abs(curveAt(a.u, a.v, b.u, b.v, point.u) - point.v) < CLEAR)
+  if (!hit) return line
+  const gap = steps.row / 2
+  const candidates = b.v >= a.v ? [a.v + gap, a.v - gap, b.v - gap, b.v + gap] : [a.v - gap, a.v + gap, b.v + gap, b.v - gap]
+  const clear = (lane: number) => !between.some((point) => Math.abs(point.v - lane) < CLEAR)
+  return { ...line, via: candidates.find(clear) ?? candidates[0] }
 }
 
 /** The line as the boards draw it: a curve leaving and entering along the direction of the map. */
-export function linePath(line: Pick<GlobalLine, 'x1' | 'y1' | 'x2' | 'y2'>, direction: Direction): string {
-  const { x1, y1, x2, y2 } = line
+export function linePath(line: Pick<GlobalLine, 'x1' | 'y1' | 'x2' | 'y2' | 'via'>, direction: Direction,
+  col = direction === 'across' ? ACROSS.col : DOWN.col): string {
+  const { x1, y1, x2, y2, via } = line
+  if (via !== undefined) {
+    // Out along the direction, into the gap within the first column, along it, and into the end within the last.
+    const turn = col * 0.8
+    if (direction === 'across') {
+      const a = x1 + turn
+      const b = x2 - turn
+      return `M${x1} ${y1}C${x1 + turn / 2} ${y1} ${a - turn / 2} ${via} ${a} ${via}L${b} ${via}`
+        + `C${b + turn / 2} ${via} ${x2 - turn / 2} ${y2} ${x2} ${y2}`
+    }
+    const a = y1 + turn
+    const b = y2 - turn
+    return `M${x1} ${y1}C${x1} ${y1 + turn / 2} ${via} ${a - turn / 2} ${via} ${a}L${via} ${b}`
+      + `C${via} ${b + turn / 2} ${x2} ${y2 - turn / 2} ${x2} ${y2}`
+  }
   if (direction === 'across') {
     const mx = (x1 + x2) / 2
     return `M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`
@@ -235,5 +301,5 @@ export function linePath(line: Pick<GlobalLine, 'x1' | 'y1' | 'x2' | 'y2'>, dire
 
 /** Where a line's lock sits: near the skill it leads into, where lines no longer overlap. */
 export function lockPoint(line: Pick<GlobalLine, 'x1' | 'y1' | 'x2' | 'y2'>, direction: Direction) {
-  return direction === 'across' ? { x: line.x2 - 26, y: line.y2 } : { x: line.x2, y: line.y2 - 26 }
+  return direction === 'across' ? { x: line.x2 - LOCK_BACK, y: line.y2 } : { x: line.x2, y: line.y2 - LOCK_BACK }
 }

@@ -215,6 +215,8 @@ function MapView({ map, country }: { map: MapSummary; country: string | null }) 
   const [, remembered] = useState(0)
   const [direction, setDirection] = useState<Direction>(() => (stored(DIRECTION_KEY) === 'down' ? 'down' : 'across'))
   const [marks, setMarks] = useState(false)
+  // ⑱f: the skill the centre view showed when 全局 was tapped: the whole map pulls out from it.
+  const [pullFrom, setPullFrom] = useState<string | null>(null)
   const [at] = useState(() => new Date().toISOString())
   const region = useMainlandChina()
   const graph = useQuery({ queryKey: ['qb', 'map', map.treeId], queryFn: () => readMap(map.treeId) })
@@ -238,6 +240,7 @@ function MapView({ map, country }: { map: MapSummary; country: string | null }) 
   const pickMode = (next: Mode, center: string | null) => {
     store(MODE_KEY, next)
     remembered((n) => n + 1)
+    setPullFrom(next === 'global' ? center : null)
     if (next === 'global') navigate(`${mapPath(map.treeId)}?mode=global`)
     else navigate(center ? `${mapPath(map.treeId)}?node=${encodeURIComponent(center)}` : mapPath(map.treeId))
   }
@@ -275,7 +278,8 @@ function MapView({ map, country }: { map: MapSummary; country: string | null }) 
       </>
     )
     body = mode === 'global'
-      ? <>{seeing}<GlobalMap map={skills} direction={direction} onDirection={pickDirection} onPick={open} /></>
+      ? <>{seeing}<GlobalMap map={skills} direction={direction} onDirection={pickDirection} onPick={open}
+        from={pullFrom} /></>
       : center
         ? <>{seeing}<CenterView map={skills} center={center} cards={cards.data} litCounts={counts.data ?? new Map()}
           now={Date.parse(at)} onPick={open} head={null} /></>

@@ -118,7 +118,7 @@ const en = {
         medal: 'Achievement “{{name}}”: {{state}}',
         held: 'got',
         notHeld: 'not got yet',
-        zoom: 'Zoom {{percent}}%',
+        zoom: 'Zoom {{percent}}%', zoomIn: 'Zoom in', zoomOut: 'Zoom out', fit: 'Fit the whole map',
       },
       marks: {
         title: 'The marks on the map',
@@ -295,7 +295,7 @@ const zh: typeof en = {
         medal: '成就「{{name}}」：{{state}}',
         held: '已得到',
         notHeld: '还没得到',
-        zoom: '缩放 {{percent}}%',
+        zoom: '缩放 {{percent}}%', zoomIn: '放大', zoomOut: '缩小', fit: '适应整张图',
       },
       marks: {
         title: '图上的记号',
@@ -474,7 +474,7 @@ const ja: typeof en = {
         medal: '実績「{{name}}」：{{state}}',
         held: '獲得済み',
         notHeld: 'まだ獲得していない',
-        zoom: '拡大率 {{percent}}%',
+        zoom: '拡大率 {{percent}}%', zoomIn: '拡大', zoomOut: '縮小', fit: '全体を表示',
       },
       marks: {
         title: 'マップの記号',

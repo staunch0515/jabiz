@@ -810,12 +810,12 @@ export function ResultView({ data, submitted, publication, country, slow, automa
   const brand = brandName(i18n.language)
   const gateAction = gates.includes('sponsor-apply') ? (
     <Link to={BECOME_SPONSOR_PATH} data-testid="result-gate-action"
-      className="bg-foreground text-background mt-1 flex h-[46px] items-center justify-center rounded-full text-base font-bold no-underline">
+      className="bg-foreground text-background dark:bg-primary dark:text-primary-foreground mt-1 flex h-[46px] items-center justify-center rounded-full text-base font-bold no-underline">
       {t('become.gates.apply')}
     </Link>
   ) : gates.includes('scholar') ? (
     <Link to="/" data-testid="result-gate-action"
-      className="bg-foreground text-background mt-1 flex h-[46px] items-center justify-center rounded-full text-base font-bold no-underline">
+      className="bg-foreground text-background dark:bg-primary dark:text-primary-foreground mt-1 flex h-[46px] items-center justify-center rounded-full text-base font-bold no-underline">
       {t('become.gates.goHome')}
     </Link>
   ) : null

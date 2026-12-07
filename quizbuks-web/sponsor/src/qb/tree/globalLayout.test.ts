@@ -21,7 +21,7 @@ describe('the whole map (⑱d ⑱d2)', () => {
     expect(layout.points.filter((point) => point.kind === 'node')).toHaveLength(12)
     expect(layout.points.filter((point) => point.kind === 'medal').map((point) => point.id)).toEqual([medalId('a-safe')])
     // Columns: the starts, then what they open.
-    const column = (id: string) => (at[id].x - 44) / 92
+    const column = (id: string) => (at[id].x - 44) / 104
     expect(['gt', 'tr', 'nt', 'gw'].map(column)).toEqual([0, 0, 0, 0])
     expect(['hb', 'cz', 'zy'].map(column)).toEqual([1, 1, 1])
     expect(['td', 'sc'].map(column)).toEqual([2, 2])
@@ -44,7 +44,7 @@ describe('the whole map (⑱d ⑱d2)', () => {
     expect(layout.badges.map((badge) => [badge.label.key, badge.label.params, badge.met])).toEqual([
       ['edge.atLeast', { n: 2 }, true]])
     const badge = layout.badges[0]
-    expect(badge).toMatchObject({ x: at.sc.x - 46, y: at.sc.y })
+    expect(badge).toMatchObject({ x: at.sc.x - 104 * 0.58, y: at.sc.y })
     const into = layout.lines.filter((line) => line.to === badge.key)
     expect(into.map((line) => line.from).sort()).toEqual(['gt', 'nt', 'tr'])
     expect(into.every((line) => line.dashed && line.met)).toBe(true)
@@ -60,7 +60,7 @@ describe('the whole map (⑱d ⑱d2)', () => {
   it('纵向: the same map top to bottom', () => {
     const across = placed('across')
     const down = placed('down')
-    const column = (id: string) => (down.at[id].y - 32) / 84
+    const column = (id: string) => (down.at[id].y - 32) / 96
     expect(['gt', 'hb', 'td', 'gn'].map(column)).toEqual([0, 1, 2, 3])
     // The rows of 横向 are the columns of 纵向, in the same order.
     const order = (at: Record<string, { x: number; y: number }>, key: 'x' | 'y') =>
@@ -69,9 +69,63 @@ describe('the whole map (⑱d ⑱d2)', () => {
     expect(down.layout.height).toBeGreaterThan(down.layout.width / 4)
     expect(linePath({ x1: 0, y1: 0, x2: 10, y2: 20 }, 'down')).toBe('M0 0C0 10 10 10 10 20')
     expect(linePath({ x1: 0, y1: 0, x2: 10, y2: 20 }, 'across')).toBe('M0 0C5 0 5 20 10 20')
-    expect(lockPoint({ x1: 0, y1: 0, x2: 100, y2: 50 }, 'across')).toEqual({ x: 74, y: 50 })
-    expect(lockPoint({ x1: 0, y1: 0, x2: 100, y2: 50 }, 'down')).toEqual({ x: 100, y: 24 })
+    expect(lockPoint({ x1: 0, y1: 0, x2: 100, y2: 50 }, 'across')).toEqual({ x: 76, y: 50 })
+    expect(lockPoint({ x1: 0, y1: 0, x2: 100, y2: 50 }, 'down')).toEqual({ x: 100, y: 26 })
   })
+})
+
+/** Where a drawn line is across the map when it reaches `u` along it: its gap, or the plain curve (as drawn). */
+function drawnAt(line: { x1: number; y1: number; x2: number; y2: number; via?: number }, u: number,
+  direction: 'across' | 'down') {
+  if (line.via !== undefined) return line.via
+  const [u1, v1, u2, v2] = direction === 'across' ? [line.x1, line.y1, line.x2, line.y2] : [line.y1, line.x1, line.y2, line.x2]
+  const m = (u1 + u2) / 2
+  let lo = 0
+  let hi = 1
+  for (let i = 0; i < 40; i++) {
+    const t = (lo + hi) / 2
+    const ut = (1 - t) ** 3 * u1 + 3 * (1 - t) ** 2 * t * m + 3 * (1 - t) * t ** 2 * m + t ** 3 * u2
+    if (ut < u) lo = t
+    else hi = t
+  }
+  const t = lo
+  return (1 - t) ** 3 * v1 + 3 * (1 - t) ** 2 * t * v1 + 3 * (1 - t) * t ** 2 * v2 + t ** 3 * v2
+}
+
+describe('nothing drawn on top of a skill (#924)', () => {
+  for (const direction of ['across', 'down'] as const) {
+    it(`${direction}: no line passes through a skill between its ends, and no badge on a lock or a skill`, () => {
+      const { layout } = placed(direction)
+      const uv = (x: number, y: number) => (direction === 'across' ? { u: x, v: y } : { u: y, v: x })
+      for (const line of layout.lines) {
+        const a = uv(line.x1, line.y1)
+        const b = uv(line.x2, line.y2)
+        for (const point of layout.points) {
+          const p = uv(point.x, point.y)
+          if (p.u <= a.u + 1 || p.u >= b.u - 1) continue
+          expect(Math.abs(drawnAt(line, p.u, direction) - p.v), `${line.from}>${line.to} passes ${point.id}`)
+            .toBeGreaterThanOrEqual(19)
+        }
+      }
+      // 古树茶 → 台地茶 and 土壤 → 茶园半熟人 went through 海拔与气候 and 采摘季节 (the check's two cases).
+      expect(layout.lines.filter((line) => line.via !== undefined).length).toBeGreaterThan(0)
+      const locks = layout.lines.filter((line) => line.lock).map((line) => lockPoint(line, direction))
+      for (const badge of layout.badges) {
+        const half = (14 + 3 * 9) / 2
+        for (const lock of locks) {
+          const near = direction === 'across'
+            ? Math.abs(lock.y - badge.y) < 17 && Math.abs(lock.x - badge.x) < half + 8.5
+            : Math.abs(lock.x - badge.x) < half + 8.5 && Math.abs(lock.y - badge.y) < 17
+          expect(near, `the badge ${badge.key} is on a lock`).toBe(false)
+        }
+        for (const point of layout.points) {
+          const near = Math.abs(point.x - badge.x) < (direction === 'across' ? half + 13 : half + 13)
+            && Math.abs(point.y - badge.y) < 8.5 + 13
+          expect(near, `the badge ${badge.key} is on ${point.id}`).toBe(false)
+        }
+      }
+    })
+  }
 })
 
 describe('dragging and zooming (⑱d)', () => {

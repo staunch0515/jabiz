@@ -36,7 +36,7 @@ export function BecomeSponsorPage({ country }: { country: string | null }) {
   const points = t('become.sponsor.points', { returnObjects: true }) as { title: string; text: string }[]
   const gate = gates.data?.['sponsor-apply']
   return (
-    <section className="flex min-h-full flex-col" aria-labelledby="become-sponsor-title" data-testid="become-sponsor-page">
+    <section className="flex flex-1 flex-col" aria-labelledby="become-sponsor-title" data-testid="become-sponsor-page">
       {/* T2: the first row in the page, as every page under another (no bar with ←, ㉕). */}
       <TitleLead icon={Flag} id="become-sponsor-title" title={t('become.sponsor.title')} />
       <div className="flex flex-col gap-2 pt-2 pb-[18px]">

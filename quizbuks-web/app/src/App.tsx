@@ -339,8 +339,10 @@ function SignedIn({ path }: { path: string }) {
   else if (item?.page === 'pass') page = <PassPage key={item.id} passKey={item.id} />
   else page = <PageState kind="notFound" titleAs="h1" description={t('notFound')} />
   // The navigation is the app's; the welcome step stands alone, and answering keeps the screen to the question.
-  // T2 (㊹): becoming a scholar stands alone too, as the board draws it (no bottom menu).
-  const nav = path !== WELCOME && path !== SCAN_PATH && item?.page !== 'play' && path !== BECOME_SCHOLAR_PATH
+  // T2 (㊹ ㉕): becoming a scholar or a Sponsor stands alone too, as the boards draw them (no bottom menu), with the
+  // page filling the screen so that their buttons sit at its foot.
+  const becoming = path === BECOME_SCHOLAR_PATH || path === BECOME_SPONSOR_PATH
+  const nav = path !== WELCOME && path !== SCAN_PATH && item?.page !== 'play' && !becoming
   const pages = (
     <AppFrame nav={nav}>
       <Header search={nav} welcome={path === WELCOME} />
@@ -358,7 +360,8 @@ function SignedIn({ path }: { path: string }) {
         // Board ③b: a short result keeps its two buttons at the bottom of the screen, right on the menu (Q121c2): the
         // page fills the screen and leaves room for the menu only, not the 1rem under the last row (the buttons' own bar
         // has its padding).
-        item?.page === 'result' && 'flex-1 pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom))]')}>
+        item?.page === 'result' && 'flex-1 pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom))]',
+        becoming && 'flex-1 pb-0')}>
         <OfflineBanner />
         {/* 2026-11-28: a new version is a pill under the header (x.com's "Show new posts"), not a band. */}
         <UpdatePill />

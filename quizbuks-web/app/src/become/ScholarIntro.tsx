@@ -50,7 +50,7 @@ export function ScholarIntro({ country }: { country: string | null }) {
   const minutes = wholeMinutes(quiz?.videoDurationSec)
   const count = quiz ? questionsAnswered(quiz) : 0
   return (
-    <section className="flex min-h-full flex-col" aria-labelledby="scholar-intro-title" data-testid="scholar-intro">
+    <section className="flex flex-1 flex-col" aria-labelledby="scholar-intro-title" data-testid="scholar-intro">
       <div className="flex items-center gap-2.5 pt-1">
         <BrandMark className="size-10 shrink-0" />
         <span className="text-[18px] font-extrabold">{brand}</span>
@@ -109,9 +109,11 @@ export function ScholarIntro({ country }: { country: string | null }) {
             </Link>
           </Button>
         )}
-        <Button asChild variant="outline" className="border-qb-outline h-[46px] rounded-full text-[15px]">
-          <Link to="/" data-testid="scholar-intro-later">{t('become.scholar.later')}</Link>
-        </Button>
+        {/* The outline of the page's other buttons, the same in the dark (T2: not the platform's light-filled one). */}
+        <Link to="/" data-testid="scholar-intro-later"
+          className="border-qb-outline bg-background text-foreground flex h-[46px] items-center justify-center rounded-full border text-[15px] font-bold no-underline">
+          {t('become.scholar.later')}
+        </Link>
       </div>
     </section>
   )
@@ -149,7 +151,8 @@ export function ScholarMiniMap({ graph, nodeId, nodeName, brand, language }: { g
         return <path key={node.nodeId} fill="none" strokeWidth={1.4} className="stroke-border"
           d={`M${fromX} ${FIRST.y}C${midX} ${FIRST.y} ${midX} ${to.y} ${to.x - 16} ${to.y}`} />
       })}
-      <NodeGlyph cx={FIRST.x} cy={FIRST.y} r={FIRST.r} state="CAN_ANSWER" gold={!!first?.achievementId} />
+      {/* The gate node wears the gold ring (board ㊹, as ㉕'s): lighting it opens the scholar's status. */}
+      <NodeGlyph cx={FIRST.x} cy={FIRST.y} r={FIRST.r} state="CAN_ANSWER" gold />
       {after.map((node, i) => <NodeGlyph key={node.nodeId} cx={NEXT[i]!.x} cy={NEXT[i]!.y} r={NEXT_R} state="LOCKED" />)}
       <text x={FIRST.x} y={114} textAnchor="middle" fontSize={12.5} fontWeight={800} className="fill-foreground">
         {first ? pickText(i18nOf(first.name) as I18nText | null, language).text || nodeName : nodeName}

@@ -10,17 +10,20 @@ import { LEGEND_ORDER } from './StateLegend'
  * skills and on lines, twelve rows in the board's order, each its mark and what it means.
  */
 
+/** The marks are drawn 34 px, as the board's. */
+const MARK = 34
+
 export const MARK_ROWS = [...LEGEND_ORDER, 'auto', 'medal', 'gold', 'atLeast', 'any', 'lock', 'lines'] as const
 
 function Mark({ row }: { row: (typeof MARK_ROWS)[number] }): ReactNode {
   if ((LEGEND_ORDER as readonly string[]).includes(row)) {
     const state = row as (typeof LEGEND_ORDER)[number]
-    return <StateIcon state={state} size={28} missing={state === 'MISSING' ? 1 : 0} />
+    return <StateIcon state={state} size={MARK} r={11} missing={state === 'MISSING' ? 1 : 0} />
   }
-  if (row === 'auto') return <StateIcon state="LIT" size={28} auto />
-  if (row === 'gold') return <StateIcon state="LIT" size={28} gold />
+  if (row === 'auto') return <StateIcon state="LIT" size={MARK} r={11} auto />
+  if (row === 'gold') return <StateIcon state="LIT" size={MARK} r={11} gold />
   const svg = (children: ReactNode) => (
-    <svg width={28} height={28} viewBox="0 0 28 28" aria-hidden className="shrink-0 overflow-visible">{children}</svg>
+    <svg width={MARK} height={MARK} viewBox="0 0 28 28" aria-hidden className="shrink-0 overflow-visible">{children}</svg>
   )
   if (row === 'medal') {
     return svg(
@@ -59,20 +62,24 @@ export function MarksHelp({ open, onOpenChange }: { open: boolean; onOpenChange:
   const brand = BRAND.names[language.split('-')[0] as 'en' | 'zh' | 'ja'] ?? BRAND.name
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="max-h-[85dvh] gap-0 overflow-y-auto rounded-t-2xl pb-6"
+      {/* The board's bottom sheet: a rounded top with a handle, closed by a swipe or a tap outside (no ×). */}
+      <SheetContent side="bottom" showCloseButton={false}
+        className="max-h-[85dvh] gap-0 overflow-y-auto rounded-t-[20px] border-t-0 pb-[calc(1rem+env(safe-area-inset-bottom))]"
         data-testid="marks-help">
-        <SheetTitle className="px-4 pt-4 pb-2 text-lg font-extrabold">{say({ key: 'marks.title' })}</SheetTitle>
+        <div aria-hidden className="bg-border mx-auto mt-2 h-1 w-10 shrink-0 rounded-full" data-testid="marks-handle" />
+        <SheetTitle className="px-4 pt-3 pb-1 text-lg font-extrabold">{say({ key: 'marks.title' })}</SheetTitle>
         <SheetDescription className="sr-only">{say({ key: 'marks.description' })}</SheetDescription>
-        <ul className="flex flex-col gap-2.5 px-4 pt-1">
+        <ul className="divide-border flex flex-col divide-y px-4">
           {MARK_ROWS.map((row) => (
-            <li key={row} className="flex items-start gap-3 text-[14px] leading-5" data-testid="marks-row" data-mark={row}>
-              <span className="flex w-7 shrink-0 justify-center">
+            <li key={row} className="flex min-h-[52px] items-center gap-3 py-2 text-[14px] leading-5" data-testid="marks-row"
+              data-mark={row}>
+              <span className="flex w-[42px] shrink-0 justify-center">
                 {row === 'atLeast' || row === 'any' ? (
-                  <span className="border-primary text-primary rounded-full border px-1.5 text-[10px] leading-4 font-extrabold whitespace-nowrap">
+                  <span className="border-primary text-primary rounded-full border px-1.5 text-[11px] leading-[18px] font-extrabold whitespace-nowrap">
                     {say({ key: row === 'any' ? 'edge.any' : 'edge.atLeast', params: { n: 2 } })}</span>
                 ) : <Mark row={row} />}
               </span>
-              <span className="pt-1">
+              <span>
                 <b>{say({ key: `marks.${row}.name` })}</b>
                 {say({ key: `marks.${row}.text`, params: { brand } })}
               </span>

@@ -425,7 +425,8 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
       {/* Q65: the home's player carries on here, its sound on from the tap that opened the page; a viewer who
           asked for less motion gets a player that waits for their own tap. */}
       <PublicationContent publication={p} tiers={tiers.data ?? []} linkSponsor autoplay={!prefersStillVideo()}
-        more={<PublicationMenu publication={p} />}
+        // T2 (㊹b): the platform's own quiz has no ··· (nothing to block or report of the platform).
+        more={official ? undefined : <PublicationMenu publication={p} />}
         achievementHolders={holders.data ?? null}
         official={official}
         links={{ skills: map, achievement: map }}

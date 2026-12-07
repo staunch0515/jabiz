@@ -106,6 +106,8 @@ test('㊹ → ㊹b → ㊹c on the platform\'s own map: the small map, the offic
       await expect(page.getByTestId('result-lit')).toHaveAttribute('data-state', 'DONE', { timeout: 60_000 })
       await expect(page.getByTestId('result-lit-count')).toHaveText('点亮了「成为学者」')
       await expect(page.getByTestId('result-gate-action')).toBeVisible()
+      // #924: the box's small map as drawn: no pills, "打开了 4 个".
+      await expect(page.getByTestId('result-lit-map-opened-count')).toHaveText('打开了 4 个')
       await expect(page.getByTestId('result-share')).toHaveCount(0)
       await expect(page.getByTestId('bottom-menu')).toHaveCount(0)
       const seeMap = page.getByTestId('result-map')

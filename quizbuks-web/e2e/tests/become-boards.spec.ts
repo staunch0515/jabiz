@@ -92,7 +92,11 @@ test('boards ㊹ ㊹b–㊹f and ㉕ ㉕b–㉕f at 390 px (Q123a)', async ({ pa
   // ㊹: right after the welcome step.
   await page.goto('/taker/become-scholar')
   await expect(page.getByTestId('scholar-intro-video')).toBeVisible()
+  await expect(page.getByTestId('bottom-menu')).toHaveCount(0)
   await boardShot(page, '㊹ ScholarIntro', 'ScholarIntro-390.png', { fullPage: true })
+  await page.evaluate(() => document.documentElement.classList.add('dark'))
+  await boardShot(page, '㊹ ScholarIntro (dark)', 'ScholarIntro-dark-390.png', { fullPage: true })
+  await page.evaluate(() => document.documentElement.classList.remove('dark'))
 
   // ㊹d: the home's first row.
   await page.goto('/taker/')
@@ -115,6 +119,9 @@ test('boards ㊹ ㊹b–㊹f and ㉕ ㉕b–㉕f at 390 px (Q123a)', async ({ pa
   await expect(page.getByTestId('result-lit')).toHaveAttribute('data-state', 'DONE', { timeout: 60_000 })
   await expect(page.getByTestId('result-gate-opened')).toBeVisible()
   await boardShot(page, '㊹c ScholarResult', 'ScholarResult-390.png', { fullPage: true })
+  await page.evaluate(() => document.documentElement.classList.add('dark'))
+  await boardShot(page, '㊹c ScholarResult (dark)', 'ScholarResult-dark-390.png', { fullPage: true })
+  await page.evaluate(() => document.documentElement.classList.remove('dark'))
 
   // ㊹f: the review.
   await page.goto(`/taker/result/${scholarAttempt.attemptId}/review`)
@@ -125,6 +132,8 @@ test('boards ㊹ ㊹b–㊹f and ㉕ ㉕b–㉕f at 390 px (Q123a)', async ({ pa
   gates.scholar.open = true
   await page.goto('/taker/become-sponsor')
   await expect(page.getByTestId('become-sponsor-condition-3')).toBeVisible()
+  // #924: ㉕ stands alone, no tab bar.
+  await expect(page.getByTestId('bottom-menu')).toHaveCount(0)
   await boardShot(page, '㉕ BecomeSponsor', 'BecomeSponsor-390.png', { fullPage: true })
   // T2: ㉕ in the dark appearance too.
   await page.evaluate(() => document.documentElement.classList.add('dark'))
