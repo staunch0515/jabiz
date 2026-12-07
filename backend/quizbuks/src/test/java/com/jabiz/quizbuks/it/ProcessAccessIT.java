@@ -149,6 +149,11 @@ class ProcessAccessIT extends QbItSupport {
         Map.entry("QB_MAIL_PAYOUT_ACCOUNT", ProcessAccess.INTERNAL),
         Map.entry("QB_MAIL_TOPUP", ProcessAccess.INTERNAL),
         Map.entry("QB_MAIL_FUNDS_SHORT_DUE", ProcessAccess.INTERNAL),
+        // Q119v (R2): the consumers of a prize claim waiting and a new conversation, and the job's items of the deferred
+        // ones (at most one an hour per Sponsor and kind).
+        Map.entry("QB_MAIL_PRIZE_CLAIM", ProcessAccess.INTERNAL),
+        Map.entry("QB_MAIL_CONVERSATION", ProcessAccess.INTERNAL),
+        Map.entry("QB_MAIL_WAITING_DUE", ProcessAccess.INTERNAL),
         Map.entry("QB_PUBLICATION_NOTIFY", ProcessAccess.INTERNAL),
         // F-S12: a shared video's review result, and the job ending the publications of one taken down.
         Map.entry("QB_SHARED_VIDEO_APPROVAL_RESULT", ProcessAccess.INTERNAL),
