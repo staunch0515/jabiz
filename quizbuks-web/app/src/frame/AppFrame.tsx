@@ -295,7 +295,15 @@ const ASIDE_LINKS = [
  * page is never rebuilt when a phone is turned. The drawer is the avatar's. On a change of page the focus moves to the
  * new page's title.
  */
-export function AppFrame({ nav, children }: { nav: boolean; children: ReactNode }) {
+export function AppFrame({ nav, bottomMenu = true, children }: {
+  nav: boolean
+  /**
+   * The phone's bottom menu with the rest of the navigation; off where a page's own foot is the bottom of the screen
+   * (③ ③b ③c, the board check of 2026-12-08): the wide screen's column stays, and the page keeps no room for it.
+   */
+  bottomMenu?: boolean
+  children: ReactNode
+}) {
   const { path, search } = useLocation()
   const queryClient = useQueryClient()
   const content = useRef<HTMLDivElement>(null)
@@ -318,7 +326,8 @@ export function AppFrame({ nav, children }: { nav: boolean; children: ReactNode 
     <HeadsProvider>
       <DrawerProvider>
         <div style={xspecVariables()} data-slot="x-frame"
-          className={cn('flex min-h-full justify-center [--bottom-bar-offset:calc(var(--bottom-bar-icons-height)+1px)]')}>
+          className={cn('flex min-h-full justify-center', nav && bottomMenu
+            ? '[--bottom-bar-offset:calc(var(--bottom-bar-icons-height)+1px)]' : '[--bottom-bar-offset:0px]')}>
           {/* A test system's mark (platform 17zz27): a corner badge, clear of the bottom menu and the floating
               button of a phone and of the left column of a wide screen. */}
           <EnvironmentBadge className={nav
@@ -330,7 +339,7 @@ export function AppFrame({ nav, children }: { nav: boolean; children: ReactNode 
           </div>
           {nav && <SideRail badges={badges} />}
           {nav && <Aside />}
-          {nav && <BottomMenu badges={badges} />}
+          {nav && bottomMenu && <BottomMenu badges={badges} />}
           {nav && isFirstLevel(path) && <ScanButton />}
         </div>
       </DrawerProvider>

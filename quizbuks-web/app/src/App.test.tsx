@@ -728,6 +728,19 @@ describe('a signed-in Taker', () => {
     expect(screen.queryByTestId('page-fab')).toBeNull()
   })
 
+  it('has no bottom menu under the foot of a result or a review (③ ③b ③c, board check 2026-12-08)', async () => {
+    server({ profile: { displayName: 'Mei', countryCode: 'JP', city: null, preferredCurrency: 'JPY', revision: 3 } })
+    for (const path of ['/result/a1', '/result/a1/review', '/history']) {
+      window.history.replaceState(null, '', path)
+      render(<App />)
+      // The wide screen's column stays: only the phone's bottom menu goes, and the page keeps no room for it.
+      expect(await screen.findByTestId('side-rail')).toBeInTheDocument()
+      if (path === '/history') expect(screen.getByTestId('bottom-menu')).toBeInTheDocument()
+      else expect(screen.queryByTestId('bottom-menu')).toBeNull()
+      cleanup()
+    }
+  })
+
   it('has no bottom menu, column or sign-out on the welcome step (board ㉟b, T3)', async () => {
     server({ profile: null })
     window.history.replaceState(null, '', '/welcome')

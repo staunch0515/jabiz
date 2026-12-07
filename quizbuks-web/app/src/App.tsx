@@ -332,7 +332,8 @@ function SignedIn({ path }: { path: string }) {
   // The navigation is the app's; the welcome step stands alone, and answering keeps the screen to the question.
   const nav = path !== WELCOME && path !== SCAN_PATH && item?.page !== 'play'
   const pages = (
-    <AppFrame nav={nav}>
+    // ③ ③b ③c (board check 2026-12-08): the result's and the review's foot is the bottom; no menu under it.
+    <AppFrame nav={nav} bottomMenu={item?.page !== 'result' && !reviewOf(path)}>
       <Header search={nav} welcome={path === WELCOME} />
       {/* Q65: the one video player, laid over the place that shows it. The home and a start page begin right under
           the header (Q66). */}

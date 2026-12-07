@@ -72,8 +72,10 @@ describe('the search (⑫)', () => {
     render(<App />)
     const rows = await screen.findAllByTestId('search-row')
     // The tabs: "知识问答 2 / 发起方 1", the quizzes current.
-    expect(tab('quizzes')).toHaveTextContent('知识问答2')
-    expect(tab('sponsors')).toHaveTextContent('发起方1')
+    // ⑫: the number in plain text after the name, no filled circle (board check 2026-12-08).
+    expect(tab('quizzes').textContent).toBe('知识问答 2')
+    expect(tab('sponsors').textContent).toBe('发起方 1')
+    expect(tab('sponsors').querySelector('[data-slot="badge"], .rounded-full')).toBeNull()
     expect(tab('quizzes')).toHaveAttribute('aria-current', 'page')
     expect(tab('sponsors')).toHaveAttribute('href', '/search?q=%E8%8C%B6&tab=sponsors')
     // The rows in the server's order: the video's picture with its length, the title, the Sponsor; each a link to the
