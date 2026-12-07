@@ -423,6 +423,7 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
   const socialsText = socialsToSave(draft.socials)
     .map((s) => t('s33.website.social', { kind: t(`s33.website.kinds.${s.kind}`), handle: s.handle })).join(' · ')
   const websiteText = draft.website.trim() ? bare(draft.website.trim()) : ''
+  const productsMenu = sponsor?.company?.trim() || t('shell.areas.company')
   const summaries: Record<SectionKey, ReactNode> = {
     basics: draft.company.trim() || t('s33.preview.noCompany'),
     // Board S33: "茶山的照片 · 1600×600，学者在主页顶上看到" (the description, if any, and the size).
@@ -436,9 +437,11 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
     // Board S33: "yunling-tea.jp · Instagram @yunling_tea".
     website: websiteText && socialsText ? t('s33.website.summary', { website: websiteText, socials: socialsText })
       : websiteText || socialsText || t('s33.website.none'),
+    // Board S33 (v1796630019-7cc7): the products live under the Sponsor's name (「云岭茶舍 › 商品」), as the name button
+    // at the top right reads it.
     products: listed.length > 0
-      ? t('s33.products.summary', { count: listed.length, names: listed.map((p) => p.name).join('、') })
-      : t('s33.products.none'),
+      ? t('s33.products.summary', { count: listed.length, names: listed.map((p) => p.name).join('、'), menu: productsMenu })
+      : t('s33.products.none', { menu: productsMenu }),
   }
   const sections: EditorSection[] = SECTION_KEYS.map((key) => ({ key, title: t(`s33.sections.${key}`),
     mark: marks[key], summary: summaries[key] }))
