@@ -84,13 +84,14 @@ import {
   type DigitalDelivery,
   type FormErrors,
   type Problem,
+  readPublication,
   type PublicationDetail,
   type PublicationForm,
   type RewardMethod,
   type SaveInput,
   type SaveOutput,
 } from './api'
-import { publicationPath, PUBLICATIONS_QUERY } from './paths'
+import { publicationPath, publicationQuery, PUBLICATIONS_QUERY } from './paths'
 import { LabelledProblems, PublicationSummary, useDebounced, useDigitalDeliveryLabel, useRegionLabel,
   useRewardMethodLabel, useVersionOf, MainlandNotice, reachesMainland } from './shared'
 import { TiersEditor } from './TiersEditor'
@@ -241,11 +242,39 @@ function refusalProblems(error: unknown): Pick<Problem, 'field' | 'message'>[] {
  * page last saw); a draft may be incomplete. A new publication is created by its first save and opened at its address.
  * A survey's (Q12) asks for its one reward instead of a pass mark and tiers.
  */
+/** The field being typed in, and its selection, as the new draft's wizard went. */
+type CarriedFocus = { testId: string; start: number | null; end: number | null }
+
 /**
- * A new draft's form as typed while its first save ran: the page then opens the saved draft at its own address (a new
- * wizard), which starts from this instead of the draft as saved, so nothing typed meanwhile is lost (and saves it).
+ * What a new draft's wizard hands to the saved draft's: the page opens the saved draft at its own address (a new
+ * wizard). The form as typed while the first save ran (null when nothing changed since), which the new wizard starts
+ * from instead of the draft as saved, so nothing typed meanwhile is lost (and saves it); and the field typed in, which
+ * the new wizard focuses with the same selection, so what is typed while the page changes goes on into it (S-2, CI
+ * 「Access draft」).
  */
-const carriedForms = new Map<string, PublicationForm>()
+const carriedForms = new Map<string, { form: PublicationForm | null; focus: CarriedFocus | null }>()
+
+function carry(publicationId: string, change: Partial<{ form: PublicationForm | null; focus: CarriedFocus | null }>) {
+  carriedForms.set(publicationId, { form: null, focus: null, ...carriedForms.get(publicationId), ...change })
+}
+
+/** The focused field within a wizard, if it is one a later wizard draws with the same test id. */
+function focusWithin(root: HTMLElement | null): CarriedFocus | null {
+  const field = document.activeElement
+  if (!root || !(field instanceof HTMLElement) || !root.contains(field)) return null
+  const testId = field.dataset.testid
+  if (!testId) return null
+  const text = field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement ? field : null
+  let start: number | null = null
+  let end: number | null = null
+  try {
+    start = text?.selectionStart ?? null
+    end = text?.selectionEnd ?? null
+  } catch {
+    // An input without a selection (a number, a checkbox): focus alone.
+  }
+  return { testId, start, end }
+}
 
 export function PublicationWizard({ detail, initialSection, onStale, stale, header }: {
   /** The draft as read; null for a new publication. */
@@ -266,7 +295,8 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   const id = useId()
   const regionLabel = useRegionLabel()
   const publicationId = detail?.publication.publicationId ?? null
-  const [carried] = useState(() => (publicationId ? carriedForms.get(publicationId) ?? null : null))
+  const [carried] = useState(() => (publicationId ? carriedForms.get(publicationId)?.form ?? null : null))
+  const root = useRef<HTMLElement>(null)
   const [form, setForm] = useState<PublicationForm>(() => carried ?? formOf(detail))
   const formNow = useRef(form)
   // Q119c: one section open at a time; what was typed is saved when it closes.
@@ -282,8 +312,33 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   useLayoutEffect(() => {
     formNow.current = form
     const made = created.current
-    if (made && edits.current !== made.at) carriedForms.set(made.publicationId, form)
+    if (made && edits.current !== made.at) carry(made.publicationId, { form })
   })
+  // As the new draft's wizard goes (its fields still in the page), the field typed in goes with it; the saved draft's
+  // wizard focuses it in the same commit, so no keystroke falls between the two.
+  useLayoutEffect(() => () => {
+    const made = created.current
+    if (made) carry(made.publicationId, { focus: focusWithin(root.current) })
+  }, [])
+  useLayoutEffect(() => {
+    const entry = publicationId ? carriedForms.get(publicationId) : undefined
+    const focus = entry?.focus
+    if (!publicationId || !entry || !focus) return
+    // Once: a later visit of the draft opens as usual.
+    carry(publicationId, { focus: null })
+    const field = root.current?.querySelector<HTMLElement>(`[data-testid="${CSS.escape(focus.testId)}"]`)
+    if (!field) return
+    field.focus({ preventScroll: true })
+    if ((field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) && focus.start !== null
+      && focus.end !== null) {
+      try {
+        field.setSelectionRange(focus.start, focus.end)
+      } catch {
+        // A field without a selection.
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on mount only
+  }, [])
   const touch = () => {
     edits.current += 1
     setEdited(edits.current)
@@ -500,9 +555,15 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       // A new draft changed while its first save ran: the saved draft's page goes on from what is typed.
       if (!publicationId) {
         created.current = { publicationId: saved.publicationId, at }
-        if (edits.current !== at) carriedForms.set(saved.publicationId, withIds(formNow.current))
+        if (edits.current !== at) carry(saved.publicationId, { form: withIds(formNow.current) })
       }
       await queryClient.invalidateQueries({ queryKey: PUBLICATIONS_QUERY })
+      // The saved draft is read before its address opens: its wizard then takes this one's place at once, without a
+      // spinner between them (what is typed meanwhile is carried, above). A failed read leaves it to the page.
+      if (!publicationId) {
+        await queryClient.fetchQuery({ queryKey: publicationQuery(saved.publicationId),
+          queryFn: () => readPublication(saved.publicationId) }).catch(() => null)
+      }
       const next = then === 'next' && open ? nextSection(open) : open
       if (!publicationId) {
         notify.success(t('publishing.wizard.created'))
@@ -1249,7 +1310,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     ))
 
   return (
-    <section className="flex flex-col gap-4" data-testid="publication-wizard" data-section={open ?? ''}>
+    <section ref={root} className="flex flex-col gap-4" data-testid="publication-wizard" data-section={open ?? ''}>
       {header({ revision: revision ?? 0, status, submit: submitButton })}
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start">
         <aside className="flex flex-col gap-4 lg:sticky lg:top-[calc(var(--qb-sticky-top,4rem)+1rem)]">
