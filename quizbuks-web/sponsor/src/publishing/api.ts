@@ -513,6 +513,21 @@ export async function readPublication(publicationId: string): Promise<Publicatio
   return publication ? { publication: toPublication(publication), tiers: toTiers(tiers) } : null
 }
 
+/**
+ * S14: the latest publication made from a quiz (its key is a UUIDv7, so the largest is the newest), with its tiers; null
+ * when the quiz was never published. A quiz draft's preview takes its pass mark and what a pass earns from it.
+ */
+export async function readLatestPublicationOf(quizId: string): Promise<PublicationDetail | null> {
+  const page = await unwrap(api.POST('/api/datasets/{resourceId}/query', {
+    params: { path: { resourceId: PUBLISHING_DATASET.publication } },
+    body: { limit: 1, filters: [{ field: 'quizId', op: 'eq', value: quizId }],
+      sorts: [{ field: 'publicationId', asc: false }] },
+  }))
+  const row = page.items?.[0]
+  if (!row) return null
+  return { publication: toPublication((row.attributes ?? {}) as Row), tiers: toTiers(await readTierRows(String(row.id))) }
+}
+
 /** The publication's own row by its key; null when the sponsor's dataset does not have it. */
 async function readPublicationRow(publicationId: string): Promise<Row | null> {
   const { data, error, response } = await api.GET('/api/datasets/{resourceId}/entities/{id}', {

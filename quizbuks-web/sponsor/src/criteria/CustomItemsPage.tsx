@@ -134,7 +134,7 @@ export function CustomItemsPage() {
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_27.5rem] lg:items-start">
         <section aria-labelledby="custom-items-list" className="bg-card flex flex-col overflow-hidden rounded-2xl border">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5 px-5 py-4">
-            <h2 id="custom-items-list" className="flex-1 text-lg font-extrabold">
+            <h2 id="custom-items-list" className="flex-1 text-lg font-extrabold whitespace-nowrap">
               {t('customItems.count', { count: list.length, max: DEFAULT_MAX })}
             </h2>
             <span className="text-muted-foreground text-[13px]">{t('customItems.countedNote')}</span>

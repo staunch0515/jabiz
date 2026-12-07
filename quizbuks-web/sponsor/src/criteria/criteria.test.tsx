@@ -87,6 +87,8 @@ describe('the custom items (Q119d; Q119q, board S19c)', () => {
     render(<App />)
     const rows = await screen.findAllByTestId('custom-item')
     expect(rows.map((row) => row.dataset.key)).toEqual(['c-teas', 'c-cups'])
+    // Q119v (S19c at 390): the count heading stays on one line.
+    expect(document.getElementById('custom-items-list')).toHaveClass('whitespace-nowrap')
     expect(within(rows[0]).getByTestId('custom-item-name')).toHaveTextContent('Teas bought')
     expect(within(rows[0]).getByTestId('custom-item-answered')).toHaveTextContent('12 answered')
     expect(within(rows[0]).getAllByTestId('custom-item-bucket').map((b) => b.textContent))

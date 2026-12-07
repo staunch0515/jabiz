@@ -281,14 +281,18 @@ function SummaryRow({ section, onOpen }: { section: EditorSection; onOpen: () =>
       className="scroll-mt-24">
       <h2 className="text-base">
         <button type="button" aria-expanded={false} data-testid={`tab-${section.key}`} onClick={onOpen}
-          className={cn('bg-card hover:bg-accent/40 flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border px-5 py-4 text-left',
+          className={cn('bg-card hover:bg-accent/40 flex w-full items-center gap-3 rounded-2xl border px-5 py-4 text-left',
             'focus-visible:ring-ring outline-none focus-visible:ring-2')}>
-          <span className="font-semibold">{section.title}</span>
-          {section.summary && (
-            <span className="text-muted-foreground min-w-0 flex-[1_1_16rem] text-sm font-normal"
-              data-testid={`summary-${section.key}`}>{section.summary}</span>
-          )}
-          <span aria-hidden className="ms-auto inline-flex h-8 items-center rounded-full border px-3 text-sm font-medium">
+          {/* One layout for every closed section (S9 at 390): the name and its line in one column, the line under the
+              name when narrow, "改" at the right. */}
+          <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="font-semibold">{section.title}</span>
+            {section.summary && (
+              <span className="text-muted-foreground min-w-0 flex-[1_1_16rem] text-sm font-normal break-words"
+                data-testid={`summary-${section.key}`}>{section.summary}</span>
+            )}
+          </span>
+          <span aria-hidden className="inline-flex h-8 shrink-0 items-center rounded-full border px-3 text-sm font-medium">
             {t('quizEditor.edit')}
           </span>
         </button>

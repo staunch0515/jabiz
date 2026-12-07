@@ -147,9 +147,9 @@ describe('the asset library (F-C1)', () => {
     assetServer({ assets: [LOGO, INTRO, REDEEM, PRIZE] })
     openLibrary()
     expect(await screen.findByTestId('avatar-menu-open')).toHaveClass('text-primary')
-    // Q119n: the name's pages share the board's one row of six; the library is in the name's menu, not that row.
+    // Q119v: board S29 draws no row of the Sponsor's own pages above the library; it is in the name's menu.
     expect(screen.queryByTestId('page-tab-library')).toBeNull()
-    expect(screen.getByTestId('page-tab-page')).toBeInTheDocument()
+    expect(screen.queryByTestId('page-tab-page')).toBeNull()
     await waitFor(() => expect(screen.getAllByTestId('asset-row')).toHaveLength(4))
     // The chips of board S29, each with its count; the last one without.
     expect(screen.getByTestId('assets-view').querySelectorAll('button')).toHaveLength(5)
@@ -160,6 +160,12 @@ describe('the asset library (F-C1)', () => {
     expect(screen.getByTestId('assets-view-prize')).toHaveTextContent('Prize cards 1')
     expect(screen.getByTestId('assets-view-shared')).toHaveTextContent('Videos others share')
     expect(screen.getByTestId('assets-search')).toHaveAttribute('placeholder', 'Name, description or tag')
+    // Board S29: search and 全部标签 at the right end of the chip row; 收进来 before 新建 in the head.
+    const chipRow = screen.getByTestId('assets-chip-row')
+    expect(within(chipRow).getByTestId('assets-search')).toHaveClass('rounded-full')
+    expect(within(chipRow).getByTestId('assets-tag')).toHaveTextContent('All tags')
+    expect(screen.getByTestId('asset-collect').compareDocumentPosition(screen.getByTestId('asset-add'))
+      & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByTestId('assets-count')).toHaveTextContent('4 in all · the latest changed first')
     // The removed controls: no kind dropdown, no "only the unused", no size column.
     expect(screen.queryByTestId('assets-kind')).toBeNull()
@@ -219,13 +225,16 @@ describe('the asset library (F-C1)', () => {
     expect(within(row('v1')).getByTestId('asset-kind-detail')).toHaveTextContent('Video link 6:20')
     expect(within(row('v1')).getByTestId('asset-tags')).toHaveTextContent('hills · tea')
     expect(within(row('v1')).getByTestId('asset-note')).toHaveTextContent('1 place uses an older copy')
+    // The note stacks under the count, in the same column, in the warning colour.
+    expect(within(row('v1')).getByTestId('asset-uses')).toContainElement(within(row('v1')).getByTestId('asset-note'))
+    expect(within(row('v1')).getByTestId('asset-note')).toHaveClass('text-warning')
     expect(within(row('z1')).getByTestId('asset-kind-detail')).toHaveTextContent('Prize card · redeemed at your place')
     expect(within(row('z1')).getByTestId('asset-uses-count')).toHaveTextContent('Used in 3 publications')
     expect(within(row('a1')).getByTestId('asset-uses-count')).toHaveTextContent('Used in 1 place')
     expect(within(row('a3')).getByTestId('asset-kind-detail')).toHaveTextContent('Text · used for: REDEEM_DESCRIPTION')
     expect(within(row('a3')).getByTestId('asset-uses-count')).toHaveTextContent('Not used yet')
     expect(within(row('p1')).getByTestId('asset-kind-detail')).toHaveTextContent('PDF 2.1 MB')
-    expect(within(row('p1')).getByTestId('asset-note')).toBeEmptyDOMElement()
+    expect(within(row('p1')).queryByTestId('asset-note')).toBeNull()
     // The first row is chosen.
     expect(within(row('v1')).getByRole('button')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByTestId('asset-panel-name')).toHaveTextContent('Tea hills')
@@ -237,6 +246,7 @@ describe('the asset library (F-C1)', () => {
     const { calls } = assetServer()
     openLibrary()
     expect(await screen.findByTestId('asset-panel-name')).toHaveTextContent('Shop logo')
+    expect(screen.getByTestId('asset-delete')).toHaveClass('text-warning')
     await userEvent.click(screen.getByTestId('asset-delete'))
     await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(calls('QB_ASSET_DELETE')).toEqual([{ assetId: 'a1', baseRevision: 3 }]))

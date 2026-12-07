@@ -165,18 +165,21 @@ describe('the Sponsor\'s challenges (F-S4c)', () => {
         refs: JSON.stringify([{ node: 'start', tree: TREE, name: { zh: '电子奖品' }, lit: false }]), publications: '[]' }),
       row({ nodeId: 'ai', seq: 4, name: JSON.stringify({ zh: 'AI 出题' }), gates: null, grantAmount: null,
         publications: '[]' }),
+      row({ nodeId: 'offer', seq: 5, name: JSON.stringify({ zh: '提供权益' }), lit: true, litAt: '2026-10-20T03:00:00Z',
+        gates: null, grantAmount: null, publications: '[]',
+        refs: JSON.stringify([{ node: 'basics', tree: TREE, name: { zh: '合作权益' }, lit: true }]) }),
     ] })
     const { container } = wrap(<ChallengesPage />)
     const map = await screen.findByTestId('challenge-map')
     expect(screen.getByTestId('s36-strip')).toHaveTextContent(
       '运营商在平台的「发起方之路」上出的挑战。和学者一样答题，合格就点亮一个点，开通一项功能，一直有效。')
     expect(within(screen.getByTestId('s36-strip')).getByText('开通一项功能').tagName).toBe('STRONG')
-    expect(screen.getByTestId('s36-counts')).toHaveTextContent('已点亮 1 · 可挑战 1')
+    expect(screen.getByTestId('s36-counts')).toHaveTextContent('已点亮 2 · 可挑战 1')
     expect(within(map).getByRole('heading', { level: 2 })).toHaveTextContent('发起方之路')
     const nodes = within(map).getAllByTestId('challenge-node')
-    expect(nodes.map((n) => n.getAttribute('data-state'))).toEqual(['LIT', 'OPEN', 'LOCKED', 'WAITING'])
+    expect(nodes.map((n) => n.getAttribute('data-state'))).toEqual(['LIT', 'OPEN', 'LOCKED', 'WAITING', 'LIT'])
     expect(nodes.map((n) => within(n).getByTestId('challenge-node-name').textContent))
-      .toEqual(['发起方基础', '电子奖品', '到店兑换', 'AI 出题'])
+      .toEqual(['发起方基础', '电子奖品', '到店兑换', 'AI 出题', '提供权益'])
     expect(within(nodes[0]).getByTestId('challenge-node-how')).toHaveTextContent('10 题 · 9月5日点亮 46 分')
     expect(within(nodes[0]).getByTestId('challenge-node-opens')).toHaveTextContent('开通：申请成为发起方')
     expect(within(nodes[0]).getByTestId('challenge-node-state')).toHaveTextContent('已点亮')
@@ -188,7 +191,14 @@ describe('the Sponsor\'s challenges (F-S4c)', () => {
     expect(within(nodes[1]).getByTestId('challenge-start')).toHaveAttribute('href', expect.stringContaining(challengePath(PUB)))
     expect(within(nodes[2]).getByTestId('challenge-node-needs')).toHaveTextContent('要先点亮「电子奖品」')
     expect(within(nodes[2]).getByTestId('challenge-node-opens')).toHaveTextContent('开通：到店兑换')
-    expect(within(nodes[3]).queryByTestId('challenge-node-opens')).toBeNull()
+    expect(within(nodes[3]).getByTestId('challenge-node-opens')).toBeEmptyDOMElement()
+    // Board S36: a node lit after another keeps the prerequisite before its date.
+    expect(within(nodes[4]).getByTestId('challenge-node-how')).toHaveTextContent('要先点亮「合作权益」 · 10月20日点亮')
+    // Board S36: 开通 its own column beside the state and the button's column; the title inside the card.
+    expect(within(nodes[1]).getByTestId('challenge-node-opens')).toHaveClass('sm:flex-[0_0_16rem]')
+    expect(within(nodes[1]).getByTestId('challenge-node-action')).toContainElement(within(nodes[1]).getByTestId('challenge-start'))
+    expect(map).toHaveClass('bg-card', 'border')
+    expect(screen.getByTestId('s36-intro')).toHaveClass('flex-[1_1_20rem]')
     // No map view and no result link any more.
     expect(screen.queryByTestId('knowledge-map-node')).toBeNull()
     expect(screen.queryByTestId('challenge-result-link')).toBeNull()

@@ -480,29 +480,30 @@ function ProductForm({ product, links, seq, currency, onCancel, onSaved, others 
               aria-invalid={invalid('name')} aria-describedby={describedBy('name')} data-testid="product-name"
               onChange={(event) => set('name', event.target.value)} />
             {errorOf('name')}
-          </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3" data-testid="product-price-code">
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <Label htmlFor={`${id}-price`}>{t('products.board.price')}</Label>
-            {/* Board S29b: the price alone, in the Sponsor's currency (a product keeps its own); its sign before it. */}
-            <div className="relative">
-              <span className="text-muted-foreground pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm"
-                data-testid="product-currency" aria-hidden>{currencySign(form.currency)}</span>
-              <Input id={`${id}-price`} value={editingPrice ? form.price : groupedPrice(form.price)} inputMode="decimal"
-                onFocus={() => setEditingPrice(true)} onBlur={() => setEditingPrice(false)} className="pl-8" required
-                aria-invalid={invalid('price')} aria-describedby={describedBy('price')}
-                aria-label={`${t('products.board.price')} (${form.currency})`}
-                data-testid="product-price" onChange={(event) => set('price', event.target.value)} />
+            {/* Board S29b: 价格 and 商品编号 side by side under 名称, to the right of the image. */}
+            <div className="mt-1.5 grid grid-cols-2 gap-3" data-testid="product-price-code">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <Label htmlFor={`${id}-price`}>{t('products.board.price')}</Label>
+              {/* Board S29b: the price alone, in the Sponsor's currency (a product keeps its own); its sign before it. */}
+              <div className="relative">
+                <span className="text-muted-foreground pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm"
+                  data-testid="product-currency" aria-hidden>{currencySign(form.currency)}</span>
+                <Input id={`${id}-price`} value={editingPrice ? form.price : groupedPrice(form.price)} inputMode="decimal"
+                  onFocus={() => setEditingPrice(true)} onBlur={() => setEditingPrice(false)} className="pl-8" required
+                  aria-invalid={invalid('price')} aria-describedby={describedBy('price')}
+                  aria-label={`${t('products.board.price')} (${form.currency})`}
+                  data-testid="product-price" onChange={(event) => set('price', event.target.value)} />
+              </div>
+              {errorOf('price')}
             </div>
-            {errorOf('price')}
-          </div>
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <Label htmlFor={`${id}-code`}>{t('products.board.code')}</Label>
-            <Input id={`${id}-code`} value={form.code ?? ''} maxLength={PRODUCT_CODE_LENGTH} autoComplete="off"
-              aria-invalid={invalid('code')} aria-describedby={describedBy('code')}
-              data-testid="product-code" onChange={(event) => set('code', event.target.value)} />
-            {errorOf('code')}
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <Label htmlFor={`${id}-code`}>{t('products.board.code')}</Label>
+              <Input id={`${id}-code`} value={form.code ?? ''} maxLength={PRODUCT_CODE_LENGTH} autoComplete="off"
+                aria-invalid={invalid('code')} aria-describedby={describedBy('code')}
+                data-testid="product-code" onChange={(event) => set('code', event.target.value)} />
+              {errorOf('code')}
+            </div>
+            </div>
           </div>
           </div>
           <div className="flex flex-col gap-1.5">

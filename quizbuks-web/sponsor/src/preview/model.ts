@@ -35,6 +35,11 @@ export interface Preview {
   shuffled: boolean
   /** How many questions each Taker is given when the publication draws some (F-S7); null: all of them. */
   pick: number | null
+  /**
+   * What a pass earns besides the tiers' amounts (S14 奖励与点亮的技能): the prize's name (a prize method) and the map and
+   * node passing lights. A quiz's draft takes them from the latest publication made from it; null: none to read.
+   */
+  outcome: { prizeName: string | null; treeId: string | null; treeNodeId: string | null } | null
 }
 
 type SnapshotMaterial = Snapshot['materials'][number]
@@ -116,6 +121,7 @@ export function publicationPreview(p: Publication, tiers: SponsorTier[], snapsho
   const video = videoOf(snapshot?.materials ?? [], p.sharedVideoId ? shared : null)
   return {
     draft: false,
+    outcome: { prizeName: p.prizeName, treeId: p.treeId ?? null, treeNodeId: p.treeNodeId ?? null },
     pick: p.pickCount !== null && p.pickCount < questions.length ? p.pickCount : null,
     // F-S7: a survey is never shuffled; a version says "fixed" when its questions keep their order.
     shuffled: !!snapshot && snapshot.kind !== 'SURVEY' && snapshot.questionOrder !== 'fixed',
@@ -159,17 +165,24 @@ export function publicationPreview(p: Publication, tiers: SponsorTier[], snapsho
   }
 }
 
-/** A quiz's draft as it would read once published: what the quiz itself says, with no reward yet. */
-export function draftPreview(draft: Draft, sponsor: Sponsor | null, now: Date = new Date()): Preview {
+/**
+ * A quiz's draft as it would read once published: what the quiz itself says. S14: the pass mark, the tiers and what a
+ * pass earns come from the latest publication made from the quiz (`latest`); with none there is no reward yet.
+ */
+export function draftPreview(draft: Draft, sponsor: Sponsor | null, now: Date = new Date(),
+  latest: { publication: Publication; tiers: SponsorTier[] } | null = null): Preview {
   const q = draft.quiz
   const video = videoOf(draft.materials)
+  const p = latest?.publication ?? null
   return {
     draft: true,
+    outcome: p ? { prizeName: p.prizeName, treeId: p.treeId ?? null, treeNodeId: p.treeNodeId ?? null } : null,
     pick: null,
     shuffled: q.kind !== 'SURVEY' && q.shuffleQuestions !== false,
     video: video.player,
     videoVertical: video.vertical,
-    tiers: [],
+    tiers: (latest?.tiers ?? []).map((tier, index) => ({ seq: index + 1, fromScore: tier.fromScore,
+      toScore: tier.toScore, reward: tier.reward })),
     questions: draft.questions.map((question, index) => ({ no: index + 1, stem: question.stem, image: question.image,
       points: question.points,
       choice: question.selection ?? choiceOf(question.options.filter((o) => o.correct).length),
@@ -195,9 +208,9 @@ export function draftPreview(draft: Draft, sponsor: Sponsor | null, now: Date = 
       questionCount: draft.questions.length,
       pickCount: null,
       fullScore: draft.questions.reduce((sum, question) => sum + question.points, 0),
-      passScore: 0,
-      maxReward: 0,
-      rewardMethod: 'PLATFORM',
+      passScore: p?.passScore ?? 0,
+      maxReward: p?.maxReward ?? 0,
+      rewardMethod: p?.rewardMethod ?? 'PLATFORM',
       redeemDescription: null,
       digitalDelivery: null,
       digitalDescription: null,

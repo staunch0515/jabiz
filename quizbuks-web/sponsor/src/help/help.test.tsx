@@ -231,3 +231,15 @@ describe('the help panel\'s texts', () => {
     }
   })
 })
+
+describe('the help centre\'s header (Q119v, boards S3 and S4)', () => {
+  it('stays one row at 390: the mark, the languages, 登录 and 注册, the name read out only', async () => {
+    const { PublicHeader } = await import('./HelpCentre')
+    render(<PublicHeader />)
+    const row = screen.getByTestId('public-header-row')
+    expect(row).toHaveClass('flex-nowrap')
+    expect(within(screen.getByTestId('wordmark')).getByText(/./, { selector: 'span.max-sm\\:sr-only' })).toBeInTheDocument()
+    expect(screen.getByTestId('public-back')).toHaveClass('shrink-0')
+    expect(screen.getByTestId('public-sign-up')).toHaveClass('shrink-0')
+  })
+})

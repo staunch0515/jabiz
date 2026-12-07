@@ -54,15 +54,17 @@ export function CertificateCards() {
   const { t } = useTranslation(SPONSOR)
   const certificates = useQuery({ queryKey: CERTIFICATES_QUERY, queryFn: () => readCertificates(SPONSOR_CERTIFICATES) })
   return (
-    <section aria-labelledby="s37-certificates-title" className="flex flex-col gap-2.5" data-testid="s37-certificates">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="s37-certificates-title" className="font-desk-serif text-[22px] leading-7 font-bold">
+    // Board S36: the title and its hint inside the card, the certificates under them.
+    <section aria-labelledby="s37-certificates-title" className="bg-card flex flex-col gap-0 rounded-2xl border pb-5"
+      data-testid="s37-certificates">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5 px-5 py-4">
+        <h2 id="s37-certificates-title" className="flex-1 text-lg font-extrabold">
           {t('s36.certificates')}
         </h2>
         <p className="text-muted-foreground text-sm" data-testid="s37-certificates-hint">{t('s36.certificatesHint')}</p>
       </div>
       {certificates.isPending ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="s37-certificates-loading">
+        <div className="grid gap-3 px-5 sm:grid-cols-2 lg:grid-cols-3" data-testid="s37-certificates-loading">
           {[0, 1, 2].map((i) => (
             <div key={i} className="bg-card flex flex-col gap-2 rounded-xl border px-[18px] py-4">
               <Skeleton className="h-[15px] w-2/3" />
@@ -72,17 +74,17 @@ export function CertificateCards() {
           ))}
         </div>
       ) : certificates.isError ? (
-        <div role="status" className="bg-card flex items-center gap-3.5 rounded-xl border px-[18px] py-3.5"
+        <div role="status" className="mx-5 flex items-center gap-3.5 rounded-xl border px-[18px] py-3.5"
           data-testid="s37-certificates-error">
           <span className="text-muted-foreground flex-1">{t('s36.failed')}</span>
           <Button variant="outline" onClick={() => void certificates.refetch()}>{t('s36.retry')}</Button>
         </div>
       ) : certificates.data.length === 0 ? (
-        <p className="bg-card text-muted-foreground rounded-xl border px-[18px] py-4" data-testid="certificates-none">
+        <p className="text-muted-foreground px-5" data-testid="certificates-none">
           {t('s36.certificatesNone')}
         </p>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-3.5 px-5 sm:grid-cols-2 lg:grid-cols-3">
           {certificates.data.map((c) => <CertificateCard key={c.certificateId} c={c} />)}
         </ul>
       )}
@@ -103,7 +105,12 @@ function CertificateCard({ c }: { c: Certificate }) {
   })
   const share = useMutation({
     mutationFn: (shared: boolean) => setShared(SPONSOR_CERTIFICATES, c.certificateId, shared),
-    onSuccess: () => refresh(),
+    // Q119v (board S36 draws 下载 PDF and 分享 / 停止分享 only): turning sharing on copies the link (shows it if the
+    // clipboard refuses), in place of a separate 复制链接 button.
+    onSuccess: async (_, shared) => {
+      await refresh()
+      if (shared) await copy()
+    },
     onError: (error) => notify.error(problemText(error)),
   })
   const [showLink, setShowLink] = useState(false)
@@ -144,11 +151,6 @@ function CertificateCard({ c }: { c: Certificate }) {
           <Button className="rounded-full" size="sm" variant="outline" disabled={share.isPending} onClick={() => share.mutate(!c.shared)}
             data-testid="certificate-share" data-shared={c.shared}>
             {c.shared ? t('s36.stopShare') : t('s36.share')}
-          </Button>
-        )}
-        {!revoked && c.shared && (
-          <Button className="rounded-full" size="sm" variant="ghost" onClick={() => void copy()} data-testid="certificate-copy">
-            {t('s36.copyLink')}
           </Button>
         )}
       </div>

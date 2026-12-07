@@ -5,7 +5,7 @@ import { ChevronDown } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
-import { Wordmark } from '../qb/Illustrations'
+import { BrandMark } from '../qb/Illustrations'
 import { legalPath, pickText, readFaq, readLegal, type FaqEntry, type LegalKind } from '../qb/legal'
 import { QB } from '../qb/messages'
 import { Link, navigate } from '../qb/router'
@@ -88,7 +88,7 @@ function TermsRow({ kind }: { kind: LegalKind }) {
 export function LanguageLinks() {
   const { t, i18n } = useTranslation(SPONSOR)
   return (
-    <div role="group" aria-label={t('helpCentre.languages')} className="flex gap-0.5 text-[0.8125rem]"
+    <div role="group" aria-label={t('helpCentre.languages')} className="flex shrink-0 gap-0.5 text-[0.8125rem]"
       data-testid="public-languages">
       {languages.map((lang) => {
         const current = lang === i18n.language
@@ -110,12 +110,18 @@ export function PublicHeader({ signUp = true }: { signUp?: boolean }) {
   const { t } = useTranslation(SPONSOR)
   return (
     <header className="bg-background border-b">
-      <div className="mx-auto flex min-h-16 max-w-[1360px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 md:px-7">
-        <Wordmark name={t('brand')} compact className="mr-auto" />
+      {/* One row at every width, as the board's (S3, S4): on a phone the app's name is read out only, the mark stays. */}
+      <div className="mx-auto flex min-h-16 max-w-[1360px] flex-nowrap items-center gap-x-2 px-4 py-2 sm:gap-x-4 md:px-7"
+        data-testid="public-header-row">
+        <span className="mr-auto inline-flex min-w-0 items-center gap-2" data-testid="wordmark">
+          <BrandMark className="size-7 shrink-0" />
+          <span className="max-sm:sr-only truncate text-base font-semibold tracking-tight">{t('brand')}</span>
+        </span>
         <LanguageLinks />
-        <Link to="/login" className="text-[0.9375rem] font-bold" data-testid="public-back">{t('helpCentre.signIn')}</Link>
+        <Link to="/login" className="shrink-0 text-[0.9375rem] font-bold" data-testid="public-back">{t('helpCentre.signIn')}</Link>
         {signUp && (
-          <Button className="rounded-full" onClick={() => navigate('/signup')} data-testid="public-sign-up">
+          <Button className="shrink-0 rounded-full max-sm:h-9 max-sm:px-3" onClick={() => navigate('/signup')}
+            data-testid="public-sign-up">
             {t('helpCentre.signUp')}
           </Button>
         )}

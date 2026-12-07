@@ -159,7 +159,7 @@ test('a Sponsor lights an operator\'s copy on the challenges tab: the certificat
     await expect(item).toBeVisible()
     await expect(item.getByTestId('certificate-from')).toContainText('operator')
     await expect(item.getByTestId('certificate-link')).toHaveCount(0)
-    await expect(item.getByTestId('certificate-copy')).toBeVisible()
+    await expect(item.getByTestId('certificate-copy')).toHaveCount(0)
     await accessibleInBoth(page, 'sponsor certificates')
     const downloading = page.waitForEvent('download')
     await item.getByTestId('certificate-download').focus()
