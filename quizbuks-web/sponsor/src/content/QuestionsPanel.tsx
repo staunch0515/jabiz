@@ -257,28 +257,30 @@ function QuestionEditor({ question, number, survey, language = 'ja', rate, onClo
             const letter = optionLetter(index)
             return (
               <div key={option.key} data-testid="option"
-                className={cn('flex flex-col gap-2 rounded-lg border px-3 py-2',
+                className={cn('flex flex-col gap-2 rounded-lg border px-3 py-2 max-sm:px-2',
                   option.correct && 'border-primary bg-primary/5')}>
-                {/* One row at every width (S9 at 390): the text wraps inside its field, never cut; ··· and × stay beside it. */}
-                <div className="flex items-start gap-2">
+                {/* One row at every width (S9 at 390): the text wraps inside its field, never cut; ··· and × stay beside it.
+                    Q119v check: on a phone the letter and the two buttons take less room, the text more. */}
+                <div className="flex items-start gap-2 max-sm:gap-1.5" data-testid="option-row">
                   {!survey && (
                     <Checkbox className="mt-2 size-5 shrink-0 rounded-full" checked={option.correct} data-testid="option-correct"
                       aria-label={t('quizEditor.question.markRight', { letter })}
                       onCheckedChange={(checked) => change(option.key, { correct: checked === true })} />
                   )}
-                  <span aria-hidden className="mt-2 w-4 shrink-0 text-sm font-semibold">{letter}</span>
+                  <span aria-hidden className="mt-2 w-4 shrink-0 text-sm font-semibold max-sm:w-3"
+                    data-testid="option-letter">{letter}</span>
                   <Textarea value={option.text} maxLength={LIMITS.option} autoComplete="off" data-option-text rows={1}
                     aria-label={t('quizEditor.question.option', { letter })} data-testid="option-text"
                     className="min-h-9 min-w-0 flex-1 resize-none py-1.5"
                     onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }}
                     onChange={(event) => change(option.key, { text: event.target.value.replace(/\r?\n/g, ' ') })} />
-                  <div className="flex shrink-0 items-center gap-1 pt-0.5">
-                  <Button type="button" variant="ghost" size="icon-sm" aria-expanded={opened === option.key}
+                  <div className="flex shrink-0 items-center gap-1 pt-0.5 max-sm:gap-0" data-testid="option-controls">
+                  <Button type="button" variant="ghost" size="icon-sm" className="max-sm:size-7" aria-expanded={opened === option.key}
                     aria-label={t('quizEditor.question.optionMore', { letter })} data-testid="option-more"
                     onClick={() => setOpened(opened === option.key ? null : option.key)}>
                     <MoreHorizontal aria-hidden />
                   </Button>
-                  <Button type="button" variant="ghost" size="icon-sm" data-testid="option-remove"
+                  <Button type="button" variant="ghost" size="icon-sm" className="max-sm:size-7" data-testid="option-remove"
                     aria-label={t('questions.optionRemove', { number: index + 1 })}
                     onClick={() => {
                       setOptions((list) => list.filter((o) => o.key !== option.key))

@@ -56,6 +56,10 @@ describe('the preview\'s words (board S14)', () => {
     expect([t('previewPage.unexplained', { count: 2 }), t('previewPage.changed')]).toEqual(['2 题没解析', '改过'])
     expect(t('previewPage.screen.result', { outcome: t('previewPage.outcomeNames.pass') })).toBe('结果：合格')
     expect([t('previewPage.screen.why'), t('previewPage.screen.reward')]).toEqual(['答案解析', '奖励与点亮的技能'])
+    // Q119v check: under 点亮的技能 the value names the map and the points, without 点亮 again.
+    expect(t('previewPage.reward.skill')).toBe('点亮的技能')
+    expect(t('previewPage.reward.skillValue', { tree: '茶山', nodes: '「遮阴树与生物多样性」' }))
+      .toBe('「茶山」的「遮阴树与生物多样性」')
     expect(t('previewPage.shuffled')).toBe('学者看到的题目顺序每人不同；这里按知识问答里的顺序。')
   })
 

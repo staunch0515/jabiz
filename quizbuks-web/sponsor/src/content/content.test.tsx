@@ -549,6 +549,12 @@ describe('the quiz editor', () => {
     expect(within(editor).getByTestId('question-editing')).toHaveTextContent('Question 1 · editing')
     // Q119v (S9 at 390): an option's text wraps in place (nothing cut), its controls stay on its first line.
     expect(within(editor).getAllByTestId('option-text')[0].tagName).toBe('TEXTAREA')
+    // Q119v check: on a phone the letter and ··· / × take less room, so the text box is wider.
+    expect(within(editor).getAllByTestId('option-row')[0]).toHaveClass('max-sm:gap-1.5')
+    expect(within(editor).getAllByTestId('option-letter')[0]).toHaveClass('max-sm:w-3')
+    expect(within(editor).getAllByTestId('option-controls')[0]).toHaveClass('max-sm:gap-0')
+    expect(within(editor).getAllByTestId('option-more')[0]).toHaveClass('max-sm:size-7')
+    expect(within(editor).getAllByTestId('option-remove')[0]).toHaveClass('max-sm:size-7')
     expect(within(editor).getAllByTestId('option-text').map((input) => (input as HTMLInputElement).value))
       .toEqual(['Coffee', 'Tea'])
     expect(within(editor).getAllByTestId('option-correct').map((box) => box.getAttribute('aria-checked')))
