@@ -166,8 +166,8 @@ const en: Messages = {
     bills: {
       title: 'Invoices',
       hint: "Issued on the 1st for the month before; paid by themselves when the platform fee account has money",
-      month: '{{month}}',
-      monthWithYear: '{{month}} {{year}}',
+      month: '{{monthName}}',
+      monthWithYear: '{{monthName}} {{year}}',
       what: 'Platform fees: {{parts}}',
       whatPlain: 'Platform fees',
       none: 'No invoices yet',

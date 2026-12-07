@@ -8,26 +8,30 @@ import { BILLS_QUERY, downloadStatement, monthOf, PAID_QUERIES, payMonth, readBi
 import { formatYen } from './format'
 import './messages'
 
-/** "2026-11" as the board writes it: "11 月", with the year when it is not this year's. */
+/**
+ * "2026-11" as the board writes it: "11 月", with the year when it is not this year's ("2026 年 12 月"); English names
+ * the month ("Dec 2026").
+ */
 function useMonthLabel() {
-  const { t } = useTranslation(SPONSOR)
+  const { t, i18n } = useTranslation(SPONSOR)
   return (period: string, today: Date) => {
     const [year, month] = period.split('-').map(Number)
     if (!year || !month) return period
+    const monthName = new Date(year, month - 1, 1).toLocaleString(i18n.language, { month: 'short' })
     return year === today.getFullYear()
-      ? t('money.bills.month', { month })
-      : t('money.bills.monthWithYear', { month, year })
+      ? t('money.bills.month', { month, monthName })
+      : t('money.bills.monthWithYear', { month, monthName, year })
   }
 }
 
-/** What a month billed (board S28: "平台费：配送费 1,100 · 按条件计费 100", in yen as the fee account is): its kinds, largest first. */
+/** What a month billed (board S28: "平台费：配送费 1,100 · 按条件计费 100", bare numbers: the unit is the total's): its kinds, largest first. */
 export function whatOf(month: BillMonth, t: (key: string, options?: Record<string, unknown>) => string,
   lang: string): string {
   if (month.kinds.length === 0) return t('money.bills.whatPlain')
   const known = ['MONTHLY', 'MANUAL', 'AUDIENCE', 'DISTRIBUTION', 'EXPOSURE', 'AI']
   const parts = month.kinds.map(({ kind, total }) =>
     `${known.includes(kind) ? t(`money.bills.kinds.${kind}`) : t('money.bills.kinds.MANUAL')} `
-      + formatYen(total, lang))
+      + Math.round(total).toLocaleString(lang))
   return t('money.bills.what', { parts: parts.join(' · ') })
 }
 
@@ -94,7 +98,7 @@ export function BillsSection({ focus = false }: { focus?: boolean }) {
               <span className="col-start-2 row-start-1 text-end font-semibold md:flex-[0_0_7.5rem]"
                 data-testid="money-bill-amount">{formatYen(month.total, lang)}</span>
               <span className={cn('col-start-1 row-start-3 flex flex-wrap items-center gap-2 text-sm font-semibold md:flex-[0_0_7.5rem]',
-                month.state === 'UNPAID' ? 'text-destructive' : 'text-primary')} data-testid="money-bill-state">
+                month.state === 'UNPAID' ? 'text-warning' : 'text-primary')} data-testid="money-bill-state">
                 {month.state === 'UNPAID'
                   ? t('money.bills.unpaid', { amount: formatYen(month.owed, lang) })
                   : t(`money.bills.states.${month.state}`)}

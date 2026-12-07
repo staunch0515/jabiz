@@ -203,7 +203,7 @@ describe('the accounts (boards S25–28)', () => {
     const bills = screen.getByTestId('money-bills')
     const rows = await within(bills).findAllByTestId('money-bill')
     expect(rows).toHaveLength(1)
-    await waitFor(() => expect(rows[0]).toHaveTextContent('11 月平台费：配送费 ¥ 1,100 · 按条件计费 ¥ 100¥ 1,200已付'))
+    await waitFor(() => expect(rows[0]).toHaveTextContent('11 月平台费：配送费 1,100 · 按条件计费 100¥ 1,200已付'))
     // The board lists the months only, every one of them, with no link away.
     expect(within(bills).queryByRole('link')).toBeNull()
     expect(screen.queryByTestId('money-short-note')).toBeNull()
@@ -422,11 +422,15 @@ describe('the bills, one row a month (S-3, board S28)', () => {
     expect(rows.map((row) => row.dataset.period)).toEqual(['2026-11', '2026-10', '2025-12'])
     const thisYear = new Date().getFullYear() === 2026
     expect(within(rows[1]).getByTestId('money-bill-month')).toHaveTextContent(thisYear ? '10 月' : '2026 年 10 月')
-    expect(within(rows[1]).getByTestId('money-bill-what')).toHaveTextContent('平台费：月费 ¥ 1,100')
+    expect(within(rows[1]).getByTestId('money-bill-what')).toHaveTextContent(/^平台费：月费 1,100$/)
     expect(within(rows[1]).getByTestId('money-bill-amount')).toHaveTextContent('¥ 1,100')
     expect(within(rows[1]).getByTestId('money-bill-state')).toHaveTextContent('已付 · 自动')
     expect(within(rows[2]).getByTestId('money-bill-state')).toHaveTextContent(/^已付$/)
     expect(within(rows[0]).getByTestId('money-bill-state')).toHaveTextContent('未付 ¥ 500')
+    // Owed is the warning tone (as the editor's 差 N 处), not an error; paid is the primary colour.
+    expect(within(rows[0]).getByTestId('money-bill-state')).toHaveClass('text-warning')
+    expect(within(rows[1]).getByTestId('money-bill-state')).toHaveClass('text-primary')
+    expect(within(rows[2]).getByTestId('money-bill-month')).toHaveTextContent(/^2025 年 12 月$/)
     // Only an owed month can be paid; every month has its PDF.
     expect(within(rows[0]).getByTestId('money-bill-pay')).toHaveTextContent('付清')
     expect(within(rows[1]).queryByTestId('money-bill-pay')).toBeNull()
@@ -437,6 +441,17 @@ describe('the bills, one row a month (S-3, board S28)', () => {
     const before = asked.find((call) => call.path === '/api/queries/qb.sponsor.fee-months')
     expect(before?.body?.params).toEqual({ before: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}` })
     await expectAccessible(screen.getByTestId('money-bills'))
+  })
+
+  it('name the month in English, with its year when it is not this year\'s', async () => {
+    await changeLanguage('en')
+    server({ months })
+    open('/money/accounts')
+    const rows = await screen.findAllByTestId('money-bill')
+    expect(within(rows[2]).getByTestId('money-bill-month')).toHaveTextContent(/^Dec 2025$/)
+    expect(within(rows[0]).getByTestId('money-bill-month')).toHaveTextContent(
+      new Date().getFullYear() === 2026 ? /^Nov$/ : /^Nov 2026$/)
+    expect(within(rows[0]).getByTestId('money-bill-what')).toHaveTextContent(/^Platform fees: exposure 500$/)
   })
 
   it("download the month's statement as kept, issued by the server", async () => {

@@ -280,14 +280,15 @@ function ExchangeDialog({ open, onOpenChange, toKudos, max }: {
 
 /** "2026-11" as the board writes it: "11 月", with the year when it is not this year's. */
 export function useMonthLabel() {
-  const { t } = useTranslation(SPONSOR)
+  const { t, i18n } = useTranslation(SPONSOR)
   return (period: string, key: 'money.bills' | 'money.ledger' = 'money.bills') => {
     const [year, month] = period.split('-').map(Number)
     if (!year || !month) return period
     const thisYear = new Date().getFullYear()
+    const monthName = new Date(year, month - 1, 1).toLocaleString(i18n.language, { month: 'short' })
     return year === thisYear
-      ? t(key === 'money.bills' ? 'money.bills.month' : 'money.ledger.monthOption', { month })
-      : t(key === 'money.bills' ? 'money.bills.monthWithYear' : 'money.ledger.monthOptionYear', { month, year })
+      ? t(key === 'money.bills' ? 'money.bills.month' : 'money.ledger.monthOption', { month, monthName })
+      : t(key === 'money.bills' ? 'money.bills.monthWithYear' : 'money.ledger.monthOptionYear', { month, monthName, year })
   }
 }
 
