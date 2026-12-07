@@ -31,7 +31,7 @@ import {
   type LedgerRow,
   type TakerWallet,
 } from './api'
-import { FULL_WIDTH_SEGMENTS, KUDOS_QUERY, PeriodSwitch, usePeriod } from './KudosOverview'
+import { FULL_WIDTH_SEGMENTS, KUDOS_QUERY, PeriodSwitch, usePeriod } from './KudosMethodPage'
 import { kudosPath, readKudos, totalOf, type KudosRow } from './kudos'
 import './messages'
 import './pageMessages'

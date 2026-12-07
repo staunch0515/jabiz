@@ -1139,8 +1139,11 @@ export interface HistoryRow {
   cashRewardId: string | null
   cashStatus: CashStatus | null
   cashCode: string | null
+  /** T1 ⑯e: the prize to collect (its pass is shown by it), and when it was collected. */
+  redemptionId?: string | null
   redeemStatus: string | null
   redeemExpiresAt: string | null
+  redeemedAt?: string | null
   /** Q33: the digital prize's record and where it stands; while DUE, when the sponsor must have sent it. */
   digitalPrizeId: string | null
   digitalStatus: DigitalStatus | null
@@ -1221,8 +1224,10 @@ export async function readHistory(request: HistoryRequest): Promise<QueryPage<Hi
       cashRewardId: textOrNull(row.cashRewardId),
       cashStatus: textOrNull(row.cashStatus) as CashStatus | null,
       cashCode: textOrNull(row.cashCode),
+      redemptionId: textOrNull(row.redemptionId),
       redeemStatus: textOrNull(row.redeemStatus),
       redeemExpiresAt: textOrNull(row.redeemExpiresAt),
+      redeemedAt: textOrNull(row.redeemedAt),
       digitalPrizeId: textOrNull(row.digitalPrizeId),
       digitalStatus: textOrNull(row.digitalStatus) as DigitalStatus | null,
       digitalSendBy: textOrNull(row.digitalSendBy),
