@@ -96,15 +96,16 @@ for (const appearance of ['light', 'dark'] as const) {
     // ⑦d: while the rows are on their way, grey bones in their place.
     let release: () => void = () => {}
     const held = new Promise<void>((resolve) => { release = resolve })
-    await page.route('**/api/queries/qb.app.kudos', async (route) => {
+    await page.route('**/api/queries/qb.app.{kudos,history}', async (route) => {
       await held
       await route.continue()
     })
     await page.goto('/taker/wallet/kudos/PLATFORM')
     await expect(page.getByTestId('kudos-method-loading')).toHaveAttribute('data-phase', /.+/)
+    await expect(page.getByTestId('kudos-rewards-loading')).toBeVisible()
     await shot(page, '⑯c loading', `T1-16c-KudosLoading-390${suffix}.png`)
     release()
-    await page.unroute('**/api/queries/qb.app.kudos')
+    await page.unroute('**/api/queries/qb.app.{kudos,history}')
 
     // Four rewards, each paid a different way.
     const platform = await earnReward(request, me.token, 500)
