@@ -24,6 +24,8 @@ import com.jabiz.quizbuks.wallet.TransferStatus;
 import com.jabiz.runtime.EntityInstance;
 import com.jabiz.runtime.process.steps.QueryEntities;
 import com.jabiz.runtime.push.SendPush;
+import com.jabiz.mail.MailRecipient;
+import com.jabiz.runtime.mail.SendMail;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -291,7 +293,16 @@ public final class MessageProcesses {
                     ctx -> ctx.get(PUSH, Push.class).userId(), Map.of(), ctx -> ctx.get(PUSH, Push.class).link()))
                 .step("Push a sponsor's reply", SendPush.<ProcessContext>when(ctx -> ctx.contains(PUSH)
                         && ctx.get(PUSH, Push.class).template() == CONVERSATION_REPLY, CONVERSATION_REPLY,
-                    ctx -> ctx.get(PUSH, Push.class).userId(), Map.of(), ctx -> ctx.get(PUSH, Push.class).link())));
+                    ctx -> ctx.get(PUSH, Push.class).userId(), Map.of(), ctx -> ctx.get(PUSH, Push.class).link()))
+                // T2 (board ㉚): the same two by mail, to the Taker's address in their mail language; off in their
+                // mail preferences like any notification.
+                .step("Mail a prize won", SendMail.<ProcessContext>when(ctx -> ctx.contains(PUSH)
+                        && ctx.get(PUSH, Push.class).template() == PRIZE_WON, NotificationMails.PRIZE_WON,
+                    ctx -> MailRecipient.user(ctx.get(PUSH, Push.class).userId()), Map.of()))
+                .step("Mail a sponsor's reply", SendMail.<ProcessContext>when(ctx -> ctx.contains(PUSH)
+                        && ctx.get(PUSH, Push.class).template() == CONVERSATION_REPLY,
+                    NotificationMails.CONVERSATION_REPLY,
+                    ctx -> MailRecipient.user(ctx.get(PUSH, Push.class).userId()), Map.of())));
     }
 
     /** One message per attempt and kind, per transfer and kind, per user held back and day. */

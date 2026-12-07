@@ -6,6 +6,8 @@ import com.jabiz.process.ProcessContext;
 import com.jabiz.process.ProcessDefinition;
 import com.jabiz.process.ProcessDefinitionBuilder;
 import com.jabiz.query.EntityQuery;
+import com.jabiz.runtime.push.SendPush;
+import com.jabiz.runtime.security.SecurityEntities;
 import com.jabiz.query.QueryPredicate;
 import com.jabiz.quizbuks.publishing.PublicationLanguages;
 import com.jabiz.quizbuks.QbPermissions;
@@ -128,6 +130,7 @@ public final class InvitationProcesses {
     static final String SPONSOR = "invitation.sponsor";
     static final String SENDING = "invitation.sending";
     static final String MAIL_SERVER = "invitation.mailServer";
+    static final String INVITEE = "invitation.invitee";
 
     /** The entry the mailed link signs in at and the page it leads to: the publication's in the app. */
     static final String ENTRY = "app";
@@ -136,6 +139,22 @@ public final class InvitationProcesses {
      * Where the mailed link leads: the publication's page under the app's front end, as a path of the site (the
      * entry's app-path, {@code /taker/} since Q30, plus {@code p/<id>}); the platform refuses a path outside it.
      */
+    /**
+     * The one account whose verified address is the invitation's (as the platform compares addresses: in lower case),
+     * or null: none, more than one, or not verified.
+     */
+    static String invitee(ProcessContext ctx) {
+        List<EntityInstance> found = Invitations.list(ctx, INVITEE);
+        if (found.size() != 1 || !SecurityEntities.emailVerified(found.getFirst())) {
+            return null;
+        }
+        Object verified = found.getFirst().get("verifiedEmail");
+        Object invited = Invitations.first(ctx, LIST).get("email");
+        return verified != null && invited != null
+            && com.jabiz.security.EmailVerification.normalize(verified.toString()).equals(invited)
+            ? String.valueOf((Object) found.getFirst().get("userId")) : null;
+    }
+
     static String returnPath(String appPath, Object publicationId) {
         String root = appPath == null || appPath.isBlank() ? "/" : appPath.endsWith("/") ? appPath : appPath + "/";
         return root + "p/" + publicationId;
@@ -487,6 +506,14 @@ public final class InvitationProcesses {
                 .when(ctx -> sending(ctx) && live(ctx) && serverUsable(ctx), InvitationMails.INVITATION,
                     ctx -> MailRecipient.address(Invitations.first(ctx, LIST).get("email"), null),
                     mailParams(values, appPath)))
+            // T2 (board ㉚): a push to the account whose verified address is the invited one, if there is exactly one.
+            .step("Load the invited account", QueryEntities.<ProcessContext>of(SecurityEntities.USER_DATASET,
+                ctx -> EntityQuery.builder().where(new QueryPredicate.In("email", sending(ctx) && live(ctx)
+                    && serverUsable(ctx) ? one(Invitations.first(ctx, LIST).get("email")) : List.of())).limit(2).build(),
+                INVITEE))
+            .step("Push the invitation", SendPush.<ProcessContext>when(ctx -> invitee(ctx) != null,
+                InvitationMails.INVITATION_PUSH, ctx -> invitee(ctx), Map.of(),
+                ctx -> "p/" + Invitations.first(ctx, LIST).get("publicationId")))
             .compute("Record the send", (metadata, ctx) -> recordSend(ctx)));
     }
 

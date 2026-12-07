@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { address, expect, linkIn, mailTo, prepareQuizbuks, signIn, test, verifiedUser } from './support'
+import { accessibleInBoth, address, expect, linkIn, mailTo, prepareQuizbuks, signIn, test, verifiedUser } from './support'
 import { taker } from './play'
 
 /*
@@ -73,8 +73,27 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
 
     await page.goto('/taker/account/mail')
     await expect(page.getByTestId('mail-footnote')).toBeVisible()
+    // T2: the table of kinds by push and mail, each cell the server's preference; a mail cell round-trips.
+    await expect(page.getByTestId('notify-row')).toHaveCount(5)
+    const prizesMail = page.getByTestId('notify-mail-prizes')
+    await expect(prizesMail).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('notify-mail-invitations')).toBeEnabled()
     await shot(page, '㉚ SetNotify', '30-notify-390.png')
     await shot(page, '㉚ SetNotify（整页）', '30-notify-full-390.png', true)
+    await accessibleInBoth(page, '㉚ SetNotify')
+    await page.evaluate(() => document.documentElement.classList.add('dark'))
+    await shot(page, '㉚ SetNotify（暗）', '30-notify-dark-390.png')
+    await page.evaluate(() => document.documentElement.classList.remove('dark'))
+    await prizesMail.click()
+    await expect(prizesMail).toHaveAttribute('aria-checked', 'false')
+    await page.reload()
+    await expect(page.getByTestId('notify-mail-prizes')).toHaveAttribute('aria-checked', 'false')
+    await page.getByTestId('notify-mail-prizes').click()
+    await expect(page.getByTestId('notify-mail-prizes')).toHaveAttribute('aria-checked', 'true')
+    await page.getByTestId('notify-language').click()
+    await expect(page.getByTestId('notify-language-sheet')).toBeVisible()
+    await shot(page, '㉚ SetNotify 邮件语言', '30-notify-language-390.png')
+    await page.keyboard.press('Escape')
 
     await page.goto('/taker/account/blocks')
     await expect(page.getByTestId('block-list-item').first()).toBeVisible()

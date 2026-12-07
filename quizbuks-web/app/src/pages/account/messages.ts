@@ -59,6 +59,16 @@ const en = {
     mail: {
       title: 'Notifications', language: 'Mail language', languageValue: '{{language}} (as the app)',
       languageOther: '{{language}}',
+      tableLabel: 'How you are notified', columns: { what: 'What you receive', push: 'Push', mail: 'Mail' },
+      pushOf: '{{kind}}: push', mailOf: '{{kind}}: mail',
+      failed: 'Could not save. Try again.', pushDenied: 'Notifications are blocked for this site. Allow them in the browser\'s settings, then try again.',
+      kinds: {
+        prizes: { title: 'Prizes and Kudos', hint: 'Won, to collect, expiring soon, paid' },
+        replies: { title: 'Sponsors\' replies', hint: 'New messages in a conversation' },
+        sponsors: { title: 'Sponsors you answered', hint: 'New quizzes' },
+        invitations: { title: 'Quiz invitations', hint: 'A Sponsor invites you to answer' },
+        platform: { title: 'Platform news', hint: 'New features and events' },
+      },
       footnote: 'Mail about your account, such as verifying your address, resetting your password and transfers, is always sent. Push notifications come only once the app is installed or the site added to the home screen.',
     },
     blocks: {
@@ -138,6 +148,16 @@ const zh: typeof en = {
     mail: {
       title: '通知', language: '邮件语言', languageValue: '{{language}}（和界面一样）',
       languageOther: '{{language}}',
+      tableLabel: '通知方式', columns: { what: '收到什么', push: '推送', mail: '邮件' },
+      pushOf: '{{kind}}：推送', mailOf: '{{kind}}：邮件',
+      failed: '没能保存，请再试一次。', pushDenied: '这个网站的通知被浏览器挡住了。请在浏览器设置里允许通知后再试。',
+      kinds: {
+        prizes: { title: '奖品与学分', hint: '获奖、待领取、快到期、到账' },
+        replies: { title: '发起方的回复', hint: '对话里有新消息' },
+        sponsors: { title: '答过的发起方', hint: '有新的知识问答' },
+        invitations: { title: '知识问答邀请', hint: '发起方邀请你来答' },
+        platform: { title: '平台消息', hint: '新功能与活动' },
+      },
       footnote: '验证邮箱、重设密码、转账这类和账号有关的邮件总会发送。推送只在装了 App 或把网页加到主屏幕后才有。',
     },
     blocks: {
@@ -217,6 +237,16 @@ const ja: typeof en = {
     mail: {
       title: '通知', language: 'メールの言語', languageValue: '{{language}}（アプリと同じ）',
       languageOther: '{{language}}',
+      tableLabel: '通知の方法', columns: { what: '受け取るもの', push: 'プッシュ', mail: 'メール' },
+      pushOf: '{{kind}}：プッシュ', mailOf: '{{kind}}：メール',
+      failed: '保存できませんでした。もう一度お試しください。', pushDenied: 'このサイトの通知はブラウザーでブロックされています。ブラウザーの設定で許可してから、もう一度お試しください。',
+      kinds: {
+        prizes: { title: '賞品とクドス', hint: '当選、受け取り待ち、期限間近、入金' },
+        replies: { title: '主催者からの返信', hint: '会話に新しいメッセージ' },
+        sponsors: { title: '回答した主催者', hint: '新しいクイズ' },
+        invitations: { title: 'クイズへの招待', hint: '主催者からの回答の招待' },
+        platform: { title: 'プラットフォームのお知らせ', hint: '新機能とイベント' },
+      },
       footnote: 'メールアドレスの確認、パスワードの再設定、送金などアカウントに関するメールは必ず送ります。プッシュ通知は、アプリを入れるかホーム画面に追加したときだけ届きます。',
     },
     blocks: {

@@ -269,6 +269,16 @@ class MessagingConfig {
     }
 
     @Bean
+    MailTemplate qbPrizeWonMail() {
+        return NotificationMails.PRIZE_WON;
+    }
+
+    @Bean
+    MailTemplate qbConversationReplyMail() {
+        return NotificationMails.CONVERSATION_REPLY;
+    }
+
+    @Bean
     MailTemplate qbConversationNewMail() {
         return NotificationMails.CONVERSATION_NEW;
     }

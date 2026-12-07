@@ -18,7 +18,8 @@ import java.util.List;
  *       {@link #NOTICE_INTERVAL}, naming all of them; one within the window is deferred to its end) and a publication ended. They are the sponsor console's
  *       ({@code entries("sponsor")}): a taker's mail preferences never list them.</li>
  * </ul>
- * No mail for rewards, announcements or changed terms: those are in the app only (Q7-12). Links go to each entry's
+ * No mail for announcements or changed terms: those are in the app only (Q7-12). Prizes and a Sponsor's replies have
+ * mail since board ㉚ (T2, {@link #PRIZE_WON}, {@link #CONVERSATION_REPLY}), sent beside the inbox message. Links go to each entry's
  * front end by {@code {entryUrl.app}} / {@code {entryUrl.sponsor}} (decision D43 item 4); amounts ("1,234 Kudos") and
  * times (in {@code jabiz.fiscal-year-zone}, labelled with the zone's short name, "JST") are formatted by the process,
  * the parameters being stored as text ({@link MailValues}).
@@ -166,6 +167,18 @@ public final class NotificationMails {
     /** Q119v (R2): a Scholar started a conversation with the Sponsor (or wrote into a closed one). As above. */
     public static final MailTemplate CONVERSATION_NEW = MailTemplate.define("qb.conversation.new", t -> t
         .category(MailCategory.NOTIFICATION).entries("sponsor"));
+
+    /**
+     * T2 (board ㉚ 通知): a Taker's mail of a prize won, beside the push {@code qb.prize-won} and the inbox message, once
+     * per prize. The app's ({@code entries("app")}); without parameters, like the push: the mail only says there is a
+     * prize and leads to the inbox, so no Sponsor's text is in it.
+     */
+    public static final MailTemplate PRIZE_WON = MailTemplate.define("qb.prize-won", t -> t
+        .category(MailCategory.NOTIFICATION).entries("app"));
+
+    /** T2 (board ㉚): a Taker's mail of a Sponsor's reply, as the push (at most one an hour per conversation). */
+    public static final MailTemplate CONVERSATION_REPLY = MailTemplate.define("qb.conversation-reply", t -> t
+        .category(MailCategory.NOTIFICATION).entries("app"));
 
     /** The two of the S38 row 「待办提醒」, in the order the row names them. */
     public static final List<MailTemplate> WAITING = List.of(PRIZE_CLAIM_WAITING, CONVERSATION_NEW);
