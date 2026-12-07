@@ -372,7 +372,7 @@ function QuizEditorBody({ draft, generation, stale, open, setOpen, changes, leav
       case 'quiz':
         return translating
           ? <HeadingInLanguage draft={draft} language={current} generation={generation} />
-          : <HeadingForm key={generation} quiz={quiz} leave={leaveHeading} languages={<LanguagesForm draft={draft} />}
+          : <HeadingForm key={generation} quiz={quiz} leaveRef={leaveHeading} languages={<LanguagesForm draft={draft} />}
             onClose={() => {
               // Closed by its own "收起": saved already, nothing to ask again.
               leaveHeading.current = null

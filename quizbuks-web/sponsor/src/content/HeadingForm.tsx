@@ -24,11 +24,11 @@ export type LeaveHeading = () => Promise<boolean>
  * The quiz's heading (M-21, M-22): title, language (Q59a), introduction (Markdown), cover image, time limit and (F-S7, a scored
  * quiz only) whether the questions are shuffled, saved together with `QB_QUIZ_SAVE`. A draft may be incomplete; only the title
  * is required. S-2 (board S9): no button of its own to save: "收起" saves it when changed and closes it, and so does
- * opening another section (`leave`); what Takers see is the phone on the right, not a line under each field. The
+ * opening another section (`leaveRef`); what Takers see is the phone on the right, not a line under each field. The
  * quiz's other languages are the last row (`languages`).
  */
-export function HeadingForm({ quiz, onClose, leave, languages }: { quiz: Quiz; onClose: () => void
-  leave: MutableRefObject<LeaveHeading | null>; languages?: ReactNode }) {
+export function HeadingForm({ quiz, onClose, leaveRef, languages }: { quiz: Quiz; onClose: () => void
+  leaveRef: MutableRefObject<LeaveHeading | null>; languages?: ReactNode }) {
   const { t } = useTranslation(SPONSOR)
   const editing = useEditing()
   const id = useId()
@@ -96,9 +96,9 @@ export function HeadingForm({ quiz, onClose, leave, languages }: { quiz: Quiz; o
   }
   // The editor asks before it opens another section; the latest values each render.
   useEffect(() => {
-    leave.current = saveIfChanged
+    leaveRef.current = saveIfChanged
     return () => {
-      if (leave.current === saveIfChanged) leave.current = null
+      if (leaveRef.current === saveIfChanged) leaveRef.current = null
     }
   })
 
