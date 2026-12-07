@@ -7,6 +7,8 @@ import com.jabiz.process.ProcessDefinition;
 import com.jabiz.query.EntityQuery;
 import com.jabiz.query.QueryPredicate;
 import com.jabiz.quizbuks.QbPermissions;
+import com.jabiz.quizbuks.audience.AudienceCriteria;
+import com.jabiz.quizbuks.audience.QbAudience;
 import com.jabiz.quizbuks.country.QbCountries;
 import com.jabiz.quizbuks.messaging.ConsentChecks;
 import com.jabiz.quizbuks.messaging.LegalCodes;
@@ -16,6 +18,7 @@ import com.jabiz.runtime.mail.SendMail;
 import com.jabiz.runtime.process.steps.QueryEntities;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -31,6 +34,7 @@ import static com.jabiz.quizbuks.identity.AccountEditing.INPUT;
 import static com.jabiz.quizbuks.identity.AccountEditing.OUTPUT;
 import static com.jabiz.quizbuks.identity.AccountEditing.PROFILES;
 import static com.jabiz.quizbuks.identity.AccountEditing.first;
+import static com.jabiz.quizbuks.identity.AccountEditing.list;
 
 /**
  * {@code QB_PROFILE_SAVE}: a taker's own profile (U-02 second step, U-03, U-04, U-70; D-Q2-2). The caller is the user:
@@ -44,6 +48,7 @@ public final class ProfileProcesses {
 
     static final String COUNTRIES = "countries";
     static final String WELCOME = "welcome";
+    static final String CITY_ROWS = "cityRows";
     private static final Pattern COUNTRY = Pattern.compile("[A-Z]{2}");
 
     /**
@@ -54,10 +59,21 @@ public final class ProfileProcesses {
      *                          the privacy policy are accepted (Q7b, D-Q7-5); asked only while a version is in effect
      * @param termsVersionNo    the version of the takers' terms the page showed; must be the one in effect
      * @param privacyVersionNo  the version of the privacy policy the page showed; must be the one in effect
+     * @param cityKey           Q119r: the city's entry in the city list ({@code CN:上海}: the country, then the
+     *                          list's Chinese name), when the city was picked from it; matching reads it (the
+     *                          criterion {@code city}). None for a city typed in or no city: a publication's city
+     *                          condition then does not match
      */
     public record ProfileInput(@NotNull String displayName, @NotBlank String countryCode, String city,
         @NotBlank String preferredCurrency, Long baseRevision, Boolean acceptTerms, Integer termsVersionNo,
-        Integer privacyVersionNo) {
+        Integer privacyVersionNo, @Size(max = 64) String cityKey) {
+
+        /** Without the city's code (Q119r), as before. */
+        public ProfileInput(String displayName, String countryCode, String city, String preferredCurrency,
+            Long baseRevision, Boolean acceptTerms, Integer termsVersionNo, Integer privacyVersionNo) {
+            this(displayName, countryCode, city, preferredCurrency, baseRevision, acceptTerms, termsVersionNo,
+                privacyVersionNo, null);
+        }
 
         /** The versions the page showed, by kind of text. */
         Map<String, Integer> shown() {
@@ -81,14 +97,21 @@ public final class ProfileProcesses {
             AccountEditing.lock(pb);
             CallerChecks.refuseBanned(pb);
             AccountEditing.loadOfUser(pb, "Load the profile", QbAccounts.PROFILE, PROFILES);
-            pb.step("Load the country", QueryEntities.<ProcessContext>of(QbCountries.DATASET, ctx -> {
-                List<Object> codes = new ArrayList<>();
-                String code = ctx.get(INPUT, ProfileInput.class).countryCode();
-                if (code != null && COUNTRY.matcher(code).matches()) {
-                    codes.add(code);
-                }
-                return EntityQuery.builder().where(new QueryPredicate.In("code", codes)).limit(1).build();
-            }, COUNTRIES));
+            pb.step("Load the country and the city's row", QueryEntities.<ProcessContext>all(
+                QueryEntities.query(QbCountries.DATASET, ctx -> {
+                    List<Object> codes = new ArrayList<>();
+                    String code = ctx.get(INPUT, ProfileInput.class).countryCode();
+                    if (code != null && COUNTRY.matcher(code).matches()) {
+                        codes.add(code);
+                    }
+                    return EntityQuery.builder().where(new QueryPredicate.In("code", codes)).limit(1).build();
+                }, COUNTRIES),
+                // Q119r: the city matching reads, one row (the same statement).
+                QueryEntities.query(QbAudience.ATTRIBUTE_DATASET, ctx -> EntityQuery.builder()
+                    .where(new QueryPredicate.And(List.of(
+                        new QueryPredicate.Eq("userId", AccountEditing.userId(ctx)),
+                        new QueryPredicate.Eq("criterionKey", AudienceCriteria.CITY))))
+                    .limit(QbAudience.MAX_ROWS).build(), CITY_ROWS)));
             AccountEditing.loadUser(pb, AccountEditing::userId);
             ConsentChecks.load(pb, "Load the terms in effect", QbLegal.APP_KINDS, AccountEditing::userId);
             pb.compute("Save the profile", (metadata, ctx) -> save(ctx));
@@ -112,6 +135,14 @@ public final class ProfileProcesses {
                 + input.countryCode(), Map.of("countryCode", input.countryCode())));
             return;
         }
+        String cityKey = cityKey(input);
+        if (cityKey != null && (!AudienceCriteria.find(AudienceCriteria.CITY).orElseThrow().allows(cityKey)
+            || !cityKey.startsWith(input.countryCode() + ":"))) {
+            ctx.reject(new Violation("cityKey", AccountCodes.CITY_KEY, "Not a city of the list in the country",
+                Map.of("cityKey", cityKey)));
+            return;
+        }
+        saveCity(ctx, userId, cityKey);
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("displayName", input.displayName());
         values.put("countryCode", input.countryCode());
@@ -154,6 +185,32 @@ public final class ProfileProcesses {
             ctx.changes().update(QbAccounts.PROFILE, profile.id(), profile.version(), changed);
         }
         ctx.put(OUTPUT, new ProfileOutput(userId, AccountEditing.uuid(profile.id()), revision, editedAt, completes));
+    }
+
+    /** The city's code, when a city is given (Q119r): a code without a city is dropped. */
+    static String cityKey(ProfileInput input) {
+        boolean city = input.city() != null && !input.city().isBlank();
+        return city && input.cityKey() != null && !input.cityKey().isBlank() ? input.cityKey() : null;
+    }
+
+    /** Q119r: the city's row of matching becomes the code given, or goes. */
+    static void saveCity(ProcessContext ctx, String userId, String cityKey) {
+        boolean kept = false;
+        for (EntityInstance row : list(ctx, CITY_ROWS)) {
+            if (!kept && cityKey != null && cityKey.equals(row.get("valueCode"))) {
+                kept = true;
+            } else {
+                ctx.changes().delete(QbAudience.ATTRIBUTE, row.id(), row.version());
+            }
+        }
+        if (cityKey != null && !kept) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("userId", userId);
+            row.put("criterionKey", AudienceCriteria.CITY);
+            row.put("valueCode", cityKey);
+            row.put("valueNumber", null);
+            ctx.changes().insert(QbAudience.ATTRIBUTE, row);
+        }
     }
 
     private ProfileProcesses() {}

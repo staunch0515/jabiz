@@ -1881,7 +1881,11 @@ describe('customer matching (Q47)', () => {
     expect(within(details).getByTestId('details-gender-MALE')).toHaveAttribute('aria-pressed', 'false')
     await userEvent.type(within(details).getByTestId('details-age'), '19x95')
     expect(within(details).getByTestId('details-age')).toHaveValue('1995')
+    // 茶 right after 美食 (board ㉗, v215; Q119r).
+    expect(within(details).getAllByTestId(/^details-interest-/).slice(0, 3).map((chip) => chip.dataset.testid))
+      .toEqual(['details-interest-FOOD', 'details-interest-TEA', 'details-interest-TRAVEL'])
     await userEvent.click(within(details).getByTestId('details-interest-FOOD'))
+    await userEvent.click(within(details).getByTestId('details-interest-TEA'))
     await userEvent.click(within(details).getByTestId('details-interest-PETS'))
     await expectAccessible()
     // One "Save" for the whole profile (Q121f, board ㉗b): the details are saved with it.
@@ -1889,7 +1893,7 @@ describe('customer matching (Q47)', () => {
     expect(await screen.findByTestId('profile-saved')).toBeInTheDocument()
     expect(posted('QB_PROFILE_ATTRIBUTES_SAVE')).toEqual([{ profileAnswers: [
       { key: 'gender', options: ['FEMALE'] }, { key: 'age', number: 1995 }, { key: 'occupation', options: ['STUDENT'] },
-      { key: 'interest', options: ['FOOD'] }] }])
+      { key: 'interest', options: ['FOOD', 'TEA'] }] }])
   })
 })
 

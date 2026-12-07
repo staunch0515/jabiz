@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CITIES, cityName, findCity, hotCities } from './cities'
+import { CITIES, cityName, findCity, hotCities } from '../../qb/cities'
 import { cityLetter } from './CitySheet'
 import { countryLetter, countryName } from './CountrySheet'
 import { byLetter, latinLetter, matches, pinyinLetter } from './letters'

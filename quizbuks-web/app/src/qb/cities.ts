@@ -8,6 +8,9 @@
  * One entry is `zh:en[:ja]`; without `ja`, the Japanese is the Chinese (the same characters, for China's cities). The
  * English of China's cities is their pinyin, which also gives their letter in the Chinese list (a character read two
  * ways, 重庆's 重, would be misplaced by the collation).
+ *
+ * Q119r: shared by both SPAs (moved from the App's `pages/location/`): a Sponsor aims a publication at the same cities
+ * (board S11's 「城市」), named by `cityKey`, which the profile save writes with the city.
  */
 
 /** A city's names. */
@@ -186,4 +189,21 @@ export function hotCities(countryCode: string | null, count: number): City[] {
   const list = countryCode ? CITIES[countryCode] : undefined
   if (!list) return []
   return list.hot.slice(0, count).map((zh) => list.cities.find((city) => city.zh === zh)!).filter(Boolean)
+}
+
+/**
+ * Q119r: the code a city of the list is matched by (board S11's condition 「城市」): its country, then its Chinese
+ * name, which is unique in its country where the English is not (苏州 and 宿州 are both Suzhou). The profile save
+ * writes it with the city (`cityKey`); a city typed in has none.
+ */
+export function cityKey(countryCode: string, city: City): string {
+  return `${countryCode}:${city.zh}`
+}
+
+/** Q119r: the city a condition's code names; undefined for a code not of the list (shown as written). */
+export function cityOfKey(key: string): City | undefined {
+  const at = key.indexOf(':')
+  if (at < 0) return undefined
+  const zh = key.slice(at + 1)
+  return CITIES[key.slice(0, at)]?.cities.find((city) => city.zh === zh)
 }

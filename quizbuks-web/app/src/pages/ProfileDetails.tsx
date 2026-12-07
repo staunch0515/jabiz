@@ -2,7 +2,7 @@ import { Input, Label } from '@jabiz/ui'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
-import { CRITERIA, type Answer, type Criterion } from '../qb/audience'
+import { ANSWERED_CRITERIA, type Answer, type Criterion } from '../qb/audience'
 import { QB } from '../qb/messages'
 import './account/messages'
 import { Chip } from './location/Chip'
@@ -27,7 +27,7 @@ export function detailsOf(answers: readonly Answer[]): DetailsValues {
 
 /** The answers to save (`QB_PROFILE_ATTRIBUTES_SAVE` takes all of them each time): what is told, nothing else. */
 export function toAnswers(values: DetailsValues): Answer[] {
-  return CRITERIA.flatMap((criterion): Answer[] => {
+  return ANSWERED_CRITERIA.flatMap((criterion): Answer[] => {
     if (criterion.kind === 'RANGE') {
       const number = Number(values.birthYear.trim())
       return values.birthYear.trim() === '' || !Number.isInteger(number) ? [] : [{ key: criterion.key, number }]
@@ -68,7 +68,7 @@ export function DetailsFields({ values, onChange, disabled = false }: {
       <p className="text-muted-foreground pt-3.5 text-sm leading-relaxed" data-testid="details-hint">
         {t('set.profile.optional')}
       </p>
-      {CRITERIA.map((criterion) => {
+      {ANSWERED_CRITERIA.map((criterion) => {
         const title = t(`set.profile.${criterion.key === 'age' ? 'birthYear' : criterion.key}`)
         if (criterion.kind === 'RANGE') {
           return (

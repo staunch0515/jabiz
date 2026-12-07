@@ -22,6 +22,11 @@ public final class QbAudience {
 
     public static final String ATTRIBUTE_DATASET = "urn:jabiz:dataset:default:" + ATTRIBUTE;
     public static final String MY_ATTRIBUTE_DATASET = "urn:jabiz:dataset:me:" + ATTRIBUTE;
+    /**
+     * Q119r: the caller's own account (the platform's user), read only: the language matching reads
+     * ({@code AudienceDerived}); the templates and processes that match the caller read it here.
+     */
+    public static final String MY_ACCOUNT_DATASET = "urn:jabiz:dataset:me:SecUser";
     public static final String CRITERION_DATASET = "urn:jabiz:dataset:default:" + CRITERION;
     public static final String SPONSOR_CRITERION_DATASET = "urn:jabiz:dataset:sponsor:" + CRITERION;
 
@@ -39,7 +44,7 @@ public final class QbAudience {
         eb.field("userId", f -> f.physicalColumn("user_id").immutable(true).required(true).asText(128));
         eb.field("criterionKey", f -> f.physicalColumn("criterion_key").immutable(true).required(true).asText(KEY_LENGTH));
         // What a taker told stays out of the audit trail (it is cleared at will, D-Q47-9); the key is enough there.
-        eb.field("valueCode", f -> f.physicalColumn("value_code").immutable(true).auditMasked().asText(32));
+        eb.field("valueCode", f -> f.physicalColumn("value_code").immutable(true).auditMasked().asText(64));
         eb.field("valueNumber", f -> f.physicalColumn("value_number").immutable(true).auditMasked()
             .asNumeric(6, 0));
         eb.field("version", f -> f.physicalColumn("version").asVersion());
@@ -60,7 +65,7 @@ public final class QbAudience {
             .asReference(QbPublications.PUBLICATION));
         PublisherKind.declare(eb, false);
         eb.field("criterionKey", f -> f.physicalColumn("criterion_key").immutable(true).required(true).asText(KEY_LENGTH));
-        eb.field("valueCode", f -> f.physicalColumn("value_code").immutable(true).asText(32));
+        eb.field("valueCode", f -> f.physicalColumn("value_code").immutable(true).asText(64));
         eb.field("minValue", f -> f.physicalColumn("min_value").immutable(true).asNumeric(6, 0));
         eb.field("maxValue", f -> f.physicalColumn("max_value").immutable(true).asNumeric(6, 0));
         eb.field("measure", f -> f.physicalColumn("measure").immutable(true).asText(12));

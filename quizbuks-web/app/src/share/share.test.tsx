@@ -204,7 +204,7 @@ describe('a new Taker from a share link', () => {
     await userEvent.click(screen.getByTestId('profile-save'))
     await waitFor(() => expect(window.location.pathname).toBe('/p/pub1'))
     expect(posted).toContainEqual({ path: '/api/processes/QB_PROFILE_SAVE/latest', body: {
-      displayName: 'Mei', countryCode: 'JP', city: null, preferredCurrency: 'JPY', baseRevision: null } })
+      displayName: 'Mei', countryCode: 'JP', city: null, cityKey: null, preferredCurrency: 'JPY', baseRevision: null } })
     expect(shareNext()).toBeNull()
   })
 })

@@ -5,7 +5,7 @@ import { APP } from '../../messages'
 import type { Country } from '../../qb/api'
 import '../account/messages'
 import { Chip } from './Chip'
-import { cityName, findCity, hotCities } from './cities'
+import { cityName, findCity, hotCities } from '../../qb/cities'
 import { CitySheet } from './CitySheet'
 import { countryName, CountrySheet } from './CountrySheet'
 

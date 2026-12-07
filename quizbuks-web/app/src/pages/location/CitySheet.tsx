@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { APP } from '../../messages'
 import '../account/messages'
 import { Chip } from './Chip'
-import { CITIES, cityName, findCity, hotCities, type City } from './cities'
+import { CITIES, cityName, findCity, hotCities, type City } from '../../qb/cities'
 import { byLetter, latinLetter, matches, pinyinLetter } from './letters'
 import { PickRow, PickSection, PickSheet } from './PickSheet'
 

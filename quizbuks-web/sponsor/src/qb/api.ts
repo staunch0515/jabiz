@@ -1,4 +1,5 @@
 import { api, runProcess, runQuery, unwrap } from '@jabiz/client'
+import { cityKey, findCity } from './cities'
 import { DATASET, DICTIONARY, PROCESS, TEMPLATE } from './ids'
 
 /*
@@ -33,6 +34,11 @@ export interface ProfileInput {
   acceptTerms?: boolean
   termsVersionNo?: number | null
   privacyVersionNo?: number | null
+  /**
+   * Q119r: the city's code in the list (`cityKey`), which matching reads (board S11's 「城市」); `saveProfile` works it
+   * out from the city and the country, so a page never sends it itself. None for a city not in the list.
+   */
+  cityKey?: string | null
 }
 
 /** `ProfileProcesses.ProfileOutput`. */
@@ -290,7 +296,13 @@ export async function readMySignIns(limit = 10): Promise<SignInRow[]> {
 }
 
 export const saveProfile = (input: ProfileInput) =>
-  runProcess<ProfileOutput>(PROCESS.profileSave, { ...input })
+  runProcess<ProfileOutput>(PROCESS.profileSave, { ...input, cityKey: profileCityKey(input) })
+
+/** Q119r: the code of the profile's city when it is a city of the country's list (in whichever language), else none. */
+export function profileCityKey(input: Pick<ProfileInput, 'countryCode' | 'city'>): string | null {
+  const city = findCity(input.countryCode, input.city)
+  return city ? cityKey(input.countryCode, city) : null
+}
 
 export const applyAsSponsor = (input: SponsorInput) =>
   runProcess<SponsorOutput>(PROCESS.sponsorApply, { ...input })

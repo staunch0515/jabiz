@@ -280,6 +280,8 @@ public final class AttemptProcesses {
                     com.jabiz.quizbuks.block.BlockStart.any(),
                     // Q123a: the scholar gate's parameter (one row at most), in the same statement.
                     ScholarGate.param()))
+                // Q119r: what the derived criteria read, only when the conditions name one (no statement otherwise).
+                .steps(b -> AudienceRows.loadDerived(b, CONDITIONS))
                 .steps(b -> PlaySteps.loadRegions(b, ctx -> ctx.request().actorId()))
                 // Q51: an attempt keeps the version it started with, whichever the publication has switched to since;
                 // a new one takes the card's (checked again against the card read under the lock).
@@ -534,7 +536,7 @@ public final class AttemptProcesses {
         // F-S4a: a Sponsor answering a challenge has no Taker's profile either (SponsorPlay reads none).
         if (!ctx.contains(ON_BEHALF_OF) && PublisherKind.sponsor(card.get("publisherKind")) && !PlaySteps.invited(card)
             && !AudienceRows.matches(PlaySteps.list(ctx, CONDITIONS),
-            PlaySteps.list(ctx, ATTRIBUTES), ctx.opTime())) {
+            PlaySteps.list(ctx, ATTRIBUTES), AudienceRows.derived(ctx), ctx.opTime())) {
             ctx.reject(new com.jabiz.entity.Violation("publicationId", AudienceCodes.NOT_MATCHED, "The caller's "
                 + "profile does not meet the publication's conditions", Map.of("publicationId",
                 String.valueOf(ctx.get(PUB_KEY)))));

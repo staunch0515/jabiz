@@ -79,7 +79,66 @@ class AudienceCriteriaTest {
     @Test
     void theCriteriaHaveDistinctKeysAndBillingKeys() {
         assertThat(AudienceCriteria.ALL).extracting(AudienceCriterion::key).doesNotHaveDuplicates()
-            .containsExactly("gender", "age", "occupation", "interest");
-        assertThat(AudienceCriteria.ALL).extracting(AudienceCriterion::billingKey).doesNotHaveDuplicates();
+            .containsExactly("gender", "age", "occupation", "interest", "city", "language", "tenure", "passes",
+                "platformAchievement");
+        assertThat(AudienceCriteria.ALL).extracting(AudienceCriterion::billingKey).doesNotHaveDuplicates()
+            .allMatch(key -> key.startsWith("audience."));
+        // Each is a rule of its own (priced and opened apart), the custom items one more.
+        // In board S11's order (Q119r): the default one until headquarters set theirs; every criterion is one.
+        assertThat(AudienceCriteria.RULE_KEYS).containsExactly("city", "age", "gender", "language", "occupation",
+            "interest", "tenure", "passes", "platformAchievement", "custom");
+        assertThat(AudienceCriteria.RULE_KEYS).containsAll(AudienceCriteria.ALL.stream().map(AudienceCriterion::key).toList());
+        assertThat(AudienceCriteria.ANSWERED_KEYS).containsExactly("gender", "age", "occupation", "interest");
+    }
+
+    @Test
+    void q119rTeaIsAnInterest() {
+        assertThat(AudienceCriteria.conditionProblems(List.of(new ConditionInput("interest", List.of("TEA", "TRAVEL"),
+            null, null)))).isEmpty();
+    }
+
+    @Test
+    void q119rACityIsOfTheListsFormAndAnAchievementAnId() {
+        assertThat(AudienceCriteria.conditionProblems(List.of(
+            new ConditionInput("city", List.of("CN:上海", "JP:东京"), null, null),
+            new ConditionInput("platformAchievement", List.of("0190a5b2-7c3d-7e8f-9a0b-1c2d3e4f5a6b"), null, null),
+            new ConditionInput("language", List.of("zh", "ja"), null, null),
+            new ConditionInput("tenure", null, 6, AudienceCriteria.MAX_TENURE_MONTHS),
+            new ConditionInput("passes", null, 3, AudienceCriteria.MAX_PASSES)))).isEmpty();
+        assertThat(AudienceCriteria.conditionProblems(List.of(
+            new ConditionInput("city", List.of("Shanghai", "cn:Shanghai", "CN:a,b"), null, null),
+            new ConditionInput("platformAchievement", List.of("not-an-id"), null, null),
+            new ConditionInput("language", List.of("fr"), null, null),
+            new ConditionInput("passes", null, 3, AudienceCriteria.MAX_PASSES + 1),
+            new ConditionInput("tenure", null, 6, 121))))
+            .extracting(Violation::field, Violation::ruleCode).containsExactly(
+                org.assertj.core.groups.Tuple.tuple("criteria[0].options", AudienceCodes.OPTION),
+                org.assertj.core.groups.Tuple.tuple("criteria[0].options", AudienceCodes.OPTION),
+                org.assertj.core.groups.Tuple.tuple("criteria[0].options", AudienceCodes.OPTION),
+                org.assertj.core.groups.Tuple.tuple("criteria[1].options", AudienceCodes.OPTION),
+                org.assertj.core.groups.Tuple.tuple("criteria[2].options", AudienceCodes.OPTION),
+                org.assertj.core.groups.Tuple.tuple("criteria[3].min", AudienceCodes.RANGE),
+                org.assertj.core.groups.Tuple.tuple("criteria[4].min", AudienceCodes.RANGE));
+        // 成为学者多久 goes up to 120 months (ten years).
+        assertThat(AudienceCriteria.MAX_TENURE_MONTHS).isEqualTo(120);
+    }
+
+    @Test
+    void q119rOnlyTheAllowedAchievementsMayBeNamed() {
+        String ours = "0190a5b2-7c3d-7e8f-9a0b-1c2d3e4f5a6b";
+        String other = "0190a5b2-7c3d-7e8f-9a0b-1c2d3e4f5a6c";
+        assertThat(AudienceCriteria.conditionProblems(List.of(new ConditionInput("platformAchievement",
+            List.of(ours, other), null, null)), java.util.Map.of(),
+            java.util.Map.of("platformAchievement", java.util.Set.of(ours))))
+            .extracting(Violation::ruleCode).containsExactly(AudienceCodes.OPTION);
+    }
+
+    @Test
+    void q119rTheCityAndTheDerivedCriteriaAreNeverToldAsAnswers() {
+        assertThat(AudienceCriteria.answerProblems(List.of(
+            new AnswerInput("city", List.of("CN:上海"), null),
+            new AnswerInput("language", List.of("zh"), null),
+            new AnswerInput("passes", null, 3)), 2026))
+            .extracting(Violation::ruleCode).containsOnly(AudienceCodes.UNKNOWN).hasSize(3);
     }
 }

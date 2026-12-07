@@ -77,8 +77,9 @@ public final class ProfileAttributeProcesses {
                 pb.step("Load what the caller told", QueryEntities.<ProcessContext>of(QbAudience.ATTRIBUTE_DATASET,
                         ctx -> EntityQuery.builder().where(new QueryPredicate.And(List.of(
                                 new QueryPredicate.Eq("userId", ctx.request().actorId()),
-                                new QueryPredicate.In("criterionKey", List.copyOf(AudienceCriteria.ALL.stream()
-                                    .map(AudienceCriterion::key).toList())))))
+                                // Q119r: not the city (the profile's) either.
+                                new QueryPredicate.In("criterionKey",
+                                    List.<Object>copyOf(AudienceCriteria.ANSWERED_KEYS)))))
                             .limit(QbAudience.MAX_ROWS).build(), MINE))
                     .compute("Save the answers", (metadata, ctx) -> save(ctx));
             });

@@ -58,7 +58,7 @@ function server() {
       case '/api/datasets/urn:jabiz:dataset:sponsor:QbPublicationCriterion/query':
         return rows([
           { publicationId: 'p4', criterionKey: 'age', minValue: 20, maxValue: 45 },
-          { publicationId: 'p4', criterionKey: 'interest', valueCode: 'FOOD' },
+          { publicationId: 'p4', criterionKey: 'interest', valueCode: 'TEA' },
           { publicationId: 'p4', criterionKey: 'interest', valueCode: 'TRAVEL' },
           { publicationId: 'p4', criterionKey: 'c-cups', minValue: 3, maxValue: 50 },
         ])
@@ -91,8 +91,16 @@ function server() {
       case '/api/processes/QB_AUDIENCE_FEE_QUOTE/latest':
         return json(200, { output: { quote: { enabled: false, owner: 'direct', days: 0, items: [], subtotal: 0,
           minimumFee: 0, fee: 0 }, rules: [
+          // Headquarters' order as board S11's catalog.
+          { ruleKey: 'city', enabled: true, billable: true, sortOrder: 10, dailyPrice: 0 },
           { ruleKey: 'age', enabled: true, billable: true, sortOrder: 20, dailyPrice: 0 },
-          { ruleKey: 'interest', enabled: true, billable: true, sortOrder: 40, dailyPrice: 0 },
+          { ruleKey: 'gender', enabled: true, billable: true, sortOrder: 30, dailyPrice: 0 },
+          { ruleKey: 'language', enabled: true, billable: true, sortOrder: 40, dailyPrice: 0 },
+          { ruleKey: 'occupation', enabled: true, billable: true, sortOrder: 50, dailyPrice: 0 },
+          { ruleKey: 'interest', enabled: true, billable: true, sortOrder: 60, dailyPrice: 0 },
+          { ruleKey: 'tenure', enabled: true, billable: true, sortOrder: 70, dailyPrice: 0 },
+          { ruleKey: 'passes', enabled: true, billable: true, sortOrder: 80, dailyPrice: 0 },
+          { ruleKey: 'platformAchievement', enabled: true, billable: true, sortOrder: 85, dailyPrice: 0 },
           { ruleKey: 'custom', enabled: true, billable: true, sortOrder: 90, dailyPrice: 0 }] } })
       case '/api/processes/QB_AUDIENCE_COUNT/latest':
         return json(200, { output: { count: 640, fewerThan: null, reached: { key: 'regions', count: 9600, fewerThan: null },
@@ -189,7 +197,7 @@ describe('board S11 编辑发布（草稿）', () => {
     expect(items.map(shown)).toEqual([
       '居住的国家或地区学者资料是其中之一日本中国剩 9,600',
       '年龄学者资料在之间20 – 45 岁剩 5,100',
-      '兴趣学者资料包含任一美食旅行剩 1,830',
+      '兴趣学者资料包含任一茶旅行剩 1,830',
       '每周喝几次茶自定义项目至少3 次剩 约 640',
     ])
     expect(within(section).getByTestId('audience-count')).toHaveTextContent('现在满足条件的学者约 640 人')
@@ -210,10 +218,25 @@ describe('board S11 编辑发布（草稿）', () => {
     expect(add).toHaveTextContent(/^＋ 加条件/)
     expect(within(add).getByTestId('audience-find')).toHaveAttribute('placeholder', '找条件项目')
     const profile = within(add).getByRole('group', { name: '学者资料' })
-    // In headquarters' order of the rules.
+    // In headquarters' order of the rules (here the board's): the board's three groups (在我这里 waits, #827).
     expect(within(profile).getAllByRole('button').map((b) => b.textContent))
-      .toEqual(['居住的国家或地区', '性别', '职业', '年龄', '兴趣'])
+      .toEqual(['居住的国家或地区', '城市', '年龄', '性别', '使用的语言', '职业', '兴趣'])
+    expect(within(add).getAllByRole('group').map((group) => group.getAttribute('aria-label')))
+      .toEqual(['学者资料', '在好好学习吧', '自定义项目'])
+    expect(within(within(add).getByRole('group', { name: '在好好学习吧' })).getAllByRole('button').map((b) => b.textContent))
+      .toEqual(['成为学者多久', '一共合格几次', '有平台的某个成就'])
     expect(within(add).getByTestId('audience-add-custom')).toHaveTextContent('每周喝几次茶新建一个项目')
+    // Q119r: searching hides the groups (and headings) with nothing found; none found says so.
+    await userEvent.type(within(add).getByTestId('audience-find'), '合格')
+    expect(within(add).getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(['在好好学习吧'])
+    expect(within(add).queryByTestId('audience-new-item')).toBeNull()
+    await userEvent.clear(within(add).getByTestId('audience-find'))
+    await userEvent.type(within(add).getByTestId('audience-find'), '茶')
+    expect(within(add).getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(['自定义项目'])
+    await userEvent.type(within(add).getByTestId('audience-find'), '没有这个')
+    expect(within(add).queryAllByRole('group')).toHaveLength(0)
+    expect(add).toHaveTextContent('没有找到条件项目')
+    await userEvent.clear(within(add).getByTestId('audience-find'))
     await expectAccessible()
   })
 

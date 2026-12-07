@@ -156,3 +156,63 @@ test('a Sponsor aims a quiz at a custom item; a Taker answers it and can start t
   await page.getByTestId('detail-start').click()
   await expect(page).toHaveURL(/\/play\/[^/]+$/)
 })
+
+/**
+ * Q119r (board S11 「加条件」): the conditions that are not answers. The Sponsor aims a quiz at a city picked from the
+ * list and at the account's language; a Taker who picks that city on the profile (㉗) and uses English starts it, one
+ * with no city is told they do not match.
+ */
+test('a Sponsor aims a quiz at a city and a language; a Taker in that city can start it', async ({ page, request }) => {
+  test.setTimeout(240_000)
+  const sponsor = await fundedSponsor(request)
+  const quiz = await run(request, sponsor.token, 'QB_QUIZ_SAVE', { title: 'Osaka streets', intro: null,
+    timeLimitSec: 300 })
+  const quizId = quiz.quizId as string
+  await run(request, sponsor.token, 'QB_QUESTION_SAVE', { quizId, stem: 'Which castle is in Osaka?',
+    points: 1, options: [{ text: 'Osaka Castle', correct: true }, { text: 'Himeji Castle' }] })
+  const version = await run(request, sponsor.token, 'QB_QUIZ_PUBLISH_VERSION', { quizId })
+  const now = Date.now()
+  const saved = await run(request, sponsor.token, 'QB_PUBLICATION_SAVE', { versionId: version.versionId,
+    name: unique('Osaka '), regions: ['GLOBAL'], startAt: new Date(now - 60_000).toISOString(),
+    endAt: new Date(now + 7 * 86_400_000).toISOString(), timeLimitSec: 300, passScore: 1,
+    tiers: [{ fromScore: 0, toScore: 0, reward: 0 }, { fromScore: 1, toScore: 1, reward: 10 }] })
+  const publicationId = saved.publicationId as string
+
+  await signIn(page, '/sponsor/', sponsor.email)
+  await expect(page).not.toHaveURL(/\/login/)
+  await page.goto(`/sponsor/publications/${publicationId}?section=audience`)
+  await expect(page.getByTestId('audience-regions')).toBeVisible()
+  await page.getByTestId('audience-city-on').click()
+  await page.getByTestId('audience-city-values').click()
+  await page.getByTestId('audience-city-find').fill('Osaka')
+  await page.getByTestId('audience-city-JP:大阪').click()
+  await page.keyboard.press('Escape')
+  await page.getByTestId('audience-language-on').click()
+  await page.getByTestId('audience-language-values').click()
+  await page.getByTestId('audience-language-en').click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('audience-city-values')).toHaveText('Osaka')
+  await expectAccessible(page, 'sponsor city and language conditions')
+  await saveAndCheck(page)
+  await expect(page.getByTestId('summary-conditions')).toHaveText('City: Osaka · Language used: English')
+
+  const submitted = await run(request, sponsor.token, 'QB_PUBLICATION_SUBMIT', { publicationId })
+  if (submitted.approval === 'PENDING') await decideReview(request, sponsor.token, publicationId, 'APPROVE')
+  await expect.poll(async () => (await publicationOf(request, sponsor.token, publicationId)).status,
+    { message: 'the publication is live', timeout: 60_000 }).toBe('LIVE')
+
+  // No city: not matched.
+  const me = await taker(request, 'Kei')
+  await signIn(page, '/taker/', me.email)
+  await expect(page).not.toHaveURL(/\/login/)
+  await page.goto(`/taker/p/${publicationId}`)
+  await expect(page.getByTestId('detail-not-matched')).toBeVisible()
+  // Osaka picked on the profile (㉗): the save writes its code, and the quiz can be started.
+  await page.goto('/taker/account/profile')
+  await page.getByTestId('profile-city-Osaka').click()
+  await page.getByTestId('profile-save').click()
+  await expect(page.getByTestId('profile-saved')).toBeVisible()
+  await page.goto(`/taker/p/${publicationId}`)
+  await page.getByTestId('detail-start').click()
+  await expect(page).toHaveURL(/\/play\/[^/]+$/)
+})
