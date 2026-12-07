@@ -539,6 +539,18 @@ export async function openTakerArea(page: Page, area: TakerArea) {
 }
 
 /**
+ * Taps the avatar until the drawer is open. Locally (not on CI) a tap right after coming back to the home sometimes
+ * left the drawer shut with the avatar focused, in about half the runs of taker-frame.spec.ts as a whole and never
+ * alone; a person taps again, and so does the test.
+ */
+async function openTakerDrawer(page: Page) {
+  await expect(async () => {
+    if (!await page.getByTestId('drawer-settings').isVisible()) await page.getByTestId('head-avatar').click()
+    await expect(page.getByTestId('drawer-settings')).toBeVisible({ timeout: 2_000 })
+  }).toPass({ timeout: 15_000 })
+}
+
+/**
  * Opens a row of the taker app's drawer (⑭; T1: Kudos is the drawer's `kudos`, sharing its `share`) from the home on a
  * phone; a wide screen has no drawer and these rows no entry of the left column: their address.
  */
@@ -547,7 +559,7 @@ export async function openTakerDrawerRow(page: Page, row: 'kudos' | 'share', pat
     await takerArea(page, 'home').click()
   }
   if (await page.getByTestId('head-avatar').isVisible().catch(() => false)) {
-    await page.getByTestId('head-avatar').click()
+    await openTakerDrawer(page)
     return page.getByTestId(`drawer-${row}`).click()
   }
   return page.goto(`/taker${path}`)
@@ -562,7 +574,7 @@ export async function openTakerSettings(page: Page) {
     await takerArea(page, 'home').click()
   }
   if (await page.getByTestId('head-avatar').isVisible().catch(() => false)) {
-    await page.getByTestId('head-avatar').click()
+    await openTakerDrawer(page)
     await page.getByTestId('drawer-settings').click()
   } else {
     await page.goto('/taker/settings')
