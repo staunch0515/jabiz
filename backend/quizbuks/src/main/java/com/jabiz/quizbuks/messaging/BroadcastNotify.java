@@ -22,13 +22,14 @@ import jakarta.validation.constraints.NotNull;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
  * Board ㉚ (T2): a taker's push notification and mail of a Sponsor's notice ({@value #SPONSOR_NEWS_NAME}, "答过的发起方")
- * and of the platform's announcements and promotions ({@value #PLATFORM_NEWS_NAME}, "平台消息"). Both are off until the
- * taker turns them on in the notifications table (platform decision D90: {@code offByDefault}); the platform decides at
- * delivery, so nothing here reads the preferences.
+ * and of the platform's announcements and promotions ({@value #PLATFORM_NEWS_NAME}, "平台消息"). As the board draws them,
+ * every cell but the Sponsor's push is off until the taker turns it on (platform decision D90: {@code offByDefault});
+ * the platform decides at delivery, so nothing here reads the preferences.
  * <p>
  * The notice itself stays one frozen row of the feed, matched when the inbox is read (Q7c). The job {@value #JOB}
  * selects, every minute, the takers a notice sent in the last day reaches and who were not told yet
@@ -61,7 +62,7 @@ public final class BroadcastNotify {
     public static final MailTemplate PLATFORM_NEWS_MAIL = MailTemplate.define(PLATFORM_NEWS_NAME, t -> t
         .category(MailCategory.NOTIFICATION).entries("app").offByDefault());
     public static final PushTemplate SPONSOR_NEWS_PUSH = PushTemplate.define(SPONSOR_NEWS_NAME, t -> t
-        .param("sponsor").entries("app").offByDefault());
+        .param("sponsor").entries("app"));
     public static final PushTemplate PLATFORM_NEWS_PUSH = PushTemplate.define(PLATFORM_NEWS_NAME, t -> t
         .entries("app").offByDefault());
 
@@ -178,7 +179,7 @@ public final class BroadcastNotify {
         ctx.changes().insert(NOTIFIED, row);
         EntityInstance sponsor = MessageProcesses.first(ctx, SPONSOR);
         ctx.put(SEND, new Send(kind, input.userId(),
-            sponsor == null || sponsor.get("company") == null ? "" : String.valueOf(sponsor.get("company"))));
+            sponsor == null ? "" : Objects.toString((Object) sponsor.get("company"), "")));
     }
 
     /**

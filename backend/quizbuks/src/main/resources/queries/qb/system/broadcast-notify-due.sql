@@ -37,10 +37,10 @@ permissions: [qb.messaging.system]
 -- the notification on is decided by the platform at delivery (decision D90). The item's key is an md5 of the pair
 -- (36 characters at most); QB_BROADCAST_NOTIFY reads the notice and the record again.
 WITH recent AS (
-    SELECT f.{{QbBroadcastFeed.broadcastId}} AS broadcast_id, f.{{QbBroadcastFeed.senderKind}} AS sender_kind,
-           f.{{QbBroadcastFeed.senderId}} AS sender_id, f.{{QbBroadcastFeed.type}} AS type,
-           f.{{QbBroadcastFeed.targetMode}} AS target_mode, f.{{QbBroadcastFeed.regions}} AS regions,
-           f.{{QbBroadcastFeed.publicationId}} AS publication_id, f.{{QbBroadcastFeed.sentAt}} AS sent_at
+    SELECT f.{{QbBroadcastFeed.broadcastId}} AS n_notice, f.{{QbBroadcastFeed.senderKind}} AS n_sender_kind,
+           f.{{QbBroadcastFeed.senderId}} AS n_sender, f.{{QbBroadcastFeed.type}} AS n_type,
+           f.{{QbBroadcastFeed.targetMode}} AS n_mode, f.{{QbBroadcastFeed.regions}} AS n_regions,
+           f.{{QbBroadcastFeed.publicationId}} AS n_publication, f.{{QbBroadcastFeed.sentAt}} AS n_sent
     FROM {{QbBroadcastFeed}} f
     WHERE f.{{QbBroadcastFeed.live}} AND f.{{QbBroadcastFeed.audience}} = 'APP'
       AND f.{{QbBroadcastFeed.sentAt}} <= :at
@@ -48,34 +48,36 @@ WITH recent AS (
       AND (f.{{QbBroadcastFeed.senderKind}} = 'SPONSOR' OR f.{{QbBroadcastFeed.type}} IN ('NOTICE', 'PROMO'))
 ),
 people AS (
-    SELECT p.{{QbProfile.userId}} AS user_id, p.{{QbProfile.createdAt}} AS registered_at,
-           coalesce(co.{{QbCountry.regions}}, 'GLOBAL') AS regions,
+    SELECT p.{{QbProfile.userId}} AS p_user, p.{{QbProfile.createdAt}} AS registered_at,
+           coalesce(co.{{QbCountry.regions}}, 'GLOBAL') AS p_regions,
            coalesce(st.{{QbInboxState.promoOff}}, false) AS no_promo
     FROM {{QbProfile}} p
     LEFT JOIN {{QbCountry}} co ON co.{{QbCountry.code}} = p.{{QbProfile.countryCode}}
     LEFT JOIN {{QbInboxState}} st ON st.{{QbInboxState.userId}} = p.{{QbProfile.userId}}
 ),
 sponsor_pairs AS (
-    SELECT r.broadcast_id, pe.user_id, r.sent_at
+    SELECT r.n_notice AS pair_notice, pe.p_user AS pair_user, r.n_sent AS pair_sent
     FROM recent r
-    JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = r.publication_id
-    JOIN people pe ON pe.user_id <> r.sender_id AND pe.user_id <> c.{{QbPublicationCard.publisherId}}
-    WHERE r.sender_kind = 'SPONSOR'
+    JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = r.n_publication
+    JOIN people pe ON pe.p_user <> r.n_sender AND pe.p_user <> c.{{QbPublicationCard.publisherId}}
+    WHERE r.n_sender_kind = 'SPONSOR'
+      AND (r.n_mode = 'ALL'
+           OR r.n_mode = 'REGIONS' AND string_to_array(r.n_regions, ',') && string_to_array(pe.p_regions, ','))
       AND c.{{QbPublicationCard.status}} IN ('SCHEDULED', 'LIVE') AND NOT c.{{QbPublicationCard.forSponsors}}
       AND (c.{{QbPublicationCard.audience}} = 'PUBLIC'
-           AND string_to_array(c.{{QbPublicationCard.regions}}, ',') && string_to_array(pe.regions, ',')
+           AND string_to_array(c.{{QbPublicationCard.regions}}, ',') && string_to_array(pe.p_regions, ',')
            OR c.{{QbPublicationCard.audience}} = 'INVITED'
               AND EXISTS (SELECT 1 FROM {{QbInvitation}} inv
                           WHERE inv.{{QbInvitation.publicationId}} = c.{{QbPublicationCard.publicationId}}
-                            AND inv.{{QbInvitation.userId}} = pe.user_id))
+                            AND inv.{{QbInvitation.userId}} = pe.p_user))
       -- "答过的发起方": a submitted attempt of any of this Sponsor's publications.
       AND EXISTS (SELECT 1 FROM {{QbAttempt}} a
                   JOIN {{QbPublicationCard}} ac ON ac.{{QbPublicationCard.publicationId}} = a.{{QbAttempt.publicationId}}
-                  WHERE a.{{QbAttempt.userId}} = pe.user_id AND a.{{QbAttempt.submittedAt}} IS NOT NULL
-                    AND ac.{{QbPublicationCard.publisherId}} = r.sender_id)
+                  WHERE a.{{QbAttempt.userId}} = pe.p_user AND a.{{QbAttempt.submittedAt}} IS NOT NULL
+                    AND ac.{{QbPublicationCard.publisherId}} = r.n_sender)
       AND NOT EXISTS (
           SELECT 1 FROM {{QbBlock}} bl
-          WHERE bl.{{QbBlock.userId}} = pe.user_id
+          WHERE bl.{{QbBlock.userId}} = pe.p_user
             AND ((bl.{{QbBlock.kind}} = 'PUBLICATION'
                   AND bl.{{QbBlock.objectId}} = CAST(c.{{QbPublicationCard.publicationId}} AS text))
               OR (bl.{{QbBlock.kind}} = 'QUIZ' AND bl.{{QbBlock.objectId}} = c.{{QbPublicationCard.quizId}})
@@ -84,7 +86,7 @@ sponsor_pairs AS (
                   AND bl.{{QbBlock.objectId}} = c.{{QbPublicationCard.videoProviderId}})))
       AND (c.{{QbPublicationCard.treeNodeId}} IS NULL
            OR EXISTS (SELECT 1 FROM {{QbAttempt}} ma
-                      WHERE ma.{{QbAttempt.userId}} = pe.user_id
+                      WHERE ma.{{QbAttempt.userId}} = pe.p_user
                         AND ma.{{QbAttempt.publicationId}} = c.{{QbPublicationCard.publicationId}})
            OR NOT EXISTS (
                SELECT 1 FROM {{QbTreeNode}} tn
@@ -93,28 +95,28 @@ sponsor_pairs AS (
                  AND jsonb_array_length(CAST(coalesce(tn.{{QbTreeNode.beforeAnswer}}, '[]') AS jsonb)) > 0))
 ),
 platform_pairs AS (
-    SELECT r.broadcast_id, pe.user_id, r.sent_at
+    SELECT r.n_notice AS pair_notice, pe.p_user AS pair_user, r.n_sent AS pair_sent
     FROM recent r
-    JOIN people pe ON r.target_mode = 'ALL'
-        OR r.target_mode = 'REGIONS' AND string_to_array(r.regions, ',') && string_to_array(pe.regions, ',')
-        OR r.target_mode = 'USERS'
+    JOIN people pe ON r.n_mode = 'ALL'
+        OR r.n_mode = 'REGIONS' AND string_to_array(r.n_regions, ',') && string_to_array(pe.p_regions, ',')
+        OR r.n_mode = 'USERS'
            AND EXISTS (SELECT 1 FROM {{QbBroadcastTarget}} t
-                       WHERE t.{{QbBroadcastTarget.broadcastId}} = r.broadcast_id
-                         AND t.{{QbBroadcastTarget.userId}} = pe.user_id)
-    WHERE r.sender_kind = 'PLATFORM'
-      AND (r.type <> 'PROMO' OR NOT pe.no_promo AND pe.registered_at <= r.sent_at)
+                       WHERE t.{{QbBroadcastTarget.broadcastId}} = r.n_notice
+                         AND t.{{QbBroadcastTarget.userId}} = pe.p_user)
+    WHERE r.n_sender_kind = 'PLATFORM'
+      AND (r.n_type <> 'PROMO' OR NOT pe.no_promo AND pe.registered_at <= r.n_sent)
 ),
 pairs AS (
-    SELECT broadcast_id, user_id, sent_at, CAST('SPONSOR' AS varchar(10)) AS kind FROM sponsor_pairs
+    SELECT pair_notice, pair_user, pair_sent, CAST('SPONSOR' AS varchar(10)) AS pair_kind FROM sponsor_pairs
     UNION ALL
-    SELECT broadcast_id, user_id, sent_at, CAST('PLATFORM' AS varchar(10)) FROM platform_pairs
+    SELECT pair_notice, pair_user, pair_sent, CAST('PLATFORM' AS varchar(10)) FROM platform_pairs
 )
-SELECT CAST(md5(CAST(x.broadcast_id AS text) || ':' || x.user_id) AS varchar(36)) AS itemKey,
-       x.broadcast_id AS broadcastId,
-       x.user_id      AS userId,
-       x.kind         AS kind,
-       x.sent_at      AS sentAt
+SELECT CAST(md5(CAST(x.pair_notice AS text) || ':' || x.pair_user) AS varchar(36)) AS itemKey,
+       x.pair_notice AS broadcastId,
+       x.pair_user      AS userId,
+       x.pair_kind         AS kind,
+       x.pair_sent      AS sentAt
 FROM pairs x
 WHERE NOT EXISTS (SELECT 1 FROM {{QbBroadcastNotified}} n
-                  WHERE n.{{QbBroadcastNotified.broadcastId}} = x.broadcast_id
-                    AND n.{{QbBroadcastNotified.userId}} = x.user_id)
+                  WHERE n.{{QbBroadcastNotified.broadcastId}} = x.pair_notice
+                    AND n.{{QbBroadcastNotified.userId}} = x.pair_user)

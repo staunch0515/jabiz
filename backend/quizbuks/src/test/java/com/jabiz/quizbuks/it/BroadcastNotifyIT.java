@@ -24,8 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Board ㉚ (T2): the job {@value BroadcastNotify#JOB} tells takers of a notice by push and mail, once each.
  * A Sponsor's notice ({@code qb.sponsor-news}) goes to the takers it reaches who answered one of that Sponsor's
  * publications; the platform's announcement or promotion ({@code qb.platform-news}) to those it reaches, never a system
- * message, a promotion not to those who turned promotions off. Both notifications are off until the taker turns them
- * on (decision D90): the delivery decides, the list of a taker's notifications shows them off.
+ * message, a promotion not to those who turned promotions off. The cells the board draws off are off until the taker
+ * turns them on (decision D90): the delivery decides, the lists of a taker's notifications show them off.
  */
 @TestPropertySource(properties = {"spring.profiles.active=push", "JABIZ_PUSH_SUBJECT=mailto:push@example.com"})
 class BroadcastNotifyIT extends InboxItSupport {
@@ -135,21 +135,32 @@ class BroadcastNotifyIT extends InboxItSupport {
 
     @Test
     @SuppressWarnings("unchecked")
-    void bothNotificationsAreOffUntilTheTakerTurnsThemOn() {
+    void theCellsTheBoardDrawsOffAreOffUntilTheTakerTurnsThemOn() {
         String takerId = newTaker(unique("t-pnews-prefs"), "JP");
         String bearer = "Bearer " + tokens.issue(new Actor(takerId, null, Set.of(), Set.of(), clock.instant(), null,
             "app", true)).token();
-        Map<String, Object> body = client.get().uri("/api/auth/mail/preferences")
+        Map<String, Object> mail = client.get().uri("/api/auth/mail/preferences")
             .header(HttpHeaders.AUTHORIZATION, bearer).header(HttpHeaders.ACCEPT_LANGUAGE, "zh").exchange()
             .expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
-        List<Map<String, Object>> templates = (List<Map<String, Object>>) body.get("templates");
-        assertThat(templates).filteredOn(t -> String.valueOf(t.get("template")).matches("qb\\.(sponsor|platform)-news"))
-            .extracting(t -> t.get("template"), t -> t.get("subscribed"), t -> t.get("displayName"))
-            .containsExactlyInAnyOrder(
-                org.assertj.core.groups.Tuple.tuple("qb.sponsor-news", false, "答过的发起方"),
-                org.assertj.core.groups.Tuple.tuple("qb.platform-news", false, "平台消息"));
-        // The prizes' and replies' mail stays on by default.
-        assertThat(templates).filteredOn(t -> "qb.prize-won".equals(t.get("template")))
-            .extracting(t -> t.get("subscribed")).containsExactly(true);
+        Map<String, Object> push = client.get().uri("/api/auth/account/push")
+            .header(HttpHeaders.AUTHORIZATION, bearer).header(HttpHeaders.ACCEPT_LANGUAGE, "zh").exchange()
+            .expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
+        // Board ㉚: off are the replies' mail, the answered Sponsors' mail, the invitations' push and both of the
+        // platform's; the rest start on.
+        assertThat(subscribed((List<Map<String, Object>>) mail.get("templates"))).containsAllEntriesOf(Map.of(
+            "qb.prize-won", true, "qb.conversation-reply", false, "qb.sponsor-news", false, "qb.invitation", true,
+            "qb.platform-news", false));
+        assertThat(subscribed((List<Map<String, Object>>) push.get("templates"))).containsAllEntriesOf(Map.of(
+            "qb.prize-won", true, "qb.conversation-reply", true, "qb.sponsor-news", true, "qb.invitation", false,
+            "qb.platform-news", false));
+        assertThat((List<Map<String, Object>>) mail.get("templates"))
+            .filteredOn(t -> String.valueOf(t.get("template")).matches("qb\\.(sponsor|platform)-news"))
+            .extracting(t -> t.get("displayName")).containsExactlyInAnyOrder("答过的发起方", "平台消息");
+    }
+
+    private static Map<Object, Object> subscribed(List<Map<String, Object>> templates) {
+        Map<Object, Object> out = new java.util.HashMap<>();
+        templates.forEach(t -> out.put(t.get("template"), t.get("subscribed")));
+        return out;
     }
 }

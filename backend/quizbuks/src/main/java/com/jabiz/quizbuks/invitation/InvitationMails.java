@@ -31,9 +31,9 @@ public final class InvitationMails {
     /**
      * T2 (board ㉚ 邀请): the push beside the mail, to the account whose verified address is the invited one (the
      * mail goes to that address already, so the Sponsor learns nothing more). Without parameters, leading to the
-     * publication; off in the Taker's push settings like any other. To the app only.
+     * publication; off until the Taker turns it on, as board ㉚ draws it (D90). To the app only.
      */
-    public static final PushTemplate INVITATION_PUSH = PushTemplate.define("qb.invitation", t -> t.entries("app"));
+    public static final PushTemplate INVITATION_PUSH = PushTemplate.define("qb.invitation", t -> t.entries("app").offByDefault());
 
     private InvitationMails() {}
 }

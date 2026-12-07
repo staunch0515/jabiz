@@ -177,9 +177,12 @@ public final class NotificationMails {
     public static final MailTemplate PRIZE_WON = MailTemplate.define("qb.prize-won", t -> t
         .category(MailCategory.NOTIFICATION).entries("app"));
 
-    /** T2 (board ㉚): a Taker's mail of a Sponsor's reply, as the push (at most one an hour per conversation). */
+    /**
+     * T2 (board ㉚): a Taker's mail of a Sponsor's reply, as the push (at most one an hour per conversation); off until
+     * the Taker turns it on, as the board draws it (D90).
+     */
     public static final MailTemplate CONVERSATION_REPLY = MailTemplate.define("qb.conversation-reply", t -> t
-        .category(MailCategory.NOTIFICATION).entries("app"));
+        .category(MailCategory.NOTIFICATION).entries("app").offByDefault());
 
     /** The two of the S38 row 「待办提醒」, in the order the row names them. */
     public static final List<MailTemplate> WAITING = List.of(PRIZE_CLAIM_WAITING, CONVERSATION_NEW);
