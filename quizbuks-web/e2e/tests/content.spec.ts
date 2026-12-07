@@ -191,7 +191,8 @@ test('a Sponsor copies a version into a new quiz and deletes the copy', async ({
   await expect(page).toHaveURL(/\/sponsor\/quizzes\/[0-9a-f-]{36}$/)
   const copyId = page.url().split('/').pop()!
   // The copy has the version's one question, not the draft's two.
-  await page.getByTestId('tab-questions').click()
+  // S-2 (board S9): the editor opens on the questions.
+  await expect(page.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
   await expect(page.getByTestId('question')).toHaveCount(1)
 
   // Q119o (S8): copying and deleting are in the library row's "···".
@@ -214,7 +215,8 @@ test('a Sponsor copies a version into a new quiz and deletes the copy', async ({
   await page.getByTestId('copy-title').fill(`${title} (2)`)
   await page.getByTestId('copy-confirm').click()
   await expect(page.getByTestId('editor-title')).toHaveText(`${title} (2)`)
-  await page.getByTestId('tab-questions').click()
+  // S-2 (board S9): the editor opens on the questions.
+  await expect(page.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
   await expect(page.getByTestId('question')).toHaveCount(2)
 })
 

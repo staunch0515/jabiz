@@ -113,7 +113,8 @@ test('a Sponsor collects their content once, uses it, and support sees the libra
 
     // The collected image chosen for the question's image in the quiz editor, and saved.
     await page.goto(`/sponsor/quizzes/${first.quizId}`)
-    await page.getByTestId('tab-questions').click()
+    // S-2 (board S9): the editor opens on the questions.
+    await expect(page.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
     await page.getByTestId('question-open').first().click()
     const question = page.getByTestId('question-editor')
     await question.getByTestId('question-image-open').click()
