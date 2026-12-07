@@ -51,8 +51,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
  * Board ㉑f 介绍: the Sponsor's story (Markdown, no HTML), how to reach it (a message, in the caller's conversation about
  * its quizzes), its online shop (the page's website), and the platform's check of the company (the verified domain,
  * F-M3). 发消息 says how soon the Sponsor usually replies when the server can tell (qb.app.sponsor-reply-time: the
- * median of 5 or more answered waits in 90 days). The board's address, opening hours, photos and official account are
- * not kept yet: their rows come here once they are.
+ * median of 5 or more answered waits in 90 days).
  */
 export function AboutTab({ page, handle, signedIn, at }: { page: PublicSponsorPage; handle: string; signedIn: boolean
   at: string }) {
