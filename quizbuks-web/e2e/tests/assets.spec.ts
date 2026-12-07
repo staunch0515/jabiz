@@ -27,6 +27,7 @@ test('a Sponsor saves a cover to the library, chooses it for another quiz and se
     await expect(page).not.toHaveURL(/\/login/)
     // Saved to the library from the first quiz's cover.
     await page.goto(`/sponsor/quizzes/${first.quizId}`)
+    await page.getByTestId('tab-quiz').click()
     await page.getByTestId('heading-cover-library-store').click()
     await page.getByTestId('asset-store-name').fill(name)
     await expectAccessible(page, 'sponsor save to the library')
@@ -35,6 +36,7 @@ test('a Sponsor saves a cover to the library, chooses it for another quiz and se
 
     // Chosen for the second quiz's cover and saved: the use is recorded.
     await page.goto(`/sponsor/quizzes/${second.quizId}`)
+    await page.getByTestId('tab-quiz').click()
     await page.getByTestId('heading-cover-library-pick').click()
     await expect(page.getByTestId('asset-picker')).toBeVisible()
     await expectAccessible(page, 'sponsor asset picker')
@@ -43,7 +45,7 @@ test('a Sponsor saves a cover to the library, chooses it for another quiz and se
     await page.keyboard.press('Enter')
     await expect(page.getByTestId('heading-cover-current')).toBeVisible()
     await page.getByTestId('heading-save').click()
-    await expect(page.getByTestId('heading-saved')).toBeVisible()
+    await expect(page.getByTestId('editor-section-quiz')).toHaveAttribute('data-open', 'false')
 
     // The library: the asset, changed; where it is used now says older content.
     await openArea(page, 'company', 'library')
@@ -111,7 +113,8 @@ test('a Sponsor collects their content once, uses it, and support sees the libra
 
     // The collected image chosen for the question's image in the quiz editor, and saved.
     await page.goto(`/sponsor/quizzes/${first.quizId}`)
-    await page.getByTestId('tab-questions').click()
+    // S-2 (board S9): the editor opens on the questions.
+    await expect(page.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
     await page.getByTestId('question-open').first().click()
     const question = page.getByTestId('question-editor')
     await question.getByTestId('question-image-open').click()
@@ -134,7 +137,7 @@ test('a Sponsor collects their content once, uses it, and support sees the libra
     await page.getByTestId('asset-store-save').click()
     await expect(page.getByTestId('asset-store-dialog')).toHaveCount(0)
     await page.getByTestId('heading-save').click()
-    await expect(page.getByTestId('heading-saved')).toBeVisible()
+    await expect(page.getByTestId('editor-section-quiz')).toHaveAttribute('data-open', 'false')
 
     // The introduction asset changed: the quiz keeps its copy, and where it is used says older content.
     await page.goto('/sponsor/company/library')

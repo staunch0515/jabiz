@@ -42,6 +42,18 @@ class CommerceConfig {
         return CommerceProcesses.ORDER_SHIPPED_PUSH;
     }
 
+    /** Offers, off until a customer turns them on (decision D90). */
+    @Bean
+    MailTemplate offersMail() {
+        return CommerceProcesses.OFFERS_MAIL;
+    }
+
+    /** Offers as a push notification, off until a customer turns them on (decision D90). */
+    @Bean
+    com.jabiz.push.PushTemplate offersPush() {
+        return CommerceProcesses.OFFERS_PUSH;
+    }
+
     @Bean
     EntityDefinition customerEntityDefinition() {
         return CommerceEntities.CUSTOMER_ENTITY;

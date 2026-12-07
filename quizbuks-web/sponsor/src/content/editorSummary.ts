@@ -139,7 +139,11 @@ export function questionsLine(t: TFunction, count: number, summary: QuestionSumm
     parts.push(summary.minPoints === summary.maxPoints
       ? t('quizEditor.questions.each', { points: summary.minPoints, score: summary.fullScore })
       : t('quizEditor.questions.full', { score: summary.fullScore }))
-    parts.push(t('quizEditor.questions.choices', { single: summary.single, multiple: summary.multiple }))
+    // A count of none is left out (board S9): "单选 10", not "单选 10、多选 0".
+    if (summary.single > 0 && summary.multiple > 0) {
+      parts.push(t('quizEditor.questions.choices', { single: summary.single, multiple: summary.multiple }))
+    } else if (summary.single > 0) parts.push(t('quizEditor.questions.singleOnly', { single: summary.single }))
+    else if (summary.multiple > 0) parts.push(t('quizEditor.questions.multipleOnly', { multiple: summary.multiple }))
     if (summary.unexplained > 0) parts.push(t('quizEditor.questions.unexplained', { count: summary.unexplained }))
   }
   return parts.join(' · ')

@@ -164,8 +164,16 @@ public class SignUpProcesses {
         }
     }
 
-    /** What a verification link needs, told from the link alone. */
-    public record VerifyCheck(boolean passwordRequired) {}
+    /**
+     * What a verification link needs, told from the link alone.
+     *
+     * @param passwordRequired verifying needs the account's password or a new one (a pre-claimable account, outside its
+     *                         own session; decision D61 item 4)
+     * @param ownSession       the request's session is the account's own: only ever true in a session, and only for
+     *                         that user's link, so it tells the signed-in user nothing about anybody else (a tab
+     *                         answers a mail-link page's request for its session only then; decision D89)
+     */
+    public record VerifyCheck(boolean passwordRequired, boolean ownSession) {}
 
     /**
      * @param entry  whose pages the link finishes at
@@ -340,7 +348,7 @@ public class SignUpProcesses {
                 .entryOnly()
                 .contextFactory((start, input) -> new AccountContext(start, null, null, null, null, null,
                     input.token(), null))
-                .outputMapper(ctx -> new VerifyCheck(preClaimable(linked(ctx)) && !ownSession(ctx)))
+                .outputMapper(ctx -> new VerifyCheck(preClaimable(linked(ctx)) && !ownSession(ctx), ownSession(ctx)))
                 .step("Use the link", MailTokens.<AccountContext>consumeAnyUnused(AuthMailTemplates.VERIFY,
                     AccountContext::token, CONSUMED))
                 .step("Load the user", QueryEntities.<AccountContext>of(SecurityEntities.USER_DATASET,

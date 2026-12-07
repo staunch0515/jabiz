@@ -136,7 +136,7 @@ class PushIT extends SignUpItSupport {
             .returnResult().getResponseBody();
         assertThat(settings).containsEntry("enabled", true).containsEntry("webPushKey", VAPID[0]);
         assertThat((List<Map<String, Object>>) settings.get("templates")).extracting(t -> t.get("template"))
-            .containsExactly("it.ping", "it.portal-ping", "commerce.order-shipped");
+            .containsExactly("commerce.offers", "it.ping", "it.portal-ping", "commerce.order-shipped");
 
         TestPushService.Subscription browser = PUSH.subscribe();
         String deviceId = (String) register(customer.bearer(), browser, 200).get("deviceId");
@@ -197,6 +197,43 @@ class PushIT extends SignUpItSupport {
         // An unknown template is refused like any other name.
         post(BASE + "/preferences", customer.bearer(), Map.of("template", "it.none", "subscribed", false))
             .expectStatus().isEqualTo(422);
+    }
+
+    /** A template off by default (decision D90): listed as off, pushed only once the user turns it on. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void aTemplateOffByDefaultIsPushedOnlyOnceTurnedOn() {
+        Customer customer = customer();
+        TestPushService.Subscription browser = PUSH.subscribe();
+        register(customer.bearer(), browser, 200);
+        assertThat((List<Map<String, Object>>) get(BASE, customer.bearer()).expectStatus().isOk().expectBody(MAP)
+            .returnResult().getResponseBody().get("templates"))
+            .filteredOn(t -> "commerce.offers".equals(t.get("template")))
+            .singleElement().satisfies(t -> assertThat(t).containsEntry("subscribed", false));
+
+        send("offers", customer.userId(), "Tea, 20% off", null, false);
+        pushQueued();
+        assertThat(PUSH.received(browser)).isEmpty();
+        assertThat(query("SELECT 1 FROM sec_user_push_preference_version WHERE user_id = ?::uuid",
+            customer.userId())).isEmpty();
+
+        post(BASE + "/preferences", customer.bearer(), Map.of("template", "commerce.offers", "subscribed", true))
+            .expectStatus().isOk();
+        assertThat((List<Map<String, Object>>) get(BASE, customer.bearer()).expectStatus().isOk().expectBody(MAP)
+            .returnResult().getResponseBody().get("templates"))
+            .filteredOn(t -> "commerce.offers".equals(t.get("template")))
+            .singleElement().satisfies(t -> assertThat(t).containsEntry("subscribed", true));
+        send("offers", customer.userId(), "Cake, 10% off", null, false);
+        pushQueued();
+        assertThat(PUSH.received(browser)).singleElement()
+            .satisfies(received -> assertThat(message(received)).containsEntry("body", "Cake, 10% off"));
+
+        // Off again: nothing more.
+        post(BASE + "/preferences", customer.bearer(), Map.of("template", "commerce.offers", "subscribed", false))
+            .expectStatus().isOk();
+        send("offers", customer.userId(), "Jam, 5% off", null, false);
+        pushQueued();
+        assertThat(PUSH.received(browser)).hasSize(1);
     }
 
     @Test

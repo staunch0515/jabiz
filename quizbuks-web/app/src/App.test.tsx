@@ -852,7 +852,7 @@ describe('a signed-in Taker', () => {
     expect(screen.queryByTestId('account-deletion-request-back')).toBeNull()
   })
 
-  it('keeps the old links to the details, now on the profile, and sends a part there is not to My page', async () => {
+  it('keeps the old links to the details, now on the profile, and sends a part there is not to the profile', async () => {
     server({ profile: { displayName: 'Mei', countryCode: 'JP', city: null, preferredCurrency: 'JPY', revision: 1 } })
     window.history.replaceState(null, '', '/account?section=details')
     render(<App />)
@@ -867,7 +867,8 @@ describe('a signed-in Taker', () => {
     window.history.replaceState(null, '', '/account/nothing')
     render(<App />)
     await waitFor(() => expect(window.location.pathname).toBe('/account'))
-    expect(await screen.findByTestId('me-edit-profile')).toBeInTheDocument()
+    // T1 (⑮): the profile (this server does not answer its reads: the page says so, with a retry).
+    expect(await screen.findByTestId(/^profile(-error|-loading)?$/)).toBeInTheDocument()
   })
 
   it('edits the profile on the account page with the revision it read', async () => {

@@ -98,6 +98,17 @@ public final class CommerceProcesses {
      */
     public static final com.jabiz.push.PushTemplate ORDER_SHIPPED_PUSH = com.jabiz.push.PushTemplate.define(
         "commerce.order-shipped", t -> t.param("orderNo").entries("portal"));
+    /**
+     * Offers for customers (decision D90): a notification only customers who ask for it receive, by mail and push.
+     * Listed among the portal's preferences as off; turning it on there is the customer's choice, and without that
+     * choice nothing is sent. The process that sends it ({@code param("item")}) is the application's to write.
+     */
+    public static final MailTemplate OFFERS_MAIL = MailTemplate.define("commerce.offers", t -> t
+        .category(MailCategory.NOTIFICATION).param("item").entries("portal").offByDefault()
+        .sample("item", "Green tea, 20% off"));
+    /** The offers as a push notification, likewise off until the customer turns them on (decision D90). */
+    public static final com.jabiz.push.PushTemplate OFFERS_PUSH = com.jabiz.push.PushTemplate.define(
+        "commerce.offers", t -> t.param("item").entries("portal").offByDefault());
     public static final String PRODUCT_REPRICE = "PRODUCT_REPRICE";
     public static final String PRODUCT_WITHDRAW = "PRODUCT_WITHDRAW";
 

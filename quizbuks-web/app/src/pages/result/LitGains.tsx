@@ -1,6 +1,7 @@
-import { Skeleton } from '@jabiz/ui'
+import { cn, Skeleton } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, KeyRound } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { mapPath } from '../../maps/paths'
 import { APP } from '../../messages'
@@ -31,8 +32,13 @@ export function i18nOf(value: unknown): I18nText | null {
  * map and the achievement ("开放了：正式身份" with what it means). Q123e: the lighting that followed in every graph and
  * through achievements counts too ("点亮了 3 个技能点 · 往深处走了 3 层"); the small map numbers those of this graph.
  */
-export function LitGains({ lighting, slow, gates = [] }: { lighting: LightingView; slow: boolean
-  gates?: readonly { title: string; hint: string }[] }) {
+export function LitGains({ lighting, slow, gates = [], official }: { lighting: LightingView; slow: boolean
+  gates?: readonly { title: string; hint: string }[]
+  /**
+   * T2 (㊹c ㉕c): the platform's own quiz: the title names the node ("点亮了「成为学者」"), the count is the brand's, no
+   * sentence under the map, and the way on (`action`) closes the box.
+   */
+  official?: { brand: string; action?: ReactNode } }) {
   const { t, i18n } = useTranslation(APP)
   const treeId = lighting.treeId
   const graph = useQuery({ queryKey: ['qb', 'tree', 'map', treeId, 'chain', lighting.chainCount ?? 1], queryFn: () => readMap(treeId!),
@@ -68,29 +74,40 @@ export function LitGains({ lighting, slow, gates = [] }: { lighting: LightingVie
   const after = count - 1
   const treeName = map ? pickText(map.name, i18n.language).text : ''
   return (
-    <div className="border-qb-reward/30 flex flex-col gap-1.5 border-t pt-2.5 text-sm" data-testid="result-lit" data-state="DONE">
+    <div className={cn('flex flex-col gap-1.5 text-sm', official ? 'pt-0.5' : 'border-qb-reward/30 border-t pt-2.5')}
+      data-testid="result-lit" data-state="DONE">
       <Link to={mapPath(treeId)} className="text-foreground flex flex-col gap-1.5 rounded-md no-underline"
         data-testid="result-lit-link">
         <span className="flex items-baseline justify-between gap-2">
           <b data-testid="result-lit-count">
-            {depth > 1 ? t('result.litChain', { count, depth }) : t('result.lit', { count })}
+            {official && count === 1 ? t('result.litNode', { node: nodeName })
+              : depth > 1 ? t('result.litChain', { count, depth }) : t('result.lit', { count })}
           </b>
           {counts && (
             <span className="text-muted-foreground shrink-0" data-testid="result-lit-tree">
-              {t('result.litMap', { tree: treeName, lit: counts.lit, total: counts.total })} ›
+              {t('result.litMap', { tree: official ? official.brand : treeName, lit: counts.lit, total: counts.total })} ›
             </span>
           )}
         </span>
         {graph.isPending
           ? <Skeleton className="h-24 w-full rounded-lg motion-reduce:animate-none" />
-          : <LitMiniMap lit={miniChain} opened={opened} />}
-        {nodeName && (
+          : <LitMiniMap lit={miniChain} opened={opened} official={!!official && count === 1} />}
+        {nodeName && !official && (
           <span className="text-qb-reward-foreground text-[12.5px]" data-testid="result-lit-note">
             {after > 0 ? t('result.litNoteChain', { node: nodeName, count: after }) : t('result.litNote', { node: nodeName })}
           </span>
         )}
       </Link>
-      {gates.map((gate, index) => (
+      {gates.map((gate, index) => official ? (
+        // T2 (㊹c): the board's row: a key, the title, the hint in grey, under a thin line.
+        <span key={index} className="border-border flex items-start gap-2.5 border-t pt-2.5" data-testid="result-gate-opened">
+          <KeyRound aria-hidden className="text-primary mt-0.5 size-5 shrink-0" />
+          <span className="flex flex-col gap-0.5">
+            <b>{gate.title}</b>
+            <span className="text-muted-foreground text-[12.5px]">{gate.hint}</span>
+          </span>
+        </span>
+      ) : (
         <span key={index} className="flex flex-col gap-0.5" data-testid="result-gate-opened">
           <b>{gate.title}</b>
           <span className="text-qb-reward-foreground text-[12.5px]">{gate.hint}</span>
@@ -103,6 +120,7 @@ export function LitGains({ lighting, slow, gates = [] }: { lighting: LightingVie
           <ChevronRight aria-hidden className="text-muted-foreground size-4 shrink-0" />
         </Link>
       )}
+      {official?.action}
     </div>
   )
 }

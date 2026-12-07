@@ -1,4 +1,4 @@
-import { entryInfo, LANGUAGE_NAMES, languages, register as registerAccount, resendVerification, type Language,
+import { entryInfo, LANGUAGE_NAMES, languages, register as registerAccount, resendVerification, useOptionalAuth, type Language,
   type Registration } from '@jabiz/client'
 import { Mail, User } from 'lucide-react'
 import { useEffect, useId, useState, type ReactNode } from 'react'
@@ -90,6 +90,14 @@ export interface SignUpFormProps extends AuthNavigation {
    * (to the same address, answered alike for every address) and "use another address" (back to the form).
    */
   sentActions?: 'link' | 'buttons'
+  /**
+   * Signs the registrant in once the server accepted the sign-up (decision D89), with the address and password just
+   * typed, while the card that says to look in the mailbox stays: a tab of an entry that keeps sessions in the tab
+   * then verifies the mailed link opened in a new tab without asking for the password, and signs that tab in. Any
+   * refusal is silent (the sign-up's answer is the same whatever the address). Needs the `AuthProvider`; for an entry
+   * that lets unverified users sign in (no `require-verified-email`).
+   */
+  signInAfter?: boolean
 }
 
 /**
@@ -99,7 +107,8 @@ export interface SignUpFormProps extends AuthNavigation {
  */
 export function SignUpForm({ brand, appearance, signInPath, extra, onSubmitted, submit = registerAccount, oidc, note, onNavigate,
   hrefOf, tabs: withTabs, signUpPath, lead, providersFirst, nameFirst, confirmPassword = true, mailLanguage = true,
-  emailHint, passwordRule, passwordLabel = 'new', sentActions = 'link' }: SignUpFormProps) {
+  emailHint, passwordRule, passwordLabel = 'new', sentActions = 'link', signInAfter = false }: SignUpFormProps) {
+  const auth = useOptionalAuth()
   const { t, i18n } = useTranslation(AUTH_NAMESPACE)
   const languageId = useId()
   const [sent, setSent] = useState<string | null>(null)
@@ -181,6 +190,17 @@ export function SignUpForm({ brand, appearance, signInPath, extra, onSubmitted, 
             // Too many requests: said while the button waits as long as the server asks, gone after (gap 5).
             else if (hold(e)) setError(null)
             else setError(failure(e, t('account.failed')))
+            return
+          }
+          // Decision D89: signed in with what was just typed, so that this tab's session can verify the mailed link
+          // in a new tab. The card stays; anything but a plain sign-in (an address in use with another password, a
+          // second step, a guard, a limit) leaves this tab signed out, as without the option.
+          if (signInAfter && auth) {
+            try {
+              await auth.signIn(email, password)
+            } catch {
+              // Nothing to say: the mailed link works without it.
+            }
           }
         })}
       >

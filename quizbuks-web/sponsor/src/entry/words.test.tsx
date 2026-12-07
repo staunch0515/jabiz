@@ -150,7 +150,9 @@ describe('S2 in the boards\' words', () => {
   it('② verified: "邮箱验证好了" under ✓, the next step and "继续申请"', async () => {
     window.history.replaceState(null, '', '/auth/verify-email?entry=sponsor&token=t1')
     const { container } = render(<App />)
-    await userEvent.click(await screen.findByTestId('verify-start'))
+    // 17zz44 (D89): checked on opening, then the tabs of this browser are asked (none here): the button is there after.
+    await waitFor(() => expect(screen.getByTestId('verify-start')).toBeEnabled(), { timeout: 4000 })
+    await userEvent.click(screen.getByTestId('verify-start'))
     expect(await screen.findByTestId('verify-state'))
       .toHaveTextContent('下一步：看平台的官方视频、答几道题，点亮「成为发起方」，然后填写申请。')
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('邮箱验证好了')

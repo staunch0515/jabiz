@@ -49,6 +49,13 @@ export interface LedgerRow {
   publicationId: string | null
   name: string | null
   quizTitle: string | null
+  /** T1 (⑯): the Sponsor who paid a reward (or took an entry fee); null for a transfer. */
+  sponsorCompany: string | null
+  sponsorAvatar: string | null
+  /** T1 (⑯): a transfer's way (`STRIPE` / `BANK`), and for a bank its name and the account number, masked. */
+  method: string | null
+  bankName: string | null
+  accountNumber: string | null
 }
 
 /** `PayoutAccountStatus`; only Stripe's reports (through the server) change it. */
@@ -121,6 +128,11 @@ export async function readLedger(request: LedgerRequest): Promise<QueryPage<Ledg
       publicationId: str(row.publicationId),
       name: str(row.name),
       quizTitle: str(row.quizTitle),
+      sponsorCompany: str(row.sponsorCompany),
+      sponsorAvatar: str(row.sponsorAvatar),
+      method: str(row.method),
+      bankName: str(row.bankName),
+      accountNumber: str(row.accountNumber),
     })),
   }
 }
@@ -276,20 +288,11 @@ export const WALLET_PATH = '/wallet'
 export const PAYOUT_PATH = '/wallet/payout'
 export const BANK_PATH = '/wallet/bank'
 
-/** The parts of My Kudos (Q62), each at `/wallet/<part>` under its menu, as the account's are (Q56). */
-export const WALLET_PARTS = ['balance', 'rewards', 'history'] as const
-export type WalletPart = (typeof WALLET_PARTS)[number]
-
-export function walletPath(part: WalletPart): string {
-  return `${WALLET_PATH}/${part}`
-}
-
-/** The part a path names; null for the menu itself, undefined for any other path. */
-export function walletPartOf(path: string): WalletPart | null | undefined {
-  if (path === WALLET_PATH) return null
-  const part = path.startsWith(`${WALLET_PATH}/`) ? path.slice(WALLET_PATH.length + 1) : ''
-  return (WALLET_PARTS as readonly string[]).includes(part) ? (part as WalletPart) : undefined
-}
+/**
+ * The parts My Kudos had on pages of their own (Q62) until T1 (board ⑯) put them on one page; their addresses lead
+ * there (`LEGACY_APP_PATHS`).
+ */
+export const OLD_WALLET_PARTS = ['balance', 'rewards', 'history'] as const
 
 /** Whether a path is one of My Kudos' pages (the bottom navigation marks My Kudos for all). */
 export function isWalletPath(path: string): boolean {

@@ -121,8 +121,10 @@ class PushDeviceController {
                         SELECT DISTINCT ON (template) template, subscribed, is_deleted
                         FROM sec_user_push_preference_version WHERE user_id = :user
                         ORDER BY template, row_id DESC""", Map.of("user", BoundValue.of(user)))
-                    .collectMap(row -> Rows.string(row.get("template")), row -> Boolean.TRUE.equals(row.get("is_deleted"))
-                        || Boolean.TRUE.equals(row.get("subscribed")));
+                    // A deleted choice is no choice: the template's default (decision D90).
+                    .filter(row -> !Boolean.TRUE.equals(row.get("is_deleted")))
+                    .collectMap(row -> Rows.string(row.get("template")),
+                        row -> Boolean.TRUE.equals(row.get("subscribed")));
                 Mono<List<DeviceView>> devices = storages.getEngine(poolRef).select("""
                         SELECT device_id AS id, kind, entry, created_at, session_id
                         FROM sec_user_device WHERE user_id = :user ORDER BY created_at""",
@@ -134,9 +136,11 @@ class PushDeviceController {
                 return Mono.zip(chosen, devices).map(found -> {
                     List<TemplateChoice> listed = new ArrayList<>();
                     for (PushTemplate template : templates.all()) {
-                        boolean subscribed = found.getT1().getOrDefault(template.name(), true);
+                        boolean subscribed = found.getT1().getOrDefault(template.name(),
+                            template.subscribedByDefault());
                         boolean own = template.appliesTo(entry);
-                        if (own || !subscribed) {
+                        // Of other entries only what the user turned off themselves, not what is off by default.
+                        if (own || Boolean.FALSE.equals(found.getT1().get(template.name()))) {
                             listed.add(new TemplateChoice(template.name(), displayName(template, context.locale()),
                                 subscribed, !own));
                         }

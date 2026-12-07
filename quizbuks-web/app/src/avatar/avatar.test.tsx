@@ -70,6 +70,9 @@ function server({ avatar = null as Record<string, unknown> | null, failSet = fal
         row = { kind: (body as { kind: string }).kind, preset: (body as { preset?: string }).preset ?? null,
           photo: (body as { photo?: string }).photo ?? null }
         return json(200, { output: row })
+      case '/api/queries/qb.app.activity':
+        // The profile (T1 ⑮) needs its numbers before it draws the picture.
+        return json(200, { items: [{ answered: 0, passed: 0, activeDays: 0, streak: 0, days: '[]' }], offset: 0, limit: 1 })
       case '/api/queries/qb.app.inbox-unread':
         return json(200, { items: [{ messages: 0, broadcasts: 0 }], offset: 0, limit: 1 })
       default:
@@ -152,25 +155,25 @@ describe('the avatar (Q114a)', () => {
     server()
     window.history.replaceState(null, '', '/account')
     render(<App />)
-    const avatar = await screen.findByTestId('me-avatar')
+    const avatar = await screen.findByTestId('profile-avatar')
     await waitFor(() => expect(avatar).toHaveTextContent('K'))
     expect(avatar).toHaveAttribute('data-avatar', 'initial')
     expect(avatar.className).toContain(AVATAR_BACKGROUNDS[initialColour('u1')])
   })
 
-  it('shows the chosen preset in the head, the drawer and on "Me", and the initial when its drawing fails', async () => {
+  it('shows the chosen preset on the profile, and the initial when its drawing fails', async () => {
     server({ avatar: { kind: 'PRESET', preset: 'p09' } })
     window.history.replaceState(null, '', '/account')
     render(<App />)
     // (the element is replaced once the avatar is read: look it up each time)
-    await waitFor(() => expect(screen.getByTestId('me-avatar')).toHaveAttribute('data-avatar', 'p09'))
-    const avatar = screen.getByTestId('me-avatar')
+    await waitFor(() => expect(screen.getByTestId('profile-avatar')).toHaveAttribute('data-avatar', 'p09'))
+    const avatar = screen.getByTestId('profile-avatar')
     expect(avatar.querySelector('img')).toHaveAttribute('src', '/avatars/p09.svg')
     expect(avatar.querySelector('img')).toHaveAttribute('alt', '')
 
     fireEvent.error(avatar.querySelector('img')!)
-    await waitFor(() => expect(screen.getByTestId('me-avatar')).toHaveAttribute('data-avatar', 'initial'))
-    expect(screen.getByTestId('me-avatar')).toHaveTextContent('K')
+    await waitFor(() => expect(screen.getByTestId('profile-avatar')).toHaveAttribute('data-avatar', 'initial'))
+    expect(screen.getByTestId('profile-avatar')).toHaveTextContent('K')
   })
 
   it('shows the chosen preset in a first-level page\'s head and in the drawer it opens', async () => {
@@ -186,7 +189,7 @@ describe('the avatar (Q114a)', () => {
     server({ failRead: true })
     window.history.replaceState(null, '', '/account')
     render(<App />)
-    const avatar = await screen.findByTestId('me-avatar')
+    const avatar = await screen.findByTestId('profile-avatar')
     await waitFor(() => expect(avatar).toHaveTextContent('K'))
     // The initial, and no error of the avatar's own (the page's other parts are not answered by this server).
     expect(avatar).toHaveAttribute('data-avatar', 'initial')
@@ -265,17 +268,17 @@ describe('a photo as the avatar (Q114b)', () => {
     server({ avatar: { kind: 'PHOTO', photo: 'f9' } })
     window.history.replaceState(null, '', '/account')
     render(<App />)
-    await waitFor(() => expect(screen.getByTestId('me-avatar')).toHaveAttribute('data-avatar', 'photo'))
-    await waitFor(() => expect(screen.getByTestId('me-avatar').querySelector('img')).toHaveAttribute('src',
+    await waitFor(() => expect(screen.getByTestId('profile-avatar')).toHaveAttribute('data-avatar', 'photo'))
+    await waitFor(() => expect(screen.getByTestId('profile-avatar').querySelector('img')).toHaveAttribute('src',
       'blob:photo'))
-    expect(screen.getByTestId('me-avatar').querySelector('img')).toHaveAttribute('alt', '')
+    expect(screen.getByTestId('profile-avatar').querySelector('img')).toHaveAttribute('alt', '')
   })
 
   it('falls back to the initial when the photo is gone', async () => {
     server({ avatar: { kind: 'PHOTO', photo: 'f404' }, photoMissing: true })
     window.history.replaceState(null, '', '/account')
     render(<App />)
-    await waitFor(() => expect(screen.getByTestId('me-avatar').querySelector('[data-avatar="initial"]'))
+    await waitFor(() => expect(screen.getByTestId('profile-avatar').querySelector('[data-avatar="initial"]'))
       .toHaveTextContent('K'))
   })
 

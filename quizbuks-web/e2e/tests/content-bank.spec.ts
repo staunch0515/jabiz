@@ -42,7 +42,8 @@ test('a Sponsor imports a large bank in batches, undoes one, moves a question an
   // Signed in before going on: signIn only submits the form (a sponsor not yet approved lands on the profile).
   await expect(page).not.toHaveURL(/\/login/)
   await page.goto(`/sponsor/quizzes/${quizId}`)
-  await page.getByTestId('tab-questions').click()
+  // S-2 (board S9): the editor opens on the questions.
+  await expect(page.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
   await expect(page.getByTestId('questions-empty')).toBeVisible()
 
   await page.getByTestId('bank-import-file').setInputFiles({ name: 'bank.quizbuks.json',
@@ -102,7 +103,8 @@ test('a Sponsor translates a large bank a page at a time (F-S6c)', async ({ page
   await page.goto(`/sponsor/quizzes/${quizId}`)
   // Q119b: Japanese chosen at the top of the page, then the questions' section in it.
   await page.getByTestId('editor-language-ja').click()
-  await page.getByTestId('tab-questions').click()
+  // S-2 (board S9): the editor opens on the questions.
+  await expect(page.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
   const questions = page.getByTestId('translation-questions')
   await expect(questions.getByTestId('translations-page')).toHaveText('Page 1 of 2')
   // Each question with its two options.
@@ -165,7 +167,8 @@ test('opening the editor costs the same requests for 1000 questions as for 3 (F-
     }
     page.on('request', record)
     await page.goto(`/sponsor/quizzes/${quizId}`)
-    await page.getByTestId('tab-questions').click()
+    // S-2 (board S9): the editor opens on the questions.
+    await expect(page.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
     await expect(page.getByTestId('questions-count')).toContainText(`${count} questions`)
     await expect(page.getByTestId('question').first()).toBeVisible()
     await page.waitForLoadState('networkidle')
@@ -196,6 +199,7 @@ test("a Sponsor sets each question's difficulty and a publication draws one of e
   await expect(page).not.toHaveURL(/\/login/)
   await page.goto(`/sponsor/quizzes/${quizId}`)
   // A new quiz shuffles its questions (A2-14).
+  await page.getByTestId('tab-quiz').click()
   await expect(page.getByRole('switch', { name: 'Shuffle the questions' })).toBeChecked()
   await page.getByTestId('tab-questions').click()
   await expect(page.getByTestId('question')).toHaveCount(4)

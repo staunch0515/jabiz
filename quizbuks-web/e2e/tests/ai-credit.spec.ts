@@ -58,7 +58,8 @@ for (const appearance of ['light', 'dark'] as const) {
 
       // The AI dialog of a quiz says what the request may cost before it is sent.
       await page.goto(`/sponsor/quizzes/${quizId}`)
-      await page.getByTestId('tab-questions').click()
+      // S-2 (board S9): the editor opens on the questions.
+      await expect(page.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
       await page.getByTestId('ai-generate').click()
       const dialog = page.getByTestId('ai-dialog')
       await expect(dialog.getByTestId('ai-quote')).toBeVisible()

@@ -100,10 +100,11 @@ test('a quiz charges an entry fee from transferable Kudos, settled into the Spon
   await expect(page).toHaveURL(/\/play\/[^/]+$/)
 
   // The taker's transactions list the fee.
-  await page.goto('/taker/wallet/history')
+  // T1 (⑯): the records are on the Kudos page itself.
+  await page.goto('/taker/wallet')
   const fee = page.getByTestId('ledger-row').filter({ hasText: name })
   await expect(fee).toHaveAttribute('data-type', 'ENTRY_FEE')
-  await expect(fee.getByTestId('ledger-amount')).toHaveText('−30 Kudos')
+  await expect(fee.getByTestId('ledger-amount')).toHaveText('−30')
 
   // The sponsor: the fee waits for the daily settlement, then is in the cash account.
   await signIn(page, '/sponsor/', sponsor.email)

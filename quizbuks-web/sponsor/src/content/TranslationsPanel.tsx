@@ -78,7 +78,10 @@ function useHashes(texts: SourceText[]): Hashes | null {
   return hashes
 }
 
-/** Which of the platform's languages the quiz has besides its base; a language taken away loses its translations. */
+/**
+ * Which of the platform's languages the quiz has besides its base; a language taken away loses its translations. S-2:
+ * one line of the heading's languages row ("其他语言" and a box for each), not a box with a paragraph of its own.
+ */
 function LanguagesForm({ draft }: { draft: Draft }) {
   const { t } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
@@ -95,12 +98,9 @@ function LanguagesForm({ draft }: { draft: Draft }) {
   })
   const others = CONTENT_LANGUAGES.filter((l) => l !== base)
   return (
-    <fieldset className="flex flex-col gap-3 rounded-lg border p-4" data-testid="translation-languages">
-      <legend className="px-1 text-sm font-medium">{t('translations.languages')}</legend>
-      <p className="text-muted-foreground text-sm">
-        {t('translations.languagesHint', { base: tQb(`languages.${base}`) })}
-      </p>
-      <div className="flex flex-wrap gap-4">
+    <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="translation-languages">
+      <legend className="float-left mr-3 text-sm font-medium">{t('translations.languages')}</legend>
+      <div className="flex flex-wrap items-center gap-4">
         {others.map((language) => {
           const on = present.includes(language)
           const checkbox = (
@@ -124,7 +124,7 @@ function LanguagesForm({ draft }: { draft: Draft }) {
                 cancelLabel={t('common.cancel')}
                 onConfirm={() => change.mutateAsync(present.filter((l) => l !== language)).then(() => undefined)}
                 trigger={
-                  <Button variant="ghost" size="sm" disabled={change.isPending || editing.stale}
+                  <Button type="button" variant="ghost" size="sm" disabled={change.isPending || editing.stale}
                     aria-label={t('translations.removeTitle', { language: tQb(`languages.${language}`) })}
                     data-testid={`translation-language-remove-${language}`}>
                     <Trash2 aria-hidden />

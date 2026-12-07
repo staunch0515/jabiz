@@ -38,6 +38,10 @@ export interface MapSummary {
   description: I18nText | null
   nodes: number
   litNodes: number
+  /** T1 (⑮): the graph's kind in effect (`TIERS` for a Sponsor's tiers), and the node the caller lit last there. */
+  kind: string | null
+  lastLitName: I18nText | null
+  lastLitAt: string | null
 }
 
 function summaryOf(row: Row): MapSummary {
@@ -51,6 +55,9 @@ function summaryOf(row: Row): MapSummary {
     description: json<I18nText | null>(row.description, null),
     nodes: num(row.nodes),
     litNodes: num(row.litNodes),
+    kind: str(row.kind),
+    lastLitName: json<I18nText | null>(row.lastLitName, null),
+    lastLitAt: str(row.lastLitAt),
   }
 }
 

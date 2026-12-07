@@ -22,7 +22,7 @@ import { DrawerProvider, useKudosAtHand } from './Drawer'
 import { Avatar } from '../avatar/Avatar'
 import { FabScanIcon, GiftIcon } from './icons'
 import { FrameLink } from './FrameLink'
-import { HeadsProvider, useChromeOffset } from './Header'
+import { HeadsProvider, useChromeOffset, useNavHidden } from './Header'
 import { chromeOpacity } from './scrollChrome'
 import { xspecVariables } from './xspec'
 import { PRIZES_QUERY, readPrizes, useOpenPrizes, type Prize } from './prizes'
@@ -145,7 +145,7 @@ function RailAccount() {
   const kudos = useKudosAtHand()
   const name = profile.data?.displayName || email || ''
   return (
-    <FrameLink to={areaOf('me').path} aria-label={t('frame.drawer.rows.me')} data-testid="side-rail-account"
+    <FrameLink to={areaOf('me').path} aria-label={t('frame.drawer.items.home')} data-testid="side-rail-account"
       className="hover:bg-accent focus-visible:ring-ring flex items-center gap-3 rounded-full p-(--x-rail-pill-inset) text-left outline-none focus-visible:ring-2">
       <Avatar className="size-10 text-[15px]" />
       <span className="hidden min-w-0 flex-1 flex-col xl:flex">
@@ -184,7 +184,7 @@ function SideRail({ badges }: { badges: Badges }) {
           <RailEntry key={area.key} area={area} label={t(`frame.areas.${area.key}`)} active={area.key === current}
             count={badges[area.key]} name={nameOf(area.key)} testId={`side-rail-${area.key}`} />
         ))}
-        <RailEntry area={areaOf('me')} label={t('frame.drawer.rows.me')} active={current === 'me'} testId="side-rail-me" />
+        <RailEntry area={areaOf('me')} label={t('frame.drawer.items.home')} active={current === 'me'} testId="side-rail-me" />
         <RailEntry area={SETTINGS_ROW} label={t(SETTINGS_ROW.title)} active={false} testId="side-rail-settings" />
       </ul>
       <FrameLink to={scan.path} aria-label={t('frame.areas.scan')} data-testid="side-rail-scan"
@@ -296,6 +296,21 @@ const ASIDE_LINKS = [
  * new page's title.
  */
 export function AppFrame({ nav, children }: { nav: boolean; children: ReactNode }) {
+  return (
+    // The spec's lengths (`xspec.ts`) as the variables of the frame's classes; the heads, the scrolling, the drawer.
+    // The room the bottom menu takes, for the page's end and the floating button: the bar of icons and its border.
+    <HeadsProvider>
+      <DrawerProvider>
+        <FrameBody nav={nav}>{children}</FrameBody>
+      </DrawerProvider>
+    </HeadsProvider>
+  )
+}
+
+/** The frame inside its providers: a page may leave out the navigation (`useHideNav`). */
+function FrameBody({ nav: wanted, children }: { nav: boolean; children: ReactNode }) {
+  const hidden = useNavHidden()
+  const nav = wanted && !hidden
   const { path, search } = useLocation()
   const queryClient = useQueryClient()
   const content = useRef<HTMLDivElement>(null)
@@ -313,27 +328,24 @@ export function AppFrame({ nav, children }: { nav: boolean; children: ReactNode 
     content.current?.querySelector<HTMLElement>('[data-slot="page-title"]')?.focus()
   }, [path, search, queryClient])
   return (
-    // The spec's lengths (`xspec.ts`) as the variables of the frame's classes; the heads, the scrolling, the drawer.
-    // The room the bottom menu takes, for the page's end and the floating button: the bar of icons and its border.
-    <HeadsProvider>
-      <DrawerProvider>
-        <div style={xspecVariables()} data-slot="x-frame"
-          className={cn('flex min-h-full justify-center [--bottom-bar-offset:calc(var(--bottom-bar-icons-height)+1px)]')}>
-          {/* A test system's mark (platform 17zz27): a corner badge, clear of the bottom menu and the floating
-              button of a phone and of the left column of a wide screen. */}
-          <EnvironmentBadge className={nav
-            ? 'bottom-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom,0px)+0.5rem)] md:right-3 md:bottom-3 md:left-auto'
-            : undefined} />
-          <div ref={content} data-testid="x-column"
-            className={cn('flex min-h-dvh w-full min-w-0 flex-col', nav && 'md:w-(--x-column) md:shrink-0 md:border-x')}>
-            {children}
-          </div>
-          {nav && <SideRail badges={badges} />}
-          {nav && <Aside />}
-          {nav && <BottomMenu badges={badges} />}
-          {nav && isFirstLevel(path) && <ScanButton />}
-        </div>
-      </DrawerProvider>
-    </HeadsProvider>
+    <div style={xspecVariables()} data-slot="x-frame"
+      className={cn('flex min-h-full justify-center',
+        // Without the bottom menu there is no room to keep for it (the sticky feet of ㊹b ㊹c sit on the screen's edge).
+        nav ? '[--bottom-bar-offset:calc(var(--bottom-bar-icons-height)+1px)]' : '[--bottom-bar-offset:0px]')}>
+      {/* A test system's mark (platform 17zz27): a corner badge, clear of the bottom menu and the floating
+          button of a phone and of the left column of a wide screen. */}
+      <EnvironmentBadge className={nav
+        ? 'bottom-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom,0px)+0.5rem)] md:right-3 md:bottom-3 md:left-auto'
+        : undefined} />
+      <div ref={content} data-testid="x-column"
+        className={cn('flex min-h-dvh w-full min-w-0 flex-col', wanted && 'md:w-(--x-column) md:shrink-0',
+          nav && 'md:border-x')}>
+        {children}
+      </div>
+      {nav && <SideRail badges={badges} />}
+      {nav && <Aside />}
+      {nav && <BottomMenu badges={badges} />}
+      {nav && isFirstLevel(path) && <ScanButton />}
+    </div>
   )
 }

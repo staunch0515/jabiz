@@ -12,7 +12,7 @@ import {
   tokenOf,
   unique,
   verifiedUser,
-  takerArea, openTakerArea } from './support'
+  takerArea } from './support'
 
 /*
  * Terms, privacy and help (docs/quizbuks/plans/Q7-messages-legal.md, Q7b): anybody reads the help centre and the texts
@@ -100,6 +100,10 @@ test('after a change of substance a Taker accepts again on signing in; a rewordi
   await signIn(page, '/taker/', email)
   await expect(page.getByTestId('home')).toBeVisible()
   await expect(page.getByTestId('consent-gate')).toHaveCount(0)
+  // T1 (⑯): Kudos, opened before the change (the page has read the texts already).
+  await page.goto('/taker/wallet')
+  await expect(page.getByTestId('wallet')).toBeVisible()
+  await expect(page.getByTestId('consent-gate')).toHaveCount(0)
 
   const version = await publishVersion(request, content, 'TERMS_APP', true, unique('substance '))
   // Money and contracts wait (opening a payout account here), whatever the pages do.
@@ -109,9 +113,7 @@ test('after a change of substance a Taker accepts again on signing in; a rewordi
   expect(await refused.text()).toContain('QB_CONSENT_REQUIRED')
 
   // The page read the texts before the change: the server's refusal brings the prompt up at once (review M3).
-  await openTakerArea(page, 'me')
-  await page.getByTestId('me-number-kudos').click()
-  await page.getByTestId('wallet-payout').click()
+  await page.getByTestId('wallet-method').click()
   await page.getByTestId('payout-onboard').click()
   const gate = page.getByTestId('consent-gate')
   await expect(gate).toBeVisible()

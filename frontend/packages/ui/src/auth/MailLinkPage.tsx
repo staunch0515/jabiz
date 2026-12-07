@@ -1,7 +1,7 @@
 import { acceptInvitation, api, checkPasswordReset, checkVerificationLink, confirmPasswordReset,
-  confirmVerificationLink, resendVerification, sitePath, unwrap, useMailLink } from '@jabiz/client'
+  confirmVerificationLink, requestVerificationHandoff, resendVerification, sitePath, unwrap, useMailLink } from '@jabiz/client'
 import { Info, LockKeyhole, Mail } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useForm, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription } from '../components/ui/alert'
@@ -206,7 +206,7 @@ export function NewPasswordFields({ form, serverError, minLength, confirmLabel, 
   )
 }
 
-type VerifyState = 'ready' | 'password' | 'done' | 'invalid' | 'failed'
+type VerifyState = 'checking' | 'ready' | 'password' | 'done' | 'invalid' | 'failed'
 
 /**
  * Where the link of a verification mail leads (decision D36 item 3). The click first asks the server what the link
@@ -214,17 +214,45 @@ type VerifyState = 'ready' | 'password' | 'done' | 'invalid' | 'failed'
  * one from whoever owns the mailbox but did not register (which takes the account over). A link that is no good
  * (expired, used, superseded) offers to send a new one; the answer is the same whatever the address. After a failure
  * that is not the link's, the person may try again.
+ *
+ * On opening, the link is checked (a dry run: nothing is used), so one that is no good says so at once. A page without
+ * a session then asks the tabs of this browser (decision D89): the registrant's own signed-in tab of the entry uses
+ * the link in its session and moves the session here, so the address is verified and the person signed in without a
+ * click or a password. Otherwise the click and, for a pre-claimable account, the password follow as before.
  */
 export function VerifyEmailPanel({ link, brand, appearance, confirmPassword, invalidLink: onInvalid, signInPath,
   onNavigate, hrefOf }: PanelProps) {
   const { t } = useTranslation(AUTH_NAMESPACE)
   const { entry, token, appPath } = link
-  const [state, setState] = useState<VerifyState>(token ? 'ready' : 'invalid')
+  const [state, setState] = useState<VerifyState>(token ? 'checking' : 'invalid')
   const [busy, setBusy] = useState(false)
   // Checked in this frontend's session (decision D61 item 4): then used there too.
   const [inSession, setInSession] = useState(false)
 
   const failed = (e: unknown) => setState(invalidLink(e) ? 'invalid' : 'failed')
+
+  // Once per page (not again in React's development double run): the check, then the tabs of this browser.
+  const opened = useRef(false)
+  useEffect(() => {
+    if (!token || opened.current) return
+    opened.current = true
+    void (async () => {
+      try {
+        const check = await checkVerificationLink(token)
+        if (!check.inSession && (await requestVerificationHandoff(token)) === 'moved') {
+          setState('done')
+          return
+        }
+      } catch (e) {
+        if (invalidLink(e)) {
+          setState('invalid')
+          return
+        }
+        // Anything else is asked again on the click.
+      }
+      setState('ready')
+    })()
+  }, [token])
 
   const start = async () => {
     setBusy(true)
@@ -250,13 +278,14 @@ export function VerifyEmailPanel({ link, brand, appearance, confirmPassword, inv
       title={t(state === 'done' ? 'account.verifiedTitle' : state === 'invalid' && onInvalid === 'signIn'
         ? 'account.invalidTitle' : 'account.verifyTitle')}
       titleIcon={state === 'done' ? 'ok' : state === 'invalid' || state === 'failed' ? 'alert' : 'mail'}>
-      {state === 'ready' && (
+      {(state === 'ready' || state === 'checking') && (
         <>
           <p className={text} data-testid="verify-state" data-state={state}>
             {t('account.verifyHint')}
           </p>
           <CardActions>
-            <Button size="lg" className="w-full" disabled={busy} aria-busy={busy || undefined} data-testid="verify-start"
+            <Button size="lg" className="w-full" disabled={busy || state === 'checking'}
+              aria-busy={busy || state === 'checking' || undefined} data-testid="verify-start"
               onClick={() => void start()}>
               {t('account.verify')}
             </Button>

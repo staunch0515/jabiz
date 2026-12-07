@@ -197,7 +197,7 @@ describe('the navigation (Q113 §9.2)', () => {
     expect(screen.queryByTestId('drawer-sign-out-divider')).toBeNull()
     await expectAccessible()
     await userEvent.click(screen.getByTestId('drawer-me'))
-    await screen.findByTestId('account')
+    await screen.findByTestId(/^profile(-error|-loading)?$/)
     expect(window.location.pathname).toBe('/account')
     await waitFor(() => expect(screen.queryByTestId('drawer')).toBeNull())
   })

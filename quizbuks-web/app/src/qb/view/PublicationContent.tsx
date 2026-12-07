@@ -9,6 +9,7 @@ import { QB } from '../messages'
 import { sponsorPagePath } from '../page'
 import { formatKudos } from '../kudos'
 import { Link } from '../router'
+import { NodeGlyph } from '../tree/NodeGlyph'
 import type { PublicationView, Tier } from '../play'
 import { leadVideo, Materials } from './Materials'
 import { QBVIEW } from './messages'
@@ -57,19 +58,22 @@ function Divider() {
  * A row of the reward card (board ②): a round 40 px icon, a bold first line and a smaller second one; a link to more
  * (the knowledge map) ends with ›.
  */
-function OutcomeRow({ icon, first, second, to, testId }: { icon: ReactNode; first: ReactNode; second: ReactNode
-  to?: string | null; testId: string }) {
+function OutcomeRow({ icon, first, second, to, testId, plain = false }: { icon: ReactNode; first: ReactNode
+  second: ReactNode; to?: string | null; testId: string
+  /** T2 (㊹b ㉕b): the platform's own box, grey words and a line between the rows. */
+  plain?: boolean }) {
+  const quiet = plain ? 'text-muted-foreground' : 'text-qb-reward-foreground'
   const inner = (
     <>
       {icon}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-[15px] leading-5 font-bold" data-testid={`${testId}-first`}>{first}</span>
-        <span className="text-qb-reward-foreground text-[13px] leading-[18px]" data-testid={`${testId}-second`}>{second}</span>
+        <span className={cn(quiet, 'text-[13px] leading-[18px]')} data-testid={`${testId}-second`}>{second}</span>
       </span>
-      {to && <ChevronRight aria-hidden className="text-qb-reward-foreground size-5 shrink-0" />}
+      {to && <ChevronRight aria-hidden className={cn(quiet, plain ? 'size-[18px]' : 'size-5', 'shrink-0')} />}
     </>
   )
-  const row = 'flex items-center gap-3 py-2'
+  const row = plain ? 'flex items-center gap-2.5 border-t border-primary/15 py-3' : 'flex items-center gap-3 py-2'
   return to
     ? <Link to={to} className={cn(row, 'focus-visible:ring-ring -mx-2 rounded-xl px-2 outline-none hover:bg-foreground/5 focus-visible:ring-2')}
       data-testid={testId}>{inner}</Link>
@@ -106,8 +110,8 @@ export interface OfficialView {
   openEnded: string
   /** "这个知识问答没有奖励。" (shown when it pays nothing). */
   noReward: string
-  /** "开放：…" with what it means, one per gate the node opens. */
-  gates: { title: string; hint: string }[]
+  /** "开放：…" with what it means, one per gate the node opens, and where its row leads. */
+  gates: { title: string; hint: string; to?: string | null }[]
 }
 
 export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1', draft = false,
@@ -228,7 +232,36 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   const achievementName = p.achievementName ? pickText(p.achievementName, language).text : ''
   const achievement = !!achievementName && !p.nodeLit
   const gates = official && !p.nodeLit ? official.gates : []
-  const outcome = (positive(p.maxReward) || lights || gates.length > 0 || achievement) && (
+  // T2 (㊹b ㉕b): the platform's own quiz pays nothing; its box names the node, what it opens and who awards the
+  // achievement, each a row that leads on, on the platform's quiet ground (the Sponsor's beige is for prizes).
+  const officialOutcome = official && (lights || gates.length > 0 || achievement) && (
+    <section className="bg-primary/5 flex flex-col rounded-[16px] px-3.5 pt-3 pb-0.5" aria-labelledby="detail-outcome-title"
+      data-testid="detail-outcome" data-official="true">
+      <h2 id="detail-outcome-title" className="pb-2 text-[15px] leading-5 font-extrabold">{t('start.outcome.title')}</h2>
+      {lights && (
+        <OutcomeRow plain testId="detail-outcome-skills" to={links?.skills}
+          first={t('start.outcome.lightNode', { node: nodeName })}
+          second={[...(treeName ? [treeName] : []), count(p.litInTree) === 0 ? t('start.outcome.firstPoint')
+            : count(p.litInTree) != null && count(p.nodesInTree) != null
+              ? t('start.outcome.litSoFar', { lit: p.litInTree, total: p.nodesInTree }) : null]
+            .filter(Boolean).join(' · ')}
+          // The platform's gate node always wears the gold ring (boards ㊹b ㉕b, as ㉕'s node): lighting it opens a status.
+          icon={<svg aria-hidden width={42} height={42} className="shrink-0"><NodeGlyph cx={21} cy={21} r={11}
+            state="CAN_ANSWER" gold /></svg>} />
+      )}
+      {gates.map((gate, index) => (
+        <OutcomeRow plain key={index} testId="detail-gains-gate" first={gate.title} second={gate.hint} to={gate.to}
+          icon={<KeyRound aria-hidden className="text-primary size-[22px] shrink-0" />} />
+      ))}
+      {achievement && (
+        <OutcomeRow plain testId="detail-outcome-achievement" to={links?.achievement}
+          first={t('start.outcome.achievement', { name: achievementName })}
+          second={p.achievementIssuer ? t('start.outcome.issuer', { issuer: p.achievementIssuer }) : ''}
+          icon={<span aria-hidden className="bg-qb-reward/15 border-qb-reward size-[22px] shrink-0 rounded-full border" />} />
+      )}
+    </section>
+  )
+  const outcome = officialOutcome || ((positive(p.maxReward) || lights || gates.length > 0 || achievement) && (
     <section className="bg-qb-reward/15 flex flex-col gap-1 rounded-[16px] px-4 py-3" aria-labelledby="detail-outcome-title"
       data-testid="detail-outcome">
       <h2 id="detail-outcome-title" className="text-[15px] leading-5 font-extrabold">
@@ -261,7 +294,7 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
             <Award className="size-5" /></span>} />
       )}
     </section>
-  )
+  ))
 
   // The score bands as full rows, the highest first, then how to collect (board ②: no table).
   const bands = survey ? [] : scoreBands(tiers, p.pointsEach)

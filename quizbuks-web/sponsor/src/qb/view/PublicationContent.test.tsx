@@ -203,6 +203,26 @@ describe('the platform\'s own quiz (Q123a, boards ㊹b ㉕b)', () => {
     expect(screen.getByTestId('detail-rule-tries')).toHaveTextContent('每人 1 次')
   })
 
+  it('words the gains as the board: the node by name and the first point, what opens, who awards (T2, ㊹b)', () => {
+    const words = { ...WORDS, gates: [{ ...WORDS.gates[0], to: '/' }] }
+    page({ ...OFFICIAL, litInTree: 0, nodesInTree: 12 } as PublicationView,
+      { official: words, achievementHolders: null, links: { skills: '/maps/platform', achievement: '/certificates' } })
+    const outcome = screen.getByTestId('detail-outcome')
+    expect(outcome).toHaveAttribute('data-official', 'true')
+    expect(screen.getByTestId('detail-outcome-skills-first')).toHaveTextContent(/^点亮「成为学者」$/)
+    expect(screen.getByTestId('detail-outcome-skills-second')).toHaveTextContent(/^好好学习吧的技能图 · 你的第一个技能点$/)
+    expect(screen.getByTestId('detail-outcome-skills')).toHaveAttribute('href', '/maps/platform')
+    expect(within(screen.getByTestId('detail-outcome-skills')).getByTestId('glyph-gold')).toBeInTheDocument()
+    expect(screen.getByTestId('detail-gains-gate')).toHaveAttribute('href', '/')
+    expect(screen.getByTestId('detail-outcome-achievement-second')).toHaveTextContent(/^好好学习吧颁发$/)
+    expect(screen.getByTestId('detail-outcome-achievement')).toHaveAttribute('href', '/certificates')
+    cleanup()
+    // ㉕b: further along the map, how far the Taker is.
+    page({ ...OFFICIAL, litInTree: 9, nodesInTree: 12, nodeName: { zh: '成为发起方' } } as PublicationView,
+      { official: words, achievementHolders: null })
+    expect(screen.getByTestId('detail-outcome-skills-second')).toHaveTextContent(/^好好学习吧的技能图 · 你已点亮 9\/12$/)
+  })
+
   it('leaves the gate out once the node is lit', () => {
     page({ ...OFFICIAL, nodeLit: true } as PublicationView, { official: WORDS })
     expect(screen.queryByTestId('detail-gains-gate')).toBeNull()

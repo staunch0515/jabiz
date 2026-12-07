@@ -636,6 +636,44 @@ class MailIT extends SecurityItSupport {
         assertThat(to(address)).extracting(MailIT::subject).containsExactly("Offers for tea");
     }
 
+    /**
+     * A notification off by default (decision D90): not sent while the user has made no choice, sent once they turn it
+     * on, and turned off again by its own link like every notification.
+     */
+    @Test
+    void aNotificationOffByDefaultIsSentOnlyOnceTurnedOn() throws Exception {
+        String address = address("off-by-default");
+        String user = user(address, "en");
+        send("commerce-offers", user, "Tea, 20% off");
+        deliver();
+        assertThat(attempts(address)).extracting(row -> row.get("outcome"), row -> row.get("detail"))
+            .containsExactly(org.assertj.core.groups.Tuple.tuple("SKIPPED", "UNSUBSCRIBED"));
+        // No choice, no row.
+        assertThat(query("SELECT 1 FROM sec_user_mail_preference_version WHERE user_id = ?::uuid", user)).isEmpty();
+
+        String portal = "Bearer " + jwt.issue(new com.jabiz.runtime.context.Actor(user, null, Set.of(), Set.of(),
+            jwt.clock().instant(), null, "portal", true)).token();
+        // Turning it off while off by default records nothing either.
+        post("/api/auth/mail/preferences", portal, Map.of("template", "commerce.offers", "subscribed", false))
+            .expectStatus().isOk();
+        assertThat(query("SELECT 1 FROM sec_user_mail_preference_version WHERE user_id = ?::uuid", user)).isEmpty();
+        post("/api/auth/mail/preferences", portal, Map.of("template", "commerce.offers", "subscribed", true))
+            .expectStatus().isOk();
+        assertThat(query("SELECT subscribed FROM sec_user_mail_preference_version WHERE user_id = ?::uuid", user))
+            .extracting(row -> row.get("subscribed")).containsExactly(true);
+        send("commerce-offers", user, "Cake, 10% off");
+        deliver();
+        assertThat(to(address)).extracting(MailIT::subject).containsExactly("Offers: Cake, 10% off");
+
+        // Its link turns it off again.
+        post("/api/auth/mail/unsubscribe", null, Map.of("token", link(UNSUBSCRIBE_LINK, to(address).getFirst())))
+            .expectStatus().isNoContent();
+        send("commerce-offers", user, "Jam, 5% off");
+        deliver();
+        assertThat(to(address)).hasSize(1);
+        assertThat(attempts(address)).extracting(row -> row.get("detail")).last().isEqualTo("UNSUBSCRIBED");
+    }
+
     @Test
     void aTamperedUnsubscribeTokenIsRefused() {
         String user = user(address("tamper"), "en");
