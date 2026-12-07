@@ -1,7 +1,7 @@
 import { Skeleton } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { ANALYTICS_QUERY, percent, readOverview, readQuestions } from '../analytics/api'
 import { useTrend } from '../analytics/hooks'
 import { SPONSOR } from '../messages'
@@ -15,7 +15,7 @@ import './messages'
 /** How often the live figures are read again (the analytics job counts every few minutes). */
 const LIVE_REFRESH_MS = 60_000
 
-function Figure({ value, label, sub, testId }: { value: string | undefined; label: string; sub?: string
+function Figure({ value, label, sub, testId }: { value: string | undefined; label: ReactNode; sub?: string
   testId: string }) {
   return (
     <div className="flex flex-col gap-0.5" data-testid={testId}>
@@ -111,8 +111,10 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
             value={o ? (budget !== null ? `${n(Number(o.spent))} / ${n(budget)}` : n(Number(o.spent))) : undefined}
             sub={o && budget !== null
               ? t('publishing.live.budgetLeft', { amount: formatKudos(Math.max(0, budget - Number(o.spent))) }) : undefined} />
-          : <Figure testId="live-prizes" label={publication.prizeName?.trim()
-            ? t('publishing.live.prizesNamed', { prize: publication.prizeName.trim() }) : t('publishing.live.prizes')}
+          // S-4: 「已送出」 stays whole at 390 (the line breaks before it, never leaving 「出」 alone).
+          : <Figure testId="live-prizes" label={<Trans t={t} i18nKey={publication.prizeName?.trim()
+            ? 'publishing.live.prizesNamed' : 'publishing.live.prizes'} values={{ prize: publication.prizeName?.trim() }}
+            components={{ keep: <span className="whitespace-nowrap" /> }} />}
             value={o ? (publication.maxWinners !== null ? `${n(o.winners)} / ${n(publication.maxWinners)}` : n(o.winners))
               : undefined}
             // S12: a prize at the counter always says how many were handed over and how many wait (also 0 · 0).

@@ -107,7 +107,7 @@ export function StartPagePanel({ publication: p, className }: { publication: Pub
               // The time left in the warning colour under a day, as ② says it.
               <p className={left?.soon ? 'text-warning text-xs font-bold' : 'text-xs font-bold'}
                 data-testid="start-page-panel-time">
-                {[...(left ? [tv(`start.left.${left.unit}`, { count: left.count })] : []),
+                {[...(left ? [t(`publishing.startPanel.left.${left.unit}`, { count: left.count })] : []),
                   tv('start.answered', { count: answered })].join(' · ')}
               </p>
             )}

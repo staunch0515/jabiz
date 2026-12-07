@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { useVersionName } from './naming'
+import { joinDots, useVersionName } from './naming'
 import { SPONSOR } from '../messages'
 import { pickText, type I18nText } from '../qb/legal'
 import { formatKudos } from '../qb/kudos'
@@ -62,7 +62,7 @@ export function useDraftSummaries() {
   return (facts: SummaryFacts): Record<DraftSection, string | null> => {
     const { form } = facts
     const quiz = !form.quizId || !facts.quizTitle ? t('publishing.sectionLine.noQuiz')
-      : [
+      : joinDots([
         t('publishing.sectionLine.quizTitle', { title: facts.quizTitle, version: facts.versionLabel ? versionName(facts.versionLabel) : '' }).trim(),
         facts.questionCount != null
           ? (facts.points != null
@@ -71,7 +71,7 @@ export function useDraftSummaries() {
           : null,
         form.passScore.trim() !== '' && facts.fullScore != null
           ? t('publishing.sectionLine.pass', { pass: form.passScore.trim(), full: facts.fullScore }) : null,
-      ].filter((part): part is string => !!part).join(' · ')
+      ].filter((part): part is string => !!part))
 
     const unwritten = facts.missing.filter((item): item is Extract<MissingItem, { kind: 'translation' }> =>
       item.kind === 'translation')
@@ -99,7 +99,7 @@ export function useDraftSummaries() {
       count === '' && (prize || untouched ? t('publishing.sectionLine.copies') : t('publishing.sectionLine.budget'))]
       .filter((part): part is string => !!part)
     const reward = rewardUnset.length > 0 ? t('publishing.sectionLine.notSet', { items: join(rewardUnset) })
-      : [
+      : joinDots([
         t(`publishing.sectionLine.methods.${facts.rewardMethod}`, { defaultValue: facts.rewardMethod }),
         // S-4: a tier that gives nothing is left out; a single score is one number (「4 分得 50 学分」, S11).
         ...tiers.filter((tier) => Number(tier.reward || '0') > 0).map((tier) => t(prize ? 'publishing.sectionLine.tier'
@@ -109,7 +109,7 @@ export function useDraftSummaries() {
             : formatKudos(tier.reward || '0') })),
         prize ? t('publishing.sectionLine.copiesOf', { count: Number(count) })
           : t('publishing.sectionLine.budgetOf', { budget: formatKudos(count) }),
-      ].join(' · ')
+      ])
 
     const gain = facts.node
       ? t(facts.waiting != null ? 'publishing.sectionLine.lightsWaiting' : 'publishing.sectionLine.lights', {
@@ -118,12 +118,12 @@ export function useDraftSummaries() {
       : t('publishing.sectionLine.noNode')
 
     const audience = form.audience === 'INVITED' ? t('publishing.audience.scopes.INVITED')
-      : [facts.conditions.length === 0 ? t('publishing.sectionLine.everyone') : t('publishing.audience.scopes.PUBLIC'),
+      : joinDots([facts.conditions.length === 0 ? t('publishing.sectionLine.everyone') : t('publishing.audience.scopes.PUBLIC'),
         ...(facts.regions ? [t('publishing.sectionLine.regions', { regions: facts.regions })] : []),
-        ...facts.conditions.map(facts.conditionLine)].join(' · ')
+        ...facts.conditions.map(facts.conditionLine)])
 
-    const share = [form.referralEnabled ? t('publishing.sectionLine.referralOn') : t('publishing.sectionLine.referralOff'),
-      facts.sharedVideo ? t('publishing.sectionLine.sharedOn') : t('publishing.sectionLine.sharedOff')].join(' · ')
+    const share = joinDots([form.referralEnabled ? t('publishing.sectionLine.referralOn') : t('publishing.sectionLine.referralOff'),
+      facts.sharedVideo ? t('publishing.sectionLine.sharedOn') : t('publishing.sectionLine.sharedOff')])
 
     const fees = facts.billable === null ? null
       : facts.billable.length === 0 ? t('publishing.sectionLine.noBillable')

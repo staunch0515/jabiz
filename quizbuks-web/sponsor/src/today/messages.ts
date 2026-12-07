@@ -146,7 +146,7 @@ const zh: Texts = {
       title: '进行中的发布',
       none: '现在没有进行中的发布。',
       failed: '没能加载进行中的发布。其他部分不受影响。',
-      ends: '{{date}}截止 · 还有 {{count}} 天',
+      ends: '{{date}} 截止 · 还有 {{count}} 天',
       endsToday: '今天 {{time}} 截止',
       method: '{{quiz}} · {{method}}，值 {{value}}',
       methodPlatform: '{{quiz}} · {{method}}，每人 {{value}}',

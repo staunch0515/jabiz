@@ -76,6 +76,9 @@ async function teaShop(request: APIRequestContext) {
 
 /** A screenshot under the pull request's table's name, kept in the test's output and attached. */
 async function shot(page: Page, file: string) {
+  // Settled as the board draws it: no focus ring left by a closed menu, no row under the pointer.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await page.mouse.move(0, 0)
   await animationsSettled(page)
   const path = test.info().outputPath(file)
   await page.screenshot({ path, fullPage: true })
@@ -108,10 +111,13 @@ test.describe('S-4: the Sponsor pages\' words and numbers as the boards write th
     await page.goto('/sponsor/home')
     const lines = page.getByTestId('today-live-method')
     await expect(lines).toHaveCount(2)
-    await expect(page.getByTestId('today-live')).not.toContainText(/Kudos|线下兑付/)
+    await expect(page.getByTestId('today-live-row')).toHaveCount(2)
+    for (const one of await page.getByTestId('today-live-row').all()) await expect(one).not.toContainText(/Kudos|线下兑付/)
     await expect(lines.filter({ hasText: '平台支付学分，每人 40 学分' })).toHaveCount(1)
     await expect(lines.filter({ hasText: '到店兑换奖品，值 40 学分' })).toHaveCount(1)
     await expect(page.getByTestId('today-money-ai')).toHaveText('AI 额度 还剩 0%')
+    // A date before 「截止」 with a space, as 「今天 09:30 截止」.
+    await expect(page.getByTestId('today-live-ends').filter({ hasText: /^\d+月\d+日 截止 · 还有 \d+ 天$/ })).toHaveCount(1)
     await shots(page, 'S7-today', async () => {
       await expect(page.getByTestId('today-money-ai')).toBeVisible()
       // 390: the whole name, no 「…」.
@@ -129,6 +135,12 @@ test.describe('S-4: the Sponsor pages\' words and numbers as the boards write th
     await expect(row(shop.counter).getByTestId('publication-left')).toContainText('古树普洱试饮装还剩 50 / 50 份')
     await expect(row(shop.ready).getByTestId('publication-answered')).toContainText('可以提交')
     await expect(row(shop.unfinished).getByTestId('publication-answered')).toContainText(/还差 \d+ 项/)
+    // Its quiz is chosen (the subline names it), so the 还差 list names what that quiz still lacks, never 「知识问答」.
+    await expect(row(shop.unfinished).getByTestId('publication-sub')).toContainText('第 1 版')
+    await expect(row(shop.unfinished).getByTestId('publication-answered')).toContainText('合格分')
+    await expect(row(shop.unfinished).getByTestId('publication-answered')).not.toContainText('知识问答')
+    await expect(page.getByTestId('publication-filter-scheduled')).toContainText('排期中')
+    await expect(page.getByTestId('publication-filter-scheduled')).not.toContainText('审核中')
     await expect(page.getByTestId('publication-sub').filter({ hasText: /v1\.\d/ })).toHaveCount(0)
     await shots(page, 'S10-publications', async () => {
       await expect(row(shop.ready).getByTestId('publication-answered')).toContainText('可以提交')
@@ -159,6 +171,8 @@ test.describe('S-4: the Sponsor pages\' words and numbers as the boards write th
     await expect(page.getByTestId('live-prizes')).toContainText('0 份已领 · 0 份等你确认')
     await expect(page.getByTestId('publication-summary-quiz')).toContainText('第 1 版')
     await expect(page.getByTestId('publication-summary-reward')).toContainText('4 分得古树普洱试饮装 1 份')
+    await expect(page.getByTestId('publication-summary-reward')).toContainText('（值 20 学分）· 5 分得')
+    await expect(page.getByTestId('start-page-panel-time')).toContainText(/^还剩 [67] 小时 · /)
     await page.getByTestId('outline-time').hover()
     await expect(page.locator('[data-testid="editor-outline"] [aria-current]')).toHaveCount(1)
     await head.getByTestId('publication-more').click()

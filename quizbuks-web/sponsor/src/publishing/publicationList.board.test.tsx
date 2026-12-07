@@ -108,6 +108,8 @@ describe('board S10 发布列表', () => {
     await waitFor(() => expect(screen.getByTestId('publication-filter-all-count')).toHaveTextContent('19'))
     expect(screen.getByTestId('publication-filter-live-count')).toHaveTextContent('2')
     expect(screen.getByTestId('publication-filter-scheduled-count')).toHaveTextContent('1')
+    // S-4: the board's word on the chip (it also holds drafts in review).
+    expect(screen.getByTestId('publication-filter-scheduled')).toHaveTextContent(/^排期中\s*1$/)
     expect(screen.getByTestId('publication-filter-draft-count')).toHaveTextContent('2')
     expect(screen.getByTestId('publication-filter-ended-count')).toHaveTextContent('14')
 
@@ -150,6 +152,28 @@ describe('board S10 发布列表', () => {
     await expectAccessible()
   })
 
+  it('never names the quiz in the 还差 list while the subline shows it chosen (S-4)', async () => {
+    // The draft has its quiz; its pass mark is what the quiz section still lacks: the list names that, not 「知识问答」.
+    const before = CHECKS.p4
+    CHECKS.p4 = [problem('passScore'), problem('startAt'), problem('tiers')]
+    try {
+      server()
+      window.history.replaceState(null, '', '/publications')
+      await act(async () => { render(<App />) })
+      const drafts = await screen.findByTestId('publication-group-draft')
+      const [chosen, none] = within(drafts).getAllByTestId('publication-row')
+      expect(within(chosen).getByTestId('publication-sub')).toHaveTextContent(/^知识问答「一片叶子背后的山」第 3 版/)
+      await waitFor(() => expect(within(chosen).getByTestId('publication-answered'))
+        .toHaveTextContent(/^还差 3 项合格分、时间、奖励$/))
+      // No quiz chosen: the subline says so and the list starts with it.
+      expect(within(none).getByTestId('publication-sub')).toHaveTextContent(/^还没选知识问答$/)
+      await waitFor(() => expect(within(none).getByTestId('publication-answered'))
+        .toHaveTextContent(/^还差 4 项知识问答、/))
+    } finally {
+      CHECKS.p4 = before
+    }
+  })
+
   it('offers a draft\'s preview, copy, settings export and delete in its 「···」, and a running one\'s without delete', async () => {
     server()
     window.history.replaceState(null, '', '/publications')
@@ -179,5 +203,14 @@ describe('the missing items', () => {
       { kind: 'translation', language: 'en', field: 'text' },
     ])
     expect(missingItems([])).toEqual([])
+  })
+
+  it('name a chosen quiz\'s pass mark and draw on their own, and the quiz alone once none is chosen (S-4)', () => {
+    expect(missingItems([problem('startAt'), problem('pickCount'), problem('passScore')])).toEqual([
+      { kind: 'quizField', field: 'passScore' },
+      { kind: 'quizField', field: 'pickCount' },
+      { kind: 'section', section: 'time' },
+    ])
+    expect(missingItems([problem('passScore'), problem('versionId')])).toEqual([{ kind: 'section', section: 'quiz' }])
   })
 })

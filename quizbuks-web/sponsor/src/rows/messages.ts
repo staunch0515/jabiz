@@ -47,7 +47,7 @@ const en = {
     publications: {
       all: 'All',
       live: 'Running',
-      scheduled: 'Scheduled and in review',
+      scheduled: 'Scheduled',
       draft: 'Drafts',
       ended: 'Ended',
       groupNotes: {
@@ -174,7 +174,7 @@ const zh: typeof en = {
     publications: {
       all: '全部',
       live: '进行中',
-      scheduled: '排期中与审核中',
+      scheduled: '排期中',
       draft: '草稿',
       ended: '已结束',
       groupNotes: {
@@ -301,7 +301,7 @@ const ja: typeof en = {
     publications: {
       all: 'すべて',
       live: '実施中',
-      scheduled: '予定と審査中',
+      scheduled: '予定',
       draft: '下書き',
       ended: '終了',
       groupNotes: {

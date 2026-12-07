@@ -36,3 +36,11 @@ export function useRewardMethodShort(): (method: RewardMethod | string) => strin
   const { t } = useTranslation(SPONSOR)
   return (method) => t(`publishing.sectionLine.methods.${method}`, { defaultValue: method })
 }
+
+/**
+ * S-4 (S12 奖励): parts joined by 「 · 」, with no space before the 「·」 after a closing full-width bracket
+ * (「（值 20 学分）· 5 分得…」), which already carries its own space.
+ */
+export function joinDots(parts: readonly string[]): string {
+  return parts.reduce((line, part, i) => i === 0 ? part : `${line}${/[）」』】]$/.test(line) ? '· ' : ' · '}${part}`, '')
+}

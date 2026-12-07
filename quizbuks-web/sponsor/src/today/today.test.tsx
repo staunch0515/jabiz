@@ -193,8 +193,8 @@ describe('Today, board D1 (S1)', () => {
     expect(within(live).getByRole('heading', { level: 2 })).toHaveTextContent('进行中的发布')
     await waitFor(() => expect(within(live).getAllByTestId('today-live-row')).toHaveLength(2))
     await waitFor(() => expect(texts(within(live).getAllByTestId('today-live-row'))).toEqual([
-      '初冬品茶挑战12月7日截止 · 还有 5 天认识普洱 · 到店兑换奖品，值 3,000 学分挑战 128合格 61奖品送出 40 / 100',
-      '茶山知识周12月14日截止 · 还有 12 天茶山与产区 · 平台支付学分，每人 1,000 学分挑战 42合格 30已付 30,000 学分',
+      '初冬品茶挑战12月7日 截止 · 还有 5 天认识普洱 · 到店兑换奖品，值 3,000 学分挑战 128合格 61奖品送出 40 / 100',
+      '茶山知识周12月14日 截止 · 还有 12 天茶山与产区 · 平台支付学分，每人 1,000 学分挑战 42合格 30已付 30,000 学分',
     ]))
     expect(within(live).getAllByTestId('today-live-row')[0]).toHaveAttribute('href', '/publications/p1')
     expect(within(live).getByTestId('today-rest')).toHaveTextContent('审核中 1 · 排期中 1 · 草稿 2 · 已结束 9')

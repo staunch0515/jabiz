@@ -5,7 +5,12 @@ import { DRAFT_SECTION_ORDER, sectionOfField, type DraftSection } from './sectio
 /** One thing a draft still lacks before it can be submitted: a section, or one language's text of the name section. */
 export type MissingItem =
   | { kind: 'section'; section: DraftSection }
+  | { kind: 'quizField'; field: 'passScore' | 'pickCount' }
   | { kind: 'translation'; language: string; field: 'name' | 'text' }
+
+/** S-4: the quiz section's fields that are not the quiz itself, named on their own once a quiz is chosen. */
+const QUIZ_FIELDS: Record<string, 'passScore' | 'pickCount'> = { passScore: 'passScore', pickCount: 'pickCount',
+  pickByDifficulty: 'pickCount' }
 
 /**
  * Q119p (S10 「还差 2 项 · 时间、奖励」, S11 「还差 3 项才能提交：时间、奖励、英文的名称」): the save's problems as the items
@@ -14,6 +19,7 @@ export type MissingItem =
  */
 export function missingItems(problems: readonly { field: string | null }[]): MissingItem[] {
   const sections = new Set<DraftSection>()
+  const quizFields = new Set<'passScore' | 'pickCount'>()
   const translations = new Map<string, MissingItem>()
   for (const problem of problems) {
     const field = problem.field ?? ''
@@ -26,10 +32,22 @@ export function missingItems(problems: readonly { field: string | null }[]): Mis
       }
       continue
     }
+    // S-4: 「知识问答」 is missing only while no quiz is chosen (the row's subline then says 「还没选知识问答」); a chosen
+    // quiz's pass mark or draw is named as such, so the line never names a quiz the subline shows as chosen.
+    const quizField = QUIZ_FIELDS[field.split(/[.[]/)[0]]
+    if (quizField) {
+      quizFields.add(quizField)
+      continue
+    }
     sections.add(sectionOfField(field))
   }
-  const items: MissingItem[] = DRAFT_SECTION_ORDER.filter((section) => sections.has(section))
-    .map((section): MissingItem => ({ kind: 'section', section }))
+  const items: MissingItem[] = DRAFT_SECTION_ORDER.flatMap((section): MissingItem[] => {
+    const here: MissingItem[] = sections.has(section) ? [{ kind: 'section', section }] : []
+    if (section === 'quiz' && !sections.has('quiz')) {
+      for (const field of ['passScore', 'pickCount'] as const) if (quizFields.has(field)) here.push({ kind: 'quizField', field })
+    }
+    return here
+  })
   // The languages last, as the board lists them (「时间、奖励、英文的名称」).
   items.push(...[...translations.values()].sort((a, b) =>
     a.kind === 'translation' && b.kind === 'translation' ? `${a.language}${a.field}`.localeCompare(`${b.language}${b.field}`) : 0))
@@ -41,6 +59,7 @@ export function useMissingText() {
   const { t } = useTranslation(SPONSOR)
   const label = (item: MissingItem) => item.kind === 'section'
     ? t(`publishing.missing.sections.${item.section}`)
+    : item.kind === 'quizField' ? t(`publishing.missing.quizFields.${item.field}`)
     : t(`publishing.missing.${item.field === 'name' ? 'nameIn' : 'textIn'}`, {
       language: t(`publishing.missing.languages.${item.language}`, { defaultValue: item.language }) })
   return (items: readonly MissingItem[]) => items.map(label).join(t('rows.publication.itemsJoin'))

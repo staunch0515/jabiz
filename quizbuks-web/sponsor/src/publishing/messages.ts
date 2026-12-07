@@ -96,6 +96,7 @@ export const publishingEn = {
     missing: {
       sections: { quiz: 'quiz', name: 'name and cover', time: 'time', reward: 'reward', gain: 'what a pass earns',
         audience: 'audience', share: 'sharing', fees: 'fees', check: 'other checks' },
+      quizFields: { passScore: 'pass mark', pickCount: 'questions drawn' },
       nameIn: 'the name in {{language}}',
       textIn: 'the text in {{language}}',
       todo_one: '{{count}} more item before submitting: {{items}}',
@@ -146,11 +147,11 @@ export const publishingEn = {
     },
     live: {
       answered: 'answered', viewed_one: '{{formatted}} saw it', viewed_other: '{{formatted}} saw it',
-      passed: 'passed', passRate: 'pass rate {{rate}}', prizes: 'prizes given', time: 'time',
+      passed: 'passed', passRate: 'pass rate {{rate}}', prizes: 'prizes <keep>given</keep>', time: 'time',
       days: 'Takers answering each day', day: '{{day}}: {{count}}',
       hardest: 'The 3 questions answered right the least', hardestNone: 'Not enough answers yet.',
       question: 'Question {{no}}: {{stem}}', rightRate: '{{rate}} right',
-      prizesNamed: '{{prize}} given', updated: 'Updated {{time}}',
+      prizesNamed: '{{prize}} <keep>given</keep>', updated: 'Updated {{time}}',
       claims: '{{collected}} collected · {{waiting}} waiting for you to confirm',
       kudosPaid: '{{unit}} paid out', budgetLeft: '{{amount}} of the budget left',
       hoursLeft_one: '{{count}} hour', hoursLeft_other: '{{count}} hours',
@@ -162,6 +163,8 @@ export const publishingEn = {
       label: 'The start page Takers see ({{language}})',
       start: 'Start the challenge',
       note: 'The same data as the start page in the Taker app',
+      left: { days_one: '{{count}} day left', days_other: '{{count}} days left', hours_one: '{{count}} hour left',
+        hours_other: '{{count}} hours left', minutes_one: '{{count}} minute left', minutes_other: '{{count}} minutes left' },
     },
     sections: {
       live: 'Live', overview: 'Overview',
@@ -914,6 +917,7 @@ export const publishingZh: typeof publishingEn = {
     missing: {
       sections: { quiz: '知识问答', name: '名称与封面', time: '时间', reward: '奖励', gain: '合格后得到',
         audience: '受众', share: '分享与推广', fees: '费用', check: '其他检查' },
+      quizFields: { passScore: '合格分', pickCount: '抽题数' },
       nameIn: '{{language}}的名称',
       textIn: '{{language}}的文字',
       todo_one: '还差 {{count}} 项才能提交：{{items}}',
@@ -964,11 +968,11 @@ export const publishingZh: typeof publishingEn = {
     },
     live: {
       answered: '人答了', viewed_one: '看过的 {{formatted}} 人', viewed_other: '看过的 {{formatted}} 人',
-      passed: '人合格', passRate: '合格率 {{rate}}', prizes: '份奖品已送出', time: '时间',
+      passed: '人合格', passRate: '合格率 {{rate}}', prizes: '份奖品<keep>已送出</keep>', time: '时间',
       days: '每天答题的人', day: '{{day}}：{{count}} 人',
       hardest: '最难的 3 道题', hardestNone: '答的人还不够多。',
       question: '第 {{no}} 题 {{stem}}', rightRate: '{{rate}} 答对',
-      prizesNamed: '份{{prize}}已送出', updated: '{{time}} 更新',
+      prizesNamed: '份{{prize}}<keep>已送出</keep>', updated: '{{time}} 更新',
       claims: '{{collected}} 份已领 · {{waiting}} 份等你确认',
       kudosPaid: '{{unit}}已发出', budgetLeft: '预算还剩 {{amount}}',
       hoursLeft_one: '{{count}} 小时', hoursLeft_other: '{{count}} 小时',
@@ -980,6 +984,9 @@ export const publishingZh: typeof publishingEn = {
       label: '学者看到的开始答题页（{{language}}）',
       start: '开始挑战',
       note: '和学者端的开始答题页同一套数据',
+      // S-4 (S12): 「还剩 6 小时」, a space on each side of the number as the Sponsor's pages write it.
+      left: { days_one: '还剩 {{count}} 天', days_other: '还剩 {{count}} 天', hours_one: '还剩 {{count}} 小时',
+        hours_other: '还剩 {{count}} 小时', minutes_one: '还剩 {{count}} 分钟', minutes_other: '还剩 {{count}} 分钟' },
     },
     sections: {
       live: '实况', overview: '概况',
@@ -1733,6 +1740,7 @@ export const publishingJa: typeof publishingEn = {
     missing: {
       sections: { quiz: 'クイズ', name: '名前とカバー', time: '期間', reward: '報酬', gain: '合格で得られるもの',
         audience: '対象', share: 'シェアと宣伝', fees: '費用', check: 'その他の確認' },
+      quizFields: { passScore: '合格点', pickCount: '出題数' },
       nameIn: '{{language}}の名前',
       textIn: '{{language}}の文章',
       todo_one: '提出まであと {{count}} 項目：{{items}}',
@@ -1783,11 +1791,11 @@ export const publishingJa: typeof publishingEn = {
     },
     live: {
       answered: '人が回答', viewed_one: '見た人 {{formatted}} 人', viewed_other: '見た人 {{formatted}} 人',
-      passed: '人が合格', passRate: '合格率 {{rate}}', prizes: '件の景品を渡し済み', time: '期間',
+      passed: '人が合格', passRate: '合格率 {{rate}}', prizes: '件の景品を<keep>渡し済み</keep>', time: '期間',
       days: '日ごとのテイカー', day: '{{day}}：{{count}} 人',
       hardest: '正答率の低い 3 問', hardestNone: 'まだ回答が足りません。',
       question: '第 {{no}} 問 {{stem}}', rightRate: '正答 {{rate}}',
-      prizesNamed: '{{prize}}を贈呈', updated: '{{time}} 更新',
+      prizesNamed: '{{prize}}<keep>を贈呈</keep>', updated: '{{time}} 更新',
       claims: '{{collected}} 件受け取り済み · {{waiting}} 件が確認待ち',
       kudosPaid: '支払い済みの{{unit}}', budgetLeft: '予算の残り {{amount}}',
       hoursLeft_one: '{{count}} 時間', hoursLeft_other: '{{count}} 時間',
@@ -1799,6 +1807,8 @@ export const publishingJa: typeof publishingEn = {
       label: 'テイカーに見える開始ページ（{{language}}）',
       start: '挑戦を始める',
       note: 'テイカーのアプリの開始ページと同じデータ',
+      left: { days_one: '残り {{count}} 日', days_other: '残り {{count}} 日', hours_one: '残り {{count}} 時間',
+        hours_other: '残り {{count}} 時間', minutes_one: '残り {{count}} 分', minutes_other: '残り {{count}} 分' },
     },
     sections: {
       live: 'ライブ', overview: '概要',
