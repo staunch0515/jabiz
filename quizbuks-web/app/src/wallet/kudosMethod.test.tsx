@@ -205,6 +205,11 @@ describe('⑯d 发起方直接付现金', () => {
       '已收到 ¥200（值 200 学分）'])
     expect(lines(page)[1]).toHaveAttribute('data-tone', 'done')
     expect(within(page).queryByTestId('kudos-reward-confirm')).toBeNull()
+    // Not yet paid: where the button will be, ⑯'s record wording; nothing on the received one.
+    const waiting = within(page).getAllByTestId('kudos-reward-waiting')
+    expect(waiting).toHaveLength(1)
+    expect(waiting[0]).toHaveTextContent('等发起方付款')
+    expect(within(page).getAllByTestId('kudos-reward')[0]).toContainElement(waiting[0])
   })
 })
 
@@ -271,10 +276,18 @@ describe('⑯f 电子奖品', () => {
 })
 
 describe('empty and loading (⑦c ⑦d)', () => {
-  it('says there is none yet, in the middle', async () => {
-    server({ method: 'DIGITAL_PRIZE', figures: [0, 0, 0], rows: [] })
-    const page = await open('DIGITAL_PRIZE')
-    expect(await within(page).findByTestId('kudos-empty')).toHaveTextContent('还没有这种奖励。')
+  // ⑦c rule 1: what is not there, then when there will be something; in the method's own words.
+  it.each([
+    ['PLATFORM', '还没有平台支付学分的奖励'],
+    ['SPONSOR_CASH', '还没有发起方直接付现金的奖励'],
+    ['OFFLINE_REDEEM', '还没有到店兑换的奖品'],
+    ['DIGITAL_PRIZE', '还没有电子奖品'],
+  ] as const)('says there is none yet for %s, and when there will be', async (method, title) => {
+    server({ method, figures: [0, 0, 0], rows: [] })
+    const page = await open(method)
+    const empty = await within(page).findByTestId('kudos-empty')
+    expect(within(empty).getByRole('heading')).toHaveTextContent(title)
+    expect(empty).toHaveTextContent('答这种奖励的知识问答合格，就会记在这里')
   })
 
   it('shows grey shapes, not a spinner, while the first reads come', async () => {

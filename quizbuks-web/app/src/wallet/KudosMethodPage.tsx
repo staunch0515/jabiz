@@ -207,6 +207,8 @@ function Reward({ item, method, platform, wallet, at, ready }: { item: HistoryRo
   const line = ready ? rewardLine(item, method, platform, wallet, at, t) : null
   const canConfirm = method === 'SPONSOR_CASH' && item.cashRewardId
     && (item.cashStatus === 'MARKED_PAID' || item.cashStatus === 'OVERDUE')
+  // ⑯'s record wording where the button will be once the Sponsor has marked it paid.
+  const waiting = method === 'SPONSOR_CASH' && (item.cashStatus ?? 'DUE') === 'DUE'
   const showCode = method === 'OFFLINE_REDEEM' && item.redemptionId && (item.redeemStatus ?? 'DUE') === 'DUE'
   return (
     <li className="border-border flex items-center gap-3 border-b px-3.5 py-2.5" data-testid="kudos-reward"
@@ -225,6 +227,11 @@ function Reward({ item, method, platform, wallet, at, ready }: { item: HistoryRo
         </span>
       </Link>
       {canConfirm && <ConfirmCash item={item} />}
+      {waiting && (
+        <span className="text-muted-foreground shrink-0 text-[13px] font-semibold" data-testid="kudos-reward-waiting">
+          {t('kudosMethod.waiting')}
+        </span>
+      )}
       {showCode && (
         <Link to={passShowPath(item.redemptionId!)} data-testid="kudos-reward-code"
           className="bg-foreground text-background flex h-8 shrink-0 items-center rounded-full px-3.5 text-sm font-bold">
@@ -302,7 +309,8 @@ export function KudosMethodPage({ method }: { method: RewardMethod }) {
           <PageState kind="error" description={problemText(rewards.error)}
             action={<Button variant="outline" onClick={() => void rewards.refetch()}>{tQb('retry')}</Button>} />
         ) : items.length === 0 ? (
-          <EmptyState title={t('kudosMethod.empty')} data-testid="kudos-empty" />
+          <EmptyState title={t(`kudosMethod.empty.${method}`)} description={t('kudosMethod.emptyWhen')}
+            data-testid="kudos-empty" />
         ) : (
           <>
             <ul className="border-border flex flex-col border-t" data-testid="kudos-rewards">
