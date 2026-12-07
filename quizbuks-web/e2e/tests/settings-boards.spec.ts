@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { address, expect, linkIn, mailTo, prepareQuizbuks, signIn, test, verifiedUser } from './support'
+import { address, expect, expectAccessible, linkIn, mailTo, prepareQuizbuks, setAppearance, signIn, test, verifiedUser } from './support'
 import { taker } from './play'
 
 /*
@@ -7,7 +7,8 @@ import { taker } from './play'
  * request's table. The Taker, their profile and their sign-ins are real. The account's deletion is off in this
  * environment (it needs the maintenance connection, `QB_APP_ACCOUNT_DELETION`): its status is answered here as an
  * entry that allows it would answer, open and then pending. The blocks list is answered with the board's two rows, and
- * the unsubscribe link's answer is a success; the rest is the server's own.
+ * the unsubscribe link's answer (D92: the template's name and the masked address) is a success, and so is its undo; the
+ * rest is the server's own.
  */
 test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
@@ -151,10 +152,27 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
   })
 
   test('㉖d ㉚b: the pages of the mailed links', async ({ page }) => {
-    await page.route('**/api/auth/mail/unsubscribe', (route) => route.fulfill({ status: 204 }))
-    await page.goto('/taker/mail/unsubscribe?token=board-unsubscribe-token')
-    await expect(page.getByTestId('mail-unsubscribe')).toBeVisible()
-    await shot(page, '㉚b Unsubscribe', '30b-unsubscribe-390.png')
+    const answer = { displayName: '发起方的新知识问答', address: 'y***@example.com' }
+    await page.route('**/api/auth/mail/unsubscribe', (route) => route.fulfill({ json: answer }))
+    await page.route('**/api/auth/mail/resubscribe', (route) => route.fulfill({ json: answer }))
+    for (const appearance of ['light', 'dark'] as const) {
+      await page.goto('/taker/mail/unsubscribe?token=board-unsubscribe-token')
+      await setAppearance(page, appearance)
+      await expect(page.getByTestId('unsubscribe-state')).toHaveAttribute('data-state', 'done')
+      await expect(page.getByRole('heading', { level: 2 })).toHaveText('不再寄这类邮件了')
+      await expect(page.getByTestId('unsubscribe-text')).toHaveText('「发起方的新知识问答」不再寄到 y***@example.com。')
+      await expect(page.getByTestId('unsubscribe-undo')).toHaveText('点错了，继续寄')
+      await expect(page.getByTestId('unsubscribe-settings')).toContainText('管理全部邮件和推送')
+      await expect(page.getByTestId('unsubscribe-foot')).toHaveText('奖品、到账、登录这类和账号有关的邮件照常寄，不能退订。')
+      await expectAccessible(page, `30b unsubscribe ${appearance}`)
+      await shot(page, `㉚b Unsubscribe (${appearance})`,
+        appearance === 'light' ? '30b-unsubscribe-390.png' : '30b-unsubscribe-dark-390.png')
+    }
+    await setAppearance(page, 'light')
+    await page.getByTestId('unsubscribe-undo').click()
+    await expect(page.getByTestId('unsubscribe-state')).toHaveAttribute('data-state', 'restored')
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText('会继续寄这类邮件')
+    await shot(page, '㉚b Unsubscribe, undone', '30b-unsubscribe-restored-390.png')
 
     await page.goto('/taker/auth/account-deletion')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
