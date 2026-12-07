@@ -179,6 +179,19 @@ test.describe('the heads and the tabs (Q113 §9.1)', () => {
   })
 })
 
+test('the page does not bounce past its top, so the head stays still (Q113 §9.1a)', async ({ page, request }) => {
+  const me = await takerInJapan(request, 'NoBounce')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, '/taker/', me.email)
+  for (const [width, height] of [[390, 844], [1280, 900]]) {
+    await page.setViewportSize({ width, height })
+    await page.goto('/taker/')
+    await expect(page.locator('#root > *').first()).toBeAttached()
+    expect(await style(page, 'html', 'overscroll-behavior-y'), `html at ${width}`).toBe('none')
+    expect(await style(page, 'body', 'overscroll-behavior-y'), `body at ${width}`).toBe('none')
+  }
+})
+
 test('scrolling on a phone: the head follows down after 20 px, only a quick swipe up brings it back (Q113 §9.1a)', async ({
   page, request,
 }) => {
