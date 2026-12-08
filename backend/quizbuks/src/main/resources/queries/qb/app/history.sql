@@ -36,8 +36,10 @@ results:
   cashStatus:   { from: QbCashReward.status }
   cashCode:     { from: QbCashReward.code }
   cashConfirmBy: { from: QbCashReward.confirmBy }
+  redemptionId: { from: QbRedemption.redemptionId }
   redeemStatus: { from: QbRedemption.status }
   redeemExpiresAt: { from: QbRedemption.expiresAt }
+  redeemedAt:   { from: QbRedemption.redeemedAt }
   digitalPrizeId: { from: QbDigitalPrize.digitalPrizeId }
   digitalStatus: { from: QbDigitalPrize.status }
   digitalSendBy: { from: QbDigitalPrize.sendBy }
@@ -99,8 +101,10 @@ SELECT
     cr.{{QbCashReward.status}}             AS cashStatus,
     cr.{{QbCashReward.code}}               AS cashCode,
     cr.{{QbCashReward.confirmBy}}          AS cashConfirmBy,
+    rd.{{QbRedemption.redemptionId}}       AS redemptionId,
     rd.{{QbRedemption.status}}             AS redeemStatus,
     rd.{{QbRedemption.expiresAt}}          AS redeemExpiresAt,
+    rd.{{QbRedemption.redeemedAt}}         AS redeemedAt,
     dg.{{QbDigitalPrize.digitalPrizeId}}   AS digitalPrizeId,
     dg.{{QbDigitalPrize.status}}           AS digitalStatus,
     dg.{{QbDigitalPrize.sendBy}}           AS digitalSendBy,

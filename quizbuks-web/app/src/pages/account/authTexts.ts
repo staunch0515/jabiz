@@ -4,8 +4,8 @@ import { APP } from '../../messages'
 import { BRAND } from '../../qb/brand'
 
 /*
- * The platform's account-deletion and unsubscribe blocks in this app's words (boards ㉖b ㉖c ㉖d ㉚b; Q121f): "你", the
- * buttons as the boards name them. Only the texts: the blocks' layout stays the platform's (the PR lists where it
+ * The platform's account-deletion blocks in this app's words (boards ㉖b ㉖c ㉖d; Q121f; ㉚b is the app's own
+ * `UnsubscribePage`): "你", the buttons as the boards name them. Only the texts: the blocks' layout stays the platform's (the PR lists where it
  * differs from the boards).
  */
 addMessages(AUTH_NAMESPACE, {
@@ -16,7 +16,6 @@ addMessages(AUTH_NAMESPACE, {
       requested: 'Received. Your account will be deleted on {{date}}.',
       withdrawn: 'Withdrawn: nothing changes.',
     },
-    unsubscribe: { done: 'You won\'t get this kind of mail any more. You can turn it back on in Settings > Notifications.' },
   },
   zh: {
     accountDeletion: {
@@ -42,10 +41,6 @@ addMessages(AUTH_NAMESPACE, {
       linkRequested: '已申请。账号将在 {{date}} 删除。要保留的话，在那之前登录，在设置里撤回。',
       newLink: '重新寄一个链接',
     },
-    unsubscribe: {
-      title: '退订', working: '正在退订…', done: '不再寄这类邮件了。想再收到，可以在"设置 › 通知"里打开。',
-      invalid: '这个退订链接无效。', failed: '出了点问题，过一会儿再打开这个链接。',
-    },
   },
   ja: {
     accountDeletion: {
@@ -53,7 +48,6 @@ addMessages(AUTH_NAMESPACE, {
       pending: '{{date}} にアカウントを削除します。それまではふだんどおり使えます。',
       withdrawn: '取り消しました。何も変わりません。',
     },
-    unsubscribe: { done: 'この種類のメールはもう送りません。「設定 › 通知」でまたオンにできます。' },
   },
 })
 

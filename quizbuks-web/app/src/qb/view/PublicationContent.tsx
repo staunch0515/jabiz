@@ -324,7 +324,9 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   ...(!survey && count(p.pointsEach) != null ? [t('start.rules.pointsEach', { count: p.pointsEach })] : [])]
   const rules: [string, ReactNode, string][] = [
     [t('start.rules.questions'), questions.join(t('start.rules.join')), 'detail-rule-questions'],
-    ...(survey ? [] : [[t('start.rules.pass'), t('start.rules.passOf', { pass: draft ? '–' : p.passScore, full: p.fullScore }),
+    ...(survey ? [] : [[t('start.rules.pass'), t('start.rules.passOf', {
+      // S-4 (A14): a quiz draft's preview shows the pass mark of its latest publication; '–' only when it has none.
+      pass: draft && !(Number(p.passScore) > 0) ? '–' : p.passScore, full: p.fullScore }),
       'detail-rule-pass'] as [string, ReactNode, string]]),
     [t('start.rules.time'), t('start.rules.timeOf', { time: duration(p.timeLimitSec) }), 'detail-rule-time'],
     [t('start.rules.tries'), t('start.rules.once'), 'detail-rule-tries'],

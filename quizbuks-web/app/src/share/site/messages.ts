@@ -142,7 +142,7 @@ const en = {
       none: 'No products listed yet',
     },
     about: {
-      visit: 'Visit',
+      contact: 'Contact',
       message: 'Send a message',
       messageOpen: 'Your conversation with them',
       messageHint: 'After you answer one of their quizzes, you can write to them',
@@ -292,7 +292,7 @@ const zh: typeof en = {
       none: '还没有上架的商品',
     },
     about: {
-      visit: '到店',
+      contact: '联系',
       message: '发消息',
       messageOpen: '你和它的对话',
       messageHint: '答过它的知识问答后就能给它发消息',
@@ -442,7 +442,7 @@ const ja: typeof en = {
       none: 'まだ商品がありません',
     },
     about: {
-      visit: '店舗',
+      contact: '連絡先',
       message: 'メッセージを送る',
       messageOpen: 'この主催者との会話',
       messageHint: 'クイズに回答すると、メッセージを送れます',

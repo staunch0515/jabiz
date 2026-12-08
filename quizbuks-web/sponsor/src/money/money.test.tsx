@@ -21,6 +21,10 @@ const WALLET = { balance: '128400', held: '0', pendingAmount: '0', cashBalance: 
   feeCreditBalance: '4000', prepaymentHeld: '3000', aiCreditHeld: '7200', unpaidTotal: '0', unpaidCount: '0',
   cashFromOperator: '0', entryFeesUnsettled: '0', creditNoteCredit: '0' }
 
+/** Board S28's row: a month, what it billed by kind, its total, how it stands. */
+const MONTH = { period: '2026-11', total: '1200', state: 'PAID', owed: '0', openInvoices: '0', documentRunId: null,
+  kinds: '[{"kind": "DISTRIBUTION", "total": 1100}, {"kind": "AUDIENCE", "total": 100}]' }
+
 const LEDGER = [
   { rowKey: 'REWARD:p1:2026-12-02T13', kind: 'REWARD', account: 'WALLET', occurredAt: '2026-12-02T04:30:00Z',
     amount: '-15000', balance: '128400', entries: '5', takers: '5', publicationId: 'p1', publicationName: '初冬品茶挑战' },
@@ -39,6 +43,7 @@ interface Options {
   rewardMethods?: string
   invoices?: Record<string, unknown>[]
   summary?: Record<string, unknown>
+  months?: Record<string, unknown>[]
 }
 
 const hang = () => new Promise<Response>(() => {})
@@ -71,6 +76,15 @@ function server(options: Options = {}) {
         return page(options.invoices ?? [
           { invoiceId: 'i1', invoiceNo: 'QBI-1', period: '2026-11', total: '1200', paidAmount: '1200', creditApplied: '0',
             status: 'PAID', issuedAt: '2026-12-01T00:00:00Z' }])
+      case '/api/queries/qb.sponsor.fee-months':
+        return page(options.months ?? [MONTH])
+      case '/api/processes/QB_FEE_STATEMENT_DOCUMENT/latest':
+        return json(200, { output: { period: body?.period, documentRunId: 'r1', documentNo: 'QBS-202611' } })
+      case '/api/processes/QB_FEE_INVOICE_PAY/latest':
+        return json(200, { output: { invoiceId: body?.invoiceId, invoiceNo: 'QBI-2', status: 'PAID', total: 500,
+          cashBalance: 91500, paidAmount: 500, paidNow: 500 } })
+      case '/api/documents/runs/r1/pdf':
+        return new Response('%PDF', { status: 200, headers: { 'Content-Type': 'application/pdf' } })
       case '/api/queries/qb.sponsor.fee-charges':
         return page([{ chargeId: 'c1', invoiceId: 'i1', kind: 'DISTRIBUTION', total: '1100' },
           { chargeId: 'c2', invoiceId: 'i1', kind: 'AUDIENCE', total: '100' }])
@@ -189,8 +203,8 @@ describe('the accounts (boards S25–28)', () => {
     const bills = screen.getByTestId('money-bills')
     const rows = await within(bills).findAllByTestId('money-bill')
     expect(rows).toHaveLength(1)
-    await waitFor(() => expect(rows[0]).toHaveTextContent('11 月平台费：配送费 ¥ 1,100 · 按条件计费 ¥ 100¥ 1,200已付'))
-    // The board lists the months only; all of them are on the bills tab.
+    await waitFor(() => expect(rows[0]).toHaveTextContent('11 月平台费：配送费 1,100 · 按条件计费 100¥ 1,200已付'))
+    // The board lists the months only, every one of them, with no link away.
     expect(within(bills).queryByRole('link')).toBeNull()
     expect(screen.queryByTestId('money-short-note')).toBeNull()
     expect(page).not.toHaveTextContent(/money\./)
@@ -309,8 +323,7 @@ describe('the transactions (board S24)', () => {
   })
 
   it('say a bill paid by the automatic payment was paid automatically (boards S24, S25)', async () => {
-    server({ invoices: [{ invoiceId: 'i1', invoiceNo: 'QBI-1', period: '2026-11', total: '1200', paidAmount: '1200',
-      creditApplied: '0', status: 'PAID', autoPaid: true, issuedAt: '2026-12-01T00:00:00Z' }] })
+    server({ months: [{ ...MONTH, state: 'PAID_AUTO' }] })
     open('/money/accounts')
     const [bill] = await screen.findAllByTestId('money-bill')
     expect(within(bill).getByTestId('money-bill-state')).toHaveTextContent('已付 · 自动')
@@ -342,7 +355,7 @@ describe('the transactions (board S24)', () => {
       const [bill] = await screen.findAllByTestId('money-bill')
       expect(bill).toHaveClass('grid')
       expect(within(bill).getByTestId('money-bill-state')).toHaveClass('row-start-3')
-      expect(within(bill).getByTestId('money-bill-pdf')).toHaveClass('row-start-3')
+      expect(within(bill).getByTestId('money-bill-pdf').parentElement).toHaveClass('row-start-3')
     } finally {
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 })
     }
@@ -391,5 +404,88 @@ describe('the transactions (board S24)', () => {
     window.history.replaceState(null, '', '/money/transactions?month=2026-11')
     render(<App />)
     await waitFor(() => expect(screen.getAllByTestId('rows-loading').length).toBeGreaterThan(0))
+  })
+})
+
+describe('the bills, one row a month (S-3, board S28)', () => {
+  const months = [
+    { ...MONTH, period: '2026-11', state: 'UNPAID', owed: '500', openInvoices: '1', total: '500',
+      kinds: '[{"kind": "EXPOSURE", "total": 500}]' },
+    { ...MONTH, period: '2026-10', state: 'PAID_AUTO', total: '1100', kinds: '[{"kind": "MONTHLY", "total": 1100}]' },
+    { ...MONTH, period: '2025-12', state: 'PAID', total: '1100', kinds: '[{"kind": "MONTHLY", "total": 1100}]' },
+  ]
+
+  it('list every month before this one, newest first: the month, what, the total, how it stands, the PDF', async () => {
+    const { asked } = server({ months })
+    open('/money/accounts')
+    const rows = await screen.findAllByTestId('money-bill')
+    expect(rows.map((row) => row.dataset.period)).toEqual(['2026-11', '2026-10', '2025-12'])
+    const thisYear = new Date().getFullYear() === 2026
+    expect(within(rows[1]).getByTestId('money-bill-month')).toHaveTextContent(thisYear ? '10 月' : '2026 年 10 月')
+    expect(within(rows[1]).getByTestId('money-bill-what')).toHaveTextContent(/^平台费：月费 1,100$/)
+    expect(within(rows[1]).getByTestId('money-bill-amount')).toHaveTextContent('¥ 1,100')
+    expect(within(rows[1]).getByTestId('money-bill-state')).toHaveTextContent('已付 · 自动')
+    expect(within(rows[2]).getByTestId('money-bill-state')).toHaveTextContent(/^已付$/)
+    expect(within(rows[0]).getByTestId('money-bill-state')).toHaveTextContent('未付 ¥ 500')
+    // Owed is the warning tone (as the editor's 差 N 处), not an error; paid is the primary colour.
+    expect(within(rows[0]).getByTestId('money-bill-state')).toHaveClass('text-warning')
+    expect(within(rows[1]).getByTestId('money-bill-state')).toHaveClass('text-primary')
+    expect(within(rows[2]).getByTestId('money-bill-month')).toHaveTextContent(/^2025 年 12 月$/)
+    // Only an owed month can be paid; every month has its PDF.
+    expect(within(rows[0]).getByTestId('money-bill-pay')).toHaveTextContent('付清')
+    expect(within(rows[1]).queryByTestId('money-bill-pay')).toBeNull()
+    expect(rows.every((row) => within(row).queryByTestId('money-bill-pdf'))).toBe(true)
+    // No table, toggle or pages: the old invoices page is gone.
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByTestId('wallet-invoices')).toBeNull()
+    const before = asked.find((call) => call.path === '/api/queries/qb.sponsor.fee-months')
+    expect(before?.body?.params).toEqual({ before: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}` })
+    await expectAccessible(screen.getByTestId('money-bills'))
+  })
+
+  it('name the month in English, with its year when it is not this year\'s', async () => {
+    await changeLanguage('en')
+    server({ months })
+    open('/money/accounts')
+    const rows = await screen.findAllByTestId('money-bill')
+    expect(within(rows[2]).getByTestId('money-bill-month')).toHaveTextContent(/^Dec 2025$/)
+    expect(within(rows[0]).getByTestId('money-bill-month')).toHaveTextContent(
+      new Date().getFullYear() === 2026 ? /^Nov$/ : /^Nov 2026$/)
+    expect(within(rows[0]).getByTestId('money-bill-what')).toHaveTextContent(/^Platform fees: exposure 500$/)
+  })
+
+  it("download the month's statement as kept, issued by the server", async () => {
+    const { asked } = server({ months })
+    URL.createObjectURL = vi.fn(() => 'blob:statement')
+    URL.revokeObjectURL = vi.fn()
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    open('/money/accounts')
+    const rows = await screen.findAllByTestId('money-bill')
+    fireEvent.click(within(rows[1]).getByTestId('money-bill-pdf'))
+    await waitFor(() => expect(click).toHaveBeenCalled())
+    expect(asked.find((call) => call.path === '/api/processes/QB_FEE_STATEMENT_DOCUMENT/latest')?.body)
+      .toEqual({ period: '2026-10', language: 'zh' })
+    expect(asked.some((call) => call.path === '/api/documents/runs/r1/pdf')).toBe(true)
+  })
+
+  it("pay an owed month's open invoices from the fee account", async () => {
+    const { asked } = server({ months, invoices: [{ invoiceId: 'i9', invoiceNo: 'QBI-9', period: '2026-11', total: '500',
+      paidAmount: '0', creditApplied: '0', status: 'OPEN', issuedAt: '2026-11-20T00:00:00Z' }] })
+    open('/money/accounts')
+    const rows = await screen.findAllByTestId('money-bill')
+    fireEvent.click(within(rows[0]).getByTestId('money-bill-pay'))
+    await waitFor(() => expect(asked.find((call) => call.path === '/api/processes/QB_FEE_INVOICE_PAY/latest')?.body)
+      .toEqual({ invoiceId: 'i9' }))
+    const search = asked.find((call) => call.path === '/api/queries/qb.sponsor.fee-invoices')
+    expect(search?.body?.filters).toEqual([{ field: 'period', op: 'eq', value: '2026-11' },
+      { field: 'status', op: 'in', values: ['OPEN', 'PARTIAL', 'OVERDUE'] }])
+  })
+
+  it('say there are none yet, and the bills tab opens the accounts page at them', async () => {
+    server({ months: [] })
+    open('/money/bills')
+    expect(await screen.findByTestId('money-bills-none')).toHaveTextContent('还没有账单')
+    expect(screen.getByTestId('money-accounts')).toBeInTheDocument()
+    expect(screen.queryByTestId('bills')).toBeNull()
   })
 })

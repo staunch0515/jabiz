@@ -1,21 +1,7 @@
 import { formatWhen } from '../qb/when'
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Label,
-  PageState,
-  Textarea,
-  cn,
-  notify,
-} from '@jabiz/ui'
+import { Button, PageState, cn, notify } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Flag } from 'lucide-react'
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { QB } from '../qb/messages'
@@ -24,29 +10,18 @@ import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { Link } from '../qb/router'
 import { AreaHeader } from '../frame/AreaHeader'
 import { EmptyState } from '../frame/EmptyState'
-import { SubHead } from '../frame/Header'
 import { Loading, RowPlaceholder } from '../frame/Placeholder'
 import { inboxWhen, useInboxTools } from '../inbox/InboxPage'
 
 import '../frame/messages'
-import { reportConversation } from '../report/api'
-import { REPORT_NOTE_LENGTH } from '../report/ids'
 import {
-  blockSponsor,
-  closeConversation,
-  CONVERSATIONS_PATH,
   CONVERSATIONS_QUERY,
   conversationPath,
-  markRead,
-  openConversation,
   readBlocks,
   readConversations,
-  readMessages,
-  sendMessage,
   unblockSponsor,
   type Conversation,
 } from './api'
-import { MESSAGE_LENGTH } from './ids'
 
 /**
  * The taker's conversations with sponsors (Q82; ⑪d, Q121d): each about one quiz, newest first, with the sponsor's
@@ -158,206 +133,6 @@ function BlockedSponsors() {
   )
 }
 
-/**
- * One conversation (Q82): the messages in order (the taker's on one side, the sponsor's on the other), a box to
- * write, and closing, reporting and blocking. Opening it marks it read.
- */
-export function ConversationPage({ conversationId }: { conversationId: string }) {
-  const { t } = useTranslation(APP)
-  const { t: tQb } = useTranslation(QB)
-  const queryClient = useQueryClient()
-  const key = [...CONVERSATIONS_QUERY, 'one', conversationId]
-  const conversation = useQuery({ queryKey: key, queryFn: async () =>
-    (await readConversations({ conversationId }))[0] ?? null })
-  const messages = useQuery({ queryKey: [...key, 'messages'], queryFn: () => readMessages(conversationId) })
-  const unread = conversation.data?.unread === true
-  useEffect(() => {
-    if (!unread) return
-    void markRead(conversationId).then(() => queryClient.invalidateQueries({ queryKey: CONVERSATIONS_QUERY }),
-      () => undefined)
-  }, [unread, conversationId, queryClient])
-  if (conversation.isPending || messages.isPending) return <PageState kind="loading" />
-  if (conversation.isError || messages.isError) {
-    return <PageState kind="error" description={problemText(conversation.error ?? messages.error)}
-      action={<Button variant="outline" onClick={() => {
-        void conversation.refetch()
-        void messages.refetch()
-      }}>{tQb('retry')}</Button>} />
-  }
-  const data = conversation.data
-  if (!data) return <PageState kind="notFound" titleAs="h1" description={tQb('notFound')} />
-  const refresh = () => queryClient.invalidateQueries({ queryKey: CONVERSATIONS_QUERY })
-  return (
-    <section className="flex flex-col gap-4" aria-labelledby="conversation-title" data-testid="conversation">
-      {/* Q113 X6 (2026-11-28): x.com's head of a conversation, "← the sponsor"; the quiz it is about under it. */}
-      <SubHead title={data.sponsorCompany || t('conversation.sponsor')} id="conversation-title"
-        back={{ to: CONVERSATIONS_PATH, label: t('conversation.list.title') }} />
-      <p className="sr-only" data-testid="conversation-sponsor">{data.sponsorCompany || t('conversation.sponsor')}</p>
-      <Link to={`/p/${data.publicationId}`} className="text-primary self-start text-[15px] leading-5 underline-offset-4 hover:underline"
-        data-testid="conversation-publication">{data.publicationName}</Link>
-      <p className="text-muted-foreground text-[13px] leading-4">{t('conversation.notice')}</p>
-      <ol className="flex flex-col gap-2" aria-label={t('conversation.messages')} data-testid="conversation-messages">
-        {messages.data.map((message) => {
-          const mine = message.sender === 'TAKER'
-          return (
-            <li key={message.messageId} data-testid="conversation-message" data-sender={message.sender}
-              className={cn('flex max-w-[85%] flex-col gap-1 rounded-[16px] px-4 py-2',
-                mine ? 'bg-accent self-end' : 'bg-muted self-start')}>
-              <span className="text-muted-foreground text-[13px] leading-4">
-                {mine ? t('conversation.you') : data.sponsorCompany || t('conversation.sponsor')}
-                {' · '}{formatWhen(message.createdAt)}
-              </span>
-              <span className="text-[15px] leading-5 whitespace-pre-wrap break-words">
-                {message.body ?? <em className="text-muted-foreground">{t('conversation.erased')}</em>}
-              </span>
-            </li>
-          )
-        })}
-      </ol>
-      {data.status === 'OPEN' ? (
-        <Composer onSend={(body) => sendMessage(conversationId, body)} onSent={refresh} />
-      ) : (
-        <div className="border-border -mx-4 flex flex-col gap-2 border-t px-4 pt-3" data-testid="conversation-closed">
-          <p className="text-[15px] leading-5">{t(`conversation.closedBy.${data.closedBy ?? 'TAKER'}`)}</p>
-          <Composer label={t('conversation.reopen')} onSend={(body) => openConversation(data.publicationId, body)}
-            onSent={refresh} />
-        </div>
-      )}
-      <div className="flex flex-wrap gap-2">
-        {data.status === 'OPEN' && <CloseButton conversationId={conversationId} onDone={refresh} />}
-        <ReportConversation publicationId={data.publicationId} conversationId={conversationId} />
-        <BlockButton conversationId={conversationId} company={data.sponsorCompany} onDone={refresh} />
-      </div>
-    </section>
-  )
-}
-
-/** The box to write in: the server checks the text (no addresses, so many a day) and says why not. */
-function Composer({ onSend, onSent, label }: { onSend: (body: string) => Promise<unknown>; onSent: () => void;
-  label?: string }) {
-  const { t } = useTranslation(APP)
-  const id = useId()
-  const [body, setBody] = useState('')
-  const send = useMutation({
-    mutationFn: () => onSend(body),
-    onSuccess: () => {
-      setBody('')
-      onSent()
-    },
-  })
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    if (body.trim()) send.mutate()
-  }
-  return (
-    <form className="flex flex-col gap-2" onSubmit={submit} data-testid="conversation-composer">
-      <Label htmlFor={`${id}-body`}>{label ?? t('conversation.write')}</Label>
-      <Textarea id={`${id}-body`} value={body} maxLength={MESSAGE_LENGTH} rows={3}
-        onChange={(event) => setBody(event.target.value)} data-testid="conversation-body" />
-      <p className="text-muted-foreground text-[13px] leading-4">{t('conversation.plainText')}</p>
-      {send.isError && (
-        <p className="text-destructive text-sm" role="alert" data-testid="conversation-error">{problemText(send.error)}</p>
-      )}
-      <Button type="submit" className="self-end" disabled={!body.trim() || send.isPending}
-        data-testid="conversation-send">{t('conversation.send')}</Button>
-    </form>
-  )
-}
-
-/** A confirmation dialog around one action. */
-function Confirm({ trigger, title, description, action, testId, onConfirm, pending }: {
-  trigger: string; title: string; description: string; action: string; testId: string; onConfirm: () => void;
-  pending: boolean }) {
-  const { t } = useTranslation(APP)
-  const [open, setOpen] = useState(false)
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)} data-testid={`${testId}-open`}>
-        {trigger}
-      </Button>
-      <DialogContent data-testid={`${testId}-dialog`}>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => setOpen(false)}>{t('report.cancel')}</Button>
-          <Button type="button" disabled={pending} data-testid={`${testId}-confirm`} onClick={() => {
-            onConfirm()
-            setOpen(false)
-          }}>{action}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function CloseButton({ conversationId, onDone }: { conversationId: string; onDone: () => void }) {
-  const { t } = useTranslation(APP)
-  const close = useMutation({ mutationFn: () => closeConversation(conversationId), onSuccess: onDone,
-    onError: (error) => notify.error(problemText(error)) })
-  return <Confirm trigger={t('conversation.close')} title={t('conversation.closeTitle')}
-    description={t('conversation.closeHint')} action={t('conversation.close')} testId="conversation-close"
-    pending={close.isPending} onConfirm={() => close.mutate()} />
-}
-
-function BlockButton({ conversationId, company, onDone }: { conversationId: string; company: string;
-  onDone: () => void }) {
-  const { t } = useTranslation(APP)
-  const block = useMutation({
-    mutationFn: () => blockSponsor(conversationId),
-    onSuccess: () => {
-      notify.success(t('conversation.blocked.done'))
-      onDone()
-    },
-    onError: (error) => notify.error(problemText(error)),
-  })
-  return <Confirm trigger={t('conversation.block')} title={t('conversation.blockTitle', { company })}
-    description={t('conversation.blockHint')} action={t('conversation.block')} testId="conversation-block"
-    pending={block.isPending} onConfirm={() => block.mutate()} />
-}
-
-/** Reports what the sponsor wrote (reason MESSAGE, naming the conversation) to the quiz's reviewers. */
-function ReportConversation({ publicationId, conversationId }: { publicationId: string; conversationId: string }) {
-  const { t } = useTranslation(APP)
-  const id = useId()
-  const [open, setOpen] = useState(false)
-  const [note, setNote] = useState('')
-  const send = useMutation({
-    mutationFn: () => reportConversation(publicationId, conversationId, note),
-    onSuccess: () => {
-      notify.success(t('report.sent'))
-      setOpen(false)
-      setNote('')
-    },
-  })
-  return (
-    <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) send.reset() }}>
-      <Button type="button" variant="ghost" size="sm" className="text-muted-foreground"
-        onClick={() => setOpen(true)} data-testid="conversation-report-open">
-        <Flag aria-hidden className="size-4" />
-        {t('conversation.report')}
-      </Button>
-      <DialogContent data-testid="conversation-report-dialog">
-        <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); send.mutate() }}>
-          <DialogHeader>
-            <DialogTitle>{t('conversation.report')}</DialogTitle>
-            <DialogDescription>{t('conversation.reportHint')}</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={`${id}-note`}>{t('report.note')}</Label>
-            <Textarea id={`${id}-note`} value={note} maxLength={REPORT_NOTE_LENGTH} rows={3}
-              onChange={(event) => setNote(event.target.value)} data-testid="conversation-report-note" />
-          </div>
-          {send.isError && <p className="text-destructive text-sm" role="alert">{problemText(send.error)}</p>}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>{t('report.cancel')}</Button>
-            <Button type="submit" disabled={send.isPending} data-testid="conversation-report-send">
-              {t('report.send')}</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
-}
+// T4c (㉒): one thread a Sponsor, in ThreadPage.tsx.
+export { ConversationPage } from './ThreadPage'
 

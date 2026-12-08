@@ -41,15 +41,17 @@ class RetentionIT extends PayoutItSupport {
             "QbJournalExportConfirmation createdTime P10Y true",
             // The export's archived files (FILE_ARCHIVE), QuizBuks's only generated files (platform 16v-1).
             "GeneratedFile createdTime P10Y true",
-            // The archived PDFs (DOCUMENT_ISSUE) of the receipts and the settlement statements only (platform 17zd).
+            // The archived PDFs (DOCUMENT_ISSUE) of the receipts, settlement statements, fee invoices, credit notes and monthly fee statements only (platform 17zd).
             "DocumentRun issuedTime P10Y true",
             "QbTopUp paidAt P10Y true",
             "QbTopUpReceipt issuedAt P10Y true",
+            // Which archived run is a Sponsor's monthly statement (S-3); its PDF is kept by the DocumentRun policy below.
+            "QbFeeStatement issuedAt P10Y true",
             "InboundEvent receivedTime P10Y true");
         // Not the takers' certificates (Q77): no policy keeps them, so deleting the account clears them (TakerErasureIT).
         assertThat(policy("DocumentRun")).containsEntry("onlyField", "layoutId")
             .containsEntry("onlyValues", List.of("qb.topup_receipt", "qb.operator_settlement", "qb.fee_invoice",
-                "qb.fee_credit_note"));
+                "qb.fee_credit_note", "qb.fee_statement"));
 
         String sponsor = newSponsor("s-retention");
         String topUpId = openTopUp(sponsor, 5_000);
