@@ -42,7 +42,6 @@ import {
 } from '../qb/api'
 import { FileImage } from '../qb/FileImage'
 import { FILE_POLICY } from '../qb/ids'
-import { minuteNow, publicQuery } from '../qb/legal'
 import { QB } from '../qb/messages'
 import { sponsorPageLink } from '../qb/page'
 import { fieldProblem, generalProblem } from '../qb/problems'
@@ -56,6 +55,7 @@ import {
   SOCIAL_KINDS,
   HEADLINE_LENGTH,
   readMySponsorPage,
+  readPreviewChallenges,
   saveSponsorPage,
   submitSponsorPage,
   unpublishSponsorPage,
@@ -68,7 +68,7 @@ import {
 } from './api'
 import { addressInHandle } from './handle'
 import { SPONSOR_PAGE } from './ids'
-import { PagePreview, type PreviewChallenge } from './PagePreview'
+import { PagePreview } from './PagePreview'
 import { PageQrDialog } from './PageQrDialog'
 import './s33Messages'
 
@@ -284,15 +284,8 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
   const month = thisMonth()
   const views = useQuery({ queryKey: [...MONTH_VIEWS_QUERY, month.from, month.to],
     queryFn: async () => (await readStatsDays(month)).reduce((sum, day) => sum + day.views, 0) })
-  const handle = page?.handle ?? ''
-  const challenges = useQuery({
-    queryKey: [...PAGE_CHALLENGES_QUERY, handle],
-    enabled: status === 'PUBLISHED' && handle !== '',
-    queryFn: async () => (await publicQuery<Record<string, unknown>>('qb.public.sponsor-page-publications',
-      { handle, at: minuteNow(), language: current }, 3)).map((row): PreviewChallenge => ({
-      publicationId: String(row.publicationId), name: String(row.name ?? row.quizTitle ?? ''),
-      endAt: String(row.endAt) })),
-  })
+  // S-5: the Sponsor's own live publications (the rows S10 counts), shown before the page is published too.
+  const challenges = useQuery({ queryKey: PAGE_CHALLENGES_QUERY, queryFn: readPreviewChallenges })
 
   const pageDirty = PAGE_KEYS.some((key) => !same(draft[key], stored[key]))
   const basicsDirty = BASICS_KEYS.some((key) => !same(draft[key], stored[key]))

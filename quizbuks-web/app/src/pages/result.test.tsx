@@ -263,6 +263,9 @@ describe('③ Result: passed, a prize to collect, a node lit', () => {
     expect(document.body.textContent).not.toContain('联系发起方')
     expect(screen.getByTestId('result-share')).toHaveAccessibleName('分享')
     expect(screen.getByTestId('result-review')).toHaveAttribute('href', expect.stringContaining('/result/a-1/review'))
+    // The prototype check of #949: an outline pill in both appearances (a line, no fill), as the other pages' (#946).
+    expect(screen.getByTestId('result-review')).toHaveClass('bg-transparent', 'dark:bg-transparent', 'border-(--qb-outline)')
+    expect(screen.getByTestId('result-review')).not.toHaveClass('bg-background')
     // The sections in the board's order.
     const sections = ['result-score', 'result-reward', 'result-referral', 'result-more', 'result-actions']
       .map((id) => screen.getByTestId(id))

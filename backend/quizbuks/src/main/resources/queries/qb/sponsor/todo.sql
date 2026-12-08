@@ -57,7 +57,8 @@ WITH account AS (
     FROM {{QbWallet}} w)
 SELECT
     (SELECT count(*) FROM {{QbRedemption}} r
-      WHERE r.{{QbRedemption.status}} = 'CLAIMED' AND r.{{QbRedemption.fulfillerId}} IS NULL) AS claimsToConfirm,
+      WHERE r.{{QbRedemption.status}} = 'CLAIMED' AND r.{{QbRedemption.fulfillerId}} IS NULL
+      AND (r.{{QbRedemption.confirmBy}} IS NULL OR r.{{QbRedemption.confirmBy}} > CAST(:at AS timestamptz))) AS claimsToConfirm,
     (SELECT count(*) FROM {{QbDigitalPrize}} g
       WHERE g.{{QbDigitalPrize.status}} IN ('DUE', 'OVERDUE', 'DISPUTED')) AS digitalToSend,
     (SELECT count(*) FROM {{QbPublicationCard}} c

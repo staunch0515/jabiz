@@ -151,12 +151,13 @@ export function minuteNow(now: number = serverNow()): string {
 
 /** A public template's rows; anybody may ask (no token is sent). */
 export async function publicQuery<Row>(id: string, params: Record<string, string | number | undefined>,
-  limit = 100): Promise<Row[]> {
+  limit = 100, offset = 0): Promise<Row[]> {
   const query = new URLSearchParams()
   for (const [name, value] of Object.entries(params)) {
     if (value !== undefined && value !== '') query.append(`p.${name}`, String(value))
   }
   query.set('limit', String(limit))
+  if (offset > 0) query.set('offset', String(offset))
   query.set('count', 'false')
   // Through the client's note of the service's answers: during maintenance, one notice for the page (17x).
   const response = await observedFetch(`/api/public/queries/${encodeURIComponent(id)}?${query}`, {
@@ -165,6 +166,17 @@ export async function publicQuery<Row>(id: string, params: Record<string, string
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   const page = (await response.json()) as { items?: Row[] }
   return page.items ?? []
+}
+
+/** Every country, for a page shown before signing in (the welcome step at the sign-up link, T3 ㉟b), page by page. */
+export async function readPublicCountries(): Promise<{ code: string; name: Record<string, string> }[]> {
+  const countries: { code: string; name: Record<string, string> }[] = []
+  for (let offset = 0; ; offset += 100) {
+    const page = await publicQuery<{ code: string; name: Record<string, string> | null }>(LEGAL.publicCountries, {},
+      100, offset)
+    countries.push(...page.map((row) => ({ code: String(row.code), name: row.name ?? {} })))
+    if (page.length < 100) return countries
+  }
 }
 
 export async function readLegal(kind: LegalKind, at: string = minuteNow()): Promise<LegalCurrent | null> {

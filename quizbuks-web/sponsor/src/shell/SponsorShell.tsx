@@ -5,7 +5,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
   EnvironmentBadge,
   Sheet,
@@ -21,7 +20,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { QUIZZES_PATH } from '../content/paths'
 import { SPONSOR } from '../messages'
-import { ImportQuizButton } from '../content/QuizTransfer'
 import { NEW_PUBLICATION, publicationPath } from '../publishing/paths'
 import { navigate } from '../qb/router'
 import { bottomBarAreas, COMPANY_AREA, placeOf, rootOf, shownTabs, tabRoot, TOP_AREAS, type ShellState } from './areas'
@@ -30,14 +28,19 @@ import { ShellContext } from './context'
 import { DEFAULT_BOTTOM_BAR, LAYOUT_QUERY, readLayout } from './layout'
 import { spaLink } from './links'
 import { STICKY_TOP_SLOT, useStickyTop } from './stickyTop'
-import { HOME_PATH, NEW_PARAM, NOTICES_PATH } from './paths'
+import { ACHIEVEMENTS_PATH, HOME_PATH, MAP_PATH, NEW_PARAM, NOTICES_PATH } from './paths'
 import './messages'
 
-/** "+ New"'s entries with a page to open (S1, board D0), each with a line of what it is for. */
-const CREATE = (): readonly { key: 'quiz' | 'publication' | 'notice'; path: string }[] => [
+/**
+ * "+ New"'s entries with a page to open (S1, board D0; S-5, board S6a: 知识问答 · 发布 · 通知 · 技能 · 成就), each with a
+ * line of what it is for. 技能 makes a new map (the skills page's 「＋ 再建一张图」), 成就 opens a new achievement.
+ */
+const CREATE = (): readonly { key: 'quiz' | 'publication' | 'notice' | 'skill' | 'achievement'; path: string }[] => [
   { key: 'quiz', path: `${QUIZZES_PATH}?${NEW_PARAM}=1` },
   { key: 'publication', path: publicationPath(NEW_PUBLICATION) },
   { key: 'notice', path: `${NOTICES_PATH}?${NEW_PARAM}=1` },
+  { key: 'skill', path: `${MAP_PATH}?${NEW_PARAM}=1` },
+  { key: 'achievement', path: `${ACHIEVEMENTS_PATH}?achievement=new` },
 ]
 
 /** The width of the frame's row and of the page (Q119a: the prototype's 1360 px). */
@@ -65,7 +68,6 @@ export function SponsorShell({ path, state, sponsorName, displayName, unread, on
 }) {
   const { t } = useTranslation(SPONSOR)
   const mobile = useIsMobile()
-  const importQuiz = useRef<{ open: () => void }>(null)
   const content = useRef<HTMLDivElement>(null)
   const shownRoute = useRef(path)
   useStickyTop()
@@ -105,12 +107,6 @@ export function SponsorShell({ path, state, sponsorName, displayName, unread, on
             <span className="text-muted-foreground text-[13px]">{t(`shell.create.hints.${item.key}`)}</span>
           </DropdownMenuItem>
         ))}
-        <DropdownMenuSeparator />
-        {/* Opens the file box in the same click (a browser opens it only from a person's action). */}
-        <DropdownMenuItem data-testid="global-create-import-quiz" className="px-3 py-2.5 text-[0.9375rem]"
-          onSelect={() => importQuiz.current?.open()}>
-          {t('shell.create.import-quiz')}
-        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -156,7 +152,6 @@ export function SponsorShell({ path, state, sponsorName, displayName, unread, on
             // 1rem inset above the bottom menu), so a panel's last buttons can be reached.
             mobile && 'pb-[calc(var(--bottom-bar-height)+env(safe-area-inset-bottom)+6rem)]')}>
           {children}
-          <ImportQuizButton opener={importQuiz} />
         </main>
         {mobile && bottom.length > 0 && (
           <BottomBar label={t('shell.bottomMenu')} isActive={isActive}

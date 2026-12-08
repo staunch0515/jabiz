@@ -29,6 +29,8 @@ class OperatorScopesIT extends QbItSupport {
         // Reference data and settings: the countries, the parameters in effect (the reward defaults), when the
         // play statistics were last counted.
         "urn:jabiz:dataset:default:QbCountry", "urn:jabiz:dataset:now:SysParam",
+        // The countries as anybody reads them (T3, ㉟b at the sign-up link): the code and the name, the same for all.
+        "urn:jabiz:dataset:public:QbCountry",
         "urn:jabiz:dataset:default:QbStatsRun",
         // The help centre's questions: the same for every operator (qb.operator.faq reads the published ones of the
         // operators' audience only); not readable through the dataset API with the operators' permissions.

@@ -48,6 +48,7 @@ import { useCustomItems } from '../criteria/api'
 import { FundsPanel } from './FundsPanel'
 import { PUBLISHING_CODE } from './ids'
 import { LanguagesFields } from './LanguagesFields'
+import { StartPagePanel } from './StartPagePanel'
 import { useRewardSettings } from './useRewardSettings'
 import { ReferralFields } from './ReferralFields'
 import {
@@ -1314,7 +1315,8 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   return (
     <section ref={root} className="flex flex-col gap-4" data-testid="publication-wizard" data-section={open ?? ''}>
       {header({ revision: revision ?? 0, status, submit: submitButton })}
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start">
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start
+        xl:grid-cols-[14rem_minmax(0,1fr)_18.75rem]">
         <aside className="flex flex-col gap-4 lg:sticky lg:top-[calc(var(--qb-sticky-top,4rem)+1rem)]">
           <SectionOutline sections={sections} open={open} onOpen={(key) => openSection(key as DraftSection)} />
           {missing.length > 0 ? (
@@ -1343,6 +1345,14 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
             </SectionCard>
           ))}
         </form>
+        {/* S-5 (board S11): the start page a Taker will open, from the saved draft (S12's panel); beside the sections on
+            the widest screens, after them otherwise. */}
+        {detail && (
+          <div data-testid="publication-draft-aside"
+            className="lg:col-start-2 xl:sticky xl:col-start-auto xl:top-[calc(var(--qb-sticky-top,4rem)+1rem)]">
+            <StartPagePanel publication={detail.publication} draft />
+          </div>
+        )}
       </div>
     </section>
   )

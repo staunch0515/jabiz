@@ -18,11 +18,12 @@ const en = {
       company: '③ Company details',
       review: '④ The operator reviews',
     },
+    // S-5: with no gate to light, step ② is not shown and the rest move up.
+    stepNoGate: { company: '② Company details', review: '③ The operator reviews' },
     sub: {
       verifyNot: 'Not verified yet: {{email}}',
       gate: 'Watch the official video, answer a few questions',
       gatePassed: 'Watch the official video, answer a few questions · passed',
-      gateNone: 'Nothing to light at the moment',
       gateCount: 'Watch the official video, answer {{count}} questions',
       gatePassedCount: 'Watch the official video, answer {{count}} questions · passed',
       company: 'Submit once filled in',
@@ -51,6 +52,7 @@ const en = {
     },
     form: {
       title: '③ Company details',
+      titleNoGate: '② Company details',
       hint: 'The operator reviews these; once approved, the company name, introduction and logo are what Takers see on each of your quizzes (change them later under "{{company}} › Public page").',
       hintNoName: 'The operator reviews these; once approved, the company name, introduction and logo are what Takers see on each of your quizzes (change them later under the public page in the menu under your name).',
       logo: 'Logo',
@@ -92,11 +94,11 @@ const zh: typeof en = {
       company: '③ 公司资料',
       review: '④ 运营商审核',
     },
+    stepNoGate: { company: '② 公司资料', review: '③ 运营商审核' },
     sub: {
       verifyNot: '还没验证：{{email}}',
       gate: '看官方视频，答几道题',
       gatePassed: '看官方视频，答几道题 · 已合格',
-      gateNone: '现在不用点亮',
       gateCount: '看官方视频，答 {{count}} 题',
       gatePassedCount: '看官方视频，答 {{count}} 题 · 已合格',
       company: '填好就提交',
@@ -125,6 +127,7 @@ const zh: typeof en = {
     },
     form: {
       title: '③ 公司资料',
+      titleNoGate: '② 公司资料',
       hint: '运营商据此审核；通过后，公司名、简介、标志就是学者在每个知识问答上看到的（之后在「{{company}} › 公开主页」里改）。',
       hintNoName: '运营商据此审核；通过后，公司名、简介、标志就是学者在每个知识问答上看到的（之后在右上角名字下的「公开主页」里改）。',
       logo: '标志',
@@ -166,11 +169,11 @@ const ja: typeof en = {
       company: '③ 会社情報',
       review: '④ 運営パートナーの審査',
     },
+    stepNoGate: { company: '② 会社情報', review: '③ 運営パートナーの審査' },
     sub: {
       verifyNot: 'まだ確認していません：{{email}}',
       gate: '公式動画を見て、いくつか答える',
       gatePassed: '公式動画を見て、いくつか答える · 合格',
-      gateNone: 'いまは点灯の必要はありません',
       gateCount: '公式動画を見て、{{count}} 問に答える',
       gatePassedCount: '公式動画を見て、{{count}} 問に答える · 合格',
       company: '入力したら提出',
@@ -199,6 +202,7 @@ const ja: typeof en = {
     },
     form: {
       title: '③ 会社情報',
+      titleNoGate: '② 会社情報',
       hint: '運営パートナーはこれをもとに審査します。承認後、会社名・紹介・ロゴは各クイズでテイカーに表示されます（あとで「{{company}} › 公開ページ」で変更できます）。',
       hintNoName: '運営パートナーはこれをもとに審査します。承認後、会社名・紹介・ロゴは各クイズでテイカーに表示されます（あとで右上の名前の下の「公開ページ」で変更できます）。',
       logo: 'ロゴ',

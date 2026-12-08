@@ -60,8 +60,16 @@ class DigitalPrizeIT extends PlayItSupport {
     }
 
     private List<Map<String, Object>> rows(String template, String token, Map<String, Object> params) {
-        return items(template, token, Map.of("params", params, "limit", 200));
+        Map<String, Object> given = new java.util.LinkedHashMap<>(params);
+        // S-5: the counts of claims that wait read them at the client's now.
+        if (AT_TEMPLATES.contains(template)) {
+            given.putIfAbsent("at", clock.instant().toString());
+        }
+        return items(template, token, Map.of("params", given, "limit", 200));
     }
+
+    private static final java.util.Set<String> AT_TEMPLATES = java.util.Set.of("qb.sponsor.prize-queue",
+        "qb.sponsor.prize-queue-counts", "qb.sponsor.publication-prizes", "qb.sponsor.todo", "qb.sponsor.today");
 
     private Map<String, Object> result(String token, String attemptId) {
         return run("QB_ATTEMPT_RESULT", token, body("attemptId", attemptId));

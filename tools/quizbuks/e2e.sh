@@ -18,6 +18,8 @@
 # E2E_CHROMIUM names a preinstalled Chromium instead of Playwright's own. One run at a time on this machine: a second
 # `run` or `first-launch`, from this checkout or another worktree, waits for the first to end (up to
 # QB_E2E_LOCK_WAIT seconds, default 3600; 0 does not wait), so several sessions never build and start it together.
+# Runs on different ports (QB_E2E_PORT, QB_E2E_*_PORT) have their own lock and their own Mailpit containers
+# (quizbuks-e2e-mailpit-<instance>, quizbuks-e2e-merchant-mail-<instance>; QB_E2E_INSTANCE, default QB_E2E_PORT).
 # LOCAL ONLY: administration without a second
 # factor and throwaway keys; never expose this instance.
 set -euo pipefail
@@ -35,6 +37,12 @@ SMTP_PORT=${QB_E2E_SMTP_PORT:-1025}
 MAILPIT_PORT=${QB_E2E_MAILPIT_PORT:-8025}
 MERCHANT_SMTP_PORT=${QB_E2E_MERCHANT_SMTP_PORT:-1026}
 MERCHANT_MAILPIT_PORT=${QB_E2E_MERCHANT_MAILPIT_PORT:-8026}
+# The Mailpit containers are this run's own: named after its instance (the application's port unless given), so runs
+# of other checkouts on other ports never replace or remove each other's mail servers. Each `started-*` file records
+# the container it started, and `stop` removes only those.
+INSTANCE=${QB_E2E_INSTANCE:-$PORT}
+MAILPIT_CONTAINER=quizbuks-e2e-mailpit-$INSTANCE
+MERCHANT_MAIL_CONTAINER=quizbuks-e2e-merchant-mail-$INSTANCE
 DB_HOST=${QB_E2E_DB_HOST:-localhost}
 DB_PORT=${QB_E2E_DB_PORT:-5440}
 DB_NAME=${QB_E2E_DB_NAME:-quizbuks_e2e}
@@ -190,10 +198,10 @@ mailpits() {
   if ! listening "$SMTP_PORT" || ! listening "$MAILPIT_PORT"; then
     need docker "no Mailpit on ports $SMTP_PORT/$MAILPIT_PORT; start one or set QB_E2E_SMTP_PORT/QB_E2E_MAILPIT_PORT"
     say "starting Mailpit (mail at http://localhost:$MAILPIT_PORT)"
-    docker rm -f quizbuks-e2e-mailpit >/dev/null 2>&1 || true
-    docker run -d --name quizbuks-e2e-mailpit -p "127.0.0.1:$SMTP_PORT:1025" -p "127.0.0.1:$MAILPIT_PORT:8025" \
+    docker rm -f "$MAILPIT_CONTAINER" >/dev/null 2>&1 || true
+    docker run -d --name "$MAILPIT_CONTAINER" -p "127.0.0.1:$SMTP_PORT:1025" -p "127.0.0.1:$MAILPIT_PORT:8025" \
       "$MAILPIT_IMAGE" >/dev/null
-    touch "$STATE/started-mailpit"
+    echo "$MAILPIT_CONTAINER" > "$STATE/started-mailpit"
   fi
   if ! listening "$MERCHANT_SMTP_PORT" || ! listening "$MERCHANT_MAILPIT_PORT"; then
     need docker "no merchant Mailpit on ports $MERCHANT_SMTP_PORT/$MERCHANT_MAILPIT_PORT; set QB_E2E_MERCHANT_*"
@@ -204,12 +212,12 @@ mailpits() {
         -keyout "$STATE/merchant-mail/key.pem" -out "$STATE/merchant-mail/cert.pem" 2>/dev/null
       chmod 644 "$STATE/merchant-mail/key.pem" "$STATE/merchant-mail/cert.pem"
     fi
-    docker rm -f quizbuks-e2e-merchant-mail >/dev/null 2>&1 || true
-    docker run -d --name quizbuks-e2e-merchant-mail -p "127.0.0.1:$MERCHANT_SMTP_PORT:1025" \
+    docker rm -f "$MERCHANT_MAIL_CONTAINER" >/dev/null 2>&1 || true
+    docker run -d --name "$MERCHANT_MAIL_CONTAINER" -p "127.0.0.1:$MERCHANT_SMTP_PORT:1025" \
       -p "127.0.0.1:$MERCHANT_MAILPIT_PORT:8025" -v "$STATE/merchant-mail:/certs:ro" \
       -e MP_SMTP_TLS_CERT=/certs/cert.pem -e MP_SMTP_TLS_KEY=/certs/key.pem -e MP_SMTP_AUTH_ACCEPT_ANY=1 \
       "$MAILPIT_IMAGE" >/dev/null
-    touch "$STATE/started-merchant-mail"
+    echo "$MERCHANT_MAIL_CONTAINER" > "$STATE/started-merchant-mail"
   fi
   for port in "$MAILPIT_PORT" "$MERCHANT_MAILPIT_PORT"; do
     for _ in $(seq 30); do curl -sf "localhost:$port/api/v1/info" >/dev/null && break; sleep 1; done
@@ -344,7 +352,13 @@ stop() {
     rm -f "$STATE/$name.pid"
   done
   for name in mailpit merchant-mail; do
-    if [[ -f $STATE/started-$name ]]; then docker rm -f "quizbuks-e2e-$name" >/dev/null; rm "$STATE/started-$name"; say "stopped $name"; fi
+    # The container this state directory started (a file from before the names had an instance is empty: the old
+    # fixed name, which that run started).
+    if [[ -f $STATE/started-$name ]]; then
+      container=$(cat "$STATE/started-$name")
+      docker rm -f "${container:-quizbuks-e2e-$name}" >/dev/null || true
+      rm "$STATE/started-$name"; say "stopped $name"
+    fi
   done
   if [[ -f $STATE/started-db ]]; then "${COMPOSE[@]}" stop db >/dev/null; rm "$STATE/started-db"; say "stopped PostgreSQL (data kept)"; fi
   # A kept run's lock goes with its application; a run that is ending gives its own back on exit.

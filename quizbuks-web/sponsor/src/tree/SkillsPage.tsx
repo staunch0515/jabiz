@@ -13,7 +13,7 @@ import {
   type VersionStatus,
 } from '../qb/tree/api'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
-import { MAP_PATH } from '../shell/paths'
+import { MAP_PATH, NEW_PARAM } from '../shell/paths'
 import { afterSave, referrers, saveInputOf, withNewNode, withoutNode, type Draft, type DraftNode } from './draft'
 import { NodePanel, shown, withText } from './NodePanel'
 import { SkillCanvas } from './SkillCanvas'
@@ -81,6 +81,16 @@ export function SkillsPage() {
     navigate(`${MAP_PATH}?map=${encodeURIComponent(map.treeId)}`)
   }
   const atLimit = max != null && own.length >= max
+  // S-5 (board S6a 「＋ 新建 › 技能」): arriving with ?new=1 makes one new map, as 「＋ 再建一张图」 does, once the maps
+  // are read; the address drops the parameter at once, so a reload makes no second one. At the limit nothing is made.
+  const asked = params.get(NEW_PARAM) === '1'
+  const made = useRef(false)
+  useEffect(() => {
+    if (!asked || !maps.isSuccess || max === undefined || made.current) return
+    made.current = true
+    navigate(MAP_PATH, { replace: true })
+    if (!atLimit) create.mutate()
+  }, [asked, maps.isSuccess, max, atLimit, create])
   // S-4 (S13 「茶山 · 32 个点」): a tab counts the points of the version its editor opens (the draft being changed, else
   // the one in effect), the same read as the editor's; the list's count until it is read.
   const startNodes = useQueries({ queries: own.map((map) => {

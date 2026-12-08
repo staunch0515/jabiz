@@ -58,11 +58,19 @@ async function addWord(page: Page, code: string, english: string) {
   return row
 }
 
-/** Picks a word of the list by its English name in a topics field's combobox (`<testId>-word`). */
+/**
+ * Picks a word of the list by its English name in a topics field's combobox (`<testId>-word`), and waits until the
+ * list's popover has gone. As it goes it gives the focus back to its button, scrolling the page to it: a page check
+ * started before that (axe, which first puts the page at its top) was scrolled back under its feet and found the
+ * cover's library button partly under the sticky head (CI, #952: 6 px of it left, scrollY 0 → 567).
+ */
 async function pickWord(page: Page, testId: string, english: string) {
   await page.getByTestId(`${testId}-word`).click()
   await page.getByPlaceholder('Search topics').fill(english)
   await page.getByRole('option', { name: english, exact: true }).click()
+  await expect(page.locator('[data-slot="popover-content"]')).toHaveCount(0)
+  // The focus scope gives the focus back in a task after it unmounts.
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)))
 }
 
 /** The cards the home lists for this run's search. */

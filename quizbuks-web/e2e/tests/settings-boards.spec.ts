@@ -164,9 +164,9 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
     const mail = await mailTo(request, email, /./)
     const link = linkIn(mail.text, '/auth/email-link')
     await page.goto(link.pathname + link.search)
-    await page.getByTestId('complete-sign-up-name').fill('林小满')
-    await page.getByTestId('complete-sign-up').locator('button[type="submit"]').click()
+    // T3 (board ㉟b at the link): the name asked once, with where one lives and the texts.
     await expect(page.getByTestId('welcome')).toBeVisible()
+    await page.getByTestId('profile-name').fill('林小满')
     await expect(page.getByTestId('profile-country')).toBeVisible()
     if (await page.getByTestId('profile-terms').count()) await page.getByTestId('profile-terms').click()
     await page.getByTestId('profile-save').click()

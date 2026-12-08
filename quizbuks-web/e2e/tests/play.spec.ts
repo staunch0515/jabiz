@@ -9,7 +9,7 @@ import {
   test,
   unique,
   setAppearance,
-  takerArea,
+  openTakerArea,
 } from './support'
 import { fundedSponsor, searchQuizzes, taker, untilLive } from './play'
 import { reviewerFor } from './operators'
@@ -223,7 +223,7 @@ for (const appearance of ['light', 'dark'] as const) {
     // The attempt is over: its play page leads to the result, and the publication offers no second try.
     await page.goto(attemptUrl)
     await expect(page).toHaveURL(/\/result\/[^/]+$/)
-    await takerArea(page, 'history').click()
+    await openTakerArea(page, 'history')
     const row = page.getByTestId('history-row').filter({ hasText: seeded.name })
     await expect(row).toHaveAttribute('data-category', 'PASSED')
     await expect(row.getByTestId('history-state')).toContainText('to be paid')

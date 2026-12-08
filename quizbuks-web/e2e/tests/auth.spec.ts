@@ -42,13 +42,10 @@ test('a Taker continues with the address, finishes signing up at the mailed link
   const link = linkIn(mail.text, '/auth/email-link')
   expect(link.pathname).toBe('/taker/auth/email-link')
   await page.goto(link.pathname + link.search)
-  await expect(page.getByTestId('complete-sign-up-note')).toContainText(/accept these/i)
-  await page.getByTestId('complete-sign-up-name').fill('Mei')
-  await page.getByTestId('complete-sign-up').locator('button[type="submit"]').click()
-
-  // Registration's second step: the profile, starting from the sign-up name and the browser's country (en-US).
-  await expect(page).toHaveURL(/\/welcome$/)
-  await expect(page.getByTestId('profile-name')).toHaveValue('Mei')
+  // T3 (board ㉟b at the link; D91): signing up's last step is the welcome step: the name asked once, the country
+  // the browser's (en-US).
+  await expect(page.getByTestId('welcome')).toBeVisible()
+  await page.getByTestId('profile-name').fill('Mei')
   await expect(page.getByTestId('profile-country')).toContainText('United States')
   // The city from its sheet (Q121f, board ㉟d), found by its name in the country's list.
   await page.getByTestId('profile-city-other').click()
