@@ -5,7 +5,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
   EnvironmentBadge,
   Sheet,
@@ -21,7 +20,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { QUIZZES_PATH } from '../content/paths'
 import { SPONSOR } from '../messages'
-import { ImportQuizButton } from '../content/QuizTransfer'
 import { NEW_PUBLICATION, publicationPath } from '../publishing/paths'
 import { navigate } from '../qb/router'
 import { bottomBarAreas, COMPANY_AREA, placeOf, rootOf, shownTabs, tabRoot, TOP_AREAS, type ShellState } from './areas'
@@ -70,7 +68,6 @@ export function SponsorShell({ path, state, sponsorName, displayName, unread, on
 }) {
   const { t } = useTranslation(SPONSOR)
   const mobile = useIsMobile()
-  const importQuiz = useRef<{ open: () => void }>(null)
   const content = useRef<HTMLDivElement>(null)
   const shownRoute = useRef(path)
   useStickyTop()
@@ -110,12 +107,6 @@ export function SponsorShell({ path, state, sponsorName, displayName, unread, on
             <span className="text-muted-foreground text-[13px]">{t(`shell.create.hints.${item.key}`)}</span>
           </DropdownMenuItem>
         ))}
-        <DropdownMenuSeparator />
-        {/* Opens the file box in the same click (a browser opens it only from a person's action). */}
-        <DropdownMenuItem data-testid="global-create-import-quiz" className="px-3 py-2.5 text-[0.9375rem]"
-          onSelect={() => importQuiz.current?.open()}>
-          {t('shell.create.import-quiz')}
-        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -161,7 +152,6 @@ export function SponsorShell({ path, state, sponsorName, displayName, unread, on
             // 1rem inset above the bottom menu), so a panel's last buttons can be reached.
             mobile && 'pb-[calc(var(--bottom-bar-height)+env(safe-area-inset-bottom)+6rem)]')}>
           {children}
-          <ImportQuizButton opener={importQuiz} />
         </main>
         {mobile && bottom.length > 0 && (
           <BottomBar label={t('shell.bottomMenu')} isActive={isActive}

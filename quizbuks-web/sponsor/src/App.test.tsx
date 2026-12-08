@@ -703,11 +703,11 @@ describe('a signed-in Sponsor', () => {
     render(<App />)
     await waitFor(() => expect(window.location.pathname).toBe('/home'))
     await userEvent.click(await screen.findByTestId('global-create'))
-    // Board S6a (S-5): 知识问答 · 发布 · 通知 · 技能 · 成就, each with a line, then importing a quiz (kept, off the board).
+    // Board S6a (S-5): 知识问答 · 发布 · 通知 · 技能 · 成就, each with a line; nothing else (importing a quiz is S8's).
     const create = await screen.findByRole('menu')
     expect(within(create).getAllByRole('menuitem').map((item) => item.getAttribute('data-testid'))).toEqual([
       'global-create-quiz', 'global-create-publication', 'global-create-notice', 'global-create-skill',
-      'global-create-achievement', 'global-create-import-quiz'])
+      'global-create-achievement'])
     expect(within(create).getByTestId('global-create-notice')).toHaveTextContent(/^Notice/)
     expect(within(create).getByTestId('global-create-skill')).toHaveTextContent('Another map of skills for Takers to light')
     expect(screen.queryByTestId('global-create-import-settings')).toBeNull()

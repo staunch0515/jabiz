@@ -82,6 +82,8 @@ test.describe('S-5: one figure, one source, on the Sponsor pages (zh)', () => {
     const cash = page.getByTestId('company-method-SPONSOR_CASH')
     await expect(cash.getByTestId('company-method-SPONSOR_CASH-go')).toHaveCount(0)
     await expect(cash.getByTestId('company-method-SPONSOR_CASH-none')).toHaveText('运营商还没出这项挑战')
+    // 「未开通 · 运营商还没出这项挑战」: 未开通 in the warning ink, the note grey.
+    await expect(cash.getByTestId('company-method-SPONSOR_CASH-closed')).toHaveClass(/text-warning/)
     await shots(page, 'S30-company', async () => {
       await expect(page.getByTestId('company-setup-count')).toBeVisible()
     })
@@ -95,6 +97,10 @@ test.describe('S-5: one figure, one source, on the Sponsor pages (zh)', () => {
     await expect(preview.getByTestId('s33-preview-challenge')).toContainText(/\d+月\d+日 \d\d:\d\d 截止$/)
     await page.goto('/sponsor/publications')
     await expect(page.getByTestId('publication-filter-live-count')).toHaveText('1')
+    // S10's draft row (冷泡入门, no condition): what is left does not name 受众.
+    const draftLeft = page.getByTestId('publication-answered').filter({ hasText: '还差' })
+    await expect(draftLeft.first()).toBeVisible()
+    await expect(draftLeft.filter({ hasText: '受众' })).toHaveCount(0)
     await page.goto('/sponsor/company/page')
     await shots(page, 'S33-page', async () => {
       await expect(page.getByTestId('s33-preview-challenge')).toHaveCount(1)
@@ -104,7 +110,7 @@ test.describe('S-5: one figure, one source, on the Sponsor pages (zh)', () => {
     await page.goto('/sponsor/home')
     await page.getByTestId('global-create').click()
     const create = page.getByRole('menu')
-    await expect(create.getByRole('menuitem')).toHaveCount(6)
+    await expect(create.getByRole('menuitem')).toHaveCount(5)
     await expect(create.getByTestId('global-create-notice')).toContainText('通知')
     await expect(create.getByTestId('global-create-skill')).toContainText('技能')
     await expect(create.getByTestId('global-create-achievement')).toContainText('成就')
@@ -131,6 +137,10 @@ test.describe('S-5: one figure, one source, on the Sponsor pages (zh)', () => {
     await expect(aside.getByTestId('start-page-panel-time')).toHaveText('时间还没设')
     await expect(aside.getByTestId('start-page-panel-prize')).toHaveText('奖励还没设')
     await expect(aside.getByTestId('start-page-panel-note')).toHaveText('对应学者端 ② 开始答题页')
+    // 谁能看、谁能答 with no condition (saved without regions): 「所有学者」, ✓, and not in 「还差」 (board S11).
+    await expect(page.getByTestId('outline-audience').getByRole('img')).toHaveAccessibleName('已完成')
+    await expect(page.getByTestId('publication-todo')).toContainText('还差')
+    await expect(page.getByTestId('publication-todo')).not.toContainText('受众')
     await shots(page, 'S11-draft', async () => {
       await expect(page.getByTestId('start-page-panel')).toBeVisible()
     })

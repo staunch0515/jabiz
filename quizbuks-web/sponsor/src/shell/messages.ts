@@ -44,7 +44,6 @@ const en = {
       notice: 'Notice',
       skill: 'Skill map',
       achievement: 'Achievement',
-      'import-quiz': 'Import a quiz from a file',
       hints: {
         quiz: 'Write a set of questions',
         publication: 'Pick a quiz, set the dates and the rewards',
@@ -122,7 +121,6 @@ const zh: typeof en = {
       notice: '通知',
       skill: '技能',
       achievement: '成就',
-      'import-quiz': '从文件导入知识问答',
       hints: {
         quiz: '写一套题',
         publication: '选一个知识问答，定时间和奖励',
@@ -202,7 +200,6 @@ const ja: typeof en = {
       notice: 'お知らせ',
       skill: 'スキル',
       achievement: '実績',
-      'import-quiz': 'ファイルからクイズを読み込む',
       hints: {
         quiz: '問題をひとそろい書く',
         publication: 'クイズを選び、期間と報酬を決める',

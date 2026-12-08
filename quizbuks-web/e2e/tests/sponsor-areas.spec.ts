@@ -80,10 +80,10 @@ test('the top row of areas, the name\'s menu, the bottom menu and drawer on a ph
   await expect(page).toHaveURL(/\/sponsor\/quizzes\?new=1$/)
   await expect(page.getByTestId('new-quiz-dialog')).toBeVisible()
   await page.keyboard.press('Escape')
-  // ... and importing a quiz from a file asks for the file within the same click (S1, board D0).
+  // Importing a quiz from a file is S8's (the quiz list's head), not ＋新建's (board S6a, S-5).
+  await page.goto('/sponsor/quizzes')
   const chooser = page.waitForEvent('filechooser')
-  await page.getByTestId('global-create').click()
-  await page.getByTestId('global-create-import-quiz').click()
+  await page.getByTestId('quiz-import').click()
   await chooser
 
   // A phone: the bottom menu of the parameter's areas (the declared value) and the drawer with every area.

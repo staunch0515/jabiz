@@ -303,14 +303,17 @@ function MethodsTable() {
                           : t('company.profile.methods.open')}
                       </span>
                     ) : (
-                      <span className="flex flex-wrap items-center gap-3" data-testid={`company-method-${method}-state`}>
-                        <span className="text-muted-foreground">{t('company.profile.methods.closed')}</span>
+                      <span className="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid={`company-method-${method}-state`}>
+                        {/* Board S30: 未开通 in the warning ink (#8a3b00 as the theme's warning); the note stays grey. */}
+                        <span className="text-warning" data-testid={`company-method-${method}-closed`}>
+                          {t('company.profile.methods.closed')}</span>
                         {challenges.data && (challengeOpens(challenges.data, method) ? (
                           <Link to={CHALLENGES_PATH} className="text-primary font-semibold underline-offset-4 hover:underline"
                             data-testid={`company-method-${method}-go`}>{t('company.profile.methods.go')}</Link>
                         ) : (
-                          <span className="text-muted-foreground" data-testid={`company-method-${method}-none`}>
-                            {t('company.profile.methods.noChallenge')}</span>
+                          // 「未开通 · 运营商还没出这项挑战」
+                          <span className="text-muted-foreground -ml-1.5 before:mr-1.5 before:content-['·']"
+                            data-testid={`company-method-${method}-none`}>{t('company.profile.methods.noChallenge')}</span>
                         ))}
                       </span>
                     )}
