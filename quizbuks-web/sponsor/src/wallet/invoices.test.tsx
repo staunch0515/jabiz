@@ -1,7 +1,6 @@
 import { configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
-import { render, screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { render, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import '../messages'
@@ -36,10 +35,6 @@ interface Server {
 const WALLET = { balance: '2000', held: '0', pendingCount: 0, pendingAmount: '0', toppedUp: '6000', takenBack: '0',
   topUpCount: 1, spent: '1000', cashBalance: '4000', cashHeld: '0', unpaidTotal: '1100', unpaidCount: 1,
   overdueCount: 0, billingMode: 'PREPAID', creditLimit: '0' }
-const CREDIT_NOTE = { creditNoteId: 'cn1', creditNoteNo: 'QBC-2026-00001', invoiceNo: 'QBF-2026-00001',
-  publicationId: 'p1', reason: 'AUDIENCE_UNUSED', endReason: 'WITHDRAWN', usedDays: 3, amount: '400', tax: '40', total: '440',
-  refundedCash: '100', refundedCredit: '340', voidedCredit: '40', used: '0', creditLeft: '340',
-  issuedAt: '2026-11-05T00:00:00Z', documentNo: null }
 const INVOICE = { invoiceId: 'i1', invoiceNo: 'QBF-2026-00001', period: '2026-01', billingMode: 'PREPAID',
   amount: '1000', tax: '100', total: '1100', paidAmount: '0', creditApplied: '0', status: 'OPEN', issuedAt: '2026-01-02T00:00:00Z', dueOn: '2026-02-01',
   paidAt: null, documentRunId: null }
@@ -128,202 +123,9 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
-describe("the platform's invoices", () => {
-  it('shows the invoices unpaid and how the platform bills, all through formatKudos', async () => {
-    server()
-    window.history.replaceState(null, '', '/money/bills')
-    render(<App />)
-    const billing = await screen.findByTestId('wallet-billing')
-    expect(billing).toHaveAttribute('data-mode', 'PREPAID')
-    expect(billing).toHaveTextContent('1,100 Kudos (invoices: 1)')
-    expect(billing).toHaveTextContent('Taken from the cash account when charged')
-    expect(screen.getByTestId('wallet-unpaid')).toHaveTextContent('unpaid invoices of 1,100 Kudos')
-    const row = (await screen.findAllByTestId('invoice-row'))[0]
-    expect(row).toHaveAttribute('data-status', 'OPEN')
-    expect(within(row).getByTestId('invoice-row-number')).toHaveTextContent('QBF-2026-00001')
-    expect(within(row).getByTestId('invoice-row-total')).toHaveTextContent('1,100 Kudos')
-    expect(within(row).getByTestId('invoice-row-status')).toHaveTextContent('Open')
-    expect(screen.getByTestId('wallet-invoices').textContent).not.toMatch(/JPY|yen|円/)
-    await expectAccessible(screen.getByTestId('bills'))
-  })
-
-  it('warns of an overdue invoice and shows the credit of a monthly-billed Sponsor', async () => {
-    server({ wallet: { ...WALLET, overdueCount: 1, billingMode: 'POSTPAID', creditLimit: '20000' },
-      invoices: [{ ...INVOICE, status: 'OVERDUE', billingMode: 'POSTPAID' }] })
-    window.history.replaceState(null, '', '/money/bills')
-    render(<App />)
-    expect(await screen.findByTestId('wallet-overdue')).toHaveTextContent('overdue: 1')
-    const billing = screen.getByTestId('wallet-billing')
-    expect(billing).toHaveAttribute('data-mode', 'POSTPAID')
-    expect(billing).toHaveTextContent('Credit limit')
-    expect(billing).toHaveTextContent('20,000 Kudos')
-    expect((await screen.findAllByTestId('invoice-row'))[0]).toHaveAttribute('data-status', 'OVERDUE')
-  })
-
-  it('pays an open invoice from the cash account, and downloads its document as kept', async () => {
-    const { processCalls } = server()
-    URL.createObjectURL = vi.fn(() => 'blob:invoice')
-    URL.revokeObjectURL = vi.fn()
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
-    window.history.replaceState(null, '', '/money/bills')
-    const user = userEvent.setup()
-    render(<App />)
-    const row = (await screen.findAllByTestId('invoice-row'))[0]
-    await user.click(within(row).getByTestId('invoice-row-pay'))
-    expect(await screen.findByTestId('invoice-notice')).toHaveTextContent('Invoice QBF-2026-00001 paid. Cash: 2,900 Kudos.')
-    expect(processCalls()[0]).toEqual({ path: '/api/processes/QB_FEE_INVOICE_PAY/latest', body: { invoiceId: 'i1' } })
-    await user.click(within((await screen.findAllByTestId('invoice-row'))[0]).getByTestId('invoice-row-document'))
-    await waitFor(() => expect(click).toHaveBeenCalled())
-    expect(processCalls()[1]).toEqual({ path: '/api/processes/QB_FEE_INVOICE_DOCUMENT/latest',
-      body: { invoiceId: 'i1', language: 'en' } })
-    expect(click.mock.contexts[0]).toHaveProperty('download', 'QBF-2026-00001.pdf')
-  })
-
-  it('pays the fees not invoiced yet early, from the cash account', async () => {
-    const { processCalls } = server({ wallet: { ...WALLET, unpaidTotal: '0', unpaidCount: 0, billingMode: 'POSTPAID',
-      creditLimit: '20000', uninvoicedTotal: '2200' }, invoices: [] })
-    window.history.replaceState(null, '', '/money/bills')
-    const user = userEvent.setup()
-    render(<App />)
-    const billing = await screen.findByTestId('wallet-billing')
-    expect(billing).toHaveTextContent('Not invoiced yet')
-    expect(billing).toHaveTextContent('2,200 Kudos')
-    expect(screen.queryByTestId('wallet-unpaid')).not.toBeInTheDocument()
-    await user.click(screen.getByTestId('invoice-pay-early'))
-    expect(await screen.findByTestId('invoice-notice')).toHaveTextContent('Paid 2,200 Kudos early (invoices: 2). Cash: 1,800 Kudos.')
-    expect(processCalls()[0]).toEqual({ path: '/api/processes/QB_FEE_PAY_EARLY/latest', body: {} })
-  })
-
-  it('cannot pay early what the cash does not cover', async () => {
-    server({ wallet: { ...WALLET, cashBalance: '500', uninvoicedTotal: '2200' } })
-    window.history.replaceState(null, '', '/money/bills')
-    render(<App />)
-    const button = await screen.findByTestId('invoice-pay-early')
-    expect(button).toBeDisabled()
-    expect(button).toHaveTextContent('the platform fee account has 500 Kudos')
-  })
-
-  it('pays in part what the account has (F-M1), and nothing from an empty account', async () => {
-    const { processCalls } = server({ wallet: { ...WALLET, cashBalance: '300', feeCreditBalance: '200' },
-      pay: { status: 200, body: { output: { invoiceId: 'i1', invoiceNo: 'QBF-2026-00001', status: 'PARTIAL',
-        total: 1100, cashBalance: 0, paidAmount: 500, paidNow: 500 } } } })
-    window.history.replaceState(null, '', '/money/bills')
-    const user = userEvent.setup()
-    render(<App />)
-    const row = (await screen.findAllByTestId('invoice-row'))[0]
-    const pay = within(row).getByTestId('invoice-row-pay')
-    expect(pay).toBeEnabled()
-    expect(pay).toHaveAttribute('data-covered', 'false')
-    expect(pay).toHaveTextContent('Pay 500 Kudos now (in part)')
-    await user.click(pay)
-    expect(await screen.findByTestId('invoice-notice'))
-      .toHaveTextContent('Paid 500 Kudos of invoice QBF-2026-00001; 600 Kudos still to pay.')
-    expect(processCalls()[0]).toEqual({ path: '/api/processes/QB_FEE_INVOICE_PAY/latest', body: { invoiceId: 'i1' } })
-  })
-
-  it('cannot pay an invoice from an empty account', async () => {
-    server({ wallet: { ...WALLET, cashBalance: '0' } })
-    window.history.replaceState(null, '', '/money/bills')
-    render(<App />)
-    const row = (await screen.findAllByTestId('invoice-row'))[0]
-    expect(within(row).getByTestId('invoice-row-pay')).toBeDisabled()
-    expect(within(row).getByTestId('invoice-row-pay')).toHaveTextContent('the platform fee account has 0 Kudos')
-  })
-
-  it('shows a partly paid invoice with what is paid of it', async () => {
-    server({ invoices: [{ ...INVOICE, status: 'PARTIAL', paidAmount: '500' }] })
-    window.history.replaceState(null, '', '/money/bills')
-    render(<App />)
-    const row = (await screen.findAllByTestId('invoice-row'))[0]
-    expect(row).toHaveAttribute('data-status', 'PARTIAL')
-    expect(within(row).getByTestId('invoice-row-paid')).toHaveTextContent('500 Kudos')
-  })
-})
-
-describe('what an invoice was paid with (F-M13)', () => {
-  it('opens under the row, with the prepayment\'s granted credit named and what is still owed', async () => {
-    server({ invoices: [{ ...INVOICE, status: 'PARTIAL', paidAmount: '500', issuedOn: '2026-01-02' }] })
-    window.history.replaceState(null, '', '/money/bills')
-    render(<App />)
-    const row = (await screen.findAllByTestId('invoice-row'))[0]
-    await userEvent.click(within(row).getByRole('button', { name: /expand row/i }))
-    const sources = await screen.findByTestId('invoice-sources')
-    expect(sources).toHaveTextContent('Granted credit')
-    expect(sources).toHaveTextContent('200 Kudos')
-    expect(sources).toHaveTextContent('Prepayment')
-    expect(sources).toHaveTextContent('of which granted credit: 100 Kudos')
-    expect(sources).toHaveTextContent('Still owed')
-    expect(sources).toHaveTextContent('600 Kudos')
-    await expectAccessible()
-  })
-
-  it('says so when the details of how it was paid are not available, and shows only what the invoice itself says', async () => {
-    server({ invoices: [{ ...INVOICE, status: 'PAID', paidAmount: '1100' }], sources: { sourceGift: null,
-      sourcePrepayment: null, sourcePrepaymentGift: null, sourceCash: null, sourceCreditNote: '0', sourceUnpaid: '0' } })
-    window.history.replaceState(null, '', '/money/bills')
-    render(<App />)
-    const row = (await screen.findAllByTestId('invoice-row'))[0]
-    await userEvent.click(within(row).getByRole('button', { name: /expand row/i }))
-    const sources = await screen.findByTestId('invoice-sources')
-    expect(within(sources).getByTestId('invoice-sources-unavailable')).toBeInTheDocument()
-    expect(sources).not.toHaveTextContent('Granted credit')
-    expect(sources).toHaveTextContent('Still owed')
-  })
-
-  it('says when a voided invoice was voided, and keeps its original to download once it was issued', async () => {
-    server({ invoices: [
-      { ...INVOICE, invoiceId: 'v1', invoiceNo: 'QBF-2026-00009', status: 'VOID', voidedAt: '2026-02-03T05:00:00Z',
-        documentRunId: 'd1' },
-      { ...INVOICE, invoiceId: 'v2', invoiceNo: 'QBF-2026-00010', status: 'VOID', voidedAt: '2026-02-03T05:00:00Z',
-        documentRunId: null }] })
-    window.history.replaceState(null, '', '/money/bills')
-    render(<App />)
-    const rows = await screen.findAllByTestId('invoice-row')
-    expect(within(rows[0]).getByTestId('invoice-row-voided-on')).toHaveTextContent(/Voided on/)
-    expect(within(rows[0]).getByTestId('invoice-row-document')).toBeInTheDocument()
-    // None was issued before: none is offered (the server refuses a new one).
-    expect(within(rows[1]).queryByTestId('invoice-row-document')).toBeNull()
-  })
-})
-
+// S-3 (board S28): the invoices table, paying early and the credit notes' table left the money area; the bills are
+// one row a month on the accounts page (money/bills.test.tsx).
 describe('credit notes (F-M7)', () => {
-  it('shows what credit notes paid of an invoice, and what is still owed on the button', async () => {
-    server({ wallet: { ...WALLET, cashBalance: '300', feeCreditBalance: '0' },
-      invoices: [{ ...INVOICE, status: 'PARTIAL', paidAmount: '200', creditApplied: '700' }] })
-    window.history.replaceState(null, '', '/money/bills')
-    render(<App />)
-    const row = (await screen.findAllByTestId('invoice-row'))[0]
-    expect(within(row).getByTestId('invoice-row-credit-applied')).toHaveTextContent('Paid by credit notes: 700 Kudos')
-    // 1,100 less 700 by credit notes and 200 paid leaves 200: the 300 in the account covers it.
-    expect(within(row).getByTestId('invoice-row-pay')).toHaveAttribute('data-covered', 'true')
-  })
-
-  it('lists the credit notes and downloads a credit note document as kept', async () => {
-    const { processCalls } = server({ creditNotes: [CREDIT_NOTE] })
-    URL.createObjectURL = vi.fn(() => 'blob:credit-note')
-    URL.revokeObjectURL = vi.fn()
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
-    window.history.replaceState(null, '', '/money/bills')
-    const user = userEvent.setup()
-    render(<App />)
-    const section = await screen.findByTestId('wallet-credit-notes')
-    const row = (await within(section).findAllByTestId('credit-note-row'))[0]
-    expect(row).toHaveAttribute('data-reason', 'AUDIENCE_UNUSED')
-    expect(within(row).getByTestId('credit-note-number')).toHaveTextContent('QBC-2026-00001')
-    expect(within(row).getByTestId('credit-note-total')).toHaveTextContent('440 Kudos')
-    expect(within(row).getByTestId('credit-note-given-back')).toHaveTextContent(
-      'Cash 100 Kudos, credit 340 Kudos · of which 40 Kudos voided, past its date')
-    expect(within(row).getByTestId('credit-note-left')).toHaveTextContent('340 Kudos')
-    expect(row).toHaveTextContent('Audience fee of unused days')
-    expect(section.textContent).not.toMatch(/JPY|yen|円/)
-    await user.click(within(row).getByTestId('credit-note-document'))
-    await waitFor(() => expect(click).toHaveBeenCalled())
-    expect(processCalls()[0]).toEqual({ path: '/api/processes/QB_FEE_CREDIT_NOTE_DOCUMENT/latest',
-      body: { creditNoteId: 'cn1', language: 'en' } })
-    expect(click.mock.contexts[0]).toHaveProperty('download', 'QBC-2026-00001.pdf')
-    await expectAccessible(screen.getByTestId('bills'))
-  })
-
   it('shows the credit of credit notes on the fee account only while there is some', async () => {
     server({ wallet: { ...WALLET, creditNoteCredit: '340' } })
     window.history.replaceState(null, '', '/money/account')
