@@ -466,6 +466,22 @@ describe('㉖e ㉖f Deleting without a password', () => {
     expect(screen.queryByTestId('account-deletion-start')).toBeNull()
   })
 
+  it('says so as ㉖b does when the account cannot be deleted here, or the status did not come', async () => {
+    serve({ '/api/auth/me': () => json(200, { ...ME, passwordSet: false }),
+      '/api/auth/account/deletion': () => json(200, { available: false, pending: null, notices: [] }) })
+    window.history.replaceState(null, '', '/account/delete')
+    const { unmount } = render(<App />)
+    expect(await screen.findByTestId('account-deletion-unavailable')).toBeInTheDocument()
+    expect(screen.queryByTestId('deletion-mail-send')).toBeNull()
+    unmount()
+
+    serve({ '/api/auth/me': () => json(200, { ...ME, passwordSet: false }),
+      '/api/auth/account/deletion': () => json(503, { type: 'about:blank', status: 503, title: 'Unavailable' }) })
+    render(<App />)
+    expect(await screen.findByTestId('account-deletion-error')).toBeInTheDocument()
+    expect(screen.queryByTestId('deletion-mail-send')).toBeNull()
+  })
+
   it('once asked by the link, shows ㉖c like any other request', async () => {
     serve({
       '/api/auth/me': () => json(200, { ...ME, passwordSet: false }),

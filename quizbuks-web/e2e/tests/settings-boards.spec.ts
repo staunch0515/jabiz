@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { accessibleInBoth, address, expect, expectAccessible, linkIn, mailTo, prepareQuizbuks, setAppearance, setDark, signIn, test, verifiedUser } from './support'
+import { accessibleInBoth, address, expect, expectAccessible, linkIn, mailHtml, mailsTo, mailTo, prepareQuizbuks, setAppearance, setDark, signIn, test, verifiedUser } from './support'
 import { taker } from './play'
 
 /*
@@ -233,11 +233,7 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
     await page.getByTestId('continue-email').fill(email)
     await page.getByTestId('continue-form').locator('button[type="submit"]').click()
     await expect(page.getByTestId('continue-link-sent')).toBeVisible()
-    await expect.poll(async () => {
-      const search = await request.get(`${process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025'}/api/v1/search`,
-        { params: { query: `to:"${email}"` } })
-      return ((await search.json()).messages ?? []).length
-    }).toBeGreaterThan(1)
+    await expect.poll(async () => (await mailsTo(request, email)).length).toBeGreaterThan(1)
     const signInLink = linkIn((await mailTo(request, email, /./)).text, '/auth/email-link')
     await page.goto(signInLink.pathname + signInLink.search)
     // The link's page signs in on a press (a mail scanner opening it signs nobody in).
@@ -291,9 +287,7 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
 
     // The mail the platform sends (its template, in the account's language), and its link: ㉖d's page, which asks.
     const mail = await mailTo(request, email, /删除你的账号/)
-    const mailpit = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025'
-    const found = await (await request.get(`${mailpit}/api/v1/search`, { params: { query: `to:"${email}" subject:"删除你的账号"` } })).json()
-    const html = (await (await request.get(`${mailpit}/api/v1/message/${found.messages[0].ID}`)).json()).HTML as string
+    const html = await mailHtml(request, (await mailsTo(request, email)).find((m) => m.Subject === mail.subject)!.ID)
     const letter = await page.context().newPage()
     await letter.setContent(html)
     await shot(letter, '㉖f the mail', '26f-mail-390.png', true)

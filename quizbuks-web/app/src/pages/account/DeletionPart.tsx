@@ -43,7 +43,9 @@ const BLOCK = [
 export function DeletionPart() {
   const { t, i18n } = useTranslation(APP)
   const queryClient = useQueryClient()
-  const deletion = useQuery({ queryKey: DELETION_QUERY, queryFn: getAccountDeletion, retry: false })
+  // Read again on coming back to the page: a request asked through the mailed link (㉖e ㉖f) shows as ㉖c.
+  const deletion = useQuery({ queryKey: DELETION_QUERY, queryFn: getAccountDeletion, retry: false,
+    refetchOnWindowFocus: 'always' })
   const { email, passwordSet } = useAuth()
   const [loaded, setNotices] = useState<readonly AccountDeletionNotice[]>([])
   const shown = useRef<readonly AccountDeletionNotice[]>([])
@@ -110,7 +112,9 @@ export function DeletionPart() {
           )}
         </>
       )}
-      {byMail ? (deletion.data?.available && <ByMail email={email} />) : (
+      {/* By mail once the server says the account can be deleted; until it answers nothing, and when it cannot be
+          (or did not answer) the block says so as on ㉖b. */}
+      {byMail && deletion.data?.available ? <ByMail email={email} /> : byMail && deletion.isPending ? null : (
         <AccountDeletion className={BLOCK} load={load} request={request}
           onRequested={() => void queryClient.invalidateQueries({ queryKey: DELETION_QUERY })} />
       )}
