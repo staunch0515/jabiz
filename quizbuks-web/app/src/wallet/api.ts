@@ -283,10 +283,32 @@ export const smallestWithdrawal = (settings: BankSettings): number =>
 /** What the taker receives of `amount`: less the fixed fee. */
 export const netOf = (amount: number, fee: number): number => Math.max(0, amount - fee)
 
+/** The bank of an account as ⑰b draws it: "三井住友银行 新宿支店". */
+export const bankLine = (account: Pick<BankAccount, 'bankName' | 'branchName'>): string =>
+  [account.bankName, account.branchName].filter(Boolean).join(' ')
+
+/**
+ * Where a payout to the bank goes (⑰): the page itself when the taker is paid by bank with an account; how they are
+ * paid (⑰b) when withdrawals are on but they are not; Stripe's page when only Stripe pays.
+ */
+export function payoutTarget(settings: BankSettings): 'amount' | 'method' | 'stripe' {
+  if (!settings.enabled) return 'stripe'
+  return settings.method === 'BANK' && settings.account ? 'amount' : 'method'
+}
+
+/** "¥60": what reaches the bank, 1 Kudos = ¥1 (the requester, 2026-12-08). */
+export const yen = (amount: number): string => `¥${amount.toLocaleString('en-US')}`
+
 /** The wallet's pages and the keys of what they read. */
 export const WALLET_PATH = '/wallet'
+/** The Stripe payout account (its return address and mails point here); reached from ⑰b's "Through Stripe". */
 export const PAYOUT_PATH = '/wallet/payout'
+/** ⑰b ⑰d: how the taker is paid, and their bank account. */
 export const BANK_PATH = '/wallet/bank'
+/** ⑰c: the bank account typed in. */
+export const BANK_EDIT_PATH = '/wallet/bank/edit'
+/** ⑰ (and ⑰e once asked for): a payout to the bank account. */
+export const TRANSFER_PATH = '/wallet/transfer'
 
 /**
  * The parts My Kudos had on pages of their own (Q62) until T1 (board ⑯) put them on one page; their addresses lead

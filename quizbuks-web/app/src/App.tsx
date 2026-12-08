@@ -81,9 +81,10 @@ import { canGoBack, currentPath, Link, navigate, navigation, Redirect, useLocati
 import { resultPublication } from './pages/resultPublication'
 import { useSoundSetting } from './qb/SoundSettings'
 import { useSessionLock } from './qb/session'
-import { BANK_PATH, isWalletPath, PAYOUT_PATH, WALLET_PATH } from './wallet/api'
+import { BANK_EDIT_PATH, BANK_PATH, isWalletPath, PAYOUT_PATH, TRANSFER_PATH, WALLET_PATH } from './wallet/api'
 import { kudosMethodOf } from './wallet/kudos'
 import { KudosMethodPage } from './wallet/KudosMethodPage'
+import { BankEditPage } from './wallet/BankEditPage'
 import { BankPage } from './wallet/BankPage'
 import { rememberShareNext } from './share/share'
 import { SharePage } from './share/SharePage'
@@ -95,6 +96,7 @@ import { PassPage } from './pass/PassPage'
 import { PassShowPage } from './pass/PassShowPage'
 import { StaffHandledPage } from './staff/StaffHandledPage'
 import { PayoutPage } from './wallet/PayoutPage'
+import { TransferPage } from './wallet/TransferPage'
 import { WalletPage } from './wallet/WalletPage'
 import { MaintenanceRedirect } from './maintenance'
 import { BecomeSponsorPage } from './become/BecomeSponsorPage'
@@ -287,6 +289,8 @@ function SignedIn({ path }: { path: string }) {
   else if (passShowOf(path)) page = <PassShowPage key={path} redemptionId={passShowOf(path)!} />
   else if (path === PAYOUT_PATH) page = <PayoutPage />
   else if (path === BANK_PATH) page = <BankPage />
+  else if (path === BANK_EDIT_PATH) page = <BankEditPage />
+  else if (path === TRANSFER_PATH) page = <TransferPage />
   else if (kudosMethodOf(path)) page = <KudosMethodPage key={path} method={kudosMethodOf(path)!} />
   else if (path === WALLET_PATH) page = <WalletPage />
   // No other page under the wallet: an address that is none of them goes to the wallet itself.
@@ -325,6 +329,7 @@ function SignedIn({ path }: { path: string }) {
   // T2 (㊹ ㉕): becoming a scholar or a Sponsor stands alone too, as the boards draw them (no bottom menu), with the
   // page filling the screen so that their buttons sit at its foot.
   const becoming = path === BECOME_SCHOLAR_PATH || path === BECOME_SPONSOR_PATH
+  const payoutForm = path === TRANSFER_PATH || path === BANK_EDIT_PATH
   const nav = path !== WELCOME && path !== SCAN_PATH && item?.page !== 'play' && !becoming
   const pages = (
     // ③ ③b ③c (board check 2026-12-08): the result's and the review's foot is the bottom; no menu under it.
@@ -349,7 +354,9 @@ function SignedIn({ path }: { path: string }) {
         // Board ㉟b (signed in): the checkbox and 开始 in a bar at the bottom of the screen, with its top line.
         path === WELCOME && 'flex-1 pb-0',
         // T5 (②b ㊹b ㉕b): a start page fills the screen; its start sits in a bar at the foot, with the bar's own padding.
-        item?.page === 'p' && 'flex-1 pb-0 md:pb-0')}>
+        item?.page === 'p' && 'flex-1 pb-0 md:pb-0',
+        // P1 (⑰ ⑰c): the payout and the bank account fill the screen; their button bar sits right on the menu, as ③b.
+        payoutForm && 'flex-1 pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom))] md:pb-0')}>
         <OfflineBanner />
         {/* 2026-11-28: a new version is a pill under the header (x.com's "Show new posts"), not a band. */}
         <UpdatePill />

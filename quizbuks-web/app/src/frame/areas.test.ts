@@ -94,6 +94,14 @@ describe('the areas of the taker app (F-F4, Q113 §9.2)', () => {
   })
 })
 
+describe('the payout pages (P1, ⑰ ⑰b ⑰c)', () => {
+  it('are pages of "Me"', () => {
+    for (const path of ['/wallet/transfer', '/wallet/bank', '/wallet/bank/edit', '/wallet/payout']) {
+      expect(routeOf(path)?.area, path).toBe('me')
+    }
+  })
+})
+
 describe('the old addresses (F-F4 section 3)', () => {
   it('are pinned: every one has its expected area, and the list covers them all', () => {
     expect([...OLD_ROUTES].sort()).toEqual(Object.keys(EXPECTED_AREAS).sort())
@@ -223,5 +231,15 @@ describe('the rows of "Me" (F-F4)', () => {
     }
     expect(paths).toContain(PRIZES_PATH)
     expect(paths).toContain(ACCOUNT_BLOCKS_PATH)
+  })
+})
+
+describe("the rail's row on the payout pages (P1)", () => {
+  it('is the row ⑯ lights, 学分, on ⑰ ⑰b ⑰c ⑰d and the Stripe page', async () => {
+    const { currentDrawerRow } = await import('./AppFrame')
+    expect(currentDrawerRow('/wallet')).toBe('kudos')
+    for (const path of ['/wallet/transfer', '/wallet/bank', '/wallet/bank/edit', '/wallet/payout']) {
+      expect(currentDrawerRow(path), path).toBe(currentDrawerRow('/wallet'))
+    }
   })
 })

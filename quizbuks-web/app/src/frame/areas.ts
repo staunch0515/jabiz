@@ -38,7 +38,7 @@ import { itemPage } from '../routes'
 import { SCAN_PATH } from '../scan/path'
 import { sponsorPageOf } from '../share/SponsorPage'
 import { HANDLED_PATH, STAFF_PATH } from '../staff/api'
-import { BANK_PATH, OLD_WALLET_PARTS, PAYOUT_PATH, WALLET_PATH } from '../wallet/api'
+import { BANK_EDIT_PATH, BANK_PATH, OLD_WALLET_PARTS, PAYOUT_PATH, TRANSFER_PATH, WALLET_PATH } from '../wallet/api'
 import { kudosMethodOf } from '../wallet/kudos'
 import {
   BellIcon,
@@ -287,7 +287,7 @@ export type PageName =
   | 'inbox' | 'inboxRewards' | 'inboxItem' | 'conversations' | 'conversation'
   // Me
   | 'account' | 'settings' | 'accountPart' | 'accountBlocks' | 'accountDeletion' | 'wallet' | 'kudosMethod'
-  | 'payout' | 'bank' | 'referrals' | 'referral' | 'mySponsor' | 'staffDesk' | 'staffHandled' | 'maps' | 'map'
+  | 'payout' | 'bank' | 'bankEdit' | 'transfer' | 'referrals' | 'referral' | 'mySponsor' | 'staffDesk' | 'staffHandled' | 'maps' | 'map'
   | 'becomeSponsor'
   // Outside the areas
   | 'welcome' | 'becomeScholar' | 'help' | 'helpAsk' | 'faq' | 'ossLicenses' | 'ossLicense' | 'legal' | 'about' | 'verify' | 'takerPage' | 'sponsorPage'
@@ -323,6 +323,9 @@ const FIXED: Readonly<Record<string, Route>> = {
   [WALLET_PATH]: route('wallet', 'me'),
   [PAYOUT_PATH]: route('payout', 'me'),
   [BANK_PATH]: route('bank', 'me'),
+  // P1 (⑰c ⑰ ⑰e): the bank account typed in, and a payout to it.
+  [BANK_EDIT_PATH]: route('bankEdit', 'me'),
+  [TRANSFER_PATH]: route('transfer', 'me'),
   [REFERRALS_PATH]: route('referrals', 'me'),
   [MY_SPONSOR_PATH]: route('mySponsor', 'me'),
   [STAFF_PATH]: route('staffDesk', 'me'),

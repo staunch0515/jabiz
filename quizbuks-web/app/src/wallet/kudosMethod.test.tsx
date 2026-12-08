@@ -134,7 +134,7 @@ describe('⑯c 平台支付学分', () => {
     expect(within(page).getByTestId('kudos-method-note'))
       .toHaveTextContent('平台支付的学分留在这里。新到的先保留几天，然后可以转到银行。')
     expect(await within(page).findByTestId('kudos-method-payout')).toHaveTextContent('转出 70 学分到银行')
-    expect(within(page).getByTestId('kudos-method-payout')).toHaveAttribute('href', '/wallet/payout')
+    expect(within(page).getByTestId('kudos-method-payout')).toHaveAttribute('href', '/wallet/transfer')
     expect(within(page).getByRole('heading', { level: 2 })).toHaveTextContent('哪些奖励')
 
     const rewards = within(page).getAllByTestId('kudos-reward')
