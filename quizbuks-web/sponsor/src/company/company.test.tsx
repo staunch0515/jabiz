@@ -37,6 +37,16 @@ interface Server {
   operator?: Record<string, unknown> | null
   verification?: Record<string, unknown> | null
   benefits?: boolean
+  /** S-5: the operator's challenge nodes (`qb.sponsor.challenges`): by default one that opens digital prizes. */
+  challenges?: Record<string, unknown>[]
+}
+
+/** One node of the operator's challenges, as `qb.sponsor.challenges` gives it (the challenges page's fixture). */
+function challengeNode(gates: string, over: Record<string, unknown> = {}) {
+  return { approved: true, treeId: 'c1', templateTreeId: 'tmpl', treeName: JSON.stringify({ en: 'Sponsor skills' }),
+    nodeId: `n-${gates}`, name: JSON.stringify({ en: 'A challenge' }), description: null,
+    condition: JSON.stringify({ op: 'ALL', items: [{ passed: true }] }), seq: 1, lit: false, litAt: null, unmet: '[]',
+    refs: '[]', gates, grantAmount: null, publications: '[]', ...over }
 }
 
 /** The server as the hub sees it: the sponsor, the page, the products, the staff, the mail server, the methods. */
@@ -82,6 +92,9 @@ function server(options: Server = {}) {
       case '/api/queries/qb.sponsor.benefit-access':
         return json(200, { items: options.benefits ? [{ role: 'BENEFIT_SPONSOR', open: true }] : [], offset: 0,
           limit: 10 })
+      case '/api/queries/qb.sponsor.challenges':
+        return json(200, { items: options.challenges ?? [challengeNode('qb.tree.gate.digital-prize-node')], offset: 0,
+          limit: 500 })
       case '/api/queries/qb.sponsor.operator': {
         const operator = options.operator === undefined ? OPERATOR : options.operator
         return json(200, { items: operator ? [operator] : [], offset: 0, limit: 1 })
@@ -172,7 +185,10 @@ describe('the Sponsor\'s own pages (Q119g, boards S30–S32)', () => {
     expect(screen.getByTestId('company-method-PLATFORM-state')).toHaveTextContent('已开通 · 每次最多 500 学分')
     expect(screen.getByTestId('company-method-OFFLINE_REDEEM-state')).toHaveTextContent('已开通')
     expect(screen.getByTestId('company-method-DIGITAL_PRIZE-state')).toHaveTextContent('未开通')
-    expect(screen.getByTestId('company-method-DIGITAL_PRIZE-go')).toHaveAttribute('href', '/company/challenges')
+    expect(await screen.findByTestId('company-method-DIGITAL_PRIZE-go')).toHaveAttribute('href', '/company/challenges')
+    // S-5: no challenge opens cash, so cash leads nowhere and says why.
+    expect(screen.queryByTestId('company-method-SPONSOR_CASH-go')).toBeNull()
+    expect(screen.getByTestId('company-method-SPONSOR_CASH-state')).toHaveTextContent('未开通运营商还没出这项挑战')
     // 发起方资料包
     const pack = screen.getByTestId('company-pack')
     expect(pack).toHaveTextContent('把公开主页、商品、邮件服务器的设置存成一个文件（不含密码）；换账号或让 AI 照你的官网写好后再导入。')
@@ -237,5 +253,20 @@ describe('the Sponsor\'s own pages (Q119g, boards S30–S32)', () => {
     render(<App />)
     await waitFor(() => expect(window.location.pathname).toBe(to))
     expect(await screen.findByTestId('company')).toBeInTheDocument()
+  })
+})
+
+describe('奖励方式 and 挑战与成就 agree (S-5)', () => {
+  it('offers 「去挑战」 only for a method a challenge not lit yet opens, from the list the challenges page shows', async () => {
+    await changeLanguage('zh')
+    server({ methods: 'OFFLINE_REDEEM', challenges: [challengeNode('qb.tree.gate.cash-node'),
+      challengeNode('qb.tree.gate.digital-prize-node', { lit: true })] })
+    window.history.replaceState(null, '', '/company')
+    render(<App />)
+    expect(await screen.findByTestId('company-method-SPONSOR_CASH-go')).toHaveAttribute('href', '/company/challenges')
+    // Lit already (the method is closed for another reason), and no challenge at all for Kudos: no way through either.
+    expect(screen.getByTestId('company-method-DIGITAL_PRIZE-none')).toHaveTextContent('运营商还没出这项挑战')
+    expect(screen.getByTestId('company-method-PLATFORM-none')).toHaveTextContent('运营商还没出这项挑战')
+    await expectAccessible()
   })
 })

@@ -185,6 +185,9 @@ describe('a visitor', () => {
     await waitFor(() => expect(asked).toContain('/api/auth/oidc/providers?entry=sponsor'))
     // Someone who answers quizzes learns how the same account becomes a sponsor's (Q37).
     expect(screen.getByTestId('signin-taker-account')).toHaveTextContent('Sign up here with the same email address')
+    // S-5: no Google provider here, so the note names the password alone.
+    expect(screen.getByTestId('signin-taker-account')).toHaveTextContent('with your password.')
+    expect(screen.getByTestId('signin-taker-account')).not.toHaveTextContent('Google')
     // Sponsors sign in with their address (Q50); the console offers no mailed link.
     // The label above the box (17zz42, board S1a).
     expect(screen.getByLabelText('E-mail address')).toBe(screen.getByTestId('login-user-name'))
@@ -349,6 +352,8 @@ describe('the entry pages (platform 17zk; P4)', () => {
       const passkey = await screen.findByTestId('login-passkey')
       const providers = await screen.findByTestId('oidc-buttons')
       const name = screen.getByTestId('login-user-name')
+      // S-5: with a Google provider offered, the note for a Taker's account names it.
+      await waitFor(() => expect(screen.getByTestId('signin-taker-account')).toHaveTextContent('password or Google'))
       expect(passkey.compareDocumentPosition(providers) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(providers.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       // No mailed link at this entry.
@@ -640,7 +645,12 @@ describe('a signed-in Sponsor', () => {
       'name-menu-inbox', 'name-menu-page', 'name-menu-products', 'name-menu-library', 'name-menu-profile',
       'name-menu-staff', 'name-menu-challenges', 'name-menu-mail-server', 'avatar-account', 'avatar-appearance',
       'sign-out'])
-    expect(screen.getByTestId('sponsor-user')).toBeInTheDocument()
+    expect(screen.getByTestId('sponsor-user')).toHaveTextContent('Me')
+    // S-5: each entry carries its line from board S6a, under a heading with the Sponsor's name.
+    expect(screen.getByTestId('name-menu-sponsor')).toHaveTextContent('Acme')
+    expect(screen.getByTestId('name-menu-page-hint')).toHaveTextContent('How Takers see you: edit, preview, statistics')
+    expect(screen.getByTestId('name-menu-profile-hint')).toHaveTextContent('Basic details, company verification')
+    expect(screen.getByTestId('avatar-account-hint')).toHaveTextContent('Password, passkeys, devices signed in')
     // Without a benefit role, no benefits under the name.
     expect(screen.queryByTestId('name-menu-benefits')).toBeNull()
     await userEvent.click(screen.getByTestId('avatar-account'))
@@ -693,10 +703,13 @@ describe('a signed-in Sponsor', () => {
     render(<App />)
     await waitFor(() => expect(window.location.pathname).toBe('/home'))
     await userEvent.click(await screen.findByTestId('global-create'))
-    // S1, board D0: three things to make, each with a line, then importing a quiz.
+    // Board S6a (S-5): 知识问答 · 发布 · 通知 · 技能 · 成就, each with a line, then importing a quiz (kept, off the board).
     const create = await screen.findByRole('menu')
     expect(within(create).getAllByRole('menuitem').map((item) => item.getAttribute('data-testid'))).toEqual([
-      'global-create-quiz', 'global-create-publication', 'global-create-notice', 'global-create-import-quiz'])
+      'global-create-quiz', 'global-create-publication', 'global-create-notice', 'global-create-skill',
+      'global-create-achievement', 'global-create-import-quiz'])
+    expect(within(create).getByTestId('global-create-notice')).toHaveTextContent(/^Notice/)
+    expect(within(create).getByTestId('global-create-skill')).toHaveTextContent('Another map of skills for Takers to light')
     expect(screen.queryByTestId('global-create-import-settings')).toBeNull()
     expect(screen.queryByTestId('global-create-asset')).toBeNull()
     await userEvent.click(screen.getByTestId('global-create-quiz'))

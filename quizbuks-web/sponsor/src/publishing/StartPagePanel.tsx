@@ -46,7 +46,15 @@ export function useAsideBeside(): boolean {
  * many answered, 「合格后你会得到」 with the prize and the skills a pass lights, and the start. A picture, not the page:
  * nothing in it is a control.
  */
-export function StartPagePanel({ publication: p, className }: { publication: Publication; className?: string }) {
+export function StartPagePanel({ publication: p, className, draft = false }: {
+  publication: Publication
+  className?: string
+  /**
+   * S-5 (board S11): a draft's page as it will open — 「时间还没设」 and 「奖励还没设」 in the warning colour until they are,
+   * the skill a pass lights as 「点亮「茶山」的「遮阴树与生物多样性」」, no count of answers yet.
+   */
+  draft?: boolean
+}) {
   const { t, i18n } = useTranslation(SPONSOR)
   const { t: tv } = useTranslation(QBVIEW)
   const lang = i18n.language
@@ -56,7 +64,7 @@ export function StartPagePanel({ publication: p, className }: { publication: Pub
     enabled: !!p.versionId, staleTime: Infinity })
   // The same read as 实况's figures (one request): how many answered.
   const overview = useQuery({ queryKey: [...ANALYTICS_QUERY, 'overview', p.publicationId],
-    queryFn: () => readOverview(p.publicationId) })
+    queryFn: () => readOverview(p.publicationId), enabled: !draft })
   const gain = useGain(p)
   // The time is read once when the page opens (a render must not read the clock).
   const [openedAt] = useState(() => Date.now())
@@ -72,7 +80,7 @@ export function StartPagePanel({ publication: p, className }: { publication: Pub
   const headline = page.data?.status === 'PUBLISHED' ? page.data.headline.trim() : ''
   const author = [company, headline].filter(Boolean).join(' · ')
   const left = p.endAt ? timeLeft(p.endAt, openedAt) : null
-  const answered = overview.data?.completions
+  const answered = draft ? 0 : overview.data?.completions
 
   // 「古树普洱试饮装 1 份 · 值 100 学分」: the prize named one at a time (as S12's 奖励 line), the Kudos alone, or cash.
   const prize = prizeOf(p)
@@ -82,7 +90,9 @@ export function StartPagePanel({ publication: p, className }: { publication: Pub
   const reward = !positive(p.maxReward) ? null
     : what ? tv('start.outcome.prize', { prize: what, amount: formatKudos(p.maxReward) }) : formatKudos(p.maxReward)
   // 「点亮 3 个技能点 · 成就「古树茶寻访者」」: the skills a pass lights at once (S12's 合格后得到) and their achievements.
-  const gains = gain ? [
+  const gains = gain && draft ? t('publishing.startPanel.lights', { tree: pickText(gain.tree, lang).text,
+    node: gain.nodes[0] ? pickText(gain.nodes[0], lang).text : '' })
+    : gain ? [
     ...(gain.nodes.length > 0 ? [tv('start.outcome.skills', { count: gain.nodes.length })] : []),
     ...gain.achievements.map((name) => tv('start.outcome.achievement', { name: pickText(name, lang).text })),
   ].join(' · ') : ''
@@ -103,7 +113,9 @@ export function StartPagePanel({ publication: p, className }: { publication: Pub
             {sponsor.isPending || page.isPending ? <Skeleton className="h-4 w-40" />
               : author && <p className="text-muted-foreground text-xs" data-testid="start-page-panel-author">{author}</p>}
             <p className="text-[17px] leading-[1.35] font-extrabold" data-testid="start-page-panel-name">{name}</p>
-            {answered === undefined ? <Skeleton className="h-4 w-32" /> : (
+            {draft && !p.endAt ? (
+              <p className="text-warning text-xs" data-testid="start-page-panel-time">{t('publishing.startPanel.noTime')}</p>
+            ) : answered === undefined ? <Skeleton className="h-4 w-32" /> : (
               // The time left in the warning colour under a day, as ② says it.
               <p className={left?.soon ? 'text-warning text-xs font-bold' : 'text-xs font-bold'}
                 data-testid="start-page-panel-time">
@@ -111,10 +123,11 @@ export function StartPagePanel({ publication: p, className }: { publication: Pub
                   tv('start.answered', { count: answered })].join(' · ')}
               </p>
             )}
-            {(reward || gain !== null) && (
+            {(reward || gain !== null || draft) && (
               <div className="bg-muted flex flex-col gap-1 rounded-[10px] p-2.5 text-xs" data-testid="start-page-panel-outcome">
                 <p className="font-bold">{tv('start.outcome.title')}</p>
-                {reward && <p data-testid="start-page-panel-prize">{reward}</p>}
+                {reward ? <p data-testid="start-page-panel-prize">{reward}</p>
+                  : draft && <p className="text-warning" data-testid="start-page-panel-prize">{t('publishing.startPanel.noReward')}</p>}
                 {gain === undefined ? <Skeleton className="h-4 w-36" />
                   : gains && <p data-testid="start-page-panel-gains">{gains}</p>}
               </div>
@@ -127,7 +140,7 @@ export function StartPagePanel({ publication: p, className }: { publication: Pub
         </div>
       </div>
       <p className="text-muted-foreground max-w-[280px] text-center text-[13px] leading-relaxed" data-testid="start-page-panel-note">
-        {t('publishing.startPanel.note')}
+        {t(draft ? 'publishing.startPanel.noteDraft' : 'publishing.startPanel.note')}
       </p>
     </figure>
   )

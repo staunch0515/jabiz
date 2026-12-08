@@ -75,7 +75,7 @@ export function PagePreview({ values, language }: { values: PagePreviewValues; l
               : values.challenges.slice(0, 3).map((c) => (
                 <div key={c.publicationId} className="bg-muted rounded-lg px-3 py-2" data-testid="s33-preview-challenge">
                   <p className="truncate text-xs font-semibold">{c.name}</p>
-                  <p className="text-primary text-xs">{t('s33.preview.ends', { time: formatDateTime(c.endAt) })}</p>
+                  {c.endAt && <p className="text-primary text-xs">{t('s33.preview.ends', { time: formatDateTime(c.endAt) })}</p>}
                 </div>
               ))}
           </div>

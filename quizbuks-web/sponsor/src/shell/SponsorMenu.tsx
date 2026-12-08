@@ -11,6 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@jabiz/ui'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { ACCOUNT_PATH, openAppearance } from '../pages/AccountPage'
@@ -26,10 +27,10 @@ export const initialOf = (name: string | null | undefined) =>
 export const countText = (count: number) => (count > 99 ? '99+' : String(count))
 
 /**
- * The menu under the Sponsor's name at the top right (S1, board D0): the pages about the Sponsor (the tabs of
- * `company` in `areas.ts`, in the board's order, "Platform messages" first with its unread count), then the signed-in
- * person's name and address, the account and its security, the language and appearance (a section of the account
- * page) and signing out. The help is the "?" beside it. Built from the platform's dropdown menu and avatar.
+ * The menu under the Sponsor's name at the top right (S1, board D0; S-5, board S6a): under the Sponsor's name, the pages
+ * about the Sponsor (the tabs of `company` in `areas.ts`, in the board's order, "Platform messages" first with its
+ * unread count, not drawn on S6a), each with its line; under 「我」 (the person's name and address as its title), the
+ * account and its security, the language and appearance (a section of the account page) and signing out. The help is the "?" beside it. Built from the platform's dropdown menu and avatar.
  */
 export function SponsorMenu({ name, state, compact, current, unread, onSignOut }: {
   /** The Sponsor's name (the account's until it is known). */
@@ -46,6 +47,7 @@ export function SponsorMenu({ name, state, compact, current, unread, onSignOut }
   const { t } = useTranslation(SPONSOR)
   const { displayName, email } = useAuth()
   const label = name ? t('shell.avatar.label', { name }) : t('shell.avatar.fallback')
+  // The person signed in, as the 「我」 heading's title (the board writes 「我」 alone).
   const me = [displayName, email].filter(Boolean).join(' · ')
   return (
     <DropdownMenu>
@@ -62,39 +64,54 @@ export function SponsorMenu({ name, state, compact, current, unread, onSignOut }
             {name ?? t('shell.avatar.fallback')}</span>}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64 max-w-[calc(100vw-2rem)] p-1.5 text-[0.9375rem]"
+      <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-2rem)] p-1.5 text-[0.9375rem]"
         data-testid="avatar-menu">
+        {/* S-5 (board S6a): the Sponsor's name over their pages, 「我」 over the person's; each entry with its line. */}
+        <MenuHead testId="name-menu-sponsor">{name ?? t('shell.avatar.fallback')}</MenuHead>
         {shownTabs(COMPANY_AREA, state).map((tab) => (
-          <DropdownMenuItem key={tab.key} data-testid={`name-menu-${tab.key}`} className="px-3 py-2 text-[0.9375rem]"
-            onSelect={() => navigate(tabRoot(tab, state))}>
-            <span className="flex-1">{t(`shell.tabs.company.${tab.key}`)}</span>
-            {tab.key === 'inbox' && unread > 0 && (
+          <MenuEntry key={tab.key} testId={`name-menu-${tab.key}`} onSelect={() => navigate(tabRoot(tab, state))}
+            label={t(`shell.tabs.company.${tab.key}`)} hint={t(`shell.avatar.hints.${tab.key}`, { defaultValue: '' })}
+            count={tab.key === 'inbox' && unread > 0 ? (
               <span className="bg-primary text-primary-foreground min-w-5 rounded-full px-1.5 text-center text-xs leading-5"
                 aria-label={t('shell.avatar.unread', { count: unread })} data-testid="name-menu-inbox-count">
                 {countText(unread)}
               </span>
-            )}
-          </DropdownMenuItem>
+            ) : undefined} />
         ))}
         <DropdownMenuSeparator />
-        {me && (
-          <DropdownMenuLabel className="text-muted-foreground truncate px-3 pt-1.5 pb-0.5 text-[13px] font-normal"
-            data-testid="sponsor-user">
-            {me}
-          </DropdownMenuLabel>
-        )}
-        <DropdownMenuItem data-testid="avatar-account" className="px-3 py-2 text-[0.9375rem]"
-          onSelect={() => navigate(ACCOUNT_PATH)}>
-          {t('shell.avatar.account')}
-        </DropdownMenuItem>
-        <DropdownMenuItem data-testid="avatar-appearance" className="px-3 py-2 text-[0.9375rem]"
-          onSelect={openAppearance}>
-          {t('shell.avatar.appearance')}
-        </DropdownMenuItem>
-        <DropdownMenuItem data-testid="sign-out" className="px-3 py-2 text-[0.9375rem]" onSelect={onSignOut}>
-          {t('shell.avatar.signOut')}
-        </DropdownMenuItem>
+        <MenuHead testId="sponsor-user" title={me || undefined}>{t('shell.avatar.me')}</MenuHead>
+        <MenuEntry testId="avatar-account" onSelect={() => navigate(ACCOUNT_PATH)} label={t('shell.avatar.account')}
+          hint={t('shell.avatar.hints.account')} />
+        <MenuEntry testId="avatar-appearance" onSelect={openAppearance} label={t('shell.avatar.appearance')} />
+        <MenuEntry testId="sign-out" onSelect={onSignOut} label={t('shell.avatar.signOut')} />
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+function MenuHead({ testId, title, children }: { testId: string; title?: string; children: ReactNode }) {
+  return (
+    <DropdownMenuLabel className="text-muted-foreground truncate px-3 pt-2 pb-1 text-[13px] font-semibold"
+      data-testid={testId} title={title}>
+      {children}
+    </DropdownMenuLabel>
+  )
+}
+
+function MenuEntry({ testId, label, hint, count, onSelect }: {
+  testId: string
+  label: string
+  hint?: string
+  count?: ReactNode
+  onSelect: () => void
+}) {
+  return (
+    <DropdownMenuItem data-testid={testId} className="items-start px-3 py-2 text-[0.9375rem]" onSelect={onSelect}>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span>{label}</span>
+        {hint && <span className="text-muted-foreground text-[13px] leading-snug" data-testid={`${testId}-hint`}>{hint}</span>}
+      </span>
+      {count}
+    </DropdownMenuItem>
   )
 }

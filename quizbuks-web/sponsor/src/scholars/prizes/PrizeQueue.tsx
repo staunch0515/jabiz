@@ -58,7 +58,7 @@ export function refreshPrizes(queryClient: QueryClient) {
 function Filters({ current }: { current: PrizesFilter }) {
   const { t } = useTranslation(SPONSOR)
   const { benefits } = useShellState()
-  const counts = useQuery({ queryKey: PRIZE_COUNTS_QUERY, queryFn: readPrizeCounts, staleTime: 30_000,
+  const counts = useQuery({ queryKey: PRIZE_COUNTS_QUERY, queryFn: () => readPrizeCounts(), staleTime: 30_000,
     refetchInterval: POLL_EVERY, refetchIntervalInBackground: false })
   // Q89b-1: the claims of provided benefits wait too (not in the counts' template).
   const provided = useQuery({ queryKey: PROVIDED_CLAIMS_QUERY, queryFn: readProvidedClaimCount, enabled: benefits,

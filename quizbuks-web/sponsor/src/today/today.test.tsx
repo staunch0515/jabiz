@@ -1,7 +1,7 @@
 import { APPLY_PATH } from '../apply/paths'
 import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
@@ -73,6 +73,8 @@ interface Options {
   movements?: Record<string, unknown>[]
   totals?: Record<string, unknown>
   sponsor?: 'hang'
+  /** S-5: the six lines of the setup (S30–32 设置进度) all done unless false. */
+  setupDone?: boolean
 }
 
 const hang = () => new Promise<Response>(() => {})
@@ -81,7 +83,7 @@ const hang = () => new Promise<Response>(() => {})
 function server({ status = 'APPROVED', intro = '一家在云岭的小茶舍', counts = {}, today = D1_TODAY, unread = 1,
   conversations = [D1_CONVERSATION], inbox = [], live = D1_LIVE, wallet = D1_WALLET, movements = D1_MOVEMENTS,
   totals = { views: 0, starts: 128, completions: 120, passes: 61, winners: 40, spent: '0', zone: 'Asia/Tokyo' },
-  sponsor }: Options = {}) {
+  sponsor, setupDone = true }: Options = {}) {
   const reads = { live: 0 }
   let liveAnswer = live
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -131,6 +133,19 @@ function server({ status = 'APPROVED', intro = '一家在云岭的小茶舍', co
         return wallet === 'hang' ? hang() : page([wallet])
       case '/api/queries/qb.sponsor.ai-credit-movements':
         return page(movements)
+      // S-5: the reads of the setup's six lines (company/useSetup), done unless setupDone is false.
+      case '/api/datasets/urn:jabiz:dataset:me:QbSponsorProduct/query':
+        return json(200, { items: setupDone ? [{ id: 'pr1', version: 1, attributes: { productId: 'pr1', name: '普洱',
+          status: 'LISTED', seq: 0, revision: 1 } }] : [], offset: 0, limit: 200 })
+      case '/api/queries/qb.sponsor.staff':
+        return page(setupDone ? [{ userId: 'u2', displayName: '阿凯', addedAt: '2026-09-10T00:00:00Z', monthCount: 0,
+          month: 12 }] : [])
+      case '/api/queries/qb.sponsor.mail-server':
+        return page(setupDone ? [{ host: 'smtp.example.com', port: 587, tls: 'STARTTLS', username: 'u',
+          fromAddress: 'mail@example.com', verifiedAt: '2026-10-20T00:00:00Z' }] : [])
+      case '/api/queries/qb.sponsor.verification':
+        return page([setupDone ? { verificationId: 'v1', status: 'APPROVED', verified: true,
+          verifiedAt: '2026-10-12T00:00:00Z' } : {}])
       case '/api/dictionaries/urn:jabiz:dict:quizbuks:reward-method':
         return json(200, [{ code: 'PLATFORM', label: '平台支付 Kudos' }, { code: 'OFFLINE_REDEEM', label: '发起方线下兑付' }])
       default:
@@ -416,3 +431,18 @@ describe('the to-do rows (S1, pure)', () => {
 
 // The act import keeps the language switch inside React's batch in the tests that need it.
 void act
+
+describe('one figure on two pages (S-5)', () => {
+  it('says as many left of the setup on 今天 as 发起方资料 does', async () => {
+    // Approved and the page published; no products, staff, verification or mail server: 4 of the 6 lines left.
+    server({ setupDone: false })
+    const page = await openToday()
+    const row = await within(page).findByTestId('todo-profileMissing')
+    expect(row).toHaveTextContent('发起方资料还差 4 项')
+    cleanup()
+    window.history.replaceState(null, '', '/company')
+    render(<App />)
+    await waitFor(() => expect(screen.getByTestId('company-setup-count')).toHaveTextContent('2 / 6'))
+    expect(screen.getByTestId('company-setup')).toHaveTextContent('还差 4 项。')
+  })
+})

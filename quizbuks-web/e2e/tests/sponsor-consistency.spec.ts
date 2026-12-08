@@ -1,0 +1,158 @@
+import type { APIRequestContext, Page } from '@playwright/test'
+import { animationsSettled } from '@jabiz/ui/testing/playwright'
+import { fundedSponsor } from './play'
+import { allowRewardMethods, livePublication } from './publishing'
+import { expect, prepareQuizbuks, run, signIn, test, unique, verifiedUser } from './support'
+
+/*
+ * S-5 (canvas MoDRs v1796630019-7cc7: S1a, S5, S6a, S11, S30–32, S33, S7 today): one figure, one source, on the real
+ * application (no route mocks). 今天's 「发起方资料还差 N 项」 is the profile card's 「还差 N 项」 and its 「N / 6」; the
+ * public page's phone preview lists the live publications S10 counts before the page is published; a reward method
+ * offers 「去挑战」 only when a challenge opens it; ＋新建 has 技能 and 成就; the name menu carries the board's lines;
+ * S11 shows the start page Takers will see; S5 has three steps while the gate is off; S1a names Google only when the
+ * entry offers it. (The expired counter claim is pinned by PrizeQueueIT: it needs a clock 10 minutes on.)
+ * Screenshots at 1440 and 390, light and dark, for the pull request's table.
+ */
+test.beforeEach(async ({ request }) => {
+  await prepareQuizbuks(request)
+})
+
+/** A quiz of five one-point questions, in Chinese, with its first version. */
+async function quiz(request: APIRequestContext, token: string, title: string) {
+  const made = await run(request, token, 'QB_QUIZ_SAVE', { title, intro: '茶山的知识。', language: 'zh', timeLimitSec: 300,
+    shuffleQuestions: false })
+  const quizId = made.quizId as string
+  for (let no = 1; no <= 2; no++) {
+    await run(request, token, 'QB_QUESTION_SAVE', { quizId, stem: `第 ${no} 题`, points: 1,
+      options: [{ text: '对', correct: true }, { text: '错' }] })
+  }
+  await run(request, token, 'QB_QUIZ_PUBLISH_VERSION', { quizId })
+  return quizId
+}
+
+async function shot(page: Page, file: string) {
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await page.mouse.move(0, 0)
+  await animationsSettled(page)
+  const path = test.info().outputPath(file)
+  await page.screenshot({ path, fullPage: true })
+  await test.info().attach(file, { path, contentType: 'image/png' })
+}
+
+async function shots(page: Page, name: string, ready: () => Promise<void>) {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 })
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await ready()
+      await shot(page, `${name}-${width}-${scheme}.png`)
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.emulateMedia({ colorScheme: 'light' })
+}
+
+test.describe('S-5: one figure, one source, on the Sponsor pages (zh)', () => {
+  test.use({ locale: 'zh-CN', viewport: { width: 1440, height: 1000 } })
+
+  test('今天, 发起方资料, the preview, the methods, ＋新建, the name menu and S11 agree', async ({ page, request }) => {
+    test.setTimeout(420_000)
+    const sponsor = await fundedSponsor(request, '云岭茶舍（S5）')
+    await allowRewardMethods(request, sponsor.token, ['PLATFORM'])
+    const base = unique('S5 ')
+    const quizId = await quiz(request, sponsor.token, `${base}一片叶子背后的山`)
+    await livePublication(request, sponsor.token, quizId, `${base}台地茶和古树茶`)
+    const draft = await run(request, sponsor.token, 'QB_PUBLICATION_SAVE', {
+      versionId: (await run(request, sponsor.token, 'QB_QUIZ_PUBLISH_VERSION', { quizId })).versionId,
+      name: `${base}冷泡入门` })
+    await signIn(page, '/sponsor/', sponsor.email)
+
+    // 1c: the same count on 今天 and on the profile card (approved, nothing else set up: 1 / 6, 还差 5).
+    await page.goto('/sponsor/home')
+    const todo = page.getByTestId('todo-profileMissing')
+    await expect(todo).toBeVisible()
+    const left = Number(await todo.getAttribute('data-count'))
+    expect(left).toBeGreaterThan(0)
+    await expect(todo).toContainText(`发起方资料还差 ${left} 项`)
+    await todo.click()
+    await expect(page).toHaveURL(/\/sponsor\/company(\/profile)?$/)
+    await expect(page.getByTestId('company-setup-count')).toHaveText(`${6 - left} / 6`)
+    await expect(page.getByTestId('company-setup')).toContainText(`还差 ${left} 项`)
+
+    // 1d: no challenge of the operator opens cash: no 「去挑战」.
+    const cash = page.getByTestId('company-method-SPONSOR_CASH')
+    await expect(cash.getByTestId('company-method-SPONSOR_CASH-go')).toHaveCount(0)
+    await expect(cash.getByTestId('company-method-SPONSOR_CASH-none')).toHaveText('运营商还没出这项挑战')
+    await shots(page, 'S30-company', async () => {
+      await expect(page.getByTestId('company-setup-count')).toBeVisible()
+    })
+
+    // 1b: the page is not published, and the preview still lists the live publication.
+    await page.goto('/sponsor/company/page')
+    const preview = page.getByTestId('s33-preview')
+    await expect(preview.getByTestId('s33-preview-challenge')).toHaveCount(1)
+    await expect(preview.getByTestId('s33-preview-challenge')).toContainText(`${base}台地茶和古树茶`)
+    await page.goto('/sponsor/publications')
+    await expect(page.getByTestId('publication-filter-live-count')).toHaveText('1')
+    await page.goto('/sponsor/company/page')
+    await shots(page, 'S33-page', async () => {
+      await expect(page.getByTestId('s33-preview-challenge')).toHaveCount(1)
+    })
+
+    // 3: ＋新建 as board S6a.
+    await page.goto('/sponsor/home')
+    await page.getByTestId('global-create').click()
+    const create = page.getByRole('menu')
+    await expect(create.getByRole('menuitem')).toHaveCount(6)
+    await expect(create.getByTestId('global-create-notice')).toContainText('通知')
+    await expect(create.getByTestId('global-create-skill')).toContainText('技能')
+    await expect(create.getByTestId('global-create-achievement')).toContainText('成就')
+    await shot(page, 'S6a-create-1440-light.png')
+    await create.getByTestId('global-create-achievement').click()
+    await expect(page).toHaveURL(/\/sponsor\/skills\/achievements\?achievement=new$/)
+
+    // 4: the name menu as board S6a: the Sponsor's name, each entry with its line, then 「我」.
+    await page.goto('/sponsor/home')
+    await page.getByTestId('avatar-menu-open').click()
+    const menu = page.getByTestId('avatar-menu')
+    await expect(menu.getByTestId('name-menu-sponsor')).toHaveText('云岭茶舍（S5）')
+    await expect(menu.getByTestId('name-menu-page-hint')).toHaveText('学者看到的你：编辑、预览、统计')
+    await expect(menu.getByTestId('name-menu-profile-hint')).toHaveText('基本信息、企业认证')
+    await expect(menu.getByTestId('sponsor-user')).toHaveText('我')
+    await expect(menu.getByTestId('avatar-account-hint')).toHaveText('密码、通行密钥、登录设备')
+    await expect(menu.getByTestId('sign-out')).toHaveText('退出')
+    await shot(page, 'S6a-name-menu-1440-light.png')
+    await page.keyboard.press('Escape')
+
+    // 7: S11, the start page Takers will see beside the draft.
+    await page.goto(`/sponsor/publications/${draft.publicationId as string}`)
+    const aside = page.getByTestId('publication-draft-aside')
+    await expect(aside.getByTestId('start-page-panel-time')).toHaveText('时间还没设')
+    await expect(aside.getByTestId('start-page-panel-prize')).toHaveText('奖励还没设')
+    await expect(aside.getByTestId('start-page-panel-note')).toHaveText('对应学者端 ② 开始答题页')
+    await shots(page, 'S11-draft', async () => {
+      await expect(page.getByTestId('start-page-panel')).toBeVisible()
+    })
+  })
+
+  test('S5 has three steps while the gate is off, and S1a names no Google without a Google sign-in', async ({ page,
+    request }) => {
+    test.setTimeout(240_000)
+    await page.goto('/sponsor/login')
+    await expect(page.getByTestId('signin-taker-account')).toContainText('密码照旧')
+    await expect(page.getByTestId('signin-taker-account')).not.toContainText('Google')
+    await shots(page, 'S1a-signin', async () => {
+      await expect(page.getByTestId('signin-taker-account')).toBeVisible()
+    })
+
+    const email = await verifiedUser(request, 'sponsor', 'Chen')
+    await signIn(page, '/sponsor/', email)
+    await expect(page).toHaveURL(/\/sponsor\/apply$/)
+    await expect(page.getByTestId('apply-steps').getByRole('listitem')).toHaveCount(3)
+    await expect(page.getByTestId('apply-step-gate')).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: '② 公司资料' })).toBeVisible()
+    await shots(page, 'S5-apply', async () => {
+      await expect(page.getByTestId('apply-steps')).toBeVisible()
+    })
+  })
+})

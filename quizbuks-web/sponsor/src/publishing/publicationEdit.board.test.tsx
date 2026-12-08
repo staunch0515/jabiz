@@ -177,6 +177,22 @@ describe('board S11 编辑发布（草稿）', () => {
       .toHaveTextContent('按条件计费的项目 3 个（年龄、兴趣、每周喝几次茶），提交时算出金额；平台还没开始收')
   })
 
+  it('shows the start page Takers will see beside the sections, with what is still unset (S-5)', async () => {
+    server()
+    window.history.replaceState(null, '', '/publications/p4?section=audience')
+    await act(async () => { render(<App />) })
+    const aside = await screen.findByTestId('publication-draft-aside')
+    const panel = within(aside).getByTestId('start-page-panel')
+    expect(within(panel).getByTestId('start-page-panel-label')).toHaveTextContent(/^学者看到的开始答题页/)
+    expect(within(panel).getByTestId('start-page-panel-name')).toHaveTextContent('遮阴树与生物多样性 · 第 4 期')
+    expect(within(panel).getByTestId('start-page-panel-time')).toHaveTextContent(/^时间还没设$/)
+    expect(within(panel).getByTestId('start-page-panel-time')).toHaveClass('text-warning')
+    expect(within(panel).getByTestId('start-page-panel-prize')).toHaveTextContent(/^奖励还没设$/)
+    expect(within(panel).getByTestId('start-page-panel-prize')).toHaveClass('text-warning')
+    expect(within(panel).getByText('开始挑战')).toBeInTheDocument()
+    expect(within(aside).getByTestId('start-page-panel-note')).toHaveTextContent(/^对应学者端 ② 开始答题页$/)
+  })
+
   it('draws 谁能看、谁能答 as the board: the pills, 「满足以下全部」, the rows with 「剩 N」, the count and the note', async () => {
     server()
     window.history.replaceState(null, '', '/publications/p4?section=audience')

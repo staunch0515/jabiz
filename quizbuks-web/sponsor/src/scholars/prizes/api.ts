@@ -1,6 +1,7 @@
 import { runQuery } from '@jabiz/client'
 import { searchRedemptions } from '../../publishing/api'
 import type { PrizesFilter } from '../../shell/paths'
+import { minuteNow } from '../../qb/legal'
 
 /**
  * The prize claims' reads (Q119e, board S15–17): the queue of what waits for the Sponsor (`qb.sponsor.prize-queue`),
@@ -47,9 +48,9 @@ type Row = Record<string, unknown>
 const str = (value: unknown) => (value == null ? null : String(value))
 const num = (value: unknown) => (value == null || value === '' ? null : Number(value))
 
-export async function readPrizeQueue(filter: PrizesFilter): Promise<QueueRow[]> {
+export async function readPrizeQueue(filter: PrizesFilter, at: string = minuteNow()): Promise<QueueRow[]> {
   const value = QUEUE_FILTER[filter]
-  const page = await runQuery<Row>('qb.sponsor.prize-queue', { params: value ? { filter: value } : {}, limit: 200 })
+  const page = await runQuery<Row>('qb.sponsor.prize-queue', { params: value ? { filter: value, at } : { at }, limit: 200 })
   return page.items.map((row) => ({
     itemId: String(row.itemId),
     kind: String(row.kind) as PrizeKind,

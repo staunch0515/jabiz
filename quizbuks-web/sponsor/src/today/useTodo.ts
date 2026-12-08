@@ -4,7 +4,7 @@ import { AI_CREDIT_STANDING_QUERY, readAiCreditStanding } from '../aicredit/api'
 import { CONVERSATIONS_QUERY, readConversations } from '../conversations/api'
 import { useUnreadConversations } from '../scholars/badges'
 import { readUnreadAnnouncements, UNREAD_ANNOUNCEMENTS_QUERY, type Announcement } from '../notices/api'
-import { useChecklist } from '../profile/useChecklist'
+import { useSetup } from '../company/useSetup'
 import { useMySponsor } from '../profile/api'
 import { readToday, readTodo, TODAY_QUERY, TODO_QUERY, type TodayReading, type TodoReading } from './api'
 import { todoItems, type ConversationDetail, type ReviewStatus, type TodoItem } from './todo'
@@ -97,8 +97,8 @@ export function useTodoItems(): TodoState {
   const inbox = useUnreadInbox(approved)
   const check = approved && reading.data?.aiCreditCheck === true
   const credit = useAiCreditStanding(check)
-  const checklist = useChecklist()
-  const missing = checklist.items.filter((item) => !item.optional && !item.done).length
+  // S-5: the same count as 发起方资料's 设置进度 card (all six lines), one hook for both.
+  const setup = useSetup()
   const items = todoItems({
     review,
     counts: reading.data?.counts,
@@ -106,12 +106,12 @@ export function useTodoItems(): TodoState {
     unreadConversations: approved ? unread : 0,
     inbox,
     aiCreditLow: approved && credit.data?.low === true,
-    profileMissing: checklist.ready ? missing : 0,
+    profileMissing: setup.ready ? setup.left : 0,
   })
   const failed = approved && (reading.isError || today.isError)
   return {
     items,
-    ready: sponsor.isSuccess && (!approved || (reading.isSuccess && today.isSuccess && checklist.ready
+    ready: sponsor.isSuccess && (!approved || (reading.isSuccess && today.isSuccess && setup.ready
       && !(check && credit.isPending))),
     failed,
     retry: () => {
