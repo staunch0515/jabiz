@@ -8,6 +8,15 @@
 @import '@qb-brand/brand.css';
 @import './qb/theme.css';
 
+/*
+ * The segmented controls (⑯ 累计 / 今年 / 本月 and 全部 / 奖励 / 转出, ⑰c 普通 | 当座, platform 17zz49): the boards draw a 12 px
+ * track around 9 px options, while the brand squares every other corner (Q34).
+ */
+:root {
+  --segmented-radius: 12px;
+  --segmented-item-radius: 9px;
+}
+
 html,
 body,
 #root {

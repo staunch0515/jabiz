@@ -57,8 +57,11 @@ export function usePeriod(): [Period, (period: Period) => void] {
   }]
 }
 
-/** ⑯'s segmented controls: across the column in equal parts (#925 review), not a small group at the left. */
-export const FULL_WIDTH_SEGMENTS = 'grid w-full auto-cols-fr grid-flow-col rounded-xl'
+/**
+ * ⑯'s segmented controls: across the column in equal parts (#925 review), not a small group at the left. Their corners
+ * are the App's `--segmented-radius` (index.css), not a class here.
+ */
+export const FULL_WIDTH_SEGMENTS = 'grid w-full auto-cols-fr grid-flow-col'
 
 export function PeriodSwitch({ period, onChange }: { period: Period; onChange: (period: Period) => void }) {
   const { t } = useTranslation(APP)
