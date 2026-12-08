@@ -378,6 +378,8 @@ export function EntryLayout(props: EntryLayoutProps) {
               </div>
               {intro && <p data-slot="entry-intro-sentence" className="text-muted-foreground text-center lg:text-left">{intro.sentence}</p>}
               {tabs}
+              {/* The sign above the title also with this look (phase 17zz50, QuizBuks board ㉟h), close over it. */}
+              {!ownHeading && titleIcon && <div className="-mb-2">{titleIcon}</div>}
               {!ownHeading && (
                 <h2 data-slot="entry-title"
                   className={cn('text-[1.9375rem] leading-9 font-extrabold', (props.quietTitle || tabs) && 'sr-only')}>

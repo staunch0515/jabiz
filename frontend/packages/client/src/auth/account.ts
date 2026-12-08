@@ -138,6 +138,8 @@ export interface VerificationCheck {
   passwordRequired: boolean
   /** The link was checked in this frontend's session: use it there too ({@link confirmVerificationLink}). */
   inSession: boolean
+  /** The address the link was mailed to (decisions D86, D93); absent from an older server. */
+  email?: string
 }
 
 function hasSession(): boolean {
@@ -153,13 +155,13 @@ export async function checkVerificationLink(token: string): Promise<Verification
   if (hasSession()) {
     try {
       const check = await unwrap(api.POST('/api/auth/account/verify-email/check', { body: { token } }))
-      return { passwordRequired: check.passwordRequired ?? false, inSession: true }
+      return { passwordRequired: check.passwordRequired ?? false, inSession: true, email: check.email ?? undefined }
     } catch (e) {
       if (!(e instanceof ApiError && e.status === 401)) throw e
     }
   }
   const check = await unwrap(api.POST('/api/auth/verify-email/check', { body: { token } }))
-  return { passwordRequired: check.passwordRequired ?? false, inSession: false }
+  return { passwordRequired: check.passwordRequired ?? false, inSession: false, email: check.email ?? undefined }
 }
 
 /** Proves the address with a verification link, in the session when it was checked there. */

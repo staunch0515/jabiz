@@ -306,7 +306,9 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
       </p>
     )
   }
-  const title = state.kind === 'code' ? t('login.codeTitle')
+  // Signing in after the click (phase 17zz50, QuizBuks board ㉟e): the address over grey lines until the page leaves.
+  const signingIn = state.kind === 'ready' && busy
+  const title = signingIn ? t('emailLink.signingIn') : state.kind === 'code' ? t('login.codeTitle')
     : state.kind === 'enroll' ? t('login.enrollTitle')
       : state.kind === 'signUp' ? signUpTitle ?? t('continue.finishTitle')
         : state.kind === 'join' ? t('emailLink.joinTitle')
@@ -373,7 +375,18 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
           </div>
         </>
       )}
-      {state.kind === 'ready' && (
+      {signingIn && (
+        <div className="flex flex-col gap-10" role="status" data-testid="email-link-signing-in">
+          {state.email ? <p className="font-bold break-all" data-testid="email-link-address">{state.email}</p>
+            : <span className="sr-only">{title}</span>}
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-3.5 w-full rounded-full" />
+            <Skeleton className="h-3.5 w-[82%] rounded-full" />
+            <Skeleton className="h-3.5 w-[64%] rounded-full" />
+          </div>
+        </div>
+      )}
+      {state.kind === 'ready' && !signingIn && (
         <>
           <div className="flex flex-col gap-1.5">
             {state.email && <p className="font-bold break-all" data-testid="email-link-address">{state.email}</p>}

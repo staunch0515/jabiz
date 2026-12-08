@@ -30,6 +30,17 @@ export function useOidcProviders(given?: readonly OidcProvider[]): readonly Oidc
   return given ?? loaded
 }
 
+/** The names of the providers of a known kind, as a sentence says them ("could not sign in with Google"). */
+const KIND_NAMES: Record<string, string> = { google: 'Google', apple: 'Apple', facebook: 'Facebook', line: 'LINE' }
+
+/**
+ * A provider's name in a sentence (phase 17zz50): the brand for a provider of a known kind, whose label is a button's
+ * words ("Continue with Google"); the label otherwise.
+ */
+export function oidcProviderName(provider: OidcProvider): string | undefined {
+  return (provider.kind ? KIND_NAMES[provider.kind] : undefined) ?? provider.label
+}
+
 export interface OidcButtonsProps {
   /** Where to go once signed in (kept across the round trip; only paths of this site). */
   returnTo: string

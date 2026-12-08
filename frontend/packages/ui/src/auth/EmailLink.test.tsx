@@ -252,6 +252,20 @@ describe('EmailLinkPanel', () => {
     expect(await screen.findByTestId('email-link-email')).toHaveValue('')
   })
 
+  it('says it is signing in after the click: the address over three grey lines (17zz50, QuizBuks board ㉟e)', async () => {
+    server(json(200, { signUp: false, join: false, email: 'ann@example.com' }))
+    render(<EmailLinkPanel brand="Portal" link={link('t5')}
+      auth={{ signInWithEmailLink: () => new Promise(() => undefined), verify: vi.fn() }} />)
+    expect(await screen.findByTestId('email-link-address')).toHaveTextContent('ann@example.com')
+    await user().click(screen.getByTestId('email-link-start'))
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Signing in…')
+    const signingIn = screen.getByTestId('email-link-signing-in')
+    expect(signingIn).toHaveTextContent('ann@example.com')
+    expect(signingIn.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(3)
+    expect(screen.queryByTestId('email-link-start')).toBeNull()
+    await expectAccessible()
+  })
+
   it('may be tried again after a failure that is not the link', async () => {
     server()
     const signInWithEmailLink = vi.fn()
