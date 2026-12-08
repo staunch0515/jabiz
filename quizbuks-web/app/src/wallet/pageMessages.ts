@@ -31,8 +31,9 @@ const en = {
     hint: 'Every reward is counted in Kudos. Only Kudos paid by the platform stay here and can go to the bank; cash, prizes at the shop and digital prizes are settled with the Sponsor.',
     method: {
       title: 'How you are paid',
-      bank: 'Withdraw to {{bank}} ending {{last4}}',
-      stripe: 'Withdraw to your Stripe account',
+      bank: 'Pay out to {{bank}} ending {{last4}}',
+      bankOnly: 'Pay out to {{bank}}',
+      stripe: 'Pay out to your Stripe account',
       none: 'Not set up yet; set it up to pay out to the bank',
     },
     records: {
@@ -44,6 +45,7 @@ const en = {
       arrived: '{{date}} received',
       waiting: 'waiting for the Sponsor to pay',
       transferTo: 'To {{bank}} ending {{last4}}',
+      transferToBank: 'To {{bank}}',
       transferStripe: 'To your Stripe account',
       entryFee: 'Entry fee',
       statuses: { COMPLETED: 'Completed', PROCESSING: 'Processing', FAILED: 'Did not go through, returned', REVERSED: 'Reversed, returned' },
@@ -79,8 +81,9 @@ const zh: typeof en = {
     hint: '每份奖励都折合成学分。只有平台支付的学分留在这里、可以转到银行；现金、到店兑换和电子奖品在发起方那里兑现。',
     method: {
       title: '收款方式',
-      bank: '提现到{{bank}} 尾号 {{last4}}',
-      stripe: '提现到 Stripe 账户',
+      bank: '转到{{bank}} 尾号 {{last4}}',
+      bankOnly: '转到{{bank}}',
+      stripe: '转到 Stripe 账户',
       none: '还没开通，开通后才能转到银行',
     },
     records: {
@@ -92,6 +95,7 @@ const zh: typeof en = {
       arrived: '{{date}}到账',
       waiting: '等发起方付款',
       transferTo: '转到 {{bank}} 尾号 {{last4}}',
+      transferToBank: '转到 {{bank}}',
       transferStripe: '转到 Stripe 账户',
       entryFee: '报名费',
       statuses: { COMPLETED: '已完成', PROCESSING: '处理中', FAILED: '没成功，已退回', REVERSED: '被撤回，已退回' },
@@ -127,8 +131,9 @@ const ja: typeof en = {
     hint: 'すべての報酬はクドスに換算されます。プラットフォームが支払うクドスだけがここに残り、銀行に送金できます。現金、店頭の景品、デジタル景品は主催者のところで受け取ります。',
     method: {
       title: '受け取り方法',
-      bank: '{{bank}} 末尾 {{last4}} に出金',
-      stripe: 'Stripe アカウントに出金',
+      bank: '{{bank}} 末尾 {{last4}} に送金',
+      bankOnly: '{{bank}} に送金',
+      stripe: 'Stripe アカウントに送金',
       none: 'まだ設定していません。設定すると銀行に送金できます',
     },
     records: {
@@ -140,6 +145,7 @@ const ja: typeof en = {
       arrived: '{{date}}に入金',
       waiting: '主催者の支払い待ち',
       transferTo: '{{bank}} 末尾 {{last4}} へ',
+      transferToBank: '{{bank}} へ',
       transferStripe: 'Stripe アカウントへ',
       entryFee: '参加費',
       statuses: { COMPLETED: '完了', PROCESSING: '処理中', FAILED: '失敗しました。戻されました', REVERSED: '取り消されました。戻されました' },

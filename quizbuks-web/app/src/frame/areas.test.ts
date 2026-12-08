@@ -94,6 +94,14 @@ describe('the areas of the taker app (F-F4, Q113 §9.2)', () => {
   })
 })
 
+describe('the payout pages (P1, ⑰ ⑰b ⑰c)', () => {
+  it('are pages of "Me"', () => {
+    for (const path of ['/wallet/transfer', '/wallet/bank', '/wallet/bank/edit', '/wallet/payout']) {
+      expect(routeOf(path)?.area, path).toBe('me')
+    }
+  })
+})
+
 describe('the old addresses (F-F4 section 3)', () => {
   it('are pinned: every one has its expected area, and the list covers them all', () => {
     expect([...OLD_ROUTES].sort()).toEqual(Object.keys(EXPECTED_AREAS).sort())

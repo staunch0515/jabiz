@@ -20,7 +20,7 @@ import { formatPrice } from '../qb/products'
 import { Link } from '../qb/router'
 import { prizeNamed } from '../qb/view/prize'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
-import { PAYOUT_PATH, readWallet, transferable, WALLET_SUMMARY_QUERY, type TakerWallet } from './api'
+import { readWallet, TRANSFER_PATH, transferable, WALLET_SUMMARY_QUERY, type TakerWallet } from './api'
 import { PERIODS, readKudos, readPlatformRewards, type KudosRow, type Period, type PlatformReward } from './kudos'
 import './messages'
 import './methodMessages'
@@ -107,7 +107,7 @@ function PayoutButton({ wallet }: { wallet: TakerWallet | undefined }) {
   const now = wallet ? transferable(wallet) : 0
   if (wallet?.usable !== true || now <= 0) return null
   return (
-    <Link to={PAYOUT_PATH} data-testid="kudos-method-payout"
+    <Link to={TRANSFER_PATH} data-testid="kudos-method-payout"
       className="bg-foreground text-background mt-3 flex h-11 items-center justify-center rounded-full text-[15px] font-bold">
       {t('kudosPage.payout', { amount: number(now) })}
     </Link>

@@ -184,7 +184,7 @@ const zh = {
   me: {
     numbersLabel: '你的数字',
     numbers: { kudos: '学分' },
-    soon: '转出和提现即将开放',
+    soon: '转出即将开放',
     owned: '我拥有的',
     settings: '设置',
     rows: {

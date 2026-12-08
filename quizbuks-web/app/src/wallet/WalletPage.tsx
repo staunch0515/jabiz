@@ -19,6 +19,7 @@ import {
   BANK_PATH,
   BANK_QUERY,
   PAYOUT_PATH,
+  TRANSFER_PATH,
   PAYOUT_QUERY,
   readBankSettings,
   readLedger,
@@ -66,8 +67,11 @@ function dayText(value: string | null | undefined): string {
   return new Intl.DateTimeFormat(i18n.language, { month: 'long', day: 'numeric' }).format(at)
 }
 
-/** The last four characters of a masked account number ("••••1234" → "1234"). */
-const last4 = (masked: string | null) => (masked ?? '').replace(/\s/g, '').slice(-4)
+/**
+ * The digits a masked account number still shows ("****1234" → "1234"); none when the server masks all of it (a
+ * 7-digit number is masked entirely), and then the row names the bank alone.
+ */
+const last4 = (masked: string | null) => (masked ?? '').replace(/\D/g, '').slice(-4)
 
 /** "1,440 学分": the number large, the unit smaller, as ⑯ draws the total. */
 function BigKudos({ value }: { value: number }) {
@@ -99,7 +103,7 @@ function PayoutLine({ wallet }: { wallet: TakerWallet }) {
         {parts.join(' · ')}
       </span>
       {now > 0 && (
-        <Link to={PAYOUT_PATH} data-testid="wallet-payout"
+        <Link to={TRANSFER_PATH} data-testid="wallet-payout"
           className="bg-foreground text-background flex h-11 items-center justify-center rounded-full text-[15px] font-bold">
           {t('kudosPage.payout', { amount: number(now) })}
         </Link>
@@ -153,7 +157,9 @@ function MethodLink() {
   const bank = useQuery({ queryKey: BANK_QUERY, queryFn: readBankSettings })
   const payout = useQuery({ queryKey: PAYOUT_QUERY, queryFn: readPayoutAccount })
   const account = bank.data?.enabled && bank.data.method === 'BANK' ? bank.data.account : null
-  const sub = account ? t('kudosPage.method.bank', { bank: account.bankName, last4: last4(account.accountNumber) })
+  const tail = account ? last4(account.accountNumber) : ''
+  const sub = account
+    ? t(tail ? 'kudosPage.method.bank' : 'kudosPage.method.bankOnly', { bank: account.bankName, last4: tail })
     : payout.data?.status === 'ENABLED' ? t('kudosPage.method.stripe') : t('kudosPage.method.none')
   const ready = !bank.isPending && !payout.isPending
   return (
@@ -181,7 +187,8 @@ function Record({ row }: { row: LedgerRow }) {
   let sub: string
   if (row.type === 'TRANSFER') {
     title = row.method === 'BANK' && row.bankName
-      ? t('kudosPage.records.transferTo', { bank: row.bankName, last4: last4(row.accountNumber) })
+      ? t(last4(row.accountNumber) ? 'kudosPage.records.transferTo' : 'kudosPage.records.transferToBank',
+        { bank: row.bankName, last4: last4(row.accountNumber) })
       : t('kudosPage.records.transferStripe')
     sub = `${day} · ${t(`kudosPage.records.statuses.${row.status}`)}`
   } else {

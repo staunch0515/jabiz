@@ -82,9 +82,10 @@ import { canGoBack, currentPath, Link, navigate, navigation, Redirect, useLocati
 import { resultPublication } from './pages/resultPublication'
 import { useSoundSetting } from './qb/SoundSettings'
 import { useSessionLock } from './qb/session'
-import { BANK_PATH, isWalletPath, PAYOUT_PATH, WALLET_PATH } from './wallet/api'
+import { BANK_EDIT_PATH, BANK_PATH, isWalletPath, PAYOUT_PATH, TRANSFER_PATH, WALLET_PATH } from './wallet/api'
 import { kudosMethodOf } from './wallet/kudos'
 import { KudosMethodPage } from './wallet/KudosMethodPage'
+import { BankEditPage } from './wallet/BankEditPage'
 import { BankPage } from './wallet/BankPage'
 import { rememberShareNext } from './share/share'
 import { SharePage } from './share/SharePage'
@@ -96,6 +97,7 @@ import { PassPage } from './pass/PassPage'
 import { PassShowPage } from './pass/PassShowPage'
 import { StaffHandledPage } from './staff/StaffHandledPage'
 import { PayoutPage } from './wallet/PayoutPage'
+import { TransferPage } from './wallet/TransferPage'
 import { WalletPage } from './wallet/WalletPage'
 import { MaintenanceRedirect } from './maintenance'
 import { BecomeSponsorPage } from './become/BecomeSponsorPage'
@@ -296,6 +298,8 @@ function SignedIn({ path }: { path: string }) {
   else if (passShowOf(path)) page = <PassShowPage key={path} redemptionId={passShowOf(path)!} />
   else if (path === PAYOUT_PATH) page = <PayoutPage />
   else if (path === BANK_PATH) page = <BankPage />
+  else if (path === BANK_EDIT_PATH) page = <BankEditPage />
+  else if (path === TRANSFER_PATH) page = <TransferPage />
   else if (kudosMethodOf(path)) page = <KudosMethodPage key={path} method={kudosMethodOf(path)!} />
   else if (path === WALLET_PATH) page = <WalletPage />
   // No other page under the wallet: an address that is none of them goes to the wallet itself.

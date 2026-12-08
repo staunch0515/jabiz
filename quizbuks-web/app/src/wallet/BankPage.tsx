@@ -1,286 +1,176 @@
-import {
-  Alert,
-  AlertDescription,
-  Button,
-  Input,
-  Label,
-  PageState,
-  RadioGroup,
-  RadioGroupItem,
-} from '@jabiz/ui'
+import { i18n } from '@jabiz/client'
+import { Alert, AlertDescription, cn } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useId, useState, type FormEvent } from 'react'
+import { Clock, Landmark } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { TitleLead } from '../frame/PageLead'
+import { Bone, Loading } from '../frame/Placeholder'
 import { APP } from '../messages'
-import { formatKudos } from '../qb/kudos'
 import { problemText } from '../qb/problems'
+import { Link, navigate } from '../qb/router'
 import {
-  ACCOUNT_TYPES,
+  BANK_EDIT_PATH,
   BANK_QUERY,
-  netOf,
-  smallestWithdrawal,
+  bankLine,
+  PAYOUT_PATH,
   readBankSettings,
-  readWallet,
-  requestWithdrawal,
-  saveBankAccount,
   setPayoutMethod,
-  transferable,
   usableFrom,
   WALLET_QUERY,
-  type AccountType,
-  type BankAccountForm,
+  type BankAccount,
   type BankSettings,
   type PayoutMethod,
 } from './api'
 import './messages'
-import { AreaHeader } from '../frame/AreaHeader'
-import '../frame/messages'
 
-const METHODS: PayoutMethod[] = ['STRIPE', 'BANK']
-
-/**
- * Withdrawals to a bank account (Q13b; docs/quizbuks/plans/Q13-bank-transfer.md section 3.3): how the taker is paid
- * (the daily Stripe transfer or withdrawals they ask for), their Japanese bank account (the number shown masked; a
- * change starts a cooling-off period and is mailed to them), and a withdrawal (the fixed fee and what they receive).
- * The server checks everything again; each withdrawal waits for a person's review before finance pays it.
+/*
+ * How the taker is paid (boards ⑰b, and ⑰d right after a change; docs/quizbuks/plans/Q13-bank-transfer.md §3.3):
+ * a payout to the bank account they ask for each time, or Stripe's daily transfer; then their Japanese bank account
+ * (the number as the server masks it) and the way to change it (⑰c). While a changed account is in its cooling-off
+ * period, the page says from which day it can be paid to and leaves the choice and the change out (⑰d).
+ * The server decides everything again; choosing Stripe opens Stripe's page, where its account is set up.
  */
+
+/** Bank first (⑰b), Stripe second. */
+const METHODS: PayoutMethod[] = ['BANK', 'STRIPE']
+
+/** "12月6日": the day a cooling-off period ends, as ⑰d writes it. */
+export function coolingDay(at: Date): string {
+  return new Intl.DateTimeFormat(i18n.language, { month: 'long', day: 'numeric' }).format(at)
+}
+
 export function BankPage() {
   const { t } = useTranslation(APP)
   const settings = useQuery({ queryKey: BANK_QUERY, queryFn: readBankSettings })
-  if (settings.isPending) return <PageState kind="loading" />
+  // The time the page was opened: whether the account is still cooling off is about then (the server decides later).
+  const [openedAt] = useState(() => Date.now())
+  const data = settings.data
+  const from = data ? usableFrom(data) : null
+  const cooling = !!data?.enabled && data.method === 'BANK' && from !== null && from.getTime() > openedAt
   return (
-    <section className="flex flex-col gap-4" aria-labelledby="bank-title" data-testid="bank">
-      <AreaHeader area="me" id="bank-title" title={t('bank.title')} />
+    <section className="flex flex-1 flex-col" aria-labelledby="bank-title" data-testid="bank"
+      data-state={cooling ? 'cooling' : undefined}>
+      <TitleLead icon={Landmark} id="bank-title" title={t('bank.title')} />
+      {settings.isPending && (
+        <Loading className="mt-4 gap-3"><Bone.Bar width={40} /><Bone.Bar width={90} /><Bone.Bar width={90} /></Loading>
+      )}
       {settings.isError && (
-        <Alert variant="destructive"><AlertDescription>{problemText(settings.error)}</AlertDescription></Alert>
+        <Alert variant="destructive" className="mt-3"><AlertDescription>{problemText(settings.error)}</AlertDescription></Alert>
       )}
-      {settings.isSuccess && !settings.data.enabled && (
-        <Alert data-testid="bank-off"><AlertDescription>{t('bank.off')}</AlertDescription></Alert>
+      {data && !data.enabled && (
+        <Alert className="mt-3" data-testid="bank-off"><AlertDescription>{t('bank.off')}</AlertDescription></Alert>
       )}
-      {settings.isSuccess && settings.data.enabled && (
+      {data?.enabled && cooling && from && (
         <>
-          <p className="text-muted-foreground text-sm">{t('bank.intro')}</p>
-          <MethodSection settings={settings.data} />
-          <AccountSection settings={settings.data} />
-          {settings.data.method === 'BANK' && settings.data.account && <WithdrawSection settings={settings.data} />}
+          <div role="status" data-testid="bank-cooling"
+            className="bg-qb-reward/15 mt-2 flex items-start gap-2.5 rounded-xl px-3.5 py-3">
+            <Clock aria-hidden className="text-qb-reward-foreground mt-px size-5 shrink-0" />
+            <span className="text-[15px] leading-relaxed">
+              {t('bank.cooling.before')}<b>{coolingDay(from)}</b>{t('bank.cooling.after')}
+            </span>
+          </div>
+          {data.account && <AccountRows account={data.account} />}
+          <p className="text-muted-foreground pt-3 text-[13px] leading-relaxed" data-testid="bank-not-you">
+            {t('bank.cooling.notYou')}
+          </p>
+        </>
+      )}
+      {data?.enabled && !cooling && (
+        <>
+          <MethodChoice settings={data} />
+          {data.account && <AccountRows account={data.account} />}
+          <Link to={BANK_EDIT_PATH} data-testid="bank-account-edit"
+            className="border-qb-outline text-foreground mt-4 flex h-12 items-center justify-center rounded-full border text-[15px] font-bold">
+            {data.account ? t('bank.account.change') : t('bank.account.add')}
+          </Link>
+          <p className="text-muted-foreground pt-3 text-[13px] leading-relaxed">{t('bank.account.note')}</p>
         </>
       )}
     </section>
   )
 }
 
-function MethodSection({ settings }: { settings: BankSettings }) {
+/** A small heading over a group, as ⑰b draws them. */
+function GroupTitle({ id, children, first = false }: { id?: string; children: ReactNode; first?: boolean }) {
+  return (
+    <h2 id={id} className={cn('text-muted-foreground pb-1.5 text-[13px] font-bold', first ? 'pt-3' : 'pt-5')}>{children}</h2>
+  )
+}
+
+/**
+ * ⑰b's two ways of being paid, as rows of a radio group: the bank (with no account yet, choosing it opens ⑰c first),
+ * or Stripe (chosen, it opens Stripe's page, where its account is set up).
+ */
+function MethodChoice({ settings }: { settings: BankSettings }) {
   const { t } = useTranslation(APP)
-  const id = useId()
   const queryClient = useQueryClient()
   const change = useMutation({
     mutationFn: setPayoutMethod,
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: WALLET_QUERY }),
+    onSuccess: (_, method) => {
+      void queryClient.invalidateQueries({ queryKey: WALLET_QUERY })
+      if (method === 'STRIPE') navigate(PAYOUT_PATH)
+    },
   })
+  const choose = (method: PayoutMethod) => {
+    if (change.isPending) return
+    if (method === 'BANK' && !settings.account) navigate(BANK_EDIT_PATH)
+    else if (method === settings.method) {
+      if (method === 'STRIPE') navigate(PAYOUT_PATH)
+    } else change.mutate(method)
+  }
   return (
-    <section aria-labelledby={`${id}-title`} className="border-border -mx-4 flex flex-col gap-2 border-t px-4 pt-4">
-      <h2 id={`${id}-title`} className="text-[20px] leading-6 font-extrabold">{t('bank.method.title')}</h2>
-      <RadioGroup value={settings.method} data-testid="bank-method" aria-labelledby={`${id}-title`}
-        disabled={change.isPending} onValueChange={(value) => change.mutate(value as PayoutMethod)}>
-        {METHODS.map((value) => (
-          <div key={value} className="flex items-start gap-2">
-            <RadioGroupItem id={`${id}-${value}`} value={value} data-testid={`bank-method-${value}`}
-              aria-describedby={`${id}-${value}-hint`} disabled={value === 'BANK' && !settings.account} />
-            <div className="flex flex-col">
-              <Label htmlFor={`${id}-${value}`}>{t(`bank.method.${value}`)}</Label>
-              <span id={`${id}-${value}-hint`} className="text-muted-foreground text-[13px] leading-4">
-                {t(`bank.method.${value}Hint`)}
+    <>
+      <GroupTitle id="bank-method-title" first>{t('bank.method.title')}</GroupTitle>
+      <div role="radiogroup" aria-labelledby="bank-method-title" data-testid="bank-method"
+        className="border-border -mx-4 border-t">
+        {METHODS.map((method) => {
+          const checked = settings.method === method
+          return (
+            <button key={method} type="button" role="radio" aria-checked={checked} data-testid={`bank-method-${method}`}
+              disabled={change.isPending} onClick={() => choose(method)}
+              className={cn('border-border flex w-full items-start gap-3 border-b px-4 py-[13px] text-left',
+                checked ? 'bg-accent' : 'hover:bg-accent/60')}>
+              <span aria-hidden className={cn('mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2',
+                checked ? 'border-primary' : 'border-muted-foreground')}>
+                {checked && <span className="bg-primary size-2.5 rounded-full" />}
               </span>
-            </div>
-          </div>
-        ))}
-      </RadioGroup>
-      {!settings.account && <p className="text-muted-foreground text-[13px] leading-4">{t('bank.method.needsAccount')}</p>}
+              <span className="flex flex-col gap-0.5">
+                <span className={cn('text-base', checked && 'font-bold')}>{t(`bank.method.${method}`)}</span>
+                <span className="text-muted-foreground text-[13px] leading-normal">{t(`bank.method.${method}Hint`)}</span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
       {change.isError && (
-        <Alert variant="destructive" data-testid="bank-method-problem">
+        <Alert variant="destructive" className="mt-3" data-testid="bank-method-problem">
           <AlertDescription>{problemText(change.error)}</AlertDescription>
         </Alert>
       )}
-    </section>
+    </>
   )
 }
 
-const EMPTY: BankAccountForm = {
-  bankCode: '', bankName: '', branchCode: '', branchName: '', accountType: 'ORDINARY', bankAccountNumber: '',
-  accountHolder: '',
-}
-
-function AccountSection({ settings }: { settings: BankSettings }) {
+/** ⑰b's account: the bank and branch, the kind and the masked number, the holder. */
+export function AccountRows({ account }: { account: BankAccount }) {
   const { t } = useTranslation(APP)
-  const id = useId()
-  const queryClient = useQueryClient()
-  const account = settings.account
-  const [editing, setEditing] = useState(!account)
-  const [form, setForm] = useState<BankAccountForm>(account ? {
-    ...EMPTY, bankCode: account.bankCode, bankName: account.bankName, branchCode: account.branchCode,
-    branchName: account.branchName, accountType: account.accountType, accountHolder: account.accountHolder,
-  } : EMPTY)
-  const [inUse, setInUse] = useState(false)
-  // The time the page was opened: the cooling-off note is about then (the server decides at the request).
-  const [openedAt] = useState(() => Date.now())
-  const save = useMutation({
-    mutationFn: saveBankAccount,
-    onSuccess: (output) => {
-      setInUse(!output.saved)
-      if (output.saved) {
-        setEditing(false)
-        setForm((current) => ({ ...current, bankAccountNumber: '' }))
-        void queryClient.invalidateQueries({ queryKey: BANK_QUERY })
-      }
-    },
-  })
-  const from = usableFrom(settings)
-  const cooling = from !== null && from.getTime() > openedAt
-  const field = (name: keyof BankAccountForm, props: { inputMode?: 'numeric'; maxLength: number }) => (
-    <div className="flex flex-col gap-1">
-      <Label htmlFor={`${id}-${name}`}>{t(`bank.account.${name}`)}</Label>
-      <Input id={`${id}-${name}`} value={form[name]} required data-testid={`bank-${name}`}
-        aria-describedby={`${id}-${name}-hint`} autoComplete="off" {...props}
-        onChange={(event) => setForm({ ...form, [name]: event.target.value })} />
-      <span id={`${id}-${name}-hint`} className="text-muted-foreground text-[13px] leading-4">{t(`bank.account.${name}Hint`)}</span>
-    </div>
-  )
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    save.mutate(form)
-  }
+  const rows: [string, string, string][] = [
+    ['bank', t('bank.account.bank'), bankLine(account)],
+    ['number', t('bank.account.number'), `${t(`bank.types.${account.accountType}`)} ${account.accountNumber}`],
+    ['holder', t('bank.account.holder'), account.accountHolder],
+  ]
   return (
-    <section aria-labelledby={`${id}-title`} className="border-border -mx-4 flex flex-col gap-3 border-t px-4 pt-4"
-      data-testid="bank-account">
-      <h2 id={`${id}-title`} className="text-[20px] leading-6 font-extrabold">{t('bank.account.title')}</h2>
-      {account && !editing && (
-        <>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm" data-testid="bank-account-saved">
-            <dt className="text-muted-foreground">{t('bank.account.bank')}</dt>
-            <dd>{account.bankName} ({account.bankCode}) · {account.branchName} ({account.branchCode})</dd>
-            <dt className="text-muted-foreground">{t('bank.account.accountType')}</dt>
-            <dd>{t(`bank.account.types.${account.accountType}`)}</dd>
-            <dt className="text-muted-foreground">{t('bank.account.bankAccountNumber')}</dt>
-            <dd data-testid="bank-account-number">{account.accountNumber}</dd>
-            <dt className="text-muted-foreground">{t('bank.account.accountHolder')}</dt>
-            <dd>{account.accountHolder}</dd>
-          </dl>
-          {cooling && (
-            <p className="text-sm" data-testid="bank-cooling">
-              {t('bank.account.cooling', { date: from.toLocaleString() })}
-            </p>
-          )}
-          <Button variant="outline" size="sm" className="self-start" onClick={() => setEditing(true)}
-            data-testid="bank-account-edit">
-            {t('bank.account.change')}
-          </Button>
-        </>
-      )}
-      {editing && (
-        <form className="flex flex-col gap-3" onSubmit={submit} data-testid="bank-account-form">
-          {account && <p className="text-muted-foreground text-[13px] leading-4">{t('bank.account.changeHint')}</p>}
-          {field('bankCode', { inputMode: 'numeric', maxLength: 8 })}
-          {field('bankName', { maxLength: 60 })}
-          {field('branchCode', { inputMode: 'numeric', maxLength: 6 })}
-          {field('branchName', { maxLength: 60 })}
-          <fieldset className="flex flex-col gap-1">
-            <legend className="mb-1 text-sm font-medium">{t('bank.account.accountType')}</legend>
-            <RadioGroup value={form.accountType} data-testid="bank-accountType"
-              onValueChange={(value) => setForm({ ...form, accountType: value as AccountType })}>
-              {ACCOUNT_TYPES.map((value) => (
-                <div key={value} className="flex items-center gap-2">
-                  <RadioGroupItem id={`${id}-type-${value}`} value={value} />
-                  <Label htmlFor={`${id}-type-${value}`}>{t(`bank.account.types.${value}`)}</Label>
-                </div>
-              ))}
-            </RadioGroup>
-          </fieldset>
-          {field('bankAccountNumber', { inputMode: 'numeric', maxLength: 14 })}
-          {field('accountHolder', { maxLength: 96 })}
-          {inUse && (
-            <Alert variant="destructive" data-testid="bank-in-use">
-              <AlertDescription>{t('bank.account.inUse')}</AlertDescription>
-            </Alert>
-          )}
-          {save.isError && (
-            <Alert variant="destructive" data-testid="bank-account-problem">
-              <AlertDescription>{problemText(save.error)}</AlertDescription>
-            </Alert>
-          )}
-          <div className="flex gap-2">
-            <Button type="submit" disabled={save.isPending} data-testid="bank-account-save">
-              {t('bank.account.save')}
-            </Button>
-            {account && (
-              <Button type="button" variant="ghost" onClick={() => setEditing(false)}>{t('bank.cancel')}</Button>
-            )}
+    <>
+      <GroupTitle>{t('bank.account.title')}</GroupTitle>
+      <dl className="text-[15px]" data-testid="bank-account-saved">
+        {rows.map(([key, label, value]) => (
+          <div key={key} className="border-border flex items-center gap-3 border-b py-3" data-testid={`bank-row-${key}`}>
+            <dt className="text-muted-foreground w-20 shrink-0">{label}</dt>
+            <dd className="min-w-0 flex-1 break-words">{value}</dd>
           </div>
-        </form>
-      )}
-    </section>
-  )
-}
-
-function WithdrawSection({ settings }: { settings: BankSettings }) {
-  const { t } = useTranslation(APP)
-  const id = useId()
-  const queryClient = useQueryClient()
-  const wallet = useQuery({ queryKey: [...WALLET_QUERY, 'summary'], queryFn: readWallet })
-  const [text, setText] = useState('')
-  const [key, setKey] = useState(() => crypto.randomUUID())
-  const [done, setDone] = useState(false)
-  const amount = /^[0-9]+$/.test(text.trim()) ? Number(text.trim()) : null
-  const request = useMutation({
-    mutationFn: (value: number) => requestWithdrawal(value, key),
-    onSuccess: () => {
-      setDone(true)
-      setText('')
-      setKey(crypto.randomUUID())
-      void queryClient.invalidateQueries({ queryKey: WALLET_QUERY })
-    },
-  })
-  const most = wallet.data ? transferable(wallet.data) : null
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    if (amount !== null) request.mutate(amount)
-  }
-  return (
-    <section aria-labelledby={`${id}-title`} className="border-border -mx-4 flex flex-col gap-3 border-t px-4 pt-4"
-      data-testid="bank-withdraw">
-      <h2 id={`${id}-title`} className="text-[20px] leading-6 font-extrabold">{t('bank.withdraw.title')}</h2>
-      <p className="text-muted-foreground text-sm">
-        {t('bank.withdraw.limits', { min: formatKudos(smallestWithdrawal(settings)), max: formatKudos(most ?? 0),
-          fee: formatKudos(settings.fee) })}
-      </p>
-      <form className="flex flex-col gap-3" onSubmit={submit}>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor={`${id}-amount`}>{t('bank.withdraw.amount')}</Label>
-          <Input id={`${id}-amount`} inputMode="numeric" value={text} data-testid="bank-amount" required
-            onChange={(event) => {
-              setText(event.target.value)
-              setDone(false)
-            }} />
-        </div>
-        {amount !== null && (
-          <p className="text-sm" data-testid="bank-net">
-            {t('bank.withdraw.net', { fee: formatKudos(settings.fee), net: formatKudos(netOf(amount, settings.fee)) })}
-          </p>
-        )}
-        {request.isError && (
-          <Alert variant="destructive" data-testid="bank-withdraw-problem">
-            <AlertDescription>{problemText(request.error)}</AlertDescription>
-          </Alert>
-        )}
-        {done && (
-          <Alert variant="success" role="status" data-testid="bank-withdraw-done">
-            <AlertDescription>{t('bank.withdraw.done')}</AlertDescription>
-          </Alert>
-        )}
-        <Button type="submit" className="self-start" disabled={amount === null || request.isPending}
-          data-testid="bank-withdraw-submit">
-          {t('bank.withdraw.submit')}
-        </Button>
-      </form>
-    </section>
+        ))}
+      </dl>
+    </>
   )
 }

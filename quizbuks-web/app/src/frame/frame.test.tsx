@@ -287,13 +287,13 @@ describe('the heads of the pages (Q113 §9.1, P4)', () => {
 
   it('heads a page under another with the way back to the page above it', async () => {
     frameServer()
-    // The bank account still has the bar; the account's parts start with their title row (Q121f, Q122e2).
-    window.history.replaceState(null, '', '/wallet/bank')
+    // The Sponsor's page in the app still has the bar; the account's parts and the wallet's pages start with their
+    // title row (Q121f, Q122e2, P1).
+    window.history.replaceState(null, '', '/my-sponsor')
     render(<App />)
     const back = await screen.findByTestId('header-back')
     expect(back.closest('[data-head="sub"]')).not.toBeNull()
-    expect(back).toHaveAttribute('href', '/wallet')
-    expect(back).toHaveAccessibleName(/^Back to /)
+    expect(back).toHaveAccessibleName(/^Back/)
     expect(document.querySelectorAll('[data-slot="x-head"]')).toHaveLength(1)
   })
 

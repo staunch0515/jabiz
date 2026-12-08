@@ -1,6 +1,6 @@
-import { Alert, AlertDescription, Badge, Button, PageState } from '@jabiz/ui'
+import { Alert, AlertDescription, Badge, Button } from '@jabiz/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, Loader2 } from 'lucide-react'
+import { ExternalLink, Landmark, Loader2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
@@ -20,8 +20,8 @@ import {
 import './messages'
 import { pollUntil } from './poll'
 import { goToStripe, stripePageUrl } from './stripePage'
-import { AreaHeader } from '../frame/AreaHeader'
-import '../frame/messages'
+import { TitleLead } from '../frame/PageLead'
+import { Bone, Loading } from '../frame/Placeholder'
 
 /** How long the page waits for Stripe's link, and for Stripe's report after the taker came back. */
 export const LINK_TIMEOUT_MS = 60_000
@@ -129,7 +129,14 @@ export function PayoutPage() {
     }
   }
 
-  if (account.isPending) return <PageState kind="loading" />
+  if (account.isPending) {
+    return (
+      <section className="flex flex-col gap-4" aria-labelledby="payout-title" data-testid="payout">
+        <TitleLead icon={Landmark} id="payout-title" title={t('payout.title')} />
+        <Loading className="gap-3"><Bone.Bar width={90} /><Bone.Bar width={40} /></Loading>
+      </section>
+    )
+  }
   const data = account.isSuccess ? account.data : null
   const status = data?.status ?? null
   const label = status ? statuses.data?.find((item) => item.code === status)?.label ?? status : t('payout.none')
@@ -185,7 +192,7 @@ export function PayoutPage() {
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="payout-title" data-testid="payout">
-      <AreaHeader area="me" id="payout-title" title={t('payout.title')} />
+      <TitleLead icon={Landmark} id="payout-title" title={t('payout.title')} />
       <p className="text-muted-foreground text-sm">{t('payout.intro')}</p>
       {account.isError && (
         <Alert variant="destructive"><AlertDescription>{problemText(account.error)}</AlertDescription></Alert>

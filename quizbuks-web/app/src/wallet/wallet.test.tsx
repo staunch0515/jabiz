@@ -251,11 +251,11 @@ describe('the Kudos page (T1, boards ⑯ ⑯b)', () => {
       expect(within(rows[0]).getByTestId('wallet-payout-line'))
         .toHaveTextContent('可转出 70 · 保留中 50（新到的奖励先保留几天，12月3日起可转）')
       expect(within(rows[0]).getByTestId('wallet-payout')).toHaveTextContent('转出 70 学分到银行')
-      expect(within(rows[0]).getByTestId('wallet-payout')).toHaveAttribute('href', '/wallet/payout')
+      expect(within(rows[0]).getByTestId('wallet-payout')).toHaveAttribute('href', '/wallet/transfer')
       expect(within(page).getByTestId('wallet-hint')).toHaveTextContent(
         '每份奖励都折合成学分。只有平台支付的学分留在这里、可以转到银行；现金、到店兑换和电子奖品在发起方那里兑现。')
       await waitFor(() => expect(within(page).getByTestId('wallet-method')).toHaveAttribute('href', '/wallet/bank'))
-      expect(await within(page).findByTestId('wallet-method-sub')).toHaveTextContent('提现到招商银行 尾号 1234')
+      expect(await within(page).findByTestId('wallet-method-sub')).toHaveTextContent('转到招商银行 尾号 1234')
       expect(page).toHaveTextContent('平台支付学分的记录')
       expect(within(page).getByTestId('ledger-show')).toHaveTextContent('全部奖励转出')
       expect(within(page).getByTestId('ledger-show')).toHaveClass('grid', 'w-full', 'auto-cols-fr', 'grid-flow-col')
