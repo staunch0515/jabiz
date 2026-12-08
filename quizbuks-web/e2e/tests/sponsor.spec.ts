@@ -126,7 +126,7 @@ test('a Sponsor publishes a quiz version through review and runs the publication
   // Approved by the administrator: it started a minute ago, so it is live.
   await decideReview(request, token, publicationId, 'APPROVE')
   await untilStatus(page, 'LIVE')
-  await expect(page.getByTestId('publication-view')).toContainText('A submitted publication cannot be changed')
+  await expect(page.getByTestId('publication-view')).toContainText('Once submitted, the content no longer changes')
   expect((await publicationOf(request, token, publicationId)).status).toBe('LIVE')
 
   // Paused and resumed, each asked first.
