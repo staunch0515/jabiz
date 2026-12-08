@@ -31,7 +31,7 @@ results:
   confirmBy:       { from: QbRedemption.confirmBy }
   redeemedAt:      { from: QbRedemption.redeemedAt }
   sendBy:          { from: QbDigitalPrize.sendBy }
-  kindOrder:       { kind: { type: numeric, precision: 1, scale: 0 }, description: "⑨'s order of the kinds: cash, to collect, digital" }
+  kindOrder:       { kind: { type: numeric, precision: 1, scale: 0 } }
 list:
   filters: [kind, prizeId, status, dueAt]
   sorts:   [kindOrder, dueAt, amount, status]
