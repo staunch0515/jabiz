@@ -150,6 +150,9 @@ test('a Sponsor publishes a quiz version through review and runs the publication
   // Q102: it opens on its check, from the next hour for as many days as the original.
   // S-4 (S12): 「复制成新发布」 is in the head's 「···」; the version is named by its number.
   await page.getByTestId('publication-more').click()
+  // The dialog takes the next hour when it opens: after this moment (not after "now" at the end: the hour may turn
+  // meanwhile, and the start is then this hour, already begun).
+  const beforeCopy = Date.now()
   await page.getByTestId('publication-copy').click()
   await expect(page.getByTestId('transfer-version')).toContainText(`Version ${quiz.versionNo}`)
   await page.getByTestId('transfer-name').fill(`${name} again`)
@@ -160,7 +163,11 @@ test('a Sponsor publishes a quiz version through review and runs the publication
   const copy = await publicationOf(request, token, copyId)
   expect(copy.status).toBe('DRAFT')
   expect(Number(copy.passScore)).toBe(2)
-  expect(Date.parse(String(copy.startAt))).toBeGreaterThan(Date.now())
+  const copyStart = Date.parse(String(copy.startAt))
+  const HOUR = 60 * 60 * 1000
+  expect(copyStart % HOUR).toBe(0)
+  expect(copyStart).toBeGreaterThan(beforeCopy)
+  expect(copyStart).toBeLessThanOrEqual(Math.floor(Date.now() / HOUR) * HOUR + HOUR)
   // Q119p (S10): a draft is deleted from its row's 「···」 on the list.
   await page.goto('/sponsor/publications')
   await searchPublications(page, `${name} again`)

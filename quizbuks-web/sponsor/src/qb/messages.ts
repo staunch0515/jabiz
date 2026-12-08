@@ -166,7 +166,7 @@ const en = {
     several: 'Choose all that apply.',
     less: 'Less',
     more: 'More',
-    range: 'From {{min}} to {{max}}',
+    range: 'Between {{min}} and {{max}}',
   },
 }
 
@@ -321,7 +321,7 @@ const zh: typeof en = {
     several: '可以选多个。',
     less: '减一',
     more: '加一',
-    range: '从 {{min}} 到 {{max}}',
+    range: '{{min}} 到 {{max}} 之间',
   },
 }
 
@@ -477,7 +477,7 @@ const ja: typeof en = {
     several: '当てはまるものをすべて選んでください。',
     less: '1 減らす',
     more: '1 増やす',
-    range: '{{min}}～{{max}}',
+    range: '{{min}}～{{max}}の間',
   },
 }
 
