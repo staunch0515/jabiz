@@ -184,8 +184,8 @@ describe('my knowledge maps (F-S3c)', () => {
     // Q122d ⑱: the skills page, the map's tab chosen and its skills as a list.
     expect(await screen.findByRole('tab', { selected: true })).toHaveTextContent('Baking 1/2')
     expect(asked.find((q) => q.path === '/api/queries/qb.app.trees')?.params).toEqual({})
-    // "Me" is the drawer's (Q113 §9.2): the left column of a wide screen marks it.
-    expect(screen.getByTestId('side-rail-me')).toHaveAttribute('aria-current', 'page')
+    // T5: the left column of a wide screen marks ⑭'s 技能 row.
+    expect(screen.getByTestId('side-rail-row-skills')).toHaveAttribute('aria-current', 'page')
     // The feed's tree parameter says what can be started: the sourdough quiz from its skill.
     const sourdough = await screen.findByTestId('node-challenge')
     expect(asked.find((q) => q.path === '/api/queries/qb.app.feed')?.params).toMatchObject({ tree: TREE })

@@ -90,27 +90,25 @@ function Count({ to, value, name, testId }: { to: string; value: number | string
   )
 }
 
-function Drawer({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { t } = useTranslation(APP)
-  const { t: tQb } = useTranslation(QB)
+/**
+ * What ⑭ shows besides its rows, read once for the drawer and for the left column of a wide screen (T5): the name, when
+ * the taker joined, the three numbers, the Sponsor account and its live publications, and which short rows apply.
+ * `enabled` false (the drawer closed) reads only what the frame reads anyway.
+ */
+export function useDrawerFacts(enabled: boolean) {
   const { email } = useAuth()
   const profile = useQuery({ queryKey: PROFILE_QUERY, queryFn: readMyProfile })
   const sponsorQuery = useMySponsor()
   const sponsor = sponsorQuery.data
   const approved = sponsor?.reviewStatus === 'APPROVED'
   // The header's Sponsor entry reads the same figures (shared, five minutes): "进行中 N" is the live publications.
-  const figures = useQuery({ queryKey: [...MY_SPONSOR_QUERY, 'attention'], enabled: open && approved,
+  const figures = useQuery({ queryKey: [...MY_SPONSOR_QUERY, 'attention'], enabled: enabled && approved,
     staleTime: 5 * 60_000, queryFn: () => readFigures(new Date().toISOString()) })
-  const staff = useQuery({ queryKey: STAFF_QUERY, queryFn: readStaffOf, enabled: open, retry: false })
+  const staff = useQuery({ queryKey: STAFF_QUERY, queryFn: readStaffOf, enabled, retry: false })
   const certificates = useQuery({ queryKey: CERTIFICATIONS_QUERY, queryFn: () => readCertificates(TAKER_CERTIFICATES),
-    enabled: open })
-  const prizes = useOpenPrizes(open)
-  const kudos = useKudosAtHand(open)
-  const signOut = useSignOut()
-  const name = profile.data?.displayName || email || ''
-  const joined = joinedMonth(profile.data?.createdAt, i18n.language)
-  const achievements = certificates.data?.filter((certificate) => !certificate.revokedAt).length
-  const live = figures.data?.live ?? 0
+    enabled })
+  const prizes = useOpenPrizes(enabled)
+  const kudos = useKudosAtHand(enabled)
   const shown = (only?: 'sponsor' | 'notSponsor' | 'staff') => {
     if (!only) return true
     if (only === 'sponsor') return !!sponsor
@@ -118,7 +116,91 @@ function Drawer({ open, onOpenChange }: { open: boolean; onOpenChange: (open: bo
     if (only === 'notSponsor') return sponsorQuery.isSuccess && !sponsor
     return !!staff.data
   }
+  return {
+    name: profile.data?.displayName || email || '',
+    joined: joinedMonth(profile.data?.createdAt, i18n.language),
+    kudos,
+    prizes,
+    achievements: certificates.data?.filter((certificate) => !certificate.revokedAt).length,
+    live: figures.data?.live ?? 0,
+    more: DRAWER_MORE.filter((row) => shown(row.only)),
+  }
+}
+
+export type DrawerFacts = ReturnType<typeof useDrawerFacts>
+
+/**
+ * ⑭'s header: the initial (48 px, to the profile), the name (18 px, 800), when the taker joined (14 px grey) and the
+ * line of three numbers (14 px, 14 apart; a new taker's are 0, ⑦c). `testPrefix` names it in the drawer or the rail.
+ */
+export function DrawerHead({ facts, testPrefix }: { facts: DrawerFacts; testPrefix: 'drawer' | 'side-rail' }) {
+  const { t } = useTranslation(APP)
   const [home, kudosRow, prizesRow, , achievementsRow] = DRAWER_ROWS
+  return (
+    <>
+      <FrameLink to={home.path} aria-label={t(home.title)} data-testid={`${testPrefix}-avatar`}
+        className="focus-visible:ring-ring w-fit rounded-full outline-none focus-visible:ring-2">
+        <Avatar className="size-(--x-drawer-avatar) text-(length:--x-drawer-name)" />
+      </FrameLink>
+      <div className="flex min-w-0 flex-col">
+        <p className="truncate text-(length:--x-drawer-name) leading-6 font-extrabold" data-testid={`${testPrefix}-name`}>{facts.name}</p>
+        {facts.joined && (
+          <p className="text-muted-foreground truncate text-sm leading-5" data-testid={`${testPrefix}-joined`}>
+            {t('frame.drawer.joined', { date: facts.joined })}
+          </p>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-sm leading-5" data-testid={`${testPrefix}-counts`}>
+        {facts.kudos !== undefined && (
+          <Count to={kudosRow.path} value={facts.kudos} name={t('frame.drawer.numbers.kudos')} testId={`${testPrefix}-count-kudos`} />
+        )}
+        {facts.prizes !== undefined && (
+          <Count to={prizesRow.path} value={facts.prizes} name={t('frame.drawer.numbers.prizes')} testId={`${testPrefix}-count-prizes`} />
+        )}
+        {facts.achievements !== undefined && (
+          <Count to={achievementsRow.path} value={facts.achievements}
+            name={t('frame.drawer.numbers.achievements', { count: facts.achievements })} testId={`${testPrefix}-count-achievements`} />
+        )}
+      </div>
+    </>
+  )
+}
+
+/**
+ * ⑭'s short rows (15 px, 600, no icon; a Sponsor's account with "进行中 N") and, pushed to the foot, signing out.
+ * `inset` is the rows' padding at the sides (the drawer's 18 px, the rail's pill inset).
+ */
+export function DrawerMore({ facts, testPrefix, inset, onSignOut }: { facts: DrawerFacts
+  testPrefix: 'drawer' | 'side-rail'; inset: string; onSignOut?: () => void }) {
+  const { t } = useTranslation(APP)
+  const { t: tQb } = useTranslation(QB)
+  const signOut = useSignOut()
+  const row = cn('focus-visible:ring-ring hover:bg-accent flex shrink-0 items-center outline-none focus-visible:ring-2 focus-visible:ring-inset',
+    inset, 'py-2.5 text-[15px] leading-5 font-semibold')
+  return (
+    <>
+      {facts.more.map((more) => (
+        <FrameLink key={more.key} to={more.path} data-testid={`${testPrefix}-${more.key}`} className={cn(row, 'gap-2')}>
+          {more.ns === 'qb' ? tQb(more.title) : t(more.title)}
+          {more.key === 'my-sponsor' && facts.live > 0 && (
+            <span className="bg-primary/10 text-primary rounded-full px-2 text-xs leading-5 font-bold" data-testid={`${testPrefix}-sponsor-live`}>
+              {t('frame.drawer.more.live', { count: facts.live })}
+            </span>
+          )}
+        </FrameLink>
+      ))}
+      {/* ⑭: signing out at the foot, no divider before it. */}
+      <button type="button" data-testid={`${testPrefix}-sign-out`} className={cn(row, 'mt-auto text-left')}
+        onClick={() => { onSignOut?.(); signOut() }}>
+        {tQb('signOut')}
+      </button>
+    </>
+  )
+}
+
+function Drawer({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { t } = useTranslation(APP)
+  const facts = useDrawerFacts(open)
   // A link followed in the drawer closes it, whichever row it was.
   const closeOnLink = (event: MouseEvent<HTMLElement>) => {
     if ((event.target as HTMLElement).closest('a[href]')) onOpenChange(false)
@@ -133,51 +215,12 @@ function Drawer({ open, onOpenChange }: { open: boolean; onOpenChange: (open: bo
         <SheetHeader className="gap-2 p-0 px-(--x-drawer-side)">
           <SheetTitle className="sr-only">{t('frame.drawer.title')}</SheetTitle>
           <SheetDescription className="sr-only">{t('frame.drawer.account')}</SheetDescription>
-          <FrameLink to={home.path} aria-label={t(home.title)} data-testid="drawer-avatar"
-            className="focus-visible:ring-ring w-fit rounded-full outline-none focus-visible:ring-2">
-            <Avatar className="size-(--x-drawer-avatar) text-(length:--x-drawer-name)" />
-          </FrameLink>
-          <div className="flex min-w-0 flex-col">
-            <p className="truncate text-(length:--x-drawer-name) leading-6 font-extrabold" data-testid="drawer-name">{name}</p>
-            {joined && (
-              <p className="text-muted-foreground truncate text-sm leading-5" data-testid="drawer-joined">
-                {t('frame.drawer.joined', { date: joined })}
-              </p>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-sm leading-5" data-testid="drawer-counts">
-            {kudos !== undefined && (
-              <Count to={kudosRow.path} value={kudos} name={t('frame.drawer.numbers.kudos')} testId="drawer-count-kudos" />
-            )}
-            {prizes !== undefined && (
-              <Count to={prizesRow.path} value={prizes} name={t('frame.drawer.numbers.prizes')} testId="drawer-count-prizes" />
-            )}
-            {achievements !== undefined && (
-              <Count to={achievementsRow.path} value={achievements}
-                name={t('frame.drawer.numbers.achievements', { count: achievements })} testId="drawer-count-achievements" />
-            )}
-          </div>
+          <DrawerHead facts={facts} testPrefix="drawer" />
         </SheetHeader>
         <nav aria-label={t('frame.drawer.title')} className="mt-4.5 flex flex-1 flex-col">
           {DRAWER_ROWS.map((row) => <DrawerRow key={row.key} row={row} />)}
           <div aria-hidden className="mx-(--x-drawer-side) my-2.5 border-t" />
-          {DRAWER_MORE.filter((row) => shown(row.only)).map((row) => (
-            <FrameLink key={row.key} to={row.path} data-testid={`drawer-${row.key}`}
-              className={cn(ROW, 'gap-2 py-2.5 text-[15px] leading-5 font-semibold')}>
-              {row.ns === 'qb' ? tQb(row.title) : t(row.title)}
-              {row.key === 'my-sponsor' && live > 0 && (
-                <span className="bg-primary/10 text-primary rounded-full px-2 text-xs leading-5 font-bold" data-testid="drawer-sponsor-live">
-                  {t('frame.drawer.more.live', { count: live })}
-                </span>
-              )}
-            </FrameLink>
-          ))}
-          {/* ⑭: signing out at the foot of the drawer, no divider before it. */}
-          <button type="button" data-testid="drawer-sign-out"
-            className={cn(ROW, 'mt-auto py-2.5 text-left text-[15px] leading-5 font-semibold')}
-            onClick={() => { onOpenChange(false); signOut() }}>
-            {tQb('signOut')}
-          </button>
+          <DrawerMore facts={facts} testPrefix="drawer" inset="px-(--x-drawer-side)" onSignOut={() => onOpenChange(false)} />
         </nav>
       </SheetContent>
     </Sheet>

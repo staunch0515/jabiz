@@ -357,7 +357,9 @@ function SignedIn({ path }: { path: string }) {
         // page fills the screen and leaves room for the menu only, not the 1rem under the last row (the buttons' own bar
         // has its padding).
         item?.page === 'result' && 'flex-1 pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom))]',
-        becoming && 'flex-1 pb-0')}>
+        becoming && 'flex-1 pb-0',
+        // T5 (②b ㊹b ㉕b): a start page fills the screen; its start sits in a bar at the foot, with the bar's own padding.
+        item?.page === 'p' && 'flex-1 pb-0 md:pb-0')}>
         <OfflineBanner />
         {/* 2026-11-28: a new version is a pill under the header (x.com's "Show new posts"), not a band. */}
         <UpdatePill />

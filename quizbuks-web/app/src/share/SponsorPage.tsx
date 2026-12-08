@@ -17,7 +17,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Ban, Ellipsis, Flag, LogIn } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { initialBackground } from '../avatar/colour'
+import { sponsorBackground } from '../qb/avatarColour'
 import { useBlock } from '../blocks/BlockMenu'
 import { EmptyState } from '../frame/EmptyState'
 import { FrameLink } from '../frame/FrameLink'
@@ -109,7 +109,7 @@ export function SponsorPage({ handle, signedIn = false, country = null }: { hand
   const pageLanguages = String(p.languages ?? p.language).split(',').filter(Boolean)
   const avatar = p.logo
     ? <FileImage fileId={p.logo} variant="w256" alt="" className="size-full object-cover" data-testid="sponsor-page-logo" />
-    : <span aria-hidden className={cn(initialBackground(handle),
+    : <span aria-hidden data-testid="sponsor-initial" className={cn(sponsorBackground(p.company),
       'text-qb-avatar-foreground flex size-full items-center justify-center text-xl font-bold')}>
       {Array.from(p.company)[0] ?? ''}</span>
   return (

@@ -6,6 +6,8 @@
 
 export const CERTIFICATE_TEMPLATE = {
   verify: 'qb.public.certificate',
+  /** T1 ⑮d: how the achievement of a shared node or record certificate is earned (catalog only). */
+  earned: 'qb.public.certificate-earned',
   takerPage: 'qb.public.taker-page',
 } as const
 

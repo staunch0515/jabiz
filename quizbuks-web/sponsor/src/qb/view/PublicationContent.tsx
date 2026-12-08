@@ -1,5 +1,5 @@
 import { MarkdownView, cn } from '@jabiz/ui'
-import { Award, ChevronRight, Gift, KeyRound, Network } from 'lucide-react'
+import { ChevronRight, createLucideIcon, Gift, KeyRound } from 'lucide-react'
 import { Fragment, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FileImage } from '../FileImage'
@@ -49,6 +49,13 @@ function positive(value: unknown): boolean {
   return Number.isFinite(n) && n > 0
 }
 
+/** The medal of an achievement, as boards ② ㊹b ㉕b draw it (the drawer ⑭'s 成就 too). */
+const MedalIcon = createLucideIcon('qb-medal', [['path', { d: 'M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM9 14l-2 7 5-3 5 3-2-7', key: 'm' }]])
+
+/** A skill point lit, as board ② draws it in the reward box: rays around the middle. */
+const LitIcon = createLucideIcon('qb-lit', [['path', {
+  d: 'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6', key: 'l' }]])
+
 /** The 1 px line between the page's blocks (board ②). */
 function Divider() {
   return <div role="separator" className="bg-border h-px shrink-0" data-testid="detail-divider" />
@@ -58,11 +65,13 @@ function Divider() {
  * A row of the reward card (board ②): a round 40 px icon, a bold first line and a smaller second one; a link to more
  * (the knowledge map) ends with ›.
  */
-function OutcomeRow({ icon, first, second, to, testId, plain = false }: { icon: ReactNode; first: ReactNode
-  second: ReactNode; to?: string | null; testId: string
-  /** T2 (㊹b ㉕b): the platform's own box, grey words and a line between the rows. */
-  plain?: boolean }) {
-  const quiet = plain ? 'text-muted-foreground' : 'text-qb-reward-foreground'
+function OutcomeRow({ icon, first, second, to, testId, plain = false, prize = false }: { icon: ReactNode
+  first: ReactNode; second: ReactNode; to?: string | null; testId: string
+  /** T2 (㊹b ㉕b): the platform's own box, its lines in the platform's tone. */
+  plain?: boolean
+  /** Board ②: the prize's second line in the box's brown; the others' are grey. */
+  prize?: boolean }) {
+  const quiet = prize ? 'text-qb-reward-foreground' : 'text-muted-foreground'
   const inner = (
     <>
       {icon}
@@ -70,10 +79,11 @@ function OutcomeRow({ icon, first, second, to, testId, plain = false }: { icon: 
         <span className="text-[15px] leading-5 font-bold" data-testid={`${testId}-first`}>{first}</span>
         <span className={cn(quiet, 'text-[13px] leading-[18px]')} data-testid={`${testId}-second`}>{second}</span>
       </span>
-      {to && <ChevronRight aria-hidden className={cn(quiet, plain ? 'size-[18px]' : 'size-5', 'shrink-0')} />}
+      {to && <ChevronRight aria-hidden className="text-muted-foreground size-[18px] shrink-0" />}
     </>
   )
-  const row = plain ? 'flex items-center gap-2.5 border-t border-primary/15 py-3' : 'flex items-center gap-3 py-2'
+  // Boards ② ㊹b ㉕b: the rows split by a line in the box's own tone, 12 px above and below.
+  const row = plain ? 'flex items-center gap-2.5 border-t border-primary/15 py-3' : 'flex items-center gap-3 border-t border-qb-reward/30 py-3'
   return to
     ? <Link to={to} className={cn(row, 'focus-visible:ring-ring -mx-2 rounded-xl px-2 outline-none hover:bg-foreground/5 focus-visible:ring-2')}
       data-testid={testId}>{inner}</Link>
@@ -153,6 +163,9 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   // The card's vertical video (the flag is the card video's, F-S10), when it is the one leading the page.
   const vertical = !!lead && p.videoVertical === true && lead.player === p.video
   const leadTitle = lead?.material?.title ?? t('feed.videoTitle', { name: p.name })
+  // T5: without a video, a cover or any other material the block and its divider are left out (no empty band, ②).
+  const leadNo = lead?.material?.no
+  const hasMaterials = !!lead || !!p.cover || p.materials.some((m) => m.no !== leadNo)
 
   // The author row (board ②): the picture 40 px, the name 15/700 and the slogan 13 px under it (decision 1 of
   // 2026-12-03: the page's headline, else the name alone); the whole row leads to the Sponsor's page when published.
@@ -191,7 +204,7 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   const [openedAt] = useState(() => Date.now())
   const left = draft ? null : timeLeft(p.endAt, now ?? openedAt)
   const line = official ? (
-    <p className="text-muted-foreground text-[14px] leading-5" data-testid="detail-time">
+    <p className="text-muted-foreground text-[13px] leading-5" data-testid="detail-time">
       <span data-testid="detail-open-ended">{official.openEnded}</span>
     </p>
   ) : (
@@ -257,18 +270,19 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
         <OutcomeRow plain testId="detail-outcome-achievement" to={links?.achievement}
           first={t('start.outcome.achievement', { name: achievementName })}
           second={p.achievementIssuer ? t('start.outcome.issuer', { issuer: p.achievementIssuer }) : ''}
-          icon={<span aria-hidden className="bg-qb-reward/15 border-qb-reward size-[22px] shrink-0 rounded-full border" />} />
+          icon={<span aria-hidden className="bg-qb-reward/15 border-qb-reward text-qb-reward-foreground flex size-[22px] shrink-0 items-center justify-center rounded-full border">
+            <MedalIcon className="size-[14px]" strokeWidth={1.6} /></span>} />
       )}
     </section>
   )
   const outcome = officialOutcome || ((positive(p.maxReward) || lights || gates.length > 0 || achievement) && (
-    <section className="bg-qb-reward/15 flex flex-col gap-1 rounded-[16px] px-4 py-3" aria-labelledby="detail-outcome-title"
+    <section className="bg-qb-reward/15 flex flex-col rounded-[16px] px-3.5 pt-3.5 pb-0.5" aria-labelledby="detail-outcome-title"
       data-testid="detail-outcome">
-      <h2 id="detail-outcome-title" className="text-[15px] leading-5 font-extrabold">
+      <h2 id="detail-outcome-title" className="pb-2.5 text-[15px] leading-5 font-extrabold">
         {survey ? t('start.outcome.titleSurvey') : t('start.outcome.title')}</h2>
       {positive(p.maxReward) && (
-        <OutcomeRow testId="detail-outcome-prize" first={prizeFirst} second={prizeSecond.join(' · ')}
-          icon={<span aria-hidden className="bg-qb-reward flex size-10 shrink-0 items-center justify-center rounded-full text-background">
+        <OutcomeRow prize testId="detail-outcome-prize" first={prizeFirst} second={prizeSecond.join(' · ')}
+          icon={<span aria-hidden className="bg-qb-reward text-qb-reward-foreground flex size-10 shrink-0 items-center justify-center rounded-full">
             <Gift className="size-5" /></span>} />
       )}
       {lights && (
@@ -277,8 +291,8 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
           second={[treeName ? t('start.outcome.inTree', { tree: treeName, node: nodeName }) : nodeName,
             ...(count(p.litInTree) != null && count(p.nodesInTree) != null
               ? [t('start.outcome.litSoFar', { lit: p.litInTree, total: p.nodesInTree })] : [])].join(' · ')}
-          icon={<span aria-hidden className="bg-qb-mark text-qb-mark-foreground flex size-10 shrink-0 items-center justify-center rounded-full">
-            <Network className="size-5" /></span>} />
+          icon={<span aria-hidden className="bg-primary text-primary-foreground flex size-10 shrink-0 items-center justify-center rounded-full"
+            data-icon="lit"><LitIcon className="size-5" strokeWidth={2.2} /></span>} />
       )}
       {gates.map((gate, index) => (
         <OutcomeRow key={index} testId="detail-gains-gate" first={gate.title} second={gate.hint}
@@ -290,8 +304,8 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
           first={t('start.outcome.achievement', { name: achievementName })}
           second={[...(p.achievementIssuer ? [t('start.outcome.issuer', { issuer: p.achievementIssuer })] : []),
             ...(achievementHolders != null ? [t('start.outcome.holders', { count: achievementHolders })] : [])].join(' · ')}
-          icon={<span aria-hidden className="bg-background border-qb-reward text-qb-reward-foreground flex size-10 shrink-0 items-center justify-center rounded-full border-2">
-            <Award className="size-5" /></span>} />
+          icon={<span aria-hidden className="bg-background border-qb-reward text-qb-reward-foreground flex size-10 shrink-0 items-center justify-center rounded-full border-2"
+            data-icon="medal"><MedalIcon className="size-5" /></span>} />
       )}
     </section>
   ))
@@ -332,8 +346,12 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
     [t('start.rules.tries'), t('start.rules.once'), 'detail-rule-tries'],
     ...(p.entryFee ? [[t('start.rules.fee'), formatKudos(p.entryFee), 'detail-entry-fee'] as [string, ReactNode, string]] : []),
   ]
-  const rowClass = 'flex gap-4 border-b py-3 text-[15px] leading-5 last:border-b-0'
+  // Boards ② ㊹b ㉕b: the label at the left, the value at the right (right-aligned when it wraps), 10 px above and below;
+  // the platform's own quiz in 14.5 px.
+  const rowClass = cn('flex justify-between gap-4 border-b py-2.5 leading-5 last:border-b-0', official ? 'text-[14.5px]' : 'text-[15px]')
   const noReward = !!official && !survey && !positive(p.maxReward)
+  // ㊹b ㉕b draw no line between the blocks; ② does.
+  const divider = official ? null : <Divider />
 
   return (
     <div className="flex flex-col gap-4" data-testid="detail-content">
@@ -342,17 +360,19 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
         <Title id="detail-title" className="mt-1 text-[21px] leading-[1.35] font-bold" data-testid="detail-name">{p.name}</Title>
         {/* Q121b: the whole introduction (board ②: no "show more"). */}
         {p.intro && (
-          <section aria-label={t('detail.intro')} className="[&_.markdown-view]:text-[16px] [&_.markdown-view]:leading-normal"
+          <section aria-label={t('detail.intro')} className={official
+            ? '[&_.markdown-view]:text-[15px] [&_.markdown-view]:leading-[1.6]'
+            : '[&_.markdown-view]:text-[16px] [&_.markdown-view]:leading-normal'}
             data-testid="detail-intro">
             <MarkdownView text={p.intro} />
           </section>
         )}
         {line}
       </div>
-      <Divider />
+      {hasMaterials && divider}
       {/* The materials: the leading video (Q63, Q65: the home's player carries on; muted at first) and its title,
           every other video, and the other materials folded under the first. Without a video, the cover. */}
-      <section aria-labelledby="materials-title" className="flex flex-col gap-3" data-testid="detail-materials">
+      {hasMaterials && <section aria-labelledby="materials-title" className="flex flex-col gap-3" data-testid="detail-materials">
         <h2 id="materials-title" className="sr-only">{t('detail.materials')}</h2>
         {(lead || p.cover) && (
           <div className="flex flex-col gap-2">
@@ -369,20 +389,24 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
           </div>
         )}
         <Materials materials={p.materials} exclude={lead?.material?.no} />
-      </section>
-      {extra.products && <><Divider />{extra.products}</>}
+      </section>}
+      {extra.products && <>{divider}{extra.products}</>}
       {(outcome || rewardRows.length > 0 || noReward || extra.share) && (
         <>
-          <Divider />
-          <section className="flex flex-col gap-3" aria-label={t('start.rewardSection')} data-testid="detail-reward">
+          {divider}
+          <section className={cn('flex flex-col', official ? 'gap-2' : 'gap-3')} aria-label={t('start.rewardSection')}
+            data-testid="detail-reward">
             {outcome}
-            {noReward && <p className="text-muted-foreground text-[14px]" data-testid="detail-no-reward">{official!.noReward}</p>}
+            {noReward && <p className="text-muted-foreground text-[13px]" data-testid="detail-no-reward">{official!.noReward}</p>}
             {!noReward && rewardRows.length > 0 && (
               <dl className="flex flex-col" data-testid="detail-tiers" aria-label={t('detail.tiers')}>
                 {rewardRows.map(([label, value, testId, none], index) => (
                   <div key={index} className={rowClass} data-testid={testId} data-none={none || undefined}>
-                    <dt className="text-muted-foreground w-28 shrink-0 tabular-nums">{label}</dt>
-                    <dd className={cn('min-w-0 flex-1', none ? 'text-muted-foreground' : 'font-medium')}>{value}</dd>
+                    {/* Board ②: the bands' labels in the text's colour; the value at the right, the prize semibold, "没有奖励"
+                        grey, how to collect plain. */}
+                    <dt className="shrink-0 tabular-nums">{label}</dt>
+                    <dd className={cn('min-w-0 text-right', none ? 'text-muted-foreground'
+                      : testId === 'detail-how' ? 'text-foreground/85' : 'font-semibold')}>{value}</dd>
                   </div>
                 ))}
               </dl>
@@ -392,15 +416,16 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
           </section>
         </>
       )}
-      <Divider />
-      <section className="flex flex-col" aria-labelledby="detail-rules-title" data-testid="detail-rules-section">
+      {divider}
+      <section className={cn('flex flex-col', official && '-mt-2')} aria-labelledby="detail-rules-title"
+        data-testid="detail-rules-section">
         <h2 id="detail-rules-title" className="sr-only">{t('start.rules.title')}</h2>
         <dl className="flex flex-col" data-testid="detail-rules">
           {rules.map(([label, value, testId]) => (
             <Fragment key={testId}>
               <div className={cn(rowClass, 'last:border-b')} data-testid={testId}>
-                <dt className="text-muted-foreground w-16 shrink-0">{label}</dt>
-                <dd className="min-w-0 flex-1">{value}</dd>
+                <dt className="text-muted-foreground shrink-0">{label}</dt>
+                <dd className="min-w-0 text-right">{value}</dd>
               </div>
             </Fragment>
           ))}

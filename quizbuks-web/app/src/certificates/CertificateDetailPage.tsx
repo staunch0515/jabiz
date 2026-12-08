@@ -1,4 +1,4 @@
-import { Button, notify, Switch } from '@jabiz/ui'
+import { Button, cn, notify, Switch } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronRight, FileDown } from 'lucide-react'
 import { useState } from 'react'
@@ -24,6 +24,7 @@ import { problemText } from '../qb/problems'
 import { appUrl, readHeldAchievements, verifyPath, type HeldAchievement } from './api'
 import { ACHIEVEMENTS_QUERY, CERTIFICATIONS_QUERY, monthDay, shownAddress } from './CertificatesPart'
 import { sitePath } from '../share/site/paths'
+import { sponsorBackground } from '../qb/avatarColour'
 
 /** ⑲c's address: one of the caller's achievements, by its certificate. */
 export function certificateDetailPath(certificateId: string): string {
@@ -113,8 +114,8 @@ function IssuerRow({ row, issuer }: { row: HeldAchievement; issuer: string }) {
   const { t } = useTranslation(APP)
   const body = (
     <>
-      <span className="bg-primary text-primary-foreground flex size-10 shrink-0 items-center justify-center rounded-full
-        text-[16px] font-semibold" aria-hidden>{Array.from(issuer)[0]}</span>
+      <span className={cn(sponsorBackground(issuer), 'text-qb-avatar-foreground flex size-10 shrink-0 items-center justify-center',
+        'rounded-full text-[16px] font-semibold')} aria-hidden data-testid="sponsor-initial">{Array.from(issuer)[0]}</span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-[15px] font-bold">{issuer}</span>
         <span className="text-muted-foreground text-[13px]">{t('certificates.detail.issuer')}</span>

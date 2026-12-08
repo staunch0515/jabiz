@@ -430,10 +430,10 @@ test.describe.serial('the first launch\'s loop', () => {
       // Anybody, signed in nowhere: valid, issued by Sora's company, the day it was lit, and no end to it.
       const verify = await verifyPage(browser, baseURL, key)
       try {
-        await expect(verify.visitor.getByTestId('verify-state')).toHaveText('Valid')
-        await expect(verify.visitor.getByTestId('verify-certification')).toHaveText(certificate)
-        await expect(verify.visitor.getByTestId('verify-issuer')).toHaveText(sora.company)
-        await expect(verify.visitor.getByTestId('verify-lit')).toBeVisible()
+        // T1 ⑮d: a valid achievement's check link is its page.
+        await expect(verify.visitor.getByTestId('badge-name')).toHaveText(certificate)
+        await expect(verify.visitor.getByTestId('badge-issuer')).toContainText(sora.company)
+        await expect(verify.visitor.getByTestId('badge-holder')).toBeVisible()
         await expect(verify.visitor.getByTestId('verify-held')).toHaveCount(0)
         await expect(verify.visitor.getByText(/valid until|expires/i)).toHaveCount(0)
         await accessibleInBoth(verify.visitor, 'certificate verify page')
@@ -476,8 +476,7 @@ test.describe.serial('the first launch\'s loop', () => {
       expect(issuer).not.toBe(sora.company)
       const verify = await verifyPage(browser, baseURL, String(issued.verifyKey))
       try {
-        await expect(verify.visitor.getByTestId('verify-state')).toHaveText('Valid')
-        await expect(verify.visitor.getByTestId('verify-issuer')).toHaveText(issuer)
+        await expect(verify.visitor.getByTestId('badge-issuer')).toContainText(issuer)
       } finally {
         await verify.close()
       }

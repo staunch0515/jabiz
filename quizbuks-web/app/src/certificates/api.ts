@@ -51,6 +51,55 @@ export async function readVerifiedCertificate(key: string): Promise<VerifiedCert
   return rows[0] ? withNames(rows[0]) : null
 }
 
+/** T1 ⑮d: how an achievement is earned, from the catalog (`qb.public.certificate-earned`); null for none. */
+export interface EarnedHow {
+  source: string
+  /** The issuing Sponsor's logo (a public file) and page; null for a platform map's or no published page. */
+  issuerLogo: string | null
+  issuerHandle: string | null
+  /** A node's certificate: its map and node as in effect now. */
+  treeName: I18nText | null
+  nodeName: I18nText | null
+  /** A record's certificate: its rule's items (`finished`, `passed`, `perfect`, `averagePercent`, `kudos`). */
+  recordRule: Record<string, number> | null
+  /** A live public publication lighting the node, for "答「…」合格". */
+  publicationId: string | null
+  publicationName: string | null
+  cover: string | null
+}
+
+function jsonOf(value: unknown): unknown {
+  if (typeof value !== 'string') return value ?? null
+  try {
+    return JSON.parse(value)
+  } catch {
+    return null
+  }
+}
+
+function ruleOf(value: unknown): Record<string, number> | null {
+  const rule = jsonOf(value)
+  if (!rule || typeof rule !== 'object' || Array.isArray(rule)) return null
+  const items = Object.entries(rule as Record<string, unknown>).filter(([, n]) => typeof n === 'number')
+  return items.length > 0 ? Object.fromEntries(items) as Record<string, number> : null
+}
+
+const textOf = (value: unknown) => {
+  const text = jsonOf(value)
+  return text && typeof text === 'object' && !Array.isArray(text) ? text as I18nText : null
+}
+
+export async function readEarnedHow(key: string, language: string): Promise<EarnedHow | null> {
+  const rows = await publicQuery<Record<string, unknown>>(CERTIFICATE_TEMPLATE.earned,
+    { key: key.toLowerCase(), language: language.slice(0, 2) }, 1)
+  const row = rows[0]
+  if (!row) return null
+  const str = (value: unknown) => (typeof value === 'string' && value !== '' ? value : null)
+  return { source: String(row.source ?? ''), issuerLogo: str(row.issuerLogo), issuerHandle: str(row.issuerHandle),
+    treeName: textOf(row.treeName), nodeName: textOf(row.nodeName), recordRule: ruleOf(row.recordRule),
+    publicationId: str(row.publicationId), publicationName: str(row.publicationName), cover: str(row.cover) }
+}
+
 /** A certificate on a public certification page. */
 export interface PublicCertificate {
   handle: string

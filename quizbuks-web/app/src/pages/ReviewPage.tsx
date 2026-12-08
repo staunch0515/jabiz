@@ -13,6 +13,7 @@ import { readAttemptResult, readPublication, type AttemptResult } from '../qb/pl
 import { problemText } from '../qb/problems'
 import { canGoBack, hrefOf, navigate, Redirect, useLocation } from '../qb/router'
 import { LazyImage } from '../qb/view/LazyImage'
+import { sponsorBackground } from '../qb/avatarColour'
 
 /**
  * The attempts whose review was opened from their result page in this tab: there the way back is the browser's back
@@ -167,7 +168,7 @@ function SponsorAvatar({ avatar, name }: { avatar: string | null; name: string }
   return avatar
     ? <LazyImage fileId={avatar} variant="w128" alt="" className={box} />
     : <span aria-hidden
-      className={cn(box, 'bg-accent text-accent-foreground flex items-center justify-center text-xl font-bold')}>
+      data-testid="sponsor-initial" className={cn(box, sponsorBackground(name), 'text-qb-avatar-foreground flex items-center justify-center text-xl font-bold')}>
       {name.trim().charAt(0).toUpperCase()}
     </span>
 }

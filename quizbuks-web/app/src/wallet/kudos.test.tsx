@@ -130,8 +130,8 @@ describe('the wallet\'s Kudos by method (Q58)', () => {
     expect(bodies('qb.app.history').at(-1)).toMatchObject({
       filters: [{ field: 'rewardStatus', op: 'in', values: ['CASH'] }] })
     expect(within(page).getByRole('radio', { name: 'This month' })).toHaveAttribute('aria-checked', 'true')
-    // "Me" is the drawer's (Q113 §9.2): the left column of a wide screen marks it.
-    expect(screen.getByTestId('side-rail-me')).toHaveAttribute('aria-current', 'page')
+    // T5: the left column of a wide screen carries ⑭'s rows and marks the one the page belongs to.
+    expect(screen.getByTestId('side-rail-row-kudos')).toHaveAttribute('aria-current', 'page')
     await expectAccessible()
     // Two pages, each checked by axe: longer than the default under a loaded machine.
   }, 30_000)

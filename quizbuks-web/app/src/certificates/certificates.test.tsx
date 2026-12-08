@@ -56,6 +56,7 @@ interface Server {
   near?: Record<string, unknown>[]
   settings?: Record<string, unknown> | null
   verified?: Record<string, unknown> | null
+  earned?: Record<string, unknown> | null
   page?: Record<string, unknown>[]
   settingsRefusal?: Record<string, unknown>
 }
@@ -122,6 +123,8 @@ function server(options: Server = {}) {
       case '/api/public/queries/qb.public.certificate':
         return json(200, { items: options.verified === null ? [] : [options.verified ?? VERIFIED], offset: 0,
           limit: 1 })
+      case '/api/public/queries/qb.public.certificate-earned':
+        return json(200, { items: options.earned ? [options.earned] : [], offset: 0, limit: 1 })
       case '/api/public/queries/qb.public.taker-page':
         return json(200, { items: options.page ?? [], offset: 0, limit: 20 })
       default:
@@ -415,18 +418,15 @@ describe('certificates (Q77, F-S5b)', () => {
     expect(await screen.findByTestId('certificate-detail-missing')).toHaveTextContent('This achievement is not among yours.')
   })
 
-  it('verifies a certificate for anybody: valid with no validity row, revoked, switched off, or none', async () => {
+  it('verifies a certificate for anybody: valid (⑮d), revoked, switched off, or none', async () => {
     server({ signedIn: false })
     window.history.replaceState(null, '', `/verify/${KEY}`)
     render(<App />)
-    const page = await screen.findByTestId('verify-page')
-    expect(within(page).getByTestId('verify-state')).toHaveTextContent('Valid')
-    expect(within(page).getByTestId('verify-holder')).toHaveTextContent('Mei')
-    expect(within(page).getByTestId('verify-certification')).toHaveTextContent('Coffee basics')
-    expect(within(page).getByTestId('verify-issuer')).toHaveTextContent('Beans Platform')
-    // A node's certificate has a day it was lit and no validity (A2-12).
-    expect(within(page).getByTestId('verify-lit')).toBeInTheDocument()
-    expect(within(page).queryByTestId('verify-held')).toBeNull()
+    // T1 ⑮d: a valid node's certificate is the achievement's page, with no validity (A2-12).
+    const page = await screen.findByTestId('badge-page')
+    expect(within(page).getByTestId('badge-name')).toHaveTextContent('Coffee basics')
+    expect(within(page).getByTestId('badge-holder')).toHaveTextContent('Mei · earned')
+    expect(within(page).getByTestId('badge-issuer')).toHaveTextContent('Beans Platform')
     expect(within(page).queryByText(/valid until|expires/i)).toBeNull()
     expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex')
     await expectAccessible()
@@ -516,15 +516,15 @@ describe('the certificate check as the boards ㊻ ㊻b ㊻c ㊻d draw it (Q122c,
     return [...list.querySelectorAll('dt')].map((dt) => `${dt.textContent}｜${dt.nextElementSibling?.textContent}`)
   }
 
-  it('㊻ valid: the brand, the title, the name with 有效, the four rows in order and the note, no bar or links', async () => {
-    server({ signedIn: false, verified: { ...TEA } })
+  it('㊻ valid (Q77\'s certification): the brand, the title, the name with 有效, the rows in order and the note, no bar or links', async () => {
+    server({ signedIn: false, verified: { ...TEA, source: 'CERTIFICATION', certification: 'SPONSOR_APPLY',
+      certificationVersion: 1, certificateNames: null, issuerName: null, validUntil: '2099-11-28T03:00:00Z' } })
     render(<App />)
     const page = await screen.findByTestId('verify-page')
     expect(screen.getByTestId('verify-brand')).toHaveTextContent('好好学习吧')
     expect(within(page).getByRole('heading', { level: 1 })).toHaveTextContent('证书核实')
-    expect(screen.getByTestId('verify-certification')).toHaveTextContent('古树茶寻访者')
     expect(screen.getByTestId('verify-state')).toHaveTextContent('有效')
-    expect(details()).toEqual(['颁发方｜云岭茶舍（样板）', '持有人｜林小雨', '点亮｜2026年11月28日', `证书号｜${TEA_KEY}`])
+    expect(details()).toEqual(['持有人｜林小雨', '有效期｜2026年11月28日 – 2099年11月28日', `证书号｜${TEA_KEY}`])
     expect(screen.getByTestId('verify-hint')).toHaveTextContent('这一页是好好学习吧对这张证书的记录。名字是颁发时证书上的名字。')
     expect(screen.queryByTestId('public-header')).toBeNull()
     expect(screen.queryByTestId('public-back')).toBeNull()
@@ -535,7 +535,7 @@ describe('the certificate check as the boards ㊻ ㊻b ㊻c ㊻d draw it (Q122c,
 
   it('㊻ signed in looks the same: no bar and no way back but the gesture', async () => {
     session.store('access', 'refresh')
-    server({ verified: { ...TEA } })
+    server({ verified: { ...TEA, revokedAt: '2026-12-01T03:00:00Z' } })
     render(<App />)
     await screen.findByTestId('verify-page')
     expect(screen.queryByTestId('public-back')).toBeNull()
@@ -580,3 +580,77 @@ describe('the certificate check as the boards ㊻ ㊻b ㊻c ㊻d draw it (Q122c,
   })
 })
 
+
+describe('an achievement\'s public page as the boards BadgePublic and BadgePublicIn draw it (T1 ⑮d)', () => {
+  const TEA: VerifiedCertificate = { ...VERIFIED, certificateNames: { zh: '古树茶寻访者', en: 'Old tea tree finder' },
+    issuerName: '云岭茶舍（样板）', holderName: '账号 B', heldFrom: '2026-12-02T03:00:00Z' }
+  const EARNED = { source: 'NODE', issuerLogo: null, issuerHandle: 'yunling', treeName: '{"zh":"茶山","en":"Tea hill"}',
+    nodeName: '{"zh":"古茶树","en":"Old tea trees"}', recordRule: null, publicationId: 'p1',
+    publicationName: '一片叶子背后的山', cover: null }
+
+  beforeEach(async () => {
+    await changeLanguage('zh')
+    window.history.replaceState(null, '', `/verify/${KEY}`)
+  })
+  afterEach(() => changeLanguage('en'))
+
+  it('signed out: the badge, the holder, the issuer, how it is earned, the record and 我也来挑战', async () => {
+    server({ signedIn: false, verified: { ...TEA }, earned: EARNED })
+    render(<App />)
+    const page = await screen.findByTestId('badge-page')
+    expect(within(page).getByRole('heading', { level: 1 })).toHaveTextContent('古树茶寻访者')
+    expect(screen.getByTestId('badge-holder')).toHaveTextContent('账号 B · 2026年12月2日得到')
+    // The name issued on the certificate (the template's frozen holderName), shown with its initial only, never a photo.
+    expect(screen.getByTestId('badge-holder-initial')).toHaveTextContent('账')
+    expect(within(screen.getByTestId('badge-holder-line')).queryByRole('img')).toBeNull()
+    expect(screen.getByTestId('badge-holder-line').querySelector('img')).toBeNull()
+    expect(await screen.findByTestId('badge-how-node')).toHaveTextContent('点亮「茶山」的「古茶树」')
+    const issuer = screen.getByTestId('badge-issuer')
+    expect(issuer).toHaveTextContent('云岭茶舍（样板）颁发这个成就')
+    expect(issuer).toHaveAttribute('href', '/s/yunling?tab=system')
+    expect(screen.getByTestId('badge-how-quiz')).toHaveTextContent('古茶树：答「一片叶子背后的山」合格就点亮')
+    expect(within(screen.getByTestId('badge-how')).getByRole('heading', { level: 2 })).toHaveTextContent('怎么得到的')
+    expect(screen.getByTestId('badge-record')).toHaveTextContent('由好好学习吧记录这个页面的地址就是凭证')
+    expect(screen.getByTestId('badge-record')).not.toHaveTextContent('编号')
+    const bar = screen.getByTestId('badge-join')
+    expect(bar).toHaveTextContent('你也能得到这个成就答「一片叶子背后的山」合格我也来挑战')
+    expect(screen.getByTestId('badge-join-button')).toHaveAttribute('href', `/login?next=${encodeURIComponent('/p/p1')}`)
+    expect(screen.queryByTestId('badge-challenge')).toBeNull()
+    expect(screen.queryByTestId('public-back')).toBeNull()
+    await expectAccessible()
+  })
+
+  it('signed in: the quiz lighting it, 合格就能得到这个成就 and 挑战 to it', async () => {
+    session.store('access', 'refresh')
+    server({ verified: { ...TEA }, earned: EARNED })
+    render(<App />)
+    const bar = await screen.findByTestId('badge-challenge')
+    expect(bar).toHaveTextContent('一片叶子背后的山合格就能得到这个成就挑战')
+    expect(screen.getByTestId('badge-challenge-button')).toHaveAttribute('href', '/p/p1')
+    expect(screen.queryByTestId('badge-join')).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'App' })).toBeNull()
+    await expectAccessible()
+  })
+
+  it('one got from the answers says its rule; with no quiz to answer, signing in comes back here', async () => {
+    server({ signedIn: false, verified: { ...TEA, source: 'RECORD' }, earned: { ...EARNED, source: 'RECORD',
+      treeName: null, nodeName: null, recordRule: '{"finished": 3, "passed": 2}', publicationId: null,
+      publicationName: null } })
+    render(<App />)
+    expect(await screen.findByTestId('badge-how-rule')).toHaveTextContent('答题记录：在云岭茶舍（样板）答完 3 次，合格 2 次')
+    expect(screen.queryByTestId('badge-how-node')).toBeNull()
+    expect(screen.getByTestId('badge-join')).toHaveTextContent('你也能得到这个成就我也来挑战')
+    expect(screen.getByTestId('badge-join-button'))
+      .toHaveAttribute('href', `/login?next=${encodeURIComponent(`/verify/${KEY}`)}`)
+  })
+
+  it('signed in with no quiz to answer: no bar; with no published page the issuer leads nowhere', async () => {
+    session.store('access', 'refresh')
+    server({ verified: { ...TEA }, earned: { ...EARNED, issuerHandle: null, publicationId: null, publicationName: null } })
+    render(<App />)
+    expect(await screen.findByTestId('badge-how-node')).toHaveTextContent('点亮「茶山」的「古茶树」')
+    expect(screen.queryByTestId('badge-how-quiz')).toBeNull()
+    expect(screen.queryByTestId('badge-challenge')).toBeNull()
+    expect(screen.getByTestId('badge-issuer').tagName).toBe('DIV')
+  })
+})

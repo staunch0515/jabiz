@@ -1,7 +1,8 @@
 import { i18n } from '@jabiz/client'
 import { Button, cn, notify, PageState, SegmentedControl } from '@jabiz/ui'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Banknote, Coins, Gift, Ticket, type LucideIcon } from 'lucide-react'
+import { Banknote, Gift, Ticket, type LucideIcon } from 'lucide-react'
+import { KudosIcon } from '../frame/icons'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { dayText, daysLeft } from '../frame/days'
@@ -39,7 +40,7 @@ import './pageMessages'
 export const KUDOS_QUERY = ['qb', 'wallet', 'kudos'] as const
 
 const ICONS: Record<RewardMethod, LucideIcon> = {
-  PLATFORM: Coins,
+  PLATFORM: KudosIcon,
   SPONSOR_CASH: Banknote,
   OFFLINE_REDEEM: Gift,
   DIGITAL_PRIZE: Ticket,

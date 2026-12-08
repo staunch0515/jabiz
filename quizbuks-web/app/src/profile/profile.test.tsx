@@ -204,9 +204,9 @@ describe('the profile (⑮)', () => {
     const badges = within(section).getAllByTestId('profile-badge')
     expect(badges.map((b) => [b.textContent, b.getAttribute('data-tone'), b.getAttribute('href')])).toEqual([
       ['古树茶寻访者', 'gold', '/account/certificates/c1'],
-      ['冰雪旅行安全', 'green', '/account/certificates'],
+      ['冰雪旅行安全', 'gold', '/account/certificates'],
       ['滇红入门', 'gold', '/account/certificates/c3'],
-      ['手冲咖啡基础', 'green', '/account/certificates'],
+      ['手冲咖啡基础', 'gold', '/account/certificates'],
     ])
     expect(within(section).getByTestId('profile-achievements-all')).toHaveTextContent('看全部 5 个成就')
   })
