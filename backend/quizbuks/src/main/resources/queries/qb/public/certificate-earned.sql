@@ -1,0 +1,84 @@
+/*---
+id: qb.public.certificate-earned
+description: >-
+  T1 ⑮d: how the achievement of a certificate is earned, as its public page (/taker/verify/<key>) shows it to anybody
+  who has its key, from the catalog only: the issuer's logo and page, the map and the node a node's certificate is for
+  (lighting it is what the certificate says), an answer record rule's items, and a live public publication lighting that
+  node (its name and cover) for "答「…」合格". Nothing of the holder beyond what qb.public.certificate gives; none for an
+  unknown key, a certificate not shared or Q77's certification.
+access: public
+cacheSeconds: 60
+timeoutMs: 2000
+entities: [QbCertificate, QbAchievement, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbPublicationCard, QbSponsor, QbSponsorPage]
+datasets:
+  QbCertificate: urn:jabiz:dataset:public:QbCertificate
+  QbAchievement: urn:jabiz:dataset:public:QbAchievement
+  QbTree: urn:jabiz:dataset:public:QbTree
+  QbTreeVersion: urn:jabiz:dataset:public:QbTreeVersion
+  QbTreeNode: urn:jabiz:dataset:public:QbTreeNode
+  QbTreeNodeDef: urn:jabiz:dataset:public:QbTreeNodeDef
+  QbPublicationCard: urn:jabiz:dataset:public:QbPublicationCard
+  QbSponsor: urn:jabiz:dataset:public:QbSponsor
+  QbSponsorPage: urn:jabiz:dataset:public:QbSponsorPage
+params:
+  key: { like: QbCertificate.verifyKey, required: true, description: "The certificate's key (32 hex digits, lowercase)" }
+  language: { kind: { type: text, maxLength: 2 }, description: "The visitor's interface language (ja, zh, en): the publication's cover of that language when its card has one, else its own" }
+results:
+  source:          { from: QbCertificate.source }
+  issuerLogo:      { from: QbSponsor.avatar }
+  issuerHandle:    { from: QbSponsorPage.handle }
+  treeName:        { kind: { type: text } }
+  nodeName:        { kind: { type: text } }
+  recordRule:      { kind: { type: text } }
+  publicationId:   { from: QbPublicationCard.publicationId }
+  publicationName: { from: QbPublicationCard.name }
+  cover:           { from: QbPublicationCard.cover }
+list:
+  key: [source]
+---*/
+-- Shared node and record certificates only. The issuer is the Sponsor owning the achievement (a record's) or the map (a
+-- node's); a platform map's has no logo and no page. The map and the node are named as in effect now; a node no longer
+-- in effect names nothing. The publication is a live public one bound to the node that nobody needs anything lit to
+-- start (as the public pages list them), the one ending first.
+SELECT
+    c.{{QbCertificate.source}} AS source,
+    sp.{{QbSponsor.avatar}}    AS issuerLogo,
+    p.{{QbSponsorPage.handle}} AS issuerHandle,
+    CAST(v.{{QbTreeVersion.name}} AS text) AS treeName,
+    CAST(d.{{QbTreeNodeDef.name}} AS text) AS nodeName,
+    CAST(a.{{QbAchievement.recordRule}} AS text) AS recordRule,
+    pub.publicationId AS publicationId,
+    pub.name AS publicationName,
+    pub.cover AS cover
+FROM {{QbCertificate}} c
+LEFT JOIN {{QbAchievement}} a
+    ON c.{{QbCertificate.source}} = 'RECORD' AND a.{{QbAchievement.achievementId}} = c.{{QbCertificate.achievementId}}
+LEFT JOIN {{QbTree}} t
+    ON c.{{QbCertificate.source}} = 'NODE' AND CAST(t.{{QbTree.treeId}} AS text) = c.{{QbCertificate.treeId}}
+LEFT JOIN {{QbTreeVersion}} v ON v.{{QbTreeVersion.versionId}} = t.{{QbTree.currentVersionId}}
+LEFT JOIN {{QbTreeNodeDef}} d
+    ON d.{{QbTreeNodeDef.versionId}} = t.{{QbTree.currentVersionId}} AND d.{{QbTreeNodeDef.nodeId}} = c.{{QbCertificate.nodeId}}
+LEFT JOIN {{QbSponsor}} sp
+    ON sp.{{QbSponsor.userId}} = CASE WHEN c.{{QbCertificate.source}} = 'RECORD' THEN a.{{QbAchievement.ownerId}}
+                                      WHEN t.{{QbTree.ownerKind}} = 'SPONSOR' THEN t.{{QbTree.ownerId}} END
+LEFT JOIN {{QbSponsorPage}} p ON p.{{QbSponsorPage.userId}} = sp.{{QbSponsor.userId}}
+LEFT JOIN LATERAL (
+    SELECT pc.{{QbPublicationCard.publicationId}} AS publicationId, pc.{{QbPublicationCard.name}} AS name,
+           coalesce(CASE CAST(:language AS text) WHEN 'ja' THEN pc.{{QbPublicationCard.coverJa}}
+                        WHEN 'zh' THEN pc.{{QbPublicationCard.coverZh}} WHEN 'en' THEN pc.{{QbPublicationCard.coverEn}} END,
+                    pc.{{QbPublicationCard.cover}}) AS cover
+    FROM {{QbPublicationCard}} pc
+    WHERE d.{{QbTreeNodeDef.nodeId}} IS NOT NULL
+      AND pc.{{QbPublicationCard.treeId}} = c.{{QbCertificate.treeId}}
+      AND pc.{{QbPublicationCard.treeNodeId}} = c.{{QbCertificate.nodeId}}
+      AND NOT EXISTS (
+          SELECT 1 FROM {{QbTreeNode}} tn
+          WHERE tn.{{QbTreeNode.treeId}} = pc.{{QbPublicationCard.treeId}}
+            AND tn.{{QbTreeNode.nodeId}} = pc.{{QbPublicationCard.treeNodeId}}
+            AND jsonb_array_length(CAST(coalesce(tn.{{QbTreeNode.beforeAnswer}}, '[]') AS jsonb)) > 0)
+    ORDER BY pc.{{QbPublicationCard.endAt}}, pc.{{QbPublicationCard.publicationId}}
+    LIMIT 1
+) pub ON true
+WHERE c.{{QbCertificate.verifyKey}} = :key
+  AND c.{{QbCertificate.shared}}
+  AND c.{{QbCertificate.source}} IN ('NODE', 'RECORD')

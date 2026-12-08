@@ -79,7 +79,10 @@ public class CertificateConfig {
             // Q118d-2: a RECORD certificate's award, the key of its revocation likewise.
             .publicRead(p -> p.allRows().fields("certificateId", "userId", "certification", "certificationVersion",
                 "heldFrom", "validUntil", "holderName", "verifyKey", "issuedAt", "source", "subjectKind", "litId",
-                "awardId", "certificateNames", "issuerName", "shared"))
+                "awardId", "certificateNames", "issuerName", "shared",
+                // T1 ⑮d: what the certificate is for, from the catalog: a node's map and node (lighting it is what the
+                // certificate says), a record's achievement (whose rule and owner are public). Read only while shared.
+                "treeId", "nodeId", "achievementId"))
             .permissions(QbPermissions.SPONSOR_VIEW_WRITE, QbPermissions.SPONSOR_VIEW_WRITE)
             .policy(p -> p.readOnly(true).allowTimeTravel(false))
             .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));

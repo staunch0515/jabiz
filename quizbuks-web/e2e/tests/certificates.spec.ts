@@ -71,9 +71,9 @@ test('a Taker lights a node: the achievement is in the app and leads to its cert
 
     // Anybody opens the verify page: valid, with the day it was lit and no validity row.
     const first = await verifyPage(browser, baseURL, key)
-    await expect(first.visitor.getByTestId('verify-state')).toHaveText('Valid')
-    await expect(first.visitor.getByTestId('verify-certification')).toHaveText(certificate)
-    await expect(first.visitor.getByTestId('verify-lit')).toBeVisible()
+    // T1 ⑮d: valid, it is the achievement's page (no validity: a node's has no end).
+    await expect(first.visitor.getByTestId('badge-name')).toHaveText(certificate)
+    await expect(first.visitor.getByTestId('badge-holder')).toBeVisible()
     await expect(first.visitor.getByTestId('verify-held')).toHaveCount(0)
     await expect(first.visitor.getByText(/valid until|expires/i)).toHaveCount(0)
     await accessibleInBoth(first.visitor, 'certificate verify page')

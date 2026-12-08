@@ -73,6 +73,77 @@
       }
     }
   }, {
+    "cacheSeconds" : 60,
+    "description" : "T1 ⑮d: how the achievement of a certificate is earned, as its public page (/taker/verify/<key>) shows it to anybody who has its key, from the catalog only: the issuer's logo and page, the map and the node a node's certificate is for (lighting it is what the certificate says), an answer record rule's items, and a live public publication lighting that node (its name and cover) for \"答「…」合格\". Nothing of the holder beyond what qb.public.certificate gives; none for an unknown key, a certificate not shared or Q77's certification.",
+    "id" : "qb.public.certificate-earned",
+    "list" : {
+      "filters" : [ ],
+      "sorts" : [ ]
+    },
+    "params" : {
+      "key" : {
+        "kind" : {
+          "maxLength" : 32,
+          "multiline" : false,
+          "type" : "text"
+        },
+        "list" : false,
+        "required" : true
+      },
+      "language" : {
+        "kind" : {
+          "maxLength" : 2,
+          "multiline" : false,
+          "type" : "text"
+        },
+        "list" : false,
+        "required" : false
+      }
+    },
+    "results" : {
+      "cover" : {
+        "kindId" : "jabiz.file",
+        "policy" : "qb.content.image",
+        "type" : "custom"
+      },
+      "issuerHandle" : {
+        "maxLength" : 30,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "issuerLogo" : {
+        "kindId" : "jabiz.file",
+        "policy" : "qb.sponsor-avatar",
+        "type" : "custom"
+      },
+      "nodeName" : {
+        "multiline" : false,
+        "type" : "text"
+      },
+      "publicationId" : {
+        "targetEntity" : "QbPublication",
+        "type" : "reference"
+      },
+      "publicationName" : {
+        "maxLength" : 100,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "recordRule" : {
+        "multiline" : false,
+        "type" : "text"
+      },
+      "source" : {
+        "maxLength" : 16,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "treeName" : {
+        "multiline" : false,
+        "type" : "text"
+      }
+    }
+  }, {
     "cacheSeconds" : 3600,
     "description" : "Every country by its code with its name in each language, for the welcome step at the sign-up link, before the account exists (T3, board ㉟b; platform 17zz46)",
     "id" : "qb.public.countries",
