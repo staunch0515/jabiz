@@ -155,6 +155,32 @@ const MOVED: Record<string, string> = {
   '/account?tab=maps': '/maps', '/account?tab=referrals': '/referrals',
 }
 
+test('the left column scrolls on its own when the window is shorter, so its foot is always reached (T5)', async ({
+  page, request,
+}) => {
+  const me = await takerInJapan(request, 'Rail scroll')
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await signIn(page, '/taker/', me.email)
+  await expect(page.getByTestId('home')).toBeVisible()
+  for (const height of [800, 560]) {
+    await page.setViewportSize({ width: 1440, height })
+    const rail = page.getByTestId('side-rail')
+    // The column is the window's height and scrolls by itself; the page under it stays where it is.
+    await expect.poll(() => rail.evaluate((nav) => nav.scrollHeight > nav.clientHeight), String(height)).toBe(true)
+    expect((await rail.boundingBox())!.height).toBeCloseTo(height, 0)
+    const pageTop = await page.evaluate(() => window.scrollY)
+    await rail.hover()
+    await page.mouse.wheel(0, 2000)
+    await expect.poll(() => rail.evaluate((nav) => nav.scrollTop + nav.clientHeight >= nav.scrollHeight - 1),
+      String(height)).toBe(true)
+    expect(await page.evaluate(() => window.scrollY)).toBe(pageTop)
+    for (const id of ['side-rail-more', 'side-rail-become-sponsor', 'side-rail-help', 'side-rail-sign-out']) {
+      await expect(page.getByTestId(id), `${id} at ${height}`).toBeInViewport()
+    }
+    await rail.evaluate((nav) => { nav.scrollTop = 0 })
+  }
+})
+
 test('every address the app had is still a page, in the area that marks it', async ({ page, request }) => {
   test.setTimeout(420_000)
   const me = await takerInJapan(request, 'Routes')

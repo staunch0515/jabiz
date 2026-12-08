@@ -195,7 +195,7 @@ function SideRail({ badges }: { badges: Badges }) {
   const ScanIcon = scan.icon
   return (
     <nav aria-label={t('frame.sideNav')} data-testid="side-rail"
-      className={cn('sticky top-0 hidden h-dvh shrink-0 flex-col items-center overflow-y-auto px-2 py-1 md:order-first md:flex',
+      className={cn('sticky top-0 hidden h-dvh shrink-0 flex-col items-center overflow-y-auto overscroll-contain px-2 py-1 md:order-first md:flex',
         'w-(--x-rail-compact) xl:w-(--x-rail) xl:items-stretch')}>
       <Link to="/" aria-label={tQb('brand')} data-testid="side-rail-mark"
         className="hover:bg-accent focus-visible:ring-ring flex size-(--x-rail-mark) shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2">

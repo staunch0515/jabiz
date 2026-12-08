@@ -228,6 +228,8 @@ describe('the navigation (Q113 §9.2)', () => {
     expect(within(rows).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       '/account', '/wallet', '/history/prizes', '/maps', '/account/certificates', '/referrals', '/settings'])
     expect(within(rows).getByTestId('side-rail-row-achievements')).toHaveAttribute('aria-current', 'page')
+    // 学分's icon is the boards' own (⑭ ⑯: a circle with a P-like mark), not a coin.
+    expect(within(rows).getByTestId('side-rail-row-kudos').querySelector('svg')).toHaveClass('lucide-x-kudos')
     expect(within(rows).getByTestId('side-rail-row-me')).not.toHaveAttribute('aria-current')
     expect(within(rail).getByTestId('side-rail-scan').compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING)
       .toBeTruthy()

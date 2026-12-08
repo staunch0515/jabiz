@@ -1,7 +1,8 @@
 import { i18n } from '@jabiz/client'
 import { Button, cn, PageState, SegmentedControl } from '@jabiz/ui'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { Banknote, ChevronRight, Coins, Gift, Landmark, Ticket, type LucideIcon } from 'lucide-react'
+import { Banknote, ChevronRight, Gift, Landmark, Ticket, type LucideIcon } from 'lucide-react'
+import { KudosIcon } from '../frame/icons'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LoadMore } from '../frame/LoadMore'
@@ -50,7 +51,7 @@ export const LEDGER_PAGE = 20
 type Show = 'all' | EntryType
 
 const ICONS: Record<RewardMethod, LucideIcon> = {
-  PLATFORM: Coins,
+  PLATFORM: KudosIcon,
   SPONSOR_CASH: Banknote,
   OFFLINE_REDEEM: Gift,
   DIGITAL_PRIZE: Ticket,
@@ -308,7 +309,7 @@ export function WalletPage() {
   const totals = kudos.data ? totalOf(kudos.data) : null
   return (
     <section className="flex flex-col" aria-labelledby="wallet-title" data-testid="wallet">
-      <div data-testid="wallet-title"><TitleLead icon={Coins} id="wallet-title" title={t('wallet.title')} /></div>
+      <div data-testid="wallet-title"><TitleLead icon={KudosIcon} id="wallet-title" title={t('wallet.title')} /></div>
       <div className="flex flex-col gap-2.5 pt-1">
         <PeriodSwitch period={period} onChange={setPeriod} />
       </div>
