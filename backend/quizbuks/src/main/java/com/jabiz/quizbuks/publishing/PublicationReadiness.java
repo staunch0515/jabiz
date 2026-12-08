@@ -179,9 +179,8 @@ public final class PublicationReadiness {
         if (draft.name() == null || draft.name().isBlank()) {
             problems.add(required("name"));
         }
-        if (!draft.invited() && (draft.regions() == null || draft.regions().isBlank())) {
-            problems.add(required("regions"));
-        }
+        // S-5 (board S11 「没有条件就是所有学者」): no regions is no condition, so every region; the card writes GLOBAL
+        // (PublicationEditing) and the audience count reads none as GLOBAL. Nothing to require.
         if (draft.startAt() == null) {
             problems.add(required("startAt"));
         }

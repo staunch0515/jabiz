@@ -38,7 +38,9 @@ const ROWS = [
 const problem = (field: string) => ({ field, code: 'QB_X', message: 'x', params: null })
 const CHECKS: Record<string, unknown[]> = {
   p4: [problem('startAt'), problem('endAt'), problem('tiers'), problem('maxWinners'), problem('translations.en.name')],
-  p7: [problem('versionId'), problem('startAt'), problem('tiers'), problem('regions')],
+  // S-5: no condition is every Taker (board S11 「没有条件就是所有学者」): the server's check names no regions, so 受众 is
+  // not among what is left (board S10 still draws 「…、受众」 on this row; main's decision, 12-08).
+  p7: [problem('versionId'), problem('startAt'), problem('tiers')],
 }
 
 function server() {
@@ -137,7 +139,7 @@ describe('board S10 发布列表', () => {
     expect(within(fourth).getByTestId('publication-left')).toHaveTextContent(/^23 人在等这一场$/)
     expect(within(cold).getByTestId('publication-sub')).toHaveTextContent(/^还没选知识问答$/)
     await waitFor(() => expect(within(cold).getByTestId('publication-answered'))
-      .toHaveTextContent('还差 4 项知识问答、时间、奖励、受众'))
+      .toHaveTextContent(/^还差 3 项知识问答、时间、奖励$/))
     expect(within(cold).getByTestId('publication-left')).toHaveTextContent(/^$/)
     expect(drafts).not.toHaveTextContent('已发出')
     // The check reads each draft without saving it.
@@ -168,7 +170,7 @@ describe('board S10 发布列表', () => {
       // No quiz chosen: the subline says so and the list starts with it.
       expect(within(none).getByTestId('publication-sub')).toHaveTextContent(/^还没选知识问答$/)
       await waitFor(() => expect(within(none).getByTestId('publication-answered'))
-        .toHaveTextContent(/^还差 4 项知识问答、/))
+        .toHaveTextContent(/^还差 3 项知识问答、/))
     } finally {
       CHECKS.p4 = before
     }

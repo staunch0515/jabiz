@@ -33,7 +33,13 @@ const CHECK = { publicationId: 'p4', status: 'DRAFT', revision: 3, editedAt: DRA
   maxSpend: null, tierIds: [], problems: ['startAt', 'endAt', 'tiers', 'translations.en.name']
     .map((field) => ({ field, code: 'QB_X', message: 'x', params: null })) }
 
-function server() {
+/** S-5: the draft, its conditions and the check's problems, for the case 「没有条件就是所有学者」. */
+interface Over { draft?: Record<string, unknown>; criteria?: Record<string, unknown>[]; problems?: string[] }
+
+function server(over: Over = {}) {
+  const draft = { ...DRAFT, ...over.draft }
+  const check = over.problems ? { ...CHECK, problems: over.problems.map((field) => ({ field, code: 'QB_X', message: 'x',
+    params: null })) } : CHECK
   const posted: { path: string; body: Record<string, unknown> }[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
     const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin))
@@ -52,11 +58,11 @@ function server() {
       case '/api/datasets/urn:jabiz:dataset:sponsor:QbSponsor/query':
         return rows([{ contactName: 'Sara', company: '云岭茶舍', reviewStatus: 'APPROVED', revision: 1 }])
       case '/api/datasets/urn:jabiz:dataset:sponsor:QbPublication/entities/p4':
-        return json(200, { id: 'p4', version: 1, attributes: DRAFT })
+        return json(200, { id: 'p4', version: 1, attributes: draft })
       case '/api/datasets/urn:jabiz:dataset:sponsor:QbRewardTier/query':
         return rows([])
       case '/api/datasets/urn:jabiz:dataset:sponsor:QbPublicationCriterion/query':
-        return rows([
+        return rows(over.criteria ?? [
           { publicationId: 'p4', criterionKey: 'age', minValue: 20, maxValue: 45 },
           { publicationId: 'p4', criterionKey: 'interest', valueCode: 'TEA' },
           { publicationId: 'p4', criterionKey: 'interest', valueCode: 'TRAVEL' },
@@ -87,7 +93,7 @@ function server() {
           treeName: JSON.stringify({ zh: '茶山' }), nodeName: JSON.stringify({ zh: '遮阴树与生物多样性' }) }], offset: 0,
         limit: 1, total: 1 })
       case '/api/processes/QB_PUBLICATION_CHECK/latest':
-        return json(200, { output: CHECK })
+        return json(200, { output: check })
       case '/api/processes/QB_AUDIENCE_FEE_QUOTE/latest':
         return json(200, { output: { quote: { enabled: false, owner: 'direct', days: 0, items: [], subtotal: 0,
           minimumFee: 0, fee: 0 }, rules: [
@@ -107,7 +113,7 @@ function server() {
           steps: [{ key: 'age', count: 5100, fewerThan: null }, { key: 'interest', count: 1830, fewerThan: null },
             { key: 'c-cups', count: 640, fewerThan: null }] } })
       case '/api/processes/QB_PUBLICATION_SAVE/latest':
-        return json(200, { output: { ...CHECK, revision: 4 } })
+        return json(200, { output: { ...check, revision: 4 } })
       default:
         return path.startsWith('/api/queries/') ? json(200, { items: [], offset: 0, limit: 100, total: 0 })
           : path.startsWith('/api/dictionaries/') ? json(200, []) : json(404, {})
@@ -175,6 +181,17 @@ describe('board S11 编辑发布（草稿）', () => {
     expect(screen.getByTestId('publication-summary-share')).toHaveTextContent(/^不开分享奖励 · 不用共享视频$/)
     expect(screen.getByTestId('publication-summary-fees'))
       .toHaveTextContent('按条件计费的项目 3 个（年龄、兴趣、每周喝几次茶），提交时算出金额；平台还没开始收')
+  })
+
+  it('counts 谁能看、谁能答 without a condition as done: 「所有学者」, ✓, not in 「还差」 (S-5)', async () => {
+    // The server's check names no regions any more (PublicationReadiness): no condition is every Taker.
+    server({ draft: { regions: null, passScore: null }, criteria: [], problems: ['passScore', 'startAt', 'endAt', 'tiers'] })
+    window.history.replaceState(null, '', '/publications/p4?section=audience')
+    await act(async () => { render(<App />) })
+    await waitFor(() => expect(within(screen.getByTestId('outline-time')).getByRole('img')).toHaveAccessibleName('要你处理'))
+    expect(within(screen.getByTestId('outline-audience')).getByRole('img')).toHaveAccessibleName('已完成')
+    expect(screen.getByTestId('publication-todo')).toHaveTextContent('还差 3 项才能提交：合格分、时间、奖励')
+    expect(screen.getByTestId('publication-todo')).not.toHaveTextContent('受众')
   })
 
   it('shows the start page Takers will see beside the sections, with what is still unset (S-5)', async () => {
