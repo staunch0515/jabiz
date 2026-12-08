@@ -30,12 +30,18 @@ const PRODUCT = { productId: 'pr1', name: 'Rye', description: null, image: null,
 const VERIFIED = { verificationId: 'v1', companyName: 'Acme Bakery K.K.', domain: 'acme.example', status: 'APPROVED',
   verifiedAt: '2026-10-12T00:00:00Z', verified: true }
 
+/** The Sponsor's live publications, as S10 lists them under 进行中. */
+const live = (publicationId: string, name: string, endAt: string, audience = 'PUBLIC') => ({ publicationId, name,
+  status: 'LIVE', audience, endAt, startAt: '2026-11-01T00:00:00Z', regions: 'JP', languages: 'en' })
+const LIVE = [live('pub1', 'Bread basics', '2026-12-02T11:00:00Z')]
+
 interface Options {
   page?: Record<string, unknown> | null
   sponsor?: Record<string, unknown>
   products?: Record<string, unknown>[]
   views?: number[]
   answers?: Record<string, () => Response>
+  live?: Record<string, unknown>[]
 }
 
 /** The server as the public page sees it. Records what the page sent. */
@@ -65,9 +71,10 @@ function server(options: Options = {}) {
       case '/api/queries/qb.sponsor.page-stats':
         return json(200, { items: (options.views ?? [3, 4]).map((views, i) => ({ day: `2026-12-0${i + 1}`, views,
           clicks: 0 })), offset: 0, limit: 400 })
-      case '/api/public/queries/qb.public.sponsor-page-publications':
-        return json(200, { items: [{ publicationId: 'pub1', name: 'Bread basics', endAt: '2026-12-02T11:00:00Z' }],
-          offset: 0, limit: 3 })
+      // S-5: the preview lists the Sponsor's own live publications (S10's 进行中), not the public page's read, so it
+      // shows them before the page is published; one only for invited people is left out, as the public page does.
+      case '/api/queries/qb.sponsor.publications':
+        return json(200, { items: (options.live ?? LIVE), offset: 0, limit: 50, total: (options.live ?? LIVE).length })
       case '/api/processes/QB_SPONSOR_PROFILE_SAVE/latest':
         return json(200, { output: { userId: 's1', onboardingId: 'o1', reviewStatus: 'APPROVED', revision: 3,
           approval: null, approvalRequestId: null } })
@@ -175,6 +182,28 @@ describe('the public page (Q119g, board S33)', () => {
     await userEvent.type(screen.getByTestId('s33-headline'), '!')
     expect(within(preview).getByTestId('s33-preview-headline')).toHaveTextContent('Fresh bread!')
     await expectAccessible()
+  })
+
+  it('lists in the preview the publications S10 counts as live, before the page is published (S-5)', async () => {
+    const { posted } = server({ live: [live('a', 'Rye week', '2026-12-03T00:00:00Z'),
+      live('b', 'Invited tasting', '2026-12-04T00:00:00Z', 'INVITED'), live('c', 'Sourdough', '2026-12-05T00:00:00Z'),
+      live('d', 'Croissants', '2026-12-06T00:00:00Z'), live('e', 'Baguettes', '2026-12-07T00:00:00Z')] })
+    renderPage()
+    const preview = await screen.findByTestId('s33-preview')
+    await waitFor(() => expect(within(preview).getAllByTestId('s33-preview-challenge')).toHaveLength(3))
+    expect(within(preview).getAllByTestId('s33-preview-challenge').map((row) => row.textContent))
+      .toEqual([expect.stringContaining('Rye week'), expect.stringContaining('Sourdough'),
+        expect.stringContaining('Croissants')])
+    // Board S33 「今天 20:00 截止」: to the minute, never the seconds.
+    for (const row of within(preview).getAllByTestId('s33-preview-challenge')) {
+      expect(row).toHaveTextContent(/Ends \w+ \d+, \d\d:\d\d$/)
+    }
+    // The same read as S10's 进行中: the Sponsor's own list, status LIVE, soonest end first; not the public template.
+    const read = posted.find((p) => p.path === '/api/queries/qb.sponsor.publications')!.body as {
+      filters: { field: string; values?: string[] }[]; sorts: { field: string; asc: boolean }[] }
+    expect(read.filters).toContainEqual(expect.objectContaining({ field: 'status', values: ['LIVE'] }))
+    expect(read.sorts).toEqual([{ field: 'endAt', asc: true }])
+    expect(posted.some((p) => p.path.startsWith('/api/public/'))).toBe(false)
   })
 
   it('marks what is missing in the outline', async () => {

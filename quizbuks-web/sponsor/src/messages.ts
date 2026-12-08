@@ -100,6 +100,7 @@ const en = {
     signUpEmailHint: "Your company's address is best: the company's verification later uses its domain.",
     passkeyHint: "Your phone's or computer's fingerprint, face or screen lock",
     takerAccount: `Already answering quizzes on ${BRAND.names.en}? Sign up here with the same email address and open the link we mail you: your account becomes a Sponsor's too, and you then sign in here as in the app, with your password or Google.`,
+    takerAccountNoGoogle: `Already answering quizzes on ${BRAND.names.en}? Sign up here with the same email address and open the link we mail you: your account becomes a Sponsor's too, and you then sign in here as in the app, with your password.`,
   },
   /** The entry pages' column about the Sponsor app (phase 17zk; P4), and the way to the Takers' app. */
   entry: {
@@ -375,6 +376,7 @@ const zh: typeof en = {
     signUpEmailHint: '用公司的邮箱更好：之后的企业实名认证要用公司的域名。',
     passkeyHint: '用手机或电脑的指纹、面容、锁屏密码',
     takerAccount: `已经在${BRAND.names.zh} App 里答题？用同一个邮箱在「注册」里注册，打开寄给你的邮件里的链接：同一个账号就也能当发起方用，密码和 Google 照旧。`,
+    takerAccountNoGoogle: `已经在${BRAND.names.zh} App 里答题？用同一个邮箱在「注册」里注册，打开寄给你的邮件里的链接：同一个账号就也能当发起方用，密码照旧。`,
   },
   entry: {
     sentence: '出一套知识问答，\n认识愿意了解你的学者',
@@ -648,6 +650,7 @@ const ja: typeof en = {
     signUpEmailHint: '会社のメールアドレスがおすすめです。のちの法人確認で会社のドメインを使います。',
     passkeyHint: 'スマートフォンやパソコンの指紋・顔・画面ロック',
     takerAccount: `${BRAND.names.ja}でクイズに回答している方は、同じメールアドレスでこちらから登録し、お送りするメールのリンクを開いてください。アカウントが主催者としても使えるようになり、アプリと同じくパスワードまたは Google でログインできます。`,
+    takerAccountNoGoogle: `${BRAND.names.ja}でクイズに回答している方は、同じメールアドレスでこちらから登録し、お送りするメールのリンクを開いてください。アカウントが主催者としても使えるようになり、アプリと同じパスワードでログインできます。`,
   },
   entry: {
     sentence: 'クイズを作って、\nあなたを知りたいテイカーと出会う',

@@ -5,6 +5,7 @@ import { CONVERSATIONS_QUERY, readUnreadConversations } from '../conversations/a
 import { useShellState } from '../shell/context'
 import { PROVIDED_CLAIMS_QUERY, readProvidedClaimCount } from './prizes/api'
 import { readUnreadAnnouncements, UNREAD_ANNOUNCEMENTS_QUERY } from '../notices/api'
+import { minuteNow } from '../qb/legal'
 
 /*
  * The counts on the Takers area's tabs (Q119e, boards S15–S19: 领奖 3 · 对话 2 · 通知与公告 1): what waits on the Sponsor
@@ -24,8 +25,9 @@ export interface PrizeCounts {
   disputes: number
 }
 
-export async function readPrizeCounts(): Promise<PrizeCounts> {
-  const row = (await runQuery<Record<string, unknown>>('qb.sponsor.prize-queue-counts', { params: {}, limit: 1 }))
+/** S-5: `at` is the client's now, so a claim past its time to confirm waits on no page (one rule with 今天). */
+export async function readPrizeCounts(at: string = minuteNow()): Promise<PrizeCounts> {
+  const row = (await runQuery<Record<string, unknown>>('qb.sponsor.prize-queue-counts', { params: { at }, limit: 1 }))
     .items[0] ?? {}
   const n = (key: string) => Number(row[key] ?? 0)
   return { waiting: n('waiting'), store: n('store'), cash: n('cash'), digital: n('digital'), disputes: n('disputes') }
@@ -59,12 +61,12 @@ export function useUnreadConversations(enabled = true): number {
  */
 export function useTabBadges(area: string): Record<string, number> {
   const on = area === 'scholars'
-  const prizes = useQuery({ queryKey: PRIZE_COUNTS_QUERY, queryFn: readPrizeCounts, enabled: on, staleTime: 30_000 })
+  const prizes = useQuery({ queryKey: PRIZE_COUNTS_QUERY, queryFn: () => readPrizeCounts(), enabled: on, staleTime: 30_000 })
   const announcements = useQuery({ queryKey: UNREAD_ANNOUNCEMENTS_QUERY, queryFn: readUnreadAnnouncements, enabled: on,
     staleTime: 30_000 })
   // Claims of other Sponsors' benefits this Sponsor hands over wait in the same queue (only with a benefit role).
   const benefits = useShellState().benefits
-  const provided = useQuery({ queryKey: PROVIDED_CLAIMS_QUERY, queryFn: readProvidedClaimCount, enabled: on && benefits,
+  const provided = useQuery({ queryKey: PROVIDED_CLAIMS_QUERY, queryFn: () => readProvidedClaimCount(), enabled: on && benefits,
     staleTime: 30_000 })
   const conversations = useUnreadConversations(on)
   if (!on) return {}

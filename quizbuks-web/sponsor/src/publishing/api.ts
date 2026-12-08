@@ -2038,9 +2038,9 @@ export interface PublicationPrizes {
 
 export const publicationPrizesQuery = (publicationId: string) => ['qb', 'publication-prizes', publicationId] as const
 
-export async function readPublicationPrizes(publicationId: string): Promise<PublicationPrizes> {
+export async function readPublicationPrizes(publicationId: string, at: string = minuteNow()): Promise<PublicationPrizes> {
   const page = await runQuery<Record<string, unknown>>(PUBLISHING_TEMPLATE.publicationPrizes,
-    { params: { publicationId }, limit: 1 })
+    { params: { publicationId, at }, limit: 1 })
   const row = page.items[0] ?? {}
   return { collected: Number(row.collected ?? 0), waiting: Number(row.waiting ?? 0) }
 }

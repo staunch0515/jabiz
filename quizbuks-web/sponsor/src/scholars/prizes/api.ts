@@ -1,6 +1,7 @@
 import { runQuery } from '@jabiz/client'
 import { searchRedemptions } from '../../publishing/api'
 import type { PrizesFilter } from '../../shell/paths'
+import { minuteNow } from '../../qb/legal'
 
 /**
  * The prize claims' reads (Q119e, board S15–17): the queue of what waits for the Sponsor (`qb.sponsor.prize-queue`),
@@ -47,9 +48,9 @@ type Row = Record<string, unknown>
 const str = (value: unknown) => (value == null ? null : String(value))
 const num = (value: unknown) => (value == null || value === '' ? null : Number(value))
 
-export async function readPrizeQueue(filter: PrizesFilter): Promise<QueueRow[]> {
+export async function readPrizeQueue(filter: PrizesFilter, at: string = minuteNow()): Promise<QueueRow[]> {
   const value = QUEUE_FILTER[filter]
-  const page = await runQuery<Row>('qb.sponsor.prize-queue', { params: value ? { filter: value } : {}, limit: 200 })
+  const page = await runQuery<Row>('qb.sponsor.prize-queue', { params: value ? { filter: value, at } : { at }, limit: 200 })
   return page.items.map((row) => ({
     itemId: String(row.itemId),
     kind: String(row.kind) as PrizeKind,
@@ -150,15 +151,17 @@ export function startOfToday(now: Date = new Date()): string {
 export const PROVIDED_CLAIMS_QUERY = ['qb', 'provided-claims'] as const
 
 /** How many claims of provided benefits wait for the Sponsor (the tab's count adds them). */
-export async function readProvidedClaimCount(): Promise<number> {
-  const page = await searchRedemptions({ provided: true, status: 'CLAIMED', offset: 0, limit: 1 })
-  return page.total ?? page.items.length
+export async function readProvidedClaimCount(at = minuteNow()): Promise<number> {
+  // S-5: counted by the queue's rule, so the chip and the tab agree with the rows (a claim past its time is not one).
+  return (await readProvidedClaims(at)).length
 }
 
 /** The claims of provided benefits, as the queue's store rows (no score: the template has none). */
-export async function readProvidedClaims(): Promise<QueueRow[]> {
+export async function readProvidedClaims(at = minuteNow()): Promise<QueueRow[]> {
   const page = await searchRedemptions({ provided: true, status: 'CLAIMED', offset: 0, limit: 50 })
-  return page.items.map((row) => ({
+  // S-5: the queue's rule for waiting: a claim past its time to confirm is due again, not waiting.
+  const until = Date.parse(at)
+  return page.items.filter((row) => !row.confirmBy || Date.parse(row.confirmBy) > until).map((row) => ({
     itemId: row.redemptionId, kind: 'STORE', status: row.status, takerName: row.takerName,
     description: row.description, amount: row.amount, publicationId: row.publicationId,
     publicationName: row.publicationName, score: null, passed: null, requestedAt: row.claimedAt,

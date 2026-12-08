@@ -258,6 +258,24 @@ describe('the skill maps (S13)', () => {
     expect(screen.queryByTestId('skill-map-create')).toBeNull()
   })
 
+  it('makes one map from "＋ 新建 → 技能" and drops the parameter, so a reload makes no second one (S-5)', async () => {
+    const { sent } = server({ processes: { QB_TREE_CREATE: () => output({ treeId: 't9' }) } })
+    window.history.replaceState(null, '', '/skills?new=1')
+    render(<App />)
+    await waitFor(() => expect(sent.filter((call) => call.name === 'QB_TREE_CREATE')).toHaveLength(1))
+    await waitFor(() => expect(window.location.search).toBe('?map=t9'))
+    expect(sent.filter((call) => call.name === 'QB_TREE_CREATE')).toHaveLength(1)
+  })
+
+  it('makes no map from "＋ 新建 → 技能" at the limit (S-5)', async () => {
+    const { sent } = server({ maps: Array.from({ length: 10 }, (_, i) => ({ ...MOUNTAIN, treeId: `m${i}` })) })
+    window.history.replaceState(null, '', '/skills?new=1')
+    render(<App />)
+    expect(await screen.findAllByTestId('skill-map-tab')).toHaveLength(10)
+    await waitFor(() => expect(window.location.search).toBe(''))
+    expect(sent.filter((call) => call.name === 'QB_TREE_CREATE')).toHaveLength(0)
+  })
+
   it('says there is no map yet', async () => {
     server({ maps: [] })
     window.history.replaceState(null, '', '/skills')

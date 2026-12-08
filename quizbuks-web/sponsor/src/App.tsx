@@ -13,6 +13,7 @@ import {
   SignInForm,
   SignUpForm,
   StepUpProvider,
+  useOidcProviders,
   Toaster,
   VerifyEmailBanner,
 } from '@jabiz/ui'
@@ -307,7 +308,7 @@ function Routes() {
         passkeyHint={t('public.passkeyHint')}
         // A taker's account (with a password or Google alone) has no sponsor role yet: the Sponsor app refuses it
         // until the account joins by signing up with its address (Q37). S1a: the grey note at the card's foot.
-        below={<span data-testid="signin-taker-account">{t('public.takerAccount')}</span>} />,
+        below={<TakerAccountNote />} />,
     )
   }
   if (!signedIn) return <Redirect to="/login" />
@@ -319,6 +320,16 @@ function Routes() {
 }
 
 /** The sponsor console (docs/quizbuks/plans/QP-pages.md): an application's own SPA on the platform's packages. */
+/**
+ * S1a's grey note for a Taker's account. S-5: it names Google only when the entry offers a Google provider (the list the
+ * form's buttons come from), else only the password.
+ */
+function TakerAccountNote() {
+  const { t } = useTranslation(SPONSOR)
+  const google = useOidcProviders().some((provider) => provider.kind === 'google')
+  return <span data-testid="signin-taker-account">{t(google ? 'public.takerAccount' : 'public.takerAccountNoGoogle')}</span>
+}
+
 export default function App() {
   const [queryClient] = useState(newQbQueryClient)
   return (

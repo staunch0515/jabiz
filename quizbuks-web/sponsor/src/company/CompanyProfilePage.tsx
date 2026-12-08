@@ -4,23 +4,20 @@ import { useQuery } from '@tanstack/react-query'
 import { Check, Circle } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CHALLENGES_PATH } from '../challenges/api'
+import { challengeOpens, CHALLENGES_PATH, readChallenges } from '../challenges/api'
+import { CHALLENGES_QUERY } from '../challenges/ChallengesPage'
+import { minuteNow } from '../qb/legal'
 import { SPONSOR } from '../messages'
-import { readMySponsorPage } from '../page/api'
-import { SPONSOR_PAGE_QUERY } from '../page/SponsorPageEditor'
-import { readMyProducts } from '../products/api'
-import { PRODUCTS_QUERY } from '../products/ProductsPage'
 import { useMySponsor, readYourOperator, YOUR_OPERATOR_QUERY } from '../profile/api'
 import { TransferTools, useTransferTools } from '../profile/TransferTools'
-import { readMailServer, readStaff, REWARD_METHODS, type RewardMethod } from '../publishing/api'
-import { MAIL_SERVER_QUERY } from '../publishing/paths'
-import { STAFF_QUERY } from '../publishing/StaffPage'
+import { REWARD_METHODS, type RewardMethod } from '../publishing/api'
 import { useRewardSettings } from '../publishing/useRewardSettings'
 import { formatKudos } from '../qb/kudos'
 import { Link } from '../qb/router'
 import { readVerification, VERIFICATION_PATH, VERIFICATION_QUERY } from '../verification/api'
 import './messages'
-import { setupItems, setupSeenKey, type SetupItem } from './setup'
+import { setupSeenKey, type SetupItem } from './setup'
+import { useSetup } from './useSetup'
 
 /** A day as the boards write it ("9月3日", "9月3日", "September 3"). */
 export const monthDay = (iso: string, language: string) =>
@@ -232,33 +229,18 @@ function useSeen(key: string | null, allDone: boolean): boolean {
 function SetupCard() {
   const { t } = useTranslation(SPONSOR)
   const { userId } = useAuth()
-  const sponsor = useMySponsor()
-  const page = useQuery({ queryKey: SPONSOR_PAGE_QUERY, queryFn: readMySponsorPage })
-  const products = useQuery({ queryKey: PRODUCTS_QUERY, queryFn: readMyProducts })
-  const staff = useQuery({ queryKey: STAFF_QUERY, queryFn: readStaff })
-  const verification = useQuery({ queryKey: VERIFICATION_QUERY, queryFn: readVerification })
-  const mailServer = useQuery({ queryKey: MAIL_SERVER_QUERY, queryFn: readMailServer })
-  const parts = [sponsor, page, products, staff, verification, mailServer]
-  const ready = parts.every((part) => part.isSuccess)
-  const listed = (products.data ?? []).filter((p) => p.status === 'LISTED').length
-  const items = setupItems({
-    review: sponsor.data?.reviewStatus ?? null,
-    pagePublished: page.data?.status === 'PUBLISHED',
-    listedProducts: listed,
-    staff: (staff.data ?? []).length,
-    verified: verification.data?.verified ?? false,
-    mailServerVerified: !!mailServer.data?.verifiedAt,
-  })
-  const done = items.filter((item) => item.done).length
-  const allDone = ready && done === items.length
+  const setup = useSetup()
+  const { items, ready } = setup
+  const done = items.length - setup.left
+  const allDone = ready && setup.left === 0
   const hidden = useSeen(userId ? setupSeenKey(userId) : null, allDone)
   if (hidden) return null
   const value = (item: SetupItem): string => {
     switch (item.key) {
-      case 'review': return t(`company.profile.setup.values.review.${sponsor.data?.reviewStatus ?? 'NONE'}`)
+      case 'review': return t(`company.profile.setup.values.review.${setup.reviewStatus ?? 'NONE'}`)
       case 'page': return t(`company.profile.setup.values.page.${item.done ? 'PUBLISHED' : 'other'}`)
-      case 'products': return t('company.profile.setup.values.products', { count: listed })
-      case 'staff': return t('company.profile.setup.values.staff', { count: (staff.data ?? []).length })
+      case 'products': return t('company.profile.setup.values.products', { count: setup.listedProducts })
+      case 'staff': return t('company.profile.setup.values.staff', { count: setup.staff })
       case 'verification': return t(`company.profile.setup.values.verification.${item.done ? 'yes' : 'no'}`)
       case 'mailServer': return t(`company.profile.setup.values.mailServer.${item.done ? 'yes' : 'no'}`)
     }
@@ -266,10 +248,10 @@ function SetupCard() {
   return (
     <InfoCard title={t('company.profile.setup.title')} testId="company-setup"
       what={ready ? (allDone ? t('company.profile.setup.allDone')
-        : t('company.profile.setup.some', { left: items.length - done })) : ''}
+        : t('company.profile.setup.some', { left: setup.left })) : ''}
       chip={ready && <Chip testId="company-setup-count">{`${done} / ${items.length}`}</Chip>}>
-      {!ready ? (parts.some((part) => part.isError)
-        ? <Failed testId="company-setup" onRetry={() => parts.forEach((part) => void part.refetch())} />
+      {!ready ? (setup.failed
+        ? <Failed testId="company-setup" onRetry={setup.retry} />
         : <Loading testId="company-setup" />) : (
         <Rows testId="company-setup-rows" rows={items.map((item) => ({
           key: item.key,
@@ -294,6 +276,8 @@ function MethodsTable() {
   const open = new Set<RewardMethod>(rewards.data?.methods ?? [])
   const max = rewards.data?.maxRewardPerAttempt ?? null
   const methods = METHOD_ORDER.filter((method) => REWARD_METHODS.includes(method))
+  // S-5: 「去挑战」 only where a challenge opens the method (the list 挑战与成就 shows, one read with it).
+  const challenges = useQuery({ queryKey: CHALLENGES_QUERY, queryFn: () => readChallenges(minuteNow()) })
   return (
     <section aria-labelledby="company-methods-title" data-testid="company-methods"
       className="bg-card flex flex-col rounded-xl border">
@@ -319,10 +303,18 @@ function MethodsTable() {
                           : t('company.profile.methods.open')}
                       </span>
                     ) : (
-                      <span className="flex flex-wrap items-center gap-3" data-testid={`company-method-${method}-state`}>
-                        <span className="text-muted-foreground">{t('company.profile.methods.closed')}</span>
-                        <Link to={CHALLENGES_PATH} className="text-primary font-semibold underline-offset-4 hover:underline"
-                          data-testid={`company-method-${method}-go`}>{t('company.profile.methods.go')}</Link>
+                      <span className="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid={`company-method-${method}-state`}>
+                        {/* Board S30: 未开通 in the warning ink (#8a3b00 as the theme's warning); the note stays grey. */}
+                        <span className="text-warning" data-testid={`company-method-${method}-closed`}>
+                          {t('company.profile.methods.closed')}</span>
+                        {challenges.data && (challengeOpens(challenges.data, method) ? (
+                          <Link to={CHALLENGES_PATH} className="text-primary font-semibold underline-offset-4 hover:underline"
+                            data-testid={`company-method-${method}-go`}>{t('company.profile.methods.go')}</Link>
+                        ) : (
+                          // 「未开通 · 运营商还没出这项挑战」
+                          <span className="text-muted-foreground -ml-1.5 before:mr-1.5 before:content-['·']"
+                            data-testid={`company-method-${method}-none`}>{t('company.profile.methods.noChallenge')}</span>
+                        ))}
                       </span>
                     )}
                   </li>

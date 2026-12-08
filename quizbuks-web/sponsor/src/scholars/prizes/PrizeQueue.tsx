@@ -58,10 +58,10 @@ export function refreshPrizes(queryClient: QueryClient) {
 function Filters({ current }: { current: PrizesFilter }) {
   const { t } = useTranslation(SPONSOR)
   const { benefits } = useShellState()
-  const counts = useQuery({ queryKey: PRIZE_COUNTS_QUERY, queryFn: readPrizeCounts, staleTime: 30_000,
+  const counts = useQuery({ queryKey: PRIZE_COUNTS_QUERY, queryFn: () => readPrizeCounts(), staleTime: 30_000,
     refetchInterval: POLL_EVERY, refetchIntervalInBackground: false })
   // Q89b-1: the claims of provided benefits wait too (not in the counts' template).
-  const provided = useQuery({ queryKey: PROVIDED_CLAIMS_QUERY, queryFn: readProvidedClaimCount, enabled: benefits,
+  const provided = useQuery({ queryKey: PROVIDED_CLAIMS_QUERY, queryFn: () => readProvidedClaimCount(), enabled: benefits,
     staleTime: 30_000, refetchInterval: POLL_EVERY, refetchIntervalInBackground: false })
   const count = (key: PrizesFilter) => {
     const data = counts.data
@@ -107,7 +107,8 @@ export function RowsPlaceholder({ rows = 3 }: { rows?: number }) {
 /**
  * What waits for the Sponsor (board S15–17, plan §2.1 and §4.1–4.2): one row a prize, the oldest request first. A
  * claim in store is handed over or declined; cash is marked paid; a digital prize whose pool ran dry gets codes; one
- * disputed with the platform says so. A claim past its time to confirm shows as expired until the job takes it back.
+ * disputed with the platform says so. A claim past its time to confirm waits on no page (S-5): the reads leave it out,
+ * so the 「已过期」 state below is no longer reached (kept until the requester decides whether it goes).
  */
 export function PrizeQueue({ filter }: { filter: PrizesFilter }) {
   const { t } = useTranslation(SPONSOR)
@@ -116,7 +117,7 @@ export function PrizeQueue({ filter }: { filter: PrizesFilter }) {
     refetchInterval: POLL_EVERY, refetchIntervalInBackground: false })
   // Q89b-1: the claims of other Sponsors' benefits the Sponsor hands over are store claims waiting like the rest.
   const withProvided = benefits && filter === 'waiting'
-  const provided = useQuery({ queryKey: [...PROVIDED_CLAIMS_QUERY, 'list'], queryFn: readProvidedClaims,
+  const provided = useQuery({ queryKey: [...PROVIDED_CLAIMS_QUERY, 'list'], queryFn: () => readProvidedClaims(),
     enabled: withProvided, refetchInterval: POLL_EVERY, refetchIntervalInBackground: false })
   const queue = withProvided && !own.isError && !own.isPending ? provided.isError ? provided
     : provided.isPending ? provided

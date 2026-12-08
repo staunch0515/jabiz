@@ -84,9 +84,10 @@ class PublicationIT extends PublicationItSupport {
     void aDraftNeedsOnlyANameAndListsWhatSubmittingItWouldNeed() {
         Map<String, Object> saved = run("QB_PUBLICATION_SAVE", sponsorA(), body("name", "Only a name"));
         assertThat(saved).containsEntry("status", PublicationStatus.DRAFT).containsEntry("revision", 1);
+        // S-5: no regions is every region (board S11), so not among the problems.
         assertThat(problemCodes(saved)).containsExactly(PublishingCodes.NO_VERSION, PublishingCodes.FIELD_REQUIRED,
             PublishingCodes.FIELD_REQUIRED, PublishingCodes.FIELD_REQUIRED, PublishingCodes.FIELD_REQUIRED,
-            PublishingCodes.FIELD_REQUIRED, PublishingCodes.TIER_NO_REWARD);
+            PublishingCodes.TIER_NO_REWARD);
         @SuppressWarnings("unchecked")
         Map<String, Object> first = ((List<Map<String, Object>>) saved.get("problems")).getFirst();
         assertThat(first).containsEntry("field", "versionId").containsEntry("message", "Choose a version of a quiz.");
@@ -151,13 +152,32 @@ class PublicationIT extends PublicationItSupport {
     }
 
     @Test
+    void aPublicDraftWithoutRegionsIsForEveryRegion() {
+        // S-5 (board S11 「没有条件就是所有学者」): no regions is no condition; it submits, and its card is GLOBAL.
+        String versionId = version(sponsorA(), "Everywhere");
+        Instant now = clock.instant();
+        Map<String, Object> save = complete(versionId, "Everywhere", now.plus(Duration.ofDays(1)),
+            now.plus(Duration.ofDays(8)));
+        save.remove("regions");
+        Map<String, Object> saved = run("QB_PUBLICATION_SAVE", sponsorA(), save);
+        assertThat(saved).containsEntry("problems", List.of());
+        String id = (String) saved.get("publicationId");
+        assertThat(row(id).get("regions")).isNull();
+        Object request = submit(sponsorA(), id).get("approvalRequestId");
+        if (request != null) {
+            decide((String) request, "APPROVE", null);
+        }
+        assertThat(query("SELECT regions FROM qb_publication_card WHERE publication_id = ?::uuid", id).getFirst())
+            .containsEntry("regions", "GLOBAL");
+    }
+
+    @Test
     void submittingAnIncompletePublicationReportsEveryProblemAtOnce() {
         String id = (String) run("QB_PUBLICATION_SAVE", sponsorA(), body("name", "Incomplete", "tiers",
             List.of(body("fromScore", 1, "toScore", 3, "reward", 0)))).get("publicationId");
         Map<String, Object> problem = refused("QB_PUBLICATION_SUBMIT", sponsorA(), body("publicationId", id), 422);
         assertThat(violations(problem)).extracting(v -> v.get("field"), v -> v.get("ruleCode")).containsExactly(
             tuple("versionId", PublishingCodes.NO_VERSION),
-            tuple("regions", PublishingCodes.FIELD_REQUIRED),
             tuple("startAt", PublishingCodes.FIELD_REQUIRED),
             tuple("endAt", PublishingCodes.FIELD_REQUIRED),
             tuple("timeLimitSec", PublishingCodes.FIELD_REQUIRED),

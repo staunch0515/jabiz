@@ -2,6 +2,8 @@ import { api, runProcess, unwrap } from '@jabiz/client'
 import { parseStoredTranslations, type TextsByLanguage } from '../content/TextTranslationsFields'
 import { CONTENT_LANGUAGES, type ContentLanguage } from '../qb/api'
 import { SPONSOR_PAGE } from './ids'
+import type { PreviewChallenge } from './PagePreview'
+import { searchPublications } from '../publishing/api'
 
 /*
  * The sponsor's page as the console edits it (Q60a): types after `SponsorPageProcesses`'s records, and its calls. No
@@ -136,3 +138,16 @@ export const submitSponsorPage = (baseRevision: number | null) =>
 
 export const unpublishSponsorPage = (baseRevision: number | null) =>
   runProcess<SponsorPageOutput>(SPONSOR_PAGE.unpublish, { baseRevision })
+
+/**
+ * S-5 (walk 12-07: the phone said 「还没有进行中的发布」 while three were live): the live publications S33's phone
+ * shows, from the Sponsor's own list (`qb.sponsor.publications`, the rows S10 shows), not the public page's template,
+ * which has none before the page is published. As Takers see them: live, not only for invited people, the soonest to
+ * end first, three at most.
+ */
+export async function readPreviewChallenges(): Promise<PreviewChallenge[]> {
+  const page = await searchPublications({ statuses: ['LIVE'], sorts: [{ field: 'endAt', asc: true }],
+    offset: 0, limit: 50 })
+  return page.items.filter((row) => row.audience === 'PUBLIC').slice(0, 3)
+    .map((row) => ({ publicationId: row.publicationId, name: row.name || row.quizTitle || '', endAt: row.endAt ?? '' }))
+}

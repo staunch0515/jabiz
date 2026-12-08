@@ -516,7 +516,7 @@ function DeletionCard({ pendingDue, coolingOffSeconds }: { pendingDue?: string; 
   const queryClient = useQueryClient()
   return (
     <section aria-labelledby={idOf('deletion')} data-testid="account-deletion-section"
-      className="bg-card border-primary/30 flex scroll-mt-20 flex-wrap items-center gap-4 rounded-xl border px-5 py-4">
+      className="bg-card border-warning/40 flex scroll-mt-20 flex-wrap items-center gap-4 rounded-xl border px-5 py-4">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <h2 id={idOf('deletion')} tabIndex={-1} className="font-desk-serif text-[18px] leading-6 font-bold outline-none">
           {t('s38.deletion.title')}
@@ -527,7 +527,8 @@ function DeletionCard({ pendingDue, coolingOffSeconds }: { pendingDue?: string; 
         </p>
       </div>
       <RowDialog testId="account-deletion-request" label={pendingDue ? t('s38.deletion.open') : t('s38.deletion.request')}
-        title={t('s38.deletion.title')} triggerClassName="border-primary/60 text-primary hover:text-primary"
+        // Board S38: the warm border and the warning ink (#e7c9b0, #8a3b00) as the theme's warning colour.
+        title={t('s38.deletion.title')} triggerClassName="border-warning/40 text-warning hover:text-warning"
         onOpenChange={(open) => {
           if (!open) void queryClient.invalidateQueries({ queryKey: DELETION_QUERY })
         }}>

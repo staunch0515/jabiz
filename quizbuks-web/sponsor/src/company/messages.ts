@@ -81,6 +81,7 @@ const en = {
         openMax: 'Open · up to {{amount}} each time',
         closed: 'Not open',
         go: 'Take the challenge',
+        noChallenge: 'Your operator has no challenge for this yet',
       },
       pack: {
         title: 'Sponsor profile package',
@@ -167,6 +168,7 @@ const zh: typeof en = {
         openMax: '已开通 · 每次最多 {{amount}}',
         closed: '未开通',
         go: '去挑战',
+        noChallenge: '运营商还没出这项挑战',
       },
       pack: {
         title: '发起方资料包',
@@ -253,6 +255,7 @@ const ja: typeof en = {
         openMax: '開放済み · 1 回最大 {{amount}}',
         closed: '未開放',
         go: 'チャレンジへ',
+        noChallenge: '運営パートナーはまだこのチャレンジを出していません',
       },
       pack: {
         title: '主催者情報パッケージ',
