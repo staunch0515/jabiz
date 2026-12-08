@@ -33,6 +33,9 @@ export interface Conversation {
   publicationId: string
   publicationName: string
   sponsorCompany: string
+  /** T4c (㉒'s head): the Sponsor's picture and published page, when they have them. */
+  sponsorAvatar: string | null
+  sponsorHandle: string | null
   status: ConversationStatus
   closedBy: 'TAKER' | 'SPONSOR' | 'SYSTEM' | null
   lastMessageAt: string
@@ -64,6 +67,8 @@ function conversationOfRow(row: Row): Conversation {
     publicationId: String(row.publicationId),
     publicationName: String(row.publicationName ?? ''),
     sponsorCompany: String(row.sponsorCompany ?? ''),
+    sponsorAvatar: text(row.sponsorAvatar),
+    sponsorHandle: text(row.sponsorHandle),
     status: String(row.status) as ConversationStatus,
     closedBy: text(row.closedBy) as Conversation['closedBy'],
     lastMessageAt: String(row.lastMessageAt ?? ''),
@@ -83,10 +88,34 @@ export async function readConversations(only: { publicationId?: string; conversa
   return page.items.map(conversationOfRow)
 }
 
-export async function readMessages(conversationId: string): Promise<Message[]> {
-  const page = await runQuery<Row>(CONVERSATION_TEMPLATE.messages, { params: { conversationId }, limit: 500 })
+/** One message of the thread with a Sponsor (㉒, T4c), with the quiz its conversation is about. */
+export interface ThreadMessage extends Message {
+  conversationId: string
+  publicationId: string
+  publicationName: string
+  cover: string | null
+}
+
+/** How many messages a page of the thread reads; older ones are read as the taker scrolls up. */
+export const THREAD_PAGE = 30
+
+/**
+ * The messages of every conversation the taker has with the Sponsor of the one given, newest first (one thread a
+ * Sponsor, T4c); `before` the oldest one shown for the page before it.
+ */
+export async function readThread(conversationId: string, before?: ThreadMessage): Promise<ThreadMessage[]> {
+  const params: Row = { conversationId }
+  if (before) {
+    params.before = before.createdAt
+    params.beforeId = before.messageId
+  }
+  const page = await runQuery<Row>(CONVERSATION_TEMPLATE.thread, { params, limit: THREAD_PAGE })
   return page.items.map((row) => ({
     messageId: String(row.messageId),
+    conversationId: String(row.conversationId),
+    publicationId: String(row.publicationId),
+    publicationName: String(row.publicationName ?? ''),
+    cover: text(row.cover),
     sender: String(row.sender) as Side,
     body: text(row.body),
     createdAt: String(row.createdAt ?? ''),

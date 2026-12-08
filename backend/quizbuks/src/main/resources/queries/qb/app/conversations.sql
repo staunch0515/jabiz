@@ -1,12 +1,13 @@
 /*---
 id: qb.app.conversations
 description: "The taker's conversations with sponsors (Q82): about which quiz, with which company, the last message and whether the sponsor wrote since the taker last read; newest first"
-entities: [QbConversation, QbConversationMessage, QbPublicationCard, QbSponsor]
+entities: [QbConversation, QbConversationMessage, QbPublicationCard, QbSponsor, QbSponsorPage]
 datasets:
   QbConversation: urn:jabiz:dataset:taker:QbConversation
   QbConversationMessage: urn:jabiz:dataset:default:QbConversationMessage
   QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
   QbSponsor: urn:jabiz:dataset:default:QbSponsor
+  QbSponsorPage: urn:jabiz:dataset:public:QbSponsorPage
 params:
   conversationId: { kind: { type: text, maxLength: 36 }, description: "Only this conversation (the conversation page's heading)" }
   publicationId:  { like: QbConversation.publicationId, description: "Only the conversation about this quiz (the result page's button)" }
@@ -15,6 +16,8 @@ results:
   publicationId:   { from: QbConversation.publicationId }
   publicationName: { from: QbPublicationCard.name }
   sponsorCompany:  { from: QbSponsor.company }
+  sponsorAvatar:   { from: QbSponsor.avatar }
+  sponsorHandle:   { from: QbSponsorPage.handle }
   status:          { from: QbConversation.status }
   closedBy:        { from: QbConversation.closedBy }
   openedAt:        { from: QbConversation.openedAt }
@@ -30,12 +33,15 @@ list:
 permissions: [qb.conversation.use]
 ---*/
 -- The view holds the caller's conversations as taker only. The sponsor shows as their company, never as a user
--- (D-Q82-8); unread is ConversationRules.unread for the taker's side.
+-- (D-Q82-8), with its picture and its published page (㉒'s head, T4c); unread is ConversationRules.unread for the taker's side.
 SELECT
     c.{{QbConversation.conversationId}} AS conversationId,
     c.{{QbConversation.publicationId}}  AS publicationId,
     p.{{QbPublicationCard.name}}        AS publicationName,
     sp.{{QbSponsor.company}}            AS sponsorCompany,
+    sp.{{QbSponsor.avatar}}             AS sponsorAvatar,
+    (SELECT pg.{{QbSponsorPage.handle}} FROM {{QbSponsorPage}} pg
+     WHERE pg.{{QbSponsorPage.userId}} = sp.{{QbSponsor.userId}}) AS sponsorHandle,
     c.{{QbConversation.status}}         AS status,
     c.{{QbConversation.closedBy}}       AS closedBy,
     c.{{QbConversation.openedAt}}       AS openedAt,
