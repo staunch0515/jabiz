@@ -1,4 +1,4 @@
-import { Alert, AlertDescription, Button, Checkbox, Input, Label, type SignUpStep } from '@jabiz/ui'
+import { Alert, AlertDescription, Button, Checkbox, cn, Input, Label, type SignUpStep } from '@jabiz/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,7 +14,7 @@ import { BASE } from '../qb/router'
 import { forgetShareNext, shareNext } from '../share/share'
 import './account/messages'
 import { LocationFields } from './location/LocationFields'
-import { currencyFor, PROFILE_QUERY } from './ProfileForm'
+import { currencyFor, PROFILE_QUERY, START_BUTTON } from './ProfileForm'
 
 /*
  * Where the page goes once the account the link opened is signed in and its profile saved: the welcome step's own
@@ -130,7 +130,7 @@ export function SignUpWelcome({ step }: { step: SignUpStep }) {
             </span>
           </div>
         )}
-        <Button type="submit" className="h-12 w-full rounded-full text-base font-bold"
+        <Button type="submit" className={cn('h-12 w-full rounded-full text-base font-bold', START_BUTTON)}
           disabled={busy || !shownCountry || !displayName.trim() || (asksTerms && !acceptTerms)}
           aria-busy={busy || undefined} data-testid="profile-save">
           {t('set.welcome.start')}

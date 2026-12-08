@@ -90,6 +90,7 @@ describe('㉟b at the sign-up link (T3, D91)', () => {
     expect(screen.getByTestId('profile-terms')).toBeInTheDocument()
     expect(screen.getByTestId('profile-save')).toHaveTextContent('开始')
     expect(screen.getByTestId('profile-save')).toBeDisabled()
+    expect(screen.getByTestId('profile-save')).toHaveClass('bg-foreground', 'text-background')
     expect(screen.queryByText('完成注册')).toBeNull()
     expect(screen.queryByTestId('sign-out')).toBeNull()
     await expectAccessible()

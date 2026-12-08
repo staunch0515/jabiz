@@ -559,6 +559,10 @@ describe('one "continue" for signing in and signing up (Q113f-2; platform D84)',
     expect(screen.getAllByRole('textbox', { name: 'Name' })).toHaveLength(1)
     expect(screen.getByTestId('profile-terms')).toBeInTheDocument()
     expect(screen.getByTestId('profile-save')).toHaveTextContent('Start')
+    // 开始 solid like every primary button (the prototype check of #949), not the brand green.
+    expect(screen.getByTestId('profile-save')).toHaveClass('bg-foreground', 'text-background')
+    // At the link the bar stays in the flow, above the entry's footer.
+    expect(screen.getByTestId('profile-bar')).not.toHaveClass('sticky')
     expect(screen.queryByTestId('sign-out')).toBeNull()
     await expectAccessible()
   })
@@ -753,6 +757,12 @@ describe('a signed-in Taker', () => {
     expect(within(screen.getByTestId('page-lead')).getByRole('heading', { level: 1 })).toBeInTheDocument()
     expect(screen.queryByTestId('sign-out')).toBeNull()
     expect(screen.queryByText('退出登录')).toBeNull()
+    // The prototype check of #949: the checkbox and 开始 in a bar at the bottom of the screen with its top line, even
+    // on a short page (the page as tall as the screen, the bar pushed down); 开始 solid like every primary button.
+    expect(screen.getByTestId('welcome')).toHaveClass('flex-1')
+    expect(screen.getByTestId('profile-form')).toHaveClass('flex-1')
+    expect(screen.getByTestId('profile-bar')).toHaveClass('sticky', 'bottom-0', 'mt-auto', 'border-t')
+    expect(screen.getByTestId('profile-save')).toHaveClass('bg-foreground', 'text-background')
   })
 
   it('signs out from the bottom of "Me", and picks the appearance in the app settings (F-F4)', async () => {

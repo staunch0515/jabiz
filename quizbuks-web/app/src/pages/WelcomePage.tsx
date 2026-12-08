@@ -31,7 +31,7 @@ export function WelcomePage({ profile }: { profile: Profile | null }) {
     navigate(welcomeNext(next, gates), { replace: true })
   }
   return (
-    <section className="flex flex-col" aria-labelledby="welcome-title" data-testid="welcome">
+    <section className="flex flex-1 flex-col" aria-labelledby="welcome-title" data-testid="welcome">
       {/* Board ㉟b: the title alone in the first row; no 退出登录 (T3). */}
       <TitleLead icon={Hand} id="welcome-title" title={t('set.welcome.title')} />
       <p className="text-muted-foreground text-[15px] leading-relaxed" data-testid="welcome-intro">{t('set.welcome.intro')}</p>
