@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { address, expect, linkIn, mailTo, prepareQuizbuks, signIn, test, verifiedUser } from './support'
+import { accessibleInBoth, address, expect, expectAccessible, linkIn, mailTo, prepareQuizbuks, setAppearance, setDark, signIn, test, verifiedUser } from './support'
 import { taker } from './play'
 
 /*
@@ -7,7 +7,8 @@ import { taker } from './play'
  * request's table. The Taker, their profile and their sign-ins are real. The account's deletion is off in this
  * environment (it needs the maintenance connection, `QB_APP_ACCOUNT_DELETION`): its status is answered here as an
  * entry that allows it would answer, open and then pending. The blocks list is answered with the board's two rows, and
- * the unsubscribe link's answer is a success; the rest is the server's own.
+ * the unsubscribe link's answer (D92: the template's name and the masked address) is a success, and so is its undo; the
+ * rest is the server's own.
  */
 test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
@@ -73,8 +74,45 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
 
     await page.goto('/taker/account/mail')
     await expect(page.getByTestId('mail-footnote')).toBeVisible()
+    // T2: the table of kinds by push and mail, each cell the server's preference; a mail cell round-trips.
+    await expect(page.getByTestId('notify-row')).toHaveCount(5)
+    const prizesMail = page.getByTestId('notify-mail-prizes')
+    await expect(prizesMail).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('notify-mail-invitations')).toBeEnabled()
+    // The board draws these mail cells off until the Taker turns them on (D90).
+    for (const kind of ['replies', 'sponsors', 'platform']) {
+      await expect(page.getByTestId(`notify-mail-${kind}`)).toHaveAttribute('aria-checked', 'false')
+    }
+    // The board's row: the account's mail language in Chinese reads 「中文（和界面一样）」.
+    await page.getByTestId('notify-language').click()
+    const sheet = page.getByTestId('notify-language-sheet')
+    await expect(sheet).toBeVisible()
+    await expect(sheet.getByRole('button', { name: /close|关闭/i })).toHaveCount(0)
+    await sheet.getByTestId('notify-language-zh').click()
+    await expect(sheet).toHaveCount(0)
+    await expect(page.getByTestId('notify-language')).toContainText('中文（和界面一样）')
+    // Off cells are the pale outline; the push cells, with no push service here, are fainter still.
+    await expect(page.getByTestId('notify-mail-replies')).toHaveAttribute('data-state', 'off')
+    await expect(page.getByTestId('notify-push-prizes')).toHaveAttribute('data-state', 'disabled')
     await shot(page, '㉚ SetNotify', '30-notify-390.png')
     await shot(page, '㉚ SetNotify（整页）', '30-notify-full-390.png', true)
+    await accessibleInBoth(page, '㉚ SetNotify')
+    await setDark(page, true)
+    await shot(page, '㉚ SetNotify（暗）', '30-notify-dark-390.png')
+    await setDark(page, false)
+    await prizesMail.click()
+    await expect(prizesMail).toHaveAttribute('aria-checked', 'false')
+    await page.reload()
+    await expect(page.getByTestId('notify-mail-prizes')).toHaveAttribute('aria-checked', 'false')
+    await page.getByTestId('notify-mail-prizes').click()
+    await expect(page.getByTestId('notify-mail-prizes')).toHaveAttribute('aria-checked', 'true')
+    await page.getByTestId('notify-language').click()
+    await expect(page.getByTestId('notify-language-sheet')).toBeVisible()
+    await shot(page, '㉚ SetNotify 邮件语言', '30-notify-language-390.png')
+    await setDark(page, true)
+    await shot(page, '㉚ SetNotify 邮件语言（暗）', '30-notify-language-dark-390.png')
+    await setDark(page, false)
+    await page.keyboard.press('Escape')
 
     await page.goto('/taker/account/blocks')
     await expect(page.getByTestId('block-list-item').first()).toBeVisible()
@@ -151,10 +189,30 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
   })
 
   test('㉖d ㉚b: the pages of the mailed links', async ({ page }) => {
-    await page.route('**/api/auth/mail/unsubscribe', (route) => route.fulfill({ status: 204 }))
+    const answer = { displayName: '发起方的新知识问答', address: 'y***@example.com' }
+    await page.route('**/api/auth/mail/unsubscribe', (route) => route.fulfill({ json: answer }))
+    await page.route('**/api/auth/mail/resubscribe', (route) => route.fulfill({ json: answer }))
+    for (const appearance of ['light', 'dark'] as const) {
+      // Read when the page loads: set before going there.
+      await setAppearance(page, appearance)
+      await page.goto('/taker/mail/unsubscribe?token=board-unsubscribe-token')
+      await expect(page.locator('html')).toHaveClass(appearance === 'dark' ? /dark/ : /^(?!.*dark)/)
+      await expect(page.getByTestId('unsubscribe-state')).toHaveAttribute('data-state', 'done')
+      await expect(page.getByRole('heading', { level: 2 })).toHaveText('不再寄这类邮件了')
+      await expect(page.getByTestId('unsubscribe-text')).toHaveText('「发起方的新知识问答」不再寄到 y***@example.com。')
+      await expect(page.getByTestId('unsubscribe-undo')).toHaveText('点错了，继续寄')
+      await expect(page.getByTestId('unsubscribe-settings')).toContainText('管理全部邮件和推送')
+      await expect(page.getByTestId('unsubscribe-foot')).toHaveText('奖品、到账、登录这类和账号有关的邮件照常寄，不能退订。')
+      await expectAccessible(page, `30b unsubscribe ${appearance}`)
+      await shot(page, `㉚b Unsubscribe (${appearance})`,
+        appearance === 'light' ? '30b-unsubscribe-390.png' : '30b-unsubscribe-dark-390.png')
+    }
+    await setAppearance(page, 'light')
     await page.goto('/taker/mail/unsubscribe?token=board-unsubscribe-token')
-    await expect(page.getByTestId('mail-unsubscribe')).toBeVisible()
-    await shot(page, '㉚b Unsubscribe', '30b-unsubscribe-390.png')
+    await page.getByTestId('unsubscribe-undo').click()
+    await expect(page.getByTestId('unsubscribe-state')).toHaveAttribute('data-state', 'restored')
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText('会继续寄这类邮件')
+    await shot(page, '㉚b Unsubscribe, undone', '30b-unsubscribe-restored-390.png')
 
     await page.goto('/taker/auth/account-deletion')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()

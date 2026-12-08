@@ -190,6 +190,8 @@ export interface FeedRequest {
    * Sponsor's id never reaches the page.
    */
   sameSponsorAs?: string
+  /** T4 (㉑b): only the publications of the Sponsor whose page has this handle. */
+  sponsor?: string
   sort?: FeedSort
   filters?: Filter[]
   offset?: number
@@ -270,7 +272,8 @@ export async function readFeed(request: FeedRequest): Promise<QueryPage<FeedCard
       mainlandChina: request.mainlandChina ?? false, ...(request.shorts ? { shorts: true } : {}),
       ...(request.push ? { push: true } : {}), ...(request.prompts ? { prompts: true } : {}),
       ...(request.customKeys ? { customKeys: true } : {}),
-      ...(request.sameSponsorAs ? { sameSponsorAs: request.sameSponsorAs } : {}) },
+      ...(request.sameSponsorAs ? { sameSponsorAs: request.sameSponsorAs } : {}),
+      ...(request.sponsor ? { sponsor: request.sponsor } : {}) },
     filters: request.filters,
     sorts: request.sort ? [FEED_SORTS[request.sort]] : undefined,
     offset: request.offset,
@@ -1136,8 +1139,11 @@ export interface HistoryRow {
   cashRewardId: string | null
   cashStatus: CashStatus | null
   cashCode: string | null
+  /** T1 ⑯e: the prize to collect (its pass is shown by it), and when it was collected. */
+  redemptionId?: string | null
   redeemStatus: string | null
   redeemExpiresAt: string | null
+  redeemedAt?: string | null
   /** Q33: the digital prize's record and where it stands; while DUE, when the sponsor must have sent it. */
   digitalPrizeId: string | null
   digitalStatus: DigitalStatus | null
@@ -1218,8 +1224,10 @@ export async function readHistory(request: HistoryRequest): Promise<QueryPage<Hi
       cashRewardId: textOrNull(row.cashRewardId),
       cashStatus: textOrNull(row.cashStatus) as CashStatus | null,
       cashCode: textOrNull(row.cashCode),
+      redemptionId: textOrNull(row.redemptionId),
       redeemStatus: textOrNull(row.redeemStatus),
       redeemExpiresAt: textOrNull(row.redeemExpiresAt),
+      redeemedAt: textOrNull(row.redeemedAt),
       digitalPrizeId: textOrNull(row.digitalPrizeId),
       digitalStatus: textOrNull(row.digitalStatus) as DigitalStatus | null,
       digitalSendBy: textOrNull(row.digitalSendBy),

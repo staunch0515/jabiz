@@ -44,6 +44,11 @@ let linkSignUp = false
 /** What the account's deletion says (Q71): off unless a test turns it on. */
 let deletionStatus: Record<string, unknown> = { available: false, pending: null, notices: [] }
 
+/** How the unsubscribe link (D92) answers: the status, then the template's name and the masked address. */
+let unsubscribeStatus = 200
+let resubscribeStatus = 200
+const UNSUBSCRIBED = { displayName: '发起方的新知识问答', address: 'y***@example.com' }
+
 /**
  * The server as the app sees it: its entry, the identity providers given (none by default), and for a signed-in taker their identity, profile,
  * the countries and currencies. Records what was asked and what was posted.
@@ -95,12 +100,15 @@ function server(me?: Me, providers: unknown[] = []) {
       case '/api/auth/mail/preferences':
         // The app's own notifications only (decision D49): the platform filters by the token's entry.
         return request.method === 'POST' ? new Response(null, { status: 204 }) : json(200, { templates: [
+          { template: 'qb.prize-won', subscribed: true, displayName: 'Prizes and Kudos', otherEntry: false },
           { template: 'qb.welcome', subscribed: true, displayName: 'Welcome after registration', otherEntry: false }] })
       case '/api/auth/account/push':
         return json(200, { enabled: true, webPushKey: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4',
           templates: [{ template: 'qb.prize-won', name: 'Prizes won', subscribed: true }], devices: [] })
       case '/api/auth/mail/unsubscribe':
-        return new Response(null, { status: 204 })
+        return unsubscribeStatus === 200 ? json(200, UNSUBSCRIBED) : json(unsubscribeStatus, { code: 'TOKEN_INVALID' })
+      case '/api/auth/mail/resubscribe':
+        return resubscribeStatus === 200 ? json(200, UNSUBSCRIBED) : json(resubscribeStatus, { code: 'TOKEN_INVALID' })
       case '/api/auth/account/locale':
         if (request.method === 'POST') {
           mailLocale = (body as { locale: string }).locale || null
@@ -341,6 +349,80 @@ describe('a visitor', () => {
       { path: '/api/auth/mail/unsubscribe', body: { token: 't1' } }])
     expect(window.location.pathname).toBe('/mail/unsubscribe')
     expect(window.location.search).not.toContain('token')
+  })
+
+  describe('board ㉚b 退订', () => {
+    beforeEach(async () => {
+      unsubscribeStatus = 200
+      resubscribeStatus = 200
+      await changeLanguage('zh')
+    })
+    afterEach(async () => {
+      await changeLanguage('en')
+    })
+
+    it('names what is off and the masked address, then the undo, the way to ㉚ and the footnote, in order', async () => {
+      server()
+      window.history.replaceState(null, '', '/mail/unsubscribe?token=t1')
+      const { container } = render(<App />)
+      await waitFor(() => expect(screen.getByTestId('unsubscribe-state').dataset.state).toBe('done'))
+      const page = screen.getByTestId('mail-unsubscribe')
+      expect(within(page).getByRole('heading', { level: 2 })).toHaveTextContent('不再寄这类邮件了')
+      expect(screen.getByTestId('unsubscribe-text')).toHaveTextContent('「发起方的新知识问答」不再寄到 y***@example.com。')
+      expect(screen.getByTestId('unsubscribe-text').querySelector('b')).toHaveTextContent('y***@example.com')
+      const undo = screen.getByTestId('unsubscribe-undo')
+      expect(undo).toHaveTextContent('点错了，继续寄')
+      const settings = screen.getByTestId('unsubscribe-settings')
+      expect(settings).toHaveTextContent('管理全部邮件和推送')
+      expect(settings).toHaveTextContent('登录后在「设置」的「通知」里')
+      // Signed out: through the sign-in, back to ㉚.
+      expect(settings.getAttribute('href')).toContain('/login?next=%2Faccount%2Fmail')
+      expect(screen.getByTestId('unsubscribe-foot')).toHaveTextContent('奖品、到账、登录这类和账号有关的邮件照常寄，不能退订。')
+      // The board's order: the sentence, the undo, the row, the footnote.
+      const order = ['unsubscribe-text', 'unsubscribe-undo', 'unsubscribe-settings', 'unsubscribe-foot']
+        .map((id) => screen.getByTestId(id))
+      for (let i = 1; i < order.length; i++) {
+        expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      }
+      await expectAccessible(container)
+    })
+
+    it('turns it on again with the same link, once', async () => {
+      const { posted } = server()
+      window.history.replaceState(null, '', '/mail/unsubscribe?token=t1')
+      render(<App />)
+      await userEvent.click(await screen.findByTestId('unsubscribe-undo'))
+      await waitFor(() => expect(screen.getByTestId('unsubscribe-state').dataset.state).toBe('restored'))
+      expect(posted.filter((p) => p.path === '/api/auth/mail/resubscribe')).toEqual([
+        { path: '/api/auth/mail/resubscribe', body: { token: 't1' } }])
+      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('会继续寄这类邮件')
+      expect(screen.getByTestId('unsubscribe-text')).toHaveTextContent('「发起方的新知识问答」会继续寄到 y***@example.com。')
+      expect(screen.queryByTestId('unsubscribe-undo')).toBeNull()
+      expect(screen.getByTestId('unsubscribe-settings')).toBeInTheDocument()
+    })
+
+    it('says when the undo is past its seven days', async () => {
+      resubscribeStatus = 422
+      server()
+      window.history.replaceState(null, '', '/mail/unsubscribe?token=t1')
+      render(<App />)
+      await userEvent.click(await screen.findByTestId('unsubscribe-undo'))
+      await waitFor(() => expect(screen.getByTestId('unsubscribe-state').dataset.state).toBe('restoreExpired'))
+      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('已经不能撤销了')
+      expect(screen.getByTestId('unsubscribe-text')).toHaveTextContent('退订已经超过 7 天')
+    })
+
+    it('says when the link is no good, and still leads to the settings', async () => {
+      unsubscribeStatus = 422
+      server()
+      window.history.replaceState(null, '', '/mail/unsubscribe?token=bad')
+      render(<App />)
+      await waitFor(() => expect(screen.getByTestId('unsubscribe-state').dataset.state).toBe('invalid'))
+      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('这个链接用不了')
+      expect(screen.queryByTestId('unsubscribe-undo')).toBeNull()
+      expect(screen.getByTestId('unsubscribe-settings')).toBeInTheDocument()
+      expect(screen.getByTestId('unsubscribe-foot')).toBeInTheDocument()
+    })
   })
 
   it('cannot open the app\'s pages', async () => {
@@ -917,19 +999,22 @@ describe('a signed-in Taker', () => {
       preferredCurrency: 'JPY', revision: 1 } })
     window.history.replaceState(null, '', '/account/mail')
     render(<App />)
-    const section = await screen.findByTestId('account-mail')
-    expect(await within(section).findByTestId('mail-preference')).toHaveTextContent('Welcome after registration')
+    // ㉚: the board's table of five kinds, push and mail; the welcome mail has no row (decided 2026-12-08).
+    const table = await screen.findByTestId('notify-table')
+    expect(within(table).getAllByTestId('notify-row')).toHaveLength(5)
     expect(screen.getByTestId('mail-footnote')).toHaveTextContent('is always sent')
-    await userEvent.click(within(section).getByTestId('mail-preference-qb.welcome'))
+    const prizes = within(table).getByTestId('notify-mail-prizes')
+    await waitFor(() => expect(prizes).toBeEnabled())
+    await userEvent.click(prizes)
     await waitFor(() => expect(posted).toContainEqual({ path: '/api/auth/mail/preferences',
-      body: { template: 'qb.welcome', subscribed: false } }))
+      body: { template: 'qb.prize-won', subscribed: false } }))
+    // A cell whose template the server does not list is off and cannot be turned on.
+    expect(within(table).getByTestId('notify-mail-replies')).toBeDisabled()
     // Push notifications on the same page (platform 17k); this test browser has no Push API, so the section is left
     // out (㉚, platform 17zz37: whenUnavailable="hide").
     expect(screen.getByRole('heading', { level: 1, name: 'Notifications' })).toBeInTheDocument()
-    const push = screen.getByTestId('account-push')
-    await waitFor(() => expect(within(push).queryByTestId('push-preferences')).toBeNull())
-    expect(push).toBeEmptyDOMElement()
-    expect(screen.queryByTestId('push-preferences-unavailable')).toBeNull()
+    // This test browser has no Push API: every push cell is off and cannot be turned on.
+    expect(within(table).getByTestId('notify-push-prizes')).toBeDisabled()
   })
 
   it('turns the sound effects off and on from the app\'s settings, saved to the account (Q57)', async () => {

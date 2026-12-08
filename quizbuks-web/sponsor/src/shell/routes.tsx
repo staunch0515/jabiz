@@ -54,7 +54,7 @@ import { BankTopUpPage } from '../wallet/BankTopUpPage'
 import { bankTopUpIdOf, topUpIdOf } from '../wallet/api'
 import { TopUpPage } from '../wallet/TopUpPage'
 import { AiCreditPage } from '../aicredit/AiCreditPage'
-import { BillsPage, FeeAccountPage, WalletPage } from '../wallet/WalletPage'
+import { FeeAccountPage, WalletPage } from '../wallet/WalletPage'
 import { placeOf, rootOf, shownViews, tabRoot, AREAS, type ShellState } from './areas'
 import {
   AI_CREDIT_PATH,
@@ -180,7 +180,8 @@ export function pageOf(path: string, search: string, state: ShellState): ReactNo
   if (bankTopUpId) return <BankTopUpPage key={bankTopUpId} topUpId={bankTopUpId} />
   if (path === FEE_ACCOUNT_PATH) return <FeeAccountPage />
   if (path === AI_CREDIT_PATH) return <AiCreditPage />
-  if (path === BILLS_PATH) return <BillsPage />
+  // S-3 (board S28): the bills are a section of the accounts page; the tab opens it there.
+  if (path === BILLS_PATH) return <AccountsPage focusBills />
 
   // Q79: the sponsor hub and its sections (Q119g, boards S30–S37: the row of the Sponsor's own pages under one head);
   // the public page's statistics, a challenge answered and the company verification are pages under their tab.

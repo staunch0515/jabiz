@@ -1,8 +1,9 @@
 /*---
 id: qb.app.sponsor-achievements
 description: "Q118d (board ㉑d): one Sponsor's achievements as the caller sees them - those in use, and a retired one the caller holds: whether the caller holds it and since when, how many hold it, the nodes in effect that grant it, its rule on the answers with the caller's progress, and the nodes in effect whose condition names it"
-entities: [QbProfile, QbAchievement, QbAchievementAward, QbAchievementAwardRevocation, QbAchievementTally, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeAchievementRef]
+entities: [QbSponsorPage, QbProfile, QbAchievement, QbAchievementAward, QbAchievementAwardRevocation, QbAchievementTally, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeAchievementRef]
 datasets:
+  QbSponsorPage: urn:jabiz:dataset:public:QbSponsorPage
   QbProfile: urn:jabiz:dataset:me:QbProfile
   QbAchievement: urn:jabiz:dataset:default:QbAchievement
   QbAchievementAward: urn:jabiz:dataset:default:QbAchievementAward
@@ -14,7 +15,8 @@ datasets:
   QbTreeNodeDef: urn:jabiz:dataset:default:QbTreeNodeDef
   QbTreeAchievementRef: urn:jabiz:dataset:default:QbTreeAchievementRef
 params:
-  sponsorId: { like: QbAchievement.ownerId, required: true, description: The Sponsor whose achievements to show }
+  sponsorId: { like: QbAchievement.ownerId, description: The Sponsor whose achievements to show }
+  handle:    { like: QbSponsorPage.handle, description: "T4b (㉑d): instead, the Sponsor whose published page has this handle" }
 results:
   achievementId: { from: QbAchievement.achievementId }
   name:          { kind: { type: text } }
@@ -38,15 +40,20 @@ permissions: [qb.play]
 -- count of holders (a count only, never who; qb.app.achievement-holders, the same rule: people counted once) and the
 -- caller's own among them. grantedBy and conditionOf are JSON arrays of {tree, treeName, node, nodeName} of the maps in
 -- effect. progress is the fragment of qb.app.achievements's close rows by the answers (change both), none for a rule the caller has not
--- started on.
-WITH me AS (
+-- started on. The Sponsor: sponsorId, else the one whose published page has the handle (T4b, ㉑d on that page).
+WITH owner AS (
+    SELECT coalesce(CAST(:sponsorId AS text),
+                    (SELECT CAST(pg.{{QbSponsorPage.userId}} AS text) FROM {{QbSponsorPage}} pg
+                     WHERE pg.{{QbSponsorPage.handle}} = :handle)) AS ownerId
+),
+me AS (
     SELECT p.{{QbProfile.userId}} AS userId FROM {{QbProfile}} p
 ),
 held AS (
     SELECT w.{{QbAchievementAward.achievementId}} AS achievementId, w.{{QbAchievementAward.subjectKind}} AS subjectKind,
            w.{{QbAchievementAward.subjectId}} AS subjectId, w.{{QbAchievementAward.awardedAt}} AS awardedAt
     FROM {{QbAchievementAward}} w
-    WHERE w.{{QbAchievementAward.ownerId}} = :sponsorId
+    WHERE w.{{QbAchievementAward.ownerId}} = (SELECT ownerId FROM owner)
       AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} r
                       WHERE r.{{QbAchievementAwardRevocation.awardId}} = CAST(w.{{QbAchievementAward.awardId}} AS text))
 ),
@@ -103,5 +110,5 @@ LEFT JOIN LATERAL (
 LEFT JOIN {{QbAchievementTally}} t
     ON t.{{QbAchievementTally.ownerId}} = a.{{QbAchievement.ownerId}}
    AND t.{{QbAchievementTally.scopeKey}} = concat_ws('|', 'tree:' || (r.rule ->> 'treeId'), 'since:' || (r.rule ->> 'since'))
-WHERE a.{{QbAchievement.ownerId}} = :sponsorId
+WHERE a.{{QbAchievement.ownerId}} = (SELECT ownerId FROM owner)
   AND (a.{{QbAchievement.status}} = 'ACTIVE' OR mh.awardedAt IS NOT NULL)

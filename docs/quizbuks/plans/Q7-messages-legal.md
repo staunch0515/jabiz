@@ -65,6 +65,8 @@ M-73 API Key（G10）；个人信息的删除与匿名化（平台未开放，GD
 
 ### D-Q7-1 哪些邮件（需求方确认，见 Q7-12）
 
+> **已被画板 ㉚（T2，2026-12）取代一部分**：奖励到账（`qb.prize-won`）与发起方的回复（`qb.conversation-reply`）也发邮件，与站内信同时；发起方的通告（`qb.sponsor-news`，只给答过该发起方的学者）与平台的公告、推广（`qb.platform-news`，不含系统消息）有推送与邮件，缺省关闭、学者开启后才发（平台 D90，任务 `qb.broadcast-notify`，`messaging.BroadcastNotify`）。条款变更仍只在站内。
+
 | 模板 | 类别 | 收件人 | 来源 | 参数 | 链接 |
 |---|---|---|---|---|---|
 | `qb.transfer.sent` | TRANSACTIONAL | 答题人 | 事件 `qb.transfer.sent` | `amount`、`fee`、`net`（"1,234 Kudos" 由流程格式化，D35 参数原样保存） | `{entryUrl.app}wallet` |

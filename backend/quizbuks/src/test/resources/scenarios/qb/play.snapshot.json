@@ -1,6 +1,6 @@
 {
   "scenario" : "Answering",
-  "asOf" : "2026-10-01T02:14:00Z",
+  "asOf" : "2026-10-01T02:16:00Z",
   "entities" : {
     "QbAttempt" : [ {
       "attemptId" : "#uuid:1",
@@ -104,6 +104,7 @@
       "endAt" : "2026-10-08T00:00:00Z",
       "name" : "Capitals week",
       "quizTitle" : "World capitals",
+      "introLead" : null,
       "cover" : null,
       "coverJa" : null,
       "coverZh" : null,
@@ -139,6 +140,7 @@
       "language" : "en",
       "rewardMethod" : "PLATFORM",
       "redeemDescription" : null,
+      "prizeName" : null,
       "benefitPurchaseId" : null,
       "fulfillerId" : null,
       "digitalDelivery" : null,
@@ -415,6 +417,25 @@
       "effectStartTime" : "2026-10-01T02:08:00Z",
       "createdTime" : "2026-10-01T02:08:00Z",
       "processSeqId" : "#op:4"
+    } ],
+    "QbBroadcastNotified" : [ {
+      "notifiedId" : "#uuid:33",
+      "broadcastId" : "#uuid:34",
+      "userId" : "#uuid:9",
+      "notifiedAt" : "2026-10-01T02:15:00Z",
+      "version" : 1
+    }, {
+      "notifiedId" : "#uuid:35",
+      "broadcastId" : "#uuid:34",
+      "userId" : "#uuid:12",
+      "notifiedAt" : "2026-10-01T02:15:00Z",
+      "version" : 1
+    }, {
+      "notifiedId" : "#uuid:36",
+      "broadcastId" : "#uuid:34",
+      "userId" : "#uuid:2",
+      "notifiedAt" : "2026-10-01T02:15:00Z",
+      "version" : 1
     } ]
   }
 }
