@@ -338,6 +338,7 @@ function SignedIn({ path }: { path: string }) {
   // T2 (㊹ ㉕): becoming a scholar or a Sponsor stands alone too, as the boards draw them (no bottom menu), with the
   // page filling the screen so that their buttons sit at its foot.
   const becoming = path === BECOME_SCHOLAR_PATH || path === BECOME_SPONSOR_PATH
+  const payoutForm = path === TRANSFER_PATH || path === BANK_EDIT_PATH
   const nav = path !== WELCOME && path !== SCAN_PATH && item?.page !== 'play' && !becoming
   const pages = (
     <AppFrame nav={nav}>
@@ -359,7 +360,9 @@ function SignedIn({ path }: { path: string }) {
         item?.page === 'result' && 'flex-1 pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom))]',
         becoming && 'flex-1 pb-0',
         // T5 (②b ㊹b ㉕b): a start page fills the screen; its start sits in a bar at the foot, with the bar's own padding.
-        item?.page === 'p' && 'flex-1 pb-0 md:pb-0')}>
+        item?.page === 'p' && 'flex-1 pb-0 md:pb-0',
+        // P1 (⑰ ⑰c): the payout and the bank account fill the screen; their button bar sits right on the menu, as ③b.
+        payoutForm && 'flex-1 pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom))] md:pb-0')}>
         <OfflineBanner />
         {/* 2026-11-28: a new version is a pill under the header (x.com's "Show new posts"), not a band. */}
         <UpdatePill />

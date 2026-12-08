@@ -64,7 +64,7 @@ export function BankPage() {
       {data?.enabled && cooling && from && (
         <>
           <div role="status" data-testid="bank-cooling"
-            className="bg-qb-reward/15 mt-2 flex items-start gap-2.5 rounded-xl px-3.5 py-3">
+            className="bg-qb-reward/15 mt-2 flex items-start gap-2.5 rounded-[12px] px-3.5 py-3">
             <Clock aria-hidden className="text-qb-reward-foreground mt-px size-5 shrink-0" />
             <span className="text-[15px] leading-relaxed">
               {t('bank.cooling.before')}<b>{coolingDay(from)}</b>{t('bank.cooling.after')}

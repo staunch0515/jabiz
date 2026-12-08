@@ -164,7 +164,7 @@ function TransferForm({ settings, most, onDone }: { settings: BankSettings; most
         </Alert>
       )}
       <div aria-hidden className="min-h-6 flex-1" />
-      <div className="border-border bg-background sticky bottom-0 -mx-4 flex flex-col gap-2 border-t px-4 pt-3 pb-6">
+      <div className="border-border bg-background sticky bottom-[calc(var(--bottom-bar-offset,0px)+env(safe-area-inset-bottom))] z-10 -mx-4 flex flex-col gap-2 border-t px-4 pt-3 pb-6 md:bottom-0">
         <span className="text-muted-foreground text-center text-xs" data-testid="transfer-note">
           {t('transfer.note', { unit: kudosName() })}
         </span>

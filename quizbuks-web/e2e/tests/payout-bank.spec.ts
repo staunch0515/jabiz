@@ -71,6 +71,10 @@ test('a Taker adds a bank account, sees when it can be paid to, and opens the pa
     await expect(page.getByTestId('transfer-fee')).toContainText('10 Kudos (each time)')
     await expect(page.getByTestId('transfer')).toHaveAttribute('data-state', 'below-minimum')
     await expect(page.getByTestId('transfer-submit')).toBeDisabled()
+    // The note and the button are a bar at the foot of the screen, right on the bottom menu, not under the rows.
+    const bar = (await page.getByTestId('transfer-note').locator('..').boundingBox())!
+    const menu = (await page.getByTestId('bottom-menu').getByRole('navigation').boundingBox())!
+    expect(Math.abs(bar.y + bar.height - menu.y)).toBeLessThanOrEqual(2)
     await expect(page.getByTestId('header-back')).toHaveCount(0)
     await expectAccessible(page, 'app payout ⑰')
   } finally {

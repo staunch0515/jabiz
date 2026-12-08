@@ -129,7 +129,7 @@ function BankEditForm({ settings }: { settings: BankSettings | null }) {
         </Alert>
       )}
       <div aria-hidden className="min-h-6 flex-1" />
-      <div className="border-border bg-background sticky bottom-0 -mx-4 border-t px-4 pt-3 pb-6">
+      <div className="border-border bg-background sticky bottom-[calc(var(--bottom-bar-offset,0px)+env(safe-area-inset-bottom))] z-10 -mx-4 border-t px-4 pt-3 pb-6 md:bottom-0">
         <button type="submit" disabled={save.isPending} data-testid="bank-account-save"
           className="bg-foreground text-background flex h-[50px] w-full items-center justify-center rounded-full text-base font-bold disabled:opacity-50">
           {t('bank.edit.save')}
