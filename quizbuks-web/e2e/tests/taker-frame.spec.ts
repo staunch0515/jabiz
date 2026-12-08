@@ -158,8 +158,9 @@ test('every address the app had is still a page, in the area that marks it', asy
       // its own), no entry of it marked. A Sponsor's page too: signed in, it is a page of the app's frame (Q114 C14).
       await expect(page.locator('[data-slot="bottom-bar"]'), path).toBeVisible()
       await expect(page.locator('[data-slot="bottom-bar"] [aria-current="page"]'), path).toHaveCount(0)
-    } else if (path === '/conversations/sample') {
-      // T4c ㉒: the thread with a Sponsor is drawn with no bottom menu, the box to write in at the bottom.
+    } else if (path === '/conversations/sample' || path === '/result/sample') {
+      // T4c ㉒: the thread with a Sponsor is drawn with no bottom menu, the box to write in at the bottom. ③ ③b ③c
+      // (board check 2026-12-08): a result's foot is the bottom of the screen, no menu under it.
       await expect(page.getByTestId('bottom-menu'), path).toBeHidden()
     } else if (area) await expect(takerArea(page, area), path).toHaveAttribute('aria-current', 'page')
     else await expect(page.getByTestId('bottom-menu'), path).toHaveCount(0)
