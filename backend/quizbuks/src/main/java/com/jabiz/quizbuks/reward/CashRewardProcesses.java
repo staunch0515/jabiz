@@ -169,6 +169,9 @@ public final class CashRewardProcesses {
                             write(ctx, reward, values);
                         }
                     })
+                    // Confirmed before the sponsor marked it paid: their reminder to pay is done too.
+                    .step("Close the request to pay", CloseTasks.<ProcessContext>done(
+                        ctx -> QbRewards.payTaskSource(ctx.get(ID))))
                     .step("Tell the sponsor", PublishEvent.<ProcessContext>when(CashRewardProcesses::changed,
                         CONFIRMED_EVENT, CashRewardProcesses::payload));
             });

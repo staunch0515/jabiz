@@ -394,10 +394,18 @@ class RewardMethodsIT extends PlayItSupport {
         submit(token, attemptId, answers(true, true));
         String cashRewardId = String.valueOf(cashReward(attemptId).get("cash_reward_id"));
         assertThat(cashReward(attemptId)).containsEntry("status", "DUE");
+        // Past the days to pay, the sponsor has a reminder to pay; the taker's confirmation closes it.
+        clock.advance(Duration.ofDays(15));
+        assertThat(runJob(remindJob, clock.instant())).isEqualTo(JobRunner.Outcome.SUCCEEDED);
+        assertThat(openTasksOf(sponsor)).anySatisfy(task -> assertThat(String.valueOf(task.get("source_key")))
+            .contains(cashRewardId));
+        token = taker(takerId);
 
         assertThat(run(CashRewardProcesses.CONFIRM, token, body("cashRewardId", cashRewardId)))
             .containsEntry("status", "CONFIRMED");
         assertThat(cashReward(attemptId)).containsEntry("status", "CONFIRMED");
+        assertThat(openTasksOf(sponsor)).noneSatisfy(task -> assertThat(String.valueOf(task.get("source_key")))
+            .contains(cashRewardId));
         assertThat(rows("qb.app.cash-rewards", token, Map.of("open", true))).isEmpty();
         assertThat(codes(refused(CashRewardProcesses.MARK_PAID, sponsorToken(sponsor),
             body("cashRewardId", cashRewardId), 422))).containsExactly(RewardCodes.CASH_STATE);
