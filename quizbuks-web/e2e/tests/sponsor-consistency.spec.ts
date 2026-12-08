@@ -101,6 +101,9 @@ test.describe('S-5: one figure, one source, on the Sponsor pages (zh)', () => {
     const draftLeft = page.getByTestId('publication-answered').filter({ hasText: '还差' })
     await expect(draftLeft.first()).toBeVisible()
     await expect(draftLeft.filter({ hasText: '受众' })).toHaveCount(0)
+    await shots(page, 'S10-publications', async () => {
+      await expect(draftLeft.first()).toBeVisible()
+    })
     await page.goto('/sponsor/company/page')
     await shots(page, 'S33-page', async () => {
       await expect(page.getByTestId('s33-preview-challenge')).toHaveCount(1)
@@ -115,6 +118,12 @@ test.describe('S-5: one figure, one source, on the Sponsor pages (zh)', () => {
     await expect(create.getByTestId('global-create-skill')).toContainText('技能')
     await expect(create.getByTestId('global-create-achievement')).toContainText('成就')
     await shot(page, 'S6a-create-1440-light.png')
+    await page.keyboard.press('Escape')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.getByTestId('global-create').click()
+    await expect(create.getByRole('menuitem')).toHaveCount(5)
+    await shot(page, 'S6a-create-1440-dark.png')
+    await page.emulateMedia({ colorScheme: 'light' })
     await create.getByTestId('global-create-achievement').click()
     await expect(page).toHaveURL(/\/sponsor\/skills\/achievements\?achievement=new$/)
 

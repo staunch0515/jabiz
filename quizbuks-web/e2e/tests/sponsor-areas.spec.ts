@@ -122,9 +122,12 @@ test('the home lists what needs the Sponsor and each item leads to the page that
   await expect(todo).toBeVisible()
   await expect(todo.getByTestId('todo-claimsToConfirm')).toHaveCount(0)
   const missing = todo.getByTestId('todo-profileMissing')
-  await expect(missing).toHaveAttribute('data-count', '1')
+  // S-5: the count is the profile card's 「还差 N 项」 (all six items, not only the required ones).
+  const left = Number(await missing.getAttribute('data-count'))
+  expect(left).toBeGreaterThan(0)
   await missing.click()
   await expect(page).toHaveURL(/\/sponsor\/company$/)
+  await expect(page.getByTestId('company-setup-count')).toHaveText(`${6 - left} / 6`)
   // The Takers' entry has no badge while no claim, digital prize or conversation waits.
   await expect(page.getByTestId('menu-scholars')).not.toContainText(/\d/)
 })
