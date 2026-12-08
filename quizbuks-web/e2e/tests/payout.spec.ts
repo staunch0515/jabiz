@@ -66,8 +66,10 @@ for (const appearance of ['light', 'dark'] as const) {
     await expectAccessible(page, at('app payout enabled'))
     expect((await rows(request, me.token, MY_PAYOUT_ACCOUNT, []))[0]?.attributes.status).toBe('ENABLED')
 
-    await page.getByTestId('header-back').click()
-    await expect(page.getByTestId('wallet-method-sub')).toHaveText('Withdraw to your Stripe account')
+    // No back bar on 学者 pages (P1): the wallet is reached again by the back gesture or the drawer.
+    await expect(page.getByTestId('header-back')).toHaveCount(0)
+    await page.goto('/taker/wallet')
+    await expect(page.getByTestId('wallet-method-sub')).toHaveText('Pay out to your Stripe account')
   })
 }
 
