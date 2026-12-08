@@ -9,6 +9,7 @@ import { TranslateDialog, useAiPublicationTextsJob } from '../ai/AiTranslatePane
 import { acceptAiPublicationTexts, requestAiPublicationTexts, type AiJob } from '../ai/api'
 import type { VersionRow } from '../content/api'
 import { FileField } from '../content/editing'
+import { useEditorLanguage } from '../editor/EditorLanguage'
 import { sourceHash } from '../content/languages'
 import { SPONSOR } from '../messages'
 import type { ContentLanguage } from '../qb/api'
@@ -40,12 +41,63 @@ function useBaseHashes(form: PublicationForm, method: RewardMethod): Partial<Rec
   return hashes
 }
 
+/** The base texts that are translated: the name always, a description when the reward or referral has one. */
+function sourcesOf(form: PublicationForm, method: RewardMethod): [PublicationTextField, string][] {
+  return ([
+    ['name', form.name],
+    ['prizeName', method === 'OFFLINE_REDEEM' || method === 'DIGITAL_PRIZE' ? form.prizeName : ''],
+    ['redeemDescription', method === 'OFFLINE_REDEEM' ? form.redeemDescription : ''],
+    ['digitalDescription', method === 'DIGITAL_PRIZE' ? form.digitalDescription : ''],
+    ['referralDescription', form.referralEnabled ? form.referralDescription : ''],
+  ] as [PublicationTextField, string][]).filter(([, text]) => text.trim() !== '')
+}
+
+/**
+ * Q73c: a stored translation, unchanged, made from another base text: out of date unless confirmed still right
+ * (`confirmed` lists the confirmed ones).
+ */
+function isStale(form: PublicationForm, baseHashes: Partial<Record<PublicationTextField, string>>,
+  language: ContentLanguage, field: PublicationTextField): boolean {
+  const value = form.translations[language]?.[field] ?? ''
+  const storedHash = form.translationHashes?.[language]?.[field]
+  return !!storedHash && !!baseHashes[field] && storedHash !== baseHashes[field]
+    && value === (form.storedTranslations?.[language]?.[field] ?? '')
+}
+
+/** The languages offered: the chosen ones, or the version's base alone when none is chosen. */
+export function offeredLanguages(form: PublicationForm, version: VersionRow): ContentLanguage[] {
+  return form.languages.length > 0 ? form.languages : [version.language]
+}
+
+/**
+ * S11 (Q119b \u00a72.3): how many of the publication's texts each offered language other than the version's base still
+ * lacks — empty, or out of date and not confirmed — for the head's 「English · 差 N 处」. The server's check is the rule.
+ */
+export function useTranslationsLeft(form: PublicationForm, method: RewardMethod, version: VersionRow | null | undefined):
+  Partial<Record<ContentLanguage, number>> {
+  const baseHashes = useBaseHashes(form, method)
+  if (!version || version.languages.length < 2) return {}
+  const sources = sourcesOf(form, method)
+  const confirmed = form.confirmed ?? []
+  const left: Partial<Record<ContentLanguage, number>> = {}
+  for (const language of offeredLanguages(form, version)) {
+    if (language === version.language) continue
+    left[language] = sources.filter(([field]) => {
+      const value = form.translations[language]?.[field] ?? ''
+      if (value.trim() === '') return true
+      return isStale(form, baseHashes, language, field) && !confirmed.includes(`${language}.${field}`)
+    }).length
+  }
+  return left
+}
+
 /**
  * The languages a publication offers (Q73b, docs/quizbuks/plans/Q73-content-languages.md §3): some of its version's,
  * one of them the main one (the feed's and a link's default), and its own texts in each other one, the base's shown
  * beside them. One publication, one budget: takers of every language answer the same quiz. Nothing shows for a
  * version of one language. Every check is the server's; its problems come back as the save's
- * (`languages`, `translations.<language>.<field>`).
+ * (`languages`, `translations.<language>.<field>`). S11: the head's language switch chooses which language's texts
+ * show — the base the languages and the main one, another its own texts beside the base's.
  */
 export function LanguagesFields({ id, form, set, version, method, locked, problemOf, publicationId = null }: {
   id: string
@@ -65,10 +117,14 @@ export function LanguagesFields({ id, form, set, version, method, locked, proble
   const [asking, setAsking] = useState<ContentLanguage | null>(null)
   const [used, setUsed] = useState<string[]>([])
   const baseHashes = useBaseHashes(form, method)
+  const shown = useEditorLanguage()?.current ?? null
   if (!version || version.languages.length < 2) return null
   const base = version.language
   // None chosen: the version's base only, as before.
-  const offered: ContentLanguage[] = form.languages.length > 0 ? form.languages : [base]
+  const offered = offeredLanguages(form, version)
+  // Without the head's switch (a test of the fields alone) every language shows, as before S11.
+  const showsBase = shown === null || shown === base
+  const textsShown = (language: ContentLanguage) => shown === null || shown === language
   const choose = (language: ContentLanguage, on: boolean) => {
     const next = on ? [...offered.filter((l) => l !== language), language] : offered.filter((l) => l !== language)
     // At least one; the main one stays first when kept.
@@ -94,17 +150,11 @@ export function LanguagesFields({ id, form, set, version, method, locked, proble
         .finally(() => queryClient.invalidateQueries({ queryKey: AI_QUERY }))
     }
   }
-  // The base texts that are translated: the name always, a description when the reward or referral has one.
-  const sources: [PublicationTextField, string][] = ([
-    ['name', form.name],
-    ['prizeName', method === 'OFFLINE_REDEEM' || method === 'DIGITAL_PRIZE' ? form.prizeName : ''],
-    ['redeemDescription', method === 'OFFLINE_REDEEM' ? form.redeemDescription : ''],
-    ['digitalDescription', method === 'DIGITAL_PRIZE' ? form.digitalDescription : ''],
-    ['referralDescription', form.referralEnabled ? form.referralDescription : ''],
-  ] as [PublicationTextField, string][]).filter(([, text]) => text.trim() !== '')
+  const sources = sourcesOf(form, method)
   return (
     <fieldset className="flex flex-col gap-4 rounded-lg border p-4" data-testid="publication-languages">
       <legend className="px-1 text-sm font-medium">{t('publishing.languages.title')}</legend>
+      {showsBase && (<>
       <p className="text-muted-foreground text-sm">{t('publishing.languages.hint')}</p>
       <div className="flex flex-wrap gap-4">
         {version.languages.map((language) => (
@@ -135,7 +185,8 @@ export function LanguagesFields({ id, form, set, version, method, locked, proble
           </RadioGroup>
         </fieldset>
       )}
-      {offered.filter((language) => language !== base).map((language) => (
+      </>)}
+      {offered.filter((language) => language !== base && textsShown(language)).map((language) => (
         <fieldset key={language} className="flex flex-col gap-3" data-testid={`publication-texts-${language}`}>
           <legend className="text-sm font-medium">
             {t('publishing.languages.texts', { language: tQb(`languages.${language}`) })}
@@ -157,14 +208,14 @@ export function LanguagesFields({ id, form, set, version, method, locked, proble
             const problem = problemOf(`translations.${language}.${field}`)
             const value = form.translations[language]?.[field] ?? ''
             const long = field !== 'name' && field !== 'prizeName'
-            // Q73c: stored, unchanged, and made from another base text: out of date unless confirmed still right.
             const key = `${language}.${field}`
-            const storedHash = form.translationHashes?.[language]?.[field]
-            const stale = !!storedHash && !!baseHashes[field] && storedHash !== baseHashes[field]
-              && value === (form.storedTranslations?.[language]?.[field] ?? '')
+            const stale = isStale(form, baseHashes, language, field)
             const confirmed = form.confirmed ?? []
+            // The head's 「差 N 处」 pressed again goes to the first of these (`goToFirstPending`).
+            const state = value.trim() === '' ? 'missing' : stale && !confirmed.includes(key) ? 'stale' : 'done'
             return (
-              <div key={field} className="flex flex-col gap-1">
+              <div key={field} className="flex flex-col gap-1" data-testid="translation-text" data-key={key}
+                data-state={state}>
                 <Label htmlFor={fieldId}>{t(`publishing.languages.fields.${field}`)}</Label>
                 <p className="text-muted-foreground text-xs whitespace-pre-line" id={`${fieldId}-source`}>
                   {t('publishing.languages.source', { language: tQb(`languages.${base}`), text: source })}

@@ -443,7 +443,11 @@ export function PublicationPage({ publicationId, tab = 'overview' }: {
           <span data-testid="publication-title">{detail?.publication.name || t('publishing.wizard.newTitle')}</span>
           {status}
         </span>}
-        actions={submit} />
+        // S11: the head's content language (「中文 · 主 / 日本語 / English · 差 1 处」) before 「提交审核」.
+        actions={<div className="flex flex-wrap items-center gap-2" data-testid="publication-head-actions">
+          <LanguageSwitch />
+          {submit}
+        </div>} />
       {banner}
       {detail && <SentBack publication={detail.publication} />}
     </>
