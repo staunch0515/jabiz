@@ -4,6 +4,7 @@ export const PRIZES_IDS = {
   filter: (key: string) => `prizes-filter-${key}`,
   queue: 'prize-queue',
   queueEmpty: 'prize-queue-empty',
+  lapsed: 'prize-lapsed',
   row: 'prize-row',
   decline: 'prize-decline',
   handed: 'prize-handed',

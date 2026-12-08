@@ -278,7 +278,20 @@ describe('the prize claims (Q119e, board S15–17)', () => {
       await waitFor(() => expect(screen.getByTestId('prizes-filter-waiting')).toHaveTextContent('等你处理 3'))
       expect(queries('qb.sponsor.prize-queue')[0].params).toMatchObject({ at: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d/) })
       expect(screen.queryByTestId('prize-expired')).toBeNull()
+      expect(screen.queryByTestId('prize-lapsed')).toBeNull()
     })
+
+  it('say in one grey line how many claims went back after their 10 minutes, on 等你处理 only (S-5)', async () => {
+    server({ counts: { waiting: 3, store: 3, cash: 0, digital: 0, disputes: 0, lapsed: 2 } })
+    open('/scholars/prizes')
+    expect(await screen.findByTestId('prize-lapsed')).toHaveTextContent('2 位学者 10 分钟内没等到确认，已退回')
+    expect(screen.getAllByTestId('prize-row')).toHaveLength(3)
+    cleanup()
+    open('/scholars/prizes?filter=cash')
+    await screen.findByTestId('prizes-filter-cash')
+    await waitFor(() => expect(screen.getByTestId('prizes-filter-cash')).toHaveTextContent('现金待付 0'))
+    expect(screen.queryByTestId('prize-lapsed')).toBeNull()
+  })
 
   it('mark cash paid with a note, and show a disputed one with the Taker\'s note', async () => {
     const { calls, queries } = server({ queue: [CASH, DISPUTED_CASH],

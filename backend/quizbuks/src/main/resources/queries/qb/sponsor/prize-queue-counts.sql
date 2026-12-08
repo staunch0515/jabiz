@@ -14,14 +14,18 @@ results:
   cash:     { kind: { type: numeric, precision: 9, scale: 0 } }
   digital:  { kind: { type: numeric, precision: 9, scale: 0 } }
   disputes: { kind: { type: numeric, precision: 9, scale: 0 } }
+  lapsed:   { kind: { type: numeric, precision: 9, scale: 0 } }
 permissions: [qb.publication.write]
 ---*/
 -- The same conditions as qb.sponsor.prize-queue (PrizeQueueIT compares them); a disputed prize is counted under
--- disputes only. waiting is all of them.
+-- disputes only. waiting is all of them. lapsed is not waiting: counter claims past their confirmBy that the
+-- qb.redemption-lapse job has not handed back yet (it runs every 10 minutes); S15's grey line says they went back.
 WITH s AS (
-    SELECT count(*) AS n FROM {{QbRedemption}} r
-    WHERE r.{{QbRedemption.status}} = 'CLAIMED' AND r.{{QbRedemption.fulfillerId}} IS NULL
-      AND (r.{{QbRedemption.confirmBy}} IS NULL OR r.{{QbRedemption.confirmBy}} > CAST(:at AS timestamptz))),
+    SELECT count(*) FILTER (WHERE r.{{QbRedemption.confirmBy}} IS NULL
+                              OR r.{{QbRedemption.confirmBy}} > CAST(:at AS timestamptz)) AS n,
+           count(*) FILTER (WHERE r.{{QbRedemption.confirmBy}} <= CAST(:at AS timestamptz)) AS l
+    FROM {{QbRedemption}} r
+    WHERE r.{{QbRedemption.status}} = 'CLAIMED' AND r.{{QbRedemption.fulfillerId}} IS NULL),
 k AS (
     SELECT count(*) FILTER (WHERE k.{{QbCashReward.status}} IN ('DUE', 'OVERDUE')) AS n,
            count(*) FILTER (WHERE k.{{QbCashReward.status}} = 'DISPUTED') AS d
@@ -34,5 +38,6 @@ SELECT s.n + k.n + k.d + g.n + g.d AS waiting,
        s.n                         AS store,
        k.n                         AS cash,
        g.n                         AS digital,
-       k.d + g.d                   AS disputes
+       k.d + g.d                   AS disputes,
+       s.l                         AS lapsed
 FROM s, k, g

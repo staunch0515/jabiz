@@ -142,7 +142,24 @@ export function PrizeQueue({ filter }: { filter: PrizesFilter }) {
           {queue.data.map((row) => <PrizeRow key={`${row.kind}-${row.itemId}`} row={row} now={now} />)}
         </ul>
       )}
+      {filter === 'waiting' && <Lapsed />}
     </div>
+  )
+}
+
+/**
+ * S-5: the counter claims that were not confirmed within their 10 minutes and went back to the Taker, as one grey line
+ * under the list (they wait on no page, so no row). Shares the chips' read.
+ */
+function Lapsed() {
+  const { t } = useTranslation(SPONSOR)
+  const counts = useQuery({ queryKey: PRIZE_COUNTS_QUERY, queryFn: () => readPrizeCounts(), staleTime: 30_000 })
+  const lapsed = counts.data?.lapsed ?? 0
+  if (lapsed === 0) return null
+  return (
+    <p className="text-muted-foreground px-1 text-sm" data-testid={PRIZES_IDS.lapsed}>
+      {t('prizes.lapsed', { count: lapsed })}
+    </p>
   )
 }
 

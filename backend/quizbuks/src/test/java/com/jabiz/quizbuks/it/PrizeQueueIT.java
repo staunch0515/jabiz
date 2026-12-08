@@ -197,8 +197,15 @@ class PrizeQueueIT extends PlayItSupport {
         run(RedemptionProcesses.CLAIM, aki.token(), body("scannedKey", printed, "redemptionId", akiPrize));
 
         assertThat(waitingEverywhere(token, store)).containsOnly(1);
+        assertThat(lapsed(token)).isZero();
         clock.advance(com.jabiz.quizbuks.reward.QbRewards.PRINTED_CLAIM_LIFE.plusSeconds(1));
         assertThat(waitingEverywhere(token, store)).containsOnly(0);
+        // S15's grey line: the claim went back to Aki (the lapse job has not run yet).
+        assertThat(lapsed(token)).isEqualTo(1);
+    }
+
+    private int lapsed(String token) {
+        return number(rows("qb.sponsor.prize-queue-counts", token, Map.of()).getFirst(), "lapsed");
     }
 
     /** The claims waiting, as 今天 (todo, today), the 领奖 queue and its chip, and S12's tile count them. */

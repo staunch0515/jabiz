@@ -23,6 +23,8 @@ export interface PrizeCounts {
   cash: number
   digital: number
   disputes: number
+  /** S15's grey line: counter claims past their 10 minutes, gone back to the Taker; not waiting. */
+  lapsed: number
 }
 
 /** S-5: `at` is the client's now, so a claim past its time to confirm waits on no page (one rule with 今天). */
@@ -30,7 +32,8 @@ export async function readPrizeCounts(at: string = minuteNow()): Promise<PrizeCo
   const row = (await runQuery<Record<string, unknown>>('qb.sponsor.prize-queue-counts', { params: { at }, limit: 1 }))
     .items[0] ?? {}
   const n = (key: string) => Number(row[key] ?? 0)
-  return { waiting: n('waiting'), store: n('store'), cash: n('cash'), digital: n('digital'), disputes: n('disputes') }
+  return { waiting: n('waiting'), store: n('store'), cash: n('cash'), digital: n('digital'), disputes: n('disputes'),
+    lapsed: n('lapsed') }
 }
 
 const UNREAD_INTERVAL = 5 * 60_000
