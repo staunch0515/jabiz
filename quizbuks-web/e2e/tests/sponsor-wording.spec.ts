@@ -52,13 +52,14 @@ async function teaShop(request: APIRequestContext) {
   const tea = await quiz(request, token, `${base}台地茶和古树茶`)
   const leaf = await quiz(request, token, `${base}一片叶子背后的山`)
   const now = Date.now()
+  const counterEnd = new Date(now + 6 * HOUR + 30 * 60_000)
   const common = { regions: ['GLOBAL'], startAt: new Date(now - 60_000).toISOString(), passScore: 4,
     tiers: [{ fromScore: 0, toScore: 3, reward: 0 }, { fromScore: 4, toScore: 4, reward: 20 },
       { fromScore: 5, toScore: 5, reward: 40 }] }
   const kudos = await publication(request, token, { ...common, versionId: tea.versionId, name: '台地茶和古树茶，喝得出来吗',
     endAt: new Date(now + 20 * 24 * HOUR).toISOString(), budgetCap: 400, maxWinners: 10 }, true)
   const counter = await publication(request, token, { ...common, versionId: leaf.versionId, name: '一片叶子背后的山',
-    endAt: new Date(now + 6 * HOUR + 30 * 60_000).toISOString(), rewardMethod: 'OFFLINE_REDEEM',
+    endAt: counterEnd.toISOString(), rewardMethod: 'OFFLINE_REDEEM',
     prizeName: '古树普洱试饮装', redeemDescription: '到柜台出示领取。', maxWinners: 50 }, true)
   // Two drafts of the first quiz: one with everything (「可以提交」), the newest with only a name (「还差 N 项」, and no
   // pass mark: S14 still takes 4 from the newest that has one).
@@ -71,7 +72,7 @@ async function teaShop(request: APIRequestContext) {
   const saved = await run(request, token, 'QB_TREE_DRAFT_SAVE', { treeId: tree.treeId, baseRevision: tree.revision,
     name: { zh: '茶山' }, nodes: [{ key: 'leaf', name: { zh: '一片叶子' }, condition: { op: 'ALL', items: [{ passed: true }] } }] })
   expect(saved.problems).toEqual([])
-  return { ...sponsor, tea, kudos, counter, ready, unfinished }
+  return { ...sponsor, tea, kudos, counter, counterEnd, ready, unfinished }
 }
 
 /** A screenshot under the pull request's table's name, kept in the test's output and attached. */
@@ -116,8 +117,14 @@ test.describe('S-4: the Sponsor pages\' words and numbers as the boards write th
     await expect(lines.filter({ hasText: '平台支付学分，每人 40 学分' })).toHaveCount(1)
     await expect(lines.filter({ hasText: '到店兑换奖品，值 40 学分' })).toHaveCount(1)
     await expect(page.getByTestId('today-money-ai')).toHaveText('AI 额度 还剩 0%')
-    // A date before 「截止」 with a space, as 「今天 09:30 截止」.
-    await expect(page.getByTestId('today-live-ends').filter({ hasText: /^\d+月\d+日 截止 · 还有 \d+ 天$/ })).toHaveCount(1)
+    // A date before 「截止」 with a space, as 「今天 09:30 截止」; each row by its publication. The counter's ends 6½ hours
+    // from now: on the next day where the page is (Tokyo) when the run is after 17:30 there.
+    const ends = (id: string) => page.locator(`[data-testid="today-live-row"][data-publication="${id}"]`)
+      .getByTestId('today-live-ends')
+    await expect(ends(shop.kudos)).toHaveText(/^\d+月\d+日 截止 · 还有 20 天$/)
+    const tokyoDay = (at: Date) => at.toLocaleDateString('en-CA', { timeZone: 'Asia/Tokyo' })
+    await expect(ends(shop.counter)).toHaveText(tokyoDay(shop.counterEnd) === tokyoDay(new Date())
+      ? /^今天 \d{2}:\d{2} 截止$/ : /^\d+月\d+日 截止 · 还有 1 天$/)
     await shots(page, 'S7-today', async () => {
       await expect(page.getByTestId('today-money-ai')).toBeVisible()
       // 390: the whole name, no 「…」.
