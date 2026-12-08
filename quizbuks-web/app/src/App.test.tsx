@@ -134,6 +134,13 @@ function server(me?: Me, providers: unknown[] = []) {
           ? json(200, { items: [{ publicationId: 'abc', name: '一片叶子背后的山', quizTitle: '一片叶子背后的山',
             sponsorCompany: '云岭茶舍（样板）', cover: null }], offset: 0, limit: 1 })
           : json(200, { items: [], offset: 0, limit: 1 })
+      // T3 (board ㉟b at the sign-up link): the countries and the texts, read before there is an account.
+      case '/api/public/queries/qb.public.countries':
+        return json(200, { items: url.searchParams.get('offset') ? [] : [{ code: 'JP', name: { zh: '日本', en: 'Japan',
+          ja: '日本' } }], offset: 0, limit: 100 })
+      case '/api/public/queries/qb.public.legal':
+        return json(200, { items: [{ kind: url.searchParams.get('p.kind'), versionNo: 1, title: 'Terms', body: '',
+          effectiveFrom: '2026-01-01T00:00:00Z' }], offset: 0, limit: 100 })
       default:
         return json(404, {})
     }
@@ -162,48 +169,14 @@ afterEach(async () => {
 })
 
 describe('a visitor', () => {
-  it('sees the introduction once, then the sign-in (Q32)', async () => {
+  it('goes from the root straight to the sign-in: no introduction (T3, board ㉞)', async () => {
     server()
     render(<App />)
-    const intro = await screen.findByTestId('intro')
-    expect(intro).toHaveAttribute('data-slide', 'answer')
-    await expectAccessible()
-    await userEvent.click(screen.getByTestId('intro-next'))
-    expect(screen.getByTestId('intro')).toHaveAttribute('data-slide', 'earn')
-    await userEvent.click(screen.getByRole('button', { name: 'Slide 3 of 3' }))
-    expect(screen.getByTestId('intro')).toHaveAttribute('data-slide', 'collect')
-    expect(screen.getByTestId('intro-next')).toHaveTextContent('Get started')
-    await userEvent.click(screen.getByTestId('intro-next'))
     await waitFor(() => expect(window.location.pathname).toBe('/login'))
-    // Seen: the root leads straight to the sign-in from now on.
-    expect(window.localStorage.getItem('qb.intro.seen')).toBe('1')
-    cleanup()
-    window.history.replaceState(null, '', '/')
-    render(<App />)
-    await waitFor(() => expect(window.location.pathname).toBe('/login'))
-  })
-
-  it('shows no introduction to a visitor who came from a sign-up or mailed-link page', async () => {
-    server()
-    window.history.replaceState(null, '', '/auth/verify-email?entry=app&token=abc')
-    render(<App />)
-    expect(await screen.findByTestId('verify-email')).toBeInTheDocument()
-    expect(window.localStorage.getItem('qb.intro.seen')).toBe('1')
-    window.history.replaceState(null, '', '/')
-    render(<App />)
-    await waitFor(() => expect(window.location.pathname).toBe('/login'))
-  })
-
-  it('skips the introduction to the sign-in', async () => {
-    server()
-    render(<App />)
-    await userEvent.click(await screen.findByTestId('intro-skip'))
-    await waitFor(() => expect(window.location.pathname).toBe('/login'))
-    expect(window.localStorage.getItem('qb.intro.seen')).toBe('1')
+    expect(screen.queryByTestId('intro')).toBeNull()
   })
 
   it('goes to the sign-in of the app\'s own entry, with sign-up and password reset', async () => {
-    window.localStorage.setItem('qb.intro.seen', '1')
     const { asked } = server()
     render(<App />)
     await waitFor(() => expect(window.location.pathname).toBe('/login'))
@@ -215,7 +188,6 @@ describe('a visitor', () => {
   })
 
   it('signs in and signs up with Google, Facebook and LINE as full-width buttons on a phone (Q40; Q113 §9.4)', async () => {
-    window.localStorage.setItem('qb.intro.seen', '1')
     // A phone: the providers are full-width buttons at every width, as on x.com (the open look makes them pills).
     atWidth(390)
     server(undefined, [{ id: 'google', kind: 'google', label: 'Google' }, { id: 'facebook', kind: 'facebook',
@@ -239,7 +211,6 @@ describe('a visitor', () => {
 
   it('asks for the address, and in Chinese offers the mailed link first, before Google, Facebook and LINE (Q50)',
     async () => {
-      window.localStorage.setItem('qb.intro.seen', '1')
       atWidth(390)
       server(undefined, [{ id: 'google', kind: 'google', label: 'Google' }, { id: 'line', kind: 'line', label: 'LINE' }])
       const { unmount } = render(<App />)
@@ -267,7 +238,6 @@ describe('a visitor', () => {
     })
 
   it('says how to leave WeChat for the phone\'s browser from the first visit, and nothing in a browser (Q50)', async () => {
-    window.localStorage.setItem('qb.intro.seen', '1')
     const agent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 14; 23116PN5BC '
       + 'Build/UKQ1.230804.001; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/116.0.0.0 Mobile '
       + 'Safari/537.36 XWEB/1160117 MicroMessenger/8.0.49.2600(0x28003133) WeChat/arm64')
@@ -291,7 +261,6 @@ describe('a visitor', () => {
     vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {})
     Object.defineProperty(navigator, 'credentials', { value: {}, configurable: true })
     try {
-      window.localStorage.setItem('qb.intro.seen', '1')
       entryPasskeys = true
       server()
       const first = render(<App />)
@@ -435,7 +404,6 @@ describe('a visitor', () => {
 
 describe('the entry pages (platform 17zk; P4)', () => {
   const PROVIDERS = [{ id: 'google', kind: 'google', label: 'Google' }, { id: 'line', kind: 'line', label: 'LINE' }]
-  beforeEach(() => window.localStorage.setItem('qb.intro.seen', '1'))
 
   it('lay out the sign-in in the open look: the name, the mark, the footer\'s links and the way to the Sponsor app (Q113 §9.4)',
     async () => {
@@ -580,7 +548,6 @@ describe('one "continue" for signing in and signing up (Q113f-2; platform D84)',
     '[data-slot="entry-form"] [data-testid="oidc-buttons"], [data-slot="entry-form"] [data-testid="continue-form"]')
 
   it('puts the address and "Continue" where the password was, by language, with the texts under it', async () => {
-    window.localStorage.setItem('qb.intro.seen', '1')
     entryUnified = true
     const { posted } = server(undefined, PROVIDERS)
     window.history.replaceState(null, '', '/login?next=%2Fp%2Fabc')
@@ -636,7 +603,6 @@ describe('one "continue" for signing in and signing up (Q113f-2; platform D84)',
   })
 
   it('shows the slogan above the form when nobody sent the person here (board ㉞)', async () => {
-    window.localStorage.setItem('qb.intro.seen', '1')
     entryUnified = true
     server(undefined, PROVIDERS)
     await changeLanguage('zh')
@@ -660,14 +626,25 @@ describe('one "continue" for signing in and signing up (Q113f-2; platform D84)',
     expect(window.location.search).toBe('?next=%2Fp%2Fabc')
   })
 
-  it('finishes signing up at a new address\'s link, saying where the texts are', async () => {
+  it('finishes signing up at a new address\'s link on the welcome step: the name asked once (T3, board ㉟b)', async () => {
     entryUnified = true
     linkSignUp = true
     server()
     window.history.replaceState(null, '', '/auth/email-link?entry=app&token=t0k&to=%2Fp%2Fabc')
     render(<App />)
-    expect(await screen.findByTestId('complete-sign-up')).toBeInTheDocument()
-    expect(screen.getByTestId('complete-sign-up-note')).toContainElement(screen.getByTestId('signup-terms'))
+    expect(await screen.findByTestId('welcome', {}, { timeout: 10_000 })).toBeInTheDocument()
+    expect(await screen.findByTestId('profile-name', {}, { timeout: 10_000 })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toContain('Welcome')
+    // The platform's own last step is not drawn: one name, then "开始" with the texts.
+    expect(screen.queryByTestId('complete-sign-up')).toBeNull()
+    expect(screen.getAllByRole('textbox', { name: 'Name' })).toHaveLength(1)
+    expect(screen.getByTestId('profile-terms')).toBeInTheDocument()
+    expect(screen.getByTestId('profile-save')).toHaveTextContent('Start')
+    // 开始 solid like every primary button (the prototype check of #949), not the brand green.
+    expect(screen.getByTestId('profile-save')).toHaveClass('bg-foreground', 'text-background')
+    // At the link the bar stays in the flow, above the entry's footer.
+    expect(screen.getByTestId('profile-bar')).not.toHaveClass('sticky')
+    expect(screen.queryByTestId('sign-out')).toBeNull()
     await expectAccessible()
   })
 })
@@ -676,7 +653,6 @@ describe('the in-app browser\'s note among the entry pages\' notices (17zk; P4 r
   const WECHAT = 'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 '
     + 'Chrome/116.0.0.0 Mobile Safari/537.36 MicroMessenger/8.0.49.2600 WeChat/arm64'
   beforeEach(() => {
-    window.localStorage.setItem('qb.intro.seen', '1')
     atWidth(390)
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(WECHAT)
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
@@ -846,18 +822,36 @@ describe('a signed-in Taker', () => {
     expect(screen.queryByTestId('page-fab')).toBeNull()
   })
 
-  it('has no bottom menu or column on the welcome step, which signs out from its header', async () => {
+  it('has no bottom menu under the foot of a result or a review (③ ③b ③c, board check 2026-12-08)', async () => {
+    server({ profile: { displayName: 'Mei', countryCode: 'JP', city: null, preferredCurrency: 'JPY', revision: 3 } })
+    for (const path of ['/result/a1', '/result/a1/review', '/history']) {
+      window.history.replaceState(null, '', path)
+      render(<App />)
+      // The wide screen's column stays: only the phone's bottom menu goes, and the page keeps no room for it.
+      expect(await screen.findByTestId('side-rail')).toBeInTheDocument()
+      if (path === '/history') expect(screen.getByTestId('bottom-menu')).toBeInTheDocument()
+      else expect(screen.queryByTestId('bottom-menu')).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('has no bottom menu, column or sign-out on the welcome step (board ㉟b, T3)', async () => {
     server({ profile: null })
-    window.localStorage.setItem('qb.search.recent', JSON.stringify(['tea']))
     window.history.replaceState(null, '', '/welcome')
     render(<App />)
     expect(await screen.findByTestId('profile-name')).toBeInTheDocument()
     expect(screen.queryByTestId('bottom-menu')).toBeNull()
     expect(screen.queryByTestId('side-rail')).toBeNull()
-    await userEvent.click(within(screen.getByTestId('page-lead')).getByTestId('sign-out'))
-    await waitFor(() => expect(window.location.pathname).toBe('/login'))
-    // Q114 C10: the searches made here are not left for the next person on the device.
-    expect(window.localStorage.getItem('qb.search.recent')).toBeNull()
+    // ㉟b: the title alone in its first row; signing up is finished here, not left.
+    expect(within(screen.getByTestId('page-lead')).getByRole('heading', { level: 1 })).toBeInTheDocument()
+    expect(screen.queryByTestId('sign-out')).toBeNull()
+    expect(screen.queryByText('退出登录')).toBeNull()
+    // The prototype check of #949: the checkbox and 开始 in a bar at the bottom of the screen with its top line, even
+    // on a short page (the page as tall as the screen, the bar pushed down); 开始 solid like every primary button.
+    expect(screen.getByTestId('welcome')).toHaveClass('flex-1')
+    expect(screen.getByTestId('profile-form')).toHaveClass('flex-1')
+    expect(screen.getByTestId('profile-bar')).toHaveClass('sticky', 'bottom-0', 'mt-auto', 'border-t')
+    expect(screen.getByTestId('profile-save')).toHaveClass('bg-foreground', 'text-background')
   })
 
   it('signs out from the bottom of "Me", and picks the appearance in the app settings (F-F4)', async () => {
@@ -873,10 +867,13 @@ describe('a signed-in Taker', () => {
     await expectAccessible()
     // No bar back (Q120a): the settings are where the system's gesture goes back to.
     cleanup()
+    window.localStorage.setItem('qb.search.recent', JSON.stringify(['tea']))
     window.history.replaceState(null, '', '/settings')
     render(<App />)
     await user.click(await screen.findByTestId('sign-out'))
     await waitFor(() => expect(window.location.pathname).toBe('/login'))
+    // Q114 C10: the searches made here are not left for the next person on the device.
+    expect(window.localStorage.getItem('qb.search.recent')).toBeNull()
   })
 
   it('opens the settings as a menu of the account\'s parts, each on a page of its own (Q56, Q113d-2)', async () => {

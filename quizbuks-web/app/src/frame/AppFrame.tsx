@@ -330,20 +330,28 @@ const ASIDE_LINKS = [
  * page is never rebuilt when a phone is turned. The drawer is the avatar's. On a change of page the focus moves to the
  * new page's title.
  */
-export function AppFrame({ nav, children }: { nav: boolean; children: ReactNode }) {
+export function AppFrame({ nav, bottomMenu = true, children }: {
+  nav: boolean
+  /**
+   * The phone's bottom menu with the rest of the navigation; off where a page's own foot is the bottom of the screen
+   * (③ ③b ③c, the board check of 2026-12-08): the wide screen's column stays, and the page keeps no room for it.
+   */
+  bottomMenu?: boolean
+  children: ReactNode
+}) {
   return (
     // The spec's lengths (`xspec.ts`) as the variables of the frame's classes; the heads, the scrolling, the drawer.
     // The room the bottom menu takes, for the page's end and the floating button: the bar of icons and its border.
     <HeadsProvider>
       <DrawerProvider>
-        <FrameBody nav={nav}>{children}</FrameBody>
+        <FrameBody nav={nav} bottomMenu={bottomMenu}>{children}</FrameBody>
       </DrawerProvider>
     </HeadsProvider>
   )
 }
 
 /** The frame inside its providers: a page may leave out the navigation (`useHideNav`). */
-function FrameBody({ nav: wanted, children }: { nav: boolean; children: ReactNode }) {
+function FrameBody({ nav: wanted, bottomMenu, children }: { nav: boolean; bottomMenu: boolean; children: ReactNode }) {
   const hidden = useNavHidden()
   const nav = wanted && !hidden
   // T5 (② ②b): a page a phone shows without the bottom menu and the scan button; the wide screen's columns stay.
@@ -369,7 +377,7 @@ function FrameBody({ nav: wanted, children }: { nav: boolean; children: ReactNod
     <div style={xspecVariables()} data-slot="x-frame"
       className={cn('flex min-h-full justify-center',
         // Without the bottom menu there is no room to keep for it (the sticky feet of ㊹b ㊹c sit on the screen's edge).
-        phoneNav ? '[--bottom-bar-offset:calc(var(--bottom-bar-icons-height)+1px)]' : '[--bottom-bar-offset:0px]')}>
+        phoneNav && bottomMenu ? '[--bottom-bar-offset:calc(var(--bottom-bar-icons-height)+1px)]' : '[--bottom-bar-offset:0px]')}>
       {/* A test system's mark (platform 17zz27): a corner badge, clear of the bottom menu and the floating
           button of a phone and of the left column of a wide screen. */}
       <EnvironmentBadge className={nav
@@ -382,7 +390,7 @@ function FrameBody({ nav: wanted, children }: { nav: boolean; children: ReactNod
       </div>
       {nav && <SideRail badges={badges} />}
       {nav && <Aside />}
-      {phoneNav && <BottomMenu badges={badges} />}
+      {phoneNav && bottomMenu && <BottomMenu badges={badges} />}
       {phoneNav && isFirstLevel(path) && <ScanButton />}
     </div>
   )

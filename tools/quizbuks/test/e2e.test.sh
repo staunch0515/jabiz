@@ -75,5 +75,17 @@ stale=$(QB_E2E_STATE="$work/state" QB_E2E_LOCK="$lock" QB_E2E_LOCK_WAIT=0 PATH="
 check "a stale lock is taken over" "[[ \$stale == *'java is needed'* ]]"
 check "and given back when the run ends" "! test -e '$lock'"
 
+# The Mailpit containers are the run's own (named after QB_E2E_INSTANCE, default the port), and `stop` removes only
+# those its state directory started: never another checkout's (a docker that only records what it is asked).
+check "no fixed container name is left" "! grep -qE 'quizbuks-e2e-(mailpit|merchant-mail)[\"[:space:]]' '$script'"
+mkdir -p "$work/fake" "$work/stopping"
+printf '#!/usr/bin/env bash\necho "$*" >> %q\n' "$work/docker.log" > "$work/fake/docker"; chmod +x "$work/fake/docker"
+echo quizbuks-e2e-mailpit-18080 > "$work/stopping/started-mailpit"
+: > "$work/stopping/started-merchant-mail"
+QB_E2E_STATE="$work/stopping" QB_E2E_LOCK="$work/lock-stop" PATH="$work/fake:$PATH" "$script" stop >/dev/null
+check "stop removes the container its run started" "grep -qx 'rm -f quizbuks-e2e-mailpit-18080' '$work/docker.log'"
+check "an empty record from before is the old fixed name" "grep -qx 'rm -f quizbuks-e2e-merchant-mail' '$work/docker.log'"
+check "and nothing else" "[[ \$(grep -c '' '$work/docker.log') == 2 ]] && ! test -e '$work/stopping/started-mailpit'"
+
 if [[ $failures -gt 0 ]]; then echo "$failures failure(s)"; exit 1; fi
 echo "all passed"

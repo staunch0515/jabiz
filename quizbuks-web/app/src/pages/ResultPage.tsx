@@ -60,6 +60,7 @@ import { SponsorMore } from './result/SponsorMore'
 import { resultPublication } from './resultPublication'
 import { openReviewFromResult } from './ReviewPage'
 import { sponsorBackground } from '../qb/avatarColour'
+import { OUTLINE_PILL } from '../share/site/style'
 
 /** How often the page asks again while the server finishes an attempt whose time ran out. */
 export const FINISHING_POLL_MS = 5_000
@@ -456,6 +457,9 @@ export function DigitalPrize({ digital, attemptId, outcome }: { digital: Digital
 /** The gold card of the reward (board ③): 16 px corners, the reward's colour for its edge and a tint of it behind. */
 const CARD = 'border-qb-reward bg-qb-reward/10 flex flex-col gap-3 rounded-[16px] border p-3.5'
 /** T2 (㊹c ㉕c): the platform's own quiz pays nothing: its box is the quiet ground of the boards, not the prize's beige. */
+/** The foot's outline buttons (看答案解析, 看技能图): `OUTLINE_PILL` at the foot's size, as links. */
+const FOOT_OUTLINE = 'flex h-12 flex-1 items-center justify-center border text-base no-underline'
+
 const OFFICIAL_CARD = 'bg-primary/5 flex flex-col gap-3 rounded-[16px] p-3.5'
 
 /**
@@ -922,15 +926,16 @@ export function ResultView({ data, submitted, publication, country, slow, automa
       <div data-testid="result-actions"
         className="bg-background border-border sticky bottom-[calc(var(--bottom-bar-offset,0px)+env(safe-area-inset-bottom))] z-10 -mx-4 mt-auto flex gap-2.5 border-t px-3.5 pt-3 pb-3 md:bottom-0">
         {!survey && (
+          // The outline pill of the other pages (#946's OUTLINE_PILL): a line and no fill, in the dark appearance too.
           <Link to={reviewPath(attemptId)} onNavigate={() => openReviewFromResult(attemptId)} data-testid="result-review"
-            className="border-qb-outline bg-background text-foreground flex h-12 flex-1 items-center justify-center rounded-full border text-base font-bold no-underline">
+            className={cn(OUTLINE_PILL, FOOT_OUTLINE)}>
             {t('result.review')}
           </Link>
         )}
         {official ? (
           // T2 (㊹c ㉕c): the way on is inside the box; the foot leads to the platform's map.
           <Link to={mapPath(lighting.treeId ?? publication?.treeId ?? '')} data-testid="result-map"
-            className="border-qb-outline bg-background text-foreground flex h-12 flex-1 items-center justify-center rounded-full border text-base font-bold no-underline">
+            className={cn(OUTLINE_PILL, FOOT_OUTLINE)}>
             {t('result.seeMap')}
           </Link>
         ) : (

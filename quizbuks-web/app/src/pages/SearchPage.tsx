@@ -171,8 +171,12 @@ function SearchResults({ q, tab, country }: { q: string; tab: SearchTab; country
     <>
       <PageTabs label={t('frame.search.tabsLabel')} current={tab} indicator="label" fill
         className="border-border -mx-4 border-b"
-        tabs={(['quizzes', 'sponsors'] as const).map((key) => ({ key, path: searchTabPath(q, key),
-          label: t(`frame.search.tabs.${key}`), badge: key === 'quizzes' ? quizTotal : sponsorTotal }))}
+        tabs={(['quizzes', 'sponsors'] as const).map((key) => {
+          // ⑫ writes the number plainly after the name (「发起方 1」), not in a filled circle (board check 2026-12-08).
+          const total = key === 'quizzes' ? quizTotal : sponsorTotal
+          const name = t(`frame.search.tabs.${key}`)
+          return { key, path: searchTabPath(q, key), label: total ? `${name} ${total > 99 ? '99+' : total}` : name }
+        })}
         renderLink={(item, props) => <FrameLink to={item.path} {...props} data-testid={`search-tab-${item.key}`} />} />
       <div data-testid="search-results" data-tab={tab}>
         {current.isPending ? (

@@ -144,6 +144,35 @@
       }
     }
   }, {
+    "cacheSeconds" : 3600,
+    "description" : "Every country by its code with its name in each language, for the welcome step at the sign-up link, before the account exists (T3, board ㉟b; platform 17zz46)",
+    "id" : "qb.public.countries",
+    "list" : {
+      "defaultSort" : {
+        "asc" : true,
+        "field" : "code"
+      },
+      "filters" : [ ],
+      "sorts" : [ "code" ]
+    },
+    "params" : { },
+    "results" : {
+      "code" : {
+        "maxLength" : 2,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "name" : {
+        "format" : "plain",
+        "kindId" : "jabiz.i18n-text",
+        "locales" : [ "zh", "ja", "en" ],
+        "maxLength" : 100,
+        "multiline" : false,
+        "requiredLanguages" : [ "zh", "ja", "en" ],
+        "type" : "custom"
+      }
+    }
+  }, {
     "cacheSeconds" : 300,
     "description" : "The help centre's published questions and answers for the app or the sponsor console (U-72, P-05; Q7b D-Q7-6), in their order; searched by text in any language",
     "id" : "qb.public.faq",
