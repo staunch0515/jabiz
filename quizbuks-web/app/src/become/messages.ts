@@ -1,6 +1,6 @@
 import { addMessages } from '@jabiz/client'
 import { APP } from '../messages'
-import { BRAND } from '../qb/brand'
+import { brandNameIn } from '../qb/sponsorShown'
 
 /**
  * The texts of becoming a scholar and a Sponsor (Q123a; boards ㊹ ㊹b ㊹c ㊹d ㊹e ㉕ ㉕b ㉕c ㉕d, prototype as registered in
@@ -230,7 +230,4 @@ const ja: typeof en = {
 addMessages(APP, { en, zh, ja })
 
 /** The brand's name in the language shown (the boards' "好好学习吧"). */
-export function brandName(language: string): string {
-  const names = BRAND.names as Record<string, string>
-  return names[language.slice(0, 2)] ?? names.en ?? BRAND.name
-}
+export const brandName = brandNameIn

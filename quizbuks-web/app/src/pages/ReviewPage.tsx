@@ -3,6 +3,7 @@ import { Button, PageState, Skeleton, cn } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { sponsorShown } from '../qb/sponsorShown'
 import { useClaimHead } from '../frame/Header'
 import { reviewPath } from '../frame/areas'
 import { ReviewQuestion, reviewOutcome, reviewedWrong } from '../qb/answer/QuestionReview'
@@ -39,7 +40,7 @@ function backToResult(attemptId: string) {
  * the way back. It reads the result the result page reads (the same query, so coming from it costs nothing).
  */
 export function ReviewPage({ attemptId }: { attemptId: string }) {
-  const { t } = useTranslation(QB)
+  const { t, i18n } = useTranslation(QB)
   // The page's first row is its head (the prototype): no bar of the frame's above it.
   useClaimHead()
   const { search } = useLocation()
@@ -62,7 +63,7 @@ export function ReviewPage({ attemptId }: { attemptId: string }) {
   const data = result.data
   // A survey has nothing right or wrong, and an attempt not finished has nothing to explain: the result page says so.
   if (data.kind === 'SURVEY' || data.status === 'IN_PROGRESS') return <Redirect to={resultPath(attemptId)} />
-  const sponsor = publication.data ? publication.data.sponsorCompany ?? publication.data.sponsorName ?? null : null
+  const sponsor = sponsorShown(publication.data, i18n.language)
   return (
     <ReviewView attempt={data} sponsor={sponsor} avatar={publication.data?.sponsorAvatar ?? null}
       quizName={data.name ?? publication.data?.name ?? null} onlyWrong={onlyWrong} />

@@ -1,27 +1,13 @@
 import { formatWhen } from '../qb/when'
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Label,
-  PageState,
-  Textarea,
-  cn,
-  notify,
-} from '@jabiz/ui'
+import { Button, PageState, cn, notify } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MessagesSquare } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { QB } from '../qb/messages'
 import { problemText } from '../qb/problems'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
-import { Link, navigate } from '../qb/router'
+import { Link } from '../qb/router'
 import { AreaHeader } from '../frame/AreaHeader'
 import { EmptyState } from '../frame/EmptyState'
 import { Loading, RowPlaceholder } from '../frame/Placeholder'
@@ -31,13 +17,11 @@ import '../frame/messages'
 import {
   CONVERSATIONS_QUERY,
   conversationPath,
-  openConversation,
   readBlocks,
   readConversations,
   unblockSponsor,
   type Conversation,
 } from './api'
-import { MESSAGE_LENGTH } from './ids'
 
 /**
  * The taker's conversations with sponsors (Q82; ⑪d, Q121d): each about one quiz, newest first, with the sponsor's
@@ -152,69 +136,3 @@ function BlockedSponsors() {
 // T4c (㉒): one thread a Sponsor, in ThreadPage.tsx.
 export { ConversationPage } from './ThreadPage'
 
-/**
- * The result page's way to the sponsor (Q82, D-Q82-3): "Contact the sponsor" writes the first message and opens the
- * conversation; once there is one, "View the conversation". Shown for a completed attempt of a sponsor's quiz.
- */
-export function ContactSponsor({ publicationId, company }: { publicationId: string; company: string | null }) {
-  const { t } = useTranslation(APP)
-  const id = useId()
-  const queryClient = useQueryClient()
-  const [open, setOpen] = useState(false)
-  const [body, setBody] = useState('')
-  const existing = useQuery({ queryKey: [...CONVERSATIONS_QUERY, 'about', publicationId],
-    queryFn: async () => (await readConversations({ publicationId }))[0] ?? null })
-  const send = useMutation({
-    mutationFn: () => openConversation(publicationId, body),
-    onSuccess: (result) => {
-      void queryClient.invalidateQueries({ queryKey: CONVERSATIONS_QUERY })
-      setOpen(false)
-      navigate(conversationPath(result.conversationId))
-    },
-  })
-  if (existing.isPending || existing.isError) return null
-  if (existing.data) {
-    return (
-      <Button asChild variant="outline" data-testid="result-contact-sponsor" data-existing="true">
-        <Link to={conversationPath(existing.data.conversationId)}>
-          <MessagesSquare aria-hidden className="size-4" />
-          {t('conversation.view')}
-        </Link>
-      </Button>
-    )
-  }
-  return (
-    <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) send.reset() }}>
-      <Button type="button" variant="outline" onClick={() => setOpen(true)} data-testid="result-contact-sponsor">
-        <MessagesSquare aria-hidden className="size-4" />
-        {t('conversation.contact')}
-      </Button>
-      <DialogContent data-testid="contact-sponsor-dialog">
-        <form className="flex flex-col gap-4" onSubmit={(event) => {
-          event.preventDefault()
-          if (body.trim()) send.mutate()
-        }}>
-          <DialogHeader>
-            <DialogTitle>{t('conversation.contactTitle', { company: company || t('conversation.sponsor') })}</DialogTitle>
-            <DialogDescription>{t('conversation.contactHint')}</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={`${id}-body`}>{t('conversation.write')}</Label>
-            <Textarea id={`${id}-body`} value={body} maxLength={MESSAGE_LENGTH} rows={4}
-              onChange={(event) => setBody(event.target.value)} data-testid="contact-sponsor-body" />
-            <p className="text-muted-foreground text-[13px] leading-4">{t('conversation.plainText')}</p>
-          </div>
-          {send.isError && (
-            <p className="text-destructive text-sm" role="alert" data-testid="contact-sponsor-error">
-              {problemText(send.error)}</p>
-          )}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>{t('report.cancel')}</Button>
-            <Button type="submit" disabled={!body.trim() || send.isPending} data-testid="contact-sponsor-send">
-              {t('conversation.send')}</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
-}

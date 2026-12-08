@@ -82,8 +82,10 @@ test.describe('the skills boards at 390 px, in Chinese (screenshots for the pull
     const tea = await fundedSponsor(request, '云岭茶舍（样板）')
     await allowRewardMethods(request, tea.token, ['PLATFORM', 'OFFLINE_REDEEM'])
     const { treeId, ids } = await teaMountain(request, tea.token)
+    // Chinese quizzes, as the boards: a map offers only the taker's shown languages, as home does (T3).
     const live = async (key: string, name: string, options: BoundOptions = {}) =>
-      (await boundPublicationOf(request, tea.token, treeId, ids[key], name, options)).publicationId
+      (await boundPublicationOf(request, tea.token, treeId, ids[key], name, { ...options, quiz: { language: 'zh' } }))
+        .publicationId
     // What passing pays, as the boards: 古树茶 a prize at the counter worth 100 (⑱c2), 山头与产区 up to 60 (⑱c).
     const gt = await live('gt', '一片叶子背后的山', { reward: 100,
       prize: { method: 'OFFLINE_REDEEM', description: '古树普洱试饮装 1 份\n到柜台出示领取。' } })

@@ -131,6 +131,7 @@ test('a Sponsor reads the dashboard and a publication\'s analytics, and exports 
 
   // From the publication's page too.
   await page.goto(`/sponsor/publications/${publicationId}`)
+  await page.getByTestId('publication-more').click()
   await page.getByTestId('publication-analytics-link').click()
   await expect(page).toHaveURL(new RegExp(`/sponsor/publications/${publicationId}/analytics$`))
   await expect(page.getByTestId('overview-as-of')).toContainText('(Asia/Tokyo)')

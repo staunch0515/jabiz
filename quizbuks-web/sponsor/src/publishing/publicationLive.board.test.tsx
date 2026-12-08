@@ -23,7 +23,7 @@ const NOW = new Date(2026, 11, 2, 14, 0)
 const at = (month: number, day: number, hour: number) => new Date(2026, month - 1, day, hour, 0).toISOString()
 
 const LIVE = {
-  publicationId: 'p3', publisherKind: 'SPONSOR', publisherId: 'u2', quizId: 'q1', versionId: 'v3', versionLabel: '第 3 版',
+  publicationId: 'p3', publisherKind: 'SPONSOR', publisherId: 'u2', quizId: 'q1', versionId: 'v3', versionLabel: 'v1.2',
   name: '一片叶子背后的山 · 第 3 期', regions: 'JP,CN', startAt: at(11, 26, 10), endAt: at(12, 2, 20), timeLimitSec: 300,
   passScore: 40, budgetCap: null, maxWinners: 50, fullScore: 50, maxReward: '100', maxSpend: null, tierCount: 1,
   status: 'LIVE', rewardMethod: 'OFFLINE_REDEEM', prizeName: '试饮装', redeemDescription: '到店出示领奖码',
@@ -58,12 +58,10 @@ function server() {
         return rows([{ tierId: 't1', publicationId: 'p3', seq: 1, fromScore: 40, toScore: 50, reward: '100' }])
       case '/api/dictionaries/urn:jabiz:dict:quizbuks:region':
         return json(200, [{ code: 'JP', label: '日本' }, { code: 'CN', label: '中国' }])
-      case '/api/dictionaries/urn:jabiz:dict:quizbuks:publication-status':
-        return json(200, [{ code: 'LIVE', label: '进行中' }])
       case '/api/dictionaries/urn:jabiz:dict:quizbuks:reward-method':
-        return json(200, [{ code: 'OFFLINE_REDEEM', label: '到店兑换' }])
+        return json(200, [{ code: 'OFFLINE_REDEEM', label: '发起方线下兑付' }])
       case '/api/queries/qb.sponsor.quiz-versions':
-        return json(200, { items: [{ versionId: 'v3', versionNo: 3, label: '第 3 版', title: '一片叶子背后的山',
+        return json(200, { items: [{ versionId: 'v3', versionNo: 3, label: 'v1.2', title: '一片叶子背后的山',
           questionCount: 10, fullScore: 50, versionedAt: '2026-11-20T00:00:00Z', contentHash: 'h', languages: 'zh,ja,en',
           language: 'zh' }], offset: 0, limit: 100 })
       case '/api/queries/qb.sponsor.analytics.overview':
@@ -126,7 +124,9 @@ describe('board S12 进行中的发布', () => {
     window.history.replaceState(null, '', '/publications/p3')
     await act(async () => { render(<App />) })
     expect(await screen.findByTestId('publication-title')).toHaveTextContent('一片叶子背后的山 · 第 3 期')
-    expect(screen.getByTestId('publication-status')).toHaveTextContent('进行中')
+    // The state in the Sponsor's own words straight away, never the code while a dictionary is on its way (the
+    // status dictionary is not answered here: CI showed 「LIVE」 when the assertion ran before it answered).
+    expect(screen.getByTestId('publication-status')).toHaveTextContent(/^进行中今天 20:00 截止$/)
     expect(screen.getByTestId('publication-when')).toHaveTextContent(/^今天 20:00 截止$/)
     expect(screen.queryByText(/修改于/)).toBeNull()
 
@@ -143,11 +143,16 @@ describe('board S12 进行中的发布', () => {
     expect([...columns.children].map((child) => child.getAttribute('data-testid')))
       .toEqual(['publication-outline-column', 'publication-sections', 'publication-aside'])
     expect(screen.getByTestId('publication-outline-column')).toContainElement(outline)
-    expect(screen.getByTestId('publication-frozen-note')).toHaveTextContent('已提交的发布不能修改')
-    expect(within(screen.getByTestId('publication-aside')).getByTestId('publication-analytics-link')).toBeInTheDocument()
-    // Q119v A11: narrow, the outline is a row of chips; 实况 comes before the actions (document order above).
-    expect(outline).toHaveClass('max-lg:flex-row', 'max-lg:flex-wrap')
-    expect(within(outline).getAllByRole('link')[0]).toHaveClass('max-lg:rounded-full')
+    expect(screen.getByTestId('publication-frozen-note')).toHaveTextContent(/^提交后内容不再改。要改，在「···」里复制成新发布。$/)
+    // S-4: the header as drawn: 语言 · 分享与二维码 · 暂停 · ···; the rest of the ways in 「···」, the aside is the start page.
+    const head = screen.getByTestId('publication-head-actions')
+    expect(within(head).getByTestId('editor-language')).toBeInTheDocument()
+    expect(within(head).getByTestId('publication-qr')).toHaveTextContent(/^分享与二维码$/)
+    expect(within(head).getByTestId('publication-pause')).toHaveTextContent(/^暂停$/)
+    expect(within(head).getByTestId('publication-more')).toBeInTheDocument()
+    expect(screen.queryByTestId('publication-analytics-link')).toBeNull()
+    // S-4: narrow, no row of outline chips (the sections are the cards themselves).
+    expect(outline.parentElement).toHaveClass('max-lg:hidden')
     expect(screen.getByTestId('tab-quiz')).toHaveTextContent(/看$/)
 
     // 实况: the four figures, read at 14:00.
@@ -167,7 +172,7 @@ describe('board S12 进行中的发布', () => {
     expect(line('name')).toHaveTextContent(/^中文、日文、英文都有$/)
     expect(line('time')).toHaveTextContent(/^11月26日 10:00 开始 · 12月2日 20:00 截止$/)
     await waitFor(() => expect(line('reward'))
-      .toHaveTextContent(/^到店兑换 · 40–50 分得试饮装 1 份（值 100 学分） · 共 50 份$/))
+      .toHaveTextContent(/^到店兑换 · 40–50 分得试饮装 1 份（值 100 学分）· 共 50 份$/))
     await waitFor(() => expect(line('gain'))
       .toHaveTextContent(/^点亮「茶山」的古茶树、海拔与气候、采摘季节 · 成就「古树茶寻访者」$/))
     await waitFor(() => expect(line('audience')).toHaveTextContent(/^所有学者 · 居住的国家或地区：日本、中国$/))
@@ -195,7 +200,7 @@ describe('board S12 进行中的发布', () => {
     expect(within(panel).getByTestId('start-page-panel-label')).toHaveTextContent(/^学者看到的开始答题页（中文）$/)
     await waitFor(() => expect(within(panel).getByTestId('start-page-panel-author')).toHaveTextContent(/^云岭茶舍 · 一叶一山$/))
     expect(within(panel).getByTestId('start-page-panel-name')).toHaveTextContent(/^一片叶子背后的山 · 第 3 期$/)
-    expect(within(panel).getByTestId('start-page-panel-time')).toHaveTextContent(/^还剩 6小时 · 41 人已答$/)
+    expect(within(panel).getByTestId('start-page-panel-time')).toHaveTextContent(/^还剩 6 小时 · 41 人已答$/)
     const outcome = within(panel).getByTestId('start-page-panel-outcome')
     expect(outcome).toHaveTextContent(/^合格后你会得到/)
     expect(within(panel).getByTestId('start-page-panel-prize')).toHaveTextContent(/^试饮装 1 份 · 值 100 学分$/)
@@ -205,10 +210,11 @@ describe('board S12 进行中的发布', () => {
     expect(within(panel).queryByRole('button')).toBeNull()
     expect(within(panel).getByTestId('start-page-panel-note')).toHaveTextContent(/^和学者端的开始答题页同一套数据$/)
 
-    // The ways on: buttons, not underlined links.
-    for (const id of ['publication-analytics-link', 'publication-transactions', 'publication-tree']) {
-      expect(screen.getByTestId(id)).toHaveAttribute('data-slot', 'button')
-    }
     await expectAccessible()
+    // 「···」: 预览 · 复制成新发布 · 导出设置 · 分析 · 此发布的交易 · 在技能图上 · 复制分享链接 · 删除.
+    await userEvent.click(within(head).getByTestId('publication-more'))
+    expect(await screen.findByTestId('publication-copy')).toHaveTextContent(/^复制成新发布$/)
+    for (const id of ['preview-open', 'publication-export', 'publication-analytics-link', 'publication-transactions',
+      'publication-tree']) expect(screen.getByTestId(id)).toBeInTheDocument()
   })
 })
