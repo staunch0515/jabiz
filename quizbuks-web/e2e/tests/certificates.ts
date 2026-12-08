@@ -39,7 +39,10 @@ export async function verifyPage(browser: Browser, baseURL: string | undefined, 
 export async function stateOfVerifyPage(browser: Browser, baseURL: string | undefined, key: string) {
   const { visitor, close } = await verifyPage(browser, baseURL, key)
   try {
-    await expect(visitor.getByTestId('verify-state').or(visitor.getByText('No such certificate'))).toBeVisible()
+    // T1 ⑮d: a valid achievement's page is the badge page; the other states stay the check page's.
+    await expect(visitor.getByTestId('verify-state').or(visitor.getByTestId('badge-page'))
+      .or(visitor.getByText('No such certificate'))).toBeVisible()
+    if ((await visitor.getByTestId('badge-page').count()) > 0) return 'VALID'
     const state = visitor.getByTestId('verify-page')
     return (await state.count()) > 0 ? await state.getAttribute('data-state') : 'NONE'
   } finally {
