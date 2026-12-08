@@ -158,6 +158,9 @@ test('every address the app had is still a page, in the area that marks it', asy
       // its own), no entry of it marked. A Sponsor's page too: signed in, it is a page of the app's frame (Q114 C14).
       await expect(page.locator('[data-slot="bottom-bar"]'), path).toBeVisible()
       await expect(page.locator('[data-slot="bottom-bar"] [aria-current="page"]'), path).toHaveCount(0)
+    } else if (path === '/conversations/sample') {
+      // T4c ㉒: the thread with a Sponsor is drawn with no bottom menu, the box to write in at the bottom.
+      await expect(page.getByTestId('bottom-menu'), path).toBeHidden()
     } else if (area) await expect(takerArea(page, area), path).toHaveAttribute('aria-current', 'page')
     else await expect(page.getByTestId('bottom-menu'), path).toHaveCount(0)
     // The session's refresh on loading a page is let finish before the next address: a public page shows at once,
