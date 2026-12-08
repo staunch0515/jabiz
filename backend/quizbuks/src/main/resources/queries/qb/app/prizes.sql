@@ -31,9 +31,10 @@ results:
   confirmBy:       { from: QbRedemption.confirmBy }
   redeemedAt:      { from: QbRedemption.redeemedAt }
   sendBy:          { from: QbDigitalPrize.sendBy }
+  kindOrder:       { kind: { type: numeric, precision: 1, scale: 0 }, description: "⑨'s order of the kinds: cash, to collect, digital" }
 list:
   filters: [kind, prizeId, status, dueAt]
-  sorts:   [dueAt, amount, status]
+  sorts:   [kindOrder, dueAt, amount, status]
   defaultSort: { field: dueAt, asc: false }
   key: [kind, prizeId]
 permissions: [qb.me]
@@ -74,6 +75,8 @@ SELECT p.kind AS kind, p.prizeId AS prizeId, p.attemptId AS attemptId, p.sourceK
        sp_page.{{QbSponsorPage.handle}} AS sponsorHandle, p.amount AS amount, p.description AS description,
        p.status AS status, p.dueAt AS dueAt, p.expiresAt AS expiresAt, p.confirmBy AS confirmBy, p.redeemedAt AS redeemedAt,
        p.sendBy AS sendBy,
+       -- ⑨ (v226) lists cash first, then the prizes to collect, then the digital ones.
+       CASE p.kind WHEN 'CASH' THEN 1 WHEN 'REDEEM' THEN 2 ELSE 3 END AS kindOrder,
        -- Q123e: the prize's name (a referral's prize is the referral's own, described by its description).
        CASE WHEN p.kind <> 'CASH' AND p.sourceKind IS DISTINCT FROM 'REFERRAL'
             THEN c.{{QbPublicationCard.prizeName}} END AS prizeName

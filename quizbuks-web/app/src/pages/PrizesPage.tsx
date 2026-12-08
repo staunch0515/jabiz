@@ -19,6 +19,7 @@ import { rewardPath } from '../qb/play'
 import { problemText } from '../qb/problems'
 import { Link } from '../qb/router'
 import { prizeNamed } from '../qb/view/prize'
+import { formatPrice } from '../qb/products'
 
 /** Rows per page of the prizes. */
 export const PRIZES_PAGE = 20
@@ -57,7 +58,8 @@ export function prizeRow(prize: Prize, t: (key: string, options?: Record<string,
           : prize.status === 'DISPUTED' ? t('prizes.row.when.disputed') : ''
   }
   // Q123e: a prize by its name (a referral's prize and a publication from before it: the description's first sentence).
-  const name = prize.kind === 'CASH' ? t('prizes.row.cashName')
+  // ⑨ (v226): "现金 ¥500": a cash reward is as many yen as it is worth in Kudos (1 学分 = ¥1).
+  const name = prize.kind === 'CASH' ? t('prizes.row.cashName', { cash: formatPrice(prize.amount, 'JPY', language, true) })
     : prizeNamed(prize.prizeName, prize.description) ?? prize.publicationName
   return { name, pill, when }
 }

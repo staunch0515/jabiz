@@ -113,14 +113,14 @@ for (const appearance of ['light', 'dark'] as const) {
     const cash = await passPaidBy(request, me.token, 'SPONSOR_CASH', '雪乡文旅')
     const redeem = await passPaidBy(request, me.token, 'OFFLINE_REDEEM', '云岭茶舍')
     const digital = await passPaidBy(request, me.token, 'DIGITAL_PRIZE', '北国书房')
-    // ⑯d before the Sponsor pays: no button yet, ⑯'s record wording where it will be.
+    // ⑯d before the Sponsor marks it paid: the Sponsor pays outside the app, so "确认收到" is there already (v226;
+    // confirming it from here is p4's prizes-results-boards spec).
     await openMethod(page, 'SPONSOR_CASH')
     const owedRow = page.getByTestId('kudos-reward').filter({ hasText: cash.name })
     await expect(owedRow).toHaveAttribute('data-state', 'DUE')
-    await expect(owedRow.getByTestId('kudos-reward-waiting')).toHaveText('等发起方付款')
-    await expect(owedRow.getByTestId('kudos-reward-confirm')).toHaveCount(0)
-    await expectAccessible(page, at('app Kudos paid in cash, not yet paid (T1 ⑯d)'))
-    await shot(page, '⑯d waiting', `T1-16d-KudosCashWaiting-390${suffix}.png`)
+    await expect(owedRow.getByTestId('kudos-reward-confirm')).toHaveText(/确认收到/)
+    await expectAccessible(page, at('app Kudos paid in cash, not yet marked paid (T1 ⑯d)'))
+    await shot(page, '⑯d owed', `T1-16d-KudosCashWaiting-390${suffix}.png`)
     // The sponsor hands the cash over and says so; the taker confirms it on ⑯d.
     await run(request, cash.sponsor.token, 'QB_CASH_REWARD_MARK_PAID', { cashRewardId: cash.cash!.cashRewardId,
       note: '柜台当面给出' })
@@ -139,7 +139,6 @@ for (const appearance of ['light', 'dark'] as const) {
     await openMethod(page, 'SPONSOR_CASH')
     const cashRow = page.getByTestId('kudos-reward').filter({ hasText: cash.name })
     await expect(cashRow).toHaveAttribute('data-state', 'MARKED_PAID')
-    await expect(cashRow.getByTestId('kudos-reward-waiting')).toHaveCount(0)
     await expect(cashRow.getByTestId('kudos-reward-line')).toContainText('¥500')
     await expectAccessible(page, at('app Kudos paid in cash (T1 ⑯d)'))
     await shot(page, '⑯d', `T1-16d-KudosCash-390${suffix}.png`)

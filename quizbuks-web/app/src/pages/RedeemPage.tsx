@@ -8,6 +8,7 @@ import { EmptyState } from '../frame/EmptyState'
 import { EntityLead } from '../frame/PageLead'
 import { Bone, Loading } from '../frame/Placeholder'
 import { PRIZES_QUERY } from '../frame/prizes'
+import { useHidePhoneNav } from '../frame/Header'
 import { APP } from '../messages'
 import { leftOf } from '../pass/left'
 import { formatKudos } from '../qb/kudos'
@@ -106,6 +107,8 @@ export function RedeemPage({ scannedKey }: { scannedKey: string }) {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   const queryClient = useQueryClient()
+  // Boards ㊶ ⑩ (v202) draw no bottom menu: the phone's is left out, the wide screen's columns stay.
+  useHidePhoneNav()
   // The scanned code's page is reached: signing in no longer leads back here.
   useEffect(() => forgetRedeem(), [])
   const check = useQuery({ queryKey: ['qb', 'redeem-check', scannedKey], queryFn: () => checkRedeemCode(scannedKey),

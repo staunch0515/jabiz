@@ -170,7 +170,7 @@ describe('⑯d 发起方直接付现金', () => {
     const { confirmed } = server({
       method: 'SPONSOR_CASH', figures: [500, 0, 500],
       rows: [row({ attemptId: 'a5', name: '一碗面的讲究', sponsorCompany: '老街面馆（样板）', reward: '500',
-        rewardStatus: 'CASH', rewardMethod: 'SPONSOR_CASH', cashRewardId: 'c1', cashStatus: 'MARKED_PAID',
+        rewardStatus: 'CASH', rewardMethod: 'SPONSOR_CASH', cashRewardId: 'c1', cashStatus: 'DUE',
         cashCode: '7K2F', submittedAt: day(11, 29) })],
     })
     const page = await open('SPONSOR_CASH')
@@ -192,7 +192,7 @@ describe('⑯d 发起方直接付现金', () => {
     await waitFor(() => expect(confirmed()).toBe(1))
   }, 30_000)
 
-  it('offers "确认收到" only once the Sponsor marked it paid, and greys what is received', async () => {
+  it('offers "确认收到" on every owed reward, marked paid or not, and greys what is received', async () => {
     server({ method: 'SPONSOR_CASH', figures: [700, 200, 500], rows: [
       row({ attemptId: 'a5', name: '一碗面的讲究', sponsorCompany: '老街面馆（样板）', reward: '500', rewardStatus: 'CASH',
         rewardMethod: 'SPONSOR_CASH', cashRewardId: 'c1', cashStatus: 'DUE', cashCode: '7K2F', submittedAt: day(11, 29) }),
@@ -204,12 +204,13 @@ describe('⑯d 发起方直接付现金', () => {
     expect(words(page)).toEqual(['待收 ¥500（值 500 学分）· 编码 7K2F',
       '已收到 ¥200（值 200 学分）'])
     expect(lines(page)[1]).toHaveAttribute('data-tone', 'done')
-    expect(within(page).queryByTestId('kudos-reward-confirm')).toBeNull()
-    // Not yet paid: where the button will be, ⑯'s record wording; nothing on the received one.
-    const waiting = within(page).getAllByTestId('kudos-reward-waiting')
-    expect(waiting).toHaveLength(1)
-    expect(waiting[0]).toHaveTextContent('等发起方付款')
-    expect(within(page).getAllByTestId('kudos-reward')[0]).toContainElement(waiting[0])
+    // ⑯d: the Sponsor pays outside the app, so the owed one has the button before it is marked paid; the board draws
+    // no "等发起方付款" state. Nothing on the received one.
+    const confirms = within(page).getAllByTestId('kudos-reward-confirm')
+    expect(confirms).toHaveLength(1)
+    expect(confirms[0]).toHaveTextContent('确认收到')
+    expect(within(page).getAllByTestId('kudos-reward')[0]).toContainElement(confirms[0])
+    expect(within(page).queryByTestId('kudos-reward-waiting')).toBeNull()
   })
 })
 

@@ -71,9 +71,14 @@ function prize(row: Row): Prize {
   }
 }
 
-/** A page of the caller's prizes, newest first; `open` only those that still need something. */
+/**
+ * A page of the caller's prizes: cash, then to collect, then digital (⑨ v226), each kind newest first; `open` only
+ * those that still need something.
+ */
 export async function readPrizes(open: boolean, offset: number, limit: number): Promise<QueryPage<Prize>> {
-  const page = await runQuery<Row>(PRIZES_TEMPLATE, { params: { open }, offset, limit })
+  const page = await runQuery<Row>(PRIZES_TEMPLATE, {
+    params: { open }, offset, limit, sorts: [{ field: 'kindOrder', asc: true }, { field: 'dueAt', asc: false }],
+  })
   return { ...page, items: page.items.map(prize) }
 }
 
