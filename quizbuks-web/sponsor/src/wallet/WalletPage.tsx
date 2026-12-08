@@ -27,7 +27,6 @@ import { FileDown, Plus } from 'lucide-react'
 import { useId, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FeeAccount } from './FeeAccount'
-import { Invoices } from './Invoices'
 
 import { SPONSOR } from '../messages'
 import { formatKudos } from '../qb/kudos'
@@ -631,14 +630,3 @@ export function FeeAccountPage() {
   )
 }
 
-/** The money area's "invoices" tab (F-F3): the platform's invoices (Q87), paid from the cash account. */
-export function BillsPage() {
-  const { t } = useTranslation(SPONSOR)
-  const wallet = useWallet()
-  return (
-    <section className="flex flex-col gap-6" data-testid="bills">
-      <AreaPageHeader title={t('shell.bills.title')} description={t('shell.bills.intro')} />
-      {wallet.data ? <Invoices wallet={wallet.data} /> : <WalletState wallet={wallet} />}
-    </section>
-  )
-}

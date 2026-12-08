@@ -47,8 +47,10 @@ export function SectionOutline({ sections, open, onOpen, plain, chips }: { secti
       {sections.map((section) => (
         <a key={section.key} href={`#section-${section.key}`} data-testid={`outline-${section.key}`}
           aria-current={open === section.key ? 'step' : undefined}
-          className={cn('hover:bg-accent flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm outline-none',
-            'focus-visible:ring-ring focus-visible:ring-2', open === section.key && 'bg-secondary font-semibold',
+          // S-4: only the open section is filled; hover underlines, so the pointer never looks like a second current one.
+          className={cn('flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm outline-none',
+            'focus-visible:ring-ring focus-visible:ring-2',
+            open === section.key ? 'bg-secondary font-semibold' : 'hover:underline hover:underline-offset-4',
             chips && 'max-lg:rounded-full max-lg:border max-lg:px-3 max-lg:py-1')}
           onClick={(event) => {
             event.preventDefault()

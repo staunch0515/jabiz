@@ -453,9 +453,8 @@ describe('the entry pages (platform 17zk; P4)', () => {
       // The page's own title is for screen readers (the tabs say it).
       expect(screen.getByRole('heading', { level: 2, name: 'Sign in' })).toHaveClass('sr-only')
       expect(document.querySelector('[data-slot="entry-intro-sentence"]')).toBeNull()
-      const other = screen.getByTestId('entry-other')
-      expect(other).toHaveTextContent('Publishing quizzes as a Sponsor?')
-      expect(within(other).getByRole('link', { name: 'Go to the Sponsor app' })).toHaveAttribute('href', '/sponsor/login')
+      // Board ㉞ draws no way to the Sponsor pages (T3): no line of loose green text under the form.
+      expect(screen.queryByTestId('entry-other')).toBeNull()
       const links = screen.getByTestId('entry-links')
       expect(within(links).getByRole('link', { name: 'Help' })).toHaveAttribute('href', '/help')
       expect(within(links).getAllByRole('link').map((a) => a.getAttribute('href')))
@@ -513,7 +512,7 @@ describe('the entry pages (platform 17zk; P4)', () => {
     expect(screen.getByTestId('sign-up-link')).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId('sign-in-link')).toHaveAttribute('href', '/login?next=%2Fp%2Fabc')
     expect(screen.getByTestId('signup-terms')).toBeInTheDocument()
-    expect(screen.getByTestId('entry-other')).toBeInTheDocument()
+    expect(screen.queryByTestId('entry-other')).toBeNull()
     await expectAccessible()
   })
 
@@ -543,13 +542,15 @@ describe('the entry pages (platform 17zk; P4)', () => {
     await expectAccessible()
   })
 
-  it('name the Sponsor app by its name, in every language, and never as a back office', async () => {
+  it('have no way to the Sponsor pages (board ㉞, T3), and never say back office', async () => {
     server()
     window.history.replaceState(null, '', '/login')
-    for (const [language, link] of [['zh', '去发起方页面'], ['ja', '主催者ページへ'], ['en', 'Go to the Sponsor app']]) {
-      await changeLanguage(language as 'zh' | 'ja' | 'en')
+    for (const language of ['zh', 'ja', 'en'] as const) {
+      await changeLanguage(language)
       const { unmount } = render(<App />)
-      expect(await screen.findByRole('link', { name: link })).toHaveAttribute('href', '/sponsor/login')
+      await screen.findByTestId('login-user-name')
+      expect(document.querySelector('a[href="/sponsor/login"]')).toBeNull()
+      expect(document.body.textContent).not.toMatch(/去发起方页面|主催者ページへ|Go to the Sponsor app/)
       expect(document.body.textContent).not.toMatch(/后台|管理画面|console/i)
       unmount()
     }

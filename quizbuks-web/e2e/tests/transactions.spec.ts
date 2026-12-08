@@ -77,6 +77,7 @@ test('a Sponsor reads and exports their transactions', async ({ page, request })
 
   // From the publication's page: its rewards only.
   await page.goto(`/sponsor/publications/${publicationId}`)
+  await page.getByTestId('publication-more').click()
   await page.getByTestId('publication-transactions').click()
   await expect(page).toHaveURL(new RegExp(`/sponsor/money/transactions\\?publication=${publicationId}$`))
   await expect(rows).toHaveCount(1)

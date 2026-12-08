@@ -33,6 +33,7 @@ import { publicationPath, PUBLICATIONS_QUERY } from './paths'
 import { durationDays, endAfter, nextHour, settingsFile } from './settings'
 import { copyOnto, exportSettings, type Placed } from './transfer'
 import { useDebounced, useVersionOf } from './shared'
+import { useVersionName, versionNo } from './naming'
 
 /** The longest run a copy or an import asks for, in days (the server checks the times themselves). */
 const MAX_DAYS = 3_650
@@ -63,6 +64,7 @@ function PlacementFields({ value, update, nameHint, disabled }: {
   disabled: boolean
 }) {
   const { t } = useTranslation(SPONSOR)
+  const versionName = useVersionName()
   const id = useId()
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
@@ -94,7 +96,7 @@ function PlacementFields({ value, update, nameHint, disabled }: {
           options={(quizzes.data?.items ?? []).map((quiz) => ({
             value: quiz.quizId,
             label: quiz.title,
-            description: quiz.versionLabel ?? t('publishing.field.quizNoVersion'),
+            description: quiz.versionLabel ? versionName(quiz.versionLabel) : t('publishing.field.quizNoVersion'),
             disabled: quiz.latestVersionNo === 0,
           }))}
           placeholder={t('publishing.field.quizPlaceholder')} searchPlaceholder={t('publishing.field.quizSearch')}
@@ -114,7 +116,7 @@ function PlacementFields({ value, update, nameHint, disabled }: {
             <SelectContent>
               {(versions.data ?? []).map((v) => (
                 <SelectItem key={v.versionId} value={v.versionId}>
-                  {t('publishing.field.versionValue', { label: v.label, questions: v.questionCount,
+                  {t('publishing.field.versionValue', { label: versionName(v.label), n: versionNo(v.label), questions: v.questionCount,
                     fullScore: v.fullScore })}
                 </SelectItem>
               ))}

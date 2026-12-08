@@ -34,7 +34,7 @@ const QUIZZES = [
   card({ publicationId: 'p2', name: '白茶的年份怎么看', videoDurationSec: 724, sponsorCompany: '福鼎白茶坊', cover: 'gone',
     rewardMethod: 'PLATFORM', maxReward: 50, endAt: inHours(24 * 3 + 5.5) }),
 ]
-const SPONSORS = [{ handle: 'yunling', company: '云岭茶舍', avatar: null, open: 2 }]
+const SPONSORS = [{ sponsorId: 's1', handle: 'yunling', company: '云岭茶舍', avatar: null, open: 2 }]
 
 const tab = (key: 'quizzes' | 'sponsors') => screen.getByTestId(`search-tab-${key}`)
 
@@ -125,6 +125,26 @@ describe('the search (⑫)', () => {
     expect(sponsors[0]).toHaveTextContent('云岭茶舍')
     expect(within(sponsors[0]).getByTestId('search-sponsor-open')).toHaveTextContent('2 个知识问答进行中')
     expect(sponsors[0]).toHaveAttribute('href', '/s/yunling')
+    await expectAccessible()
+  })
+
+  it('finds a Sponsor without a page by its company, whose row searches its quizzes (T3), and has no filters button', async () => {
+    const { posted } = frameServer({ feed: QUIZZES, sponsorHits: [
+      { sponsorId: 's1', handle: 'yunling', company: '云岭茶舍', avatar: null, open: 2 },
+      { sponsorId: 's2', handle: null, company: 'QuizBuks Demo Co', avatar: null, open: 1 }] })
+    window.history.replaceState(null, '', '/search?q=Demo&tab=sponsors')
+    render(<App />)
+    const sponsors = await screen.findAllByTestId('search-sponsor', {}, { timeout: 10_000 })
+    expect(sponsors).toHaveLength(2)
+    expect(sponsors[1]).toHaveTextContent('QuizBuks Demo Co')
+    expect(within(sponsors[1]).getByTestId('search-sponsor-open')).toHaveTextContent('1 个知识问答进行中')
+    expect(sponsors[0]).toHaveAttribute('href', '/s/yunling')
+    expect(sponsors[1]).toHaveAttribute('data-page', 'false')
+    expect(sponsors[1]).toHaveAttribute('href', `/search?q=${encodeURIComponent('QuizBuks Demo Co')}`)
+    expect(posted.find((p) => p.path === '/api/queries/qb.app.search-sponsors')?.body).toMatchObject({
+      params: { q: 'Demo' } })
+    // Board ⑫: the head is the avatar and the box; no 筛选 button.
+    expect(screen.queryByTestId('feed-filters-open')).toBeNull()
     await expectAccessible()
   })
 

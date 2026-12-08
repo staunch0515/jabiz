@@ -48,7 +48,7 @@ import { BrandMark, Wordmark } from './qb/Illustrations'
 import { HomeHead, SubHead, usePageHasOwnHead } from './frame/Header'
 import { inboxItemOf, INBOX_PATH } from './inbox/api'
 import { MY_SPONSOR_PATH, MY_SPONSOR_QUERY, readFigures, useMySponsor } from './mysponsor/api'
-import { MySponsorPage, SPONSOR_CONSOLE } from './mysponsor/MySponsorPage'
+import { MySponsorPage } from './mysponsor/MySponsorPage'
 import { ReferralPage, ReferralsPage } from './referral/ReferralsPage'
 import { ConversationPage, ConversationsPage } from './conversation/ConversationPages'
 import { conversationOf, CONVERSATIONS_PATH } from './conversation/api'
@@ -476,7 +476,6 @@ function EntryPages({ children }: { children: ReactNode }) {
       brand={t('brand')}
       notices={notices}
       links={<EntryLegalLinks kinds={LEGAL.appKinds} />}
-      otherEntry={{ text: tApp('entry.toSponsor'), href: `${SPONSOR_CONSOLE}login`, link: tApp('entry.toSponsorLink') }}
     >
       {children}
     </EntryLayoutProvider>

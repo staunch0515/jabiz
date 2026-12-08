@@ -186,7 +186,7 @@ describe('the start page (Q121b, board ②)', () => {
   })
 
   it('reads "–" for what only a publication sets in the console\'s preview, without the time left', () => {
-    page(VIEW, { draft: true })
+    page({ ...VIEW, passScore: null } as unknown as PublicationView, { draft: true })
     expect(screen.queryByTestId('detail-left')).toBeNull()
     expect(screen.queryByTestId('detail-ends')).toBeNull()
     expect(screen.getByTestId('detail-rule-pass')).toHaveTextContent('– 分')
@@ -199,6 +199,12 @@ describe('the start page (Q121b, board ②)', () => {
     const dividers = within(screen.getByTestId('detail-content')).getAllByTestId('detail-divider')
     expect(dividers).toHaveLength(2)
     expect(dividers[0].nextElementSibling).toBe(screen.getByTestId('detail-reward'))
+  })
+
+  it('shows the pass mark a draft takes from its latest publication in the console\'s preview (A14)', () => {
+    page(VIEW, { draft: true })
+    expect(screen.getByTestId('detail-rule-pass')).toHaveTextContent(`${VIEW.passScore} 分`)
+    expect(screen.getByTestId('detail-rule-pass')).not.toHaveTextContent('–')
   })
 
   it('is accessible', async () => {

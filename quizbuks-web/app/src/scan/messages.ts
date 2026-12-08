@@ -24,6 +24,12 @@ const en = {
     noCodeInPhoto: 'No code was found in this photo. Try another, or scan with the camera.',
     torchOn: 'Turn the torch on',
     torchOff: 'Turn the torch off',
+    typeCode: 'Enter a code',
+    typeHint: 'Type or paste the link printed under the code.',
+    typeLabel: 'Code',
+    typeClose: 'Close',
+    typeOpen: 'Open',
+    typedForeign: `This is not a ${BRAND.names.en} code. Check the link and try again.`,
   },
 }
 
@@ -48,6 +54,12 @@ const zh: typeof en = {
     noCodeInPhoto: '这张图里没有找到二维码。换一张，或者用相机扫。',
     torchOn: '打开手电筒',
     torchOff: '关闭手电筒',
+    typeCode: '输入码',
+    typeHint: '输入或粘贴码下面印的链接。',
+    typeLabel: '码',
+    typeClose: '关闭',
+    typeOpen: '打开',
+    typedForeign: `这不是${BRAND.names.zh}的码。请核对后再试。`,
   },
 }
 
@@ -72,6 +84,12 @@ const ja: typeof en = {
     noCodeInPhoto: 'この写真にはコードが見つかりません。別の写真を選ぶか、カメラで読み取ってください。',
     torchOn: 'ライトをつける',
     torchOff: 'ライトを消す',
+    typeCode: 'コードを入力',
+    typeHint: 'コードの下に印刷されたリンクを入力するか貼り付けてください。',
+    typeLabel: 'コード',
+    typeClose: '閉じる',
+    typeOpen: '開く',
+    typedForeign: `${BRAND.names.ja}のコードではありません。確認してもう一度お試しください。`,
   },
 }
 

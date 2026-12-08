@@ -1,6 +1,5 @@
 import { configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,7 +7,6 @@ import App from '../App'
 import '../messages'
 import { targetOf } from '../inbox/api'
 import { conversationOf, conversationPath } from './api'
-import { ContactSponsor } from './ConversationPages'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -201,22 +199,5 @@ describe('conversations (Q82)', () => {
     expect(block).toHaveTextContent('Acme Tea')
     await userEvent.click(within(block).getByTestId('conversation-unblock'))
     await waitFor(() => expect(processCalls('QB_CONVERSATION_UNBLOCK')).toEqual([{ blockId: 'b1' }]))
-  })
-
-  it('contacts the Sponsor from a result, then offers the conversation', async () => {
-    const { processCalls } = server({ conversations: [] })
-    render(<QueryClientProvider client={new QueryClient()}>
-      <ContactSponsor publicationId={PUBLICATION} company="Acme Tea" />
-    </QueryClientProvider>)
-    await userEvent.click(await screen.findByTestId('result-contact-sponsor'))
-    const dialog = await screen.findByTestId('contact-sponsor-dialog')
-    expect(dialog).toHaveTextContent('Write to Acme Tea')
-    await expectAccessible()
-    await userEvent.type(within(dialog).getByTestId('contact-sponsor-body'), 'Where is my prize?')
-    await userEvent.click(within(dialog).getByTestId('contact-sponsor-send'))
-    await waitFor(() => expect(processCalls('QB_CONVERSATION_OPEN')).toEqual([
-      { publicationId: PUBLICATION, body: 'Where is my prize?' }]))
-    await waitFor(() => expect(window.location.pathname).toBe(conversationPath(ID)))
-    expect(await screen.findByTestId('result-contact-sponsor')).toHaveAttribute('data-existing', 'true')
   })
 })

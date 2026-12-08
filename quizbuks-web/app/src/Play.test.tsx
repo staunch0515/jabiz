@@ -429,12 +429,16 @@ describe('the feed', () => {
     await changeLanguage('zh')
     try {
       server({ feed: [] })
-      window.history.replaceState(null, '', '/search?q=nothing')
       render(<App />)
-      await screen.findByTestId('search-empty')
+      // Board ⑫'s head has no filters' button (T3): the filters are set on the home, and the search keeps them.
+      await screen.findByTestId('home-empty')
       await userEvent.click(screen.getByTestId('feed-filters-open'))
       await userEvent.click(await screen.findByTestId('feed-method-PLATFORM'))
       await userEvent.click(screen.getByTestId('feed-filters-apply'))
+      await userEvent.click(screen.getByTestId('bottom-bar-search'))
+      await userEvent.type(await screen.findByTestId('feed-search'), 'nothing{Enter}')
+      await screen.findByTestId('search-empty')
+      expect(screen.queryByTestId('feed-filters-open')).toBeNull()
       const clear = await screen.findByTestId('search-clear-filters')
       expect(clear).toHaveTextContent('清除筛选')
       expect(clear).toHaveClass('h-11', 'w-full', 'rounded-full')
@@ -2036,7 +2040,8 @@ describe('answering', () => {
     // Only the taker's bottom navigation is gone while answering.
     expect(screen.queryByRole('navigation', { name: 'App' })).toBeNull()
     // Board ⑧: the first row is the Sponsor and the quiz, then the countdown; no head bar, no way back on screen.
-    expect(await screen.findByTestId('play-sponsor-name')).toHaveTextContent('Alice')
+    // T3: the company, as on every other taker page; never the contact person ('Alice').
+    expect(await screen.findByTestId('play-sponsor-name')).toHaveTextContent('Capitals Inc')
     expect(screen.getByTestId('play-title')).toHaveTextContent('Capitals week')
     expect(screen.queryByTestId('header')).toBeNull()
     expect(screen.queryByTestId('header-back')).toBeNull()
@@ -2314,7 +2319,7 @@ describe('answering as the boards draw it (⑧ ⑧b ⑧c, Q120b)', () => {
     // The first row in the board's order: the Sponsor, the quiz's title, the countdown; nothing to go back with.
     await screen.findByTestId('play-question')
     const head = screen.getByTestId('play-head')
-    expect(await within(head).findByTestId('play-sponsor-name')).toHaveTextContent('Alice')
+    expect(await within(head).findByTestId('play-sponsor-name')).toHaveTextContent('Capitals Inc')
     expect(within(head).getByTestId('play-title')).toHaveTextContent('Capitals week')
     const order = [...head.querySelectorAll('[data-testid]')].map((e) => e.getAttribute('data-testid'))
     expect(order.indexOf('play-sponsor-name')).toBeLessThan(order.indexOf('play-title'))

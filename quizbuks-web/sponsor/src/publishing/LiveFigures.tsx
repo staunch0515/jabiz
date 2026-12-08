@@ -1,20 +1,21 @@
 import { Skeleton } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { ANALYTICS_QUERY, percent, readOverview, readQuestions } from '../analytics/api'
 import { useTrend } from '../analytics/hooks'
 import { SPONSOR } from '../messages'
 import { useWhenLabel } from '../rows/PublicationRow'
 import { shortDate, shortTime } from '../rows/RowList'
 import { whenOf } from '../rows/when'
+import { formatKudos, kudosName } from '../qb/kudos'
 import { publicationPrizesQuery, readPublicationPrizes, type Publication } from './api'
 import './messages'
 
 /** How often the live figures are read again (the analytics job counts every few minutes). */
 const LIVE_REFRESH_MS = 60_000
 
-function Figure({ value, label, sub, testId }: { value: string | undefined; label: string; sub?: string
+function Figure({ value, label, sub, testId }: { value: string | undefined; label: ReactNode; sub?: string
   testId: string }) {
   return (
     <div className="flex flex-col gap-0.5" data-testid={testId}>
@@ -45,6 +46,8 @@ export function timeLeft(publication: Pick<Publication, 'status' | 'endAt'>, now
   // To the nearest hour: 5 h 59 min left reads 「6 小时」, as the board at 14:00 for 20:00.
   const hours = Math.round(ms / 3_600_000)
   if (hours < 24) return { unit: 'hours', count: hours }
+  // S-4: never 「0 天」 — under a day is hours (rounded up to 24), a day or more whole days.
+  if (ms < 86_400_000) return { unit: 'hours', count: 24 }
   return { unit: 'days', count: Math.floor(ms / 86_400_000) }
 }
 
@@ -76,6 +79,9 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
     enabled: atCounter, refetchInterval: LIVE_REFRESH_MS })
   const o = overview.data
   const n = (value: number) => value.toLocaleString(lang)
+  const kudos = publication.rewardMethod === 'PLATFORM'
+  const cap = publication.budgetCap ?? publication.maxSpend
+  const budget = cap !== null && cap !== undefined && Number(cap) > 0 ? Number(cap) : null
   const when = whenOf(publication, now)
   const left = timeLeft(publication, now)
   const end = publication.endAt ? new Date(publication.endAt) : null
@@ -99,13 +105,22 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
         <Figure testId="live-passed" value={o ? n(o.passes) : undefined} label={t('publishing.live.passed')}
           sub={o && o.completions > 0 ? t('publishing.live.passRate', { rate: rate(o.passes / o.completions) })
             : undefined} />
-        <Figure testId="live-prizes" label={publication.prizeName?.trim()
-          ? t('publishing.live.prizesNamed', { prize: publication.prizeName.trim() }) : t('publishing.live.prizes')}
-          value={o ? (publication.maxWinners !== null ? `${n(o.winners)} / ${n(publication.maxWinners)}` : n(o.winners))
-            : undefined}
-          sub={prizes.data && prizes.data.collected + prizes.data.waiting > 0
-            ? t('publishing.live.claims', { collected: n(prizes.data.collected), waiting: n(prizes.data.waiting) })
-            : undefined} />
+        {kudos
+          // S-4: a reward in Kudos is counted against its budget (as S10's 「预算还剩 4,580 / 5,000 学分」), not in copies.
+          ? <Figure testId="live-prizes" label={t('publishing.live.kudosPaid', { unit: kudosName(lang) })}
+            value={o ? (budget !== null ? `${n(Number(o.spent))} / ${n(budget)}` : n(Number(o.spent))) : undefined}
+            sub={o && budget !== null
+              ? t('publishing.live.budgetLeft', { amount: formatKudos(Math.max(0, budget - Number(o.spent))) }) : undefined} />
+          // S-4: 「已送出」 stays whole at 390 (the line breaks before it, never leaving 「出」 alone).
+          : <Figure testId="live-prizes" label={<Trans t={t} i18nKey={publication.prizeName?.trim()
+            ? 'publishing.live.prizesNamed' : 'publishing.live.prizes'} values={{ prize: publication.prizeName?.trim() }}
+            components={{ keep: <span className="whitespace-nowrap" /> }} />}
+            value={o ? (publication.maxWinners !== null ? `${n(o.winners)} / ${n(publication.maxWinners)}` : n(o.winners))
+              : undefined}
+            // S12: a prize at the counter always says how many were handed over and how many wait (also 0 · 0).
+            sub={prizes.data
+              ? t('publishing.live.claims', { collected: n(prizes.data.collected), waiting: n(prizes.data.waiting) })
+              : undefined} />}
         {/* Q119p (S12): running, how long is left and when it ends (「6 小时 / 后截止 / 今天 20:00」). */}
         {left && end
           ? <Figure testId="live-when" value={t(`publishing.live.${left.unit}Left`, { count: left.count })}
