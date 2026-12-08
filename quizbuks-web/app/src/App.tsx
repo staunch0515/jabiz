@@ -506,7 +506,7 @@ function Routes() {
   if (MAIL_PAGES.has(path)) {
     // A new address's link finishes signing up there (Q113f-2) on board ㉟b itself (T3, platform 17zz46 / D91): the
     // name asked once, with where one lives and the texts; then the welcome step's own next page.
-    return frame(<MailLinkPage {...navigation} page={path.slice('/auth/'.length)} brand={brand}
+    return frame(<div className={DELETION_REQUEST_LOOK}><MailLinkPage {...navigation} page={path.slice('/auth/'.length)} brand={brand}
       signInPath="/login" passwordResetPath="/password-reset"
       signUpTitle={tApp('set.welcome.title')} signUpForm={(step) => <SignUpWelcome step={step} />}
       onSignedIn={(to) => navigate(afterSignUp(to), { replace: true })}
@@ -516,7 +516,7 @@ function Routes() {
       accountDeletionRequest={{
         title: tApp('set.deletionRequest.title'), hint: tApp('set.deletionRequest.hint'),
         submitLabel: tApp('set.deletionRequest.send'), below: tApp('set.deletionRequest.below'), back: false,
-      }} />)
+      }} /></div>)
   }
   if (path === '/login/oidc') {
     return frame(<OidcCallback brand={brand} fallbackPath={HOME}
@@ -623,6 +623,23 @@ function Routes() {
 }
 
 /** The takers' app (docs/quizbuks/plans/QP-pages.md): an application's own SPA and PWA on the platform's packages. */
+/**
+ * ㉖d (walk 12-08): the board's button that sends the deletion's mail is red, as the request's button on ㉖b (the
+ * block's own is the page's main button, near black), and its title is the board's 26 px, also on the page of the
+ * mailed link. Only on those pages.
+ */
+const DELETION_REQUEST_LOOK = 'contents [&_[data-testid=account-deletion-request]_button[type=submit]]:bg-destructive! '
+  + '[&_[data-testid=account-deletion-request]_button[type=submit]]:text-destructive-foreground! '
+  + '[&_[data-testid=account-deletion-request]_button[type=submit]]:hover:bg-destructive/90! '
+  // The board's title, 26 px, on one line in Chinese; balanced when a language needs two.
+  + '[&_[data-testid=account-deletion-request]_[data-slot=entry-title]]:text-[26px]! [&_[data-testid=account-deletion-request]_[data-slot=entry-title]]:leading-[1.3]! '
+  + '[&_[data-testid=account-deletion-request]_[data-slot=entry-title]]:text-balance'
+  // The same title on the page the mailed link opens (㉖e ㉖f lead there).
+  + ' [&_[data-testid=account-deletion-confirm]_[data-slot=entry-title]]:text-[26px]! [&_[data-testid=account-deletion-confirm]_[data-slot=entry-title]]:leading-[1.3]! '
+  + '[&_[data-testid=account-deletion-confirm]_[data-slot=entry-title]]:text-balance '
+  // Its line under the title wraps without one character left alone on the last line.
+  + '[&_[data-testid=account-deletion-link-hint]]:text-pretty'
+
 export default function App() {
   const [queryClient] = useState(newQbQueryClient)
   return (

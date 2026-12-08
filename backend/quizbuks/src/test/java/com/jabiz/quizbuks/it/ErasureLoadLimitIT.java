@@ -56,6 +56,7 @@ class ErasureLoadLimitIT extends PlayItSupport {
     static void deletion(DynamicPropertyRegistry registry) {
         // Sponsors may ask here (off by default: it needs the maintenance connection, given as in the erasure ITs).
         registry.add("jabiz.security.entries.sponsor.account-deletion", () -> "true");
+        registry.add("jabiz.security.entries.app.account-deletion", () -> "true");
         registry.add("jabiz.erasure.datasource.url", () -> DB.r2dbcUrl() + "?schema=" + schema());
         registry.add("jabiz.erasure.datasource.username", DB::username);
         registry.add("jabiz.erasure.datasource.password", DB::password);
@@ -237,6 +238,44 @@ class ErasureLoadLimitIT extends PlayItSupport {
 
         ask(bearer, codes).expectStatus().isOk();
         assertThat(query("SELECT * FROM sys_account_deletion WHERE user_id = CAST(? AS uuid)", sponsor)).hasSize(1);
+    }
+
+    /**
+     * Walk 12-08 (board ㉖b): a Taker with Kudos and a prize to collect is told both in one plain line, in their
+     * language; asking from a session without a recent second factor is answered 422 REAUTHENTICATION_REQUIRED (the
+     * walker's 422: the page then asks for the password), with the password and the line acknowledged it is accepted.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void aTakerIsToldOfTheirKudosAndPrizeInOneLineAndAsksWithTheirPassword() {
+        String taker = newTaker(unique("t-walk-1208"), null);
+        rows("qb_wallet", null, 1, null, n -> Map.of("wallet_id", "ids.id", "owner_id", text(taker),
+            "kind", "'TAKER'", "balance", "120"));
+        rows("qb_redemption_version", "QbRedemption", 1, null, n -> Map.of("redemption_id", "ids.id",
+            "publisher_kind", "'SPONSOR'", "sponsor_id", text(UUID.randomUUID().toString()), "user_id", text(taker),
+            "status", "'" + RedemptionStatus.DUE + "'"));
+        // As the walker's session: signed in with a password, no second factor.
+        String bearer = "Bearer " + tokens.issue(new Actor(taker, null, Set.of(),
+            Set.copyOf(QbRoles.of(QbRoles.TAKER).permissions()), null, null, "app", true)).token();
+
+        Map<String, Object> status = client.get().uri("/api/auth/account/deletion")
+            .header(HttpHeaders.AUTHORIZATION, bearer).header(HttpHeaders.ACCEPT_LANGUAGE, "zh")
+            .exchange().expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
+        List<Map<String, Object>> shown = (List<Map<String, Object>>) status.get("notices");
+        assertThat(shown).extracting(notice -> notice.get("code")).containsExactly("qb.kudos-and-rewards-left");
+        assertThat(shown.getFirst().get("message"))
+            .isEqualTo("你还有 120 平台支付学分和 1 份待领的奖品。删除后就不能再转出或领取。");
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("acknowledgedNotices", List.of("qb.kudos-and-rewards-left"));
+        Map<String, Object> noPassword = client.post().uri("/api/auth/account/deletion")
+            .header(HttpHeaders.AUTHORIZATION, bearer).contentType(MediaType.APPLICATION_JSON).bodyValue(body)
+            .exchange().expectStatus().isEqualTo(422).expectBody(MAP).returnResult().getResponseBody();
+        assertThat(codes(noPassword)).containsExactly("REAUTHENTICATION_REQUIRED");
+        assertThat(query("SELECT * FROM sys_account_deletion WHERE user_id = CAST(? AS uuid)", taker)).isEmpty();
+
+        ask(bearer, List.of("qb.kudos-and-rewards-left")).expectStatus().isOk();
+        assertThat(query("SELECT * FROM sys_account_deletion WHERE user_id = CAST(? AS uuid)", taker)).hasSize(1);
     }
 
     private WebTestClient.ResponseSpec ask(String bearer, List<String> acknowledged) {

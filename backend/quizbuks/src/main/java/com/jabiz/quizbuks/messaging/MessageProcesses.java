@@ -472,6 +472,8 @@ public final class MessageProcesses {
             return null;
         }
         params.put("amount", texts.kudos(cash.get("amount")));
+        // Board ⑪: "现金 ¥500（值 500 学分）" (1 Kudos is ¥1).
+        params.put("yen", MessageTexts.yen(cash.get("amount")));
         params.put("name", MessageTexts.publicationName(card));
         params.put("code", MessageTexts.Value.of(cash.get("code")));
         // The state in the reader's language (the dictionary's words), not its code.
@@ -518,17 +520,24 @@ public final class MessageProcesses {
             String name = com.jabiz.quizbuks.publishing.PublicationLanguages.textIn(card, locale.getLanguage(),
                 com.jabiz.quizbuks.publishing.PublicationLanguages.PRIZE_NAME);
             return name == null ? String.valueOf((Object) card.get("prizeName")) : name;
-        } : MessageTexts.Value.of(redemption.get("description")));
-        // The day only (UTC): the message is written once, in every language, without the reader's zone.
-        Object expires = redemption.get("expiresAt");
-        params.put("expiresAt", MessageTexts.Value.of(expires == null ? "" : String.valueOf(expires).substring(0,
-            Math.min(10, String.valueOf(expires).length()))));
+        } : MessageTexts.Value.of(prizeOf(redemption.get("description"))));
+        // The day as the boards write it ("12月31日"), in UTC: the message is written once, in every language.
+        params.put("expiresAt", MessageTexts.day(redemption.get("expiresAt"), ctx.opTime()));
         if (QbInbox.REDEEM_CLAIMED.equals(input.kind())) {
             return new Draft(redemption.get("publisherId"), QbInbox.TYPE_SYSTEM, input.kind(), card.id(),
                 QbInbox.ACTION_REDEEM, String.valueOf(redemption.id()));
         }
         return new Draft(redemption.get("userId"), QbInbox.TYPE_REWARD, input.kind(), card.id(),
             takerAction(redemption), redemption.get("attemptId"));
+    }
+
+    /**
+     * A prize named by what the Sponsor wrote of it: its first sentence ("古树普洱试饮装 1 份", walk 12-08: the rest of
+     * the description is not the prize's name), the whole of it when it has no first sentence, empty when nothing.
+     */
+    static String prizeOf(Object description) {
+        String name = MessageTexts.prizeName(description);
+        return name != null ? name : description == null ? "" : String.valueOf(description).strip();
     }
 
     /**
@@ -556,11 +565,8 @@ public final class MessageProcesses {
         }
         params.put("amount", texts.kudos(prize.get("amount")));
         params.put("name", MessageTexts.publicationName(card));
-        params.put("description", MessageTexts.Value.of(prize.get("description") == null ? ""
-            : prize.get("description")));
-        Object sendBy = prize.get("sendBy");
-        params.put("sendBy", MessageTexts.Value.of(sendBy == null ? "" : String.valueOf(sendBy).substring(0,
-            Math.min(10, String.valueOf(sendBy).length()))));
+        params.put("description", MessageTexts.Value.of(prizeOf(prize.get("description"))));
+        params.put("sendBy", MessageTexts.day(prize.get("sendBy"), ctx.opTime()));
         params.put("status", texts.message(QbDigitalPrizes.STATUS_MESSAGE_PREFIX + prize.get("status")));
         boolean sponsors = QbInbox.DIGITAL_CONFIRMED.equals(input.kind())
             || QbInbox.DIGITAL_DISPUTED.equals(input.kind()) || QbInbox.DIGITAL_OVERDUE.equals(input.kind())
@@ -606,10 +612,8 @@ public final class MessageProcesses {
         }
         params.put("name", MessageTexts.publicationName(card));
         params.put("amount", texts.kudos(referral.get("amount")));
-        params.put("method", texts.message("qb.referral.method." + referral.get("rewardMethod")));
-        Object expires = referral.get("expiresAt");
-        params.put("expiresAt", MessageTexts.Value.of(expires == null ? "" : String.valueOf(expires).substring(0,
-            Math.min(10, String.valueOf(expires).length()))));
+        params.put("reward", referralReward(texts, referral.get("rewardMethod"), referral.get("amount"), card));
+        params.put("expiresAt", MessageTexts.day(referral.get("expiresAt"), ctx.opTime()));
         if (QbInbox.REFERRAL_FUNDS_SHORT.equals(input.kind())) {
             return new Draft(referral.get("publisherId"), QbInbox.TYPE_SYSTEM, input.kind(), card.id(),
                 QbInbox.ACTION_WALLET, null);
@@ -617,6 +621,25 @@ public final class MessageProcesses {
         Object referrer = referral.get("referrerId");
         return referrer == null ? null : new Draft(String.valueOf(referrer), QbInbox.TYPE_REWARD, input.kind(),
             card.id(), QbInbox.ACTION_REFERRALS, String.valueOf(referral.id()));
+    }
+
+    /**
+     * What a share brings, said once, as the boards say a reward (walk 12-08: never "20 学分（学分）"): the Kudos
+     * ("20 学分"); cash as "现金 ¥500（值 500 学分）" (board ⑪); a prize by what the Sponsor wrote of it, with its
+     * worth and how it comes ("古树普洱试饮装 1 份（值 100 学分 · 到店兑换）", board ⑳b). Messages
+     * {@code qb.referral.reward.<method>}; a prize without words is called a prize.
+     */
+    static MessageTexts.Value referralReward(MessageTexts texts, Object method, Object amount, EntityInstance card) {
+        String kind = String.valueOf(method);
+        MessageTexts.Value template = texts.message("qb.referral.reward." + kind);
+        MessageTexts.Value kudos = texts.kudos(amount);
+        MessageTexts.Value yen = MessageTexts.yen(amount);
+        com.jabiz.quizbuks.publishing.ReferralPolicy policy = card == null ? null
+            : com.jabiz.quizbuks.publishing.ReferralPolicy.fromJson(card.get("referral"));
+        String prize = MessageTexts.prizeName(policy == null ? null : policy.description());
+        MessageTexts.Value named = prize != null ? MessageTexts.Value.of(prize) : texts.message("qb.referral.prize");
+        return locale -> template.apply(locale).replace("{amount}", kudos.apply(locale))
+            .replace("{yen}", yen.apply(locale)).replace("{prize}", named.apply(locale));
     }
 
     /**

@@ -1,12 +1,17 @@
 import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import App from '../../App'
 import '../../messages'
 import { BRAND } from '../../qb/brand'
 import { frameServer, json } from '../../test/frameServer'
 import { fixDay } from '../../test/fixedDay'
+import { accountMessages } from './messages'
+import { emphasized, NOTICE_LINES } from './noticeLine'
 
 // The dates these rows show hold on one day, not on the day the tests run (Q123d).
 fixDay()
@@ -290,6 +295,15 @@ describe('㉖d Deleting by mail', () => {
     expect(page).toHaveTextContent('填上账号的邮箱，我们寄一封确认邮件。点邮件里的链接，就申请删除；14 天后删除，之前登录可以撤回。')
     expect(within(page).getByRole('button', { name: '寄确认邮件' })).toBeInTheDocument()
   })
+
+  it('the mailed link\'s page says to withdraw in Settings, as ㉖c (the app has no account page)', async () => {
+    serve()
+    window.history.replaceState(null, '', '/auth/account-deletion?token=board-token')
+    render(<App />)
+    const hint = await screen.findByTestId('account-deletion-link-hint')
+    expect(hint).toHaveTextContent(/^确认后将删除此邮箱的账号。账号在(确认 \d+ 天后|等待期结束时)删除；在那之前登录，在设置里撤回。$/)
+    expect(screen.getByTestId('account-deletion-confirm')).not.toHaveTextContent('账户页面')
+  })
 })
 
 describe('㉜ App settings', () => {
@@ -336,15 +350,181 @@ describe('㉖b ㉖c Deleting the account', () => {
     await expectAccessible()
   })
 
-  it('once asked, says when and offers to withdraw', async () => {
-    serve({ '/api/auth/account/deletion': () => json(200, { available: true, notices: [],
-      pending: { requestedAt: '2026-12-02T05:00:00Z', dueTime: '2026-12-16T05:00:00Z' } }) })
+  it('says what the person gives up as one plain line, with no boxes to tick, and asking acknowledges it', async () => {
+    const NOTICE = { code: 'qb.kudos-and-rewards-left',
+      message: '你还有 120 平台支付学分和 1 份待领的奖品。删除后就不能再转出或领取。' }
+    const asked: (Record<string, unknown> | null)[] = []
+    serve({ '/api/auth/account/deletion': (body) => {
+      if (!body) return json(200, { available: true, pending: null, notices: [NOTICE] })
+      asked.push(body)
+      return body.currentPassword
+        ? json(200, { requestId: 'r1', dueTime: '2026-12-16T05:00:00Z' })
+        : json(422, { type: 'about:blank', status: 422, title: 'Unprocessable',
+          violations: [{ field: 'currentPassword', ruleCode: 'REAUTHENTICATION_REQUIRED', message: '' }] })
+    } })
     window.history.replaceState(null, '', '/account/delete')
     render(<App />)
-    expect(await screen.findByTestId('account-deletion-pending')).toHaveTextContent('账号将在')
-    expect(screen.getByTestId('account-deletion-withdraw')).toHaveTextContent('撤回，不删了')
+    const notices = await screen.findByTestId('deletion-notices')
+    expect(notices).toHaveAttribute('role', 'note')
+    expect(texts(within(notices).getAllByTestId('deletion-notice'))).toEqual([NOTICE.message])
+    // The board's figures in bold, the rest plain.
+    expect(texts(within(notices).getAllByText((_, element) => element?.tagName === 'B')))
+      .toEqual(['120 平台支付学分', '1 份待领的奖品'])
+    const page = screen.getByTestId('account-delete-page')
+    // Walk 12-08: no checklist, no "请确认", no second paragraph about the fourteen days.
+    expect(within(page).queryByRole('checkbox')).toBeNull()
+    expect(page).not.toHaveTextContent('请确认')
+    expect(page).not.toHaveTextContent('请逐条确认后再继续。')
+    expect(page).not.toHaveTextContent('你可以申请删除账号')
+    await userEvent.click(await screen.findByTestId('account-deletion-start'))
+    await userEvent.click(await screen.findByTestId('account-deletion-confirm'))
+    // The server wants the password: the dialog says so and asks for it (the 422 the walker met).
+    expect(await screen.findByTestId('account-deletion-password-hint')).toHaveTextContent('输入现在的密码，确认是你本人。')
+    await userEvent.type(screen.getByTestId('account-deletion-password'), 'secret-1')
+    await userEvent.click(screen.getByTestId('account-deletion-confirm'))
+    await waitFor(() => expect(asked).toHaveLength(2))
+    expect(asked.map((body) => body!.acknowledgedNotices)).toEqual([[NOTICE.code], [NOTICE.code]])
+  })
+
+  it('once asked, says when as the board\'s red box and offers to withdraw', async () => {
+    serve({ '/api/auth/account/deletion': () => json(200, { available: true, notices: [],
+      pending: { requestedTime: '2026-12-02T05:00:00Z', dueTime: '2026-12-16T05:00:00Z' } }) })
+    window.history.replaceState(null, '', '/account/delete')
+    render(<App />)
+    expect(await screen.findByTestId('deletion-pending-title')).toHaveTextContent(/^账号将在 12月16日 删除$/)
+    expect(screen.getByTestId('deletion-pending-since')).toHaveTextContent(/^12月2日申请。在那之前账号照常能用。$/)
+    expect(screen.getByTestId('deletion-pending')).toHaveAttribute('role', 'status')
+    expect(await screen.findByTestId('account-deletion-withdraw')).toHaveTextContent('撤回，不删了')
     expect(screen.getByTestId('deletion-pending-note')).toHaveTextContent('撤回后什么都不会变。我们也发了邮件，邮件里同样可以撤回。')
     expect(screen.queryByTestId('deletion-erased')).toBeNull()
     expect(screen.queryByTestId('deletion-wallet')).toBeNull()
+    await expectAccessible()
+  })
+})
+
+describe('㉖e ㉖f Deleting without a password', () => {
+  const ME = { userId: 'u1', displayName: 'Kai', email: 'tanaka@example.com', roles: ['QB_TAKER'],
+    permissions: ['qb.me'], emailVerified: true, idleTimeoutSeconds: 0 }
+  const NOTICE = { code: 'qb.kudos-and-rewards-left',
+    message: '你还有 120 平台支付学分和 1 份待领的奖品。删除后就不能再转出或领取。' }
+  const LINK = '/api/auth/account-deletion'
+
+  it('㉖e: mails the link to the account\'s own address instead of asking for a password, then ㉖f says where', async () => {
+    const mailed: (Record<string, unknown> | null)[] = []
+    serve({
+      '/api/auth/me': () => json(200, { ...ME, passwordSet: false }),
+      '/api/auth/account/deletion': (body) => body ? json(500, {}) : json(200, { available: true, pending: null, notices: [NOTICE] }),
+      [LINK]: (body) => { mailed.push(body); return new Response(null, { status: 202 }) },
+    })
+    window.history.replaceState(null, '', '/account/delete')
+    render(<App />)
+    const lead = await screen.findByTestId('deletion-mail-lead')
+    expect(lead).toHaveTextContent('你用邮件登录，账号没有密码。我们把确认链接寄到 tanaka@example.com，点邮件里的链接就申请删除。')
+    expect(texts(within(lead).getAllByText((_, element) => element?.tagName === 'B'))).toEqual(['tanaka@example.com'])
+    // The board's lines above it are ㉖b's, the notice included.
+    expect(screen.getByTestId('deletion-lead')).toHaveTextContent('申请后 14 天删除。')
+    expect(texts(screen.getAllByTestId('deletion-notice'))).toEqual([NOTICE.message])
+    expect(screen.queryByTestId('account-deletion-start')).toBeNull()
+    expect(screen.getByTestId('deletion-mail-send')).toHaveTextContent(/^寄确认邮件$/)
+    expect(screen.getByTestId('deletion-wallet')).toHaveTextContent('先去转出学分')
+    // The boards' outline pill: a line, no fill, in the dark appearance too (#946's OUTLINE_PILL).
+    expect(screen.getByTestId('deletion-wallet')).toHaveClass('bg-transparent', 'dark:bg-transparent')
+    await expectAccessible()
+
+    await userEvent.click(screen.getByTestId('deletion-mail-send'))
+    const sent = await screen.findByTestId('deletion-mail-sent')
+    expect(sent).toHaveAttribute('role', 'status')
+    expect(sent).toHaveTextContent('确认邮件已寄到 tanaka@example.com。点邮件里的链接，就申请删除。')
+    expect(mailed).toEqual([{ email: 'tanaka@example.com', entry: 'app' }])
+    expect(screen.queryByTestId('deletion-mail-lead')).toBeNull()
+    expect(screen.queryByTestId('deletion-wallet')).toBeNull()
+    expect(screen.getByTestId('deletion-mail-resend')).toHaveTextContent(/^没收到，再寄一次$/)
+    expect(screen.getByTestId('deletion-mail-resend')).toHaveClass('bg-transparent', 'dark:bg-transparent')
+    await expectAccessible()
+
+    await userEvent.click(screen.getByTestId('deletion-mail-resend'))
+    await waitFor(() => expect(mailed).toHaveLength(2))
+    expect(screen.getByTestId('deletion-mail-sent')).toBeInTheDocument()
+  })
+
+  it('says so when the mail could not be sent (too often), and keeps the button', async () => {
+    serve({
+      '/api/auth/me': () => json(200, { ...ME, passwordSet: false }),
+      '/api/auth/account/deletion': () => json(200, DELETION_OPEN),
+      [LINK]: () => json(429, { type: 'about:blank', status: 429, title: 'Too Many Requests',
+        violations: [{ field: null, ruleCode: 'RATE_LIMITED', message: '' }] }),
+    })
+    window.history.replaceState(null, '', '/account/delete')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('deletion-mail-send'))
+    expect(await screen.findByTestId('deletion-mail-failed')).toHaveTextContent('邮件没有寄出，请稍后再试。')
+    expect(screen.getByTestId('deletion-mail-send')).toBeEnabled()
+    expect(screen.queryByTestId('deletion-mail-sent')).toBeNull()
+  })
+
+  it('㉖b turns into ㉖e when the server answers that this account cannot confirm here', async () => {
+    serve({
+      '/api/auth/me': () => json(200, { ...ME, passwordSet: true }),
+      '/api/auth/account/deletion': (body) => body
+        ? json(422, { type: 'about:blank', status: 422, title: 'Unprocessable',
+          violations: [{ field: null, ruleCode: 'REAUTHENTICATION_UNAVAILABLE', message: '' }] })
+        : json(200, DELETION_OPEN),
+    })
+    window.history.replaceState(null, '', '/account/delete')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('account-deletion-start'))
+    await userEvent.click(await screen.findByTestId('account-deletion-confirm'))
+    expect(await screen.findByTestId('deletion-mail-lead')).toHaveTextContent('tanaka@example.com')
+    expect(screen.queryByTestId('account-deletion-start')).toBeNull()
+  })
+
+  it('says so as ㉖b does when the account cannot be deleted here, or the status did not come', async () => {
+    serve({ '/api/auth/me': () => json(200, { ...ME, passwordSet: false }),
+      '/api/auth/account/deletion': () => json(200, { available: false, pending: null, notices: [] }) })
+    window.history.replaceState(null, '', '/account/delete')
+    const { unmount } = render(<App />)
+    expect(await screen.findByTestId('account-deletion-unavailable')).toBeInTheDocument()
+    expect(screen.queryByTestId('deletion-mail-send')).toBeNull()
+    unmount()
+
+    serve({ '/api/auth/me': () => json(200, { ...ME, passwordSet: false }),
+      '/api/auth/account/deletion': () => json(503, { type: 'about:blank', status: 503, title: 'Unavailable' }) })
+    render(<App />)
+    expect(await screen.findByTestId('account-deletion-error')).toBeInTheDocument()
+    expect(screen.queryByTestId('deletion-mail-send')).toBeNull()
+  })
+
+  it('once asked by the link, shows ㉖c like any other request', async () => {
+    serve({
+      '/api/auth/me': () => json(200, { ...ME, passwordSet: false }),
+      '/api/auth/account/deletion': () => json(200, { available: true, notices: [],
+        pending: { requestedTime: '2026-12-02T05:00:00Z', dueTime: '2026-12-16T05:00:00Z' } }),
+    })
+    window.history.replaceState(null, '', '/account/delete')
+    render(<App />)
+    expect(await screen.findByTestId('account-deletion-withdraw')).toHaveTextContent('撤回，不删了')
+    expect(screen.queryByTestId('deletion-mail-send')).toBeNull()
+  })
+})
+
+describe('㉖b the notices\' bold figures', () => {
+  // The page's copies of the server's sentences, with the figures marked: word for word the server's messages.
+  const properties = (language: string) => Object.fromEntries(readFileSync(join(__dirname,
+    `../../../../../backend/quizbuks/src/main/resources/messages_${language}.properties`), 'utf8').split('\n')
+    .filter((line) => line.startsWith('erasure.notice.qb.')).map((line) => [line.slice(0, line.indexOf('=')),
+      line.slice(line.indexOf('=') + 1)]))
+
+  it('are the server\'s sentences, word for word, in every language', () => {
+    for (const language of ['en', 'zh', 'ja'] as const) {
+      const lines = (accountMessages[language] as { set: { deletion: { noticeLines: Record<string, string> } } })
+        .set.deletion.noticeLines
+      for (const [code, name] of Object.entries(NOTICE_LINES)) {
+        expect(lines[name].replace(/<\/?b>/g, ''), `${language} ${code}`).toBe(properties(language)[`erasure.notice.${code}`])
+      }
+    }
+  })
+
+  it('leave a sentence that does not read as its copy as it is', () => {
+    expect(emphasized('别的说法 120', '你还有 <b>{balance} 平台支付学分</b>。')).toBe('别的说法 120')
   })
 })

@@ -114,8 +114,12 @@ public class SponsorErasure {
     static final String NOTICE_CASH_LEFT = "qb.cash-left";
     static final String NOTICE_TOPUPS = "qb.topup-pending";
 
-    /** The wallets whose balance is Kudos (a sponsor's, a taker's); the cash and the granted credit are told apart. */
-    static final Set<String> KUDOS_WALLETS = Set.of(QbWallets.SPONSOR, QbWallets.TAKER);
+    /**
+     * The wallets whose balance this notice tells as Kudos: the sponsor's own. A taker's platform-paid Kudos are
+     * {@link TakerErasure}'s notice (walk 12-08, board ㉖b: one line with their prizes); the cash and the granted credit
+     * are told apart.
+     */
+    static final Set<String> KUDOS_WALLETS = Set.of(QbWallets.SPONSOR);
     /** The purposes of a publication's prepayments (an AI credit's is F-M15 c's notice). */
     static final Set<String> PUBLICATION_PURPOSES = Set.of(QbPrepayments.DISTRIBUTION, QbPrepayments.EXPOSURE,
         QbPrepayments.AUDIENCE);

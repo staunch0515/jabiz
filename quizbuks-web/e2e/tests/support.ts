@@ -330,6 +330,20 @@ export async function mailTo(request: APIRequestContext, to: string, subject: Re
     from: `${from?.Name ?? ''} <${from?.Address ?? ''}>` }
 }
 
+/** The mails Mailpit holds for an address, newest first. */
+export async function mailsTo(request: APIRequestContext, to: string, mailpit: string = MAILPIT): Promise<MailSummary[]> {
+  const response = await request.get(`${mailpit}/api/v1/search`, { params: { query: `to:"${to}"` } })
+  expect(response.ok()).toBe(true)
+  return ((await response.json()).messages ?? []) as MailSummary[]
+}
+
+/** A mail's HTML as sent (to look at it as the reader sees it). */
+export async function mailHtml(request: APIRequestContext, id: string, mailpit: string = MAILPIT): Promise<string> {
+  const message = await request.get(`${mailpit}/api/v1/message/${id}`)
+  expect(message.ok()).toBe(true)
+  return (await message.json()).HTML as string
+}
+
 /** The first address in a mail that leads to `path` (`/auth/verify-email`), as a URL. */
 export function linkIn(text: string, path: string): URL {
   const links = [...text.matchAll(/https?:\/\/[^\s<>"')\]]+/g)].map((m) => m[0].replace(/&amp;/g, '&'))

@@ -72,7 +72,7 @@ describe('the knowledge map', () => {
     await user.keyboard('{ArrowUp}{ArrowUp}{Enter}')
     const details = screen.getByTestId('knowledge-map-details')
     expect(details).toHaveTextContent('Know the beans')
-    expect(details).toHaveTextContent('You can recommend quizzes to friends.')
+    expect(details).toHaveTextContent('You can share quizzes with friends.')
     await expectAccessible()
   })
 

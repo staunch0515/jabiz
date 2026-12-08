@@ -28,7 +28,7 @@ const policy = (method: string, amount: number, description: string | null) =>
 /** Board ⑳'s two rows: a prize to collect (two friends passed), Kudos the platform pays (one passed). */
 const LINKS = [
   { linkId: 'l1', linkKey: KEY, publicationId: LEAF, publicationName: '一片叶子背后的山',
-    referral: policy('OFFLINE_REDEEM', 100, '试饮装。到店领取。'), status: 'LIVE', endAt: '2026-12-31T00:00:00Z',
+    referral: policy('OFFLINE_REDEEM', 100, '试饮装 1 份'), status: 'LIVE', endAt: '2026-12-31T00:00:00Z',
     createdAt: '2026-11-20T00:00:00Z', placesLeft: 10, broughtByMe: 3, passedByMe: 2, rewardWorth: 200, cover: null,
     sponsorName: '云岭茶舍（样板）' },
   { linkId: 'l2', linkKey: 'f'.repeat(32), publicationId: SNOW, publicationName: '雪乡的一天怎么玩',
@@ -44,7 +44,7 @@ const LINKS = [
 const VIEW = { referralId: 'r1', publicationId: LEAF, publicationName: '一片叶子背后的山', status: 'REWARDED',
   referredAt: '2026-11-30T05:00:00Z', expiresAt: '2026-12-07T05:00:00Z', rewardMethod: 'OFFLINE_REDEEM', amount: 100,
   rewardedAt: '2026-12-01T05:00:00Z', endedAt: null, cash: null, digital: null, sponsorName: '云岭茶舍（样板）', cover: null,
-  redeem: { redemptionId: 'rd1', status: 'DUE', code: 'R-1', amount: 100, description: '古树普洱试饮装。到店领取。',
+  redeem: { redemptionId: 'rd1', status: 'DUE', code: 'R-1', amount: 100, description: '古树普洱试饮装 1 份',
     expiresAt: '2026-12-31T05:00:00Z', sponsorCompany: '云岭茶舍（样板）', confirmBy: null, redeemedAt: null } }
 const PAID = { ...VIEW, referralId: 'r2', publicationId: SNOW, publicationName: '雪乡的一天怎么玩', rewardMethod: 'PLATFORM',
   amount: 20, rewardedAt: '2026-11-25T05:00:00Z', redeem: null, sponsorName: '雪乡文旅（样板）' }
@@ -109,7 +109,7 @@ describe('share (Q123b, ⑳ ⑳b ⑳c)', () => {
     const [leaf, snow, none] = screen.getAllByTestId('referral-link-row')
     expect(leaf).toHaveTextContent('一片叶子背后的山')
     expect(within(leaf).getByTestId('referral-link-stats')).toHaveTextContent('3 位朋友来过 · 2 位合格')
-    expect(within(leaf).getByTestId('referral-link-bonus')).toHaveTextContent('你得到试饮装 2 份 · 值 200 学分')
+    expect(within(leaf).getByTestId('referral-link-bonus')).toHaveTextContent('你得到试饮装 1 份 × 2 · 值 200 学分')
     expect(within(snow).getByTestId('referral-link-bonus')).toHaveTextContent('你得到 20 学分')
     // Nothing earned yet: no gold line.
     expect(within(none).queryByTestId('referral-link-bonus')).toBeNull()
@@ -148,6 +148,14 @@ describe('share (Q123b, ⑳ ⑳b ⑳c)', () => {
     await expectAccessible()
   })
 
+  it('⑳b: a deadline in another year has its year, as ⑪ writes it (#955 check)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-08T05:00:00Z') })
+    server({ view: { ...VIEW, redeem: { ...VIEW.redeem, expiresAt: '2027-01-06T05:00:00Z' } } })
+    window.history.replaceState(null, '', '/referral/r1')
+    render(<App />)
+    expect(await screen.findByTestId('referral-reward-status')).toHaveTextContent('还剩 29 天 · 2027年1月6日截止')
+  })
+
   it('⑳b: the quiz, the prize to collect, how long is left, 出示领奖码 and where', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-02T05:00:00Z') })
     server()
@@ -163,7 +171,8 @@ describe('share (Q123b, ⑳ ⑳b ⑳c)', () => {
     expect(publication).toHaveTextContent('云岭茶舍（样板） · 朋友 12月1日合格')
     expect(publication).toHaveAttribute('href', `/p/${LEAF}`)
     const reward = screen.getByTestId('referral-reward')
-    expect(within(reward).getByTestId('referral-reward-name')).toHaveTextContent('古树普洱试饮装 1 份')
+    // Walk 12-08: the Sponsor's words as they are, never "1 份 1 份".
+    expect(within(reward).getByTestId('referral-reward-name').textContent).toBe('古树普洱试饮装 1 份')
     expect(within(reward).getByTestId('referral-reward-line')).toHaveTextContent('值 100 学分 · 到店兑换')
     expect(within(reward).getByTestId('referral-reward-status')).toHaveTextContent('还剩 29 天 · 12月31日截止')
     expect(screen.getByTestId('referral-show-pass')).toHaveTextContent('出示领奖码')

@@ -94,7 +94,7 @@
       "body" : {
         "en" : "You collected your prize for \"Coffee week\" (code C-00000001, worth 300 Kudos). Enjoy!",
         "ja" : "「Coffee week」の賞品（コード C-00000001、300 クドス相当）を受け取りました。お楽しみください！",
-        "zh" : "你已领取\"Coffee week\"的奖品（编码 C-00000001，价值 300 学分）。请享用！"
+        "zh" : "你已领取「Coffee week」的奖品（编码 C-00000001，值 300 学分）。请享用！"
       },
       "publicationId" : "#uuid:3",
       "action" : "RESULT",
@@ -140,7 +140,7 @@
       "body" : {
         "en" : "Someone at your place claims the prize for \"Coffee week\" (code C-00000002, worth 300 Kudos). Confirm it on the redeem page within ten minutes, or decline it.",
         "ja" : "店舗で誰かが「Coffee week」の賞品（コード C-00000002、300 クドス相当）の受け取りを申請しています。10 分以内に引き換えページで確認するか、拒否してください。",
-        "zh" : "有人在你的店里申请领取\"Coffee week\"的奖品（编码 C-00000002，价值 300 学分）。请在十分钟内到领奖页确认，或拒绝。"
+        "zh" : "有人在你的店里申请领取「Coffee week」的奖品（编码 C-00000002，值 300 学分）。请在十分钟内到领奖页确认，或拒绝。"
       },
       "publicationId" : "#uuid:3",
       "action" : "REDEEM",
@@ -163,7 +163,7 @@
       "body" : {
         "en" : "You collected your prize for \"Coffee week\" (code C-00000002, worth 300 Kudos). Enjoy!",
         "ja" : "「Coffee week」の賞品（コード C-00000002、300 クドス相当）を受け取りました。お楽しみください！",
-        "zh" : "你已领取\"Coffee week\"的奖品（编码 C-00000002，价值 300 学分）。请享用！"
+        "zh" : "你已领取「Coffee week」的奖品（编码 C-00000002，值 300 学分）。请享用！"
       },
       "publicationId" : "#uuid:3",
       "action" : "RESULT",

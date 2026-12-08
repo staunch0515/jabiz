@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { boardShot } from './boards'
 import { taker } from './play'
-import { expect, prepareQuizbuks, run, signIn, test, unique } from './support'
+import { expect, prepareQuizbuks, run, setAppearance, setDark, signIn, test, unique } from './support'
 
 /*
  * Q123b: the achievements and the share pages at 390 px in Chinese, as boards ⑲ Certificates, ⑲b CertificatesEmpty,
@@ -53,7 +53,7 @@ const policy = (method: string, amount: number, description: string | null) =>
   JSON.stringify({ quota: 50, method, amount, description, referrerRequires: 'PASSED', refereeRules: [], days: 7 })
 const LINKS = [
   { linkId: 'l1', linkKey: 'a'.repeat(32), publicationId: '01a0f4fe-4660-7000-8000-0000000000a1',
-    publicationName: '一片叶子背后的山', referral: policy('OFFLINE_REDEEM', 100, '试饮装。到店领取。'), status: 'LIVE',
+    publicationName: '一片叶子背后的山', referral: policy('OFFLINE_REDEEM', 100, '试饮装 1 份。到店领取。'), status: 'LIVE',
     endAt: ahead(29), createdAt: ago(5), placesLeft: 40, broughtByMe: 3, passedByMe: 2, rewardWorth: 200, cover: null,
     sponsorName: '云岭茶舍（样板）' },
   { linkId: 'l2', linkKey: 'b'.repeat(32), publicationId: '01a0f4fe-4660-7000-8000-0000000000a2',
@@ -65,7 +65,7 @@ const REDEEM_VIEW = { referralId: 'r1', publicationId: LINKS[0].publicationId, p
   status: 'REWARDED', referredAt: ago(2), expiresAt: ahead(5), rewardMethod: 'OFFLINE_REDEEM', amount: 100,
   rewardedAt: ago(1), endedAt: null, cash: null, digital: null, sponsorName: '云岭茶舍（样板）', cover: null,
   redeem: { redemptionId: '01a0f4fe-4660-7000-8000-0000000000d1', status: 'DUE', code: 'R-1', amount: 100,
-    description: '古树普洱试饮装。到店出示即可。', expiresAt: ahead(29), sponsorCompany: '云岭茶舍（样板）', confirmBy: null,
+    description: '古树普洱试饮装 1 份。到店出示即可。', expiresAt: ahead(29), sponsorCompany: '云岭茶舍（样板）', confirmBy: null,
     redeemedAt: null } }
 const PAID_VIEW = { ...REDEEM_VIEW, referralId: 'r2', publicationId: LINKS[1].publicationId,
   publicationName: '雪乡的一天怎么玩', rewardMethod: 'PLATFORM', amount: 20, rewardedAt: ago(7), redeem: null,
@@ -149,16 +149,34 @@ test('boards ⑲ ⑲b ⑲c ⑲d ⑲e ⑳ ⑳b ⑳c at 390 px (Q123b)', async ({ 
   await page.goto('/taker/referrals')
   await expect(page.getByTestId('referral-link-row')).toHaveCount(2)
   await expect(page.getByTestId('referrals-total')).toContainText('5')
+  // Walk 12-08: the prize as the Sponsor named it, once, and "值".
+  await expect(page.getByTestId('referral-link-bonus').first()).toHaveText('你得到试饮装 1 份 × 2 · 值 200 学分')
   await boardShot(page, '⑳ Referrals', 'referrals-390.png', { fullPage: true })
+  await setAppearance(page, 'dark')
+  await setDark(page, true)
+  await boardShot(page, '⑳ Referrals (dark)', 'referrals-dark-390.png', { fullPage: true })
+  await setAppearance(page, 'light')
+  await setDark(page, false)
 
   // ⑳b and ⑳c: one reward each, as the referral's view gives it.
   let view: Record<string, unknown> = REDEEM_VIEW
   await page.route('**/api/processes/QB_REFERRAL_VIEW/latest', (route) => route.fulfill({ json: { output: view } }))
   await page.goto('/taker/referral/r1')
   await expect(page.getByTestId('referral-show-pass')).toBeVisible()
+  await expect(page.getByTestId('referral-reward-name')).toHaveText('古树普洱试饮装 1 份')
   await boardShot(page, '⑳b ReferralReward', 'referral-reward-390.png')
+  await setAppearance(page, 'dark')
+  await setDark(page, true)
+  await boardShot(page, '⑳b ReferralReward (dark)', 'referral-reward-dark-390.png')
+  await setAppearance(page, 'light')
+  await setDark(page, false)
   view = PAID_VIEW
   await page.goto('/taker/referral/r2')
   await expect(page.getByTestId('referral-see-kudos')).toBeVisible()
   await boardShot(page, '⑳c ReferralPaid', 'referral-paid-390.png')
+  await setAppearance(page, 'dark')
+  await setDark(page, true)
+  await boardShot(page, '⑳c ReferralPaid (dark)', 'referral-paid-dark-390.png')
+  await setAppearance(page, 'light')
+  await setDark(page, false)
 })

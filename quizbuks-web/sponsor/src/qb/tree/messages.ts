@@ -34,7 +34,7 @@ const en = {
     noGives: 'Nothing besides the node itself.',
     gates: {
       'sponsor-apply': 'You can apply to become a Sponsor.',
-      referrer: 'You can recommend quizzes to friends.',
+      referrer: 'You can share quizzes with friends.',
       'benefit-provider': 'You can offer sponsored benefits.',
       'benefit-sponsor': 'You can buy sponsored benefits.',
       'digital-prize': 'You can give digital prizes.',
@@ -211,7 +211,7 @@ const zh: typeof en = {
     noGives: '除节点本身外没有其他。',
     gates: {
       'sponsor-apply': '可以申请成为发起方。',
-      referrer: '可以向朋友推荐知识问答。',
+      referrer: '可以把知识问答分享给朋友。',
       'benefit-provider': '可以上架赞助权益。',
       'benefit-sponsor': '可以购买赞助权益。',
       'digital-prize': '可以用电子奖品作奖励。',
@@ -390,7 +390,7 @@ const ja: typeof en = {
     noGives: 'ノード以外にはありません。',
     gates: {
       'sponsor-apply': '主催者に申し込めます。',
-      referrer: '友だちに Quiz を推薦できます。',
+      referrer: '友だちに Quiz をシェアできます。',
       'benefit-provider': '協賛特典を出品できます。',
       'benefit-sponsor': '協賛特典を購入できます。',
       'digital-prize': 'デジタル賞品を報酬にできます。',

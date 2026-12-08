@@ -84,7 +84,8 @@ class SponsorErasureTest {
         Map<String, ErasureNotice> notices = byCode(notices(0, List.of(wallet(QbWallets.SPONSOR, 1200, 0),
             wallet(QbWallets.TAKER, 300, 0), wallet(QbWallets.CASH, 4000, 0), wallet(QbWallets.FEE_CREDIT, 3500, 0)),
             0));
-        assertThat(notices.get(SponsorErasure.NOTICE_BALANCE).params()).containsEntry("balance", "1500");
+        // The taker's 300 are TakerErasure's notice (walk 12-08: one line with their prizes, board ㉖b).
+        assertThat(notices.get(SponsorErasure.NOTICE_BALANCE).params()).containsEntry("balance", "1200");
         assertThat(notices.get(SponsorErasure.NOTICE_CASH_LEFT).params()).containsEntry("amount", "4000");
         assertThat(notices.get(SponsorErasure.NOTICE_GIFT_VOID).params()).containsEntry("amount", "3500");
         assertThat(notices).doesNotContainKeys(SponsorErasure.NOTICE_FEE_UNPAID, SponsorErasure.NOTICE_FEE_SHORTFALL);
