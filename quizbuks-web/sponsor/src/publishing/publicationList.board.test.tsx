@@ -20,15 +20,15 @@ const base = { regions: 'JP', starts: 0, completions: 0, passes: 0, winners: 0, 
   fundsShort: false, budgetCap: null, maxSpend: null, rejectReason: null, rejectCode: null, rewardMethod: 'PLATFORM',
   editedAt: '2026-11-30T03:00:00Z', startAt: null, endAt: null }
 const ROWS = [
-  { ...base, publicationId: 'p3', name: '一片叶子背后的山', quizTitle: '一片叶子背后的山', versionLabel: '第 3 版',
+  { ...base, publicationId: 'p3', name: '一片叶子背后的山', quizTitle: '一片叶子背后的山', versionLabel: 'v1.2',
     status: 'LIVE', rewardMethod: 'OFFLINE_REDEEM', prizeName: '试饮装', completions: 41, passes: 12, winners: 12,
     maxWinners: 50, startAt: '2026-11-26T01:00:00Z', endAt: '2099-12-02T11:00:00Z' },
-  { ...base, publicationId: 'p5', name: '台地茶和古树茶，喝得出来吗', quizTitle: '台地茶与古树茶', versionLabel: '第 2 版',
+  { ...base, publicationId: 'p5', name: '台地茶和古树茶，喝得出来吗', quizTitle: '台地茶与古树茶', versionLabel: 'v1.1',
     status: 'LIVE', completions: 12, passes: 7, budgetCap: '5000', spent: '420', startAt: '2026-11-20T01:00:00Z',
     endAt: '2099-12-22T11:00:00Z' },
-  { ...base, publicationId: 'p6', name: '秋茶上市：滇红的三种喝法', quizTitle: '滇红的三种喝法', versionLabel: '第 1 版',
+  { ...base, publicationId: 'p6', name: '秋茶上市：滇红的三种喝法', quizTitle: '滇红的三种喝法', versionLabel: 'v1.0',
     status: 'SCHEDULED', budgetCap: '3000', startAt: '2099-12-05T01:00:00Z', endAt: '2099-12-20T11:00:00Z' },
-  { ...base, publicationId: 'p4', name: '遮阴树与生物多样性 · 第 4 期', quizTitle: '一片叶子背后的山', versionLabel: '第 3 版',
+  { ...base, publicationId: 'p4', name: '遮阴树与生物多样性 · 第 4 期', quizTitle: '一片叶子背后的山', versionLabel: 'v1.2',
     status: 'DRAFT', treeName: name('茶山'), nodeName: name('遮阴树与生物多样性'), waiting: 23 },
   { ...base, publicationId: 'p7', name: '冷泡入门', quizTitle: null, versionLabel: null, status: 'DRAFT',
     rewardMethod: 'OFFLINE_REDEEM', editedAt: '2026-11-21T03:00:00Z' },
@@ -67,7 +67,7 @@ function server() {
         reviewStatus: 'APPROVED', revision: 1 } }], offset: 0, limit: 100 })
     }
     if (path === '/api/dictionaries/urn:jabiz:dict:quizbuks:reward-method') {
-      return json(200, [{ code: 'PLATFORM', label: '平台支付学分' }, { code: 'OFFLINE_REDEEM', label: '到店兑换' }])
+      return json(200, [{ code: 'PLATFORM', label: '平台支付 Kudos' }, { code: 'OFFLINE_REDEEM', label: '发起方线下兑付' }])
     }
     if (path === '/api/dictionaries/urn:jabiz:dict:quizbuks:region') return json(200, [{ code: 'JP', label: '日本' }])
     if (path === '/api/queries/qb.sponsor.publications') {
@@ -108,6 +108,8 @@ describe('board S10 发布列表', () => {
     await waitFor(() => expect(screen.getByTestId('publication-filter-all-count')).toHaveTextContent('19'))
     expect(screen.getByTestId('publication-filter-live-count')).toHaveTextContent('2')
     expect(screen.getByTestId('publication-filter-scheduled-count')).toHaveTextContent('1')
+    // S-4: the board's word on the chip (it also holds drafts in review).
+    expect(screen.getByTestId('publication-filter-scheduled')).toHaveTextContent(/^排期中\s*1$/)
     expect(screen.getByTestId('publication-filter-draft-count')).toHaveTextContent('2')
     expect(screen.getByTestId('publication-filter-ended-count')).toHaveTextContent('14')
 
@@ -150,6 +152,28 @@ describe('board S10 发布列表', () => {
     await expectAccessible()
   })
 
+  it('never names the quiz in the 还差 list while the subline shows it chosen (S-4)', async () => {
+    // The draft has its quiz; its pass mark is what the quiz section still lacks: the list names that, not 「知识问答」.
+    const before = CHECKS.p4
+    CHECKS.p4 = [problem('passScore'), problem('startAt'), problem('tiers')]
+    try {
+      server()
+      window.history.replaceState(null, '', '/publications')
+      await act(async () => { render(<App />) })
+      const drafts = await screen.findByTestId('publication-group-draft')
+      const [chosen, none] = within(drafts).getAllByTestId('publication-row')
+      expect(within(chosen).getByTestId('publication-sub')).toHaveTextContent(/^知识问答「一片叶子背后的山」第 3 版/)
+      await waitFor(() => expect(within(chosen).getByTestId('publication-answered'))
+        .toHaveTextContent(/^还差 3 项合格分、时间、奖励$/))
+      // No quiz chosen: the subline says so and the list starts with it.
+      expect(within(none).getByTestId('publication-sub')).toHaveTextContent(/^还没选知识问答$/)
+      await waitFor(() => expect(within(none).getByTestId('publication-answered'))
+        .toHaveTextContent(/^还差 4 项知识问答、/))
+    } finally {
+      CHECKS.p4 = before
+    }
+  })
+
   it('offers a draft\'s preview, copy, settings export and delete in its 「···」, and a running one\'s without delete', async () => {
     server()
     window.history.replaceState(null, '', '/publications')
@@ -179,5 +203,14 @@ describe('the missing items', () => {
       { kind: 'translation', language: 'en', field: 'text' },
     ])
     expect(missingItems([])).toEqual([])
+  })
+
+  it('name a chosen quiz\'s pass mark and draw on their own, and the quiz alone once none is chosen (S-4)', () => {
+    expect(missingItems([problem('startAt'), problem('pickCount'), problem('passScore')])).toEqual([
+      { kind: 'quizField', field: 'passScore' },
+      { kind: 'quizField', field: 'pickCount' },
+      { kind: 'section', section: 'time' },
+    ])
+    expect(missingItems([problem('passScore'), problem('versionId')])).toEqual([{ kind: 'section', section: 'quiz' }])
   })
 })

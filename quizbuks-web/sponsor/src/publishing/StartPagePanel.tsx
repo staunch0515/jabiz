@@ -17,6 +17,7 @@ import { QBVIEW } from '../qb/view/messages'
 import { prizeOf } from '../qb/view/prize'
 import { timeLeft } from '../qb/view/startPage'
 import type { Publication } from './api'
+import { useEditorLanguage } from '../editor/EditorLanguage'
 import { useGain } from './viewSummaries'
 
 const positive = (value: unknown) => Number(value ?? 0) > 0
@@ -60,7 +61,10 @@ export function StartPagePanel({ publication: p, className }: { publication: Pub
   // The time is read once when the page opens (a render must not read the clock).
   const [openedAt] = useState(() => Date.now())
 
-  const language = version.data?.language ?? p.languages[0] ?? null
+  // S-4 (S12): the language chosen in the page's head, else the version's.
+  const chosen = useEditorLanguage()?.current ?? null
+  const language = chosen ?? version.data?.language ?? p.languages[0] ?? null
+  const name = (language && p.translations[language as keyof typeof p.translations]?.name?.trim()) || p.name
   const languageName = language ? t(`publishing.missing.languages.${language}`, { defaultValue: language }) : ''
   const cover = p.cover ?? version.data?.content.cover ?? null
   // As Takers see it: the company once approved, the page's headline once the page is published.
@@ -98,12 +102,12 @@ export function StartPagePanel({ publication: p, className }: { publication: Pub
           <div className="flex flex-col gap-2 p-3.5">
             {sponsor.isPending || page.isPending ? <Skeleton className="h-4 w-40" />
               : author && <p className="text-muted-foreground text-xs" data-testid="start-page-panel-author">{author}</p>}
-            <p className="text-[17px] leading-[1.35] font-extrabold" data-testid="start-page-panel-name">{p.name}</p>
+            <p className="text-[17px] leading-[1.35] font-extrabold" data-testid="start-page-panel-name">{name}</p>
             {answered === undefined ? <Skeleton className="h-4 w-32" /> : (
               // The time left in the warning colour under a day, as ② says it.
               <p className={left?.soon ? 'text-warning text-xs font-bold' : 'text-xs font-bold'}
                 data-testid="start-page-panel-time">
-                {[...(left ? [tv(`start.left.${left.unit}`, { count: left.count })] : []),
+                {[...(left ? [t(`publishing.startPanel.left.${left.unit}`, { count: left.count })] : []),
                   tv('start.answered', { count: answered })].join(' · ')}
               </p>
             )}

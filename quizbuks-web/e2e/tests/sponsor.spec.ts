@@ -49,7 +49,7 @@ test('a Sponsor publishes a quiz version through review and runs the publication
   await page.getByTestId('publication-quiz').click()
   await page.getByPlaceholder('Search your quizzes').fill(quiz.title)
   await page.getByRole('option', { name: new RegExp(quiz.title) }).click()
-  await expect(page.getByTestId('publication-version')).toContainText(`${quiz.label}: 2 questions, full score 2`)
+  await expect(page.getByTestId('publication-version')).toContainText(`Version ${quiz.versionNo}: 2 questions, full score 2`)
   await page.getByTestId('publication-pass-score').fill('2')
   // Q119p (S11): the draft saves by itself; the first save opens it at its own address.
   await expect(page).toHaveURL(/\/sponsor\/publications\/[^/?]+\?section=/, { timeout: 10_000 })
@@ -126,7 +126,7 @@ test('a Sponsor publishes a quiz version through review and runs the publication
   // Approved by the administrator: it started a minute ago, so it is live.
   await decideReview(request, token, publicationId, 'APPROVE')
   await untilStatus(page, 'LIVE')
-  await expect(page.getByTestId('publication-view')).toContainText('A submitted publication cannot be changed')
+  await expect(page.getByTestId('publication-view')).toContainText('Once submitted, the content no longer changes')
   expect((await publicationOf(request, token, publicationId)).status).toBe('LIVE')
 
   // Paused and resumed, each asked first.
@@ -143,13 +143,15 @@ test('a Sponsor publishes a quiz version through review and runs the publication
   await expect(live).toHaveAttribute('data-status', 'LIVE')
   await expect(live).toContainText(quiz.title)
   await expect(live.getByTestId('publication-answered')).toContainText('0 answered')
-  await expect(live.getByTestId('publication-left')).toContainText('10 of 10 prizes left')
+  await expect(live.getByTestId('publication-left')).toContainText('1,000 / 1,000 Kudos budget left')
 
   // A copy is a new draft with the same policy; deleting it (asked first) leaves the original.
   await live.getByTestId('publication-link').click()
   // Q102: it opens on its check, from the next hour for as many days as the original.
+  // S-4 (S12): 「复制成新发布」 is in the head's 「···」; the version is named by its number.
+  await page.getByTestId('publication-more').click()
   await page.getByTestId('publication-copy').click()
-  await expect(page.getByTestId('transfer-version')).toContainText(quiz.label)
+  await expect(page.getByTestId('transfer-version')).toContainText(`Version ${quiz.versionNo}`)
   await page.getByTestId('transfer-name').fill(`${name} again`)
   await page.getByTestId('publication-copy-confirm').click()
   await expect(page.getByTestId('publication-summary')).toContainText(`${name} again`)
@@ -175,6 +177,7 @@ test('a Sponsor publishes a quiz version through review and runs the publication
   // Q102: its settings export to a file (importing them was removed with Q119g, as no board has it).
   await page.getByTestId('publication-row').getByTestId('publication-link').click()
   const downloading = page.waitForEvent('download')
+  await page.getByTestId('publication-more').click()
   await page.getByTestId('publication-export').click()
   expect((await downloading).suggestedFilename()).toMatch(/\.json$/)
 })
