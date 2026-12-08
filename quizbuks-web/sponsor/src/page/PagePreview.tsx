@@ -1,8 +1,9 @@
-import { formatDateTime } from '@jabiz/client'
 import { Check } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { FileImage } from '../qb/FileImage'
+import { shortDate, shortTime } from '../rows/RowList'
 import './s33Messages'
 
 export interface PreviewChallenge {
@@ -38,7 +39,15 @@ const initialOf = (name: string) => Array.from(name.trim())[0]?.toUpperCase() ??
  * is typed. A picture, not the page: the App draws the real one.
  */
 export function PagePreview({ values, language }: { values: PagePreviewValues; language: string }) {
-  const { t } = useTranslation(SPONSOR)
+  const { t, i18n } = useTranslation(SPONSOR)
+  // Board S33 「今天 20:00 截止」: to the minute, 「今天」 on the day itself. The day is read once (a render must not read
+  // the clock).
+  const [today] = useState(() => new Date().toDateString())
+  const ends = (endAt: string) => {
+    const at = new Date(endAt)
+    return at.toDateString() === today ? t('s33.preview.today', { time: shortTime(at, i18n.language) })
+      : shortDate(at, i18n.language, true)
+  }
   return (
     <figure className="flex flex-col items-center gap-3" data-testid="s33-preview">
       <figcaption className="text-muted-foreground text-sm" data-testid="s33-preview-label">
@@ -75,7 +84,7 @@ export function PagePreview({ values, language }: { values: PagePreviewValues; l
               : values.challenges.slice(0, 3).map((c) => (
                 <div key={c.publicationId} className="bg-muted rounded-lg px-3 py-2" data-testid="s33-preview-challenge">
                   <p className="truncate text-xs font-semibold">{c.name}</p>
-                  {c.endAt && <p className="text-primary text-xs">{t('s33.preview.ends', { time: formatDateTime(c.endAt) })}</p>}
+                  {c.endAt && <p className="text-primary text-xs">{t('s33.preview.ends', { time: ends(c.endAt) })}</p>}
                 </div>
               ))}
           </div>

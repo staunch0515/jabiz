@@ -64,7 +64,7 @@ export function SponsorMenu({ name, state, compact, current, unread, onSignOut }
             {name ?? t('shell.avatar.fallback')}</span>}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-2rem)] p-1.5 text-[0.9375rem]"
+      <DropdownMenuContent align="end" className="w-80 max-w-[calc(100vw-2rem)] p-1.5 text-[0.9375rem]"
         data-testid="avatar-menu">
         {/* S-5 (board S6a): the Sponsor's name over their pages, 「我」 over the person's; each entry with its line. */}
         <MenuHead testId="name-menu-sponsor">{name ?? t('shell.avatar.fallback')}</MenuHead>

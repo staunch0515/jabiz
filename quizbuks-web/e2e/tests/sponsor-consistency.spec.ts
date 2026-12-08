@@ -17,7 +17,7 @@ test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
 })
 
-/** A quiz of five one-point questions, in Chinese, with its first version. */
+/** A quiz of two one-point questions, in Chinese, with its first version. */
 async function quiz(request: APIRequestContext, token: string, title: string) {
   const made = await run(request, token, 'QB_QUIZ_SAVE', { title, intro: '茶山的知识。', language: 'zh', timeLimitSec: 300,
     shuffleQuestions: false })
@@ -26,8 +26,8 @@ async function quiz(request: APIRequestContext, token: string, title: string) {
     await run(request, token, 'QB_QUESTION_SAVE', { quizId, stem: `第 ${no} 题`, points: 1,
       options: [{ text: '对', correct: true }, { text: '错' }] })
   }
-  await run(request, token, 'QB_QUIZ_PUBLISH_VERSION', { quizId })
-  return quizId
+  const version = await run(request, token, 'QB_QUIZ_PUBLISH_VERSION', { quizId })
+  return { quizId, versionId: version.versionId as string }
 }
 
 async function shot(page: Page, file: string) {
@@ -60,10 +60,9 @@ test.describe('S-5: one figure, one source, on the Sponsor pages (zh)', () => {
     const sponsor = await fundedSponsor(request, '云岭茶舍（S5）')
     await allowRewardMethods(request, sponsor.token, ['PLATFORM'])
     const base = unique('S5 ')
-    const quizId = await quiz(request, sponsor.token, `${base}一片叶子背后的山`)
-    await livePublication(request, sponsor.token, quizId, `${base}台地茶和古树茶`)
-    const draft = await run(request, sponsor.token, 'QB_PUBLICATION_SAVE', {
-      versionId: (await run(request, sponsor.token, 'QB_QUIZ_PUBLISH_VERSION', { quizId })).versionId,
+    const made = await quiz(request, sponsor.token, `${base}一片叶子背后的山`)
+    await livePublication(request, sponsor.token, made.quizId, `${base}台地茶和古树茶`)
+    const draft = await run(request, sponsor.token, 'QB_PUBLICATION_SAVE', { versionId: made.versionId,
       name: `${base}冷泡入门` })
     await signIn(page, '/sponsor/', sponsor.email)
 
@@ -92,6 +91,8 @@ test.describe('S-5: one figure, one source, on the Sponsor pages (zh)', () => {
     const preview = page.getByTestId('s33-preview')
     await expect(preview.getByTestId('s33-preview-challenge')).toHaveCount(1)
     await expect(preview.getByTestId('s33-preview-challenge')).toContainText(`${base}台地茶和古树茶`)
+    // 「12月15日 10:48 截止」 as the board writes it: to the minute.
+    await expect(preview.getByTestId('s33-preview-challenge')).toContainText(/\d+月\d+日 \d\d:\d\d 截止$/)
     await page.goto('/sponsor/publications')
     await expect(page.getByTestId('publication-filter-live-count')).toHaveText('1')
     await page.goto('/sponsor/company/page')

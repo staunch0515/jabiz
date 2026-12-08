@@ -194,6 +194,10 @@ describe('the public page (Q119g, board S33)', () => {
     expect(within(preview).getAllByTestId('s33-preview-challenge').map((row) => row.textContent))
       .toEqual([expect.stringContaining('Rye week'), expect.stringContaining('Sourdough'),
         expect.stringContaining('Croissants')])
+    // Board S33 「今天 20:00 截止」: to the minute, never the seconds.
+    for (const row of within(preview).getAllByTestId('s33-preview-challenge')) {
+      expect(row).toHaveTextContent(/Ends \w+ \d+, \d\d:\d\d$/)
+    }
     // The same read as S10's 进行中: the Sponsor's own list, status LIVE, soonest end first; not the public template.
     const read = posted.find((p) => p.path === '/api/queries/qb.sponsor.publications')!.body as {
       filters: { field: string; values?: string[] }[]; sorts: { field: string; asc: boolean }[] }
