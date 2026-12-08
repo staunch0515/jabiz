@@ -367,7 +367,8 @@ export function EntryLayout(props: EntryLayoutProps) {
             className={cn('flex flex-1 flex-col lg:flex-row lg:items-center lg:gap-8 lg:px-9 lg:py-8', className)}>
             <div data-slot="entry-form" data-testid={testId}
               className={cn('mx-auto flex w-full max-w-[24rem] flex-col gap-5 px-[38px] pb-8 lg:mx-0 lg:w-[24rem] lg:shrink-0 lg:px-0',
-                '[&_[data-slot=button].w-full]:h-[2.875rem] [&_[data-slot=button].w-full]:rounded-full [&_[data-slot=button].w-full]:text-[0.9375rem] [&_[data-slot=button].w-full]:font-bold')}>
+                '[&_[data-slot=button].w-full]:h-[2.875rem] [&_[data-slot=button].w-full]:rounded-full [&_[data-slot=button].w-full]:text-[0.9375rem] [&_[data-slot=button].w-full]:font-bold',
+                OPEN_OUTLINE_CLASS)}>
               <div className="flex items-center justify-center gap-2.5 lg:mb-5 lg:justify-start">
                 {mark && <span aria-hidden className="flex size-[30px] shrink-0 lg:hidden [&>*]:size-full">{mark}</span>}
                 <h1 data-slot="entry-brand"
@@ -624,3 +625,10 @@ export function useIsWide(): boolean {
 export function EntryLink({ className, ...props }: ComponentProps<'a'>) {
   return <a {...props} className={cn('hover:text-foreground underline-offset-4 hover:underline', className)} />
 }
+
+/**
+ * The open look's outlined buttons (passkey, "use your password", "send again", "another address") show the page
+ * through them in both appearances (17zz49, 12 §13.1: outlined on the page's own white or black): the theme's dark
+ * outline fills them grey. Hovering still tints them.
+ */
+const OPEN_OUTLINE_CLASS = '[&_[data-slot=button][data-variant=outline]:not(:hover)]:bg-transparent'

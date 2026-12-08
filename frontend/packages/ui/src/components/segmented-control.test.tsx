@@ -58,4 +58,22 @@ describe('SegmentedControl', () => {
     await userEvent.keyboard(' ')
     expect(onChange).toHaveBeenCalledWith('duplicate')
   })
+
+  it("rounds its track and options by the theme's steps unless the application sets its own radius (17zz49)", () => {
+    render(<Shown />)
+    const group = screen.getByRole('radiogroup', { name: 'Show' })
+    expect(group).toHaveClass('rounded-[var(--segmented-radius,--theme(--radius-lg))]')
+    expect(group).not.toHaveClass('rounded-md')
+    for (const option of within(group).getAllByRole('radio')) {
+      expect(option).toHaveClass(
+        'rounded-[var(--segmented-item-radius,--theme(--radius-md))]',
+        'first:rounded-[var(--segmented-item-radius,--theme(--radius-md))]',
+        'last:rounded-[var(--segmented-item-radius,--theme(--radius-md))]',
+      )
+      // The toggle group's one-sided corners are replaced, not left to fight the option's own.
+      expect(option).not.toHaveClass('first:rounded-l-md')
+      expect(option).not.toHaveClass('last:rounded-r-md')
+      expect(option).not.toHaveClass('rounded-none')
+    }
+  })
 })
