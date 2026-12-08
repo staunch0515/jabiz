@@ -10,6 +10,7 @@ datasets:
   QbProfile: urn:jabiz:dataset:default:QbProfile
   QbAttempt: urn:jabiz:dataset:default:QbAttempt
 params:
+  at: { kind: { type: temporal, role: EVENT_TIME }, required: true, description: "The client's now (minute): a counter claim past its confirmBy no longer waits (S-5)" }
   filter: { kind: { type: text, maxLength: 10 }, description: "STORE, CASH, DIGITAL or DISPUTE: only those (all that wait when not given)" }
 results:
   itemId:          { kind: { type: text, maxLength: 36 } }
@@ -34,7 +35,9 @@ permissions: [qb.publication.write]
 ---*/
 -- The sponsor's own prizes only (the three datasets' scope). What waits for the sponsor:
 --   STORE   an in-store claim (CLAIMED): "handed over" or "decline" (Q22b, Q74); the job qb.redemption-lapse takes it
---           back when its confirmBy passed, and the page leaves out one past it meanwhile (no time from the client);
+--           back when its confirmBy passed, and one past it (by the client's :at) is left out meanwhile. S-5: every
+--           count of claims that wait (qb.sponsor.todo, qb.sponsor.today, prize-queue-counts, publication-prizes)
+--           uses this same condition, so 今天, 领奖, the badge and S12 agree;
 --   CASH    a cash reward not paid yet or overdue, or disputed by the taker (Q32);
 --   DIGITAL a digital prize not delivered yet (DUE, OVERDUE: its pool ran dry) or disputed (Q33; an administrator
 --           resolves the dispute, the row says so).
@@ -63,6 +66,7 @@ FROM (
     LEFT JOIN {{QbProfile}} p ON p.{{QbProfile.userId}} = r.{{QbRedemption.userId}}
     LEFT JOIN {{QbAttempt}} a ON CAST(a.{{QbAttempt.attemptId}} AS text) = r.{{QbRedemption.attemptId}}
     WHERE r.{{QbRedemption.status}} = 'CLAIMED' AND r.{{QbRedemption.fulfillerId}} IS NULL
+      AND (r.{{QbRedemption.confirmBy}} IS NULL OR r.{{QbRedemption.confirmBy}} > CAST(:at AS timestamptz))
     UNION ALL
     SELECT
         CAST(k.{{QbCashReward.cashRewardId}} AS varchar(36)),

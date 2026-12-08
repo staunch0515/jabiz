@@ -91,10 +91,27 @@ test('a wide screen has the three columns: the left one, the page and the right 
   const homeBox = (await page.getByTestId('home').boundingBox())!
   expect(homeBox.x).toBeGreaterThanOrEqual(railBox.x + railBox.width)
 
-  for (const area of [...BOTTOM, 'me', 'scan'] as const) {
+  for (const area of [...BOTTOM, 'scan'] as const) {
     await page.getByTestId(`side-rail-${area}`).click()
     if (area !== 'scan') await expect(page.getByTestId(`side-rail-${area}`)).toHaveAttribute('aria-current', 'page')
     else await expect(page).toHaveURL(/\/taker\/scan$/)
+  }
+  // T5: the drawer ⑭ in the column, as it draws it: its header with the three numbers, its seven rows, its short rows
+  // and signing out (no board draws the wide screen; ⑭ is what it carries).
+  await page.goto('/taker/history')
+  await expect(page.getByTestId('side-rail-head')).toBeVisible()
+  await expect(page.getByTestId('side-rail-counts')).toHaveText(/^0 Kudos\s*0 to collect\s*0 achievements$/)
+  await expect(page.getByTestId('side-rail-rows').getByRole('link'))
+    .toHaveText(['Profile', 'Kudos', 'Prizes', 'Skills', 'Achievements', 'Share', 'Settings'])
+  await expect(page.getByTestId('side-rail-more').getByRole('link')).toHaveText(['Become a Sponsor', 'Help'])
+  await expect(page.getByTestId('side-rail-sign-out')).toHaveText('Sign out')
+  const rows = [['me', /\/taker\/account$/], ['kudos', /\/taker\/wallet$/], ['prizes', /\/taker\/history\/prizes$/],
+    ['skills', /\/taker\/maps$/], ['achievements', /\/taker\/account\/certificates$/], ['share', /\/taker\/referrals$/],
+    ['settings', /\/taker\/settings$/]] as const
+  for (const [row, path] of rows) {
+    await page.getByTestId(`side-rail-row-${row}`).click()
+    await expect(page).toHaveURL(path)
+    await expect(page.getByTestId(`side-rail-row-${row}`)).toHaveAttribute('aria-current', 'page')
   }
   await expectAccessible(page, 'app left column')
 })
@@ -138,6 +155,32 @@ const MOVED: Record<string, string> = {
   '/account?tab=maps': '/maps', '/account?tab=referrals': '/referrals',
 }
 
+test('the left column scrolls on its own when the window is shorter, so its foot is always reached (T5)', async ({
+  page, request,
+}) => {
+  const me = await takerInJapan(request, 'Rail scroll')
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await signIn(page, '/taker/', me.email)
+  await expect(page.getByTestId('home')).toBeVisible()
+  for (const height of [800, 560]) {
+    await page.setViewportSize({ width: 1440, height })
+    const rail = page.getByTestId('side-rail')
+    // The column is the window's height and scrolls by itself; the page under it stays where it is.
+    await expect.poll(() => rail.evaluate((nav) => nav.scrollHeight > nav.clientHeight), String(height)).toBe(true)
+    expect((await rail.boundingBox())!.height).toBeCloseTo(height, 0)
+    const pageTop = await page.evaluate(() => window.scrollY)
+    await rail.hover()
+    await page.mouse.wheel(0, 2000)
+    await expect.poll(() => rail.evaluate((nav) => nav.scrollTop + nav.clientHeight >= nav.scrollHeight - 1),
+      String(height)).toBe(true)
+    expect(await page.evaluate(() => window.scrollY)).toBe(pageTop)
+    for (const id of ['side-rail-more', 'side-rail-become-sponsor', 'side-rail-help', 'side-rail-sign-out']) {
+      await expect(page.getByTestId(id), `${id} at ${height}`).toBeInViewport()
+    }
+    await rail.evaluate((nav) => { nav.scrollTop = 0 })
+  }
+})
+
 test('every address the app had is still a page, in the area that marks it', async ({ page, request }) => {
   test.setTimeout(420_000)
   const me = await takerInJapan(request, 'Routes')
@@ -158,8 +201,9 @@ test('every address the app had is still a page, in the area that marks it', asy
       // its own), no entry of it marked. A Sponsor's page too: signed in, it is a page of the app's frame (Q114 C14).
       await expect(page.locator('[data-slot="bottom-bar"]'), path).toBeVisible()
       await expect(page.locator('[data-slot="bottom-bar"] [aria-current="page"]'), path).toHaveCount(0)
-    } else if (path === '/conversations/sample') {
-      // T4c ㉒: the thread with a Sponsor is drawn with no bottom menu, the box to write in at the bottom.
+    } else if (path === '/conversations/sample' || path === '/result/sample') {
+      // T4c ㉒: the thread with a Sponsor is drawn with no bottom menu, the box to write in at the bottom. ③ ③b ③c
+      // (board check 2026-12-08): a result's foot is the bottom of the screen, no menu under it.
       await expect(page.getByTestId('bottom-menu'), path).toBeHidden()
     } else if (area) await expect(takerArea(page, area), path).toHaveAttribute('aria-current', 'page')
     else await expect(page.getByTestId('bottom-menu'), path).toHaveCount(0)

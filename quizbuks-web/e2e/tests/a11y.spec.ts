@@ -21,6 +21,7 @@ import {
   searchPublications,
   setAppearance,
   signIn,
+  signOut,
   takerArea,
   test,
   tokenOf,
@@ -58,20 +59,9 @@ for (const appearance of ['light', 'dark'] as const) {
     for (const width of [390, 1280]) {
       await page.setViewportSize({ width, height: 844 })
       const size = `${width}px`
-      // A first visit of the root: the introduction (Q32), each slide; skipped, it leads to the sign-in.
+      // A first visit of the root: the sign-in (㉞), no introduction (T3).
       await page.goto('/taker/')
-      // Q119w: once the app has drawn its first page (the sign-in remembers the introduction as seen while it is drawn),
-      // or the removal below is undone at once (CI: the sign-in at 1280 px instead of the introduction).
-      await expect(page.getByTestId('intro').or(page.getByRole('button', { name: 'Continue', exact: true })))
-        .toBeVisible()
-      await page.evaluate(() => window.localStorage.removeItem('qb.intro.seen'))
-      await page.goto('/taker/')
-      await expect(page.getByTestId('intro')).toHaveAttribute('data-slide', 'answer')
-      await expectAccessible(page, at(`app intro ${size}`))
-      await page.getByTestId('intro-next').click()
-      await expect(page.getByTestId('intro')).toHaveAttribute('data-slide', 'earn')
-      await expectAccessible(page, at(`app intro slide 2 ${size}`))
-      await page.getByTestId('intro-skip').click()
+      await expect(page.getByTestId('intro')).toHaveCount(0)
       // One "continue" for signing in and signing up (Q113f-2).
       await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeVisible()
       await page.goto('/taker/login')
@@ -117,11 +107,11 @@ for (const appearance of ['light', 'dark'] as const) {
     await expectAccessible(page, at('app country picker'))
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('country-sheet')).toHaveCount(0)
-    // F-F4: the welcome step has no menu; signing out is at the end of its title row (Q121f, board ㉟b).
+    // F-F4: the welcome step has no menu; board ㉟b (T3): nor 退出登录, signing up is finished there.
     await expect(page.getByTestId('app-menu')).toHaveCount(0)
     await expect(page.getByTestId('bottom-menu')).toHaveCount(0)
-    await page.getByTestId('sign-out').click()
-    await expect(page).toHaveURL(/\/login$/)
+    await expect(page.getByTestId('sign-out')).toHaveCount(0)
+    await signOut(page)
 
     await takerWithProfile(page, request)
     await expect(page.getByTestId('environment-badge')).toBeVisible()

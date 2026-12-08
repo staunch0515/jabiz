@@ -79,8 +79,8 @@ describe('the counter (board ㊱)', () => {
     expect(code).toHaveTextContent('请学者用"扫码"扫这个码扫了就直接领取，不用你再点确认。码每分钟自动更新，截图无效。')
     expect(code).not.toHaveTextContent('/redeem/')
     expect(processCalls('QB_STAFF_REDEEM_CODE_ISSUE')).toEqual([{}])
-    // The counter belongs to "Me" in the navigation.
-    expect(screen.getByTestId('side-rail-me')).toHaveAttribute('aria-current', 'page')
+    // T5: the counter is one of ⑭'s short rows, not one of its seven: none of those is marked.
+    expect(within(screen.getByTestId('side-rail-rows')).queryAllByRole('link', { current: 'page' })).toEqual([])
     expect(document.body.textContent).not.toMatch(/顾客/)
     await expectAccessible()
   })

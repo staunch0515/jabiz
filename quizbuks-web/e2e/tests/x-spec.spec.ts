@@ -397,11 +397,15 @@ test('the home post at 390 px: the avatar 40 px at 16, the text 8 px after it, i
   await expect(page.getByTestId('detail-facts')).toHaveCount(0)
   await expect(page.getByTestId('detail-tabs')).toHaveCount(0)
   await expect(page.getByTestId('detail-rules')).toBeVisible()
-  // The start: a pill of 52 px across the column, in the flow after the rules.
+  // The start: a pill of 52 px across the column, in a bar at the foot of the screen with 14 px at the sides (T5, board
+  // ② v233 and ②b), no bottom menu under it (② ②b draw none).
+  await expect(page.getByTestId('bottom-menu')).toHaveCount(0)
+  const bar = (await page.getByTestId('detail-action').boundingBox())!
+  expect(bar.y + bar.height, 'the bar at the foot of the screen').toBeCloseTo(page.viewportSize()!.height, 0)
   const start = await detail('detail-start')
   expect(start.height, 'the start is 52 px').toBeCloseTo(52, 0)
-  expect(start.x, '16 px from the side').toBeCloseTo(16, 0)
-  expect(start.width).toBeCloseTo(390 - 32, 0)
+  expect(start.x, '14 px from the side').toBeCloseTo(14, 0)
+  expect(start.width).toBeCloseTo(390 - 28, 0)
   expect(parseFloat(await style(page, '[data-testid="detail-start"]', 'border-top-left-radius'))).toBeGreaterThanOrEqual(26)
 })
 

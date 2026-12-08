@@ -221,16 +221,15 @@ function SkillRow({ map }: { map: MapSummary }) {
   )
 }
 
-/** A badge: the medal, gold when it carries a certificate, green otherwise; its name in two lines. */
+/** A badge: the gold medal (taker v232: every badge is gold; the colours meant nothing), its name in two lines. */
 function Badge({ achievement }: { achievement: HeldAchievement }) {
   const name = pickText(achievement.name, i18n.language).text
-  const gold = achievement.certificateId !== null
   const to = achievement.certificateId ? certificateDetailPath(achievement.certificateId) : accountPath('certificates')
   return (
     <Link to={to} className="text-foreground flex min-w-0 flex-col items-center gap-1.5 text-center" data-testid="profile-badge"
-      data-tone={gold ? 'gold' : 'green'}>
-      <span aria-hidden className={cn('flex size-16 items-center justify-center rounded-full border-2',
-        gold ? 'bg-qb-reward/15 border-qb-reward text-qb-reward-foreground' : 'bg-accent border-primary/55 text-primary')}>
+      data-tone="gold">
+      <span aria-hidden className="bg-qb-reward/15 border-qb-reward text-qb-reward-foreground flex size-16 items-center
+        justify-center rounded-full border-2">
         <Award className="size-[30px]" strokeWidth={1.8} />
       </span>
       <span className="line-clamp-2 text-[13px] leading-[1.3] font-semibold">{name}</span>

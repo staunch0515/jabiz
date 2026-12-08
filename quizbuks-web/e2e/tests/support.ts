@@ -515,8 +515,19 @@ export type TakerArea = 'home' | 'search' | 'history' | 'messages' | 'scan' | 'm
  */
 export function takerArea(page: Page, area: TakerArea) {
   if (area === 'scan') return page.locator('[data-testid="page-fab"]:visible, [data-testid="side-rail-scan"]:visible')
-  if (area === 'me') return page.locator('[data-testid="side-rail-me"]:visible')
+  // T5: the left column carries ⑭'s rows; "Me" is its 主页 row.
+  if (area === 'me') return page.locator('[data-testid="side-rail-row-me"]:visible')
   return page.locator(`[data-testid="bottom-bar-${area}"]:visible, [data-testid="side-rail-${area}"]:visible`)
+}
+
+/**
+ * ③ ③b ③c have no bottom menu (board check 2026-12-08): a taker leaves a result by the back gesture; a test goes to
+ * the home, whose menu and avatar lead on.
+ */
+export async function leaveResult(page: Page) {
+  if (!/\/taker\/result\//.test(page.url()) || await takerArea(page, 'home').count() > 0) return
+  await page.goto('/taker/')
+  await expect(page.getByTestId('home')).toBeVisible()
 }
 
 /**
@@ -524,6 +535,7 @@ export function takerArea(page: Page, area: TakerArea) {
  * home's floating button when the page shown is one under another (it has none).
  */
 export async function openTakerArea(page: Page, area: TakerArea) {
+  await leaveResult(page)
   const entry = takerArea(page, area)
   if (await entry.count() > 0) return entry.first().click()
   if (area === 'scan') {
@@ -556,6 +568,7 @@ async function openTakerDrawer(page: Page) {
  * phone; a wide screen has no drawer and these rows no entry of the left column: their address.
  */
 export async function openTakerDrawerRow(page: Page, row: 'kudos' | 'share', path: string) {
+  await leaveResult(page)
   if (await page.getByTestId('head-avatar').count() === 0 && await takerArea(page, 'home').isVisible()) {
     await takerArea(page, 'home').click()
   }
@@ -571,6 +584,7 @@ export async function openTakerDrawerRow(page: Page, row: 'kudos' | 'share', pat
  * a wide screen has no drawer, and the settings no entry of the left column: its address.
  */
 export async function openTakerSettings(page: Page) {
+  await leaveResult(page)
   if (await page.getByTestId('head-avatar').count() === 0 && await takerArea(page, 'home').isVisible()) {
     await takerArea(page, 'home').click()
   }
@@ -585,6 +599,7 @@ export async function openTakerSettings(page: Page) {
 
 /** Signs out of the taker app: the drawer, then the button at the bottom of it (Q113 §9.2). */
 export async function signOutTaker(page: Page) {
+  await leaveResult(page)
   if (await page.getByTestId('head-avatar').count() === 0) await takerArea(page, 'home').click()
   await page.getByTestId('head-avatar').click()
   await page.getByTestId('drawer-sign-out').click()

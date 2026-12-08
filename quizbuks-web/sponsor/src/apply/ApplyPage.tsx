@@ -163,11 +163,14 @@ export function ApplyPage({ onSignOut }: { onSignOut: () => void }) {
   // 已合格 only once ② is done: while it is still 之后 (the address not verified) it says what it asks.
   // Board S5 「答 5 题」: the number from the publication when there is one, else "a few".
   const questions = gate.data?.questions ?? null
-  const gateSub = !gate.data?.gated ? t('apply.sub.gateNone')
-    : gate.data.open && markOf('gate', stage) === 'done'
+  // S-5: with no gate (none configured, or it names nothing) step ② does not apply and is not shown (it said 「✓ 完成 ·
+  // 点亮「成为发起方」 · 现在不用点亮」); the steps after it move up.
+  const gated = !!gate.data?.gated
+  const gateSub = !gated ? ''
+    : gate.data?.open && markOf('gate', stage) === 'done'
       ? (questions ? t('apply.sub.gatePassedCount', { count: questions }) : t('apply.sub.gatePassed'))
       : (questions ? t('apply.sub.gateCount', { count: questions }) : t('apply.sub.gate'))
-  const steps: Step[] = [
+  const steps = ([
     { key: 'verify', mark: markOf('verify', stage), sub: emailVerified ? (email ?? '')
       : t('apply.sub.verifyNot', { email: email ?? '' }) },
     { key: 'gate', mark: markOf('gate', stage), sub: gateSub },
@@ -175,7 +178,7 @@ export function ApplyPage({ onSignOut }: { onSignOut: () => void }) {
       sub: status === 'REJECTED' ? t('apply.sub.companyRejected') : t('apply.sub.company') },
     { key: 'review', mark: markOf('review', stage), sub: status === 'PENDING' && sponsor.data?.submittedAt
       ? t('apply.sub.reviewSince', { time: shortDate(new Date(sponsor.data.submittedAt), i18n.language, true) }) : t('apply.sub.review') },
-  ]
+  ] satisfies Step[]).filter((step) => gated || step.key !== 'gate')
 
   return (
     <div className="bg-background min-h-svh" data-testid="apply-page" data-stage={loading ? 'loading' : stage}>
@@ -188,13 +191,13 @@ export function ApplyPage({ onSignOut }: { onSignOut: () => void }) {
           <Alert variant="destructive" data-testid="apply-failed"><AlertDescription>{tQb('failed')}</AlertDescription></Alert>
         ) : (
           <>
-            <StepList steps={steps} />
+            <StepList steps={steps} gated={gated} />
             {stage === 'verify' && <VerifyCard email={email ?? ''} />}
             {stage === 'gate' && <GateCard publicationId={gate.data?.publicationId ?? null} />}
             {stage !== 'verify' && (
               <CompanyForm key={status} sponsor={sponsor.data ?? null} draft={draft.data ?? null}
                 applied={applied.data ?? null} operatorName={gate.data?.operatorName ?? null}
-                canSubmit={stage !== 'gate'} />
+                canSubmit={stage !== 'gate'} gated={gated} />
             )}
           </>
         )}
@@ -215,10 +218,11 @@ function ApplyLoading() {
   )
 }
 
-function StepList({ steps }: { steps: Step[] }) {
+function StepList({ steps, gated }: { steps: Step[]; gated: boolean }) {
   const { t } = useTranslation(SPONSOR)
   return (
-    <ol aria-label={t('apply.steps')} className="grid gap-3 md:grid-cols-4" data-testid="apply-steps">
+    <ol aria-label={t('apply.steps')} className={cn('grid gap-3', gated ? 'md:grid-cols-4' : 'md:grid-cols-3')}
+      data-testid="apply-steps">
       {steps.map((step) => (
         <li key={step.key} data-testid={`apply-step-${step.key}`} data-mark={step.mark}
           aria-current={step.mark === 'now' ? 'step' : undefined}
@@ -231,7 +235,8 @@ function StepList({ steps }: { steps: Step[] }) {
             {t(`apply.mark.${step.mark}`)}
           </span>
           <span className={cn('text-[0.9375rem] font-bold', step.mark === 'next' && 'text-muted-foreground')}>
-            {t(`apply.step.${step.key}`)}
+            {!gated && (step.key === 'company' || step.key === 'review')
+              ? t(`apply.stepNoGate.${step.key}`) : t(`apply.step.${step.key}`)}
           </span>
           {/* The whole address, wrapped where it must (S5: 「还没验证：chen@yunling-te…」 was cut). */}
           <span className="text-muted-foreground text-[13px] [overflow-wrap:anywhere]" data-testid={`apply-step-${step.key}-sub`}>
@@ -324,13 +329,15 @@ function GateCard({ publicationId }: { publicationId: string | null }) {
 /** The first value given (an empty text counts as none). */
 const first = (...values: (string | null | undefined)[]) => values.find((value) => value != null && value !== '') ?? ''
 
-function CompanyForm({ sponsor, draft, applied, operatorName, canSubmit }: {
+function CompanyForm({ sponsor, draft, applied, operatorName, canSubmit, gated }: {
   sponsor: Sponsor | null
   draft: ApplicationDraft | null
   applied: { website: string | null; language: string | null } | null
   operatorName: string | null
   /** False while step ② is not done: the details can be saved, not submitted. */
   canSubmit: boolean
+  /** Step ② is shown (S-5): the details are ③, else ②. */
+  gated: boolean
 }) {
   const { t, i18n } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
@@ -410,7 +417,7 @@ function CompanyForm({ sponsor, draft, applied, operatorName, canSubmit }: {
     <form noValidate onSubmit={onSubmit} data-testid="apply-form"
       className="bg-card flex flex-col gap-5 rounded-xl border p-5 md:p-6">
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-bold">{t('apply.form.title')}</h2>
+        <h2 className="text-lg font-bold">{t(gated ? 'apply.form.title' : 'apply.form.titleNoGate')}</h2>
         <p className="text-muted-foreground text-sm" data-testid="apply-form-hint">
           {company.trim() ? t('apply.form.hint', { company: company.trim() }) : t('apply.form.hintNoName')}
         </p>

@@ -144,3 +144,18 @@ export function challengeRouteOf(path: string): { publicationId: string } | { at
   const publicationId = decodeURIComponent(rest)
   return publicationId && !publicationId.includes('/') ? { publicationId } : null
 }
+
+/** The gate (`qb.tree.gate.<key>-node`) that opens each reward method (`qb.sponsor.reward-methods`). */
+const METHOD_GATES: Record<string, string> = {
+  PLATFORM: 'platform-kudos', OFFLINE_REDEEM: 'offline-redeem', DIGITAL_PRIZE: 'digital-prize', SPONSOR_CASH: 'cash',
+}
+
+/**
+ * S-5 (walk 12-07: 「现金 · 未开通 · 去挑战」 led to 「运营商还没有出挑战」): whether a challenge the operator gives, not
+ * lit yet, opens the method, from the same list 挑战与成就 shows. 奖励方式 offers 「去挑战」 only then.
+ */
+export function challengeOpens(challenges: Challenges, method: string): boolean {
+  const gate = METHOD_GATES[method]
+  return !!gate && challenges.maps.some((map) => map.graph.nodes.some((node) => !node.lit
+    && node.gates.some((param) => param === `qb.tree.gate.${gate}-node`)))
+}

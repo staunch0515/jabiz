@@ -166,11 +166,20 @@ describe('the application (board S5)', () => {
     expect(await screen.findByTestId('apply-step-gate')).toHaveTextContent('看官方视频，答几道题')
   })
 
-  it('with nothing to light, says so and goes on to ③', async () => {
+  it('with nothing to light, leaves step ② out and numbers the rest ① ② ③ (S-5)', async () => {
     server({ gate: { gated: false, open: false } })
     render(<App />)
-    expect(await screen.findByTestId('apply-step-gate')).toHaveTextContent('✓ 完成② 点亮「成为发起方」现在不用点亮')
+    const steps = within(await screen.findByTestId('apply-steps')).getAllByRole('listitem')
+    // Not 「✓ 完成 · 点亮「成为发起方」 · 现在不用点亮」: only the state that applies.
+    expect(steps.map((step) => step.textContent)).toEqual([
+      '✓ 完成① 注册、验证邮箱chen@yunling-tea.jp',
+      '现在② 公司资料填好就提交',
+      '之后③ 运营商审核一般一个工作日',
+    ])
+    expect(screen.queryByTestId('apply-step-gate')).toBeNull()
+    expect(screen.queryByText(/现在不用点亮/)).toBeNull()
     expect(screen.getByTestId('apply-step-company')).toHaveAttribute('aria-current', 'step')
+    expect(within(screen.getByTestId('apply-form')).getByRole('heading', { level: 2 })).toHaveTextContent('② 公司资料')
     // Board S5: the consent names the version in effect when sent back too (the one accepted before is still read).
     expect(await screen.findByTestId('apply-terms-sponsor')).toHaveTextContent('发起方条款（第 3 版）')
   })

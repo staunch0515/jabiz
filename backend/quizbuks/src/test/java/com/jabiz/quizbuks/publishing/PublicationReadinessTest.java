@@ -60,9 +60,8 @@ class PublicationReadinessTest {
         PublicationReadiness.Draft open = new PublicationReadiness.Draft(VERSION, "Open", null,
             NOW.plus(Duration.ofDays(1)), NOW.plus(Duration.ofDays(8)), 300, 3, BigDecimal.valueOf(10_000), 50,
             RewardMethod.PLATFORM, null, Audience.PUBLIC);
-        assertThat(PublicationReadiness.check(open, tiers(), quiz(), NOW))
-            .extracting(Violation::field, Violation::ruleCode)
-            .containsExactly(tuple("regions", PublishingCodes.FIELD_REQUIRED));
+        // S-5 (board S11): a public draft without regions has no condition: it is for every Taker, nothing missing.
+        assertThat(PublicationReadiness.check(open, tiers(), quiz(), NOW)).isEmpty();
     }
 
     @Test
@@ -72,7 +71,6 @@ class PublicationReadinessTest {
         assertThat(PublicationReadiness.check(empty, List.of(), null, NOW))
             .extracting(Violation::field, Violation::ruleCode).containsExactly(
                 tuple("versionId", PublishingCodes.NO_VERSION),
-                tuple("regions", PublishingCodes.FIELD_REQUIRED),
                 tuple("startAt", PublishingCodes.FIELD_REQUIRED),
                 tuple("endAt", PublishingCodes.FIELD_REQUIRED),
                 tuple("timeLimitSec", PublishingCodes.FIELD_REQUIRED),

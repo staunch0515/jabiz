@@ -14,7 +14,7 @@ import {
 } from '@jabiz/ui'
 import { useQueryClient } from '@tanstack/react-query'
 import { Upload } from 'lucide-react'
-import { useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { QB } from '../qb/messages'
@@ -127,10 +127,7 @@ export function reasonsOf(error: unknown, t: TFunction): string[] {
  * what it makes and which files it needs, or every reason it cannot be imported; the files are then uploaded through
  * the content's policies and the draft made in one step, and the editor opens on it.
  */
-export function ImportQuizButton({ opener }: {
-  /** S1: "+ New"'s "Import a quiz from a file" opens the file box through this; then no button of its own. */
-  opener?: Ref<{ open: () => void }>
-} = {}) {
+export function ImportQuizButton() {
   const { t } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const queryClient = useQueryClient()
@@ -166,22 +163,19 @@ export function ImportQuizButton({ opener }: {
     }
   }
 
-  useImperativeHandle(opener, () => ({ open: () => input.current?.click() }), [])
   const busy = state?.kind === 'checking' || state?.kind === 'importing'
   return (
     <>
       <input ref={input} type="file" accept="application/json,.json" className="sr-only" tabIndex={-1}
-        aria-hidden data-testid={opener ? 'global-quiz-import-file' : 'quiz-import-file'} onChange={(event) => {
+        aria-hidden data-testid="quiz-import-file" onChange={(event) => {
           const file = event.target.files?.[0]
           event.target.value = ''
           if (file) void chosen(file)
         }} />
-      {!opener && (
-        <Button variant="outline" data-testid="quiz-import" onClick={() => input.current?.click()}>
-          <Upload aria-hidden />
-          {t('quizzes.transfer.import')}
-        </Button>
-      )}
+      <Button variant="outline" data-testid="quiz-import" onClick={() => input.current?.click()}>
+        <Upload aria-hidden />
+        {t('quizzes.transfer.import')}
+      </Button>
       <Dialog open={state !== null} onOpenChange={(open) => {
         if (!open && !busy) setState(null)
       }}>

@@ -4,7 +4,7 @@ import { mkdirSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
 import { untilLive } from '../tests/play'
 import { contentAdmin } from '../tests/legal'
-import { adminToken, expect, PASSWORD, prepareQuizbuks, rows, run, signIn, takerArea, test, tokenOf } from '../tests/support'
+import { adminToken, expect, PASSWORD, prepareQuizbuks, openTakerArea, rows, run, signIn, test, tokenOf } from '../tests/support'
 import { approvedSponsor, takerInJapan } from '../tests/wallet'
 import { CONTENT, FEATURE, type Language, type StoreQuiz } from './content'
 
@@ -154,10 +154,10 @@ async function photograph(chromium: Browser, request: APIRequestContext, languag
   const page = await context.newPage()
   const home = `/taker/?shell=${device.shell}`
 
-  // The introduction a newcomer sees first (Q32), in the phone's language.
+  // What a newcomer sees first: the sign-in (㉞; the introduction's slides are gone, T3), in the phone's language.
   await page.goto(home)
-  await expect(page.getByTestId('intro')).toBeVisible()
-  await shoot(page, dir, '1-intro')
+  await expect(page.getByTestId('continue-email')).toBeVisible()
+  await shoot(page, dir, '1-sign-in')
 
   // The sign-in page is English (signIn's placeholders); the app is then switched to the language and reopened
   // as the store app opens it.
@@ -186,18 +186,18 @@ async function photograph(chromium: Browser, request: APIRequestContext, languag
     if (n === 0) await shoot(page, dir, '4-answering')
     if (n < quiz.questions.length - 1) await page.getByTestId('play-next').click()
   }
-  const submit = page.getByTestId('play-submit')
-  const label = (await submit.innerText()).trim()
-  await submit.click()
-  await page.getByRole('alertdialog').getByRole('button', { name: label, exact: true }).click()
+  // Board ⑧c: the sheet that asks before submitting (Q120b).
+  await page.getByTestId('play-submit').click()
+  await page.getByTestId('play-confirm-submit').click()
   await expect(page).toHaveURL(/\/result\/[^/]+$/)
-  await expect(page.getByTestId('result-score')).toHaveText(`${quiz.questions.length} / ${quiz.questions.length}`)
-  await expect(page.getByTestId('redeem-prize')).toHaveText(quiz.prize)
-  await expect(page.getByTestId('redeem-code')).toBeVisible()
+  await expect(page.getByTestId('result-score')).toContainText(`${quiz.questions.length} / ${quiz.questions.length}`)
+  // Board ③'s reward card: the prize by name, waiting to be collected at the counter.
+  await expect(page.getByTestId('result-reward')).toHaveAttribute('data-redeem-status', 'DUE')
+  await expect(page.getByTestId('reward-name')).toHaveText(quiz.prize)
   await page.evaluate(() => window.scrollTo(0, 0))
   await shoot(page, dir, '5-result')
 
-  await takerArea(page, 'history').click()
+  await openTakerArea(page, 'history')
   await expect(page.getByTestId('history-row')).toHaveCount(2)
   await shoot(page, dir, '6-history')
   await context.close()

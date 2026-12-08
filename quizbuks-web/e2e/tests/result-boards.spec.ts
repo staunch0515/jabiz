@@ -92,9 +92,9 @@ test('boards ③ Result and ③b ResultFail at 390 px (Q121c)', async ({ page, r
   await page.goto(`/taker/result/${started.attemptId}`)
   await expect(page.getByTestId('result-none')).toBeVisible()
   await expect(page.getByTestId('result-more-row').first()).toBeVisible()
-  // The board: a short page keeps its two buttons at the bottom of the screen, right above the bottom menu.
+  // The board (check 2026-12-08): a short page keeps its two buttons at the bottom of the screen, no menu under them.
+  await expect(page.getByTestId('bottom-menu')).toHaveCount(0)
   const actions = await page.getByTestId('result-actions').boundingBox()
-  const menu = await page.getByRole('navigation', { name: 'App' }).boundingBox()
-  expect(actions && menu && Math.abs(actions.y + actions.height - menu.y)).toBeLessThanOrEqual(1)
+  expect(actions && Math.abs(actions.y + actions.height - 844)).toBeLessThanOrEqual(1)
   await boardShot(page, '③b ResultFail', 'ResultFail-390.png', { fullPage: true })
 })

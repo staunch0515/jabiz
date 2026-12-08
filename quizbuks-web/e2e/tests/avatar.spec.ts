@@ -48,8 +48,10 @@ test('a taker chooses a preset avatar and sees it in the four places, after sign
   await page.getByTestId('head-avatar').click()
   await expect(page.getByRole('dialog').locator('[data-avatar="p09"]')).toBeVisible()
   await page.keyboard.press('Escape')
-  // The wide screen's account block.
+  // The wide screen's left column: ⑭'s header (T5), and at a middle width the initial that opens the drawer.
   await page.setViewportSize({ width: 1280, height: 900 })
+  await expect(page.getByTestId('side-rail-avatar').locator('[data-avatar="p09"]')).toBeVisible()
+  await page.setViewportSize({ width: 1000, height: 900 })
   await expect(page.getByTestId('side-rail-account').locator('[data-avatar="p09"]')).toBeVisible()
 
   // Another browser, signed in again: the same avatar.
@@ -110,7 +112,7 @@ test('a taker uses their own photo while photos are on, sees it in the four plac
     await expect(page.getByRole('dialog').locator('[data-avatar="photo"] img')).toBeVisible()
     await page.keyboard.press('Escape')
     await page.setViewportSize({ width: 1280, height: 900 })
-    await expect(page.getByTestId('side-rail-account').locator('[data-avatar="photo"] img')).toBeVisible()
+    await expect(page.getByTestId('side-rail-avatar').locator('[data-avatar="photo"] img')).toBeVisible()
 
     // Removed (asked first): the initial again.
     await page.setViewportSize({ width: 390, height: 844 })

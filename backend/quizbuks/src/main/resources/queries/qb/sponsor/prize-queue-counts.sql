@@ -6,6 +6,8 @@ datasets:
   QbRedemption: urn:jabiz:dataset:sponsor:QbRedemption
   QbCashReward: urn:jabiz:dataset:sponsor:QbCashReward
   QbDigitalPrize: urn:jabiz:dataset:sponsor:QbDigitalPrize
+params:
+  at: { kind: { type: temporal, role: EVENT_TIME }, required: true, description: "The client's now (minute): a counter claim past its confirmBy no longer waits (S-5)" }
 results:
   waiting:  { kind: { type: numeric, precision: 9, scale: 0 } }
   store:    { kind: { type: numeric, precision: 9, scale: 0 } }
@@ -18,7 +20,8 @@ permissions: [qb.publication.write]
 -- disputes only. waiting is all of them.
 WITH s AS (
     SELECT count(*) AS n FROM {{QbRedemption}} r
-    WHERE r.{{QbRedemption.status}} = 'CLAIMED' AND r.{{QbRedemption.fulfillerId}} IS NULL),
+    WHERE r.{{QbRedemption.status}} = 'CLAIMED' AND r.{{QbRedemption.fulfillerId}} IS NULL
+      AND (r.{{QbRedemption.confirmBy}} IS NULL OR r.{{QbRedemption.confirmBy}} > CAST(:at AS timestamptz))),
 k AS (
     SELECT count(*) FILTER (WHERE k.{{QbCashReward.status}} IN ('DUE', 'OVERDUE')) AS n,
            count(*) FILTER (WHERE k.{{QbCashReward.status}} = 'DISPUTED') AS d

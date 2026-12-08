@@ -31,6 +31,7 @@ import { Progress } from './Progress'
 import { remaining } from './remaining'
 import { ShortsMenu } from './ShortsMenu'
 import { otherSite, siteOf } from './site'
+import { sponsorBackground } from '../qb/avatarColour'
 
 /** What the video mode blocks from its menu (board ⑤): the publication ("not interested"), or its Sponsor. */
 export type ShortsBlockKind = 'PUBLICATION' | 'SPONSOR'
@@ -59,7 +60,8 @@ function SponsorAvatar({ card }: { card: FeedCard }) {
   const initial = (card.sponsorCompany ?? card.sponsorName ?? card.name).trim().charAt(0).toUpperCase()
   return card.sponsorAvatar
     ? <FileImage fileId={card.sponsorAvatar} variant="w128" alt="" className="size-10 shrink-0 rounded-full object-cover" />
-    : <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/20 text-base font-bold">{initial}</span>
+    : <span aria-hidden data-testid="sponsor-initial" className={cn(sponsorBackground(card.sponsorCompany ?? card.sponsorName ?? card.name),
+      'text-qb-avatar-foreground flex size-10 shrink-0 items-center justify-center rounded-full text-base font-bold')}>{initial}</span>
 }
 
 /** The Sponsor's page, when it has one; else the same content, not a link. */

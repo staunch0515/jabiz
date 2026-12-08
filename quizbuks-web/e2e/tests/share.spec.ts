@@ -70,16 +70,11 @@ test('a visitor starts from a share link with an e-mail address only', async ({ 
   const link = linkIn(mail.text, '/auth/email-link')
   expect(link.searchParams.get('to')).toBe(`/taker/p/${shared.publicationId}`)
   await page.goto(link.pathname + link.search)
-  // A new address gives its name at the link before the account exists (Q113f-2; platform D84).
-  const finish = page.getByTestId('complete-sign-up')
-  await expect(finish).toBeVisible()
-  await page.getByTestId('complete-sign-up-name').fill('Mio')
-  await finish.locator('button[type="submit"]').click()
-
-  // A new taker: the welcome step, the same after a share link (board ㉟b, Q121f): the name given at the link, where
-  // they live, the country the browser's (en-US); the terms in effect are accepted here.
+  // A new address gives its name at the link before the account exists, on the welcome step (T3, board ㉟b; D84,
+  // D91), the same after a share link: the name, where they live, the country the browser's (en-US); the terms in
+  // effect are accepted here.
   await expect(page.getByTestId('welcome')).toBeVisible()
-  await expect(page.getByTestId('profile-name')).toHaveValue('Mio')
+  await page.getByTestId('profile-name').fill('Mio')
   await expect(page.getByTestId('profile-country')).toContainText('United States')
   await expect(page.getByTestId('profile-cities')).toBeVisible()
   await page.getByTestId('profile-terms').click()

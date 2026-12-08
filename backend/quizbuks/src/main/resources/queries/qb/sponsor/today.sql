@@ -48,7 +48,8 @@ WITH claims AS (
                 THEN min(c.{{QbPublicationCard.name}}) END AS pub_name
     FROM {{QbRedemption}} r
     JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = r.{{QbRedemption.publicationId}}
-    WHERE r.{{QbRedemption.status}} = 'CLAIMED' AND r.{{QbRedemption.fulfillerId}} IS NULL),
+    WHERE r.{{QbRedemption.status}} = 'CLAIMED' AND r.{{QbRedemption.fulfillerId}} IS NULL
+      AND (r.{{QbRedemption.confirmBy}} IS NULL OR r.{{QbRedemption.confirmBy}} > CAST(:at AS timestamptz))),
 mine AS (
     SELECT p.{{QbPublication.publicationId}} AS pid, p.{{QbPublication.status}} AS v_status,
            p.{{QbPublication.rewardMethod}} AS method,

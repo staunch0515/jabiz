@@ -32,8 +32,16 @@ class PrizeQueueIT extends PlayItSupport {
     }
 
     private List<Map<String, Object>> rows(String template, String token, Map<String, Object> params) {
-        return items(template, token, Map.of("params", params, "limit", 200));
+        Map<String, Object> given = new java.util.LinkedHashMap<>(params);
+        // S-5: the counts of claims that wait read them at the client's now.
+        if (AT_TEMPLATES.contains(template)) {
+            given.putIfAbsent("at", clock.instant().toString());
+        }
+        return items(template, token, Map.of("params", given, "limit", 200));
     }
+
+    private static final java.util.Set<String> AT_TEMPLATES = java.util.Set.of("qb.sponsor.prize-queue",
+        "qb.sponsor.prize-queue-counts", "qb.sponsor.publication-prizes", "qb.sponsor.todo", "qb.sponsor.today");
 
     private String publication(String sponsor, String name, String method) {
         Map<String, Object> overrides = new java.util.LinkedHashMap<>();
@@ -171,5 +179,37 @@ class PrizeQueueIT extends PlayItSupport {
             assertThat(number(row, "winners")).isEqualTo(2);
             assertThat(number(row, "maxWinners")).isEqualTo(1000);
         });
+    }
+
+    /**
+     * S-5 (walk 12-07: 今天 said three Takers wait at the counter while 领奖 drew the same three as 已过期): a claim past
+     * its time to confirm waits nowhere, by one condition in every count, before the job takes it back.
+     */
+    @Test
+    void aClaimPastItsTimeToConfirmWaitsOnNoPage() {
+        String sponsor = newSponsor("s-s5-lapsed");
+        allow(sponsor, RewardMethod.OFFLINE_REDEEM);
+        String token = sponsorToken(sponsor);
+        String store = publication(sponsor, "Tea at the counter", RewardMethod.OFFLINE_REDEEM);
+        Winner aki = winner("t-s5-aki", store);
+        String printed = (String) run(RedemptionProcesses.ISSUE, token, body("kind", "PRINTED")).get("redeemKey");
+        String akiPrize = prizeOf(run(RedemptionProcesses.CHECK, aki.token(), body("scannedKey", printed)));
+        run(RedemptionProcesses.CLAIM, aki.token(), body("scannedKey", printed, "redemptionId", akiPrize));
+
+        assertThat(waitingEverywhere(token, store)).containsOnly(1);
+        clock.advance(com.jabiz.quizbuks.reward.QbRewards.PRINTED_CLAIM_LIFE.plusSeconds(1));
+        assertThat(waitingEverywhere(token, store)).containsOnly(0);
+    }
+
+    /** The claims waiting, as 今天 (todo, today), the 领奖 queue and its chip, and S12's tile count them. */
+    private List<Integer> waitingEverywhere(String token, String publicationId) {
+        Map<String, Object> todo = rows("qb.sponsor.todo", token, Map.of()).getFirst();
+        Map<String, Object> today = rows("qb.sponsor.today", token, Map.of()).getFirst();
+        int todayClaims = today.get("claimsOldestAt") == null ? 0 : number(today, "claimsPublications");
+        return List.of(number(todo, "claimsToConfirm"), todayClaims,
+            number(rows("qb.sponsor.prize-queue-counts", token, Map.of()).getFirst(), "store"),
+            rows("qb.sponsor.prize-queue", token, Map.of("filter", "STORE")).size(),
+            number(rows("qb.sponsor.publication-prizes", token, Map.of("publicationId", publicationId)).getFirst(),
+                "waiting"));
     }
 }

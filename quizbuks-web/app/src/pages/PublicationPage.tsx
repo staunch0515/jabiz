@@ -18,7 +18,7 @@ import {
   cn,
 } from '@jabiz/ui'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Ban, ChevronRight, Ellipsis, EyeOff, Flag, MailWarning, UserRoundSearch } from 'lucide-react'
+import { Ban, ChevronRight, createLucideIcon, Ellipsis, EyeOff, Flag, MailWarning, UserRoundSearch } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
@@ -39,7 +39,7 @@ import { StartPageExposure } from '../exposure/ExposureWatch'
 import { queueReport } from '../exposure/reporter'
 import { toInput, usePlayback } from '../video/playback'
 import { PublicationContent } from '../qb/view/PublicationContent'
-import { useClaimHead, useHideNav } from '../frame/Header'
+import { useClaimHead, useHideNav, useHidePhoneNav } from '../frame/Header'
 import { Bone, Loading } from '../frame/Placeholder'
 import { formatKudos } from '../qb/kudos'
 import { readWallet, transferable, WALLET_QUERY } from '../wallet/api'
@@ -57,6 +57,9 @@ import { brandName } from '../become/messages'
 import { BecomeScholarFirst, notScholar, useScholarNeeded } from '../become/scholar'
 import type { OfficialView } from '../qb/view/PublicationContent'
 
+/** The official rules' document, as board ② draws it before "有奖活动规则". */
+const RulesIcon = createLucideIcon('qb-rules', [['path', { d: 'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7', key: 'r' }]])
+
 /** Whole minutes from now until a time, at least 0 (by the device's clock: a hint only). */
 export function minutesUntil(time: string | null, now: number = Date.now()): number {
   const end = time ? Date.parse(time) : NaN
@@ -64,10 +67,16 @@ export function minutesUntil(time: string | null, now: number = Date.now()): num
 }
 
 /**
- * The start (board ②: in the flow at the end of the page, full width, 52 px, a near-black pill, 17/700 "开始挑战").
- * Exported for the video mode's entry fee (Q113c), which gives its own look.
+ * The start (boards ② ②b: full width, 52 px, a near-black pill, 17/700 "开始挑战"; ㊹b ㉕b: 50 px). Exported for the
+ * video mode's entry fee (Q113c), which gives its own look.
  */
 export const START = 'bg-foreground text-background hover:bg-foreground/90 h-[52px] w-full rounded-full text-[17px] font-bold'
+
+/**
+ * The bar the start sits in (T5; boards ②b ㊹b ㉕b): stuck to the foot of the screen, white, a line on top, 12 px above
+ * the button and 24 below it (the phone's safe area added); the page's own padding at the sides.
+ */
+const START_BAR = 'bg-background sticky bottom-0 z-10 -mx-4 flex flex-col gap-2 border-t pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]'
 
 /**
  * Q88b (D-Q88-10, D-Q88-16): the start of a quiz charging an entry fee. It is paid from the Kudos that can be
@@ -114,7 +123,9 @@ export function EntryFeeStart({ fee, disabled, busy, describedBy, onStart, class
  * result, or why not now. Q121b (the requester, 2026-12): no language to choose (the start sends the page's language)
  * and no video to watch first; how much of a video was played is still sent with the start, recorded only (Q75).
  */
-function Action({ publication, country }: { publication: PublicationView; country: string | null }) {
+function Action({ publication, country, official }: { publication: PublicationView; country: string | null
+  /** ㊹b ㉕b: the platform's own quiz, whose start is 50 px. */
+  official: boolean }) {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   const { emailVerified } = useAuth()
@@ -137,6 +148,10 @@ function Action({ publication, country }: { publication: PublicationView; countr
       playback: inProgress ? null : report })
   }
 
+  const start50 = official ? cn(START, 'h-[50px]') : START
+  // The states that are one button sit in the bar at the foot; a notice (verify the email, not aimed at the caller,
+  // become a scholar first ㊹e) stays in the page's flow, where the boards draw it.
+  let bar = true
   let action
   if (mine && !inProgress) {
     action = (
@@ -148,6 +163,7 @@ function Action({ publication, country }: { publication: PublicationView; countr
       </>
     )
   } else if (!emailVerified) {
+    bar = false
     action = (
       <Alert variant="warning" data-testid="detail-verify-first">
         <MailWarning aria-hidden />
@@ -155,25 +171,27 @@ function Action({ publication, country }: { publication: PublicationView; countr
       </Alert>
     )
   } else if (!inProgress && (scholar.needed || notScholar(start.error))) {
+    bar = false
     action = <BecomeScholarFirst gate={scholar.gate} country={country} />
   } else if (inProgress) {
     action = (
-      <Button className={START} disabled={start.isPending} aria-busy={start.isPending || undefined}
+      <Button className={start50} disabled={start.isPending} aria-busy={start.isPending || undefined}
         data-testid="detail-start" onClick={begin}>
         {t('detail.continue', { count: minutesUntil(publication.myDeadline) })}
       </Button>
     )
   } else if (publication.canStart) {
     action = fee > 0
-      ? <EntryFeeStart fee={fee} disabled={start.isPending} busy={start.isPending} onStart={begin} />
+      ? <EntryFeeStart fee={fee} disabled={start.isPending} busy={start.isPending} onStart={begin} className={start50} />
       : (
-        <Button className={START} disabled={start.isPending} aria-busy={start.isPending || undefined}
+        <Button className={start50} disabled={start.isPending} aria-busy={start.isPending || undefined}
           data-testid="detail-start" onClick={begin}>
           {t('detail.start')}
         </Button>
       )
   } else if (!publication.matched) {
     // Q47: aimed at people the caller's profile does not (yet) say they are.
+    bar = false
     action = (
       <Alert data-testid="detail-not-matched">
         <UserRoundSearch aria-hidden />
@@ -186,10 +204,10 @@ function Action({ publication, country }: { publication: PublicationView; countr
       </Alert>
     )
   } else {
-    action = <Button className={START} disabled data-testid="detail-unavailable">{t('detail.unavailable')}</Button>
+    action = <Button className={start50} disabled data-testid="detail-unavailable">{t('detail.unavailable')}</Button>
   }
   return (
-    <div className="flex flex-col gap-2 pt-2 pb-8" data-testid="detail-action">
+    <div className={bar ? cn(START_BAR, official ? 'px-4' : 'px-3.5', 'mt-auto') : 'flex flex-col gap-2 pt-2 pb-8'} data-testid="detail-action" data-bar={bar || undefined}>
       {action}
       <p className="text-muted-foreground text-center text-sm empty:hidden" role="status" data-testid="detail-start-busy">
         {start.busy ? t('play.busy') : ''}
@@ -288,7 +306,7 @@ const MENU_ROW = 'flex h-14 w-full items-center gap-3 text-left text-[16px] font
 function StartPlaceholder() {
   const { t } = useTranslation(APP)
   return (
-    <Loading className="gap-3 pt-3" data-testid="detail-loading">
+    <Loading className="flex-1 gap-3 pt-3" data-testid="detail-loading">
       <div className="flex items-center gap-2">
         <Bone.Circle />
         <div className="flex flex-1 flex-col gap-1.5">
@@ -303,7 +321,7 @@ function StartPlaceholder() {
       <Skeleton className="h-[68px] w-full rounded-[16px] motion-reduce:animate-none" />
       <Skeleton className="h-10 w-full rounded-xl motion-reduce:animate-none" />
       <Skeleton className="h-10 w-full rounded-xl motion-reduce:animate-none" />
-      <div className="bg-background sticky bottom-[calc(var(--bottom-bar-height,0px)+env(safe-area-inset-bottom))] -mx-4 border-t px-4 py-3 md:bottom-0">
+      <div className={cn(START_BAR, 'px-4', 'mt-auto')}>
         <Button className={cn(START, 'bg-muted text-muted-foreground')} disabled data-testid="detail-loading-start">
           {t('detail.start')}</Button>
       </div>
@@ -381,6 +399,11 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
   const official = useOfficial(publication.data ?? null)
   // T2 (㊹b ㉕b): the platform's own quiz stands alone, without the bottom menu, as the boards draw it.
   useHideNav(publication.data?.treeOwnerKind === 'PLATFORM')
+  // T5 (② ②b draw no bottom menu): a phone shows the start page without it, the start in its bar at the screen's foot.
+  // A page that shows no publication (not found, an error, blocked, not in this region) keeps the menu as a way on.
+  const read = publication.data
+  useHidePhoneNav(publication.isPending || (!!read && (!!read.myAttemptId
+    || (!read.regionBlocked && (read.blocks ?? []).length === 0))))
   const achievementId = publication.data?.achievementId ?? null
   const holders = useQuery({ queryKey: ['qb', 'achievement-holders', achievementId],
     queryFn: () => readAchievementHolders(achievementId!), enabled: !!achievementId && !publication.data?.nodeLit,
@@ -419,7 +442,7 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
   const productList = quizProducts(products.data)
   const map = p.treeId ? mapPath(p.treeId) : null
   return (
-    <article className="flex flex-col gap-3 pt-3" aria-labelledby="detail-title" data-testid="detail">
+    <article className="flex flex-1 flex-col gap-3 pt-3" aria-labelledby="detail-title" data-testid="detail">
       {/* F-S8: blocked after starting it: the attempt stays reachable (its result, or the rest of its time). */}
       {blocks.length > 0 && <BlockedNotice item={p} blocks={blocks} />}
       {/* Q65: the home's player carries on here, its sound on from the tap that opened the page; a viewer who
@@ -454,13 +477,15 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
           // Q49a: the official rules of a quiz with a reward (Apple 5.3, Google Play's contest policy), a full row.
           // T2 (㊹b ㉕b): the platform's own quiz has no prize, so no contest rules.
           rules: (tiers.data ?? []).length > 0 && !official ? (
+            // Board ②: a green document, the words, ›, at least 48 px.
             <Link to={legalPath('CONTEST_RULES')} data-testid="detail-contest-rules"
-              className="flex h-12 items-center justify-between text-[15px]">
-              {t('contestRules')}
-              <ChevronRight aria-hidden className="text-muted-foreground size-5" />
+              className="flex min-h-12 items-center gap-2.5 text-[15px]">
+              <RulesIcon aria-hidden className="text-primary size-5 shrink-0" data-testid="detail-contest-rules-icon" />
+              <span className="flex-1">{t('contestRules')}</span>
+              <ChevronRight aria-hidden className="text-muted-foreground size-[18px] shrink-0" />
             </Link>) : undefined,
         }} />
-      <Action publication={p} country={country} />
+      <Action publication={p} country={country} official={!!official} />
     </article>
   )
 }
