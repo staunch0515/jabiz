@@ -515,7 +515,8 @@ export type TakerArea = 'home' | 'search' | 'history' | 'messages' | 'scan' | 'm
  */
 export function takerArea(page: Page, area: TakerArea) {
   if (area === 'scan') return page.locator('[data-testid="page-fab"]:visible, [data-testid="side-rail-scan"]:visible')
-  if (area === 'me') return page.locator('[data-testid="side-rail-me"]:visible')
+  // T5: the left column carries ⑭'s rows; "Me" is its 主页 row.
+  if (area === 'me') return page.locator('[data-testid="side-rail-row-me"]:visible')
   return page.locator(`[data-testid="bottom-bar-${area}"]:visible, [data-testid="side-rail-${area}"]:visible`)
 }
 

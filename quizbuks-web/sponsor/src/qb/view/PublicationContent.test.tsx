@@ -154,11 +154,51 @@ describe('the start page (Q121b, board ②)', () => {
       & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('sets every value at the right of its label, as the board (T5): the bands, how to collect, the rules', () => {
+    page()
+    for (const row of [...within(screen.getByTestId('detail-tiers')).getAllByRole('definition'),
+      ...within(screen.getByTestId('detail-rules')).getAllByRole('definition')]) {
+      expect(row).toHaveClass('text-right')
+      expect(row.parentElement).toHaveClass('justify-between', 'py-2.5', 'text-[15px]')
+    }
+    // The bands' labels in the text's colour, the rules' grey; the prize semibold, "没有奖励" grey.
+    const bands = within(screen.getByTestId('detail-tiers')).getAllByRole('term')
+    expect(bands[0]).not.toHaveClass('text-muted-foreground')
+    expect(within(screen.getByTestId('detail-rules')).getAllByRole('term')[0]).toHaveClass('text-muted-foreground')
+    expect(within(screen.getByTestId('detail-tiers')).getAllByRole('definition')[0]).toHaveClass('font-semibold')
+    expect(within(screen.getByTestId('detail-tiers')).getAllByRole('definition')[2]).toHaveClass('text-muted-foreground')
+  })
+
+  it('splits the box\'s rows by a line and draws the board\'s icons: the rays of a lit point, the medal (T5)', () => {
+    page()
+    for (const id of ['detail-outcome-prize', 'detail-outcome-skills', 'detail-outcome-achievement']) {
+      expect(screen.getByTestId(id)).toHaveClass('border-t', 'py-3')
+    }
+    expect(screen.getByTestId('detail-outcome')).toHaveClass('px-3.5', 'pt-3.5', 'pb-0.5')
+    expect(screen.getByTestId('detail-outcome-skills').querySelector('[data-icon="lit"]')).not.toBeNull()
+    expect(screen.getByTestId('detail-outcome-achievement').querySelector('[data-icon="medal"]')).not.toBeNull()
+    // The prize's second line in the box's brown; the others grey, each a link with ›.
+    expect(screen.getByTestId('detail-outcome-prize-second')).toHaveClass('text-qb-reward-foreground')
+    expect(screen.getByTestId('detail-outcome-skills-second')).toHaveClass('text-muted-foreground')
+    expect(screen.getByTestId('detail-outcome-achievement-second')).toHaveClass('text-muted-foreground')
+    // ② has its 1 px lines between the blocks.
+    expect(screen.getAllByTestId('detail-divider').length).toBeGreaterThanOrEqual(3)
+  })
+
   it('reads "–" for what only a publication sets in the console\'s preview, without the time left', () => {
     page(VIEW, { draft: true })
     expect(screen.queryByTestId('detail-left')).toBeNull()
     expect(screen.queryByTestId('detail-ends')).toBeNull()
     expect(screen.getByTestId('detail-rule-pass')).toHaveTextContent('– 分')
+  })
+
+  it('leaves out the materials and their divider when there are none, so no empty band shows (T5)', () => {
+    page({ ...VIEW, materials: [] } as unknown as PublicationView)
+    expect(screen.queryByTestId('detail-materials')).toBeNull()
+    // The time line, one divider, the reward box: dividers only between blocks that are there.
+    const dividers = within(screen.getByTestId('detail-content')).getAllByTestId('detail-divider')
+    expect(dividers).toHaveLength(2)
+    expect(dividers[0].nextElementSibling).toBe(screen.getByTestId('detail-reward'))
   })
 
   it('is accessible', async () => {
@@ -221,6 +261,20 @@ describe('the platform\'s own quiz (Q123a, boards ㊹b ㉕b)', () => {
     page({ ...OFFICIAL, litInTree: 9, nodesInTree: 12, nodeName: { zh: '成为发起方' } } as PublicationView,
       { official: words, achievementHolders: null })
     expect(screen.getByTestId('detail-outcome-skills-second')).toHaveTextContent(/^好好学习吧的技能图 · 你已点亮 9\/12$/)
+  })
+
+  it('is drawn as ㊹b: no lines between the blocks, the intro 15 px, the open line and "没有奖励" 13, rules 14.5 (T5)', () => {
+    page(OFFICIAL, { official: WORDS, achievementHolders: null })
+    expect(screen.queryByTestId('detail-divider')).toBeNull()
+    expect(screen.getByTestId('detail-intro')).toHaveClass('[&_.markdown-view]:text-[15px]')
+    expect(screen.getByTestId('detail-time')).toHaveClass('text-[13px]')
+    expect(screen.getByTestId('detail-no-reward')).toHaveClass('text-[13px]')
+    for (const value of within(screen.getByTestId('detail-rules')).getAllByRole('definition')) {
+      expect(value).toHaveClass('text-right')
+      expect(value.parentElement).toHaveClass('text-[14.5px]', 'justify-between')
+    }
+    // The achievement's pale-gold circle holds the medal.
+    expect(screen.getByTestId('detail-outcome-achievement').querySelector('.lucide-qb-medal')).not.toBeNull()
   })
 
   it('leaves the gate out once the node is lit', () => {
