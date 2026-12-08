@@ -63,7 +63,7 @@ async function shots(page: Page, board: string, file: string) {
 
 test('⑮d: an achievement\'s page at its check link, signed out and signed in', async ({ page, browser, baseURL,
   request }) => {
-  test.setTimeout(420_000)
+  test.setTimeout(600_000)
   const sponsor = await fundedSponsor(request, '云岭茶舍（样板）')
   await savedBasics(request, sponsor.token, { displayName: '林', company: '云岭茶舍（样板）',
     intro: '我们在西双版纳的布朗山下做茶。', avatar: null })

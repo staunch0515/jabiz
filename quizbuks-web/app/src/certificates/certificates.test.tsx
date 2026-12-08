@@ -600,6 +600,10 @@ describe('an achievement\'s public page as the boards BadgePublic and BadgePubli
     const page = await screen.findByTestId('badge-page')
     expect(within(page).getByRole('heading', { level: 1 })).toHaveTextContent('古树茶寻访者')
     expect(screen.getByTestId('badge-holder')).toHaveTextContent('账号 B · 2026年12月2日得到')
+    // The name issued on the certificate (the template's frozen holderName), shown with its initial only, never a photo.
+    expect(screen.getByTestId('badge-holder-initial')).toHaveTextContent('账')
+    expect(within(screen.getByTestId('badge-holder-line')).queryByRole('img')).toBeNull()
+    expect(screen.getByTestId('badge-holder-line').querySelector('img')).toBeNull()
     expect(await screen.findByTestId('badge-how-node')).toHaveTextContent('点亮「茶山」的「古茶树」')
     const issuer = screen.getByTestId('badge-issuer')
     expect(issuer).toHaveTextContent('云岭茶舍（样板）颁发这个成就')

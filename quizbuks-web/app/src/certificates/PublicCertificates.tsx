@@ -244,8 +244,9 @@ function BadgePage({ verifyKey, certificate: c }: { verifyKey: string; certifica
           <CertificateIcon className="size-[52px]" />
         </span>
         <h1 className="mt-1 text-[24px] font-extrabold" data-testid="badge-name">{name}</h1>
-        <div className="flex items-center gap-2">
-          <span aria-hidden className={cn(initialBackground(holder), 'text-qb-avatar-foreground flex size-[22px]',
+        {/* The name as issued on the certificate, with its initial only: never the holder's photo or current name. */}
+        <div className="flex items-center gap-2" data-testid="badge-holder-line">
+          <span aria-hidden data-testid="badge-holder-initial" className={cn(initialBackground(holder), 'text-qb-avatar-foreground flex size-[22px]',
             'items-center justify-center rounded-full text-[11px] font-bold')}>{Array.from(holder)[0] ?? ''}</span>
           <span className="text-muted-foreground text-[14px]" data-testid="badge-holder">
             {t('certificates.badge.gotOn', { name: holder, date: formatDay(c.heldFrom, language) })}</span>
@@ -270,7 +271,7 @@ function BadgePage({ verifyKey, certificate: c }: { verifyKey: string; certifica
           )}
         </section>
       )}
-      <section className="bg-muted mx-4 mt-5 flex items-center gap-3 rounded-xl px-3.5 py-3" data-testid="badge-record">
+      <section className="bg-muted mx-4 mt-5 flex items-center gap-3 rounded-[12px] px-3.5 py-3" data-testid="badge-record">
         <ShieldCheck aria-hidden className="text-primary size-[22px] shrink-0" />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-[14px] font-bold">{t('certificates.badge.recorded')}</span>
