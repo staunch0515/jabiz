@@ -59,6 +59,7 @@ import { prizeNamed } from '../qb/view/prize'
 import { SponsorMore } from './result/SponsorMore'
 import { resultPublication } from './resultPublication'
 import { openReviewFromResult } from './ReviewPage'
+import { sponsorBackground } from '../qb/avatarColour'
 import { OUTLINE_PILL } from '../share/site/style'
 
 /** How often the page asks again while the server finishes an attempt whose time ran out. */
@@ -643,7 +644,8 @@ function ShareButton({ publicationId, name }: { publicationId: string; name: str
 function LeadAvatar({ avatar, name }: { avatar: string | null; name: string }) {
   return avatar
     ? <LazyImage fileId={avatar} variant="w128" alt="" className="size-full object-cover" />
-    : <span aria-hidden className="bg-accent text-accent-foreground flex size-full items-center justify-center text-xl font-bold">
+    : <span aria-hidden data-testid="sponsor-initial"
+      className={cn(sponsorBackground(name), 'text-qb-avatar-foreground flex size-full items-center justify-center text-xl font-bold')}>
       {name.trim().charAt(0).toUpperCase()}
     </span>
 }

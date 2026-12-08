@@ -1,14 +1,11 @@
 import { BottomBar, cn, EnvironmentBadge, Fab, type BottomBarItem } from '@jabiz/ui'
-import { useAuth } from '@jabiz/client'
-import { Ellipsis, QrCode } from 'lucide-react'
+import { QrCode } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useConversationsUnread, useUnread } from '../inbox/useUnread'
 import { APP } from '../messages'
-import { PROFILE_QUERY } from '../pages/ProfileForm'
 import { SearchForm } from '../pages/SearchPage'
-import { readMyProfile } from '../qb/api'
 import { BrandMark } from '../qb/Illustrations'
 import { formatKudos } from '../qb/kudos'
 import { legalPath } from '../qb/legal'
@@ -17,12 +14,12 @@ import { QB } from '../qb/messages'
 import { Link, useLocation } from '../qb/router'
 import { badgeText } from '../inbox/api'
 import { isFirstLevel } from './AreaHeader'
-import { AREA_TABS, areaOf, BOTTOM_AREAS, MY_PASSES_PATH, PRIZES_PATH, routeOf, SETTINGS_ROW, type Area, type AreaKey } from './areas'
-import { DrawerProvider, useKudosAtHand } from './Drawer'
+import { AREA_TABS, areaOf, BOTTOM_AREAS, DRAWER_ROWS, MY_PASSES_PATH, PRIZES_PATH, routeOf, type Area, type AreaKey, type MeRow } from './areas'
+import { DrawerHead, DrawerMore, DrawerProvider, useDrawer, useDrawerFacts } from './Drawer'
 import { Avatar } from '../avatar/Avatar'
 import { FabScanIcon, GiftIcon } from './icons'
 import { FrameLink } from './FrameLink'
-import { HeadsProvider, useChromeOffset, useNavHidden } from './Header'
+import { HeadsProvider, useChromeOffset, useNavHidden, usePhoneNavHidden } from './Header'
 import { chromeOpacity } from './scrollChrome'
 import { xspecVariables } from './xspec'
 import { PRIZES_QUERY, readPrizes, useOpenPrizes, type Prize } from './prizes'
@@ -134,49 +131,74 @@ function RailEntry({ area, label, active, count, name, testId }: {
   )
 }
 
+/** Whether the screen is the wide one (the platform's `md`), where the left column shows: its own reads wait for it. */
+function useWide(): boolean {
+  const query = '(min-width: 48rem)'
+  const [wide, setWide] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(query).matches)
+  useEffect(() => {
+    const media = window.matchMedia?.(query)
+    if (!media) return
+    const update = () => setWide(media.matches)
+    update()
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
+  return wide
+}
+
 /**
- * The account at the foot of the left column (the prototype's Desktop): the initial, and from `xl` on the name, the
- * Kudos at hand and the "more" mark; it leads to the taker's page.
+ * The row of ⑭ the page shown belongs to: the one whose address is the longest start of the page's; the account's
+ * parts under `/account/` (profile, security, blocks …) are reached from 设置, so they mark it. None outside the rows.
  */
-function RailAccount() {
+export function currentDrawerRow(path: string): string | null {
+  let best: MeRow | null = null
+  for (const row of DRAWER_ROWS) {
+    if ((path === row.path || path.startsWith(`${row.path}/`)) && (!best || row.path.length > best.path.length)) best = row
+  }
+  if (best?.key === 'me' && path !== best.path) return 'settings'
+  return best?.key ?? null
+}
+
+/**
+ * The foot of the left column of a middle width (icons alone, T5): the initial, which opens ⑭'s drawer, where the
+ * header's numbers, the short rows and signing out are (they have no icons to show in a column this narrow).
+ */
+function RailDrawerOpener() {
   const { t } = useTranslation(APP)
-  const { email } = useAuth()
-  const profile = useQuery({ queryKey: PROFILE_QUERY, queryFn: readMyProfile })
-  const kudos = useKudosAtHand()
-  const name = profile.data?.displayName || email || ''
+  const drawer = useDrawer()
   return (
-    <FrameLink to={areaOf('me').path} aria-label={t('frame.drawer.items.home')} data-testid="side-rail-account"
-      className="hover:bg-accent focus-visible:ring-ring flex items-center gap-3 rounded-full p-(--x-rail-pill-inset) text-left outline-none focus-visible:ring-2">
+    <button type="button" aria-label={t('frame.heads.avatar')} aria-haspopup="dialog" aria-expanded={drawer?.open ?? false}
+      data-testid="side-rail-account" onClick={() => drawer?.setOpen(true)}
+      className="hover:bg-accent focus-visible:ring-ring flex items-center rounded-full p-(--x-rail-pill-inset) outline-none focus-visible:ring-2">
       <Avatar className="size-10 text-[15px]" />
-      <span className="hidden min-w-0 flex-1 flex-col xl:flex">
-        <span className="truncate text-[15px] leading-5 font-bold">{name}</span>
-        {kudos !== undefined && (
-          <span className="text-muted-foreground truncate text-[15px] leading-5">{kudos} {t('me.numbers.kudos')}</span>
-        )}
-      </span>
-      <Ellipsis aria-hidden className="hidden size-[19px] shrink-0 xl:block" />
-    </FrameLink>
+    </button>
   )
 }
 
 /**
- * The left column of a wide screen (Q113 §9.1 "宽屏", §5): the mark, the four areas, scanning as the main button and
- * the account at the foot; icons alone from `md`, 275 px with the names from `xl`. Sticky, so that the page scrolls
- * beside it (F-F4 decision 1: the app's own lines, not the platform's `AppShell`).
+ * The left column of a wide screen (Q113 §9.1 "宽屏", §5; T5): the mark, the four areas and scanning as the main
+ * button, then what the drawer ⑭ holds, as ⑭ draws it: its header (the initial, the name, when the taker joined and
+ * the three numbers), its seven rows, a divider, its short rows and signing out at the foot. Icons alone from `md`
+ * (the header, the short rows and signing out are then the drawer's, opened by the initial at the foot), 275 px with
+ * the names from `xl`. Sticky, scrolling on its own when the window is shorter (F-F4 decision 1: the app's own lines,
+ * not the platform's `AppShell`).
  */
 function SideRail({ badges }: { badges: Badges }) {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   const current = useCurrentArea()
+  const { path } = useLocation()
   const nameOf = useBadgedName(badges)
+  const facts = useDrawerFacts(useWide())
+  const drawerRow = currentDrawerRow(path)
   const scan = areaOf('scan')
   const ScanIcon = scan.icon
   return (
     <nav aria-label={t('frame.sideNav')} data-testid="side-rail"
-      className={cn('sticky top-0 hidden h-dvh shrink-0 flex-col items-center px-2 py-1 md:order-first md:flex',
+      className={cn('sticky top-0 hidden h-dvh shrink-0 flex-col items-center overflow-y-auto overscroll-contain px-2 py-1 md:order-first md:flex',
         'w-(--x-rail-compact) xl:w-(--x-rail) xl:items-stretch')}>
       <Link to="/" aria-label={tQb('brand')} data-testid="side-rail-mark"
-        className="hover:bg-accent focus-visible:ring-ring flex size-(--x-rail-mark) items-center justify-center rounded-full outline-none focus-visible:ring-2">
+        className="hover:bg-accent focus-visible:ring-ring flex size-(--x-rail-mark) shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2">
         <BrandMark className="size-(--x-avatar)" />
       </Link>
       <ul className="flex flex-col">
@@ -184,19 +206,32 @@ function SideRail({ badges }: { badges: Badges }) {
           <RailEntry key={area.key} area={area} label={t(`frame.areas.${area.key}`)} active={area.key === current}
             count={badges[area.key]} name={nameOf(area.key)} testId={`side-rail-${area.key}`} />
         ))}
-        <RailEntry area={areaOf('me')} label={t('frame.drawer.items.home')} active={current === 'me'} testId="side-rail-me" />
-        <RailEntry area={SETTINGS_ROW} label={t(SETTINGS_ROW.title)} active={false} testId="side-rail-settings" />
       </ul>
       <FrameLink to={scan.path} aria-label={t('frame.areas.scan')} data-testid="side-rail-scan"
-        className={cn('bg-foreground text-background focus-visible:ring-ring mt-4 flex items-center justify-center rounded-full outline-none',
+        className={cn('bg-foreground text-background focus-visible:ring-ring mt-4 flex shrink-0 items-center justify-center rounded-full outline-none',
           'focus-visible:ring-2 focus-visible:ring-offset-2 hover:opacity-90',
           'size-(--x-rail-button-height) xl:h-(--x-rail-button-height) xl:w-(--x-rail-button-width)',
           'text-(length:--x-rail-button-text) font-bold')}>
         <ScanIcon aria-hidden className="size-6 xl:hidden" />
         <span aria-hidden className="hidden xl:inline">{t('frame.areas.scan')}</span>
       </FrameLink>
-      <div className="mt-auto py-3">
-        <RailAccount />
+      {/* ⑭'s header, from xl on (a middle width opens the drawer for it). */}
+      <div className="mt-6 hidden flex-col gap-2 px-(--x-rail-pill-inset) xl:flex" data-testid="side-rail-head">
+        <DrawerHead facts={facts} testPrefix="side-rail" />
+      </div>
+      {/* ⑭'s seven rows, in its order and words, as rows of the column. */}
+      <ul className="mt-2 flex flex-col" aria-label={t('frame.drawer.title')} data-testid="side-rail-rows">
+        {DRAWER_ROWS.map((row) => (
+          <RailEntry key={row.key} area={row} label={row.ns === 'qb' ? tQb(row.title) : t(row.title)}
+            active={drawerRow === row.key} testId={`side-rail-row-${row.key}`} />
+        ))}
+      </ul>
+      <div className="hidden min-h-max flex-1 flex-col pb-3 xl:flex" data-testid="side-rail-more">
+        <div aria-hidden className="mx-(--x-rail-pill-inset) my-2.5 border-t" />
+        <DrawerMore facts={facts} testPrefix="side-rail" inset="rounded-full px-(--x-rail-pill-inset)" />
+      </div>
+      <div className="mt-auto shrink-0 py-3 xl:hidden">
+        <RailDrawerOpener />
       </div>
     </nav>
   )
@@ -319,6 +354,9 @@ export function AppFrame({ nav, bottomMenu = true, children }: {
 function FrameBody({ nav: wanted, bottomMenu, children }: { nav: boolean; bottomMenu: boolean; children: ReactNode }) {
   const hidden = useNavHidden()
   const nav = wanted && !hidden
+  // T5 (② ②b): a page a phone shows without the bottom menu and the scan button; the wide screen's columns stay.
+  const phoneHidden = usePhoneNavHidden()
+  const phoneNav = nav && !phoneHidden
   const { path, search } = useLocation()
   const queryClient = useQueryClient()
   const content = useRef<HTMLDivElement>(null)
@@ -339,7 +377,7 @@ function FrameBody({ nav: wanted, bottomMenu, children }: { nav: boolean; bottom
     <div style={xspecVariables()} data-slot="x-frame"
       className={cn('flex min-h-full justify-center',
         // Without the bottom menu there is no room to keep for it (the sticky feet of ㊹b ㊹c sit on the screen's edge).
-        nav && bottomMenu ? '[--bottom-bar-offset:calc(var(--bottom-bar-icons-height)+1px)]' : '[--bottom-bar-offset:0px]')}>
+        phoneNav && bottomMenu ? '[--bottom-bar-offset:calc(var(--bottom-bar-icons-height)+1px)]' : '[--bottom-bar-offset:0px]')}>
       {/* A test system's mark (platform 17zz27): a corner badge, clear of the bottom menu and the floating
           button of a phone and of the left column of a wide screen. */}
       <EnvironmentBadge className={nav
@@ -352,8 +390,8 @@ function FrameBody({ nav: wanted, bottomMenu, children }: { nav: boolean; bottom
       </div>
       {nav && <SideRail badges={badges} />}
       {nav && <Aside />}
-      {nav && bottomMenu && <BottomMenu badges={badges} />}
-      {nav && isFirstLevel(path) && <ScanButton />}
+      {phoneNav && bottomMenu && <BottomMenu badges={badges} />}
+      {phoneNav && isFirstLevel(path) && <ScanButton />}
     </div>
   )
 }

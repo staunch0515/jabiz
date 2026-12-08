@@ -88,7 +88,10 @@ async function choose(page: Page, text: string) {
   await saved
 }
 
-/** Q121b (board ②): the start page is one page, no tabs; the start is in the flow after the rules, above the bottom menu. */
+/**
+ * Q121b (board ②, v233): the start page is one page, no tabs; 开始挑战 sits in a bar fixed at the bottom of the screen
+ * (no bottom menu on this page), and at the end of the page it follows the rules.
+ */
 test('a publication opens as one page: the materials, what passing brings, the rules, then the start', async ({
   page,
   request,
@@ -102,16 +105,20 @@ test('a publication opens as one page: the materials, what passing brings, the r
   await expect(page.getByTestId('home')).toBeVisible()
   await openFromFeed(page, seeded.name)
   await expect(page.getByTestId('detail-tabs')).toHaveCount(0)
-  await expect(page.getByTestId('detail-start-bar')).toHaveCount(0)
-  // At the end of the page the start follows the rules and is clear of the bottom menu.
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
   const start = page.getByTestId('detail-start')
+  // The bar is at the foot of the screen from the first look, and the bottom menu is not shown on this page.
+  await expect(page.getByTestId('detail-action')).toHaveAttribute('data-bar', 'true')
+  await expect(start).toBeInViewport()
+  await expect(page.getByTestId('bottom-bar-home')).toBeHidden()
+  const bottom = async () => { const box = (await start.boundingBox())!; return box.y + box.height }
+  expect(await bottom(), 'the start is at the foot of the screen').toBeGreaterThan(640 - 120)
+  // At the end of the page the start follows the rules.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
   await expect(start).toBeInViewport()
   const rules = (await page.getByTestId('detail-rules-section').boundingBox())!
   const startBox = (await start.boundingBox())!
   expect(rules.y + rules.height).toBeLessThanOrEqual(startBox.y + 1)
-  const bar = await page.getByTestId('bottom-bar-home').boundingBox()
-  if (bar) expect(startBox.y + startBox.height, 'the start is above the bottom menu').toBeLessThanOrEqual(bar.y + 1)
+  expect(startBox.y + startBox.height, 'the start stays on the screen').toBeLessThanOrEqual(640)
   // Back leaves the page: to the search's results it was opened from (Q113a-2).
   await page.goBack()
   await expect(page.getByTestId('search-results')).toBeVisible()

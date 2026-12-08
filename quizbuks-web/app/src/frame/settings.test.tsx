@@ -56,8 +56,8 @@ describe('the settings (Q113d-2)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Blocks and topics' })).toBeInTheDocument()
     expect(screen.getByTestId('account-blocks')).toBeInTheDocument()
     expect(screen.getByTestId('account-topics')).toBeInTheDocument()
-    // "Me" is the drawer's (Q113 §9.2): the left column of a wide screen marks it.
-    expect(screen.getByTestId('side-rail-me')).toHaveAttribute('aria-current', 'page')
+    // T5: the left column of a wide screen carries ⑭'s rows and marks the one the page belongs to.
+    expect(screen.getByTestId('side-rail-row-settings')).toHaveAttribute('aria-current', 'page')
     await expectAccessible()
   })
 })

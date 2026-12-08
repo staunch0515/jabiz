@@ -347,7 +347,9 @@ function SignedIn({ path }: { path: string }) {
         item?.page === 'result' && 'flex-1 pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom))]',
         becoming && 'flex-1 pb-0',
         // Board ㉟b (signed in): the checkbox and 开始 in a bar at the bottom of the screen, with its top line.
-        path === WELCOME && 'flex-1 pb-0')}>
+        path === WELCOME && 'flex-1 pb-0',
+        // T5 (②b ㊹b ㉕b): a start page fills the screen; its start sits in a bar at the foot, with the bar's own padding.
+        item?.page === 'p' && 'flex-1 pb-0 md:pb-0')}>
         <OfflineBanner />
         {/* 2026-11-28: a new version is a pill under the header (x.com's "Show new posts"), not a band. */}
         <UpdatePill />

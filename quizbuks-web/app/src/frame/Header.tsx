@@ -79,15 +79,40 @@ export function HeadsProvider({ children }: { children: ReactNode }) {
     return () => setNavClaims((n) => n - 1)
   }, [])
   const noNav = useMemo(() => ({ hidden: navClaims > 0, claim: hideNav }), [navClaims, hideNav])
+  const [phoneClaims, setPhoneClaims] = useState(0)
+  const hidePhoneNav = useCallback(() => {
+    setPhoneClaims((n) => n + 1)
+    return () => setPhoneClaims((n) => n - 1)
+  }, [])
+  const noPhoneNav = useMemo(() => ({ hidden: phoneClaims > 0, claim: hidePhoneNav }), [phoneClaims, hidePhoneNav])
   return (
     <ChromeOffset.Provider value={offset}>
-      <OwnHead.Provider value={own}><NoNav.Provider value={noNav}>{children}</NoNav.Provider></OwnHead.Provider>
+      <OwnHead.Provider value={own}><NoNav.Provider value={noNav}>
+        <NoPhoneNav.Provider value={noPhoneNav}>{children}</NoPhoneNav.Provider>
+      </NoNav.Provider></OwnHead.Provider>
     </ChromeOffset.Provider>
   )
 }
 
 /** Whether the page shown stands without the app's navigation (T2: the official quiz's pages, ㊹b ㊹c). */
 const NoNav = createContext<{ hidden: boolean; claim: () => () => void }>({ hidden: false, claim: () => () => {} })
+
+/** Whether the page shown leaves out a phone's bottom menu and scan button only (T5: the start page ②). */
+const NoPhoneNav = createContext<{ hidden: boolean; claim: () => () => void }>({ hidden: false, claim: () => () => {} })
+
+/** Whether the page shown asked to stand without a phone's bottom menu (the wide screen's columns stay). */
+export function usePhoneNavHidden(): boolean {
+  return useContext(NoPhoneNav).hidden
+}
+
+/**
+ * A page that a phone shows without its bottom menu and scan button, the wide screen's columns kept (T5: boards ② and
+ * ②b draw no bottom menu, the home ① does; the start sits in a bar at the screen's foot instead).
+ */
+export function useHidePhoneNav(when = true) {
+  const { claim } = useContext(NoPhoneNav)
+  useLayoutEffect(() => (when ? claim() : undefined), [claim, when])
+}
 
 /** Whether the page shown asked to stand without the bottom menu and the side columns. */
 export function useNavHidden(): boolean {

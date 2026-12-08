@@ -2,7 +2,6 @@ import { MAIL_LINK_PAGES } from '@jabiz/ui'
 import {
   Award,
   CircleHelp,
-  Coins,
   FileText,
   Gift,
   IdCard,
@@ -201,7 +200,7 @@ export const ME_OWNED: readonly MeRow[] = [
     hint: 'account.hints.certificates' },
   { key: 'maps', path: MAPS_PATH, icon: Network, title: 'maps.menu', hint: 'maps.menuHint' },
   { key: 'referrals', path: REFERRALS_PATH, icon: UserRoundPlus, title: 'referral.mine' },
-  { key: 'kudos', path: WALLET_PATH, icon: Coins, title: 'me.rows.kudos', hint: 'me.rows.kudosHint' },
+  { key: 'kudos', path: WALLET_PATH, icon: KudosIcon, title: 'me.rows.kudos', hint: 'me.rows.kudosHint' },
 ]
 
 /**
