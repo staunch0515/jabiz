@@ -10,6 +10,7 @@ import { TitleLead } from '../../frame/PageLead'
 import { APP } from '../../messages'
 import { Link } from '../../qb/router'
 import { monthDay } from '../result/model'
+import { emphasized, NOTICE_LINES } from './noticeLine'
 import { WALLET_PATH } from '../../wallet/api'
 import './authTexts'
 import './messages'
@@ -86,7 +87,11 @@ export function DeletionPart() {
           {notices.length > 0 && (
             <div role="note" className="bg-qb-reward/15 mt-[18px] flex flex-col gap-1 rounded-[12px] px-3.5 py-3 text-sm leading-relaxed"
               data-testid="deletion-notices">
-              {notices.map((notice) => <p key={notice.code} data-testid="deletion-notice">{notice.message}</p>)}
+              {notices.map((notice) => {
+                const line = notice.code ? NOTICE_LINES[notice.code] : undefined
+                return <p key={notice.code} data-testid="deletion-notice">
+                  {emphasized(notice.message ?? '', line && t(`set.deletion.noticeLines.${line}`))}</p>
+              })}
             </div>
           )}
         </>

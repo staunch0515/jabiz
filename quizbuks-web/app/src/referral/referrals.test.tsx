@@ -148,6 +148,14 @@ describe('share (Q123b, ⑳ ⑳b ⑳c)', () => {
     await expectAccessible()
   })
 
+  it('⑳b: a deadline in another year has its year, as ⑪ writes it (#955 check)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-08T05:00:00Z') })
+    server({ view: { ...VIEW, redeem: { ...VIEW.redeem, expiresAt: '2027-01-06T05:00:00Z' } } })
+    window.history.replaceState(null, '', '/referral/r1')
+    render(<App />)
+    expect(await screen.findByTestId('referral-reward-status')).toHaveTextContent('还剩 29 天 · 2027年1月6日截止')
+  })
+
   it('⑳b: the quiz, the prize to collect, how long is left, 出示领奖码 and where', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-02T05:00:00Z') })
     server()

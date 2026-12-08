@@ -20,6 +20,7 @@ import { LazyImage } from '../qb/view/LazyImage'
 import { formatPrice } from '../qb/products'
 import { prizeName } from '../qb/view/timeLeft'
 import { CashReward, DigitalPrize, type Outcome } from '../pages/ResultPage'
+import { dayText } from '../frame/days'
 import { daysLeft, monthDay } from '../pages/result/model'
 import { postUrl } from '../share/SharePostButton'
 import { sharePath } from '../share/share'
@@ -270,7 +271,9 @@ function RedeemReward({ r, sponsor }: { r: ReferralView; sponsor: string }) {
   const status = redeem?.status ?? 'DUE'
   const left = status === 'DUE' || status === 'CLAIMED' ? daysLeft(redeem?.expiresAt, new Date()) : null
   const state = left !== null
-    ? t('result.deadline', { count: left, date: monthDay(redeem?.expiresAt, language) })
+    // As ⑪ writes it: the year only when it is not this year ("2027年1月6日截止").
+    ? t('result.deadline', { count: left, date: redeem?.expiresAt
+      ? dayText(redeem.expiresAt, new Date().toISOString(), language, monthDay(redeem.expiresAt, language)) : '' })
     : status === 'REDEEMED' && redeem?.redeemedAt ? t('referral.page.collected', { date: monthDay(redeem.redeemedAt, language) })
       : status === 'EXPIRED' && redeem?.expiresAt ? t('referral.page.expired', { date: monthDay(redeem.expiresAt, language) })
         : t(`result.redeemState.${status}`)

@@ -3,11 +3,15 @@ import { expectAccessible } from '@jabiz/ui/testing'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import App from '../../App'
 import '../../messages'
 import { BRAND } from '../../qb/brand'
 import { frameServer, json } from '../../test/frameServer'
 import { fixDay } from '../../test/fixedDay'
+import { accountMessages } from './messages'
+import { emphasized, NOTICE_LINES } from './noticeLine'
 
 // The dates these rows show hold on one day, not on the day the tests run (Q123d).
 fixDay()
@@ -354,6 +358,9 @@ describe('㉖b ㉖c Deleting the account', () => {
     const notices = await screen.findByTestId('deletion-notices')
     expect(notices).toHaveAttribute('role', 'note')
     expect(texts(within(notices).getAllByTestId('deletion-notice'))).toEqual([NOTICE.message])
+    // The board's figures in bold, the rest plain.
+    expect(texts(within(notices).getAllByText((_, element) => element?.tagName === 'B')))
+      .toEqual(['120 平台支付学分', '1 份待领的奖品'])
     const page = screen.getByTestId('account-delete-page')
     // Walk 12-08: no checklist, no "请确认", no second paragraph about the fourteen days.
     expect(within(page).queryByRole('checkbox')).toBeNull()
@@ -383,5 +390,27 @@ describe('㉖b ㉖c Deleting the account', () => {
     expect(screen.queryByTestId('deletion-erased')).toBeNull()
     expect(screen.queryByTestId('deletion-wallet')).toBeNull()
     await expectAccessible()
+  })
+})
+
+describe('㉖b the notices\' bold figures', () => {
+  // The page's copies of the server's sentences, with the figures marked: word for word the server's messages.
+  const properties = (language: string) => Object.fromEntries(readFileSync(join(__dirname,
+    `../../../../../backend/quizbuks/src/main/resources/messages_${language}.properties`), 'utf8').split('\n')
+    .filter((line) => line.startsWith('erasure.notice.qb.')).map((line) => [line.slice(0, line.indexOf('=')),
+      line.slice(line.indexOf('=') + 1)]))
+
+  it('are the server\'s sentences, word for word, in every language', () => {
+    for (const language of ['en', 'zh', 'ja'] as const) {
+      const lines = (accountMessages[language] as { set: { deletion: { noticeLines: Record<string, string> } } })
+        .set.deletion.noticeLines
+      for (const [code, name] of Object.entries(NOTICE_LINES)) {
+        expect(lines[name].replace(/<\/?b>/g, ''), `${language} ${code}`).toBe(properties(language)[`erasure.notice.${code}`])
+      }
+    }
+  })
+
+  it('leave a sentence that does not read as its copy as it is', () => {
+    expect(emphasized('别的说法 120', '你还有 <b>{balance} 平台支付学分</b>。')).toBe('别的说法 120')
   })
 })

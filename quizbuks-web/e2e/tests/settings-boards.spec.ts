@@ -129,6 +129,7 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
     await expect(page.getByTestId('deletion-lead')).toBeVisible()
     await expect(page.getByTestId('deletion-notice')).toHaveText(
       '你还有 120 平台支付学分和 1 份待领的奖品。删除后就不能再转出或领取。')
+    await expect(page.getByTestId('deletion-notice').locator('b')).toHaveText(['120 平台支付学分', '1 份待领的奖品'])
     // Walk 12-08: no checklist and no second paragraph about the fourteen days.
     await expect(page.getByTestId('account-delete-page').getByRole('checkbox')).toHaveCount(0)
     await expect(page.getByTestId('account-delete-page')).not.toContainText('你可以申请删除账号')
@@ -241,7 +242,11 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
     await shot(page, '㉚b Unsubscribe, undone', '30b-unsubscribe-restored-390.png')
 
     await page.goto('/taker/auth/account-deletion')
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    const title = page.locator('[data-slot="entry-title"]')
+    await expect(title).toHaveText(/^删除.+的账号$/)
+    // The board's title, 26 px on one line (#955 check: not "号" alone on the second).
+    await expect(title).toHaveCSS('font-size', '26px')
+    expect((await title.boundingBox())!.height).toBeLessThan(26 * 1.3 * 1.5)
     for (const appearance of ['light', 'dark'] as const) {
       await setAppearance(page, appearance)
       await setDark(page, appearance === 'dark')

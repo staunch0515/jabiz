@@ -89,6 +89,8 @@ const en = {
       erased: 'Deleted', erasedItems: ['Your name, picture, email, where you live, your answers in your profile', 'Your answers to Sponsors, your bank account', 'Your signed-in devices and passkeys'],
       kept: 'Kept (without your name)', keptItems: ['The quizzes you answered and your results, which Sponsors\' statistics still use', 'Records the law requires us to keep, such as Kudos and transfers'],
       wallet: 'Transfer Kudos first',
+      
+      noticeLines: { kudosLeft: 'You still have <b>{balance} platform-paid Kudos</b>. Once the account is deleted, they can no longer be transferred.', kudosAndRewardsLeft: 'You still have <b>{balance} platform-paid Kudos</b> and <b>{count} prizes to collect</b>. Once the account is deleted, they can no longer be transferred or collected.' },
       pendingTitle: 'Account deleted on {{date}}', pendingSince: 'Asked on {{date}}. Until then the account works as usual.', pendingNote: 'Withdrawing changes nothing. We mailed you too; the mail can withdraw it as well.',
     },
   },
@@ -178,6 +180,8 @@ const zh: typeof en = {
       erased: '会删掉', erasedItems: ['名字、头像、邮箱、所在地、资料里的回答', '给发起方的回答、银行账户', '登录的设备和通行密钥'],
       kept: '会留下（不带名字）', keptItems: ['答过的题和成绩，发起方的统计还要用', '法律要求保存的记录，比如学分和转出的记录'],
       wallet: '先去转出学分',
+      
+      noticeLines: { kudosLeft: '你还有 <b>{balance} 平台支付学分</b>。删除后就不能再转出。', kudosAndRewardsLeft: '你还有 <b>{balance} 平台支付学分</b>和 <b>{count} 份待领的奖品</b>。删除后就不能再转出或领取。' },
       pendingTitle: '账号将在 {{date}} 删除', pendingSince: '{{date}}申请。在那之前账号照常能用。', pendingNote: '撤回后什么都不会变。我们也发了邮件，邮件里同样可以撤回。',
     },
   },
@@ -267,12 +271,16 @@ const ja: typeof en = {
       erased: '削除するもの', erasedItems: ['名前、アイコン、メールアドレス、住んでいる場所、プロフィールの回答', '主催者への回答、銀行口座', 'ログイン中の端末とパスキー'],
       kept: '残るもの（名前なし）', keptItems: ['回答したクイズと成績（主催者の統計に使われます）', '法律で保存が必要な記録（クドスや出金の記録など）'],
       wallet: '先にクドスを出金する',
+      
+      noticeLines: { kudosLeft: 'プラットフォーム支払いのクドスが <b>{balance}</b> 残っています。削除すると出金できなくなります。', kudosAndRewardsLeft: 'プラットフォーム支払いのクドスが <b>{balance}</b>、受け取っていない賞品が <b>{count} 個</b>残っています。削除すると出金も受け取りもできなくなります。' },
       pendingTitle: '{{date}} にアカウントを削除します', pendingSince: '{{date}}に申請しました。それまではふだんどおり使えます。', pendingNote: '取り消しても何も変わりません。メールもお送りしました。メールからも取り消せます。',
     },
   },
 }
 
-addMessages(APP, { en, zh, ja })
+/** The texts of the account pages, for the tests that compare them with the server's. */
+export const accountMessages = { en, zh, ja }
+addMessages(APP, accountMessages)
 
 // What the pages say beyond the boards' fixed texts: the device of a session or sign-in, "today" and "yesterday", and
 // the titles of the sheets the rows open.

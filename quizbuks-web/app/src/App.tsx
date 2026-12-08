@@ -624,12 +624,15 @@ function Routes() {
 
 /** The takers' app (docs/quizbuks/plans/QP-pages.md): an application's own SPA and PWA on the platform's packages. */
 /**
- * ㉖d (walk 12-08): the board's button that sends the deletion's mail is red, as the request's button on ㉖b; the
- * block's own is the page's main button (near black). Only on that page.
+ * ㉖d (walk 12-08): the board's button that sends the deletion's mail is red, as the request's button on ㉖b (the
+ * block's own is the page's main button, near black), and its title is the board's 26 px. Only on that page.
  */
 const DELETION_REQUEST_LOOK = 'contents [&_[data-testid=account-deletion-request]_button[type=submit]]:bg-destructive! '
   + '[&_[data-testid=account-deletion-request]_button[type=submit]]:text-destructive-foreground! '
-  + '[&_[data-testid=account-deletion-request]_button[type=submit]]:hover:bg-destructive/90!'
+  + '[&_[data-testid=account-deletion-request]_button[type=submit]]:hover:bg-destructive/90! '
+  // The board's title, 26 px, on one line in Chinese; balanced when a language needs two.
+  + '[&_[data-testid=account-deletion-request]_[data-slot=entry-title]]:text-[26px]! [&_[data-testid=account-deletion-request]_[data-slot=entry-title]]:leading-[1.3]! '
+  + '[&_[data-testid=account-deletion-request]_[data-slot=entry-title]]:text-balance'
 
 export default function App() {
   const [queryClient] = useState(newQbQueryClient)
