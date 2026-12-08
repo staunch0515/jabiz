@@ -31,7 +31,6 @@ vi.mock('../qb/play', async (original) => ({ ...(await original<typeof import('.
 vi.mock('../qb/SoundSettings', () => ({ SoundOnce: () => null, useSoundSetting: () => ({ data: undefined }) }))
 vi.mock('../qb/region', () => ({ useMainlandChina: () => ({ mainlandChina: false }) }))
 vi.mock('../install', () => ({ ResultInstallOffer: () => null }))
-vi.mock('../conversation/ConversationPages', () => ({ ContactSponsor: () => null }))
 
 const SPONSOR = '云岭茶舍（样板）'
 const NAME = '一片叶子背后的山'
@@ -259,6 +258,10 @@ describe('③ Result: passed, a prize to collect, a node lit', () => {
     expect(readFeed).toHaveBeenCalledWith(expect.objectContaining({ sameSponsorAs: 'p-1', limit: 2, count: true }))
     const foot = screen.getByTestId('result-actions')
     expect(within(foot).getAllByRole('link').map((a) => a.textContent)).toEqual(['看答案解析', '更多知识问答'])
+    // T3: board ③ has no "联系发起方"; the share stays in the first row, as the board draws it.
+    expect(screen.queryByTestId('result-contact-sponsor')).toBeNull()
+    expect(document.body.textContent).not.toContain('联系发起方')
+    expect(screen.getByTestId('result-share')).toHaveAccessibleName('分享')
     expect(screen.getByTestId('result-review')).toHaveAttribute('href', expect.stringContaining('/result/a-1/review'))
     // The sections in the board's order.
     const sections = ['result-score', 'result-reward', 'result-referral', 'result-more', 'result-actions']
@@ -314,6 +317,8 @@ describe('③b ResultFail: not passed', () => {
     expect(screen.queryByTestId('result-referral')).toBeNull()
     expect(within(screen.getByTestId('result-actions')).getAllByRole('link').map((a) => a.textContent))
       .toEqual(['看答案解析', '更多知识问答'])
+    // T3: board ③b has no "联系发起方" either.
+    expect(screen.queryByTestId('result-contact-sponsor')).toBeNull()
     await screen.findByTestId('result-more')
     await expectAccessible(container)
   })

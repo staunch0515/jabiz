@@ -13,6 +13,8 @@ import { pickText, type I18nText } from '../qb/legal'
 import { appPublicationPath, sponsorPagePath } from '../qb/page'
 import { problemText } from '../qb/problems'
 import { useMainlandChina } from '../qb/region'
+import { shownLanguages } from '../qb/api'
+import { useSoundSetting } from '../qb/SoundSettings'
 import { Link, navigate, useLocation } from '../qb/router'
 import { readLitCounts, readMap, readMapSummary, readMyMaps, readStartable, readStartableCards, type MapSummary } from '../qb/tree/api'
 import { CenterView } from '../qb/tree/CenterView'
@@ -61,6 +63,13 @@ function store(key: string, value: string) {
   } catch {
     // A private window without storage: the page still works, it only forgets.
   }
+}
+
+/** The languages whose quizzes the taker sees (㉜), as the feed reads them; null until the settings are read. */
+function useShownLanguages(): string[] | null {
+  const settings = useSoundSetting()
+  if (settings.isPending) return null
+  return shownLanguages(settings.data, i18n.language)
 }
 
 /** The skills page: `/maps` (the map last chosen, else the first) and `/maps/<map>`. */
@@ -218,10 +227,13 @@ function MapView({ map, country }: { map: MapSummary; country: string | null }) 
   const [pullFrom, setPullFrom] = useState<string | null>(null)
   const [at] = useState(() => new Date().toISOString())
   const region = useMainlandChina()
+  // T3: what the map offers to answer is what home shows: the same languages (㉜).
+  const languages = useShownLanguages()
   const graph = useQuery({ queryKey: ['qb', 'map', map.treeId], queryFn: () => readMap(map.treeId) })
-  const cards = useQuery({ queryKey: ['qb', 'map-cards', map.treeId, at, country, region.mainlandChina],
-    queryFn: () => readStartableCards({ treeId: map.treeId, at, country, mainlandChina: region.mainlandChina }),
-    enabled: !region.pending })
+  const cards = useQuery({ queryKey: ['qb', 'map-cards', map.treeId, at, country, region.mainlandChina, languages],
+    queryFn: () => readStartableCards({ treeId: map.treeId, at, country, mainlandChina: region.mainlandChina,
+      languages: languages ?? undefined }),
+    enabled: !region.pending && languages !== null })
   const counts = useQuery({ queryKey: ['qb', 'map-lit-counts', map.treeId], queryFn: () => readLitCounts(map.treeId),
     enabled: view === 'tree' })
   const skills = useMemo(() => graph.data
@@ -344,9 +356,11 @@ export function PersonalMap({ treeId, country, missing, failed, heading = 'h1' }
   const [at] = useState(() => new Date().toISOString())
   const region = useMainlandChina()
   const graph = useQuery({ queryKey: ['qb', 'map', treeId], queryFn: () => readMap(treeId) })
-  const startable = useQuery({ queryKey: ['qb', 'map-startable', treeId, at, country, region.mainlandChina],
-    queryFn: () => readStartable({ treeId, at, country, mainlandChina: region.mainlandChina }),
-    enabled: !region.pending })
+  const languages = useShownLanguages()
+  const startable = useQuery({ queryKey: ['qb', 'map-startable', treeId, at, country, region.mainlandChina, languages],
+    queryFn: () => readStartable({ treeId, at, country, mainlandChina: region.mainlandChina,
+      languages: languages ?? undefined }),
+    enabled: !region.pending && languages !== null })
   if (graph.isPending || (startable.isPending && !region.pending) || region.pending) return <PageState kind="loading" />
   if (graph.isError || startable.isError) return <>{failed}</>
   if (!graph.data) return <>{missing}</>

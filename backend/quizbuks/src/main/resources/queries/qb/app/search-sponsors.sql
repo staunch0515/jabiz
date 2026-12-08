@@ -1,9 +1,10 @@
 /*---
 id: qb.app.search-sponsors
 description: >-
-  Q122a (board ⑫, the tab "Sponsors"): the Sponsors whose published page matches the words searched, by the company,
-  the page's headline or its handle; not those the caller blocked; each with how many of its public publications are
-  live now
+  Q122a (board ⑫, the tab "Sponsors"): the approved Sponsors whose company matches the words searched (or, for those
+  with a published page, its headline or handle), whether or not they published a page, as long as they have one or
+  at least one public publication live now (T3: the name on the cards finds them); not those the caller blocked; each
+  with how many of its public publications are live now
 entities: [QbRegionException, QbBlock, QbPublicationCard, QbSponsorPage, QbSponsor]
 datasets:
   QbRegionException: urn:jabiz:dataset:public:QbRegionException
@@ -16,12 +17,13 @@ params:
   at: { kind: { type: temporal, role: EVENT_TIME }, required: true, description: "The caller's now, for the region exceptions' last day" }
   mainlandChina: { kind: { type: bool }, description: "F-S11: whether the caller's address is in mainland China, as GET /api/client/region said; publications with a foreign video and no exception are then not counted" }
 results:
+  sponsorId: { from: QbSponsor.userId }
   handle:  { from: QbSponsorPage.handle }
   company: { from: QbSponsor.company }
   avatar:  { from: QbSponsor.avatar }
   open:    { kind: { type: numeric, precision: 9, scale: 0 } }
 list:
-  key: [handle]
+  key: [sponsorId]
   sorts: [open, company]
   defaultSort: { field: open, asc: false }
 permissions: [qb.play]
@@ -31,13 +33,17 @@ permissions: [qb.play]
 -- written, as qb.app.feed finds it: strpos takes it literally, so % _ and \ match themselves. A Sponsor the caller
 -- blocked (F-S8, QbBlock kind SPONSOR) is left out, as the feed leaves out its publications. "open" counts the live
 -- public publications under the same region rule as the Sponsor's page; who may start one is decided on its page.
+-- T3 (walk 2026-12-07): the Sponsor is the row, its page optional: a Sponsor without a page is found by the company
+-- its cards show, when it has a live public publication (the App then searches its quizzes, having no page to open).
+SELECT * FROM (
 SELECT
+    sp.{{QbSponsor.userId}}    AS sponsorId,
     p.{{QbSponsorPage.handle}} AS handle,
     sp.{{QbSponsor.company}}   AS company,
     sp.{{QbSponsor.avatar}}    AS avatar,
     (SELECT count(*)
      FROM {{QbPublicationCard}} c
-     WHERE c.{{QbPublicationCard.publisherId}} = p.{{QbSponsorPage.userId}}
+     WHERE c.{{QbPublicationCard.publisherId}} = sp.{{QbSponsor.userId}}
        AND NOT (CAST(:mainlandChina AS boolean) IS TRUE AND coalesce(c.{{QbPublicationCard.foreignVideo}}, true)
               AND NOT EXISTS (
                   SELECT 1 FROM {{QbRegionException}} rx
@@ -47,10 +53,12 @@ SELECT
                           AND rx.{{QbRegionException.publicationId}} = CAST(c.{{QbPublicationCard.publicationId}} AS text))
                          OR (rx.{{QbRegionException.kind}} = 'SPONSOR'
                              AND rx.{{QbRegionException.sponsorId}} = c.{{QbPublicationCard.publisherId}}))))) AS open
-FROM {{QbSponsorPage}} p
-JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = p.{{QbSponsorPage.userId}}
+FROM {{QbSponsor}} sp
+LEFT JOIN {{QbSponsorPage}} p ON p.{{QbSponsorPage.userId}} = sp.{{QbSponsor.userId}}
 WHERE (strpos(lower(coalesce(sp.{{QbSponsor.company}}, '')), lower(CAST(:q AS text))) > 0
        OR strpos(lower(coalesce(p.{{QbSponsorPage.headline}}, '')), lower(CAST(:q AS text))) > 0
-       OR strpos(p.{{QbSponsorPage.handle}}, lower(CAST(:q AS text))) > 0)
+       OR strpos(coalesce(p.{{QbSponsorPage.handle}}, ''), lower(CAST(:q AS text))) > 0)
   AND NOT EXISTS (SELECT 1 FROM {{QbBlock}} bl
-                  WHERE bl.{{QbBlock.kind}} = 'SPONSOR' AND bl.{{QbBlock.objectId}} = p.{{QbSponsorPage.userId}})
+                  WHERE bl.{{QbBlock.kind}} = 'SPONSOR' AND bl.{{QbBlock.objectId}} = sp.{{QbSponsor.userId}})
+) found
+WHERE found.handle IS NOT NULL OR found.open > 0

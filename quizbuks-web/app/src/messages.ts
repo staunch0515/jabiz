@@ -21,8 +21,6 @@ const en = {
     fromBack: 'You come back to this quiz after signing in.',
     fieldHint: 'We mail a sign-in link to this address. No account yet? The link creates it.',
     passwordHint: 'No account yet? Sign in with a mailed link: the link creates it.',
-    toSponsor: 'Publishing quizzes as a Sponsor?',
-    toSponsorLink: 'Go to the Sponsor app',
     inAppSummary: 'Open this page in your browser',
   },
   about: {
@@ -957,8 +955,6 @@ const zh: typeof en = {
     fromBack: '登录完回到这个知识问答。',
     fieldHint: '我们会给这个邮箱发一个登录链接。还没有账号的，点了链接就建好。',
     passwordHint: '还没有账号的，用邮件链接登录，点了链接就建好。',
-    toSponsor: '我是发起方，要发布知识问答',
-    toSponsorLink: '去发起方页面',
     inAppSummary: '请在浏览器中打开本页',
   },
   about: {
@@ -1889,8 +1885,6 @@ const ja: typeof en = {
     fromBack: 'ログインすると、このクイズに戻ります。',
     fieldHint: 'このアドレスにログイン用のリンクを送ります。アカウントがなければ、リンクを開くと作られます。',
     passwordHint: 'アカウントがない場合は、メールのリンクでログインしてください。リンクを開くとアカウントが作られます。',
-    toSponsor: 'クイズを出す主催者の方',
-    toSponsorLink: '主催者ページへ',
     inAppSummary: 'このページをブラウザで開いてください',
   },
   about: {

@@ -23,7 +23,7 @@ import { Banknote, Check, ChevronRight, CircleCheck, Copy, ExternalLink, Gift, H
   Ticket, Trophy } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ContactSponsor } from '../conversation/ConversationPages'
+import { sponsorShown } from '../qb/sponsorShown'
 import { reviewPath } from '../frame/areas'
 import { EntityLead } from '../frame/PageLead'
 import { useHideNav } from '../frame/Header'
@@ -792,7 +792,7 @@ export function ResultView({ data, submitted, publication, country, slow, automa
     redeem: data.redeem ?? null,
     digital: data.digital ?? null,
   }
-  const sponsor = publication ? publication.sponsorCompany ?? publication.sponsorName ?? null : null
+  const sponsor = sponsorShown(publication, i18n.language)
   const name = data.name ?? publication?.name ?? null
   // A survey (Q12) has no score to show: complete (every question answered) or not, and what was chosen.
   const survey = data.kind === 'SURVEY'
@@ -913,8 +913,7 @@ export function ResultView({ data, submitted, publication, country, slow, automa
       )}
       <div className="flex flex-col gap-3 pt-4 pb-4">
         <ResultInstallOffer />
-        {/* Q82: a completed attempt may write to the Sponsor about it. */}
-        {publication && !official && <ContactSponsor publicationId={data.publicationId} company={publication.sponsorCompany ?? null} />}
+        {/* T3: boards ③ ③b have no "联系发起方" here; the conversation with a Sponsor is ㉒'s. */}
       </div>
       {/* The foot (decision 5): right on the bottom menu (its height is `--bottom-bar-offset`); on a short page (③b) at the bottom of the
           screen all the same (`mt-auto` in a page as tall as the screen), not right under the content. */}
