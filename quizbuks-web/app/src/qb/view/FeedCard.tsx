@@ -1,5 +1,7 @@
 import { cn } from '@jabiz/ui'
-import { Banknote, Coins, Gift, Share, Ticket, Timer, Users, type LucideIcon } from 'lucide-react'
+import { Banknote, Gift, Share, Ticket, Timer, Users, type LucideIcon } from 'lucide-react'
+import { KudosIcon } from './icons'
+import { sponsorBackground } from '../avatarColour'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatKudos } from '../kudos'
@@ -17,7 +19,7 @@ import { prizeOf } from './prize'
 
 /** The icon of each way a reward is paid (Q34): on the cards, the quiz's page and the home's reward menu. */
 export const REWARD_METHOD_ICONS: Record<RewardMethod, LucideIcon> = {
-  PLATFORM: Coins,
+  PLATFORM: KudosIcon,
   SPONSOR_CASH: Banknote,
   OFFLINE_REDEEM: Gift,
   DIGITAL_PRIZE: Ticket,
@@ -176,7 +178,8 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
   const initial = (sponsor ?? card.name).trim().charAt(0).toUpperCase()
   const avatar = card.sponsorAvatar
     ? <LazyImage fileId={card.sponsorAvatar} variant="w128" alt="" className="size-10 rounded-full" />
-    : <span aria-hidden className="bg-accent text-accent-foreground flex size-10 items-center justify-center rounded-full text-sm font-bold">
+    : <span aria-hidden data-testid="sponsor-initial"
+      className={cn(sponsorBackground(sponsor ?? card.name), 'text-qb-avatar-foreground flex size-10 items-center justify-center rounded-full text-sm font-bold')}>
       {initial}
     </span>
   // ①: the name whole on a line of its own, the progress tag after it; the introduction under it, two lines at most.

@@ -18,7 +18,8 @@ export const PersonIcon = icon('x-person', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM
 export const ScanIcon = icon('x-scan', 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16')
 export const SettingsIcon = icon('x-settings',
   'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1')
-export const KudosIcon = icon('x-kudos', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 7v10M9 9.5h4.5a2 2 0 0 1 0 4H9')
+/** 学分: the boards' own mark (⑭ ⑯), shared with the sponsor SPA's feed card. */
+export { KudosIcon } from '../qb/view/icons'
 export const GiftIcon = icon('x-gift',
   'M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z')
 export const CertificateIcon = icon('x-certificate', 'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.5 14 7 22l5-3 5 3-1.5-8')

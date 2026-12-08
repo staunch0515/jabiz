@@ -824,11 +824,19 @@ describe('a signed-in Taker', () => {
     expect(screen.getByTestId('bottom-menu')).toHaveClass('md:hidden')
     const rail = screen.getByRole('navigation', { name: 'Main menu' })
     expect(rail).toHaveClass('hidden', 'md:flex')
-    // The prototype's: the mark, the four areas, the taker's page and the settings, scanning as the main button, the
-    // account at the foot.
-    expect(within(rail).getAllByRole('link').map((link) => link.dataset.testid)).toEqual([
-      'side-rail-mark', 'side-rail-home', 'side-rail-search', 'side-rail-history', 'side-rail-messages', 'side-rail-me',
-      'side-rail-settings', 'side-rail-scan', 'side-rail-account'])
+    // T5: the mark, the four areas, scanning as the main button, then the drawer ⑭ as it draws it: its header (the
+    // initial to the profile; the numbers once read), its seven rows, its short rows and signing out at the foot; a
+    // middle width opens the drawer from the initial at the foot. (成为发起方 waits for the Sponsor record, which this
+    // server does not answer: frame.test.tsx checks the short rows by role.)
+    expect(within(rail).getAllByRole('link').map((link) => link.dataset.testid)
+      .filter((id) => !id?.startsWith('side-rail-count-'))).toEqual([
+      'side-rail-mark', 'side-rail-home', 'side-rail-search', 'side-rail-history', 'side-rail-messages', 'side-rail-scan',
+      'side-rail-avatar', 'side-rail-row-me', 'side-rail-row-kudos', 'side-rail-row-prizes', 'side-rail-row-skills',
+      'side-rail-row-achievements', 'side-rail-row-share', 'side-rail-row-settings', 'side-rail-help'])
+    expect(within(rail).getAllByRole('button').map((button) => button.dataset.testid)).toEqual([
+      'side-rail-sign-out', 'side-rail-account'])
+    expect(within(screen.getByTestId('side-rail-rows')).getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Profile', 'Kudos', 'Prizes', 'Skills', 'Achievements', 'Share', 'Settings'])
     expect(within(rail).getByTestId('side-rail-home')).toHaveAttribute('aria-current', 'page')
     await userEvent.click(screen.getByTestId('page-fab'))
     expect(window.location.pathname).toBe('/scan')
@@ -891,8 +899,8 @@ describe('a signed-in Taker', () => {
     expect(window.location.pathname).toBe('/account/security')
     expect(await screen.findByRole('heading', { level: 1, name: 'Sign-in and security' })).toBeInTheDocument()
     expect(screen.getByTestId('security-email')).toHaveTextContent('mei@example.com')
-    // "Me" is the drawer's (Q113 §9.2): the left column of a wide screen marks it.
-    expect(screen.getByTestId('side-rail-me')).toHaveAttribute('aria-current', 'page')
+    // T5: the account's parts are reached from 设置: the left column of a wide screen marks ⑭'s 设置 row.
+    expect(screen.getByTestId('side-rail-row-settings')).toHaveAttribute('aria-current', 'page')
     // No bar back and no ‹ in the page (Q120a): back is the system's gesture.
     expect(screen.queryByTestId('header-back')).toBeNull()
     expect(screen.queryByTestId('account-back')).toBeNull()

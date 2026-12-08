@@ -363,15 +363,17 @@ describe('the Kudos page (T1, boards ⑯ ⑯b)', () => {
     }
   })
 
-  it('names the side column\'s row for the profile 主页, not 我的主页', async () => {
+  it('names the side column\'s rows as ⑭ does (主页, 学分; not 我的主页) and marks 学分 on its page', async () => {
     await i18n.changeLanguage('zh')
     try {
       server()
       window.history.replaceState(null, '', '/wallet')
       render(<App />)
-      expect(await screen.findByTestId('side-rail-me')).toHaveAccessibleName('主页')
-      // The profile's area: the left column of a wide screen marks it.
-      expect(screen.getByTestId('side-rail-me')).toHaveAttribute('aria-current', 'page')
+      expect(await screen.findByTestId('side-rail-row-me')).toHaveAccessibleName('主页')
+      expect(screen.getByTestId('side-rail-row-kudos')).toHaveAccessibleName('学分')
+      // T5: the row the page belongs to is marked.
+      expect(screen.getByTestId('side-rail-row-kudos')).toHaveAttribute('aria-current', 'page')
+      expect(screen.getByTestId('side-rail-row-me')).not.toHaveAttribute('aria-current')
     } finally {
       await i18n.changeLanguage('en')
     }
@@ -388,8 +390,8 @@ describe('the payout account', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     render(<App />)
     expect(await screen.findByTestId('payout-status')).toHaveTextContent('Being set up')
-    // "Me" is the drawer's (Q113 §9.2): the left column of a wide screen marks it.
-    expect(screen.getByTestId('side-rail-me')).toHaveAttribute('aria-current', 'page')
+    // T5: the left column of a wide screen marks ⑭'s 学分 row.
+    expect(screen.getByTestId('side-rail-row-kudos')).toHaveAttribute('aria-current', 'page')
     await user.click(screen.getByTestId('payout-onboard'))
     expect(screen.getByTestId('payout-state')).toHaveAttribute('data-state', 'preparing')
     await act(async () => {

@@ -1580,6 +1580,31 @@ describe('a publication\'s page', () => {
     await expectAccessible()
   })
 
+  it('puts 开始挑战 in a bar at the foot of the screen, without the phone\'s bottom menu (T5, boards ② ②b)', async () => {
+    server()
+    window.history.replaceState(null, '', `/p/${PUB}`)
+    render(<App />)
+    const start = await screen.findByTestId('detail-start')
+    const bar = screen.getByTestId('detail-action')
+    expect(bar).toContainElement(start)
+    expect(bar).toHaveAttribute('data-bar', 'true')
+    expect(bar).toHaveClass('sticky', 'bottom-0', 'border-t', 'px-3.5', 'pt-3', 'mt-auto')
+    expect(start).toHaveClass('h-[52px]', 'rounded-full', 'text-[17px]')
+    // The board draws no bottom menu and no scan button; the wide screen's left column stays.
+    expect(screen.queryByTestId('bottom-menu')).toBeNull()
+    expect(screen.queryByTestId('page-fab')).toBeNull()
+    expect(screen.getByTestId('side-rail')).toBeInTheDocument()
+    expect(screen.getByRole('main')).toHaveClass('flex-1', 'pb-0')
+  })
+
+  it('keeps the bottom menu on a start address that shows no quiz, as a way on (T5)', async () => {
+    server({ publicationPage: () => json(200, { items: [], offset: 0, limit: 1 }) })
+    window.history.replaceState(null, '', `/p/${PUB}`)
+    render(<App />)
+    expect(await screen.findByTestId('detail-not-found')).toBeInTheDocument()
+    expect(screen.getByTestId('bottom-menu')).toBeInTheDocument()
+  })
+
   it('shows an invited publication once the view claimed the invitation (Q25)', async () => {
     let reads = 0
     let claim: (response: Response) => void = () => undefined

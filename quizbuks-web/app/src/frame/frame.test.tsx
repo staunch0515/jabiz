@@ -199,6 +199,59 @@ describe('the navigation (Q113 §9.2)', () => {
     await waitFor(() => expect(screen.queryByTestId('drawer')).toBeNull())
   })
 
+  it('carries the drawer ⑭ in the left column of a wide screen: its header, numbers, rows, short rows, signing out (T5)', async () => {
+    // A wide screen: the column reads ⑭'s numbers only there.
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: query.includes('min-width'), media: query, onchange: null, addListener: () => {}, removeListener: () => {},
+      addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false }) as MediaQueryList)
+    frameServer({ createdAt: '2026-06-10T00:00:00Z', wallet: { available: '1440', pending: '0' }, sponsor: true,
+      sponsorLive: 2, staff: true, prizes: [prize(), prize({ prizeId: 'r2' }), prize({ prizeId: 'r3' })],
+      certificates: [{ revokedAt: null }, { revokedAt: null }, { revokedAt: '2026-07-01T00:00:00Z' }] })
+    window.history.replaceState(null, '', '/account/certificates')
+    render(<App />)
+    const rail = await screen.findByTestId('side-rail')
+    // ⑭'s header, shown from xl on: the initial to the profile, the name, when, the three numbers as links.
+    const head = within(rail).getByTestId('side-rail-head')
+    expect(head).toHaveClass('hidden', 'xl:flex')
+    expect(within(head).getByTestId('side-rail-avatar')).toHaveAttribute('href', '/account')
+    expect(within(head).getByTestId('side-rail-name')).toHaveTextContent('Kai')
+    expect(within(head).getByTestId('side-rail-joined')).toHaveTextContent('Joined June 2026')
+    await waitFor(() => expect(within(head).getByTestId('side-rail-counts'))
+      .toHaveTextContent('1,440 Kudos3 to collect2 achievements'))
+    expect(within(head).getByTestId('side-rail-count-kudos')).toHaveAttribute('href', '/wallet')
+    expect(within(head).getByTestId('side-rail-count-prizes')).toHaveAttribute('href', '/history/prizes')
+    expect(within(head).getByTestId('side-rail-count-achievements')).toHaveAttribute('href', '/account/certificates')
+    // ⑭'s seven rows, in its order and words, after the four areas and scanning; the page's row marked.
+    const rows = within(rail).getByTestId('side-rail-rows')
+    expect(within(rows).getAllByRole('link').map((link) => link.getAttribute('aria-label'))).toEqual([
+      'Profile', 'Kudos', 'Prizes', 'Skills', 'Achievements', 'Share', 'Settings'])
+    expect(within(rows).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/account', '/wallet', '/history/prizes', '/maps', '/account/certificates', '/referrals', '/settings'])
+    expect(within(rows).getByTestId('side-rail-row-achievements')).toHaveAttribute('aria-current', 'page')
+    // 学分's icon is the boards' own (⑭ ⑯: a circle with a P-like mark), not a coin.
+    expect(within(rows).getByTestId('side-rail-row-kudos').querySelector('svg')).toHaveClass('lucide-x-kudos')
+    expect(within(rows).getByTestId('side-rail-row-me')).not.toHaveAttribute('aria-current')
+    expect(within(rail).getByTestId('side-rail-scan').compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .toBeTruthy()
+    // Under a divider ⑭'s short rows (a Sponsor's account with "N live", the counter, help) and signing out at the foot.
+    const more = within(rail).getByTestId('side-rail-more')
+    expect(more).toHaveClass('hidden', 'xl:flex')
+    await within(more).findByTestId('side-rail-my-sponsor')
+    await within(more).findByTestId('side-rail-staff')
+    expect(within(more).getAllByRole('link').map((link) => link.dataset.testid))
+      .toEqual(['side-rail-my-sponsor', 'side-rail-staff', 'side-rail-help'])
+    await waitFor(() => expect(within(more).getByTestId('side-rail-sponsor-live')).toHaveTextContent('2 live'))
+    const signOut = within(more).getByTestId('side-rail-sign-out')
+    expect(signOut).toHaveClass('mt-auto')
+    expect(signOut.previousElementSibling).toBe(within(more).getByTestId('side-rail-help'))
+    await expectAccessible()
+    // A middle width: the initial at the foot opens the drawer, where the rest is.
+    const opener = within(rail).getByTestId('side-rail-account')
+    expect(opener.parentElement).toHaveClass('xl:hidden')
+    await userEvent.click(opener)
+    expect(await screen.findByTestId('drawer')).toBeInTheDocument()
+  })
+
   it('writes a new taker\'s numbers as 0 (⑦c)', async () => {
     frameServer({ wallet: { available: '0', pending: '0' } })
     window.history.replaceState(null, '', '/history')
