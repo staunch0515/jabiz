@@ -7,7 +7,6 @@ export const PRIZES_IDS = {
   row: 'prize-row',
   decline: 'prize-decline',
   handed: 'prize-handed',
-  expired: 'prize-expired',
   paid: 'prize-paid',
   codes: 'prize-codes',
   platform: 'prize-platform',

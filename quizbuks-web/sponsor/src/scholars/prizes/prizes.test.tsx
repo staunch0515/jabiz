@@ -265,14 +265,19 @@ describe('the prize claims (Q119e, board S15–17)', () => {
         '佐藤 · 品鉴礼盒 1 份扫柜台码领走11:02'])
     })
 
-  it('show a claim past its time to confirm as expired, without buttons', async () => {
-    server({ queue: [store('r9', '林小满', 45, 10, PAST)] })
-    open('/scholars/prizes')
-    const row = await screen.findByTestId('prize-row')
-    expect(within(row).getByTestId('prize-expired')).toHaveTextContent('已过期')
-    expect(within(row).queryByTestId('prize-handed')).toBeNull()
-    expect(within(row).queryByTestId('prize-decline')).toBeNull()
-  })
+  it('leave out a claim past its time to confirm: the queue asks with the minute, a benefit claim past it is not merged (S-5)',
+    async () => {
+      const claim = { redemptionId: 'b1', code: 'C-B1', publicationId: 'px', publicationName: '别家的茶会',
+        takerName: '小雨', amount: '300', description: '抹茶一杯', status: 'CLAIMED', dueAt: PAST, expiresAt: FUTURE,
+        claimKind: 'PRINTED', claimedAt: PAST, confirmBy: PAST, redeemedAt: null, redeemedByName: null,
+        redeemedBy: null, handledBySelf: false }
+      const { queries } = server({ provided: [claim] })
+      open('/scholars/prizes')
+      await waitFor(() => expect(screen.getAllByTestId('prize-row').map((row) => row.getAttribute('data-id')))
+        .toEqual(['r1', 'r2', 'r3']))
+      expect(queries('qb.sponsor.prize-queue')[0].params).toMatchObject({ at: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d/) })
+      expect(screen.queryByTestId('prize-expired')).toBeNull()
+    })
 
   it('mark cash paid with a note, and show a disputed one with the Taker\'s note', async () => {
     const { calls, queries } = server({ queue: [CASH, DISPUTED_CASH],

@@ -107,7 +107,7 @@ export function RowsPlaceholder({ rows = 3 }: { rows?: number }) {
 /**
  * What waits for the Sponsor (board S15–17, plan §2.1 and §4.1–4.2): one row a prize, the oldest request first. A
  * claim in store is handed over or declined; cash is marked paid; a digital prize whose pool ran dry gets codes; one
- * disputed with the platform says so. A claim past its time to confirm shows as expired until the job takes it back.
+ * disputed with the platform says so. A claim past its time to confirm waits on no page (S-5): the reads leave it out.
  */
 export function PrizeQueue({ filter }: { filter: PrizesFilter }) {
   const { t } = useTranslation(SPONSOR)
@@ -116,7 +116,7 @@ export function PrizeQueue({ filter }: { filter: PrizesFilter }) {
     refetchInterval: POLL_EVERY, refetchIntervalInBackground: false })
   // Q89b-1: the claims of other Sponsors' benefits the Sponsor hands over are store claims waiting like the rest.
   const withProvided = benefits && filter === 'waiting'
-  const provided = useQuery({ queryKey: [...PROVIDED_CLAIMS_QUERY, 'list'], queryFn: readProvidedClaims,
+  const provided = useQuery({ queryKey: [...PROVIDED_CLAIMS_QUERY, 'list'], queryFn: () => readProvidedClaims(),
     enabled: withProvided, refetchInterval: POLL_EVERY, refetchIntervalInBackground: false })
   const queue = withProvided && !own.isError && !own.isPending ? provided.isError ? provided
     : provided.isPending ? provided
@@ -151,7 +151,6 @@ function PrizeRow({ row, now }: { row: QueueRow; now: number }) {
   const { t, i18n } = useTranslation(SPONSOR)
   const lang = i18n.language
   const who = row.takerName ?? t('prizes.taker')
-  const expired = row.kind === 'STORE' && row.deadline !== null && new Date(row.deadline).getTime() <= now
   const from = row.passed && row.score !== null
     ? t('prizes.from', { publication: row.publicationName, score: row.score.toLocaleString(lang) })
     : row.publicationName
@@ -161,8 +160,7 @@ function PrizeRow({ row, now }: { row: QueueRow; now: number }) {
     : ''
   return (
     <li className="flex flex-wrap items-center gap-x-5 gap-y-2.5 px-5 py-4" data-testid={PRIZES_IDS.row}
-      data-kind={row.kind} data-id={row.itemId} data-status={row.status} data-disputed={row.disputed}
-      data-expired={expired} data-provided={row.provided || undefined}>
+      data-kind={row.kind} data-id={row.itemId} data-status={row.status} data-disputed={row.disputed} data-provided={row.provided || undefined}>
       <Avatar className="size-10 shrink-0">
         <AvatarFallback aria-hidden className="bg-qb-desk-avatar text-qb-desk-avatar-foreground font-bold">
           {initialOf(row.takerName)}
@@ -183,21 +181,14 @@ function PrizeRow({ row, now }: { row: QueueRow; now: number }) {
         </span>
         <span className="text-muted-foreground text-[13px]">{time}</span>
       </span>
-      <RowActions row={row} expired={expired} />
+      <RowActions row={row} />
     </li>
   )
 }
 
-function RowActions({ row, expired }: { row: QueueRow; expired: boolean }) {
+function RowActions({ row }: { row: QueueRow }) {
   const { t } = useTranslation(SPONSOR)
   if (row.kind === 'STORE') {
-    if (expired) {
-      return (
-        <span className="text-muted-foreground text-sm" data-testid={PRIZES_IDS.expired}>
-          {t('prizes.expired')}
-        </span>
-      )
-    }
     return <StoreActions redemptionId={row.itemId} taker={row.takerName ?? t('prizes.taker')} />
   }
   if (row.kind === 'CASH') return <CashAction row={row} />

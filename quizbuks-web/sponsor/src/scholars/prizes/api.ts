@@ -157,9 +157,11 @@ export async function readProvidedClaimCount(): Promise<number> {
 }
 
 /** The claims of provided benefits, as the queue's store rows (no score: the template has none). */
-export async function readProvidedClaims(): Promise<QueueRow[]> {
+export async function readProvidedClaims(at = minuteNow()): Promise<QueueRow[]> {
   const page = await searchRedemptions({ provided: true, status: 'CLAIMED', offset: 0, limit: 50 })
-  return page.items.map((row) => ({
+  // S-5: the queue's rule for waiting: a claim past its time to confirm is due again, not waiting.
+  const until = Date.parse(at)
+  return page.items.filter((row) => !row.confirmBy || Date.parse(row.confirmBy) > until).map((row) => ({
     itemId: row.redemptionId, kind: 'STORE', status: row.status, takerName: row.takerName,
     description: row.description, amount: row.amount, publicationId: row.publicationId,
     publicationName: row.publicationName, score: null, passed: null, requestedAt: row.claimedAt,
