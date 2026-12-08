@@ -334,7 +334,8 @@ function FeedError({ cause, retrying, onRetry }: { cause: unknown; retrying: boo
   return (
     <section className="flex flex-col items-center gap-2 px-2 pt-(--x-empty-top) text-center" data-testid="home-error"
       data-reason={failure}>
-      <Icon aria-hidden className="text-muted-foreground mb-1 size-10" />
+      {/* ①d: a 28 px mark, 8 px over the title. */}
+      <Icon aria-hidden className="text-muted-foreground size-7" data-testid="home-error-icon" />
       <h2 className="text-xl leading-7 font-extrabold">{t('home.error.title')}</h2>
       <p className="text-muted-foreground text-[15px] leading-relaxed">{t(`home.error.${failure}`)}</p>
       <Button variant="outline" className={cn(WIDE, 'mt-2.5')} disabled={retrying} onClick={onRetry} data-testid="home-retry">
@@ -584,8 +585,10 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
   return (
     <section className="flex flex-col" aria-labelledby={results ? 'search-title' : 'home-title'}
       data-testid={results ? 'search-results' : 'home'}>
-      {/* What waits for the taker: one pill under the header (x.com's "Show new posts"), gone once tapped. */}
-      {!results && <HomeNotice prizes={openPrizes} cash={openCash} />}
+      {/* What waits for the taker: one pill under the header (x.com's "Show new posts"), gone once tapped. P6: not
+          over the first load's grey shapes nor over its failure (boards ①c ①d draw none), only over the posts. */}
+      {!results && !feed.isPending && !(feed.isError && cards.length === 0)
+        && <HomeNotice prizes={openPrizes} cash={openCash} />}
       {/* Q65: what comes before the cards takes room only when there is something to see: the first card is right
           under the header otherwise. */}
       <div className="flex flex-col gap-4 has-[>:not(.sr-only)]:pb-4" data-testid="home-top">

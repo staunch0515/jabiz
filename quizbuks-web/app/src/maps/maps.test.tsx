@@ -1,6 +1,6 @@
 import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
@@ -179,6 +179,46 @@ describe('技能 ⑱: the maps and the list', () => {
   })
 })
 
+describe('技能 ⑱d: the row of maps (P6)', () => {
+  it('brings the chosen map\'s pill into sight when it is further along the row', async () => {
+    const platform = { treeId: 'platform', ownerKind: 'PLATFORM', ownerId: null, sponsorCompany: null,
+      sponsorAvatar: null, sponsorHandle: null, name: JSON.stringify({ zh: '好好学习吧技能图' }), description: null,
+      nodes: 12, litNodes: 1 }
+    server({ maps: [platform, ...MAPS] })
+    // jsdom lays nothing out: each pill 150 px wide, side by side, in a row showing 200 px.
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const index = this.dataset.testid === 'map-tab' ? [...this.parentElement!.children].indexOf(this) : 0
+      const left = this.dataset.testid === 'map-tab' ? index * 158 - (this.parentElement!.scrollLeft ?? 0) : 0
+      return { left, right: left + 150, top: 0, bottom: 34, width: 150, height: 34, x: left, y: 0,
+        toJSON: () => ({}) } as DOMRect
+    })
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(150)
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200)
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(466)
+    window.history.replaceState(null, '', '/maps/tea')
+    render(<App />)
+    const tabs = await screen.findAllByTestId('map-tab')
+    expect(tabs[1]).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByTestId('map-tabs').scrollLeft).toBe(158)
+    // A pill further on (茶客层级): the row still fades on the right; at its end it does not, so the last pill shows.
+    expect(screen.getByTestId('map-tabs')).toHaveAttribute('data-more', 'true')
+    const list = screen.getByTestId('map-tabs')
+    list.scrollLeft = 266
+    fireEvent.scroll(list)
+    expect(list).toHaveAttribute('data-more', 'false')
+  })
+
+  it('draws the title, 以X为中心 and 全局 with the boards\' own marks', async () => {
+    server()
+    window.history.replaceState(null, '', '/maps/tea?node=sc')
+    render(<App />)
+    expect((await screen.findByTestId('map-mode-center')).querySelector('svg')).toHaveClass('lucide-x-centre')
+    expect(screen.getByTestId('map-mode-global').querySelector('svg')).toHaveClass('lucide-x-whole-map')
+    expect(screen.getByTestId('maps').querySelector('svg'))
+      .toHaveClass('lucide-x-map')
+  })
+})
+
 describe('技能 ⑱b: none yet', () => {
   it('says there are no skills and leads to the home', async () => {
     server({ maps: [] })
@@ -334,6 +374,11 @@ describe('技能 ⑱c ⑱d ⑱d2 ⑱e ⑱f ⑱g: centred or whole, and the marks
       '锁：答之前要先点亮这条线另一头的',
       '绿色的线：已经满足；灰色的线：还没满足',
     ])
+    // P6 (⑱e v205): the lock on a line in grey, and one green line beside 绿色的线.
+    const rows = within(sheet).getAllByTestId('marks-row')
+    expect(rows[10].querySelector('circle')).toHaveClass('stroke-muted-foreground')
+    expect(rows[11].querySelectorAll('path')).toHaveLength(1)
+    expect(rows[11].querySelector('path')).toHaveClass('stroke-primary/50')
     await expectAccessible()
   })
 

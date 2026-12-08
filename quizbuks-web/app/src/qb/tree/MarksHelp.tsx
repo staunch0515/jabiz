@@ -40,17 +40,16 @@ function Mark({ row }: { row: (typeof MARK_ROWS)[number] }): ReactNode {
   if (row === 'lock') {
     return svg(
       <>
-        <circle cx={14} cy={14} r={8.5} strokeWidth={1.2} className="fill-background stroke-primary" />
+        <circle cx={14} cy={14} r={8.5} strokeWidth={1.2} className="fill-background stroke-muted-foreground" />
         <path d="M10.5 14h7v5.5h-7zM11.8 14v-1.7a2.2 2.2 0 0 1 4.4 0v1.7" fill="none" strokeWidth={1.3}
-          className="stroke-primary" />
+          className="stroke-muted-foreground" />
       </>,
     )
   }
   if (row === 'lines') {
     return svg(
       <>
-        <path d="M2 10h24" strokeWidth={2} className="stroke-primary/50" />
-        <path d="M2 18h24" strokeWidth={1.5} className="stroke-border" />
+        <path d="M2 14h24" strokeWidth={2.4} className="stroke-primary/50" />
       </>,
     )
   }

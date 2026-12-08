@@ -16,15 +16,15 @@ import static org.assertj.core.api.Assertions.assertThat;
  * The certificates of lit nodes (F-S5a, docs/quizbuks/plans/impl/F-S5.md §2): a node that names one issues it when lit,
  * once, frozen as lit (the holder, the names, the issuer, the time); it is not issued for a node that names none, nor
  * back-issued to those who lit a node before it named one; a revoked lighting leaves the certificate revoked on its
- * verify page and a new lighting gets a new certificate; the issuer is the owner of the graph (the platform's controlled
- * parameter, an operator's name for its copy, a Sponsor's company for their own graph); a Sponsor's certificates are
+ * verify page and a new lighting gets a new certificate; the issuer is the owner of the graph (the platform's name even
+ * with the receipts' issuer {@code qb.issuer.name} set (P6, ㊸c), an operator's name for its copy, a Sponsor's company for their own graph); a Sponsor's certificates are
  * theirs as a Sponsor and a person's as a Taker are theirs as a Taker; who may name a certificate and what it may be named.
  */
 class NodeCertificateIT extends NodeCertificateItSupport {
 
     private static boolean issuerNamed;
 
-    /** The platform's issuer named once for the class's schema (until then the platform's own name stands). */
+    /** The receipts' issuer named once for the class's schema: the platform's certificates do not take it (P6). */
     private void nameIssuer() {
         if (!issuerNamed) {
             param(QbParams.ISSUER_NAME, "QuizBuks Operations K.K.");
@@ -69,7 +69,7 @@ class NodeCertificateIT extends NodeCertificateItSupport {
             + "AND node_id = ?", ann, certified.nodeId()).getFirst();
         assertThat(row.get("held_from")).isEqualTo(lit.get("lit_at"));
         assertThat(row.get("lit_id")).isEqualTo(String.valueOf(lit.get("lit_id")));
-        assertThat(row.get("issuer_name")).isIn("QuizBuks", "QuizBuks Operations K.K.");
+        assertThat(row.get("issuer_name")).isEqualTo("QuizBuks");
         // The key says nothing of the record it came from.
         assertThat((String) row.get("verify_key")).doesNotContain(String.valueOf(lit.get("lit_id")).replace("-", ""));
 
@@ -98,11 +98,12 @@ class NodeCertificateIT extends NodeCertificateItSupport {
     @Test
     void theIssuerIsTheOwnerOfTheGraphAndAnOperatorsCopyKeepsTheTemplatesCertificate() {
         nameIssuer();
-        // The platform's own graph: the controlled parameter.
+        // The platform's own graph: the platform's name (the brand's, shown in the reader's language), not the receipts'
+        // issuer named above (P6, ㊸c).
         Gate platform = gate(names("Platform"));
         String ann = newTaker("fs5a-issuer-ann", "JP");
         light(platform, ann);
-        assertThat(only(certificateRows(ann))).containsEntry("issuer_name", "QuizBuks Operations K.K.");
+        assertThat(only(certificateRows(ann))).containsEntry("issuer_name", "QuizBuks");
 
         // A Sponsor's own graph lit by a Taker: the Sponsor's company.
         String owner = newSponsor("fs5a-owner");

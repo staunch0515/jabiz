@@ -259,7 +259,7 @@ export function GlobalMap({ map, direction, onDirection, onPick, from }: {
                 data-testid={`global-direction-${option}`}
                 className={cn('flex h-[30px] w-[34px] items-center justify-center rounded-[9px]',
                   direction === option && 'bg-background')}>
-                <Icon aria-hidden className="size-4" />
+                <Icon aria-hidden className="size-[18px]" strokeWidth={2.25} />
               </button>
             )
           })}

@@ -1,10 +1,11 @@
 import { i18n } from '@jabiz/client'
 import { Button, cn, PageState, Sheet, SheetContent, SheetDescription, SheetTitle } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, Crosshair, Network, Share2 } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EmptyState } from '../frame/EmptyState'
+import { CentreIcon, MapIcon, WholeMapIcon } from '../frame/icons'
 import { TitleLead } from '../frame/PageLead'
 import { Bone, Loading, RowPlaceholder } from '../frame/Placeholder'
 import { APP } from '../messages'
@@ -88,7 +89,7 @@ export function MapsPage({ treeId = null, country }: { treeId?: string | null; c
   const unknown = !!treeId && !pending && !chosen
   return (
     <section className="flex flex-col" aria-labelledby="page-title" data-testid="maps">
-      <TitleLead icon={Network} title={t('maps.title')} />
+      <TitleLead icon={MapIcon} title={t('maps.title')} />
       {pending ? (
         <Loading>
           <div className="flex gap-2 py-3" data-testid="maps-placeholder">
@@ -129,10 +130,26 @@ function mapLabel(map: MapSummary): string {
 function MapTabs({ maps, chosen }: { maps: MapSummary[]; chosen: string }) {
   const { t } = useTranslation(APP)
   const [all, setAll] = useState(false)
+  // P6 (⑱d): the chosen map's pill is the first one seen; one further along the row (a map opened from a link, or
+  // after the platform's) was out of sight, the row showing only maps not chosen.
+  const row = useRef<HTMLDivElement>(null)
+  // The row fades out on the right only while more maps are there: the last pill, chosen, is not faded away.
+  const [more, setMore] = useState(true)
+  useLayoutEffect(() => {
+    const list = row.current
+    const tab = list?.querySelector<HTMLElement>(`[data-tree="${CSS.escape(chosen)}"]`)
+    if (!list || !tab) return
+    const left = tab.getBoundingClientRect().left - list.getBoundingClientRect().left + list.scrollLeft
+    if (left < list.scrollLeft || left + tab.offsetWidth > list.scrollLeft + list.clientWidth) list.scrollLeft = left
+    setMore(list.scrollLeft + list.clientWidth < list.scrollWidth - 1)
+  }, [chosen])
   return (
     <div className="-mx-4 flex items-center gap-2 ps-3.5 pt-1 pb-3">
-      <div role="tablist" aria-label={t('maps.title')} data-testid="map-tabs"
-        className="flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none] [mask-image:linear-gradient(to_right,#000_80%,transparent)]">
+      <div ref={row} role="tablist" aria-label={t('maps.title')} data-testid="map-tabs" data-more={more}
+        onScroll={(event) => { const list = event.currentTarget
+          setMore(list.scrollLeft + list.clientWidth < list.scrollWidth - 1) }}
+        className={cn('flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none]',
+          more && '[mask-image:linear-gradient(to_right,#000_80%,transparent)]')}>
         {maps.map((map) => (
           <button key={map.treeId} type="button" role="tab" aria-selected={map.treeId === chosen}
             onClick={() => choose(map.treeId)} data-testid="map-tab" data-tree={map.treeId}
@@ -320,13 +337,13 @@ function SeeingRow({ mode, center, onMode, onHelp }: {
         className="bg-muted grid flex-1 grid-cols-2 rounded-xl p-[3px]">
         <button type="button" role="radio" aria-checked={mode === 'center'} onClick={() => onMode('center')}
           className={option('center')} data-testid="map-mode-center">
-          <Crosshair aria-hidden className="size-[15px] shrink-0" />
+          <CentreIcon aria-hidden className="size-[15px] shrink-0" />
           <span className="truncate" data-testid="center-title">
             {say({ key: 'center.title', params: { name: center ? text(center) : '' } })}</span>
         </button>
         <button type="button" role="radio" aria-checked={mode === 'global'} onClick={() => onMode('global')}
           className={option('global')} data-testid="map-mode-global">
-          <Share2 aria-hidden className="size-[15px] shrink-0" />
+          <WholeMapIcon aria-hidden className="size-[15px] shrink-0" />
           {say({ key: 'view.global' })}
         </button>
       </div>
