@@ -275,6 +275,7 @@ describe('the prize claims (Q119e, board S15–17)', () => {
       open('/scholars/prizes')
       await waitFor(() => expect(screen.getAllByTestId('prize-row').map((row) => row.getAttribute('data-id')))
         .toEqual(['r1', 'r2', 'r3']))
+      await waitFor(() => expect(screen.getByTestId('prizes-filter-waiting')).toHaveTextContent('等你处理 3'))
       expect(queries('qb.sponsor.prize-queue')[0].params).toMatchObject({ at: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d/) })
       expect(screen.queryByTestId('prize-expired')).toBeNull()
     })

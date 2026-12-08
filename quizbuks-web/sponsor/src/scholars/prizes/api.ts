@@ -151,9 +151,9 @@ export function startOfToday(now: Date = new Date()): string {
 export const PROVIDED_CLAIMS_QUERY = ['qb', 'provided-claims'] as const
 
 /** How many claims of provided benefits wait for the Sponsor (the tab's count adds them). */
-export async function readProvidedClaimCount(): Promise<number> {
-  const page = await searchRedemptions({ provided: true, status: 'CLAIMED', offset: 0, limit: 1 })
-  return page.total ?? page.items.length
+export async function readProvidedClaimCount(at = minuteNow()): Promise<number> {
+  // S-5: counted by the queue's rule, so the chip and the tab agree with the rows (a claim past its time is not one).
+  return (await readProvidedClaims(at)).length
 }
 
 /** The claims of provided benefits, as the queue's store rows (no score: the template has none). */

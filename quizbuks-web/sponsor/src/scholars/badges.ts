@@ -66,7 +66,7 @@ export function useTabBadges(area: string): Record<string, number> {
     staleTime: 30_000 })
   // Claims of other Sponsors' benefits this Sponsor hands over wait in the same queue (only with a benefit role).
   const benefits = useShellState().benefits
-  const provided = useQuery({ queryKey: PROVIDED_CLAIMS_QUERY, queryFn: readProvidedClaimCount, enabled: on && benefits,
+  const provided = useQuery({ queryKey: PROVIDED_CLAIMS_QUERY, queryFn: () => readProvidedClaimCount(), enabled: on && benefits,
     staleTime: 30_000 })
   const conversations = useUnreadConversations(on)
   if (!on) return {}

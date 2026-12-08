@@ -61,7 +61,7 @@ function Filters({ current }: { current: PrizesFilter }) {
   const counts = useQuery({ queryKey: PRIZE_COUNTS_QUERY, queryFn: () => readPrizeCounts(), staleTime: 30_000,
     refetchInterval: POLL_EVERY, refetchIntervalInBackground: false })
   // Q89b-1: the claims of provided benefits wait too (not in the counts' template).
-  const provided = useQuery({ queryKey: PROVIDED_CLAIMS_QUERY, queryFn: readProvidedClaimCount, enabled: benefits,
+  const provided = useQuery({ queryKey: PROVIDED_CLAIMS_QUERY, queryFn: () => readProvidedClaimCount(), enabled: benefits,
     staleTime: 30_000, refetchInterval: POLL_EVERY, refetchIntervalInBackground: false })
   const count = (key: PrizesFilter) => {
     const data = counts.data
