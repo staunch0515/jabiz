@@ -86,7 +86,8 @@ class CertificateEarnedIT extends NodeCertificateItSupport {
             assertThat(row).containsEntry("source", "NODE").containsEntry("issuerHandle", handle)
                 .containsEntry("publicationId", publicationId).containsEntry("publicationName", quizName)
                 .containsEntry("recordRule", null);
-            assertThat(String.valueOf(row.get("treeName"))).contains("Tea hill");
+            // The version in effect is named by TreeItSupport#save ("Coffee"), not by the create.
+            assertThat(String.valueOf(row.get("treeName"))).contains("Coffee");
             assertThat(String.valueOf(row.get("nodeName"))).contains("Old trees");
         });
 
