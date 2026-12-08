@@ -17,6 +17,7 @@ import { problemText } from '../qb/problems'
 import { useSoundSetting } from '../qb/SoundSettings'
 import { CoverPlaceholder } from '../qb/Illustrations'
 import { LazyImage } from '../qb/view/LazyImage'
+import { formatPrice } from '../qb/products'
 import { prizeName } from '../qb/view/timeLeft'
 import { CashReward, DigitalPrize, type Outcome } from '../pages/ResultPage'
 import { daysLeft, monthDay } from '../pages/result/model'
@@ -58,9 +59,14 @@ export function useBonus() {
   return (link: MyLink): string | null => {
     if (link.passedByMe <= 0 || !link.referral) return null
     if (link.referral.method === 'PLATFORM') return t('referral.page.bonusKudos', { amount: formatKudos(link.rewardWorth) })
-    const prize = link.referral.method === 'SPONSOR_CASH' ? t('referral.reward.cash')
+    // The prize as the Sponsor wrote it ("古树普洱试饮装 1 份"): its count is in its words, so the page adds none
+    // (walk 12-08: "1 份 1 份"); only more than one pass says how many times.
+    const prize = link.referral.method === 'SPONSOR_CASH'
+      ? t('referral.page.cashName', { cash: formatPrice(link.rewardWorth, 'JPY', i18n.language, true) })
       : prizeName(link.referral.description) ?? t(`referral.reward.${link.referral.method}`)
-    return t('referral.page.bonusPrize', { prize, count: link.passedByMe, amount: formatKudos(link.rewardWorth) })
+    const times = link.referral.method !== 'SPONSOR_CASH' && link.passedByMe > 1
+    return t(times ? 'referral.page.bonusPrizeTimes' : 'referral.page.bonusPrize',
+      { prize, count: link.passedByMe, amount: formatKudos(link.rewardWorth) })
   }
 }
 
@@ -224,14 +230,14 @@ function RewardBody({ r, referralId }: { r: ReferralView; referralId: string }) 
         </>
       ) : r.rewardMethod === 'SPONSOR_CASH' ? (
         <>
-          <GoldCard icon={<GiftIcon className="size-[22px]" />} name={t('referral.page.prizeOne', { prize: t('referral.reward.cash') })}
+          <GoldCard icon={<GiftIcon className="size-[22px]" />} name={t('referral.page.cashName', { cash: formatPrice(r.amount, 'JPY', language, true) })}
             line={t('referral.page.cashLine', { amount: formatKudos(r.amount) })} status={null} />
           <div className="mt-4"><CashReward cash={r.cash} attemptId={referralId} outcome={outcome} /></div>
         </>
       ) : (
         <>
           <GoldCard icon={<GiftIcon className="size-[22px]" />}
-            name={t('referral.page.prizeOne', { prize: prizeName(r.digital?.description) ?? t('referral.reward.DIGITAL_PRIZE') })}
+            name={prizeName(r.digital?.description) ?? t('referral.reward.DIGITAL_PRIZE')}
             line={t('referral.page.digitalLine', { amount: formatKudos(r.amount) })} status={null} />
           <div className="mt-4"><DigitalPrize digital={r.digital} attemptId={referralId} outcome={outcome} /></div>
         </>
@@ -271,7 +277,7 @@ function RedeemReward({ r, sponsor }: { r: ReferralView; sponsor: string }) {
   return (
     <>
       <GoldCard icon={<GiftIcon className="size-[22px]" />}
-        name={t('referral.page.prizeOne', { prize: prizeName(redeem?.description) ?? t('referral.reward.OFFLINE_REDEEM') })}
+        name={prizeName(redeem?.description) ?? t('referral.reward.OFFLINE_REDEEM')}
         line={t('referral.page.redeemLine', { amount: formatKudos(r.amount) })} status={state} />
       {redeem && status === 'DUE' && (
         <>

@@ -8,6 +8,7 @@ import com.jabiz.quizbuks.reward.CashRewardStatus;
 import com.jabiz.quizbuks.reward.QbRewards;
 import com.jabiz.quizbuks.reward.RedemptionStatus;
 import com.jabiz.quizbuks.wallet.QbPayouts;
+import com.jabiz.quizbuks.wallet.QbWallets;
 import com.jabiz.quizbuks.wallet.TransferStatus;
 import com.jabiz.security.erasure.ErasedEntity;
 import com.jabiz.security.erasure.ErasureLoad;
@@ -40,10 +41,16 @@ public class TakerErasure {
     static final String TRANSFERS = "takerTransfers";
     static final String CASH = "takerCashRewards";
     static final String REDEMPTIONS = "takerRedemptions";
+    /** The platform-paid Kudos left in the taker's wallet (added up in the database). */
+    static final String BALANCE = "takerBalance";
 
     /** The notices' codes (messages {@code erasure.notice.<code>}). */
     static final String NOTICE_WITHDRAWAL = "qb.withdrawal-in-progress";
     static final String NOTICE_REWARDS = "qb.rewards-unclaimed";
+    /** Platform-paid Kudos left, and nothing to collect. */
+    static final String NOTICE_BALANCE = "qb.kudos-left";
+    /** Both, in one line as board ㉖b says it ("你还有 120 平台支付学分和 1 份待领的奖品。…"). */
+    static final String NOTICE_BALANCE_REWARDS = "qb.kudos-and-rewards-left";
 
     /** A withdrawal not yet settled either way. */
     static final Set<String> OPEN_TRANSFERS = Set.of(TransferStatus.REVIEW, TransferStatus.SENDING,
@@ -118,7 +125,9 @@ public class TakerErasure {
                     ErasureLoad.count(CASH, QbRewards.defaultDataset(QbRewards.CASH_REWARD), "userId")
                         .where("status", OPEN_CASH.stream().sorted().toArray()),
                     ErasureLoad.count(REDEMPTIONS, QbRewards.defaultDataset(QbRewards.REDEMPTION), "userId")
-                        .where("status", OPEN_REDEMPTIONS.stream().sorted().toArray()));
+                        .where("status", OPEN_REDEMPTIONS.stream().sorted().toArray()),
+                    ErasureLoad.sum(BALANCE, QbWallets.defaultDataset(QbWallets.WALLET), "ownerId", "balance")
+                        .where("kind", QbWallets.TAKER));
             }
 
             @Override
@@ -131,8 +140,9 @@ public class TakerErasure {
     /**
      * What a taker should know before asking (they inform, they do not refuse): a withdrawal under way should arrive
      * first (a bank transfer not yet paid cannot be paid once the purge empties its account details), and rewards not
-     * yet received are given up. A balance left in the wallet is {@link SponsorErasure}'s
-     * notice, for every account.
+     * yet received are given up, and so are the platform-paid Kudos left in the wallet (no longer paid out). The Kudos
+     * and the rewards are one line when there are both, as board ㉖b says it (walk 12-08): "你还有 120 平台支付学分和 1 份
+     * 待领的奖品。删除后就不能再转出或领取。"; a sponsor's own wallet is {@link SponsorErasure}'s notice.
      */
     static List<ErasureNotice> notices(ErasureSubject subject) {
         List<ErasureNotice> notices = new ArrayList<>();
@@ -141,7 +151,14 @@ public class TakerErasure {
             notices.add(ErasureNotice.of(NOTICE_WITHDRAWAL, Map.of("count", withdrawals)));
         }
         long rewards = subject.count(CASH) + subject.count(REDEMPTIONS);
-        if (rewards > 0) {
+        java.math.BigDecimal balance = subject.sum(BALANCE);
+        boolean kudos = balance != null && balance.signum() > 0;
+        if (kudos && rewards > 0) {
+            notices.add(ErasureNotice.of(NOTICE_BALANCE_REWARDS, Map.of("balance", balance.toPlainString(),
+                "count", rewards)));
+        } else if (kudos) {
+            notices.add(ErasureNotice.of(NOTICE_BALANCE, Map.of("balance", balance.toPlainString())));
+        } else if (rewards > 0) {
             notices.add(ErasureNotice.of(NOTICE_REWARDS, Map.of("count", rewards)));
         }
         return List.copyOf(notices);

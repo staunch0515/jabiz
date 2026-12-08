@@ -11,6 +11,7 @@ import { BRAND } from '../../qb/brand'
 addMessages(AUTH_NAMESPACE, {
   en: {
     accountDeletion: {
+      hint: '', hintDays_one: '', hintDays_other: '',
       start: 'Ask to delete the account', withdraw: 'Withdraw, keep it',
       pending: 'Your account will be deleted on {{date}}. Until then it works as usual.',
       requested: 'Received. Your account will be deleted on {{date}}.',
@@ -20,7 +21,7 @@ addMessages(AUTH_NAMESPACE, {
   zh: {
     accountDeletion: {
       // ㉖b says this at the top of the page: the block's own line under it is left empty (and hidden).
-      hint: '',
+      hint: '', hintDays_one: '', hintDays_other: '',
       notices: '请确认', noticesRequired: '请逐条确认后再继续。', noticesChanged: '要确认的事有变化，请看一下再确认。',
       start: '申请删除账号', confirmTitle: '删除你的账号？', confirmHint: '账号在等待期结束时删除，在此之前随时可以撤回。',
       passwordHint: '输入现在的密码，确认是你本人。', password: '现在的密码', cancel: '取消',
@@ -44,6 +45,7 @@ addMessages(AUTH_NAMESPACE, {
   },
   ja: {
     accountDeletion: {
+      hint: '', hintDays_one: '', hintDays_other: '',
       start: 'アカウントの削除を申請', withdraw: '取り消す（削除しない）',
       pending: '{{date}} にアカウントを削除します。それまではふだんどおり使えます。',
       withdrawn: '取り消しました。何も変わりません。',

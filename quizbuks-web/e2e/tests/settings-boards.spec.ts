@@ -38,8 +38,11 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
     await page.route('**/api/auth/account/deletion', async (route) => {
       if (route.request().method() !== 'GET') return route.fulfill({ status: 204 })
       const now = Date.now()
-      return route.fulfill({ json: { available: true, notices: [], pending: pending
-        ? { requestedAt: new Date(now).toISOString(), dueTime: new Date(now + 14 * DAY).toISOString() } : null } })
+      // ㉖b's line, as the server says it for a Taker with Kudos and a prize to collect (TakerErasure).
+      return route.fulfill({ json: { available: true, pending: pending
+        ? { requestedTime: new Date(now).toISOString(), dueTime: new Date(now + 14 * DAY).toISOString() } : null,
+      notices: pending ? [] : [{ code: 'qb.kudos-and-rewards-left',
+        message: '你还有 120 平台支付学分和 1 份待领的奖品。删除后就不能再转出或领取。' }] } })
     })
     await page.route('**/api/queries/qb.app.blocks', (route) => route.fulfill({ json: { items: [
       { blockId: 'b1', kind: 'SPONSOR', objectId: 's1', name: '华擎重工集团', publicationId: null,
@@ -124,13 +127,36 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
 
     await page.goto('/taker/account/delete')
     await expect(page.getByTestId('deletion-lead')).toBeVisible()
-    await shot(page, '㉖b DeleteAccount', '26b-delete-390.png')
-    await shot(page, '㉖b DeleteAccount（整页）', '26b-delete-full-390.png', true)
+    await expect(page.getByTestId('deletion-notice')).toHaveText(
+      '你还有 120 平台支付学分和 1 份待领的奖品。删除后就不能再转出或领取。')
+    // Walk 12-08: no checklist and no second paragraph about the fourteen days.
+    await expect(page.getByTestId('account-delete-page').getByRole('checkbox')).toHaveCount(0)
+    await expect(page.getByTestId('account-delete-page')).not.toContainText('你可以申请删除账号')
+    await expect(page.getByTestId('account-deletion-start')).toBeVisible()
+    for (const appearance of ['light', 'dark'] as const) {
+      await setAppearance(page, appearance)
+      await setDark(page, appearance === 'dark')
+      await expectAccessible(page, `26b delete ${appearance}`)
+      await shot(page, `㉖b DeleteAccount (${appearance})`, appearance === 'light' ? '26b-delete-390.png' : '26b-delete-dark-390.png')
+      await shot(page, `㉖b DeleteAccount（整页，${appearance}）`,
+        appearance === 'light' ? '26b-delete-full-390.png' : '26b-delete-full-dark-390.png', true)
+    }
+    await setAppearance(page, 'light')
+    await setDark(page, false)
 
     pending = true
     await page.reload()
-    await expect(page.getByTestId('account-deletion-pending')).toBeVisible()
-    await shot(page, '㉖c DeletePending', '26c-pending-390.png')
+    await expect(page.getByTestId('deletion-pending-title')).toHaveText(/^账号将在 \d+月\d+日 删除$/)
+    await expect(page.getByTestId('deletion-pending-since')).toHaveText(/^\d+月\d+日申请。在那之前账号照常能用。$/)
+    await expect(page.getByTestId('account-deletion-withdraw')).toHaveText('撤回，不删了')
+    for (const appearance of ['light', 'dark'] as const) {
+      await setAppearance(page, appearance)
+      await setDark(page, appearance === 'dark')
+      await expectAccessible(page, `26c pending ${appearance}`)
+      await shot(page, `㉖c DeletePending (${appearance})`, appearance === 'light' ? '26c-pending-390.png' : '26c-pending-dark-390.png')
+    }
+    await setAppearance(page, 'light')
+    await setDark(page, false)
   })
 
   test('㉟b ㉟c ㉟d: the welcome step, the country and the city', async ({ page, request }) => {
@@ -216,6 +242,13 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
 
     await page.goto('/taker/auth/account-deletion')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await shot(page, '㉖d DeleteByMail', '26d-delete-by-mail-390.png')
+    for (const appearance of ['light', 'dark'] as const) {
+      await setAppearance(page, appearance)
+      await setDark(page, appearance === 'dark')
+      await shot(page, `㉖d DeleteByMail (${appearance})`,
+        appearance === 'light' ? '26d-delete-by-mail-390.png' : '26d-delete-by-mail-dark-390.png')
+    }
+    await setAppearance(page, 'light')
+    await setDark(page, false)
   })
 })

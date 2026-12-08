@@ -1,6 +1,7 @@
 import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 import '../../messages'
@@ -336,15 +337,51 @@ describe('㉖b ㉖c Deleting the account', () => {
     await expectAccessible()
   })
 
-  it('once asked, says when and offers to withdraw', async () => {
-    serve({ '/api/auth/account/deletion': () => json(200, { available: true, notices: [],
-      pending: { requestedAt: '2026-12-02T05:00:00Z', dueTime: '2026-12-16T05:00:00Z' } }) })
+  it('says what the person gives up as one plain line, with no boxes to tick, and asking acknowledges it', async () => {
+    const NOTICE = { code: 'qb.kudos-and-rewards-left',
+      message: '你还有 120 平台支付学分和 1 份待领的奖品。删除后就不能再转出或领取。' }
+    const asked: (Record<string, unknown> | null)[] = []
+    serve({ '/api/auth/account/deletion': (body) => {
+      if (!body) return json(200, { available: true, pending: null, notices: [NOTICE] })
+      asked.push(body)
+      return body.currentPassword
+        ? json(200, { requestId: 'r1', dueTime: '2026-12-16T05:00:00Z' })
+        : json(422, { type: 'about:blank', status: 422, title: 'Unprocessable',
+          violations: [{ field: 'currentPassword', ruleCode: 'REAUTHENTICATION_REQUIRED', message: '' }] })
+    } })
     window.history.replaceState(null, '', '/account/delete')
     render(<App />)
-    expect(await screen.findByTestId('account-deletion-pending')).toHaveTextContent('账号将在')
-    expect(screen.getByTestId('account-deletion-withdraw')).toHaveTextContent('撤回，不删了')
+    const notices = await screen.findByTestId('deletion-notices')
+    expect(notices).toHaveAttribute('role', 'note')
+    expect(texts(within(notices).getAllByTestId('deletion-notice'))).toEqual([NOTICE.message])
+    const page = screen.getByTestId('account-delete-page')
+    // Walk 12-08: no checklist, no "请确认", no second paragraph about the fourteen days.
+    expect(within(page).queryByRole('checkbox')).toBeNull()
+    expect(page).not.toHaveTextContent('请确认')
+    expect(page).not.toHaveTextContent('请逐条确认后再继续。')
+    expect(page).not.toHaveTextContent('你可以申请删除账号')
+    await userEvent.click(await screen.findByTestId('account-deletion-start'))
+    await userEvent.click(await screen.findByTestId('account-deletion-confirm'))
+    // The server wants the password: the dialog says so and asks for it (the 422 the walker met).
+    expect(await screen.findByTestId('account-deletion-password-hint')).toHaveTextContent('输入现在的密码，确认是你本人。')
+    await userEvent.type(screen.getByTestId('account-deletion-password'), 'secret-1')
+    await userEvent.click(screen.getByTestId('account-deletion-confirm'))
+    await waitFor(() => expect(asked).toHaveLength(2))
+    expect(asked.map((body) => body!.acknowledgedNotices)).toEqual([[NOTICE.code], [NOTICE.code]])
+  })
+
+  it('once asked, says when as the board\'s red box and offers to withdraw', async () => {
+    serve({ '/api/auth/account/deletion': () => json(200, { available: true, notices: [],
+      pending: { requestedTime: '2026-12-02T05:00:00Z', dueTime: '2026-12-16T05:00:00Z' } }) })
+    window.history.replaceState(null, '', '/account/delete')
+    render(<App />)
+    expect(await screen.findByTestId('deletion-pending-title')).toHaveTextContent(/^账号将在 12月16日 删除$/)
+    expect(screen.getByTestId('deletion-pending-since')).toHaveTextContent(/^12月2日申请。在那之前账号照常能用。$/)
+    expect(screen.getByTestId('deletion-pending')).toHaveAttribute('role', 'status')
+    expect(await screen.findByTestId('account-deletion-withdraw')).toHaveTextContent('撤回，不删了')
     expect(screen.getByTestId('deletion-pending-note')).toHaveTextContent('撤回后什么都不会变。我们也发了邮件，邮件里同样可以撤回。')
     expect(screen.queryByTestId('deletion-erased')).toBeNull()
     expect(screen.queryByTestId('deletion-wallet')).toBeNull()
+    await expectAccessible()
   })
 })

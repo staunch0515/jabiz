@@ -359,7 +359,7 @@
       "body" : {
         "en" : "You won A month of Capitals Premium (worth 500 Kudos) for \"Shared link week\". Open the result and tap \"Show prize\" to see it; then confirm that it works.",
         "ja" : "「Shared link week」でA month of Capitals Premium（500 クドス相当）を獲得しました。結果を開いて「賞品を表示」を押して確認し、使えたら確認してください。",
-        "zh" : "你在\"Shared link week\"赢得了A month of Capitals Premium（价值 500 学分）。打开结果，点\"显示奖品\"查看，然后确认它可用。"
+        "zh" : "你在「Shared link week」赢得了A month of Capitals Premium（值 500 学分）。打开结果，点「显示奖品」查看，然后确认它可用。"
       },
       "publicationId" : "#uuid:1",
       "action" : "RESULT",
@@ -405,7 +405,7 @@
       "body" : {
         "en" : "You won A 1000 yen gift code (worth 1,000 Kudos) for \"Code pool week\". Open the result and tap \"Show prize\" to see it; then confirm that it works.",
         "ja" : "「Code pool week」でA 1000 yen gift code（1,000 クドス相当）を獲得しました。結果を開いて「賞品を表示」を押して確認し、使えたら確認してください。",
-        "zh" : "你在\"Code pool week\"赢得了A 1000 yen gift code（价值 1,000 学分）。打开结果，点\"显示奖品\"查看，然后确认它可用。"
+        "zh" : "你在「Code pool week」赢得了A 1000 yen gift code（值 1,000 学分）。打开结果，点「显示奖品」查看，然后确认它可用。"
       },
       "publicationId" : "#uuid:6",
       "action" : "RESULT",
@@ -428,7 +428,7 @@
       "body" : {
         "en" : "You won A 1000 yen gift code (worth 1,000 Kudos) for \"Code pool week\". Open the result and tap \"Show prize\" to see it; then confirm that it works.",
         "ja" : "「Code pool week」でA 1000 yen gift code（1,000 クドス相当）を獲得しました。結果を開いて「賞品を表示」を押して確認し、使えたら確認してください。",
-        "zh" : "你在\"Code pool week\"赢得了A 1000 yen gift code（价值 1,000 学分）。打开结果，点\"显示奖品\"查看，然后确认它可用。"
+        "zh" : "你在「Code pool week」赢得了A 1000 yen gift code（值 1,000 学分）。打开结果，点「显示奖品」查看，然后确认它可用。"
       },
       "publicationId" : "#uuid:6",
       "action" : "RESULT",

@@ -16,7 +16,7 @@ export type ItemKind = 'MESSAGE' | 'BROADCAST'
 export type Category = 'SYSTEM' | 'PROMO' | 'REWARD' | 'REMINDER' | 'SPONSOR'
 /** Where a message leads (`QbInbox.ACTION_*`). */
 export type Action = 'RESULT' | 'WALLET' | 'PAYOUT' | 'CASH' | 'REDEEM' | 'DIGITAL' | 'REFERRALS' | 'CONVERSATION'
-  | 'HELP'
+  | 'ASSETS' | 'HELP' | 'VERIFICATION'
 
 /** A row of `qb.app.inbox`: a message of the taker's own, or an announcement or notice that matches them. */
 export interface InboxItem {

@@ -2,6 +2,8 @@ import { configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import '../messages'
@@ -152,6 +154,30 @@ describe('the inbox helpers', () => {
       expect(keyPaths(bundle(APP, lng)), lng).toEqual(expect.arrayContaining(english))
       expect(emptyTexts(APP, lng), lng).toEqual([])
     }
+  })
+})
+
+describe('the buttons of messages (walk 12-08: a referral message read "inbox.action.REFERRALS")', () => {
+  // Every place a message can lead, as the server names them (QbInbox.ACTIONS), read from the Java source so a new
+  // one without its button's words fails here.
+  const java = readFileSync(join(__dirname, '../../../../backend/quizbuks/src/main/java/com/jabiz/quizbuks/messaging/QbInbox.java'), 'utf8')
+  const actions = [...java.matchAll(/String ACTION_[A-Z_]+ = "([A-Z_]+)"/g)].map((m) => m[1])
+
+  it('name every action in every language, never by its key', () => {
+    expect(actions).toEqual(expect.arrayContaining(['RESULT', 'WALLET', 'REFERRALS', 'CONVERSATION', 'HELP']))
+    for (const language of ['en', 'zh', 'ja'] as const) {
+      const labels = inboxMessages[language].inbox.action as Record<string, string>
+      for (const action of actions) {
+        expect(labels[action], `${language} inbox.action.${action}`).toBeTruthy()
+        expect(labels[action]).not.toMatch(/^inbox\.action\./)
+      }
+    }
+  })
+
+  it('a share reward\'s message leads to it, said as the board names it', () => {
+    expect(inboxMessages.zh.inbox.action.REFERRALS).toBe('查看分享奖励')
+    // ⑪e: Kudos that arrived lead to them as "去学分".
+    expect(inboxMessages.zh.inbox.action.WALLET).toBe('去学分')
   })
 })
 
@@ -446,7 +472,7 @@ describe('通知 ⑪ ⑪b ⑪c (Q121d), in the board\'s words', () => {
     at: new Date(now - 60_000).toISOString(), prizeKind: 'REDEEM', prizeStatus: 'DUE',
     prizeExpiresAt: (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 28, 12).toISOString() })() }
   const CASH = { ...MESSAGE, itemId: 'm3', kind: 'CASH_DUE', sponsorName: '老街面馆（样板）', unread: false,
-    readAt: '2026-11-29T02:00:00Z', body: { zh: '「一碗面的讲究」合格：发起方将付你现金奖励（值 500 学分），编码 7K2F，收到后请确认。' },
+    readAt: '2026-11-29T02:00:00Z', body: { zh: '「一碗面的讲究」合格：发起方将付你现金 ¥500（值 500 学分），编码 7K2F，收到后请确认。' },
     title: { zh: '现金奖励' }, at: '2026-11-29T01:00:00Z', prizeKind: 'CASH', prizeStatus: 'DUE' }
   const PAID = { ...MESSAGE, itemId: 'm4', unread: false, readAt: '2026-11-28T02:00:00Z',
     body: { zh: '50 学分已到账，来自「辣度、分量、浇头，你怎么选？」。' }, title: { zh: '你收到了 50 学分' },

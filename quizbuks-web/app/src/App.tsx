@@ -513,7 +513,7 @@ function Routes() {
   if (legacy) return <Redirect to={legacy} />
   if (MAIL_PAGES.has(path)) {
     // A new address's link finishes signing up there (Q113f-2): its name, and where the texts are.
-    return frame(<MailLinkPage {...navigation} page={path.slice('/auth/'.length)} brand={brand}
+    return frame(<div className={DELETION_REQUEST_LOOK}><MailLinkPage {...navigation} page={path.slice('/auth/'.length)} brand={brand}
       signInPath="/login" passwordResetPath="/password-reset" signUpNote={terms}
       // ㉟j: where the passkeys are managed, the row under "Add a passkey".
       passkeysPath={ACCOUNT_SECURITY_PATH}
@@ -521,7 +521,7 @@ function Routes() {
       accountDeletionRequest={{
         title: tApp('set.deletionRequest.title'), hint: tApp('set.deletionRequest.hint'),
         submitLabel: tApp('set.deletionRequest.send'), below: tApp('set.deletionRequest.below'), back: false,
-      }} />)
+      }} /></div>)
   }
   if (path === '/login/oidc') {
     return frame(<OidcCallback brand={brand} fallbackPath={HOME}
@@ -632,6 +632,14 @@ function Routes() {
 }
 
 /** The takers' app (docs/quizbuks/plans/QP-pages.md): an application's own SPA and PWA on the platform's packages. */
+/**
+ * ㉖d (walk 12-08): the board's button that sends the deletion's mail is red, as the request's button on ㉖b; the
+ * block's own is the page's main button (near black). Only on that page.
+ */
+const DELETION_REQUEST_LOOK = 'contents [&_[data-testid=account-deletion-request]_button[type=submit]]:bg-destructive! '
+  + '[&_[data-testid=account-deletion-request]_button[type=submit]]:text-destructive-foreground! '
+  + '[&_[data-testid=account-deletion-request]_button[type=submit]]:hover:bg-destructive/90!'
+
 export default function App() {
   const [queryClient] = useState(newQbQueryClient)
   return (

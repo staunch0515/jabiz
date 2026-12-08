@@ -2,6 +2,10 @@ package com.jabiz.quizbuks.messaging;
 
 import com.jabiz.i18n.MessageCatalog;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -49,6 +53,54 @@ public final class MessageTexts {
     public Value kudos(Object amount) {
         String number = MailValues.amount(amount);
         return locale -> number + " " + find(KUDOS_UNIT, locale);
+    }
+
+    /**
+     * An amount of cash in yen, as the boards write it ("¥500"): 1 Kudos is ¥1 (the requirement's decision of 12-08),
+     * so the number is the amount's; the unit is the same in every language.
+     */
+    public static Value yen(Object amount) {
+        String number = MailValues.amount(amount);
+        return locale -> "¥" + number;
+    }
+
+    /**
+     * A day as the boards write it, in each language: "1月7日" (Chinese and Japanese), "Jan 7" (English); with its year
+     * ("2027年1月7日", "Jan 7, 2027") only when it is not the year of {@code now}. The day only, in UTC: the message is
+     * written once, in every language, without the reader's zone. Empty when there is no day.
+     */
+    public static Value day(Object instant, Instant now) {
+        if (instant == null) {
+            return locale -> "";
+        }
+        LocalDate date = switch (instant) {
+            case Instant at -> at.atOffset(ZoneOffset.UTC).toLocalDate();
+            case java.time.OffsetDateTime at -> at.withOffsetSameInstant(ZoneOffset.UTC).toLocalDate();
+            case LocalDate at -> at;
+            default -> java.time.OffsetDateTime.parse(String.valueOf(instant)).withOffsetSameInstant(ZoneOffset.UTC)
+                .toLocalDate();
+        };
+        boolean thisYear = date.getYear() == now.atOffset(ZoneOffset.UTC).getYear();
+        return locale -> switch (locale.getLanguage()) {
+            case "zh", "ja" -> (thisYear ? "" : date.getYear() + "年") + date.getMonthValue() + "月"
+                + date.getDayOfMonth() + "日";
+            default -> date.format(DateTimeFormatter.ofPattern(thisYear ? "MMM d" : "MMM d, uuuu", Locale.ENGLISH));
+        };
+    }
+
+    /**
+     * A prize as the inbox names it: the first sentence of what the Sponsor wrote of it ("古树普洱试饮装 1 份"), the way the
+     * App's {@code prizeName} reads a description; null when they wrote nothing.
+     */
+    public static String prizeName(Object description) {
+        String text = description == null ? "" : String.valueOf(description).strip();
+        if (text.isEmpty()) {
+            return null;
+        }
+        String line = text.lines().findFirst().orElse("").strip();
+        java.util.regex.Matcher stop = java.util.regex.Pattern.compile("[。！？]|[.!?](?=\\s|$)").matcher(line);
+        String first = (stop.find() ? line.substring(0, stop.start()) : line).strip();
+        return first.isEmpty() ? null : first;
     }
 
     /** The message naming the points in each language. */
