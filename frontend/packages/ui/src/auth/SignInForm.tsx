@@ -426,7 +426,6 @@ export function SignInForm(props: SignInFormProps) {
               setError(null)
               setContinued({ email, mode: 'password' })
             }}>
-              <LockKeyhole aria-hidden />
               {t('continue.usePassword')}
             </Button>
             <Button size="lg" variant="outline" className="w-full" data-testid="continue-send-again"
