@@ -86,11 +86,24 @@ export async function readMap(treeId: string): Promise<Graph | null> {
   return graphOf((await runQuery<Row>(TREE.tree, { params: { treeId }, limit: 500 })).items)
 }
 
+/** What the map's startable quizzes are read with: the feed's own rules, its languages included (T3). */
+export interface StartableRequest {
+  treeId: string
+  at: string
+  country: string | null
+  mainlandChina?: boolean
+  /** The languages whose quizzes the taker sees (`shownLanguages`), as the feed: a map does not offer what home hides. */
+  languages?: readonly string[]
+}
+
+function startableParams(request: StartableRequest): Record<string, unknown> {
+  return { at: request.at, country: request.country, tree: request.treeId, mainlandChina: request.mainlandChina ?? false,
+    languages: request.languages && request.languages.length > 0 ? request.languages.join(',') : null }
+}
+
 /** The publications bound to the map's nodes the caller can start now, by node (`qb.app.feed` with `tree`). */
-export async function readStartable(request: { treeId: string; at: string; country: string | null;
-  mainlandChina?: boolean }): Promise<Map<string, Startable[]>> {
-  const rows = (await runQuery<Row>(PLAY.feed, { params: { at: request.at, country: request.country,
-    tree: request.treeId, mainlandChina: request.mainlandChina ?? false }, limit: 200 })).items
+export async function readStartable(request: StartableRequest): Promise<Map<string, Startable[]>> {
+  const rows = (await runQuery<Row>(PLAY.feed, { params: startableParams(request), limit: 200 })).items
   const byNode = new Map<string, Startable[]>()
   for (const row of rows) {
     const node = str(row.treeNodeId)
@@ -101,10 +114,8 @@ export async function readStartable(request: { treeId: string; at: string; count
 }
 
 /** Q122d: the same as {@link readStartable}, each quiz as the feed's card (its end, reward and cover). */
-export async function readStartableCards(request: { treeId: string; at: string; country: string | null;
-  mainlandChina?: boolean }): Promise<Map<string, FeedCard[]>> {
-  const rows = (await runQuery<Row>(PLAY.feed, { params: { at: request.at, country: request.country,
-    tree: request.treeId, mainlandChina: request.mainlandChina ?? false }, limit: 200 })).items
+export async function readStartableCards(request: StartableRequest): Promise<Map<string, FeedCard[]>> {
+  const rows = (await runQuery<Row>(PLAY.feed, { params: startableParams(request), limit: 200 })).items
   const byNode = new Map<string, FeedCard[]>()
   for (const row of rows) {
     const node = str(row.treeNodeId)

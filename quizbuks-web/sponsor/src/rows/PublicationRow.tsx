@@ -7,7 +7,7 @@ import { SPONSOR } from '../messages'
 import { checkPublication, type PublicationRow as Publication } from '../publishing/api'
 import { missingItems, useMissingText } from '../publishing/missing'
 import { publicationPath, PUBLICATIONS_QUERY } from '../publishing/paths'
-import { useRewardMethodLabel } from '../publishing/shared'
+import { useRewardMethodShort, useVersionName } from '../publishing/naming'
 import { CoverPlaceholder } from '../qb/Illustrations'
 import { formatKudos } from '../qb/kudos'
 import { pickText } from '../qb/legal'
@@ -45,7 +45,8 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
   /** The row's 「···」 (S10); none where the list does not draw it. */
   menu?: ReactNode }) {
   const { t, i18n } = useTranslation(SPONSOR)
-  const methodLabel = useRewardMethodLabel()
+  const methodLabel = useRewardMethodShort()
+  const versionName = useVersionName()
   const whenLabel = useWhenLabel()
   const missingText = useMissingText()
   const lang = i18n.language
@@ -62,7 +63,7 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
   })
   const missing = check.data ? missingItems(check.data.problems) : null
   const cap = p.budgetCap ?? p.maxSpend
-  const quiz = p.versionLabel ? t('rows.publication.quiz', { title: p.quizTitle, version: p.versionLabel })
+  const quiz = p.versionLabel ? t('rows.publication.quiz', { title: p.quizTitle, version: versionName(p.versionLabel) })
     : t('rows.publication.noQuiz')
   const node = p.nodeName ? pickText(p.nodeName, lang).text : ''
   const bound = node ? t('rows.publication.bound', { tree: pickText(p.treeName, lang).text, node }) : null
@@ -70,7 +71,9 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
   // Board S10: a draft has sent nothing; its column says who is waiting for it, when its node is counted.
   const left = draft
     ? { text: p.waiting ? t('rows.publication.waiting', { count: p.waiting, formatted: n(p.waiting) }) : null, used: null }
-    : p.maxWinners !== null
+    // S-4 (S10): a reward in Kudos is counted against its budget (「预算还剩 4,580 / 5,000 学分」) even when it also caps
+    // the winners; prizes by the copies left.
+    : p.maxWinners !== null && !(p.rewardMethod === 'PLATFORM' && cap !== null)
     ? { text: prize
       ? t('rows.publication.namedLeft', { prize, left: n(Math.max(0, p.maxWinners - p.winners)), max: n(p.maxWinners) })
       : t('rows.publication.prizesLeft', { left: n(Math.max(0, p.maxWinners - p.winners)), max: n(p.maxWinners) }),
@@ -133,7 +136,8 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
             value={t('rows.publication.missing', { count: missing.length })} label={missingText(missing)} />
           : <RowFigure testId="publication-answered"
             className={cn(FIGURE, '[&>span:first-child]:text-muted-foreground [&>span:first-child]:text-sm')}
-            value={draft ? t('rows.publication.draft')
+            // S-4: a draft with nothing missing says it can be submitted, not 「草稿」 again.
+            value={draft ? (missing ? t('rows.publication.ready') : t('rows.publication.draft'))
               : p.status === 'PENDING_REVIEW' ? t('rows.publication.inReview') : t('rows.publication.notStarted')} />}
       <RowMeter testId="publication-left" text={left.text} used={started ? left.used : null} />
       <RowWhen testId="publication-when" soon={when.soon}>{whenLabel(when)}</RowWhen>

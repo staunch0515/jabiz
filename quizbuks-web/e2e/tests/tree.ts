@@ -34,6 +34,8 @@ export interface BoundOptions {
   /** F-M8: a shared video of another Sponsor's the publication uses, and the exposures bought with it. */
   sharedVideoId?: string
   exposureRequested?: number
+  /** More of the quiz's own fields (T3: `language: 'zh'`, for a map read in the taker's shown languages). */
+  quiz?: Record<string, unknown>
 }
 
 /** A publication made live by {@link boundPublicationOf}: the quiz and its version are the Sponsor's to read. */
@@ -52,7 +54,8 @@ export async function boundPublicationOf(request: APIRequestContext, token: stri
   name: string, options: BoundOptions = {}): Promise<BoundPublication> {
   const count = options.questions ?? 1
   const reward = options.reward ?? 0
-  const quiz = await run(request, token, 'QB_QUIZ_SAVE', { title: name, intro: null, timeLimitSec: 300 })
+  const quiz = await run(request, token, 'QB_QUIZ_SAVE', { title: name, intro: null, timeLimitSec: 300,
+    ...options.quiz })
   for (const { stem, right, wrong } of CAPITALS.slice(0, count)) {
     await run(request, token, 'QB_QUESTION_SAVE', { quizId: quiz.quizId, stem, points: 1,
       options: [{ text: right, correct: true }, { text: wrong }] })

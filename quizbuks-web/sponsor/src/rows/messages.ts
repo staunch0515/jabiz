@@ -27,6 +27,7 @@ const en = {
       notStarted: 'Not started yet',
       inReview: 'In review',
       draft: 'Draft',
+      ready: 'Ready to submit',
       paused: 'Paused',
       prizesLeft: '{{left}} of {{max}} prizes left',
       /** Q119p (S10): the prize named (「试饮装还剩 38 / 50 份」). */
@@ -46,7 +47,7 @@ const en = {
     publications: {
       all: 'All',
       live: 'Running',
-      scheduled: 'Scheduled and in review',
+      scheduled: 'Scheduled',
       draft: 'Drafts',
       ended: 'Ended',
       groupNotes: {
@@ -154,6 +155,7 @@ const zh: typeof en = {
       notStarted: '还没开始',
       inReview: '审核中',
       draft: '草稿',
+      ready: '可以提交',
       paused: '已暂停',
       prizesLeft: '奖品还剩 {{left}} / {{max}} 份',
       namedLeft: '{{prize}}还剩 {{left}} / {{max}} 份',
@@ -172,7 +174,7 @@ const zh: typeof en = {
     publications: {
       all: '全部',
       live: '进行中',
-      scheduled: '排期中与审核中',
+      scheduled: '排期中',
       draft: '草稿',
       ended: '已结束',
       groupNotes: {
@@ -280,6 +282,7 @@ const ja: typeof en = {
       notStarted: 'まだ始まっていません',
       inReview: '審査中',
       draft: '下書き',
+      ready: '提出できます',
       paused: '一時停止中',
       prizesLeft: '景品の残り {{left}} / {{max}}',
       namedLeft: '{{prize}}の残り {{left}} / {{max}}',
@@ -298,7 +301,7 @@ const ja: typeof en = {
     publications: {
       all: 'すべて',
       live: '実施中',
-      scheduled: '予定と審査中',
+      scheduled: '予定',
       draft: '下書き',
       ended: '終了',
       groupNotes: {

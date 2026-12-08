@@ -285,7 +285,10 @@ export async function readFeed(request: FeedRequest): Promise<QueryPage<FeedCard
 
 /** Q122a: a Sponsor found by the search (board ⑫'s tab "Sponsors"); its published page is `/s/{handle}`. */
 export interface SponsorHit {
-  handle: string
+  /** T3: the Sponsor (found with or without a published page). */
+  sponsorId: string
+  /** Its published page's handle; null when it has none (its live quizzes are what found it). */
+  handle: string | null
   company: string
   avatar: string | null
   /** Its public publications live now (that the caller's region can answer). */
@@ -301,7 +304,7 @@ export interface SponsorSearchRequest {
   count?: boolean
 }
 
-/** Q122a: the Sponsors whose published page matches the words, the most live publications first. */
+/** Q122a: the Sponsors whose company (or published page) matches the words, the most live publications first. */
 export async function searchSponsors(request: SponsorSearchRequest): Promise<QueryPage<SponsorHit>> {
   const page = await runQuery<Record<string, unknown>>(PLAY.searchSponsors, {
     params: { at: request.at, q: request.q.trim(), mainlandChina: request.mainlandChina ?? false },
@@ -312,7 +315,8 @@ export async function searchSponsors(request: SponsorSearchRequest): Promise<Que
   return {
     ...page,
     items: page.items.map((row) => ({
-      handle: String(row.handle),
+      sponsorId: String(row.sponsorId ?? row.handle),
+      handle: textOrNull(row.handle),
       company: String(row.company ?? ''),
       avatar: textOrNull(row.avatar),
       open: numberOf(row.open),
@@ -1127,6 +1131,8 @@ export interface HistoryRow {
   sponsorName?: string | null
   sponsorCompany?: string | null
   sponsorAvatar?: string | null
+  /** T3: the owner of the quiz's map; `PLATFORM` for the platform's own (shown under the brand's name). */
+  treeOwnerKind?: string | null
   status: string
   category: HistoryCategory
   passed: boolean | null
@@ -1213,6 +1219,7 @@ export async function readHistory(request: HistoryRequest): Promise<QueryPage<Hi
       sponsorName: textOrNull(row.sponsorName),
       sponsorCompany: textOrNull(row.sponsorCompany),
       sponsorAvatar: textOrNull(row.sponsorAvatar),
+      treeOwnerKind: textOrNull(row.treeOwnerKind),
       status: String(row.status ?? ''),
       category: String(row.category) as HistoryCategory,
       passed: row.passed === null || row.passed === undefined ? null : row.passed === true || row.passed === 'true',
