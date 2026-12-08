@@ -393,6 +393,92 @@ describe('㉖b ㉖c Deleting the account', () => {
   })
 })
 
+describe('㉖e ㉖f Deleting without a password', () => {
+  const ME = { userId: 'u1', displayName: 'Kai', email: 'tanaka@example.com', roles: ['QB_TAKER'],
+    permissions: ['qb.me'], emailVerified: true, idleTimeoutSeconds: 0 }
+  const NOTICE = { code: 'qb.kudos-and-rewards-left',
+    message: '你还有 120 平台支付学分和 1 份待领的奖品。删除后就不能再转出或领取。' }
+  const LINK = '/api/auth/account-deletion'
+
+  it('㉖e: mails the link to the account\'s own address instead of asking for a password, then ㉖f says where', async () => {
+    const mailed: (Record<string, unknown> | null)[] = []
+    serve({
+      '/api/auth/me': () => json(200, { ...ME, passwordSet: false }),
+      '/api/auth/account/deletion': (body) => body ? json(500, {}) : json(200, { available: true, pending: null, notices: [NOTICE] }),
+      [LINK]: (body) => { mailed.push(body); return new Response(null, { status: 202 }) },
+    })
+    window.history.replaceState(null, '', '/account/delete')
+    render(<App />)
+    const lead = await screen.findByTestId('deletion-mail-lead')
+    expect(lead).toHaveTextContent('你用邮件登录，账号没有密码。我们把确认链接寄到 tanaka@example.com，点邮件里的链接就申请删除。')
+    expect(texts(within(lead).getAllByText((_, element) => element?.tagName === 'B'))).toEqual(['tanaka@example.com'])
+    // The board's lines above it are ㉖b's, the notice included.
+    expect(screen.getByTestId('deletion-lead')).toHaveTextContent('申请后 14 天删除。')
+    expect(texts(screen.getAllByTestId('deletion-notice'))).toEqual([NOTICE.message])
+    expect(screen.queryByTestId('account-deletion-start')).toBeNull()
+    expect(screen.getByTestId('deletion-mail-send')).toHaveTextContent(/^寄确认邮件$/)
+    expect(screen.getByTestId('deletion-wallet')).toHaveTextContent('先去转出学分')
+    await expectAccessible()
+
+    await userEvent.click(screen.getByTestId('deletion-mail-send'))
+    const sent = await screen.findByTestId('deletion-mail-sent')
+    expect(sent).toHaveAttribute('role', 'status')
+    expect(sent).toHaveTextContent('确认邮件已寄到 tanaka@example.com。点邮件里的链接，就申请删除。')
+    expect(mailed).toEqual([{ email: 'tanaka@example.com', entry: 'app' }])
+    expect(screen.queryByTestId('deletion-mail-lead')).toBeNull()
+    expect(screen.queryByTestId('deletion-wallet')).toBeNull()
+    expect(screen.getByTestId('deletion-mail-resend')).toHaveTextContent(/^没收到，再寄一次$/)
+    await expectAccessible()
+
+    await userEvent.click(screen.getByTestId('deletion-mail-resend'))
+    await waitFor(() => expect(mailed).toHaveLength(2))
+    expect(screen.getByTestId('deletion-mail-sent')).toBeInTheDocument()
+  })
+
+  it('says so when the mail could not be sent (too often), and keeps the button', async () => {
+    serve({
+      '/api/auth/me': () => json(200, { ...ME, passwordSet: false }),
+      '/api/auth/account/deletion': () => json(200, DELETION_OPEN),
+      [LINK]: () => json(429, { type: 'about:blank', status: 429, title: 'Too Many Requests',
+        violations: [{ field: null, ruleCode: 'RATE_LIMITED', message: '' }] }),
+    })
+    window.history.replaceState(null, '', '/account/delete')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('deletion-mail-send'))
+    expect(await screen.findByTestId('deletion-mail-failed')).toHaveTextContent('邮件没有寄出，请稍后再试。')
+    expect(screen.getByTestId('deletion-mail-send')).toBeEnabled()
+    expect(screen.queryByTestId('deletion-mail-sent')).toBeNull()
+  })
+
+  it('㉖b turns into ㉖e when the server answers that this account cannot confirm here', async () => {
+    serve({
+      '/api/auth/me': () => json(200, { ...ME, passwordSet: true }),
+      '/api/auth/account/deletion': (body) => body
+        ? json(422, { type: 'about:blank', status: 422, title: 'Unprocessable',
+          violations: [{ field: null, ruleCode: 'REAUTHENTICATION_UNAVAILABLE', message: '' }] })
+        : json(200, DELETION_OPEN),
+    })
+    window.history.replaceState(null, '', '/account/delete')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('account-deletion-start'))
+    await userEvent.click(await screen.findByTestId('account-deletion-confirm'))
+    expect(await screen.findByTestId('deletion-mail-lead')).toHaveTextContent('tanaka@example.com')
+    expect(screen.queryByTestId('account-deletion-start')).toBeNull()
+  })
+
+  it('once asked by the link, shows ㉖c like any other request', async () => {
+    serve({
+      '/api/auth/me': () => json(200, { ...ME, passwordSet: false }),
+      '/api/auth/account/deletion': () => json(200, { available: true, notices: [],
+        pending: { requestedTime: '2026-12-02T05:00:00Z', dueTime: '2026-12-16T05:00:00Z' } }),
+    })
+    window.history.replaceState(null, '', '/account/delete')
+    render(<App />)
+    expect(await screen.findByTestId('account-deletion-withdraw')).toHaveTextContent('撤回，不删了')
+    expect(screen.queryByTestId('deletion-mail-send')).toBeNull()
+  })
+})
+
 describe('㉖b the notices\' bold figures', () => {
   // The page's copies of the server's sentences, with the figures marked: word for word the server's messages.
   const properties = (language: string) => Object.fromEntries(readFileSync(join(__dirname,

@@ -215,6 +215,109 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
     await shot(page, '㉙b → ㉞e ForgotPassword', '29b-forgot-390.png')
   })
 
+  test('㉖e ㉖f: deleting an account that has no password, by the mailed link', async ({ page, request }) => {
+    test.setTimeout(240_000)
+    // On an instance whose app entry lets accounts be deleted (`QB_APP_ACCOUNT_DELETION`, which needs the maintenance
+    // connection) everything is the server's own: the mail, its link and the request it makes. Elsewhere (CI) the
+    // deletion's status and the link's 202 are answered as such an instance answers them, and no mail comes.
+    const real = process.env.QB_APP_ACCOUNT_DELETION === 'true'
+    // A Taker as one signs up now: by the mailed link, in Chinese, no password (board ㉖e's "你用邮件登录").
+    const email = address('tanaka')
+    const asked = await request.post('/api/auth/email-link', { data: { email, entry: 'app', locale: 'zh' } })
+    expect(asked.status(), await asked.text()).toBe(202)
+    const opened = await request.post('/api/auth/email-link/confirm', { data: {
+      token: linkIn((await mailTo(request, email, /./)).text, '/auth/email-link').searchParams.get('token'),
+      displayName: '田中', locale: 'zh' } })
+    expect(opened.status(), await opened.text()).toBe(200)
+    await page.goto('/taker/login')
+    await page.getByTestId('continue-email').fill(email)
+    await page.getByTestId('continue-form').locator('button[type="submit"]').click()
+    await expect(page.getByTestId('continue-link-sent')).toBeVisible()
+    await expect.poll(async () => {
+      const search = await request.get(`${process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025'}/api/v1/search`,
+        { params: { query: `to:"${email}"` } })
+      return ((await search.json()).messages ?? []).length
+    }).toBeGreaterThan(1)
+    const signInLink = linkIn((await mailTo(request, email, /./)).text, '/auth/email-link')
+    await page.goto(signInLink.pathname + signInLink.search)
+    // The link's page signs in on a press (a mail scanner opening it signs nobody in).
+    await page.getByRole('button', { name: '登录', exact: true }).click()
+    await expect(page).not.toHaveURL(/auth\/email-link/)
+
+    // ㉖b's line as the server says it for a Taker with Kudos and a prize to collect (TakerErasure); a new Taker has
+    // neither, so the status carries it. The request itself is the server's.
+    const notice = { code: 'qb.kudos-and-rewards-left', message: '你还有 120 平台支付学分和 1 份待领的奖品。删除后就不能再转出或领取。' }
+    const status = async (route: import('@playwright/test').Route) => {
+      if (route.request().method() !== 'GET') return route.continue()
+      if (!real) return route.fulfill({ json: { available: true, pending: null, notices: [notice] } })
+      const answer = await route.fetch()
+      const body = await answer.json()
+      return route.fulfill({ response: answer, json: body.pending ? body : { ...body, notices: [notice] } })
+    }
+    await page.route('**/api/auth/account/deletion', status)
+    if (!real) await page.route('**/api/auth/account-deletion', (route) => route.fulfill({ status: 202 }))
+
+    await page.goto('/taker/account/delete')
+    const lead = page.getByTestId('deletion-mail-lead')
+    await expect(lead).toHaveText(`你用邮件登录，账号没有密码。我们把确认链接寄到 ${email}，点邮件里的链接就申请删除。`)
+    await expect(lead.locator('b')).toHaveText(email)
+    await expect(page.getByTestId('deletion-notice').locator('b')).toHaveText(['120 平台支付学分', '1 份待领的奖品'])
+    await expect(page.getByTestId('account-deletion-start')).toHaveCount(0)
+    await expect(page.getByTestId('deletion-mail-send')).toHaveText('寄确认邮件')
+    await expect(page.getByTestId('deletion-wallet')).toHaveText('先去转出学分')
+    for (const appearance of ['light', 'dark'] as const) {
+      await setAppearance(page, appearance)
+      await setDark(page, appearance === 'dark')
+      await expectAccessible(page, `26e delete by mail ${appearance}`)
+      await shot(page, `㉖e DeleteAccountMail (${appearance})`, `26e-delete-mail${appearance === 'dark' ? '-dark' : ''}-390.png`, true)
+    }
+    await setAppearance(page, 'light')
+    await setDark(page, false)
+
+    await page.getByTestId('deletion-mail-send').click()
+    const sent = page.getByTestId('deletion-mail-sent')
+    await expect(sent).toHaveText(`确认邮件已寄到 ${email}。点邮件里的链接，就申请删除。`)
+    await expect(page.getByTestId('deletion-mail-resend')).toHaveText('没收到，再寄一次')
+    await expect(page.getByTestId('deletion-wallet')).toHaveCount(0)
+    for (const appearance of ['light', 'dark'] as const) {
+      await setAppearance(page, appearance)
+      await setDark(page, appearance === 'dark')
+      await expectAccessible(page, `26f mail sent ${appearance}`)
+      await shot(page, `㉖f DeleteAccountMailSent (${appearance})`, `26f-mail-sent${appearance === 'dark' ? '-dark' : ''}-390.png`, true)
+    }
+    await setAppearance(page, 'light')
+    await setDark(page, false)
+    if (!real) return
+
+    // The mail the platform sends (its template, in the account's language), and its link: ㉖d's page, which asks.
+    const mail = await mailTo(request, email, /删除你的账号/)
+    const mailpit = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025'
+    const found = await (await request.get(`${mailpit}/api/v1/search`, { params: { query: `to:"${email}" subject:"删除你的账号"` } })).json()
+    const html = (await (await request.get(`${mailpit}/api/v1/message/${found.messages[0].ID}`)).json()).HTML as string
+    const letter = await page.context().newPage()
+    await letter.setContent(html)
+    await shot(letter, '㉖f the mail', '26f-mail-390.png', true)
+    await letter.close()
+    const link = linkIn(mail.text, '/auth/account-deletion')
+    expect(link.pathname).toBe('/taker/auth/account-deletion')
+    await page.unroute('**/api/auth/account/deletion')
+    await page.goto(link.pathname + link.search)
+    await expect(page.getByTestId('account-deletion-confirm')).toBeVisible()
+    const title = page.locator('[data-slot="entry-title"]')
+    await expect(title).toHaveCSS('font-size', '26px')
+    expect((await title.boundingBox())!.height).toBeLessThan(26 * 1.3 * 1.5)
+    await shot(page, '㉖f → the link (㉖d\'s page)', '26f-link-390.png')
+    await page.getByTestId('account-deletion-start').click()
+    await expect(page.getByTestId('account-deletion-state')).toBeVisible()
+    await shot(page, '㉖f → asked', '26f-link-asked-390.png')
+
+    // ㉖c, as for any request.
+    await page.goto('/taker/account/delete')
+    await expect(page.getByTestId('deletion-pending-title')).toHaveText(/^账号将在 .+ 删除$/)
+    await expect(page.getByTestId('account-deletion-withdraw')).toHaveText('撤回，不删了')
+    await shot(page, '㉖f → ㉖c DeletePending', '26f-pending-390.png')
+  })
+
   test('㉖d ㉚b: the pages of the mailed links', async ({ page }) => {
     const answer = { displayName: '发起方的新知识问答', address: 'y***@example.com' }
     await page.route('**/api/auth/mail/unsubscribe', (route) => route.fulfill({ json: answer }))
