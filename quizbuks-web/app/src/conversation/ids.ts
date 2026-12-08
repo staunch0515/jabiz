@@ -19,6 +19,8 @@ export const CONVERSATION_PROCESS = {
 export const CONVERSATION_TEMPLATE = {
   conversations: 'qb.app.conversations',
   messages: 'qb.app.conversation-messages',
+  /** T4c (㉒): one thread a Sponsor, the messages of all the taker's conversations with them. */
+  thread: 'qb.app.sponsor-thread',
   blocks: 'qb.app.conversation-blocks',
   unread: 'qb.app.conversations-unread',
 } as const
