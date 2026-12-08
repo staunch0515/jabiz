@@ -96,6 +96,12 @@ describe('the frame of the signed-in pages (F-F4)', () => {
     // The left column (icons alone, names from xl) and the right one (from xl): drawn at once, shown by the width.
     expect(screen.getByTestId('side-rail')).toHaveClass('md:flex', 'w-(--x-rail-compact)', 'xl:w-(--x-rail)')
     expect(screen.getByTestId('side-aside')).toHaveClass('hidden', 'xl:flex', 'w-(--x-aside)', 'ml-(--x-aside-gap)')
+    // The column ends with the prizes' card: no loose links under it (the help is a row of the left column, the terms
+    // rows of 设置 › 关于本 App; requester 2026-12-09).
+    const aside = screen.getByTestId('side-aside')
+    expect(aside.lastElementChild).toHaveAttribute('data-testid', 'aside-prizes')
+    expect(within(aside).queryByRole('navigation')).toBeNull()
+    expect(within(aside).queryByRole('link', { name: /help|terms|privacy|rules/i })).toBeNull()
   })
 })
 
