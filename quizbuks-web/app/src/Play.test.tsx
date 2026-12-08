@@ -1720,7 +1720,7 @@ describe('referrals (Q70)', () => {
     // The gate unread (no answer here): the button, and the link's process says why not if it must.
     await userEvent.click(await screen.findByTestId('referral-make'))
     expect(await screen.findByTestId('referral-url')).toHaveValue(`http://localhost:3000/p/${PUB}?ref=${KEY}`)
-    expect(screen.getByTestId('referral-link')).toHaveTextContent('Referral places left: 19')
+    expect(screen.getByTestId('referral-link')).toHaveTextContent('Share places left: 19')
     expect(posted('QB_REFERRAL_LINK')).toEqual([{ publicationId: PUB }])
   })
 
@@ -1754,7 +1754,7 @@ describe('referrals (Q70)', () => {
     window.history.replaceState(null, '', `/p/${PUB}?tab=reward`)
     render(<App />)
     await waitFor(() => expect(claims).toEqual([{ linkKey: KEY }]))
-    expect(await screen.findByTestId('referral-referred')).toHaveTextContent('A friend referred you')
+    expect(await screen.findByTestId('referral-referred')).toHaveTextContent('A friend shared this with you')
   })
 
   it('lists the referrer\'s links by quiz without names (⑳), and a rewarded one\'s cash reward (⑳b)', async () => {
