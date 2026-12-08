@@ -188,7 +188,7 @@ describe('board S11 编辑发布（草稿）', () => {
     window.history.replaceState(null, '', '/publications/p4?section=audience')
     await act(async () => { render(<App />) })
     const head = await screen.findByTestId('publication-head-actions')
-    const group = await within(head).findByRole('group', { name: '文字的语言' }, { timeout: 5000 })
+    const group = await within(head).findByRole('group', { name: '内容语言' }, { timeout: 5000 })
     await waitFor(() => expect(within(group).getAllByRole('button').map((b) => b.textContent))
       .toEqual(['中文 · 主', '日本語', 'English · 差 1 处']))
     // The head as the board: the languages before 「提交审核」.
