@@ -2,22 +2,19 @@ import {
   Alert,
   AlertDescription,
   Button,
-  cn,
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   Skeleton,
-  notify,
 } from '@jabiz/ui'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { BuyDialog, ReturnDialog } from '../aicredit/AiCreditPage'
 import { AI_CREDIT_STANDING_QUERY, readAiCreditStanding } from '../aicredit/api'
 import { formatKudos } from '../qb/kudos'
-import { problemText } from '../qb/problems'
 import { readToday, TODAY_QUERY } from '../today/api'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
 import { useShellState } from '../shell/context'
@@ -25,35 +22,30 @@ import { Exchange, TopUpDialog } from '../wallet/WalletPage'
 import {
   available,
   buyableCash,
-  downloadInvoiceDocument,
   feeAccountAvailable,
   readCashSettings,
   readFeeAccountLots,
   readWallet,
-  searchFeeCharges,
-  searchFeeInvoices,
   WALLET_QUERY,
   type ChargeRow,
-  type InvoiceRow,
   type SponsorWallet,
   type TopUpTarget,
 } from '../wallet/api'
 import { formatYen } from './format'
 import { ledgerParams, monthOf, readLedgerSummary, readOutstanding } from './api'
+import { BillsSection } from './BillsSection'
 import { MONEY_QUERY } from './ids'
 import './messages'
 
 /** How many publications the shortfall note names before "and N more" (board S25: two named). */
 const NAMED = 3
-/** The latest bills on the page; the rest on the bills tab (Q119f, the main session's answer 2). */
-const LATEST_BILLS = 3
-
 
 /**
- * The money area's accounts (Q119f, board S25–28): the shortfall note, the three accounts as cards and the latest
- * bills. Every figure is the server's; the page changes nothing but through the dialogs' processes.
+ * The money area's accounts (Q119f, board S25–28): the shortfall note, the three accounts as cards and the bills, one
+ * row a month (S-3, board S28). The 「账单」 tab is this page scrolled to the bills (`focusBills`). Every figure is the
+ * server's; the page changes nothing but through the dialogs' processes.
  */
-export function AccountsPage() {
+export function AccountsPage({ focusBills = false }: { focusBills?: boolean }) {
   const { t } = useTranslation(SPONSOR)
   const { kudos } = useShellState()
   const wallet = useQuery({ queryKey: [...WALLET_QUERY, 'summary'], queryFn: readWallet })
@@ -84,7 +76,7 @@ export function AccountsPage() {
           </>
         )}
       </section>
-      <LatestBills />
+      <BillsSection focus={focusBills} />
       <TopUpDialog open={topUp !== null} onOpenChange={(open) => { if (!open) setTopUp(null) }}
         preferred={topUp ?? undefined} />
     </section>
@@ -288,21 +280,16 @@ function ExchangeDialog({ open, onOpenChange, toKudos, max }: {
 
 /** "2026-11" as the board writes it: "11 月", with the year when it is not this year's. */
 export function useMonthLabel() {
-  const { t } = useTranslation(SPONSOR)
+  const { t, i18n } = useTranslation(SPONSOR)
   return (period: string, key: 'money.bills' | 'money.ledger' = 'money.bills') => {
     const [year, month] = period.split('-').map(Number)
     if (!year || !month) return period
     const thisYear = new Date().getFullYear()
+    const monthName = new Date(year, month - 1, 1).toLocaleString(i18n.language, { month: 'short' })
     return year === thisYear
-      ? t(key === 'money.bills' ? 'money.bills.month' : 'money.ledger.monthOption', { month })
-      : t(key === 'money.bills' ? 'money.bills.monthWithYear' : 'money.ledger.monthOptionYear', { month, year })
+      ? t(key === 'money.bills' ? 'money.bills.month' : 'money.ledger.monthOption', { month, monthName })
+      : t(key === 'money.bills' ? 'money.bills.monthWithYear' : 'money.ledger.monthOptionYear', { month, monthName, year })
   }
-}
-
-/** What an invoice billed (board S25: "平台费：配送费 1,100 · 按条件计费 100"), from its charges. */
-function whatOf(charges: ChargeRow[], t: (key: string, options?: Record<string, unknown>) => string, lang: string) {
-  const parts = chargeParts(charges, t, lang)
-  return parts ? t('money.bills.what', { parts }) : t('money.bills.whatPlain')
 }
 
 /** An invoice's charges by kind: "配送费 ¥ 1,100 · 按条件计费 ¥ 100" (boards S24 and S25); null when none. */
@@ -315,60 +302,4 @@ export function chargeParts(charges: ChargeRow[], t: (key: string, options?: Rec
   return [...byKind].map(([kind, amount]) =>
     `${known.includes(kind) ? t(`money.bills.kinds.${kind}`) : t('money.bills.whatPlain')} ${formatYen(amount, lang)}`)
     .join(' · ')
-}
-
-/** The latest bills (board S25: month, what, amount, state, PDF); all of them are on the bills tab. */
-function LatestBills() {
-  const { t, i18n } = useTranslation(SPONSOR)
-  const lang = i18n.language
-  const monthLabel = useMonthLabel()
-  const invoices = useQuery({ queryKey: [...WALLET_QUERY, 'invoices', 'latest'],
-    queryFn: () => searchFeeInvoices({ sorts: [{ field: 'issuedAt', asc: false }], offset: 0, limit: LATEST_BILLS }) })
-  const charges = useQuery({ queryKey: [...WALLET_QUERY, 'charges', 'latest'],
-    queryFn: () => searchFeeCharges({ sorts: [{ field: 'chargedAt', asc: false }], offset: 0, limit: 200 }),
-    enabled: (invoices.data?.items.length ?? 0) > 0 })
-  const download = useMutation({
-    mutationFn: (invoiceId: string) => downloadInvoiceDocument(invoiceId, lang),
-    onError: (error) => notify.error(problemText(error)),
-  })
-  const rows = invoices.data?.items ?? []
-  const stateOf = (invoice: InvoiceRow) =>
-    t(`money.bills.states.${invoice.status === 'PAID' && invoice.autoPaid ? 'PAID_AUTO' : invoice.status}`)
-  return (
-    <section aria-labelledby="money-bills-title" className="bg-card overflow-hidden rounded-2xl border"
-      data-testid="money-bills">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b px-5 py-4">
-        <h2 id="money-bills-title" className="font-desk-serif flex-1 text-[22px] leading-7 font-bold">
-          {t('money.bills.title')}</h2>
-        <span className="text-muted-foreground text-sm">{t('money.bills.hint')}</span>
-      </div>
-      {invoices.isPending ? (
-        <div className="flex flex-col gap-3 px-5 py-4" aria-hidden>
-          {[0, 1, 2].map((i) => <Skeleton key={i} className="h-4 w-full" />)}
-        </div>
-      ) : rows.length === 0 ? (
-        <p className="text-muted-foreground px-5 py-4 text-sm" data-testid="money-bills-none">{t('money.bills.none')}</p>
-      ) : (
-        <ul className="divide-y">
-          {rows.map((invoice) => (
-            // A phone (board S28): the month and the amount, then what it is for, then the state and the PDF.
-            <li key={invoice.invoiceId} data-testid="money-bill" data-status={invoice.status}
-              className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 px-5 py-3.5 md:flex md:flex-wrap md:gap-x-5 md:gap-y-2">
-              <span className="col-start-1 row-start-1 font-semibold md:flex-[0_0_7.5rem]">{monthLabel(invoice.period)}</span>
-              <span className="col-span-2 row-start-2 min-w-0 text-sm md:flex-[1_1_17rem]">
-                {whatOf((charges.data?.items ?? []).filter((c) => c.invoiceId === invoice.invoiceId), t, lang)}</span>
-              <span className="col-start-2 row-start-1 text-end font-semibold md:flex-[0_0_7.5rem]">
-                {formatYen(invoice.total, lang)}</span>
-              <span className={cn('col-start-1 row-start-3 text-sm font-semibold md:flex-[0_0_7.5rem]',
-                invoice.status === 'PAID' && 'text-primary')} data-testid="money-bill-state">{stateOf(invoice)}</span>
-              <Button variant="ghost" size="sm" className="col-start-2 row-start-3 justify-self-end rounded-full"
-                disabled={download.isPending} data-testid="money-bill-pdf"
-                onClick={() => download.mutate(invoice.invoiceId)}>
-                {t('money.bills.pdf')}</Button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  )
 }

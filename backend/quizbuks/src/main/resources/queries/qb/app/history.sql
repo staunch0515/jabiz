@@ -1,7 +1,7 @@
 /*---
 id: qb.app.history
 description: The taker's own attempts (U-40 – U-42), newest first, with their results and rewards
-entities: [QbAttempt, QbPublicationCard, QbCashReward, QbRedemption, QbDigitalPrize, QbSponsor]
+entities: [QbAttempt, QbPublicationCard, QbCashReward, QbRedemption, QbDigitalPrize, QbSponsor, QbTree]
 datasets:
   QbAttempt: urn:jabiz:dataset:taker:QbAttempt
   QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
@@ -9,6 +9,7 @@ datasets:
   QbRedemption: urn:jabiz:dataset:taker:QbRedemption
   QbDigitalPrize: urn:jabiz:dataset:taker:QbDigitalPrize
   QbSponsor: urn:jabiz:dataset:default:QbSponsor
+  QbTree: urn:jabiz:dataset:default:QbTree
 params:
   at: { kind: { type: temporal, role: EVENT_TIME }, description: "The client's now: an attempt in progress past its deadline is waiting to be finished" }
   q:  { kind: { type: text, maxLength: 100 }, description: Only attempts whose publication's name or quiz title contains this text }
@@ -22,6 +23,7 @@ results:
   sponsorName:    { from: QbSponsor.contactName }
   sponsorCompany: { from: QbSponsor.company }
   sponsorAvatar:  { from: QbSponsor.avatar }
+  treeOwnerKind:  { from: QbTree.ownerKind }
   status:       { from: QbAttempt.status }
   category:     { kind: { type: text, maxLength: 20 } }
   passed:       { from: QbAttempt.passed }
@@ -34,8 +36,10 @@ results:
   cashStatus:   { from: QbCashReward.status }
   cashCode:     { from: QbCashReward.code }
   cashConfirmBy: { from: QbCashReward.confirmBy }
+  redemptionId: { from: QbRedemption.redemptionId }
   redeemStatus: { from: QbRedemption.status }
   redeemExpiresAt: { from: QbRedemption.expiresAt }
+  redeemedAt:   { from: QbRedemption.redeemedAt }
   digitalPrizeId: { from: QbDigitalPrize.digitalPrizeId }
   digitalStatus: { from: QbDigitalPrize.status }
   digitalSendBy: { from: QbDigitalPrize.sendBy }
@@ -77,6 +81,9 @@ SELECT
     sp.{{QbSponsor.contactName}}           AS sponsorName,
     sp.{{QbSponsor.company}}               AS sponsorCompany,
     sp.{{QbSponsor.avatar}}                AS sponsorAvatar,
+    -- T3: the platform's own quizzes go by the brand's name, as on their start and result pages.
+    (SELECT t.{{QbTree.ownerKind}} FROM {{QbTree}} t
+     WHERE CAST(t.{{QbTree.treeId}} AS text) = c.{{QbPublicationCard.treeId}}) AS treeOwnerKind,
     m.{{QbAttempt.status}}                 AS status,
     CAST(CASE
         WHEN m.{{QbAttempt.status}} <> 'IN_PROGRESS' AND m.{{QbAttempt.passed}} THEN 'PASSED'
@@ -94,8 +101,10 @@ SELECT
     cr.{{QbCashReward.status}}             AS cashStatus,
     cr.{{QbCashReward.code}}               AS cashCode,
     cr.{{QbCashReward.confirmBy}}          AS cashConfirmBy,
+    rd.{{QbRedemption.redemptionId}}       AS redemptionId,
     rd.{{QbRedemption.status}}             AS redeemStatus,
     rd.{{QbRedemption.expiresAt}}          AS redeemExpiresAt,
+    rd.{{QbRedemption.redeemedAt}}         AS redeemedAt,
     dg.{{QbDigitalPrize.digitalPrizeId}}   AS digitalPrizeId,
     dg.{{QbDigitalPrize.status}}           AS digitalStatus,
     dg.{{QbDigitalPrize.sendBy}}           AS digitalSendBy,

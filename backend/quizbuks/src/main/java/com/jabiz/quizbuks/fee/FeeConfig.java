@@ -614,6 +614,37 @@ public class FeeConfig {
         return FeeDocuments.LAYOUT;
     }
 
+    /** S-3 (board S28): a month's statement of the platform's fees, its record and its document. */
+    @Bean
+    EntityDefinition qbFeeStatementEntity() {
+        return FeeStatements.STATEMENT_ENTITY;
+    }
+
+    @Bean
+    DatasetDefinition qbFeeStatementDataset() {
+        return processOnly(FeeStatements.STATEMENT);
+    }
+
+    @Bean
+    DatasetDefinition qbSponsorFeeStatementDataset() {
+        return own(FeeStatements.SPONSOR_STATEMENTS, FeeStatements.STATEMENT);
+    }
+
+    @Bean
+    DocumentLayout qbFeeStatementLayout() {
+        return FeeStatements.LAYOUT;
+    }
+
+    @Bean
+    ProcessDefinition<FeeStatements.DocumentInput, FeeStatements.DocumentOutput, ProcessContext> qbFeeStatementDocument() {
+        return FeeStatements.document(zone);
+    }
+
+    @Bean
+    RetentionPolicy qbFeeStatementRetention() {
+        return RetentionPolicy.of(FeeStatements.STATEMENT).keep(RETENTION).from("issuedAt").afterFiscalYearEnd();
+    }
+
     // ---- processes ----------------------------------------------------------------------------------------------------
 
     @Bean

@@ -136,14 +136,21 @@ test.describe('the search and the drawer at 390 px, in Chinese (screenshots for 
     await shot(page, '⑫ 没有结果（⑦c）', 'SearchEmpty-390.png')
 
     // ⑦c with a filter: "清除筛选" across the row, and it brings the search back without it. (No Sponsor found
-    // either, so that the sentence is the one of both kinds.)
+    // either, so that the sentence is the one of both kinds.) The search's head has no filters' button (board ⑫,
+    // T3): the filter is the home's, chosen there.
     sponsors.clear()
     await page.goto(`/taker/search?q=${TEA}`)
     await expect(rows).toHaveCount(2)
+    await expect(page.getByTestId('feed-filters-open')).toHaveCount(0)
+    await page.goto('/taker/')
     await page.getByTestId('feed-filters-open').click()
     await page.getByTestId('feed-filter-sponsor').fill('没有这个发起方')
     await page.getByTestId('feed-filters-apply').click()
     await expect(page.getByTestId('feed-filters')).toBeHidden()
+    // In the page, not by loading it again: the filters live while the app is open.
+    await page.getByTestId('bottom-menu').getByRole('link', { name: '搜索' }).click()
+    await page.getByTestId('feed-search').fill('茶')
+    await page.getByTestId('feed-search').press('Enter')
     await expect(page.getByTestId('search-clear-filters')).toHaveText('清除筛选')
     await shot(page, '⑫ 有筛选时没有结果（⑦c）', 'SearchEmpty-filter-390.png')
     await page.getByTestId('search-clear-filters').click()

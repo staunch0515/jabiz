@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { Bone, Loading } from '../frame/Placeholder'
+import { SEARCH_PATH } from '../frame/areas'
 import { APP } from '../messages'
 import { formatKudos } from '../qb/kudos'
 import { sponsorPagePath } from '../qb/page'
@@ -116,13 +117,14 @@ export function SearchRowsPlaceholder({ count = 4 }: { count?: number }) {
 
 /**
  * A Sponsor's row (Q114 C10; Q122a's tab "Sponsors"): the picture, the name, how many quizzes are open; the whole row
- * leads to the Sponsor's page.
+ * leads to the Sponsor's page, or, for a Sponsor without one (T3), to its quizzes: the search by its company.
  */
 export function SearchSponsorRow({ sponsor }: { sponsor: Pick<SponsorHit, 'handle' | 'company' | 'avatar' | 'open'> }) {
   const { t } = useTranslation(APP)
+  const to = sponsor.handle ? sponsorPagePath(sponsor.handle) : `${SEARCH_PATH}?q=${encodeURIComponent(sponsor.company)}`
   return (
     <li>
-      <Link to={sponsorPagePath(sponsor.handle)} data-testid="search-sponsor"
+      <Link to={to} data-testid="search-sponsor" data-page={sponsor.handle ? 'true' : 'false'}
         className="hover:bg-accent/60 flex items-center gap-3 px-4 py-3">
         <SponsorPicture avatar={sponsor.avatar} name={sponsor.company} />
         <span className="flex min-w-0 flex-col text-[15px] leading-5">

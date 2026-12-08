@@ -44,6 +44,11 @@ let linkSignUp = false
 /** What the account's deletion says (Q71): off unless a test turns it on. */
 let deletionStatus: Record<string, unknown> = { available: false, pending: null, notices: [] }
 
+/** How the unsubscribe link (D92) answers: the status, then the template's name and the masked address. */
+let unsubscribeStatus = 200
+let resubscribeStatus = 200
+const UNSUBSCRIBED = { displayName: '发起方的新知识问答', address: 'y***@example.com' }
+
 /**
  * The server as the app sees it: its entry, the identity providers given (none by default), and for a signed-in taker their identity, profile,
  * the countries and currencies. Records what was asked and what was posted.
@@ -101,7 +106,9 @@ function server(me?: Me, providers: unknown[] = []) {
         return json(200, { enabled: true, webPushKey: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4',
           templates: [{ template: 'qb.prize-won', name: 'Prizes won', subscribed: true }], devices: [] })
       case '/api/auth/mail/unsubscribe':
-        return new Response(null, { status: 204 })
+        return unsubscribeStatus === 200 ? json(200, UNSUBSCRIBED) : json(unsubscribeStatus, { code: 'TOKEN_INVALID' })
+      case '/api/auth/mail/resubscribe':
+        return resubscribeStatus === 200 ? json(200, UNSUBSCRIBED) : json(resubscribeStatus, { code: 'TOKEN_INVALID' })
       case '/api/auth/account/locale':
         if (request.method === 'POST') {
           mailLocale = (body as { locale: string }).locale || null
@@ -344,6 +351,80 @@ describe('a visitor', () => {
     expect(window.location.search).not.toContain('token')
   })
 
+  describe('board ㉚b 退订', () => {
+    beforeEach(async () => {
+      unsubscribeStatus = 200
+      resubscribeStatus = 200
+      await changeLanguage('zh')
+    })
+    afterEach(async () => {
+      await changeLanguage('en')
+    })
+
+    it('names what is off and the masked address, then the undo, the way to ㉚ and the footnote, in order', async () => {
+      server()
+      window.history.replaceState(null, '', '/mail/unsubscribe?token=t1')
+      const { container } = render(<App />)
+      await waitFor(() => expect(screen.getByTestId('unsubscribe-state').dataset.state).toBe('done'))
+      const page = screen.getByTestId('mail-unsubscribe')
+      expect(within(page).getByRole('heading', { level: 2 })).toHaveTextContent('不再寄这类邮件了')
+      expect(screen.getByTestId('unsubscribe-text')).toHaveTextContent('「发起方的新知识问答」不再寄到 y***@example.com。')
+      expect(screen.getByTestId('unsubscribe-text').querySelector('b')).toHaveTextContent('y***@example.com')
+      const undo = screen.getByTestId('unsubscribe-undo')
+      expect(undo).toHaveTextContent('点错了，继续寄')
+      const settings = screen.getByTestId('unsubscribe-settings')
+      expect(settings).toHaveTextContent('管理全部邮件和推送')
+      expect(settings).toHaveTextContent('登录后在「设置」的「通知」里')
+      // Signed out: through the sign-in, back to ㉚.
+      expect(settings.getAttribute('href')).toContain('/login?next=%2Faccount%2Fmail')
+      expect(screen.getByTestId('unsubscribe-foot')).toHaveTextContent('奖品、到账、登录这类和账号有关的邮件照常寄，不能退订。')
+      // The board's order: the sentence, the undo, the row, the footnote.
+      const order = ['unsubscribe-text', 'unsubscribe-undo', 'unsubscribe-settings', 'unsubscribe-foot']
+        .map((id) => screen.getByTestId(id))
+      for (let i = 1; i < order.length; i++) {
+        expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      }
+      await expectAccessible(container)
+    })
+
+    it('turns it on again with the same link, once', async () => {
+      const { posted } = server()
+      window.history.replaceState(null, '', '/mail/unsubscribe?token=t1')
+      render(<App />)
+      await userEvent.click(await screen.findByTestId('unsubscribe-undo'))
+      await waitFor(() => expect(screen.getByTestId('unsubscribe-state').dataset.state).toBe('restored'))
+      expect(posted.filter((p) => p.path === '/api/auth/mail/resubscribe')).toEqual([
+        { path: '/api/auth/mail/resubscribe', body: { token: 't1' } }])
+      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('会继续寄这类邮件')
+      expect(screen.getByTestId('unsubscribe-text')).toHaveTextContent('「发起方的新知识问答」会继续寄到 y***@example.com。')
+      expect(screen.queryByTestId('unsubscribe-undo')).toBeNull()
+      expect(screen.getByTestId('unsubscribe-settings')).toBeInTheDocument()
+    })
+
+    it('says when the undo is past its seven days', async () => {
+      resubscribeStatus = 422
+      server()
+      window.history.replaceState(null, '', '/mail/unsubscribe?token=t1')
+      render(<App />)
+      await userEvent.click(await screen.findByTestId('unsubscribe-undo'))
+      await waitFor(() => expect(screen.getByTestId('unsubscribe-state').dataset.state).toBe('restoreExpired'))
+      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('已经不能撤销了')
+      expect(screen.getByTestId('unsubscribe-text')).toHaveTextContent('退订已经超过 7 天')
+    })
+
+    it('says when the link is no good, and still leads to the settings', async () => {
+      unsubscribeStatus = 422
+      server()
+      window.history.replaceState(null, '', '/mail/unsubscribe?token=bad')
+      render(<App />)
+      await waitFor(() => expect(screen.getByTestId('unsubscribe-state').dataset.state).toBe('invalid'))
+      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('这个链接用不了')
+      expect(screen.queryByTestId('unsubscribe-undo')).toBeNull()
+      expect(screen.getByTestId('unsubscribe-settings')).toBeInTheDocument()
+      expect(screen.getByTestId('unsubscribe-foot')).toBeInTheDocument()
+    })
+  })
+
   it('cannot open the app\'s pages', async () => {
     server()
     window.history.replaceState(null, '', '/account')
@@ -372,9 +453,8 @@ describe('the entry pages (platform 17zk; P4)', () => {
       // The page's own title is for screen readers (the tabs say it).
       expect(screen.getByRole('heading', { level: 2, name: 'Sign in' })).toHaveClass('sr-only')
       expect(document.querySelector('[data-slot="entry-intro-sentence"]')).toBeNull()
-      const other = screen.getByTestId('entry-other')
-      expect(other).toHaveTextContent('Publishing quizzes as a Sponsor?')
-      expect(within(other).getByRole('link', { name: 'Go to the Sponsor app' })).toHaveAttribute('href', '/sponsor/login')
+      // Board ㉞ draws no way to the Sponsor pages (T3): no line of loose green text under the form.
+      expect(screen.queryByTestId('entry-other')).toBeNull()
       const links = screen.getByTestId('entry-links')
       expect(within(links).getByRole('link', { name: 'Help' })).toHaveAttribute('href', '/help')
       expect(within(links).getAllByRole('link').map((a) => a.getAttribute('href')))
@@ -432,7 +512,7 @@ describe('the entry pages (platform 17zk; P4)', () => {
     expect(screen.getByTestId('sign-up-link')).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId('sign-in-link')).toHaveAttribute('href', '/login?next=%2Fp%2Fabc')
     expect(screen.getByTestId('signup-terms')).toBeInTheDocument()
-    expect(screen.getByTestId('entry-other')).toBeInTheDocument()
+    expect(screen.queryByTestId('entry-other')).toBeNull()
     await expectAccessible()
   })
 
@@ -462,13 +542,15 @@ describe('the entry pages (platform 17zk; P4)', () => {
     await expectAccessible()
   })
 
-  it('name the Sponsor app by its name, in every language, and never as a back office', async () => {
+  it('have no way to the Sponsor pages (board ㉞, T3), and never say back office', async () => {
     server()
     window.history.replaceState(null, '', '/login')
-    for (const [language, link] of [['zh', '去发起方页面'], ['ja', '主催者ページへ'], ['en', 'Go to the Sponsor app']]) {
-      await changeLanguage(language as 'zh' | 'ja' | 'en')
+    for (const language of ['zh', 'ja', 'en'] as const) {
+      await changeLanguage(language)
       const { unmount } = render(<App />)
-      expect(await screen.findByRole('link', { name: link })).toHaveAttribute('href', '/sponsor/login')
+      await screen.findByTestId('login-user-name')
+      expect(document.querySelector('a[href="/sponsor/login"]')).toBeNull()
+      expect(document.body.textContent).not.toMatch(/去发起方页面|主催者ページへ|Go to the Sponsor app/)
       expect(document.body.textContent).not.toMatch(/后台|管理画面|console/i)
       unmount()
     }
