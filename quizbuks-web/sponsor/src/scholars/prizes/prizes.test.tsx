@@ -280,6 +280,15 @@ describe('the prize claims (Q119e, board S15–17)', () => {
       expect(screen.queryByTestId('prize-expired')).toBeNull()
     })
 
+  it('show a claim past its time to confirm as expired, without buttons', async () => {
+    server({ queue: [store('r9', '林小满', 45, 10, PAST)] })
+    open('/scholars/prizes')
+    const row = await screen.findByTestId('prize-row')
+    expect(within(row).getByTestId('prize-expired')).toHaveTextContent('已过期')
+    expect(within(row).queryByTestId('prize-handed')).toBeNull()
+    expect(within(row).queryByTestId('prize-decline')).toBeNull()
+  })
+
   it('mark cash paid with a note, and show a disputed one with the Taker\'s note', async () => {
     const { calls, queries } = server({ queue: [CASH, DISPUTED_CASH],
       counts: { waiting: 2, store: 0, cash: 1, digital: 0, disputes: 1 } })
