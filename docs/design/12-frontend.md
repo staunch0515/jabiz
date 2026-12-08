@@ -312,7 +312,7 @@ jabizApp {
   `runQuery` / `runProcess`、i18n 初始化（各部分以 `addMessages(命名空间, …)` 加入文案）、金额 / 日期 / 数字格式化（`setAmountUnit(币种, 标签)` 让应用的账本币种显示为标签，如 JPY 显示为 "Kudos"；无币种的数字与其他币种不变）、`UserName`）；
   `@jabiz/ui`（shadcn 组件与组合组件 `DataTable`、`ConfirmDialog`、`notify`、`DatePicker` / `DateTimePicker`、`DecimalInput` / `MoneyInput`、
   `ThemeToggle`、`PageHeader`、`AppShell` / `ShellNav`（16zi 起 `ShellNav` 另可按 `groups` 分节：每节可有标题（带标题的节是有名称的 `group`），节与节之间一条分割线，空节不显示），15b-1 起另有 `Combobox`、`FilterBar`、`FileUpload`、`Timeline`、`DescriptionList`、`TagsInput`、
-  `CopyButton`、`PageState`、`Spinner`，日期控件可键入并可限定范围；15c-1 起另有 `Steps`、`SegmentedControl`（shadcn 的 toggle-group 之上的单选组）、
+  `CopyButton`、`PageState`、`Spinner`，日期控件可键入并可限定范围；15c-1 起另有 `Steps`、`SegmentedControl`（shadcn 的 toggle-group 之上的单选组；圆角缺省为主题的 `lg`（轨道）与 `md`（选项）两级，应用可以变量 `--segmented-radius` / `--segmented-item-radius` 另给，主题把各级圆角都设为 0 的应用也能让它是圆的，17zz49）、
   `FileUpload` 的拖放区（`variant="dropzone"`）、`PageState` 的空状态（`kind` 即 `data-state`）、`DescriptionList` 的多列与复制按钮；16n 起另有内容显示的 `MarkdownView`（`react-markdown`，`skipHtml`、不启用 `rehype-raw`：原始 HTML 一律不渲染，D20；样式为 `markdown.css`）与 `FilePreview`（以会话取文件内容（`@jabiz/client` 的 `fetchFileContent` / `fetchFileDownload`）：图片为缩略图、点击在 `Dialog` 中放大，其余为下载按钮，`blob:` 卸载时释放；`field` 只需 `image` 与 `variants`），以及其下的 `useFileUrl` / `downloadFile`，原在后台 `src/components`，`@jabiz/admin` 照旧以同名、同属性再导出；表单状态 react-hook-form 由该包再导出；文案命名空间 `ui`）。`@jabiz/admin` 在两者之上导出（第 9 节）。平台前端、两个包与扩展的 lint 都不允许 antd 与 `@ant-design/*`
   （同一条规则 `NO_ANT_DESIGN`）。shadcn 组件只在 `packages/ui` 中生成或修改。
 - **外观**：`theme.css` 的语义 token（亮色在 `:root`，暗色在 `.dark`，挂在 `<html>`），对比度由 `theme.test.ts` 按 WCAG 2.2 AA 检查；
@@ -436,7 +436,7 @@ jabizApp {
   强调色；`fill` 时各标签等分整行（标签少时），否则按内容宽度（左右 16px）横向滚动且不显示滚动条。缺省 `indicator="border"` 即以前的样子。
 - **入口页的 `look="open"`**（`EntryLayoutSettings`，`EntryLayoutProvider` 给出）：不画卡片。手机：顶部是标志（`mark`）与标题居中，语言选择在右上；
   表单一列左右约 38px。宽屏（`lg`）：左侧一列（宽 384px，距左 36px）是 64px（字重 600）的品牌标题与表单，右侧是放大的 `mark`；页脚一行 11px 的链接居中。
-  其中的按钮为胶囊（主按钮近黑实心 46px，第三方与其他方式白底描边 46px），分隔为细线中的"或"，输入框为 `FloatingInput`（高 62px、圆角 6px，标签在框内：
+  其中的按钮为胶囊（主按钮近黑实心 46px，第三方与其他方式描边 46px、不填充，亮暗两种外观都透出页面底色、悬停才着色（17zz49；`Button` 以 `data-variant` 标出样式）），分隔为细线中的"或"，输入框为 `FloatingInput`（高 62px、圆角 6px，标签在框内：
   空时 17px，聚焦或有值时 12px 移到上方；聚焦时 2px 强调色边框；可带右侧按钮，如显示密码）。提示区、另一方入口、页脚链接、亮暗、429 的等待、第二步的返回地址等
   全部照旧（模板只管排列的原则不变）。缺省 `look="card"` 即以前的样子。
   登录第一步的标题缺省只给读屏（品牌标题已经说明是哪里）；`SignInForm` 的 `showTitle` 让它显示出来（31px、字重 800，在品牌标题之下），
@@ -445,7 +445,7 @@ jabizApp {
   `fieldLabels: 'above'`（`EntryLayoutSettings`，只对 `look="open"`；缺省 `inside`）：入口页的字段（`AuthField`）把标签画在框上方（14px、字重 700），框高 48px，不用框内标签（17zz35）。
 - **"继续"的第二步**（`SignInForm` 的 `flow="continue"`，17zz35）：
   寄出一步是 `continue.sentLead`、粗体的地址独占一行、`continue.sentNext` 三段，按钮依次（都占满一行）"打开邮箱"（`mailbox`：缺省 `mailboxUrl` 按域名给出常见网页邮箱的收件箱，
-  不认识的域名不显示；`false` 关掉；函数由应用给出；新标签页打开，地址只在本机拼出）、"改用密码登录"、"重新发送"（每次寄出后本机倒数 `resendAfter` 秒，缺省 60，0 即不倒数；
+  不认识的域名不显示；`false` 关掉；函数由应用给出；新标签页打开，地址只在本机拼出）、"改用密码登录"（只有文字，不带图标，17zz49）、"重新发送"（每次寄出后本机倒数 `resendAfter` 秒，缺省 60，0 即不倒数；
   与 429 的 `Retry-After` 取较长者）、"换一个邮箱"，最下方一行 `continue.checkSpam`（覆盖为空即不显示）。
   密码一步：地址与"换一个邮箱"在一个细边框的行里（标题下、密码框上）；"登录"、"忘记密码"、"改用邮件链接登录"都占满一行；401 `LOGIN_FAILED` 作为密码框的错误显示在框下、
   "登录"上方（`continue.passwordWrong`，各种原因同一句），其他失败照旧在上方。

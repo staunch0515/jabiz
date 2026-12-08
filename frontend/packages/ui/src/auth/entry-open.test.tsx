@@ -126,6 +126,39 @@ describe('the open look of the entry pages', () => {
     await expectAccessible(one.container)
   })
 
+  it('shows the page through its outlined buttons in both appearances, and "use your password" has no icon (17zz49)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(String(input instanceof Request ? input.url : input), 'http://localhost').pathname
+      if (path.startsWith('/api/auth/entries/')) {
+        return json(200, { name: path.split('/').pop(), appPath: '/', emailLink: true, unifiedSignIn: true })
+      }
+      if (path === '/api/auth/oidc/providers') return json(200, [])
+      const method = input instanceof Request ? input.method : init?.method
+      if (method === 'POST' && path === '/api/auth/email-link') {
+        return new Response(null, { status: 202, headers: { 'Content-Length': '0' } })
+      }
+      return json(500, {})
+    }))
+    configureClient({ entry: `open-outline${entryNo}` })
+    const { container } = render(
+      <EntryLayoutProvider look="open" mark={<Mark />} brand="Study Well">
+        <SignInForm brand="Study Well" returnTo="/" auth={{ signIn: vi.fn(), verify: vi.fn() }} providers={[]}
+          flow="continue" emailLink />
+      </EntryLayoutProvider>,
+    )
+    await userEvent.setup().type(await screen.findByTestId('continue-email'), 'ann@example.com{Enter}')
+    await screen.findByTestId('continue-link-sent')
+    // The theme's outline is filled grey in the dark (`dark:bg-input/30`); the open look clears it unless hovered.
+    expect(container.querySelector('[data-slot="entry-form"]')!.className)
+      .toContain('[&_[data-slot=button][data-variant=outline]:not(:hover)]:bg-transparent')
+    for (const id of ['continue-use-password', 'continue-send-again', 'continue-other-address']) {
+      expect(screen.getByTestId(id)).toHaveAttribute('data-variant', 'outline')
+    }
+    // Board ㉟ draws "use your password" as words alone.
+    expect(screen.getByTestId('continue-use-password').querySelector('svg')).toBeNull()
+    await expectAccessible(container)
+  })
+
   it('keeps the title quiet without showTitle under one "continue" too', async () => {
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
       const path = new URL(String(input instanceof Request ? input.url : input), 'http://localhost').pathname

@@ -50,6 +50,9 @@ function Button({
   return (
     <Comp
       data-slot="button"
+      // What the button looks like, for a layout to restyle one kind of button inside it (17zz49: the open entry look's
+      // outlined buttons show the page through them).
+      data-variant={variant ?? 'default'}
       className={cn(buttonVariants({ variant, size, className }))}
       // A plain button inside a form must not submit it unless asked to (the HTML default is "submit").
       type={asChild ? type : (type ?? 'button')}
