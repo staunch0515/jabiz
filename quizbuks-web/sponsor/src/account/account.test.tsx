@@ -122,6 +122,8 @@ describe('the account and its security (S38)', () => {
     // The Sponsor entry's waiting period, from the server (platform D88).
     expect(screen.getByTestId('account-deletion-hint')).toHaveTextContent(
       '申请后有 30 天可以反悔。主页、商品、资料会删除，进行中的发布会结束；账单和交易记录按法律保留。')
+    // S-5: the row as board S38 draws it, while the entry allows deletion (QB_SPONSOR_ACCOUNT_DELETION on).
+    expect(screen.getByTestId('account-deletion-request')).toHaveTextContent('申请删除')
     expect([...page.querySelectorAll('h2')].map((h) => h.textContent))
       .toEqual(['登录', '安全', '登录中的设备', '收哪些邮件', '语言与外观', '删除账户'])
     const outline = screen.getByTestId('account-outline')
