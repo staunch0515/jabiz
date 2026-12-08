@@ -16,6 +16,11 @@ addMessages(AUTH_NAMESPACE, {
       pending: 'Your account will be deleted on {{date}}. Until then it works as usual.',
       requested: 'Received. Your account will be deleted on {{date}}.',
       withdrawn: 'Withdrawn: nothing changes.',
+      // The mailed link's page: the app has no "account page", the way back is Settings (as ㉖c).
+      linkHint: 'Confirm to delete the account of this e-mail address. It is deleted at the end of a waiting period; sign in before then to withdraw in Settings.',
+      linkHintDays_one: 'Confirm to delete the account of this e-mail address. It is deleted {{count}} day after you confirm; sign in before then to withdraw in Settings.',
+      linkHintDays_other: 'Confirm to delete the account of this e-mail address. It is deleted {{count}} days after you confirm; sign in before then to withdraw in Settings.',
+      linkRequested: 'Received. The account will be deleted on {{date}}. To keep it, sign in before then and withdraw in Settings.',
     },
   },
   zh: {
@@ -38,7 +43,10 @@ addMessages(AUTH_NAMESPACE, {
       requestHint: '填上账号的邮箱，我们寄一封确认邮件。点邮件里的链接，就申请删除；14 天后删除，之前登录可以撤回。',
       send: '寄确认邮件',
       sent: '如果这个邮箱的账号能在这里删除，确认链接已经寄出了。', unavailableHere: '这里不能删除账号。',
-      linkHint: '确认后，这个邮箱的账号会在等待期结束时删除；在那之前登录就能撤回。',
+      // The mailed link's page in ㉖c's words; the days are the entry's own cooling-off, from the server.
+      linkHint: '确认后将删除此邮箱的账号。账号在等待期结束时删除；在那之前登录，在设置里撤回。',
+      linkHintDays_one: '确认后将删除此邮箱的账号。账号在确认 {{count}} 天后删除；在那之前登录，在设置里撤回。',
+      linkHintDays_other: '确认后将删除此邮箱的账号。账号在确认 {{count}} 天后删除；在那之前登录，在设置里撤回。',
       linkRequested: '已申请。账号将在 {{date}} 删除。要保留的话，在那之前登录，在设置里撤回。',
       newLink: '重新寄一个链接',
     },
@@ -49,6 +57,10 @@ addMessages(AUTH_NAMESPACE, {
       start: 'アカウントの削除を申請', withdraw: '取り消す（削除しない）',
       pending: '{{date}} にアカウントを削除します。それまではふだんどおり使えます。',
       withdrawn: '取り消しました。何も変わりません。',
+      linkHint: '確認すると、このメールアドレスのアカウントを削除します。待機期間の終わりに削除されます。それまでにログインすれば、設定で取り消せます。',
+      linkHintDays_one: '確認すると、このメールアドレスのアカウントを削除します。確認から {{count}} 日後に削除されます。それまでにログインすれば、設定で取り消せます。',
+      linkHintDays_other: '確認すると、このメールアドレスのアカウントを削除します。確認から {{count}} 日後に削除されます。それまでにログインすれば、設定で取り消せます。',
+      linkRequested: '申請しました。{{date}} にアカウントを削除します。残したい場合は、それまでにログインして設定で取り消してください。',
     },
   },
 })

@@ -636,7 +636,9 @@ const DELETION_REQUEST_LOOK = 'contents [&_[data-testid=account-deletion-request
   + '[&_[data-testid=account-deletion-request]_[data-slot=entry-title]]:text-balance'
   // The same title on the page the mailed link opens (㉖e ㉖f lead there).
   + ' [&_[data-testid=account-deletion-confirm]_[data-slot=entry-title]]:text-[26px]! [&_[data-testid=account-deletion-confirm]_[data-slot=entry-title]]:leading-[1.3]! '
-  + '[&_[data-testid=account-deletion-confirm]_[data-slot=entry-title]]:text-balance'
+  + '[&_[data-testid=account-deletion-confirm]_[data-slot=entry-title]]:text-balance '
+  // Its line under the title wraps without one character left alone on the last line.
+  + '[&_[data-testid=account-deletion-link-hint]]:text-pretty'
 
 export default function App() {
   const [queryClient] = useState(newQbQueryClient)

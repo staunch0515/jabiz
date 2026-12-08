@@ -1,6 +1,6 @@
 import { getAccountDeletion, isProblem, requestAccountDeletion, requestAccountDeletionLink, useAuth,
   type AccountDeletionNotice, type AccountDeletionRequest, type AccountDeletionStatus } from '@jabiz/client'
-import { AccountDeletion, Button } from '@jabiz/ui'
+import { AccountDeletion, Button, cn } from '@jabiz/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Mail, Trash2 } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
@@ -11,6 +11,7 @@ import { APP } from '../../messages'
 import { Link } from '../../qb/router'
 import { monthDay } from '../result/model'
 import { emphasized, NOTICE_LINES } from './noticeLine'
+import { OUTLINE_PILL } from '../../share/site/style'
 import { WALLET_PATH } from '../../wallet/api'
 import './authTexts'
 import './messages'
@@ -127,11 +128,14 @@ export function DeletionPart() {
   )
 }
 
+/** The boards' outline pill at their 48 px: a line and no fill in both appearances (#946). */
+const PILL = cn(OUTLINE_PILL, 'h-12 text-base')
+
 /** "先去转出学分": ㉖b and ㉖e, under the button that asks. */
 function WalletFirst() {
   const { t } = useTranslation(APP)
   return (
-    <Button asChild variant="outline" className="mt-2.5 h-12 rounded-full text-base font-bold">
+    <Button asChild variant="outline" className={cn(PILL, 'mt-2.5')}>
       <Link to={WALLET_PATH} data-testid="deletion-wallet">{t('set.deletion.wallet')}</Link>
     </Button>
   )
@@ -176,7 +180,7 @@ function ByMail({ email }: { email: string }) {
       {failed && <p role="alert" className="text-destructive pt-2.5 text-sm" data-testid="deletion-mail-failed">
         {t('set.deletion.mail.failed')}</p>}
       <Button variant={sent ? 'outline' : 'destructive'} disabled={busy} aria-busy={busy || undefined}
-        className="mt-4 h-12 rounded-full text-base font-bold" data-testid={sent ? 'deletion-mail-resend' : 'deletion-mail-send'}
+        className={sent ? cn(PILL, 'mt-4') : 'mt-4 h-12 rounded-full text-base font-bold'} data-testid={sent ? 'deletion-mail-resend' : 'deletion-mail-send'}
         onClick={() => void send()}>
         {t(sent ? 'set.deletion.mail.resend' : 'set.deletion.mail.send')}
       </Button>

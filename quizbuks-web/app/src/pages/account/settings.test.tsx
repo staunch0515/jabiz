@@ -295,6 +295,15 @@ describe('㉖d Deleting by mail', () => {
     expect(page).toHaveTextContent('填上账号的邮箱，我们寄一封确认邮件。点邮件里的链接，就申请删除；14 天后删除，之前登录可以撤回。')
     expect(within(page).getByRole('button', { name: '寄确认邮件' })).toBeInTheDocument()
   })
+
+  it('the mailed link\'s page says to withdraw in Settings, as ㉖c (the app has no account page)', async () => {
+    serve()
+    window.history.replaceState(null, '', '/auth/account-deletion?token=board-token')
+    render(<App />)
+    const hint = await screen.findByTestId('account-deletion-link-hint')
+    expect(hint).toHaveTextContent(/^确认后将删除此邮箱的账号。账号在(确认 \d+ 天后|等待期结束时)删除；在那之前登录，在设置里撤回。$/)
+    expect(screen.getByTestId('account-deletion-confirm')).not.toHaveTextContent('账户页面')
+  })
 })
 
 describe('㉜ App settings', () => {
@@ -418,6 +427,8 @@ describe('㉖e ㉖f Deleting without a password', () => {
     expect(screen.queryByTestId('account-deletion-start')).toBeNull()
     expect(screen.getByTestId('deletion-mail-send')).toHaveTextContent(/^寄确认邮件$/)
     expect(screen.getByTestId('deletion-wallet')).toHaveTextContent('先去转出学分')
+    // The boards' outline pill: a line, no fill, in the dark appearance too (#946's OUTLINE_PILL).
+    expect(screen.getByTestId('deletion-wallet')).toHaveClass('bg-transparent', 'dark:bg-transparent')
     await expectAccessible()
 
     await userEvent.click(screen.getByTestId('deletion-mail-send'))
@@ -428,6 +439,7 @@ describe('㉖e ㉖f Deleting without a password', () => {
     expect(screen.queryByTestId('deletion-mail-lead')).toBeNull()
     expect(screen.queryByTestId('deletion-wallet')).toBeNull()
     expect(screen.getByTestId('deletion-mail-resend')).toHaveTextContent(/^没收到，再寄一次$/)
+    expect(screen.getByTestId('deletion-mail-resend')).toHaveClass('bg-transparent', 'dark:bg-transparent')
     await expectAccessible()
 
     await userEvent.click(screen.getByTestId('deletion-mail-resend'))

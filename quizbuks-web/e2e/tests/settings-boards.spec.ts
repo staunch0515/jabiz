@@ -300,6 +300,17 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
     const title = page.locator('[data-slot="entry-title"]')
     await expect(title).toHaveCSS('font-size', '26px')
     expect((await title.boundingBox())!.height).toBeLessThan(26 * 1.3 * 1.5)
+    const hint = page.getByTestId('account-deletion-link-hint')
+    await expect(hint).toHaveText('确认后将删除此邮箱的账号。账号在确认 14 天后删除；在那之前登录，在设置里撤回。')
+    // No character alone on the last line at 390 px.
+    const lastLine = await hint.evaluate((element) => {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      const rects = [...range.getClientRects()]
+      const bottom = Math.max(...rects.map((r) => r.bottom))
+      return rects.filter((r) => Math.abs(r.bottom - bottom) < 2).reduce((width, r) => width + r.width, 0)
+    })
+    expect(lastLine).toBeGreaterThan(14 * 2.5)
     await shot(page, '㉖f → the link (㉖d\'s page)', '26f-link-390.png')
     await page.getByTestId('account-deletion-start').click()
     await expect(page.getByTestId('account-deletion-state')).toBeVisible()
