@@ -1,5 +1,5 @@
 import { Button, cn } from '@jabiz/ui'
-import { Pause, Play, RotateCw, Volume2, VolumeX } from 'lucide-react'
+import { Maximize2, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
@@ -25,7 +25,7 @@ type OrientationLock = ScreenOrientation & { lock?: (orientation: string) => Pro
 
 /**
  * Q120d (board ⑤): the video mode's controls row, under the progress bar: play / pause, the time left ("-1:03"), the
- * speed ("1x", each tap the next), the sound, and "watch it across" for a video that is not vertical (full screen,
+ * speed ("1x", each tap the next), the sound, and "watch it across" (an icon, board ⑤) for a video that is not vertical (full screen,
  * turned where the device lets it; not shown where the browser has no full screen for it, as on an iPhone). Only for
  * the stage's players (YouTube, Vimeo, a video file): the others' are their own (§2 of the plan).
  */
@@ -53,14 +53,14 @@ export function Controls({ player, vertical }: { player: string; vertical: boole
         aria-label={paused ? t('shorts.resume') : t('shorts.pause')} onClick={() => togglePlay()} data-testid="shorts-play-toggle">
         {paused ? <Play aria-hidden className="fill-current" /> : <Pause aria-hidden className="fill-current" />}
       </Button>
-      <span className="min-w-12 text-[13px] font-medium tabular-nums" data-testid="shorts-remaining"
+      <span className="min-w-12 text-sm text-white/80 tabular-nums" data-testid="shorts-remaining"
         aria-label={left !== null ? t('shorts.remaining', { time: clockOf(left) }) : undefined}>
         {left !== null ? `-${clockOf(left)}` : ''}
       </span>
       <span className="flex-1" />
       {/* Board ⑤e: a player that cannot change its speed has no speed key (the menu says why). */}
       {!refused && (
-        <Button type="button" variant="ghost" size="sm" className={cn('rounded-full px-2 text-[13px] font-bold', ON_VIDEO)}
+        <Button type="button" variant="ghost" size="sm" className={cn('h-10 rounded-full px-2.5 text-base font-bold', ON_VIDEO)}
           aria-label={t('shorts.speed', { rate: Number(rate.toFixed(2)) })} onClick={() => setRate(nextSpeed(rate))}
           data-testid="shorts-speed">
           {speedLabel(rate)}
@@ -72,10 +72,9 @@ export function Controls({ player, vertical }: { player: string; vertical: boole
         {stage.soundOn ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />}
       </Button>
       {!vertical && fullscreen.supported && (
-        <Button type="button" variant="ghost" size="sm" className={cn('rounded-full px-2 text-[13px]', ON_VIDEO)}
-          onClick={across} data-testid="shorts-landscape">
-          <RotateCw aria-hidden />
-          {t('shorts.landscape')}
+        <Button type="button" variant="ghost" size="icon" className={cn('rounded-full', ON_VIDEO)}
+          aria-label={t('shorts.landscape')} onClick={across} data-testid="shorts-landscape">
+          <Maximize2 aria-hidden className="size-5" />
         </Button>
       )}
     </div>

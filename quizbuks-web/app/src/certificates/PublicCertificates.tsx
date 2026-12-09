@@ -1,3 +1,4 @@
+import { issuerShown } from '../qb/sponsorShown'
 import { formatDate, useOptionalAuth } from '@jabiz/client'
 import { Button, cn, EnvironmentBadge, PageState } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
@@ -181,7 +182,7 @@ export function VerifyPage({ verifyKey }: { verifyKey: string }) {
         ) : (
           <>
             <dl className="mt-[18px] grid grid-cols-[84px_1fr] gap-x-3 gap-y-3 text-[15px]" data-testid="verify-details">
-              {c.issuerName && <Detail label={t('certificates.verify.issuer')} testId="verify-issuer">{c.issuerName}</Detail>}
+              {c.issuerName && <Detail label={t('certificates.verify.issuer')} testId="verify-issuer">{issuerShown(c.issuerName, language)}</Detail>}
               <Detail label={t('certificates.verify.holder')} testId="verify-holder">{c.holderName}</Detail>
               {/* A node's certificate has no end: the day it was lit. Q77's has one: its validity (the main session,
                   2026-12-03), valid or expired. */}
@@ -225,7 +226,7 @@ function BadgePage({ verifyKey, certificate: c }: { verifyKey: string; certifica
   const earned: EarnedHow | null = how.data ?? null
   const name = nameOf(c, tQb)
   const holder = c.holderName ?? ''
-  const issuer = c.issuerName ?? ''
+  const issuer = issuerShown(c.issuerName, language) ?? ''
   const node = TEXT(earned?.nodeName ?? null, language)
   const map = TEXT(earned?.treeName ?? null, language)
   const quiz = earned?.publicationName ?? null
@@ -360,7 +361,7 @@ function ChallengeBar({ earned }: { earned: EarnedHow }) {
  * to its verify page. Off or unknown, the same "not available".
  */
 export function TakerPage({ handle }: { handle: string }) {
-  const { t } = useTranslation(APP)
+  const { t, i18n: { language } } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   useNoIndex()
   const page = useQuery({ queryKey: ['qb', 'taker-page', handle], queryFn: () => readTakerPage(handle) })
@@ -389,7 +390,7 @@ export function TakerPage({ handle }: { handle: string }) {
               <span className="flex min-w-0 flex-col">
                 <span className="font-bold">{nameOf(c, tQb)}</span>
                 {c.issuerName && (
-                  <span className="text-muted-foreground">{tQb('certification.issuedBy', { sponsor: c.issuerName })}</span>
+                  <span className="text-muted-foreground">{tQb('certification.issuedBy', { sponsor: issuerShown(c.issuerName, language) })}</span>
                 )}
                 <span className="text-muted-foreground">
                   {c.validUntil

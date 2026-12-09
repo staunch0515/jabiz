@@ -34,7 +34,9 @@ const en = {
       PENDING: '{{amount}} · Waiting for the Sponsor to pay',
     },
     cash: {
-      OWED: 'To receive {{cash}} (worth {{amount}}) · code {{code}}',
+      OWED: 'To receive {{cash}} (worth {{amount}}) ·',
+      // Kept on one line, so the row breaks before the code rather than inside it (⑯d).
+      OWED_CODE: 'code {{code}}',
       CONFIRMED: 'Received {{cash}} (worth {{amount}})',
       DISPUTED: '{{cash}} (worth {{amount}}) · Reported',
       VOID: '{{cash}} (worth {{amount}}) · Cancelled',
@@ -92,7 +94,8 @@ const zh: typeof en = {
       PENDING: '{{amount}} · 等发起方付款',
     },
     cash: {
-      OWED: '待收 {{cash}}（值 {{amount}}）· 编码 {{code}}',
+      OWED: '待收 {{cash}}（值 {{amount}}）·',
+      OWED_CODE: '编码 {{code}}',
       CONFIRMED: '已收到 {{cash}}（值 {{amount}}）',
       DISPUTED: '{{cash}}（值 {{amount}}）· 已反馈',
       VOID: '{{cash}}（值 {{amount}}）· 已作废',
@@ -150,7 +153,8 @@ const ja: typeof en = {
       PENDING: '{{amount}} · 主催者の支払い待ち',
     },
     cash: {
-      OWED: '受け取り待ち {{cash}}（{{amount}} 相当）· コード {{code}}',
+      OWED: '受け取り待ち {{cash}}（{{amount}} 相当）·',
+      OWED_CODE: 'コード {{code}}',
       CONFIRMED: '受け取り済み {{cash}}（{{amount}} 相当）',
       DISPUTED: '{{cash}}（{{amount}} 相当）· 報告済み',
       VOID: '{{cash}}（{{amount}} 相当）· 取り消し',

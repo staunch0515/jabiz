@@ -25,19 +25,53 @@ export const REWARD_METHOD_ICONS: Record<RewardMethod, LucideIcon> = {
   DIGITAL_PRIZE: Ticket,
 }
 
-/** What passing earns (a survey: what answering earns), in the card's line of small facts (Q66). */
+type Translate = (key: string, options?: Record<string, unknown>) => string
+
+/**
+ * What passing earns, as the home's post says it (board ①) and the video mode after it (board ⑤): a prize by its name
+ * (the first sentence of what the sponsor wrote of it, decision 1 of 2026-12-03) and what it is worth; the Kudos
+ * otherwise; a survey what answering earns. Q123e: cash is "现金奖励 · 值 N 学分", as a prize by its name. `after` is
+ * what follows the name and is never cut: the worth, and an entry fee (Q88b).
+ */
+export function rewardParts(card: FeedCard, t: Translate): { reward: string; after: string[] } {
+  const survey = card.kind === 'SURVEY'
+  const prize = prizeOf(card) ?? (!survey && card.rewardMethod === 'SPONSOR_CASH' ? t('feed.cashReward') : null)
+  const reward = survey ? t('feed.surveyReward', { amount: formatKudos(card.maxReward) })
+    : prize ?? t('feed.upTo', { amount: formatKudos(card.maxReward) })
+  const after = [
+    prize ? t('feed.prizeValue', { amount: formatKudos(card.maxReward) }) : null,
+    card.entryFee ? t('feed.entryFee', { amount: formatKudos(card.entryFee) }) : null,
+  ].filter((part): part is string => !!part)
+  return { reward, after }
+}
+
+/**
+ * ① (decision 2 of 2026-12-03), and ⑤ after it: what passing lights, the node the quiz is bound to while not yet lit and
+ * the achievement it grants ("点亮 1 个技能点 · 成就「古树茶寻访者」"); empty when nothing.
+ */
+export function gainsOf(card: FeedCard, t: Translate): string[] {
+  return [
+    card.gainNodes ? t('feed.gains.nodes', { count: card.gainNodes }) : null,
+    card.gainNodes && card.gainAchievement ? t('feed.gains.achievement', { name: card.gainAchievement }) : null,
+  ].filter((part): part is string => !!part)
+}
+
+/**
+ * What passing earns in one line, the same words as the home's post (`rewardParts`): the video mode's reward
+ * (board ⑤: "试饮装 · 值 100 学分"); the worth is never cut, the name gives way.
+ */
 export function RewardText({ card, className }: { card: FeedCard
   /** The look where the default is not readable (Q113c: the video mode's black). */
   className?: string }) {
   const { t } = useTranslation(QBVIEW)
-  const reward = card.kind === 'SURVEY' ? t('feed.surveyReward', { amount: formatKudos(card.maxReward) })
-    : t('feed.upTo', { amount: formatKudos(card.maxReward) })
-  // Q88b (D-Q88-16): what starting it costs, after what it pays.
-  const fee = card.entryFee ? t('feed.entryFee', { amount: formatKudos(card.entryFee) }) : null
+  const { reward, after } = rewardParts(card, t)
   return (
-    <span className={cn('text-foreground font-medium', className)} data-testid="feed-card-reward"
+    <span className={cn('text-foreground flex min-w-0 font-medium', className)} data-testid="feed-card-reward"
       data-entry-fee={card.entryFee || undefined}>
-      {fee ? `${reward} · ${fee}` : reward}
+      <span className="min-w-0 truncate" data-testid="feed-card-reward-text">{reward}</span>
+      {after.length > 0 && (
+        <span className="shrink-0 whitespace-nowrap" data-testid="feed-card-prize-value">&nbsp;· {after.join(' · ')}</span>
+      )}
     </span>
   )
 }
@@ -197,23 +231,9 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
   // The text is a target of its own (§9.3): 2 px above and below make even one line 24 px tall (WCAG 2.5.8), and the
   // margin under it gives the 2 px back.
   const textClass = 'mt-0.5 -mb-0.5 block py-0.5 text-[15px] leading-[21px] break-words'
-  // What passing earns: a prize by its name (the first sentence of what the sponsor wrote of it, decision 1 of
-  // 2026-12-03) and what it is worth; the Kudos otherwise; a survey what answering earns. An entry fee after it (Q88b).
-  // Q123e: cash is "现金奖励 · 值 N 学分", as a prize by its name.
-  const survey = card.kind === 'SURVEY'
-  const prize = prizeOf(card) ?? (!survey && card.rewardMethod === 'SPONSOR_CASH' ? t('feed.cashReward') : null)
-  const reward = survey ? t('feed.surveyReward', { amount: formatKudos(card.maxReward) })
-    : prize ?? t('feed.upTo', { amount: formatKudos(card.maxReward) })
-  const after = [
-    prize ? t('feed.prizeValue', { amount: formatKudos(card.maxReward) }) : null,
-    card.entryFee ? t('feed.entryFee', { amount: formatKudos(card.entryFee) }) : null,
-  ].filter(Boolean)
+  const { reward, after } = rewardParts(card, t)
   const minutes = Math.ceil(card.timeLimitSec / 60)
-  // ① (decision 2 of 2026-12-03): the node the quiz is bound to while not yet lit, and the achievement it grants.
-  const gains = [
-    card.gainNodes ? t('feed.gains.nodes', { count: card.gainNodes }) : null,
-    card.gainNodes && card.gainAchievement ? t('feed.gains.achievement', { name: card.gainAchievement }) : null,
-  ].filter(Boolean)
+  const gains = gainsOf(card, t)
   return (
     <li className="border-border flex gap-2 border-b px-4 pt-3" data-testid="feed-card" data-publication={card.publicationId}
       data-video={plays || undefined} data-playing={(plays && playing) || undefined}>
@@ -222,7 +242,9 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
           aria-label={t('feed.sponsorPage', { name: sponsor ?? '' })}>{avatar}</Link>
         : <span className="shrink-0" data-testid="feed-card-avatar">{avatar}</span>}
       <div className={cn('relative min-w-0 flex-1', gains.length === 0 && 'pb-1')}>
-        <div className={cn('text-muted-foreground flex h-5 min-w-0 items-center gap-1 text-[15px] leading-5 whitespace-nowrap',
+        {/* P6 (board ①): the first row is the "···" button's 28 px, the names in its middle, so the pill over the
+            first post covers this row only and never its title. */}
+        <div className={cn('text-muted-foreground flex h-7 min-w-0 items-center gap-1 text-[15px] leading-5 whitespace-nowrap',
           menu && 'pr-7')} data-testid="feed-card-head">
           {sponsor && (sponsorPage
             // A target of 24 px (WCAG 2.5.8): 4 px more above the line, into the post's own padding, none below (the
@@ -232,7 +254,7 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
             : <span className="text-foreground min-w-0 truncate font-bold" data-testid="feed-card-sponsor">{sponsor}</span>)}
           <TimeLeftText endAt={card.endAt} at={at} />
         </div>
-        {menu && <div className="absolute -top-2 -right-2" data-testid="feed-card-menu">{menu}</div>}
+        {menu && <div className="absolute -top-0.5 -right-2" data-testid="feed-card-menu">{menu}</div>}
         {href
           ? <Link to={href} data-testid="feed-card-link" onNavigate={onOpen}
             className={cn(textClass, 'focus-visible:ring-ring/50 rounded-sm outline-none focus-visible:ring-[3px]')}>{text}</Link>

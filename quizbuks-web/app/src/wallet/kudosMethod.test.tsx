@@ -8,6 +8,7 @@ import '../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { frameServer, json } from '../test/frameServer'
 import { APP } from '../messages'
+import { dotted } from './KudosMethodPage'
 import { kudosMethodMessages } from './methodMessages'
 
 /*
@@ -140,7 +141,7 @@ describe('⑯c 平台支付学分', () => {
     const rewards = within(page).getAllByTestId('kudos-reward')
     expect(rewards.map((r) => within(r).getByTestId('kudos-reward-title').textContent)).toEqual(
       ['辣度、分量、浇头，你怎么选？', '一本书怎么读三遍', '秋茶上市：滇红的三种喝法', '等发起方的一份'])
-    expect(within(rewards[0]).getByTestId('kudos-reward-sub')).toHaveTextContent('老街面馆（样板） · 11月28日')
+    expect(within(rewards[0]).getByTestId('kudos-reward-sub')).toHaveTextContent('老街面馆（样板）· 11月28日')
     await waitFor(() => expect(lines(page)).toHaveLength(4))
     expect(words(page)).toEqual([
       '50 学分 · 保留中，12月3日起可转', '45 学分 · 可转出', '120 学分 · 已转出', '30 学分 · 等发起方付款'])
@@ -183,10 +184,13 @@ describe('⑯d 发起方直接付现金', () => {
       /^现金由发起方直接付给你，不经过.+。收到后按"确认收到"，发起方那边就结清了。$/)
     expect(within(page).queryByTestId('kudos-method-payout')).toBeNull()
     const reward = await within(page).findByTestId('kudos-reward')
-    expect(within(reward).getByTestId('kudos-reward-sub')).toHaveTextContent('老街面馆（样板） · 11月29日')
+    expect(within(reward).getByTestId('kudos-reward-sub')).toHaveTextContent('老街面馆（样板）· 11月29日')
     // A cash reward is as many yen as it is worth in Kudos.
     expect(within(reward).getByTestId('kudos-reward-line')).toHaveTextContent('待收 ¥500（值 500 学分）· 编码 7K2F')
     expect(within(reward).getByTestId('kudos-reward-line')).toHaveAttribute('data-tone', 'owed')
+    // A long code breaks the line before 「编码」, never inside the code (⑯d).
+    expect(within(reward).getByTestId('kudos-reward-code-text')).toHaveTextContent(/^编码 7K2F$/)
+    expect(within(reward).getByTestId('kudos-reward-code-text')).toHaveClass('whitespace-nowrap')
     await expectAccessible()
     await userEvent.click(within(reward).getByTestId('kudos-reward-confirm'))
     await waitFor(() => expect(confirmed()).toBe(1))
@@ -241,7 +245,7 @@ describe('⑯e 到店兑换奖品', () => {
     expect(within(page).getByTestId('kudos-method-note'))
       .toHaveTextContent('到发起方的店里出示领奖码，店员交给你就算领了。每份奖品有领取期限。')
     await waitFor(() => expect(lines(page)).toHaveLength(4))
-    expect(within(page).getAllByTestId('kudos-reward-sub')[0]).toHaveTextContent('云岭茶舍（样板） · 今天')
+    expect(within(page).getAllByTestId('kudos-reward-sub')[0]).toHaveTextContent('云岭茶舍（样板）· 今天')
     expect(words(page)).toEqual([
       '试饮装 · 值 100 学分 · 还剩 29 天', '雪乡门票 · 值 300 学分 · 11月2日已领', '安全帽 · 值 100 学分 · 已领',
       '小菜一份 · 值 50 学分 · 10月20日过期，没领'])
@@ -313,5 +317,15 @@ describe('the texts', () => {
       expect(emptyTexts(APP, lng), lng).toEqual([])
       expect(JSON.stringify(kudosMethodMessages[lng]), lng).not.toMatch(/JPY|yen|円|日元|USD|\$/i)
     }
+  })
+})
+
+describe('dotted (⑯d sub line)', () => {
+  it('writes no space between a full-width closing bracket and the dot', () => {
+    expect(dotted(['老街面馆（样板）', '11月29日'])).toBe('老街面馆（样板）· 11月29日')
+    expect(dotted(['LENOVO', '11月30日'])).toBe('LENOVO · 11月30日')
+    expect(dotted(['Old Street (sample)', 'Nov 29'])).toBe('Old Street (sample) · Nov 29')
+    expect(dotted([undefined, '今天'])).toBe('今天')
+    expect(dotted(['老街面馆', ''])).toBe('老街面馆')
   })
 })
