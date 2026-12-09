@@ -2466,6 +2466,8 @@ describe('answering as the boards draw it (⑧ ⑧b ⑧c, Q120b)', () => {
     await userEvent.click(screen.getByTestId('play-next'))
     expect(screen.getByTestId('play-previous')).not.toHaveClass('invisible')
     expect(screen.getByTestId('play-previous')).toHaveTextContent('上一题')
+    // ⑧: the outline pill of the boards, unfilled in the dark look too.
+    expect(screen.getByTestId('play-previous')).toHaveClass('border-(--qb-outline)', 'dark:bg-transparent')
     expect(screen.getByTestId('play-submit')).toHaveTextContent('提交答案')
     expect(screen.queryByTestId('play-next')).toBeNull()
     expect(screen.getByTestId('play-choice')).toHaveTextContent('多选 · 3 分 · 选出所有正确的选项')
