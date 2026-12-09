@@ -23,7 +23,7 @@ import {
   type SortingState,
 } from '@jabiz/ui'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FileDown, Plus } from 'lucide-react'
+import { ChevronRight, FileDown, Plus } from 'lucide-react'
 import { useId, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FeeAccount } from './FeeAccount'
@@ -558,9 +558,12 @@ function TopUpsSection() {
     <section aria-labelledby="wallet-topups" className="flex flex-col gap-3" data-testid="wallet-topups-section">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="wallet-topups" className="text-lg font-semibold">{t('wallet.topUps')}</h2>
-        <Link to={TRANSACTIONS_PATH} className="text-sm underline underline-offset-4" data-testid="wallet-transactions">
-          {t('transactions.walletLink')}
-        </Link>
+        <Button asChild variant="outline" size="sm">
+          <Link to={TRANSACTIONS_PATH} data-testid="wallet-transactions">
+            {t('transactions.walletLink')}
+            <ChevronRight aria-hidden className="size-4" />
+          </Link>
+        </Button>
       </div>
       <p className="text-muted-foreground text-sm">{t('wallet.receiptHint')}</p>
       {receiptError !== null && (

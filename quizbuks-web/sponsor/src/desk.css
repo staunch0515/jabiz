@@ -49,6 +49,11 @@
    */
   --entry-panel: #1f1d1a;
   --entry-panel-foreground: #f7f5f0;
+  /* S14: the preview's head is a dark band in both looks (ink with the paper's colour on it, 15.6:1). */
+  --qb-desk-bar: #1f1d1a;
+  --qb-desk-bar-foreground: #f7f5f0;
+  /* S9, S11/S12, S14, S33: a phone drawn on a page is a device, dark in both looks. */
+  --qb-device-frame: #1f1d1a;
   /* S2-6 (17zz43): the ! of a link that is no good, the board's warm pair (#8a3b00 on #fbe9d6, 6.6:1). */
   --entry-warn: #fbe9d6;
   --entry-warn-foreground: #8a3b00;
@@ -95,6 +100,10 @@
   /* The dark panel a step above the page (#ece6dc on #24201c, 13.4:1). */
   --entry-panel: #24201c;
   --entry-panel-foreground: #ece6dc;
+  /* Still dark, a step below the page (#ece6dc on #0c0b0a, 16.6:1). */
+  --qb-desk-bar: #0c0b0a;
+  --qb-desk-bar-foreground: #ece6dc;
+  --qb-device-frame: #000000;
   /* The warm pair of the caution panel in the dark (#f8d3ad on #3a2412, 10.3:1). */
   --entry-warn: #3a2412;
   --entry-warn-foreground: #f8d3ad;
@@ -113,6 +122,9 @@
   --color-qb-desk-medal: var(--qb-desk-medal);
   --color-qb-desk-medal-border: var(--qb-desk-medal-border);
   --color-qb-desk-medal-foreground: var(--qb-desk-medal-foreground);
+  --color-qb-desk-bar: var(--qb-desk-bar);
+  --color-qb-desk-bar-foreground: var(--qb-desk-bar-foreground);
+  --color-qb-device-frame: var(--qb-device-frame);
   --font-desk-serif: var(--qb-desk-serif);
 }
 

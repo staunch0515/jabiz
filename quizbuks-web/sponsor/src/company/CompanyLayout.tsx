@@ -26,8 +26,8 @@ export function CompanyHeader() {
   const sponsor = useMySponsor()
   const verification = useQuery({ queryKey: VERIFICATION_QUERY, queryFn: readVerification, staleTime: 60_000 })
   const name = sponsor.data?.company?.trim() || null
-  const tabs = companyRow(state)
   const current = placeOf(path)?.tab.key ?? ''
+  const tabs = companyRow(state, current)
   const verified = verification.data?.verified && verification.data.domain ? verification.data.domain : null
   const title = sponsor.isPending
     ? <Skeleton className="h-9 w-48" data-testid="company-name-loading" />

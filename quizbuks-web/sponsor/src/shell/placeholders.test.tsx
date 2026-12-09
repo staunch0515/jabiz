@@ -67,7 +67,7 @@ const CASES: Case[] = [
   { name: 'the Kudos wallet (S25–28)', page: () => <WalletPage />, testId: 'wallet-placeholder',
     parts: ['placeholder-figure', 'placeholder-figures'] },
   { name: 'the preview (S14)', page: () => <PreviewPage target={{ kind: 'quiz', id: 'q1' }} />,
-    testId: 'preview-placeholder' },
+    testId: 'preview-placeholder', parts: ['preview-placeholder-head', 'preview-placeholder-phone'] },
   { name: 'a benefit conversation (S20–23)', page: () => <BenefitConversationPage conversationId="c1" side="SPONSOR" />,
     testId: 'benefit-conversation-placeholder', parts: ['placeholder-messages'] },
   { name: 'a benefit purchase (S20–23)', page: () => <PurchasePage purchaseId="u1" side="SPONSOR" />,

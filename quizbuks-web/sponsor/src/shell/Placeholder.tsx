@@ -155,7 +155,7 @@ export function ChartPlaceholder() {
 /** The phone on the right of the editors: what the Taker sees, in grey. */
 function PhonePlaceholder() {
   return (
-    <div className="bg-card flex flex-col gap-3 rounded-[28px] border p-4" data-testid="placeholder-phone">
+    <div className="bg-card border-qb-device-frame flex flex-col gap-3 rounded-[1.875rem] border-8 p-4" data-testid="placeholder-phone">
       <div className="flex items-center gap-2.5">
         <Block className="size-10 shrink-0 rounded-full" />
         <div className="flex flex-1 flex-col gap-2">

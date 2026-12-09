@@ -103,7 +103,7 @@ export function StartPagePanel({ publication: p, className, draft = false }: {
       <figcaption className="text-muted-foreground text-sm" data-testid="start-page-panel-label">
         {t('publishing.startPanel.label', { language: languageName })}
       </figcaption>
-      <div className="bg-foreground w-full max-w-[280px] rounded-[1.875rem] p-2">
+      <div className="bg-qb-device-frame w-full max-w-[280px] rounded-[1.875rem] p-2">
         <div className="bg-card text-card-foreground flex flex-col overflow-hidden rounded-[1.375rem]" lang={language ?? undefined}>
           <div className="bg-muted relative h-[150px]">
             {cover ? <FileImage fileId={cover} variant="w640" alt="" className="size-full object-cover" />
