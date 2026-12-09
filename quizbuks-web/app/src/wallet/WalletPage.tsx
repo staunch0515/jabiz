@@ -69,8 +69,8 @@ function dayText(value: string | null | undefined): string {
 }
 
 /**
- * The digits a masked account number still shows ("****1234" → "1234"); none when the server masks all of it (a
- * 7-digit number is masked entirely), and then the row names the bank alone.
+ * The digits a masked account number still shows ("****1234" → "1234", a 7-digit number's "****567" → "567"); none
+ * when the server masks all of it (a number shorter than 7), and then the row names the bank alone.
  */
 const last4 = (masked: string | null) => (masked ?? '').replace(/\D/g, '').slice(-4)
 

@@ -214,13 +214,13 @@ describe('the Kudos page (T1, boards ⑯ ⑯b)', () => {
     await i18n.changeLanguage('zh')
     try {
       server({ wallet: { ...WALLET, available: '120', held: '50', heldUntil: '2026-12-03T01:00:00Z', usable: true },
-        bank: { enabled: true, payoutMethod: 'BANK', bankCode: '0001', bankName: '招商银行', accountNumber: '•••1234' },
+        bank: { enabled: true, payoutMethod: 'BANK', bankCode: '0001', bankName: '招商银行', accountNumber: '****567' },
         ledger: [
           { entryId: 'a1', type: 'REWARD', status: 'COMPLETED', amount: '50', occurredAt: '2026-11-28T01:00:00Z',
             publicationId: 'p1', name: '辣度、分量、浇头，你怎么选？', quizTitle: 'x', sponsorCompany: '老街面馆（样板）',
             sponsorAvatar: null },
           { entryId: 't1', type: 'TRANSFER', status: 'COMPLETED', amount: '200', occurredAt: '2026-11-25T01:00:00Z',
-            publicationId: null, name: null, quizTitle: null, method: 'BANK', bankName: '招商银行', accountNumber: '•••1234' },
+            publicationId: null, name: null, quizTitle: null, method: 'BANK', bankName: '招商银行', accountNumber: '****567' },
           { entryId: 'a2', type: 'REWARD', status: 'PROCESSING', amount: '45', occurredAt: '2026-11-20T01:00:00Z',
             publicationId: 'p2', name: '一本书怎么读三遍', quizTitle: 'x', sponsorCompany: '山野书屋（样板）', sponsorAvatar: null },
           { entryId: 't2', type: 'TRANSFER', status: 'FAILED', amount: '100', occurredAt: '2026-11-10T01:00:00Z',
@@ -255,7 +255,7 @@ describe('the Kudos page (T1, boards ⑯ ⑯b)', () => {
       expect(within(page).getByTestId('wallet-hint')).toHaveTextContent(
         '每份奖励都折合成学分。只有平台支付的学分留在这里、可以转到银行；现金、到店兑换和电子奖品在发起方那里兑现。')
       await waitFor(() => expect(within(page).getByTestId('wallet-method')).toHaveAttribute('href', '/wallet/bank'))
-      expect(await within(page).findByTestId('wallet-method-sub')).toHaveTextContent('转到招商银行 尾号 1234')
+      expect(await within(page).findByTestId('wallet-method-sub')).toHaveTextContent('转到招商银行 尾号 567')
       expect(page).toHaveTextContent('平台支付学分的记录')
       expect(within(page).getByTestId('ledger-show')).toHaveTextContent('全部奖励转出')
       expect(within(page).getByTestId('ledger-show')).toHaveClass('grid', 'w-full', 'auto-cols-fr', 'grid-flow-col')
@@ -263,7 +263,7 @@ describe('the Kudos page (T1, boards ⑯ ⑯b)', () => {
       expect(records.map((row) => [within(row).getByTestId('ledger-title').textContent,
         within(row).getByTestId('ledger-sub').textContent, within(row).getByTestId('ledger-amount').textContent])).toEqual([
         ['辣度、分量、浇头，你怎么选？', '老街面馆（样板） · 11月28日到账', '+50'],
-        ['转到 招商银行 尾号 1234', '11月25日 · 已完成', '−200'],
+        ['转到 招商银行 尾号 567', '11月25日 · 已完成', '−200'],
         ['一本书怎么读三遍', '山野书屋（样板） · 等发起方付款', '+45'],
         ['转到 Stripe 账户', '11月10日 · 没成功，已退回', '−100'],
       ])
