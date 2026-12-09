@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { FileImage } from '../qb/FileImage'
+import { timeLeft } from '../qb/view/startPage'
 import { shortDate, shortTime } from '../rows/RowList'
 import './s33Messages'
 
@@ -10,6 +11,8 @@ export interface PreviewChallenge {
   publicationId: string
   name: string
   endAt: string
+  /** P15 (board S33 「… · 试饮装」 / 「… · 60 学分」): the prize's name, or the Kudos a winner gets; null for neither. */
+  reward?: string | null
 }
 
 export interface PreviewProduct {
@@ -42,11 +45,22 @@ export function PagePreview({ values, language }: { values: PagePreviewValues; l
   const { t, i18n } = useTranslation(SPONSOR)
   // Board S33 「今天 20:00 截止」: to the minute, 「今天」 on the day itself. The day is read once (a render must not read
   // the clock).
-  const [today] = useState(() => new Date().toDateString())
-  const ends = (endAt: string) => {
+  const [opened] = useState(() => Date.now())
+  const today = new Date(opened).toDateString()
+  // P15 (board S33): 「今天 20:00 截止 · 试饮装」 in the warning colour on the day itself, else 「还有 20 天 · 60 学分」 (as
+  // the App's start page counts days); a past or under-a-day end on another day keeps its date.
+  const when = (endAt: string): { text: string; soon: boolean } => {
     const at = new Date(endAt)
-    return at.toDateString() === today ? t('s33.preview.today', { time: shortTime(at, i18n.language) })
-      : shortDate(at, i18n.language, true)
+    if (at.toDateString() === today) {
+      return { text: t('s33.preview.ends', { time: t('s33.preview.today', { time: shortTime(at, i18n.language) }) }), soon: true }
+    }
+    const left = timeLeft(endAt, opened)
+    if (left?.unit === 'days') return { text: t('s33.preview.daysLeft', { count: left.count }), soon: false }
+    return { text: t('s33.preview.ends', { time: shortDate(at, i18n.language, true) }), soon: left !== null }
+  }
+  const line = (c: PreviewChallenge) => {
+    const at = when(c.endAt)
+    return { ...at, text: [at.text, ...(c.reward ? [c.reward] : [])].join(' · ') }
   }
   return (
     <figure className="flex flex-col items-center gap-3" data-testid="s33-preview">
@@ -84,7 +98,10 @@ export function PagePreview({ values, language }: { values: PagePreviewValues; l
               : values.challenges.slice(0, 3).map((c) => (
                 <div key={c.publicationId} className="bg-muted rounded-lg px-3 py-2" data-testid="s33-preview-challenge">
                   <p className="truncate text-xs font-semibold">{c.name}</p>
-                  {c.endAt && <p className="text-primary text-xs">{t('s33.preview.ends', { time: ends(c.endAt) })}</p>}
+                  {c.endAt && (
+                    <p className={line(c).soon ? 'text-warning text-xs' : 'text-muted-foreground text-xs'}
+                      data-testid="s33-preview-challenge-when">{line(c).text}</p>
+                  )}
                 </div>
               ))}
           </div>

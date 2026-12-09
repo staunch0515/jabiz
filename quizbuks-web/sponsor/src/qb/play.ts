@@ -193,6 +193,8 @@ export interface FeedRequest {
   /** T4 (㉑b): only the publications of the Sponsor whose page has this handle. */
   sponsor?: string
   sort?: FeedSort
+  /** P14 (③b): the soonest to end first, in place of `sort` (not one of the home's choices). */
+  endingFirst?: boolean
   filters?: Filter[]
   offset?: number
   limit?: number
@@ -275,7 +277,8 @@ export async function readFeed(request: FeedRequest): Promise<QueryPage<FeedCard
       ...(request.sameSponsorAs ? { sameSponsorAs: request.sameSponsorAs } : {}),
       ...(request.sponsor ? { sponsor: request.sponsor } : {}) },
     filters: request.filters,
-    sorts: request.sort ? [FEED_SORTS[request.sort]] : undefined,
+    sorts: request.endingFirst ? [{ field: 'endAt', asc: true }]
+      : request.sort ? [FEED_SORTS[request.sort]] : undefined,
     offset: request.offset,
     limit: request.limit,
     ...(request.count ? { count: true } : {}),
@@ -918,6 +921,8 @@ export interface CashView {
   markedPaidAt: string | null
   confirmBy: string | null
   sponsorCompany: string | null
+  /** Q33b (taker canvas v250): what the sponsor wrote when marking it paid, shown as 发起方附注. */
+  sponsorNote?: string | null
 }
 
 export type RedemptionStatus = 'DUE' | 'CLAIMED' | 'REDEEMED' | 'EXPIRED' | 'VOID'
@@ -966,6 +971,8 @@ export interface DigitalView {
   sponsorCompany: string | null
   /** Q123e: the prize's name (none on publications from before it). */
   prizeName?: string | null
+  /** Q33b (taker canvas v250): what the sponsor wrote when sending it by hand, shown as 发起方附注. */
+  sponsorNote?: string | null
 }
 
 /** `DigitalPrizeProcesses.OpenOutput` (Q33): the prize's content, read only when the winner taps "Show prize". */
@@ -1145,6 +1152,8 @@ export interface HistoryRow {
   cashRewardId: string | null
   cashStatus: CashStatus | null
   cashCode: string | null
+  /** Q33b (taker canvas v250): the sponsor's note when marking the cash paid. */
+  cashNote?: string | null
   /** T1 ⑯e: the prize to collect (its pass is shown by it), and when it was collected. */
   redemptionId?: string | null
   redeemStatus: string | null
@@ -1154,6 +1163,8 @@ export interface HistoryRow {
   digitalPrizeId: string | null
   digitalStatus: DigitalStatus | null
   digitalSendBy: string | null
+  /** Q33b (taker canvas v250): the sponsor's note when sending the prize. */
+  digitalNote?: string | null
   /** Q121d: the prize's own description (to collect, digital); while answering, what passing offers. */
   redeemDescription?: string | null
   digitalDescription?: string | null
@@ -1231,6 +1242,7 @@ export async function readHistory(request: HistoryRequest): Promise<QueryPage<Hi
       cashRewardId: textOrNull(row.cashRewardId),
       cashStatus: textOrNull(row.cashStatus) as CashStatus | null,
       cashCode: textOrNull(row.cashCode),
+      cashNote: textOrNull(row.cashNote),
       redemptionId: textOrNull(row.redemptionId),
       redeemStatus: textOrNull(row.redeemStatus),
       redeemExpiresAt: textOrNull(row.redeemExpiresAt),
@@ -1238,6 +1250,7 @@ export async function readHistory(request: HistoryRequest): Promise<QueryPage<Hi
       digitalPrizeId: textOrNull(row.digitalPrizeId),
       digitalStatus: textOrNull(row.digitalStatus) as DigitalStatus | null,
       digitalSendBy: textOrNull(row.digitalSendBy),
+      digitalNote: textOrNull(row.digitalNote),
       redeemDescription: textOrNull(row.redeemDescription),
       digitalDescription: textOrNull(row.digitalDescription),
       maxReward: row.maxReward === null || row.maxReward === undefined ? null : numberOf(row.maxReward),

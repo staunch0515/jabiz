@@ -2,6 +2,7 @@ import { Button, Input, Label } from '@jabiz/ui'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ChevronRight } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../../messages'
 import { readStaff } from '../../publishing/api'
@@ -10,6 +11,7 @@ import { spaLink } from '../../shell/links'
 import { prizesDonePath } from '../../shell/paths'
 import { useShellState } from '../../shell/context'
 import { byTime, PRIZES_DONE_QUERY, readPrizesDone, readProvidedDone, startOfToday, type DoneRow } from './api'
+import { shortDate } from '../../rows/RowList'
 import { prizeText, whenText } from './format'
 import { POLL_EVERY, RowsPlaceholder } from './PrizeQueue'
 import { PRIZES_IDS } from './ids'
@@ -32,19 +34,36 @@ async function readDone(benefits: boolean, since: string | null, q: string | nul
   return { items: items.slice(offset, offset + limit), total: own.total + provided.total }
 }
 
+/**
+ * Cash paid or a prize sent (board S15–17b): 「已付 · 学者已确认」, 「已发送 …7Q2M · 等学者确认（12月9日前）」; one the
+ * system handed out at once has no time to confirm by, so only 「已发送」 and its last characters.
+ */
+function paidOrSent(row: DoneRow, lang: string, t: TFunction): string {
+  const sent = row.how === 'SENT'
+  const hint = sent && row.hint ? ` ${row.hint}` : ''
+  if (row.confirmed) return t(sent ? 'prizes.done.how.sentConfirmed' : 'prizes.done.how.paidConfirmed', { hint })
+  if (row.confirmBy) {
+    return t(sent ? 'prizes.done.how.sentWaiting' : 'prizes.done.how.paidWaiting',
+      { hint, date: shortDate(new Date(row.confirmBy), lang) })
+  }
+  return t(sent ? 'prizes.done.how.SENT' : 'prizes.done.how.PAID', { hint })
+}
+
 /** "谁 · 奖品 / 怎么领走的 / 时间", the board's row of what was done. */
 function DoneLine({ row, now }: { row: DoneRow; now: Date }) {
   const { t, i18n } = useTranslation(SPONSOR)
   const how = row.how === 'STAFF'
     ? row.handlerName ? t('prizes.done.how.STAFF', { name: row.handlerName }) : t('prizes.done.how.STAFF_UNNAMED')
-    : t(`prizes.done.how.${row.how}`)
+    : row.how === 'PAID' || row.how === 'SENT' ? paidOrSent(row, i18n.language, t)
+      : t(`prizes.done.how.${row.how}`)
   return (
     <li className="flex flex-wrap items-center gap-x-5 gap-y-1 px-5 py-3" data-testid={PRIZES_IDS.doneRow}
       data-kind={row.kind} data-how={row.how} data-id={row.itemId}>
       <span className="min-w-0 flex-[1_1_260px] break-words">
-        {row.takerName ?? t('prizes.taker')} · {prizeText(row.kind, row.description, row.amount, t)}
+        {row.takerName ?? t('prizes.taker')} · {row.kind === 'DIGITAL' ? (row.description ?? '').split('\n')[0]
+          : prizeText(row.kind, row.description, row.amount, t, i18n.language)}
       </span>
-      <span className="text-muted-foreground flex-[0_0_180px] text-[13px]">{how}</span>
+      <span className="text-muted-foreground flex-[0_0_260px] text-[13px]" data-testid="prize-done-how">{how}</span>
       {/* S34 history: an older time on one line (「11月28日 18:02」), never broken in two. */}
       <span className="text-muted-foreground min-w-20 shrink-0 text-right text-[13px] whitespace-nowrap" data-testid="prize-done-when">
         {whenText(row.doneAt, now, i18n.language, t, true)}

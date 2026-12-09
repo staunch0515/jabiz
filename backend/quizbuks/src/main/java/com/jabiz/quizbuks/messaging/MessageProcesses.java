@@ -88,6 +88,8 @@ public final class MessageProcesses {
     public static final String REDEEM_VOID_CONSUMER = "qb.msg-redeem-void";
     /** Q33: the digital prize's steps, one consumer each (two for a resolution: both sides hear). */
     public static final String DIGITAL_WON_CONSUMER = "qb.msg-digital-won";
+    /** S15–17b: the sponsor sent a prize they owed; the taker is told it is ready, as one delivered at once. */
+    public static final String DIGITAL_SENT_CONSUMER = "qb.msg-digital-sent";
     public static final String DIGITAL_CONFIRMED_CONSUMER = "qb.msg-digital-confirmed";
     public static final String DIGITAL_DISPUTED_CONSUMER = "qb.msg-digital-disputed";
     public static final String DIGITAL_RESOLVED_CONSUMER = "qb.msg-digital-resolved";

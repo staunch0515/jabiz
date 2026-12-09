@@ -25,7 +25,8 @@ SELECT
     c.{{QbPublicationCard.publicationId}}  AS publicationId,
     c.{{QbPublicationCard.name}}           AS publicationName,
     c.{{QbPublicationCard.rewardMethod}}   AS rewardMethod,
-    coalesce(c.{{QbPublicationCard.redeemDescription}}, c.{{QbPublicationCard.digitalDescription}}) AS prize,
+    coalesce(c.{{QbPublicationCard.redeemDescription}}, NULLIF(c.{{QbPublicationCard.prizeName}}, ''),
+             c.{{QbPublicationCard.digitalDescription}}) AS prize,
     coalesce(n.{{QbPublicationCounter.winners}}, 0) AS winners,
     c.{{QbPublicationCard.maxWinners}}     AS maxWinners
 FROM {{QbPublicationCard}} c

@@ -301,7 +301,7 @@ describe('㉕ 成为发起方 before the node is lit, ㉕d once it is', () => {
 })
 
 describe('㊹ ㊹e without the video\'s length (the card has none unless the video must be watched first)', () => {
-  it('says only the questions, and the thumbnail carries no time; ㊹e says the short sentence', async () => {
+  it('says only the questions, and the thumbnail carries no time; ㊹e says the questions too (P11b)', async () => {
     readMap.mockResolvedValue(scholarMap())
     readPublication.mockImplementation(({ publicationId }: { publicationId: string }) => Promise.resolve(
       { ...quiz(publicationId, '成为学者', 0), videoDurationSec: null }))
@@ -313,7 +313,7 @@ describe('㊹ ㊹e without the video\'s length (the card has none unless the vid
     expect(document.body).not.toHaveTextContent('分钟')
     cleanup()
     draw(<BecomeScholarFirst gate={gates.scholar} country="JP" />, gates)
-    expect(await screen.findByText('先成为学者才能答题和领奖。')).toBeInTheDocument()
+    expect(await screen.findByText('先成为学者才能答题和领奖：答 5 道题。')).toBeInTheDocument()
     expect(document.body).not.toHaveTextContent('分钟')
   })
 })

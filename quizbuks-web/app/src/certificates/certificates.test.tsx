@@ -465,6 +465,8 @@ describe('certificates (Q77, F-S5b)', () => {
     expect(screen.getByTestId('verify-disabled')).toBeInTheDocument()
     expect(screen.queryByTestId('verify-holder')).toBeNull()
     expect(screen.getByTestId('verify-certification')).toHaveTextContent('This certificate cannot be seen')
+    // P14 (㊻c): the board's mark, a diagonal chain link struck through, grey on grey.
+    expect(screen.getByTestId('verify-link-off').closest('span')).toHaveClass('bg-muted', 'text-muted-foreground')
     await expectAccessible()
     cleanup()
     vi.restoreAllMocks()
