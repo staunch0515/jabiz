@@ -29,12 +29,39 @@ class MaskedFieldTest {
     void last4ShowsTheLastFourCharactersOfLongValuesOnly() {
         assertThat(MaskStyle.LAST4.apply("DE44500105175407324931")).isEqualTo("****4931");
         assertThat(MaskStyle.LAST4.apply("12345678")).isEqualTo("****5678");
-        // Shorter values would give most of themselves away.
-        assertThat(MaskStyle.LAST4.apply("1234567")).isEqualTo("****");
+        // Seven characters (a Japanese bank account number) show three, so four stay hidden (decision D94);
+        // shorter values would give most of themselves away.
+        assertThat(MaskStyle.LAST4.apply("1234567")).isEqualTo("****567");
+        assertThat(MaskStyle.LAST4.apply("123456")).isEqualTo("****");
+        assertThat(MaskStyle.LAST4.apply("口座番号一二三")).isEqualTo("****一二三");
         assertThat(MaskStyle.LAST4.apply("口座番号一二三四五六")).isEqualTo("****三四五六");
         assertThat(MaskStyle.LAST4.apply(null)).isNull();
         assertThat(MaskStyle.ALL.apply("123-45-6789")).isEqualTo("****");
         assertThat(MaskStyle.ALL.apply(null)).isNull();
+    }
+
+    /**
+     * Lengths 4 to 12 on every path that masks: reads and history ({@code apply}, through
+     * {@code SensitiveDataMasker}), audit ({@link AuditDiff}) and the SQL form used by templates, reports and exports
+     * (the database is compared with the Java form in {@code MaskedFieldIT}). At least four characters stay hidden.
+     */
+    @Test
+    void last4KeepsAtLeastFourHiddenAtEveryLength() {
+        Map<Integer, String> expected = Map.of(4, "****", 5, "****", 6, "****", 7, "****567", 8, "****5678",
+            9, "****6789", 10, "****7890", 11, "****8901", 12, "****9012");
+        for (int length = 4; length <= 12; length++) {
+            String value = "123456789012".substring(0, length);
+            String masked = expected.get(length);
+            assertThat(MaskStyle.LAST4.apply(value)).as("length %d", length).isEqualTo(masked);
+            assertThat(masked.length() - MaskStyle.PREFIX.length()).as("length %d", length)
+                .isLessThanOrEqualTo(length - 4);
+            assertThat(MaskStyle.looksMasked(masked)).isTrue();
+            assertThat(AuditDiff.of(SUPPLIER, Map.of("iban", value), Map.of("iban", value + "0")).get("iban"))
+                .as("length %d", length).isEqualTo(new AuditDiff.Change(masked, MaskStyle.LAST4.apply(value + "0")));
+        }
+        assertThat(MaskStyle.LAST4.sql("iban")).contains("char_length(iban) >= " + MaskStyle.MIN_LENGTH_FOR_LAST4
+            + " THEN '****' || right(iban, 4)", "char_length(iban) >= " + MaskStyle.MIN_LENGTH_FOR_LAST3
+            + " THEN '****' || right(iban, 3)");
     }
 
     @Test
@@ -51,7 +78,8 @@ class MaskedFieldTest {
     @Test
     void theSqlFormMatchesTheJavaForm() {
         assertThat(MaskStyle.LAST4.sql("iban")).isEqualTo("CASE WHEN iban IS NULL THEN NULL WHEN char_length(iban) "
-            + ">= 8 THEN '****' || right(iban, 4) ELSE '****' END");
+            + ">= 8 THEN '****' || right(iban, 4) WHEN char_length(iban) >= 7 THEN '****' || right(iban, 3)"
+            + " ELSE '****' END");
         assertThat(MaskStyle.ALL.sql("tax_id")).isEqualTo("CASE WHEN tax_id IS NULL THEN NULL ELSE '****' END");
         assertThat(MaskStyle.TAX_ID.sql("tin")).isEqualTo("CASE WHEN tin IS NULL THEN NULL"
             + " WHEN tin ~ '^[0-9]{2}-[0-9]{7}$' THEN '**-***' || right(tin, 4)"
