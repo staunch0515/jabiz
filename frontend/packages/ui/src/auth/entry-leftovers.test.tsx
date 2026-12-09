@@ -168,6 +168,21 @@ describe('the page saying the link was sent (`sentStep`, board ㉟)', () => {
     await expectAccessible()
   })
 
+  it('puts the spam folder\'s line at the foot of the page with `spamAtFoot`, the column filling the page on a phone', async () => {
+    render(<Open><SignInForm brand="Shop" returnTo="/" flow="continue" passkey={false} auth={auth()}
+      sentStep={{ brand: false, sign: true, mailboxIcon: false, spamAtFoot: true }} /></Open>)
+    await sendTo('ann@gmail.com')
+    const spam = screen.getByTestId('continue-check-spam')
+    expect(spam).toHaveAttribute('data-slot', 'entry-foot')
+    expect(spam).toHaveClass('mt-auto')
+    // Last in the column, after the buttons, and a direct child of it (so `mt-auto` pushes it down).
+    const column = document.querySelector('[data-slot="entry-form"]')!
+    expect(spam.parentElement).toBe(column)
+    expect(column).toHaveClass('max-lg:has-[[data-slot=entry-foot]]:flex-1')
+    expect(screen.getByTestId('continue-open-mailbox').compareDocumentPosition(spam) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .toBeTruthy()
+  })
+
   it('is as before by default: the brand row, no sign, the icon on "open your mailbox"', async () => {
     render(<Open><SignInForm brand="Shop" returnTo="/" flow="continue" passkey={false} auth={auth()} /></Open>)
     await sendTo('ann@gmail.com')
@@ -176,6 +191,8 @@ describe('the page saying the link was sent (`sentStep`, board ㉟)', () => {
     expect(row).not.toHaveClass('max-lg:sr-only')
     expect(document.querySelector('[data-slot="entry-title-icon"]')).toBeNull()
     expect(screen.getByTestId('continue-open-mailbox').querySelector('svg')).not.toBeNull()
+    expect(screen.getByTestId('continue-check-spam')).not.toHaveAttribute('data-slot')
+    expect(screen.getByTestId('continue-check-spam')).not.toHaveClass('mt-auto')
   })
 
   it('opens a phone\'s mail app in place for an address of no known service (`mailboxOrMailApp`)', async () => {
