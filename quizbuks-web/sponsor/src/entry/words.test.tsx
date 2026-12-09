@@ -39,7 +39,8 @@ function server() {
       case '/api/auth/password-reset/check':
         return json(200, { email: 'chen@yunling-tea.jp' })
       case '/api/auth/verify-email/check':
-        return json(200, { passwordRequired: false })
+        // The check answers the link's address (platform 17zz50, D93): S2 ② does not show it (no `verifiedSign`).
+        return json(200, { passwordRequired: false, email: 'chen@yunling-tea.jp' })
       case '/api/auth/verify-email':
         return new Response(null, { status: 204 })
       case '/api/public/queries/qb.public.legal': {
@@ -158,6 +159,7 @@ describe('S2 in the boards\' words', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('邮箱验证好了')
     expect(sign(container)).toBe('ok')
     expect(screen.getByTestId('auth-continue')).toHaveTextContent('继续申请')
+    expect(screen.queryByTestId('verified-address')).toBeNull()
   })
 
   it('③ one new password, the address in the sentence above it', async () => {
