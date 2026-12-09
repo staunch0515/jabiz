@@ -206,7 +206,8 @@ function DuePrize({ handle, at }: { handle: string; at: string }) {
       className="text-foreground border-qb-reward bg-qb-reward/15 flex items-center gap-2.5 rounded-[12px] border p-3 no-underline">
       <Gift aria-hidden className="text-qb-reward-foreground size-5 shrink-0" />
       <span className="flex min-w-0 flex-1 flex-col gap-px">
-        <span className="truncate text-[15px] font-bold">{t('site.record.prizeDue', { prize: name })}</span>
+        {/* P23: two lines, so the longer Japanese and English keep "to collect" (it was cut after the name). */}
+        <span className="line-clamp-2 text-[15px] font-bold">{t('site.record.prizeDue', { prize: name })}</span>
         <span className="text-qb-reward-foreground text-[13px]">
           {t('site.record.prizeDueNote', { count: daysLeft(due.expiresAt, at) })}
         </span>

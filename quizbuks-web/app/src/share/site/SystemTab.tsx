@@ -149,7 +149,8 @@ function useWords() {
       if (key === 'names' && Array.isArray(value)) params[key] = value.map((name) => `「${text(name)}」`).join('')
       else if (key === 'items' && Array.isArray(value)) {
         params[key] = (value as { key: string; params: Record<string, unknown>; done: number | null }[])
-          .map((item) => t(`site.system.${item.key}`, item.params)
+          // `count` picks the English plural ("finish 1 time"); the times rules carry their number as `n`.
+          .map((item) => t(`site.system.${item.key}`, { ...item.params, count: Number(item.params.n) })
             + (item.done != null && !extra?.held ? t(TIMES.has(item.key) ? 'site.system.youTimes' : 'site.system.you',
               { done: item.done }) : '')).join(t('site.system.and'))
       } else params[key] = typeof value === 'object' && value !== null ? text(value) : value

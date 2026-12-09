@@ -185,7 +185,7 @@ const ja: typeof en = {
       intro: '{{sponsor}} · カウンターでテイカーに渡した賞品',
       count_one: '{{count}} 件',
       count_other: '{{count}} 件',
-      value: '{{amount}} 相当',
+      value: '{{amount}}相当',
       periods: { TODAY: '今日', WEEK: '7 日', MONTH: '今月', ALL: 'すべて' },
       period: '期間',
       zone: '{{zone}}で計算',

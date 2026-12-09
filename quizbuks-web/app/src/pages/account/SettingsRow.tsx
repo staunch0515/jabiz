@@ -19,8 +19,9 @@ function Text({ title, hint, hintTone = 'muted', id }: RowText & { id?: string }
   return (
     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
       <span className="text-base leading-snug">{title}</span>
+      {/* P23: up to two lines, so a longer Japanese or English hint is not cut (Chinese fits one, as the boards draw). */}
       {hint && (
-        <span id={id} className={cn('truncate text-[13px] leading-snug',
+        <span id={id} className={cn('line-clamp-2 text-[13px] leading-snug',
           hintTone === 'primary' ? 'text-primary' : 'text-muted-foreground')} data-slot="row-hint">{hint}</span>
       )}
     </span>

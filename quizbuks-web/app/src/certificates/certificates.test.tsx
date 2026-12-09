@@ -242,6 +242,22 @@ describe('certificates (Q77, F-S5b)', () => {
     await changeLanguage('en')
   })
 
+  it('says what an achievement by the answer record is for, never an empty 「」の「」 (P23)', async () => {
+    await changeLanguage('ja')
+    session.store('access', 'refresh')
+    const record = { ...HELD[0], key: 'r1', source: 'RECORD', litTreeId: null, litTreeName: null, litNodeId: null,
+      litNodeName: null, litPublicationName: null, recordRule: '{"finished":1}', name: '{"ja":"常連"}',
+      description: '{"ja":"一度回答した"}' }
+    server({ settings: { publicHandle: 'zhangsan', publicPage: true }, held: [record] })
+    window.history.replaceState(null, '', '/account/certificates')
+    render(<App />)
+    const [row] = await screen.findAllByTestId('achievement-held')
+    expect(row).toHaveTextContent('常連')
+    expect(row).toHaveTextContent('一度回答した')
+    expect(row).not.toHaveTextContent('「」')
+    await changeLanguage('en')
+  })
+
   it('⑲e: public achievements off: the switch off, 关着：只有你看得到, no address box; nothing close, no 快得到的', async () => {
     await changeLanguage('zh')
     session.store('access', 'refresh')

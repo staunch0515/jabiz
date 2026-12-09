@@ -35,7 +35,7 @@ const en = {
     edit: {
       title: 'Change bank account',
       titleNew: 'Add a bank account',
-      intro: 'Write it as your passbook or bank app shows it. After a change you can pay out to the new account only after a while; we email you.',
+      intro: 'Write it as your passbook or bank app shows it. After a change you can pay out to the new account only after a while; we e-mail you.',
       bankCode: 'Bank code',
       bankCodeHint: '4 digits',
       bankName: 'Bank name',

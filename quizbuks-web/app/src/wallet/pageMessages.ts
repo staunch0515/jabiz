@@ -15,7 +15,7 @@ const en = {
     methods: {
       PLATFORM: 'Kudos paid by the platform',
       SPONSOR_CASH: 'Cash from the Sponsor',
-      OFFLINE_REDEEM: 'Prize at the shop',
+      OFFLINE_REDEEM: 'In-store prize',
       DIGITAL_PRIZE: 'Digital prize',
     },
     earned: 'Earned {{amount}}',
@@ -28,7 +28,7 @@ const en = {
     heldWhy: 'new rewards are held for a few days',
     heldFrom: 'new rewards are held for a few days, can be paid out from {{date}}',
     payout: 'Pay out {{amount}} Kudos to the bank',
-    hint: 'Every reward is counted in Kudos. Only Kudos paid by the platform stay here and can go to the bank; cash, prizes at the shop and digital prizes are settled with the Sponsor.',
+    hint: 'Every reward is counted in Kudos. Only Kudos paid by the platform stay here and can go to the bank; cash, in-store prizes and digital prizes are settled with the Sponsor.',
     method: {
       title: 'How you are paid',
       bank: 'Pay out to {{bank}} ending {{last4}}',
@@ -42,7 +42,7 @@ const en = {
       all: 'All',
       rewards: 'Rewards',
       transfers: 'Payouts',
-      arrived: '{{date}} received',
+      arrived: 'Received {{date}}',
       waiting: 'waiting for the Sponsor to pay',
       transferTo: 'To {{bank}} ending {{last4}}',
       transferToBank: 'To {{bank}}',
@@ -115,8 +115,8 @@ const ja: typeof en = {
     methods: {
       PLATFORM: 'プラットフォームが支払うクドス',
       SPONSOR_CASH: '主催者からの現金',
-      OFFLINE_REDEEM: '店頭で引き換える景品',
-      DIGITAL_PRIZE: 'デジタル景品',
+      OFFLINE_REDEEM: '店頭で引き換える賞品',
+      DIGITAL_PRIZE: 'デジタル賞品',
     },
     earned: '獲得 {{amount}}',
     settledBy: { PLATFORM: '送金済み', SPONSOR_CASH: '受け取り済み', OFFLINE_REDEEM: '引き換え済み', DIGITAL_PRIZE: '受け取り済み' },
@@ -128,7 +128,7 @@ const ja: typeof en = {
     heldWhy: '新しい報酬は数日保留されます',
     heldFrom: '新しい報酬は数日保留されます。{{date}}から送金できます',
     payout: '{{amount}} クドスを銀行に送金',
-    hint: 'すべての報酬はクドスに換算されます。プラットフォームが支払うクドスだけがここに残り、銀行に送金できます。現金、店頭の景品、デジタル景品は主催者のところで受け取ります。',
+    hint: 'すべての報酬はクドスに換算されます。プラットフォームが支払うクドスだけがここに残り、銀行に送金できます。現金、店頭の賞品、デジタル賞品は主催者のところで受け取ります。',
     method: {
       title: '受け取り方法',
       bank: '{{bank}} 末尾 {{last4}} に送金',
