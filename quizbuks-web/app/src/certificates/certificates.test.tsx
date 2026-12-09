@@ -288,6 +288,7 @@ describe('certificates (Q77, F-S5b)', () => {
     await userEvent.type(screen.getByTestId('certificates-handle'), 'Mei')
     expect(screen.queryByTestId('certificates-handle-ok')).toBeNull()
     expect(screen.getByTestId('certificates-handle-save')).toBeDisabled()
+    expect(screen.getByTestId('certificates-handle-save')).toHaveClass('bg-foreground', 'text-background')
     await userEvent.clear(screen.getByTestId('certificates-handle'))
     await userEvent.type(screen.getByTestId('certificates-handle'), 'mei-q77')
     expect(screen.getByTestId('certificates-handle-ok')).toHaveTextContent('Available')
@@ -385,6 +386,10 @@ describe('certificates (Q77, F-S5b)', () => {
       expect(screen.getByTestId('certificate-share')).toBeChecked()
       expect(screen.getByTestId('certificate-share')).toHaveClass('h-[30px]', 'w-[52px]')
       expect(screen.getByTestId('certificate-link-box')).toHaveClass('rounded-[12px]')
+      // The 证书号 line at the page's foot, as the board draws it.
+      expect(screen.getByTestId('certificate-detail-footer')).toHaveClass('mt-auto')
+      expect(screen.getByTestId('certificate-copy')).toHaveClass('dark:bg-transparent', 'border-(--qb-outline)')
+      expect(screen.getByTestId('certificate-detail')).toHaveClass('flex-1')
       expect(screen.getByTestId('certificate-link-url')).toHaveTextContent(new RegExp(`/verify/${KEY}$`))
       expect(screen.getByTestId('certificate-copy')).toHaveTextContent('复制')
       expect(screen.getByTestId('certificate-share-link')).toHaveTextContent('分享')

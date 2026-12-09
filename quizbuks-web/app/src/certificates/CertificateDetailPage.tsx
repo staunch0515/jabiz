@@ -26,12 +26,16 @@ import { appUrl, readHeldAchievements, verifyPath, type HeldAchievement } from '
 import { ACHIEVEMENTS_QUERY, CERTIFICATIONS_QUERY, monthDay, shownAddress } from './CertificatesPart'
 import { sitePath } from '../share/site/paths'
 import { sponsorBackground } from '../qb/avatarColour'
+import { QB_OUTLINE_ON_NOTE } from '../qb/outline'
 import { ROW_SWITCH } from '../pages/account/rowSwitch'
 
 /** ⑲c's address: one of the caller's achievements, by its certificate. */
 export function certificateDetailPath(certificateId: string): string {
   return `/account/certificates/${encodeURIComponent(certificateId)}`
 }
+
+/** 复制 / 改地址 / 分享 in the grey link box: white on it in light, unfilled in dark (QB_OUTLINE_ON_NOTE). */
+const LINK_PILL = cn(QB_OUTLINE_ON_NOTE, 'h-8 shrink-0 rounded-full px-3.5 text-[14px] font-bold')
 
 const text = (value: I18nText | null, language: string) => (value ? pickText(value, language).text : '')
 
@@ -75,7 +79,7 @@ function Detail({ row, certificate, language }: { row: HeldAchievement; certific
   const node = text(row.nodeName, language)
   const issuer = issuerShown(row.issuerName, language) ?? ''
   return (
-    <article className="-mx-4 -mt-4 flex flex-col" aria-labelledby="certificate-detail-title"
+    <article className="-mx-4 -mt-4 flex flex-1 flex-col" aria-labelledby="certificate-detail-title"
       data-testid="certificate-detail">
       <header className="from-qb-reward/15 to-background flex flex-col items-center gap-2 bg-gradient-to-b px-4 pt-7 pb-3.5
         text-center">
@@ -105,7 +109,8 @@ function Detail({ row, certificate, language }: { row: HeldAchievement; certific
         {t('certificates.detail.certificate')}</h2>
       <PdfRow certificate={certificate} language={language} />
       <CheckLink certificate={certificate} />
-      <p className="text-muted-foreground px-4 pt-8 pb-6 text-[12px] leading-relaxed" data-testid="certificate-detail-footer">
+      <p className="text-muted-foreground mt-auto px-4 pt-8 pb-2 text-[12px] leading-relaxed"
+        data-testid="certificate-detail-footer">
         {t('certificates.detail.footer', { number: certificate.verifyKey })}</p>
     </article>
   )
@@ -217,9 +222,9 @@ function CheckLink({ certificate }: { certificate: Certificate }) {
         <div className="bg-muted mx-4 mt-2.5 flex items-center gap-2 rounded-[12px] px-3 py-2.5" data-testid="certificate-link-box">
           <span className="min-w-0 flex-1 truncate text-[14px] select-all" data-testid="certificate-link-url">
             {shownAddress(url)}</span>
-          <Button variant="outline" size="sm" className="h-8 shrink-0 rounded-full px-3.5 text-[14px] font-bold"
+          <Button variant="outline" size="sm" className={LINK_PILL}
             data-testid="certificate-copy" onClick={() => void copyLink()}>{t('certificates.detail.copy')}</Button>
-          <Button variant="outline" size="sm" className="h-8 shrink-0 rounded-full px-3.5 text-[14px] font-bold"
+          <Button variant="outline" size="sm" className={LINK_PILL}
             data-testid="certificate-share-link" onClick={() => void share()}>{t('certificates.detail.share')}</Button>
         </div>
       )}

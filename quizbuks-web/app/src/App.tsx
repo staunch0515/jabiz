@@ -59,6 +59,7 @@ import { InboxPage } from './inbox/InboxPage'
 import { forgetAttempts } from './play/storage'
 import { itemPage } from './routes'
 import { AppFrame } from './frame/AppFrame'
+import { ACCOUNT_PATH } from './pages/accountPaths'
 import { INBOX_REWARDS_PATH, legacyTarget, MY_PASSES_PATH, passShowOf, PRIZES_PATH, SEARCH_PATH, FINISHED_PATH, UNFINISHED_PATH, reviewOf } from './frame/areas'
 import { PrizesPage } from './pages/PrizesPage'
 import { MyPassesPage } from './pass/MyPassesPage'
@@ -357,7 +358,9 @@ function SignedIn({ path }: { path: string }) {
         // T5 (②b ㊹b ㉕b): a start page fills the screen; its start sits in a bar at the foot, with the bar's own padding.
         item?.page === 'p' && 'flex-1 pb-0 md:pb-0',
         // P1 (⑰ ⑰c): the payout and the bank account fill the screen; their button bar sits right on the menu, as ③b.
-        payoutForm && 'flex-1 pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom))] md:pb-0')}>
+        payoutForm && 'flex-1 pb-[calc(var(--bottom-bar-offset)+env(safe-area-inset-bottom))] md:pb-0',
+        // ⑲c: a certificate fills the screen; its 证书号 line sits at the foot.
+        path.startsWith(`${ACCOUNT_PATH}/certificates/`) && 'flex-1')}>
         <OfflineBanner />
         {/* 2026-11-28: a new version is a pill under the header (x.com's "Show new posts"), not a band. */}
         <UpdatePill />
