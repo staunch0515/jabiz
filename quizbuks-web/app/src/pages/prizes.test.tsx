@@ -145,6 +145,8 @@ describe('待领奖 ⑨ ⑨b (Q121d), in the board\'s words', () => {
     expect(within(rows[1]).getByTestId('prize-open')).toHaveAttribute('href', '/result/a1')
     expect(within(rows[1]).getByTestId('pass-show')).toHaveTextContent('出示领奖码')
     expect(within(rows[1]).getByTestId('pass-show')).toHaveClass('bg-foreground', 'h-10', 'ml-[50px]')
+    // P14 (⑨): the button is its words only, no QR mark before them.
+    expect(within(rows[1]).getByTestId('pass-show').querySelector('svg')).toBeNull()
     expect(within(rows[0]).queryByTestId('pass-show')).toBeNull()
     expect(within(rows[2]).queryByTestId('pass-show')).toBeNull()
     expect(await screen.findByText('没有更多了')).toBeInTheDocument()

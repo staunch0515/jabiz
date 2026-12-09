@@ -34,6 +34,8 @@ interface Server {
   staff?: Record<string, unknown>[]
   mailServer?: Record<string, unknown> | null
   methods?: string
+  /** The per-attempt cap; null: none (default 500). */
+  maxReward?: number | null
   operator?: Record<string, unknown> | null
   verification?: Record<string, unknown> | null
   benefits?: boolean
@@ -80,7 +82,7 @@ function server(options: Server = {}) {
         return json(200, { items: options.mailServer ? [options.mailServer] : [], offset: 0, limit: 1 })
       case '/api/queries/qb.sponsor.reward-methods':
         return json(200, { items: [{ methods: options.methods ?? 'PLATFORM,OFFLINE_REDEEM', own: true,
-          maxRewardPerAttempt: 500 }], offset: 0, limit: 1 })
+          maxRewardPerAttempt: options.maxReward === undefined ? 500 : options.maxReward }], offset: 0, limit: 1 })
       case '/api/dictionaries/urn:jabiz:dict:quizbuks:reward-method':
         return json(200, [{ code: 'PLATFORM', label: 'Kudos paid by QuizBuks' },
           { code: 'OFFLINE_REDEEM', label: "Prize at the Sponsor's place" }])
@@ -175,7 +177,8 @@ describe('the Sponsor\'s own pages (Q119g, boards S30–S32)', () => {
     expect(within(setup).getByTestId('company-setup-rows-products')).toHaveTextContent('1 件')
     expect(within(setup).getByTestId('company-setup-rows-staff')).toHaveTextContent('1 位')
     expect(within(setup).getByTestId('company-setup-rows-mailServer')).toHaveTextContent('已验证（发邀请要用）')
-    // 奖励方式: four rows; the open ones say so (the cap on the amount methods), the others lead to the challenges.
+    // 奖励方式: four rows; the open ones say so with the per-attempt cap (P15: on every open row), the others lead to
+    // the challenges.
     const methods = screen.getByTestId('company-methods')
     expect(methods).toHaveTextContent('由平台开通：在「挑战与成就」里答运营商的挑战，合格就开通')
     expect(within(methods).getAllByRole('listitem').map((item) => item.getAttribute('data-testid'))).toEqual([
@@ -183,7 +186,7 @@ describe('the Sponsor\'s own pages (Q119g, boards S30–S32)', () => {
       'company-method-SPONSOR_CASH'])
     expect(screen.getByTestId('company-method-PLATFORM')).toHaveTextContent('学分从学分钱包付，学者可以在平台里用或转出')
     expect(screen.getByTestId('company-method-PLATFORM-state')).toHaveTextContent('已开通 · 每次最多 500 学分')
-    expect(screen.getByTestId('company-method-OFFLINE_REDEEM-state')).toHaveTextContent('已开通')
+    expect(screen.getByTestId('company-method-OFFLINE_REDEEM-state')).toHaveTextContent(/^已开通 · 每次最多 500 学分$/)
     expect(screen.getByTestId('company-method-DIGITAL_PRIZE-state')).toHaveTextContent('未开通')
     expect(await screen.findByTestId('company-method-DIGITAL_PRIZE-go')).toHaveAttribute('href', '/company/challenges')
     // S-5: no challenge opens cash, so cash leads nowhere and says why.
@@ -257,6 +260,15 @@ describe('the Sponsor\'s own pages (Q119g, boards S30–S32)', () => {
 })
 
 describe('奖励方式 and 挑战与成就 agree (S-5)', () => {
+  it('says 「已开通 · 每次最多 N」 on each open row, and plain 已开通 without a cap (P15, board S30)', async () => {
+    await changeLanguage('zh')
+    server({ maxReward: null })
+    window.history.replaceState(null, '', '/company')
+    render(<App />)
+    expect(await screen.findByTestId('company-method-PLATFORM-state')).toHaveTextContent(/^已开通$/)
+    expect(screen.getByTestId('company-method-OFFLINE_REDEEM-state')).toHaveTextContent(/^已开通$/)
+  })
+
   it('offers 「去挑战」 only for a method a challenge not lit yet opens, from the list the challenges page shows', async () => {
     await changeLanguage('zh')
     server({ methods: 'OFFLINE_REDEEM', challenges: [challengeNode('qb.tree.gate.cash-node'),

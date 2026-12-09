@@ -36,13 +36,17 @@ class MaskedFieldIT extends SecurityItSupport {
     private static final String TEMPLATE = "it.carrier_accounts";
 
     private String carrier(String code) {
+        return carrier(code, ACCOUNT);
+    }
+
+    private String carrier(String code, String account) {
         Map<String, Object> attributes = new LinkedHashMap<>();
         attributes.put("carrierCode", code);
         attributes.put("carrierName", "Mask Lines");
         attributes.put("countryCode", "JP");
         attributes.put("creditLimit", 1000);
         attributes.put("active", true);
-        attributes.put("bankAccount", ACCOUNT);
+        attributes.put("bankAccount", account);
         return String.valueOf(insert(CARRIERS, attributes, null).get("id"));
     }
 
@@ -212,6 +216,35 @@ class MaskedFieldIT extends SecurityItSupport {
         assertThat(reveals(reader)).isEmpty();
     }
 
+    /**
+     * A seven-digit account (a Japanese bank account number) shows its last three on every path that masks, four
+     * stay hidden (decision D94).
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void aSevenDigitAccountShowsItsLastThreeEverywhere() throws IOException {
+        String code = code();
+        String id = carrier(code, "1234567");
+        String reader = as(unique("reader"), "logistics.carrier.read", "audit.read", "data.export");
+
+        Map<String, Object> read = get("/api/datasets/" + CARRIERS + "/entities/" + id, reader)
+            .expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
+        assertThat((Map<String, Object>) read.get("attributes")).containsEntry("bankAccount", "****567");
+        List<Map<String, Object>> history = get("/api/datasets/" + CARRIERS + "/entities/" + id + "/history",
+            reader).expectStatus().isOk().expectBody(LIST).returnResult().getResponseBody();
+        assertThat((Map<String, Object>) history.getFirst().get("attributes")).containsEntry("bankAccount", "****567");
+        Map<String, Object> audit = get("/api/audit/records?entityType=Carrier&entityId=" + id, reader)
+            .expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
+        Map<String, Object> first = ((List<Map<String, Object>>) audit.get("items")).getFirst();
+        assertThat((Map<String, Object>) ((Map<String, Object>) first.get("changes")).get("bankAccount"))
+            .containsEntry("after", "****567");
+
+        assertThat((List<Map<String, Object>>) run(reader, code, null).get("items")).singleElement()
+            .satisfies(row -> assertThat(row).containsEntry("bankAccount", "****567"));
+        assertThat(exported(reader, code)).isEqualTo("****567");
+        assertThat(query("SELECT record_no FROM sys_audit_record WHERE changes LIKE ?", "%1234567%")).isEmpty();
+    }
+
     // ================= helpers =================
 
     private static Map<String, Object> update(String id, long version, Map<String, Object> attributes) {
@@ -253,7 +286,7 @@ class MaskedFieldIT extends SecurityItSupport {
     void theDatabaseMasksAsJavaDoes() {
         for (com.jabiz.entity.MaskStyle style : com.jabiz.entity.MaskStyle.values()) {
             for (String value : new String[] {"123-45-1234", "123451234", "12-3456789", "12345", "DE44500105175407324931",
-                "1234567"}) {
+                "1234567", "1234", "123456", "12345678", "123456789012", "口座番号一二三", "口座番号一二三四"}) {
                 List<Map<String, Object>> rows = query("SELECT " + style.sql("v") + " AS masked FROM (SELECT CAST(? AS text) AS v) t",
                     value);
                 assertThat(rows.getFirst().get("masked")).as(style + " " + value).isEqualTo(style.apply(value));

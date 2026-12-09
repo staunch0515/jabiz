@@ -61,6 +61,7 @@ import { resultPublication } from './resultPublication'
 import { openReviewFromResult } from './ReviewPage'
 import { sponsorBackground } from '../qb/avatarColour'
 import { OUTLINE_PILL } from '../share/site/style'
+import { QB_OUTLINE_ON_NOTE } from '../qb/outline'
 
 /** How often the page asks again while the server finishes an attempt whose time ran out. */
 export const FINISHING_POLL_MS = 5_000
@@ -184,6 +185,16 @@ const HINT = 'text-muted-foreground text-xs'
  * A reward the sponsor pays in cash (Q22): the code to show, where it stands, and the taker's confirm or report once
  * the sponsor marked it paid (or before, when they say nothing is coming).
  */
+/** ③ (taker canvas v250): what the Sponsor wrote when marking the cash paid or sending the prize, under its status. */
+function SponsorNote({ note }: { note: string | null | undefined }) {
+  const { t } = useTranslation(APP)
+  if (!note) return null
+  return (
+    <span className="text-muted-foreground text-[13px] leading-normal whitespace-pre-line break-words"
+      data-testid="reward-sponsor-note">{t('result.sponsorNote', { note })}</span>
+  )
+}
+
 export function CashReward({ cash, attemptId, outcome }: { cash: CashView | null; attemptId: string; outcome: Outcome }) {
   const { t } = useTranslation(APP)
   const queryClient = useQueryClient()
@@ -214,6 +225,7 @@ export function CashReward({ cash, attemptId, outcome }: { cash: CashView | null
         <WithTime time={cash?.confirmBy ? formatWhen(cash.confirmBy) : ''}
           text={t(`cash.status.${status}`, { sponsor: cash?.sponsorCompany ?? t('cash.theSponsor'),
             time: cash?.confirmBy ? formatWhen(cash.confirmBy) : '' })} />
+        <SponsorNote note={cash?.sponsorNote} />
         {cash && (
           <span className="flex items-center gap-2">
             <span>{t('cash.code')}</span>
@@ -392,6 +404,7 @@ export function DigitalPrize({ digital, attemptId, outcome }: { digital: Digital
             text={t(`digital.status.${status}`, { sponsor: digital.sponsorCompany ?? t('cash.theSponsor'),
               time: formatWhen(status === 'CONFIRMED' ? digital.confirmedAt ?? '' : digital.sendBy ?? '') })} />
         )}
+        <SponsorNote note={digital?.sponsorNote} />
         {digital?.hint && content === null && canShow && (
           <span className={HINT} data-testid="digital-hint">{t('digital.hint', { hint: digital.hint })}</span>
         )}
@@ -452,6 +465,134 @@ export function DigitalPrize({ digital, attemptId, outcome }: { digital: Digital
         }} />}
       </AlertDescription>
     </Alert>
+  )
+}
+
+/** ③'s outline buttons on the gold card (显示奖品, 复制, 反馈问题): white in the light appearance, as v253 draws them, no fill in the dark. */
+const ON_CARD = cn(QB_OUTLINE_ON_NOTE, 'rounded-full font-bold')
+
+/**
+ * The content once shown, as board ③ (v253) writes it, inline in the card: a single word is a code (「兑换码
+ * YL-8K2Q-4M7P」), a web address a link to tap (in place of the old 「打开链接」), anything else the text as the Sponsor
+ * wrote it; a small outline 「复制」 at the right of the line. The clipboard is refused in some browsers: the text stays
+ * selectable to copy by hand.
+ */
+function DigitalContent({ content }: { content: string }) {
+  const { t } = useTranslation(APP)
+  const link = prizeLink(content)
+  const text = content.trim()
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text)
+      notify.success(t('digital.copied'))
+    } catch {
+      notify.error(t('digital.copyFailed'))
+    }
+  }
+  const shown = link ? (
+    <a href={link} target="_blank" rel="noopener noreferrer" className="font-bold break-all underline-offset-2"
+      data-testid="digital-content">
+      <span data-testid="digital-link">{link}</span>
+    </a>
+  ) : /^\S{1,80}$/.test(text) ? (
+    <span data-testid="digital-content">{t('digital.codeLabel')} <b className="break-all select-all">{text}</b></span>
+  ) : (
+    <span className="font-bold whitespace-pre-line break-words" data-testid="digital-content">{text}</span>
+  )
+  return (
+    <span className="flex items-center gap-3">
+      <span className="min-w-0 flex-1">{shown}</span>
+      <Button variant="outline" className={cn(ON_CARD, 'h-7 shrink-0 px-3 text-[13px]')} data-testid="digital-copy"
+        onClick={() => void copy()}>
+        {t('digital.copy')}
+      </Button>
+    </span>
+  )
+}
+
+/**
+ * A digital prize as board ③ (taker canvas v253) draws it: its name and "电子奖品 · 值 N", where it stands on the right;
+ * once it came, an outline 「显示奖品」 where the content goes, the content after the tap, and the Sponsor's note; what
+ * the pass lit; one black 「确认收到」 and the outlined 「反馈问题」 under it. The content is read only when the winner asks
+ * (`QB_DIGITAL_PRIZE_OPEN` records the opening, D-Q33-3) and lives in this component alone.
+ */
+function DigitalCard({ digital, outcome, attemptId, lit }: { digital: DigitalView | null; outcome: Outcome
+  attemptId: string; lit: ReactNode }) {
+  const { t } = useTranslation(APP)
+  const queryClient = useQueryClient()
+  const [disputing, setDisputing] = useState(false)
+  const [content, setContent] = useState<string | null>(null)
+  const status = digital?.status ?? 'DUE'
+  const open = useMutation({
+    mutationFn: () => openDigitalPrize(digital!.digitalPrizeId),
+    onSuccess: (opened) => setContent(opened.prizeContent),
+  })
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['qb', 'attempt-result', attemptId] })
+  const confirm = useMutation({
+    mutationFn: () => confirmDigitalPrize(digital!.digitalPrizeId),
+    onSuccess: async () => {
+      notify.success(t('digital.confirmed'))
+      playSound('reward')
+      await queryClient.invalidateQueries({ queryKey: ['qb', 'attempt-result', attemptId] })
+    },
+  })
+  const came = status === 'DELIVERED' || status === 'CONFIRMED' || status === 'DISPUTED'
+  const canDispute = status === 'DUE' || status === 'DELIVERED' || status === 'OVERDUE'
+  const name = prizeNamed(digital?.prizeName, digital?.description)
+  const time = formatWhen(status === 'CONFIRMED' ? digital?.confirmedAt ?? '' : digital?.sendBy ?? '')
+  return (
+    <div className={CARD} data-testid="result-reward" data-status="DIGITAL" data-digital-status={digital ? status : ''}>
+      <div className="flex items-center gap-3">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          {name && <span className="truncate text-base font-bold" data-testid="reward-name">{name}</span>}
+          <span className="text-qb-reward-foreground text-[13px]" data-testid="reward-line">
+            {t('result.digitalLine', { amount: formatKudos(outcome.reward) })}
+          </span>
+        </span>
+        {digital && (
+          <span className="text-qb-reward-foreground shrink-0 text-sm font-semibold" data-testid="reward-state">
+            {t(`result.digitalState.${status}`)}
+          </span>
+        )}
+      </div>
+      <div className="flex flex-col gap-1 text-sm leading-normal">
+        {digital && came && (content !== null ? <DigitalContent content={content} /> : (
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Button variant="outline" className={cn(ON_CARD, 'h-9 px-4 text-sm')} disabled={open.isPending}
+              aria-busy={open.isPending || undefined} data-testid="digital-show" onClick={() => open.mutate()}>
+              {t('digital.show')}
+            </Button>
+            {digital.hint && <span className={HINT} data-testid="digital-hint">{t('digital.hint', { hint: digital.hint })}</span>}
+          </span>
+        ))}
+        {open.isError && <span className="text-destructive" role="alert">{problemText(open.error)}</span>}
+        {digital && !(came && status === 'DELIVERED') && (
+          <span data-testid="reward-how">{t(`digital.status.${status}`, { sponsor: digital.sponsorCompany
+            ?? t('cash.theSponsor'), time })}</span>
+        )}
+        {!digital && outcome.message && <span>{outcome.message}</span>}
+        <SponsorNote note={digital?.sponsorNote} />
+      </div>
+      {lit}
+      {digital && status === 'DELIVERED' && (
+        <Button className="bg-foreground text-background hover:bg-foreground/90 h-10 w-full rounded-full text-[15px] font-bold"
+          disabled={confirm.isPending} aria-busy={confirm.isPending || undefined} data-testid="digital-confirm"
+          onClick={() => confirm.mutate()}>
+          {t('digital.confirmReceived')}
+        </Button>
+      )}
+      {confirm.isError && <span className="text-destructive text-sm" role="alert">{problemText(confirm.error)}</span>}
+      {digital && canDispute && (
+        <Button variant="outline" className={cn(ON_CARD, 'h-10 w-full text-[15px]')} data-testid="digital-dispute"
+          onClick={() => setDisputing(true)}>
+          {t('digital.dispute')}
+        </Button>
+      )}
+      {disputing && digital && <DigitalDisputeDialog digital={digital} onDone={() => {
+        setDisputing(false)
+        refresh()
+      }} />}
+    </div>
   )
 }
 
@@ -895,7 +1036,9 @@ export function ResultView({ data, submitted, publication, country, slow, automa
         <section className="py-4" aria-label={t('result.rewardLabel')} data-testid="result-reward-box">
           {outcome.rewardStatus === 'REDEEM'
             ? <RedeemCard redeem={outcome.redeem} outcome={outcome} sponsor={sponsor} lit={lit} now={now} />
-            : <OtherReward outcome={outcome} survey={survey} attemptId={attemptId} lit={lit} official={official} />}
+            : outcome.rewardStatus === 'DIGITAL'
+              ? <DigitalCard digital={outcome.digital} outcome={outcome} attemptId={attemptId} lit={lit} />
+              : <OtherReward outcome={outcome} survey={survey} attemptId={attemptId} lit={lit} official={official} />}
           {official && outcome.rewardStatus === 'NONE' && (
             <p className="text-muted-foreground mt-3 text-[14px]" data-testid="result-no-reward">
               {t('become.official.noReward')}</p>

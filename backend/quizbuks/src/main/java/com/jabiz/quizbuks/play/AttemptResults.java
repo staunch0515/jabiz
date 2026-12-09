@@ -94,24 +94,36 @@ public final class AttemptResults {
 
     /**
      * Q33: the digital prize: delivered (the content is read by {@code QB_DIGITAL_PRIZE_OPEN}, never here), or owed
-     * by the sponsor until {@code sendBy}; the hint is the last characters of a pool code.
+     * by the sponsor until {@code sendBy}; the hint is the last characters of a pool code. Q33b: {@code sponsorNote}
+     * is what the sponsor wrote the winner when sending it by hand (board S15–17b, taker canvas v250's 发起方附注).
      */
     public record DigitalView(String digitalPrizeId, String status, String delivery, BigDecimal amount,
         String description, String hint, Instant deliveredAt, Instant sendBy, Instant confirmBy, Instant openedAt,
-        Instant confirmedAt, String sponsorCompany, String prizeName) {
+        Instant confirmedAt, String sponsorCompany, String prizeName, String sponsorNote) {
+
+        /** As before Q33b: no sponsor's note. */
+        public DigitalView(String digitalPrizeId, String status, String delivery, BigDecimal amount,
+            String description, String hint, Instant deliveredAt, Instant sendBy, Instant confirmBy, Instant openedAt,
+            Instant confirmedAt, String sponsorCompany, String prizeName) {
+            this(digitalPrizeId, status, delivery, amount, description, hint, deliveredAt, sendBy, confirmBy, openedAt,
+                confirmedAt, sponsorCompany, prizeName, null);
+        }
 
         /** As before Q123e: no prize name. */
         public DigitalView(String digitalPrizeId, String status, String delivery, BigDecimal amount,
             String description, String hint, Instant deliveredAt, Instant sendBy, Instant confirmBy, Instant openedAt,
             Instant confirmedAt, String sponsorCompany) {
             this(digitalPrizeId, status, delivery, amount, description, hint, deliveredAt, sendBy, confirmBy, openedAt,
-                confirmedAt, sponsorCompany, null);
+                confirmedAt, sponsorCompany, null, null);
         }
     }
 
-    /** Q22: where the cash reward stands, for the result page's confirm and dispute. */
+    /**
+     * Q22: where the cash reward stands, for the result page's confirm and dispute; Q33b: what the sponsor wrote the
+     * winner when marking it paid (board S15–17b, taker canvas v250's 发起方附注).
+     */
     public record CashView(String cashRewardId, String status, String code, BigDecimal amount, Instant markedPaidAt,
-        Instant confirmBy, String sponsorCompany) {}
+        Instant confirmBy, String sponsorCompany, String sponsorNote) {}
 
     /**
      * Q22: the prize to collect and until when; Q22b: a claim from the sponsor's printed code waiting for the sponsor
@@ -332,7 +344,7 @@ public final class AttemptResults {
     public static CashView cash(EntityInstance cash, String company) {
         return cash == null ? null : new CashView(String.valueOf(cash.id()), cash.get("status"), cash.get("code"),
             PlaySteps.money(cash.get("amount")), PlaySteps.instant(cash.get("markedPaidAt")),
-            PlaySteps.instant(cash.get("confirmBy")), company);
+            PlaySteps.instant(cash.get("confirmBy")), company, cash.get("markedPaidNote"));
     }
 
     public static RedeemView redeem(EntityInstance redemption, String company) {
@@ -358,7 +370,7 @@ public final class AttemptResults {
             prize.get("delivery"), PlaySteps.money(prize.get("amount")), prize.get("description"), prize.get("hint"),
             PlaySteps.instant(prize.get("deliveredAt")), PlaySteps.instant(prize.get("sendBy")),
             PlaySteps.instant(prize.get("confirmBy")), PlaySteps.instant(prize.get("openedAt")),
-            PlaySteps.instant(prize.get("confirmedAt")), company, prizeName);
+            PlaySteps.instant(prize.get("confirmedAt")), company, prizeName, prize.get("sendNote"));
     }
 
     private static Integer number(Object value) {

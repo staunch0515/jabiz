@@ -1,5 +1,4 @@
 import type { TFunction } from 'i18next'
-import { formatKudos } from '../../qb/kudos'
 import { shortDate, shortTime } from '../../rows/RowList'
 import type { PrizeKind } from './api'
 
@@ -18,8 +17,11 @@ export function whenText(at: string, now: Date, lang: string, t: TFunction, earl
   return shortDate(date, lang, earlierWithTime)
 }
 
-/** What the Taker gets, as the row says it: the prize and "1 份" (one prize a row, plan §4.8), or the cash. */
-export function prizeText(kind: PrizeKind, description: string | null, amount: number, t: TFunction): string {
-  if (kind === 'CASH') return t('prizes.cash', { amount: formatKudos(amount) })
+/**
+ * What the Taker gets, as the row says it: the prize and "1 份" (one prize a row, plan §4.8), or the cash in yen as
+ * board S15–17b writes it (「现金 ¥3,000」; the Sponsor pays money, 1 学分 = ¥1).
+ */
+export function prizeText(kind: PrizeKind, description: string | null, amount: number, t: TFunction, lang: string): string {
+  if (kind === 'CASH') return t('prizes.cash', { amount: `¥${Math.round(amount).toLocaleString(lang)}` })
   return t('prizes.one', { prize: (description ?? '').split('\n')[0] })
 }

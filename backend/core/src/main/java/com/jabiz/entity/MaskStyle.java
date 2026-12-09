@@ -9,8 +9,10 @@ import java.util.regex.Pattern;
  */
 public enum MaskStyle {
     /**
-     * {@code ****} followed by the last four characters, the usual form of account and tax numbers; values shorter than
-     * {@value #MIN_LENGTH_FOR_LAST4} characters are masked entirely, since their last four would give most of them away.
+     * {@code ****} followed by the last four characters, the usual form of account and tax numbers. A value of exactly
+     * {@value #MIN_LENGTH_FOR_LAST3} characters (a Japanese bank account number) shows its last three instead, so that
+     * four stay hidden; shorter values are masked entirely, since even three would give most of them away (decision
+     * D94).
      */
     LAST4,
     /** {@code ****} whatever the value. */
@@ -28,6 +30,9 @@ public enum MaskStyle {
     /** Shortest value of which {@link #LAST4} shows the last four characters. */
     public static final int MIN_LENGTH_FOR_LAST4 = 8;
 
+    /** Shortest value of which {@link #LAST4} shows anything: its last three, keeping four hidden. */
+    public static final int MIN_LENGTH_FOR_LAST3 = 7;
+
     private static final Pattern EMPLOYER_NUMBER = Pattern.compile("\\d{2}-\\d{7}");
     private static final Pattern NINE_DIGITS = Pattern.compile("\\d{3}-?\\d{2}-?\\d{4}");
     private static final Pattern MASKED_TAX_ID =
@@ -39,8 +44,10 @@ public enum MaskStyle {
             return null;
         }
         String text = value.toString();
-        if (this == LAST4 && text.codePointCount(0, text.length()) >= MIN_LENGTH_FOR_LAST4) {
-            return PREFIX + text.substring(text.offsetByCodePoints(text.length(), -4));
+        if (this == LAST4) {
+            int length = text.codePointCount(0, text.length());
+            int shown = length >= MIN_LENGTH_FOR_LAST4 ? 4 : length >= MIN_LENGTH_FOR_LAST3 ? 3 : 0;
+            return shown == 0 ? PREFIX : PREFIX + text.substring(text.offsetByCodePoints(text.length(), -shown));
         }
         if (this == TAX_ID) {
             if (EMPLOYER_NUMBER.matcher(text).matches()) {
@@ -62,7 +69,9 @@ public enum MaskStyle {
     public String sql(String column) {
         return switch (this) {
             case LAST4 -> "CASE WHEN " + column + " IS NULL THEN NULL WHEN char_length(" + column + ") >= "
-                + MIN_LENGTH_FOR_LAST4 + " THEN '" + PREFIX + "' || right(" + column + ", 4) ELSE '" + PREFIX + "' END";
+                + MIN_LENGTH_FOR_LAST4 + " THEN '" + PREFIX + "' || right(" + column + ", 4) WHEN char_length(" + column
+                + ") >= " + MIN_LENGTH_FOR_LAST3 + " THEN '" + PREFIX + "' || right(" + column + ", 3) ELSE '" + PREFIX
+                + "' END";
             case ALL -> "CASE WHEN " + column + " IS NULL THEN NULL ELSE '" + PREFIX + "' END";
             case TAX_ID -> "CASE WHEN " + column + " IS NULL THEN NULL"
                 + " WHEN " + column + " ~ '^[0-9]{2}-[0-9]{7}$' THEN '**-***' || right(" + column + ", 4)"

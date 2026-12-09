@@ -799,6 +799,14 @@ public class InboxConfig {
     }
 
     @Bean
+    EventSubscription<MessageProcesses.EventInput> qbMessageDigitalSentSubscription(
+        ProcessDefinition<MessageProcesses.EventInput, MessageProcesses.MessageOutput, ProcessContext>
+            qbMessageFromEvent) {
+        return EventSubscription.of(MessageProcesses.DIGITAL_SENT_CONSUMER, DigitalPrizeProcesses.SENT_EVENT,
+            qbMessageFromEvent, event -> MessageProcesses.digitalInput(event, QbInbox.DIGITAL_DELIVERED));
+    }
+
+    @Bean
     EventSubscription<MessageProcesses.EventInput> qbMessageDigitalConfirmedSubscription(
         ProcessDefinition<MessageProcesses.EventInput, MessageProcesses.MessageOutput, ProcessContext>
             qbMessageFromEvent) {

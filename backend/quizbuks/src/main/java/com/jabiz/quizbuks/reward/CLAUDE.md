@@ -12,6 +12,8 @@
   字段 `sensitive()`（不再加 `processOnly()`：敏感已含）；明文只在 `QB_DIGITAL_PRIZE_OPEN` 的输出 `prizeContent` 中（标 `@Sensitive(returned = true)`：响应中返回，`op_process_result`、事件与摘要中遮蔽），输出 record 的 `toString()` 遮蔽；
   码池只经 `QB_DIGITAL_CODES_LOAD`/`REVOKE` 写、结算在池锁 `qb.digital-pool:<发布>` 内按 `seq` 取码；`POOL` 的提交在 `PublicationLifecycle.submit` 数可用码（`PublicationReadiness.pool`）。
   列表与结果只给 `hint`（末 4 位，共用码没有）。
+  发起方发送（Q33b，画板 S15–17b，`DigitalPrizeProcesses.send`）：欠着的奖品（`DUE` / `OVERDUE`：`SPONSOR_SENT`、码池取空或裁定为未送达）只经 `QB_DIGITAL_PRIZE_SEND`（`qb.publication.write`，发起方的数据视图，别人的 404；他方的数字产品 `fulfillerId` 不由发布方发）发送：内容经平台步骤 `SealSecret` 以 `QbRewards.handlerOf` 密封（与 `OpenDigitalPrize` 同一上下文，`PrizeSealedFields` 已声明），记 `hint`、`deliveredBy = SPONSOR`、附注 `sendNote`（≤200，给学者看，不是秘密）、`confirmBy = now + qb.reward.cash.confirm-days`，事件 `qb.digital-prize.sent` → 学者的站内信 `DIGITAL_DELIVERED`。
+  输入组件叫 `sentPrizeContent` 并标 `@Sensitive`：**不要**叫 `prizeContent`——平台按名遮蔽，不带 `returned` 的同名组件会使 `QB_DIGITAL_PRIZE_OPEN` 的输出也被遮蔽（严格者优先）。
   到店领取（Q22b，`reward.RedemptionProcesses`）：商家的码只经 `QB_REDEEM_CODE_ISSUE`（商家本人）与 `QB_STAFF_REDEEM_CODE_ISSUE`（店员，只有轮换码，Q39）签发（随机数经平台 `RandomBytesStep`，值只在输出 `redeemKey` 中；实体字段 `tokenValue` 敏感且含 token，
   平台按名遮蔽，输入组件叫 `scannedKey` 并标 `@Sensitive`——不要给输出组件起含 password / secret / token / credential 的名字，否则接口返回被遮蔽）；
   领取只经 `QB_REDEEM_TOKEN_CHECK` / `QB_REDEMPTION_CLAIM`（轮换码即时 `REDEEMED`，经手人 `redeemedBy` 为码的签发人 `issuedBy`；固定码 `CLAIMED` 由 `QB_REDEMPTION_CONFIRM` / `DECLINE`

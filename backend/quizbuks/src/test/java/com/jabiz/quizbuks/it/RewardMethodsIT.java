@@ -294,6 +294,10 @@ class RewardMethodsIT extends PlayItSupport {
         assertThat(InboxItSupport.kindsOf(takerId)).containsExactly("CASH_DUE", "CASH_MARKED_PAID");
         assertThat(InboxItSupport.messagesOf(takerId).getLast()).containsEntry("action", "RESULT")
             .containsEntry("action_id", attemptId);
+        // Taker canvas v250: the sponsor's note reaches the taker on the result (③) and in the history (⑯d).
+        assertThat((Map<String, Object>) result(token, attemptId).get("cash")).containsEntry("sponsorNote", "Receipt 17");
+        assertThat(rows("qb.app.history", token, Map.of("at", clock.instant().toString()))).anySatisfy(row ->
+            assertThat(row).containsEntry("cashStatus", "MARKED_PAID").containsEntry("cashNote", "Receipt 17"));
 
         assertThat(run(CashRewardProcesses.CONFIRM, token, body("cashRewardId", cashRewardId)))
             .containsEntry("status", "CONFIRMED");

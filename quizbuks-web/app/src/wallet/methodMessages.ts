@@ -57,6 +57,7 @@ const en = {
       VOID: 'Cancelled',
     },
     code: 'Prize code',
+    sponsorNote: 'Note from the Sponsor: {{note}}',
     digital: {
       DUE: 'Waiting for the Sponsor to send it',
       DELIVERED: 'Sent',
@@ -116,6 +117,7 @@ const zh: typeof en = {
       VOID: '已作废',
     },
     code: '领奖码',
+    sponsorNote: '发起方附注：{{note}}',
     digital: {
       DUE: '等发起方发来',
       DELIVERED: '已发来',
@@ -175,6 +177,7 @@ const ja: typeof en = {
       VOID: '取り消し',
     },
     code: '引換コード',
+    sponsorNote: '主催者からのメモ：{{note}}',
     digital: {
       DUE: '主催者からの送付待ち',
       DELIVERED: '送付済み',
