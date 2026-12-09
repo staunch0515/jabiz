@@ -213,6 +213,9 @@ describe('技能 ⑱d: the row of maps (P6)', () => {
     window.history.replaceState(null, '', '/maps/tea?node=sc')
     render(<App />)
     expect((await screen.findByTestId('map-mode-center')).querySelector('svg')).toHaveClass('lucide-x-centre')
+    // The three tracks (树|列表, 以X为中心|全局, → ↓) keep the boards' 12 px corners, which the brand's theme squares.
+    expect(screen.getByTestId('map-view')).toHaveClass('rounded-(--segmented-radius)')
+    expect(screen.getByRole('radiogroup', { name: '看法' })).toHaveClass('rounded-(--segmented-radius)')
     expect(screen.getByTestId('map-mode-global').querySelector('svg')).toHaveClass('lucide-x-whole-map')
     expect(screen.getByTestId('maps').querySelector('svg'))
       .toHaveClass('lucide-x-map')
@@ -427,6 +430,7 @@ describe('技能 ⑱c ⑱d ⑱d2 ⑱e ⑱f ⑱g: centred or whole, and the marks
     expect(within(view).getByTestId('state-legend')).toHaveTextContent('已点亮可挑战等下一场1差条件锁定')
     expect(within(view).getByTestId('global-hint')).toHaveTextContent('拖动、双指缩放；点一个技能点，以它为中心')
     const direction = within(view).getByRole('radiogroup', { name: '方向' })
+    expect(direction).toHaveClass('rounded-[var(--segmented-radius,12px)]')
     expect(within(direction).getAllByRole('radio').map((radio) => [radio.getAttribute('aria-label'),
       radio.getAttribute('aria-checked')])).toEqual([['横向', 'true'], ['纵向', 'false']])
     await expectAccessible()

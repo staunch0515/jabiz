@@ -278,7 +278,7 @@ function MapView({ map, country }: { map: MapSummary; country: string | null }) 
   }
   const switcher = (
     <div role="radiogroup" aria-label={t('maps.view')} data-testid="map-view"
-      className="bg-muted grid grid-cols-2 rounded-xl p-[3px]">
+      className="bg-muted grid grid-cols-2 rounded-(--segmented-radius) p-[3px]">
       {(['tree', 'list'] as const).map((option) => (
         <button key={option} type="button" role="radio" aria-checked={view === option} onClick={() => pickView(option)}
           data-testid={`map-view-${option}`}
@@ -334,7 +334,7 @@ function SeeingRow({ mode, center, onMode, onHelp }: {
   return (
     <div className="flex items-center gap-2 pt-3" data-testid="map-seeing">
       <div role="radiogroup" aria-label={say({ key: 'view.label' })}
-        className="bg-muted grid flex-1 grid-cols-2 rounded-xl p-[3px]">
+        className="bg-muted grid flex-1 grid-cols-2 rounded-(--segmented-radius) p-[3px]">
         <button type="button" role="radio" aria-checked={mode === 'center'} onClick={() => onMode('center')}
           className={option('center')} data-testid="map-mode-center">
           <CentreIcon aria-hidden className="size-[15px] shrink-0" />

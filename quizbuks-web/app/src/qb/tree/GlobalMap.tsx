@@ -268,7 +268,7 @@ export function GlobalMap({ map, direction, onDirection, onPick, from }: {
       data-state={morph || appear < 1 ? 'moving' : 'still'}>
       <div className="flex items-center gap-2 pt-2.5 pb-1.5">
         <div role="radiogroup" aria-label={say({ key: 'direction.label' })} data-testid="global-direction"
-          className="bg-muted flex rounded-xl p-[3px]">
+          className="bg-muted flex rounded-[var(--segmented-radius,12px)] p-[3px]">
           {(['across', 'down'] as const).map((option) => {
             const Icon = option === 'across' ? ArrowRight : ArrowDown
             return (
