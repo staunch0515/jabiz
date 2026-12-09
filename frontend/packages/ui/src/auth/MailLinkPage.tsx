@@ -1,5 +1,5 @@
 import { acceptInvitation, api, checkPasswordReset, checkVerificationLink, confirmPasswordReset,
-  confirmVerificationLink, requestVerificationHandoff, resendVerification, sitePath, unwrap, useMailLink } from '@jabiz/client'
+  confirmVerificationLink, handSignInAddress, requestVerificationHandoff, resendVerification, sitePath, unwrap, useMailLink } from '@jabiz/client'
 import { Info, LockKeyhole, Mail } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useForm, type UseFormReturn } from 'react-hook-form'
@@ -88,6 +88,13 @@ export interface MailLinkPageBase extends AuthNavigation {
    * `account.verified` in a notice box, which frontends give words of their own (QuizBuks S2 ②).
    */
   verifiedSign?: boolean
+  /**
+   * The new password's page as QuizBuks board ㉟m draws it once set (phase 17zz50; no session opens, D36 item 5): the
+   * round ✓ above "new password set", "sign in with <address> and the new password", the other devices signed out, and
+   * a main button to the sign-in page (`signInPath`) with the address handed over (`handSignInAddress`), which opens
+   * its password step. A notice box and "sign in" otherwise (the default).
+   */
+  resetSignIn?: boolean
   /** A new password is typed twice (the default); `false` asks for it once (phase 17zz39, QuizBuks board S2 ③). */
   confirmPassword?: boolean
   /** The joining page offers "use another address" (the default; phase 17zz39). */
@@ -321,7 +328,9 @@ export function VerifyEmailPanel({ link, brand, appearance, confirmPassword, inv
           <div className="flex flex-col gap-2">
             {verifiedSign && (address ? <p className="text-base font-bold break-all" data-testid="verify-address">{address}</p>
               : state === 'checking' && <Skeleton className="h-5 w-3/5" data-testid="verify-address-loading" />)}
-            <p className={text} data-testid="verify-state" data-state={state}>
+            {/* Grey under the address as ㉟g draws it (with `verifiedSign`); the card's text otherwise. */}
+            <p className={verifiedSign ? `${text} text-muted-foreground` : text} data-testid="verify-state"
+              data-state={state}>
               {t('account.verifyHint')}
             </p>
           </div>
@@ -588,7 +597,8 @@ export function JoinPanel({ link, brand, appearance, signInPath, onNavigate, hre
  * 17zz36 the page names the account (the link's address, asked without using it: decision D86), says the password's
  * rule and, under the page, that the account's other devices are signed out.
  */
-export function PasswordResetConfirm({ link, brand, appearance, passwordResetPath, onNavigate, hrefOf, confirmPassword }:
+export function PasswordResetConfirm({ link, brand, appearance, passwordResetPath, onNavigate, hrefOf, confirmPassword,
+  resetSignIn, signInPath }:
   PanelProps) {
   const { t } = useTranslation(AUTH_NAMESPACE)
   const { entry, token, appPath } = link
@@ -614,11 +624,15 @@ export function PasswordResetConfirm({ link, brand, appearance, passwordResetPat
       live = false
     }
   }, [token])
+  const signed = state === 'done' && resetSignIn
+  const mutedText = useCardTextClass('text-muted-foreground text-sm leading-relaxed')
+  const mainButton = useMainButtonClass()
   // Only a path of this site: an address like //host/… would be another site's.
   const again = `${passwordResetPath ?? sitePath(window.location.pathname)}?entry=${encodeURIComponent(entry)}`
   return (
-    <AuthFrame brand={brand} appearance={appearance} title={t('reset.confirmTitle')} testId="password-reset"
-      titleIcon={state === 'done' ? 'ok' : state === 'invalid' ? 'alert' : 'mail'}
+    <AuthFrame brand={brand} appearance={appearance} testId="password-reset"
+      title={signed ? t('reset.doneTitle') : t('reset.confirmTitle')}
+      titleIcon={state === 'done' ? 'ok' : state === 'invalid' ? 'alert' : 'mail'} titleIcons={signed || undefined}
       below={state === 'form' && t('reset.signsOut')
         ? <span data-testid="reset-signs-out">{t('reset.signsOut')}</span> : undefined}>
       {state === 'form' && address && (
@@ -656,7 +670,31 @@ export function PasswordResetConfirm({ link, brand, appearance, passwordResetPat
           <CardActions><AuthSubmit busy={form.formState.isSubmitting}>{t('reset.confirmSubmit')}</AuthSubmit></CardActions>
         </form>
       )}
-      {state === 'done' && (
+      {signed && (
+        <>
+          <div className="flex flex-col gap-2" role="status" data-testid="reset-state">
+            <p className={text}>
+              {address ? <>{t('reset.doneBefore')}<b className="break-all" data-testid="reset-address">{address}</b>
+                {t('reset.doneAfter')}</> : t('reset.doneNoAddress')}
+            </p>
+            <p className={mutedText} data-testid="reset-signed-out">{t('reset.doneSignedOut')}</p>
+          </div>
+          <CardActions>
+            <Button asChild size="lg" className={mainButton}>
+              {signInPath ? (
+                <AuthLink to={signInPath} onNavigate={onNavigate} hrefOf={hrefOf} data-testid="reset-sign-in"
+                  onClick={() => { if (address) handSignInAddress(address, entry) }}>
+                  {t('reset.doneNext')}
+                </AuthLink>
+              ) : (
+                <a href={appPath} data-testid="reset-sign-in"
+                  onClick={() => { if (address) handSignInAddress(address, entry) }}>{t('reset.doneNext')}</a>
+              )}
+            </Button>
+          </CardActions>
+        </>
+      )}
+      {state === 'done' && !signed && (
         <Outcome ok testId="reset-state" next={<ContinueTo path={appPath} label={t('account.signIn')} />}>
           {t('account.resetDone')}
         </Outcome>

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { EmailLinkForm, EmailLinkPanel, MailLinkPage } from './index'
+import { AUTH_NAMESPACE } from './messages'
 
 vi.mock('qrcode', () => ({ default: { toCanvas: vi.fn(async () => undefined) } }))
 
@@ -207,6 +208,34 @@ describe('EmailLinkPanel', () => {
     expect(line).toHaveTextContent(`Requested at ${earlier.toLocaleString('en', { month: 'numeric', day: 'numeric',
       hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`)
     expect(line).not.toHaveTextContent('browser')
+  })
+
+  it('names the device and today in the frontend\'s words, and its line under the buttons (17zz50, ㉟e)', async () => {
+    i18n.addResource('en', AUTH_NAMESPACE, 'emailLink.requestedFromToday', 'Today {{time}} from {{device}}')
+    i18n.addResource('en', AUTH_NAMESPACE, 'emailLink.clickNote', 'Only the button signs you in.')
+    try {
+      server(json(200, { signUp: false, join: false, email: 'ann@example.com', requestedAt: today(14, 3),
+        requestedBrowser: 'SAFARI', requestedOs: 'IOS' }))
+      render(<EmailLinkPanel brand="Portal" link={link('t1')} notMe signInPath="/login"
+        auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
+      expect(await screen.findByTestId('email-link-requested')).toHaveTextContent(/^Today 14:03 from Safari on iOS$/)
+      const note = screen.getByTestId('email-link-click-note')
+      expect(note).toHaveTextContent('Only the button signs you in.')
+      expect(screen.getByTestId('email-link-not-me').compareDocumentPosition(note))
+        .toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+      await expectAccessible()
+    } finally {
+      i18n.addResource('en', AUTH_NAMESPACE, 'emailLink.requestedFromToday', 'Requested at {{time}} from {{browser}}')
+      i18n.addResource('en', AUTH_NAMESPACE, 'emailLink.clickNote', '')
+    }
+  })
+
+  it('has no line under the buttons by default (17zz50)', async () => {
+    server(json(200, { signUp: false, join: false, email: 'ann@example.com' }))
+    render(<EmailLinkPanel brand="Portal" link={link('t1')}
+      auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
+    expect(await screen.findByTestId('email-link-start')).toBeInTheDocument()
+    expect(screen.queryByTestId('email-link-click-note')).toBeNull()
   })
 
   it('shows the line when joining too, and not at all when hidden or not told', async () => {
