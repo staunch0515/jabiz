@@ -8,7 +8,7 @@ The walk spec (`P14-zz-p14-walk.spec.ts` in the same folder) is not committed.
 |---|---|---|
 | ㊻c VerifyOff | fixed | Words, pill and layout were already right. Changed: the board's diagonal chain-link icon (was lucide Link2Off); title and name at the font's normal line height (the page sat ~5 px high). The brand mark is drawn heavier than on the board: it is the brand file, the same on every page. |
 | ① Feed | matches | The pill sits over the first card's sponsor row and no longer covers the title (P6). It counts to-collect prizes, then cash (11-28 decision), so it can say 1 while ⑨ says 3 (digital prizes wait on the sponsor). The store icon shows only for sponsors. |
-| ③b ResultFail | fixed | 接着答 rows now soonest-ending first (6 天, then 12 天), as drawn; was the feed's order. |
+| ③b ResultFail | fixed | 接着答 rows now soonest-ending first (6 天, then 12 天), as drawn; was the feed order (`qb.app.feed` may now sort by `endAt`). |
 | ⑨ Prizes | fixed | 出示领奖码 had a QR icon the board doesn't draw. The 期限 / 发来 line wraps only when a date is longer (a year in it). Code C-XXXXXXXX vs 7K2F is data. |
 | ⑯ Wallet | matches | 收款方式 says 转到… (P1 changed 提现 to 转到 to match ⑰'s 转出). No 尾号: see left. |
 | ⑳ Referrals | matches | 「试饮装 1 份 × 2」 vs board 「试饮装 2 份」: the sponsor named the prize "试饮装 1 份"; the system doesn't rewrite the name. |
