@@ -286,10 +286,11 @@ describe('the inbox', () => {
     const rows = await screen.findAllByTestId('inbox-row')
     expect(rows).toHaveLength(3)
     expect(rows[0]).toHaveTextContent('You received 100 Kudos')
-    // Q121d (⑪): the sender's picture (the product's mark for its own), no column of icons; the body as the row's text;
-    // a dot for unread.
+    // Q121d (⑪): the sender's picture (P14: the product's own is its name's first letter, as ⑪ ⑪c draw 「好」), no
+    // column of icons; the body as the row's text; a dot for unread.
     expect(within(rows[0]).getByTestId('inbox-sender')).toHaveTextContent('QuizBuks')
-    expect(within(rows[0]).getByTestId('inbox-brand')).toBeInTheDocument()
+    expect(within(rows[0]).getByTestId('inbox-brand')).toHaveTextContent(/^Q$/)
+    expect(within(rows[0]).queryByTestId('brand-mark')).toBeNull()
     expect(within(rows[0]).getByTestId('inbox-text')).toHaveTextContent('Your reward for "Capitals')
     expect(within(rows[0]).getByTestId('inbox-unread')).toHaveAccessibleName('Unread')
     // A notice written in Japanese only is shown so, marked as Japanese.

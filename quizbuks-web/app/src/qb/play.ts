@@ -193,6 +193,8 @@ export interface FeedRequest {
   /** T4 (㉑b): only the publications of the Sponsor whose page has this handle. */
   sponsor?: string
   sort?: FeedSort
+  /** P14 (③b): the soonest to end first, in place of `sort` (not one of the home's choices). */
+  endingFirst?: boolean
   filters?: Filter[]
   offset?: number
   limit?: number
@@ -275,7 +277,8 @@ export async function readFeed(request: FeedRequest): Promise<QueryPage<FeedCard
       ...(request.sameSponsorAs ? { sameSponsorAs: request.sameSponsorAs } : {}),
       ...(request.sponsor ? { sponsor: request.sponsor } : {}) },
     filters: request.filters,
-    sorts: request.sort ? [FEED_SORTS[request.sort]] : undefined,
+    sorts: request.endingFirst ? [{ field: 'endAt', asc: true }]
+      : request.sort ? [FEED_SORTS[request.sort]] : undefined,
     offset: request.offset,
     limit: request.limit,
     ...(request.count ? { count: true } : {}),

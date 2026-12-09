@@ -100,7 +100,7 @@ results:
   myReward:       { from: QbAttempt.reward }
 list:
   filters: [sponsorCountry, sponsorName, sponsorCompany, maxReward, rewardMethod, completions, startAt]
-  sorts:   [startAt, maxReward, completions, pushTurn, pushRank]
+  sorts:   [startAt, maxReward, completions, pushTurn, pushRank, endAt]
   defaultSort: { field: startAt, asc: false }
   key: [publicationId]
 permissions: [qb.play]

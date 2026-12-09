@@ -2,8 +2,8 @@ import { issuerShown } from '../qb/sponsorShown'
 import { formatDate, useOptionalAuth } from '@jabiz/client'
 import { Button, cn, EnvironmentBadge, PageState } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
-import { Award, Check, ChevronRight, Clock, Link2Off, ShieldCheck, X, type LucideIcon } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import { Award, Check, ChevronRight, Clock, ShieldCheck, X } from 'lucide-react'
+import { useEffect, type ComponentType, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { QB } from '../qb/messages'
@@ -70,12 +70,24 @@ function HomeLink() {
   return <Link to="/" className="text-primary text-sm underline" data-testid="certificates-home">{t('certificates.home')}</Link>
 }
 
+interface StateIconProps { className?: string; strokeWidth?: number }
+
+/** ㊻c's mark: a chain link across its diagonal, struck through (the board's own drawing, not lucide's Link2Off). */
+function LinkOff({ className, strokeWidth = 2 }: StateIconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round"
+      strokeLinejoin="round" className={className} data-testid="verify-link-off">
+      <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1M4 4l16 16" />
+    </svg>
+  )
+}
+
 /** The pill of a certificate's state (㊻: 有效 green, 已撤销 red, 已过期 and 链接已关闭 grey). */
-const STATE_LOOK: Record<CertificateState, { icon: LucideIcon; tone: string }> = {
+const STATE_LOOK: Record<CertificateState, { icon: ComponentType<StateIconProps>; tone: string }> = {
   VALID: { icon: Check, tone: 'bg-primary/10 text-primary' },
   REVOKED: { icon: X, tone: 'bg-destructive/10 text-destructive' },
   EXPIRED: { icon: Clock, tone: 'bg-muted text-muted-foreground' },
-  DISABLED: { icon: Link2Off, tone: 'bg-muted text-muted-foreground' },
+  DISABLED: { icon: LinkOff, tone: 'bg-muted text-muted-foreground' },
 }
 
 /**
@@ -139,7 +151,7 @@ export function VerifyPage({ verifyKey }: { verifyKey: string }) {
     return (
       <VerifyFrame>
         <section className="flex flex-col" data-testid={failed ? 'verify-error' : 'verify-not-found'}>
-          <h1 className="mt-7 text-[26px] leading-tight font-extrabold">
+          <h1 className="mt-7 text-[26px] leading-[normal] font-extrabold">
             {failed ? t('certificates.verify.title') : t('certificates.verify.notFound')}
           </h1>
           <p className="mt-2.5 text-base leading-relaxed">
@@ -168,13 +180,14 @@ export function VerifyPage({ verifyKey }: { verifyKey: string }) {
   return (
     <VerifyFrame>
       <article className="flex flex-1 flex-col" aria-labelledby="verify-title" data-testid="verify-page" data-state={state}>
-        <h1 id="verify-title" className="mt-7 text-[26px] leading-tight font-extrabold">{t('certificates.verify.title')}</h1>
+        {/* ㊻: the title and the name at the font's own line height, as the boards draw them (no line-height set). */}
+        <h1 id="verify-title" className="mt-7 text-[26px] leading-[normal] font-extrabold">{t('certificates.verify.title')}</h1>
         <div className="mt-6 flex items-center gap-3">
           <span aria-hidden className={cn('flex size-[52px] shrink-0 items-center justify-center rounded-full', tone)}>
             <Icon className="size-7" strokeWidth={2.4} />
           </span>
           <span className="flex min-w-0 flex-col gap-1">
-            <span className="text-[20px] leading-tight font-extrabold" data-testid="verify-certification">
+            <span className="text-[20px] leading-[normal] font-extrabold" data-testid="verify-certification">
               {state === 'DISABLED' ? t('certificates.verify.disabledTitle') : nameOf(c, tQb)}
             </span>
             <span className={cn('inline-flex h-6 items-center self-start rounded-full px-2.5 text-[13px] font-bold', tone)}

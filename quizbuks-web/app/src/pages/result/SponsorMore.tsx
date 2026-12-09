@@ -23,7 +23,8 @@ export const MORE_ROWS = 2
 
 /**
  * "云岭茶舍 still has N going" (board ③, plan §4): the Sponsor's other publications the taker can answer now, as the
- * home's feed has them (`qb.app.feed` with `sameSponsorAs`: blocks, audience, gates and region the same), two rows and
+ * home's feed has them (`qb.app.feed` with `sameSponsorAs`: blocks, audience, gates and region the same), the soonest
+ * to end first (③b, P14), two rows and
  * "See all N" to the Sponsor's page. Nothing when there are none, or while the Sponsor is not known.
  */
 export function SponsorMore({ publicationId, sponsor, handle, country, now }: {
@@ -40,7 +41,7 @@ export function SponsorMore({ publicationId, sponsor, handle, country, now }: {
   const feed = useQuery({
     queryKey: ['qb', 'result-more', publicationId, at, country, languages, region.mainlandChina],
     queryFn: () => readFeed({ at, country, languages, mainlandChina: region.mainlandChina, sameSponsorAs: publicationId,
-      offset: 0, limit: MORE_ROWS, count: true }),
+      endingFirst: true, offset: 0, limit: MORE_ROWS, count: true }),
     retry: false,
   })
   if (feed.isPending) {
