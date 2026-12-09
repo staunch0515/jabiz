@@ -26,7 +26,6 @@ export const monthDay = (iso: string, language: string) =>
 /** The board's order of the reward methods. */
 const METHOD_ORDER: readonly RewardMethod[] = ['PLATFORM', 'OFFLINE_REDEEM', 'DIGITAL_PRIZE', 'SPONSOR_CASH']
 /** The methods whose tiers are amounts: the highest reward per attempt applies to them. */
-const AMOUNT_METHODS: readonly RewardMethod[] = ['PLATFORM', 'SPONSOR_CASH']
 
 /**
  * "Sponsor profile" (Q119g, boards S30–S32): four cards two by two (the Sponsor review, the company verification, the
@@ -298,7 +297,9 @@ function MethodsTable() {
                     <span className="text-muted-foreground">{t(`company.profile.methods.what.${method}`)}</span>
                     {isOpen ? (
                       <span className={cn('text-primary font-semibold')} data-testid={`company-method-${method}-state`}>
-                        {max != null && AMOUNT_METHODS.includes(method)
+                        {/* P15 (S30): the platform's per-attempt cap (qb.reward.max-per-attempt) holds for every
+                            method's tiers, so each open row names it; no cap, plain 已开通. */}
+                        {max != null
                           ? t('company.profile.methods.openMax', { amount: formatKudos(max) })
                           : t('company.profile.methods.open')}
                       </span>
