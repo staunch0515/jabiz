@@ -7,7 +7,7 @@ import { SPONSOR } from '../../messages'
  */
 const en = {
   prizes: {
-    intro: 'The people who answered your quizzes: the prizes they claim, the questions they ask, the notices you send them.',
+    intro: 'People who took your quizzes: the prizes they claim, the questions they ask, the notices you send them.',
     filters: {
       waiting: 'Waiting for you {{count}}',
       cash: 'Cash to pay {{count}}',

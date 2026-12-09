@@ -105,7 +105,7 @@ function LanguageTabs({ language, onChange, isWritten }: { language: Language; o
   const { t } = useTranslation(SPONSOR)
   return (
     <SegmentedControl<Language> value={language} onChange={onChange} aria-label={t('scholarNotices.composer.languages')}
-      data-testid={NOTICE_ID.language} className="max-w-full self-start overflow-x-auto rounded-full p-1 [&>*]:rounded-full"
+      data-testid={NOTICE_ID.language} className="max-w-full self-start overflow-x-auto rounded-full p-1 [&>*]:shrink-0 [&>*]:rounded-full"
       options={LANGUAGES.map(([lang, name]) => ({ value: lang,
         label: isWritten(lang) ? name : t('scholarNotices.composer.notWritten', { language: name }) }))} />
   )

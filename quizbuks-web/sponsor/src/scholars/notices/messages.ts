@@ -8,7 +8,7 @@ import { BRAND } from '../../qb/brand'
  */
 const en = {
   scholarNotices: {
-    intro: 'The people who answered your quizzes: the prizes they claim, the questions they ask, the notices you send them.',
+    intro: 'People who took your quizzes: the prizes they claim, the questions they ask, the notices you send them.',
     write: 'Write a notice',
     label: 'My notices',
     tabs: { label: 'Notices and announcements', mine: 'My notices', inbox: 'Platform announcements', fresh: '{{count}} new' },

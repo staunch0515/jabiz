@@ -228,7 +228,7 @@ describe('the asset library (F-C1)', () => {
     // The note stacks under the count, in the same column, in the warning colour.
     expect(within(row('v1')).getByTestId('asset-uses')).toContainElement(within(row('v1')).getByTestId('asset-note'))
     expect(within(row('v1')).getByTestId('asset-note')).toHaveClass('text-warning')
-    expect(within(row('z1')).getByTestId('asset-kind-detail')).toHaveTextContent('Prize card · redeemed at your place')
+    expect(within(row('z1')).getByTestId('asset-kind-detail')).toHaveTextContent('Prize card · redeemed in store')
     expect(within(row('z1')).getByTestId('asset-uses-count')).toHaveTextContent('Used in 3 publications')
     expect(within(row('a1')).getByTestId('asset-uses-count')).toHaveTextContent('Used in 1 place')
     expect(within(row('a3')).getByTestId('asset-kind-detail')).toHaveTextContent('Text · used for: REDEEM_DESCRIPTION')

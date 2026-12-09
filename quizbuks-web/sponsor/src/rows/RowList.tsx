@@ -183,10 +183,11 @@ export function RowPager({ pageIndex, pageSize, total, onPage }: { pageIndex: nu
 
 /** A date as a person says it, to the minute when asked (`12月5日 10:00`, `Dec 5, 10:00`). */
 export function shortDate(date: Date, language: string, withTime = false): string {
+  // P22: non-breaking spaces, so a narrow column never splits a date ("Last changed Dec ⏎ 10" in English at 390 px).
   return new Intl.DateTimeFormat(language, {
     month: language.startsWith('en') ? 'short' : 'long', day: 'numeric',
     ...(withTime ? { hour: '2-digit', minute: '2-digit', hour12: false } : {}),
-  }).format(date)
+  }).format(date).replace(/ /g, '\u00a0')
 }
 
 /** A time of day to the minute (`20:00`). */

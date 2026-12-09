@@ -181,9 +181,9 @@ const en: Messages = {
     },
     ledger: {
       month: 'Month',
-      monthOption: '{{month}}',
-      monthOptionCurrent: '{{month}} (to date)',
-      monthOptionYear: '{{month}} {{year}}',
+      monthOption: '{{monthName}}',
+      monthOptionCurrent: '{{monthName}} (to date)',
+      monthOptionYear: '{{monthName}} {{year}}',
       accountsLabel: 'Account',
       filters: { ALL: 'All accounts', WALLET: 'Kudos wallet', FEE: 'Platform fee account', AI: 'AI credit' },
       exportCsv: 'Export CSV',
@@ -208,7 +208,7 @@ const en: Messages = {
         OTHER_OUT: 'Other money out',
       },
       grouped: '{{kind}} · {{count}}',
-      paidBill: 'Paid the invoice for {{period}}',
+      paidBill: 'Paid the invoice for {{month}}',
       sub: {
         takers: '{{count}} Takers',
         tier: '{{from}}-point tier',
