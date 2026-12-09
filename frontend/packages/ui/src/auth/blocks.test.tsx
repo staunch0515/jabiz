@@ -628,6 +628,32 @@ describe('OidcCallback', () => {
     expect(signInWithProvider).toHaveBeenCalledExactlyOnceWith('s1', 'c1', 'b1')
   })
 
+  it('names a provider of a known kind by its brand, not by its button\'s words (17zz50, QuizBuks boards ㉟k ㉟l)', async () => {
+    window.history.replaceState(null, '', '/portal/login/oidc?error=access_denied')
+    const { unmount } = render(<OidcCallback fallbackPath="/portal/" auth={{ signInWithProvider: vi.fn() }}
+      onSignedIn={vi.fn()} onSecondStep={vi.fn()} onBack={vi.fn()} pendingProvider={() => 'g'}
+      providers={[{ id: 'g', label: 'Continue with Google', kind: 'google' }]} />)
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Could not sign in with Google')
+    expect(screen.getByTestId('oidc-error')).not.toHaveTextContent('Continue with')
+    unmount()
+    // Another kind keeps its label.
+    render(<OidcCallback fallbackPath="/portal/" auth={{ signInWithProvider: vi.fn() }}
+      onSignedIn={vi.fn()} onSecondStep={vi.fn()} onBack={vi.fn()} pendingProvider={() => 'corp'}
+      providers={[{ id: 'corp', label: 'Corp SSO', kind: 'generic' }]} />)
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Could not sign in with Corp SSO')
+  })
+
+  it('shows three grey lines while signing in, no spinner (17zz50, QuizBuks board ㉟e)', async () => {
+    window.history.replaceState(null, '', '/portal/login/oidc?state=s9&code=c9')
+    window.sessionStorage.setItem('jabiz.session.portal.oidcBinder', 'b9')
+    render(<OidcCallback fallbackPath="/portal/" auth={{ signInWithProvider: () => new Promise(() => undefined) }}
+      onSignedIn={vi.fn()} onSecondStep={vi.fn()} onBack={vi.fn()} />)
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Signing in…')
+    const busy = screen.getByTestId('oidc-busy')
+    expect(busy.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(3)
+    expect(busy.querySelector('svg')).toBeNull()
+  })
+
   it("names the provider, says it may have been cancelled there, and tries it again (decision D86)", async () => {
     window.history.replaceState(null, '', '/portal/login/oidc?error=access_denied&error_description=Nope')
     const onBack = vi.fn()

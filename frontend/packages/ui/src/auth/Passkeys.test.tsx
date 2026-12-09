@@ -303,6 +303,8 @@ describe('the confirmation link (passkey-confirm)', () => {
     const manage = screen.getByTestId('passkey-confirm-manage')
     expect(manage).toHaveAttribute('href', '/portal/account/passkeys')
     expect(manage).toHaveTextContent('Manage your passkeys later')
+    // Words only on the button (17zz50, QuizBuks board ㉟j).
+    expect(screen.getByTestId('passkey-confirm-start').querySelector('svg')).toBeNull()
     // The line comes after the button.
     expect(screen.getByTestId('passkey-confirm-start').compareDocumentPosition(manage))
       .toBe(Node.DOCUMENT_POSITION_FOLLOWING)
