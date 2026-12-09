@@ -321,6 +321,9 @@ describe('a visitor', () => {
     const dbIp = screen.getByTestId('oss-db-ip')
     expect(dbIp).toHaveAttribute('href', 'https://db-ip.com')
     expect(dbIp).toHaveTextContent('DB-IP 地址库按网络地址判断地区 · db-ip.comCC BY 4.0')
+    // ㊳b: the note starts under the title's text, the rows have a line under them only.
+    expect(screen.getByTestId('oss-note')).toHaveClass('pl-[calc(var(--x-lead-icon)+0.625rem)]')
+    expect(dbIp).not.toHaveClass('border-t')
     expect(await screen.findByTestId('oss-software-title')).toHaveTextContent('软件 · 2 个')
     const rows = screen.getAllByTestId('oss-package')
     expect(rows.map((row) => row.textContent)).toEqual(['@radix-ui/react-dialog1.1.2MIT', 'react19.3.0MIT'])
