@@ -22,7 +22,7 @@
 ## 2. 分两个 PR
 
 **Q33a**（方式与系统发放）：`RewardMethod` 与字典、V28 迁移（发布版本与卡片的 `digital_delivery`、`digital_description`、`digital_send_days`、`sealed_digital_content`；`qb_digital_code`；`qb_digital_prize_version`（时态，`quizbuks_create_temporal_table`）；CHECK 约束重建：`reward_method`、`qb_attempt_reward_status_check`）、`QbDigitalPrize` 与 `QbDigitalCode`、`QB_DIGITAL_CODES_LOAD/REVOKE`、结算三路、`QB_DIGITAL_PRIZE_OPEN`、`QB_DIGITAL_PRIZE_CONFIRM/DISPUTE/RESOLVE`、站内信 `DIGITAL_DELIVERED`/`DIGITAL_RESOLVED`、模板（`qb.app.feed`/`publication`/`public.publication` 的新列、`qb.sponsor.digital-codes`、`qb.sponsor.digital-prizes`、`qb.admin.digital-prizes`）、消息三语、商户向导与码池面板、App 结果页与历史页与徽章、后台扩展面板与页、`public-queries.json` 与场景快照。
-**Q33b**（商户发送；2026-12-09 随画板 S15–17b 做了发送流程、附注 `sendNote`（V164）、领奖页的「发送…」与「今天已完成」的「已发送 …XXXX」；逾期与提醒任务、`DIGITAL_OVERDUE` 站内信与待办仍未做，`OVERDUE` 状态尚无任务写入，页面按 `sendBy` 显示「已过期」）：`SPONSOR_SENT`：`QB_DIGITAL_PRIZE_SEND`、逾期与提醒任务、待办、站内信 `DIGITAL_DUE`/`DIGITAL_OVERDUE`、商户"待发送"列表、App 的"待商户发送"状态、运维手册一节。
+**Q33b**（商户发送；2026-12-09 随画板 S15–17b 做了发送流程、附注 `sendNote`（V166）、领奖页的「发送…」与「今天已完成」的「已发送 …XXXX」；逾期与提醒任务、`DIGITAL_OVERDUE` 站内信与待办仍未做，`OVERDUE` 状态尚无任务写入，页面按 `sendBy` 显示「已过期」）：`SPONSOR_SENT`：`QB_DIGITAL_PRIZE_SEND`、逾期与提醒任务、待办、站内信 `DIGITAL_DUE`/`DIGITAL_OVERDUE`、商户"待发送"列表、App 的"待商户发送"状态、运维手册一节。
 
 ## 3. 测试
 
