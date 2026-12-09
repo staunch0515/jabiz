@@ -36,6 +36,9 @@ describe('a prize\'s pass (Q121e board ㊶)', () => {
     expect(await screen.findByTestId('pass-qr')).toBeInTheDocument()
     expect(page).toHaveTextContent('扫不了就报数字')
     expect(screen.getByTestId('pass-digits')).toHaveTextContent('123 456')
+    // ㊶: the page font at 36 px, weight 800, no extra spacing (not monospace).
+    expect(screen.getByTestId('pass-digits')).toHaveClass('text-[36px]', 'font-extrabold', 'tracking-normal')
+    expect(screen.getByTestId('pass-digits')).not.toHaveClass('font-mono')
     expect(screen.getByRole('timer')).toHaveTextContent(/^还有 \d+ 秒有效$/)
     expect(screen.getByTestId('pass-hint')).toHaveTextContent('请给柜台的店员看。过期会自动换新码，只能用一次。')
     const order = ['pass-prize', 'pass-worth', 'pass-qr', 'pass-digits', 'pass-left', 'pass-hint']

@@ -206,7 +206,9 @@ export function RedeemPage({ scannedKey }: { scannedKey: string }) {
                 <span className="text-muted-foreground text-[15px]" data-testid="redeem-claimed">{t('redeemPage.alreadyClaimed')}</span>
               ) : (
                 <>
-                  <Button className="h-13 rounded-full text-[17px] font-bold" disabled={claim.isPending}
+                  {/* ⑩: black like ⑨'s 出示领奖码 (#0f1a17 on white in the light appearance). */}
+                  <Button className="bg-foreground text-background hover:bg-foreground/90 h-13 rounded-full text-[17px] font-bold"
+                    disabled={claim.isPending}
                     aria-busy={claim.isPending || undefined} data-testid="redeem-collect" onClick={() => claim.mutate(prize)}>
                     {t('redeemPage.collect')}
                   </Button>
