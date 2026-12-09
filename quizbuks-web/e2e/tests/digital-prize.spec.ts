@@ -109,7 +109,9 @@ test('a shared link is handed to the winner, shown on request, copied and confir
   await expectAccessible(page, 'app result with a digital prize')
   await reward.getByTestId('digital-show').click()
   await expect(reward.getByTestId('digital-content')).toHaveText(LINK)
-  await expect(reward.getByTestId('digital-link')).toHaveAttribute('href', LINK)
+  // Board ③ v250: the link sits in the card, to tap; one black confirm.
+  await expect(reward.getByTestId('digital-content')).toHaveAttribute('href', LINK)
+  await expect(reward.getByTestId('reward-state')).toHaveText(/sent|已发来/i)
   await reward.getByTestId('digital-copy').click()
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(LINK)
   await expectAccessible(page, 'app result with a digital prize shown')
@@ -180,7 +182,7 @@ test('codes are loaded into the pool in the console and handed out one each', as
   const reward = page.getByTestId('result-reward')
   await expect(reward).toHaveAttribute('data-digital-status', 'DELIVERED')
   await reward.getByTestId('digital-show').click()
-  await expect(reward.getByTestId('digital-content')).toHaveText('GIFT-0001-AAAA')
+  await expect(reward.getByTestId('digital-content')).toContainText('GIFT-0001-AAAA')
   await expect(reward.getByTestId('digital-link')).toHaveCount(0)
 
   // The pool is used up; the administrator's list has both prizes with their hints.

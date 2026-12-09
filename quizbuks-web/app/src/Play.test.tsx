@@ -885,37 +885,45 @@ describe('a digital prize (Q33)', () => {
     expect(within(reward).queryByTestId('reward-sponsor-note')).toBeNull()
   })
 
-  it('shows a delivered prize, reads its content only when asked, copies and links it, and confirms it', async () => {
-    const { posted } = server({ result: result({}) })
+  it('draws a delivered prize as board ③ v250: name, 已发来, the content inline once asked, one confirm', async () => {
+    const { posted } = server({ result: result({ prizeName: 'Shop voucher' }) })
     window.history.replaceState(null, '', `/result/${ATTEMPT}`)
     render(<App />)
     const reward = await screen.findByTestId('result-reward')
     expect(reward).toHaveAttribute('data-status', 'DIGITAL')
     expect(reward).toHaveAttribute('data-digital-status', 'DELIVERED')
-    expect(within(reward).getByTestId('digital-prize')).toHaveTextContent('A voucher for our online shop')
+    expect(within(reward).getByTestId('reward-name')).toHaveTextContent('Shop voucher')
+    expect(within(reward).getByTestId('reward-line')).toHaveTextContent('Digital prize · worth 100 Kudos')
+    expect(within(reward).getByTestId('reward-state')).toHaveTextContent('Sent')
     expect(within(reward).getByTestId('digital-hint')).toHaveTextContent('Code ending …WXYZ')
     // The content is never read with the result (D-Q33-3): only the tap asks for it.
     expect(within(reward).queryByTestId('digital-content')).toBeNull()
     expect(posted('QB_DIGITAL_PRIZE_OPEN')).toEqual([])
     await expectAccessible()
     await userEvent.click(within(reward).getByTestId('digital-show'))
-    expect(await within(reward).findByTestId('digital-content')).toHaveTextContent(PRIZE_LINK)
-    expect(posted('QB_DIGITAL_PRIZE_OPEN')).toEqual([{ digitalPrizeId: 'd1' }])
-    expect(within(reward).queryByTestId('digital-show')).toBeNull()
-    const link = within(reward).getByTestId('digital-link')
+    const link = await within(reward).findByTestId('digital-content')
+    expect(link).toHaveTextContent(PRIZE_LINK)
     expect(link).toHaveAttribute('href', PRIZE_LINK)
     expect(link).toHaveAttribute('target', '_blank')
     expect(link.getAttribute('rel')).toContain('noopener')
+    expect(posted('QB_DIGITAL_PRIZE_OPEN')).toEqual([{ digitalPrizeId: 'd1' }])
+    expect(within(reward).queryByTestId('digital-show')).toBeNull()
+    // v253: a small 「复制」 at the right of the line.
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     await userEvent.click(within(reward).getByTestId('digital-copy'))
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(PRIZE_LINK))
+    // One black 「确认收到」 (the board's), then the report outlined under it.
+    const confirm = within(reward).getByTestId('digital-confirm')
+    expect(confirm).toHaveTextContent('Confirm received')
+    expect(confirm).toHaveClass('bg-foreground', 'w-full')
+    expect(within(reward).getByTestId('digital-dispute')).toBeVisible()
     await expectAccessible()
-    await userEvent.click(within(reward).getByTestId('digital-confirm'))
+    await userEvent.click(confirm)
     await waitFor(() => expect(posted('QB_DIGITAL_PRIZE_CONFIRM')).toEqual([{ digitalPrizeId: 'd1' }]))
   })
 
-  it('shows a code that is no link without one, and keeps showing it when the clipboard is refused', async () => {
+  it('writes a single word as a code and other text as the Sponsor wrote it', async () => {
     server({ result: result({ delivery: 'SHARED', hint: null }),
       digitalOpen: () => json(200, { output: { digitalPrizeId: 'd1', status: 'DELIVERED',
         description: 'A voucher for our online shop', prizeContent: 'SPRING-2026', openedAt: '2026-10-21T01:00:00Z' } }) })
@@ -924,13 +932,24 @@ describe('a digital prize (Q33)', () => {
     const reward = await screen.findByTestId('result-reward')
     expect(within(reward).queryByTestId('digital-hint')).toBeNull()
     await userEvent.click(within(reward).getByTestId('digital-show'))
-    expect(await within(reward).findByTestId('digital-content')).toHaveTextContent('SPRING-2026')
+    expect(await within(reward).findByTestId('digital-content')).toHaveTextContent('Code SPRING-2026')
     expect(within(reward).queryByTestId('digital-link')).toBeNull()
+    // The clipboard refused: the code stays on screen to copy by hand.
     const writeText = vi.fn().mockRejectedValue(new Error('denied'))
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     await userEvent.click(within(reward).getByTestId('digital-copy'))
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('SPRING-2026'))
     expect(within(reward).getByTestId('digital-content')).toHaveTextContent('SPRING-2026')
+    cleanup()
+    server({ result: result({ delivery: 'SPONSOR_SENT' }),
+      digitalOpen: () => json(200, { output: { digitalPrizeId: 'd1', status: 'DELIVERED',
+        description: null, prizeContent: 'Class on 12/14 at 19:00\nRoom 2', openedAt: '2026-10-21T01:00:00Z' } }) })
+    window.history.replaceState(null, '', `/result/${ATTEMPT}`)
+    render(<App />)
+    await userEvent.click(within(await screen.findByTestId('result-reward')).getByTestId('digital-show'))
+    const text = await screen.findByTestId('digital-content')
+    expect(text.textContent).toBe('Class on 12/14 at 19:00\nRoom 2')
+    expect(text).toHaveClass('whitespace-pre-line')
   })
 
   it('says when the Sponsor sends a due prize, offers only a report, and sends its note', async () => {
