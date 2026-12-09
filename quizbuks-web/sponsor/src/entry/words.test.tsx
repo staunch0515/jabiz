@@ -47,8 +47,13 @@ function server() {
         const kind = new URL(request.url, window.location.origin).searchParams.get('p.kind')
         return json(200, { items: [{ kind, versionNo: kind === 'TERMS_SPONSOR' ? 3 : 1, effectiveAt: '2026-10-01T00:00:00Z' }] })
       }
-      case '/api/auth/email-link/check':
-        return json(200, { purpose: 'SIGN_IN' })
+      case '/api/auth/email-link/check': {
+        // Asked today at 12:58 from Chrome on macOS (platform D87, D95).
+        const at = new Date()
+        at.setHours(12, 58, 0, 0)
+        return json(200, { signUp: false, join: false, email: 'chen@yunling-tea.jp', requestedAt: at.toISOString(),
+          requestedBrowser: 'CHROME', requestedOs: 'MACOS' })
+      }
       default:
         return json(404, {})
     }
@@ -188,12 +193,23 @@ describe('S2 in the boards\' words', () => {
     expect(actions).toContainElement(screen.getByTestId('email-link-start'))
   })
 
+  it('⑤ says when and from which browser the link was asked for, before the hint and without the address', async () => {
+    window.history.replaceState(null, '', '/auth/email-link?entry=sponsor&token=t1')
+    const { container } = render(<App />)
+    expect(await screen.findByTestId('email-link-requested')).toHaveTextContent(/^这个链接是 12:58 从 Chrome 请求的。$/)
+    expect(container).toHaveTextContent('是你本人就按下面登录；不是就关掉这页，什么也不会发生。')
+    expect(screen.queryByTestId('email-link-address')).toBeNull()
+    // Nothing used before the click (D54): only the dry-run check.
+    expect(posted.map((p) => p.path)).toEqual(['/api/auth/email-link/check'])
+  })
+
   it('⑥ a link that is no good: "这个链接不能用了" under !, back to signing in', async () => {
     invalid = true
     window.history.replaceState(null, '', '/auth/email-link?entry=sponsor&token=t1')
     const { container } = render(<App />)
-    await userEvent.click(await screen.findByTestId('email-link-start'))
+    // Told on opening the page, before any click (platform D95).
     const back = await screen.findByTestId('invalid-link-back')
+    expect(screen.queryByTestId('email-link-start')).toBeNull()
     expect(back).toHaveTextContent('回到登录')
     expect(back).toHaveAttribute('href', '/login')
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('这个链接不能用了')
