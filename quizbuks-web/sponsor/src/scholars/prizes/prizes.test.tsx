@@ -37,7 +37,7 @@ const CASH = { itemId: 'k1', kind: 'CASH', status: 'DUE', takerName: '陈晨', d
   publicationId: 'p2', publicationName: '茶山知识周', score: 8, passed: true, requestedAt: today(9),
   deadline: FUTURE, disputed: false, disputeNote: null }
 const DISPUTED_CASH = { ...CASH, itemId: 'k2', status: 'DISPUTED', disputed: true, disputeNote: '没有收到' }
-const DIGITAL = { itemId: 'g1', kind: 'DIGITAL', status: 'OVERDUE', takerName: '佐藤', description: '会员月卡',
+const DIGITAL = { itemId: 'g1', kind: 'DIGITAL', status: 'DUE', delivery: 'POOL', takerName: '佐藤', description: '会员月卡',
   amount: '1000', publicationId: 'p3', publicationName: '茶的历史', score: 9, passed: true, requestedAt: today(8),
   deadline: FUTURE, disputed: false, disputeNote: null }
 const DISPUTED_DIGITAL = { ...DIGITAL, itemId: 'g2', status: 'DISPUTED', disputed: true, disputeNote: '码不能用' }
@@ -128,6 +128,8 @@ function server({ queue = BOARD_QUEUE, counts = { waiting: 3, store: 3, cash: 0,
         return json(200, { output: { redemptionId: 'r1', status: 'REDEEMED', revision: 2 } })
       case '/api/processes/QB_REDEMPTION_DECLINE/latest':
         return json(200, { output: { redemptionId: 'r1', status: 'DUE', revision: 2 } })
+      case '/api/processes/QB_DIGITAL_PRIZE_SEND/latest':
+        return json(200, { output: { digitalPrizeId: 'g3', status: 'DELIVERED', revision: 2 } })
       case '/api/processes/QB_CASH_REWARD_MARK_PAID/latest':
         return json(200, { output: { cashRewardId: 'k1', status: 'MARKED_PAID', revision: 2 } })
       default:
@@ -207,8 +209,9 @@ describe('the prize claims (Q119e, board S15–17)', () => {
     const stock = screen.getByTestId('counter-stock')
     await waitFor(() => expect(within(stock).getAllByTestId('counter-stock-row').map((row) => row.textContent))
       .toEqual(['古树普洱试饮装 38 / 50 份', '品鉴礼盒 16 / 20 份']))
-    // The board's order: the queue, then today's, on the left; the counter's three cards on the right.
-    const order = ['prize-queue', 'prizes-done', 'counter-code', 'counter-staff', 'counter-stock']
+    // The board's order: the queue, then today's, on the left; 「标了以后」 (S15–17b) and the counter's three cards on
+    // the right.
+    const order = ['prize-queue', 'prizes-done', 'prizes-how-to', 'counter-code', 'counter-staff', 'counter-stock']
       .map((id) => screen.getByTestId(id))
     for (let i = 1; i < order.length; i++) {
       expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -298,6 +301,7 @@ describe('the prize claims (Q119e, board S15–17)', () => {
     expect(screen.getByTestId('prizes-filter-cash')).toHaveAttribute('aria-current', 'page')
     expect(row).toHaveTextContent('陈晨 · 现金')
     expect(within(row).queryByTestId('prize-handed')).toBeNull()
+    expect(within(row).getByTestId('prize-paid')).toHaveTextContent('标为已付…')
     await userEvent.click(within(row).getByTestId('prize-paid'))
     await userEvent.type(await screen.findByTestId('prize-paid-note'), '收据 17')
     await userEvent.click(screen.getByTestId('prize-paid-confirm'))
@@ -305,21 +309,129 @@ describe('the prize claims (Q119e, board S15–17)', () => {
     cleanup()
     open('/scholars/prizes?filter=disputes')
     const disputed = await screen.findByTestId('prize-row')
-    expect(within(disputed).getByTestId('prize-dispute-note')).toHaveTextContent('学者说：没有收到')
-    expect(within(disputed).getByTestId('prize-paid')).toHaveTextContent('已付…')
+    expect(within(disputed).getByTestId('prize-dispute-note')).toHaveTextContent('有争议：「没有收到」')
+    expect(within(disputed).getByTestId('prize-paid')).toHaveTextContent('再标为已付…')
   })
 
   it('offer codes for a digital prize waiting on an empty pool; a disputed one says the platform handles it', async () => {
     server({ queue: [DIGITAL, DISPUTED_DIGITAL] })
     open('/scholars/prizes')
     const [due, disputed] = await screen.findAllByTestId('prize-row')
-    expect(due).toHaveTextContent('佐藤 · 会员月卡 1 份')
+    expect(due).toHaveTextContent('佐藤 · 会员月卡（值 1,000 学分）')
+    // A pool that ran dry: codes for those to come, and this one sent by hand.
+    expect(within(due).getByTestId('prize-send')).toHaveTextContent('发送…')
     expect(within(disputed).getByTestId('prize-platform')).toHaveTextContent('平台处理中')
     expect(within(disputed).queryByRole('button')).toBeNull()
     await userEvent.click(within(due).getByTestId('prize-codes'))
     const dialog = await screen.findByTestId('prize-codes-dialog')
     expect(await within(dialog).findByTestId('digital-pool-lines')).toBeInTheDocument()
     expect(within(dialog).queryByTestId('digital-pool-revoke')).toBeNull()
+  })
+
+  it('show board S15–17b: cash and a prize to send open their form, an overdue prize, a cash dispute, and what follows',
+    async () => {
+      const cash = { ...CASH, takerName: '王一', amount: '3000', publicationName: '台地茶和古树茶，喝得出来吗', score: 48,
+        cashCode: 'C-K7Q29XMB', deadline: '2099-12-06T03:00:00Z', confirmDays: 7 }
+      const send = { ...DIGITAL, itemId: 'g3', status: 'DUE', delivery: 'SPONSOR_SENT', takerName: 'Aki T.',
+        description: '茶会线上课 1 节', amount: '120', publicationName: '高级茶客品鉴', score: 50,
+        deadline: '2099-12-05T03:00:00Z', confirmDays: 7 }
+      const late = { ...send, itemId: 'g4', takerName: '陈晨', score: 45, deadline: '2000-11-30T03:00:00Z' }
+      const dispute = { ...CASH, itemId: 'k5', status: 'DISPUTED', disputed: true, takerName: '佐藤', amount: '1000',
+        disputeNote: '还没收到转账', markedPaidAt: '2099-11-29T03:00:00Z', disputedAt: '2099-12-01T03:00:00Z' }
+      const done = [
+        { itemId: 'c1', kind: 'CASH', how: 'PAID', handlerName: null, takerName: '小林', description: null,
+          amount: '3000', publicationId: 'p2', publicationName: '茶山', doneAt: today(11, 30), confirmed: true },
+        { itemId: 'c2', kind: 'DIGITAL', how: 'SENT', handlerName: null, takerName: 'Mei', description: '茶会线上课 1 节',
+          amount: '120', publicationId: 'p3', publicationName: '品鉴', doneAt: today(10, 5), confirmed: false,
+          confirmBy: '2099-12-09T03:00:00Z', hint: '…7Q2M' }]
+      const { calls } = server({ queue: [cash, send, late, dispute], done,
+        counts: { waiting: 4, store: 0, cash: 1, digital: 2, disputes: 1 } })
+      open('/scholars/prizes')
+      const rows = await screen.findAllByTestId('prize-row')
+      expect(['waiting', 'cash', 'digital', 'disputes'].map((key) => screen.getByTestId(`prizes-filter-${key}`)
+        .textContent)).toEqual(['等你处理 4', '现金待付 1', '电子待发 2', '有争议 1'])
+      const [cashRow, sendRow, lateRow, disputeRow] = rows
+      expect(cashRow).toHaveTextContent('王一 · 现金 ¥3,000')
+      expect(within(cashRow).getByTestId('prize-from')).toHaveTextContent('台地茶和古树茶，喝得出来吗 · 合格 48 分 · 领奖码 C-K7Q29XMB')
+      expect(within(cashRow).getByTestId('prize-kind')).toHaveTextContent('现金')
+      expect(within(cashRow).getByTestId('prize-when')).toHaveTextContent('12月6日前付')
+      expect(within(sendRow).getByText('Aki T. · 茶会线上课 1 节（值 120 学分）')).toBeInTheDocument()
+      expect(within(sendRow).getByTestId('prize-kind')).toHaveTextContent('电子奖品 · 你来发')
+      expect(within(sendRow).getByTestId('prize-when')).toHaveTextContent('12月5日前发')
+      expect(within(sendRow).queryByTestId('prize-codes')).toBeNull()
+      expect(lateRow).toHaveAttribute('data-late', 'true')
+      expect(within(lateRow).getByTestId('prize-when')).toHaveTextContent('已过期 · 11月30日前')
+      expect(within(lateRow).getByTestId('prize-send')).toHaveTextContent('发送…')
+      expect(within(disputeRow).getByTestId('prize-dispute-note')).toHaveTextContent('有争议：「还没收到转账」· 你 11月29日标为已付')
+      expect(within(disputeRow).getByTestId('prize-kind')).toHaveTextContent(/^现金$/)
+      expect(within(disputeRow).getByTestId('prize-when')).toHaveTextContent('12月1日提出')
+      expect(within(disputeRow).getByTestId('prize-paid')).toHaveTextContent('再标为已付…')
+
+      // 「标为已付…」 opens the form under the row: the note the Taker sees, the line, 取消 and 标为已付.
+      const paid = within(cashRow).getByTestId('prize-paid')
+      expect(paid).toHaveAttribute('aria-expanded', 'false')
+      await userEvent.click(paid)
+      expect(paid).toHaveAttribute('aria-expanded', 'true')
+      const paidPanel = within(cashRow).getByTestId('prize-paid-panel')
+      expect(paidPanel).toHaveTextContent('附注 （可不写，学者看得到）')
+      expect(paidPanel).toHaveTextContent('至多 200 字。不要写银行账号等密码类信息。')
+      expect(within(paidPanel).getByTestId('prize-panel-line').textContent).toMatch(
+        /^标了以后，王一在 \d+月\d+日前确认收到；没收到可以告诉你，你们说好后你再标一次。现金的争议平台不经手。$/)
+      expect(within(paidPanel).getByRole('button', { name: '取消' })).toBeInTheDocument()
+      expect(within(paidPanel).getByTestId('prize-paid-confirm')).toHaveTextContent('标为已付')
+
+      // 「发送…」: the content, the note, the line and 「发送给 Aki T.」; nothing written is not sent.
+      await userEvent.click(within(sendRow).getByTestId('prize-send'))
+      const sendPanel = within(sendRow).getByTestId('prize-send-panel')
+      expect(sendPanel).toHaveTextContent('奖品内容')
+      expect(sendPanel).toHaveTextContent('兑换码、链接，或者怎么领，至多 500 字。学者在 App 里点「显示奖品」才看到；发出后这里只留最后 4 位，你也看不到全文。')
+      expect(within(sendPanel).getByTestId('prize-send-note')).toHaveAttribute('placeholder', '比如：链接 12月14日之后失效')
+      expect(within(sendPanel).getByTestId('prize-panel-line').textContent).toMatch(
+        /^发出后 Aki T\. 收到通知，在 \d+月\d+日前确认；说没收到时由平台查看，确认没送到的你可以再发一次。$/)
+      const sendButton = within(sendPanel).getByTestId('prize-send-confirm')
+      expect(sendButton).toHaveTextContent('发送给 Aki T.')
+      await expectAccessible()
+      await userEvent.click(sendButton)
+      expect(within(sendPanel).getByRole('alert')).toHaveTextContent('写上兑换码、链接或者怎么领。')
+      expect(calls('QB_DIGITAL_PRIZE_SEND')).toEqual([])
+      await userEvent.type(within(sendPanel).getByTestId('prize-send-content'), ' https://yunling-tea.jp/class/7Q2M ')
+      await userEvent.type(within(sendPanel).getByTestId('prize-send-note'), '链接 12月14日之后失效')
+      await userEvent.click(sendButton)
+      await waitFor(() => expect(calls('QB_DIGITAL_PRIZE_SEND')).toEqual([{ digitalPrizeId: 'g3',
+        sentPrizeContent: 'https://yunling-tea.jp/class/7Q2M', note: '链接 12月14日之后失效' }]))
+      await waitFor(() => expect(within(sendRow).queryByTestId('prize-send-panel')).toBeNull())
+
+      // 今天已完成: 「已付 · 学者已确认」, 「已发送 …7Q2M · 等学者确认（12月9日前）」.
+      const doneCard = screen.getByTestId('prizes-done')
+      await waitFor(() => expect(within(doneCard).getAllByTestId('prize-done-how').map((how) => how.textContent))
+        .toEqual(['已付 · 学者已确认', '已发送 …7Q2M · 等学者确认（12月9日前）']))
+      expect(within(doneCard).getAllByTestId('prize-done-row')[1]).toHaveTextContent('Mei · 茶会线上课 1 节')
+
+      // 「标了以后」: three steps of each.
+      const howTo = screen.getByTestId('prizes-how-to')
+      expect(howTo).toHaveTextContent('标了以后')
+      expect(within(howTo).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+        '你付了，点「标为已付」（附注可写转账附言）。',
+        '学者确认收到，这一份就完成；学者也可以不等你标，收到就先确认。',
+        '学者说没收到：出现在「有争议」里。你们说好后你再标一次，确认期限重新算。',
+        '把兑换码或链接写进来，点「发送」；平台密封保存，交给学者。',
+        '学者打开、确认，这一份就完成。',
+        '学者说没收到：平台查看。确认没送到的，回到这里，你再发一次。'])
+      expect(howTo).toHaveTextContent('过了期限还没付、没发的，标「已过期」，也列在「今天」的要你处理的里；仍然可以付、可以发。')
+      document.documentElement.classList.add('dark')
+      try {
+        await expectAccessible()
+      } finally {
+        document.documentElement.classList.remove('dark')
+      }
+    })
+
+  it('offer nothing to mark again on cash the Taker was late to confirm', async () => {
+    server({ queue: [{ ...CASH, status: 'OVERDUE' }] })
+    open('/scholars/prizes')
+    const row = await screen.findByTestId('prize-row')
+    expect(within(row).getByTestId('prize-await-taker')).toHaveTextContent('等学者确认')
+    expect(within(row).queryByTestId('prize-paid')).toBeNull()
   })
 
   it('say when nothing waits, and show grey placeholders while loading', async () => {

@@ -77,12 +77,14 @@ const PAGE = 20
 const number = (value: number) => new Intl.NumberFormat(i18n.language).format(value)
 
 /** How a row's third line is coloured: owed or held (gold), free to use (green), done (grey). */
-type Tone = 'owed' | 'free' | 'done'
+type Tone = 'owed' | 'free' | 'done' | 'sent'
 
 const TONE: Record<Tone, string> = {
   owed: 'text-qb-reward-foreground',
   free: 'text-primary',
   done: 'text-muted-foreground',
+  // ⑯f (v250): a digital prize the Sponsor has sent reads in the page's own colour.
+  sent: 'text-foreground',
 }
 
 /** "获得 320 · 已转出 200 · 在这里 120", large, in a row of three (the boards' figures). */
@@ -181,7 +183,7 @@ function rewardLine(item: HistoryRow, method: RewardMethod, platform: PlatformRe
     return line(t('kudosMethod.redeem.VOID'), 'done')
   }
   const status = item.digitalStatus ?? 'DUE'
-  const tone: Tone = status === 'DELIVERED' ? 'free' : status === 'CONFIRMED' || status === 'VOID' ? 'done' : 'owed'
+  const tone: Tone = status === 'DELIVERED' ? 'sent' : status === 'CONFIRMED' || status === 'VOID' ? 'done' : 'owed'
   return line(t(`kudosMethod.digital.${status}`), tone)
 }
 
@@ -222,6 +224,8 @@ function Reward({ item, method, platform, wallet, at, ready }: { item: HistoryRo
   const canConfirm = method === 'SPONSOR_CASH' && item.cashRewardId
     && ['DUE', 'MARKED_PAID', 'OVERDUE'].includes(item.cashStatus ?? 'DUE')
   const showCode = method === 'OFFLINE_REDEEM' && item.redemptionId && (item.redeemStatus ?? 'DUE') === 'DUE'
+  // ⑯d ⑯f (taker canvas v250): what the Sponsor wrote when marking the cash paid or sending the prize.
+  const note = method === 'SPONSOR_CASH' ? item.cashNote : method === 'DIGITAL_PRIZE' ? item.digitalNote : null
   return (
     <li className="border-border flex items-center gap-3 border-b px-3.5 py-2.5" data-testid="kudos-reward"
       data-state={method === 'PLATFORM' ? platform?.state ?? item.rewardStatus ?? '' : (item.cashStatus ?? item.redeemStatus
@@ -239,6 +243,11 @@ function Reward({ item, method, platform, wallet, at, ready }: { item: HistoryRo
                 : line.text}
             </span>
             : <Bone.Bar width={55} />}
+          {line && note && (
+            <span className="text-muted-foreground text-[13px] leading-normal break-words" data-testid="kudos-reward-note">
+              {t('kudosMethod.sponsorNote', { note })}
+            </span>
+          )}
         </span>
       </Link>
       {canConfirm && <ConfirmCash item={item} />}

@@ -23,6 +23,9 @@ results:
   publicationId:   { from: QbPublicationCard.publicationId }
   publicationName: { from: QbPublicationCard.name }
   doneAt:          { kind: { type: temporal, role: EVENT_TIME } }
+  confirmed:       { kind: { type: bool } }
+  confirmBy:       { kind: { type: temporal, role: EVENT_TIME } }
+  hint:            { from: QbDigitalPrize.hint }
 list:
   sorts:   [doneAt]
   defaultSort: { field: doneAt, asc: false }
@@ -35,6 +38,8 @@ permissions: [qb.publication.write]
 --   SCANNED  the taker scanned the counter's rotating code, the sponsor's own (nobody confirmed);
 --   SELF     the sponsor confirmed a claim;
 --   PAID     a cash reward marked paid (Q32);  SENT  a digital prize delivered (Q33).
+-- S15–17b: confirmed says the taker confirmed a paid or sent prize, else confirmBy is when they have until; hint is a
+-- sent prize's last characters (「已发送 …7Q2M」), never its content.
 -- Another sponsor's benefit is handed over by its provider, not here (fulfillerId), as in qb.sponsor.redemptions.
 -- The text is found as written: strpos takes it literally. handledBy keeps the store rows a person handed over, as how
 -- says it (SELF the sponsor, a staff member's user id STAFF; a scanned one nobody handed over); cash and digital ones
@@ -53,7 +58,10 @@ FROM (
         r.{{QbRedemption.amount}}                            AS amount,
         c.{{QbPublicationCard.publicationId}}                AS publicationId,
         c.{{QbPublicationCard.name}}                         AS publicationName,
-        r.{{QbRedemption.redeemedAt}}                        AS doneAt
+        r.{{QbRedemption.redeemedAt}}                        AS doneAt,
+        true                                                 AS confirmed,
+        CAST(NULL AS timestamptz)                            AS confirmBy,
+        CAST(NULL AS varchar(5))                             AS hint
     FROM {{QbRedemption}} r
     JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = r.{{QbRedemption.publicationId}}
     LEFT JOIN {{QbProfile}} p ON p.{{QbProfile.userId}} = r.{{QbRedemption.userId}}
@@ -76,7 +84,10 @@ FROM (
         k.{{QbCashReward.amount}},
         c.{{QbPublicationCard.publicationId}},
         c.{{QbPublicationCard.name}},
-        k.{{QbCashReward.markedPaidAt}}
+        k.{{QbCashReward.markedPaidAt}},
+        k.{{QbCashReward.status}} = 'CONFIRMED',
+        k.{{QbCashReward.confirmBy}},
+        CAST(NULL AS varchar(5))
     FROM {{QbCashReward}} k
     JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = k.{{QbCashReward.publicationId}}
     LEFT JOIN {{QbProfile}} p ON p.{{QbProfile.userId}} = k.{{QbCashReward.userId}}
@@ -89,11 +100,14 @@ FROM (
         CAST('SENT' AS varchar(10)),
         CAST(NULL AS varchar(200)),
         p.{{QbProfile.displayName}},
-        g.{{QbDigitalPrize.description}},
+        COALESCE(NULLIF(c.{{QbPublicationCard.prizeName}}, ''), g.{{QbDigitalPrize.description}}),
         g.{{QbDigitalPrize.amount}},
         c.{{QbPublicationCard.publicationId}},
         c.{{QbPublicationCard.name}},
-        g.{{QbDigitalPrize.deliveredAt}}
+        g.{{QbDigitalPrize.deliveredAt}},
+        g.{{QbDigitalPrize.status}} = 'CONFIRMED',
+        g.{{QbDigitalPrize.confirmBy}},
+        g.{{QbDigitalPrize.hint}}
     FROM {{QbDigitalPrize}} g
     JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = g.{{QbDigitalPrize.publicationId}}
     LEFT JOIN {{QbProfile}} p ON p.{{QbProfile.userId}} = g.{{QbDigitalPrize.userId}}

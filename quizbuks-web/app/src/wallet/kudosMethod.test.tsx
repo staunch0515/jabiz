@@ -215,6 +215,22 @@ describe('⑯d 发起方直接付现金', () => {
     expect(confirms[0]).toHaveTextContent('确认收到')
     expect(within(page).getAllByTestId('kudos-reward')[0]).toContainElement(confirms[0])
     expect(within(page).queryByTestId('kudos-reward-waiting')).toBeNull()
+    expect(within(page).queryByTestId('kudos-reward-note')).toBeNull()
+  })
+
+  it('shows the Sponsor’s note under a reward marked paid (taker canvas v250), with "确认收到"', async () => {
+    server({ method: 'SPONSOR_CASH', figures: [500, 0, 500], rows: [
+      row({ attemptId: 'a5', name: '一碗面的讲究', sponsorCompany: '老街面馆（样板）', reward: '500', rewardStatus: 'CASH',
+        rewardMethod: 'SPONSOR_CASH', cashRewardId: 'c1', cashStatus: 'MARKED_PAID', cashCode: '7K2F',
+        cashNote: '已经转到你的 PayPay，备注里写了编码 7K2F。', submittedAt: day(11, 29) }),
+    ] })
+    const page = await open('SPONSOR_CASH')
+    const reward = await within(page).findByTestId('kudos-reward')
+    await waitFor(() => expect(within(reward).getByTestId('kudos-reward-note'))
+      .toHaveTextContent('发起方附注：已经转到你的 PayPay，备注里写了编码 7K2F。'))
+    expect(within(reward).getByTestId('kudos-reward-note')).toHaveClass('text-muted-foreground', 'text-[13px]')
+    expect(within(reward).getByTestId('kudos-reward-confirm')).toHaveTextContent('确认收到')
+    await expectAccessible()
   })
 })
 
@@ -276,6 +292,22 @@ describe('⑯f 电子奖品', () => {
       .toHaveTextContent('电子优惠券 · 值 120 学分 · 等发起方发来')
     expect(within(page).getByTestId('kudos-reward-sub')).toHaveTextContent('LENOVO · 11月30日')
     expect(within(page).getByTestId('kudos-reward-open')).toHaveAttribute('href', '/result/d1')
+    expect(within(page).queryByTestId('kudos-reward-note')).toBeNull()
+    await expectAccessible()
+  }, 30_000)
+
+  it('reads "已发来" in the page’s colour with the Sponsor’s note under it (taker canvas v250)', async () => {
+    server({ method: 'DIGITAL_PRIZE', figures: [120, 0, 120], rows: [
+      row({ attemptId: 'd1', name: '笔记本电脑选购指南', sponsorCompany: 'LENOVO', reward: '120', rewardStatus: 'DIGITAL',
+        rewardMethod: 'DIGITAL_PRIZE', prizeName: '电子优惠券', digitalPrizeId: 'g1', digitalStatus: 'DELIVERED',
+        digitalNote: '兑换码在通知里，结账时输入，12月31日前有效。', submittedAt: day(11, 30) }),
+    ] })
+    const page = await open('DIGITAL_PRIZE')
+    const line = await within(page).findByTestId('kudos-reward-line')
+    expect(line).toHaveTextContent('电子优惠券 · 值 120 学分 · 已发来')
+    expect(line).toHaveClass('text-foreground')
+    expect(within(page).getByTestId('kudos-reward-note'))
+      .toHaveTextContent('发起方附注：兑换码在通知里，结账时输入，12月31日前有效。')
     await expectAccessible()
   }, 30_000)
 })

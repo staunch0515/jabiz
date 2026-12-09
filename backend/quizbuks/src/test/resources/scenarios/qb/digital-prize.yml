@@ -568,10 +568,80 @@ steps:
     input: { digitalPrizeId: "${prize3}", resolution: DELIVERED, note: The sponsor shows it unused }
     expectOutput: { status: CONFIRMED }
   - deliverEvents: true
+  - note: "Q33b: the third publication's prize is sent by A to each winner; U1 wins, A sends it with a note, U1 shows and confirms it."
+    actor: { id: "${a}", permissions: [qb.publication.write] }
+    process: QB_PUBLICATION_SAVE@latest
+    input:
+      versionId: "${version}"
+      name: Tea class week
+      regions: [JP, ASIA]
+      startAt: 2026-10-01T01:00:00Z
+      endAt: 2026-10-08T00:00:00Z
+      passScore: 3
+      maxWinners: 10
+      rewardMethod: DIGITAL_PRIZE
+      digitalDelivery: SPONSOR_SENT
+      digitalDescription: An online tea class
+      tiers:
+        - { fromScore: 0, toScore: 2, reward: 0 }
+        - { fromScore: 3, toScore: 5, reward: 800 }
+    expectOutput: { problems: [] }
+    save: { sent: $.publicationId }
+  - actor: { id: "${a}", permissions: [qb.publication.write] }
+    process: QB_PUBLICATION_SUBMIT@latest
+    input: { publicationId: "${sent}" }
+    expectOutput: { status: LIVE, approval: NOT_REQUIRED }
+  - actor: { id: "${u1}", permissions: [qb.play, qb.me] }
+    process: QB_ATTEMPT_START@latest
+    input: { publicationId: "${sent}" }
+    save: { t4: $.attemptId }
+  - advanceClock: PT1M
+  - actor: { id: "${u1}", permissions: [qb.play, qb.me] }
+    process: QB_ATTEMPT_SUBMIT@latest
+    input: { attemptId: "${t4}", publicationId: "${sent}",
+      answers: [{ questionNo: 1, selected: [1] }, { questionNo: 2, selected: [2] }] }
+    expectOutput: { rewardStatus: DIGITAL, reward: 800 }
+  - deliverEvents: true
+  - actor: { id: "${u1}", permissions: [qb.play, qb.me] }
+    process: QB_ATTEMPT_RESULT@latest
+    input: { attemptId: "${t4}" }
+    expectOutput: { digital: { status: DUE, delivery: SPONSOR_SENT, hint: null } }
+    save: { prize4: $.digital.digitalPrizeId }
+  - expectError:
+      actor: { id: "${u1}", permissions: [qb.me, qb.publication.write] }
+      process: QB_DIGITAL_PRIZE_SEND@latest
+      input: { digitalPrizeId: "${prize4}", sentPrizeContent: TEA-CLASS-7Q2M }
+      status: 404
+  - advanceClock: PT1H
+  - actor: { id: "${a}", permissions: [qb.publication.write] }
+    process: QB_DIGITAL_PRIZE_SEND@latest
+    input: { digitalPrizeId: "${prize4}", sentPrizeContent: "  https://tea.example/join TEA-CLASS-7Q2M  ",
+      note: " The class link works for a month " }
+    expectOutput: { status: DELIVERED }
+  - expectError:
+      actor: { id: "${a}", permissions: [qb.publication.write] }
+      process: QB_DIGITAL_PRIZE_SEND@latest
+      input: { digitalPrizeId: "${prize4}", sentPrizeContent: TEA-CLASS-AGAIN }
+      status: 422
+      ruleCode: QB_DIGITAL_PRIZE_STATE
+  - deliverEvents: true
+  - actor: { id: "${u1}", permissions: [qb.play, qb.me] }
+    process: QB_ATTEMPT_RESULT@latest
+    input: { attemptId: "${t4}" }
+    expectOutput: { digital: { status: DELIVERED, delivery: SPONSOR_SENT, hint: "…7Q2M" } }
+  - actor: { id: "${u1}", permissions: [qb.me] }
+    process: QB_DIGITAL_PRIZE_OPEN@latest
+    input: { digitalPrizeId: "${prize4}" }
+    expectOutput: { status: DELIVERED, prizeContent: https://tea.example/join TEA-CLASS-7Q2M }
+  - actor: { id: "${u1}", permissions: [qb.me] }
+    process: QB_DIGITAL_PRIZE_CONFIRM@latest
+    input: { digitalPrizeId: "${prize4}" }
+    expectOutput: { status: CONFIRMED }
+  - deliverEvents: true
   - expect:
       query: qb.admin.digital-prizes
       params: {}
-      rows: 3
+      rows: 4
 snapshot:
   entities: [QbPublicationCard, QbAttempt, QbDigitalPrize, QbDigitalCode, QbMessage]
   asOf: end

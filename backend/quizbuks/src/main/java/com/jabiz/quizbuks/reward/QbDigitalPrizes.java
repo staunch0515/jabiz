@@ -118,6 +118,9 @@ public final class QbDigitalPrizes {
         eb.field("sealedContent", f -> f.physicalColumn("sealed_content").sensitive()
             .asText(PublishingLimits.SEALED_LENGTH));
         eb.field("hint", f -> f.physicalColumn("hint").processOnly().asText(HINT_LENGTH + 1));
+        // What the sponsor wrote for the taker when they sent it by hand (board S15–17b's 附注): not a secret.
+        eb.field("sendNote", f -> f.physicalColumn("send_note").processOnly()
+            .asText(DigitalPrizeProcesses.SEND_NOTE_LENGTH));
         eb.field("openedAt", f -> f.physicalColumn("opened_at").processOnly().asTemporal(TemporalRole.EVENT_TIME));
         // When the taker must have confirmed or disputed a prize the sponsor sent by hand.
         eb.field("confirmBy", f -> f.physicalColumn("confirm_by").processOnly()

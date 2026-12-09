@@ -38,10 +38,31 @@ export function CounterAside() {
   const { t } = useTranslation(SPONSOR)
   return (
     <aside aria-label={t('prizes.counter.label')} className="flex min-w-0 flex-[1_1_320px] flex-col gap-3.5">
+      <HowTo />
       <CounterCode />
       <Staff />
       <Stock />
     </aside>
+  )
+}
+
+/** 「标了以后」 (board S15–17b): what follows marking cash paid and sending a digital prize, three steps each. */
+function HowTo() {
+  const { t } = useTranslation(SPONSOR)
+  const steps = (kind: 'cash' | 'digital') => (
+    <>
+      <h3 className="text-[15px] font-bold">{t(`prizes.howTo.${kind}`)}</h3>
+      <ol className="text-foreground/85 m-0 list-decimal pl-5 text-sm leading-[1.7]">
+        {[1, 2, 3].map((n) => <li key={n}>{t(`prizes.howTo.${kind}${n}`)}</li>)}
+      </ol>
+    </>
+  )
+  return (
+    <AsideCard title={t('prizes.howTo.title')} testId={PRIZES_IDS.howTo}>
+      {steps('cash')}
+      <div className="mt-1 flex flex-col gap-2.5">{steps('digital')}</div>
+      <p className="text-muted-foreground text-[13px] leading-relaxed">{t('prizes.howTo.late')}</p>
+    </AsideCard>
   )
 }
 

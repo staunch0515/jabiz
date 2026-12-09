@@ -326,6 +326,7 @@ test.describe.serial('the first launch\'s loop', () => {
         await expect(reward.getByTestId('digital-content')).toHaveCount(0)
         await reward.getByTestId('digital-show').click()
         await expect(reward.getByTestId('digital-content')).toHaveText(basics!.link)
+        await expect(reward.getByTestId('digital-content')).toHaveAttribute('href', basics!.link)
         await reward.getByTestId('digital-copy').click()
         await expect.poll(() => taker.page.evaluate(() => navigator.clipboard.readText())).toBe(basics!.link)
         await accessibleInBoth(taker.page, 'app result, digital prize shown')
