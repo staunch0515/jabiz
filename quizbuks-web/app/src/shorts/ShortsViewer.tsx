@@ -472,10 +472,11 @@ export function ShortsViewer({ cards, startId, onClose, onDetails, onBlocked, ex
                         : plays
                           ? vertical
                             ? <div className="absolute inset-0 overflow-hidden [container-type:size]" data-testid="shorts-cover-fit">
-                              <VideoPlayer player={card.video!} autoplay title={videoTitle}
+                              <VideoPlayer player={card.video!} autoplay title={videoTitle} fullscreenKey={false}
                                 className="absolute top-1/2 left-1/2 h-[max(100%,calc(100cqw*16/9))] w-[max(100%,calc(100cqh*9/16))] -translate-x-1/2 -translate-y-1/2" />
                             </div>
-                            : <VideoPlayer player={card.video!} autoplay className="absolute inset-0 size-full" title={videoTitle} />
+                            : <VideoPlayer player={card.video!} autoplay className="absolute inset-0 size-full" title={videoTitle}
+                              fullscreenKey={false} />
                           : shown && card.video && (
                             <span className="absolute inset-0 flex items-center justify-center">
                               {failed
