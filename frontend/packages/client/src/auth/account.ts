@@ -259,6 +259,45 @@ export function rememberSignInMethod(method: RememberedSignIn, entry: string = s
   }
 }
 
+const ADDRESS_KEY = 'jabiz.signInAddress.'
+
+/**
+ * Hands an address to the entry's sign-in page in this tab (phase 17zz50, QuizBuks board ㉟m: "sign in" after a new
+ * password opens the password step with the address filled in). Kept in this tab's storage, never in the address bar,
+ * and taken once: unlike the way of signing in (`rememberSignInMethod`, decision D84), the address is not remembered.
+ */
+export function handSignInAddress(email: string, entry: string = session.entry()): void {
+  try {
+    sessionStorage.setItem(ADDRESS_KEY + entry, email)
+  } catch {
+    // Storage refused (private mode): the sign-in page starts empty, as for anyone.
+  }
+}
+
+/**
+ * The address handed to the sign-in page in this tab, if any (`handSignInAddress`), without taking it: a render may
+ * read it more than once (StrictMode); the page takes it with `takeSignInAddress` once shown.
+ */
+export function handedSignInAddress(entry: string = session.entry()): string | null {
+  try {
+    const value = sessionStorage.getItem(ADDRESS_KEY + entry)
+    return value && value.includes('@') ? value : null
+  } catch {
+    return null
+  }
+}
+
+/** Takes the address handed to the sign-in page in this tab: it is removed, and returned once. */
+export function takeSignInAddress(entry: string = session.entry()): string | null {
+  const value = handedSignInAddress(entry)
+  try {
+    sessionStorage.removeItem(ADDRESS_KEY + entry)
+  } catch {
+    // Nothing to remove.
+  }
+  return value
+}
+
 /**
  * Changes the signed-in user's own password (`POST /api/auth/account/password`, phase 16m; decision D43 item 3): needs
  * the current one, a wrong one counting towards the lock-out. The other sessions end; this one is kept, as its
