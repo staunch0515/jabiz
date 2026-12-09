@@ -112,7 +112,8 @@ export function StaffHandledPage() {
   else if (list.isError && rows.length === 0) {
     body = <p className="text-destructive text-sm" role="alert">{problemText(list.error)}</p>
   } else if (rows.length === 0) {
-    body = <EmptyState title={t(`staff.handled.none.${period}`)} data-testid="staff-handled-none" />
+    // ㊼c: the board's one plain grey line, no title.
+    body = <EmptyState description={t(`staff.handled.none.${period}`)} data-testid="staff-handled-none" />
   } else {
     // "全部" (㊼b) in months, newest first as the rows come; the other periods as one list.
     const groups: { key: string; label: string | null; rows: HandledPrize[] }[] = []
