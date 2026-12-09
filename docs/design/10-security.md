@@ -462,7 +462,7 @@ eb.field("bankAccount", f -> f.physicalColumn("bank_account").asText(34)
 
 - **声明**：`f.masked(权限, 样式)`，只用于文本字段；不能同时是 `sensitive()` 或 `generated`，不能是主键、显示字段（`eb.display`，引用处显示）或列表视图的默认排序（任何人都按它排序）。
   元数据导出 `masked: {permission, style}`；遮蔽字段不得出现在 `publicRead` 的白名单中（启动检查，D17）。
-- **样式**（`MaskStyle`，Java 与 SQL 形式相同）：`LAST4` = `****` + 末 4 个字符（值短于 8 个字符时整体为 `****`，否则末 4 位就暴露了大半）；`ALL` = `****`；`TAX_ID`（14k）= 美国纳税人号码的习惯写法，EIN `12-3456789` → `**-***6789`，SSN / ITIN（9 位，可带连字符）→ `***-**-6789`，其他形式整体为 `****`（不是这两种形式的值不按位暴露）。空值仍为空。三种样式的 Java 与 SQL 形式由 `MaskedFieldIT` 逐值比对。
+- **样式**（`MaskStyle`，Java 与 SQL 形式相同）：`LAST4` = `****` + 末 4 个字符；正好 7 个字符的值（日本的银行账号）显示末 3 个字符（`1234567` → `****567`，仍有 4 个不显示，D94）；短于 7 个字符时整体为 `****`（否则显示的部分就暴露了大半）。规则是始终至少有 4 个字符不显示；`ALL` = `****`；`TAX_ID`（14k）= 美国纳税人号码的习惯写法，EIN `12-3456789` → `**-***6789`，SSN / ITIN（9 位，可带连字符）→ `***-**-6789`，其他形式整体为 `****`（不是这两种形式的值不按位暴露）。空值仍为空。三种样式的 Java 与 SQL 形式由 `MaskedFieldIT` 逐值比对。
 - **一律遮蔽**：读接口（数据视图、实体 API、通用实体流程的结果）、历史、审计记录（21 §1，`AuditDiff` 存遮蔽形式）、导入报告（行值与常量按字段名遮蔽，报告会保存并给别人看）
   中都是遮蔽形式——**持有权限者也一样**，这样列表读取不需要留记录（放弃的方案⑥）。操作记录的 `input_summary` 中与遮蔽字段同名的属性记为 `***`。
 - **显示明文**：`POST /api/datasets/{id}/reveal {id, field}` → `{value}`。需要数据视图的读权限与字段的权限；按数据视图范围读取当前状态（范围外 404）；
@@ -869,6 +869,11 @@ jabiz:
   `requested_os`；经 Reactor 上下文（`ClientAgentContext`）交给 `SendMail`，不进流程输入与 `input_summary`、观测标签。事件、定时任务与应用代理运行的为空。
   `POST /api/auth/email-link/check` 的答复加 `requestedAt`（邮件的记录时间）、`requestedBrowser`、`requestedOs`（没有即省略），`EmailLinkPanel` 据此显示
   「12:58 从 Chrome 请求的」（只显示时刻与浏览器，`requestedLine={false}` 不显示）。这是客户端自称的，只作提示。抹除时随邮件的其他个人列一起清空（§17）。
+- **只开 `email-link` 的入口也显示请求的时刻与浏览器**（17zz53，决策 D95，扩展 D54 与 D84）：`EmailLinkPanel` 在开启 `email-link` 的每个入口上都于载入时调用
+  `POST /api/auth/email-link/check`（试运行，不使用令牌、不开户、不登录；同 §15.19），没有"继续"（`unified-sign-in`）的入口只取 `requestedAt` / `requestedBrowser` / `requestedOs`
+  显示上面的一行，页面其余照旧（不显示地址、不问显示名、不说加入，登录仍只在按下按钮之后）；`check` 在这样的入口上 `signUp`、`join` 恒为假。
+  认得而用不了的链接在载入时即显示"不能用了"并以 422 的 `email` 预填重寄（D86，原先要按下之后才知道）；`check` 答不上（网络、5xx）时页面照旧等按钮。
+  不新增接口，`check` 的答复与限流（`LINK`）不变，持有链接的人得知的不多于 D86、D87 已给出的。
 
 ### 15.12 凭外部平台签发的令牌登录（阶段 17b，决策 D59）
 

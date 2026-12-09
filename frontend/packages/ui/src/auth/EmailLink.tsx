@@ -207,17 +207,21 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
   useEffect(() => {
     if (!token) return undefined
     let live = true
-    // Only where the entry has one "continue" does a link wait for a name: elsewhere nothing is asked before the click.
+    // The check is a dry run: it uses nothing, whatever the entry (decision D54). Where the entry has one "continue" a
+    // link may wait for a name and the page shows its address (D84, D86); at an entry with the link alone the page only
+    // adds when and from which browser it was asked for (decision D95, board S2 ⑤), and signs in on the click as before.
     entryInfo(entry)
       .then(async (info) => {
-        if (!info.unifiedSignIn || !live) return
+        if (!live || (!info.unifiedSignIn && !info.emailLink)) return
+        const unified = !!info.unifiedSignIn
         // Only while nothing was clicked: the click's own answer wins over the check's.
         setState((now) => (now.kind === 'ready' ? { kind: 'checking' } : now))
         const { signUp, join, email, requested } = await checkEmailLink(token)
         if (live) {
-          setState((now) => (now.kind === 'checking'
-            ? (signUp ? { kind: 'signUp', email } : join ? { kind: 'join', email, requested } : { kind: 'ready', email, requested })
-            : now))
+          setState((now) => (now.kind !== 'checking' ? now
+            : !unified ? { kind: 'ready', requested }
+              : signUp ? { kind: 'signUp', email } : join ? { kind: 'join', email, requested }
+                : { kind: 'ready', email, requested }))
         }
       })
       .catch((e: unknown) => {
