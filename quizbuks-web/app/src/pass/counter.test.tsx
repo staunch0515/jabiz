@@ -34,6 +34,10 @@ describe('a Taker\'s prize pass at the counter (Q89c; board ㊱b)', () => {
     // The Taker's name only by its first character (Q121e); a prize won without a score shows the quiz alone.
     expect(screen.getByTestId('pass-prize-taker')).toHaveTextContent('M**')
     expect(screen.getByTestId('pass-prize-from')).toHaveTextContent(/^Fridge quiz$/)
+    // ㊱b: the card's 16 px corners, 交给学者 in ink, 不是这个 the outline pill (unfilled in dark).
+    expect(screen.getByTestId('pass-prize-description').parentElement).toHaveClass('rounded-[16px]')
+    expect(screen.getByTestId('pass-hand-over')).toHaveClass('bg-foreground', 'text-background')
+    expect(screen.getByTestId('pass-not-this')).toHaveClass('border-(--qb-outline)', 'bg-transparent')
     expect(processCalls('QB_STAFF_REDEMPTION_PASS_CHECK')).toEqual([{ typedDigits: '123456' }])
     await expectAccessible()
     await userEvent.click(screen.getByTestId('pass-hand-over'))

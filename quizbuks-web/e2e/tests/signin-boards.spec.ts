@@ -129,6 +129,18 @@ test.describe('the sign-in, help and About boards at 390 px, in Chinese (screens
     await shot(page, '㉞f ForgotSent', 'ForgotSent-390.png')
   })
 
+  test('㉟f: a link that no longer works keeps "在另一台设备上…" at the foot of the page', async ({ page }) => {
+    await page.goto('/taker/auth/email-link?token=no-such-token-0000')
+    const line = page.getByTestId('email-link-other-device')
+    await expect(line).toHaveText('在另一台设备上已经点过这个链接的，那台设备已经登录了。')
+    const lineBox = (await line.boundingBox())!
+    const form = (await page.locator('[data-slot="entry-form"]').boundingBox())!
+    const back = (await page.getByTestId('email-link-other-ways').boundingBox())!
+    expect(form.y + form.height - (lineBox.y + lineBox.height)).toBeLessThan(40)
+    expect(lineBox.y - (back.y + back.height)).toBeGreaterThan(80)
+    await shot(page, '㉟f LinkExpired', 'LinkExpired-390.png')
+  })
+
   test('㉟i: a Sponsor\'s address continues as a Taker with the same account', async ({ page, request }) => {
     const email = await verifiedUser(request, 'sponsor', 'Board sponsor')
     await page.goto('/taker/login')

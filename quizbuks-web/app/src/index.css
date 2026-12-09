@@ -145,3 +145,17 @@ ul.divide-y.rounded-md.border {
     margin-top: auto;
   }
 }
+
+/*
+ * ㉟f ㉟g: the line under a link's page ("在另一台设备上…", "不是你换的邮箱？…") sits at the foot of the page on a
+ * phone, as the boards have it.
+ */
+@media (width < 64rem) {
+  [data-slot='entry-form']:has([data-testid='email-link-other-device'], [data-testid='verify-not-you']) {
+    flex: 1;
+  }
+
+  [data-slot='entry-below']:has(> [data-testid='email-link-other-device'], > [data-testid='verify-not-you']) {
+    margin-top: auto;
+  }
+}

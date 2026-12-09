@@ -1,3 +1,4 @@
+import { FULL_WIDTH_SEGMENTS } from '../wallet/KudosMethodPage'
 import { Button, PageState, SegmentedControl } from '@jabiz/ui'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Gift } from 'lucide-react'
@@ -160,7 +161,8 @@ export function StaffHandledPage() {
         </div>
       )}
       <SegmentedControl<HandledPeriod> value={period} aria-label={t('staff.handled.period')}
-        data-testid="staff-handled-period" onChange={setPeriod}
+        // ㊼: the board's switch spans the column, four equal parts.
+        data-testid="staff-handled-period" onChange={setPeriod} className={FULL_WIDTH_SEGMENTS}
         options={HANDLED_PERIODS.map((p) => ({ value: p, label: t(`staff.handled.periods.${p}`) }))} />
       {body}
     </section>
