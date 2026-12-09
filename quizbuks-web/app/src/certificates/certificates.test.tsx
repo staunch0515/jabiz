@@ -383,6 +383,8 @@ describe('certificates (Q77, F-S5b)', () => {
       expect(screen.getByTestId('certificate-link')).toHaveTextContent('核实链接')
       expect(screen.getByTestId('certificate-link-hint')).toHaveTextContent('拿到链接的人能核实这张证书：成就、颁发方、你的名字和日期')
       expect(screen.getByTestId('certificate-share')).toBeChecked()
+      expect(screen.getByTestId('certificate-share')).toHaveClass('h-[30px]', 'w-[52px]')
+      expect(screen.getByTestId('certificate-link-box')).toHaveClass('rounded-[12px]')
       expect(screen.getByTestId('certificate-link-url')).toHaveTextContent(new RegExp(`/verify/${KEY}$`))
       expect(screen.getByTestId('certificate-copy')).toHaveTextContent('复制')
       expect(screen.getByTestId('certificate-share-link')).toHaveTextContent('分享')

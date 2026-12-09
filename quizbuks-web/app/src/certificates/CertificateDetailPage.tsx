@@ -26,6 +26,7 @@ import { appUrl, readHeldAchievements, verifyPath, type HeldAchievement } from '
 import { ACHIEVEMENTS_QUERY, CERTIFICATIONS_QUERY, monthDay, shownAddress } from './CertificatesPart'
 import { sitePath } from '../share/site/paths'
 import { sponsorBackground } from '../qb/avatarColour'
+import { ROW_SWITCH } from '../pages/account/rowSwitch'
 
 /** ⑲c's address: one of the caller's achievements, by its certificate. */
 export function certificateDetailPath(certificateId: string): string {
@@ -209,11 +210,11 @@ function CheckLink({ certificate }: { certificate: Certificate }) {
             {t(on ? 'certificates.detail.linkOn' : 'certificates.detail.linkOff')}</span>
         </span>
         <Switch checked={on} disabled={save.isPending || certificate.revokedAt != null}
-          onCheckedChange={(checked) => save.mutate(checked)} aria-labelledby="certificate-link-title"
+          onCheckedChange={(checked) => save.mutate(checked)} aria-labelledby="certificate-link-title" className={ROW_SWITCH}
           data-testid="certificate-share" />
       </div>
       {on && (
-        <div className="bg-muted mx-4 mt-2.5 flex items-center gap-2 rounded-xl px-3 py-2.5" data-testid="certificate-link-box">
+        <div className="bg-muted mx-4 mt-2.5 flex items-center gap-2 rounded-[12px] px-3 py-2.5" data-testid="certificate-link-box">
           <span className="min-w-0 flex-1 truncate text-[14px] select-all" data-testid="certificate-link-url">
             {shownAddress(url)}</span>
           <Button variant="outline" size="sm" className="h-8 shrink-0 rounded-full px-3.5 text-[14px] font-bold"

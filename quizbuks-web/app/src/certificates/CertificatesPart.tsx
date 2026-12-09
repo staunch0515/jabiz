@@ -110,7 +110,7 @@ function PublicAchievements() {
           aria-labelledby="certificates-page-title" data-testid="certificates-page-on" />
       </div>
       {on && url && (
-        <div className="bg-muted flex items-center gap-2 rounded-xl px-3 py-2.5" data-testid="certificates-page-address">
+        <div className="bg-muted flex items-center gap-2 rounded-[12px] px-3 py-2.5" data-testid="certificates-page-address">
           <span className="min-w-0 flex-1 truncate text-[14px] select-all" data-testid="certificates-page-url">
             {shownAddress(url)}</span>
           <Button variant="outline" size="sm" className="h-8 shrink-0 rounded-full px-3.5 text-[14px] font-bold"
@@ -171,7 +171,7 @@ function HandleSheet({ open, saved, pending, onOpenChange, onSave }: {
           <SheetDescription className="text-muted-foreground text-[14px] leading-relaxed">
             {t('certificates.page.sheetHint')}</SheetDescription>
           <Label htmlFor="certificates-handle" className="text-[14px] font-bold">{t('certificates.page.address')}</Label>
-          <div className="border-input focus-within:border-primary flex h-12 items-center gap-0.5 rounded-xl border-[1.5px] px-3">
+          <div className="border-input focus-within:border-primary flex h-12 items-center gap-0.5 rounded-[12px] border-[1.5px] px-3">
             <span className="text-muted-foreground shrink-0 text-[15px]" aria-hidden>{prefix}</span>
             <Input id="certificates-handle" value={handle} maxLength={30} autoCapitalize="none" autoCorrect="off"
               spellCheck={false} onChange={(event) => setTyped(event.target.value)}
