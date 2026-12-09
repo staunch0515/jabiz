@@ -12,6 +12,7 @@ import { QB } from './messages'
 import { consentRequired, problemText } from './problems'
 import { LegalSheet } from './LegalPage'
 import { hrefOf } from './router'
+import { QB_OUTLINE } from './outline'
 
 /** The query of the caller's standing with the texts, which the pages that record consent refresh. */
 export const CONSENTS_QUERY = ['qb', 'consents'] as const
@@ -183,7 +184,7 @@ function ConsentPrompt({ due, onSignOut }: { due: ConsentState[]; onSignOut: () 
             {t('consent.accept')}
           </Button>
           <Button variant="outline" data-testid="consent-sign-out"
-            className="border-qb-outline h-12 rounded-full text-[15px] font-bold"
+            className={`${QB_OUTLINE} h-12 rounded-full text-[15px] font-bold`}
             onClick={() => void signOut().then(onSignOut)}>
             {t('signOut')}
           </Button>

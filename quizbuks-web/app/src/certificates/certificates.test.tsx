@@ -451,6 +451,8 @@ describe('certificates (Q77, F-S5b)', () => {
     server({ signedIn: false, verified: { ...VERIFIED, revokedAt: '2026-11-01T00:00:00Z' } })
     render(<App />)
     expect(await screen.findByTestId('verify-state')).toHaveTextContent('Revoked')
+    // ㊻b: the 32-character number small enough for one line at 390 (at 13px its last character wrapped alone).
+    expect(screen.getByTestId('verify-number')).toHaveClass('font-mono', 'text-[12px]')
     cleanup()
     vi.restoreAllMocks()
 

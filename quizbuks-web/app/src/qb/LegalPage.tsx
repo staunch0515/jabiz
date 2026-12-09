@@ -7,6 +7,7 @@ import { formatDay, minuteNow, pickText, readLegal, readLegalHistory, readLegalV
   type LegalHistoryRow, type LegalKind } from './legal'
 import { QB } from './messages'
 import { Link, useLocation } from './router'
+import { QB_OUTLINE, QB_OUTLINE_ON_NOTE } from './outline'
 
 /*
  * The legal texts as the boards ㊺ ㊺b ㊺d draw them (Q122c, prototype v204/v208): a page with the text in effect, the
@@ -93,7 +94,8 @@ export function LegalText({ body, title, testId }: {
           <span data-testid={translated.lang === 'en' && !original ? 'legal-in-english' : undefined}>{note}</span>
           {body.ja?.trim() && (
             <Button variant="outline" data-testid="legal-original" onClick={() => setOriginal(!original)}
-              className="border-qb-outline bg-background h-8 rounded-full px-3.5 text-[13px] font-bold">
+              // White on the grey note in the light look (㊺b ㊺d), no fill in the dark one.
+              className={`${QB_OUTLINE_ON_NOTE} h-8 rounded-full px-3.5 text-[13px] font-bold`}>
               {original ? t('legal.showTranslation') : t('legal.showJapanese')}
             </Button>
           )}
@@ -255,7 +257,7 @@ export function LegalPage({ kind, lead = DefaultLead }: {
       )}
       {asked !== null && currentNo !== null && asked !== currentNo && (
         <Button asChild variant="outline" data-testid="legal-back-current"
-          className="border-qb-outline h-11 w-full rounded-full text-[15px] font-bold">
+          className={`${QB_OUTLINE} h-11 w-full rounded-full text-[15px] font-bold`}>
           <Link to={path}>{t('legal.backToCurrent', { n: currentNo })}</Link>
         </Button>
       )}
