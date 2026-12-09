@@ -82,6 +82,12 @@ html:lang(zh) *, html:lang(ja) * { letter-spacing: 0 !important; }
   border-radius: 16px;
 }
 
+/* ㉞c: the address on the password step is a box of 12 px corners with the boards' outline line. */
+div.rounded-xl.border:has(> [data-testid='continue-address']) {
+  border-color: var(--qb-outline);
+  border-radius: 12px;
+}
+
 /*
  * Q113 P1 (2026-11-28): the platform's account blocks (sessions, passkeys, linked accounts, mail and push
  * preferences) list their rows in a box; in the taker app they are rows between dividers, top and bottom only, as

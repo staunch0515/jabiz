@@ -5,6 +5,7 @@ import { fundedSponsor, taker } from './play'
 import { allowRewardMethods } from './publishing'
 import { boundPublicationOf, operatorTree, pass, type BoundOptions } from './tree'
 import { accessibleInBoth, expect, prepareQuizbuks, run, setDark, signIn, test } from './support'
+import { boardShot } from './boards'
 
 /*
  * Q122d-1 (boards ⑱ Skills, ⑱b SkillsEmpty, ⑱c SkillCenter, ⑱c2 SkillCenterFirst, ⑱c3 SkillCenterLocked): the Taker's
@@ -54,15 +55,14 @@ async function teaMountain(request: APIRequestContext, token: string) {
   return { treeId: String(tree.treeId), ids: saved.nodeIds as Record<string, string> }
 }
 
-/** A screenshot kept in the test's output folder under the name of the pull request's table, and attached. */
+/** A screenshot kept under the name of the pull request's table, light and dark (`boardShot`), and attached. */
 async function shot(page: Page, name: string, file: string) {
   // Nothing caught half-way (the "已点亮" arrow turning, a sheet sliding in).
   await animationsSettled(page)
   // #924 round 2: nor the whole map half-way through a pull-out or a change of direction (⑱d2).
   await expect(page.locator('[data-testid="global-view"][data-state="moving"]')).toHaveCount(0)
-  const path = test.info().outputPath(file)
-  await page.screenshot({ path })
-  await test.info().attach(name, { path, contentType: 'image/png' })
+  // Light and dark (`boardShot`); a page already dark (`darkShot`) is kept as it is.
+  await boardShot(page, name, file)
 }
 
 /** The same screen in the dark appearance, for the pull request's table (T2: light and dark). */

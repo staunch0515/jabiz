@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { address, expect, linkIn, mailTo, prepareQuizbuks, signIn, takerWithPassword, test, verifiedUser } from './support'
+import { boardShot } from './boards'
 
 /*
  * Q122b: the sign-in boards (㉞ ㉞b ㉞c ㉞d ㉞e ㉟ ㉟i) and the help and About boards (㊲ ㊳ ㊳b ㊳c) at 390 px in Chinese,
@@ -11,13 +12,11 @@ test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
 })
 
-/** A screenshot kept in the test's output folder under the name of the pull request's table, and attached. */
+/** A screenshot kept under the name of the pull request's table, light and dark (`boardShot`), and attached. */
 async function shot(page: Page, name: string, file: string) {
-  const path = test.info().outputPath(file)
   // The pointer off the page's buttons: a click leaves it over whatever took the clicked button's place (hovered).
   await page.mouse.move(0, 0)
-  await page.screenshot({ path })
-  await test.info().attach(name, { path, contentType: 'image/png' })
+  await boardShot(page, name, file)
 }
 
 /** The three providers of the boards, in the settings' Chinese labels. */

@@ -1,7 +1,7 @@
 import { joinEntry } from '@jabiz/client'
 import { Alert, AlertDescription, Button, Spinner } from '@jabiz/ui'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Check, ExternalLink, Flag, Play, Store } from 'lucide-react'
+import { Check, ExternalLink, Flag, Play } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { TitleLead } from '../frame/PageLead'
 import { Bone, Loading } from '../frame/Placeholder'
@@ -14,6 +14,7 @@ import { readPublication } from '../qb/play'
 import { problemText } from '../qb/problems'
 import { Link, Redirect } from '../qb/router'
 import { readMap } from '../qb/tree/api'
+import { NodeGlyph } from '../qb/tree/NodeGlyph'
 import { usePlatformGates, type PlatformGate } from './api'
 import './messages'
 import { brandName } from './messages'
@@ -173,10 +174,11 @@ function Apply({ gate, language }: { gate: PlatformGate | null; language: string
   return (
     <>
       {lit ? (
-        <div className="border-border mt-3 flex items-center gap-2 rounded-[18px] border px-3.5 py-3" data-testid="become-sponsor-lit">
-          <span aria-hidden className="bg-primary flex size-[46px] shrink-0 items-center justify-center rounded-full">
-            <Check className="size-5 text-white" />
-          </span>
+        // ㉕d: a tinted box with the lit node as the maps draw it (gold ring), as the board has it.
+        <div className="bg-muted mt-3 flex items-center gap-2 rounded-[18px] px-3.5 py-3" data-testid="become-sponsor-lit">
+          <svg aria-hidden width={46} height={46} className="shrink-0" data-testid="become-sponsor-lit-glyph">
+            <NodeGlyph cx={23} cy={23} r={13} state="LIT" gold />
+          </svg>
           <span className="flex flex-col gap-0.5">
             <b className="text-[16px] font-extrabold">{t('become.sponsor.litTitle', { node: nodeName })}</b>
             <span className="text-muted-foreground text-[13px]">
@@ -208,9 +210,10 @@ function Apply({ gate, language }: { gate: PlatformGate | null; language: string
           </div>
         ) : (
           <>
-            <Button className="h-12 rounded-full text-[16px]" disabled={join.isPending} onClick={() => join.mutate()}
+            <Button className="bg-foreground text-background hover:bg-foreground/90 h-12 rounded-full text-[16px] font-bold"
+              disabled={join.isPending} onClick={() => join.mutate()}
               data-testid="become-sponsor-apply">
-              {join.isPending ? <Spinner /> : <Store aria-hidden />}
+              {join.isPending && <Spinner />}
               {t('become.sponsor.apply')}
             </Button>
             <span className="text-muted-foreground text-center text-[12px]">{t('become.sponsor.applyNote')}</span>

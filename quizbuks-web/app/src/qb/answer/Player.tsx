@@ -9,6 +9,7 @@ import { CODE } from '../ids'
 import { QB } from '../messages'
 import { answeredBy, unanswered as unansweredOf, type Given, type SaveInput, type SaveOutput, type StartOutput,
   type SubmitInput, type SubmitOutput } from '../play'
+import { QB_OUTLINE } from '../outline'
 import { navigate } from '../router'
 import { SponsorPicture } from '../view/SponsorPicture'
 import { formatRemaining, threshold, useCountdown } from './countdown'
@@ -142,7 +143,8 @@ export function PlayPlaceholder({ note, ...rest }: { note?: string; 'data-testid
 
 /** A black pill of the bottom bar and the sheets (board ⑧: 48 px, the whole width left). */
 const DARK_PILL = 'bg-foreground text-background hover:bg-foreground/90 h-12 rounded-full text-base font-bold'
-const LIGHT_PILL = 'h-12 rounded-full text-base font-bold'
+/** 上一题 and 继续答题: the boards' outline pill (#cfd9d6 line, no fill, in the dark look too). */
+const LIGHT_PILL = `${QB_OUTLINE} h-12 rounded-full text-base font-bold`
 
 /**
  * One question per page (U-30 – U-32, U-41; boards ⑧ ⑧b ⑧c, Q120b), shared by the Taker app and the Sponsor app's

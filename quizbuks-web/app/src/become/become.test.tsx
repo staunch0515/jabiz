@@ -271,6 +271,10 @@ describe('㉕ 成为发起方 before the node is lit, ㉕d once it is', () => {
     const lit = screen.getByTestId('become-sponsor-lit')
     expect(lit).toHaveTextContent('已点亮「成为发起方」')
     expect(lit).toHaveTextContent('今天 13:40 · 现在可以申请了')
+    // ㉕d: a tinted box with the lit node (gold ring), and the ink apply button.
+    expect(lit).toHaveClass('bg-muted', 'rounded-[18px]')
+    expect(within(lit).getByTestId('become-sponsor-lit-glyph').querySelector('[data-glyph="LIT"]')).not.toBeNull()
+    expect(screen.getByTestId('become-sponsor-apply')).toHaveClass('bg-foreground', 'text-background')
     expect(screen.queryByTestId('become-sponsor-gate')).toBeNull()
     await userEvent.click(screen.getByTestId('become-sponsor-apply'))
     expect(joinEntry).toHaveBeenCalledWith('sponsor')
