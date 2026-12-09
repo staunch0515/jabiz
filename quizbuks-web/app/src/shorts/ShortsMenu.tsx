@@ -1,6 +1,6 @@
 import { useAuth } from '@jabiz/client'
 import { Button, cn, Label, Sheet, SheetContent, SheetDescription, SheetTitle, Switch } from '@jabiz/ui'
-import { Ban, Captions as CaptionsIcon, CirclePlay, EyeOff, Flag, Newspaper } from 'lucide-react'
+import { Ban, Captions as CaptionsIcon, CirclePlay, EyeOff, Flag } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
@@ -115,7 +115,7 @@ export function ShortsMenu({ card, player, open, onOpenChange, autoNext, onAutoN
           <Switch id={`${id}-auto-next`} className={SWITCH} checked={autoNext} onCheckedChange={onAutoNext} data-testid="shorts-menu-auto-next" />
         </div>
         <Button type="button" variant="ghost" className={ROW} onClick={act(onPublication)} data-testid="shorts-menu-publication">
-          <Newspaper aria-hidden className="size-[22px]" />
+          <PublicationIcon />
           {t('shorts.menu.publication')}
         </Button>
         {emailVerified && (
@@ -141,5 +141,15 @@ export function ShortsMenu({ card, player, open, onOpenChange, autoNext, onAutoN
         )}
       </SheetContent>
     </Sheet>
+  )
+}
+
+/** Board ⑤'s mark for 「去看这条发布」: a page split in two, lines of text on the right (no icon of the set draws it). */
+function PublicationIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"
+      strokeLinejoin="round" className="size-[22px] shrink-0" data-testid="shorts-menu-publication-icon">
+      <path d="M4 4h16v16H4zM12 4v16M15 8h2M15 12h2" />
+    </svg>
   )
 }

@@ -530,6 +530,9 @@ describe('the foot of a page and its controls (board ⑤)', () => {
     // Board ⑤: a card with 24 px corners (written out: the theme squares its steps), switches 48 by 28.
     expect(menu).toHaveClass('rounded-[24px]')
     expect(within(menu).getByTestId('shorts-menu-auto-next')).toHaveClass('h-7', 'w-12')
+    // 「去看这条发布」 with the board's mark: a page split in two, lines on the right.
+    expect(within(within(menu).getByTestId('shorts-menu-publication')).getByTestId('shorts-menu-publication-icon')
+      .querySelector('path')).toHaveAttribute('d', 'M4 4h16v16H4zM12 4v16M15 8h2M15 12h2')
     expect(within(menu).getByTestId('shorts-menu-speed-1')).toHaveAttribute('aria-checked', 'true')
     await user.click(within(menu).getByTestId('shorts-menu-speed-1.5'))
     expect(within(menu).getByTestId('shorts-menu-speed-1.5')).toHaveAttribute('aria-checked', 'true')
@@ -583,8 +586,13 @@ describe('the foot of a page and its controls (board ⑤)', () => {
   })
 
   it('says under another site\'s player where it comes from, and in the menu what it cannot do (boards ⑤d, ⑤f)', async () => {
+    Object.defineProperty(document, 'fullscreenEnabled', { value: true, configurable: true })
+    onTestFinished(() => { Reflect.deleteProperty(document, 'fullscreenEnabled') })
     const { user } = await openVideos('b1', [card('b1', { video: BILIBILI })])
     expect(within(shown()).getByTestId('shorts-from')).toHaveTextContent('From Bilibili · play and pause on the picture')
+    // ⑤d: nothing of the app's over the other site's player, not even the full-screen key the pages give it.
+    expect(within(shown()).getByTestId('video-player')).toBeInTheDocument()
+    expect(within(shown()).queryByTestId('video-fullscreen')).toBeNull()
     expect(within(shown()).getByTestId('shorts-keys')).not.toHaveAttribute('data-hidden')
     await user.click(within(shown()).getByTestId('shorts-more'))
     const menu = await screen.findByTestId('shorts-menu')
