@@ -670,7 +670,7 @@ class PortalSignInGuard implements SignInGuard {
 |---|---|---|
 | `POST /api/auth/register {entry, email, password, displayName?, locale?}`（匿名） | `SPONSOR_SIGN_UP` | 202（无正文），对任何邮箱相同；入口不存在或不允许注册 422 `SIGN_UP_DISABLED` |
 | `POST /api/auth/join {token, password?}`（匿名） | `SPONSOR_SIGN_UP_JOIN` | 204；链接无效 422 `TOKEN_INVALID`；可预占的账号没给新密码 422 `REQUIRED`（`field: password`） |
-| `POST /api/auth/verify-email/check {token}`（匿名） | `SPONSOR_EMAIL_VERIFY_CHECK`（试运行，不使用令牌） | `{passwordRequired}`；链接无效 422 `TOKEN_INVALID` |
+| `POST /api/auth/verify-email/check {token}`（匿名） | `SPONSOR_EMAIL_VERIFY_CHECK`（试运行，不使用令牌） | `{passwordRequired, ownSession, email}`（`email` 为链接寄往的地址，只在答复中，决策 D93）；链接无效 422 `TOKEN_INVALID` |
 | `POST /api/auth/verify-email {token, password?, newPassword?}`（匿名） | `SPONSOR_EMAIL_VERIFY` | 204；链接无效 422 `TOKEN_INVALID`；可预占的账号缺密码 422 `REQUIRED`、密码错 422 `PASSWORD_INCORRECT`（`field: password`） |
 | `POST /api/auth/account/verify-email/check {token}`、`POST /api/auth/account/verify-email/confirm {token, password?, newPassword?}`（已登录，D61 第 4 条） | 同上两行 | 同上；链接所属的账号就是会话的用户时，可预占的账号不需要密码（见"验证"） |
 | `POST /api/auth/verify-email/resend {email, entry}`（匿名） | `SPONSOR_EMAIL_VERIFY_SEND` | 202，对任何邮箱相同；只给启用、可预占的账号发信 |

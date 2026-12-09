@@ -26,7 +26,7 @@ import { Skeleton } from '../components/ui/skeleton'
 import { AuthFrame, useMainButtonClass } from './frame'
 import { MailSent } from './MailSent'
 import { AUTH_NAMESPACE } from './messages'
-import { useOidcProviders, type OidcProvider } from './OidcButtons'
+import { oidcProviderName, useOidcProviders, type OidcProvider } from './OidcButtons'
 import { useRetryWait } from './entry'
 import { refusal } from './problems'
 
@@ -138,7 +138,8 @@ export function OidcCallback({
   const code = params.get('code')
   // The provider sent no code: cancelled, refused or timed out there, or the page was opened without what it needs.
   const noCode = !state || !code
-  const providerName = known.find((p) => p.id === providerId)?.label || t('oidc.provider')
+  const provider = known.find((p) => p.id === providerId)
+  const providerName = (provider && oidcProviderName(provider)) || t('oidc.provider')
   const failure: Failure | null = failed
     ?? (noCode ? (purpose === 'LINK'
       ? { kind: 'link', message: params.get('error_description') ?? params.get('error') ?? t('login.linkFailed') }
@@ -182,8 +183,10 @@ export function OidcCallback({
       <AuthFrame brand={brand} appearance={appearance} title={busyTitle} testId="oidc-callback">
         <div className="flex flex-col gap-3" role="status" data-testid="oidc-busy">
           <span className="sr-only">{busyTitle}</span>
-          <Skeleton className="h-5 w-3/5" />
-          <Skeleton className="h-4 w-4/5" />
+          {/* Three grey lines, as the pages of signing in by a mailed link (phase 17zz50, QuizBuks board ㉟e). */}
+          <Skeleton className="h-3.5 w-full rounded-full" />
+          <Skeleton className="h-3.5 w-[82%] rounded-full" />
+          <Skeleton className="h-3.5 w-[64%] rounded-full" />
         </div>
       </AuthFrame>
     )

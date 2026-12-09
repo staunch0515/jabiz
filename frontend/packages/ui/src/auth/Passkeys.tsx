@@ -436,7 +436,7 @@ export function PasskeyConfirmPanel({ link, brand, appearance, signInPath, passk
           </div>
           <Button size="lg" className={mainButton} disabled={busy} aria-busy={busy || undefined}
             data-testid="passkey-confirm-start" onClick={() => void confirm()}>
-            <Fingerprint aria-hidden />
+            {/* Words only, as the boards draw the mail-link pages' buttons (phase 17zz50, QuizBuks board ㉟j). */}
             {t('passkeys.add')}
           </Button>
           {passkeysPath && (

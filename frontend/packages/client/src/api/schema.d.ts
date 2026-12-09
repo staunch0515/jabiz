@@ -3823,6 +3823,7 @@ export interface components {
             verdict?: string;
         };
         VerifyCheck: {
+            email?: string;
             ownSession?: boolean;
             passwordRequired?: boolean;
         };

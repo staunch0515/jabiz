@@ -6108,6 +6108,21 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 
 **17zz49 状态**：开发中（`1.3/phase-17zz49-segmented-entry-outline`）。
 
+### 17zz50 邮件链接页与登录回来的页面照画板（2026-12-09，QuizBuks 画板 ㉟e ㉟g ㉟h ㉟j ㉟k ㉟l ㉟m，v197）
+
+**缘由**：在真的 jar 上逐页对照 QuizBuks 学者画板（P7，`docs/quizbuks/plans/P7-maillink-legal.md`）：验证邮箱的页面没有地址、按钮是绿色、确认后是提示框且回到首页；
+按"登录"之后只是按钮变灰；第三方回来时两条灰条；句子里把按钮上的"用 Google 继续"当作提供方的名字；通行密钥确认页的按钮带图标；重设链接用不了时是零散的文字链接。
+线内兼容：新参数缺省关闭，接口只加字段。
+
+| # | 内容 |
+|---|---|
+| 17zz50-1 | 验证邮箱的 `check`（匿名与已登录）答 `email`（`@Sensitive(returned = true)`，决策 D93）；`@jabiz/client` 的 `checkVerificationLink` 给出 `email`。10 §15.7 |
+| 17zz50-2 | `VerifyEmailPanel`：地址（检查前灰条）、主按钮、页底 `account.verifyNotYou`；`verifiedPath`、`verifiedSign`；`ContinueTo` 的 `main`；`look="open"` 也画标题的图标。12 §14.2 |
+| 17zz50-3 | `EmailLinkPanel` 按下后"正在登录…"、地址与三条灰条；`OidcCallback` 三条灰条、提供方名按 `kind`（`oidcProviderName`）；通行密钥确认按钮去掉图标；重设链接失效时"发送链接"为整行按钮 |
+| 17zz50-4 | 测试：`SignUpIT`（两个 `check` 答地址、操作记录中没有）、`maillink-boards.test.tsx`、`EmailLink.test.tsx`、`blocks.test.tsx`（OidcCallback）、`Passkeys.test.tsx` |
+
+**17zz50 状态**：开发中（`1.3/phase-17zz50-maillink-boards`）。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |
