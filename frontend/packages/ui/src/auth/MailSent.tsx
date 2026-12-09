@@ -15,6 +15,8 @@ export interface MailSentProps {
   email: string
   /** Where "open your mailbox" leads for the address; `mailboxUrl` by default, `false` for no such button. */
   mailbox?: false | ((email: string) => string | null)
+  /** The icon on "open your mailbox" (default true; phase 17zz51, QuizBuks board ㉟: the words alone). */
+  mailboxIcon?: boolean
   /** Errors and warnings, between what was sent and the buttons. */
   notices?: ReactNode
   /** The buttons after "open your mailbox" (outline, full width). */
@@ -30,8 +32,8 @@ export interface MailSentProps {
  * what to do with it, "open your mailbox" for a known mail service, the page's other buttons, and the spam folder.
  * The "continue" sent step (㉟), the reset link sent (㉞f) and a sign-in link sent from the provider's page (㉟k).
  */
-export function MailSent({ message, next, email, mailbox, notices, children, testIdPrefix, statusTestId }:
-  MailSentProps) {
+export function MailSent({ message, next, email, mailbox, mailboxIcon = true, notices, children, testIdPrefix,
+  statusTestId }: MailSentProps) {
   const { t } = useTranslation(AUTH_NAMESPACE)
   const mainButton = useMainButtonClass()
   const inbox = mailbox === false ? null : (mailbox ?? mailboxUrl)(email)
@@ -46,8 +48,10 @@ export function MailSent({ message, next, email, mailbox, notices, children, tes
       <div className="flex flex-col gap-2.5">
         {inbox && (
           <Button asChild size="lg" className={mainButton}>
-            <a href={inbox} target="_blank" rel="noopener noreferrer" data-testid={`${testIdPrefix}-open-mailbox`}>
-              <MailOpen aria-hidden />
+            {/* A web inbox in a new tab; a phone's mail app (`mailAppUrl`) in place: there is no tab to open. */}
+            <a href={inbox} target={/^https?:/.test(inbox) ? '_blank' : undefined} rel="noopener noreferrer"
+              data-testid={`${testIdPrefix}-open-mailbox`}>
+              {mailboxIcon && <MailOpen aria-hidden />}
               {t('continue.openMailbox')}
             </a>
           </Button>
