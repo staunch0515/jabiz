@@ -10,7 +10,7 @@ const en = {
     title: 'Settings',
     groups: { account: 'Account', use: 'Using the app', about: 'About' },
     rows: {
-      profile: 'Profile', profileHint: 'Picture, name, gender, year of birth, occupation, where you live, interests',
+      profile: 'Profile', profileHint: 'Photo, name, gender, birth year, job, home, interests',
       security: 'Sign-in and security', securityHint: 'Password, two-step verification, signed-in devices',
       mail: 'Notifications', mailHint: 'Mail and push',
       blocks: 'Blocks and topics', blocksHint: 'Sponsors you do not want to see, topics you like',
@@ -194,7 +194,7 @@ const ja: typeof en = {
     title: '設定',
     groups: { account: 'アカウント', use: '使い方', about: 'このアプリについて' },
     rows: {
-      profile: 'プロフィール', profileHint: 'アイコン、名前、性別、生まれた年、職業、住んでいる場所、興味',
+      profile: 'プロフィール', profileHint: 'アイコン、名前、性別、生年、職業、住まい、興味',
       security: 'ログインとセキュリティ', securityHint: 'パスワード、2 段階認証、ログイン中の端末',
       mail: '通知', mailHint: 'メールとプッシュ',
       blocks: 'ブロックとトピック', blocksHint: '見たくない主催者、好きなトピック',
