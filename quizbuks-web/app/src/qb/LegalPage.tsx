@@ -117,9 +117,9 @@ export function withoutLeadingHeading(text: string): string {
 }
 
 /** The text of one version: its own title (h2) and body, and a note when it was withdrawn before taking effect. */
-function VersionText({ version, boxRadius }: {
+function VersionText({ version, boxRadius = 'rounded-xl' }: {
   version: { versionNo: number; title: I18nText | null; body: I18nText | null; withdrawn?: boolean }
-  boxRadius: string
+  boxRadius?: string
 }) {
   const { t, i18n: { language } } = useTranslation(QB)
   const title = pickText(version.title, language)
