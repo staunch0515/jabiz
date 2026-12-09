@@ -61,6 +61,7 @@ import { resultPublication } from './resultPublication'
 import { openReviewFromResult } from './ReviewPage'
 import { sponsorBackground } from '../qb/avatarColour'
 import { OUTLINE_PILL } from '../share/site/style'
+import { QB_OUTLINE_ON_NOTE } from '../qb/outline'
 
 /** How often the page asks again while the server finishes an attempt whose time ran out. */
 export const FINISHING_POLL_MS = 5_000
@@ -467,6 +468,9 @@ export function DigitalPrize({ digital, attemptId, outcome }: { digital: Digital
   )
 }
 
+/** ③'s outline buttons on the gold card (显示奖品, 复制, 反馈问题): white in the light appearance, as v253 draws them, no fill in the dark. */
+const ON_CARD = cn(QB_OUTLINE_ON_NOTE, 'rounded-full font-bold')
+
 /**
  * The content once shown, as board ③ (v253) writes it, inline in the card: a single word is a code (「兑换码
  * YL-8K2Q-4M7P」), a web address a link to tap (in place of the old 「打开链接」), anything else the text as the Sponsor
@@ -498,7 +502,7 @@ function DigitalContent({ content }: { content: string }) {
   return (
     <span className="flex items-center gap-3">
       <span className="min-w-0 flex-1">{shown}</span>
-      <Button variant="outline" className={cn(OUTLINE_PILL, 'h-7 shrink-0 px-3 text-[13px]')} data-testid="digital-copy"
+      <Button variant="outline" className={cn(ON_CARD, 'h-7 shrink-0 px-3 text-[13px]')} data-testid="digital-copy"
         onClick={() => void copy()}>
         {t('digital.copy')}
       </Button>
@@ -554,7 +558,7 @@ function DigitalCard({ digital, outcome, attemptId, lit }: { digital: DigitalVie
       <div className="flex flex-col gap-1 text-sm leading-normal">
         {digital && came && (content !== null ? <DigitalContent content={content} /> : (
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <Button variant="outline" className={cn(OUTLINE_PILL, 'h-9 px-4 text-sm')} disabled={open.isPending}
+            <Button variant="outline" className={cn(ON_CARD, 'h-9 px-4 text-sm')} disabled={open.isPending}
               aria-busy={open.isPending || undefined} data-testid="digital-show" onClick={() => open.mutate()}>
               {t('digital.show')}
             </Button>
@@ -579,7 +583,7 @@ function DigitalCard({ digital, outcome, attemptId, lit }: { digital: DigitalVie
       )}
       {confirm.isError && <span className="text-destructive text-sm" role="alert">{problemText(confirm.error)}</span>}
       {digital && canDispute && (
-        <Button variant="outline" className={cn(OUTLINE_PILL, 'h-10 w-full')} data-testid="digital-dispute"
+        <Button variant="outline" className={cn(ON_CARD, 'h-10 w-full text-[15px]')} data-testid="digital-dispute"
           onClick={() => setDisputing(true)}>
           {t('digital.dispute')}
         </Button>

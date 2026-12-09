@@ -935,6 +935,10 @@ describe('a digital prize (Q33)', () => {
     expect(confirm).toHaveTextContent('Confirm received')
     expect(confirm).toHaveClass('bg-foreground', 'w-full')
     expect(within(reward).getByTestId('digital-dispute')).toBeVisible()
+    // v253: the outline buttons on the gold card are white in light (QB_OUTLINE_ON_NOTE), not the card's cream.
+    for (const id of ['digital-copy', 'digital-dispute']) {
+      expect(within(reward).getByTestId(id)).toHaveClass('bg-background', 'dark:bg-transparent')
+    }
     await expectAccessible()
     await userEvent.click(confirm)
     await waitFor(() => expect(posted('QB_DIGITAL_PRIZE_CONFIRM')).toEqual([{ digitalPrizeId: 'd1' }]))
