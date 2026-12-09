@@ -93,7 +93,7 @@ function LivePass({ prize }: { prize: Prize }) {
         <Loading data-testid="pass-qr-loading"><Bone.Media className="aspect-square size-60 rounded-2xl" /></Loading>
       )}
       <span className="text-muted-foreground text-[13px]">{t('pass.page.cantScan')}</span>
-      <span className="font-mono text-4xl font-extrabold tracking-wider" data-testid="pass-digits">
+      <span className="text-[36px] leading-tight font-extrabold tracking-normal" data-testid="pass-digits">
         <span className="sr-only">{t('pass.digitsLabel')} </span>
         {showing ? spaced(pass.passDigits) : '··· ···'}
       </span>

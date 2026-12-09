@@ -118,6 +118,14 @@ for (const appearance of ['light', 'dark'] as const) {
     await rows.nth(1).getByTestId('pass-show').click()
     await expect(page.getByTestId('pass-page')).toBeVisible()
     await expect(page.getByTestId('pass-digits')).toBeVisible()
+    // ㊶: the six digits in the page font, 36 px, 800, no letter spacing.
+    const digits = await page.getByTestId('pass-digits').evaluate((el) => {
+      const style = getComputedStyle(el)
+      return { size: style.fontSize, weight: style.fontWeight, spacing: style.letterSpacing,
+        sameFont: style.fontFamily === getComputedStyle(document.body).fontFamily }
+    })
+    expect({ ...digits, spacing: digits.spacing === '0px' ? 'normal' : digits.spacing })
+      .toEqual({ size: '36px', weight: '800', spacing: 'normal', sameFont: true })
     await expect(page.getByTestId('bottom-menu')).toHaveCount(0)
     await expect(page.getByTestId('page-fab')).toHaveCount(0)
     await expectAccessible(page, at('app pass (p4 ㊶)'))
@@ -128,6 +136,18 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.goto(`/taker/redeem/${encodeURIComponent(printed.redeemKey as string)}`)
     await expect(page.getByTestId('redeem-page')).toHaveAttribute('data-kind', 'PRINTED')
     await expect(page.getByTestId('redeem-prize-name')).toHaveText('古树普洱试饮装 1 份')
+    // ⑩: 「领取」 black with white text, as ⑨'s 出示领奖码.
+    const collect = await page.getByTestId('redeem-collect').evaluate((el) => {
+      const probe = document.createElement('span')
+      probe.className = 'bg-foreground text-background'
+      document.body.append(probe)
+      const want = getComputedStyle(probe)
+      const got = getComputedStyle(el)
+      const same = got.backgroundColor === want.backgroundColor && got.color === want.color
+      probe.remove()
+      return same
+    })
+    expect(collect).toBe(true)
     await expect(page.getByTestId('bottom-menu')).toHaveCount(0)
     await expectAccessible(page, at('app redeem (p4 ⑩)'))
     await shot(page, '⑩ Redeem', `p4-10-Redeem-390${suffix}.png`)
@@ -144,6 +164,9 @@ for (const appearance of ['light', 'dark'] as const) {
     const owed = page.getByTestId('kudos-reward').filter({ hasText: '一碗面的讲究' })
     await expect(owed).toHaveAttribute('data-state', 'DUE')
     await expect(owed.getByTestId('kudos-reward-line')).toContainText('待收 ¥500（值 500 学分）· 编码 ')
+    // The code is never split across lines; the sub line has no space after the full-width bracket.
+    await expect(owed.getByTestId('kudos-reward-code-text')).toHaveCSS('white-space', 'nowrap')
+    await expect(owed.getByTestId('kudos-reward-sub')).toContainText('老街面馆（样板）· ')
     await expect(owed.getByTestId('kudos-reward-waiting')).toHaveCount(0)
     await expectAccessible(page, at('app Kudos paid in cash, owed (p4 ⑯d)'))
     await shot(page, '⑯d KudosCash', `p4-16d-KudosCash-390${suffix}.png`)

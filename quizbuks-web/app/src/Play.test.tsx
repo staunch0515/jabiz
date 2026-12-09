@@ -709,6 +709,8 @@ describe('collecting a prize by the Sponsor\'s code (Q22b)', () => {
     expect(within(prize).getByTestId('redeem-prize-name')).toHaveTextContent('A coffee at our counter')
     expect(within(prize).getByTestId('redeem-prize-worth')).toHaveTextContent('Worth 100')
     expect(within(prize).getByTestId('redeem-prize-from')).toHaveTextContent('From “Capitals week”')
+    // ⑩: "领取" is black with white text, as ⑨'s 出示领奖码 (not the green primary).
+    expect(screen.getByTestId('redeem-collect')).toHaveClass('bg-foreground', 'text-background')
     await userEvent.click(screen.getByTestId('redeem-collect'))
     await waitFor(() => expect(posted('QB_REDEMPTION_CLAIM')).toEqual([{ scannedKey: 'rot-key-1', redemptionId: 'r1' }]))
     const done = await screen.findByTestId('redeem-done')
