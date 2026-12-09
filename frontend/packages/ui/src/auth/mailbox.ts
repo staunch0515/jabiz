@@ -36,3 +36,21 @@ export function mailboxUrl(email: string): string | null {
   const domain = email.slice(at + 1).trim().toLowerCase()
   return INBOXES.get(domain) ?? null
 }
+
+/**
+ * The phone's own mail app, for an address of no known mail service on the web (phase 17zz51, QuizBuks board ㉟:
+ * "open your mailbox" for any address): Apple's Mail on iPhone and iPad (`message:`), the default mail app on Android
+ * (an intent for the e-mail category), else `null` — a computer has no one place that is "the mailbox".
+ */
+export function mailAppUrl(userAgent: string = typeof navigator === 'undefined' ? '' : navigator.userAgent): string | null {
+  if (/iPhone|iPad|iPod/.test(userAgent)) return 'message://'
+  if (/Android/.test(userAgent)) {
+    return 'intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.APP_EMAIL;end'
+  }
+  return null
+}
+
+/** Where "open your mailbox" leads: the web inbox of a known service (`mailboxUrl`), else the phone's mail app. */
+export function mailboxOrMailApp(email: string): string | null {
+  return mailboxUrl(email) ?? mailAppUrl()
+}

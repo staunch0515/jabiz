@@ -21,7 +21,7 @@ import { Label } from '../components/ui/label'
 import { cn } from '../lib/utils'
 import { AuthError, Outcome } from './frame'
 import { AUTH_NAMESPACE } from './messages'
-import { ProviderMark, useOidcProviders, type OidcProvider } from './OidcButtons'
+import { ProviderMark, oidcProviderName, useOidcProviders, type OidcProvider } from './OidcButtons'
 import { PasswordInput } from './PasswordInput'
 import { failure, refusal } from './problems'
 
@@ -88,11 +88,12 @@ export function LinkedIdentities({
     }
   }, [list, version, t])
 
+  // The brand of a known kind in every sentence and button ("Link Google"), never the sign-in button's words
+  // ("Continue with Google") that a provider's label is (phase 17zz51, QuizBuks board ㉙).
+  const nameOf = (provider: { kind?: string | null; label?: string | null } | undefined, id?: string) =>
+    (provider && oidcProviderName(provider)) ?? id ?? ''
   const labelOf = (provider: string | undefined) =>
-    offered.find((p) => p.id === provider)?.label
-      ?? identities?.find((i) => i.provider === provider)?.label
-      ?? provider
-      ?? ''
+    nameOf(offered.find((p) => p.id === provider) ?? identities?.find((i) => i.provider === provider), provider)
   const linkedNotice = linked?.provider
     ? t(linked.status === 'ALREADY_LINKED' ? 'identities.alreadyLinked' : 'identities.linked', {
       provider: labelOf(linked.provider),
@@ -137,7 +138,7 @@ export function LinkedIdentities({
       setError(failure(e, t('identities.failed')))
       throw e
     }
-    setDone(t('identities.unlinked', { provider: identity.label ?? identity.provider }))
+    setDone(t('identities.unlinked', { provider: nameOf(identity, identity.provider) }))
     setVersion((v) => v + 1)
   }
 
@@ -172,7 +173,7 @@ export function LinkedIdentities({
                 <KeyRound aria-hidden className="text-muted-foreground size-5 shrink-0" />
               ) : null}
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="font-medium">{identity.label ?? identity.provider}</span>
+                <span className="font-medium">{nameOf(identity, identity.provider)}</span>
                 <dl className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs">
                   {identity.email && (
                     <div className="flex min-w-0 gap-1">
@@ -188,14 +189,14 @@ export function LinkedIdentities({
               </div>
               <ConfirmDialog
                 destructive
-                title={t('identities.unlinkTitle', { provider: identity.label ?? identity.provider })}
+                title={t('identities.unlinkTitle', { provider: nameOf(identity, identity.provider) })}
                 description={t('identities.unlinkHint')}
                 confirmLabel={t('identities.unlink')}
                 cancelLabel={t('identities.cancel')}
                 onConfirm={() => remove(identity)}
                 trigger={
                   <Button variant="outline" size="sm" data-testid="linked-identity-remove"
-                    aria-label={t('identities.unlinkNamed', { provider: identity.label ?? identity.provider })}>
+                    aria-label={t('identities.unlinkNamed', { provider: nameOf(identity, identity.provider) })}>
                     {t('identities.unlink')}
                   </Button>
                 }
@@ -215,7 +216,7 @@ export function LinkedIdentities({
               onClick={() => void begin(provider)}
             >
               <ProviderMark kind={provider.kind} />
-              {t('identities.link', { provider: provider.label })}
+              {t('identities.link', { provider: nameOf(provider, provider.id) })}
             </Button>
           ))}
         </div>
@@ -231,7 +232,7 @@ export function LinkedIdentities({
           >
             <DialogHeader>
               <DialogTitle>{t('identities.confirmTitle')}</DialogTitle>
-              <DialogDescription>{t('identities.confirmHint', { provider: asking?.label ?? '' })}</DialogDescription>
+              <DialogDescription>{t('identities.confirmHint', { provider: nameOf(asking ?? undefined) })}</DialogDescription>
             </DialogHeader>
             <div className="grid gap-2">
               {passwordError && (

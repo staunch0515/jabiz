@@ -3,7 +3,7 @@ import {
   lastSignInMethod, takeSignInAddress, keepResetAddress, lastUserName, passkeyAutofill, passkeySupport, pendingSignInStep, rememberSignInMethod, requestEmailLink, sitePath, unwrap,
   useOptionalAuth, type AuthState, type SignInStep,
 } from '@jabiz/client'
-import { CircleCheck, Fingerprint, Info, LockKeyhole, Mail, TriangleAlert, User } from 'lucide-react'
+import { CircleCheck, Fingerprint, Info, LockKeyhole, Mail, TriangleAlert, User, UserRoundKey } from 'lucide-react'
 import { Fragment, useEffect, useId, useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -140,6 +140,23 @@ export interface SignInFormProps extends AuthNavigation {
   passkey?: boolean
   /** A line under the passkey button saying what a passkey is (phase 17zz39: "your fingerprint, face or lock"). */
   passkeyHint?: ReactNode
+  /**
+   * The passkey button's sign (phase 17zz51): `fingerprint` (the default), or `person` — a person with a key (QuizBuks
+   * board ㉞, the button among the providers' pills).
+   */
+  passkeyIcon?: 'fingerprint' | 'person'
+  /**
+   * Where the "or" line goes (phase 17zz51): `password` (the default) before the password where something other than
+   * a passkey comes before it; `form` between the address or password form and the ways next to it on either side,
+   * passkeys too (QuizBuks board ㉞: the providers and the passkey, "or", the address — or the other way round).
+   */
+  orDivider?: 'password' | 'form'
+  /**
+   * With `continue`, the page saying the link was sent (phase 17zz51, QuizBuks board ㉟): `brand: false` leaves out the
+   * row of the mark and the name on a phone (still the page's heading for screen readers); `sign` draws ✉ in the
+   * title's line; `mailboxIcon: false` leaves the icon off "open your mailbox". Absent: as before.
+   */
+  sentStep?: { brand?: boolean; sign?: boolean; mailboxIcon?: boolean }
   /**
    * Which way of signing in has the filled main button (phase 17zz42): `password` (the default) is the password's
    * "sign in", the passkey button outlined; `passkey` fills the passkey button and makes "sign in" near black. Only
@@ -414,10 +431,13 @@ export function SignInForm(props: SignInFormProps) {
     )
     if (mode === 'sent') {
       return (
-        <AuthFrame {...frame} title={t('continue.sentTitle')} testId="continue-sent-step" below={belowOf('sent')}>
+        <AuthFrame {...frame} title={t('continue.sentTitle')} testId="continue-sent-step" below={belowOf('sent')}
+          brandOnPhone={props.sentStep?.brand} titleIcon={props.sentStep?.sign ? 'mail' : undefined}
+          titleIcons={props.sentStep?.sign || undefined} titleIconInline={props.sentStep?.sign || undefined}>
           <MailSent
             email={email}
             mailbox={props.mailbox}
+            mailboxIcon={props.sentStep?.mailboxIcon}
             notices={notices}
             testIdPrefix="continue"
             statusTestId="continue-link-sent"
@@ -558,8 +578,9 @@ export function SignInForm(props: SignInFormProps) {
   )
   const forgotAtField = props.forgotPassword === 'field'
   const methods = orderOf(typeof props.order === 'function' ? props.order(i18n.language) : props.order).filter(shown)
-  const orPassword = (
-    <div key="or" className="text-muted-foreground flex items-center gap-3 text-sm" data-testid="login-or-password">
+  const PasskeySign = props.passkeyIcon === 'person' ? UserRoundKey : Fingerprint
+  const orLine = (key: string) => (
+    <div key={key} className="text-muted-foreground flex items-center gap-3 text-sm" data-testid="login-or-password">
       <Separator className="flex-1" />
       {t(unifiedSignIn ? 'continue.or' : 'login.orPassword')}
       <Separator className="flex-1" />
@@ -567,16 +588,38 @@ export function SignInForm(props: SignInFormProps) {
   )
   const parts: ReactNode[] = []
   let saidOr = false
+  const orAtForm = props.orDivider === 'form'
+  // With `orDivider="form"` the providers and the passkey next to each other are one group of pills (board ㉞), the
+  // "or" line ours alone (the providers draw none of their own).
+  let pills: ReactNode[] | null = null
+  const pill = (node: ReactNode) => {
+    if (!orAtForm) {
+      parts.push(node)
+      return
+    }
+    if (pills) {
+      pills.push(node)
+      return
+    }
+    pills = [node]
+    parts.push(<div key="pills" data-slot="sign-in-pills" className="flex flex-col gap-2">{pills}</div>)
+  }
   methods.forEach((method, index) => {
-    // "Or sign in with your password" once, where something other than a passkey comes before the password.
-    if (method === 'password' && !saidOr && methods.slice(0, index).some((m) => m !== 'passkey')) {
-      parts.push(orPassword)
+    // "Or sign in with your password" once, where something other than a passkey comes before the password; with
+    // `orDivider="form"` wherever anything comes before it.
+    if (method === 'password' && !saidOr
+      && methods.slice(0, index).some((m) => orAtForm || m !== 'passkey')) {
+      parts.push(orLine('or'))
       saidOr = true
     }
+    // And after the form, once, where the ways go on below it.
+    if (orAtForm && index > 0 && methods[index - 1] === 'password') parts.push(orLine('or-after'))
+    // Only the providers and the passkey make a group.
+    if (method !== 'providers' && method !== 'passkey') pills = null
     if (method === 'emailLink') {
       parts.push(<Fragment key="emailLink">{emailLinkGroup}</Fragment>)
       if (methods[index + 1] === 'passkey' || methods[index + 1] === 'password') {
-        parts.push(orPassword)
+        parts.push(orLine('or'))
         saidOr = true
       }
     } else if (method === 'emailLinkButton') {
@@ -589,7 +632,7 @@ export function SignInForm(props: SignInFormProps) {
       ))
     } else if (method === 'passkey') {
       if (withPasskey && props.passkeyHint) {
-        parts.push(
+        pill(
           <div key="passkey" className="flex flex-col gap-1.5">
             <Button size="lg" variant={passkeyFirst ? 'default' : 'outline'} className="w-full" data-testid="login-passkey"
               data-primary={passkeyFirst || undefined} aria-describedby={passkeyHintId}
@@ -597,7 +640,7 @@ export function SignInForm(props: SignInFormProps) {
                 stopAutofill()
                 void passkeySignIn()
               }}>
-              <Fingerprint aria-hidden />
+              <PasskeySign aria-hidden />
               {t('login.passkey')}
             </Button>
             <p id={passkeyHintId} className="text-muted-foreground text-center text-[0.8125rem] leading-relaxed"
@@ -606,27 +649,27 @@ export function SignInForm(props: SignInFormProps) {
         )
         return
       }
-      parts.push(withPasskey ? (
+      pill(withPasskey ? (
         <Button key="passkey" size="lg" variant={passkeyFirst ? 'default' : 'outline'} className="w-full"
           data-testid="login-passkey" data-primary={passkeyFirst || undefined} disabled={wait > 0} onClick={() => {
             stopAutofill()
             void passkeySignIn()
           }}>
-          <Fingerprint aria-hidden />
+          <PasskeySign aria-hidden />
           {t('login.passkey')}
         </Button>
       ) : (
         <p key="passkey" className="text-muted-foreground text-sm" data-testid="login-passkey-in-app">{t('login.passkeyInApp')}</p>
       ))
     } else if (method === 'providers') {
-      parts.push(
+      pill(
         <OidcButtons
           key="providers"
           returnTo={returnTo}
           providers={providers}
           start={props.startProvider}
           layout={props.oidcLayout}
-          bare={index === 0}
+          bare={index === 0 || orAtForm}
           onError={(e) => (e === null ? setError(null) : failed(e))}
         />,
       )

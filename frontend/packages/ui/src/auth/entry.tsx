@@ -165,6 +165,11 @@ export interface EntryLayoutProps extends EntryLayoutSettings {
    * 17zz50, QuizBuks board ㉟m v249: a result on the page of a form, not a page of its own).
    */
   titleIconInline?: boolean
+  /**
+   * With the `open` look, `false` leaves out the row of the mark and the name on a phone (phase 17zz51, QuizBuks board
+   * ㉟: the title alone at the top); the name stays the page's heading for screen readers, and on a wide screen as before.
+   */
+  brandOnPhone?: boolean
 }
 
 /** The round sign above a card's title (phase 17zz39): decorative, the title says it in words. */
@@ -209,7 +214,9 @@ export function EntryLayout(props: EntryLayoutProps) {
   const titleIcon = (props.titleIcons ?? shared.titleIcons) && props.titleIcon && !tabs && !props.quietTitle
     ? <TitleIcon icon={props.titleIcon} tone={props.alertTone ?? shared.alertTone ?? 'destructive'} /> : null
   const phonePoints = props.phonePoints ?? shared.phonePoints ?? false
-  const inlineSign = Boolean(titleIcon) && props.titleIcon === 'ok' && props.titleIconInline === true
+  // ✓ ringed (㉟m) or ✉ (phase 17zz51, ㉟) in the title's line.
+  const inlineSign = Boolean(titleIcon) && (props.titleIcon === 'ok' || props.titleIcon === 'mail')
+    && props.titleIconInline === true
 
   const noticesStrip = (
     <div data-slot="entry-notices" className="flex flex-col">
@@ -375,7 +382,9 @@ export function EntryLayout(props: EntryLayoutProps) {
               className={cn('mx-auto flex w-full max-w-[24rem] flex-col gap-5 px-[38px] pb-8 lg:mx-0 lg:w-[24rem] lg:shrink-0 lg:px-0',
                 '[&_[data-slot=button].w-full]:h-[2.875rem] [&_[data-slot=button].w-full]:rounded-full [&_[data-slot=button].w-full]:text-[0.9375rem] [&_[data-slot=button].w-full]:font-bold',
                 OPEN_OUTLINE_CLASS)}>
-              <div className="flex items-center justify-center gap-2.5 lg:mb-5 lg:justify-start">
+              <div data-slot="entry-brand-row" data-on-phone={props.brandOnPhone === false ? 'no' : undefined}
+                className={cn('flex items-center justify-center gap-2.5 lg:mb-5 lg:justify-start',
+                  props.brandOnPhone === false && 'max-lg:sr-only')}>
                 {mark && <span aria-hidden className="flex size-[30px] shrink-0 lg:hidden [&>*]:size-full">{mark}</span>}
                 <h1 data-slot="entry-brand"
                   className="min-w-0 text-xl leading-6 font-bold break-words lg:text-[4rem] lg:leading-[1.15] lg:font-semibold lg:tracking-tight">
@@ -390,10 +399,13 @@ export function EntryLayout(props: EntryLayoutProps) {
                 <h2 data-slot="entry-title"
                   className={cn('text-[1.9375rem] leading-9 font-extrabold', inlineSign && 'flex items-center gap-2.5',
                     (props.quietTitle || tabs) && 'sr-only')}>
-                  {inlineSign && (
+                  {inlineSign && (props.titleIcon === 'mail' ? (
+                    <Mail aria-hidden data-slot="entry-title-icon" data-icon="mail" strokeWidth={2}
+                      className="text-primary size-[0.85em] shrink-0" />
+                  ) : (
                     <CircleCheck aria-hidden data-slot="entry-title-icon" data-icon="ok" strokeWidth={2.4}
                       className="text-primary size-[0.9em] shrink-0" />
-                  )}
+                  ))}
                   {title}
                 </h2>
               )}
