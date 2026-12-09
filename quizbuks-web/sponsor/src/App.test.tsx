@@ -469,6 +469,30 @@ describe('the entry pages (platform 17zk; P4)', () => {
 describe('a signed-in Sponsor', () => {
   beforeEach(() => session.store('access', 'refresh'))
 
+  it('waits for who is signed in on grey placeholders, never a spinner in the middle (rule ⑦d; P16)', async () => {
+    server({ sponsor: null })
+    // Who is signed in never answers: the gate stays.
+    const fetchMock = vi.mocked(globalThis.fetch)
+    const base = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input)
+      return url.includes('/api/auth/me') ? new Promise<Response>(() => {}) : base(input, init)
+    })
+    const { container } = render(<App />)
+    // The first gate (the entry read) hands over to the second (who is signed in): look again each time.
+    await waitFor(() => expect(screen.getByTestId('gate-placeholder')).toHaveAttribute('data-shown', 'true'))
+    const gate = screen.getByTestId('gate-placeholder')
+    expect(gate).toHaveAttribute('aria-busy', 'true')
+    expect(within(gate).getByTestId('gate-placeholder-header')).toHaveClass('h-[52px]')
+    expect(within(gate).getByTestId('gate-placeholder-rows').children).toHaveLength(3)
+    expect(container.querySelector('[data-slot="skeleton"]')).not.toBeNull()
+    expect(container.querySelector('.animate-spin')).toBeNull()
+    await expectAccessible(container)
+    document.documentElement.classList.add('dark')
+    await expectAccessible(container)
+    document.documentElement.classList.remove('dark')
+  })
+
   it('signed in with an unverified address starts at step ① of the application (Q40; Q119h, board S5)', async () => {
     server({ sponsor: null, emailVerified: false })
     render(<App />)
