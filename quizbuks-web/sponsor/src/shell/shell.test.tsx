@@ -106,6 +106,12 @@ describe('the areas (F-F3, Q119a)', () => {
     expect(companyRow(ALL).map((tab) => tab.key)).toEqual(['page', 'profile', 'staff', 'challenges', 'benefits',
       'mail-server'])
     expect(companyRow(NONE).map((tab) => tab.key)).toEqual(['page', 'profile', 'staff', 'challenges', 'mail-server'])
+    // A page under a hidden row tab keeps it in the row (合作权益 reached without a benefit role); a tab that is not
+    // in the row (the platform's messages) never joins it.
+    expect(companyRow(NONE, 'benefits').map((tab) => tab.key)).toEqual(['page', 'profile', 'staff', 'challenges',
+      'benefits', 'mail-server'])
+    expect(companyRow(NONE, 'inbox').map((tab) => tab.key)).toEqual(['page', 'profile', 'staff', 'challenges',
+      'mail-server'])
   })
 
   it('lead a hidden view to its tab\'s first view, and keep a hidden tab\'s and a top-up\'s addresses', () => {

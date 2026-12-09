@@ -1,4 +1,4 @@
-import { Alert, AlertDescription, AlertTitle } from '@jabiz/ui'
+import { Alert, AlertDescription, AlertTitle, Button } from '@jabiz/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -31,7 +31,11 @@ export function VerificationConfirmPage({ search }: { search: string }) {
     }
   }, [token, confirm])
 
-  const back = <Link to={VERIFICATION_PATH} className="text-primary underline">{t('verification.back')}</Link>
+  const back = (
+    <Button asChild variant="outline" className="self-start">
+      <Link to={VERIFICATION_PATH} data-testid="verification-confirm-back">{t('verification.back')}</Link>
+    </Button>
+  )
   return (
     <div className="flex max-w-xl flex-col gap-4" data-testid="verification-confirm">
       <h2 className="text-xl font-semibold">{t('verification.confirmTitle')}</h2>
@@ -50,7 +54,7 @@ export function VerificationConfirmPage({ search }: { search: string }) {
       ) : (
         <p role="status" className="text-sm" data-testid="verification-confirmed">{t('verification.confirmed')}</p>
       )}
-      <p className="text-sm">{back}</p>
+      {back}
     </div>
   )
 }

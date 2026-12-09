@@ -406,14 +406,14 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
   const next = question ? preview.questions.find((q) => q.no === question.no + 1) : undefined
   const toggle = (on: boolean) => cn('h-[30px] rounded-full px-3 text-[13px]',
     'focus-visible:ring-ring outline-none focus-visible:ring-2',
-    on ? 'bg-background text-foreground font-bold' : 'text-background hover:bg-background/15')
+    on ? 'bg-qb-desk-bar-foreground text-qb-desk-bar font-bold' : 'text-qb-desk-bar-foreground hover:bg-qb-desk-bar-foreground/15')
 
   return (
     <div className="bg-muted/40 min-h-dvh" data-testid="preview">
-      <header className="bg-foreground text-background">
+      <header className="bg-qb-desk-bar text-qb-desk-bar-foreground" data-testid="preview-head">
         <div className="mx-auto flex min-h-16 max-w-[1360px] flex-wrap items-center gap-x-[18px] gap-y-2 px-4 py-2 sm:px-7">
           <Link to={result.back} data-testid="preview-close"
-            className="border-background/40 flex h-[38px] items-center rounded-full border px-3.5 text-sm font-bold focus-visible:ring-2">
+            className="border-qb-desk-bar-foreground/40 flex h-[38px] items-center rounded-full border px-3.5 text-sm font-bold focus-visible:ring-2">
             {t('previewPage.close')}
           </Link>
           <span className="flex flex-[1_1_360px] flex-col gap-0.5">
@@ -424,7 +424,7 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
           </span>
           {result.languages.length > 1 && language && (
             <div role="group" aria-label={t('previewPage.language')} data-testid="preview-language"
-              className="bg-background/10 flex flex-wrap items-center gap-1 rounded-full p-1">
+              className="bg-qb-desk-bar-foreground/10 flex flex-wrap items-center gap-1 rounded-full p-1">
               {result.languages.map((l) => {
                 const left = l === base ? 0 : others.find((o) => o.language === l)?.gaps
                   .filter((gap) => gap.kind === 'translation').length ?? 0
@@ -439,7 +439,7 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
             </div>
           )}
           <div role="group" aria-label={t('previewPage.device')} data-testid="preview-device"
-            className="bg-background/10 flex items-center gap-1 rounded-full p-1">
+            className="bg-qb-desk-bar-foreground/10 flex items-center gap-1 rounded-full p-1">
             <button type="button" aria-pressed={!tablet} className={toggle(!tablet)} onClick={() => setTablet(false)}>
               {t('previewPage.phone')}
             </button>
@@ -593,10 +593,10 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
  * on the left, the phone in the middle and where the words come from on the right.
  */
 function PreviewPlaceholder() {
-  const onDark = 'bg-background/20'
+  const onDark = 'bg-qb-desk-bar-foreground/20'
   return (
     <Loading data-testid="preview-placeholder" className="bg-muted/40 min-h-dvh gap-0">
-      <div className="bg-foreground">
+      <div className="bg-qb-desk-bar" data-testid="preview-placeholder-head">
         <div className="mx-auto flex min-h-16 max-w-[1360px] items-center gap-[18px] px-4 py-2 sm:px-7">
           <Block className={cn(onDark, 'h-[38px] w-20 rounded-full')} />
           <div className="flex flex-1 flex-col gap-2">

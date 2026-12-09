@@ -152,6 +152,8 @@ describe('the company verification (F-M3)', () => {
     window.history.replaceState(null, '', `${VERIFICATION_CONFIRM_PATH}?token=abc`)
     render(<App />)
     expect(await screen.findByTestId('verification-confirmed')).toBeInTheDocument()
+    // The way back is a button, not a loose text link.
+    expect(screen.getByTestId('verification-confirm-back')).toHaveAttribute('data-slot', 'button')
     await waitFor(() => expect(sent.filter((s) => s.name === 'QB_SPONSOR_VERIFICATION_CONFIRM')).toEqual([
       { name: 'QB_SPONSOR_VERIFICATION_CONFIRM', input: { token: 'abc' } }]))
     await expectAccessible()
