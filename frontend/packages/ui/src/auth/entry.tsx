@@ -1,5 +1,5 @@
 import { ApiError, changeLanguage, languages, LANGUAGE_NAMES, type Language } from '@jabiz/client'
-import { Check, Mail } from 'lucide-react'
+import { Check, CircleCheck, Mail } from 'lucide-react'
 import {
   createContext, useContext, useEffect, useState, useSyncExternalStore, type ComponentProps, type MouseEvent,
   type ReactNode,
@@ -160,6 +160,11 @@ export interface EntryLayoutProps extends EntryLayoutSettings {
   quietTitle?: boolean
   /** How things stand, drawn above the title where the frontend asks for it (`titleIcons`). */
   titleIcon?: EntryTitleIcon
+  /**
+   * With the `open` look, the `ok` sign as a ringed ✓ in the title's line instead of the round sign above it (phase
+   * 17zz50, QuizBuks board ㉟m v249: a result on the page of a form, not a page of its own).
+   */
+  titleIconInline?: boolean
 }
 
 /** The round sign above a card's title (phase 17zz39): decorative, the title says it in words. */
@@ -204,6 +209,7 @@ export function EntryLayout(props: EntryLayoutProps) {
   const titleIcon = (props.titleIcons ?? shared.titleIcons) && props.titleIcon && !tabs && !props.quietTitle
     ? <TitleIcon icon={props.titleIcon} tone={props.alertTone ?? shared.alertTone ?? 'destructive'} /> : null
   const phonePoints = props.phonePoints ?? shared.phonePoints ?? false
+  const inlineSign = Boolean(titleIcon) && props.titleIcon === 'ok' && props.titleIconInline === true
 
   const noticesStrip = (
     <div data-slot="entry-notices" className="flex flex-col">
@@ -379,10 +385,15 @@ export function EntryLayout(props: EntryLayoutProps) {
               {intro && <p data-slot="entry-intro-sentence" className="text-muted-foreground text-center lg:text-left">{intro.sentence}</p>}
               {tabs}
               {/* The sign above the title also with this look (phase 17zz50, QuizBuks board ㉟h), close over it. */}
-              {!ownHeading && titleIcon && <div className="-mb-2">{titleIcon}</div>}
+              {!ownHeading && titleIcon && !inlineSign && <div className="-mb-2">{titleIcon}</div>}
               {!ownHeading && (
                 <h2 data-slot="entry-title"
-                  className={cn('text-[1.9375rem] leading-9 font-extrabold', (props.quietTitle || tabs) && 'sr-only')}>
+                  className={cn('text-[1.9375rem] leading-9 font-extrabold', inlineSign && 'flex items-center gap-2.5',
+                    (props.quietTitle || tabs) && 'sr-only')}>
+                  {inlineSign && (
+                    <CircleCheck aria-hidden data-slot="entry-title-icon" data-icon="ok" strokeWidth={2.4}
+                      className="text-primary size-[0.9em] shrink-0" />
+                  )}
                   {title}
                 </h2>
               )}

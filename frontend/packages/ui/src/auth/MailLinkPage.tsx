@@ -90,7 +90,7 @@ export interface MailLinkPageBase extends AuthNavigation {
   verifiedSign?: boolean
   /**
    * The new password's page as QuizBuks board ㉟m draws it once set (phase 17zz50; no session opens, D36 item 5): the
-   * round ✓ above "new password set", "sign in with <address> and the new password", the other devices signed out, and
+   * ringed ✓ in the line of "new password set" (`titleIconInline`, v249), "sign in with <address> and the new password", the other devices signed out, and
    * a main button to the sign-in page (`signInPath`) with the address handed over (`handSignInAddress`), which opens
    * its password step. A notice box and "sign in" otherwise (the default).
    */
@@ -633,6 +633,7 @@ export function PasswordResetConfirm({ link, brand, appearance, passwordResetPat
     <AuthFrame brand={brand} appearance={appearance} testId="password-reset"
       title={signed ? t('reset.doneTitle') : t('reset.confirmTitle')}
       titleIcon={state === 'done' ? 'ok' : state === 'invalid' ? 'alert' : 'mail'} titleIcons={signed || undefined}
+      titleIconInline={signed || undefined}
       below={state === 'form' && t('reset.signsOut')
         ? <span data-testid="reset-signs-out">{t('reset.signsOut')}</span> : undefined}>
       {state === 'form' && address && (

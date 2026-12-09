@@ -148,7 +148,11 @@ describe('a new password set (QuizBuks board ㉟m, v249; no session opens, D36 i
     expect(screen.getByTestId('reset-address').tagName).toBe('B')
     expect(screen.getByTestId('reset-signed-out')).toHaveTextContent('This account is signed out on its other devices.')
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('New password set')
-    expect(container.querySelector('[data-slot="entry-title-icon"]')).toHaveAttribute('data-icon', 'ok')
+    // v249: a ringed ✓ in the title's line, not the round sign above it.
+    const sign = container.querySelector('[data-slot="entry-title-icon"]')
+    expect(sign).toHaveAttribute('data-icon', 'ok')
+    expect(sign?.closest('h2')).toBe(screen.getByRole('heading', { level: 2 }))
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(/^New password set$/)
     expect(screen.queryByRole('alert')).toBeNull()
     const next = screen.getByTestId('reset-sign-in')
     expect(next).toHaveTextContent('Sign in')
