@@ -237,14 +237,26 @@ export function DetailPlaceholder({ rows = 4 }: { rows?: number }) {
   )
 }
 
-/** An account's figures: what it is, the large amount, the line under it. */
-export function FigurePlaceholder() {
+/**
+ * An account's figures: what it is, the large amount, and with `figures` the smaller figures under it as the page's
+ * three-column list (each its label and value).
+ */
+export function FigurePlaceholder({ figures = 0 }: { figures?: number }) {
   return (
     <div className="flex flex-col gap-3" data-testid="placeholder-figure">
       <Bar width="8rem" className="h-5" />
       <Bar width="5rem" className="h-3.5" />
       <Block className="h-9 w-44" />
-      <Bar width="18rem" className="h-3" />
+      {figures > 0 && (
+        <div className="grid gap-x-6 gap-y-4 pt-2 sm:grid-cols-3" data-testid="placeholder-figures">
+          {Array.from({ length: figures }, (_, i) => (
+            <div key={i} className="flex flex-col gap-2">
+              <Bar width="45%" className="h-3" />
+              <Bar width={i % 2 ? '55%' : '70%'} className="h-4" />
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
