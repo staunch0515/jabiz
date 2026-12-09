@@ -96,7 +96,7 @@ const ja: typeof zh = {
     mail: {
       always: { label: '必ず届く', value: 'チャージ、公開の審査結果、公開の停止' },
       reminders: { label: 'やることのお知らせ', on: 'オン', off: 'オフ', some: '一部オン', none: 'オフにできるお知らせはありません',
-        when: '{{names}}とき', separator: '、' },
+        when: '{{names}}', separator: '、' },
       language: { label: 'メールの言語', dialog: 'メールの言語' },
     },
     look: {
@@ -132,7 +132,7 @@ const en: typeof zh = {
     cancel: 'Cancel',
     failed: 'Could not be read. Try again later.',
     name: { label: 'Name', dialog: 'Change the name', hint: 'The name Takers and your operator see.', saved: 'Saved' },
-    email: { label: 'Email', verified: 'verified', unverified: 'not verified' },
+    email: { label: 'E-mail', verified: 'verified', unverified: 'not verified' },
     password: { label: 'Password', set: 'Set', unset: 'Not set yet', change: 'Change password' },
     identities: { label: 'Linked accounts', linked: '{{provider}} linked', notLinked: '{{provider}} not linked',
       none: 'None' },

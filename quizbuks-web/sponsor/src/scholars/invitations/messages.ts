@@ -8,7 +8,7 @@ import { SPONSOR } from '../../messages'
 const en = {
   invitationsPage: {
     title: 'Takers',
-    description: 'People who answered your quizzes: the prizes they claim, the questions they ask, the notices you send them.',
+    description: 'People who took your quizzes: the prizes they claim, the questions they ask, the notices you send them.',
     intro: 'When a publication\'s "Who can see and answer" is "Only people I invite", you manage its list here.',
     publications: 'Publications for invited people only',
     pubLine: '{{status}} · {{listed}} on the list · {{answered}} answered',
@@ -124,7 +124,7 @@ const zh: typeof en = {
 const ja: typeof en = {
   invitationsPage: {
     title: 'テイカー',
-    description: 'あなたのクイズに答えた人たち：受け取る景品、届いた質問、あなたが送ったお知らせ。',
+    description: 'あなたのクイズに答えた人：受け取る賞品、寄せられた質問、あなたが送るお知らせ。',
     intro: '公開の「見られる人・答えられる人」で「招待した人だけ」を選ぶと、そのリストをここで管理します。',
     publications: '招待した人だけの公開',
     pubLine: '{{status}} · リスト {{listed}} 人 · 回答 {{answered}}',
@@ -132,9 +132,9 @@ const ja: typeof en = {
     empty: '招待した人だけの公開はまだありません。公開するときに「見られる人・答えられる人」で「招待した人だけ」を選ぶと、そのリストをここで管理します。',
     emptyAction: '公開で「招待した人だけ」を選ぶ',
     status: { DRAFT: '下書き', PENDING_REVIEW: '審査中', SCHEDULED: '開始前', LIVE: '実施中', PAUSED: '一時停止',
-      FUNDS_SHORT: '残高不足', ENDED: '終了' },
+      FUNDS_SHORT: '予算不足', ENDED: '終了' },
     until: '{{date}}まで',
-    prize: '景品',
+    prize: '賞品',
     prizesLeft: '{{prize}} 残り {{left}} 個',
     open: '公開を開く',
     sums: { listed: 'リスト', unsent: '未送信', sent: '送信済み', started: '挑戦開始', answered: '回答済み' },

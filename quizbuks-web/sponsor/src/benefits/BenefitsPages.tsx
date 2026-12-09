@@ -158,10 +158,10 @@ export function BenefitsListPage({ filter, search }: { filter: BenefitsFilter; s
         ))}
       </nav>
         {filter === 'catalog' && (
-          <div className="ms-auto flex flex-wrap items-center gap-2">
+          <div className="ms-auto flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <Input type="search" value={q} onChange={(event) => setQ(event.target.value)} maxLength={100}
               aria-label={t('s20.search')} placeholder={t('s20.search')} data-testid="benefit-catalog-search"
-              className="h-[38px] w-60 rounded-full px-3.5" />
+              className="h-[38px] w-full rounded-full px-3.5 sm:w-60" />
             <Select value={kind} onValueChange={(value) => setKind(value as BenefitKind | 'ALL')}>
               <SelectTrigger className="w-40 rounded-full" aria-label={t('s20.kindLabel')} data-testid="benefit-catalog-kind">
                 <SelectValue />

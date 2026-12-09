@@ -351,7 +351,7 @@ describe('the public page (Q119g, board S33)', () => {
     await userEvent.click(await screen.findByTestId('sponsor-page-submit'))
     await waitFor(() => expect(screen.getByTestId('sponsor-page-status')).toHaveAttribute('data-status', 'PENDING'))
     expect(calls('QB_SPONSOR_PAGE_SUBMIT')).toEqual([{ baseRevision: 1 }])
-    expect(await screen.findByTestId('sponsor-page-done')).toHaveTextContent('Sent for review.')
+    expect(await screen.findByTestId('sponsor-page-done')).toHaveTextContent('Submitted for review.')
   })
 
   it('asks to save before sending changes for review', async () => {
