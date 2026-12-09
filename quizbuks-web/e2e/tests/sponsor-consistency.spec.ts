@@ -93,8 +93,8 @@ test.describe('S-5: one figure, one source, on the Sponsor pages (zh)', () => {
     const preview = page.getByTestId('s33-preview')
     await expect(preview.getByTestId('s33-preview-challenge')).toHaveCount(1)
     await expect(preview.getByTestId('s33-preview-challenge')).toContainText(`${base}台地茶和古树茶`)
-    // 「12月15日 10:48 截止」 as the board writes it: to the minute.
-    await expect(preview.getByTestId('s33-preview-challenge')).toContainText(/\d+月\d+日 \d\d:\d\d 截止$/)
+    // P15: a week to go is 「还有 N 天 · 20 学分」 as board S33 writes it (whole days, as the start page counts them).
+    await expect(preview.getByTestId('s33-preview-challenge-when')).toHaveText(/^还有\s[67]\s天\s·\s20\s学分$/)
     await page.goto('/sponsor/publications')
     await expect(page.getByTestId('publication-filter-live-count')).toHaveText('1')
     // S10's draft row (冷泡入门, no condition): what is left does not name 受众.

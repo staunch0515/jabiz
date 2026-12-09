@@ -263,6 +263,9 @@ function Figures({ draft, node, effect, nodeName, achievementName }: {
   const missing = useQuery({ queryKey: [...SKILLS_QUERY, 'gap', draft.treeId, gapNode, gap?.achievement],
     queryFn: () => readNodeGap(draft.treeId, gapNode!, gap!.achievement), enabled: gap !== null && inEffect(gapNode) })
   const statusOf = (status: string) => t(`skills.panel.boundStatus.${status}`, { defaultValue: status })
+  // P15 (S13): nothing to say yet (a new point, not in effect, nothing bound) — no empty box under the award.
+  const gapShown = gap !== null && inEffect(gapNode) && (missing.isPending || missing.data != null)
+  if (own?.litCount == null && !gapShown && (own?.bound.length ?? 0) === 0) return null
   return (
     <div className="bg-background flex flex-col gap-1 rounded-xl p-3 text-sm leading-relaxed" data-testid="skill-figures">
       {own?.litCount != null && (
