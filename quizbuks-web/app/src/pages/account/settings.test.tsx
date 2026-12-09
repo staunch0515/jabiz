@@ -10,6 +10,7 @@ import '../../messages'
 import { BRAND } from '../../qb/brand'
 import { frameServer, json } from '../../test/frameServer'
 import { fixDay } from '../../test/fixedDay'
+import { securityPath } from '../accountPaths'
 import { accountMessages } from './messages'
 import { emphasized, NOTICE_LINES } from './noticeLine'
 
@@ -76,8 +77,9 @@ describe('㉖ Settings', () => {
 describe('㉙ Sign-in and security', () => {
   it('shows where each thing stands and the latest three sign-ins', async () => {
     serve({
-      '/api/auth/oidc/providers': () => json(200, [{ id: 'google', kind: 'google', label: 'Google' },
-        { id: 'line', kind: 'oidc', label: 'LINE' }]),
+      // The labels are the sign-in buttons' words, as application-social.yml has them; the row names the brands (P12).
+      '/api/auth/oidc/providers': () => json(200, [{ id: 'google', kind: 'google', label: '用 Google 继续' },
+        { id: 'line', kind: 'line', label: '用 LINE 继续' }]),
       '/api/auth/mfa': () => json(200, { enrolled: true, pending: false, recoveryCodesLeft: 10, passkeys: 0 }),
       '/api/auth/account/identities': () => json(200, []),
       '/api/auth/account/sessions': () => json(200, { sessions: [
@@ -114,6 +116,24 @@ describe('㉙ Sign-in and security', () => {
     expect(screen.getByTestId('security-all-sign-ins')).toHaveTextContent('全部登录记录')
     expect(screen.getByTestId('security-all-sign-ins')).toHaveAttribute('href', '/account/security/sign-ins')
     await expectAccessible()
+  })
+})
+
+describe('Sign in with other accounts (㉙\'s row; no board of its own)', () => {
+  it('says what it is in the boards\' voice, names the providers by brand, and says when none is linked', async () => {
+    serve({
+      '/api/auth/oidc/providers': () => json(200, [{ id: 'google', kind: 'google', label: '用 Google 继续' },
+        { id: 'line', kind: 'line', label: '用 LINE 继续' }]),
+      '/api/auth/account/identities': () => json(200, []),
+    })
+    window.history.replaceState(null, '', securityPath('identities'))
+    render(<App />)
+    const block = await screen.findByTestId('linked-identities')
+    expect(block).toHaveTextContent('除了密码，也可以用这些账号登录。')
+    expect(block).not.toHaveTextContent('身份提供方')
+    expect(await screen.findByTestId('linked-identities-none')).toHaveTextContent(/^还没有关联。$/)
+    expect(screen.getByTestId('link-google')).toHaveTextContent(/Google$/)
+    expect(screen.getByTestId('link-google')).not.toHaveTextContent('继续')
   })
 })
 

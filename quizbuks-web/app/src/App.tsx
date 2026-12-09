@@ -17,6 +17,7 @@ import {
   Toaster,
   VerifyEmailBanner,
   cn,
+  mailboxOrMailApp,
   useEntryNotices,
 } from '@jabiz/ui'
 import { QueryClientProvider, useQuery } from '@tanstack/react-query'
@@ -624,7 +625,12 @@ function Routes() {
         ? <span data-qb="password-hint" data-testid="signin-password-hint">{tApp('entry.passwordHint')}</span>
         : null) : undefined}
       order={(language) => signInOrder(language, !!unified)} oidcLayout="buttons" emailLink userNameLabel="email"
-      passkey />)
+      // P12 (board ㉞, platform 17zz51): the passkey a pill among the providers' with the board's person-and-key sign,
+      // and 或 between them and the address — after the address in Chinese (Q50), before it in Japanese and English.
+      passkey passkeyIcon="person" orDivider="form"
+      // P12 (board ㉟): the title alone at the top with ✉ in its line, and 打开邮箱 in words for any address — a
+      // known web mail's inbox, else the phone's mail app (none on a computer, where there is no one mailbox).
+      sentStep={{ brand: false, sign: true, mailboxIcon: false, spamAtFoot: true }} mailbox={mailboxOrMailApp} />)
   }
   if (!signedIn) return <Redirect to="/login" />
   return (
