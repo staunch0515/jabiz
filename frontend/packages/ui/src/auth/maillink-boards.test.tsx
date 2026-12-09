@@ -52,7 +52,7 @@ describe('the verification link (QuizBuks boards ㉟g ㉟h)', () => {
     let answer: (r: Response) => void = () => undefined
     vi.mocked(fetch).mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
     window.history.replaceState(null, '', '/auth/verify-email?entry=x&token=t1')
-    const { container } = render(open(<MailLinkPage page="verify-email" brand="Learn" />))
+    const { container } = render(open(<MailLinkPage page="verify-email" brand="Learn" verifiedSign />))
     expect(screen.getByTestId('verify-address-loading')).toBeInTheDocument()
     act(() => answer(json(200, verifyCheck)))
     expect(await screen.findByTestId('verify-address')).toHaveTextContent('new@example.com')
@@ -93,14 +93,18 @@ describe('the verification link (QuizBuks boards ㉟g ㉟h)', () => {
     await expectAccessible(container)
   })
 
-  it('keeps the notice box and the entry\'s frontend by default, and the words of before without an address', async () => {
-    verifyCheck = { passwordRequired: false, ownSession: false }
+  it('keeps the pages of before by default: no address though the check gives it, the notice box, the frontend\'s words',
+    async () => {
+    // The check answers the address (D93); a frontend without `verifiedSign` (QuizBuks S2 ②) keeps `account.verified`.
     window.history.replaceState(null, '', '/auth/verify-email?entry=x&token=t1')
     const { container } = render(open(<MailLinkPage page="verify-email" brand="Learn" />))
+    expect(screen.queryByTestId('verify-address-loading')).toBeNull()
     await waitFor(() => expect(screen.getByTestId('verify-start')).toBeEnabled(), { timeout: 4000 })
     expect(screen.queryByTestId('verify-address')).toBeNull()
     await userEvent.click(screen.getByTestId('verify-start'))
     expect(await screen.findByRole('status')).toHaveTextContent('Your e-mail address is verified.')
+    expect(screen.queryByTestId('verified-address')).toBeNull()
+    expect(container).not.toHaveTextContent('new@example.com')
     expect(container.querySelector('[data-slot="entry-title-icon"]')).toBeNull()
     expect(screen.getByTestId('auth-continue')).toHaveAttribute('href', '/')
     expect(screen.getByTestId('auth-continue')).not.toHaveClass('bg-foreground')

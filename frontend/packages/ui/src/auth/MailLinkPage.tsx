@@ -82,8 +82,10 @@ export interface MailLinkPageBase extends AuthNavigation {
    */
   verifiedPath?: string
   /**
-   * The verified address's page says so with the round ✓ above its title and plain words under it (phase 17zz50,
-   * QuizBuks board ㉟h), as frontends with `titleIcons` show every page; a notice box otherwise (the default).
+   * The verification link's pages as QuizBuks boards ㉟g ㉟h draw them (phase 17zz50): the address the link was mailed
+   * to in bold above the button, and once verified the round ✓ above the title with "<address> is verified" in plain
+   * words (`account.verifiedAsBefore|After`). Without it (the default) the pages stay as before: no address, and
+   * `account.verified` in a notice box, which frontends give words of their own (QuizBuks S2 ②).
    */
   verifiedSign?: boolean
   /** A new password is typed twice (the default); `false` asks for it once (phase 17zz39, QuizBuks board S2 ③). */
@@ -301,7 +303,7 @@ export function VerifyEmailPanel({ link, brand, appearance, confirmPassword, inv
   const notYou = t('account.verifyNotYou')
   const signed = state === 'done' && verifiedSign
   const next = <ContinueTo path={verifiedPath ?? appPath} label={t('account.verifiedNext')} main={signed} />
-  const verifiedWords = address
+  const verifiedWords = signed && address
     // The address in bold, the frontend's words around it (no markup inside the messages).
     ? <>{t('account.verifiedAsBefore')}<b className="break-all" data-testid="verified-address">{address}</b>
       {t('account.verifiedAsAfter')}</>
@@ -317,8 +319,8 @@ export function VerifyEmailPanel({ link, brand, appearance, confirmPassword, inv
       {(state === 'ready' || state === 'checking') && (
         <>
           <div className="flex flex-col gap-2">
-            {address ? <p className="text-base font-bold break-all" data-testid="verify-address">{address}</p>
-              : state === 'checking' && <Skeleton className="h-5 w-3/5" data-testid="verify-address-loading" />}
+            {verifiedSign && (address ? <p className="text-base font-bold break-all" data-testid="verify-address">{address}</p>
+              : state === 'checking' && <Skeleton className="h-5 w-3/5" data-testid="verify-address-loading" />)}
             <p className={text} data-testid="verify-state" data-state={state}>
               {t('account.verifyHint')}
             </p>
