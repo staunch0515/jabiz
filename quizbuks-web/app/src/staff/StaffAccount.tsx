@@ -1,10 +1,9 @@
 import { Button, ConfirmDialog, notify } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Bone, Loading } from '../frame/Placeholder'
 import { APP } from '../messages'
-import { AccountSection } from '../qb/AccountSections'
 import { problemText } from '../qb/problems'
 import { Link } from '../qb/router'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
@@ -20,6 +19,24 @@ import {
 } from './api'
 import './messages'
 import { qrImageUrl } from './qr'
+
+/**
+ * A part of board ㉝: its heading (16 px, extra bold, smaller than the account pages' 20 px) and the line under it 6 px
+ * below, then the part's content.
+ */
+function StaffSection({ title, text, children, testId }: { title: string; text?: ReactNode; children?: ReactNode;
+  testId: string }) {
+  return (
+    <section className="flex flex-col gap-1.5" data-testid={testId}>
+      <h2 className="text-base font-extrabold">{title}</h2>
+      {text}
+      {children}
+    </section>
+  )
+}
+
+/** ㉝'s ink button: the app's solid primary (black; a light pill in the dark appearance). */
+const INK = 'bg-foreground text-background hover:bg-foreground/90'
 
 /** "我在帮忙的店" (㉝): the shop the taker is on the staff of (one at most), the way to its counter, and leaving it. */
 function MyShop() {
@@ -42,16 +59,15 @@ function MyShop() {
   // On no staff the section stays, saying so (board ㉝, its empty line as ⑦c draws it).
   if (!place.data) {
     return (
-      <AccountSection title={t('staff.shops.title')} testId="account-staff">
-        <p className="text-muted-foreground -mt-2 text-sm" data-testid="staff-shop-none">{t('staff.shops.none')}</p>
-      </AccountSection>
+      <StaffSection title={t('staff.shops.title')} testId="account-staff"
+        text={<p className="text-muted-foreground text-[13px]" data-testid="staff-shop-none">{t('staff.shops.none')}</p>} />
     )
   }
   const sponsor = place.data.sponsorCompany ?? t('staff.theSponsor')
   return (
-    <AccountSection title={t('staff.shops.title')} testId="account-staff">
-      <p className="text-muted-foreground -mt-2 text-sm">{t('staff.shops.text')}</p>
-      <div className="flex items-center gap-3" data-testid="staff-shop">
+    <StaffSection title={t('staff.shops.title')} testId="account-staff"
+      text={<p className="text-muted-foreground text-[13px]">{t('staff.shops.text')}</p>}>
+      <div className="mt-3 flex items-center gap-3" data-testid="staff-shop">
         <SponsorPicture avatar={place.data.sponsorAvatar} name={sponsor} />
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-[15px] font-bold" data-testid="staff-shop-name">{sponsor}</span>
@@ -61,7 +77,7 @@ function MyShop() {
             </span>
           )}
         </div>
-        <Button asChild className="h-9 rounded-full px-4 font-bold">
+        <Button asChild className={`h-9 rounded-full px-4 font-bold ${INK}`}>
           <Link to={STAFF_PATH} data-testid="staff-desk-link">{t('staff.shops.openDesk')}</Link>
         </Button>
       </div>
@@ -70,7 +86,7 @@ function MyShop() {
         onConfirm={() => leave.mutateAsync().then(() => undefined)}
         trigger={<Button type="button" variant="outline" className="h-11 w-full rounded-full font-bold"
           disabled={leave.isPending} data-testid="staff-leave">{t('staff.shops.leave')}</Button>} />
-    </AccountSection>
+    </StaffSection>
   )
 }
 
@@ -94,12 +110,12 @@ function MyStaffCode() {
     }
   }
   return (
-    <AccountSection title={t('staff.myCode.title')} testId="account-my-id">
-      <p className="text-muted-foreground -mt-2 text-sm">{t('staff.myCode.text')}</p>
+    <StaffSection title={t('staff.myCode.title')} testId="account-my-id"
+      text={<p className="text-muted-foreground text-[13px]">{t('staff.myCode.text')}</p>}>
       {code.isError ? (
         <p role="alert" className="text-destructive text-sm">{problemText(code.error)}</p>
       ) : (
-        <div className="flex flex-col items-center gap-2 py-2">
+        <div className="mt-1.5 flex flex-col items-center gap-2.5">
           {image.data ? (
             // Its own light background: it stays scannable in the dark appearance.
             <img src={image.data} alt={t('staff.myCode.alt')} width={160} height={160} className="rounded-xl"
@@ -107,22 +123,20 @@ function MyStaffCode() {
           ) : (
             <Loading><Bone.Media className="aspect-square w-40 rounded-xl" /></Loading>
           )}
-          <span className="text-muted-foreground text-[13px]">{t('staff.myCode.qrLabel')}</span>
           {code.data && (
-            <div className="flex items-center gap-3">
-              <code className="font-mono text-lg font-extrabold tracking-wide select-all" data-testid="my-id">
+            <div className="flex items-center gap-2.5">
+              <code className="text-lg font-extrabold select-all" data-testid="my-id">
                 {code.data}
               </code>
               <Button type="button" variant="outline" className="h-[30px] rounded-full px-3 text-[13px]"
                 data-testid="my-id-copy" onClick={() => void copy()}>
-                <Copy aria-hidden />
                 {t('staff.myCode.copy')}
               </Button>
             </div>
           )}
         </div>
       )}
-    </AccountSection>
+    </StaffSection>
   )
 }
 
@@ -135,7 +149,7 @@ export function StaffAccount() {
   return (
     <>
       <MyShop />
-      {!place.isPending && <hr className="border-border -mx-4" data-testid="staff-divider" />}
+      {!place.isPending && <hr className="border-border mx-[-2px]" data-testid="staff-divider" />}
       <MyStaffCode />
     </>
   )

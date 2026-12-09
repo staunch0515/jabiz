@@ -305,6 +305,8 @@ describe('the Kudos page (T1, boards ⑯ ⑯b)', () => {
       expect(await within(page).findByTestId('wallet-method-sub')).toHaveTextContent('还没开通，开通后才能转到银行')
       expect(within(page).getByTestId('wallet-method')).toHaveAttribute('href', '/wallet/payout')
       expect(await within(page).findByTestId('ledger-empty')).toHaveTextContent('还没有记录，答题合格就有。')
+      // ⑯b: no records at all, no 全部 / 奖励 / 转出 to choose between.
+      expect(within(page).queryByTestId('ledger-show')).toBeNull()
       await expectAccessible()
     } finally {
       await i18n.changeLanguage('en')

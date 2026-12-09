@@ -156,6 +156,8 @@ describe('the profile (⑮)', () => {
     server()
     const page = await open()
     const numbers = within(page).getByTestId('profile-numbers')
+    // ⑮e: a 16 px corner, written out (the brand's theme steps are square).
+    expect(numbers).toHaveClass('rounded-[16px]')
     await waitFor(() => expect(within(numbers).getAllByRole('link').map((link) => link.textContent)).toEqual(
       ['32答过', '24合格', '27技能点亮', '5成就']))
     expect(within(numbers).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(

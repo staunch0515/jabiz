@@ -195,6 +195,8 @@ describe('certificates (Q77, F-S5b)', () => {
     expect(pub).toHaveTextContent('公开成就')
     expect(pub).toHaveTextContent('别人能通过链接看到你的名字和成就，看不到分数和邮箱')
     expect(screen.getByTestId('certificates-page-on')).toBeChecked()
+    // ⑲b: the row's switch is 52 × 30 (the platform's is smaller).
+    expect(screen.getByTestId('certificates-page-on')).toHaveClass('h-[30px]', 'w-[52px]')
     expect(screen.getByTestId('certificates-page-url')).toHaveTextContent(/^[^/]+\/u\/zhangsan$/)
     expect(screen.getByTestId('certificates-page-copy')).toHaveTextContent('复制')
     expect(screen.getByTestId('certificates-handle-edit')).toHaveTextContent('改地址')

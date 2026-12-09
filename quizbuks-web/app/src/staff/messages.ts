@@ -68,7 +68,6 @@ const en = {
     myCode: {
       title: 'Let a shop owner add you to their staff',
       text: 'Show the owner this code, or send them the number',
-      qrLabel: 'Staff code',
       alt: 'Your staff code as a QR code',
       copy: 'Copy',
       copied: 'Your staff number is copied.',
@@ -143,7 +142,6 @@ const zh: typeof en = {
     myCode: {
       title: '让店主加你为店员',
       text: '给店主看这个码，或把编号发给店主',
-      qrLabel: '店员码',
       alt: '你的店员码二维码',
       copy: '复制',
       copied: '编号已复制。',
@@ -218,7 +216,6 @@ const ja: typeof en = {
     myCode: {
       title: '店主にスタッフとして追加してもらう',
       text: '店主にこのコードを見せるか、番号を送ってください',
-      qrLabel: 'スタッフコード',
       alt: 'あなたのスタッフコードの QR コード',
       copy: 'コピー',
       copied: '番号をコピーしました。',

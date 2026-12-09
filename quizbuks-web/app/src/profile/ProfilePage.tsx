@@ -472,7 +472,7 @@ export function ProfilePage() {
           data-testid="profile-name">{name}</h1>
         {meta && <span className="text-muted-foreground text-sm" data-testid="profile-meta">{meta}</span>}
       </div>
-      <nav aria-label={t('profile.numbersLabel')} className="border-border mt-3.5 grid grid-cols-4 rounded-2xl border"
+      <nav aria-label={t('profile.numbersLabel')} className="border-border mt-3.5 grid grid-cols-4 rounded-[16px] border"
         data-testid="profile-numbers">
         <Figure first to="/history" value={data.answered} label={t('profile.numbers.answered')} testId="profile-number-answered" />
         <Figure to={FINISHED_PATH} value={data.passed} label={t('profile.numbers.passed')} tone="primary"
