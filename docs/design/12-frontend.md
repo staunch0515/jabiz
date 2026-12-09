@@ -551,6 +551,10 @@ jabizApp {
   登录页（`SignInForm`）据此直接到"继续"的密码一步（没有"继续"的入口填好用户名）；重设照旧不开会话（D36 第 5 条），缺省照旧是提示框；
   句子中的提供方名按 `kind` 取品牌名（Google / Apple / Facebook / LINE，`oidcProviderName`），其他取 `label`（按钮上的"用 Google 继续"不进句子）；
   通行密钥确认页的按钮只有文字；重设链接用不了时"发送链接"是整行的描边按钮。
+  17zz51（QuizBuks 画板 ㉞ ㉟ ㉙）：登录的 `orDivider="form"` 把"或"画在地址（或密码）表单与它前后的方式之间，通行密钥也算，只此一条（提供方不画自己的分隔），相邻的提供方与通行密钥是一组等距的按钮（缺省照旧）；`passkeyIcon="person"` 通行密钥按钮为带钥匙的人；
+  "继续"之后的发出页 `sentStep`：`brand: false` 手机与平板（`lg` 以下）不画标志与名字一行（`EntryLayout` 的 `brandOnPhone`，名字仍是读屏的 h1，宽屏照旧），`sign` 在标题行画 ✉（`titleIconInline` 也用于 `mail`），`mailboxIcon: false` "打开邮箱"只有文字，`spamAtFoot` 把"没收到？看看垃圾邮件"放在页底（`MailSent` 的 `spamAtFoot`：该行带 `data-slot="entry-foot"`，开放外观的那一栏在 `lg` 以下随之填满页面）；
+  `LinkedIdentities` 的句子与按钮用 `oidcProviderName`（"关联 Google"，不用登录按钮的 `label`），它的轮廓按钮在暗色下同入口页一样不填底色（17zz49）；
+  `mailboxOrMailApp` 作为 `mailbox`：已知的网页邮箱照旧，否则手机上开邮件 App（iPhone `message://`，Android `APP_EMAIL` 的 intent，`mailAppUrl`），电脑上不显示；App 的链接在本页打开。
   验证页打开即检查链接（不用掉），不能用的当即说明；没有会话时向本浏览器的标签页要会话、取得后在其中自己用掉链接（D89：验证令牌不离开本页，只发绑定公钥的证明；不是选项，`admin` 与会话在设备上的入口不参与）。
 
 ### 14.3 更多的呈现选项（17zz42，QuizBuks 画板 S1a、S1b、S2）
