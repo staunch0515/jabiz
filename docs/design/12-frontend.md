@@ -543,7 +543,7 @@ jabizApp {
 - **登录**（`SignInForm`）：`passkeyHint` 通行密钥按钮下的一行说明。
 - **邮件链接页**（`MailLinkPage`）：`confirmPassword={false}`（设新密码与接受邀请只输一次；重设时地址写在说明句中）；`otherAddress={false}`（加入时没有"用别的邮箱"）；
   `invalidLink="signIn"`（不能用的链接只说明原因并给"回到登录"，不放重寄表单）；`notMe`（邮件登录页"不是我"，回到登录）。验证成功的标题与按钮为 `account.verifiedTitle` / `verifiedNext`，应用可以覆盖。
-  17zz50（QuizBuks 画板 ㉟e ㉟g ㉟h ㉟j ㉟k ㉟l ㉟m）：验证邮箱的页面加粗显示链接的地址（D93；检查前为灰条），按钮为主按钮，`account.verifyNotYou`（缺省空）不为空时写在页底；
+  17zz50（QuizBuks 画板 ㉟e ㉟g ㉟h ㉟j ㉟k ㉟l ㉟m）：验证邮箱的页面在 `verifiedSign` 时加粗显示链接的地址（D93；检查前为灰条；缺省不显示，确认后照旧是 `account.verified`，如发起方 S2 ②），按钮为主按钮，`account.verifyNotYou`（缺省空）不为空时写在页底；
   `verifiedPath` 是确认后按钮的去处（缺省入口的 `app-path`），`verifiedSign` 让确认后的一页在标题上方画 ✓、平文一句（`account.verifiedAsBefore` 地址 `verifiedAsAfter`）、主按钮，缺省照旧是提示框；
   `titleIcons` 在 `look="open"` 中也画（以前只在卡片样式中）。链接登录按下后整块换成"正在登录…"、地址与三条灰条；第三方登录的回调同为三条灰条；
   句子中的提供方名按 `kind` 取品牌名（Google / Apple / Facebook / LINE，`oidcProviderName`），其他取 `label`（按钮上的"用 Google 继续"不进句子）；
