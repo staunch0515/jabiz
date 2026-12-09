@@ -53,6 +53,8 @@ describe('what the staff member handed over (boards ㊼ ㊼b ㊼c)', () => {
     expect(screen.getByTestId('staff-handled-zone')).toHaveTextContent('按日本时间计算')
     expect(within(screen.getByTestId('staff-handled-period')).getAllByRole('radio').map((r) => r.textContent))
       .toEqual(['今天', '7 天', '本月', '全部'])
+    // ㊼: the switch spans the column in four equal parts.
+    expect(screen.getByTestId('staff-handled-period')).toHaveClass('w-full', 'auto-cols-fr')
     // No "show more", no button to the code.
     expect(screen.queryByTestId('staff-handled-more')).toBeNull()
     expect(screen.queryByTestId('staff-handled-code')).toBeNull()

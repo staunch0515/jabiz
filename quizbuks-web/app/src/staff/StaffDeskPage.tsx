@@ -93,12 +93,14 @@ function CodeTab() {
       {image.data && link ? (
         // The image carries its own light background: it stays scannable in the dark appearance. The link rides on
         // it for the end-to-end tests, which open it as a Taker's camera would.
-        <img src={image.data} alt={t('staff.desk.codeAlt')} width={280} height={280} className="rounded-2xl"
+        // ㊱: framed as the board draws it, a box of 16 px corners with the boards' outline line.
+        <img src={image.data} alt={t('staff.desk.codeAlt')} width={280} height={280}
+          className="rounded-[16px] border border-(--qb-outline)"
           data-link={link} data-testid="staff-code-image" />
       ) : image.isError ? (
         <p role="alert" className="text-destructive text-sm">{t('staff.desk.qrFailed')}</p>
       ) : (
-        <Loading><Bone.Media className="aspect-square w-[280px] rounded-2xl" /></Loading>
+        <Loading><Bone.Media className="aspect-square w-[280px] rounded-[16px]" /></Loading>
       )}
       <p className="mt-2 text-lg leading-6 font-extrabold" data-testid="staff-code-ask">{t('staff.desk.codeAsk')}</p>
       <p className="text-muted-foreground text-sm">{t('staff.desk.codeDirect')}</p>

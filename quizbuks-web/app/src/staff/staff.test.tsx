@@ -76,6 +76,8 @@ describe('the counter (board ㊱)', () => {
     const image = await within(code).findByTestId('staff-code-image')
     expect(image).toHaveAttribute('data-link', `${window.location.origin}/redeem/staff-key-1`)
     expect(image).toHaveAttribute('width', '280')
+    // ㊱: framed as the board, 16 px corners and the outline line.
+    expect(image).toHaveClass('rounded-[16px]', 'border-(--qb-outline)')
     expect(code).toHaveTextContent('请学者用"扫码"扫这个码扫了就直接领取，不用你再点确认。码每分钟自动更新，截图无效。')
     expect(code).not.toHaveTextContent('/redeem/')
     expect(processCalls('QB_STAFF_REDEEM_CODE_ISSUE')).toEqual([{}])
