@@ -3305,6 +3305,7 @@ OneDesk 可以把数据留在本人的工作区，需求方 2026-11-30 定个人
 ## D93 验证邮箱的链接也答地址
 
 **日期**：2026-12-09（QuizBuks 画板 ㉟g `VerifyEmail` 与 ㉟h `VerifyEmailDone`，原型 `1JTTSLyfTm81D6mgTVG5V1` v197）。**推广 D86 第 1 条**到验证邮箱的链接；不取代任何决策。
+**确认**：需求方 2026-12-09 确认（经主会话转达）。
 
 **背景**：画板上验证邮箱的页面加粗写着链接寄往的地址，确认后写"以后用 该地址 登录"。D86 让登录、开户、加入与重设密码的链接的 `check` 答地址，验证邮箱的 `check` 只答 `{passwordRequired, ownSession}`。
 
@@ -3312,7 +3313,7 @@ OneDesk 可以把数据留在本人的工作区，需求方 2026-11-30 定个人
 1. `POST /api/auth/verify-email/check` 与 `POST /api/auth/account/verify-email/check` 的答复加 `email`：令牌寄往的地址（`SPONSOR_EMAIL_VERIFY_CHECK` 的输出，`@Sensitive(returned = true)`，`toString` 遮蔽；试运行不写记录）。
    理由与 D86 第 1 条相同：持有令牌的人能读该邮箱，邮件本身就写着地址。
 2. 无效的链接照旧 422 `TOKEN_INVALID`，不带地址（与重设密码的失效链接相同，D86 第 2 条只对登录链接）。
-3. 页面（`MailLinkPage` 的 `verify-email`）在检查之前以灰条占位，答复中有地址时加粗显示；确认后的一句带地址。没有地址（旧服务器）时照旧。
+3. 页面（`MailLinkPage` 的 `verify-email`）在前端声明 `verifiedSign` 时显示地址：检查之前以灰条占位，答复中有地址时加粗显示，确认后的一句带地址。没有声明的前端（如发起方 S2 ②）与没有地址（旧服务器）时照旧，确认后的文字仍是前端自己的 `account.verified`。
 
 **未采用**：
 - 页面从会话中读地址：链接常在没有会话的浏览器里打开，且被换邮箱的人可能未登录。
