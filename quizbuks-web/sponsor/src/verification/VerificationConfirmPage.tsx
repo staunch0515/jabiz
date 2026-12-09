@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
-import { problemText } from '../qb/problems'
+import { generalProblem, problemText } from '../qb/problems'
 import { Link } from '../qb/router'
 import { confirmVerification, VERIFICATION_PATH, VERIFICATION_QUERY } from './api'
 import './messages'
@@ -32,7 +32,7 @@ export function VerificationConfirmPage({ search }: { search: string }) {
   }, [token, confirm])
 
   const back = (
-    <Button asChild variant="outline" className="self-start">
+    <Button asChild variant="outline" className="self-start rounded-full">
       <Link to={VERIFICATION_PATH} data-testid="verification-confirm-back">{t('verification.back')}</Link>
     </Button>
   )
@@ -49,7 +49,10 @@ export function VerificationConfirmPage({ search }: { search: string }) {
       ) : confirm.isError ? (
         <Alert variant="destructive" data-testid="verification-confirm-failed">
           <AlertTitle>{t('verification.confirmFailed')}</AlertTitle>
-          <AlertDescription>{problemText(confirm.error)}</AlertDescription>
+          {/* The server's own reason only (已用过… 请在企业认证页重新发送链接), not the platform's general line before it. */}
+          <AlertDescription data-testid="verification-confirm-reason">
+            {generalProblem(confirm.error, []) ?? problemText(confirm.error)}
+          </AlertDescription>
         </Alert>
       ) : (
         <p role="status" className="text-sm" data-testid="verification-confirmed">{t('verification.confirmed')}</p>

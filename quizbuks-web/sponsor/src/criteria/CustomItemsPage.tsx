@@ -413,7 +413,7 @@ function ItemForm({ draft, setDraft, item, company, onSaved }: { draft: Draft; s
       )}
       <div className="bg-background flex flex-wrap items-start gap-3.5 rounded-xl p-3" data-testid="custom-item-preview">
         {/* The board's phone: the very control Takers answer with (qb/CustomItemQuestion), tried without saving. */}
-        <div className="border-foreground bg-card flex w-[200px] flex-none flex-col gap-1.5 overflow-hidden rounded-[20px] border-[6px] py-3"
+        <div className="border-qb-device-frame bg-card flex w-[200px] flex-none flex-col gap-1.5 overflow-hidden rounded-[20px] border-[6px] py-3"
           role="group" aria-label={t('customItems.preview')} lang={current}>
           <span className="text-muted-foreground px-3 text-[10px]">{t('customItems.previewAsks', { company })}</span>
           <div className="[zoom:0.75]">

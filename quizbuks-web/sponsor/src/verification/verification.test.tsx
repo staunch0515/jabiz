@@ -160,10 +160,15 @@ describe('the company verification (F-M3)', () => {
   })
 
   it('says when the link cannot be used', async () => {
-    server({ confirm: () => json(422, { violations: [{ field: 'token', ruleCode: 'QB_VERIFICATION_LINK_INVALID',
-      message: 'This link cannot be used.' }] }) })
+    server({ confirm: () => json(422, { detail: 'The link is invalid, expired or already used.',
+      violations: [{ field: 'token', ruleCode: 'QB_VERIFICATION_LINK_INVALID',
+        message: 'This link cannot be used: used, expired or replaced. Send a new link from the verification page.' }] }) })
     window.history.replaceState(null, '', `${VERIFICATION_CONFIRM_PATH}?token=old`)
     render(<App />)
     expect(await screen.findByTestId('verification-confirm-failed')).toBeInTheDocument()
+    // The server's own reason only, not the general line before it.
+    expect(screen.getByTestId('verification-confirm-reason')).toHaveTextContent(
+      /^This link cannot be used: used, expired or replaced\. Send a new link from the verification page\.$/)
+    expect(screen.getByTestId('verification-confirm-back')).toHaveClass('rounded-full')
   })
 })

@@ -480,7 +480,7 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
 
         <main aria-label={place.screen === 'questions' && question ? t('previewPage.screen.question', { no: question.no })
           : undefined} className="flex flex-[1_1_380px] flex-col items-center gap-3.5">
-          <div className={cn('bg-background flex max-w-full flex-col overflow-hidden rounded-[40px] border-[10px] border-foreground shadow-xl',
+          <div className={cn('bg-background flex max-w-full flex-col overflow-hidden rounded-[40px] border-[10px] border-qb-device-frame shadow-xl',
             tablet ? 'w-[720px]' : 'w-[360px]')} data-testid="preview-frame" data-screen={place.screen}
             data-device={tablet ? 'tablet' : 'phone'} lang={language ?? undefined}>
             {place.screen === 'home' && (
@@ -610,7 +610,13 @@ function PreviewPlaceholder() {
           {[0, 1, 2, 3, 4].map((i) => <Bar key={i} width={i % 2 ? '55%' : '75%'} className="h-4" />)}
         </div>
         <div className="flex flex-[1_1_380px] justify-center">
-          <Block className="h-[640px] w-[360px] max-w-full rounded-[40px]" />
+          <div className="bg-background border-qb-device-frame flex h-[640px] w-[360px] max-w-full flex-col gap-3 rounded-[40px]
+            border-[10px] p-5" data-testid="preview-placeholder-phone">
+            <Bar width="60%" className="h-4" />
+            <Block className="aspect-video w-full rounded-xl" />
+            <Bar width="85%" />
+            <Bar width="65%" />
+          </div>
         </div>
         <div className="flex flex-[0_1_300px] flex-col gap-3 max-lg:basis-full">
           <Bar width="60%" className="h-5" />
