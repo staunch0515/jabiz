@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { accessibleInBoth, address, expect, expectAccessible, linkIn, mailHtml, mailsTo, mailTo, prepareQuizbuks, setAppearance, setDark, signIn, test, verifiedUser } from './support'
+import { boardShot } from './boards'
 import { taker } from './play'
 
 /*
@@ -14,14 +15,12 @@ test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
 })
 
-/** A screenshot kept in the test's output folder under the name of the pull request's table, and attached. */
+/** A screenshot kept under the name of the pull request's table, light and dark (`boardShot`), and attached. */
 async function shot(page: Page, name: string, file: string, fullPage = false) {
   // The grey placeholders gone and the transitions over before the picture.
   await expect(page.locator('[data-testid$="-loading"]')).toHaveCount(0)
   await page.waitForTimeout(400)
-  const path = test.info().outputPath(file)
-  await page.screenshot({ path, fullPage })
-  await test.info().attach(name, { path, contentType: 'image/png' })
+  await boardShot(page, name, file, { fullPage })
 }
 
 const DAY = 86_400_000
