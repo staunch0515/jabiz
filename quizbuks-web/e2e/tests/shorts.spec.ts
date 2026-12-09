@@ -600,13 +600,106 @@ test.describe('the boards at 390 px, in Chinese (screenshots for the pull reques
     await current.getByTestId('shorts-more').click()
     await expect(menu).toBeVisible()
     await expect(menu.getByTestId('shorts-menu-speed-refused')).toBeVisible()
-    await menu.getByTestId('shorts-menu-captions').click()
+    // Asked as the menu opens: no captions, said before any tap.
     await expect(menu.getByTestId('shorts-menu-captions')).toBeDisabled()
     await expect(menu.getByTestId('shorts-menu-no-captions')).toHaveText('这个视频没有字幕')
     await expect(menu.getByTestId('shorts-menu-other-site-next')).toHaveCount(0)
     await expectAccessible(page, 'app video mode, the menu of a limited player')
     await page.waitForTimeout(600)
     await shot(page, '⑤e 不能调倍速、没有字幕', 'ShortsMenuLimited-390.png')
+  })
+})
+
+/** A real finger on a touch screen (Chrome's touch events, which the page also gets as pointer events). */
+async function touchSession(page: Page) {
+  const cdp = await page.context().newCDPSession(page)
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y: number) => cdp.send('Input.dispatchTouchEvent', {
+    type, touchPoints: type === 'touchEnd' ? [] : [{ x: 195, y, id: 1 }] })
+  return {
+    /** Down at `from`, `dy` px in `steps` moves `ms` apart; lifted unless `hold`. */
+    async drag(dy: number, { from = 560, steps = 10, ms = 16, hold = false } = {}) {
+      await touch('touchStart', from)
+      for (let step = 1; step <= steps; step++) {
+        await touch('touchMove', from + (dy * step) / steps)
+        await page.waitForTimeout(ms)
+      }
+      if (!hold) await touch('touchEnd', from + dy)
+    },
+    async lift(y: number) {
+      await touch('touchEnd', y)
+    },
+  }
+}
+
+test.describe('the video mode under a finger (boards ⑤b, ⑤c)', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('half way up the next page is drawn whole; a fifth or a flick turns, less goes back; a tap is not a drag', async ({ page, request }) => {
+    test.setTimeout(180_000)
+    await videoServer(page)
+    const sponsor = await fundedSponsor(request)
+    const base = unique('Touch run ')
+    const later = await shortsPublication(request, sponsor, `${base} two`, SECOND_VIDEO_FILE, false)
+    const first = await shortsPublication(request, sponsor, `${base} one`, VIDEO_FILE, false)
+    const me = await taker(request, 'Touch')
+    await untilLive(request, me.token, later)
+    await untilLive(request, me.token, first)
+    await signIn(page, '/taker/', me.email)
+    await expect(page.getByTestId('home')).toBeVisible()
+    await page.goto(`/taker/?q=${encodeURIComponent(base)}&video=${first}`)
+    const viewer = page.getByTestId('shorts-viewer')
+    const current = viewer.locator('[data-current]')
+    await expect(current).toHaveAttribute('data-publication', first)
+    const video = page.getByTestId('video-stage-file')
+    await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.duration > 0)).toBe(true)
+    const finger = await touchSession(page)
+
+    // ⑤b: pulled up 380 px and held: both pages follow the finger, the next one drawn whole (its keys, Sponsor, name,
+    // reward and start) with its picture, no blank and no spinner; the one shown still plays.
+    await finger.drag(-380, { from: 700, hold: true })
+    await expect(page.getByTestId('shorts-screens')).toHaveAttribute('data-dragging', 'true')
+    const next = viewer.locator(`[data-testid="shorts-screen"][data-publication="${later}"]`)
+    const nextBox = (await next.boundingBox())!
+    expect(Math.round(nextBox.y), 'the next page has come up with the finger').toBeLessThan(844 - 300)
+    expect(Math.round(nextBox.y)).toBeGreaterThan(844 - 460)
+    for (const id of ['shorts-back', 'shorts-more', 'shorts-name', 'shorts-reward', 'shorts-start']) {
+      await expect(next.getByTestId(id)).toHaveCount(1)
+    }
+    await expect(next.getByTestId('shorts-name')).toHaveText(`${base} two`)
+    await expect(next.locator('[role="progressbar"], .animate-spin')).toHaveCount(0)
+    expect(await video.evaluate((element: HTMLVideoElement) => element.paused), 'the page shown plays on').toBe(false)
+    await finger.lift(320)
+    await expect(current).toHaveAttribute('data-publication', later)
+    await expect(current).toBeInViewport({ ratio: 0.95 })
+    await expect(video).toHaveAttribute('src', SECOND_VIDEO_FILE)
+
+    // ⑤c rule 3: less than a fifth, slowly: back where it was.
+    await finger.drag(120, { from: 300, steps: 20, ms: 30 })
+    await expect(current).toHaveAttribute('data-publication', later)
+    await expect(current).toBeInViewport({ ratio: 0.95 })
+    // A quick flick, however short, turns the page (down: the one before).
+    await finger.drag(80, { from: 300, steps: 2, ms: 8 })
+    await expect(current).toHaveAttribute('data-publication', first)
+    await expect(current).toBeInViewport({ ratio: 0.95 })
+
+    // ⑤c rule 8: a move under 6 px is a tap: the keys hide, and stay hidden on the next page (rule 7).
+    await finger.drag(4, { from: 200, steps: 2 })
+    await expect(current.getByTestId('shorts-keys')).toHaveAttribute('data-hidden', 'true')
+    await finger.drag(-300, { from: 650 })
+    await expect(current).toHaveAttribute('data-publication', later)
+    await expect(current.getByTestId('shorts-keys')).toHaveAttribute('data-hidden', 'true')
+    await finger.drag(4, { from: 200, steps: 2 })
+    await expect(current.getByTestId('shorts-keys')).not.toHaveAttribute('data-hidden')
+    // A drag that starts on a key turns the page and does not press it.
+    const start = (await current.getByTestId('shorts-start').boundingBox())!
+    await finger.drag(300, { from: Math.round(start.y + start.height / 2) })
+    await expect(current).toHaveAttribute('data-publication', first)
+    await expect(page).not.toHaveURL(/\/taker\/p\//)
+
+    // ⑤c rule 5: the first one pulled down past a fifth goes back to the home.
+    await finger.drag(300, { from: 250 })
+    await expect(viewer).toHaveCount(0)
+    await expect(page.getByTestId('home')).toBeVisible()
   })
 })
 

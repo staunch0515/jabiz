@@ -1,18 +1,21 @@
 import { useAuth } from '@jabiz/client'
 import { Button, cn, Label, Sheet, SheetContent, SheetDescription, SheetTitle, Switch } from '@jabiz/ui'
 import { Ban, Captions as CaptionsIcon, CirclePlay, EyeOff, Flag, Newspaper } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import type { FeedCard } from '../qb/play'
-import { chosenCaptions, setCaptions, setRate, SPEEDS, useStageTime } from '../video/stage'
+import { askCaptions, chosenCaptions, setCaptions, setRate, SPEEDS, useStageTime } from '../video/stage'
 import { speedLabel } from './Controls'
 import { otherSite } from './site'
 
+// Board ⑤'s corners are written out: the brand's theme squares its radius steps (Q34; Q113 §9.1 writes them per page).
 /** A row of the menu that does something (board ⑤: 54 px, its icon and text at the start). */
 const ROW = 'h-[54px] w-full justify-start gap-4 rounded-none px-5 has-[>svg]:px-5 text-base font-normal [&_svg]:size-[22px]'
 /** A row with a switch at the end. */
 const LINE = 'flex min-h-[54px] items-center gap-4 px-5 py-1.5'
+/** Board ⑤'s switch: 48 by 28, its knob 22 (the platform's is smaller). */
+const SWITCH = 'h-7 w-12 border-0 px-[3px] [&>span]:size-[22px]'
 /** How far down a swipe on the card closes it. */
 const SWIPE_CLOSE = 60
 
@@ -54,12 +57,16 @@ export function ShortsMenu({ card, player, open, onOpenChange, autoNext, onAutoN
     onOpenChange(false)
     then()
   }
+  // Board ⑤e: whether the player has captions at all is asked as the menu opens.
+  useEffect(() => {
+    if (open && mine) askCaptions()
+  }, [open, mine])
   // Board ⑤: no title and no ×: a swipe down on the card, a tap outside or Escape closes it.
   const swipeFrom = useRef<number | null>(null)
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom" showCloseButton={false}
-        className="dark bg-popover text-popover-foreground inset-x-2 bottom-[max(env(safe-area-inset-bottom),0.5rem)] mx-auto max-w-[584px] gap-0 rounded-3xl border-0 border-t-0 pt-[18px] pb-2.5"
+        className="dark bg-popover text-popover-foreground inset-x-2 bottom-[max(env(safe-area-inset-bottom),0.5rem)] mx-auto max-w-[584px] gap-0 rounded-[24px] border-0 border-t-0 pt-[18px] pb-2.5"
         onPointerDown={(event) => { swipeFrom.current = event.clientY }}
         onPointerUp={(event) => {
           const from = swipeFrom.current
@@ -71,11 +78,11 @@ export function ShortsMenu({ card, player, open, onOpenChange, autoNext, onAutoN
         <SheetTitle className="sr-only">{t('shorts.more')}</SheetTitle>
         <SheetDescription className="sr-only">{card.name}</SheetDescription>
         {speedOff ? (
-          <p className="bg-muted text-muted-foreground mx-[18px] mb-2 flex h-[42px] items-center justify-center rounded-xl px-3 text-center text-sm"
+          <p className="bg-muted text-muted-foreground mx-[18px] mb-2 flex h-[42px] items-center justify-center rounded-[12px] px-3 text-center text-sm"
             data-testid="shorts-menu-speed-refused">{t('shorts.menu.speedRefused')}</p>
         ) : (
           <div role="radiogroup" aria-label={t('shorts.menu.speeds')}
-            className="bg-muted mx-[18px] mb-2 grid grid-cols-5 rounded-xl p-[3px]">
+            className="bg-muted mx-[18px] mb-2 grid grid-cols-5 rounded-[12px] p-[3px]">
             {SPEEDS.map((speed) => {
               const checked = Math.abs(rate - speed) < 1e-6
               return (
@@ -94,7 +101,7 @@ export function ShortsMenu({ card, player, open, onOpenChange, autoNext, onAutoN
             {t('shorts.menu.captions')}
             {captionsOff && <span className="text-muted-foreground text-[13px]" data-testid="shorts-menu-no-captions">{t('shorts.menu.noCaptions')}</span>}
           </Label>
-          <Switch id={`${id}-captions`} checked={captionsOn} disabled={captionsOff}
+          <Switch id={`${id}-captions`} className={SWITCH} checked={captionsOn} disabled={captionsOff}
             onCheckedChange={(on) => { setCaptions(on, i18n.language); switched((n) => n + 1) }} data-testid="shorts-menu-captions" />
         </div>
         <div className={LINE}>
@@ -105,7 +112,7 @@ export function ShortsMenu({ card, player, open, onOpenChange, autoNext, onAutoN
               <span className="text-muted-foreground text-[13px]" data-testid="shorts-menu-other-site-next">{t('shorts.menu.otherSiteNext')}</span>
             )}
           </Label>
-          <Switch id={`${id}-auto-next`} checked={autoNext} onCheckedChange={onAutoNext} data-testid="shorts-menu-auto-next" />
+          <Switch id={`${id}-auto-next`} className={SWITCH} checked={autoNext} onCheckedChange={onAutoNext} data-testid="shorts-menu-auto-next" />
         </div>
         <Button type="button" variant="ghost" className={ROW} onClick={act(onPublication)} data-testid="shorts-menu-publication">
           <Newspaper aria-hidden className="size-[22px]" />

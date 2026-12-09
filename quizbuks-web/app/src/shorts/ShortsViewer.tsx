@@ -16,7 +16,7 @@ import { Link, navigate } from '../qb/router'
 import { prefersStillVideo, trackable, videoKind } from '../qb/video'
 import { useVideoFailed, videoFailed } from '../qb/videoFailures'
 import { formatKudos } from '../qb/kudos'
-import { RewardText } from '../qb/view/FeedCard'
+import { GainMark, gainsOf, RewardText } from '../qb/view/FeedCard'
 import { LazyImage } from '../qb/view/LazyImage'
 import { QBVIEW } from '../qb/view/messages'
 import { VideoPlayer } from '../qb/view/VideoPlayer'
@@ -40,10 +40,10 @@ export type ShortsBlockKind = 'PUBLICATION' | 'SPONSOR'
 const AROUND = 2
 
 /** The round keys at the top (board ⑤: 44px, on a translucent black). */
-const TOP_KEY = 'size-11 rounded-full bg-black/40 text-white backdrop-blur-sm hover:bg-black/60 hover:text-white'
+const TOP_KEY = 'size-11 rounded-full bg-black/50 text-white backdrop-blur-sm hover:bg-black/60 hover:text-white'
 /** The main key of the foot (board ⑤: white, "开始挑战"), and its outlined form ("合格 45/50"). */
-const MAIN_KEY = 'h-10 shrink-0 rounded-full bg-white px-4 text-[15px] font-bold text-black hover:bg-white/90'
-const OUTLINED_KEY = 'h-10 shrink-0 rounded-full border border-white/70 bg-transparent px-4 text-[15px] font-bold text-white hover:bg-white/10 hover:text-white'
+const MAIN_KEY = 'h-10 shrink-0 rounded-full bg-white px-[18px] text-[15px] font-bold text-black hover:bg-white/90'
+const OUTLINED_KEY = 'h-10 shrink-0 rounded-full border border-white/50 bg-transparent px-3.5 text-sm font-bold text-white hover:bg-white/10 hover:text-white'
 
 /** The server's time, again each half minute (the "… left" under the Sponsor; whether an attempt is still in time). */
 function useServerClock(): number {
@@ -433,6 +433,7 @@ export function ShortsViewer({ cards, startId, onClose, onDetails, onBlocked, ex
               const progress = cardProgress(card, new Date(now))
               const left = remaining(card.endAt, now)
               const sponsor = card.sponsorCompany ?? card.sponsorName
+              const gains = gainsOf(card, tView)
               const pausedHere = staged && stage.pausedByViewer && stage.slot?.key === slotKey
               const toggle = (event: MouseEvent) => {
                 if (!ours || (event.target as Element).closest?.('button, a, [role="slider"], [data-no-toggle]')) return
@@ -504,8 +505,8 @@ export function ShortsViewer({ cards, startId, onClose, onDetails, onBlocked, ex
                     {pausedHere && (
                       <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center"
                         data-testid="shorts-paused">
-                        <span className="flex size-[72px] items-center justify-center rounded-full bg-black/45">
-                          <Play className="ml-1 size-9 fill-current" />
+                        <span className="flex size-[72px] items-center justify-center rounded-full bg-black/50">
+                          <Play className="ml-1 size-[30px] fill-current" />
                         </span>
                       </span>
                     )}
@@ -529,7 +530,7 @@ export function ShortsViewer({ cards, startId, onClose, onDetails, onBlocked, ex
                           <Ellipsis aria-hidden className="size-5" />
                         </Button>
                       </div>
-                      <div className={cn(hidden ? 'pointer-events-none' : 'pointer-events-auto', 'absolute inset-x-0 bottom-0 flex flex-col gap-2 bg-linear-to-t from-black/80 via-black/55 to-transparent px-4 pt-24 pb-[max(env(safe-area-inset-bottom),12px)]')}
+                      <div className={cn(hidden ? 'pointer-events-none' : 'pointer-events-auto', 'absolute inset-x-0 bottom-0 flex flex-col gap-2.5 bg-linear-to-t from-black/80 via-black/70 to-transparent px-3.5 pt-[60px] pb-[max(env(safe-area-inset-bottom),22px)]')}
                         data-testid="shorts-foot">
                         {sponsor && (
                           <div className="flex min-w-0 items-center gap-2.5" data-testid="shorts-sponsor">
@@ -551,7 +552,7 @@ export function ShortsViewer({ cards, startId, onClose, onDetails, onBlocked, ex
                         )}
                         {/* The reward is never cut: where its words and the keys do not fit on one line (a longer
                             language), the keys go under it, at the end. */}
-                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="bg-qb-reward/20 text-qb-reward flex h-10 max-w-full min-w-0 flex-[1_1_auto] items-center gap-1.5 rounded-full px-3 text-sm font-bold"
                             data-testid="shorts-reward">
                             <Gift aria-hidden className="size-4 shrink-0" />
@@ -561,7 +562,7 @@ export function ShortsViewer({ cards, startId, onClose, onDetails, onBlocked, ex
                               ? <span className="text-qb-reward font-bold" data-testid="shorts-earned">
                                 {t('shorts.earned', { amount: formatKudos(card.myReward) })}
                               </span>
-                              : <RewardText card={card} className="text-qb-reward font-bold" />}
+                              : <RewardText card={card} className="text-qb-reward min-w-0 font-bold" />}
                           </span>
                           <span className="ml-auto flex items-center gap-2">
                           <SharePostButton publicationId={card.publicationId} name={card.name} testId="shorts-share"
@@ -588,6 +589,14 @@ export function ShortsViewer({ cards, startId, onClose, onDetails, onBlocked, ex
                           )}
                           </span>
                         </div>
+                        {/* Board ⑤ (and ⑤d): what passing lights, under the keys, as the home's post says it. */}
+                        {gains.length > 0 && (
+                          <p className="text-qb-leaf flex items-center gap-1 text-[13px] leading-[18px] font-semibold"
+                            data-testid="shorts-gains">
+                            <GainMark />
+                            <span className="min-w-0">{gains.join(' · ')}</span>
+                          </p>
+                        )}
                         {staged && (
                           <>
                             <Progress player={card.video!} />
