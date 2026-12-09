@@ -64,6 +64,14 @@ describe('LinkedIdentities', () => {
     expect(await screen.findByRole('dialog')).toHaveTextContent('Enter your current password to link LINE.')
   })
 
+  it('keeps its outlined buttons unfilled in dark, as on the entry pages (17zz51)', async () => {
+    const line = { id: 'line', label: 'LINE', kind: 'line' }
+    render(<LinkedIdentities returnTo="/account" providers={[google, line]} list={async () => [linkedGoogle]} />)
+    expect(await screen.findByTestId('link-line')).toHaveClass('dark:bg-transparent')
+    expect(screen.getByTestId('link-line')).not.toHaveClass('dark:bg-input/30')
+    expect(screen.getByTestId('linked-identity-remove')).toHaveClass('dark:bg-transparent')
+  })
+
   it('asks for the current password only when the server wants it, and shows a wrong one', async () => {
     const start = vi.fn()
       .mockRejectedValueOnce(refused(422, 'REAUTHENTICATION_REQUIRED', 'currentPassword'))

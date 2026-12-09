@@ -49,6 +49,12 @@ export interface LinkedIdentitiesProps {
  * server says which), then goes through the provider and comes back to `returnTo`. Nothing when no provider is offered
  * and none is linked.
  */
+/**
+ * The outlined buttons show the page through them in dark too (phase 17zz51, as the entry pages' since 17zz49, 12 §13.1):
+ * the theme's dark outline fills them grey. Hovering still tints them.
+ */
+const OUTLINE_UNFILLED = 'dark:bg-transparent'
+
 export function LinkedIdentities({
   returnTo,
   providers,
@@ -195,7 +201,7 @@ export function LinkedIdentities({
                 cancelLabel={t('identities.cancel')}
                 onConfirm={() => remove(identity)}
                 trigger={
-                  <Button variant="outline" size="sm" data-testid="linked-identity-remove"
+                  <Button variant="outline" size="sm" className={OUTLINE_UNFILLED} data-testid="linked-identity-remove"
                     aria-label={t('identities.unlinkNamed', { provider: nameOf(identity, identity.provider) })}>
                     {t('identities.unlink')}
                   </Button>
@@ -211,6 +217,7 @@ export function LinkedIdentities({
             <Button
               key={provider.id}
               variant="outline"
+              className={OUTLINE_UNFILLED}
               disabled={busy}
               data-testid={`link-${provider.id}`}
               onClick={() => void begin(provider)}

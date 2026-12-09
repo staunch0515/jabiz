@@ -2,6 +2,7 @@ import { MailOpen } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../components/ui/button'
+import { cn } from '../lib/utils'
 import { useMainButtonClass } from './frame'
 import { mailboxUrl } from './mailbox'
 import { AUTH_NAMESPACE } from './messages'
@@ -17,6 +18,11 @@ export interface MailSentProps {
   mailbox?: false | ((email: string) => string | null)
   /** The icon on "open your mailbox" (default true; phase 17zz51, QuizBuks board ㉟: the words alone). */
   mailboxIcon?: boolean
+  /**
+   * The spam folder's line at the foot of the page on a phone, not under the buttons (phase 17zz51, QuizBuks board ㉟;
+   * `EntryLayout`'s open look lets the column fill the page for it). Under the buttons by default.
+   */
+  spamAtFoot?: boolean
   /** Errors and warnings, between what was sent and the buttons. */
   notices?: ReactNode
   /** The buttons after "open your mailbox" (outline, full width). */
@@ -32,7 +38,7 @@ export interface MailSentProps {
  * what to do with it, "open your mailbox" for a known mail service, the page's other buttons, and the spam folder.
  * The "continue" sent step (㉟), the reset link sent (㉞f) and a sign-in link sent from the provider's page (㉟k).
  */
-export function MailSent({ message, next, email, mailbox, mailboxIcon = true, notices, children, testIdPrefix,
+export function MailSent({ message, next, email, mailbox, mailboxIcon = true, spamAtFoot, notices, children, testIdPrefix,
   statusTestId }: MailSentProps) {
   const { t } = useTranslation(AUTH_NAMESPACE)
   const mainButton = useMainButtonClass()
@@ -59,7 +65,8 @@ export function MailSent({ message, next, email, mailbox, mailboxIcon = true, no
         {children}
       </div>
       {spam && (
-        <p className="text-muted-foreground text-[0.8125rem] leading-relaxed" data-testid={`${testIdPrefix}-check-spam`}>
+        <p className={cn('text-muted-foreground text-[0.8125rem] leading-relaxed', spamAtFoot && 'mt-auto')}
+          data-slot={spamAtFoot ? 'entry-foot' : undefined} data-testid={`${testIdPrefix}-check-spam`}>
           {spam}
         </p>
       )}

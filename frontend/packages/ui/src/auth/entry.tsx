@@ -382,7 +382,8 @@ export function EntryLayout(props: EntryLayoutProps) {
             <div data-slot="entry-form" data-testid={testId}
               className={cn('mx-auto flex w-full max-w-[24rem] flex-col gap-5 px-[38px] pb-8 lg:mx-0 lg:w-[24rem] lg:shrink-0 lg:px-0',
                 '[&_[data-slot=button].w-full]:h-[2.875rem] [&_[data-slot=button].w-full]:rounded-full [&_[data-slot=button].w-full]:text-[0.9375rem] [&_[data-slot=button].w-full]:font-bold',
-                OPEN_OUTLINE_CLASS)}>
+                // A line at the foot of the page on a phone (`MailSent`'s `spamAtFoot`, 17zz51): the column fills the page.
+                'max-lg:has-[[data-slot=entry-foot]]:flex-1', OPEN_OUTLINE_CLASS)}>
               <div data-slot="entry-brand-row" data-on-phone={props.brandOnPhone === false ? 'no' : undefined}
                 className={cn('flex items-center justify-center gap-2.5 lg:mb-5 lg:justify-start',
                   props.brandOnPhone === false && 'max-lg:sr-only')}>

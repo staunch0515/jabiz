@@ -154,9 +154,10 @@ export interface SignInFormProps extends AuthNavigation {
   /**
    * With `continue`, the page saying the link was sent (phase 17zz51, QuizBuks board ㉟): `brand: false` leaves out the
    * row of the mark and the name on a phone (still the page's heading for screen readers); `sign` draws ✉ in the
-   * title's line; `mailboxIcon: false` leaves the icon off "open your mailbox". Absent: as before.
+   * title's line; `mailboxIcon: false` leaves the icon off "open your mailbox"; `spamAtFoot` puts the spam folder's line at
+   * the foot of the page on a phone. Absent: as before.
    */
-  sentStep?: { brand?: boolean; sign?: boolean; mailboxIcon?: boolean }
+  sentStep?: { brand?: boolean; sign?: boolean; mailboxIcon?: boolean; spamAtFoot?: boolean }
   /**
    * Which way of signing in has the filled main button (phase 17zz42): `password` (the default) is the password's
    * "sign in", the passkey button outlined; `passkey` fills the passkey button and makes "sign in" near black. Only
@@ -437,7 +438,7 @@ export function SignInForm(props: SignInFormProps) {
           <MailSent
             email={email}
             mailbox={props.mailbox}
-            mailboxIcon={props.sentStep?.mailboxIcon}
+            mailboxIcon={props.sentStep?.mailboxIcon} spamAtFoot={props.sentStep?.spamAtFoot}
             notices={notices}
             testIdPrefix="continue"
             statusTestId="continue-link-sent"
