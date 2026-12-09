@@ -127,3 +127,21 @@ ul.divide-y.rounded-md.border {
     margin-top: auto;
   }
 }
+
+/*
+ * ㉞f: the reset link sent says 打开邮箱 in words, as ㉟ (the platform's request page has no `mailboxIcon`), and its
+ * "没收到？" sits at the foot of the page on a phone, as the board has it.
+ */
+[data-testid='reset-open-mailbox'] > svg {
+  display: none;
+}
+
+@media (width < 64rem) {
+  [data-slot='entry-form']:has([data-testid='reset-check-spam']) {
+    flex: 1;
+  }
+
+  [data-testid='reset-check-spam'] {
+    margin-top: auto;
+  }
+}

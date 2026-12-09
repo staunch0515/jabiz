@@ -86,6 +86,9 @@ function server(me?: Me, providers: unknown[] = []) {
       // P7 (board ㉟m): a reset link, and the new password set (no session opens, D36-5).
       case '/api/auth/password-reset/check':
         return json(200, { email: 'mei@example.com' })
+      // ㉞f: the reset link asked for (the same answer for any address).
+      case '/api/auth/password-reset/request':
+        return new Response(null, { status: 202 })
       case '/api/auth/password-reset/confirm':
         return new Response(null, { status: 204 })
       // P7 (board ㉟k): the provider's address has an account already.
@@ -204,6 +207,17 @@ describe('a visitor', () => {
     await waitFor(() => expect(asked).toContain('/api/auth/oidc/providers?entry=app'))
     // A test system says so before signing in (platform 16zd): the entry names the environment.
     expect(await screen.findByTestId('environment-badge')).toHaveTextContent('staging')
+  })
+
+  it('says 打开邮箱 in words once the reset link is sent, for a known mail service (board ㉞f)', async () => {
+    server()
+    window.history.replaceState(null, '', '/password-reset')
+    render(<App />)
+    await userEvent.type((await screen.findByTestId('password-reset')).querySelector('input')!, 'mei@gmail.com')
+    await userEvent.click(screen.getByTestId('password-reset').querySelector('form button[type="submit"]')!)
+    const open = await screen.findByTestId('reset-open-mailbox')
+    expect(open).toHaveAttribute('href', 'https://mail.google.com/mail/')
+    expect(screen.getByTestId('reset-check-spam')).toBeInTheDocument()
   })
 
   it('signs in and signs up with Google, Facebook and LINE as full-width buttons on a phone (Q40; Q113 §9.4)', async () => {
