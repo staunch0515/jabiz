@@ -1,4 +1,5 @@
 import { Button, ConfirmDialog, notify } from '@jabiz/ui'
+import { QB_OUTLINE } from '../qb/outline'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -84,7 +85,7 @@ function MyShop() {
       <ConfirmDialog title={t('staff.shops.leaveTitle', { sponsor })} description={t('staff.shops.leaveText')}
         confirmLabel={t('staff.shops.leaveConfirm')} cancelLabel={t('staff.shops.cancel')} destructive
         onConfirm={() => leave.mutateAsync().then(() => undefined)}
-        trigger={<Button type="button" variant="outline" className="h-11 w-full rounded-full font-bold"
+        trigger={<Button type="button" variant="outline" className={`${QB_OUTLINE} h-11 w-full rounded-full font-bold`}
           disabled={leave.isPending} data-testid="staff-leave">{t('staff.shops.leave')}</Button>} />
     </StaffSection>
   )
@@ -128,7 +129,7 @@ function MyStaffCode() {
               <code className="text-lg font-extrabold select-all" data-testid="my-id">
                 {code.data}
               </code>
-              <Button type="button" variant="outline" className="h-[30px] rounded-full px-3 text-[13px]"
+              <Button type="button" variant="outline" className={`${QB_OUTLINE} h-[30px] rounded-full px-3 text-[13px]`}
                 data-testid="my-id-copy" onClick={() => void copy()}>
                 {t('staff.myCode.copy')}
               </Button>

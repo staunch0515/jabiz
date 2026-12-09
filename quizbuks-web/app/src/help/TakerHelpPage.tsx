@@ -1,5 +1,5 @@
 import { useOptionalAuth } from '@jabiz/client'
-import { Button, Input, MarkdownView } from '@jabiz/ui'
+import { Button, cn, Input, MarkdownView } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, CircleHelp, MessageSquare, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -15,6 +15,7 @@ import { HelpChat } from '../qb/HelpChat'
 import { HELP } from '../qb/ids'
 import { FAQ_CATEGORIES, pickText, readFaq, readSupportEmail, type FaqEntry } from '../qb/legal'
 import { QB } from '../qb/messages'
+import { OUTLINE_PILL } from '../share/site/style'
 import { navigate, Redirect, useLocation } from '../qb/router'
 import { askedFrom, faqPath, HELP_ASK_PATH, helpThreadPath } from './pages'
 
@@ -100,7 +101,7 @@ function MailButton() {
   const email = useQuery({ queryKey: ['qb', 'support'], queryFn: readSupportEmail, enabled: signedIn,
     staleTime: 5 * 60_000 })
   if (signedIn && !email.data) return null
-  const classes = 'h-11 w-full rounded-full text-[15px] font-bold'
+  const classes = cn(OUTLINE_PILL, 'w-full')
   return (
     <Button asChild variant="outline" className={classes}>
       {signedIn
