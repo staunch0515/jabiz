@@ -654,6 +654,8 @@ describe('an achievement\'s public page as the boards BadgePublic and BadgePubli
     render(<App />)
     const bar = await screen.findByTestId('badge-challenge')
     expect(bar).toHaveTextContent('一片叶子背后的山合格就能得到这个成就挑战')
+    // ⑮d: the quiz's cover in the bar has the board's 8 px corners.
+    expect(bar.querySelector('span[aria-hidden]')).toHaveClass('rounded-[8px]')
     expect(screen.getByTestId('badge-challenge-button')).toHaveAttribute('href', '/p/p1')
     expect(screen.queryByTestId('badge-join')).toBeNull()
     expect(screen.queryByRole('navigation', { name: 'App' })).toBeNull()

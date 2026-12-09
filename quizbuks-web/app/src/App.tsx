@@ -590,7 +590,8 @@ function Routes() {
   // password sets its first one there (board ㉙b leads to ㉞e).
   if (signedIn && path === '/signup') return <Redirect to={HOME} />
   if (path === '/password-reset') {
-    return frame(<PasswordResetRequest {...navigation} brand={brand} signInPath="/login" />)
+    // ㉞f: 打开邮箱 for any address, as on ㉟ (a known web mail's inbox, else the phone's mail app); in words (index.css).
+    return frame(<PasswordResetRequest {...navigation} brand={brand} signInPath="/login" mailbox={mailboxOrMailApp} />)
   }
   // The form, then "look in your mailbox" with a new mail on request; the profile follows the first sign-in.
   // The texts are accepted on the welcome step (Q7-3); signing up says where to read them.

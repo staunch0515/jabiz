@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { address, expect, linkIn, mailTo, prepareQuizbuks, signIn, takerWithPassword, test, verifiedUser } from './support'
+import { address, expect, linkIn, mailTo, prepareQuizbuks, setDark, signIn, takerWithPassword, test, verifiedUser } from './support'
 import { boardShot } from './boards'
 
 /*
@@ -85,6 +85,16 @@ test.describe('the sign-in, help and About boards at 390 px, in Chinese (screens
     await page.getByTestId('continue-use-password').click()
     await expect(page.getByTestId('continue-password')).toBeVisible()
     await expect(page.getByTestId('signin-password-hint')).toBeVisible()
+    // ㉞c (board check of P21c): "还没有账号的…" at the foot of the page, well below the last button.
+    const hintBox = (await page.getByTestId('signin-password-hint').boundingBox())!
+    const stepForm = (await page.locator('[data-slot="entry-form"]').boundingBox())!
+    const mailButton = (await page.getByTestId('continue-use-link').boundingBox())!
+    expect(stepForm.y + stepForm.height - (hintBox.y + hintBox.height)).toBeLessThan(40)
+    expect(hintBox.y - (mailButton.y + mailButton.height)).toBeGreaterThan(80)
+    // ㉞c dark: the password field is a line with no fill, as the app's own fields (⑲d).
+    await setDark(page, true)
+    await expect(page.getByTestId('continue-password')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await setDark(page, false)
     await shot(page, '㉞c PasswordStep', 'PasswordStep-390.png')
 
     await page.getByTestId('continue-password').fill('not-the-password-1')
@@ -100,6 +110,23 @@ test.describe('the sign-in, help and About boards at 390 px, in Chinese (screens
       .toBeVisible()
     await expect(page.getByLabel('邮箱', { exact: true })).toHaveValue(email)
     await shot(page, '㉞e ForgotPassword', 'ForgotPassword-390.png')
+
+    // ㉞f: the reset link sent (the same page for any address), with an address of a known mail service so that
+    // 打开邮箱 shows; the request is answered here. 打开邮箱 in words, 没收到？ at the foot of the page.
+    const known = address('board-reset').replace(/@example\.com$/, '@gmail.com')
+    await page.route('**/api/auth/password-reset/request', (route) => route.request().method() === 'POST'
+      ? route.fulfill({ status: 202 }) : route.fallback())
+    await page.getByLabel('邮箱', { exact: true }).fill(known)
+    await page.getByTestId('password-reset').locator('form button[type="submit"]').click()
+    await expect(page.getByTestId('reset-address')).toHaveText(known)
+    await expect(page.getByTestId('reset-open-mailbox')).toHaveText('打开邮箱')
+    await expect(page.getByTestId('reset-open-mailbox').locator('svg')).toBeHidden()
+    const resetSpam = (await page.getByTestId('reset-check-spam').boundingBox())!
+    const resetForm = (await page.locator('[data-slot="entry-form"]').boundingBox())!
+    const resetBack = (await page.getByTestId('reset-back').boundingBox())!
+    expect(resetForm.y + resetForm.height - (resetSpam.y + resetSpam.height)).toBeLessThan(40)
+    expect(resetSpam.y - (resetBack.y + resetBack.height)).toBeGreaterThan(80)
+    await shot(page, '㉞f ForgotSent', 'ForgotSent-390.png')
   })
 
   test('㉟i: a Sponsor\'s address continues as a Taker with the same account', async ({ page, request }) => {
