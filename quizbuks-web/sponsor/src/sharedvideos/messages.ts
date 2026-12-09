@@ -193,7 +193,7 @@ const ja: typeof en = {
     verticalHint: 'YouTube Shorts のリンクはもともと縦型です。',
     video: '動画',
     duration: '長さ',
-    submit: '共有して審査に出す',
+    submit: '共有して審査に提出',
     cancel: 'キャンセル',
     shared: '共有しました。運営パートナーの審査を待っています。',
     sharedApproved: '共有しました。ほかの主催者が今から使えます。',

@@ -1318,7 +1318,7 @@ describe('the reward method (Q22)', () => {
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ rewardMethod: 'OFFLINE_REDEEM',
       prizeName: 'A coffee', redeemDescription: 'A coffee at our counter' })
     await openSection('check')
-    await waitFor(() => expect(screen.getByTestId('summary-reward-method')).toHaveTextContent('Prize at your place'))
+    await waitFor(() => expect(screen.getByTestId('summary-reward-method')).toHaveTextContent('In-store prize'))
     expect(screen.getByTestId('summary-redeem')).toHaveTextContent('A coffee at our counter')
     expect(screen.getByTestId('summary-prize-name')).toHaveTextContent('A coffee')
   })

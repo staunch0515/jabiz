@@ -66,7 +66,8 @@ export function useDraftSummaries() {
         t('publishing.sectionLine.quizTitle', { title: facts.quizTitle, version: facts.versionLabel ? versionName(facts.versionLabel) : '' }).trim(),
         facts.questionCount != null
           ? (facts.points != null
-            ? t('publishing.sectionLine.questionsPoints', { count: facts.questionCount, points: facts.points })
+            ? t('publishing.sectionLine.questionsPoints', { count: facts.questionCount,
+              points: t('publishing.sectionLine.pointsEach', { count: facts.points }) })
             : t('publishing.sectionLine.questions', { count: facts.questionCount }))
           : null,
         form.passScore.trim() !== '' && facts.fullScore != null

@@ -121,7 +121,7 @@ const zh: typeof en = {
 const ja: typeof en = {
   customItems: {
     intro: 'あなた自身の質問です。テイカーはプロフィールで{{company}}のために一度答え、その答えは<strong>公開を誰が見られるか・答えられるかを決めるためだけに使われます</strong>（公開の「見られる人と答えられる人」で選びます）。わかるのは人数だけで、誰が何と答えたかはわかりません。',
-    scholarsIntro: 'あなたのクイズに答えた人：受け取る景品、寄せられた質問、あなたが送るお知らせ。',
+    scholarsIntro: 'あなたのクイズに答えた人：受け取る賞品、寄せられた質問、あなたが送るお知らせ。',
     add: '新しい項目',
     count_one: '{{count}} 個 · 最大 {{max}} 個',
     count_other: '{{count}} 個 · 最大 {{max}} 個',

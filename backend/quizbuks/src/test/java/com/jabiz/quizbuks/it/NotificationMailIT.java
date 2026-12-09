@@ -666,7 +666,7 @@ class NotificationMailIT extends PayoutItSupport {
                 // F-M8: the reminder that the exposures bought are nearly used up.
                 "qb.publication.exposure-low 露出の残りがわずか",
                 // Q119v (R2): what waits for the Sponsor, at most once an hour each.
-                "qb.prize-claim.waiting テイカーが賞品の受け取りの確認を待っています", "qb.conversation.new 新しい会話");
+                "qb.prize-claim.waiting 賞品の受け取り確認待ち", "qb.conversation.new 新しい会話");
         // Q48c/d: the prospecting mails go to businesses' addresses only (platform 17r): they are no user's
         // preference, and a sponsor cannot set them (the same refusal as for a name that does not exist).
         client.post().uri("/api/auth/mail/preferences").contentType(MediaType.APPLICATION_JSON)
