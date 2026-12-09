@@ -40,6 +40,7 @@ import type { PreviewTarget } from './paths'
 import { useSharedVideo } from '../sharedvideos/SharedVideoField'
 import { useGain } from '../publishing/viewSummaries'
 import { clockOf, headerLine, keepBracketsWhole, materialsScreen, runName, warnings, type LanguageGaps } from './words'
+import { Bar, Block, Loading } from '../shell/Placeholder'
 
 /** Where the preview is: a screen, and on the questions' one which question. */
 interface Place { screen: Screen; no: number }
@@ -309,7 +310,7 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
   const [markCorrect, setMarkCorrect] = useState(false)
   const [tablet, setTablet] = useState(false)
   const result = usePreview(target, chosen)
-  if (result.state === 'loading') return <PageState kind="loading" />
+  if (result.state === 'loading') return <PreviewPlaceholder />
   if (result.state === 'error') {
     return <PageState kind="error" titleAs="h1" description={tQb('failed')}
       action={<Button variant="outline" onClick={result.retry}>{tQb('retry')}</Button>} />
@@ -584,5 +585,39 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
         </aside>
       </div>
     </div>
+  )
+}
+
+/**
+ * The preview's grey placeholder (S14, no spinner): the dark head with the way back and the title, then the screens
+ * on the left, the phone in the middle and where the words come from on the right.
+ */
+function PreviewPlaceholder() {
+  const onDark = 'bg-background/20'
+  return (
+    <Loading data-testid="preview-placeholder" className="bg-muted/40 min-h-dvh gap-0">
+      <div className="bg-foreground">
+        <div className="mx-auto flex min-h-16 max-w-[1360px] items-center gap-[18px] px-4 py-2 sm:px-7">
+          <Block className={cn(onDark, 'h-[38px] w-20 rounded-full')} />
+          <div className="flex flex-1 flex-col gap-2">
+            <Bar width="16rem" className={cn(onDark, 'h-4')} />
+            <Bar width="10rem" className={cn(onDark, 'h-3')} />
+          </div>
+        </div>
+      </div>
+      <div className="mx-auto flex w-full max-w-[1360px] flex-wrap items-start gap-6 px-4 pt-6 pb-14 sm:px-7">
+        <div className="bg-card flex flex-[0_1_260px] flex-col gap-3 rounded-2xl p-4 max-lg:basis-full">
+          {[0, 1, 2, 3, 4].map((i) => <Bar key={i} width={i % 2 ? '55%' : '75%'} className="h-4" />)}
+        </div>
+        <div className="flex flex-[1_1_380px] justify-center">
+          <Block className="h-[640px] w-[360px] max-w-full rounded-[40px]" />
+        </div>
+        <div className="flex flex-[0_1_300px] flex-col gap-3 max-lg:basis-full">
+          <Bar width="60%" className="h-5" />
+          <Bar width="90%" />
+          <Bar width="75%" />
+        </div>
+      </div>
+    </Loading>
   )
 }

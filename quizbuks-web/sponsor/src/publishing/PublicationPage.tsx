@@ -41,6 +41,7 @@ import { MainlandNotice, reachesMainland, StatusBadge, SummaryBlock, useEndReaso
 import { EditorLanguageProvider, LanguageSwitch } from '../editor/EditorLanguage'
 import type { ContentLanguage } from '../qb/api'
 import { VersionNotice } from './VersionNotice'
+import { EditorPlaceholder, HeadPlaceholder, Loading } from '../shell/Placeholder'
 
 /** The way back to the list, above a publication's title. */
 function Breadcrumb() {
@@ -457,7 +458,14 @@ export function PublicationPage({ publicationId, tab = 'overview' }: {
     return <PublicationWizard detail={null} initialSection="quiz" stale={false} onStale={() => setStale(true)}
       header={draftHeader(null)} />
   }
-  if (found.isPending) return <PageState kind="loading" />
+  if (found.isPending) {
+    return (
+      <Loading data-testid="publication-placeholder">
+        <HeadPlaceholder breadcrumb actions={2} />
+        <EditorPlaceholder layout="publication" sections={6} />
+      </Loading>
+    )
+  }
   if (found.isError) {
     return <PageState kind="error" titleAs="h1" description={tQb('failed')}
       action={<Button variant="outline" onClick={() => void found.refetch()}>{tQb('retry')}</Button>} />

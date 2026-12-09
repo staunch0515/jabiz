@@ -6,12 +6,13 @@ import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { playProblemText, retryWhenBusy } from '../qb/answer/busy'
 import { clockOffset } from '../qb/answer/countdown'
-import { Player, refusedWith, type AnswerFlow } from '../qb/answer/Player'
+import { Player, PlayPlaceholder, refusedWith, type AnswerFlow } from '../qb/answer/Player'
 import { CODE } from '../qb/ids'
 import { QB } from '../qb/messages'
 import { Link } from '../qb/router'
 import { CHALLENGES_PATH, challengeResultPath, saveChallenge, startChallenge, submitChallenge } from './api'
 import './messages'
+import { Loading } from '../shell/Placeholder'
 
 /** The Sponsor's answering of a challenge (F-S4c): the shared player with the Sponsor's processes. */
 const SPONSOR_FLOW: AnswerFlow = {
@@ -40,7 +41,11 @@ export function ChallengePlayPage({ publicationId }: { publicationId: string }) 
   })
   const back = <Button asChild variant="outline"><Link to={CHALLENGES_PATH}>{t('challenges.back')}</Link></Button>
   if (started.isPending) {
-    return <PageState kind="loading" title={busy ? tQb('answer.busy') : undefined} data-testid="challenge-loading" />
+    return (
+      <Loading note={busy ? tQb('answer.busy') : undefined} data-testid="challenge-loading">
+        <PlayPlaceholder />
+      </Loading>
+    )
   }
   if (started.isError) {
     const error = started.error

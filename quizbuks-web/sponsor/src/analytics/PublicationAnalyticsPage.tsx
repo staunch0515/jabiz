@@ -56,6 +56,7 @@ import { Funnel } from './Funnel'
 import { useTrend } from './hooks'
 import { Metric } from './Metric'
 import './messages'
+import { Block, ChartPlaceholder, HeadPlaceholder, Loading, RowsPlaceholder, TitlePlaceholder } from '../shell/Placeholder'
 
 const live = { refetchInterval: REFRESH_MS, refetchOnWindowFocus: true } as const
 
@@ -156,7 +157,7 @@ function TrendSection({ o, range, onRange, trend }: {
       </div>
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
         <div className="min-w-0">
-          {trend.isPending && <PageState kind="loading" />}
+          {trend.isPending && <Loading data-testid="analytics-trend-placeholder"><ChartPlaceholder /><ChartPlaceholder /></Loading>}
           {trend.isError && <PageState kind="error" description={t('analytics.failed')}
             action={<Button variant="outline" onClick={() => void trend.refetch()}>{tQb('retry')}</Button>} />}
           {trend.isSuccess && <TrendCharts points={trend.data.points} totals={trend.data.totals} range={range}
@@ -421,7 +422,17 @@ export function PublicationAnalyticsPage({ publicationId }: { publicationId: str
     ...live,
   })
 
-  if (overview.isPending) return <PageState kind="loading" />
+  if (overview.isPending) {
+    return (
+      <Loading data-testid="publication-analytics-placeholder" className="gap-8">
+        <HeadPlaceholder breadcrumb tabs />
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => <Block key={i} className="h-20 rounded-xl" />)}
+        </div>
+        <ChartPlaceholder />
+      </Loading>
+    )
+  }
   if (overview.isError) {
     return <PageState kind="error" titleAs="h1" description={t('analytics.failed')}
       action={<Button variant="outline" onClick={() => void overview.refetch()}>{tQb('retry')}</Button>} />
@@ -454,7 +465,9 @@ export function PublicationAnalyticsPage({ publicationId }: { publicationId: str
       </section>
       <TrendSection o={o} range={range} onRange={setRange} trend={trend} />
       {languages.isSuccess && languages.data.length > 1 && <LanguagesSection rows={languages.data} />}
-      {questions.isPending && <PageState kind="loading" />}
+      {questions.isPending && (
+        <Loading data-testid="analytics-questions-placeholder"><TitlePlaceholder /><RowsPlaceholder rows={4} end /></Loading>
+      )}
       {questions.isError && <PageState kind="error" description={t('analytics.failed')}
         action={<Button variant="outline" onClick={() => void questions.refetch()}>{tQb('retry')}</Button>} />}
       {questions.isSuccess && <QuestionsSection questions={questions.data} o={o}

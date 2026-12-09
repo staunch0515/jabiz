@@ -1,5 +1,5 @@
 import { api, previewVariant, unwrap } from '@jabiz/client'
-import { cn, FilePreview, Spinner, useFileUrl } from '@jabiz/ui'
+import { cn, FilePreview, Skeleton, useFileUrl } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
@@ -21,7 +21,11 @@ function useVariants(fileId: string) {
 export function ContentImage({ fileId, width }: { fileId: string; width: number }) {
   const { t } = useTranslation(SPONSOR)
   const { pending, variants } = useVariants(fileId)
-  if (pending) return <Spinner label={t('editor.loadingImage')} />
+  if (pending) {
+    // The picture's place in grey while its variants are read (no spinner): the same width, a 4:3 frame.
+    return <Skeleton role="img" aria-label={t('editor.loadingImage')} data-testid="content-image-placeholder"
+      className="aspect-[4/3] max-w-full rounded-md motion-reduce:animate-none" style={{ width }} />
+  }
   return <FilePreview fileId={fileId} field={{ image: true, variants }} width={width} />
 }
 

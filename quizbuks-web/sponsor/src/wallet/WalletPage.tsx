@@ -66,6 +66,7 @@ import { AreaPageHeader } from '../shell/AreaPageHeader'
 import { mainAction } from '../shell/mainAction'
 import { useShellState } from '../shell/context'
 import { VerificationTopUpLink } from '../verification/VerificationPage'
+import { FigurePlaceholder, Loading, RowsPlaceholder } from '../shell/Placeholder'
 
 /** The labels of the top-up states, from the server's dictionary (the code until it answered). */
 export function useTopUpStatusLabel() {
@@ -425,7 +426,7 @@ export function WalletPage() {
         primaryAction={mainAction({ label: t('wallet.topUp'), icon: Plus, testId: 'topup-open',
           onClick: () => setTopping(true) })} />
       {wallet.isPending ? (
-        <PageState kind="loading" />
+        <Loading data-testid="wallet-placeholder"><FigurePlaceholder /><RowsPlaceholder rows={3} end /></Loading>
       ) : wallet.isError || !data ? (
         <PageState kind="error" description={tQb('failed')}
           action={<Button variant="outline" onClick={() => void wallet.refetch()}>{tQb('retry')}</Button>} />
@@ -591,7 +592,7 @@ function useWallet() {
 
 function WalletState({ wallet }: { wallet: ReturnType<typeof useWallet> }) {
   const { t: tQb } = useTranslation(QB)
-  return wallet.isPending ? <PageState kind="loading" /> : (
+  return wallet.isPending ? <Loading data-testid="wallet-placeholder"><FigurePlaceholder /></Loading> : (
     <PageState kind="error" description={tQb('failed')}
       action={<Button variant="outline" onClick={() => void wallet.refetch()}>{tQb('retry')}</Button>} />
   )
