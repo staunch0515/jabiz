@@ -202,6 +202,63 @@ class WatchVideoIT extends PlayItSupport {
     }
 
     /**
+     * P13 (2026-12, watching first no longer required): an ordinary video's length, as the sponsor gave it, goes into
+     * the version and onto the card, so that the App's pages show it; a video without one stays without one (never
+     * guessed).
+     */
+    @Test
+    void anOrdinaryVideoCarriesItsLengthOntoTheCard() {
+        String sponsor = newSponsor("s-watch-length");
+        credit(sponsor, 10_000);
+        String token = sponsorToken(sponsor);
+        String timed = lengthPublication(token, "Timed video", 130);
+        String untimed = lengthPublication(token, "Untimed video", null);
+
+        List<Map<String, Object>> feed = items("qb.app.feed", taker(newTaker("t-watch-length", null)), body("params",
+            body("at", clock.instant().toString()), "limit", 200));
+        assertThat(feed).filteredOn(row -> row.get("publicationId").equals(timed)).singleElement()
+            .satisfies(row -> assertThat(row).containsEntry("video", PLAYER).containsEntry("watchRequired", false)
+                .containsEntry("videoDurationSec", 130));
+        assertThat(feed).filteredOn(row -> row.get("publicationId").equals(untimed)).singleElement()
+            .satisfies(row -> assertThat(row).containsEntry("video", PLAYER).containsEntry("watchRequired", false)
+                .containsEntry("videoDurationSec", null));
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> shown = (List<Map<String, Object>>) client.get()
+            .uri(b -> b.path("/api/public/queries/qb.public.publication").queryParam("p.publicationId", timed).build())
+            .exchange().expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody().get("items");
+        assertThat(shown).singleElement().satisfies(row -> assertThat(row).containsEntry("watchRequired", false)
+            .containsEntry("videoDurationSec", 130));
+    }
+
+    private String lengthPublication(String token, String title, Integer seconds) {
+        String quizId = newQuiz(token, title);
+        run("QB_QUIZ_SAVE", token, body("quizId", quizId, "title", title, "timeLimitSec", 300));
+        Map<String, Object> video = video(quizId, WATCH, null);
+        if (seconds != null) {
+            video.put("durationSec", seconds);
+        }
+        run("QB_MATERIAL_SAVE", token, video);
+        run("QB_QUESTION_SAVE", token, body("quizId", quizId, "stem", "Capital of France?", "points", 2,
+            "options", List.of(body("text", "Paris", "correct", true), body("text", "Lyon"))));
+        run("QB_QUESTION_SAVE", token, body("quizId", quizId, "stem", "Capital of Japan?", "points", 3,
+            "options", List.of(body("text", "Tokyo", "correct", true), body("text", "Osaka"))));
+        String versionId = (String) run("QB_QUIZ_PUBLISH_VERSION", token, body("quizId", quizId)).get("versionId");
+        String content = (String) query("SELECT content FROM qb_quiz_version_version WHERE version_id = ?::uuid",
+            versionId).getFirst().get("content");
+        if (seconds == null) {
+            assertThat(content).doesNotContain("durationSec");
+        } else {
+            assertThat(content).contains("\"durationSec\":" + seconds).doesNotContain("watchToAnswer");
+        }
+        Instant now = clock.instant();
+        Map<String, Object> save = complete(versionId, title + " run", now, now.plus(Duration.ofDays(7)));
+        save.put("regions", List.of("GLOBAL"));
+        String publicationId = (String) run("QB_PUBLICATION_SAVE", token, save).get("publicationId");
+        run("QB_PUBLICATION_SUBMIT", token, body("publicationId", publicationId));
+        return publicationId;
+    }
+
+    /**
      * F-S15: without a video to watch, the card takes the first video of the seven sites or a video file; a page of
      * another site (which may refuse to be framed) only when there is nothing else, and a long address whole.
      */

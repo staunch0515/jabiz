@@ -788,7 +788,7 @@ final class PublicationEditing {
         if (watched.isEmpty() && shared != null) {
             Optional<String> player = VideoEmbeds.player(shared.url());
             if (player.isPresent()) {
-                return new CardVideo(player.get(), false, null,
+                return new CardVideo(player.get(), false, shared.durationSec(),
                     com.jabiz.quizbuks.sharedvideo.SharedVideoRules.vertical(shared.vertical(), shared.url()));
             }
         }
@@ -802,7 +802,7 @@ final class PublicationEditing {
             .filter(material -> "VIDEO_LINK".equals(material.kind()) && material.url() != null)
             .flatMap(material -> VideoEmbeds.player(material.url()).stream()
                 .filter(player -> VideoEmbeds.kind(player).filter(VideoEmbeds.Kind.PAGE::equals).isPresent() == pages)
-                .map(player -> new CardVideo(player, false, null, vertical(material))))
+                .map(player -> new CardVideo(player, false, material.durationSec(), vertical(material))))
             .findFirst();
     }
 
@@ -813,7 +813,8 @@ final class PublicationEditing {
 
     /**
      * The video on a publication's card (Q19, Q63, Q75): its player, whether it is the video to watch (the start then
-     * requires its watching, D-Q75-4), how long it is (as the sponsor gave it; none for an ordinary video) and, F-S10,
+     * requires its watching, D-Q75-4), how long it is (as the sponsor gave it on the material or the shared video;
+     * P13: any video's, none when the version does not know it) and, F-S10,
      * whether it is vertical (the App's home then shows the publication in its shelf of shorts).
      */
     public record CardVideo(String player, boolean watchRequired, Integer durationSec, boolean vertical) {

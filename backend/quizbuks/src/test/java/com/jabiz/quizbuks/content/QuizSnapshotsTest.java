@@ -53,25 +53,30 @@ class QuizSnapshotsTest {
         assertThat(QuizSnapshots.hash(with)).isNotEqualTo(QuizSnapshots.hash(without));
     }
 
-    /** Q75: the duration is written on the video to watch only, when the sponsor gave it; nothing else changes. */
+    /**
+     * Q75: a video's duration is written when the sponsor gave one; P13: every video's, not only the one to watch (the
+     * card shows it). A material without one keeps its text and hash as before.
+     */
     @Test
-    void onlyTheVideoToWatchCarriesItsDuration() {
+    void everyVideoWithADurationCarriesIt() {
         QuizSnapshot.Material plain = new QuizSnapshot.Material(1, "VIDEO_LINK", "V", null, null,
-            "https://www.youtube.com/watch?v=dQw4w9WgXcQ", null, null, List.of()).withDuration(120);
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ", null, null, List.of());
         QuizSnapshot.Material watched = new QuizSnapshot.Material(1, "VIDEO_LINK", "V", null, null,
             "https://www.youtube.com/watch?v=dQw4w9WgXcQ", null, null, List.of(), true);
-        QuizSnapshot.Material timed = watched.withDuration(120);
         List<QuizSnapshot.Question> questions = Drafts.complete().questions();
-        // An ordinary video's duration is not written: its text and hash are as before Q75.
+        // Without a duration: its text and hash are as before Q75.
         assertThat(QuizSnapshots.toJson(new QuizSnapshot("T", null, null, null, false, List.of(plain), questions)))
             .doesNotContain("durationSec");
         assertThat(QuizSnapshots.toJson(new QuizSnapshot("T", null, null, null, false, List.of(watched), questions)))
             .doesNotContain("durationSec");
-        QuizSnapshot with = new QuizSnapshot("T", null, null, null, false, List.of(timed), questions);
-        String text = QuizSnapshots.toJson(with);
-        assertThat(text).contains("\"durationSec\":120", "\"watchToAnswer\":true");
-        assertThat(QuizSnapshots.fromJson(text)).isEqualTo(with);
-        assertThat(QuizSnapshots.fromJson(text).materials().getFirst().durationSec()).isEqualTo(120);
+        for (QuizSnapshot.Material timed : List.of(plain.withDuration(120), watched.withDuration(120))) {
+            QuizSnapshot with = new QuizSnapshot("T", null, null, null, false, List.of(timed), questions);
+            String text = QuizSnapshots.toJson(with);
+            assertThat(text).contains("\"durationSec\":120");
+            assertThat(text.contains("\"watchToAnswer\":true")).isEqualTo(timed.watchToAnswer());
+            assertThat(QuizSnapshots.fromJson(text)).isEqualTo(with);
+            assertThat(QuizSnapshots.fromJson(text).materials().getFirst().durationSec()).isEqualTo(120);
+        }
     }
 
     @Test
