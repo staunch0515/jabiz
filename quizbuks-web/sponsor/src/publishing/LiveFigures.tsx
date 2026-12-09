@@ -41,13 +41,11 @@ export function timeLeft(publication: Pick<Publication, 'status' | 'endAt'>, now
   if (!running || !publication.endAt) return null
   const ms = new Date(publication.endAt).getTime() - now.getTime()
   if (ms <= 0) return null
-  const minutes = Math.ceil(ms / 60_000)
+  const minutes = Math.max(1, Math.floor(ms / 60_000))
   if (minutes < 60) return { unit: 'minutes', count: minutes }
-  // To the nearest hour: 5 h 59 min left reads 「6 小时」, as the board at 14:00 for 20:00.
-  const hours = Math.round(ms / 3_600_000)
-  if (hours < 24) return { unit: 'hours', count: hours }
-  // S-4: never 「0 天」 — under a day is hours (rounded up to 24), a day or more whole days.
-  if (ms < 86_400_000) return { unit: 'hours', count: 24 }
+  // P15: whole hours, as the start page Takers see (App ②, `qb/view/startPage.ts`) and its picture on the right
+  // count them: 5 h 53 min left is 「5 小时」 in both, never 「6 小时」 beside 「还剩 5 小时」. Never 「0 天」 (S-4).
+  if (ms < 86_400_000) return { unit: 'hours', count: Math.floor(ms / 3_600_000) }
   return { unit: 'days', count: Math.floor(ms / 86_400_000) }
 }
 

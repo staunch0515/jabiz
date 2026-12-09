@@ -21,7 +21,9 @@ describe('S-4 numbers as the boards write them', () => {
     const now = new Date('2026-12-02T05:00:00Z')
     const at = (hours: number) => ({ status: 'LIVE' as const, endAt: new Date(now.getTime() + hours * 3_600_000).toISOString() })
     expect(timeLeft(at(6), now)).toEqual({ unit: 'hours', count: 6 })
-    expect(timeLeft(at(23.6), now)).toEqual({ unit: 'hours', count: 24 })
+    expect(timeLeft(at(23.6), now)).toEqual({ unit: 'hours', count: 23 })
+    // P15: whole hours as the start page's 「还剩 5 小时」 beside it, not rounded to 6.
+    expect(timeLeft(at(5.9), now)).toEqual({ unit: 'hours', count: 5 })
     expect(timeLeft(at(25), now)).toEqual({ unit: 'days', count: 1 })
     expect(timeLeft(at(0.5), now)).toEqual({ unit: 'minutes', count: 30 })
   })
