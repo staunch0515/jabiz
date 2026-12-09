@@ -260,6 +260,8 @@ describe('the platform\'s own quiz (Q123a, boards ㊹b ㉕b)', () => {
     expect(screen.getByTestId('detail-outcome-skills')).toHaveAttribute('href', '/maps/platform')
     expect(within(screen.getByTestId('detail-outcome-skills')).getByTestId('glyph-gold')).toBeInTheDocument()
     expect(screen.getByTestId('detail-gains-gate')).toHaveAttribute('href', '/')
+    // ㊹b: the toothed key the board draws.
+    expect(screen.getByTestId('detail-gains-gate').querySelector('svg.lucide-key')).not.toBeNull()
     expect(screen.getByTestId('detail-outcome-achievement-second')).toHaveTextContent(/^好好学习吧颁发$/)
     expect(screen.getByTestId('detail-outcome-achievement')).toHaveAttribute('href', '/certificates')
     cleanup()

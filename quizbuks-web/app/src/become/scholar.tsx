@@ -1,13 +1,13 @@
 import { ApiError } from '@jabiz/client'
-import { Button } from '@jabiz/ui'
+import { Button, cn } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
-import { GraduationCap, Play } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { minuteNow } from '../qb/legal'
 import { readPublication, type PublicationView } from '../qb/play'
 import { useMainlandChina } from '../qb/region'
 import { Link } from '../qb/router'
+import { NodeGlyph } from '../qb/tree/NodeGlyph'
 import { needsScholar, usePlatformGates, type PlatformGate } from './api'
 import './messages'
 import { questionsAnswered, wholeMinutes } from './model'
@@ -55,38 +55,46 @@ export function useScholarSentence(gate: PlatformGate | undefined, country: stri
     : t('become.scholar.neededShort')
 }
 
-/** ㊹e: the sentence and the whole-row "先成为学者" in place of the start. */
+/** The gate's node as ㊹d and ㊹e draw it beside their sentence: 42 px, to be challenged, with the gold ring (as ㊹b's). */
+function GateGlyph() {
+  return (
+    <svg aria-hidden width={42} height={42} className="shrink-0" data-testid="scholar-gate-glyph">
+      <NodeGlyph cx={21} cy={21} r={11} state="CAN_ANSWER" gate />
+    </svg>
+  )
+}
+
+/** The tinted, rounded box of ㊹d and ㊹e: the glyph, then what follows. */
+const GATE_BOX = 'bg-primary/5 text-foreground flex items-center gap-2 rounded-[14px] px-3 py-2.5'
+
+/** ㊹e: at the end of the page, the sentence in its box and the whole-row "先成为学者" in place of the start. */
 export function BecomeScholarFirst({ gate, country }: { gate: PlatformGate | undefined; country: string | null }) {
   const { t } = useTranslation(APP)
   const sentence = useScholarSentence(gate, country)
   return (
-    <div className="flex flex-col gap-3" data-testid="detail-not-scholar">
-      <p className="text-[15px] leading-relaxed">{sentence}</p>
+    <div className="flex flex-col gap-2.5" data-testid="detail-not-scholar">
+      <div className={GATE_BOX}>
+        <GateGlyph />
+        <p className="text-[14px] leading-normal" data-testid="detail-not-scholar-text">{sentence}</p>
+      </div>
       <Button asChild className="h-[52px] w-full rounded-full text-[17px] font-bold">
-        <Link to={BECOME_SCHOLAR_PATH} data-testid="detail-become-scholar">
-          <GraduationCap aria-hidden />
-          {t('become.scholar.action')}
-        </Link>
+        <Link to={BECOME_SCHOLAR_PATH} data-testid="detail-become-scholar">{t('become.scholar.action')}</Link>
       </Button>
     </div>
   )
 }
 
 /**
- * ㊹d: the home's first row while the reader must still become a scholar: the play mark, the sentence and "开始挑战",
- * the whole row one link to the official quiz (to ㊹ while its page is not known).
+ * ㊹d: the home's first row while the reader must still become a scholar: in the tinted box the gate's node, the
+ * sentence and "开始挑战", the whole box one link to ㊹ (the board's: ㊹ says what it takes, its start leads on).
  */
 export function FeedScholarNotice() {
   const { t } = useTranslation(APP)
-  const { gate, needed } = useScholarNeeded(null)
+  const { needed } = useScholarNeeded(null)
   if (!needed) return null
-  const to = gate?.publicationId ? `/p/${encodeURIComponent(gate.publicationId)}` : BECOME_SCHOLAR_PATH
   return (
-    <Link to={to} data-testid="feed-scholar-notice"
-      className="bg-primary/5 text-foreground -mx-4 flex items-center gap-3 px-4 py-3 no-underline">
-      <span aria-hidden className="border-qb-reward bg-primary flex size-[30px] shrink-0 items-center justify-center rounded-full border-2">
-        <Play className="size-3 fill-white text-white" />
-      </span>
+    <Link to={BECOME_SCHOLAR_PATH} data-testid="feed-scholar-notice" className={cn(GATE_BOX, 'mt-2 mb-1 -mx-0.5 no-underline')}>
+      <GateGlyph />
       <span className="flex-1 text-[14px] leading-normal">{t('become.scholar.notice')}</span>
       <span className="bg-primary text-primary-foreground flex h-8 shrink-0 items-center rounded-full px-3 text-[13.5px] font-bold">
         {t('become.scholar.start')}

@@ -295,6 +295,23 @@ describe('the feed', () => {
     expect(screen.getByTestId('bottom-bar-history')).toBeInTheDocument()
   })
 
+  it('㊹d: before becoming a scholar the gate\'s box is the first row, the first post under it with no line (P11)', async () => {
+    window.sessionStorage.clear()
+    const gates = { items: [{ gate: 'scholar', enabled: true, gateOpen: false, publicationId: 'p-scholar' },
+      { gate: 'sponsor-apply', enabled: false, gateOpen: false }], offset: 0, limit: 10 }
+    server({ feed: [{ ...CARD }], extra: (path) => path === '/api/queries/qb.app.platform-gates' ? json(200, gates) : undefined })
+    render(<App />)
+    const notice = await screen.findByTestId('feed-scholar-notice')
+    expect(notice).toHaveAttribute('href', '/become-scholar')
+    expect(notice).toHaveClass('mt-2', 'mb-1', 'rounded-[14px]')
+    await screen.findAllByTestId('feed-card')
+    const list = screen.getByTestId('feed-list')
+    expect(list).not.toHaveClass('border-t')
+    // Nothing between the box and the posts but the empty top block (no padding while it is empty).
+    expect(notice.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByTestId('home-top').textContent).toBe(screen.getByRole('heading', { level: 1, hidden: true }).textContent)
+  })
+
   it('shows each one as a post: the Sponsor, the time left, the name and introduction, the picture, the facts (Q121a ①)', async () => {
     window.sessionStorage.clear()
     const fromNow = (ms: number) => new Date(Date.now() + ms).toISOString()
@@ -3224,5 +3241,8 @@ describe("the start page as board ② draws it (Q121b)", () => {
     for (const rule of rules) expect(rule).toHaveClass('h-10', 'rounded-[8px]')
     expect(start).toHaveClass('bg-qb-outline', 'text-background', 'disabled:opacity-100')
     expect(start).toHaveTextContent('Start the challenge')
+    // P11: the shapes and the bar 14 px from the sides as ②b (the frame's page is 16).
+    expect(screen.getByTestId('detail-loading-shapes')).toHaveClass('-mx-0.5')
+    expect(start.parentElement).toHaveClass('px-3.5')
   })
 })

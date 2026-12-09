@@ -80,7 +80,7 @@ export function ScholarIntro({ country }: { country: string | null }) {
             </section>
           )}
           <Link to={publicationHref(quiz.publicationId)} data-testid="scholar-intro-video"
-            className="bg-muted/60 text-foreground mt-3.5 flex items-center gap-2.5 rounded-xl p-2 no-underline">
+            className="bg-muted/60 text-foreground -mx-0.5 mt-3.5 flex items-center gap-2.5 rounded-xl p-2 no-underline">
             <span className="bg-primary/80 relative h-11 w-[72px] shrink-0 overflow-hidden rounded-lg">
               {quiz.cover && <FileImage fileId={quiz.cover} variant="w640" alt="" className="size-full object-cover" />}
               {videoLength(quiz.videoDurationSec) && (
@@ -152,7 +152,7 @@ export function ScholarMiniMap({ graph, nodeId, nodeName, brand, language }: { g
           d={`M${fromX} ${FIRST.y}C${midX} ${FIRST.y} ${midX} ${to.y} ${to.x - 16} ${to.y}`} />
       })}
       {/* The gate node wears the gold ring (board ㊹, as ㉕'s): lighting it opens the scholar's status. */}
-      <NodeGlyph cx={FIRST.x} cy={FIRST.y} r={FIRST.r} state="CAN_ANSWER" gold />
+      <NodeGlyph cx={FIRST.x} cy={FIRST.y} r={FIRST.r} state="CAN_ANSWER" gate />
       {after.map((node, i) => <NodeGlyph key={node.nodeId} cx={NEXT[i]!.x} cy={NEXT[i]!.y} r={NEXT_R} state="LOCKED" />)}
       <text x={FIRST.x} y={114} textAnchor="middle" fontSize={12.5} fontWeight={800} className="fill-foreground">
         {first ? pickText(i18nOf(first.name) as I18nText | null, language).text || nodeName : nodeName}

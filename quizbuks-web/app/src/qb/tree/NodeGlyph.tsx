@@ -21,10 +21,27 @@ export interface GlyphProps {
   auto?: boolean
   /** Grants an achievement: the gold ring. */
   gold?: boolean
+  /**
+   * The platform's gate node as the becoming boards draw it (㊹ ㊹b ㊹d ㊹e ㉕b), to be challenged: the light halo
+   * 9 beyond the circle, the main colour's ring 4.5 beyond and the gold ring 3.5 beyond, at every size.
+   */
+  gate?: boolean
 }
 
-export function NodeGlyph({ cx, cy, r, state, missing = 0, auto = false, gold = false }: GlyphProps) {
+export function NodeGlyph({ cx, cy, r, state, missing = 0, auto = false, gold = false, gate = false }: GlyphProps) {
   const stroke = Math.max(1.2, r / 12)
+  if (gate) {
+    return (
+      <g data-glyph={state} data-gate="true">
+        <circle cx={cx} cy={cy} r={r + 9} className="fill-primary" opacity={0.1} />
+        <circle cx={cx} cy={cy} r={r + 4.5} fill="none" className="stroke-primary" strokeWidth={2} opacity={0.35} />
+        <circle cx={cx} cy={cy} r={r + 3.5} fill="none" className="stroke-qb-reward" strokeWidth={2.4} data-testid="glyph-gold" />
+        <circle cx={cx} cy={cy} r={r} strokeWidth={1.6} className="fill-primary stroke-primary" />
+        <path d={`M${cx - r * 0.26} ${cy - r * 0.41}l${r * 0.69} ${r * 0.41} ${-r * 0.69} ${r * 0.41}z`}
+          className="fill-primary-foreground" />
+      </g>
+    )
+  }
   return (
     <g data-glyph={state}>
       {state === 'CAN_ANSWER' && (
