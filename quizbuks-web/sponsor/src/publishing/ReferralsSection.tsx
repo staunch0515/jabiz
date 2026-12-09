@@ -9,6 +9,7 @@ import { problemText } from '../qb/problems'
 import type { Publication } from './api'
 import { PUBLISHING_TEMPLATE } from './ids'
 import { referralRewardText } from './viewSummaries'
+import { Bar, Loading, RowsPlaceholder } from '../shell/Placeholder'
 
 /** A row of `qb.sponsor.referrals` (Q70): one referral of the sponsor's, never naming the people. */
 export interface SponsorReferral {
@@ -52,7 +53,12 @@ export function ReferralsSection({ publication }: { publication: Pick<Publicatio
   return (
     <section className="flex flex-col gap-2" aria-labelledby={titleId} data-testid="publication-referrals">
       <h2 id={titleId} className="text-sm font-medium">{t('publishing.referrals.title')}</h2>
-      {referrals.isPending ? <PageState kind="loading" />
+      {referrals.isPending ? (
+        <Loading data-testid="publication-referrals-placeholder" className="gap-2">
+          <Bar width="16rem" />
+          <RowsPlaceholder rows={2} end />
+        </Loading>
+      )
         : referrals.isError ? <PageState kind="error" description={problemText(referrals.error)} />
           : rows.length === 0 ? <p className="text-muted-foreground text-sm">{t('publishing.referrals.none')}</p>
             : (

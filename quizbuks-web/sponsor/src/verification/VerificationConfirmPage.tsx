@@ -1,4 +1,4 @@
-import { Alert, AlertDescription, AlertTitle, PageState } from '@jabiz/ui'
+import { Alert, AlertDescription, AlertTitle } from '@jabiz/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -7,6 +7,7 @@ import { problemText } from '../qb/problems'
 import { Link } from '../qb/router'
 import { confirmVerification, VERIFICATION_PATH, VERIFICATION_QUERY } from './api'
 import './messages'
+import { Bar, Loading } from '../shell/Placeholder'
 
 /**
  * Where the link mailed to the company's address lands (F-M3): signed in, it confirms the address once
@@ -37,7 +38,10 @@ export function VerificationConfirmPage({ search }: { search: string }) {
       {!token ? (
         <p className="text-sm">{t('verification.noToken')}</p>
       ) : confirm.isPending || confirm.isIdle ? (
-        <PageState kind="loading" title={t('verification.confirming')} />
+        <Loading note={t('verification.confirming')} data-testid="verification-confirm-placeholder">
+          <Bar width="70%" />
+          <Bar width="45%" />
+        </Loading>
       ) : confirm.isError ? (
         <Alert variant="destructive" data-testid="verification-confirm-failed">
           <AlertTitle>{t('verification.confirmFailed')}</AlertTitle>

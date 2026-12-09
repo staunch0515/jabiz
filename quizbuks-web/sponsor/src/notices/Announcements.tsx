@@ -16,6 +16,7 @@ import { CASH_REWARDS_PATH, REDEEM_PATH } from '../shell/paths'
 import { VERIFICATION_PATH } from '../verification/api'
 import { ANNOUNCEMENTS_QUERY, markAnnouncementRead, readAnnouncements, type Announcement } from './api'
 import './messages'
+import { Loading, RowsPlaceholder } from '../shell/Placeholder'
 
 function AnnouncementItem({ item }: { item: Announcement }) {
   const { t } = useTranslation(SPONSOR)
@@ -74,7 +75,9 @@ export function Announcements() {
   const { t } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const items = useQuery({ queryKey: ANNOUNCEMENTS_QUERY, queryFn: readAnnouncements })
-  if (items.isPending) return <PageState kind="loading" />
+  if (items.isPending) {
+    return <Loading data-testid="announcements-placeholder"><RowsPlaceholder rows={3} end /></Loading>
+  }
   if (items.isError) {
     return <PageState kind="error" description={problemText(items.error)}
       action={<Button variant="outline" className="rounded-full" onClick={() => void items.refetch()}>{tQb('retry')}</Button>} />

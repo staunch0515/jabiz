@@ -37,6 +37,7 @@ import {
   type StatsPeriod,
 } from './api'
 import { STATS_PATH } from '../shell/paths'
+import { ChartPlaceholder, Loading, RowsPlaceholder } from '../shell/Placeholder'
 
 export { STATS_PATH }
 
@@ -116,7 +117,7 @@ export function StatsPage() {
           </SelectContent>
         </Select>
       </div>
-      {daily.isPending ? <PageState kind="loading" />
+      {daily.isPending ? <Loading data-testid="stats-placeholder"><ChartPlaceholder /><ChartPlaceholder /></Loading>
         : daily.isError ? <PageState kind="error" description={tQb('failed')} />
           : (
             <section className="flex flex-col gap-3" aria-label={t('stats.title')}>
@@ -148,7 +149,7 @@ export function StatsPage() {
           )}
       <section className="flex flex-col gap-2" aria-labelledby={`${periodId}-products`}>
         <h2 id={`${periodId}-products`} className="text-base font-semibold">{t('stats.products')}</h2>
-        {products.isPending ? <PageState kind="loading" />
+        {products.isPending ? <Loading data-testid="stats-products-placeholder"><RowsPlaceholder rows={3} end /></Loading>
           : products.isError ? <PageState kind="error" description={tQb('failed')} />
             : products.data.length === 0
               ? <p className="text-muted-foreground text-sm" data-testid="stats-no-products">{t('stats.noProducts')}</p>

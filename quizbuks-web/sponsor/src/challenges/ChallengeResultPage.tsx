@@ -14,6 +14,7 @@ import { FEE_ACCOUNT_PATH } from '../shell/paths'
 import { CHALLENGES_PATH, readChallengeResult, readChallenges, type Challenges } from './api'
 import { CHALLENGES_QUERY } from './ChallengesPage'
 import './messages'
+import { Bar, Block, Loading, RowsPlaceholder } from '../shell/Placeholder'
 
 /** While the attempt is being finished, or its pass is being turned into a lit node, asked again this often. */
 const POLL_MS = 3_000
@@ -56,14 +57,14 @@ export function ChallengeResultPage({ attemptId }: { attemptId: string }) {
       return found && !found.node.lit ? POLL_MS : false
     },
   })
-  if (result.isPending) return <PageState kind="loading" />
+  if (result.isPending) return <ResultPlaceholder />
   if (result.isError) {
     return <PageState kind="error" description={problemText(result.error)}
       action={<Button variant="outline" onClick={() => void result.refetch()}>{tQb('retry')}</Button>} />
   }
   const data = result.data
   if (data.status === 'IN_PROGRESS') {
-    return <PageState kind="loading" title={t('challenges.finishing')} data-testid="challenge-finishing" />
+    return <ResultPlaceholder note={t('challenges.finishing')} testId="challenge-finishing" />
   }
   const byNo = new Map(data.questions.map((question) => [question.no, question]))
   const found = passed ? nodeOf(challenges.data, data.publicationId) : null
@@ -106,5 +107,23 @@ export function ChallengeResultPage({ attemptId }: { attemptId: string }) {
         <Button asChild variant="outline"><Link to={CHALLENGES_PATH}>{t('challenges.back')}</Link></Button>
       </div>
     </section>
+  )
+}
+
+/**
+ * The result's grey placeholder (no spinner): the name and its badge, the score, the line of what was gained, and the
+ * questions' rows; `note` while the attempt is still being finished.
+ */
+function ResultPlaceholder({ note, testId = 'challenge-result-placeholder' }: { note?: string; testId?: string }) {
+  return (
+    <Loading note={note} data-testid={testId}>
+      <div className="flex items-center gap-2">
+        <Bar width="14rem" className="h-6" />
+        <Block className="h-5 w-14 rounded-full" />
+      </div>
+      <Bar width="8rem" />
+      <Block className="h-12 w-full rounded-lg" />
+      <RowsPlaceholder rows={4} />
+    </Loading>
   )
 }

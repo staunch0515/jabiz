@@ -41,6 +41,7 @@ import { useTopicList } from '../topics/TopicParts'
 import { topicName } from '../qb/topics'
 import type { ContentLanguage } from '../qb/api'
 import { previewOfQuiz } from '../preview/paths'
+import { EditorPlaceholder, HeadPlaceholder, Loading } from '../shell/Placeholder'
 
 /** The editor's sections (Q119b, S9), in the page's order; their buttons keep the tabs' test ids (`tab-<key>`). */
 const EDITOR_SECTIONS = ['quiz', 'materials', 'questions', 'products', 'topics', 'versions'] as const
@@ -146,7 +147,14 @@ export function QuizEditorPage({ quizId }: { quizId: string }) {
     },
   })
 
-  if (draft.isPending) return <PageState kind="loading" />
+  if (draft.isPending) {
+    return (
+      <Loading data-testid="quiz-editor-placeholder">
+        <HeadPlaceholder breadcrumb actions={3} />
+        <EditorPlaceholder layout="quiz" />
+      </Loading>
+    )
+  }
   if (draft.isError) {
     return <PageState kind="error" titleAs="h1" description={tQb('failed')}
       action={<Button variant="outline" onClick={() => void draft.refetch()}>{tQb('retry')}</Button>} />
