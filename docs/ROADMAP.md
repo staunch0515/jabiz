@@ -5193,7 +5193,7 @@ F 找回密码（2）、G 邮件链接页（23）、H 登录前的公开框架�
 | 17zs-3 | 迁移 `V63__job_manual_runs.sql`：`sys_job_run` 只加列 `requested_by`、`request_seq_id`（指向 `op_process`），计划运行为空（D58） |
 | 17zs-4 | `GET /api/jobs` 改为有类型的答复（`JobView` / `JobRunView` / `ItemCountsView` / `FailingItemView`，原有字段不变）：运行加 `requestedBy`、`requestSeqId`，任务加 `running`（锁被持有）与 `rerunTimes`（最近 20 个计划时刻与最近运行的时刻，限于最长期限） |
 | 17zs-5 | `job.run` 加入受保护权限的缺省清单（`ProtectedPermissions.DEFAULT`，D48）：授予须另一位管理员审批 |
-| 17zs-6 | 通用管理系统的"定时任务"页 `/jobs`（菜单需 `job.read`）：任务、种类、计划与下次时刻、最近运行（结果、项数、发起人）、运行记录与连续失败的项（侧栏）；持有 `job.run` 时"补跑"对话框（从 `rerunTimes` 选时刻，先选最近一次未全部成功的，填写原因），按请求轮询（`GET /api/jobs/{job}/runs?requestSeqId=`），结束后提示结果，超过 5 分钟停止并提示稍后查看；错误照常提示（二次验证由客户端加强验证）；三语，`@jabiz/ui` 组件 |
+| 17zs-6 | 通用管理系统的"定时任务"页 `/jobs`（菜单需 `job.read`）：任务、种类、计划与下次时刻、最近运行（结果、项数、发起方）、运行记录与连续失败的项（侧栏）；持有 `job.run` 时"补跑"对话框（从 `rerunTimes` 选时刻，先选最近一次未全部成功的，填写原因），按请求轮询（`GET /api/jobs/{job}/runs?requestSeqId=`），结束后提示结果，超过 5 分钟停止并提示稍后查看；错误照常提示（二次验证由客户端加强验证）；三语，`@jabiz/ui` 组件 |
 | 17zs-7 | 测试：`JobRunRequestIT`（7 例：按请求找到较早时刻的补跑、逐项任务只重跑未成功的项且不受退避限制、单流程任务重放与补跑错过的时刻、同一请求键不再运行、422 三种、404 / 400 / 403 / `MFA_REQUIRED` / 401、409 `JOB_BUSY`、操作记录与原因、`requested_by`、不对只追加表 UPDATE / DELETE）、`ProtectedGrantIT`（`job.run` 待审批后生效）、`JobRunProcessesTest`（2 例：可补跑的时刻与提供的时刻）、`JobsPage.test.tsx`（6 例，含等待超时，含 axe 亮暗）；OpenAPI 快照与生成的类型；设计 11 §4.2、10 §5 与 §16.1、决策 D77、根 `CLAUDE.md`、`docs/guide/platform-features.md` |
 
 **验收**：管理员选一个过去的计划时刻并填写原因即可补跑，已成功的部分不重复，只运行未成功的部分；不是计划时刻、未到、过旧、任务忙、无权限或无近期二次验证一律拒绝且不运行；
