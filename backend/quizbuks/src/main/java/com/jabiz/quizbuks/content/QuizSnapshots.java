@@ -126,10 +126,12 @@ public final class QuizSnapshots {
             // Only the video to watch says so (Q19): every other material's text and hash stay what they were.
             if (material.watchToAnswer()) {
                 m.put("watchToAnswer", true);
-                // Q75: and its duration when the sponsor gave one (D-Q75-5); other materials' text stays as it was.
-                if (material.durationSec() != null) {
-                    m.put("durationSec", material.durationSec());
-                }
+            }
+            // Q75: a video's duration when the sponsor gave one (D-Q75-5). P13 (2026-12): every video's, not only the
+            // one to watch, so that the card shows how long it is (watching first is no longer required, Q121b); a
+            // material without one keeps its text and hash as before.
+            if (material.durationSec() != null) {
+                m.put("durationSec", material.durationSec());
             }
             // F-S10: only a video the sponsor marked as vertical says so; every other material's text stays the same.
             if (material.vertical()) {

@@ -18,8 +18,12 @@ class CardVideoTest {
     static final String PAGE = "https://videos.example.com/watch/cats";
 
     static QuizSnapshot.Material video(String url, boolean watch) {
+        return video(url, watch, watch ? 60 : null);
+    }
+
+    static QuizSnapshot.Material video(String url, boolean watch, Integer durationSec) {
         return new QuizSnapshot.Material(1, "VIDEO_LINK", "Video", null, null, url, null, null, List.of(), watch, null,
-            watch ? 60 : null, false);
+            durationSec, false);
     }
 
     static PublicationSharedVideos.Frozen shared(String url, boolean vertical) {
@@ -44,13 +48,32 @@ class CardVideoTest {
     void aSharedVideoTakesTheCardUnlessOneMustBeWatched() {
         // Before the materials' videos, whatever its kind (F-S15: a page too), never one to watch.
         assertThat(PublicationEditing.cardVideo(List.of(video(BILIBILI, false)), shared(PAGE, false)))
-            .isEqualTo(new PublicationEditing.CardVideo(player(PAGE), false, null, false));
+            .isEqualTo(new PublicationEditing.CardVideo(player(PAGE), false, 30, false));
         assertThat(PublicationEditing.cardVideo(List.of(video(FILE, false)), shared(SHORTS, false)))
-            .isEqualTo(new PublicationEditing.CardVideo(player(SHORTS), false, null, true));
+            .isEqualTo(new PublicationEditing.CardVideo(player(SHORTS), false, 30, true));
         assertThat(PublicationEditing.cardVideo(List.of(), shared(FILE, true)))
-            .isEqualTo(new PublicationEditing.CardVideo(player(FILE), false, null, true));
+            .isEqualTo(new PublicationEditing.CardVideo(player(FILE), false, 30, true));
         // A video to watch keeps the card (Q75); the shared one then only counts as foreign.
         assertThat(PublicationEditing.cardVideo(List.of(video(FILE, true)), shared(YOUTUBE, false)))
             .isEqualTo(new PublicationEditing.CardVideo(player(FILE), true, 60, false));
+    }
+
+    /**
+     * P13: every card video carries its length when it is known (the pages show it; watching first is no longer
+     * required), the watched one's as before, an ordinary one's from its material, a shared one's from the share; an
+     * unknown length stays none.
+     */
+    @Test
+    void everyCardVideoCarriesItsKnownLength() {
+        assertThat(PublicationEditing.cardVideo(List.of(video(PAGE, false, 45), video(YOUTUBE, false, 130))))
+            .isEqualTo(new PublicationEditing.CardVideo(player(YOUTUBE), false, 130, false));
+        assertThat(PublicationEditing.cardVideo(List.of(video(PAGE, false, 45))))
+            .isEqualTo(new PublicationEditing.CardVideo(player(PAGE), false, 45, false));
+        assertThat(PublicationEditing.cardVideo(List.of(video(YOUTUBE, true, 130), video(FILE, false, 20))))
+            .isEqualTo(new PublicationEditing.CardVideo(player(YOUTUBE), true, 130, false));
+        assertThat(PublicationEditing.cardVideo(List.of(video(YOUTUBE, false, null))))
+            .isEqualTo(new PublicationEditing.CardVideo(player(YOUTUBE), false, null, false));
+        assertThat(PublicationEditing.cardVideo(List.of(video(FILE, false, 20)), shared(YOUTUBE, false)).durationSec())
+            .isEqualTo(30);
     }
 }
