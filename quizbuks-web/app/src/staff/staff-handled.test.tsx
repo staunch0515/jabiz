@@ -102,6 +102,9 @@ describe('what the staff member handed over (boards ㊼ ㊼b ㊼c)', () => {
     expect(screen.getByTestId('staff-handled-week')).toHaveTextContent('7 天0 份值 0 学分')
     expect(screen.getByTestId('staff-handled-this-month')).toHaveTextContent('本月0 份值 0 学分')
     expect(await screen.findByTestId('staff-handled-none')).toHaveTextContent('今天还没有交给学者的奖品')
+    // ㊼c: one plain grey line, no heading.
+    expect(within(screen.getByTestId('staff-handled-none')).queryByRole('heading')).toBeNull()
+    expect(within(screen.getByTestId('staff-handled-none')).getByText('今天还没有交给学者的奖品')).toHaveClass('text-muted-foreground', 'text-[15px]')
     const period = screen.getByTestId('staff-handled-period')
     for (const [name, text] of [['7 天', '这 7 天还没有交给学者的奖品'], ['本月', '这个月还没有交给学者的奖品'],
       ['全部', '你还没有交给学者的奖品']]) {
