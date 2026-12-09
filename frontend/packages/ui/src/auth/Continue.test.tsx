@@ -540,14 +540,19 @@ describe('EmailLinkPanel at an entry with one "continue"', () => {
     await expectAccessible()
   })
 
-  it('asks nothing before the click where the entry has no "continue"', async () => {
+  it('only checks the link before the click where the entry has no "continue" (decision D95)', async () => {
     const entry = entryNamed('plain')
     configureClient({ entry })
-    const posts = server()
+    // Even an answer of a name to ask (which the server gives only with one "continue") asks no name here.
+    const posts = server(() => json(200, { signUp: true, join: true, email: 'ann@example.com' }))
+    const signInWithEmailLink = vi.fn()
     render(<EmailLinkPanel brand="Shop" link={{ entry, token: 'c', appPath: '/app/' }}
-      auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
+      auth={{ signInWithEmailLink, verify: vi.fn() }} />)
+    await waitFor(() => expect(posts).toEqual([{ path: '/api/auth/email-link/check', body: { token: 'c' } }]))
     expect(await screen.findByTestId('email-link-start')).toBeInTheDocument()
-    expect(posts).toEqual([])
+    expect(screen.queryByTestId('complete-sign-up-name')).toBeNull()
+    expect(screen.queryByTestId('email-link-join')).toBeNull()
+    expect(signInWithEmailLink).not.toHaveBeenCalled()
   })
 })
 

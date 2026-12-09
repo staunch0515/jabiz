@@ -223,6 +223,58 @@ class EmailLinkIT extends SignUpItSupport {
         assertThat(refusal(confirm(token), 422)).isEqualTo("TOKEN_INVALID");
     }
 
+    /**
+     * The check at an entry with {@code email-link} alone (decision D95): the page shows when and from which browser
+     * the link was asked for, as at an entry with one "continue"; nothing is used or opened, never a sign-up step, and
+     * a link that is no good is the same 422 with its address.
+     */
+    @Test
+    void theCheckTellsTheRequestAtAnEntryWithTheLinkAloneAndUsesNothing() {
+        String email = address("chk");
+        String safari = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)"
+            + " Version/18.1 Safari/605.1.15";
+        client.post().uri("/api/auth/email-link").contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+            .header("User-Agent", safari)
+            .bodyValue(Map.of("entry", PORTAL, "email", email)).exchange().expectStatus().isAccepted();
+        deliver();
+        String token = token(LINK, email);
+
+        // An address nobody has: the click opens the account, so no name is asked (signUp only with one "continue").
+        for (int i = 0; i < 2; i++) {
+            Map<String, Object> checked = check(token).expectStatus().isOk().expectBody(MAP).returnResult()
+                .getResponseBody();
+            assertThat(checked).containsEntry("signUp", false).containsEntry("join", false)
+                .containsEntry("email", email).containsEntry("requestedBrowser", "SAFARI")
+                .containsEntry("requestedOs", "MACOS").containsKey("requestedAt");
+        }
+        // Nothing used, nothing opened.
+        assertThat(query("SELECT 1 FROM sec_user_version WHERE lower(email) = lower(?)", email)).isEmpty();
+        assertThat(query("SELECT 1 FROM sys_mail_token t JOIN sys_mail_token_use u ON u.token_hash = t.token_hash"
+            + " WHERE lower(t.address) = lower(?)", email)).isEmpty();
+        // The link still signs in; then, used, the check is the 422 with the address (D86).
+        assertThat(signedIn(token)).containsEntry("status", "SIGNED_IN");
+        Map<String, Object> used = check(token).expectStatus().isEqualTo(422).expectBody(MAP).returnResult()
+            .getResponseBody();
+        assertThat(ruleCode(used)).isEqualTo("TOKEN_INVALID");
+        assertThat(used).containsEntry("email", email);
+
+        // An account's user, the link past its time: the same 422 with the address.
+        ask(PORTAL, email, null).expectStatus().isAccepted();
+        deliver();
+        String late = token(LINK, email);
+        assertThat(check(late).expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody())
+            .containsEntry("signUp", false).containsEntry("email", email);
+        clock.advance(Duration.ofMinutes(16));
+        Map<String, Object> expired = check(late).expectStatus().isEqualTo(422).expectBody(MAP).returnResult()
+            .getResponseBody();
+        assertThat(ruleCode(expired)).isEqualTo("TOKEN_INVALID");
+        assertThat(expired).containsEntry("email", email);
+    }
+
+    private WebTestClient.ResponseSpec check(String token) {
+        return anonymous("/api/auth/email-link/check", Map.of("token", token));
+    }
+
     private void roleOf(String userId, String role) {
         assign(userId, roleId(role), null);
     }
