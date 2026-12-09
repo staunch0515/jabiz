@@ -72,6 +72,13 @@ html:lang(zh) *, html:lang(ja) * { letter-spacing: 0 !important; }
   border-radius: 6px;
 }
 
+/* ㉞c ⑲d: a field is a line around the page's own background in the dark look too (the platform fills it there). */
+.dark [data-slot='input'],
+.dark [data-slot='select-trigger'],
+.dark [data-slot='textarea'] {
+  background-color: transparent;
+}
+
 [data-slot='dialog-content'].rounded-lg,
 [data-slot='alert-dialog-content'].rounded-lg,
 [data-slot='popover-content'].rounded-md,
@@ -105,4 +112,18 @@ ul.divide-y.rounded-md.border {
  */
 [data-slot='entry-form']:has([data-testid='continue-password'][aria-invalid='true']) [data-qb='password-hint'] {
   display: none;
+}
+
+/*
+ * ㉞c: "还没有账号的…" sits at the foot of the page on a phone, as the board has it (the column fills the page, as the
+ * platform does for its own foot line, 17zz51).
+ */
+@media (width < 64rem) {
+  [data-slot='entry-form']:has([data-qb='password-hint']) {
+    flex: 1;
+  }
+
+  [data-slot='entry-below']:has(> [data-qb='password-hint']) {
+    margin-top: auto;
+  }
 }

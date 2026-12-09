@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { address, expect, linkIn, mailTo, prepareQuizbuks, signIn, takerWithPassword, test, verifiedUser } from './support'
+import { address, expect, linkIn, mailTo, prepareQuizbuks, setDark, signIn, takerWithPassword, test, verifiedUser } from './support'
 import { boardShot } from './boards'
 
 /*
@@ -85,6 +85,16 @@ test.describe('the sign-in, help and About boards at 390 px, in Chinese (screens
     await page.getByTestId('continue-use-password').click()
     await expect(page.getByTestId('continue-password')).toBeVisible()
     await expect(page.getByTestId('signin-password-hint')).toBeVisible()
+    // ㉞c (board check of P21c): "还没有账号的…" at the foot of the page, well below the last button.
+    const hintBox = (await page.getByTestId('signin-password-hint').boundingBox())!
+    const stepForm = (await page.locator('[data-slot="entry-form"]').boundingBox())!
+    const mailButton = (await page.getByTestId('continue-use-link').boundingBox())!
+    expect(stepForm.y + stepForm.height - (hintBox.y + hintBox.height)).toBeLessThan(40)
+    expect(hintBox.y - (mailButton.y + mailButton.height)).toBeGreaterThan(80)
+    // ㉞c dark: the password field is a line with no fill, as the app's own fields (⑲d).
+    await setDark(page, true)
+    await expect(page.getByTestId('continue-password')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await setDark(page, false)
     await shot(page, '㉞c PasswordStep', 'PasswordStep-390.png')
 
     await page.getByTestId('continue-password').fill('not-the-password-1')
