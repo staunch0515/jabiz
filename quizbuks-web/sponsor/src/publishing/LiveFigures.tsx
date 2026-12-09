@@ -34,6 +34,17 @@ export function dayLabel(day: string): string {
   return `${Number(month)}/${Number(date)}`
 }
 
+/**
+ * P15 (S12 「已送出」): the prizes won (one per pass) split into handed over, not yet claimed and claims waiting for the
+ * sponsor, in that order, the ones that are not zero only; the parts add up to the prizes won.
+ */
+export function claimParts(won: number, counts: { collected: number; waiting: number }):
+  ['collected' | 'unclaimed' | 'waiting', number][] {
+  const unclaimed = Math.max(0, won - counts.collected - counts.waiting)
+  return ([['collected', counts.collected], ['unclaimed', unclaimed], ['waiting', counts.waiting]] as
+    ['collected' | 'unclaimed' | 'waiting', number][]).filter(([, count]) => count > 0)
+}
+
 /** How long a running publication has left: minutes under an hour, hours under a day, otherwise days. */
 export function timeLeft(publication: Pick<Publication, 'status' | 'endAt'>, now: Date):
   { unit: 'minutes' | 'hours' | 'days'; count: number } | null {
@@ -70,7 +81,7 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
   const trend = useTrend('DAYS_7', id)
   const questions = useQuery({ queryKey: [...ANALYTICS_QUERY, 'questions', id, null],
     queryFn: () => readQuestions(id) })
-  // Q119s (S12): of a prize collected at the counter, how many were handed over and how many claims wait for the
+  // Q119s (S12): of a prize collected at the counter, how many were handed over, not yet claimed and waiting for the
   // sponsor (「9 份已领 · 3 份等你确认」); read as often as the figures.
   const atCounter = publication.rewardMethod === 'OFFLINE_REDEEM'
   const prizes = useQuery({ queryKey: publicationPrizesQuery(id), queryFn: () => readPublicationPrizes(id),
@@ -115,10 +126,10 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
             components={{ keep: <span className="whitespace-nowrap" /> }} />}
             value={o ? (publication.maxWinners !== null ? `${n(o.winners)} / ${n(publication.maxWinners)}` : n(o.winners))
               : undefined}
-            // S12: a prize at the counter always says how many were handed over and how many wait (also 0 · 0).
-            sub={prizes.data
-              ? t('publishing.live.claims', { collected: n(prizes.data.collected), waiting: n(prizes.data.waiting) })
-              : undefined} />}
+            // P15 (S12): the parts add up to the prizes won (one per pass): handed over, not yet claimed, and claims
+            // waiting on the sponsor; only those that are not zero (3 / 50 with none claimed: 「3 份待领」).
+            sub={o && prizes.data ? claimParts(o.winners, prizes.data).map(([key, count]) =>
+              t(`publishing.live.claims.${key}`, { n: n(count) })).join(' · ') || undefined : undefined} />}
         {/* Q119p (S12): running, how long is left and when it ends (「6 小时 / 后截止 / 今天 20:00」). */}
         {left && end
           ? <Figure testId="live-when" value={t(`publishing.live.${left.unit}Left`, { count: left.count })}
