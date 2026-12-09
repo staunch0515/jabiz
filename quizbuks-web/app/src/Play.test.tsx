@@ -697,6 +697,10 @@ describe('collecting a prize by the Sponsor\'s code (Q22b)', () => {
     render(<App />)
     const page = await screen.findByTestId('redeem-page')
     expect(page).toHaveAttribute('data-kind', 'ROTATING')
+    // ⑩ (v202) draws no bottom menu and no scan button; the wide screen's left column stays.
+    expect(screen.queryByTestId('bottom-menu')).toBeNull()
+    expect(screen.queryByTestId('page-fab')).toBeNull()
+    expect(screen.getByTestId('side-rail')).toBeInTheDocument()
     // Q121e ⑩: the Sponsor's counter as the lead, how many to collect, then a gold card per prize and "领取".
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Capitals Inc')
     expect(screen.getByTestId('lead-note')).toHaveTextContent('Counter')

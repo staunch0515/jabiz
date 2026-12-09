@@ -33,7 +33,9 @@ import java.util.UUID;
  * <ul>
  *   <li>{@code QB_CASH_REWARD_MARK_PAID}: the sponsor says they handed the taker the cash (with a note, such as a
  *       receipt's number); the taker then has {@code qb.reward.cash.confirm-days} to confirm or dispute;</li>
- *   <li>{@code QB_CASH_REWARD_CONFIRM}: the taker confirms they got it: complete;</li>
+ *   <li>{@code QB_CASH_REWARD_CONFIRM}: the taker confirms they got it: complete. The sponsor pays outside the
+ *       system, so the taker may confirm before the sponsor marked it paid (board ⑯d v226: an owed reward has
+ *       "确认收到");</li>
  *   <li>{@code QB_CASH_REWARD_DISPUTE}: the taker says what is wrong (not paid, less than owed); the sponsor is told.
  *       The platform does not decide cash disputes (F-S1): the sponsor marks it paid again once they settled it,
  *       or the taker confirms it;</li>
@@ -159,14 +161,17 @@ public final class CashRewardProcesses {
                 lockAndLoad(pb, QbRewards.takerDataset(QbRewards.CASH_REWARD));
                 pb.compute("Confirm", (metadata, ctx) -> {
                         EntityInstance reward = reward(ctx);
-                        if (in(ctx, reward, CashRewardStatus.MARKED_PAID, CashRewardStatus.OVERDUE,
-                            CashRewardStatus.DISPUTED)) {
+                        if (in(ctx, reward, CashRewardStatus.DUE, CashRewardStatus.MARKED_PAID,
+                            CashRewardStatus.OVERDUE, CashRewardStatus.DISPUTED)) {
                             Map<String, Object> values = new LinkedHashMap<>();
                             values.put("status", CashRewardStatus.CONFIRMED);
                             values.put("confirmedAt", ctx.opTime());
                             write(ctx, reward, values);
                         }
                     })
+                    // Confirmed before the sponsor marked it paid: their reminder to pay is done too.
+                    .step("Close the request to pay", CloseTasks.<ProcessContext>done(
+                        ctx -> QbRewards.payTaskSource(ctx.get(ID))))
                     .step("Tell the sponsor", PublishEvent.<ProcessContext>when(CashRewardProcesses::changed,
                         CONFIRMED_EVENT, CashRewardProcesses::payload));
             });

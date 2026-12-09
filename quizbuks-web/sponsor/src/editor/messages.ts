@@ -23,7 +23,7 @@ const en = {
 
 const zh: typeof en = {
   editorLanguage: {
-    label: '文字的语言',
+    label: '内容语言',
     base: '{{language}} · 主',
     pending_one: '{{language}} · 差 {{count}} 处',
     pending_other: '{{language}} · 差 {{count}} 处',

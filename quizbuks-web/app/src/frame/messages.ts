@@ -30,7 +30,7 @@ const en = {
       joined: 'Joined {{date}}',
       numbers: { kudos: 'Kudos', prizes: 'to collect', achievements_one: 'achievement', achievements_other: 'achievements' } },
     aside: { label: 'More', prizesTitle: 'Prizes to collect', prizesNone: 'Nothing to collect', worth: 'Worth {{amount}}', by: 'by {{date}}',
-      pass: 'Show pass', open: 'Open', more: 'See all', links: 'Help and terms' },
+      pass: 'Show pass', open: 'Open', more: 'See all' },
     search: { title: 'Search', hint: 'Search by name, Sponsor or topic.',
       recent: 'Recent searches', clearAll: 'Clear all', remove: 'Remove "{{q}}"', sponsors: 'Sponsors with quizzes now',
       open_one: '{{count}} quiz open', open_other: '{{count}} quizzes open',
@@ -53,7 +53,7 @@ const en = {
     findQuiz: 'Find a quiz on Home',
     row: {
       pass: 'Show my pass',
-      cashName: 'Cash reward',
+      cashName: 'Cash {{cash}}',
       worth: '{{status}} · worth {{amount}}',
       code: 'code {{code}}',
       status: {
@@ -129,7 +129,7 @@ const zh = {
       joined: '{{date}}加入',
       numbers: { kudos: '学分', prizes: '待领奖', achievements_one: '成就', achievements_other: '成就' } },
     aside: { label: '辅助栏', prizesTitle: '待领奖品', prizesNone: '没有待领的奖品', worth: '价值 {{amount}}', by: '{{date}}前', pass: '出示领奖码',
-      open: '查看', more: '查看全部', links: '帮助与条款' },
+      open: '查看', more: '查看全部' },
     search: { title: '搜索', hint: '按名称、发起方或话题搜索',
       recent: '最近搜索', clearAll: '全部清除', remove: '删除“{{q}}”', sponsors: '正在举办知识问答的发起方',
       open_one: '{{count}} 个知识问答进行中', open_other: '{{count}} 个知识问答进行中',
@@ -152,7 +152,7 @@ const zh = {
     findQuiz: '去首页找知识问答',
     row: {
       pass: '出示领奖码',
-      cashName: '现金奖励',
+      cashName: '现金 {{cash}}',
       worth: '{{status}} · 值 {{amount}}',
       code: '编码 {{code}}',
       status: {
@@ -229,7 +229,7 @@ const ja = {
       joined: '{{date}}に参加',
       numbers: { kudos: 'クドス', prizes: '受け取り待ち', achievements_one: '実績', achievements_other: '実績' } },
     aside: { label: 'サブメニュー', prizesTitle: '受け取り待ちの景品', prizesNone: '受け取り待ちの景品はありません',
-      worth: '{{amount}}相当', by: '{{date}}まで', pass: 'パスを表示', open: '開く', more: 'すべて見る', links: 'ヘルプと規約' },
+      worth: '{{amount}}相当', by: '{{date}}まで', pass: 'パスを表示', open: '開く', more: 'すべて見る' },
     search: { title: '検索', hint: '名前、主催者、トピックで検索',
       recent: '最近の検索', clearAll: 'すべて消去', remove: '「{{q}}」を削除', sponsors: '開催中の主催者',
       open_one: '{{count}} 件のクイズを開催中', open_other: '{{count}} 件のクイズを開催中',
@@ -252,7 +252,7 @@ const ja = {
     findQuiz: 'ホームでクイズを探す',
     row: {
       pass: '引き換えパスを表示',
-      cashName: '現金の報酬',
+      cashName: '現金 {{cash}}',
       worth: '{{status}} · {{amount}}相当',
       code: 'コード {{code}}',
       status: {

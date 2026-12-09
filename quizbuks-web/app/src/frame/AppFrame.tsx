@@ -8,7 +8,6 @@ import { APP } from '../messages'
 import { SearchForm } from '../pages/SearchPage'
 import { BrandMark } from '../qb/Illustrations'
 import { formatKudos } from '../qb/kudos'
-import { legalPath } from '../qb/legal'
 import { rewardPath } from '../qb/play'
 import { QB } from '../qb/messages'
 import { Link, useLocation } from '../qb/router'
@@ -276,12 +275,11 @@ const ASIDE_PRIZES = 3
 
 /**
  * The right column of a wide screen (Q113 §9.1 "宽屏"; the prototype's Desktop): the search (a filled pill), the
- * prizes waiting with their pass, and the help and the terms. Modules with a border of the dividers and round
- * corners; "Sponsors to follow" needs a query of its own (not Q113a).
+ * prizes waiting with their pass, and nothing under them (the help is a row of the left column, the terms are rows of
+ * 设置 › 关于本 App). Modules with a border of the dividers and round corners; "Sponsors to follow" needs a query of its own (not Q113a).
  */
 function Aside() {
   const { t } = useTranslation(APP)
-  const { t: tQb } = useTranslation(QB)
   const { path } = useLocation()
   const prizes = useQuery({ queryKey: [...PRIZES_QUERY, 'aside'], queryFn: () => readPrizes(true, 0, ASIDE_PRIZES) })
   const rows = prizes.data?.items ?? []
@@ -303,25 +301,9 @@ function Aside() {
           </FrameLink>
         )}
       </section>
-      <nav aria-label={t('frame.aside.links')} className="text-muted-foreground mx-(--x-side) text-(length:--x-note) leading-4">
-        {ASIDE_LINKS.map((link, i) => (
-          <span key={link.path}>
-            {i > 0 && ' · '}
-            <FrameLink to={link.path} className="outline-none hover:underline focus-visible:underline">{tQb(link.title)}</FrameLink>
-          </span>
-        ))}
-      </nav>
     </aside>
   )
 }
-
-/** The links under the right column (the prototype's): the help centre and the texts a taker accepts. */
-const ASIDE_LINKS = [
-  { path: '/help', title: 'help.title' },
-  { path: legalPath('TERMS_APP'), title: 'legal.kinds.TERMS_APP' },
-  { path: legalPath('PRIVACY'), title: 'legal.kinds.PRIVACY' },
-  { path: legalPath('CONTEST_RULES'), title: 'legal.kinds.CONTEST_RULES' },
-]
 
 /**
  * The frame of the signed-in pages (F-F4, Q113 §9): on a phone the page, the bottom menu and on the first-level pages

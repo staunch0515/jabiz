@@ -196,6 +196,9 @@ test('every address the app had is still a page, in the area that marks it', asy
       // Q121e ⑬: the scanner is the whole screen, no menu.
       await expect(page.getByTestId('scan-page'), path).toBeVisible()
       await expect(page.getByTestId('bottom-menu'), path).toHaveCount(0)
+    } else if (path === '/redeem/sample') {
+      // ⑩ (v202): collecting at the counter is drawn with no bottom menu.
+      await expect(page.getByTestId('bottom-menu'), path).toBeHidden()
     } else if (area === 'scan' || area === 'me' || path === '/s/sample') {
       // Reached from the floating button and the drawer: the bottom menu is there (the bar: its wrapper has no size of
       // its own), no entry of it marked. A Sponsor's page too: signed in, it is a page of the app's frame (Q114 C14).

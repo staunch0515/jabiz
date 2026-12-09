@@ -278,9 +278,6 @@ class RewardMethodsIT extends PlayItSupport {
         refused(CashRewardProcesses.CONFIRM, taker(u2()), body("cashRewardId", cashRewardId), 404);
         refused(CashRewardProcesses.MARK_PAID, sponsorToken(sponsorB()), body("cashRewardId", cashRewardId), 404);
         refused(CashRewardProcesses.CONFIRM, sponsorToken(sponsor), body("cashRewardId", cashRewardId), 404);
-        // Not yet marked paid: nothing to confirm.
-        assertThat(codes(refused(CashRewardProcesses.CONFIRM, token, body("cashRewardId", cashRewardId), 422)))
-            .containsExactly(RewardCodes.CASH_STATE);
 
         clock.advance(Duration.ofHours(1));
         token = taker(takerId);
@@ -379,6 +376,44 @@ class RewardMethodsIT extends PlayItSupport {
         run(CashRewardProcesses.DISPUTE, token, body("cashRewardId", cashRewardId, "note", "Still 50 short"));
         assertThat(run(CashRewardProcesses.CONFIRM, token, body("cashRewardId", cashRewardId)))
             .containsEntry("status", "CONFIRMED");
+    }
+
+    /**
+     * Board ⑯d (v226): the sponsor pays outside the system, so an owed reward has "确认收到" before the sponsor marked
+     * it paid. Confirmed, it is settled for both sides; the sponsor can no longer mark it paid.
+     */
+    @Test
+    void theTakerConfirmsACashRewardBeforeTheSponsorMarksItPaid() {
+        String sponsor = newSponsor("s-p4-cash-early");
+        allow(sponsor, RewardMethod.PLATFORM, RewardMethod.SPONSOR_CASH);
+        String publicationId = (String) cashOf(sponsor, "Early quiz").get("publicationId");
+        String takerId = newTaker("t-p4-cash-early", null);
+        String token = taker(takerId);
+        String attemptId = (String) start(token, publicationId).get("attemptId");
+        clock.advance(Duration.ofSeconds(1));
+        submit(token, attemptId, answers(true, true));
+        String cashRewardId = String.valueOf(cashReward(attemptId).get("cash_reward_id"));
+        assertThat(cashReward(attemptId)).containsEntry("status", "DUE");
+        // Past the days to pay, the sponsor has a reminder to pay; the taker's confirmation closes it.
+        clock.advance(Duration.ofDays(15));
+        assertThat(runJob(remindJob, clock.instant())).isEqualTo(JobRunner.Outcome.SUCCEEDED);
+        assertThat(openTasksOf(sponsor)).anySatisfy(task -> assertThat(String.valueOf(task.get("source_key")))
+            .contains(cashRewardId));
+        token = taker(takerId);
+
+        assertThat(run(CashRewardProcesses.CONFIRM, token, body("cashRewardId", cashRewardId)))
+            .containsEntry("status", "CONFIRMED");
+        assertThat(cashReward(attemptId)).containsEntry("status", "CONFIRMED");
+        assertThat(openTasksOf(sponsor)).noneSatisfy(task -> assertThat(String.valueOf(task.get("source_key")))
+            .contains(cashRewardId));
+        assertThat(rows("qb.app.cash-rewards", token, Map.of("open", true))).isEmpty();
+        assertThat(codes(refused(CashRewardProcesses.MARK_PAID, sponsorToken(sponsor),
+            body("cashRewardId", cashRewardId), 422))).containsExactly(RewardCodes.CASH_STATE);
+        // Confirming again is refused: it is settled.
+        assertThat(codes(refused(CashRewardProcesses.CONFIRM, token, body("cashRewardId", cashRewardId), 422)))
+            .containsExactly(RewardCodes.CASH_STATE);
+        deliverEvents();
+        assertThat(InboxItSupport.kindsOf(sponsor)).containsExactly("CASH_CONFIRMED");
     }
 
     /** A cash reward the sponsor has not marked paid in time gets them a task once; marking it paid closes it. */

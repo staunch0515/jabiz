@@ -172,7 +172,8 @@ public final class QbRewards {
         // Confirmed and void are final.
         eb.stateTransitions("status", st -> st
             .initial(DUE)
-            .from(DUE).to(MARKED_PAID, DISPUTED, VOID)
+            // Board ⑯d (v226): the sponsor pays outside the system, so the taker may confirm before it is marked paid.
+            .from(DUE).to(MARKED_PAID, CONFIRMED, DISPUTED, VOID)
             .from(MARKED_PAID).to(CONFIRMED, DISPUTED, OVERDUE, VOID)
             .from(OVERDUE).to(CONFIRMED, DISPUTED, VOID)
             // F-S1: the platform does not decide cash disputes; the sponsor marks a disputed reward paid again once

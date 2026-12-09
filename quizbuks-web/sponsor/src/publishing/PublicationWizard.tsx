@@ -47,7 +47,8 @@ import { useDraftSummaries } from './draftSummaries'
 import { useCustomItems } from '../criteria/api'
 import { FundsPanel } from './FundsPanel'
 import { PUBLISHING_CODE } from './ids'
-import { LanguagesFields } from './LanguagesFields'
+import { LanguagesFields, offeredLanguages, useTranslationsLeft } from './LanguagesFields'
+import { EditorLanguageProvider, useEditorLanguage } from '../editor/EditorLanguage'
 import { StartPagePanel } from './StartPagePanel'
 import { useRewardSettings } from './useRewardSettings'
 import { ReferralFields } from './ReferralFields'
@@ -446,6 +447,8 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   const prizeCopy = useAssetCopy<ReturnType<typeof prizeShape>>()
   const referralCopy = useAssetCopy<string>()
   const baseLanguage = form.languages[0] ?? contentLanguageOf(i18n.language)
+  // S11: the head's language switch — the version's base (where the texts are typed) first, then the others offered.
+  const translationsLeft = useTranslationsLeft(form, rewardMethod, version)
   const pickPrize = (asset: Asset) => {
     const prize = prizeOf(asset)
     if (!prize) return
@@ -1312,8 +1315,10 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       </Button>
     ))
 
-  return (
+  const textsBase = version && version.languages.length > 1 ? version.language : null
+  const page = (
     <section ref={root} className="flex flex-col gap-4" data-testid="publication-wizard" data-section={open ?? ''}>
+      {textsBase && <OpenTextsOnSwitch base={textsBase} open={open} onOpen={() => openSection('name')} />}
       {header({ revision: revision ?? 0, status, submit: submitButton })}
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start
         xl:grid-cols-[14rem_minmax(0,1fr)_18.75rem]">
@@ -1356,6 +1361,30 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       </div>
     </section>
   )
+  // Always the same tree (a provider appearing once the version is read would mount the sections again and lose what
+  // is typed); a version of one language offers one language, and the switch then shows nothing (as the S12 page).
+  return (
+    <EditorLanguageProvider base={textsBase ?? version?.language ?? baseLanguage}
+      others={version && textsBase ? offeredLanguages(form, version) : []} left={translationsLeft}
+      revealPending={() => openSection('name')}>
+      {page}
+    </EditorLanguageProvider>
+  )
+}
+
+/**
+ * S11: another language chosen in the head shows its texts, which are in 「名称与封面」: that section opens (and
+ * stays where it is when it already is).
+ */
+function OpenTextsOnSwitch({ base, open, onOpen }: { base: string; open: DraftSection | null; onOpen: () => void }) {
+  const current = useEditorLanguage()?.current ?? base
+  const last = useRef(current)
+  useEffect(() => {
+    if (current === last.current) return
+    last.current = current
+    if (current !== base && open !== 'name') onOpen()
+  }, [current, base, open, onOpen])
+  return null
 }
 
 /** The banner of a page out of date: edits wait until it is reloaded. */

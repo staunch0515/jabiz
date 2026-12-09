@@ -183,6 +183,40 @@ describe('board S11 编辑发布（草稿）', () => {
       .toHaveTextContent('按条件计费的项目 3 个（年龄、兴趣、每周喝几次茶），提交时算出金额；平台还没开始收')
   })
 
+  it('switches the content language in the head: 「中文 · 主」「日本語」「English · 差 1 处」, each with its texts', async () => {
+    server()
+    window.history.replaceState(null, '', '/publications/p4?section=audience')
+    await act(async () => { render(<App />) })
+    const head = await screen.findByTestId('publication-head-actions')
+    const group = await within(head).findByRole('group', { name: '内容语言' }, { timeout: 5000 })
+    await waitFor(() => expect(within(group).getAllByRole('button').map((b) => b.textContent))
+      .toEqual(['中文 · 主', '日本語', 'English · 差 1 处']))
+    // The head as the board: the languages before 「提交审核」.
+    expect(group.compareDocumentPosition(within(head).getByTestId('publication-submit')))
+      .toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(screen.getByTestId('editor-language-zh')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('editor-language-en')).toHaveClass('text-warning')
+    expect(screen.getByTestId('editor-language-ja')).not.toHaveClass('text-warning')
+
+    // Another language opens 名称与封面 with that language's texts only, the base's beside them.
+    await userEvent.click(screen.getByTestId('editor-language-ja'))
+    expect(screen.getByTestId('editor-language-ja')).toHaveAttribute('aria-pressed', 'true')
+    const name = await screen.findByTestId('editor-section-name')
+    expect(within(name).getByTestId('publication-text-ja-name')).toHaveValue('遮光樹と生物多様性')
+    expect(within(name).queryByTestId('publication-texts-en')).toBeNull()
+    expect(within(name).queryByTestId('publication-language-zh')).toBeNull()
+
+    await userEvent.click(screen.getByTestId('editor-language-en'))
+    expect(within(name).getByTestId('publication-text-en-name')).toHaveValue('')
+    expect(within(name).queryByTestId('publication-texts-ja')).toBeNull()
+
+    // Back to the base: the languages offered and the main one, no texts of another language.
+    await userEvent.click(screen.getByTestId('editor-language-zh'))
+    expect(within(name).getByTestId('publication-language-zh')).toBeInTheDocument()
+    expect(within(name).queryByTestId('publication-texts-en')).toBeNull()
+    await expectAccessible()
+  })
+
   it('counts 谁能看、谁能答 without a condition as done: 「所有学者」, ✓, not in 「还差」 (S-5)', async () => {
     // The server's check names no regions any more (PublicationReadiness): no condition is every Taker.
     server({ draft: { regions: null, passScore: null }, criteria: [], problems: ['passScore', 'startAt', 'endAt', 'tiers'] })

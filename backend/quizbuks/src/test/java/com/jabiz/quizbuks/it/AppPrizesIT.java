@@ -113,6 +113,10 @@ class AppPrizesIT extends PayoutItSupport {
         // Q121d: only a digital prize has a date it must be sent by.
         assertThat(only(open, "REDEEM")).containsEntry("sendBy", null);
         assertThat(only(open, "CASH")).containsEntry("sendBy", null);
+        // ⑨ (v226): the page asks for cash, then to collect, then digital (won here in the other order).
+        assertThat(items("qb.app.prizes", meiToken, Map.of("params", Map.of("open", true), "limit", 50, "sorts", List.of(
+                Map.of("field", "kindOrder", "asc", true), Map.of("field", "dueAt", "asc", false))))
+            .stream().map(row -> row.get("kind")).toList()).containsExactly("CASH", "REDEEM", "DIGITAL");
         // Only the caller's own.
         assertThat(prizes(ren, Map.of())).isEmpty();
         // The list's own filters.
