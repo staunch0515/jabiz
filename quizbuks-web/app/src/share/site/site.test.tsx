@@ -209,6 +209,13 @@ describe('board ㉑ 学历', () => {
       .toEqual([5, 100])
   })
 
+  it('says a long prize name in full in the 往来, never cut in the middle of the sentence (P23)', async () => {
+    const long = 'Ancient pu-erh tasting set for two, with cups'
+    server({ record: RECORD, events: [{ kind: 'PRIZE', ref: 'REDEEM:r9', at: local(12, 2, 14, 5), title: long, amount: 40 }] })
+    render(wrap(<RecordTab handle={HANDLE} company={COMPANY} country="JP" at={AT} />))
+    expect(await screen.findByTestId('site-event')).toHaveTextContent(`得到奖品 ${long}（值 40 学分）`)
+  })
+
   it('leaves out the prize card, the questions, the 往来 and the line under them when there are none', async () => {
     server({ record: { ...RECORD, prizesOpen: 0 }, feed: () => ({ items: [], total: 0 }) })
     render(wrap(<RecordTab handle={HANDLE} company={COMPANY} country="JP" at={AT} />))

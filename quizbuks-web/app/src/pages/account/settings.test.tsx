@@ -341,6 +341,11 @@ describe('㉜ App settings', () => {
     expect(screen.getByTestId('prefs-language')).toHaveTextContent('知识问答的内容也尽量用这种语言')
     expect(screen.getByTestId('prefs-others')).toHaveTextContent('也显示没有中文版的知识问答打开后会看到只有日语、英语的，标"原文 · 日语"')
     expect(texts(within(screen.getByTestId('prefs-appearance')).getAllByRole('radio'))).toEqual(['浅色', '深色', '跟随系统'])
+    // P23: one short word each in Japanese and English, so the segment never wraps (the platform's 「システムに合わせる」 did).
+    for (const [language, words] of [['ja', ['ライト', 'ダーク', 'システム']], ['en', ['Light', 'Dark', 'System']]] as const) {
+      expect(Object.values((accountMessages[language] as { set: { prefs: { appearances: Record<string, string> } } })
+        .set.prefs.appearances)).toEqual(words)
+    }
     expect(screen.getByTestId('prefs-sound')).toHaveTextContent('音效交卷、获奖时的短提示音')
     const order = ['prefs-language', 'prefs-currency', 'prefs-others', 'prefs-appearance', 'prefs-sound']
       .map((id) => screen.getByTestId(id))

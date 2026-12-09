@@ -19,6 +19,7 @@ import { useMainlandChina } from '../../qb/region'
 import { Link } from '../../qb/router'
 import { useSoundSetting } from '../../qb/SoundSettings'
 import { prizeNamed } from '../../qb/view/prize'
+import { prizeName } from '../../qb/view/timeLeft'
 import { WALLET_PATH } from '../../wallet/api'
 import { readSponsorEvents, readSponsorRecord, type SponsorEvent, type SponsorRecord } from './api'
 import { sitePath } from './paths'
@@ -85,7 +86,8 @@ export function eventView(event: SponsorEvent, company: string, language: string
     case 'PRIZE':
     case 'COLLECTED':
       return { icon: Gift, gold: true, to: PRIZES_PATH,
-        text: t(`site.record.event.${event.kind}`, { title: prizeNamed(null, event.title) ?? event.title ?? '',
+        // P23: the whole first sentence, wrapping as the line does; prizeNamed's 24-character cut is for one-line titles.
+        text: t(`site.record.event.${event.kind}`, { title: prizeName(event.title) ?? event.title ?? '',
           amount: formatKudos(event.amount ?? 0) }) }
     case 'ACHIEVEMENT':
       return { icon: Award, gold: false, to: accountPath('certificates'),
@@ -206,8 +208,9 @@ function DuePrize({ handle, at }: { handle: string; at: string }) {
       className="text-foreground border-qb-reward bg-qb-reward/15 flex items-center gap-2.5 rounded-[12px] border p-3 no-underline">
       <Gift aria-hidden className="text-qb-reward-foreground size-5 shrink-0" />
       <span className="flex min-w-0 flex-1 flex-col gap-px">
-        {/* P23: two lines, so the longer Japanese and English keep "to collect" (it was cut after the name). */}
-        <span className="line-clamp-2 text-[15px] font-bold">{t('site.record.prizeDue', { prize: name })}</span>
+        {/* P23: two lines, so the longer Japanese and English keep "to collect" (it was cut after the name); keep-all breaks
+            only at the space before 受け取り待ち, never inside it, and anywhere only when a word cannot fit. */}
+        <span className="line-clamp-2 text-[15px] font-bold break-keep [overflow-wrap:anywhere]">{t('site.record.prizeDue', { prize: name })}</span>
         <span className="text-qb-reward-foreground text-[13px]">
           {t('site.record.prizeDueNote', { count: daysLeft(due.expiresAt, at) })}
         </span>
