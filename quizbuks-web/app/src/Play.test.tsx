@@ -802,6 +802,29 @@ describe('collecting a prize by the Sponsor\'s code (Q22b)', () => {
     expect(window.location.pathname).toBe('/')
   })
 
+  it('keeps the prize pill off the first load and its failure, and puts it 64 px down, over the first row only (P6, ① ①c ①d)', async () => {
+    let release: () => void = () => undefined
+    const held = new Promise<Response>((resolve) => { release = () => resolve(json(200, { items: [CARD], offset: 0, limit: 10 })) })
+    server({ redemptions: [prizeRow], feedAnswer: () => held })
+    render(<App />)
+    // ①c: the grey shapes, no pill over them.
+    expect(await screen.findByTestId('feed-loading')).toBeInTheDocument()
+    expect(screen.queryByTestId('home-redeem')).toBeNull()
+    release()
+    // ①: the posts, the pill over them, 64 px from the top (the board's 10 under the header).
+    const pill = await screen.findByTestId('home-redeem')
+    expect(screen.getByTestId('home-redeem-place')).toHaveClass('sticky', 'top-16')
+    expect(pill).toBeInTheDocument()
+    // The board's first row is the "···" button's 28 px: the pill (64 to 100) covers it, not the title under it.
+    expect(screen.getAllByTestId('feed-card-head')[0]).toHaveClass('h-7')
+    cleanup()
+    // ①d: the first load failed: the reason and 重试, no pill.
+    server({ redemptions: [prizeRow], feedAnswer: () => json(500, { title: 'boom' }) })
+    render(<App />)
+    expect(await screen.findByTestId('home-error')).toBeInTheDocument()
+    expect(screen.queryByTestId('home-redeem')).toBeNull()
+  })
+
   it('says a prize waits in the home\'s pill, and shows a claim waiting for the Sponsor on the result', async () => {
     server({ redemptions: [{ ...prizeRow, status: 'CLAIMED', confirmBy: '2026-10-20T01:10:00Z' }],
       result: () => json(200, { output: finished({ score: 5, passed: true, reward: 100, rewardStatus: 'REDEEM',
@@ -814,7 +837,8 @@ describe('collecting a prize by the Sponsor\'s code (Q22b)', () => {
     // Q121a (①): the board writes the number, "有 1 份…", not "有一份…".
     await changeLanguage('zh')
     try {
-      await waitFor(() => expect(notice).toHaveTextContent('有 1 份奖品等你领取'))
+      // The feed loads again in the new language: the pill is off over its placeholders (①c) and back after.
+      await waitFor(() => expect(screen.getByTestId('home-redeem')).toHaveTextContent('有 1 份奖品等你领取'))
     } finally {
       await changeLanguage('en')
     }
@@ -1377,6 +1401,9 @@ describe('the home loading, failing and refreshed (Q121a ①c ①d)', () => {
       expect(error).toHaveTextContent('网络好像断了。连上之后点"重试"，或者往下拉刷新。')
       expect(screen.getByTestId('home-retry')).toHaveTextContent('重试')
       expect(screen.getByTestId('home-retry')).toHaveClass('h-11', 'w-full', 'rounded-full')
+      expect(screen.getByTestId('home-error-icon')).toHaveClass('size-7') // P6: the board's 28 px
+      // P6: the other pages' outline pill, unfilled in the dark appearance too.
+      expect(screen.getByTestId('home-retry')).toHaveClass('bg-transparent', 'dark:bg-transparent')
       await expectAccessible()
       // The server's error says so (⑦d 9; the board draws the network's only).
       online()
@@ -3219,7 +3246,15 @@ describe("the start page as board ② draws it (Q121b)", () => {
     render(<App />)
     const loading = await screen.findByTestId('detail-loading')
     expect(within(loading).queryByRole('progressbar')).toBeNull()
-    expect(await screen.findByTestId('detail-loading-start')).toBeDisabled()
+    const start = await screen.findByTestId('detail-loading-start')
+    expect(start).toBeDisabled()
     expect(screen.queryByTestId('detail-start')).toBeNull()
+    // P6: the board's shapes: a 22 px title bar, two 40 px rules with 8 px corners, the start grey with white words.
+    expect(screen.getByTestId('detail-loading-title')).toHaveClass('h-[22px]', 'rounded-[8px]', 'mt-1.5')
+    const rules = screen.getAllByTestId('detail-loading-rule')
+    expect(rules).toHaveLength(2)
+    for (const rule of rules) expect(rule).toHaveClass('h-10', 'rounded-[8px]')
+    expect(start).toHaveClass('bg-qb-outline', 'text-background', 'disabled:opacity-100')
+    expect(start).toHaveTextContent('Start the challenge')
   })
 })

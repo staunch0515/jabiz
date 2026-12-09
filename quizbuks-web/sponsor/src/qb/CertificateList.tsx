@@ -1,3 +1,4 @@
+import { issuerShown } from './sponsorShown'
 import { formatDate, i18n } from '@jabiz/client'
 import { Badge, Button, Label, notify, PageState, Switch } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -103,7 +104,7 @@ function CertificateItem({ certificate: c, calls, queryKey, link }: {
           </p>
           {c.issuerName && (
             <p className="text-muted-foreground" data-testid="certificate-issuer">
-              {t('certification.issuedBy', { sponsor: c.issuerName })}
+              {t('certification.issuedBy', { sponsor: issuerShown(c.issuerName, i18n.language) })}
             </p>
           )}
           <p className="text-muted-foreground" data-testid="certificate-dates">

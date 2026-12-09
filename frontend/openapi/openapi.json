@@ -4035,6 +4035,9 @@
       },
       "VerifyCheck" : {
         "properties" : {
+          "email" : {
+            "type" : "string"
+          },
           "ownSession" : {
             "type" : "boolean"
           },

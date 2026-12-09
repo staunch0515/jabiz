@@ -1,3 +1,4 @@
+import { BRAND } from '../qb/brand'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
@@ -222,6 +223,20 @@ describe('certificates (Q77, F-S5b)', () => {
       expect(screen.queryByTestId(gone)).toBeNull()
     }
     await expectAccessible()
+    await changeLanguage('en')
+  })
+
+  it('shows the platform\'s achievement as issued by the brand in the language, not its one name (P6, ㊸b ㊸c)', async () => {
+    await changeLanguage('zh')
+    session.store('access', 'refresh')
+    const platform = { ...HELD[0], key: 'p1', achievementId: null, issuerId: null, issuerName: BRAND.name,
+      issuerHandle: null, name: '{"zh":"好好学习吧学者","en":"Scholar"}', certificateId: 'c9' }
+    server({ settings: { publicHandle: 'zhangsan', publicPage: true }, held: [platform] })
+    window.history.replaceState(null, '', '/account/certificates')
+    render(<App />)
+    const [row] = await screen.findAllByTestId('achievement-held')
+    expect(row).toHaveTextContent(`${BRAND.names.zh} · 12月2日`)
+    expect(row).not.toHaveTextContent(`${BRAND.name} ·`)
     await changeLanguage('en')
   })
 

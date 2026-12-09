@@ -1,4 +1,4 @@
-import { ApiError, configureClient, i18n, lastSignInMethod, session } from '@jabiz/client'
+import { ApiError, configureClient, handSignInAddress, handedSignInAddress, i18n, lastSignInMethod, session } from '@jabiz/client'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -316,6 +316,34 @@ describe('SignInForm with flow="continue"', () => {
     expect(screen.queryByRole('textbox')).toBeNull()
     open()
     expect(await screen.findByTestId('continue-email')).toBeInTheDocument()
+  })
+
+  it('opens the password step with an address handed over in this tab, once (17zz50, ㉟m → ㉞c)', async () => {
+    const entry = entryNamed('one')
+    configureClient({ entry })
+    server()
+    handSignInAddress('ann@example.com', entry)
+    const view = render(<SignInForm brand="Shop" returnTo="/app/" flow="continue" passwordResetPath="/app/forgot"
+      auth={{ signIn: vi.fn(), verify: vi.fn() }} />)
+    expect(await screen.findByTestId('continue-password')).toBeInTheDocument()
+    expect(screen.getByTestId('continue-address')).toHaveTextContent('ann@example.com')
+    // Taken: never kept in the address bar or on the device, and not offered again.
+    expect(handedSignInAddress(entry)).toBeNull()
+    expect(window.location.search).not.toContain('ann')
+    expect(localStorage.length).toBe(0)
+    view.unmount()
+    render(<SignInForm brand="Shop" returnTo="/app/" flow="continue" auth={{ signIn: vi.fn(), verify: vi.fn() }} />)
+    expect(await screen.findByTestId('continue-email')).toHaveValue('')
+  })
+
+  it('fills the user name with the handed address where the entry has no "continue" (17zz50)', async () => {
+    const entry = entryNamed('plain')
+    configureClient({ entry })
+    server()
+    handSignInAddress('ann@example.com', entry)
+    render(<SignInForm brand="Shop" returnTo="/app/" auth={{ signIn: vi.fn(), verify: vi.fn() }} />)
+    expect(await screen.findByTestId('login-user-name')).toHaveValue('ann@example.com')
+    expect(handedSignInAddress(entry)).toBeNull()
   })
 
   it('is the ordinary form where the entry has no "continue"', async () => {

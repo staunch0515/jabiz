@@ -24,3 +24,14 @@ export function sponsorShown(row: SponsorOf | null | undefined, language: string
   if (row.treeOwnerKind === 'PLATFORM') return brandNameIn(language)
   return row.sponsorCompany || row.sponsorName || null
 }
+
+/**
+ * Who issued a certificate or an achievement, as a page shows it (P6, board ㊸b ㊸c "平台模板上的写「好好学习吧」"):
+ * the platform's own are frozen with the one name the server knows (`certificate.issuer.platform`, the brand's
+ * `name`), shown as the brand's name in the language shown; any other issuer as written.
+ */
+export function issuerShown(issuer: string | null | undefined, language: string): string | null {
+  if (!issuer) return null
+  const platform = [BRAND.name, ...Object.values(BRAND.names as Record<string, string>)]
+  return platform.includes(issuer.trim()) ? brandNameIn(language) : issuer
+}

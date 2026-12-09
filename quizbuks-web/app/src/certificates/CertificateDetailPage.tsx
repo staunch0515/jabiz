@@ -1,3 +1,4 @@
+import { issuerShown } from '../qb/sponsorShown'
 import { Button, cn, notify, Switch } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronRight, FileDown } from 'lucide-react'
@@ -71,7 +72,7 @@ function Detail({ row, certificate, language }: { row: HeldAchievement; certific
   const name = text(row.name, language)
   const map = text(row.treeName, language)
   const node = text(row.nodeName, language)
-  const issuer = row.issuerName ?? ''
+  const issuer = issuerShown(row.issuerName, language) ?? ''
   return (
     <article className="-mx-4 -mt-4 flex flex-col" aria-labelledby="certificate-detail-title"
       data-testid="certificate-detail">
