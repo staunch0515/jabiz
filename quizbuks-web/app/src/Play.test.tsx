@@ -408,7 +408,8 @@ describe('the feed', () => {
       // Q34: the answered ones are hidden; the empty home says so and offers them, then the search.
       const rest = screen.getByTestId('home-answered-hidden')
       expect(rest).toHaveTextContent(/^答过的知识问答不在这里显示。显示答过的知识问答搜索知识问答或发起方$/)
-      expect(screen.getByTestId('home-show-answered')).toHaveClass('h-11', 'w-full', 'rounded-full')
+      expect(screen.getByTestId('home-show-answered')).toHaveClass('h-11', 'w-full', 'rounded-full', 'border-(--qb-outline)',
+        'dark:bg-transparent')
       expect(screen.getByTestId('home-search')).toHaveAttribute('href', '/search')
       expect(screen.queryByTestId('list-end')).toBeNull()
       await expectAccessible()
@@ -2465,6 +2466,8 @@ describe('answering as the boards draw it (⑧ ⑧b ⑧c, Q120b)', () => {
     await userEvent.click(screen.getByTestId('play-next'))
     expect(screen.getByTestId('play-previous')).not.toHaveClass('invisible')
     expect(screen.getByTestId('play-previous')).toHaveTextContent('上一题')
+    // ⑧: the outline pill of the boards, unfilled in the dark look too.
+    expect(screen.getByTestId('play-previous')).toHaveClass('border-(--qb-outline)', 'dark:bg-transparent')
     expect(screen.getByTestId('play-submit')).toHaveTextContent('提交答案')
     expect(screen.queryByTestId('play-next')).toBeNull()
     expect(screen.getByTestId('play-choice')).toHaveTextContent('多选 · 3 分 · 选出所有正确的选项')

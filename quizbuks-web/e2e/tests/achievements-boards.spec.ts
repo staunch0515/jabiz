@@ -1,3 +1,4 @@
+import { animationsSettled } from '@jabiz/ui/testing/playwright'
 import type { Page } from '@playwright/test'
 import { boardShot } from './boards'
 import { taker } from './play'
@@ -117,6 +118,8 @@ test('boards ⑲ ⑲b ⑲c ⑲d ⑲e ⑳ ⑳b ⑳c at 390 px (Q123b)', async ({ 
   const typed = page.getByTestId('certificates-handle')
   await typed.fill('zhang-san')
   await expect(page.getByTestId('certificates-handle-ok')).toBeVisible()
+  // The sheet has finished sliding up (#1000: a shot mid-slide left 保存 under the screen's edge).
+  await animationsSettled(page)
   await boardShot(page, '⑲d CertificatesHandle', 'certificates-handle-390.png')
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('certificates-handle-sheet')).toHaveCount(0)

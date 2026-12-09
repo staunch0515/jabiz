@@ -296,8 +296,8 @@ function CardVideo({ card, player, cover, to }: { card: FeedCard; player: string
     title={t('feed.videoTitle', { name: card.name })} />
 }
 
-/** ①b's buttons, as `EmptyState`'s one (⑨b): across the row, 44 px high, a pill, 15 px bold. */
-const WIDE = 'h-11 w-full rounded-full text-[15px] font-bold'
+/** ①b ①d's full-width outline pills: the boards' outline line (#cfd9d6) and no fill, in the dark look too. */
+const WIDE = cn(OUTLINE_PILL, 'w-full')
 
 /**
  * Under an empty home (①b) or search (⑦c): the answered ones are left out by default (Q34), said so with the way to
@@ -339,7 +339,7 @@ function FeedError({ cause, retrying, onRetry }: { cause: unknown; retrying: boo
       <Icon aria-hidden className="text-muted-foreground size-7" data-testid="home-error-icon" />
       <h2 className="text-xl leading-7 font-extrabold">{t('home.error.title')}</h2>
       <p className="text-muted-foreground text-[15px] leading-relaxed">{t(`home.error.${failure}`)}</p>
-      <Button variant="outline" className={cn(WIDE, OUTLINE_PILL, 'mt-2.5 w-full')} disabled={retrying} onClick={onRetry}
+      <Button variant="outline" className={cn(WIDE, 'mt-2.5')} disabled={retrying} onClick={onRetry}
         data-testid="home-retry">
         {retrying ? <Spinner label={t('home.error.retry')} /> : t('home.error.retry')}
       </Button>

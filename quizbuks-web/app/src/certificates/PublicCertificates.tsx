@@ -357,7 +357,7 @@ function ChallengeBar({ earned }: { earned: EarnedHow }) {
   const id = earned.publicationId!
   return (
     <div className={BAR} data-testid="badge-challenge">
-      <span className="bg-muted relative h-10 w-14 shrink-0 overflow-hidden rounded-lg" aria-hidden>
+      <span className="bg-muted relative h-10 w-14 shrink-0 overflow-hidden rounded-[8px]" aria-hidden>
         {earned.cover ? <FileImage fileId={earned.cover} variant="w256" alt="" publicFile
           className="absolute inset-0 size-full object-cover" />
           : <CoverPlaceholder seed={id} className="absolute inset-0 size-full" />}

@@ -80,8 +80,8 @@ export function ScholarIntro({ country }: { country: string | null }) {
             </section>
           )}
           <Link to={publicationHref(quiz.publicationId)} data-testid="scholar-intro-video"
-            className="bg-muted/60 text-foreground -mx-0.5 mt-3.5 flex items-center gap-2.5 rounded-xl p-2 no-underline">
-            <span className="bg-primary/80 relative h-11 w-[72px] shrink-0 overflow-hidden rounded-lg">
+            className="bg-muted/60 text-foreground -mx-0.5 mt-3.5 flex items-center gap-2.5 rounded-[12px] p-2 no-underline">
+            <span className="bg-primary/80 relative h-11 w-[72px] shrink-0 overflow-hidden rounded-[8px]">
               {quiz.cover && <FileImage fileId={quiz.cover} variant="w640" alt="" className="size-full object-cover" />}
               {videoLength(quiz.videoDurationSec) && (
                 <span className="absolute right-1 bottom-0.5 text-[10px] font-bold text-white">

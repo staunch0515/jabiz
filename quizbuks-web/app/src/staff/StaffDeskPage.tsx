@@ -93,12 +93,14 @@ function CodeTab() {
       {image.data && link ? (
         // The image carries its own light background: it stays scannable in the dark appearance. The link rides on
         // it for the end-to-end tests, which open it as a Taker's camera would.
-        <img src={image.data} alt={t('staff.desk.codeAlt')} width={280} height={280} className="rounded-2xl"
+        // ㊱: framed as the board draws it, a box of 16 px corners with the boards' outline line.
+        <img src={image.data} alt={t('staff.desk.codeAlt')} width={280} height={280}
+          className="rounded-[16px] border border-(--qb-outline)"
           data-link={link} data-testid="staff-code-image" />
       ) : image.isError ? (
         <p role="alert" className="text-destructive text-sm">{t('staff.desk.qrFailed')}</p>
       ) : (
-        <Loading><Bone.Media className="aspect-square w-[280px] rounded-2xl" /></Loading>
+        <Loading><Bone.Media className="aspect-square w-[280px] rounded-[16px]" /></Loading>
       )}
       <p className="mt-2 text-lg leading-6 font-extrabold" data-testid="staff-code-ask">{t('staff.desk.codeAsk')}</p>
       <p className="text-muted-foreground text-sm">{t('staff.desk.codeDirect')}</p>
@@ -208,13 +210,13 @@ function TodayTab({ zone }: { zone: string | undefined }) {
     body = <EmptyState title={t('staff.desk.todayNone')} data-testid="staff-today-none" />
   } else {
     body = (
-      <ul className="border-border -mx-4 flex flex-col border-t">
+      <ul className="-mx-4 flex flex-col">
         {today.data.items.map((row) => (
           <li key={row.redemptionId} className="border-border flex items-center gap-3 border-b px-4 py-3 text-[15px]"
             data-testid="staff-today-item">
             <Check aria-hidden className="text-primary size-5 shrink-0" />
-            <span className="min-w-0 flex-1 truncate font-semibold">{row.prizeName ?? row.description}</span>
-            <span className="text-muted-foreground shrink-0 tabular-nums">
+            <span className="min-w-0 flex-1 truncate">{row.prizeName ?? row.description}</span>
+            <span className="text-muted-foreground shrink-0 text-[13px] tabular-nums">
               {timeOfDay(row.redeemedAt, i18n.language, zone)}
             </span>
           </li>
@@ -223,9 +225,10 @@ function TodayTab({ zone }: { zone: string | undefined }) {
     )
   }
   return (
-    <div className="flex flex-col gap-3 pt-3" data-testid="staff-today">
+    // ㊱'s 今天 tab: a small grey line over the rows, which are in the regular weight.
+    <div className="flex flex-col pt-3" data-testid="staff-today">
       {today.data && (
-        <h2 className="text-lg leading-6 font-extrabold" data-testid="staff-today-title">
+        <h2 className="text-muted-foreground pb-1 text-[13px] font-normal" data-testid="staff-today-title">
           {t('staff.desk.todayTitle', { count: today.data.total })}
         </h2>
       )}

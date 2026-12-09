@@ -44,6 +44,8 @@ describe('the scanner\'s second tab (Q121e ⑬)', () => {
     await userEvent.click(tab)
     expect(window.location.pathname).toBe('/scan/pass')
     expect(await screen.findAllByTestId('my-pass')).toHaveLength(2)
+    // ㊵: the gift's box has the board's 12 px corners.
+    expect(screen.getAllByTestId('my-pass-icon')[0]).toHaveClass('rounded-[12px]')
   })
 })
 

@@ -76,6 +76,8 @@ describe('the counter (board ㊱)', () => {
     const image = await within(code).findByTestId('staff-code-image')
     expect(image).toHaveAttribute('data-link', `${window.location.origin}/redeem/staff-key-1`)
     expect(image).toHaveAttribute('width', '280')
+    // ㊱: framed as the board, 16 px corners and the outline line.
+    expect(image).toHaveClass('rounded-[16px]', 'border-(--qb-outline)')
     expect(code).toHaveTextContent('请学者用"扫码"扫这个码扫了就直接领取，不用你再点确认。码每分钟自动更新，截图无效。')
     expect(code).not.toHaveTextContent('/redeem/')
     expect(processCalls('QB_STAFF_REDEEM_CODE_ISSUE')).toEqual([{}])
@@ -120,6 +122,8 @@ describe('the counter (board ㊱)', () => {
     window.history.replaceState(null, '', '/staff?tab=today')
     render(<App />)
     expect(await screen.findByTestId('staff-today-title')).toHaveTextContent('今天已交付 2 份')
+    // ㊱'s 今天 tab: the count as a small grey line, the rows in the regular weight.
+    expect(screen.getByTestId('staff-today-title')).toHaveClass('text-muted-foreground', 'text-[13px]', 'font-normal')
     await waitFor(() => expect(screen.getAllByTestId('staff-today-item').map((row) => row.textContent))
       .toEqual(['古树普洱试饮装 1 份14:12', '茶点一份13:05']))
     expect(screen.getByTestId('staff-handled-link')).toHaveTextContent('看全部交付记录')
