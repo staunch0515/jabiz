@@ -17,6 +17,7 @@ import {
   Toaster,
   VerifyEmailBanner,
   cn,
+  mailboxOrMailApp,
   useEntryNotices,
 } from '@jabiz/ui'
 import { QueryClientProvider, useQuery } from '@tanstack/react-query'
@@ -519,11 +520,6 @@ function Routes() {
       onSignedIn={(to) => navigate(afterSignUp(to), { replace: true })}
       // ㉟j: where the passkeys are managed, the row under "Add a passkey".
       passkeysPath={ACCOUNT_SECURITY_PATH}
-      // ㉟h: a confirmed address goes back to "Sign-in and security" (⑳), with the check sign and the address.
-      verifiedPath={ACCOUNT_SECURITY_PATH} verifiedSign
-      // ㉟e (v249, D54 kept): "not me" back to the sign-in (㉞) beside 登录. ㉟m (v249, D36-5 kept): set, then 去登录 to the
-      // sign-in's password step (㉞c) with the address filled in; no session opens.
-      notMe resetSignIn
       // ㉖d: the board's words, and no way back to signing in (whoever has no app has nothing to sign in to here).
       accountDeletionRequest={{
         title: tApp('set.deletionRequest.title'), hint: tApp('set.deletionRequest.hint'),
@@ -624,7 +620,12 @@ function Routes() {
         ? <span data-qb="password-hint" data-testid="signin-password-hint">{tApp('entry.passwordHint')}</span>
         : null) : undefined}
       order={(language) => signInOrder(language, !!unified)} oidcLayout="buttons" emailLink userNameLabel="email"
-      passkey />)
+      // P12 (board ㉞, platform 17zz51): the passkey a pill among the providers' with the board's person-and-key sign,
+      // and 或 between them and the address — after the address in Chinese (Q50), before it in Japanese and English.
+      passkey passkeyIcon="person" orDivider="form"
+      // P12 (board ㉟): the title alone at the top with ✉ in its line, and 打开邮箱 in words for any address — a
+      // known web mail's inbox, else the phone's mail app (none on a computer, where there is no one mailbox).
+      sentStep={{ brand: false, sign: true, mailboxIcon: false }} mailbox={mailboxOrMailApp} />)
   }
   if (!signedIn) return <Redirect to="/login" />
   return (

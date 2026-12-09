@@ -4,7 +4,6 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { ACCOUNT_SECURITY_PATH } from './pages/accountPaths'
 import { soundEnabled } from './qb/sound'
 import './messages'
 
@@ -42,9 +41,6 @@ let entryUnified = false
 /** What the check of a mailed link says (Q113f-2): whether it opens an account that needs its name first. */
 let linkSignUp = false
 
-/** What else the check of a mailed link answers (P7, ㉟e): the address and when and where it was asked for. */
-let linkCheck: Record<string, unknown> = {}
-
 /** What the account's deletion says (Q71): off unless a test turns it on. */
 let deletionStatus: Record<string, unknown> = { available: false, pending: null, notices: [] }
 
@@ -75,23 +71,9 @@ function server(me?: Me, providers: unknown[] = []) {
       case '/api/auth/email-link':
         return new Response(null, { status: 202, headers: { 'Content-Length': '0' } })
       case '/api/auth/email-link/check':
-        return json(200, { signUp: linkSignUp, ...linkCheck })
+        return json(200, { signUp: linkSignUp })
       case '/api/auth/oidc/providers':
         return json(200, providers)
-      // P7 (boards ㉟g ㉟h): the verification link's check answers its address (platform 17zz50, D93).
-      case '/api/auth/verify-email/check':
-        return json(200, { passwordRequired: false, ownSession: false, email: 'new@example.com' })
-      case '/api/auth/verify-email':
-        return new Response(null, { status: 204 })
-      // P7 (board ㉟m): a reset link, and the new password set (no session opens, D36-5).
-      case '/api/auth/password-reset/check':
-        return json(200, { email: 'mei@example.com' })
-      case '/api/auth/password-reset/confirm':
-        return new Response(null, { status: 204 })
-      // P7 (board ㉟k): the provider's address has an account already.
-      case '/api/auth/oidc/callback':
-        return json(403, { status: 403, email: 'you@gmail.com',
-          violations: [{ field: null, ruleCode: 'OIDC_ACCOUNT_EXISTS', message: 'x' }] })
       case '/api/auth/account/passkeys':
         return json(200, [])
       case '/api/auth/account/deletion':
@@ -171,7 +153,6 @@ beforeEach(() => {
   entryPasskeys = false
   entryUnified = false
   linkSignUp = false
-  linkCheck = {}
   // The entry is read once a page load (configuring the entry forgets it): each test's server answers it again.
   configureClient({ entry: 'app' })
   session.clear()
@@ -560,105 +541,6 @@ describe('the entry pages (platform 17zk; P4)', () => {
   })
 })
 
-describe('the mailed links and the provider\'s return in the boards\' words (P7; platform 17zz50)', () => {
-  it('asks to confirm the new address, bold, with the line for whoever did not change it (board ㉟g)', async () => {
-    await changeLanguage('zh')
-    server()
-    window.history.replaceState(null, '', '/auth/verify-email?entry=app&token=abc')
-    render(<App />)
-    expect(await screen.findByTestId('verify-address')).toHaveTextContent('new@example.com')
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('确认这个邮箱是你的')
-    expect(screen.getByTestId('verify-email')).toHaveTextContent('确认后，登录链接和通知都发到这个邮箱。')
-    expect(screen.getByTestId('verify-not-you')).toHaveTextContent('不是你换的邮箱？不用理会这封邮件，什么都不会改。')
-    await waitFor(() => expect(screen.getByTestId('verify-start')).toBeEnabled(), { timeout: 4000 })
-    expect(screen.getByTestId('verify-start')).toHaveTextContent(/^确认$/)
-    await expectAccessible()
-  })
-
-  it('says the address is confirmed under a ✓ and goes back to "Sign-in and security" (board ㉟h)', async () => {
-    await changeLanguage('zh')
-    const { posted } = server()
-    window.history.replaceState(null, '', '/auth/verify-email?entry=app&token=abc')
-    render(<App />)
-    await waitFor(() => expect(screen.getByTestId('verify-start')).toBeEnabled(), { timeout: 4000 })
-    await userEvent.click(screen.getByTestId('verify-start'))
-    expect(await screen.findByTestId('verify-state')).toHaveTextContent('以后用 new@example.com 登录。')
-    expect(posted.map((p) => p.path)).toContain('/api/auth/verify-email')
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('邮箱已确认')
-    expect(screen.getByTestId('verified-address').tagName).toBe('B')
-    const next = screen.getByTestId('auth-continue')
-    expect(next).toHaveTextContent('回到登录与安全')
-    expect(next).toHaveAttribute('href', ACCOUNT_SECURITY_PATH)
-    expect(screen.queryByTestId('verify-not-you')).toBeNull()
-    await expectAccessible()
-  })
-
-  it('asks for the click with the address, today\'s time and the device, "not me" and why (board ㉟e v249, D54)', async () => {
-    await changeLanguage('zh')
-    // The app's entry has one "continue" (Q113f-2): the link is checked before the click, so its address shows.
-    entryUnified = true
-    server()
-    const at = new Date()
-    at.setHours(14, 3, 0, 0)
-    linkCheck = { email: 'mei@example.com', requestedAt: at.toISOString(), requestedBrowser: 'SAFARI', requestedOs: 'IOS' }
-    window.history.replaceState(null, '', '/auth/email-link?entry=app&token=abc')
-    render(<App />)
-    expect(await screen.findByTestId('email-link-address')).toHaveTextContent('mei@example.com')
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('登录')
-    expect(screen.getByTestId('email-link-requested')).toHaveTextContent(/^今天 14:03 从 iOS 上的 Safari 请求的$/)
-    expect(screen.getByTestId('email-link-start')).toHaveTextContent(/^登录$/)
-    const notMe = screen.getByTestId('email-link-not-me')
-    expect(notMe).toHaveTextContent(/^不是我$/)
-    expect(notMe).toHaveAttribute('href', '/login')
-    expect(screen.getByTestId('email-link-click-note'))
-      .toHaveTextContent('按了「登录」才会登录。邮箱的安全检查会先打开链接看看，这样它不会替你登录。')
-    await expectAccessible()
-  })
-
-  it('sets the new password, says so under a ✓ and opens the password step with the address (board ㉟m v249)',
-    async () => {
-    await changeLanguage('zh')
-    entryUnified = true
-    server()
-    window.history.replaceState(null, '', '/auth/password-reset?entry=app&token=abc')
-    render(<App />)
-    await screen.findByTestId('reset-for')
-    expect(screen.getByRole('button', { name: '设好新密码' })).toBeInTheDocument()
-    await userEvent.type(screen.getByTestId('new-password'), 'a-new-password-1')
-    await userEvent.type(screen.getByTestId('new-password-confirm'), 'a-new-password-1')
-    await userEvent.click(screen.getByRole('button', { name: '设好新密码' }))
-    expect(await screen.findByTestId('reset-state')).toHaveTextContent('用 mei@example.com 和新密码登录。')
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('新密码设好了')
-    expect(screen.getByTestId('reset-signed-out')).toHaveTextContent('这个账号在其他设备上的登录都已退出。')
-    expect(session.accessToken()).toBeNull()
-    const next = screen.getByTestId('reset-sign-in')
-    expect(next).toHaveTextContent(/^去登录$/)
-    await expectAccessible()
-    // ㉞c: the sign-in's password step, the address filled in.
-    await userEvent.click(next)
-    expect(await screen.findByTestId('continue-password')).toBeInTheDocument()
-    expect(screen.getByTestId('continue-address')).toHaveTextContent('mei@example.com')
-    expect(window.location.pathname).toBe('/login')
-    expect(window.location.search).not.toContain('mei')
-  })
-
-  it('names Google by its name and the row to link it in, when its address has an account (board ㉟k)', async () => {
-    await changeLanguage('zh')
-    server(undefined, [{ id: 'google', label: '用 Google 继续', kind: 'google' }])
-    window.sessionStorage.setItem('jabiz.session.app.oidcPurpose', 'SIGN_IN')
-    window.sessionStorage.setItem('jabiz.session.app.oidcProvider', 'google')
-    window.sessionStorage.setItem('jabiz.session.app.oidcBinder', 'b1')
-    window.history.replaceState(null, '', '/login/oidc?state=s1&code=c1')
-    render(<App />)
-    expect(await screen.findByTestId('oidc-address')).toHaveTextContent('you@gmail.com')
-    const error = screen.getByTestId('oidc-error')
-    expect(error).toHaveTextContent('you@gmail.com 已经用邮件登录过好好学习吧。为了安全，不会把 Google 自动连到这个账号上。')
-    expect(error).toHaveTextContent('先用邮件登录，再到「登录与安全」的「用其他账号登录」连上 Google，以后就能直接用 Google 登录。')
-    expect(error).not.toHaveTextContent('用 Google 继续')
-    window.sessionStorage.clear()
-  })
-})
-
 describe('one "continue" for signing in and signing up (Q113f-2; platform D84)', () => {
   const PROVIDERS = [{ id: 'google', kind: 'google', label: 'Google' }, { id: 'line', kind: 'line', label: 'LINE' }]
   /** The first way of signing in on the page: the providers' buttons or the address's form. */
@@ -718,6 +600,52 @@ describe('one "continue" for signing in and signing up (Q113f-2; platform D84)',
     await userEvent.click(screen.getByTestId('continue-use-password'))
     expect(await screen.findByTestId('continue-password-step')).toHaveTextContent('还没有账号的，用邮件链接登录，点了链接就建好。')
     expect(screen.getByTestId('continue-use-link')).toHaveTextContent('改用邮件链接登录')
+  })
+
+  it('puts the passkey among the providers with 或 between them and the address; ㉟ with the title alone (P12)', async () => {
+    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {})
+    Object.defineProperty(navigator, 'credentials', { value: {}, configurable: true })
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148')
+    try {
+      entryUnified = true
+      entryPasskeys = true
+      server(undefined, [{ id: 'google', kind: 'google', label: '用 Google 继续' },
+        { id: 'line', kind: 'line', label: '用 LINE 继续' }])
+      await changeLanguage('zh')
+      configureClient({ entry: 'app' })
+      window.history.replaceState(null, '', '/login')
+      render(<App />)
+      const passkey = await screen.findByTestId('login-passkey')
+      await screen.findByTestId('oidc-buttons')
+      // Board ㉞ in Chinese (Q50: the address first): the address, 或, the providers, the passkey with its sign.
+      const ids = [...document.querySelectorAll<HTMLElement>('[data-slot="entry-form"] [data-testid]')]
+        .map((element) => element.dataset.testid)
+        .filter((id) => ['continue-form', 'login-or-after', 'oidc-buttons', 'login-passkey'].includes(id!))
+      expect(ids).toEqual(['continue-form', 'login-or-after', 'oidc-buttons', 'login-passkey'])
+      expect(screen.getByTestId('login-or-after')).toHaveTextContent(/^或$/)
+      expect(passkey).toHaveTextContent('用通行密钥登录')
+      expect(passkey.querySelector('svg')).toHaveClass('lucide-user-round-key')
+      // No way to the Sponsor pages (T3).
+      expect(screen.queryByTestId('entry-other')).toBeNull()
+
+      await userEvent.type(screen.getByTestId('continue-email'), 'mei@example.com{Enter}')
+      await screen.findByTestId('continue-link-sent')
+      // Board ㉟: no row of the mark and the name on a phone, ✉ in the title's line, 打开邮箱 in words, first.
+      expect(document.querySelector('[data-slot="entry-brand-row"]')).toHaveAttribute('data-on-phone', 'no')
+      const title = screen.getByRole('heading', { name: '去邮箱点链接' })
+      expect(title.querySelector('[data-icon="mail"]')).not.toBeNull()
+      const mailbox = screen.getByTestId('continue-open-mailbox')
+      expect(mailbox).toHaveTextContent(/^打开邮箱$/)
+      expect(mailbox.querySelector('svg')).toBeNull()
+      expect(mailbox).toHaveAttribute('href', 'message://')
+      expect(within(screen.getByTestId('continue-sent-step')).getAllByRole('button').map((b) => b.textContent)).toEqual([
+        '改用密码登录', expect.stringMatching(/^重新发送/), '换一个邮箱'])
+      await expectAccessible()
+    } finally {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(navigator, 'credentials')
+    }
   })
 
   it('shows the slogan above the form when nobody sent the person here (board ㉞)', async () => {

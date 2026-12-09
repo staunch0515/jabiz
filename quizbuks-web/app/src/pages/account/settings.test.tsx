@@ -76,8 +76,9 @@ describe('㉖ Settings', () => {
 describe('㉙ Sign-in and security', () => {
   it('shows where each thing stands and the latest three sign-ins', async () => {
     serve({
-      '/api/auth/oidc/providers': () => json(200, [{ id: 'google', kind: 'google', label: 'Google' },
-        { id: 'line', kind: 'oidc', label: 'LINE' }]),
+      // The labels are the sign-in buttons' words, as application-social.yml has them; the row names the brands (P12).
+      '/api/auth/oidc/providers': () => json(200, [{ id: 'google', kind: 'google', label: '用 Google 继续' },
+        { id: 'line', kind: 'line', label: '用 LINE 继续' }]),
       '/api/auth/mfa': () => json(200, { enrolled: true, pending: false, recoveryCodesLeft: 10, passkeys: 0 }),
       '/api/auth/account/identities': () => json(200, []),
       '/api/auth/account/sessions': () => json(200, { sessions: [
