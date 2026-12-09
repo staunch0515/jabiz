@@ -260,6 +260,8 @@ describe('a visitor', () => {
     expect(or).toHaveTextContent('or with your e-mail')
     expect(signUp.compareDocumentPosition(or) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByTestId('sign-up')).toContainElement(screen.getByTestId('signup-terms'))
+    // Board S1b: the line under the button left-aligned at 13 px.
+    expect(screen.getByTestId('signup-terms')).toHaveClass('text-left', 'text-[0.8125rem]')
     expect(await within(signUp).findByRole('button', { name: /LINE/ })).toHaveAttribute('data-kind', 'line')
   })
 

@@ -69,7 +69,7 @@ function server({ held = true, digital = false, confirmed = false, offers = [] }
           { certification: 'BENEFIT_SPONSOR', open: held, treeId: null, nodeId: null, nodeName: null },
         ], offset: 0, limit: 10 })
       case '/api/queries/qb.sponsor.benefit-catalog':
-        return json(200, { items: held ? [NOODLES].filter((o) => !params.offerId || o.offerId === params.offerId) : [],
+        return json(200, { items: held ? ([NOODLES, ...offers.map((o) => ({ ...o, providerCompany: 'Me', images: [] }))] as Record<string, unknown>[]).filter((o) => !params.offerId || o.offerId === params.offerId) : [],
           offset: 0, limit: 200 })
       case '/api/queries/qb.sponsor.benefit-offers':
         return json(200, { items: offers, offset: 0, limit: 100 })
@@ -252,6 +252,8 @@ describe('benefit partners (S20–S23)', () => {
     const strip = screen.getByTestId('benefit-access')
     expect(strip).toHaveTextContent('发起方之间互相提供商品、服务、数字产品，买来当作给学者的奖品。价格你们直接谈、直接付款，平台只记录采购。')
     expect(within(strip).getByText('价格你们直接谈、直接付款').tagName).toBe('STRONG')
+    // At 390 the text takes the whole line; the roles go under it.
+    expect(within(strip).getByTestId('benefit-access-intro')).toHaveClass('max-sm:basis-full')
     const roles = await within(strip).findAllByTestId('benefit-access-row')
     // Buying first, as drawn; the closed role names the node to light.
     expect(roles.map((r) => r.getAttribute('data-certification'))).toEqual(['BENEFIT_SPONSOR', 'BENEFIT_PROVIDER'])
@@ -295,6 +297,16 @@ describe('benefit partners (S20–S23)', () => {
     await userEvent.click(screen.getByTestId('benefit-ask-send'))
     await waitFor(() => expect(calls('QB_BENEFIT_CONVERSATION_OPEN')).toEqual([
       { offerId: 'o1', body: 'How much for 100?' }]))
+  })
+
+  it('lists only other Sponsors\' offers under 别人提供的 (S20): one\'s own are under 我提供的', async () => {
+    await changeLanguage('zh')
+    server({ offers: [MY_OFFER] })
+    wrap(<BenefitsListPage filter="catalog" search="" />)
+    await screen.findByTestId('benefit-offer')
+    await waitFor(() => expect(screen.getByTestId('benefits-filters')).toHaveTextContent('我提供的 · 1'))
+    expect(screen.getAllByTestId('benefit-offer').map((row) => row.getAttribute('data-id'))).toEqual(['o1'])
+    expect(screen.queryByText('Film pass')).toBeNull()
   })
 
   it('says the catalog is for Sponsors with a role open when it shows nothing', async () => {

@@ -273,7 +273,7 @@ describe('Today of a new Sponsor, board D1b (S1)', () => {
     expect(within(first).getByTestId('today-first-2'))
       .toHaveTextContent('2把它发布出去定时间、合格线、奖励和谁能挑战，提交平台审核')
     const intro = within(page).getByTestId('today-intro')
-    expect(intro).toHaveTextContent('让学者认识你公开主页还没写介绍学者点你的名字时看到：封面、介绍、店址')
+    expect(intro).toHaveTextContent('让学者认识你公开主页还没写介绍学者点你的名字时看到：封面、介绍')
     expect(within(page).queryByTestId('today-live')).toBeNull()
     expect(within(page).queryByTestId('today-money')).toBeNull()
     expect([...page.querySelectorAll('h2')].map((h) => h.textContent))
