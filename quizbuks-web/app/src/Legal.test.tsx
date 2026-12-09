@@ -206,6 +206,8 @@ describe('a visitor', () => {
     expect(screen.getByTestId('help-ask-row')).toHaveTextContent('问 AI只回答怎样使用，随时可以转人工')
     expect(screen.getByTestId('help-faq-title')).toHaveTextContent('常见问题')
     expect(screen.getByTestId('help-mail')).toHaveTextContent('还没解决？发邮件给我们')
+    // ㊲: the outline pill, no fill in either appearance.
+    expect(screen.getByTestId('help-mail')).toHaveClass('bg-transparent', 'dark:bg-transparent')
   })
 
   it('signed out, "Ask the AI" asks to sign in and comes back', async () => {
