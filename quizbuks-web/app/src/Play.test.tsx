@@ -408,7 +408,8 @@ describe('the feed', () => {
       // Q34: the answered ones are hidden; the empty home says so and offers them, then the search.
       const rest = screen.getByTestId('home-answered-hidden')
       expect(rest).toHaveTextContent(/^答过的知识问答不在这里显示。显示答过的知识问答搜索知识问答或发起方$/)
-      expect(screen.getByTestId('home-show-answered')).toHaveClass('h-11', 'w-full', 'rounded-full')
+      expect(screen.getByTestId('home-show-answered')).toHaveClass('h-11', 'w-full', 'rounded-full', 'border-(--qb-outline)',
+        'dark:bg-transparent')
       expect(screen.getByTestId('home-search')).toHaveAttribute('href', '/search')
       expect(screen.queryByTestId('list-end')).toBeNull()
       await expectAccessible()

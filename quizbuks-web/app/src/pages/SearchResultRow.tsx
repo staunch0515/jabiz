@@ -63,7 +63,7 @@ export function SearchResultRow({ card, at }: { card: FeedCard; at: string }) {
     <li className="border-border border-b">
       <Link to={`/p/${card.publicationId}`} data-testid="search-row"
         className="hover:bg-accent/60 flex gap-3 px-4 py-3">
-        <span className="bg-muted border-border relative h-[77px] w-[136px] shrink-0 overflow-hidden rounded-xl border"
+        <span className="bg-muted border-qb-outline relative h-[77px] w-[136px] shrink-0 overflow-hidden rounded-[12px] border"
           data-testid="search-row-cover">
           {plays ? <VideoPoster player={card.video!} cover={card.cover} />
             : card.cover ? <LazyImage fileId={card.cover} variant="w640" alt="" className={place} /> : null}
@@ -103,7 +103,7 @@ export function SearchRowsPlaceholder({ count = 4 }: { count?: number }) {
     <Loading data-testid="search-loading">
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="border-border -mx-4 flex gap-3 border-b px-4 py-3" data-testid="search-row-placeholder">
-          <Bone.Media className="h-[77px] w-[136px] shrink-0 rounded-xl" />
+          <Bone.Media className="h-[77px] w-[136px] shrink-0 rounded-[12px]" />
           <div className="flex flex-1 flex-col gap-2 pt-1">
             <Bone.Bar width={90} title />
             <Bone.Bar width={60} />

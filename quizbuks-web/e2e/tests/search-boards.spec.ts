@@ -1,5 +1,6 @@
 import { animationsSettled } from '@jabiz/ui/testing/playwright'
 import type { APIRequestContext, Page, Route } from '@playwright/test'
+import { boardShot } from './boards'
 import { expect, prepareQuizbuks, run, signIn, test } from './support'
 import { png, POLICY, upload } from './content'
 import { reviewerFor } from './operators'
@@ -36,11 +37,9 @@ async function mapWithAchievement(request: APIRequestContext, token: string) {
   return { treeId: String(tree.treeId), nodeId: (saved.nodeIds as Record<string, string>).leaf }
 }
 
-/** A screenshot kept in the test's output folder under the name of the pull request's table, and attached. */
+/** A screenshot kept under the name of the pull request's table, light and dark (`boardShot`). */
 async function shot(page: Page, name: string, file: string) {
-  const path = test.info().outputPath(file)
-  await page.screenshot({ path })
-  await test.info().attach(name, { path, contentType: 'image/png' })
+  await boardShot(page, name, file)
 }
 
 /** The words searched: "茶" as the board, in the address. */

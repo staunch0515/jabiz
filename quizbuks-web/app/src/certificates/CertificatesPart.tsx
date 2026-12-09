@@ -13,6 +13,7 @@ import { APP } from '../messages'
 import { DEFAULT_SETTINGS, saveMySettings, type UserSettings } from '../qb/api'
 import { pickText, serverNow, type I18nText } from '../qb/legal'
 import { QB } from '../qb/messages'
+import { QB_OUTLINE_ON_NOTE } from '../qb/outline'
 import { ROW_SWITCH } from '../pages/account/rowSwitch'
 import { problemText } from '../qb/problems'
 import { SETTINGS_QUERY, useSoundSetting } from '../qb/SoundSettings'
@@ -26,6 +27,9 @@ import {
   type NearAchievement,
 } from './api'
 import { certificateDetailPath } from './CertificateDetailPage'
+
+/** 复制 / 改地址 / 分享 in the grey link box: white on it in light, unfilled in dark (QB_OUTLINE_ON_NOTE). */
+const LINK_PILL = cn(QB_OUTLINE_ON_NOTE, 'h-8 shrink-0 rounded-full px-3.5 text-[14px] font-bold')
 
 /** The certificates' list of before (the drawer's count still reads it). */
 export const CERTIFICATIONS_QUERY = ['qb', 'my-certifications']
@@ -110,15 +114,15 @@ function PublicAchievements() {
           aria-labelledby="certificates-page-title" data-testid="certificates-page-on" />
       </div>
       {on && url && (
-        <div className="bg-muted flex items-center gap-2 rounded-xl px-3 py-2.5" data-testid="certificates-page-address">
+        <div className="bg-muted flex items-center gap-2 rounded-[12px] px-3 py-2.5" data-testid="certificates-page-address">
           <span className="min-w-0 flex-1 truncate text-[14px] select-all" data-testid="certificates-page-url">
             {shownAddress(url)}</span>
-          <Button variant="outline" size="sm" className="h-8 shrink-0 rounded-full px-3.5 text-[14px] font-bold"
+          <Button variant="outline" size="sm" className={LINK_PILL}
             data-testid="certificates-page-copy"
             onClick={() => void copy(url, t('certificates.copied'), t('certificates.copyFailed'))}>
             {t('certificates.page.copy')}
           </Button>
-          <Button variant="outline" size="sm" className="h-8 shrink-0 rounded-full px-3.5 text-[14px] font-bold"
+          <Button variant="outline" size="sm" className={LINK_PILL}
             data-testid="certificates-handle-edit" onClick={() => setEditing('edit')}>
             {t('certificates.page.edit')}
           </Button>
@@ -171,11 +175,12 @@ function HandleSheet({ open, saved, pending, onOpenChange, onSave }: {
           <SheetDescription className="text-muted-foreground text-[14px] leading-relaxed">
             {t('certificates.page.sheetHint')}</SheetDescription>
           <Label htmlFor="certificates-handle" className="text-[14px] font-bold">{t('certificates.page.address')}</Label>
-          <div className="border-input focus-within:border-primary flex h-12 items-center gap-0.5 rounded-xl border-[1.5px] px-3">
+          <div className="border-input focus-within:border-primary flex h-12 items-center gap-0.5 rounded-[12px] border-[1.5px] px-3">
             <span className="text-muted-foreground shrink-0 text-[15px]" aria-hidden>{prefix}</span>
             <Input id="certificates-handle" value={handle} maxLength={30} autoCapitalize="none" autoCorrect="off"
               spellCheck={false} onChange={(event) => setTyped(event.target.value)}
-              className="h-auto min-w-0 flex-1 border-0 p-0 text-[15px] shadow-none focus-visible:ring-0"
+              className="h-auto min-w-0 flex-1 border-0 bg-transparent p-0 text-[15px] shadow-none focus-visible:ring-0
+                dark:bg-transparent"
               data-testid="certificates-handle" aria-describedby="certificates-handle-rules" />
           </div>
           {HANDLE_SHAPE.test(handle.trim()) && (
@@ -184,7 +189,8 @@ function HandleSheet({ open, saved, pending, onOpenChange, onSave }: {
           )}
           <p id="certificates-handle-rules" className="text-muted-foreground text-[13px] leading-relaxed">
             {t('certificates.page.rules')}</p>
-          <Button type="submit" className="mt-1 h-12 rounded-full text-[16px] font-bold"
+          <Button type="submit"
+            className="bg-foreground text-background hover:bg-foreground/90 mt-1 h-12 rounded-full text-[16px] font-bold"
             disabled={pending || !HANDLE_SHAPE.test(handle.trim()) || handle.trim() === saved}
             data-testid="certificates-handle-save">
             {t('certificates.page.save')}

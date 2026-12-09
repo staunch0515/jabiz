@@ -86,11 +86,11 @@ function LivePass({ prize }: { prize: Prize }) {
       {showing && image.data ? (
         // The image carries its own light background: it stays scannable in the dark appearance.
         <img src={image.data} alt={t('pass.qrAlt')} width={240} height={240}
-          className="border-border size-60 rounded-2xl border" data-testid="pass-qr" />
+          className="border-qb-outline size-60 rounded-[16px] border" data-testid="pass-qr" />
       ) : showing && image.isError ? (
         <p role="alert" className="text-destructive text-sm">{t('pass.qrFailed')}</p>
       ) : (
-        <Loading data-testid="pass-qr-loading"><Bone.Media className="aspect-square size-60 rounded-2xl" /></Loading>
+        <Loading data-testid="pass-qr-loading"><Bone.Media className="aspect-square size-60 rounded-[16px]" /></Loading>
       )}
       <span className="text-muted-foreground text-[13px]">{t('pass.page.cantScan')}</span>
       <span className="text-[36px] leading-tight font-extrabold tracking-normal" data-testid="pass-digits">
@@ -152,7 +152,7 @@ export function PassShowPage({ redemptionId }: { redemptionId: string }) {
       <Loading>
         <div className="flex flex-col items-center gap-3.5 pt-4">
           <Bone.Bar width={60} title />
-          <Bone.Media className="aspect-square size-60 rounded-2xl" />
+          <Bone.Media className="aspect-square size-60 rounded-[16px]" />
           <Bone.Bar width={40} />
         </div>
       </Loading>
