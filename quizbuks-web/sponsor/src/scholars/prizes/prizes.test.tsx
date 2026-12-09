@@ -351,7 +351,7 @@ describe('the prize claims (Q119e, board S15–17)', () => {
       expect(['waiting', 'cash', 'digital', 'disputes'].map((key) => screen.getByTestId(`prizes-filter-${key}`)
         .textContent)).toEqual(['等你处理 4', '现金待付 1', '电子待发 2', '有争议 1'])
       const [cashRow, sendRow, lateRow, disputeRow] = rows
-      expect(cashRow).toHaveTextContent('王一 · 现金')
+      expect(cashRow).toHaveTextContent('王一 · 现金 ¥3,000')
       expect(within(cashRow).getByTestId('prize-from')).toHaveTextContent('台地茶和古树茶，喝得出来吗 · 合格 48 分 · 领奖码 C-K7Q29XMB')
       expect(within(cashRow).getByTestId('prize-kind')).toHaveTextContent('现金')
       expect(within(cashRow).getByTestId('prize-when')).toHaveTextContent('12月6日前付')

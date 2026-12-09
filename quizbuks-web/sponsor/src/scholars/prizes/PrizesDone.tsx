@@ -61,7 +61,7 @@ function DoneLine({ row, now }: { row: DoneRow; now: Date }) {
       data-kind={row.kind} data-how={row.how} data-id={row.itemId}>
       <span className="min-w-0 flex-[1_1_260px] break-words">
         {row.takerName ?? t('prizes.taker')} · {row.kind === 'DIGITAL' ? (row.description ?? '').split('\n')[0]
-          : prizeText(row.kind, row.description, row.amount, t)}
+          : prizeText(row.kind, row.description, row.amount, t, i18n.language)}
       </span>
       <span className="text-muted-foreground flex-[0_0_260px] text-[13px]" data-testid="prize-done-how">{how}</span>
       {/* S34 history: an older time on one line (「11月28日 18:02」), never broken in two. */}

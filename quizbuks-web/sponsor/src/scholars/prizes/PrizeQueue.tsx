@@ -165,8 +165,8 @@ function confirmDay(row: QueueRow, now: number, lang: string): string | null {
 }
 
 /** What the queue's row names: the cash, a digital prize with its worth (「茶会线上课 1 节（值 120 学分）」), a store prize. */
-function queuePrizeText(row: QueueRow, t: TFunction): string {
-  if (row.kind !== 'DIGITAL') return prizeText(row.kind, row.description, row.amount, t)
+function queuePrizeText(row: QueueRow, t: TFunction, lang: string): string {
+  if (row.kind !== 'DIGITAL') return prizeText(row.kind, row.description, row.amount, t, lang)
   return t('prizes.digitalWorth', { prize: (row.description ?? '').split('\n')[0], amount: formatKudos(row.amount) })
 }
 
@@ -214,7 +214,7 @@ function PrizeRow({ row, now }: { row: QueueRow; now: number }) {
           </AvatarFallback>
         </Avatar>
         <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-0.5">
-          <span className="font-bold break-words">{who} · {queuePrizeText(row, t)}</span>
+          <span className="font-bold break-words">{who} · {queuePrizeText(row, t, lang)}</span>
           <span className={cn('text-sm break-words', cashDispute ? 'text-warning' : 'text-muted-foreground')}
             data-testid={cashDispute ? PRIZES_IDS.disputeNote : 'prize-from'}>{from}</span>
           {row.disputed && !cashDispute && row.disputeNote && (
@@ -242,7 +242,7 @@ function PanelToggle({ open, label, testId, onClick }: { open: boolean; label: s
   return (
     <Button variant="outline" aria-expanded={open} data-testid={testId} onClick={onClick}
       className={cn('border-foreground h-10 rounded-full px-4 font-bold',
-        open && 'bg-foreground text-background hover:bg-foreground/90 hover:text-background')}>
+        open && 'bg-foreground text-background hover:bg-foreground/90 hover:text-background dark:bg-foreground dark:hover:bg-foreground/90')}>
       {label}
     </Button>
   )

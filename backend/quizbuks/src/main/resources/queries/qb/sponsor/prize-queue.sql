@@ -115,7 +115,7 @@ FROM (
         CAST('DIGITAL' AS varchar(10)),
         CAST(g.{{QbDigitalPrize.status}} AS varchar(20)),
         p.{{QbProfile.displayName}},
-        g.{{QbDigitalPrize.description}},
+        COALESCE(NULLIF(c.{{QbPublicationCard.prizeName}}, ''), g.{{QbDigitalPrize.description}}),
         g.{{QbDigitalPrize.amount}},
         c.{{QbPublicationCard.publicationId}},
         c.{{QbPublicationCard.name}},

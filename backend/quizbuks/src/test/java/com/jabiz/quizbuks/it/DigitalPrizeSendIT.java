@@ -66,7 +66,8 @@ class DigitalPrizeSendIT extends PlayItSupport {
         overrides.put("regions", List.of("GLOBAL"));
         overrides.put("rewardMethod", RewardMethod.DIGITAL_PRIZE);
         overrides.put("digitalDelivery", DigitalDelivery.SPONSOR_SENT);
-        overrides.put("digitalDescription", "An online tea class");
+        overrides.put("prizeName", "Tea class");
+        overrides.put("digitalDescription", "An online tea class, about an hour");
         String publicationId = livePublication(sponsor, name, overrides);
         String takerId = newTaker(unique("t-q33b"), "JP");
         String token = taker(takerId);
@@ -91,10 +92,15 @@ class DigitalPrizeSendIT extends PlayItSupport {
             .containsEntry("sealed_content", null);
         String digitalPrizeId = String.valueOf(owed.get("digital_prize_id"));
 
-        // The queue says what the page needs: a prize the sponsor sends, and the days the taker has to confirm.
+        // The queue says what the page needs: a prize the sponsor sends (by its name, as board S15–17b writes
+        // 「茶会线上课 1 节」), and the days the taker has to confirm.
         assertThat(rows("qb.sponsor.prize-queue", sponsorToken, Map.of("filter", "DIGITAL"))).singleElement()
             .satisfies(row -> assertThat(row).containsEntry("itemId", digitalPrizeId).containsEntry("status", "DUE")
+                .containsEntry("description", "Tea class")
                 .containsEntry("delivery", "SPONSOR_SENT").containsEntry("confirmDays", 7));
+        // 「奖品还剩」 names it the same way.
+        assertThat(rows("qb.sponsor.prize-stock", sponsorToken, Map.of())).singleElement()
+            .satisfies(row -> assertThat(row).containsEntry("prize", "Tea class"));
 
         // Nobody else sends it: another sponsor (404), the taker (403); nothing to send is refused before it runs.
         refused(DigitalPrizeProcesses.SEND, sponsorToken(sponsorB()), body("digitalPrizeId", digitalPrizeId,
@@ -140,7 +146,7 @@ class DigitalPrizeSendIT extends PlayItSupport {
         assertThat(rows("qb.sponsor.prize-queue", sponsorToken, Map.of())).isEmpty();
         assertThat(rows("qb.sponsor.prizes-done", sponsorToken, Map.of())).singleElement().satisfies(row ->
             assertThat(row).containsEntry("kind", "DIGITAL").containsEntry("how", "SENT").containsEntry("hint", "…7Q2M")
-                .containsEntry("confirmed", false).doesNotContainKey("sealedContent"));
+                .containsEntry("description", "Tea class").containsEntry("confirmed", false).doesNotContainKey("sealedContent"));
 
         // The taker is told, opens it (the content as sent, stripped) and confirms it.
         deliverEvents();
