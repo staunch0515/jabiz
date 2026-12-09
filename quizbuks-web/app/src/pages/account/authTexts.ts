@@ -176,3 +176,13 @@ addMessages(AUTH_NAMESPACE, {
     },
   },
 })
+
+/*
+ * The page "Sign in with other accounts" (from board ㉙'s row; no board of its own): the platform's lines in the
+ * boards' voice, without "identity provider" (board check of P12, 2026-12-09). The rest stays the platform's.
+ */
+addMessages(AUTH_NAMESPACE, {
+  en: { identities: { hint: 'Besides your password, you can sign in with these accounts.', none: 'Not linked yet.' } },
+  zh: { identities: { hint: '除了密码，也可以用这些账号登录。', none: '还没有关联。' } },
+  ja: { identities: { hint: 'パスワードのほかに、これらのアカウントでもログインできます。', none: 'まだ連携していません。' } },
+})

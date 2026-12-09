@@ -75,6 +75,12 @@ test.describe('the sign-in, help and About boards at 390 px, in Chinese (screens
     await expect(page.locator('[data-slot="entry-brand-row"]')).toHaveCSS('position', 'absolute')
     await expect(page.getByRole('heading', { name: '去邮箱点链接' }).locator('[data-icon="mail"]')).toBeVisible()
     await expect(page.getByTestId('continue-open-mailbox').locator('svg')).toHaveCount(0)
+    // ㉟'s foot (board check of P12): 没收到？ at the bottom of the page, well below the last button.
+    const spamBox = (await page.getByTestId('continue-check-spam').boundingBox())!
+    const formBox = (await page.locator('[data-slot="entry-form"]').boundingBox())!
+    const lastButton = (await page.getByRole('button', { name: '换一个邮箱' }).boundingBox())!
+    expect(formBox.y + formBox.height - (spamBox.y + spamBox.height)).toBeLessThan(40)
+    expect(spamBox.y - (lastButton.y + lastButton.height)).toBeGreaterThan(80)
     await shot(page, '㉟ MailSent', 'MailSent-390.png')
 
     await page.getByTestId('continue-use-password').click()

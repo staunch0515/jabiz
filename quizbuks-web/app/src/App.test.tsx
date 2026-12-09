@@ -641,6 +641,11 @@ describe('one "continue" for signing in and signing up (Q113f-2; platform D84)',
       expect(mailbox).toHaveAttribute('href', 'message://')
       expect(within(screen.getByTestId('continue-sent-step')).getAllByRole('button').map((b) => b.textContent)).toEqual([
         '改用密码登录', expect.stringMatching(/^重新发送/), '换一个邮箱'])
+      // ㉟'s foot: 没收到？ at the bottom of the page (board check of P12), not under the buttons.
+      const spam = screen.getByTestId('continue-check-spam')
+      expect(spam).toHaveAttribute('data-slot', 'entry-foot')
+      expect(spam).toHaveClass('mt-auto')
+      expect(spam.parentElement).toHaveAttribute('data-slot', 'entry-form')
       await expectAccessible()
     } finally {
       vi.unstubAllGlobals()

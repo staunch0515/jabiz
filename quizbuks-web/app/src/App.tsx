@@ -625,7 +625,7 @@ function Routes() {
       passkey passkeyIcon="person" orDivider="form"
       // P12 (board ㉟): the title alone at the top with ✉ in its line, and 打开邮箱 in words for any address — a
       // known web mail's inbox, else the phone's mail app (none on a computer, where there is no one mailbox).
-      sentStep={{ brand: false, sign: true, mailboxIcon: false }} mailbox={mailboxOrMailApp} />)
+      sentStep={{ brand: false, sign: true, mailboxIcon: false, spamAtFoot: true }} mailbox={mailboxOrMailApp} />)
   }
   if (!signedIn) return <Redirect to="/login" />
   return (
